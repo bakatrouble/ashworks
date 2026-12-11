@@ -260,6 +260,8 @@ impl Resolver {
     /// unknown-namespace texts (see the per-kind comments).
     pub(crate) fn unresolved(&mut self, use_: &Use, name: &str) {
         let (message, severity) = match use_.kind {
+            // Qualified value paths never diagnose (dependencies only).
+            UseKind::QualifiedLoad => return,
             UseKind::Base => (
                 format!("unresolved base/interface `{name}`"),
                 Severity::Error,

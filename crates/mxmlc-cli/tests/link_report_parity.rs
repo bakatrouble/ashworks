@@ -6,9 +6,9 @@
 //! Two fidelities, mirroring `flex_linker::ReportFidelity`:
 //! `Exact` (byte-identical after normalization) and `Structural`
 //! (everything except the documented allow-list). The allow-list holds
-//! exactly one attribute — `optimizedsize` (no `adobe.abc.GlobalOptimizer`
-//! port yet: `optimizedsize == size` on every script while the reference
-//! optimizer shrinks each one) — named in
+//! exactly one attribute — `optimizedsize` (the optimizer port is partial,
+//! so the merged size can differ from the reference's optimizer output) —
+//! named in
 //! [`flex_linker::REPORT_ALLOW_LIST`], never a blanket skip: `size`
 //! values ARE compared (framework scripts carry the real `library.swf`
 //! ABC lengths, local scripts their real unit ABC bytes).

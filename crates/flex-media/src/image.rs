@@ -262,29 +262,13 @@ pub fn transcode_jpeg3(bytes: &[u8], quality: u8) -> Result<Jpeg3Asset, ImageErr
     // Raw alpha plane → zlib (the SWF writer compresses Java's raw
     // `alphaData` at encode time; Ruffle takes it pre-compressed).
     let alpha: Vec<u8> = rgba.pixels().map(|p| p[3]).collect();
-    let alpha_data = zlib_compress(&alpha);
+    let alpha_data = crate::zlib::zlib_compress(&alpha);
     Ok(Jpeg3Asset {
         width: width as u16,
         height: height as u16,
         jpeg_data,
         alpha_data,
     })
-}
-
-/// Zlib-wrap bytes for SWF tag fields the Java encoder compressed at
-/// write time (`DefineBitsJPEG3.alphaData` via `markComp()`).
-#[must_use]
-#[allow(
-    clippy::expect_used,
-    reason = "flate2 over a Vec sink cannot fail; the invariant is local to this function"
-)]
-pub fn zlib_compress(raw: &[u8]) -> Vec<u8> {
-    use flate2::write::ZlibEncoder;
-    use flate2::Compression;
-    use std::io::Write as _;
-    let mut enc = ZlibEncoder::new(Vec::new(), Compression::default());
-    enc.write_all(raw).expect("zlib encode to Vec");
-    enc.finish().expect("zlib finish to Vec")
 }
 
 /// Scale-9 grid in pixels, mirroring the `scale9Grid` embed arg

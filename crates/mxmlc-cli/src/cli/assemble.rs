@@ -99,6 +99,7 @@ pub(crate) fn link_and_write(
             // dependency edges never traverse (reference `LinkState`).
             inheritance_only: args.swc.include_inheritance_dependencies_only == Some(true),
             target,
+            locales: &driven.locales,
         },
         stderr,
     ) {

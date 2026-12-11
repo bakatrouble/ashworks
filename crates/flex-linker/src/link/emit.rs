@@ -310,7 +310,7 @@ pub fn emit_asset_tags<'a>(
                         height: lossless.height,
                         // `DefineBitsLossless` pixel data is zlib-compressed on
                         // the wire; the SWF writer does not compress it.
-                        data: std::borrow::Cow::Owned(flex_media::zlib_compress(
+                        data: std::borrow::Cow::Owned(flex_media::zlib_compress_best(
                             lossless.argb.as_slice(),
                         )),
                     }));

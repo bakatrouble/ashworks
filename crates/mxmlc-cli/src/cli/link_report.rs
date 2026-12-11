@@ -65,9 +65,10 @@ pub(crate) fn probe_package_qualification(
 /// `library.swf` ABC sizes, `[ResourceBundle]` edges, dead-library pruning)
 /// and the referenced externals (`ext` = referenced externs actually
 /// depended on, `missing` = referenced but unresolvable — empty on a
-/// successful link, mirroring `dump`). `optimizedsize == size` everywhere
-/// (no `GlobalOptimizer` port yet — the [`flex_linker::REPORT_ALLOW_LIST`]
-/// entry); theme-stylesheet units are staged link inputs but never
+/// successful link, mirroring `dump`). `optimizedsize` is the merged
+/// single-frame size (`report_externs::optimized_size`, `abc::merge_abcs`
+/// with debug stripped and peephole on), so it differs from `size` where the
+/// optimizer shrinks a script. Theme-stylesheet units are staged link inputs but never
 /// reference linkables (no `themes/` script in any blessed report), so
 /// they are excluded here; local `pre` comes from the unit's own ABC
 /// (`InstanceInfo` extends/implements, with bare-base/import pairing as

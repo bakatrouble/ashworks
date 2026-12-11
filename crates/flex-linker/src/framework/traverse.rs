@@ -194,6 +194,8 @@ struct VisitInputs<'a> {
     ctx: &'a SwcContext,
     cache: &'a SwcCache,
     inheritance_only: bool,
+    /// Configured locales: each `[ResourceBundle]` edge fans out per locale.
+    locales: &'a [String],
 }
 
 /// Visit one script whose prerequisites are all visited (post-order).
@@ -214,6 +216,13 @@ fn record_visit(
     // `LinkState` never populates `di` then).
     if !inputs.inheritance_only {
         deferred.extend(edges.deps);
+        // `[ResourceBundle]` edges come from the script's own ABC
+        // (`checkResourceBundles`), one `$locale` def per configured locale.
+        for bundle in crate::resource_bundles::resource_bundle_names(&abc) {
+            for locale in inputs.locales {
+                deferred.push(crate::resource_bundles::resource_bundle_id(locale, &bundle));
+            }
+        }
     }
     let idx = closure.scripts.len();
     closure.scripts.push(FrameworkScript {
@@ -262,6 +271,7 @@ pub fn resolve_framework_closure<S: std::hash::BuildHasher>(
     ctx: &SwcContext,
     cache: &SwcCache,
     inheritance_only: bool,
+    locales: &[String],
 ) -> Result<FrameworkClosure, FrameworkError> {
     let mut closure = FrameworkClosure::default();
     // (swc, script) → index into `closure.scripts` (visited).
@@ -344,6 +354,7 @@ pub fn resolve_framework_closure<S: std::hash::BuildHasher>(
                 ctx,
                 cache,
                 inheritance_only,
+                locales,
             };
             record_visit(
                 frame_key,

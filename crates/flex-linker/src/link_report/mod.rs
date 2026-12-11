@@ -18,10 +18,10 @@
 //!   real unit ABC length (`CompilationUnit.bytes` is ABC since the
 //!   `abc_emit` switch; the old codegen-text sizing is gone).
 //! - `macromedia.abc.Optimizer.optimize(bytes).size()` → `optimizedsize`:
-//!   **gap** — no `adobe.abc.GlobalOptimizer` port exists yet, so
-//!   `optimizedsize == size` (every script). Recorded honestly per script;
-//!   [`REPORT_ALLOW_LIST`] names it as the one tolerated attribute and
-//!   [`ReportFidelity::Structural`] ignores exactly it.
+//!   computed by the CLI report path (`abc::merge_abcs`, debug stripped,
+//!   peephole on). The optimizer port is partial, so the value can differ
+//!   from the reference; [`REPORT_ALLOW_LIST`] names it as the one tolerated
+//!   attribute and [`ReportFidelity::Structural`] ignores exactly it.
 //! - `AbcCompiler` re-analysis (`SyntaxTreeEvaluator` + `checkResourceBundles`)
 //!   over each SWC script's ABC is what the reference report reflects — not
 //!   the raw catalog `SwcDependencySet`. Two consequences live here:
@@ -51,8 +51,8 @@ pub struct ReportScript {
     pub modtime: i64,
     /// `unit.bytes.size()`.
     pub size: u64,
-    /// `Optimizer.optimize(bytes).size()` — currently always `== size`
-    /// (optimizer gap, see module docs).
+    /// `Optimizer.optimize(bytes).size()` — merged single-frame size from
+    /// the CLI report path (partial optimizer, see module docs).
     pub optimized_size: u64,
     /// `getDefinitions()`.
     pub defs: Vec<String>,

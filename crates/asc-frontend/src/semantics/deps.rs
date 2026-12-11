@@ -50,9 +50,11 @@ impl DepKind {
             UseKind::Base => DepKind::Inheritance,
             UseKind::Qualifier | UseKind::UseDirective => DepKind::Namespace,
             UseKind::Type => DepKind::Signature,
-            UseKind::Load | UseKind::BareCall | UseKind::NewCall | UseKind::MethodCall => {
-                DepKind::Expression
-            }
+            UseKind::Load
+            | UseKind::BareCall
+            | UseKind::NewCall
+            | UseKind::MethodCall
+            | UseKind::QualifiedLoad => DepKind::Expression,
         }
     }
 }
@@ -147,6 +149,13 @@ impl Resolver {
         if use_.kind == UseKind::MethodCall {
             return None;
         }
+        if use_.kind == UseKind::QualifiedLoad {
+            let candidate = normalize_qname(&use_.path);
+            if self.qualified_definition(&candidate, catalog) {
+                return Some((candidate, DepKind::Expression));
+            }
+            return None;
+        }
         let kind = DepKind::for_use(use_.kind);
         let qname = if use_.path.contains('.') || use_.path.contains(':') {
             self.resolve_dotted(&use_.path, catalog)
@@ -231,6 +240,26 @@ impl Resolver {
             return Some(candidate);
         }
         None
+    }
+
+    /// `true` when the dotted `candidate` names a definition in a known
+    /// package or the catalog (no external-prefix shortcut: a package path
+    /// such as `spark.skins.spark` is not a definition).
+    pub(crate) fn qualified_definition(
+        &self,
+        candidate: &str,
+        catalog: Option<&dyn DefinitionCatalog>,
+    ) -> bool {
+        if let Some((pkg, item)) = split_dotted(candidate) {
+            if self
+                .packages
+                .get(pkg)
+                .is_some_and(|symbols| package_has(symbols, item))
+            {
+                return true;
+            }
+        }
+        catalog.is_some_and(|known| known.has_definition(candidate))
     }
 
     /// `true` when `candidate` (dotted) names a definition visible here:

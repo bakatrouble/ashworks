@@ -19,6 +19,7 @@ pub mod pbj;
 pub mod svg;
 pub mod swf_symbol;
 pub mod transcoder;
+pub mod zlib;
 
 pub use embed_check::{check_embed, EmbedDiag, EmbedMeta};
 pub use font::{
@@ -35,7 +36,7 @@ pub use fxg::{
 };
 pub use image::{
     bitmap_fill_shape, transcode_jpeg, transcode_jpeg3, transcode_lossless_compressed,
-    transcode_png, zlib_compress, ImageError, Jpeg3Asset, JpegAsset, LosslessAsset, Scale9Grid,
+    transcode_png, ImageError, Jpeg3Asset, JpegAsset, LosslessAsset, Scale9Grid,
 };
 pub use java_hash::{
     attrs_hash, class_embed_css_name, class_embed_css_name_from_hashes, create_mangled_name,
@@ -51,6 +52,7 @@ pub use svg::{
 };
 pub use swf_symbol::{extract_symbol_tags, ExtractedSymbol, SymbolSource};
 pub use transcoder::{TranscoderKind, TRANSCODER_ORDER};
+pub use zlib::{zlib_compress, zlib_compress_best};
 
 /// Placeholder entry point for future media transcoding.
 #[must_use]

@@ -92,7 +92,14 @@ fn unit_embeds(
             .collect();
         let resolved =
             flex_linker::collect_embed_assets(base, &specs).map_err(|err| err.to_string())?;
-        assets.extend(resolved);
+        // The reference keeps these in a `HashMap` keyed by asset class, so
+        // the tags come out in Java bucket order, not declaration order.
+        let keys: Vec<String> = resolved.iter().map(|a| a.class_name.clone()).collect();
+        assets.extend(
+            flex_linker::symbol_class_order(&keys)
+                .into_iter()
+                .map(|i| resolved[i].clone()),
+        );
     }
     Ok(assets)
 }

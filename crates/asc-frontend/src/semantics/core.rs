@@ -41,6 +41,10 @@ pub(crate) enum UseKind {
     /// id 1061). Receivers whose type is unknowable (dynamic values,
     /// inherited members, off-path types) stay silent.
     MethodCall,
+    /// Fully-qualified value reference (`spark.skins.spark.ApplicationSkin`
+    /// with a non-local head). A dependency when the dotted name is a known
+    /// definition; silent when it is not (a package path or a member read).
+    QualifiedLoad,
 }
 
 /// Check-time classification of a bare-name receiver (see

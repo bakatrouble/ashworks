@@ -17,6 +17,8 @@ pub(crate) struct ClosureRequest<'a> {
     pub(crate) extra_roots: &'a [String],
     pub(crate) inheritance_only: bool,
     pub(crate) target: &'a str,
+    /// Configured locales: `[ResourceBundle]` edges fan out per locale.
+    pub(crate) locales: &'a [String],
 }
 
 /// Closure roots: frame classes plus forced roots under
@@ -151,6 +153,7 @@ pub(crate) fn resolve_framework_closure(
             // `-include-inheritance-dependencies-only`: plain `s`/`e`
             // dependency edges never traverse (reference `LinkState`).
             req.inheritance_only,
+            req.locales,
         ) {
             Ok(closure) => {
                 framework_scripts = closure.scripts;

@@ -127,8 +127,8 @@ pub fn framework_script_report(
 /// flat `dependencies`) and stores it on the returned script. `deps`
 /// carries the driver's raw dependencies; non-`QName` import specs are
 /// dropped at render time (see [`is_link_id`]). `size` is the real unit
-/// ABC length (`unit.bytes`); `optimizedsize == size` until the optimizer
-/// lands.
+/// ABC length (`unit.bytes`). `optimized_size` starts equal to `size` here;
+/// the CLI report path overwrites it with the merged single-frame size.
 #[must_use]
 pub fn unit_script_report(
     name: &str,

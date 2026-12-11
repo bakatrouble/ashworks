@@ -165,6 +165,8 @@ impl Resolver {
                 self.check_use_directive(use_, catalog);
                 return;
             }
+            // Qualified value paths are dependencies only; never diagnostics.
+            UseKind::QualifiedLoad => return,
             _ => {}
         }
         // Dotted paths (`flash.utils.Foo`) resolve as packages first.

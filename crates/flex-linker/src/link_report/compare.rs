@@ -9,7 +9,7 @@ pub enum ReportFidelity {
     /// Byte-identical after normalization (mod/size/optimizedsize included).
     Exact,
     /// Like `Exact`, except the allow-listed `optimizedsize` attribute is
-    /// ignored (the no-optimizer gap: `optimizedsize == size` everywhere).
+    /// ignored (the partial optimizer gap: merged size vs reference optimizer).
     /// `size` values ARE compared — framework sizes come from the real
     /// `library.swf` ABC lengths and local sizes from the real unit ABCs.
     Structural,
@@ -23,9 +23,9 @@ pub enum ReportFidelity {
 /// never a blanket skip.
 pub const REPORT_ALLOW_LIST: &[(&str, &str)] = &[(
     "optimizedsize",
-    "no adobe.abc.GlobalOptimizer port yet: optimizedsize == size on every \
-     script, while the reference optimizer shrinks each one \
-     (e.g. 1133 -> 321). Recorded per script, tolerated by name only.",
+    "optimizedsize comes from the partial abc merge optimizer, not the \
+     reference GlobalOptimizer (e.g. 1133 -> 321 in the reference). \
+     Recorded per script, tolerated by name only.",
 )];
 
 /// Parsed report used by [`first_divergence`] (quick-xml, no DOM crate).

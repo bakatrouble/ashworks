@@ -1,6 +1,6 @@
 //! Semantics: Collection: expressions, selectors, types.
 
-use super::core::{Receiver, Resolver, Use, UseKind};
+use super::core::{is_external_head, Receiver, Resolver, Use, UseKind};
 use super::symbols::{BindingKind, Diagnostic, ItemInfo, ScopeId, ScopeKind, Severity};
 use super::util::classes_and_interfaces;
 use crate::ast::{
@@ -65,6 +65,7 @@ impl Resolver {
                 });
             }
             ExprKind::Member { base, selector } => {
+                self.note_qualified_chain(file, scope, expr);
                 self.collect_expr(file, scope, base);
                 self.collect_selector(file, scope, selector);
             }
@@ -268,6 +269,48 @@ impl Resolver {
             });
             self.collect_expr(file, scope, target);
         }
+    }
+
+    pub(crate) fn note_qualified_chain(&mut self, file: usize, scope: ScopeId, expr: &Expr) {
+        if let Some(path) = self.qualified_chain(scope, expr) {
+            self.uses.push(Use {
+                path,
+                span: expr.span,
+                scope,
+                kind: UseKind::QualifiedLoad,
+                receiver: None,
+                file,
+            });
+        }
+    }
+
+    /// Dotted name of a plain identifier chain whose head is a well-known
+    /// external package and is not a local binding
+    /// (`spark.skins.spark.ApplicationSkin`). `None` for anything else.
+    pub(crate) fn qualified_chain(&self, scope: ScopeId, expr: &Expr) -> Option<String> {
+        let mut parts = Vec::new();
+        let mut current = expr;
+        loop {
+            match &current.kind {
+                ExprKind::Member { base, selector } => {
+                    let SelectorKind::Name(name) = &selector.kind else {
+                        return None;
+                    };
+                    parts.push(name.clone());
+                    current = base;
+                }
+                ExprKind::Ident(head) => {
+                    if !is_external_head(head) || self.resolve_name(scope, head) {
+                        return None;
+                    }
+                    parts.push(head.clone());
+                    break;
+                }
+                _ => return None,
+            }
+        }
+        parts.reverse();
+        Some(parts.join("."))
     }
 
     pub(crate) fn collect_selector(&mut self, file: usize, scope: ScopeId, selector: &Selector) {
