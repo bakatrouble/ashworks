@@ -120,7 +120,7 @@ impl super::Emitter<'_> {
 /// Whether `e` is a bare `trace(...)` call (callee is the plain `trace`
 /// identifier, not a qualified/member access): the shape the reference
 /// parser drops under `omit-trace-statements`.
-fn is_bare_trace_call(e: &A::Expr) -> bool {
+pub(crate) fn is_bare_trace_call(e: &A::Expr) -> bool {
     if let A::ExprKind::Call { callee, .. } = &e.kind {
         matches!(&callee.kind, A::ExprKind::Ident(name) if name == "trace")
     } else {

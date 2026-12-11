@@ -35,8 +35,8 @@ pub struct CaseOutcome {
 
 use super::byte_compare_dump::{mn_list, ns_list, pool_summary, string_head};
 use super::corpus_stage::{
-    discover_cases, emit_ours, emit_reference, load_chains, parse_sources, stage_case,
-    AncestorSource,
+    discover_cases, emit_ours, emit_reference, load_chains, parse_sources, reachable_units,
+    read_texts, stage_case, AncestorSource,
 };
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
@@ -116,9 +116,11 @@ fn port_units(
     sources: &[(String, asc_frontend::ast::Program)],
     chains: &AncestorSource,
     main_stem: &str,
+    texts: &[(String, String)],
     merged: bool,
 ) -> Result<Vec<(String, Vec<u8>)>, String> {
-    let units = emit_ours(sources, chains, main_stem);
+    let keep = reachable_units(sources, main_stem, texts);
+    let units = emit_ours(sources, chains, main_stem, &keep);
     if merged {
         merged_frame(&units)
     } else {
@@ -152,7 +154,8 @@ fn run_case(case: &Case, scratch: &Path, chains: &AncestorSource, merged: bool) 
         .unwrap_or(&case.main)
         .strip_suffix(".as")
         .unwrap_or(&case.main);
-    let ours = match port_units(&sources, chains, main_stem, merged) {
+    let texts = read_texts(&work);
+    let ours = match port_units(&sources, chains, main_stem, &texts, merged) {
         Ok(units) => units,
         Err(e) => {
             return CaseOutcome {

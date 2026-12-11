@@ -175,10 +175,104 @@ pub(super) fn parse_sources(work: &Path) -> Vec<(String, asc_frontend::ast::Prog
 /// case main mark classes type-referenced by another unit as placeholders
 /// (script slot `0` with a self-lookup dance), mirroring the reference's
 /// joint compilation where forward references leave placeholder slots.
+/// Units the reference compile emits: the main unit plus every unit whose
+/// classes its references name, transitively (`compiler` links only what
+/// the main file reaches; omitted `trace` statements reference nothing).
+/// Source texts (`(file stem, text)`) under `work`, for the string-literal
+/// rule: metadata strings (`[HostComponent("X")]`) keep unit `X` linked
+/// even though the parser drops metadata.
+pub(super) fn read_texts(work: &Path) -> Vec<(String, String)> {
+    let mut stack = vec![work.to_path_buf()];
+    let mut out = Vec::new();
+    while let Some(dir) = stack.pop() {
+        let Ok(entries) = std::fs::read_dir(&dir) else {
+            continue;
+        };
+        for path in entries.filter_map(Result::ok).map(|e| e.path()) {
+            if path.is_dir() {
+                stack.push(path);
+            } else if path.extension().and_then(|e| e.to_str()) == Some("as") {
+                let stem = path
+                    .file_stem()
+                    .and_then(|s| s.to_str())
+                    .unwrap_or_default()
+                    .to_string();
+                if let Ok(text) = std::fs::read_to_string(&path) {
+                    out.push((stem, text));
+                }
+            }
+        }
+    }
+    out
+}
+
+pub(super) fn reachable_units(
+    sources: &[(String, asc_frontend::ast::Program)],
+    main_stem: &str,
+    texts: &[(String, String)],
+) -> Vec<bool> {
+    use std::collections::HashSet;
+    let defs: Vec<Vec<(String, String)>> = sources
+        .iter()
+        .map(|(_, prog)| abc::emitter::refs::defined_classes(prog))
+        .collect();
+    let refs: Vec<HashSet<String>> = sources
+        .iter()
+        .map(|(_, prog)| abc::emitter::refs::referenced_names(prog))
+        .collect();
+    let mut keep: Vec<bool> = sources.iter().map(|(name, _)| name == main_stem).collect();
+    // A file with no class or interface is its own unit (namespace or
+    // script-only), unless another source textually `include`s it.
+    let included = |stem: &str| {
+        texts.iter().any(|(_, text)| {
+            text.contains(&format!("include \"{stem}.as\""))
+                || text.contains(&format!("include '{stem}.as'"))
+        })
+    };
+    for (v, (name, _)) in sources.iter().enumerate() {
+        if defs[v].is_empty() && !included(name) {
+            keep[v] = true;
+        }
+    }
+    let mut changed = true;
+    while changed {
+        changed = false;
+        for user in 0..sources.len() {
+            if !keep[user] {
+                continue;
+            }
+            for owner in 0..sources.len() {
+                if keep[owner] {
+                    continue;
+                }
+                let quoted = |text: &str, name: &str| text.contains(&format!("\"{name}\""));
+                let user_text = texts
+                    .iter()
+                    .filter(|(stem, _)| stem == &sources[user].0)
+                    .map(|(_, text)| text.as_str())
+                    .collect::<Vec<_>>()
+                    .join("\n");
+                let hit = defs[owner].iter().any(|(uri, name)| {
+                    quoted(&user_text, name)
+                        || refs[user].contains(name)
+                        || refs[user].contains(&format!("{uri}.{name}"))
+                        || refs[user].contains(&format!("{uri}:{name}"))
+                });
+                if hit {
+                    keep[owner] = true;
+                    changed = true;
+                }
+            }
+        }
+    }
+    keep
+}
+
 pub(super) fn emit_ours(
     sources: &[(String, asc_frontend::ast::Program)],
     chains: &AncestorSource,
     main_stem: &str,
+    keep: &[bool],
 ) -> Vec<(String, Vec<u8>)> {
     use std::collections::HashSet;
     let defs: Vec<Vec<(String, String)>> = sources
@@ -191,6 +285,9 @@ pub(super) fn emit_ours(
         .collect();
     let mut out = Vec::new();
     for (unit_idx, (name, prog)) in sources.iter().enumerate() {
+        if !keep[unit_idx] {
+            continue;
+        }
         let mut emitter = abc::emitter::Emitter::new();
         emitter.set_debug(true);
         emitter.set_chain_source(Some(chains));
