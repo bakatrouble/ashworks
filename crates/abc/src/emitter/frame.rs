@@ -183,6 +183,8 @@ pub(super) struct Frame {
     pub(super) cur_scope_extra: u32,
     pub(super) max_scope_extra: u32,
     pub(super) needs_activation: bool,
+    /// Register holding the activation object (set by the prologue).
+    pub(super) activation: Option<u32>,
     /// What the frame builds: `this.x = v` stores initialize
     /// (`initproperty`) in a constructor and set in ordinary methods.
     pub(super) kind: FrameKind,
@@ -212,6 +214,7 @@ impl Frame {
             cur_scope_extra: 0,
             max_scope_extra: 0,
             needs_activation: false,
+            activation: None,
             kind: FrameKind::Method,
             is_void,
             has_prologue: true,

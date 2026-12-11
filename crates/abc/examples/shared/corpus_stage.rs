@@ -227,7 +227,11 @@ pub(super) fn emit_ours(
 
 /// Run the reference compiler (`-optimize=false`, one DoABC per unit) and
 /// split the `ref.swf` into per-unit ABCs.
-pub(super) fn emit_reference(case: &Case, work: &Path) -> Result<Vec<(String, Vec<u8>)>, String> {
+pub(super) fn emit_reference(
+    case: &Case,
+    work: &Path,
+    unoptimized: bool,
+) -> Result<Vec<(String, Vec<u8>)>, String> {
     let flex_home = std::env::var("FLEX_HOME")
         .unwrap_or_else(|_| String::from("/home/user/Applications/apache-flex-sdk-4.16.1-bin"));
     let java = std::env::var("JAVA_COV")
@@ -244,8 +248,10 @@ pub(super) fn emit_reference(case: &Case, work: &Path) -> Result<Vec<(String, Ve
         "-jar".to_string(),
         jar,
         format!("+flexlib={flex_home}/frameworks"),
-        "-optimize=false".to_string(),
     ];
+    if unoptimized {
+        args.push("-optimize=false".to_string());
+    }
     args.extend(case.flags.clone());
     args.push(format!("-output={}", ref_swf.display()));
     args.push(case.main.clone());

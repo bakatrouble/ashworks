@@ -5,6 +5,7 @@
 
 mod loops;
 mod switch_try;
+mod try_stmt;
 
 use super::frame::Frame;
 use super::{err, Result};

@@ -95,12 +95,15 @@ fn main() {
     let args: Vec<String> = std::env::args().collect();
     if args.get(1).is_some_and(|a| a == "--corpus") {
         if args.len() < 3 {
-            eprintln!("usage: abc_byte_compare --corpus <cases-dir> [--scratch <dir>]");
+            eprintln!(
+                "usage: abc_byte_compare --corpus <cases-dir> [--scratch <dir>] [--filter ids] [--merged]"
+            );
             std::process::exit(2);
         }
         let cases_dir = PathBuf::from(&args[2]);
         let mut scratch = std::env::temp_dir().join("opencode/abc-corpus");
         let mut filter: Option<String> = None;
+        let mut merged = false;
         let mut i = 3;
         while i < args.len() {
             if args[i] == "--scratch" && i + 1 < args.len() {
@@ -109,10 +112,12 @@ fn main() {
             } else if args[i] == "--filter" && i + 1 < args.len() {
                 filter = Some(args[i + 1].clone());
                 i += 1;
+            } else if args[i] == "--merged" {
+                merged = true;
             }
             i += 1;
         }
-        match corpus_compare::run_corpus(&cases_dir, &scratch, filter.as_deref()) {
+        match corpus_compare::run_corpus(&cases_dir, &scratch, filter.as_deref(), merged) {
             Ok(_) => {}
             Err(e) => {
                 eprintln!("corpus run failed: {e}");

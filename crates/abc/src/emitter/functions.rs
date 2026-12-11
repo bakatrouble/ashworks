@@ -129,6 +129,7 @@ impl super::Emitter<'_> {
             fr.op0(OP_DUP, 1);
             let act = fr.tmp();
             fr.setlocal(act);
+            fr.activation = Some(act);
             fr.op0(OP_PUSHSCOPE, -1);
             fr.push_scope_extra(1);
         }

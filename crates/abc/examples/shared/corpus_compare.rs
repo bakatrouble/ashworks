@@ -98,7 +98,35 @@ fn compare_unit(ours: &[u8], ref_bytes: &[u8]) -> (bool, String) {
 }
 
 /// Run one case end to end (stage, emit both sides, compare name-aligned).
-fn run_case(case: &Case, scratch: &Path, chains: &AncestorSource) -> CaseOutcome {
+/// Merged mode: the port side becomes one `frame1` blob, merged with the
+/// default options (peephole on, debug names stripped), like the reference
+/// default compile's `frame1` DoABC.
+fn merged_frame(units: &[(String, Vec<u8>)]) -> Result<Vec<(String, Vec<u8>)>, String> {
+    let inputs: Vec<&[u8]> = units.iter().map(|(_, bytes)| bytes.as_slice()).collect();
+    if inputs.is_empty() {
+        return Err(String::from("no port units to merge"));
+    }
+    let merged = abc::merge_abcs(&inputs, &abc::MergeOptions::default())
+        .map_err(|e| format!("merge: {e:?}"))?;
+    Ok(vec![(String::from("frame1"), merged)])
+}
+
+/// Port-side units for one case: the per-unit emit, or the merged frame.
+fn port_units(
+    sources: &[(String, asc_frontend::ast::Program)],
+    chains: &AncestorSource,
+    main_stem: &str,
+    merged: bool,
+) -> Result<Vec<(String, Vec<u8>)>, String> {
+    let units = emit_ours(sources, chains, main_stem);
+    if merged {
+        merged_frame(&units)
+    } else {
+        Ok(units)
+    }
+}
+
+fn run_case(case: &Case, scratch: &Path, chains: &AncestorSource, merged: bool) -> CaseOutcome {
     let work = scratch.join(&case.id);
     if let Err(e) = stage_case(case, &work) {
         return CaseOutcome {
@@ -124,8 +152,17 @@ fn run_case(case: &Case, scratch: &Path, chains: &AncestorSource) -> CaseOutcome
         .unwrap_or(&case.main)
         .strip_suffix(".as")
         .unwrap_or(&case.main);
-    let ours = emit_ours(&sources, chains, main_stem);
-    let refs = match emit_reference(case, &work) {
+    let ours = match port_units(&sources, chains, main_stem, merged) {
+        Ok(units) => units,
+        Err(e) => {
+            return CaseOutcome {
+                id: case.id.clone(),
+                status: format!("MERGE-FAIL {e}"),
+                units: Vec::new(),
+            };
+        }
+    };
+    let refs = match emit_reference(case, &work, !merged) {
         Ok(units) => units,
         Err(e) => {
             return CaseOutcome {
@@ -202,6 +239,7 @@ pub fn run_corpus(
     cases_dir: &Path,
     scratch: &Path,
     filter: Option<&str>,
+    merged: bool,
 ) -> Result<(usize, usize), String> {
     let cases = discover_cases(cases_dir)?;
     let cases: Vec<Case> = cases
@@ -227,7 +265,7 @@ pub fn run_corpus(
                 let Some(i) = next else {
                     break;
                 };
-                let outcome = run_case(&cases[i], scratch, &chains);
+                let outcome = run_case(&cases[i], scratch, &chains, merged);
                 if let Ok(mut guard) = outcomes.lock() {
                     guard.push(outcome);
                 }

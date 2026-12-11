@@ -70,6 +70,7 @@ pub const OP_NEWOBJECT: u8 = 0x55;
 pub const OP_NEWARRAY: u8 = 0x56;
 pub const OP_NEWACTIVATION: u8 = 0x57;
 pub const OP_NEWCLASS: u8 = 0x58;
+pub const OP_NEWCATCH: u8 = 0x5a;
 pub const OP_GETDESCENDANTS: u8 = 0x59;
 
 pub const OP_FINDPROPSTRICT: u8 = 0x5d;

@@ -2,11 +2,10 @@
 //! `try`/`catch`/`finally` codegen.
 
 use super::super::frame::{Frame, Label};
-use super::super::{PendingExc, Result};
+use super::super::Result;
 use crate::op::{
-    OP_COERCE, OP_COERCE_A, OP_HASNEXT2, OP_IFFALSE, OP_IFSTRICTNE, OP_IFTRUE, OP_KILL,
-    OP_NEXTNAME, OP_NEXTVALUE, OP_POP, OP_PUSHBYTE, OP_PUSHFALSE, OP_PUSHSHORT, OP_PUSHUNDEFINED,
-    OP_THROW,
+    OP_COERCE_A, OP_HASNEXT2, OP_IFFALSE, OP_IFSTRICTNE, OP_IFTRUE, OP_KILL, OP_NEXTNAME,
+    OP_NEXTVALUE, OP_POP, OP_PUSHBYTE, OP_PUSHFALSE, OP_PUSHSHORT, OP_PUSHUNDEFINED,
 };
 use asc_frontend::ast as A;
 
@@ -182,89 +181,6 @@ impl super::super::Emitter<'_> {
         // SwitchTable: the index selects a case body; no match goes to default.
         fr.asm.lookupswitch(case_labels[default_at], &case_labels);
         fr.sd(-1);
-        fr.asm.bind(l_end);
-        Ok(())
-    }
-
-    pub(super) fn gen_try(
-        &mut self,
-        fr: &mut Frame,
-        body: &A::Stmt,
-        catches: &[A::Catch],
-        finally: Option<&A::Stmt>,
-    ) -> Result<()> {
-        let l_try = fr.asm.label();
-        let l_try_end = fr.asm.label();
-        let l_end = fr.asm.label();
-        let mut handler_labels: Vec<Label> = Vec::new();
-        for _ in catches {
-            handler_labels.push(fr.asm.label());
-        }
-        let has_finally = finally.is_some();
-        let l_finally_handler = if has_finally {
-            Some(fr.asm.label())
-        } else {
-            None
-        };
-        let l_finally_run = if has_finally { fr.asm.label() } else { l_end };
-
-        fr.asm.bind(l_try);
-        self.gen_stmt(fr, body)?;
-        fr.asm.bind(l_try_end);
-        fr.jump(l_finally_run);
-
-        // Catch handlers: the VM pushes the exception; store to the param.
-        for (catch, hl) in catches.iter().zip(handler_labels.iter()) {
-            fr.asm.bind(*hl);
-            // The handler starts with exactly the exception on the stack.
-            fr.cur_depth = 1;
-            let r = fr.declare(&catch.param.name);
-            fr.setlocal(r);
-            if let Some(t) = &catch.param.ty {
-                let mn = self.type_to_mn(t);
-                if mn != 0 {
-                    fr.getlocal(r);
-                    fr.op1(OP_COERCE, mn, 0);
-                    fr.setlocal(r);
-                }
-            }
-            self.gen_stmt(fr, &catch.body)?;
-            // Normal fallthrough runs `finally` (or ends).
-            fr.jump(l_finally_run);
-            let ty = catch.param.ty.as_ref().map_or(0, |t| self.type_to_mn(t));
-            let var_mn = self.qname_public(&catch.param.name);
-            fr.exceptions.push(PendingExc {
-                from: l_try,
-                to: l_try_end,
-                target: *hl,
-                type_idx: ty,
-                var_idx: var_mn,
-            });
-        }
-
-        if let Some(hf) = l_finally_handler {
-            // Catch-all: run `finally`, then rethrow the saved exception.
-            fr.asm.bind(hf);
-            fr.cur_depth = 1;
-            let tmp = fr.tmp();
-            fr.setlocal(tmp);
-            if let Some(f) = finally {
-                self.gen_stmt(fr, f)?;
-            }
-            fr.getlocal(tmp);
-            fr.op0(OP_THROW, -1);
-            fr.exceptions.push(PendingExc {
-                from: l_try,
-                to: l_try_end,
-                target: hf,
-                type_idx: 0,
-                var_idx: 0,
-            });
-            fr.asm.bind(l_finally_run);
-            if let Some(f) = finally {
-                self.gen_stmt(fr, f)?;
-            }
-        }
         fr.asm.bind(l_end);
         Ok(())
     }
