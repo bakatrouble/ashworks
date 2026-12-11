@@ -41,6 +41,7 @@ pub fn run_case(case: &CaseInput, ctx: &Ctx) -> Outcome {
         status,
         kind: Some(kind.to_string()),
         detail,
+        swf_divergence: String::new(),
     };
     if case.cmd.first().is_some_and(|t| t == "compc") {
         return fail(
@@ -112,11 +113,11 @@ pub fn run_case(case: &CaseInput, ctx: &Ctx) -> Outcome {
 
     // 4. SWF tag stream.
     let output = find_output(&work, &argv);
-    let live_tags = output
+    let live_bytes = output.as_ref().and_then(|p| std::fs::read(p).ok());
+    let live_tags = live_bytes
         .as_ref()
-        .and_then(|p| std::fs::read(p).ok())
-        .map(|bytes| parse_tags(&bytes, case.table));
-    if let Some(problem) = compare_tags(case, live_tags.as_ref()) {
+        .map(|bytes| parse_tags(bytes, case.table));
+    if let Some(problem) = compare_tags(case, live_tags.as_ref(), live_bytes.as_deref()) {
         return problem;
     }
 
@@ -130,6 +131,7 @@ pub fn run_case(case: &CaseInput, ctx: &Ctx) -> Outcome {
         status: "match",
         kind: None,
         detail: String::new(),
+        swf_divergence: String::new(),
     }
 }
 
@@ -150,6 +152,7 @@ fn compare_dump(
             status: "diverge",
             kind: Some("dump-config".to_string()),
             detail,
+            swf_divergence: String::new(),
         })
     };
     let dump = dump_path(argv, work);
@@ -186,6 +189,7 @@ fn compare_link(
             status: "diverge",
             kind: Some("link-report".to_string()),
             detail: detail.to_string(),
+            swf_divergence: String::new(),
         })
     };
     let report = link_path(argv, work);
@@ -220,14 +224,32 @@ fn compare_link(
     }
 }
 
-fn compare_tags(case: &CaseInput, live: Option<&TagSeq>) -> Option<Outcome> {
-    let fail = |kind: &str, detail: String| {
+/// First-divergence text for a fingerprint tag mismatch: the
+/// blessed (fingerprint) side plus the live tag at the same index
+/// described by `swf-inspect`. Fingerprints store no blessed SWF
+/// bytes, so no two-sided semantic diff is possible here — the
+/// library path (`compare_case`) runs that where both streams
+/// exist. Exact values live here; `detail` gets a squashed copy.
+fn live_tag_divergence(live_bytes: Option<&[u8]>, at: usize, fallback: &str) -> String {
+    match live_bytes.and_then(|b| golden_harness::swf_diff::describe_live_tag(b, at)) {
+        Some(live) => format!("tag[{at}] {fallback}; live {live}"),
+        None => format!("tag[{at}] {fallback}"),
+    }
+}
+
+fn compare_tags(
+    case: &CaseInput,
+    live: Option<&TagSeq>,
+    live_bytes: Option<&[u8]>,
+) -> Option<Outcome> {
+    let fail = |kind: &str, detail: String, swf_divergence: String| {
         Some(Outcome {
             id: case.id.clone(),
             area: case.area.to_string(),
             status: "diverge",
             kind: Some(kind.to_string()),
             detail: squash_detail(&detail),
+            swf_divergence,
         })
     };
     let expected_empty = case.tags.is_empty();
@@ -236,8 +258,16 @@ fn compare_tags(case: &CaseInput, live: Option<&TagSeq>) -> Option<Outcome> {
         (true, Some(_)) => fail(
             "tag-stream",
             "unexpected SWF output, blessed has none".to_string(),
+            String::new(),
         ),
-        (false, None) => fail("tag-stream", "SWF missing, blessed has one".to_string()),
+        (false, None) => fail(
+            "tag-stream",
+            "SWF missing, blessed has one".to_string(),
+            format!(
+                "tag[0] field=tag_code blessed={} live=<missing>",
+                case.tags[0].0
+            ),
+        ),
         (false, Some(live_seq)) => {
             let expected_kind = case.tags.len() == 1 && case.tags[0].1.is_none();
             match live_seq {
@@ -248,67 +278,105 @@ fn compare_tags(case: &CaseInput, live: Option<&TagSeq>) -> Option<Outcome> {
                         fail(
                             "tag-stream",
                             format!("live output kind {kind}, blessed has tags"),
+                            String::new(),
                         )
                     }
                 }
-                TagSeq::Tags(actual) => {
-                    if expected_kind && is_special(&case.tags[0].0) {
-                        return fail(
-                            "tag-stream",
-                            format!(
-                                "live has {} tags, blessed kind {}",
-                                actual.len(),
-                                case.tags[0].0
-                            ),
-                        );
-                    }
-                    let names_only = case.names_only
-                        || case.swf_volatile
-                        || case.tags.iter().all(|(_, s)| s.is_none());
-                    let want_names: Vec<&str> = case.tags.iter().map(|(n, _)| n.as_str()).collect();
-                    let got_names: Vec<&str> = actual.iter().map(|(n, _)| n.as_str()).collect();
-                    if want_names != got_names {
-                        let at = want_names
-                            .iter()
-                            .zip(got_names.iter())
-                            .position(|(w, g)| w != g)
-                            .unwrap_or(want_names.len().min(got_names.len()));
-                        let want_at = want_names.get(at).copied().unwrap_or("∅");
-                        let got_at = got_names.get(at).copied().unwrap_or("∅");
-                        return fail(
-                            "tag-stream",
-                            format!(
-                                "tags differ at [{at}]: blessed {want_at} live {got_at} ({} vs {} tags)",
-                                want_names.len(),
-                                got_names.len()
-                            ),
-                        );
-                    }
-                    if !names_only {
-                        let want_sizes: Vec<u64> =
-                            case.tags.iter().filter_map(|(_, s)| *s).collect();
-                        let got_sizes: Vec<u64> = actual.iter().map(|(_, s)| *s).collect();
-                        if want_sizes != got_sizes {
-                            let at = want_sizes
-                                .iter()
-                                .zip(got_sizes.iter())
-                                .position(|(w, g)| w != g)
-                                .unwrap_or(0);
-                            let name = want_names.get(at).copied().unwrap_or("?");
-                            return fail(
-                                "size",
-                                format!(
-                                    "tag sizes differ at [{at}] {name} in [{}]",
-                                    join_names(&want_names)
-                                ),
-                            );
-                        }
-                    }
-                    None
-                }
+                TagSeq::Tags(actual) => compare_tag_list(case, actual, expected_kind, live_bytes),
             }
         }
     }
+}
+
+/// Tag-name then tag-size comparison for a parsed live tag list
+/// (extracted from `compare_tags` to keep that function readable).
+fn compare_tag_list(
+    case: &CaseInput,
+    actual: &[(String, u64)],
+    expected_kind: bool,
+    live_bytes: Option<&[u8]>,
+) -> Option<Outcome> {
+    let fail = |kind: &str, detail: String, swf_divergence: String| {
+        Some(Outcome {
+            id: case.id.clone(),
+            area: case.area.to_string(),
+            status: "diverge",
+            kind: Some(kind.to_string()),
+            detail: squash_detail(&detail),
+            swf_divergence,
+        })
+    };
+    if expected_kind && is_special(&case.tags[0].0) {
+        return fail(
+            "tag-stream",
+            format!(
+                "live has {} tags, blessed kind {}",
+                actual.len(),
+                case.tags[0].0
+            ),
+            live_tag_divergence(
+                live_bytes,
+                0,
+                &format!("field=tag_code blessed={}", case.tags[0].0),
+            ),
+        );
+    }
+    let names_only =
+        case.names_only || case.swf_volatile || case.tags.iter().all(|(_, s)| s.is_none());
+    let want_names: Vec<&str> = case.tags.iter().map(|(n, _)| n.as_str()).collect();
+    let got_names: Vec<&str> = actual.iter().map(|(n, _)| n.as_str()).collect();
+    if want_names != got_names {
+        let at = want_names
+            .iter()
+            .zip(got_names.iter())
+            .position(|(w, g)| w != g)
+            .unwrap_or(want_names.len().min(got_names.len()));
+        let want_at = want_names.get(at).copied().unwrap_or("∅");
+        let got_at = got_names.get(at).copied().unwrap_or("∅");
+        let swf_divergence = live_tag_divergence(
+            live_bytes,
+            at,
+            &format!("field=tag_code blessed={want_at} live={got_at}"),
+        );
+        return fail(
+                        "tag-stream",
+                        format!(
+                            "tags differ at [{at}]: blessed {want_at} live {got_at} ({} vs {} tags); swf-inspect: {swf_divergence}",
+                            want_names.len(),
+                            got_names.len()
+                        ),
+                        swf_divergence,
+                    );
+    }
+    if !names_only {
+        let want_sizes: Vec<u64> = case.tags.iter().filter_map(|(_, s)| *s).collect();
+        let got_sizes: Vec<u64> = actual.iter().map(|(_, s)| *s).collect();
+        if want_sizes != got_sizes {
+            let at = want_sizes
+                .iter()
+                .zip(got_sizes.iter())
+                .position(|(w, g)| w != g)
+                .unwrap_or(0);
+            let name = want_names.get(at).copied().unwrap_or("?");
+            let want_size = want_sizes
+                .get(at)
+                .map_or_else(|| "?".to_owned(), std::string::ToString::to_string);
+            let swf_divergence = live_tag_divergence(
+                live_bytes,
+                at,
+                &format!("field=length blessed_size={want_size}"),
+            );
+            return fail(
+                "size",
+                format!(
+                    "tag sizes differ at [{at}] {name} in [{}]; swf-inspect: {swf_divergence}",
+                    join_names(&want_names)
+                ),
+                swf_divergence,
+            );
+        }
+    }
+    None
 }
 
 fn is_special(name: &str) -> bool {

@@ -9,7 +9,10 @@
 //! `expect.json`.
 //!
 //! The test itself never fails on divergence: it writes a machine-readable
-//! report (JSON lines: `id`, `area`, `status`, `kind`, `detail`) to
+//! report (JSON lines: `id`, `area`, `status`, `kind`, `detail`, plus the
+//! additive `swf_divergence` field — empty unless the outcome is an SWF
+//! tag-stream/size divergence, where it carries the exact first-divergence
+//! text from `swf-inspect`) to
 //! `/tmp/opencode/fabricated-report.jsonl` and prints a per-area summary.
 //! Set `FABRICATED_STRICT=1` to fail on divergences (CI); ids listed in
 //! `tests/fabricated/known-divergences.tsv` (`id\treason`) are subtracted
@@ -201,12 +204,13 @@ fn write_report_line(report: &mut String, outcome: &Outcome) {
     let kind = outcome.kind.as_deref().unwrap_or("");
     let _ = writeln!(
         report,
-        "{{\"id\":\"{}\",\"area\":\"{}\",\"status\":\"{}\",\"kind\":\"{}\",\"detail\":\"{}\"}}",
+        "{{\"id\":\"{}\",\"area\":\"{}\",\"status\":\"{}\",\"kind\":\"{}\",\"detail\":\"{}\",\"swf_divergence\":\"{}\"}}",
         json_escape(&outcome.id),
         json_escape(&outcome.area),
         outcome.status,
         json_escape(kind),
         json_escape(&outcome.detail),
+        json_escape(&outcome.swf_divergence),
     );
 }
 

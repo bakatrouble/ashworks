@@ -4,8 +4,13 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 
+[dependencies]
+# swf-inspect: semantic SWF diff descriptions for divergence reports
+# (see src/swf_diff.rs). SHA-256 stays hand-rolled in src/sha256.rs.
+swf-inspect = { path = "../swf-inspect" }
+
 [dev-dependencies]
-# none: harness is std-only by design (see tests/golden.rs)
+# none beyond the library dependencies above
 
 [[test]]
 name = "fabricated"

@@ -21,6 +21,11 @@ pub struct Outcome {
     pub status: &'static str,
     pub kind: Option<String>,
     pub detail: String,
+    /// First semantic SWF divergence (`tag[i] code=… field=… …`),
+    /// exact (unsquashed) counterpart of the detail enrichment;
+    /// empty when the outcome is not an SWF divergence. Purely
+    /// additive in the JSONL schema (see `main.rs`).
+    pub swf_divergence: String,
 }
 
 /// Build a `diverge` outcome for a stdout/stderr text difference:
@@ -47,6 +52,7 @@ pub fn text_outcome(case: &CaseInput, stream: &str, want: &str, live: &str) -> O
         status: "diverge",
         kind: Some(kind.to_string()),
         detail: squash_detail(&detail),
+        swf_divergence: String::new(),
     }
 }
 

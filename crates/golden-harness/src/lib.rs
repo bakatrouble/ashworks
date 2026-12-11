@@ -20,8 +20,9 @@
 //! allow-listed diffs). Anything NOT listed in [`normalize::ALLOWED_DIFFS`]
 //! is a hard failure.
 //!
-//! The harness needs no third-party crates (SHA-256 is hand-rolled in
-//! [`swf`]).
+//! SHA-256 is hand-rolled in [`swf`]; the only dependency is the
+//! workspace `swf-inspect` crate, used by [`swf_diff`] to describe
+//! the first semantic divergence when SWF bytes differ.
 
 pub mod corpus;
 pub mod inflate;
@@ -30,3 +31,4 @@ pub mod reference;
 pub mod sha256;
 pub mod spec;
 pub mod swf;
+pub mod swf_diff;

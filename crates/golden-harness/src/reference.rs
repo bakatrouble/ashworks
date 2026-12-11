@@ -1,6 +1,7 @@
 //! Reference runner (blessed binary SDK at `$FLEX_HOME`) and the
 //! compare-one-case parity check.
 
+use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
@@ -10,6 +11,7 @@ use crate::normalize::{canonicalize_link_report, normalize, NormRoots};
 use crate::sha256::sha256_hex;
 use crate::spec::{json_bool, json_int, json_str, json_windows};
 use crate::swf::mask_swf;
+use crate::swf_diff::describe_swf_diff;
 
 /// Locate blessed `bin/mxmlc`. `None` when the binary SDK is not provisioned.
 #[must_use]
@@ -145,13 +147,27 @@ pub fn compare_case(case: &Case, live: &ReferenceOutput, roots: &NormRoots) -> V
         (None, None) => {}
     }
 
-    compare_swf(live.swf.as_ref(), &spec, &mut problems);
+    let blessed_swf = std::fs::read(dir.join("output.swf")).ok();
+    compare_swf(
+        live.swf.as_ref(),
+        blessed_swf.as_deref(),
+        &spec,
+        &mut problems,
+    );
     problems
 }
 
 /// Compare the live SWF against its blessed masked-payload hash (or the
-/// size-tolerance escape hatch for `swf-order-unstable` cases).
-fn compare_swf(live_swf: Option<&Vec<u8>>, spec: &str, problems: &mut Vec<String>) {
+/// size-tolerance escape hatch for `swf-order-unstable` cases). On a
+/// hash mismatch, append the first semantic divergence (tag index +
+/// code + field, plus ABC unit/body/method for `DoABC`) from
+/// `swf-inspect` when both byte streams are available.
+fn compare_swf(
+    live_swf: Option<&Vec<u8>>,
+    blessed_swf: Option<&[u8]>,
+    spec: &str,
+    problems: &mut Vec<String>,
+) {
     match live_swf {
         Some(swf) => match swf_uncompressed(swf) {
             Some(payload) => {
@@ -182,9 +198,17 @@ fn compare_swf(live_swf: Option<&Vec<u8>>, spec: &str, problems: &mut Vec<String
                 let got_hash = sha256_hex(&masked);
                 match json_str(spec, "swf_masked_sha256") {
                     Some(want) if want == got_hash => {}
-                    Some(want) => problems.push(format!(
-                        "swf masked-payload sha256 mismatch: blessed {want} live {got_hash}"
-                    )),
+                    Some(want) => {
+                        let mut problem = format!(
+                            "swf masked-payload sha256 mismatch: blessed {want} live {got_hash}"
+                        );
+                        if let Some(blessed_bytes) = blessed_swf {
+                            if let Some(desc) = describe_swf_diff(swf, blessed_bytes) {
+                                let _ = write!(problem, "; swf-inspect: {desc}");
+                            }
+                        }
+                        problems.push(problem);
+                    }
                     None => problems.push("swf: live produced output.swf, none blessed".into()),
                 }
                 match json_int(spec, "swf_uncompressed_bytes") {
