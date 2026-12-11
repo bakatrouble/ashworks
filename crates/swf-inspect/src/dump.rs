@@ -8,13 +8,25 @@ use std::fmt::Write as _;
 use crate::json::Value;
 use crate::model::{AbcRef, ParsedSwf, TagInfo};
 
+/// Which ABC section a text dump prints.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum AbcSection {
+    /// No ABC section.
+    #[default]
+    Off,
+    /// Header summary plus per-method body sizes.
+    Summary,
+    /// Order-independent symbolic rendering per ABC unit.
+    Symbolic,
+}
+
 /// Which sections a text dump prints.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct DumpOptions {
     /// Print the tag stream section.
     pub tags: bool,
-    /// Print the ABC section.
-    pub abc: bool,
+    /// ABC section kind (summary vs symbolic).
+    pub abc: AbcSection,
     /// Print JSON instead of text.
     pub json: bool,
 }
@@ -25,18 +37,20 @@ impl DumpOptions {
     pub const fn full() -> Self {
         Self {
             tags: true,
-            abc: true,
+            abc: AbcSection::Summary,
             json: false,
         }
     }
 
-    fn sections(self) -> (bool, bool) {
+    /// `(tags, abc)` section selection for text mode: with no
+    /// section flag both sections print (summary form).
+    fn sections(self) -> (bool, AbcSection) {
         if self.json {
-            (true, true)
-        } else if self.tags || self.abc {
+            (true, AbcSection::Summary)
+        } else if self.tags || self.abc != AbcSection::Off {
             (self.tags, self.abc)
         } else {
-            (true, true)
+            (true, AbcSection::Summary)
         }
     }
 }
@@ -143,7 +157,7 @@ fn abc_header_line(reference: &AbcRef) -> String {
 }
 
 fn render_text(swf: &ParsedSwf, label: &str, options: DumpOptions) -> String {
-    let (show_tags, show_abc) = options.sections();
+    let (show_tags, abc_section) = options.sections();
     let mut out = header_lines(swf, label);
     if show_tags {
         let _ = writeln!(out, "tags: {}", swf.tags.len());
@@ -152,8 +166,36 @@ fn render_text(swf: &ParsedSwf, label: &str, options: DumpOptions) -> String {
             out.push('\n');
         }
     }
-    if show_abc {
-        out.push_str(&abc_lines(swf));
+    match abc_section {
+        AbcSection::Symbolic => out.push_str(&abc_symbolic_lines(swf)),
+        AbcSection::Summary => out.push_str(&abc_lines(swf)),
+        AbcSection::Off => {}
+    }
+    out
+}
+
+/// Symbolic section: one order-independent rendering per ABC unit.
+/// A malformed unit renders an error line (never a panic, never
+/// aborts the rest of the dump), mirroring the summary section.
+fn abc_symbolic_lines(swf: &ParsedSwf) -> String {
+    let mut out = String::new();
+    let units = swf.abc_units();
+    let _ = writeln!(out, "abc_symbolic_units: {}", units.len());
+    for (_, reference) in units {
+        match crate::abc_symbolic::render_symbolic_unit(reference) {
+            Ok(text) => {
+                let _ = writeln!(
+                    out,
+                    "abc{} tag_name={}",
+                    reference.unit,
+                    reference.name.as_deref().unwrap_or("-")
+                );
+                out.push_str(&text);
+            }
+            Err(e) => {
+                let _ = writeln!(out, "abc{} symbolic error: {e}", reference.unit);
+            }
+        }
     }
     out
 }

@@ -6,7 +6,7 @@
 #   2. Change one class (Greeter), recompile, and transplant the fresh
 #      class SWF into the app with the release abc-transplant binary.
 # Then check with swf-inspect diff (expect: first divergence at the
-# frame1 DoABC2 tag) and with abc-dump (expect: the v2 string present).
+# frame1 DoABC2 tag) and with the symbolic dump (expect: v2 string).
 #
 # Requires FLEX_HOME (the Apache Flex SDK root, for flex-config.xml /
 # playerglobal). Set KEEP_WORK=1 to keep the temp workdir for inspection.
@@ -22,12 +22,10 @@ fi
 
 cd "$ROOT"
 cargo build --release -p mxmlc-cli -p abc-transplant -p swf-inspect
-cargo build --release -p abc-transplant --example abc-dump
 
 MXMLC="$ROOT/target/release/mxmlc-cli"
 TRANSPLANT="$ROOT/target/release/abc-transplant"
 INSPECT="$ROOT/target/release/swf-inspect"
-DUMP="$ROOT/target/release/examples/abc-dump"
 
 WORK=$(mktemp -d "${TMPDIR:-/tmp}/abc-transplant-devloop.XXXXXX")
 if [ "${KEEP_WORK:-0}" != "1" ]; then
@@ -67,8 +65,8 @@ if "$INSPECT" diff "$WORK/app.swf" "$WORK/patched.swf" > "$WORK/diff.txt" 2>&1; 
 fi
 head -n 20 "$WORK/diff.txt"
 
-echo "== abc-dump patched frame1 (expect the v2 string)"
-"$DUMP" "$WORK/patched.swf" --tag frame1 > "$WORK/patched.dump"
+echo "== symbolic dump patched (expect the v2 string)"
+"$INSPECT" dump "$WORK/patched.swf" --abc-symbolic > "$WORK/patched.dump"
 grep -q 'hello v2 gloriously longer' "$WORK/patched.dump"
 head -n 1 "$WORK/patched.dump"
 

@@ -3,7 +3,7 @@
 //! `swfdump`, subset needed here).
 //!
 //! ```text
-//! swf-inspect dump <file.swf> [--tags] [--abc] [--json]
+//! swf-inspect dump <file.swf> [--tags] [--abc] [--abc-symbolic] [--json]
 //! swf-inspect diff <a.swf> <b.swf> [--json]
 //! ```
 //!
@@ -24,9 +24,16 @@
 //! ABC unit, the first differing method body with hex byte offsets
 //! plus a per-method size table. Exit codes: `0` equal, `1`
 //! different, `2` error; malformed input is an error, never a panic.
+//!
+//! `--abc-symbolic` renders each ABC unit with `abc_symbolic`:
+//! order-independent symbolic text (every pool index resolved,
+//! methods keyed by owner/content, branches as instruction labels).
 
 pub mod abc_diff;
 pub mod abc_summary;
+pub mod abc_symbolic;
+pub(crate) mod abc_symbolic_code;
+pub(crate) mod abc_symbolic_pool;
 pub mod cli;
 pub mod detail;
 pub mod diff;
@@ -37,8 +44,9 @@ pub mod json;
 pub mod model;
 
 pub use abc_summary::{parse_abc, AbcBody, AbcMethod, AbcSummary};
+pub use abc_symbolic::{render_symbolic_abc, render_symbolic_bytes, render_symbolic_unit};
 pub use diff::{diff_bytes, diff_files, diff_swfs, DiffReport};
-pub use dump::{render as render_dump, DumpOptions};
+pub use dump::{render as render_dump, AbcSection, DumpOptions};
 pub use error::Error;
 pub use model::{parse_bytes, parse_file, AbcRef, ParsedSwf, TagInfo};
 

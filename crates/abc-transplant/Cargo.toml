@@ -18,11 +18,11 @@ bitter = "0.9.1"
 clap = { version = "4", features = ["derive"] }
 rayon = "1.10"
 swf = "0.5.0"
+swf-inspect = { path = "../swf-inspect" }
 
 [dev-dependencies]
 flex-swf = { path = "../flex-swf" }
 proptest = "1.12"
-swf-inspect = { path = "../swf-inspect" }
 
 [[test]]
 name = "unit"

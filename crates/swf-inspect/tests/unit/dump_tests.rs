@@ -2,7 +2,7 @@
 
 use std::path::PathBuf;
 
-use swf_inspect::dump::{render, DumpOptions};
+use swf_inspect::dump::{render, AbcSection, DumpOptions};
 use swf_inspect::model::parse_bytes;
 
 use crate::fixture::{manual_swf, rich_swf, Variant};
@@ -115,7 +115,7 @@ fn dump_text_sections() {
         "rich.swf",
         DumpOptions {
             tags: true,
-            abc: false,
+            abc: AbcSection::Off,
             json: false,
         },
     );
@@ -127,7 +127,7 @@ fn dump_text_sections() {
         "rich.swf",
         DumpOptions {
             tags: false,
-            abc: true,
+            abc: AbcSection::Summary,
             json: false,
         },
     );
@@ -143,7 +143,7 @@ fn dump_json_shape_and_escaping() {
         "rich.swf",
         DumpOptions {
             tags: false,
-            abc: false,
+            abc: AbcSection::Off,
             json: true,
         },
     );

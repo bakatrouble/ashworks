@@ -14,7 +14,8 @@ This crate is an FFDec-derived port and is licensed LGPL-3.0-or-later
 `SPDX-License-Identifier: LGPL-3.0-or-later` header. It is the only LGPL
 crate in this workspace. It depends on the workspace's Apache-2.0 crates
 (`abc` in production code for opcode and pool-kind constants,
-`flex-swf`/`swf-inspect` in tests); no Apache-2.0 crate depends on it.
+`flex-swf` in tests, `swf-inspect` for the symbolic dump adapter);
+no Apache-2.0 crate depends on it.
 
 ## Usage
 
@@ -79,7 +80,7 @@ Garbage already present in the input is tolerated.
 | `src/delete/` | doomed-set computation and index compaction |
 | `src/merge/` | pool merge, table merge, class reorder, batch entry point |
 | `src/verify.rs` | verifier-lite |
-| `src/dump*.rs`, `examples/abc-dump.rs` | symbolic ABC dump with all indices resolved, independent of pool and method order |
+| `src/dump.rs` | thin adapter over Apache `swf_inspect::abc_symbolic` (symbolic ABC dump, order-independent) |
 | `src/walk.rs` | operand scanner built on `decode` |
 | `src/bits.rs`, `src/cast.rs` | byte writer and checked narrowing conversions |
 
@@ -89,8 +90,9 @@ Opcode numbers and pool-kind tags are taken from the Apache `abc`
 crate (`abc::op`, `abc::constant_pool`) where they exist. The
 256-entry operand-layout table (`src/opcodes.rs`), the structured
 transplant merge (`src/merge/`, operating on the `swf` crate's
-structured `AbcFile`), and the symbolic dump (`src/dump*.rs`) are
-retained because the Apache crates do not yet expose equivalents:
+structured `AbcFile`) are retained because the Apache crates do
+not yet expose equivalents (the symbolic dump, by contrast, now
+lives in `swf-inspect` — see below):
 
 - `abc::merge::operands::operand_shape` is `pub(crate)` and carries no
   pool domains, version twins, or FFDec bare-unknown-opcode tolerance;
@@ -101,10 +103,12 @@ retained because the Apache crates do not yet expose equivalents:
   last file's version wins — semantics that cannot substitute for
   delete-then-merge-in-place with repositioning and a version-mismatch
   valve.
-- `swf-inspect` dumps tag/ABC summaries (pool census, method names,
-  body sizes) and semantic diffs, but no pool-resolved symbolic dump
-  (resolved operands, classes/scripts/traits, canonical method
-  order), so `src/dump*.rs` is kept. Tests cross-check against
+- The symbolic ABC dump lives in the Apache `swf-inspect` crate
+  (`swf_inspect::abc_symbolic`, CLI: `dump --abc-symbolic`): every
+  pool index resolved to text, methods keyed by owner/content,
+  branches as instruction labels, independent of pool/method order.
+  This crate's `src/dump.rs` is only a thin adapter forwarding the
+  structured `AbcFile`. Tests cross-check against
   `swf_inspect::parse_bytes` summaries on a blessed SWF.
 - `src/splice.rs` is kept: neither `flex-swf` (its `encode` takes
   parsed `Tag`s and canonicalizes them, losing short/long header
@@ -118,7 +122,7 @@ retained because the Apache crates do not yet expose equivalents:
 ```sh
 cargo test -p abc-transplant
 cargo clippy -p abc-transplant --all-targets -- -D warnings
-cargo run -p abc-transplant --example abc-dump -- APP.SWF --tag frame2 > frame2.dump
+cargo run -p swf-inspect -- dump APP.SWF --abc-symbolic > APP.symbolic.txt
 ```
 
 Unit tests live in `tests/unit/` (entry `tests/unit/main.rs`). The
@@ -130,8 +134,9 @@ its `frame2` tag).
 
 Byte identity against a previous binary is the strongest regression
 check. When a change may legitimately reorder pools or methods,
-compare `abc-dump` output instead: it resolves every index to text
-and lists methods in a canonical order.
+compare `swf-inspect dump --abc-symbolic` output instead: it
+resolves every index to text and lists methods in a canonical
+owner/content order.
 
 ## Dependencies
 
@@ -142,5 +147,7 @@ and lists methods in a canonical order.
 - `rayon`: per-body and per-tag parallelism
 - `clap`: CLI
 - `proptest` (dev): codec property tests
-- `flex-swf`, `swf-inspect` (workspace, dev): blessed-SWF
-  round-trip/summary cross-checks in tests
+- `swf-inspect` (workspace, Apache-2.0): symbolic ABC dump
+  (`src/dump.rs` adapter) and blessed-SWF summary cross-checks
+- `flex-swf` (workspace, dev): blessed-SWF round-trip cross-check
+  in tests

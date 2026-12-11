@@ -7,7 +7,7 @@
 use std::path::Path;
 
 use crate::diff::diff_files;
-use crate::dump::{render, DumpOptions};
+use crate::dump::{render, AbcSection, DumpOptions};
 use crate::model::parse_file;
 
 /// Usage text (stdout for `--help`, stderr for usage errors).
@@ -15,12 +15,14 @@ pub const USAGE: &str = "\
 swf-inspect — read-only SWF inspection/diff tool
 
 Usage:
-  swf-inspect dump <file.swf> [--tags] [--abc] [--json]
+  swf-inspect dump <file.swf> [--tags] [--abc] [--abc-symbolic] [--json]
       List the tag stream (code, length, key payload fields) and,
       for DoABC/DoAbc2, an ABC header summary plus per-method body
       sizes keyed by unit/method/body. With no section flag both
-      sections print; --tags/--abc select one. --json prints the
-      full structured dump.
+      sections print; --tags/--abc select one. --abc-symbolic prints
+      an order-independent symbolic rendering of each ABC unit
+      (pool indices resolved, methods keyed by owner/content)
+      instead of the summary. --json prints the full structured dump.
 
   swf-inspect diff <a.swf> <b.swf> [--json]
       Semantic comparison. Volatile fields are canonicalized
@@ -48,7 +50,13 @@ fn parse_flags(args: &[String]) -> Result<FlagSet, String> {
     for arg in args {
         match arg.as_str() {
             "--tags" => flags.dump.tags = true,
-            "--abc" => flags.dump.abc = true,
+            // Symbolic wins over summary regardless of flag order.
+            "--abc" => {
+                if flags.dump.abc != AbcSection::Symbolic {
+                    flags.dump.abc = AbcSection::Summary;
+                }
+            }
+            "--abc-symbolic" => flags.dump.abc = AbcSection::Symbolic,
             "--json" => flags.dump.json = true,
             "--help" | "-h" => flags.help = true,
             other if other.starts_with('-') => {
