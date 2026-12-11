@@ -1,0 +1,22 @@
+[package]
+name = "flex-swf"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+name = "flex_swf"
+path = "src/lib.rs"
+
+[dependencies]
+swf = "0.4"
+
+[dev-dependencies]
+zip = "2"
+
+[[test]]
+name = "unit"
+path = "tests/unit/main.rs"
+
+[lints]
+workspace = true

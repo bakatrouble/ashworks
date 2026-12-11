@@ -1,0 +1,23 @@
+//! Unit tests for the `abc` crate (one module per topic).
+
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    reason = "integration test: fail loudly on bugs"
+)]
+
+mod abc;
+mod constant_pool;
+mod emitter_basics;
+mod emitter_debug;
+mod emitter_features;
+mod emitter_helpers;
+mod emitter_shapes;
+mod emitter_switch;
+mod merge_basic;
+mod merge_peephole;
+mod merge_real;
+mod merge_support;
+mod optimizer;
+mod reader;
+mod stub;

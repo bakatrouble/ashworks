@@ -1,0 +1,182 @@
+//! Program indexing: same-file tables, base chains, script assembly and package emission.
+
+use super::decls::{class_member_decls, interface_member_decls};
+use super::namespaces::{dotted_qname, explicit_imports, qualify_pkg, split_import};
+use super::{EmitStats, Result};
+use asc_frontend::ast as A;
+use std::collections::{HashMap, HashSet};
+
+impl super::Emitter<'_> {
+    /// Index one more program into the shared same-file tables without
+    /// clearing (for multi-file units: index all inputs, then
+    /// [`Emitter::emit_indexed`] each file separately so every file gets
+    /// its own tag with cross-file inheritance resolved).
+    pub fn index_program(&mut self, prog: &A::Program) {
+        for pkg in &prog.packages {
+            let uri = pkg.name.clone().unwrap_or_default();
+            for item in &pkg.items {
+                if let A::PackageItem::Stmt(s) = item {
+                    match &**s {
+                        A::Stmt::Class(c) => {
+                            self.same_file
+                                .entry(c.name.clone())
+                                .or_default()
+                                .push(uri.clone());
+                            let qname = qualify_pkg(&uri, &c.name);
+                            self.same_file_bases
+                                .entry(qname.clone())
+                                .or_insert_with(|| c.base.as_ref().map(|t| t.base.clone()));
+                            self.same_file_members
+                                .entry(qname)
+                                .or_insert_with(|| class_member_decls(&c.members));
+                        }
+                        A::Stmt::Interface(i) => {
+                            self.same_file
+                                .entry(i.name.clone())
+                                .or_default()
+                                .push(uri.clone());
+                            let qname = qualify_pkg(&uri, &i.name);
+                            self.same_file_bases.entry(qname.clone()).or_insert(None);
+                            self.same_file_members
+                                .entry(qname)
+                                .or_insert_with(|| interface_member_decls(&i.members));
+                        }
+                        _ => {}
+                    }
+                }
+            }
+        }
+    }
+
+    /// Emit a program against the current same-file index (no clear or
+    /// re-index; see [`Emitter::index_program`]).
+    pub fn emit_indexed(&mut self, prog: &A::Program) -> Result<EmitStats> {
+        for pkg in &prog.packages {
+            self.emit_package(pkg)?;
+        }
+        if !prog.statements.is_empty() {
+            let stmts = prog.statements.clone();
+            let explicit = explicit_imports(&stmts);
+            self.emit_script("", &stmts, explicit)?;
+        }
+        self.chain_src = None;
+        self.regions.clear();
+        self.cur_members.clear();
+        self.cur_class = None;
+        self.cur_static = false;
+        Ok(EmitStats {
+            methods: self.methods.len(),
+            classes: self.classes.len(),
+            scripts: self.scripts.len(),
+            bodies: self.bodies.iter().filter(|b| b.is_some()).count(),
+            pool_entries: self.pool.entry_count(),
+            bytes: 0,
+        })
+    }
+
+    /// Same-file class/interface index: short name → package uris, plus
+    /// direct-base table (dotted qname → printed base or `None` for an
+    /// implicit-`Object` base), plus member tables for inherited lookup.
+    pub(super) fn collect_same_file(&mut self, prog: &A::Program) {
+        self.same_file.clear();
+        self.same_file_bases.clear();
+        self.same_file_members.clear();
+        self.index_program(prog);
+    }
+
+    /// Full base chain for `class` in `pkg_uri`: same-file walk first,
+    /// then — when the walk leaves the indexed sources at an explicit
+    /// external base — the driver-supplied compiled-library ancestors
+    /// spliced ahead (`pushStaticScopesHelper` walks the same full chain
+    /// in the reference). Most-ancestral first, direct base included, self
+    /// excluded by callers. Implicit-`Object` roots terminate with the
+    /// literal `Object` link and never consult the driver source.
+    pub(super) fn class_chain(&self, pkg_uri: &str, class: &str) -> Vec<String> {
+        let dotted = qualify_pkg(pkg_uri, class);
+        if let Some(src) = self.chain_src {
+            if let Some(chain) = src.chain_for(pkg_uri, class) {
+                if !chain.is_empty() {
+                    return chain;
+                }
+            }
+        }
+        let mut tail = vec![dotted.clone()];
+        let mut seen = HashSet::new();
+        seen.insert(dotted.clone());
+        let mut cursor = dotted;
+        let mut terminal_external: Option<String> = None;
+        for _ in 0..64 {
+            let base = match self.same_file_bases.get(&cursor) {
+                // Known same-file class: explicit base or implicit Object.
+                Some(b) => b.clone().or_else(|| Some("Object".to_string())),
+                // Off-path base (playerglobal, import): stop.
+                None => break,
+            };
+            let Some(base) = base else { break };
+            // Explicit imports resolve a bare base to its dotted path
+            // (the reference resolves the same scope); same-file short
+            // names then qualify locally, else the base passes through.
+            let dot = if base.contains(['.', ':']) {
+                dotted_qname(&base, pkg_uri, &self.same_file)
+            } else {
+                self.imports
+                    .explicit
+                    .get(&base)
+                    .cloned()
+                    .unwrap_or_else(|| dotted_qname(&base, pkg_uri, &self.same_file))
+            };
+            if !seen.insert(dot.clone()) {
+                break;
+            }
+            tail.push(dot.clone());
+            // Only same-file classes continue the walk.
+            if !self.same_file_bases.contains_key(&dot) {
+                // The walk left the indexed sources at an explicit
+                // external base (`Object` stays literal: implicit roots
+                // and `extends Object` open no link scope).
+                if dot != "Object" {
+                    terminal_external = Some(dot);
+                }
+                break;
+            }
+            cursor = dot;
+        }
+        tail.reverse();
+        // Splice compiled-library ancestors ahead of the same-file tail
+        // (the tail starts with the external base, like the ancestors end).
+        if let (Some(external), Some(src)) = (terminal_external, self.chain_src) {
+            if let Some(mut ancestors) = src.chain_from_base(&external) {
+                // The tail starts with the external base, like the
+                // ancestors end; splice once (a mismatched answer keeps
+                // the same-file fallback instead of doubling the base).
+                if ancestors.last().is_some_and(|last| *last == external) {
+                    ancestors.pop();
+                    ancestors.extend(tail);
+                    return ancestors;
+                }
+            }
+        }
+        tail
+    }
+
+    pub(super) fn emit_package(&mut self, pkg: &A::Package) -> Result<()> {
+        let uri = pkg.name.clone().unwrap_or_default();
+        let mut items: Vec<A::Stmt> = Vec::new();
+        let mut explicit = HashMap::new();
+        for item in &pkg.items {
+            match item {
+                A::PackageItem::Import(import) => {
+                    if !import.path.ends_with(".*") {
+                        if let Some((_, last)) = split_import(&import.path) {
+                            explicit
+                                .entry(last.to_string())
+                                .or_insert_with(|| import.path.clone());
+                        }
+                    }
+                }
+                A::PackageItem::Stmt(s) => items.push((**s).clone()),
+            }
+        }
+        self.emit_script(&uri, &items, explicit)
+    }
+}

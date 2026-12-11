@@ -1,0 +1,239 @@
+//! Namespace and type-name resolution: pool namespaces, sets, multinames, imports.
+
+use crate::constant_pool::{Multiname, C_PACKAGE_INTERNAL_NS, C_PROTECTED_NS};
+use asc_frontend::ast as A;
+use std::collections::HashMap;
+use std::collections::HashSet;
+
+impl<'a> super::Emitter<'a> {
+    /// Resolve `name` (simple or dotted) to `(ns_uri, short)`: explicit
+    /// imports and dotted annotations first, then same-file classes (scope
+    /// package preferred), then the implicit `__AS3__.vec` `Vector`, else
+    /// the public namespace fallback.
+    pub(super) fn resolve_type_name(&self, name: &str) -> (String, String) {
+        if name == "Vector" {
+            return ("__AS3__.vec".to_string(), "Vector".to_string());
+        }
+        if let Some(i) = name.rfind('.') {
+            return (name[..i].to_string(), name[i + 1..].to_string());
+        }
+        if let Some(qname) = self.imports.explicit.get(name) {
+            if let Some(i) = qname.rfind('.') {
+                return (qname[..i].to_string(), qname[i + 1..].to_string());
+            }
+            return (String::new(), qname.clone());
+        }
+        if let Some(uris) = self.same_file.get(name) {
+            let uri = uris
+                .iter()
+                .find(|u| **u == self.imports.package)
+                .or_else(|| uris.first());
+            if let Some(uri) = uri {
+                return ((*uri).clone(), name.to_string());
+            }
+        }
+        (String::new(), name.to_string())
+    }
+
+    /// Interface (class `implements`, interface `extends`) multiname: a base
+    /// that resolves as written — dotted, an explicit import, or a
+    /// same-file class — keeps its own package and is never re-prefixed
+    /// with the current one. A bare name the local index cannot resolve
+    /// keeps the pre-existing current-package shape.
+    pub(super) fn interface_mn(&mut self, base: &str, pkg_uri: &str) -> u32 {
+        let head = base.split_once(".<").map_or(base, |(h, _)| h);
+        let (ns_uri, short) = self.resolve_type_name(head);
+        let ns_uri = if ns_uri.is_empty() && !head.contains(['.', ':']) {
+            pkg_uri.to_string()
+        } else {
+            ns_uri
+        };
+        // `makeMultiname` order: name first, then the namespace set.
+        let name = self.pool.string(&short);
+        let pns = self.pool.package_ns(&ns_uri);
+        let set = self.pool.ns_set(&[pns]);
+        self.pool
+            .multiname(Multiname::Multiname { name, ns_set: set })
+    }
+
+    /// `*` → 0 (absent/Any); dotted `a.b.C` splits into package-ns + short
+    /// name (explicit imports, same-file classes, and `__AS3__.vec` `Vector`
+    /// resolve first); `Vector.<T>` → `TypeName` over the qualified base.
+    pub(super) fn type_to_mn(&mut self, t: &A::TypeExpression) -> u32 {
+        if t.is_star() || t.base.is_empty() || t.base == "void" {
+            return 0;
+        }
+        let (ns_uri, short) = self.resolve_type_name(&t.base);
+        let ns = self.pool.package_ns(&ns_uri);
+        let base = {
+            let n = self.pool.string(&short);
+            self.pool.multiname(Multiname::QName { ns, name: n })
+        };
+        if t.args.is_empty() {
+            return base;
+        }
+        let mut params = Vec::with_capacity(t.args.len());
+        for a in &t.args {
+            params.push(self.type_to_mn(a));
+        }
+        self.pool
+            .multiname(Multiname::TypeName { name: base, params })
+    }
+
+    /// Late-form (`as`/`is`) type multiname: property-lookup order
+    /// (name first, like `FindProperty`), `None` for `*`/`void`/missing
+    /// types. Parameterized types (`Vector.<T>`) stay on the static
+    /// `TypeName` path at the call site (the reference folds those
+    /// through `ApplyType`; see the emitter module docs).
+    pub(super) fn late_type_mn(&mut self, t: &A::TypeExpression) -> Option<u32> {
+        if t.is_star() || t.base.is_empty() || t.base == "void" || !t.args.is_empty() {
+            return None;
+        }
+        let (ns_uri, short) = self.resolve_type_name(&t.base);
+        Some(self.pool.qname_name_first(&ns_uri, &short))
+    }
+
+    /// Return-type multiname: explicit `:void` is `QName(public, "void")`
+    /// (the reference records it; only *missing* annotations use index 0).
+    pub(super) fn return_type_to_mn(&mut self, t: Option<&A::TypeExpression>) -> u32 {
+        match t {
+            None => 0,
+            Some(ty) if ty.base == "void" && ty.args.is_empty() => {
+                let ns = self.pool.public_ns();
+                let n = self.pool.string("void");
+                self.pool.multiname(Multiname::QName { ns, name: n })
+            }
+            Some(ty) => self.type_to_mn(ty),
+        }
+    }
+
+    /// Protected namespace for `pkg_uri:Class` (`Class` when unpackaged).
+    /// Created at class-record time in the reference (pool order), but also
+    /// on demand for body codegen; the pool dedups both to one entry.
+    pub(super) fn prot_ns_of(&mut self, pkg_uri: &str, class: &str) -> u32 {
+        let qual = if pkg_uri.is_empty() {
+            class.to_string()
+        } else {
+            format!("{pkg_uri}:{class}")
+        };
+        let s = self.pool.string(&qual);
+        self.pool.namespace(C_PROTECTED_NS, s)
+    }
+
+    /// Keep `MethodInfo` debug names and parameter names (mirrors the
+    /// `-optimize=false` reference output). Off by default: the default
+    /// release compile (and the blessed binary-SDK SWFs) carries neither.
+    pub fn set_debug(&mut self, on: bool) {
+        self.debug = on;
+    }
+
+    /// Attach an external base-chain source (see [`ClassChainSource`]).
+    /// `None` (default) keeps the same-file fallback.
+    pub fn set_chain_source(&mut self, chains: Option<&'a dyn super::ClassChainSource>) {
+        self.chain_src = chains;
+    }
+
+    /// Drop bare `trace(...)` statement calls (default `true`, mirroring
+    /// flex-config `omit-trace-statements`).
+    pub fn set_omit_trace(&mut self, on: bool) {
+        self.omit_trace = on;
+    }
+
+    /// Register forward-referenced classes (dotted `pkg.Class`, from
+    /// [`super::namespaces::qualify_pkg`]): their script traits carry slot
+    /// `0` with a self-lookup dance (see `placeholders`).
+    pub fn set_placeholders(&mut self, names: HashSet<String>) {
+        self.placeholders = names;
+    }
+
+    /// Namespace for a class/interface name: `private` → the class's own
+    /// private namespace, `protected` → its protected namespace, `internal`
+    /// → `PackageInternal(pkg)`, anything else the enclosing package.
+    /// `private_ns` is the class's own (setup when the class opens).
+    pub(super) fn class_ns_of(
+        &mut self,
+        attrs: &[String],
+        pkg_uri: &str,
+        class: &str,
+        private_ns: u32,
+    ) -> u32 {
+        let has = |n: &str| attrs.iter().any(|a| a == n);
+        if has("private") {
+            return private_ns;
+        }
+        if has("protected") || has("static_protected") {
+            return self.prot_ns_of(pkg_uri, class);
+        }
+        if has("internal") {
+            let s = self.pool.string(pkg_uri);
+            return self.pool.namespace(C_PACKAGE_INTERNAL_NS, s);
+        }
+        self.pool.package_ns(pkg_uri)
+    }
+
+    /// Debug `ns:` part for a member method: `private` members record as
+    /// `{region}/private:{name}`; interface members as
+    /// `{region}/{iface}:{name}`; everything else has none.
+    pub(super) fn member_ns_part<'b>(attrs: &[String], iface: Option<&'b str>) -> Option<&'b str> {
+        if let Some(name) = iface {
+            return Some(name);
+        }
+        if attrs.iter().any(|a| a == "private") {
+            return Some("private");
+        }
+        None
+    }
+}
+
+/// Dotted qualified name (`pkg.Class`, or bare `Class`).
+pub(super) fn qualify_pkg(pkg_uri: &str, name: &str) -> String {
+    if pkg_uri.is_empty() {
+        name.to_string()
+    } else {
+        format!("{pkg_uri}.{name}")
+    }
+}
+
+/// Resolve a printed base/type to dotted form using the same-file index
+/// (scope package preferred); unknown or already-dotted names pass through.
+pub(super) fn dotted_qname(
+    base: &str,
+    pkg_uri: &str,
+    same_file: &HashMap<String, Vec<String>>,
+) -> String {
+    let head = base.split_once(".<").map_or(base, |(h, _)| h);
+    if head.contains(['.', ':']) {
+        return head.replace(':', ".");
+    }
+    if let Some(uris) = same_file.get(head) {
+        let uri = uris
+            .iter()
+            .find(|u| **u == pkg_uri)
+            .or_else(|| uris.first());
+        if let Some(uri) = uri {
+            return qualify_pkg(uri, head);
+        }
+    }
+    head.to_string()
+}
+
+/// Split an explicit import path (`a.b.C`) into (`a.b`, `C`).
+pub(super) fn split_import(path: &str) -> Option<(&str, &str)> {
+    path.rfind('.').map(|i| (&path[..i], &path[i + 1..]))
+}
+
+/// Explicit (non-wildcard) imports among script-level statements.
+pub(super) fn explicit_imports(stmts: &[A::Stmt]) -> HashMap<String, String> {
+    let mut out = HashMap::new();
+    for stmt in stmts {
+        if let A::Stmt::Import(import) = stmt {
+            if !import.path.ends_with(".*") {
+                if let Some((_, last)) = split_import(&import.path) {
+                    out.entry(last.to_string())
+                        .or_insert_with(|| import.path.clone());
+                }
+            }
+        }
+    }
+    out
+}

@@ -1,0 +1,182 @@
+//! `abc` emitter debug/stripped modes, the qualified-`implements`
+//! regression, and the AS3 corpus sweep.
+
+use super::emitter_helpers::{emit_src, extract_mxml_script, ruffle_abc, ruffle_dotted};
+use abc::{emit_program, AbcFile, Emitter};
+
+/// An already package-qualified `implements` is never re-prefixed with
+/// the current package (regression: `pkg.pkg.IFoo`).
+#[test]
+fn qualified_implements_is_never_reprefixed() {
+    let (bytes, _) = emit_src(
+        "package pkg { public class MyClass extends flash.display.Sprite implements pkg.IFoo {} }",
+    );
+    let file = AbcFile::decode(&bytes).expect("fixture decodes");
+    let strings: Vec<String> = file
+        .pool
+        .strings
+        .iter()
+        .skip(1)
+        .map(|b| String::from_utf8_lossy(b).into_owned())
+        .collect();
+    assert!(
+        !strings.iter().any(|s| s == "pkg.pkg.IFoo"),
+        "re-prefixed interface leaked: {strings:?}"
+    );
+    let r = ruffle_abc(&bytes);
+    let mut ifaces = Vec::new();
+    for inst in &r.instances {
+        for iface in &inst.interfaces {
+            if iface.0 == 0 {
+                continue;
+            }
+            let at = usize::try_from(iface.0 - 1).expect("pool fits");
+            if let Some(mn) = r.constant_pool.multinames.get(at) {
+                if let Some(dotted) = ruffle_dotted(&r.constant_pool, mn) {
+                    ifaces.push(dotted);
+                }
+            }
+        }
+    }
+    assert_eq!(ifaces, vec!["pkg.IFoo".to_string()]);
+}
+
+/// Default (release) mode carries no `MethodInfo` debug names and no
+/// parameter names — the binary-SDK blessed ABCs have neither.
+
+#[test]
+fn stripped_by_default_no_debug_or_param_names() {
+    let (bytes, _) = emit_src(
+        "package { public class basicLoader { public function basicLoader() {} private function enterFrameHandler(event:*):void {} } }",
+    );
+    let file = AbcFile::decode(&bytes).expect("fixture decodes");
+    let strings: Vec<String> = file
+        .pool
+        .strings
+        .iter()
+        .skip(1)
+        .map(|b| String::from_utf8_lossy(b).into_owned())
+        .collect();
+    assert!(
+        !strings.iter().any(|s| s.contains('/')),
+        "debug path leaked: {strings:?}"
+    );
+    assert!(
+        !strings.iter().any(|s| s == "event"),
+        "param name leaked: {strings:?}"
+    );
+    let r = ruffle_abc(&bytes);
+    for m in &r.methods {
+        use swf::avm2::types::MethodFlags;
+        assert!(
+            !m.flags.contains(MethodFlags::HAS_PARAM_NAMES),
+            "param-name flag set in stripped mode"
+        );
+        assert!(
+            m.params.iter().all(|p| p.name.is_none()),
+            "param name recorded in stripped mode"
+        );
+    }
+}
+
+/// Opt-in debug mode (`-optimize=false` parity) keeps `MethodInfo`
+/// debug names and parameter names.
+
+#[test]
+fn debug_mode_keeps_names() {
+    let prog = asc_frontend::parser::parse(
+        "package { public class basicLoader { public function basicLoader() {} private function enterFrameHandler(event:*):void {} } }",
+    )
+    .expect("fixture must parse");
+    let mut em = Emitter::new();
+    em.set_debug(true);
+    em.emit_program(&prog).expect("fixture must emit");
+    let bytes = em.finish();
+    AbcFile::round_trip(&bytes).expect("AbcFile must round-trip debug ABC");
+    ruffle_abc(&bytes);
+    let file = AbcFile::decode(&bytes).expect("fixture decodes");
+    let strings: Vec<String> = file
+        .pool
+        .strings
+        .iter()
+        .skip(1)
+        .map(|b| String::from_utf8_lossy(b).into_owned())
+        .collect();
+    for want in [
+        "basicLoader/basicLoader",
+        "basicLoader/private:enterFrameHandler",
+        "event",
+    ] {
+        assert!(
+            strings.iter().any(|s| s == want),
+            "debug string {want} missing: {strings:?}"
+        );
+    }
+}
+
+/// Emit every `~/tmp/flex-samples/as3` sample and re-parse with the
+/// Ruffle reader. Skips (green) when the directory is absent so other
+/// machines stay green.
+
+#[test]
+fn corpus_emit_ruffle() {
+    let dir = std::path::PathBuf::from("/home/user/tmp/flex-samples/as3");
+    if !dir.is_dir() {
+        return;
+    }
+    let mut entries: Vec<_> = std::fs::read_dir(&dir)
+        .unwrap()
+        .filter_map(|e| e.ok().map(|e| e.path()))
+        .filter(|p| {
+            p.extension().is_some_and(|x| x.eq_ignore_ascii_case("as"))
+                || p.extension()
+                    .is_some_and(|x| x.eq_ignore_ascii_case("mxml"))
+        })
+        .collect();
+    entries.sort();
+    assert!(!entries.is_empty(), "as3 corpus must not be empty");
+    let mut ok = 0usize;
+    let mut failures: Vec<String> = Vec::new();
+    for path in &entries {
+        let src = std::fs::read_to_string(path).unwrap();
+        let src = if path
+            .extension()
+            .is_some_and(|x| x.eq_ignore_ascii_case("mxml"))
+        {
+            match extract_mxml_script(&src) {
+                Some(s) => s,
+                None => continue,
+            }
+        } else {
+            src
+        };
+        // Strip a leading BOM if present (samples ship one).
+        let src = src.strip_prefix('\u{feff}').unwrap_or(&src);
+        let prog = match asc_frontend::parser::parse(src) {
+            Ok(p) => p,
+            Err(e) => {
+                failures.push(format!("{}: parse {e}", path.display()));
+                continue;
+            }
+        };
+        match emit_program(&prog) {
+            Ok((bytes, _)) => {
+                if let Err(e) = swf::avm2::read::Reader::new(&bytes).read().map(|_| ()) {
+                    failures.push(format!("{}: ruffle {e:?}", path.display()));
+                } else if AbcFile::round_trip(&bytes).is_err() {
+                    failures.push(format!("{}: AbcFile round-trip mismatch", path.display()));
+                } else {
+                    ok += 1;
+                }
+            }
+            Err(e) => failures.push(format!("{}: emit {e}", path.display())),
+        }
+    }
+    assert!(
+        failures.is_empty(),
+        "{ok} emitted, {} failed:\n{}",
+        failures.len(),
+        failures.join("\n")
+    );
+    assert!(ok >= 30, "expected most samples to emit, got {ok}");
+}

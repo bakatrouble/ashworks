@@ -1,0 +1,298 @@
+// Build script for `flex-localization`: parses the vendored
+// `catalog/<locale>/*_<locale>.properties` files and (re)generates the
+// checked-in Rust catalogs `src/catalog_<locale>.generated.rs`.
+//
+// Source of truth is always the `.properties` files. NEVER hand-edit the
+// generated files: they carry a `DO NOT EDIT` header and are rewritten on
+// every build whose catalog inputs changed (`cargo:rerun-if-changed`).
+//
+// Layout: `catalog/en/` holds the 15 English bundles (incl. the two
+// en-only ones, `extensions` + `OEMException`); every other
+// `catalog/<locale>/` holds the 13 fully-translated bundles for that
+// locale. Files are parsed with the same Java `.properties` rules as the
+// English catalog (ISO-8859-1 bytes, `\uXXXX` escapes, `\` continuations):
+// all non-English files are ASCII-safe with `\uXXXX` escapes, so the
+// byte→char mapping stays exact.
+//
+// The generated lookup is a sorted `&[(&str, &str)]` table probed with
+// `binary_search` (never a `match`): many locales share identical
+// templates for different keys, which a `match` reports as
+// `match_same_arms`, while the table keeps lookups at the same
+// `O(log n)` complexity with no per-key arms at all.
+
+use std::collections::BTreeMap;
+use std::env;
+use std::fs;
+use std::path::{Path, PathBuf};
+
+fn main() {
+    if let Err(error) = run() {
+        panic!("flex-localization: {error}");
+    }
+}
+
+fn run() -> Result<(), String> {
+    let manifest = PathBuf::from(
+        env::var("CARGO_MANIFEST_DIR").map_err(|error| format!("CARGO_MANIFEST_DIR: {error}"))?,
+    );
+    let catalog_root = manifest.join("catalog");
+    println!("cargo:rerun-if-changed={}", catalog_root.display());
+
+    let mut locales: Vec<String> = fs::read_dir(&catalog_root)
+        .map_err(|error| format!("catalog/ missing: {error}"))?
+        .filter_map(|entry| {
+            entry
+                .ok()
+                .map(|entry| entry.file_name().to_string_lossy().into_owned())
+        })
+        .filter(|name| catalog_root.join(name).is_dir())
+        .collect();
+    locales.sort();
+    if !locales.contains(&"en".to_owned()) {
+        return Err("catalog/en missing".to_owned());
+    }
+
+    for locale in &locales {
+        let entries = parse_locale(&catalog_root, locale)?;
+        emit_locale(&manifest, locale, &entries)?;
+    }
+    Ok(())
+}
+
+/// Parse every `*_<locale>.properties` file in `catalog/<locale>/` into
+/// fully-qualified `<bundle>.<key>` → template entries.
+fn parse_locale(
+    catalog_root: &Path,
+    locale: &str,
+) -> Result<(usize, BTreeMap<String, String>), String> {
+    let dir = catalog_root.join(locale);
+    let suffix = format!("_{locale}.properties");
+    let mut names: Vec<String> = fs::read_dir(&dir)
+        .map_err(|error| format!("catalog/{locale} missing: {error}"))?
+        .filter_map(|entry| {
+            entry
+                .ok()
+                .map(|entry| entry.file_name().to_string_lossy().into_owned())
+        })
+        .filter(|name| name.ends_with(&suffix))
+        .collect();
+    names.sort();
+    if names.is_empty() {
+        return Err(format!("no *{suffix} in catalog/{locale}"));
+    }
+
+    let mut entries: BTreeMap<String, String> = BTreeMap::new();
+    for name in &names {
+        let Some(bundle) = name.strip_suffix(&suffix) else {
+            return Err(format!("bad file name {name}"));
+        };
+        let bundle = bundle.to_owned();
+        // Java .properties are ISO-8859-1 with \uXXXX escapes; the vendored
+        // files are pure ASCII, so latin-1 byte mapping is exact.
+        let raw = fs::read(dir.join(name)).map_err(|error| format!("read {name}: {error}"))?;
+        let text: String = raw.iter().map(|&byte| byte as char).collect();
+        for (key, value) in parse_properties(&text) {
+            let fqn = format!("{bundle}.{key}");
+            if entries.insert(fqn.clone(), value).is_some() {
+                return Err(format!("duplicate key {fqn} in catalog/{locale}/{name}"));
+            }
+        }
+    }
+    Ok((names.len(), entries))
+}
+
+/// Write (when changed) `src/catalog_<locale>.generated.rs`.
+fn emit_locale(
+    manifest: &Path,
+    locale: &str,
+    bundles_entries: &(usize, BTreeMap<String, String>),
+) -> Result<(), String> {
+    use std::fmt::Write as _;
+
+    let (bundles, entries) = bundles_entries;
+    let fn_name = format!("lookup_{}_generated", locale.to_lowercase());
+    let table_name = format!("LOOKUP_{}_TABLE", locale.to_uppercase());
+    // `en` keeps its historic constant names; other locales get prefixed ones.
+    let (count_const, bundle_const) = if locale == "en" {
+        ("EN_ENTRY_COUNT".to_owned(), "EN_BUNDLE_COUNT".to_owned())
+    } else {
+        (
+            format!("{}_ENTRY_COUNT", locale.to_uppercase()),
+            format!("{}_BUNDLE_COUNT", locale.to_uppercase()),
+        )
+    };
+
+    let mut out = String::new();
+    out.push_str("// DO NOT EDIT — generated by crates/flex-localization/build.rs\n");
+    let _ = writeln!(
+        out,
+        "// from catalog/{locale}/*_{locale}.properties. Source of truth is the"
+    );
+    out.push_str("// .properties files; this file is rewritten on every build.\n");
+    let _ = writeln!(out, "// Bundles: {bundles}, entries: {}.", entries.len());
+    out.push('\n');
+    let _ = writeln!(out, "pub const {count_const}: usize = {};", entries.len());
+    let _ = writeln!(out, "pub const {bundle_const}: usize = {bundles};");
+    out.push('\n');
+    out.push_str("/// Sorted `(<bundle>.<key>, template)` table for the lookup below.\n");
+    let _ = writeln!(out, "pub const {table_name}: &[(&str, &str)] = &[");
+    for (key, value) in entries {
+        let _ = writeln!(out, "    ({key:?}, {value:?}),");
+    }
+    out.push_str("];\n");
+    out.push('\n');
+    let _ = writeln!(
+        out,
+        "/// `{locale}` template for a fully-qualified `<bundle>.<key>`."
+    );
+    out.push_str("/// `None` for unknown keys (caller falls back toward `en`, mirroring\n");
+    out.push_str("/// `LocalizationManager`'s language → `en` chain).\n");
+    out.push_str("#[must_use]\n");
+    let _ = writeln!(
+        out,
+        "pub fn {fn_name}(key: &str) -> Option<&'static str> {{"
+    );
+    let _ = writeln!(out, "    {table_name}");
+    out.push_str("        .binary_search_by_key(&key, |(known, _)| known)\n");
+    out.push_str("        .ok()\n");
+    let _ = writeln!(out, "        .map(|index| {table_name}[index].1)");
+    out.push_str("}\n");
+
+    let dest = manifest
+        .join("src")
+        .join(format!("catalog_{locale}.generated.rs"));
+    let old = fs::read_to_string(&dest).unwrap_or_default();
+    if old != out {
+        fs::write(&dest, &out)
+            .map_err(|error| format!("cannot write {}: {error}", dest.display()))?;
+    }
+    Ok(())
+}
+
+/// Minimal Java `.properties` parser: `#`/`!` comments, `\` line
+/// continuations, first unescaped `=`/`:`/whitespace separator, and the
+/// standard backslash escapes including `\uXXXX`.
+fn parse_properties(text: &str) -> Vec<(String, String)> {
+    // 1. Join continuation lines (trailing unescaped `\`).
+    let mut lines: Vec<String> = Vec::new();
+    let mut current = String::new();
+    let mut continued = false;
+    // Normalize CRLF first.
+    let text = text.replace("\r\n", "\n").replace('\r', "\n");
+    for raw in text.split('\n') {
+        let line = if continued {
+            // Leading whitespace on continuation lines is discarded.
+            raw.trim_start().to_owned()
+        } else {
+            raw.to_owned()
+        };
+        continued = false;
+        // Count trailing backslashes: odd => continuation.
+        let backslashes = line.bytes().rev().take_while(|&byte| byte == b'\\').count();
+        if backslashes % 2 == 1 {
+            current.push_str(&line[..line.len() - 1]);
+            continued = true;
+        } else {
+            current.push_str(&line);
+            lines.push(std::mem::take(&mut current));
+        }
+    }
+    if !current.is_empty() {
+        lines.push(current);
+    }
+
+    // 2. Split into key/value pairs.
+    let mut out = Vec::new();
+    for line in lines {
+        let trimmed = line.trim_start();
+        if trimmed.is_empty() || trimmed.starts_with('#') || trimmed.starts_with('!') {
+            continue;
+        }
+        let bytes = line.as_bytes();
+        let mut sep: Option<usize> = None;
+        let mut index = 0;
+        while index < bytes.len() {
+            let byte = bytes[index];
+            if byte == b'\\' {
+                index += 2;
+                continue;
+            }
+            if byte == b'=' || byte == b':' {
+                sep = Some(index);
+                break;
+            }
+            if byte == b' ' || byte == b'\t' || byte == 0x0c {
+                sep = Some(index);
+                break;
+            }
+            index += 1;
+        }
+        let (raw_key, raw_val) = match sep {
+            Some(position) => {
+                // Skip separator run (`=`/`:` plus surrounding whitespace).
+                let mut end = position;
+                while end < bytes.len()
+                    && (bytes[end] == b' ' || bytes[end] == b'\t' || bytes[end] == 0x0c)
+                {
+                    end += 1;
+                }
+                if end < bytes.len() && (bytes[end] == b'=' || bytes[end] == b':') {
+                    end += 1;
+                    while end < bytes.len()
+                        && (bytes[end] == b' ' || bytes[end] == b'\t' || bytes[end] == 0x0c)
+                    {
+                        end += 1;
+                    }
+                }
+                (
+                    line[..position].to_owned(),
+                    line[end.min(line.len())..].to_owned(),
+                )
+            }
+            None => (line.clone(), String::new()),
+        };
+        out.push((unescape(raw_key.trim_end()), unescape(&raw_val)));
+    }
+    out
+}
+
+/// Resolve Java `.properties` backslash escapes.
+fn unescape(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut chars = text.chars().peekable();
+    while let Some(char_) = chars.next() {
+        if char_ != '\\' {
+            out.push(char_);
+            continue;
+        }
+        match chars.next() {
+            None => out.push('\\'),
+            Some('u') => {
+                let mut hex = String::new();
+                // `\u` may be followed by multiple `u`s; then 4 hex digits.
+                while chars.peek() == Some(&'u') {
+                    chars.next();
+                }
+                for _ in 0..4 {
+                    match chars.next() {
+                        Some(hex_digit) => hex.push(hex_digit),
+                        None => break,
+                    }
+                }
+                if let Some(decoded) = u32::from_str_radix(&hex, 16).ok().and_then(char::from_u32) {
+                    out.push(decoded);
+                } else {
+                    out.push('\\');
+                    out.push('u');
+                    out.push_str(&hex);
+                }
+            }
+            Some('n') => out.push('\n'),
+            Some('t') => out.push('\t'),
+            Some('r') => out.push('\r'),
+            Some('f') => out.push('\x0C'),
+            Some(other) => out.push(other), // `\\`, `\ `, `\=`, `\:`, `\$`, ...
+        }
+    }
+    out
+}

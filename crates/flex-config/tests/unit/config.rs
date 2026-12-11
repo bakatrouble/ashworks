@@ -1,0 +1,135 @@
+//! `flex_config` layering tests (moved from `src/lib.rs`, public API only).
+
+use flex_config::{stub, CliOverrides, ConfigError, FlexConfig, Source, TokenContext};
+
+fn tokens() -> TokenContext {
+    TokenContext::new("/sdk/frameworks", "flex")
+}
+
+const MINIMAL_XML: &str = r#"<?xml version="1.0"?>
+<flex-config>
+   <target-player>27.0</target-player>
+   <swf-version>38</swf-version>
+   <compiler>
+  <accessible>true</accessible>
+  <strict>false</strict>
+  <omit-trace-statements>true</omit-trace-statements>
+  <locale>
+     <locale-element>en_US</locale-element>
+  </locale>
+  <library-path>
+     <path-element>libs</path-element>
+     <path-element>${flexlib}/libs/playerglobal.swc</path-element>
+  </library-path>
+   </compiler>
+   <metadata>
+  <title>Ignored by the spike subset</title>
+   </metadata>
+</flex-config>
+"#;
+
+#[test]
+fn stub_returns_crate_name() {
+    assert_eq!(stub(), "flex-config");
+}
+
+#[test]
+fn defaults_match_java_load_defaults_for_covered_fields() {
+    let config = FlexConfig::defaults();
+    assert_eq!(config.target_player.value, "11.1");
+    assert_eq!(config.swf_version.value, "14");
+    assert!(!config.compiler.accessible.value);
+    assert!(config.compiler.strict.value);
+    assert!(config.compiler.as3.value);
+    assert!(!config.compiler.es.value);
+    assert!(config.compiler.optimize.value);
+    assert!(config.compiler.omit_trace_statements.value);
+    assert!(!config.compiler.debug.value);
+    assert!(config.compiler.show_actionscript_warnings.value);
+    assert!(config.output.is_none());
+}
+
+#[test]
+fn file_overrides_defaults_and_expands_flexlib() {
+    let mut config = FlexConfig::defaults();
+    config.apply_file(MINIMAL_XML, &tokens()).unwrap();
+    assert_eq!(config.target_player.value, "27.0");
+    assert_eq!(config.target_player.source, Source::File);
+    assert!(config.compiler.accessible.value);
+    // Untouched field keeps defaults + source.
+    assert!(!config.compiler.debug.value);
+    assert_eq!(config.compiler.debug.source, Source::Defaults);
+    // Token expansion in path lists.
+    assert_eq!(
+        config.compiler.library_path.value,
+        vec![
+            "libs".to_string(),
+            "/sdk/frameworks/libs/playerglobal.swc".to_string()
+        ]
+    );
+}
+
+#[test]
+fn cli_overrides_file_and_later_files_win() {
+    let second = r"<flex-config><target-player>27.1</target-player></flex-config>";
+    let cli = CliOverrides {
+        debug: Some(true),
+        ..Default::default()
+    };
+    let config =
+        FlexConfig::resolve(&[(MINIMAL_XML, &tokens()), (second, &tokens())], &cli).unwrap();
+    // Later file wins over earlier file.
+    assert_eq!(config.target_player.value, "27.1");
+    assert_eq!(config.target_player.source, Source::File);
+    // CLI wins over both files.
+    assert!(config.compiler.debug.value);
+    assert_eq!(config.compiler.debug.source, Source::Cli);
+    // File-only field untouched by CLI keeps file source.
+    assert_eq!(config.swf_version.value, "38");
+    assert_eq!(config.swf_version.source, Source::File);
+}
+
+#[test]
+fn invalid_bool_is_an_error() {
+    let mut config = FlexConfig::defaults();
+    let err = config
+        .apply_file(
+            "<flex-config><compiler><strict>yes</strict></compiler></flex-config>",
+            &tokens(),
+        )
+        .unwrap_err();
+    assert!(matches!(err, ConfigError::Bool(_)), "got: {err}");
+}
+
+#[test]
+fn dump_round_trips_through_parse() {
+    let cli = CliOverrides {
+        target_player: Some("27.0".to_string()),
+        output: Some("Main.swf".to_string()),
+        ..Default::default()
+    };
+    let config = FlexConfig::resolve(&[(MINIMAL_XML, &tokens())], &cli).unwrap();
+    let dumped = config.dump_xml();
+    assert!(dumped.contains("<target-player>27.0</target-player>"));
+    assert!(dumped.contains("<output>Main.swf</output>"));
+    assert!(dumped.contains("command line"));
+
+    let mut reparsed = FlexConfig::defaults();
+    reparsed
+        .apply_file(&dumped, &tokens())
+        .expect("dump must re-parse");
+    assert_eq!(reparsed.target_player.value, "27.0");
+    assert!(reparsed.compiler.accessible.value);
+    assert_eq!(
+        reparsed.compiler.library_path.value,
+        config.compiler.library_path.value
+    );
+}
+
+#[test]
+fn token_context_default_config_path() {
+    assert_eq!(
+        tokens().default_config_path(),
+        "/sdk/frameworks/flex-config.xml"
+    );
+}

@@ -1,0 +1,129 @@
+//! Statement codegen: expression statements, declarations and jumps.
+//!
+//! Declaration emission (`decls`) and jump/scope statements
+//! (`jumps`) live in the child modules.
+
+mod decls;
+mod jumps;
+
+use super::frame::Frame;
+use super::Result;
+use crate::op::{
+    OP_COERCE, OP_COERCE_A, OP_COERCE_S, OP_CONVERT_B, OP_CONVERT_D, OP_CONVERT_I, OP_CONVERT_U,
+    OP_POP,
+};
+use asc_frontend::ast as A;
+
+impl super::Emitter<'_> {
+    pub(super) fn gen_expr_stmt(&mut self, fr: &mut Frame, e: &A::Expr) -> Result<()> {
+        // `omit-trace-statements` (flex-config default `true`): the
+        // reference parser replaces a bare `trace(...)` call with an empty
+        // statement (`NodeFactory.callExpression`), so neither the call
+        // nor its arguments reach the pool or the bytecode.
+        if self.omit_trace && is_bare_trace_call(e) {
+            return Ok(());
+        }
+        // Void `++`/`--` (pre or post): no old-value juggling, no temps —
+        // the incremented value stores straight back (the reference only
+        // dups/temps when the value is used).
+        if let A::ExprKind::Unary { op, operand } = &e.kind {
+            if matches!(
+                op,
+                A::UnOp::PreInc | A::UnOp::PreDec | A::UnOp::PostInc | A::UnOp::PostDec
+            ) {
+                return self.gen_void_incr(fr, *op, operand);
+            }
+        }
+        if let A::ExprKind::Assign { op, target, value } = &e.kind {
+            self.gen_assign_stmt(fr, *op, target, value)
+        } else {
+            self.gen_value(fr, e)?;
+            fr.op0(OP_POP, -1);
+            Ok(())
+        }
+    }
+
+    pub(super) fn gen_stmts(&mut self, fr: &mut Frame, stmts: &[A::Stmt]) -> Result<()> {
+        for s in stmts {
+            self.gen_stmt(fr, s)?;
+        }
+        Ok(())
+    }
+
+    /// Convert/coerce the stack top to a declared local type (for stores
+    /// into typed locals). Mirrors the reference: numerics convert,
+    /// `String` coerces (no operand), `*` coerces to Any, classes and
+    /// parameterizations coerce to their multiname.
+    pub(super) fn convert_to_type(&mut self, fr: &mut Frame, ty: &A::TypeExpression) {
+        if ty.is_star() {
+            fr.op0(OP_COERCE_A, 0);
+            return;
+        }
+        if !ty.args.is_empty() {
+            let mn = self.type_to_mn(ty);
+            if mn != 0 {
+                fr.op1(OP_COERCE, mn, 0);
+            }
+            return;
+        }
+        match ty.base.as_str() {
+            "int" => fr.op0(OP_CONVERT_I, 0),
+            "uint" => fr.op0(OP_CONVERT_U, 0),
+            "Number" => fr.op0(OP_CONVERT_D, 0),
+            "Boolean" => fr.op0(OP_CONVERT_B, 0),
+            "String" => fr.op0(OP_COERCE_S, 0),
+            "void" | "" => {}
+            _ => {
+                let mn = self.type_to_mn(ty);
+                if mn != 0 {
+                    fr.op1(OP_COERCE, mn, 0);
+                }
+            }
+        }
+    }
+
+    pub(super) fn gen_stmt(&mut self, fr: &mut Frame, stmt: &A::Stmt) -> Result<()> {
+        match stmt {
+            A::Stmt::Block(ss) => self.gen_stmts(fr, ss),
+            A::Stmt::Expr(e) => self.gen_expr_stmt(fr, e),
+            A::Stmt::Var(_)
+            | A::Stmt::Function(_)
+            | A::Stmt::Class(_)
+            | A::Stmt::Interface(_)
+            | A::Stmt::NamespaceDef { .. } => self.gen_decl_stmt(fr, stmt),
+            A::Stmt::If { .. }
+            | A::Stmt::While { .. }
+            | A::Stmt::DoWhile { .. }
+            | A::Stmt::For { .. }
+            | A::Stmt::ForIn { .. }
+            | A::Stmt::Switch { .. }
+            | A::Stmt::Try { .. } => self.gen_control_stmt(fr, stmt),
+            A::Stmt::Return(_)
+            | A::Stmt::Break(_)
+            | A::Stmt::Continue(_)
+            | A::Stmt::Throw(_)
+            | A::Stmt::Labeled { .. }
+            | A::Stmt::SuperCall(_)
+            | A::Stmt::With { .. }
+            | A::Stmt::DefaultXmlNamespace(_) => self.gen_jump_stmt(fr, stmt),
+            A::Stmt::Import(_)
+            | A::Stmt::Include(_)
+            | A::Stmt::UseNamespace { .. }
+            | A::Stmt::UsePragma(_)
+            | A::Stmt::BinaryDef(_)
+            | A::Stmt::Empty
+            | A::Stmt::Error(_) => Ok(()),
+        }
+    }
+}
+
+/// Whether `e` is a bare `trace(...)` call (callee is the plain `trace`
+/// identifier, not a qualified/member access): the shape the reference
+/// parser drops under `omit-trace-statements`.
+fn is_bare_trace_call(e: &A::Expr) -> bool {
+    if let A::ExprKind::Call { callee, .. } = &e.kind {
+        matches!(&callee.kind, A::ExprKind::Ident(name) if name == "trace")
+    } else {
+        false
+    }
+}

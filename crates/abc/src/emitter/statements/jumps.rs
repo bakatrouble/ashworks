@@ -1,0 +1,137 @@
+//! Jump/scope statements: `return`/`break`/`continue`/`throw`,
+//! labels, explicit `super()` calls, `with` and
+//! `default xml namespace`.
+
+use super::super::frame::Frame;
+use super::super::{err, Result};
+use crate::op::{
+    OP_CONSTRUCTSUPER, OP_DUP, OP_DXNSLATE, OP_KILL, OP_POPSCOPE, OP_PUSHWITH, OP_RETURNVALUE,
+    OP_RETURNVOID, OP_THROW,
+};
+use asc_frontend::ast as A;
+
+impl super::super::Emitter<'_> {
+    /// Jump/scope statements: returns, breaks, throws, labels, `super()`
+    /// calls, `with` scopes and `default xml namespace`.
+    pub(super) fn gen_jump_stmt(&mut self, fr: &mut Frame, stmt: &A::Stmt) -> Result<()> {
+        match stmt {
+            A::Stmt::Return(v) => self.gen_return(fr, v.as_ref()),
+            A::Stmt::Break(l) => Self::gen_break(fr, l.as_deref()),
+            A::Stmt::Continue(l) => Self::gen_continue(fr, l.as_deref()),
+            A::Stmt::Throw(e) => self.gen_throw(fr, e),
+            A::Stmt::Labeled { label, body } => self.gen_labeled(fr, label, body),
+            A::Stmt::SuperCall(args) => self.gen_supercall(fr, args),
+            A::Stmt::With { target, body } => self.gen_with(fr, target, body),
+            A::Stmt::DefaultXmlNamespace(e) => self.gen_default_xml_ns(fr, e),
+            _ => Err(err("not a jump statement")),
+        }
+    }
+
+    /// `return` (value or void).
+    fn gen_return(&mut self, fr: &mut Frame, v: Option<&A::Expr>) -> Result<()> {
+        match v {
+            Some(e) => {
+                self.gen_value(fr, e)?;
+                fr.op0(OP_RETURNVALUE, -1);
+            }
+            None => fr.op0(OP_RETURNVOID, 0),
+        }
+        Ok(())
+    }
+
+    /// `break` (labeled or innermost loop).
+    fn gen_break(fr: &mut Frame, l: Option<&str>) -> Result<()> {
+        let t = match l {
+            Some(name) => fr
+                .labeled
+                .iter()
+                .find(|(n, _, _)| n.as_str() == name)
+                .map(|(_, b, _)| *b)
+                .ok_or_else(|| err(format!("break of unknown label `{name}`")))?,
+            None => *fr
+                .break_stack
+                .last()
+                .ok_or_else(|| err("break outside loop"))?,
+        };
+        fr.jump(t);
+        Ok(())
+    }
+
+    /// `continue` (labeled or innermost loop).
+    fn gen_continue(fr: &mut Frame, l: Option<&str>) -> Result<()> {
+        let t = match l {
+            Some(name) => {
+                let (_, _, depth) = fr
+                    .labeled
+                    .iter()
+                    .find(|(n, _, _)| n.as_str() == name)
+                    .ok_or_else(|| err(format!("continue of unknown label `{name}`")))?;
+                // `continue L` targets the first loop entered after
+                // the label (L must label an iteration statement).
+                *fr.continue_stack
+                    .get(*depth)
+                    .ok_or_else(|| err(format!("continue of non-loop label `{name}`")))?
+            }
+            None => *fr
+                .continue_stack
+                .last()
+                .ok_or_else(|| err("continue outside loop"))?,
+        };
+        fr.jump(t);
+        Ok(())
+    }
+
+    /// `throw`.
+    fn gen_throw(&mut self, fr: &mut Frame, e: &A::Expr) -> Result<()> {
+        self.gen_value(fr, e)?;
+        fr.op0(OP_THROW, -1);
+        Ok(())
+    }
+
+    /// Labeled statement: bind the end label around the body.
+    fn gen_labeled(&mut self, fr: &mut Frame, label: &str, body: &A::Stmt) -> Result<()> {
+        let l_end = fr.asm.label();
+        fr.labeled
+            .push((label.to_string(), l_end, fr.continue_stack.len()));
+        self.gen_stmt(fr, body)?;
+        fr.labeled.pop();
+        fr.asm.bind(l_end);
+        Ok(())
+    }
+
+    /// Explicit `super(...)` constructor call.
+    fn gen_supercall(&mut self, fr: &mut Frame, args: &[A::Expr]) -> Result<()> {
+        fr.getlocal(0);
+        for a in args {
+            self.gen_value(fr, a)?;
+        }
+        let n = args.len() as u32;
+        fr.op1(OP_CONSTRUCTSUPER, n, -(n as i32) - 1);
+        Ok(())
+    }
+
+    /// `with` scope: the object is dup'd into a temp register (the
+    /// reference saves it for exception-handler restoration), pushed as
+    /// a `with` scope, and killed after the body pops the scope.
+    fn gen_with(&mut self, fr: &mut Frame, target: &A::Expr, body: &A::Stmt) -> Result<()> {
+        self.gen_value(fr, target)?;
+        fr.op0(OP_DUP, 1);
+        let obj = fr.tmp();
+        fr.setlocal(obj);
+        fr.op0(OP_PUSHWITH, -1);
+        fr.push_scope_extra(1);
+        self.gen_stmt(fr, body)?;
+        fr.op0(OP_POPSCOPE, 0);
+        fr.pop_scope_extra(1);
+        fr.asm.u8(OP_KILL);
+        fr.asm.u30(obj);
+        Ok(())
+    }
+
+    /// `default xml namespace`.
+    fn gen_default_xml_ns(&mut self, fr: &mut Frame, e: &A::Expr) -> Result<()> {
+        self.gen_value(fr, e)?;
+        fr.op0(OP_DXNSLATE, -1);
+        Ok(())
+    }
+}

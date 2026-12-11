@@ -1,0 +1,199 @@
+//! Interface emission: bodiless declarations, native iinits and interface records.
+
+use super::decls::method_trait_flags;
+use super::frame::Frame;
+use super::functions::{nested_key, qualify_debug};
+use super::namespaces::qualify_pkg;
+use super::nested::collect_nested;
+use super::{
+    BodyRec, ClassRec, Result, TraitRec, CLASS_INTERFACE, CLASS_SEALED, NS_KIND_NAMESPACE,
+    TRAIT_GETTER, TRAIT_METHOD, TRAIT_SETTER,
+};
+use crate::op::OP_RETURNVOID;
+use asc_frontend::ast as A;
+
+impl super::Emitter<'_> {
+    /// Emit an interface: `cinit` (single `returnvoid`, no prologue),
+    /// member declarations, native `iinit`, then the class record
+    /// (member-ns, itraits, names, super quirk). Returns
+    /// `(class_idx, script_name_mn)`.
+    ///
+    /// Reference quirks mirrored here: member traits live in a plain
+    /// `Namespace(iface)` (kind `0x08`); `super` is `0` when the interface
+    /// declares no bases; the script trait takes slot `0`.
+    pub(super) fn emit_interface(
+        &mut self,
+        iface: &A::InterfaceDef,
+        pkg_uri: &str,
+    ) -> Result<(u32, u32)> {
+        let dotted = qualify_pkg(pkg_uri, &iface.name);
+        self.regions.push(dotted.clone());
+
+        // cinit: a bare `returnvoid` (no prologue, empty frame).
+        let cinit = self.reserve_method();
+        {
+            let mut fr = Frame::new(0, true);
+            fr.op0(OP_RETURNVOID, 0);
+            let code = fr.asm.finish()?;
+            self.set_body(
+                cinit,
+                BodyRec {
+                    method_idx: cinit,
+                    code,
+                    exceptions: Vec::new(),
+                    max_stack: fr.max_depth,
+                    num_locals: fr.next_local,
+                    init_scope: 3 + iface.bases.len() as u32,
+                    max_scope: 3 + iface.bases.len() as u32,
+                },
+            );
+        }
+        self.record_method(cinit, Some(""), None, &[], 0, false);
+
+        // Members (declarations only) in source order.
+        let members = Self::collect_interface_members(iface);
+        let built = self.build_interface_members(iface, &members);
+        // Native iinit after the members (bodiless, flags clear like the
+        // member declarations).
+        let iinit = self.reserve_method();
+        {
+            let region = self.region_path();
+            let dbg = qualify_debug(&region, None, &iface.name, false, false);
+            self.record_method(iinit, Some(&dbg), None, &[], 0, false);
+        }
+
+        self.regions.pop();
+
+        // Class record: bases, member namespace, itraits, names. Interface
+        // `super` is always 0 (even with bases; the bases list carries
+        // the inheritance).
+        let pns = self.pool.package_ns(pkg_uri);
+        let mut bases = Vec::new();
+        if !iface.bases.is_empty() {
+            for b in &iface.bases {
+                bases.push(self.interface_mn(&b.base, pkg_uri));
+            }
+        }
+        let member_ns = {
+            let s = self.pool.string(&iface.name);
+            self.pool.namespace(NS_KIND_NAMESPACE, s)
+        };
+        let mut itraits: Vec<TraitRec> = Vec::new();
+        for (attrs, fname, mi, kind) in &built {
+            let nm = self.pool.qname(member_ns, fname);
+            itraits.push(TraitRec {
+                name_idx: nm,
+                kind: *kind,
+                method_flags: method_trait_flags(attrs),
+                data1: 0,
+                data2: *mi,
+                vindex: 0,
+                vkind: 0,
+            });
+        }
+        let name_idx = self.pool.qname(pns, &iface.name);
+        let super_idx = 0;
+        let script_mn = self.pool.qname(pns, &iface.name);
+
+        let class_idx = self.classes.len() as u32;
+        self.classes.push(ClassRec {
+            name_idx,
+            super_idx,
+            // Interfaces are sealed, never protected (reference quirk).
+            flags: CLASS_INTERFACE | CLASS_SEALED,
+            protected_ns: 0,
+            interfaces: bases,
+            iinit,
+            itraits,
+            cinit,
+            ctraits: Vec::new(),
+        });
+        Ok((class_idx, script_mn))
+    }
+
+    /// Collect interface member declarations in source order (`Init`
+    /// blocks are accepted but dropped: they never run).
+    fn collect_interface_members(
+        iface: &A::InterfaceDef,
+    ) -> Vec<(A::Attrs, Option<String>, A::FunctionSig, bool, bool)> {
+        let mut members = Vec::new();
+        for m in &iface.members {
+            match m {
+                A::InterfaceMember::Method { attrs, name, sig } => {
+                    let is_get = attrs.iter().any(|a| a == "get");
+                    let is_set = attrs.iter().any(|a| a == "set");
+                    members.push((attrs.clone(), name.clone(), sig.clone(), is_get, is_set));
+                }
+                // Never emitted (parity with the sample expectation that
+                // interface `Init` blocks must not run): accept, drop.
+                A::InterfaceMember::Init(_) => {}
+            }
+        }
+        members
+    }
+
+    /// Build bodiless member declarations in source order (the reference
+    /// leaves their flags clear, unlike `native` class members).
+    fn build_interface_members(
+        &mut self,
+        iface: &A::InterfaceDef,
+        members: &[(A::Attrs, Option<String>, A::FunctionSig, bool, bool)],
+    ) -> Vec<(A::Attrs, String, u32, u8)> {
+        let mut built = Vec::new();
+        for (attrs, name, sig, is_get, is_set) in members {
+            let mi = self.reserve_method();
+            let fname = name.clone().unwrap_or_default();
+            let region = self.region_path();
+            let dbg = qualify_debug(
+                &region,
+                Self::member_ns_part(attrs, Some(&iface.name)),
+                &fname,
+                *is_get,
+                *is_set,
+            );
+            let has_params = !sig.params.is_empty();
+            // Declaration only: no body is built, and (unlike `native`
+            // class members) the reference leaves the flags clear — the
+            // methods are simply bodiless.
+            self.record_method(
+                mi,
+                Some(&dbg),
+                sig.return_type.as_ref(),
+                &sig.params,
+                0,
+                has_params,
+            );
+            let kind = if *is_get {
+                TRAIT_GETTER
+            } else if *is_set {
+                TRAIT_SETTER
+            } else {
+                TRAIT_METHOD
+            };
+            built.push((attrs.clone(), fname, mi, kind));
+        }
+        built
+    }
+
+    /// Pre-build directly-nested functions of `stmts`: they reserve (and
+    /// fully build) before the enclosing method, so their indices precede
+    /// it and their pool entries precede its record. Returns the pending
+    /// table for the enclosing frame's codegen to reuse.
+    pub(super) fn prebuild_nested(
+        &mut self,
+        stmts: &[A::Stmt],
+        scope: u32,
+    ) -> Result<Vec<(Option<String>, u32, bool)>> {
+        let nested: Vec<A::FunctionDef> = collect_nested(stmts);
+        let mut pending = Vec::with_capacity(nested.len());
+        self.fn_depth += 1;
+        for n in &nested {
+            let region = self.region_path();
+            let key = nested_key(&region, n);
+            let mi = self.emit_function(n, key.as_deref(), scope)?;
+            pending.push((key, mi, false));
+        }
+        self.fn_depth -= 1;
+        Ok(pending)
+    }
+}

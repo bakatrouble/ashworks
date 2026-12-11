@@ -1,0 +1,81 @@
+//! Basic `abc` emitter shapes: classes, control flow, exceptions.
+
+use super::emitter_helpers::{emit_src, ruffle_abc};
+
+#[test]
+fn tiny_class_structure() {
+    let (bytes, stats) = emit_src(
+        r"package {
+            public class Tiny {
+                public var x:int = 42;
+                public function Tiny() { x = 1; }
+                public function get it():int { return x; }
+            }
+        }",
+    );
+    assert_eq!(stats.scripts, 1);
+    assert_eq!(stats.classes, 1);
+    // script init + iinit (ctor) + cinit + 1 getter.
+    assert_eq!(stats.methods, 4, "methods: {stats:?}");
+    assert_eq!(stats.bodies, 4, "bodies: {stats:?}");
+    let r = ruffle_abc(&bytes);
+    assert_eq!(r.scripts.len(), 1);
+    assert_eq!(r.instances.len(), 1);
+    assert_eq!(r.classes.len(), 1);
+    assert!(r.instances[0].is_sealed);
+    // Instance traits: x slot + getter (the ctor is iinit, not a trait).
+    assert_eq!(r.instances[0].traits.len(), 2);
+    assert!(!r.constant_pool.strings.is_empty());
+    let _ = stats;
+}
+
+#[test]
+fn control_flow_and_exceptions() {
+    let (bytes, stats) = emit_src(
+        r#"package {
+            public class Flow {
+                public function run(n:int):int {
+                    var total:int = 0;
+                    for (var i:int = 0; i < n; i += 1) {
+                        if (i == 2) { continue; }
+                        if (i > 10) { break; }
+                        switch (i) {
+                            case 0: total += 1; break;
+                            case 1: total += 2; break;
+                            default: total += i; break;
+                        }
+                    }
+                    var k:String = "a";
+                    while (k != "aaaa") { k += "a"; }
+                    do { n -= 1; } while (n > 100);
+                    for each (var v:String in ["x", "y"]) { total += 1; }
+                    for (var key:String in {a: 1}) { total += 1; }
+                    try {
+                        throw new Error("boom");
+                    } catch (e:Error) {
+                        total += 10;
+                    } catch (e2:*) {
+                        total += 20;
+                    } finally {
+                        total += 100;
+                    }
+                    return total;
+                }
+            }
+        }"#,
+    );
+    let r = ruffle_abc(&bytes);
+    // One body must carry 3 exception entries (2 catches + finally).
+    let with_exc: Vec<_> = r
+        .method_bodies
+        .iter()
+        .filter(|b| !b.exceptions.is_empty())
+        .collect();
+    assert_eq!(with_exc.len(), 1, "exactly one body has exceptions");
+    assert_eq!(
+        with_exc[0].exceptions.len(),
+        3,
+        "2 catches + finally catch-all"
+    );
+    let _ = stats;
+}

@@ -1,0 +1,181 @@
+//! Assignment statements and member stores in void and value mode.
+
+use super::frame::Frame;
+use super::{err, Result};
+use crate::constant_pool::Multiname;
+use crate::op::{
+    OP_ADD, OP_BITAND, OP_BITOR, OP_BITXOR, OP_DIVIDE, OP_LSHIFT, OP_MODULO, OP_MULTIPLY, OP_POP,
+    OP_RSHIFT, OP_SETPROPERTY, OP_SETSUPER, OP_SUBTRACT, OP_URSHIFT,
+};
+use asc_frontend::ast as A;
+
+impl super::Emitter<'_> {
+    /// Statement-position `target op= value;` (compound): load, apply,
+    /// store, no reload.
+    pub(super) fn gen_assign_stmt(
+        &mut self,
+        fr: &mut Frame,
+        op: A::AssignOp,
+        target: &A::Expr,
+        value: &A::Expr,
+    ) -> Result<()> {
+        if op == A::AssignOp::Eq {
+            return self.gen_assign_eq_stmt(fr, target, value, None);
+        }
+        if let A::ExprKind::Ident(name) = &target.kind {
+            if let Some(&r) = fr.locals.get(name) {
+                fr.getlocal(r);
+                self.gen_value(fr, value)?;
+                Self::emit_assign_op(fr, op);
+                fr.sd(-1);
+                self.convert_local(fr, name);
+                fr.setlocal(r);
+            } else {
+                let shape = self.bare_store_shape(name);
+                Self::store_head(fr, &shape);
+                // Reload through the same resolution the load path uses.
+                self.gen_target_value(fr, target)?;
+                self.gen_value(fr, value)?;
+                Self::emit_assign_op(fr, op);
+                fr.sd(-1);
+                self.store_tail(fr, &shape);
+            }
+        } else {
+            // Member/qualified compound targets keep the value-context
+            // spill path, then pop the reloaded copy.
+            self.gen_assign_value(fr, op, target, value)?;
+            fr.op0(OP_POP, -1);
+        }
+        Ok(())
+    }
+
+    /// Load the current value of an assignable target.
+    pub(super) fn gen_target_value(&mut self, fr: &mut Frame, target: &A::Expr) -> Result<()> {
+        match &target.kind {
+            A::ExprKind::Ident(name) => {
+                if let Some(&r) = fr.locals.get(name) {
+                    fr.getlocal(r);
+                } else {
+                    self.gen_bare_load(fr, name);
+                }
+                Ok(())
+            }
+            A::ExprKind::Member { base, selector } => self.gen_member_load(fr, base, selector),
+            A::ExprKind::Qualified(q) => self.gen_qualified_load(fr, q),
+            _ => Err(err("invalid assignment target")),
+        }
+    }
+
+    /// Member store with the value already on the stack: spill to temp, push
+    /// object (+ key), reload value, `setproperty`.
+    pub(super) fn gen_member_store(
+        &mut self,
+        fr: &mut Frame,
+        base: &A::Expr,
+        sel: &A::Selector,
+    ) -> Result<()> {
+        let t = fr.tmp();
+        fr.setlocal(t);
+        self.gen_member_store_with(fr, base, sel, t)
+    }
+
+    pub(super) fn gen_member_store_with(
+        &mut self,
+        fr: &mut Frame,
+        base: &A::Expr,
+        sel: &A::Selector,
+        val_reg: u32,
+    ) -> Result<()> {
+        if matches!(base.kind, A::ExprKind::Super) {
+            fr.getlocal(0);
+            fr.getlocal(val_reg);
+            let mn = self.selector_mn(sel)?;
+            fr.op1(OP_SETSUPER, mn, -2);
+            return Ok(());
+        }
+        match &sel.kind {
+            A::SelectorKind::Name(n) => {
+                // `this.x` stores use member multinames; other bases keep
+                // the public shape.
+                let mn = if matches!(base.kind, A::ExprKind::This) {
+                    match self.own_member(n) {
+                        Some(m) => self.own_mn(&m),
+                        None => match self.chain_member(n) {
+                            Some((dotted, m)) => self.inherited_mn(&dotted, &m),
+                            None => self.prop_mn(n, false),
+                        },
+                    }
+                } else {
+                    self.prop_mn(n, false)
+                };
+                self.gen_value(fr, base)?;
+                fr.getlocal(val_reg);
+                fr.op1(OP_SETPROPERTY, mn, -2);
+            }
+            A::SelectorKind::Computed(k) => {
+                self.gen_value(fr, base)?;
+                self.gen_value(fr, k)?;
+                fr.getlocal(val_reg);
+                let pns = self.pool.public_ns();
+                let set = self.pool.ns_set(&[pns]);
+                let mn = self.pool.multiname(Multiname::MultinameL { ns_set: set });
+                fr.op1(OP_SETPROPERTY, mn, -3);
+            }
+            A::SelectorKind::Qualified(q) => {
+                if let Some(x) = &q.qualifier {
+                    if !matches!(x.kind, A::ExprKind::Ident(_)) {
+                        self.gen_value(fr, base)?;
+                        self.gen_value(fr, x)?;
+                        if let Some(k) = &q.computed {
+                            self.gen_value(fr, k)?;
+                        }
+                        fr.getlocal(val_reg);
+                        let mn = self.qualified_mn(q);
+                        // Runtime-ns shapes pop (obj, ns[, name], value).
+                        fr.op1(
+                            OP_SETPROPERTY,
+                            mn,
+                            if q.computed.is_some() { -4 } else { -3 },
+                        );
+                        return Ok(());
+                    }
+                }
+                if let Some(k) = &q.computed {
+                    self.gen_value(fr, base)?;
+                    self.gen_value(fr, k)?;
+                    fr.getlocal(val_reg);
+                    let mn = self.qualified_mn(q);
+                    fr.op1(OP_SETPROPERTY, mn, -3);
+                } else {
+                    let mn = self.qualified_mn(q);
+                    self.gen_value(fr, base)?;
+                    fr.getlocal(val_reg);
+                    fr.op1(OP_SETPROPERTY, mn, -2);
+                }
+            }
+            A::SelectorKind::Descendants(_) | A::SelectorKind::Filter(_) => {
+                return Err(err("descendant/filter is not assignable"));
+            }
+            A::SelectorKind::ApplyType(_) => return Err(err("applytype is not assignable")),
+        }
+        Ok(())
+    }
+
+    pub(super) fn emit_assign_op(fr: &mut Frame, op: A::AssignOp) {
+        let code = match op {
+            A::AssignOp::Plus => OP_ADD,
+            A::AssignOp::Minus => OP_SUBTRACT,
+            A::AssignOp::Star => OP_MULTIPLY,
+            A::AssignOp::Slash => OP_DIVIDE,
+            A::AssignOp::Percent => OP_MODULO,
+            A::AssignOp::Amp => OP_BITAND,
+            A::AssignOp::Pipe => OP_BITOR,
+            A::AssignOp::Caret => OP_BITXOR,
+            A::AssignOp::Shl => OP_LSHIFT,
+            A::AssignOp::Shr => OP_RSHIFT,
+            A::AssignOp::ShrU => OP_URSHIFT,
+            A::AssignOp::Eq => return,
+        };
+        fr.op0(code, 0);
+    }
+}

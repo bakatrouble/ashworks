@@ -1,0 +1,164 @@
+//! Expression codegen in value mode: the `gen_value` dispatch.
+//!
+//! Literal pools (`literals`), structured values and sequences
+//! (`structured`) and ternaries (`conditional`) live in the child
+//! modules.
+
+mod conditional;
+mod literals;
+mod structured;
+
+use super::frame::Frame;
+use super::Result;
+use crate::op::{
+    OP_ASTYPE, OP_ASTYPELATE, OP_COERCE, OP_CONSTRUCTPROP, OP_CONVERT_O, OP_FINDPROPSTRICT,
+    OP_GETPROPERTY, OP_HASNEXT, OP_INSTANCEOF, OP_ISTYPELATE, OP_NEWARRAY, OP_NEWOBJECT, OP_POP,
+    OP_PUSHFALSE, OP_PUSHNULL, OP_PUSHSTRING, OP_PUSHTRUE, OP_PUSHUNDEFINED,
+};
+use asc_frontend::ast as A;
+
+impl super::Emitter<'_> {
+    #[allow(
+        clippy::cognitive_complexity,
+        reason = "flat one-to-one dispatch over asc-frontend ExprKind mirroring the reference expression emitter"
+    )]
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one match arm per ExprKind; splitting would scatter the dispatch the reference keeps in a single switch"
+    )]
+    pub(super) fn gen_value(&mut self, fr: &mut Frame, e: &A::Expr) -> Result<()> {
+        match &e.kind {
+            A::ExprKind::Null => fr.op0(OP_PUSHNULL, 1),
+            A::ExprKind::Bool(true) => fr.op0(OP_PUSHTRUE, 1),
+            A::ExprKind::Bool(false) => fr.op0(OP_PUSHFALSE, 1),
+            A::ExprKind::Number(raw) => self.gen_number(fr, raw)?,
+            A::ExprKind::Str(s) => {
+                let i = self.pool.string(s);
+                fr.op1(OP_PUSHSTRING, i, 1);
+            }
+            A::ExprKind::Regex { pattern, flags } => {
+                let re = self.qname_public("RegExp");
+                fr.op1(OP_FINDPROPSTRICT, re, 1);
+                let p = self.pool.string(pattern);
+                fr.op1(OP_PUSHSTRING, p, 1);
+                let fl = self.pool.string(flags);
+                fr.op1(OP_PUSHSTRING, fl, 1);
+                fr.op2(OP_CONSTRUCTPROP, re, 2, -2);
+            }
+            A::ExprKind::Xml { parts, is_list } => self.gen_xml_value(fr, parts, *is_list)?,
+            A::ExprKind::Vector { ty, items } => self.gen_vector_value(fr, ty, items)?,
+            A::ExprKind::Box(x) => self.gen_value(fr, x)?,
+            A::ExprKind::Coerce { expr, target } => {
+                self.gen_value(fr, expr)?;
+                let t = A::TypeExpression::simple(target.clone(), e.span);
+                let mn = self.type_to_mn(&t);
+                if mn != 0 {
+                    fr.op1(OP_COERCE, mn, 0);
+                }
+            }
+            A::ExprKind::ToObject(x) => {
+                self.gen_value(fr, x)?;
+                fr.op0(OP_CONVERT_O, 0);
+            }
+            A::ExprKind::Iterator(it) => {
+                self.gen_value(fr, &it.object)?;
+                self.gen_value(fr, &it.index)?;
+                fr.op0(OP_HASNEXT, -1);
+            }
+            A::ExprKind::Error(_) => fr.op0(OP_PUSHUNDEFINED, 1),
+            A::ExprKind::Array(items) => {
+                for it in items {
+                    self.gen_value(fr, it)?;
+                }
+                let n = items.len() as u32;
+                fr.op1(OP_NEWARRAY, n, 1 - n as i32);
+            }
+            A::ExprKind::Object(fields) => {
+                for (k, v) in fields {
+                    let i = self.pool.string(k);
+                    fr.op1(OP_PUSHSTRING, i, 1);
+                    self.gen_value(fr, v)?;
+                }
+                let n = fields.len() as u32;
+                fr.op1(OP_NEWOBJECT, n, 1 - 2 * n as i32);
+            }
+            A::ExprKind::Function(f) => self.gen_function_value(fr, f)?,
+            A::ExprKind::Ident(name) => self.gen_ident_value(fr, name),
+            A::ExprKind::This | A::ExprKind::Super => fr.getlocal(0),
+            A::ExprKind::Member { base, selector } => self.gen_member_load(fr, base, selector)?,
+            A::ExprKind::Qualified(q) => self.gen_qualified_load(fr, q)?,
+            A::ExprKind::Call { callee, args } => self.gen_call(fr, callee, args)?,
+            A::ExprKind::New { callee, args } => self.gen_new(fr, callee, args)?,
+            A::ExprKind::Assign { op, target, value } => {
+                self.gen_assign_value(fr, *op, target, value)?;
+            }
+            A::ExprKind::Binary { op, left, right } => self.gen_binary(fr, *op, left, right)?,
+            A::ExprKind::Unary { op, operand } => self.gen_unary_value(fr, *op, operand)?,
+            A::ExprKind::Conditional {
+                cond,
+                then_branch,
+                else_branch,
+            } => {
+                self.gen_conditional_value(fr, cond, then_branch, else_branch)?;
+            }
+            A::ExprKind::Paren(items) => self.gen_paren_seq(fr, items)?,
+            A::ExprKind::Delete(x) => {
+                self.gen_delete(fr, x)?;
+            }
+            A::ExprKind::Void(x) => {
+                self.gen_value(fr, x)?;
+                fr.op0(OP_POP, -1);
+                fr.op0(OP_PUSHUNDEFINED, 1);
+            }
+            A::ExprKind::As { value, ty } => {
+                // `x as T` always takes the late form (`BINARY_AsLateOp`):
+                // the type resolves like a property (name-first), then
+                // `astypelate`. Parameterized types keep the static
+                // `TypeName` shape (approximation); `*`/missing types keep
+                // the value.
+                self.gen_value(fr, value)?;
+                if ty.args.is_empty() {
+                    if let Some(mn) = self.late_type_mn(ty) {
+                        fr.op1(OP_FINDPROPSTRICT, mn, 1);
+                        fr.op1(OP_GETPROPERTY, mn, 0);
+                        fr.op0(OP_ASTYPELATE, -1);
+                    }
+                } else {
+                    let mn = self.type_to_mn(ty);
+                    if mn != 0 {
+                        fr.op1(OP_ASTYPE, mn, 0);
+                    }
+                }
+            }
+            A::ExprKind::Is { value, ty } => self.gen_is_check(fr, value, ty)?,
+            A::ExprKind::InstanceOf { value, ty } => {
+                self.gen_value(fr, value)?;
+                let mn = self.type_to_mn(ty);
+                self.gen_multiname_value(fr, mn)?;
+                fr.op0(OP_INSTANCEOF, -1);
+            }
+        }
+        Ok(())
+    }
+
+    /// `is` check in the late form (`BINARY_IsLateOp`): the type resolves
+    /// like a property (name-first), then `istypelate`. A missing type
+    /// (`*`/unresolvable) pushes `false`.
+    fn gen_is_check(
+        &mut self,
+        fr: &mut Frame,
+        value: &A::Expr,
+        ty: &A::TypeExpression,
+    ) -> Result<()> {
+        self.gen_value(fr, value)?;
+        if let Some(mn) = self.late_type_mn(ty) {
+            fr.op1(OP_FINDPROPSTRICT, mn, 1);
+            fr.op1(OP_GETPROPERTY, mn, 0);
+            fr.op0(OP_ISTYPELATE, -1);
+        } else {
+            fr.op0(OP_POP, -1);
+            fr.op0(OP_PUSHFALSE, 1);
+        }
+        Ok(())
+    }
+}

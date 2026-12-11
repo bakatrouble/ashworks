@@ -1,0 +1,243 @@
+//! Member access, qualified names, descendants and other E4X shapes.
+
+use super::frame::Frame;
+use super::{err, Result};
+use crate::constant_pool::Multiname;
+use crate::op::{
+    OP_APPLYTYPE, OP_CHECKFILTER, OP_CONSTRUCTPROP, OP_FINDPROPSTRICT, OP_GETDESCENDANTS,
+    OP_GETPROPERTY, OP_GETSUPER, OP_POP,
+};
+use asc_frontend::ast as A;
+
+impl super::Emitter<'_> {
+    /// Property multiname for `.name` / `.@name` selectors.
+    /// Property-lookup order (name first, like `FindProperty`).
+    pub(super) fn prop_mn(&mut self, name: &str, is_attr: bool) -> u32 {
+        let n = self.pool.string(name);
+        let ns = self.pool.public_ns();
+        self.pool.multiname(if is_attr {
+            Multiname::QNameA { ns, name: n }
+        } else {
+            Multiname::QName { ns, name: n }
+        })
+    }
+
+    pub(super) fn gen_member_load(
+        &mut self,
+        fr: &mut Frame,
+        base: &A::Expr,
+        sel: &A::Selector,
+    ) -> Result<()> {
+        if matches!(base.kind, A::ExprKind::Super) {
+            // `super.foo`: receiver is `this`, lookup goes to the base class.
+            fr.getlocal(0);
+            let mn = self.selector_mn(sel)?;
+            fr.op1(OP_GETSUPER, mn, 0);
+            return Ok(());
+        }
+        match &sel.kind {
+            A::SelectorKind::Name(n) => {
+                if matches!(base.kind, A::ExprKind::This) {
+                    // `this.x`: member multinames (own, else inherited, else
+                    // public fallback) read straight off `this`.
+                    let mn = match self.own_member(n) {
+                        Some(m) => self.own_mn(&m),
+                        None => match self.chain_member(n) {
+                            Some((dotted, m)) => self.inherited_mn(&dotted, &m),
+                            None => self.prop_mn(n, false),
+                        },
+                    };
+                    fr.getlocal(0);
+                    fr.op1(OP_GETPROPERTY, mn, 0);
+                } else {
+                    self.gen_value(fr, base)?;
+                    let mn = self.prop_mn(n, false);
+                    fr.op1(OP_GETPROPERTY, mn, 0);
+                }
+            }
+            A::SelectorKind::Computed(k) => {
+                self.gen_value(fr, base)?;
+                self.gen_value(fr, k)?;
+                let pns = self.pool.public_ns();
+                let set = self.pool.ns_set(&[pns]);
+                let mn = self.pool.multiname(Multiname::MultinameL { ns_set: set });
+                fr.op1(OP_GETPROPERTY, mn, -1);
+            }
+            A::SelectorKind::Qualified(q) => {
+                self.gen_qualified_member(fr, base, q)?;
+            }
+            A::SelectorKind::Descendants(inner) => {
+                self.gen_value(fr, base)?;
+                let mn = self.descendant_mn(inner)?;
+                fr.op1(OP_GETDESCENDANTS, mn, 0);
+            }
+            A::SelectorKind::Filter(conds) => {
+                // Approximation (see module docs): keep the base, evaluate
+                // and discard the predicate under `checkfilter`.
+                self.gen_value(fr, base)?;
+                for c in conds {
+                    self.gen_value(fr, c)?;
+                    fr.op0(OP_CHECKFILTER, 0);
+                    fr.op0(OP_POP, -1);
+                }
+            }
+            A::SelectorKind::ApplyType(types) => {
+                self.gen_value(fr, base)?;
+                for t in types {
+                    let mn = self.type_to_mn(t);
+                    self.gen_multiname_value(fr, mn)?;
+                }
+                let n = types.len() as u32;
+                fr.op1(OP_APPLYTYPE, n, -(n as i32));
+            }
+        }
+        Ok(())
+    }
+
+    pub(super) fn selector_mn(&mut self, sel: &A::Selector) -> Result<u32> {
+        match &sel.kind {
+            A::SelectorKind::Name(n) => Ok(self.prop_mn(n, false)),
+            A::SelectorKind::Computed(_) => {
+                let pns = self.pool.public_ns();
+                let set = self.pool.ns_set(&[pns]);
+                Ok(self.pool.multiname(Multiname::MultinameL { ns_set: set }))
+            }
+            A::SelectorKind::Qualified(q) => Ok(self.qualified_mn(q)),
+            A::SelectorKind::Descendants(inner) => self.descendant_mn(inner),
+            A::SelectorKind::Filter(_) => Ok(self.prop_mn("*", false)),
+            A::SelectorKind::ApplyType(_) => Err(err("applytype is not a property")),
+        }
+    }
+
+    pub(super) fn qualified_mn(&mut self, q: &A::Qualified) -> u32 {
+        let name_idx = match &q.name {
+            Some(n) => self.pool.string(n),
+            None => self.pool.string("*"),
+        };
+        let ns = self.pool.public_ns();
+        self.pool.multiname(if q.computed.is_some() {
+            if q.is_attr {
+                Multiname::RTQNameLA
+            } else {
+                Multiname::RTQNameL
+            }
+        } else if q.is_attr {
+            Multiname::QNameA { ns, name: name_idx }
+        } else {
+            Multiname::QName { ns, name: name_idx }
+        })
+    }
+
+    pub(super) fn descendant_mn(&mut self, inner: &A::SelectorKind) -> Result<u32> {
+        match inner {
+            A::SelectorKind::Name(n) => Ok(self.prop_mn(n, false)),
+            A::SelectorKind::Qualified(q) => Ok(self.qualified_mn(q)),
+            A::SelectorKind::Computed(_) => {
+                let pns = self.pool.public_ns();
+                let set = self.pool.ns_set(&[pns]);
+                Ok(self.pool.multiname(Multiname::MultinameL { ns_set: set }))
+            }
+            A::SelectorKind::Descendants(next) => self.descendant_mn(next),
+            _ => Ok(self.prop_mn("*", false)),
+        }
+    }
+
+    pub(super) fn gen_qualified_member(
+        &mut self,
+        fr: &mut Frame,
+        base: &A::Expr,
+        q: &A::Qualified,
+    ) -> Result<()> {
+        let qualifier = match &q.qualifier {
+            Some(x) if !matches!(x.kind, A::ExprKind::Ident(_)) => Some(x),
+            _ => None,
+        };
+        if let Some(x) = qualifier {
+            // `(e)::name` / `(e)::[k]`: `RTQName` shapes (ns value on stack).
+            self.gen_value(fr, base)?;
+            self.gen_value(fr, x)?;
+            if let Some(k) = &q.computed {
+                self.gen_value(fr, k)?;
+                let mn = self.pool.multiname(if q.is_attr {
+                    Multiname::RTQNameLA
+                } else {
+                    Multiname::RTQNameL
+                });
+                fr.op1(OP_GETPROPERTY, mn, -2);
+            } else {
+                let n = self.pool.string(q.name.as_deref().unwrap_or("*"));
+                let mn = self.pool.multiname(if q.is_attr {
+                    Multiname::RTQNameA { name: n }
+                } else {
+                    Multiname::RTQName { name: n }
+                });
+                fr.op1(OP_GETPROPERTY, mn, -1);
+            }
+        } else if let Some(k) = &q.computed {
+            // `@[e]` / `ns::[e]`: late-name shapes over the public set.
+            self.gen_value(fr, base)?;
+            self.gen_value(fr, k)?;
+            let pns = self.pool.public_ns();
+            let set = self.pool.ns_set(&[pns]);
+            let mn = self.pool.multiname(if q.is_attr {
+                Multiname::MultinameLA { ns_set: set }
+            } else {
+                Multiname::MultinameL { ns_set: set }
+            });
+            fr.op1(OP_GETPROPERTY, mn, -1);
+        } else {
+            let mn = self.qualified_mn(q);
+            self.gen_value(fr, base)?;
+            fr.op1(OP_GETPROPERTY, mn, 0);
+        }
+        Ok(())
+    }
+
+    pub(super) fn gen_qualified_load(&mut self, fr: &mut Frame, q: &A::Qualified) -> Result<()> {
+        // Bare `ns::x` in value position: static-unknown qualifiers fall back
+        // to the public name (see module docs).
+        if let Some(x) = &q.qualifier {
+            if !matches!(x.kind, A::ExprKind::Ident(_)) {
+                self.gen_value(fr, x)?;
+                fr.op0(OP_POP, -1);
+            }
+        }
+        if let Some(k) = &q.computed {
+            let obj = self.qname_public("Object");
+            Self::emit_getlex(fr, obj);
+            self.gen_value(fr, k)?;
+            let pns = self.pool.public_ns();
+            let set = self.pool.ns_set(&[pns]);
+            let mn = self.pool.multiname(if q.is_attr {
+                Multiname::MultinameLA { ns_set: set }
+            } else {
+                Multiname::MultinameL { ns_set: set }
+            });
+            fr.op1(OP_GETPROPERTY, mn, -1);
+            return Ok(());
+        }
+        let name = q.name.clone().unwrap_or_else(|| "*".to_string());
+        let mn = self.prop_mn(&name, q.is_attr);
+        Self::emit_getlex(fr, mn);
+        Ok(())
+    }
+
+    pub(super) fn gen_namespace_value(
+        &mut self,
+        fr: &mut Frame,
+        value: Option<&A::Expr>,
+    ) -> Result<()> {
+        let qn = self.qname_public("Namespace");
+        fr.op1(OP_FINDPROPSTRICT, qn, 1);
+        match value {
+            Some(e) => {
+                self.gen_value(fr, e)?;
+                fr.op2(OP_CONSTRUCTPROP, qn, 1, -1);
+            }
+            None => {
+                fr.op2(OP_CONSTRUCTPROP, qn, 0, 0);
+            }
+        }
+        Ok(())
+    }
+}
