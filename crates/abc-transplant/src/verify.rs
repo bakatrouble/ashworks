@@ -141,7 +141,7 @@ fn bounds_for(
             input.classes,
             false,
         ),
-        Pool::Raw | Pool::Unsupported => return None,
+        Pool::Raw | Pool::Unsupported | Pool::NamespaceSet | Pool::Metadata => return None,
     })
 }
 

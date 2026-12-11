@@ -37,6 +37,8 @@ pub const OP_HASNEXT2: u8 = 0x32;
 
 pub const OP_PUSHNULL: u8 = 0x20;
 pub const OP_PUSHUNDEFINED: u8 = 0x21;
+/// Java: `OP_pushuninitialized` (FFDec/Ruffle name: pushfloat).
+pub const OP_PUSHFLOAT: u8 = 0x22;
 pub const OP_NEXTVALUE: u8 = 0x23;
 pub const OP_PUSHBYTE: u8 = 0x24;
 pub const OP_PUSHSHORT: u8 = 0x25;
@@ -51,10 +53,18 @@ pub const OP_PUSHINT: u8 = 0x2d;
 pub const OP_PUSHUINT: u8 = 0x2e;
 pub const OP_PUSHDOUBLE: u8 = 0x2f;
 pub const OP_PUSHSCOPE: u8 = 0x30;
+/// Java: `OP_pushnamespace`.
+pub const OP_PUSHNAMESPACE: u8 = 0x31;
+/// Java: `OP_pushdecimal`.
+pub const OP_PUSHDECIMAL: u8 = 0x33;
 
 pub const OP_NEWFUNCTION: u8 = 0x40;
 pub const OP_CALL: u8 = 0x41;
 pub const OP_CONSTRUCT: u8 = 0x42;
+/// Java: `OP_callmethod`.
+pub const OP_CALLMETHOD: u8 = 0x43;
+/// Java: `OP_callstatic`.
+pub const OP_CALLSTATIC: u8 = 0x44;
 pub const OP_CALLSUPER: u8 = 0x45;
 pub const OP_CALLPROPERTY: u8 = 0x46;
 pub const OP_RETURNVOID: u8 = 0x47;
@@ -62,19 +72,27 @@ pub const OP_RETURNVALUE: u8 = 0x48;
 pub const OP_CONSTRUCTSUPER: u8 = 0x49;
 pub const OP_CONSTRUCTPROP: u8 = 0x4a;
 pub const OP_CALLPROPLEX: u8 = 0x4c;
+/// No Java constant (FFDec/Ruffle name: callinterface).
+pub const OP_CALLINTERFACE: u8 = 0x4d;
 pub const OP_CALLSUPERVOID: u8 = 0x4e;
 pub const OP_CALLPROPVOID: u8 = 0x4f;
 pub const OP_APPLYTYPE: u8 = 0x53;
+/// No Java constant (FFDec/Ruffle name: pushfloat4).
+pub const OP_PUSHFLOAT4: u8 = 0x54;
 
 pub const OP_NEWOBJECT: u8 = 0x55;
 pub const OP_NEWARRAY: u8 = 0x56;
 pub const OP_NEWACTIVATION: u8 = 0x57;
 pub const OP_NEWCLASS: u8 = 0x58;
 pub const OP_NEWCATCH: u8 = 0x5a;
+/// Java: `OP_deldescendants`.
+pub const OP_DELDESCENDANTS: u8 = 0x5b;
 pub const OP_GETDESCENDANTS: u8 = 0x59;
 
 pub const OP_FINDPROPSTRICT: u8 = 0x5d;
 pub const OP_FINDPROPERTY: u8 = 0x5e;
+/// Java: `OP_finddef`.
+pub const OP_FINDDEF: u8 = 0x5f;
 pub const OP_GETLEX: u8 = 0x60;
 pub const OP_SETPROPERTY: u8 = 0x61;
 pub const OP_GETLOCAL: u8 = 0x62;
@@ -82,6 +100,8 @@ pub const OP_SETLOCAL: u8 = 0x63;
 pub const OP_GETGLOBALSCOPE: u8 = 0x64;
 pub const OP_GETSCOPEOBJECT: u8 = 0x65;
 pub const OP_GETPROPERTY: u8 = 0x66;
+/// No Java constant (FFDec/Ruffle name: getouterscope).
+pub const OP_GETOUTERSCOPE: u8 = 0x67;
 pub const OP_INITPROPERTY: u8 = 0x68;
 pub const OP_DELETEPROPERTY: u8 = 0x6a;
 pub const OP_GETSLOT: u8 = 0x6c;
@@ -98,6 +118,12 @@ pub const OP_CONVERT_D: u8 = 0x75;
 pub const OP_CONVERT_B: u8 = 0x76;
 pub const OP_CONVERT_O: u8 = 0x77;
 pub const OP_CHECKFILTER: u8 = 0x78;
+/// Java: `OP_convert_m_p` (operand only on minor >= 17; see `operands`).
+pub const OP_CONVERT_M_P: u8 = 0x7a;
+/// Java: `OP_coerce_o`.
+pub const OP_COERCE_O: u8 = 0x89;
+/// Java: `OP_negate_p`.
+pub const OP_NEGATE_P: u8 = 0x8f;
 
 pub const OP_COERCE: u8 = 0x80;
 pub const OP_COERCE_B: u8 = 0x81;
@@ -117,6 +143,14 @@ pub const OP_DECLOCAL: u8 = 0x94;
 pub const OP_TYPEOF: u8 = 0x95;
 pub const OP_NOT: u8 = 0x96;
 pub const OP_BITNOT: u8 = 0x97;
+/// Java: `OP_increment_p`.
+pub const OP_INCREMENT_P: u8 = 0x9c;
+/// Java: `OP_inclocal_p`.
+pub const OP_INCLOCAL_P: u8 = 0x9d;
+/// Java: `OP_decrement_p`.
+pub const OP_DECREMENT_P: u8 = 0x9e;
+/// Java: `OP_declocal_p`.
+pub const OP_DECLOCAL_P: u8 = 0x9f;
 
 pub const OP_ADD: u8 = 0xa0;
 pub const OP_SUBTRACT: u8 = 0xa1;
@@ -139,6 +173,16 @@ pub const OP_INSTANCEOF: u8 = 0xb1;
 pub const OP_ISTYPE: u8 = 0xb2;
 pub const OP_ISTYPELATE: u8 = 0xb3;
 pub const OP_IN: u8 = 0xb4;
+/// Java: `OP_add_p`.
+pub const OP_ADD_P: u8 = 0xb5;
+/// Java: `OP_subtract_p`.
+pub const OP_SUBTRACT_P: u8 = 0xb6;
+/// Java: `OP_multiply_p`.
+pub const OP_MULTIPLY_P: u8 = 0xb7;
+/// Java: `OP_divide_p`.
+pub const OP_DIVIDE_P: u8 = 0xb8;
+/// Java: `OP_modulo_p`.
+pub const OP_MODULO_P: u8 = 0xb9;
 
 pub const OP_INCREMENT_I: u8 = 0xc0;
 pub const OP_DECREMENT_I: u8 = 0xc1;
@@ -157,3 +201,12 @@ pub const OP_SETLOCAL0: u8 = 0xd4;
 pub const OP_SETLOCAL1: u8 = 0xd5;
 pub const OP_SETLOCAL2: u8 = 0xd6;
 pub const OP_SETLOCAL3: u8 = 0xd7;
+
+/// Java: `OP_debug` (u8, string, u8, u30).
+pub const OP_DEBUG: u8 = 0xef;
+/// Java: `OP_debugline`.
+pub const OP_DEBUGLINE: u8 = 0xf0;
+/// Java: `OP_debugfile`.
+pub const OP_DEBUGFILE: u8 = 0xf1;
+/// Java: `OP_bkptline`.
+pub const OP_BKPTLINE: u8 = 0xf2;

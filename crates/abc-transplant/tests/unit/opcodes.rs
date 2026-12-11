@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! The opcode table is data now: every opcode x minor must decode exactly
-//! as before. Freezes the pre-table rendering (all 256 opcodes x minors
-//! 0, 16, 17) behind an FNV-1a checksum.
+//! The operand table now lives in the Apache `abc` crate
+//! (`abc::operands`); this freezes its rendering through the
+//! transplant wrapper (all 256 opcodes x minors 0, 16, 17) behind
+//! an FNV-1a checksum. The checksum changed when the table moved
+//! (Debug rendering of `abc::operands::OperandDef` vs the former
+//! local `OpDef`); the table data itself is unchanged.
 use abc_transplant::opcodes::{operands_for, Pool, Width};
 use std::fmt::Write as _;
 
@@ -22,7 +25,7 @@ fn operand_table_matches_frozen_rendering() {
             writeln!(out, "{minor:04x}:{op:02x}:{:?}", operands_for(minor, op)).unwrap();
         }
     }
-    assert_eq!(fnv1a64(out.as_bytes()), 0x726c_32f6_86f1_ac17);
+    assert_eq!(fnv1a64(out.as_bytes()), 0x9f51_0227_2f06_6abd);
 }
 
 /// The table's positions agree with the Apache `abc` crate's opcode
@@ -33,7 +36,12 @@ fn operand_table_matches_frozen_rendering() {
 fn table_agrees_with_abc_opcode_constants() {
     use abc_transplant::opcodes::OpDef;
 
-    let layout = |width: Width, pool: Pool| [OpDef { width, pool }];
+    let layout = |width: Width, pool: Pool| {
+        [OpDef {
+            width,
+            domain: pool,
+        }]
+    };
 
     // Branch family (S24 raw), then pool-carrying singles (U30 pool).
     let cases: [(u8, Width, Pool); 11] = [

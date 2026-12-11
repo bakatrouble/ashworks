@@ -76,7 +76,7 @@ Garbage already present in the input is tolerated.
 | `src/main.rs` | CLI arguments and exit-code mapping only |
 | `src/plan.rs`, `src/spec.rs` | `--replace` parsing, routing to tags, lazy ABC parsing, output validation |
 | `src/doabc.rs` | DoABC2 payload split/join + lazy fresh-ABC entries (container framing is `flex_swf::raw`) |
-| `src/codec.rs`, `src/opcodes.rs` | bytecode decode, branch fixups, encode, 256-entry operand-layout table |
+| `src/codec.rs`, `src/opcodes.rs` | bytecode decode, branch fixups, encode; thin wrapper over Apache `abc::operands` layout table |
 | `src/axis.rs` | typed indices and the `Remap` type used by delete and merge |
 | `src/delete/` | doomed-set computation and index compaction |
 | `src/merge/` | pool merge, table merge, class reorder, batch entry point |
@@ -87,17 +87,17 @@ Garbage already present in the input is tolerated.
 
 ## Reuse vs. duplication (licence boundary)
 
-Opcode numbers and pool-kind tags are taken from the Apache `abc`
-crate (`abc::op`, `abc::constant_pool`) where they exist. The
-256-entry operand-layout table (`src/opcodes.rs`), the structured
-transplant merge (`src/merge/`, operating on the `swf` crate's
-structured `AbcFile`) are retained because the Apache crates do
-not yet expose equivalents (the symbolic dump, by contrast, now
-lives in `swf-inspect` — see below):
+Opcode numbers, pool-kind tags, and the 256-entry operand-layout
+table are taken from the Apache `abc` crate (`abc::op`,
+`abc::operands`, `abc::constant_pool`); `src/opcodes.rs` is only a
+thin re-export wrapper (the FFDec bare-unknown-opcode tolerance
+lives in `codec::decode` on top of the empty layout for
+unregistered opcodes). The structured transplant merge
+(`src/merge/`, operating on the `swf` crate's structured `AbcFile`)
+is retained because the Apache crates do not yet expose an
+equivalent:
 
-- `abc::merge::operands::operand_shape` is `pub(crate)` and carries no
-  pool domains, version twins, or FFDec bare-unknown-opcode tolerance;
-  `abc::AbcFile` is a pool plus a raw tail (counts only), with the
+- `abc::AbcFile` is a pool plus a raw tail (counts only), with the
   structured model in `abc::merge::model` also `pub(crate)`.
   `abc::merge_abcs` concatenates with lazy first-reference pool
   interning, debug/metadata stripping and peephole rewrites, and the

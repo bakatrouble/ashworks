@@ -7,7 +7,7 @@
 //! for the symbolic dump (see `dump`), and `flex-swf` for the
 //! borrowed raw-tag container passthrough (`flex_swf::raw`) —
 //! never the other way around. The genuinely new FFDec-derived
-//! logic lives here: the operand-layout table and codec, script
+//! logic lives here: the bytecode codec, script
 //! deletion/compaction, the transplant merge+remap, the
 //! verifier-lite, and the DoABC2 payload rebuild (see `doabc`).
 pub mod axis;

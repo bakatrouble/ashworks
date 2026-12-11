@@ -18,6 +18,7 @@ mod merge_basic;
 mod merge_peephole;
 mod merge_real;
 mod merge_support;
+mod operands;
 mod optimizer;
 mod reader;
 mod stub;

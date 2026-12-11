@@ -10,6 +10,7 @@ pub mod constant_pool;
 pub mod emitter;
 pub mod merge;
 pub mod op;
+pub mod operands;
 pub mod optimizer;
 pub mod reader;
 pub mod verify;

@@ -140,7 +140,7 @@ pub fn decode(code: &[u8], minor: u16) -> CodeModel {
                     };
                     ops.push(CodeOp {
                         width: d.width,
-                        pool: d.pool,
+                        pool: d.domain,
                         value: cast::trunc_u32(v),
                     });
                 }
@@ -151,7 +151,7 @@ pub fn decode(code: &[u8], minor: u16) -> CodeModel {
                     };
                     ops.push(CodeOp {
                         width: d.width,
-                        pool: d.pool,
+                        pool: d.domain,
                         value: v,
                     });
                 }

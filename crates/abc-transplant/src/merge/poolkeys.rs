@@ -124,7 +124,7 @@ pub(crate) fn pool_map_for(maps: &MergeMaps, pool: Pool) -> Option<&HashMap<u32,
         Pool::Multiname => &maps.multinames,
         Pool::Method => &maps.methods,
         Pool::Class => &maps.classes,
-        Pool::Raw | Pool::Unsupported => return None,
+        Pool::Raw | Pool::Unsupported | Pool::NamespaceSet | Pool::Metadata => return None,
     })
 }
 
@@ -139,7 +139,7 @@ pub(crate) fn pool_remap_for(maps: &MergeMaps, pool: Pool) -> Option<Remap<'_>> 
         Pool::Multiname => maps.multinames_remap(),
         Pool::Method => maps.methods_remap(),
         Pool::Class => maps.classes_remap(),
-        Pool::Raw | Pool::Unsupported => return None,
+        Pool::Raw | Pool::Unsupported | Pool::NamespaceSet | Pool::Metadata => return None,
     })
 }
 
@@ -256,7 +256,7 @@ pub(crate) fn map_code_operand(
                     |n| Ok((n != value).then_some(n)),
                 );
         }
-        Pool::Raw | Pool::Unsupported => return Ok(None),
+        Pool::Raw | Pool::Unsupported | Pool::NamespaceSet | Pool::Metadata => return Ok(None),
     };
     mapped.map_or_else(
         || Err(Valve::BadFreshIndex { what, value }),
