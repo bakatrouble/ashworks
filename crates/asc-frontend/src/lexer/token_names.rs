@@ -1,0 +1,143 @@
+// Reference token-class names (Java `Tokens.tokenClassNames`).
+
+use super::token::TokenKind;
+
+impl TokenKind {
+    /// Java `Tokens.tokenClassNames` entry: the `%s` on the *expected*
+    /// side of `kError_Parser_ExpectedToken` /
+    /// `kError_Parser_ExpectedSemicolon` (and the whole message for
+    /// fixed-text diagnostics like `kError_Parser_ExpectedLeftParen`).
+    #[allow(
+        clippy::too_many_lines,
+        reason = "flat dispatch mirroring Tokens.tokenClassNames (one arm per token)"
+    )]
+    #[must_use]
+    pub(crate) fn reference_name(&self) -> &'static str {
+        match self {
+            TokenKind::Eof => "end of program",
+            TokenKind::Ident(_) => "identifier",
+            TokenKind::Number(_) => "numberliteral",
+            TokenKind::Str(_) => "stringliteral",
+            TokenKind::Regex { .. } => "regexpliteral",
+            TokenKind::Xml { .. } => "xmlliteral",
+            TokenKind::LParen => "leftparen",
+            TokenKind::RParen => "rightparen",
+            TokenKind::LBrace => "leftbrace",
+            TokenKind::RBrace => "rightbrace",
+            TokenKind::LBracket => "leftbracket",
+            TokenKind::RBracket => "rightbracket",
+            TokenKind::Semi => "semicolon",
+            TokenKind::Comma => "comma",
+            TokenKind::Colon => "colon",
+            TokenKind::ColonColon => "doublecolon",
+            TokenKind::Dot => "dot",
+            TokenKind::DotDot => "doubledot",
+            TokenKind::DotDotDot => "tripledot",
+            TokenKind::Question => "questionmark",
+            TokenKind::Arrow => "arrow",
+            TokenKind::Assign => "assign",
+            TokenKind::PlusAssign => "plusassign",
+            TokenKind::MinusAssign => "minusassign",
+            TokenKind::StarAssign => "multassign",
+            TokenKind::SlashAssign => "divassign",
+            TokenKind::PercentAssign => "modulusassign",
+            TokenKind::AmpAssign => "bitwiseandassign",
+            TokenKind::PipeAssign => "bitwiseorassign",
+            TokenKind::CaretAssign => "bitwisexorassign",
+            TokenKind::ShlAssign => "leftshiftassign",
+            TokenKind::ShrAssign => "rightshiftassign",
+            TokenKind::ShrUAssign => "unsignedrightshiftassign",
+            TokenKind::Plus => "plus",
+            TokenKind::Minus => "minus",
+            TokenKind::Star => "mult",
+            TokenKind::Slash => "div",
+            TokenKind::Percent => "modulus",
+            TokenKind::PlusPlus => "plusplus",
+            TokenKind::MinusMinus => "minusminus",
+            TokenKind::EqEq => "equals",
+            TokenKind::EqEqEq => "strictequals",
+            TokenKind::BangEq => "notequals",
+            TokenKind::BangEqEq => "strictnotequals",
+            TokenKind::Lt => "lessthan",
+            TokenKind::LtEq => "lessthanorequals",
+            TokenKind::Gt => "greaterthan",
+            TokenKind::GtEq => "greaterthanorequals",
+            TokenKind::Amp => "bitwiseand",
+            TokenKind::AmpAmp => "logicaland",
+            TokenKind::Pipe => "bitwiseor",
+            TokenKind::PipePipe => "logicalor",
+            TokenKind::Caret => "bitwisexor",
+            TokenKind::Bang => "not",
+            TokenKind::Tilde => "bitwisenot",
+            TokenKind::Shl => "leftshift",
+            TokenKind::Shr => "rightshift",
+            TokenKind::ShrU => "unsignedrightshift",
+            TokenKind::KwAs => "as",
+            TokenKind::KwBreak => "break",
+            TokenKind::KwCase => "case",
+            TokenKind::KwCatch => "catch",
+            TokenKind::KwClass => "class",
+            TokenKind::KwConst => "const",
+            TokenKind::KwContinue => "continue",
+            TokenKind::KwDefault => "default",
+            TokenKind::KwDelete => "delete",
+            TokenKind::KwDo => "do",
+            TokenKind::KwElse => "else",
+            TokenKind::KwExtends => "extends",
+            TokenKind::KwFalse => "false",
+            TokenKind::KwFinally => "finally",
+            TokenKind::KwFinal => "final",
+            TokenKind::KwFor => "for",
+            TokenKind::KwFunction => "function",
+            TokenKind::KwGet => "get",
+            TokenKind::KwIf => "if",
+            TokenKind::KwImplements => "implements",
+            TokenKind::KwImport => "import",
+            TokenKind::KwIn => "in",
+            TokenKind::KwInclude => "include",
+            TokenKind::KwInstanceof => "instanceof",
+            TokenKind::KwInterface => "interface",
+            TokenKind::KwInternal => "internal",
+            TokenKind::KwIs => "is",
+            TokenKind::KwNative => "native",
+            TokenKind::KwNew => "new",
+            TokenKind::KwNull => "null",
+            TokenKind::KwOverride => "override",
+            TokenKind::KwPackage => "package",
+            TokenKind::KwPrivate => "private",
+            TokenKind::KwProtected => "protected",
+            TokenKind::KwPublic => "public",
+            TokenKind::KwReturn => "return",
+            TokenKind::KwSet => "set",
+            TokenKind::KwStatic => "static",
+            TokenKind::KwSuper => "super",
+            TokenKind::KwSwitch => "switch",
+            TokenKind::KwThis => "this",
+            TokenKind::KwThrow => "throw",
+            TokenKind::KwTrue => "true",
+            TokenKind::KwTry => "try",
+            TokenKind::KwUse => "use",
+            TokenKind::KwVar => "var",
+            TokenKind::KwVoid => "void",
+            TokenKind::KwWhile => "while",
+            TokenKind::KwWith => "with",
+            // No `Tokens.java` entry (later addition); the keyword text.
+            TokenKind::KwEach => "each",
+            TokenKind::KwNamespace => "namespace",
+            TokenKind::KwDynamic => "dynamic",
+            TokenKind::KwTypeof => "typeof",
+            TokenKind::At => "atsign",
+        }
+    }
+
+    /// Found side of `kError_Parser_ExpectedToken`: the token text when
+    /// the reference reports text (identifiers, numbers, string contents),
+    /// else the [`TokenKind::reference_name`] class name.
+    #[must_use]
+    pub(crate) fn reference_found(&self) -> String {
+        match self {
+            TokenKind::Ident(text) | TokenKind::Number(text) | TokenKind::Str(text) => text.clone(),
+            _ => self.reference_name().to_string(),
+        }
+    }
+}

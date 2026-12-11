@@ -1,0 +1,11 @@
+Document
+  Application(s:Application ns="library://ns.adobe.com/flex/spark")
+    Declarations
+      Array(id="items")
+        String(text="one")
+        Number(text="1.5")
+        Boolean(text="true")
+        int(text="7")
+        uint(text="9")
+        Class(text="mx.controls.Button")
+        Function(text="doIt")

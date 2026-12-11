@@ -1,0 +1,305 @@
+//! Parser: expr productions.
+
+use super::{PResult, Parser};
+use crate::ast::{AssignOp, BinOp, Expr, ExprKind};
+use crate::lexer::TokenKind;
+
+impl Parser {
+    // ---------- expressions (precedence climbing) ----------
+
+    pub(crate) fn parse_expr(&mut self) -> PResult<Expr> {
+        self.parse_assign()
+    }
+
+    pub(crate) fn parse_assign(&mut self) -> PResult<Expr> {
+        let lhs = self.parse_conditional()?;
+        let op = match self.peek_kind() {
+            TokenKind::Assign => Some(AssignOp::Eq),
+            TokenKind::PlusAssign => Some(AssignOp::Plus),
+            TokenKind::MinusAssign => Some(AssignOp::Minus),
+            TokenKind::StarAssign => Some(AssignOp::Star),
+            TokenKind::SlashAssign => Some(AssignOp::Slash),
+            TokenKind::PercentAssign => Some(AssignOp::Percent),
+            TokenKind::AmpAssign => Some(AssignOp::Amp),
+            TokenKind::PipeAssign => Some(AssignOp::Pipe),
+            TokenKind::CaretAssign => Some(AssignOp::Caret),
+            TokenKind::ShlAssign => Some(AssignOp::Shl),
+            TokenKind::ShrAssign => Some(AssignOp::Shr),
+            TokenKind::ShrUAssign => Some(AssignOp::ShrU),
+            _ => None,
+        };
+        if let Some(op) = op {
+            self.bump();
+            let start = lhs.span;
+            let rhs = self.parse_assign()?; // right-associative
+            return Ok(self.spanned(
+                start,
+                ExprKind::Assign {
+                    op,
+                    target: Box::new(lhs),
+                    value: Box::new(rhs),
+                },
+            ));
+        }
+        Ok(lhs)
+    }
+
+    pub(crate) fn parse_conditional(&mut self) -> PResult<Expr> {
+        let cond = self.parse_or()?;
+        if self.eat(&TokenKind::Question) {
+            let start = cond.span;
+            let then_branch = self.parse_expr()?;
+            self.expect(&TokenKind::Colon)?;
+            let else_branch = self.parse_conditional()?;
+            return Ok(self.spanned(
+                start,
+                ExprKind::Conditional {
+                    cond: Box::new(cond),
+                    then_branch: Box::new(then_branch),
+                    else_branch: Box::new(else_branch),
+                },
+            ));
+        }
+        Ok(cond)
+    }
+
+    pub(crate) fn parse_or(&mut self) -> PResult<Expr> {
+        let mut lhs = self.parse_and()?;
+        while self.eat(&TokenKind::PipePipe) {
+            let start = lhs.span;
+            let rhs = self.parse_and()?;
+            lhs = self.spanned(
+                start,
+                ExprKind::Binary {
+                    op: BinOp::Or,
+                    left: Box::new(lhs),
+                    right: Box::new(rhs),
+                },
+            );
+        }
+        Ok(lhs)
+    }
+
+    pub(crate) fn parse_and(&mut self) -> PResult<Expr> {
+        let mut lhs = self.parse_bitor()?;
+        while self.eat(&TokenKind::AmpAmp) {
+            let start = lhs.span;
+            let rhs = self.parse_bitor()?;
+            lhs = self.spanned(
+                start,
+                ExprKind::Binary {
+                    op: BinOp::And,
+                    left: Box::new(lhs),
+                    right: Box::new(rhs),
+                },
+            );
+        }
+        Ok(lhs)
+    }
+
+    pub(crate) fn parse_bitor(&mut self) -> PResult<Expr> {
+        let mut lhs = self.parse_bitxor()?;
+        while matches!(self.peek_kind(), TokenKind::Pipe) {
+            self.bump();
+            let start = lhs.span;
+            let rhs = self.parse_bitxor()?;
+            lhs = self.spanned(
+                start,
+                ExprKind::Binary {
+                    op: BinOp::BitOr,
+                    left: Box::new(lhs),
+                    right: Box::new(rhs),
+                },
+            );
+        }
+        Ok(lhs)
+    }
+
+    pub(crate) fn parse_bitxor(&mut self) -> PResult<Expr> {
+        let mut lhs = self.parse_bitand()?;
+        while matches!(self.peek_kind(), TokenKind::Caret) {
+            self.bump();
+            let start = lhs.span;
+            let rhs = self.parse_bitand()?;
+            lhs = self.spanned(
+                start,
+                ExprKind::Binary {
+                    op: BinOp::BitXor,
+                    left: Box::new(lhs),
+                    right: Box::new(rhs),
+                },
+            );
+        }
+        Ok(lhs)
+    }
+
+    pub(crate) fn parse_bitand(&mut self) -> PResult<Expr> {
+        let mut lhs = self.parse_equality()?;
+        while matches!(self.peek_kind(), TokenKind::Amp) {
+            self.bump();
+            let start = lhs.span;
+            let rhs = self.parse_equality()?;
+            lhs = self.spanned(
+                start,
+                ExprKind::Binary {
+                    op: BinOp::BitAnd,
+                    left: Box::new(lhs),
+                    right: Box::new(rhs),
+                },
+            );
+        }
+        Ok(lhs)
+    }
+
+    pub(crate) fn parse_equality(&mut self) -> PResult<Expr> {
+        let mut lhs = self.parse_relational()?;
+        loop {
+            let op = match self.peek_kind() {
+                TokenKind::EqEq => BinOp::EqEq,
+                TokenKind::EqEqEq => BinOp::EqEqEq,
+                TokenKind::BangEq => BinOp::BangEq,
+                TokenKind::BangEqEq => BinOp::BangEqEq,
+                _ => break,
+            };
+            self.bump();
+            let start = lhs.span;
+            let rhs = self.parse_relational()?;
+            lhs = self.spanned(
+                start,
+                ExprKind::Binary {
+                    op,
+                    left: Box::new(lhs),
+                    right: Box::new(rhs),
+                },
+            );
+        }
+        Ok(lhs)
+    }
+
+    pub(crate) fn parse_relational(&mut self) -> PResult<Expr> {
+        let mut lhs = self.parse_shift()?;
+        loop {
+            let op = match self.peek_kind() {
+                TokenKind::Lt => BinOp::Lt,
+                TokenKind::LtEq => BinOp::LtEq,
+                TokenKind::Gt => BinOp::Gt,
+                TokenKind::GtEq => BinOp::GtEq,
+                TokenKind::KwIn if self.allow_in => BinOp::In,
+                _ => break,
+            };
+            self.bump();
+            let start = lhs.span;
+            let rhs = self.parse_shift()?;
+            lhs = self.spanned(
+                start,
+                ExprKind::Binary {
+                    op,
+                    left: Box::new(lhs),
+                    right: Box::new(rhs),
+                },
+            );
+        }
+        // `as` / `is` / `instanceof` bind like relational operators.
+        while let TokenKind::KwAs | TokenKind::KwIs | TokenKind::KwInstanceof = self.peek_kind() {
+            let kind = self.bump().kind;
+            // Never nullable here: `?` after the type starts a ternary.
+            let ty = self.parse_type_expression(false)?;
+            let start = lhs.span;
+            lhs = match kind {
+                TokenKind::KwAs => self.spanned(
+                    start,
+                    ExprKind::As {
+                        value: Box::new(lhs),
+                        ty,
+                    },
+                ),
+                TokenKind::KwIs => self.spanned(
+                    start,
+                    ExprKind::Is {
+                        value: Box::new(lhs),
+                        ty,
+                    },
+                ),
+                _ => self.spanned(
+                    start,
+                    ExprKind::InstanceOf {
+                        value: Box::new(lhs),
+                        ty,
+                    },
+                ),
+            };
+        }
+        Ok(lhs)
+    }
+
+    pub(crate) fn parse_shift(&mut self) -> PResult<Expr> {
+        let mut lhs = self.parse_additive()?;
+        loop {
+            let op = match self.peek_kind() {
+                TokenKind::Shl => BinOp::Shl,
+                TokenKind::Shr => BinOp::Shr,
+                TokenKind::ShrU => BinOp::ShrU,
+                _ => break,
+            };
+            self.bump();
+            let start = lhs.span;
+            let rhs = self.parse_additive()?;
+            lhs = self.spanned(
+                start,
+                ExprKind::Binary {
+                    op,
+                    left: Box::new(lhs),
+                    right: Box::new(rhs),
+                },
+            );
+        }
+        Ok(lhs)
+    }
+
+    pub(crate) fn parse_additive(&mut self) -> PResult<Expr> {
+        let mut lhs = self.parse_multiplicative()?;
+        loop {
+            let op = match self.peek_kind() {
+                TokenKind::Plus => BinOp::Add,
+                TokenKind::Minus => BinOp::Sub,
+                _ => break,
+            };
+            self.bump();
+            let start = lhs.span;
+            let rhs = self.parse_multiplicative()?;
+            lhs = self.spanned(
+                start,
+                ExprKind::Binary {
+                    op,
+                    left: Box::new(lhs),
+                    right: Box::new(rhs),
+                },
+            );
+        }
+        Ok(lhs)
+    }
+
+    pub(crate) fn parse_multiplicative(&mut self) -> PResult<Expr> {
+        let mut lhs = self.parse_unary()?;
+        loop {
+            let op = match self.peek_kind() {
+                TokenKind::Star => BinOp::Mul,
+                TokenKind::Slash => BinOp::Div,
+                TokenKind::Percent => BinOp::Mod,
+                _ => break,
+            };
+            self.bump();
+            let start = lhs.span;
+            let rhs = self.parse_unary()?;
+            lhs = self.spanned(
+                start,
+                ExprKind::Binary {
+                    op,
+                    left: Box::new(lhs),
+                    right: Box::new(rhs),
+                },
+            );
+        }
+        Ok(lhs)
+    }
+}

@@ -1,0 +1,246 @@
+//! MXML → AS3 text-diff golden tests.
+//!
+//! * Fixture goldens: each `tests/fixtures/*.mxml` must generate the
+//!   exact AS3 in `tests/snapshots/gen/*.as` (`BLESS=1` regenerates).
+//! * Blessed-corpus goldens: every `mxml`-kind case in `tests/corpus.tsv`
+//!   is parsed + generated from `apache-flex-sdk-4.16.1-src`, snapshotted
+//!   under `tests/snapshots/gen/blessed/<name>.as` (`BLESS=1` regenerates).
+//!   Cases the reference rejects (`blessed_exit != 0` in
+//!   `tests/blessed/cases/<name>/spec.json`) are expected to fail our
+//!   pipeline too — except `list-with-mxml-binding`, which parses (its
+//!   reference failure is single-file isolation, a link-phase gap).
+//! * `PROBE=1`: print per-case parse/gen status instead of asserting
+//!   (survey tool for writing `docs/workflow/spike-mxml-gen.md`).
+
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    reason = "integration test: fail loudly on bugs"
+)]
+
+use std::env;
+use std::fs;
+use std::path::PathBuf;
+
+use flex_mxml::{parse_and_generate, GenOptions};
+
+fn manifest_dir() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+}
+
+fn workspace_root() -> PathBuf {
+    manifest_dir()
+        .parent()
+        .unwrap()
+        .parent()
+        .unwrap()
+        .to_path_buf()
+}
+
+fn fixture_path(name: &str) -> PathBuf {
+    manifest_dir()
+        .join("tests")
+        .join("fixtures")
+        .join(format!("{name}.mxml"))
+}
+
+fn gen_snapshot_path(name: &str) -> PathBuf {
+    manifest_dir()
+        .join("tests")
+        .join("snapshots")
+        .join("gen")
+        .join(format!("{name}.as"))
+}
+
+fn blessed_snapshot_path(name: &str) -> PathBuf {
+    manifest_dir()
+        .join("tests")
+        .join("snapshots")
+        .join("gen")
+        .join("blessed")
+        .join(format!("{name}.as"))
+}
+
+fn sdk_src_dir() -> PathBuf {
+    match env::var("FLEX_SDK_SRC") {
+        Ok(p) => PathBuf::from(p),
+        Err(_) => workspace_root().join("apache-flex-sdk-4.16.1-src"),
+    }
+}
+
+/// One `tests/corpus.tsv` row: (name, kind, sdk-relative src).
+fn corpus_rows() -> Vec<(String, String, String)> {
+    let tsv = fs::read_to_string(workspace_root().join("tests").join("corpus.tsv")).unwrap();
+    let mut rows = Vec::new();
+    for line in tsv.lines() {
+        let line = line.trim();
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        let cols: Vec<&str> = line.split('\t').collect();
+        assert!(cols.len() == 4 || cols.len() == 5, "bad corpus row: {line}");
+        rows.push((
+            cols[0].to_string(),
+            cols[2].to_string(),
+            cols[3].to_string(),
+        ));
+    }
+    rows
+}
+
+/// `blessed_exit` from `tests/blessed/cases/<name>/spec.json` (scan for
+/// the integer; the file is machine-generated JSON).
+fn blessed_exit(name: &str) -> i32 {
+    let spec = fs::read_to_string(
+        workspace_root()
+            .join("tests")
+            .join("blessed")
+            .join("cases")
+            .join(name)
+            .join("spec.json"),
+    )
+    .unwrap_or_else(|_| panic!("missing spec.json for {name}"));
+    let key = "\"blessed_exit\":";
+    let start = spec
+        .find(key)
+        .unwrap_or_else(|| panic!("no blessed_exit in {name}"));
+    let rest = spec[start + key.len()..].trim_start();
+    let end = rest
+        .find(|c: char| !c.is_ascii_digit() && c != '-')
+        .unwrap_or(rest.len());
+    rest[..end].parse().unwrap()
+}
+
+fn class_name_for(src: &str) -> String {
+    let stem = src.rsplit('/').next().unwrap_or(src);
+    stem.strip_suffix(".mxml").unwrap_or(stem).to_string()
+}
+
+/// Deterministic `Time:` header line for snapshots (`Source:` stays empty;
+/// the keep-generated diff masks both volatile lines).
+const TEST_TIMESTAMP: &str = "1970.01.01 00:00:00 UTC";
+
+fn test_opts(package: &str, class: &str) -> GenOptions {
+    GenOptions::new(package, class).with_timestamp(TEST_TIMESTAMP)
+}
+
+fn check_snapshot(source: &str, opts: &GenOptions, snap: &PathBuf, label: &str) {
+    let generated = parse_and_generate(source, opts)
+        .unwrap_or_else(|e| panic!("{label} must generate: {e}"))
+        .code;
+    if env::var("BLESS").is_ok() {
+        fs::create_dir_all(snap.parent().unwrap()).unwrap();
+        fs::write(snap, &generated).unwrap();
+        return;
+    }
+    let blessed = fs::read_to_string(snap)
+        .unwrap_or_else(|_| panic!("missing snapshot for {label}; run with BLESS=1"));
+    assert_eq!(generated, blessed, "AS3 diff for {label}");
+}
+
+const FIXTURES: &[(&str, &str, &str)] = &[
+    ("01_app_shell", "", "AppShell"),
+    ("02_script_style", "", "ScriptStyle"),
+    ("03_declarations_array", "", "DeclarationsArray"),
+    ("04_states", "", "States"),
+    ("05_service_binding", "", "ServiceBinding"),
+    ("06_bindings", "", "Bindings"),
+    ("07_style", "", "Style"),
+    ("08_module", "", "MyModule"),
+    ("09_states_full", "", "StatesFull"),
+    ("10_declarations", "", "DeclarationsEdge"),
+    ("11_paren_text", "", "ParenText"),
+];
+
+#[test]
+fn fixture_goldens() {
+    for (name, package, class) in FIXTURES {
+        let source = fs::read_to_string(fixture_path(name)).unwrap();
+        let opts = test_opts(package, class);
+        check_snapshot(&source, &opts, &gen_snapshot_path(name), name);
+    }
+}
+
+#[test]
+fn blessed_corpus_goldens() {
+    let probe = env::var("PROBE").is_ok();
+    let bless = env::var("BLESS").is_ok();
+    let mut ok = Vec::new();
+    let mut err = Vec::new();
+    for (name, kind, src) in corpus_rows() {
+        if kind != "mxml" {
+            continue;
+        }
+        let path = sdk_src_dir().join(&src);
+        let source = fs::read_to_string(&path).unwrap_or_else(|_| panic!("missing {src}"));
+        let opts = test_opts("", &class_name_for(&src));
+        match parse_and_generate(&source, &opts) {
+            Ok(g) => {
+                ok.push(name.clone());
+                if !probe {
+                    let snap = blessed_snapshot_path(&name);
+                    if bless {
+                        fs::create_dir_all(snap.parent().unwrap()).unwrap();
+                        fs::write(&snap, &g.code).unwrap();
+                    } else {
+                        let exit = blessed_exit(&name);
+                        assert!(
+                            exit == 0,
+                            "{name} generates but the reference rejects it (exit {exit}); \
+                             fix gen or document the gap in spike-mxml-gen.md"
+                        );
+                        let blessed = fs::read_to_string(&snap).unwrap_or_else(|_| {
+                            panic!("missing snapshot for {name}; run with BLESS=1")
+                        });
+                        assert_eq!(g.code, blessed, "AS3 diff for blessed {name}");
+                    }
+                }
+            }
+            Err(e) => {
+                err.push(format!("{name}: {e}"));
+                assert!(
+                    probe || blessed_exit(&name) != 0,
+                    "{name} compiles with the reference but our pipeline fails: {e}"
+                );
+            }
+        }
+    }
+    if probe {
+        println!("GEN-OK ({}):", ok.len());
+        for n in &ok {
+            println!("  ok  {n}");
+        }
+        println!("GEN-ERR ({}):", err.len());
+        for e in &err {
+            println!("  err {e}");
+        }
+    }
+}
+
+/// The 22 blessed rejections double as negative fixtures: everything
+/// the reference rejects must fail parse or codegen — wrong file types,
+/// prolog violations, unresolvable components/namespaces, or
+/// out-of-subset language tags.
+#[test]
+fn blessed_rejections_are_negative() {
+    let mut failures = Vec::new();
+    for (name, _kind, src) in corpus_rows() {
+        if blessed_exit(&name) == 0 {
+            continue;
+        }
+        let path = sdk_src_dir().join(&src);
+        // Non-MXML inputs may not even exist as readable text; missing =
+        // trivially negative.
+        let Ok(source) = fs::read_to_string(&path) else {
+            continue;
+        };
+        let opts = test_opts("", &class_name_for(&src));
+        if parse_and_generate(&source, &opts).is_ok() {
+            failures.push(name);
+        }
+    }
+    assert!(
+        failures.is_empty(),
+        "these blessed rejections unexpectedly generate: {failures:?}"
+    );
+}

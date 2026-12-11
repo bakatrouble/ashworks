@@ -1,0 +1,279 @@
+//! Unit tests for parser rejection messages (public API only).
+//!
+//! Reference pins (`InterfaceCompiler.parse2` + Xerces):
+//! `Parse error: '{child}' is not allowed to follow '{parent}'.`
+//! (`mxml.InterfaceCompiler.InvalidToken`),
+//! `The element type "X" must be terminated by the matching end-tag
+//! "</X>".`, and
+//! `The markup in the document following the root element must be
+//! well-formed.`
+
+use flex_mxml::{parse, parse_all, ParseError};
+
+const SPARK: &str = "xmlns:s=\"library://ns.adobe.com/flex/spark\"";
+const FX: &str = "xmlns:fx=\"http://ns.adobe.com/mxml/2009\"";
+const MX: &str = "xmlns:mx=\"library://ns.adobe.com/flex/mx\"";
+
+#[test]
+fn unexpected_element_names_parent() {
+    // `<mx:request>` is only valid inside a service: the error names the
+    // offending child and the enclosing tag, like the reference.
+    let err = parse(&format!(
+        "<s:Application {SPARK} {MX}><s:Button><mx:request/></s:Button></s:Application>"
+    ))
+    .unwrap_err();
+    assert_eq!(
+        err.to_string(),
+        "Parse error: 'mx:request' is not allowed to follow 's:Button'."
+    );
+}
+
+#[test]
+fn mismatched_end_tag_matches_xerces() {
+    // quick-xml surfaces real mismatches as `Xml` errors first, so the
+    // defensive `MismatchedEnd` arm is asserted through its rendering.
+    let err = ParseError::MismatchedEnd {
+        expected: "s:Button".to_string(),
+        found: "s:Label".to_string(),
+    };
+    assert_eq!(
+        err.to_string(),
+        "The element type \"s:Button\" must be terminated by the matching end-tag \"</s:Button>\"."
+    );
+}
+
+#[test]
+fn trailing_content_matches_reference() {
+    let err = parse(&format!("<s:A {SPARK}/><s:B {SPARK}/>")).unwrap_err();
+    assert_eq!(err, ParseError::TrailingContent);
+    assert_eq!(
+        err.to_string(),
+        "The markup in the document following the root element must be well-formed."
+    );
+}
+
+#[test]
+fn binding_in_declarations_rejected() {
+    // The reference rejects `<fx:Binding>` under `Declarations`
+    // (`must be a child of the root tag`); ours reports the
+    // `InvalidToken` shape with the same child and parent.
+    let err = parse(&format!(
+        "<s:Application {SPARK} {FX}><fx:Declarations>\
+         <fx:Binding source=\"a\" destination=\"b\"/></fx:Declarations></s:Application>"
+    ))
+    .unwrap_err();
+    assert_eq!(
+        err.to_string(),
+        "Parse error: 'fx:Binding' is not allowed to follow 'fx:Declarations'."
+    );
+}
+
+#[test]
+fn service_elements_parse() {
+    // `v11-rpc` / `v29-rpc-args` shapes: `RemoteObject` and `WebService`
+    // with operations, methods, arguments and requests all parse.
+    let doc = parse(&format!(
+        "<s:Application {SPARK} {FX} {MX}><fx:Declarations>\
+         <mx:RemoteObject id=\"ro\" destination=\"d\">\
+         <mx:method name=\"m\"><mx:arguments><a>1</a></mx:arguments></mx:method>\
+         </mx:RemoteObject>\
+         <mx:WebService id=\"ws\" wsdl=\"u\">\
+         <mx:operation name=\"op\"><mx:request><a>1</a></mx:request></mx:operation>\
+         </mx:WebService></fx:Declarations></s:Application>"
+    ))
+    .expect("service elements must parse");
+    let dump = doc.dump();
+    assert!(dump.contains("RemoteObject"), "{dump}");
+    assert!(dump.contains("WebService"), "{dump}");
+    assert!(dump.contains("Method"), "{dump}");
+    assert!(dump.contains("Arguments"), "{dump}");
+    assert!(dump.contains("Operation"), "{dump}");
+    assert!(dump.contains("Request"), "{dump}");
+}
+
+#[test]
+fn data_elements_parse() {
+    // `v06` / `v08` / `v10` shapes: `Model`, `XML`, `XMLList` and
+    // `Vector` with mixed content all parse.
+    let doc = parse(&format!(
+        "<s:Application {SPARK} {FX}><fx:Declarations>\
+         <fx:Model id=\"m\"><data><name>bob</name></data></fx:Model>\
+         <fx:XML id=\"x\"><root><a>1</a></root></fx:XML>\
+         <fx:XMLList id=\"l\"><i>one</i><i>two</i></fx:XMLList>\
+         <fx:Vector type=\"String\" id=\"v\"><fx:String>a</fx:String></fx:Vector>\
+         </fx:Declarations></s:Application>"
+    ))
+    .expect("data elements must parse");
+    let dump = doc.dump();
+    for want in ["Model", "Xml", "XmlList", "Vector"] {
+        assert!(dump.contains(want), "{dump}");
+    }
+}
+
+#[test]
+fn structural_elements_parse() {
+    // `v12` / `v14` / `v19` shapes: `Library`/`Definition`, `Private`,
+    // `DesignLayer`, `Reparent` and inline `Component` all parse.
+    let doc = parse(&format!(
+        "<s:Application {SPARK} {FX}><fx:Library><fx:Definition name=\"d\">\
+         <s:Button label=\"x\"/></fx:Definition></fx:Library>\
+         <fx:Private><s:Button label=\"y\"/></fx:Private>\
+         <fx:DesignLayer id=\"layer\"><s:Button label=\"z\"/></fx:DesignLayer>\
+         <fx:Reparent target=\"b1\" includeIn=\"s1\"/>\
+         <fx:Declarations><fx:Component className=\"R\">\
+         <s:Button label=\"w\"/></fx:Component></fx:Declarations></s:Application>"
+    ))
+    .expect("structural elements must parse");
+    let dump = doc.dump();
+    for want in [
+        "Library",
+        "Definition",
+        "Private",
+        "DesignLayer",
+        "Reparent",
+        "InlineComponent",
+    ] {
+        assert!(dump.contains(want), "{dump}");
+    }
+}
+
+#[test]
+fn vector_without_type_rejected() {
+    // `e15-vector-no-type` shape: the reference requires `type`
+    // (`mxml.InterfaceCompiler.VectorTypeRequired`).
+    let err = parse(&format!(
+        "<s:Application {SPARK} {FX}><fx:Declarations>\
+         <fx:Vector id=\"v\"><fx:String>a</fx:String></fx:Vector>\
+         </fx:Declarations></s:Application>"
+    ))
+    .unwrap_err();
+    assert_eq!(err, ParseError::VectorTypeRequired);
+    assert_eq!(
+        err.to_string(),
+        "'type' is a required attribute for the Vector tag."
+    );
+}
+
+#[test]
+fn state_without_name_rejected() {
+    // `e18-state-no-name` shape: the reference requires `name`
+    // (`mxml.InterfaceCompiler.StateNameRequired`).
+    let err = parse(&format!(
+        "<s:Application {SPARK} {FX} {MX}>\
+         <s:states><s:State/></s:states></s:Application>"
+    ))
+    .unwrap_err();
+    assert_eq!(err, ParseError::StateNameRequired);
+    assert_eq!(
+        err.to_string(),
+        "'name' is a required attribute for the State tag."
+    );
+}
+
+#[test]
+fn xml_roots_validated() {
+    // `e13-two-xml-roots` shape: inline `<XML>` must have exactly one
+    // root (`mxml.builder.XMLBuilder.OnlyOneRootTag`); external
+    // `source` XML skips the count.
+    let err = parse(&format!(
+        "<s:Application {SPARK} {FX}><fx:Declarations>\
+         <fx:XML id=\"x\"><a/><b/></fx:XML>\
+         </fx:Declarations></s:Application>"
+    ))
+    .unwrap_err();
+    assert_eq!(err, ParseError::XmlSingleRoot);
+    assert_eq!(err.to_string(), "Only one root tag is allowed.");
+    parse(&format!(
+        "<s:Application {SPARK} {FX}><fx:Declarations>\
+         <fx:XML id=\"x\" source=\"missing.xml\"/>\
+         </fx:Declarations></s:Application>"
+    ))
+    .expect("external XML skips the root count");
+}
+
+#[test]
+fn unclosed_tag_matches_xerces() {
+    // Fabricated `e01-unclosed-tag` shape: quick-xml reports
+    // `expected `</s:Button>`, but `</s:Application>` was found`; the
+    // scanner normalizes it to `MismatchedEnd` with the Xerces wording
+    // the reference reports.
+    let err = parse(&format!(
+        "<s:Application {SPARK}>\
+         <s:Button id=\"b1\" label=\"x\">\
+         </s:Application>"
+    ))
+    .unwrap_err();
+    assert_eq!(
+        err,
+        ParseError::MismatchedEnd {
+            expected: "s:Button".to_string(),
+            found: "s:Application".to_string(),
+        }
+    );
+    assert_eq!(
+        err.to_string(),
+        "The element type \"s:Button\" must be terminated by the matching end-tag \"</s:Button>\"."
+    );
+}
+
+#[test]
+fn parse_all_clean_document_matches_parse() {
+    // No diagnostics: `parse_all` accepts exactly what `parse` accepts.
+    let text = format!(
+        "<s:Application {SPARK} {FX}><fx:Declarations>\
+         <fx:Vector type=\"String\" id=\"v\"><fx:String>a</fx:String></fx:Vector>\
+         </fx:Declarations><s:Button id=\"b1\" label=\"x\"/></s:Application>"
+    );
+    let from_parse = parse(&text).expect("valid document parses");
+    let from_all = parse_all(&text).expect("valid document has no diagnostics");
+    assert_eq!(from_parse.dump(), from_all.dump());
+}
+
+#[test]
+fn parse_all_single_error_matches_parse() {
+    // One broken element: the single collected diagnostic is the same
+    // error `parse` reports (byte-for-byte rendering preserved).
+    let text = format!(
+        "<s:Application {SPARK} {FX}><fx:Declarations>\
+         <fx:Vector id=\"v\"><fx:String>a</fx:String></fx:Vector>\
+         </fx:Declarations></s:Application>"
+    );
+    let single = parse(&text).unwrap_err();
+    let all = parse_all(&text).unwrap_err();
+    assert_eq!(all.len(), 1);
+    assert_eq!(all[0], single);
+    assert_eq!(all[0], ParseError::VectorTypeRequired);
+}
+
+#[test]
+fn parse_all_collects_sibling_errors_in_order() {
+    // Two broken siblings: both diagnostics are reported in document
+    // order instead of bailing on the first (element-level recovery).
+    let text = format!(
+        "<s:Application {SPARK} {FX}><fx:Declarations>\
+         <fx:Vector id=\"a\"><fx:String>x</fx:String></fx:Vector>\
+         <fx:Vector id=\"b\"><fx:String>y</fx:String></fx:Vector>\
+         <s:Button id=\"ok\" label=\"fine\"/>\
+         </fx:Declarations></s:Application>"
+    );
+    // Single-error `parse` still bails on the first sibling.
+    assert_eq!(parse(&text).unwrap_err(), ParseError::VectorTypeRequired);
+    let all = parse_all(&text).unwrap_err();
+    assert_eq!(all.len(), 2, "{all:?}");
+    assert!(all.iter().all(|e| *e == ParseError::VectorTypeRequired));
+}
+
+#[test]
+fn parse_all_skips_only_the_broken_subtree() {
+    // Recovery continues after the broken element: a later valid sibling
+    // still parses, and a trailing structural failure joins the errors.
+    let text = format!(
+        "<s:Application {SPARK} {FX}>\
+         <s:states><s:State/></s:states>\
+         <s:Button id=\"ok\" label=\"fine\"/>\
+         </s:Application>"
+    );
+    let all = parse_all(&text).unwrap_err();
+    assert_eq!(all.len(), 1, "{all:?}");
+    assert_eq!(all[0], ParseError::StateNameRequired);
+}

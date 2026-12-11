@@ -1,0 +1,280 @@
+//! DOM → AS3 emitters (hand-rolled, no template engine).
+//!
+//! Ports the `ImplementationCompiler` codegen path
+//! (`flex2/compiler/mxml/gen/ClassDef.vm` + the `ClassDefLib.vm`
+//! `emit*` macros it calls, fed by `ImplementationCompiler.parse1` →
+//! `DocumentBuilder` → `MxmlDocument`) for the parser subset in
+//! [`crate::parser`], following the locked verdict in
+//! `docs/workflow/spike-templates.md`: one shared [`Emitter`] (buffer +
+//! line counter + line-map log) plus `emit_*` functions over the typed
+//! [`crate::dom`] — no Askama, no Tera.
+//!
+//! Coverage:
+//!
+//! * Spark factory path (`mxmlContentFactory` / `mxmlContent` +
+//!   `_Class_TagN_c()` / `_i()` supporting functions, `temp.document`,
+//!   `BindingManager.executeBindings`);
+//! * Halo descriptor path (`UIComponentDescriptor` trees +
+//!   `setDocumentDescriptor`);
+//! * named event-handler methods, 5-argument bindings, `_bindingExprs`
+//!   (only with `fx:Binding` tags), `fx:Style` → `_StylesInit`,
+//!   `Declarations` hoisting, `Array`/primitives, `fx:Object` literals,
+//!   `HTTPService` + `request`;
+//! * `mx_internal::_document` wiring, the `IFlexModule` (`moduleFactory`)
+//!   branch, and `initialize()`.
+//!
+//! Skin classes (`media/SkinClass.vm`) live in [`crate::skin`].
+//! Everything else in the DOM either maps 1:1 or is skipped loudly
+//! (see [`GenError`]).
+//!
+//! Deliberate simplifications vs `mxmlc` (full list in
+//! `docs/workflow/spike-mxml-gen.md`):
+//!
+//! * no `InterfaceDef.vm` skeleton pass; states beyond `name` use a
+//!   shorthand `AddItems` approximation; no companion `WatcherSetupUtil`
+//!   / `_binding-generated` files (main-file watcher setup only);
+//! * no real line mappings — the DOM carries no line numbers yet (see
+//!   `spike-mxml.md` open question 3), so every `embed_text` call site
+//!   passes `0` and records nothing.
+
+use std::fmt;
+
+use crate::dom::Document;
+use crate::parser::ParseError;
+
+mod assemble;
+mod bindings;
+mod components;
+mod descriptor;
+mod document;
+mod emitter;
+mod exprs;
+mod factory;
+pub mod header;
+pub mod interface;
+mod manifest;
+mod names;
+mod scaffold;
+mod scope;
+mod values;
+
+pub(crate) use emitter::Emitter;
+pub use emitter::LineMapping;
+pub(crate) use scope::{
+    Codegen, EventMethod, PendingBinding, StateSpecific, StyleBlock, SupportDef, SupportEntry,
+};
+
+/// Codegen failure.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum GenError {
+    /// Input failed to parse (tests use [`parse_and_generate`]).
+    Parse(ParseError),
+    /// A language node the emitter has no `emit_*` for. `production` is
+    /// the `Grammar.jj` production name, matching [`ParseError`] style.
+    Unsupported {
+        element: String,
+        production: &'static str,
+    },
+    /// No ActionScript class is known for this tag. The real compiler
+    /// resolves these through manifests + the builder/type-table phase;
+    /// the spike only knows the built-in table in [`component_class`].
+    UnresolvedType { qualified: String },
+    /// The root tag names a base class the compiler cannot locate.
+    /// Mirrors `InterfaceCompiler.BaseClassNotFound`
+    /// (`mxml.InterfaceCompiler.BaseClassNotFound` in
+    /// `compiler_en.properties`): `InterfaceCompiler.parse2` calls
+    /// `getClassInfo(docInfo.getQualifiedSuperClassName())`, and when that
+    /// is null it logs `BaseClassNotFound(qualifiedClassName,
+    /// qualifiedSuperClassName)`. `class_name` is the component class
+    /// (from the file stem, like `DocumentInfo`), `base_class_name` the
+    /// unresolved root tag's local name.
+    BaseClassNotFound {
+        class_name: String,
+        base_class_name: String,
+    },
+    /// An `id` (or state/group name) is not a valid ActionScript
+    /// identifier. Mirrors `mxml.InterfaceCompiler.InvalidIdentifier`
+    /// (`'${id}' is not a valid identifier.`): `InterfaceCompiler`
+    /// `registerVariable` checks `TextParser.isValidIdentifier` first.
+    InvalidIdentifier { id: String },
+    /// An `id` was declared twice. Mirrors
+    /// `mxml.InterfaceCompiler.IdentifierUsedMoreThanOnce`
+    /// (`identifier '${id}' used more than once.`).
+    IdentifierUsedMoreThanOnce { id: String },
+    /// An `id` matches the component class name. Mirrors
+    /// `mxml.InterfaceCompiler.IdentifierMatchesClassName`
+    /// (`'${name}': identifier and class may not have the same name.`).
+    IdentifierMatchesClassName { name: String },
+    /// A Flex 4 `<s:State>` with explicit children/overrides. Mirrors
+    /// `mxml.builder.ComponentBuilder.InvalidOverrideDeclaration`
+    /// (`State overrides may no longer be explicitly declared. The
+    /// legacy states syntax has been deprecated.`).
+    InvalidOverrideDeclaration,
+    /// A service (`HTTPService`, `RemoteObject`, `WebService`) outside
+    /// `<Declarations>` at the document root. Mirrors
+    /// `mxml.builder.DocumentBuilder.NestedDeclaration`
+    /// (`'${declaration}' declaration must be contained within the
+    /// `<Declarations>` tag since it does not implement
+    /// `'mx.core.IUIComponent'.`).
+    NestedDeclaration { declaration: String },
+}
+
+impl fmt::Display for GenError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            GenError::Parse(e) => write!(f, "{e}"),
+            GenError::Unsupported { element, production } => write!(
+                f,
+                "unsupported codegen for <{element}> ({production} has no emitter)"
+            ),
+            GenError::UnresolvedType { qualified } => {
+                write!(f, "cannot resolve component type for <{qualified}>")
+            }
+            GenError::BaseClassNotFound {
+                class_name,
+                base_class_name,
+            } => write!(
+                f,
+                "Unable to locate specified base class '{base_class_name}' for component class '{class_name}'."
+            ),
+            GenError::InvalidIdentifier { id } => {
+                write!(f, "'{id}' is not a valid identifier.")
+            }
+            GenError::IdentifierUsedMoreThanOnce { id } => {
+                write!(f, "identifier '{id}' used more than once.")
+            }
+            GenError::IdentifierMatchesClassName { name } => write!(
+                f,
+                "'{name}': identifier and class may not have the same name."
+            ),
+            GenError::InvalidOverrideDeclaration => write!(
+                f,
+                "State overrides may no longer be explicitly declared. The legacy states syntax has been deprecated."
+            ),
+            GenError::NestedDeclaration { declaration } => write!(
+                f,
+                "'{declaration}' declaration must be contained within the <Declarations> tag since it does not implement 'mx.core.IUIComponent'."
+            ),
+        }
+    }
+}
+
+impl std::error::Error for GenError {}
+
+impl From<ParseError> for GenError {
+    fn from(e: ParseError) -> Self {
+        GenError::Parse(e)
+    }
+}
+
+/// What class to generate. Package/class normally derive from the source
+/// path (`DocumentInfo`: package from relative path, class from short
+/// name); the spike takes them explicitly since there is no compiler
+/// context yet.
+///
+/// `source_path` feeds the volatile `Source:` header line
+/// (`MxmlDocument.getSourcePath`); `timestamp` overrides the volatile
+/// `Time:` header line (used by tests for determinism — when `None`,
+/// [`header::current_timestamp`] honours `SOURCE_DATE_EPOCH`).
+/// Caller-supplied answer to "does a compilable file provide this
+/// package-form class?" (`fxg.views.x0` → an `.fxg`/`.as`/`.mxml` on the
+/// source path). Only consulted for child tags under a package-form
+/// namespace; without it those tags stay unresolvable (the single-document
+/// gen cannot see the file system).
+#[derive(Clone)]
+pub struct PackageClassCheck(std::sync::Arc<dyn Fn(&str) -> bool + Send + Sync>);
+
+impl PackageClassCheck {
+    /// Wrap a resolvability test.
+    #[must_use]
+    pub fn new(check: impl Fn(&str) -> bool + Send + Sync + 'static) -> Self {
+        Self(std::sync::Arc::new(check))
+    }
+
+    /// `true` when the caller reports `class` as provided.
+    #[must_use]
+    pub fn provides(&self, class: &str) -> bool {
+        (self.0)(class)
+    }
+}
+
+impl std::fmt::Debug for PackageClassCheck {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("PackageClassCheck")
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct GenOptions {
+    pub package: String,
+    pub class_name: String,
+    pub source_path: String,
+    pub timestamp: Option<String>,
+    /// Package-form child resolution (see [`PackageClassCheck`]); `None`
+    /// keeps the reference's single-document rejection.
+    pub package_classes: Option<PackageClassCheck>,
+}
+
+impl GenOptions {
+    #[must_use]
+    pub fn new(package: &str, class_name: &str) -> Self {
+        GenOptions {
+            package: package.to_string(),
+            class_name: class_name.to_string(),
+            source_path: String::new(),
+            timestamp: None,
+            package_classes: None,
+        }
+    }
+
+    /// Let package-form child tags resolve through `check`.
+    #[must_use]
+    pub fn with_package_classes(mut self, check: PackageClassCheck) -> Self {
+        self.package_classes = Some(check);
+        self
+    }
+
+    /// Set the volatile `Source:` header line (`MxmlDocument.getSourcePath`).
+    #[must_use]
+    pub fn with_source(mut self, source_path: &str) -> Self {
+        self.source_path = source_path.to_string();
+        self
+    }
+
+    /// Pin the volatile `Time:` header line (deterministic snapshots).
+    #[must_use]
+    pub fn with_timestamp(mut self, timestamp: &str) -> Self {
+        self.timestamp = Some(timestamp.to_string());
+        self
+    }
+
+    /// Resolve the `Time:` line: the pinned value or
+    /// [`header::current_timestamp`].
+    #[must_use]
+    pub fn resolved_timestamp(&self) -> String {
+        self.timestamp
+            .clone()
+            .unwrap_or_else(header::current_timestamp)
+    }
+}
+
+/// Generated AS3 plus its (possibly empty) line map.
+#[derive(Debug, Clone)]
+pub struct Generated {
+    pub code: String,
+    pub line_map: Vec<LineMapping>,
+}
+
+/// Parse MXML and generate AS3 in one step (test convenience).
+pub fn parse_and_generate(source: &str, opts: &GenOptions) -> Result<Generated, GenError> {
+    let doc = crate::parser::parse(source)?;
+    generate(&doc, opts)
+}
+
+/// `ImplementationCompiler.generateImplementation` for the spike subset:
+/// DOM → AS3 class text.
+pub fn generate(doc: &Document, opts: &GenOptions) -> Result<Generated, GenError> {
+    let mut gen = Codegen::new(opts);
+    gen.emit_document(doc)?;
+    gen.assemble()
+}

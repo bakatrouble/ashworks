@@ -1,0 +1,145 @@
+//! Semantics: Symbol tables and diagnostics.
+
+use crate::lexer::Span;
+use std::collections::HashMap;
+
+/// Diagnostic severity.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Severity {
+    Error,
+    Warning,
+}
+
+/// A resolution diagnostic with the source it came from.
+#[derive(Clone, Debug)]
+pub struct Diagnostic {
+    /// Source path passed to [`Resolver::add_source`].
+    pub path: String,
+    pub message: String,
+    pub span: Span,
+    pub severity: Severity,
+}
+
+/// What a scope binding means.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum BindingKind {
+    Var,
+    Const,
+    Param,
+    Function,
+    Class,
+    Interface,
+    Namespace,
+    /// `import a.b.C`; `external` when the path has a known-player prefix.
+    Import {
+        path: String,
+        external: bool,
+    },
+    /// A playerglobal / top-level builtin (`trace`, `Vector`, …).
+    Builtin,
+}
+
+/// One name binding.
+#[derive(Clone, Debug)]
+pub struct Binding {
+    pub kind: BindingKind,
+    pub span: Span,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct ScopeId(pub usize);
+
+/// Scope nesting. Blocks introduce no scope (see module docs).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum ScopeKind {
+    Global,
+    File,
+    Package,
+    Class,
+    Function,
+    /// `with (o) …`: every load inside resolves (members are dynamic).
+    With,
+}
+
+#[derive(Debug)]
+pub(crate) struct Scope {
+    pub(crate) kind: ScopeKind,
+    pub(crate) parent: Option<ScopeId>,
+    /// Nearest enclosing package name (inherited at creation).
+    pub(crate) package: Option<String>,
+    pub(crate) names: HashMap<String, Binding>,
+    /// `import a.b.*` visible in this scope.
+    pub(crate) wildcards: Vec<WildcardImport>,
+    /// Class name when this is a [`ScopeKind::Class`] scope (set by
+    /// collection): lets check-time bare member access walk the enclosing
+    /// class chain exactly like a `this.` receiver.
+    pub(crate) class_name: Option<String>,
+}
+
+#[derive(Clone, Debug)]
+pub(crate) struct WildcardImport {
+    pub(crate) package: String,
+    pub(crate) external: bool,
+}
+
+/// One class/interface/namespace entry in a package symbol table.
+#[derive(Clone, Debug)]
+pub struct ItemInfo {
+    /// `package.Class`.
+    pub fqname: String,
+    /// Source index in [`Resolver::files`] that defined this entry.
+    /// Same-name classes across files overwrite each other in the package
+    /// table (last `add_source` wins); method checks only trust the entry
+    /// from the use's own file (single-file compilation reality).
+    pub file: usize,
+    /// `extends` target (printed `TypeExpression`), classes only.
+    pub base: Option<String>,
+    /// `implements` targets, classes only.
+    pub interfaces: Vec<String>,
+    /// `extends` targets, interfaces only.
+    pub bases: Vec<String>,
+    /// Method/field names (classes) or method names (interfaces).
+    pub members: HashMap<String, Span>,
+    /// `true` for namespace entries (value/config live on the side table).
+    pub is_namespace: bool,
+    pub span: Span,
+}
+
+/// Per-package class / interface / namespace symbol tables.
+#[derive(Clone, Debug, Default)]
+pub struct PackageSymbols {
+    pub name: String,
+    /// Class name → info. Mirrors the `findClass` side of `resolveInheritance`.
+    pub classes: HashMap<String, ItemInfo>,
+    /// Interface name → info.
+    pub interfaces: HashMap<String, ItemInfo>,
+    /// Namespace name → info (`is_namespace`).
+    pub namespaces: HashMap<String, ItemInfo>,
+    /// Top-level function names in the package.
+    pub functions: HashMap<String, Span>,
+    /// Top-level variable names in the package.
+    pub variables: HashMap<String, Span>,
+}
+
+/// The finished resolution: symbol tables plus diagnostics.
+#[derive(Debug)]
+pub struct Resolution {
+    pub packages: HashMap<String, PackageSymbols>,
+    pub diagnostics: Vec<Diagnostic>,
+}
+
+impl Resolution {
+    /// Errors (unresolved imports and bases).
+    pub fn errors(&self) -> impl std::iter::Iterator<Item = &Diagnostic> {
+        self.diagnostics
+            .iter()
+            .filter(|d| d.severity == Severity::Error)
+    }
+
+    /// Warnings (bare names that resolve nowhere — open-world suspects).
+    pub fn warnings(&self) -> impl std::iter::Iterator<Item = &Diagnostic> {
+        self.diagnostics
+            .iter()
+            .filter(|d| d.severity == Severity::Warning)
+    }
+}

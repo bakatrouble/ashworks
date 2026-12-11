@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<s:Application xmlns:fx="http://ns.adobe.com/mxml/2009"
+               xmlns:s="library://ns.adobe.com/flex/spark">
+    <fx:Binding source="nameInput.text" destination="echo.text"/>
+    <fx:Script><![CDATA[
+        private var config:XML = <item label="hi"/>;
+        private function total():String { return "total"; }
+    ]]></fx:Script>
+    <fx:Declarations>
+        <fx:Array id="users">
+            <fx:String>ada</fx:String>
+            <fx:String>bea</fx:String>
+        </fx:Array>
+    </fx:Declarations>
+    <s:TextInput id="nameInput"/>
+    <s:Label id="msg" text="{nameInput.text}"/>
+    <s:Label id="city" text="{users[0]}"/>
+    <s:Label id="totalLabel" text="{total()}"/>
+    <s:Label id="xmllabel" text="{config.@label}"/>
+    <s:Label id="echo"/>
+</s:Application>

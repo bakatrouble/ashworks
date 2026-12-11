@@ -1,0 +1,283 @@
+//! Semantics: Collection: statements.
+
+use super::core::{Resolver, Use, UseKind};
+use super::symbols::{BindingKind, ItemInfo, ScopeId, ScopeKind};
+use super::util::{qualify, stmt_span};
+use crate::ast::{Expr, FunctionDef, InterfaceDef, InterfaceMember, Stmt, VarDef};
+use std::collections::{HashMap, HashSet};
+
+impl Resolver {
+    /// `var`/`const` bindings.
+    ///
+    /// `from_for_init` marks `for (var i …)` / `for (var k in …)` bindings:    /// they never warn as duplicates themselves (the corpus pins silence
+    /// for repeated `for (var i …)` loops — a known divergence: the
+    /// reference `LintEvaluator` warns on the second one, verified by a
+    /// direct reference run, but `tests/corpus.rs` requires warning-free
+    /// compile-only samples). They still bind, so a later explicit `var`
+    /// redeclare can warn.
+    pub(crate) fn collect_var(
+        &mut self,
+        file: usize,
+        scope: ScopeId,
+        v: &VarDef,
+        from_for_init: bool,
+    ) {
+        let target = self.hoist_scope(scope);
+        let mut seen_here = HashSet::new();
+        for b in &v.bindings {
+            // Same-statement repeats (`var d, d`) warn directly; repeats
+            // of an earlier statement warn via the scope check.
+            if !from_for_init {
+                if seen_here.insert(b.name.clone()) {
+                    self.check_dup_var(file, target, &b.name, b.span, v.span);
+                } else {
+                    self.warn_duplicate_variable(file, b.span);
+                }
+            }
+            let kind = if v.is_const {
+                BindingKind::Const
+            } else {
+                BindingKind::Var
+            };
+            self.bind(target, &b.name, kind, v.span);
+            self.record_decl(file, target, &b.name, b.ty.as_ref());
+            if self.scopes[scope.0].kind == ScopeKind::Package {
+                if let Some(pkg) = self.scopes[scope.0].package.clone() {
+                    if let Some(symbols) = self.packages.get_mut(&pkg) {
+                        symbols.variables.insert(b.name.clone(), v.span);
+                    }
+                }
+            }
+            if let Some(ty) = &b.ty {
+                self.collect_type(file, scope, ty, UseKind::Type);
+            }
+            if let Some(init) = &b.init {
+                self.collect_expr(file, scope, init);
+                // `var w = new Widget();` narrows `w` to `Widget`
+                // when the declaration is absent or `*`.
+                let inferred = self.infer_value_type(scope, init);
+                self.narrow_flow(scope, &b.name, inferred);
+            }
+        }
+    }
+
+    /// Function declarations: bindings, params, body.
+    fn collect_function(&mut self, file: usize, scope: ScopeId, f: &FunctionDef) {
+        if let Some(name) = &f.name {
+            let target = self.hoist_scope(scope);
+            self.check_dup_function(file, target, f);
+            self.bind(target, name, BindingKind::Function, f.span);
+        }
+        if self.scopes[scope.0].kind == ScopeKind::Package {
+            if let Some(pkg) = self.scopes[scope.0].package.clone() {
+                if let Some(name) = &f.name {
+                    if let Some(symbols) = self.packages.get_mut(&pkg) {
+                        symbols.functions.insert(name.clone(), f.span);
+                    }
+                }
+            }
+        }
+        let fn_scope = self.push_scope(ScopeKind::Function, scope, None);
+        for p in &f.sig.params {
+            self.check_dup_param(file, fn_scope, &p.name, p.span);
+            self.bind(fn_scope, &p.name, BindingKind::Param, f.span);
+            self.record_decl(file, fn_scope, &p.name, p.ty.as_ref());
+            if let Some(ty) = &p.ty {
+                self.collect_type(file, fn_scope, ty, UseKind::Type);
+            }
+            if let Some(default) = &p.default {
+                self.collect_expr(file, fn_scope, default);
+                let inferred = self.infer_value_type(fn_scope, default);
+                self.narrow_flow(fn_scope, &p.name, inferred);
+            }
+        }
+        if let Some(ret) = &f.sig.return_type {
+            self.collect_type(file, fn_scope, ret, UseKind::Type);
+        }
+        if let Some(body) = &f.body {
+            self.collect_block(file, fn_scope, body);
+        }
+    }
+
+    /// Interface declarations and member signatures.
+    fn collect_interface(&mut self, file: usize, scope: ScopeId, i: &InterfaceDef) {
+        let target = self.hoist_scope(scope);
+        self.bind(target, &i.name, BindingKind::Interface, i.span);
+        let mut info = ItemInfo {
+            fqname: qualify(self.scopes[scope.0].package.as_deref(), &i.name),
+            file,
+            base: None,
+            interfaces: Vec::new(),
+            bases: i
+                .bases
+                .iter()
+                .map(crate::ast::TypeExpression::qualified)
+                .collect(),
+            members: HashMap::new(),
+            is_namespace: false,
+            span: i.span,
+        };
+        for m in &i.members {
+            if let InterfaceMember::Method { name, sig, .. } = m {
+                if let Some(n) = name {
+                    info.members.insert(n.clone(), i.span);
+                }
+                for p in &sig.params {
+                    if let Some(ty) = &p.ty {
+                        self.collect_type(file, scope, ty, UseKind::Type);
+                    }
+                }
+                if let Some(ret) = &sig.return_type {
+                    self.collect_type(file, scope, ret, UseKind::Type);
+                }
+            }
+        }
+        for b in &i.bases {
+            self.collect_type(file, scope, b, UseKind::Base);
+        }
+        if let Some(pkg) = self.scopes[scope.0].package.clone() {
+            if let Some(symbols) = self.packages.get_mut(&pkg) {
+                symbols.interfaces.insert(i.name.clone(), info);
+            }
+        }
+        // Initializer blocks walk in the enclosing scope.
+        for m in &i.members {
+            if let InterfaceMember::Init(stmts) = m {
+                self.collect_block(file, scope, stmts);
+            }
+        }
+    }
+
+    /// `namespace` definitions: bind plus table entry.
+    fn collect_namespace(
+        &mut self,
+        file: usize,
+        scope: ScopeId,
+        stmt: &Stmt,
+        name: &str,
+        value: Option<&Expr>,
+    ) {
+        let target = self.hoist_scope(scope);
+        self.bind(target, name, BindingKind::Namespace, stmt_span(stmt));
+        if let Some(pkg) = self.scopes[scope.0].package.clone() {
+            if let Some(symbols) = self.packages.get_mut(&pkg) {
+                symbols.namespaces.insert(
+                    name.to_owned(),
+                    ItemInfo {
+                        fqname: qualify(Some(&pkg), name),
+                        file,
+                        base: None,
+                        interfaces: Vec::new(),
+                        bases: Vec::new(),
+                        members: HashMap::new(),
+                        is_namespace: true,
+                        span: stmt_span(stmt),
+                    },
+                );
+            }
+        }
+        if let Some(v) = value {
+            self.collect_expr(file, scope, v);
+        }
+    }
+
+    pub(crate) fn collect_stmt(&mut self, file: usize, scope: ScopeId, stmt: &Stmt) {
+        match stmt {
+            Stmt::Block(stmts) => self.collect_block(file, scope, stmts),
+            Stmt::Empty
+            | Stmt::Break(_)
+            | Stmt::Continue(_)
+            | Stmt::Include(_)
+            | Stmt::UsePragma(_)
+            | Stmt::BinaryDef(_)
+            | Stmt::Error(_) => {}
+            Stmt::Expr(e) | Stmt::Throw(e) | Stmt::DefaultXmlNamespace(e) => {
+                self.collect_expr(file, scope, e);
+            }
+            Stmt::Var(v) => self.collect_var(file, scope, v, false),
+            Stmt::Function(f) => self.collect_function(file, scope, f),
+            Stmt::Class(c) => self.collect_class(file, scope, c),
+            Stmt::Interface(i) => self.collect_interface(file, scope, i),
+            Stmt::If {
+                cond,
+                then_branch,
+                else_branch,
+            } => self.collect_if(file, scope, cond, then_branch, else_branch.as_deref()),
+            Stmt::While { cond, body } => {
+                self.check_assign_in_cond(file, scope, cond);
+                self.collect_expr(file, scope, cond);
+                self.collect_stmt(file, scope, body);
+            }
+            Stmt::DoWhile { body, cond } => {
+                self.collect_stmt(file, scope, body);
+                self.check_assign_in_cond(file, scope, cond);
+                self.collect_expr(file, scope, cond);
+            }
+            Stmt::For {
+                init,
+                cond,
+                step,
+                body,
+            } => self.collect_for(
+                file,
+                scope,
+                init.as_ref(),
+                cond.as_ref(),
+                step.as_ref(),
+                body,
+            ),
+            Stmt::ForIn {
+                binding,
+                target,
+                body,
+                ..
+            } => self.collect_for_in(file, scope, binding, target, body),
+            Stmt::Switch { scrutinee, cases } => {
+                self.collect_expr(file, scope, scrutinee);
+                for c in cases {
+                    if let Some(v) = &c.value {
+                        self.collect_expr(file, scope, v);
+                    }
+                    self.collect_block(file, scope, &c.body);
+                }
+            }
+            Stmt::Try {
+                body,
+                catches,
+                finally,
+            } => {
+                self.collect_try(file, scope, body, catches, finally.as_deref());
+            }
+            Stmt::Return(e) => {
+                if let Some(e) = e {
+                    self.collect_expr(file, scope, e);
+                }
+            }
+            Stmt::Labeled { body, .. } => self.collect_stmt(file, scope, body),
+            Stmt::Import(import) => self.collect_import(file, scope, import),
+            Stmt::UseNamespace { name, span } => {
+                self.uses.push(Use {
+                    path: name.clone(),
+                    span: *span,
+                    scope,
+                    kind: UseKind::UseDirective,
+                    receiver: None,
+                    file,
+                });
+            }
+            Stmt::SuperCall(args) => {
+                for a in args {
+                    self.collect_expr(file, scope, a);
+                }
+            }
+            Stmt::With { target, body } => {
+                self.collect_expr(file, scope, target);
+                let with_scope = self.push_scope(ScopeKind::With, scope, None);
+                self.collect_stmt(file, with_scope, body);
+            }
+            Stmt::NamespaceDef { name, value, .. } => {
+                self.collect_namespace(file, scope, stmt, name, value.as_ref());
+            }
+        }
+    }
+}

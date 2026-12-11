@@ -1,0 +1,203 @@
+//! Typed MXML DOM subset, mirroring `flex2.compiler.mxml.dom.*Node`.
+//!
+//! Only the node kinds needed by the spike fixtures exist so far; every
+//! other `Grammar.jj` language tag fails loudly in the parser with
+//! [`crate::parser::ParseError::UnsupportedLanguage`] instead of being
+//! silently folded into a generic component.
+
+/// One `name="value"` pair. `xmlns` / `xmlns:*` declarations are consumed
+/// during namespace resolution and never appear here.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Attribute {
+    pub name: String,
+    pub value: String,
+}
+
+/// An element name plus its resolved namespace URI ("" when unprefixed and
+/// no default namespace is in scope).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Tag {
+    pub prefix: String,
+    pub local: String,
+    pub namespace: String,
+}
+
+impl Tag {
+    /// `prefix:local`, or bare `local` when unprefixed.
+    #[must_use]
+    pub fn qualified(&self) -> String {
+        if self.prefix.is_empty() {
+            self.local.clone()
+        } else {
+            format!("{}:{}", self.prefix, self.local)
+        }
+    }
+}
+
+/// The seven `parsePrimitive` leaf kinds (`String` … `Function`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PrimitiveKind {
+    String,
+    Number,
+    Int,
+    UInt,
+    Boolean,
+    Class,
+    Function,
+}
+
+impl PrimitiveKind {
+    #[must_use]
+    pub fn as_str(self) -> &'static str {
+        match self {
+            PrimitiveKind::String => "String",
+            PrimitiveKind::Number => "Number",
+            PrimitiveKind::Int => "int",
+            PrimitiveKind::UInt => "uint",
+            PrimitiveKind::Boolean => "Boolean",
+            PrimitiveKind::Class => "Class",
+            PrimitiveKind::Function => "Function",
+        }
+    }
+}
+
+/// One DOM node. `Application` / `Component` / `Anonymous` all come from a
+/// generic (`START_ELEMENT`) tag; the variant records which `Grammar.jj`
+/// production accepted it (`parseApplicationComponent`,
+/// `parseUIComponent`, `parseAnonymousObject`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Node {
+    Application {
+        tag: Tag,
+        attributes: Vec<Attribute>,
+        children: Vec<Node>,
+    },
+    Component {
+        tag: Tag,
+        attributes: Vec<Attribute>,
+        children: Vec<Node>,
+    },
+    Anonymous {
+        tag: Tag,
+        attributes: Vec<Attribute>,
+        children: Vec<Node>,
+    },
+    Script {
+        attributes: Vec<Attribute>,
+        text: String,
+    },
+    Style {
+        attributes: Vec<Attribute>,
+        text: String,
+    },
+    Metadata {
+        attributes: Vec<Attribute>,
+        text: String,
+    },
+    Declarations {
+        children: Vec<Node>,
+    },
+    State {
+        attributes: Vec<Attribute>,
+        children: Vec<Node>,
+    },
+    Array {
+        attributes: Vec<Attribute>,
+        children: Vec<Node>,
+    },
+    Primitive {
+        kind: PrimitiveKind,
+        attributes: Vec<Attribute>,
+        text: String,
+    },
+    Binding {
+        attributes: Vec<Attribute>,
+    },
+    HttpService {
+        attributes: Vec<Attribute>,
+        children: Vec<Node>,
+    },
+    RemoteObject {
+        attributes: Vec<Attribute>,
+        children: Vec<Node>,
+    },
+    WebService {
+        attributes: Vec<Attribute>,
+        children: Vec<Node>,
+    },
+    Operation {
+        attributes: Vec<Attribute>,
+        children: Vec<Node>,
+    },
+    Method {
+        attributes: Vec<Attribute>,
+        children: Vec<Node>,
+    },
+    Arguments {
+        attributes: Vec<Attribute>,
+        children: Vec<Node>,
+    },
+    Model {
+        attributes: Vec<Attribute>,
+        children: Vec<Node>,
+    },
+    Xml {
+        attributes: Vec<Attribute>,
+        children: Vec<Node>,
+    },
+    XmlList {
+        attributes: Vec<Attribute>,
+        children: Vec<Node>,
+    },
+    Vector {
+        attributes: Vec<Attribute>,
+        children: Vec<Node>,
+    },
+    Library {
+        children: Vec<Node>,
+    },
+    Definition {
+        attributes: Vec<Attribute>,
+        children: Vec<Node>,
+    },
+    Private {
+        children: Vec<Node>,
+    },
+    DesignLayer {
+        attributes: Vec<Attribute>,
+        children: Vec<Node>,
+    },
+    Reparent {
+        attributes: Vec<Attribute>,
+        children: Vec<Node>,
+    },
+    InlineComponent {
+        attributes: Vec<Attribute>,
+        children: Vec<Node>,
+    },
+    Request {
+        children: Vec<Node>,
+    },
+    Text(String),
+}
+
+/// A parsed MXML document: exactly one root component.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Document {
+    pub root: Node,
+}
+
+impl Document {
+    /// Stable indented text dump used by the golden tests.
+    #[must_use]
+    pub fn dump(&self) -> String {
+        let mut out = String::new();
+        out.push_str("Document\n");
+        dump_node(&self.root, 1, &mut out);
+        out
+    }
+}
+
+mod dump;
+
+pub(crate) use dump::dump_node;

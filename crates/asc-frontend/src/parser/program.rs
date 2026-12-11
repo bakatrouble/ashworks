@@ -1,0 +1,216 @@
+//! Parser: program productions.
+
+use super::{PResult, Parser};
+use crate::ast::{Attrs, Import, Package, PackageItem, Program, Stmt};
+use crate::lexer::TokenKind;
+
+impl Parser {
+    // ---------- program ----------
+
+    pub(crate) fn parse_program(&mut self) -> PResult<Program> {
+        let start = self.span();
+        let mut packages = Vec::new();
+        let mut statements = Vec::new();
+        // Leading metadata / pragmas tolerated at top level.
+        while matches!(self.peek_kind(), TokenKind::KwPackage) {
+            packages.push(self.parse_package()?);
+        }
+        while !matches!(self.peek_kind(), TokenKind::Eof) {
+            // A stray `}` at top level is extra program text, not an empty
+            // statement (Java `kError_Parser_ExtraCharsAfterEndOfProgram`).
+            if matches!(self.peek_kind(), TokenKind::RBrace) {
+                return Err(self.err("Syntax error: extra characters found after end of program."));
+            }
+            // A stray `package` later in the file is also accepted.
+            if matches!(self.peek_kind(), TokenKind::KwPackage) {
+                packages.push(self.parse_package()?);
+                continue;
+            }
+            let parsed = self.parse_stmt_or_decl();
+            if let Some(stmt) = self.recover(parsed)? {
+                statements.push(stmt);
+            }
+        }
+        Ok(Program {
+            packages,
+            statements,
+            span: start,
+        })
+    }
+
+    pub(crate) fn parse_package(&mut self) -> PResult<Package> {
+        let start = self.span();
+        self.expect(&TokenKind::KwPackage)?;
+        let name = if matches!(self.peek_kind(), TokenKind::LBrace) {
+            None
+        } else {
+            Some(self.parse_dotted_name_allow_star()?.0)
+        };
+        self.expect(&TokenKind::LBrace)?;
+        let mut items = Vec::new();
+        while !matches!(self.peek_kind(), TokenKind::RBrace | TokenKind::Eof) {
+            if matches!(self.peek_kind(), TokenKind::KwImport) {
+                let parsed = self.parse_import();
+                if let Some(import) = self.recover(parsed)? {
+                    items.push(PackageItem::Import(import));
+                }
+                continue;
+            }
+            let parsed = self.parse_stmt_or_decl();
+            if let Some(stmt) = self.recover(parsed)? {
+                items.push(PackageItem::Stmt(Box::new(stmt)));
+            }
+        }
+        self.expect(&TokenKind::RBrace)?;
+        Ok(Package {
+            name,
+            items,
+            span: start,
+        })
+    }
+
+    pub(crate) fn parse_import(&mut self) -> PResult<Import> {
+        let start = self.span();
+        self.expect(&TokenKind::KwImport)?;
+        let (path, last_dot) = self.parse_dotted_name_allow_star()?;
+        self.expect_terminator()?;
+        Ok(Import {
+            path,
+            span: start,
+            last_dot,
+        })
+    }
+
+    // ---------- attributes / metadata ----------
+
+    /// Attribute keywords + `[...]` metadata (metadata is tolerated and
+    /// dropped; `MetaDataEvaluator` will re-collect it later).
+    pub(crate) fn parse_attrs(&mut self) -> PResult<Attrs> {
+        let mut attrs = Vec::new();
+        loop {
+            match self.peek_kind() {
+                TokenKind::KwPublic
+                | TokenKind::KwPrivate
+                | TokenKind::KwProtected
+                | TokenKind::KwInternal
+                | TokenKind::KwStatic
+                | TokenKind::KwFinal
+                | TokenKind::KwOverride
+                | TokenKind::KwDynamic
+                | TokenKind::KwNative => {
+                    let t = self.bump();
+                    attrs.push(t.kind.keyword_text().unwrap_or("?").to_string());
+                }
+                TokenKind::LBracket => {
+                    self.skip_metadata()?;
+                }
+                _ => break,
+            }
+        }
+        Ok(attrs)
+    }
+
+    /// User-namespace qualifiers (`ruffle function f()`, `ns var x`): an
+    /// identifier directly before a definition keyword is an attribute,
+    /// mirroring `Parser.parseAttributes` accepting namespace names.
+    pub(crate) fn parse_qualifier_attrs(&mut self, attrs: &mut Attrs) {
+        loop {
+            let is_qual = matches!(self.peek_kind(), TokenKind::Ident(_))
+                && matches!(
+                    self.peek2_kind(),
+                    TokenKind::KwClass
+                        | TokenKind::KwFunction
+                        | TokenKind::KwVar
+                        | TokenKind::KwConst
+                        | TokenKind::KwNamespace
+                        | TokenKind::KwInterface
+                );
+            if !is_qual {
+                break;
+            }
+            let t = self.bump();
+            if let TokenKind::Ident(s) = t.kind {
+                attrs.push(s);
+            }
+        }
+    }
+
+    pub(crate) fn skip_metadata(&mut self) -> PResult<()> {
+        self.expect(&TokenKind::LBracket)?;
+        let mut depth = 1;
+        while depth > 0 {
+            match self.peek_kind() {
+                TokenKind::Eof => return Err(self.err("unterminated metadata `[...]`")),
+                TokenKind::LBracket => {
+                    depth += 1;
+                    self.bump();
+                }
+                TokenKind::RBracket => {
+                    depth -= 1;
+                    self.bump();
+                }
+                _ => {
+                    self.bump();
+                }
+            }
+        }
+        Ok(())
+    }
+
+    // ---------- declarations ----------
+
+    pub(crate) fn parse_stmt_or_decl(&mut self) -> PResult<Stmt> {
+        let mut attrs = self.parse_attrs()?;
+        // `config namespace NAME` — `config` is a contextual attribute on the
+        // same production (mirrors `parseNamespaceDefinition`'s
+        // `first.hasAttribute("config")` check).
+        if matches!(self.peek_kind(), TokenKind::Ident(s) if s == "config")
+            && matches!(self.peek2_kind(), TokenKind::KwNamespace)
+        {
+            self.bump();
+            self.bump();
+            return self.parse_namespace_def(attrs, true);
+        }
+        self.parse_qualifier_attrs(&mut attrs);
+        self.parse_stmt_or_decl_with_attrs(attrs)
+    }
+
+    pub(crate) fn parse_stmt_or_decl_with_attrs(&mut self, attrs: Attrs) -> PResult<Stmt> {
+        match self.peek_kind() {
+            TokenKind::KwClass => self.parse_class(attrs),
+            TokenKind::KwInterface => self.parse_interface(attrs),
+            TokenKind::KwFunction => self.parse_function_decl(attrs),
+            TokenKind::KwVar | TokenKind::KwConst => self.parse_var(attrs),
+            TokenKind::KwNamespace => {
+                self.bump();
+                self.parse_namespace_def(attrs, false)
+            }
+            TokenKind::KwDefault => self.parse_default_xml_namespace(),
+            TokenKind::KwImport => Ok(Stmt::Import(self.parse_import()?)),
+            TokenKind::KwInclude => {
+                self.bump();
+                let path = match self.bump().kind {
+                    TokenKind::Str(s) => s,
+                    other => {
+                        return Err(self.err(format!("expected string, found {other}")));
+                    }
+                };
+                self.expect_terminator()?;
+                Ok(Stmt::Include(path))
+            }
+            _ => {
+                if !attrs.is_empty() {
+                    // Mirrors `kError_Parser_ExpectingAnnotatableDirectiveAfterAttributes`:
+                    // "expected a definition keyword (such as function) after
+                    // attribute %s, not %s".
+                    let attr = attrs.last().map_or("?", String::as_str);
+                    return Err(self.err(format!(
+                        "Syntax error: expected a definition keyword (such as function) after attribute {attr}, not {}.",
+                        self.peek_kind().reference_found()
+                    )));
+                }
+                self.parse_stmt()
+            }
+        }
+    }
+}

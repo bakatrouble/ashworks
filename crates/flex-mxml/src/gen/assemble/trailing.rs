@@ -1,0 +1,86 @@
+//! Trailing class-body sections: `_StylesInit` and raw `Script` text.
+
+use super::super::values::{escape_as3_string, StyleRule};
+use super::super::{Codegen, Emitter};
+
+impl Codegen<'_> {
+    /// `_StylesInit` (`StyleDef.vm` shape): one `CSSSelector` +
+    /// `CSSStyleDeclaration` + factory per type selector, then any
+    /// `source=` style loads.
+    pub(super) fn emit_styles_init(
+        &mut self,
+        e: &mut Emitter,
+        class_name: &str,
+        style_rules: &[StyleRule],
+        after_bindings: bool,
+    ) {
+        if after_bindings {
+            // `emit_binding_support` already ends with the two blanks.
+        } else if self.support.is_empty() && self.decl_defs.is_empty() {
+            // Bare support comment already ends with three blanks.
+        } else {
+            e.push_blank();
+            e.push_blank();
+            e.push_blank();
+            e.push_blank();
+        }
+        e.push_line(&format!(
+            "    mx_internal var _{class_name}_StylesInit_done:Boolean = false;"
+        ));
+        e.push_blank();
+        e.push_line(&format!(
+            "    mx_internal function _{class_name}_StylesInit():void"
+        ));
+        e.push_line("    {");
+        e.push_line("        //  only add our style defs to the style manager once");
+        e.push_line(&format!(
+            "        if (mx_internal::_{class_name}_StylesInit_done)"
+        ));
+        e.push_line("            return;");
+        e.push_line("        else");
+        e.push_line(&format!(
+            "            mx_internal::_{class_name}_StylesInit_done = true;"
+        ));
+        e.push_line("            ");
+        e.push_line("        var style:CSSStyleDeclaration;");
+        e.push_line("        var effects:Array;");
+        e.push_line("                    ");
+        e.push_blank();
+        e.push_line("        var conditions:Array;");
+        e.push_line("        var condition:CSSCondition;");
+        e.push_line("        var selector:CSSSelector;");
+        e.push_blank();
+        super::super::scaffold::emit_style_rules(e, style_rules);
+        for style in &self.styles {
+            if let Some(source) = &style.source {
+                e.push_line(&format!(
+                    "        styleManager.loadStyleDeclarations(\"{}\");",
+                    escape_as3_string(source)
+                ));
+            }
+        }
+        e.push_line("        styleManager.initProtoChainRoots();");
+        e.push_line("    }");
+        let trailing = if after_bindings { 3 } else { 4 };
+        for _ in 0..trailing {
+            e.push_blank();
+        }
+    }
+
+    /// Raw `Script` text after `initialize()` (the reference interleaves
+    /// scripts in class-body order; with one hoisted block this is the
+    /// same position relative to support definitions). The two template
+    /// blanks precede the script's own leading lines.
+    pub(super) fn emit_scripts(&self, e: &mut Emitter) {
+        if self.scripts.is_empty() {
+            return;
+        }
+        e.push_blank();
+        e.push_blank();
+        for script in &self.scripts {
+            for line in script.split('\n') {
+                e.embed_text(line, 0);
+            }
+        }
+    }
+}

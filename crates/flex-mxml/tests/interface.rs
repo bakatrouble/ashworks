@@ -1,0 +1,194 @@
+//! Interface-file goldens (`InterfaceDef.vm` skeleton port).
+//!
+//! Each `tests/fixtures/*.mxml` must generate the exact `*-interface.as`
+//! in `tests/snapshots/gen/interface/<name>.as` (`BLESS=1`
+//! regenerates). Blessed-corpus cases the reference compiles (exit 0)
+//! snapshot under `tests/snapshots/gen/interface/blessed/<name>.as`.
+//! The `include` line uses a stable placeholder (the reference stamps
+//! the source path plus script offsets), and import order is traversal
+//! order (the reference iterates a hash set); both are documented in
+//! `spike-mxml-gen.md` and pinned by these goldens.
+
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    reason = "integration test: fail loudly on bugs"
+)]
+
+use std::env;
+use std::fs;
+use std::path::PathBuf;
+
+use flex_mxml::{generate_interface, parse, GenOptions};
+
+fn manifest_dir() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+}
+
+fn workspace_root() -> PathBuf {
+    manifest_dir()
+        .parent()
+        .unwrap()
+        .parent()
+        .unwrap()
+        .to_path_buf()
+}
+
+fn fixture_path(name: &str) -> PathBuf {
+    manifest_dir()
+        .join("tests")
+        .join("fixtures")
+        .join(format!("{name}.mxml"))
+}
+
+fn iface_snapshot_path(name: &str) -> PathBuf {
+    manifest_dir()
+        .join("tests")
+        .join("snapshots")
+        .join("gen")
+        .join("interface")
+        .join(format!("{name}.as"))
+}
+
+fn blessed_iface_snapshot_path(name: &str) -> PathBuf {
+    manifest_dir()
+        .join("tests")
+        .join("snapshots")
+        .join("gen")
+        .join("interface")
+        .join("blessed")
+        .join(format!("{name}.as"))
+}
+
+fn sdk_src_dir() -> PathBuf {
+    match env::var("FLEX_SDK_SRC") {
+        Ok(p) => PathBuf::from(p),
+        Err(_) => workspace_root().join("apache-flex-sdk-4.16.1-src"),
+    }
+}
+
+fn corpus_rows() -> Vec<(String, String, String)> {
+    let tsv = fs::read_to_string(workspace_root().join("tests").join("corpus.tsv")).unwrap();
+    let mut rows = Vec::new();
+    for line in tsv.lines() {
+        let line = line.trim();
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        let cols: Vec<&str> = line.split('\t').collect();
+        assert!(cols.len() == 4 || cols.len() == 5, "bad corpus row: {line}");
+        rows.push((
+            cols[0].to_string(),
+            cols[2].to_string(),
+            cols[3].to_string(),
+        ));
+    }
+    rows
+}
+
+fn blessed_exit(name: &str) -> i32 {
+    let spec = fs::read_to_string(
+        workspace_root()
+            .join("tests")
+            .join("blessed")
+            .join("cases")
+            .join(name)
+            .join("spec.json"),
+    )
+    .unwrap_or_else(|_| panic!("missing spec.json for {name}"));
+    let key = "\"blessed_exit\":";
+    let start = spec
+        .find(key)
+        .unwrap_or_else(|| panic!("no blessed_exit in {name}"));
+    let rest = spec[start + key.len()..].trim_start();
+    let end = rest
+        .find(|c: char| !c.is_ascii_digit() && c != '-')
+        .unwrap_or(rest.len());
+    rest[..end].parse().unwrap()
+}
+
+fn class_name_for(src: &str) -> String {
+    let stem = src.rsplit('/').next().unwrap_or(src);
+    stem.strip_suffix(".mxml").unwrap_or(stem).to_string()
+}
+
+fn check_snapshot(source: &str, opts: &GenOptions, snap: &PathBuf, label: &str) {
+    let doc = parse(source).unwrap_or_else(|e| panic!("{label} must parse: {e}"));
+    let generated =
+        generate_interface(&doc, opts).unwrap_or_else(|e| panic!("{label} must generate: {e}"));
+    if env::var("BLESS").is_ok() {
+        fs::create_dir_all(snap.parent().unwrap()).unwrap();
+        fs::write(snap, &generated).unwrap();
+        return;
+    }
+    let blessed = fs::read_to_string(snap)
+        .unwrap_or_else(|_| panic!("missing snapshot for {label}; run with BLESS=1"));
+    assert_eq!(generated, blessed, "interface diff for {label}");
+}
+
+const FIXTURES: &[(&str, &str, &str)] = &[
+    ("01_app_shell", "", "AppShell"),
+    ("02_script_style", "", "ScriptStyle"),
+    ("03_declarations_array", "", "DeclarationsArray"),
+    ("04_states", "", "States"),
+    ("05_service_binding", "", "ServiceBinding"),
+    ("06_bindings", "", "Bindings"),
+    ("07_style", "", "Style"),
+    ("08_module", "", "MyModule"),
+    ("09_states_full", "", "StatesFull"),
+    ("10_declarations", "", "DeclarationsEdge"),
+    ("11_paren_text", "", "ParenText"),
+];
+
+#[test]
+fn fixture_interfaces() {
+    for (name, package, class) in FIXTURES {
+        let source = fs::read_to_string(fixture_path(name)).unwrap();
+        let opts = GenOptions::new(package, class);
+        check_snapshot(&source, &opts, &iface_snapshot_path(name), name);
+    }
+}
+
+#[test]
+fn blessed_corpus_interfaces() {
+    for (name, kind, src) in corpus_rows() {
+        if kind != "mxml" {
+            continue;
+        }
+        let path = sdk_src_dir().join(&src);
+        let source = fs::read_to_string(&path).unwrap_or_else(|_| panic!("missing {src}"));
+        let opts = GenOptions::new("", &class_name_for(&src));
+        let Ok(doc) = parse(&source) else {
+            assert!(
+                blessed_exit(&name) != 0,
+                "{name} compiles with the reference but our parser fails"
+            );
+            continue;
+        };
+        match generate_interface(&doc, &opts) {
+            Ok(generated) => {
+                assert!(
+                    blessed_exit(&name) == 0,
+                    "{name} generates an interface but the reference rejects it (exit {})",
+                    blessed_exit(&name)
+                );
+                let snap = blessed_iface_snapshot_path(&name);
+                if env::var("BLESS").is_ok() {
+                    fs::create_dir_all(snap.parent().unwrap()).unwrap();
+                    fs::write(&snap, &generated).unwrap();
+                } else {
+                    let blessed = fs::read_to_string(&snap).unwrap_or_else(|_| {
+                        panic!("missing interface snapshot for {name}; run with BLESS=1")
+                    });
+                    assert_eq!(generated, blessed, "interface diff for blessed {name}");
+                }
+            }
+            Err(e) => {
+                assert!(
+                    blessed_exit(&name) != 0,
+                    "{name} compiles with the reference but our interface fails: {e}"
+                );
+            }
+        }
+    }
+}

@@ -1,0 +1,13 @@
+Document
+  Application(mx:Application ns="library://ns.adobe.com/flex/mx")
+    Binding(source="nameInput.text" destination="msg.text")
+    Declarations
+      HttpService(id="svc" url="http://example.com/data")
+        Request
+          Anonymous(q)
+            Text("flex")
+          Anonymous(page)
+            Text("1")
+    Component(mx:TextInput ns="library://ns.adobe.com/flex/mx" id="nameInput")
+    Component(mx:Label ns="library://ns.adobe.com/flex/mx" id="msg")
+    Component(mx:Button ns="library://ns.adobe.com/flex/mx" id="go" label="Go")

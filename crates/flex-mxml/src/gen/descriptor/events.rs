@@ -1,0 +1,61 @@
+//! Descriptor `events` / `stylesFactory` rendering.
+
+use crate::dom::Attribute;
+
+use super::super::manifest::EVENT_ATTRS;
+use super::super::names::is_style_attr;
+use super::super::values::value_expr;
+use super::super::Codegen;
+
+impl Codegen<'_> {
+    /// `events: { click: "__id_click" }` (render only; methods are
+    /// built into the support stream by [`Codegen::build_event_methods`]).
+    pub(super) fn render_descriptor_events(
+        attributes: &[Attribute],
+        id: Option<&str>,
+        indent: &str,
+    ) -> Vec<String> {
+        let events: Vec<&Attribute> = attributes
+            .iter()
+            .filter(|a| EVENT_ATTRS.contains(&a.name.as_str()))
+            .collect();
+        if events.is_empty() {
+            return Vec::new();
+        }
+        let id = id.unwrap_or_default();
+        let mut lines = vec![format!("{indent},"), format!("{indent}events: {{")];
+        let inner = format!("{indent}  ");
+        for (i, attr) in events.iter().enumerate() {
+            let method = format!("__{id}_{}", attr.name);
+            let comma = if i + 1 < events.len() { "," } else { "" };
+            lines.push(format!("{inner}{}: \"{method}\"{comma}", attr.name));
+        }
+        lines.push(format!("{indent}}}"));
+        lines
+    }
+
+    /// `stylesFactory: function():void { this.x = v; }`.
+    pub(super) fn descriptor_styles(attributes: &[Attribute], indent: &str) -> Vec<String> {
+        let styles: Vec<&Attribute> = attributes
+            .iter()
+            .filter(|a| is_style_attr(&a.name))
+            .collect();
+        if styles.is_empty() {
+            return Vec::new();
+        }
+        let mut lines = vec![
+            format!("{indent},"),
+            format!("{indent}stylesFactory: function():void {{"),
+        ];
+        let inner = format!("{indent}  ");
+        for attr in styles {
+            lines.push(format!(
+                "{inner}this.{} = {};",
+                attr.name,
+                value_expr(&attr.value)
+            ));
+        }
+        lines.push(format!("{indent}}}"));
+        lines
+    }
+}

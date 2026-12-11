@@ -1,0 +1,394 @@
+//! Recursive-descent parser mirroring `Parser.parseProgram` /
+//! `parseDirectives` over the ActionScript subset with E4X member forms.
+//!
+//! Grammar covered (see `docs/workflow/spike-asc.md` for the full table):
+//! program, package, import/include, class/interface, function, var/const,
+//! blocks, `if/while/do/for/switch/try/return/break/continue/throw/with`,
+//! full expressions (assignment → postfix → primary, `new`/call/member,
+//! array/object literals, `?:`, `as/is/instanceof/in`, `typeof`),
+//! member forms (`.b`, `..b`, `.@b`, `.@ns::b`, `.(cond)`, `.<T>`,
+//! `[e]`, `ns::b`, `(e)::b`, `@[e]`), `new Vector.<T>(…)` / `new <T>[…]`,
+//! and E4X XML literals with entity decoding and tag matching.
+
+use crate::ast::{Expr, ExprKind, FunctionSig, Program};
+use crate::lexer::{tokenize, tokenize_all, Span, Token, TokenKind};
+use std::fmt;
+
+pub mod decl;
+pub mod expr;
+pub mod member;
+pub mod postfix;
+pub mod primary;
+pub mod program;
+pub mod stmt;
+pub mod ty;
+
+/// Parse failure with a source position.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ParseError {
+    pub offset: usize,
+    pub line: u32,
+    pub column: u32,
+    pub message: String,
+}
+
+impl fmt::Display for ParseError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}:{}: {}", self.line, self.column, self.message)
+    }
+}
+
+impl std::error::Error for ParseError {}
+
+pub(crate) type PResult<T> = Result<T, ParseError>;
+
+/// `function` head: optional name and name span, signature, and
+/// (getter, setter) flags.
+pub(crate) type FunctionHead = (Option<String>, Option<Span>, FunctionSig, (bool, bool));
+
+/// Parse a full compilation unit (mirrors `Parser.parseProgram`).
+pub fn parse(src: &str) -> PResult<Program> {
+    let tokens = tokenize(src).map_err(|e| ParseError {
+        offset: e.offset,
+        line: e.line,
+        column: e.column,
+        message: e.message,
+    })?;
+    let mut p = Parser::new(tokens);
+    p.parse_program()
+}
+
+/// Parse a full compilation unit collecting *every* syntax diagnostic
+/// (mirrors the reference, which reports all errors instead of bailing
+/// on the first). Statement-level recovery: a failed item is recorded
+/// and skipped to the next boundary, so burst inputs yield one error
+/// per broken statement. Returns `Ok` only when no error was recorded.
+///
+/// The driver still needs to adopt this (`parse` feeds the single-error
+/// pipeline today); until then this is the recovery core plus its tests.
+pub fn parse_all(src: &str) -> Result<Program, Vec<ParseError>> {
+    let (tokens, lex_errors) = tokenize_all(src);
+    let lex: Vec<ParseError> = lex_errors
+        .into_iter()
+        .map(|e| ParseError {
+            offset: e.offset,
+            line: e.line,
+            column: e.column,
+            message: e.message,
+        })
+        .collect();
+    let mut p = Parser::new(tokens);
+    p.recover = true;
+    let mut parser_errors: Vec<ParseError> = Vec::new();
+    let program: Option<Program> = match p.parse_program() {
+        Ok(program) => Some(program),
+        Err(error) => {
+            parser_errors.push(error);
+            None
+        }
+    };
+    parser_errors.extend(std::mem::take(&mut p.errors));
+    // Mirror the reference's interleaved scanner/parser: when the token
+    // after `private v` needs string recovery (a line-terminator lex error
+    // on the same line just after), the attribute diagnostic is swallowed
+    // (probes: `private v'ar<newline>` reports only the string error plus
+    // missing braces, while `private v'ar';` with no lex error reports the
+    // attribute error). Drop that one diagnostic; everything else is kept.
+    parser_errors.retain(|pe| {
+        !(pe.message.starts_with(
+            "Syntax error: expected a definition keyword (such as function) after attribute",
+        ) && lex.iter().any(|le| {
+            le.line == pe.line
+                && le.column > pe.column
+                && le
+                    .message
+                    .contains("must be terminated before the line break")
+        }))
+    });
+    let mut errors = lex;
+    errors.extend(parser_errors);
+    errors.sort_by_key(|e| (e.line, e.column));
+    if errors.is_empty() {
+        // SAFETY: `errors` is empty, so no lex error, no parser error, and
+        // no fatal error occurred; the recovered parse therefore succeeded
+        // and `program` holds the AST.
+        #[allow(
+            clippy::expect_used,
+            reason = "errors.is_empty() implies parse_program() returned Ok"
+        )]
+        return Ok(program.expect("clean parse has a program"));
+    }
+    Err(errors)
+}
+
+pub(crate) struct Parser {
+    pub(crate) toks: Vec<Token>,
+    pub(crate) pos: usize,
+    /// Injected tokens (splitting `>>`/`>>>`/`>=` into nested `>` closes,
+    /// mirroring `parseTemplatizedTypeExpression`'s `changeLookahead`).
+    /// LIFO: `peek` reads the last element.
+    pub(crate) pending: Vec<Token>,
+    /// `false` while parsing a `for-in` binding target, where `in` ends the
+    /// target instead of forming a `BinOp::In` (mirrors the `noIn_mode`
+    /// precedence drop: `token==IN && mode==noIn_mode → 0`).
+    allow_in: bool,
+    /// When set, statement loops record errors and synchronize instead of
+    /// bailing (`parse_all`). `parse` leaves this off: identical behavior
+    /// to before, first error aborts.
+    pub(crate) recover: bool,
+    /// Diagnostics collected by recovery loops.
+    pub(crate) errors: Vec<ParseError>,
+}
+
+impl Parser {
+    fn new(toks: Vec<Token>) -> Self {
+        Self {
+            toks,
+            pos: 0,
+            pending: Vec::new(),
+            allow_in: true,
+            recover: false,
+            errors: Vec::new(),
+        }
+    }
+
+    /// Run one statement-loop iteration under recovery: a failure with
+    /// recovery armed is recorded, skipped past, and the loop continues
+    /// (`Ok(None)`); otherwise the item (or the error) propagates.
+    pub(crate) fn recover<T>(&mut self, result: PResult<T>) -> PResult<Option<T>> {
+        match result {
+            Ok(item) => Ok(Some(item)),
+            Err(error) if self.recover => {
+                self.errors.push(error);
+                self.synchronize();
+                Ok(None)
+            }
+            Err(error) => Err(error),
+        }
+    }
+
+    /// Skip to a likely statement boundary after a recovered error: `;`
+    /// (consumed), `}` / EOF (left for the enclosing loop), or a
+    /// statement/declaration starter (re-parsed from there). Always
+    /// terminates: every arm returns or consumes a token.
+    pub(crate) fn synchronize(&mut self) {
+        loop {
+            match self.peek_kind() {
+                TokenKind::Eof
+                | TokenKind::RBrace
+                | TokenKind::KwVar
+                | TokenKind::KwConst
+                | TokenKind::KwFunction
+                | TokenKind::KwClass
+                | TokenKind::KwInterface
+                | TokenKind::KwImport
+                | TokenKind::KwReturn
+                | TokenKind::KwIf
+                | TokenKind::KwWhile
+                | TokenKind::KwFor
+                | TokenKind::KwSwitch
+                | TokenKind::KwTry
+                | TokenKind::KwThrow
+                | TokenKind::KwBreak
+                | TokenKind::KwContinue
+                | TokenKind::KwWith
+                | TokenKind::KwUse
+                | TokenKind::KwPackage
+                | TokenKind::KwNamespace => return,
+                TokenKind::Semi => {
+                    self.bump();
+                    return;
+                }
+                _ => {
+                    self.bump();
+                }
+            }
+        }
+    }
+
+    pub(crate) fn peek(&self) -> &Token {
+        if let Some(t) = self.pending.last() {
+            return t;
+        }
+        &self.toks[self.pos.min(self.toks.len() - 1)]
+    }
+
+    pub(crate) fn peek_kind(&self) -> &TokenKind {
+        &self.peek().kind
+    }
+
+    pub(crate) fn peek2_kind(&self) -> &TokenKind {
+        if self.pending.len() >= 2 {
+            return &self.pending[self.pending.len() - 2].kind;
+        }
+        if self.pending.len() == 1 {
+            return self.toks.get(self.pos).map_or_else(
+                || {
+                    #[allow(
+                        clippy::expect_used,
+                        reason = "tokenize always terminates the stream with Eof"
+                    )]
+                    &self.toks.last().expect("token stream has Eof").kind
+                },
+                |t| &t.kind,
+            );
+        }
+        self.toks.get(self.pos + 1).map_or_else(
+            || {
+                #[allow(
+                    clippy::expect_used,
+                    reason = "tokenize always terminates the stream with Eof"
+                )]
+                &self.toks.last().expect("token stream has Eof").kind
+            },
+            |t| &t.kind,
+        )
+    }
+
+    pub(crate) fn span(&self) -> Span {
+        self.peek().span
+    }
+
+    /// Span from `start` through the current peek position.
+    pub(crate) fn span_thru(&self, start: Span) -> Span {
+        let end = self.peek().span.offset;
+        Span {
+            offset: start.offset,
+            len: end.saturating_sub(start.offset),
+            line: start.line,
+            column: start.column,
+        }
+    }
+
+    /// Wrap an expression kind with the span from `start` to here.
+    pub(crate) fn spanned(&self, start: Span, kind: ExprKind) -> Expr {
+        Expr::new(kind, self.span_thru(start))
+    }
+
+    pub(crate) fn bump(&mut self) -> Token {
+        if let Some(t) = self.pending.pop() {
+            return t;
+        }
+        let t = self.toks[self.pos.min(self.toks.len() - 1)].clone();
+        if self.pos < self.toks.len() - 1 {
+            self.pos += 1;
+        }
+        t
+    }
+
+    /// Push a synthetic token to be peeked next (for `>`-close splitting).
+    pub(crate) fn inject(&mut self, kind: TokenKind) {
+        let s = self.peek().span;
+        self.pending.push(Token {
+            kind,
+            span: Span {
+                offset: s.offset,
+                len: 0,
+                line: s.line,
+                column: s.column,
+            },
+            newline_before: false,
+        });
+    }
+
+    pub(crate) fn err(&self, message: impl Into<String>) -> ParseError {
+        let s = self.peek().span;
+        ParseError {
+            offset: s.offset,
+            line: s.line,
+            column: s.column,
+            message: message.into(),
+        }
+    }
+
+    pub(crate) fn at(&self, kind: &TokenKind) -> bool {
+        discriminant(self.peek_kind()) == discriminant(kind)
+    }
+
+    pub(crate) fn eat(&mut self, kind: &TokenKind) -> bool {
+        if self.at(kind) {
+            self.bump();
+            true
+        } else {
+            false
+        }
+    }
+
+    pub(crate) fn expect(&mut self, kind: &TokenKind) -> PResult<Token> {
+        if self.at(kind) {
+            Ok(self.bump())
+        } else {
+            // Java `match()`: `kError_Parser_ExpectedToken`, "expecting %s
+            // before %s" with the expected class name and the found token
+            // text-or-class.
+            Err(self.err(format!(
+                "Syntax error: expecting {} before {}.",
+                kind.reference_name(),
+                self.peek_kind().reference_found()
+            )))
+        }
+    }
+
+    /// Consume a statement terminator: `;`, or ASI (newline / `}` / EOF).
+    /// Anything else abutting the statement is Java
+    /// `kError_Parser_ExpectedSemicolon` ("expecting semicolon before %s").
+    pub(crate) fn expect_terminator(&mut self) -> PResult<()> {
+        if self.eat(&TokenKind::Semi) {
+            return Ok(());
+        }
+        // ASI: tolerate a missing `;` before `}`, at EOF, or after a newline.
+        if matches!(self.peek_kind(), TokenKind::RBrace | TokenKind::Eof)
+            || self.peek().newline_before
+        {
+            return Ok(());
+        }
+        Err(self.err(format!(
+            "Syntax error: expecting semicolon before {}.",
+            self.peek_kind().reference_found()
+        )))
+    }
+
+    /// Consume one `>` type-argument close, splitting multi-char tokens the
+    /// way `parseTemplatizedTypeExpression` does with `changeLookahead`:
+    /// `>>` → `>` + `>`, `>>>` → `>` + `>>`, `>=` → `>` + `=`,
+    /// `>>=` → `>` + `>=`, `>>>=` → `>` + `>>=`.
+    pub(crate) fn expect_gt_close(&mut self) -> PResult<()> {
+        match self.peek_kind().clone() {
+            TokenKind::Gt => {
+                self.bump();
+                Ok(())
+            }
+            TokenKind::Shr => {
+                self.bump();
+                self.inject(TokenKind::Gt);
+                Ok(())
+            }
+            TokenKind::ShrU => {
+                self.bump();
+                self.inject(TokenKind::Gt);
+                self.inject(TokenKind::Gt);
+                Ok(())
+            }
+            TokenKind::GtEq => {
+                self.bump();
+                self.inject(TokenKind::Assign);
+                Ok(())
+            }
+            TokenKind::ShrAssign => {
+                self.bump();
+                self.inject(TokenKind::GtEq);
+                Ok(())
+            }
+            TokenKind::ShrUAssign => {
+                self.bump();
+                self.inject(TokenKind::ShrAssign);
+                Ok(())
+            }
+            other => Err(self.err(format!("expected `>`, found {other}"))),
+        }
+    }
+}
+
+fn discriminant(k: &TokenKind) -> std::mem::Discriminant<TokenKind> {
+    std::mem::discriminant(k)
+}

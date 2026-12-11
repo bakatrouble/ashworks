@@ -1,0 +1,195 @@
+//! Dependency-query tests (was `semantics.rs` unit tests, part 3).
+
+use asc_frontend::parser::parse;
+use asc_frontend::semantics::{DefinitionCatalog, DepKind, Dependency, Resolver};
+use std::collections::HashSet;
+
+fn referenced(src: &str, catalog: Option<&dyn DefinitionCatalog>) -> Vec<Dependency> {
+    let program = parse(src).expect("fixture parses");
+    let mut resolver = Resolver::new();
+    resolver.add_source("test.as", &program);
+    resolver.referenced_definitions(catalog)
+}
+
+fn qnames(deps: &[Dependency]) -> Vec<&str> {
+    deps.iter().map(|d| d.qname.as_str()).collect()
+}
+
+#[test]
+fn dep_kinds_cover_ins_e() {
+    // `extends` → i, `use namespace` qualifier → n, type → s.
+    let deps = referenced(
+        r"
+            package foo {
+                import flash.display.Sprite;
+                import mx.controls.Button;
+                import mx.core.mx_internal;
+                public class Widget extends Sprite {
+                    public var label:Button;
+                    public function f():void {
+                        use namespace mx_internal;
+                    }
+                }
+            }
+        ",
+        None,
+    );
+    let names = qnames(&deps);
+    assert_eq!(
+        names,
+        vec![
+            "flash.display.Sprite",
+            "mx.controls.Button",
+            "mx.core.mx_internal"
+        ],
+        "{names:?}"
+    );
+    let kind_of = |qname: &str| {
+        deps.iter()
+            .find(|d| d.qname == qname)
+            .map(|d| d.kind.code())
+    };
+    assert_eq!(kind_of("flash.display.Sprite"), Some("i"));
+    assert_eq!(kind_of("mx.controls.Button"), Some("s"));
+    assert_eq!(kind_of("mx.core.mx_internal"), Some("n"));
+    // Builtins (`String`, `trace`, …) are scope bindings, never deps.
+    let builtins = referenced("var label:String; trace(label);", None);
+    assert!(builtins.is_empty(), "{builtins:?}");
+}
+
+#[test]
+fn builtins_and_locals_are_never_deps() {
+    let deps = referenced(
+        r#"
+            var x:int = 1;
+            function f(a:String):void {
+                trace(typeof a);
+            }
+            f("hi");
+        "#,
+        None,
+    );
+    assert!(deps.is_empty(), "{deps:?}");
+}
+
+#[test]
+fn wildcard_import_resolves_per_use_no_spec_emitted() {
+    // `import mx.controls.*` + use of `Button` yields exactly
+    // `mx.controls.Button` — never the `mx.controls.*` spec.
+    let deps = referenced(
+        r"
+            package {
+                import mx.controls.*;
+                public class T {
+                    public var b:Button;
+                    public function f():void { trace(b); }
+                }
+            }
+        ",
+        None,
+    );
+    let names = qnames(&deps);
+    assert_eq!(names, vec!["mx.controls.Button"], "{names:?}");
+    assert!(
+        names.iter().all(|n| !n.ends_with(".*")),
+        "wildcard spec leaked: {names:?}"
+    );
+}
+
+#[test]
+fn unused_imports_emit_no_deps() {
+    let deps = referenced(
+        r"
+            package {
+                import mx.controls.Button;
+                import mx.controls.Label;
+                public class T {
+                    public var b:Button;
+                }
+            }
+        ",
+        None,
+    );
+    assert_eq!(qnames(&deps), vec!["mx.controls.Button"], "{deps:?}");
+}
+
+#[test]
+fn same_file_siblings_emit_no_self_deps() {
+    let deps = referenced(
+        r"
+            package foo {
+                public class A extends B {}
+                public class B {
+                    public function f():B { return this; }
+                }
+            }
+        ",
+        None,
+    );
+    assert!(deps.is_empty(), "{deps:?}");
+}
+
+#[test]
+fn catalog_resolves_non_external_wildcards() {
+    // Custom-SWC package (`comps.*`, no external prefix) resolves only
+    // via the catalog trait boundary.
+    let src = r"
+            package {
+                import comps.*;
+                public class T {
+                    public var w:Widget;
+                }
+            }
+    ";
+    assert!(referenced(src, None).is_empty());
+    let mut catalog = HashSet::new();
+    catalog.insert("comps.Widget".to_string());
+    let deps = referenced(src, Some(&catalog));
+    assert_eq!(qnames(&deps), vec!["comps.Widget"], "{deps:?}");
+    assert_eq!(deps[0].kind, DepKind::Signature);
+}
+
+#[test]
+fn method_calls_emit_receiver_not_method() {
+    // `Utils.check(..)` depends on `com.adobe.test.Utils`, never on
+    // the bare method name `check`.
+    let assert_src = r"
+            package com.adobe.test {
+                import com.adobe.test.Utils;
+                public class Assert {
+                    public static function expectEq(a:String, b:String):Boolean {
+                        return Utils.check(a, b);
+                    }
+                }
+            }
+    ";
+    let utils_src = r"
+            package com.adobe.test {
+                public class Utils {
+                    public static function check(a:String, b:String):Boolean {
+                        return a == b;
+                    }
+                }
+            }
+    ";
+    let mut resolver = Resolver::new();
+    resolver.add_source("Assert.as", &parse(assert_src).unwrap());
+    resolver.add_source("Utils.as", &parse(utils_src).unwrap());
+    let deps = resolver.referenced_definitions(None);
+    let names = qnames(&deps);
+    assert!(names.contains(&"com.adobe.test.Utils"), "{names:?}");
+    assert!(!names.contains(&"check"), "{names:?}");
+}
+
+#[test]
+fn dep_kind_codes_match_swc_catalog_types() {
+    assert_eq!(DepKind::Inheritance.code(), "i");
+    assert_eq!(DepKind::Namespace.code(), "n");
+    assert_eq!(DepKind::Signature.code(), "s");
+    assert_eq!(DepKind::Expression.code(), "e");
+    assert_eq!(DepKind::from_code("i"), Some(DepKind::Inheritance));
+    assert_eq!(DepKind::from_code("n"), Some(DepKind::Namespace));
+    assert_eq!(DepKind::from_code("s"), Some(DepKind::Signature));
+    assert_eq!(DepKind::from_code("e"), Some(DepKind::Expression));
+    assert_eq!(DepKind::from_code("x"), None);
+}

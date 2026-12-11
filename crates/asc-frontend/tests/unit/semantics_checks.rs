@@ -1,0 +1,238 @@
+//! Reference-shaped declaration/assignment/accessor diagnostics
+//! (duplicate definitions, const assignment, assignment in conditionals,
+//! accessor type agreement, unknown namespaces).
+
+use asc_frontend::parser::parse;
+use asc_frontend::semantics::{Resolution, Resolver};
+
+fn resolve_one(src: &str) -> Resolution {
+    let program = parse(src).expect("fixture parses");
+    let mut resolver = Resolver::new();
+    resolver.add_source("test.as", &program);
+    resolver.finish()
+}
+
+fn messages(resolution: &Resolution) -> Vec<(String, u32, u32)> {
+    resolution
+        .diagnostics
+        .iter()
+        .map(|d| (d.message.clone(), d.span.line, d.span.column))
+        .collect()
+}
+
+#[test]
+fn duplicate_variable_warns_at_repeated_name() {
+    // The `as3-i-dup-var-00` shape: `var d` twice in one activation.
+    let resolution = resolve_one(
+        r"
+            package {
+                public class T {
+                    public function T() {
+                        var d:int = 1;
+                        var d:int = 2;
+                    }
+                }
+            }
+        ",
+    );
+    let all = messages(&resolution);
+    assert_eq!(
+        all,
+        vec![("Duplicate variable definition.".to_string(), 6, 29)],
+        "{all:?}"
+    );
+}
+
+#[test]
+fn duplicate_param_warns_at_repeated_name() {
+    // The `as3-x-dup-param-00` shape.
+    let resolution = resolve_one(
+        r"
+            package {
+                public class T {
+                    public function T() {
+                        function dup200(a:int, a:int):int { return a; }
+                    }
+                }
+            }
+        ",
+    );
+    let all = messages(&resolution);
+    assert_eq!(all.len(), 1, "{all:?}");
+    assert_eq!(
+        all[0].0,
+        "More than one argument named 'a' specified.  References to that argument will always resolve to the last one."
+    );
+    assert_eq!((all[0].1, all[0].2), (5, 48));
+}
+
+#[test]
+fn duplicate_method_errors_at_repeated_name() {
+    // The `as3-i-dup-method-00` shape: two `m()` in one class.
+    let mut resolver = Resolver::new();
+    resolver.add_source(
+        "Dup100.as",
+        &parse(
+            r"
+            package {
+                public class Dup100 {
+                    public function m():void {}
+                    public function m():void {}
+                }
+            }
+        ",
+        )
+        .unwrap(),
+    );
+    let resolution = resolver.finish();
+    let errors: Vec<_> = resolution.errors().collect();
+    assert_eq!(errors.len(), 1, "errors: {errors:?}");
+    assert_eq!(errors[0].message, "Duplicate function definition.");
+    assert_eq!((errors[0].span.line, errors[0].span.column), (5, 37));
+}
+
+#[test]
+fn getter_setter_pair_without_conflict_stays_silent() {
+    // A get/set pair shares the property name without duplicating.
+    let resolution = resolve_one(
+        r"
+            package {
+                public class T {
+                    private var _v:int;
+                    public function get v():int { return _v; }
+                    public function set v(x:int):void { _v = x; }
+                }
+            }
+        ",
+    );
+    assert!(
+        resolution.diagnostics.is_empty(),
+        "diagnostics: {:?}",
+        resolution.diagnostics
+    );
+}
+
+#[test]
+fn accessor_type_mismatch_errors_at_both_types() {
+    // The `as3-z-getsetmm-00` shape: getter `:int`, setter `x:String`.
+    let mut resolver = Resolver::new();
+    resolver.add_source(
+        "GS300.as",
+        &parse(
+            r"
+            package {
+                public class GS300 {
+                    private var _v:int;
+                    public function get v():int { return _v; }
+                    public function set v(x:String):void { _v = 0; }
+                }
+            }
+        ",
+        )
+        .unwrap(),
+    );
+    let resolution = resolver.finish();
+    let errors: Vec<_> = resolution.errors().collect();
+    assert_eq!(errors.len(), 2, "errors: {errors:?}");
+    for error in &errors {
+        assert_eq!(error.message, "Accessor types must match.");
+    }
+    let mut positions: Vec<(u32, u32)> = errors
+        .iter()
+        .map(|d| (d.span.line, d.span.column))
+        .collect();
+    positions.sort_unstable();
+    assert_eq!(positions, vec![(5, 45), (6, 45)]);
+}
+
+#[test]
+fn const_reassignment_errors_at_target() {
+    // The `as3-i-const-assign-00` shape: `K = 2` where `K` is const.
+    let resolution = resolve_one(
+        r"
+            package {
+                public class T {
+                    public function T() {
+                        const K:int = 1;
+                        K = 2;
+                    }
+                }
+            }
+        ",
+    );
+    let errors: Vec<_> = resolution.errors().collect();
+    assert_eq!(errors.len(), 1, "errors: {errors:?}");
+    assert_eq!(
+        errors[0].message,
+        "Illegal assignment to a variable specified as constant."
+    );
+    assert_eq!((errors[0].span.line, errors[0].span.column), (6, 25));
+}
+
+#[test]
+fn assignment_in_condition_warns_at_assignment() {
+    // The `as3-w-lintshapes-00` shape: `if (x = 1)`.
+    let resolution = resolve_one(
+        r"
+            package {
+                public class T {
+                    public function T() {
+                        var x:int = 0;
+                        if (x = 1) {
+                        }
+                    }
+                }
+            }
+        ",
+    );
+    let all = messages(&resolution);
+    assert_eq!(all.len(), 1, "{all:?}");
+    assert_eq!(
+        all[0].0,
+        "Assignment within conditional.  Did you mean == instead of =?"
+    );
+    assert_eq!((all[0].1, all[0].2), (6, 29));
+}
+
+#[test]
+fn unknown_namespace_directive_errors() {
+    // The `as3-i-bad-use-ns-00` shape: `use namespace noSuchNs`.
+    let resolution = resolve_one(
+        r"
+            package {
+                public class T {
+                    public function T() {
+                        use namespace noSuchNs;
+                    }
+                }
+            }
+        ",
+    );
+    let errors: Vec<_> = resolution.errors().collect();
+    assert_eq!(errors.len(), 1, "errors: {errors:?}");
+    assert_eq!(
+        errors[0].message,
+        "Namespace was not found or is not a compile-time constant."
+    );
+    assert_eq!((errors[0].span.line, errors[0].span.column), (5, 39));
+}
+
+#[test]
+fn assignment_to_non_reference_errors() {
+    // The `mu-lx-ushr-assign-00` shape: `8 >>>= 1`.
+    let resolution = resolve_one(
+        r"
+            package {
+                public class T {
+                    public function T() {
+                        var v:int = 8 >>>= 1;
+                    }
+                }
+            }
+        ",
+    );
+    let errors: Vec<_> = resolution.errors().collect();
+    assert_eq!(errors.len(), 1, "errors: {errors:?}");
+    assert_eq!(errors[0].message, "Cannot assign to a non-reference value.");
+    assert_eq!((errors[0].span.line, errors[0].span.column), (5, 37));
+}

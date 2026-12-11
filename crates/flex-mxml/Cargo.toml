@@ -1,0 +1,15 @@
+[package]
+name = "flex-mxml"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+name = "flex_mxml"
+path = "src/lib.rs"
+
+[dependencies]
+quick-xml = "0.42"
+
+[lints]
+workspace = true

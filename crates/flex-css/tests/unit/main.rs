@@ -1,0 +1,14 @@
+//! Unit tests for `flex-css` (public API only; see `src/` for the code).
+
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    reason = "integration test: fail loudly on bugs"
+)]
+
+mod check;
+mod gen;
+mod matching;
+mod parse;
+mod selector;
+mod value;

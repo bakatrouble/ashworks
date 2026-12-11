@@ -1,0 +1,23 @@
+//! Hand-written tokenizer mirroring `Scanner.java` + `Tokens.java`.
+//!
+//! Covers the smallest compilable ActionScript subset: identifiers, keywords,
+//! numeric/string literals, regex literals (with regex-vs-division lookback
+//! mirroring `Scanner.slash_state`), E4X XML literals (one `Xml` token scanned
+//! where a primary is expected, mirroring `parseXMLLiteral` + the `xmltext`
+//! scanner states), punctuation/operators, `//` + `/* */` comments (skipped),
+//! and line-terminator tracking for ASI-adjacent decisions.
+
+pub mod cursor;
+pub mod number;
+pub mod punct;
+pub mod regex;
+pub mod scanner;
+pub mod string;
+pub mod token;
+pub mod token_names;
+pub mod xml;
+pub mod xml_scan;
+
+pub use scanner::{tokenize, tokenize_all};
+pub use token::{LexError, Span, Token, TokenKind};
+pub use xml::{decode_xml_text, scan_xml, XmlProbe, XmlSeg};

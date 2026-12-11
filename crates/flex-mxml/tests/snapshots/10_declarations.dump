@@ -1,0 +1,12 @@
+Document
+  Application(s:Application ns="library://ns.adobe.com/flex/spark")
+    Declarations
+      Component(s:CurrencyFormatter ns="library://ns.adobe.com/flex/spark" id="fmt" fractionalDigits="2")
+      Component(s:ArrayCollection ns="library://ns.adobe.com/flex/spark" id="dp")
+        String(text="one")
+        String(text="two")
+    Declarations
+      Component(fx:Object ns="http://ns.adobe.com/mxml/2009" id="opts" retries="3" verbose="true")
+      Number(id="pi" text="3.14")
+      HttpService(id="svc" url="http://example.com/data")
+    Component(s:Button ns="library://ns.adobe.com/flex/spark" id="ok" label="OK")

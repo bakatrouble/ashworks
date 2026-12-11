@@ -1,0 +1,257 @@
+//! Attribute initializers, value literals, and small helpers.
+
+use crate::dom::{Attribute, Node, PrimitiveKind};
+
+use super::manifest::is_component_ns;
+use super::values::{escape_as3_string, is_binding_value, value_expr};
+use super::{Codegen, GenError};
+
+impl Codegen<'_> {
+    /// `fx:Object` / `request` → `{k: v, …}` literal.
+    pub(crate) fn object_value(
+        &mut self,
+        attributes: &[Attribute],
+        children: &[Node],
+    ) -> Result<(Vec<String>, String), GenError> {
+        let mut stmts = Vec::new();
+        let mut pairs: Vec<(String, String)> = Vec::new();
+        for attr in attributes {
+            if attr.name == "id" {
+                continue;
+            }
+            if is_binding_value(&attr.value) {
+                self.comment(&format!(
+                    "binding {}=\"{}\" deferred (DataBinding phase)",
+                    attr.name, attr.value
+                ));
+                continue;
+            }
+            pairs.push((attr.name.clone(), value_expr(&attr.value)));
+        }
+        for child in children {
+            match child {
+                Node::Text(t) if t.trim().is_empty() => {}
+                Node::Text(t) => {
+                    // `<q>flex</q>` text keyed by element name is handled
+                    // by the caller; here it can only be stray.
+                    self.comment(&format!(
+                        "stray text in object deferred: \"{}\"",
+                        escape_as3_string(t.trim())
+                    ));
+                }
+                Node::Anonymous {
+                    tag,
+                    attributes,
+                    children,
+                } => {
+                    // `<q>flex</q>` / nested `<a><b>x</b></a>`.
+                    let v = self.anonymous_child_value(attributes, children)?;
+                    push_pair(&mut pairs, tag.local.clone(), v.1);
+                    stmts.extend(v.0);
+                }
+                Node::Component {
+                    tag,
+                    attributes,
+                    children,
+                } => {
+                    // `fx:Object` properties (`<fx:prop1>va</fx:prop1>`)
+                    // parse as generic components; fold them as
+                    // anonymous key/value pairs.
+                    let v = self.anonymous_child_value(attributes, children)?;
+                    push_pair(&mut pairs, tag.local.clone(), v.1);
+                    stmts.extend(v.0);
+                }
+                _ => {
+                    return Err(GenError::Unsupported {
+                        element: node_kind(child).to_string(),
+                        production: "parseAnonymousObject",
+                    });
+                }
+            }
+        }
+        let lit = pairs
+            .iter()
+            .map(|(k, v)| format!("{k}: {v}"))
+            .collect::<Vec<_>>()
+            .join(", ");
+        Ok((stmts, format!("{{{lit}}}")))
+    }
+
+    /// Value of one anonymous child: text → string, else nested literal.
+    pub(crate) fn anonymous_child_value(
+        &mut self,
+        attributes: &[Attribute],
+        children: &[Node],
+    ) -> Result<(Vec<String>, String), GenError> {
+        let elements: Vec<&Node> = children
+            .iter()
+            .filter(|c| !matches!(c, Node::Text(_)))
+            .collect();
+        let text = children.iter().find_map(|c| match c {
+            Node::Text(t) if !t.trim().is_empty() => Some(t.trim().to_string()),
+            _ => None,
+        });
+        match (elements.as_slice(), text) {
+            ([], Some(t)) if attributes.is_empty() => Ok((Vec::new(), value_expr(&t))),
+            _ => self.object_value(attributes, children),
+        }
+    }
+
+    /// `parsePrimitive` leaves → AS3 literals (`TextGen` equivalent for
+    /// the subset: real codegen routes these through expression builders;
+    /// the literal forms are identical).
+    pub(crate) fn primitive_expr(
+        &mut self,
+        kind: PrimitiveKind,
+        text: &str,
+        attributes: &[Attribute],
+    ) -> String {
+        let _ = attributes;
+        let t = text.trim();
+        match kind {
+            PrimitiveKind::String => format!("\"{}\"", escape_as3_string(t)),
+            PrimitiveKind::Number | PrimitiveKind::Int | PrimitiveKind::UInt => {
+                if t.is_empty() {
+                    "0".to_string()
+                } else {
+                    t.to_string()
+                }
+            }
+            PrimitiveKind::Boolean => {
+                if t.is_empty() {
+                    "false".to_string()
+                } else {
+                    t.to_string()
+                }
+            }
+            // Class-typed values name a class (`ImportGenerator` picks the
+            // import up during DOM processing in Java; here, directly).
+            PrimitiveKind::Class => {
+                if t.contains('.') {
+                    self.import(t);
+                }
+                t.to_string()
+            }
+            PrimitiveKind::Function => t.to_string(),
+        }
+    }
+}
+
+/// Pre-scan `<s:states>` property elements for their `State` names, in
+/// document order. Runs before the emit walk so `includeIn` and
+/// `excludeFrom` resolve even when `<s:states>` comes after the
+/// filtered children.
+pub(crate) fn declared_state_names(children: &[Node]) -> Vec<String> {
+    let mut names = Vec::new();
+    for child in children {
+        match child {
+            Node::Component { tag, children, .. }
+                if tag.local == "states" && is_component_ns(tag) =>
+            {
+                for state in children {
+                    if let Node::State { attributes, .. } = state {
+                        let name = attr_value(attributes, "name").unwrap_or_default();
+                        if !names.contains(&name) {
+                            names.push(name);
+                        }
+                    }
+                }
+            }
+            Node::Component { children, .. }
+            | Node::Anonymous { children, .. }
+            | Node::Declarations { children }
+            | Node::State { children, .. }
+            | Node::Array { children, .. }
+            | Node::Request { children, .. }
+            | Node::HttpService { children, .. }
+            | Node::RemoteObject { children, .. }
+            | Node::WebService { children, .. }
+            | Node::Operation { children, .. }
+            | Node::Method { children, .. }
+            | Node::Arguments { children, .. }
+            | Node::Model { children, .. }
+            | Node::Xml { children, .. }
+            | Node::XmlList { children, .. }
+            | Node::Vector { children, .. }
+            | Node::Library { children }
+            | Node::Definition { children, .. }
+            | Node::Private { children }
+            | Node::DesignLayer { children, .. }
+            | Node::InlineComponent { children, .. } => {
+                for name in declared_state_names(children) {
+                    if !names.contains(&name) {
+                        names.push(name);
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    names
+}
+
+pub(crate) fn attr_value(attributes: &[Attribute], name: &str) -> Option<String> {
+    attributes
+        .iter()
+        .find(|a| a.name == name)
+        .map(|a| a.value.clone())
+}
+
+pub(crate) fn primitive_type(kind: PrimitiveKind) -> &'static str {
+    match kind {
+        PrimitiveKind::String => "String",
+        PrimitiveKind::Number => "Number",
+        PrimitiveKind::Int => "int",
+        PrimitiveKind::UInt => "uint",
+        PrimitiveKind::Boolean => "Boolean",
+        PrimitiveKind::Class => "Class",
+        PrimitiveKind::Function => "Function",
+    }
+}
+
+pub(crate) fn node_kind(node: &Node) -> &'static str {
+    match node {
+        Node::Application { .. } => "Application",
+        Node::Component { .. } | Node::InlineComponent { .. } => "Component",
+        Node::Anonymous { .. } => "Anonymous",
+        Node::Script { .. } => "Script",
+        Node::Style { .. } => "Style",
+        Node::Metadata { .. } => "Metadata",
+        Node::Declarations { .. } => "Declarations",
+        Node::State { .. } => "State",
+        Node::Array { .. } => "Array",
+        Node::Primitive { .. } => "Primitive",
+        Node::Binding { .. } => "Binding",
+        Node::HttpService { .. } => "HTTPService",
+        Node::RemoteObject { .. } => "RemoteObject",
+        Node::WebService { .. } => "WebService",
+        Node::Operation { .. } => "operation",
+        Node::Method { .. } => "method",
+        Node::Arguments { .. } => "arguments",
+        Node::Model { .. } => "Model",
+        Node::Xml { .. } => "XML",
+        Node::XmlList { .. } => "XMLList",
+        Node::Vector { .. } => "Vector",
+        Node::Library { .. } => "Library",
+        Node::Definition { .. } => "Definition",
+        Node::Private { .. } => "Private",
+        Node::DesignLayer { .. } => "DesignLayer",
+        Node::Reparent { .. } => "Reparent",
+        Node::Request { .. } => "request",
+        Node::Text(_) => "Text",
+    }
+}
+
+fn push_pair(pairs: &mut Vec<(String, String)>, key: String, value: String) {
+    if let Some(existing) = pairs.iter_mut().find(|(k, _)| *k == key) {
+        if existing.1.starts_with('[') {
+            let len = existing.1.len();
+            existing.1.insert_str(len - 1, &format!(", {value}"));
+        } else {
+            let old = std::mem::take(&mut existing.1);
+            existing.1 = format!("[{old}, {value}]");
+        }
+    } else {
+        pairs.push((key, value));
+    }
+}

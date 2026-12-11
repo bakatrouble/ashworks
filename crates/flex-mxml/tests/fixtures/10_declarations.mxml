@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<s:Application xmlns:fx="http://ns.adobe.com/mxml/2009"
+               xmlns:mx="library://ns.adobe.com/flex/mx"
+               xmlns:s="library://ns.adobe.com/flex/spark">
+    <fx:Declarations>
+        <s:CurrencyFormatter id="fmt" fractionalDigits="2"/>
+        <s:ArrayCollection id="dp">
+            <fx:String>one</fx:String>
+            <fx:String>two</fx:String>
+        </s:ArrayCollection>
+    </fx:Declarations>
+    <fx:Declarations>
+        <fx:Object id="opts" retries="3" verbose="true"/>
+        <fx:Number id="pi">3.14</fx:Number>
+        <mx:HTTPService id="svc" url="http://example.com/data"/>
+    </fx:Declarations>
+    <s:Button id="ok" label="OK"/>
+</s:Application>

@@ -1,0 +1,6 @@
+Document
+  Application(s:Application ns="library://ns.adobe.com/flex/spark")
+    Script(text="\n        private function init():void { msg.text = \"hi\"; }\n    ")
+    Style(text="\n        s|Button { color: #ff0000; }\n    ")
+    Metadata(text="[Bindable]")
+    Component(s:Button ns="library://ns.adobe.com/flex/spark" id="ok" label="OK")

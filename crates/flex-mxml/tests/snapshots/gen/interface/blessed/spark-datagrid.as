@@ -1,0 +1,80 @@
+package 
+{
+import flash.accessibility.*;
+import flash.debugger.*;
+import flash.display.*;
+import flash.errors.*;
+import flash.events.*;
+import flash.external.*;
+import flash.geom.*;
+import flash.media.*;
+import flash.net.*;
+import flash.printing.*;
+import flash.profiler.*;
+import flash.system.*;
+import flash.text.*;
+import flash.ui.*;
+import flash.utils.*;
+import flash.xml.*;
+import mx.binding.*;
+import mx.core.ClassFactory;
+import mx.core.DeferredInstanceFromClass;
+import mx.core.DeferredInstanceFromFunction;
+import mx.core.IDeferredInstance;
+import mx.core.IFactory;
+import mx.core.IFlexModuleFactory;
+import mx.core.IPropertyChangeNotifier;
+import mx.core.mx_internal;
+import mx.filters.*;
+import mx.styles.*;
+import spark.components.Group;
+import spark.components.Group;
+import mx.collections.ArrayCollection;
+import mx.collections.ArrayCollection;
+import spark.components.gridClasses.GridColumn;
+import spark.components.gridClasses.GridColumn;
+import spark.components.gridClasses.GridColumn;
+import spark.components.gridClasses.GridColumn;
+import spark.components.gridClasses.GridColumn;
+import spark.components.gridClasses.GridColumn;
+import spark.components.DataGrid;
+import spark.components.Group;
+
+public class DataGridTests extends spark.components.Group
+{
+	public function DataGridTests() {}
+
+
+	[Bindable]
+	public var dp : mx.collections.ArrayCollection;
+import Object;
+	[Bindable]
+	public var obj1 : Object;
+import Object;
+	[Bindable]
+	public var obj2 : Object;
+	[Bindable]
+	public var columns : mx.collections.ArrayCollection;
+	[Bindable]
+	public var col1 : spark.components.gridClasses.GridColumn;
+	[Bindable]
+	public var col2 : spark.components.gridClasses.GridColumn;
+	[Bindable]
+	public var col3 : spark.components.gridClasses.GridColumn;
+	[Bindable]
+	public var col5 : spark.components.gridClasses.GridColumn;
+	[Bindable]
+	public var col6 : spark.components.gridClasses.GridColumn;
+	[Bindable]
+	public var col4 : spark.components.gridClasses.GridColumn;
+	[Bindable]
+	public var testdg : spark.components.DataGrid;
+
+	mx_internal var _bindings : Array;
+	mx_internal var _watchers : Array;
+	mx_internal var _bindingsByDestination : Object;
+	mx_internal var _bindingsBeginWithWord : Object;
+
+include "DataGridTests.mxml:0,0";
+
+}}

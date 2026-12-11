@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<s:Application xmlns:fx="http://ns.adobe.com/mxml/2009"
+               xmlns:s="library://ns.adobe.com/flex/spark">
+    <fx:Declarations>
+        <fx:Array id="items">
+            <fx:String>one</fx:String>
+            <fx:Number>1.5</fx:Number>
+            <fx:Boolean>true</fx:Boolean>
+            <fx:int>7</fx:int>
+            <fx:uint>9</fx:uint>
+            <fx:Class>mx.controls.Button</fx:Class>
+            <fx:Function>doIt</fx:Function>
+        </fx:Array>
+    </fx:Declarations>
+</s:Application>

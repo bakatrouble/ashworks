@@ -1,0 +1,190 @@
+//! Statement nodes.
+
+use super::expr::Expr;
+use super::member::{ClassDef, FunctionDef, InterfaceDef, Param, VarDef};
+use super::program::{Attrs, Import};
+use crate::lexer::Span;
+
+/// Statements. Each variant names its Java counterpart.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Stmt {
+    /// `{ … }`. Mirrors `BlockNode`.
+    Block(Vec<Stmt>),
+    /// `;`. Mirrors `EmptyStatementNode`.
+    Empty,
+    /// Expression used as a statement. Mirrors `ExpressionStatementNode`
+    /// (Java: `ListNode` with `ItemNode`).
+    Expr(Expr),
+    /// `var/const …`. Mirrors `VariableDefinitionNode`.
+    Var(VarDef),
+    /// `function …` declaration. Mirrors `FunctionDefinitionNode`.
+    Function(FunctionDef),
+    /// `class …` declaration. Mirrors `ClassDefinitionNode`.
+    Class(ClassDef),
+    /// `interface …` declaration. Mirrors `InterfaceDefinitionNode`.
+    Interface(InterfaceDef),
+    /// `if (c) a [else b]`. Mirrors `IfStatementNode`.
+    If {
+        cond: Expr,
+        then_branch: Box<Stmt>,
+        else_branch: Option<Box<Stmt>>,
+    },
+    /// `while (c) body`. Mirrors `WhileStatementNode`.
+    While {
+        cond: Expr,
+        body: Box<Stmt>,
+    },
+    /// `do body while (c);`. Mirrors `DoStatementNode`.
+    DoWhile {
+        body: Box<Stmt>,
+        cond: Expr,
+    },
+    /// `for (init; cond; step) body` and `for (x in obj)` /
+    /// `for each (x in obj)`. Mirrors `ForStatementNode`.
+    For {
+        init: Option<ForInit>,
+        cond: Option<Expr>,
+        step: Option<Expr>,
+        body: Box<Stmt>,
+    },
+    ForIn {
+        each: bool,
+        binding: ForInBinding,
+        target: Expr,
+        body: Box<Stmt>,
+    },
+    /// `switch (v) { case … / default … }`. Mirrors `SwitchStatementNode`.
+    Switch {
+        scrutinee: Expr,
+        cases: Vec<Case>,
+    },
+    /// `try b catch (…) b [finally b]`. Mirrors `TryStatementNode` +
+    /// `CatchClauseNode` + `FinallyClauseNode`.
+    Try {
+        body: Box<Stmt>,
+        catches: Vec<Catch>,
+        finally: Option<Box<Stmt>>,
+    },
+    /// `return [v];`. Mirrors `ReturnStatementNode`.
+    Return(Option<Expr>),
+    /// `break [label];` / `continue [label];`.
+    /// Mirrors `BreakStatementNode` / `ContinueStatementNode`.
+    Break(Option<String>),
+    Continue(Option<String>),
+    /// `throw v;`. Mirrors `ThrowStatementNode`.
+    Throw(Expr),
+    /// `label: stmt`. Mirrors `LabeledStatementNode`.
+    Labeled {
+        label: String,
+        body: Box<Stmt>,
+    },
+    /// `import …` at script level (outside `package`).
+    Import(Import),
+    /// `include "file";` — kept as a path, not expanded.
+    /// Mirrors `IncludeDirectiveNode`.
+    Include(String),
+    /// `use namespace N;` — parsed, resolution deferred.
+    /// Mirrors `UseDirectiveNode`. The span marks the path start
+    /// (single-segment uses point at the name, like the reference).
+    UseNamespace {
+        name: String,
+        span: Span,
+    },
+    /// `super(args);` as a statement. Mirrors `SuperStatementNode`.
+    SuperCall(Vec<Expr>),
+    /// `with (obj) body` — parsed, scope handling deferred.
+    /// Mirrors `WithStatementNode`.
+    With {
+        target: Expr,
+        body: Box<Stmt>,
+    },
+    /// `default xml namespace = e;`. Mirrors `DefaultXMLNamespaceNode`.
+    DefaultXmlNamespace(Expr),
+    /// `namespace N [= v]` / `config namespace N`.
+    /// Mirrors `NamespaceDefinitionNode` + `ConfigNamespaceDefinitionNode`
+    /// (the `config` spelling is a contextual attribute on the same
+    /// production in `Parser.parseNamespaceDefinition`).
+    NamespaceDef {
+        attrs: Attrs,
+        name: String,
+        value: Option<Expr>,
+        is_config: bool,
+        span: Span,
+    },
+    /// `use precision 34`, `use rounding UP`, `use id arg, …` (the
+    /// non-namespace `use` form). Mirrors `PragmaNode` (the item list) whose
+    /// items mirror `UsePragmaNode`/`PragmaExpressionNode`; the
+    /// `precision`/`rounding`/`numeric` specializations
+    /// (`UsePrecisionNode`/`UseRoundingNode`/`UseNumericNode`) are left for
+    /// the semantic pass to distinguish by item name.
+    UsePragma(Vec<PragmaItem>),
+    /// Symbols imported from already-compiled ABC (no surface syntax; built
+    /// by the `abc` crate's `AbcParser` bridge). Mirrors the four `Binary*`
+    /// nodes (`BinaryProgramNode`, `BinaryClassDefNode`,
+    /// `BinaryFunctionDefinitionNode`, `BinaryInterfaceDefinitionNode`).
+    BinaryDef(BinaryDef),
+    /// Error-recovery placeholder (the spike parser reports a positioned
+    /// `ParseError` instead of recovering). Mirrors `ErrorNode` /
+    /// `ListErrorNode` as statements.
+    Error(String),
+}
+
+/// `for` initializer: either a `var` binding or an expression.
+#[derive(Clone, Debug, PartialEq)]
+pub enum ForInit {
+    Var(VarDef),
+    Expr(Expr),
+}
+
+/// `for (x in …)` target binding.
+#[derive(Clone, Debug, PartialEq)]
+pub enum ForInBinding {
+    Var(VarDef),
+    Expr(Expr),
+}
+
+/// One `case v: …` / `default: …` arm. Mirrors `CaseLabelNode`.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Case {
+    pub value: Option<Expr>,
+    pub body: Vec<Stmt>,
+}
+
+/// One `use`-pragma item (`precision 34`, `rounding UP`, `id [arg]`).
+/// Mirrors `PragmaExpressionNode` + `UsePragmaNode` (identifier + argument).
+#[derive(Clone, Debug, PartialEq)]
+pub struct PragmaItem {
+    pub name: String,
+    pub arg: Option<PragmaArg>,
+}
+
+/// A pragma-item argument (`true`/`false`/number/string/identifier).
+/// Mirrors the `pragma_item_argument` alternatives in `parsePragmaItem`.
+#[derive(Clone, Debug, PartialEq)]
+pub enum PragmaArg {
+    Bool(bool),
+    Number(String),
+    Str(String),
+    Ident(String),
+}
+
+/// ABC-imported symbol definitions (no surface syntax in the text frontend).
+/// Mirrors the four `Binary*Node` files, produced by `AbcParser`.
+#[derive(Clone, Debug, PartialEq)]
+pub enum BinaryDef {
+    /// Mirrors `BinaryProgramNode`.
+    Program,
+    /// Mirrors `BinaryClassDefNode`.
+    ClassDef { name: String },
+    /// Mirrors `BinaryFunctionDefinitionNode`.
+    FunctionDef { name: Option<String> },
+    /// Mirrors `BinaryInterfaceDefinitionNode`.
+    InterfaceDef { name: String },
+}
+
+/// One `catch (name[: Type]) { … }` clause. Mirrors `CatchClauseNode`.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Catch {
+    pub param: Param,
+    pub body: Box<Stmt>,
+}

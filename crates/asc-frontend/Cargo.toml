@@ -1,0 +1,12 @@
+[package]
+name = "asc-frontend"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+name = "asc_frontend"
+path = "src/lib.rs"
+
+[lints]
+workspace = true

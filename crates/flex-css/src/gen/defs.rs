@@ -1,0 +1,271 @@
+//! IR construction from `parse_stylesheet` + `group_by_subject` output.
+
+use std::collections::HashMap;
+
+use crate::group_by_subject;
+use crate::model::{CssValue, Rule, StyleSheet};
+use crate::selector::SelectorAst;
+
+use super::ir::{
+    dehyphenize, escape_media_list, AdvancedDeclIr, DeclBlockIr, SelectorNodeIr, StyleDefIr,
+    StylePropIr,
+};
+
+/// Build one [`StyleDefIr`] per subject bucket from a parsed sheet.
+///
+/// Grouping comes from [`group_by_subject`]; selector ASTs are looked up from
+/// the sheet by raw selector text (no re-parse). With `advanced == false`
+/// (Flex 3 path) `@media` entries and selectors with id/pseudo/descendant
+/// conditions are skipped, mirroring `StyleModule.extractStyles` +
+/// `addSelectorToStyleDef` (legacy keeps one def per type or per single
+/// class; `Type.class` files under its class name, bare `*` under `global`).
+#[must_use]
+pub fn build_style_defs(sheet: &StyleSheet, advanced: bool) -> Vec<StyleDefIr> {
+    let mut asts: HashMap<&str, &SelectorAst> = HashMap::new();
+    for rule in &sheet.rules {
+        match rule {
+            Rule::Style(style) => {
+                for selector in &style.selectors {
+                    asts.entry(selector.raw.as_str()).or_insert(&selector.ast);
+                }
+            }
+            Rule::Media(media) => {
+                for style in &media.rules {
+                    for selector in &style.selectors {
+                        asts.entry(selector.raw.as_str()).or_insert(&selector.ast);
+                    }
+                }
+            }
+            Rule::FontFace(_) | Rule::Import(_) | Rule::IgnoredAtRule { .. } => {}
+        }
+    }
+
+    if advanced {
+        build_advanced(&asts, sheet)
+    } else {
+        build_legacy(&asts, sheet)
+    }
+}
+
+fn build_advanced(asts: &HashMap<&str, &SelectorAst>, sheet: &StyleSheet) -> Vec<StyleDefIr> {
+    let mut defs = Vec::new();
+    for group in group_by_subject(sheet) {
+        let subject = if group.subject.is_empty() {
+            "global".to_string()
+        } else {
+            group.subject.clone()
+        };
+        // Merge entries sharing (selector, media) into one declaration with
+        // several blocks, mirroring `addAdvancedDeclaration`'s
+        // `getDeclarationBlock(selector, mediaList)` merge.
+        let mut declarations: Vec<AdvancedDeclIr> = Vec::new();
+        for entry in group.entries {
+            let Some(ast) = asts.get(entry.selector) else {
+                continue;
+            };
+            let media = entry.media.map(escape_media_list);
+            let selector_text = selector_string(ast);
+            // Find or create the declaration for this selector text; blocks
+            // with different media lists stay separate.
+            let index = if let Some(index) = declarations
+                .iter()
+                .position(|decl| decl.selector_text == selector_text)
+            {
+                index
+            } else {
+                declarations.push(AdvancedDeclIr {
+                    selector_text: selector_text.clone(),
+                    chain: chain_from_ast(ast),
+                    blocks: Vec::new(),
+                });
+                declarations.len() - 1
+            };
+            let block_index = match media {
+                Some(ref media) => declarations[index]
+                    .blocks
+                    .iter()
+                    .position(|block| block.media.as_ref() == Some(media)),
+                None => declarations[index]
+                    .blocks
+                    .iter()
+                    .position(|block| block.media.is_none()),
+            };
+            let block_index = if let Some(block_index) = block_index {
+                block_index
+            } else {
+                declarations[index].blocks.push(DeclBlockIr {
+                    media: media.clone(),
+                    ..DeclBlockIr::default()
+                });
+                declarations[index].blocks.len() - 1
+            };
+            let block = &mut declarations[index].blocks[block_index];
+            for declaration in entry.declarations {
+                push_prop(
+                    block,
+                    declaration.name.as_str(),
+                    &declaration.value,
+                    declaration.line,
+                );
+            }
+        }
+        defs.push(StyleDefIr {
+            subject,
+            is_type_selector: false,
+            advanced: true,
+            declarations,
+            styles: Vec::new(),
+            effect_styles: Vec::new(),
+        });
+    }
+    defs
+}
+
+fn build_legacy(asts: &HashMap<&str, &SelectorAst>, sheet: &StyleSheet) -> Vec<StyleDefIr> {
+    // (subject, is_type_selector) buckets in first-seen order.
+    let mut defs: Vec<StyleDefIr> = Vec::new();
+    for group in group_by_subject(sheet) {
+        for entry in group.entries {
+            // Flex 3 ignores `@media` entirely (`addMediaRule` is gated on
+            // `advanced`).
+            if entry.media.is_some() {
+                continue;
+            }
+            let Some(ast) = asts.get(entry.selector) else {
+                continue;
+            };
+            let Some((subject, is_type)) = legacy_subject(ast) else {
+                continue;
+            };
+            let index = if let Some(index) = defs
+                .iter()
+                .position(|def| def.subject == subject && def.is_type_selector == is_type)
+            {
+                index
+            } else {
+                defs.push(StyleDefIr {
+                    subject: subject.clone(),
+                    is_type_selector: is_type,
+                    advanced: false,
+                    declarations: Vec::new(),
+                    styles: Vec::new(),
+                    effect_styles: Vec::new(),
+                });
+                defs.len() - 1
+            };
+            let def = &mut defs[index];
+            for declaration in entry.declarations {
+                let name = dehyphenize(&declaration.name);
+                let value = declaration.value.to_flex_string();
+                if name.ends_with("Effect") && !def.effect_styles.contains(&name) {
+                    def.effect_styles.push(name.clone());
+                }
+                match def.styles.iter_mut().find(|prop| prop.name == name) {
+                    Some(prop) => {
+                        prop.value = value;
+                        prop.line = declaration.line;
+                    }
+                    None => def.styles.push(StylePropIr {
+                        name,
+                        value,
+                        line: declaration.line,
+                    }),
+                }
+            }
+        }
+    }
+    defs
+}
+
+/// Flex 3 subject classification: single compound, no id/pseudo/descendant.
+/// Returns `(subject, is_type_selector)`.
+fn legacy_subject(ast: &SelectorAst) -> Option<(String, bool)> {
+    let [part] = ast.parts.as_slice() else {
+        return None;
+    };
+    if part.id.is_some() || !part.pseudo_classes.is_empty() || part.classes.len() > 1 {
+        return None;
+    }
+    if let Some(class) = part.classes.first() {
+        return Some((class.clone(), false));
+    }
+    if let Some(type_name) = &part.type_name {
+        return Some((type_name.clone(), true));
+    }
+    if part.universal {
+        return Some(("global".to_string(), false));
+    }
+    None
+}
+
+fn chain_from_ast(ast: &SelectorAst) -> Vec<SelectorNodeIr> {
+    ast.parts
+        .iter()
+        .map(|part| {
+            let has_conditions =
+                !part.classes.is_empty() || part.id.is_some() || !part.pseudo_classes.is_empty();
+            let value = match &part.type_name {
+                Some(type_name) => type_name.clone(),
+                None if part.universal && !has_conditions => "*".to_string(),
+                None => String::new(),
+            };
+            let mut conditions = Vec::new();
+            for class in &part.classes {
+                conditions.push(("class".to_string(), class.clone()));
+            }
+            if let Some(id) = &part.id {
+                conditions.push(("id".to_string(), id.clone()));
+            }
+            for pseudo in &part.pseudo_classes {
+                conditions.push(("pseudo".to_string(), pseudo.clone()));
+            }
+            SelectorNodeIr { value, conditions }
+        })
+        .collect()
+}
+
+/// `StyleSelector.toString`: ancestor chain joined by spaces, each node its
+/// value plus `.class` / `#id` / `:pseudo` conditions.
+fn selector_string(ast: &SelectorAst) -> String {
+    use std::fmt::Write as _;
+    chain_from_ast(ast)
+        .iter()
+        .map(|node| {
+            let mut text = node.value.clone();
+            for (kind, value) in &node.conditions {
+                match kind.as_str() {
+                    "class" => {
+                        let _ = write!(text, ".{value}");
+                    }
+                    "id" => {
+                        let _ = write!(text, "#{value}");
+                    }
+                    _ => {
+                        let _ = write!(text, ":{value}");
+                    }
+                }
+            }
+            text
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+fn push_prop(block: &mut DeclBlockIr, name: &str, value: &CssValue, line: u32) {
+    let prop_name = dehyphenize(name);
+    let rendered = value.to_flex_string();
+    if prop_name.ends_with("Effect") && !block.effects.contains(&prop_name) {
+        block.effects.push(prop_name.clone());
+    }
+    match block.props.iter_mut().find(|prop| prop.name == prop_name) {
+        Some(prop) => {
+            prop.value = rendered;
+            prop.line = line;
+        }
+        None => block.props.push(StylePropIr {
+            name: prop_name,
+            value: rendered,
+            line,
+        }),
+    }
+}

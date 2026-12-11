@@ -1,0 +1,220 @@
+//! Expression nodes and operators.
+
+use super::member::{FunctionDef, Iterator, Qualified, Selector};
+use super::program::TypeExpression;
+use crate::lexer::Span;
+
+/// An expression with its source span. Mirrors `Node.pos`: every Java node
+/// carries a position, and the semantic passes need them on expressions
+/// (not just declaration roots) for diagnostics.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Expr {
+    pub kind: ExprKind,
+    pub span: Span,
+}
+
+impl Expr {
+    /// Build an expression node covering `span`.
+    #[must_use]
+    pub fn new(kind: ExprKind, span: Span) -> Self {
+        Self { kind, span }
+    }
+}
+
+/// Expressions. Each variant names its Java counterpart.
+#[derive(Clone, Debug, PartialEq)]
+pub enum ExprKind {
+    /// `null`. Mirrors `LiteralNullNode`.
+    Null,
+    /// `true` / `false`. Mirrors `LiteralBooleanNode`.
+    Bool(bool),
+    /// Numeric literal (raw text; int/uint/double split deferred to
+    /// `ConstantEvaluator`). Mirrors `LiteralNumberNode`.
+    Number(String),
+    /// String literal. Mirrors `LiteralStringNode`.
+    Str(String),
+    /// `/re/flags` — fully lexed with `g/i/m/s/x` flag validation.
+    /// Mirrors `LiteralRegExpNode`.
+    Regex {
+        pattern: String,
+        flags: String,
+    },
+    /// `<tag …>…</tag>` / `<></>`. Mirrors `LiteralXMLNode` (`list` becomes
+    /// markup text interleaved with `{…}` embeddings; `is_xmllist` becomes
+    /// `is_list`). Embedded expressions keep their source form — the later
+    /// pass wraps them in `[[ToXMLString]]`/`[[ToXMLAttrString]]` invokes.
+    Xml {
+        parts: Vec<XmlPart>,
+        is_list: bool,
+    },
+    /// `new <T>[…]`. Mirrors `LiteralVectorNode`.
+    Vector {
+        ty: TypeExpression,
+        items: Vec<Expr>,
+    },
+    /// Wrappers with no surface syntax, inserted by later passes
+    /// (`FlowAnalyzer`/`ConstantEvaluator`). Mirrors `BoxNode` /
+    /// `CoerceNode` / `ToObjectNode`; constructors are provided so passes
+    /// can build them, the text parser never emits them.
+    Box(Box<Expr>),
+    Coerce {
+        expr: Box<Expr>,
+        target: String,
+    },
+    ToObject(Box<Expr>),
+    /// Lowered `for-in` test. Mirrors `HasNextNode` — the "Iterator" node
+    /// (registers become plain locals). No surface syntax; built by the
+    /// semantic pass from `Stmt::ForIn`.
+    Iterator(Iterator),
+    /// Error-recovery placeholder for expressions. Mirrors
+    /// `IdentifierErrorNode`.
+    Error(String),
+    /// `[a, b]`. Mirrors `LiteralArrayNode`.
+    Array(Vec<Expr>),
+    /// `{k: v}`. Mirrors `LiteralObjectNode` + `LiteralFieldNode`.
+    Object(Vec<(String, Expr)>),
+    /// `function (…) { … }` literal. Mirrors `FunctionCommonNode` used inline.
+    Function(Box<FunctionDef>),
+    /// `x`, `C::m`. Mirrors `IdentifierNode` (+`QualifiedIdentifierNode`,
+    /// which now has its own [`Qualified`] shape below).
+    Ident(String),
+    /// `this` / `super`. Mirrors `ThisExpressionNode` / `SuperExpressionNode`.
+    This,
+    Super,
+    /// Member access. Mirrors `MemberExpressionNode` + `GetExpressionNode` /
+    /// `SetExpressionNode` (get vs. set is decided by assignment context in
+    /// later passes) with a [`Selector`] for the operator form
+    /// (`.b`, `..b`, `.@b`, `.(c)`, `.<T>`, `[e]`, `ns::b`).
+    Member {
+        base: Box<Expr>,
+        selector: Selector,
+    },
+    /// A qualified name in value position (`ns::b`, `@b`, `@[e]`).
+    /// Mirrors `QualifiedIdentifierNode` + `QualifiedExpressionNode`.
+    Qualified(Qualified),
+    /// `f(args)`. Mirrors `CallExpressionNode` + `InvokeNode`.
+    Call {
+        callee: Box<Expr>,
+        args: Vec<Expr>,
+    },
+    /// `new C(args)`. Mirrors `CallExpressionNode` with `is_new`.
+    New {
+        callee: Box<Expr>,
+        args: Vec<Expr>,
+    },
+    /// `a = b` and compound assigns. Mirrors `BinaryExpressionNode`
+    /// (assignment tokens) + `SetExpressionNode`.
+    Assign {
+        op: AssignOp,
+        target: Box<Expr>,
+        value: Box<Expr>,
+    },
+    /// Binary operator. Mirrors `BinaryExpressionNode`.
+    Binary {
+        op: BinOp,
+        left: Box<Expr>,
+        right: Box<Expr>,
+    },
+    /// Unary operator. Mirrors `UnaryExpressionNode` + `IncrementNode`
+    /// (`typeof` is `TYPEOF_TOKEN` in Java's unary switch).
+    Unary {
+        op: UnOp,
+        operand: Box<Expr>,
+    },
+    /// `a ? b : c`. Mirrors `ConditionalExpressionNode`.
+    Conditional {
+        cond: Box<Expr>,
+        then_branch: Box<Expr>,
+        else_branch: Box<Expr>,
+    },
+    /// `(e)` / `(a, b)`. Mirrors `ParenExpressionNode` /
+    /// `ParenListExpressionNode`.
+    Paren(Vec<Expr>),
+    /// `delete o.k`. Mirrors `DeleteExpressionNode`.
+    Delete(Box<Expr>),
+    /// `void e` (bare `void` becomes `void 0`, as in Java). Mirrors
+    /// `UnaryExpressionNode` with `VOID_TOKEN`.
+    Void(Box<Expr>),
+    /// Coercion/type-test scaffolding: `x as T`, `x is T`, `x instanceof T`.
+    /// The type is a [`TypeExpression`] (mirrors `TypeExpressionNode`).
+    As {
+        value: Box<Expr>,
+        ty: TypeExpression,
+    },
+    Is {
+        value: Box<Expr>,
+        ty: TypeExpression,
+    },
+    InstanceOf {
+        value: Box<Expr>,
+        ty: TypeExpression,
+    },
+}
+
+/// One piece of an E4X literal: raw markup text (entities decoded) or an
+/// embedded `{…}` expression. Mirrors `LiteralXMLNode.list` (string parts
+/// interleaved with `[[ToXMLString]]`/`[[ToXMLAttrString]]` invokes, added
+/// by later passes).
+#[derive(Clone, Debug, PartialEq)]
+pub enum XmlPart {
+    Text(String),
+    Expr(Box<Expr>),
+}
+
+/// Assignment operators.
+#[derive(Clone, Debug, Copy, PartialEq, Eq)]
+pub enum AssignOp {
+    Eq,
+    Plus,
+    Minus,
+    Star,
+    Slash,
+    Percent,
+    Amp,
+    Pipe,
+    Caret,
+    Shl,
+    Shr,
+    ShrU,
+}
+
+/// Binary operators.
+#[derive(Clone, Debug, Copy, PartialEq, Eq)]
+pub enum BinOp {
+    Or,
+    And,
+    BitOr,
+    BitXor,
+    BitAnd,
+    EqEq,
+    EqEqEq,
+    BangEq,
+    BangEqEq,
+    Lt,
+    LtEq,
+    Gt,
+    GtEq,
+    Shl,
+    Shr,
+    ShrU,
+    Add,
+    Sub,
+    Mul,
+    Div,
+    Mod,
+    In,
+}
+
+/// Unary operators (prefix, plus postfix `++`/`--`).
+#[derive(Clone, Debug, Copy, PartialEq, Eq)]
+pub enum UnOp {
+    Neg,
+    Plus,
+    Not,
+    BitNot,
+    Typeof,
+    PreInc,
+    PreDec,
+    PostInc,
+    PostDec,
+}

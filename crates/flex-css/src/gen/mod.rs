@@ -1,0 +1,55 @@
+//! CSS codegen: hand-rolled ActionScript emitters ported from the four
+//! `flex2.compiler.css` Velocity templates (`StyleDef.vm`, `StyleModule.vm`,
+//! `StyleLibrary.vm`, `FontFaceRules.vm`).
+//!
+//! Decision record: `docs/workflow/spike-templates.md` — hand-rolled emitters
+//! over typed IR structs, no template engine. Each emitter owns its bytes via
+//! explicit `Emitter` calls; Velocity's incidental blank lines are **not**
+//! reproduced, only the semantic content and statement order.
+//!
+//! Java mapping: `StyleModule.extractStyles` grouping is reused through
+//! [`crate::group_by_subject`]; [`build_style_defs`] turns those buckets into
+//! [`StyleDefIr`]s (Flex 4 advanced vs Flex 3 legacy shapes mirror the two
+//! `StyleDef` constructors); `StyleDef.extractProperties` becomes
+//! dehyphenized [`StylePropIr`]s with `*Effect` splitting;
+//! `ClassReference("…")` values become [`ImportIr`]s; `Embed(…)` values become
+//! [`EmbedIr`]s (`AtEmbed` parity, first-seen order).
+//!
+//! Deliberate deviations from `mxmlc` output:
+//!
+//! - Property order is first-seen insertion order; Java iterates a `HashMap`
+//!   (`StyleDeclarationBlock.properties`), so repeated compiles of the same
+//!   input can order properties differently there. Ours is deterministic.
+//! - Import order is first-seen; Java collects into a `HashSet` (unspecified).
+//! - `@Embed` attribute order follows the CSS argument order; Java iterates a
+//!   `HashMap` (unspecified).
+//! - `AtEmbed` prop names are positional (`_embed_css_{n}` in first-seen
+//!   order); Java mangles source+values into the name. The `[Embed(…)]`
+//!   attribute payloads carry the same keys/values.
+//! - Namespace-qualified type selectors (`mx|Button`) emit with the local
+//!   type name (`Button`); Java resolves through `NameMappings` to a
+//!   qualified ActionScript class name, which needs the compiler's namespace
+//!   table (out of scope for this crate).
+//! - `embedText` line mappings are recorded as [`LineMapping`]s (permanent vs
+//!   compile-only chosen at the call site, per spike-templates rule (b)).
+//!   Only `StyleModule.vm` / `StyleLibrary.vm` use `embedText`; `StyleDef.vm`
+//!   interpolates values without mappings, as in the template.
+
+mod def_class;
+mod defs;
+mod embeds;
+mod emit;
+mod ir;
+mod library;
+mod module;
+
+pub use def_class::emit_style_def_class;
+pub use defs::build_style_defs;
+pub use embeds::{collect_embeds, collect_imports, font_face_embeds};
+pub use emit::{CodegenOptions, EmitOutput, LineMapping};
+pub use ir::{
+    create_type_name, dehyphenize, escape_media_list, AdvancedDeclIr, DeclBlockIr, EmbedIr,
+    ImportIr, SelectorNodeIr, StyleDefIr, StylePropIr,
+};
+pub use library::{emit_font_face_rules, emit_style_library};
+pub use module::emit_style_module;

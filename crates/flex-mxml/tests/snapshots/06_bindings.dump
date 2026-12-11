@@ -1,0 +1,14 @@
+Document
+  Application(s:Application ns="library://ns.adobe.com/flex/spark")
+    Binding(source="nameInput.text" destination="echo.text")
+    Script(text="\n        private var config:XML = <item label=\"hi\"/>;\n        private function total():String { return \"total\"; }\n    ")
+    Declarations
+      Array(id="users")
+        String(text="ada")
+        String(text="bea")
+    Component(s:TextInput ns="library://ns.adobe.com/flex/spark" id="nameInput")
+    Component(s:Label ns="library://ns.adobe.com/flex/spark" id="msg" text="{nameInput.text}")
+    Component(s:Label ns="library://ns.adobe.com/flex/spark" id="city" text="{users[0]}")
+    Component(s:Label ns="library://ns.adobe.com/flex/spark" id="totalLabel" text="{total()}")
+    Component(s:Label ns="library://ns.adobe.com/flex/spark" id="xmllabel" text="{config.@label}")
+    Component(s:Label ns="library://ns.adobe.com/flex/spark" id="echo")

@@ -1,0 +1,190 @@
+//! Semantics: Collection: packages, imports, blocks, classes.
+
+use super::core::{is_external, split_dotted, ClassCtx, ImportUse, Resolver, UseKind};
+use super::symbols::{BindingKind, ItemInfo, PackageSymbols, ScopeId, ScopeKind, WildcardImport};
+use super::util::{accessor_name, qualify};
+use crate::ast::{ClassDef, Import, Package, PackageItem, Stmt};
+use std::collections::HashMap;
+
+impl Resolver {
+    // ---------- collection ----------
+
+    pub(crate) fn collect_package(&mut self, file: usize, file_scope: ScopeId, pkg: &Package) {
+        let name = pkg.name.clone().unwrap_or_default();
+        self.packages
+            .entry(name.clone())
+            .or_insert_with(|| PackageSymbols {
+                name: name.clone(),
+                ..Default::default()
+            });
+        let pkg_scope = self.push_scope(ScopeKind::Package, file_scope, Some(name.clone()));
+        // Mirror package member names into the file scope so script-level
+        // code (`Test.run()`) sees them.
+        for item in &pkg.items {
+            let PackageItem::Stmt(stmt) = item else {
+                continue;
+            };
+            match stmt.as_ref() {
+                Stmt::Class(c) => {
+                    self.bind(file_scope, &c.name, BindingKind::Class, c.span);
+                }
+                Stmt::Interface(i) => {
+                    self.bind(file_scope, &i.name, BindingKind::Interface, i.span);
+                }
+                Stmt::NamespaceDef { name, span, .. } => {
+                    self.bind(file_scope, name, BindingKind::Namespace, *span);
+                }
+                _ => {}
+            }
+        }
+        for item in &pkg.items {
+            match item {
+                PackageItem::Import(import) => {
+                    self.collect_import(file, pkg_scope, import);
+                }
+                PackageItem::Stmt(stmt) => self.collect_stmt(file, pkg_scope, stmt),
+            }
+        }
+        let _ = name;
+    }
+
+    pub(crate) fn collect_import(&mut self, file: usize, scope: ScopeId, import: &Import) {
+        let wildcard = import.path.ends_with(".*");
+        self.imports.push(ImportUse {
+            path: import.path.clone(),
+            wildcard,
+            dot: import.last_dot,
+            span: import.span,
+            file,
+        });
+        if wildcard {
+            let package = import.path.trim_end_matches(".*").to_string();
+            self.scopes[scope.0].wildcards.push(WildcardImport {
+                package,
+                external: is_external(&import.path),
+            });
+        } else if let Some((_, last)) = split_dotted(&import.path) {
+            self.bind(
+                scope,
+                last,
+                BindingKind::Import {
+                    path: import.path.clone(),
+                    external: is_external(&import.path),
+                },
+                import.span,
+            );
+        } else {
+            // `import Foo;` (top-level name).
+            self.bind(
+                scope,
+                &import.path,
+                BindingKind::Import {
+                    path: import.path.clone(),
+                    external: false,
+                },
+                import.span,
+            );
+        }
+    }
+
+    pub(crate) fn collect_block(&mut self, file: usize, scope: ScopeId, stmts: &[Stmt]) {
+        for stmt in stmts {
+            self.collect_stmt(file, scope, stmt);
+        }
+    }
+
+    pub(crate) fn collect_class(&mut self, file: usize, scope: ScopeId, c: &ClassDef) {
+        let target = self.hoist_scope(scope);
+        self.bind(target, &c.name, BindingKind::Class, c.span);
+        self.enclosing.push(ClassCtx {
+            name: c.name.clone(),
+        });
+        if let Some(base) = &c.base {
+            self.collect_type(file, scope, base, UseKind::Base);
+        }
+        for i in &c.interfaces {
+            self.collect_type(file, scope, i, UseKind::Base);
+        }
+        let class_scope = self.push_scope(ScopeKind::Class, scope, None);
+        self.scopes[class_scope.0].class_name = Some(c.name.clone());
+        // Member names first (so method bodies see later fields).
+        for m in &c.members {
+            match m {
+                Stmt::Var(v) => {
+                    for b in &v.bindings {
+                        let kind = if v.is_const {
+                            BindingKind::Const
+                        } else {
+                            BindingKind::Var
+                        };
+                        self.bind(class_scope, &b.name, kind, v.span);
+                    }
+                }
+                Stmt::Function(f) => {
+                    if let Some(name) = accessor_name(f) {
+                        self.bind(class_scope, &name, BindingKind::Function, f.span);
+                    }
+                }
+                Stmt::Class(nested) => {
+                    self.bind(class_scope, &nested.name, BindingKind::Class, nested.span);
+                }
+                Stmt::Interface(nested) => {
+                    self.bind(
+                        class_scope,
+                        &nested.name,
+                        BindingKind::Interface,
+                        nested.span,
+                    );
+                }
+                Stmt::NamespaceDef { name, span, .. } => {
+                    self.bind(class_scope, name, BindingKind::Namespace, *span);
+                }
+                _ => {}
+            }
+        }
+        if let Some(pkg) = self.scopes[scope.0].package.clone() {
+            let mut members = HashMap::new();
+            for m in &c.members {
+                match m {
+                    Stmt::Var(v) => {
+                        for b in &v.bindings {
+                            members.insert(b.name.clone(), v.span);
+                        }
+                    }
+                    Stmt::Function(f) => {
+                        if let Some(name) = accessor_name(f) {
+                            members.insert(name, f.span);
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            if let Some(symbols) = self.packages.get_mut(&pkg) {
+                symbols.classes.insert(
+                    c.name.clone(),
+                    ItemInfo {
+                        fqname: qualify(Some(&pkg), &c.name),
+                        file,
+                        base: c.base.as_ref().map(crate::ast::TypeExpression::qualified),
+                        interfaces: c
+                            .interfaces
+                            .iter()
+                            .map(crate::ast::TypeExpression::qualified)
+                            .collect(),
+                        bases: Vec::new(),
+                        members,
+                        is_namespace: false,
+                        span: c.span,
+                    },
+                );
+            }
+        }
+        // Bodies.
+        for m in &c.members {
+            self.collect_stmt(file, class_scope, m);
+        }
+        self.enclosing.pop();
+        // Getter/setter type agreement (reference `kError_AccessorTypesMustMatch`).
+        self.check_class_accessors(file, &c.members);
+    }
+}

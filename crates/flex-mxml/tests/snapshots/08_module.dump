@@ -1,0 +1,4 @@
+Document
+  Application(mx:Module ns="library://ns.adobe.com/flex/mx")
+    Component(mx:Button ns="library://ns.adobe.com/flex/mx" id="ok" label="OK")
+    Component(mx:Label ns="library://ns.adobe.com/flex/mx" id="msg" text="Module says hi")

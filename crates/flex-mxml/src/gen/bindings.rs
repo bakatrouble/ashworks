@@ -1,0 +1,123 @@
+//! Data bindings: setup prologue plus `emitBindingsSetup`.
+//!
+//! Two shapes (`ClassDefLib.vm`): the 5-argument
+//! `new Binding(this, null, null, "dest", "source")` for bare document
+//! sources, and the function form (source- and destination-type-directed
+//! like `getDestinationTypeName`) otherwise. Watcher trees live in the
+//! companion `_WatcherSetupUtil` file the reference also emits; the main
+//! file only wires `_watcherSetupUtil` (that companion is not emitted
+//! yet — tracked in `spike-mxml-gen.md`).
+
+use super::names::binding_dest_type;
+use super::{Codegen, Emitter};
+
+impl Codegen<'_> {
+    /// `emitBindingInitializers` (`ClassDefLib.vm`): constructor prologue
+    /// wiring the `Binding` array through the generated watcher setup
+    /// utility. The `getDefinitionByName` string uses the reference
+    /// companion name (`_ClassWatcherSetupUtil`, as `ClassDef.vm` emits
+    /// and `mxmlc -keep` materializes).
+    pub(crate) fn emit_binding_initializers(&mut self, e: &mut Emitter) {
+        let setup_fn = format!("_{}_bindingsSetup", self.opts.class_name);
+        e.push_line(&format!("        var bindings:Array = {setup_fn}();"));
+        e.push_line("        var watchers:Array = [];");
+        e.push_blank();
+        e.push_line("        var target:Object = this;");
+        e.push_blank();
+        e.push_line("        if (_watcherSetupUtil == null)");
+        e.push_line("        {");
+        e.push_line(&format!(
+            "            var watcherSetupUtilClass:Object = getDefinitionByName(\"_{}WatcherSetupUtil\");",
+            self.opts.class_name
+        ));
+        e.push_line("            watcherSetupUtilClass[\"init\"](null);");
+        e.push_line("        }");
+        e.push_blank();
+        e.push_line("        _watcherSetupUtil.setup(this,");
+        e.push_line(
+            "                    function(propertyName:String):* { return target[propertyName]; },",
+        );
+        e.push_line(&format!(
+            "                    function(propertyName:String):* {{ return {}[propertyName]; }},",
+            self.opts.class_name
+        ));
+        e.push_line("                    bindings,");
+        e.push_line("                    watchers);");
+        e.push_blank();
+        e.push_line("        mx_internal::_bindings = mx_internal::_bindings.concat(bindings);");
+        e.push_line("        mx_internal::_watchers = mx_internal::_watchers.concat(watchers);");
+        e.push_blank();
+        e.push_blank();
+    }
+
+    /// `_<Class>_bindingsSetup` (`emitBindingsSetup`): one
+    /// `mx.binding.Binding` per collected binding. Bare document sources
+    /// take the 5-argument form; everything else takes the function form
+    /// with the destination-type-directed source (the destination setter
+    /// is `null` throughout the corpus — an explicit setter only
+    /// appears for style/`ObjectProxy`/non-public destinations, which
+    /// need the builder type table to detect).
+    pub(crate) fn emit_bindings_setup(&mut self, e: &mut Emitter) {
+        let class_name = self.opts.class_name.clone();
+        e.push_line(&format!(
+            "    private function _{class_name}_bindingsSetup():Array"
+        ));
+        e.push_line("    {");
+        e.push_line("        var result:Array = [];");
+        e.push_blank();
+        for (i, b) in self.bindings.clone().iter().enumerate() {
+            let dest_prop = b.dest.rsplit('.').next().unwrap_or(&b.dest).to_string();
+            let dest_ty = binding_dest_type(&dest_prop);
+            e.push_line(&format!(
+                "        result[{i}] = new mx.binding.Binding(this,"
+            ));
+            if !b.explicit_setter && Self::binding_is_simple(&b.source) {
+                e.push_line("            null,");
+                e.push_line("            null,");
+                e.push_line(&format!("            \"{}\"", b.dest));
+                e.push_line(&format!("            , \"{}\");", b.source));
+            } else {
+                if dest_ty == "String" {
+                    e.push_line(&format!("            function():{dest_ty}"));
+                    e.push_line("            {");
+                    e.push_line(&format!("                var result:* = ({});", b.source));
+                    e.push_line(
+                        "                return (result == undefined ? null : String(result));",
+                    );
+                } else {
+                    e.push_line(&format!("            function():{dest_ty}"));
+                    e.push_line("            {");
+                    e.push_blank();
+                    e.push_line(&format!("                return ({});", b.source));
+                }
+                e.push_line("            },");
+                e.push_line("            null,");
+                e.push_line(&format!("            \"{}\"", b.dest));
+                e.push_line("            );");
+            }
+            e.push_blank();
+        }
+        e.push_blank();
+        e.push_line("        return result;");
+        e.push_line("    }");
+    }
+}
+
+impl Codegen<'_> {
+    /// `<Class>_bindingExprs`: direct destination assignments, mirroring
+    /// the reference's initial-execution function. Only emitted when
+    /// `fx:Binding` tags exist (`hasBindingTags`); the reference skips
+    /// it for attribute-only bindings.
+    pub(crate) fn emit_binding_exprs(&mut self, e: &mut Emitter) {
+        let class_name = self.opts.class_name.clone();
+        e.push_blank();
+        e.push_line(&format!(
+            "    private function {class_name}_bindingExprs():void"
+        ));
+        e.push_line("    {");
+        for b in &self.bindings {
+            e.push_line(&format!("        {} = {};", b.dest, b.source));
+        }
+        e.push_line("    }");
+    }
+}

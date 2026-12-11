@@ -1,0 +1,218 @@
+//! Semantics: Scope machinery: push, bind, narrow, look up.
+
+use super::core::Resolver;
+use super::deps::DefinitionCatalog;
+use super::symbols::{Binding, BindingKind, Scope, ScopeId, ScopeKind};
+use super::util::package_has;
+use crate::ast::{Expr, ExprKind, TypeExpression};
+use crate::lexer::Span;
+use crate::type_lattice::is_any;
+use std::collections::HashMap;
+
+impl Resolver {
+    // ---------- scopes ----------
+
+    pub(crate) fn push_scope(
+        &mut self,
+        kind: ScopeKind,
+        parent: ScopeId,
+        package: Option<String>,
+    ) -> ScopeId {
+        let package = package.or_else(|| self.scopes[parent.0].package.clone());
+        let id = ScopeId(self.scopes.len());
+        self.scopes.push(Scope {
+            kind,
+            parent: Some(parent),
+            package,
+            names: HashMap::new(),
+            wildcards: Vec::new(),
+            class_name: None,
+        });
+        id
+    }
+
+    /// Nearest enclosing file scope (implicit sloppy-mode globals live
+    /// there); falls back to the global scope.
+    pub(crate) fn file_scope_of(&self, mut scope: ScopeId) -> ScopeId {
+        loop {
+            if self.scopes[scope.0].kind == ScopeKind::File {
+                return scope;
+            }
+            if let Some(parent) = self.scopes[scope.0].parent {
+                scope = parent;
+            } else {
+                return scope;
+            }
+        }
+    }
+
+    /// Nearest scope that bindings hoist to (past `with` only — blocks
+    /// introduce no scope, mirroring function-scoped `var`).
+    pub(crate) fn hoist_scope(&self, mut scope: ScopeId) -> ScopeId {
+        while self.scopes[scope.0].kind == ScopeKind::With {
+            if let Some(parent) = self.scopes[scope.0].parent {
+                scope = parent;
+            } else {
+                break;
+            }
+        }
+        scope
+    }
+
+    pub(crate) fn bind(&mut self, scope: ScopeId, name: &str, kind: BindingKind, span: Span) {
+        self.scopes[scope.0]
+            .names
+            .insert(name.to_string(), Binding { kind, span });
+    }
+
+    /// Record a declared type for a `var`/`const`/`param`/`catch` binding.
+    /// A declaration resets the flow type: annotations always win over
+    /// narrowing. `None` (or `*`) records `*`.
+    pub(crate) fn record_decl(
+        &mut self,
+        file: usize,
+        scope: ScopeId,
+        name: &str,
+        ty: Option<&TypeExpression>,
+    ) {
+        let printed = ty.map_or_else(|| "*".to_string(), |t| t.base.clone());
+        let key = (scope, name.to_string());
+        if !self.decl_types.contains_key(&key) {
+            self.var_order.push((file, scope, name.to_string()));
+        }
+        self.decl_types.insert(key.clone(), printed.clone());
+        self.flow_types.insert(key, printed);
+    }
+
+    /// Narrow the flow type of `name` (visible from `scope`) to `inferred`
+    /// when the declaration is absent or `*`; a declared annotation wins.
+    /// An unknown (`None`) value resets narrowing back to the declaration.
+    pub(crate) fn narrow_flow(&mut self, scope: ScopeId, name: &str, inferred: Option<String>) {
+        let Some((bscope, _)) = self.binding_scope_of(scope, name) else {
+            return;
+        };
+        let key = (bscope, name.to_string());
+        let declared = self
+            .decl_types
+            .get(&key)
+            .cloned()
+            .unwrap_or_else(|| "*".to_string());
+        if !is_any(&declared) {
+            self.flow_types.insert(key, declared);
+            return;
+        }
+        self.flow_types
+            .insert(key, inferred.unwrap_or_else(|| "*".to_string()));
+    }
+
+    /// Innermost scope (from `scope` outward) binding `name`, with its kind.
+    pub(crate) fn binding_scope_of(
+        &self,
+        mut scope: ScopeId,
+        name: &str,
+    ) -> Option<(ScopeId, BindingKind)> {
+        loop {
+            let s = &self.scopes[scope.0];
+            if let Some(binding) = s.names.get(name) {
+                return Some((scope, binding.kind.clone()));
+            }
+            scope = s.parent?;
+        }
+    }
+
+    /// Call-slot resolution for `BareCall` (and `NewCall`): like
+    /// [`Self::resolve_name`] but bindings from
+    /// imports that resolve nowhere are ignored (a broken import contributes
+    /// no call slot — mirroring `ConstantEvaluator`, where the slot lookup
+    /// fails and `kError_Strict_PlainUndefinedMethod` fires). All other
+    /// bindings (locals, members, builtins, resolving imports, external
+    /// wildcards) count. `with` bodies still resolve everything. The
+    /// shared `catalog` lets staged-sibling and SWC definitions count as
+    /// resolving imports and wildcard hits.
+    pub(crate) fn resolve_for_call(
+        &self,
+        mut scope: ScopeId,
+        name: &str,
+        catalog: Option<&dyn DefinitionCatalog>,
+    ) -> bool {
+        loop {
+            let s = &self.scopes[scope.0];
+            if s.kind == ScopeKind::With {
+                return true;
+            }
+            if let Some(binding) = s.names.get(name) {
+                match &binding.kind {
+                    BindingKind::Import { path, .. } => {
+                        if self.import_ok(path, path.ends_with(".*"), catalog) {
+                            return true;
+                        }
+                        // Broken import: fall through to wildcards/parents.
+                    }
+                    _ => return true,
+                }
+            }
+            for w in &s.wildcards {
+                if w.external {
+                    return true;
+                }
+                if self
+                    .packages
+                    .get(&w.package)
+                    .is_some_and(|p| package_has(p, name))
+                {
+                    return true;
+                }
+                if catalog.is_some_and(|c| c.has_definition(&format!("{}.{}", w.package, name))) {
+                    return true;
+                }
+            }
+            if let Some(parent) = s.parent {
+                scope = parent;
+            } else {
+                return false;
+            }
+        }
+    }
+
+    /// Nearest enclosing class name for `scope`, or `None` outside classes
+    /// (script-level code has no instance chain to walk).
+    pub(crate) fn enclosing_class(&self, mut scope: ScopeId) -> Option<String> {
+        loop {
+            let current = &self.scopes[scope.0];
+            if current.kind == ScopeKind::Class {
+                return current.class_name.clone();
+            }
+            scope = current.parent?;
+        }
+    }
+
+    /// Declared-or-narrowed static type of `name` visible from `scope`
+    /// (`*` when absent/dynamic).
+    pub(crate) fn static_type_of(&self, scope: ScopeId, name: &str) -> String {
+        let Some((bscope, _)) = self.binding_scope_of(scope, name) else {
+            return "*".to_string();
+        };
+        self.flow_types
+            .get(&(bscope, name.to_string()))
+            .or_else(|| self.decl_types.get(&(bscope, name.to_string())))
+            .cloned()
+            .unwrap_or_else(|| "*".to_string())
+    }
+
+    /// Infer the produced type of a value expression for flow narrowing:
+    /// `new C(…)` yields `C`, a typed local yields its type, anything else
+    /// is unknown (`None` — resets narrowing).
+    pub(crate) fn infer_value_type(&self, scope: ScopeId, expr: &Expr) -> Option<String> {
+        match &expr.kind {
+            ExprKind::New { callee, .. } => match &callee.kind {
+                ExprKind::Ident(name) => Some(name.clone()),
+                _ => None,
+            },
+            ExprKind::Ident(name) => {
+                let t = self.static_type_of(scope, name);
+                (!is_any(&t)).then_some(t)
+            }
+            _ => None,
+        }
+    }
+}

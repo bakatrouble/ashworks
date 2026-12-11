@@ -1,0 +1,84 @@
+//! `flex_as3::codegen` declaration builders (public API only).
+
+use flex_as3::codegen::*;
+
+fn parses_as_member(decl: &str) {
+    let src = format!("package __R {{ class __C {{ {decl} }} }}");
+    asc_frontend::parser::parse(&src)
+        .unwrap_or_else(|e| panic!("decl does not parse: {decl}\n{e}"));
+}
+
+#[test]
+fn dispatcher_decls_parse() {
+    parses_as_member(&dispatcher_var(false));
+    parses_as_member(&dispatcher_var(true));
+    parses_as_member(&static_dispatcher_getter());
+    for decl in dispatcher_methods(false) {
+        parses_as_member(&decl);
+    }
+    for decl in dispatcher_methods(true) {
+        parses_as_member(&decl);
+    }
+}
+
+#[test]
+fn bindable_accessor_decls_parse() {
+    parses_as_member(&bindable_getter("title", "String", "_title", false));
+    parses_as_member(&bindable_setter("title", "String", "_title", false));
+    parses_as_member(&bindable_getter("count", "int", "_count", true));
+    parses_as_member(&bindable_setter("count", "int", "_count", true));
+}
+
+#[test]
+fn misc_decls_parse() {
+    parses_as_member(&host_component_var("com.example.Foo"));
+    parses_as_member(&skin_parts_var("labelDisplay: true"));
+    parses_as_member(&skin_parts_getter());
+    parses_as_member(&managed_getter("name", "String", "_name"));
+    parses_as_member(&managed_setter(
+        "manager",
+        "Employee",
+        "_manager",
+        flex_as3::managed::ManagedMode::Assoc,
+        false,
+    ));
+    parses_as_member(&managed_setter(
+        "uid",
+        "String",
+        "_uid",
+        flex_as3::managed::ManagedMode::Hier,
+        false,
+    ));
+    parses_as_member(&embed_ctor("App_icon"));
+}
+
+#[test]
+fn setup_util_source_parses() {
+    let plans = vec![flex_as3::databinding::BindingPlan {
+        binding_id: 0,
+        source: "user.name".into(),
+        steps: vec![
+            flex_as3::databinding::WatcherStep::Property("user".into()),
+            flex_as3::databinding::WatcherStep::Property("name".into()),
+        ],
+        commit_events: vec!["propertyChange".into()],
+    }];
+    let src = setup_util_source("com.example", "Doc_watcherSetupUtil", &plans);
+    asc_frontend::parser::parse(&src).expect("setup util parses");
+}
+
+#[test]
+fn generated_bodies_carry_real_dispatch() {
+    let setter = bindable_setter("title", "String", "_title", false);
+    assert!(setter.contains("oldValue"), "{setter}");
+    assert!(setter.contains("PropertyChangeEvent"), "{setter}");
+    let managed = managed_setter(
+        "manager",
+        "Employee",
+        "_manager",
+        flex_as3::managed::ManagedMode::Assoc,
+        false,
+    );
+    assert!(managed.contains("Managed.setProperty"), "{managed}");
+    assert!(managed.contains("oldValue"), "{managed}");
+}

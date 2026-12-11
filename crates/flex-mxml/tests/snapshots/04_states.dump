@@ -1,0 +1,7 @@
+Document
+  Application(s:Application ns="library://ns.adobe.com/flex/spark")
+    Component(s:states ns="library://ns.adobe.com/flex/spark")
+      State(name="home")
+      State(name="detail")
+    Component(s:Button ns="library://ns.adobe.com/flex/spark" id="go" label="Go" includeIn="detail")
+    Component(s:Button ns="library://ns.adobe.com/flex/spark" id="back" label="Back" excludeFrom="home")

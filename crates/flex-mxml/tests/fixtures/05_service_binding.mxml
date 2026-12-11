@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<mx:Application xmlns:fx="http://ns.adobe.com/mxml/2009"
+                xmlns:mx="library://ns.adobe.com/flex/mx">
+    <fx:Binding source="nameInput.text" destination="msg.text"/>
+    <fx:Declarations>
+        <mx:HTTPService id="svc" url="http://example.com/data">
+            <mx:request>
+                <q>flex</q>
+                <page>1</page>
+            </mx:request>
+        </mx:HTTPService>
+    </fx:Declarations>
+    <mx:TextInput id="nameInput"/>
+    <mx:Label id="msg"/>
+    <mx:Button id="go" label="Go"/>
+</mx:Application>

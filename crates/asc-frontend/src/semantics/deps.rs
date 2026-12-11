@@ -1,0 +1,285 @@
+//! Semantics: Dependency queries and the definition-catalog boundary.
+
+use super::core::{is_external, split_dotted, Resolver, Use, UseKind};
+use super::symbols::{BindingKind, ScopeId, ScopeKind};
+use super::util::package_has;
+use std::collections::HashSet;
+
+/// Per-use dependency kind, mirroring `SwcDependencySet`
+/// (`INHERITANCE`/`NAMESPACE`/`SIGNATURE`/`EXPRESSION` = `i`/`n`/`s`/`e`)
+/// and `CompilationUnit.{inheritance,namespaces,types,expressions}`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum DepKind {
+    /// `extends` / `implements` (`unit.inheritance`, catalog `i`).
+    Inheritance,
+    /// `ns::` qualifiers (`unit.namespaces`, catalog `n`).
+    Namespace,
+    /// Type positions: annotations, `as`/`is`/`instanceof`, `Vector.<T>`
+    /// (`unit.types`, catalog `s`).
+    Signature,
+    /// Value positions: loads and calls (`unit.expressions`, catalog `e`).
+    Expression,
+}
+
+impl DepKind {
+    /// Catalog `type` code (`i`/`n`/`s`/`e`, as in `catalog.xml`).
+    #[must_use]
+    pub fn code(self) -> &'static str {
+        match self {
+            DepKind::Inheritance => "i",
+            DepKind::Namespace => "n",
+            DepKind::Signature => "s",
+            DepKind::Expression => "e",
+        }
+    }
+
+    /// Inverse of [`DepKind::code`].
+    #[must_use]
+    pub fn from_code(code: &str) -> Option<Self> {
+        match code {
+            "i" => Some(DepKind::Inheritance),
+            "n" => Some(DepKind::Namespace),
+            "s" => Some(DepKind::Signature),
+            "e" => Some(DepKind::Expression),
+            _ => None,
+        }
+    }
+
+    pub(crate) fn for_use(kind: UseKind) -> Self {
+        match kind {
+            UseKind::Base => DepKind::Inheritance,
+            UseKind::Qualifier | UseKind::UseDirective => DepKind::Namespace,
+            UseKind::Type => DepKind::Signature,
+            UseKind::Load | UseKind::BareCall | UseKind::NewCall | UseKind::MethodCall => {
+                DepKind::Expression
+            }
+        }
+    }
+}
+
+/// One actually-referenced definition: the QName the use resolves to
+/// (dotted, `mx.controls.Button`) plus the use kind that referenced it.
+/// Wildcard import specs (`mx.controls.*`) are never emitted — only the
+/// names actually used.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct Dependency {
+    pub qname: String,
+    pub kind: DepKind,
+}
+
+/// External definition source for name resolution (SWC catalog, driver
+/// symbol table). Trait boundary: this crate never reads SWC or driver
+/// tables directly; the adapter path implements this over the seeded
+/// `SymbolTable` (which already holds every SWC definition in both folds).
+pub trait DefinitionCatalog {
+    /// `true` when `qname` names a known definition. Implementors accept
+    /// both `a.b.C` and `a.b:C` folds.
+    fn has_definition(&self, qname: &str) -> bool;
+
+    /// `true` when `package` names a known package (for `a.b.*` wildcard
+    /// imports). Defaults to `false` so existing implementors (the driver
+    /// `SymbolCatalog`) keep working untouched; the shared cross-unit
+    /// table ([`crate::typed::SharedTables`]) overrides it.
+    fn has_package(&self, _package: &str) -> bool {
+        false
+    }
+}
+
+impl DefinitionCatalog for () {
+    fn has_definition(&self, _qname: &str) -> bool {
+        false
+    }
+}
+
+#[allow(
+    clippy::implicit_hasher,
+    reason = "test-only catalog over HashSet<String>; the hasher is irrelevant"
+)]
+impl DefinitionCatalog for HashSet<String> {
+    fn has_definition(&self, qname: &str) -> bool {
+        if self.contains(qname) {
+            return true;
+        }
+        let dotted = qname.replace(':', ".");
+        if self.contains(&dotted) {
+            return true;
+        }
+        if let Some(i) = dotted.rfind('.') {
+            let mut colon = dotted.clone();
+            colon.replace_range(i..=i, ":");
+            if self.contains(&colon) {
+                return true;
+            }
+        }
+        false
+    }
+}
+
+/// Dotted normal form for dependency QNames (`:` → `.`).
+pub(crate) fn normalize_qname(qname: &str) -> String {
+    qname.replace(':', ".")
+}
+
+impl Resolver {
+    #[must_use]
+    pub fn referenced_definitions(
+        &self,
+        catalog: Option<&dyn DefinitionCatalog>,
+    ) -> Vec<Dependency> {
+        let mut out = Vec::new();
+        let mut seen = HashSet::new();
+        for use_ in &self.uses {
+            let Some((qname, kind)) = self.resolve_use_qname(use_, catalog) else {
+                continue;
+            };
+            if seen.insert(qname.clone()) {
+                out.push(Dependency { qname, kind });
+            }
+        }
+        out
+    }
+
+    pub(crate) fn resolve_use_qname(
+        &self,
+        use_: &Use,
+        catalog: Option<&dyn DefinitionCatalog>,
+    ) -> Option<(String, DepKind)> {
+        if use_.kind == UseKind::MethodCall {
+            return None;
+        }
+        let kind = DepKind::for_use(use_.kind);
+        let qname = if use_.path.contains('.') || use_.path.contains(':') {
+            self.resolve_dotted(&use_.path, catalog)
+        } else {
+            self.resolve_bare(&use_.path, use_.scope, catalog)
+        }?;
+        Some((qname, kind))
+    }
+
+    /// Resolve a bare name to its definition QName, or `None` for locals,
+    /// builtins, dynamic bodies, and unresolvable names.
+    ///
+    /// Bindings win over wildcards at any level (so the `trace` builtin
+    /// beats `mx.controls.*`); wildcards apply innermost-first only when
+    /// no scope binds the name.
+    pub(crate) fn resolve_bare(
+        &self,
+        name: &str,
+        scope: ScopeId,
+        catalog: Option<&dyn DefinitionCatalog>,
+    ) -> Option<String> {
+        let package = self.scopes[scope.0].package.clone();
+        // 1. Scope bindings, innermost first (explicit imports included).
+        let mut wildcards: Vec<String> = Vec::new();
+        let mut current = scope;
+        loop {
+            let scoped = &self.scopes[current.0];
+            if scoped.kind == ScopeKind::With {
+                return None;
+            }
+            if let Some(binding) = scoped.names.get(name) {
+                match &binding.kind {
+                    BindingKind::Import { path, .. } => {
+                        let candidate = normalize_qname(path);
+                        return self
+                            .candidate_known(&candidate, catalog)
+                            .then_some(candidate);
+                    }
+                    _ => return None,
+                }
+            }
+            for wildcard in &scoped.wildcards {
+                if !wildcards.contains(&wildcard.package) {
+                    wildcards.push(wildcard.package.clone());
+                }
+            }
+            if let Some(parent) = scoped.parent {
+                current = parent;
+            } else {
+                break;
+            }
+        }
+        // 2. Wildcards, innermost first.
+        for pkg in &wildcards {
+            let candidate = format!("{pkg}.{name}");
+            if self.candidate_known(&candidate, catalog) {
+                return Some(candidate);
+            }
+        }
+        // 3. Same-package sibling (another file): only when known — a
+        // same-file sibling would have been a scope binding above.
+        if let Some(pkg) = package {
+            if !pkg.is_empty() {
+                let candidate = format!("{pkg}.{name}");
+                if self.candidate_known(&candidate, catalog) {
+                    return Some(candidate);
+                }
+            }
+        }
+        None
+    }
+
+    /// Resolve a dotted (`a.b.C`, possibly colon-form) path.
+    pub(crate) fn resolve_dotted(
+        &self,
+        path: &str,
+        catalog: Option<&dyn DefinitionCatalog>,
+    ) -> Option<String> {
+        let base = path.split(".<").next().unwrap_or(path);
+        let candidate = normalize_qname(base);
+        if self.candidate_known(&candidate, catalog) {
+            return Some(candidate);
+        }
+        None
+    }
+
+    /// `true` when `candidate` (dotted) names a definition visible here:
+    /// external prefix, local package table, or the SWC/sibling catalog.
+    /// Bare top-level names never count (dynamic, like `import Foo;`).
+    pub(crate) fn candidate_known(
+        &self,
+        candidate: &str,
+        catalog: Option<&dyn DefinitionCatalog>,
+    ) -> bool {
+        if candidate.contains('.') || candidate.contains(':') {
+            if is_external(candidate) {
+                return true;
+            }
+            if let Some((pkg, item)) = split_dotted(candidate) {
+                if self
+                    .packages
+                    .get(pkg)
+                    .is_some_and(|symbols| package_has(symbols, item))
+                {
+                    return true;
+                }
+            }
+            if catalog.is_some_and(|known| known.has_definition(candidate)) {
+                return true;
+            }
+        }
+        false
+    }
+
+    /// Bare single-segment names with no visible binding in their scope
+    /// (locals, params, imports, builtins, same-file declarations all bind;
+    /// `with`/filter bodies bind nothing). The staging layer probes these
+    /// against the source path: an unbound `NSHelp` may be a sibling file
+    /// (`NSHelp.as`), while a bound name never names one. Dotted paths are
+    /// out of scope here (the staging scanner reads those off the tree).
+    #[must_use]
+    pub fn unbound_bare_names(&self) -> Vec<String> {
+        let mut out = Vec::new();
+        for use_ in &self.uses {
+            if use_.path.contains('.') || use_.path.contains(':') {
+                continue;
+            }
+            if self.binding_scope_of(use_.scope, &use_.path).is_none()
+                && !out.iter().any(|name| name == &use_.path)
+            {
+                out.push(use_.path.clone());
+            }
+        }
+        out
+    }
+}

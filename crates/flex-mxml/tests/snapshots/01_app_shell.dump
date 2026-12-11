@@ -1,0 +1,4 @@
+Document
+  Application(s:Application ns="library://ns.adobe.com/flex/spark" creationComplete="init()")
+    Component(s:Button ns="library://ns.adobe.com/flex/spark" id="ok" label="OK")
+    Component(s:Label ns="library://ns.adobe.com/flex/spark" id="msg" text="Hello")

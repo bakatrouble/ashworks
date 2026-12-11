@@ -1,0 +1,6 @@
+Document
+  Application(s:Application ns="library://ns.adobe.com/flex/spark")
+    Style(text="\n        @namespace s \"library://ns.adobe.com/flex/spark\";\n        s|Button { color: #ff0000; fontSize: 12; }\n        s|Label { color: #000000; }\n    ")
+    Style(source="extra.css" text="")
+    Component(s:Button ns="library://ns.adobe.com/flex/spark" id="ok" label="OK")
+    Component(s:Label ns="library://ns.adobe.com/flex/spark" id="msg" text="Hi")
