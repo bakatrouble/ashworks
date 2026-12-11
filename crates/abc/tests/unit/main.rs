@@ -21,3 +21,4 @@ mod merge_support;
 mod optimizer;
 mod reader;
 mod stub;
+mod verify;

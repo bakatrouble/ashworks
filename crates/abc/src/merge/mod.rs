@@ -54,7 +54,8 @@
 mod emit;
 mod intern;
 mod lookup;
-mod model;
+// Shared with `crate::verify` (full-file decode for `verify_abc`).
+pub(crate) mod model;
 mod operands;
 mod parse;
 mod peephole;

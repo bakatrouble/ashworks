@@ -12,6 +12,7 @@ pub mod merge;
 pub mod op;
 pub mod optimizer;
 pub mod reader;
+pub mod verify;
 
 pub use abc::{AbcFile, SectionCounts, MAJOR_DEFAULT, MINOR_DEFAULT};
 pub use constant_pool::{ConstantPool, Multiname, MINOR_WITH_DECIMAL};
@@ -21,6 +22,7 @@ pub use merge::{
 };
 pub use optimizer::OptimizeConfig;
 pub use reader::{Error, Reader, Writer};
+pub use verify::{verify_abc, verify_body, VerifyError, VerifyReport};
 
 /// Crate identifier, mirroring the Java package family it ports.
 pub const CRATE_NAME: &str = "abc";
