@@ -1,0 +1,55 @@
+# ABC verifier allow-list (VERIFY_ABC=1 gate, golden-harness).
+# Columns: scope<TAB>case<TAB>unit<TAB>body|-><TAB>VerifyError-kind<TAB>reason
+# scope=port: port-produced SWFs (fabricated corpus) — frame1 (port-emitted
+#   app code) must stay clean; the wildcard row below covers only frame2,
+#   whose bodies are reference framework SWCs merged verbatim (drift-shaped
+#   StackOverflow only; any other kind in frame2 still fails the gate).
+# scope=blessed: reference output.swf bodies the verifier rejects only
+#   for known asc tolerances (max_stack header undercount).
+scope	case	unit	body	kind	reason
+blessed	ant-test-app	frame2	3850	StackOverflow	asc max_stack header undercounts true peak (label-reset tracker drift); exceeds header+1 slack, runs on reference verifier
+blessed	basictests-css	frame2	10	StackOverflow	asc max_stack header undercounts true peak (label-reset tracker drift); exceeds header+1 slack, runs on reference verifier
+blessed	gfx-rect-basic3	frame1	2237	StackOverflow	asc max_stack header undercounts true peak (label-reset tracker drift); exceeds header+1 slack, runs on reference verifier
+blessed	gfx-textgraphic-basic1	frame1	5318	StackOverflow	asc max_stack header undercounts true peak (label-reset tracker drift); exceeds header+1 slack, runs on reference verifier
+blessed	gfx-textgraphic-basic1	frame1	6326	StackOverflow	asc max_stack header undercounts true peak (label-reset tracker drift); exceeds header+1 slack, runs on reference verifier
+blessed	gfx-textgraphic-basic1	frame1	6337	StackOverflow	asc max_stack header undercounts true peak (label-reset tracker drift); exceeds header+1 slack, runs on reference verifier
+blessed	gfx-textgraphic-basic1	frame1	6478	StackOverflow	asc max_stack header undercounts true peak (label-reset tracker drift); exceeds header+1 slack, runs on reference verifier
+blessed	spark-cobalt-css	frame2	10	StackOverflow	asc max_stack header undercounts true peak (label-reset tracker drift); exceeds header+1 slack, runs on reference verifier
+blessed	spark-combobox	frame1	7209	StackOverflow	asc max_stack header undercounts true peak (label-reset tracker drift); exceeds header+1 slack, runs on reference verifier
+blessed	spark-combobox	frame1	7220	StackOverflow	asc max_stack header undercounts true peak (label-reset tracker drift); exceeds header+1 slack, runs on reference verifier
+blessed	spark-combobox	frame1	8330	StackOverflow	asc max_stack header undercounts true peak (label-reset tracker drift); exceeds header+1 slack, runs on reference verifier
+blessed	spark-combobox	frame1	8823	StackOverflow	asc max_stack header undercounts true peak (label-reset tracker drift); exceeds header+1 slack, runs on reference verifier
+blessed	spark-datagrid	frame1	8685	StackOverflow	asc max_stack header undercounts true peak (label-reset tracker drift); exceeds header+1 slack, runs on reference verifier
+blessed	spark-datagrid	frame1	8778	StackOverflow	asc max_stack header undercounts true peak (label-reset tracker drift); exceeds header+1 slack, runs on reference verifier
+blessed	spark-datagrid	frame1	8789	StackOverflow	asc max_stack header undercounts true peak (label-reset tracker drift); exceeds header+1 slack, runs on reference verifier
+blessed	spark-datagrid	frame1	8851	StackOverflow	asc max_stack header undercounts true peak (label-reset tracker drift); exceeds header+1 slack, runs on reference verifier
+blessed	spark-desert-css	frame2	10	StackOverflow	asc max_stack header undercounts true peak (label-reset tracker drift); exceeds header+1 slack, runs on reference verifier
+blessed	spark-form	frame1	7778	StackOverflow	asc max_stack header undercounts true peak (label-reset tracker drift); exceeds header+1 slack, runs on reference verifier
+blessed	spark-form	frame1	7871	StackOverflow	asc max_stack header undercounts true peak (label-reset tracker drift); exceeds header+1 slack, runs on reference verifier
+blessed	spark-form	frame1	7882	StackOverflow	asc max_stack header undercounts true peak (label-reset tracker drift); exceeds header+1 slack, runs on reference verifier
+blessed	spark-form	frame1	7944	StackOverflow	asc max_stack header undercounts true peak (label-reset tracker drift); exceeds header+1 slack, runs on reference verifier
+blessed	spark-graphite-css	frame2	10	StackOverflow	asc max_stack header undercounts true peak (label-reset tracker drift); exceeds header+1 slack, runs on reference verifier
+blessed	spark-hello-world	frame2	4792	StackOverflow	asc max_stack header undercounts true peak (label-reset tracker drift); exceeds header+1 slack, runs on reference verifier
+blessed	spark-hello-world	frame2	12849	StackOverflow	asc max_stack header undercounts true peak (label-reset tracker drift); exceeds header+1 slack, runs on reference verifier
+blessed	spark-hello-world	frame2	13245	StackOverflow	asc max_stack header undercounts true peak (label-reset tracker drift); exceeds header+1 slack, runs on reference verifier
+blessed	spark-hello-world	frame2	13256	StackOverflow	asc max_stack header undercounts true peak (label-reset tracker drift); exceeds header+1 slack, runs on reference verifier
+blessed	spark-hello-world	frame2	14756	StackOverflow	asc max_stack header undercounts true peak (label-reset tracker drift); exceeds header+1 slack, runs on reference verifier
+blessed	spark-numericstepper	frame1	7203	StackOverflow	asc max_stack header undercounts true peak (label-reset tracker drift); exceeds header+1 slack, runs on reference verifier
+blessed	spark-numericstepper	frame1	7296	StackOverflow	asc max_stack header undercounts true peak (label-reset tracker drift); exceeds header+1 slack, runs on reference verifier
+blessed	spark-numericstepper	frame1	7307	StackOverflow	asc max_stack header undercounts true peak (label-reset tracker drift); exceeds header+1 slack, runs on reference verifier
+blessed	spark-numericstepper	frame1	7369	StackOverflow	asc max_stack header undercounts true peak (label-reset tracker drift); exceeds header+1 slack, runs on reference verifier
+blessed	spark-sage-css	frame2	10	StackOverflow	asc max_stack header undercounts true peak (label-reset tracker drift); exceeds header+1 slack, runs on reference verifier
+blessed	spark-sky-css	frame2	10	StackOverflow	asc max_stack header undercounts true peak (label-reset tracker drift); exceeds header+1 slack, runs on reference verifier
+blessed	spark-stylemanager	frame1	6785	StackOverflow	asc max_stack header undercounts true peak (label-reset tracker drift); exceeds header+1 slack, runs on reference verifier
+blessed	spark-stylemanager	frame1	6878	StackOverflow	asc max_stack header undercounts true peak (label-reset tracker drift); exceeds header+1 slack, runs on reference verifier
+blessed	spark-stylemanager	frame1	6889	StackOverflow	asc max_stack header undercounts true peak (label-reset tracker drift); exceeds header+1 slack, runs on reference verifier
+blessed	spark-stylemanager	frame1	6951	StackOverflow	asc max_stack header undercounts true peak (label-reset tracker drift); exceeds header+1 slack, runs on reference verifier
+blessed	spark-textarea	frame1	6428	StackOverflow	asc max_stack header undercounts true peak (label-reset tracker drift); exceeds header+1 slack, runs on reference verifier
+blessed	spark-textarea	frame1	6521	StackOverflow	asc max_stack header undercounts true peak (label-reset tracker drift); exceeds header+1 slack, runs on reference verifier
+blessed	spark-textarea	frame1	6532	StackOverflow	asc max_stack header undercounts true peak (label-reset tracker drift); exceeds header+1 slack, runs on reference verifier
+blessed	spark-textarea	frame1	6594	StackOverflow	asc max_stack header undercounts true peak (label-reset tracker drift); exceeds header+1 slack, runs on reference verifier
+blessed	spark-textinput	frame1	6054	StackOverflow	asc max_stack header undercounts true peak (label-reset tracker drift); exceeds header+1 slack, runs on reference verifier
+blessed	spark-textinput	frame1	6147	StackOverflow	asc max_stack header undercounts true peak (label-reset tracker drift); exceeds header+1 slack, runs on reference verifier
+blessed	spark-textinput	frame1	6158	StackOverflow	asc max_stack header undercounts true peak (label-reset tracker drift); exceeds header+1 slack, runs on reference verifier
+blessed	spark-textinput	frame1	6220	StackOverflow	asc max_stack header undercounts true peak (label-reset tracker drift); exceeds header+1 slack, runs on reference verifier
+port	*	frame2	*	StackOverflow	linked reference framework bodies (SDK SWC ABCs merged verbatim by the linker; asc max_stack header drift, same signatures as blessed frame2)

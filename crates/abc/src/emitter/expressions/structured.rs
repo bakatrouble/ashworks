@@ -68,7 +68,10 @@ impl super::super::Emitter<'_> {
         }
         let n = items.len() as u32;
         fr.op1(OP_NEWARRAY, n, 1 - n as i32);
-        fr.op1(OP_CONSTRUCT, 1, 0);
+        // `construct 1` pops the applied class + array, pushes the
+        // instance: net −1 (a phantom slot here emitted a stray
+        // epilogue `pop` that underflowed — see verify regression).
+        fr.op1(OP_CONSTRUCT, 1, -1);
         Ok(())
     }
 
