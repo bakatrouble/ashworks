@@ -1,0 +1,146 @@
+# abc-transplant
+
+Replaces classes inside an existing SWF with freshly compiled versions,
+without decompiling or re-importing the whole file. It is the fast path of
+the rebuild loop: `mxmlc` recompiles only the changed `.as` files,
+`abc-transplant` merges the resulting ABC bytecode into the app SWF, and
+everything outside the touched `DoABC2` tags stays byte-for-byte as it was.
+
+It replaces FFDec's `-importScript` for this job. FFDec stays as the
+fallback when `abc-transplant` reports a valve (exit code 3).
+
+This crate is an FFDec-derived port and is licensed LGPL-3.0-or-later
+(see `LICENSE`); every source file carries an
+`SPDX-License-Identifier: LGPL-3.0-or-later` header. It is the only LGPL
+crate in this workspace. It depends on the workspace's Apache-2.0 crates
+(`abc` in production code for opcode and pool-kind constants,
+`flex-swf`/`swf-inspect` in tests); no Apache-2.0 crate depends on it.
+
+## Usage
+
+```text
+abc-transplant --app APP.SWF --main NAME \
+         --replace OUT.SWF[:com.foo.Bar] [--replace ...] \
+         -o PATCHED.SWF
+```
+
+| Flag | Meaning |
+|---|---|
+| `--app` | SWF to patch. |
+| `--main` | Name of the `DoABC2` tag that holds the main ABC (for example `frame2`). New classes land here. |
+| `--replace SWF[:CLASS]` | A recompiled SWF and the class it defines. Repeatable. Without `:CLASS`, the last ABC in the file is used (mxmlc emits dependencies first, the main class last). |
+| `-o` | Output SWF. |
+
+A replacement is routed to whichever `DoABC2` tag already defines its
+class, so a class in `frame1` goes there and the rest to `--main`.
+A class that exists nowhere is added to `--main`.
+
+Exit codes: `0` output written; `2` usage, I/O, parse or structural
+error; `3` valve (fall back to FFDec). On a valve nothing is written.
+
+## What it does
+
+For each `DoABC2` tag that receives replacements, in one pass:
+
+1. Find the app scripts that define any class the fresh ABCs define.
+2. Delete them, compacting the method and class index axes (every code
+   operand, trait reference and init reference is remapped, branch
+   offsets are fixed up when an operand changes width).
+3. Merge each fresh ABC in command-line order: constant pools are merged
+   with dedup, methods, classes, scripts and bodies are appended with
+   full index remapping.
+4. Move added scripts and classes back to the position of the ones they
+   replaced (parents must be defined before children).
+5. Run the verifier-lite over every method body, then re-parse the
+   output in memory before anything is written.
+
+All other tags are copied through as raw bytes, including the original
+long/short tag-header form. Only modified `DoABC2` payloads are
+re-encoded, using the `swf` crate's ABC writer.
+
+## Valves
+
+A valve means "refuse rather than guess": a surviving class or method
+reference would dangle after deletion, a class defined under a
+non-QName multiname, an out-of-table index, app/fresh ABC version
+mismatch, a version-gated numeric operand (decimal/float) that 46.16
+cannot represent, or the verifier-lite finding a newly broken body.
+Garbage already present in the input is tolerated.
+
+## Layout
+
+| Path | Role |
+|---|---|
+| `src/main.rs` | CLI arguments and exit-code mapping only |
+| `src/plan.rs`, `src/spec.rs` | `--replace` parsing, routing to tags, lazy ABC parsing, output validation |
+| `src/splice.rs` | SWF container: borrowed tag reader, raw-tag writer, DoABC2 split and join |
+| `src/codec.rs`, `src/opcodes.rs` | bytecode decode, branch fixups, encode, 256-entry operand-layout table |
+| `src/axis.rs` | typed indices and the `Remap` type used by delete and merge |
+| `src/delete/` | doomed-set computation and index compaction |
+| `src/merge/` | pool merge, table merge, class reorder, batch entry point |
+| `src/verify.rs` | verifier-lite |
+| `src/dump*.rs`, `examples/abc-dump.rs` | symbolic ABC dump with all indices resolved, independent of pool and method order |
+| `src/walk.rs` | operand scanner built on `decode` |
+| `src/bits.rs`, `src/cast.rs` | byte writer and checked narrowing conversions |
+
+## Reuse vs. duplication (licence boundary)
+
+Opcode numbers and pool-kind tags are taken from the Apache `abc`
+crate (`abc::op`, `abc::constant_pool`) where they exist. The
+256-entry operand-layout table (`src/opcodes.rs`), the structured
+transplant merge (`src/merge/`, operating on the `swf` crate's
+structured `AbcFile`), and the symbolic dump (`src/dump*.rs`) are
+retained because the Apache crates do not yet expose equivalents:
+
+- `abc::merge::operands::operand_shape` is `pub(crate)` and carries no
+  pool domains, version twins, or FFDec bare-unknown-opcode tolerance;
+  `abc::AbcFile` is a pool plus a raw tail (counts only), with the
+  structured model in `abc::merge::model` also `pub(crate)`.
+  `abc::merge_abcs` concatenates with lazy first-reference pool
+  interning, debug/metadata stripping and peephole rewrites, and the
+  last file's version wins — semantics that cannot substitute for
+  delete-then-merge-in-place with repositioning and a version-mismatch
+  valve.
+- `swf-inspect` dumps tag/ABC summaries (pool census, method names,
+  body sizes) and semantic diffs, but no pool-resolved symbolic dump
+  (resolved operands, classes/scripts/traits, canonical method
+  order), so `src/dump*.rs` is kept. Tests cross-check against
+  `swf_inspect::parse_bytes` summaries on a blessed SWF.
+- `src/splice.rs` is kept: neither `flex-swf` (its `encode` takes
+  parsed `Tag`s and canonicalizes them, losing short/long header
+  form) nor `swf-inspect` (owned payloads, no header form, no
+  `Header`, no raw writer) nor the `swf` crate's tag writers can host
+  a borrowed raw-tag passthrough writer. Promoting this to `flex-swf`
+  needs a raw-tag API there first.
+
+## Build and test
+
+```sh
+cargo test -p abc-transplant
+cargo clippy -p abc-transplant --all-targets -- -D warnings
+cargo run -p abc-transplant --example abc-dump -- APP.SWF --tag frame2 > frame2.dump
+```
+
+Unit tests live in `tests/unit/` (entry `tests/unit/main.rs`). The
+codec round-trip runs over every method body of the blessed
+`spark-hello-world` SWF (`tests/blessed/cases/spark-hello-world/output.swf`,
+its `frame2` tag).
+
+## Comparing outputs
+
+Byte identity against a previous binary is the strongest regression
+check. When a change may legitimately reorder pools or methods,
+compare `abc-dump` output instead: it resolves every index to text
+and lists methods in a canonical order.
+
+## Dependencies
+
+- `swf` 0.5.0: ABC reading and writing, SWF header and decompression,
+  final assembly of the tag stream
+- `abc` (workspace, Apache-2.0): opcode and pool-kind constants
+- `bitter`: byte-level reader used by the codec
+- `rayon`: per-body and per-tag parallelism
+- `clap`: CLI
+- `proptest` (dev): codec property tests
+- `flex-swf`, `swf-inspect` (workspace, dev): blessed-SWF
+  round-trip/summary cross-checks in tests

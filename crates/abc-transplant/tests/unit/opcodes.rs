@@ -1,0 +1,81 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+//! The opcode table is data now: every opcode x minor must decode exactly
+//! as before. Freezes the pre-table rendering (all 256 opcodes x minors
+//! 0, 16, 17) behind an FNV-1a checksum.
+use abc_transplant::opcodes::{operands_for, Pool, Width};
+use std::fmt::Write as _;
+
+fn fnv1a64(data: &[u8]) -> u64 {
+    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+    for b in data {
+        h ^= u64::from(*b);
+        h = h.wrapping_mul(0x0100_0000_01b3);
+    }
+    h
+}
+
+#[test]
+fn operand_table_matches_frozen_rendering() {
+    let mut out = String::new();
+    for minor in [0u16, 16, 17] {
+        for op in 0u8..=255u8 {
+            writeln!(out, "{minor:04x}:{op:02x}:{:?}", operands_for(minor, op)).unwrap();
+        }
+    }
+    assert_eq!(fnv1a64(out.as_bytes()), 0x726c_32f6_86f1_ac17);
+}
+
+/// The table's positions agree with the Apache `abc` crate's opcode
+/// constants (the single source of truth for opcode numbers), and the
+/// decimal-pool threshold is `abc`'s. Opcodes `abc::op` does not define
+/// yet (e.g. convert_m_p 0x7a) keep literal bytes in the table.
+#[test]
+fn table_agrees_with_abc_opcode_constants() {
+    use abc_transplant::opcodes::OpDef;
+
+    let layout = |width: Width, pool: Pool| [OpDef { width, pool }];
+
+    // Branch family (S24 raw), then pool-carrying singles (U30 pool).
+    let cases: [(u8, Width, Pool); 11] = [
+        (abc::op::OP_IFNLT, Width::S24, Pool::Raw),
+        (abc::op::OP_JUMP, Width::S24, Pool::Raw),
+        (abc::op::OP_IFSTRICTNE, Width::S24, Pool::Raw),
+        (abc::op::OP_PUSHSTRING, Width::U30, Pool::String),
+        (abc::op::OP_PUSHINT, Width::U30, Pool::Int),
+        (abc::op::OP_PUSHUINT, Width::U30, Pool::UInt),
+        (abc::op::OP_PUSHDOUBLE, Width::U30, Pool::Double),
+        (abc::op::OP_GETLEX, Width::U30, Pool::Multiname),
+        (abc::op::OP_COERCE, Width::U30, Pool::Multiname),
+        (abc::op::OP_NEWFUNCTION, Width::U30, Pool::Method),
+        (abc::op::OP_NEWCLASS, Width::U30, Pool::Class),
+    ];
+    for (op, width, pool) in cases {
+        assert_eq!(
+            operands_for(16, op),
+            layout(width, pool),
+            "opcode {op:#04x}"
+        );
+    }
+    // lookupswitch: S24 default + Cases tail.
+    assert_eq!(
+        operands_for(16, abc::op::OP_LOOKUPSWITCH).len(),
+        2,
+        "lookupswitch layout"
+    );
+    // Bare opcodes stay bare in both views.
+    assert!(operands_for(16, abc::op::OP_RETURNVOID).is_empty());
+    assert!(operands_for(16, abc::op::OP_NOP).is_empty());
+
+    // Decimal threshold: below MINOR_WITH_DECIMAL convert_m_p (0x7a) is
+    // bare; at/above it carries a raw U30.
+    assert!(operands_for(16, 0x7a).is_empty());
+    assert_eq!(
+        operands_for(abc::constant_pool::MINOR_WITH_DECIMAL, 0x7a),
+        layout(Width::U30, Pool::Raw)
+    );
+
+    // Branch-range constants really bracket 0x0c..=0x1a.
+    assert_eq!(abc::op::OP_IFNLT, 0x0c);
+    assert_eq!(abc::op::OP_IFSTRICTNE, 0x1a);
+    assert_eq!(abc::op::OP_LOOKUPSWITCH, 0x1b);
+}

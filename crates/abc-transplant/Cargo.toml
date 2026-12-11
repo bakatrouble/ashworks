@@ -1,0 +1,32 @@
+[package]
+name = "abc-transplant"
+version.workspace = true
+edition.workspace = true
+license = "LGPL-3.0-or-later"
+
+[lib]
+name = "abc_transplant"
+path = "src/lib.rs"
+
+[[bin]]
+name = "abc-transplant"
+path = "src/main.rs"
+
+[dependencies]
+abc = { path = "../abc" }
+bitter = "0.9.1"
+clap = { version = "4", features = ["derive"] }
+rayon = "1.10"
+swf = "0.5.0"
+
+[dev-dependencies]
+flex-swf = { path = "../flex-swf" }
+proptest = "1.12"
+swf-inspect = { path = "../swf-inspect" }
+
+[[test]]
+name = "unit"
+path = "tests/unit/main.rs"
+
+[lints]
+workspace = true
