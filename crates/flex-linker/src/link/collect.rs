@@ -1,0 +1,238 @@
+//! `[Embed]` staging: metadata args → [`EmbedAsset`] (transcoder routing).
+//!
+//! Split from [`prepare`](super::prepare): routing plus file reads live
+//! here so the emission pass stays under the layout cap. Mirrors the
+//! `EmbedUtil.transcode` MIME/arg dispatch; validation (reference
+//! diagnostics) stays in `flex-media::embed_check` and the driver.
+
+use super::types::{AssetKind, EmbedAsset};
+
+/// One scraped `[Embed]` block for staging: the generated asset class name
+/// plus ordered metadata args (named `key="value"` pairs and bare
+/// positional values), exactly as the source declares them.
+#[derive(Debug, Clone)]
+pub struct EmbedSpec {
+    /// Generated asset class (e.g. `Main_F1`, `_class_embed_css_0`).
+    pub class_name: String,
+    /// Named args in source order.
+    pub args: Vec<(String, String)>,
+    /// Bare positional values in source order.
+    pub positional: Vec<String>,
+}
+
+/// Staging failure, mirroring the reference transcode-time errors.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CollectError {
+    /// `unable to resolve '{source}' for transcoding` (missing file).
+    Unresolved { source: String },
+    /// No transcoder for the MIME/extension.
+    UnknownKind { source: String },
+    /// A scale grid that is partial or unparseable.
+    InvalidGrid { source: String },
+}
+
+impl std::fmt::Display for CollectError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Unresolved { source } => {
+                write!(f, "unable to resolve '{source}' for transcoding")
+            }
+            Self::UnknownKind { source } => write!(f, "unable to transcode '{source}'"),
+            Self::InvalidGrid { source } => write!(
+                f,
+                "the scaling grid for '{source}' must have all four corners defined"
+            ),
+        }
+    }
+}
+
+impl std::error::Error for CollectError {}
+
+/// Route one `[Embed]` spec to its linker asset, reading `source` (+ the
+/// `symbol` split) relative to `base_dir` and picking the transcoder by
+/// `mimeType` (else extension) — the `EmbedUtil.transcode` routing.
+/// `skinClass`-only embeds need no SWF tags (the skin class compiles
+/// normally), so they stage nothing.
+pub fn collect_embed_assets(
+    base_dir: &std::path::Path,
+    embeds: &[EmbedSpec],
+) -> Result<Vec<EmbedAsset>, CollectError> {
+    let mut assets = Vec::with_capacity(embeds.len());
+    for embed in embeds {
+        if let Some(asset) = collect_one_embed(base_dir, embed)? {
+            assets.push(asset);
+        }
+    }
+    Ok(assets)
+}
+
+fn embed_arg<'a>(embed: &'a EmbedSpec, key: &str) -> Option<&'a str> {
+    embed
+        .args
+        .iter()
+        .find(|(name, _)| name == key)
+        .map(|(_, value)| value.as_str())
+}
+
+/// `true`/`True`/`TRUE` (Java `Boolean` parsing).
+fn is_true_flag(embed: &EmbedSpec, key: &str) -> bool {
+    embed_arg(embed, key).is_some_and(|value| value.eq_ignore_ascii_case("true"))
+}
+
+fn collect_one_embed(
+    base_dir: &std::path::Path,
+    embed: &EmbedSpec,
+) -> Result<Option<EmbedAsset>, CollectError> {
+    let mut source = embed_arg(embed, "source").map(str::to_string);
+    if source.is_none() {
+        source = embed.positional.first().cloned();
+    }
+    let mut symbol = embed_arg(embed, "symbol").map(str::to_string);
+    if let Some(raw) = source.clone() {
+        if let Some(hash) = raw.find('#') {
+            source = Some(raw[..hash].to_string());
+            if symbol.is_none() {
+                symbol = Some(raw[hash + 1..].to_string());
+            }
+        }
+    }
+    let Some(source) = source else {
+        // Sourceless embeds (`skinClass`, `systemFont`) stage no file
+        // asset; validation (not staging) reports misuse.
+        return Ok(None);
+    };
+    let mime = embed_arg(embed, "mimeType")
+        .map(str::to_string)
+        .or_else(|| {
+            source
+                .rsplit('.')
+                .next()
+                .and_then(mime_for_embed_extension)
+                .map(str::to_string)
+        });
+    let Some(mime) = mime else {
+        return Err(CollectError::UnknownKind { source });
+    };
+    let path = base_dir.join(&source);
+    if !path.is_file() {
+        return Err(CollectError::Unresolved { source });
+    }
+    let bytes = std::fs::read(&path).map_err(|_| CollectError::Unresolved {
+        source: source.clone(),
+    })?;
+    let kind = embed_kind(embed, &source, &mime, symbol)?;
+    Ok(Some(EmbedAsset::new(&embed.class_name, kind, bytes)))
+}
+
+/// File extension → MIME type (`MimeMappings` subset for `[Embed]`).
+fn mime_for_embed_extension(ext: &str) -> Option<&'static str> {
+    match ext.to_ascii_lowercase().as_str() {
+        "jpg" | "jpeg" => Some("image/jpeg"),
+        "png" => Some("image/png"),
+        "gif" => Some("image/gif"),
+        "mp3" => Some("audio/mpeg"),
+        "svg" => Some("image/svg"),
+        "swf" => Some("application/x-shockwave-flash"),
+        "xml" => Some("text/xml"),
+        "txt" => Some("application/octet-stream"),
+        "ttf" => Some("application/x-font-truetype"),
+        "ttc" => Some("application/x-font-ttc"),
+        "otf" => Some("application/x-font-opentype"),
+        "dfont" => Some("application/x-dfont"),
+        "pbj" => Some("application/x-pbj"),
+        "fxg" => Some("text/fxg"),
+        _ => None,
+    }
+}
+
+/// Per-kind args for one routed embed.
+fn embed_kind(
+    embed: &EmbedSpec,
+    source: &str,
+    mime: &str,
+    symbol: Option<String>,
+) -> Result<AssetKind, CollectError> {
+    let scale9 = scale9_grid(embed, source)?;
+    let smoothing = is_true_flag(embed, "smoothing");
+    let kind = match mime.to_ascii_lowercase().as_str() {
+        "application/x-font-truetype"
+        | "application/x-font-opentype"
+        | "application/x-font"
+        | "application/x-font-ttc"
+        | "application/x-dfont" => {
+            let cff = is_true_flag(embed, "embedAsCFF");
+            AssetKind::Font {
+                face_index: 0,
+                unicode_range: embed_arg(embed, "unicodeRange").map(str::to_string),
+                full_charset: false,
+                define_font3: !cff,
+                define_font4_passthrough: cff,
+            }
+        }
+        "image/jpeg" | "image/jpg" => AssetKind::Jpeg { scale9, smoothing },
+        "image/png" | "image/gif" => {
+            let compress = is_true_flag(embed, "compression");
+            let quality = match embed_arg(embed, "quality") {
+                Some(raw) => Some(raw.parse::<u8>().map_err(|_| CollectError::UnknownKind {
+                    source: source.to_string(),
+                })?),
+                None => None,
+            };
+            AssetKind::Png {
+                compress,
+                quality,
+                scale9,
+                smoothing,
+            }
+        }
+        "audio/mpeg" => AssetKind::Mp3,
+        "image/svg" | "image/svg-xml" => AssetKind::Svg,
+        "application/x-shockwave-flash" => match symbol {
+            Some(symbol) => AssetKind::SwfSymbol { symbol },
+            None => AssetKind::Binary,
+        },
+        "application/x-pbj" => AssetKind::Pbj,
+        "text/fxg" => AssetKind::Fxg,
+        "text/xml" | "application/octet-stream" => AssetKind::Binary,
+        _ => {
+            return Err(CollectError::UnknownKind {
+                source: source.to_string(),
+            })
+        }
+    };
+    Ok(kind)
+}
+
+/// All-or-nothing scale-9 corners (partial grids are a staging error).
+fn scale9_grid(
+    embed: &EmbedSpec,
+    source: &str,
+) -> Result<Option<(f32, f32, f32, f32)>, CollectError> {
+    let corners = [
+        "scaleGridTop",
+        "scaleGridLeft",
+        "scaleGridBottom",
+        "scaleGridRight",
+    ];
+    let values: Vec<Option<f32>> = corners
+        .iter()
+        .map(|key| embed_arg(embed, key).and_then(|raw| raw.parse::<f32>().ok()))
+        .collect();
+    let present = values.iter().filter(|v| v.is_some()).count();
+    if present == 0 {
+        return Ok(None);
+    }
+    if present != corners.len() {
+        return Err(CollectError::InvalidGrid {
+            source: source.to_string(),
+        });
+    }
+    let mut numbers = values.into_iter().flatten();
+    let grid = (
+        numbers.next().unwrap_or(0.0),
+        numbers.next().unwrap_or(0.0),
+        numbers.next().unwrap_or(0.0),
+        numbers.next().unwrap_or(0.0),
+    );
+    Ok(Some(grid))
+}

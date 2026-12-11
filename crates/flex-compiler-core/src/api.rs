@@ -1,0 +1,149 @@
+//! Driver contracts: slots, stages, and the sub-compiler / pre-link / benchmark seams.
+
+use crate::{CompilationUnit, CompileError, Source, SymbolTable};
+/// MIME types dispatched by `WebTierAPI.getCompilers`, in array order.
+/// First `is_supported` match wins in [`Driver::compiler_for`], mirroring
+/// `CompilerAPI.getCompiler`.
+pub mod mime {
+    pub const AS: &str = "text/as";
+    pub const MXML: &str = "text/mxml";
+    pub const ABC: &str = "application/x-actionscript-bytecode";
+    pub const FXG: &str = "text/fxg";
+    pub const PROPERTIES: &str = "text/properties";
+    pub const CSS: &str = "text/css";
+}
+
+/// Canonical sub-compiler slot order from `WebTierAPI.getCompilers`:
+/// `{ asc, mxmlc, abc, fxg, prop(i18n), css }`.
+/// Media types (jpeg/png/svg/mp3/swf/xml/ttf/pbj/skin) go through
+/// `Transcoder[]`, not `SubCompiler[]`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum CompilerSlot {
+    Asc,
+    Mxml,
+    Abc,
+    Fxg,
+    I18n,
+    Css,
+}
+
+impl CompilerSlot {
+    /// All slots in canonical dispatch order.
+    pub const ORDER: [CompilerSlot; 6] = [
+        CompilerSlot::Asc,
+        CompilerSlot::Mxml,
+        CompilerSlot::Abc,
+        CompilerSlot::Fxg,
+        CompilerSlot::I18n,
+        CompilerSlot::Css,
+    ];
+
+    /// Default MIME type served by this slot (informational; the real
+    /// decision lives in each sub-compiler's `is_supported`).
+    #[must_use]
+    pub fn mime(&self) -> &'static str {
+        match self {
+            CompilerSlot::Asc => mime::AS,
+            CompilerSlot::Mxml => mime::MXML,
+            CompilerSlot::Abc => mime::ABC,
+            CompilerSlot::Fxg => mime::FXG,
+            CompilerSlot::I18n => mime::PROPERTIES,
+            CompilerSlot::Css => mime::CSS,
+        }
+    }
+}
+
+/// Pipeline stages. Mirrors the `SubCompiler` phase contract
+/// (`preprocess`, `parse1/2`, `analyze1..4`, `generate`, `postprocess`)
+/// plus the driver-side resolve steps interleaved by `batch1`/`batch2`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Stage {
+    Preprocess,
+    Parse1,
+    ResolveInheritance,
+    Parse2,
+    Analyze1,
+    ResolveNamespace,
+    Analyze2,
+    ResolveType,
+    Analyze3,
+    Analyze4,
+    Generate,
+    Postprocess,
+    ResolveExpression,
+}
+/// Sub-compiler phase contract. Mirrors `flex2.compiler.SubCompiler`
+/// (`preprocess`, `parse1/2`, `analyze1..4`, `generate`, `postprocess`).
+/// Every phase takes the originating [`Source`] alongside the
+/// [`CompilationUnit`] (Java phases reach it via `unit.getSource()`); the
+/// driver owns both and passes them together.
+/// Real impls live in [`crate::adapters`] (`AscAdapter`, `MxmlAdapter`,
+/// `CssAdapter`, `SwcAdapter`); `flex-media` (FXG/transcoders), `abc`, i18n
+/// plug in the same way.
+pub trait SubCompiler {
+    fn name(&self) -> &str;
+    fn slot(&self) -> CompilerSlot;
+    fn is_supported(&self, mime: &str) -> bool;
+    fn preprocess(&self, source: &Source) -> Result<(), CompileError>;
+    fn parse1(
+        &self,
+        source: &Source,
+        unit: &mut CompilationUnit,
+        symbols: &mut SymbolTable,
+    ) -> Result<(), CompileError>;
+    fn parse2(&self, source: &Source, unit: &mut CompilationUnit) -> Result<(), CompileError>;
+    fn analyze(
+        &self,
+        source: &Source,
+        pass: u8,
+        unit: &mut CompilationUnit,
+        symbols: &mut SymbolTable,
+    ) -> Result<(), CompileError>;
+    fn generate(&self, source: &Source, unit: &mut CompilationUnit) -> Result<(), CompileError>;
+    fn postprocess(&self, source: &Source, unit: &mut CompilationUnit) -> Result<(), CompileError>;
+}
+
+/// Pre-link hook. Mirrors `flex2.compiler.PreLink` (`run` returns `true`
+/// when new sources were added and pre-link must run again; `post_run`
+/// emits synthetic link-in units once stable). Real impl:
+/// `flex2.tools.PreLink` (mix-ins, RSL/FRM wiring, style deps).
+pub trait PreLink {
+    /// Returns `true` if more sources were injected (run again).
+    fn run(&mut self, sources: &mut Vec<Source>, units: &[CompilationUnit]) -> bool;
+    fn post_run(&mut self, units: &mut Vec<CompilationUnit>);
+}
+
+/// No-op pre-link used when no `PreLink` is configured.
+pub struct NoPreLink;
+
+impl PreLink for NoPreLink {
+    fn run(&mut self, _sources: &mut Vec<Source>, _units: &[CompilationUnit]) -> bool {
+        false
+    }
+    fn post_run(&mut self, _units: &mut Vec<CompilationUnit>) {}
+}
+
+/// Timing hook. Mirrors `flex2.compiler.util.Benchmark`
+/// (`benchmark`/`benchmark2` gated by `benchmarkCompilerDetails`).
+pub trait Benchmark {
+    fn mark(&mut self, label: &str);
+}
+
+/// Discards all marks (benchmark disabled, the default).
+pub struct NullBenchmark;
+
+impl Benchmark for NullBenchmark {
+    fn mark(&mut self, _label: &str) {}
+}
+
+/// Records marks in order — used by tests and `--benchmark` wiring.
+#[derive(Debug, Default)]
+pub struct RecordingBenchmark {
+    pub marks: Vec<String>,
+}
+
+impl Benchmark for RecordingBenchmark {
+    fn mark(&mut self, label: &str) {
+        self.marks.push(label.to_string());
+    }
+}

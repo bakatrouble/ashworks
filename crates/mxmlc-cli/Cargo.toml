@@ -1,0 +1,35 @@
+[package]
+name = "mxmlc-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "mxmlc-cli"
+path = "src/main.rs"
+
+[lib]
+name = "mxmlc_cli"
+path = "src/lib.rs"
+
+[[test]]
+name = "unit"
+path = "tests/unit/main.rs"
+
+[dependencies]
+abc = { path = "../abc" }
+asc-frontend = { version = "0.1.0", path = "../asc-frontend" }
+clap = { version = "4.6.10", features = ["derive"] }
+flex-as3 = { version = "0.1.0", path = "../flex-as3" }
+flex-config = { version = "0.1.0", path = "../flex-config" }
+flex-compiler-core = { version = "0.1.0", path = "../flex-compiler-core" }
+flex-linker = { version = "0.1.0", path = "../flex-linker" }
+flex-swc = { version = "0.1.0", path = "../flex-swc" }
+swf = "0.4"
+
+[dev-dependencies]
+swf = "0.4"
+zip = "2"
+
+[lints]
+workspace = true

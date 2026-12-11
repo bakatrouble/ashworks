@@ -1,0 +1,128 @@
+//! Framework linkage shared types: closure inputs, outputs, and traversal state.
+//!
+//! Split from `framework.rs`; see [`crate::framework`] for the Java map.
+
+use std::collections::{HashSet, VecDeque};
+
+use flex_swc::Linkage;
+
+/// Synthetic version-stamp unit source name (emitted by the pre-link
+/// `post_run`; mirrors the generated `_version`/mixin units).
+pub const VERSION_STAMP_SOURCE: &str = "_framework_version";
+/// Definition carried by the version-stamp unit.
+pub const VERSION_STAMP_DEF: &str = "_FrameworkVersion";
+
+/// `true` when a link unit is the synthetic version stamp. The reference
+/// folds version stamping into the movie metadata path (`ProductInfo` /
+/// `Metadata`), never into a real `DoABC2` — the linker skips these units.
+#[must_use]
+pub fn is_version_stamp(source_name: &str, definitions: &[String]) -> bool {
+    source_name == VERSION_STAMP_SOURCE || definitions.iter().any(|d| d == VERSION_STAMP_DEF)
+}
+
+/// One framework script pulled into the link: the winning definition's
+/// catalog script plus its real `library.swf` ABC bytes.
+#[derive(Debug, Clone)]
+pub struct FrameworkScript {
+    /// Catalog `<script name>` (slash form, e.g. `mx/controls/Button`);
+    /// emitted as the `DoABC2` name (pre-merge fidelity — PostLink later
+    /// merges per-frame blobs into `frameN`, which is still a gap).
+    pub script_name: String,
+    /// SWC location owning the winning script.
+    pub swc_location: String,
+    /// Linkage of the winning assignment (always linkable here).
+    pub linkage: Linkage,
+    /// All defs of the winning script.
+    pub defs: Vec<String>,
+    /// Real ABC bytecode from the SWC's `library.swf`.
+    pub abc: Vec<u8>,
+}
+
+/// Dependency closure over the framework libpath.
+#[derive(Debug, Default)]
+pub struct FrameworkClosure {
+    /// Reachable scripts in link order (prerequisites before dependants).
+    pub scripts: Vec<FrameworkScript>,
+    /// Referenced defs with extern linkage (type-check only, never linked).
+    pub extern_refs: Vec<String>,
+    /// Referenced defs found nowhere (caller diagnostics usually fail first).
+    pub unresolved: Vec<String>,
+}
+
+/// Framework-closure failure.
+#[derive(Debug)]
+pub enum FrameworkError {
+    /// A reachable script carries no ABC bytes in its `library.swf`.
+    NoAbc { def: String, script: String },
+    /// Prerequisite cycle among framework scripts.
+    Cycle(String),
+    /// `library.swf` index failure.
+    Index(String),
+}
+
+impl std::fmt::Display for FrameworkError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::NoAbc { def, script } => {
+                write!(f, "no ABC for script {script} (def {def})")
+            }
+            Self::Cycle(s) => write!(f, "framework dependency cycle: {s}"),
+            Self::Index(e) => write!(f, "library.swf index error: {e}"),
+        }
+    }
+}
+
+impl std::error::Error for FrameworkError {}
+
+/// One script's dependency edges in def terms, split like `CULinkable`:
+/// `i` deps are prerequisites, everything else plain dependencies.
+pub(crate) struct ScriptEdges {
+    pub(crate) prereqs: Vec<String>,
+    pub(crate) deps: Vec<String>,
+}
+
+/// One traversal step for a def name: linked script key, extern,
+/// local, or missing.
+pub(crate) enum Step {
+    Script((String, String)),
+    Extern(String),
+    Local,
+    Missing(String),
+}
+
+/// One DFS frame: visited script plus its pending prerequisite cursor.
+pub(crate) struct Frame {
+    pub(crate) key: (String, String),
+    pub(crate) def: String,
+}
+
+/// One DFS stack entry: visited script plus its pending prerequisite cursor.
+pub(crate) type DfsStack = Vec<(Frame, Vec<String>, usize)>;
+
+/// De-duplicated traversal queue (the `queue` half of
+/// `DependencyWalker.traverse`).
+#[derive(Default)]
+pub(crate) struct WorkQueue {
+    queue: VecDeque<String>,
+    queued: HashSet<String>,
+}
+
+impl WorkQueue {
+    pub(crate) fn push(&mut self, name: String) {
+        if self.queued.insert(name.clone()) {
+            self.queue.push_back(name);
+        }
+    }
+
+    pub(crate) fn pop_front(&mut self) -> Option<String> {
+        self.queue.pop_front()
+    }
+}
+
+/// One deferred dependency's disposition: queued, recorded, or skipped.
+pub(crate) enum DrainAction {
+    Push(String),
+    Extern(String),
+    Missing(String),
+    Skip,
+}

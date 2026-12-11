@@ -1,0 +1,184 @@
+//! `[Embed]` validation with Java-exact diagnostics.
+//!
+//! Java map: `EmbedUtil.transcode` + the `flex2.compiler.media.*Transcoder`
+//! `doTranscode` checks (`modules/compiler/src/java/flex2/compiler/...`),
+//! observed through the fabricated css-media corpus. Each failure logs the
+//! transcoder error at `(line): col: 1` with the `[Embed]` line as excerpt,
+//! followed by `Unable to transcode <source>.` with an empty excerpt; exit
+//! code is the `Error:` count. Only the failure shapes the reference
+//! observably produces are modeled; anything else passes through silently
+//! so valid embeds keep their empty stderr.
+
+use std::path::Path;
+
+mod font;
+mod media;
+mod transcode;
+
+use font::check_font;
+use media::{check_image, check_movie, check_sound, check_svg};
+use transcode::{mime_for_extension, transcoder_for};
+
+/// One scraped `[Embed]` block: 1-based position plus ordered params.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct EmbedMeta {
+    /// 1-based line of the `[`.
+    pub line: u32,
+    /// 1-based column of the `[`.
+    pub col: u32,
+    /// Named `key="value"` params in source order.
+    pub args: Vec<(String, String)>,
+    /// Bare positional params in source order.
+    pub positional: Vec<String>,
+}
+
+/// One reference-shaped diagnostic from embed validation.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct EmbedDiag {
+    /// 1-based source line.
+    pub line: u32,
+    /// Column when the reference prints one (`col: N`); `None` renders
+    /// the `path(line): Error:` shape without column or caret.
+    pub col: Option<u32>,
+    /// Exact localized message.
+    pub message: String,
+    /// True for the trailing `Unable to transcode` block (empty excerpt,
+    /// caret only); false renders the source line as excerpt.
+    pub excerpt_empty: bool,
+}
+
+/// Validation context: accumulates reference-shaped diagnostics.
+pub(crate) struct Checker<'a> {
+    pub(crate) diags: Vec<EmbedDiag>,
+    pub(crate) line: u32,
+    pub(crate) col: u32,
+    pub(crate) meta: &'a EmbedMeta,
+}
+
+impl Checker<'_> {
+    pub(crate) fn fail(&mut self, message: String, excerpt_empty: bool, col: Option<u32>) {
+        self.diags.push(EmbedDiag {
+            line: self.line,
+            col,
+            message,
+            excerpt_empty,
+        });
+    }
+
+    pub(crate) fn arg(&self, key: &str) -> Option<&str> {
+        self.meta
+            .args
+            .iter()
+            .find(|(k, _)| k == key)
+            .map(|(_, v)| v.as_str())
+    }
+
+    pub(crate) fn unable(&mut self, source: &str) {
+        let col = self.col;
+        self.fail(format!("Unable to transcode {source}."), true, Some(col));
+    }
+}
+
+/// Validate one `[Embed]` block. `known_classes` answers skin-class
+/// resolution (dot or colon form). `base_dir` anchors relative sources.
+pub fn check_embed(
+    base_dir: &Path,
+    meta: &EmbedMeta,
+    known_classes: &dyn Fn(&str) -> bool,
+) -> Vec<EmbedDiag> {
+    let mut checker = Checker {
+        diags: Vec::new(),
+        line: meta.line,
+        col: meta.col,
+        meta,
+    };
+
+    // Source / symbol split (`getMetaDataValues` `#` handling).
+    let mut source: Option<String> = checker.arg("source").map(str::to_string);
+    let mut symbol: Option<String> = checker.arg("symbol").map(str::to_string);
+    if source.is_none() {
+        if let Some(first) = meta.positional.first() {
+            source = Some(first.clone());
+        }
+    }
+    if let Some(src) = source.clone() {
+        if let Some(hash) = src.find('#') {
+            source = Some(src[..hash].to_string());
+            if symbol.is_none() {
+                symbol = Some(src[hash + 1..].to_string());
+            }
+        }
+    }
+
+    let mime = checker.arg("mimeType").map(str::to_string).or_else(|| {
+        source
+            .as_deref()
+            .and_then(|s| s.rsplit('.').next())
+            .and_then(mime_for_extension)
+            .map(str::to_string)
+    });
+
+    // Skin path (no source): only the class lookup can fail.
+    if source.is_none() {
+        if let Some(skin) = checker.arg("skinClass").map(str::to_string) {
+            let colon = skin.replace('.', ":");
+            if !known_classes(&skin) && !known_classes(&colon) {
+                let col = checker.col;
+                checker.fail(
+                    format!("class for skin '{skin}' not found"),
+                    false,
+                    Some(col),
+                );
+            }
+        }
+        return checker.diags;
+    }
+    let source = source.unwrap_or_default();
+    let Some(mime) = mime else {
+        return checker.diags;
+    };
+    let Some(transcoder) = transcoder_for(&mime) else {
+        return checker.diags;
+    };
+
+    // Attribute check in Java `HashMap` iteration order.
+    let mut names: Vec<String> = meta.args.iter().map(|(k, _)| k.clone()).collect();
+    names.sort();
+    names.dedup();
+    let order = crate::java_hash::hashmap_iteration_order(&names);
+    for index in order {
+        let attr = &names[index];
+        if attr.starts_with('_') || attr == "source" || attr == "mimeType" || attr == "exportSymbol"
+        {
+            continue;
+        }
+        if !transcoder.attrs.contains(&attr.as_str()) {
+            let col = checker.col;
+            checker.fail(
+                format!(
+                    "transcoding parameter '{attr}' is not supported by '{}'",
+                    transcoder.class
+                ),
+                false,
+                Some(col),
+            );
+            checker.unable(&source);
+            return checker.diags;
+        }
+    }
+
+    // Transcoder-specific checks (`doTranscode` order).
+    let kind = transcoder.class;
+    if kind.ends_with("FontTranscoder") {
+        check_font(base_dir, &source, &mut checker);
+    } else if kind.ends_with("MovieTranscoder") {
+        check_movie(base_dir, &source, symbol.as_deref(), &mut checker);
+    } else if kind.ends_with("SoundTranscoder") {
+        check_sound(base_dir, &source, &mut checker);
+    } else if kind.ends_with("LosslessImageTranscoder") || kind.ends_with("JPEGTranscoder") {
+        check_image(base_dir, &source, &mut checker);
+    } else if kind.ends_with("SVGTranscoder") {
+        check_svg(base_dir, &source, &mut checker);
+    }
+    checker.diags
+}

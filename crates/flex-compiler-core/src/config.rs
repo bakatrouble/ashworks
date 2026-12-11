@@ -1,0 +1,79 @@
+//! Driver knobs and failure modes (`CompilerConfiguration` slice + `CompilerAPI` errors).
+
+use crate::Stage;
+
+/// Driver knobs relevant to scheduling. Mirrors the subset of
+/// `CompilerConfiguration` that changes `CompilerAPI` behavior:
+/// `conservative` (batch1), `strict` (import/expression checks),
+/// `benchmarkCompilerDetails`, error cap.
+#[derive(Debug, Clone)]
+pub struct CompileConfig {
+    /// `-conservative`: use `batch1` (stage barriers) instead of `batch2`.
+    pub conservative: bool,
+    pub strict: bool,
+    /// >0 enables phase `mark`s; >4 enables per-source marks (as in Java).
+    pub benchmark_details: u8,
+    pub max_errors: usize,
+}
+
+impl Default for CompileConfig {
+    fn default() -> Self {
+        CompileConfig {
+            conservative: false,
+            strict: false,
+            benchmark_details: 0,
+            max_errors: 100,
+        }
+    }
+}
+
+/// Driver failure modes.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CompileError {
+    NoCompilerForMime {
+        source: String,
+        mime: String,
+    },
+    SubCompilerFailed {
+        stage: Stage,
+        source: String,
+        message: String,
+    },
+    TooManyErrors {
+        count: usize,
+    },
+    ForcedStop,
+    PreLinkFailed(String),
+    /// Pre-rendered reference-shaped diagnostics (exact stderr body plus
+    /// the `Error:` line count for the exit code). Used for Batik-fidelity
+    /// CSS diagnostics and `[Embed]` transcoding errors, which the generic
+    /// `{target}: Error: {message}` shape cannot express.
+    ReportedDiagnostics {
+        source: String,
+        body: String,
+        errors: usize,
+    },
+}
+
+impl std::fmt::Display for CompileError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            CompileError::NoCompilerForMime { source, mime } => {
+                write!(f, "no sub-compiler supports {mime} ({source})")
+            }
+            CompileError::SubCompilerFailed {
+                stage,
+                source,
+                message,
+            } => {
+                write!(f, "{stage:?} failed for {source}: {message}")
+            }
+            CompileError::TooManyErrors { count } => write!(f, "too many errors ({count})"),
+            CompileError::ForcedStop => write!(f, "compilation forced to stop"),
+            CompileError::PreLinkFailed(m) => write!(f, "pre-link failed: {m}"),
+            CompileError::ReportedDiagnostics { body, .. } => write!(f, "{body}"),
+        }
+    }
+}
+
+impl std::error::Error for CompileError {}

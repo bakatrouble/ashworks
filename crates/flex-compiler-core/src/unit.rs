@@ -1,0 +1,223 @@
+//! Compilation units and their attribute/symbol tables.
+
+use std::collections::HashMap;
+
+use crate::{Source, Stage};
+
+/// Bitflag workflow marker per compilation unit, mirroring
+/// `CompilationUnit.workflow` (`preprocess`, `parse1`, … `generate` bits).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct Workflow(u32);
+
+impl Workflow {
+    const PREPROCESS: u32 = 1 << 0;
+    const PARSE1: u32 = 1 << 1;
+    const PARSE2: u32 = 1 << 2;
+    const ANALYZE1: u32 = 1 << 3;
+    const ANALYZE2: u32 = 1 << 4;
+    const ANALYZE3: u32 = 1 << 5;
+    const ANALYZE4: u32 = 1 << 6;
+    const GENERATE: u32 = 1 << 7;
+    const POSTPROCESS: u32 = 1 << 8;
+    const DONE: u32 = 1 << 9;
+
+    fn bit(stage: Stage) -> u32 {
+        // Driver-side resolve steps ride on the preceding sub-compiler
+        // stage's bit; they leave no separate mark in Java either.
+        match stage {
+            Stage::Preprocess => Self::PREPROCESS,
+            Stage::Parse1 | Stage::ResolveInheritance => Self::PARSE1,
+            Stage::Parse2 => Self::PARSE2,
+            Stage::Analyze1 | Stage::ResolveNamespace => Self::ANALYZE1,
+            Stage::Analyze2 | Stage::ResolveType | Stage::ResolveExpression => Self::ANALYZE2,
+            Stage::Analyze3 => Self::ANALYZE3,
+            Stage::Analyze4 => Self::ANALYZE4,
+            Stage::Generate => Self::GENERATE,
+            Stage::Postprocess => Self::POSTPROCESS,
+        }
+    }
+
+    /// Ordered sub-compiler stages of one full pass.
+    pub const ORDER: [Stage; 9] = [
+        Stage::Preprocess,
+        Stage::Parse1,
+        Stage::Parse2,
+        Stage::Analyze1,
+        Stage::Analyze2,
+        Stage::Analyze3,
+        Stage::Analyze4,
+        Stage::Generate,
+        Stage::Postprocess,
+    ];
+
+    #[must_use]
+    pub fn has(&self, stage: Stage) -> bool {
+        self.0 & Self::bit(stage) != 0
+    }
+
+    pub fn set(&mut self, stage: Stage) {
+        self.0 |= Self::bit(stage);
+    }
+
+    #[must_use]
+    pub fn is_done(&self) -> bool {
+        self.0 & Self::DONE != 0
+    }
+
+    pub fn mark_done(&mut self) {
+        self.0 |= Self::DONE;
+    }
+
+    /// Next unfinished sub-compiler stage, if any.
+    #[must_use]
+    pub fn next_pending(&self) -> Option<Stage> {
+        Self::ORDER.iter().copied().find(|s| !self.has(*s))
+    }
+}
+
+/// Per-unit compiler state. Mirrors `flex2.compiler.CompilationUnit`:
+/// one `Source` + syntax tree placeholder + [`CompilerContext`] +
+/// workflow bits + codegen bytes placeholder.
+#[derive(Debug)]
+pub struct CompilationUnit {
+    pub source_name: String,
+    pub workflow: Workflow,
+    pub context: CompilerContext,
+    /// Real ABC image bytes (a complete `minor 16 / major 46` file produced
+    /// by the [`abc`] emitter via [`crate::abc_emit`]). `None` until
+    /// `generate` runs.
+    pub bytes: Option<Vec<u8>>,
+    /// Declared top-level definitions (QNames) — feeds the inheritance graph.
+    pub definitions: Vec<String>,
+    /// QName dependencies discovered by resolve steps.
+    pub dependencies: Vec<String>,
+    /// Generated ActionScript text (MXML/CSS emitters, ASC lowering render).
+    /// Diagnostic copy only — link input is [`CompilationUnit::bytes`].
+    pub generated_text: Option<String>,
+    /// Non-fatal diagnostics collected by sub-compiler passes.
+    pub diagnostics: Vec<String>,
+    /// Mixin classes announced by `[Mixin]` metadata or style sources
+    /// (mirrors `CompilationUnit.mixins`, consulted by the loader
+    /// `info()` mixin list).
+    pub mixins: Vec<String>,
+    /// Extra classes the unit pulls in via `[Frame(extraClass)]` metadata
+    /// (mirrors `CompilationUnit.extraClasses`, used by frame computation).
+    pub extra_classes: Vec<String>,
+    /// Resource bundle names from `[ResourceBundle("…")]` metadata
+    /// (mirrors `CompilationUnit.resourceBundleHistory`).
+    pub resource_bundle_history: Vec<String>,
+    /// Movie assets this unit registers (mirrors `CompilationUnit.getAssets()`
+    /// as the FXG transcoder uses it): the component class bound to the
+    /// payload the linker transcodes into a SWF symbol.
+    pub assets: Vec<UnitAsset>,
+}
+
+/// One movie asset a unit contributes: the class name the symbol binds to
+/// (`SymbolClass`), the MIME the linker routes on, and the raw source bytes.
+#[derive(Debug, Clone)]
+pub struct UnitAsset {
+    pub class_name: String,
+    pub mime: String,
+    pub bytes: Vec<u8>,
+}
+
+impl CompilationUnit {
+    pub(super) fn for_source(source: &Source) -> Self {
+        CompilationUnit {
+            source_name: source.name.clone(),
+            workflow: Workflow::default(),
+            context: CompilerContext::default(),
+            bytes: None,
+            definitions: Vec::new(),
+            dependencies: Vec::new(),
+            generated_text: None,
+            diagnostics: Vec::new(),
+            mixins: Vec::new(),
+            extra_classes: Vec::new(),
+            resource_bundle_history: Vec::new(),
+            assets: Vec::new(),
+        }
+    }
+
+    /// Record a definition once (mirrors `SymbolTable` duplicate tolerance).
+    pub fn add_definition(&mut self, qname: String) {
+        if !self.definitions.contains(&qname) {
+            self.definitions.push(qname);
+        }
+    }
+
+    /// Record a dependency once (mirrors `DependencyGraph` edge dedup).
+    pub fn add_dependency(&mut self, qname: String) {
+        if !self.dependencies.contains(&qname) {
+            self.dependencies.push(qname);
+        }
+    }
+
+    /// Record a mixin class once (mirrors `CompilationUnit.mixins`).
+    pub fn add_mixin(&mut self, qname: String) {
+        if !self.mixins.contains(&qname) {
+            self.mixins.push(qname);
+        }
+    }
+
+    /// Record an extra (frame) class once.
+    pub fn add_extra_class(&mut self, qname: String) {
+        if !self.extra_classes.contains(&qname) {
+            self.extra_classes.push(qname);
+        }
+    }
+
+    /// Record a resource bundle name once.
+    pub fn add_resource_bundle(&mut self, name: String) {
+        if !self.resource_bundle_history.contains(&name) {
+            self.resource_bundle_history.push(name);
+        }
+    }
+}
+
+/// Attribute bag passed between phases. Mirrors
+/// `flex2.compiler.CompilerContext` (string attributes + ASC context slot).
+#[derive(Debug, Default)]
+pub struct CompilerContext {
+    pub attributes: HashMap<String, String>,
+    /// Placeholder for ASC's `Context` object reuse across phases.
+    pub has_asc_context: bool,
+}
+
+impl CompilerContext {
+    pub fn set(&mut self, key: impl Into<String>, value: impl Into<String>) {
+        self.attributes.insert(key.into(), value.into());
+    }
+
+    pub fn get(&self, key: &str) -> Option<&str> {
+        self.attributes.get(key).map(String::as_str)
+    }
+}
+
+/// QName → defining-source registry. Mirrors `flex2.compiler.SymbolTable`
+/// (class/style lookup + per-compile ASC data reuse slot).
+#[derive(Debug, Default)]
+pub struct SymbolTable {
+    pub definitions: HashMap<String, String>,
+}
+
+impl SymbolTable {
+    /// Register a top-level definition; `false` on duplicate (redefinition).
+    pub fn define(&mut self, qname: &str, source: &str) -> bool {
+        use std::collections::hash_map::Entry;
+        match self.definitions.entry(qname.to_string()) {
+            Entry::Vacant(e) => {
+                e.insert(source.to_string());
+                true
+            }
+            Entry::Occupied(_) => false,
+        }
+    }
+
+    pub fn lookup(&self, qname: &str) -> Option<&str> {
+        self.definitions.get(qname).map(String::as_str)
+    }
+
+    /// `SymbolTable.perCompileData.reuse()` — drop per-pass ASC caches.
+    pub fn reuse(&mut self) {}
+}

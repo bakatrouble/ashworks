@@ -1,0 +1,24 @@
+//! Unit tests for `flex-compiler-core` (public API only).
+//!
+//! One module per topic; each file stays under 400 lines.
+
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    reason = "integration test: fail loudly on bugs"
+)]
+
+mod abc_vector;
+mod adapters;
+mod adapters_include;
+mod adapters_rewrites;
+mod driver;
+mod fxg;
+mod generated;
+mod i18n;
+mod mxml_package_deps;
+mod prelink;
+mod recovery;
+mod resolve;
+mod resolve_pull;
+mod resolve_sibling;

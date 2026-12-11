@@ -1,0 +1,211 @@
+//! Real `PreLink` step: dependency-driven source injection + version stamp.
+//!
+//! Java sources: `flex2.compiler.PreLink` (interface), `flex2.tools.PreLink`
+//! (`run` returning whether new sources arrived, `postRun` emitting
+//! synthetic link-in units), driven by `CompilerAPI.compile`'s
+//! `count < 1000` loop, fed by `getMessagingClasses` / `getIncludeClasses` /
+//! `getIncludeResources`.
+//!
+//! [`DependencyPreLink`] covers the dependency-injection core over
+//! [`crate::resolve`] discovery plus the generated units `postRun`
+//! contributes in Java (`FlexInit`, the SystemManager / FlexModuleFactory
+//! loader subclass, `_Styles`, `_CompiledResourceBundleInfo`,
+//! `…WatcherSetupUtil`, resource modules — see [`crate::generated`]).
+//! Explicit `mixins` model the include-passes (`--includes`, messaging
+//! classes) as always-injected QNames.
+//!
+//! Gaps (linker-crate work, noted not hidden): RSL/FRM wiring, font
+//! snapshot embedding, style-dependency loop, license-map classes,
+//! `displayWarnings` replay. Embed asset classes (`_class_embed_css_…`)
+//! need Java-hash names from the media transcoders. The version stamp
+//! stands in for `PreLink`'s remaining synthetic units.
+
+use std::collections::HashSet;
+
+use crate::generated::{self, PreLinkConfig};
+use crate::{
+    resolve::{discover_missing_sources, SwcLibpath},
+    CompilationUnit, CompilerContext, PreLink, Source, SourcePath, SymbolTable, Workflow,
+};
+
+mod batch;
+
+use batch::{find_main, MainRole};
+/// Dependency-driven pre-link: injects missing sources, then stamps.
+///
+/// Construct with the project [`SourcePath`] (+ optional [`SwcLibpath`]) and
+/// hand to [`crate::Driver::compile`] as the `PreLink`. The driver's
+/// `PreLink` loop re-batches after every injection round, so injected units
+/// compile before link handoff — exactly the Java `run` → `batch` cycle.
+#[derive(Debug, Default)]
+pub struct DependencyPreLink {
+    /// Where missing QName dependencies are searched.
+    pub source_path: SourcePath,
+    /// SWC definitions that satisfy dependencies without new sources.
+    pub swc: Option<SwcLibpath>,
+    /// Always-injected QNames (`--includes` / messaging classes).
+    pub mixins: Vec<String>,
+    /// Generated-unit knobs (frames, keep-generated, locales…).
+    pub config: PreLinkConfig,
+    injected: HashSet<String>,
+    stamped: bool,
+}
+
+impl DependencyPreLink {
+    #[must_use]
+    pub fn new(source_path: SourcePath) -> Self {
+        DependencyPreLink {
+            source_path,
+            swc: None,
+            mixins: Vec::new(),
+            config: PreLinkConfig::default(),
+            injected: HashSet::new(),
+            stamped: false,
+        }
+    }
+
+    #[must_use]
+    pub fn with_swc(mut self, swc: SwcLibpath) -> Self {
+        self.swc = Some(swc);
+        self
+    }
+
+    /// Override the generated-unit knobs (frames, `-keep-generated`,
+    /// locales, main-source pin, …). The CLI wires its config here;
+    /// defaults keep hermetic (SDK-less) runs working.
+    #[must_use]
+    pub fn with_config(mut self, config: PreLinkConfig) -> Self {
+        self.config = config;
+        self
+    }
+
+    /// Register an always-injected QName (mirrors `--includes` roots).
+    pub fn add_mixin(&mut self, qname: impl Into<String>) {
+        self.mixins.push(qname.into());
+    }
+
+    fn already_have(sources: &[Source], symbols: &SymbolTable, qname: &str) -> bool {
+        let want = qname.replace(':', ".");
+        sources.iter().any(|source| {
+            source
+                .name
+                .replace('\\', "/")
+                .replace('/', ".")
+                .contains(want.as_str())
+        }) || symbols.lookup(qname).is_some()
+    }
+
+    /// The main (target) unit's role, driving which generated units apply.
+    fn main_role(&self, sources: &[Source], units: &[CompilationUnit]) -> Option<MainRole> {
+        find_main(sources, units, self.config.main_source.as_deref())
+    }
+
+    /// Inject the generated units for the main role as inline ASC sources.
+    /// Idempotent via `injected`; returns `true` when sources were added
+    /// (the driver re-batches and compiles them through the adapters).
+    fn inject_generated(&mut self, sources: &mut Vec<Source>, units: &[CompilationUnit]) -> bool {
+        let Some(role) = self.main_role(sources, units) else {
+            return false;
+        };
+        let batch = self.generated_batch(&role, units);
+        if batch.is_empty() {
+            return false;
+        }
+        let mut added = false;
+        for (name, code, renamed) in batch {
+            if self.injected.insert(name.clone()) {
+                let _ = generated::maybe_keep_generated(&self.config, &name, renamed, &code);
+                sources.push(Source::generated(name, code));
+                added = true;
+            }
+        }
+        added
+    }
+}
+
+impl PreLink for DependencyPreLink {
+    /// Inject mixin roots + dependencies discovered from finished units.
+    /// Returns `true` when new sources arrived (driver re-batches).
+    fn run(&mut self, sources: &mut Vec<Source>, units: &[CompilationUnit]) -> bool {
+        let mut added = false;
+        // Mixin / include pass: resolve each mixin once.
+        for mixin in self.mixins.clone() {
+            if self.injected.contains(&mixin)
+                || Self::already_have(sources, &SymbolTable::default(), &mixin)
+            {
+                continue;
+            }
+            // Mixins resolve against the source path only (SWC mixins are
+            // already linked — nothing to inject).
+            if let Some(resolved) = self.source_path.resolve_source(&mixin) {
+                self.injected.insert(mixin);
+                sources.push(resolved);
+                added = true;
+            }
+        }
+        // Dependency pull: units' missing deps become new sources.
+        let symbols = SymbolTable::default();
+        let fresh = discover_missing_sources(
+            units,
+            sources,
+            &symbols,
+            Some(&self.source_path),
+            self.swc.as_ref(),
+        );
+        for source in fresh {
+            if self.injected.insert(source.name.clone()) {
+                sources.push(source);
+                added = true;
+            }
+        }
+        // Generated units (FlexInit / loader / styles / bundle info /
+        // watcher setup / resource module): injected as inline ASC sources
+        // so the driver's re-batch compiles them through the real
+        // asc→abc path, exactly like any other source.
+        if self.inject_generated(sources, units) {
+            added = true;
+        }
+        added
+    }
+
+    /// Emit the synthetic version-stamp unit once (linker input), mirroring
+    /// the generated `_version` / mixin units `postRun` appends.
+    fn post_run(&mut self, units: &mut Vec<CompilationUnit>) {
+        if self.stamped {
+            return;
+        }
+        self.stamped = true;
+        // Real (if trivial) ABC for the stamp class, so the linker never
+        // sees non-ABC bytes from this crate. The fixed source always emits;
+        // a failure here is a programming error, not input fallible.
+        #[allow(
+            clippy::expect_used,
+            reason = "fixed stamp source always emits ABC; failure is a programming error"
+        )]
+        let bytes =
+            crate::abc_emit::emit_version_stamp_abc().expect("fixed stamp source must emit ABC");
+        units.push(CompilationUnit {
+            source_name: "_framework_version".into(),
+            workflow: {
+                let mut workflow = Workflow::default();
+                workflow.mark_done();
+                workflow
+            },
+            context: {
+                let mut context = CompilerContext::default();
+                context.set("prelink.version_stamp", "4.16.1");
+                context.set("abc.bytes", bytes.len().to_string());
+                context
+            },
+            bytes: Some(bytes),
+            definitions: vec!["_FrameworkVersion".to_string()],
+            dependencies: Vec::new(),
+            generated_text: Some("public class _FrameworkVersion {}".to_string()),
+            diagnostics: Vec::new(),
+            mixins: Vec::new(),
+            extra_classes: Vec::new(),
+            resource_bundle_history: Vec::new(),
+            assets: Vec::new(),
+        });
+    }
+}

@@ -1,0 +1,28 @@
+[package]
+name = "flex-linker"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+name = "flex_linker"
+path = "src/lib.rs"
+
+[dependencies]
+abc = { path = "../abc" }
+swf = "0.4"
+quick-xml = "0.42"
+flex-swf = { path = "../flex-swf" }
+flex-swc = { path = "../flex-swc" }
+flex-media = { path = "../flex-media" }
+zip = "2"
+
+[dev-dependencies]
+asc-frontend = { path = "../asc-frontend" }
+
+[[test]]
+name = "unit"
+path = "tests/unit/main.rs"
+
+[lints]
+workspace = true

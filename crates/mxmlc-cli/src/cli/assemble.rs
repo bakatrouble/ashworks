@@ -1,0 +1,227 @@
+//! Assemble phase: link units → FlexMovie SWF, then write the output,
+//! the link report, and the progress line.
+//!
+//! Mirrors the `PostLink` + `SimpleMovie`/`FlexMovie` emit tail; SWC
+//! framework closure resolution follows the shared `LinkState` walk.
+
+use std::collections::HashSet;
+use std::path::Path;
+use std::process::ExitCode;
+
+use flex_config::FlexConfig;
+
+use super::args::Args;
+use super::compile::CompileRequest;
+use super::drive::Driven;
+use super::link_report;
+
+/// Link the driven units and write outputs. Exit codes mirror the
+/// single-file pipeline (link errors → 1, bad CLI movie values → 2,
+/// unwritable outputs → 2).
+pub(crate) fn link_and_write(
+    driven: &Driven,
+    request: &CompileRequest<'_>,
+    mime: &str,
+    text: &str,
+    stdout: &mut dyn std::fmt::Write,
+    stderr: &mut dyn std::fmt::Write,
+) -> ExitCode {
+    let target = request.target;
+    let args: &Args = request.args;
+    let config: &FlexConfig = request.config;
+    let link_report = request.link_report;
+    // Non-fatal unit diagnostics (CSS warnings) print to stderr in driver
+    // order; they never affect the exit code.
+    for unit in &driven.link_input.units {
+        for diag in &unit.diagnostics {
+            let _ = writeln!(stderr, "{diag}");
+        }
+    }
+    let units = super::movie_emit::link_units(driven, target, mime);
+    let local_defs = super::movie_emit::local_definitions(&units);
+    // Forced link roots: `-frames.frame` classes (frame export) and
+    // `-includes` (mxmlc spelling of compc `-include-classes`, like Java's
+    // `getIncludeClasses`), colon-folded like the catalog defs.
+    let mut extra_roots: Vec<String> = Vec::new();
+    for frame in &driven.frames {
+        extra_roots.extend(frame.classes.iter().cloned());
+    }
+    for value in &args.swc.includes {
+        for piece in value.split(',') {
+            let piece = piece.trim();
+            if !piece.is_empty() {
+                let colon = flex_swc::names::to_colon(piece);
+                if !extra_roots.contains(&colon) {
+                    extra_roots.push(colon);
+                }
+            }
+        }
+    }
+    // Reachable units only (reference `DependencyWalker.traverse`): the
+    // closure, the frame export and the link report all hang off this
+    // set, so unreachable theme/bundle units never emit.
+    let reachable = crate::movie::reach::reachable_unit_names(&units, &extra_roots);
+    let resolution = match super::closure::resolve_framework_closure(
+        &super::closure::ClosureRequest {
+            units: &units,
+            reachable: &reachable,
+            local_defs: &local_defs,
+            framework_inputs: driven.framework_inputs.as_ref(),
+            extra_roots: &extra_roots,
+            // `-include-inheritance-dependencies-only`: plain `s`/`e`
+            // dependency edges never traverse (reference `LinkState`).
+            inheritance_only: args.swc.include_inheritance_dependencies_only == Some(true),
+            target,
+        },
+        stderr,
+    ) {
+        Ok(resolution) => resolution,
+        Err(code) => return code,
+    };
+    let super::closure::FrameworkResolution {
+        framework_scripts,
+        framework_externs,
+        traversed,
+    } = resolution;
+    let framework_linked: HashSet<String> = framework_scripts
+        .iter()
+        .flat_map(|script| script.defs.iter().cloned())
+        .collect();
+    let externs = super::movie_emit::collect_externs(driven, &framework_linked, &framework_externs);
+    let swf_bytes = match super::movie_emit::assemble_movie(
+        &super::movie_emit::MovieRequest {
+            units: &units,
+            framework: &framework_scripts,
+            externs: &externs,
+            extra: &driven.extra,
+            args,
+            config,
+            target,
+            mime,
+            text,
+            frames: &driven.frames,
+            rsl_links: &driven.rsl_links,
+            rsl_configured: driven.rsl_configured,
+            runtime_urls: &driven.runtime_urls,
+            reachable: &reachable,
+        },
+        stdout,
+        stderr,
+    ) {
+        Ok(bytes) => bytes,
+        Err(code) => return code,
+    };
+    write_outputs(
+        driven,
+        config,
+        target,
+        &EmitOutputs {
+            link_report,
+            framework: &framework_scripts,
+            swf_bytes: &swf_bytes,
+            reachable: &reachable,
+            externs: &externs,
+            inheritance_only: args.swc.include_inheritance_dependencies_only == Some(true),
+            traversed: &traversed,
+            extern_first: &framework_externs,
+        },
+        stdout,
+        stderr,
+    )
+}
+
+/// Artifacts for the output writer: link-report path, linked framework
+/// scripts and the linked SWF bytes.
+struct EmitOutputs<'a> {
+    link_report: Option<&'a Path>,
+    framework: &'a [flex_linker::FrameworkScript],
+    swf_bytes: &'a [u8],
+    reachable: &'a HashSet<String>,
+    externs: &'a HashSet<String>,
+    /// `-include-inheritance-dependencies-only` (report `external-defs`
+    /// gate).
+    inheritance_only: bool,
+    /// Defs the traversal visited without linking (report `external-defs`
+    /// gate).
+    traversed: &'a HashSet<String>,
+    /// Closure externs first in `external-defs` (load-time RSL order).
+    extern_first: &'a HashSet<String>,
+}
+
+/// Write the output SWF, the link report and the progress line.
+fn write_outputs(
+    driven: &Driven,
+    config: &FlexConfig,
+    target: &str,
+    outputs: &EmitOutputs<'_>,
+    stdout: &mut dyn std::fmt::Write,
+    stderr: &mut dyn std::fmt::Write,
+) -> ExitCode {
+    let EmitOutputs {
+        link_report,
+        framework,
+        swf_bytes,
+        reachable,
+        externs,
+        inheritance_only,
+        traversed,
+        extern_first,
+    } = outputs;
+    let output = match &config.output {
+        Some(tracked) => tracked.value.clone(),
+        None => Path::new(target)
+            .with_extension("swf")
+            .to_string_lossy()
+            .into_owned(),
+    };
+    if let Err(error) = std::fs::write(&output, swf_bytes) {
+        let _ = writeln!(stderr, "Error: cannot write '{output}': {error}");
+        return ExitCode::from(2);
+    }
+
+    if let Some(report_path) = link_report {
+        let ctx = driven.framework_inputs.as_ref().map(|inputs| &inputs.ctx);
+        let theme_sources: HashSet<String> = driven
+            .theme_files
+            .iter()
+            .map(|theme| theme.to_string_lossy().into_owned())
+            .collect();
+        if let Err(error) = std::fs::write(
+            report_path,
+            link_report::emit_link_report_with_rsls(
+                &link_report::ReportRequest {
+                    input: &driven.link_input,
+                    framework,
+                    ctx,
+                    locales: &driven.locales,
+                    theme_sources: &theme_sources,
+                    reachable,
+                    externs,
+                    inheritance_only: *inheritance_only,
+                    traversed,
+                    extern_first,
+                },
+                &driven.rsl_links,
+            ),
+        ) {
+            let _ = writeln!(
+                stderr,
+                "Error: cannot write link-report '{}': {error}",
+                report_path.display()
+            );
+            return ExitCode::from(2);
+        }
+    }
+
+    // Reference prints the output absolute (`<WORKDIR>/output.swf`);
+    // relativize the runner's relative `-o=output.swf` for display.
+    let shown = if Path::new(&output).is_absolute() {
+        output
+    } else if let Ok(cwd) = std::env::current_dir() {
+        cwd.join(&output).to_string_lossy().into_owned()
+    } else {
+        output
+    };
+    let _ = writeln!(stdout, "{shown} ({} bytes)", swf_bytes.len());
+    ExitCode::SUCCESS
+}

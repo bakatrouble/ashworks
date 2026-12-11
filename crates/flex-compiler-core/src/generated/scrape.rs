@@ -1,0 +1,144 @@
+//! Text scrapers feeding the generated units (metadata + MXML/CSS roots).
+
+use super::sanitize;
+
+/// Scan ActionScript text for `[ResourceBundle("name")]` metadata values
+/// (mirrors `SyntaxTreeEvaluator.processResourceBundle`, which feeds
+/// `unit.resourceBundleHistory`). Handles both quote styles; duplicates
+/// are dropped, order of first appearance is kept.
+#[must_use]
+pub fn scrape_resource_bundles(text: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut rest = text;
+    while let Some(at) = rest.find("ResourceBundle") {
+        let after = &rest[at + "ResourceBundle".len()..];
+        let open = after.find('(');
+        let Some(open) = open else {
+            rest = after;
+            continue;
+        };
+        let inside = &after[open + 1..];
+        let inside = inside.trim_start();
+        let quote = inside.chars().next();
+        let Some(q) = quote else {
+            rest = inside;
+            continue;
+        };
+        if q != '"' && q != '\'' {
+            rest = inside;
+            continue;
+        }
+        let body = &inside[1..];
+        if let Some(end) = body.find(q) {
+            let name = &body[..end];
+            if !name.is_empty() && !out.iter().any(|n| n == name) {
+                out.push(name.to_string());
+            }
+            rest = &body[end + 1..];
+        } else {
+            rest = body;
+        }
+    }
+    out
+}
+
+/// Scan ActionScript text for bare `[Mixin]` annotations and return the
+/// annotated class names (mirrors `SyntaxTreeEvaluator`, which records the
+/// enclosing class in `unit.mixins`).
+#[must_use]
+pub fn scrape_mixins(text: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut rest = text;
+    while let Some(at) = rest.find("[Mixin]") {
+        let after = &rest[at + "[Mixin]".len()..];
+        // The annotated declaration follows: `… class Name …`.
+        if let Some(ci) = after.find("class") {
+            let tail = after[ci + "class".len()..].trim_start().to_string();
+            let end = tail
+                .find(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))
+                .unwrap_or(tail.len());
+            let name = &tail[..end];
+            if !name.is_empty() && !out.iter().any(|n| n == name) {
+                out.push(name.to_string());
+            }
+            rest = &after[ci + "class".len() + end..];
+        } else {
+            break;
+        }
+    }
+    out
+}
+
+/// First element local name of an MXML document (`Application` for
+/// `<s:Application …>`, `VBox` for `<mx:VBox …>`). Skips the XML prolog,
+/// comments, DOCTYPE and processing instructions. Returns `None` when no
+/// element is found.
+#[must_use]
+pub fn mxml_root_local(text: &str) -> Option<String> {
+    let bytes = text.as_bytes();
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] != b'<' {
+            i += 1;
+            continue;
+        }
+        i += 1;
+        if i >= bytes.len() {
+            break;
+        }
+        match bytes[i] {
+            b'?' => {
+                // Processing instruction (incl. the prolog): skip to `?>`.
+                while i + 1 < bytes.len() && !(bytes[i] == b'?' && bytes[i + 1] == b'>') {
+                    i += 1;
+                }
+                i += 2;
+            }
+            b'!' => {
+                // Comment or DOCTYPE: comments end at `-->`.
+                if text[i..].starts_with("!--") {
+                    if let Some(end) = text[i..].find("-->") {
+                        i += end + 3;
+                    } else {
+                        break;
+                    }
+                } else {
+                    while i < bytes.len() && bytes[i] != b'>' {
+                        i += 1;
+                    }
+                    i += 1;
+                }
+            }
+            b'/' => {
+                i += 1;
+            }
+            _ => {
+                // Element open tag: read `prefix:Local` up to whitespace/`/`/`>`.
+                let start = i;
+                while i < bytes.len()
+                    && !bytes[i].is_ascii_whitespace()
+                    && bytes[i] != b'/'
+                    && bytes[i] != b'>'
+                {
+                    i += 1;
+                }
+                let qualified = &text[start..i];
+                let local = qualified.rsplit(':').next().unwrap_or(qualified);
+                if !local.is_empty() {
+                    return Some(local.to_string());
+                }
+            }
+        }
+    }
+    None
+}
+
+/// File stem sanitized like the adapters do (`BasicTests.css` →
+/// `BasicTests`), for CSS-root factory/style names.
+#[must_use]
+pub fn css_stem(source_name: &str) -> String {
+    let normalized = source_name.replace('\\', "/");
+    let file = normalized.rsplit('/').next().unwrap_or(&normalized);
+    let stem = file.split('.').next().unwrap_or(file);
+    sanitize(stem)
+}

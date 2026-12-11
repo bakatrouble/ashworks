@@ -1,0 +1,34 @@
+Apache Flex Compiler (mxmlc)
+Version 4.16.1 build 20171115
+Copyright 2017 The Apache Software Foundation.
+
+
+Usage: mxmlc [configuration options] [default arguments]
+
+Configuration options may be set on the command line as
+'-variable=value,value,value'. (The number of values required depends on the
+particular variable.) Boolean options may be enabled with '-variable=true'
+and disabled with '-variable=false', with '-variable' being shorthand for
+'-variable=true'. Variables may be cleared by setting '-variable=' with no
+value following the equals sign.
+
+The default argument list is equivalent to setting the 'file-specs' variable.
+The special string '--' may be used to terminate processing of named
+configuration options and to force any remaining values on the command line
+to be interpreted as default arguments.
+
+In general, a given variable may only be set once, but a few variables may be
+set multiple times if noted as 'repeatable' in their description; i.e.
+'-a=x,y,z' may also be set as '-a=x -a=y -a=z' if 'a' is repeatable. A more
+useful trait of repeatable variables is that by using the special syntax
+'-variable+=value,value', the new values set will be appended to the current
+value, rather than replacing the current value list.
+
+Configuration variables sometimes have shortened aliases that make them
+easier to type. Hierarchical dotted variable names will automatically have an
+alias generated for their 'leaf' name, if it is unique.
+
+Filenames specified on the command line must either be an absolute path or
+relative to the current directory.
+
+Use 'mxmlc -help list' to list available configuration variables.

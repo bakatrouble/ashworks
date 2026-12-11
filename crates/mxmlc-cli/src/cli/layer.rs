@@ -1,0 +1,170 @@
+//! Config layering (`Mxmlc.processConfiguration` order).
+//!
+//! Java: baked-in defaults < each `-load-config` file (or
+//! `${flexlib}/${configname}-config.xml`) < optional `<target>-config.xml` <
+//! CLI flags. Missing explicit files are `command line: Error: unable to
+//! open` (exit 1 with `StartMessage` + suffix via `run`); directory
+//! `-load-config` is `Error: ... (Is a directory)` (sentinel 3, no
+//! `StartMessage`, no suffix); file content errors print their own
+//! `{path}({line}): Error: ...` line (sentinel path, `StartMessage` only).
+
+use std::path::Path;
+use std::process::ExitCode;
+
+use flex_config::{ConfigError, FlexConfig, TokenContext};
+
+use super::args::Args;
+
+/// Resolve the token context: `--flexlib` (or `+flexlib`) >
+/// `$FLEX_HOME/frameworks` > `"."` (single owner for the order is
+/// `flex_config::compat::resolve_flexlib`).
+///
+/// Java's `mxmlc` launcher passes `+flexlib=$FLEX_HOME/frameworks`, so a raw
+/// `FLEX_HOME` fallback must gain the `frameworks` segment; an explicit
+/// `--flexlib` already names the frameworks directory itself. Configname
+/// defaults to `"flex"` (mirrors the `flexlib`/`configname` peek in
+/// `Mxmlc.processConfiguration`).
+pub(crate) fn token_context(args: &Args) -> TokenContext {
+    let home = std::env::var("FLEX_HOME").ok();
+    let flexlib = flex_config::compat::resolve_flexlib(args.flexlib.as_deref(), home.as_deref());
+    let configname = args
+        .configname
+        .clone()
+        .unwrap_or_else(flex_config::compat::default_configname);
+    TokenContext::new(flexlib, configname)
+}
+
+/// Load one config file; missing *explicit* `--load-config` files are an
+/// error (`ConfigurationIOError`), while a missing *default* config path is
+/// a stderr warning with defaults kept (deviation: lets the spike run
+/// without an SDK checkout; see `docs/workflow/spike-config.md`).
+pub(crate) fn read_config_file(
+    path: &str,
+    explicit: bool,
+    stderr: &mut dyn std::fmt::Write,
+) -> Result<Option<String>, ConfigError> {
+    match std::fs::read_to_string(path) {
+        Ok(text) => Ok(Some(text)),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound && !explicit => {
+            let _ = writeln!(
+                stderr,
+                "warning: default config '{path}' not found; using baked-in defaults"
+            );
+            Ok(None)
+        }
+        Err(e) => Err(ConfigError::Io(format!("cannot read '{path}': {e}"))),
+    }
+}
+
+/// Layer the config files and resolve the covered subset: explicit
+/// `--load-config` entries, else the default
+/// `${flexlib}/${configname}-config.xml`; then `<target>-config.xml`
+/// next to the file-spec when present (project-file pass in
+/// `Mxmlc.processConfiguration`). Returns the resolved config, the raw
+/// layer texts (for the uncovered sections the CLI reads itself) and every
+/// loaded path in order (for the reference `Loading ...` lines).
+pub(crate) fn resolve_config(
+    parsed: &Args,
+    tokens: &TokenContext,
+    target: &str,
+    stdout: &mut dyn std::fmt::Write,
+    stderr: &mut dyn std::fmt::Write,
+) -> Result<(FlexConfig, Vec<String>, Vec<String>), ExitCode> {
+    let mut layers: Vec<(String, bool)> = Vec::new();
+    if parsed.load_config.is_empty() || parsed.load_config_append() {
+        layers.push((tokens.default_config_path(), false));
+    }
+    layers.extend(parsed.load_config.iter().map(|p| (p.clone(), true)));
+    if let Some(dot) = target.rfind('.') {
+        let project = format!("{}-config.xml", &target[..dot]);
+        if Path::new(&project).is_file() {
+            layers.push((project, false));
+        }
+    }
+
+    let mut file_layers: Vec<(String, &TokenContext)> = Vec::new();
+    let mut loaded: Vec<String> = Vec::new();
+    for (path, explicit) in &layers {
+        // An explicitly chosen flexlib names the frameworks directory
+        // itself, so its default config must exist (reference `+flexlib=…`:
+        // `defaults: Error: unable to open '…'` exit 1). Without an explicit
+        // flexlib the missing default only warns (hermetic runs).
+        if !explicit && parsed.flexlib.is_some() && !Path::new(path).is_file() {
+            let _ = writeln!(
+                stderr,
+                "{}",
+                flex_config::compat::CompatError::cannot_open("defaults", path).to_reference_line()
+            );
+            return Err(ExitCode::from(1));
+        }
+        // A directory as `-load-config` is `Error: <path> (Is a directory)`
+        // with no `StartMessage` and no help suffix (reference `e08`);
+        // sentinel exit 3 tells `run()` to skip both.
+        if *explicit && Path::new(path).is_dir() {
+            let _ = writeln!(stderr, "Error: {path} (Is a directory)");
+            return Err(ExitCode::from(3));
+        }
+        match read_config_file(path, *explicit, stderr) {
+            Ok(Some(text)) => {
+                loaded.push(path.clone());
+                // Strict `FileConfigurator` parity: unknown elements, wrong
+                // root, bad values and bad counts fail here with the
+                // reference `{path}({line}): Error:` shape (sentinel 4:
+                // `StartMessage` on stdout, no help suffix).
+                if let Err(strict) = flex_config::strict::validate_text(&text) {
+                    for loaded_path in &loaded {
+                        let _ = writeln!(
+                            stdout,
+                            "Loading configuration file {}",
+                            absolutize(loaded_path)
+                        );
+                    }
+                    let _ = write!(stderr, "{}", strict.to_reference_line(&absolutize(path)));
+                    return Err(ExitCode::from(4));
+                }
+                file_layers.push((text, tokens));
+            }
+            Ok(None) => {}
+            Err(e) => {
+                // Explicit missing files are `command line: Error: unable to
+                // open '...'` (reference `e01`); the `run()` wrapper adds
+                // `StartMessage` + the help suffix.
+                let msg = e.to_string();
+                if msg.contains("cannot read") {
+                    let shown = path.clone();
+                    let _ = writeln!(stderr, "command line: Error: unable to open '{shown}'");
+                } else {
+                    let _ = writeln!(stderr, "error: {e}");
+                }
+                return Err(ExitCode::from(1));
+            }
+        }
+    }
+    let file_refs: Vec<(&str, &TokenContext)> = file_layers
+        .iter()
+        .map(|(text, tokens)| (text.as_str(), *tokens))
+        .collect();
+
+    let config = match FlexConfig::resolve(&file_refs, &parsed.cli_overrides()) {
+        Ok(config) => config,
+        Err(e) => {
+            let _ = writeln!(stderr, "error: {e}");
+            return Err(ExitCode::from(1));
+        }
+    };
+    let config_texts: Vec<String> = file_layers.iter().map(|(text, _)| text.clone()).collect();
+    Ok((config, config_texts, loaded))
+}
+
+/// Display form for config paths: absolute like the reference (`<WORKDIR>/…`
+/// after harness masking); the runner passes relative paths, so absolutize
+/// for display.
+fn absolutize(path: &str) -> String {
+    if std::path::Path::new(path).is_absolute() {
+        return path.to_string();
+    }
+    if let Ok(cwd) = std::env::current_dir() {
+        return cwd.join(path).to_string_lossy().into_owned();
+    }
+    path.to_string()
+}

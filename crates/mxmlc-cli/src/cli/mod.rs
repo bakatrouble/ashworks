@@ -1,0 +1,207 @@
+//! `mxmlc-cli`: `bin/mxmlc` equivalent — arg parsing, `flexlib`
+//! resolution, config layering, single-file compile pipeline, exit codes.
+//!
+//! Resolution order (mirrors `Mxmlc.processConfiguration`):
+//! baked-in defaults (`DefaultsConfigurator`) < each `--load-config` file
+//! (or `${flexlib}/${configname}-config.xml` when the flag is absent) <
+//! optional `<target>-config.xml` next to the file-spec < CLI flags.
+//! `--dump-config` writes the resolved subset and exits 0
+//! (`FileConfigurator.formatBuffer` equivalent for covered fields).
+//!
+//! Compilation (single-file, Phase-1 scope): the file-spec extension picks
+//! the sub-compiler (`.as` / `.mxml` / `.css`; everything else is an
+//! honest `Unsupported file type` rejection like the reference). The real
+//! `flex-compiler-core` driver runs the real adapters
+//! (`AscAdapter` / `MxmlAdapter` / `CssAdapter` / `SwcAdapter`, WebTierAPI
+//! order) over the target plus staged extras — MXML custom-component
+//! siblings (manifest / `foo.bar.*` namespace mapping over the expanded
+//! source path), theme stylesheets, and locale RB SWCs — with
+//! `DependencyPreLink` + framework-SWC symbol seeding, then the real
+//! `flex-linker` links the dependency closure's real `library.swf` ABCs
+//! (via `SwcContext`/`LibrarySwfIndex`, extern linkage honoured) into a
+//! FlexMovie SWF (frame-1 loader/bootstrap + frame-2 application for Flex
+//! applications, single frame otherwise — see the `movie` module) plus a
+//! structural link-report.
+//! Exit code on diagnostics mirrors the reference rule: exit == number of
+//! `Error:` lines. Compiled-unit ABC bytes are still the linker's minimal
+//! placeholder (the `abc` encoder plugs into `generate` later) and asset
+//! tags are still stubs, so SWF payload bytes and link-report structure do
+//! NOT match the reference — see `docs/workflow/e2e-status.md` for the
+//! per-case matrix.
+
+pub mod args;
+pub mod assemble;
+pub mod closure;
+pub mod compile;
+pub mod diagnostics;
+pub mod dotted;
+pub mod drive;
+pub mod driver;
+pub mod framework;
+pub mod help;
+pub mod layer;
+pub mod link_report;
+pub mod movie_emit;
+pub mod report_externs;
+pub mod report_parts;
+pub mod stage;
+pub mod stage_roots;
+pub mod swc_flags;
+pub mod validate;
+pub mod validate_stage;
+
+use std::process::ExitCode;
+
+pub fn run(
+    raw: &[String],
+    stdout: &mut dyn std::fmt::Write,
+    stderr: &mut dyn std::fmt::Write,
+) -> ExitCode {
+    // `+token [value]` pre-scan (`t30`/`t30b`): a bare `+name` consumes the
+    // next arg as its value (leaving no file spec → MustSpecifyTarget);
+    // with no next arg it is `no value provided for token` (no Loading
+    // line, `StartMessage` only, exit 1).
+    if let Some(pos) = raw.iter().position(|a| {
+        a.starts_with('+')
+            && !a.starts_with("++")
+            && !a.contains('=')
+            && a.len() > 1
+            && a[1..]
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+    }) {
+        let name = raw[pos][1..].to_string();
+        if name == "flexlib" || name == "configname" {
+            // Fall through to normal parsing (handled via normalize).
+        } else if pos + 1 >= raw.len()
+            || raw[pos + 1].starts_with('-')
+            || raw[pos + 1].starts_with('+')
+        {
+            let _ = write!(stdout, "{}", help::start_message());
+            let _ = write!(
+                stderr,
+                "command line: Error: no value provided for token '{name}'\n{}",
+                help::HELP_SUFFIX
+            );
+            return ExitCode::from(1);
+        } else {
+            // Consume the value: drop both `+name` and its value from the
+            // argv seen by clap (the token itself is inert for our subset).
+            let mut filtered: Vec<String> = Vec::with_capacity(raw.len());
+            for (i, arg) in raw.iter().enumerate() {
+                if i == pos || i == pos + 1 {
+                    continue;
+                }
+                filtered.push(arg.clone());
+            }
+            return driver::run_inner(&filtered, stdout, stderr, false);
+        }
+    }
+    driver::run_inner(raw, stdout, stderr, true)
+}
+
+/// Pull the unknown flag name out of a clap error (`--foo` → `foo`).
+pub(crate) fn extract_unknown_var(msg: &str) -> Option<String> {
+    for line in msg.lines() {
+        if let Some(at) = line.find("unexpected argument") {
+            let rest = &line[at..];
+            if let Some(q1) = rest.find('\'') {
+                let after = &rest[q1 + 1..];
+                if let Some(q2) = after.find('\'') {
+                    let mut name = after[..q2].to_string();
+                    name = name.trim_start_matches('-').to_string();
+                    name = name.trim_start_matches('-').to_string();
+                    if let Some(eq) = name.find('=') {
+                        name.truncate(eq);
+                    }
+                    if !name.is_empty() && name != "mxmlc-cli" {
+                        return Some(name);
+                    }
+                }
+            }
+        }
+    }
+    None
+}
+
+/// Pull the duplicated flag name from clap's `cannot be used multiple
+/// times` (`--compiler.debug[=<bool>]` → `compiler.debug`; with
+/// `require_equals` clap renders the value as `[=<bool>]`, without it as
+/// ` <bool>` — both are stripped).
+pub(crate) fn extract_dup_var(msg: &str) -> Option<String> {
+    for line in msg.lines() {
+        if line.contains("cannot be used multiple times") {
+            if let Some(q1) = line.find('\'') {
+                let after = &line[q1 + 1..];
+                if let Some(q2) = after.find('\'') {
+                    let mut name = after[..q2].to_string();
+                    // Clap renders `--flag <value>` or `--flag[=<value>]`;
+                    // keep the flag part.
+                    if let Some(sp) = name.find(' ') {
+                        name.truncate(sp);
+                    }
+                    if let Some(bracket) = name.find('[') {
+                        name.truncate(bracket);
+                    }
+                    name = name.trim_start_matches('-').to_string();
+                    name = name.trim_start_matches('-').to_string();
+                    if !name.is_empty() {
+                        return Some(name);
+                    }
+                }
+            }
+            // Fallback: `--flag` without quotes.
+            for token in line.split_whitespace() {
+                let clean = token.trim_matches(|c| c == '\'' || c == '`');
+                let clean = clean.trim_start_matches('-');
+                let clean = clean.trim_start_matches('-');
+                if !clean.is_empty() && clean.contains('.') {
+                    return Some(clean.to_string());
+                }
+            }
+        }
+    }
+    None
+}
+
+/// `true` when a flag appears between two file specs in `raw`
+/// (reference `InterspersedDefaults`; `u12`). `file_specs` are the parsed
+/// positionals in order; options after `--` do not count.
+pub(crate) fn is_interspersed(raw: &[String], file_specs: &[String]) -> bool {
+    if file_specs.len() < 2 {
+        return false;
+    }
+    // Locate each file spec in raw order (first occurrence chain).
+    let mut indices: Vec<usize> = Vec::new();
+    let mut cursor = 0;
+    for spec in file_specs {
+        if let Some(rel) = raw[cursor..].iter().position(|a| a == spec) {
+            indices.push(cursor + rel);
+            cursor += rel + 1;
+        } else {
+            return false;
+        }
+    }
+    let (&first, &last) = (indices.first().unwrap_or(&0), indices.last().unwrap_or(&0));
+    if last <= first {
+        return false;
+    }
+    let mut seen_dashdash = false;
+    for arg in &raw[..first] {
+        if arg == "--" {
+            seen_dashdash = true;
+        }
+    }
+    if seen_dashdash {
+        return false;
+    }
+    for arg in &raw[first + 1..last] {
+        if arg == "--" {
+            return false;
+        }
+        if arg.starts_with('-') && arg.len() > 1 {
+            return true;
+        }
+    }
+    false
+}

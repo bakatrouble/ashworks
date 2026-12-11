@@ -1,0 +1,26 @@
+//! Unit tests for `flex-linker` (moved from `src/` per the layout rules).
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    reason = "integration test: fail loudly on bugs"
+)]
+
+mod define_dedup;
+mod framework;
+mod inheritance;
+mod link_assets_images;
+mod link_assets_misc;
+mod link_basic;
+mod link_blessed;
+mod link_collect;
+mod link_common;
+mod link_fxg;
+mod link_movie;
+mod link_report;
+mod movie_blessed;
+mod movie_layout;
+mod postlink;
+mod resource_bundles;
+mod rsl_entries;
+mod stub;
+mod swf_parity;

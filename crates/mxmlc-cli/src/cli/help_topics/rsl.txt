@@ -1,0 +1,17 @@
+Apache Flex Compiler (mxmlc)
+Version 4.16.1 build 20171115
+Copyright 2017 The Apache Software Foundation.
+
+
+-runtime-shared-libraries [url] [...]
+    alias -rsl
+    a list of runtime shared library URLs to be loaded before the
+    application starts (repeatable)
+-runtime-shared-library-path [path-element] [rsl-url] [policy-file-url] [rsl-url] [policy-file-url]
+    alias -rslp
+    specifies a SWC to link against, an RSL URL to load, with an optional
+    policy file URL and optional failover URLs  (repeatable)
+-static-link-runtime-shared-libraries
+    alias -static-rsls
+    statically link the libraries specified by the
+    -runtime-shared-libraries-path option.

@@ -1,0 +1,250 @@
+//! Source-path and SWC-libpath dependency discovery (`SourcePath` port).
+
+use std::path::{Path, PathBuf};
+
+use super::{is_external_qname, is_wildcard_spec};
+use crate::{CompilationUnit, Source, SourcePath, SymbolTable};
+
+/// MIME for a discovered file extension. `None` means "not compilable here"
+/// (media/transcoder territory, never `SubCompiler` input — except FXG,
+/// which the `FxgAdapter` compiles like the reference `FXGCompiler`).
+#[must_use]
+pub fn mime_for_path(path: &Path) -> Option<&'static str> {
+    match path
+        .extension()
+        .and_then(|ext| ext.to_str())
+        .map(str::to_ascii_lowercase)
+        .as_deref()
+    {
+        Some("as") => Some(crate::mime::AS),
+        Some("mxml") => Some(crate::mime::MXML),
+        Some("css") => Some(crate::mime::CSS),
+        Some("abc") => Some(crate::mime::ABC),
+        Some("fxg") => Some(crate::mime::FXG),
+        _ => None,
+    }
+}
+
+/// `com.example.Foo` / `com:example:Foo` / `com/example/Foo` → `com/example/Foo`.
+#[must_use]
+pub fn qname_to_relpath(qname: &str) -> PathBuf {
+    let dotted = qname.replace(':', ".");
+    PathBuf::from(dotted.replace('.', "/"))
+}
+
+impl SourcePath {
+    /// First file under any search directory matching `qname` with a
+    /// compilable extension (`.as` preferred, then `.mxml`, then `.fxg` —
+    /// the reference resolves FXG views through the source path too).
+    /// Mirrors `SourcePath.findSource` (minus overlap warnings + app-cache).
+    #[must_use]
+    pub fn find_file(&self, qname: &str) -> Option<PathBuf> {
+        let rel = qname_to_relpath(qname);
+        for dir in &self.directories {
+            for ext in ["as", "mxml", "fxg"] {
+                let candidate = Path::new(dir).join(&rel).with_extension(ext);
+                if candidate.is_file() {
+                    return Some(candidate);
+                }
+            }
+        }
+        None
+    }
+
+    /// Resolve a QName dependency to a compilable [`Source`], if a matching
+    /// file exists on the source path.
+    #[must_use]
+    pub fn resolve_source(&self, qname: &str) -> Option<Source> {
+        let path = self.find_file(qname)?;
+        let mime = mime_for_path(&path)?;
+        Some(Source::file(path, mime))
+    }
+}
+
+/// SWC libpath: loaded archives + first-SWC-wins definition index.
+///
+/// Mirrors the `CompilerSwcContext` slice the driver needs: `SwcCache` load +
+/// `SwcGroup` lookup, plus bulk seeding of the driver [`SymbolTable`].
+#[derive(Debug, Default)]
+pub struct SwcLibpath {
+    cache: flex_swc::SwcCache,
+    group: flex_swc::SwcGroup,
+    locations: Vec<String>,
+}
+
+impl SwcLibpath {
+    /// Recursively load every `*.swc` under `dirs` (mirrors the framework
+    /// `libs/` + `locale/` tree scan; `*-generated.swc` skipped by the cache).
+    /// Kept for whole-tree verification; the driver and linker use
+    /// one-level scans (see below).
+    pub fn load_all(dirs: &[PathBuf]) -> Result<Self, String> {
+        let mut libpath = SwcLibpath::default();
+        for dir in dirs {
+            let loaded = libpath
+                .cache
+                .load_recursive(dir)
+                .map_err(|err| format!("swc libpath scan {}: {err}", dir.display()))?;
+            libpath.locations.extend(loaded);
+        }
+        libpath.group = flex_swc::SwcGroup::from_cache(&libpath.cache, &libpath.locations);
+        Ok(libpath)
+    }
+
+    /// Load one level of `*.swc` per dir (mirrors `SwcCache.getSwcs`:
+    /// "we don't want to snarf an entire directory tree, just a single
+    /// level"). This is the driver/linker's framework load; the recursive
+    /// [`SwcLibpath::load_all`] stays for whole-tree verification.
+    pub fn load_flat(dirs: &[PathBuf]) -> Result<Self, String> {
+        let mut libpath = SwcLibpath::default();
+        for dir in dirs {
+            let loaded = libpath
+                .cache
+                .load_path(dir)
+                .map_err(|err| format!("swc libpath scan {}: {err}", dir.display()))?;
+            libpath.locations.extend(loaded);
+        }
+        libpath.group = flex_swc::SwcGroup::from_cache(&libpath.cache, &libpath.locations);
+        Ok(libpath)
+    }
+
+    /// Load one `.swc` file (or exploded directory holding `catalog.xml`)
+    /// into the libpath. Exploded directories (a dir containing
+    /// `catalog.xml` directly, like `SwcDirectoryArchive`) load as one
+    /// archive; other directories scan one level for `*.swc`.
+    /// Failures surface the underlying [`flex_swc::CacheError`] so callers
+    /// can render reference-shaped `SwcNotLoaded` diagnostics.
+    pub fn load_one(&mut self, path: &Path) -> Result<(), flex_swc::CacheError> {
+        if path.is_dir() && path.join(flex_swc::CATALOG_XML).is_file() {
+            let location = path.to_string_lossy().into_owned();
+            if !self.locations.contains(&location) {
+                self.cache.load(path)?;
+                self.locations.push(location);
+                self.group = flex_swc::SwcGroup::from_cache(&self.cache, &self.locations);
+            }
+            return Ok(());
+        }
+        let loaded = self.cache.load_path(path)?;
+        for loc in loaded {
+            if !self.locations.contains(&loc) {
+                self.locations.push(loc);
+            }
+        }
+        self.group = flex_swc::SwcGroup::from_cache(&self.cache, &self.locations);
+        Ok(())
+    }
+
+    #[must_use]
+    pub fn swc_count(&self) -> usize {
+        self.group.swc_count()
+    }
+
+    /// Borrow one loaded SWC by its location (version gating, digest joins).
+    #[must_use]
+    pub fn cache_location(&self, location: &str) -> Option<&flex_swc::CachedSwc> {
+        self.cache.get(location)
+    }
+
+    /// First-SWC-wins lookup, accepting `mx.controls:Button` and
+    /// `mx.controls.Button`. The group's own fold only helps colon-stored
+    /// defs queried in colon form, so dot-form queries are also tried
+    /// through `names::to_colon` (mirrors `SwcLibrary.getSymbol`).
+    #[must_use]
+    pub fn lookup_def(&self, id: &str) -> Option<&flex_swc::DefOwner> {
+        self.group
+            .lookup_def(id)
+            .or_else(|| self.group.lookup_def(&flex_swc::names::to_colon(id)))
+    }
+
+    /// Seed every catalog definition into the driver symbol table
+    /// (both `a.b:C` and `a.b.C` forms). Returns the definition count.
+    /// Mirrors the SWC-context side of `resolveInheritance`.
+    pub fn seed_symbols(&self, symbols: &mut SymbolTable) -> usize {
+        let mut count = 0;
+        for loc in &self.locations {
+            let Some(swc) = self.cache.get(loc) else {
+                continue;
+            };
+            for lib in swc.catalog.libraries.values() {
+                for script in &lib.scripts {
+                    for def in &script.defs {
+                        symbols.define(def, loc);
+                        symbols.define(&def.replace(':', "."), loc);
+                        count += 1;
+                    }
+                }
+            }
+        }
+        count
+    }
+}
+
+/// Does `source` already provide `qname`? Compares dotted file paths
+/// (`com/example/Foo.as` provides `com.example.Foo`) and bare stems.
+fn source_provides(source: &Source, qname: &str) -> bool {
+    let normalized = source.name.replace('\\', "/");
+    let trimmed = normalized
+        .strip_suffix(".as")
+        .or_else(|| normalized.strip_suffix(".mxml"))
+        .or_else(|| normalized.strip_suffix(".css"))
+        .or_else(|| normalized.strip_suffix(".fxg"))
+        .unwrap_or(&normalized);
+    let dotted = trimmed.replace(['/', ':'], ".");
+    let want = qname.replace(':', ".");
+    dotted == want || dotted.ends_with(&format!(".{want}")) || trimmed == want
+}
+
+/// Collect QName dependencies not yet satisfied by `sources`, `symbols`,
+/// or the SWC libpath, and resolveable to new [`Source`]s.
+///
+/// Mirrors the `resolveInheritance` pull (`SourceList` / `SourcePath` / SWC):
+/// satisfied deps are skipped, source-path hits become new sources, the rest
+/// stay missing (the driver keeps the spike's quiet behavior; a strict
+/// "unable to resolve" error is a noted gap).
+#[must_use]
+pub fn discover_missing_sources(
+    units: &[CompilationUnit],
+    sources: &[Source],
+    symbols: &SymbolTable,
+    source_path: Option<&SourcePath>,
+    swc: Option<&SwcLibpath>,
+) -> Vec<Source> {
+    let mut missing = Vec::new();
+    for unit in units {
+        for dep in &unit.dependencies {
+            // Wildcard specs are stale (pre-per-use) input, never file
+            // discoveries: no file is literally named `*`.
+            if is_wildcard_spec(dep) {
+                continue;
+            }
+            if is_external_qname(dep) {
+                continue;
+            }
+            if symbols.lookup(dep).is_some() {
+                continue;
+            }
+            if swc.is_some_and(|lib| lib.lookup_def(dep).is_some()) {
+                continue;
+            }
+            if sources
+                .iter()
+                .chain(missing.iter())
+                .any(|source| source_provides(source, dep))
+            {
+                continue;
+            }
+            let Some(path) = source_path.as_ref() else {
+                continue;
+            };
+            if let Some(resolved) = path.resolve_source(dep) {
+                if !sources
+                    .iter()
+                    .chain(missing.iter())
+                    .any(|source| source.name == resolved.name)
+                {
+                    missing.push(resolved);
+                }
+            }
+        }
+    }
+    missing
+}

@@ -1,0 +1,26 @@
+Apache Flex Compiler (mxmlc)
+Version 4.16.1 build 20171115
+Copyright 2017 The Apache Software Foundation.
+
+
+-help [keyword] [...]
+    For information on command line syntax and descriptions of
+    configuration variables, specify a search string, or one of the
+    following special keywords:
+       syntax   - describe the general syntax of the command line
+       list     - show a list of all basic configuration variables
+       advanced - also match advanced configuration variables
+       aliases  - sort using the short alias for the variable
+       details  - always display the full details for each item
+    Any other help keyword provided is used to match a full or partial
+    configuration variable, alias, or text to search for in the
+    description of the configuration variable.
+
+    For example, '-help advanced aliases foo' would show all
+    configuration options (both basic and advanced) containing the text
+    'foo', sorted by alias name.
+
+    In the description of individual configuration variables, required
+    values are marked with angle brackets, and optional values are marked
+    with square brackets.  The notation [...] is used to indicate that
+    the values are a list of arbitrary length.

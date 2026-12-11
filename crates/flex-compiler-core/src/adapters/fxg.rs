@@ -1,0 +1,229 @@
+//! `FXGCompiler` adapter: real `flex-media` validation plus skeleton emit.
+//!
+//! Java map: `flex2.compiler.fxg.FXGCompiler` (parse1 validates the FXG DOM
+//! and declares the component QName; generate emits the skeleton class
+//! delegating to `As3Compiler`, the sprite itself lowering at link time
+//! through `FlexFXG2SWFTranscoder`). Here validation is
+//! [`flex_media::validate_fxg`] (Java positions and messages), failures
+//! abort with pre-rendered `FXG parse exception` blocks, drift warnings
+//! ride `unit.diagnostics`, and `generate` emits the skeleton AS3 through
+//! the shared ASC → ABC path.
+
+use super::asc_lower::finish_generate;
+use super::embed;
+use super::{fail, sanitize_ident};
+use crate::{CompilationUnit, CompileError, CompilerSlot, Source, Stage, SubCompiler};
+
+/// `FXGCompiler` codegen path (slot [`CompilerSlot::Fxg`]).
+#[derive(Debug, Default)]
+pub struct FxgAdapter {
+    source_path: Option<crate::SourcePath>,
+}
+
+impl FxgAdapter {
+    #[must_use]
+    pub fn new() -> Self {
+        FxgAdapter::default()
+    }
+
+    /// Adapter that names each view relative to the source-path directory
+    /// holding it (`/abs/app/fxg/views/x0.fxg` under `/abs/app` →
+    /// `fxg.views.x0`), so absolute paths resolve like relative ones.
+    #[must_use]
+    pub fn with_source_path(source_path: crate::SourcePath) -> Self {
+        FxgAdapter {
+            source_path: Some(source_path),
+        }
+    }
+}
+
+impl FxgAdapter {
+    /// `(package, class)` of a view: from the source-path-relative name when
+    /// the adapter has a source path, else from the source name as given.
+    fn class_for(&self, source: &Source) -> (String, String) {
+        let relative = self
+            .source_path
+            .as_ref()
+            .and_then(|sp| relative_to_source_path(&source.name, sp));
+        derive_fxg_class(relative.as_deref().unwrap_or(&source.name))
+    }
+}
+
+/// Source name relative to the first source-path directory that contains
+/// it (both sides canonicalized when possible); `None` when no directory
+/// contains the file.
+fn relative_to_source_path(source_name: &str, source_path: &crate::SourcePath) -> Option<String> {
+    use std::path::Path;
+    let file = std::fs::canonicalize(source_name).unwrap_or_else(|_| Path::new(source_name).into());
+    for dir in &source_path.directories {
+        let root = std::fs::canonicalize(dir).unwrap_or_else(|_| Path::new(dir).into());
+        if let Ok(rest) = file.strip_prefix(&root) {
+            return Some(rest.to_string_lossy().replace('\\', "/"));
+        }
+    }
+    None
+}
+
+/// Skeleton superclass (`StandardDefs.CLASS_SPARK_SPRITEVISUALELEMENT`).
+const SPRITE_VISUAL_ELEMENT: &str = "spark.components.supportClasses.SpriteVisualElement";
+
+/// Derive `(package, ClassName)` from an FXG source path (`fxg/views/x0.fxg`
+/// → `fxg.views` + `x0`), mirroring `DocumentInfo` (package from relative
+/// path, class from short name) like the MXML adapter. Staged sources carry
+/// a `./` prefix (source-path join); absolute paths degrade the same way
+/// the MXML adapter does (out of scope: source-path relativization).
+fn derive_fxg_class(source_name: &str) -> (String, String) {
+    let normalized = source_name.replace('\\', "/");
+    let trimmed = normalized.strip_prefix("./").unwrap_or(&normalized);
+    let trimmed = trimmed.strip_suffix(".fxg").unwrap_or(trimmed);
+    let mut parts: Vec<&str> = trimmed.split('/').collect();
+    let file = parts.pop().unwrap_or(trimmed);
+    let class = sanitize_ident(file);
+    let package = parts
+        .into_iter()
+        .map(sanitize_ident)
+        .filter(|part| !part.is_empty())
+        .collect::<Vec<_>>()
+        .join(".");
+    (package, class)
+}
+
+impl SubCompiler for FxgAdapter {
+    fn name(&self) -> &'static str {
+        "fxg"
+    }
+
+    fn slot(&self) -> CompilerSlot {
+        CompilerSlot::Fxg
+    }
+
+    fn is_supported(&self, mime: &str) -> bool {
+        mime == crate::mime::FXG
+    }
+
+    fn preprocess(&self, source: &Source) -> Result<(), CompileError> {
+        source
+            .load_text()
+            .map(|_| ())
+            .map_err(|message| fail(source, Stage::Preprocess, message))
+    }
+
+    fn parse1(
+        &self,
+        source: &Source,
+        unit: &mut CompilationUnit,
+        _symbols: &mut crate::SymbolTable,
+    ) -> Result<(), CompileError> {
+        let text = source
+            .load_text()
+            .map_err(|message| fail(source, Stage::Parse1, message))?;
+        let path = embed::display_path(source);
+        let lines: Vec<&str> = text.lines().collect();
+        match flex_media::validate_fxg(text.as_bytes()) {
+            Ok(validation) => {
+                for warning in &validation.warnings {
+                    unit.diagnostics.push(super::report::warn_col(
+                        &path,
+                        warning.line,
+                        warning.col,
+                        &warning.message,
+                        &excerpt_for(&lines, warning.line),
+                    ));
+                }
+            }
+            Err(error) => {
+                let block = super::report::embed_block(
+                    &path,
+                    error.line,
+                    Some(error.col),
+                    &format!("FXG parse exception: {}", error.message),
+                    &excerpt_for(&lines, error.line),
+                );
+                return Err(CompileError::ReportedDiagnostics {
+                    source: source.name.clone(),
+                    body: super::report::join_blocks(std::slice::from_ref(&block)),
+                    errors: 1,
+                });
+            }
+        }
+        let (package, class) = self.class_for(source);
+        let qname = if package.is_empty() {
+            class.clone()
+        } else {
+            format!("{package}.{class}")
+        };
+        // `FXGCompiler`: the transcoded sprite is an asset of the component
+        // class (`unit.getAssets().add(qname, …)`); the linker transcodes the
+        // raw FXG bytes into the DefineShape + DefineSprite pair.
+        unit.assets.push(crate::UnitAsset {
+            class_name: qname.clone(),
+            mime: crate::mime::FXG.to_string(),
+            bytes: text.as_bytes().to_vec(),
+        });
+        unit.add_definition(qname);
+        unit.add_dependency(SPRITE_VISUAL_ELEMENT.to_string());
+        unit.context.set("fxg.class", class);
+        Ok(())
+    }
+
+    fn parse2(&self, source: &Source, unit: &mut CompilationUnit) -> Result<(), CompileError> {
+        source
+            .load_text()
+            .map(|_| {
+                unit.context.set("fxg.parse2", "ok");
+            })
+            .map_err(|message| fail(source, Stage::Parse2, message))
+    }
+
+    fn analyze(
+        &self,
+        _source: &Source,
+        _pass: u8,
+        _unit: &mut CompilationUnit,
+        _symbols: &mut crate::SymbolTable,
+    ) -> Result<(), CompileError> {
+        // Skeleton analysis runs over the generated AS3 (same delegation
+        // as `MxmlCompiler` post-codegen).
+        Ok(())
+    }
+
+    fn generate(&self, source: &Source, unit: &mut CompilationUnit) -> Result<(), CompileError> {
+        let (package, class) = self.class_for(source);
+        let package_decl = if package.is_empty() {
+            String::new()
+        } else {
+            format!("package {package} {{\n")
+        };
+        let package_close = if package.is_empty() { "" } else { "}" };
+        let code = format!(
+            "{package_decl}import {SPRITE_VISUAL_ELEMENT};\npublic class {class} extends SpriteVisualElement {{\n    public function {class}() {{\n        super();\n    }}\n}}\n{package_close}\n"
+        );
+        let program = asc_frontend::parser::parse(&code)
+            .map_err(|err| fail(source, Stage::Generate, err.to_string()))?;
+        unit.generated_text = Some(code.clone());
+        finish_generate(source, unit, &program, &code)
+    }
+
+    fn postprocess(&self, source: &Source, unit: &mut CompilationUnit) -> Result<(), CompileError> {
+        if unit.bytes.is_none() {
+            return Err(fail(
+                source,
+                Stage::Postprocess,
+                "no output bytes".to_string(),
+            ));
+        }
+        Ok(())
+    }
+}
+
+/// Excerpt line for a block (`FileUtil.readLine` semantics).
+fn excerpt_for(lines: &[&str], line: u32) -> String {
+    if line < 1 {
+        return lines.first().copied().unwrap_or("").to_string();
+    }
+    lines
+        .get(line as usize - 1)
+        .copied()
+        .unwrap_or("")
+        .to_string()
+}

@@ -1,0 +1,110 @@
+//! Content-dedup walk tests.
+use flex_linker::dedup_defines;
+
+fn red_shape(id: u16) -> swf::Tag<'static> {
+    swf::Tag::DefineShape(Box::new(swf::Shape {
+        version: 4,
+        id,
+        shape_bounds: swf::Rectangle {
+            x_min: swf::Twips::ZERO,
+            x_max: swf::Twips::new(20),
+            y_min: swf::Twips::ZERO,
+            y_max: swf::Twips::new(20),
+        },
+        edge_bounds: swf::Rectangle {
+            x_min: swf::Twips::ZERO,
+            x_max: swf::Twips::new(20),
+            y_min: swf::Twips::ZERO,
+            y_max: swf::Twips::new(20),
+        },
+        flags: swf::ShapeFlag::empty(),
+        styles: swf::ShapeStyles {
+            fill_styles: vec![swf::FillStyle::Color(swf::Color {
+                r: 255,
+                g: 0,
+                b: 0,
+                a: 255,
+            })],
+            line_styles: vec![],
+        },
+        shape: vec![swf::ShapeRecord::StraightEdge {
+            delta: swf::PointDelta::new(swf::Twips::new(20), swf::Twips::ZERO),
+        }],
+    }))
+}
+
+fn wrap(id: u16, target: u16) -> swf::Tag<'static> {
+    swf::Tag::DefineSprite(swf::Sprite {
+        id,
+        num_frames: 1,
+        tags: vec![swf::Tag::PlaceObject(Box::new(swf::PlaceObject {
+            version: 2,
+            action: swf::PlaceObjectAction::Place(target),
+            depth: 1,
+            matrix: Some(swf::Matrix::default()),
+            color_transform: None,
+            ratio: None,
+            name: None,
+            clip_depth: None,
+            class_name: None,
+            filters: None,
+            background_color: None,
+            blend_mode: None,
+            clip_actions: None,
+            has_image: false,
+            is_bitmap_cached: None,
+            is_visible: None,
+            amf_data: None,
+        }))],
+    })
+}
+
+#[test]
+fn identical_shapes_share_one_id() {
+    let (tags, map) = dedup_defines(&[red_shape(1), red_shape(2)], &[1, 2]).expect("dedup");
+    assert_eq!(tags.len(), 1, "content-equal shapes share one id");
+    assert_eq!(map[&1u16], 1);
+    assert_eq!(map[&2u16], 1);
+}
+
+#[test]
+fn sprite_references_rewrite_to_shared_ids() {
+    // Temp ids: shape 1, spriteA 2 (→1), shape-copy 3, spriteB 4 (→3).
+    let (tags, map) = dedup_defines(
+        &[red_shape(1), wrap(2, 1), red_shape(3), wrap(4, 3)],
+        &[2, 4],
+    )
+    .expect("dedup");
+    // Shapes share id 1; both sprites share id 2 (identical content
+    // after ref resolution).
+    assert_eq!(map[&1u16], 1);
+    assert_eq!(map[&3u16], 1);
+    assert_eq!(map[&2u16], 2);
+    assert_eq!(map[&4u16], 2);
+    assert_eq!(tags.len(), 2);
+    match &tags[1] {
+        swf::Tag::DefineSprite(sprite) => {
+            assert_eq!(sprite.id, 2);
+            match &sprite.tags[0] {
+                swf::Tag::PlaceObject(place) => {
+                    assert_eq!(place.action, swf::PlaceObjectAction::Place(1));
+                }
+                other => panic!("expected PlaceObject, got {other:?}"),
+            }
+        }
+        other => panic!("expected DefineSprite, got {other:?}"),
+    }
+}
+
+#[test]
+fn distinct_shapes_keep_distinct_ids() {
+    let mut other = red_shape(2);
+    if let swf::Tag::DefineShape(s) = &mut other {
+        s.shape_bounds.x_max = swf::Twips::new(40);
+        s.edge_bounds.x_max = swf::Twips::new(40);
+    }
+    let (tags, map) = dedup_defines(&[red_shape(1), other], &[1, 2]).expect("dedup");
+    assert_eq!(tags.len(), 2);
+    assert_eq!(map[&1u16], 1);
+    assert_eq!(map[&2u16], 2);
+}

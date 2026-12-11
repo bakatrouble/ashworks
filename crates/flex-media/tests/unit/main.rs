@@ -1,0 +1,19 @@
+//! Unit tests for `flex-media` (public API only; see `src/` for the code).
+
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    reason = "integration test: fail loudly on bugs"
+)]
+
+mod font;
+mod fxg;
+mod fxg_emit;
+mod image;
+mod java_hash;
+mod mp3;
+mod pbj;
+mod stub;
+mod svg;
+mod swf_symbol;
+mod transcoder;

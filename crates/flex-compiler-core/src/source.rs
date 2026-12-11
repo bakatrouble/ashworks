@@ -1,0 +1,134 @@
+//! Compiler sources: `Source` identity plus the `SourceList` / `SourcePath` providers.
+
+use std::path::{Path, PathBuf};
+
+use crate::mime;
+
+/// One input file being compiled. Mirrors `flex2.compiler.Source`
+/// (identity: file + path root + QName; flags: internal/root/debuggable).
+#[derive(Debug, Clone)]
+pub struct Source {
+    /// Reporting name, e.g. `Main.mxml` or `models/User.as`.
+    pub name: String,
+    /// MIME type used for sub-compiler dispatch.
+    pub mime: String,
+    /// Owning container (`SourceList` / `SourcePath` / SWC) — informational.
+    pub owner: String,
+    /// Content fingerprint for incremental comparison (mtime/hash in real impl).
+    pub fingerprint: u64,
+    pub is_internal: bool,
+    pub is_root: bool,
+    pub is_debuggable: bool,
+    /// Inline source text for tests / generated units. When `Some`, adapters
+    /// compile from memory instead of touching the filesystem.
+    pub inline_text: Option<String>,
+    /// Backing file for real sources. `Source::file` sets this; otherwise
+    /// adapters fall back to reading [`Source::name`] as a path.
+    pub file_path: Option<PathBuf>,
+}
+
+impl Source {
+    pub fn new(
+        name: impl Into<String>,
+        mime: impl Into<String>,
+        owner: impl Into<String>,
+        fingerprint: u64,
+    ) -> Self {
+        Source {
+            name: name.into(),
+            mime: mime.into(),
+            owner: owner.into(),
+            fingerprint,
+            is_internal: false,
+            is_root: false,
+            is_debuggable: true,
+            inline_text: None,
+            file_path: None,
+        }
+    }
+
+    pub fn root(name: impl Into<String>, mime: impl Into<String>) -> Self {
+        let mut s = Self::new(name, mime, "SourceList", 0);
+        s.is_root = true;
+        s
+    }
+
+    /// A real on-disk source. `name` doubles as the display path when the
+    /// file is later moved; `file_path` is what adapters read.
+    pub fn file(path: impl Into<PathBuf>, mime: impl Into<String>) -> Self {
+        let path = path.into();
+        let name = path.to_string_lossy().into_owned();
+        let mut s = Self::new(name, mime, "SourcePath", 0);
+        s.file_path = Some(path);
+        s
+    }
+
+    /// An in-memory source (tests, generated mixins, version stamps).
+    pub fn inline(
+        name: impl Into<String>,
+        mime: impl Into<String>,
+        text: impl Into<String>,
+    ) -> Self {
+        let mut s = Self::new(name, mime, "inline", 0);
+        s.inline_text = Some(text.into());
+        s
+    }
+
+    /// A PreLink-generated unit (FlexInit / SystemManager / Styles / …).
+    /// Owner `PreLink` marks it as generated so main-unit detection skips
+    /// it; content is inline ActionScript compiled by the ASC adapter.
+    pub fn generated(name: impl Into<String>, text: impl Into<String>) -> Self {
+        let mut s = Self::new(name, mime::AS, "PreLink", 0);
+        s.inline_text = Some(text.into());
+        s
+    }
+
+    /// Load compilable text: inline first, then `file_path`, then `name`
+    /// as a path (roots created with `Source::new`/`root` carry the path
+    /// in `name`). Mirrors `Source.getInputStream`/`getText` resolution.
+    pub fn load_text(&self) -> Result<String, String> {
+        if let Some(text) = &self.inline_text {
+            return Ok(text.clone());
+        }
+        if let Some(path) = &self.file_path {
+            return std::fs::read_to_string(path)
+                .map_err(|e| format!("cannot read {}: {e}", path.display()));
+        }
+        let path = Path::new(&self.name);
+        if path.exists() {
+            return std::fs::read_to_string(path)
+                .map_err(|e| format!("cannot read {}: {e}", self.name));
+        }
+        Err(format!("no text available for {}", self.name))
+    }
+}
+/// Explicit root set (command-line file specs). Mirrors `SourceList`
+/// (single-public-definition rule enforced by caller in this spike).
+#[derive(Debug, Default)]
+pub struct SourceList {
+    pub sources: Vec<Source>,
+}
+
+/// Search-path resolver for dependencies. Mirrors `SourcePath`
+/// (directories + overlap warnings + optional application cache).
+#[derive(Clone, Debug, Default)]
+pub struct SourcePath {
+    pub directories: Vec<String>,
+    pub allow_overlap: bool,
+}
+
+/// Abstract source provider so `SourceList`, `SourcePath`, SWC catalogs,
+/// and test fakes share one seam.
+pub trait SourceResolver {
+    fn resolve(&self, qname: &str) -> Option<Source>;
+}
+
+impl SourceResolver for SourceList {
+    fn resolve(&self, qname: &str) -> Option<Source> {
+        let dotted = qname.replace('/', ".");
+        self.sources
+            .iter()
+            .find(|s| s.name.replace('/', ".").contains(&dotted))
+            .cloned()
+    }
+}

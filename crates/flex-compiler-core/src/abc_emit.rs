@@ -1,0 +1,189 @@
+//! asc-frontend AST → real ABC bytes via the `abc` emitter.
+//!
+//! Java counterpart: the `macromedia.asc.embedding.avmplus.*Builder` chain
+//! driving `ActionBlockEmitter` into `macromedia.abc.Encoder`. Here the
+//! [`abc`] crate owns that backend; this module is the thin call boundary so
+//! every adapter (`asc`, `mxml`, `css`) feeds generated code through one path.
+//!
+//! On success [`CompilationUnit::bytes`](crate::CompilationUnit::bytes)
+//! carries a complete ABC image (`minor 16 / major 46`); on failure the
+//! caller maps the message onto [`crate::Stage::Generate`]. There is no
+//! UTF-8 fallback: a unit that cannot emit is a compile error, not a
+//! placeholder.
+//!
+//! Base-class chains (`PlayerglobalChains`): the reference script-init and
+//! `cinit`/`iinit` dances walk the full compiled-library ancestry (`Object`
+//! through the direct base), so the emitter needs those links. They come
+//! from the `playerglobal.swc` the compile targets (resolved from
+//! `PLAYERGLOBAL_HOME` / `FLEX_HOME`, cached per process); without them
+//! emission falls back to the same-file walk exactly as before.
+
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+
+use asc_frontend::ast::Program;
+
+/// Emit one ABC image for an already-parsed program, with the
+/// process-wide playerglobal chains when they resolve.
+pub fn emit_program_abc(program: &Program) -> Result<Vec<u8>, String> {
+    let chains = playerglobal_chains();
+    emit_program_abc_with(
+        program,
+        chains.map(|c| c as &dyn abc::emitter::ClassChainSource),
+    )
+}
+
+/// Emit one ABC image with an explicit chain source (`None` keeps the
+/// same-file fallback).
+pub fn emit_program_abc_with(
+    program: &Program,
+    chains: Option<&dyn abc::emitter::ClassChainSource>,
+) -> Result<Vec<u8>, String> {
+    abc::emit_program_with(program, chains)
+        .map(|(bytes, _stats)| bytes)
+        .map_err(|err| err.to_string())
+}
+
+/// Parse AS3 text (adapter-generated code) and emit one ABC image.
+pub fn emit_source_abc(text: &str) -> Result<Vec<u8>, String> {
+    let program = asc_frontend::parser::parse(text).map_err(|err| err.to_string())?;
+    emit_program_abc(&program)
+}
+
+/// Tiny ABC for the synthetic `_framework_version` stamp unit (see
+/// [`crate::prelink`]): a default-package class with no members, so the
+/// linker never sees non-ABC bytes from this crate.
+pub fn emit_version_stamp_abc() -> Result<Vec<u8>, String> {
+    emit_source_abc("package { public class _FrameworkVersion { } }")
+}
+
+/// Compiled-library inheritance map (`dotted class -> dotted super`) for
+/// the emitter's [`abc::emitter::ClassChainSource`]: the reference
+/// `pushStaticScopesHelper` walk continues past same-file sources into
+/// `playerglobal` (and any other compiled library the driver links).
+#[derive(Clone, Debug, Default)]
+pub struct PlayerglobalChains {
+    supers: HashMap<String, String>,
+}
+
+impl PlayerglobalChains {
+    /// Build from an already-decoded map (tests, custom toolchains).
+    #[must_use]
+    pub fn new(supers: HashMap<String, String>) -> Self {
+        Self { supers }
+    }
+
+    /// Empty map (same-file fallback only, like no chain source at all).
+    #[must_use]
+    pub fn empty() -> Self {
+        Self::default()
+    }
+
+    /// Build from one `.swc` file path.
+    pub fn from_swc(path: &Path) -> Result<Self, String> {
+        flex_swc::superclass_map_from_swc(path)
+            .map(Self::new)
+            .map_err(|err| err.to_string())
+    }
+
+    /// Number of recorded super links (diagnostics only).
+    #[must_use]
+    pub fn len(&self) -> usize {
+        self.supers.len()
+    }
+
+    /// Whether the map carries no links.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.supers.is_empty()
+    }
+}
+
+impl abc::emitter::ClassChainSource for PlayerglobalChains {
+    fn chain_for(&self, _package: &str, _class: &str) -> Option<Vec<String>> {
+        None
+    }
+
+    fn chain_from_base(&self, dotted_base: &str) -> Option<Vec<String>> {
+        flex_swc::ancestor_chain(&self.supers, dotted_base)
+    }
+}
+
+/// Process-wide playerglobal chains: every `playerglobal.swc` found under
+/// `PLAYERGLOBAL_HOME` (else `FLEX_HOME/frameworks/libs/player`) is
+/// decoded once and merged (first entry wins). `None` when the SDK is not
+/// configured (`FLEX_NO_CHAINS=1` also disables) — emission then keeps the
+/// same-file fallback exactly as before.
+pub fn playerglobal_chains() -> Option<&'static PlayerglobalChains> {
+    static CHAINS: std::sync::OnceLock<Option<PlayerglobalChains>> = std::sync::OnceLock::new();
+    CHAINS.get_or_init(load_playerglobal_chains).as_ref()
+}
+
+/// Candidate `playerglobal.swc` paths, most relevant first.
+fn playerglobal_candidates() -> Vec<PathBuf> {
+    if std::env::var("FLEX_NO_CHAINS").is_ok() {
+        return Vec::new();
+    }
+    let mut roots = Vec::new();
+    for key in ["PLAYERGLOBAL_HOME", "FLEX_HOME"] {
+        if let Ok(dir) = std::env::var(key) {
+            let dir = PathBuf::from(dir);
+            if key == "FLEX_HOME" {
+                roots.push(dir.join("frameworks/libs/player"));
+            } else {
+                roots.push(dir);
+            }
+        }
+    }
+    let mut out = Vec::new();
+    for root in roots {
+        if root.is_file() {
+            out.push(root);
+            continue;
+        }
+        let direct = root.join("playerglobal.swc");
+        if direct.is_file() {
+            out.push(direct);
+        }
+        // Versioned layouts (`player/10.2/playerglobal.swc`, ...):
+        // `10.2` first (the fabricated corpus target), then the rest in
+        // version order so every local hierarchy resolves identically.
+        let mut versioned: Vec<PathBuf> = Vec::new();
+        if let Ok(entries) = std::fs::read_dir(&root) {
+            for entry in entries.filter_map(Result::ok) {
+                let candidate = entry.path().join("playerglobal.swc");
+                if candidate.is_file() {
+                    versioned.push(candidate);
+                }
+            }
+        }
+        versioned.sort();
+        // The fabricated corpus targets 10.2: prefer it when present, so
+        // every local hierarchy resolves identically across machines.
+        versioned.sort_by_key(|path| {
+            let is_default = path
+                .parent()
+                .and_then(|parent| parent.file_name())
+                .and_then(|name| name.to_str())
+                .is_some_and(|name| name == "10.2");
+            // `false` sorts first: 10.2 wins when present.
+            !is_default
+        });
+        out.extend(versioned);
+    }
+    out
+}
+
+fn load_playerglobal_chains() -> Option<PlayerglobalChains> {
+    let mut merged: HashMap<String, String> = HashMap::new();
+    for candidate in playerglobal_candidates() {
+        if let Ok(chains) = PlayerglobalChains::from_swc(&candidate) {
+            flex_swc::merge_superclass_maps(&mut merged, chains.supers);
+        }
+    }
+    if merged.is_empty() {
+        None
+    } else {
+        Some(PlayerglobalChains::new(merged))
+    }
+}

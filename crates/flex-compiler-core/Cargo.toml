@@ -1,0 +1,25 @@
+[package]
+name = "flex-compiler-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+name = "flex_compiler_core"
+path = "src/lib.rs"
+
+[dependencies]
+abc = { path = "../abc" }
+asc-frontend = { path = "../asc-frontend" }
+flex-as3 = { path = "../flex-as3" }
+flex-mxml = { path = "../flex-mxml" }
+flex-css = { path = "../flex-css" }
+flex-media = { path = "../flex-media" }
+flex-swc = { path = "../flex-swc" }
+swf = "0.4"
+
+[dev-dependencies]
+zip = "2"
+
+[lints]
+workspace = true

@@ -1,0 +1,190 @@
+//! Framework closure resolution for the assemble phase: roots, package
+//! expansion, and the shared closure walk. Split from [`super::assemble`]
+//! (layout cap).
+
+use std::collections::HashSet;
+use std::process::ExitCode;
+
+use super::framework;
+
+/// Shared inputs for [`resolve_framework_closure`]: the compiled units,
+/// their reachable subset, and the framework context to close over.
+pub(crate) struct ClosureRequest<'a> {
+    pub(crate) units: &'a [flex_linker::LinkUnit],
+    pub(crate) reachable: &'a HashSet<String>,
+    pub(crate) local_defs: &'a HashSet<String>,
+    pub(crate) framework_inputs: Option<&'a framework::FrameworkInputs>,
+    pub(crate) extra_roots: &'a [String],
+    pub(crate) inheritance_only: bool,
+    pub(crate) target: &'a str,
+}
+
+/// Closure roots: frame classes plus forced roots under
+/// `-include-inheritance-dependencies-only`, else every reachable unit
+/// reference (reference `DependencyWalker.traverse` roots).
+pub(crate) fn collect_closure_roots(
+    units: &[flex_linker::LinkUnit],
+    reachable: &HashSet<String>,
+    extra_roots: &[String],
+    inheritance_only: bool,
+) -> Vec<String> {
+    let mut roots: Vec<String> = Vec::new();
+    if inheritance_only {
+        for unit in units.iter().filter(|unit| unit.is_root) {
+            roots.extend(unit.definitions.iter().cloned());
+        }
+    } else {
+        for unit in units {
+            if !reachable.contains(&unit.name) {
+                continue;
+            }
+            if flex_linker::is_version_stamp(&unit.name, &unit.definitions) {
+                continue;
+            }
+            roots.extend(unit.references.iter().cloned());
+        }
+    }
+    roots.extend(extra_roots.iter().cloned());
+    roots
+}
+
+/// Expand trailing-`.*` (or `:*`) specs and bare package names to every
+/// merged winner in that package (an over-approximation of "actually
+/// reachable"); anything else flows through verbatim.
+pub(crate) fn expand_closure_roots(
+    roots: &[String],
+    inputs: &framework::FrameworkInputs,
+) -> Vec<String> {
+    let mut expanded: Vec<String> = Vec::with_capacity(roots.len());
+    for root in roots {
+        let package: Option<String> =
+            if let Some(prefix) = root.strip_suffix(".*").or_else(|| root.strip_suffix(":*")) {
+                Some(prefix.to_string())
+            } else if (root.contains('.') || root.contains(':'))
+                && inputs.ctx.lookup_def(root).is_none()
+            {
+                Some(root.clone())
+            } else {
+                None
+            };
+        match package {
+            None => expanded.push(root.clone()),
+            Some(package) => {
+                let dotted = package.replace(':', ".");
+                let mut hits = 0;
+                for (def, _) in inputs.group.iter_defs() {
+                    let pkg = flex_swc::names::package_of(def);
+                    if pkg == dotted || pkg == package {
+                        expanded.push(def.clone());
+                        hits += 1;
+                    }
+                }
+                if hits == 0 {
+                    expanded.push(root.clone());
+                }
+            }
+        }
+    }
+    expanded
+}
+
+/// Roots that resolve to a linked script are linked; every other root was
+/// visited and may surface in `external-defs`.
+pub(crate) fn mark_unlinked_roots(
+    traversed: &mut HashSet<String>,
+    expanded: &[String],
+    local_defs: &HashSet<String>,
+    linked: &HashSet<String>,
+) {
+    for root in expanded {
+        if local_defs.contains(root.as_str())
+            || local_defs.contains(&root.replace(':', "."))
+            || local_defs.contains(&root.replace('.', ":"))
+        {
+            continue;
+        }
+        let mut linked_hit = linked.contains(root.as_str());
+        for variant in [root.replace(':', "."), root.replace('.', ":")] {
+            if linked.contains(variant.as_str()) {
+                linked_hit = true;
+                break;
+            }
+        }
+        if !linked_hit {
+            traversed.insert(root.clone());
+        }
+    }
+}
+
+/// Resolve the framework closure over the SWC context: expand trailing-`.*`
+/// (or `:*`) import specs and bare package names to every merged winner in
+/// that package (an over-approximation of "actually reachable"), then run
+/// the shared closure walk. Unresolvable roots surface as link errors.
+pub(crate) fn resolve_framework_closure(
+    req: &ClosureRequest<'_>,
+    stderr: &mut dyn std::fmt::Write,
+) -> Result<FrameworkResolution, ExitCode> {
+    let mut framework_scripts: Vec<flex_linker::FrameworkScript> = Vec::new();
+    let mut framework_externs: HashSet<String> = HashSet::new();
+    // Defs the traversal actually visited (roots resolved against the
+    // context plus the closure's extern/missing sets): only these can
+    // surface in `external-defs` — a merely-referenced dep (e.g. an
+    // untraversed `di` edge under `-include-inheritance-dependencies-only`)
+    // stays invisible, like the reference.
+    let mut traversed: HashSet<String> = HashSet::new();
+    if let Some(inputs) = req.framework_inputs {
+        let roots = collect_closure_roots(
+            req.units,
+            req.reachable,
+            req.extra_roots,
+            req.inheritance_only,
+        );
+        // The single-file driver records raw import specs (`mx.controls.*`)
+        // where Java's ASC analysis would record per-use QNames (method-level
+        // resolution is blocker 5): expand to every merged winner.
+        let expanded = expand_closure_roots(&roots, inputs);
+        match flex_linker::resolve_framework_closure(
+            &expanded,
+            req.local_defs,
+            &inputs.ctx,
+            &inputs.cache,
+            // `-include-inheritance-dependencies-only`: plain `s`/`e`
+            // dependency edges never traverse (reference `LinkState`).
+            req.inheritance_only,
+        ) {
+            Ok(closure) => {
+                framework_scripts = closure.scripts;
+                framework_externs = closure.extern_refs.into_iter().collect();
+                traversed.extend(closure.unresolved);
+                traversed.extend(framework_externs.iter().cloned());
+            }
+            Err(error) => {
+                let _ = writeln!(stderr, "{}: Error: {error}", req.target);
+                return Err(ExitCode::from(1));
+            }
+        }
+        // Expanded roots that resolve to a linked (library) script are
+        // linked, not traversed-undefined; every other root (extern or
+        // missing) was visited and may surface in `external-defs`.
+        let linked: HashSet<String> = framework_scripts
+            .iter()
+            .flat_map(|script| script.defs.iter().cloned())
+            .collect();
+        mark_unlinked_roots(&mut traversed, &expanded, req.local_defs, &linked);
+    }
+    Ok(FrameworkResolution {
+        framework_scripts,
+        framework_externs,
+        traversed,
+    })
+}
+
+/// Resolved framework closure plus the report inputs hanging off it.
+pub(crate) struct FrameworkResolution {
+    /// Linked SWC scripts in export order.
+    pub(crate) framework_scripts: Vec<flex_linker::FrameworkScript>,
+    /// Extern-linkage defs actually referenced (RSL/player).
+    pub(crate) framework_externs: HashSet<String>,
+    /// Defs the traversal visited without linking (extern or missing).
+    pub(crate) traversed: HashSet<String>,
+}

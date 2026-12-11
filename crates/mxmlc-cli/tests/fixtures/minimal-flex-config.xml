@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<!-- Minimal spike fixture: covered-subset slice of frameworks/flex-config.xml. -->
+<flex-config>
+   <target-player>27.0</target-player>
+   <swf-version>38</swf-version>
+   <compiler>
+      <accessible>true</accessible>
+      <strict>true</strict>
+      <omit-trace-statements>true</omit-trace-statements>
+      <locale>
+         <locale-element>en_US</locale-element>
+      </locale>
+      <library-path>
+         <path-element>libs</path-element>
+         <path-element>${flexlib}/libs/playerglobal.swc</path-element>
+      </library-path>
+   </compiler>
+</flex-config>

@@ -1,0 +1,25 @@
+//! `mxmlc-cli` unit tests (public API only).
+//!
+//! CLI behavior is driven through the public entry point
+//! [`mxmlc_cli::cli::run`]; `movie`/`staging` helpers are exercised through
+//! their public functions. No test reaches private helpers.
+
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    reason = "integration test: fail loudly on bugs"
+)]
+
+mod cli_basic;
+mod cli_diagnostics;
+mod cli_flags;
+mod cli_reference;
+mod compat_wire;
+mod link_swc;
+mod movie_assets;
+mod movie_cursors;
+mod movie_link;
+mod movie_meta;
+mod staging_config;
+mod staging_paths;
+mod staging_pull;

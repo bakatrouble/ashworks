@@ -1,0 +1,225 @@
+//! FXG adapter tests: `FXGCompiler` parity (public API only).
+//!
+//! Covers validation-shaped aborts (exact `FXG parse exception` bodies),
+//! drift warnings, component QName registration, the StyleModule framework
+//! dependencies that re-land the CSS cursor-block closure, and `.fxg`
+//! source-path discovery.
+
+use flex_compiler_core::{
+    mime, CompileConfig, CompileError, CompilerSlot, CssAdapter, Driver, FxgAdapter, NoPreLink,
+    NullBenchmark, Source, SubCompiler, SymbolTable,
+};
+
+const BAD_ATTR: &str = "<Graphic xmlns=\"http://ns.adobe.com/fxg/2008\" version=\"2.0\"><Rect bogusAttr=\"1\"/></Graphic>";
+const BAD_ELEM: &str =
+    "<Graphic xmlns=\"http://ns.adobe.com/fxg/2008\" version=\"2.0\"><Blorp/><Rect/></Graphic>";
+const BAD_XML: &str = "<Graphic><Rect></Graphic>";
+const BAD_VER: &str =
+    "<Graphic xmlns=\"http://ns.adobe.com/fxg/2008\" version=\"9.9\"><Rect/></Graphic>";
+const GOOD_X0: &str = "<Graphic xmlns=\"http://ns.adobe.com/fxg/2008\" version=\"2.0\" viewWidth=\"100\" viewHeight=\"100\"><Rect x=\"10\" y=\"10\" width=\"50\" height=\"50\"><fill><SolidColor color=\"#FF0000\" alpha=\"0.8\"/></fill></Rect></Graphic>";
+
+fn drive_fxg(name: &str, text: &str) -> Result<flex_compiler_core::LinkInput, CompileError> {
+    let fxg = FxgAdapter::new();
+    let mut bench = NullBenchmark;
+    let mut driver = Driver::new(
+        CompileConfig::default(),
+        vec![&fxg as &dyn SubCompiler],
+        &mut bench,
+    );
+    let mut symbols = SymbolTable::default();
+    let mut pre = NoPreLink;
+    driver.compile(
+        vec![Source::inline(name, mime::FXG, text)],
+        &mut symbols,
+        &mut pre,
+    )
+}
+
+#[test]
+fn fxg_adapter_slot_and_mime() {
+    let fxg = FxgAdapter::new();
+    assert_eq!(fxg.slot(), CompilerSlot::Fxg);
+    assert_eq!(CompilerSlot::Fxg.mime(), mime::FXG);
+    assert!(fxg.is_supported(mime::FXG));
+    assert!(!fxg.is_supported(mime::MXML));
+}
+
+#[test]
+fn fxg_adapter_reports_parse_exception_body() {
+    let error = drive_fxg("fxg/views/bad3.fxg", BAD_ATTR).expect_err("bad attr aborts");
+    let CompileError::ReportedDiagnostics { body, errors, .. } = error else {
+        panic!("expected pre-rendered diagnostics, got {error:?}");
+    };
+    assert_eq!(errors, 1, "{body}");
+    let caret = format!("{}^", " ".repeat(81));
+    assert_eq!(
+        body,
+        format!(
+            "fxg/views/bad3.fxg(1): col: 82: Error: FXG parse exception: Attribute 'bogusAttr' not supported by node 'Rect'.\n\n{BAD_ATTR}\n{caret}\n"
+        ),
+        "{body}"
+    );
+}
+
+#[test]
+fn fxg_adapter_reports_unknown_element_body() {
+    let error = drive_fxg("fxg/views/bad2.fxg", BAD_ELEM).expect_err("bad elem aborts");
+    let CompileError::ReportedDiagnostics { body, errors, .. } = error else {
+        panic!("expected pre-rendered diagnostics, got {error:?}");
+    };
+    assert_eq!(errors, 1, "{body}");
+    assert!(
+        body.contains("(1): col: 69: Error: FXG parse exception: Element name 'Blorp' is unknown in FXG Version '2.0'."),
+        "{body}"
+    );
+}
+
+#[test]
+fn fxg_adapter_rejects_non_fxg_root() {
+    let error = drive_fxg("fxg/views/bad.fxg", BAD_XML).expect_err("bad root aborts");
+    let CompileError::ReportedDiagnostics { body, errors, .. } = error else {
+        panic!("expected pre-rendered diagnostics, got {error:?}");
+    };
+    assert_eq!(errors, 1, "{body}");
+    assert!(
+        body.contains("(1): col: 10: Error: FXG parse exception: <Graphic> must be the root node of an FXG document."),
+        "{body}"
+    );
+}
+
+#[test]
+fn fxg_adapter_warns_on_major_version_drift() {
+    let input = drive_fxg("fxg/views/bad4.fxg", BAD_VER).expect("drift warns");
+    assert_eq!(input.units.len(), 1);
+    let diags = &input.units[0].diagnostics;
+    assert_eq!(diags.len(), 1, "{diags:?}");
+    assert!(
+        diags[0].contains("(1): col: 61 Warning: Major version of this FXG file is greater than major version supported by this compiler."),
+        "{diags:?}"
+    );
+}
+
+#[test]
+fn fxg_adapter_defines_component_qname_and_skeleton() {
+    let input = drive_fxg("fxg/views/x0.fxg", GOOD_X0).expect("valid fxg compiles");
+    assert_eq!(input.units.len(), 1);
+    let unit = &input.units[0];
+    assert!(
+        unit.definitions.contains(&"fxg.views.x0".to_string()),
+        "{:?}",
+        unit.definitions
+    );
+    assert!(
+        unit.dependencies
+            .iter()
+            .any(|dep| dep.contains("SpriteVisualElement")),
+        "{:?}",
+        unit.dependencies
+    );
+    assert!(unit.bytes.is_some(), "skeleton ABC emitted");
+}
+
+/// The CSS cursor-block regression: without the StyleModule framework
+/// references the closure walk links nothing and the factory SWF loses
+/// its cursor art (e2e-status blocker 2). The adapter must record them.
+#[test]
+fn css_adapter_generate_records_style_module_deps() {
+    let css = CssAdapter::new();
+    let mut bench = NullBenchmark;
+    let mut driver = Driver::new(
+        CompileConfig::default(),
+        vec![&css as &dyn SubCompiler],
+        &mut bench,
+    );
+    let mut symbols = SymbolTable::default();
+    let mut pre = NoPreLink;
+    let input = driver
+        .compile(
+            vec![Source::inline(
+                "Main.css",
+                mime::CSS,
+                "@namespace s \"library://ns.adobe.com/flex/spark\";\ns|Button { color: red; }",
+            )],
+            &mut symbols,
+            &mut pre,
+        )
+        .expect("css compiles");
+    assert_eq!(input.units.len(), 1);
+    let deps = &input.units[0].dependencies;
+    for want in [
+        "mx.modules.ModuleBase",
+        "mx.styles.IStyleModule",
+        "mx.styles.CSSStyleDeclaration",
+        "mx.styles.StyleManager",
+        "mx.styles.IStyleManager2",
+        "mx.styles.CSSCondition",
+        "mx.styles.CSSSelector",
+    ] {
+        assert!(deps.contains(&want.to_string()), "{want} in {deps:?}");
+    }
+}
+
+#[test]
+fn source_path_discovers_fxg_views() {
+    let dir = std::env::temp_dir().join(format!(
+        "flex-fxg-resolve-{}-{}",
+        std::process::id(),
+        "views"
+    ));
+    std::fs::create_dir_all(dir.join("fxg/views")).expect("temp dir");
+    std::fs::write(dir.join("fxg/views/x0.fxg"), GOOD_X0).expect("temp fxg");
+    let path = flex_compiler_core::SourcePath {
+        directories: vec![dir.to_string_lossy().into_owned()],
+        allow_overlap: false,
+    };
+    let found = path.find_file("fxg.views.x0");
+    assert_eq!(found, Some(dir.join("fxg/views/x0.fxg")));
+    let source = path.resolve_source("fxg.views.x0").expect("resolves");
+    assert_eq!(source.mime, mime::FXG);
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn fxg_warning_path_drops_dot_segments() {
+    // Source-path joins carry `.` segments (`dir/./fxg/views/x.fxg`); the
+    // printed location must be the normalized path the reference prints.
+    let dir = std::env::temp_dir().join(format!("flex-fxg-dot-{}", std::process::id()));
+    std::fs::create_dir_all(dir.join("fxg/views")).expect("temp dir");
+    let file = dir.join("fxg/views/bad4.fxg");
+    std::fs::write(&file, BAD_VER).expect("temp fxg");
+    let dotted = dir.join(".").join("fxg/views/bad4.fxg");
+    let fxg = FxgAdapter::new();
+    let mut bench = NullBenchmark;
+    let mut driver = Driver::new(
+        CompileConfig::default(),
+        vec![&fxg as &dyn SubCompiler],
+        &mut bench,
+    );
+    let mut symbols = SymbolTable::default();
+    let mut pre = NoPreLink;
+    let input = driver
+        .compile(
+            vec![Source::file(dotted, mime::FXG)],
+            &mut symbols,
+            &mut pre,
+        )
+        .expect("drift warns");
+    let diags = &input.units[0].diagnostics;
+    let expected = format!("{}(1): col: 61 Warning", file.display());
+    assert!(diags[0].starts_with(&expected), "{diags:?}");
+    assert!(!diags[0].contains("/./"), "{diags:?}");
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn fxg_unit_registers_its_view_as_a_movie_asset() {
+    // `FXGCompiler` registers the transcoded sprite under the component class
+    // (`unit.getAssets().add(qname, …)`): the unit carries the FXG bytes and
+    // the qualified class name for the linker.
+    let input = drive_fxg("fxg/views/x0.fxg", GOOD_X0).expect("view compiles");
+    let assets = &input.units[0].assets;
+    assert_eq!(assets.len(), 1, "{assets:?}");
+    assert_eq!(assets[0].class_name, "fxg.views.x0");
+    assert_eq!(assets[0].mime, mime::FXG);
+    assert_eq!(assets[0].bytes, GOOD_X0.as_bytes());
+}

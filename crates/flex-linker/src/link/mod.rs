@@ -1,0 +1,55 @@
+//! Stub link spike: `flex2.linker.LinkerAPI` + `SimpleMovie` / `FlexMovie` /
+//! `ConsoleApplication` order, over Ruffle `swf` 0.4 + `flex-swc` lookup +
+//! placeholder ABC.
+//!
+//! Java map:
+//!
+//! - `LinkerAPI.link(units, postLink, config) -> Movie` → [`link`] (single
+//!   frame, `SimpleMovie` order) with `FlexMovie`-style `root_class`
+//!   `:` → `.` folding ([`format_symbol_class_name`]).
+//! - `LinkerAPI.linkConsole(...)` → [`link_console`] (ABC list, main last,
+//!   mirrors `ConsoleApplication.generate` topo-sort, internal sources
+//!   skipped — here: units whose name starts with `internal:`).
+//! - `SimpleMovie.exportUnitOnFrame` → per-unit `DoABC2` on the frame
+//!   (entry-point or `!lazy` → eager flags `0`, else `LAZY_INITIALIZE`);
+//!   asset fonts/`Define*` tags via [`link_with_assets`] + [`EmbedAsset`]
+//!   (mirrors the `AssetInfo` map: `frame.addSymbol` / `addExport`).
+//! - `FlexMovie.prelink` multi-frame / `DependencyWalker` full dep kinds
+//!   (`inheritance/signature/namespace/expression`) → gap: only
+//!   `inherits` edges are topo-sorted; `references` are only checked for
+//!   defined-ness (unit defs or [`flex_swc::SwcGroup`], first-SWC-wins).
+//! - `flex2.tools.PreLink` (FlexInit/SystemManager gen) and `PostLink`
+//!   (optimizer/version stamps/RSL/FRM wiring/font snapshot) → [`PostLink`]
+//!   hook, [`NoopPostLink`] by default; real passes are gaps.
+//!
+//! The output is a loadable SWF: header + `FileAttributes` (SWF8+, AS3 bit
+//! for v9+), `SetBackgroundColor`, `ProductInfo` (Apache Flex id 3, edition
+//! `NO_EDITION` 6 — mirrors `SimpleMovie` ctor), asset `Define*` tags +
+//! `DefineScalingGrid` where needed, `SymbolClass` for the root class and
+//! every embed, one `DoABC2` per exported unit, `ShowFrame`. Verified by
+//! re-parsing through `flex-swf` (`roundtrip_bytes`).
+
+mod collect;
+mod emit;
+mod finalize;
+mod flex_movie;
+mod inner;
+mod prepare;
+mod rsl;
+mod sprites;
+mod topo;
+mod types;
+
+pub use collect::{collect_embed_assets, CollectError, EmbedSpec};
+pub use emit::{emit_asset_tags, link_with_assets, link_with_framework};
+pub use finalize::{
+    cursor_embed_class_name, finalize_asset_tags, swc_binary_asset_map, symbol_class_order,
+};
+pub use flex_movie::{link_flex_movie, FlexBootstrap};
+pub use prepare::{asset_tag_hint, prepare_assets, PreparedAsset};
+pub use rsl::{render_rsls_xml, rsl_abc_bytes, rsl_links_for, splice_rsls_into_report, RslLink};
+pub use topo::{link, link_console, unresolved_symbols, unresolved_symbols_with_framework};
+pub use types::{
+    format_symbol_class_name, minimal_abc_bytes, AssetError, AssetKind, EmbedAsset, LinkConfig,
+    LinkError, LinkUnit, NoopPostLink, PostLink,
+};

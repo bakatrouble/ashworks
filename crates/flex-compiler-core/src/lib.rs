@@ -1,0 +1,54 @@
+//! `flex-compiler-core`: `CompilerAPI` driver skeleton.
+//!
+//! Java counterparts: `flex2.compiler.CompilerAPI` (driver: `batch1`/`batch2`),
+//! `CompilationUnit`, `Source`, `SourceList`, `SourcePath`, `SymbolTable`,
+//! `CompilerContext`, `PersistenceStore` (incremental cache), `PreLink`
+//! (interface), `flex2.tools.PreLink` + `PostLink`, `flex2.tools.WebTierAPI`
+//! (sub-compiler wiring), `flex2.compiler.SubCompiler` (phase contract),
+//! `flex2.compiler.util.Benchmark`.
+//!
+//! Scope: pipeline skeleton only — `Source` → `CompilationUnit` →
+//! sub-compiler dispatch order → link-input handoff. Sub-compilers
+//! (asc/mxml/css/abc/fxg/i18n), transcoders, SWC I/O, and the linker are
+//! NOT implemented here; they plug in via the [`SubCompiler`],
+//! [`SourceResolver`], [`PreLink`], and [`LinkInput`] seams documented below.
+
+pub mod abc_emit;
+pub mod adapters;
+mod api;
+mod cache;
+mod config;
+mod driver;
+pub mod generated;
+pub mod prelink;
+pub mod resolve;
+mod source;
+mod unit;
+
+pub use adapters::{AscAdapter, CssAdapter, FxgAdapter, I18nAdapter, MxmlAdapter, SwcAdapter};
+pub use api::{
+    mime, Benchmark, CompilerSlot, NoPreLink, NullBenchmark, PreLink, RecordingBenchmark, Stage,
+    SubCompiler,
+};
+pub use cache::{Freshness, IncrementalCache};
+pub use config::{CompileConfig, CompileError};
+pub use driver::{Driver, LinkInput};
+pub use generated::PreLinkConfig;
+pub use prelink::DependencyPreLink;
+pub use resolve::{
+    as_source_hints, component_qname, discover_missing_sources, expand_locale_token,
+    expand_path_element, expand_path_list, is_external_qname, is_wildcard_spec, mime_for_path,
+    package_of_namespace_uri, AbcCache, AbcMemberTables, NamespaceManifests, SourceHints,
+    SwcLibpath, SymbolCatalog,
+};
+pub use source::{Source, SourceList, SourcePath, SourceResolver};
+pub use unit::{CompilationUnit, CompilerContext, SymbolTable, UnitAsset, Workflow};
+
+/// Crate identifier, mirroring the Java package family it ports.
+pub const CRATE_NAME: &str = "flex-compiler-core";
+
+/// Placeholder entry point for the future `CompilerApi::compile`.
+#[must_use]
+pub fn stub() -> &'static str {
+    CRATE_NAME
+}

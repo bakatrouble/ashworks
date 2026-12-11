@@ -1,0 +1,201 @@
+//! `[Embed]` transcoding validation for ActionScript and MXML sources.
+//!
+//! Java map: `EmbedEvaluator.generateSources` + `EmbedUtil.transcode`
+//! (`modules/compiler/src/java/flex2/compiler/as3/...`). Metadata blocks
+//! are scraped with the same [`flex_as3::metadata::scrape`] the lowering
+//! uses and attached to the following declaration with the same gap rule,
+//! then validated by [`flex_media::embed_check`]; failures render with
+//! [`super::report::embed_block`] and abort the compile with the reference
+//! exit code (the `Error:` count).
+
+mod mxml_scrape;
+mod render;
+mod scrape;
+
+use std::path::{Path, PathBuf};
+
+use flex_media::{check_embed, EmbedDiag};
+
+use super::report;
+use crate::{CompileError, Source};
+
+pub(crate) use render::{css_diagnostics_error, css_error_block, generic_block};
+
+/// Filesystem fallback for skin classes: `skins.PlainSkin` →
+/// `skins/PlainSkin.as` with a matching `package` declaration.
+fn skin_file_exists(base_dir: &Path, dotted: &str) -> bool {
+    let relative = dotted.replace('.', "/");
+    for extension in ["as", "mxml"] {
+        let path = base_dir.join(format!("{relative}.{extension}"));
+        let Ok(text) = std::fs::read_to_string(&path) else {
+            continue;
+        };
+        let package = dotted.rsplit_once('.').map_or("", |(pkg, _)| pkg);
+        let mut ok = package.is_empty();
+        for line in text.lines().take(8) {
+            let line = line.trim();
+            if let Some(rest) = line.strip_prefix("package ") {
+                let name = rest.trim().trim_end_matches('{').trim();
+                ok = name == package || name.is_empty() && package.is_empty();
+                break;
+            }
+        }
+        if ok {
+            return true;
+        }
+    }
+    false
+}
+
+/// Reporting path for diagnostics: the absolute on-disk path when the
+/// source has one (the harness masks the workdir to `<WORKDIR>`), else
+/// the source name as-is.
+#[must_use]
+pub fn display_path(source: &Source) -> String {
+    let Some(path) = source.file_path.as_deref() else {
+        return source.name.clone();
+    };
+    // Absolute and cwd-joined paths alike drop `.` segments (`./fxg/x.fxg`,
+    // `dir/./x.fxg`) so the printed location matches the reference's
+    // normalized absolute path.
+    let absolute = if path.is_absolute() {
+        path.to_path_buf()
+    } else {
+        std::env::current_dir()
+            .unwrap_or_else(|_| PathBuf::from("."))
+            .join(path)
+    };
+    absolute
+        .components()
+        .filter(|part| !matches!(part, std::path::Component::CurDir))
+        .collect::<PathBuf>()
+        .to_string_lossy()
+        .into_owned()
+}
+
+/// Whether `name` resolves as a skin class (symbol table in dot or colon
+/// form, or a matching file on disk).
+fn class_known(symbols: &crate::SymbolTable, base_dir: &Path, name: &str) -> bool {
+    symbols.lookup(name).is_some()
+        || symbols.lookup(&name.replace(':', ".")).is_some()
+        || symbols.lookup(&name.replace('.', ":")).is_some()
+        || skin_file_exists(base_dir, name)
+}
+
+/// Directory relative embed sources resolve against (the file's parent,
+/// absolutized so transcoding messages never stack `.` segments; bare
+/// names resolve against the current directory).
+fn base_dir_of(source: &Source) -> PathBuf {
+    let relative: &Path = source
+        .file_path
+        .as_deref()
+        .and_then(|p| p.parent())
+        .filter(|p| !p.as_os_str().is_empty())
+        .map_or_else(|| Path::new("."), |p| p);
+    if relative.is_absolute() {
+        return relative.to_path_buf();
+    }
+    let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
+    if relative == std::path::Path::new(".") {
+        return cwd;
+    }
+    cwd.join(relative)
+}
+
+/// Validate every attached `[Embed]` in `program`; on failure return the
+/// pre-rendered diagnostic body plus the `Error:` count.
+///
+/// In-memory sources (`Source::inline` / generated units) have no backing
+/// file to resolve against, so validation is limited to on-disk sources.
+pub fn validate_embeds(
+    source: &Source,
+    program: &asc_frontend::ast::Program,
+    text: &str,
+    symbols: &crate::SymbolTable,
+) -> Result<(), CompileError> {
+    if source.file_path.is_none() {
+        return Ok(());
+    }
+    let scraped = flex_as3::metadata::scrape(text);
+    if scraped.iter().all(|m| m.meta.id != "Embed") {
+        return Ok(());
+    }
+    let metas = scrape::collect_embeds(program, text, &scraped);
+    if metas.is_empty() {
+        return Ok(());
+    }
+    let path = display_path(source);
+    let base_dir = base_dir_of(source);
+    let lines: Vec<&str> = text.lines().collect();
+    let mut blocks: Vec<String> = Vec::new();
+    let mut errors = 0usize;
+    for meta in &metas {
+        let diags: Vec<EmbedDiag> = check_embed(&base_dir, meta, &|name| {
+            class_known(symbols, &base_dir, name)
+        });
+        for diag in &diags {
+            let excerpt = if diag.excerpt_empty {
+                String::new()
+            } else {
+                render::excerpt_for(&lines, diag.line)
+            };
+            errors += 1;
+            blocks.push(report::embed_block(
+                &path,
+                diag.line,
+                diag.col,
+                &diag.message,
+                &excerpt,
+            ));
+        }
+    }
+    if blocks.is_empty() {
+        return Ok(());
+    }
+    Err(CompileError::ReportedDiagnostics {
+        source: source.name.clone(),
+        body: report::join_blocks(&blocks),
+        errors,
+    })
+}
+
+/// Validate every `@Embed(...)` in MXML attribute values; failures render
+/// file-wide (`{path}: Error: {msg}`, no positions) and abort with the
+/// `Error:` count as the exit code. Mirrors [`validate_embeds`] for the
+/// MXML spelling (`source="@Embed(source='a.png')"`).
+///
+/// In-memory sources have no backing file to resolve against, so only
+/// on-disk sources are validated.
+pub fn validate_mxml_embeds(
+    source: &Source,
+    text: &str,
+    symbols: &crate::SymbolTable,
+) -> Result<(), CompileError> {
+    if source.file_path.is_none() {
+        return Ok(());
+    }
+    let metas = mxml_scrape::scrape_mxml_embeds(text);
+    if metas.is_empty() {
+        return Ok(());
+    }
+    let path = display_path(source);
+    let base_dir = base_dir_of(source);
+    let mut blocks: Vec<String> = Vec::new();
+    for meta in &metas {
+        let diags: Vec<EmbedDiag> = check_embed(&base_dir, meta, &|name| {
+            class_known(symbols, &base_dir, name)
+        });
+        for diag in &diags {
+            blocks.push(report::file_error(&path, &diag.message));
+        }
+    }
+    if blocks.is_empty() {
+        return Ok(());
+    }
+    let errors = blocks.len();
+    Err(CompileError::ReportedDiagnostics {
+        source: source.name.clone(),
+        body: report::join_blocks(&blocks),
+        errors,
+    })
+}

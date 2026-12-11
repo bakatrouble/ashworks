@@ -1,0 +1,119 @@
+//! `define_dedup::walk`: split from `define_dedup.rs`.
+use super::classify::key_of;
+use super::keys::CanonKey;
+use std::collections::HashMap;
+
+pub(super) fn key_subtree(
+    id: u16,
+    lookup: &HashMap<u16, &swf::Tag<'_>>,
+    memo: &mut HashMap<u16, CanonKey>,
+) -> Result<(), String> {
+    if memo.contains_key(&id) {
+        return Ok(());
+    }
+    let tag = lookup.get(&id).ok_or_else(|| format!("unknown tag {id}"))?;
+    for child in child_ids(tag) {
+        key_subtree(child, lookup, memo)?;
+    }
+    let key = key_of(id, lookup, memo)?;
+    memo.insert(id, key);
+    Ok(())
+}
+
+pub(super) fn define_subtree(
+    id: u16,
+    lookup: &HashMap<u16, &swf::Tag<'_>>,
+    key_memo: &HashMap<u16, CanonKey>,
+    key2final: &mut HashMap<CanonKey, u16>,
+    temp2final: &mut HashMap<u16, u16>,
+    templates: &mut Vec<u16>,
+) -> Result<u16, String> {
+    if let Some(&f) = temp2final.get(&id) {
+        return Ok(f);
+    }
+    let tag = lookup.get(&id).ok_or_else(|| format!("unknown tag {id}"))?;
+    for child in child_ids(tag) {
+        define_subtree(child, lookup, key_memo, key2final, temp2final, templates)?;
+    }
+    let key = key_memo
+        .get(&id)
+        .ok_or_else(|| format!("unkeyed tag {id}"))?
+        .clone();
+    if let Some(&f) = key2final.get(&key) {
+        temp2final.insert(id, f);
+        return Ok(f);
+    }
+    let f = u16::try_from(templates.len() + 1)
+        .map_err(|_| "dedup defines exceed u16 character ids".to_string())?;
+    key2final.insert(key, f);
+    temp2final.insert(id, f);
+    templates.push(id);
+    Ok(f)
+}
+
+/// Reference ids held by one tag, in walk order (Java `getReferences`).
+fn child_ids(tag: &swf::Tag<'_>) -> Vec<u16> {
+    match tag {
+        swf::Tag::DefineSprite(sprite) => sprite
+            .tags
+            .iter()
+            .filter_map(|t| match t {
+                swf::Tag::PlaceObject(place) => match place.action {
+                    swf::PlaceObjectAction::Place(id) | swf::PlaceObjectAction::Replace(id) => {
+                        Some(id)
+                    }
+                    _ => None,
+                },
+                _ => None,
+            })
+            .collect(),
+        swf::Tag::DefineShape(shape) => {
+            let mut ids = Vec::new();
+            let mut push = |fill: &swf::FillStyle| {
+                if let swf::FillStyle::Bitmap { id, .. } = fill {
+                    ids.push(*id);
+                }
+            };
+            for fill in &shape.styles.fill_styles {
+                push(fill);
+            }
+            for rec in &shape.shape {
+                if let swf::ShapeRecord::StyleChange(s) = rec {
+                    if let Some(styles) = &s.new_styles {
+                        for fill in &styles.fill_styles {
+                            push(fill);
+                        }
+                    }
+                }
+            }
+            ids
+        }
+        _ => Vec::new(),
+    }
+}
+
+/// Character id carried by one define tag (temp or final numbering).
+///
+/// One arm per SWF define tag mirrors the tag table; `DefineShape` and
+/// `DefineSprite` (like `DefineFont2` and `DefineFont4`) share an
+/// identical body because both structs carry `.id`, but the bindings have
+/// different types so the arms cannot merge.
+#[allow(
+    clippy::match_same_arms,
+    reason = "one arm per SWF define tag (ids live on different structs, so identical bodies cannot merge)"
+)]
+pub(super) fn tag_id(tag: &swf::Tag<'_>) -> Option<u16> {
+    match tag {
+        swf::Tag::DefineShape(s) => Some(s.id),
+        swf::Tag::DefineSprite(s) => Some(s.id),
+        swf::Tag::DefineBitsJpeg2 { id, .. } => Some(*id),
+        swf::Tag::DefineBitsJpeg3(bits) => Some(bits.id),
+        swf::Tag::DefineBitsLossless(b) => Some(b.id),
+        swf::Tag::DefineBinaryData(d) => Some(d.id),
+        swf::Tag::DefineSound(s) => Some(s.id),
+        swf::Tag::DefineFont2(f) => Some(f.id),
+        swf::Tag::DefineFont4(f) => Some(f.id),
+        swf::Tag::DefineFontName { id, .. } => Some(*id),
+        _ => None,
+    }
+}

@@ -1,0 +1,168 @@
+//! Dynamic-RSL link entries: the linker-owned handoff for
+//! `-runtime-shared-library-path` with `-static-link-…=false`.
+//!
+//! Java counterparts: `Configuration.RslPathInfo` (`.swz` signed detection,
+//! ordered URL/policy pairs), `PreLink.codegenCdRslList` /
+//! `codegenRslInfoObject` (one `RSLData(url, policy, digest, type, signed,
+//! verify, domain)` per URL in load order, skipped when
+//! `getStaticLinkRsl()`), `Configuration.getRslExcludedLibraries` (dynamic
+//! RSL SWCs are excluded from the link and loaded at runtime instead).
+//!
+//! Two outputs:
+//!
+//! * [`RslLink`] — one entry per RSL URL (load order: primary first,
+//!   failovers after), built from
+//!   [`flex_swc::digest::collect_all_rsl_links`] so signedness and digest
+//!   joins stay in one place. Empty when statically linked.
+//! * SWF bytes: [`rsl_abc_bytes`] builds the loader-frame placeholder ABC
+//!   with the RSL URLs (+ digests) in the constant pool, so the emitted SWF
+//!   observably carries the runtime load list (like the reference loader's
+//!   `cdRsls` array) while staying a parseable minimal ABC.
+//! * Link report: [`render_rsls_xml`] renders the `<rsls>` block; empty
+//!   (static linkage) renders nothing, so reports without RSLs are
+//!   byte-identical to before.
+
+use std::fmt::Write as _;
+
+/// One runtime load entry for the SWF/link output.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RslLink {
+    /// SWC path as given on the command line / config file.
+    pub swc: String,
+    /// RSL URL the player fetches (primary first, failovers after).
+    pub rsl_url: String,
+    /// Policy-file URL aligned with the RSL URL (may be empty).
+    pub policy_file_url: String,
+    /// `.swz` signed flag (mirrors `RslPathInfo.isRslUrlSigned`).
+    pub signed: bool,
+    /// Catalog digest the player verifies against (`None` = digest-less,
+    /// the `DigestsNotWritten` edge — the URL is still recorded).
+    pub digest: Option<String>,
+}
+
+impl RslLink {
+    #[must_use]
+    pub fn from_digest(entry: &flex_swc::digest::RslLinkEntry) -> Self {
+        Self {
+            swc: entry.swc_path.clone(),
+            rsl_url: entry.rsl_url.clone(),
+            policy_file_url: entry.policy_file_url.clone(),
+            signed: entry.signed,
+            digest: entry.digest.clone(),
+        }
+    }
+
+    /// Reference driver line fragment (`rsl-url (+signed) + digest-or-absent`).
+    #[must_use]
+    pub fn describe(&self) -> String {
+        format!(
+            "{} signed={} digest={}",
+            self.rsl_url,
+            self.signed,
+            self.digest.as_deref().unwrap_or("absent")
+        )
+    }
+}
+
+/// Expand a whole [`flex_swc::digest::RslConfig`] into linker-owned per-URL
+/// entries in load order. `static_link` yields an empty plan (all RSL SWCs
+/// link statically, like `getRslPathInfo()` returning empty).
+#[must_use]
+pub fn rsl_links_for(
+    config: &flex_swc::digest::RslConfig,
+    catalog: Option<&flex_swc::types::SwcCatalog>,
+) -> Vec<RslLink> {
+    flex_swc::digest::collect_all_rsl_links(config, catalog)
+        .iter()
+        .map(RslLink::from_digest)
+        .collect()
+}
+
+/// Loader-frame placeholder ABC carrying the RSL load list in its constant
+/// pool (URLs, then present digests): a parseable minimal ABC (minor 16 /
+/// major 46, no methods/traits) whose bytes observably contain the runtime
+/// RSL list, mirroring the reference loader's `cdRsls` array.
+#[must_use]
+pub fn rsl_abc_bytes(links: &[RslLink]) -> Vec<u8> {
+    use swf::avm2::types::{AbcFile, ConstantPool};
+    let mut strings: Vec<String> = Vec::new();
+    for link in links {
+        if !strings.iter().any(|s| s == &link.rsl_url) {
+            strings.push(link.rsl_url.clone());
+        }
+    }
+    for link in links {
+        if let Some(digest) = &link.digest {
+            if !strings.iter().any(|s| s == digest) {
+                strings.push(digest.clone());
+            }
+        }
+    }
+    let string_bytes: Vec<Vec<u8>> = strings.into_iter().map(String::into_bytes).collect();
+    let abc = AbcFile {
+        minor_version: 16,
+        major_version: 46,
+        constant_pool: ConstantPool {
+            ints: vec![],
+            uints: vec![],
+            doubles: vec![],
+            strings: string_bytes,
+            namespaces: vec![],
+            namespace_sets: vec![],
+            multinames: vec![],
+        },
+        methods: vec![],
+        metadata: vec![],
+        instances: vec![],
+        classes: vec![],
+        scripts: vec![],
+        method_bodies: vec![],
+    };
+    let mut buf = Vec::new();
+    #[allow(clippy::expect_used, reason = "writing to a Vec cannot fail")]
+    swf::avm2::write::Writer::new(&mut buf)
+        .write(abc)
+        .expect("RSL ABC must encode");
+    buf
+}
+
+/// Render the `<rsls>` link-report block for `links` (`""` when empty, so
+/// statically-linked reports are byte-identical to before).
+#[must_use]
+pub fn render_rsls_xml(links: &[RslLink]) -> String {
+    if links.is_empty() {
+        return String::new();
+    }
+    let mut out = String::from("  <rsls>\n");
+    for link in links {
+        let _ = writeln!(
+            out,
+            "    <rsl swc=\"{}\" url=\"{}\" policy=\"{}\" signed=\"{}\" digest=\"{}\" />",
+            crate::link_report::escape_xml(&link.swc),
+            crate::link_report::escape_xml(&link.rsl_url),
+            crate::link_report::escape_xml(&link.policy_file_url),
+            link.signed,
+            link.digest.as_deref().unwrap_or("absent")
+        );
+    }
+    out.push_str("  </rsls>\n");
+    out
+}
+
+/// Splice an `<rsls>` block into a rendered link report (before the closing
+/// `</report>`). `""` passthrough when `rsls_xml` is empty.
+#[must_use]
+pub fn splice_rsls_into_report(report_xml: &str, rsls_xml: &str) -> String {
+    if rsls_xml.is_empty() {
+        return report_xml.to_string();
+    }
+    if let Some(at) = report_xml.rfind("</report>") {
+        let mut out = String::with_capacity(report_xml.len() + rsls_xml.len());
+        out.push_str(&report_xml[..at]);
+        out.push_str(rsls_xml);
+        out.push_str(&report_xml[at..]);
+        out
+    } else {
+        format!("{report_xml}{rsls_xml}")
+    }
+}

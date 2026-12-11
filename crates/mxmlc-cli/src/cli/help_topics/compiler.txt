@@ -1,0 +1,126 @@
+Apache Flex Compiler (mxmlc)
+Version 4.16.1 build 20171115
+Copyright 2017 The Apache Software Foundation.
+
+
+-compiler.accessible
+    alias -accessible
+    generate an accessible SWF
+-compiler.actionscript-file-encoding <string>
+    alias -actionscript-file-encoding
+    specifies actionscript file encoding. If there is no BOM in the AS3
+    source files, the compiler will use this file encoding.
+-compiler.advanced-telemetry
+    alias -advanced-telemetry
+-compiler.compress
+    alias -compress
+-compiler.context-root <context-path>
+    alias -context-root
+    path to replace {context.root} tokens for service channel endpoints
+-compiler.debug
+    alias -debug
+    generates a movie that is suitable for debugging
+-compiler.enable-runtime-design-layers
+    alias -enable-runtime-design-layers
+-compiler.extensions.extension [extension] [parameters] [...]
+    alias -extension
+     (repeatable)
+-compiler.external-library-path [path-element] [...]
+    alias -external-library-path
+    list of SWC files or directories to compile against but to omit from
+    linking (repeatable)
+-compiler.fonts.advanced-anti-aliasing
+    alias -advanced-anti-aliasing
+    enables advanced anti-aliasing for embedded fonts, which provides
+    greater clarity for small fonts.
+-compiler.fonts.flash-type
+    alias -flash-type
+    enables FlashType for embedded fonts, which provides greater clarity
+    for small fonts.
+-compiler.fonts.max-glyphs-per-face <string>
+    alias -max-glyphs-per-face
+    sets the maximum number of character glyph-outlines to keep in the
+    server cache for each font face. The default value is 1000.
+-compiler.include-libraries [library] [...]
+    alias -include-libraries
+    a list of libraries (SWCs) to completely include in the SWF
+    (repeatable)
+-compiler.incremental
+    alias -incremental
+    enables incremental compilation
+-compiler.library-path [path-element] [...]
+    alias -library-path
+    list of SWC files or directories that contain SWC files (repeatable)
+-compiler.locale [locale-element] [...]
+    alias -locale
+    specifies the locale for internationalization (repeatable)
+-compiler.minimum-supported-version <string>
+-compiler.mobile
+    alias -mobile
+    specifies the target runtime is a mobile device
+-compiler.mxml.compatibility-version <version>
+    alias -compatibility-version
+    specifies a compatibility version. e.g. -compatibility-version=2.0.1
+-compiler.mxml.minimum-supported-version <string>
+    alias -minimum-supported-version
+-compiler.namespaces.namespace [uri] [manifest] [...]
+    alias -namespace
+    Specify a URI to associate with a manifest of components for use as
+    MXML elements (repeatable)
+-compiler.omit-trace-statements
+    alias -omit-trace-statements
+    toggle whether trace statements are omitted
+-compiler.optimize
+    alias -optimize
+    Enable post-link SWF optimization
+-compiler.preloader <string>
+    alias -preloader
+    Specifies the default value for the Application's preloader
+    attribute. If not specified, the default preloader value is
+    mx.preloaders.SparkDownloadProgressBar when -compatibility-version >=
+    4.0 and mx.preloaders.DownloadProgressBar when -compatibility-version
+    < 4.0.
+-compiler.report-invalid-styles-as-warnings
+    alias -report-invalid-styles-as-warnings
+    enables reporting of invalid styles as warnings
+-compiler.services <filename>
+    alias -services
+    path to Flex Data Services configuration file
+-compiler.show-actionscript-warnings
+    alias -show-actionscript-warnings
+    runs the AS3 compiler in a mode that detects legal but potentially
+    incorrect code
+-compiler.show-binding-warnings
+    alias -show-binding-warnings
+    toggle whether warnings generated from data binding code are
+    displayed
+-compiler.show-invalid-css-property-warnings
+    alias -show-invalid-css-property-warnings
+    toggle whether invalid css property warnings are reported
+-compiler.show-shadowed-device-font-warnings
+    alias -show-shadowed-device-font-warnings
+    toggles whether warnings are displayed when an embedded font name
+    shadows a device font name
+-compiler.show-unused-type-selector-warnings
+    alias -show-unused-type-selector-warnings
+    toggle whether warnings generated from unused CSS type selectors are
+    displayed
+-compiler.source-path [path-element] [...]
+    alias -source-path
+    list of path elements that form the roots of ActionScript class
+    hierarchies (repeatable)
+-compiler.strict
+    alias -strict
+    runs the AS3 compiler in strict error checking mode.
+-compiler.theme [filename] [...]
+    alias -theme
+    list of CSS or SWC files to apply as a theme (repeatable)
+-compiler.use-resource-bundle-metadata
+    alias -use-resource-bundle-metadata
+    determines whether resources bundles are included in the application.
+-compiler.verbose-stacktraces
+    alias -verbose-stacktraces
+    save callstack information to the SWF for debugging
+-tools-locale <string>
+    specifies the locale used by the compiler when reporting errors and
+    warnings.

@@ -1,0 +1,36 @@
+Apache Flex Compiler (mxmlc)
+Version 4.16.1 build 20171115
+Copyright 2017 The Apache Software Foundation.
+
+
+-compiler.use-resource-bundle-metadata
+    alias -use-resource-bundle-metadata
+    determines whether resources bundles are included in the application.
+-metadata.contributor <name>
+    alias -contributor
+    A contributor's name to store in the SWF metadata (repeatable)
+-metadata.creator <name>
+    alias -creator
+    A creator's name to store in the SWF metadata (repeatable)
+-metadata.date <text>
+    alias -date
+    The creation date to store in the SWF metadata
+-metadata.description <text>
+    alias -description
+    The default description to store in the SWF metadata
+-metadata.language <code>
+    alias -language
+    The language to store in the SWF metadata (i.e. EN, FR) (repeatable)
+-metadata.localized-description <text> <lang>
+    alias -localized-description
+    A localized RDF/XMP description to store in the SWF metadata
+    (repeatable)
+-metadata.localized-title <title> <lang>
+    alias -localized-title
+    A localized RDF/XMP title to store in the SWF metadata (repeatable)
+-metadata.publisher <name>
+    alias -publisher
+    A publisher's name to store in the SWF metadata (repeatable)
+-metadata.title <text>
+    alias -title
+    The default title to store in the SWF metadata
