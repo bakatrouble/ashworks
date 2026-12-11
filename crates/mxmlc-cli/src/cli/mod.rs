@@ -30,6 +30,7 @@
 //! per-case matrix.
 
 pub mod args;
+pub mod asc_blocks;
 pub mod assemble;
 pub mod closure;
 pub mod compile;

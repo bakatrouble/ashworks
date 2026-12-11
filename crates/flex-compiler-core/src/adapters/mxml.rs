@@ -232,13 +232,16 @@ impl SubCompiler for MxmlAdapter {
         unit.generated_text = Some(generated.code.clone());
         unit.record_frame_metadata(&generated.code);
         // Application roots (their generated `[Frame(extraClass=_X_FlexInit)]`
-        // marks them) reference their `_X_Styles` class from the document.
+        // marks them) reference their `_X_Styles` class from the document,
+        // and the frame edge to their `_X_FlexInit` class (reference
+        // `Main.mxml` dep edge).
         let (_, root_class) = derive_mxml_class(&source.name);
         if generated
             .code
             .contains(&format!("[Frame(extraClass=\"_{root_class}_FlexInit\")]"))
         {
             unit.add_dependency(crate::generated::styles_class(&root_class));
+            unit.add_dependency(crate::generated::flex_init_class(&root_class));
         }
         // Per-use refresh over the generated AS3 (component refs plus the
         // embedded script bodies): drops stale wildcard specs, keeps the

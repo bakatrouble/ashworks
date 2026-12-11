@@ -120,7 +120,7 @@ fn post_run_stamps_exactly_once() {
 #[test]
 fn run_is_quiet_without_source_path_hits() {
     let mut sources = vec![Source::inline("Main.as", mime::AS, "x")];
-    let units = vec![CompilationUnit {
+    let mut units = vec![CompilationUnit {
         source_name: "Main.as".into(),
         workflow: Workflow::default(),
         context: CompilerContext::default(),
@@ -137,7 +137,7 @@ fn run_is_quiet_without_source_path_hits() {
         embed_classes: Vec::new(),
     }];
     let mut pre = DependencyPreLink::new(SourcePath::default());
-    assert!(!pre.run(&mut sources, &units));
+    assert!(!pre.run(&mut sources, &mut units));
     assert_eq!(sources.len(), 1);
 }
 
@@ -175,12 +175,12 @@ fn find_main_prefers_loader_roots() {
         Source::inline("VBox.mxml", mime::MXML, "<mx:VBox/>"),
         Source::inline("App.mxml", mime::MXML, "<s:Application/>"),
     ];
-    let units = vec![
+    let mut units = vec![
         unit_for("VBox.mxml", "mxml", "VBox", false),
         unit_for("App.mxml", "mxml", "Application", false),
     ];
     let mut pre = DependencyPreLink::new(SourcePath::default());
-    assert!(pre.run(&mut sources, &units));
+    assert!(pre.run(&mut sources, &mut units));
     let names: Vec<&str> = sources[2..].iter().map(|s| s.name.as_str()).collect();
     assert_eq!(
         names,
@@ -199,9 +199,9 @@ fn find_main_skips_generated_sources() {
         Source::inline("App.mxml", mime::MXML, "<s:Application/>"),
         Source::generated("_App_Styles.as", "code"),
     ];
-    let units = vec![unit_for("App.mxml", "mxml", "Application", false)];
+    let mut units = vec![unit_for("App.mxml", "mxml", "Application", false)];
     let mut pre = DependencyPreLink::new(SourcePath::default());
-    assert!(pre.run(&mut sources, &units));
+    assert!(pre.run(&mut sources, &mut units));
     let names: Vec<&str> = sources[2..].iter().map(|s| s.name.as_str()).collect();
     assert_eq!(
         names,
@@ -216,9 +216,11 @@ fn find_main_skips_generated_sources() {
 #[test]
 fn generated_batch_names_match_reference_shapes() {
     let mut sources = vec![Source::inline("Test.mxml", mime::MXML, "<s:Application/>")];
-    let units: Vec<CompilationUnit> = Vec::new();
+    let mut app = unit_for("Test.mxml", "mxml", "Application", false);
+    app.context.set("mxml.class", "Test");
+    let mut units = vec![app];
     let mut pre = DependencyPreLink::new(SourcePath::default());
-    assert!(pre.run(&mut sources, &units));
+    assert!(pre.run(&mut sources, &mut units));
     let names: Vec<&str> = sources[1..].iter().map(|s| s.name.as_str()).collect();
     assert_eq!(
         names,
@@ -243,9 +245,9 @@ fn generated_batch_css_has_no_flex_init() {
         mime::CSS,
         "mx|Button {}",
     )];
-    let units: Vec<CompilationUnit> = Vec::new();
+    let mut units = vec![unit_for("spark_cobalt.css", "css", "", false)];
     let mut pre = DependencyPreLink::new(SourcePath::default());
-    assert!(pre.run(&mut sources, &units));
+    assert!(pre.run(&mut sources, &mut units));
     let names: Vec<&str> = sources[1..].iter().map(|s| s.name.as_str()).collect();
     assert_eq!(
         names,
@@ -263,8 +265,10 @@ fn generated_batch_frames_flow_into_loader() {
         ..PreLinkConfig::default()
     });
     let mut sources = vec![Source::inline("Test.mxml", mime::MXML, "<s:Application/>")];
-    let units: Vec<CompilationUnit> = Vec::new();
-    assert!(pre.run(&mut sources, &units));
+    let mut app = unit_for("Test.mxml", "mxml", "Application", false);
+    app.context.set("mxml.class", "Test");
+    let mut units = vec![app];
+    assert!(pre.run(&mut sources, &mut units));
     let loader = sources[1..]
         .iter()
         .find(|s| s.name == "_Test_mx_managers_SystemManager.as")
@@ -281,21 +285,21 @@ fn find_main_prefers_as_over_staged_theme_css() {
         Source::inline("Main.as", mime::AS, "public class Main {}"),
         Source::inline("spark.css", mime::CSS, "mx|Button {}"),
     ];
-    let units = vec![
+    let mut units = vec![
         unit_for("Main.as", "as", "", false),
         unit_for("spark.css", "css", "", false),
     ];
     let mut pre = DependencyPreLink::new(SourcePath::default());
-    assert!(!pre.run(&mut sources, &units));
+    assert!(!pre.run(&mut sources, &mut units));
     assert_eq!(sources.len(), 2);
 }
 
 #[test]
 fn run_injects_generated_sources_once() {
     let mut sources = vec![Source::inline("App.mxml", mime::MXML, "<s:Application/>")];
-    let units = vec![unit_for("App.mxml", "mxml", "Application", false)];
+    let mut units = vec![unit_for("App.mxml", "mxml", "Application", false)];
     let mut pre = DependencyPreLink::new(SourcePath::default());
-    assert!(pre.run(&mut sources, &units));
+    assert!(pre.run(&mut sources, &mut units));
     assert_eq!(
         sources.len(),
         4,
@@ -303,6 +307,6 @@ fn run_injects_generated_sources_once() {
         sources.iter().map(|s| &s.name).collect::<Vec<_>>()
     );
     // Second round: nothing new (idempotent, no driver spin).
-    assert!(!pre.run(&mut sources, &units));
+    assert!(!pre.run(&mut sources, &mut units));
     assert_eq!(sources.len(), 4);
 }

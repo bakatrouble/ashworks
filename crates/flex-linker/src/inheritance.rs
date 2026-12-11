@@ -42,7 +42,6 @@ pub fn unit_inheritance(abc: &[u8]) -> Vec<String> {
     if parse_instances(&mut reader, &file.pool, &mut out).is_err() {
         return Vec::new();
     }
-    out.sort();
     out.dedup();
     out
 }
@@ -56,12 +55,18 @@ fn parse_instances(
     // (`walk_counted` records the start post-count), and the instances
     // section holds exactly `class_count` entries with no leading count.
     while reader.remaining() > 0 {
+        // Per-class declaration order is superclass then interfaces, but
+        // the reference lists them reversed (interfaces in reverse
+        // declaration order, superclass last: `[ISWFContext,
+        // IFlexModuleFactory, SystemManager]`). Collect per class, then
+        // append reversed.
+        let mut class_inheritance = Vec::new();
         let _name = reader.read_u30()?;
         let sup = reader.read_u30()?;
         if sup == 0 {
-            out.push("Object".to_string());
+            class_inheritance.push("Object".to_string());
         } else if let Some(qname) = resolve_multiname(pool, sup as usize) {
-            out.push(qname);
+            class_inheritance.push(qname);
         }
         let flags = reader.read_u8()?;
         if flags & 0x08 != 0 {
@@ -71,11 +76,12 @@ fn parse_instances(
         for _ in 0..interfaces {
             let interface = reader.read_u30()?;
             if let Some(qname) = resolve_multiname(pool, interface as usize) {
-                out.push(qname);
+                class_inheritance.push(qname);
             }
         }
         reader.read_u30()?; // iinit index
         skip_traits(reader)?;
+        out.extend(class_inheritance.into_iter().rev());
         if out.len() > 1024 {
             break;
         }

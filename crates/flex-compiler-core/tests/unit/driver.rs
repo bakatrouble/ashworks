@@ -236,7 +236,7 @@ struct InjectingPreLink {
 }
 
 impl PreLink for InjectingPreLink {
-    fn run(&mut self, sources: &mut Vec<Source>, _units: &[CompilationUnit]) -> bool {
+    fn run(&mut self, sources: &mut Vec<Source>, _units: &mut Vec<CompilationUnit>) -> bool {
         if self.injected {
             return false;
         }

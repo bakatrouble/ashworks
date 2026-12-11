@@ -100,7 +100,7 @@ impl<'a> Driver<'a> {
         // PreLink loop (max 1000 iterations in Java; tiny cap here).
         let mut rounds = 0;
         loop {
-            let more = pre_link.run(&mut sources, &units);
+            let more = pre_link.run(&mut sources, &mut units);
             self.mark("PreLinkTime");
             self.ensure_fresh_units(&sources, &mut units)?;
             self.batch(&mut sources, &mut units, symbols)?;

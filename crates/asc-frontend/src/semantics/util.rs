@@ -11,6 +11,25 @@ pub(crate) fn package_has(p: &PackageSymbols, name: &str) -> bool {
         || p.variables.contains_key(name)
 }
 
+/// `true` for the keyword attributes the parser accepts in `parse_attrs`
+/// (`public`, `static`, …). Anything else in an attribute list is a
+/// user-namespace qualifier (`nsA function f`).
+#[must_use]
+pub(crate) fn is_keyword_attr(attr: &str) -> bool {
+    matches!(
+        attr,
+        "public"
+            | "private"
+            | "protected"
+            | "internal"
+            | "static"
+            | "final"
+            | "override"
+            | "dynamic"
+            | "native"
+    )
+}
+
 /// Class or interface entry for a simple name.
 pub(crate) fn classes_and_interfaces<'a>(
     p: &'a PackageSymbols,

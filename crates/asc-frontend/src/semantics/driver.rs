@@ -194,7 +194,8 @@ impl Resolver {
         // (`var x = helpers;`) is quieted too — no fabricated case
         // covers it, and qualifier heads are the only observed shape.
         if catalog.is_some_and(|c| c.has_package(&use_.path))
-            || (use_.kind == UseKind::Load && is_external_head(&use_.path))
+            || (matches!(use_.kind, UseKind::Load | UseKind::CallBase)
+                && is_external_head(&use_.path))
         {
             return;
         }
@@ -202,7 +203,7 @@ impl Resolver {
         // (inherited player properties like `message` are found through
         // the SWC member tables). Outside classes the strict open-world
         // rule stands.
-        if use_.kind == UseKind::Load {
+        if matches!(use_.kind, UseKind::Load | UseKind::CallBase) {
             if let Some(class) = self.enclosing_class(use_.scope) {
                 if self.bare_member_found(use_, &class, classes) {
                     return;

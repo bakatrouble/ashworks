@@ -42,7 +42,10 @@ pub fn render_link_report(report: &LinkReport) -> String {
         for def in sorted_unique(script.defs.iter().cloned()) {
             let _ = writeln!(out, "      <def id=\"{}\" />", escape_xml(&def));
         }
-        for pre in sorted_unique(script.pres.iter().cloned()) {
+        // `pre` keeps catalog/traversal order (never sorted): the reference
+        // dumps prerequisites in SWC catalog order and the harness only
+        // normalizes `<dep/>` runs.
+        for pre in ordered_unique(script.pres.iter().cloned()) {
             let _ = writeln!(out, "      <pre id=\"{}\" />", escape_xml(&pre));
         }
         for dep in sorted_unique(script.deps.iter().cloned()) {

@@ -121,9 +121,18 @@ fn collect_one_embed(
         source: source.clone(),
     })?;
     let kind = embed_kind(embed, &source, &mime, symbol)?;
-    Ok(Some(
-        EmbedAsset::new(&embed.class_name, kind, bytes).unexported(),
-    ))
+    // Symbol-carrying transcoders (SVG, MP3, FXG, PBJ) export their class
+    // through `ExportAssets`; bitmaps and fonts stay bound, not exported.
+    let symbol_export = matches!(
+        kind,
+        AssetKind::Svg | AssetKind::Mp3 | AssetKind::Fxg { .. } | AssetKind::Pbj
+    );
+    let asset = EmbedAsset::new(&embed.class_name, kind, bytes);
+    Ok(Some(if symbol_export {
+        asset
+    } else {
+        asset.unexported()
+    }))
 }
 
 /// File extension → MIME type (`MimeMappings` subset for `[Embed]`).

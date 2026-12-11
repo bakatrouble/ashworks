@@ -151,8 +151,12 @@ fn catalog_resolves_non_external_wildcards() {
 
 #[test]
 fn method_calls_emit_receiver_not_method() {
-    // `Utils.check(..)` depends on `com.adobe.test.Utils`, never on
-    // the bare method name `check`.
+    // `Utils.check(..)` never depends on the bare method name `check`.
+    // A bare-identifier receiver is not a dependency edge either: the
+    // reference records no edge for static-call receivers (neither same
+    // package nor imported — verified by direct reference runs, which
+    // leave the sibling unlinked), so only the method-name absence is
+    // asserted here.
     let assert_src = r"
             package com.adobe.test {
                 import com.adobe.test.Utils;
@@ -177,8 +181,53 @@ fn method_calls_emit_receiver_not_method() {
     resolver.add_source("Utils.as", &parse(utils_src).unwrap());
     let deps = resolver.referenced_definitions(None);
     let names = qnames(&deps);
-    assert!(names.contains(&"com.adobe.test.Utils"), "{names:?}");
     assert!(!names.contains(&"check"), "{names:?}");
+    assert!(!names.contains(&"com.adobe.test.Utils"), "{names:?}");
+}
+
+struct StubCatalog {
+    defs: HashSet<String>,
+}
+
+impl DefinitionCatalog for StubCatalog {
+    fn has_definition(&self, qname: &str) -> bool {
+        self.defs.contains(qname)
+    }
+}
+
+#[test]
+fn top_level_sibling_bare_names_are_dependencies() {
+    // `As3vinterfaces00.as` shape: top-level `P`/`Q` used from `Main`
+    // resolve against the catalog (staged siblings) — builtins never
+    // reach the check (they bind in the global scope).
+    let catalog = StubCatalog {
+        defs: ["P".to_string(), "Q".to_string()].into_iter().collect(),
+    };
+    let deps = referenced(
+        "package { public class Main { public function f():void { var p:P = new Q(); trace(p); } } }",
+        Some(&catalog),
+    );
+    let names = qnames(&deps);
+    assert!(names.contains(&"P"), "{names:?}");
+    assert!(names.contains(&"Q"), "{names:?}");
+}
+
+#[test]
+fn namespace_qualified_definitions_depend_on_the_namespace() {
+    // `nsP function get()` records an `n`-kind edge on the sibling
+    // namespace (the `as3-w-namespacesx-00` shape).
+    let catalog = StubCatalog {
+        defs: ["nsP".to_string()].into_iter().collect(),
+    };
+    let deps = referenced(
+        "package { public class H1 { nsP function get():int { return 1; } } }",
+        Some(&catalog),
+    );
+    assert!(
+        deps.iter()
+            .any(|d| d.qname == "nsP" && d.kind == DepKind::Namespace),
+        "{deps:?}"
+    );
 }
 
 #[test]

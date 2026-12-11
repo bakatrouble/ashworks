@@ -106,7 +106,7 @@ fn adapter_compiles_bundle_to_real_abc() {
 
 struct Noop;
 impl PreLink for Noop {
-    fn run(&mut self, _sources: &mut Vec<Source>, _units: &[CompilationUnit]) -> bool {
+    fn run(&mut self, _sources: &mut Vec<Source>, _units: &mut Vec<CompilationUnit>) -> bool {
         false
     }
     fn post_run(&mut self, _units: &mut Vec<CompilationUnit>) {}

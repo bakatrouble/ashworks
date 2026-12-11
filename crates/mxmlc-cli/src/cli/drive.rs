@@ -93,7 +93,6 @@ pub(crate) fn run_driver(
         Ok(input) => input,
         Err(error) => return Err(map_driver_error(&error, target, text, pre_probe, stderr)),
     };
-
     check_post_diagnostics(pre_probe, &link_input, target, &symbols, stderr)?;
 
     Ok(Driven {
@@ -178,7 +177,25 @@ fn map_driver_error(
     // reports method errors as `file(line): col:` blocks with
     // excerpts + carets first, then each import as its own
     // `Definition ... could not be found.` error (exit == count).
-    if let Some((body, count)) = diagnostics::render_asc_diagnostics(target, &message, text) {
+    // Excerpts for non-target files (sibling sources the failing unit
+    // pulled in) are read off disk relative to the invocation
+    // directory, falling back to the target's own directory.
+    let file_text = |path: &str| -> Option<String> {
+        if path == target {
+            return Some(text.to_string());
+        }
+        if let Ok(body) = std::fs::read_to_string(path) {
+            return Some(body);
+        }
+        let base = std::path::Path::new(path)
+            .file_name()
+            .and_then(|name| name.to_str())?;
+        let sibling = std::path::Path::new(target).parent()?.join(base);
+        std::fs::read_to_string(sibling).ok()
+    };
+    if let Some((body, count)) =
+        super::asc_blocks::render_asc_diagnostics(target, &message, text, &file_text)
+    {
         let _ = write!(stderr, "{body}");
         return ExitCode::from(count);
     }

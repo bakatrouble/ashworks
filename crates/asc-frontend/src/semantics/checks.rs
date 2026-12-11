@@ -271,7 +271,7 @@ impl Resolver {
             // property %s.", id 1120). UpperCamel names may be off-path
             // sibling types (the open-world rule); only calls are strict
             // for them.
-            UseKind::Load => {
+            UseKind::Load | UseKind::CallBase => {
                 if starts_uppercase(name) {
                     (format!("unresolved name `{name}`"), Severity::Warning)
                 } else {

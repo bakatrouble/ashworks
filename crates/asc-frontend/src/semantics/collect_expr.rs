@@ -121,7 +121,20 @@ impl Resolver {
                 });
             }
             ExprKind::Member { base, selector } => {
-                self.collect_expr(file, scope, base);
+                // A bare receiver (`Helper` in `Helper.run()`) is a call
+                // base, not a load: the reference records no edge for it.
+                if let ExprKind::Ident(name) = &base.kind {
+                    self.uses.push(Use {
+                        path: name.clone(),
+                        span: base.span,
+                        scope,
+                        kind: UseKind::CallBase,
+                        receiver: None,
+                        file,
+                    });
+                } else {
+                    self.collect_expr(file, scope, base);
+                }
                 let method = match &selector.kind {
                     SelectorKind::Name(name) => Some((name.clone(), selector.span)),
                     SelectorKind::Qualified(q) if q.computed.is_none() => {

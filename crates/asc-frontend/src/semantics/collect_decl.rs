@@ -1,13 +1,43 @@
 //! Semantics: Collection: packages, imports, blocks, classes.
 
-use super::core::{is_external, split_dotted, ClassCtx, ImportUse, Resolver, UseKind};
+use super::core::{is_external, split_dotted, ClassCtx, ImportUse, Resolver, Use, UseKind};
 use super::symbols::{BindingKind, ItemInfo, PackageSymbols, ScopeId, ScopeKind, WildcardImport};
-use super::util::{accessor_name, qualify};
+use super::util::{accessor_name, is_keyword_attr, qualify};
 use crate::ast::{ClassDef, Import, Package, PackageItem, Stmt};
+use crate::lexer::Span;
 use std::collections::HashMap;
 
 impl Resolver {
     // ---------- collection ----------
+
+    /// Namespace qualifiers on a definition (`nsA function f`, `nsP var
+    /// x`). The reference records these as namespace (`n`-kind) dependency
+    /// edges on the defining script — like `use namespace` directives and
+    /// `ns::` qualifier uses — so each non-keyword attribute records a
+    /// qualifier use and lets resolution decide (sibling namespaces hit
+    /// the catalog; unknown names stay unresolved warnings, same as
+    /// expression qualifiers).
+    pub(crate) fn collect_def_namespaces(
+        &mut self,
+        file: usize,
+        scope: ScopeId,
+        attrs: &[String],
+        span: Span,
+    ) {
+        for attr in attrs {
+            if is_keyword_attr(attr) {
+                continue;
+            }
+            self.uses.push(Use {
+                path: attr.clone(),
+                span,
+                scope,
+                kind: UseKind::Qualifier,
+                receiver: None,
+                file,
+            });
+        }
+    }
 
     pub(crate) fn collect_package(&mut self, file: usize, file_scope: ScopeId, pkg: &Package) {
         let name = pkg.name.clone().unwrap_or_default();
@@ -97,6 +127,7 @@ impl Resolver {
         let target = self.hoist_scope(scope);
         self.check_dup_class(file, target, &c.name, c.name_span.unwrap_or(c.span));
         self.bind(target, &c.name, BindingKind::Class, c.span);
+        self.collect_def_namespaces(file, scope, &c.attrs, c.span);
         self.enclosing.push(ClassCtx {
             name: c.name.clone(),
         });

@@ -42,7 +42,7 @@ fn linker_units(
 /// extra classes of the compiled units, and `-includes` (mxmlc spelling of
 /// compc `-include-classes`, like Java's `getIncludeClasses`), colon-folded
 /// like the catalog defs.
-fn extra_link_roots(driven: &Driven, args: &Args) -> Vec<String> {
+fn extra_link_roots(driven: &Driven, args: &Args, target: &str) -> Vec<String> {
     let mut extra_roots: Vec<String> = Vec::new();
     for frame in &driven.frames {
         extra_roots.extend(frame.classes.iter().cloned());
@@ -61,6 +61,17 @@ fn extra_link_roots(driven: &Driven, args: &Args) -> Vec<String> {
                 let colon = flex_swc::names::to_colon(piece);
                 if !extra_roots.contains(&colon) {
                     extra_roots.push(colon);
+                }
+            }
+        }
+    }
+    // A stylesheet main boots through its generated module factory
+    // (`FlexBootstrap::preloaded`), which no other unit references.
+    if target.to_ascii_lowercase().ends_with(".css") {
+        for unit in &driven.link_input.units {
+            for def in &unit.definitions {
+                if def.ends_with("_mx_core_FlexModuleFactory") && !extra_roots.contains(def) {
+                    extra_roots.push(def.clone());
                 }
             }
         }
@@ -133,7 +144,7 @@ pub(crate) fn link_and_write(
         return ExitCode::from(1);
     };
     let local_defs = super::movie_emit::local_definitions(&units);
-    let extra_roots = extra_link_roots(driven, args);
+    let extra_roots = extra_link_roots(driven, args, target);
     // Reachable units only (reference `DependencyWalker.traverse`): the
     // closure, the frame export and the link report all hang off this set.
     let (reachable, resolution) = match resolve_with_bundles(

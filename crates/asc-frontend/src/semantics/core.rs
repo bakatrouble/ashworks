@@ -41,6 +41,12 @@ pub(crate) enum UseKind {
     /// id 1061). Receivers whose type is unknowable (dynamic values,
     /// inherited members, off-path types) stay silent.
     MethodCall,
+    /// Bare-identifier call receiver (`Helper` in `Helper.run()`).
+    /// Diagnostics match [`UseKind::Load`], but the reference records no
+    /// dependency edge here: the receiver never triggers source discovery
+    /// (a static-call-only sibling is neither linked nor even parsed —
+    /// verified by direct reference runs), so resolution stays silent.
+    CallBase,
     /// Fully-qualified value reference (`spark.skins.spark.ApplicationSkin`
     /// with a non-local head). A dependency when the dotted name is a known
     /// definition; silent when it is not (a package path or a member read).

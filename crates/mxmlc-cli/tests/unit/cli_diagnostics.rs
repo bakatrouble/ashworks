@@ -173,6 +173,53 @@ fn asc_diagnostics_method_block_matches_blessed_shape() {
 }
 
 #[test]
+fn asc_diagnostics_generic_positioned_block() {
+    let dir = scratch("asc-generic");
+    // A non-method, non-import semantic error still renders the
+    // reference multi-line block (header + excerpt + caret), exit 1.
+    std::fs::write(
+        dir.join("W.as"),
+        "package { public class W { public function W() { var i:int = \"nope\"; } } }",
+    )
+    .expect("write W.as");
+    let target = dir.join("W.as").to_string_lossy().into_owned();
+    let (code, _, err) = compile(&dir, "W.as", &[]);
+    assert_eq!(code, 1, "stderr was: {err}");
+    assert_eq!(
+        err,
+        format!(
+            "{target}(1): col: 62 Error: Implicit coercion of a value of type String to an unrelated type int.\n\npackage {{ public class W {{ public function W() {{ var i:int = \"nope\"; }} }} }}\n                                                             ^\n"
+        )
+    );
+}
+
+#[test]
+fn asc_diagnostics_sibling_file_excerpt() {
+    let dir = scratch("asc-sibling");
+    // The error lives in the pulled-in sibling: header names the sibling
+    // file and the excerpt comes from it, not from the target.
+    std::fs::write(
+        dir.join("M.as"),
+        "package { public class M { public function M() { H.go(); } } }",
+    )
+    .expect("write M.as");
+    std::fs::write(
+        dir.join("H.as"),
+        "package { public class H { public static function go():void { return 1; } } }",
+    )
+    .expect("write H.as");
+    let helper = dir.join("H.as").to_string_lossy().into_owned();
+    let (code, _, err) = compile(&dir, "M.as", &[]);
+    assert_eq!(code, 1, "stderr was: {err}");
+    assert_eq!(
+        err,
+        format!(
+            "{helper}(1): col: 71 Error: Return value must be undefined.\n\npackage {{ public class H {{ public static function go():void {{ return 1; }} }} }}\n                                                                      ^\n"
+        )
+    );
+}
+
+#[test]
 fn asc_diagnostics_methods_sort_before_imports() {
     let dir = scratch("asc-both");
     std::fs::write(

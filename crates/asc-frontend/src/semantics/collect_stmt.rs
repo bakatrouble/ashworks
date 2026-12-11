@@ -24,6 +24,7 @@ impl Resolver {
     ) {
         let target = self.hoist_scope(scope);
         let mut seen_here = HashSet::new();
+        self.collect_def_namespaces(file, scope, &v.attrs, v.span);
         for b in &v.bindings {
             // Same-statement repeats (`var d, d`) warn directly; repeats
             // of an earlier statement warn via the scope check.
@@ -71,6 +72,7 @@ impl Resolver {
             self.check_dup_function(file, target, f);
             self.bind(target, name, BindingKind::Function, f.span);
         }
+        self.collect_def_namespaces(file, scope, &f.attrs, f.span);
         if self.scopes[scope.0].kind == ScopeKind::Package {
             if let Some(pkg) = self.scopes[scope.0].package.clone() {
                 if let Some(name) = &f.name {
@@ -114,6 +116,7 @@ impl Resolver {
     fn collect_interface(&mut self, file: usize, scope: ScopeId, i: &InterfaceDef) {
         let target = self.hoist_scope(scope);
         self.bind(target, &i.name, BindingKind::Interface, i.span);
+        self.collect_def_namespaces(file, scope, &i.attrs, i.span);
         let mut info = ItemInfo {
             fqname: qualify(self.scopes[scope.0].package.as_deref(), &i.name),
             file,
@@ -129,7 +132,11 @@ impl Resolver {
             span: i.span,
         };
         for m in &i.members {
-            if let InterfaceMember::Method { name, sig, .. } = m {
+            if let InterfaceMember::Method {
+                name, sig, attrs, ..
+            } = m
+            {
+                self.collect_def_namespaces(file, scope, attrs, i.span);
                 if let Some(n) = name {
                     info.members.insert(n.clone(), i.span);
                 }

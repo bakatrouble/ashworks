@@ -169,7 +169,11 @@ pub(crate) enum CanonKey {
     Binary {
         data: Vec<u8>,
     },
+    /// `DefineSound` never dedups: the reference's `DefineSound` has no
+    /// content `equals`, so identical embeds (`[Embed]` twice on one file)
+    /// keep separate tags. The temp id keeps each sound's key unique.
     Sound {
+        id: u16,
         compression: u8,
         rate: u16,
         stereo: bool,

@@ -191,7 +191,13 @@ impl DependencyPreLink {
                 class,
                 bindings,
             } => component_batch(config, &bundle_names, package, class, *bindings, &mut batch),
-            MainRole::Css { stem } => css_batch(config, &bundle_names, stem, &mut batch),
+            MainRole::Css { stem } => css_batch(
+                config,
+                &bundle_names,
+                stem,
+                self.styles_text(stem, units),
+                &mut batch,
+            ),
             MainRole::As => {}
         }
         if !config.include_resource_bundles.is_empty() {
@@ -209,15 +215,13 @@ impl DependencyPreLink {
     }
 }
 
-/// Styles + FlexInit + loader subclass for an MXML loader root.
-/// `base`/`kind` select the Application vs Module flavor.
-fn mxml_batch(
+/// `_<Class>_Styles` unit: the generated body (linked SWCs' `defaults.css`
+/// StyleDef port, with its embed classes) when available, else the
+/// hermetic stub. Shared by MXML and stylesheet roots.
+fn push_styles_unit(
     config: &PreLinkConfig,
-    bundle_names: &[String],
-    class: &str,
-    base: &str,
-    kind: LoaderKind,
     styles_text: Option<generated::StylesBody>,
+    class: &str,
     batch: &mut Vec<(String, String, bool)>,
 ) {
     let styles = generated::styles_class(class);
@@ -235,6 +239,21 @@ fn mxml_batch(
         })
     });
     batch.push((format!("{styles}.as"), styles_code, false));
+}
+
+/// Styles + FlexInit + loader subclass for an MXML loader root.
+/// `base`/`kind` select the Application vs Module flavor.
+fn mxml_batch(
+    config: &PreLinkConfig,
+    bundle_names: &[String],
+    class: &str,
+    base: &str,
+    kind: LoaderKind,
+    styles_text: Option<generated::StylesBody>,
+    batch: &mut Vec<(String, String, bool)>,
+) {
+    let styles = generated::styles_class(class);
+    push_styles_unit(config, styles_text, class, batch);
     let flex_init = generated::flex_init_class(class);
     // Empty config lists fall back to the SDK's application defaults (the
     // driver does not collect per-app effect/alias/style inputs yet).
@@ -337,18 +356,11 @@ fn css_batch(
     config: &PreLinkConfig,
     bundle_names: &[String],
     stem: &str,
+    styles_text: Option<generated::StylesBody>,
     batch: &mut Vec<(String, String, bool)>,
 ) {
     let styles = generated::styles_class(stem);
-    batch.push((
-        format!("{styles}.as"),
-        generated::emit_styles(&StylesData {
-            class_name: styles.clone(),
-            embeds: Vec::new(),
-            inheriting_styles: config.inheriting_styles.clone(),
-        }),
-        false,
-    ));
+    push_styles_unit(config, styles_text, stem, batch);
     if config.generate_frame_loader {
         let factory = generated::factory_class(stem, "mx.core.FlexModuleFactory");
         batch.push((

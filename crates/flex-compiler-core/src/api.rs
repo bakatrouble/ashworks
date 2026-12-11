@@ -109,7 +109,7 @@ pub trait SubCompiler {
 /// `flex2.tools.PreLink` (mix-ins, RSL/FRM wiring, style deps).
 pub trait PreLink {
     /// Returns `true` if more sources were injected (run again).
-    fn run(&mut self, sources: &mut Vec<Source>, units: &[CompilationUnit]) -> bool;
+    fn run(&mut self, sources: &mut Vec<Source>, units: &mut Vec<CompilationUnit>) -> bool;
     fn post_run(&mut self, units: &mut Vec<CompilationUnit>);
 }
 
@@ -117,7 +117,7 @@ pub trait PreLink {
 pub struct NoPreLink;
 
 impl PreLink for NoPreLink {
-    fn run(&mut self, _sources: &mut Vec<Source>, _units: &[CompilationUnit]) -> bool {
+    fn run(&mut self, _sources: &mut Vec<Source>, _units: &mut Vec<CompilationUnit>) -> bool {
         false
     }
     fn post_run(&mut self, _units: &mut Vec<CompilationUnit>) {}

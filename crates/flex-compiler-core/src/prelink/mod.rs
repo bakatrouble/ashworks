@@ -20,7 +20,7 @@
 //! need Java-hash names from the media transcoders. The version stamp
 //! stands in for `PreLink`'s remaining synthetic units.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use crate::generated::{self, PreLinkConfig};
 use crate::{
@@ -50,6 +50,9 @@ pub struct DependencyPreLink {
     /// Generated-unit knobs (frames, keep-generated, locales…).
     pub config: PreLinkConfig,
     injected: HashSet<String>,
+    /// Last injected text per generated source: a recomputed styles body
+    /// replaces the injected one (fixed point) when it only gains blocks.
+    injected_code: HashMap<String, String>,
     stamped: bool,
     /// Generated embed classes the styles bodies bind; each styles unit
     /// depends on them (bare references inside the body add no edge).
@@ -65,6 +68,7 @@ impl DependencyPreLink {
             mixins: Vec::new(),
             config: PreLinkConfig::default(),
             injected: HashSet::new(),
+            injected_code: HashMap::new(),
             stamped: false,
             embed_classes: Vec::new(),
         }
@@ -109,10 +113,25 @@ impl DependencyPreLink {
     /// Inject the generated units for the main role as inline ASC sources.
     /// Idempotent via `injected`; returns `true` when sources were added
     /// (the driver re-batches and compiles them through the adapters).
-    fn inject_generated(&mut self, sources: &mut Vec<Source>, units: &[CompilationUnit]) -> bool {
+    fn inject_generated(
+        &mut self,
+        sources: &mut Vec<Source>,
+        units: &mut Vec<CompilationUnit>,
+    ) -> bool {
         let Some(role) = self.main_role(sources, units) else {
             return false;
         };
+        // Defer until a real (non-generated) unit has finished compiling:
+        // the styles body is reachability-filtered, and an empty unit set
+        // would keep only global/class-only blocks (losing e.g. the
+        // CursorManager block whose skins the closure then misses).
+        let main_compiled = sources
+            .iter()
+            .filter(|source| source.owner != "PreLink")
+            .any(|source| units.iter().any(|unit| unit.source_name == source.name));
+        if !main_compiled {
+            return false;
+        }
         let batch = self.generated_batch(&role, units);
         if batch.is_empty() {
             return false;
@@ -125,18 +144,47 @@ impl DependencyPreLink {
                         .push(name.trim_end_matches(".as").to_string());
                 }
                 let _ = generated::maybe_keep_generated(&self.config, &name, renamed, &code);
-                sources.push(Source::generated(name, code));
+                sources.push(Source::generated(name.clone(), code.clone()));
+                self.injected_code.insert(name, code);
                 added = true;
+            } else if name.ends_with("_Styles.as") {
+                // Recomputed styles bodies converge to a fixed point as
+                // reachability grows: replace the injected unit when the new
+                // body only gains selector blocks (monotonic, so this fires
+                // a bounded number of times), then recompile it.
+                let replace = match self.injected_code.get(&name) {
+                    Some(old) => old != &code && style_blocks(old).is_subset(&style_blocks(&code)),
+                    None => false,
+                };
+                if replace {
+                    if let Some(source) = sources.iter_mut().find(|source| source.name == name) {
+                        source.inline_text = Some(code.clone());
+                    }
+                    self.injected_code.insert(name.clone(), code);
+                    units.retain(|unit| unit.source_name != name);
+                    added = true;
+                }
             }
         }
         added
     }
 }
 
+/// Selector-block headers (`// global`, `// .errorTip`, …) of a generated
+/// `_Styles` body, for the fixed-point superset check.
+fn style_blocks(code: &str) -> HashSet<String> {
+    code.lines()
+        .map(str::trim_start)
+        .filter_map(|line| line.strip_prefix("// "))
+        .filter(|header| !header.contains("://"))
+        .map(str::to_string)
+        .collect()
+}
+
 impl PreLink for DependencyPreLink {
     /// Inject mixin roots + dependencies discovered from finished units.
     /// Returns `true` when new sources arrived (driver re-batches).
-    fn run(&mut self, sources: &mut Vec<Source>, units: &[CompilationUnit]) -> bool {
+    fn run(&mut self, sources: &mut Vec<Source>, units: &mut Vec<CompilationUnit>) -> bool {
         let mut added = false;
         // Mixin / include pass: resolve each mixin once.
         for mixin in self.mixins.clone() {
@@ -169,7 +217,7 @@ impl PreLink for DependencyPreLink {
             }
         }
         // `[Embed]` asset classes the units declare (generated sources).
-        for unit in units {
+        for unit in units.iter() {
             for (qname, code) in &unit.embed_classes {
                 let name = format!("{qname}.as");
                 if self.injected.insert(name.clone()) {
@@ -195,6 +243,18 @@ impl PreLink for DependencyPreLink {
             if unit.source_name.ends_with("_Styles.as") {
                 for class in &self.embed_classes {
                     unit.add_dependency(class.clone());
+                }
+            }
+            // A stylesheet main's unit depends on its own `_<Stem>_Styles`
+            // body (reference `Main.css` dep edge). Only the generated styles
+            // unit of this stem counts, so framework stylesheets stay out.
+            let is_css = std::path::Path::new(&unit.source_name)
+                .extension()
+                .is_some_and(|ext| ext.eq_ignore_ascii_case("css"));
+            if is_css {
+                let styles = generated::styles_class(&generated::css_stem(&unit.source_name));
+                if self.injected.contains(&format!("{styles}.as")) {
+                    unit.add_dependency(styles);
                 }
             }
         }

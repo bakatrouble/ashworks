@@ -53,6 +53,7 @@ impl DepKind {
             UseKind::Load
             | UseKind::BareCall
             | UseKind::NewCall
+            | UseKind::CallBase
             | UseKind::MethodCall
             | UseKind::QualifiedLoad => DepKind::Expression,
         }
@@ -146,7 +147,7 @@ impl Resolver {
         use_: &Use,
         catalog: Option<&dyn DefinitionCatalog>,
     ) -> Option<(String, DepKind)> {
-        if use_.kind == UseKind::MethodCall {
+        if use_.kind == UseKind::MethodCall || use_.kind == UseKind::CallBase {
             return None;
         }
         if use_.kind == UseKind::QualifiedLoad {
@@ -216,13 +217,18 @@ impl Resolver {
             }
         }
         // 3. Same-package sibling (another file): only when known — a
-        // same-file sibling would have been a scope binding above.
+        // same-file sibling would have been a scope binding above. The
+        // empty (top-level) package resolves the bare name itself against
+        // the catalog (staged siblings, SWC seeds); builtins never reach
+        // here (they bind in the global scope, step 1).
         if let Some(pkg) = package {
             if !pkg.is_empty() {
                 let candidate = format!("{pkg}.{name}");
                 if self.candidate_known(&candidate, catalog) {
                     return Some(candidate);
                 }
+            } else if self.candidate_known(name, catalog) {
+                return Some(name.to_string());
             }
         }
         None
@@ -287,7 +293,10 @@ impl Resolver {
                 return true;
             }
         }
-        false
+        // Top-level sibling: the catalog is the only authority (no
+        // package table entry exists for the empty package, and builtins
+        // bind in scope so they never reach this check unbound).
+        catalog.is_some_and(|known| known.has_definition(candidate))
     }
 
     /// Bare single-segment names with no visible binding in their scope

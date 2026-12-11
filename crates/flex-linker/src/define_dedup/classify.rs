@@ -267,6 +267,7 @@ pub(super) fn key_of(
             data: data.data.to_vec(),
         }),
         swf::Tag::DefineSound(sound) => Ok(CanonKey::Sound {
+            id: sound.id,
             compression: sound.format.compression as u8,
             rate: sound.format.sample_rate,
             stereo: sound.format.is_stereo,

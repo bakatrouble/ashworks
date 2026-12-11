@@ -131,14 +131,16 @@ impl SubCompiler for CssAdapter {
         // style manager: record its framework references so the closure
         // walk links the factory movie (cursor block, shader binaries)
         // exactly like the reference's style-module link. Player-namespace
-        // imports need no edge (extern); `mx_internal` is a namespace, not
-        // a class, so it is not a resolvable dependency either.
+        // imports need no edge (extern); `mx_internal` is a namespace, but
+        // the reference records the edge (it resolves through the SWC
+        // catalog's `mx.core:mx_internal` def), so it is added here.
         for dep in [
             "mx.modules.ModuleBase",
             "mx.styles.IStyleModule",
             "mx.styles.CSSStyleDeclaration",
             "mx.styles.StyleManager",
             "mx.styles.IStyleManager2",
+            "mx.core.mx_internal",
         ] {
             unit.add_dependency(dep.to_string());
         }

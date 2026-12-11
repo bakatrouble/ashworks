@@ -17,7 +17,9 @@ fn reads_super_and_interfaces() {
     );
     assert_eq!(
         unit_inheritance(&bytes),
-        vec!["flash.display.Sprite".to_string(), "pkg.IFoo".to_string(),]
+        // Reference order is reversed declaration: interfaces (reverse
+        // declaration), superclass last.
+        vec!["pkg.IFoo".to_string(), "flash.display.Sprite".to_string(),]
     );
 }
 
