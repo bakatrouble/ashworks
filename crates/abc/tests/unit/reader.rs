@@ -46,3 +46,60 @@ fn eof_is_an_error() {
     let mut r = Reader::new(&[0x80]);
     assert!(matches!(r.read_u30(), Err(Error::UnexpectedEof { .. })));
 }
+
+#[test]
+fn s24_sign_extends_and_round_trips() {
+    for v in [
+        0i32, 1, -1, 127, -128, 8_388_607, -8_388_608, 0x12_3456, -0x12_3456,
+    ] {
+        let raw = v & 0x00ff_ffff;
+        let bytes = [
+            u8::try_from(raw & 0xff).unwrap(),
+            u8::try_from((raw >> 8) & 0xff).unwrap(),
+            u8::try_from((raw >> 16) & 0xff).unwrap(),
+        ];
+        let mut r = Reader::new(&bytes);
+        assert_eq!(r.read_s24().unwrap(), v, "s24 {v}");
+        assert_eq!(r.remaining(), 0);
+    }
+    let mut r = Reader::new(&[0, 0]);
+    assert!(matches!(r.read_s24(), Err(Error::UnexpectedEof { .. })));
+}
+
+#[test]
+fn seek_and_mark_are_bounded() {
+    let bytes = [1u8, 2, 3, 4];
+    let mut r = Reader::new(&bytes);
+    assert_eq!(r.read_u8().unwrap(), 1);
+    let at = r.mark();
+    assert_eq!(r.read_u8().unwrap(), 2);
+    r.seek(at).unwrap();
+    assert_eq!(r.read_u8().unwrap(), 2);
+    r.seek(bytes.len()).unwrap();
+    assert_eq!(r.remaining(), 0);
+    assert!(matches!(
+        r.seek(bytes.len() + 1),
+        Err(Error::UnexpectedEof { .. })
+    ));
+}
+
+#[test]
+fn u30_len_matches_the_writer() {
+    for v in [
+        0u32,
+        1,
+        127,
+        128,
+        16_383,
+        16_384,
+        2_097_151,
+        2_097_152,
+        268_435_455,
+        268_435_456,
+        u32::MAX,
+    ] {
+        let mut w = Writer::new();
+        w.write_u30(v);
+        assert_eq!(w.into_inner().len(), Reader::u30_len(v), "u30 {v}");
+    }
+}
