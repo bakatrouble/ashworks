@@ -188,7 +188,11 @@ fn mxml_script_bodies_parse() {
     let scripts = mxml_scripts(&dir);
     assert!(!scripts.is_empty(), "expected Script bodies");
     for (name, body) in &scripts {
-        parse(body).unwrap_or_else(|e| panic!("{name} script must parse: {e}"));
+        // Scriptlets land in the generated component class, so parse them
+        // as class members (a bare `public` at top level is correctly
+        // rejected: the reference requires a package there).
+        let wrapped = format!("package {{ public class Scriptlet {{ {body} }} }}");
+        parse(&wrapped).unwrap_or_else(|e| panic!("{name} script must parse: {e}"));
     }
 }
 

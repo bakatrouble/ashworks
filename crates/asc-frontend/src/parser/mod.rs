@@ -12,6 +12,7 @@
 
 use crate::ast::{Expr, ExprKind, FunctionSig, Program};
 use crate::lexer::{tokenize, tokenize_all, Span, Token, TokenKind};
+use program::BlockKind;
 use std::fmt;
 
 pub mod decl;
@@ -141,6 +142,9 @@ pub(crate) struct Parser {
     pub(crate) errors: Vec<ParseError>,
     /// Token position where the last recovery started (progress guard).
     stall_at: Option<usize>,
+    /// Enclosing-block kinds for attribute validation (mirrors Java's
+    /// `block_kind_stack`; empty at top level).
+    pub(crate) block_kinds: Vec<BlockKind>,
 }
 
 impl Parser {
@@ -153,6 +157,7 @@ impl Parser {
             recover: false,
             errors: Vec::new(),
             stall_at: None,
+            block_kinds: Vec::new(),
         }
     }
 

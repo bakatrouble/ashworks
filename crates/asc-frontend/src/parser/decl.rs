@@ -27,6 +27,7 @@ impl Parser {
             }
         }
         self.expect(&TokenKind::LBrace)?;
+        self.push_block(super::program::BlockKind::Class);
         let mut members = Vec::new();
         while !matches!(self.peek_kind(), TokenKind::RBrace | TokenKind::Eof) {
             let parsed = self.parse_stmt_or_decl();
@@ -34,6 +35,7 @@ impl Parser {
                 members.push(member);
             }
         }
+        self.pop_block();
         self.expect(&TokenKind::RBrace)?;
         Ok(Stmt::Class(ClassDef {
             attrs,
@@ -60,6 +62,7 @@ impl Parser {
             }
         }
         self.expect(&TokenKind::LBrace)?;
+        self.push_block(super::program::BlockKind::Interface);
         let mut members = Vec::new();
         while !matches!(self.peek_kind(), TokenKind::RBrace | TokenKind::Eof) {
             // Instance-initializer block: the Java body is a general
@@ -86,6 +89,7 @@ impl Parser {
             });
             self.expect_terminator()?;
         }
+        self.pop_block();
         self.expect(&TokenKind::RBrace)?;
         Ok(Stmt::Interface(InterfaceDef {
             attrs,
@@ -121,7 +125,10 @@ impl Parser {
         let (name, name_span, sig, accessor) = self.parse_function_head()?;
         let (getter, setter) = accessor;
         let (body, close_span) = if matches!(self.peek_kind(), TokenKind::LBrace) {
-            let (stmts, close) = self.parse_block_closed()?;
+            self.push_block(super::program::BlockKind::Function);
+            let parsed = self.parse_block_closed();
+            self.pop_block();
+            let (stmts, close) = parsed?;
             (Some(stmts), Some(close))
         } else if matches!(self.peek_kind(), TokenKind::Semi) {
             self.bump();

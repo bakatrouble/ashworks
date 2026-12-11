@@ -220,17 +220,23 @@ impl Parser {
                 let q = self.parse_at_qualified()?;
                 Ok(self.spanned(start, ExprKind::Qualified(q)))
             }
-            TokenKind::Ident(_) => {
-                let name = self.expect_ident()?;
+            TokenKind::Ident(_)
+            | TokenKind::KwPublic
+            | TokenKind::KwPrivate
+            | TokenKind::KwProtected => {
+                // Java `parsePrimaryExpression` turns these into identifiers.
+                let name = match self.bump().kind {
+                    TokenKind::Ident(s) => s,
+                    other => other.keyword_text().unwrap_or("?").to_string(),
+                };
                 Ok(self.spanned(start, ExprKind::Ident(name)))
             }
             // Type-ish keywords usable as identifiers (`void`, `as`, …).
             // Anything else in primary position is Java
-            // `parsePrimaryExpression` falling through to `parseTypename`:
-            // `kError_Parser_ExpectedToken` for the `identifier` class, with
-            // recovery skipping to the adopted name. `catch`/`finally`/`else`
-            // keep the `ExpectedPrimaryExprBefore` shape ("%s is unexpected");
-            // `<` keeps ours (the lexer only reaches here for non-XML `<`).
+            // `parsePrimaryExpression` falling through to `parseTypename`.
+            // `catch`/`finally`/`else` keep the `ExpectedPrimaryExprBefore`
+            // shape ("%s is unexpected"); `<` keeps ours (the lexer only
+            // reaches here for non-XML `<`).
             TokenKind::KwCatch | TokenKind::KwFinally | TokenKind::KwElse => {
                 Err(self.err(format!(
                     "Syntax error: {} is unexpected.",
@@ -244,12 +250,9 @@ impl Parser {
     // ---------- E4X (XML literals) ----------
 
     /// Convert a lexed `Xml` token into `ExprKind::Xml`, parsing each `{…}`
-    /// source with a fresh sub-parser (their error positions are
-    /// snippet-relative — documented spike limitation). Embedded expressions
-    /// are re-spanned to the XML literal (positions inside the snippet are
-    /// not source positions). The later pass wraps embedded expressions in
-    /// `[[ToXMLString]]`/`[[ToXMLAttrString]]` invokes (mirrors
-    /// `parseXMLElementContent` / `parseXMLAttribute`).
+    /// source with a fresh sub-parser (snippet-relative positions are a
+    /// documented spike limitation). The later pass wraps embedded
+    /// expressions in `[[ToXMLString]]`/`[[ToXMLAttrString]]` invokes.
     pub(crate) fn finish_xml_literal(
         &mut self,
         ts: Span,
@@ -317,7 +320,7 @@ impl Parser {
     }
 
     /// `[…]` array literals (mirrors `parseElementList`).
-    fn parse_array(&mut self, start: Span) -> PResult<Expr> {
+    pub(crate) fn parse_array(&mut self, start: Span) -> PResult<Expr> {
         self.bump();
         let mut items = Vec::new();
         while !matches!(self.peek_kind(), TokenKind::RBracket | TokenKind::Eof) {
@@ -344,7 +347,10 @@ impl Parser {
     fn parse_function_expr(&mut self, start: Span) -> PResult<Expr> {
         self.bump();
         let (name, name_span, sig, accessor) = self.parse_function_head()?;
-        let (body, close_span) = match self.parse_block_closed() {
+        self.push_block(super::program::BlockKind::Function);
+        let parsed = self.parse_block_closed();
+        self.pop_block();
+        let (body, close_span) = match parsed {
             Ok((stmts, close)) => (Some(stmts), Some(close)),
             Err(error) if self.recover => {
                 self.errors.push(error);

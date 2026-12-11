@@ -2,7 +2,18 @@
 
 use super::{PResult, Parser};
 use crate::ast::{Attrs, Import, Package, PackageItem, Program, Stmt};
-use crate::lexer::TokenKind;
+use crate::lexer::{Span, TokenKind};
+
+/// Enclosing-block kind for attribute validation (mirrors Java's
+/// `block_kind_stack`; `parseBlock` pushes nothing, so a bare `{…}` keeps
+/// the outer kind). `None` is the top level (`EMPTY_TOKEN`).
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum BlockKind {
+    Package,
+    Class,
+    Interface,
+    Function,
+}
 
 impl Parser {
     // ---------- program ----------
@@ -55,6 +66,7 @@ impl Parser {
             Some(self.parse_dotted_name_allow_star()?.0)
         };
         self.expect(&TokenKind::LBrace)?;
+        self.push_block(BlockKind::Package);
         let mut items = Vec::new();
         while !matches!(self.peek_kind(), TokenKind::RBrace | TokenKind::Eof) {
             if matches!(self.peek_kind(), TokenKind::KwImport) {
@@ -69,6 +81,7 @@ impl Parser {
                 items.push(PackageItem::Stmt(Box::new(stmt)));
             }
         }
+        self.pop_block();
         self.expect(&TokenKind::RBrace)?;
         Ok(Package {
             name,
@@ -91,8 +104,58 @@ impl Parser {
 
     // ---------- attributes / metadata ----------
 
-    /// Attribute keywords + `[...]` metadata (metadata is tolerated and
-    /// dropped; `MetaDataEvaluator` will re-collect it later).
+    pub(crate) fn push_block(&mut self, kind: BlockKind) {
+        self.block_kinds.push(kind);
+    }
+
+    pub(crate) fn pop_block(&mut self) {
+        self.block_kinds.pop();
+    }
+
+    /// Java `checkAttribute`: each attribute keyword is validated against
+    /// the enclosing block at its own position. `Class`/`Interface` allow
+    /// everything; elsewhere `private`/`protected`/`static` are rejected,
+    /// `internal` needs package/top level, and `public` needs a package.
+    pub(crate) fn check_attr(&mut self, name: &str, span: Span) -> PResult<()> {
+        let top = self.block_kinds.last().copied();
+        let allowed = matches!(top, Some(BlockKind::Class | BlockKind::Interface));
+        let message = match name {
+            _ if allowed => None,
+            "private" => {
+                Some("The private attribute may be used only on class property definitions.")
+            }
+            "protected" => {
+                Some("The protected attribute can only be used on class property definitions.")
+            }
+            "static" => {
+                Some("The static attribute may be used only on definitions inside a class.")
+            }
+            "internal" if !matches!(top, Some(BlockKind::Package) | None) => {
+                Some("The internal attribute can only be used inside a package.")
+            }
+            "public" if !matches!(top, Some(BlockKind::Package)) => {
+                Some("The public attribute can only be used inside a package.")
+            }
+            _ => None,
+        };
+        if let Some(message) = message {
+            let error = super::ParseError {
+                offset: span.offset,
+                line: span.line,
+                column: span.column,
+                message: message.to_string(),
+            };
+            if !self.recover {
+                return Err(error);
+            }
+            self.errors.push(error);
+        }
+        Ok(())
+    }
+
+    /// Attribute keywords + `[...]` metadata. Metadata is an array literal
+    /// (mirrors `parseMetaData` → `parseArrayLiteral`, recovery included)
+    /// whose value is dropped; `MetaDataEvaluator` re-collects it later.
     pub(crate) fn parse_attrs(&mut self) -> PResult<Attrs> {
         let mut attrs = Vec::new();
         loop {
@@ -107,10 +170,13 @@ impl Parser {
                 | TokenKind::KwDynamic
                 | TokenKind::KwNative => {
                     let t = self.bump();
-                    attrs.push(t.kind.keyword_text().unwrap_or("?").to_string());
+                    let text = t.kind.keyword_text().unwrap_or("?").to_string();
+                    self.check_attr(&text, t.span)?;
+                    attrs.push(text);
                 }
                 TokenKind::LBracket => {
-                    self.skip_metadata()?;
+                    let start = self.span();
+                    let _ = self.parse_array(start)?;
                 }
                 _ => break,
             }
@@ -142,30 +208,6 @@ impl Parser {
             }
         }
     }
-
-    pub(crate) fn skip_metadata(&mut self) -> PResult<()> {
-        self.expect(&TokenKind::LBracket)?;
-        let mut depth = 1;
-        while depth > 0 {
-            match self.peek_kind() {
-                TokenKind::Eof => return Err(self.err("unterminated metadata `[...]`")),
-                TokenKind::LBracket => {
-                    depth += 1;
-                    self.bump();
-                }
-                TokenKind::RBracket => {
-                    depth -= 1;
-                    self.bump();
-                }
-                _ => {
-                    self.bump();
-                }
-            }
-        }
-        Ok(())
-    }
-
-    // ---------- declarations ----------
 
     pub(crate) fn parse_stmt_or_decl(&mut self) -> PResult<Stmt> {
         let mut attrs = self.parse_attrs()?;

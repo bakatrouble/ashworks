@@ -207,12 +207,20 @@ impl<'a> Cursor<'a> {
                 self.i += 1;
             }
             if !closed {
-                return Err(lex_error(
+                // Java `kError_BlockCommentNotTerminated` (at the comment
+                // start); in recovery the rest of the file is comment.
+                let error = lex_error(
                     start,
                     start_line,
                     start_col,
-                    "unterminated block comment",
-                ));
+                    "/* found without matching */ .",
+                );
+                if !self.recover {
+                    return Err(error);
+                }
+                self.deferred.push(error);
+                self.i = self.bytes.len();
+                return Ok(true);
             }
             return Ok(true);
         }
@@ -276,7 +284,28 @@ impl<'a> Cursor<'a> {
             self.newline_before = false;
             return Ok(());
         }
-        let (kind, len) = scan_regex(self.src, start, start_line, start_col)?;
+        let (kind, len) = match scan_regex(self.src, start, start_line, start_col) {
+            Ok(ok) => ok,
+            Err(fail) => {
+                if !self.recover {
+                    return Err(fail.error);
+                }
+                self.deferred.push(fail.error);
+                // Resume right after the offending char with no token
+                // (mirrors `slashregexp_state`/`regexp_state` bailing to
+                // `start_state`); the `/body/` attempt is discarded.
+                let skipped = &self.src[start..fail.resume];
+                if skipped.ends_with('\n') || skipped.ends_with('\r') {
+                    self.line += 1;
+                    self.col = 1;
+                    self.newline_before = true;
+                } else {
+                    self.col += sat_u32(skipped.chars().count());
+                }
+                self.i = fail.resume;
+                return Ok(());
+            }
+        };
         self.col += sat_u32(len);
         self.i += len;
         // A regex is a primary: a following `/` opens another regex,

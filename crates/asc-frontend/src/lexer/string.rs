@@ -95,7 +95,7 @@ impl Cursor<'_> {
                         start_col,
                         "Syntax error: A string literal must be terminated before the line break.",
                     ));
-                    let crossed = self.skip_to_quote_or_eof();
+                    self.skip_to_quote_or_eof();
                     let kind = TokenKind::Str(text);
                     self.prev = classify(&kind);
                     self.out.push(push_token(
@@ -106,11 +106,10 @@ impl Cursor<'_> {
                         start_col,
                         nl,
                     ));
-                    // The skip consumed line breaks, so the *next* token
-                    // starts a fresh line even though this one did not.
-                    if crossed {
-                        self.newline_before = true;
-                    }
+                    // The skip consumed the line breaks inside the token, so
+                    // the next token is not line-initial for ASI (Java clears
+                    // the flag when the string token is produced).
+                    self.newline_before = false;
                     return Ok(());
                 }
                 Some(ch) => {
@@ -158,9 +157,8 @@ impl Cursor<'_> {
     /// Java `skiperror` for the line-terminator cases: consume forward until
     /// the next `'` (either quote kind skips to `'`, matching the reference)
     /// or EOF, tracking lines. The consumed `'` (when found) belongs to the
-    /// recovered token span. Returns true when a line break was crossed.
-    fn skip_to_quote_or_eof(&mut self) -> bool {
-        let mut crossed = false;
+    /// recovered token span.
+    fn skip_to_quote_or_eof(&mut self) {
         while self.i < self.bytes.len() {
             let Some(ch) = self.src.get(self.i..).and_then(|rest| rest.chars().next()) else {
                 break;
@@ -178,19 +176,16 @@ impl Cursor<'_> {
                 }
                 self.line += 1;
                 self.col = 1;
-                crossed = true;
                 continue;
             }
             if ch == '\n' {
                 self.i += 1;
                 self.line += 1;
                 self.col = 1;
-                crossed = true;
                 continue;
             }
             self.i += ch.len_utf8();
             self.col += 1;
         }
-        crossed
     }
 }

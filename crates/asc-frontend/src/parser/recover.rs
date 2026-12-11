@@ -2,7 +2,7 @@
 //! skipped to the next boundary, so one bad statement does not stop the parse.
 
 use super::{PResult, Parser};
-use crate::ast::{Expr, ExprKind};
+use crate::ast::{Expr, ExprKind, Stmt};
 use crate::lexer::{Span, Token, TokenKind};
 
 impl Parser {
@@ -117,5 +117,48 @@ impl Parser {
             _ => String::new(),
         };
         Ok(self.spanned(start, ExprKind::Ident(name)))
+    }
+}
+
+impl Parser {
+    /// Finish an expression statement after `parse_expr`: the plain
+    /// terminator check, or — once an error was recorded and the lookahead
+    /// is not semicolon-like — Java `parseAnnotatedDirectiveOrStatement`'s
+    /// gated path. Attribute-like temps continue silently; anything else
+    /// ends the directive with `null`, breaking the block loop at
+    /// `match(RBRACE)` (emulated by reporting the missing `}` here and
+    /// skipping to it, re-injecting the close at end of input so the block
+    /// end consumes it without a second diagnostic).
+    pub(crate) fn finish_expr_stmt(&mut self, e: Expr) -> PResult<Stmt> {
+        if !self.errors.is_empty()
+            && !matches!(
+                self.peek_kind(),
+                TokenKind::Semi | TokenKind::RBrace | TokenKind::Eof
+            )
+            && !self.peek().newline_before
+        {
+            let attr_like = matches!(
+                e.kind,
+                ExprKind::Ident(_) | ExprKind::Qualified(_) | ExprKind::Member { .. }
+            );
+            if attr_like {
+                return Ok(Stmt::Expr(e));
+            }
+            let error = self.err(format!(
+                "Syntax error: expecting rightbrace before {}.",
+                self.peek_kind().reference_found()
+            ));
+            if !self.recover {
+                return Err(error);
+            }
+            self.errors.push(error);
+            self.skip_to_match(&TokenKind::RBrace);
+            if matches!(self.peek_kind(), TokenKind::Eof) {
+                self.inject(TokenKind::RBrace);
+            }
+            return Ok(Stmt::Expr(e));
+        }
+        self.expect_terminator()?;
+        Ok(Stmt::Expr(e))
     }
 }

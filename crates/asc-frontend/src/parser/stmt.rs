@@ -97,26 +97,9 @@ impl Parser {
                     return Ok(Stmt::Labeled { label, body });
                 }
                 let e = self.parse_expr()?;
-                self.expect_directive_terminator()?;
-                Ok(Stmt::Expr(e))
+                self.finish_expr_stmt(e)
             }
         }
-    }
-
-    /// Directive-level terminator check: Java `parseAnnotatedDirectiveOrStatement`
-    /// skips the check once an error was recorded ("don't check if an error
-    /// has already occured"), so recovery continues at the next directive.
-    pub(crate) fn expect_directive_terminator(&mut self) -> PResult<()> {
-        if !self.errors.is_empty()
-            && !matches!(
-                self.peek_kind(),
-                TokenKind::Semi | TokenKind::RBrace | TokenKind::Eof
-            )
-            && !self.peek().newline_before
-        {
-            return Ok(());
-        }
-        self.expect_terminator()
     }
 
     pub(crate) fn try_label_after_jump(&mut self) -> PResult<Option<String>> {

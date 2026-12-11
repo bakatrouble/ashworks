@@ -1,6 +1,6 @@
 //! Regex-vs-division lookback and regex scanning (mirrors `Scanner.slash_state`).
 
-use super::token::{is_ident_part, sat_u32, LexError, TokenKind};
+use super::token::{is_ident_part, LexError, TokenKind};
 
 /// What the previous significant token was, driving the two contextual
 /// lexing decisions (mirrors `Scanner`'s `lookback` + parser state together):
@@ -64,6 +64,16 @@ pub(crate) fn allows_div_after(kind: &TokenKind) -> bool {
     )
 }
 
+/// A failed regex scan: the diagnostic plus the offset to resume scanning
+/// from. Java reports every regex failure at the opening `/` with the bare
+/// `kError_Lexical_General` text, discards the `/body/` attempt, and resumes
+/// in `start_state` right after the offending char with no token emitted
+/// (so `/usr/` + `bin` surfaces as `b`-eaten, then `in` lexes as a keyword).
+pub(crate) struct RegexFail {
+    pub error: LexError,
+    pub resume: usize,
+}
+
 /// Scan `/body/flags` starting at `start` (which holds `/`), mirroring
 /// `Scanner.slashregexp_state` + `regexp_state`: `\` escapes the next char,
 /// a bare newline ends the literal as an error, flags are the `g/i/m/s/x`
@@ -74,24 +84,25 @@ pub(crate) fn scan_regex(
     start: usize,
     line: u32,
     column: u32,
-) -> Result<(TokenKind, usize), LexError> {
+) -> Result<(TokenKind, usize), RegexFail> {
     let bytes = src.as_bytes();
-    let fail = |offset: usize, column: u32, message: &str| LexError {
-        offset,
-        line,
-        column,
-        message: message.to_string(),
+    let fail = |resume: usize| RegexFail {
+        error: LexError {
+            offset: start,
+            line,
+            column,
+            message: "Syntax error.".to_string(),
+        },
+        resume,
     };
     let mut j = start + 1;
     loop {
         let Some(&b) = bytes.get(j) else {
-            // The Java scanner reports the lexical error at the token
-            // mark with the bare `kError_Lexical_General` text.
-            return Err(fail(start, column, "Syntax error."));
+            return Err(fail(src.len()));
         };
         if b == b'\\' {
             if j + 1 >= bytes.len() {
-                return Err(fail(start, column, "Syntax error."));
+                return Err(fail(src.len()));
             }
             j += 2;
             continue;
@@ -101,7 +112,12 @@ pub(crate) fn scan_regex(
             break;
         }
         if b == b'\n' || b == b'\r' || b == 0 {
-            return Err(fail(start, column, "Syntax error."));
+            // Resume past the line break (CRLF counts once).
+            let mut resume = j + 1;
+            if b == b'\r' && bytes.get(resume) == Some(&b'\n') {
+                resume += 1;
+            }
+            return Err(fail(resume));
         }
         j += 1;
     }
@@ -119,11 +135,7 @@ pub(crate) fn scan_regex(
             _ => break,
         };
         if seen[idx] {
-            return Err(fail(
-                k,
-                column + sat_u32(k - start),
-                &format!("duplicate regex flag `{}`", bytes[k] as char),
-            ));
+            return Err(fail(k + 1));
         }
         seen[idx] = true;
         flags.push(bytes[k] as char);
@@ -131,11 +143,7 @@ pub(crate) fn scan_regex(
     }
     if let Some(ch) = src.get(k..).and_then(|rest| rest.chars().next()) {
         if is_ident_part(ch) {
-            return Err(fail(
-                k,
-                column + sat_u32(k - start),
-                &format!("invalid regex flag `{ch}` (expected g, i, m, s, or x)"),
-            ));
+            return Err(fail(k + ch.len_utf8()));
         }
     }
     Ok((TokenKind::Regex { pattern, flags }, k - start))
