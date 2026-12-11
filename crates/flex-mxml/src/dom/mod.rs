@@ -23,6 +23,9 @@ pub struct Tag {
     /// 1-based source line of the element's `<` (`0` for synthesized tags
     /// built during lowering, which never surface diagnostics).
     pub line: u32,
+    /// 1-based source column of the element's `<` (`0` for synthesized
+    /// tags, same rule as `line`).
+    pub col: u32,
 }
 
 impl Tag {
@@ -147,6 +150,9 @@ pub enum Node {
     Xml {
         attributes: Vec<Attribute>,
         children: Vec<Node>,
+        /// 1-based source line of the element's `<` (the external-source
+        /// diagnostics report here).
+        line: u32,
     },
     XmlList {
         attributes: Vec<Attribute>,

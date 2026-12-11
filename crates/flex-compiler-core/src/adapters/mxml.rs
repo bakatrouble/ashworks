@@ -69,6 +69,16 @@ impl SubCompiler for MxmlAdapter {
             .map_err(|message| fail(source, Stage::Parse1, message))?;
         check_mxml_styles(source, &text)?;
         let doc = parse_all_mxml(source, &text)?;
+        // External `<fx:XML source="…">` files resolve at analysis time
+        // (`SyntaxAnalyzer.analyze(XMLNode)`), before transcoding.
+        let xml_errors = super::external_xml::validate_external_xml(source, &doc);
+        if !xml_errors.is_empty() {
+            return Err(mxml_model::render_validation_errors(
+                source,
+                &text,
+                &xml_errors,
+            ));
+        }
         // Transcoding and binding validation run on the parsed document
         // (parse errors keep their existing shape and position in the
         // pipeline; these passes only fire on well-formed documents).
@@ -235,15 +245,49 @@ fn parse_all_mxml(source: &Source, text: &str) -> Result<flex_mxml::dom::Documen
         Err(errors) => {
             let path = embed::display_path(source);
             let first = text.lines().next().unwrap_or("");
+            let lines: Vec<&str> = text.lines().collect();
+            let excerpt = |line: u32| {
+                lines
+                    .get(line.saturating_sub(1) as usize)
+                    .copied()
+                    .unwrap_or("")
+            };
             let blocks: Vec<String> = errors
                 .iter()
                 .map(|error| {
-                    if is_prolog_rejection(error) {
-                        format!(
-                            "{path}(1): col: 1 Error: Content is not allowed in prolog.\n\n{first}\n^\n"
-                        )
-                    } else {
-                        format!("{path}: Error: {error}\n")
+                    use flex_mxml::parser::ParseError;
+                    let message = error.to_string();
+                    match error {
+                        ParseError::Xml(msg)
+                            if msg.to_lowercase().contains("content is not allowed in prolog") =>
+                        {
+                            format!(
+                                "{path}(1): col: 1 Error: Content is not allowed in prolog.\n\n{first}\n^\n"
+                            )
+                        }
+                        ParseError::WhitespaceBeforePi { line, col } => {
+                            super::report::embed_block(
+                                &path,
+                                *line,
+                                Some(*col),
+                                &message,
+                                excerpt(*line),
+                            )
+                        }
+                        ParseError::ConflictingLanguageNamespace { line, col, .. }
+                        | ParseError::InlineSecondRoot { line, col, .. } => super::report::asc_block(
+                            &path,
+                            *line,
+                            *col,
+                            &message,
+                            excerpt(*line),
+                        ),
+                        ParseError::ClassNameInvalid { line }
+                        | ParseError::ClassNameSpecifiedMoreThanOnce { line }
+                        | ParseError::DefinitionNameRequired { line } => {
+                            super::report::generic(&path, i32::try_from(*line).unwrap_or(i32::MAX), false, &message, &lines)
+                        }
+                        _ => format!("{path}: Error: {error}\n"),
                     }
                 })
                 .collect();
@@ -254,13 +298,6 @@ fn parse_all_mxml(source: &Source, text: &str) -> Result<flex_mxml::dom::Documen
             })
         }
     }
-}
-
-/// The `quick-xml` ill-formed-document error for content before the root
-/// element, in any case (`Content is not allowed in prolog.`).
-fn is_prolog_rejection(error: &flex_mxml::parser::ParseError) -> bool {
-    matches!(error, flex_mxml::parser::ParseError::Xml(message)
-        if message.to_lowercase().contains("content is not allowed in prolog"))
 }
 
 /// Validate inline `<fx:Style>` / `<mx:Style>` blocks with the

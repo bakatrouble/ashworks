@@ -115,6 +115,7 @@ pub(super) fn parse_xml_like(
         Ok(Node::Xml {
             attributes: attrs,
             children,
+            line: open.tag.line,
         })
     }
 }

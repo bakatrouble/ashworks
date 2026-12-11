@@ -7,11 +7,15 @@
 //! into [`crate::dom`] nodes — the Java `MxmlVisitor` / `SyntaxTreeBuilder`
 //! split comes back with the builder layer, which is out of spike scope.
 
+mod checks;
 mod productions;
 mod scan;
 
+pub use checks::xml_problem;
+
 pub(crate) use productions::parse_application_component;
 
+use std::collections::HashSet;
 use std::fmt;
 
 use crate::dom::{Attribute, Document, Tag};
@@ -68,6 +72,43 @@ pub enum ParseError {
     /// `<fx:XML>` with inline content must have exactly one root tag
     /// (`mxml.builder.XMLBuilder.OnlyOneRootTag`).
     XmlSingleRoot,
+    /// `<?xml …?>` PI not at offset 0
+    /// (`mxml.InterfaceCompiler.WhitespaceBeforePI`).
+    WhitespaceBeforePi {
+        line: u32,
+        col: u32,
+    },
+    /// Two different language namespaces in one document
+    /// (`mxml.dom.MxmlScanner.ConflictingLanguageVersion`).
+    ConflictingLanguageNamespace {
+        line: u32,
+        col: u32,
+        ns1: String,
+        ns2: String,
+    },
+    /// Second element child of an inline component: the grammar allows
+    /// exactly one (`Parse error: '<x>' is not allowed to follow '</y>'.`).
+    InlineSecondRoot {
+        line: u32,
+        col: u32,
+        qualified: String,
+        first: String,
+    },
+    /// Bad `className` on `<fx:Component>`
+    /// (`mxml.InterfaceCompiler.ClassNameInvalidActionScriptIdentifier`).
+    ClassNameInvalid {
+        line: u32,
+    },
+    /// Repeated `className` on `<fx:Component>`
+    /// (`mxml.InterfaceCompiler.ClassNameSpecifiedMoreThanOnce`).
+    ClassNameSpecifiedMoreThanOnce {
+        line: u32,
+    },
+    /// `<fx:Definition>` without a `name` attribute
+    /// (`mxml.analyzer.SyntaxAnalyzer.DefinitionMustHaveNameError`).
+    DefinitionNameRequired {
+        line: u32,
+    },
 }
 
 impl fmt::Display for ParseError {
@@ -113,6 +154,29 @@ impl fmt::Display for ParseError {
             ParseError::XmlSingleRoot => {
                 write!(f, "Only one root tag is allowed.")
             }
+            ParseError::WhitespaceBeforePi { .. } => write!(
+                f,
+                "Whitespace is not allowed before an XML Processing Instruction (<? ... ?>)."
+            ),
+            ParseError::ConflictingLanguageNamespace { ns1, ns2, .. } => write!(
+                f,
+                "Only one language namespace must be specified per document. Found '{ns1}' and '{ns2}'."
+            ),
+            ParseError::InlineSecondRoot {
+                qualified, first, ..
+            } => write!(
+                f,
+                "Parse error: '<{qualified}>' is not allowed to follow '</{first}>'.",
+            ),
+            ParseError::ClassNameInvalid { .. } => {
+                write!(f, "class name must be a valid ActionScript identifier.")
+            }
+            ParseError::ClassNameSpecifiedMoreThanOnce { .. } => {
+                write!(f, "class name specified more than once in document.")
+            }
+            ParseError::DefinitionNameRequired { .. } => {
+                write!(f, "A Definition must have a name attribute.")
+            }
         }
     }
 }
@@ -128,6 +192,9 @@ pub(crate) struct Cursor {
     pub(crate) recover: bool,
     /// Diagnostics collected by recovery loops.
     pub(crate) errors: Vec<ParseError>,
+    /// User `className`s registered by inline components so far
+    /// (`InterfaceCompiler.innerClassNames`).
+    pub(crate) inner_class_names: HashSet<String>,
 }
 
 pub(crate) struct Open {
@@ -242,6 +309,7 @@ pub fn parse(source: &str) -> Result<Document, ParseError> {
         pos: 0,
         recover: false,
         errors: Vec::new(),
+        inner_class_names: HashSet::new(),
     };
     let Some(open) = cursor.next_open() else {
         return Err(ParseError::UnexpectedEnd);
@@ -279,6 +347,7 @@ pub fn parse_all(source: &str) -> Result<Document, Vec<ParseError>> {
         pos: 0,
         recover: true,
         errors: Vec::new(),
+        inner_class_names: HashSet::new(),
     };
     let Some(open) = cursor.next_open() else {
         return Err(vec![ParseError::UnexpectedEnd]);

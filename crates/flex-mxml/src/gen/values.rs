@@ -232,6 +232,7 @@ fn resolve_style_selector(sel: &str, prefix_ns: &[(String, String)]) -> Result<S
             local: local.trim().to_string(),
             namespace: uri,
             line: 0,
+            col: 0,
         };
         if let Some(class) = component_class(&tag) {
             return Ok(class);

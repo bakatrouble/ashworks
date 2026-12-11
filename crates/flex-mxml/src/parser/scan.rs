@@ -6,7 +6,7 @@ use quick_xml::events::{BytesStart, Event};
 use quick_xml::{Reader, XmlVersion};
 
 use super::{ParseError, Tok};
-use crate::dom::{Attribute, Tag};
+use crate::dom::Attribute;
 
 const MXML_2009: &str = "http://ns.adobe.com/mxml/2009";
 const MXML_2006: &str = "http://www.adobe.com/2006/mxml";
@@ -201,21 +201,24 @@ fn split_qualified(name: &str) -> (String, String) {
 /// `MxmlScanner` port: SAX event stream → classified tokens. Whitespace-only
 /// character data between elements is dropped; everything else (including
 /// real `<![CDATA[ ]]>` sections) becomes `Text`.
-/// Split one open tag's attributes into plain [`Attribute`]s and `xmlns`
-/// declarations (shared by the `Start` and `Empty` arms).
-fn split_attributes(
-    e: &BytesStart<'_>,
-) -> Result<(Vec<Attribute>, HashMap<String, String>), ParseError> {
+/// `split_attributes` result: plain attributes plus ordered `xmlns`
+/// declarations.
+type SplitAttrs = (Vec<Attribute>, Vec<(String, String)>);
+
+/// Split one open tag's attributes into plain [`Attribute`]s and ordered
+/// `xmlns` declarations (shared by the `Start` and `Empty` arms; order
+/// matters for the language-namespace conflict check).
+fn split_attributes(e: &BytesStart<'_>) -> Result<SplitAttrs, ParseError> {
     let mut attrs = Vec::new();
-    let mut xmlns: HashMap<String, String> = HashMap::new();
+    let mut xmlns: Vec<(String, String)> = Vec::new();
     for a in e.attributes() {
         let a = a.map_err(|e| ParseError::Xml(e.to_string()))?;
         let key = a.key.as_ref().to_owned();
         let raw = a.value.into_owned();
         if key == "xmlns" {
-            xmlns.insert(String::new(), raw);
+            xmlns.push((String::new(), raw));
         } else if let Some(prefix) = key.strip_prefix("xmlns:") {
-            xmlns.insert(prefix.to_string(), raw);
+            xmlns.push((prefix.to_string(), raw));
         } else {
             let value = quick_xml::escape::unescape(&raw)
                 .map_err(|e| ParseError::Xml(e.to_string()))?
@@ -234,31 +237,17 @@ fn push_text(toks: &mut Vec<Tok>, text: String) {
     }
 }
 
-/// 1-based line number of the last `<` at or before `end` (a tag's own
-/// open bracket: attribute values cannot contain a raw `<`, so the nearest
-/// one back from the event end opens this event's tag).
-fn tag_line(source: &str, end: usize) -> u32 {
-    let end = end.min(source.len());
-    let start = source[..end].rfind('<').unwrap_or(0);
-    u32::try_from(source[..start].matches('\n').count())
-        .unwrap_or(u32::MAX)
-        .saturating_add(1)
-}
-
 pub(crate) fn tokenize(source: &str) -> Result<Vec<Tok>, ParseError> {
+    if let Some(error) = super::checks::leading_xml_pi_error(source) {
+        return Err(error);
+    }
     let mut reader = Reader::from_str(source);
     reader.config_mut().trim_text(false);
 
     // Namespace scope stack; each entry maps prefix ("" = default) to URI.
     let mut scopes: Vec<HashMap<String, String>> = vec![HashMap::new()];
-    let resolve = |scopes: &[HashMap<String, String>], prefix: &str| -> String {
-        scopes
-            .iter()
-            .rev()
-            .find_map(|s| s.get(prefix))
-            .cloned()
-            .unwrap_or_default()
-    };
+    // First language namespace seen (`MxmlScanner.languageNamespace`).
+    let mut language_namespace: Option<String> = None;
 
     let mut toks = Vec::new();
     let mut buf = Vec::new();
@@ -267,55 +256,39 @@ pub(crate) fn tokenize(source: &str) -> Result<Vec<Tok>, ParseError> {
             Ok(Event::Start(e)) => {
                 let (prefix, local) = split_qualified(e.name().as_ref());
                 let end = usize::try_from(reader.buffer_position()).unwrap_or(usize::MAX);
-                let line = tag_line(source, end);
-                let mut scope = scopes.last().cloned().unwrap_or_default();
                 let (attrs, xmlns) = split_attributes(&e)?;
-                scope.extend(xmlns);
-                // Resolve against the scope *including* this element's own
-                // declarations, then push it for the children.
-                let namespace = scope.get(&prefix).cloned().unwrap_or_default();
-                let lang = classify(&namespace, &local);
-                scopes.push(scope);
-                toks.push(Tok::Open {
-                    tag: Tag {
-                        prefix,
-                        local,
-                        namespace,
-                        line,
-                    },
-                    lang,
+                toks.push(super::checks::register_open(
+                    &mut scopes,
+                    &mut language_namespace,
+                    source,
+                    end,
+                    &prefix,
+                    &local,
                     attrs,
-                });
+                    &xmlns,
+                    true,
+                )?);
             }
             Ok(Event::Empty(e)) => {
                 let (prefix, local) = split_qualified(e.name().as_ref());
                 let end = usize::try_from(reader.buffer_position()).unwrap_or(usize::MAX);
-                let line = tag_line(source, end);
-                let scope = scopes.last().cloned().unwrap_or_default();
                 let (attrs, extra) = split_attributes(&e)?;
-                let namespace = if extra.is_empty() {
-                    resolve(&scopes, &prefix)
-                } else {
-                    let mut merged = scope.clone();
-                    merged.extend(extra);
-                    merged.get(&prefix).cloned().unwrap_or_default()
-                };
                 let qualified = if prefix.is_empty() {
                     local.clone()
                 } else {
                     format!("{prefix}:{local}")
                 };
-                let lang = classify(&namespace, &local);
-                toks.push(Tok::Open {
-                    tag: Tag {
-                        prefix,
-                        local,
-                        namespace,
-                        line,
-                    },
-                    lang,
+                toks.push(super::checks::register_open(
+                    &mut scopes,
+                    &mut language_namespace,
+                    source,
+                    end,
+                    &prefix,
+                    &local,
                     attrs,
-                });
+                    &extra,
+                    false,
+                )?);
                 toks.push(Tok::Close { qualified });
             }
             Ok(Event::End(e)) => {

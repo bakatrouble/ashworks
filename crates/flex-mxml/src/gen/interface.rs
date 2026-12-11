@@ -125,6 +125,7 @@ impl<'a> InterfaceGen<'a> {
             | Node::Xml {
                 attributes,
                 children,
+                ..
             }
             | Node::XmlList {
                 attributes,
