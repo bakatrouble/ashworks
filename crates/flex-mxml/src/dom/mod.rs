@@ -20,6 +20,9 @@ pub struct Tag {
     pub prefix: String,
     pub local: String,
     pub namespace: String,
+    /// 1-based source line of the element's `<` (`0` for synthesized tags
+    /// built during lowering, which never surface diagnostics).
+    pub line: u32,
 }
 
 impl Tag {

@@ -12,6 +12,7 @@ mod abc_vector;
 mod adapters;
 mod adapters_include;
 mod adapters_rewrites;
+mod component_info;
 mod driver;
 mod fxg;
 mod generated;

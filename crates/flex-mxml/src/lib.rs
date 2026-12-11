@@ -20,6 +20,10 @@ pub mod skin;
 
 pub use dom::{Attribute, Document, Node, PrimitiveKind, Tag};
 pub use gen::interface::generate_interface;
+pub use gen::{
+    child_component_class, is_named_property_tag, resolve_tag_class, ComponentInfo, ComponentModel,
+    PropertyInfo, ValidationError,
+};
 pub use gen::{generate, parse_and_generate, GenError, GenOptions, Generated};
 pub use parser::{parse, parse_all, ParseError};
 

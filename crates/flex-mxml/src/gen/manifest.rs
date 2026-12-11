@@ -40,37 +40,110 @@ pub(crate) fn is_component_ns(tag: &Tag) -> bool {
     matches!(tag.namespace.as_str(), SPARK | MX | HALO | MXML_2006)
 }
 
+/// Effect classes by namespace (from `spark-manifest.xml` /
+/// `mx-manifest.xml`): these live in `*.effects`, not in the component
+/// packages, so the catch-alls below would mis-resolve them.
+const SPARK_EFFECTS: &[&str] = &[
+    "AddAction",
+    "Animate",
+    "AnimateColor",
+    "AnimateFilter",
+    "AnimateTransform",
+    "AnimateTransform3D",
+    "AnimateTransitionShader",
+    "CallAction",
+    "CrossFade",
+    "Fade",
+    "Move",
+    "Move3D",
+    "RemoveAction",
+    "Resize",
+    "Rotate",
+    "Rotate3D",
+    "Scale",
+    "Scale3D",
+    "SetAction",
+    "Wipe",
+];
+
+const MX_EFFECTS: &[&str] = &[
+    "AddChildAction",
+    "AddItemAction",
+    "AnimateProperty",
+    "Blur",
+    "DefaultListEffect",
+    "DefaultTileListEffect",
+    "Dissolve",
+    "EffectTargetFilter",
+    "Fade",
+    "Glow",
+    "Iris",
+    "MaskEffect",
+    "Move",
+    "Parallel",
+    "Pause",
+    "RemoveChildAction",
+    "RemoveItemAction",
+    "Resize",
+    "Rotate",
+    "Sequence",
+    "SetPropertyAction",
+    "SetStyleAction",
+    "SoundEffect",
+    "UnconstrainItemAction",
+    "WipeDown",
+    "WipeLeft",
+    "WipeRight",
+    "WipeUp",
+    "Zoom",
+];
+
 pub(crate) fn component_class(tag: &Tag) -> Option<String> {
     let local = tag.local.as_str();
     match tag.namespace.as_str() {
-        SPARK => Some(match local {
-            // layouts
-            "BasicLayout" | "VerticalLayout" | "HorizontalLayout" | "TileLayout" => {
-                format!("spark.layouts.{local}")
+        SPARK => {
+            // A few spark-namespace tags reuse mx classes
+            // (`spark-manifest.xml` lookup entries).
+            if let Some(class) = match local {
+                "Parallel" => Some("mx.effects.Parallel"),
+                "Sequence" => Some("mx.effects.Sequence"),
+                "Transition" => Some("mx.states.Transition"),
+                _ => None,
+            } {
+                return Some(class.to_string());
             }
-            // primitives (fills and strokes live in `mx.graphics`, like
-            // the reference's `mx.graphics.SolidColor` for `<s:SolidColor>`)
-            "Rect" | "Ellipse" | "Line" | "Path" | "BitmapImage" | "Graphic" => {
-                format!("spark.primitives.{local}")
+            if SPARK_EFFECTS.contains(&local) {
+                return Some(format!("spark.effects.{local}"));
             }
-            "SolidColor" | "SolidColorStroke" | "LinearGradient" | "RadialGradient"
-            | "GradientEntry" => {
-                format!("mx.graphics.{local}")
-            }
-            // collections resolve to the mx implementation classes
-            // (the reference emits `mx.collections.ArrayCollection`
-            // for `<s:ArrayCollection>`)
-            "ArrayCollection" | "ArrayList" | "XMLListCollection" => {
-                format!("mx.collections.{local}")
-            }
-            // formatters
-            "CurrencyFormatter" | "NumberFormatter" | "DateFormatter" | "PhoneFormatter" => {
-                format!("spark.formatters.{local}")
-            }
-            // grid classes live one package deeper
-            "GridColumn" => "spark.components.gridClasses.GridColumn".to_string(),
-            _ => format!("spark.components.{local}"),
-        }),
+            Some(match local {
+                // layouts
+                "BasicLayout" | "VerticalLayout" | "HorizontalLayout" | "TileLayout" => {
+                    format!("spark.layouts.{local}")
+                }
+                // primitives (fills and strokes live in `mx.graphics`, like
+                // the reference's `mx.graphics.SolidColor` for `<s:SolidColor>`)
+                "Rect" | "Ellipse" | "Line" | "Path" | "BitmapImage" | "Graphic" => {
+                    format!("spark.primitives.{local}")
+                }
+                "SolidColor" | "SolidColorStroke" | "LinearGradient" | "RadialGradient"
+                | "GradientEntry" => {
+                    format!("mx.graphics.{local}")
+                }
+                // collections resolve to the mx implementation classes
+                // (the reference emits `mx.collections.ArrayCollection`
+                // for `<s:ArrayCollection>`)
+                "ArrayCollection" | "ArrayList" | "XMLListCollection" => {
+                    format!("mx.collections.{local}")
+                }
+                // formatters
+                "CurrencyFormatter" | "NumberFormatter" | "DateFormatter" | "PhoneFormatter" => {
+                    format!("spark.formatters.{local}")
+                }
+                // grid classes live one package deeper
+                "GridColumn" => "spark.components.gridClasses.GridColumn".to_string(),
+                _ => format!("spark.components.{local}"),
+            })
+        }
         MX | HALO | MXML_2006 => {
             if local == "Application" {
                 return Some("mx.core.Application".to_string());
@@ -80,6 +153,15 @@ pub(crate) fn component_class(tag: &Tag) -> Option<String> {
             }
             if local == "HTTPService" {
                 return Some("mx.rpc.http.HTTPService".to_string());
+            }
+            // Namespace-shared classes the catch-all would mis-resolve
+            // (`mx-manifest.xml` entries outside `mx.controls`).
+            if let Some(class) = match local {
+                "Transition" => Some("mx.states.Transition"),
+                "Stroke" => Some("mx.graphics.Stroke"),
+                _ => None,
+            } {
+                return Some(class.to_string());
             }
             Some(match local {
                 "VBox"
@@ -99,6 +181,12 @@ pub(crate) fn component_class(tag: &Tag) -> Option<String> {
                 | "VDividedBox" => {
                     format!("mx.containers.{local}")
                 }
+                // effects live in mx.effects (mx-manifest.xml), not
+                // mx.controls: the catch-all below would mis-resolve
+                // them to unresolvable classes.
+                _ if MX_EFFECTS.contains(&local) => {
+                    format!("mx.effects.{local}")
+                }
                 "ModuleLoader" => "mx.modules.ModuleLoader".to_string(),
                 "DataGridColumn" => "mx.controls.dataGridClasses.DataGridColumn".to_string(),
                 _ => format!("mx.controls.{local}"),
@@ -112,11 +200,33 @@ pub(crate) fn component_class(tag: &Tag) -> Option<String> {
 /// namespace (`<f:x0/>` under `fxg.views.*` → `fxg.views.x0`). Root and
 /// base-class positions stay framework-only: a single-document gen cannot
 /// prove a package-form base exists, so those keep the reference's
+/// Resolve one component tag to its class, mirroring the generator's
+/// own lookup (object literal and `Array` fallbacks first, then the
+/// manifest plus package-form check). Shared with the driver side so
+/// table keys match the classes the generator emits.
+#[must_use]
+pub fn resolve_tag_class(tag: &Tag, check: Option<&PackageClassCheck>) -> Option<String> {
+    if is_object_literal(tag) {
+        return Some("Object".to_string());
+    }
+    if tag.local == "Array" {
+        return Some("Array".to_string());
+    }
+    child_component_class(tag, check)
+}
+
+/// `true` for a named-property child element (`<s:label>`, `<s:width>`):
+/// a lowercase local in a component namespace. The emitter uses the same
+/// predicate to split named properties from default content; validation
+/// uses it to skip property elements when resolving component tags.
+#[must_use]
+pub fn is_named_property_tag(tag: &Tag) -> bool {
+    tag.local.starts_with(|c: char| c.is_ascii_lowercase()) && is_component_ns(tag)
+}
+
 /// `Unable to locate specified base class` rejection.
-pub(crate) fn child_component_class(
-    tag: &Tag,
-    check: Option<&PackageClassCheck>,
-) -> Option<String> {
+#[must_use]
+pub fn child_component_class(tag: &Tag, check: Option<&PackageClassCheck>) -> Option<String> {
     component_class(tag).or_else(|| {
         let class = package_form_class(&tag.namespace, &tag.local)?;
         check.filter(|check| check.provides(&class))?;

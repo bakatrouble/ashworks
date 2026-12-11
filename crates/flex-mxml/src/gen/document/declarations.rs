@@ -39,6 +39,7 @@ impl Codegen<'_> {
                     prefix: String::new(),
                     local: "Array".to_string(),
                     namespace: String::new(),
+                    line: 0,
                 };
                 let mark = self.support.len();
                 let call = self.support_component(&tag, attributes, children, id.clone())?;
@@ -95,6 +96,7 @@ impl Codegen<'_> {
                     prefix: "mx".to_string(),
                     local: "HTTPService".to_string(),
                     namespace: super::super::manifest::MX_NS.to_string(),
+                    line: 0,
                 };
                 let mark = self.support.len();
                 let call = self.support_component(&tag, attributes, children, id)?;

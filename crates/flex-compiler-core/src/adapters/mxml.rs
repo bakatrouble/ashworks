@@ -1,81 +1,5 @@
 //! `MxmlCompiler` adapter: real `flex-mxml` parse plus DOM-to-AS3 codegen.
 
-use super::asc_lower::finish_generate;
-use super::embed;
-use super::sanitize_ident;
-use super::{asc_dependency_qnames, dotted, fail};
-use crate::{CompilationUnit, CompileError, CompilerSlot, Source, Stage, SubCompiler};
-
-/// Derive `(package, ClassName)` from a source path, mirroring `DocumentInfo`
-/// (package from relative path, class from short name).
-pub fn derive_mxml_class(source_name: &str) -> (String, String) {
-    let normalized = source_name.replace('\\', "/");
-    let mut parts: Vec<&str> = normalized.split('/').collect();
-    let file = parts.pop().unwrap_or(source_name);
-    let stem = file.split('.').next().unwrap_or(file);
-    let package = parts
-        .into_iter()
-        .map(sanitize_ident)
-        .filter(|part| !part.is_empty())
-        .collect::<Vec<_>>()
-        .join(".");
-    (package, sanitize_ident(stem))
-}
-
-/// Root tag local name of an MXML document (`Application` for
-/// `<s:Application …>`), or `None` for tag-less roots. Used by PreLink to
-/// decide the loader shape.
-#[must_use]
-pub fn mxml_root_local(doc: &flex_mxml::dom::Document) -> Option<String> {
-    use flex_mxml::dom::Node;
-    match &doc.root {
-        Node::Application { tag, .. }
-        | Node::Component { tag, .. }
-        | Node::Anonymous { tag, .. } => Some(tag.local.clone()),
-        _ => None,
-    }
-}
-
-/// `import a.b.C;` statements inside MXML `Script` blocks — the subset of
-/// `DependencyAnalyzer` the spike DOM can see without the builder type table.
-#[must_use]
-pub fn script_imports(doc: &flex_mxml::dom::Document) -> Vec<String> {
-    let mut imports = Vec::new();
-    walk_scripts(&doc.root, &mut imports);
-    imports
-}
-
-fn walk_scripts(node: &flex_mxml::dom::Node, out: &mut Vec<String>) {
-    use flex_mxml::dom::Node;
-    match node {
-        Node::Script { text, .. } => {
-            for chunk in text.split(';') {
-                let line = chunk.trim();
-                let rest = line.strip_prefix("import ").unwrap_or(line);
-                if line.starts_with("import ") {
-                    let path = rest.trim();
-                    if !path.is_empty() && !out.contains(&path.to_string()) {
-                        out.push(path.to_string());
-                    }
-                }
-            }
-        }
-        Node::Application { children, .. }
-        | Node::Component { children, .. }
-        | Node::Anonymous { children, .. }
-        | Node::Declarations { children }
-        | Node::State { children, .. }
-        | Node::Array { children, .. }
-        | Node::Request { children }
-        | Node::HttpService { children, .. } => {
-            for child in children {
-                walk_scripts(child, out);
-            }
-        }
-        _ => {}
-    }
-}
-
 /// `MxmlCompiler` codegen path (slot [`CompilerSlot::Mxml`]).
 ///
 /// `parse1` runs the real `flex-mxml` parser and records the document QName
@@ -91,6 +15,12 @@ pub struct MxmlAdapter {
     /// `fxg.views.*`); `None` keeps those tags unresolvable.
     source_path: Option<crate::SourcePath>,
 }
+
+use super::asc_lower::finish_generate;
+use super::embed;
+use super::mxml_model;
+use super::{asc_dependency_qnames, dotted, fail};
+use crate::{CompilationUnit, CompileError, CompilerSlot, Source, Stage, SubCompiler};
 
 impl MxmlAdapter {
     #[must_use]
@@ -144,9 +74,9 @@ impl SubCompiler for MxmlAdapter {
         // pipeline; these passes only fire on well-formed documents).
         embed::validate_mxml_embeds(source, &text, symbols)?;
         super::bindings::validate_mxml_bindings(source, &text, symbols)?;
-        let (package, class) = derive_mxml_class(&source.name);
+        let (package, class) = mxml_model::derive_mxml_class(&source.name);
         unit.add_definition(dotted(&package, &class));
-        for import in script_imports(&doc) {
+        for import in mxml_model::script_imports(&doc) {
             // Wildcard specs never become deps (link-side package expansion
             // over-links); precise names are recomputed in `generate` over
             // the generated AS3. Explicit imports stay as the pre-generate
@@ -159,8 +89,19 @@ impl SubCompiler for MxmlAdapter {
         // Root tag local name (`Application`, `Module`, `VBox`, …) for the
         // PreLink loader decision (approximation of the superclass
         // `[Frame(factoryClass)]` lookup through the type table).
-        unit.context
-            .set("mxml.root_local", mxml_root_local(&doc).unwrap_or_default());
+        unit.context.set(
+            "mxml.root_local",
+            mxml_model::mxml_root_local(&doc).unwrap_or_default(),
+        );
+        let unresolved =
+            mxml_model::collect_component_model(unit, &doc, symbols, self.source_path.clone());
+        if !unresolved.is_empty() {
+            return Err(mxml_model::render_validation_errors(
+                source,
+                &text,
+                &unresolved,
+            ));
+        }
         Ok(())
     }
 
@@ -189,8 +130,13 @@ impl SubCompiler for MxmlAdapter {
         let text = source
             .load_text()
             .map_err(|message| fail(source, Stage::Generate, message))?;
-        let (package, class) = derive_mxml_class(&source.name);
+        let (package, class) = mxml_model::derive_mxml_class(&source.name);
         let mut opts = flex_mxml::gen::GenOptions::new(&package, &class);
+        // Component type table for attribute validation, built in
+        // `parse1` (absent keeps the unchecked lowering).
+        if let Some(model) = mxml_model::shared_model(unit) {
+            opts.component_model = Some(model);
+        }
         // Package-form child classes the source path provides (`<f:x0/>` →
         // `fxg.views.x0`) are dependencies of this unit: the reference links
         // them through the generated code's references, so the reach walk
@@ -210,8 +156,13 @@ impl SubCompiler for MxmlAdapter {
                 },
             ));
         }
-        let generated = flex_mxml::gen::parse_and_generate(&text, &opts)
-            .map_err(|err| fail(source, Stage::Generate, err.to_string()))?;
+        let generated = match flex_mxml::gen::parse_and_generate(&text, &opts) {
+            Ok(generated) => generated,
+            Err(flex_mxml::gen::GenError::Validation { errors }) => {
+                return Err(mxml_model::render_validation_errors(source, &text, &errors));
+            }
+            Err(err) => return Err(fail(source, Stage::Generate, err.to_string())),
+        };
         if let Ok(classes) = resolved.lock() {
             for class in classes.iter() {
                 unit.add_dependency(class.clone());
@@ -235,7 +186,7 @@ impl SubCompiler for MxmlAdapter {
         // marks them) reference their `_X_Styles` class from the document,
         // and the frame edge to their `_X_FlexInit` class (reference
         // `Main.mxml` dep edge).
-        let (_, root_class) = derive_mxml_class(&source.name);
+        let (_, root_class) = mxml_model::derive_mxml_class(&source.name);
         if generated
             .code
             .contains(&format!("[Frame(extraClass=\"_{root_class}_FlexInit\")]"))

@@ -25,12 +25,15 @@
 
 use crate::SymbolTable;
 
+mod abc_parse;
 mod abc_tables;
+mod component_info;
 mod hints;
 mod manifests;
 mod sources;
 
 pub use abc_tables::{AbcCache, AbcMemberTables};
+pub use component_info::component_info;
 pub use hints::{as_source_hints, SourceHints};
 pub use manifests::{component_qname, NamespaceManifests};
 pub use sources::{discover_missing_sources, mime_for_path, qname_to_relpath, SwcLibpath};

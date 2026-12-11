@@ -295,6 +295,8 @@ impl PreLink for DependencyPreLink {
             assets: Vec::new(),
             embeds: Vec::new(),
             embed_classes: Vec::new(),
+            mxml_components: Vec::new(),
+            mxml_known_defs: Vec::new(),
         });
     }
 }

@@ -36,10 +36,10 @@ pub use driver::{Driver, LinkInput};
 pub use generated::PreLinkConfig;
 pub use prelink::DependencyPreLink;
 pub use resolve::{
-    as_source_hints, component_qname, discover_missing_sources, expand_locale_token,
-    expand_path_element, expand_path_list, is_external_qname, is_wildcard_spec, mime_for_path,
-    package_of_namespace_uri, AbcCache, AbcMemberTables, NamespaceManifests, SourceHints,
-    SwcLibpath, SymbolCatalog,
+    as_source_hints, component_info, component_qname, discover_missing_sources,
+    expand_locale_token, expand_path_element, expand_path_list, is_external_qname,
+    is_wildcard_spec, mime_for_path, package_of_namespace_uri, AbcCache, AbcMemberTables,
+    NamespaceManifests, SourceHints, SwcLibpath, SymbolCatalog,
 };
 pub use source::{Source, SourceList, SourcePath, SourceResolver};
 pub use unit::{

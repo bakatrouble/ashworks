@@ -2,6 +2,7 @@
 
 pub mod header;
 pub mod package_form;
+pub mod validate;
 
 use flex_mxml::gen::{GenError, LineMapping};
 use flex_mxml::{generate, parse, GenOptions};

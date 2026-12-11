@@ -9,7 +9,7 @@
 
 use crate::dom::{Attribute, Node, Tag};
 
-use super::manifest::{child_component_class, is_component_ns, is_object_literal};
+use super::manifest::is_object_literal;
 use super::names::{event_type, uses_bare_member, uses_initialized};
 use super::values::{
     escape_as3_string, extract_binding_sources, is_binding_value, prop_assignment, value_expr,
@@ -30,13 +30,7 @@ impl Codegen<'_> {
     /// Class name for a value's return type (`Object` for `fx:Object`,
     /// `Array` for `fx:Array`, the component class otherwise).
     pub(crate) fn value_class(&self, tag: &Tag) -> Option<String> {
-        if is_object_literal(tag) {
-            return Some("Object".to_string());
-        }
-        if tag.local == "Array" {
-            return Some("Array".to_string());
-        }
-        child_component_class(tag, self.opts.package_classes.as_ref())
+        super::manifest::resolve_tag_class(tag, self.opts.package_classes.as_ref())
     }
 
     /// Build a supporting function for one component value and return
@@ -102,7 +96,15 @@ impl Codegen<'_> {
             lines.push("return temp;".to_string());
             (lines, Vec::new())
         } else {
-            self.fn_body(&class, &short, n, attributes, children, member.as_deref())?
+            self.fn_body(
+                &class,
+                &short,
+                n,
+                tag.line,
+                attributes,
+                children,
+                member.as_deref(),
+            )?
         };
         match &mut self.support[slot] {
             super::SupportEntry::Def(def) => def.body = body,
@@ -133,7 +135,7 @@ impl Codegen<'_> {
     /// One factory-function body (indent added at assembly).
     #[allow(
         clippy::too_many_arguments,
-        reason = "factory bodies thread the full (class, tag-number, attrs, children, member) context"
+        reason = "factory bodies thread the full (class, tag-number, line, attrs, children, member) context"
     )]
     #[allow(
         clippy::cognitive_complexity,
@@ -144,10 +146,12 @@ impl Codegen<'_> {
         class: &str,
         short: &str,
         n: usize,
+        line: u32,
         attributes: &[Attribute],
         children: &[Node],
         member: Option<&str>,
     ) -> Result<(Vec<String>, Vec<super::EventMethod>), GenError> {
+        self.validate_element(class, line, attributes, children);
         let mut lines = vec![format!("var temp : {class} = new {class}();")];
         let mut methods = Vec::new();
         // Attribute order in the body is properties, then events, then
@@ -157,37 +161,14 @@ impl Codegen<'_> {
         let mut props: Vec<&Attribute> = Vec::new();
         let mut events: Vec<&Attribute> = Vec::new();
         let mut styles: Vec<&Attribute> = Vec::new();
-        for attr in attributes {
-            if attr.name == "id" || attr.name == "implements" {
-                continue;
-            }
-            if super::manifest::is_state_filter(&attr.name) {
-                lines.push(format!(
-                    "// state filter {}=\"{}\" deferred (StatesGenerator phase)",
-                    attr.name, attr.value
-                ));
-                continue;
-            }
-            if is_binding_value(&attr.value) {
-                let root = member.unwrap_or("temp");
-                let dest_root = if root == "temp" { "temp" } else { root };
-                for source in extract_binding_sources(&attr.value) {
-                    self.bindings.push(PendingBinding {
-                        source,
-                        dest: format!("{dest_root}.{}", attr.name),
-                        explicit_setter: false,
-                    });
-                }
-                continue;
-            }
-            if super::manifest::EVENT_ATTRS.contains(&attr.name.as_str()) {
-                events.push(attr);
-            } else if super::names::is_style_attr(&attr.name) {
-                styles.push(attr);
-            } else {
-                props.push(attr);
-            }
-        }
+        self.split_attributes(
+            member,
+            attributes,
+            &mut lines,
+            &mut props,
+            &mut events,
+            &mut styles,
+        );
         for attr in props {
             let (prop, expr) = prop_assignment(&attr.name, &attr.value);
             lines.push(format!("temp.{prop} = {expr};"));
@@ -279,9 +260,7 @@ impl Codegen<'_> {
     /// lowercase locals in a component namespace.
     pub(crate) fn is_named_property(node: &Node) -> bool {
         match node {
-            Node::Component { tag, .. } => {
-                tag.local.starts_with(|c: char| c.is_ascii_lowercase()) && is_component_ns(tag)
-            }
+            Node::Component { tag, .. } => super::manifest::is_named_property_tag(tag),
             _ => false,
         }
     }
@@ -346,5 +325,53 @@ impl Codegen<'_> {
             }
         }
         Ok(())
+    }
+}
+
+impl Codegen<'_> {
+    /// Split attributes into properties, events, and styles (mirroring
+    /// the descriptor section order), collecting bindings and deferring
+    /// state filters. Called from `fn_body`; lives here (not in
+    /// `validate.rs`) to keep the validation file under the line cap.
+    pub(crate) fn split_attributes<'b>(
+        &mut self,
+        member: Option<&str>,
+        attributes: &'b [Attribute],
+        lines: &mut Vec<String>,
+        props: &mut Vec<&'b Attribute>,
+        events: &mut Vec<&'b Attribute>,
+        styles: &mut Vec<&'b Attribute>,
+    ) {
+        for attr in attributes {
+            if attr.name == "id" || attr.name == "implements" {
+                continue;
+            }
+            if super::manifest::is_state_filter(&attr.name) {
+                lines.push(format!(
+                    "// state filter {}=\"{}\" deferred (StatesGenerator phase)",
+                    attr.name, attr.value
+                ));
+                continue;
+            }
+            if is_binding_value(&attr.value) {
+                let root = member.unwrap_or("temp");
+                let dest_root = if root == "temp" { "temp" } else { root };
+                for source in extract_binding_sources(&attr.value) {
+                    self.bindings.push(PendingBinding {
+                        source,
+                        dest: format!("{dest_root}.{}", attr.name),
+                        explicit_setter: false,
+                    });
+                }
+                continue;
+            }
+            if super::manifest::EVENT_ATTRS.contains(&attr.name.as_str()) {
+                events.push(attr);
+            } else if super::names::is_style_attr(&attr.name) {
+                styles.push(attr);
+            } else {
+                props.push(attr);
+            }
+        }
     }
 }

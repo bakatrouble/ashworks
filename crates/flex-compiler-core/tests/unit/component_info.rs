@@ -1,0 +1,129 @@
+//! Component-view regression over the real framework SWCs (needs
+//! `FLEX_HOME`; skipped without it, same precedent as `abc_vector`).
+//!
+//! The MXML builder validates attributes against these merged views, so
+//! the walk must reach through the whole inheritance chain: `Button`
+//! carries `ButtonBase`'s default property and styles, `UIComponent`'s
+//! effects and percent-proxied `width`, and playerglobal's read-only
+//! `numChildren`.
+
+use flex_compiler_core::{component_info, AbcCache, AbcMemberTables, SymbolTable};
+use std::collections::HashSet;
+
+fn flexlib() -> Option<String> {
+    let flex = std::env::var("FLEX_HOME").unwrap_or_default();
+    if flex.is_empty() {
+        return None;
+    }
+    Some(format!("{flex}/frameworks/libs"))
+}
+
+fn seeded_symbols(flex: &str) -> SymbolTable {
+    fn seed_from(swc: &str, symbols: &mut SymbolTable) {
+        use std::io::Read;
+        let bytes = std::fs::read(swc).unwrap();
+        let cursor = std::io::Cursor::new(&bytes);
+        let mut archive = zip::ZipArchive::new(cursor).unwrap();
+        let mut catalog = String::new();
+        archive
+            .by_name("catalog.xml")
+            .unwrap()
+            .read_to_string(&mut catalog)
+            .unwrap();
+        for chunk in catalog.split("script name=\"").skip(1) {
+            let end = chunk.find('"').unwrap_or(chunk.len());
+            symbols.define(&chunk[..end].replace('/', "."), swc);
+        }
+    }
+
+    let mut symbols = SymbolTable::default();
+    seed_from(&format!("{flex}/spark.swc"), &mut symbols);
+    seed_from(&format!("{flex}/framework.swc"), &mut symbols);
+    seed_from(&format!("{flex}/mx/mx.swc"), &mut symbols);
+    seed_from(
+        &format!("{flex}/player/10.2/playerglobal.swc"),
+        &mut symbols,
+    );
+    symbols
+}
+
+fn view(qname: &str) -> Option<flex_mxml::gen::ComponentInfo> {
+    let flex = flexlib()?;
+    let symbols = seeded_symbols(&flex);
+    let cache = AbcCache::new();
+    let tables = AbcMemberTables::new(&symbols, &cache);
+    component_info(&tables, &cache, qname)
+}
+
+#[test]
+fn button_view_merges_chain() {
+    let Some(flex) = flexlib() else {
+        eprintln!("SKIP component_info_button: no FLEX_HOME");
+        return;
+    };
+    let _ = flex;
+    let info = view("spark.components.Button").expect("button view");
+    assert_eq!(info.default_property.as_deref(), Some("label"));
+    let width = info.properties.get("width").expect("width");
+    assert_eq!(width.type_name.as_deref(), Some("Number"));
+    assert!(width.writable);
+    assert!(width.percent_proxy);
+    let num_children = info.properties.get("numChildren").expect("numChildren");
+    assert!(!num_children.writable, "getter-only must be read-only");
+    assert!(info.styles.contains_key("color"));
+    assert!(info.styles.contains_key("textAlign"));
+    assert!(
+        info.excludes
+            .iter()
+            .any(|(name, kind)| name == "textAlign" && kind == "style"),
+        "textAlign exclusion"
+    );
+    assert!(info.effects.contains("showEffect"));
+    assert!(info.ancestors.contains("mx.core.UIComponent"));
+    assert!(info
+        .ancestors
+        .contains("flash.display.DisplayObjectContainer"));
+}
+
+#[test]
+fn label_defaults_to_text() {
+    if flexlib().is_none() {
+        eprintln!("SKIP component_info_label: no FLEX_HOME");
+        return;
+    }
+    let info = view("spark.components.Label").expect("label view");
+    assert_eq!(info.default_property.as_deref(), Some("text"));
+}
+
+#[test]
+fn unknown_class_has_no_view() {
+    if flexlib().is_none() {
+        eprintln!("SKIP component_info_unknown: no FLEX_HOME");
+        return;
+    }
+    assert!(view("spark.components.NoSuchComponent").is_none());
+    assert!(view("NoSuchClass").is_none());
+}
+
+#[test]
+fn member_names_stay_strings_for_asc() {
+    // The ASC `ClassCatalog` view over the same tables keeps working
+    // (member-name projection for `bare_member_found`).
+    use asc_frontend::typed::ClassCatalog;
+    let Some(flex) = flexlib() else {
+        eprintln!("SKIP member_names: no FLEX_HOME");
+        return;
+    };
+    let _ = flex;
+    let symbols = seeded_symbols(&flexlib().unwrap());
+    let cache = AbcCache::new();
+    let tables = AbcMemberTables::new(&symbols, &cache);
+    let view = tables
+        .class_view("spark.components.Button")
+        .expect("button class view");
+    // Single level only (the ASC caller walks the chain itself):
+    // Button's own `emphasized` is present, ButtonBase's `label` is not.
+    assert!(view.members.contains(&"emphasized".to_string()));
+    assert!(!view.members.contains(&"label".to_string()));
+    let _ = HashSet::<String>::new();
+}

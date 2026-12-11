@@ -154,6 +154,9 @@ pub(crate) struct Codegen<'a> {
     /// then do `includeIn`/`excludeFrom` take the factory path (a filter
     /// without a states block keeps the old deferral comment).
     pub(crate) states_declared: bool,
+    /// Accumulated attribute/initializer validation diagnostics, drained
+    /// by [`generate`](super::generate) into `GenError::Validation`.
+    pub(crate) validation_errors: Vec<super::model::ValidationError>,
 }
 
 impl<'a> Codegen<'a> {
@@ -190,6 +193,7 @@ impl<'a> Codegen<'a> {
             styles: Vec::new(),
             prefix_ns: Vec::new(),
             states_declared: false,
+            validation_errors: Vec::new(),
         }
     }
 

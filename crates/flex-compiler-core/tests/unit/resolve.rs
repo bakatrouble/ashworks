@@ -158,6 +158,8 @@ fn discover_missing_sources_skips_satisfied() {
         assets: Vec::new(),
         embeds: Vec::new(),
         embed_classes: Vec::new(),
+        mxml_components: Vec::new(),
+        mxml_known_defs: Vec::new(),
     }];
     // `flash.*` / `mx.*` are external (player / framework): skipped
     // quietly. Only the source-path file is discovered.
@@ -217,6 +219,8 @@ fn discover_skips_wildcard_specs() {
         assets: Vec::new(),
         embeds: Vec::new(),
         embed_classes: Vec::new(),
+        mxml_components: Vec::new(),
+        mxml_known_defs: Vec::new(),
     }];
     let found = discover_missing_sources(&units, &[], &SymbolTable::default(), Some(&path), None);
     assert_eq!(found.len(), 1);

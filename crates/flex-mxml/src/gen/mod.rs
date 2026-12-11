@@ -53,13 +53,17 @@ mod factory;
 pub mod header;
 pub mod interface;
 mod manifest;
+pub use manifest::{child_component_class, is_named_property_tag, resolve_tag_class};
+mod model;
 mod names;
 mod scaffold;
 mod scope;
+mod validate;
 mod values;
 
 pub(crate) use emitter::Emitter;
 pub use emitter::LineMapping;
+pub use model::{ComponentInfo, ComponentModel, PropertyInfo, ValidationError};
 pub(crate) use scope::{
     Codegen, EventMethod, PendingBinding, StateSpecific, StyleBlock, SupportDef, SupportEntry,
 };
@@ -117,6 +121,11 @@ pub enum GenError {
     /// `<Declarations>` tag since it does not implement
     /// `'mx.core.IUIComponent'.`).
     NestedDeclaration { declaration: String },
+    /// Accumulated attribute/initializer validation diagnostics. The
+    /// lowering collects every violation (reference reports each use
+    /// site) instead of bailing on the first; the driver renders them
+    /// with source excerpts.
+    Validation { errors: Vec<model::ValidationError> },
 }
 
 impl fmt::Display for GenError {
@@ -155,6 +164,17 @@ impl fmt::Display for GenError {
                 f,
                 "'{declaration}' declaration must be contained within the <Declarations> tag since it does not implement 'mx.core.IUIComponent'."
             ),
+            GenError::Validation { errors } => {
+                let mut first = true;
+                for error in errors {
+                    if !first {
+                        writeln!(f)?;
+                    }
+                    first = false;
+                    write!(f, "{}", error.message)?;
+                }
+                Ok(())
+            },
         }
     }
 }
@@ -213,6 +233,9 @@ pub struct GenOptions {
     /// Package-form child resolution (see [`PackageClassCheck`]); `None`
     /// keeps the reference's single-document rejection.
     pub package_classes: Option<PackageClassCheck>,
+    /// Component type table for attribute validation (`None` keeps the
+    /// unchecked spike behavior: every attribute lowers blindly).
+    pub component_model: Option<std::sync::Arc<dyn model::ComponentModel>>,
 }
 
 impl GenOptions {
@@ -224,6 +247,7 @@ impl GenOptions {
             source_path: String::new(),
             timestamp: None,
             package_classes: None,
+            component_model: None,
         }
     }
 
@@ -276,5 +300,10 @@ pub fn parse_and_generate(source: &str, opts: &GenOptions) -> Result<Generated, 
 pub fn generate(doc: &Document, opts: &GenOptions) -> Result<Generated, GenError> {
     let mut gen = Codegen::new(opts);
     gen.emit_document(doc)?;
+    if !gen.validation_errors.is_empty() {
+        return Err(GenError::Validation {
+            errors: std::mem::take(&mut gen.validation_errors),
+        });
+    }
     gen.assemble()
 }

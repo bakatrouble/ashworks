@@ -21,6 +21,7 @@ use std::path::Path;
 
 use asc_frontend::typed::{ClassCatalog, ClassView, SharedTables};
 
+use super::abc_parse::{parse_abc_into, StoredClass};
 use crate::SymbolTable;
 
 /// Class table for one source unit: parse the file, resolve it alone, and
@@ -54,14 +55,6 @@ fn parse_source_tables(location: &str) -> Option<SharedTables> {
         }
     }
     Some(tables)
-}
-
-/// One ABC class: direct members plus direct base/interfaces (dotted).
-#[derive(Debug, Clone, Default)]
-struct StoredClass {
-    members: Vec<String>,
-    base: Option<String>,
-    interfaces: Vec<String>,
 }
 
 /// Per-compile ABC cache: the SWC reader plus one parsed class map per
@@ -102,7 +95,7 @@ impl AbcCache {
     /// Parsed class map for the SWC at `location` (empty when the archive
     /// cannot be read or carries no parseable ABC). Parses once; later
     /// touches reuse the map.
-    fn classes_for(&self, location: &str) -> HashMap<String, StoredClass> {
+    pub(crate) fn classes_for(&self, location: &str) -> HashMap<String, StoredClass> {
         if let Some(cached) = self.parsed.borrow().get(location) {
             return cached.clone();
         }
@@ -165,13 +158,17 @@ impl AbcCache {
 /// method` error. `Vector` is the only `$`-split player generic, so the
 /// fold is scoped to it.
 fn fold_vector_specializations(out: &mut HashMap<String, StoredClass>) {
+    use super::abc_parse::MemberInfo;
     const GENERIC: &str = "__AS3__.vec.Vector";
     let mut extra = Vec::new();
     for suffix in ["$int", "$uint", "$double", "$object"] {
         let key = format!("{GENERIC}{suffix}");
         if let Some(spec) = out.get(&key) {
             for member in &spec.members {
-                if !extra.contains(member) {
+                if !extra
+                    .iter()
+                    .any(|known: &MemberInfo| known.name == member.name)
+                {
                     extra.push(member.clone());
                 }
             }
@@ -179,7 +176,11 @@ fn fold_vector_specializations(out: &mut HashMap<String, StoredClass>) {
     }
     if let Some(generic) = out.get_mut(GENERIC) {
         for member in extra {
-            if !generic.members.contains(&member) {
+            if !generic
+                .members
+                .iter()
+                .any(|known| known.name == member.name)
+            {
                 generic.members.push(member);
             }
         }
@@ -204,7 +205,7 @@ impl<'a> AbcMemberTables<'a> {
     /// Defining SWC location plus the canonical dotted definition for
     /// `qname`: exact folds first, then the first any-package suffix hit
     /// (deterministic: smallest location).
-    fn owner_def(&self, qname: &str) -> Option<(String, String)> {
+    pub(crate) fn owner_def(&self, qname: &str) -> Option<(String, String)> {
         let dotted = qname.replace(':', ".");
         for fold in [qname.to_string(), dotted.clone(), Self::colon_fold(&dotted)] {
             if self.symbols.lookup(&fold).is_some() {
@@ -273,7 +274,11 @@ impl ClassCatalog for AbcMemberTables<'_> {
             qname: canonical,
             base: stored.base.clone(),
             interfaces: stored.interfaces.clone(),
-            members: stored.members.clone(),
+            members: stored
+                .members
+                .iter()
+                .map(|member| member.name.clone())
+                .collect(),
         })
     }
 
@@ -287,97 +292,5 @@ impl ClassCatalog for AbcMemberTables<'_> {
             }
         }
         self.class_view(short)
-    }
-}
-
-/// Record every class in one ABC image: instance traits plus the paired
-/// class-statics traits, with base and interface QNames.
-fn parse_abc_into(bytes: &[u8], out: &mut HashMap<String, StoredClass>) {
-    use swf::avm2::read::Reader;
-    let Ok(abc) = Reader::new(bytes).read() else {
-        return;
-    };
-    let pool = &abc.constant_pool;
-    for (instance, class) in abc.instances.iter().zip(abc.classes.iter()) {
-        let Some(qname) = multiname_qname(pool, instance.name) else {
-            continue;
-        };
-        let mut members = Vec::new();
-        for trait_ref in instance.traits.iter().chain(class.traits.iter()) {
-            if let Some(name) = multiname_name(pool, trait_ref.name) {
-                if !members.contains(&name) {
-                    members.push(name);
-                }
-            }
-        }
-        let base = multiname_qname(pool, instance.super_name);
-        let interfaces = instance
-            .interfaces
-            .iter()
-            .filter_map(|name| multiname_qname(pool, *name))
-            .collect();
-        out.insert(
-            qname,
-            StoredClass {
-                members,
-                base,
-                interfaces,
-            },
-        );
-    }
-}
-
-type Pool = swf::avm2::types::ConstantPool;
-type Name = swf::avm2::types::Index<swf::avm2::types::Multiname>;
-type Text = swf::avm2::types::Index<String>;
-
-/// 1-based pool string (index 0 is absent in ABC), lossy like the reader.
-fn pool_str(pool: &Pool, index: Text) -> Option<String> {
-    let raw = pool.strings.get(index.0.checked_sub(1)? as usize)?;
-    Some(String::from_utf8_lossy(raw).into_owned())
-}
-
-/// Package string of a namespace index (any non-private flavor), or `None`.
-fn namespace_package(pool: &Pool, index: u32) -> Option<String> {
-    use swf::avm2::types::Namespace;
-    let namespace = pool.namespaces.get(index.checked_sub(1)? as usize)?;
-    let text = match namespace {
-        Namespace::Namespace(name)
-        | Namespace::Package(name)
-        | Namespace::PackageInternal(name)
-        | Namespace::Protected(name)
-        | Namespace::Explicit(name)
-        | Namespace::StaticProtected(name) => pool_str(pool, *name)?,
-        Namespace::Private(_) => return None,
-    };
-    Some(text)
-}
-
-/// Dotted QName of a multiname index (`flash.events.EventDispatcher`,
-/// top-level `Error` for an empty package). Index 0 and non-qualified
-/// shapes yield `None`.
-fn multiname_qname(pool: &Pool, index: Name) -> Option<String> {
-    use swf::avm2::types::Multiname;
-    let (namespace, name) = match pool.multinames.get(index.0.checked_sub(1)? as usize)? {
-        Multiname::QName { namespace, name } | Multiname::QNameA { namespace, name } => {
-            (*namespace, *name)
-        }
-        _ => return None,
-    };
-    let package = namespace_package(pool, namespace.0)?;
-    let name = pool_str(pool, name)?;
-    if package.is_empty() {
-        Some(name)
-    } else {
-        Some(format!("{package}.{name}"))
-    }
-}
-
-/// Bare member name of a multiname index (qualifier ignored).
-fn multiname_name(pool: &Pool, index: Name) -> Option<String> {
-    use swf::avm2::types::Multiname;
-    match pool.multinames.get(index.0.checked_sub(1)? as usize)? {
-        Multiname::QName { name, .. } | Multiname::QNameA { name, .. } => pool_str(pool, *name),
-        _ => None,
     }
 }

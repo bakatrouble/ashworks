@@ -117,6 +117,14 @@ pub struct CompilationUnit {
     /// Generated embed asset classes `(qualified name, source)` the driver
     /// compiles as extra units.
     pub embed_classes: Vec<(String, String)>,
+    /// MXML component table for attribute validation: `(class qname,
+    /// merged component view)` for every component tag in this document,
+    /// built in `parse1` when SWC definitions are seeded. Empty keeps the
+    /// unchecked lowering.
+    pub mxml_components: Vec<(String, flex_mxml::gen::ComponentInfo)>,
+    /// Definition names known at `parse1` (SWC seeds), for the component
+    /// existence half of validation.
+    pub mxml_known_defs: Vec<String>,
 }
 
 /// One `[Embed]` asset a unit declares: the synthetic class its variable is
@@ -165,6 +173,8 @@ impl CompilationUnit {
             assets: Vec::new(),
             embeds: Vec::new(),
             embed_classes: Vec::new(),
+            mxml_components: Vec::new(),
+            mxml_known_defs: Vec::new(),
         }
     }
 

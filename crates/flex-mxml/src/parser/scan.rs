@@ -234,6 +234,17 @@ fn push_text(toks: &mut Vec<Tok>, text: String) {
     }
 }
 
+/// 1-based line number of the last `<` at or before `end` (a tag's own
+/// open bracket: attribute values cannot contain a raw `<`, so the nearest
+/// one back from the event end opens this event's tag).
+fn tag_line(source: &str, end: usize) -> u32 {
+    let end = end.min(source.len());
+    let start = source[..end].rfind('<').unwrap_or(0);
+    u32::try_from(source[..start].matches('\n').count())
+        .unwrap_or(u32::MAX)
+        .saturating_add(1)
+}
+
 pub(crate) fn tokenize(source: &str) -> Result<Vec<Tok>, ParseError> {
     let mut reader = Reader::from_str(source);
     reader.config_mut().trim_text(false);
@@ -255,6 +266,8 @@ pub(crate) fn tokenize(source: &str) -> Result<Vec<Tok>, ParseError> {
         match reader.read_event_into(&mut buf) {
             Ok(Event::Start(e)) => {
                 let (prefix, local) = split_qualified(e.name().as_ref());
+                let end = usize::try_from(reader.buffer_position()).unwrap_or(usize::MAX);
+                let line = tag_line(source, end);
                 let mut scope = scopes.last().cloned().unwrap_or_default();
                 let (attrs, xmlns) = split_attributes(&e)?;
                 scope.extend(xmlns);
@@ -268,6 +281,7 @@ pub(crate) fn tokenize(source: &str) -> Result<Vec<Tok>, ParseError> {
                         prefix,
                         local,
                         namespace,
+                        line,
                     },
                     lang,
                     attrs,
@@ -275,6 +289,8 @@ pub(crate) fn tokenize(source: &str) -> Result<Vec<Tok>, ParseError> {
             }
             Ok(Event::Empty(e)) => {
                 let (prefix, local) = split_qualified(e.name().as_ref());
+                let end = usize::try_from(reader.buffer_position()).unwrap_or(usize::MAX);
+                let line = tag_line(source, end);
                 let scope = scopes.last().cloned().unwrap_or_default();
                 let (attrs, extra) = split_attributes(&e)?;
                 let namespace = if extra.is_empty() {
@@ -295,6 +311,7 @@ pub(crate) fn tokenize(source: &str) -> Result<Vec<Tok>, ParseError> {
                         prefix,
                         local,
                         namespace,
+                        line,
                     },
                     lang,
                     attrs,
