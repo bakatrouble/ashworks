@@ -214,3 +214,34 @@ fn nested_function_activation_slot_matches_reference() {
         "nested function activation slot differs from reference"
     );
 }
+
+/// Single-program emission (no sibling `namespace nsA;` unit indexed):
+/// an unknown member attribute still resolves as that user namespace
+/// (package-internal kind), matching the joint reference compile where
+/// the defining unit is present (`NSHelp`/`nsA` shape).
+#[test]
+fn user_ns_attr_falls_back_when_unindexed() {
+    use super::emitter_helpers::emit_src;
+    use abc::constant_pool::{Multiname, C_PACKAGE_INTERNAL_NS};
+    let src = "package {\npublic class NSHelp {\nnsA function getV():int { return 42; }\n}\n}\n";
+    let (bytes, _) = emit_src(src);
+    let file = AbcFile::decode(&bytes).expect("decode");
+    let pool = &file.pool;
+    let text =
+        |idx: u32| -> String { String::from_utf8_lossy(&pool.strings[idx as usize]).into_owned() };
+    let ns_text = |raw: u32| -> (u8, String) {
+        let (kind, name) = pool.namespaces[raw as usize];
+        (kind, text(name))
+    };
+    let found = pool.multinames.iter().any(|mn| match mn {
+        Multiname::QName { ns, name } if text(*name) == "getV" => {
+            ns_text(*ns) == (C_PACKAGE_INTERNAL_NS, "nsA".to_string())
+        }
+        _ => false,
+    });
+    assert!(
+        found,
+        "getV trait must carry the nsA package-internal namespace: {:?} {:?}",
+        pool.namespaces, pool.multinames
+    );
+}

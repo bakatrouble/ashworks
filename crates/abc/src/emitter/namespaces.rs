@@ -175,11 +175,16 @@ impl<'a> super::Emitter<'a> {
         self.pool.package_ns(pkg_uri)
     }
 
-    /// The user namespace named by a member attribute, if any.
+    /// The user namespace named by a member attribute, if any: a namespace
+    /// registered by indexing (`index_program`), else — for single-program
+    /// emission, where the defining sibling unit was never indexed — any
+    /// attribute that is not a known keyword (the parser only attaches
+    /// those as namespace qualifiers).
     pub(super) fn user_ns_attr(&self, attrs: &[String]) -> Option<String> {
         attrs
             .iter()
             .find(|a| self.user_namespaces.contains(a.as_str()))
+            .or_else(|| attrs.iter().find(|a| !is_keyword_attr(a)))
             .cloned()
     }
 
@@ -196,6 +201,27 @@ impl<'a> super::Emitter<'a> {
         }
         self.user_ns_attr(attrs)
     }
+}
+
+/// Whether an attribute string is a built-in keyword (never a user
+/// namespace name).
+fn is_keyword_attr(a: &str) -> bool {
+    matches!(
+        a,
+        "public"
+            | "private"
+            | "protected"
+            | "static_protected"
+            | "internal"
+            | "static"
+            | "final"
+            | "override"
+            | "dynamic"
+            | "native"
+            | "prototype"
+            | "get"
+            | "set"
+    )
 }
 
 /// Dotted qualified name (`pkg.Class`, or bare `Class`).
