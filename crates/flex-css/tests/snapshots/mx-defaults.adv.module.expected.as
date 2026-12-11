@@ -195,9 +195,9 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
-        style.mx_internal::setLocalStyle('backgroundColor', 0xFFFFFF);
+        style.mx_internal::setLocalStyle('backgroundColor', 0xffffff);
         keys.push("backgroundColor");
-        style.mx_internal::setLocalStyle('borderSkin', ClassReference("mx.skins.spark.BorderSkin"));
+        style.mx_internal::setLocalStyle('borderSkin', mx.skins.spark.BorderSkin);
         keys.push("borderSkin");
         style.mx_internal::setLocalStyle('borderStyle', "solid");
         keys.push("borderStyle");
@@ -234,13 +234,13 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
-        style.mx_internal::setLocalStyle('disabledSkin', ClassReference(null));
+        style.mx_internal::setLocalStyle('disabledSkin', null);
         keys.push("disabledSkin");
-        style.mx_internal::setLocalStyle('downSkin', ClassReference(null));
+        style.mx_internal::setLocalStyle('downSkin', null);
         keys.push("downSkin");
         style.mx_internal::setLocalStyle('horizontalGap', 2);
         keys.push("horizontalGap");
-        style.mx_internal::setLocalStyle('overSkin', ClassReference(null));
+        style.mx_internal::setLocalStyle('overSkin', null);
         keys.push("overSkin");
         style.mx_internal::setLocalStyle('paddingLeft', 5);
         keys.push("paddingLeft");
@@ -250,19 +250,19 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
         keys.push("paddingBottom");
         style.mx_internal::setLocalStyle('paddingTop', 0);
         keys.push("paddingTop");
-        style.mx_internal::setLocalStyle('selectedDisabledSkin', ClassReference(null));
+        style.mx_internal::setLocalStyle('selectedDisabledSkin', null);
         keys.push("selectedDisabledSkin");
-        style.mx_internal::setLocalStyle('selectedDownSkin', ClassReference(null));
+        style.mx_internal::setLocalStyle('selectedDownSkin', null);
         keys.push("selectedDownSkin");
-        style.mx_internal::setLocalStyle('selectedOverSkin', ClassReference(null));
+        style.mx_internal::setLocalStyle('selectedOverSkin', null);
         keys.push("selectedOverSkin");
-        style.mx_internal::setLocalStyle('selectedUpSkin', ClassReference(null));
+        style.mx_internal::setLocalStyle('selectedUpSkin', null);
         keys.push("selectedUpSkin");
-        style.mx_internal::setLocalStyle('skin', ClassReference("mx.skins.spark.AccordionHeaderSkin"));
+        style.mx_internal::setLocalStyle('skin', mx.skins.spark.AccordionHeaderSkin);
         keys.push("skin");
         style.mx_internal::setLocalStyle('textAlign', "start");
         keys.push("textAlign");
-        style.mx_internal::setLocalStyle('upSkin', ClassReference(null));
+        style.mx_internal::setLocalStyle('upSkin', null);
         keys.push("upSkin");
 
 
@@ -318,7 +318,7 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
-        style.mx_internal::setLocalStyle('backgroundColor', 0xFFFFFF);
+        style.mx_internal::setLocalStyle('backgroundColor', 0xffffff);
         keys.push("backgroundColor");
         style.mx_internal::setLocalStyle('horizontalAlign', "center");
         keys.push("horizontalAlign");
@@ -353,13 +353,13 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
-        style.mx_internal::setLocalStyle('borderSkin', ClassReference("mx.skins.halo.HaloBorder"));
+        style.mx_internal::setLocalStyle('borderSkin', mx.skins.halo.HaloBorder);
         keys.push("borderSkin");
         style.mx_internal::setLocalStyle('cornerRadius', 5);
         keys.push("cornerRadius");
         style.mx_internal::setLocalStyle('fillAlphas', [0, 0]);
         keys.push("fillAlphas");
-        style.mx_internal::setLocalStyle('fillColors', [0xFFFFFF, 0xFFFFFF]);
+        style.mx_internal::setLocalStyle('fillColors', [0xffffff, 0xffffff]);
         keys.push("fillColors");
         style.mx_internal::setLocalStyle('paddingBottom', 4);
         keys.push("paddingBottom");
@@ -402,9 +402,9 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
         keys.push("paddingRight");
         style.mx_internal::setLocalStyle('textAlign', "center");
         keys.push("textAlign");
-        style.mx_internal::setLocalStyle('skin', ClassReference("mx.skins.spark.ButtonSkin"));
+        style.mx_internal::setLocalStyle('skin', mx.skins.spark.ButtonSkin);
         keys.push("skin");
-        style.mx_internal::setLocalStyle('emphasizedSkin', ClassReference("mx.skins.spark.DefaultButtonSkin"));
+        style.mx_internal::setLocalStyle('emphasizedSkin', mx.skins.spark.DefaultButtonSkin);
         keys.push("emphasizedSkin");
         style.mx_internal::setLocalStyle('verticalGap', 2);
         keys.push("verticalGap");
@@ -472,7 +472,7 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
 
         style.mx_internal::setLocalStyle('focusRoundedCorners', "tl bl");
         keys.push("focusRoundedCorners");
-        style.mx_internal::setLocalStyle('skin', ClassReference("mx.skins.spark.ButtonBarFirstButtonSkin"));
+        style.mx_internal::setLocalStyle('skin', mx.skins.spark.ButtonBarFirstButtonSkin);
         keys.push("skin");
 
 
@@ -501,7 +501,7 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
 
         style.mx_internal::setLocalStyle('focusRoundedCorners', "tr br");
         keys.push("focusRoundedCorners");
-        style.mx_internal::setLocalStyle('skin', ClassReference("mx.skins.spark.ButtonBarLastButtonSkin"));
+        style.mx_internal::setLocalStyle('skin', mx.skins.spark.ButtonBarLastButtonSkin);
         keys.push("skin");
 
 
@@ -526,25 +526,25 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
-        style.mx_internal::setLocalStyle('disabledSkin', ClassReference(null));
+        style.mx_internal::setLocalStyle('disabledSkin', null);
         keys.push("disabledSkin");
-        style.mx_internal::setLocalStyle('downSkin', ClassReference(null));
+        style.mx_internal::setLocalStyle('downSkin', null);
         keys.push("downSkin");
         style.mx_internal::setLocalStyle('horizontalGap', 1);
         keys.push("horizontalGap");
-        style.mx_internal::setLocalStyle('overSkin', ClassReference(null));
+        style.mx_internal::setLocalStyle('overSkin', null);
         keys.push("overSkin");
-        style.mx_internal::setLocalStyle('selectedDisabledSkin', ClassReference(null));
+        style.mx_internal::setLocalStyle('selectedDisabledSkin', null);
         keys.push("selectedDisabledSkin");
-        style.mx_internal::setLocalStyle('selectedDownSkin', ClassReference(null));
+        style.mx_internal::setLocalStyle('selectedDownSkin', null);
         keys.push("selectedDownSkin");
-        style.mx_internal::setLocalStyle('selectedOverSkin', ClassReference(null));
+        style.mx_internal::setLocalStyle('selectedOverSkin', null);
         keys.push("selectedOverSkin");
-        style.mx_internal::setLocalStyle('selectedUpSkin', ClassReference(null));
+        style.mx_internal::setLocalStyle('selectedUpSkin', null);
         keys.push("selectedUpSkin");
-        style.mx_internal::setLocalStyle('skin', ClassReference("mx.skins.spark.ButtonBarMiddleButtonSkin"));
+        style.mx_internal::setLocalStyle('skin', mx.skins.spark.ButtonBarMiddleButtonSkin);
         keys.push("skin");
-        style.mx_internal::setLocalStyle('upSkin', ClassReference(null));
+        style.mx_internal::setLocalStyle('upSkin', null);
         keys.push("upSkin");
 
 
@@ -608,25 +608,25 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
-        style.mx_internal::setLocalStyle('disabledIcon', ClassReference(null));
+        style.mx_internal::setLocalStyle('disabledIcon', null);
         keys.push("disabledIcon");
-        style.mx_internal::setLocalStyle('disabledSkin', ClassReference(null));
+        style.mx_internal::setLocalStyle('disabledSkin', null);
         keys.push("disabledSkin");
-        style.mx_internal::setLocalStyle('downIcon', ClassReference(null));
+        style.mx_internal::setLocalStyle('downIcon', null);
         keys.push("downIcon");
-        style.mx_internal::setLocalStyle('downSkin', ClassReference(null));
+        style.mx_internal::setLocalStyle('downSkin', null);
         keys.push("downSkin");
         style.mx_internal::setLocalStyle('fontWeight', "normal");
         keys.push("fontWeight");
         style.mx_internal::setLocalStyle('horizontalGap', 3);
         keys.push("horizontalGap");
-        style.mx_internal::setLocalStyle('icon', ClassReference("mx.skins.spark.CheckBoxSkin"));
+        style.mx_internal::setLocalStyle('icon', mx.skins.spark.CheckBoxSkin);
         keys.push("icon");
         style.mx_internal::setLocalStyle('labelVerticalOffset', 1);
         keys.push("labelVerticalOffset");
-        style.mx_internal::setLocalStyle('overIcon', ClassReference(null));
+        style.mx_internal::setLocalStyle('overIcon', null);
         keys.push("overIcon");
-        style.mx_internal::setLocalStyle('overSkin', ClassReference(null));
+        style.mx_internal::setLocalStyle('overSkin', null);
         keys.push("overSkin");
         style.mx_internal::setLocalStyle('paddingBottom', -1);
         keys.push("paddingBottom");
@@ -636,29 +636,29 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
         keys.push("paddingRight");
         style.mx_internal::setLocalStyle('paddingTop', -1);
         keys.push("paddingTop");
-        style.mx_internal::setLocalStyle('selectedDisabledIcon', ClassReference(null));
+        style.mx_internal::setLocalStyle('selectedDisabledIcon', null);
         keys.push("selectedDisabledIcon");
-        style.mx_internal::setLocalStyle('selectedDisabledSkin', ClassReference(null));
+        style.mx_internal::setLocalStyle('selectedDisabledSkin', null);
         keys.push("selectedDisabledSkin");
-        style.mx_internal::setLocalStyle('selectedDownIcon', ClassReference(null));
+        style.mx_internal::setLocalStyle('selectedDownIcon', null);
         keys.push("selectedDownIcon");
-        style.mx_internal::setLocalStyle('selectedDownSkin', ClassReference(null));
+        style.mx_internal::setLocalStyle('selectedDownSkin', null);
         keys.push("selectedDownSkin");
-        style.mx_internal::setLocalStyle('selectedOverIcon', ClassReference(null));
+        style.mx_internal::setLocalStyle('selectedOverIcon', null);
         keys.push("selectedOverIcon");
-        style.mx_internal::setLocalStyle('selectedOverSkin', ClassReference(null));
+        style.mx_internal::setLocalStyle('selectedOverSkin', null);
         keys.push("selectedOverSkin");
-        style.mx_internal::setLocalStyle('selectedUpIcon', ClassReference(null));
+        style.mx_internal::setLocalStyle('selectedUpIcon', null);
         keys.push("selectedUpIcon");
-        style.mx_internal::setLocalStyle('selectedUpSkin', ClassReference(null));
+        style.mx_internal::setLocalStyle('selectedUpSkin', null);
         keys.push("selectedUpSkin");
-        style.mx_internal::setLocalStyle('skin', ClassReference(null));
+        style.mx_internal::setLocalStyle('skin', null);
         keys.push("skin");
         style.mx_internal::setLocalStyle('textAlign', "start");
         keys.push("textAlign");
-        style.mx_internal::setLocalStyle('upIcon', ClassReference(null));
+        style.mx_internal::setLocalStyle('upIcon', null);
         keys.push("upIcon");
-        style.mx_internal::setLocalStyle('upSkin', ClassReference(null));
+        style.mx_internal::setLocalStyle('upSkin', null);
         keys.push("upSkin");
 
 
@@ -685,7 +685,7 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
 
         style.mx_internal::setLocalStyle('fontSize', 11);
         keys.push("fontSize");
-        style.mx_internal::setLocalStyle('skin', ClassReference("mx.skins.spark.ColorPickerSkin"));
+        style.mx_internal::setLocalStyle('skin', mx.skins.spark.ColorPickerSkin);
         keys.push("skin");
         style.mx_internal::setLocalStyle('swatchBorderSize', 0);
         keys.push("swatchBorderSize");
@@ -714,7 +714,7 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
-        style.mx_internal::setLocalStyle('borderSkin', ClassReference("mx.skins.spark.BorderSkin"));
+        style.mx_internal::setLocalStyle('borderSkin', mx.skins.spark.BorderSkin);
         keys.push("borderSkin");
 
 
@@ -743,7 +743,7 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
         keys.push("arrowButtonWidth");
         style.mx_internal::setLocalStyle('dropdownStyleName', "comboDropdown");
         keys.push("dropdownStyleName");
-        style.mx_internal::setLocalStyle('editableSkin', ClassReference("mx.skins.spark.EditableComboBoxSkin"));
+        style.mx_internal::setLocalStyle('editableSkin', mx.skins.spark.EditableComboBoxSkin);
         keys.push("editableSkin");
         style.mx_internal::setLocalStyle('leading', 0);
         keys.push("leading");
@@ -755,7 +755,7 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
         keys.push("paddingRight");
         style.mx_internal::setLocalStyle('paddingTop', -1);
         keys.push("paddingTop");
-        style.mx_internal::setLocalStyle('skin', ClassReference("mx.skins.spark.ComboBoxSkin"));
+        style.mx_internal::setLocalStyle('skin', mx.skins.spark.ComboBoxSkin);
         keys.push("skin");
 
 
@@ -813,7 +813,7 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
-        style.mx_internal::setLocalStyle('borderSkin', ClassReference("mx.skins.spark.ContainerBorderSkin"));
+        style.mx_internal::setLocalStyle('borderSkin', mx.skins.spark.ContainerBorderSkin);
         keys.push("borderSkin");
         style.mx_internal::setLocalStyle('borderStyle', "none");
         keys.push("borderStyle");
@@ -879,19 +879,19 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
-        style.mx_internal::setLocalStyle('alternatingItemColors', [0xEFF3FA, 0xFFFFFF]);
+        style.mx_internal::setLocalStyle('alternatingItemColors', [0xeff3fa, 0xffffff]);
         keys.push("alternatingItemColors");
-        style.mx_internal::setLocalStyle('columnDropIndicatorSkin', ClassReference("mx.skins.halo.DataGridColumnDropIndicator"));
+        style.mx_internal::setLocalStyle('columnDropIndicatorSkin', mx.skins.halo.DataGridColumnDropIndicator);
         keys.push("columnDropIndicatorSkin");
-        style.mx_internal::setLocalStyle('columnResizeSkin', ClassReference("mx.skins.halo.DataGridColumnResizeSkin"));
+        style.mx_internal::setLocalStyle('columnResizeSkin', mx.skins.halo.DataGridColumnResizeSkin);
         keys.push("columnResizeSkin");
         style.mx_internal::setLocalStyle('headerDragProxyStyleName', "headerDragProxyStyle");
         keys.push("headerDragProxyStyleName");
-        style.mx_internal::setLocalStyle('headerBackgroundSkin', ClassReference("mx.skins.spark.DataGridHeaderBackgroundSkin"));
+        style.mx_internal::setLocalStyle('headerBackgroundSkin', mx.skins.spark.DataGridHeaderBackgroundSkin);
         keys.push("headerBackgroundSkin");
-        style.mx_internal::setLocalStyle('headerSeparatorSkin', ClassReference("mx.skins.spark.DataGridHeaderSeparatorSkin"));
+        style.mx_internal::setLocalStyle('headerSeparatorSkin', mx.skins.spark.DataGridHeaderSeparatorSkin);
         keys.push("headerSeparatorSkin");
-        style.mx_internal::setLocalStyle('sortArrowSkin', ClassReference("mx.skins.spark.DataGridSortArrow"));
+        style.mx_internal::setLocalStyle('sortArrowSkin', mx.skins.spark.DataGridSortArrow);
         keys.push("sortArrowSkin");
         style.mx_internal::setLocalStyle('stretchCursor', Embed(source = "Assets.swf", symbol = "cursorStretch"));
         keys.push("stretchCursor");
@@ -945,25 +945,25 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
-        style.mx_internal::setLocalStyle('borderSkin', ClassReference("mx.skins.spark.BorderSkin"));
+        style.mx_internal::setLocalStyle('borderSkin', mx.skins.spark.BorderSkin);
         keys.push("borderSkin");
         style.mx_internal::setLocalStyle('cornerRadius', 0);
         keys.push("cornerRadius");
-        style.mx_internal::setLocalStyle('nextMonthSkin', ClassReference("mx.skins.spark.DateChooserNextMonthSkin"));
+        style.mx_internal::setLocalStyle('nextMonthSkin', mx.skins.spark.DateChooserNextMonthSkin);
         keys.push("nextMonthSkin");
-        style.mx_internal::setLocalStyle('nextYearSkin', ClassReference("mx.skins.spark.DateChooserNextYearSkin"));
+        style.mx_internal::setLocalStyle('nextYearSkin', mx.skins.spark.DateChooserNextYearSkin);
         keys.push("nextYearSkin");
-        style.mx_internal::setLocalStyle('prevMonthSkin', ClassReference("mx.skins.spark.DateChooserPrevMonthSkin"));
+        style.mx_internal::setLocalStyle('prevMonthSkin', mx.skins.spark.DateChooserPrevMonthSkin);
         keys.push("prevMonthSkin");
-        style.mx_internal::setLocalStyle('prevYearSkin', ClassReference("mx.skins.spark.DateChooserPrevYearSkin"));
+        style.mx_internal::setLocalStyle('prevYearSkin', mx.skins.spark.DateChooserPrevYearSkin);
         keys.push("prevYearSkin");
-        style.mx_internal::setLocalStyle('rollOverIndicatorSkin', ClassReference("mx.skins.spark.DateChooserRollOverIndicatorSkin"));
+        style.mx_internal::setLocalStyle('rollOverIndicatorSkin', mx.skins.spark.DateChooserRollOverIndicatorSkin);
         keys.push("rollOverIndicatorSkin");
-        style.mx_internal::setLocalStyle('selectionIndicatorSkin', ClassReference("mx.skins.spark.DateChooserSelectionIndicatorSkin"));
+        style.mx_internal::setLocalStyle('selectionIndicatorSkin', mx.skins.spark.DateChooserSelectionIndicatorSkin);
         keys.push("selectionIndicatorSkin");
-        style.mx_internal::setLocalStyle('todayIndicatorSkin', ClassReference("mx.skins.spark.DateChooserTodayIndicatorSkin"));
+        style.mx_internal::setLocalStyle('todayIndicatorSkin', mx.skins.spark.DateChooserTodayIndicatorSkin);
         keys.push("todayIndicatorSkin");
-        style.mx_internal::setLocalStyle('todayColor', 0xC6D0DB);
+        style.mx_internal::setLocalStyle('todayColor', 0xc6d0db);
         keys.push("todayColor");
         style.mx_internal::setLocalStyle('todayStyleName', "todayStyle");
         keys.push("todayStyleName");
@@ -1029,7 +1029,7 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
-        style.mx_internal::setLocalStyle('backgroundColor', 0xFFFFFF);
+        style.mx_internal::setLocalStyle('backgroundColor', 0xffffff);
         keys.push("backgroundColor");
         style.mx_internal::setLocalStyle('borderThickness', 1);
         keys.push("borderThickness");
@@ -1060,11 +1060,11 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
-        style.mx_internal::setLocalStyle('borderColor', 0xCE2929);
+        style.mx_internal::setLocalStyle('borderColor', 0xce2929);
         keys.push("borderColor");
         style.mx_internal::setLocalStyle('borderStyle', "errorTipRight");
         keys.push("borderStyle");
-        style.mx_internal::setLocalStyle('color', 0xFFFFFF);
+        style.mx_internal::setLocalStyle('color', 0xffffff);
         keys.push("color");
         style.mx_internal::setLocalStyle('fontSize', 10);
         keys.push("fontSize");
@@ -1132,25 +1132,25 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
-        style.mx_internal::setLocalStyle('backgroundColor', 0xFFFFFF);
+        style.mx_internal::setLocalStyle('backgroundColor', 0xffffff);
         keys.push("backgroundColor");
         style.mx_internal::setLocalStyle('borderCapColor', 0x919999);
         keys.push("borderCapColor");
-        style.mx_internal::setLocalStyle('borderColor', 0xD5DDDD);
+        style.mx_internal::setLocalStyle('borderColor', 0xd5dddd);
         keys.push("borderColor");
         style.mx_internal::setLocalStyle('borderStyle', "inset");
         keys.push("borderStyle");
-        style.mx_internal::setLocalStyle('buttonColor', 0x6F7777);
+        style.mx_internal::setLocalStyle('buttonColor', 0x6f7777);
         keys.push("buttonColor");
-        style.mx_internal::setLocalStyle('highlightColor', 0xC4CCCC);
+        style.mx_internal::setLocalStyle('highlightColor', 0xc4cccc);
         keys.push("highlightColor");
         style.mx_internal::setLocalStyle('paddingLeft', 5);
         keys.push("paddingLeft");
         style.mx_internal::setLocalStyle('paddingRight', 5);
         keys.push("paddingRight");
-        style.mx_internal::setLocalStyle('shadowCapColor', 0xD5DDDD);
+        style.mx_internal::setLocalStyle('shadowCapColor', 0xd5dddd);
         keys.push("shadowCapColor");
-        style.mx_internal::setLocalStyle('shadowColor', 0xD5DDDD);
+        style.mx_internal::setLocalStyle('shadowColor', 0xd5dddd);
         keys.push("shadowColor");
 
 
@@ -1291,7 +1291,7 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
         keys.push("dividerAffordance");
         style.mx_internal::setLocalStyle('dividerAlpha', 0.75);
         keys.push("dividerAlpha");
-        style.mx_internal::setLocalStyle('dividerColor', 0x6F7777);
+        style.mx_internal::setLocalStyle('dividerColor', 0x6f7777);
         keys.push("dividerColor");
         style.mx_internal::setLocalStyle('dividerSkin', Embed(source = "Assets.swf", symbol = "mx.skins.BoxDividerSkin"));
         keys.push("dividerSkin");
@@ -1330,7 +1330,7 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
 
         style.mx_internal::setLocalStyle('copyCursor', Embed(source = "Assets.swf", symbol = "mx.skins.cursor.DragCopy"));
         keys.push("copyCursor");
-        style.mx_internal::setLocalStyle('defaultDragImageSkin', ClassReference("mx.skins.halo.DefaultDragImage"));
+        style.mx_internal::setLocalStyle('defaultDragImageSkin', mx.skins.halo.DefaultDragImage);
         keys.push("defaultDragImageSkin");
         style.mx_internal::setLocalStyle('linkCursor', Embed(source = "Assets.swf", symbol = "mx.skins.cursor.DragLink"));
         keys.push("linkCursor");
@@ -1475,7 +1475,7 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
         keys.push("dividerAffordance");
         style.mx_internal::setLocalStyle('dividerAlpha', 0.75);
         keys.push("dividerAlpha");
-        style.mx_internal::setLocalStyle('dividerColor', 0x6F7777);
+        style.mx_internal::setLocalStyle('dividerColor', 0x6f7777);
         keys.push("dividerColor");
         style.mx_internal::setLocalStyle('dividerSkin', Embed(source = "Assets.swf", symbol = "mx.skins.BoxDividerSkin"));
         keys.push("dividerSkin");
@@ -1537,7 +1537,7 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
-        style.mx_internal::setLocalStyle('strokeColor', 0xC4CCCC);
+        style.mx_internal::setLocalStyle('strokeColor', 0xc4cccc);
         keys.push("strokeColor");
         style.mx_internal::setLocalStyle('strokeWidth', 2);
         keys.push("strokeWidth");
@@ -1616,27 +1616,27 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
-        style.mx_internal::setLocalStyle('disabledSkin', ClassReference(null));
+        style.mx_internal::setLocalStyle('disabledSkin', null);
         keys.push("disabledSkin");
-        style.mx_internal::setLocalStyle('downSkin', ClassReference(null));
+        style.mx_internal::setLocalStyle('downSkin', null);
         keys.push("downSkin");
-        style.mx_internal::setLocalStyle('overSkin', ClassReference(null));
+        style.mx_internal::setLocalStyle('overSkin', null);
         keys.push("overSkin");
         style.mx_internal::setLocalStyle('paddingLeft', 7);
         keys.push("paddingLeft");
         style.mx_internal::setLocalStyle('paddingRight', 7);
         keys.push("paddingRight");
-        style.mx_internal::setLocalStyle('selectedDisabledSkin', ClassReference(null));
+        style.mx_internal::setLocalStyle('selectedDisabledSkin', null);
         keys.push("selectedDisabledSkin");
-        style.mx_internal::setLocalStyle('selectedDownSkin', ClassReference(null));
+        style.mx_internal::setLocalStyle('selectedDownSkin', null);
         keys.push("selectedDownSkin");
-        style.mx_internal::setLocalStyle('selectedOverSkin', ClassReference(null));
+        style.mx_internal::setLocalStyle('selectedOverSkin', null);
         keys.push("selectedOverSkin");
-        style.mx_internal::setLocalStyle('selectedUpSkin', ClassReference(null));
+        style.mx_internal::setLocalStyle('selectedUpSkin', null);
         keys.push("selectedUpSkin");
-        style.mx_internal::setLocalStyle('skin', ClassReference("mx.skins.spark.LinkButtonSkin"));
+        style.mx_internal::setLocalStyle('skin', mx.skins.spark.LinkButtonSkin);
         keys.push("skin");
-        style.mx_internal::setLocalStyle('upSkin', ClassReference(null));
+        style.mx_internal::setLocalStyle('upSkin', null);
         keys.push("upSkin");
 
 
@@ -1706,9 +1706,9 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
         keys.push("paddingRight");
         style.mx_internal::setLocalStyle('paddingTop', 2);
         keys.push("paddingTop");
-        style.mx_internal::setLocalStyle('separatorColor', 0xC4CCCC);
+        style.mx_internal::setLocalStyle('separatorColor', 0xc4cccc);
         keys.push("separatorColor");
-        style.mx_internal::setLocalStyle('separatorSkin', ClassReference("mx.skins.halo.LinkSeparator"));
+        style.mx_internal::setLocalStyle('separatorSkin', mx.skins.halo.LinkSeparator);
         keys.push("separatorSkin");
         style.mx_internal::setLocalStyle('separatorWidth', 1);
         keys.push("separatorWidth");
@@ -1741,7 +1741,7 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
         keys.push("borderStyle");
         style.mx_internal::setLocalStyle('_creationPolicy', "auto");
         keys.push("_creationPolicy");
-        style.mx_internal::setLocalStyle('dropIndicatorSkin', ClassReference("mx.skins.halo.ListDropIndicator"));
+        style.mx_internal::setLocalStyle('dropIndicatorSkin', mx.skins.halo.ListDropIndicator);
         keys.push("dropIndicatorSkin");
         style.mx_internal::setLocalStyle('paddingBottom', 2);
         keys.push("paddingBottom");
@@ -1776,15 +1776,15 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
 
         style.mx_internal::setLocalStyle('borderStyle', "menuBorder");
         keys.push("borderStyle");
-        style.mx_internal::setLocalStyle('branchDisabledIcon', ClassReference("mx.skins.spark.MenuArrowDisabled"));
+        style.mx_internal::setLocalStyle('branchDisabledIcon', mx.skins.spark.MenuArrowDisabled);
         keys.push("branchDisabledIcon");
-        style.mx_internal::setLocalStyle('branchIcon', ClassReference("mx.skins.spark.MenuArrow"));
+        style.mx_internal::setLocalStyle('branchIcon', mx.skins.spark.MenuArrow);
         keys.push("branchIcon");
-        style.mx_internal::setLocalStyle('checkDisabledIcon', ClassReference("mx.skins.spark.MenuCheckDisabled"));
+        style.mx_internal::setLocalStyle('checkDisabledIcon', mx.skins.spark.MenuCheckDisabled);
         keys.push("checkDisabledIcon");
-        style.mx_internal::setLocalStyle('checkIcon', ClassReference("mx.skins.spark.MenuCheck"));
+        style.mx_internal::setLocalStyle('checkIcon', mx.skins.spark.MenuCheck);
         keys.push("checkIcon");
-        style.mx_internal::setLocalStyle('dropIndicatorSkin', ClassReference("mx.skins.halo.ListDropIndicator"));
+        style.mx_internal::setLocalStyle('dropIndicatorSkin', mx.skins.halo.ListDropIndicator);
         keys.push("dropIndicatorSkin");
         style.mx_internal::setLocalStyle('horizontalGap', 6);
         keys.push("horizontalGap");
@@ -1800,11 +1800,11 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
         keys.push("paddingRight");
         style.mx_internal::setLocalStyle('paddingTop', 1);
         keys.push("paddingTop");
-        style.mx_internal::setLocalStyle('radioDisabledIcon', ClassReference("mx.skins.spark.MenuRadioDisabled"));
+        style.mx_internal::setLocalStyle('radioDisabledIcon', mx.skins.spark.MenuRadioDisabled);
         keys.push("radioDisabledIcon");
-        style.mx_internal::setLocalStyle('radioIcon', ClassReference("mx.skins.spark.MenuRadio"));
+        style.mx_internal::setLocalStyle('radioIcon', mx.skins.spark.MenuRadio);
         keys.push("radioIcon");
-        style.mx_internal::setLocalStyle('separatorSkin', ClassReference("mx.skins.spark.MenuSeparatorSkin"));
+        style.mx_internal::setLocalStyle('separatorSkin', mx.skins.spark.MenuSeparatorSkin);
         keys.push("separatorSkin");
         style.mx_internal::setLocalStyle('verticalAlign', "middle");
         keys.push("verticalAlign");
@@ -1860,9 +1860,9 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
-        style.mx_internal::setLocalStyle('backgroundSkin', ClassReference("mx.skins.spark.ButtonSkin"));
+        style.mx_internal::setLocalStyle('backgroundSkin', mx.skins.spark.ButtonSkin);
         keys.push("backgroundSkin");
-        style.mx_internal::setLocalStyle('itemSkin', ClassReference("mx.skins.spark.MenuItemSkin"));
+        style.mx_internal::setLocalStyle('itemSkin', mx.skins.spark.MenuItemSkin);
         keys.push("itemSkin");
 
 
@@ -1887,7 +1887,7 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
-        style.mx_internal::setLocalStyle('borderSkin', ClassReference("mx.skins.spark.BorderSkin"));
+        style.mx_internal::setLocalStyle('borderSkin', mx.skins.spark.BorderSkin);
         keys.push("borderSkin");
 
 
@@ -1912,11 +1912,11 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
-        style.mx_internal::setLocalStyle('downArrowSkin', ClassReference("mx.skins.spark.StepperDecrButtonSkin"));
+        style.mx_internal::setLocalStyle('downArrowSkin', mx.skins.spark.StepperDecrButtonSkin);
         keys.push("downArrowSkin");
         style.mx_internal::setLocalStyle('focusRoundedCorners', "tr br");
         keys.push("focusRoundedCorners");
-        style.mx_internal::setLocalStyle('upArrowSkin', ClassReference("mx.skins.spark.StepperIncrButtonSkin"));
+        style.mx_internal::setLocalStyle('upArrowSkin', mx.skins.spark.StepperIncrButtonSkin);
         keys.push("upArrowSkin");
 
 
@@ -1941,13 +1941,13 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
-        style.mx_internal::setLocalStyle('backgroundColor', 0xFFFFFF);
+        style.mx_internal::setLocalStyle('backgroundColor', 0xffffff);
         keys.push("backgroundColor");
         style.mx_internal::setLocalStyle('borderAlpha', 0.5);
         keys.push("borderAlpha");
         style.mx_internal::setLocalStyle('borderColor', 0);
         keys.push("borderColor");
-        style.mx_internal::setLocalStyle('borderSkin', ClassReference("mx.skins.spark.PanelBorderSkin"));
+        style.mx_internal::setLocalStyle('borderSkin', mx.skins.spark.PanelBorderSkin);
         keys.push("borderSkin");
         style.mx_internal::setLocalStyle('borderStyle', "default");
         keys.push("borderStyle");
@@ -1967,7 +1967,7 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
         keys.push("resizeStartEffect");
         style.mx_internal::setLocalStyle('statusStyleName', "windowStatus");
         keys.push("statusStyleName");
-        style.mx_internal::setLocalStyle('titleBackgroundSkin', ClassReference("mx.core.UIComponent"));
+        style.mx_internal::setLocalStyle('titleBackgroundSkin', mx.core.UIComponent);
         keys.push("titleBackgroundSkin");
         style.mx_internal::setLocalStyle('titleStyleName', "windowStyles");
         keys.push("titleStyleName");
@@ -2012,11 +2012,11 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
         keys.push("paddingLeft");
         style.mx_internal::setLocalStyle('paddingRight', 3);
         keys.push("paddingRight");
-        style.mx_internal::setLocalStyle('popUpIcon', ClassReference("mx.skins.halo.PopUpIcon"));
+        style.mx_internal::setLocalStyle('popUpIcon', mx.skins.halo.PopUpIcon);
         keys.push("popUpIcon");
         style.mx_internal::setLocalStyle('popUpGap', 0);
         keys.push("popUpGap");
-        style.mx_internal::setLocalStyle('skin', ClassReference("mx.skins.spark.PopUpButtonSkin"));
+        style.mx_internal::setLocalStyle('skin', mx.skins.spark.PopUpButtonSkin);
         keys.push("skin");
 
 
@@ -2043,7 +2043,7 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
 
         style.mx_internal::setLocalStyle('popUpStyleName', "popUpMenu");
         keys.push("popUpStyleName");
-        style.mx_internal::setLocalStyle('popUpIcon', ClassReference("mx.skins.halo.PopUpMenuIcon"));
+        style.mx_internal::setLocalStyle('popUpIcon', mx.skins.halo.PopUpMenuIcon);
         keys.push("popUpIcon");
 
 
@@ -2068,11 +2068,11 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
-        style.mx_internal::setLocalStyle('alternatingItemColors', [0xFFFFFF, 0xFFFFFF]);
+        style.mx_internal::setLocalStyle('alternatingItemColors', [0xffffff, 0xffffff]);
         keys.push("alternatingItemColors");
         style.mx_internal::setLocalStyle('borderColor', 0);
         keys.push("borderColor");
-        style.mx_internal::setLocalStyle('headerSeparatorSkin', ClassReference("mx.skins.halo.DataGridHeaderSeparator"));
+        style.mx_internal::setLocalStyle('headerSeparatorSkin', mx.skins.halo.DataGridHeaderSeparator);
         keys.push("headerSeparatorSkin");
         style.mx_internal::setLocalStyle('headerStyleName', "dataGridStyles");
         keys.push("headerStyleName");
@@ -2080,7 +2080,7 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
         keys.push("horizontalGridLineColor");
         style.mx_internal::setLocalStyle('horizontalGridLines', true);
         keys.push("horizontalGridLines");
-        style.mx_internal::setLocalStyle('sortArrowSkin', ClassReference("mx.skins.spark.DataGridSortArrow"));
+        style.mx_internal::setLocalStyle('sortArrowSkin', mx.skins.spark.DataGridSortArrow);
         keys.push("sortArrowSkin");
         style.mx_internal::setLocalStyle('stretchCursor', Embed(source = "Assets.swf", symbol = "cursorStretch"));
         keys.push("stretchCursor");
@@ -2109,19 +2109,19 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
-        style.mx_internal::setLocalStyle('barSkin', ClassReference("mx.skins.spark.ProgressBarSkin"));
+        style.mx_internal::setLocalStyle('barSkin', mx.skins.spark.ProgressBarSkin);
         keys.push("barSkin");
         style.mx_internal::setLocalStyle('fontWeight', "bold");
         keys.push("fontWeight");
         style.mx_internal::setLocalStyle('indeterminateMoveInterval', 14);
         keys.push("indeterminateMoveInterval");
-        style.mx_internal::setLocalStyle('indeterminateSkin', ClassReference("mx.skins.spark.ProgressIndeterminateSkin"));
+        style.mx_internal::setLocalStyle('indeterminateSkin', mx.skins.spark.ProgressIndeterminateSkin);
         keys.push("indeterminateSkin");
         style.mx_internal::setLocalStyle('leading', 0);
         keys.push("leading");
-        style.mx_internal::setLocalStyle('maskSkin', ClassReference("mx.skins.spark.ProgressMaskSkin"));
+        style.mx_internal::setLocalStyle('maskSkin', mx.skins.spark.ProgressMaskSkin);
         keys.push("maskSkin");
-        style.mx_internal::setLocalStyle('trackSkin', ClassReference("mx.skins.spark.ProgressBarTrackSkin"));
+        style.mx_internal::setLocalStyle('trackSkin', mx.skins.spark.ProgressBarTrackSkin);
         keys.push("trackSkin");
 
 
@@ -2146,25 +2146,25 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
-        style.mx_internal::setLocalStyle('disabledIcon', ClassReference(null));
+        style.mx_internal::setLocalStyle('disabledIcon', null);
         keys.push("disabledIcon");
-        style.mx_internal::setLocalStyle('disabledSkin', ClassReference(null));
+        style.mx_internal::setLocalStyle('disabledSkin', null);
         keys.push("disabledSkin");
-        style.mx_internal::setLocalStyle('downIcon', ClassReference(null));
+        style.mx_internal::setLocalStyle('downIcon', null);
         keys.push("downIcon");
-        style.mx_internal::setLocalStyle('downSkin', ClassReference(null));
+        style.mx_internal::setLocalStyle('downSkin', null);
         keys.push("downSkin");
         style.mx_internal::setLocalStyle('fontWeight', "normal");
         keys.push("fontWeight");
         style.mx_internal::setLocalStyle('horizontalGap', 3);
         keys.push("horizontalGap");
-        style.mx_internal::setLocalStyle('icon', ClassReference("mx.skins.spark.RadioButtonSkin"));
+        style.mx_internal::setLocalStyle('icon', mx.skins.spark.RadioButtonSkin);
         keys.push("icon");
         style.mx_internal::setLocalStyle('labelVerticalOffset', 1);
         keys.push("labelVerticalOffset");
-        style.mx_internal::setLocalStyle('overIcon', ClassReference(null));
+        style.mx_internal::setLocalStyle('overIcon', null);
         keys.push("overIcon");
-        style.mx_internal::setLocalStyle('overSkin', ClassReference(null));
+        style.mx_internal::setLocalStyle('overSkin', null);
         keys.push("overSkin");
         style.mx_internal::setLocalStyle('paddingBottom', -1);
         keys.push("paddingBottom");
@@ -2174,29 +2174,29 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
         keys.push("paddingRight");
         style.mx_internal::setLocalStyle('paddingTop', -1);
         keys.push("paddingTop");
-        style.mx_internal::setLocalStyle('selectedDisabledIcon', ClassReference(null));
+        style.mx_internal::setLocalStyle('selectedDisabledIcon', null);
         keys.push("selectedDisabledIcon");
-        style.mx_internal::setLocalStyle('selectedDisabledSkin', ClassReference(null));
+        style.mx_internal::setLocalStyle('selectedDisabledSkin', null);
         keys.push("selectedDisabledSkin");
-        style.mx_internal::setLocalStyle('selectedDownIcon', ClassReference(null));
+        style.mx_internal::setLocalStyle('selectedDownIcon', null);
         keys.push("selectedDownIcon");
-        style.mx_internal::setLocalStyle('selectedDownSkin', ClassReference(null));
+        style.mx_internal::setLocalStyle('selectedDownSkin', null);
         keys.push("selectedDownSkin");
-        style.mx_internal::setLocalStyle('selectedOverIcon', ClassReference(null));
+        style.mx_internal::setLocalStyle('selectedOverIcon', null);
         keys.push("selectedOverIcon");
-        style.mx_internal::setLocalStyle('selectedOverSkin', ClassReference(null));
+        style.mx_internal::setLocalStyle('selectedOverSkin', null);
         keys.push("selectedOverSkin");
-        style.mx_internal::setLocalStyle('selectedUpIcon', ClassReference(null));
+        style.mx_internal::setLocalStyle('selectedUpIcon', null);
         keys.push("selectedUpIcon");
-        style.mx_internal::setLocalStyle('selectedUpSkin', ClassReference(null));
+        style.mx_internal::setLocalStyle('selectedUpSkin', null);
         keys.push("selectedUpSkin");
-        style.mx_internal::setLocalStyle('skin', ClassReference(null));
+        style.mx_internal::setLocalStyle('skin', null);
         keys.push("skin");
         style.mx_internal::setLocalStyle('textAlign', "start");
         keys.push("textAlign");
-        style.mx_internal::setLocalStyle('upIcon', ClassReference(null));
+        style.mx_internal::setLocalStyle('upIcon', null);
         keys.push("upIcon");
-        style.mx_internal::setLocalStyle('upSkin', ClassReference(null));
+        style.mx_internal::setLocalStyle('upSkin', null);
         keys.push("upSkin");
 
 
@@ -2300,7 +2300,7 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
-        style.mx_internal::setLocalStyle('downArrowSkin', ClassReference("mx.skins.spark.ScrollBarDownButtonSkin"));
+        style.mx_internal::setLocalStyle('downArrowSkin', mx.skins.spark.ScrollBarDownButtonSkin);
         keys.push("downArrowSkin");
         style.mx_internal::setLocalStyle('paddingBottom', 0);
         keys.push("paddingBottom");
@@ -2312,11 +2312,11 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
         keys.push("paddingTop");
         style.mx_internal::setLocalStyle('thumbOffset', 0);
         keys.push("thumbOffset");
-        style.mx_internal::setLocalStyle('thumbSkin', ClassReference("mx.skins.spark.ScrollBarThumbSkin"));
+        style.mx_internal::setLocalStyle('thumbSkin', mx.skins.spark.ScrollBarThumbSkin);
         keys.push("thumbSkin");
-        style.mx_internal::setLocalStyle('trackSkin', ClassReference("mx.skins.spark.ScrollBarTrackSkin"));
+        style.mx_internal::setLocalStyle('trackSkin', mx.skins.spark.ScrollBarTrackSkin);
         keys.push("trackSkin");
-        style.mx_internal::setLocalStyle('upArrowSkin', ClassReference("mx.skins.spark.ScrollBarUpButtonSkin"));
+        style.mx_internal::setLocalStyle('upArrowSkin', mx.skins.spark.ScrollBarUpButtonSkin);
         keys.push("upArrowSkin");
 
 
@@ -2341,7 +2341,7 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
-        style.mx_internal::setLocalStyle('borderSkin', ClassReference("mx.skins.spark.BorderSkin"));
+        style.mx_internal::setLocalStyle('borderSkin', mx.skins.spark.BorderSkin);
         keys.push("borderSkin");
         style.mx_internal::setLocalStyle('focusRoundedCorners', " ");
         keys.push("focusRoundedCorners");
@@ -2380,17 +2380,17 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
         keys.push("slideDuration");
         style.mx_internal::setLocalStyle('thumbOffset', 0);
         keys.push("thumbOffset");
-        style.mx_internal::setLocalStyle('thumbSkin', ClassReference("mx.skins.spark.SliderThumbSkin"));
+        style.mx_internal::setLocalStyle('thumbSkin', mx.skins.spark.SliderThumbSkin);
         keys.push("thumbSkin");
-        style.mx_internal::setLocalStyle('tickColor', 0x6F7777);
+        style.mx_internal::setLocalStyle('tickColor', 0x6f7777);
         keys.push("tickColor");
         style.mx_internal::setLocalStyle('tickOffset', -6);
         keys.push("tickOffset");
         style.mx_internal::setLocalStyle('tickThickness', 1);
         keys.push("tickThickness");
-        style.mx_internal::setLocalStyle('trackHighlightSkin', ClassReference("mx.skins.spark.SliderTrackHighlightSkin"));
+        style.mx_internal::setLocalStyle('trackHighlightSkin', mx.skins.spark.SliderTrackHighlightSkin);
         keys.push("trackHighlightSkin");
-        style.mx_internal::setLocalStyle('trackSkin', ClassReference("mx.skins.spark.SliderTrackSkin"));
+        style.mx_internal::setLocalStyle('trackSkin', mx.skins.spark.SliderTrackSkin);
         keys.push("trackSkin");
 
 
@@ -2415,15 +2415,15 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
-        style.mx_internal::setLocalStyle('backgroundColor', 0xE5E6E7);
+        style.mx_internal::setLocalStyle('backgroundColor', 0xe5e6e7);
         keys.push("backgroundColor");
-        style.mx_internal::setLocalStyle('borderColor', 0xA5A9AE);
+        style.mx_internal::setLocalStyle('borderColor', 0xa5a9ae);
         keys.push("borderColor");
         style.mx_internal::setLocalStyle('columnCount', 20);
         keys.push("columnCount");
         style.mx_internal::setLocalStyle('fontSize', 11);
         keys.push("fontSize");
-        style.mx_internal::setLocalStyle('highlightColor', 0xFFFFFF);
+        style.mx_internal::setLocalStyle('highlightColor', 0xffffff);
         keys.push("highlightColor");
         style.mx_internal::setLocalStyle('horizontalGap', 0);
         keys.push("horizontalGap");
@@ -2439,7 +2439,7 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
         keys.push("previewHeight");
         style.mx_internal::setLocalStyle('previewWidth', 45);
         keys.push("previewWidth");
-        style.mx_internal::setLocalStyle('shadowColor', 0x4D555E);
+        style.mx_internal::setLocalStyle('shadowColor', 0x4d555e);
         keys.push("shadowColor");
         style.mx_internal::setLocalStyle('swatchBorderColor', 0x000000);
         keys.push("swatchBorderColor");
@@ -2451,7 +2451,7 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
         keys.push("swatchGridBorderSize");
         style.mx_internal::setLocalStyle('swatchHeight', 12);
         keys.push("swatchHeight");
-        style.mx_internal::setLocalStyle('swatchHighlightColor', 0xFFFFFF);
+        style.mx_internal::setLocalStyle('swatchHighlightColor', 0xffffff);
         keys.push("swatchHighlightColor");
         style.mx_internal::setLocalStyle('swatchHighlightSize', 1);
         keys.push("swatchHighlightSize");
@@ -2486,7 +2486,7 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
-        style.mx_internal::setLocalStyle('brokenImageBorderSkin', ClassReference("mx.skins.halo.BrokenImageBorderSkin"));
+        style.mx_internal::setLocalStyle('brokenImageBorderSkin', mx.skins.halo.BrokenImageBorderSkin);
         keys.push("brokenImageBorderSkin");
         style.mx_internal::setLocalStyle('brokenImageSkin', Embed(source = "Assets.swf", symbol = "__brokenImage"));
         keys.push("brokenImageSkin");
@@ -2513,27 +2513,27 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
-        style.mx_internal::setLocalStyle('disabledSkin', ClassReference(null));
+        style.mx_internal::setLocalStyle('disabledSkin', null);
         keys.push("disabledSkin");
-        style.mx_internal::setLocalStyle('downSkin', ClassReference(null));
+        style.mx_internal::setLocalStyle('downSkin', null);
         keys.push("downSkin");
-        style.mx_internal::setLocalStyle('overSkin', ClassReference(null));
+        style.mx_internal::setLocalStyle('overSkin', null);
         keys.push("overSkin");
         style.mx_internal::setLocalStyle('paddingBottom', 1);
         keys.push("paddingBottom");
         style.mx_internal::setLocalStyle('paddingTop', 1);
         keys.push("paddingTop");
-        style.mx_internal::setLocalStyle('selectedDisabledSkin', ClassReference(null));
+        style.mx_internal::setLocalStyle('selectedDisabledSkin', null);
         keys.push("selectedDisabledSkin");
-        style.mx_internal::setLocalStyle('selectedDownSkin', ClassReference(null));
+        style.mx_internal::setLocalStyle('selectedDownSkin', null);
         keys.push("selectedDownSkin");
-        style.mx_internal::setLocalStyle('selectedOverSkin', ClassReference(null));
+        style.mx_internal::setLocalStyle('selectedOverSkin', null);
         keys.push("selectedOverSkin");
-        style.mx_internal::setLocalStyle('selectedUpSkin', ClassReference(null));
+        style.mx_internal::setLocalStyle('selectedUpSkin', null);
         keys.push("selectedUpSkin");
-        style.mx_internal::setLocalStyle('skin', ClassReference("mx.skins.spark.TabSkin"));
+        style.mx_internal::setLocalStyle('skin', mx.skins.spark.TabSkin);
         keys.push("skin");
-        style.mx_internal::setLocalStyle('upSkin', ClassReference(null));
+        style.mx_internal::setLocalStyle('upSkin', null);
         keys.push("upSkin");
 
 
@@ -2591,7 +2591,7 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
-        style.mx_internal::setLocalStyle('backgroundColor', 0xFFFFFF);
+        style.mx_internal::setLocalStyle('backgroundColor', 0xffffff);
         keys.push("backgroundColor");
         style.mx_internal::setLocalStyle('borderColor', 0x696969);
         keys.push("borderColor");
@@ -2678,7 +2678,7 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
-        style.mx_internal::setLocalStyle('borderSkin', ClassReference("mx.skins.spark.TextInputBorderSkin"));
+        style.mx_internal::setLocalStyle('borderSkin', mx.skins.spark.TextInputBorderSkin);
         keys.push("borderSkin");
         style.mx_internal::setLocalStyle('paddingTop', 2);
         keys.push("paddingTop");
@@ -2740,7 +2740,7 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
-        style.mx_internal::setLocalStyle('backgroundColor', 0xFFFFFF);
+        style.mx_internal::setLocalStyle('backgroundColor', 0xffffff);
         keys.push("backgroundColor");
         style.mx_internal::setLocalStyle('closeButtonDisabledSkin', Embed(source = "Assets.swf", symbol = "CloseButtonDisabled"));
         keys.push("closeButtonDisabledSkin");
@@ -2824,7 +2824,7 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
         keys.push("dividerAffordance");
         style.mx_internal::setLocalStyle('dividerAlpha', 0.75);
         keys.push("dividerAlpha");
-        style.mx_internal::setLocalStyle('dividerColor', 0x6F7777);
+        style.mx_internal::setLocalStyle('dividerColor', 0x6f7777);
         keys.push("dividerColor");
         style.mx_internal::setLocalStyle('dividerSkin', Embed(source = "Assets.swf", symbol = "mx.skins.BoxDividerSkin"));
         keys.push("dividerSkin");
@@ -2861,7 +2861,7 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
-        style.mx_internal::setLocalStyle('borderSkin', ClassReference("mx.skins.spark.BorderSkin"));
+        style.mx_internal::setLocalStyle('borderSkin', mx.skins.spark.BorderSkin);
         keys.push("borderSkin");
         style.mx_internal::setLocalStyle('borderStyle', "none");
         keys.push("borderStyle");
@@ -2890,7 +2890,7 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
-        style.mx_internal::setLocalStyle('strokeColor', 0xC4CCCC);
+        style.mx_internal::setLocalStyle('strokeColor', 0xc4cccc);
         keys.push("strokeColor");
         style.mx_internal::setLocalStyle('strokeWidth', 2);
         keys.push("strokeWidth");

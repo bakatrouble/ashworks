@@ -251,9 +251,36 @@ fn selector_string(ast: &SelectorAst) -> String {
         .join(" ")
 }
 
+/// AS3 expression for one declaration value. `ClassReference(path)` is the
+/// bare class (`mx.core.UITextField`, `null` for `ClassReference(null)`), as
+/// `StyleDef.vm` prints it; everything else is the `StyleProperty` string.
+fn render_value(value: &CssValue) -> String {
+    if let CssValue::Function { name, args } = value {
+        if name == "ClassReference" {
+            let path = args
+                .first()
+                .map_or_else(String::new, |arg| arg.trim().trim_matches('"').to_string());
+            return if path.is_empty() || path == "null" {
+                "null".to_string()
+            } else {
+                path
+            };
+        }
+    }
+    match value {
+        // The reference prints colors as lowercase `0xrrggbb`, list items too.
+        CssValue::Color(text) => text.to_lowercase(),
+        CssValue::List(items) => {
+            let inner: Vec<String> = items.iter().map(render_value).collect();
+            format!("[{}]", inner.join(", "))
+        }
+        other => other.to_flex_string(),
+    }
+}
+
 fn push_prop(block: &mut DeclBlockIr, name: &str, value: &CssValue, line: u32) {
     let prop_name = dehyphenize(name);
-    let rendered = value.to_flex_string();
+    let rendered = render_value(value);
     if prop_name.ends_with("Effect") && !block.effects.contains(&prop_name) {
         block.effects.push(prop_name.clone());
     }

@@ -116,7 +116,7 @@ fn style_module_advanced_shape() {
         .contains("if (styleManager.acceptMediaList(\"(os-platform: \\\"WIN\\\")\"))"));
     assert!(out
         .code
-        .contains("style.mx_internal::setLocalStyle('color', 0xFF0000);"));
+        .contains("style.mx_internal::setLocalStyle('color', 0xff0000);"));
     assert!(out
         .code
         .contains("private function unloadStyleDeclarations():void"));
@@ -204,7 +204,7 @@ fn style_def_class_advanced_shape() {
     let out = emit_style_def_class("ButtonStyle", &sheet, &advanced_opts());
     assert!(out.code.contains("public class ButtonStyle"));
     assert!(out.code.contains("style.defaultFactory = function():void"));
-    assert!(out.code.contains("this.color = 0xFF0000;"));
+    assert!(out.code.contains("this.color = 0xff0000;"));
     assert!(out
         .code
         .contains("mergedStyle = styleManager.getMergedStyleDeclaration(\"Button\");"));

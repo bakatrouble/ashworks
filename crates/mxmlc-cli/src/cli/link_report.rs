@@ -110,8 +110,12 @@ pub(crate) fn emit_link_report(req: &ReportRequest<'_>) -> String {
     };
     // Unit ABCs parallel to the local scripts (index-aligned) for the
     // inheritance recovery below.
-    let (scripts, local_abcs) =
-        super::report_parts::build_local_scripts(req.input, req.theme_sources, req.reachable);
+    let (scripts, local_abcs) = super::report_local::build_local_scripts(
+        req.input,
+        req.theme_sources,
+        req.reachable,
+        req.ctx,
+    );
     let framework_scripts = super::report_parts::build_framework_scripts(
         req.framework,
         req.ctx,

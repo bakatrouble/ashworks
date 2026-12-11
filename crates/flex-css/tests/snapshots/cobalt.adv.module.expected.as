@@ -97,19 +97,19 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
 
         style.mx_internal::setLocalStyle('chromeColor', 0x294867);
         keys.push("chromeColor");
-        style.mx_internal::setLocalStyle('color', 0xCEE7F4);
+        style.mx_internal::setLocalStyle('color', 0xcee7f4);
         keys.push("color");
-        style.mx_internal::setLocalStyle('contentBackgroundColor', 0x39628C);
+        style.mx_internal::setLocalStyle('contentBackgroundColor', 0x39628c);
         keys.push("contentBackgroundColor");
         style.mx_internal::setLocalStyle('symbolColor', 0x000000);
         keys.push("symbolColor");
-        style.mx_internal::setLocalStyle('rollOverColor', 0x355D89);
+        style.mx_internal::setLocalStyle('rollOverColor', 0x355d89);
         keys.push("rollOverColor");
         style.mx_internal::setLocalStyle('selectionColor', 0x294867);
         keys.push("selectionColor");
         style.mx_internal::setLocalStyle('focusColor', 0x333300);
         keys.push("focusColor");
-        style.mx_internal::setLocalStyle('accentColor', 0x6589AD);
+        style.mx_internal::setLocalStyle('accentColor', 0x6589ad);
         keys.push("accentColor");
 
 
@@ -259,7 +259,7 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
-        style.mx_internal::setLocalStyle('alternatingItemColors', [0x39628C, 0x39628C]);
+        style.mx_internal::setLocalStyle('alternatingItemColors', [0x39628c, 0x39628c]);
         keys.push("alternatingItemColors");
 
 

@@ -82,25 +82,6 @@ pub fn load_swc_dir_flat(libpath: &mut flex_compiler_core::SwcLibpath, dir: &Pat
     loaded
 }
 
-/// Load locale resource SWCs (`{flexlib}/locale/{locale}/*.swc`) into the
-/// libpath (mirrors the `locale/{locale}` library-path entry after Java's
-/// `{locale}` expansion). Returns the SWC count loaded. Missing locale dirs
-/// are not fatal (hermetic runs).
-pub fn load_locale_swcs(
-    libpath: &mut flex_compiler_core::SwcLibpath,
-    flexlib: &str,
-    locales: &[String],
-) -> usize {
-    let mut loaded = 0;
-    for locale in locales {
-        let dir = Path::new(flexlib).join("locale").join(locale);
-        if dir.is_dir() {
-            loaded += load_swc_dir_flat(libpath, &dir);
-        }
-    }
-    loaded
-}
-
 /// Expand config `library-path` entries carrying `{locale}` and load each
 /// hit (file or directory) into the libpath. Plain entries are skipped —
 /// the CLI's whole-tree `libs/` scan already covers them.

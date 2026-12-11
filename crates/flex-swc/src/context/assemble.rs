@@ -88,7 +88,9 @@ impl SwcContext {
             };
             for (file_path, entry) in &swc.catalog.files {
                 let replace = match self.files.get(file_path) {
-                    Some(current) => entry.modtime > current.modtime,
+                    // Newest copy wins; on a tie the later SWC wins (Java's
+                    // map overwrite: the reference's locale bundle owners).
+                    Some(current) => entry.modtime >= current.modtime,
                     None => true,
                 };
                 if replace {

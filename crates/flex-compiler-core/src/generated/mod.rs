@@ -81,6 +81,7 @@ mod flex_init;
 mod loader;
 mod scrape;
 mod styles;
+mod styles_body;
 mod watcher;
 
 pub use bundles::{
@@ -93,6 +94,7 @@ pub use flex_init::{
 pub use loader::{emit_loader, LoaderData, LoaderKind};
 pub use scrape::{css_stem, mxml_root_local, scrape_mixins, scrape_resource_bundles};
 pub use styles::{emit_styles, EmbedAsset, StylesData};
+pub use styles_body::{styles_body, EmbedClass, StyleBodyInput, StylesBody};
 pub use watcher::{emit_watcher_setup_util, WatcherData};
 
 /// One `-frames.frame` entry: `label classname[,classname…]`.

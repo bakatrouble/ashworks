@@ -32,6 +32,15 @@ pub fn collect_imports(defs: &[StyleDefIr]) -> Vec<ImportIr> {
 }
 
 fn class_reference_path(value: &str) -> Option<String> {
+    // Bare class expression (`push_prop` renders `ClassReference(x)` as `x`).
+    let is_class_expr = value.contains('.')
+        && value.starts_with(|c: char| c.is_ascii_alphabetic())
+        && value
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '_');
+    if is_class_expr {
+        return Some(value.to_string());
+    }
     let inner = value
         .strip_prefix("ClassReference(")
         .and_then(|rest| rest.strip_suffix(')'))?;

@@ -283,6 +283,15 @@ pub(crate) fn stage_inputs(
         &mut symbols,
         stderr,
     )?;
+    // Locale bundles compile from the RB SWCs' `.properties` entries; they
+    // link only when a framework script's `[ResourceBundle]` edge reaches them.
+    if let Some(libpath) = &libpath {
+        for source in staging::locale::locale_bundle_sources(libpath, &locales) {
+            if !roots.iter().any(|root| root.name == source.name) {
+                roots.push(source);
+            }
+        }
+    }
 
     // Link-side SWC context (real `library.swf` ABCs). The first-wins group
     // handle seeds the same symbols without re-walking `CachedSwc.catalog`;

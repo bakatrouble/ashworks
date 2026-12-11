@@ -30,6 +30,7 @@ pub fn emit_style_def_class(
     em.blank();
     em.line("import mx.core.IFlexModuleFactory;");
     if opts.advanced {
+        em.line("import mx.core.mx_internal;");
         em.line("import mx.styles.CSSCondition;");
         em.line("import mx.styles.CSSSelector;");
     }
@@ -48,7 +49,10 @@ pub fn emit_style_def_class(
     emit_at_embeds(&mut em, &embeds);
     em.line("    public static function init(fbs:IFlexModuleFactory):void");
     em.line("    {");
-    em.line("        var styleManager:IStyleManager2 = fbs.getImplementation(\"mx.styles::IStyleManager2\") as IStyleManager2;");
+    // Typed `IStyleManager2` would fail analysis on the interface's inherited
+    // members (`setStyleDeclaration`); the untyped local keeps the import as a
+    // cast dependency (`IStyleManager2(...)`) and checks dynamically.
+    em.line("        var styleManager:* = IStyleManager2(fbs.getImplementation(\"mx.styles::IStyleManager2\"));");
     em.line("");
     let allow_dup = opts.allow_duplicate_default_style_declarations;
     if opts.advanced {

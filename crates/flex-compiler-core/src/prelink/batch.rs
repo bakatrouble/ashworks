@@ -174,6 +174,7 @@ impl DependencyPreLink {
                 class,
                 "mx.managers.SystemManager",
                 LoaderKind::SystemManager,
+                self.styles_text(class, units),
                 &mut batch,
             ),
             MainRole::MxmlModule { class, .. } => mxml_batch(
@@ -182,6 +183,7 @@ impl DependencyPreLink {
                 class,
                 "mx.core.FlexModuleFactory",
                 LoaderKind::ModuleFactory,
+                self.styles_text(class, units),
                 &mut batch,
             ),
             MainRole::MxmlComponent {
@@ -215,18 +217,24 @@ fn mxml_batch(
     class: &str,
     base: &str,
     kind: LoaderKind,
+    styles_text: Option<generated::StylesBody>,
     batch: &mut Vec<(String, String, bool)>,
 ) {
     let styles = generated::styles_class(class);
-    batch.push((
-        format!("{styles}.as"),
+    let styles_body = styles_text.map(|body| {
+        for embed in body.embed_classes {
+            batch.push((format!("{}.as", embed.name), embed.code, false));
+        }
+        body.code
+    });
+    let styles_code = styles_body.unwrap_or_else(|| {
         generated::emit_styles(&StylesData {
             class_name: styles.clone(),
             embeds: Vec::new(),
             inheriting_styles: config.inheriting_styles.clone(),
-        }),
-        false,
-    ));
+        })
+    });
+    batch.push((format!("{styles}.as"), styles_code, false));
     let flex_init = generated::flex_init_class(class);
     // Empty config lists fall back to the SDK's application defaults (the
     // driver does not collect per-app effect/alias/style inputs yet).

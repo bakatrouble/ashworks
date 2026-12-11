@@ -73,6 +73,12 @@ pub struct SwcLibpath {
 }
 
 impl SwcLibpath {
+    /// Locations of the loaded SWCs, in load order.
+    #[must_use]
+    pub fn locations(&self) -> &[String] {
+        &self.locations
+    }
+
     /// Recursively load every `*.swc` under `dirs` (mirrors the framework
     /// `libs/` + `locale/` tree scan; `*-generated.swc` skipped by the cache).
     /// Kept for whole-tree verification; the driver and linker use

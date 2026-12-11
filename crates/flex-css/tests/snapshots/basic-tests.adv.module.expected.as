@@ -155,11 +155,11 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
-        style.mx_internal::setLocalStyle('selectionColor', 0xD0DFE6);
+        style.mx_internal::setLocalStyle('selectionColor', 0xd0dfe6);
         keys.push("selectionColor");
-        style.mx_internal::setLocalStyle('rollOverColor', 0xE6F0F3);
+        style.mx_internal::setLocalStyle('rollOverColor', 0xe6f0f3);
         keys.push("rollOverColor");
-        style.mx_internal::setLocalStyle('backgroundColor', 0xFFFFFF);
+        style.mx_internal::setLocalStyle('backgroundColor', 0xffffff);
         keys.push("backgroundColor");
         style.mx_internal::setLocalStyle('fontFamily', "Verdana");
         keys.push("fontFamily");
@@ -219,11 +219,11 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
-        style.mx_internal::setLocalStyle('color', 0xFFFFFF);
+        style.mx_internal::setLocalStyle('color', 0xffffff);
         keys.push("color");
         style.mx_internal::setLocalStyle('disabledColor', 0x999999);
         keys.push("disabledColor");
-        style.mx_internal::setLocalStyle('textRollOverColor', 0xFFFFFF);
+        style.mx_internal::setLocalStyle('textRollOverColor', 0xffffff);
         keys.push("textRollOverColor");
         style.mx_internal::setLocalStyle('fontFamily', "Verdana");
         keys.push("fontFamily");
@@ -316,15 +316,15 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
-        style.mx_internal::setLocalStyle('alternatingRowColors', [0xFFFCEC, 0xFFF6E2]);
+        style.mx_internal::setLocalStyle('alternatingRowColors', [0xfffcec, 0xfff6e2]);
         keys.push("alternatingRowColors");
         style.mx_internal::setLocalStyle('borderStyle', "solid");
         keys.push("borderStyle");
-        style.mx_internal::setLocalStyle('borderColor', 0xCCCCCC);
+        style.mx_internal::setLocalStyle('borderColor', 0xcccccc);
         keys.push("borderColor");
-        style.mx_internal::setLocalStyle('headerColor', 0xFAEED1);
+        style.mx_internal::setLocalStyle('headerColor', 0xfaeed1);
         keys.push("headerColor");
-        style.mx_internal::setLocalStyle('vGridLineColor', 0xCCCCCC);
+        style.mx_internal::setLocalStyle('vGridLineColor', 0xcccccc);
         keys.push("vGridLineColor");
         style.mx_internal::setLocalStyle('color', 0x111111);
         keys.push("color");
@@ -363,15 +363,15 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
         keys.push("fontSize");
         style.mx_internal::setLocalStyle('fontWeight', "bold");
         keys.push("fontWeight");
-        style.mx_internal::setLocalStyle('backgroundColor', 0xFFFCEC);
+        style.mx_internal::setLocalStyle('backgroundColor', 0xfffcec);
         keys.push("backgroundColor");
         style.mx_internal::setLocalStyle('cornerRadius', 7);
         keys.push("cornerRadius");
         style.mx_internal::setLocalStyle('marginLeft', 6);
         keys.push("marginLeft");
-        style.mx_internal::setLocalStyle('selectionColor', 0xF5DCB2);
+        style.mx_internal::setLocalStyle('selectionColor', 0xf5dcb2);
         keys.push("selectionColor");
-        style.mx_internal::setLocalStyle('rollOverColor', 0xFAEED1);
+        style.mx_internal::setLocalStyle('rollOverColor', 0xfaeed1);
         keys.push("rollOverColor");
         if (styleManager.acceptMediaList("(os-platform: \"Android\"), (application-dpi: 160)"))
         {

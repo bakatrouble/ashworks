@@ -69,7 +69,7 @@ fn spark_defaults_advanced_module() {
         .contains("condition = new CSSCondition(\"class\", \"emphasized\");"));
     assert!(out
         .code
-        .contains("ClassReference(\"spark.skins.spark.ButtonSkin\")"));
+        .contains("'skinClass', spark.skins.spark.ButtonSkin)"));
     assert!(out
         .code
         .contains("[Embed(source='Assets.swf', symbol='cursorStretch')]"));

@@ -300,7 +300,7 @@ impl Resolver {
                     current = base;
                 }
                 ExprKind::Ident(head) => {
-                    if !is_external_head(head) || self.resolve_name(scope, head) {
+                    if !is_external_head(head) || self.binds_name(scope, head) {
                         return None;
                     }
                     parts.push(head.clone());

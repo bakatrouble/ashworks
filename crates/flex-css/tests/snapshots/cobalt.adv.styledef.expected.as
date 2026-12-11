@@ -2,6 +2,7 @@ package
 {
 
 import mx.core.IFlexModuleFactory;
+import mx.core.mx_internal;
 import mx.styles.CSSCondition;
 import mx.styles.CSSSelector;
 import mx.styles.CSSStyleDeclaration;
@@ -13,7 +14,7 @@ public class GeneratedStyleDef
 {
     public static function init(fbs:IFlexModuleFactory):void
     {
-        var styleManager:IStyleManager2 = fbs.getImplementation("mx.styles::IStyleManager2") as IStyleManager2;
+        var styleManager:* = IStyleManager2(fbs.getImplementation("mx.styles::IStyleManager2"));
 
         var conditions:Array = null;
         var condition:CSSCondition = null;
@@ -38,13 +39,13 @@ public class GeneratedStyleDef
             style.defaultFactory = function():void
             {
                 this.chromeColor = 0x294867;
-                this.color = 0xCEE7F4;
-                this.contentBackgroundColor = 0x39628C;
+                this.color = 0xcee7f4;
+                this.contentBackgroundColor = 0x39628c;
                 this.symbolColor = 0x000000;
-                this.rollOverColor = 0x355D89;
+                this.rollOverColor = 0x355d89;
                 this.selectionColor = 0x294867;
                 this.focusColor = 0x333300;
-                this.accentColor = 0x6589AD;
+                this.accentColor = 0x6589ad;
             };
         }
 
@@ -194,7 +195,7 @@ public class GeneratedStyleDef
         {
             style.defaultFactory = function():void
             {
-                this.alternatingItemColors = [0x39628C, 0x39628C];
+                this.alternatingItemColors = [0x39628c, 0x39628c];
             };
         }
 

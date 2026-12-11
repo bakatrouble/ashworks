@@ -90,6 +90,7 @@ pub struct ExtraConfig {
 
 pub mod config;
 pub mod env;
+pub mod locale;
 pub mod overlap;
 pub mod paths;
 pub mod pull;

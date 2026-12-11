@@ -38,6 +38,82 @@ fn linker_units(
     }
 }
 
+/// Forced link roots: `-frames.frame` classes (frame export), the `[Frame]`
+/// extra classes of the compiled units, and `-includes` (mxmlc spelling of
+/// compc `-include-classes`, like Java's `getIncludeClasses`), colon-folded
+/// like the catalog defs.
+fn extra_link_roots(driven: &Driven, args: &Args) -> Vec<String> {
+    let mut extra_roots: Vec<String> = Vec::new();
+    for frame in &driven.frames {
+        extra_roots.extend(frame.classes.iter().cloned());
+    }
+    for unit in &driven.link_input.units {
+        for class in &unit.extra_classes {
+            if !extra_roots.contains(class) {
+                extra_roots.push(class.clone());
+            }
+        }
+    }
+    for value in &args.swc.includes {
+        for piece in value.split(',') {
+            let piece = piece.trim();
+            if !piece.is_empty() {
+                let colon = flex_swc::names::to_colon(piece);
+                if !extra_roots.contains(&colon) {
+                    extra_roots.push(colon);
+                }
+            }
+        }
+    }
+    extra_roots
+}
+
+/// Reachability and the framework closure, iterated to a fixed point over
+/// locale bundles: a linked script's `[ResourceBundle]` edge roots the
+/// compiled `.properties` unit that provides it, so the set is recomputed
+/// until no new bundle appears.
+fn resolve_with_bundles(
+    units: &[flex_linker::LinkUnit],
+    local_defs: &HashSet<String>,
+    driven: &Driven,
+    extra_roots: &[String],
+    args: &Args,
+    target: &str,
+    stderr: &mut dyn std::fmt::Write,
+) -> Result<(HashSet<String>, super::closure::FrameworkResolution), ExitCode> {
+    let mut rb_roots: Vec<String> = Vec::new();
+    loop {
+        let mut roots = extra_roots.to_vec();
+        roots.extend(rb_roots.iter().cloned());
+        let reachable = crate::movie::reach::reachable_unit_names(units, &roots);
+        let resolution = super::closure::resolve_framework_closure(
+            &super::closure::ClosureRequest {
+                units,
+                reachable: &reachable,
+                local_defs,
+                framework_inputs: driven.framework_inputs.as_ref(),
+                extra_roots: &roots,
+                // `-include-inheritance-dependencies-only`: plain `s`/`e`
+                // dependency edges never traverse (reference `LinkState`).
+                inheritance_only: args.swc.include_inheritance_dependencies_only == Some(true),
+                target,
+                locales: &driven.locales,
+            },
+            stderr,
+        )?;
+        let more = super::closure::rb_unit_roots(
+            &resolution.framework_scripts,
+            units,
+            &driven.locales,
+            &rb_roots,
+        );
+        if more.is_empty() {
+            return Ok((reachable, resolution));
+        }
+        rb_roots.extend(more);
+    }
+}
+
 /// Link the driven units and write outputs. Exit codes mirror the
 /// single-file pipeline (link errors → 1, bad CLI movie values → 2,
 /// unwritable outputs → 2).
@@ -57,53 +133,19 @@ pub(crate) fn link_and_write(
         return ExitCode::from(1);
     };
     let local_defs = super::movie_emit::local_definitions(&units);
-    // Forced link roots: `-frames.frame` classes (frame export) and
-    // `-includes` (mxmlc spelling of compc `-include-classes`, like Java's
-    // `getIncludeClasses`), colon-folded like the catalog defs.
-    let mut extra_roots: Vec<String> = Vec::new();
-    for frame in &driven.frames {
-        extra_roots.extend(frame.classes.iter().cloned());
-    }
-    // `[Frame(extraClass/factoryClass)]` of the compiled units (the app's
-    // FlexInit and SystemManager loader) are frame roots too.
-    for unit in &driven.link_input.units {
-        for class in &unit.extra_classes {
-            if !extra_roots.contains(class) {
-                extra_roots.push(class.clone());
-            }
-        }
-    }
-    for value in &args.swc.includes {
-        for piece in value.split(',') {
-            let piece = piece.trim();
-            if !piece.is_empty() {
-                let colon = flex_swc::names::to_colon(piece);
-                if !extra_roots.contains(&colon) {
-                    extra_roots.push(colon);
-                }
-            }
-        }
-    }
+    let extra_roots = extra_link_roots(driven, args);
     // Reachable units only (reference `DependencyWalker.traverse`): the
-    // closure, the frame export and the link report all hang off this
-    // set, so unreachable theme/bundle units never emit.
-    let reachable = crate::movie::reach::reachable_unit_names(&units, &extra_roots);
-    let resolution = match super::closure::resolve_framework_closure(
-        &super::closure::ClosureRequest {
-            units: &units,
-            reachable: &reachable,
-            local_defs: &local_defs,
-            framework_inputs: driven.framework_inputs.as_ref(),
-            extra_roots: &extra_roots,
-            // `-include-inheritance-dependencies-only`: plain `s`/`e`
-            // dependency edges never traverse (reference `LinkState`).
-            inheritance_only: args.swc.include_inheritance_dependencies_only == Some(true),
-            target,
-            locales: &driven.locales,
-        },
+    // closure, the frame export and the link report all hang off this set.
+    let (reachable, resolution) = match resolve_with_bundles(
+        &units,
+        &local_defs,
+        driven,
+        &extra_roots,
+        args,
+        target,
         stderr,
     ) {
-        Ok(resolution) => resolution,
+        Ok(found) => found,
         Err(code) => return code,
     };
     let super::closure::FrameworkResolution {

@@ -42,6 +42,7 @@ mod emit;
 mod ir;
 mod library;
 mod module;
+mod subjects;
 
 pub use def_class::emit_style_def_class;
 pub use defs::build_style_defs;
@@ -53,3 +54,4 @@ pub use ir::{
 };
 pub use library::{emit_font_face_rules, emit_style_library};
 pub use module::emit_style_module;
+pub use subjects::qualify_sheet;

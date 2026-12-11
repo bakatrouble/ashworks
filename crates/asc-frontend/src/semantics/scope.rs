@@ -216,3 +216,20 @@ impl Resolver {
         }
     }
 }
+
+impl Resolver {
+    /// `true` when a scope binding (any enclosing scope, no wildcard or
+    /// `with` open-world rule) names `name`.
+    pub(crate) fn binds_name(&self, mut scope: ScopeId, name: &str) -> bool {
+        loop {
+            let s = &self.scopes[scope.0];
+            if s.names.contains_key(name) {
+                return true;
+            }
+            match s.parent {
+                Some(parent) => scope = parent,
+                None => return false,
+            }
+        }
+    }
+}

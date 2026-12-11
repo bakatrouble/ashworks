@@ -104,7 +104,7 @@ pub(crate) fn load_swc_side(
         &tokens.flexlib,
     ));
     if let Some(libpath) = libpath.as_mut() {
-        paths::load_locale_swcs(libpath, &tokens.flexlib, locales);
+        super::locale::load_locale_swcs(libpath, &tokens.flexlib, locales);
         paths::load_locale_library_entries(
             libpath,
             &config.compiler.library_path.value,

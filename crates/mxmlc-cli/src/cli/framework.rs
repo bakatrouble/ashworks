@@ -237,6 +237,11 @@ pub(crate) fn load_framework_inputs(
             }
             return;
         }
+        // Locale dirs (`locale/<loc>`) skip AIR-only bundle SWCs.
+        if is_locale_dir(extra) {
+            load_locale_dir(&mut cache, extra, &mut locations);
+            return;
+        }
         // One level for plain dirs (`SwcCache.load_path` scans a dir or
         // loads a single archive); exploded dirs took the branch above.
         if extra.is_dir() || extra.is_file() {
@@ -312,5 +317,39 @@ pub(crate) fn seed_framework_symbols(
             Some(libpath)
         }
         Err(_) => None,
+    }
+}
+
+/// A `locale/<loc>` library directory (its SWCs skip AIR-only bundles).
+fn is_locale_dir(dir: &Path) -> bool {
+    dir.is_dir()
+        && dir
+            .parent()
+            .and_then(Path::file_name)
+            .is_some_and(|name| name == "locale")
+}
+
+/// Load the non-AIR SWCs of one locale directory, one level, sorted.
+fn load_locale_dir(cache: &mut flex_swc::SwcCache, dir: &Path, locations: &mut Vec<String>) {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return;
+    };
+    let mut paths: Vec<PathBuf> = entries.filter_map(|e| e.ok().map(|e| e.path())).collect();
+    paths.sort();
+    for path in paths {
+        let is_swc = path
+            .extension()
+            .and_then(|ext| ext.to_str())
+            .is_some_and(|ext| ext.eq_ignore_ascii_case("swc"));
+        if !is_swc || crate::staging::locale::is_air_only_swc(&path) {
+            continue;
+        }
+        if let Ok(locs) = cache.load_path(&path) {
+            for loc in locs {
+                if !locations.contains(&loc) {
+                    locations.push(loc);
+                }
+            }
+        }
     }
 }

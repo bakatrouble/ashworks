@@ -4,7 +4,7 @@
 
 use flex_compiler_core::{NamespaceManifests, SourcePath};
 use mxmlc_cli::staging::env::{self, PropertiesBundleProvider};
-use mxmlc_cli::staging::paths;
+use mxmlc_cli::staging::{locale, paths};
 
 const MINI_CATALOG: &str = r#"<?xml version="1.0" encoding="utf-8"?>
 <swc xmlns="http://www.adobe.com/flash/swccatalog/9">
@@ -132,7 +132,7 @@ fn locale_swc_loading_seeds_bundles() {
     std::fs::create_dir_all(&en_us).unwrap();
     write_swc(&en_us, "core_rb.swc");
     let mut libpath = flex_compiler_core::SwcLibpath::default();
-    let loaded = paths::load_locale_swcs(
+    let loaded = locale::load_locale_swcs(
         &mut libpath,
         &flexlib.to_string_lossy(),
         &["en_US".to_string()],
@@ -140,7 +140,7 @@ fn locale_swc_loading_seeds_bundles() {
     assert_eq!(loaded, 1);
     assert!(libpath.lookup_def("rb:Core").is_some());
     // Missing locale dirs are skipped, not fatal.
-    let skipped = paths::load_locale_swcs(
+    let skipped = locale::load_locale_swcs(
         &mut libpath,
         &flexlib.to_string_lossy(),
         &["xx_YY".to_string()],

@@ -183,6 +183,33 @@ pub(crate) fn resolve_framework_closure(
 }
 
 /// Resolved framework closure plus the report inputs hanging off it.
+/// Locale resource-bundle units (`en_US$<bundle>_properties`) that linked
+/// framework scripts name through their `[ResourceBundle]` edges and that a
+/// compiled unit provides. Returned as definition roots, skipping `have`.
+pub(crate) fn rb_unit_roots(
+    framework: &[flex_linker::FrameworkScript],
+    units: &[flex_linker::LinkUnit],
+    locales: &[String],
+    have: &[String],
+) -> Vec<String> {
+    let provided: HashSet<&str> = units
+        .iter()
+        .flat_map(|unit| unit.definitions.iter().map(String::as_str))
+        .collect();
+    let mut out: Vec<String> = Vec::new();
+    for script in framework {
+        for bundle in flex_linker::resource_bundle_names(&script.abc) {
+            for locale in locales {
+                let id = flex_linker::resource_bundle_id(locale, &bundle);
+                if provided.contains(id.as_str()) && !have.contains(&id) && !out.contains(&id) {
+                    out.push(id);
+                }
+            }
+        }
+    }
+    out
+}
+
 pub(crate) struct FrameworkResolution {
     /// Linked SWC scripts in export order.
     pub(crate) framework_scripts: Vec<flex_linker::FrameworkScript>,

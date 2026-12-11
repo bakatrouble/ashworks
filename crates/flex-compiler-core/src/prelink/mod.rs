@@ -29,6 +29,8 @@ use crate::{
 };
 
 mod batch;
+mod reach;
+mod styles;
 
 use batch::{find_main, MainRole};
 /// Dependency-driven pre-link: injects missing sources, then stamps.
@@ -49,6 +51,9 @@ pub struct DependencyPreLink {
     pub config: PreLinkConfig,
     injected: HashSet<String>,
     stamped: bool,
+    /// Generated embed classes the styles bodies bind; each styles unit
+    /// depends on them (bare references inside the body add no edge).
+    embed_classes: Vec<String>,
 }
 
 impl DependencyPreLink {
@@ -61,6 +66,7 @@ impl DependencyPreLink {
             config: PreLinkConfig::default(),
             injected: HashSet::new(),
             stamped: false,
+            embed_classes: Vec::new(),
         }
     }
 
@@ -114,6 +120,10 @@ impl DependencyPreLink {
         let mut added = false;
         for (name, code, renamed) in batch {
             if self.injected.insert(name.clone()) {
+                if name.starts_with("_class_embed_css_") {
+                    self.embed_classes
+                        .push(name.trim_end_matches(".as").to_string());
+                }
                 let _ = generated::maybe_keep_generated(&self.config, &name, renamed, &code);
                 sources.push(Source::generated(name, code));
                 added = true;
@@ -181,6 +191,13 @@ impl PreLink for DependencyPreLink {
     /// Emit the synthetic version-stamp unit once (linker input), mirroring
     /// the generated `_version` / mixin units `postRun` appends.
     fn post_run(&mut self, units: &mut Vec<CompilationUnit>) {
+        for unit in units.iter_mut() {
+            if unit.source_name.ends_with("_Styles.as") {
+                for class in &self.embed_classes {
+                    unit.add_dependency(class.clone());
+                }
+            }
+        }
         if self.stamped {
             return;
         }
