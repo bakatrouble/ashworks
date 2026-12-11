@@ -16,6 +16,18 @@ use crate::types::SwcCatalog;
 pub const CATALOG_XML: &str = "catalog.xml";
 pub const LIBRARY_SWF: &str = "library.swf";
 
+/// Maximum ZIP entries accepted from an untrusted SWC (SDK libraries carry
+/// at most ~59; 4096 leaves generous headroom while bounding the
+/// central-directory walk).
+pub const MAX_ENTRIES: usize = 4096;
+/// Maximum uncompressed size of one entry (SDK max is ~1.3 MiB;
+/// 64 MiB leaves ~50× headroom).
+pub const MAX_ENTRY_LEN: u64 = 64 * 1024 * 1024;
+/// Maximum total uncompressed size across entries (SDK max is ~2 MiB;
+/// 256 MiB bounds the in-memory archive while rejecting zip-bomb ratios
+/// of many individually-legal entries).
+pub const MAX_TOTAL_LEN: u64 = 256 * 1024 * 1024;
+
 /// Archive open failure.
 #[derive(Debug)]
 pub enum ArchiveError {
@@ -31,6 +43,10 @@ pub enum ArchiveError {
     CatalogMissing,
     CatalogNotUtf8(std::string::FromUtf8Error),
     Catalog(CatalogError),
+    /// An entry, the entry count, or the total uncompressed size exceeded
+    /// the archive limits (zip-bomb shape) — rejected before allocating
+    /// the declared size.
+    TooLarge(String),
 }
 
 impl std::fmt::Display for ArchiveError {
@@ -45,7 +61,9 @@ impl std::fmt::Display for ArchiveError {
             ArchiveError::Io(e) => write!(f, "unable to read files: {e}"),
             ArchiveError::Zip(e) => write!(f, "unable to read files: {e}"),
             ArchiveError::NotASwc(location) => write!(f, "{location} is not a SWC file."),
-            ArchiveError::Unreadable(message) => write!(f, "unable to read files: {message}"),
+            ArchiveError::Unreadable(message) | ArchiveError::TooLarge(message) => {
+                write!(f, "unable to read files: {message}")
+            }
             ArchiveError::CatalogMissing => {
                 write!(f, "could not find catalog.xml within the SWC.")
             }
@@ -111,23 +129,61 @@ impl SwcArchive {
             }
             Err(other) => return Err(ArchiveError::Zip(other)),
         };
+        if zip.len() > MAX_ENTRIES {
+            return Err(ArchiveError::TooLarge(format!(
+                "too many entries: {} over limit {MAX_ENTRIES}",
+                zip.len()
+            )));
+        }
         let mut entries = HashMap::new();
+        let mut total: u64 = 0;
+        let mut actual_total: u64 = 0;
         for i in 0..zip.len() {
             let mut f = zip.by_index(i)?;
             if f.is_dir() {
                 continue;
             }
             let name = f.name().to_string();
+            // Reject oversized entries from their declared size before
+            // reserving or reading (a corrupt central directory can claim
+            // exabytes for a few compressed bytes).
+            let declared = f.size();
+            if declared > MAX_ENTRY_LEN {
+                return Err(ArchiveError::TooLarge(format!(
+                    "entry {name} too large: {declared} bytes over limit {MAX_ENTRY_LEN}"
+                )));
+            }
+            total = total.checked_add(declared).ok_or_else(|| {
+                ArchiveError::TooLarge("total uncompressed size overflow".to_string())
+            })?;
+            if total > MAX_TOTAL_LEN {
+                return Err(ArchiveError::TooLarge(format!(
+                    "total uncompressed size over limit {MAX_TOTAL_LEN}"
+                )));
+            }
             // ASI Unix extra blocks carry an embedded CRC the reference
             // verifies on read (`AsiExtraField.parseFromLocalFileData` →
             // `BadCRC`, wrapped in `FilesNotRead` by
             // `SwcDynamicArchive.load`).
             let extra: Vec<u8> = f.extra_data().unwrap_or(&[]).to_vec();
-            // `u64` → `usize` is exact on 64-bit targets; on 32-bit a
-            // huge entry falls back to a growing buffer instead of
-            // truncating the reservation.
-            let mut bytes = Vec::with_capacity(usize::try_from(f.size()).unwrap_or(0));
-            f.read_to_end(&mut bytes)?;
+            // Read through the absolute per-entry cap (+1 sentinel) so the
+            // ZIP reader still reaches entry EOF (CRC validation) on
+            // honest sizes, while a lying central directory cannot grow
+            // the buffer past the cap.
+            let cap = usize::try_from(declared.min(MAX_ENTRY_LEN)).unwrap_or(usize::MAX);
+            let mut bytes = Vec::with_capacity(cap);
+            f.by_ref().take(MAX_ENTRY_LEN + 1).read_to_end(&mut bytes)?;
+            if bytes.len() as u64 > MAX_ENTRY_LEN {
+                return Err(ArchiveError::TooLarge(format!(
+                    "entry {name} too large: over limit {MAX_ENTRY_LEN}"
+                )));
+            }
+            actual_total += bytes.len() as u64;
+            if actual_total > MAX_TOTAL_LEN {
+                return Err(ArchiveError::TooLarge(format!(
+                    "total uncompressed size over limit {MAX_TOTAL_LEN}"
+                )));
+            }
             if let Some(bad) = crate::asi::validate_extra(&extra) {
                 return Err(ArchiveError::Unreadable(bad.to_string()));
             }

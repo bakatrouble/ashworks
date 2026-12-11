@@ -21,12 +21,21 @@ impl Parser {
         )
     }
 
+    /// One guarded prefix-operand level (`enter_depth` around the
+    /// recursive call so prefix chains cannot overflow the stack).
+    fn guarded_unary(&mut self) -> PResult<Expr> {
+        self.enter_depth()?;
+        let result = self.parse_unary();
+        self.leave_depth();
+        result
+    }
+
     pub(crate) fn parse_unary(&mut self) -> PResult<Expr> {
         let start = self.span();
         match self.peek_kind() {
             TokenKind::Minus => {
                 self.bump();
-                let operand = Box::new(self.parse_unary()?);
+                let operand = Box::new(self.guarded_unary()?);
                 Ok(self.spanned(
                     start,
                     ExprKind::Unary {
@@ -37,7 +46,7 @@ impl Parser {
             }
             TokenKind::Plus => {
                 self.bump();
-                let operand = Box::new(self.parse_unary()?);
+                let operand = Box::new(self.guarded_unary()?);
                 Ok(self.spanned(
                     start,
                     ExprKind::Unary {
@@ -48,7 +57,7 @@ impl Parser {
             }
             TokenKind::Bang => {
                 self.bump();
-                let operand = Box::new(self.parse_unary()?);
+                let operand = Box::new(self.guarded_unary()?);
                 Ok(self.spanned(
                     start,
                     ExprKind::Unary {
@@ -59,7 +68,7 @@ impl Parser {
             }
             TokenKind::Tilde => {
                 self.bump();
-                let operand = Box::new(self.parse_unary()?);
+                let operand = Box::new(self.guarded_unary()?);
                 Ok(self.spanned(
                     start,
                     ExprKind::Unary {
@@ -70,7 +79,7 @@ impl Parser {
             }
             TokenKind::KwTypeof => {
                 self.bump();
-                let operand = Box::new(self.parse_unary()?);
+                let operand = Box::new(self.guarded_unary()?);
                 Ok(self.spanned(
                     start,
                     ExprKind::Unary {
@@ -94,7 +103,7 @@ impl Parser {
                         self.peek_kind().reference_found()
                     )));
                 }
-                let operand = Box::new(self.parse_unary()?);
+                let operand = Box::new(self.guarded_unary()?);
                 Ok(self.spanned(
                     start,
                     ExprKind::Unary {
@@ -105,7 +114,7 @@ impl Parser {
             }
             TokenKind::KwDelete => {
                 self.bump();
-                let operand = Box::new(self.parse_unary()?);
+                let operand = Box::new(self.guarded_unary()?);
                 Ok(self.spanned(start, ExprKind::Delete(operand)))
             }
             TokenKind::KwVoid => {
@@ -117,7 +126,7 @@ impl Parser {
                 ) {
                     Box::new(self.spanned(start, ExprKind::Number("0".to_string())))
                 } else {
-                    Box::new(self.parse_unary()?)
+                    Box::new(self.guarded_unary()?)
                 };
                 Ok(self.spanned(start, ExprKind::Void(operand)))
             }
@@ -133,7 +142,9 @@ impl Parser {
     /// Full postfix chains (mirrors `parseFullPostfixExpressionPrime`):
     /// property operators, calls, and postfix `++`/`--`.
     pub(crate) fn finish_postfix(&mut self, mut e: Expr) -> PResult<Expr> {
+        let mut steps = 0u32;
         loop {
+            self.chain_step(&mut steps)?;
             let (next, advanced) = self.postfix_step(e, true)?;
             e = next;
             if !advanced {
@@ -145,7 +156,9 @@ impl Parser {
     /// `new`-operand chains (mirrors `parseFullNewSubexpressionPrime`):
     /// property operators only — a following `(…)` belongs to `new`.
     pub(crate) fn finish_new_prime(&mut self, mut e: Expr) -> PResult<Expr> {
+        let mut steps = 0u32;
         loop {
+            self.chain_step(&mut steps)?;
             let (next, advanced) = self.postfix_step(e, false)?;
             e = next;
             if !advanced {

@@ -5,7 +5,46 @@ use super::{PResult, Parser};
 use crate::ast::{Expr, ExprKind, Stmt};
 use crate::lexer::{Span, Token, TokenKind};
 
+/// Maximum live parser recursion (`parse_expr` nesting, blocks, prefix
+/// unary chains, type nesting). Debug-build probes overflow an 8 MiB
+/// main stack at ~150 nested parens / ~300 blocks, and a 2 MiB test
+/// thread well before 64 guarded levels; 32 keeps a wide margin on both
+/// while leaving ordinary generated code (≤ ~20) untouched.
+pub(crate) const MAX_PARSE_DEPTH: u32 = 32;
+/// Maximum steps in one iterative chain (postfix `.a.b…`, binary
+/// `a+b+…`): bounds left-deep AST spines so dropping or walking the tree
+/// cannot overflow either.
+pub(crate) const MAX_CHAIN_STEPS: u32 = 256;
+/// Maximum total AST depth accepted after a successful parse (iterative
+/// check in [`check_ast_depth`]); protects recursive semantic/emitter
+/// walkers and derived `Drop`/`Clone` on the tree.
+pub(crate) const MAX_AST_DEPTH: u32 = 512;
+
 impl Parser {
+    /// Enter one guarded recursion level; error once `MAX_PARSE_DEPTH` is
+    /// exceeded (clean `ParseError`, not a stack overflow).
+    pub(crate) fn enter_depth(&mut self) -> PResult<()> {
+        self.depth += 1;
+        if self.depth > MAX_PARSE_DEPTH {
+            self.depth -= 1;
+            return Err(self.err("Syntax error: input nested too deeply."));
+        }
+        Ok(())
+    }
+
+    pub(crate) fn leave_depth(&mut self) {
+        self.depth = self.depth.saturating_sub(1);
+    }
+
+    /// Count one iterative chain step (postfix/binary spine); error past
+    /// `MAX_CHAIN_STEPS` so left-deep trees stay drop/walk-safe.
+    pub(crate) fn chain_step(&self, steps: &mut u32) -> PResult<()> {
+        *steps += 1;
+        if *steps > MAX_CHAIN_STEPS {
+            return Err(self.err("Syntax error: input nested too deeply."));
+        }
+        Ok(())
+    }
     /// Run one statement-loop iteration under recovery: a failure with
     /// recovery armed is recorded, skipped past, and the loop continues
     /// (`Ok(None)`); otherwise the item (or the error) propagates.

@@ -8,7 +8,10 @@ impl Parser {
     // ---------- expressions (precedence climbing) ----------
 
     pub(crate) fn parse_expr(&mut self) -> PResult<Expr> {
-        self.parse_assign()
+        self.enter_depth()?;
+        let result = self.parse_assign();
+        self.leave_depth();
+        result
     }
 
     pub(crate) fn parse_assign(&mut self) -> PResult<Expr> {
@@ -31,7 +34,10 @@ impl Parser {
         if let Some(op) = op {
             self.bump();
             let start = lhs.span;
-            let rhs = self.parse_assign()?; // right-associative
+            self.enter_depth()?;
+            let rhs = self.parse_assign(); // right-associative
+            self.leave_depth();
+            let rhs = rhs?;
             return Ok(self.spanned(
                 start,
                 ExprKind::Assign {
@@ -50,7 +56,10 @@ impl Parser {
             let start = cond.span;
             let then_branch = self.parse_expr()?;
             self.expect(&TokenKind::Colon)?;
-            let else_branch = self.parse_conditional()?;
+            self.enter_depth()?;
+            let else_branch = self.parse_conditional();
+            self.leave_depth();
+            let else_branch = else_branch?;
             return Ok(self.spanned(
                 start,
                 ExprKind::Conditional {
@@ -65,7 +74,9 @@ impl Parser {
 
     pub(crate) fn parse_or(&mut self) -> PResult<Expr> {
         let mut lhs = self.parse_and()?;
+        let mut steps = 0u32;
         while self.eat(&TokenKind::PipePipe) {
+            self.chain_step(&mut steps)?;
             let start = lhs.span;
             let rhs = self.parse_and()?;
             lhs = self.spanned(
@@ -82,7 +93,9 @@ impl Parser {
 
     pub(crate) fn parse_and(&mut self) -> PResult<Expr> {
         let mut lhs = self.parse_bitor()?;
+        let mut steps = 0u32;
         while self.eat(&TokenKind::AmpAmp) {
+            self.chain_step(&mut steps)?;
             let start = lhs.span;
             let rhs = self.parse_bitor()?;
             lhs = self.spanned(
@@ -99,7 +112,9 @@ impl Parser {
 
     pub(crate) fn parse_bitor(&mut self) -> PResult<Expr> {
         let mut lhs = self.parse_bitxor()?;
+        let mut steps = 0u32;
         while matches!(self.peek_kind(), TokenKind::Pipe) {
+            self.chain_step(&mut steps)?;
             self.bump();
             let start = lhs.span;
             let rhs = self.parse_bitxor()?;
@@ -117,7 +132,9 @@ impl Parser {
 
     pub(crate) fn parse_bitxor(&mut self) -> PResult<Expr> {
         let mut lhs = self.parse_bitand()?;
+        let mut steps = 0u32;
         while matches!(self.peek_kind(), TokenKind::Caret) {
+            self.chain_step(&mut steps)?;
             self.bump();
             let start = lhs.span;
             let rhs = self.parse_bitand()?;
@@ -135,7 +152,9 @@ impl Parser {
 
     pub(crate) fn parse_bitand(&mut self) -> PResult<Expr> {
         let mut lhs = self.parse_equality()?;
+        let mut steps = 0u32;
         while matches!(self.peek_kind(), TokenKind::Amp) {
+            self.chain_step(&mut steps)?;
             self.bump();
             let start = lhs.span;
             let rhs = self.parse_equality()?;
@@ -153,7 +172,9 @@ impl Parser {
 
     pub(crate) fn parse_equality(&mut self) -> PResult<Expr> {
         let mut lhs = self.parse_relational()?;
+        let mut steps = 0u32;
         loop {
+            self.chain_step(&mut steps)?;
             let op = match self.peek_kind() {
                 TokenKind::EqEq => BinOp::EqEq,
                 TokenKind::EqEqEq => BinOp::EqEqEq,
@@ -178,7 +199,9 @@ impl Parser {
 
     pub(crate) fn parse_relational(&mut self) -> PResult<Expr> {
         let mut lhs = self.parse_shift()?;
+        let mut steps = 0u32;
         loop {
+            self.chain_step(&mut steps)?;
             let op = match self.peek_kind() {
                 TokenKind::Lt => BinOp::Lt,
                 TokenKind::LtEq => BinOp::LtEq,
@@ -200,7 +223,9 @@ impl Parser {
             );
         }
         // `as` / `is` / `instanceof` bind like relational operators.
+        let mut steps = 0u32;
         while let TokenKind::KwAs | TokenKind::KwIs | TokenKind::KwInstanceof = self.peek_kind() {
+            self.chain_step(&mut steps)?;
             let kind = self.bump().kind;
             // Never nullable here: `?` after the type starts a ternary.
             let ty = self.parse_type_expression(false)?;
@@ -234,7 +259,9 @@ impl Parser {
 
     pub(crate) fn parse_shift(&mut self) -> PResult<Expr> {
         let mut lhs = self.parse_additive()?;
+        let mut steps = 0u32;
         loop {
+            self.chain_step(&mut steps)?;
             let op = match self.peek_kind() {
                 TokenKind::Shl => BinOp::Shl,
                 TokenKind::Shr => BinOp::Shr,
@@ -258,7 +285,9 @@ impl Parser {
 
     pub(crate) fn parse_additive(&mut self) -> PResult<Expr> {
         let mut lhs = self.parse_multiplicative()?;
+        let mut steps = 0u32;
         loop {
+            self.chain_step(&mut steps)?;
             let op = match self.peek_kind() {
                 TokenKind::Plus => BinOp::Add,
                 TokenKind::Minus => BinOp::Sub,
@@ -281,7 +310,9 @@ impl Parser {
 
     pub(crate) fn parse_multiplicative(&mut self) -> PResult<Expr> {
         let mut lhs = self.parse_unary()?;
+        let mut steps = 0u32;
         loop {
+            self.chain_step(&mut steps)?;
             let op = match self.peek_kind() {
                 TokenKind::Star => BinOp::Mul,
                 TokenKind::Slash => BinOp::Div,

@@ -90,6 +90,13 @@ impl Parser {
         &mut self,
         allow_nullable: bool,
     ) -> PResult<TypeExpression> {
+        self.enter_depth()?;
+        let result = self.parse_type_expression_inner(allow_nullable);
+        self.leave_depth();
+        result
+    }
+
+    fn parse_type_expression_inner(&mut self, allow_nullable: bool) -> PResult<TypeExpression> {
         let start = self.span();
         if self.eat(&TokenKind::Star) {
             return Ok(TypeExpression {

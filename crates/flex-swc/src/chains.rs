@@ -50,7 +50,7 @@ impl std::error::Error for ChainsError {}
 #[must_use]
 pub fn superclass_map_from_library_swf(swf_bytes: &[u8]) -> HashMap<String, String> {
     let mut map = HashMap::new();
-    let Ok(dec) = swf::decompress_swf(swf_bytes) else {
+    let Ok(dec) = flex_swf::limits::decompress_swf_checked(swf_bytes) else {
         return map;
     };
     let Ok(movie) = swf::parse_swf(&dec) else {

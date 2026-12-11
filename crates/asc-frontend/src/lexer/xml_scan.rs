@@ -84,6 +84,10 @@ pub(crate) fn scan_xml_open(
     }
 }
 
+/// Maximum nested-element depth in one XML literal (the content scanner
+/// recurses per element; 256 is far beyond real markup).
+const MAX_XML_DEPTH: u32 = 256;
+
 /// Element content up to the matching `</…>` (mirrors
 /// `parseXMLElementContent`); comments, CDATA, and processing instructions
 /// are kept as raw text. `expected` is the open tag name: a `</other>`
@@ -95,7 +99,11 @@ pub(crate) fn scan_xml_content(
     out: &mut Vec<XmlSeg>,
     text: &mut String,
     expected: Option<&str>,
+    depth: u32,
 ) -> Result<usize, String> {
+    if depth > MAX_XML_DEPTH {
+        return Err("XML literal nesting too deep".to_string());
+    }
     loop {
         if src.get(pos..pos + 2) == Some("</") {
             pos += 2;
@@ -180,7 +188,7 @@ pub(crate) fn scan_xml_content(
             pos = if self_closed {
                 after_open
             } else {
-                scan_xml_content(src, after_open, out, text, name.as_deref())?
+                scan_xml_content(src, after_open, out, text, name.as_deref(), depth + 1)?
             };
             continue;
         }
@@ -286,6 +294,9 @@ fn scan_embedded(src: &str, start: usize) -> Result<(String, usize), String> {
         }
         if ch == '{' {
             depth += 1;
+            if depth > 512 {
+                return Err("embedded expression nesting too deep".to_string());
+            }
         } else if ch == '}' {
             depth -= 1;
             if depth == 0 {

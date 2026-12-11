@@ -16,9 +16,7 @@ use std::path::{Path, PathBuf};
 // Ruffle `swf` 0.4: decompress/parse/write + `Tag`/`Header` types. The names
 // below are every `swf` item this module uses (no glob: the explicit list
 // keeps `clippy::wildcard_imports` quiet without hiding new names).
-use swf::{
-    decompress_swf, error, parse_swf, write_swf, Compression, Fixed8, Header, Rectangle, Tag, Twips,
-};
+use swf::{error, parse_swf, write_swf, Compression, Fixed8, Header, Rectangle, Tag, Twips};
 
 /// Options controlling re-encoding.
 ///
@@ -217,7 +215,7 @@ pub fn roundtrip_bytes(
     original: &[u8],
     options: &RoundTripOptions,
 ) -> Result<RoundTripMemory, error::Error> {
-    let buf = decompress_swf(original)?;
+    let buf = crate::limits::decompress_swf_checked(original)?;
     let movie = parse_swf(&buf)?;
 
     let source = movie.header.swf_header();

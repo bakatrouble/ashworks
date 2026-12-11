@@ -16,6 +16,7 @@ use program::BlockKind;
 use std::fmt;
 
 pub mod decl;
+pub mod depth;
 pub mod expr;
 pub mod member;
 pub mod postfix;
@@ -57,7 +58,9 @@ pub fn parse(src: &str) -> PResult<Program> {
         message: e.message,
     })?;
     let mut p = Parser::new(tokens);
-    p.parse_program()
+    let prog = p.parse_program()?;
+    depth::check_ast_depth(&prog)?;
+    Ok(prog)
 }
 
 /// Parse a full compilation unit collecting *every* syntax diagnostic
@@ -118,7 +121,9 @@ pub fn parse_all(src: &str) -> Result<Program, Vec<ParseError>> {
             clippy::expect_used,
             reason = "errors.is_empty() implies parse_program() returned Ok"
         )]
-        return Ok(program.expect("clean parse has a program"));
+        let program = program.expect("clean parse has a program");
+        depth::check_ast_depth(&program).map_err(|e| vec![e])?;
+        return Ok(program);
     }
     Err(errors)
 }
@@ -127,24 +132,22 @@ pub(crate) struct Parser {
     pub(crate) toks: Vec<Token>,
     pub(crate) pos: usize,
     /// Injected tokens (splitting `>>`/`>>>`/`>=` into nested `>` closes,
-    /// mirroring `parseTemplatizedTypeExpression`'s `changeLookahead`).
-    /// LIFO: `peek` reads the last element.
+    /// LIFO: `peek` reads the last element).
     pub(crate) pending: Vec<Token>,
-    /// `false` while parsing a `for-in` binding target, where `in` ends the
-    /// target instead of forming a `BinOp::In` (mirrors the `noIn_mode`
-    /// precedence drop: `token==IN && mode==noIn_mode → 0`).
+    /// `false` while parsing a `for-in` binding target (`in` ends the
+    /// target instead of forming a `BinOp::In`).
     allow_in: bool,
     /// When set, statement loops record errors and synchronize instead of
-    /// bailing (`parse_all`). `parse` leaves this off: identical behavior
-    /// to before, first error aborts.
+    /// bailing (`parse_all`); `parse` leaves this off.
     pub(crate) recover: bool,
     /// Diagnostics collected by recovery loops.
     pub(crate) errors: Vec<ParseError>,
     /// Token position where the last recovery started (progress guard).
     stall_at: Option<usize>,
-    /// Enclosing-block kinds for attribute validation (mirrors Java's
-    /// `block_kind_stack`; empty at top level).
+    /// Enclosing-block kinds (`block_kind_stack`; empty at top level).
     pub(crate) block_kinds: Vec<BlockKind>,
+    /// Live recursion depth for `enter_depth` guards (see `recover.rs`).
+    depth: u32,
 }
 
 impl Parser {
@@ -158,6 +161,7 @@ impl Parser {
             errors: Vec::new(),
             stall_at: None,
             block_kinds: Vec::new(),
+            depth: 0,
         }
     }
 

@@ -72,8 +72,8 @@ pub struct LibrarySwfIndex {
 impl LibrarySwfIndex {
     /// Build the index from raw `library.swf` bytes (any compression).
     pub fn parse(swf_bytes: &[u8]) -> Result<Self, LibraryIndexError> {
-        let buf =
-            swf::decompress_swf(swf_bytes).map_err(|e| LibraryIndexError::Swf(e.to_string()))?;
+        let buf = flex_swf::limits::decompress_swf_checked(swf_bytes)
+            .map_err(|e| LibraryIndexError::Swf(e.to_string()))?;
         let movie = swf::parse_swf(&buf).map_err(|e| LibraryIndexError::Swf(e.to_string()))?;
         let mut index = LibrarySwfIndex {
             swf_version: movie.header.swf_header().version,

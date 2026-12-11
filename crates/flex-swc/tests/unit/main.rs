@@ -13,6 +13,7 @@ mod context_merge;
 mod digest_rsl;
 mod end_to_end;
 mod library_index;
+mod limits;
 mod names;
 mod reference_errors;
 mod rsl_verify;

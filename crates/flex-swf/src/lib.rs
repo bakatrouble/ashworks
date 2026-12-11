@@ -12,6 +12,7 @@ pub const CRATE_NAME: &str = "flex-swf";
 ///
 /// Parse/write only — no player, no AVM execution. See [`roundtrip`] for the
 /// lossy-gate policy.
+pub mod limits;
 pub mod roundtrip;
 
 /// Placeholder entry point for future SWF pipeline stages.

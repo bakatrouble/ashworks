@@ -82,7 +82,7 @@ pub fn scan_xml(src: &str, start: usize) -> Result<XmlProbe, String> {
             Err(XmlOpen::Bad(msg)) => return Err(msg),
         }
     };
-    pos = scan_xml_content(src, pos, &mut out, &mut text, open_name.as_deref())?;
+    pos = scan_xml_content(src, pos, &mut out, &mut text, open_name.as_deref(), 0)?;
     if !text.is_empty() {
         out.push(XmlSeg::Text(std::mem::take(&mut text)));
     }

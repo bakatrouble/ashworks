@@ -372,6 +372,13 @@ impl Parser {
     /// close-expect stopped at). Function bodies record it so `Function
     /// does not return a value.` points at the `}`, like the reference.
     pub(crate) fn parse_block_closed(&mut self) -> PResult<(Vec<Stmt>, Span)> {
+        self.enter_depth()?;
+        let result = self.parse_block_closed_inner();
+        self.leave_depth();
+        result
+    }
+
+    fn parse_block_closed_inner(&mut self) -> PResult<(Vec<Stmt>, Span)> {
         self.expect(&TokenKind::LBrace)?;
         let mut out = Vec::new();
         while !matches!(self.peek_kind(), TokenKind::RBrace | TokenKind::Eof) {

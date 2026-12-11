@@ -10,6 +10,7 @@
 
 mod api;
 mod lexer;
+mod limits;
 mod parser_errors;
 mod parser_fixtures;
 mod parser_members;
