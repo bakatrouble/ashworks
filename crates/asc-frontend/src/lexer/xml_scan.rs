@@ -129,6 +129,8 @@ pub(crate) fn scan_xml_content(
             if src.get(pos..pos + 1) != Some(">") {
                 return Err("expected `>` to close XML tag".to_string());
             }
+            // The close tag's `>` is markup text too (`</b>`).
+            text.push('>');
             return Ok(pos + 1);
         }
         if src.get(pos..pos + 4) == Some("<!--") {

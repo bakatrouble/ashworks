@@ -141,3 +141,14 @@ fn byte_order_mark_is_skipped() {
     let only = tokenize("\u{FEFF}").unwrap();
     assert!(matches!(&only[..], [t] if matches!(t.kind, TokenKind::Eof)));
 }
+
+#[test]
+fn hex_escape_decodes_to_char() {
+    // `\x41` is `A` (the `w-strings-00` pool entry).
+    let tokens = asc_frontend::lexer::tokenize("\"A\\x41\\n\"").expect("lexes");
+    let text = tokens.iter().find_map(|t| match &t.kind {
+        asc_frontend::lexer::TokenKind::Str(s) => Some(s.clone()),
+        _ => None,
+    });
+    assert_eq!(text.as_deref(), Some("AA\n"));
+}

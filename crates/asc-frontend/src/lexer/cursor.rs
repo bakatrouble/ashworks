@@ -116,13 +116,21 @@ impl<'a> Cursor<'a> {
 
     /// Push the trailing `Eof` token and hand over the token stream.
     fn finish(mut self) -> Vec<Token> {
+        // The reference reads source as if a line terminator ended the last
+        // line: end of input is always (last line + 1, column 1), even when
+        // the file has no trailing newline.
+        let (line, column) = if self.src.is_empty() || self.src.ends_with('\n') {
+            (self.line, self.col)
+        } else {
+            (self.line + 1, 1)
+        };
         self.out.push(Token {
             kind: TokenKind::Eof,
             span: Span {
                 offset: self.src.len(),
                 len: 0,
-                line: self.line,
-                column: self.col,
+                line,
+                column,
             },
             newline_before: self.newline_before,
         });

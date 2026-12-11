@@ -20,6 +20,7 @@ pub mod member;
 pub mod postfix;
 pub mod primary;
 pub mod program;
+pub mod recover;
 pub mod stmt;
 pub mod ty;
 
@@ -138,6 +139,10 @@ pub(crate) struct Parser {
     pub(crate) recover: bool,
     /// Diagnostics collected by recovery loops.
     pub(crate) errors: Vec<ParseError>,
+    /// Token position of the last inserted (missing) token in recovery mode.
+    inserted_at: Option<usize>,
+    /// Token position where the last recovery started (progress guard).
+    stall_at: Option<usize>,
 }
 
 impl Parser {
@@ -149,60 +154,8 @@ impl Parser {
             allow_in: true,
             recover: false,
             errors: Vec::new(),
-        }
-    }
-
-    /// Run one statement-loop iteration under recovery: a failure with
-    /// recovery armed is recorded, skipped past, and the loop continues
-    /// (`Ok(None)`); otherwise the item (or the error) propagates.
-    pub(crate) fn recover<T>(&mut self, result: PResult<T>) -> PResult<Option<T>> {
-        match result {
-            Ok(item) => Ok(Some(item)),
-            Err(error) if self.recover => {
-                self.errors.push(error);
-                self.synchronize();
-                Ok(None)
-            }
-            Err(error) => Err(error),
-        }
-    }
-
-    /// Skip to a likely statement boundary after a recovered error: `;`
-    /// (consumed), `}` / EOF (left for the enclosing loop), or a
-    /// statement/declaration starter (re-parsed from there). Always
-    /// terminates: every arm returns or consumes a token.
-    pub(crate) fn synchronize(&mut self) {
-        loop {
-            match self.peek_kind() {
-                TokenKind::Eof
-                | TokenKind::RBrace
-                | TokenKind::KwVar
-                | TokenKind::KwConst
-                | TokenKind::KwFunction
-                | TokenKind::KwClass
-                | TokenKind::KwInterface
-                | TokenKind::KwImport
-                | TokenKind::KwReturn
-                | TokenKind::KwIf
-                | TokenKind::KwWhile
-                | TokenKind::KwFor
-                | TokenKind::KwSwitch
-                | TokenKind::KwTry
-                | TokenKind::KwThrow
-                | TokenKind::KwBreak
-                | TokenKind::KwContinue
-                | TokenKind::KwWith
-                | TokenKind::KwUse
-                | TokenKind::KwPackage
-                | TokenKind::KwNamespace => return,
-                TokenKind::Semi => {
-                    self.bump();
-                    return;
-                }
-                _ => {
-                    self.bump();
-                }
-            }
+            inserted_at: None,
+            stall_at: None,
         }
     }
 
@@ -316,17 +269,29 @@ impl Parser {
 
     pub(crate) fn expect(&mut self, kind: &TokenKind) -> PResult<Token> {
         if self.at(kind) {
-            Ok(self.bump())
-        } else {
-            // Java `match()`: `kError_Parser_ExpectedToken`, "expecting %s
-            // before %s" with the expected class name and the found token
-            // text-or-class.
-            Err(self.err(format!(
-                "Syntax error: expecting {} before {}.",
-                kind.reference_name(),
-                self.peek_kind().reference_found()
-            )))
+            return Ok(self.bump());
         }
+        // Java `match()`: `kError_Parser_ExpectedToken`, "expecting %s
+        // before %s" with the expected class name and the found token
+        // text-or-class.
+        let error = self.err(format!(
+            "Syntax error: expecting {} before {}.",
+            kind.reference_name(),
+            self.peek_kind().reference_found()
+        ));
+        // Recovery mode: the reference reports the missing token and keeps
+        // parsing as if it were there (the found token is not consumed). One
+        // insertion per token position; a second failure there is fatal.
+        if self.recover && self.inserted_at != Some(self.pos) {
+            self.inserted_at = Some(self.pos);
+            self.errors.push(error);
+            return Ok(Token {
+                kind: kind.clone(),
+                span: self.span(),
+                newline_before: false,
+            });
+        }
+        Err(error)
     }
 
     /// Consume a statement terminator: `;`, or ASI (newline / `}` / EOF).

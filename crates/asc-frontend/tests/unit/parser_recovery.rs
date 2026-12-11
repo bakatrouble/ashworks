@@ -109,3 +109,26 @@ fn single_error_matches_parse() {
     assert_eq!(all[0].message, single.message);
     assert_eq!((all[0].line, all[0].column), (single.line, single.column));
 }
+
+#[test]
+fn skipped_block_does_not_end_enclosing_body() {
+    // The `mu-lx-lone-finally` shape: the reference reports one error and
+    // keeps the method body intact (`return` stays inside the method).
+    let src = "package {\npublic class MuLxLoneFinally {\npublic function run():String {\nfinally {}\nreturn \"ok\";\n}\n}\n}\n";
+    let errors = parse_all(src).expect_err("must fail");
+    assert_eq!(errors.len(), 1, "got {errors:?}");
+    assert_eq!(errors[0].message, "Syntax error: finally is unexpected.");
+    assert_eq!((errors[0].line, errors[0].column), (4, 1));
+}
+
+#[test]
+fn end_of_input_error_points_past_last_line() {
+    // Without a trailing newline the reference still reports end of input on
+    // the line after the last one (`mu-pos-eof`).
+    let src = "package {\npublic class X {\nvoid f( ";
+    let errors = parse_all(src).expect_err("must fail");
+    assert!(!errors.is_empty());
+    for error in &errors {
+        assert_eq!((error.line, error.column), (4, 1), "{error:?}");
+    }
+}

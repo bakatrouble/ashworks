@@ -50,6 +50,17 @@ impl Cursor<'_> {
                             ('u', 2)
                         }
                     }
+                    b'x' => {
+                        // \xHH escape (two hex digits).
+                        let hex = self.src.get(self.i + 2..self.i + 4).unwrap_or("");
+                        if let Ok(cp) = u32::from_str_radix(hex, 16) {
+                            self.i += 2;
+                            self.col += 2;
+                            (char::from_u32(cp).unwrap_or('\u{FFFD}'), 2)
+                        } else {
+                            ('x', 2)
+                        }
+                    }
                     other if other < 0x80 => (other as char, 2),
                     // Escaped multi-byte char: decode it instead of
                     // pushing `byte as char` mojibake and landing mid-char.
