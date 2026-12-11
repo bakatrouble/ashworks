@@ -308,9 +308,14 @@ impl Parser {
             return Err(error);
         }
         // Recovery mirrors Java `matchSemicolon`: record, skip to `;`
-        // (`{`/`}`/EOF stay for the caller), and continue.
+        // (`{`/`}`/EOF stay for the caller), and continue. Java never shifts
+        // after its `{`-retract, so the brace is scanned twice and opens two
+        // nested blocks: re-inject it for the same brace accounting.
         self.errors.push(error);
         self.skip_to_match(&TokenKind::Semi);
+        if matches!(self.peek_kind(), TokenKind::LBrace) {
+            self.inject(TokenKind::LBrace);
+        }
         Ok(())
     }
 
