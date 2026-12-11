@@ -1,0 +1,44 @@
+//! ABC emit benches: parsed `asc-frontend` program → ABC bytes via the
+//! `abc` emitter (and the `flex-compiler-core` wrapper the driver calls).
+
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    reason = "benchmark setup fails loudly on a broken fixture"
+)]
+
+use std::hint::black_box;
+
+use criterion::{criterion_group, criterion_main, BenchmarkId, Criterion};
+
+fn bench_abc_emit(c: &mut Criterion) {
+    let mut group = c.benchmark_group("abc_emit");
+    let medium = asc_frontend::parser::parse(bench_suite::AS3_MEDIUM).expect("fixture must parse");
+    let small = asc_frontend::parser::parse(bench_suite::AS3_SECOND).expect("fixture must parse");
+
+    group.bench_function(BenchmarkId::new("emit_program", "small"), |b| {
+        b.iter(|| black_box(abc::emit_program(black_box(&small))));
+    });
+    group.bench_function(BenchmarkId::new("emit_program", "medium"), |b| {
+        b.iter(|| black_box(abc::emit_program(black_box(&medium))));
+    });
+    // The driver-facing wrapper with no external base chains (the
+    // playerglobal-chain path loads its SWC map once per process and is
+    // covered end-to-end by `scripts/run.sh`, not per-iteration here).
+    group.bench_function(
+        BenchmarkId::new("core_emit_program_abc_with_none", "medium"),
+        |b| {
+            b.iter(|| {
+                black_box(flex_compiler_core::abc_emit::emit_program_abc_with(
+                    black_box(&medium),
+                    None,
+                ))
+            });
+        },
+    );
+
+    group.finish();
+}
+
+criterion_group!(benches, bench_abc_emit);
+criterion_main!(benches);

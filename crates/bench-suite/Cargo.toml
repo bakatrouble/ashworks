@@ -1,0 +1,60 @@
+[package]
+name = "bench-suite"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+name = "bench_suite"
+path = "src/lib.rs"
+
+## Pipeline crates measured through their public APIs. Dev-only: the
+# lib is fixture data + path resolution (std only); benches and unit
+# tests drive the real stages.
+[dev-dependencies]
+abc = { path = "../abc" }
+asc-frontend = { path = "../asc-frontend" }
+flex-as3 = { path = "../flex-as3" }
+flex-compiler-core = { path = "../flex-compiler-core" }
+flex-linker = { path = "../flex-linker" }
+flex-mxml = { path = "../flex-mxml" }
+flex-swc = { path = "../flex-swc" }
+criterion = "0.8"
+# Synthetic-SWC fallback for the swc_read bench when the binary SDK is
+# absent; already in the workspace lockfile via flex-swc.
+zip = "2"
+
+[[bench]]
+name = "asc_parse"
+harness = false
+
+[[bench]]
+name = "as3_lowering"
+harness = false
+
+[[bench]]
+name = "abc_emit"
+harness = false
+
+[[bench]]
+name = "abc_merge"
+harness = false
+
+[[bench]]
+name = "swc_read"
+harness = false
+
+[[bench]]
+name = "linker_link"
+harness = false
+
+[[bench]]
+name = "mxml"
+harness = false
+
+[[test]]
+name = "unit"
+path = "tests/unit/main.rs"
+
+[lints]
+workspace = true

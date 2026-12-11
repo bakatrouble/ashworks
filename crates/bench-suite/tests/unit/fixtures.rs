@@ -1,0 +1,104 @@
+//! Fixture smoke tests: every bench input must flow through the real
+//! public pipeline APIs (this is what keeps the benches honest).
+
+use std::collections::HashSet;
+
+#[test]
+fn asc_parse_and_lower_medium() {
+    let parsed = asc_frontend::parser::parse(bench_suite::AS3_MEDIUM).expect("fixture parses");
+    assert_eq!(parsed.packages.len(), 1);
+    let lowered = flex_as3::lowering::lower_typed(&parsed, bench_suite::AS3_MEDIUM);
+    let names: Vec<&str> = lowered.classes.iter().map(|c| c.name.as_str()).collect();
+    assert!(names.contains(&"Card"), "lowered classes: {names:?}");
+    let tokens = asc_frontend::lexer::tokenize(bench_suite::AS3_MEDIUM).expect("lexes");
+    assert!(tokens.len() > 100, "token count: {}", tokens.len());
+}
+
+#[test]
+fn semantics_resolve_medium_without_errors() {
+    let parsed = asc_frontend::parser::parse(bench_suite::AS3_MEDIUM).expect("fixture parses");
+    let mut resolver = asc_frontend::semantics::Resolver::new();
+    resolver.add_source("Bench.as", &parsed);
+    let resolution = resolver.finish();
+    assert!(!resolution.packages.is_empty(), "package tables missing");
+    // Without a playerglobal catalog the resolver cannot see inherited
+    // `Sprite` members, so `dispatchEvent` is a strict-method error;
+    // everything else in the fixture resolves or only warns.
+    assert_eq!(
+        resolution.errors().count(),
+        1,
+        "{:?}",
+        resolution.diagnostics
+    );
+}
+
+#[test]
+fn abc_emit_and_merge_roundtrip() {
+    let mut images = Vec::new();
+    for src in [bench_suite::AS3_MEDIUM, bench_suite::AS3_SECOND] {
+        let prog = asc_frontend::parser::parse(src).expect("fixture parses");
+        let (bytes, _stats) = abc::emit_program(&prog).expect("fixture emits");
+        abc::AbcFile::round_trip(&bytes).expect("emitted ABC must round-trip");
+        images.push(bytes);
+    }
+    let refs: Vec<&[u8]> = images.iter().map(Vec::as_slice).collect();
+    let merged = abc::merge_abcs(&refs, &abc::MergeOptions::default()).expect("merge works");
+    abc::AbcFile::round_trip(&merged).expect("merged ABC must round-trip");
+    let single = abc::merge_abcs(&[&images[0][..]], &abc::MergeOptions::default())
+        .expect("single merge works");
+    assert!(!single.is_empty());
+}
+
+#[test]
+fn mxml_parse_and_generate_medium() {
+    let opts = flex_mxml::GenOptions::new("", "BenchApp").with_timestamp("1970.01.01 00:00:00 UTC");
+    let generated =
+        flex_mxml::parse_and_generate(bench_suite::MXML_MEDIUM, &opts).expect("fixture generates");
+    assert!(
+        generated.code.contains("BenchApp"),
+        "generated class missing:\n{}",
+        generated.code
+    );
+    let doc = flex_mxml::parse(bench_suite::MXML_MEDIUM).expect("fixture parses alone");
+    let again = flex_mxml::generate(&doc, &opts).expect("DOM generates alone");
+    assert_eq!(again.code, generated.code);
+}
+
+#[test]
+fn linker_link_small_units_produces_swf() {
+    fn emit(class: &str) -> Vec<u8> {
+        let src = format!("package pkg {{ public class {class} {{ }} }}");
+        let prog = asc_frontend::parser::parse(&src).expect("link fixture parses");
+        abc::emit_program(&prog).expect("link fixture emits").0
+    }
+    let base = flex_linker::LinkUnit::new("Base", &["pkg.Base"], emit("Base"), false);
+    let main = flex_linker::LinkUnit::new("Main", &["pkg.Main"], emit("Main"), true);
+    let units = vec![base, main];
+    let config = flex_linker::LinkConfig {
+        root_class: "pkg.Main".to_string(),
+        ..flex_linker::LinkConfig::default()
+    };
+    let externs: HashSet<String> = HashSet::new();
+    let swf = flex_linker::link(&units, &config, None, &externs, None).expect("link works");
+    assert!(swf.len() > 64, "swf too small: {}", swf.len());
+    assert!(
+        swf.starts_with(b"CWS") || swf.starts_with(b"FWS"),
+        "swf signature: {:?}",
+        &swf[..3]
+    );
+    let abcs = flex_linker::link_console(&units).expect("console link works");
+    assert_eq!(abcs.len(), 2);
+}
+
+#[test]
+fn embedded_catalog_parses() {
+    let catalog = flex_swc::parse_catalog_xml(bench_suite::CATALOG_XML).expect("catalog parses");
+    assert!(catalog.libraries.contains_key(flex_swc::LIBRARY_SWF));
+    assert!(catalog.script_count() >= 1);
+}
+
+#[test]
+fn path_helpers_point_at_framework_swc() {
+    assert!(bench_suite::default_swc().ends_with("framework.swc"));
+    assert!(!bench_suite::flex_home().as_os_str().is_empty());
+}

@@ -17,6 +17,7 @@ members = [
     "crates/golden-harness",
     "crates/mxmlc-cli",
     "crates/swf-inspect",
+    "crates/bench-suite",
 ]
 
 [workspace.package]
