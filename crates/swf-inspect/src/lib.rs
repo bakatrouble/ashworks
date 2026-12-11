@@ -1,0 +1,46 @@
+//! `swf-inspect`: read-only SWF inspection and semantic diff tooling
+//! for closing Flex parity gaps (reference behaviour: Apache
+//! `swfdump`, subset needed here).
+//!
+//! ```text
+//! swf-inspect dump <file.swf> [--tags] [--abc] [--json]
+//! swf-inspect diff <a.swf> <b.swf> [--json]
+//! ```
+//!
+//! `dump` lists the top-level tag stream (code, length, key payload
+//! fields for `DefineShape`/`DefineSprite`/`DefineBitsLossless2`/
+//! `DoABC`/`PlaceObject2`/`PlaceObject3`/`ExportAssets`/`SymbolClass`)
+//! and, for `DoABC`/`DoAbc2`, the ABC header summary plus per-method
+//! body sizes under a stable key
+//! (`abc<unit>:body<body>:method<idx>[:<name>]`, unit = ABC tag
+//! ordinal in the file).
+//!
+//! `diff` compares two SWFs semantically: header fields and tag
+//! payloads, with volatile fields canonicalized the way the
+//! known-divergences allow-list expects — `ProductInfo`
+//! build/date, `Metadata` `<dc:date>`, `DebugId`, `EnableDebugger`,
+//! and container file length/compression. It reports the first
+//! tag divergence (index, code, field, a vs b) and, per differing
+//! ABC unit, the first differing method body with hex byte offsets
+//! plus a per-method size table. Exit codes: `0` equal, `1`
+//! different, `2` error; malformed input is an error, never a panic.
+
+pub mod abc_diff;
+pub mod abc_summary;
+pub mod cli;
+pub mod detail;
+pub mod diff;
+pub mod diff_render;
+pub mod dump;
+pub mod error;
+pub mod json;
+pub mod model;
+
+pub use abc_summary::{parse_abc, AbcBody, AbcMethod, AbcSummary};
+pub use diff::{diff_bytes, diff_files, diff_swfs, DiffReport};
+pub use dump::{render as render_dump, DumpOptions};
+pub use error::Error;
+pub use model::{parse_bytes, parse_file, AbcRef, ParsedSwf, TagInfo};
+
+/// Crate identifier.
+pub const CRATE_NAME: &str = "swf-inspect";

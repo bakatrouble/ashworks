@@ -1,0 +1,25 @@
+[package]
+name = "swf-inspect"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+name = "swf_inspect"
+path = "src/lib.rs"
+
+[[bin]]
+name = "swf-inspect"
+path = "src/main.rs"
+
+[dependencies]
+abc = { path = "../abc" }
+flex-swf = { path = "../flex-swf" }
+swf = "0.4"
+
+[[test]]
+name = "unit"
+path = "tests/unit/main.rs"
+
+[lints]
+workspace = true

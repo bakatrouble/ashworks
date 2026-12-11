@@ -16,6 +16,7 @@ members = [
     "crates/flex-swf",
     "crates/golden-harness",
     "crates/mxmlc-cli",
+    "crates/swf-inspect",
 ]
 
 [workspace.package]
