@@ -208,6 +208,7 @@ impl SubCompiler for AscAdapter {
         // Diagnostic render of the pass-rewritten program; link input is the
         // real ABC emitted below.
         let code = flex_as3::ast::render(&lower_asc_program(&program));
+        unit.record_frame_metadata(&text);
         unit.generated_text = Some(code);
         finish_generate(source, unit, &program, &text)
     }

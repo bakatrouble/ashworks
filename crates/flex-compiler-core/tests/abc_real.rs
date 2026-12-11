@@ -157,6 +157,8 @@ fn samples_emit_ruffle_clean_abc_through_adapters() {
             extra_classes: Vec::new(),
             resource_bundle_history: Vec::new(),
             assets: Vec::new(),
+            embeds: Vec::new(),
+            embed_classes: Vec::new(),
         };
         // The 4 `.mxml` samples use custom component tags (`<UnitTester>`)
         // that `flex-mxml` codegen cannot resolve yet (sibling gap: no

@@ -248,6 +248,7 @@ pub fn emit_asset_tags<'a>(
             licenses,
             next_id,
         };
+        let exports_before = sinks.exports.len();
         match prep {
             PreparedAsset::Font {
                 set,
@@ -307,7 +308,11 @@ pub fn emit_asset_tags<'a>(
                         format: swf::BitmapFormat::Rgb32,
                         width: lossless.width,
                         height: lossless.height,
-                        data: std::borrow::Cow::Borrowed(lossless.argb.as_slice()),
+                        // `DefineBitsLossless` pixel data is zlib-compressed on
+                        // the wire; the SWF writer does not compress it.
+                        data: std::borrow::Cow::Owned(flex_media::zlib_compress(
+                            lossless.argb.as_slice(),
+                        )),
                     }));
                 let wrapped = emit_bitmap_sprite(
                     sinks.tags,
@@ -368,6 +373,9 @@ pub fn emit_asset_tags<'a>(
                 sinks.bindings.push((id, Some(asset_index)));
                 sinks.exports.push((id, export_name(None)));
             }
+        }
+        if !assets[asset_index].exported {
+            sinks.exports.truncate(exports_before);
         }
     }
     Ok(())

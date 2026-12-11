@@ -133,6 +133,8 @@ fn run_is_quiet_without_source_path_hits() {
         extra_classes: Vec::new(),
         resource_bundle_history: Vec::new(),
         assets: Vec::new(),
+        embeds: Vec::new(),
+        embed_classes: Vec::new(),
     }];
     let mut pre = DependencyPreLink::new(SourcePath::default());
     assert!(!pre.run(&mut sources, &units));
@@ -161,6 +163,8 @@ fn unit_for(name: &str, role: &str, class: &str, bindings: bool) -> CompilationU
         extra_classes: Vec::new(),
         resource_bundle_history: Vec::new(),
         assets: Vec::new(),
+        embeds: Vec::new(),
+        embed_classes: Vec::new(),
     }
 }
 

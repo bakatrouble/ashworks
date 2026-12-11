@@ -20,7 +20,11 @@ use crate::movie;
 /// real `generate`-phase bytes (`CompilationUnit::bytes`); units without
 /// bytes (should not happen — `generate` errors first) fall back to the
 /// minimal stub so one bad unit cannot break the link.
-pub(crate) fn link_units(driven: &Driven, target: &str, mime: &str) -> Vec<flex_linker::LinkUnit> {
+pub(crate) fn link_units(
+    driven: &Driven,
+    target: &str,
+    mime: &str,
+) -> Result<Vec<flex_linker::LinkUnit>, String> {
     // Compiled-unit ABC payloads are the driver's real output (the `abc`
     // encoder plugs into `generate` and the bytes flow here); framework
     // classes link their real `library.swf` ABCs (dependency closure over
@@ -32,26 +36,31 @@ pub(crate) fn link_units(driven: &Driven, target: &str, mime: &str) -> Vec<flex_
         .link_input
         .units
         .iter()
-        .map(|unit| flex_linker::LinkUnit {
-            name: unit.source_name.clone(),
-            definitions: unit.definitions.clone(),
-            inherits: Vec::new(),
-            references: unit.dependencies.clone(),
-            abc: unit
-                .bytes
-                .clone()
-                .unwrap_or_else(flex_linker::minimal_abc_bytes),
-            is_root: unit.source_name == root_name,
-            embeds: unit_embeds(unit),
+        .map(|unit| {
+            Ok(flex_linker::LinkUnit {
+                name: unit.source_name.clone(),
+                definitions: unit.definitions.clone(),
+                inherits: Vec::new(),
+                references: unit.dependencies.clone(),
+                abc: unit
+                    .bytes
+                    .clone()
+                    .unwrap_or_else(flex_linker::minimal_abc_bytes),
+                is_root: unit.source_name == root_name,
+                embeds: unit_embeds(unit)?,
+            })
         })
         .collect()
 }
 
-/// A unit's registered movie assets as linker assets. FXG views transcode in
-/// the linker (`FXGCompiler` registers the transcoded sprite under the
-/// component class); other MIME types are not registered by any unit yet.
-fn unit_embeds(unit: &flex_compiler_core::CompilationUnit) -> Vec<flex_linker::EmbedAsset> {
-    unit.assets
+/// A unit's movie assets as linker assets: the FXG view it registers
+/// (transcoded in the linker) and its `[Embed]` declarations, routed by MIME
+/// relative to the unit's own source directory (`EmbedUtil.transcode`).
+fn unit_embeds(
+    unit: &flex_compiler_core::CompilationUnit,
+) -> Result<Vec<flex_linker::EmbedAsset>, String> {
+    let mut assets: Vec<flex_linker::EmbedAsset> = unit
+        .assets
         .iter()
         .filter(|asset| asset.mime == flex_compiler_core::mime::FXG)
         .map(|asset| {
@@ -67,7 +76,25 @@ fn unit_embeds(unit: &flex_compiler_core::CompilationUnit) -> Vec<flex_linker::E
                 asset.bytes.clone(),
             )
         })
-        .collect()
+        .collect();
+    if !unit.embeds.is_empty() {
+        let base = std::path::Path::new(&unit.source_name)
+            .parent()
+            .unwrap_or_else(|| std::path::Path::new("."));
+        let specs: Vec<flex_linker::EmbedSpec> = unit
+            .embeds
+            .iter()
+            .map(|embed| flex_linker::EmbedSpec {
+                class_name: embed.class_name.clone(),
+                args: embed.args.clone(),
+                positional: Vec::new(),
+            })
+            .collect();
+        let resolved =
+            flex_linker::collect_embed_assets(base, &specs).map_err(|err| err.to_string())?;
+        assets.extend(resolved);
+    }
+    Ok(assets)
 }
 
 /// RSL progress lines for the movie: `Required RSLs:` plus one line per

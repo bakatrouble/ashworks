@@ -228,14 +228,43 @@ fn mxml_batch(
         false,
     ));
     let flex_init = generated::flex_init_class(class);
+    // Empty config lists fall back to the SDK's application defaults (the
+    // driver does not collect per-app effect/alias/style inputs yet).
+    let or_default = |given: &[(String, String)], default: &[(&str, &str)]| {
+        if given.is_empty() {
+            default
+                .iter()
+                .map(|(a, b)| ((*a).to_string(), (*b).to_string()))
+                .collect()
+        } else {
+            given.to_vec()
+        }
+    };
     batch.push((
         generated::flex_init_source(class),
         generated::emit_flex_init(&FlexInitData {
             class_name: flex_init.clone(),
-            effect_triggers: config.effect_triggers.clone(),
-            remote_aliases: config.remote_aliases.clone(),
-            accessibility: config.accessibility.clone(),
-            inheriting_styles: config.inheriting_styles.clone(),
+            effect_triggers: or_default(
+                &config.effect_triggers,
+                generated::DEFAULT_EFFECT_TRIGGERS,
+            ),
+            remote_aliases: or_default(&config.remote_aliases, generated::DEFAULT_REMOTE_ALIASES),
+            accessibility: if config.accessibility.is_empty() {
+                generated::DEFAULT_ACCESSIBILITY
+                    .iter()
+                    .map(|s| (*s).to_string())
+                    .collect()
+            } else {
+                config.accessibility.clone()
+            },
+            inheriting_styles: if config.inheriting_styles.is_empty() {
+                generated::DEFAULT_INHERITING_STYLES
+                    .iter()
+                    .map(|s| (*s).to_string())
+                    .collect()
+            } else {
+                config.inheriting_styles.clone()
+            },
             compatibility_version: None,
             debug: false,
         }),

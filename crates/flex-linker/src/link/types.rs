@@ -115,6 +115,10 @@ pub struct EmbedAsset {
     pub kind: AssetKind,
     /// Raw source bytes (file on disk / SWC-symlinked / in-memory).
     pub bytes: Vec<u8>,
+    /// Whether the asset gets an `ExportAssets` entry. The reference exports
+    /// FXG views and CSS-side embeds, but not application `[Embed]` variables
+    /// (measured on `cm-v-img-00`); those clear this flag.
+    pub exported: bool,
 }
 
 /// Transcoder selection + per-kind embed args for [`EmbedAsset`].
@@ -191,7 +195,16 @@ impl EmbedAsset {
             class_name: class_name.to_string(),
             kind,
             bytes,
+            exported: true,
         }
+    }
+
+    /// Drop the `ExportAssets` entry for this asset (application `[Embed]`
+    /// variables; see [`EmbedAsset::exported`]).
+    #[must_use]
+    pub fn unexported(mut self) -> Self {
+        self.exported = false;
+        self
     }
 }
 

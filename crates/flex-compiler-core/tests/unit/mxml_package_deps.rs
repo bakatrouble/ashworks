@@ -25,6 +25,8 @@ fn empty_unit(name: &str) -> CompilationUnit {
         extra_classes: Vec::new(),
         resource_bundle_history: Vec::new(),
         assets: Vec::new(),
+        embeds: Vec::new(),
+        embed_classes: Vec::new(),
     }
 }
 

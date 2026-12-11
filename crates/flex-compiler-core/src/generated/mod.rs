@@ -86,7 +86,10 @@ mod watcher;
 pub use bundles::{
     emit_resource_bundle_info, emit_resource_module, keep_generated_sources, ResourceModuleData,
 };
-pub use flex_init::{emit_flex_init, FlexInitData};
+pub use flex_init::{
+    emit_flex_init, FlexInitData, DEFAULT_ACCESSIBILITY, DEFAULT_EFFECT_TRIGGERS,
+    DEFAULT_INHERITING_STYLES, DEFAULT_REMOTE_ALIASES,
+};
 pub use loader::{emit_loader, LoaderData, LoaderKind};
 pub use scrape::{css_stem, mxml_root_local, scrape_mixins, scrape_resource_bundles};
 pub use styles::{emit_styles, EmbedAsset, StylesData};

@@ -43,6 +43,23 @@ use image::{GenericImageView, ImageFormat};
 const JPEG_SOI: [u8; 2] = [0xFF, 0xD8];
 const PNG_SIG: [u8; 8] = [0x89, b'P', b'N', b'G', b'\r', b'\n', 0x1A, b'\n'];
 
+/// Decode a lossless (`image/png` or `image/gif`) embed, routed by signature
+/// like `LosslessImageTranscoder` (`ImageIO` reads either format).
+fn decode_lossless(bytes: &[u8]) -> Result<image::DynamicImage, ImageError> {
+    if bytes.len() < PNG_SIG.len() {
+        return Err(ImageError::Empty);
+    }
+    let format = if bytes[..8] == PNG_SIG {
+        ImageFormat::Png
+    } else if bytes.starts_with(b"GIF87a") || bytes.starts_with(b"GIF89a") {
+        ImageFormat::Gif
+    } else {
+        return Err(ImageError::NotPng);
+    };
+    image::load_from_memory_with_format(bytes, format)
+        .map_err(|e| ImageError::Decode(e.to_string()))
+}
+
 /// Failure modes of the image transcoders.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ImageError {
@@ -140,14 +157,7 @@ pub fn transcode_jpeg(bytes: &[u8]) -> Result<JpegAsset, ImageError> {
 /// `LosslessImage.getPixels()`), then packs premultiplied ARGB exactly like
 /// `DefineBitsLosslessBuilder.build`.
 pub fn transcode_png(bytes: &[u8]) -> Result<LosslessAsset, ImageError> {
-    if bytes.len() < PNG_SIG.len() {
-        return Err(ImageError::Empty);
-    }
-    if bytes[..8] != PNG_SIG {
-        return Err(ImageError::NotPng);
-    }
-    let img = image::load_from_memory_with_format(bytes, ImageFormat::Png)
-        .map_err(|e| ImageError::Decode(e.to_string()))?;
+    let img = decode_lossless(bytes)?;
     let rgba = img.to_rgba8();
     let (width, height) = (rgba.width(), rgba.height());
     if width > u32::from(u16::MAX) || height > u32::from(u16::MAX) {
@@ -232,14 +242,7 @@ pub fn transcode_jpeg3(bytes: &[u8], quality: u8) -> Result<Jpeg3Asset, ImageErr
     if quality > 100 {
         return Err(ImageError::InvalidQuality);
     }
-    if bytes.len() < PNG_SIG.len() {
-        return Err(ImageError::Empty);
-    }
-    if bytes[..8] != PNG_SIG {
-        return Err(ImageError::NotPng);
-    }
-    let img = image::load_from_memory_with_format(bytes, image::ImageFormat::Png)
-        .map_err(|e| ImageError::Decode(e.to_string()))?;
+    let img = decode_lossless(bytes)?;
     let rgba = img.to_rgba8();
     let (width, height) = (rgba.width(), rgba.height());
     if width > u32::from(u16::MAX) || height > u32::from(u16::MAX) {

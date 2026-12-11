@@ -15,6 +15,29 @@ use super::compile::CompileRequest;
 use super::drive::Driven;
 use super::link_report;
 
+/// Linker units for the driven compile. Non-fatal unit diagnostics (CSS
+/// warnings) print to stderr in driver order and never affect the exit
+/// code; a failed `[Embed]` staging is reported as a compile error (`None`).
+fn linker_units(
+    driven: &Driven,
+    target: &str,
+    mime: &str,
+    stderr: &mut dyn std::fmt::Write,
+) -> Option<Vec<flex_linker::LinkUnit>> {
+    for unit in &driven.link_input.units {
+        for diag in &unit.diagnostics {
+            let _ = writeln!(stderr, "{diag}");
+        }
+    }
+    match super::movie_emit::link_units(driven, target, mime) {
+        Ok(units) => Some(units),
+        Err(message) => {
+            let _ = writeln!(stderr, "{target}: Error: {message}");
+            None
+        }
+    }
+}
+
 /// Link the driven units and write outputs. Exit codes mirror the
 /// single-file pipeline (link errors → 1, bad CLI movie values → 2,
 /// unwritable outputs → 2).
@@ -30,14 +53,9 @@ pub(crate) fn link_and_write(
     let args: &Args = request.args;
     let config: &FlexConfig = request.config;
     let link_report = request.link_report;
-    // Non-fatal unit diagnostics (CSS warnings) print to stderr in driver
-    // order; they never affect the exit code.
-    for unit in &driven.link_input.units {
-        for diag in &unit.diagnostics {
-            let _ = writeln!(stderr, "{diag}");
-        }
-    }
-    let units = super::movie_emit::link_units(driven, target, mime);
+    let Some(units) = linker_units(driven, target, mime, stderr) else {
+        return ExitCode::from(1);
+    };
     let local_defs = super::movie_emit::local_definitions(&units);
     // Forced link roots: `-frames.frame` classes (frame export) and
     // `-includes` (mxmlc spelling of compc `-include-classes`, like Java's
@@ -45,6 +63,15 @@ pub(crate) fn link_and_write(
     let mut extra_roots: Vec<String> = Vec::new();
     for frame in &driven.frames {
         extra_roots.extend(frame.classes.iter().cloned());
+    }
+    // `[Frame(extraClass/factoryClass)]` of the compiled units (the app's
+    // FlexInit and SystemManager loader) are frame roots too.
+    for unit in &driven.link_input.units {
+        for class in &unit.extra_classes {
+            if !extra_roots.contains(class) {
+                extra_roots.push(class.clone());
+            }
+        }
     }
     for value in &args.swc.includes {
         for piece in value.split(',') {

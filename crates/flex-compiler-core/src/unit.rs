@@ -100,8 +100,9 @@ pub struct CompilationUnit {
     /// (mirrors `CompilationUnit.mixins`, consulted by the loader
     /// `info()` mixin list).
     pub mixins: Vec<String>,
-    /// Extra classes the unit pulls in via `[Frame(extraClass)]` metadata
-    /// (mirrors `CompilationUnit.extraClasses`, used by frame computation).
+    /// Frame classes the unit announces through `[Frame(extraClass)]` and
+    /// `[Frame(factoryClass)]` metadata (mirrors `CompilationUnit.extraClasses`):
+    /// link roots of the frame export.
     pub extra_classes: Vec<String>,
     /// Resource bundle names from `[ResourceBundle("…")]` metadata
     /// (mirrors `CompilationUnit.resourceBundleHistory`).
@@ -110,6 +111,21 @@ pub struct CompilationUnit {
     /// as the FXG transcoder uses it): the component class bound to the
     /// payload the linker transcodes into a SWF symbol.
     pub assets: Vec<UnitAsset>,
+    /// `[Embed]` assets the unit declares (flex-as3 `EmbedAsset`), in source
+    /// order; the linker transcodes them into the movie.
+    pub embeds: Vec<UnitEmbed>,
+    /// Generated embed asset classes `(qualified name, source)` the driver
+    /// compiles as extra units.
+    pub embed_classes: Vec<(String, String)>,
+}
+
+/// One `[Embed]` asset a unit declares: the synthetic class its variable is
+/// bound to, and the ordered `[Embed]` args (`source` first, then `symbol`
+/// when present, then the rest).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UnitEmbed {
+    pub class_name: String,
+    pub args: Vec<(String, String)>,
 }
 
 /// One movie asset a unit contributes: the class name the symbol binds to
@@ -147,6 +163,8 @@ impl CompilationUnit {
             extra_classes: Vec::new(),
             resource_bundle_history: Vec::new(),
             assets: Vec::new(),
+            embeds: Vec::new(),
+            embed_classes: Vec::new(),
         }
     }
 
@@ -175,6 +193,31 @@ impl CompilationUnit {
     pub fn add_extra_class(&mut self, qname: String) {
         if !self.extra_classes.contains(&qname) {
             self.extra_classes.push(qname);
+        }
+    }
+
+    /// Record the frame classes of every `[Frame(extraClass="…")]` and
+    /// `[Frame(factoryClass="…")]` attribute in `text` (ActionScript or the
+    /// generated code of an MXML document).
+    pub fn record_frame_metadata(&mut self, text: &str) {
+        let mut rest = text;
+        while let Some(at) = rest.find("[Frame(") {
+            let tail = &rest[at..];
+            let end = tail.find(']').unwrap_or(tail.len());
+            let body = &tail[..end];
+            for key in ["extraClass", "factoryClass"] {
+                let needle = format!("{key}=\"");
+                if let Some(start) = body.find(&needle) {
+                    let value = &body[start + needle.len()..];
+                    if let Some(close) = value.find('"') {
+                        let class = value[..close].to_string();
+                        if !class.is_empty() {
+                            self.add_extra_class(class);
+                        }
+                    }
+                }
+            }
+            rest = &tail[end.min(tail.len())..];
         }
     }
 

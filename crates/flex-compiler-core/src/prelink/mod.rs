@@ -158,6 +158,16 @@ impl PreLink for DependencyPreLink {
                 added = true;
             }
         }
+        // `[Embed]` asset classes the units declare (generated sources).
+        for unit in units {
+            for (qname, code) in &unit.embed_classes {
+                let name = format!("{qname}.as");
+                if self.injected.insert(name.clone()) {
+                    sources.push(Source::generated(name, code.clone()));
+                    added = true;
+                }
+            }
+        }
         // Generated units (FlexInit / loader / styles / bundle info /
         // watcher setup / resource module): injected as inline ASC sources
         // so the driver's re-batch compiles them through the real
@@ -206,6 +216,8 @@ impl PreLink for DependencyPreLink {
             extra_classes: Vec::new(),
             resource_bundle_history: Vec::new(),
             assets: Vec::new(),
+            embeds: Vec::new(),
+            embed_classes: Vec::new(),
         });
     }
 }

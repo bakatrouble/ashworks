@@ -1,6 +1,118 @@
 //! The `_<Main>_FlexInit` mixin class (`PreLink.codegenFlexInit` port).
 
 use std::fmt::Write as _;
+
+/// `EffectManager` triggers every application's `_FlexInit` registers
+/// (reference `codegenFlexInit`, measured on the 4.16.1 SDK output).
+pub const DEFAULT_EFFECT_TRIGGERS: &[(&str, &str)] = &[
+    ("addedEffect", "added"),
+    ("creationCompleteEffect", "creationComplete"),
+    ("focusInEffect", "focusIn"),
+    ("focusOutEffect", "focusOut"),
+    ("hideEffect", "hide"),
+    ("mouseDownEffect", "mouseDown"),
+    ("mouseUpEffect", "mouseUp"),
+    ("moveEffect", "move"),
+    ("removedEffect", "removed"),
+    ("resizeEffect", "resize"),
+    ("rollOutEffect", "rollOut"),
+    ("rollOverEffect", "rollOver"),
+    ("showEffect", "show"),
+];
+
+/// Accessibility implementation classes an application registers
+/// (`accessible=true`, the SDK default).
+pub const DEFAULT_ACCESSIBILITY: &[&str] = &["mx.accessibility.UIComponentAccProps"];
+
+/// `[RemoteClass]`-style alias every application registers
+/// (`flex.messaging.io.ObjectProxy` → `mx.utils.ObjectProxy`).
+pub const DEFAULT_REMOTE_ALIASES: &[(&str, &str)] =
+    &[("mx.utils.ObjectProxy", "flex.messaging.io.ObjectProxy")];
+
+/// Inheriting style names the SDK's application `_FlexInit` registers, in
+/// the reference's emitted order (Java `HashMap` iteration order).
+pub const DEFAULT_INHERITING_STYLES: &[&str] = &[
+    "paragraphStartIndent",
+    "breakOpportunity",
+    "kerning",
+    "alternatingItemColors",
+    "wordSpacing",
+    "leading",
+    "fontAntiAliasType",
+    "containerBreakBefore",
+    "cffHinting",
+    "contentBackgroundAlpha",
+    "fontFamily",
+    "digitCase",
+    "containerBreakAfter",
+    "clearFloats",
+    "paragraphEndIndent",
+    "layoutDirection",
+    "ligatureLevel",
+    "downColor",
+    "dropShadowColor",
+    "fontWeight",
+    "interactionMode",
+    "dominantBaseline",
+    "textAlign",
+    "accentColor",
+    "justificationStyle",
+    "fontSharpness",
+    "whiteSpaceCollapse",
+    "contentBackgroundColor",
+    "textDecoration",
+    "fontLookup",
+    "fontStyle",
+    "columnBreakAfter",
+    "chromeColor",
+    "digitWidth",
+    "focusColor",
+    "themeColor",
+    "listAutoPadding",
+    "blockProgression",
+    "listStyleType",
+    "fontSize",
+    "columnBreakBefore",
+    "textAlignLast",
+    "trackingRight",
+    "fontGridFitType",
+    "paragraphSpaceAfter",
+    "showErrorSkin",
+    "errorColor",
+    "justificationRule",
+    "color",
+    "backgroundDisabledColor",
+    "textShadowColor",
+    "unfocusedTextSelectionColor",
+    "paragraphSpaceBefore",
+    "textIndent",
+    "textAlpha",
+    "locale",
+    "baselineShift",
+    "fontThickness",
+    "touchDelay",
+    "textShadowAlpha",
+    "renderingMode",
+    "textJustify",
+    "textRotation",
+    "tabStops",
+    "direction",
+    "firstBaselineOffset",
+    "lineThrough",
+    "symbolColor",
+    "focusedTextSelectionColor",
+    "letterSpacing",
+    "disabledColor",
+    "alignmentBaseline",
+    "trackingLeft",
+    "rollOverColor",
+    "listStylePosition",
+    "inactiveTextSelectionColor",
+    "lineHeight",
+    "leadingModel",
+    "showErrorTip",
+    "typographicCase",
+];
 /// Inputs to [`emit_flex_init`].
 #[derive(Debug, Clone, Default)]
 pub struct FlexInitData {
@@ -62,10 +174,7 @@ pub fn emit_flex_init(data: &FlexInitData) -> String {
     out.push_str("   {\n");
     out.push_str("       new ChildManager(fbs);\n");
     out.push_str("\n       var styleManager:IStyleManager2;\n");
-    out.push_str("       styleManager = StyleManagerImpl.getInstance();\n");
-    out.push_str(
-        "       fbs.registerImplementation(\"mx.styles::IStyleManager2\", styleManager);\n",
-    );
+    out.push_str("       styleManager = new StyleManagerImpl(fbs);\n");
     for (trigger, event) in &data.effect_triggers {
         let _ =
             writeln!(out,
@@ -117,7 +226,9 @@ pub fn emit_flex_init(data: &FlexInitData) -> String {
         out.push_str("];\n\n");
         out.push_str("       for (var i:int = 0; i < styleNames.length; i++)\n");
         out.push_str("       {\n");
-        out.push_str("          styleManager.registerInheritingStyle(styleNames[i]);\n");
+        // Cast to the concrete class: the analyzer does not walk the
+        // interface's inherited members from the SWC.
+        out.push_str("          (styleManager as StyleManagerImpl).registerInheritingStyle(styleNames[i]);\n");
         out.push_str("       }\n");
     }
     out.push_str("   }\n");

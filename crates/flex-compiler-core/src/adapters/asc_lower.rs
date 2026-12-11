@@ -162,6 +162,31 @@ pub(super) fn run_as3_extensions(
     }
 }
 
+/// Record the `[Embed]` extension's outputs on the unit: each embed's
+/// synthetic class is a dependency (the reference links the generated
+/// asset class from the document), and the generated asset sources are
+/// kept for the prelink to compile.
+fn record_embeds(unit: &mut CompilationUnit, embed: &flex_as3::embed::EmbedExtension) {
+    for asset in &embed.assets {
+        unit.add_dependency(asset.asset_class.clone());
+        unit.embeds.push(crate::UnitEmbed {
+            class_name: asset.asset_class.clone(),
+            args: asset.embed_map.clone(),
+        });
+    }
+    for (qname, code) in &embed.generated {
+        if !unit.embed_classes.iter().any(|(name, _)| name == qname) {
+            // Default-package asset classes come out as a bare `{` block;
+            // the source needs the `package` keyword to declare the class.
+            let code = match code.strip_prefix('{') {
+                Some(rest) => format!("package {{{rest}"),
+                None => code.clone(),
+            };
+            unit.embed_classes.push((qname.clone(), code));
+        }
+    }
+}
+
 /// Shared `generate` tail: run all eight `flex-as3` extension passes over
 /// the really-lowered program, mirror the rewrites (real method bodies)
 /// onto a cloned real tree, then emit ABC bytes from the patched tree
@@ -186,6 +211,7 @@ pub(super) fn finish_generate(
     if !errors.is_empty() {
         return Err(fail(source, Stage::Generate, errors.join("; ")));
     }
+    record_embeds(unit, &state.embed);
     let mut patched = program.clone();
     rewrite_program(&mut patched, &lowered, &flex_as3::plans_of(&state))
         .map_err(|message| fail(source, Stage::Generate, message))?;

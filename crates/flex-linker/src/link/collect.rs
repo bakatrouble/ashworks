@@ -121,7 +121,9 @@ fn collect_one_embed(
         source: source.clone(),
     })?;
     let kind = embed_kind(embed, &source, &mime, symbol)?;
-    Ok(Some(EmbedAsset::new(&embed.class_name, kind, bytes)))
+    Ok(Some(
+        EmbedAsset::new(&embed.class_name, kind, bytes).unexported(),
+    ))
 }
 
 /// File extension → MIME type (`MimeMappings` subset for `[Embed]`).

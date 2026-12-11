@@ -42,7 +42,9 @@ pub use resolve::{
     SwcLibpath, SymbolCatalog,
 };
 pub use source::{Source, SourceList, SourcePath, SourceResolver};
-pub use unit::{CompilationUnit, CompilerContext, SymbolTable, UnitAsset, UnitImage, Workflow};
+pub use unit::{
+    CompilationUnit, CompilerContext, SymbolTable, UnitAsset, UnitEmbed, UnitImage, Workflow,
+};
 
 /// Crate identifier, mirroring the Java package family it ports.
 pub const CRATE_NAME: &str = "flex-compiler-core";
