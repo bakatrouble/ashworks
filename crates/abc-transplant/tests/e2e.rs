@@ -2,7 +2,7 @@
 //! End-to-end validation with real compiler artifacts: compile a small
 //! AS3 app with this workspace's `mxmlc-cli`, change one class, recompile,
 //! transplant the fresh class SWF into the app, and assert with
-//! `swf-inspect` + the splice reader that every tag except the modified
+//! `swf-inspect` + the raw-tag reader that every tag except the modified
 //! `DoABC2` is byte-identical (payload and short/long header form), the
 //! merged ABC re-parses, and verifier-lite passes.
 //!
@@ -16,7 +16,8 @@
     reason = "integration test: fail loudly on bugs"
 )]
 
-use abc_transplant::splice::{parse_abc, parse_swf, split_doabc2, TAG_DO_ABC2};
+use abc_transplant::doabc::{parse_abc, split_doabc2, TAG_DO_ABC2};
+use flex_swf::raw::RawSwf;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -72,8 +73,8 @@ fn write_main(src_dir: &Path, message: &str) -> PathBuf {
 }
 
 /// Index of the `frame1` DoABC2 tag in `swf`; `None` payloads compare
-/// through the splice reader (code + header form + payload).
-fn frame1_index(swf: &abc_transplant::splice::SwfFile) -> usize {
+/// through the raw-tag reader (code + header form + payload).
+fn frame1_index(swf: &RawSwf) -> usize {
     for i in 0..swf.len() {
         let tag = swf.tag(i);
         if tag.code != TAG_DO_ABC2 {
@@ -87,7 +88,7 @@ fn frame1_index(swf: &abc_transplant::splice::SwfFile) -> usize {
     panic!("no DoABC2 tag named frame1");
 }
 
-fn frame1_abc(swf: &abc_transplant::splice::SwfFile, idx: usize) -> swf::avm2::types::AbcFile {
+fn frame1_abc(swf: &RawSwf, idx: usize) -> swf::avm2::types::AbcFile {
     let tag = swf.tag(idx);
     let (_, _, range) = split_doabc2(tag.payload).expect("split DoABC2");
     parse_abc(&tag.payload[range]).expect("parse ABC")
@@ -96,15 +97,15 @@ fn frame1_abc(swf: &abc_transplant::splice::SwfFile, idx: usize) -> swf::avm2::t
 /// Every tag except the modified DoABC2 must be identical in code,
 /// short/long header form, and payload. Returns the modified index.
 fn assert_untouched_tags(app_bytes: &[u8], patched_bytes: &[u8]) -> usize {
-    let app = parse_swf(app_bytes).expect("parse app SWF");
-    let patched = parse_swf(patched_bytes).expect("parse patched SWF");
+    let app = RawSwf::parse(app_bytes).expect("parse app SWF");
+    let patched = RawSwf::parse(patched_bytes).expect("parse patched SWF");
     assert_eq!(app.len(), patched.len(), "tag count changed");
     let modified = frame1_index(&app);
     assert_eq!(modified, frame1_index(&patched), "frame1 tag moved");
     for i in 0..app.len() {
         let (a, b) = (app.tag(i), patched.tag(i));
         assert_eq!(a.code, b.code, "tag {i} code changed");
-        assert_eq!(a.long, b.long, "tag {i} header form changed");
+        assert_eq!(a.form, b.form, "tag {i} header form changed");
         if i == modified {
             assert_ne!(a.payload, b.payload, "frame1 payload unchanged");
         } else {
@@ -203,8 +204,8 @@ fn transplant_compiled_app_roundtrip() {
     assert_inspect_diff(&app_bytes, &patched_bytes, modified);
 
     // Merged ABC re-parses and verifier-lite passes against the input.
-    let app_swf = parse_swf(&app_bytes).expect("re-parse app");
-    let patched_swf = parse_swf(&patched_bytes).expect("re-parse patched");
+    let app_swf = RawSwf::parse(&app_bytes).expect("re-parse app");
+    let patched_swf = RawSwf::parse(&patched_bytes).expect("re-parse patched");
     let app_abc = frame1_abc(&app_swf, modified);
     let merged_abc = frame1_abc(&patched_swf, modified);
     abc_transplant::verify::verify_abc(&merged_abc, &app_abc).expect("verifier-lite on merged ABC");

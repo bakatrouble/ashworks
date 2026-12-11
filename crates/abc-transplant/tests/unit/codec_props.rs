@@ -10,8 +10,9 @@ use abc_transplant::cast;
 use abc_transplant::codec::{
     apply_delta, decode, encode_model, insn_width, remap_ops, width_of_u30, CodeModel,
 };
+use abc_transplant::doabc::{parse_abc, split_doabc2, TAG_DO_ABC2};
 use abc_transplant::opcodes::{operands_for, Width};
-use abc_transplant::splice::{parse_abc, parse_swf, split_doabc2, TAG_DO_ABC2};
+use flex_swf::raw::RawSwf;
 use proptest::prelude::*;
 use swf::avm2::types::Exception;
 
@@ -272,13 +273,13 @@ fn blessed_frame2_method_bodies_roundtrip_byte_identical() {
         frame2_summary.error
     );
 
-    let sw = parse_swf(&data).unwrap();
+    let sw = RawSwf::parse(&data).unwrap();
     let mut found = false;
     for loc in &sw.tags {
         if loc.code != TAG_DO_ABC2 {
             continue;
         }
-        let payload = &sw.data[loc.range.clone()];
+        let payload = &sw.data[loc.payload_range.clone()];
         let (_, name, rel) = split_doabc2(payload).unwrap();
         if name != b"frame2" {
             continue;
@@ -289,12 +290,12 @@ fn blessed_frame2_method_bodies_roundtrip_byte_identical() {
         assert_eq!(
             abc.method_bodies.len(),
             frame2_summary.body_count,
-            "splice vs swf-inspect body count for frame2"
+            "raw container vs swf-inspect body count for frame2"
         );
         assert_eq!(
             abc.method_bodies.len(),
             frame2_summary.bodies.len(),
-            "splice vs swf-inspect walked bodies for frame2"
+            "raw container vs swf-inspect walked bodies for frame2"
         );
         for body in &abc.method_bodies {
             let model = decode(&body.code, abc.minor_version);

@@ -16,12 +16,12 @@ path = "src/main.rs"
 abc = { path = "../abc" }
 bitter = "0.9.1"
 clap = { version = "4", features = ["derive"] }
+flex-swf = { path = "../flex-swf" }
 rayon = "1.10"
 swf = "0.5.0"
 swf-inspect = { path = "../swf-inspect" }
 
 [dev-dependencies]
-flex-swf = { path = "../flex-swf" }
 proptest = "1.12"
 
 [[test]]

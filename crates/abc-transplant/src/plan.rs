@@ -3,11 +3,9 @@
 //! Lazy per-tag ABC parsing with a cache, routing, parallel rebuilds,
 //! untouched-tag identity check, and output validation.
 use crate::delete::{fresh_classes, script_trait_keys, Valve};
+use crate::doabc::{join_doabc2, parse_abc, split_doabc2, FreshFile, TAG_DO_ABC2};
 use crate::merge::{transplant_replace_batch, MergeReport};
-use crate::splice::{
-    join_doabc2, parse_abc, parse_swf, split_doabc2, write_swf_tags, FreshFile, SwfFile, TagOut,
-    TAG_DO_ABC2,
-};
+use flex_swf::raw::{assemble_zlib, RawSwf, TagOut};
 use rayon::prelude::*;
 use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
@@ -61,7 +59,7 @@ struct AppTag {
 }
 
 pub struct AppSet {
-    sw: SwfFile,
+    sw: RawSwf,
     tags: Vec<AppTag>,
     default_pos: usize,
 }
@@ -70,15 +68,14 @@ impl AppSet {
     /// Load the container and index every DoABC2 tag; locate `--main`.
     pub fn load(app_path: &str, main_tag: &str) -> Result<Self, PlanError> {
         let app_data = std::fs::read(app_path).map_err(|e| format!("read {app_path}: {e}"))?;
-        let sw = parse_swf(&app_data).map_err(|e| e.to_string())?;
-        let base = sw.data.as_ptr() as usize;
+        let sw = RawSwf::parse(&app_data).map_err(|e| e.to_string())?;
         let mut tags = Vec::new();
         let mut default_pos = None;
         for (i, loc) in sw.tags.iter().enumerate() {
             if loc.code != TAG_DO_ABC2 {
                 continue;
             }
-            let payload = &sw.data[loc.range.clone()];
+            let payload = &sw.data[loc.payload_range.clone()];
             let (flags, name, rel) = split_doabc2(payload).map_err(|e| e.to_string())?;
             if name == main_tag.as_bytes() {
                 if default_pos.is_some() {
@@ -86,7 +83,7 @@ impl AppSet {
                 }
                 default_pos = Some(tags.len());
             }
-            let start = payload.as_ptr() as usize - base + rel.start;
+            let start = loc.payload_range.start + rel.start;
             tags.push(AppTag {
                 idx: i,
                 flags,
@@ -247,7 +244,7 @@ fn serialize_modified(
 
 /// Validate the output: re-parse, re-parse merged ABCs, untouched identical.
 fn validate_output(out: &[u8], app: &AppSet, modified: &HashSet<usize>) -> Result<(), PlanError> {
-    let back = parse_swf(out).map_err(|e| format!("re-parse output: {e}"))?;
+    let back = RawSwf::parse(out).map_err(|e| format!("re-parse output: {e}"))?;
     if back.len() != app.sw.len() {
         return Err("internal: tag count changed by merge".into());
     }
@@ -258,7 +255,7 @@ fn validate_output(out: &[u8], app: &AppSet, modified: &HashSet<usize>) -> Resul
             parse_abc(&tag.payload[range])
                 .map_err(|e| format!("re-parse ABC {:?}: {e}", String::from_utf8_lossy(&t.name)))?;
         } else {
-            let orig = &app.sw.data[app.sw.tags[t.idx].range.clone()];
+            let orig = &app.sw.data[app.sw.tags[t.idx].payload_range.clone()];
             if tag.code != app.sw.tags[t.idx].code || tag.payload != orig {
                 return Err(PlanError::Other(format!(
                     "internal: untouched tag {} changed",
@@ -377,18 +374,18 @@ pub fn run(
         if let Some(payload) = rebuilt.remove(&i) {
             tags.push(TagOut {
                 code: loc.code,
+                form: loc.form,
                 payload: Cow::Owned(payload),
-                long: loc.long,
             });
         } else {
             tags.push(TagOut {
                 code: loc.code,
-                payload: Cow::Borrowed(&app.sw.data[loc.range.clone()]),
-                long: loc.long,
+                form: loc.form,
+                payload: Cow::Borrowed(&app.sw.data[loc.payload_range.clone()]),
             });
         }
     }
-    let out = write_swf_tags(&app.sw.header, &tags).map_err(|e| e.to_string())?;
+    let out = assemble_zlib(&app.sw.header, &tags).map_err(|e| e.to_string())?;
     validate_output(&out, &app, &modified)?;
     eprintln!("phase serialize+write: {:?}", t1.elapsed());
     std::fs::write(out_path, &out).map_err(|e| format!("write {out_path}: {e}"))?;

@@ -10,8 +10,8 @@
     reason = "integration test: fail loudly on bugs"
 )]
 
-use abc_transplant::splice::{join_doabc2, write_swf_tags, TagOut, TAG_DO_ABC2};
-use std::borrow::Cow;
+use abc_transplant::doabc::{join_doabc2, TAG_DO_ABC2};
+use flex_swf::raw::{assemble_zlib, HeaderForm, TagOut};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use swf::avm2::types::{
@@ -175,12 +175,8 @@ fn write_swf(path: &Path, abc: &AbcFile) {
         .expect("serialize ABC");
     let payload = join_doabc2(0, b"frame1", &abc_bytes);
     let header = flex_swf::roundtrip::test_header(swf::Compression::Zlib);
-    let tags = [TagOut {
-        code: TAG_DO_ABC2,
-        payload: Cow::Borrowed(&payload),
-        long: true,
-    }];
-    let bytes = write_swf_tags(&header, &tags).expect("assemble SWF");
+    let tags = [TagOut::borrowed(TAG_DO_ABC2, HeaderForm::Long, &payload)];
+    let bytes = assemble_zlib(&header, &tags).expect("assemble SWF");
     std::fs::write(path, bytes).expect("write SWF");
 }
 

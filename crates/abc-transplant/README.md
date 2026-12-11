@@ -14,7 +14,8 @@ This crate is an FFDec-derived port and is licensed LGPL-3.0-or-later
 `SPDX-License-Identifier: LGPL-3.0-or-later` header. It is the only LGPL
 crate in this workspace. It depends on the workspace's Apache-2.0 crates
 (`abc` in production code for opcode and pool-kind constants,
-`flex-swf` in tests, `swf-inspect` for the symbolic dump adapter);
+`flex-swf` for raw-tag container passthrough, `swf-inspect` for
+the symbolic dump adapter);
 no Apache-2.0 crate depends on it.
 
 ## Usage
@@ -74,7 +75,7 @@ Garbage already present in the input is tolerated.
 |---|---|
 | `src/main.rs` | CLI arguments and exit-code mapping only |
 | `src/plan.rs`, `src/spec.rs` | `--replace` parsing, routing to tags, lazy ABC parsing, output validation |
-| `src/splice.rs` | SWF container: borrowed tag reader, raw-tag writer, DoABC2 split and join |
+| `src/doabc.rs` | DoABC2 payload split/join + lazy fresh-ABC entries (container framing is `flex_swf::raw`) |
 | `src/codec.rs`, `src/opcodes.rs` | bytecode decode, branch fixups, encode, 256-entry operand-layout table |
 | `src/axis.rs` | typed indices and the `Remap` type used by delete and merge |
 | `src/delete/` | doomed-set computation and index compaction |
@@ -110,12 +111,12 @@ lives in `swf-inspect` — see below):
   This crate's `src/dump.rs` is only a thin adapter forwarding the
   structured `AbcFile`. Tests cross-check against
   `swf_inspect::parse_bytes` summaries on a blessed SWF.
-- `src/splice.rs` is kept: neither `flex-swf` (its `encode` takes
-  parsed `Tag`s and canonicalizes them, losing short/long header
-  form) nor `swf-inspect` (owned payloads, no header form, no
-  `Header`, no raw writer) nor the `swf` crate's tag writers can host
-  a borrowed raw-tag passthrough writer. Promoting this to `flex-swf`
-  needs a raw-tag API there first.
+- Borrowed raw-tag container passthrough lives in the Apache
+  `flex-swf` crate (`flex_swf::raw`: checked decompress, borrowed
+  tag reader/index with header forms and offsets, header-preserving
+  assembly). This crate keeps only the DoABC2 payload rebuild
+  (`src/doabc.rs`) on top of it; untouched tags are never re-emitted
+  through the `swf` crate's canonicalizing `Tag` writers.
 
 ## Build and test
 
@@ -149,5 +150,5 @@ owner/content order.
 - `proptest` (dev): codec property tests
 - `swf-inspect` (workspace, Apache-2.0): symbolic ABC dump
   (`src/dump.rs` adapter) and blessed-SWF summary cross-checks
-- `flex-swf` (workspace, dev): blessed-SWF round-trip cross-check
-  in tests
+- `flex-swf` (workspace, Apache-2.0): borrowed raw-tag
+  container passthrough (`src/doabc.rs`, `src/plan.rs`)

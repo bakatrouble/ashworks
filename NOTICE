@@ -24,7 +24,8 @@ copied from the Apache Flex SDK sources.
 crates/abc-transplant (package license: LGPL-3.0-or-later, see
 crates/abc-transplant/LICENSE) is a Rust port of FFDec-derived ABC
 transplant logic (script deletion/compaction, transplant merge+remap,
-verifier-lite, borrowed raw-tag splice). It is the only LGPL crate in
-this workspace: it depends on the Apache-2.0 crates (abc, and in tests
-flex-swf and swf-inspect); no Apache-2.0 crate depends on it. Its
+verifier-lite, DoABC2 payload rebuild over flex-swf's borrowed
+raw-tag container passthrough). It is the only LGPL crate in
+this workspace: it depends on the Apache-2.0 crates (abc, flex-swf,
+swf-inspect); no Apache-2.0 crate depends on it. Its
 sources carry SPDX-License-Identifier: LGPL-3.0-or-later headers.
