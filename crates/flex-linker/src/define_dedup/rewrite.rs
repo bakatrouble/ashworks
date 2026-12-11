@@ -100,7 +100,7 @@ pub(super) fn rewrite_tag<'a>(
                 format: bits.format,
                 width: bits.width,
                 height: bits.height,
-                data: bits.data.clone(),
+                data: bits.data,
             }))
         }
         swf::Tag::DefineBinaryData(data) => Ok(swf::Tag::DefineBinaryData(swf::DefineBinaryData {

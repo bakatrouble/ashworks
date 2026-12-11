@@ -297,7 +297,10 @@ pub fn emit_asset_tags<'a>(
                 );
                 emit_bitmap_binding(wrapped, id, asset_index, &export_name, &mut sinks);
             }
-            PreparedAsset::Lossless { asset: lossless } => {
+            PreparedAsset::Lossless {
+                asset: lossless,
+                zlib,
+            } => {
                 let id = *sinks.next_id;
                 *sinks.next_id += 1;
                 sinks
@@ -308,11 +311,7 @@ pub fn emit_asset_tags<'a>(
                         format: swf::BitmapFormat::Rgb32,
                         width: lossless.width,
                         height: lossless.height,
-                        // `DefineBitsLossless` pixel data is zlib-compressed on
-                        // the wire; the SWF writer does not compress it.
-                        data: std::borrow::Cow::Owned(flex_media::zlib_compress_best(
-                            lossless.argb.as_slice(),
-                        )),
+                        data: zlib.as_slice(),
                     }));
                 let wrapped = emit_bitmap_sprite(
                     sinks.tags,

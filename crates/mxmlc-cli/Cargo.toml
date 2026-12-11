@@ -25,10 +25,10 @@ flex-config = { version = "0.1.0", path = "../flex-config" }
 flex-compiler-core = { version = "0.1.0", path = "../flex-compiler-core" }
 flex-linker = { version = "0.1.0", path = "../flex-linker" }
 flex-swc = { version = "0.1.0", path = "../flex-swc" }
-swf = "0.4"
+swf = "0.5"
 
 [dev-dependencies]
-swf = "0.4"
+swf = "0.5"
 zip = "2"
 
 [lints]

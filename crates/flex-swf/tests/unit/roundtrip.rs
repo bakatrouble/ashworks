@@ -104,7 +104,7 @@ fn synthetic_bitmap_tags_roundtrip() {
             format: BitmapFormat::Rgb32,
             width: 2,
             height: 1,
-            data: std::borrow::Cow::Borrowed(&lossless_data),
+            data: lossless_data.as_slice(),
         }),
         Tag::DefineBitsLossless(DefineBitsLossless {
             version: 2,
@@ -112,7 +112,7 @@ fn synthetic_bitmap_tags_roundtrip() {
             format: BitmapFormat::Rgb32,
             width: 2,
             height: 1,
-            data: std::borrow::Cow::Borrowed(&lossless_data),
+            data: lossless_data.as_slice(),
         }),
         Tag::DefineBinaryData(DefineBinaryData { id: 6, data: &jpeg }),
         Tag::ShowFrame,

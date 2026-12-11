@@ -9,7 +9,7 @@ name = "flex_swf"
 path = "src/lib.rs"
 
 [dependencies]
-swf = "0.4"
+swf = "0.5"
 
 [dev-dependencies]
 zip = "2"

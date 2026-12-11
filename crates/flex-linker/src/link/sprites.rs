@@ -124,7 +124,7 @@ pub(super) fn emit_svg_sprite<'a>(
                 format: swf::BitmapFormat::Rgb32,
                 width: raster.width,
                 height: raster.height,
-                data: std::borrow::Cow::Borrowed(raster.argb.as_slice()),
+                data: raster.argb.as_slice(),
             }));
         }
         raster_ids.push(id);
@@ -217,7 +217,7 @@ pub(super) fn emit_fxg_sprite<'a>(
                         format: swf::BitmapFormat::Rgb32,
                         width: bitmap.width,
                         height: bitmap.height,
-                        data: std::borrow::Cow::Borrowed(bitmap.argb.as_slice()),
+                        data: bitmap.argb.as_slice(),
                     }));
                 }
             }

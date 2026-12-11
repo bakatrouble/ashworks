@@ -47,6 +47,10 @@ pub enum PreparedAsset {
     },
     Lossless {
         asset: flex_media::LosslessAsset,
+        /// zlib-wrapped pixel data; the SWF writer does not compress
+        /// `DefineBitsLossless` payloads, so it is prepared here and the
+        /// emitted tag borrows it.
+        zlib: Vec<u8>,
     },
     Jpeg3 {
         asset: flex_media::Jpeg3Asset,
@@ -147,7 +151,8 @@ fn prepare_png_asset(
             ));
         }
         let asset = transcode_png(&a.bytes).map_err(|e| asset_err(a, e.to_string()))?;
-        Ok(PreparedAsset::Lossless { asset })
+        let zlib = flex_media::zlib_compress_best(asset.argb.as_slice());
+        Ok(PreparedAsset::Lossless { asset, zlib })
     }
 }
 

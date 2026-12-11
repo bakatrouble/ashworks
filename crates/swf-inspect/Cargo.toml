@@ -15,7 +15,7 @@ path = "src/main.rs"
 [dependencies]
 abc = { path = "../abc" }
 flex-swf = { path = "../flex-swf" }
-swf = "0.4"
+swf = "0.5"
 
 [[test]]
 name = "unit"

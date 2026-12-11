@@ -197,7 +197,7 @@ fn png_definebitslossless2_roundtrip_is_byte_identical() {
             format: BitmapFormat::Rgb32,
             width: asset.width,
             height: asset.height,
-            data: std::borrow::Cow::Borrowed(&asset.argb),
+            data: asset.argb.as_slice(),
         }),
         Tag::ShowFrame,
     ];
@@ -214,7 +214,7 @@ fn png_definebitslossless2_roundtrip_is_byte_identical() {
         Tag::DefineBitsLossless(bits) => {
             assert_eq!(bits.version, 2, "stays stagDefineBitsLossless2 (36)");
             assert_eq!((bits.width, bits.height), (asset.width, asset.height));
-            assert_eq!(bits.data.as_ref(), asset.argb.as_slice());
+            assert_eq!(bits.data, asset.argb.as_slice());
             assert!(matches!(bits.format, BitmapFormat::Rgb32));
         }
         other => panic!("expected DefineBitsLossless, got {other:?}"),
@@ -292,7 +292,7 @@ fn smoothing_shape_and_scale9_grid_roundtrip() {
             format: BitmapFormat::Rgb32,
             width: 23,
             height: 23,
-            data: std::borrow::Cow::Borrowed(&[0u8; 23 * 23 * 4]),
+            data: &[0u8; 23 * 23 * 4][..],
         }),
         Tag::DefineShape(Box::new(shape)),
         Tag::DefineScalingGrid {

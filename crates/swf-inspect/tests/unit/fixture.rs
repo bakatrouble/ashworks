@@ -2,7 +2,6 @@
 //! writer-built rich SWF (via `swf` + `flex-swf::roundtrip::encode`)
 //! carrying a hand-built ABC payload (via `abc::Writer`).
 
-use std::borrow::Cow;
 use std::path::PathBuf;
 
 use abc::{ConstantPool, Multiname, Writer};
@@ -157,7 +156,7 @@ pub fn rich_swf(variant: &Variant) -> Vec<u8> {
             format: swf::BitmapFormat::Rgb32,
             width: 2,
             height: 1,
-            data: Cow::Borrowed(&lossless_data),
+            data: lossless_data.as_slice(),
         }),
         Tag::PlaceObject(Box::new(PlaceObject {
             version: 2,

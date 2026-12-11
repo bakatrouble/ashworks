@@ -10,7 +10,7 @@ path = "src/lib.rs"
 
 [dependencies]
 abc = { path = "../abc" }
-swf = "0.4"
+swf = "0.5"
 quick-xml = "0.42"
 flex-swf = { path = "../flex-swf" }
 flex-swc = { path = "../flex-swc" }

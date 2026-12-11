@@ -16,7 +16,7 @@ flex-mxml = { path = "../flex-mxml" }
 flex-css = { path = "../flex-css" }
 flex-media = { path = "../flex-media" }
 flex-swc = { path = "../flex-swc" }
-swf = "0.4"
+swf = "0.5"
 
 [dev-dependencies]
 zip = "2"

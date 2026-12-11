@@ -91,7 +91,7 @@ struct DefineIndex<'x, 'a> {
     shapes: HashMap<u16, &'x swf::Shape>,
     sprites: HashMap<u16, &'x swf::Sprite<'a>>,
     jpeg: HashMap<u16, &'a [u8]>,
-    lossless: HashMap<u16, &'x swf::DefineBitsLossless<'a>>,
+    lossless: HashMap<u16, &'x swf::DefineBitsLossless<&'a [u8]>>,
 }
 
 impl<'x, 'a> DefineIndex<'x, 'a> {
@@ -99,7 +99,7 @@ impl<'x, 'a> DefineIndex<'x, 'a> {
         let mut shapes: HashMap<u16, &'x swf::Shape> = HashMap::new();
         let mut sprites: HashMap<u16, &'x swf::Sprite<'a>> = HashMap::new();
         let mut jpeg: HashMap<u16, &'a [u8]> = HashMap::new();
-        let mut lossless: HashMap<u16, &'x swf::DefineBitsLossless<'a>> = HashMap::new();
+        let mut lossless: HashMap<u16, &'x swf::DefineBitsLossless<&'a [u8]>> = HashMap::new();
         for tag in tags {
             match tag {
                 swf::Tag::DefineShape(shape) => {
@@ -203,7 +203,7 @@ fn emit_closure<'a>(
                 format: bits.format,
                 width: bits.width,
                 height: bits.height,
-                data: bits.data.clone(),
+                data: bits.data,
             }));
         }
     }

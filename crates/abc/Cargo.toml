@@ -13,7 +13,7 @@ asc-frontend = { path = "../asc-frontend" }
 
 [dev-dependencies]
 flex-swc = { path = "../flex-swc" }
-swf = "0.4"
+swf = "0.5"
 zip = "2"
 
 [[test]]

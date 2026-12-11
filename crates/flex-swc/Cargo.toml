@@ -13,13 +13,13 @@ zip = "2"
 crc32fast = "1"
 quick-xml = "0.42"
 sha2 = "0.10"
-swf = "0.4"
+swf = "0.5"
 flex-swf = { path = "../flex-swf" }
 
 [dev-dependencies]
 zip = { version = "2", features = ["unreserved"] }
 crc32fast = "1"
-swf = "0.4"
+swf = "0.5"
 
 [[test]]
 name = "unit"
