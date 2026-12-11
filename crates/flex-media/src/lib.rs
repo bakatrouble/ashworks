@@ -29,9 +29,9 @@ pub use font::{
     SWF_EM_SQUARE,
 };
 pub use fxg::{
-    fxg_to_swf, parse_fxg_color, transcode_fxg, validate_fxg, FxgError, FxgFill, FxgGate, FxgGroup,
-    FxgMapping, FxgPiece, FxgPlacement, FxgShape, FxgSprite, FxgStroke, FxgSwf, FxgSwfSprite,
-    FxgTarget, FxgValidation, FxgWarning,
+    fxg_to_swf, fxg_to_swf_with_images, parse_fxg_color, transcode_fxg, validate_fxg, FxgBitmap,
+    FxgError, FxgFill, FxgGate, FxgGroup, FxgMapping, FxgPiece, FxgPlacement, FxgShape, FxgSprite,
+    FxgStroke, FxgSwf, FxgSwfSprite, FxgTarget, FxgValidation, FxgWarning,
 };
 pub use image::{
     bitmap_fill_shape, transcode_jpeg, transcode_jpeg3, transcode_lossless_compressed,

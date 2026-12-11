@@ -42,7 +42,13 @@ pub(crate) fn build_local_scripts(
             } else if let Ok(cwd) = std::env::current_dir() {
                 let abs = cwd.join(path);
                 if abs.is_file() {
-                    abs.to_string_lossy().into_owned()
+                    // Drop `.` segments the source-path join leaves
+                    // (`/cwd/./fxg/x.fxg` → `/cwd/fxg/x.fxg`).
+                    abs.components()
+                        .filter(|part| !matches!(part, std::path::Component::CurDir))
+                        .collect::<std::path::PathBuf>()
+                        .to_string_lossy()
+                        .into_owned()
                 } else {
                     unit.source_name.clone()
                 }
@@ -286,6 +292,13 @@ fn enrich_deps(
 ) -> Vec<String> {
     let mut covered: HashSet<String> = pres.iter().cloned().collect();
     covered.extend(requires.iter().cloned());
+    // Emitter-spliced base ancestors are not per-use edges (only the `pre`).
+    let ancestors: HashSet<String> = pres
+        .iter()
+        .flat_map(|pre| {
+            flex_compiler_core::abc_emit::playerglobal_ancestors(&pre.replace(':', "."))
+        })
+        .collect();
     // A script never depends on itself or re-states its prerequisites:
     // seed both (every fold) so per-use newcomers below cannot re-add
     // them under a different spelling.
@@ -300,6 +313,7 @@ fn enrich_deps(
             if !flex_linker::is_link_id(&folded)
                 || covered.contains(&folded)
                 || covered.contains(&name)
+                || ancestors.contains(&folded.replace(':', "."))
             {
                 continue;
             }
@@ -331,11 +345,18 @@ fn enrich_deps(
     requires
 }
 
+/// Top-level primitive value types (signature/coercion-only in the pool).
+const PRIMITIVE_VALUE_TYPES: &[&str] = &["String", "int", "uint", "Number", "Boolean"];
+
 /// Qualify one bare per-use name: import scope, linked set, package
 /// index, then the player-context fallback (top-level builtins like
 /// `Error`/`Object`/`AS3`/`trace` resolve there; anything else bare
 /// never does and is dropped).
 fn qualify_bare_newcomer(folded: &str, qualify: &Qualify<'_>) -> Option<String> {
+    // Primitives come from signatures/coercions only (no local per-use edge).
+    if PRIMITIVE_VALUE_TYPES.contains(&folded) && !qualify.linked.contains(folded) {
+        return None;
+    }
     flex_linker::resolve_bare_pair(
         folded,
         qualify.pair_candidates,

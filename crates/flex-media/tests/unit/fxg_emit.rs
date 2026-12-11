@@ -63,3 +63,90 @@ fn group_lowers_to_its_own_sprite_before_the_root() {
         vec![FxgPiece::Shape(0), FxgPiece::Shape(1), FxgPiece::Group(0)]
     );
 }
+
+/// Encode a solid 2×2 RGBA PNG for the bitmap-fill cases.
+fn png_2x2() -> Vec<u8> {
+    let image = image::RgbaImage::from_pixel(2, 2, image::Rgba([255, 0, 0, 255]));
+    let mut out = Vec::new();
+    image
+        .write_to(&mut std::io::Cursor::new(&mut out), image::ImageFormat::Png)
+        .expect("encode png");
+    out
+}
+
+#[test]
+fn bitmap_fill_defines_its_image_before_the_shape() {
+    // `cm-v-fxg-10`: the reference defines `DefineBitsLossless2` (id 1), then
+    // the bitmap-filled shape (id 2), then the view sprite. The fill names the
+    // bitmap slot the linker remaps.
+    let view = "<Graphic xmlns=\"http://ns.adobe.com/fxg/2008\" version=\"2.0\"><Rect x=\"10\" y=\"10\" width=\"30\" height=\"30\"><fill><BitmapFill source=\"@Embed('a.png')\"/></fill></Rect></Graphic>";
+    let images = vec![("a.png".to_string(), png_2x2())];
+    let swf = fxg_to_swf_with_images(view.as_bytes(), 1, &images).expect("bitmap view");
+    assert_eq!(swf.main.bitmaps.len(), 1);
+    assert_eq!(
+        (swf.main.bitmaps[0].width, swf.main.bitmaps[0].height),
+        (2, 2)
+    );
+    assert_eq!(
+        swf.main.order,
+        vec![FxgPiece::Bitmap(0), FxgPiece::Shape(0)]
+    );
+    match &swf.main.shapes[0].styles.fill_styles[0] {
+        swf::FillStyle::Bitmap { id, .. } => assert_eq!(*id, 0, "slot of bitmap 0"),
+        other => panic!("bitmap fill expected, got {other:?}"),
+    }
+}
+
+#[test]
+fn bitmap_image_element_is_a_rect_filled_with_its_image() {
+    // `cm-v-fxg-17`: `<BitmapImage source="@Embed('a.png')">` lowers like a
+    // rect of its size with the image as fill.
+    let view = "<Graphic xmlns=\"http://ns.adobe.com/fxg/2008\" version=\"2.0\"><BitmapImage source=\"@Embed('a.png')\" x=\"10\" y=\"10\" width=\"20\" height=\"20\"/></Graphic>";
+    let images = vec![("a.png".to_string(), png_2x2())];
+    let swf = fxg_to_swf_with_images(view.as_bytes(), 1, &images).expect("image view");
+    assert_eq!(swf.main.bitmaps.len(), 1);
+    assert_eq!(swf.main.shapes.len(), 1);
+    assert_eq!(swf.main.placements.len(), 1);
+}
+
+#[test]
+fn missing_bitmap_image_gates_the_leaf() {
+    let view = "<Graphic xmlns=\"http://ns.adobe.com/fxg/2008\" version=\"2.0\"><Rect width=\"10\" height=\"10\"><fill><BitmapFill source=\"@Embed('gone.png')\"/></fill></Rect></Graphic>";
+    let swf = fxg_to_swf_with_images(view.as_bytes(), 1, &[]).expect("gates, not errors");
+    assert!(swf.main.shapes.is_empty());
+    assert!(swf.main.gates.iter().any(|g| g.element == "BitmapFill"));
+}
+
+#[test]
+fn text_element_lowers_to_an_empty_placed_sprite() {
+    // `cm-v-fxg-14`: text is a generated wrapper; the SWF keeps an empty
+    // frameless sprite for the element, placed by the view root.
+    let view = "<Graphic xmlns=\"http://ns.adobe.com/fxg/2008\" version=\"2.0\"><RichText color=\"#112233\"><content><p><span>x</span></p></content></RichText></Graphic>";
+    let swf = fxg_to_swf(view.as_bytes(), 1).expect("text view");
+    assert!(swf.main.shapes.is_empty());
+    assert_eq!(swf.main.groups.len(), 1);
+    assert!(swf.main.groups[0].placements.is_empty());
+    assert_eq!(swf.main.placements[0].target, FxgTarget::Group(0));
+}
+
+#[test]
+fn unfilled_rect_defines_an_empty_shape() {
+    // `cm-i-fxg-bad-ver-00`: `<Rect/>` with no paint still defines a shape.
+    let view = "<Graphic xmlns=\"http://ns.adobe.com/fxg/2008\" version=\"2.0\"><Rect/></Graphic>";
+    let swf = fxg_to_swf(view.as_bytes(), 1).expect("empty rect");
+    assert_eq!(swf.main.shapes.len(), 1);
+    assert!(swf.main.shapes[0].styles.fill_styles.is_empty());
+    assert_eq!(swf.main.placements.len(), 1);
+}
+
+#[test]
+fn mask_children_are_placed_like_plain_children() {
+    // `cm-v-fxg-05`: the mask's shape is a plain child of the group (no clip
+    // layer in the reference output).
+    let view = "<Graphic xmlns=\"http://ns.adobe.com/fxg/2008\" version=\"2.0\"><Group><Rect width=\"100\" height=\"100\"><fill><SolidColor color=\"#AAAAAA\"/></fill></Rect><mask><Rect x=\"10\" y=\"60\" width=\"30\" height=\"30\"/></mask></Group></Graphic>";
+    let swf = fxg_to_swf(view.as_bytes(), 1).expect("mask view");
+    assert_eq!(swf.main.shapes.len(), 2);
+    assert_eq!(swf.main.groups.len(), 1);
+    assert_eq!(swf.main.groups[0].placements.len(), 2);
+    assert!(swf.main.gates.iter().all(|g| g.element != "mask"));
+}

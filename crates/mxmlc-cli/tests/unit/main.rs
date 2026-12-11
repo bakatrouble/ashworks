@@ -15,6 +15,7 @@ mod cli_diagnostics;
 mod cli_flags;
 mod cli_reference;
 mod compat_wire;
+mod link_external_config;
 mod link_swc;
 mod movie_assets;
 mod movie_cursors;

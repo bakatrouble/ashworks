@@ -192,7 +192,7 @@ fn embed_kind(
             None => AssetKind::Binary,
         },
         "application/x-pbj" => AssetKind::Pbj,
-        "text/fxg" => AssetKind::Fxg,
+        "text/fxg" => AssetKind::Fxg { images: Vec::new() },
         "text/xml" | "application/octet-stream" => AssetKind::Binary,
         _ => {
             return Err(CollectError::UnknownKind {

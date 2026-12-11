@@ -1,0 +1,148 @@
+#![allow(
+    clippy::cast_possible_truncation,
+    reason = "SWF twips from user-space units; canvas-bounded so the i32 cast cannot overflow"
+)]
+
+mod node;
+mod state;
+mod transform;
+
+use super::classify::FxgGate;
+use super::tree::{parse_fxg_tree, FxgNode};
+use std::collections::HashMap;
+
+use node::emit_node;
+use state::{FxgCx, Stage};
+pub(crate) use transform::Transform;
+
+// ---------------------------------------------------------------------------
+// Emission: FXG → DefineShape bodies + placements + definition sprites
+// ---------------------------------------------------------------------------
+
+/// Placement of one piece (shape or group sprite) inside a sprite.
+#[derive(Debug, Clone)]
+pub struct FxgPlacement {
+    pub depth: u16,
+    pub matrix: swf::Matrix,
+    pub alpha: Option<f32>,
+    pub target: FxgTarget,
+}
+
+/// What a placement puts on stage: an index into the owning sprite's
+/// `shapes` or `groups`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FxgTarget {
+    Shape(usize),
+    Group(usize),
+}
+
+/// A `Group` lowered to its own frameless `DefineSprite` (reference layout:
+/// children placed inside, the group placed in its parent).
+#[derive(Debug, Clone, Default)]
+pub struct FxgGroup {
+    pub placements: Vec<FxgPlacement>,
+}
+
+/// Definition order of a sprite's shapes and groups: the transcoder defines
+/// each leaf shape and each group sprite as it finishes it, so children
+/// precede the group that places them and the root sprite comes last.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FxgPiece {
+    Shape(usize),
+    Group(usize),
+    Bitmap(usize),
+}
+
+/// A decoded `BitmapFill` image: the `DefineBitsLossless2` body (ARGB,
+/// premultiplied, `transcode_png` layout). Bitmap fills reference it by its
+/// index in the owning sprite's `bitmaps` (a slot the linker remaps).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FxgBitmap {
+    pub width: u16,
+    pub height: u16,
+    pub argb: Vec<u8>,
+}
+
+/// Owned SWF-side sprite build for one graphic/definition.
+#[derive(Debug, Clone, Default)]
+pub struct FxgSwfSprite {
+    pub shapes: Vec<swf::Shape>,
+    pub groups: Vec<FxgGroup>,
+    pub bitmaps: Vec<FxgBitmap>,
+    pub order: Vec<FxgPiece>,
+    /// Placements on the sprite's own stage (the root sprite's display list).
+    pub placements: Vec<FxgPlacement>,
+    pub gates: Vec<FxgGate>,
+}
+
+/// Full transcode: main graphic sprite plus one sprite per `Definition`.
+#[derive(Debug, Clone, Default)]
+pub struct FxgSwf {
+    pub main: FxgSwfSprite,
+    pub definitions: Vec<(String, FxgSwfSprite)>,
+}
+
+/// Lower one FXG document to SWF shapes (mirrors `svg_to_swf`).
+///
+/// `shape_id_base` numbers the emitted shapes. `Definition` bodies lower
+/// into `definitions` (one sprite each); uses inline them at the use
+/// transform.
+pub fn fxg_to_swf(bytes: &[u8], shape_id_base: u16) -> Result<FxgSwf, String> {
+    fxg_to_swf_with_images(bytes, shape_id_base, &[])
+}
+
+/// [`fxg_to_swf`] with the image payloads the document's `BitmapFill`
+/// sources name (`@Embed('a.png')` → key `a.png`, raw PNG bytes). A fill
+/// whose image is absent gates its leaf instead of failing the view.
+pub fn fxg_to_swf_with_images(
+    bytes: &[u8],
+    shape_id_base: u16,
+    images: &[(String, Vec<u8>)],
+) -> Result<FxgSwf, String> {
+    let root = parse_fxg_tree(bytes)?;
+    if root.name != "Graphic" {
+        return Err(format!("expected FXG Graphic root, saw {}", root.name));
+    }
+    let mut defs: HashMap<String, Vec<FxgNode>> = HashMap::new();
+    for child in &root.children {
+        if child.name == "Library" {
+            for def in &child.children {
+                if def.name == "Definition" {
+                    if let Some(name) = def.attr("name") {
+                        defs.insert(name.to_string(), def.children.clone());
+                    }
+                }
+            }
+        }
+    }
+    let identity = Transform::default();
+    let mut cx = FxgCx::new(shape_id_base, images);
+    let mut stage = Stage::default();
+    for child in &root.children {
+        if child.name == "Library" || child.name == "Private" || child.name == "metadata" {
+            continue;
+        }
+        emit_node(child, &identity, 1.0, &defs, &mut cx, &mut stage, 0)?;
+    }
+    let mut out = FxgSwf {
+        main: cx.finish(std::mem::take(&mut stage.placements)),
+        definitions: Vec::new(),
+    };
+    // Definitions lower in sorted-name order (deterministic).
+    let mut shape_id = out.main.shapes.len() as u16 + shape_id_base;
+    let mut names: Vec<String> = defs.keys().cloned().collect();
+    names.sort();
+    for name in names {
+        let mut dcx = FxgCx::new(shape_id, images);
+        let mut dstage = Stage::default();
+        if let Some(children) = defs.get(&name) {
+            for child in children {
+                emit_node(child, &identity, 1.0, &defs, &mut dcx, &mut dstage, 0)?;
+            }
+        }
+        shape_id = dcx.shape_id;
+        out.definitions
+            .push((name, dcx.finish(std::mem::take(&mut dstage.placements))));
+    }
+    Ok(out)
+}

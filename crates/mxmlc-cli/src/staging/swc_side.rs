@@ -80,8 +80,13 @@ pub(crate) fn load_swc_side(
     let mut libpath = framework::seed_framework_symbols(symbols, tokens);
     // CLI/config library-path entries (CLI first): missing entries stay
     // quiet, unreadable ones fail like `SwcCache.getSwc`.
-    let (library_inputs, extern_inputs) =
-        swc_inputs::collect_library_inputs(args, config, &tokens.flexlib);
+    let (library_inputs, extern_inputs) = swc_inputs::collect_library_inputs(
+        args,
+        config,
+        &tokens.flexlib,
+        config_texts,
+        player_version(args, config),
+    );
     if libpath.is_none()
         && (!locales.is_empty()
             || !theme_swcs.is_empty()

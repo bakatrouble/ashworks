@@ -119,6 +119,17 @@ pub struct UnitAsset {
     pub class_name: String,
     pub mime: String,
     pub bytes: Vec<u8>,
+    /// Images the payload names (`BitmapFill` `@Embed` sources), read beside
+    /// the asset's source file.
+    pub images: Vec<UnitImage>,
+}
+
+/// One image a movie asset references: the key as written in the source
+/// (`a.png` for `@Embed('a.png')`) and the raw file bytes.
+#[derive(Debug, Clone)]
+pub struct UnitImage {
+    pub source: String,
+    pub bytes: Vec<u8>,
 }
 
 impl CompilationUnit {

@@ -162,7 +162,7 @@ fn data_kinds_route_to_binary_svg_pbj_fxg() {
             ("mp3", AssetKind::Mp3)
                 | ("svg", AssetKind::Svg)
                 | ("pbj", AssetKind::Pbj)
-                | ("fxg", AssetKind::Fxg)
+                | ("fxg", AssetKind::Fxg { .. })
                 | ("xml", AssetKind::Binary)
         );
         assert!(ok, "{kind_check}: {:?}", assets[0].kind);

@@ -65,7 +65,7 @@ fn relative_to_source_path(source_name: &str, source_path: &crate::SourcePath) -
 }
 
 /// Skeleton superclass (`StandardDefs.CLASS_SPARK_SPRITEVISUALELEMENT`).
-const SPRITE_VISUAL_ELEMENT: &str = "spark.components.supportClasses.SpriteVisualElement";
+const SPRITE_VISUAL_ELEMENT: &str = "spark.core.SpriteVisualElement";
 
 /// Derive `(package, ClassName)` from an FXG source path (`fxg/views/x0.fxg`
 /// → `fxg.views` + `x0`), mirroring `DocumentInfo` (package from relative
@@ -86,6 +86,35 @@ fn derive_fxg_class(source_name: &str) -> (String, String) {
         .collect::<Vec<_>>()
         .join(".");
     (package, class)
+}
+
+/// Images the document names through `@Embed('…')` (bitmap fill sources),
+/// read beside the FXG file. Unreadable files are left out: the transcoder
+/// gates the leaf that needs them.
+fn bitmap_images(text: &str, source: &Source) -> Vec<crate::UnitImage> {
+    let Some(dir) = source
+        .file_path
+        .as_deref()
+        .and_then(std::path::Path::parent)
+    else {
+        return Vec::new();
+    };
+    let mut images: Vec<crate::UnitImage> = Vec::new();
+    let mut rest = text;
+    while let Some(at) = rest.find("@Embed(") {
+        let tail = &rest[at + "@Embed(".len()..];
+        let inner = &tail[..tail.find(')').unwrap_or(tail.len())];
+        let inner = inner.rsplit_once('=').map_or(inner, |(_, value)| value);
+        let key = inner.trim().trim_matches(['\'', '"']).to_string();
+        rest = tail;
+        if key.is_empty() || images.iter().any(|image| image.source == key) {
+            continue;
+        }
+        if let Ok(bytes) = std::fs::read(dir.join(&key)) {
+            images.push(crate::UnitImage { source: key, bytes });
+        }
+    }
+    images
 }
 
 impl SubCompiler for FxgAdapter {
@@ -159,6 +188,7 @@ impl SubCompiler for FxgAdapter {
             class_name: qname.clone(),
             mime: crate::mime::FXG.to_string(),
             bytes: text.as_bytes().to_vec(),
+            images: bitmap_images(&text, source),
         });
         unit.add_definition(qname);
         unit.add_dependency(SPRITE_VISUAL_ELEMENT.to_string());

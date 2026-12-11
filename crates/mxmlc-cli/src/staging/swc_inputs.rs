@@ -59,6 +59,8 @@ pub(crate) fn collect_library_inputs(
     args: &Args,
     config: &FlexConfig,
     flexlib: &str,
+    config_texts: &[String],
+    player: &str,
 ) -> (Vec<LibraryInput>, Vec<LibraryInput>) {
     let mut library: Vec<LibraryInput> = Vec::new();
     let mut seen: Vec<String> = Vec::new();
@@ -94,6 +96,16 @@ pub(crate) fn collect_library_inputs(
             }
         }
     }
+    // Config `<external-library-path>` (the SDK's `playerglobal.swc`):
+    // type-check-only, after the CLI externals.
+    for entry in config_external_entries(config_texts, flexlib, player) {
+        for piece in entry.split(',') {
+            let piece = piece.trim();
+            if !piece.is_empty() {
+                push(piece, &mut cli_extern);
+            }
+        }
+    }
     for entry in &config.compiler.library_path.value {
         if entry.contains("{locale}") {
             continue;
@@ -106,6 +118,42 @@ pub(crate) fn collect_library_inputs(
         }
     }
     (library, cli_extern)
+}
+
+/// Config `<compiler><external-library-path>` entries (hand-rolled scan,
+/// like `<externs>`). Expands `${flexlib}`, `{playerglobalHome}` (the
+/// flexlib `libs/player` tree) and the target player's
+/// `{targetPlayerMajorVersion}` / `{targetPlayerMinorVersion}`.
+#[must_use]
+pub fn config_external_entries(
+    config_texts: &[String],
+    flexlib: &str,
+    player: &str,
+) -> Vec<String> {
+    let (major, minor) = player.split_once('.').unwrap_or((player, "0"));
+    let player_home = format!("{flexlib}/libs/player");
+    let mut out = Vec::new();
+    for text in config_texts {
+        let mut rest = text.as_str();
+        while let Some(at) = rest.find("<external-library-path") {
+            let body_start = at + "<external-library-path".len();
+            let Some(end) = rest[body_start..].find("</external-library-path>") else {
+                break;
+            };
+            let body = &rest[body_start..body_start + end];
+            for entry in super::config::tag_values(body, "path-element") {
+                out.push(
+                    entry
+                        .replace("${flexlib}", flexlib)
+                        .replace("{playerglobalHome}", &player_home)
+                        .replace("{targetPlayerMajorVersion}", major)
+                        .replace("{targetPlayerMinorVersion}", minor),
+                );
+            }
+            rest = &rest[body_start + end + "</external-library-path>".len()..];
+        }
+    }
+    out
 }
 
 /// Load library-path inputs into the driver libpath: seeds symbols and

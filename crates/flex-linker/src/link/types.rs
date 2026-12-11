@@ -167,8 +167,9 @@ pub enum AssetKind {
     Pbj,
     /// `FlexFXG2SWFTranscoder` (`text/fxg`): `DefineSprite(framecount = 1)`
     /// of `DefineShape` + `PlaceObject`; `Library/Definition` art inlines
-    /// at the use transform (see `flex_media::fxg`).
-    Fxg,
+    /// at the use transform (see `flex_media::fxg`). `images` carries the
+    /// `BitmapFill` sources the document names (`(source key, PNG bytes)`).
+    Fxg { images: Vec<(String, Vec<u8>)> },
     /// `MovieTranscoder` symbol extraction (`Embed(source="Assets.swf",
     /// symbol="...")`): verbatim closure copy of one exported symbol from
     /// a source SWF. `ExportAssets` carries `symbol`; `SymbolClass` carries

@@ -14,18 +14,20 @@ use crate::font::flatten_cubic_adaptive;
 // ---------------------------------------------------------------------------
 
 pub(crate) struct SwfPaint {
-    fill: Option<swf::FillStyle>,
-    line_styles: Vec<swf::LineStyle>,
+    pub(crate) fill: Option<swf::FillStyle>,
+    pub(crate) line_styles: Vec<swf::LineStyle>,
 }
 
-pub(crate) fn paint_for(node: &FxgNode) -> Result<SwfPaint, String> {
+/// Paint of one leaf. `bitmap` is the raster slot of the leaf's
+/// `BitmapFill` (the emitter defined the image), when it has one.
+pub(crate) fn paint_for(node: &FxgNode, bitmap: Option<u16>) -> Result<SwfPaint, String> {
     let mut fill = None;
     let mut line_styles = Vec::new();
     for child in &node.children {
         match child.name.as_str() {
             "fill" => {
                 for paint in &child.children {
-                    fill = fill_node(paint)?;
+                    fill = fill_node(paint, bitmap)?;
                     if fill.is_some() {
                         break;
                     }
@@ -74,7 +76,22 @@ fn gradient_matrix(node: &FxgNode) -> swf::Matrix {
     Transform::from_attrs(&node.attrs).matrix()
 }
 
-fn fill_node(node: &FxgNode) -> Result<Option<swf::FillStyle>, String> {
+/// Bitmap fill of a defined image slot at the 20x pixel-to-twip scale
+/// (`bitmap_fill_shape`); `repeating` tiles it.
+pub(crate) fn bitmap_fill(slot: u16, repeating: bool) -> swf::FillStyle {
+    swf::FillStyle::Bitmap {
+        id: slot,
+        matrix: swf::Matrix {
+            a: swf::Fixed16::from_f32(20.0),
+            d: swf::Fixed16::from_f32(20.0),
+            ..swf::Matrix::default()
+        },
+        is_smoothed: true,
+        is_repeating: repeating,
+    }
+}
+
+fn fill_node(node: &FxgNode, bitmap: Option<u16>) -> Result<Option<swf::FillStyle>, String> {
     match node.name.as_str() {
         "SolidColor" => {
             let (r, g, b) =
@@ -105,7 +122,15 @@ fn fill_node(node: &FxgNode) -> Result<Option<swf::FillStyle>, String> {
                 Ok(Some(swf::FillStyle::RadialGradient(gradient)))
             }
         }
-        "BitmapFill" => Err("BitmapFill needs the embed pipeline (source= + mime)".to_string()),
+        // Pixels map 1:1 onto twips at 20x (`bitmap_fill_shape`); the slot is
+        // the image index the linker remaps to a character id.
+        "BitmapFill" => match bitmap {
+            Some(slot) => Ok(Some(bitmap_fill(
+                slot,
+                node.attr("fillMode") == Some("repeat"),
+            ))),
+            None => Err("BitmapFill needs the embed pipeline (source= + mime)".to_string()),
+        },
         _ => Ok(None),
     }
 }
@@ -263,10 +288,9 @@ impl SegLower<'_> {
         }
     }
 
-    fn finish(self) -> Option<swf::Shape> {
-        if self.records.is_empty() {
-            return None;
-        }
+    fn finish(self) -> swf::Shape {
+        // An unfilled, unstroked leaf still defines its (empty) shape: the
+        // reference emits a `DefineShape4` for `<Rect/>` with no paint.
         let SegLower {
             records,
             bounds,
@@ -284,7 +308,7 @@ impl SegLower<'_> {
         // Style arrays belong to the `ShapeWithStyle` header; the first
         // `StyleChange` only selects them (`fill_style_1 = 1`), it never
         // redeclares them.
-        Some(swf::Shape {
+        swf::Shape {
             version: 4,
             id: shape_id,
             shape_bounds: rect,
@@ -295,7 +319,7 @@ impl SegLower<'_> {
                 line_styles: paint.line_styles,
             },
             shape: records,
-        })
+        }
     }
 }
 
@@ -304,10 +328,7 @@ pub(crate) fn lower_segments(
     t: &Transform,
     paint: SwfPaint,
     shape_id: u16,
-) -> Option<swf::Shape> {
-    if paint.fill.is_none() && paint.line_styles.is_empty() {
-        return None;
-    }
+) -> swf::Shape {
     let mut lower = SegLower {
         transform: t,
         paint,

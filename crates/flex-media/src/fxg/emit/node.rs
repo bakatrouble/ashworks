@@ -1,0 +1,163 @@
+#![allow(
+    clippy::cast_possible_truncation,
+    reason = "SWF twips from user-space units; canvas-bounded so the i32 cast cannot overflow"
+)]
+
+use super::super::classify::{parse_f32, FxgGate};
+use super::super::paint::{bitmap_fill, lower_segments, paint_for, SwfPaint};
+use super::super::path::geometry_for;
+use super::super::tree::FxgNode;
+use super::state::{embed_key, FxgCx, Stage};
+use super::transform::Transform;
+use super::{FxgGroup, FxgPiece, FxgTarget};
+use std::collections::HashMap;
+
+/// Lower one leaf element (`Path`/`Rect`/`Ellipse`/`Line`, or an image
+/// element) to a shape placed on `stage`. Image elements are a rect of their
+/// size filled with the image.
+fn emit_leaf(
+    node: &FxgNode,
+    parent: &Transform,
+    parent_alpha: f32,
+    cx: &mut FxgCx,
+    stage: &mut Stage,
+) -> Result<(), String> {
+    let local = Transform::from_attrs(&node.attrs);
+    let t = parent.then(&local);
+    // An image element is a rectangle of its size filled with the
+    // image (`BitmapImage` source, `@Embed`); a `BitmapFill` leaf
+    // defines its image from the fill. Either image defines first
+    // (`DefineBitsLossless2`). A missing or undecodable image gates
+    // the leaf and keeps the sibling art.
+    let is_image = node.name.starts_with("Bitmap") && node.name != "BitmapFill";
+    let image_rect = FxgNode {
+        name: "Rect".to_string(),
+        attrs: node.attrs.clone(),
+        children: Vec::new(),
+    };
+    let (geometry_node, paint) = if is_image {
+        let slot = node
+            .attr("source")
+            .and_then(embed_key)
+            .and_then(|key| cx.define_bitmap(&key).ok());
+        let Some(slot) = slot else {
+            cx.gates.push(FxgGate {
+                element: "BitmapImage",
+                reason: "BitmapImage source is missing, not an @Embed, or undecodable; the image is not emitted",
+            });
+            return Ok(());
+        };
+        let paint = SwfPaint {
+            fill: Some(bitmap_fill(slot, false)),
+            line_styles: Vec::new(),
+        };
+        (&image_rect, paint)
+    } else {
+        let Ok(bitmap) = cx.bitmap_slot(node) else {
+            cx.gates.push(FxgGate {
+            element: "BitmapFill",
+            reason: "BitmapFill image is missing or undecodable; the bitmap-filled leaf is not emitted",
+        });
+            return Ok(());
+        };
+        (node, paint_for(node, bitmap)?)
+    };
+    let segs = geometry_for(geometry_node)?;
+    // Shape records stay in the element's own space; position,
+    // scale and rotation live in the placement matrix.
+    let shape = lower_segments(&segs, &Transform::default(), paint, cx.shape_id);
+    let index = cx.shapes.len();
+    cx.shapes.push(shape);
+    cx.order.push(FxgPiece::Shape(index));
+    cx.shape_id += 1;
+    stage.push(FxgTarget::Shape(index), &t, parent_alpha);
+    Ok(())
+}
+
+pub(super) fn emit_node(
+    node: &FxgNode,
+    parent: &Transform,
+    parent_alpha: f32,
+    defs: &HashMap<String, Vec<FxgNode>>,
+    cx: &mut FxgCx,
+    stage: &mut Stage,
+    nest: u8,
+) -> Result<(), String> {
+    if nest > 32 {
+        return Err("FXG nesting too deep".to_string());
+    }
+    match node.name.as_str() {
+        "Group" => {
+            // Reference layout: a group is its own frameless DefineSprite.
+            // Children place relative to the group origin; the group's
+            // transform and alpha ride on its placement in the parent.
+            let local = Transform::from_attrs(&node.attrs);
+            let t = parent.then(&local);
+            let alpha = parent_alpha * parse_f32(node.attr("alpha"), 1.0);
+            let identity = Transform::default();
+            let mut inner = Stage::default();
+            for child in &node.children {
+                emit_node(child, &identity, 1.0, defs, cx, &mut inner, nest + 1)?;
+            }
+            if !inner.placements.is_empty() {
+                let index = cx.groups.len();
+                cx.groups.push(FxgGroup {
+                    placements: inner.placements,
+                });
+                cx.order.push(FxgPiece::Group(index));
+                stage.push(FxgTarget::Group(index), &t, alpha);
+            }
+        }
+        "Path" | "Rect" | "Ellipse" | "Line" | "BitmapImage" | "BitmapGraphic" => {
+            emit_leaf(node, parent, parent_alpha, cx, stage)?;
+        }
+        // Lowered separately into FxgSwf.definitions; skip inline.
+        "Definition"
+        | "Library"
+        | "Private"
+        | "metadata"
+        | "fill"
+        | "stroke"
+        | "SolidColor"
+        | "LinearGradient"
+        | "RadialGradient"
+        | "SolidColorStroke"
+        | "LinearGradientStroke"
+        | "RadialGradientStroke"
+        | "GradientEntry"
+        | "BitmapFill" => {}
+        "RichText" | "TextGraphic" => {
+            // Reference: text content lowers through a generated AS3 wrapper
+            // (FlexFXG2SWFTranscoder), so the SWF keeps only an empty
+            // frameless sprite for the element, placed like any other piece.
+            let local = Transform::from_attrs(&node.attrs);
+            let t = parent.then(&local);
+            let index = cx.groups.len();
+            cx.groups.push(FxgGroup::default());
+            cx.order.push(FxgPiece::Group(index));
+            stage.push(FxgTarget::Group(index), &t, parent_alpha);
+        }
+        "filters" => {
+            cx.gates.push(FxgGate {
+                element: "filters",
+                reason: "FXG filters shell to AS3 in FlexFXG2SWFTranscoder (PixelBender blends), no DefineShape equivalent",
+            });
+        }
+        other => {
+            if let Some(children) = defs.get(other) {
+                let local = Transform::from_attrs(&node.attrs);
+                let t = parent.then(&local);
+                let alpha = parent_alpha * parse_f32(node.attr("alpha"), 1.0);
+                for child in children {
+                    emit_node(child, &t, alpha, defs, cx, stage, nest + 1)?;
+                }
+            } else {
+                // Unknown element: walk children so sibling art survives.
+                for child in &node.children {
+                    emit_node(child, parent, parent_alpha, defs, cx, stage, nest + 1)?;
+                }
+            }
+        }
+    }
+    Ok(())
+}

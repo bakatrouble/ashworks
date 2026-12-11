@@ -57,7 +57,13 @@ fn unit_embeds(unit: &flex_compiler_core::CompilationUnit) -> Vec<flex_linker::E
         .map(|asset| {
             flex_linker::EmbedAsset::new(
                 &asset.class_name,
-                flex_linker::AssetKind::Fxg,
+                flex_linker::AssetKind::Fxg {
+                    images: asset
+                        .images
+                        .iter()
+                        .map(|image| (image.source.clone(), image.bytes.clone()))
+                        .collect(),
+                },
                 asset.bytes.clone(),
             )
         })

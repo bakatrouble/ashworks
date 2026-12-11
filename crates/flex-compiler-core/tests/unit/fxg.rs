@@ -223,3 +223,32 @@ fn fxg_unit_registers_its_view_as_a_movie_asset() {
     assert_eq!(assets[0].mime, mime::FXG);
     assert_eq!(assets[0].bytes, GOOD_X0.as_bytes());
 }
+
+#[test]
+fn fxg_bitmap_image_is_read_beside_the_view() {
+    // `cm-v-fxg-10`: `@Embed('a.png')` names a file next to the view; the
+    // adapter carries its bytes on the unit so the linker can decode it.
+    const BITMAP_VIEW: &str = "<Graphic xmlns=\"http://ns.adobe.com/fxg/2008\" version=\"2.0\"><Rect x=\"10\" y=\"10\" width=\"30\" height=\"30\"><fill><BitmapFill source=\"@Embed('a.png')\"/></fill></Rect></Graphic>";
+    let dir = std::env::temp_dir().join(format!("flex-fxg-image-{}", std::process::id()));
+    std::fs::create_dir_all(dir.join("fxg/views")).expect("temp dir");
+    std::fs::write(dir.join("fxg/views/a.png"), b"PNG-BYTES").expect("temp png");
+    let view = dir.join("fxg/views/x10.fxg");
+    std::fs::write(&view, BITMAP_VIEW).expect("temp fxg");
+    let fxg = FxgAdapter::new();
+    let mut bench = NullBenchmark;
+    let mut driver = Driver::new(
+        CompileConfig::default(),
+        vec![&fxg as &dyn SubCompiler],
+        &mut bench,
+    );
+    let mut symbols = SymbolTable::default();
+    let mut pre = NoPreLink;
+    let input = driver
+        .compile(vec![Source::file(&view, mime::FXG)], &mut symbols, &mut pre)
+        .expect("view compiles");
+    let assets = &input.units[0].assets;
+    assert_eq!(assets[0].images.len(), 1, "{assets:?}");
+    assert_eq!(assets[0].images[0].source, "a.png");
+    assert_eq!(assets[0].images[0].bytes, b"PNG-BYTES");
+    std::fs::remove_dir_all(&dir).ok();
+}

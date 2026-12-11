@@ -316,8 +316,8 @@ fn report_def_name_repairs_css_and_staging_packages() {
         ),
         "HelloWorld"
     );
-    // A real declared package is never stripped.
-    assert_eq!(report_def_name("/src/comps/W.mxml", "comps.W"), "comps.W");
+    // A real declared package is never stripped; it prints `pkg:Name`.
+    assert_eq!(report_def_name("/src/comps/W.mxml", "comps.W"), "comps:W");
     assert_eq!(report_def_name("/work/BasicTests.css", "Other"), "Other");
     assert_eq!(report_def_name("Main.as", "Main"), "Main");
 }

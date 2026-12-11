@@ -45,5 +45,8 @@ mod vocab;
 pub use classify::{
     parse_fxg_color, transcode_fxg, FxgFill, FxgGate, FxgMapping, FxgShape, FxgSprite, FxgStroke,
 };
-pub use emit::{fxg_to_swf, FxgGroup, FxgPiece, FxgPlacement, FxgSwf, FxgSwfSprite, FxgTarget};
+pub use emit::{
+    fxg_to_swf, fxg_to_swf_with_images, FxgBitmap, FxgGroup, FxgPiece, FxgPlacement, FxgSwf,
+    FxgSwfSprite, FxgTarget,
+};
 pub use validate::{validate_fxg, FxgError, FxgValidation, FxgWarning};

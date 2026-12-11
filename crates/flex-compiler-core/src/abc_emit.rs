@@ -119,6 +119,18 @@ pub fn playerglobal_chains() -> Option<&'static PlayerglobalChains> {
     CHAINS.get_or_init(load_playerglobal_chains).as_ref()
 }
 
+/// Superclass chain of a playerglobal class (dotted, most-ancestral first,
+/// the class included); empty when the SDK chains are unavailable or the
+/// class is unknown. The link report uses it to tell base-class ancestors
+/// (spliced into the pool, never per-use edges) from real references.
+#[must_use]
+pub fn playerglobal_ancestors(dotted_class: &str) -> Vec<String> {
+    use abc::emitter::ClassChainSource;
+    playerglobal_chains()
+        .and_then(|chains| chains.chain_from_base(dotted_class))
+        .unwrap_or_default()
+}
+
 /// Candidate `playerglobal.swc` paths, most relevant first.
 fn playerglobal_candidates() -> Vec<PathBuf> {
     if std::env::var("FLEX_NO_CHAINS").is_ok() {

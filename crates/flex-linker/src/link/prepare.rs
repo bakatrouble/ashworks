@@ -1,9 +1,9 @@
 //! `link::prepare`: split from `link.rs`.
 use super::types::{AssetError, AssetKind, EmbedAsset, LinkError};
 use flex_media::{
-    define_sound_data, extract_symbol_tags, fxg_to_swf, probe_mp3, svg_to_swf, transcode_font,
-    transcode_jpeg, transcode_lossless_compressed, transcode_pbj, transcode_png, FontOptions,
-    SymbolSource,
+    define_sound_data, extract_symbol_tags, fxg_to_swf_with_images, probe_mp3, svg_to_swf,
+    transcode_font, transcode_jpeg, transcode_lossless_compressed, transcode_pbj, transcode_png,
+    FontOptions, SymbolSource,
 };
 
 /// MIME → SWF tag-family hint via `flex-media` (spike wiring for
@@ -192,8 +192,9 @@ pub fn prepare_assets(
                 transcode_pbj(&a.bytes).map_err(|e| asset_err(a, e.to_string()))?;
                 PreparedAsset::Binary
             }
-            AssetKind::Fxg => {
-                let build = fxg_to_swf(&a.bytes, 0).map_err(|m| asset_err(a, m))?;
+            AssetKind::Fxg { images } => {
+                let build =
+                    fxg_to_swf_with_images(&a.bytes, 0, images).map_err(|m| asset_err(a, m))?;
                 PreparedAsset::Fxg { build }
             }
             AssetKind::SwfSymbol { symbol } => {

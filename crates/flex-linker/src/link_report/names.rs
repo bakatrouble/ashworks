@@ -104,7 +104,14 @@ pub fn report_def_name(source_name: &str, def: &str) -> String {
             return stem.to_string();
         }
     }
-    def.to_string()
+    // Packaged classes print in the reference `pkg:Name` form (`fxg.views:x0`,
+    // `mx.core:Foo`); the driver keeps `pkg.Name`.
+    match def.rsplit_once('.') {
+        Some((package, name)) if !def.contains(':') && !package.is_empty() => {
+            format!("{package}:{name}")
+        }
+        _ => def.to_string(),
+    }
 }
 
 /// Resolve one bare id against qualified driver candidates, returning the

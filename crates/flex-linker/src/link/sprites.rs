@@ -188,6 +188,7 @@ pub(super) fn emit_fxg_sprite<'a>(
     let main = &build.main;
     let mut shape_ids = vec![0u16; main.shapes.len()];
     let mut group_ids = vec![0u16; main.groups.len()];
+    let mut bitmap_ids = vec![0u16; main.bitmaps.len()];
     for piece in &main.order {
         let id = *next_id;
         *next_id += 1;
@@ -199,7 +200,25 @@ pub(super) fn emit_fxg_sprite<'a>(
                 if let Some(shape) = main.shapes.get(index) {
                     let mut renumbered = shape.clone();
                     renumbered.id = id;
+                    // Bitmap fills carry the bitmap's index; the bitmap is
+                    // defined before any shape that fills with it.
+                    patch_shape_raster_slots(&mut renumbered, &bitmap_ids);
                     tags.push(swf::Tag::DefineShape(Box::new(renumbered)));
+                }
+            }
+            FxgPiece::Bitmap(index) => {
+                if let Some(slot) = bitmap_ids.get_mut(index) {
+                    *slot = id;
+                }
+                if let Some(bitmap) = main.bitmaps.get(index) {
+                    tags.push(swf::Tag::DefineBitsLossless(swf::DefineBitsLossless {
+                        version: 2,
+                        id,
+                        format: swf::BitmapFormat::Rgb32,
+                        width: bitmap.width,
+                        height: bitmap.height,
+                        data: std::borrow::Cow::Borrowed(bitmap.argb.as_slice()),
+                    }));
                 }
             }
             FxgPiece::Group(index) => {
