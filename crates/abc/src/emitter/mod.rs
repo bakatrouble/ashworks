@@ -176,6 +176,8 @@ struct BodyRec {
     num_locals: u32,
     init_scope: u32,
     max_scope: u32,
+    /// Activation object traits (named nested functions), in declaration order.
+    traits: Vec<TraitRec>,
 }
 
 struct ClassRec {
@@ -259,6 +261,9 @@ pub struct Emitter<'a> {
     /// parser's `omit-trace-statements` handling, flex-config default
     /// `true`).
     omit_trace: bool,
+    /// Package-level `namespace X;` names from every indexed unit (a member
+    /// with attribute `X` is qualified by that namespace constant).
+    user_namespaces: HashSet<String>,
     /// Debug-name region stack (`QName`, then `QName/method`, …); joined
     /// with `/` for debug paths (`Owner/outer/inner`).
     regions: Vec<String>,

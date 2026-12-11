@@ -187,3 +187,30 @@ fn pg_shapes_ctor_matches_reference() {
         "Pg shape differs from reference"
     );
 }
+
+/// A named nested function inside a method with an activation is an
+/// activation slot: `getscopeobject 1; newfunction; coerce Function;
+/// setslot 1` (reference bytes: 18, `as3-w-lintshapes-02`).
+const NESTED_SRC: &str = r"package {
+import flash.display.Sprite;
+public class As3wlintshapes02 extends Sprite {
+public function As3wlintshapes02() {
+function dup2(a:int, a:int):int { return a; }
+trace(dup2(1, 2));
+}
+}
+}";
+
+const NESTED_CTOR: &[u8] = &[
+    0xd0, 0x30, 0x57, 0x2a, 0xd5, 0x30, 0xd0, 0x49, 0x00, 0x65, 0x01, 0x40, 0x01, 0x80, 0x02, 0x6d,
+    0x01, 0x47,
+];
+
+#[test]
+fn nested_function_activation_slot_matches_reference() {
+    assert_eq!(
+        ctor_body(NESTED_SRC, "As3wlintshapes02"),
+        NESTED_CTOR,
+        "nested function activation slot differs from reference"
+    );
+}

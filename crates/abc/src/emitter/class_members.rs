@@ -130,7 +130,7 @@ impl super::Emitter<'_> {
         let region = self.region_path();
         let dbg = qualify_debug(
             &region,
-            Self::member_ns_part(&f.attrs, None),
+            self.member_ns_part(&f.attrs, None).as_deref(),
             &fname,
             f.is_getter,
             f.is_setter,

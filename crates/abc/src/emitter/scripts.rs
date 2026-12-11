@@ -7,7 +7,7 @@ use super::{
     split_dotted, ImportScope, Result, ScriptRec, TraitRec, TRAIT_CLASS, TRAIT_CONST,
     TRAIT_FUNCTION, TRAIT_SLOT,
 };
-use crate::constant_pool::Multiname;
+use crate::constant_pool::{Multiname, C_NAMESPACE, C_PACKAGE_INTERNAL_NS};
 use crate::op::{
     OP_FINDPROPSTRICT, OP_GETPROPERTY, OP_GETSCOPEOBJECT, OP_INITPROPERTY, OP_NEWCLASS, OP_POP,
     OP_POPSCOPE, OP_PUSHNULL, OP_PUSHSCOPE, OP_PUSHUNDEFINED, OP_RETURNVOID,
@@ -167,6 +167,18 @@ impl super::Emitter<'_> {
         // its interning order never moves) so the self `Multiname`
         // interns after them (reference pool order).
         let mut chain_mns = Vec::new();
+        // A forward-referenced (placeholder) class looks itself up by name,
+        // so its self `Multiname` interns before the ancestor links (the
+        // reference pool order: base, self, ancestors). Other classes keep
+        // links first.
+        if placeholder {
+            let pns = self.pool.package_ns(pkg_uri);
+            let set = self.pool.ns_set(&[pns]);
+            let name = self.pool.string(&c.name);
+            let _ = self
+                .pool
+                .multiname(Multiname::Multiname { name, ns_set: set });
+        }
         for link in &links {
             let (pkg, short) = split_dotted(link);
             chain_mns.push(self.pool.qname_name_first(pkg, short));
@@ -331,6 +343,25 @@ impl super::Emitter<'_> {
     ) -> Result<()> {
         let ns = self.pool.package_ns(pkg_uri);
         let name = self.pool.qname(ns, ns_name);
+        if ns_value.is_none() {
+            // `public namespace X;`: a const trait whose value is the namespace
+            // constant (pool kind 0x17 named X, value kind 0x08), no type, no
+            // init code.
+            let uri = self.pool.string(ns_name);
+            let constant = self.pool.namespace(C_PACKAGE_INTERNAL_NS, uri);
+            self.scripts[script_idx].traits.push(TraitRec {
+                name_idx: name,
+                kind: TRAIT_CONST,
+                method_flags: 0,
+                // Slot id 0 (unassigned): the reference numbers only slots
+                // that hold a value and leaves this const's id at zero.
+                data1: 0,
+                data2: 0,
+                vindex: constant,
+                vkind: C_NAMESPACE,
+            });
+            return Ok(());
+        }
         let ty = self.qname_public("Namespace");
         self.scripts[script_idx].traits.push(TraitRec {
             name_idx: name,

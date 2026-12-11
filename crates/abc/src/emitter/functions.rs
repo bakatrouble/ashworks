@@ -183,6 +183,7 @@ impl super::Emitter<'_> {
                 num_locals: fr.next_local,
                 init_scope,
                 max_scope,
+                traits: fr.act_traits,
             },
         );
         Ok(())

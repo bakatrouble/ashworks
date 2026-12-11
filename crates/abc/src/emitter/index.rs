@@ -17,6 +17,11 @@ impl super::Emitter<'_> {
             for item in &pkg.items {
                 if let A::PackageItem::Stmt(s) = item {
                     match &**s {
+                        A::Stmt::NamespaceDef {
+                            name, value: None, ..
+                        } => {
+                            self.user_namespaces.insert(name.clone());
+                        }
                         A::Stmt::Class(c) => {
                             self.same_file
                                 .entry(c.name.clone())

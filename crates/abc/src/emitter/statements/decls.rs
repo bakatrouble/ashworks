@@ -4,10 +4,12 @@
 use super::super::frame::Frame;
 use super::super::functions::nested_key;
 use super::super::scan::HoistedVar;
-use super::super::{err, Result};
+use super::super::{err, Result, TraitRec, TRAIT_SLOT};
+use crate::constant_pool::C_PACKAGE_INTERNAL_NS;
 use crate::op::{
-    OP_COERCE, OP_COERCE_A, OP_COERCE_S, OP_CONVERT_U, OP_NEWCLASS, OP_NEWFUNCTION, OP_POP,
-    OP_PUSHBYTE, OP_PUSHFALSE, OP_PUSHNAN, OP_PUSHNULL, OP_PUSHUNDEFINED,
+    OP_COERCE, OP_COERCE_A, OP_COERCE_S, OP_CONVERT_U, OP_GETSCOPEOBJECT, OP_NEWCLASS,
+    OP_NEWFUNCTION, OP_POP, OP_PUSHBYTE, OP_PUSHFALSE, OP_PUSHNAN, OP_PUSHNULL, OP_PUSHUNDEFINED,
+    OP_SETSLOT,
 };
 use asc_frontend::ast as A;
 
@@ -177,6 +179,35 @@ impl super::super::Emitter<'_> {
         if fname.is_empty() {
             fr.op1(OP_NEWFUNCTION, mi, 1);
             fr.op0(OP_POP, -1);
+        } else if fr.needs_activation {
+            // A named nested function under an activation lives in an
+            // activation slot: `getscopeobject act; newfunction; coerce
+            // Function; setslot id`. The activation is local scope 1
+            // (`this` is local scope 0). The trait name is package-internal
+            // to the enclosing package.
+            let id = fr.act_slots;
+            fr.act_slots += 1;
+            let ty = self.qname_public("Function");
+            let pkg = self
+                .cur_class
+                .as_ref()
+                .map_or_else(String::new, |c| c.pkg_uri.clone());
+            let pkg_s = self.pool.string(&pkg);
+            let internal = self.pool.namespace(C_PACKAGE_INTERNAL_NS, pkg_s);
+            let name = self.pool.qname(internal, &fname);
+            fr.act_traits.push(TraitRec {
+                name_idx: name,
+                kind: TRAIT_SLOT,
+                method_flags: 0,
+                data1: id,
+                data2: ty,
+                vindex: 0,
+                vkind: 0,
+            });
+            fr.op1(OP_GETSCOPEOBJECT, 1, 1);
+            fr.op1(OP_NEWFUNCTION, mi, 1);
+            fr.op1(OP_COERCE, ty, 0);
+            fr.op1(OP_SETSLOT, id, -2);
         } else {
             let r = fr.declare(&fname);
             fr.op1(OP_NEWFUNCTION, mi, 1);

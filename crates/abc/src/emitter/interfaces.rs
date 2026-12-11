@@ -45,6 +45,7 @@ impl super::Emitter<'_> {
                     num_locals: fr.next_local,
                     init_scope: 3 + iface.bases.len() as u32,
                     max_scope: 3 + iface.bases.len() as u32,
+                    traits: Vec::new(),
                 },
             );
         }
@@ -146,7 +147,7 @@ impl super::Emitter<'_> {
             let region = self.region_path();
             let dbg = qualify_debug(
                 &region,
-                Self::member_ns_part(attrs, Some(&iface.name)),
+                self.member_ns_part(attrs, Some(&iface.name)).as_deref(),
                 &fname,
                 *is_get,
                 *is_set,

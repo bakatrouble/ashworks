@@ -35,6 +35,7 @@ impl<'a> super::Emitter<'a> {
             script_slots: HashMap::new(),
             debug: false,
             omit_trace: true,
+            user_namespaces: HashSet::new(),
             regions: Vec::new(),
             fn_depth: 0,
             placeholders: HashSet::new(),
@@ -185,7 +186,7 @@ impl<'a> super::Emitter<'a> {
         let mut param_types = Vec::new();
         let mut optional: Vec<(u32, u8)> = Vec::new();
         let mut seen_default = false;
-        for p in params {
+        for (i, p) in params.iter().enumerate() {
             if p.rest {
                 // `...rest` takes a register but no `MethodInfo` slot:
                 // no param type, no optional entry, no param name (the
@@ -194,7 +195,13 @@ impl<'a> super::Emitter<'a> {
                 flags |= METHOD_NEED_REST;
                 continue;
             }
-            let ty = p.ty.as_ref().map_or(0, |t| self.type_to_mn(t));
+            // A parameter name repeated later in the list (`(a:int, a:int)`)
+            // records as `*` in the reference; the later copy keeps its type.
+            let shadowed = params[i + 1..].iter().any(|q| q.name == p.name);
+            let ty = match &p.ty {
+                Some(t) if !shadowed => self.type_to_mn(t),
+                _ => 0,
+            };
             param_types.push(ty);
             match &p.default {
                 Some(e) => {
@@ -338,8 +345,9 @@ impl<'a> super::Emitter<'a> {
                 w.write_u30(e.type_idx);
                 w.write_u30(e.var_idx);
             }
-            // Activation traits: none (catch vars live in registers).
-            w.write_u30(0);
+            // Activation traits: named nested functions (catch vars live
+            // in registers).
+            encode_traits(&mut w, &b.traits);
         }
 
         w.into_inner()

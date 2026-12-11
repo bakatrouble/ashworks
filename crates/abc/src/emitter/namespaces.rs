@@ -168,20 +168,33 @@ impl<'a> super::Emitter<'a> {
             let s = self.pool.string(pkg_uri);
             return self.pool.namespace(C_PACKAGE_INTERNAL_NS, s);
         }
+        if let Some(user) = self.user_ns_attr(attrs) {
+            let s = self.pool.string(&user);
+            return self.pool.namespace(C_PACKAGE_INTERNAL_NS, s);
+        }
         self.pool.package_ns(pkg_uri)
     }
 
+    /// The user namespace named by a member attribute, if any.
+    pub(super) fn user_ns_attr(&self, attrs: &[String]) -> Option<String> {
+        attrs
+            .iter()
+            .find(|a| self.user_namespaces.contains(a.as_str()))
+            .cloned()
+    }
+
     /// Debug `ns:` part for a member method: `private` members record as
-    /// `{region}/private:{name}`; interface members as
-    /// `{region}/{iface}:{name}`; everything else has none.
-    pub(super) fn member_ns_part<'b>(attrs: &[String], iface: Option<&'b str>) -> Option<&'b str> {
+    /// `{region}/private:{name}`; a user namespace member as
+    /// `{region}/{ns}:{name}`; interface members as `{region}/{iface}:{name}`;
+    /// everything else has none.
+    pub(super) fn member_ns_part(&self, attrs: &[String], iface: Option<&str>) -> Option<String> {
         if let Some(name) = iface {
-            return Some(name);
+            return Some(name.to_string());
         }
         if attrs.iter().any(|a| a == "private") {
-            return Some("private");
+            return Some("private".to_string());
         }
-        None
+        self.user_ns_attr(attrs)
     }
 }
 
