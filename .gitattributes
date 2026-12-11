@@ -1,0 +1,2 @@
+# Corpus inputs must keep their bytes (CRLF cases); never normalize.
+* -text
