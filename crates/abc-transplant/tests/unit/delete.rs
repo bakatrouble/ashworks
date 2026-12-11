@@ -291,6 +291,23 @@ fn surviving_cross_method_ref_valves() {
 }
 
 #[test]
+fn non_qname_class_name_valves() {
+    // Fresh defines Bar under a Multiname (not QName): the merge valves
+    // instead of silently appending it as a pure addition.
+    let mut app = two_class_app();
+    let mut fresh = fresh_bar();
+    fresh.constant_pool.namespace_sets = vec![vec![idx_ns(1)]];
+    fresh.constant_pool.multinames[0] = Multiname::Multiname {
+        namespace_set: swf::avm2::types::Index::new(1),
+        name: idx_string(2),
+    };
+    match transplant_replace_batch(&mut app, &[&fresh]) {
+        Err((Valve::WeirdClassName, 0)) => {}
+        r => panic!("expected WeirdClassName valve, got {r:?}"),
+    }
+}
+
+#[test]
 fn shift_math() {
     assert_eq!(shift(&[0], 1), 0);
     assert_eq!(shift(&[0], 0), 0);

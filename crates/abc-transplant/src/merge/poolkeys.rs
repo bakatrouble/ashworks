@@ -5,7 +5,34 @@ use crate::axis::{ClassIx, MethodIx, MultinameIx, NamespaceIx, Remap, StringIx};
 use crate::delete::Valve;
 use crate::opcodes::Pool;
 use std::collections::HashMap;
-use swf::avm2::types::{Class, Index, Method, Multiname, Namespace};
+use swf::avm2::types::{AbcFile, Class, Index, Method, Multiname, Namespace, TraitKind};
+
+/// Valve: a fresh script defines a class under a non-QName multiname
+/// (mxmlc never emits those; FFDec's merge refuses them too). Lenient
+/// key resolution in `fresh_classes` merely skips such traits when
+/// computing delete targets, so without this check the class would be
+/// silently appended instead. Unresolvable indices are left to the
+/// merge's `BadFreshIndex` valve.
+pub(crate) fn check_fresh_class_names(fresh: &AbcFile) -> Result<(), Valve> {
+    for script in &fresh.scripts {
+        for t in &script.traits {
+            if !matches!(t.kind, TraitKind::Class { .. }) {
+                continue;
+            }
+            let wire = t.name.as_u30();
+            if wire == 0 {
+                continue;
+            }
+            let idx = usize::try_from(wire - 1).unwrap_or(usize::MAX);
+            let mn = fresh.constant_pool.multinames.get(idx);
+            match mn {
+                Some(Multiname::QName { .. } | Multiname::QNameA { .. }) | None => {}
+                Some(_) => return Err(Valve::WeirdClassName),
+            }
+        }
+    }
+    Ok(())
+}
 
 /// NaNs are equal. Keying by raw bits would keep distinct NaN payloads
 /// apart and diverge from FFDec's pool.

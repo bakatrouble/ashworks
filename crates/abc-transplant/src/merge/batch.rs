@@ -5,6 +5,7 @@
 //! merge per fresh ABC in CLI order into the same work ABC (pools dedupe
 //! against the growing pool), one script reorder, one class reorganize and
 //! one verify. Atomic: any valve aborts before the caller commits.
+use super::poolkeys::check_fresh_class_names;
 use super::{merge_bodies, merge_pool, merge_tables, reorganize_classes, MergeMaps, MergeReport};
 use crate::axis::Remap;
 use crate::cast;
@@ -38,6 +39,9 @@ pub fn transplant_replace_batch(
                 i,
             ));
         }
+    }
+    for (i, f) in freshs.iter().enumerate() {
+        check_fresh_class_names(f).map_err(|v| (v, i))?;
     }
     // Per-file wanted keys plus the union (delete runs over the union).
     let per_wanted: Vec<HashSet<crate::delete::QNameKey>> =

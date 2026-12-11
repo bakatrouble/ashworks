@@ -28,5 +28,13 @@ swf-inspect = { path = "../swf-inspect" }
 name = "unit"
 path = "tests/unit/main.rs"
 
+[[test]]
+name = "e2e"
+path = "tests/e2e.rs"
+
+[[test]]
+name = "valves"
+path = "tests/valves.rs"
+
 [lints]
 workspace = true
