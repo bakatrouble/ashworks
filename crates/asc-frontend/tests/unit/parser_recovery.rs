@@ -132,3 +132,157 @@ fn end_of_input_error_points_past_last_line() {
         assert_eq!((error.line, error.column), (4, 1), "{error:?}");
     }
 }
+
+#[test]
+fn catch_clause_reports_all_three_missing_tokens() {
+    // The `mu-lx-catch-noparam` shape: `catch {}` reports the missing `(`
+    // a name, and `)` all at the `{`, then parses the body normally.
+    let src = "package {\npublic class C {\npublic function run():String {\ntry {} catch {}\nreturn \"ok\";\n}\n}\n}\n";
+    let errors = parse_all(src).expect_err("must fail");
+    assert_eq!(
+        errors
+            .iter()
+            .map(|e| (e.line, e.column, e.message.as_str()))
+            .collect::<Vec<_>>(),
+        [
+            (4, 14, "Syntax error: expecting leftparen before leftbrace."),
+            (
+                4,
+                14,
+                "Syntax error: expecting identifier before leftbrace."
+            ),
+            (
+                4,
+                14,
+                "Syntax error: expecting rightparen before leftbrace."
+            ),
+        ],
+        "got {errors:?}"
+    );
+}
+
+#[test]
+fn call_at_end_of_input_reports_operand_then_paren() {
+    // The `mu-pos-eof` shape (`void f( ` at EOF): the missing argument, the
+    // `)`, and the two unclosed blocks.
+    let src = "package {\npublic class X {\nvoid f( ";
+    let errors = parse_all(src).expect_err("must fail");
+    assert_eq!(
+        errors
+            .iter()
+            .map(|e| (e.line, e.column, e.message.as_str()))
+            .collect::<Vec<_>>(),
+        [
+            (
+                4,
+                1,
+                "Syntax error: expecting identifier before end of program."
+            ),
+            (
+                4,
+                1,
+                "Syntax error: expecting rightparen before end of program."
+            ),
+            (
+                4,
+                1,
+                "Syntax error: expecting rightbrace before end of program."
+            ),
+            (
+                4,
+                1,
+                "Syntax error: expecting rightbrace before end of program."
+            ),
+        ],
+        "got {errors:?}"
+    );
+}
+
+#[test]
+fn bad_param_type_continues_to_the_paren_error() {
+    // The `mu-as-inject-lbrack` shape: `b:in[` reports the bad type, then
+    // the missing `)` after skipping to it.
+    let src = "package {\npublic class C {\npublic function add(a:int, b:in[t = 2):int {\nreturn 1;\n}\n}\n}\n";
+    let errors = parse_all(src).expect_err("must fail");
+    assert_eq!(
+        errors
+            .iter()
+            .map(|e| (e.line, e.column, e.message.as_str()))
+            .collect::<Vec<_>>(),
+        [
+            (3, 30, "Syntax error: in is not a valid type."),
+            (
+                3,
+                32,
+                "Syntax error: expecting rightparen before leftbracket."
+            ),
+        ],
+        "got {errors:?}"
+    );
+}
+
+#[test]
+fn unterminated_comment_swallows_to_end_of_input() {
+    // The `mu-lx-html-open` shape: `<!--` without `-->` is the plain
+    // lexical error, and the unclosed constructs are reported missing.
+    let src = "package {\npublic class C {\npublic function run():String {\n<!-- comment\nreturn \"ok\";\n}\n}\n}\n";
+    let errors = parse_all(src).expect_err("must fail");
+    assert_eq!(
+        errors
+            .iter()
+            .map(|e| (e.line, e.column, e.message.as_str()))
+            .collect::<Vec<_>>(),
+        [
+            (4, 1, "Syntax error."),
+            (
+                9,
+                1,
+                "Syntax error: expecting rightbrace before end of program."
+            ),
+            (
+                9,
+                1,
+                "Syntax error: expecting rightbrace before end of program."
+            ),
+            (
+                9,
+                1,
+                "Syntax error: expecting rightbrace before end of program."
+            ),
+        ],
+        "got {errors:?}"
+    );
+}
+
+#[test]
+fn nameless_function_reports_head_trio() {
+    // `function ( {}`: the missing name, then the missing `(`, name and
+    // `)` at the `{` (the `mu-burst-toplevel` line-6 shape).
+    let src = "package {\nfunction ( {}\n}\n";
+    let errors = parse_all(src).expect_err("must fail");
+    assert_eq!(
+        errors
+            .iter()
+            .map(|e| (e.line, e.column, e.message.as_str()))
+            .collect::<Vec<_>>(),
+        [
+            (
+                2,
+                10,
+                "Syntax error: expecting identifier before leftparen."
+            ),
+            (2, 12, "Syntax error: expecting leftparen before leftbrace."),
+            (
+                2,
+                12,
+                "Syntax error: expecting identifier before leftbrace."
+            ),
+            (
+                2,
+                12,
+                "Syntax error: expecting rightparen before leftbrace."
+            ),
+        ],
+        "got {errors:?}"
+    );
+}

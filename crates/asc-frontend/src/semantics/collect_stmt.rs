@@ -53,6 +53,9 @@ impl Resolver {
             }
             if let Some(init) = &b.init {
                 self.collect_expr(file, scope, init);
+                if let Some(ty) = &b.ty {
+                    self.check_implicit_coercion(file, ty, init);
+                }
                 // `var w = new Widget();` narrows `w` to `Widget`
                 // when the declaration is absent or `*`.
                 let inferred = self.infer_value_type(scope, init);
@@ -94,9 +97,17 @@ impl Resolver {
         if let Some(ret) = &f.sig.return_type {
             self.collect_type(file, fn_scope, ret, UseKind::Type);
         }
+        self.fn_returns.push(
+            f.sig
+                .return_type
+                .as_ref()
+                .map(crate::ast::TypeExpression::qualified),
+        );
         if let Some(body) = &f.body {
             self.collect_block(file, fn_scope, body);
         }
+        self.check_missing_return(file, f);
+        self.fn_returns.pop();
     }
 
     /// Interface declarations and member signatures.
@@ -251,6 +262,7 @@ impl Resolver {
             Stmt::Return(e) => {
                 if let Some(e) = e {
                     self.collect_expr(file, scope, e);
+                    self.check_return_value(file, e);
                 }
             }
             Stmt::Labeled { body, .. } => self.collect_stmt(file, scope, body),

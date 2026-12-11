@@ -212,25 +212,7 @@ impl Parser {
             TokenKind::LParen => self.parse_paren(start),
             TokenKind::LBracket => self.parse_array(start),
             TokenKind::LBrace => self.parse_object_literal(),
-            TokenKind::KwFunction => {
-                let start = self.span();
-                self.bump();
-                let (name, name_span, sig, accessor) = self.parse_function_head()?;
-                let body = Some(self.parse_block_stmts()?);
-                Ok(self.spanned(
-                    start,
-                    ExprKind::Function(Box::new(FunctionDef {
-                        attrs: Vec::new(),
-                        name,
-                        name_span,
-                        sig,
-                        body,
-                        is_getter: accessor.0,
-                        is_setter: accessor.1,
-                        span: start,
-                    })),
-                ))
-            }
+            TokenKind::KwFunction => self.parse_function_expr(start),
             // `@…` attribute reference (mirrors `parseAttributeExpression`):
             // `@name`, `@ns::name`, `@[expr]`.
             TokenKind::At => {
@@ -243,12 +225,19 @@ impl Parser {
                 Ok(self.spanned(start, ExprKind::Ident(name)))
             }
             // Type-ish keywords usable as identifiers (`void`, `as`, …).
-            // Anything else in primary position is
-            // `kError_Parser_ExpectedPrimaryExprBefore` ("%s is unexpected").
-            other => Err(self.err(format!(
-                "Syntax error: {} is unexpected.",
-                other.reference_found()
-            ))),
+            // Anything else in primary position is Java
+            // `parsePrimaryExpression` falling through to `parseTypename`:
+            // `kError_Parser_ExpectedToken` for the `identifier` class, with
+            // recovery skipping to the adopted name. `catch`/`finally`/`else`
+            // keep the `ExpectedPrimaryExprBefore` shape ("%s is unexpected");
+            // `<` keeps ours (the lexer only reaches here for non-XML `<`).
+            TokenKind::KwCatch | TokenKind::KwFinally | TokenKind::KwElse => {
+                Err(self.err(format!(
+                    "Syntax error: {} is unexpected.",
+                    self.peek_kind().reference_found()
+                )))
+            }
+            other => self.missing_primary_operand(start, &other),
         }
     }
 
@@ -349,6 +338,35 @@ impl Parser {
         }
         self.expect(&TokenKind::RBracket)?;
         Ok(self.spanned(start, ExprKind::Array(items)))
+    }
+
+    /// `function [name](params): ret { body }` in expression position.
+    fn parse_function_expr(&mut self, start: Span) -> PResult<Expr> {
+        self.bump();
+        let (name, name_span, sig, accessor) = self.parse_function_head()?;
+        let (body, close_span) = match self.parse_block_closed() {
+            Ok((stmts, close)) => (Some(stmts), Some(close)),
+            Err(error) if self.recover => {
+                self.errors.push(error);
+                self.synchronize();
+                (None, None)
+            }
+            Err(error) => return Err(error),
+        };
+        Ok(self.spanned(
+            start,
+            ExprKind::Function(Box::new(FunctionDef {
+                attrs: Vec::new(),
+                name,
+                name_span,
+                sig,
+                body,
+                close_span,
+                is_getter: accessor.0,
+                is_setter: accessor.1,
+                span: start,
+            })),
+        ))
     }
 
     pub(crate) fn parse_object_literal(&mut self) -> PResult<Expr> {

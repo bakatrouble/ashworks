@@ -95,6 +95,7 @@ impl Resolver {
 
     pub(crate) fn collect_class(&mut self, file: usize, scope: ScopeId, c: &ClassDef) {
         let target = self.hoist_scope(scope);
+        self.check_dup_class(file, target, &c.name, c.name_span.unwrap_or(c.span));
         self.bind(target, &c.name, BindingKind::Class, c.span);
         self.enclosing.push(ClassCtx {
             name: c.name.clone(),

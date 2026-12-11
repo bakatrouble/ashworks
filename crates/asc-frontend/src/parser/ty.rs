@@ -2,13 +2,26 @@
 
 use super::{PResult, Parser};
 use crate::ast::{Expr, TypeExpression};
-use crate::lexer::{Span, TokenKind};
+use crate::lexer::{Span, Token, TokenKind};
 
 impl Parser {
     pub(crate) fn parse_args(&mut self) -> PResult<Vec<Expr>> {
         let mut args = Vec::new();
-        while !matches!(self.peek_kind(), TokenKind::RParen | TokenKind::Eof) {
-            args.push(self.parse_expr()?);
+        // Like Java `parseArguments`: only an empty `()` skips argument
+        // parsing; at `}`/EOF the reference still reports the missing
+        // expression (`expecting identifier ...`) before the `)` error.
+        while !matches!(self.peek_kind(), TokenKind::RParen) {
+            match self.parse_expr() {
+                Ok(arg) => args.push(arg),
+                // Recovery keeps the first error and lets the caller report
+                // the missing `)` (mirrors the Java cascade); anything
+                // already consumed stays consumed.
+                Err(error) if self.recover => {
+                    self.errors.push(error);
+                    break;
+                }
+                Err(error) => return Err(error),
+            }
             if !self.eat(&TokenKind::Comma) {
                 break;
             }
@@ -19,12 +32,31 @@ impl Parser {
     // ---------- names / types ----------
 
     pub(crate) fn expect_ident(&mut self) -> PResult<String> {
-        match self.bump().kind {
-            TokenKind::Ident(s) => Ok(s),
-            other => Err(self.err(format!(
-                "Syntax error: expecting identifier before {}.",
-                other.reference_found()
-            ))),
+        if matches!(self.peek_kind(), TokenKind::Ident(_)) {
+            // `match` on the bumped token keeps the borrow checker happy.
+            match self.bump().kind {
+                TokenKind::Ident(s) => return Ok(s),
+                _ => unreachable!(),
+            }
+        }
+        // Java `parseIdentifierString`: anything else is
+        // `kError_Parser_ExpectedToken` for the `identifier` class.
+        let error = self.err(format!(
+            "Syntax error: expecting identifier before {}.",
+            self.peek_kind().reference_found()
+        ));
+        if !self.recover {
+            return Err(error);
+        }
+        // Recovery mirrors Java `match(IDENTIFIER_TOKEN)`: record, skip to
+        // an identifier (adopting its text), and continue.
+        self.errors.push(error);
+        match self.skip_to_match(&TokenKind::Ident(String::new())) {
+            Some(Token {
+                kind: TokenKind::Ident(s),
+                ..
+            }) => Ok(s),
+            _ => Ok(String::new()),
         }
     }
 

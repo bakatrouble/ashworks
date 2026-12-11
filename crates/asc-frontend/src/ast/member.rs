@@ -66,6 +66,9 @@ pub struct Iterator {
 pub struct ClassDef {
     pub attrs: Attrs,
     pub name: String,
+    /// Source span of the name token. Diagnostics point at the name,
+    /// like the reference (`Duplicate class definition` is at the name).
+    pub name_span: Option<Span>,
     pub base: Option<TypeExpression>,
     pub interfaces: Vec<TypeExpression>,
     pub members: Vec<Stmt>,
@@ -108,6 +111,9 @@ pub struct FunctionDef {
     pub name_span: Option<Span>,
     pub sig: FunctionSig,
     pub body: Option<Vec<Stmt>>,
+    /// Span of the `}` closing the body (`None` for body-less declarations).
+    /// The reference reports `Function does not return a value.` there.
+    pub close_span: Option<Span>,
     pub is_getter: bool,
     pub is_setter: bool,
     pub span: Span,

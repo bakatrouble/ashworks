@@ -36,6 +36,7 @@ pub mod collect_stmt;
 pub mod core;
 pub mod deps;
 pub mod driver;
+pub mod flow_checks;
 pub mod scope;
 pub mod symbols;
 pub mod util;

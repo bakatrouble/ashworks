@@ -346,6 +346,22 @@ impl<'a> Cursor<'a> {
                     // Fall through to `<` as an operator.
                 }
                 Err(message) => {
+                    // An unterminated `<!--` swallows to end of input (mirrors
+                    // Java `skiperror(XML)` after the lexical error): later
+                    // closes are reported missing instead of lexing comment
+                    // text as code.
+                    if message == "Syntax error." && self.src.get(start..start + 4) == Some("<!--")
+                    {
+                        let slice = &self.src[start..];
+                        let newlines = sat_u32(slice.bytes().filter(|&b| b == b'\n').count());
+                        self.line += newlines;
+                        self.col = if let Some(nl) = slice.rfind('\n') {
+                            sat_u32(slice.len() - nl)
+                        } else {
+                            self.col + sat_u32(slice.len())
+                        };
+                        self.i = self.src.len();
+                    }
                     return Err(lex_error(start, start_line, start_col, &message));
                 }
             }

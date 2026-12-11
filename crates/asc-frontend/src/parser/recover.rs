@@ -2,7 +2,8 @@
 //! skipped to the next boundary, so one bad statement does not stop the parse.
 
 use super::{PResult, Parser};
-use crate::lexer::TokenKind;
+use crate::ast::{Expr, ExprKind};
+use crate::lexer::{Span, Token, TokenKind};
 
 impl Parser {
     /// Run one statement-loop iteration under recovery: a failure with
@@ -87,5 +88,34 @@ impl Parser {
                 }
             }
         }
+    }
+}
+
+impl Parser {
+    /// Missing operand in primary position (Java `parsePrimaryExpression`
+    /// falling through to `parseTypename`): `kError_Parser_ExpectedToken`
+    /// for the `identifier` class, with recovery skipping to the adopted
+    /// name.
+    pub(crate) fn missing_primary_operand(
+        &mut self,
+        start: Span,
+        other: &TokenKind,
+    ) -> PResult<Expr> {
+        let error = self.err(format!(
+            "Syntax error: expecting identifier before {}.",
+            other.reference_found()
+        ));
+        if !self.recover {
+            return Err(error);
+        }
+        self.errors.push(error);
+        let name = match self.skip_to_match(&TokenKind::Ident(String::new())) {
+            Some(Token {
+                kind: TokenKind::Ident(s),
+                ..
+            }) => s,
+            _ => String::new(),
+        };
+        Ok(self.spanned(start, ExprKind::Ident(name)))
     }
 }

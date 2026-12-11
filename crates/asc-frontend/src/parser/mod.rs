@@ -139,8 +139,6 @@ pub(crate) struct Parser {
     pub(crate) recover: bool,
     /// Diagnostics collected by recovery loops.
     pub(crate) errors: Vec<ParseError>,
-    /// Token position of the last inserted (missing) token in recovery mode.
-    inserted_at: Option<usize>,
     /// Token position where the last recovery started (progress guard).
     stall_at: Option<usize>,
 }
@@ -154,7 +152,6 @@ impl Parser {
             allow_in: true,
             recover: false,
             errors: Vec::new(),
-            inserted_at: None,
             stall_at: None,
         }
     }
@@ -279,19 +276,15 @@ impl Parser {
             kind.reference_name(),
             self.peek_kind().reference_found()
         ));
-        // Recovery mode: the reference reports the missing token and keeps
-        // parsing as if it were there (the found token is not consumed). One
-        // insertion per token position; a second failure there is fatal.
-        if self.recover && self.inserted_at != Some(self.pos) {
-            self.inserted_at = Some(self.pos);
-            self.errors.push(error);
-            return Ok(Token {
-                kind: kind.clone(),
-                span: self.span(),
-                newline_before: false,
-            });
+        if !self.recover {
+            return Err(error);
         }
-        Err(error)
+        // Recovery: record, then skip to the expected token like Java
+        // `skiperror(expectedTokenClass)` (consuming it and whatever came
+        // first), and continue as if it was found.
+        self.errors.push(error);
+        self.skip_to_match(kind);
+        Ok(self.peek().clone())
     }
 
     /// Consume a statement terminator: `;`, or ASI (newline / `}` / EOF).
@@ -307,12 +300,45 @@ impl Parser {
         {
             return Ok(());
         }
-        Err(self.err(format!(
+        let error = self.err(format!(
             "Syntax error: expecting semicolon before {}.",
             self.peek_kind().reference_found()
-        )))
+        ));
+        if !self.recover {
+            return Err(error);
+        }
+        // Recovery mirrors Java `matchSemicolon`: record, skip to `;`
+        // (`{`/`}`/EOF stay for the caller), and continue.
+        self.errors.push(error);
+        self.skip_to_match(&TokenKind::Semi);
+        Ok(())
     }
 
+    /// Java `skiperror(int tokenId)`: skip forward to the expected token and
+    /// consume it, so parsing continues after it. `{`/`}` are left for the
+    /// caller (the Java `retract()` equivalent: the re-scan yields the same
+    /// token), `;` is consumed except when matching `}`, and EOF stops the
+    /// skip. Returns the consumed target token, if one was found.
+    /// (`matches!` on the kind: `Ident` matches any identifier text, which
+    /// is how a skipped-to name is adopted.)
+    pub(crate) fn skip_to_match(&mut self, kind: &TokenKind) -> Option<Token> {
+        loop {
+            if self.at(kind) {
+                return Some(self.bump());
+            }
+            match self.peek_kind() {
+                TokenKind::Eof | TokenKind::RBrace => return None,
+                TokenKind::Semi if !matches!(kind, TokenKind::RBrace) => {
+                    self.bump();
+                    return None;
+                }
+                TokenKind::LBrace if !matches!(kind, TokenKind::RBrace) => return None,
+                _ => {
+                    self.bump();
+                }
+            }
+        }
+    }
     /// Consume one `>` type-argument close, splitting multi-char tokens the
     /// way `parseTemplatizedTypeExpression` does with `changeLookahead`:
     /// `>>` → `>` + `>`, `>>>` → `>` + `>>`, `>=` → `>` + `=`,

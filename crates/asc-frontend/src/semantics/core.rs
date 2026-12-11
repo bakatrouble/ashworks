@@ -138,6 +138,10 @@ pub struct Resolver {
     pub(crate) uses: Vec<Use>,
     pub(crate) diagnostics: Vec<Diagnostic>,
     pub(crate) enclosing: Vec<ClassCtx>,
+    /// Enclosing function return types, innermost last (`None` untyped):
+    /// `return <value>;` inside `void` is `Return value must be undefined.`
+    /// (Java `FlowAnalyzer` return check, same-file shape).
+    pub(crate) fn_returns: Vec<Option<String>>,
     /// Declared annotation per bound name (`(scope, name)` → printed type,
     /// `*` when absent). Covers `var`/`const` bindings, function parameters,
     /// and `catch` parameters. Mirrors the declared-type half of the
@@ -297,6 +301,7 @@ impl Resolver {
             uses: Vec::new(),
             diagnostics: Vec::new(),
             enclosing: Vec::new(),
+            fn_returns: Vec::new(),
             decl_types: HashMap::new(),
             flow_types: HashMap::new(),
             var_order: Vec::new(),

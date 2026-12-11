@@ -159,9 +159,15 @@ impl Parser {
             return Err(self.err("Syntax error: expecting left parenthesis before the identifier."));
         }
         // Try `for (x in obj)` / `for each (x in obj)`: parse a binding-ish
-        // prefix, then check for `in`.
-        let checkpoint = (self.pos, self.pending.len());
-        if let Ok(binding) = self.parse_for_in_binding() {
+        // prefix, then check for `in`. The attempt is speculative (rewound
+        // below), so recovery recording is suspended: a failed `for(;;)`
+        // header must not leave errors behind.
+        let checkpoint = (self.pos, self.pending.len(), self.errors.len());
+        let saved_recover = self.recover;
+        self.recover = false;
+        let binding = self.parse_for_in_binding();
+        self.recover = saved_recover;
+        if let Ok(binding) = binding {
             if matches!(self.peek_kind(), TokenKind::KwIn) {
                 self.bump();
                 let target = self.parse_expr()?;
@@ -177,12 +183,14 @@ impl Parser {
             // Not a for-in: rewind and parse classic headers.
             self.pos = checkpoint.0;
             self.pending.truncate(checkpoint.1);
+            self.errors.truncate(checkpoint.2);
             if each {
                 return Err(self.err("`each` is only valid in `for each..in`"));
             }
         } else {
             self.pos = checkpoint.0;
             self.pending.truncate(checkpoint.1);
+            self.errors.truncate(checkpoint.2);
         }
         let init = if matches!(self.peek_kind(), TokenKind::Semi) {
             None

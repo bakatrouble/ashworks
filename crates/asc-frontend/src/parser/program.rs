@@ -18,8 +18,16 @@ impl Parser {
         while !matches!(self.peek_kind(), TokenKind::Eof) {
             // A stray `}` at top level is extra program text, not an empty
             // statement (Java `kError_Parser_ExtraCharsAfterEndOfProgram`).
+            // Java only reports it when no error was recorded yet; with
+            // prior errors the tokens are skipped instead.
             if matches!(self.peek_kind(), TokenKind::RBrace) {
-                return Err(self.err("Syntax error: extra characters found after end of program."));
+                if self.errors.is_empty() {
+                    return Err(
+                        self.err("Syntax error: extra characters found after end of program.")
+                    );
+                }
+                self.bump();
+                continue;
             }
             // A stray `package` later in the file is also accepted.
             if matches!(self.peek_kind(), TokenKind::KwPackage) {

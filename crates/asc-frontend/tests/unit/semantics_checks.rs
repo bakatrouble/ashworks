@@ -236,3 +236,79 @@ fn assignment_to_non_reference_errors() {
     assert_eq!(errors[0].message, "Cannot assign to a non-reference value.");
     assert_eq!((errors[0].span.line, errors[0].span.column), (5, 37));
 }
+
+#[test]
+fn return_value_in_void_function_errors_at_value_end() {
+    // The `as3-z-retvoid-00` shape: `return 1;` in `:void` reports at the
+    // end of the value (the reference caret is on the `;`).
+    let resolution = resolve_one(
+        "package {\npublic class RetV300 {\npublic static function go():void { return 1; }\n}\n}\n",
+    );
+    let all = messages(&resolution);
+    assert_eq!(
+        all,
+        vec![(
+            "Return value must be undefined. [at 3:44]".to_string(),
+            3,
+            44
+        )],
+        "{all:?}"
+    );
+}
+
+#[test]
+fn missing_return_value_errors_at_closing_brace() {
+    // The `as3-z-noreturn-00` shape: no `return <value>` in an `:int`
+    // function reports at the closing `}`.
+    let resolution = resolve_one(
+        "package {\npublic class NoRet300 {\npublic static function noRet300():int { var x:int = 1; }\n}\n}\n",
+    );
+    let all = messages(&resolution);
+    assert_eq!(
+        all,
+        vec![(
+            "Function does not return a value. [at 3:56]".to_string(),
+            3,
+            56
+        )],
+        "{all:?}"
+    );
+}
+
+#[test]
+fn unrelated_literal_init_errors_at_value() {
+    // The `as3-i-type-mismatch-00` shape: `var i:int = "nope100";`.
+    let resolution = resolve_one(
+        "package {\npublic class T {\npublic function T() {\nvar i:int = \"nope100\";\n}\n}\n}\n",
+    );
+    let all = messages(&resolution);
+    assert_eq!(
+        all,
+        vec![(
+            "Implicit coercion of a value of type String to an unrelated type int. [at 4:13]"
+                .to_string(),
+            4,
+            13
+        )],
+        "{all:?}"
+    );
+}
+
+#[test]
+fn duplicate_class_errors_at_repeated_name() {
+    // The `mu-as-line-swap` shape: a class repeating a function name in
+    // the same scope.
+    let resolution = resolve_one(
+        "package {\npublic function MuAsLineSwap() {}\npublic class MuAsLineSwap {\n}\n}\n",
+    );
+    let all = messages(&resolution);
+    assert_eq!(
+        all,
+        vec![(
+            "Duplicate class definition: MuAsLineSwap. [at 3:14]".to_string(),
+            3,
+            14
+        )],
+        "{all:?}"
+    );
+}

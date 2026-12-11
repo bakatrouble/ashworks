@@ -319,6 +319,12 @@ pub(crate) fn scan_xml_markup_decl(
     for (open, close) in [("<!--", "-->"), ("<![CDATA[", "]]>"), ("<?", "?>")] {
         if src.get(start..start + open.len()) == Some(open) {
             let Some(close_at) = find_from(src, start + open.len(), close) else {
+                // An unterminated `<!--` is the plain lexical error (Java
+                // `kError_Lexical_SyntaxError`); the cursor swallows to end
+                // of input like Java `skiperror(XML)`.
+                if open == "<!--" {
+                    return Err("Syntax error.".to_string());
+                }
                 return Err(format!("unterminated {open} in XML literal"));
             };
             let end = close_at + close.len();

@@ -5,12 +5,13 @@ use crate::ast::{
     Attrs, ClassDef, FunctionDef, FunctionSig, InterfaceDef, InterfaceMember, Param, PragmaArg,
     PragmaItem, Stmt, VarBinding, VarDef,
 };
-use crate::lexer::TokenKind;
+use crate::lexer::{Span, TokenKind};
 
 impl Parser {
     pub(crate) fn parse_class(&mut self, attrs: Attrs) -> PResult<Stmt> {
         let start = self.span();
         self.expect(&TokenKind::KwClass)?;
+        let name_span = self.span();
         let name = self.expect_ident()?;
         let mut base = None;
         let mut interfaces = Vec::new();
@@ -37,6 +38,7 @@ impl Parser {
         Ok(Stmt::Class(ClassDef {
             attrs,
             name,
+            name_span: Some(name_span),
             base,
             interfaces,
             members,
@@ -103,20 +105,29 @@ impl Parser {
             self.peek_kind(),
             TokenKind::Ident(_) | TokenKind::KwGet | TokenKind::KwSet
         ) {
-            return Err(self.err(format!(
+            let error = self.err(format!(
                 "Syntax error: expecting identifier before {}.",
                 self.peek_kind().reference_found()
-            )));
+            ));
+            if !self.recover {
+                return Err(error);
+            }
+            // Recovery mirrors Java `match(IDENTIFIER_TOKEN)`: record, skip
+            // to the adopted name, and parse the head (the `(`-skip is what
+            // produces the follow-on leftparen/identifier/rightparen trio).
+            self.errors.push(error);
+            self.skip_to_match(&TokenKind::Ident(String::new()));
         }
         let (name, name_span, sig, accessor) = self.parse_function_head()?;
         let (getter, setter) = accessor;
-        let body = if matches!(self.peek_kind(), TokenKind::LBrace) {
-            Some(self.parse_block_stmts()?)
+        let (body, close_span) = if matches!(self.peek_kind(), TokenKind::LBrace) {
+            let (stmts, close) = self.parse_block_closed()?;
+            (Some(stmts), Some(close))
         } else if matches!(self.peek_kind(), TokenKind::Semi) {
             self.bump();
-            None
+            (None, None)
         } else if self.peek().newline_before {
-            None
+            (None, None)
         } else {
             return Err(self.err(
                 "Syntax error: missing left brace ({) before the function body.".to_string(),
@@ -128,6 +139,7 @@ impl Parser {
             name_span,
             sig,
             body,
+            close_span,
             is_getter: getter,
             is_setter: setter,
             span: start,
@@ -195,12 +207,22 @@ impl Parser {
             // left accepted: no fabricated case covers it.
             let found = self.peek_kind().clone();
             if !matches!(found, TokenKind::KwVoid) && found.keyword_text().is_some() {
-                return Err(self.err(format!(
+                let error = self.err(format!(
                     "Syntax error: {} is not a valid type.",
                     found.reference_name()
-                )));
+                ));
+                if !self.recover {
+                    return Err(error);
+                }
+                // Recovery mirrors Java: record, consume the keyword, and
+                // continue without a type annotation (the missing `)` is
+                // reported by the parameter-list close).
+                self.errors.push(error);
+                self.bump();
+                None
+            } else {
+                Some(self.parse_type_expression(true)?)
             }
-            Some(self.parse_type_expression(true)?)
         } else {
             None
         };
@@ -334,6 +356,13 @@ impl Parser {
     // ---------- statements ----------
 
     pub(crate) fn parse_block_stmts(&mut self) -> PResult<Vec<Stmt>> {
+        Ok(self.parse_block_closed()?.0)
+    }
+
+    /// Block plus the span of its closing `}` (in recovery, the token the
+    /// close-expect stopped at). Function bodies record it so `Function
+    /// does not return a value.` points at the `}`, like the reference.
+    pub(crate) fn parse_block_closed(&mut self) -> PResult<(Vec<Stmt>, Span)> {
         self.expect(&TokenKind::LBrace)?;
         let mut out = Vec::new();
         while !matches!(self.peek_kind(), TokenKind::RBrace | TokenKind::Eof) {
@@ -342,7 +371,7 @@ impl Parser {
                 out.push(stmt);
             }
         }
-        self.expect(&TokenKind::RBrace)?;
-        Ok(out)
+        let close = self.expect(&TokenKind::RBrace)?;
+        Ok((out, close.span))
     }
 }
