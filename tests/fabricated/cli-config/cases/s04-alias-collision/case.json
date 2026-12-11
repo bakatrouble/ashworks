@@ -1,0 +1,10 @@
+{
+ "id": "s04-alias-collision",
+ "main": "UseBoth.as",
+ "extra_args": [
+  "-includes=rcls.A",
+  "-includes=rcls.B"
+ ],
+ "note": "two classes, one RemoteClass alias",
+ "bare": false
+}

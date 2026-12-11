@@ -1,0 +1,10 @@
+{
+ "id": "u14-file-missing-arg",
+ "main": "Hello.as",
+ "extra_args": [
+  "-load-config=/home/user/Applications/apache-flex-sdk-4.16.1-bin/frameworks/flex-config.xml",
+  "-load-config=half.xml"
+ ],
+ "note": "named arg missing in a file",
+ "bare": false
+}

@@ -1,0 +1,9 @@
+{
+ "id": "e08-config-is-dir",
+ "main": "Hello.as",
+ "extra_args": [
+  "-load-config=somedir"
+ ],
+ "note": "directory",
+ "bare": false
+}

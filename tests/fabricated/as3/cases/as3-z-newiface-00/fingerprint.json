@@ -1,0 +1,21 @@
+{
+ "id": "as3-z-newiface-00",
+ "command": [
+  "mxmlc",
+  "-target-player=10.2",
+  "-use-network=false",
+  "As3znewiface00.as"
+ ],
+ "exit": 1,
+ "stdout_norm": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n",
+ "stderr_norm": "<WORKDIR>/As3znewiface00.as(5): col: 19 Error: Interfaces cannot be instantiated with the new operator.\n\nvar s:NI300 = new NI300();\n                  ^\n",
+ "stdout_norm_sha256": "6edd988acc413bf2b1976cdd48b1152a316a3c23197e4596dd1cbae60ea690f1",
+ "stderr_norm_sha256": "769f09e89746e125a356a3c373040bdd5da3ecb11622d8a611a03c1b32be6463",
+ "swf_tags": [],
+ "swf_bytes": null,
+ "swf_volatile": false,
+ "link_report_sha256": null,
+ "coverage_new_lines": 1,
+ "coverage_new_branches": 0,
+ "forced_diagnostic": false
+}

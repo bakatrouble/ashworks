@@ -1,0 +1,6 @@
+{
+ "id": "e58-two-default-children",
+ "main": "Main.mxml",
+ "extra_args": [],
+ "note": "two children for non-multiple default property"
+}

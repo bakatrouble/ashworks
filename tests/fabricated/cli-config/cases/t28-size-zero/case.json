@@ -1,0 +1,9 @@
+{
+ "id": "t28-size-zero",
+ "main": "Hello.as",
+ "extra_args": [
+  "-default-size=0,0"
+ ],
+ "note": "",
+ "bare": false
+}

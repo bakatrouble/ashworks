@@ -1,0 +1,20 @@
+{
+ "id": "ls-v-swfmeta2-00",
+ "command": [
+  "mxmlc",
+  "SwfMetaApp.as"
+ ],
+ "exit": 1,
+ "stdout_norm": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n",
+ "stderr_norm": "Error: Could not parse 'abc' as a number for scriptRecursionLimit.\n",
+ "stdout_norm_sha256": "6edd988acc413bf2b1976cdd48b1152a316a3c23197e4596dd1cbae60ea690f1",
+ "stderr_norm_sha256": "944c82a2c72f19e3f13d4fcc25eb61d6d6c7a5f9ca660977b160bed4217af1ef",
+ "swf_tags": [],
+ "swf_bytes": null,
+ "link_report_sha256": null,
+ "swf_volatile": false,
+ "bless_runs": 3,
+ "coverage_new_lines": 11,
+ "coverage_new_branches": 0,
+ "forced_diagnostic": false
+}

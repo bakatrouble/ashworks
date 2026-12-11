@@ -1,0 +1,9 @@
+{
+ "id": "t26-frame-short",
+ "main": "Hello.as",
+ "extra_args": [
+  "-frames.frame=onlylabel"
+ ],
+ "note": "frame with one parameter",
+ "bare": false
+}

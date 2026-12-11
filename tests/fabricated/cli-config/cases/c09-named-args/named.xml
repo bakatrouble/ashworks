@@ -1,0 +1,2 @@
+<?xml version="1.0"?>
+<flex-config><default-size><width>800</width><height>600</height></default-size><default-script-limits><max-recursion-depth>2000</max-recursion-depth><max-execution-time>120</max-execution-time></default-script-limits></flex-config>

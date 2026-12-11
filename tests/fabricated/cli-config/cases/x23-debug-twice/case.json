@@ -1,0 +1,10 @@
+{
+ "id": "x23-debug-twice",
+ "main": "Hello.as",
+ "extra_args": [
+  "-compiler.debug=true",
+  "-compiler.debug=false"
+ ],
+ "note": "",
+ "bare": false
+}

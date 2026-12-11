@@ -1,0 +1,9 @@
+{
+ "id": "t16-defaults-css-ok",
+ "main": "Hello.as",
+ "extra_args": [
+  "-compiler.defaults-css-files=extra.css"
+ ],
+ "note": "extra defaults css",
+ "bare": false
+}

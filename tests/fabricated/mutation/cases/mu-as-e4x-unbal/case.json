@@ -1,0 +1,7 @@
+{
+ "id": "mu-as-e4x-unbal",
+ "main": "MuAsE4xUnbal.as",
+ "extra_args": [],
+ "aim": "unbalanced E4X literal: XML-literal recovery",
+ "seed": "inline-A2"
+}

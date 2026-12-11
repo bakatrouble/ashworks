@@ -1,0 +1,18 @@
+{
+ "id": "mu-as-badesc-trail",
+ "command": [
+  "mxmlc",
+  "MuAsBadescTrail.as"
+ ],
+ "exit": 4,
+ "stdout_norm": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n",
+ "stderr_norm": "<WORKDIR>/MuAsBadescTrail.as(7): col: 24 Error: Syntax error: A string literal must be terminated before the line break.\n\n        var s:String = \"a\\tb\\nc\\\";\n                       ^\n\n<WORKDIR>/MuAsBadescTrail.as(14): col: 1 Error: Syntax error: expecting rightbrace before end of program.\n\n\n^\n\n<WORKDIR>/MuAsBadescTrail.as(14): col: 1 Error: Syntax error: expecting rightbrace before end of program.\n\n\n^\n\n<WORKDIR>/MuAsBadescTrail.as(14): col: 1 Error: Syntax error: expecting rightbrace before end of program.\n\n\n^\n",
+ "stdout_norm_sha256": "6edd988acc413bf2b1976cdd48b1152a316a3c23197e4596dd1cbae60ea690f1",
+ "stderr_norm_sha256": "2c6c1d25cd4669e98e2e88017a3c2c0e363146a32fb6cc4b8296784b874b976e",
+ "swf_tags": [],
+ "link_report_sha256": "NONE",
+ "coverage_new_lines": 60,
+ "coverage_new_branches": 14,
+ "aim": "bad string escape '\\\\nc\\\\\";': lexer escape error",
+ "seed": "inline-A1"
+}

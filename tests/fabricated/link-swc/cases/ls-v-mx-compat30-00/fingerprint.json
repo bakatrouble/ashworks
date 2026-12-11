@@ -1,0 +1,21 @@
+{
+ "id": "ls-v-mx-compat30-00",
+ "command": [
+  "mxmlc",
+  "-compiler.mxml.compatibility-version=3.0.0",
+  "App.mxml"
+ ],
+ "exit": 8,
+ "stdout_norm": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n",
+ "stderr_norm": "<FLEX_HOME>/frameworks/libs/spark.swc$defaults.css(0): Warning: CSS selector condition type is not supported: ':disabledWithPrompt'\n\n<FLEX_HOME>/frameworks/libs/spark.swc$defaults.css(0): Warning: CSS selector condition type is not supported: ':disabledWithPrompt'\n\n<FLEX_HOME>/frameworks/libs/spark.swc$defaults.css(0): Warning: CSS selector condition type is not supported: ':disabledWithPrompt'\n\n<FLEX_HOME>/frameworks/libs/spark.swc$defaults.css(0): Warning: CSS selector condition type is not supported: ':disabledWithPrompt'\n\n<FLEX_HOME>/frameworks/libs/spark.swc$defaults.css(0): Warning: CSS selector condition type is not supported: ':disabledWithPrompt'\n\n<FLEX_HOME>/frameworks/libs/spark.swc$defaults.css(0): Warning: CSS selector condition type is not supported: ':disabledWithPrompt'\n\n<FLEX_HOME>/frameworks/libs/spark.swc$defaults.css(0): Warning: CSS selector condition type is not supported: ':normalWithPrompt'\n\n<FLEX_HOME>/frameworks/libs/spark.swc$defaults.css(0): Warning: CSS selector condition type is not supported: ':normalWithPrompt'\n\n<FLEX_HOME>/frameworks/libs/spark.swc$defaults.css(0): Warning: CSS selector condition type is not supported: ':normalWithPrompt'\n\n<FLEX_HOME>/frameworks/libs/spark.swc$defaults.css(0): Warning: CSS selector condition type is not supported: ':normalWithPrompt'\n\n<FLEX_HOME>/frameworks/libs/spark.swc$defaults.css(0): Warning: CSS selector condition type is not supported: ':normalWithPrompt'\n\n<FLEX_HOME>/frameworks/libs/spark.swc$defaults.css(0): Warning: CSS selector condition type is not supported: ':normalWithPrompt'\n\n<WORKDIR>/App.mxml: Error: The dependency spark.components.Application from <FLEX_HOME>/frameworks/libs/spark.swc has a minimum supported version of 4.0.0, which is higher than the compatibility version, 3.0.0.\n\n<WORKDIR>/App.mxml: Error: The dependency spark.components.Label from <FLEX_HOME>/frameworks/libs/spark.swc has a minimum supported version of 4.0.0, which is higher than the compatibility version, 3.0.0.\n\n_App_Styles.as: Error: The dependency spark.skins.spark.ApplicationSkin from <FLEX_HOME>/frameworks/libs/spark.swc has a minimum supported version of 4.0.0, which is higher than the compatibility version, 3.0.0.\n\n_App_Styles.as: Error: The dependency spark.skins.spark.ButtonSkin from <FLEX_HOME>/frameworks/libs/spark.swc has a minimum supported version of 4.0.0, which is higher than the compatibility version, 3.0.0.\n\n_App_Styles.as: Error: The dependency spark.skins.spark.DefaultButtonSkin from <FLEX_HOME>/frameworks/libs/spark.swc has a minimum supported version of 4.0.0, which is higher than the compatibility version, 3.0.0.\n\n_App_Styles.as: Error: The dependency spark.skins.spark.ErrorSkin from <FLEX_HOME>/frameworks/libs/spark.swc has a minimum supported version of 4.0.0, which is higher than the compatibility version, 3.0.0.\n\n_App_Styles.as: Error: The dependency spark.skins.spark.FocusSkin from <FLEX_HOME>/frameworks/libs/spark.swc has a minimum supported version of 4.0.0, which is higher than the compatibility version, 3.0.0.\n\n_App_Styles.as: Error: The dependency spark.skins.spark.SkinnableContainerSkin from <FLEX_HOME>/frameworks/libs/spark.swc has a minimum supported version of 4.0.0, which is higher than the compatibility version, 3.0.0.\n",
+ "stdout_norm_sha256": "6edd988acc413bf2b1976cdd48b1152a316a3c23197e4596dd1cbae60ea690f1",
+ "stderr_norm_sha256": "83368e1cd7a92c1a286b15feb640254ff75d5de85577657750b5ecd0d7476ac5",
+ "swf_tags": [],
+ "swf_bytes": null,
+ "link_report_sha256": null,
+ "swf_volatile": false,
+ "bless_runs": 3,
+ "coverage_new_lines": 17,
+ "coverage_new_branches": 0,
+ "forced_diagnostic": false
+}

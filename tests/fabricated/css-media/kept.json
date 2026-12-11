@@ -1,0 +1,467 @@
+{
+ "kept": [
+  {
+   "id": "cm-v-selectors-00",
+   "new_lines": 31,
+   "new_branches": 6
+  },
+  {
+   "id": "cm-v-namespaces-00",
+   "new_lines": 2,
+   "new_branches": 1
+  },
+  {
+   "id": "cm-v-media-00",
+   "new_lines": 8,
+   "new_branches": 3
+  },
+  {
+   "id": "cm-v-fontface-url-00",
+   "new_lines": 505,
+   "new_branches": 167
+  },
+  {
+   "id": "cm-v-fontface-local-00",
+   "new_lines": 113,
+   "new_branches": 23
+  },
+  {
+   "id": "cm-v-classref-00",
+   "new_lines": 1,
+   "new_branches": 0
+  },
+  {
+   "id": "cm-v-embedcss-00",
+   "new_lines": 95,
+   "new_branches": 14
+  },
+  {
+   "id": "cm-v-units-00",
+   "new_lines": 2,
+   "new_branches": 0
+  },
+  {
+   "id": "cm-v-mxmlstyle-00",
+   "new_lines": 29,
+   "new_branches": 8
+  },
+  {
+   "id": "cm-v-mxml-fontface-00",
+   "new_lines": 9,
+   "new_branches": 2
+  },
+  {
+   "id": "cm-v-fontface-ur-00",
+   "new_lines": 36,
+   "new_branches": 8
+  },
+  {
+   "id": "cm-v-fontface-local-attrs-00",
+   "new_lines": 2,
+   "new_branches": 0
+  },
+  {
+   "id": "cm-v-import-valid-00",
+   "new_lines": 1,
+   "new_branches": 0
+  },
+  {
+   "id": "cm-v-charset-valid-00",
+   "new_lines": 21,
+   "new_branches": 5
+  },
+  {
+   "id": "cm-i-unclosed-00",
+   "new_lines": 12,
+   "new_branches": 5
+  },
+  {
+   "id": "cm-i-charset-00",
+   "new_lines": 12,
+   "new_branches": 0
+  },
+  {
+   "id": "cm-i-bad-cond-00",
+   "new_lines": 18,
+   "new_branches": 1
+  },
+  {
+   "id": "cm-i-bad-pseudo-00",
+   "new_lines": 9,
+   "new_branches": 1
+  },
+  {
+   "id": "cm-i-child-comb-00",
+   "new_lines": 12,
+   "new_branches": 0
+  },
+  {
+   "id": "cm-i-classref-unquoted-00",
+   "new_lines": 8,
+   "new_branches": 1
+  },
+  {
+   "id": "cm-i-classref-empty-00",
+   "new_lines": 2,
+   "new_branches": 0
+  },
+  {
+   "id": "cm-i-propref-nodoc-00",
+   "new_lines": 10,
+   "new_branches": 1
+  },
+  {
+   "id": "cm-i-fontface-nosrc-00",
+   "new_lines": 46,
+   "new_branches": 10
+  },
+  {
+   "id": "cm-i-fontface-multisrc-00",
+   "new_lines": 4,
+   "new_branches": 2
+  },
+  {
+   "id": "cm-i-unused-selector-00",
+   "new_lines": 11,
+   "new_branches": 0
+  },
+  {
+   "id": "cm-i-str-unclosed-00",
+   "new_lines": 3,
+   "new_branches": 0
+  },
+  {
+   "id": "cm-i-value-bad-00",
+   "new_lines": 6,
+   "new_branches": 1
+  },
+  {
+   "id": "cm-i-atrule-bogus-00",
+   "new_lines": 1,
+   "new_branches": 0
+  },
+  {
+   "id": "cm-i-mxml-import-00",
+   "new_lines": 4,
+   "new_branches": 0
+  },
+  {
+   "id": "cm-i-mxml-style-err-00",
+   "new_lines": 1,
+   "new_branches": 0
+  },
+  {
+   "id": "cm-v-img-00",
+   "new_lines": 9,
+   "new_branches": 4
+  },
+  {
+   "id": "cm-v-mp3-00",
+   "new_lines": 82,
+   "new_branches": 22
+  },
+  {
+   "id": "cm-v-font-cff-00",
+   "new_lines": 1,
+   "new_branches": 1
+  },
+  {
+   "id": "cm-v-font-otf-00",
+   "new_lines": 44,
+   "new_branches": 12
+  },
+  {
+   "id": "cm-v-swf-plain-00",
+   "new_lines": 74,
+   "new_branches": 7
+  },
+  {
+   "id": "cm-v-mp3-stereo-00",
+   "new_lines": 2,
+   "new_branches": 0
+  },
+  {
+   "id": "cm-v-swf-scale-00",
+   "new_lines": 20,
+   "new_branches": 5
+  },
+  {
+   "id": "cm-v-xml-00",
+   "new_lines": 32,
+   "new_branches": 4
+  },
+  {
+   "id": "cm-v-pbj-00",
+   "new_lines": 32,
+   "new_branches": 2
+  },
+  {
+   "id": "cm-v-skin-plain-00",
+   "new_lines": 52,
+   "new_branches": 16
+  },
+  {
+   "id": "cm-v-svg-00",
+   "new_lines": 250,
+   "new_branches": 38
+  },
+  {
+   "id": "cm-v-svg-01",
+   "new_lines": 4,
+   "new_branches": 0
+  },
+  {
+   "id": "cm-v-svg-04",
+   "new_lines": 22,
+   "new_branches": 3
+  },
+  {
+   "id": "cm-v-svg-05",
+   "new_lines": 1,
+   "new_branches": 0
+  },
+  {
+   "id": "cm-v-svg-06",
+   "new_lines": 30,
+   "new_branches": 1
+  },
+  {
+   "id": "cm-v-svg-17",
+   "new_lines": 1,
+   "new_branches": 0
+  },
+  {
+   "id": "cm-i-missing-file-00",
+   "new_lines": 4,
+   "new_branches": 0
+  },
+  {
+   "id": "cm-i-bad-attr-00",
+   "new_lines": 13,
+   "new_branches": 8
+  },
+  {
+   "id": "cm-i-sym-missing-00",
+   "new_lines": 4,
+   "new_branches": 0
+  },
+  {
+   "id": "cm-i-sym-plus-font-00",
+   "new_lines": 6,
+   "new_branches": 2
+  },
+  {
+   "id": "cm-i-src-plus-sys-00",
+   "new_lines": 2,
+   "new_branches": 0
+  },
+  {
+   "id": "cm-i-cff-otf-00",
+   "new_lines": 2,
+   "new_branches": 0
+  },
+  {
+   "id": "cm-i-skin-missing-00",
+   "new_lines": 4,
+   "new_branches": 0
+  },
+  {
+   "id": "cm-i-jpg-trunc-00",
+   "new_lines": 4,
+   "new_branches": 0
+  },
+  {
+   "id": "cm-i-mp3-garbage-00",
+   "new_lines": 2,
+   "new_branches": 0
+  },
+  {
+   "id": "cm-i-font-ur-bad-00",
+   "new_lines": 10,
+   "new_branches": 1
+  },
+  {
+   "id": "cm-i-svg-img-missing-00",
+   "new_lines": 3,
+   "new_branches": 1
+  },
+  {
+   "id": "cm-i-swf-font-missing-00",
+   "new_lines": 11,
+   "new_branches": 3
+  },
+  {
+   "id": "cm-i-sym-plus-weight-00",
+   "new_lines": 1,
+   "new_branches": 0
+  },
+  {
+   "id": "cm-i-sym-plus-style-00",
+   "new_lines": 1,
+   "new_branches": 0
+  },
+  {
+   "id": "cm-i-scalegrid-bad-00",
+   "new_lines": 2,
+   "new_branches": 0
+  },
+  {
+   "id": "cm-v-fxg-00",
+   "new_lines": 987,
+   "new_branches": 207
+  },
+  {
+   "id": "cm-v-fxg-01",
+   "new_lines": 110,
+   "new_branches": 23
+  },
+  {
+   "id": "cm-v-fxg-02",
+   "new_lines": 130,
+   "new_branches": 25
+  },
+  {
+   "id": "cm-v-fxg-03",
+   "new_lines": 57,
+   "new_branches": 16
+  },
+  {
+   "id": "cm-v-fxg-04",
+   "new_lines": 43,
+   "new_branches": 12
+  },
+  {
+   "id": "cm-v-fxg-05",
+   "new_lines": 27,
+   "new_branches": 16
+  },
+  {
+   "id": "cm-v-fxg-06",
+   "new_lines": 53,
+   "new_branches": 14
+  },
+  {
+   "id": "cm-v-fxg-07",
+   "new_lines": 47,
+   "new_branches": 13
+  },
+  {
+   "id": "cm-v-fxg-08",
+   "new_lines": 75,
+   "new_branches": 18
+  },
+  {
+   "id": "cm-v-fxg-09",
+   "new_lines": 92,
+   "new_branches": 21
+  },
+  {
+   "id": "cm-v-fxg-10",
+   "new_lines": 108,
+   "new_branches": 36
+  },
+  {
+   "id": "cm-v-fxg-11",
+   "new_lines": 66,
+   "new_branches": 17
+  },
+  {
+   "id": "cm-v-fxg-12",
+   "new_lines": 53,
+   "new_branches": 13
+  },
+  {
+   "id": "cm-v-fxg-13",
+   "new_lines": 33,
+   "new_branches": 7
+  },
+  {
+   "id": "cm-v-fxg-14",
+   "new_lines": 676,
+   "new_branches": 131
+  },
+  {
+   "id": "cm-v-fxg-15",
+   "new_lines": 78,
+   "new_branches": 23
+  },
+  {
+   "id": "cm-v-fxg-16",
+   "new_lines": 72,
+   "new_branches": 25
+  },
+  {
+   "id": "cm-v-fxg-17",
+   "new_lines": 65,
+   "new_branches": 17
+  },
+  {
+   "id": "cm-v-fxg-18",
+   "new_lines": 120,
+   "new_branches": 35
+  },
+  {
+   "id": "cm-v-fxg-19",
+   "new_lines": 110,
+   "new_branches": 38
+  },
+  {
+   "id": "cm-v-fxg-20",
+   "new_lines": 13,
+   "new_branches": 7
+  },
+  {
+   "id": "cm-v-fxg-21",
+   "new_lines": 41,
+   "new_branches": 5
+  },
+  {
+   "id": "cm-v-fxg-22",
+   "new_lines": 274,
+   "new_branches": 82
+  },
+  {
+   "id": "cm-v-fxg-23",
+   "new_lines": 95,
+   "new_branches": 49
+  },
+  {
+   "id": "cm-v-fxgv1-00",
+   "new_lines": 137,
+   "new_branches": 29
+  },
+  {
+   "id": "cm-i-fxg-bad-xml-00",
+   "new_lines": 44,
+   "new_branches": 11
+  },
+  {
+   "id": "cm-i-fxg-bad-elem-00",
+   "new_lines": 4,
+   "new_branches": 1
+  },
+  {
+   "id": "cm-i-fxg-bad-attr-00",
+   "new_lines": 6,
+   "new_branches": 1
+  },
+  {
+   "id": "cm-i-fxg-bad-ver-00",
+   "new_lines": 49,
+   "new_branches": 16
+  }
+ ],
+ "new_lines": 5404,
+ "new_branches": 1297,
+ "prefixes": [
+  "flex2.compiler.css.",
+  "flex2.compiler.media.",
+  "flex2.compiler.fxg.",
+  "flash.css.",
+  "flash.svg.",
+  "flash.fonts.",
+  "flash.graphics.",
+  "com.adobe.fxg.",
+  "com.adobe.internal.fxg."
+ ]
+}

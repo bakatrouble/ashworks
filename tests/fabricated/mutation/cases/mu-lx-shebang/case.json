@@ -1,0 +1,7 @@
+{
+ "id": "mu-lx-shebang",
+ "main": "MuLxShebang.as",
+ "extra_args": [],
+ "aim": "lexer probe '#!/usr/bin/env foo'",
+ "seed": "lex-tmpl"
+}

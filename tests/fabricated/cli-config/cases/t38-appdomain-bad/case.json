@@ -1,0 +1,10 @@
+{
+ "id": "t38-appdomain-bad",
+ "main": "Hello.as",
+ "extra_args": [
+  "-rsl-domain=minlib.swc,bogus",
+  "-runtime-shared-library-path=minlib.swc,http://e.com/m.swf"
+ ],
+ "note": "bad application-domain value",
+ "bare": false
+}

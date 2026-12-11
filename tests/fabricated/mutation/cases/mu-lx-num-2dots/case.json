@@ -1,0 +1,7 @@
+{
+ "id": "mu-lx-num-2dots",
+ "main": "MuLxNum2dots.as",
+ "extra_args": [],
+ "aim": "lexer probe 'var v:Number = 1.2.3;'",
+ "seed": "lex-tmpl"
+}

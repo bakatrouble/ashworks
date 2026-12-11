@@ -1,0 +1,14 @@
+{
+ "id": "v46-metadata",
+ "main": "Hello.as",
+ "extra_args": [
+  "-metadata.title=Hi",
+  "-metadata.creator=Kurumi",
+  "-metadata.language=en",
+  "-metadata.date=2026",
+  "-metadata.description=A test app",
+  "-metadata.publisher=Acme"
+ ],
+ "note": "",
+ "bare": false
+}

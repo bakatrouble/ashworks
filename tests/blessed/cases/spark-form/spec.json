@@ -1,0 +1,21 @@
+{
+  "name": "spark-form",
+  "tier": 1,
+  "kind": "mxml",
+  "src": "frameworks/tests/basicTests/spark/views/FormTests.mxml",
+  "src_sha256": "c6aa4389e525786d51c5af5519df4ea1712c0439608556f71eede51511bd50b6",
+  "src_bytes": 2530,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "123174fbe104e1a3731ea247dc7a9e3a1d9334da0502c6b682c5a6a70eddbc66",
+  "swf_bytes": 522121,
+  "swf_uncompressed_bytes": 1108726,
+  "swf_stable": false,
+  "swf_masked_sha256": null,
+  "swf_volatile_windows": null,
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": "swf-order-unstable: reference SWF bytes are bimodal (rare codegen flake); golden on exit/stdout/stderr/link-report + swf size"
+}

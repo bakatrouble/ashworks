@@ -1,0 +1,166 @@
+"""Shared helpers for deterministic link-swc fabricated cases (stdlib only)."""
+# /// script
+# requires-python = ">=3.11"
+# ///
+
+from __future__ import annotations
+
+import hashlib
+import os
+import random as _random
+import re
+import struct
+import zlib
+from pathlib import Path
+
+SEED = 20261211
+
+FLEX_HOME = os.environ.get("FLEX_HOME", "/home/user/Applications/apache-flex-sdk-4.16.1-bin")
+JAVA_COV = os.environ.get("JAVA_COV", "/usr/lib/jvm/java-8-openjdk/jre/bin/java")
+JACOCO_HOME = os.environ.get("JACOCO_HOME", os.path.expanduser("~/tmp/coverage/jacoco-0.8.16"))
+JACOCO_AGENT = os.environ.get("JACOCO_AGENT", os.path.join(JACOCO_HOME, "lib", "jacocoagent.jar"))
+
+REPO = Path(__file__).resolve().parents[4]
+GEN = Path(__file__).resolve().parent
+AREA_ROOT = GEN.parent
+ASSETS = AREA_ROOT / "assets"
+
+TAG_NAMES = {
+    0: "End", 1: "ShowFrame", 2: "DefineShape", 4: "PlaceObject",
+    5: "RemoveObject", 6: "DefineBits", 8: "JPEGTables",
+    9: "SetBackgroundColor", 11: "DefineText", 12: "DoAction",
+    14: "DefineSound", 19: "SoundStreamHead", 20: "DefineBitsLossless",
+    21: "DefineBitsJPEG2", 22: "DefineShape2", 24: "Protect",
+    26: "PlaceObject2", 32: "DefineShape3", 33: "DefineText2",
+    34: "DefineButton2", 35: "DefineBitsJPEG3", 36: "DefineBitsLossless2",
+    37: "DefineEditText", 39: "DefineSprite", 43: "FrameLabel",
+    45: "SoundStreamHead2", 46: "DefineMorphShape", 48: "DefineFontName",
+    56: "ExportAssets", 57: "ImportAssets", 59: "DefineFontInfo",
+    60: "DefineSoundV", 69: "FileAttributes", 70: "PlaceObject3",
+    71: "ImportAssets2", 72: "DoInitAction", 73: "DefineVideoStream",
+    74: "VideoFrame", 75: "DefineFontInfo2", 76: "DebugID",
+    77: "EnableDebugger", 78: "ScriptLimits", 79: "SetTabIndex",
+    82: "DoABC", 83: "DefineShape4", 84: "DefineMorphShape2",
+    86: "SceneFrameData", 87: "DefineBinaryData", 88: "StartSound2",
+    91: "DefineFont4",
+}
+
+# Exact flex2.tools classes counted as area (PreLink/PostLink/Target are the
+# linker pipeline; the rest of flex2.tools belongs to other areas).
+TOOLS_AREA_CLASSES = frozenset({"PreLink", "PostLink", "Target"})
+
+
+def rng_for(*parts: str) -> _random.Random:
+    key = "|".join([str(SEED), *parts])
+    digest = hashlib.sha256(key.encode()).digest()
+    return _random.Random(int.from_bytes(digest[:8], "big"))
+
+
+def in_area(package: str, cls: str) -> bool:
+    if package == "flex2.compiler.swc" or package.startswith("flex2.compiler.swc."):
+        return True
+    if package == "flex2.linker" or package.startswith("flex2.linker."):
+        return True
+    if package == "flex2.tools":
+        name = cls.split("$")[0]
+        if name.endswith(".java"):
+            name = name[:-5]
+        return name.split(".")[-1] in TOOLS_AREA_CLASSES
+    return False
+
+
+def norm(text: str, work: str, flex: str, ws: str) -> str:
+    text = text.replace("\r\n", "\n")
+    text = text.replace(flex, "<FLEX_HOME>").replace(work, "<WORKDIR>")
+    text = text.replace(ws, "<WORKSPACE>")
+    text = re.sub(r'mod="\d+"', 'mod="<MOD>"', text)
+    text = re.sub(r"\(\d+ bytes\)", "(SIZE bytes)", text)
+    lines = [ln.rstrip() for ln in text.split("\n")]
+    s = "\n".join(lines)
+    while s.endswith("\n\n"):
+        s = s[:-1]
+    if s and not s.endswith("\n"):
+        s += "\n"
+    return s
+
+
+def canon_lines(text: str, work: str, flex: str, ws: str) -> str:
+    s = norm(text, work, flex, ws)
+    # -benchmark prints run-varying perf counters; mask them (same class of
+    # canonicalization as mod= masking: volatile numbers, zero signal).
+    s = re.sub(r"\d+ms\b", "<N>ms", s)
+    s = re.sub(r"(?m)^Total time:.*$", "Total time: <T>", s)
+    s = re.sub(r"(?m)^Peak memory usage:.*$", "Peak memory usage: <MEM>", s)
+    blocks = [b for b in s.split("\n\n") if b.strip()]
+
+    def is_diag(b: str) -> bool:
+        first = b.split("\n", 1)[0]
+        return ": Error:" in first or ": Warning:" in first
+
+    if len(blocks) > 1 and all(is_diag(b) for b in blocks):
+        s = "\n\n".join(b.rstrip() for b in sorted(blocks)) + "\n"
+    return s
+
+
+def canon_link(text: str, work: str, flex: str, ws: str) -> str:
+    s = norm(text, work, flex, ws)
+    out, run = [], []
+    for line in s.split("\n"):
+        t = line.lstrip()
+        if t.startswith("<dep ") and t.rstrip().endswith("/>"):
+            run.append(line)
+        else:
+            run.sort()
+            out.extend(run)
+            run.clear()
+            out.append(line)
+    run.sort()
+    out.extend(run)
+    s = "\n".join(out)
+    spans = [m.span() for m in re.finditer(r"<script(?=[\s>]).*?</script>", s, re.S)]
+    if len(spans) >= 2:
+        blocks = sorted(s[a:b] for a, b in spans)
+        o, prev = "", 0
+        for (a, b), blk in zip(spans, blocks):
+            o += s[prev:a] + blk
+            prev = b
+        s = o + s[prev:]
+    return s
+
+
+def canon_catalog(text: str) -> str:
+    s = re.sub(r'mod="\d+"', 'mod="<MOD>"', text)
+    s = re.sub(r'value="[0-9a-fA-F]{16,}"', 'value="<DIGEST>"', s)
+    s = re.sub(r'signatureChecksum="\d+"', 'signatureChecksum="<SIG>"', s)
+    lines = [ln.rstrip() for ln in s.replace("\r\n", "\n").split("\n")]
+    return "\n".join(lines) + "\n"
+
+
+def swf_tags(path: Path) -> tuple[list, int | None]:
+    try:
+        raw = path.read_bytes()
+    except FileNotFoundError:
+        return ([], None)
+    if raw[:3] != b"CWS":
+        return ([["Raw", len(raw)]], len(raw))
+    try:
+        body = zlib.decompress(raw[8:])
+    except zlib.error:
+        return ([["BadZlib", len(raw)]], len(raw))
+    pos = 0
+    nbits = body[0] >> 3
+    pos = 1 + ((nbits * 4 + 7) // 8)
+    pos += 4
+    tags: list = []
+    while pos + 2 <= len(body):
+        hdr = int.from_bytes(body[pos:pos + 2], "little")
+        pos += 2
+        code, ln = hdr >> 6, hdr & 0x3F
+        if ln == 0x3F:
+            ln = int.from_bytes(body[pos:pos + 4], "little")
+            pos += 4
+        tags.append([TAG_NAMES.get(code, f"Tag{code}"), ln])
+        pos += ln
+        if code == 0:
+            break
+    return (tags, len(raw))

@@ -1,0 +1,9 @@
+{
+ "id": "mu-doc-vector",
+ "main": "MuDocVector.as",
+ "extra_args": [
+  "-compiler.doc=true"
+ ],
+ "aim": "doc emit helpers: indexed types, escapes",
+ "seed": "doc-vector"
+}

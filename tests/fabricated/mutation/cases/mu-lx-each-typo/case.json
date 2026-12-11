@@ -1,0 +1,7 @@
+{
+ "id": "mu-lx-each-typo",
+ "main": "MuLxEachTypo.as",
+ "extra_args": [],
+ "aim": "lexer probe 'for eachx (var i in [1]) {}'",
+ "seed": "lex-tmpl"
+}

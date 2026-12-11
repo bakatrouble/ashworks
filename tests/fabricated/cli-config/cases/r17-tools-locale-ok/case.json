@@ -1,0 +1,9 @@
+{
+ "id": "r17-tools-locale-ok",
+ "main": "Hello.as",
+ "extra_args": [
+  "-tools-locale=en_US"
+ ],
+ "note": "valid tools locale",
+ "bare": false
+}

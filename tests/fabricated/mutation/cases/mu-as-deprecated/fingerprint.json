@@ -1,0 +1,60 @@
+{
+ "id": "mu-as-deprecated",
+ "command": [
+  "mxmlc",
+  "-show-deprecation-warnings=true",
+  "MuAsDeprecated.as"
+ ],
+ "exit": 0,
+ "stdout_norm": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n<WORKDIR>/output.swf (SIZE bytes)\n",
+ "stderr_norm": "",
+ "stdout_norm_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+ "stderr_norm_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+ "swf_tags": [
+  [
+   "FileAttributes69",
+   4
+  ],
+  [
+   "Metadata",
+   488
+  ],
+  [
+   "ScriptLimits",
+   4
+  ],
+  [
+   "SetBackgroundColor",
+   3
+  ],
+  [
+   "ProductInfo",
+   26
+  ],
+  [
+   "FrameLabel",
+   15
+  ],
+  [
+   "DoABC",
+   2041
+  ],
+  [
+   "SymbolClass",
+   19
+  ],
+  [
+   "ShowFrame",
+   0
+  ],
+  [
+   "End",
+   0
+  ]
+ ],
+ "link_report_sha256": "4db21498cc77f9d9918fa949b14a3f1b4eeacf6ba7c3bded370cc9c84566ad71",
+ "coverage_new_lines": 95,
+ "coverage_new_branches": 12,
+ "aim": "valid rich seed, deprecation warnings on",
+ "seed": "inline-A2"
+}

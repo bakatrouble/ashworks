@@ -1,0 +1,10 @@
+{
+ "id": "c04-append-keeps-default",
+ "main": "Hello.as",
+ "extra_args": [
+  "-load-config+=mini.xml"
+ ],
+ "note": "append keeps the default flex-config",
+ "bare": false,
+ "tags": "names"
+}

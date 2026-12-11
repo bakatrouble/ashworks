@@ -1,0 +1,20 @@
+{
+ "id": "cm-i-unclosed-00",
+ "command": [
+  "mxmlc",
+  "Main.css"
+ ],
+ "exit": 1,
+ "stdout_norm": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n",
+ "stderr_norm": "<WORKDIR>/Main.css(-1):  Error: Unable to find resource: unresolved.namespace\n\ns|Button { color: red;\n",
+ "stdout_norm_sha256": "6edd988acc413bf2b1976cdd48b1152a316a3c23197e4596dd1cbae60ea690f1",
+ "stderr_norm_sha256": "035e1afb71731a4af185e23674ffbe1dcc29a15956978de4529458e11bc299b0",
+ "swf_tags": [],
+ "swf_bytes": null,
+ "link_report_sha256": null,
+ "swf_volatile": false,
+ "bless_runs": 3,
+ "coverage_new_lines": 12,
+ "coverage_new_branches": 5,
+ "forced_diagnostic": false
+}

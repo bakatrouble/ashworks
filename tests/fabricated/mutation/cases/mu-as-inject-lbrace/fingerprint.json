@@ -1,0 +1,18 @@
+{
+ "id": "mu-as-inject-lbrace",
+ "command": [
+  "mxmlc",
+  "MuAsInjectLbrace.as"
+ ],
+ "exit": 4,
+ "stdout_norm": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n",
+ "stderr_norm": "<WORKDIR>/MuAsInjectLbrace.as(5): col: 27 Error: Syntax error: expecting semicolon before leftbrace.\n\n    private var count:int {= 0;\n                          ^\n\n<WORKDIR>/MuAsInjectLbrace.as(5): col: 28 Error: Syntax error: expecting identifier before assign.\n\n    private var count:int {= 0;\n                           ^\n\n<WORKDIR>/MuAsInjectLbrace.as(14): col: 1 Error: Syntax error: expecting rightbrace before end of program.\n\n\n^\n\n<WORKDIR>/MuAsInjectLbrace.as(14): col: 1 Error: Syntax error: expecting rightbrace before end of program.\n\n\n^\n",
+ "stdout_norm_sha256": "6edd988acc413bf2b1976cdd48b1152a316a3c23197e4596dd1cbae60ea690f1",
+ "stderr_norm_sha256": "5a070afac7f03daff904fe7271d94604ac1a1fc52ae8d731cddbe764e96fbaa5",
+ "swf_tags": [],
+ "link_report_sha256": "NONE",
+ "coverage_new_lines": 2,
+ "coverage_new_branches": 0,
+ "aim": "injected unbalanced '{': bracket/quote recovery",
+ "seed": "inline-A1"
+}

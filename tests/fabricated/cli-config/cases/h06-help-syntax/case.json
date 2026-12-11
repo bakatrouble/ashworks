@@ -1,0 +1,10 @@
+{
+ "id": "h06-help-syntax",
+ "main": null,
+ "extra_args": [
+  "-help",
+  "syntax"
+ ],
+ "note": "syntax text",
+ "bare": true
+}

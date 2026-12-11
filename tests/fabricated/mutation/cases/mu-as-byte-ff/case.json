@@ -1,0 +1,7 @@
+{
+ "id": "mu-as-byte-ff",
+ "main": "MuAsByteFf.as",
+ "extra_args": [],
+ "aim": "raw invalid byte b'\\xff' mid-file: decoder/lexer error",
+ "seed": "inline-A1"
+}

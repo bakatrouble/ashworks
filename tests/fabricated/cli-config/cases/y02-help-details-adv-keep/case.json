@@ -1,0 +1,12 @@
+{
+ "id": "y02-help-details-adv-keep",
+ "main": null,
+ "extra_args": [
+  "-help",
+  "details",
+  "advanced",
+  "keep-as3-metadata"
+ ],
+ "note": "advanced keep-as3-metadata details",
+ "bare": true
+}

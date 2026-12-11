@@ -1,0 +1,9 @@
+{
+ "id": "r15-externs-bad-class",
+ "main": "Hello.as",
+ "extra_args": [
+  "-externs=NoSuchClass"
+ ],
+ "note": "extern of an unknown class",
+ "bare": false
+}

@@ -1,0 +1,18 @@
+{
+ "id": "mu-bind-bind-twoway-bad",
+ "command": [
+  "mxmlc",
+  "Main.mxml"
+ ],
+ "exit": 2,
+ "stdout_norm": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n",
+ "stderr_norm": "<WORKDIR>/Main.mxml(14):  Error: Syntax error: expected a definition keyword (such as function) after attribute x, not y.\n\n</s:Application>\n\n<WORKDIR>/Main.mxml(13):  Error: Syntax error: expected a definition keyword (such as function) after attribute x, not y.\n\n<s:TextInput text=\"@{x y}\"/>\n",
+ "stdout_norm_sha256": "6edd988acc413bf2b1976cdd48b1152a316a3c23197e4596dd1cbae60ea690f1",
+ "stderr_norm_sha256": "eb8dfacc6202bb70c7bd866f8af2e30587886be48b21f5c53092d14b761303da",
+ "swf_tags": [],
+ "link_report_sha256": "NONE",
+ "coverage_new_lines": 91,
+ "coverage_new_branches": 11,
+ "aim": "binding fragment bind-twoway-bad: CodeFragmentLogAdapter",
+ "seed": "bind-tmpl"
+}

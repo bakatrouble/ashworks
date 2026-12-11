@@ -1,0 +1,9 @@
+{
+ "id": "mu-doc-mega",
+ "main": "MuDocMega.as",
+ "extra_args": [
+  "-compiler.doc=true"
+ ],
+ "aim": "mega doc comments: emit() all tags",
+ "seed": "doc-mega"
+}

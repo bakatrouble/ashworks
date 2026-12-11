@@ -1,0 +1,9 @@
+{
+ "id": "e11-config-bad-int",
+ "main": "Hello.as",
+ "extra_args": [
+  "-load-config=badint.xml"
+ ],
+ "note": "bad integer in file",
+ "bare": false
+}

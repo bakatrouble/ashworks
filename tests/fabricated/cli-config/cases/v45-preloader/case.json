@@ -1,0 +1,9 @@
+{
+ "id": "v45-preloader",
+ "main": "Hello.as",
+ "extra_args": [
+  "-compiler.preloader=mx.preloaders.SparkDownloadProgressBar"
+ ],
+ "note": "",
+ "bare": false
+}

@@ -1,0 +1,6 @@
+{
+ "id": "e32b-classname-dup",
+ "main": "Main.mxml",
+ "extra_args": [],
+ "note": "ClassNameSpecifiedMoreThanOnce"
+}

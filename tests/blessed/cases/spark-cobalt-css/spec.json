@@ -1,0 +1,25 @@
+{
+  "name": "spark-cobalt-css",
+  "tier": 0,
+  "kind": "css",
+  "src": "samples/themes/spark_cobalt/spark_cobalt.css",
+  "src_sha256": "3a77c7ee2d6b8075815fa5e035d10cdafae42805ed229ee3c879bf7c666f2159",
+  "src_bytes": 1383,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "e70efe373896b29c80f23602d19e5a9a5441cdee16f41e26d5cc0e72b41b2d10",
+  "swf_bytes": 152821,
+  "swf_uncompressed_bytes": 318921,
+  "swf_masked_sha256": "11d15585e3daf30417aa2ece856fd0294e82c7c91635de92dab3b0b398b5c135",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

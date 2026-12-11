@@ -1,0 +1,9 @@
+{
+ "id": "r20-sp-token",
+ "main": "Hello.as",
+ "extra_args": [
+  "-compiler.source-path=${flexlib}/libs"
+ ],
+ "note": "flexlib token on the command line",
+ "bare": false
+}

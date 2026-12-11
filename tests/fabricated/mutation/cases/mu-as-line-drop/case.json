@@ -1,0 +1,7 @@
+{
+ "id": "mu-as-line-drop",
+ "main": "MuAsLineDrop.as",
+ "extra_args": [],
+ "aim": "drop a source line: token-stream resync",
+ "seed": "inline-A1"
+}

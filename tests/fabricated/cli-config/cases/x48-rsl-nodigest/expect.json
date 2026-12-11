@@ -1,0 +1,19 @@
+{
+ "command": [
+  "mxmlc",
+  "-link-report=link-report.xml",
+  "-output=output.swf",
+  "-runtime-shared-library-path=rsl-lib.swc,http://e.com/a.swf",
+  "Hello.as"
+ ],
+ "exit": 1,
+ "stdout": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n",
+ "stderr": "Error: unable to load SWC rsl-lib.swc: unable to read files: Negative seek offset\n",
+ "swf_tags": [
+  [
+   "NotSWF"
+  ]
+ ],
+ "link_report_sha256": "NONE",
+ "dump_sha256": "NONE"
+}

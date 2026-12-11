@@ -1,0 +1,13 @@
+{
+ "command": [
+  "mxmlc",
+  "-link-report=link-report.xml",
+  "-output=output.swf",
+  "Main.mxml"
+ ],
+ "exit": 2,
+ "stdout": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n",
+ "stderr": "<WORKDIR>/Main.mxml(6):  Error: Syntax error: expecting identifier before rightparen.\n\n    <s:Button id='b1' label='{a + }'/>\n\n<WORKDIR>/Main.mxml(7):  Error: Syntax error: expecting rightparen before end of program.\n\n</s:Application>\n",
+ "swf_tags": [],
+ "link_report_sha256": "NONE"
+}

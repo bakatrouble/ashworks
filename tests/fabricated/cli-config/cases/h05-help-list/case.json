@@ -1,0 +1,10 @@
+{
+ "id": "h05-help-list",
+ "main": null,
+ "extra_args": [
+  "-help",
+  "list"
+ ],
+ "note": "option list",
+ "bare": true
+}

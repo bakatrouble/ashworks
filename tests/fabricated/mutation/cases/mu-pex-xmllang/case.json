@@ -1,0 +1,7 @@
+{
+ "id": "mu-pex-xmllang",
+ "main": "Main.mxml",
+ "extra_args": [],
+ "aim": "xml:space attribute: builtin attr",
+ "seed": "inline-M1"
+}

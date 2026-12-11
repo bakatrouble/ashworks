@@ -1,0 +1,10 @@
+{
+ "id": "t08-rsl-static",
+ "main": "Hello.as",
+ "extra_args": [
+  "-static-link-runtime-shared-libraries=true",
+  "-runtime-shared-library-path=/home/user/Applications/apache-flex-sdk-4.16.1-bin/frameworks/libs/framework.swc,http://e.com/fw.swf"
+ ],
+ "note": "static link suppresses RSL codegen",
+ "bare": false
+}

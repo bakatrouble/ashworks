@@ -1,0 +1,20 @@
+{
+ "id": "cm-i-skin-missing-00",
+ "command": [
+  "mxmlc",
+  "Main.as"
+ ],
+ "exit": 1,
+ "stdout_norm": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n",
+ "stderr_norm": "<WORKDIR>/Main.as(4): col: 1: Error: class for skin 'skins.NoSkin' not found\n\n[Embed(skinClass=\"skins.NoSkin\")]\n^\n",
+ "stdout_norm_sha256": "6edd988acc413bf2b1976cdd48b1152a316a3c23197e4596dd1cbae60ea690f1",
+ "stderr_norm_sha256": "e264427f79da525a3ea1cb0ced83f794729e452ebd7b0f3dd0d839e13ce36bc7",
+ "swf_tags": [],
+ "swf_bytes": null,
+ "link_report_sha256": null,
+ "swf_volatile": false,
+ "bless_runs": 3,
+ "coverage_new_lines": 4,
+ "coverage_new_branches": 0,
+ "forced_diagnostic": false
+}

@@ -1,0 +1,9 @@
+{
+ "id": "p44-avmplus",
+ "main": "Hello.as",
+ "extra_args": [
+  "-projector=avmplus.exe"
+ ],
+ "note": "projector executable target",
+ "bare": true
+}

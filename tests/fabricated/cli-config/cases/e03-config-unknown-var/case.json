@@ -1,0 +1,9 @@
+{
+ "id": "e03-config-unknown-var",
+ "main": "Hello.as",
+ "extra_args": [
+  "-load-config=bad.xml"
+ ],
+ "note": "unknown variable in file",
+ "bare": false
+}

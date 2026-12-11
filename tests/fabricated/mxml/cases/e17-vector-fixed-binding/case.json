@@ -1,0 +1,6 @@
+{
+ "id": "e17-vector-fixed-binding",
+ "main": "Main.mxml",
+ "extra_args": [],
+ "note": "BindingNotAllowed on fixed"
+}

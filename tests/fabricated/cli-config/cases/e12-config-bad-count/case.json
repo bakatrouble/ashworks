@@ -1,0 +1,9 @@
+{
+ "id": "e12-config-bad-count",
+ "main": "Hello.as",
+ "extra_args": [
+  "-load-config=badcount.xml"
+ ],
+ "note": "text under a named-arg list is UnexpectedCDATA",
+ "bare": false
+}

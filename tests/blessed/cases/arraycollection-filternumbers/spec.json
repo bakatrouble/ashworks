@@ -1,0 +1,21 @@
+{
+  "name": "arraycollection-filternumbers",
+  "tier": 3,
+  "kind": "as",
+  "src": "frameworks/projects/framework/tests/mx/collections/ArrayCollection_FilterNumbers_Tests.as",
+  "src_sha256": "5ff883270c91c1e52df1a3b005f20b81dc90dae3e65aae7586d8a14f84a6a12e",
+  "src_bytes": 8366,
+  "blessed_exit": 1,
+  "stdout_normalized_sha256": "6edd988acc413bf2b1976cdd48b1152a316a3c23197e4596dd1cbae60ea690f1",
+  "stderr_normalized_sha256": "e6deac61ac6a5c61ec8b4f8c7fdd6e73cc6bfa25f9f86a2a5b4d855b8f6f43bf",
+  "link_report_normalized_sha256": null,
+  "swf_bytes": null,
+  "swf_uncompressed_bytes": null,
+  "swf_stable": true,
+  "swf_masked_sha256": null,
+  "swf_volatile_windows": null,
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

@@ -1,0 +1,6 @@
+{
+ "id": "e49-wrong-lang-ns",
+ "main": "Main.mxml",
+ "extra_args": [],
+ "note": "2006 namespace as language namespace"
+}

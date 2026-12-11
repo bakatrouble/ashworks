@@ -1,0 +1,142 @@
+//! Link-report canonicalization for the fabricated parity harness.
+//!
+//! Mirrors the reference `canon_link` helpers: gen-name masks, size masking
+//! per [`SizeMode`], link-report `<dep>`-run sorting and whole
+//! `<script>`-block sorting.
+
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    reason = "integration test: fail loudly on bugs"
+)]
+
+use super::norm::{mask_digits_before_bytes, mask_gen_names, mask_paren_bytes, mask_paths};
+
+/// How link-report script sizes are masked before hashing.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SizeMode {
+    /// Exact sizes (most areas).
+    Keep,
+    /// Mask every ` size="N"` (cli-config `tags: names` cases).
+    All,
+    /// Mask `size=`/`optimizedsize=` everywhere (as3 `-debug` cases whose
+    /// fingerprints were blessed with `mask_sizes`).
+    Debug,
+    /// css-media rule: mask sizes only inside `<script>` blocks that
+    /// contain a masked `<HASH>` generated name.
+    HashScripts,
+}
+
+/// Canonicalize a link report: gen-name masks, size masking per `mode`,
+/// `<dep>`-run sorting and whole `<script>`-block sorting.
+#[must_use]
+pub fn canon_link(text: &str, work: &str, flex: &str, ws: &str, mode: SizeMode) -> String {
+    let mut out = mask_paths(&mask_gen_names(text), work, flex, ws);
+    out = mask_str(&out, "mod=\"", "mod=\"<MOD>\"");
+    out = mask_paren_bytes(&out);
+    match mode {
+        SizeMode::Keep => {}
+        SizeMode::All => {
+            out = mask_str(&out, " size=\"", " size=\"<N>\"");
+        }
+        SizeMode::Debug => {
+            out = mask_str(&out, "size=\"", "size=\"<SIZE>\"");
+            out = mask_str(&out, "optimizedsize=\"", "optimizedsize=\"<SIZE>\"");
+        }
+        SizeMode::HashScripts => {
+            out = mask_hash_script_sizes(&out);
+        }
+    }
+    sort_script_blocks(&sort_dep_runs(&out))
+}
+
+fn mask_str(text: &str, needle: &str, token: &str) -> String {
+    String::from_utf8(mask_digits_before_bytes(
+        text.as_bytes(),
+        needle.as_bytes(),
+        token.as_bytes(),
+    ))
+    .unwrap_or_else(|_| text.to_string())
+}
+
+fn mask_hash_script_sizes(text: &str) -> String {
+    let mut res = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(start) = rest.find("<script") {
+        // Only real blocks (`<script ` / `<script>`), not `<scripts>`.
+        let boundary = rest[start + "<script".len()..].chars().next();
+        if !matches!(boundary, Some(' ' | '>' | '\t' | '\n' | '\r')) {
+            res.push_str(&rest[..=start]);
+            rest = &rest[start + 1..];
+            continue;
+        }
+        let Some(rel) = rest[start..].find("</script>") else {
+            break;
+        };
+        let end = start + rel + "</script>".len();
+        let mut block = rest[start..end].to_string();
+        if block.contains("<HASH>") {
+            block = mask_str(&block, "size=\"", "size=\"<SIZE>\"");
+            block = mask_str(&block, "optimizedsize=\"", "optimizedsize=\"<SIZE>\"");
+        }
+        res.push_str(&rest[..start]);
+        res.push_str(&block);
+        rest = &rest[end..];
+    }
+    res.push_str(rest);
+    res
+}
+
+fn sort_dep_runs(text: &str) -> String {
+    let mut out: Vec<String> = Vec::new();
+    let mut run: Vec<String> = Vec::new();
+    let is_dep = |line: &str| {
+        let trimmed = line.trim_start();
+        trimmed.starts_with("<dep ") && trimmed.trim_end().ends_with("/>")
+    };
+    for line in text.split('\n') {
+        if is_dep(line) {
+            run.push(line.to_string());
+        } else {
+            run.sort();
+            out.append(&mut run);
+            out.push(line.to_string());
+        }
+    }
+    run.sort();
+    out.append(&mut run);
+    out.join("\n")
+}
+
+fn sort_script_blocks(text: &str) -> String {
+    let mut spans: Vec<(usize, usize)> = Vec::new();
+    let mut i = 0;
+    while let Some(rel) = text[i..].find("<script") {
+        let start = i + rel;
+        let boundary = text[start + "<script".len()..].chars().next();
+        if !matches!(boundary, Some(' ' | '>' | '\t' | '\n' | '\r')) {
+            i = start + 1;
+            continue;
+        }
+        let Some(end_rel) = text[start..].find("</script>") else {
+            break;
+        };
+        let end = start + end_rel + "</script>".len();
+        spans.push((start, end));
+        i = end;
+    }
+    if spans.len() < 2 {
+        return text.to_string();
+    }
+    let mut blocks: Vec<&str> = spans.iter().map(|(s, e)| &text[*s..*e]).collect();
+    blocks.sort_unstable();
+    let mut out = String::with_capacity(text.len());
+    let mut prev = 0;
+    for ((start, end), block) in spans.iter().zip(blocks.iter()) {
+        out.push_str(&text[prev..*start]);
+        out.push_str(block);
+        prev = *end;
+    }
+    out.push_str(&text[prev..]);
+    out
+}

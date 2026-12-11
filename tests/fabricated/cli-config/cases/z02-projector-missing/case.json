@@ -1,0 +1,9 @@
+{
+ "id": "z02-projector-missing",
+ "main": "Hello.as",
+ "extra_args": [
+  "-projector=nosuchfile"
+ ],
+ "note": "unresolvable projector falls back",
+ "bare": true
+}

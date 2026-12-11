@@ -1,0 +1,20 @@
+{
+ "id": "cm-i-scalegrid-bad-00",
+ "command": [
+  "mxmlc",
+  "Main.as"
+ ],
+ "exit": 2,
+ "stdout_norm": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n",
+ "stderr_norm": "<WORKDIR>/Main.as(4): col: 1: Error: the scaling grid must have all four corners defined\n\n[Embed(source=\"s.swf\", symbol=\"SymOne\", scaleGridTop=\"xx\")]\n^\n\n<WORKDIR>/Main.as(4): col: 1: Error: Unable to transcode s.swf.\n\n\n^\n",
+ "stdout_norm_sha256": "6edd988acc413bf2b1976cdd48b1152a316a3c23197e4596dd1cbae60ea690f1",
+ "stderr_norm_sha256": "cecc5e59508f44eb4f9f51007d132248c213e05d3b6c7682e2527078c975b4de",
+ "swf_tags": [],
+ "swf_bytes": null,
+ "link_report_sha256": null,
+ "swf_volatile": false,
+ "bless_runs": 3,
+ "coverage_new_lines": 2,
+ "coverage_new_branches": 0,
+ "forced_diagnostic": false
+}

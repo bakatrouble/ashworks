@@ -1,0 +1,18 @@
+{
+ "id": "mu-lx-shebang",
+ "command": [
+  "mxmlc",
+  "MuLxShebang.as"
+ ],
+ "exit": 4,
+ "stdout_norm": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n",
+ "stderr_norm": "<WORKDIR>/MuLxShebang.as(4): col: 9 Error: Syntax error.\n\n        #!/usr/bin/env foo\n        ^\n\n<WORKDIR>/MuLxShebang.as(4): col: 11 Error: Syntax error.\n\n        #!/usr/bin/env foo\n          ^\n\n<WORKDIR>/MuLxShebang.as(4): col: 17 Error: Syntax error: expecting identifier before in.\n\n        #!/usr/bin/env foo\n                ^\n\n<WORKDIR>/MuLxShebang.as(4): col: 19 Error: Syntax error.\n\n        #!/usr/bin/env foo\n                  ^\n",
+ "stdout_norm_sha256": "6edd988acc413bf2b1976cdd48b1152a316a3c23197e4596dd1cbae60ea690f1",
+ "stderr_norm_sha256": "84361f83ed0acf16b6495b06f66b59c51af9d3e5d95f21342258bdbd266c4aea",
+ "swf_tags": [],
+ "link_report_sha256": "NONE",
+ "coverage_new_lines": 6,
+ "coverage_new_branches": 1,
+ "aim": "lexer probe '#!/usr/bin/env foo'",
+ "seed": "lex-tmpl"
+}

@@ -1,0 +1,21 @@
+{
+ "id": "as3-i-syntax-brace-00",
+ "command": [
+  "mxmlc",
+  "-target-player=10.2",
+  "-use-network=false",
+  "As3isyntaxbrace00.as"
+ ],
+ "exit": 1,
+ "stdout_norm": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n",
+ "stderr_norm": "<WORKDIR>/As3isyntaxbrace00.as(8): col: 1 Error: Syntax error: expecting rightbrace before end of program.\n\n\n^\n",
+ "stdout_norm_sha256": "6edd988acc413bf2b1976cdd48b1152a316a3c23197e4596dd1cbae60ea690f1",
+ "stderr_norm_sha256": "e3666a04b693715e19f2777a07b3b38352273c4ec3e38a6760189803e0bb7ff1",
+ "swf_tags": [],
+ "swf_bytes": null,
+ "swf_volatile": false,
+ "link_report_sha256": null,
+ "coverage_new_lines": 35,
+ "coverage_new_branches": 9,
+ "forced_diagnostic": false
+}

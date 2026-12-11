@@ -1,0 +1,11 @@
+<WORKDIR>/GraphicsTagsTests.mxml(27):  Error: Type was not found or was not a compile-time constant: EllipseBasic2.
+
+        <comps:EllipseBasic2 id="graphic1" />
+
+<WORKDIR>/GraphicsTagsTests.mxml(28):  Error: Type was not found or was not a compile-time constant: RectBasic3.
+
+        <comps:RectBasic3 id="graphic2" />
+
+<WORKDIR>/GraphicsTagsTests.mxml(29):  Error: Type was not found or was not a compile-time constant: TextGraphicBasic1.
+
+        <comps:TextGraphicBasic1 id="graphic3" />

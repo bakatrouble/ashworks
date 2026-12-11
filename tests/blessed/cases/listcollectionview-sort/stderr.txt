@@ -1,0 +1,54 @@
+<WORKDIR>/ListCollectionView_Sort_Tests.as(386): col: 13 Error: Call to a possibly undefined method assertEquals.
+
+            assertEquals("the item should have been removed from the list", -1, indexOfRemovedItem);
+            ^
+
+<WORKDIR>/ListCollectionView_Sort_Tests.as(389): col: 17 Error: Call to a possibly undefined method assertThat.
+
+                assertThat(_sut.getItemAt(i) != removedItem);
+                ^
+
+<WORKDIR>/ListCollectionView_Sort_Tests.as(391): col: 13 Error: Call to a possibly undefined method assertEquals.
+
+            assertEquals("the new item should have been moved to the end of the list", _sut.length - 1, _sut.getItemIndex(newItem));
+            ^
+
+<WORKDIR>/ListCollectionView_Sort_Tests.as(406): col: 13 Error: Call to a possibly undefined method assertEquals.
+
+            assertEquals(values.length, _sut.length);
+            ^
+
+<WORKDIR>/ListCollectionView_Sort_Tests.as(410): col: 17 Error: Call to a possibly undefined method assertEquals.
+
+                assertEquals(ListCollectionView_Sort_VO(_sut.getItemAt(i))[field], values[i]);
+                ^
+
+<WORKDIR>/ListCollectionView_Sort_Tests.as(416): col: 13 Error: Call to a possibly undefined method assertEquals.
+
+            assertEquals(indexes.length, _sut.length);
+            ^
+
+<WORKDIR>/ListCollectionView_Sort_Tests.as(420): col: 17 Error: Call to a possibly undefined method assertEquals.
+
+                assertEquals(indexes[i], _sut.getItemAt(i));
+                ^
+
+<WORKDIR>/ListCollectionView_Sort_Tests.as(429): col: 17 Error: Call to a possibly undefined method assertThat.
+
+                assertThat("could not find " + target.name, _sut.getItemIndex(target) != -1); //in some bugs, an RTE is thrown here
+                ^
+
+<WORKDIR>/ListCollectionView_Sort_Tests.as(436): col: 13 Error: Call to a possibly undefined method assertEquals.
+
+            assertEquals(0, _sut.length);
+            ^
+
+<WORKDIR>/ListCollectionView_Sort_Tests.as(25): col: 24 Error: Definition org.flexunit:assertThat could not be found.
+
+    import org.flexunit.assertThat;
+                       ^
+
+<WORKDIR>/ListCollectionView_Sort_Tests.as(27): col: 32 Error: Definition org.flexunit.asserts:assertEquals could not be found.
+
+    import org.flexunit.asserts.assertEquals;
+                               ^

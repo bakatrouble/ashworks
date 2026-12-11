@@ -1,0 +1,9 @@
+{
+ "id": "v48-define-bool",
+ "main": "Hello.as",
+ "extra_args": [
+  "-define=CONFIG::mode,true"
+ ],
+ "note": "config constant, boolean",
+ "bare": false
+}

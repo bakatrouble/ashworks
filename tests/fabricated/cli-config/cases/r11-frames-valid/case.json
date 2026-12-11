@@ -1,0 +1,9 @@
+{
+ "id": "r11-frames-valid",
+ "main": "Hello.as",
+ "extra_args": [
+  "-frames.frame=main,flash.display.Sprite"
+ ],
+ "note": "valid frame label",
+ "bare": false
+}

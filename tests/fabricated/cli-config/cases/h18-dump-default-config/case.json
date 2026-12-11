@@ -1,0 +1,12 @@
+{
+ "id": "h18-dump-default-config",
+ "main": "Hello.as",
+ "extra_args": [
+  "-dump-config=dump.xml",
+  "-compiler.debug=true",
+  "-locale=en_US"
+ ],
+ "note": "dump reflects overrides",
+ "bare": false,
+ "tags": "names"
+}

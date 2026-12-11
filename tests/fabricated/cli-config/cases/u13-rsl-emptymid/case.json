@@ -1,0 +1,9 @@
+{
+ "id": "u13-rsl-emptymid",
+ "main": "Hello.as",
+ "extra_args": [
+  "-runtime-shared-library-path=minlib.swc,,http://e.com/m.swf"
+ ],
+ "note": "RSL with an empty middle url",
+ "bare": false
+}

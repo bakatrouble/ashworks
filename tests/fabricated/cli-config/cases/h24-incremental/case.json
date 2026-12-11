@@ -1,0 +1,9 @@
+{
+ "id": "h24-incremental",
+ "main": "Hello.as",
+ "extra_args": [
+  "-compiler.incremental=true"
+ ],
+ "note": "",
+ "bare": false
+}

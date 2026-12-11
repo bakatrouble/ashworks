@@ -1,0 +1,16 @@
+{
+ "command": [
+  "mxmlc",
+  "-link-report=link-report.xml",
+  "-output=output.swf",
+  "-load-config=/home/user/Applications/apache-flex-sdk-4.16.1-bin/frameworks/flex-config.xml",
+  "-load-config=tok.xml",
+  "Hello.as"
+ ],
+ "exit": 1,
+ "stdout": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\nLoading configuration file <WORKDIR>/tok.xml\nApache Flex Compiler (mxmlc)\nVersion 4.16.1 build 20171115\nCopyright 2017 The Apache Software Foundation.\n",
+ "stderr": "<WORKDIR>/tok.xml(2): Error: unexpected CDATA\n\n<flex-config><compiler><theme>${flexlib}/themes/Spark/spark.css</theme></compiler></flex-config>\n",
+ "swf_tags": [],
+ "link_report_sha256": "NONE",
+ "dump_sha256": "NONE"
+}

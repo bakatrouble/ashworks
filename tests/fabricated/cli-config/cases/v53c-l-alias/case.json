@@ -1,0 +1,10 @@
+{
+ "id": "v53c-l-alias",
+ "main": "Hello.as",
+ "extra_args": [
+  "-l+=frameworks-libs",
+  "-o=output.swf"
+ ],
+ "note": "library-path alias append",
+ "bare": true
+}

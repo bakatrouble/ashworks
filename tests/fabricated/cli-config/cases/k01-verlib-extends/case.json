@@ -1,0 +1,9 @@
+{
+ "id": "k01-verlib-extends",
+ "main": "UseVerLib3.as",
+ "extra_args": [
+  "-compiler.library-path=verlib.swc"
+ ],
+ "note": "inheritance from a future-versioned swc",
+ "bare": false
+}

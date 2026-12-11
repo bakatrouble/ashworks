@@ -1,0 +1,5 @@
+@font-face {
+  src: local("Arial");
+  fontFamily: "LocalFace456";
+}
+global { color: red; font-family: Arial; }

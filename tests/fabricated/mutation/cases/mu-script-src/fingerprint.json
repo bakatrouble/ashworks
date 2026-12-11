@@ -1,0 +1,18 @@
+{
+ "id": "mu-script-src",
+ "command": [
+  "mxmlc",
+  "Main.mxml"
+ ],
+ "exit": 1,
+ "stdout_norm": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n",
+ "stderr_norm": "<WORKDIR>/inc.as(3):  Error: Syntax error: expected a definition keyword (such as function) after attribute public, not broken.\n",
+ "stdout_norm_sha256": "6edd988acc413bf2b1976cdd48b1152a316a3c23197e4596dd1cbae60ea690f1",
+ "stderr_norm_sha256": "b1b0ce67674cbf9d0b551c499982778c351fac34b44f338efb8f6253053caeff",
+ "swf_tags": [],
+ "link_report_sha256": "NONE",
+ "coverage_new_lines": 5,
+ "coverage_new_branches": 1,
+ "aim": "Script source= with error: script-source path",
+ "seed": "inline-M1"
+}

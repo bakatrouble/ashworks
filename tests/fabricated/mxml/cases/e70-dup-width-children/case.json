@@ -1,0 +1,6 @@
+{
+ "id": "e70-dup-width-children",
+ "main": "Main.mxml",
+ "extra_args": [],
+ "note": "two child initializers for a non-multiple property"
+}

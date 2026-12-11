@@ -1,0 +1,6 @@
+{
+ "id": "e45-default-prop-mismatch",
+ "main": "Main.mxml",
+ "extra_args": [],
+ "note": "TypeNotAssignableToDefaultProperty"
+}

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<s:Application xmlns:fx="http://ns.adobe.com/mxml/2009" xmlns:s="library://ns.adobe.com/flex/spark" xmlns:mx="library://ns.adobe.com/flex/mx">
+    <fx:Script><![CDATA[
+            import mx.events.FlexEvent;
+            [Bindable] public var greeting:String = 'hello';
+            [Bindable] public var count:int = 3;
+            [Bindable] public var items:Array = ['a', 'b', 'c'];
+            public function shout():String { return greeting.toUpperCase(); }
+            protected function onClick(event:MouseEvent):void { count++; }
+        ]]></fx:Script>
+    <fx:Declarations>
+                <fx:XML id='xdoc'><root><a><b>deep</b></a></root></fx:XML>
+                <fx:XMLList id='xlist'><i>one</i><i>two</i></fx:XMLList>
+            </fx:Declarations>
+    <s:TextInput id='ti' text='@{greeting}'/>
+    <s:Label id='l1' text='{shout()}'/>
+    <s:Label id='l2' text='{items[0]} {items[count % 3]}'/>
+    <s:Label id='l3' text='{xdoc.a.b}'/>
+    <s:Label id='l4' text='{xlist.i[1]}'/>
+</s:Application>

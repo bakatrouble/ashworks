@@ -1,0 +1,10 @@
+{
+ "id": "s30-separator",
+ "main": "Hello.as",
+ "extra_args": [
+  "--",
+  "Hello.as"
+ ],
+ "note": "lone -- ends option parsing",
+ "bare": true
+}

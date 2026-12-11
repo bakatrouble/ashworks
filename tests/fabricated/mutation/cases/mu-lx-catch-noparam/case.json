@@ -1,0 +1,7 @@
+{
+ "id": "mu-lx-catch-noparam",
+ "main": "MuLxCatchNoparam.as",
+ "extra_args": [],
+ "aim": "lexer probe 'try {} catch {}'",
+ "seed": "lex-tmpl"
+}

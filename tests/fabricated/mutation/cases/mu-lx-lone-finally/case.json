@@ -1,0 +1,7 @@
+{
+ "id": "mu-lx-lone-finally",
+ "main": "MuLxLoneFinally.as",
+ "extra_args": [],
+ "aim": "lexer probe 'finally {}'",
+ "seed": "lex-tmpl"
+}

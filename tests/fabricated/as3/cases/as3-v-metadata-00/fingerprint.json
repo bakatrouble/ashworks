@@ -1,0 +1,62 @@
+{
+ "id": "as3-v-metadata-00",
+ "command": [
+  "mxmlc",
+  "-target-player=10.2",
+  "-use-network=false",
+  "As3vmetadata00.as"
+ ],
+ "exit": 0,
+ "stdout_norm": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n<WORKDIR>/output.swf (SIZE bytes)\n",
+ "stderr_norm": "<WORKDIR>/M.as(5): col: 12: Warning: Class already marked [Bindable]; property-level [Bindable] is redundant and will be ignored.\n\npublic var x:int = 1;\n           ^\n",
+ "stdout_norm_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+ "stderr_norm_sha256": "f96c069eb2214a27b3241525504f6d89bb49a9dedf75ae1c6ec39d7c088fd47c",
+ "swf_tags": [
+  [
+   "FileAttributes",
+   4
+  ],
+  [
+   "EnableDebugger",
+   488
+  ],
+  [
+   "Tag65",
+   4
+  ],
+  [
+   "SetBackgroundColor",
+   3
+  ],
+  [
+   "Tag41",
+   26
+  ],
+  [
+   "FrameLabel",
+   15
+  ],
+  [
+   "DoABC",
+   1718
+  ],
+  [
+   "DebugID",
+   19
+  ],
+  [
+   "ShowFrame",
+   0
+  ],
+  [
+   "End",
+   0
+  ]
+ ],
+ "swf_bytes": 1477,
+ "swf_volatile": false,
+ "link_report_sha256": "14b09fde5050820c3593ac4171704310d386edf266439babb26e8946e98312d0",
+ "coverage_new_lines": 30,
+ "coverage_new_branches": 8,
+ "forced_diagnostic": false
+}

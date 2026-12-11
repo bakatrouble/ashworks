@@ -1,0 +1,7 @@
+{
+ "id": "mu-as-regex-unterm",
+ "main": "MuAsRegexUnterm.as",
+ "extra_args": [],
+ "aim": "unterminated regex: regex lexer error",
+ "seed": "inline-A2"
+}

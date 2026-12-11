@@ -1,0 +1,9 @@
+{
+ "id": "r01-rsl-minlib",
+ "main": "Hello.as",
+ "extra_args": [
+  "-runtime-shared-library-path=minlib.swc,http://example.com/m.swf"
+ ],
+ "note": "RSL with local unsigned swc",
+ "bare": false
+}

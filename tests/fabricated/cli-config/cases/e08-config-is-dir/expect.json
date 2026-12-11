@@ -1,0 +1,15 @@
+{
+ "command": [
+  "mxmlc",
+  "-link-report=link-report.xml",
+  "-output=output.swf",
+  "-load-config=somedir",
+  "Hello.as"
+ ],
+ "exit": 1,
+ "stdout": "",
+ "stderr": "Error: <WORKDIR>/somedir (Is a directory)\n",
+ "swf_tags": [],
+ "link_report_sha256": "NONE",
+ "dump_sha256": "NONE"
+}

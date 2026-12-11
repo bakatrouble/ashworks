@@ -1,0 +1,9 @@
+{
+ "id": "v61-services-file",
+ "main": "Hello.as",
+ "extra_args": [
+  "-compiler.services=svc-config.xml"
+ ],
+ "note": "real services config",
+ "bare": false
+}

@@ -1,0 +1,18 @@
+{
+ "id": "mu-mxml-cdata-open",
+ "command": [
+  "mxmlc",
+  "Main.mxml"
+ ],
+ "exit": 1,
+ "stdout_norm": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n",
+ "stderr_norm": "<WORKDIR>/Main.mxml(4):  Error: Syntax error.\n\n<![CDATA[\n",
+ "stdout_norm_sha256": "6edd988acc413bf2b1976cdd48b1152a316a3c23197e4596dd1cbae60ea690f1",
+ "stderr_norm_sha256": "f92ca978d59c572751eaa3e224cb5d96b2f9d7bac2d14b13430a451be6315e2e",
+ "swf_tags": [],
+ "link_report_sha256": "NONE",
+ "coverage_new_lines": 4,
+ "coverage_new_branches": 0,
+ "aim": "nested CDATA open: CDATA recovery",
+ "seed": "inline-M1"
+}

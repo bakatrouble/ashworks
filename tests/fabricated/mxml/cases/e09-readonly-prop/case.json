@@ -1,0 +1,6 @@
+{
+ "id": "e09-readonly-prop",
+ "main": "Main.mxml",
+ "extra_args": [],
+ "note": "PropertyReadOnly"
+}

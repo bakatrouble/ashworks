@@ -1,0 +1,4 @@
+@namespace s "library://ns.adobe.com/flex/spark";
+s|Button { skin-class: ClassReference("spark.skins.spark.ButtonSkin"); }
+s|Label { background-color: ClassReference(null); }
+.c { color: ClassReference("mx.skins.ProgrammaticSkin"); }

@@ -1,0 +1,11 @@
+{
+ "id": "u11-locale-terminated",
+ "main": "Hello.as",
+ "extra_args": [
+  "-locale",
+  "en_US",
+  "-o=output.swf"
+ ],
+ "note": "list terminated by another option",
+ "bare": true
+}

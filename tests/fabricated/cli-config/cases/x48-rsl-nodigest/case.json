@@ -1,0 +1,9 @@
+{
+ "id": "x48-rsl-nodigest",
+ "main": "Hello.as",
+ "extra_args": [
+  "-runtime-shared-library-path=rsl-lib.swc,http://e.com/a.swf"
+ ],
+ "note": "unsigned RSL needs digest",
+ "bare": false
+}

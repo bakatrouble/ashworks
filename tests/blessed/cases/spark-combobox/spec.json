@@ -1,0 +1,25 @@
+{
+  "name": "spark-combobox",
+  "tier": 1,
+  "kind": "mxml",
+  "src": "frameworks/tests/basicTests/spark/views/ComboBoxTests.mxml",
+  "src_sha256": "28959e01f36ed7aa8b2322c8a15e5aba5e9311b4f4243f4d2ac89e6ab5494116",
+  "src_bytes": 1740,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "9031ea4d6281b7e92b4ce98646ffa20c2b0b1e0e7a89c3937cf9a65a4cdac9d5",
+  "swf_bytes": 514354,
+  "swf_uncompressed_bytes": 1096358,
+  "swf_masked_sha256": "746faa710bac35295f193a28dd76536bfd422449c26560af94a5cf4aee6d4291",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

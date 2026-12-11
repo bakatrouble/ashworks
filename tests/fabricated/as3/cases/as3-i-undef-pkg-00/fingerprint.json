@@ -1,0 +1,21 @@
+{
+ "id": "as3-i-undef-pkg-00",
+ "command": [
+  "mxmlc",
+  "-target-player=10.2",
+  "-use-network=false",
+  "As3iundefpkg00.as"
+ ],
+ "exit": 1,
+ "stdout_norm": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n",
+ "stderr_norm": "<WORKDIR>/As3iundefpkg00.as(5): col: 18 Error: Definition no.such100:Foo could not be found.\n\nimport no.such100.Foo;\n                 ^\n",
+ "stdout_norm_sha256": "6edd988acc413bf2b1976cdd48b1152a316a3c23197e4596dd1cbae60ea690f1",
+ "stderr_norm_sha256": "b670544378c8d98a019fc08452d18de6011154c04d7a433b59bc4281170edf74",
+ "swf_tags": [],
+ "swf_bytes": null,
+ "swf_volatile": false,
+ "link_report_sha256": null,
+ "coverage_new_lines": 0,
+ "coverage_new_branches": 0,
+ "forced_diagnostic": true
+}

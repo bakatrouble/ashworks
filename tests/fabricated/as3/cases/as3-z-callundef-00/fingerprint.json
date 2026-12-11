@@ -1,0 +1,21 @@
+{
+ "id": "as3-z-callundef-00",
+ "command": [
+  "mxmlc",
+  "-target-player=10.2",
+  "-use-network=false",
+  "As3zcallundef00.as"
+ ],
+ "exit": 1,
+ "stdout_norm": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n",
+ "stderr_norm": "<WORKDIR>/As3zcallundef00.as(6): col: 3 Error: Call to a possibly undefined method nope300 through a reference with static type String.\n\ns.nope300();\n  ^\n",
+ "stdout_norm_sha256": "6edd988acc413bf2b1976cdd48b1152a316a3c23197e4596dd1cbae60ea690f1",
+ "stderr_norm_sha256": "f0bdd24ece87862fa202caee0f3b137f8b495188b3c44896e4120d1faf4a0ae3",
+ "swf_tags": [],
+ "swf_bytes": null,
+ "swf_volatile": false,
+ "link_report_sha256": null,
+ "coverage_new_lines": 4,
+ "coverage_new_branches": 3,
+ "forced_diagnostic": false
+}

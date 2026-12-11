@@ -1,0 +1,7 @@
+{
+ "id": "mu-mxml-pi",
+ "main": "Main.mxml",
+ "extra_args": [],
+ "aim": "processing instruction: PI path",
+ "seed": "inline-M1"
+}

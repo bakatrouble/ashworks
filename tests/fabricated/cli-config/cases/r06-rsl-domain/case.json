@@ -1,0 +1,10 @@
+{
+ "id": "r06-rsl-domain",
+ "main": "Hello.as",
+ "extra_args": [
+  "-rsl-domain=example.com",
+  "-runtime-shared-library-path=minlib.swc,http://example.com/m.swf"
+ ],
+ "note": "RSL application-domain alias",
+ "bare": false
+}

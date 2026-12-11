@@ -1,0 +1,7 @@
+{
+ "id": "mu-as-binary",
+ "main": "MuAsBinary.as",
+ "extra_args": [],
+ "aim": "binary garbage: lexer resync storm",
+ "seed": "none-random"
+}

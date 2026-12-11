@@ -1,0 +1,25 @@
+{
+  "name": "spark-hello-world",
+  "tier": 1,
+  "kind": "mxml",
+  "src": "frameworks/tests/basicTests/spark/views/HelloWorld.mxml",
+  "src_sha256": "6a35c5ed6de2030209e3caf8b7d2a7a5c4545da10fc661c8298c2dd4fceced72",
+  "src_bytes": 9360,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "f6c071cfeb7c98c6769567430c120fc456373dc1f7a2824beb30ec193397bb50",
+  "swf_bytes": 796236,
+  "swf_uncompressed_bytes": 1840076,
+  "swf_masked_sha256": "8158f6dd6666945803dcb4cbbb552353bf985cbc481eeadaaad8fa31c04a3b46",
+  "swf_volatile_windows": [
+    [
+      522,
+      6
+    ]
+  ],
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

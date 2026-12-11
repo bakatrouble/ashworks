@@ -1,0 +1,16 @@
+{
+ "command": [
+  "mxmlc",
+  "-link-report=link-report.xml",
+  "-output=output.swf",
+  "-compiler.services=svc-ok.xml",
+  "-includes=ManagedBean",
+  "ManagedBean.as"
+ ],
+ "exit": 4,
+ "stdout": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n",
+ "stderr": "<WORKDIR>/ManagedBean.as(1): col: 1 Error: Definition mx.data:IManaged could not be found.\n\npackage {\n^\n\n<WORKDIR>/ManagedBean.as(1): col: 1 Error: Definition mx.data.utils:Managed could not be found.\n\npackage {\n^\n\n<WORKDIR>/ManagedBean.as(1): col: 1 Error: Definition mx.data:IManaged could not be found.\n\npackage {\n^\n\n<WORKDIR>/ManagedBean.as(1): col: 1 Error: Definition mx.data.utils:Managed could not be found.\n\npackage {\n^\n",
+ "swf_tags": [],
+ "link_report_sha256": "NONE",
+ "dump_sha256": "NONE"
+}

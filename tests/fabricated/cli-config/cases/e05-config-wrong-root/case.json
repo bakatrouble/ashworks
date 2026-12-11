@@ -1,0 +1,9 @@
+{
+ "id": "e05-config-wrong-root",
+ "main": "Hello.as",
+ "extra_args": [
+  "-load-config=wrongroot.xml"
+ ],
+ "note": "wrong root element",
+ "bare": false
+}

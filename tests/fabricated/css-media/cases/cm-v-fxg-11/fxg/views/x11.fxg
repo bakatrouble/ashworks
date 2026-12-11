@@ -1,0 +1,1 @@
+<Graphic xmlns="http://ns.adobe.com/fxg/2008" version="2.0" viewWidth="100" viewHeight="100"><Group><filters><DropShadowFilter distance="3" angle="45" color="#000000" blurX="2" blurY="2"/></filters><Rect x="50" y="50" width="20" height="20"><fill><SolidColor color="#00CCCC"/></fill></Rect></Group></Graphic>

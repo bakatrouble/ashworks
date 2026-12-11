@@ -1,0 +1,6 @@
+{
+ "id": "e61-vector-multi-bad",
+ "main": "Main.mxml",
+ "extra_args": [],
+ "note": "multiple Vector children of wrong type"
+}

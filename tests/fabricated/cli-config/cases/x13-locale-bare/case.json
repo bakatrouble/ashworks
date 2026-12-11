@@ -1,0 +1,9 @@
+{
+ "id": "x13-locale-bare",
+ "main": "Hello.as",
+ "extra_args": [
+  "-compiler.locale"
+ ],
+ "note": "bare list option eats the filespec",
+ "bare": false
+}

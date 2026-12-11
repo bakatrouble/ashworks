@@ -1,0 +1,9 @@
+{
+ "id": "s07-services-nochannel",
+ "main": "Hello.as",
+ "extra_args": [
+  "-compiler.services=svc-nochannel.xml"
+ ],
+ "note": "destination without channels",
+ "bare": false
+}

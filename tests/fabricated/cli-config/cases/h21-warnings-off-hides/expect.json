@@ -1,0 +1,59 @@
+{
+ "command": [
+  "mxmlc",
+  "-link-report=link-report.xml",
+  "-output=output.swf",
+  "-warnings=false",
+  "-as3=false",
+  "-es=true",
+  "-strict=true",
+  "Hello.as"
+ ],
+ "exit": 0,
+ "stdout": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n<WORKDIR>/output.swf (SIZE bytes)\n",
+ "stderr": "Warning: -es=true and -strict=true. -strict is allowed, but may result in compiler errors for references to dynamic properties.\n",
+ "swf_tags": [
+  [
+   "FileAttributes69",
+   4
+  ],
+  [
+   "Metadata",
+   488
+  ],
+  [
+   "ScriptLimits",
+   4
+  ],
+  [
+   "SetBackgroundColor",
+   3
+  ],
+  [
+   "ProductInfo",
+   26
+  ],
+  [
+   "FrameLabel",
+   6
+  ],
+  [
+   "DoABC",
+   167
+  ],
+  [
+   "SymbolClass",
+   10
+  ],
+  [
+   "ShowFrame",
+   0
+  ],
+  [
+   "End",
+   0
+  ]
+ ],
+ "link_report_sha256": "daba92c328f4dd4731d541f1655c5a041d9be3b2a95b7f57e22c459ba246b419",
+ "dump_sha256": "NONE"
+}

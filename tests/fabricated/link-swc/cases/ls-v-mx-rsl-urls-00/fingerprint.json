@@ -1,0 +1,170 @@
+{
+ "id": "ls-v-mx-rsl-urls-00",
+ "command": [
+  "mxmlc",
+  "-runtime-shared-libraries=http://cdn61.example.com/a.swf,http://cdn61.example.com/b.swf",
+  "App.mxml"
+ ],
+ "exit": 0,
+ "stdout_norm": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\nRequired RSLs:\n    http://cdn61.example.com/a.swf\n    http://cdn61.example.com/b.swf\n<WORKDIR>/output.swf (SIZE bytes)\n",
+ "stderr_norm": "",
+ "stdout_norm_sha256": "ad9c6fc4abf6792b5e7e0eb8ec3c83da6062ea2d37a769ae63ca341c84ddfaf5",
+ "stderr_norm_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+ "swf_tags": [
+  [
+   "FileAttributes",
+   4
+  ],
+  [
+   "EnableDebugger",
+   488
+  ],
+  [
+   "Tag65",
+   4
+  ],
+  [
+   "SetBackgroundColor",
+   3
+  ],
+  [
+   "Tag41",
+   26
+  ],
+  [
+   "FrameLabel",
+   31
+  ],
+  [
+   "DoABC",
+   84408
+  ],
+  [
+   "DebugID",
+   35
+  ],
+  [
+   "ShowFrame",
+   0
+  ],
+  [
+   "FrameLabel",
+   4
+  ],
+  [
+   "DefineShape4",
+   99
+  ],
+  [
+   "DefineSprite",
+   24
+  ],
+  [
+   "DefineSprite",
+   22
+  ],
+  [
+   "DefineShape4",
+   66
+  ],
+  [
+   "DefineSprite",
+   24
+  ],
+  [
+   "DefineSprite",
+   22
+  ],
+  [
+   "DefineShape4",
+   84
+  ],
+  [
+   "DefineSprite",
+   24
+  ],
+  [
+   "DefineSprite",
+   22
+  ],
+  [
+   "DefineShape4",
+   62
+  ],
+  [
+   "DefineSprite",
+   23
+  ],
+  [
+   "DefineSprite",
+   22
+  ],
+  [
+   "DefineSprite",
+   70
+  ],
+  [
+   "DefineBinaryData",
+   1276
+  ],
+  [
+   "DefineBinaryData",
+   2292
+  ],
+  [
+   "DefineBinaryData",
+   1914
+  ],
+  [
+   "DefineBinaryData",
+   1068
+  ],
+  [
+   "DefineBinaryData",
+   618
+  ],
+  [
+   "DefineBinaryData",
+   1266
+  ],
+  [
+   "DefineBinaryData",
+   2262
+  ],
+  [
+   "DefineBinaryData",
+   1138
+  ],
+  [
+   "DefineBinaryData",
+   618
+  ],
+  [
+   "ExportAssets",
+   533
+  ],
+  [
+   "DoABC",
+   459216
+  ],
+  [
+   "DebugID",
+   581
+  ],
+  [
+   "ShowFrame",
+   0
+  ],
+  [
+   "End",
+   0
+  ]
+ ],
+ "swf_bytes": 265783,
+ "link_report_sha256": "5577321f8fb9d306521dfef9c86eb3e6decd8a836a5a62e1d75d47cdb861e1ee",
+ "swf_volatile": false,
+ "bless_runs": 3,
+ "coverage_new_lines": 16,
+ "coverage_new_branches": 3,
+ "forced_diagnostic": false
+}

@@ -1,0 +1,13 @@
+{
+ "command": [
+  "mxmlc",
+  "-link-report=link-report.xml",
+  "-output=output.swf",
+  "Main.mxml"
+ ],
+ "exit": 1,
+ "stdout": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n",
+ "stderr": "<WORKDIR>/Main.mxml(3): Error: Initializer for 'width': invalid percentage expression: 12%%x.\n\n    <s:Button id='b1' width='12%%x'/>\n",
+ "swf_tags": [],
+ "link_report_sha256": "NONE"
+}

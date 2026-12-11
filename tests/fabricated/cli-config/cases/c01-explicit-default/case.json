@@ -1,0 +1,9 @@
+{
+ "id": "c01-explicit-default",
+ "main": "Hello.as",
+ "extra_args": [
+  "-load-config=/home/user/Applications/apache-flex-sdk-4.16.1-bin/frameworks/flex-config.xml"
+ ],
+ "note": "explicit default config",
+ "bare": false
+}

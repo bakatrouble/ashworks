@@ -1,0 +1,6 @@
+{
+ "id": "e52-rpc-outside-decl",
+ "main": "Main.mxml",
+ "extra_args": [],
+ "note": "RPC component outside Declarations"
+}

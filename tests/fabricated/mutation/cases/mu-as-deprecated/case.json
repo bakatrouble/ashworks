@@ -1,0 +1,9 @@
+{
+ "id": "mu-as-deprecated",
+ "main": "MuAsDeprecated.as",
+ "extra_args": [
+  "-show-deprecation-warnings=true"
+ ],
+ "aim": "valid rich seed, deprecation warnings on",
+ "seed": "inline-A2"
+}

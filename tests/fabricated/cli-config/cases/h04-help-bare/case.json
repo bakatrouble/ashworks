@@ -1,0 +1,9 @@
+{
+ "id": "h04-help-bare",
+ "main": null,
+ "extra_args": [
+  "-help"
+ ],
+ "note": "bare help",
+ "bare": true
+}

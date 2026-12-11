@@ -1,0 +1,60 @@
+{
+ "id": "mu-as-warn-nostrict",
+ "command": [
+  "mxmlc",
+  "-strict=false",
+  "MuAsWarnNostrict.as"
+ ],
+ "exit": 0,
+ "stdout_norm": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n<WORKDIR>/output.swf (SIZE bytes)\n",
+ "stderr_norm": "<WORKDIR>/MuAsWarnNostrict.as(13): col: 13 Warning: variable 'out' has no type declaration.\n\n        var out = doc..item.(@id == \"1\");\n            ^\n",
+ "stdout_norm_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+ "stderr_norm_sha256": "bf09c347af13d3390e66594138f8e08afbfdfded34c21b00dff78f7d743d9056",
+ "swf_tags": [
+  [
+   "FileAttributes69",
+   4
+  ],
+  [
+   "Metadata",
+   488
+  ],
+  [
+   "ScriptLimits",
+   4
+  ],
+  [
+   "SetBackgroundColor",
+   3
+  ],
+  [
+   "ProductInfo",
+   26
+  ],
+  [
+   "FrameLabel",
+   17
+  ],
+  [
+   "DoABC",
+   2078
+  ],
+  [
+   "SymbolClass",
+   21
+  ],
+  [
+   "ShowFrame",
+   0
+  ],
+  [
+   "End",
+   0
+  ]
+ ],
+ "link_report_sha256": "11dce4506b9cc631ee0a864cc52e81162c82b4f12204c2ac8ed17e9763ef45bc",
+ "coverage_new_lines": 7,
+ "coverage_new_branches": 1,
+ "aim": "untyped var under -strict=false: strict-off path",
+ "seed": "inline-A2"
+}

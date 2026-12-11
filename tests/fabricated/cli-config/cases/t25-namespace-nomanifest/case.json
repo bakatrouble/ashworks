@@ -1,0 +1,9 @@
+{
+ "id": "t25-namespace-nomanifest",
+ "main": "Hello.as",
+ "extra_args": [
+  "-compiler.namespaces.namespace=http://example.com/only"
+ ],
+ "note": "namespace without a manifest",
+ "bare": false
+}

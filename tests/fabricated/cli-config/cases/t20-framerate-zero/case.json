@@ -1,0 +1,9 @@
+{
+ "id": "t20-framerate-zero",
+ "main": "Hello.as",
+ "extra_args": [
+  "-default-frame-rate=0"
+ ],
+ "note": "",
+ "bare": false
+}

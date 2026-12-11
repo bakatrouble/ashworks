@@ -1,0 +1,7 @@
+{
+ "id": "mu-as-utf16le",
+ "main": "MuAsUtf16le.as",
+ "extra_args": [],
+ "aim": "UTF-16 file with BOM: charset-detection error path",
+ "seed": "inline-A1"
+}

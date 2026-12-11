@@ -1,0 +1,12 @@
+{
+ "id": "y01-help-details-adv-define",
+ "main": null,
+ "extra_args": [
+  "-help",
+  "details",
+  "advanced",
+  "define"
+ ],
+ "note": "advanced define details",
+ "bare": true
+}

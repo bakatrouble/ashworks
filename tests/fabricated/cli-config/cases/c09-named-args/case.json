@@ -1,0 +1,10 @@
+{
+ "id": "c09-named-args",
+ "main": "Hello.as",
+ "extra_args": [
+  "-load-config=/home/user/Applications/apache-flex-sdk-4.16.1-bin/frameworks/flex-config.xml",
+  "-load-config=named.xml"
+ ],
+ "note": "named child elements in a file",
+ "bare": false
+}

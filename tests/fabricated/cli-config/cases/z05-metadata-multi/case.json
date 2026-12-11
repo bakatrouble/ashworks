@@ -1,0 +1,12 @@
+{
+ "id": "z05-metadata-multi",
+ "main": "Hello.as",
+ "extra_args": [
+  "-metadata.contributor=Alice",
+  "-metadata.contributor=Bob",
+  "-metadata.language=en",
+  "-metadata.language=fr"
+ ],
+ "note": "",
+ "bare": false
+}

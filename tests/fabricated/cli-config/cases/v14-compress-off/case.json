@@ -1,0 +1,9 @@
+{
+ "id": "v14-compress-off",
+ "main": "Hello.as",
+ "extra_args": [
+  "-compiler.compress=false"
+ ],
+ "note": "",
+ "bare": false
+}

@@ -1,0 +1,13 @@
+{
+ "command": [
+  "mxmlc",
+  "-projector=avmplus.exe",
+  "Hello.as"
+ ],
+ "exit": 0,
+ "stdout": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n<WORKDIR>/Hello.exe (SIZE bytes)\n",
+ "stderr": "",
+ "swf_tags": [],
+ "link_report_sha256": "NONE",
+ "dump_sha256": "NONE"
+}

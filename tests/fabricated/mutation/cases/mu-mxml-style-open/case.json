@@ -1,0 +1,7 @@
+{
+ "id": "mu-mxml-style-open",
+ "main": "Main.mxml",
+ "extra_args": [],
+ "aim": "unclosed Style block: style recovery",
+ "seed": "inline-M1"
+}

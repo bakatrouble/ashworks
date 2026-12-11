@@ -1,0 +1,18 @@
+{
+ "id": "mu-as-inject-rparen",
+ "command": [
+  "mxmlc",
+  "MuAsInjectRparen.as"
+ ],
+ "exit": 1,
+ "stdout_norm": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n",
+ "stderr_norm": "<WORKDIR>/MuAsInjectRparen.as(8): col: 45 Error: Syntax error: expecting identifier before rightparen.\n\n        if (a > 0) { count += a; } else { co)unt -= 1; }\n                                            ^\n",
+ "stdout_norm_sha256": "6edd988acc413bf2b1976cdd48b1152a316a3c23197e4596dd1cbae60ea690f1",
+ "stderr_norm_sha256": "f9c67d2484a6451a9a508d732d2ec7c06d477c5ba6e646ae9080518889e56469",
+ "swf_tags": [],
+ "link_report_sha256": "NONE",
+ "coverage_new_lines": 2,
+ "coverage_new_branches": 1,
+ "aim": "injected unbalanced ')': bracket/quote recovery",
+ "seed": "inline-A1"
+}

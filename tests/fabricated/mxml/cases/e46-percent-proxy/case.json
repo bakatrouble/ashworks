@@ -1,0 +1,6 @@
+{
+ "id": "e46-percent-proxy",
+ "main": "Main.mxml",
+ "extra_args": [],
+ "note": "PercentagesNotAllowed probe"
+}

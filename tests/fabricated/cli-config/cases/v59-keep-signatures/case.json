@@ -1,0 +1,10 @@
+{
+ "id": "v59-keep-signatures",
+ "main": "Hello.as",
+ "extra_args": [
+  "-compiler.keep-generated-signatures=true",
+  "-compiler.signature-directory=sigs"
+ ],
+ "note": "",
+ "bare": false
+}

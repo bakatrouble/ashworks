@@ -1,0 +1,62 @@
+{
+ "id": "as3-y-tokmix-00",
+ "command": [
+  "mxmlc",
+  "-target-player=10.2",
+  "-use-network=false",
+  "As3ytokmix00.as"
+ ],
+ "exit": 0,
+ "stdout_norm": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n<WORKDIR>/output.swf (SIZE bytes)\n",
+ "stderr_norm": "",
+ "stdout_norm_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+ "stderr_norm_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+ "swf_tags": [
+  [
+   "FileAttributes",
+   4
+  ],
+  [
+   "EnableDebugger",
+   488
+  ],
+  [
+   "Tag65",
+   4
+  ],
+  [
+   "SetBackgroundColor",
+   3
+  ],
+  [
+   "Tag41",
+   26
+  ],
+  [
+   "FrameLabel",
+   13
+  ],
+  [
+   "DoABC",
+   348
+  ],
+  [
+   "DebugID",
+   17
+  ],
+  [
+   "ShowFrame",
+   0
+  ],
+  [
+   "End",
+   0
+  ]
+ ],
+ "swf_bytes": 634,
+ "swf_volatile": false,
+ "link_report_sha256": "1b506d50e6a2f7c8301ffc3165979e92754d1c634ac28042032ac02c08405e43",
+ "coverage_new_lines": 9,
+ "coverage_new_branches": 1,
+ "forced_diagnostic": false
+}

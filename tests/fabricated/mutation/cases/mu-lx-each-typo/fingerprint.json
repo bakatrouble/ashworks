@@ -1,0 +1,18 @@
+{
+ "id": "mu-lx-each-typo",
+ "command": [
+  "mxmlc",
+  "MuLxEachTypo.as"
+ ],
+ "exit": 1,
+ "stdout_norm": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n",
+ "stderr_norm": "<WORKDIR>/MuLxEachTypo.as(4): col: 13 Error: Syntax error: expecting left parenthesis before the identifier.\n\n        for eachx (var i in [1]) {}\n            ^\n",
+ "stdout_norm_sha256": "6edd988acc413bf2b1976cdd48b1152a316a3c23197e4596dd1cbae60ea690f1",
+ "stderr_norm_sha256": "ac6edeb079ca427bb06a9a26f46c86c8ca85c8b91670b16f5939f269c572064d",
+ "swf_tags": [],
+ "link_report_sha256": "NONE",
+ "coverage_new_lines": 1,
+ "coverage_new_branches": 0,
+ "aim": "lexer probe 'for eachx (var i in [1]) {}'",
+ "seed": "lex-tmpl"
+}

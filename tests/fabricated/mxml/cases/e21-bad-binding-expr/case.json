@@ -1,0 +1,6 @@
+{
+ "id": "e21-bad-binding-expr",
+ "main": "Main.mxml",
+ "extra_args": [],
+ "note": "binding expression syntax error"
+}

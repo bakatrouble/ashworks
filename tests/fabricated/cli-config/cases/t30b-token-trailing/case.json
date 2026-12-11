@@ -1,0 +1,9 @@
+{
+ "id": "t30b-token-trailing",
+ "main": null,
+ "extra_args": [
+  "+justatoken"
+ ],
+ "note": "plus-token with nothing after it",
+ "bare": true
+}

@@ -1,0 +1,7 @@
+{
+ "id": "mu-bind-state",
+ "main": "Main.mxml",
+ "extra_args": [],
+ "aim": "state-specific bad binding: extras map path",
+ "seed": "inline-M1-states"
+}

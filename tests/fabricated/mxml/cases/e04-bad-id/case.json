@@ -1,0 +1,6 @@
+{
+ "id": "e04-bad-id",
+ "main": "Main.mxml",
+ "extra_args": [],
+ "note": "InvalidIdentifier: id not an AS identifier"
+}

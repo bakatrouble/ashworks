@@ -1,0 +1,32 @@
+{
+ "id": "ls-c-c-sizereport-00",
+ "command": [
+  "compc",
+  "-source-path=.",
+  "-include-classes=com.acme.Foo,com.acme.Bar",
+  "-output=out10.swc",
+  "-size-report=size10.txt"
+ ],
+ "exit": 0,
+ "stdout_norm": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n<WORKDIR>/out10.swc (SIZE bytes)\n",
+ "stderr_norm": "",
+ "stdout_norm_sha256": "b76869207617dd5a995bf4f6e6974c6c8ec705b7b043bd5ef31be4b208263421",
+ "stderr_norm_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+ "swc_entries": [
+  {
+   "name": "catalog.xml",
+   "size": 1499
+  },
+  {
+   "name": "library.swf",
+   "size": 1360
+  }
+ ],
+ "swc_bytes": 2178,
+ "catalog_sha256": "df47e39348496bafbfb593cc7e346bf82a8fa13e331298205bc854f622a305de",
+ "swc_volatile": true,
+ "bless_runs": 3,
+ "coverage_new_lines": 8,
+ "coverage_new_branches": 1,
+ "forced_diagnostic": false
+}

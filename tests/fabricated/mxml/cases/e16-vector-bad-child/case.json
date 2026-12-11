@@ -1,0 +1,6 @@
+{
+ "id": "e16-vector-bad-child",
+ "main": "Main.mxml",
+ "extra_args": [],
+ "note": "VectorBuilder.ElementNotSupported"
+}

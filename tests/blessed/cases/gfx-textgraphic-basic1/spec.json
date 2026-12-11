@@ -1,0 +1,25 @@
+{
+  "name": "gfx-textgraphic-basic1",
+  "tier": 2,
+  "kind": "mxml",
+  "src": "frameworks/tests/basicTests/graphics/views/comps/TextGraphicBasic1.mxml",
+  "src_sha256": "f6d04109e5b1777d6983e5d1772648047ea400bc2c0fb0e9e222b36fcaed6d82",
+  "src_bytes": 1294,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "9a69b9081d4dbff0709627dcb11ebbf28e766d4eae88d5cd5bed51ef059a1f1d",
+  "swf_bytes": 418050,
+  "swf_uncompressed_bytes": 891013,
+  "swf_masked_sha256": "8ad7b28b931f38c2cec01667f5ef43e87b9b760ebe8ad8bde23fabc658fe38fa",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

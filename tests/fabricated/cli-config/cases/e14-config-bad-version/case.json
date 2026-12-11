@@ -1,0 +1,9 @@
+{
+ "id": "e14-config-bad-version",
+ "main": "Hello.as",
+ "extra_args": [
+  "-load-config=badver.xml"
+ ],
+ "note": "bad version value in file",
+ "bare": false
+}

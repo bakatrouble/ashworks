@@ -1,0 +1,9 @@
+{
+ "id": "v26-flash-type",
+ "main": "Hello.as",
+ "extra_args": [
+  "-compiler.fonts.flash-type=true"
+ ],
+ "note": "",
+ "bare": false
+}

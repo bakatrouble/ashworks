@@ -1,0 +1,6 @@
+{
+ "id": "e05-dup-id",
+ "main": "Main.mxml",
+ "extra_args": [],
+ "note": "IdentifierUsedMoreThanOnce"
+}

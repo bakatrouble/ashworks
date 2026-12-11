@@ -1,0 +1,9 @@
+{
+ "id": "v11-adv-telemetry",
+ "main": "Hello.as",
+ "extra_args": [
+  "-compiler.advanced-telemetry=true"
+ ],
+ "note": "",
+ "bare": false
+}

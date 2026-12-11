@@ -1,0 +1,7 @@
+{
+ "id": "s03-swfbad-script",
+ "main": "HelloBadScript.as",
+ "extra_args": [],
+ "note": "unparsable scriptTimeLimit",
+ "bare": false
+}

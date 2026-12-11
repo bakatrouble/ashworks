@@ -1,0 +1,27 @@
+{
+ "id": "ls-i-part-ext-00",
+ "command": [
+  "mxmlc",
+  "-compiler.library-path+=libs/lib.swc",
+  "-externs=com.acme.Foo",
+  "Main.as"
+ ],
+ "exit": 1,
+ "stdout_norm": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n",
+ "stderr_norm": "Error: Inconsistant linkage in <WORKDIR>/libs/lib.swc(com.acme:Extra, com.acme:Foo) - 'com.acme:Foo' is marked as extern, but 'com.acme:Extra' is not.\n",
+ "stdout_norm_sha256": "6edd988acc413bf2b1976cdd48b1152a316a3c23197e4596dd1cbae60ea690f1",
+ "stderr_norm_sha256": "2c151bb6ee6645c7f6d904ac79bcd2940517920d9e3d906ecdfa537a2366bb1f",
+ "swf_tags": [
+  [
+   "Raw",
+   0
+  ]
+ ],
+ "swf_bytes": 0,
+ "link_report_sha256": null,
+ "swf_volatile": false,
+ "bless_runs": 3,
+ "coverage_new_lines": 11,
+ "coverage_new_branches": 0,
+ "forced_diagnostic": false
+}

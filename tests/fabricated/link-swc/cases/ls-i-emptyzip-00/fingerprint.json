@@ -1,0 +1,21 @@
+{
+ "id": "ls-i-emptyzip-00",
+ "command": [
+  "mxmlc",
+  "-compiler.library-path+=libs/bad.swc",
+  "Solo.as"
+ ],
+ "exit": 1,
+ "stdout_norm": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n",
+ "stderr_norm": "Error: unable to load SWC bad.swc: could not find catalog.xml within the SWC.\n",
+ "stdout_norm_sha256": "6edd988acc413bf2b1976cdd48b1152a316a3c23197e4596dd1cbae60ea690f1",
+ "stderr_norm_sha256": "672d5be949dcf47f705905ecac29aa864663e7dd8cc04f098858e3c4352d7dd6",
+ "swf_tags": [],
+ "swf_bytes": null,
+ "link_report_sha256": null,
+ "swf_volatile": false,
+ "bless_runs": 3,
+ "coverage_new_lines": 12,
+ "coverage_new_branches": 2,
+ "forced_diagnostic": false
+}

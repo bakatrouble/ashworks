@@ -1,0 +1,7 @@
+{
+ "id": "mu-as-bom2",
+ "main": "MuAsBom2.as",
+ "extra_args": [],
+ "aim": "double UTF-8 BOM: repeated-BOM path",
+ "seed": "inline-A1"
+}

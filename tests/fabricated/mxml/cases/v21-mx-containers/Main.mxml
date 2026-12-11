@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<mx:Application xmlns:fx="http://ns.adobe.com/mxml/2009" xmlns:s="library://ns.adobe.com/flex/spark" xmlns:mx="library://ns.adobe.com/flex/mx" layout="absolute">
+    <fx:Script><![CDATA[
+            import mx.events.FlexEvent;
+            [Bindable] public var greeting:String = 'hello';
+            [Bindable] public var count:int = 3;
+            [Bindable] public var items:Array = ['a', 'b', 'c'];
+            public function shout():String { return greeting.toUpperCase(); }
+            protected function onClick(event:MouseEvent):void { count++; }
+        ]]></fx:Script>
+    <mx:VBox id='vb' width='100%' height='100%' verticalGap='4' paddingLeft='6'>
+                <mx:HBox id='hb'><mx:Button label='a'/><mx:Spacer width='10'/></mx:HBox>
+                <mx:Canvas id='cv' width='200' height='100'>
+                    <mx:Label text='{greeting}' x='5' y='5'/>
+                </mx:Canvas>
+                <mx:DataGrid id='dg' dataProvider='{items}' width='200'/>
+            </mx:VBox>
+</mx:Application>

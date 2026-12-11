@@ -1,0 +1,18 @@
+{
+ "id": "mu-as-inject-lparen",
+ "command": [
+  "mxmlc",
+  "MuAsInjectLparen.as"
+ ],
+ "exit": 1,
+ "stdout_norm": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n",
+ "stderr_norm": "<WORKDIR>/MuAsInjectLparen.as(6): col: 20 Error: Syntax error: expecting identifier before leftparen.\n\n    public function( add(a:int, b:int = 2, ...rest):int {\n                   ^\n",
+ "stdout_norm_sha256": "6edd988acc413bf2b1976cdd48b1152a316a3c23197e4596dd1cbae60ea690f1",
+ "stderr_norm_sha256": "2b206d91e5d4279972854c9d56a36d92bd6f91a295ed276ad0d981f7b3bf9429",
+ "swf_tags": [],
+ "link_report_sha256": "NONE",
+ "coverage_new_lines": 2,
+ "coverage_new_branches": 1,
+ "aim": "injected unbalanced '(': bracket/quote recovery",
+ "seed": "inline-A1"
+}

@@ -1,0 +1,9 @@
+{
+ "id": "v21-show-invalid-css-off",
+ "main": "Hello.as",
+ "extra_args": [
+  "-compiler.show-invalid-css-property-warnings=false"
+ ],
+ "note": "",
+ "bare": false
+}

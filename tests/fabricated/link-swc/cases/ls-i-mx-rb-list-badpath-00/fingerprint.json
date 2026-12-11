@@ -1,0 +1,173 @@
+{
+ "id": "ls-i-mx-rb-list-badpath-00",
+ "command": [
+  "mxmlc",
+  "-locale=en_US",
+  "-source-path+=locale/{locale}",
+  "-include-resource-bundles=MyBundle",
+  "-resource-bundle-list=/nonexistent/dir/rb.txt",
+  "App.mxml"
+ ],
+ "exit": 0,
+ "stdout_norm": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n<WORKDIR>/output.swf (SIZE bytes)\n",
+ "stderr_norm": "Warning: Source path entry, '<WORKDIR>/locale/en_US', is a subdirectory of source path entry, '<WORKDIR>'.\n\nWarning: Unable to resource bundle list to /nonexistent/dir/rb.txt.\n",
+ "stdout_norm_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+ "stderr_norm_sha256": "fc8275ea06e9337f211106d3eb50dde79f501763acb4c7571ccd7d0061ccc931",
+ "swf_tags": [
+  [
+   "FileAttributes",
+   4
+  ],
+  [
+   "EnableDebugger",
+   488
+  ],
+  [
+   "Tag65",
+   4
+  ],
+  [
+   "SetBackgroundColor",
+   3
+  ],
+  [
+   "Tag41",
+   26
+  ],
+  [
+   "FrameLabel",
+   31
+  ],
+  [
+   "DoABC",
+   84315
+  ],
+  [
+   "DebugID",
+   35
+  ],
+  [
+   "ShowFrame",
+   0
+  ],
+  [
+   "FrameLabel",
+   4
+  ],
+  [
+   "DefineShape4",
+   99
+  ],
+  [
+   "DefineSprite",
+   24
+  ],
+  [
+   "DefineSprite",
+   22
+  ],
+  [
+   "DefineShape4",
+   66
+  ],
+  [
+   "DefineSprite",
+   24
+  ],
+  [
+   "DefineSprite",
+   22
+  ],
+  [
+   "DefineShape4",
+   84
+  ],
+  [
+   "DefineSprite",
+   24
+  ],
+  [
+   "DefineSprite",
+   22
+  ],
+  [
+   "DefineShape4",
+   62
+  ],
+  [
+   "DefineSprite",
+   23
+  ],
+  [
+   "DefineSprite",
+   22
+  ],
+  [
+   "DefineSprite",
+   70
+  ],
+  [
+   "DefineBinaryData",
+   1276
+  ],
+  [
+   "DefineBinaryData",
+   2292
+  ],
+  [
+   "DefineBinaryData",
+   1914
+  ],
+  [
+   "DefineBinaryData",
+   1068
+  ],
+  [
+   "DefineBinaryData",
+   618
+  ],
+  [
+   "DefineBinaryData",
+   1266
+  ],
+  [
+   "DefineBinaryData",
+   2262
+  ],
+  [
+   "DefineBinaryData",
+   1138
+  ],
+  [
+   "DefineBinaryData",
+   618
+  ],
+  [
+   "ExportAssets",
+   533
+  ],
+  [
+   "DoABC",
+   459217
+  ],
+  [
+   "DebugID",
+   581
+  ],
+  [
+   "ShowFrame",
+   0
+  ],
+  [
+   "End",
+   0
+  ]
+ ],
+ "swf_bytes": 265721,
+ "link_report_sha256": "c27607f3561d6b6caa3f4dbd05da945f3c3fad28665f187b56041835d39a678c",
+ "swf_volatile": false,
+ "bless_runs": 3,
+ "coverage_new_lines": 13,
+ "coverage_new_branches": 0,
+ "forced_diagnostic": false
+}

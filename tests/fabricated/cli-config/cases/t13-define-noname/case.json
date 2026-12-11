@@ -1,0 +1,9 @@
+{
+ "id": "t13-define-noname",
+ "main": "Hello.as",
+ "extra_args": [
+  "-define=Foo,1"
+ ],
+ "note": "define without ::",
+ "bare": false
+}

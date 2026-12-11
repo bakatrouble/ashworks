@@ -1,0 +1,21 @@
+{
+  "name": "promises-basic",
+  "tier": 3,
+  "kind": "as",
+  "src": "frameworks/projects/apache/tests/promises/cases/PromisesBasicTests.as",
+  "src_sha256": "63a181e6691aceac93900109bc54f28356bed24479ceb98b8f48d471af8e2788",
+  "src_bytes": 8238,
+  "blessed_exit": 1,
+  "stdout_normalized_sha256": "6edd988acc413bf2b1976cdd48b1152a316a3c23197e4596dd1cbae60ea690f1",
+  "stderr_normalized_sha256": "103341fb87c17bf82db6b58559c37269473abbdd6f33aa99035ddb0b31a3d59d",
+  "link_report_normalized_sha256": null,
+  "swf_bytes": null,
+  "swf_uncompressed_bytes": null,
+  "swf_stable": true,
+  "swf_masked_sha256": null,
+  "swf_volatile_windows": null,
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

@@ -1,0 +1,7 @@
+{
+ "id": "mu-lx-html-close",
+ "main": "MuLxHtmlClose.as",
+ "extra_args": [],
+ "aim": "lexer probe 'var v:int = 1; -->'",
+ "seed": "lex-tmpl"
+}

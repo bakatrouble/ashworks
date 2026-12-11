@@ -1,0 +1,31 @@
+{
+ "id": "ls-c-c-includelibs-00",
+ "command": [
+  "compc",
+  "-source-path=.",
+  "-compiler.include-libraries+=libs/libA.swc",
+  "-output=out89.swc"
+ ],
+ "exit": 0,
+ "stdout_norm": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n<WORKDIR>/out89.swc (SIZE bytes)\n",
+ "stderr_norm": "",
+ "stdout_norm_sha256": "1b34d8f18d5d63804e6f36345528767f8f7d2f476bb596241325e356e317a7a9",
+ "stderr_norm_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+ "swc_entries": [
+  {
+   "name": "catalog.xml",
+   "size": 1924
+  },
+  {
+   "name": "library.swf",
+   "size": 1444
+  }
+ ],
+ "swc_bytes": 2334,
+ "catalog_sha256": "7bb0bde6d50e320a427c16aeab20c888690b2f27706b96fcf0cfd720e9176156",
+ "swc_volatile": true,
+ "bless_runs": 3,
+ "coverage_new_lines": 8,
+ "coverage_new_branches": 3,
+ "forced_diagnostic": false
+}

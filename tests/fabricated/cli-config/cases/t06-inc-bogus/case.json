@@ -1,0 +1,9 @@
+{
+ "id": "t06-inc-bogus",
+ "main": "Hello.as",
+ "extra_args": [
+  "-compiler.incremental=true"
+ ],
+ "note": "incremental with a corrupt cache",
+ "bare": false
+}

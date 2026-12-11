@@ -1,0 +1,10 @@
+{
+ "id": "h23-licenses-file",
+ "main": "Hello.as",
+ "extra_args": [
+  "-licenses.license=prod,SN1",
+  "-licenses.license=dev,SN2"
+ ],
+ "note": "license list append",
+ "bare": false
+}

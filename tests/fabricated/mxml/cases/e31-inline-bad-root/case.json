@@ -1,0 +1,6 @@
+{
+ "id": "e31-inline-bad-root",
+ "main": "Main.mxml",
+ "extra_args": [],
+ "note": "inline component with two roots"
+}

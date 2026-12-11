@@ -1,0 +1,9 @@
+{
+ "id": "r12-projector-file",
+ "main": "Hello.as",
+ "extra_args": [
+  "-projector=Hello.as"
+ ],
+ "note": "projector file set",
+ "bare": false
+}

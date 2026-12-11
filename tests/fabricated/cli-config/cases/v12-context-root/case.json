@@ -1,0 +1,9 @@
+{
+ "id": "v12-context-root",
+ "main": "Hello.as",
+ "extra_args": [
+  "-compiler.context-root=/app"
+ ],
+ "note": "",
+ "bare": false
+}

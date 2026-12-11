@@ -1,0 +1,7 @@
+{
+ "id": "mu-as-include-missing",
+ "main": "MuAsIncludeMissing.as",
+ "extra_args": [],
+ "aim": "missing include file: file-resolution diagnostic",
+ "seed": "inline-A1"
+}

@@ -1,0 +1,11 @@
+{
+ "id": "p40-help-aliases-debug",
+ "main": null,
+ "extra_args": [
+  "-help",
+  "aliases",
+  "debug"
+ ],
+ "note": "alias-sorted debug help",
+ "bare": true
+}

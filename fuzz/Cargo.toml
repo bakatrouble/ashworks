@@ -1,0 +1,28 @@
+[package]
+name = "flex-sdk-rs-fuzz"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[workspace] # standalone: never part of the parent virtual workspace
+
+[dependencies]
+libfuzzer-sys = "0.4"
+# Wired when the scanner APIs land (both crates are workspace members):
+# flex-mxml = { path = "../crates/flex-mxml" }
+# asc-frontend = { path = "../crates/asc-frontend" }
+
+[[bin]]
+name = "fuzz_mxml_scan"
+path = "fuzz_targets/fuzz_mxml_scan.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "fuzz_asc_scan"
+path = "fuzz_targets/fuzz_asc_scan.rs"
+test = false
+doc = false

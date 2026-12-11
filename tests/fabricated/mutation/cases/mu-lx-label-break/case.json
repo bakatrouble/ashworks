@@ -1,0 +1,7 @@
+{
+ "id": "mu-lx-label-break",
+ "main": "MuLxLabelBreak.as",
+ "extra_args": [],
+ "aim": "lexer probe 'lbl: for (;;) { break lbl; }'",
+ "seed": "lex-tmpl"
+}

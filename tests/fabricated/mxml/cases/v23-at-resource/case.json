@@ -1,0 +1,11 @@
+{
+ "id": "v23-at-resource",
+ "main": "Main.mxml",
+ "extra_args": [
+  "-locale",
+  "en_US",
+  "-source-path",
+  "locale/en_US",
+  "--"
+ ]
+}

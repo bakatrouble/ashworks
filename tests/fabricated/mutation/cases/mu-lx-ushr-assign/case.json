@@ -1,0 +1,7 @@
+{
+ "id": "mu-lx-ushr-assign",
+ "main": "MuLxUshrAssign.as",
+ "extra_args": [],
+ "aim": "lexer probe 'var v:int = 8 >>>= 1;'",
+ "seed": "lex-tmpl"
+}

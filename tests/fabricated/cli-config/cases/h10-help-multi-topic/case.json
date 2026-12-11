@@ -1,0 +1,11 @@
+{
+ "id": "h10-help-multi-topic",
+ "main": null,
+ "extra_args": [
+  "-help",
+  "locale",
+  "warnings"
+ ],
+ "note": "two topics",
+ "bare": true
+}

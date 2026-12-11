@@ -1,0 +1,21 @@
+{
+ "id": "as3-z-noreturn-00",
+ "command": [
+  "mxmlc",
+  "-target-player=10.2",
+  "-use-network=false",
+  "As3znoreturn00.as"
+ ],
+ "exit": 1,
+ "stdout_norm": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n",
+ "stderr_norm": "<WORKDIR>/NoRet300.as(3): col: 56 Error: Function does not return a value.\n\npublic static function noRet300():int { var x:int = 1; }\n                                                       ^\n",
+ "stdout_norm_sha256": "6edd988acc413bf2b1976cdd48b1152a316a3c23197e4596dd1cbae60ea690f1",
+ "stderr_norm_sha256": "23f26e3df7d2964cdfab78fe4b78a59c21bf08588b975622e7870d0a0d41e3d8",
+ "swf_tags": [],
+ "swf_bytes": null,
+ "swf_volatile": false,
+ "link_report_sha256": null,
+ "coverage_new_lines": 1,
+ "coverage_new_branches": 0,
+ "forced_diagnostic": false
+}

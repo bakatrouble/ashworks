@@ -1,0 +1,21 @@
+{
+ "id": "as3-i-iface-missing-00",
+ "command": [
+  "mxmlc",
+  "-target-player=10.2",
+  "-use-network=false",
+  "As3iifacemissing00.as"
+ ],
+ "exit": 1,
+ "stdout_norm": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n",
+ "stderr_norm": "<WORKDIR>/C100.as(2): col: 14 Error: Interface method b in namespace I100 not implemented by class C100.\n\npublic class C100 implements I100 {\n             ^\n",
+ "stdout_norm_sha256": "6edd988acc413bf2b1976cdd48b1152a316a3c23197e4596dd1cbae60ea690f1",
+ "stderr_norm_sha256": "120b6a5eba9f624f9df07e39837e6a4ab6c95083e98d7fa32e7c958eadde0448",
+ "swf_tags": [],
+ "swf_bytes": null,
+ "swf_volatile": false,
+ "link_report_sha256": null,
+ "coverage_new_lines": 7,
+ "coverage_new_branches": 3,
+ "forced_diagnostic": false
+}

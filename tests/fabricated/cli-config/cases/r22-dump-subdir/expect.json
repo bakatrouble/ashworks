@@ -1,0 +1,13 @@
+{
+ "command": [
+  "mxmlc",
+  "-dump-config=sub/dump.xml",
+  "Hello.as"
+ ],
+ "exit": 1,
+ "stdout": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\nWriting configuration dump to sub/dump.xml\nApache Flex Compiler (mxmlc)\nVersion 4.16.1 build 20171115\nCopyright 2017 The Apache Software Foundation.\n",
+ "stderr": "Error: unable to open 'sub/dump.xml'\n\nUse 'mxmlc -help' for information about using the command line.\n",
+ "swf_tags": [],
+ "link_report_sha256": "NONE",
+ "dump_sha256": "NONE"
+}

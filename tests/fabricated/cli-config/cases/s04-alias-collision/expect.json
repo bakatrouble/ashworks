@@ -1,0 +1,57 @@
+{
+ "command": [
+  "mxmlc",
+  "-link-report=link-report.xml",
+  "-output=output.swf",
+  "-includes=rcls.A",
+  "-includes=rcls.B",
+  "UseBoth.as"
+ ],
+ "exit": 0,
+ "stdout": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n<WORKDIR>/output.swf (SIZE bytes)\n",
+ "stderr": "Warning: A mapping for 'rcls.A' to the remote class alias 'DupAlias' was found while processing class 'rcls.B'. Flex now generates code to check if an alias has already been registered. When deserializing remote data an alias can only map to a single class.\n",
+ "swf_tags": [
+  [
+   "FileAttributes69",
+   4
+  ],
+  [
+   "Metadata",
+   488
+  ],
+  [
+   "ScriptLimits",
+   4
+  ],
+  [
+   "SetBackgroundColor",
+   3
+  ],
+  [
+   "ProductInfo",
+   26
+  ],
+  [
+   "FrameLabel",
+   8
+  ],
+  [
+   "DoABC",
+   371
+  ],
+  [
+   "SymbolClass",
+   12
+  ],
+  [
+   "ShowFrame",
+   0
+  ],
+  [
+   "End",
+   0
+  ]
+ ],
+ "link_report_sha256": "b44cf57f3c395e785f48fff882a997e72154e3f9572a77b025b59bd131a52c65",
+ "dump_sha256": "NONE"
+}

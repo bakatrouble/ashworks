@@ -1,0 +1,12 @@
+{
+ "command": [
+  "mxmlc",
+  "-version"
+ ],
+ "exit": 0,
+ "stdout": "Version 4.16.1 build 20171115\n",
+ "stderr": "",
+ "swf_tags": [],
+ "link_report_sha256": "NONE",
+ "dump_sha256": "NONE"
+}

@@ -1,0 +1,7 @@
+{
+ "id": "mu-as-badesc-utrunc",
+ "main": "MuAsBadescUtrunc.as",
+ "extra_args": [],
+ "aim": "bad string escape '\\\\u00e': lexer escape error",
+ "seed": "inline-A1"
+}

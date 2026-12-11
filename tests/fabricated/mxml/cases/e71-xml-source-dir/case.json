@@ -1,0 +1,6 @@
+{
+ "id": "e71-xml-source-dir",
+ "main": "Main.mxml",
+ "extra_args": [],
+ "note": "external XML source is a directory"
+}

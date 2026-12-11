@@ -1,0 +1,6 @@
+{
+ "id": "e35-empty-handler",
+ "main": "Main.mxml",
+ "extra_args": [],
+ "note": "EventHandlerEmpty warning"
+}

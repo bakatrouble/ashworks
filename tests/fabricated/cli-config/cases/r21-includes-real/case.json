@@ -1,0 +1,9 @@
+{
+ "id": "r21-includes-real",
+ "main": "Hello.as",
+ "extra_args": [
+  "-includes=mx.controls.Button"
+ ],
+ "note": "include of a framework class",
+ "bare": false
+}

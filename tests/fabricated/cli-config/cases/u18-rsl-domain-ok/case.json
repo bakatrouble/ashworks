@@ -1,0 +1,10 @@
+{
+ "id": "u18-rsl-domain-ok",
+ "main": "Hello.as",
+ "extra_args": [
+  "-rsl-domain=minlib.swc,current",
+  "-runtime-shared-library-path=minlib.swc,http://e.com/m.swf"
+ ],
+ "note": "valid application domain",
+ "bare": false
+}

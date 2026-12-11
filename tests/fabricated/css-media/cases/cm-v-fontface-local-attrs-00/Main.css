@@ -1,0 +1,7 @@
+@font-face {
+  src: local("Arial");
+  fontFamily: "LocW";
+  fontWeight: bold;
+  fontStyle: italic;
+}
+global { color: red; }

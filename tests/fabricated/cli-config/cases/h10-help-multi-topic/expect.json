@@ -1,0 +1,14 @@
+{
+ "command": [
+  "mxmlc",
+  "-help",
+  "locale",
+  "warnings"
+ ],
+ "exit": 0,
+ "stdout": "Apache Flex Compiler (mxmlc)\nVersion 4.16.1 build 20171115\nCopyright 2017 The Apache Software Foundation.\n\n\n-compiler.locale [locale-element] [...]\n    alias -locale\n    specifies the locale for internationalization (repeatable)\n-compiler.report-invalid-styles-as-warnings\n    alias -report-invalid-styles-as-warnings\n    enables reporting of invalid styles as warnings\n-compiler.show-actionscript-warnings\n    alias -show-actionscript-warnings\n    runs the AS3 compiler in a mode that detects legal but potentially\n    incorrect code\n-compiler.show-binding-warnings\n    alias -show-binding-warnings\n    toggle whether warnings generated from data binding code are\n    displayed\n-compiler.show-invalid-css-property-warnings\n    alias -show-invalid-css-property-warnings\n    toggle whether invalid css property warnings are reported\n-compiler.show-shadowed-device-font-warnings\n    alias -show-shadowed-device-font-warnings\n    toggles whether warnings are displayed when an embedded font name\n    shadows a device font name\n-compiler.show-unused-type-selector-warnings\n    alias -show-unused-type-selector-warnings\n    toggle whether warnings generated from unused CSS type selectors are\n    displayed\n-tools-locale <string>\n    specifies the locale used by the compiler when reporting errors and\n    warnings.\n-warnings\n    toggle the display of warnings\n",
+ "stderr": "",
+ "swf_tags": [],
+ "link_report_sha256": "NONE",
+ "dump_sha256": "NONE"
+}

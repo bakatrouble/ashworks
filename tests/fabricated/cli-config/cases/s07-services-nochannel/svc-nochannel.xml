@@ -1,0 +1,10 @@
+<?xml version="1.0"?>
+<services-config>
+  <services>
+    <service id="remoting-service" class="flex.messaging.services.RemotingService">
+      <destination id="MyDest">
+        <properties><source>MyClass</source></properties>
+      </destination>
+    </service>
+  </services>
+</services-config>

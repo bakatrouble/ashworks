@@ -1,0 +1,12 @@
+{
+ "id": "h21-warnings-off-hides",
+ "main": "Hello.as",
+ "extra_args": [
+  "-warnings=false",
+  "-as3=false",
+  "-es=true",
+  "-strict=true"
+ ],
+ "note": "master switch hides the es/strict warning",
+ "bare": false
+}

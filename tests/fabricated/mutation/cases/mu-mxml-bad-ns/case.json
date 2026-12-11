@@ -1,0 +1,7 @@
+{
+ "id": "mu-mxml-bad-ns",
+ "main": "Main.mxml",
+ "extra_args": [],
+ "aim": "bad MXML namespace URI: ns error",
+ "seed": "inline-M1"
+}

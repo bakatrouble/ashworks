@@ -1,0 +1,25 @@
+{
+  "name": "basic-loader",
+  "tier": 0,
+  "kind": "as",
+  "src": "frameworks/tests/basicTests/basicLoader.as",
+  "src_sha256": "35e70d55db4cade7f79c0c7687e8526c42d3462cdaecd59674a29f5109184716",
+  "src_bytes": 1996,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "045d698cae5a52172ccf0b8e6b49a5832be8d350eedea3e894806c9c6c9a74dd",
+  "swf_bytes": 961,
+  "swf_uncompressed_bytes": 1378,
+  "swf_masked_sha256": "7d73ab0bc9af53bf82f3f42ddffa47fa2c0b23fc71d50ea360db874c4b3e7e28",
+  "swf_volatile_windows": [
+    [
+      521,
+      5
+    ]
+  ],
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

@@ -1,0 +1,49 @@
+{
+ "command": [
+  "mxmlc",
+  "-link-report=link-report.xml",
+  "-output=output.swf",
+  "-load-config=minifull.xml",
+  "Hello.as"
+ ],
+ "exit": 0,
+ "stdout": "Loading configuration file <WORKDIR>/minifull.xml\n<WORKDIR>/output.swf (SIZE bytes)\n",
+ "stderr": "",
+ "swf_tags": [
+  [
+   "FileAttributes69"
+  ],
+  [
+   "EnableDebugger2b"
+  ],
+  [
+   "EnableDebugger2"
+  ],
+  [
+   "ScriptLimits"
+  ],
+  [
+   "SetBackgroundColor"
+  ],
+  [
+   "ProductInfo"
+  ],
+  [
+   "FrameLabel"
+  ],
+  [
+   "DoABC"
+  ],
+  [
+   "SymbolClass"
+  ],
+  [
+   "ShowFrame"
+  ],
+  [
+   "End"
+  ]
+ ],
+ "link_report_sha256": "463cd6716717b50d78f393dc8794cf6c9816211b52de0eb9ef9f3cf5da0d5456",
+ "dump_sha256": "NONE"
+}

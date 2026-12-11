@@ -1,0 +1,178 @@
+{
+ "id": "cm-v-fxg-09",
+ "command": [
+  "mxmlc",
+  "-source-path=.",
+  "Main.mxml"
+ ],
+ "exit": 0,
+ "stdout_norm": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n<WORKDIR>/output.swf (SIZE bytes)\n",
+ "stderr_norm": "",
+ "stdout_norm_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+ "stderr_norm_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+ "swf_tags": [
+  [
+   "FileAttributes",
+   4
+  ],
+  [
+   "EnableDebugger",
+   488
+  ],
+  [
+   "Tag65",
+   4
+  ],
+  [
+   "SetBackgroundColor",
+   3
+  ],
+  [
+   "Tag41",
+   26
+  ],
+  [
+   "FrameLabel",
+   32
+  ],
+  [
+   "DoABC",
+   84319
+  ],
+  [
+   "DebugID",
+   36
+  ],
+  [
+   "ShowFrame",
+   0
+  ],
+  [
+   "FrameLabel",
+   5
+  ],
+  [
+   "DefineShape4",
+   41
+  ],
+  [
+   "DefineSprite",
+   22
+  ],
+  [
+   "DefineShape4",
+   99
+  ],
+  [
+   "DefineSprite",
+   24
+  ],
+  [
+   "DefineSprite",
+   22
+  ],
+  [
+   "DefineShape4",
+   66
+  ],
+  [
+   "DefineSprite",
+   24
+  ],
+  [
+   "DefineSprite",
+   22
+  ],
+  [
+   "DefineShape4",
+   84
+  ],
+  [
+   "DefineSprite",
+   24
+  ],
+  [
+   "DefineSprite",
+   22
+  ],
+  [
+   "DefineShape4",
+   62
+  ],
+  [
+   "DefineSprite",
+   23
+  ],
+  [
+   "DefineSprite",
+   22
+  ],
+  [
+   "DefineSprite",
+   70
+  ],
+  [
+   "DefineBinaryData",
+   1276
+  ],
+  [
+   "DefineBinaryData",
+   2292
+  ],
+  [
+   "DefineBinaryData",
+   1914
+  ],
+  [
+   "DefineBinaryData",
+   1068
+  ],
+  [
+   "DefineBinaryData",
+   618
+  ],
+  [
+   "DefineBinaryData",
+   1266
+  ],
+  [
+   "DefineBinaryData",
+   2262
+  ],
+  [
+   "DefineBinaryData",
+   1138
+  ],
+  [
+   "DefineBinaryData",
+   618
+  ],
+  [
+   "ExportAssets",
+   553
+  ],
+  [
+   "DoABC",
+   455585
+  ],
+  [
+   "DebugID",
+   596
+  ],
+  [
+   "ShowFrame",
+   0
+  ],
+  [
+   "End",
+   0
+  ]
+ ],
+ "swf_bytes": 263190,
+ "link_report_sha256": "d1c92af6b2cbe3fed7f12aee727144f8f77195eb50f18e65ffdc2a9ad0d9f368",
+ "swf_volatile": true,
+ "bless_runs": 3,
+ "coverage_new_lines": 92,
+ "coverage_new_branches": 21,
+ "forced_diagnostic": false
+}

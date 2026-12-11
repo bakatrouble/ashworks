@@ -1,0 +1,9 @@
+{
+ "id": "x27-missing-target",
+ "main": "Hello.as",
+ "extra_args": [
+  "NoSuch.as"
+ ],
+ "note": "target not on disk",
+ "bare": false
+}

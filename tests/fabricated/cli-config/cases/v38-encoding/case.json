@@ -1,0 +1,9 @@
+{
+ "id": "v38-encoding",
+ "main": "Hello.as",
+ "extra_args": [
+  "-compiler.actionscript-file-encoding=UTF-8"
+ ],
+ "note": "",
+ "bare": false
+}

@@ -1,0 +1,10 @@
+{
+ "id": "u10-locale-space",
+ "main": "Hello.as",
+ "extra_args": [
+  "-compiler.locale",
+  "en_US"
+ ],
+ "note": "greedy list with no terminator",
+ "bare": true
+}

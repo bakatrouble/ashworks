@@ -1,0 +1,122 @@
+{
+ "flex_version": "Version 4.16.1 build 20171115",
+ "libs": {
+  "libA": {
+   "argv": [
+    "-include-classes=com.acme.Foo,com.acme.Bar",
+    "-output=libA.swc"
+   ],
+   "note": "two classes, one uses the other",
+   "bytes": 2162
+  },
+  "libB": {
+   "argv": [
+    "-compiler.external-library-path+=/home/user/dev/flex-sdk-rs/tests/fabricated/link-swc/assets/libA.swc",
+    "-include-classes=com.beta.Baz",
+    "-output=libB.swc"
+   ],
+   "note": "Baz imports Foo; compiled with libA external (append form keeps playerglobal)",
+   "bytes": 1993
+  },
+  "libDup1": {
+   "argv": [
+    "-include-classes=com.d.Dup",
+    "-output=libDup1.swc"
+   ],
+   "note": "Dup variant A (var a)",
+   "bytes": 1884
+  },
+  "libDup2": {
+   "argv": [
+    "-include-classes=com.d.Dup",
+    "-output=libDup2.swc"
+   ],
+   "note": "Dup variant B (var b + extra); same def id as libDup1",
+   "bytes": 1929
+  },
+  "libCirc1stub": {
+   "argv": [
+    "-include-classes=com.c.One",
+    "-output=libCirc1stub.swc"
+   ],
+   "note": "bootstrap stub: One compiled against stub Two (not shipped)",
+   "bytes": 2117
+  },
+  "libCirc2": {
+   "argv": [
+    "-compiler.external-library-path+=/home/user/dev/flex-sdk-rs/tests/fabricated/link-swc/assets/libCirc1stub.swc",
+    "-include-classes=com.c.Two",
+    "-output=libCirc2.swc"
+   ],
+   "note": "real Two compiled against stub One",
+   "bytes": 1943
+  },
+  "libCirc1": {
+   "argv": [
+    "-compiler.external-library-path+=/home/user/dev/flex-sdk-rs/tests/fabricated/link-swc/assets/libCirc2.swc",
+    "-include-classes=com.c.One",
+    "-output=libCirc1.swc"
+   ],
+   "note": "real One compiled against real Two (circular pair)",
+   "bytes": 1461
+  },
+  "libRsl": {
+   "argv": [
+    "-include-classes=com.rsl.Widget",
+    "-output=libRsl.swc"
+   ],
+   "note": "RSL fixture with digest (default compute-digest=true)",
+   "bytes": 1933
+  },
+  "libRslNodigest": {
+   "argv": [
+    "-include-classes=com.rsl.Widget",
+    "-compute-digest=false",
+    "-output=libRslNodigest.swc"
+   ],
+   "note": "RSL fixture without digest element",
+   "bytes": 1860
+  },
+  "libNs": {
+   "argv": [
+    "-compiler.namespaces.namespace+=http://acme.example.com/ns,ns-manifest.xml",
+    "-include-namespaces+=http://acme.example.com/ns",
+    "-output=libNs.swc"
+   ],
+   "note": "namespace manifest fixture",
+   "bytes": 2002
+  },
+  "libFile": {
+   "argv": [
+    "-include-classes=com.acme.Foo",
+    "-include-file=GREETING,data/greeting.txt",
+    "-include-stylesheet=EXTRA,extra.css",
+    "-output=libFile.swc"
+   ],
+   "note": "include-file + include-stylesheet fixture",
+   "bytes": 2469
+  },
+  "libDir": {
+   "argv": [
+    "-directory=true",
+    "-include-sources=com",
+    "-output=libDirOut"
+   ],
+   "note": "directory-mode SWC (output is an expanded directory, not a .swc)",
+   "entries": [
+    "catalog.xml",
+    "library.swf"
+   ]
+  },
+  "libHiMin": {
+   "argv": [
+    "-source-path=.",
+    "-include-classes=com.acme.Foo",
+    "-compiler.minimum-supported-version=4.0.0",
+    "-output=libHiMin.swc"
+   ],
+   "note": "Foo with minimumSupportedVersion 4.0.0 (dependency-compat probe)",
+   "bytes": 1963
+  }
+ }
+}

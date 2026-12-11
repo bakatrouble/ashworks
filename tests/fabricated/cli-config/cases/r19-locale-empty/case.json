@@ -1,0 +1,9 @@
+{
+ "id": "r19-locale-empty",
+ "main": "Hello.as",
+ "extra_args": [
+  "-locale="
+ ],
+ "note": "empty locale list",
+ "bare": false
+}

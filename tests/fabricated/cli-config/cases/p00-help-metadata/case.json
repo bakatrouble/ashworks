@@ -1,0 +1,10 @@
+{
+ "id": "p00-help-metadata",
+ "main": null,
+ "extra_args": [
+  "-help",
+  "metadata"
+ ],
+ "note": "help for metadata",
+ "bare": true
+}

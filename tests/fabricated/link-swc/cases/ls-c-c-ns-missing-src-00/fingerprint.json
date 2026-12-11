@@ -1,0 +1,23 @@
+{
+ "id": "ls-c-c-ns-missing-src-00",
+ "command": [
+  "compc",
+  "-source-path=.",
+  "-compiler.namespaces.namespace+=http://x.example.com/ns,ns-manifest.xml",
+  "-include-namespaces+=http://x.example.com/ns",
+  "-output=out.swc"
+ ],
+ "exit": 1,
+ "stdout_norm": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n",
+ "stderr_norm": "Error: could not find source for class com.nope:Missing in namespace http://x.example.com/ns.\n",
+ "stdout_norm_sha256": "6edd988acc413bf2b1976cdd48b1152a316a3c23197e4596dd1cbae60ea690f1",
+ "stderr_norm_sha256": "8c78b7635cb2e398c1a70349a7ad71d2fc91d3da8056fa853b78ca2b0b1533b2",
+ "swc_entries": [],
+ "swc_bytes": null,
+ "catalog_sha256": null,
+ "swc_volatile": false,
+ "bless_runs": 3,
+ "coverage_new_lines": 13,
+ "coverage_new_branches": 1,
+ "forced_diagnostic": false
+}

@@ -1,0 +1,9 @@
+{
+ "id": "t30-token-novalue",
+ "main": "Hello.as",
+ "extra_args": [
+  "+justatoken"
+ ],
+ "note": "plus-token without a value",
+ "bare": true
+}

@@ -1,0 +1,18 @@
+{
+ "id": "mu-as-bom2",
+ "command": [
+  "mxmlc",
+  "MuAsBom2.as"
+ ],
+ "exit": 1,
+ "stdout_norm": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n",
+ "stderr_norm": "<WORKDIR>/MuAsBom2.as: Error: A file found in a source-path 'MuAsBom2' must have the same name as the class definition inside the file 'CLASS'.\n",
+ "stdout_norm_sha256": "6edd988acc413bf2b1976cdd48b1152a316a3c23197e4596dd1cbae60ea690f1",
+ "stderr_norm_sha256": "52eea3483c1da122cee62cc40303c5b556628bf96ba1296491f35765f259b4ae",
+ "swf_tags": [],
+ "link_report_sha256": "NONE",
+ "coverage_new_lines": 1,
+ "coverage_new_branches": 0,
+ "aim": "double UTF-8 BOM: repeated-BOM path",
+ "seed": "inline-A1"
+}

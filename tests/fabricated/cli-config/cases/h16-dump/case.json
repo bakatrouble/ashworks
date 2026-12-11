@@ -1,0 +1,9 @@
+{
+ "id": "h16-dump",
+ "main": "Hello.as",
+ "extra_args": [
+  "-dump-config=dump.xml"
+ ],
+ "note": "config dump",
+ "bare": false
+}

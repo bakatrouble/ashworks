@@ -1,0 +1,1 @@
+<Graphic xmlns="http://ns.adobe.com/fxg/2008" version="2.0" viewWidth="100" viewHeight="100"><BitmapImage source="@Embed('a.png')" x="10" y="10" width="20" height="20"/></Graphic>

@@ -1,0 +1,9 @@
+{
+ "id": "t09-isolate-on",
+ "main": "Hello.as",
+ "extra_args": [
+  "-compiler.isolate-styles=true"
+ ],
+ "note": "",
+ "bare": false
+}

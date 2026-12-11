@@ -1,0 +1,9 @@
+{
+ "id": "v39-min-version",
+ "main": "Hello.as",
+ "extra_args": [
+  "-compiler.minimum-supported-version=3.0.0"
+ ],
+ "note": "",
+ "bare": false
+}

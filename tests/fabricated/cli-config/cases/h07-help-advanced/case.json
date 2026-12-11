@@ -1,0 +1,11 @@
+{
+ "id": "h07-help-advanced",
+ "main": null,
+ "extra_args": [
+  "-help",
+  "advanced",
+  "aliases"
+ ],
+ "note": "advanced sorted by alias",
+ "bare": true
+}

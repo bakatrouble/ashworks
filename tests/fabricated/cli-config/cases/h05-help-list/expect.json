@@ -1,0 +1,13 @@
+{
+ "command": [
+  "mxmlc",
+  "-help",
+  "list"
+ ],
+ "exit": 0,
+ "stdout": "Apache Flex Compiler (mxmlc)\nVersion 4.16.1 build 20171115\nCopyright 2017 The Apache Software Foundation.\n\n\n-benchmark\n-broker-local-connection\n-broker-product-manager\n-compiler.accessible\n-compiler.actionscript-file-encoding <string>\n-compiler.advanced-telemetry\n-compiler.compress\n-compiler.context-root <context-path>\n-compiler.debug\n-compiler.enable-runtime-design-layers\n-compiler.extensions.extension [extension] [parameters] [...]\n-compiler.external-library-path [path-element] [...]\n-compiler.fonts.advanced-anti-aliasing\n-compiler.fonts.flash-type\n-compiler.fonts.max-glyphs-per-face <string>\n-compiler.include-libraries [library] [...]\n-compiler.incremental\n-compiler.library-path [path-element] [...]\n-compiler.locale [locale-element] [...]\n-compiler.minimum-supported-version <string>\n-compiler.mobile\n-compiler.mxml.compatibility-version <version>\n-compiler.mxml.minimum-supported-version <string>\n-compiler.namespaces.namespace [uri] [manifest] [...]\n-compiler.omit-trace-statements\n-compiler.optimize\n-compiler.preloader <string>\n-compiler.report-invalid-styles-as-warnings\n-compiler.services <filename>\n-compiler.show-actionscript-warnings\n-compiler.show-binding-warnings\n-compiler.show-invalid-css-property-warnings\n-compiler.show-shadowed-device-font-warnings\n-compiler.show-unused-type-selector-warnings\n-compiler.source-path [path-element] [...]\n-compiler.strict\n-compiler.theme [filename] [...]\n-compiler.use-resource-bundle-metadata\n-compiler.verbose-stacktraces\n-framework <string>\n-help [keyword] [...]\n-include-resource-bundles [bundle] [...]\n-licenses.license <product> <serial-number>\n-load-config <filename>\n-metadata.contributor <name>\n-metadata.creator <name>\n-metadata.date <text>\n-metadata.description <text>\n-metadata.language <code>\n-metadata.localized-description <text> <lang>\n-metadata.localized-title <title> <lang>\n-metadata.publisher <name>\n-metadata.title <text>\n-output <filename>\n-runtime-shared-libraries [url] [...]\n-runtime-shared-library-path [path-element] [rsl-url] [policy-file-url] [rsl-url] [policy-file-url]\n-static-link-runtime-shared-libraries\n-swf-version <int>\n-target-player <version>\n-tools-locale <string>\n-use-direct-blit\n-use-gpu\n-use-network\n-version\n-warnings\n",
+ "stderr": "",
+ "swf_tags": [],
+ "link_report_sha256": "NONE",
+ "dump_sha256": "NONE"
+}

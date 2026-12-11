@@ -1,0 +1,11 @@
+{
+ "id": "v49-define-multi",
+ "main": "Hello.as",
+ "extra_args": [
+  "-define=CONFIG::a,1",
+  "-define=CONFIG::b,'x'",
+  "-define=CONFIG::c,false"
+ ],
+ "note": "",
+ "bare": false
+}

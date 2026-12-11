@@ -1,0 +1,10 @@
+{
+ "id": "p07-help-rsl",
+ "main": null,
+ "extra_args": [
+  "-help",
+  "rsl"
+ ],
+ "note": "help for rsl",
+ "bare": true
+}

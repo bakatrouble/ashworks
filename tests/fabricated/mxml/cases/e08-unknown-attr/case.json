@@ -1,0 +1,6 @@
+{
+ "id": "e08-unknown-attr",
+ "main": "Main.mxml",
+ "extra_args": [],
+ "note": "unreachable/unknown property"
+}

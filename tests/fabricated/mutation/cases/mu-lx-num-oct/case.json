@@ -1,0 +1,7 @@
+{
+ "id": "mu-lx-num-oct",
+ "main": "MuLxNumOct.as",
+ "extra_args": [],
+ "aim": "lexer probe 'var v:* = 0999;'",
+ "seed": "lex-tmpl"
+}

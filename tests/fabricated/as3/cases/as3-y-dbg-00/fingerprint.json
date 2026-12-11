@@ -1,0 +1,75 @@
+{
+ "id": "as3-y-dbg-00",
+ "command": [
+  "mxmlc",
+  "-target-player=10.2",
+  "-use-network=false",
+  "-debug=true",
+  "As3ydbg00.as"
+ ],
+ "exit": 0,
+ "stdout_norm": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n<WORKDIR>/output.swf (SIZE bytes)\n",
+ "stderr_norm": "",
+ "stdout_norm_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+ "stderr_norm_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+ "swf_tags": [
+  [
+   "FileAttributes",
+   4
+  ],
+  [
+   "EnableDebugger",
+   488
+  ],
+  [
+   "Tag64",
+   14
+  ],
+  [
+   "Tag63",
+   16
+  ],
+  [
+   "Tag65",
+   4
+  ],
+  [
+   "SetBackgroundColor",
+   3
+  ],
+  [
+   "Tag41",
+   26
+  ],
+  [
+   "FrameLabel",
+   10
+  ],
+  [
+   "DoABC",
+   528
+  ],
+  [
+   "DoABC",
+   619
+  ],
+  [
+   "DebugID",
+   14
+  ],
+  [
+   "ShowFrame",
+   0
+  ],
+  [
+   "End",
+   0
+  ]
+ ],
+ "swf_bytes": 1143,
+ "swf_volatile": true,
+ "link_report_sha256": "c0f31b67a112e2bc5ba17a703d674cf3cfa478f9679d20aa87923142e6c67a08",
+ "coverage_new_lines": 58,
+ "coverage_new_branches": 11,
+ "forced_diagnostic": false
+}

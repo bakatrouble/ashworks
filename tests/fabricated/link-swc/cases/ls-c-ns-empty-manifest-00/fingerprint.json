@@ -1,0 +1,23 @@
+{
+ "id": "ls-c-ns-empty-manifest-00",
+ "command": [
+  "compc",
+  "-source-path=.",
+  "-compiler.namespaces.namespace+=http://acme.example.com/ns,ns-manifest.xml",
+  "-include-namespaces+=http://acme.example.com/ns",
+  "-output=out.swc"
+ ],
+ "exit": 1,
+ "stdout_norm": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\nApache Flex compc (Component Compiler)\nVersion 4.16.1 build 20171115\nCopyright 2017 The Apache Software Foundation.\n",
+ "stderr_norm": "Error: unknown namespace 'http://acme.example.com/ns'\n\nUse 'compc -help' for information about using the command line.\n",
+ "stdout_norm_sha256": "1f7ec600d3dc5b27fd42301414bde320a7d9d033b02795556e36b1d24ef44e35",
+ "stderr_norm_sha256": "afbaa1a6de85297f9e4afce8afd517b25c4768d8eac5aac4b66c87a5c12864a2",
+ "swc_entries": [],
+ "swc_bytes": null,
+ "catalog_sha256": null,
+ "swc_volatile": false,
+ "bless_runs": 3,
+ "coverage_new_lines": 1,
+ "coverage_new_branches": 0,
+ "forced_diagnostic": false
+}

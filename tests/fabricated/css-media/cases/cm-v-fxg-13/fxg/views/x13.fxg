@@ -1,0 +1,1 @@
+<Graphic xmlns="http://ns.adobe.com/fxg/2008" version="2.0" viewWidth="100" viewHeight="100"><Group><filters><GlowFilter color="#FFFF00" alpha="0.8" blurX="4" blurY="4"/></filters><Ellipse x="50" y="10" width="40" height="30"><fill><SolidColor color="#00CC00"/></fill></Ellipse></Group></Graphic>

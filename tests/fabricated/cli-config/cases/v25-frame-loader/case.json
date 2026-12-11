@@ -1,0 +1,9 @@
+{
+ "id": "v25-frame-loader",
+ "main": "Hello.as",
+ "extra_args": [
+  "-generate-frame-loader=false"
+ ],
+ "note": "",
+ "bare": false
+}

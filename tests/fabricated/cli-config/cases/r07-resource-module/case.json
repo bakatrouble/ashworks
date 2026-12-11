@@ -1,0 +1,12 @@
+{
+ "id": "r07-resource-module",
+ "main": null,
+ "extra_args": [
+  "-include-resource-bundles=collections",
+  "-locale=en_US",
+  "-output=output.swf"
+ ],
+ "note": "resource module, no target (random class names: names-only tags)",
+ "bare": true,
+ "tags": "names"
+}

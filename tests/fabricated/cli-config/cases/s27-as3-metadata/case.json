@@ -1,0 +1,9 @@
+{
+ "id": "s27-as3-metadata",
+ "main": "Hello.as",
+ "extra_args": [
+  "-compiler.keep-as3-metadata=Bindable,RemoteClass"
+ ],
+ "note": "",
+ "bare": false
+}

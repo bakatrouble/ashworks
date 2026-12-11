@@ -1,0 +1,10 @@
+{
+ "id": "q03-flexinit-meta",
+ "main": "MetaApp.mxml",
+ "extra_args": [
+  "-compiler.services=svc-ok.xml",
+  "-compiler.keep-as3-metadata=Bindable"
+ ],
+ "note": "MXML metadata merged with kept as3 metadata",
+ "bare": false
+}

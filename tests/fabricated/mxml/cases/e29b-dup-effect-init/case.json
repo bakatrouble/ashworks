@@ -1,0 +1,6 @@
+{
+ "id": "e29b-dup-effect-init",
+ "main": "Main.mxml",
+ "extra_args": [],
+ "note": "MultipleEffectInitializerError"
+}

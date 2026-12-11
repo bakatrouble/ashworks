@@ -1,0 +1,20 @@
+{
+ "id": "ls-i-mx-style-bad-00",
+ "command": [
+  "mxmlc",
+  "App.mxml"
+ ],
+ "exit": 1,
+ "stdout_norm": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n",
+ "stderr_norm": "<WORKDIR>/App.mxml(6): Error: Invalid background color: \"notacolor\"\n\n    .myRoot { backgroundColor: notacolor; }\n",
+ "stdout_norm_sha256": "6edd988acc413bf2b1976cdd48b1152a316a3c23197e4596dd1cbae60ea690f1",
+ "stderr_norm_sha256": "426c59cfca42b9a224f63e31ea7ace4d76bda06280ea38efa933b7f8b4a7d0b0",
+ "swf_tags": [],
+ "swf_bytes": null,
+ "link_report_sha256": null,
+ "swf_volatile": false,
+ "bless_runs": 3,
+ "coverage_new_lines": 8,
+ "coverage_new_branches": 0,
+ "forced_diagnostic": false
+}

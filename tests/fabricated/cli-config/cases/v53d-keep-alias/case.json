@@ -1,0 +1,10 @@
+{
+ "id": "v53d-keep-alias",
+ "main": "Hello.as",
+ "extra_args": [
+  "-keep=true",
+  "-o=output.swf"
+ ],
+ "note": "keep alias",
+ "bare": true
+}

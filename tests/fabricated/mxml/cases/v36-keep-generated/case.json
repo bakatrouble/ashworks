@@ -1,0 +1,7 @@
+{
+ "id": "v36-keep-generated",
+ "main": "Main.mxml",
+ "extra_args": [
+  "-keep"
+ ]
+}

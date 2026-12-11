@@ -1,0 +1,6 @@
+{
+ "id": "e29-dup-style-init",
+ "main": "Main.mxml",
+ "extra_args": [],
+ "note": "MultipleStyleInitializerError"
+}

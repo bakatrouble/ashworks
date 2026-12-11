@@ -1,0 +1,9 @@
+{
+ "id": "v44-lang-range",
+ "main": "Hello.as",
+ "extra_args": [
+  "-compiler.fonts.languages.language-range=en,US"
+ ],
+ "note": "",
+ "bare": false
+}

@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<services-config>
+  <services>
+    <service id="remoting-service" class="flex.messaging.services.RemotingService">
+      <destination id="MyDest">
+        <channels><channel ref="my-amf"/></channels>
+        <properties><source>MyClass</source></properties>
+      </destination>
+    </service>
+  </services>
+  <channels>
+    <channel-definition id="my-amf" class="mx.messaging.channels.AMFChannel">
+      <endpoint url="http://localhost:8080/messagebroker/amf" class="flex.messaging.endpoints.AMFEndpoint"/>
+    </channel-definition>
+  </channels>
+</services-config>

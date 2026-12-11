@@ -1,0 +1,9 @@
+{
+ "id": "t18-local-fonts-ok",
+ "main": "Hello.as",
+ "extra_args": [
+  "-compiler.fonts.local-font-paths=."
+ ],
+ "note": "",
+ "bare": false
+}

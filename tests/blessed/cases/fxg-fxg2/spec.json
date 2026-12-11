@@ -1,0 +1,21 @@
+{
+  "name": "fxg-fxg2",
+  "tier": 2,
+  "kind": "fxg",
+  "src": "frameworks/tests/basicTests/fxg/views/fxg2.fxg",
+  "src_sha256": "875d1126b75e7ba96df8018ff60d90aa1636ad9396b8bba471fc92c9a3fd3c5d",
+  "src_bytes": 8219,
+  "blessed_exit": 1,
+  "stdout_normalized_sha256": "6edd988acc413bf2b1976cdd48b1152a316a3c23197e4596dd1cbae60ea690f1",
+  "stderr_normalized_sha256": "18671a9af61c3feca234caa359b5af0108365895f08a2fb3b57057139f2dfe39",
+  "link_report_normalized_sha256": null,
+  "swf_bytes": null,
+  "swf_uncompressed_bytes": null,
+  "swf_stable": true,
+  "swf_masked_sha256": null,
+  "swf_volatile_windows": null,
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

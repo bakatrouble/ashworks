@@ -1,0 +1,18 @@
+{
+ "id": "mu-mxml-prolog-only",
+ "command": [
+  "mxmlc",
+  "Main.mxml"
+ ],
+ "exit": 1,
+ "stdout_norm": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n",
+ "stderr_norm": "<WORKDIR>/Main.mxml(2): col: 1 Error: Parse error: '' is not allowed to follow ''.\n\n\n^\n",
+ "stdout_norm_sha256": "6edd988acc413bf2b1976cdd48b1152a316a3c23197e4596dd1cbae60ea690f1",
+ "stderr_norm_sha256": "9376d513c8ac80861ef54f88ea5989731428a34f3a7d2148c795c635df7a646e",
+ "swf_tags": [],
+ "link_report_sha256": "NONE",
+ "coverage_new_lines": 68,
+ "coverage_new_branches": 16,
+ "aim": "MXML prolog-only: degenerate input",
+ "seed": "none"
+}

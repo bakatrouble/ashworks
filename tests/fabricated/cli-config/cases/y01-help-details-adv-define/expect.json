@@ -1,0 +1,15 @@
+{
+ "command": [
+  "mxmlc",
+  "-help",
+  "details",
+  "advanced",
+  "define"
+ ],
+ "exit": 0,
+ "stdout": "Apache Flex Compiler (mxmlc)\nVersion 4.16.1 build 20171115\nCopyright 2017 The Apache Software Foundation.\n\n\n-compiler.defaults-css-url <string>\n    alias -defaults-css-url\n    defines the location of the default style sheet. Setting this option\n    overrides the implicit use of the defaults.css style sheet in the\n    framework.swc file. (advanced)\n-compiler.define <name> <value>\n    alias -define\n    define a global AS3 conditional compilation definition, e.g.\n    -define=CONFIG::debugging,true or -define+=CONFIG::debugging,true (to\n    append to existing definitions in flex-config.xml)  (advanced,\n    repeatable)\n-compiler.warn-bad-undefined-comparison\n    alias -warn-bad-undefined-comparison\n    Illogical comparison with undefined.  Only untyped variables (or\n    variables of type *) can be undefined. (advanced)\n-compiler.warn-boolean-constructor-with-no-args\n    alias -warn-boolean-constructor-with-no-args\n    Boolean() with no arguments returns false in ActionScript 3.0.\n    Boolean() returned undefined in ActionScript 2.0. (advanced)\n-compiler.warn-missing-namespace-decl\n    alias -warn-missing-namespace-decl\n    Missing namespace declaration (e.g. variable is not defined to be\n    public, private, etc.). (advanced)\n",
+ "stderr": "",
+ "swf_tags": [],
+ "link_report_sha256": "NONE",
+ "dump_sha256": "NONE"
+}

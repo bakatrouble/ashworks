@@ -1,0 +1,9 @@
+{
+ "id": "x42-as3-off",
+ "main": "Hello.as",
+ "extra_args": [
+  "-as3=false"
+ ],
+ "note": "both as3 and es false",
+ "bare": false
+}

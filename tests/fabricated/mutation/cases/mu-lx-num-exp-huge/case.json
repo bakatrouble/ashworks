@@ -1,0 +1,7 @@
+{
+ "id": "mu-lx-num-exp-huge",
+ "main": "MuLxNumExpHuge.as",
+ "extra_args": [],
+ "aim": "lexer probe 'var v:Number = 1e999;'",
+ "seed": "lex-tmpl"
+}

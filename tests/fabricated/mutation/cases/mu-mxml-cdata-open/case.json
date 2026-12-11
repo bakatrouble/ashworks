@@ -1,0 +1,7 @@
+{
+ "id": "mu-mxml-cdata-open",
+ "main": "Main.mxml",
+ "extra_args": [],
+ "aim": "nested CDATA open: CDATA recovery",
+ "seed": "inline-M1"
+}

@@ -1,0 +1,10 @@
+{
+ "id": "x49-sigs-abs-dir",
+ "main": "Hello.as",
+ "extra_args": [
+  "-compiler.keep-generated-signatures=true",
+  "-compiler.signature-directory=/tmp/opencode/cli-sigs-x49"
+ ],
+ "note": "absolute signature dir",
+ "bare": false
+}

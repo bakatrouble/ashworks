@@ -1,0 +1,6 @@
+{
+ "id": "e26-embed-missing",
+ "main": "Main.mxml",
+ "extra_args": [],
+ "note": "TypeNotEmbeddable / unable to resolve embed"
+}

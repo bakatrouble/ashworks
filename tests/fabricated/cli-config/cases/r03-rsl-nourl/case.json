@@ -1,0 +1,9 @@
+{
+ "id": "r03-rsl-nourl",
+ "main": "Hello.as",
+ "extra_args": [
+  "-runtime-shared-library-path=minlib.swc"
+ ],
+ "note": "RSL path without its url",
+ "bare": false
+}

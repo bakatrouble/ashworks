@@ -1,0 +1,9 @@
+{
+ "id": "e06-config-empty",
+ "main": "Hello.as",
+ "extra_args": [
+  "-load-config=empty.xml"
+ ],
+ "note": "empty file",
+ "bare": false
+}

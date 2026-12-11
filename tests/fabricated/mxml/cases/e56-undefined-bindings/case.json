@@ -1,0 +1,6 @@
+{
+ "id": "e56-undefined-bindings",
+ "main": "Main.mxml",
+ "extra_args": [],
+ "note": "bindings to undefined identifiers"
+}

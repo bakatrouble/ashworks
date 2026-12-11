@@ -1,0 +1,10 @@
+{
+ "id": "p47-managed",
+ "main": "ManagedBean.as",
+ "extra_args": [
+  "-compiler.services=svc-ok.xml",
+  "-includes=ManagedBean"
+ ],
+ "note": "managed bean against services",
+ "bare": false
+}

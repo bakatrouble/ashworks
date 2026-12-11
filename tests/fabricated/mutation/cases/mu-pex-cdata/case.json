@@ -1,0 +1,7 @@
+{
+ "id": "mu-pex-cdata",
+ "main": "Main.mxml",
+ "extra_args": [],
+ "aim": "CDATA at app level",
+ "seed": "inline-M1"
+}

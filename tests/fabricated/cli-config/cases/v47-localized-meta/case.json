@@ -1,0 +1,10 @@
+{
+ "id": "v47-localized-meta",
+ "main": "Hello.as",
+ "extra_args": [
+  "-metadata.localized-title=Bonjour,fr_FR",
+  "-metadata.localized-description=Une app,fr_FR"
+ ],
+ "note": "",
+ "bare": false
+}

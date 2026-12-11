@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding ="utf-8"?>
+<swc xmlns="http://www.adobe.com/flash/swccatalog/9">
+  <versions>
+    <swc version="1.2" />
+    <flex version="4.16.1" build="20171115" minimumSupportedVersion="3.0.0" />
+  </versions>
+  <features>
+    <feature-script-deps />
+    <feature-files />
+  </features>
+  <libraries>
+    <library path="library.swf">
+      <script name="_e544b690b0fc61ec26d29b3d82291b850664fabc4ac34b865b3c3d0f29f861c0_flash_display_Sprite" mod="1796965453857" signatureChecksum="2164292223" >
+        <def id="_e544b690b0fc61ec26d29b3d82291b850664fabc4ac34b865b3c3d0f29f861c0_flash_display_Sprite" /> 
+        <dep id="flash.system:Security" type="e" /> 
+        <dep id="flash.display:Sprite" type="i" /> 
+        <dep id="AS3" type="n" /> 
+      </script>
+      <script name="com/dir/Helper" mod="1796965453426" signatureChecksum="295903873" >
+        <def id="com.dir:Helper" /> 
+        <dep id="Object" type="i" /> 
+        <dep id="AS3" type="n" /> 
+      </script>
+      <digests>
+        <digest type="SHA-256" signed="false" value="2a9fdb359d12d8b3e1917896f7e6f2b8736e2654384b233b4574ab451039c9f6"   />
+      </digests>
+    </library>
+  </libraries>
+  <files>
+  </files>
+</swc>

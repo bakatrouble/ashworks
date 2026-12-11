@@ -1,0 +1,9 @@
+{
+ "id": "x45-tools-locale",
+ "main": "Hello.as",
+ "extra_args": [
+  "-tools-locale=xx"
+ ],
+ "note": "locale unavailable",
+ "bare": false
+}

@@ -1,0 +1,9 @@
+{
+ "id": "mu-doc-err",
+ "main": "MuDocErr.as",
+ "extra_args": [
+  "-compiler.doc=true"
+ ],
+ "aim": "doc comments plus syntax error: emit on error",
+ "seed": "doc-mega"
+}

@@ -1,0 +1,21 @@
+{
+ "id": "as3-i-undef-var-00",
+ "command": [
+  "mxmlc",
+  "-target-player=10.2",
+  "-use-network=false",
+  "As3iundefvar00.as"
+ ],
+ "exit": 1,
+ "stdout_norm": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n",
+ "stderr_norm": "<WORKDIR>/As3iundefvar00.as(5): col: 13 Error: Access of undefined property noSuchVar100.\n\nvar x:int = noSuchVar100;\n            ^\n",
+ "stdout_norm_sha256": "6edd988acc413bf2b1976cdd48b1152a316a3c23197e4596dd1cbae60ea690f1",
+ "stderr_norm_sha256": "84f97d2408faca8d1dc337e4e373bb547fb181b31168ef688ecfea63e0c03d05",
+ "swf_tags": [],
+ "swf_bytes": null,
+ "swf_volatile": false,
+ "link_report_sha256": null,
+ "coverage_new_lines": 0,
+ "coverage_new_branches": 0,
+ "forced_diagnostic": true
+}

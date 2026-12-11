@@ -1,0 +1,35 @@
+{
+ "id": "ls-c-c-icon-00",
+ "command": [
+  "compc",
+  "-source-path=.",
+  "-include-classes=com.ico.Iconed",
+  "-output=out41.swc"
+ ],
+ "exit": 0,
+ "stdout_norm": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n<WORKDIR>/out41.swc (SIZE bytes)\n",
+ "stderr_norm": "",
+ "stdout_norm_sha256": "88a648e750bbecb65494fed33a8d920236a23f8e537b2dc0ca3f241c2dca705a",
+ "stderr_norm_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+ "swc_entries": [
+  {
+   "name": "catalog.xml",
+   "size": 1262
+  },
+  {
+   "name": "com/ico/icon.png",
+   "size": 69
+  },
+  {
+   "name": "library.swf",
+   "size": 1109
+  }
+ ],
+ "swc_bytes": 2100,
+ "catalog_sha256": "e1ed923f9546c618742daba348919f69b088b203454d4f60609f85fcbdd8e441",
+ "swc_volatile": true,
+ "bless_runs": 3,
+ "coverage_new_lines": 13,
+ "coverage_new_branches": 4,
+ "forced_diagnostic": false
+}

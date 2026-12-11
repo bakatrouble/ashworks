@@ -1,0 +1,63 @@
+{
+ "id": "ls-v-rsl-00",
+ "command": [
+  "mxmlc",
+  "-compiler.external-library-path+=libs/libRsl.swc",
+  "-runtime-shared-library-path+=libs/libRsl.swc,http://example1.com/rsl/libRsl.swf",
+  "UseWidget.as"
+ ],
+ "exit": 0,
+ "stdout_norm": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n<WORKDIR>/output.swf (SIZE bytes)\n",
+ "stderr_norm": "<WORKDIR>/UseWidget.as: Warning: This compilation unit did not have a factoryClass specified in Frame metadata to load the configured runtime shared libraries. To compile without runtime shared libraries either set the -static-link-runtime-shared-libraries option to true or remove the -runtime-shared-libraries option.\n",
+ "stdout_norm_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+ "stderr_norm_sha256": "89a61071e2068746fa8001d4b9fa8ab75848fa8c458054c08c7b60c2aa67b8d2",
+ "swf_tags": [
+  [
+   "FileAttributes",
+   4
+  ],
+  [
+   "EnableDebugger",
+   488
+  ],
+  [
+   "Tag65",
+   4
+  ],
+  [
+   "SetBackgroundColor",
+   3
+  ],
+  [
+   "Tag41",
+   26
+  ],
+  [
+   "FrameLabel",
+   10
+  ],
+  [
+   "DoABC",
+   158
+  ],
+  [
+   "DebugID",
+   14
+  ],
+  [
+   "ShowFrame",
+   0
+  ],
+  [
+   "End",
+   0
+  ]
+ ],
+ "swf_bytes": 497,
+ "link_report_sha256": "12be364a95c014c48dbf5823e54909d5f594b645fb34278cdf7da9b0d54fbb2f",
+ "swf_volatile": false,
+ "bless_runs": 3,
+ "coverage_new_lines": 4,
+ "coverage_new_branches": 0,
+ "forced_diagnostic": false
+}

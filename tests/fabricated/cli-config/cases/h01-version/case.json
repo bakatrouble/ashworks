@@ -1,0 +1,9 @@
+{
+ "id": "h01-version",
+ "main": null,
+ "extra_args": [
+  "-version"
+ ],
+ "note": "version only",
+ "bare": true
+}

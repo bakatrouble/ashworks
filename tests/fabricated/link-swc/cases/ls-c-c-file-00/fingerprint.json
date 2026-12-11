@@ -1,0 +1,36 @@
+{
+ "id": "ls-c-c-file-00",
+ "command": [
+  "compc",
+  "-source-path=.",
+  "-include-classes=com.acme.Foo",
+  "-include-file=GREETING,data/greeting.txt",
+  "-output=out87.swc"
+ ],
+ "exit": 0,
+ "stdout_norm": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n<WORKDIR>/out87.swc (SIZE bytes)\n",
+ "stderr_norm": "",
+ "stdout_norm_sha256": "1c55a22c68e8ecb8552e2502ae66f10fb9f414ec53c1804bd0e1ba2dbe614ae5",
+ "stderr_norm_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+ "swc_entries": [
+  {
+   "name": "GREETING",
+   "size": 20
+  },
+  {
+   "name": "catalog.xml",
+   "size": 1249
+  },
+  {
+   "name": "library.swf",
+   "size": 1187
+  }
+ ],
+ "swc_bytes": 2124,
+ "catalog_sha256": "475bccb2f17989dde07a5ed27444233259ef1e06902c84cdcebaa0b246bd152e",
+ "swc_volatile": true,
+ "bless_runs": 3,
+ "coverage_new_lines": 12,
+ "coverage_new_branches": 1,
+ "forced_diagnostic": false
+}

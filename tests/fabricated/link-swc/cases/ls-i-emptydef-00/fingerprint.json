@@ -1,0 +1,21 @@
+{
+ "id": "ls-i-emptydef-00",
+ "command": [
+  "mxmlc",
+  "-compiler.library-path+=libs/bad.swc",
+  "Solo.as"
+ ],
+ "exit": 1,
+ "stdout_norm": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n",
+ "stderr_norm": "Error: unable to load SWC bad.swc: no value was found for required element id.\n",
+ "stdout_norm_sha256": "6edd988acc413bf2b1976cdd48b1152a316a3c23197e4596dd1cbae60ea690f1",
+ "stderr_norm_sha256": "7a1a66f68aec2268caa0f779f408ebc4ddccbac3f5666de48a84445783aa7d0a",
+ "swf_tags": [],
+ "swf_bytes": null,
+ "link_report_sha256": null,
+ "swf_volatile": false,
+ "bless_runs": 3,
+ "coverage_new_lines": 4,
+ "coverage_new_branches": 0,
+ "forced_diagnostic": false
+}

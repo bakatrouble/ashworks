@@ -1,0 +1,6 @@
+{
+ "id": "e65-primitive-in-halo",
+ "main": "Main.mxml",
+ "extra_args": [],
+ "note": "spark primitive directly in a halo container"
+}

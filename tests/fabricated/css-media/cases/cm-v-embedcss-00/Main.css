@@ -1,0 +1,4 @@
+@namespace s "library://ns.adobe.com/flex/spark";
+s|Button { icon: Embed("a.png"); }
+s|ToggleButton { icon: Embed(source="b.jpg"); }
+.c75 { background-image: Embed("c.gif"); }

@@ -1,0 +1,7 @@
+{
+ "id": "mu-doc-crlf",
+ "main": "MuDocCrlf.as",
+ "extra_args": [],
+ "aim": "CRLF doc file: emit line map",
+ "seed": "doc-mega"
+}

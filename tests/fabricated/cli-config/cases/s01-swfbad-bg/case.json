@@ -1,0 +1,7 @@
+{
+ "id": "s01-swfbad-bg",
+ "main": "HelloBadBg.as",
+ "extra_args": [],
+ "note": "bad backgroundColor metadata",
+ "bare": false
+}

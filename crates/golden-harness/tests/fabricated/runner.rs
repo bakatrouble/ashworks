@@ -1,0 +1,325 @@
+//! Per-case stage/run/compare for the fabricated parity harness.
+//!
+//! Each case stages its sources into a fresh workdir (like the reference
+//! `rebless.sh`: copy everything except the fingerprint files), runs our
+//! `mxmlc-cli` with the reference command line, and compares the compact
+//! fingerprint: exit code, normalized stdout/stderr, SWF tag-name sequence
+//! with per-tag sizes, and the normalized link-report digest.
+
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    reason = "integration test: fail loudly on bugs"
+)]
+
+use std::path::{Path, PathBuf};
+use std::time::Duration;
+
+use super::areas::CaseInput;
+use super::exec::run_with_timeout;
+use super::link::{canon_link, SizeMode};
+use super::norm::{norm_std, sort_diag_blocks, squash_detail};
+use super::outcome::{crash_detail, short, text_outcome, Outcome};
+use super::stage::{build_argv, dump_path, find_output, link_path, stage};
+use super::tags::{parse_tags, TagSeq};
+
+/// Runtime knobs (env-driven, also set by `tests/fabricated/run.sh`).
+#[derive(Debug, Clone)]
+pub struct Ctx {
+    pub binary: PathBuf,
+    pub flex_home: String,
+    pub workspace: String,
+    pub work_root: PathBuf,
+    pub timeout: Duration,
+}
+
+/// Run one case end to end and compare against its fingerprint.
+pub fn run_case(case: &CaseInput, ctx: &Ctx) -> Outcome {
+    let fail = |status: &'static str, kind: &str, detail: String| Outcome {
+        id: case.id.clone(),
+        area: case.area.to_string(),
+        status,
+        kind: Some(kind.to_string()),
+        detail,
+    };
+    if case.cmd.first().is_some_and(|t| t == "compc") {
+        return fail(
+            "diverge",
+            "unsupported-tool",
+            format!(
+                "compc case; port has no compc mode ({} flags)",
+                case.cmd.len() - 1
+            ),
+        );
+    }
+    let work = ctx.work_root.join(format!("{}-{}", case.area, case.id));
+    if let Err(e) = stage(case, &work) {
+        return fail("crash", "crash", format!("stage: {e}"));
+    }
+    let argv = build_argv(case, &work);
+    let work_str = work.to_string_lossy().into_owned();
+    let (code, raw_out, raw_err, timed_out) =
+        run_with_timeout(&ctx.binary, &argv, &work, &ctx.flex_home, ctx.timeout);
+    if timed_out {
+        return fail(
+            "timeout",
+            "timeout",
+            format!("no exit within {}s", ctx.timeout.as_secs()),
+        );
+    }
+    let Some(code) = code else {
+        return fail(
+            "crash",
+            "crash",
+            "no exit code (signal or spawn failure)".to_string(),
+        );
+    };
+    // Rust panic (101) or signal death (128+N): the port crashed, it did
+    // not merely disagree on diagnostics.
+    if code == 101 || code > 125 {
+        return fail("crash", "crash", crash_detail(code, &raw_err));
+    }
+    let stdout = String::from_utf8_lossy(&raw_out).into_owned();
+    let stderr = String::from_utf8_lossy(&raw_err).into_owned();
+    let flex = &ctx.flex_home;
+    let ws = &ctx.workspace;
+
+    // 1. Exit code (reference rule: exit == number of `Error:` lines).
+    if i64::from(code) != case.exit {
+        return fail(
+            "diverge",
+            "exit-code",
+            format!("exit: blessed {}, live {code}", case.exit),
+        );
+    }
+
+    // 2. Stdout/stderr after normalization (block-sort both sides: the
+    // sort is idempotent, so already-canonical text is unaffected).
+    let live_out = sort_diag_blocks(&norm_std(&stdout, &work_str, flex, ws));
+    let live_err = sort_diag_blocks(&norm_std(&stderr, &work_str, flex, ws));
+    let want_out = sort_diag_blocks(&case.stdout_exp);
+    let want_err = sort_diag_blocks(&case.stderr_exp);
+    if live_out != want_out {
+        return text_outcome(case, "stdout", &want_out, &live_out);
+    }
+    if live_err != want_err {
+        return text_outcome(case, "stderr", &want_err, &live_err);
+    }
+
+    if let Some(problem) = compare_dump(case, &argv, &work, &work_str, flex, ws) {
+        return problem;
+    }
+
+    // 4. SWF tag stream.
+    let output = find_output(&work, &argv);
+    let live_tags = output
+        .as_ref()
+        .and_then(|p| std::fs::read(p).ok())
+        .map(|bytes| parse_tags(&bytes, case.table));
+    if let Some(problem) = compare_tags(case, live_tags.as_ref()) {
+        return problem;
+    }
+
+    if let Some(problem) = compare_link(case, &argv, &work, &work_str, flex, ws) {
+        return problem;
+    }
+
+    Outcome {
+        id: case.id.clone(),
+        area: case.area.to_string(),
+        status: "match",
+        kind: None,
+        detail: String::new(),
+    }
+}
+
+/// Compare the `-dump-config` digest (cli-config `h16` family).
+fn compare_dump(
+    case: &CaseInput,
+    argv: &[String],
+    work: &Path,
+    work_str: &str,
+    flex: &str,
+    ws: &str,
+) -> Option<Outcome> {
+    let want_dump = case.dump_sha.as_ref()?;
+    let rejected = |detail: String| {
+        Some(Outcome {
+            id: case.id.clone(),
+            area: case.area.to_string(),
+            status: "diverge",
+            kind: Some("dump-config".to_string()),
+            detail,
+        })
+    };
+    let dump = dump_path(argv, work);
+    match dump.and_then(|p| std::fs::read_to_string(p).ok()) {
+        None => rejected("dump file missing, blessed has one".to_string()),
+        Some(text) => {
+            let canon = norm_std(&text, work_str, flex, ws);
+            let got = golden_harness::sha256::sha256_hex(canon.as_bytes());
+            if got.as_str() == want_dump.as_str() {
+                None
+            } else {
+                rejected(format!(
+                    "dump sha: blessed {}, live {got}",
+                    short(want_dump)
+                ))
+            }
+        }
+    }
+}
+
+/// Compare the normalized link-report digest.
+fn compare_link(
+    case: &CaseInput,
+    argv: &[String],
+    work: &Path,
+    work_str: &str,
+    flex: &str,
+    ws: &str,
+) -> Option<Outcome> {
+    let rejected = |detail: &str| {
+        Some(Outcome {
+            id: case.id.clone(),
+            area: case.area.to_string(),
+            status: "diverge",
+            kind: Some("link-report".to_string()),
+            detail: detail.to_string(),
+        })
+    };
+    let report = link_path(argv, work);
+    let live_link = report
+        .as_ref()
+        .and_then(|p| std::fs::read_to_string(p).ok())
+        .map(|text| {
+            let mode = if case.debug_sizes_on_volatile && case.swf_volatile {
+                SizeMode::Debug
+            } else {
+                case.size_mode
+            };
+            golden_harness::sha256::sha256_hex(
+                canon_link(&text, work_str, flex, ws, mode).as_bytes(),
+            )
+        });
+    match (&case.link_sha, live_link) {
+        (None, None) => None,
+        (None, Some(_)) => rejected("unexpected link-report"),
+        (Some(_), None) => rejected("link-report missing, blessed has one"),
+        (Some(want), Some(got)) => {
+            if got.as_str() == want.as_str() {
+                None
+            } else {
+                rejected(&format!(
+                    "link sha: blessed {}, live {}",
+                    short(want),
+                    short(&got)
+                ))
+            }
+        }
+    }
+}
+
+fn compare_tags(case: &CaseInput, live: Option<&TagSeq>) -> Option<Outcome> {
+    let fail = |kind: &str, detail: String| {
+        Some(Outcome {
+            id: case.id.clone(),
+            area: case.area.to_string(),
+            status: "diverge",
+            kind: Some(kind.to_string()),
+            detail: squash_detail(&detail),
+        })
+    };
+    let expected_empty = case.tags.is_empty();
+    match (expected_empty, live) {
+        (true, None) => None,
+        (true, Some(_)) => fail(
+            "tag-stream",
+            "unexpected SWF output, blessed has none".to_string(),
+        ),
+        (false, None) => fail("tag-stream", "SWF missing, blessed has one".to_string()),
+        (false, Some(live_seq)) => {
+            let expected_kind = case.tags.len() == 1 && case.tags[0].1.is_none();
+            match live_seq {
+                TagSeq::Kind(kind) => {
+                    if expected_kind && case.tags[0].0 == *kind {
+                        None
+                    } else {
+                        fail(
+                            "tag-stream",
+                            format!("live output kind {kind}, blessed has tags"),
+                        )
+                    }
+                }
+                TagSeq::Tags(actual) => {
+                    if expected_kind && is_special(&case.tags[0].0) {
+                        return fail(
+                            "tag-stream",
+                            format!(
+                                "live has {} tags, blessed kind {}",
+                                actual.len(),
+                                case.tags[0].0
+                            ),
+                        );
+                    }
+                    let names_only = case.names_only
+                        || case.swf_volatile
+                        || case.tags.iter().all(|(_, s)| s.is_none());
+                    let want_names: Vec<&str> = case.tags.iter().map(|(n, _)| n.as_str()).collect();
+                    let got_names: Vec<&str> = actual.iter().map(|(n, _)| n.as_str()).collect();
+                    if want_names != got_names {
+                        let at = want_names
+                            .iter()
+                            .zip(got_names.iter())
+                            .position(|(w, g)| w != g)
+                            .unwrap_or(want_names.len().min(got_names.len()));
+                        let want_at = want_names.get(at).copied().unwrap_or("∅");
+                        let got_at = got_names.get(at).copied().unwrap_or("∅");
+                        return fail(
+                            "tag-stream",
+                            format!(
+                                "tags differ at [{at}]: blessed {want_at} live {got_at} ({} vs {} tags)",
+                                want_names.len(),
+                                got_names.len()
+                            ),
+                        );
+                    }
+                    if !names_only {
+                        let want_sizes: Vec<u64> =
+                            case.tags.iter().filter_map(|(_, s)| *s).collect();
+                        let got_sizes: Vec<u64> = actual.iter().map(|(_, s)| *s).collect();
+                        if want_sizes != got_sizes {
+                            let at = want_sizes
+                                .iter()
+                                .zip(got_sizes.iter())
+                                .position(|(w, g)| w != g)
+                                .unwrap_or(0);
+                            let name = want_names.get(at).copied().unwrap_or("?");
+                            return fail(
+                                "size",
+                                format!(
+                                    "tag sizes differ at [{at}] {name} in [{}]",
+                                    join_names(&want_names)
+                                ),
+                            );
+                        }
+                    }
+                    None
+                }
+            }
+        }
+    }
+}
+
+fn is_special(name: &str) -> bool {
+    matches!(name, "NotSWF" | "Raw" | "BadZlib" | "ParseError")
+}
+
+fn join_names(names: &[&str]) -> String {
+    const LIMIT: usize = 8;
+    let mut out: Vec<&str> = names.iter().take(LIMIT).copied().collect();
+    if names.len() > LIMIT {
+        out.push("…");
+    }
+    out.join(",")
+}

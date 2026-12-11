@@ -1,0 +1,10 @@
+{
+ "id": "h09-help-topic",
+ "main": null,
+ "extra_args": [
+  "-help",
+  "debug"
+ ],
+ "note": "single topic",
+ "bare": true
+}

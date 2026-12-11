@@ -1,0 +1,6 @@
+{
+ "id": "e42-qualified-attr",
+ "main": "Main.mxml",
+ "extra_args": [],
+ "note": "qualified attribute in component namespace"
+}

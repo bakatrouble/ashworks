@@ -1,0 +1,10 @@
+{
+ "id": "r08-resource-module-bad",
+ "main": null,
+ "extra_args": [
+  "-include-resource-bundles=nosuchbundle",
+  "-locale=en_US"
+ ],
+ "note": "unresolvable bundle",
+ "bare": true
+}

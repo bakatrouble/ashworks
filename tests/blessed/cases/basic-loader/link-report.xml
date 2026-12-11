@@ -1,0 +1,21 @@
+<report>
+  <scripts>
+    <script name="<WORKDIR>/basicLoader.as" mod="<MOD>" size="867" optimizedsize="795">
+      <def id="basicLoader" />
+      <pre id="flash.display:MovieClip" />
+      <dep id="AS3" />
+      <dep id="flash.display:Sprite" />
+      <dep id="flash.events:Event" />
+      <dep id="flash.text:TextField" />
+      <dep id="flash.text:TextFormat" />
+    </script>
+  </scripts>
+  <external-defs>
+    <ext id="flash.events:Event" />
+    <ext id="flash.display:Sprite" />
+    <ext id="AS3" />
+    <ext id="flash.display:MovieClip" />
+    <ext id="flash.text:TextField" />
+    <ext id="flash.text:TextFormat" />
+  </external-defs>
+</report>

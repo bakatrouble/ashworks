@@ -1,0 +1,9 @@
+{
+ "id": "t11-compat3",
+ "main": "Hello.as",
+ "extra_args": [
+  "-compiler.mxml.compatibility-version=3.0.0"
+ ],
+ "note": "",
+ "bare": false
+}

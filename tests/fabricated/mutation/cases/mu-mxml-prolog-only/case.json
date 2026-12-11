@@ -1,0 +1,7 @@
+{
+ "id": "mu-mxml-prolog-only",
+ "main": "Main.mxml",
+ "extra_args": [],
+ "aim": "MXML prolog-only: degenerate input",
+ "seed": "none"
+}

@@ -1,0 +1,20 @@
+{
+ "id": "cm-i-cff-otf-00",
+ "command": [
+  "mxmlc",
+  "Main.as"
+ ],
+ "exit": 3,
+ "stdout_norm": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n",
+ "stderr_norm": "java.io.EOFException\n\tat java.base/java.io.RandomAccessFile.readFully(RandomAccessFile.java:503)\n\tat java.base/java.io.RandomAccessFile.readInt(RandomAccessFile.java:923)\n\tat org.apache.flex.forks.batik.svggen.font.table.DirectoryEntry.<init>(DirectoryEntry.java:39)\n\tat org.apache.flex.forks.batik.svggen.font.table.TableDirectory.<init>(TableDirectory.java:45)\n\tat org.apache.flex.forks.batik.svggen.font.Font.read(Font.java:156)\n\tat org.apache.flex.forks.batik.svggen.font.Font.create(Font.java:197)\n\tat flash.fonts.BatikFontManager.createFontFromLocation(BatikFontManager.java:174)\n\tat flash.fonts.BatikFontManager.getEntryFromLocation(BatikFontManager.java:136)\n\tat flash.fonts.CachedFontManager.createDefineFont(CachedFontManager.java:103)\n\tat flex2.compiler.media.FontTranscoder.getDefineFont(FontTranscoder.java:270)\n\tat flex2.compiler.media.FontTranscoder.doTranscode(FontTranscoder.java:173)\n\tat flex2.compiler.media.AbstractTranscoder.transcode(AbstractTranscoder.java:126)\n\tat flex2.compiler.as3.EmbedUtil.transcode(EmbedUtil.java:239)\n\tat flex2.compiler.as3.EmbedUtil.transcode(EmbedUtil.java:121)\n\tat flex2.compiler.as3.EmbedEvaluator.generateSources(EmbedEvaluator.java:377)\n\tat flex2.compiler.as3.EmbedEvaluator.generateSources(EmbedEvaluator.java:355)\n\tat flex2.compiler.as3.EmbedEvaluator.evaluate(EmbedEvaluator.java:104)\n\tat macromedia.asc.parser.ClassDefinitionNode.evaluate(ClassDefinitionNode.java:104)\n\tat flash.swf.tools.as3.EvaluatorAdapter.evaluate(EvaluatorAdapter.java:357)\n\tat macromedia.asc.parser.StatementListNode.evaluate(StatementListNode.java:58)\n\tat flash.swf.tools.as3.EvaluatorAdapter.evaluate(EvaluatorAdapter.java:942)\n\tat flex2.compiler.as3.EmbedEvaluator.evaluate(EmbedEvaluator.java:337)\n\tat macromedia.asc.parser.ProgramNode.evaluate(ProgramNode.java:78)\n\tat flex2.compiler.as3.EmbedExtension.parse2(EmbedExtension.java:76)\n\tat flex2.compiler.as3.As3Compiler.parse2(As3Compiler.java:468)\n\tat flex2.compiler.CompilerAPI.parse2(CompilerAPI.java:2953)\n\tat flex2.compiler.CompilerAPI.parse2(CompilerAPI.java:2910)\n\tat flex2.compiler.CompilerAPI.batch2(CompilerAPI.java:476)\n\tat flex2.compiler.CompilerAPI.batch(CompilerAPI.java:1296)\n\tat flex2.compiler.CompilerAPI.compile(CompilerAPI.java:1527)\n\tat flex2.compiler.CompilerAPI.compile(CompilerAPI.java:1397)\n\tat flex2.tools.Mxmlc.mxmlc(Mxmlc.java:304)\n\tat flex2.tools.Mxmlc.main(Mxmlc.java:80)\n<WORKDIR>/Main.as(4): Error: exception during transcoding: Unexpected exception encountered while reading font file '<WORKDIR>/f.ttf'\n\n[Embed(source=\"f.ttf\", fontName=\"BadFace\", mimeType=\"application/x-font\")]\n\n<WORKDIR>/Main.as(4): col: 1: Error: unable to build font 'BadFace'\n\n[Embed(source=\"f.ttf\", fontName=\"BadFace\", mimeType=\"application/x-font\")]\n^\n\n<WORKDIR>/Main.as(4): col: 1: Error: Unable to transcode f.ttf.\n\n\n^\n",
+ "stdout_norm_sha256": "6edd988acc413bf2b1976cdd48b1152a316a3c23197e4596dd1cbae60ea690f1",
+ "stderr_norm_sha256": "a9d348ebe922af98c9159bd33d6b32f1d8e26d57679a4dc04bd164a629e00b0d",
+ "swf_tags": [],
+ "swf_bytes": null,
+ "link_report_sha256": null,
+ "swf_volatile": false,
+ "bless_runs": 3,
+ "coverage_new_lines": 2,
+ "coverage_new_branches": 0,
+ "forced_diagnostic": false
+}

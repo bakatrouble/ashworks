@@ -1,0 +1,7 @@
+{
+ "id": "mu-as-badesc-trail",
+ "main": "MuAsBadescTrail.as",
+ "extra_args": [],
+ "aim": "bad string escape '\\\\nc\\\\\";': lexer escape error",
+ "seed": "inline-A1"
+}

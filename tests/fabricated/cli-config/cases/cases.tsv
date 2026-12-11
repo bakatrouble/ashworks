@@ -1,0 +1,141 @@
+id	command	expect	new_lines	new_branches
+c01-explicit-default	mxmlc -link-report=link-report.xml -output=output.swf -load-config=/home/user/Applications/apache-flex-sdk-4.16.1-bin/frameworks/flex-config.xml Hello.as	c01-explicit-default/expect.json	4	2
+c02-overlay	mxmlc -link-report=link-report.xml -output=output.swf -load-config=/home/user/Applications/apache-flex-sdk-4.16.1-bin/frameworks/flex-config.xml -load-config=mini.xml Hello.as	c02-overlay/expect.json	8	3
+c04-append-keeps-default	mxmlc -link-report=link-report.xml -output=output.swf -load-config+=mini.xml Hello.as	c04-append-keeps-default/expect.json	3	0
+c05-project-file	mxmlc -link-report=link-report.xml -output=output.swf Hello.as	c05-project-file/expect.json	5	1
+c09-named-args	mxmlc -link-report=link-report.xml -output=output.swf -load-config=/home/user/Applications/apache-flex-sdk-4.16.1-bin/frameworks/flex-config.xml -load-config=named.xml Hello.as	c09-named-args/expect.json	13	4
+e01-config-missing	mxmlc -link-report=link-report.xml -output=output.swf -load-config=nosuch.xml Hello.as	e01-config-missing/expect.json	43	5
+e03-config-unknown-var	mxmlc -link-report=link-report.xml -output=output.swf -load-config=bad.xml Hello.as	e03-config-unknown-var/expect.json	10	1
+e04-config-bad-bool	mxmlc -link-report=link-report.xml -output=output.swf -load-config=badbool.xml Hello.as	e04-config-bad-bool/expect.json	17	3
+e05-config-wrong-root	mxmlc -link-report=link-report.xml -output=output.swf -load-config=wrongroot.xml Hello.as	e05-config-wrong-root/expect.json	6	0
+e06-config-empty	mxmlc -link-report=link-report.xml -output=output.swf -load-config=empty.xml Hello.as	e06-config-empty/expect.json	5	0
+e08-config-is-dir	mxmlc -link-report=link-report.xml -output=output.swf -load-config=somedir Hello.as	e08-config-is-dir/expect.json	4	1
+e10-config-nested-load	mxmlc -link-report=link-report.xml -output=output.swf -load-config=chain.xml Hello.as	e10-config-nested-load/expect.json	5	0
+e11-config-bad-int	mxmlc -link-report=link-report.xml -output=output.swf -load-config=badint.xml Hello.as	e11-config-bad-int/expect.json	3	0
+e12-config-bad-count	mxmlc -link-report=link-report.xml -output=output.swf -load-config=badcount.xml Hello.as	e12-config-bad-count/expect.json	6	0
+e13-config-bad-path	mxmlc -link-report=link-report.xml -output=output.swf -load-config=badpath.xml Hello.as	e13-config-bad-path/expect.json	16	3
+e14-config-bad-version	mxmlc -link-report=link-report.xml -output=output.swf -load-config=badver.xml Hello.as	e14-config-bad-version/expect.json	10	3
+e20-tokens-cdata	mxmlc -link-report=link-report.xml -output=output.swf -load-config=/home/user/Applications/apache-flex-sdk-4.16.1-bin/frameworks/flex-config.xml -load-config=tok.xml Hello.as	e20-tokens-cdata/expect.json	4	0
+h01-version	mxmlc -version	h01-version/expect.json	6	0
+h03-version-with-bad	mxmlc -version -no-such-option	h03-version-with-bad/expect.json	1	0
+h04-help-bare	mxmlc -help	h04-help-bare/expect.json	158	56
+h05-help-list	mxmlc -help list	h05-help-list/expect.json	64	2
+h06-help-syntax	mxmlc -help syntax	h06-help-syntax/expect.json	14	3
+h07-help-advanced	mxmlc -help advanced aliases	h07-help-advanced/expect.json	7	1
+h08-help-details	mxmlc -help details	h08-help-details/expect.json	1	0
+h09-help-topic	mxmlc -help debug	h09-help-topic/expect.json	5	0
+h10-help-multi-topic	mxmlc -help locale warnings	h10-help-multi-topic/expect.json	7	1
+h12-help-dashes	mxmlc -help -debug	h12-help-dashes/expect.json	1	0
+h15-long-help	mxmlc --help compiler	h15-long-help/expect.json	6	0
+h16-dump	mxmlc -link-report=link-report.xml -output=output.swf -dump-config=dump.xml Hello.as	h16-dump/expect.json	128	27
+h18-dump-default-config	mxmlc -link-report=link-report.xml -output=output.swf -dump-config=dump.xml -compiler.debug=true -locale=en_US Hello.as	h18-dump-default-config/expect.json	1	0
+h19-no-args	mxmlc	h19-no-args/expect.json	4	0
+h20-benchmark	mxmlc -link-report=link-report.xml -output=output.swf -benchmark Hello.as	h20-benchmark/expect.json	18	2
+h21-warnings-off-hides	mxmlc -link-report=link-report.xml -output=output.swf -warnings=false -as3=false -es=true -strict=true Hello.as	h21-warnings-off-hides/expect.json	10	0
+h23-licenses-file	mxmlc -link-report=link-report.xml -output=output.swf -licenses.license=prod,SN1 -licenses.license=dev,SN2 Hello.as	h23-licenses-file/expect.json	5	1
+h24-incremental	mxmlc -link-report=link-report.xml -output=output.swf -compiler.incremental=true Hello.as	h24-incremental/expect.json	27	3
+h25-doc-flag	mxmlc -link-report=link-report.xml -output=output.swf -compiler.doc=true Hello.as	h25-doc-flag/expect.json	2	0
+r01-rsl-minlib	mxmlc -link-report=link-report.xml -output=output.swf -runtime-shared-library-path=minlib.swc,http://example.com/m.swf Hello.as	r01-rsl-minlib/expect.json	51	13
+r02-rsl-failover	mxmlc -link-report=link-report.xml -output=output.swf -runtime-shared-library-path=minlib.swc,http://example.com/m.swf,http://example.com/policy.xml Hello.as	r02-rsl-failover/expect.json	1	0
+r03-rsl-nourl	mxmlc -link-report=link-report.xml -output=output.swf -runtime-shared-library-path=minlib.swc Hello.as	r03-rsl-nourl/expect.json	6	0
+r04-rsl-urls-only	mxmlc -link-report=link-report.xml -output=output.swf -runtime-shared-libraries=http://example.com/m.swf Hello.as	r04-rsl-urls-only/expect.json	3	1
+r06-rsl-domain	mxmlc -link-report=link-report.xml -output=output.swf -rsl-domain=example.com -runtime-shared-library-path=minlib.swc,http://example.com/m.swf Hello.as	r06-rsl-domain/expect.json	7	3
+r07-resource-module	mxmlc -include-resource-bundles=collections -locale=en_US -output=output.swf	r07-resource-module/expect.json	12	2
+r08-resource-module-bad	mxmlc -include-resource-bundles=nosuchbundle -locale=en_US	r08-resource-module-bad/expect.json	3	1
+r11-frames-valid	mxmlc -link-report=link-report.xml -output=output.swf -frames.frame=main,flash.display.Sprite Hello.as	r11-frames-valid/expect.json	12	3
+r12-projector-file	mxmlc -link-report=link-report.xml -output=output.swf -projector=Hello.as Hello.as	r12-projector-file/expect.json	30	1
+r13-keep-selectors	mxmlc -link-report=link-report.xml -output=output.swf -compiler.keep-all-type-selectors=true Hello.as	r13-keep-selectors/expect.json	2	0
+r15-externs-bad-class	mxmlc -link-report=link-report.xml -output=output.swf -externs=NoSuchClass Hello.as	r15-externs-bad-class/expect.json	3	0
+r17-tools-locale-ok	mxmlc -link-report=link-report.xml -output=output.swf -tools-locale=en_US Hello.as	r17-tools-locale-ok/expect.json	7	3
+r18-define-empty	mxmlc -link-report=link-report.xml -output=output.swf -define=CONFIG::a, Hello.as	r18-define-empty/expect.json	1	0
+r19-locale-empty	mxmlc -link-report=link-report.xml -output=output.swf -locale= Hello.as	r19-locale-empty/expect.json	11	2
+r20-sp-token	mxmlc -link-report=link-report.xml -output=output.swf -compiler.source-path=${flexlib}/libs Hello.as	r20-sp-token/expect.json	17	3
+r21-includes-real	mxmlc -link-report=link-report.xml -output=output.swf -includes=mx.controls.Button Hello.as	r21-includes-real/expect.json	4	0
+r22-dump-subdir	mxmlc -dump-config=sub/dump.xml Hello.as	r22-dump-subdir/expect.json	7	0
+v11-adv-telemetry	mxmlc -link-report=link-report.xml -output=output.swf -compiler.advanced-telemetry=true Hello.as	v11-adv-telemetry/expect.json	2	0
+v12-context-root	mxmlc -link-report=link-report.xml -output=output.swf -compiler.context-root=/app Hello.as	v12-context-root/expect.json	2	0
+v14-compress-off	mxmlc -link-report=link-report.xml -output=output.swf -compiler.compress=false Hello.as	v14-compress-off/expect.json	2	0
+v19-show-invalid-styles	mxmlc -link-report=link-report.xml -output=output.swf -compiler.report-invalid-styles-as-warnings=true Hello.as	v19-show-invalid-styles/expect.json	2	0
+v21-show-invalid-css-off	mxmlc -link-report=link-report.xml -output=output.swf -compiler.show-invalid-css-property-warnings=false Hello.as	v21-show-invalid-css-off/expect.json	2	0
+v25-frame-loader	mxmlc -link-report=link-report.xml -output=output.swf -generate-frame-loader=false Hello.as	v25-frame-loader/expect.json	1	0
+v26-flash-type	mxmlc -link-report=link-report.xml -output=output.swf -compiler.fonts.flash-type=true Hello.as	v26-flash-type/expect.json	13	1
+v28-rt-design	mxmlc -link-report=link-report.xml -output=output.swf -compiler.enable-runtime-design-layers=true Hello.as	v28-rt-design/expect.json	4	0
+v38-encoding	mxmlc -link-report=link-report.xml -output=output.swf -compiler.actionscript-file-encoding=UTF-8 Hello.as	v38-encoding/expect.json	2	0
+v39-min-version	mxmlc -link-report=link-report.xml -output=output.swf -compiler.minimum-supported-version=3.0.0 Hello.as	v39-min-version/expect.json	13	4
+v40-mxml-compat	mxmlc -link-report=link-report.xml -output=output.swf -compiler.mxml.compatibility-version=4.0.0 Hello.as	v40-mxml-compat/expect.json	19	8
+v44-lang-range	mxmlc -link-report=link-report.xml -output=output.swf -compiler.fonts.languages.language-range=en,US Hello.as	v44-lang-range/expect.json	3	0
+v45-preloader	mxmlc -link-report=link-report.xml -output=output.swf -compiler.preloader=mx.preloaders.SparkDownloadProgressBar Hello.as	v45-preloader/expect.json	2	0
+v46-metadata	mxmlc -link-report=link-report.xml -output=output.swf -metadata.title=Hi -metadata.creator=Kurumi -metadata.language=en -metadata.date=2026 -metadata.description=A test app -metadata.publisher=Acme Hello.as	v46-metadata/expect.json	2	0
+v47-localized-meta	mxmlc -link-report=link-report.xml -output=output.swf -metadata.localized-title=Bonjour,fr_FR -metadata.localized-description=Une app,fr_FR Hello.as	v47-localized-meta/expect.json	16	2
+v48-define-bool	mxmlc -link-report=link-report.xml -output=output.swf -define=CONFIG::mode,true Hello.as	v48-define-bool/expect.json	11	3
+v49-define-multi	mxmlc -link-report=link-report.xml -output=output.swf -define=CONFIG::a,1 -define=CONFIG::b,'x' -define=CONFIG::c,false Hello.as	v49-define-multi/expect.json	4	1
+v53c-l-alias	mxmlc -l+=frameworks-libs -o=output.swf Hello.as	v53c-l-alias/expect.json	1	0
+v53d-keep-alias	mxmlc -keep=true -o=output.swf Hello.as	v53d-keep-alias/expect.json	20	5
+v59-keep-signatures	mxmlc -link-report=link-report.xml -output=output.swf -compiler.keep-generated-signatures=true -compiler.signature-directory=sigs Hello.as	v59-keep-signatures/expect.json	22	7
+v61-services-file	mxmlc -link-report=link-report.xml -output=output.swf -compiler.services=svc-config.xml Hello.as	v61-services-file/expect.json	38	3
+x07-output-missing	mxmlc -output Hello.as	x07-output-missing/expect.json	1	0
+x13-locale-bare	mxmlc -link-report=link-report.xml -output=output.swf -compiler.locale Hello.as	x13-locale-bare/expect.json	1	1
+x21-mxml-compat-bad	mxmlc -link-report=link-report.xml -output=output.swf -compiler.mxml.compatibility-version=9.9.9 Hello.as	x21-mxml-compat-bad/expect.json	1	0
+x22-mxml-min-bad	mxmlc -link-report=link-report.xml -output=output.swf -compiler.mxml.minimum-supported-version=2.0.1x Hello.as	x22-mxml-min-bad/expect.json	1	0
+x23-debug-twice	mxmlc -link-report=link-report.xml -output=output.swf -compiler.debug=true -compiler.debug=false Hello.as	x23-debug-twice/expect.json	4	0
+x27-missing-target	mxmlc -link-report=link-report.xml -output=output.swf NoSuch.as Hello.as	x27-missing-target/expect.json	3	0
+x31-services-missing	mxmlc -link-report=link-report.xml -output=output.swf -compiler.services=nosuch.xml Hello.as	x31-services-missing/expect.json	2	0
+x36-extern-missing	mxmlc -link-report=link-report.xml -output=output.swf -compiler.external-library-path=nosuch.swc Hello.as	x36-extern-missing/expect.json	1	0
+x37-include-lib-missing	mxmlc -link-report=link-report.xml -output=output.swf -compiler.include-libraries=nosuch.swc Hello.as	x37-include-lib-missing/expect.json	3	0
+x42-as3-off	mxmlc -link-report=link-report.xml -output=output.swf -as3=false Hello.as	x42-as3-off/expect.json	5	0
+x45-tools-locale	mxmlc -link-report=link-report.xml -output=output.swf -tools-locale=xx Hello.as	x45-tools-locale/expect.json	5	0
+x48-rsl-nodigest	mxmlc -link-report=link-report.xml -output=output.swf -runtime-shared-library-path=rsl-lib.swc,http://e.com/a.swf Hello.as	x48-rsl-nodigest/expect.json	3	0
+x49-sigs-abs-dir	mxmlc -link-report=link-report.xml -output=output.swf -compiler.keep-generated-signatures=true -compiler.signature-directory=/tmp/opencode/cli-sigs-x49 Hello.as	x49-sigs-abs-dir/expect.json	1	0
+s01-swfbad-bg	mxmlc -link-report=link-report.xml -output=output.swf HelloBadBg.as	s01-swfbad-bg/expect.json	5	0
+s02-swfbad-fr	mxmlc -link-report=link-report.xml -output=output.swf HelloBadFr.as	s02-swfbad-fr/expect.json	6	0
+s03-swfbad-script	mxmlc -link-report=link-report.xml -output=output.swf HelloBadScript.as	s03-swfbad-script/expect.json	2	0
+s04-alias-collision	mxmlc -link-report=link-report.xml -output=output.swf -includes=rcls.A -includes=rcls.B UseBoth.as	s04-alias-collision/expect.json	13	2
+s07-services-nochannel	mxmlc -link-report=link-report.xml -output=output.swf -compiler.services=svc-nochannel.xml Hello.as	s07-services-nochannel/expect.json	7	1
+s27-as3-metadata	mxmlc -link-report=link-report.xml -output=output.swf -compiler.keep-as3-metadata=Bindable,RemoteClass Hello.as	s27-as3-metadata/expect.json	5	3
+s30-separator	mxmlc -- Hello.as Hello.as	s30-separator/expect.json	4	1
+t05-inc-miss	mxmlc -link-report=link-report.xml -output=output.swf -compiler.incremental=true Hello.as	t05-inc-miss/expect.json	5	0
+t06-inc-bogus	mxmlc -link-report=link-report.xml -output=output.swf -compiler.incremental=true Hello.as	t06-inc-bogus/expect.json	17	1
+t08-rsl-static	mxmlc -link-report=link-report.xml -output=output.swf -static-link-runtime-shared-libraries=true -runtime-shared-library-path=/home/user/Applications/apache-flex-sdk-4.16.1-bin/frameworks/libs/framework.swc,http://e.com/fw.swf Hello.as	t08-rsl-static/expect.json	1	0
+t09-isolate-on	mxmlc -link-report=link-report.xml -output=output.swf -compiler.isolate-styles=true Hello.as	t09-isolate-on/expect.json	2	0
+t11-compat3	mxmlc -link-report=link-report.xml -output=output.swf -compiler.mxml.compatibility-version=3.0.0 Hello.as	t11-compat3/expect.json	8	1
+t13-define-noname	mxmlc -link-report=link-report.xml -output=output.swf -define=Foo,1 Hello.as	t13-define-noname/expect.json	7	0
+t16-defaults-css-ok	mxmlc -link-report=link-report.xml -output=output.swf -compiler.defaults-css-files=extra.css Hello.as	t16-defaults-css-ok/expect.json	9	2
+t18-local-fonts-ok	mxmlc -link-report=link-report.xml -output=output.swf -compiler.fonts.local-font-paths=. Hello.as	t18-local-fonts-ok/expect.json	10	2
+t19-local-fonts-missing	mxmlc -link-report=link-report.xml -output=output.swf -compiler.fonts.local-font-paths=nosuchdir Hello.as	t19-local-fonts-missing/expect.json	1	0
+t20-framerate-zero	mxmlc -link-report=link-report.xml -output=output.swf -default-frame-rate=0 Hello.as	t20-framerate-zero/expect.json	4	0
+t21-limits-zero	mxmlc -link-report=link-report.xml -output=output.swf -default-script-limits=0,60 Hello.as	t21-limits-zero/expect.json	1	0
+t22-limits-zero2	mxmlc -link-report=link-report.xml -output=output.swf -default-script-limits=1000,0 Hello.as	t22-limits-zero2/expect.json	2	0
+t23-rawmeta-then-meta	mxmlc -link-report=link-report.xml -output=output.swf -raw-metadata=<a/> -metadata.title=Hi Hello.as	t23-rawmeta-then-meta/expect.json	3	1
+t25-namespace-nomanifest	mxmlc -link-report=link-report.xml -output=output.swf -compiler.namespaces.namespace=http://example.com/only Hello.as	t25-namespace-nomanifest/expect.json	3	0
+t26-frame-short	mxmlc -link-report=link-report.xml -output=output.swf -frames.frame=onlylabel Hello.as	t26-frame-short/expect.json	3	0
+t28-size-zero	mxmlc -link-report=link-report.xml -output=output.swf -default-size=0,0 Hello.as	t28-size-zero/expect.json	5	0
+t30-token-novalue	mxmlc +justatoken Hello.as	t30-token-novalue/expect.json	6	1
+t30b-token-trailing	mxmlc +justatoken	t30b-token-trailing/expect.json	5	0
+t32-source-is-file	mxmlc -link-report=link-report.xml -output=output.swf -compiler.source-path=Hello.as Hello.as	t32-source-is-file/expect.json	6	1
+t35-services-mxml	mxmlc -link-report=link-report.xml -output=output.swf -compiler.services=svc-ok.xml SvcApp.mxml	t35-services-mxml/expect.json	15	3
+t38-appdomain-bad	mxmlc -link-report=link-report.xml -output=output.swf -rsl-domain=minlib.swc,bogus -runtime-shared-library-path=minlib.swc,http://e.com/m.swf Hello.as	t38-appdomain-bad/expect.json	27	7
+t39-appdomain-norsl	mxmlc -link-report=link-report.xml -output=output.swf -rsl-domain=minlib.swc,current Hello.as	t39-appdomain-norsl/expect.json	1	0
+p00-help-metadata	mxmlc -help metadata	p00-help-metadata/expect.json	6	0
+p07-help-rsl	mxmlc -help rsl	p07-help-rsl/expect.json	1	0
+p09-help-include	mxmlc -help include	p09-help-include/expect.json	1	0
+p40-help-aliases-debug	mxmlc -help aliases debug	p40-help-aliases-debug/expect.json	9	1
+p44-avmplus	mxmlc -projector=avmplus.exe Hello.as	p44-avmplus/expect.json	92	27
+p47-managed	mxmlc -link-report=link-report.xml -output=output.swf -compiler.services=svc-ok.xml -includes=ManagedBean ManagedBean.as	p47-managed/expect.json	5	1
+u10-locale-space	mxmlc -compiler.locale en_US Hello.as	u10-locale-space/expect.json	9	4
+u11-locale-terminated	mxmlc -locale en_US -o=output.swf Hello.as	u11-locale-terminated/expect.json	5	1
+u12-interspersed	mxmlc Hello.as -compiler.debug Hello.as	u12-interspersed/expect.json	3	0
+u13-rsl-emptymid	mxmlc -link-report=link-report.xml -output=output.swf -runtime-shared-library-path=minlib.swc,,http://e.com/m.swf Hello.as	u13-rsl-emptymid/expect.json	3	0
+u14-file-missing-arg	mxmlc -link-report=link-report.xml -output=output.swf -load-config=/home/user/Applications/apache-flex-sdk-4.16.1-bin/frameworks/flex-config.xml -load-config=half.xml Hello.as	u14-file-missing-arg/expect.json	4	0
+u18-rsl-domain-ok	mxmlc -link-report=link-report.xml -output=output.swf -rsl-domain=minlib.swc,current -runtime-shared-library-path=minlib.swc,http://e.com/m.swf Hello.as	u18-rsl-domain-ok/expect.json	3	0
+u20-flexinit-keep	mxmlc -link-report=link-report.xml -output=output.swf -compiler.services=svc-ok.xml -compiler.keep-generated-actionscript=true SvcApp.mxml	u20-flexinit-keep/expect.json	10	1
+y00-help-help-list	mxmlc -help help list	y00-help-help-list/expect.json	3	0
+y01-help-details-adv-define	mxmlc -help details advanced define	y01-help-details-adv-define/expect.json	2	1
+y02-help-details-adv-keep	mxmlc -help details advanced keep-as3-metadata	y02-help-details-adv-keep/expect.json	1	0
+y03-help-details-adv-css	mxmlc -help details advanced defaults-css-files	y03-help-details-adv-css/expect.json	1	0
+y05-swfbad-sr	mxmlc -link-report=link-report.xml -output=output.swf HelloBadSr.as	y05-swfbad-sr/expect.json	2	0
+q03-flexinit-meta	mxmlc -link-report=link-report.xml -output=output.swf -compiler.services=svc-ok.xml -compiler.keep-as3-metadata=Bindable MetaApp.mxml	q03-flexinit-meta/expect.json	3	0
+k01-verlib-extends	mxmlc -link-report=link-report.xml -output=output.swf -compiler.library-path=verlib.swc UseVerLib3.as	k01-verlib-extends/expect.json	12	0
+z02-projector-missing	mxmlc -projector=nosuchfile Hello.as	z02-projector-missing/expect.json	2	0
+z05-metadata-multi	mxmlc -link-report=link-report.xml -output=output.swf -metadata.contributor=Alice -metadata.contributor=Bob -metadata.language=en -metadata.language=fr Hello.as	z05-metadata-multi/expect.json	3	0
+m01-minifull	mxmlc -link-report=link-report.xml -output=output.swf -load-config=minifull.xml Hello.as	m01-minifull/expect.json	1	1
+m02-qualified-selectors	mxmlc -link-report=link-report.xml -output=output.swf -compiler.mxml.qualified-type-selectors=false Hello.as	m02-qualified-selectors/expect.json	2	0

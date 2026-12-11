@@ -1,0 +1,7 @@
+{
+ "id": "mu-bind-bind-attr-at",
+ "main": "Main.mxml",
+ "extra_args": [],
+ "aim": "binding fragment bind-attr-at: CodeFragmentLogAdapter",
+ "seed": "bind-tmpl"
+}

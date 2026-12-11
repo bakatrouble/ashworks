@@ -1,0 +1,1 @@
+<Graphic xmlns="http://ns.adobe.com/fxg/2008" version="2.0" viewWidth="100" viewHeight="100"><Group><filters><BlurFilter blurX="2" blurY="2" quality="1"/><ColorMatrixFilter matrix="1,0,0,0,0,0,1,0,0,0,0,0,1,0,0,0,0,0,1,0"/></filters><Rect x="20" y="20" width="40" height="40"><fill><SolidColor color="#123456"/></fill></Rect></Group></Graphic>

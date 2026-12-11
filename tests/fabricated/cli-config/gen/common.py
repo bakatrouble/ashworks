@@ -1,0 +1,285 @@
+#!/usr/bin/env python3
+# /// script
+# requires-python = ">=3.11"
+# ///
+"""Shared helpers for the fabricated cli-config generators.
+
+Fingerprint (no SWF bytes stored): exit code, normalized stdout/stderr
+(paths masked), SWF tag-name sequence with per-tag payload sizes, SHA-256 of
+the normalized link-report, plus SHA-256 of a normalized -dump-config file
+when the case produces one. Writes case.json + sources into a staging dir.
+Only the standard library is used.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import re
+import shutil
+import struct
+import subprocess
+import zlib
+from pathlib import Path
+
+HELLO_AS = """package {
+public class Hello {
+    public function Hello() {}
+    public function run():String { return "hi"; }
+}
+}
+"""
+
+HELLO_DEFINE_AS = """package {
+public class HelloDefine {
+    public function HelloDefine() {}
+    public function run():String {
+        var s:String = "none";
+        CONFIG::mode;
+        return s;
+    }
+}
+}
+"""
+
+TAG_NAMES = {
+    0: "End", 1: "ShowFrame", 2: "DefineShape", 4: "PlaceObject",
+    5: "RemoveObject", 6: "DefineBits", 7: "DefineButton", 8: "JPEGTables",
+    9: "SetBackgroundColor", 10: "DefineFont", 11: "DefineText",
+    12: "DoAction", 13: "DefineFontInfo", 14: "DefineSound",
+    17: "DefineButtonSound", 18: "SoundStreamHead", 19: "SoundStreamBlock",
+    20: "DefineBitsLossless", 21: "DefineBitsJPEG2", 22: "DefineShape2",
+    24: "Protect", 26: "PlaceObject2", 28: "RemoveObject2",
+    32: "DefineShape3", 33: "DefineText2", 34: "DefineButton2",
+    35: "DefineBitsJPEG3", 36: "DefineBitsLossless2", 37: "DefineEditText",
+    39: "DefineSprite", 41: "ProductInfo", 43: "FrameLabel",
+    45: "SoundStreamHead2", 46: "DefineMorphShape", 48: "FileAttributes",
+    49: "PlaceObject3", 56: "ExportAssets", 57: "ImportAssets",
+    58: "EnableDebugger", 59: "DoInitAction", 60: "DefineVideoStream",
+    61: "VideoFrame", 62: "DefineFontInfo2", 63: "EnableDebugger2",
+    64: "EnableDebugger2b", 65: "ScriptLimits", 66: "SetTabIndex",
+    69: "FileAttributes69", 70: "PlaceObject4", 71: "ImportAssets2",
+    72: "DoABC2?", 73: "DefineFontAlignZones", 74: "CSMTextSettings",
+    75: "DefineFont3", 76: "SymbolClass", 77: "Metadata",
+    78: "DefineScalingGrid", 82: "DoABC", 83: "DefineShape4",
+    84: "DefineMorphShape2", 86: "DefineSceneAndFrameLabelData",
+    87: "DefineBinaryData", 88: "DefineFontName", 89: "StartSound2",
+    90: "DefineBitsJPEG4", 91: "DefineFont4",
+}
+
+
+def norm(text: str, work: str, flex: str, ws: str) -> str:
+    text = text.replace("\r\n", "\n")
+    text = text.replace(flex, "<FLEX_HOME>").replace(work, "<WORKDIR>")
+    text = text.replace(ws, "<WORKSPACE>")
+    text = re.sub(r'mod="\d+"', 'mod="<MOD>"', text)
+    text = re.sub(r"\(\d+ bytes\)", "(SIZE bytes)", text)
+    # -benchmark prints timings and memory usage; mask them so fingerprints
+    # stay stable.
+    text = re.sub(r"\b\d+ms\b", "<N>ms", text)
+    text = re.sub(r"\b\d+\.\d+ seconds\b", "<N> seconds", text)
+    text = re.sub(r"Peak memory usage: .*\n", "Peak memory usage: <MEM>\n",
+                  text)
+    lines = [ln.rstrip() for ln in text.split("\n")
+             if not ln.startswith("Picked up ")]
+    s = "\n".join(lines)
+    while s.endswith("\n\n"):
+        s = s[:-1]
+    if s and not s.endswith("\n"):
+        s += "\n"
+    return s
+
+
+def canon_link_report(text: str, work: str, flex: str, ws: str,
+                      mask_size: bool = False) -> str:
+    out: list[str] = []
+    run: list[str] = []
+    if mask_size:
+        # Debug compilations embed the absolute source path, so script
+        # byte sizes vary with the workdir path length; mask them.
+        text = re.sub(r' size="\d+"', ' size="<N>"', text)
+    out: list[str] = []
+    run: list[str] = []
+
+    def is_dep(line: str) -> bool:
+        t = line.lstrip()
+        return t.startswith("<dep ") and t.rstrip().endswith("/>")
+
+    def flush() -> None:
+        run.sort()
+        out.extend(run)
+        run.clear()
+
+    for line in norm(text, work, flex, ws).split("\n"):
+        if is_dep(line):
+            run.append(line)
+        else:
+            flush()
+            out.append(line)
+    flush()
+    s = "\n".join(out)
+    spans = [(m.start(), m.end())
+             for m in re.finditer(r"<script(?=[\s>]).*?</script>", s, re.S)]
+    if len(spans) >= 2:
+        blocks = sorted(s[a:b] for a, b in spans)
+        o, prev = "", 0
+        for (a, b), blk in zip(spans, blocks):
+            o += s[prev:a] + blk
+            prev = b
+        s = o + s[prev:]
+    return s
+
+
+def swf_tags(path: Path) -> list[list]:
+    data = path.read_bytes()
+    if len(data) < 8 or data[0:1] not in (b"F", b"C", b"Z"):
+        # Not a SWF at all (e.g. a projector concatenation): record the
+        # kind only, never the size (sizes of such blobs are unstable).
+        return [["NotSWF"]]
+    body = data[8:]
+    if data[0:1] == b"C":
+        body = zlib.decompress(body)
+    elif data[0:1] == b"Z":
+        import lzma  # noqa: PLC0415 (SWF LZMA variant; stdlib)
+
+        body = lzma.decompress(body[4:])
+    nbits = body[0] >> 3
+    rect_bytes = (5 + 4 * nbits + 7) // 8
+    pos = rect_bytes + 4
+    tags: list[list] = []
+    while pos + 2 <= len(body):
+        (hdr,) = struct.unpack("<H", body[pos:pos + 2])
+        pos += 2
+        code = hdr >> 6
+        length = hdr & 0x3F
+        if length == 0x3F:
+            (length,) = struct.unpack("<I", body[pos:pos + 4])
+            pos += 4
+        tags.append([TAG_NAMES.get(code, f"Tag{code}"), length])
+        pos += length
+        if code == 0:
+            break
+    return tags
+
+
+def write_case(root: Path, cid: str, files: dict[str, str | bytes],
+               extra_args: list[str], note: str = "",
+               main: str | None = "Hello.as", bare: bool = False,
+               names_only: bool = False) -> None:
+    d = root / cid
+    if d.exists():
+        shutil.rmtree(d)
+    d.mkdir(parents=True, exist_ok=True)
+    for name, text in files.items():
+        dest = d / name
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        if isinstance(text, bytes):
+            dest.write_bytes(text)
+        else:
+            dest.write_text(text, encoding="utf-8")
+    meta = {"id": cid, "main": main, "extra_args": extra_args, "note": note,
+            "bare": bare}
+    if names_only:
+        meta["tags"] = "names"
+    (d / "case.json").write_text(json.dumps(meta, indent=1) + "\n",
+                                 encoding="utf-8")
+
+
+def default_command(meta: dict) -> list[str]:
+    if meta.get("bare"):
+        cmd = ["mxmlc"]
+    else:
+        cmd = ["mxmlc", "-link-report=link-report.xml", "-output=output.swf"]
+    cmd += list(meta.get("extra_args", []))
+    if meta.get("main"):
+        cmd.append(meta["main"])
+    return cmd
+
+
+def compile_case(case_dir: Path, work: Path, flex_home: str,
+                 timeout_s: int = 300) -> dict:
+    meta = json.loads((case_dir / "case.json").read_text(encoding="utf-8"))
+    work.mkdir(parents=True, exist_ok=True)
+    for p in work.iterdir():
+        if p.is_dir() and not p.is_symlink():
+            shutil.rmtree(p)
+        else:
+            p.unlink()
+    for src in case_dir.iterdir():
+        if src.name in ("expect.json", "case.json"):
+            continue
+        dst = work / src.name
+        if src.is_dir() and not src.is_symlink():
+            shutil.copytree(src, dst)
+        elif not src.is_dir():
+            shutil.copy2(src, dst)
+    main = meta.get("main")
+    env = dict(os.environ)
+    env["FLEX_HOME"] = flex_home
+    env["PLAYERGLOBAL_HOME"] = flex_home + "/frameworks/libs/player"
+    env.pop("DISPLAY", None)
+    env["JAVA_TOOL_OPTIONS"] = "-Djava.awt.headless=true"
+    cmd = [flex_home + "/bin/mxmlc"]
+    if not meta.get("bare"):
+        cmd += ["-link-report=link-report.xml", "-output=output.swf"]
+    cmd += list(meta.get("extra_args", []))
+    if main:
+        cmd.append(main)
+    try:
+        proc = subprocess.run(cmd, cwd=work, env=env,
+                              stdin=subprocess.DEVNULL, capture_output=True,
+                              timeout=timeout_s)
+        rc = proc.returncode
+        out = proc.stdout.decode(errors="replace")
+        err = proc.stderr.decode(errors="replace")
+    except subprocess.TimeoutExpired:
+        rc, out, err = 124, "", "<TIMEOUT>\n"
+    ws = "/home/user/dev/flex-sdk-rs"
+    stdout_n = norm(out, str(work), flex_home, ws)
+    stderr_n = norm(err, str(work), flex_home, ws)
+    # NOTE: -compiler.debug SWFs embed the absolute source path, so tag
+    # payload sizes (and link-report size attributes) depend on the workdir
+    # path length. Every repo entry point (greedy.py, rebless.sh) therefore
+    # fingerprints in a fixed-length workdir; see fabricated-cli-config.md.
+    # Cases whose outputs are random per run (resource-module class names)
+    # additionally set "tags": "names" in case.json to store tag names only.
+    if meta.get("tags") == "names":
+        keep_names = True
+    else:
+        keep_names = False
+    lr = work / "link-report.xml"
+    if not lr.exists():
+        cands = sorted(work.glob("*-report.xml"))
+        lr = cands[0] if cands else lr
+    mask_size = meta.get("tags") == "names"
+    if lr.exists():
+        canon = canon_link_report(lr.read_text(errors="replace"),
+                                  str(work), flex_home, ws, mask_size)
+        lr_sha = hashlib.sha256(canon.encode()).hexdigest()
+    else:
+        lr_sha = "NONE"
+    swf = work / "output.swf"
+    cands: list[Path] = []
+    if swf.exists():
+        cands = [swf]
+    else:
+        # -output into a subdir, or a .swc name that still holds a SWF.
+        cands = sorted(work.rglob("*.swf")) + sorted(work.glob("*.swc"))
+    tags: list[list] = []
+    if cands:
+        try:
+            tags = swf_tags(cands[0])
+        except Exception as exc:  # keep fingerprinting even on odd bytes
+            tags = [["ParseError", type(exc).__name__]]
+        if keep_names:
+            tags = [[t[0]] for t in tags]
+    dump_sha = "NONE"
+    dump = work / "dump.xml"
+    if dump.exists():
+        dump_sha = hashlib.sha256(
+            norm(dump.read_text(errors="replace"),
+                 str(work), flex_home, ws).encode()).hexdigest()
+    return {"command": default_command(meta), "exit": rc,
+            "stdout": stdout_n, "stderr": stderr_n, "swf_tags": tags,
+            "link_report_sha256": lr_sha, "dump_sha256": dump_sha}

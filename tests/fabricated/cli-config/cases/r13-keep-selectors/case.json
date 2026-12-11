@@ -1,0 +1,9 @@
+{
+ "id": "r13-keep-selectors",
+ "main": "Hello.as",
+ "extra_args": [
+  "-compiler.keep-all-type-selectors=true"
+ ],
+ "note": "keep-all-type-selectors, dotted",
+ "bare": false
+}

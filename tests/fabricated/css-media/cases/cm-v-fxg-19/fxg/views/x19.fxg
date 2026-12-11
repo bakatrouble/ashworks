@@ -1,0 +1,1 @@
+<Graphic xmlns="http://ns.adobe.com/fxg/2008" version="2.0" viewWidth="100" viewHeight="100"><RichText blockProgression="rl" direction="ltr" justificationRule="space" leadingModel="auto" textAlign="center"><content><p textAlign="justify"><span fontStyle="italic">Hi </span><a href="http://example.com">link</a><tcy>12</tcy><br/><tab/>x</p></content></RichText></Graphic>

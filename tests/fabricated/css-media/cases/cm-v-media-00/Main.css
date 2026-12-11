@@ -1,0 +1,6 @@
+@namespace s "library://ns.adobe.com/flex/spark";
+@media (os-platform: "WIN") {
+  s|Button { color: #FF0000; font-size: 14px; }
+  .platClass { background-color: white; }
+}
+s|Button { color: black; }

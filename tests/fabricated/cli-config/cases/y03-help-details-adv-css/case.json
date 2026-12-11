@@ -1,0 +1,12 @@
+{
+ "id": "y03-help-details-adv-css",
+ "main": null,
+ "extra_args": [
+  "-help",
+  "details",
+  "advanced",
+  "defaults-css-files"
+ ],
+ "note": "advanced defaults-css-files details",
+ "bare": true
+}

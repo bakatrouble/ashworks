@@ -1,0 +1,9 @@
+{
+ "id": "v19-show-invalid-styles",
+ "main": "Hello.as",
+ "extra_args": [
+  "-compiler.report-invalid-styles-as-warnings=true"
+ ],
+ "note": "",
+ "bare": false
+}

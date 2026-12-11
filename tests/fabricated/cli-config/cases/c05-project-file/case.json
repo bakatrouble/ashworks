@@ -1,0 +1,8 @@
+{
+ "id": "c05-project-file",
+ "main": "Hello.as",
+ "extra_args": [],
+ "note": "auto Hello-config.xml layer",
+ "bare": false,
+ "tags": "names"
+}

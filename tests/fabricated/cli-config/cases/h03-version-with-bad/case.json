@@ -1,0 +1,10 @@
+{
+ "id": "h03-version-with-bad",
+ "main": null,
+ "extra_args": [
+  "-version",
+  "-no-such-option"
+ ],
+ "note": "version wins over bad option",
+ "bare": true
+}

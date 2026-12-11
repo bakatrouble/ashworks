@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<s:Application xmlns:fx="http://ns.adobe.com/mxml/2009" xmlns:s="library://ns.adobe.com/flex/spark" xmlns:mx="library://ns.adobe.com/flex/mx">
+    <fx:Declarations>
+                <fx:XML id='cfg' format='xml'><conf mode='fast' count='3'><![CDATA[raw <stuff>]]><leaf>tail</leaf></conf></fx:XML>
+                <fx:XMLList id='rows'><row n='a'/><row n='b'>body</row></fx:XMLList>
+            </fx:Declarations>
+    <s:Label id='l1' text='xml content above'/>
+</s:Application>

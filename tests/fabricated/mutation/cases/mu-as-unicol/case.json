@@ -1,0 +1,7 @@
+{
+ "id": "mu-as-unicol",
+ "main": "MuAsUnicol.as",
+ "extra_args": [],
+ "aim": "multibyte char before error line: column mapping",
+ "seed": "inline-A1"
+}

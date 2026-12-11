@@ -1,0 +1,10 @@
+{
+ "id": "m01-minifull",
+ "main": "Hello.as",
+ "extra_args": [
+  "-load-config=minifull.xml"
+ ],
+ "note": "self-sufficient config without metadata",
+ "bare": false,
+ "tags": "names"
+}

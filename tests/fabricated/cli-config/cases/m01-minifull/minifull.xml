@@ -1,0 +1,14 @@
+<?xml version="1.0"?>
+<flex-config>
+  <compiler>
+    <debug>true</debug>
+    <external-library-path>
+      <path-element>{playerglobalHome}/{targetPlayerMajorVersion}.{targetPlayerMinorVersion}/playerglobal.swc</path-element>
+    </external-library-path>
+    <library-path>
+      <path-element>{playerglobalHome}/{targetPlayerMajorVersion}.{targetPlayerMinorVersion}</path-element>
+    </library-path>
+  </compiler>
+  <target-player>11.1</target-player>
+  <swf-version>14</swf-version>
+</flex-config>

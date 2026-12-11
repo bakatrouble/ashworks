@@ -1,0 +1,13 @@
+{
+ "command": [
+  "mxmlc",
+  "-link-report=link-report.xml",
+  "-output=output.swf",
+  "Main.mxml"
+ ],
+ "exit": 1,
+ "stdout": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n",
+ "stderr": "<WORKDIR>/Main.mxml(4): Error: 'Rect' is a graphic primitive that should be wrapped in a Group in order to be added to 'Canvas'.\n\n        <s:Rect xmlns:s='library://ns.adobe.com/flex/spark' width='50' height='50'/>\n",
+ "swf_tags": [],
+ "link_report_sha256": "NONE"
+}

@@ -1,0 +1,9 @@
+{
+ "id": "e04-config-bad-bool",
+ "main": "Hello.as",
+ "extra_args": [
+  "-load-config=badbool.xml"
+ ],
+ "note": "bad boolean in file",
+ "bare": false
+}

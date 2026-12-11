@@ -1,0 +1,11 @@
+{
+ "id": "y00-help-help-list",
+ "main": null,
+ "extra_args": [
+  "-help",
+  "help",
+  "list"
+ ],
+ "note": "help var with a big print set",
+ "bare": true
+}

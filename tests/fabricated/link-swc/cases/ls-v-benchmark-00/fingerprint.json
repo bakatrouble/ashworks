@@ -1,0 +1,62 @@
+{
+ "id": "ls-v-benchmark-00",
+ "command": [
+  "mxmlc",
+  "-benchmark=true",
+  "Solo.as"
+ ],
+ "exit": 0,
+ "stdout_norm": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\nInitial setup: <N>ms\nstart loading swcs <N>ms Running Total: <N>ms\nLoaded 35 SWCs: <N>ms\nprecompile: <N>ms\nFiles: 5 Time: <N>ms\nLinking... <N>ms\nOptimizing... <N>ms\nSWF Encoding... <N>ms\n<WORKDIR>/output.swf (SIZE bytes)\npostcompile: <N>ms\nTotal time: <T>\nPeak memory usage: <MEM>\n",
+ "stderr_norm": "",
+ "stdout_norm_sha256": "597bc53d539e389fc4b743d02d65558401c8d979bcbf158fb52818abb369d9db",
+ "stderr_norm_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+ "swf_tags": [
+  [
+   "FileAttributes",
+   4
+  ],
+  [
+   "EnableDebugger",
+   488
+  ],
+  [
+   "Tag65",
+   4
+  ],
+  [
+   "SetBackgroundColor",
+   3
+  ],
+  [
+   "Tag41",
+   26
+  ],
+  [
+   "FrameLabel",
+   5
+  ],
+  [
+   "DoABC",
+   125
+  ],
+  [
+   "DebugID",
+   9
+  ],
+  [
+   "ShowFrame",
+   0
+  ],
+  [
+   "End",
+   0
+  ]
+ ],
+ "swf_bytes": 470,
+ "link_report_sha256": "a5dd698323a3ec1fe323b40ffb52e3cb54aaf0b890009cbd0e7801460f01c2b1",
+ "swf_volatile": false,
+ "bless_runs": 3,
+ "coverage_new_lines": 8,
+ "coverage_new_branches": 0,
+ "forced_diagnostic": false
+}

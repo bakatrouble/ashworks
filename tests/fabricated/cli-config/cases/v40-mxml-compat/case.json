@@ -1,0 +1,9 @@
+{
+ "id": "v40-mxml-compat",
+ "main": "Hello.as",
+ "extra_args": [
+  "-compiler.mxml.compatibility-version=4.0.0"
+ ],
+ "note": "",
+ "bare": false
+}

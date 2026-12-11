@@ -1,0 +1,1 @@
+<Graphic xmlns="http://ns.adobe.com/fxg/2008" version="2.0" viewWidth="100" viewHeight="100"><Group><filters><BevelFilter distance="2" angle="45" highlightColor="#FFFFFF" shadowColor="#000000" blurX="2" blurY="2"/></filters><Rect x="10" y="10" width="30" height="30"><fill><SolidColor color="#CC00CC"/></fill></Rect></Group></Graphic>

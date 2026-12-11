@@ -1,0 +1,21 @@
+{
+ "id": "as3-i-private-access-00",
+ "command": [
+  "mxmlc",
+  "-target-player=10.2",
+  "-use-network=false",
+  "As3iprivateaccess00.as"
+ ],
+ "exit": 1,
+ "stdout_norm": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n",
+ "stderr_norm": "<WORKDIR>/As3iprivateaccess00.as(6): col: 15 Error: Attempted access of inaccessible property s through a reference with static type Priv100.\n\nvar x:int = p.s;\n              ^\n",
+ "stdout_norm_sha256": "6edd988acc413bf2b1976cdd48b1152a316a3c23197e4596dd1cbae60ea690f1",
+ "stderr_norm_sha256": "6d37f74e086666989bb78945fd4571672dbe39c73c40b6901812d18c56da823d",
+ "swf_tags": [],
+ "swf_bytes": null,
+ "swf_volatile": false,
+ "link_report_sha256": null,
+ "coverage_new_lines": 2,
+ "coverage_new_branches": 1,
+ "forced_diagnostic": false
+}

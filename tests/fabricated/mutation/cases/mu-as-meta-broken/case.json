@@ -1,0 +1,7 @@
+{
+ "id": "mu-as-meta-broken",
+ "main": "MuAsMetaBroken.as",
+ "extra_args": [],
+ "aim": "broken metadata: annotation recovery",
+ "seed": "inline-A2"
+}

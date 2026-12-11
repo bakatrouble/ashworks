@@ -1,0 +1,6 @@
+{
+ "id": "e03-wrong-ns",
+ "main": "Main.mxml",
+ "extra_args": [],
+ "note": "WrongMXMLNamespace"
+}

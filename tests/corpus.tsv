@@ -1,0 +1,58 @@
+# Golden corpus manifest: the single source of truth for case list.
+# Columns: <name> <TAB> <tier> <TAB> <kind> <TAB> <sdk-src-relative-path> [<TAB> <flags>]
+# flags (optional, comma-separated): swf-order-unstable — reference SWF bytes
+#   are bimodal for this case (rare codegen flake); bless/compare SWF by
+#   presence+size only, everything else exact.
+# Consumed by tests/golden.rs (include_str!) and tests/collect_blessed.sh.
+# Tiers/kinds follow docs/workflow/inventory-corpus.md §8.
+# kind: mxml | as | css | fxg | xml | ant-xml | mxml-config
+ant-test-app	0	mxml	modules/antTasks/tests/Test.mxml	
+ant-mxmlc-build	0	ant-xml	modules/antTasks/tests/mxmlc-build.xml	
+basictests-config	0	mxml-config	frameworks/tests/basicTests/BasicTests-config.xml	
+basictests-css	0	css	frameworks/tests/basicTests/BasicTests.css	
+basic-loader	0	as	frameworks/tests/basicTests/basicLoader.as	
+basictests-preloader	0	as	frameworks/tests/basicTests/BasicTestsPreloader.as	
+us-state-names	0	xml	frameworks/tests/basicTests/halo/views/ListOfUSStateNames.xml	
+spark-cobalt-css	0	css	samples/themes/spark_cobalt/spark_cobalt.css	
+spark-desert-css	0	css	samples/themes/spark_desert/spark_desert.css	
+spark-graphite-css	0	css	samples/themes/spark_graphite/spark_graphite.css	
+spark-sage-css	0	css	samples/themes/spark_sage/spark_sage.css	
+spark-sky-css	0	css	samples/themes/spark_sky/spark_sky.css	
+company-vo	0	as	frameworks/projects/spark/tests/spark/components/_CompanyVO.as	
+headquarter-vo	0	as	frameworks/projects/spark/tests/spark/components/_HeadquarterVO.as	
+spark-hello-world	1	mxml	frameworks/tests/basicTests/spark/views/HelloWorld.mxml	
+spark-button	1	mxml	frameworks/tests/basicTests/spark/views/ButtonTests.mxml	
+spark-checkbox	1	mxml	frameworks/tests/basicTests/spark/views/CheckBoxTests.mxml	
+spark-combobox	1	mxml	frameworks/tests/basicTests/spark/views/ComboBoxTests.mxml	
+spark-textinput	1	mxml	frameworks/tests/basicTests/spark/views/TextInputTests.mxml	
+spark-textarea	1	mxml	frameworks/tests/basicTests/spark/views/TextAreaTests.mxml	
+spark-dropdownlist	1	mxml	frameworks/tests/basicTests/spark/views/DropDownListTests.mxml	
+spark-numericstepper	1	mxml	frameworks/tests/basicTests/spark/views/NumericStepperTests.mxml	
+spark-slider	1	mxml	frameworks/tests/basicTests/spark/views/SliderTests.mxml	
+spark-datagrid	1	mxml	frameworks/tests/basicTests/spark/views/DataGridTests.mxml	
+spark-layout	1	mxml	frameworks/tests/basicTests/spark/views/LayoutTests.mxml	
+spark-form	1	mxml	frameworks/tests/basicTests/spark/views/FormTests.mxml	swf-order-unstable
+spark-stylemanager	1	mxml	frameworks/tests/basicTests/spark/views/StyleManagerTests.mxml	
+spark-currencyformatter	1	mxml	frameworks/tests/basicTests/spark/views/CurrencyFormatterTests.mxml	
+halo-button	1	mxml	frameworks/tests/basicTests/halo/views/ButtonTests.mxml	
+halo-list-datagrid	1	mxml	frameworks/tests/basicTests/halo/views/ListAndDataGridTests.mxml	
+fxg-fxg2	2	fxg	frameworks/tests/basicTests/fxg/views/fxg2.fxg	
+fxg-bg01	2	fxg	frameworks/tests/basicTests/fxg/views/bg01.fxg	
+fxg-compile-tests	2	mxml	frameworks/tests/basicTests/fxg/views/FXGCompileTests.mxml	
+fxg2-compile-tests	2	mxml	frameworks/tests/basicTests/fxg/views/FXG2CompileTests.mxml	
+gfx-rect-basic3	2	mxml	frameworks/tests/basicTests/graphics/views/comps/RectBasic3.mxml	
+gfx-ellipse-basic2	2	mxml	frameworks/tests/basicTests/graphics/views/comps/EllipseBasic2.mxml	
+gfx-textgraphic-basic1	2	mxml	frameworks/tests/basicTests/graphics/views/comps/TextGraphicBasic1.mxml	
+gfx-tags-tests	2	mxml	frameworks/tests/basicTests/graphics/views/GraphicsTagsTests.mxml	
+gfx-tags-testscript	2	mxml	frameworks/tests/basicTests/graphics/scripts/GraphicsTagsTestScript.mxml	
+objectutil-tests	3	as	frameworks/projects/framework/tests/mx/utils/ObjectUtil_Tests.as	
+arrayutil-tests	3	as	frameworks/projects/framework/tests/mx/utils/ArrayUtil_Tests.as	
+vectorutil-tests	3	as	frameworks/projects/framework/tests/mx/utils/VectorUtilTests.as	
+arraycollection-sortstrings	3	as	frameworks/projects/framework/tests/mx/collections/ArrayCollection_SortStrings_Tests.as	
+arraycollection-filternumbers	3	as	frameworks/projects/framework/tests/mx/collections/ArrayCollection_FilterNumbers_Tests.as	
+listcollectionview-sort	3	as	frameworks/projects/framework/tests/ListCollectionView_Sort_Tests.as	
+sortfield-tests	3	as	frameworks/projects/spark/tests/spark/collections/SortField_Tests.as	
+promises-basic	3	as	frameworks/projects/apache/tests/promises/cases/PromisesBasicTests.as	
+promises-suite	3	as	frameworks/projects/apache/tests/promises/PromisesTestSuite.as	
+hierarchicalcollectionviewcursor-tests	3	as	frameworks/tests/unitTests/mx/collections/HierarchicalCollectionViewCursor_FLEX_34119_Tests.as	
+list-with-mxml-binding	3	mxml	frameworks/projects/spark/tests/spark/components/_ListWithMXMLBinding.mxml	

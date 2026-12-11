@@ -1,0 +1,10 @@
+{
+ "id": "h08-help-details",
+ "main": null,
+ "extra_args": [
+  "-help",
+  "details"
+ ],
+ "note": "full details",
+ "bare": true
+}

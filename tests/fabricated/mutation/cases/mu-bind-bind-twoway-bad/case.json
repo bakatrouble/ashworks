@@ -1,0 +1,7 @@
+{
+ "id": "mu-bind-bind-twoway-bad",
+ "main": "Main.mxml",
+ "extra_args": [],
+ "aim": "binding fragment bind-twoway-bad: CodeFragmentLogAdapter",
+ "seed": "bind-tmpl"
+}

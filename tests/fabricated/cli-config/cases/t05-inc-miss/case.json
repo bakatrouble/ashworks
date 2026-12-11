@@ -1,0 +1,9 @@
+{
+ "id": "t05-inc-miss",
+ "main": "Hello.as",
+ "extra_args": [
+  "-compiler.incremental=true"
+ ],
+ "note": "incremental with output but no cache",
+ "bare": false
+}

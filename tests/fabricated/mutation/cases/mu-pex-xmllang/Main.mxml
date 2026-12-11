@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<s:Application xmlns:fx="http://ns.adobe.com/mxml/2009" xmlns:s="library://ns.adobe.com/flex/spark" xmlns:mx="library://ns.adobe.com/flex/mx">
+<fx:Script><![CDATA[
+import mx.controls.Alert;
+[Bindable]
+public var title:String = "hi";
+public function go():String {
+    var n:int = 1 + 2;
+    return title + n;
+}
+]]></fx:Script>
+<fx:Declarations><fx:String id="who">world</fx:String></fx:Declarations>
+<s:VGroup xml:space="preserve"><s:Button id="b" label="Go {who}" click="go()"/><s:Label text="{title} {who}"/></s:VGroup>
+</s:Application>

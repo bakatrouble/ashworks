@@ -1,0 +1,32 @@
+{
+ "id": "ls-c-c-namespaces-00",
+ "command": [
+  "compc",
+  "-source-path=.",
+  "-compiler.namespaces.namespace+=http://acme.example.com/ns,ns-manifest.xml",
+  "-include-namespaces+=http://acme.example.com/ns",
+  "-output=out82.swc"
+ ],
+ "exit": 0,
+ "stdout_norm": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n<WORKDIR>/out82.swc (SIZE bytes)\n",
+ "stderr_norm": "",
+ "stdout_norm_sha256": "74cdb914cba8d426ab0666cf2529b16f59c5e48c1cde3d230f090166c5d63bc9",
+ "stderr_norm_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+ "swc_entries": [
+  {
+   "name": "catalog.xml",
+   "size": 1356
+  },
+  {
+   "name": "library.swf",
+   "size": 1174
+  }
+ ],
+ "swc_bytes": 2011,
+ "catalog_sha256": "49588e4f7b5ceaef793bdda4bb4919ed9625119a4df827962d6d0a71f3e5a6ca",
+ "swc_volatile": true,
+ "bless_runs": 3,
+ "coverage_new_lines": 53,
+ "coverage_new_branches": 8,
+ "forced_diagnostic": false
+}

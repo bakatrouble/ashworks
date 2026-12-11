@@ -1,0 +1,9 @@
+{
+ "id": "x31-services-missing",
+ "main": "Hello.as",
+ "extra_args": [
+  "-compiler.services=nosuch.xml"
+ ],
+ "note": "",
+ "bare": false
+}

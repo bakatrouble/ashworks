@@ -1,0 +1,9 @@
+{
+ "id": "r22-dump-subdir",
+ "main": "Hello.as",
+ "extra_args": [
+  "-dump-config=sub/dump.xml"
+ ],
+ "note": "dump-config into a missing dir",
+ "bare": true
+}

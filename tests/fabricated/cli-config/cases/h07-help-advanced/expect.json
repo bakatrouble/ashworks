@@ -1,0 +1,14 @@
+{
+ "command": [
+  "mxmlc",
+  "-help",
+  "advanced",
+  "aliases"
+ ],
+ "exit": 0,
+ "stdout": "Apache Flex Compiler (mxmlc)\nVersion 4.16.1 build 20171115\nCopyright 2017 The Apache Software Foundation.\n\n\nno keywords matched.\n",
+ "stderr": "",
+ "swf_tags": [],
+ "link_report_sha256": "NONE",
+ "dump_sha256": "NONE"
+}

@@ -1,0 +1,21 @@
+{
+  "name": "promises-suite",
+  "tier": 3,
+  "kind": "as",
+  "src": "frameworks/projects/apache/tests/promises/PromisesTestSuite.as",
+  "src_sha256": "17365105e67f1371da338301e54e3088032c124f3284c148456daaf2ee57bf92",
+  "src_bytes": 1293,
+  "blessed_exit": 1,
+  "stdout_normalized_sha256": "6edd988acc413bf2b1976cdd48b1152a316a3c23197e4596dd1cbae60ea690f1",
+  "stderr_normalized_sha256": "7732629f36e94c61a5ac6bf16b0a40761484f616edb23c002489740c9dc817ce",
+  "link_report_normalized_sha256": null,
+  "swf_bytes": null,
+  "swf_uncompressed_bytes": null,
+  "swf_stable": true,
+  "swf_masked_sha256": null,
+  "swf_volatile_windows": null,
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

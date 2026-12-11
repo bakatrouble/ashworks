@@ -1,0 +1,1 @@
+<WORKDIR>/PromisesBasicTests.as: Error: A file found in a source-path must have the same package structure '', as the definition's package, 'promises.cases'.

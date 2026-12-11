@@ -1,0 +1,9 @@
+{
+ "id": "t35-services-mxml",
+ "main": "SvcApp.mxml",
+ "extra_args": [
+  "-compiler.services=svc-ok.xml"
+ ],
+ "note": "MXML RemoteObject against services",
+ "bare": false
+}

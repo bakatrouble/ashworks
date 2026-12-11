@@ -1,0 +1,10 @@
+{
+ "id": "u20-flexinit-keep",
+ "main": "SvcApp.mxml",
+ "extra_args": [
+  "-compiler.services=svc-ok.xml",
+  "-compiler.keep-generated-actionscript=true"
+ ],
+ "note": "MXML services app with kept generated sources",
+ "bare": false
+}

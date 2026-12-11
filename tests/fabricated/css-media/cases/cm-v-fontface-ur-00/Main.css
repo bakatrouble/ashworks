@@ -1,0 +1,6 @@
+@font-face {
+  src: url("f.ttf");
+  fontFamily: "UrFace";
+  unicodeRange: U+0020-U+007E;
+}
+global { color: red; }

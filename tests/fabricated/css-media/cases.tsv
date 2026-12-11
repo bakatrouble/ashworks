@@ -1,0 +1,91 @@
+id	command	fingerprint	cover_lines
+cm-i-atrule-bogus-00	mxmlc Main.css	cases/cm-i-atrule-bogus-00/fingerprint.json	1
+cm-i-bad-attr-00	mxmlc Main.as	cases/cm-i-bad-attr-00/fingerprint.json	13
+cm-i-bad-cond-00	mxmlc Main.css	cases/cm-i-bad-cond-00/fingerprint.json	18
+cm-i-bad-pseudo-00	mxmlc Main.css	cases/cm-i-bad-pseudo-00/fingerprint.json	9
+cm-i-cff-otf-00	mxmlc Main.as	cases/cm-i-cff-otf-00/fingerprint.json	2
+cm-i-charset-00	mxmlc Main.css	cases/cm-i-charset-00/fingerprint.json	12
+cm-i-child-comb-00	mxmlc Main.css	cases/cm-i-child-comb-00/fingerprint.json	12
+cm-i-classref-empty-00	mxmlc Main.css	cases/cm-i-classref-empty-00/fingerprint.json	2
+cm-i-classref-unquoted-00	mxmlc Main.css	cases/cm-i-classref-unquoted-00/fingerprint.json	8
+cm-i-font-ur-bad-00	mxmlc Main.as	cases/cm-i-font-ur-bad-00/fingerprint.json	10
+cm-i-fontface-multisrc-00	mxmlc Main.css	cases/cm-i-fontface-multisrc-00/fingerprint.json	4
+cm-i-fontface-nosrc-00	mxmlc Main.css	cases/cm-i-fontface-nosrc-00/fingerprint.json	46
+cm-i-fxg-bad-attr-00	mxmlc -source-path=. Main.mxml	cases/cm-i-fxg-bad-attr-00/fingerprint.json	6
+cm-i-fxg-bad-elem-00	mxmlc -source-path=. Main.mxml	cases/cm-i-fxg-bad-elem-00/fingerprint.json	4
+cm-i-fxg-bad-ver-00	mxmlc -source-path=. Main.mxml	cases/cm-i-fxg-bad-ver-00/fingerprint.json	49
+cm-i-fxg-bad-xml-00	mxmlc -source-path=. Main.mxml	cases/cm-i-fxg-bad-xml-00/fingerprint.json	44
+cm-i-jpg-trunc-00	mxmlc Main.as	cases/cm-i-jpg-trunc-00/fingerprint.json	4
+cm-i-missing-file-00	mxmlc Main.as	cases/cm-i-missing-file-00/fingerprint.json	4
+cm-i-mp3-garbage-00	mxmlc Main.as	cases/cm-i-mp3-garbage-00/fingerprint.json	2
+cm-i-mxml-import-00	mxmlc Main.mxml	cases/cm-i-mxml-import-00/fingerprint.json	4
+cm-i-mxml-style-err-00	mxmlc Main.mxml	cases/cm-i-mxml-style-err-00/fingerprint.json	1
+cm-i-propref-nodoc-00	mxmlc Main.css	cases/cm-i-propref-nodoc-00/fingerprint.json	10
+cm-i-scalegrid-bad-00	mxmlc Main.as	cases/cm-i-scalegrid-bad-00/fingerprint.json	2
+cm-i-skin-missing-00	mxmlc Main.as	cases/cm-i-skin-missing-00/fingerprint.json	4
+cm-i-src-plus-sys-00	mxmlc Main.as	cases/cm-i-src-plus-sys-00/fingerprint.json	2
+cm-i-str-unclosed-00	mxmlc Main.css	cases/cm-i-str-unclosed-00/fingerprint.json	3
+cm-i-svg-img-missing-00	mxmlc Main.as	cases/cm-i-svg-img-missing-00/fingerprint.json	3
+cm-i-swf-font-missing-00	mxmlc Main.as	cases/cm-i-swf-font-missing-00/fingerprint.json	11
+cm-i-sym-missing-00	mxmlc Main.as	cases/cm-i-sym-missing-00/fingerprint.json	4
+cm-i-sym-plus-font-00	mxmlc Main.as	cases/cm-i-sym-plus-font-00/fingerprint.json	6
+cm-i-sym-plus-style-00	mxmlc Main.as	cases/cm-i-sym-plus-style-00/fingerprint.json	1
+cm-i-sym-plus-weight-00	mxmlc Main.as	cases/cm-i-sym-plus-weight-00/fingerprint.json	1
+cm-i-unclosed-00	mxmlc Main.css	cases/cm-i-unclosed-00/fingerprint.json	12
+cm-i-unused-selector-00	mxmlc Main.css	cases/cm-i-unused-selector-00/fingerprint.json	11
+cm-i-value-bad-00	mxmlc Main.css	cases/cm-i-value-bad-00/fingerprint.json	6
+cm-v-charset-valid-00	mxmlc Main.css	cases/cm-v-charset-valid-00/fingerprint.json	21
+cm-v-classref-00	mxmlc Main.css	cases/cm-v-classref-00/fingerprint.json	1
+cm-v-embedcss-00	mxmlc Main.css	cases/cm-v-embedcss-00/fingerprint.json	95
+cm-v-font-cff-00	mxmlc Main.as	cases/cm-v-font-cff-00/fingerprint.json	1
+cm-v-font-otf-00	mxmlc Main.as	cases/cm-v-font-otf-00/fingerprint.json	44
+cm-v-fontface-local-00	mxmlc Main.css	cases/cm-v-fontface-local-00/fingerprint.json	113
+cm-v-fontface-local-attrs-00	mxmlc Main.css	cases/cm-v-fontface-local-attrs-00/fingerprint.json	2
+cm-v-fontface-ur-00	mxmlc Main.css	cases/cm-v-fontface-ur-00/fingerprint.json	36
+cm-v-fontface-url-00	mxmlc Main.css	cases/cm-v-fontface-url-00/fingerprint.json	505
+cm-v-fxg-00	mxmlc -source-path=. Main.mxml	cases/cm-v-fxg-00/fingerprint.json	987
+cm-v-fxg-01	mxmlc -source-path=. Main.mxml	cases/cm-v-fxg-01/fingerprint.json	110
+cm-v-fxg-02	mxmlc -source-path=. Main.mxml	cases/cm-v-fxg-02/fingerprint.json	130
+cm-v-fxg-03	mxmlc -source-path=. Main.mxml	cases/cm-v-fxg-03/fingerprint.json	57
+cm-v-fxg-04	mxmlc -source-path=. Main.mxml	cases/cm-v-fxg-04/fingerprint.json	43
+cm-v-fxg-05	mxmlc -source-path=. Main.mxml	cases/cm-v-fxg-05/fingerprint.json	27
+cm-v-fxg-06	mxmlc -source-path=. Main.mxml	cases/cm-v-fxg-06/fingerprint.json	53
+cm-v-fxg-07	mxmlc -source-path=. Main.mxml	cases/cm-v-fxg-07/fingerprint.json	47
+cm-v-fxg-08	mxmlc -source-path=. Main.mxml	cases/cm-v-fxg-08/fingerprint.json	75
+cm-v-fxg-09	mxmlc -source-path=. Main.mxml	cases/cm-v-fxg-09/fingerprint.json	92
+cm-v-fxg-10	mxmlc -source-path=. Main.mxml	cases/cm-v-fxg-10/fingerprint.json	108
+cm-v-fxg-11	mxmlc -source-path=. Main.mxml	cases/cm-v-fxg-11/fingerprint.json	66
+cm-v-fxg-12	mxmlc -source-path=. Main.mxml	cases/cm-v-fxg-12/fingerprint.json	53
+cm-v-fxg-13	mxmlc -source-path=. Main.mxml	cases/cm-v-fxg-13/fingerprint.json	33
+cm-v-fxg-14	mxmlc -source-path=. Main.mxml	cases/cm-v-fxg-14/fingerprint.json	676
+cm-v-fxg-15	mxmlc -source-path=. Main.mxml	cases/cm-v-fxg-15/fingerprint.json	78
+cm-v-fxg-16	mxmlc -source-path=. Main.mxml	cases/cm-v-fxg-16/fingerprint.json	72
+cm-v-fxg-17	mxmlc -source-path=. Main.mxml	cases/cm-v-fxg-17/fingerprint.json	65
+cm-v-fxg-18	mxmlc -source-path=. Main.mxml	cases/cm-v-fxg-18/fingerprint.json	120
+cm-v-fxg-19	mxmlc -source-path=. Main.mxml	cases/cm-v-fxg-19/fingerprint.json	110
+cm-v-fxg-20	mxmlc -source-path=. Main.mxml	cases/cm-v-fxg-20/fingerprint.json	13
+cm-v-fxg-21	mxmlc -source-path=. Main.mxml	cases/cm-v-fxg-21/fingerprint.json	41
+cm-v-fxg-22	mxmlc -source-path=. Main.mxml	cases/cm-v-fxg-22/fingerprint.json	274
+cm-v-fxg-23	mxmlc -source-path=. Main.mxml	cases/cm-v-fxg-23/fingerprint.json	95
+cm-v-fxgv1-00	mxmlc -source-path=. Main.mxml	cases/cm-v-fxgv1-00/fingerprint.json	137
+cm-v-img-00	mxmlc Main.as	cases/cm-v-img-00/fingerprint.json	9
+cm-v-import-valid-00	mxmlc Main.css	cases/cm-v-import-valid-00/fingerprint.json	1
+cm-v-media-00	mxmlc Main.css	cases/cm-v-media-00/fingerprint.json	8
+cm-v-mp3-00	mxmlc Main.as	cases/cm-v-mp3-00/fingerprint.json	82
+cm-v-mp3-stereo-00	mxmlc Main.as	cases/cm-v-mp3-stereo-00/fingerprint.json	2
+cm-v-mxml-fontface-00	mxmlc Main.mxml	cases/cm-v-mxml-fontface-00/fingerprint.json	9
+cm-v-mxmlstyle-00	mxmlc Main.mxml	cases/cm-v-mxmlstyle-00/fingerprint.json	29
+cm-v-namespaces-00	mxmlc Main.css	cases/cm-v-namespaces-00/fingerprint.json	2
+cm-v-pbj-00	mxmlc Main.as	cases/cm-v-pbj-00/fingerprint.json	32
+cm-v-selectors-00	mxmlc Main.css	cases/cm-v-selectors-00/fingerprint.json	31
+cm-v-skin-plain-00	mxmlc Main.as	cases/cm-v-skin-plain-00/fingerprint.json	52
+cm-v-svg-00	mxmlc Main.as	cases/cm-v-svg-00/fingerprint.json	250
+cm-v-svg-01	mxmlc Main.as	cases/cm-v-svg-01/fingerprint.json	4
+cm-v-svg-04	mxmlc Main.as	cases/cm-v-svg-04/fingerprint.json	22
+cm-v-svg-05	mxmlc Main.as	cases/cm-v-svg-05/fingerprint.json	1
+cm-v-svg-06	mxmlc Main.as	cases/cm-v-svg-06/fingerprint.json	30
+cm-v-svg-17	mxmlc Main.as	cases/cm-v-svg-17/fingerprint.json	1
+cm-v-swf-plain-00	mxmlc Main.as	cases/cm-v-swf-plain-00/fingerprint.json	74
+cm-v-swf-scale-00	mxmlc Main.as	cases/cm-v-swf-scale-00/fingerprint.json	20
+cm-v-units-00	mxmlc Main.css	cases/cm-v-units-00/fingerprint.json	2
+cm-v-xml-00	mxmlc Main.as	cases/cm-v-xml-00/fingerprint.json	32

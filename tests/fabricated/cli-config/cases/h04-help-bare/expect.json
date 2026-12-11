@@ -1,0 +1,12 @@
+{
+ "command": [
+  "mxmlc",
+  "-help"
+ ],
+ "exit": 0,
+ "stdout": "Apache Flex Compiler (mxmlc)\nVersion 4.16.1 build 20171115\nCopyright 2017 The Apache Software Foundation.\n\n\n-help [keyword] [...]\n    For information on command line syntax and descriptions of\n    configuration variables, specify a search string, or one of the\n    following special keywords:\n       syntax   - describe the general syntax of the command line\n       list     - show a list of all basic configuration variables\n       advanced - also match advanced configuration variables\n       aliases  - sort using the short alias for the variable\n       details  - always display the full details for each item\n    Any other help keyword provided is used to match a full or partial\n    configuration variable, alias, or text to search for in the\n    description of the configuration variable.\n\n    For example, '-help advanced aliases foo' would show all\n    configuration options (both basic and advanced) containing the text\n    'foo', sorted by alias name.\n\n    In the description of individual configuration variables, required\n    values are marked with angle brackets, and optional values are marked\n    with square brackets.  The notation [...] is used to indicate that\n    the values are a list of arbitrary length.\n",
+ "stderr": "",
+ "swf_tags": [],
+ "link_report_sha256": "NONE",
+ "dump_sha256": "NONE"
+}

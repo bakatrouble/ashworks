@@ -1,0 +1,9 @@
+{
+ "id": "x22-mxml-min-bad",
+ "main": "Hello.as",
+ "extra_args": [
+  "-compiler.mxml.minimum-supported-version=2.0.1x"
+ ],
+ "note": "",
+ "bare": false
+}

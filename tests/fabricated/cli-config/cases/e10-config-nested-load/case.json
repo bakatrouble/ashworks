@@ -1,0 +1,9 @@
+{
+ "id": "e10-config-nested-load",
+ "main": "Hello.as",
+ "extra_args": [
+  "-load-config=chain.xml"
+ ],
+ "note": "load-config element inside a file",
+ "bare": false
+}

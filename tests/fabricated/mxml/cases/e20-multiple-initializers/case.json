@@ -1,0 +1,6 @@
+{
+ "id": "e20-multiple-initializers",
+ "main": "Main.mxml",
+ "extra_args": [],
+ "note": "MultiplePropertyInitializerError"
+}

@@ -1,0 +1,9 @@
+{
+ "id": "h20-benchmark",
+ "main": "Hello.as",
+ "extra_args": [
+  "-benchmark"
+ ],
+ "note": "benchmark timings",
+ "bare": false
+}

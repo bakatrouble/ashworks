@@ -1,0 +1,7 @@
+{
+ "id": "mu-lint-gym",
+ "main": "MuLintGym.as",
+ "extra_args": [],
+ "aim": "lint gym: warning-gated node overloads",
+ "seed": "lint-gym"
+}

@@ -1,0 +1,21 @@
+{
+  "name": "ant-mxmlc-build",
+  "tier": 0,
+  "kind": "ant-xml",
+  "src": "modules/antTasks/tests/mxmlc-build.xml",
+  "src_sha256": "55212ef00253eba310390983b21c99575111d9ea3bdb3b442889a2f283a31f82",
+  "src_bytes": 1263,
+  "blessed_exit": 1,
+  "stdout_normalized_sha256": "6edd988acc413bf2b1976cdd48b1152a316a3c23197e4596dd1cbae60ea690f1",
+  "stderr_normalized_sha256": "dba3558e631d3e656cbbe475698fc7f721a249593cb7ab743c20a092a40f5120",
+  "link_report_normalized_sha256": null,
+  "swf_bytes": null,
+  "swf_uncompressed_bytes": null,
+  "swf_stable": true,
+  "swf_masked_sha256": null,
+  "swf_volatile_windows": null,
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

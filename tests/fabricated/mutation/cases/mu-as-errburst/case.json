@@ -1,0 +1,7 @@
+{
+ "id": "mu-as-errburst",
+ "main": "MuAsErrburst.as",
+ "extra_args": [],
+ "aim": "300 errors in one file: error-burst path",
+ "seed": "synthetic"
+}

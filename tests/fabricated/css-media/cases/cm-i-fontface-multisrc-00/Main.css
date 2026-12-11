@@ -1,0 +1,5 @@
+@font-face {
+  src: local("Arial"), url("f.ttf");
+  fontFamily: "MultiFace";
+}
+global { color: red; }

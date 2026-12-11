@@ -1,0 +1,7 @@
+{
+ "id": "mu-pos-eof",
+ "main": "MuPosEof.as",
+ "extra_args": [],
+ "aim": "truncated mid-token at EOF, no newline",
+ "seed": "synthetic-X"
+}

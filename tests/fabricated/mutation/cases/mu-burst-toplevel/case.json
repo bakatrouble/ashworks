@@ -1,0 +1,7 @@
+{
+ "id": "mu-burst-toplevel",
+ "main": "MuBurstToplevel.as",
+ "extra_args": [],
+ "aim": "20 errors at package level: top-level recovery",
+ "seed": "synthetic"
+}

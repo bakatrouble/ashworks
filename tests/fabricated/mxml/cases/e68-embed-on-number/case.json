@@ -1,0 +1,6 @@
+{
+ "id": "e68-embed-on-number",
+ "main": "Main.mxml",
+ "extra_args": [],
+ "note": "Embed initializer for a Number property"
+}

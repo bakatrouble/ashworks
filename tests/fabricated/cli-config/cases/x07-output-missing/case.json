@@ -1,0 +1,9 @@
+{
+ "id": "x07-output-missing",
+ "main": "Hello.as",
+ "extra_args": [
+  "-output"
+ ],
+ "note": "output needs a value",
+ "bare": true
+}

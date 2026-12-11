@@ -1,0 +1,158 @@
+<report>
+  <scripts>
+    <script name="<FLEX_HOME>/frameworks/libs/core.swc(mx.core:IRepeaterClient)" mod="<MOD>" size="1133" optimizedsize="321">
+      <def id="mx.core:IRepeaterClient" />
+      <pre id="Object" />
+      <dep id="AS3" />
+    </script>
+    <script name="<FLEX_HOME>/frameworks/libs/core.swc(mx.core:mx_internal)" mod="<MOD>" size="200" optimizedsize="109">
+      <def id="mx.core:mx_internal" />
+      <dep id="AS3" />
+    </script>
+    <script name="<FLEX_HOME>/frameworks/libs/core.swc(mx.events:FlexEvent)" mod="<MOD>" size="3731" optimizedsize="2476">
+      <def id="mx.events:FlexEvent" />
+      <pre id="flash.events:Event" />
+      <dep id="AS3" />
+      <dep id="mx.core:mx_internal" />
+    </script>
+    <script name="<FLEX_HOME>/frameworks/libs/core.swc(mx.events:RSLEvent)" mod="<MOD>" size="1372" optimizedsize="832">
+      <def id="mx.events:RSLEvent" />
+      <pre id="flash.events:ProgressEvent" />
+      <dep id="AS3" />
+      <dep id="flash.display:LoaderInfo" />
+      <dep id="flash.events:Event" />
+      <dep id="flash.net:URLRequest" />
+      <dep id="mx.core:mx_internal" />
+    </script>
+    <script name="<FLEX_HOME>/frameworks/libs/core.swc(mx.utils:NameUtil)" mod="<MOD>" size="1689" optimizedsize="1093">
+      <def id="mx.utils:NameUtil" />
+      <pre id="Object" />
+      <dep id="AS3" />
+      <dep id="SecurityError" />
+      <dep id="flash.display:DisplayObject" />
+      <dep id="flash.utils:getQualifiedClassName" />
+      <dep id="mx.core:IRepeaterClient" />
+      <dep id="mx.core:mx_internal" />
+    </script>
+    <script name="<FLEX_HOME>/frameworks/libs/framework.swc(mx.core:FlexShape)" mod="<MOD>" size="775" optimizedsize="487">
+      <def id="mx.core:FlexShape" />
+      <pre id="flash.display:Shape" />
+      <dep id="AS3" />
+      <dep id="Error" />
+      <dep id="mx.core:mx_internal" />
+      <dep id="mx.utils:NameUtil" />
+    </script>
+    <script name="<FLEX_HOME>/frameworks/libs/framework.swc(mx.geom:RoundedRectangle)" mod="<MOD>" size="670" optimizedsize="342">
+      <def id="mx.geom:RoundedRectangle" />
+      <pre id="flash.geom:Rectangle" />
+      <dep id="AS3" />
+      <dep id="mx.core:mx_internal" />
+    </script>
+    <script name="<FLEX_HOME>/frameworks/libs/framework.swc(mx.graphics:RectangularDropShadow)" mod="<MOD>" size="6777" optimizedsize="3397">
+      <def id="mx.graphics:RectangularDropShadow" />
+      <pre id="Object" />
+      <dep id="AS3" />
+      <dep id="Math" />
+      <dep id="flash.display:BitmapData" />
+      <dep id="flash.display:Graphics" />
+      <dep id="flash.display:Shape" />
+      <dep id="flash.filters:DropShadowFilter" />
+      <dep id="flash.geom:Matrix" />
+      <dep id="flash.geom:Point" />
+      <dep id="flash.geom:Rectangle" />
+      <dep id="mx.core:FlexShape" />
+      <dep id="mx.core:mx_internal" />
+      <dep id="mx.utils:GraphicsUtil" />
+    </script>
+    <script name="<FLEX_HOME>/frameworks/libs/framework.swc(mx.preloaders:DownloadProgressBar)" mod="<MOD>" size="17465" optimizedsize="9352">
+      <def id="mx.preloaders:DownloadProgressBar" />
+      <pre id="mx.preloaders:IPreloaderDisplay" />
+      <pre id="flash.display:Sprite" />
+      <dep id="AS3" />
+      <dep id="Error" />
+      <dep id="Math" />
+      <dep id="flash.display:DisplayObject" />
+      <dep id="flash.display:GradientType" />
+      <dep id="flash.display:Graphics" />
+      <dep id="flash.display:Loader" />
+      <dep id="flash.display:LoaderInfo" />
+      <dep id="flash.events:Event" />
+      <dep id="flash.events:IOErrorEvent" />
+      <dep id="flash.events:ProgressEvent" />
+      <dep id="flash.events:TimerEvent" />
+      <dep id="flash.geom:Matrix" />
+      <dep id="flash.geom:Rectangle" />
+      <dep id="flash.net:URLRequest" />
+      <dep id="flash.system:ApplicationDomain" />
+      <dep id="flash.system:Capabilities" />
+      <dep id="flash.system:LoaderContext" />
+      <dep id="flash.text:TextField" />
+      <dep id="flash.text:TextFieldAutoSize" />
+      <dep id="flash.text:TextFormat" />
+      <dep id="flash.utils:Timer" />
+      <dep id="flash.utils:getDefinitionByName" />
+      <dep id="flash.utils:getTimer" />
+      <dep id="mx.core:mx_internal" />
+      <dep id="mx.events:FlexEvent" />
+      <dep id="mx.events:RSLEvent" />
+      <dep id="mx.geom:RoundedRectangle" />
+      <dep id="mx.graphics:RectangularDropShadow" />
+    </script>
+    <script name="<FLEX_HOME>/frameworks/libs/framework.swc(mx.preloaders:IPreloaderDisplay)" mod="<MOD>" size="2013" optimizedsize="508">
+      <def id="mx.preloaders:IPreloaderDisplay" />
+      <pre id="flash.events:IEventDispatcher" />
+      <pre id="Object" />
+      <dep id="AS3" />
+      <dep id="flash.display:Sprite" />
+    </script>
+    <script name="<FLEX_HOME>/frameworks/libs/framework.swc(mx.utils:GraphicsUtil)" mod="<MOD>" size="2577" optimizedsize="1441">
+      <def id="mx.utils:GraphicsUtil" />
+      <pre id="Object" />
+      <dep id="AS3" />
+      <dep id="flash.display:Graphics" />
+      <dep id="mx.core:mx_internal" />
+    </script>
+    <script name="<WORKDIR>/BasicTestsPreloader.as" mod="<MOD>" size="486" optimizedsize="466">
+      <def id="BasicTestsPreloader" />
+      <pre id="mx.preloaders:DownloadProgressBar" />
+      <dep id="AS3" />
+      <dep id="Error" />
+      <dep id="flash.system:ApplicationDomain" />
+    </script>
+  </scripts>
+  <external-defs>
+    <ext id="flash.display:DisplayObject" />
+    <ext id="flash.events:TimerEvent" />
+    <ext id="flash.display:GradientType" />
+    <ext id="flash.events:Event" />
+    <ext id="flash.geom:Point" />
+    <ext id="flash.events:ProgressEvent" />
+    <ext id="flash.filters:DropShadowFilter" />
+    <ext id="flash.system:Capabilities" />
+    <ext id="flash.utils:Timer" />
+    <ext id="flash.geom:Matrix" />
+    <ext id="flash.display:BitmapData" />
+    <ext id="flash.utils:getTimer" />
+    <ext id="flash.display:Graphics" />
+    <ext id="flash.text:TextFieldAutoSize" />
+    <ext id="Error" />
+    <ext id="flash.events:IEventDispatcher" />
+    <ext id="flash.display:Sprite" />
+    <ext id="AS3" />
+    <ext id="flash.utils:getQualifiedClassName" />
+    <ext id="flash.net:URLRequest" />
+    <ext id="flash.geom:Rectangle" />
+    <ext id="SecurityError" />
+    <ext id="flash.events:IOErrorEvent" />
+    <ext id="flash.display:LoaderInfo" />
+    <ext id="Math" />
+    <ext id="flash.system:ApplicationDomain" />
+    <ext id="Object" />
+    <ext id="flash.system:LoaderContext" />
+    <ext id="flash.display:Shape" />
+    <ext id="flash.utils:getDefinitionByName" />
+    <ext id="flash.text:TextField" />
+    <ext id="flash.display:Loader" />
+    <ext id="flash.text:TextFormat" />
+  </external-defs>
+</report>

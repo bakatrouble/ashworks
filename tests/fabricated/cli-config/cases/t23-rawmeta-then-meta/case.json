@@ -1,0 +1,10 @@
+{
+ "id": "t23-rawmeta-then-meta",
+ "main": "Hello.as",
+ "extra_args": [
+  "-raw-metadata=<a/>",
+  "-metadata.title=Hi"
+ ],
+ "note": "raw metadata plus metadata",
+ "bare": false
+}

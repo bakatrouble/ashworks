@@ -1,0 +1,9 @@
+{
+ "id": "t21-limits-zero",
+ "main": "Hello.as",
+ "extra_args": [
+  "-default-script-limits=0,60"
+ ],
+ "note": "",
+ "bare": false
+}

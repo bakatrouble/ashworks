@@ -1,0 +1,73 @@
+{
+ "id": "cm-v-swf-scale-00",
+ "command": [
+  "mxmlc",
+  "Main.as"
+ ],
+ "exit": 0,
+ "stdout_norm": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n<WORKDIR>/output.swf (SIZE bytes)\n",
+ "stderr_norm": "",
+ "stdout_norm_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+ "stderr_norm_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+ "swf_tags": [
+  [
+   "FileAttributes",
+   4
+  ],
+  [
+   "EnableDebugger",
+   488
+  ],
+  [
+   "Tag65",
+   4
+  ],
+  [
+   "SetBackgroundColor",
+   3
+  ],
+  [
+   "Tag41",
+   26
+  ],
+  [
+   "FrameLabel",
+   5
+  ],
+  [
+   "DefineSprite",
+   8
+  ],
+  [
+   "ScriptLimits",
+   8
+  ],
+  [
+   "ExportAssets",
+   11
+  ],
+  [
+   "DoABC",
+   7916
+  ],
+  [
+   "DebugID",
+   19
+  ],
+  [
+   "ShowFrame",
+   0
+  ],
+  [
+   "End",
+   0
+  ]
+ ],
+ "swf_bytes": 4752,
+ "link_report_sha256": "e4e32df0f65317243d55988cccad9c752a7d8944f9cc62222244c56e1df3a1b9",
+ "swf_volatile": false,
+ "bless_runs": 3,
+ "coverage_new_lines": 20,
+ "coverage_new_branches": 5,
+ "forced_diagnostic": false
+}

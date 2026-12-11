@@ -1,0 +1,21 @@
+{
+ "id": "as3-i-final-override-00",
+ "command": [
+  "mxmlc",
+  "-target-player=10.2",
+  "-use-network=false",
+  "As3ifinaloverride00.as"
+ ],
+ "exit": 1,
+ "stdout_norm": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n",
+ "stderr_norm": "<WORKDIR>/G100.as(3): col: 26 Error: Cannot redefine a final method.\n\noverride public function f():void {}\n                         ^\n",
+ "stdout_norm_sha256": "6edd988acc413bf2b1976cdd48b1152a316a3c23197e4596dd1cbae60ea690f1",
+ "stderr_norm_sha256": "c0da060d084013bafb2d60e1692db5a4679285c8f38e1fee44f9f14415ea9de5",
+ "swf_tags": [],
+ "swf_bytes": null,
+ "swf_volatile": false,
+ "link_report_sha256": null,
+ "coverage_new_lines": 2,
+ "coverage_new_branches": 1,
+ "forced_diagnostic": false
+}

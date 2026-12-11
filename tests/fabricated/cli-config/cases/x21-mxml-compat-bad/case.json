@@ -1,0 +1,9 @@
+{
+ "id": "x21-mxml-compat-bad",
+ "main": "Hello.as",
+ "extra_args": [
+  "-compiler.mxml.compatibility-version=9.9.9"
+ ],
+ "note": "",
+ "bare": false
+}

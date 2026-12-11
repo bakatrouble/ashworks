@@ -1,0 +1,9 @@
+{
+ "id": "t22-limits-zero2",
+ "main": "Hello.as",
+ "extra_args": [
+  "-default-script-limits=1000,0"
+ ],
+ "note": "",
+ "bare": false
+}

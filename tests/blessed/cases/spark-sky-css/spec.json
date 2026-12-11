@@ -1,0 +1,25 @@
+{
+  "name": "spark-sky-css",
+  "tier": 0,
+  "kind": "css",
+  "src": "samples/themes/spark_sky/spark_sky.css",
+  "src_sha256": "f1bbdb202e3f64c3c7de434ed9677a3fbc0625cf7aafcd88d7b75241fc222069",
+  "src_bytes": 1216,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "3931ad3e9c1a1ccf4bd64e7396683edcdf74ee8550959ddba9abbb2961159d58",
+  "swf_bytes": 152604,
+  "swf_uncompressed_bytes": 317699,
+  "swf_masked_sha256": "c64b62739ba9e66c8abc9140794ca0b25cb9c624efd2cc8bf2cad4744dac21ef",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

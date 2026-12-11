@@ -1,0 +1,12 @@
+@namespace s "library://ns.adobe.com/flex/spark";
+s|Button {
+  font-size: 12px;
+  padding-top: 3;
+  opacity: 0.75;
+  color: rgb(255, 0, 128);
+  font-family: "Verdana", sans-serif;
+  enabled: true;
+  visible: false;
+  corner-radius: 4px;
+  background-alpha: 0.5;
+}

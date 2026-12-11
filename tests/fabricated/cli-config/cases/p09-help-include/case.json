@@ -1,0 +1,10 @@
+{
+ "id": "p09-help-include",
+ "main": null,
+ "extra_args": [
+  "-help",
+  "include"
+ ],
+ "note": "help for include",
+ "bare": true
+}

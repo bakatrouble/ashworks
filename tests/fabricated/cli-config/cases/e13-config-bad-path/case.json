@@ -1,0 +1,9 @@
+{
+ "id": "e13-config-bad-path",
+ "main": "Hello.as",
+ "extra_args": [
+  "-load-config=badpath.xml"
+ ],
+ "note": "unopenable path element in file",
+ "bare": false
+}

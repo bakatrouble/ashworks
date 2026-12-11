@@ -1,0 +1,18 @@
+{
+ "id": "mu-as-inject-squote",
+ "command": [
+  "mxmlc",
+  "MuAsInjectSquote.as"
+ ],
+ "exit": 3,
+ "stdout_norm": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n",
+ "stderr_norm": "<WORKDIR>/MuAsInjectSquote.as(5): col: 14 Error: Syntax error: A string literal must be terminated before the line break.\n\n    private v'ar count:int = 0;\n             ^\n\n<WORKDIR>/MuAsInjectSquote.as(14): col: 1 Error: Syntax error: expecting rightbrace before end of program.\n\n\n^\n\n<WORKDIR>/MuAsInjectSquote.as(14): col: 1 Error: Syntax error: expecting rightbrace before end of program.\n\n\n^\n",
+ "stdout_norm_sha256": "6edd988acc413bf2b1976cdd48b1152a316a3c23197e4596dd1cbae60ea690f1",
+ "stderr_norm_sha256": "707d013626fe57be4b87a7e7a6f7be556b156d1570ed5679e773174426571d84",
+ "swf_tags": [],
+ "link_report_sha256": "NONE",
+ "coverage_new_lines": 1,
+ "coverage_new_branches": 0,
+ "aim": "injected unbalanced \"'\": bracket/quote recovery",
+ "seed": "inline-A1"
+}

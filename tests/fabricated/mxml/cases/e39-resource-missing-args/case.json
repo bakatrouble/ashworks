@@ -1,0 +1,6 @@
+{
+ "id": "e39-resource-missing-args",
+ "main": "Main.mxml",
+ "extra_args": [],
+ "note": "AtResource NoResourceParams"
+}

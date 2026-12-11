@@ -1,0 +1,9 @@
+{
+ "id": "h25-doc-flag",
+ "main": "Hello.as",
+ "extra_args": [
+  "-compiler.doc=true"
+ ],
+ "note": "doc flag on mxmlc",
+ "bare": false
+}

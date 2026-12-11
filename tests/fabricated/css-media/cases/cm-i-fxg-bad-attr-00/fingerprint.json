@@ -1,0 +1,21 @@
+{
+ "id": "cm-i-fxg-bad-attr-00",
+ "command": [
+  "mxmlc",
+  "-source-path=.",
+  "Main.mxml"
+ ],
+ "exit": 1,
+ "stdout_norm": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n",
+ "stderr_norm": "<WORKDIR>/fxg/views/bad3.fxg(1): col: 82: Error: FXG parse exception: Attribute 'bogusAttr' not supported by node 'Rect'.\n\n<Graphic xmlns=\"http://ns.adobe.com/fxg/2008\" version=\"2.0\"><Rect bogusAttr=\"1\"/></Graphic>\n                                                                                 ^\n",
+ "stdout_norm_sha256": "6edd988acc413bf2b1976cdd48b1152a316a3c23197e4596dd1cbae60ea690f1",
+ "stderr_norm_sha256": "6309311cda54a0e08f94414528fd347ce49a1540a05b1af5ea64d9ba3231e51a",
+ "swf_tags": [],
+ "swf_bytes": null,
+ "link_report_sha256": null,
+ "swf_volatile": false,
+ "bless_runs": 3,
+ "coverage_new_lines": 6,
+ "coverage_new_branches": 1,
+ "forced_diagnostic": false
+}

@@ -1,0 +1,20 @@
+{
+ "id": "cm-i-mxml-import-00",
+ "command": [
+  "mxmlc",
+  "Main.mxml"
+ ],
+ "exit": 2,
+ "stdout_norm": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n",
+ "stderr_norm": "<WORKDIR>/Main.mxml(6):  Error: { expected.\n\n    @import \"inc.css\";\n\n<WORKDIR>/Main.mxml(4): Error: Error parsing stylesheet: <WORKDIR>/Main.mxml\n\n  <fx:Style>\n",
+ "stdout_norm_sha256": "6edd988acc413bf2b1976cdd48b1152a316a3c23197e4596dd1cbae60ea690f1",
+ "stderr_norm_sha256": "7599e0363f70d87ba785da03880b95d793a77448061d9716123d0541329abd86",
+ "swf_tags": [],
+ "swf_bytes": null,
+ "link_report_sha256": null,
+ "swf_volatile": false,
+ "bless_runs": 3,
+ "coverage_new_lines": 4,
+ "coverage_new_branches": 0,
+ "forced_diagnostic": false
+}

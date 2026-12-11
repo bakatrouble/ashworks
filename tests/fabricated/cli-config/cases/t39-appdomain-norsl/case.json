@@ -1,0 +1,9 @@
+{
+ "id": "t39-appdomain-norsl",
+ "main": "Hello.as",
+ "extra_args": [
+  "-rsl-domain=minlib.swc,current"
+ ],
+ "note": "application-domain for an swc with no RSL entry",
+ "bare": false
+}

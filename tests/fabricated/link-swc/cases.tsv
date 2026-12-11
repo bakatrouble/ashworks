@@ -1,0 +1,54 @@
+id	command	fingerprint	cover_lines
+ls-c-c-bad-output-00	compc -source-path=. -include-classes=com.acme.Foo -output=/nonexistent/dir/out.swc	cases/ls-c-c-bad-output-00/fingerprint.json	3
+ls-c-c-classes-00	compc -source-path=. -include-classes=com.acme.Foo,com.acme.Bar -output=out62.swc	cases/ls-c-c-classes-00/fingerprint.json	619
+ls-c-c-directory-00	compc -source-path=. -directory=true -include-sources=com -output=out56	cases/ls-c-c-directory-00/fingerprint.json	48
+ls-c-c-file-00	compc -source-path=. -include-classes=com.acme.Foo -include-file=GREETING,data/greeting.txt -output=out87.swc	cases/ls-c-c-file-00/fingerprint.json	12
+ls-c-c-icon-00	compc -source-path=. -include-classes=com.ico.Iconed -output=out41.swc	cases/ls-c-c-icon-00/fingerprint.json	13
+ls-c-c-icon-missing-00	compc -source-path=. -include-classes=com.ico.Iconed2 -output=out.swc	cases/ls-c-c-icon-missing-00/fingerprint.json	5
+ls-c-c-includelibs-00	compc -source-path=. -compiler.include-libraries+=libs/libA.swc -output=out89.swc	cases/ls-c-c-includelibs-00/fingerprint.json	8
+ls-c-c-linkreport-00	compc -source-path=. -compiler.external-library-path+=libs/libA.swc -include-classes=com.beta.Baz -output=out44.swc -link-report=link44.xml	cases/ls-c-c-linkreport-00/fingerprint.json	2
+ls-c-c-missing-class-00	compc -source-path=. -include-classes=com.nope.Missing -output=out.swc	cases/ls-c-c-missing-class-00/fingerprint.json	7
+ls-c-c-namespaces-00	compc -source-path=. -compiler.namespaces.namespace+=http://acme.example.com/ns,ns-manifest.xml -include-namespaces+=http://acme.example.com/ns -output=out82.swc	cases/ls-c-c-namespaces-00/fingerprint.json	53
+ls-c-c-ns-missing-src-00	compc -source-path=. -compiler.namespaces.namespace+=http://x.example.com/ns,ns-manifest.xml -include-namespaces+=http://x.example.com/ns -output=out.swc	cases/ls-c-c-ns-missing-src-00/fingerprint.json	13
+ls-c-c-rb-missing-00	compc -source-path=. -include-classes=com.acme.Foo -include-resource-bundles=NopeBundle -output=out.swc	cases/ls-c-c-rb-missing-00/fingerprint.json	3
+ls-c-c-sizereport-00	compc -source-path=. -include-classes=com.acme.Foo,com.acme.Bar -output=out10.swc -size-report=size10.txt	cases/ls-c-c-sizereport-00/fingerprint.json	8
+ls-c-ns-empty-manifest-00	compc -source-path=. -compiler.namespaces.namespace+=http://acme.example.com/ns,ns-manifest.xml -include-namespaces+=http://acme.example.com/ns -output=out.swc	cases/ls-c-ns-empty-manifest-00/fingerprint.json	1
+ls-i-asicrc-00	mxmlc -compiler.library-path+=libs/bad.swc Solo.as	cases/ls-i-asicrc-00/fingerprint.json	13
+ls-i-badversion-00	mxmlc -compiler.library-path+=libs/bad.swc Solo.as	cases/ls-i-badversion-00/fingerprint.json	8
+ls-i-c-linkreport-badpath-00	compc -source-path=. -include-classes=com.acme.Foo -output=out.swc -link-report=/nonexistent/dir/x.xml	cases/ls-i-c-linkreport-badpath-00/fingerprint.json	10
+ls-i-corrupt-00	mxmlc -compiler.library-path+=libs/bad.swc Solo.as	cases/ls-i-corrupt-00/fingerprint.json	13
+ls-i-emptycatalog-00	mxmlc -compiler.library-path+=libs/bad.swc Solo.as	cases/ls-i-emptycatalog-00/fingerprint.json	2
+ls-i-emptydef-00	mxmlc -compiler.library-path+=libs/bad.swc Solo.as	cases/ls-i-emptydef-00/fingerprint.json	4
+ls-i-emptyzip-00	mxmlc -compiler.library-path+=libs/bad.swc Solo.as	cases/ls-i-emptyzip-00/fingerprint.json	12
+ls-i-extraelem-00	mxmlc -compiler.library-path+=libs/bad.swc Solo.as	cases/ls-i-extraelem-00/fingerprint.json	10
+ls-i-feature-00	mxmlc -compiler.library-path+=libs/bad.swc Solo.as	cases/ls-i-feature-00/fingerprint.json	3
+ls-i-lib-plainfile-00	mxmlc -compiler.library-path+=note.txt Solo.as	cases/ls-i-lib-plainfile-00/fingerprint.json	6
+ls-i-mx-rb-list-badpath-00	mxmlc -locale=en_US -source-path+=locale/{locale} -include-resource-bundles=MyBundle -resource-bundle-list=/nonexistent/dir/rb.txt App.mxml	cases/ls-i-mx-rb-list-badpath-00/fingerprint.json	13
+ls-i-mx-style-bad-00	mxmlc App.mxml	cases/ls-i-mx-style-bad-00/fingerprint.json	8
+ls-i-part-ext-00	mxmlc -compiler.library-path+=libs/lib.swc -externs=com.acme.Foo Main.as	cases/ls-i-part-ext-00/fingerprint.json	11
+ls-i-stored-00	mxmlc -compiler.library-path+=libs/bad.swc Solo.as	cases/ls-i-stored-00/fingerprint.json	3
+ls-v-asi-00	mxmlc -compiler.library-path+=libs/lib.swc Solo.as	cases/ls-v-asi-00/fingerprint.json	50
+ls-v-benchmark-00	mxmlc -benchmark=true Solo.as	cases/ls-v-benchmark-00/fingerprint.json	8
+ls-v-direxp-00	mxmlc -compiler.library-path+=exploded UseHelper.as	cases/ls-v-direxp-00/fingerprint.json	21
+ls-v-font-embed-00	mxmlc FontApp.as	cases/ls-v-font-embed-00/fingerprint.json	5
+ls-v-frames-00	mxmlc -compiler.library-path+=libs/libA.swc -frames.frame+=fr1,Solo -frames.frame+=wgt,com.acme.Foo Solo.as	cases/ls-v-frames-00/fingerprint.json	1
+ls-v-inherit-deps-only-00	mxmlc -compiler.library-path+=libs/libB.swc -compiler.library-path+=libs/libA.swc -includes=com.beta.Baz -include-inheritance-dependencies-only UseBaz.as	cases/ls-v-inherit-deps-only-00/fingerprint.json	1
+ls-v-mx-attrs-00	mxmlc App.mxml	cases/ls-v-mx-attrs-00/fingerprint.json	1
+ls-v-mx-compat30-00	mxmlc -compiler.mxml.compatibility-version=3.0.0 App.mxml	cases/ls-v-mx-compat30-00/fingerprint.json	17
+ls-v-mx-compiled-component-00	mxmlc -compiler.source-path+=src -includes=SubApp App.mxml	cases/ls-v-mx-compiled-component-00/fingerprint.json	10
+ls-v-mx-debug-00	mxmlc -debug=true App.mxml	cases/ls-v-mx-debug-00/fingerprint.json	14
+ls-v-mx-dpi-00	mxmlc -compiler.source-path+=src -compiler.mobile=true App.mxml	cases/ls-v-mx-dpi-00/fingerprint.json	3
+ls-v-mx-font-00	mxmlc App.mxml	cases/ls-v-mx-font-00/fingerprint.json	30
+ls-v-mx-frames-00	mxmlc -frames.frame+=fr1,App -frames.frame+=fr2,App App.mxml	cases/ls-v-mx-frames-00/fingerprint.json	16
+ls-v-mx-keepgen-00	mxmlc -compiler.external-library-path+=libs/libRsl.swc -runtime-shared-library-path+=libs/libRsl.swc,http://example0.com/r/libRsl.swf -keep-generated-actionscript App.mxml	cases/ls-v-mx-keepgen-00/fingerprint.json	10
+ls-v-mx-keepmeta-00	mxmlc -compiler.keep-as3-metadata+=Bindable -compiler.keep-as3-metadata+=RemoteClass App.mxml	cases/ls-v-mx-keepmeta-00/fingerprint.json	3
+ls-v-mx-preloader-00	mxmlc -compiler.source-path+=src App.mxml	cases/ls-v-mx-preloader-00/fingerprint.json	1
+ls-v-mx-rb-list-00	mxmlc -locale=en_US -source-path+=locale/{locale} -include-resource-bundles=MyBundle -resource-bundle-list=rb.txt App.mxml	cases/ls-v-mx-rb-list-00/fingerprint.json	12
+ls-v-mx-rsl-00	mxmlc -compiler.external-library-path+=libs/libRsl.swc -runtime-shared-library-path+=libs/libRsl.swc,http://example0.com/r/libRsl.swf App.mxml	cases/ls-v-mx-rsl-00/fingerprint.json	79
+ls-v-mx-rsl-urls-00	mxmlc -runtime-shared-libraries=http://cdn61.example.com/a.swf,http://cdn61.example.com/b.swf App.mxml	cases/ls-v-mx-rsl-urls-00/fingerprint.json	16
+ls-v-mx-services-00	mxmlc -compiler.services+=svc.xml App.mxml	cases/ls-v-mx-services-00/fingerprint.json	3
+ls-v-mx-style2-00	mxmlc App.mxml	cases/ls-v-mx-style2-00/fingerprint.json	27
+ls-v-rsl-00	mxmlc -compiler.external-library-path+=libs/libRsl.swc -runtime-shared-library-path+=libs/libRsl.swc,http://example1.com/rsl/libRsl.swf UseWidget.as	cases/ls-v-rsl-00/fingerprint.json	4
+ls-v-swfmeta-00	mxmlc SwfMetaApp.as	cases/ls-v-swfmeta-00/fingerprint.json	2
+ls-v-swfmeta2-00	mxmlc SwfMetaApp.as	cases/ls-v-swfmeta2-00/fingerprint.json	11
+ls-v-swfmeta2-01	mxmlc SwfMetaApp.as	cases/ls-v-swfmeta2-01/fingerprint.json	6

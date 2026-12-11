@@ -1,0 +1,6 @@
+{
+ "id": "e23-twoway-on-effect",
+ "main": "Main.mxml",
+ "extra_args": [],
+ "note": "TwoWayBindingNotAllowed / InvalidTwoWayBinding"
+}

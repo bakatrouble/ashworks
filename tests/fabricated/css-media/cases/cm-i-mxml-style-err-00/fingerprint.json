@@ -1,0 +1,20 @@
+{
+ "id": "cm-i-mxml-style-err-00",
+ "command": [
+  "mxmlc",
+  "Main.mxml"
+ ],
+ "exit": 1,
+ "stdout_norm": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n",
+ "stderr_norm": "<WORKDIR>/Main.mxml(-1):  Error: Unable to find resource: unresolved.namespace\n\n<?xml version=\"1.0\" encoding=\"utf-8\"?>\n",
+ "stdout_norm_sha256": "6edd988acc413bf2b1976cdd48b1152a316a3c23197e4596dd1cbae60ea690f1",
+ "stderr_norm_sha256": "b251212ca73b01915df6515ad3da19cd9410dcb0c5263d16c25deffbc72d32cf",
+ "swf_tags": [],
+ "swf_bytes": null,
+ "link_report_sha256": null,
+ "swf_volatile": false,
+ "bless_runs": 3,
+ "coverage_new_lines": 1,
+ "coverage_new_branches": 0,
+ "forced_diagnostic": false
+}

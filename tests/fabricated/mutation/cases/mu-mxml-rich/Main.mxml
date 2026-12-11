@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<s:Application xmlns:fx="http://ns.adobe.com/mxml/2009" xmlns:s="library://ns.adobe.com/flex/spark" xmlns:mx="library://ns.adobe.com/flex/mx" currentState="a">
+<fx:Metadata>[Event(name="go", type="flash.events.Event")]</fx:Metadata>
+<fx:Script><![CDATA[
+import mx.controls.Alert;
+[Bindable]
+public var title:String = "hi";
+public function run():String { return title; }
+]]></fx:Script>
+<fx:Declarations><fx:String id="who">world</fx:String><fx:XML id="xd"><r><i>t</i></r></fx:XML></fx:Declarations>
+<fx:Binding source="who" destination="title"/>
+<s:states><s:State name="a"/><s:State name="b"/></s:states>
+<s:transitions><s:Transition fromState="a" toState="b"><s:Fade duration="200"/></s:Transition></s:transitions>
+<s:VGroup><s:Button id="b" label="{title}" click="run()" includeIn="a"/><s:Label text="{title} {who}" excludeFrom="b"/></s:VGroup>
+<fx:Style>.a { color: #ff0000; }</fx:Style>
+</s:Application>

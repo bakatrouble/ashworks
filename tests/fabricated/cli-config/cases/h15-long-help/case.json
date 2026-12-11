@@ -1,0 +1,10 @@
+{
+ "id": "h15-long-help",
+ "main": null,
+ "extra_args": [
+  "--help",
+  "compiler"
+ ],
+ "note": "double-dash help",
+ "bare": true
+}

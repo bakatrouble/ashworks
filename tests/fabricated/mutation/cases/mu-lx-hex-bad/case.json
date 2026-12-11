@@ -1,0 +1,7 @@
+{
+ "id": "mu-lx-hex-bad",
+ "main": "MuLxHexBad.as",
+ "extra_args": [],
+ "aim": "lexer probe 'var v:* = 0xZZ;'",
+ "seed": "lex-tmpl"
+}

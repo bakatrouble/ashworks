@@ -1,0 +1,21 @@
+{
+ "id": "as3-i-dup-method-00",
+ "command": [
+  "mxmlc",
+  "-target-player=10.2",
+  "-use-network=false",
+  "As3idupmethod00.as"
+ ],
+ "exit": 1,
+ "stdout_norm": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n",
+ "stderr_norm": "<WORKDIR>/Dup100.as(4): col: 17 Error: Duplicate function definition.\n\npublic function m():void {}\n                ^\n",
+ "stdout_norm_sha256": "6edd988acc413bf2b1976cdd48b1152a316a3c23197e4596dd1cbae60ea690f1",
+ "stderr_norm_sha256": "5127db753bf40266a75457ad6a1924be0cb1e949679be3da0000af469647ebec",
+ "swf_tags": [],
+ "swf_bytes": null,
+ "swf_volatile": false,
+ "link_report_sha256": null,
+ "coverage_new_lines": 2,
+ "coverage_new_branches": 0,
+ "forced_diagnostic": false
+}

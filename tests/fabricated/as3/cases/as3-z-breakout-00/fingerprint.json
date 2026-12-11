@@ -1,0 +1,21 @@
+{
+ "id": "as3-z-breakout-00",
+ "command": [
+  "mxmlc",
+  "-target-player=10.2",
+  "-use-network=false",
+  "As3zbreakout00.as"
+ ],
+ "exit": 1,
+ "stdout_norm": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n",
+ "stderr_norm": "<WORKDIR>/As3zbreakout00.as(6): col: 6 Error: Target of break statement was not found.\n\nbreak;\n     ^\n",
+ "stdout_norm_sha256": "6edd988acc413bf2b1976cdd48b1152a316a3c23197e4596dd1cbae60ea690f1",
+ "stderr_norm_sha256": "30abcd50c940c64b4f9cb3e19f44d243854978359153013aeb763b3f1515cb44",
+ "swf_tags": [],
+ "swf_bytes": null,
+ "swf_volatile": false,
+ "link_report_sha256": null,
+ "coverage_new_lines": 2,
+ "coverage_new_branches": 0,
+ "forced_diagnostic": false
+}

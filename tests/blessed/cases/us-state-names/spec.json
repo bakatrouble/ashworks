@@ -1,0 +1,21 @@
+{
+  "name": "us-state-names",
+  "tier": 0,
+  "kind": "xml",
+  "src": "frameworks/tests/basicTests/halo/views/ListOfUSStateNames.xml",
+  "src_sha256": "66a4621ac8a0c4deb696d82ac3ea54c817ff7651d7cf06f046ee1074109952cc",
+  "src_bytes": 2893,
+  "blessed_exit": 1,
+  "stdout_normalized_sha256": "6edd988acc413bf2b1976cdd48b1152a316a3c23197e4596dd1cbae60ea690f1",
+  "stderr_normalized_sha256": "524b209055e67c839f42f75f2f31e48d4aea5d29d1f3b3ac1408caf0e0182e6c",
+  "link_report_normalized_sha256": null,
+  "swf_bytes": null,
+  "swf_uncompressed_bytes": null,
+  "swf_stable": true,
+  "swf_masked_sha256": null,
+  "swf_volatile_windows": null,
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

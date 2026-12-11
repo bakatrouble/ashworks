@@ -1,0 +1,9 @@
+{
+ "id": "x36-extern-missing",
+ "main": "Hello.as",
+ "extra_args": [
+  "-compiler.external-library-path=nosuch.swc"
+ ],
+ "note": "",
+ "bare": false
+}

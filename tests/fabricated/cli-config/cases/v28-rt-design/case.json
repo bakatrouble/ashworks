@@ -1,0 +1,9 @@
+{
+ "id": "v28-rt-design",
+ "main": "Hello.as",
+ "extra_args": [
+  "-compiler.enable-runtime-design-layers=true"
+ ],
+ "note": "",
+ "bare": false
+}

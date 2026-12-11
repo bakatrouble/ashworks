@@ -1,0 +1,10 @@
+{
+ "id": "e20-tokens-cdata",
+ "main": "Hello.as",
+ "extra_args": [
+  "-load-config=/home/user/Applications/apache-flex-sdk-4.16.1-bin/frameworks/flex-config.xml",
+  "-load-config=tok.xml"
+ ],
+ "note": "list var given bare text in a file",
+ "bare": false
+}

@@ -1,0 +1,7 @@
+{
+ "id": "mu-lx-html-open",
+ "main": "MuLxHtmlOpen.as",
+ "extra_args": [],
+ "aim": "lexer probe '<!-- comment'",
+ "seed": "lex-tmpl"
+}

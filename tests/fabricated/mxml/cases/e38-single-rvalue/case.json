@@ -1,0 +1,6 @@
+{
+ "id": "e38-single-rvalue",
+ "main": "Main.mxml",
+ "extra_args": [],
+ "note": "SingleRValueNotTargetTypeOrTargetElementType"
+}

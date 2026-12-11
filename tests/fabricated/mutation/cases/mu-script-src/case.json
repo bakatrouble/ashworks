@@ -1,0 +1,7 @@
+{
+ "id": "mu-script-src",
+ "main": "Main.mxml",
+ "extra_args": [],
+ "aim": "Script source= with error: script-source path",
+ "seed": "inline-M1"
+}

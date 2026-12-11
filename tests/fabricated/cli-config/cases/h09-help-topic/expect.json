@@ -1,0 +1,13 @@
+{
+ "command": [
+  "mxmlc",
+  "-help",
+  "debug"
+ ],
+ "exit": 0,
+ "stdout": "Apache Flex Compiler (mxmlc)\nVersion 4.16.1 build 20171115\nCopyright 2017 The Apache Software Foundation.\n\n\n-compiler.debug\n    alias -debug\n    generates a movie that is suitable for debugging\n-compiler.verbose-stacktraces\n    alias -verbose-stacktraces\n    save callstack information to the SWF for debugging\n",
+ "stderr": "",
+ "swf_tags": [],
+ "link_report_sha256": "NONE",
+ "dump_sha256": "NONE"
+}

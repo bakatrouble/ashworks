@@ -1,0 +1,20 @@
+{
+ "id": "cm-i-missing-file-00",
+ "command": [
+  "mxmlc",
+  "Main.as"
+ ],
+ "exit": 2,
+ "stdout_norm": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n",
+ "stderr_norm": "<WORKDIR>/Main.as(4): col: 1: Error: unable to resolve 'nope.png' for transcoding\n\n[Embed(source=\"nope.png\")]\n^\n\n<WORKDIR>/Main.as(4): col: 1: Error: Unable to transcode nope.png.\n\n\n^\n",
+ "stdout_norm_sha256": "6edd988acc413bf2b1976cdd48b1152a316a3c23197e4596dd1cbae60ea690f1",
+ "stderr_norm_sha256": "3c8de668a6c79bdf2b72a67fcb7c421320c2dd4cae6e435bcb3f5fa7a26cad7e",
+ "swf_tags": [],
+ "swf_bytes": null,
+ "link_report_sha256": null,
+ "swf_volatile": false,
+ "bless_runs": 3,
+ "coverage_new_lines": 4,
+ "coverage_new_branches": 0,
+ "forced_diagnostic": false
+}

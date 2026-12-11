@@ -1,0 +1,73 @@
+{
+ "id": "cm-v-mp3-stereo-00",
+ "command": [
+  "mxmlc",
+  "Main.as"
+ ],
+ "exit": 0,
+ "stdout_norm": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n<WORKDIR>/output.swf (SIZE bytes)\n",
+ "stderr_norm": "",
+ "stdout_norm_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+ "stderr_norm_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+ "swf_tags": [
+  [
+   "FileAttributes",
+   4
+  ],
+  [
+   "EnableDebugger",
+   488
+  ],
+  [
+   "Tag65",
+   4
+  ],
+  [
+   "SetBackgroundColor",
+   3
+  ],
+  [
+   "Tag41",
+   26
+  ],
+  [
+   "FrameLabel",
+   5
+  ],
+  [
+   "DefineSound",
+   2306
+  ],
+  [
+   "DefineSound",
+   2306
+  ],
+  [
+   "ExportAssets",
+   23
+  ],
+  [
+   "DoABC",
+   872
+  ],
+  [
+   "DebugID",
+   30
+  ],
+  [
+   "ShowFrame",
+   0
+  ],
+  [
+   "End",
+   0
+  ]
+ ],
+ "swf_bytes": 2629,
+ "link_report_sha256": "d00a42e45c38536ed72678c737301b8ea4b17012cd14309265b22311a6ff5455",
+ "swf_volatile": false,
+ "bless_runs": 3,
+ "coverage_new_lines": 2,
+ "coverage_new_branches": 0,
+ "forced_diagnostic": false
+}

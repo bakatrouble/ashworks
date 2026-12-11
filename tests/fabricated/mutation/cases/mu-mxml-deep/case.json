@@ -1,0 +1,7 @@
+{
+ "id": "mu-mxml-deep",
+ "main": "Main.mxml",
+ "extra_args": [],
+ "aim": "250-deep unbalanced groups: nesting recovery",
+ "seed": "synthetic"
+}

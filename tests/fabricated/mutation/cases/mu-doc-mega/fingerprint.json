@@ -1,0 +1,60 @@
+{
+ "id": "mu-doc-mega",
+ "command": [
+  "mxmlc",
+  "-compiler.doc=true",
+  "MuDocMega.as"
+ ],
+ "exit": 0,
+ "stdout_norm": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n<WORKDIR>/output.swf (SIZE bytes)\n",
+ "stderr_norm": "",
+ "stdout_norm_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+ "stderr_norm_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+ "swf_tags": [
+  [
+   "FileAttributes69",
+   4
+  ],
+  [
+   "Metadata",
+   488
+  ],
+  [
+   "ScriptLimits",
+   4
+  ],
+  [
+   "SetBackgroundColor",
+   3
+  ],
+  [
+   "ProductInfo",
+   26
+  ],
+  [
+   "FrameLabel",
+   10
+  ],
+  [
+   "DoABC",
+   1754
+  ],
+  [
+   "SymbolClass",
+   14
+  ],
+  [
+   "ShowFrame",
+   0
+  ],
+  [
+   "End",
+   0
+  ]
+ ],
+ "link_report_sha256": "919169cf7c235e0fe08dfc11d86a488cc03980f188fc4f2052b90aa285e383b6",
+ "coverage_new_lines": 221,
+ "coverage_new_branches": 80,
+ "aim": "mega doc comments: emit() all tags",
+ "seed": "doc-mega"
+}

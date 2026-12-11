@@ -1,0 +1,62 @@
+{
+ "id": "as3-w-doccomments-00",
+ "command": [
+  "mxmlc",
+  "-target-player=10.2",
+  "-use-network=false",
+  "As3wdoccomments00.as"
+ ],
+ "exit": 0,
+ "stdout_norm": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n<WORKDIR>/output.swf (SIZE bytes)\n",
+ "stderr_norm": "<WORKDIR>/Doc32.as(10): col: 17: Warning: [Bindable] requires an event name parameter when applied to a function that is not a getter or setter.\n\npublic function go(x:int):int { return x * 2; }\n                ^\n",
+ "stdout_norm_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+ "stderr_norm_sha256": "41d33a1ab9cfbec0e960b5e6c679dc2979d43f5ff5036329a3f8d1b2b35c8854",
+ "swf_tags": [
+  [
+   "FileAttributes",
+   4
+  ],
+  [
+   "EnableDebugger",
+   488
+  ],
+  [
+   "Tag65",
+   4
+  ],
+  [
+   "SetBackgroundColor",
+   3
+  ],
+  [
+   "Tag41",
+   26
+  ],
+  [
+   "FrameLabel",
+   18
+  ],
+  [
+   "DoABC",
+   418
+  ],
+  [
+   "DebugID",
+   22
+  ],
+  [
+   "ShowFrame",
+   0
+  ],
+  [
+   "End",
+   0
+  ]
+ ],
+ "swf_bytes": 660,
+ "swf_volatile": false,
+ "link_report_sha256": "db7113a1bbfd7d5d1194194fd5d47897c28a300a91e5aad2ef017b2e8b25d202",
+ "coverage_new_lines": 11,
+ "coverage_new_branches": 5,
+ "forced_diagnostic": false
+}

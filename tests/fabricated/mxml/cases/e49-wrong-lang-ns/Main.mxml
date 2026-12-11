@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<s:Application xmlns:fx='http://www.adobe.com/2006/mxml' xmlns:s='library://ns.adobe.com/flex/spark'>
+    <s:Button id='b1' label='x'/>
+</s:Application>

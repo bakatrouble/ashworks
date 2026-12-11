@@ -1,0 +1,18 @@
+{
+ "id": "mu-burst-toplevel",
+ "command": [
+  "mxmlc",
+  "MuBurstToplevel.as"
+ ],
+ "exit": 9,
+ "stdout_norm": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n",
+ "stderr_norm": "<WORKDIR>/MuBurstToplevel.as(2): col: 2 Error: Syntax error: expecting identifier before atsign.\n\n@@@\n ^\n\n<WORKDIR>/MuBurstToplevel.as(5): col: 5 Error: Syntax error: expecting identifier before 123.\n\nvar 123 = 1;\n    ^\n\n<WORKDIR>/MuBurstToplevel.as(6): col: 10 Error: Syntax error: expecting identifier before leftparen.\n\nfunction ( {}\n         ^\n\n<WORKDIR>/MuBurstToplevel.as(6): col: 12 Error: Syntax error: expecting leftparen before leftbrace.\n\nfunction ( {}\n           ^\n\n<WORKDIR>/MuBurstToplevel.as(6): col: 12 Error: Syntax error: expecting identifier before leftbrace.\n\nfunction ( {}\n           ^\n\n<WORKDIR>/MuBurstToplevel.as(6): col: 12 Error: Syntax error: expecting rightparen before leftbrace.\n\nfunction ( {}\n           ^\n\n<WORKDIR>/MuBurstToplevel.as(7): col: 1 Error: Syntax error: A string literal must be terminated before the line break.\n\n\"unclosed\n^\n\n<WORKDIR>/MuBurstToplevel.as(8): col: 2 Error: Syntax error: expecting rightbrace before unclosed.\n\n'unclosed\n ^\n\n<WORKDIR>/MuBurstToplevel.as(9): col: 1 Error: /* found without matching */ .\n\n/* unclosed\n^\n",
+ "stdout_norm_sha256": "6edd988acc413bf2b1976cdd48b1152a316a3c23197e4596dd1cbae60ea690f1",
+ "stderr_norm_sha256": "928d04fe3fadb284fd13905c4338123844b4e76ef26a53e04e9132d514c05734",
+ "swf_tags": [],
+ "link_report_sha256": "NONE",
+ "coverage_new_lines": 9,
+ "coverage_new_branches": 2,
+ "aim": "20 errors at package level: top-level recovery",
+ "seed": "synthetic"
+}

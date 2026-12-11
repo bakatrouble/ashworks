@@ -1,0 +1,10 @@
+{
+ "id": "u12-interspersed",
+ "main": "Hello.as",
+ "extra_args": [
+  "Hello.as",
+  "-compiler.debug"
+ ],
+ "note": "filespec, flag, filespec",
+ "bare": true
+}

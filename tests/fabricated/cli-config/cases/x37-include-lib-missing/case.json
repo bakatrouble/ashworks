@@ -1,0 +1,9 @@
+{
+ "id": "x37-include-lib-missing",
+ "main": "Hello.as",
+ "extra_args": [
+  "-compiler.include-libraries=nosuch.swc"
+ ],
+ "note": "",
+ "bare": false
+}

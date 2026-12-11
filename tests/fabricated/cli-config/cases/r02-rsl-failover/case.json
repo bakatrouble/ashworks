@@ -1,0 +1,9 @@
+{
+ "id": "r02-rsl-failover",
+ "main": "Hello.as",
+ "extra_args": [
+  "-runtime-shared-library-path=minlib.swc,http://example.com/m.swf,http://example.com/policy.xml"
+ ],
+ "note": "RSL with policy failover",
+ "bare": false
+}

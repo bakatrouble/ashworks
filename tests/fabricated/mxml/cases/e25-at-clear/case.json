@@ -1,0 +1,6 @@
+{
+ "id": "e25-at-clear",
+ "main": "Main.mxml",
+ "extra_args": [],
+ "note": "AtClearNotAllowed on plain property"
+}

@@ -1,0 +1,10 @@
+{
+ "id": "h12-help-dashes",
+ "main": null,
+ "extra_args": [
+  "-help",
+  "-debug"
+ ],
+ "note": "dashes stripped",
+ "bare": true
+}

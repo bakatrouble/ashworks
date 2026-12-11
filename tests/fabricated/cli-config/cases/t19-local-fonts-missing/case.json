@@ -1,0 +1,9 @@
+{
+ "id": "t19-local-fonts-missing",
+ "main": "Hello.as",
+ "extra_args": [
+  "-compiler.fonts.local-font-paths=nosuchdir"
+ ],
+ "note": "",
+ "bare": false
+}

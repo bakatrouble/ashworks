@@ -1,0 +1,9 @@
+{
+ "id": "mu-as-warn-nostrict",
+ "main": "MuAsWarnNostrict.as",
+ "extra_args": [
+  "-strict=false"
+ ],
+ "aim": "untyped var under -strict=false: strict-off path",
+ "seed": "inline-A2"
+}

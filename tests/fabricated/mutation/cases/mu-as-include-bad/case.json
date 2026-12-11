@@ -1,0 +1,7 @@
+{
+ "id": "mu-as-include-bad",
+ "main": "MuAsIncludeBad.as",
+ "extra_args": [],
+ "aim": "error inside include: path display",
+ "seed": "inline-A1"
+}

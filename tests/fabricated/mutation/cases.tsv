@@ -1,0 +1,60 @@
+id	command	fingerprint	cover_lines	cover_branches
+mu-as-badesc-trail	mxmlc MuAsBadescTrail.as	cases/mu-as-badesc-trail/fingerprint.json	60	14
+mu-as-badesc-utrunc	mxmlc MuAsBadescUtrunc.as	cases/mu-as-badesc-utrunc/fingerprint.json	2	1
+mu-as-badesc-uzzz	mxmlc MuAsBadescUzzz.as	cases/mu-as-badesc-uzzz/fingerprint.json	7	3
+mu-as-badesc-x	mxmlc MuAsBadescX.as	cases/mu-as-badesc-x/fingerprint.json	5	3
+mu-as-binary	mxmlc MuAsBinary.as	cases/mu-as-binary/fingerprint.json	42	14
+mu-as-bom2	mxmlc MuAsBom2.as	cases/mu-as-bom2/fingerprint.json	1	0
+mu-as-byte-ff	mxmlc MuAsByteFf.as	cases/mu-as-byte-ff/fingerprint.json	2	1
+mu-as-deprecated	mxmlc -show-deprecation-warnings=true MuAsDeprecated.as	cases/mu-as-deprecated/fingerprint.json	95	12
+mu-as-e4x-unbal	mxmlc MuAsE4xUnbal.as	cases/mu-as-e4x-unbal/fingerprint.json	62	10
+mu-as-errburst	mxmlc MuAsErrburst.as	cases/mu-as-errburst/fingerprint.json	6	3
+mu-as-include-bad	mxmlc MuAsIncludeBad.as	cases/mu-as-include-bad/fingerprint.json	103	19
+mu-as-include-missing	mxmlc MuAsIncludeMissing.as	cases/mu-as-include-missing/fingerprint.json	7	1
+mu-as-inject-lbrace	mxmlc MuAsInjectLbrace.as	cases/mu-as-inject-lbrace/fingerprint.json	2	0
+mu-as-inject-lbrack	mxmlc MuAsInjectLbrack.as	cases/mu-as-inject-lbrack/fingerprint.json	5	1
+mu-as-inject-lparen	mxmlc MuAsInjectLparen.as	cases/mu-as-inject-lparen/fingerprint.json	2	1
+mu-as-inject-rbrace	mxmlc MuAsInjectRbrace.as	cases/mu-as-inject-rbrace/fingerprint.json	1	0
+mu-as-inject-rbrack	mxmlc MuAsInjectRbrack.as	cases/mu-as-inject-rbrack/fingerprint.json	2	0
+mu-as-inject-rparen	mxmlc MuAsInjectRparen.as	cases/mu-as-inject-rparen/fingerprint.json	2	1
+mu-as-inject-squote	mxmlc MuAsInjectSquote.as	cases/mu-as-inject-squote/fingerprint.json	1	0
+mu-as-line-drop	mxmlc MuAsLineDrop.as	cases/mu-as-line-drop/fingerprint.json	1	0
+mu-as-line-swap	mxmlc MuAsLineSwap.as	cases/mu-as-line-swap/fingerprint.json	6	1
+mu-as-meta-broken	mxmlc MuAsMetaBroken.as	cases/mu-as-meta-broken/fingerprint.json	1	0
+mu-as-regex-unterm	mxmlc MuAsRegexUnterm.as	cases/mu-as-regex-unterm/fingerprint.json	4	0
+mu-as-unicol	mxmlc MuAsUnicol.as	cases/mu-as-unicol/fingerprint.json	4	0
+mu-as-utf16le	mxmlc MuAsUtf16le.as	cases/mu-as-utf16le/fingerprint.json	3	0
+mu-as-warn-nostrict	mxmlc -strict=false MuAsWarnNostrict.as	cases/mu-as-warn-nostrict/fingerprint.json	7	1
+mu-bind-bind-assign-bad	mxmlc Main.mxml	cases/mu-bind-bind-assign-bad/fingerprint.json	30	5
+mu-bind-bind-attr-at	mxmlc Main.mxml	cases/mu-bind-bind-attr-at/fingerprint.json	4	0
+mu-bind-bind-twoway-bad	mxmlc Main.mxml	cases/mu-bind-bind-twoway-bad/fingerprint.json	91	11
+mu-bind-state	mxmlc Main.mxml	cases/mu-bind-state/fingerprint.json	51	11
+mu-burst-toplevel	mxmlc MuBurstToplevel.as	cases/mu-burst-toplevel/fingerprint.json	9	2
+mu-doc-crlf	mxmlc MuDocCrlf.as	cases/mu-doc-crlf/fingerprint.json	2	1
+mu-doc-err	mxmlc -compiler.doc=true MuDocErr.as	cases/mu-doc-err/fingerprint.json	30	4
+mu-doc-mega	mxmlc -compiler.doc=true MuDocMega.as	cases/mu-doc-mega/fingerprint.json	221	80
+mu-doc-vector	mxmlc -compiler.doc=true MuDocVector.as	cases/mu-doc-vector/fingerprint.json	7	2
+mu-lint-gym	mxmlc MuLintGym.as	cases/mu-lint-gym/fingerprint.json	206	49
+mu-lx-catch-noparam	mxmlc MuLxCatchNoparam.as	cases/mu-lx-catch-noparam/fingerprint.json	1	0
+mu-lx-each-typo	mxmlc MuLxEachTypo.as	cases/mu-lx-each-typo/fingerprint.json	1	0
+mu-lx-hex-bad	mxmlc MuLxHexBad.as	cases/mu-lx-hex-bad/fingerprint.json	3	0
+mu-lx-html-close	mxmlc MuLxHtmlClose.as	cases/mu-lx-html-close/fingerprint.json	12	4
+mu-lx-html-open	mxmlc MuLxHtmlOpen.as	cases/mu-lx-html-open/fingerprint.json	3	0
+mu-lx-label-break	mxmlc MuLxLabelBreak.as	cases/mu-lx-label-break/fingerprint.json	2	1
+mu-lx-lone-finally	mxmlc MuLxLoneFinally.as	cases/mu-lx-lone-finally/fingerprint.json	5	0
+mu-lx-num-2dots	mxmlc MuLxNum2dots.as	cases/mu-lx-num-2dots/fingerprint.json	2	0
+mu-lx-num-exp-huge	mxmlc MuLxNumExpHuge.as	cases/mu-lx-num-exp-huge/fingerprint.json	11	2
+mu-lx-num-oct	mxmlc MuLxNumOct.as	cases/mu-lx-num-oct/fingerprint.json	2	0
+mu-lx-shebang	mxmlc MuLxShebang.as	cases/mu-lx-shebang/fingerprint.json	6	1
+mu-lx-ushr-assign	mxmlc MuLxUshrAssign.as	cases/mu-lx-ushr-assign/fingerprint.json	2	0
+mu-mxml-bad-ns	mxmlc Main.mxml	cases/mu-mxml-bad-ns/fingerprint.json	10	0
+mu-mxml-cdata-open	mxmlc Main.mxml	cases/mu-mxml-cdata-open/fingerprint.json	4	0
+mu-mxml-deep	mxmlc Main.mxml	cases/mu-mxml-deep/fingerprint.json	2	0
+mu-mxml-pi	mxmlc Main.mxml	cases/mu-mxml-pi/fingerprint.json	11	2
+mu-mxml-prolog-only	mxmlc Main.mxml	cases/mu-mxml-prolog-only/fingerprint.json	68	16
+mu-mxml-rich	mxmlc Main.mxml	cases/mu-mxml-rich/fingerprint.json	270	30
+mu-mxml-style-open	mxmlc Main.mxml	cases/mu-mxml-style-open/fingerprint.json	11	3
+mu-pex-cdata	mxmlc Main.mxml	cases/mu-pex-cdata/fingerprint.json	2	0
+mu-pex-xmllang	mxmlc Main.mxml	cases/mu-pex-xmllang/fingerprint.json	1	0
+mu-pos-eof	mxmlc MuPosEof.as	cases/mu-pos-eof/fingerprint.json	7	1
+mu-script-src	mxmlc Main.mxml	cases/mu-script-src/fingerprint.json	5	1

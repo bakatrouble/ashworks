@@ -1,0 +1,20 @@
+{
+ "id": "cm-i-sym-plus-style-00",
+ "command": [
+  "mxmlc",
+  "Main.as"
+ ],
+ "exit": 2,
+ "stdout_norm": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n",
+ "stderr_norm": "<WORKDIR>/Main.as(4): col: 1: Error: transcoding parameters 'symbol' and 'fontStyle' are incompatible\n\n[Embed(source=\"s.swf\", symbol=\"SymOne\", fontStyle=\"italic\")]\n^\n\n<WORKDIR>/Main.as(4): col: 1: Error: Unable to transcode s.swf.\n\n\n^\n",
+ "stdout_norm_sha256": "6edd988acc413bf2b1976cdd48b1152a316a3c23197e4596dd1cbae60ea690f1",
+ "stderr_norm_sha256": "cfa4469a32b1c61e0abbced8c5db039cf4c6234f634291b2f556e56fa5be05bf",
+ "swf_tags": [],
+ "swf_bytes": null,
+ "link_report_sha256": null,
+ "swf_volatile": false,
+ "bless_runs": 3,
+ "coverage_new_lines": 1,
+ "coverage_new_branches": 0,
+ "forced_diagnostic": false
+}

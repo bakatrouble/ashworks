@@ -1,0 +1,21 @@
+{
+  "name": "list-with-mxml-binding",
+  "tier": 3,
+  "kind": "mxml",
+  "src": "frameworks/projects/spark/tests/spark/components/_ListWithMXMLBinding.mxml",
+  "src_sha256": "eedd24ef1c34debca5744925e142bf694a0437bf21241286703a62055667f47b",
+  "src_bytes": 1587,
+  "blessed_exit": 1,
+  "stdout_normalized_sha256": "6edd988acc413bf2b1976cdd48b1152a316a3c23197e4596dd1cbae60ea690f1",
+  "stderr_normalized_sha256": "e0ba5332fca8c922cbe30ccf6aa77cf0c4f2a3a135b1b5a3e22099d008a5d1ab",
+  "link_report_normalized_sha256": null,
+  "swf_bytes": null,
+  "swf_uncompressed_bytes": null,
+  "swf_stable": true,
+  "swf_masked_sha256": null,
+  "swf_volatile_windows": null,
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

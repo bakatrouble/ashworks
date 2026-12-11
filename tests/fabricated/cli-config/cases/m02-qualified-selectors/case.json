@@ -1,0 +1,9 @@
+{
+ "id": "m02-qualified-selectors",
+ "main": "Hello.as",
+ "extra_args": [
+  "-compiler.mxml.qualified-type-selectors=false"
+ ],
+ "note": "",
+ "bare": false
+}

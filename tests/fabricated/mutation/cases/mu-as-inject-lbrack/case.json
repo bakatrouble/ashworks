@@ -1,0 +1,7 @@
+{
+ "id": "mu-as-inject-lbrack",
+ "main": "MuAsInjectLbrack.as",
+ "extra_args": [],
+ "aim": "injected unbalanced '[': bracket/quote recovery",
+ "seed": "inline-A1"
+}

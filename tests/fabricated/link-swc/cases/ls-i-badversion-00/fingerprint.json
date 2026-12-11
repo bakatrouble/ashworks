@@ -1,0 +1,62 @@
+{
+ "id": "ls-i-badversion-00",
+ "command": [
+  "mxmlc",
+  "-compiler.library-path+=libs/bad.swc",
+  "Solo.as"
+ ],
+ "exit": 0,
+ "stdout_norm": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n<WORKDIR>/output.swf (SIZE bytes)\n",
+ "stderr_norm": "Warning: <WORKDIR>/libs/bad.swc version 9.9 is incompatible with compiler version 1.2.\n",
+ "stdout_norm_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+ "stderr_norm_sha256": "1d9bb4aa7b4a9a7f9519dd0d3449989336cbca5c8882a597f23bfadcc858f147",
+ "swf_tags": [
+  [
+   "FileAttributes",
+   4
+  ],
+  [
+   "EnableDebugger",
+   488
+  ],
+  [
+   "Tag65",
+   4
+  ],
+  [
+   "SetBackgroundColor",
+   3
+  ],
+  [
+   "Tag41",
+   26
+  ],
+  [
+   "FrameLabel",
+   5
+  ],
+  [
+   "DoABC",
+   125
+  ],
+  [
+   "DebugID",
+   9
+  ],
+  [
+   "ShowFrame",
+   0
+  ],
+  [
+   "End",
+   0
+  ]
+ ],
+ "swf_bytes": 473,
+ "link_report_sha256": "a5dd698323a3ec1fe323b40ffb52e3cb54aaf0b890009cbd0e7801460f01c2b1",
+ "swf_volatile": false,
+ "bless_runs": 3,
+ "coverage_new_lines": 8,
+ "coverage_new_branches": 0,
+ "forced_diagnostic": false
+}

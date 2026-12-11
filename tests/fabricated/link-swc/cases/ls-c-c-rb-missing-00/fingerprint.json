@@ -1,0 +1,23 @@
+{
+ "id": "ls-c-c-rb-missing-00",
+ "command": [
+  "compc",
+  "-source-path=.",
+  "-include-classes=com.acme.Foo",
+  "-include-resource-bundles=NopeBundle",
+  "-output=out.swc"
+ ],
+ "exit": 1,
+ "stdout_norm": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n",
+ "stderr_norm": "Error: could not find source for resource bundle NopeBundle.\n",
+ "stdout_norm_sha256": "6edd988acc413bf2b1976cdd48b1152a316a3c23197e4596dd1cbae60ea690f1",
+ "stderr_norm_sha256": "5500577d9e4e5058a392dd13910a9e57609a1fee7654abe7cf7dd4ade152a3c9",
+ "swc_entries": [],
+ "swc_bytes": null,
+ "catalog_sha256": null,
+ "swc_volatile": false,
+ "bless_runs": 3,
+ "coverage_new_lines": 3,
+ "coverage_new_branches": 0,
+ "forced_diagnostic": false
+}

@@ -1,0 +1,6 @@
+{
+ "id": "e32-classname-bad",
+ "main": "Main.mxml",
+ "extra_args": [],
+ "note": "ClassNameInvalidActionScriptIdentifier"
+}

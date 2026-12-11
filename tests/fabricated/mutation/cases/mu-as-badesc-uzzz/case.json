@@ -1,0 +1,7 @@
+{
+ "id": "mu-as-badesc-uzzz",
+ "main": "MuAsBadescUzzz.as",
+ "extra_args": [],
+ "aim": "bad string escape '\\\\uZZZZ': lexer escape error",
+ "seed": "inline-A1"
+}

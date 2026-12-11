@@ -1,0 +1,9 @@
+{
+ "id": "t32-source-is-file",
+ "main": "Hello.as",
+ "extra_args": [
+  "-compiler.source-path=Hello.as"
+ ],
+ "note": "file as a source path",
+ "bare": false
+}

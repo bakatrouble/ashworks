@@ -1,0 +1,20 @@
+{
+ "id": "cm-i-src-plus-sys-00",
+ "command": [
+  "mxmlc",
+  "Main.as"
+ ],
+ "exit": 2,
+ "stdout_norm": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n",
+ "stderr_norm": "<WORKDIR>/Main.as(4): col: 1: Error: font transcoding requires you to specify 'fontName' and one of 'source', 'systemFont', or 'sourceList'\n\n[Embed(source=\"f.ttf\", systemFont=\"Arial\", fontName=\"F\")]\n^\n\n<WORKDIR>/Main.as(4): col: 1: Error: Unable to transcode f.ttf.\n\n\n^\n",
+ "stdout_norm_sha256": "6edd988acc413bf2b1976cdd48b1152a316a3c23197e4596dd1cbae60ea690f1",
+ "stderr_norm_sha256": "fadcc16368345c9096227699978375018510100d66778762c8f798ba009dde68",
+ "swf_tags": [],
+ "swf_bytes": null,
+ "link_report_sha256": null,
+ "swf_volatile": false,
+ "bless_runs": 3,
+ "coverage_new_lines": 2,
+ "coverage_new_branches": 0,
+ "forced_diagnostic": false
+}

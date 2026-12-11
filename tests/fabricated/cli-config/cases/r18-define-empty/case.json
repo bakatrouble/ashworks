@@ -1,0 +1,9 @@
+{
+ "id": "r18-define-empty",
+ "main": "Hello.as",
+ "extra_args": [
+  "-define=CONFIG::a,"
+ ],
+ "note": "define with an empty value",
+ "bare": false
+}

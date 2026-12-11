@@ -1,0 +1,6 @@
+{
+ "id": "e14-empty-xml",
+ "main": "Main.mxml",
+ "extra_args": [],
+ "note": "XMLBuilder.RequireXMLContent"
+}

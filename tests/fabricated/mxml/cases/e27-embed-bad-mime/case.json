@@ -1,0 +1,6 @@
+{
+ "id": "e27-embed-bad-mime",
+ "main": "Main.mxml",
+ "extra_args": [],
+ "note": "embed transcoding failure"
+}
