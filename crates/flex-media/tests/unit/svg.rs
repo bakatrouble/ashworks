@@ -364,6 +364,31 @@ fn group_opacity_rasterizes_like_batik() {
 }
 
 #[test]
+fn stroked_rect_in_opacity_group_rasterizes_identically() {
+    // Axis-aligned stroke (incl. dashes already probed identical):
+    // tiny-skia hard-edge raster + zlib-best stream match Batik.
+    const STROKE_OPACITY: &str = r#"<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><g opacity="0.4"><rect x="2" y="2" width="6" height="6" fill="none" stroke="black" stroke-width="2"/></g></svg>"#;
+    let build = svg_to_swf(STROKE_OPACITY.as_bytes(), 1, 1).expect("emit");
+    assert_eq!(build.rasters.len(), 1);
+    let raster = &build.rasters[0];
+    assert_eq!((raster.width, raster.height), (8, 8));
+    let mut hex = String::new();
+    for b in &raster.data {
+        use std::fmt::Write as _;
+        let _ = write!(hex, "{b:02x}");
+    }
+    assert_eq!(hex, "78dafbcfc0c0f09f0a181dd05b9e5c0c004a082fd1");
+    assert_eq!(
+        (
+            build.placements[0].matrix.tx.get(),
+            build.placements[0].matrix.ty.get()
+        ),
+        (20, 20)
+    );
+    assert_eq!(build.placements[0].alpha, None);
+}
+
+#[test]
 fn invalid_svg_errors() {
     assert!(transcode_svg(b"not svg at all").is_err());
 }
