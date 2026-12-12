@@ -227,11 +227,13 @@ pub fn interface_set_from_swc(path: &Path) -> Result<HashSet<String>, ChainsErro
 }
 
 /// One compiled-library interface: dotted name → declared member names
-/// (trait declaration order) and direct base interface dotted names.
+/// (trait declaration order), direct base interface dotted names, and
+/// declared method/getter return-type base names (`"*"` for untyped).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct LibraryInterface {
     pub members: Vec<String>,
     pub bases: Vec<String>,
+    pub returns: std::collections::HashMap<String, String>,
 }
 
 /// Dotted name of a multiname in QName or single-namespace Multiname
@@ -289,10 +291,30 @@ pub fn interface_map_from_library_swf(swf_bytes: &[u8]) -> HashMap<String, Libra
             };
             let mut info = LibraryInterface::default();
             for trait_ref in &inst.traits {
-                if let Some(local) = multiname_local(pool, trait_ref.name)
-                    && !info.members.contains(&local)
-                {
-                    info.members.push(local);
+                if let Some(local) = multiname_local(pool, trait_ref.name) {
+                    if !info.members.contains(&local) {
+                        info.members.push(local.clone());
+                    }
+                    let method_idx = match &trait_ref.kind {
+                        swf::avm2::types::TraitKind::Method { method, .. }
+                        | swf::avm2::types::TraitKind::Getter { method, .. } => Some(method.0),
+                        _ => None,
+                    };
+                    if let Some(mi) = method_idx.filter(|m| *m > 0)
+                        && let Some(method) = abc.methods.get((mi - 1) as usize)
+                    {
+                        let ret = if method.return_type.0 == 0 {
+                            "*".to_string()
+                        } else {
+                            multiname_local(pool, method.return_type)
+                                .or_else(|| {
+                                    dotted_multiname_any(pool, method.return_type)
+                                        .map(|d| d.rsplit('.').next().unwrap_or(&d).to_string())
+                                })
+                                .unwrap_or_else(|| "*".to_string())
+                        };
+                        info.returns.entry(local).or_insert(ret);
+                    }
                 }
             }
             for base in &inst.interfaces {
