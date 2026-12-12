@@ -52,6 +52,14 @@ impl super::Emitter<'_> {
             );
             return Ok(mi);
         }
+        // Anonymous ordinal for the activation `anonymous$<n>` debug slot
+        // (assigned in encounter order, before nested pre-builds).
+        let anon_id = if f.name.is_none() {
+            self.anon_counter += 1;
+            Some(self.anon_counter)
+        } else {
+            None
+        };
         // The region stack gains this function's name before anything nested
         // is built, so nested debugs nest (`Owner/outer/inner`).
         self.regions.push(f.name.clone().unwrap_or_default());
@@ -101,16 +109,10 @@ impl super::Emitter<'_> {
         if !push_this {
             fr.has_prologue = false;
         }
+        self.fn_debug_entry(&mut fr, f, push_this, needs_activation);
         Self::prologue(&mut fr, push_this);
-        if slot_mode {
-            let declared_set: std::collections::HashSet<String> =
-                declared.iter().map(|(n, _, _)| n.clone()).collect();
-            let defaults_needed = super::activation::act_defaults_needed(&body, &declared_set);
-            self.emit_act_defaults(&mut fr, &hoisted, &defaults_needed);
-            Self::emit_act_param_copy(&mut fr, f.sig.params.len() as u32);
-        } else {
-            self.emit_hoisted_defaults(&mut fr, &hoisted);
-        }
+        self.fn_entry_defaults(&mut fr, f, &body, &hoisted, &declared, anon_id);
+        self.dbg_list_slots(&mut fr, &body);
         self.gen_hoisted_fn_decls(&mut fr, &body)?;
         for s in &body {
             if is_named_fn_stmt(s) {
@@ -123,6 +125,11 @@ impl super::Emitter<'_> {
         // No dead epilogue after a terminal `return`/`throw` (the reference
         // never emits one).
         if !matches!(body.last(), Some(A::Stmt::Return(_) | A::Stmt::Throw(_))) {
+            // The closing-brace line flushes before the synthetic return.
+            if let Some(close) = &f.close_span {
+                self.dbg_set_line(&mut fr, close.line);
+            }
+            self.dbg_flush(&mut fr);
             Self::epilogue(&mut fr);
         }
         // Real -optimize=false output carries param names (the reference
@@ -236,6 +243,64 @@ pub(super) fn is_named_fn_stmt(s: &A::Stmt) -> bool {
 }
 
 impl super::Emitter<'_> {
+    /// Debug entry state: the first prologue op flushes
+    /// `DebugFile`/`DebugLine` for the definition line; without a
+    /// prologue the flush waits for the first default/body op (slots
+    /// may precede it).
+    pub(super) fn fn_debug_entry(
+        &mut self,
+        fr: &mut Frame,
+        f: &A::FunctionDef,
+        push_this: bool,
+        needs_activation: bool,
+    ) {
+        self.dbg_begin(fr, f.span.line, false);
+        if push_this || needs_activation {
+            self.dbg_flush(fr);
+        }
+    }
+
+    /// Entry defaults + parameter `DebugLocal`s, after the prologue:
+    /// activation mode emits bare defaults and the param copy first
+    /// (the `this` slot precedes both); register mode emits hoisted
+    /// defaults (flushing first only when they actually emit ops).
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "entry sequence threads frame, signature, body, hoisted/declared tables and the anonymous ordinal"
+    )]
+    pub(super) fn fn_entry_defaults(
+        &mut self,
+        fr: &mut Frame,
+        f: &A::FunctionDef,
+        body: &[A::Stmt],
+        hoisted: &[super::scan::HoistedVar],
+        declared: &[(String, Option<A::TypeExpression>, bool)],
+        anon_id: Option<u32>,
+    ) {
+        if fr.needs_activation {
+            if self.debug {
+                let this_name = match (&f.name, anon_id) {
+                    (Some(n), _) => format!("{n}$0"),
+                    (None, Some(id)) => format!("anonymous${id}"),
+                    (None, None) => String::from("$0"),
+                };
+                self.dbg_this_slot(fr, &this_name);
+            }
+            let declared_set: std::collections::HashSet<String> =
+                declared.iter().map(|(n, _, _)| n.clone()).collect();
+            let defaults_needed = super::activation::act_defaults_needed(body, &declared_set);
+            self.emit_act_defaults(fr, hoisted, &defaults_needed);
+            Self::emit_act_param_copy(fr, f.sig.params.len() as u32);
+            self.dbg_param_slots(fr, &f.sig.params);
+        } else {
+            if hoisted.iter().any(|h| !h.has_init || h.force_default) {
+                self.dbg_flush(fr);
+            }
+            self.emit_hoisted_defaults(fr, hoisted);
+            self.dbg_param_slots(fr, &f.sig.params);
+        }
+    }
+
     /// Emit top-level named function declarations first: the reference
     /// hoists their init assignments to the top of the body (before
     /// ordinary statements), whatever their source position.

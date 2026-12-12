@@ -9,19 +9,23 @@ impl Args {
             target_player: self.target_player.clone(),
             swf_version: self.swf_version.clone(),
             output: self.output.clone(),
-            debug: self.debug,
+            debug: self.debug.or(self.swc.dotted.compiler_debug),
             advanced_telemetry: self.swc.dotted.compiler_advanced_telemetry,
-            optimize: self.optimize,
+            optimize: self.optimize.or(self.swc.dotted.compiler_optimize),
             strict: self.strict.or(self.swc.dotted.compiler_strict),
             as3: self.swc.dotted.as3,
             es: self.swc.dotted.es,
-            accessible: self.accessible,
+            accessible: self.accessible.or(self.swc.dotted.compiler_accessible),
             keep_generated_actionscript: self
                 .swc
                 .keep_generated_actionscript
                 .or(self.swc.dotted.keep_alias)
                 .or(self.swc.dotted.compiler_keep_generated_actionscript),
-            locale: split_multi(&self.locale),
+            // `-locale` and `-compiler.locale` name the same
+            // `compiler.locale` variable in the reference (short wins
+            // here, matching the other bool aliases in this table).
+            locale: split_multi(&self.locale)
+                .or_else(|| split_multi(&self.swc.dotted.compiler_locale)),
             library_path: None,
             keep_as3_metadata: split_multi(&self.swc.compiler_keep_as3_metadata),
             warnings: self.swc.dotted.warnings,

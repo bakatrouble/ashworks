@@ -330,6 +330,7 @@ fn write_outputs(
                     externs,
                     forced_externs,
                     inheritance_only: *inheritance_only,
+                    debug: config.compiler.debug.value,
                     traversed,
                     extern_first,
                 },

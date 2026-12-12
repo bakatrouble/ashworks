@@ -146,7 +146,10 @@ fn dump_config(dir: &Path, extra: &[&str]) -> String {
 fn locale_flag_layers_over_config() {
     let dir = scratch("locale");
     let dumped = dump_config(&dir, &["--locale", "en_US,ja_JP"]);
-    assert!(dumped.contains("<!-- command line -->"), "{dumped}");
+    assert!(
+        dumped.contains("<!-- compiler.locale: specifies"),
+        "{dumped}"
+    );
     assert!(
         dumped.contains("<locale-element>en_US</locale-element>"),
         "{dumped}"
@@ -161,7 +164,7 @@ fn locale_flag_layers_over_config() {
         dumped.contains("<locale-element>en_US</locale-element>"),
         "{dumped}"
     );
-    assert!(!dumped.contains("<!-- command line -->"), "{dumped}");
+    assert!(!dumped.contains("ja_JP"), "{dumped}");
 }
 
 #[test]
@@ -174,10 +177,14 @@ fn split_multi_comma_and_repeatable() {
             "{dumped}"
         );
     }
-    // Java `-locale=` (empty) is `Some(empty)`: no elements, unlike the
-    // absent flag (default `en_US`).
+    // Java `-locale=` (empty) is `Some(empty)`: the variable renders
+    // its usage form (no values), unlike the absent flag (`en_US`).
     let dumped = dump_config(&dir, &["--locale="]);
-    assert!(!dumped.contains("<locale-element>"), "{dumped}");
+    assert!(dumped.contains("<!-- compiler.locale usage:"), "{dumped}");
+    assert!(
+        !dumped.contains("<locale-element>en_US</locale-element>"),
+        "{dumped}"
+    );
 }
 
 #[test]

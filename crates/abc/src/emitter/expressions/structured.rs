@@ -88,6 +88,9 @@ impl super::super::Emitter<'_> {
             None => self.emit_function(f, key.as_deref(), scope, true)?,
         };
         fr.op1(OP_NEWFUNCTION, mi, 1);
+        // Evaluating the nested function re-dirties the debug file
+        // (the reference resets its origin after nested evaluation).
+        fr.dbg.file_dirty = true;
         Ok(())
     }
 

@@ -5,7 +5,7 @@ mod include;
 mod strip_trace;
 
 pub(crate) use class_file::check_class_filename;
-pub(crate) use include::expand_includes;
+pub(crate) use include::{IncludeSegment, expand_includes, expand_includes_mapped};
 
 use super::asc_lower::{as3_phase, finish_generate_with, lower_asc_program, run_as3_extensions};
 use super::{asc_dependency_qnames, dotted, fail, parse_asc_with};
@@ -251,6 +251,7 @@ impl SubCompiler for AscAdapter {
             crate::abc_emit::EmitOptions {
                 debug: self.debug,
                 keep_embed_metadata: self.keep_embed_metadata,
+                ..Default::default()
             },
         )
     }

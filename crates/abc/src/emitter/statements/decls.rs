@@ -204,6 +204,9 @@ impl super::super::Emitter<'_> {
         let fname = f.name.clone().unwrap_or_default();
         if fname.is_empty() {
             fr.op1(OP_NEWFUNCTION, mi, 1);
+            // Evaluating the nested function re-dirties the debug file
+            // (the reference resets its origin after nested evaluation).
+            fr.dbg.file_dirty = true;
             fr.op0(OP_POP, -1);
         } else if fr.needs_activation {
             // A named nested function under an activation lives in an
@@ -227,11 +230,17 @@ impl super::super::Emitter<'_> {
             let ty = self.qname_public("Function");
             fr.op1(OP_GETSCOPEOBJECT, fr.act_depth, 1);
             fr.op1(OP_NEWFUNCTION, mi, 1);
+            // Evaluating the nested function re-dirties the debug file
+            // (the reference resets its origin after nested evaluation).
+            fr.dbg.file_dirty = true;
             fr.op1(OP_COERCE, ty, 0);
             fr.op1(OP_SETSLOT, id, -2);
         } else {
             let r = fr.declare(&fname);
             fr.op1(OP_NEWFUNCTION, mi, 1);
+            // Evaluating the nested function re-dirties the debug file
+            // (the reference resets its origin after nested evaluation).
+            fr.dbg.file_dirty = true;
             fr.setlocal(r);
         }
         Ok(())

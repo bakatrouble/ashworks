@@ -98,8 +98,12 @@ pub enum Stmt {
         name: String,
         span: Span,
     },
-    /// `super(args);` as a statement. Mirrors `SuperStatementNode`.
-    SuperCall(Vec<Expr>),
+    /// `super(args);` as a statement. Mirrors `SuperStatementNode`
+    /// (`span` is the `super` keyword, for debug-line placement).
+    SuperCall {
+        args: Vec<Expr>,
+        span: Span,
+    },
     /// `with (obj) body` — parsed, scope handling deferred.
     /// Mirrors `WithStatementNode`.
     With {

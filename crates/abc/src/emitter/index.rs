@@ -65,7 +65,7 @@ impl super::Emitter<'_> {
         if !prog.statements.is_empty() {
             let stmts = prog.statements.clone();
             let explicit = explicit_imports(&stmts);
-            self.emit_script("", &stmts, explicit)?;
+            self.emit_script("", &stmts, explicit, None)?;
         }
         self.chain_src = None;
         self.regions.clear();
@@ -172,9 +172,11 @@ impl super::Emitter<'_> {
         let uri = pkg.name.clone().unwrap_or_default();
         let mut items: Vec<A::Stmt> = Vec::new();
         let mut explicit = HashMap::new();
+        let mut last_import_line: Option<u32> = None;
         for item in &pkg.items {
             match item {
                 A::PackageItem::Import(import) => {
+                    last_import_line = Some(import.span.line);
                     if !import.path.ends_with(".*")
                         && let Some((_, last)) = split_import(&import.path)
                     {
@@ -186,6 +188,6 @@ impl super::Emitter<'_> {
                 A::PackageItem::Stmt(s) => items.push((**s).clone()),
             }
         }
-        self.emit_script(&uri, &items, explicit)
+        self.emit_script(&uri, &items, explicit, last_import_line)
     }
 }

@@ -277,6 +277,22 @@ fn declarations_id_binding_resolves() {
 }
 
 #[test]
+fn nested_cdata_opener_remaps_to_mxml_line() {
+    // `mu-mxml-cdata-open` shape: a second `<![CDATA[` inside the Script
+    // body breaks the generated class parse; the diagnostic remaps to
+    // the body's MXML line in the `path(line):  Error:` shape.
+    let (errors, body) = compile_mxml(
+        "<fx:Script><![CDATA[\n<![CDATA[\npublic var title:String = \"hi\";\n]]></fx:Script>",
+    );
+    assert_eq!(errors, 1, "{body}");
+    assert!(
+        body.contains("Main.mxml(2):  Error: Syntax error."),
+        "{body}"
+    );
+    assert!(body.contains("\n<![CDATA[\n"), "{body}");
+}
+
+#[test]
 fn script_public_members_scope_bindings() {
     // `mu-bind-bind-attr-at` shape: the Script body uses top-level
     // `public var`/`public function` (copied into the generated class

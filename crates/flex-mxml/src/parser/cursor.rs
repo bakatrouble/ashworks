@@ -40,6 +40,13 @@ impl Cursor {
         };
         match parse(self, open) {
             Ok(node) => Ok(Some(node)),
+            // Structural failures abort recovery: the reference grammar
+            // throws on mismatched closes and leaf-text child elements
+            // instead of resynchronizing (their subtrees swallow
+            // ancestor closes, cascading spurious EOF errors).
+            Err(
+                error @ (ParseError::UnexpectedElementAt { .. } | ParseError::MismatchedEnd { .. }),
+            ) => Err(error),
             Err(error) if self.recover => {
                 self.errors.push(error);
                 self.pos = start;

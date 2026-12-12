@@ -82,8 +82,9 @@ pub(crate) fn run_driver(
         ..PreLinkConfig::default()
     };
     let asc = configured_asc_adapter(request, strict, defines.clone());
-    let mxml =
-        MxmlAdapter::with_source_path(source_path.clone()).with_keep_generated(keep_config.clone());
+    let mxml = MxmlAdapter::with_source_path(source_path.clone())
+        .with_keep_generated(keep_config.clone())
+        .with_debug(request.config.compiler.debug.value);
     let css = CssAdapter::new().with_keep_generated(keep_config.clone());
     let fxg = FxgAdapter::with_source_path(source_path.clone());
     let swc_adapter = SwcAdapter::new();

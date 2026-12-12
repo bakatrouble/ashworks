@@ -286,7 +286,7 @@ impl Resolver {
                     file,
                 });
             }
-            Stmt::SuperCall(args) => {
+            Stmt::SuperCall { args, .. } => {
                 for a in args {
                     self.collect_expr(file, scope, a);
                 }

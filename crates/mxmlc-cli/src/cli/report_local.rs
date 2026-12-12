@@ -124,3 +124,23 @@ fn bundle_file_ref<'a>(
     }
     ctx?.files().get(key)
 }
+
+/// Resolve one framework script's `pre`/`deps` (folded). The reference
+/// `DependencyWalker.dump` lists every catalog edge of a visited script,
+/// linked or not (an unlinked dep under `-include-inheritance-
+/// dependencies-only` still prints) — so unlike local units, framework
+/// edges are never pruned here.
+pub(crate) fn resolve_framework_script(
+    script: &mut flex_linker::ReportScript,
+    linked: &HashSet<String>,
+    is_extern: &dyn Fn(&str) -> bool,
+) {
+    let _ = (linked, is_extern);
+    for slots in [&mut script.pres, &mut script.deps] {
+        *slots = std::mem::take(slots)
+            .into_iter()
+            .map(|id| flex_linker::fold_qname(&id))
+            .filter(|id| flex_linker::is_link_id(id))
+            .collect();
+    }
+}

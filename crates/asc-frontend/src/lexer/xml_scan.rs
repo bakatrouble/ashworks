@@ -149,31 +149,27 @@ pub(crate) fn scan_xml_content(
             continue;
         }
         if src.get(pos..pos + 9) == Some("<![CDATA[") {
-            let end = find_from(src, pos + 9, "]]>")
-                .ok_or_else(|| "unterminated XML CDATA section".to_string())?
-                + 3;
+            // Unterminated markup sections are the plain lexical error
+            // (`kError_Lexical_SyntaxError`), probed against mxmlc.
+            let end =
+                find_from(src, pos + 9, "]]>").ok_or_else(|| "Syntax error.".to_string())? + 3;
             flush_xml_text(out, text);
             out.push(XmlSeg::Raw(src[pos..end].to_string()));
             pos = end;
             continue;
         }
         if src.get(pos..pos + 2) == Some("<?") {
-            let end = find_from(src, pos + 2, "?>")
-                .ok_or_else(|| "unterminated XML processing instruction".to_string())?
-                + 2;
+            let end = find_from(src, pos + 2, "?>").ok_or_else(|| "Syntax error.".to_string())? + 2;
             flush_xml_text(out, text);
             out.push(XmlSeg::Raw(src[pos..end].to_string()));
             pos = end;
             continue;
         }
         if src.get(pos..pos + 2) == Some("<!") {
-            let end = find_from(src, pos + 2, ">")
-                .ok_or_else(|| "unterminated XML markup".to_string())?
-                + 1;
-            flush_xml_text(out, text);
-            out.push(XmlSeg::Raw(src[pos..end].to_string()));
-            pos = end;
-            continue;
+            // Any other `<!…>` markup (DOCTYPE &c.) is not valid E4X
+            // content: the reference scanner reports the plain syntax
+            // error (probed).
+            return Err("Syntax error.".to_string());
         }
         if src.get(pos..pos + 1) == Some("<") {
             // A nested `<` always opens an element here (bare `<` must be
@@ -329,24 +325,20 @@ pub(crate) fn scan_xml_markup_decl(
     for (open, close) in [("<!--", "-->"), ("<![CDATA[", "]]>"), ("<?", "?>")] {
         if src.get(start..start + open.len()) == Some(open) {
             let Some(close_at) = find_from(src, start + open.len(), close) else {
-                // An unterminated `<!--` is the plain lexical error (Java
-                // `kError_Lexical_SyntaxError`); the cursor swallows to end
-                // of input like Java `skiperror(XML)`.
-                if open == "<!--" {
-                    return Err("Syntax error.".to_string());
-                }
-                return Err(format!("unterminated {open} in XML literal"));
+                // Unterminated markup sections are the plain lexical
+                // error (Java `kError_Lexical_SyntaxError`); the cursor
+                // swallows an unterminated comment to end of input like
+                // Java `skiperror(XML)`.
+                return Err("Syntax error.".to_string());
             };
             let end = close_at + close.len();
             return Ok(Some((XmlSeg::Raw(src[start..end].to_string()), end)));
         }
     }
     if src.get(start..start + 2) == Some("<!") {
-        let Some(close_at) = find_from(src, start + 2, ">") else {
-            return Err("unterminated XML markup".to_string());
-        };
-        let end = close_at + 1;
-        return Ok(Some((XmlSeg::Raw(src[start..end].to_string()), end)));
+        // `<!--` / `<![CDATA[` are handled above; any other `<!…>`
+        // markup is a plain syntax error in an XML literal (probed).
+        return Err("Syntax error.".to_string());
     }
     Ok(None)
 }
