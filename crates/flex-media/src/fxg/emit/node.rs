@@ -3,8 +3,10 @@
     reason = "SWF twips from user-space units; canvas-bounded so the i32 cast cannot overflow"
 )]
 
+use super::super::bounds::{edge_bounds, shape_bounds};
 use super::super::classify::{FxgGate, parse_f32};
-use super::super::paint::{SwfPaint, bitmap_fill, lower_segments, paint_for};
+use super::super::lower::{LowerMode, lower_records};
+use super::super::paint::{SwfPaint, bitmap_fill, paint_for};
 use super::super::path::geometry_for;
 use super::super::tree::FxgNode;
 use super::state::{FxgCx, Stage, embed_key};
@@ -70,7 +72,7 @@ fn emit_leaf(
         attrs: node.attrs.clone(),
         children: Vec::new(),
     };
-    let (geometry_node, paint) = if is_image {
+    let (geometry_node, image_paint, bitmap) = if is_image {
         let slot = node
             .attr("source")
             .and_then(embed_key)
@@ -86,7 +88,7 @@ fn emit_leaf(
             fill: Some(bitmap_fill(slot, false)),
             line_styles: Vec::new(),
         };
-        (&image_rect, paint)
+        (&image_rect, Some(paint), None)
     } else {
         let Ok(bitmap) = cx.bitmap_slot(node) else {
             cx.gates.push(FxgGate {
@@ -95,12 +97,59 @@ fn emit_leaf(
         });
             return Ok(());
         };
-        (node, paint_for(node, bitmap)?)
+        (node, None, bitmap)
     };
     let segs = geometry_for(geometry_node)?;
+    let mode = match geometry_node.name.as_str() {
+        "Ellipse" => LowerMode::Ellipse,
+        "Path" => LowerMode::Path,
+        _ => LowerMode::Helper,
+    };
+    // Java computes bounds from the record stream before building
+    // paints (gradient matrices consume them), so lower once
+    // style-free for the bounds, then again with the real styles.
+    let prelim = lower_records(&segs, &Transform::default(), mode, false, false);
+    let edge = edge_bounds(geometry_node, &prelim);
+    let shape_b = shape_bounds(geometry_node, &prelim, edge);
+    let paint = match image_paint {
+        Some(p) => p,
+        None => paint_for(node, bitmap, &edge, &shape_b)?,
+    };
     // Shape records stay in the element's own space; position,
     // scale and rotation live in the placement matrix.
-    let shape = lower_segments(&segs, &Transform::default(), paint, cx.shape_id);
+    let records = lower_records(
+        &segs,
+        &Transform::default(),
+        mode,
+        paint.fill.is_some(),
+        !paint.line_styles.is_empty(),
+    );
+    let flags = if geometry_node.name == "Path"
+        && paint.fill.is_some()
+        && node.attr("winding") == Some("nonZero")
+    {
+        swf::ShapeFlag::NON_ZERO_WINDING_RULE
+    } else {
+        swf::ShapeFlag::empty()
+    };
+    let rect = |b: (i32, i32, i32, i32)| swf::Rectangle {
+        x_min: swf::Twips::new(b.0),
+        x_max: swf::Twips::new(b.1),
+        y_min: swf::Twips::new(b.2),
+        y_max: swf::Twips::new(b.3),
+    };
+    let shape = swf::Shape {
+        version: 4,
+        id: cx.shape_id,
+        shape_bounds: rect(shape_b),
+        edge_bounds: rect(edge),
+        flags,
+        styles: swf::ShapeStyles {
+            fill_styles: paint.fill.into_iter().collect(),
+            line_styles: paint.line_styles,
+        },
+        shape: records,
+    };
     let index = cx.shapes.len();
     cx.shapes.push(shape);
     cx.order.push(FxgPiece::Shape(index));
