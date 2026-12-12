@@ -12,7 +12,7 @@
 use std::collections::HashMap;
 
 use super::super::Codegen;
-use super::watchers::{is_noarg_call, split_top_level_plus};
+use super::watchers::{is_builtin_call_path, is_noarg_call, parse_call, split_top_level_plus};
 
 struct Sim {
     next: usize,
@@ -98,7 +98,26 @@ impl Codegen<'_> {
         if is_noarg_call(source) {
             // `FunctionReturnWatcher`: created (root, keyed by name
             // plus id) but writes no self and has no children.
-            sim.fresh();
+            // Builtin callees create no watcher at all.
+            let path = source.strip_suffix("()").unwrap_or(source);
+            if !is_builtin_call_path(path.trim()) {
+                sim.fresh();
+            }
+            return Some(());
+        }
+        if let Some((path, args)) = parse_call(source) {
+            // Bare-identifier call: the `FunctionReturnWatcher`
+            // consumes one id (unless builtin) but writes no self;
+            // argument dependencies are created as roots in order.
+            // Member calls (`obj.m(…)`) stay out: their base-path
+            // watcher creation with event-driven suppression is
+            // beyond this slice (eligibility keeps the fallback).
+            if !is_builtin_call_path(&path) {
+                sim.fresh();
+            }
+            for arg in &args {
+                self.sim_source(sim, out, bid, arg)?;
+            }
             return Some(());
         }
         if self.source_chain_segs(source).is_some() {
@@ -106,7 +125,7 @@ impl Codegen<'_> {
         }
         for part in split_top_level_plus(source)? {
             let part = part.trim();
-            if part.starts_with('"') {
+            if part.starts_with('"') || is_bare_literal(part) {
                 continue;
             }
             let inner = part
@@ -225,7 +244,7 @@ fn bare_identifiers(expr: &str) -> Vec<String> {
 }
 
 /// Whether the index expression is a bare number literal.
-fn is_bare_literal(expr: &str) -> bool {
+pub(super) fn is_bare_literal(expr: &str) -> bool {
     let expr = expr.trim().strip_prefix('-').unwrap_or(expr.trim());
     !expr.is_empty()
         && expr.bytes().filter(|b| *b == b'.').count() <= 1
