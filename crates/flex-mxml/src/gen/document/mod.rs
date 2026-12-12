@@ -191,6 +191,12 @@ impl Codegen<'_> {
                             source,
                             dest,
                             explicit_setter: true,
+                            two_way: if attr_value(attributes, "twoWay").as_deref() == Some("true")
+                            {
+                                super::TwoWayDest::FxRootOnly
+                            } else {
+                                super::TwoWayDest::None
+                            },
                         });
                     }
                 }
@@ -319,16 +325,26 @@ impl Codegen<'_> {
             self.metadata.push(format!("[SWF( backgroundColor='{n}')]"));
         }
         if is_binding_value(&attr.value) {
-            for source in extract_binding_sources(&attr.value) {
+            for (source, tw) in extract_binding_sources(&attr.value) {
                 self.bindings.push(PendingBinding {
                     source,
                     dest: format!("{target}.{}", attr.name),
                     explicit_setter: false,
+                    two_way: if tw {
+                        super::TwoWayDest::AttrPath
+                    } else {
+                        super::TwoWayDest::None
+                    },
                 });
             }
             return;
         }
         if super::manifest::EVENT_ATTRS.contains(&attr.name.as_str()) {
+            // Empty handlers warn (checked in flex-compiler-core) and are
+            // not wired, matching ASC's behavior.
+            if attr.value.trim().is_empty() {
+                return;
+            }
             let class_name = self.opts.class_name.clone();
             let method = format!(
                 "___{class_name}_{}{}_{}",

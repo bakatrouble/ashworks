@@ -64,9 +64,12 @@ mod values;
 pub use contiguous::document_contiguity;
 pub(crate) use emitter::Emitter;
 pub use emitter::LineMapping;
-pub use model::{ComponentInfo, ComponentModel, DeprecatedInfo, PropertyInfo, ValidationError};
+pub use model::{
+    ComponentInfo, ComponentModel, DeprecatedInfo, FontFaceInfo, PropertyInfo, ValidationError,
+};
 pub(crate) use scope::{
     Codegen, EventMethod, PendingBinding, StateSpecific, StyleBlock, SupportDef, SupportEntry,
+    TwoWayDest,
 };
 
 /// Codegen failure.
@@ -268,6 +271,14 @@ impl GenOptions {
 pub struct Generated {
     pub code: String,
     pub line_map: Vec<LineMapping>,
+    /// Simple property-chain watcher specs for the companion
+    /// `_WatcherSetupUtil` unit, when every binding is a plain dotted
+    /// path (optionally with one trailing `[index]` segment) the
+    /// template shape covers; `None` keeps the skeleton util.
+    pub watcher_chains: Option<Vec<(usize, Vec<String>)>>,
+    /// `@font-face` declarations collected from style blocks (loader
+    /// `info()` fonts entry, `PreLink` DefineFont list parity).
+    pub fonts: Vec<FontFaceInfo>,
 }
 
 /// Parse MXML and generate AS3 in one step (test convenience).

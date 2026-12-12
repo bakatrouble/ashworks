@@ -16,6 +16,7 @@ usvg = { workspace = true }
 quick-xml = { workspace = true }
 tiny-skia-path = "0.12"
 flate2 = "1"
+zip = { workspace = true }
 
 [dev-dependencies]
 swf = { workspace = true }

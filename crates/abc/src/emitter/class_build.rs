@@ -93,7 +93,7 @@ impl super::Emitter<'_> {
             // Static context for pass 0 (statics + explicit iinit slot
             // position), instance context for pass 1.
             self.cur_static = pass == 0;
-            for m in &split.members {
+            for (member_idx, m) in split.members.iter().enumerate() {
                 let is_static = matches!(
                     m,
                     ClassMember::Method(_, true)
@@ -106,15 +106,15 @@ impl super::Emitter<'_> {
                 match m {
                     ClassMember::Method(f, _) => {
                         let mi = self.build_member_method(f, ctx.chain_len)?;
-                        built.push(BuiltMember::Method(f.clone(), is_static, mi));
+                        built.push(BuiltMember::Method(f.clone(), is_static, mi, member_idx));
                     }
                     ClassMember::Class(k, _) => {
                         let (ci, _) = self.emit_class(k, pkg_uri)?;
-                        built.push(BuiltMember::Class(k.clone(), is_static, ci));
+                        built.push(BuiltMember::Class(k.clone(), is_static, ci, member_idx));
                     }
                     ClassMember::Interface(k, _) => {
                         let (ci, _) = self.emit_interface(k, pkg_uri)?;
-                        built.push(BuiltMember::Interface(k.clone(), is_static, ci));
+                        built.push(BuiltMember::Interface(k.clone(), is_static, ci, member_idx));
                     }
                 }
             }

@@ -11,6 +11,56 @@ use crate::op::{
 use asc_frontend::ast as A;
 
 impl super::super::Emitter<'_> {
+    /// Iteration store (`nextvalue`/`nextname` result already on the
+    /// stack, activation object pushed under it for slot bindings).
+    fn gen_for_in_store(&mut self, fr: &mut Frame, binding: &A::ForInBinding) -> Result<()> {
+        match binding {
+            A::ForInBinding::Var(v) => {
+                let mut first = true;
+                for b in &v.bindings {
+                    if first {
+                        if let Some(ty) = &b.ty {
+                            self.convert_to_type(fr, ty);
+                        }
+                        if let Some(slot) = fr.act_slot_map.get(&b.name).copied() {
+                            fr.op1(OP_SETSLOT, slot, -2);
+                        } else {
+                            let r = fr.declare(&b.name);
+                            fr.setlocal(r);
+                        }
+                        first = false;
+                    } else {
+                        // Extra bindings (`var a, b in o`) stay undefined.
+                        fr.op0(OP_POP, -1);
+                        if let Some(&slot) = fr.act_slot_map.get(&b.name) {
+                            fr.op1(OP_GETSCOPEOBJECT, fr.act_depth, 1);
+                            fr.op0(OP_PUSHUNDEFINED, 1);
+                            fr.op1(OP_SETSLOT, slot, -2);
+                        } else {
+                            let r = fr.declare(&b.name);
+                            fr.op0(OP_PUSHUNDEFINED, 1);
+                            fr.setlocal(r);
+                        }
+                    }
+                }
+                if first {
+                    fr.op0(OP_POP, -1);
+                }
+            }
+            A::ForInBinding::Expr(e) => {
+                // `for each (domains in …)` into an already-declared
+                // typed local coerces the iterated value to its type.
+                if let A::ExprKind::Ident(name) = &e.kind
+                    && let Some(ty) = fr.local_types.get(name).cloned()
+                {
+                    self.convert_to_type(fr, &ty);
+                }
+                self.gen_store_void(fr, e)?;
+            }
+        }
+        Ok(())
+    }
+
     /// `for-in` / `for-each` loop, mirroring the reference `forInStatement`
     /// lowering: the `var` binding is a hoisted function slot (its default
     /// already ran at method entry, it is only assigned here); temps are
@@ -73,41 +123,7 @@ impl super::super::Emitter<'_> {
         fr.getlocal(obj);
         fr.getlocal(idx);
         fr.op0(if each { OP_NEXTVALUE } else { OP_NEXTNAME }, -1);
-        match binding {
-            A::ForInBinding::Var(v) => {
-                let mut first = true;
-                for b in &v.bindings {
-                    if first {
-                        if let Some(ty) = &b.ty {
-                            self.convert_to_type(fr, ty);
-                        }
-                        if let Some(slot) = fr.act_slot_map.get(&b.name).copied() {
-                            fr.op1(OP_SETSLOT, slot, -2);
-                        } else {
-                            let r = fr.declare(&b.name);
-                            fr.setlocal(r);
-                        }
-                        first = false;
-                    } else {
-                        // Extra bindings (`var a, b in o`) stay undefined.
-                        fr.op0(OP_POP, -1);
-                        if let Some(&slot) = fr.act_slot_map.get(&b.name) {
-                            fr.op1(OP_GETSCOPEOBJECT, fr.act_depth, 1);
-                            fr.op0(OP_PUSHUNDEFINED, 1);
-                            fr.op1(OP_SETSLOT, slot, -2);
-                        } else {
-                            let r = fr.declare(&b.name);
-                            fr.op0(OP_PUSHUNDEFINED, 1);
-                            fr.setlocal(r);
-                        }
-                    }
-                }
-                if first {
-                    fr.op0(OP_POP, -1);
-                }
-            }
-            A::ForInBinding::Expr(e) => self.gen_store_void(fr, e)?,
-        }
+        self.gen_for_in_store(fr, binding)?;
         fr.break_stack.push(l_end);
         fr.continue_stack.push(l_test);
         self.gen_stmt(fr, body)?;

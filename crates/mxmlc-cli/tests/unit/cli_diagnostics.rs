@@ -117,7 +117,7 @@ fn asc_diagnostics_import_only_matches_old_shape() {
     // error count.
     std::fs::write(
         dir.join("T.as"),
-        "import a.B;\nimport c.D;\npackage { public class T {} }",
+        "package {\nimport a.B;\nimport c.D;\npublic class T {}\n}\n",
     )
     .expect("write T.as");
     let target = dir.join("T.as").to_string_lossy().into_owned();
@@ -126,7 +126,7 @@ fn asc_diagnostics_import_only_matches_old_shape() {
     assert_eq!(
         err,
         format!(
-            "{target}(1): col: 9 Error: Definition a:B could not be found.\n\nimport a.B;\n        ^\n\n{target}(2): col: 9 Error: Definition c:D could not be found.\n\nimport c.D;\n        ^\n"
+            "{target}(2): col: 9 Error: Definition a:B could not be found.\n\nimport a.B;\n        ^\n\n{target}(3): col: 9 Error: Definition c:D could not be found.\n\nimport c.D;\n        ^\n"
         )
     );
 }
@@ -224,7 +224,7 @@ fn asc_diagnostics_methods_sort_before_imports() {
     let dir = scratch("asc-both");
     std::fs::write(
         dir.join("T.as"),
-        "import a.B;\nfoo();\npackage { public class T {} }",
+        "package {\nimport a.B;\npublic class T {\n    public function m():void { foo(); }\n}\n}\n",
     )
     .expect("write T.as");
     let target = dir.join("T.as").to_string_lossy().into_owned();
@@ -234,7 +234,7 @@ fn asc_diagnostics_methods_sort_before_imports() {
     let import_at = err.find("could not be found").expect("import");
     assert!(method_at < import_at, "{err}");
     assert!(
-        err.starts_with(&format!("{target}(2):")),
+        err.starts_with(&format!("{target}(4):")),
         "stderr was: {err}"
     );
 }

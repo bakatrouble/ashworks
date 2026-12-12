@@ -82,17 +82,19 @@ pub(crate) fn prop_assignment(prop: &str, value: &str) -> (String, String) {
 
 /// Split an attribute value into its `{binding}` sources (usually one).
 /// Non-nested `{…}` spans only — the `flex-as3` step splitter handles
-/// the inside; spans are returned without braces, trimmed, non-empty.
-pub(crate) fn extract_binding_sources(value: &str) -> Vec<String> {
+/// the inside; spans are returned without braces, trimmed, non-empty,
+/// each flagged when the span is two-way (`@{…}`).
+pub(crate) fn extract_binding_sources(value: &str) -> Vec<(String, bool)> {
     let mut out = Vec::new();
     let mut rest = value;
     while let Some(l) = rest.find('{') {
+        let two_way = rest[..l].ends_with('@');
         let after = &rest[l + 1..];
         match after.find('}') {
             Some(r) => {
                 let src = after[..r].trim();
                 if !src.is_empty() {
-                    out.push(src.to_string());
+                    out.push((src.to_string(), two_way));
                 }
                 rest = &after[r + 1..];
             }
@@ -125,6 +127,11 @@ pub(crate) struct StyleRule {
 pub(crate) struct FontEmbed {
     pub(crate) prop: String,
     pub(crate) attrs: Vec<(String, String)>,
+    /// `@font-face` family + weight/style descriptors (the loader
+    /// `info()` fonts entry groups by family).
+    pub(crate) family: String,
+    pub(crate) bold: bool,
+    pub(crate) italic: bool,
 }
 
 /// Parse one `@font-face { … }` block's descriptors into a
@@ -168,11 +175,17 @@ fn font_face_embed(decls: &str) -> Option<FontEmbed> {
         if italic { "italic" } else { "normal" }
     );
     let mut attrs = vec![
-        ("fontFamily".to_string(), family),
+        ("fontFamily".to_string(), family.clone()),
         ("source".to_string(), source),
     ];
     attrs.extend(extras);
-    Some(FontEmbed { prop, attrs })
+    Some(FontEmbed {
+        prop,
+        attrs,
+        family,
+        bold,
+        italic,
+    })
 }
 
 /// Collect `@namespace PREFIX "uri";` declarations from a style block.

@@ -237,14 +237,15 @@ private function _ServiceBinding_HTTPService1_i() : mx.rpc.http.HTTPService
         var result:Array = [];
 
         result[0] = new mx.binding.Binding(this,
-            function():String
+            function():*
             {
-                var result:* = (nameInput.text);
-                return (result == undefined ? null : String(result));
+                return (nameInput.text);
             },
-            null,
-            "msg.text"
-            );
+            function(value:*):void
+            {
+                msg.text = value;
+            },
+            "msg.text");
 
 
         return result;

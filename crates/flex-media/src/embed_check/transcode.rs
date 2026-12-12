@@ -121,8 +121,19 @@ pub(crate) fn mime_for_extension(ext: &str) -> Option<&'static str> {
     }
 }
 
-/// Resolve `source` against `base_dir` for reading.
+/// Resolve `source` against `base_dir` for reading. SWC archive sources
+/// (`<archive>.swc$<entry>`, the compiler's resolved embed form) resolve
+/// to the archive file itself.
 pub(crate) fn resolve_source(base_dir: &Path, source: &str) -> Option<PathBuf> {
+    if let Some((archive, _)) = split_archive_entry(source) {
+        let path = Path::new(archive);
+        let joined = if path.is_absolute() {
+            path.to_path_buf()
+        } else {
+            base_dir.join(path)
+        };
+        return joined.is_file().then_some(joined);
+    }
     let path = Path::new(source);
     let joined = if path.is_absolute() {
         path.to_path_buf()
@@ -130,6 +141,35 @@ pub(crate) fn resolve_source(base_dir: &Path, source: &str) -> Option<PathBuf> {
         base_dir.join(path)
     };
     joined.is_file().then_some(joined)
+}
+
+/// Split a compiler-resolved SWC embed source (`archive.swc$entry`) into
+/// `(archive, entry)`.
+pub(crate) fn split_archive_entry(source: &str) -> Option<(&str, &str)> {
+    let idx = source.find(".swc$")?;
+    Some((&source[..idx + 4], &source[idx + 5..]))
+}
+
+/// Read `source` bytes against `base_dir`, reading the zip entry for
+/// SWC archive (`$`) sources.
+pub(crate) fn read_source_bytes(base_dir: &Path, source: &str) -> Option<Vec<u8>> {
+    use std::io::Read as _;
+    if let Some((archive, entry)) = split_archive_entry(source) {
+        let path = Path::new(archive);
+        let joined = if path.is_absolute() {
+            path.to_path_buf()
+        } else {
+            base_dir.join(path)
+        };
+        let file = std::fs::File::open(joined).ok()?;
+        let mut zip = zip::ZipArchive::new(file).ok()?;
+        let mut entry_file = zip.by_name(entry).ok()?;
+        let mut bytes = Vec::new();
+        entry_file.read_to_end(&mut bytes).ok()?;
+        return Some(bytes);
+    }
+    let resolved = resolve_source(base_dir, source)?;
+    std::fs::read(resolved).ok()
 }
 
 /// Absolutize a path for reference messages (the harness masks the

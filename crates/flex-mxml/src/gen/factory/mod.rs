@@ -18,6 +18,7 @@ use super::{Codegen, GenError, PendingBinding};
 
 mod attrs;
 mod content;
+mod vector;
 
 impl Codegen<'_> {
     /// Short type name for `TagN` numbering (`Button`, `Array`, `Object`).
@@ -45,6 +46,9 @@ impl Codegen<'_> {
         children: &[Node],
         id: Option<String>,
     ) -> Result<String, GenError> {
+        if tag.local == "Vector" {
+            return self.support_vector(tag, attributes, children, id);
+        }
         // `ComponentBuilder.qualifiedAttribute` (MXML 4): attributes
         // qualified in a namespace that is neither the language nor the
         // component node's own namespace are private annotations and are
@@ -182,6 +186,11 @@ impl Codegen<'_> {
             lines.push(format!("temp.{prop} = {expr};"));
         }
         for attr in events {
+            // Empty handlers warn (checked in flex-compiler-core) and are
+            // not wired, matching ASC's behavior.
+            if attr.value.trim().is_empty() {
+                continue;
+            }
             let method = match member {
                 Some(id) => format!("__{id}_{}", attr.name),
                 None => {
@@ -364,11 +373,16 @@ impl Codegen<'_> {
             if is_binding_value(&attr.value) {
                 let root = member.unwrap_or("temp");
                 let dest_root = if root == "temp" { "temp" } else { root };
-                for source in extract_binding_sources(&attr.value) {
+                for (source, tw) in extract_binding_sources(&attr.value) {
                     self.bindings.push(PendingBinding {
                         source,
                         dest: format!("{dest_root}.{}", attr.name),
                         explicit_setter: false,
+                        two_way: if tw {
+                            super::TwoWayDest::AttrPath
+                        } else {
+                            super::TwoWayDest::None
+                        },
                     });
                 }
                 continue;

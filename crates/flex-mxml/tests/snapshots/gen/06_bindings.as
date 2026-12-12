@@ -290,14 +290,15 @@ private function _Bindings_Label5_i() : spark.components.Label
         var result:Array = [];
 
         result[0] = new mx.binding.Binding(this,
-            function():String
+            function():*
             {
-                var result:* = (nameInput.text);
-                return (result == undefined ? null : String(result));
+                return (nameInput.text);
             },
-            null,
-            "echo.text"
-            );
+            function(value:*):void
+            {
+                echo.text = value;
+            },
+            "echo.text");
 
         result[1] = new mx.binding.Binding(this,
             function():String

@@ -26,10 +26,13 @@ impl super::Emitter<'_> {
             // Value position (reference `AssignmentNode`): the store keeps the
             // raw value in a temp, and that temp is reloaded as the value:
             // `…; value; dup; setlocal t; <store>; getlocal t; kill t`.
-            if matches!(
-                target.kind,
-                A::ExprKind::Ident(_) | A::ExprKind::Member { .. }
-            ) {
+            let qualified_ns = matches!(&target.kind, A::ExprKind::Qualified(q) if self.bare_ns_qualifier(fr, q).is_some());
+            if qualified_ns
+                || matches!(
+                    target.kind,
+                    A::ExprKind::Ident(_) | A::ExprKind::Member { .. }
+                )
+            {
                 let t = fr.tmp();
                 self.gen_assign_eq_stmt(fr, target, value, Some(t))?;
                 fr.getlocal(t);

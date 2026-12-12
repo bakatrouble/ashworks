@@ -31,6 +31,9 @@ pub struct LoaderData {
     pub mixins: Vec<String>,
     pub locales: Vec<String>,
     pub resource_bundles: Vec<String>,
+    /// `@font-face` declarations (empty omits the embedded-font block:
+    /// registry imports, `create()` registration, `info()` fonts entry).
+    pub fonts: Vec<flex_mxml::r#gen::FontFaceInfo>,
     pub frames: Vec<FrameInfo>,
     /// `preloader` info value (`None` omits the key — the CSS-factory
     /// shape observed in the blessed corpus).
@@ -47,9 +50,10 @@ pub struct LoaderData {
 /// getters are `this.`-qualified (the hermetic generated-unit tests run
 /// with an empty symbol table, so the base-class members from
 /// `FlexModuleFactory`/`SystemManager` cannot resolve — same implicit
-/// receiver the reference uses), and the `frames` map only carries
-/// `-frames.frame` entries (root-frame labels are linker layout, owned
-/// by `flex-linker`).
+/// receiver the reference uses), and no `ISWFContext` import/implements
+/// (the interface cannot resolve hermetically; `callInContext` is still
+/// emitted). The `frames` map only carries `-frames.frame` entries
+/// (root-frame labels are linker layout, owned by `flex-linker`).
 #[must_use]
 pub fn emit_loader(data: &LoaderData) -> String {
     let base = data.kind.base();
@@ -66,6 +70,10 @@ pub fn emit_loader(data: &LoaderData) -> String {
     out.push_str("import flash.utils.getDefinitionByName;\n");
     out.push_str("import mx.core.IFlexModule;\n");
     out.push_str("import mx.core.IFlexModuleFactory;\n");
+    if !data.fonts.is_empty() {
+        out.push_str("import mx.core.EmbeddedFontRegistry;\n");
+        out.push_str("import mx.core.Singleton;\n");
+    }
     out.push_str("import mx.core.RSLData;\n");
     out.push_str("import mx.events.RSLEvent;\n");
     out.push_str("import mx.core.FlexVersion;\n");
@@ -76,14 +84,12 @@ pub fn emit_loader(data: &LoaderData) -> String {
     out.push_str("\n[ExcludeClass]\n");
     let _ = writeln!(out, "public class {}", data.class_name);
     let _ = writeln!(out, "    extends {base}");
-    // NOTE: no `ISWFContext` (see module docs); `callInContext` below is
-    // emitted anyway, mirroring the reference body.
     out.push_str("    implements IFlexModuleFactory\n");
     out.push_str("{\n");
     let _ = writeln!(out, "    public function {}()", data.class_name);
     out.push_str("    {\n");
     if let Some(version) = &data.compatibility_version {
-        let _ = write!(
+        let _ = writeln!(
             out,
             "        FlexVersion.compatibilityVersionString = \"{version}\";"
         );
@@ -103,7 +109,7 @@ pub fn emit_loader(data: &LoaderData) -> String {
     out.push_str("    {\n");
     out.push_str("        if (params.length > 0 && !(params[0] is String))\n");
     out.push_str("            return super.create.apply(this, params);\n\n");
-    let _ = write!(
+    let _ = writeln!(
         out,
         "        var mainClassName:String = params.length == 0 ? \"{}\" : String(params[0]);",
         data.main_class
@@ -114,12 +120,55 @@ pub fn emit_loader(data: &LoaderData) -> String {
     out.push_str("        var instance:Object = new mainClass();\n");
     out.push_str("        if (instance is IFlexModule)\n");
     out.push_str("            (IFlexModule(instance)).moduleFactory = this;\n");
+    if !data.fonts.is_empty() {
+        // `codegenRegisterEmbeddedFonts` (the unindented closing brace
+        // is the template's literal shape).
+        out.push_str("        if (params.length == 0) {\n");
+        out.push_str("            Singleton.registerClass(\"mx.core::IEmbeddedFontRegistry\",\n");
+        out.push_str(
+            "                Class(getDefinitionByName(\"mx.core::EmbeddedFontRegistry\")));\n",
+        );
+        out.push_str("            EmbeddedFontRegistry.registerFonts(info()[\"fonts\"], this);\n");
+        out.push('}');
+    }
     out.push_str("        return instance;\n");
     out.push_str("    }\n\n");
     emit_loader_info(data, &mut out);
     out.push_str(&security_wrappers());
     out.push_str("}\n\n}\n");
     out
+}
+
+/// The `fonts:` entry of `info()` (`codegenFontList`): families
+/// sorted by name, each with its regular/bold/italic/boldItalic flags
+/// unioned over its faces.
+fn emit_loader_fonts(data: &LoaderData, out: &mut String) {
+    use std::collections::BTreeMap;
+    let mut grouped: BTreeMap<String, (bool, bool, bool, bool)> = BTreeMap::new();
+    for font in &data.fonts {
+        let e = grouped.entry(font.family.clone()).or_default();
+        e.0 |= !font.bold && !font.italic;
+        e.1 |= font.bold;
+        e.2 |= font.italic;
+        e.3 |= font.bold && font.italic;
+    }
+    let flag = |b: bool| if b { "true" } else { "false" };
+    out.push_str("            fonts:       {\n");
+    let n = grouped.len();
+    for (i, (name, (plain, bold, italic, bolditalic))) in grouped.iter().enumerate() {
+        let _ = writeln!(
+            out,
+            "\"{name}\" : {{regular:{}, bold:{}, italic:{}, boldItalic:{}}}",
+            flag(*plain),
+            flag(*bold),
+            flag(*italic),
+            flag(*bolditalic),
+        );
+        if i + 1 < n {
+            out.push_str(",\n");
+        }
+    }
+    out.push_str("}\n,\n");
 }
 
 /// The `info()` override: compiled locales and bundles, the main class
@@ -132,22 +181,25 @@ fn emit_loader_info(data: &LoaderData, out: &mut String) {
     out.push_str("        if (!_info)\n");
     out.push_str("        {\n");
     out.push_str("            _info = {\n");
-    let _ = write!(
+    let _ = writeln!(
         out,
         "            compiledLocales: [ {} ],",
         quoted_list(&data.locales)
     );
     if !data.resource_bundles.is_empty() {
-        let _ = write!(
+        let _ = writeln!(
             out,
             "            compiledResourceBundleNames: [ {} ],",
             quoted_list(&data.resource_bundles)
         );
     }
     out.push_str("            currentDomain: ApplicationDomain.currentDomain,\n");
+    if !data.fonts.is_empty() {
+        emit_loader_fonts(data, out);
+    }
     let _ = writeln!(out, "            mainClassName: \"{}\",", data.main_class);
     if !data.mixins.is_empty() {
-        let _ = write!(
+        let _ = writeln!(
             out,
             "            mixins: [ {} ],",
             quoted_list(&data.mixins)
@@ -202,7 +254,8 @@ fn security_wrappers() -> String {
         );
         out.push_str("     *  plus all the SWFs assocatiated with RSLs preLoaded by this IFlexModuleFactory.\n");
         out.push_str("     *\n     */\n");
-        let _ = write!(
+        let prop = format!("{method}InRSL");
+        let _ = writeln!(
             out,
             "    override public function {method}(... domains):void"
         );
@@ -210,11 +263,13 @@ fn security_wrappers() -> String {
         let _ = writeln!(out, "        Security.{method}.apply(null, domains);\n");
         out.push_str("        for (var loaderInfo:Object in _preloadedRSLs)\n");
         out.push_str("        {\n");
-        out.push_str(
-            "            if (loaderInfo.content && (\"allowDomainInRSL\" in loaderInfo.content))\n",
+        let _ = writeln!(
+            out,
+            "            if (loaderInfo.content && (\"{prop}\" in loaderInfo.content))"
         );
-        out.push_str(
-            "                loaderInfo.content[\"allowDomainInRSL\"].apply(null, domains);\n",
+        let _ = writeln!(
+            out,
+            "                loaderInfo.content[\"{prop}\"].apply(null, domains);"
         );
         out.push_str("        }\n\n");
         let cap = if method == "allowDomain" {
