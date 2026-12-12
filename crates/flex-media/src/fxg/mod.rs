@@ -9,12 +9,14 @@
 //! - Leaves lower to `DefineShape` bodies + `PlaceObject` placements
 //!   wrapped in one `DefineSprite(framecount = 1)` per graphic/definition,
 //!   mirroring `defineShape`/`placeObject` in the Java builder. Cubics
-//!   flatten (SWF has no cubic record) via the shared adaptive routine
-//!   from [`crate::font`]; quads pass through.
+//!   become four quadratic records via Java's fixed
+//!   `approximateCubicBezier` (Ellipse through `ShapeBuilder` delta
+//!   rounding, Path/Rect through `ShapeHelper` trunc-absolute deltas).
 //! - `SolidColor` / `LinearGradient` / `RadialGradient` fills and
 //!   `SolidColorStroke` (+ gradient strokes, which SWF `LineStyle` fill
-//!   supports) map onto SWF fills; gradient matrices use the gradient's own
-//!   transform ×20, the same documented approximation as the SVG port.
+//!   supports) map onto SWF fills; gradient matrices follow Java
+//!   `TypeHelper.linear/radialGradientMatrix` over the edge bounds
+//!   (fills) or stroke-expanded shape bounds (strokes).
 //! - `Definition` references (elements named after a `Library/Definition`,
 //!   e.g. `<Drag_Cursors_Elements_Cursor/>`) inline the definition's art at
 //!   the use transform (cycle → gate).
@@ -32,8 +34,12 @@
 //! into `Assets.swf` (fill models + bounds, placements aside —
 //! tessellation differs, so no byte claim).
 mod attrs;
+mod bounds;
 mod classify;
 mod emit;
+mod gradient;
+mod joint;
+mod lower;
 mod paint;
 mod parse;
 mod path;

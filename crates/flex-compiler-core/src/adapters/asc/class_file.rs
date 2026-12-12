@@ -25,9 +25,21 @@ pub(crate) fn check_class_filename(
     source: &Source,
     program: &asc_frontend::ast::Program,
 ) -> Result<(), CompileError> {
-    fn push_visible<'a>(visible: &mut Vec<&'a str>, name: &'a str) {
+    fn push_visible<'a>(
+        visible: &mut Vec<&'a str>,
+        display: &mut Vec<String>,
+        package: &str,
+        name: &'a str,
+    ) {
         if !visible.contains(&name) {
             visible.push(name);
+            // `MoreThanOneDefinition` prints the top-level QNames:
+            // `pkg:name` inside a named package, bare name at root.
+            display.push(if package.is_empty() {
+                name.to_string()
+            } else {
+                format!("{package}:{name}")
+            });
         }
     }
     let Some(path) = source.file_path.as_deref() else {
@@ -43,8 +55,10 @@ pub(crate) fn check_class_filename(
     // the semantic duplicate-definition diagnostics' territory, not
     // the census's (the reference reports those, positioned, instead).
     let mut visible: Vec<&str> = Vec::new();
+    let mut visible_display: Vec<String> = Vec::new();
     let mut total_defs: usize = 0;
     for pkg in &program.packages {
+        let package = pkg.name.as_deref().unwrap_or_default();
         for item in &pkg.items {
             let asc_frontend::ast::PackageItem::Stmt(stmt) = item else {
                 continue;
@@ -52,26 +66,26 @@ pub(crate) fn check_class_filename(
             match stmt.as_ref() {
                 asc_frontend::ast::Stmt::Class(decl) => {
                     total_defs += 1;
-                    push_visible(&mut visible, &decl.name);
+                    push_visible(&mut visible, &mut visible_display, package, &decl.name);
                 }
                 asc_frontend::ast::Stmt::Interface(decl) => {
                     total_defs += 1;
-                    push_visible(&mut visible, &decl.name);
+                    push_visible(&mut visible, &mut visible_display, package, &decl.name);
                 }
                 asc_frontend::ast::Stmt::Function(def) => {
                     if let Some(name) = &def.name {
                         total_defs += 1;
-                        push_visible(&mut visible, name);
+                        push_visible(&mut visible, &mut visible_display, package, name);
                     }
                 }
                 asc_frontend::ast::Stmt::NamespaceDef { name, .. } => {
                     total_defs += 1;
-                    push_visible(&mut visible, name);
+                    push_visible(&mut visible, &mut visible_display, package, name);
                 }
                 asc_frontend::ast::Stmt::Var(def) => {
                     for binding in &def.bindings {
                         total_defs += 1;
-                        push_visible(&mut visible, &binding.name);
+                        push_visible(&mut visible, &mut visible_display, package, &binding.name);
                     }
                 }
                 _ => {}
@@ -106,7 +120,7 @@ pub(crate) fn check_class_filename(
         _ => Err(fail(format!(
             "A file found in a source-path can not have more than one externally visible \
              definition. {}",
-            visible.join(";")
+            visible_display.join(";")
         ))),
     }
 }

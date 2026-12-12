@@ -346,7 +346,8 @@ struct ImportScope {
 
 /// A class/interface member for name resolution (own or same-file).
 /// `ty` carries the declared type of slot/const members (for typed
-/// increments); methods and classes leave it `None`.
+/// increments); methods and classes leave it `None`. `ret` carries a
+/// method/getter declared return type (call-result typing).
 #[derive(Clone, Debug)]
 struct MemberDecl {
     name: String,
@@ -354,6 +355,7 @@ struct MemberDecl {
     is_static: bool,
     kind: u8,
     ty: Option<A::TypeExpression>,
+    ret: Option<A::TypeExpression>,
 }
 
 /// Object-first store shapes: instance bare stores initialize; explicit-`this`

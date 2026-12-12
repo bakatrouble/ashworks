@@ -8,7 +8,30 @@
 
 use std::collections::{HashMap, HashSet};
 
-use crate::SwcLibpath;
+use crate::{CompilationUnit, SwcLibpath};
+
+/// Reachability roots from compiled units: dependency edges to *used*
+/// names only — kinds containing `i` (inheritance), `s` (types), or
+/// `e` (expressions), mirroring the reference pull graph (an unused
+/// import lands in no category and never pulls its unit, so e.g. an
+/// unused `mx.controls.Alert` import must not seed the closure).
+/// Namespace-only (`n`) and unclassified (`""`) edges pull nothing.
+pub(super) fn root_deps(units: &[CompilationUnit]) -> Vec<String> {
+    units
+        .iter()
+        .flat_map(|unit| {
+            unit.dependencies
+                .iter()
+                .enumerate()
+                .filter_map(move |(index, dep)| {
+                    let kind = unit.dependency_kinds.get(index).map_or("", String::as_str);
+                    kind.chars()
+                        .any(|c| c == 'i' || c == 's' || c == 'e')
+                        .then(|| dep.clone())
+                })
+        })
+        .collect()
+}
 
 /// `(namespace uri, local name)` → dotted qualified class, over every loaded
 /// SWC. First entry wins, with SWCs and entries sorted for determinism.

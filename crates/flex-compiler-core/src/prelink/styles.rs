@@ -16,10 +16,7 @@ impl DependencyPreLink {
     ) -> Option<generated::StylesBody> {
         let swc = self.swc.as_ref()?;
         let manifest = reach::manifest(swc);
-        let roots: Vec<String> = units
-            .iter()
-            .flat_map(|unit| unit.dependencies.iter().cloned())
-            .collect();
+        let roots = reach::root_deps(units);
         let reachable = reach::reachable_with_skins(swc, roots);
         // Linked libraries' `defaults.css` only; identical sheets (the same
         // library reached twice) count once.

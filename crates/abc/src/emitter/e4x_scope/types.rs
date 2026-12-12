@@ -148,6 +148,20 @@ impl super::super::Emitter<'_> {
                 let A::SelectorKind::Name(m) = &selector.kind else {
                     return self.member_result_type(fr, base, selector, span);
                 };
+                // `this.method(…)` (incl. synthesized dispatchers like
+                // `hasEventListener():Boolean`): the declared return
+                // type of the own/inherited method. `expr_static_type`
+                // has no `this` type, so this shapes the result type
+                // (no redundant `convertb` on Boolean tests).
+                if matches!(base.kind, A::ExprKind::This) {
+                    if let Some(own) = self.own_member(m) {
+                        return own.ret.clone();
+                    }
+                    if let Some((_, inherited)) = self.chain_member(m) {
+                        return inherited.ret.clone();
+                    }
+                    return None;
+                }
                 let bty = self.expr_static_type(fr, base)?;
                 if let Some(rt) = Self::builtin_method_return(&bty, m) {
                     return Some(match rt {
