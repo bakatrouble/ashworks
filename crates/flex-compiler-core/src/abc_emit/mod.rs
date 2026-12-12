@@ -255,6 +255,23 @@ impl abc::emitter::ClassChainSource for PlayerglobalChains {
             .get(dotted)
             .map_or_else(Vec::new, |info| info.bases.clone())
     }
+    fn library_member_return(&self, dotted: &str, member: &str) -> Option<String> {
+        let mut seen = std::collections::HashSet::new();
+        let mut frontier = vec![dotted.to_string()];
+        while let Some(cur) = frontier.pop() {
+            if !seen.insert(cur.clone()) {
+                continue;
+            }
+            let Some(info) = self.interfaces.get(&cur) else {
+                continue;
+            };
+            if let Some(ret) = info.returns.get(member) {
+                return Some(ret.clone());
+            }
+            frontier.extend(info.bases.iter().cloned());
+        }
+        None
+    }
     fn library_interface_candidates(&self, short: &str) -> Vec<String> {
         self.interfaces
             .keys()
