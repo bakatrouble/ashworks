@@ -40,6 +40,8 @@ pub struct CompcArgs {
     pub target_player: Option<String>,
     /// `-locale` (comma lists kept raw).
     pub locale: Vec<String>,
+    /// `-compiler.keep-as3-metadata` (names kept in bytecode/catalog).
+    pub keep_as3_metadata: Vec<String>,
     /// `-compute-digest` (catalog `<digests>`; the reference default is on).
     pub compute_digest: Option<bool>,
     pub flexlib: Option<String>,
@@ -177,6 +179,11 @@ impl CompcArgs {
                 "locale" | "compiler.locale" => {
                     if let Some(v) = v {
                         push_list(&mut args.locale, v);
+                    }
+                }
+                "keep-as3-metadata" | "compiler.keep-as3-metadata" => {
+                    if let Some(v) = v {
+                        push_list(&mut args.keep_as3_metadata, v);
                     }
                 }
                 "compute-digest" => args.compute_digest = Some(boolean(name, v)?),

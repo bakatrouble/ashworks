@@ -313,30 +313,15 @@ fn class_qnames(program: &asc_frontend::ast::Program) -> Vec<String> {
     out
 }
 
-/// Shared `generate` tail: run all eight `flex-as3` extension passes over
-/// the really-lowered program, mirror the rewrites (real method bodies)
-/// onto a cloned real tree, then emit ABC bytes from the patched tree
-/// into the unit. Every adapter ends here, so all link input is genuine
-/// ABC, never UTF-8 renders. `program_text` is the exact source the
-/// program parsed from (the parser drops `[...]` blocks, so the passes
-/// re-collect metadata from it).
-pub(super) fn finish_generate(
-    source: &Source,
-    unit: &mut CompilationUnit,
-    program: &asc_frontend::ast::Program,
-    program_text: &str,
-) -> Result<(), CompileError> {
-    finish_generate_with(
-        source,
-        unit,
-        program,
-        program_text,
-        crate::abc_emit::EmitOptions::default(),
-    )
-}
-
-/// [`finish_generate`] with explicit emission options (the ASC
-/// adapter's `-compiler.debug` / `keep-as3-metadata` slice).
+/// Shared `generate` tail with explicit emission options (the
+/// `-compiler.debug` / `keep-as3-metadata` slice). Runs all eight
+/// `flex-as3` extension passes over the really-lowered program, mirrors
+/// the rewrites (real method bodies) onto a cloned real tree, then emits
+/// ABC bytes from the patched tree into the unit. Every adapter ends
+/// here, so all link input is genuine ABC, never UTF-8 renders.
+/// `program_text` is the exact source the program parsed from (the
+/// parser drops `[...]` blocks, so the passes re-collect metadata from
+/// it).
 pub(super) fn finish_generate_with(
     source: &Source,
     unit: &mut CompilationUnit,

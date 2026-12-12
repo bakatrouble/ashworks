@@ -9,7 +9,7 @@
 //! Each `.properties` source compiles to one AS3 unit containing one
 //! generated class per configured locale (like `transform(Source,
 //! TranslationInfo[])` emitting every locale into a single `TextFile`).
-//! The classes feed the normal ASC → ABC path via [`finish_generate`], so
+//! The classes feed the normal ASC → ABC path via `finish_generate_with`, so
 //! link input is genuine ABC. Per-locale bundle *files*
 //! (`ResourceBundlePath`: `locale/en_US/foo.properties`) arrive as separate
 //! sources; each contributes its own locale entry and all locales merge in
@@ -23,7 +23,7 @@
 //! * `I18nCompiler`'s `generatedDir` write goes through
 //!   `PreLinkConfig.keep_generated` like the other generated units.
 
-use super::asc_lower::finish_generate;
+use super::asc_lower::finish_generate_with;
 use super::{fail, file_stem};
 use crate::{CompilationUnit, CompileError, CompilerSlot, Source, Stage, SubCompiler};
 
@@ -34,6 +34,9 @@ pub struct I18nAdapter {
     pub locales: Vec<String>,
     /// `-keep-generated-actionscript` config; `None` writes nothing.
     keep_generated: Option<crate::generated::PreLinkConfig>,
+    /// `-compiler.keep-as3-metadata` names `Embed` (`BytecodeEmitter`
+    /// `keepEmbed` gate) for generated units.
+    keep_embed_metadata: bool,
 }
 
 impl Default for I18nAdapter {
@@ -41,6 +44,7 @@ impl Default for I18nAdapter {
         Self {
             locales: vec!["en_US".to_string()],
             keep_generated: None,
+            keep_embed_metadata: false,
         }
     }
 }
@@ -59,6 +63,7 @@ impl I18nAdapter {
             Self {
                 locales,
                 keep_generated: None,
+                keep_embed_metadata: false,
             }
         }
     }
@@ -68,6 +73,13 @@ impl I18nAdapter {
     #[must_use]
     pub fn with_keep_generated(mut self, config: crate::generated::PreLinkConfig) -> Self {
         self.keep_generated = Some(config);
+        self
+    }
+
+    /// Set the `Embed` keep gate for generated-unit emission.
+    #[must_use]
+    pub fn with_keep_embed_metadata(mut self, keep: bool) -> Self {
+        self.keep_embed_metadata = keep;
         self
     }
 }
@@ -288,7 +300,16 @@ impl SubCompiler for I18nAdapter {
         let program = asc_frontend::parser::parse(&code)
             .map_err(|err| fail(source, Stage::Generate, err.to_string()))?;
         unit.generated_text = Some(code.clone());
-        finish_generate(source, unit, &program, &code)
+        finish_generate_with(
+            source,
+            unit,
+            &program,
+            &code,
+            crate::abc_emit::EmitOptions {
+                keep_embed_metadata: self.keep_embed_metadata,
+                ..Default::default()
+            },
+        )
     }
 
     fn postprocess(&self, source: &Source, unit: &mut CompilationUnit) -> Result<(), CompileError> {
