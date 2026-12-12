@@ -1,0 +1,13 @@
+package spark.collections {
+   qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq public class Edge {
+     
+        public var rx:RegExp = /<s:(\w+)[^>]*>/g;
+        pu옋뼎 function f(xm.l:XML,):XMLL@st1 {
+          a return xml..*.(attri좋좋좋좋좋좋좋좋좋좋좋좋좋좋좋좋좋좋좋좋좋좋좋좋좋좋좋좋좋좋좋좋햍ute("id") == "g5")li        }
+    }
+s {
+    public class Edge {
+     
+        public var rx:RegExp = /<s:(\w+)[^>]*>/g;
+        public function f(xml:XML,):XMLL@st {
+          a return xml..*.(attribute("id") == }

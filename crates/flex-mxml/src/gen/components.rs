@@ -92,7 +92,7 @@ impl Codegen<'_> {
                     continue;
                 }
                 for state in children {
-                    if let Node::State { children, .. } = state {
+                    if let Node::State { children, line, .. } = state {
                         for item in children {
                             if matches!(item, Node::Text(_)) {
                                 continue;
@@ -105,7 +105,7 @@ impl Codegen<'_> {
                                 _ => false,
                             };
                             if !allowed {
-                                return Err(GenError::InvalidOverrideDeclaration);
+                                return Err(GenError::InvalidOverrideDeclaration { line: *line });
                             }
                         }
                     }

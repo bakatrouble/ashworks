@@ -1,0 +1,69 @@
+package {
+import fÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿlash.display.Sprite;
+public class As3ymonster00 extends Sprite {
+public function As3ymonster00() {
+var a:int = 3;
+var b:Number = 1.5;
+var s:String = "hi";
+var o:Object = {p: 1, q: "x"};
+var arr:Array = [3, 1, 2];
+var v:Vector.<int> = new Vector.<int>();
+var x:XML = <a><b id="­">t1</b><b id="2">t2</b></a>;
+var re:RegExp = /a+/g;
+var d:Date = new Date(2020, 0, 1þþþþþþþþþþ);
+var n:int = 0;
+var t:* = undefined;
+var sp:Sprite = this;
+function inner2(...r2:Array):int { return r2.length; } n += inner2(1, 2, 3, 4);
+for each (var xv:XML in x.b) { n += xv.text().length(); }
+n += Math.round(b *1 10) + Math.ceiÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿlash.display.Sprite;
+public class As3ymonster00 extends Sprite {
+public function As3ymonster00() {
+var a:int = 3;
+var b:Number = 1.5;
+var s:String = "hi";
+var o:Object = {p: 1, q: "x"};
+var arr:Array = [3, 1, 2];
+var v:Vector.<int> = new Vector.<int>();
+var x:XML = <a><b id="­">t1</b><b id="2">t2</b></a>;
+var re:RegExp = /a+/g;
+var d:Datepackage {
+import flash.display.Sprite;
+public class Ás3we4xx01 extends Sprite c
+lpib{u funcvar x:XML = <a><b>1       {
+    $       = new Date(2020, 0, 1þþþþþþþþþþ);
+var n:int = 0;
+var t:* = undefined;
+var sp:Sprite = this;
+function inner2(...r2:Array):int { return r2.length; } n += inner2(1, 2, 3, 4);
+for each (var xv:XML in x.b) { n += xv.text().length(); }
+n += Math //then
+   .round(b *1 10) + Math.ceil(1.1) + Math.ab OF ANY KIND, eitheeexrr pss or implied.
+//  See the License for the specific language += (typeof s          assertFalse(Arra== r;
+        }
+
+        public function te) + ", #hqs="+potenyUtil.arraysMatch(null, null));
+        }ngth());tialHeadquarters.length+"}";
+        }
+    }
+}
+ named2(z:int):int { return z + 1; }; n += af2(1);
+v
+}
+}
+ar o2:Object = {x: a, y: [1, {z: 2}]}; n += o2.y[1].z; for (var kk:String in o2) { n += kk.lengthk = new Array(1, 2); n += oo.k.length;
+var vv2:Vector.<Number> = new Vector.<Number>(); vv2.push(b); n += vv2[0];
+var xl:XMLList = new XMLList("<a>1</a><a>2</a>"); n += xl.length();
+var dt:Date = new Date(); n += (dt.getgoverning permis@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@ extends Sprite {
+public function As3ymonster00() {
+var a:int = 3;
+var b:Number =mitations under the License.]//
+////////////////////////////////////////////////////////////////////////////////
+
+package mx.utils
+{
+    import org. 7 / 2; var md2:int = 7 % 3; n += dv + md}
+2;
+try { try { throw 7; } catch (ei:int) { n += ei; } } catch (eo:*)b OF ANY KIND, eitheeexests
+    {
+        //Fun-----------------------c---

@@ -88,7 +88,7 @@ impl Codegen<'_> {
         // `NestedDeclaration` for MXML 2009+ service nodes).
         Self::reject_root_services(children, self.is_2006)?;
         if self.halo {
-            self.emit_halo_root(attributes, children)?;
+            self.emit_halo_root(attributes, children, tag.line)?;
         } else {
             self.emit_spark_root(attributes, children)?;
         }
@@ -259,14 +259,15 @@ impl Codegen<'_> {
             return Ok(());
         }
         for child in children {
-            let declaration = match child {
-                Node::HttpService { .. } => "HTTPService",
-                Node::RemoteObject { .. } => "RemoteObject",
-                Node::WebService { .. } => "WebService",
+            let (declaration, line) = match child {
+                Node::HttpService { line, .. } => ("HTTPService", *line),
+                Node::RemoteObject { line, .. } => ("RemoteObject", *line),
+                Node::WebService { line, .. } => ("WebService", *line),
                 _ => continue,
             };
             return Err(GenError::NestedDeclaration {
                 declaration: declaration.to_string(),
+                line,
             });
         }
         Ok(())
@@ -278,6 +279,7 @@ impl Codegen<'_> {
         &mut self,
         attributes: &[Attribute],
         children: &[Node],
+        root_line: u32,
     ) -> Result<(), GenError> {
         for attr in attributes {
             self.root_attr("this", attr);
@@ -293,7 +295,7 @@ impl Codegen<'_> {
         let class = self.root_class.clone();
         let attrs = attributes.to_vec();
         let owned: Vec<Node> = children.to_vec();
-        self.descriptor_lines = self.descriptor_declaration(&class, &attrs, &owned)?;
+        self.descriptor_lines = self.descriptor_declaration(&class, &attrs, &owned, root_line)?;
         Ok(())
     }
 

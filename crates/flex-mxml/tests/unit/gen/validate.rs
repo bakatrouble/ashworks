@@ -23,6 +23,7 @@ impl StubModel {
                 type_name: Some("String".to_string()),
                 writable: true,
                 percent_proxy: false,
+                bindable: false,
             },
         );
         properties.insert(
@@ -31,6 +32,7 @@ impl StubModel {
                 type_name: Some("Number".to_string()),
                 writable: true,
                 percent_proxy: true,
+                bindable: false,
             },
         );
         properties.insert(
@@ -39,6 +41,7 @@ impl StubModel {
                 type_name: Some("Number".to_string()),
                 writable: true,
                 percent_proxy: false,
+                bindable: false,
             },
         );
         properties.insert(
@@ -47,6 +50,7 @@ impl StubModel {
                 type_name: Some("int".to_string()),
                 writable: false,
                 percent_proxy: false,
+                bindable: false,
             },
         );
         let mut styles = HashMap::new();
@@ -62,6 +66,9 @@ impl StubModel {
             excludes: vec![("textAlign".to_string(), "style".to_string())],
             default_property: Some("label".to_string()),
             ancestors: HashSet::new(),
+            events: HashSet::from(["click".to_string()]),
+            deprecated: None,
+            class_bindable: false,
         }
     }
 
@@ -111,6 +118,21 @@ fn unknown_attribute_rejected() {
     assert_eq!(
         errors[0].message,
         "Cannot resolve attribute 'noSuchProp' for component type spark.components.Button."
+    );
+    assert_eq!(errors[0].line, 1);
+}
+
+#[test]
+fn unknown_qualified_attribute_rejected() {
+    // Fabricated `e42-qualified-attr` shape: a prefixed unknown
+    // attribute reports the local part plus the resolved namespace
+    // URI (`UnknownQualifiedAttribute`).
+    let errors = validation_messages(&doc("<s:Button id=\"b1\" s:nope=\"1\"/>").unwrap());
+    assert_eq!(errors.len(), 1);
+    assert_eq!(
+        errors[0].message,
+        "Cannot resolve attribute 'nope' in namespace 'library://ns.adobe.com/flex/spark' \
+         for component type spark.components.Button."
     );
     assert_eq!(errors[0].line, 1);
 }
@@ -208,4 +230,47 @@ fn no_model_keeps_unchecked_lowering() {
     .expect("unchecked lowering must generate")
     .code;
     assert!(code.contains("noSuchProp"), "{code}");
+}
+
+/// FormItem-shaped stub: `helpContent` is Array-typed.
+fn form_item_model() -> StubModel {
+    let mut help = ComponentInfo::default();
+    help.properties.insert(
+        "helpContent".to_string(),
+        PropertyInfo {
+            type_name: Some("Array".to_string()),
+            writable: true,
+            percent_proxy: false,
+            bindable: false,
+        },
+    );
+    let mut label = StubModel::button_view();
+    label.properties.insert(
+        "text".to_string(),
+        PropertyInfo {
+            type_name: Some("String".to_string()),
+            writable: true,
+            percent_proxy: false,
+            bindable: false,
+        },
+    );
+    StubModel {
+        views: [
+            ("spark.components.FormItem".to_string(), help),
+            ("spark.components.Label".to_string(), label),
+        ]
+        .into_iter()
+        .collect(),
+    }
+}
+
+#[test]
+fn single_child_for_array_named_property_accepted() {
+    // Regression (spark-form blessed case): a single Label inside the
+    // Array-typed `helpContent` must auto-wrap, not reject.
+    let doc = doc("<s:FormItem><s:helpContent><s:Label text=\"x\"/></s:helpContent></s:FormItem>")
+        .unwrap();
+    let mut opts = GenOptions::new("", "Validate");
+    opts.component_model = Some(std::sync::Arc::new(form_item_model()));
+    generate(&doc, &opts).expect("single child for Array property must generate");
 }

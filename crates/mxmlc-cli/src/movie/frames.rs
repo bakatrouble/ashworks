@@ -57,9 +57,7 @@ pub(crate) fn check_link_inputs(
     Ok(())
 }
 
-/// Merge one frame's ABC refs (fallback stub on merge failure or when the
-/// frame exports nothing — the caller decides whether an empty frame
-/// still emits a `DoABC`).
+/// Merge one frame's ABC refs (fallback stub on merge failure/empty).
 fn merge_refs(abc_refs: &[&[u8]], debug: bool) -> Vec<u8> {
     if abc_refs.is_empty() {
         return flex_linker::minimal_abc_bytes();
@@ -77,14 +75,13 @@ fn merge_refs(abc_refs: &[&[u8]], debug: bool) -> Vec<u8> {
 /// their frames (reference `configFrameInfoList` export). Unit-defined
 /// classes always stay on frame 1. Returns the app-frame bytes plus one
 /// entry per extra frame (`None` = nothing new, no `DoABC`).
-/// Script indices claimed by each extra frame, in frame order, with the
-/// claimed set for the app-frame pass.
+/// Script indices claimed by each extra frame, seeded with prior claims.
 fn claim_frame_scripts(
     framework: &[flex_linker::FrameworkScript],
     extra_frames: &[FrameEntry],
+    mut claimed_set: HashSet<usize>,
 ) -> (Vec<Vec<usize>>, HashSet<usize>) {
     let mut claimed: Vec<Vec<usize>> = vec![Vec::new(); extra_frames.len()];
-    let mut claimed_set: HashSet<usize> = HashSet::new();
     for (index, frame) in extra_frames.iter().enumerate() {
         for class in &frame.classes {
             let dotted = class.replace(':', ".");
@@ -112,6 +109,7 @@ fn collect_app_refs<'a>(
     reachable: &HashSet<String>,
     claimed_set: &HashSet<usize>,
     unit_stub: &'a [u8],
+    skip_unit_names: &HashSet<String>,
 ) -> Vec<&'a [u8]> {
     let mut app_refs: Vec<&[u8]> = Vec::new();
     let mut roots_first: Vec<&flex_linker::LinkUnit> = Vec::new();
@@ -125,6 +123,11 @@ fn collect_app_refs<'a>(
     }
     for unit in roots_first.into_iter().chain(rest) {
         if unit.name.starts_with("internal:") {
+            continue;
+        }
+        // Loader-frame units (generated loader, bundles) export on
+        // frame 1, not the app frame.
+        if skip_unit_names.contains(&unit.name) {
             continue;
         }
         if flex_linker::is_version_stamp(&unit.name, &unit.definitions) {
@@ -171,23 +174,63 @@ fn merge_extra_frames(
     extra_out
 }
 
+/// `(loader-frame ABC, app-frame ABC, extra-frame ABCs)` from
+/// [`merge_frame_abcs`].
+type FrameMerge = (Option<Vec<u8>>, Vec<u8>, Vec<Option<Vec<u8>>>);
+
 pub(crate) fn merge_frame_abcs(
     units: &[flex_linker::LinkUnit],
     framework: &[flex_linker::FrameworkScript],
     extra_frames: &[FrameEntry],
     reachable: &HashSet<String>,
     debug: bool,
-) -> (Vec<u8>, Vec<Option<Vec<u8>>>) {
+    loader_class: Option<&str>,
+    rsl_abc: Option<&[u8]>,
+) -> FrameMerge {
     // Frame export order (reference `DependencyWalker.traverse` visit
-    // order): the main unit first, then the remaining reachable units in
-    // driver order, then the unclaimed framework scripts in closure
-    // order. Verified byte-for-byte: the merged pool interns the app
-    // class ahead of the framework classes (Solo/UseBaz/UseHelper).
-    let (claimed, claimed_set) = claim_frame_scripts(framework, extra_frames);
+    // order): main unit first, then reachable units in driver order,
+    // then unclaimed framework scripts in closure order.
+    let (loader_scripts, loader_units) = match loader_class {
+        Some(loader) => flex_linker::loader_frame_claims(units, framework, loader),
+        None => (Vec::new(), Vec::new()),
+    };
+    let loader_set: HashSet<usize> = loader_scripts.iter().copied().collect();
+    let skip_names: HashSet<String> = loader_units
+        .iter()
+        .map(|&index| units[index].name.clone())
+        .collect();
+    let (claimed, claimed_set) = claim_frame_scripts(framework, extra_frames, loader_set);
     let unit_stub = flex_linker::minimal_abc_bytes();
-    let app_refs = collect_app_refs(units, framework, reachable, &claimed_set, &unit_stub);
+    let app_refs = collect_app_refs(
+        units,
+        framework,
+        reachable,
+        &claimed_set,
+        &unit_stub,
+        &skip_names,
+    );
     let extra_out = merge_extra_frames(framework, &claimed, debug);
-    (merge_refs(&app_refs, debug), extra_out)
+    let loader_out = loader_class.map(|_| {
+        let mut refs: Vec<&[u8]> = Vec::new();
+        for &index in &loader_units {
+            refs.push(if units[index].abc.is_empty() {
+                unit_stub.as_slice()
+            } else {
+                units[index].abc.as_slice()
+            });
+        }
+        refs.extend(
+            loader_scripts
+                .iter()
+                .map(|&index| framework[index].abc.as_slice()),
+        );
+        let merged = merge_refs(&refs, debug);
+        match rsl_abc {
+            Some(rsl) => flex_linker::append_pool_strings(&merged, rsl),
+            None => merged,
+        }
+    });
+    (loader_out, merge_refs(&app_refs, debug), extra_out)
 }
 
 /// Staged asset block outputs: frame defines/fonts plus the app-frame

@@ -1,0 +1,53 @@
+package {
+import flash.display.Sprite;
+public class As3ymonster00 extends Sprite {
+public function As3ymonster00() {
+var a:int = 3;
+var b:Number = 1.5;
+var s:String = "hi";
+var o:Object = {p: 1, q: "x"};
+var arr:Array = [3, 1, 2];
+var v:Vector.<int> = new Vector.<int>();
+var x:XML = <a><b id="1">t1</b><b id="2>t2</b></a>;
+var re:RegExp = /a+/g;
+var d:Date = neymonster00 extends Sprite {
+public function As3ymonster00() {
+var a:int = 3;
+var b:Number = 1.5;
+var s:String = "hi";
+var o:Object = {p: 1, q: "x"};
+var arr:Array = [3, 1, 2];
+var v:Vector.<int> = new Vector.<int>();
+splice(0, 1);
+n += (sp is Sprite) ? 1  n -= 1; }
+v.push(a); v.push(4); n = v.indexOf(4); v.splice(0, 1);
+n += (sp is Sprite) ? 1 : 0; n += (sp as Sprite != null) ? 1 : 0;
+for (var i:int = 0; i < 4; i++) { n += i; if (i == 2) break; }
+try { throw new Error("e" + n); } catch (er:Error) { n += 100; } finally { n += 1000; }
+var ex2:Number = 2e3 + 1E-2; n += ex2;
+var up:String = s.toUpperCase(); var lo2:String = up.toLowerCase(); n += lo2.length;
+var dd:Date = new Date(2021, 11, 30, 23, 59, 59); n += dd.getHours();
+var sl:Array = arr.slice(0, 2); n += sl.length;
+var at:XMLList = x.b.@id; n += at.length();
+with (o) { n += p; }
+n += (this.x + this.y) > 0 ? 0 : 1;
+n += arguments.length;
+t = null; n += (t == null) ? 1 : 0;
+a += 2; b *= a; n = a % 3; a <<= 1; a >>>= 1; a ^= b;
+with (o) { n += p; }
+var mx:Number = Math.max(a, b, 9); var mn:Number = Math.min(a, b, -9); n += mx + mn;
+re.lastIndex = 2; n += re.lastIndex;
+var ag2:int = arguments.length; nlength();
+var nm2:String = x.name().localName; n += nm2.length;
+var sh3:int = a << 2 >> 1 >>> 1; n += sh2;
+var arr2:Array = arr.concat([9, 8]); n += arr2.length;
+var oc2:int = 01n += sp2.; n ÿÿÿÿ+= er2.errorID;
+n = d.getFullYear() + d.getMonth(); b = Math.max(a, b) + Math.floor(1.9);
+x.appendChild(<e>9</e>); n += x.e.length();
+var sq:Number = Math.sqrt(16); n += sq;
+label1: { n += 1; if (a > 100) break label1; n += 2; }
+var asv2:Object = o as Object; n += (asv2 != null) ? 1 : 0;
+trace(a + b + s + n);
+}
+}
+}

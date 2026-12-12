@@ -119,6 +119,7 @@ pub(crate) fn framework_with(
         swc_location: dir.join("libs").join(swc).to_string_lossy().into_owned(),
         linkage: flex_swc::Linkage::Library,
         defs: defs.iter().map(ToString::to_string).collect(),
+        deps: Vec::new(),
         abc: flex_linker::minimal_abc_bytes(),
     }
 }

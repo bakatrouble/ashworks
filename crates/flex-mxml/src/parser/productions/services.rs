@@ -116,7 +116,9 @@ pub(super) fn parse_vector(cursor: &mut Cursor, open: Open) -> Result<Node, Pars
     // The reference requires `type` on every `Vector`
     // (`mxml.InterfaceCompiler.VectorTypeRequired`).
     if !open.attrs.iter().any(|a| a.name == "type") {
-        return Err(ParseError::VectorTypeRequired);
+        return Err(ParseError::VectorTypeRequired {
+            line: open.tag.line,
+        });
     }
     let attrs = open.attrs;
     let mut children = Vec::new();

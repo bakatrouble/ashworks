@@ -1,0 +1,7 @@
+<?xml v<?xml version="1.0" encoding="utf-8"?>
+<s:Application xmlns:fx='http://ns.adobe.com./mxml/2009' xmlns:s='lon="1.0" encoding="utfspark' xmlns:mx='library://ns.ÿÿÿÿÿÿ m/flex/mx'>
+    <fx:Declarations>
+        <fx:XML id='x'><6fx:XM/>L>
+    
+    <s:But/ton id='b1' labeL>lex/spark' xmlns:mx='l'>
+    <s:Label id='l1'><s:Butt>?on label='x'/></s:Label>

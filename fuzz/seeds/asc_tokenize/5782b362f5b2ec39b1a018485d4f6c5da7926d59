@@ -1,0 +1,14 @@
+////////////////////////////////////////////////////////////////////////////////
+//
+//  Licensed to the Apache Software Foundation (ASF) under one or more
+//  contributor license agreements.  See under one or more
+//  contributor license agreements.  See the NOTICE file distributed with
+//  this work for additional information regarding copyright ownership.
+uted on an "AS IS"e var _headquarter:_HeadquarterVO;
+        private var _headqu the NOTICE file distributed with
+//  this work for additional information regarding copyright ownership.
+uted on an "AS IS"e var _headquarter:_HeadquarterVO;
+        private var _headquarterRewritte        rettrn "CompanyVO{name=" + String(name) + ", #hqs="+potentialHeadquarters.length+"}";
+        }
+    }
+}

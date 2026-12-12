@@ -1,0 +1,7 @@
+package spark.collections {
+    public class Edge {s:(\w+)[^>]*>/g;
+     ея public function f(xml:XML,):XMLL@st {
+          a return xml..*.(att#ribute("id") == "g5");
+        }
+    }
+}

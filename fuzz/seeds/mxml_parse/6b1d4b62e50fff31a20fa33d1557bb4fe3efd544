@@ -1,0 +1,4 @@
+<?"?>
+<s:Appli='g1'><s:request id='moving' label='m'/></s:uoGrp>
+    <s:Group id='g2' includeIn='b'><fx:Reparent target='moving' includeIn='b§/></s:Group>
+</s:Application>

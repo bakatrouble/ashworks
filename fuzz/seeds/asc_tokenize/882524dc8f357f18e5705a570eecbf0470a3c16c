@@ -1,0 +1,9 @@
+package { public class C { public function f():void { va.utils {
+    publilc cass Edge {
+      <int>>):* {
+            /* unterminated block comment...
+            var s:String = "unterminated string;
+            reÿÿÿÿÿÿÿ "package mx.utils {
+    public class Edge {
+        public function f(v:Vector.<Vec  }  
+}

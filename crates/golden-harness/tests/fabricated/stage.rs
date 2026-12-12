@@ -164,26 +164,68 @@ pub fn dump_path(argv: &[String], work: &Path) -> Option<PathBuf> {
     cand.is_file().then_some(cand)
 }
 
-/// Locate the written link report: the `-link-report=` target, else the
-/// conventional workdir file, else any non-dump `*.xml`.
+/// Locate the written link report: the `-link-report=` target
+/// (resolved against the workdir when relative), else the
+/// conventional workdir `link-report.xml`. Staged case sources with
+/// other `.xml` names (e.g. an external-XML fixture) are never
+/// mistaken for the report.
 #[must_use]
 pub fn link_path(argv: &[String], work: &Path) -> Option<PathBuf> {
     for arg in argv {
         for flag in ["-link-report=", "--link-report="] {
             if let Some(value) = arg.strip_prefix(flag) {
                 let path = PathBuf::from(value);
+                let path = if path.is_absolute() {
+                    path
+                } else {
+                    work.join(path)
+                };
                 if path.is_file() {
                     return Some(path);
                 }
             }
         }
     }
-    let mut cands: Vec<PathBuf> = vec![work.join("link-report.xml")];
-    if let Ok(entries) = work.read_dir() {
-        cands.extend(entries.flatten().map(|e| e.path()).filter(|p| {
-            p.extension().is_some_and(|e| e == "xml")
-                && p.file_name().is_some_and(|n| n != "dump.xml")
-        }));
+    let conventional = work.join("link-report.xml");
+    conventional.is_file().then_some(conventional)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::link_path;
+    use std::path::PathBuf;
+
+    /// Regression (e50-xml-source-broken): a staged non-report `.xml`
+    /// fixture must never be mistaken for the link report; only the
+    /// configured `-link-report=` target or the conventional
+    /// workdir `link-report.xml` counts.
+    #[test]
+    fn link_path_ignores_staged_xml_fixtures() {
+        let work = std::env::temp_dir().join(format!("linkpath-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&work);
+        std::fs::create_dir_all(&work).expect("scratch dir");
+        std::fs::write(work.join("broken.xml"), "<root><a><b></root>").expect("fixture xml");
+        std::fs::write(work.join("Main.mxml"), "<s:Application/>").expect("fixture mxml");
+
+        let argv_abs: Vec<String> = vec![
+            format!("-link-report={}", work.join("link-report.xml").display()),
+            "Main.mxml".to_string(),
+        ];
+        assert_eq!(link_path(&argv_abs, &work), None);
+
+        let argv_rel: Vec<String> = vec![
+            "-link-report=link-report.xml".to_string(),
+            "Main.mxml".to_string(),
+        ];
+        assert_eq!(link_path(&argv_rel, &work), None);
+        assert_eq!(link_path(&["Main.mxml".to_string()], &work), None);
+
+        std::fs::write(work.join("link-report.xml"), "<report/>").expect("report");
+        let report: PathBuf = work.join("link-report.xml");
+        assert_eq!(link_path(&argv_abs, &work), Some(report.clone()));
+        assert_eq!(link_path(&argv_rel, &work), Some(report.clone()));
+        assert_eq!(link_path(&["Main.mxml".to_string()], &work), Some(report));
+
+        let _ = std::fs::remove_dir_all(&work);
     }
-    cands.into_iter().find(|p| p.is_file())
 }

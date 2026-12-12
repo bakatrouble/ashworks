@@ -109,6 +109,7 @@ fn framework_scripts_emit_real_abcs_prereq_first() {
             swc_location: "fw.swc".to_string(),
             linkage: flex_swc::Linkage::Library,
             defs: vec!["lib.Base".to_string()],
+            deps: Vec::new(),
             abc: vec![7, 8, 9],
         },
         FrameworkScript {
@@ -116,6 +117,7 @@ fn framework_scripts_emit_real_abcs_prereq_first() {
             swc_location: "fw.swc".to_string(),
             linkage: flex_swc::Linkage::Library,
             defs: vec!["lib.App".to_string()],
+            deps: Vec::new(),
             abc: vec![1, 2, 3],
         },
     ];
@@ -186,6 +188,7 @@ fn framework_duplicate_def_is_an_error() {
         swc_location: "fw.swc".to_string(),
         linkage: flex_swc::Linkage::Library,
         defs: vec!["lib.App".to_string()],
+        deps: Vec::new(),
         abc: vec![1, 2, 3],
     }];
     // Unit redefining a linked framework def (dot-fold) must fail like

@@ -57,20 +57,25 @@ pub fn link_movie(inputs: MovieLinkInputs<'_>) -> Result<Vec<u8>, flex_linker::L
     super::frames::check_link_inputs(units, framework, externs, bootstrap, extra_frames)?;
     // App-frame merge plus per-extra-frame exports (frame classes move
     // off the app frame onto their frames).
-    let (merged, extra_abcs) =
-        super::frames::merge_frame_abcs(units, framework, extra_frames, reachable, debug);
+    let rsl_stub = (!rsl_links.is_empty()).then(|| flex_linker::rsl_abc_bytes(rsl_links));
+    let (loader_merged, merged, extra_abcs) = super::frames::merge_frame_abcs(
+        units,
+        framework,
+        extra_frames,
+        reachable,
+        debug,
+        bootstrap.loader_class.as_deref(),
+        rsl_stub.as_deref(),
+    );
 
     let app_label = bootstrap
         .app_label
         .clone()
         .unwrap_or_else(|| flex_linker::frame_label_for_dotted(&bootstrap.app_class));
-    // The loader frame carries the runtime RSL list (reference `cdRsls`
-    // array) in its constant pool; without RSLs it stays the stub.
-    let loader_abc = if rsl_links.is_empty() {
-        flex_linker::minimal_abc_bytes()
-    } else {
-        flex_linker::rsl_abc_bytes(rsl_links)
-    };
+    // The loader frame carries the claimed SystemManager closure (plus
+    // the generated loader unit, RSL list included in its code); the
+    // bare RSL stub remains only for loader-less fallback shapes.
+    let loader_abc = loader_merged.unwrap_or_else(flex_linker::minimal_abc_bytes);
 
     // Asset block from the linked closure (`SwcLibrary` asset flow at link
     // fidelity — see `stage_movie_assets`): the staged assets and the

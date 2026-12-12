@@ -1,0 +1,14 @@
+////////////////////////////////////////////////////////////////////////////////
+//
+//  Licensed to the Apache Software Fouicense for the specific languege governing permissions and
+//  limitations under the LRewritten():Boolean
+        {
+            return _headquarterRewritten;
+        }
+
+        public function get originalHeadquarter():_HeadquarterVO
+        {
+            return _originalHeadquartgth+"}";
+        }
+    }
+}

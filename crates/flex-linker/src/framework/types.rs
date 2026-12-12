@@ -34,6 +34,10 @@ pub struct FrameworkScript {
     pub linkage: Linkage,
     /// All defs of the winning script.
     pub defs: Vec<String>,
+    /// Catalog dependency defs of the winning script (inheritance
+    /// prerequisites, plain deps, and resource-bundle ids for the
+    /// configured locales) — the edges frame claiming walks.
+    pub deps: Vec<String>,
     /// Real ABC bytecode from the SWC's `library.swf`.
     pub abc: Vec<u8>,
 }

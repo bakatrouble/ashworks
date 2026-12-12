@@ -1,0 +1,6 @@
+<??xml versio encoding="utf-8"?>
+<s:Apcript><![CDATA[
+            [Bindable] public var a:int = 1;
+        ]]></fx:Scriptxmlns:fx>
+    <s:Button id='b0'lla be='{a + }'/>
+</s:Application

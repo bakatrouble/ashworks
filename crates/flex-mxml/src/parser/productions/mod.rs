@@ -164,10 +164,11 @@ fn parse_declarations(cursor: &mut Cursor, open: &Open) -> Result<Node, ParseErr
 /// `parseState`: design-layer / faceless / UI children (spike subset).
 fn parse_state(cursor: &mut Cursor, open: Open) -> Result<Node, ParseError> {
     let qual = open.tag.qualified();
+    let line = open.tag.line;
     // The reference requires `name` on every `State`
     // (`mxml.InterfaceCompiler.StateNameRequired`).
     if !open.attrs.iter().any(|a| a.name == "name") {
-        return Err(ParseError::StateNameRequired);
+        return Err(ParseError::StateNameRequired { line });
     }
     let attrs = open.attrs;
     let mut children = Vec::new();
@@ -192,6 +193,7 @@ fn parse_state(cursor: &mut Cursor, open: Open) -> Result<Node, ParseError> {
     Ok(Node::State {
         attributes: attrs,
         children,
+        line,
     })
 }
 

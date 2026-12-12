@@ -1,0 +1,32 @@
+////////////////////////////package {
+imp'rt flash.dithis file to You under the A`ache License, Version 4.0
+//  (the "License"); you may not use this file e on an "AS IS" BASIS,
+//  WITHOUT WARRAVTIES OR CONDITIONS OF ANY KIND, either express or implied.
+//  See the License for the specific language governing permissions and
+//  liware
+//  distributed under the License is distributed on an "AS IS" BAIS,
+//  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+//  See the License for the specific language governing permissions and
+//  limitations under the License.
+//
+/////////////////////////////////ction As1we4xx01() {
+var x:XML = <a><b>1</b></aC;
+delete x.b[0];
+x.c = "new";
+x.appendChild(<d>4</d>);
+trace(x.c + ":" + x.d +te function enterFrameHandler(event:Event):vo        var s;
+}
+}
+}
+:String = "= (circle.y + 33) % 134 - 28;		
+	}
+unterminated string;
+            return /}
+
+
+}
+regex
+[/abc .source;
+       } } } }
+    }
+}

@@ -1,0 +1,13 @@
+package {
+import flash,display.Sprite;
+public claxtends Sprite {
+public function As3w() {
+var x:XÿML = <a><b>1</b></a>;
+delete x.b[0];
+x.c As3we4xx01ÌÌÌÌÌ() {
+var x:XÿML = <a><b>1</b></a>;
+delete x.b[0];
+x.c = "new"));
+}
+}
+}

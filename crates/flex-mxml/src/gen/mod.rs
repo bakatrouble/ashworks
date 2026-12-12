@@ -63,7 +63,7 @@ mod values;
 
 pub(crate) use emitter::Emitter;
 pub use emitter::LineMapping;
-pub use model::{ComponentInfo, ComponentModel, PropertyInfo, ValidationError};
+pub use model::{ComponentInfo, ComponentModel, DeprecatedInfo, PropertyInfo, ValidationError};
 pub(crate) use scope::{
     Codegen, EventMethod, PendingBinding, StateSpecific, StyleBlock, SupportDef, SupportEntry,
 };
@@ -100,27 +100,27 @@ pub enum GenError {
     /// identifier. Mirrors `mxml.InterfaceCompiler.InvalidIdentifier`
     /// (`'${id}' is not a valid identifier.`): `InterfaceCompiler`
     /// `registerVariable` checks `TextParser.isValidIdentifier` first.
-    InvalidIdentifier { id: String },
+    InvalidIdentifier { id: String, line: u32 },
     /// An `id` was declared twice. Mirrors
     /// `mxml.InterfaceCompiler.IdentifierUsedMoreThanOnce`
     /// (`identifier '${id}' used more than once.`).
-    IdentifierUsedMoreThanOnce { id: String },
+    IdentifierUsedMoreThanOnce { id: String, line: u32 },
     /// An `id` matches the component class name. Mirrors
     /// `mxml.InterfaceCompiler.IdentifierMatchesClassName`
     /// (`'${name}': identifier and class may not have the same name.`).
-    IdentifierMatchesClassName { name: String },
+    IdentifierMatchesClassName { name: String, line: u32 },
     /// A Flex 4 `<s:State>` with explicit children/overrides. Mirrors
     /// `mxml.builder.ComponentBuilder.InvalidOverrideDeclaration`
     /// (`State overrides may no longer be explicitly declared. The
     /// legacy states syntax has been deprecated.`).
-    InvalidOverrideDeclaration,
+    InvalidOverrideDeclaration { line: u32 },
     /// A service (`HTTPService`, `RemoteObject`, `WebService`) outside
     /// `<Declarations>` at the document root. Mirrors
     /// `mxml.builder.DocumentBuilder.NestedDeclaration`
     /// (`'${declaration}' declaration must be contained within the
     /// `<Declarations>` tag since it does not implement
     /// `'mx.core.IUIComponent'.`).
-    NestedDeclaration { declaration: String },
+    NestedDeclaration { declaration: String, line: u32 },
     /// Accumulated attribute/initializer validation diagnostics. The
     /// lowering collects every violation (reference reports each use
     /// site) instead of bailing on the first; the driver renders them
@@ -149,21 +149,21 @@ impl fmt::Display for GenError {
                 f,
                 "Unable to locate specified base class '{base_class_name}' for component class '{class_name}'."
             ),
-            GenError::InvalidIdentifier { id } => {
+            GenError::InvalidIdentifier { id, .. } => {
                 write!(f, "'{id}' is not a valid identifier.")
             }
-            GenError::IdentifierUsedMoreThanOnce { id } => {
+            GenError::IdentifierUsedMoreThanOnce { id, .. } => {
                 write!(f, "identifier '{id}' used more than once.")
             }
-            GenError::IdentifierMatchesClassName { name } => write!(
+            GenError::IdentifierMatchesClassName { name, .. } => write!(
                 f,
                 "'{name}': identifier and class may not have the same name."
             ),
-            GenError::InvalidOverrideDeclaration => write!(
+            GenError::InvalidOverrideDeclaration { .. } => write!(
                 f,
                 "State overrides may no longer be explicitly declared. The legacy states syntax has been deprecated."
             ),
-            GenError::NestedDeclaration { declaration } => write!(
+            GenError::NestedDeclaration { declaration, .. } => write!(
                 f,
                 "'{declaration}' declaration must be contained within the <Declarations> tag since it does not implement 'mx.core.IUIComponent'."
             ),

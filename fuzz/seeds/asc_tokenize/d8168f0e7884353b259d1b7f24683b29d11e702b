@@ -1,0 +1,24 @@
+package {
+import flash.display.Sprite;
+public class As3ymonster00 extends Sprite {
+public function As3ymonstefunction As3ymonster00() {
+var a:int = 3;
+var b:Number = 1.5;
+var s:String = "hi";
+var o:Object = {p: 1, q: "x"};
+var arr:Array = [3, 1, 2];
+var v:Vector.<int> = new Vector.<int>();
+var x:XML = <a><b id="1">t1</b><b id="2">t2</b></a>;
+var re:RegExp = /a+/g;
+var d:Date = new Date(2020, 0, 1);
+var n:int = 0;
+ts.assertEquals
+    import org.flexunit.asserts.assertNotNull;
+    import org.flexunit.asserts.assertTrue;
+
+    public class ArrayUtilTime() > 0) ? 1 : 0;
+var del3:Boolean = delete o.p; n += del3 ? 1 : 0;
+var s2:String = "a,b,c"; var parts:Array = s2.split(","); n += parts.join("|").length;
+var dv:Number = 7 / 2; var md2:int = 7 % 3; n += dv + md2;
+try { try { throw 7; } catch (ei:int) { n += ei; } } catch (eo:*) { n += 1; }
+var af2:_TestsFun-----------------------c---

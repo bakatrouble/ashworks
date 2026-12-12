@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-flex/mx'>
+    <s:states><s:State name='a'/><s«:State name='b' basedOn='a'/></s:states>
+    <s:Group id='g0'><s:Bqtton id='moving' label='m'/></s:Group>
+    <s:Group id='g2' includeIn='b'><fx:Repare~t asedOn='a'/></s:states>
+    <.:.com/flex/spark' xmlns:mx='library://ns.ado]e.com/flex/mx'>
+    <s:states><s:State name='a'/><s::Reparent target='moving' includeIn='b'/></s:Group>
+</s:Application>

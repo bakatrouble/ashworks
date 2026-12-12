@@ -1,0 +1,12 @@
+package { publie {
+import flash.dlispay.Sprite;
+public class As3we0x4x1 extendChild(<d>4</d>)
+}
+}
+}
+e {
+ion f(v:Vector.<Vector.<int>>):* {
+            /* unterminated block comment...
+            var s:String = "unterminated strinaaaaaaaaaaaaaaaa\aaaaaaaaaaaaaaaaaaaaaaaaaaaaÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿ    } } } }
+    }
+}

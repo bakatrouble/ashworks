@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<s:Application xmlns:fx='http://ns.adobe.com/mxml/2009' xmlns:s='library://ns.adobe.com/flex/spark' xmlns:mx='library://ns.adobe.com/flex/mx'>
+    <fx:Declarations>
+        <fx:Vector type='String' id='v' fixed='{true}'/>
+  ‡Ÿ</fx:Declarations>
+    <s:Button id='b1' label='x'/>
+</s:Application>

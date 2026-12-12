@@ -8,6 +8,7 @@
 //! split comes back with the builder layer, which is out of spike scope.
 
 mod checks;
+mod cursor;
 mod productions;
 mod scan;
 
@@ -32,6 +33,10 @@ pub(crate) enum Tok {
     },
     Close {
         qualified: String,
+        /// 1-based source line of the `<`.
+        line: u32,
+        /// 1-based source column of the `<`.
+        col: u32,
     },
     Text(String),
 }
@@ -45,6 +50,10 @@ pub enum ParseError {
     MismatchedEnd {
         expected: String,
         found: String,
+        /// Xerces locator line of the offending end tag.
+        line: u32,
+        /// Xerces locator column (end-tag name start, just past `</`).
+        col: u32,
     },
     UnexpectedText {
         context: &'static str,
@@ -65,10 +74,14 @@ pub enum ParseError {
     TrailingContent,
     /// `<fx:Vector>` without its required `type` attribute
     /// (`mxml.InterfaceCompiler.VectorTypeRequired`).
-    VectorTypeRequired,
+    VectorTypeRequired {
+        line: u32,
+    },
     /// `<s:State>` without its required `name` attribute
     /// (`mxml.InterfaceCompiler.StateNameRequired`).
-    StateNameRequired,
+    StateNameRequired {
+        line: u32,
+    },
     /// `<fx:XML>` with inline content must have exactly one root tag
     /// (`mxml.builder.XMLBuilder.OnlyOneRootTag`).
     XmlSingleRoot,
@@ -118,7 +131,7 @@ impl fmt::Display for ParseError {
             ParseError::UnexpectedEnd => write!(f, "unexpected end of input"),
             ParseError::MismatchedEnd { expected, .. } => write!(
                 f,
-                "The element type \"{expected}\" must be terminated by the matching end-tag \"</{expected}>\"."
+                "The element type '{expected}' must be terminated by the matching end-tag '</{expected}>'."
             ),
             ParseError::UnexpectedText { context } => {
                 write!(f, "unexpected text in {context}")
@@ -145,10 +158,10 @@ impl fmt::Display for ParseError {
                     "The markup in the document following the root element must be well-formed."
                 )
             }
-            ParseError::VectorTypeRequired => {
+            ParseError::VectorTypeRequired { .. } => {
                 write!(f, "'type' is a required attribute for the Vector tag.")
             }
-            ParseError::StateNameRequired => {
+            ParseError::StateNameRequired { .. } => {
                 write!(f, "'name' is a required attribute for the State tag.")
             }
             ParseError::XmlSingleRoot => {
@@ -201,96 +214,6 @@ pub(crate) struct Open {
     pub(crate) tag: Tag,
     pub(crate) lang: Option<Lang>,
     pub(crate) attrs: Vec<Attribute>,
-}
-
-impl Cursor {
-    pub(crate) fn peek(&self) -> Option<&Tok> {
-        self.toks.get(self.pos)
-    }
-
-    pub(crate) fn next_open(&mut self) -> Option<Open> {
-        match self.toks.get(self.pos) {
-            Some(Tok::Open { tag, lang, attrs }) => {
-                let open = Open {
-                    tag: tag.clone(),
-                    lang: *lang,
-                    attrs: attrs.clone(),
-                };
-                self.pos += 1;
-                Some(open)
-            }
-            _ => None,
-        }
-    }
-
-    /// Parse one child element opening at the cursor. In recovery mode a
-    /// failing child is recorded, its whole subtree is skipped, and
-    /// parsing continues with the next sibling (`Ok(None)`); otherwise
-    /// the child (or the error) propagates. The skip restarts from the
-    /// child's opening tag so partially-consumed nests cannot desync the
-    /// parent loop. Always terminates: the skip consumes at least the
-    /// opening tag unless already at EOF (which ends the parent loop).
-    pub(crate) fn next_child<T>(
-        &mut self,
-        parse: impl FnOnce(&mut Cursor, Open) -> Result<T, ParseError>,
-    ) -> Result<Option<T>, ParseError> {
-        let start = self.pos;
-        let Some(open) = self.next_open() else {
-            return Err(ParseError::UnexpectedEnd);
-        };
-        match parse(self, open) {
-            Ok(node) => Ok(Some(node)),
-            Err(error) if self.recover => {
-                self.errors.push(error);
-                self.pos = start;
-                skip_subtree(self);
-                Ok(None)
-            }
-            Err(error) => Err(error),
-        }
-    }
-
-    pub(crate) fn expect_close(&mut self, open_qual: &str) -> Result<(), ParseError> {
-        match self.toks.get(self.pos) {
-            Some(Tok::Close { qualified }) if qualified == open_qual => {
-                self.pos += 1;
-                Ok(())
-            }
-            Some(Tok::Close { qualified }) => Err(ParseError::MismatchedEnd {
-                expected: open_qual.to_string(),
-                found: qualified.clone(),
-            }),
-            Some(_) => Err(ParseError::MismatchedEnd {
-                expected: open_qual.to_string(),
-                found: "(element not closed)".to_string(),
-            }),
-            None => Err(ParseError::UnexpectedEnd),
-        }
-    }
-}
-
-/// Skip one whole element subtree starting at an opening tag (balanced
-/// open/close counting, text ignored). Stops at EOF.
-fn skip_subtree(cursor: &mut Cursor) {
-    let mut depth = 0usize;
-    while let Some(tok) = cursor.toks.get(cursor.pos) {
-        match tok {
-            Tok::Open { .. } => {
-                depth += 1;
-                cursor.pos += 1;
-            }
-            Tok::Close { .. } => {
-                cursor.pos += 1;
-                if depth <= 1 {
-                    break;
-                }
-                depth -= 1;
-            }
-            Tok::Text(_) => {
-                cursor.pos += 1;
-            }
-        }
-    }
 }
 
 /// Entry point: `parseApplication` — one root component + EOF.

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+
+  Licensed to the Apache Software RANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+
+-->
+<mx:Canvas xmlns:fx="http://ns.adobe.com/mxml/2009"
+    xmlns:s="library://ns.adobe.com/flex/spark"
+    xmlns:mx="librar}://ns.adobe.com/flex/mx"
+    backgroundColor="#EEEEEE"
+    width="20?0" height="200" >
+
+    <s:Graphic>
+        <s:Rect id="rect1" x="10" y="10" width="60" heiÿÿÿÿght="60">
+            <s:fill>
+                <s:SolidColor color="red" />
+            </s:fill>
+        </s:Rect>
+    </s:Graphic>
+
+</mx:Canvas>

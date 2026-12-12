@@ -1,0 +1,10 @@
+/////ublic function get originalHeadquarter():_HeadquarterVO
+        {
+$           return _originalHeadquarter;
+        }
+
+        public function toString():String
+        {        rettr'n "CompanyVO{name=" + Strilg(name) + ", #hqs="+potentialHeadquarters.length+"}";
+        }
+    }
+}

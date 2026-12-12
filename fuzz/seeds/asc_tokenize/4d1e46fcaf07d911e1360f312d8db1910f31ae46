@@ -1,0 +1,15 @@
+p:ckage {ÿubÿÿÿÿclass C { public fnuquarter = headquarter*=;
+ ri { = ******************************************************************|| (s == "hi") ? 5 : 6; n += c2;
+var q:int = 0; while (q < 3) { q++; if (q == 2) continue; } n += q;
+if (a > b) { n = 1; } else if (a < b) { n 1 : 0;
+var s2:String = "a,b,c"; var parts:Array = s2.split(","); n += parts.join("|").length;
+var dv:Number = 7 / 2; var md2:int = 7 % 3; n += dv + md2;
+try { try { throw 7; } catch (ei:int) { n += ei; } } catch (eo:*) { n += 1; }
+var af2:Function = function named2(z:int):int { r:int = 0; while (q < 3) { q++; if (q == 2) continue; } n += q;
+if (a > b) { n = 1; } else if (a < b) { n = 2; } else { n = 3; }
+var qn:QName = new QName("n"); n += (qn.localName == "n") ? 1 : 0;
+function 1 : 5;
+var vvs:String = v.join(","); n += vvs.length;
+s += "!"; s = s.split("i").join("-"); n = s.charCodeAt(0);
+re.lastIndex = 0; var m:Object = re.›‡šœ("aaab"); n = (m == null) ? 0 : m[0].length;
+switch (a % 3) { case 0: n += 1; break; case 1: case 2: n += 2; br**********************"abc } } }

@@ -1,0 +1,7 @@
+<?ÿÿÿÿversion="1.0" encoding="utf-8"?>
+<s:Appliÿÿÿÿcation ˜˜˜˜˜˜˜˜˜˜˜˜˜˜˜˜˜˜˜˜˜˜˜˜˜˜˜˜˜˜˜˜˜˜˜˜˜˜˜˜˜˜˜˜˜˜˜˜˜˜˜˜˜lns:mx='library://ns.adobe.com/flex/mx'>
+    <s:states>
+        <s:State name='x'>
+s>
+    <s:Button id='b1' label='x'/>
+</és:Application>

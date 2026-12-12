@@ -19,6 +19,50 @@ pub struct PropertyInfo {
     /// The declaring trait carries `[PercentProxy]` (numeric properties
     /// that accept `N%` initializers, e.g. `width`).
     pub percent_proxy: bool,
+    /// The declaring trait carries `[Bindable]` (change events exist,
+    /// so data binding can watch assignments to it).
+    pub bindable: bool,
+}
+
+/// Class-level `[Deprecated(...)]` metadata (`AbstractBuilder`
+/// deprecation selection): at most one of the message shapes fires.
+#[derive(Debug, Clone, Default)]
+pub struct DeprecatedInfo {
+    /// `since="4.0"` item, if any.
+    pub since: Option<String>,
+    /// `replacement="SolidColorStroke"` item, if any.
+    pub replacement: Option<String>,
+    /// `message="…"` or positional item, if any.
+    pub message: Option<String>,
+}
+
+impl DeprecatedInfo {
+    /// Reference warning text for `name` (`checkLogDeprecationWarning`
+    /// selection; all-empty metadata still logs the default shape).
+    #[must_use]
+    pub fn warning_text(&self, name: &str) -> String {
+        let filled = |value: &Option<String>| {
+            value
+                .as_deref()
+                .filter(|value| !value.is_empty())
+                .map(str::to_string)
+        };
+        let since = filled(&self.since);
+        let replacement = filled(&self.replacement);
+        if let Some(message) = filled(&self.message) {
+            return message;
+        }
+        match (since, replacement) {
+            (Some(since), Some(replacement)) => {
+                format!("'{name}' has been deprecated since {since}.  Please use '{replacement}'.")
+            }
+            (None, Some(replacement)) => {
+                format!("'{name}' has been deprecated.  Please use '{replacement}'.")
+            }
+            (Some(since), None) => format!("'{name}' has been deprecated since {since}."),
+            (None, None) => format!("'{name}' has been deprecated."),
+        }
+    }
 }
 
 /// Merged component view for one class: subclass entries win, styles and
@@ -41,6 +85,13 @@ pub struct ComponentInfo {
     /// Base-chain plus interface closure (dotted QNames, excluding self),
     /// for child-to-target assignability checks.
     pub ancestors: HashSet<String>,
+    /// Event names from `[Event]` class metadata (empty-handler and
+    /// event-resolution checks).
+    pub events: HashSet<String>,
+    /// Class-level `[Deprecated]` metadata, nearest in the chain.
+    pub deprecated: Option<DeprecatedInfo>,
+    /// Any chain level carries class-level `[Bindable]`.
+    pub class_bindable: bool,
 }
 
 impl ComponentInfo {
@@ -79,4 +130,31 @@ pub trait ComponentModel: std::fmt::Debug + Send + Sync {
 pub struct ValidationError {
     pub line: u32,
     pub message: String,
+}
+
+/// `ComponentBuilder.unknownAttributeError` text: a prefixed name whose
+/// namespace URI resolves uses the qualified message with the local
+/// part; everything else uses the plain message.
+#[must_use]
+pub fn unknown_attribute_message(
+    name: &str,
+    prefix_ns: &[(String, String)],
+    class: &str,
+) -> String {
+    if let Some((prefix, local)) = name.split_once(':')
+        && !prefix.is_empty()
+    {
+        let local = local.split('.').next().unwrap_or(local);
+        let uri = prefix_ns
+            .iter()
+            .find(|(p, _)| p == prefix)
+            .map_or("", |(_, uri)| uri.as_str());
+        if !uri.is_empty() {
+            return format!(
+                "Cannot resolve attribute '{local}' in namespace '{uri}' for component type {class}."
+            );
+        }
+        return format!("Cannot resolve attribute '{local}' for component type {class}.");
+    }
+    format!("Cannot resolve attribute '{name}' for component type {class}.")
 }

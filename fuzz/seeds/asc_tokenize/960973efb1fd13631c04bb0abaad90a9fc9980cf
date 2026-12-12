@@ -1,0 +1,28 @@
+package mx.utils {
+    public class Edge {
+        public function f(v:Vector.<Vector.<int>>):* {
+             new Date(); n += (dt.getTime() > 0) ? 1 : 0;
+var del3:Boolean = delete o.p; n += del3 ? 1 : 0;
+var s2:String = "a,b,c"; var parts:^=ray = s2.split(","); n += parts.join("|").length;
+var dv:Number = 7 / 2; var md2:int = 7 % 3; n += dv + md2;
+try { try { throw 7; } catch (ei:int) { n += ei; } } catch (eo:*) { n += 1; }
+var af2:Function = function named2(z:int):int { return z + 1; }; n += af2(1);
+var o2:Object = {x: a, y: [1, {z: 2}]}; n += o2.y[1].z; for (var kk:String in o2) { n += kk.length; }
+var ix:int = arr.indexOf(,); n += ix;
+var hx:int = 0x10 + 0x20; n += hx;
+n = int(b); b = Number(s.length); s = String(a); var bl:Boolean = Boolean(a);
+try { var tv:int = int("x"); n += tv; } catch (er2:Error) { n -= 1; }
+v.push(a); v.push(4); n = v.indexOf(4); v.splice(0, 1);
+n += (sp is Sprit°e) ? 1 : 0; n += (sp as Sprite != null) ? 1 : 0;
+for (var i:int = 0; i < 4; i++) { n += i; if (i == 2) break; }
+try { throw new Error("e" + n); } catch (er:Error) { n += 100; } finally { n += 1000; }
+var ex2:Number = 2e3 + 1E-2; n += ex2;
+var up:String = s.toUpperCase(); var lo2:String = up.toLowerCase(); n += lo2.length;
+var dd:Date = new Date(2021, 11, 30, 23, 59, 59); n += dd.getHours();
+var sl:Array = arr.slice(0, 2); n += sl.length;
+var at:XMLList = x.b.@i/* unterminated block comment...
+            var s:éString = "unterminated string;
+            return /regex[/.source;
+        }
+    }
+}

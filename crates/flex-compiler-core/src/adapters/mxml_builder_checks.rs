@@ -1,9 +1,8 @@
 //! Builder-phase attribute/context rules (`AbstractBuilder` /
-//! `TextParser` parity): compile-time `@` directives, two-way bindings
-//! on effects, bindings on state filters, and `Vector` fixed bindings.
-//! Runs in `parse1` alongside the component-model collection, before
-//! embedding/binding validation — the reference builder rejects these
-//! initializers itself, so binding analysis never sees them.
+//! `TextParser` parity): `@` directives, two-way effect bindings,
+//! state-filter bindings, `Vector` fixed bindings, plus the
+//! empty-handler and deprecated-type warnings. Runs in `parse1`
+//! before embedding/binding validation (the builder rejects these).
 
 use std::collections::HashMap;
 
@@ -14,15 +13,16 @@ use super::mxml_model::{children_of, class_info};
 use super::states_checks::{Gathered, attr_value};
 use crate::resolve::{AbcCache, AbcMemberTables};
 
-/// All builder attribute errors in the document, in walk order.
+/// All builder errors in walk order, plus warnings (`(line, message)`).
 pub fn builder_errors(
     doc: &Document,
     tables: &AbcMemberTables,
     cache: &AbcCache,
     check: Option<&PackageClassCheck>,
     views: &HashMap<String, ComponentInfo>,
-) -> Vec<ValidationError> {
+) -> (Vec<ValidationError>, Vec<(u32, String)>) {
     let mut out = Vec::new();
+    let mut warnings = Vec::new();
     let mut gathered = super::states_checks::Gathered::default();
     let root_info = super::mxml_model::root_tag(doc)
         .and_then(|tag| class_info(tag, tables, cache, check, views))
@@ -37,11 +37,12 @@ pub fn builder_errors(
             root_info,
         },
         &mut out,
+        &mut warnings,
         &mut gathered,
     );
     super::states_checks::check_state_filters(&gathered, &mut out);
     super::states_checks::check_reparents(&gathered, &mut out);
-    out
+    (out, warnings)
 }
 
 struct WalkCtx<'a> {
@@ -60,7 +61,13 @@ impl WalkCtx<'_> {
     }
 }
 
-fn walk(node: &Node, ctx: &WalkCtx<'_>, out: &mut Vec<ValidationError>, gathered: &mut Gathered) {
+fn walk(
+    node: &Node,
+    ctx: &WalkCtx<'_>,
+    out: &mut Vec<ValidationError>,
+    warnings: &mut Vec<(u32, String)>,
+    gathered: &mut Gathered,
+) {
     match node {
         Node::Application {
             tag, attributes, ..
@@ -71,13 +78,30 @@ fn walk(node: &Node, ctx: &WalkCtx<'_>, out: &mut Vec<ValidationError>, gathered
         | Node::Anonymous {
             tag, attributes, ..
         } => {
-            check_attributes(tag, attributes, ctx, out);
+            check_attributes(tag, attributes, ctx, out, warnings);
+            // Class-level `[Deprecated]` on the element type.
+            if let Some((class, info)) = ctx.info(tag)
+                && let Some(deprecated) = &info.deprecated
+            {
+                let name = class.rsplit('.').next().unwrap_or(&class);
+                warnings.push((tag.line, deprecated.warning_text(name)));
+            }
             super::states_checks::gather_element(tag, attributes, gathered);
         }
         Node::State { attributes, .. } => {
             if let Some(name) = attr_value(attributes, "name") {
-                let based_on = attr_value(attributes, "basedOn").map(str::to_string);
-                gathered.declared.push((name.to_string(), based_on));
+                gathered.declared.push(name.to_string());
+                // `processStateNode`: `stateGroups=` membership (only
+                // source of groups; `basedOn` never groups).
+                for group in
+                    super::states_checks::parse_string_list(attr_value(attributes, "stateGroups"))
+                {
+                    gathered
+                        .groups
+                        .entry(group)
+                        .or_default()
+                        .push(name.to_string());
+                }
             }
         }
         Node::Reparent {
@@ -121,7 +145,7 @@ fn walk(node: &Node, ctx: &WalkCtx<'_>, out: &mut Vec<ValidationError>, gathered
         _ => {}
     }
     for child in children_of(node) {
-        walk(child, ctx, out, gathered);
+        walk(child, ctx, out, warnings, gathered);
     }
 }
 
@@ -131,6 +155,7 @@ fn check_attributes(
     attributes: &[Attribute],
     ctx: &WalkCtx<'_>,
     out: &mut Vec<ValidationError>,
+    warnings: &mut Vec<(u32, String)>,
 ) {
     let info = ctx.info(tag).map(|(_, info)| info);
     for attr in attributes {
@@ -146,6 +171,11 @@ fn check_attributes(
                     ),
                 });
             }
+            continue;
+        }
+        // `processEventText`: empty handler body warns (raw-length check).
+        if attr.value.is_empty() && info.as_ref().is_some_and(|info| info.events.contains(base)) {
+            warnings.push((tag.line, "Event handler is empty.".to_string()));
             continue;
         }
         // Compile-time `@` directives (`TextParser.parseAtFunction`).

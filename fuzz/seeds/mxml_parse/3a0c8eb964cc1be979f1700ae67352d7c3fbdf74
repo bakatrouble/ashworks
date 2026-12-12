@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<s:Application xmlns:fx='http://ns.adobe.com/adobe.com/flex/spark' xmlns:mx='library://ns.adobe.com/flex/mx'>
+    <fx:Declarations>
+        <fx:XML id='x'><a/><c/></fx:XML>
+    </fx:Declarations>
+    <s:Button id='b2' labs:fx='http://ns.adobe.com/adobe.com/flex/spark' xmlns:mx='library://ns.adobe.com/flex/mx'>
+    <fx:Declarations>
+        <fx:XML id='x'><a/><c/></fx:XML>
+    </fx:Declarations>
+    <s:Button id='b2' label='x'/>
+</s:Apel='x'/>
+</s:Application>

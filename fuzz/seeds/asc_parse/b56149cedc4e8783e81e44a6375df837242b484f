@@ -1,0 +1,8 @@
+pacgkae mx.utils {
+    public class Edge {        pub%ic function f(v:Vector.<Vector.<int>>):* {
+            /* unterminated block comment...
+            var s:String = "unterminated string;
+            return /regex[/.source;
+        }
+    }
+}

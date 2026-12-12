@@ -67,7 +67,7 @@ impl SubCompiler for MxmlAdapter {
         let text = source
             .load_text()
             .map_err(|message| fail(source, Stage::Parse1, message))?;
-        check_mxml_styles(source, &text)?;
+        super::mxml_styles::check_mxml_styles(source, &text)?;
         let doc = parse_all_mxml(source, &text)?;
         // External `<fx:XML source="…">` files resolve at analysis time
         // (`SyntaxAnalyzer.analyze(XMLNode)`), before transcoding.
@@ -102,8 +102,14 @@ impl SubCompiler for MxmlAdapter {
             "mxml.root_local",
             mxml_model::mxml_root_local(&doc).unwrap_or_default(),
         );
-        let unresolved =
-            mxml_model::collect_component_model(unit, &doc, symbols, self.source_path.clone());
+        let unresolved = mxml_model::collect_component_model(
+            unit,
+            source,
+            &text,
+            &doc,
+            symbols,
+            self.source_path.clone(),
+        );
         if !unresolved.is_empty() {
             return Err(mxml_model::render_validation_errors(
                 source,
@@ -115,7 +121,7 @@ impl SubCompiler for MxmlAdapter {
         // (parse errors keep their existing shape and position in the
         // pipeline; these passes only fire on well-formed documents).
         embed::validate_mxml_embeds(source, &text, symbols)?;
-        super::bindings::validate_mxml_bindings(source, &text, symbols)?;
+        super::bindings::validate_mxml_bindings(source, &text, symbols, unit)?;
         Ok(())
     }
 
@@ -173,7 +179,28 @@ impl SubCompiler for MxmlAdapter {
             Err(flex_mxml::r#gen::GenError::Validation { errors }) => {
                 return Err(mxml_model::render_validation_errors(source, &text, &errors));
             }
-            Err(err) => return Err(fail(source, Stage::Generate, err.to_string())),
+            Err(err) => {
+                // Positioned single-diagnostic gen errors render like
+                // validation errors (`{path}(line): Error: …` + excerpt);
+                // the rest keep the stage-failure shape.
+                let positioned = match &err {
+                    flex_mxml::r#gen::GenError::InvalidIdentifier { line, .. }
+                    | flex_mxml::r#gen::GenError::IdentifierUsedMoreThanOnce { line, .. }
+                    | flex_mxml::r#gen::GenError::IdentifierMatchesClassName { line, .. }
+                    | flex_mxml::r#gen::GenError::InvalidOverrideDeclaration { line }
+                    | flex_mxml::r#gen::GenError::NestedDeclaration { line, .. } => {
+                        Some(flex_mxml::r#gen::ValidationError {
+                            line: *line,
+                            message: err.to_string(),
+                        })
+                    }
+                    _ => None,
+                };
+                return Err(match positioned {
+                    Some(error) => mxml_model::render_validation_errors(source, &text, &[error]),
+                    None => fail(source, Stage::Generate, err.to_string()),
+                });
+            }
         };
         if let Ok(classes) = resolved.lock() {
             for class in classes.iter() {
@@ -276,6 +303,15 @@ fn parse_all_mxml(source: &Source, text: &str) -> Result<flex_mxml::dom::Documen
                                 excerpt(*line),
                             )
                         }
+                        ParseError::MismatchedEnd { line, col, .. } if *line > 0 => {
+                            super::report::asc_block(
+                                &path,
+                                *line,
+                                *col,
+                                &message,
+                                excerpt(*line),
+                            )
+                        }
                         ParseError::ConflictingLanguageNamespace { line, col, .. }
                         | ParseError::InlineSecondRoot { line, col, .. } => super::report::asc_block(
                             &path,
@@ -286,7 +322,9 @@ fn parse_all_mxml(source: &Source, text: &str) -> Result<flex_mxml::dom::Documen
                         ),
                         ParseError::ClassNameInvalid { line }
                         | ParseError::ClassNameSpecifiedMoreThanOnce { line }
-                        | ParseError::DefinitionNameRequired { line } => {
+                        | ParseError::DefinitionNameRequired { line }
+                        | ParseError::VectorTypeRequired { line }
+                        | ParseError::StateNameRequired { line } => {
                             super::report::generic(&path, i32::try_from(*line).unwrap_or(i32::MAX), false, &message, &lines)
                         }
                         _ => format!("{path}: Error: {error}\n"),
@@ -299,90 +337,5 @@ fn parse_all_mxml(source: &Source, text: &str) -> Result<flex_mxml::dom::Documen
                 errors: blocks.len(),
             })
         }
-    }
-}
-
-/// Validate inline `<fx:Style>` / `<mx:Style>` blocks with the
-/// document-mode CSS check (`StyleSheet.parse(mxmlPath, …)` semantics).
-/// Reference-fidelity errors abort the compile with pre-rendered blocks.
-fn check_mxml_styles(source: &Source, text: &str) -> Result<(), CompileError> {
-    use flex_css::CheckLevel;
-    let path = embed::display_path(source);
-    let file_lines: Vec<&str> = text.lines().collect();
-    let mut blocks: Vec<String> = Vec::new();
-    let mut errors = 0usize;
-    for (style_text, tag_line) in style_blocks(text) {
-        // Style text starts mid-`tag_line` (right after `>`), so style
-        // line L maps to file line `tag_line + L - 1`.
-        let check =
-            flex_css::check_stylesheet(&style_text, true, i32::try_from(tag_line).unwrap_or(0) - 1);
-        for diag in &check.diags {
-            if diag.level == CheckLevel::Error {
-                errors += 1;
-            }
-            blocks.push(if diag.sac {
-                embed::css_error_block(&path, &file_lines, diag)
-            } else {
-                embed::generic_block(&path, &file_lines, diag)
-            });
-        }
-        if check.parse_error {
-            errors += 1;
-            blocks.push(super::report::stylesheet_parse_error(
-                &path,
-                Some((
-                    i32::try_from(tag_line).unwrap_or(i32::MAX),
-                    file_lines
-                        .get(tag_line.saturating_sub(1))
-                        .copied()
-                        .unwrap_or(""),
-                )),
-            ));
-        }
-    }
-    if errors > 0 {
-        return Err(embed::css_diagnostics_error(source, &blocks, errors));
-    }
-    Ok(())
-}
-
-/// Extract `(inner text, 1-based tag line)` for each inline style block.
-/// Blocks with a `source=` attribute are external and skipped.
-fn style_blocks(text: &str) -> Vec<(String, usize)> {
-    let mut out = Vec::new();
-    let mut search = 0usize;
-    while let Some(open) = find_style_open(&text[search..]) {
-        let abs_open = search + open;
-        let tag_line = text[..abs_open].bytes().filter(|&b| b == b'\n').count() + 1;
-        let after = &text[abs_open..];
-        let Some(tag_end) = after.find('>') else {
-            break;
-        };
-        let tag = &after[..tag_end];
-        search = abs_open + tag_end + 1;
-        if tag.contains("source=") || tag.contains("source =") {
-            continue;
-        }
-        let inner_start = search;
-        let Some(close_rel) = text[inner_start..].find("</") else {
-            break;
-        };
-        let inner = text[inner_start..inner_start + close_rel].to_string();
-        search = inner_start + close_rel;
-        out.push((inner, tag_line));
-    }
-    out
-}
-
-/// Offset of `<fx:Style` or `<mx:Style` (with or without attributes) in the
-/// haystack, if any.
-fn find_style_open(haystack: &str) -> Option<usize> {
-    let fx = haystack.find("<fx:Style");
-    let mx = haystack.find("<mx:Style");
-    match (fx, mx) {
-        (Some(a), Some(b)) => Some(a.min(b)),
-        (Some(a), None) => Some(a),
-        (None, Some(b)) => Some(b),
-        (None, None) => None,
     }
 }

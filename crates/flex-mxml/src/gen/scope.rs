@@ -236,21 +236,25 @@ impl<'a> Codegen<'a> {
         ty: &str,
         auto: bool,
         inspectable: bool,
+        line: u32,
     ) -> Result<(), super::GenError> {
         if !auto {
             if !is_valid_identifier(name) {
                 return Err(super::GenError::InvalidIdentifier {
                     id: name.to_string(),
+                    line,
                 });
             }
             if self.members.contains_key(name) {
                 return Err(super::GenError::IdentifierUsedMoreThanOnce {
                     id: name.to_string(),
+                    line,
                 });
             }
             if name == self.opts.class_name {
                 return Err(super::GenError::IdentifierMatchesClassName {
                     name: name.to_string(),
+                    line,
                 });
             }
         }

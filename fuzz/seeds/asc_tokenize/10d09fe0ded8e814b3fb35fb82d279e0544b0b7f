@@ -1,0 +1,35 @@
+////////////////////////////////////////////////////////////////////////////////
+//
+//  Licensed to the Apache Software Foundation (ASF) under one or more
+//  contributor license agreements.  See the NOTICE file distributed with
+//  this work for additional information regarding copyright ownership.
+//  The ASF licenses this file to You under the Apache License, Version 2.0
+//  (the "License"); you may not use this file except in compliance with
+//  the License.  You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+//  Unless required by applicable law or agreed to in writingip
+/={
+	private var circle:Sprite;
+	private var text:TextField;
+	
+	public function basicLoader()
+	{
+		super();
+		
+		text = new TextField();
+		text.width = 176;
+		text.height = 81;package {
+import flash.display.Sprite;
+public class As3we4xx01 extendChild(<d>4</d>);
+trace(x.c + ":" + x.d + ":" + x..*.length());
+}
+}
+}$t = tf;
+		text.text = "Flex";
+		
+		addChild(text);
+		
+		circle = new S
+

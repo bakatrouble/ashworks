@@ -14,6 +14,8 @@
 //! fragment), matching the reference's fragment remapping.
 
 mod scrape;
+mod text;
+mod warnings;
 
 use asc_frontend::ast::{PackageItem, Stmt};
 use scrape::{Binding, scrape_bindings, scrape_ids, script_bodies};
@@ -29,12 +31,12 @@ pub fn validate_mxml_bindings(
     source: &Source,
     text: &str,
     symbols: &crate::SymbolTable,
+    unit: &mut crate::CompilationUnit,
 ) -> Result<(), CompileError> {
     let (scripts, externals) = script_bodies(text);
     let bindings = scrape_bindings(text);
-    if bindings.is_empty() {
-        return Ok(());
-    }
+    // No early return on empty bindings: `<fx:Binding>`-only documents
+    // still produce binding warnings below.
     // Syntax diagnostics are scope-independent: compute them before
     // any bail-out below (a Script fragment that will not parse
     // standalone — e.g. top-level `public var` — must not silence
@@ -51,13 +53,17 @@ pub fn validate_mxml_bindings(
     // does an unresolvable external script (its names are unknowable).
     let mut script_texts = scripts;
     let Some(loaded) = load_external_scripts(source, &externals) else {
-        return syntax_bail(source, &path, &lines, &syntax);
+        return bail_with_warnings(
+            source, &path, &lines, text, &bindings, &syntax, symbols, unit,
+        );
     };
     script_texts.extend(loaded);
     let mut script_programs = Vec::new();
     for body in &script_texts {
         let Ok(program) = asc_frontend::parser::parse(body) else {
-            return syntax_bail(source, &path, &lines, &syntax);
+            return bail_with_warnings(
+                source, &path, &lines, text, &bindings, &syntax, symbols, unit,
+            );
         };
         script_programs.push(program);
     }
@@ -67,7 +73,9 @@ pub fn validate_mxml_bindings(
     for id in &ids {
         if !declared.iter().any(|d| d == id) {
             use std::fmt::Write as _;
-            let _ = writeln!(id_decls, "public var {id}:*;");
+            // No `public`: the fragment parses standalone only without
+            // it (top-level `public` needs a package in current ASC).
+            let _ = writeln!(id_decls, "var {id}:*;");
         }
     }
     let id_program = if id_decls.is_empty() {
@@ -89,6 +97,17 @@ pub fn validate_mxml_bindings(
     let wrapper_for = collect_wrappers(&bindings, &scope_statements, &syntax, &mut resolver);
     let catalog = crate::resolve::SymbolCatalog::new(symbols);
     let resolution = resolver.finish_with_catalog(Some(&catalog), None);
+    // Binding warnings ride `unit.diagnostics` (printed by the CLI,
+    // exit unaffected): square-bracket accesses and unwatchable
+    // `<fx:Binding>` chains (`DataBindingFirstPassEvaluator`).
+    unit.diagnostics.extend(warnings::binding_warnings(
+        &path,
+        &lines,
+        text,
+        &bindings,
+        &script_programs,
+        symbols,
+    ));
     let mut blocks: Vec<String> = Vec::new();
     // Resolver diagnostics arrive in wrapper-position order; regroup by
     // binding (file order) so the blocks match the reference sequence.
@@ -155,6 +174,34 @@ fn collect_wrappers(
         }
     }
     wrapper_for
+}
+
+/// Bail-out with textual warnings: bracket-access and fx:Binding
+/// warnings fire even when script scope is unknowable (minus the
+/// script-typed XML roots), then only syntax blocks are emitted.
+#[allow(
+    clippy::too_many_arguments,
+    reason = "threaded bail context (source, rendered path/lines, text, bindings, syntax, symbols, unit)"
+)]
+fn bail_with_warnings(
+    source: &Source,
+    path: &str,
+    lines: &[&str],
+    text: &str,
+    bindings: &[Binding],
+    syntax: &[Vec<(u32, String)>],
+    symbols: &crate::SymbolTable,
+    unit: &mut crate::CompilationUnit,
+) -> Result<(), CompileError> {
+    unit.diagnostics.extend(warnings::binding_warnings(
+        path,
+        lines,
+        text,
+        bindings,
+        &[],
+        symbols,
+    ));
+    syntax_bail(source, path, lines, syntax)
 }
 
 /// Emit only the syntax blocks (the bail-out shape when script scope

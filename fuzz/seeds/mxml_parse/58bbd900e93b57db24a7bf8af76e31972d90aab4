@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<s:Application xmlns:fx='http://ns.:Group id='g0'><s:Bqtton id='moving' label='m'/></s:Group>
+    <s:Group id='g2' includeIn='b'><fx:Rpepare~t target='moving' includeIn='b'/></s:Group>
+</s:Application>1
