@@ -289,12 +289,23 @@ pub(crate) fn tokenize(source: &str) -> Result<(Vec<Tok>, Option<String>), Parse
                     &extra,
                     false,
                 )?);
-                toks.push(Tok::Close { qualified });
+                let (line, col) = super::checks::tag_position(source, end);
+                toks.push(Tok::Close {
+                    qualified,
+                    line,
+                    col,
+                });
             }
             Ok(Event::End(e)) => {
                 let qualified = e.name().as_ref().to_owned();
+                let end = usize::try_from(reader.buffer_position()).unwrap_or(usize::MAX);
+                let (line, col) = super::checks::tag_position(source, end);
                 scopes.pop();
-                toks.push(Tok::Close { qualified });
+                toks.push(Tok::Close {
+                    qualified,
+                    line,
+                    col,
+                });
             }
             Ok(Event::Text(e)) => {
                 push_text(
@@ -317,7 +328,10 @@ pub(crate) fn tokenize(source: &str) -> Result<(Vec<Tok>, Option<String>), Parse
                 push_text(&mut toks, text);
             }
             Ok(Event::Eof) => break,
-            Err(e) => return Err(normalize_xml_error(e.to_string())),
+            Err(e) => {
+                let end = usize::try_from(reader.buffer_position()).unwrap_or(usize::MAX);
+                return Err(normalize_xml_error(e.to_string(), source, end));
+            }
         }
         buf.clear();
     }
@@ -328,12 +342,20 @@ pub(crate) fn tokenize(source: &str) -> Result<(Vec<Tok>, Option<String>), Parse
 /// to the Xerces wording the reference reports (`Grammar.jj` parity map
 /// in `docs/workflow/spike-mxml-gen.md` §10.3): a mismatched end tag
 /// (`expected `</A>`, but `</B>` was found`) becomes `MismatchedEnd`,
-/// which renders the reference
-/// `The element type "A" must be terminated by the matching end-tag
-/// "</A>".` Anything else stays a passthrough `Xml` error.
-fn normalize_xml_error(message: String) -> ParseError {
+/// which renders the reference's localized (single-quoted)
+/// `The element type 'A' must be terminated by the matching end-tag
+/// '</A>'.` Anything else stays a passthrough `Xml` error.
+fn normalize_xml_error(message: String, source: &str, end: usize) -> ParseError {
     if let Some((expected, found)) = mismatched_tags(&message) {
-        return ParseError::MismatchedEnd { expected, found };
+        // Xerces locates the error at the end-tag name (just past `</`
+        // of the offending tag, the last `<` before the error offset).
+        let (line, col) = super::checks::tag_position(source, end);
+        return ParseError::MismatchedEnd {
+            expected,
+            found,
+            line,
+            col: col.saturating_add(2),
+        };
     }
     ParseError::Xml(message)
 }

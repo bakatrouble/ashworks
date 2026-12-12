@@ -132,6 +132,106 @@ fn reparent_of_unstateful_target_rejected() {
 }
 
 #[test]
+fn reparent_across_basedon_states_allowed() {
+    // Regression (v26-array-reparent): `basedOn` does not form a state
+    // group (only explicit `stateGroups=` does), so a target in state
+    // 'a' may reparent into 'b' even though 'b' is basedOn 'a'.
+    use flex_compiler_core::{AscAdapter, CssAdapter, SwcAdapter};
+    let (asc, mxml, css, swc) = (
+        AscAdapter::new(),
+        MxmlAdapter::new(),
+        CssAdapter::new(),
+        SwcAdapter::new(),
+    );
+    let mut bench = NullBenchmark;
+    let mut driver = Driver::new(
+        CompileConfig::default(),
+        vec![&asc as &dyn SubCompiler, &mxml, &swc, &css],
+        &mut bench,
+    );
+    let mut symbols = SymbolTable::default();
+    let mut pre = NoPreLink;
+    let source = format!(
+        "{HEAD}<s:states><s:State name='a'/><s:State name='b' basedOn='a'/></s:states>\
+         <s:Group id='g1'><s:Button id='moving' label='m' includeIn='a'/></s:Group>\
+         <s:Group id='g2' includeIn='b'><fx:Reparent target='moving' includeIn='b'/></s:Group>\
+         </s:Application>"
+    );
+    let roots = vec![Source::inline("Main.mxml", mime::MXML, source)];
+    driver
+        .compile(roots, &mut symbols, &mut pre)
+        .expect("basedOn reparent must compile");
+}
+
+#[test]
+fn state_group_expands_for_reparent() {
+    // `stateGroups='grp'` on state 'a' makes includeIn='grp' resolve
+    // (to 'a') both as a filter and for reparent overlap.
+    let (errors, body) = compile_mxml(
+        "<s:states><s:State name='a' stateGroups='grp'/><s:State name='b'/></s:states>\
+         <s:Group id='g1'><s:Button id='moving' label='m' includeIn='grp'/></s:Group>\
+         <s:Group id='g2' includeIn='b'><fx:Reparent target='moving' includeIn='a'/></s:Group>",
+    );
+    assert_eq!(errors, 1, "{body}");
+    assert!(
+        body.contains("Cannot reparent target 'moving'.  It already exists in state ('a')."),
+        "{body}"
+    );
+    assert!(
+        !body.contains("was referenced without being declared"),
+        "{body}"
+    );
+}
+
+#[test]
+fn square_bracket_binding_warns_and_xml_binding_exempt() {
+    // v08/v06 shape: `[...]` in a binding warns once per access,
+    // except inside an XML-typed chain (`UnableToDetectSquareBracketChanges`).
+    use flex_compiler_core::{AscAdapter, CssAdapter, SwcAdapter};
+    let compile = |body: &str| -> String {
+        let (asc, mxml, css, swc) = (
+            AscAdapter::new(),
+            MxmlAdapter::new(),
+            CssAdapter::new(),
+            SwcAdapter::new(),
+        );
+        let mut bench = NullBenchmark;
+        let mut driver = Driver::new(
+            CompileConfig::default(),
+            vec![&asc as &dyn SubCompiler, &mxml, &swc, &css],
+            &mut bench,
+        );
+        let mut symbols = SymbolTable::default();
+        let mut pre = NoPreLink;
+        let source = format!("{HEAD}{body}</s:Application>");
+        let roots = vec![Source::inline("Main.mxml", mime::MXML, source)];
+        let input = driver
+            .compile(roots, &mut symbols, &mut pre)
+            .expect("warning-only compile must succeed");
+        input
+            .units
+            .iter()
+            .flat_map(|unit| unit.diagnostics.iter().cloned())
+            .collect::<Vec<_>>()
+            .join("\n")
+    };
+    let warned = compile(
+        "<fx:Declarations><fx:Array id='arr'><fx:String>a</fx:String></fx:Array></fx:Declarations>\
+         <s:Button id='b1' label='{arr[0]}'/>",
+    );
+    assert_eq!(
+        warned.matches("square bracket operator").count(),
+        1,
+        "{warned}"
+    );
+    let exempt = compile(
+        "<fx:Declarations><fx:XMLList id='xlist'><i>one</i></fx:XMLList></fx:Declarations>\
+         <s:Label id='l1' text='{xlist.i[1]}'/>",
+    );
+    assert!(!exempt.contains("square bracket operator"), "{exempt}");
+}
+
+#[test]
 fn bad_binding_syntax_reports_asc_pair() {
     let (errors, body) = compile_mxml("<s:Button label='{a + }'/>");
     assert_eq!(errors, 2, "{body}");
@@ -143,4 +243,63 @@ fn bad_binding_syntax_reports_asc_pair() {
         body.contains("Syntax error: expecting rightparen before end of program."),
         "{body}"
     );
+}
+
+#[test]
+fn declarations_id_binding_resolves() {
+    // Regression (spark-currencyformatter blessed case): an id declared
+    // in <fx:Declarations> must resolve in bindings even when the only
+    // Script is import-only (the id scope fragment parses standalone).
+    use flex_compiler_core::{AscAdapter, CssAdapter, SwcAdapter};
+    let (asc, mxml, css, swc) = (
+        AscAdapter::new(),
+        MxmlAdapter::new(),
+        CssAdapter::new(),
+        SwcAdapter::new(),
+    );
+    let mut bench = NullBenchmark;
+    let mut driver = Driver::new(
+        CompileConfig::default(),
+        vec![&asc as &dyn SubCompiler, &mxml, &swc, &css],
+        &mut bench,
+    );
+    let mut symbols = SymbolTable::default();
+    let mut pre = NoPreLink;
+    let source = format!(
+        "{HEAD}<fx:Declarations><s:Button id=\"fmt\"/></fx:Declarations>\
+         <fx:Script>import flash.globalization.NationalDigitsType;</fx:Script>\
+         <s:Label id=\"lab\" text=\"{{fmt.label}}\"/></s:Application>"
+    );
+    let roots = vec![Source::inline("Main.mxml", mime::MXML, source)];
+    driver
+        .compile(roots, &mut symbols, &mut pre)
+        .expect("declarations id binding must compile");
+}
+
+#[test]
+fn unresolved_root_suppresses_child_resolve_errors() {
+    // Regression (gfx-tags-testscript blessed case): when the root
+    // element itself cannot resolve, the reference reports only the
+    // base-class rejection — never per-child resolve errors.
+    let mxml = MxmlAdapter::new();
+    let mut bench = NullBenchmark;
+    let mut driver = Driver::new(
+        CompileConfig::default(),
+        vec![&mxml as &dyn SubCompiler],
+        &mut bench,
+    );
+    let mut symbols = SymbolTable::default();
+    let mut pre = NoPreLink;
+    let roots = vec![Source::inline(
+        "Main.mxml",
+        mime::MXML,
+        "<UnitTester xmlns=\"*\" xmlns:fx=\"http://ns.adobe.com/mxml/2009\"><TestCase/></UnitTester>",
+    )];
+    let err = driver.compile(roots, &mut symbols, &mut pre).unwrap_err();
+    let text = format!("{err:?}");
+    assert!(
+        text.contains("Unable to locate specified base class"),
+        "{text}"
+    );
+    assert!(!text.contains("Could not resolve <TestCase>"), "{text}");
 }

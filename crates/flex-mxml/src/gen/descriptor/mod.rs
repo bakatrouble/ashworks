@@ -32,12 +32,13 @@ impl Codegen<'_> {
         class: &str,
         attributes: &[Attribute],
         children: &[Node],
+        root_line: u32,
     ) -> Result<Vec<String>, GenError> {
         let mut lines = vec![
             "private var _documentDescriptor_ : mx.core.UIComponentDescriptor = ".to_string(),
             "new mx.core.UIComponentDescriptor({".to_string(),
         ];
-        lines.extend(self.descriptor_entries(class, attributes, children, "  ", true)?);
+        lines.extend(self.descriptor_entries(class, attributes, children, "  ", true, root_line)?);
         lines.push("})".to_string());
         Ok(lines)
     }
@@ -54,6 +55,7 @@ impl Codegen<'_> {
         children: &[Node],
         indent: &str,
         top: bool,
+        line: u32,
     ) -> Result<Vec<String>, GenError> {
         self.import("mx.core.UIComponentDescriptor");
         let mut lines = vec![format!("{indent}type: {class}")];
@@ -76,7 +78,7 @@ impl Codegen<'_> {
             })
         });
         if let Some(name) = &member {
-            self.declare(name, class, auto, false)?;
+            self.declare(name, class, auto, false, line)?;
             if !top {
                 for attr in attributes {
                     if is_binding_value(&attr.value) {
@@ -199,6 +201,7 @@ impl Codegen<'_> {
                             children,
                             &format!("{sub}  "),
                             false,
+                            tag.line,
                         )?);
                         desc.push(format!("{sub}}})"));
                         child_descs.push(desc);

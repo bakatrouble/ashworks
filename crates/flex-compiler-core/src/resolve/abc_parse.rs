@@ -85,6 +85,10 @@ pub(crate) fn multiname_name(pool: &Pool, index: Name) -> Option<String> {
 
 /// One ABC member: name, declared type, writability, and whether it is a
 /// plain method (methods are known names but never settable properties).
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "one flag per harvested trait-metadata bit (writable/method/PercentProxy/Bindable)"
+)]
 #[derive(Debug, Clone, Default)]
 pub(crate) struct MemberInfo {
     pub name: String,
@@ -94,6 +98,8 @@ pub(crate) struct MemberInfo {
     /// The declaring trait carries `[PercentProxy]` (numeric properties
     /// that accept `N%` initializers, e.g. `width`).
     pub percent_proxy: bool,
+    /// The declaring trait carries `[Bindable]`.
+    pub bindable: bool,
 }
 
 /// Class-level MXML metadata harvested from trait metadata entries.
@@ -106,6 +112,12 @@ pub(crate) struct ClassMeta {
     pub excludes: Vec<(String, String)>,
     /// Effect names from `[Effect]` entries.
     pub effects: Vec<String>,
+    /// Event names from `[Event]` entries.
+    pub events: Vec<String>,
+    /// Class-level `[Deprecated]` (since, replacement, message).
+    pub deprecated: Option<(Option<String>, Option<String>, Option<String>)>,
+    /// Class-level `[Bindable]`.
+    pub bindable: bool,
 }
 
 /// One ABC class: typed members plus direct base/interfaces (dotted) and
@@ -134,7 +146,7 @@ pub(crate) fn parse_abc_into(bytes: &[u8], out: &mut HashMap<String, StoredClass
         let mut members: Vec<MemberInfo> = Vec::new();
         let mut meta = ClassMeta::default();
         for trait_ref in instance.traits.iter().chain(class.traits.iter()) {
-            harvest_class_meta(pool, &abc, trait_ref, &mut meta);
+            harvest_class_meta(pool, &abc, trait_ref, &mut meta, false);
             let Some(name) = multiname_name(pool, trait_ref.name) else {
                 continue;
             };
@@ -173,7 +185,7 @@ pub(crate) fn parse_abc_into(bytes: &[u8], out: &mut HashMap<String, StoredClass
             let Some(stored) = out.get_mut(&name) else {
                 continue;
             };
-            harvest_class_meta(pool, &abc, trait_ref, &mut stored.meta);
+            harvest_class_meta(pool, &abc, trait_ref, &mut stored.meta, true);
         }
     }
 }
@@ -213,6 +225,12 @@ fn member_info(
             .and_then(|md| pool_str(pool, md.name))
             .is_some_and(|name| name == "PercentProxy")
     });
+    info.bindable = trait_ref.metadata.iter().any(|index| {
+        abc.metadata
+            .get(index.0 as usize)
+            .and_then(|md| pool_str(pool, md.name))
+            .is_some_and(|name| name == "Bindable")
+    });
     info
 }
 
@@ -227,6 +245,9 @@ fn merge_member(into: &mut MemberInfo, other: &MemberInfo) {
     }
     if other.percent_proxy {
         into.percent_proxy = true;
+    }
+    if other.bindable {
+        into.bindable = true;
     }
 }
 
@@ -259,6 +280,7 @@ fn harvest_class_meta(
     abc: &swf::avm2::types::AbcFile,
     trait_ref: &swf::avm2::types::Trait,
     meta: &mut ClassMeta,
+    class_level: bool,
 ) {
     for index in &trait_ref.metadata {
         let Some(entry) = abc.metadata.get(index.0 as usize) else {
@@ -310,6 +332,25 @@ fn harvest_class_meta(
                         meta.effects.push(effect);
                     }
                 }
+            }
+            "Event" => {
+                if let Some(event) = item("name") {
+                    if !meta.events.contains(&event) {
+                        meta.events.push(event);
+                    }
+                }
+            }
+            "Deprecated" if class_level => {
+                if meta.deprecated.is_none() {
+                    meta.deprecated = Some((
+                        item("since"),
+                        item("replacement"),
+                        item("message").or_else(|| positional.first().cloned()),
+                    ));
+                }
+            }
+            "Bindable" if class_level => {
+                meta.bindable = true;
             }
             _ => {}
         }

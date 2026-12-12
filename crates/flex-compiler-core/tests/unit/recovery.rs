@@ -89,7 +89,7 @@ fn mxml_reports_every_sibling_parse_error() {
         panic!("expected pre-rendered diagnostics, got {error:?}");
     };
     assert_eq!(errors, 2, "{body}");
-    assert_eq!(body.matches("Vector").count(), 2, "{body}");
+    assert_eq!(body.matches("Error:").count(), 2, "{body}");
 }
 
 /// `e56-undefined-bindings` shape: one block per undefined name in file

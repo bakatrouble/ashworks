@@ -147,10 +147,12 @@ impl<'a> InterfaceGen<'a> {
             | Node::RemoteObject {
                 attributes,
                 children,
+                ..
             }
             | Node::WebService {
                 attributes,
                 children,
+                ..
             }
             | Node::Operation {
                 attributes,

@@ -3,8 +3,8 @@
 //! Reference pins (`InterfaceCompiler.parse2` + Xerces):
 //! `Parse error: '{child}' is not allowed to follow '{parent}'.`
 //! (`mxml.InterfaceCompiler.InvalidToken`),
-//! `The element type "X" must be terminated by the matching end-tag
-//! "</X>".`, and
+//! `The element type 'X' must be terminated by the matching end-tag
+//! '</X>'.`, and
 //! `The markup in the document following the root element must be
 //! well-formed.`
 
@@ -35,10 +35,12 @@ fn mismatched_end_tag_matches_xerces() {
     let err = ParseError::MismatchedEnd {
         expected: "s:Button".to_string(),
         found: "s:Label".to_string(),
+        line: 4,
+        col: 3,
     };
     assert_eq!(
         err.to_string(),
-        "The element type \"s:Button\" must be terminated by the matching end-tag \"</s:Button>\"."
+        "The element type 's:Button' must be terminated by the matching end-tag '</s:Button>'."
     );
 }
 
@@ -147,7 +149,7 @@ fn vector_without_type_rejected() {
          </fx:Declarations></s:Application>"
     ))
     .unwrap_err();
-    assert_eq!(err, ParseError::VectorTypeRequired);
+    assert_eq!(err, ParseError::VectorTypeRequired { line: 1 });
     assert_eq!(
         err.to_string(),
         "'type' is a required attribute for the Vector tag."
@@ -163,7 +165,7 @@ fn state_without_name_rejected() {
          <s:states><s:State/></s:states></s:Application>"
     ))
     .unwrap_err();
-    assert_eq!(err, ParseError::StateNameRequired);
+    assert_eq!(err, ParseError::StateNameRequired { line: 1 });
     assert_eq!(
         err.to_string(),
         "'name' is a required attribute for the State tag."
@@ -202,11 +204,13 @@ fn unclosed_tag_matches_xerces() {
         ParseError::MismatchedEnd {
             expected: "s:Button".to_string(),
             found: "s:Application".to_string(),
+            line: 1,
+            col: 90,
         }
     );
     assert_eq!(
         err.to_string(),
-        "The element type \"s:Button\" must be terminated by the matching end-tag \"</s:Button>\"."
+        "The element type 's:Button' must be terminated by the matching end-tag '</s:Button>'."
     );
 }
 
@@ -236,7 +240,7 @@ fn parse_all_single_error_matches_parse() {
     let all = parse_all(&text).unwrap_err();
     assert_eq!(all.len(), 1);
     assert_eq!(all[0], single);
-    assert_eq!(all[0], ParseError::VectorTypeRequired);
+    assert_eq!(all[0], ParseError::VectorTypeRequired { line: 1 });
 }
 
 #[test]
@@ -251,10 +255,15 @@ fn parse_all_collects_sibling_errors_in_order() {
          </fx:Declarations></s:Application>"
     );
     // Single-error `parse` still bails on the first sibling.
-    assert_eq!(parse(&text).unwrap_err(), ParseError::VectorTypeRequired);
+    assert_eq!(
+        parse(&text).unwrap_err(),
+        ParseError::VectorTypeRequired { line: 1 }
+    );
     let all = parse_all(&text).unwrap_err();
     assert_eq!(all.len(), 2, "{all:?}");
-    assert!(all.iter().all(|e| *e == ParseError::VectorTypeRequired));
+    assert!(all
+        .iter()
+        .all(|e| matches!(e, ParseError::VectorTypeRequired { .. })));
 }
 
 #[test]
@@ -269,5 +278,5 @@ fn parse_all_skips_only_the_broken_subtree() {
     );
     let all = parse_all(&text).unwrap_err();
     assert_eq!(all.len(), 1, "{all:?}");
-    assert_eq!(all[0], ParseError::StateNameRequired);
+    assert_eq!(all[0], ParseError::StateNameRequired { line: 1 });
 }

@@ -62,7 +62,7 @@ impl Codegen<'_> {
                 let class = super::super::exprs::primitive_type(*kind);
                 self.import(class);
                 let expr = self.primitive_expr(*kind, text, attributes);
-                self.declare(&id, class, false, false)?;
+                self.declare(&id, class, false, false, 0)?;
                 let n = self.next_num(class);
                 let class_name = self.opts.class_name.clone();
                 let fname = format!("_{class_name}_{class}{n}_i");
@@ -88,6 +88,7 @@ impl Codegen<'_> {
             Node::HttpService {
                 attributes,
                 children,
+                line,
             } => {
                 let id = attr_value(attributes, "id");
                 let Some(key) = id.clone() else {
@@ -97,7 +98,7 @@ impl Codegen<'_> {
                     prefix: "mx".to_string(),
                     local: "HTTPService".to_string(),
                     namespace: super::super::manifest::MX_NS.to_string(),
-                    line: 0,
+                    line: *line,
                     col: 0,
                 };
                 let mark = self.support.len();
@@ -143,7 +144,7 @@ impl Codegen<'_> {
                 let Some(id) = attr_value(attributes, "id") else {
                     return Ok(());
                 };
-                self.declare(&id, "Object", false, false)?;
+                self.declare(&id, "Object", false, false, 0)?;
                 let n = self.next_num("Object");
                 let class_name = self.opts.class_name.clone();
                 let fname = format!("_{class_name}_Object{n}_i");
@@ -169,7 +170,7 @@ impl Codegen<'_> {
                 if key.is_empty() {
                     return Ok(());
                 }
-                self.declare(&key, "Class", false, false)?;
+                self.declare(&key, "Class", false, false, 0)?;
                 Ok(())
             }
             _ => Ok(()),

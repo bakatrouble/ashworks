@@ -242,6 +242,7 @@ pub(super) fn parse_service(
     kind: ServiceKind,
 ) -> Result<Node, ParseError> {
     let qual = open.tag.qualified();
+    let line = open.tag.line;
     let attrs = open.attrs;
     let mut children = Vec::new();
     loop {
@@ -291,10 +292,12 @@ pub(super) fn parse_service(
         ServiceKind::RemoteObject => Ok(Node::RemoteObject {
             attributes: attrs,
             children,
+            line,
         }),
         ServiceKind::WebService => Ok(Node::WebService {
             attributes: attrs,
             children,
+            line,
         }),
         ServiceKind::Operation => Ok(Node::Operation {
             attributes: attrs,
@@ -314,6 +317,7 @@ pub(super) fn parse_service(
 /// `parseHTTPService`: `request` / UI children.
 pub(super) fn parse_http_service(cursor: &mut Cursor, open: Open) -> Result<Node, ParseError> {
     let qual = open.tag.qualified();
+    let line = open.tag.line;
     let attrs = open.attrs;
     let mut children = Vec::new();
     loop {
@@ -346,6 +350,7 @@ pub(super) fn parse_http_service(cursor: &mut Cursor, open: Open) -> Result<Node
     Ok(Node::HttpService {
         attributes: attrs,
         children,
+        line,
     })
 }
 

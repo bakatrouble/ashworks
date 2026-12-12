@@ -106,7 +106,7 @@ fn script_source(tag: &str) -> Option<String> {
 }
 
 /// End offset (just past `>`) of the tag opening at `open`.
-fn tag_end(text: &str, open: usize) -> Option<usize> {
+pub(crate) fn tag_end(text: &str, open: usize) -> Option<usize> {
     let bytes = text.as_bytes();
     let mut quote: Option<u8> = None;
     let mut i = open;
@@ -131,7 +131,7 @@ fn tag_end(text: &str, open: usize) -> Option<usize> {
 /// Blank the `<fx:Script>`, `<fx:Style>`, `<fx:Metadata>` regions (and XML
 /// comments/PIs) with spaces, preserving offsets and line numbers, so the
 /// binding scan sees only markup and plain text.
-fn blanked_for_bindings(text: &str) -> String {
+pub(crate) fn blanked_for_bindings(text: &str) -> String {
     let mut buf = text.as_bytes().to_vec();
     // Only ASCII bytes are overwritten (newlines kept), so UTF-8 validity
     // and char boundaries are preserved (see the `from_utf8` fallback).

@@ -76,6 +76,7 @@ fn merge_stored(info: &mut ComponentInfo, stored: &StoredClass) {
                 type_name: member.type_name.clone(),
                 writable: member.writable,
                 percent_proxy: member.percent_proxy,
+                bindable: member.bindable,
             });
         }
     }
@@ -99,5 +100,20 @@ fn merge_stored(info: &mut ComponentInfo, stored: &StoredClass) {
     if info.default_property.is_none() {
         info.default_property
             .clone_from(&stored.meta.default_property);
+    }
+    for event in &stored.meta.events {
+        info.events.insert(event.clone());
+    }
+    if info.deprecated.is_none() {
+        if let Some((since, replacement, message)) = &stored.meta.deprecated {
+            info.deprecated = Some(flex_mxml::gen::DeprecatedInfo {
+                since: since.clone(),
+                replacement: replacement.clone(),
+                message: message.clone(),
+            });
+        }
+    }
+    if stored.meta.bindable {
+        info.class_bindable = true;
     }
 }

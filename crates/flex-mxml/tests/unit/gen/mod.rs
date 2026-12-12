@@ -114,7 +114,7 @@ fn nested_state_content_rejected() {
     )
     .unwrap();
     let err = generate(&doc, &GenOptions::new("", "Nested")).unwrap_err();
-    assert_eq!(err, GenError::InvalidOverrideDeclaration);
+    assert_eq!(err, GenError::InvalidOverrideDeclaration { line: 1 });
     assert_eq!(
         err.to_string(),
         "State overrides may no longer be explicitly declared. The legacy states syntax has been deprecated."
@@ -243,7 +243,8 @@ fn invalid_id_rejected_like_reference() {
     assert_eq!(
         err,
         GenError::InvalidIdentifier {
-            id: "9lives".to_string()
+            id: "9lives".to_string(),
+            line: 1
         }
     );
     assert_eq!(err.to_string(), "'9lives' is not a valid identifier.");
@@ -263,7 +264,8 @@ fn reserved_word_id_rejected() {
     assert_eq!(
         err,
         GenError::InvalidIdentifier {
-            id: "class".to_string()
+            id: "class".to_string(),
+            line: 1
         }
     );
 }
@@ -283,7 +285,8 @@ fn duplicate_id_rejected_like_reference() {
     assert_eq!(
         err,
         GenError::IdentifierUsedMoreThanOnce {
-            id: "same".to_string()
+            id: "same".to_string(),
+            line: 1
         }
     );
     assert_eq!(err.to_string(), "identifier 'same' used more than once.");
@@ -303,7 +306,8 @@ fn id_matching_class_name_rejected() {
     assert_eq!(
         err,
         GenError::IdentifierMatchesClassName {
-            name: "SameName".to_string()
+            name: "SameName".to_string(),
+            line: 1
         }
     );
     assert_eq!(
@@ -330,7 +334,8 @@ fn root_service_outside_declarations_rejected() {
     assert_eq!(
         err,
         GenError::NestedDeclaration {
-            declaration: "HTTPService".to_string()
+            declaration: "HTTPService".to_string(),
+            line: 1
         }
     );
     assert_eq!(

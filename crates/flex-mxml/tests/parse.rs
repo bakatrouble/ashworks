@@ -97,8 +97,8 @@ fn declarations_edge() {
 fn malformed_xml_errors() {
     // quick-xml enforces well-formedness before parser tokens exist; a
     // mismatched end tag normalizes to `MismatchedEnd` with the Xerces
-    // wording the reference reports (`The element type "A" must be
-    // terminated by the matching end-tag "</A>".`), not a passthrough
+    // wording the reference reports (`The element type 'A' must be
+    // terminated by the matching end-tag '</A>'.`), not a passthrough
     // `XML error:` (see `normalize_xml_error` in `parser/scan.rs`).
     let err = parse("<s:A xmlns:s=\"library://ns.adobe.com/flex/spark\"><s:B/></s:C>").unwrap_err();
     assert_eq!(
@@ -106,11 +106,13 @@ fn malformed_xml_errors() {
         ParseError::MismatchedEnd {
             expected: "s:A".to_string(),
             found: "s:C".to_string(),
+            line: 1,
+            col: 58,
         }
     );
     assert_eq!(
         err.to_string(),
-        "The element type \"s:A\" must be terminated by the matching end-tag \"</s:A>\"."
+        "The element type 's:A' must be terminated by the matching end-tag '</s:A>'."
     );
 }
 

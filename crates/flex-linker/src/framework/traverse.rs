@@ -214,13 +214,23 @@ fn record_visit(
     // Plain dependencies join the queue (Java's `di` drain) — skipped
     // entirely under `-include-inheritance-dependencies-only` (Java's
     // `LinkState` never populates `di` then).
+    let mut deps = edges.prereqs.clone();
     if !inputs.inheritance_only {
-        deferred.extend(edges.deps);
+        deferred.extend(edges.deps.iter().cloned());
+        for dep in &edges.deps {
+            if !deps.contains(dep) {
+                deps.push(dep.clone());
+            }
+        }
         // `[ResourceBundle]` edges come from the script's own ABC
         // (`checkResourceBundles`), one `$locale` def per configured locale.
         for bundle in crate::resource_bundles::resource_bundle_names(&abc) {
             for locale in inputs.locales {
-                deferred.push(crate::resource_bundles::resource_bundle_id(locale, &bundle));
+                let id = crate::resource_bundles::resource_bundle_id(locale, &bundle);
+                deferred.push(id.clone());
+                if !deps.contains(&id) {
+                    deps.push(id);
+                }
             }
         }
     }
@@ -230,6 +240,7 @@ fn record_visit(
         swc_location: hit.swc_location.clone(),
         linkage: hit.linkage,
         defs: hit.defs.clone(),
+        deps,
         abc,
     });
     visited.insert(frame_key, idx);

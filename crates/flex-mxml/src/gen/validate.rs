@@ -24,6 +24,7 @@ pub(crate) struct ElementValidator<'a> {
     class: String,
     info: ComponentInfo,
     line: u32,
+    prefix_ns: &'a [(String, String)],
     props: HashSet<String>,
     styles: HashSet<String>,
     effects: HashSet<String>,
@@ -32,13 +33,19 @@ pub(crate) struct ElementValidator<'a> {
 
 impl<'a> ElementValidator<'a> {
     /// `None` when there is no type information (validation stays silent).
-    pub fn new(model: &'a dyn ComponentModel, class: &str, line: u32) -> Option<Self> {
+    pub fn new(
+        model: &'a dyn ComponentModel,
+        class: &str,
+        line: u32,
+        prefix_ns: &'a [(String, String)],
+    ) -> Option<Self> {
         let info = model.component_info(class)?;
         Some(ElementValidator {
             model,
             class: class.to_string(),
             info,
             line,
+            prefix_ns,
             props: HashSet::new(),
             styles: HashSet::new(),
             effects: HashSet::new(),
@@ -98,13 +105,9 @@ impl<'a> ElementValidator<'a> {
         if self.info.methods.contains(base) {
             return;
         }
-        self.err(
-            self.line,
-            format!(
-                "Cannot resolve attribute '{}' for component type {}.",
-                attr.name, self.class
-            ),
-        );
+        let message =
+            super::model::unknown_attribute_message(&attr.name, self.prefix_ns, &self.class);
+        self.err(self.line, message);
     }
 
     /// Value-directed checks for a resolved writable-or-not property.
@@ -207,6 +210,12 @@ impl<'a> ElementValidator<'a> {
         else {
             return;
         };
+        // Array-typed properties wrap any number of children (a single
+        // child is auto-wrapped by the builder, e.g. FormItem
+        // `helpContent` with one Label).
+        if expected == "Array" {
+            return;
+        }
         let child_tag = components[0];
         let Some(child_class) = self.model_child_class(child_tag) else {
             return;
@@ -349,7 +358,8 @@ impl super::Codegen<'_> {
         let Some(model) = self.opts.component_model.clone() else {
             return;
         };
-        let Some(mut checks) = super::validate::ElementValidator::new(model.as_ref(), class, line)
+        let Some(mut checks) =
+            super::validate::ElementValidator::new(model.as_ref(), class, line, &self.prefix_ns)
         else {
             return;
         };

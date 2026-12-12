@@ -127,6 +127,7 @@ pub(crate) fn dump_node(node: &Node, indent: usize, out: &mut String) {
         Node::State {
             attributes,
             children,
+            ..
         } => {
             dump_container(out, "State", attributes);
             dump_kids(children, indent, out);
@@ -154,6 +155,7 @@ pub(crate) fn dump_node(node: &Node, indent: usize, out: &mut String) {
         Node::HttpService {
             attributes,
             children,
+            ..
         } => {
             dump_container(out, "HttpService", attributes);
             dump_kids(children, indent, out);
@@ -161,6 +163,7 @@ pub(crate) fn dump_node(node: &Node, indent: usize, out: &mut String) {
         Node::RemoteObject {
             attributes,
             children,
+            ..
         } => {
             dump_container(out, "RemoteObject", attributes);
             dump_kids(children, indent, out);
@@ -168,6 +171,7 @@ pub(crate) fn dump_node(node: &Node, indent: usize, out: &mut String) {
         Node::WebService {
             attributes,
             children,
+            ..
         } => {
             dump_container(out, "WebService", attributes);
             dump_kids(children, indent, out);

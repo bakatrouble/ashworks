@@ -40,6 +40,7 @@ mod mxml;
 mod mxml_builder_checks;
 mod mxml_halo;
 mod mxml_model;
+mod mxml_styles;
 pub mod report;
 mod source_text;
 mod states_checks;

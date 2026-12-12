@@ -59,7 +59,7 @@ impl Codegen<'_> {
         let fname = format!("_{class_name}_{short}{n}_{suffix}");
         if let Some(name) = &member {
             let inspectable = class == "Object";
-            self.declare(name, &class, auto, inspectable)?;
+            self.declare(name, &class, auto, inspectable, tag.line)?;
         }
         // Pre-order: the definition precedes the definitions it
         // references, so a placeholder is pushed before the body is

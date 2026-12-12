@@ -47,7 +47,10 @@ pub use finalize::{
 };
 pub use flex_movie::{link_flex_movie, FlexBootstrap};
 pub use prepare::{asset_tag_hint, prepare_assets, PreparedAsset};
-pub use rsl::{render_rsls_xml, rsl_abc_bytes, rsl_links_for, splice_rsls_into_report, RslLink};
+pub use rsl::{
+    append_pool_strings, render_rsls_xml, rsl_abc_bytes, rsl_links_for, splice_rsls_into_report,
+    RslLink,
+};
 pub use topo::{link, link_console, unresolved_symbols, unresolved_symbols_with_framework};
 pub use types::{
     format_symbol_class_name, minimal_abc_bytes, AssetError, AssetKind, EmbedAsset, LinkConfig,

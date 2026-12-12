@@ -61,6 +61,8 @@ impl ComponentModel for UnitModel {
 /// base-class rejection). Empty means every component resolved.
 pub fn collect_component_model(
     unit: &mut crate::CompilationUnit,
+    source: &Source,
+    text: &str,
     doc: &flex_mxml::dom::Document,
     symbols: &SymbolTable,
     source_path: Option<SourcePath>,
@@ -72,6 +74,11 @@ pub fn collect_component_model(
     let tables = AbcMemberTables::new(symbols, &cache);
     let mut views = HashMap::new();
     let mut unresolved = Vec::new();
+    // When the root itself does not resolve, the reference builder
+    // never gets going (single base-class rejection downstream), so
+    // per-use-site child errors are suppressed entirely.
+    let root_unresolved =
+        root_tag(doc).is_some_and(|tag| resolve_tag_class(tag, check.as_ref()).is_none());
     // `DocumentInfo.UnableToResolveLanguageVersion`: with no language
     // namespace anywhere, the reference logs the file-level error and
     // the root then fails resolution per-use-site like any component.
@@ -101,7 +108,7 @@ pub fn collect_component_model(
             // Unresolvable non-root components fail here with the
             // reference's per-use-site error (the root keeps the
             // base-class rejection downstream).
-            if !is_root {
+            if !is_root && !root_unresolved {
                 unresolved.push(flex_mxml::gen::ValidationError {
                     line: tag.line,
                     message: format!(
@@ -128,6 +135,7 @@ pub fn collect_component_model(
         // there is no type information, so the lowering stays silent.
         if !symbols.definitions.is_empty()
             && !known_package
+            && !root_unresolved
             && !symbols.definitions.keys().any(|def| {
                 def == &class
                     || def.ends_with(&format!(".{class}"))
@@ -151,13 +159,23 @@ pub fn collect_component_model(
         check.as_ref(),
         &views,
     ));
-    unresolved.extend(super::mxml_builder_checks::builder_errors(
-        doc,
-        &tables,
-        &cache,
-        check.as_ref(),
-        &views,
-    ));
+    let (builder_errors, builder_warnings) =
+        super::mxml_builder_checks::builder_errors(doc, &tables, &cache, check.as_ref(), &views);
+    unresolved.extend(builder_errors);
+    // Builder warnings (`EventHandlerEmpty`, class deprecations) ride
+    // `unit.diagnostics` like CSS warnings: rendered now, printed by
+    // the CLI in driver order, never affecting the exit code.
+    let path = super::embed::display_path(source);
+    let lines: Vec<&str> = text.lines().collect();
+    for (line, message) in builder_warnings {
+        unit.diagnostics.push(super::report::generic(
+            &path,
+            i32::try_from(line).unwrap_or(i32::MAX),
+            true,
+            &message,
+            &lines,
+        ));
+    }
     unit.mxml_components = views.into_iter().collect();
     unit.mxml_known_defs = symbols.definitions.keys().cloned().collect();
     unresolved

@@ -1,6 +1,7 @@
 //! State-filter and reparent rules (`MxmlDocument.validateStateFilters`
-//! / `StatesModel` parity): declared-state resolution along `basedOn`
-//! chains, first-unresolved filter errors, and reparent
+//! / `StatesModel` parity): declared-state resolution, state-group
+//! expansion (explicit `stateGroups=` only — `basedOn` does not form
+//! groups), first-unresolved filter errors, and reparent
 //! invalid/conflict detection in document order.
 
 use std::collections::HashMap;
@@ -15,8 +16,10 @@ type ReparentRec = (String, (Vec<String>, Vec<String>, u32));
 
 #[derive(Default)]
 pub(crate) struct Gathered {
-    /// `(name, explicit basedOn)` in declaration order.
-    pub(crate) declared: Vec<(String, Option<String>)>,
+    /// Declared state names in declaration order.
+    pub(crate) declared: Vec<String>,
+    /// State-group name -> member state names (from `stateGroups=`).
+    pub(crate) groups: HashMap<String, Vec<String>>,
     /// `(line, includeIn list, excludeFrom list)` per filtered element.
     pub(crate) filters: Vec<(u32, Vec<String>, Vec<String>)>,
     /// `(target, include list, exclude list, line)` per `fx:Reparent`, doc order.
@@ -72,74 +75,72 @@ pub(crate) fn gather_element(tag: &Tag, attributes: &[Attribute], gathered: &mut
     }
 }
 
-/// Explicit `basedOn`, else the previous declared state (Flex default).
-fn based_on_of<'a>(declared: &'a [(String, Option<String>)], name: &str) -> Option<&'a str> {
-    let index = declared.iter().position(|(n, _)| n == name)?;
-    let (explicit, previous) = (&declared[index].1, index.checked_sub(1));
-    explicit
-        .as_deref()
-        .or_else(|| previous.map(|prev| declared[prev].0.as_str()))
-}
-
-/// `[state, basedOn, …]` ancestor chain, cycle-safe.
-fn expand_state(declared: &[(String, Option<String>)], name: &str) -> Vec<String> {
-    let mut out = Vec::new();
-    let mut current = Some(name.to_string());
-    while let Some(state) = current {
-        if out.contains(&state) {
-            break;
-        }
-        current = based_on_of(declared, &state).map(str::to_string);
-        out.push(state);
-    }
-    out
-}
-
-/// `consolidateStateNames`: include list, else all-but-excluded, each
-/// expanded along `basedOn` chains (order-preserving, de-duplicated).
-fn consolidate(
-    declared: &[(String, Option<String>)],
-    include: &[String],
-    exclude: &[String],
-) -> Vec<String> {
-    let base: Vec<String> = if include.is_empty() {
-        declared
-            .iter()
-            .map(|(name, _)| name.clone())
-            .filter(|name| !exclude.contains(name))
-            .collect()
-    } else {
-        include.to_vec()
-    };
+/// `expandStateList`: group names expand to their member states,
+/// anything else passes through (order-preserving, de-duplicated).
+fn expand(groups: &HashMap<String, Vec<String>>, states: &[String]) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
-    for state in &base {
-        for expanded in expand_state(declared, state) {
-            if !out.contains(&expanded) {
-                out.push(expanded);
+    for state in states {
+        match groups.get(state) {
+            Some(members) => {
+                for member in members {
+                    if !out.contains(member) {
+                        out.push(member.clone());
+                    }
+                }
+            }
+            None => {
+                if !out.contains(state) {
+                    out.push(state.clone());
+                }
             }
         }
     }
     out
 }
 
-/// `MxmlDocument.validateStateFilters`: first unresolved name in the
-/// include list wins; the exclude list is only checked when the
-/// include list fully resolves.
-pub(crate) fn check_state_filters(gathered: &Gathered, out: &mut Vec<ValidationError>) {
-    let declared: Vec<&str> = gathered
-        .declared
+/// `consolidateStateNames` + `inverseOf`: include list, else every
+/// declared state not in the expanded exclude list; group-expanded.
+fn consolidate(
+    declared: &[String],
+    groups: &HashMap<String, Vec<String>>,
+    include: &[String],
+    exclude: &[String],
+) -> Vec<String> {
+    if !include.is_empty() {
+        return expand(groups, include);
+    }
+    let excluded = expand(groups, exclude);
+    let base: Vec<String> = declared
         .iter()
-        .map(|(name, _)| name.as_str())
+        .filter(|name| !excluded.contains(name))
+        .cloned()
         .collect();
+    expand(groups, &base)
+}
+
+/// `MxmlDocument.validateStateFilters`: both lists specified is
+/// ambiguous (checked first, unresolved names then skipped); else the
+/// first unresolved name in the include list wins, and the exclude
+/// list is only checked when the include list fully resolves. Group
+/// names count as declared (`StatesModel.validateState`).
+pub(crate) fn check_state_filters(gathered: &Gathered, out: &mut Vec<ValidationError>) {
+    let resolves = |name: &str| {
+        gathered.declared.iter().any(|n| n == name) || gathered.groups.contains_key(name)
+    };
     for (line, include, exclude) in &gathered.filters {
+        if !include.is_empty() && !exclude.is_empty() {
+            out.push(ValidationError {
+                line: *line,
+                message: "The includeIn and excludeFrom keywords may not be specified \
+                          concurrently."
+                    .to_string(),
+            });
+            continue;
+        }
         let unresolved = include
             .iter()
-            .find(|name| !declared.contains(&name.as_str()))
-            .or_else(|| {
-                exclude
-                    .iter()
-                    .find(|name| !declared.contains(&name.as_str()))
-            });
+            .find(|name| !resolves(name))
+            .or_else(|| exclude.iter().find(|name| !resolves(name)));
         if let Some(name) = unresolved {
             out.push(ValidationError {
                 line: *line,
@@ -161,7 +162,7 @@ pub(crate) fn check_reparents(gathered: &Gathered, out: &mut Vec<ValidationError
         .map(|(target, (include, exclude, line))| {
             (
                 target.clone(),
-                consolidate(declared, include, exclude),
+                consolidate(declared, &gathered.groups, include, exclude),
                 *line,
             )
         })
@@ -170,7 +171,7 @@ pub(crate) fn check_reparents(gathered: &Gathered, out: &mut Vec<ValidationError
         let Some((specific, t_include, t_exclude)) = gathered.targets.get(target) else {
             continue;
         };
-        let target_states = consolidate(declared, t_include, t_exclude);
+        let target_states = consolidate(declared, &gathered.groups, t_include, t_exclude);
         for state in states {
             if !specific || target_states.contains(state) {
                 out.push(ValidationError {
