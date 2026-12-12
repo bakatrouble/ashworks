@@ -1,0 +1,25 @@
+[package]
+name = "flex-xfl"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lib]
+name = "flex_xfl"
+path = "src/lib.rs"
+
+[dependencies]
+roxmltree = { workspace = true }
+thiserror = { workspace = true }
+zip = { workspace = true }
+
+[dev-dependencies]
+zip = { workspace = true, features = ["unreserved"] }
+
+[[test]]
+name = "unit"
+path = "tests/unit/main.rs"
+
+[lints]
+workspace = true
