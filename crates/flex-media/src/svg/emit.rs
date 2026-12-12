@@ -131,13 +131,16 @@ pub(crate) fn usvg_to_swf_matrix(t: usvg::Transform) -> swf::Matrix {
     // (`MatrixBuilder` sets `hasScale`; `nTranslateBits` floors at 1);
     // the SWF writer used here encodes identity scale and zero
     // translate the same way, so values pass through exact.
+    // Components convert with `Math.rint` (round-half-even), like
+    // Java `MatrixBuilder` — not truncation.
+    let fixed = |v: f32| swf::Fixed16::from_bits((f64::from(v) * 65536.0).round_ties_even() as i32);
     swf::Matrix {
-        a: swf::Fixed16::from_f32(t.sx),
-        b: swf::Fixed16::from_f32(t.ky),
-        c: swf::Fixed16::from_f32(t.kx),
-        d: swf::Fixed16::from_f32(t.sy),
-        tx: swf::Twips::new((t.tx * 20.0).round() as i32),
-        ty: swf::Twips::new((t.ty * 20.0).round() as i32),
+        a: fixed(t.sx),
+        b: fixed(t.ky),
+        c: fixed(t.kx),
+        d: fixed(t.sy),
+        tx: swf::Twips::new((f64::from(t.tx) * 20.0).round_ties_even() as i32),
+        ty: swf::Twips::new((f64::from(t.ty) * 20.0).round_ties_even() as i32),
     }
 }
 
