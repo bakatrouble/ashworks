@@ -135,3 +135,58 @@ fn library_interface_boolean_call_test_has_no_convertb() {
         "library-interface Boolean call test must not emit convertb"
     );
 }
+
+/// Library-class typed field (`EventDispatcher.hasEventListener`, the
+/// method declared on the class / its `IEventDispatcher` interface):
+/// harvested `Boolean` return via the chain source, no `convertb`.
+#[test]
+fn library_class_boolean_call_test_has_no_convertb() {
+    use swf::avm2::types::Op as Instruction;
+    struct StubChains;
+    impl abc::emitter::ClassChainSource for StubChains {
+        fn chain_for(&self, _package: &str, _class: &str) -> Option<Vec<String>> {
+            None
+        }
+        fn library_member_return(&self, dotted: &str, member: &str) -> Option<String> {
+            if dotted == "flash.events.EventDispatcher" && member == "hasEventListener" {
+                Some("Boolean".to_string())
+            } else {
+                None
+            }
+        }
+    }
+    let prog = asc_frontend::parser::parse(
+        "package {\nimport flash.events.EventDispatcher;\npublic class Main {\nprivate var d:EventDispatcher;\npublic function Main() { if (d.hasEventListener(\"x\")) { trace(1); } }\n}\n}\n",
+    )
+    .expect("fixture must parse");
+    let mut em = Emitter::new();
+    em.set_debug(true);
+    em.emit_program_with(
+        &prog,
+        Some(&StubChains as &dyn abc::emitter::ClassChainSource),
+    )
+    .expect("fixture must emit");
+    let bytes = em.finish();
+    AbcFile::round_trip(&bytes).expect("AbcFile must round-trip emitted ABC");
+    let file = ruffle_abc(&bytes);
+    let pool = &file.constant_pool;
+    let body = file
+        .method_bodies
+        .iter()
+        .find(|body| {
+            let idx = file.methods[body.method.0 as usize].name.0;
+            idx != 0 && String::from_utf8_lossy(&pool.strings[idx as usize - 1]) == "Main/Main"
+        })
+        .expect("ctor body present");
+    let mut r = swf::avm2::read::Reader::new(&body.code);
+    let mut saw_convertb = false;
+    while let Ok(insn) = r.read_op() {
+        if matches!(insn, Instruction::ConvertB) {
+            saw_convertb = true;
+        }
+    }
+    assert!(
+        !saw_convertb,
+        "library-class Boolean call test must not emit convertb"
+    );
+}
