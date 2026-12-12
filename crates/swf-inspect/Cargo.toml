@@ -17,6 +17,7 @@ name = "swc-inspect"
 path = "src/swc_main.rs"
 
 [dependencies]
+thiserror = "2.0.21"
 abc = { path = "../abc" }
 flex-swc = { path = "../flex-swc" }
 flex-swf = { path = "../flex-swf" }

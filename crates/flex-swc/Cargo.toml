@@ -9,6 +9,7 @@ name = "flex_swc"
 path = "src/lib.rs"
 
 [dependencies]
+thiserror = "2.0.21"
 zip = "2"
 crc32fast = "1"
 quick-xml = "0.42"

@@ -28,13 +28,18 @@ use std::collections::HashMap;
 use crate::types::{Digest, SwcCatalog, SwcLibrary};
 
 /// Catalog parse failure.
-#[derive(Debug, Clone, PartialEq, Eq)]
+///
+/// Reference-shaped messages (`SwcException_en.properties`):
+/// `NoElementValue= no value was found for required element ${name}.`,
+/// `UnknownElementInCatalog= unknown element ${element} found in
+/// ${section} section in catalog.xml.` SAX faults pass through raw.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum CatalogError {
+    #[error("{0}")]
     Xml(String),
-    MissingAttr {
-        element: String,
-        attr: String,
-    },
+    #[error("no value was found for required element {attr}.")]
+    MissingAttr { element: String, attr: String },
+    #[error("catalog <{element}> @{attr} not an int: {value}")]
     BadInt {
         element: String,
         attr: String,
@@ -43,45 +48,15 @@ pub enum CatalogError {
     /// Unknown `<feature-*>` carrying `required="true"`.
     /// Mirrors `SwcException.UnsupportedFeature`, thrown by Java's
     /// `FeatureReader` for exactly this case.
+    #[error("catalog requires unsupported feature <{0}>")]
     UnsupportedFeature(String),
     /// Unknown element inside the `<libraries>` section.
     /// Mirrors `SwcException.UnknownElementInCatalog(element, "libraries")`,
     /// thrown by `CatalogReader.handleUnknownRecord` (tolerated only for
     /// SWCs newer than the compiler's library version).
-    UnknownElement {
-        element: String,
-        section: String,
-    },
+    #[error("unknown element {element} found in {section} section in catalog.xml.")]
+    UnknownElement { element: String, section: String },
 }
-
-impl std::fmt::Display for CatalogError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        // Reference-shaped messages (`SwcException_en.properties`):
-        // `NoElementValue= no value was found for required element ${name}.`,
-        // `UnknownElementInCatalog= unknown element ${element} found in
-        // ${section} section in catalog.xml.` SAX faults pass through raw.
-        match self {
-            CatalogError::Xml(e) => write!(f, "{e}"),
-            CatalogError::MissingAttr { attr, .. } => {
-                write!(f, "no value was found for required element {attr}.")
-            }
-            CatalogError::BadInt {
-                element,
-                attr,
-                value,
-            } => write!(f, "catalog <{element}> @{attr} not an int: {value}"),
-            CatalogError::UnsupportedFeature(name) => {
-                write!(f, "catalog requires unsupported feature <{name}>")
-            }
-            CatalogError::UnknownElement { element, section } => write!(
-                f,
-                "unknown element {element} found in {section} section in catalog.xml."
-            ),
-        }
-    }
-}
-
-impl std::error::Error for CatalogError {}
 
 fn local_name(raw: &str) -> String {
     raw.rsplit(':').next().unwrap_or("").to_string()

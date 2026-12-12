@@ -18,27 +18,18 @@ use std::hash::BuildHasher;
 use std::path::Path;
 
 /// Compile error surface for chain extraction (I/O, ZIP, SWF decode).
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub enum ChainsError {
     /// The SWC file could not be opened or read.
+    #[error("{0}")]
     Io(String),
     /// The SWC ZIP (or its `library.swf`) could not be decoded.
+    #[error("{0}")]
     Archive(String),
     /// The embedded SWF/ABC payloads could not be decoded.
+    #[error("{0}")]
     Swf(String),
 }
-
-impl std::fmt::Display for ChainsError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::Io(message) | Self::Archive(message) | Self::Swf(message) => {
-                write!(f, "{message}")
-            }
-        }
-    }
-}
-
-impl std::error::Error for ChainsError {}
 
 /// `dotted class -> dotted super` over one `library.swf` image.
 ///

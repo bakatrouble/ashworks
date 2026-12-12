@@ -2044,6 +2044,7 @@ dependencies = [
  "flex-swc",
  "flex-swf",
  "swf",
+ "thiserror",
  "zip",
 ]
 

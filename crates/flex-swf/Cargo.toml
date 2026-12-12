@@ -9,6 +9,7 @@ name = "flex_swf"
 path = "src/lib.rs"
 
 [dependencies]
+thiserror = "2.0.21"
 swf = "0.5"
 
 [dev-dependencies]

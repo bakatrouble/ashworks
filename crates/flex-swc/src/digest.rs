@@ -223,7 +223,8 @@ pub fn missing_rsl_url_msg() -> String {
 }
 
 /// Digest-less RSL usage: the catalog records no digest for `library_path`.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+#[error("{message}")]
 pub struct RslDigestError {
     pub swc_path: String,
     pub message: String,
@@ -237,14 +238,6 @@ impl RslDigestError {
         }
     }
 }
-
-impl std::fmt::Display for RslDigestError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{}", self.message)
-    }
-}
-
-impl std::error::Error for RslDigestError {}
 
 /// Fail when `catalog` records no digest for `library_path` (the
 /// digest-less-SWC + `-runtime-shared-library-path` edge). `signed` selects

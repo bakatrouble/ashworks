@@ -9,6 +9,7 @@ name = "flex_css"
 path = "src/lib.rs"
 
 [dependencies]
+thiserror = "2.0.21"
 cssparser = "0.38"
 parcel_selectors = "0.28"
 # Bridge only: parcel_selectors 0.28 implements its traits over cssparser 0.37

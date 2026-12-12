@@ -9,6 +9,7 @@ name = "flex_linker"
 path = "src/lib.rs"
 
 [dependencies]
+thiserror = "2.0.21"
 abc = { path = "../abc" }
 swf = "0.5"
 quick-xml = "0.42"

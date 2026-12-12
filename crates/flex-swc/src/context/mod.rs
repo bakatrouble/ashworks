@@ -276,29 +276,16 @@ impl SwcContext {
 }
 
 /// Compile-input resolution failure.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum ContextError {
+    #[error("unknown definition: {0}")]
     UnknownDef(String),
+    #[error("swc not in cache: {0}")]
     NotCached(String),
+    #[error("swc {swc} has no {library} entry")]
     NoLibraryBytes { swc: String, library: String },
+    #[error("{0}")]
     Index(LibraryIndexError),
+    #[error("no ABC for script {script} (def {def})")]
     NoAbcForScript { def: String, script: String },
 }
-
-impl std::fmt::Display for ContextError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            ContextError::UnknownDef(d) => write!(f, "unknown definition: {d}"),
-            ContextError::NotCached(l) => write!(f, "swc not in cache: {l}"),
-            ContextError::NoLibraryBytes { swc, library } => {
-                write!(f, "swc {swc} has no {library} entry")
-            }
-            ContextError::Index(e) => write!(f, "{e}"),
-            ContextError::NoAbcForScript { def, script } => {
-                write!(f, "no ABC for script {script} (def {def})")
-            }
-        }
-    }
-}
-
-impl std::error::Error for ContextError {}
