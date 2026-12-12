@@ -149,9 +149,12 @@ pub(crate) fn wanted_binary_classes(
 
 /// Wanted cursor symbols in reference export order:
 ///
-/// - `BusyCursor` for every preloaded (two-frame) app: all 8 two-frame
-///   blessed cases export it on frame 2 (the loader/style-module frame
-///   shape), none of the 20 single-frame cases do.
+/// - `BusyCursor` for every preloaded (two-frame) app carrying a
+///   generated `_Styles` unit: all 8 two-frame blessed cases export it
+///   on frame 2 (the `_Styles` kept-block cursor embeds are the Java
+///   mechanism), none of the 20 single-frame cases do. AS
+///   `ModuleBase` roots generate no `_Styles` (resource modules) and
+///   export no cursors.
 /// - Drag cursors when `DragManager` is linked.
 /// - `__brokenImage` is deliberately NOT staged: the reference pulls it
 ///   through `ImageSkin` via the generated `_HelloWorld_Styles` unit,
@@ -170,10 +173,16 @@ fn wanted_cursor_symbols(
     linked: &HashSet<String>,
     bootstrap: &flex_linker::FlexBootstrap,
     styles_deps: usize,
+    has_styles: bool,
     derived: Option<Vec<String>>,
 ) -> Vec<String> {
     if bootstrap.loader_class.is_none() {
         // Single-frame apps bind no cursors in any blessed case.
+        return Vec::new();
+    }
+    if !has_styles && derived.as_ref().is_none_or(Vec::is_empty) {
+        // No `_Styles` unit and no carried embed units: nothing binds
+        // the cursor assets (AS `ModuleBase` resource modules).
         return Vec::new();
     }
     // Symbols whose `_class_embed_css_…` generated unit the link
@@ -286,8 +295,9 @@ pub(crate) fn stage_movie_assets(
             .map(|unit| unit.references.len())
             .max()
             .unwrap_or(0);
+        let has_styles = units.iter().any(|unit| unit.name.contains("_Styles"));
         let derived = derived_cursor_symbols(units, &swf_bytes);
-        for symbol in wanted_cursor_symbols(&linked, bootstrap, styles_deps, derived) {
+        for symbol in wanted_cursor_symbols(&linked, bootstrap, styles_deps, has_styles, derived) {
             assets.push(flex_linker::EmbedAsset::new(
                 &flex_linker::cursor_embed_class_name(&symbol),
                 flex_linker::AssetKind::SwfSymbol {

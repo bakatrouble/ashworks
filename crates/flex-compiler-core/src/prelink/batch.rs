@@ -2,8 +2,9 @@
 
 use super::DependencyPreLink;
 use super::harvest::{
-    collected_bundles, collected_fonts, harvested_metadata, loader_mixins, parse_watcher_chains,
-    push_styles_unit, push_watcher_unit, split_dotted, styles_dep_roots,
+    as_factory, as_window, collected_bundles, collected_fonts, css_batch, harvested_metadata,
+    loader_mixins, parse_watcher_chains, push_styles_unit, push_watcher_unit, split_dotted,
+    styles_dep_roots,
 };
 use crate::generated::{
     self, FlexInitData, LoaderData, LoaderKind, PreLinkConfig, ResourceModuleData,
@@ -37,8 +38,9 @@ pub(super) enum MainRole {
     },
     /// Stylesheet root: Styles + FlexModuleFactory subclass.
     Css { stem: String },
-    /// ActionScript root: nothing (the `loaderClassBase` path is a gap).
-    As,
+    /// ActionScript root: a FlexModuleFactory loader when the root's
+    /// direct base knows a loader (`window` set), else nothing.
+    As { window: Option<String> },
 }
 
 /// Locate the main unit: the `main_source` pin when set, else the first
@@ -132,7 +134,9 @@ pub(super) fn find_main(
         if crate::resolve::mime_for_path(std::path::Path::new(&source.name))
             == Some(crate::mime::AS)
         {
-            return Some(MainRole::As);
+            return Some(MainRole::As {
+                window: as_window(unit_for(&source.name)),
+            });
         }
     }
     // Pass 3: CSS roots (target stylesheets stage first).
@@ -167,7 +171,7 @@ impl DependencyPreLink {
                 self.styles_text(class, units)
             }
             MainRole::Css { stem } => self.styles_text(stem, units),
-            MainRole::MxmlComponent { .. } | MainRole::As => None,
+            MainRole::MxmlComponent { .. } | MainRole::As { .. } => None,
         };
         let styles_roots = styles_body
             .as_ref()
@@ -240,7 +244,9 @@ impl DependencyPreLink {
             MainRole::Css { stem } => {
                 css_batch(config, &bundle_names, stem, styles_body, &mut batch);
             }
-            MainRole::As => {}
+            MainRole::As { window } => {
+                as_factory(config, &bundle_names, window.as_deref(), &mut batch);
+            }
         }
         if !config.include_resource_bundles.is_empty() {
             batch.push((
@@ -363,37 +369,5 @@ fn component_batch(
     }
     if bindings {
         push_watcher_unit(package, class, watcher_chains, batch);
-    }
-}
-
-/// Styles + FlexModuleFactory subclass for a stylesheet root.
-fn css_batch(
-    config: &PreLinkConfig,
-    bundle_names: &[String],
-    stem: &str,
-    styles_text: Option<generated::StylesBody>,
-    batch: &mut Vec<(String, String, bool)>,
-) {
-    let styles = generated::styles_class(stem);
-    push_styles_unit(config, styles_text, stem, batch);
-    if config.generate_frame_loader {
-        let factory = generated::factory_class(stem, "mx.core.FlexModuleFactory");
-        batch.push((
-            generated::loader_source(&factory),
-            generated::emit_loader(&LoaderData {
-                class_name: factory,
-                kind: LoaderKind::ModuleFactory,
-                main_class: stem.to_string(),
-                mixins: loader_mixins(None, &styles),
-                locales: config.locales.clone(),
-                resource_bundles: bundle_names.to_vec(),
-                fonts: config.fonts.clone(),
-                frames: config.frames.clone(),
-                preloader: None,
-                preloader_import: Some("mx.preloaders.SparkDownloadProgressBar".to_string()),
-                compatibility_version: config.compatibility_version.clone(),
-            }),
-            true,
-        ));
     }
 }

@@ -71,8 +71,9 @@
 //! * `is_application` detection reads the MXML root tag local name
 //!   (`Application` / `Module`); Java reads superclass `[Frame
 //!   (factoryClass)]` metadata through the type table.
-//! * The AS-root `loaderClassBase` path (e.g. an `.as` class extending a
-//!   loader-aware base) is not implemented: no blessed AS case needs it.
+//! * The AS-root `loaderClassBase` path is implemented for the direct
+//!   `mx.modules.ModuleBase` base only (an `i`-kind dependency on the
+//!   root unit); other loader-aware bases are not generalized.
 
 use std::path::{Path, PathBuf};
 
