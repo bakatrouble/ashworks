@@ -41,51 +41,15 @@ fn wanted_cursors_follow_the_frame_shape() {
     // Two-frame apps export BusyCursor (all 8 two-frame blessed cases).
     // DragManager linked (spark-hello-world) adds the drag cursors in
     // reference export order around BusyCursor.
-    let dir = asset_flexlib(&[]);
-    std::fs::create_dir_all(dir.join("projects").join("framework").join("assets"))
-        .expect("create assets dir");
-    let cursor_swfs: Vec<(&str, u16)> = vec![
-        ("mx.skins.cursor.BusyCursor", 1),
-        ("mx.skins.cursor.DragLink", 2),
-        ("mx.skins.cursor.DragReject", 3),
-        ("mx.skins.cursor.DragMove", 4),
-        ("mx.skins.cursor.DragCopy", 5),
-    ];
-    let mut tags = Vec::new();
-    let mut exports = Vec::new();
-    for (symbol, id) in &cursor_swfs {
-        let mut shape = id.to_le_bytes().to_vec();
-        // Empty RECT + empty fill/line style arrays + empty style bits +
-        // end-shape record.
-        shape.extend_from_slice(&[0x00, 0x00, 0x00, 0x00, 0x00]);
-        tags.push(swf_tag(2, &shape)); // DefineShape
-        exports.push((*id, *symbol));
-    }
-    let count = u16::try_from(exports.len()).expect("tiny fixture");
-    let mut export_body = count.to_le_bytes().to_vec();
-    for (id, symbol) in &exports {
-        export_body.extend_from_slice(&id.to_le_bytes());
-        export_body.extend_from_slice(symbol.as_bytes());
-        export_body.push(0);
-    }
-    tags.push(swf_tag(56, &export_body)); // ExportAssets
-    std::fs::write(
-        dir.join("projects")
-            .join("framework")
-            .join("assets")
-            .join("Assets.swf"),
-        tiny_swf(&tags),
-    )
-    .expect("write Assets.swf");
-    write_asset_swc(&dir, "cursor.swc", &[]);
+    let dir = cursor_flexlib();
     let preloaded =
         flex_linker::FlexBootstrap::preloaded("Test", "_Test_mx_managers_SystemManager");
-    let units = vec![flex_linker::LinkUnit::new(
-        "Test",
-        &["Test"],
-        flex_linker::minimal_abc_bytes(),
-        true,
-    )];
+    // The generated `_Styles` unit is what binds the cursor embeds in
+    // the reference; without one (AS `ModuleBase` roots) none export.
+    let units = vec![
+        flex_linker::LinkUnit::new("Test", &["Test"], flex_linker::minimal_abc_bytes(), true),
+        styles_unit_with_deps(0),
+    ];
     let framework = vec![framework_with(&dir, "cursor.swc", &[])];
     let bytes = link_movie(link_inputs_with(
         &units,
@@ -125,5 +89,71 @@ fn wanted_cursors_follow_the_frame_shape() {
             "mx.skins.cursor.DragCopy".to_string(),
         ]
     );
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+/// Flexlib whose framework `Assets.swf` carries the five cursor shapes.
+fn cursor_flexlib() -> std::path::PathBuf {
+    let dir = asset_flexlib(&[]);
+    std::fs::create_dir_all(dir.join("projects").join("framework").join("assets"))
+        .expect("create assets dir");
+    let cursor_swfs: Vec<(&str, u16)> = vec![
+        ("mx.skins.cursor.BusyCursor", 1),
+        ("mx.skins.cursor.DragLink", 2),
+        ("mx.skins.cursor.DragReject", 3),
+        ("mx.skins.cursor.DragMove", 4),
+        ("mx.skins.cursor.DragCopy", 5),
+    ];
+    let mut tags = Vec::new();
+    let mut exports = Vec::new();
+    for (symbol, id) in &cursor_swfs {
+        let mut shape = id.to_le_bytes().to_vec();
+        // Empty RECT + empty fill/line style arrays + empty style bits +
+        // end-shape record.
+        shape.extend_from_slice(&[0x00, 0x00, 0x00, 0x00, 0x00]);
+        tags.push(swf_tag(2, &shape)); // DefineShape
+        exports.push((*id, *symbol));
+    }
+    let count = u16::try_from(exports.len()).expect("tiny fixture");
+    let mut export_body = count.to_le_bytes().to_vec();
+    for (id, symbol) in &exports {
+        export_body.extend_from_slice(&id.to_le_bytes());
+        export_body.extend_from_slice(symbol.as_bytes());
+        export_body.push(0);
+    }
+    tags.push(swf_tag(56, &export_body)); // ExportAssets
+    std::fs::write(
+        dir.join("projects")
+            .join("framework")
+            .join("assets")
+            .join("Assets.swf"),
+        tiny_swf(&tags),
+    )
+    .expect("write Assets.swf");
+    write_asset_swc(&dir, "cursor.swc", &[]);
+    dir
+}
+
+#[test]
+fn preloaded_without_styles_exports_no_cursors() {
+    // AS `ModuleBase` resource-module shape: preloaded factory frame
+    // but no generated `_Styles` unit — no cursor assets bind.
+    let dir = cursor_flexlib();
+    let preloaded = flex_linker::FlexBootstrap::preloaded("Test", "Test_mx_core_FlexModuleFactory");
+    let units = vec![flex_linker::LinkUnit::new(
+        "Test",
+        &["Test"],
+        flex_linker::minimal_abc_bytes(),
+        true,
+    )];
+    let framework = vec![framework_with(&dir, "cursor.swc", &[])];
+    let bytes = link_movie(link_inputs_with(
+        &units,
+        &preloaded,
+        &framework,
+        &reachable_of(&units),
+    ))
+    .expect("link");
+    assert!(export_assets(&bytes).is_empty());
     std::fs::remove_dir_all(&dir).ok();
 }
