@@ -442,6 +442,7 @@ version = "0.1.0"
 dependencies = [
  "asc-frontend",
  "flex-as3",
+ "flex-compiler-core",
  "flex-config",
  "flex-media",
  "flex-swc",

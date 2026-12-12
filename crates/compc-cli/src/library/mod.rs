@@ -32,6 +32,9 @@ pub(super) struct Unit {
     pub(super) deps: [Vec<String>; 4],
     /// SWC-sourced scripts keep their catalog dependency list verbatim.
     pub(super) catalog_deps: Option<Vec<(String, String)>>,
+    /// Compiled ABC payload (`None` until the Driver pass or SWC
+    /// extraction fills it; export falls back to a minimal ABC).
+    pub(super) abc: Option<Vec<u8>>,
 }
 
 impl Unit {
@@ -44,6 +47,7 @@ impl Unit {
             modtime: 0,
             deps: [Vec::new(), Vec::new(), Vec::new(), Vec::new()],
             catalog_deps: None,
+            abc: None,
         }
     }
 }
@@ -92,6 +96,7 @@ fn compile_unit(source_name: &str, path: &Path) -> Result<Unit, String> {
         modtime: modtime(path),
         deps: [inheritance, types, namespaces, expressions],
         catalog_deps: None,
+        abc: None,
     })
 }
 
@@ -105,6 +110,13 @@ fn load_included(
     let catalog = archive
         .parse_catalog()
         .map_err(|e| format!("unable to read SWC {swc}: {e}"))?;
+    // Included scripts ride with their original ABC payloads (matched
+    // by DoAbc2 name, the catalog script name).
+    let payloads: std::collections::HashMap<String, Vec<u8>> = archive
+        .library_bytes(flex_swc::LIBRARY_SWF)
+        .map_or_else(Vec::new, flex_swc::library_script_payloads)
+        .into_iter()
+        .collect();
     for library in catalog.libraries.values() {
         for name in &library.metadata {
             if !metadata.contains(name) {
@@ -125,6 +137,7 @@ fn load_included(
                 modtime: script.modtime,
                 deps: [Vec::new(), Vec::new(), Vec::new(), Vec::new()],
                 catalog_deps: Some(deps),
+                abc: payloads.get(&script.name).cloned(),
             });
         }
     }
@@ -152,6 +165,85 @@ fn root_class_name(units: &[Unit]) -> String {
     let joined: String = checksums.iter().map(i64::to_string).collect();
     let digest = compute_sha256_hex(joined.as_bytes());
     format!("_{digest}_flash_display_Sprite")
+}
+
+/// Compile the root sources (plus the generated root class) through
+/// the real driver and attach each unit's ABC payload, matched by
+/// definition overlap. Any failure leaves payloads unset (the export
+/// falls back to minimal ABCs, the pre-wiring behavior); the catalog
+/// path above is parse-based and untouched either way.
+fn compile_payloads(
+    args: &CompcArgs,
+    config: &Config,
+    roots: &Roots,
+    root_class: &str,
+    root_text: &str,
+    units: &mut [Unit],
+) {
+    use flex_compiler_core::{
+        AscAdapter, CompileConfig, DependencyPreLink, Driver, NullBenchmark, Source, SourcePath,
+        SubCompiler, SwcLibpath, SymbolTable,
+    };
+    let libs = Path::new(&config.flexlib).join("libs");
+    let player_dir = libs.join("player").join(&config.target_player);
+    let mut dirs = vec![libs];
+    if player_dir.is_dir() {
+        dirs.push(player_dir);
+    }
+    let Ok(mut libpath) = SwcLibpath::load_flat(&dirs) else {
+        return;
+    };
+    let mut symbols = SymbolTable::default();
+    libpath.seed_symbols(&mut symbols);
+    for swc in args
+        .include_libraries
+        .iter()
+        .chain(config.library_path.iter())
+    {
+        if libpath.load_one(Path::new(swc)).is_ok() {
+            libpath.seed_symbols(&mut symbols);
+        }
+    }
+    let source_path = SourcePath {
+        directories: args.source_path.clone(),
+        allow_overlap: false,
+    };
+    let asc = AscAdapter::new();
+    let mut bench = NullBenchmark;
+    let mut driver = Driver::new(
+        CompileConfig::default(),
+        vec![&asc as &dyn SubCompiler],
+        &mut bench,
+    );
+    let mut sources: Vec<Source> = roots
+        .sources
+        .iter()
+        .map(|root| Source::file(root.path.clone(), flex_compiler_core::mime::AS))
+        .collect();
+    sources.push(Source::inline(
+        format!("{root_class}.as"),
+        flex_compiler_core::mime::AS,
+        root_text.to_string(),
+    ));
+    let mut pre_link = DependencyPreLink::new(source_path).with_swc(libpath);
+    let Ok(input) = driver.compile(sources, &mut symbols, &mut pre_link) else {
+        return;
+    };
+    let norm = |defs: &[String]| -> std::collections::HashSet<String> {
+        defs.iter().map(|d| d.replace(':', ".")).collect()
+    };
+    for unit in units.iter_mut() {
+        if unit.abc.is_some() {
+            continue;
+        }
+        let want = norm(&unit.defs);
+        unit.abc = input
+            .units
+            .iter()
+            .filter(|cu| cu.bytes.is_some())
+            .find(|cu| norm(&cu.definitions).iter().any(|d| want.contains(d)))
+            .and_then(|cu| cu.bytes.clone());
+    }
 }
 
 /// Build the library and write the configured output.
@@ -199,6 +291,7 @@ pub fn build(
     ];
     let root_index = units.len();
     units.push(root_unit);
+    compile_payloads(args, config, roots, &root_class, &root_text, &mut units);
 
     let inputs: Vec<UnitDefs> = units
         .iter()
@@ -219,7 +312,19 @@ pub fn build(
             modtime: 0,
         })
         .collect();
-    let library_scripts: Vec<String> = scripts.iter().map(|s| s.name.clone()).collect();
+    let script_payloads: Vec<(String, Vec<u8>)> = scripts
+        .iter()
+        .zip(&visit)
+        .map(|(script, &index)| {
+            (
+                script.name.clone(),
+                units[index]
+                    .abc
+                    .clone()
+                    .unwrap_or_else(flex_swc::minimal_abc),
+            )
+        })
+        .collect();
     let output = args.output.as_deref().unwrap_or_default();
     export::write_output(
         args,
@@ -228,7 +333,7 @@ pub fn build(
         &components,
         &files,
         &metadata,
-        &library_scripts,
+        &script_payloads,
         &root_class,
         &extras,
         stdout,

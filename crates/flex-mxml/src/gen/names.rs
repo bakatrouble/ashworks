@@ -141,7 +141,8 @@ pub(crate) fn percent_prop(name: &str, value: &str) -> Option<(String, String)> 
 /// `document`: non-visual `IMXMLObject` types (formatters, collections,
 /// graphic elements). Pinned by package, matching the blessed corpus.
 pub(crate) fn uses_initialized(class: &str) -> bool {
-    class.starts_with("spark.primitives.")
+    class.starts_with("mx.rpc.")
+        || class.starts_with("spark.primitives.")
         || class.starts_with("spark.formatters.")
         || class.starts_with("spark.collections.")
         || class.starts_with("mx.collections.")
