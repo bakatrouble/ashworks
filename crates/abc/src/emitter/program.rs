@@ -59,6 +59,7 @@ impl<'a> super::Emitter<'a> {
             omit_trace: true,
             user_namespaces: HashSet::new(),
             namespace_values: HashMap::new(),
+            class_ns_defs: HashMap::new(),
             ns_var_kind_namespace: false,
             regions: Vec::new(),
             fn_depth: 0,

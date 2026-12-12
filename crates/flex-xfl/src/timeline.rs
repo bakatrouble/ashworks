@@ -5,8 +5,8 @@
 //! Every node keeps its raw attribute map.
 
 use crate::model::{
-    ElementKind, Frame, InstanceColor, Layer, LayerType, Matrix2d, RawAttrs, Timeline,
-    TimelineElement,
+    ElementKind, Frame, InstanceColor, Layer, LayerType, Matrix2d, RawAttrs, TextData, TextRun,
+    Timeline, TimelineElement,
 };
 use roxmltree::Node;
 
@@ -70,6 +70,7 @@ fn parse_element(node: Node) -> TimelineElement {
     let kind = element_kind(kind_name);
     let is_shape = kind == ElementKind::Shape;
     let is_group = kind == ElementKind::Group;
+    let is_text = kind == ElementKind::Text;
     let text_content = (kind == ElementKind::Text).then(|| {
         node.children()
             .filter_map(|c| c.text())
@@ -109,6 +110,7 @@ fn parse_element(node: Node) -> TimelineElement {
             .map(|c| local(c).to_string())
             .collect(),
         text_content,
+        text: is_text.then(|| parse_text(node, kind_name == "DOMDynamicText")),
         shape: is_shape.then(|| Box::new(crate::interior::parse_interior(node))),
         members: if is_group {
             child(node, "members").map_or_default(|members| {
@@ -121,6 +123,43 @@ fn parse_element(node: Node) -> TimelineElement {
         } else {
             Vec::new()
         },
+        raw_attrs: raw_attrs(node),
+    }
+}
+
+fn parse_text(node: Node, dynamic: bool) -> TextData {
+    let runs = child(node, "textRuns").map_or_default(|runs| {
+        children_named(runs, "DOMTextRun")
+            .iter()
+            .map(|run| {
+                let characters = child(*run, "characters")
+                    .and_then(|c| c.text())
+                    .unwrap_or("")
+                    .to_string();
+                let attrs_node = child(*run, "textAttrs").and_then(|attrs| {
+                    // Attributes live on the nested `DOMTextAttrs`
+                    // element in Animate exports.
+                    child(attrs, "DOMTextAttrs").or(Some(attrs))
+                });
+                let get = |name: &str| attrs_node.and_then(|a| attr(a, name));
+                TextRun {
+                    characters,
+                    face: get("face").map(str::to_string),
+                    size: parse_f64(get("size")),
+                    bitmap_size: parse_f64(get("bitmapSize")),
+                    fill_color: get("fillColor").map(str::to_string),
+                    alignment: get("alignment").map(str::to_string),
+                    line_spacing: parse_f64(get("lineSpacing")),
+                    raw_attrs: attrs_node.map_or_default(raw_attrs),
+                }
+            })
+            .collect()
+    });
+    TextData {
+        dynamic,
+        width: parse_f64(attr(node, "width")).unwrap_or(0.0),
+        height: parse_f64(attr(node, "height")).unwrap_or(0.0),
+        runs,
         raw_attrs: raw_attrs(node),
     }
 }

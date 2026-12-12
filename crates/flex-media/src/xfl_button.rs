@@ -1,0 +1,173 @@
+#![allow(
+    clippy::cast_possible_truncation,
+    clippy::cast_precision_loss,
+    clippy::cast_sign_loss,
+    reason = "XFL px/twips conversions round before casting; canvas-bounded values"
+)]
+//! Button-symbol lowering for the XFL `Lowerer` (`DefineButton2`).
+
+use crate::xfl_place::{compose, cxform, flatten_layers, swf_matrix};
+use crate::xfl_sprite::Lowerer;
+use flex_xfl::{ElementKind, Layer, Matrix2d, SymbolItem, Timeline};
+
+type ButtonRecords = Vec<(u16, swf::Matrix, Option<swf::ColorTransform>)>;
+
+impl<'a> Lowerer<'a> {
+    pub(crate) fn button_char(&mut self, symbol: &'a SymbolItem) -> Option<u16> {
+        let name = symbol.name.as_deref()?;
+        if let Some(id) = self.sprite_ids.get(name) {
+            return Some(*id);
+        }
+        if !self.in_progress.insert(name.to_string()) {
+            return None;
+        }
+        let timeline = symbol.timeline.as_ref()?;
+        let records = self.button_records(timeline)?;
+        self.in_progress.remove(name);
+        let id = self.alloc()?;
+        self.sprite_ids.insert(name.to_string(), id);
+        self.defs
+            .push(swf::Tag::DefineButton2(Box::new(swf::Button {
+                id,
+                is_track_as_menu: false,
+                records,
+                actions: Vec::new(),
+            })));
+        Some(id)
+    }
+
+    fn button_records(&mut self, timeline: &'a Timeline) -> Option<Vec<swf::ButtonRecord>> {
+        let mut layers: Vec<&Layer> = Vec::new();
+        flatten_layers(&timeline.layers, &mut layers)?;
+        for layer in &layers {
+            for frame in &layer.frames {
+                if frame.tween_type.is_some() || frame.script.is_some() {
+                    return None;
+                }
+            }
+        }
+        let bottom_up: Vec<&Layer> = layers.iter().rev().copied().collect();
+        let mut by_state: [Option<ButtonRecords>; 4] = [None, None, None, None];
+        for (state, slot) in by_state.iter_mut().enumerate() {
+            let mut records = Vec::new();
+            for layer in &bottom_up {
+                let Some(frame) = layer.frames.iter().find(|f| f.index == state) else {
+                    continue;
+                };
+                for element in &frame.elements {
+                    self.button_element_records(element, &Matrix2d::default(), &mut records)?;
+                }
+            }
+            if !records.is_empty() {
+                *slot = Some(records);
+            }
+        }
+        let up = by_state[0].take()?;
+        let over = by_state[1].take();
+        let down = by_state[2].take();
+        let hit = by_state[3].take();
+        let mut out: Vec<swf::ButtonRecord> = Vec::new();
+        let mut push = |src: &ButtonRecords, states: swf::ButtonState| {
+            for (i, (character, matrix, cxform)) in src.iter().enumerate() {
+                out.push(swf::ButtonRecord {
+                    states,
+                    id: *character,
+                    depth: (i + 1) as u16,
+                    matrix: *matrix,
+                    color_transform: cxform.unwrap_or(swf::ColorTransform::IDENTITY),
+                    filters: Vec::new(),
+                    blend_mode: swf::BlendMode::Normal,
+                });
+            }
+        };
+        push(&up, swf::ButtonState::UP);
+        match (over, down, hit) {
+            (Some(o), None, None) => {
+                push(
+                    &o,
+                    swf::ButtonState::OVER | swf::ButtonState::DOWN | swf::ButtonState::HIT_TEST,
+                );
+            }
+            (Some(o), Some(d), None) => {
+                push(&o, swf::ButtonState::OVER);
+                push(&d, swf::ButtonState::DOWN | swf::ButtonState::HIT_TEST);
+            }
+            (Some(o), None, Some(h)) => {
+                push(&o, swf::ButtonState::OVER);
+                push(&o, swf::ButtonState::DOWN);
+                push(&h, swf::ButtonState::HIT_TEST);
+            }
+            (Some(o), Some(d), Some(h)) => {
+                push(&o, swf::ButtonState::OVER);
+                push(&d, swf::ButtonState::DOWN);
+                push(&h, swf::ButtonState::HIT_TEST);
+            }
+            (None, None, None) => {
+                push(
+                    &up,
+                    swf::ButtonState::OVER | swf::ButtonState::DOWN | swf::ButtonState::HIT_TEST,
+                );
+            }
+            (None, d, h) => {
+                push(&up, swf::ButtonState::OVER);
+                let down_src = d.as_ref().unwrap_or(&up);
+                push(down_src, swf::ButtonState::DOWN);
+                let hit_src = h.as_ref().unwrap_or(down_src);
+                push(hit_src, swf::ButtonState::HIT_TEST);
+            }
+        }
+        Some(out)
+    }
+
+    fn button_element_records(
+        &mut self,
+        element: &'a flex_xfl::TimelineElement,
+        parent: &Matrix2d,
+        out: &mut ButtonRecords,
+    ) -> Option<()> {
+        if element.raw_attrs.contains_key("blendMode")
+            || element.child_names.iter().any(|n| n == "filters")
+        {
+            return None;
+        }
+        match element.kind {
+            ElementKind::Shape => {
+                let interior = element.shape.as_deref()?;
+                let character = self.shape_char(interior, false)?;
+                let own = element.matrix.unwrap_or_default();
+                out.push((character, swf_matrix(&compose(parent, &own)), None));
+                Some(())
+            }
+            ElementKind::SymbolInstance => {
+                let reference = element.library_item_ref.as_deref()?;
+                let symbol = *self.symbols.get(reference)?;
+                let character = self.symbol_sprite(symbol)?;
+                let own = element.matrix.unwrap_or_default();
+                out.push((
+                    character,
+                    swf_matrix(&compose(parent, &own)),
+                    element.color.as_ref().and_then(cxform),
+                ));
+                Some(())
+            }
+            ElementKind::Text => {
+                let character = self.text_char(element)?;
+                let own = element.matrix.unwrap_or_default();
+                out.push((
+                    character,
+                    swf_matrix(&compose(parent, &own)),
+                    element.color.as_ref().and_then(cxform),
+                ));
+                Some(())
+            }
+            ElementKind::Group => {
+                let composed = compose(parent, &element.matrix.unwrap_or_default());
+                for member in &element.members {
+                    self.button_element_records(member, &composed, out)?;
+                }
+                Some(())
+            }
+            _ => None,
+        }
+    }
+}

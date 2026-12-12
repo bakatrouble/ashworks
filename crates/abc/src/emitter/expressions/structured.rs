@@ -3,9 +3,10 @@
 
 use super::super::Result;
 use super::super::frame::Frame;
+use crate::constant_pool::Multiname;
 use crate::op::{
-    OP_ADD, OP_APPLYTYPE, OP_CONSTRUCT, OP_ESC_XELEM, OP_FINDPROPSTRICT, OP_GETPROPERTY,
-    OP_NEWARRAY, OP_NEWFUNCTION, OP_PUSHSTRING,
+    OP_ADD, OP_APPLYTYPE, OP_CONSTRUCT, OP_DUP, OP_ESC_XELEM, OP_FINDPROPSTRICT, OP_GETPROPERTY,
+    OP_NEWFUNCTION, OP_PUSHSTRING, OP_SETPROPERTY,
 };
 use asc_frontend::ast as A;
 
@@ -51,27 +52,46 @@ impl super::super::Emitter<'_> {
         Ok(())
     }
 
-    /// `new <T>[a, …]`: `Vector.<T>` then `construct` over items.
+    /// `new <T>[a, …]` (reference shape, probe-verified): the class
+    /// lookup is `findpropstrict` over the single-namespace
+    /// `__AS3__.vec` multiname, then `getproperty` with the scope-set
+    /// multiname (the two operands differ, so no `getlex` fusion);
+    /// `applytype`, `construct` with the element *count*, then per
+    /// element `dup; <index>; <value>; setproperty MultinameL`.
     pub(super) fn gen_vector_value(
         &mut self,
         fr: &mut Frame,
         ty: &A::TypeExpression,
         items: &[A::Expr],
     ) -> Result<()> {
+        let vec_ns = self.pool.package_ns("__AS3__.vec");
+        let find_set = self.pool.ns_set(&[vec_ns]);
+        let vec_name = self.pool.string("Vector");
+        let find_mn = self.pool.multiname(Multiname::Multiname {
+            ns_set: find_set,
+            name: vec_name,
+        });
+        fr.op1(OP_FINDPROPSTRICT, find_mn, 1);
         let vec = self.vector_callee_mn();
-        Self::emit_getlex(fr, vec);
+        fr.op1(OP_GETPROPERTY, vec, 0);
         let mn = self.type_to_mn(ty);
         self.gen_multiname_value(fr, mn)?;
         fr.op1(OP_APPLYTYPE, 1, -1);
-        for it in items {
-            self.gen_value(fr, it)?;
-        }
-        let n = items.len() as u32;
-        fr.op1(OP_NEWARRAY, n, 1 - n as i32);
-        // `construct 1` pops the applied class + array, pushes the
-        // instance: net −1 (a phantom slot here emitted a stray
-        // epilogue `pop` that underflowed — see verify regression).
+        self.gen_int_value(fr, i32::try_from(items.len()).unwrap_or(i32::MAX));
         fr.op1(OP_CONSTRUCT, 1, -1);
+        if !items.is_empty() {
+            let pkg_ns = self.pool.package_ns("");
+            let elem_set = self.pool.ns_set(&[pkg_ns]);
+            let elem_mn = self
+                .pool
+                .multiname(Multiname::MultinameL { ns_set: elem_set });
+            for (i, it) in items.iter().enumerate() {
+                fr.op0(OP_DUP, 1);
+                self.gen_int_value(fr, i32::try_from(i).unwrap_or(i32::MAX));
+                self.gen_value(fr, it)?;
+                fr.op1(OP_SETPROPERTY, elem_mn, -3);
+            }
+        }
         Ok(())
     }
 

@@ -287,6 +287,12 @@ pub struct Emitter<'a> {
     /// Same-file `namespace X = "uri";` definitions: short name → URI
     /// value (members qualified by `X` land in `Namespace(uri)` traits).
     namespace_values: HashMap<String, String>,
+    /// Class-body namespace definitions by dotted class name: short
+    /// name → (pool kind, URI) of the definition's namespace value
+    /// (see `ns_def_default`). Inside the defining class, trait
+    /// namespaces and `NS::name` references resolve statically to
+    /// that value.
+    class_ns_defs: HashMap<String, HashMap<String, (u8, String)>>,
     /// Namespace-variable loads (`ns::name` prefixes) use a
     /// `Namespace(pkg)`-kind QName instead of `Package(pkg)`: the
     /// reference MXML document-class compile records imported namespace
