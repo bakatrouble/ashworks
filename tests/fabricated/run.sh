@@ -9,6 +9,8 @@
 #
 # Env overrides: FABRICATED_JOBS, FABRICATED_TIMEOUT_SECS, FABRICATED_STRICT,
 # FABRICATED_FILTER, FABRICATED_REPORT, MXMLC_CLI, FLEX_HOME.
+# Dual-run: ASC_PARSER=chumsky builds mxmlc-cli with the spike parser
+# compiled in and runs the corpus through it (production is default).
 # Report: /tmp/opencode/fabricated-report.jsonl (JSON lines per case).
 set -u
 cd "$(dirname "$0")/../.."
@@ -38,7 +40,12 @@ export FABRICATED_REPORT="$REPORT"
 [ -n "$FILTER" ] && export FABRICATED_FILTER="$FILTER"
 
 echo "building mxmlc-cli (release)..." >&2
-cargo build --release -p mxmlc-cli || exit 1
+if [ "${ASC_PARSER:-}" = "chumsky" ]; then
+  export ASC_PARSER
+  cargo build --release -p mxmlc-cli --features chumsky-parser || exit 1
+else
+  cargo build --release -p mxmlc-cli || exit 1
+fi
 
 echo "running fabricated parity (jobs=$JOBS timeout=${TIMEOUT}s)..." >&2
 cargo test --release -p golden-harness --test fabricated -- --nocapture --test-threads=1

@@ -5,12 +5,14 @@
 
 use super::error::SpikeError;
 use super::tokens::{
-    choice_dyn, expect_insert, expecting_message, ident_text, ident_tok, kind_is, peek_if, tok_at,
-    token_if, Ctx, BP,
+    choice_dyn, expect_insert, expecting_message, ident_text, ident_tok, kind_is, peek_if,
+    terminator_peek, tok_at, token_if, Ctx, BP,
 };
 
-use super::types::type_parser;
-use crate::ast::{Expr, FunctionSig, Param, PragmaArg, PragmaItem, TypeExpression, VarBinding};
+use super::types::committed_type;
+use crate::ast::{
+    Expr, ExprKind, FunctionSig, Param, PragmaArg, PragmaItem, TypeExpression, VarBinding,
+};
 use crate::lexer::{Span, Token, TokenKind};
 use chumsky::prelude::*;
 
@@ -79,8 +81,60 @@ fn param_type<'a>(ctx: &Ctx) -> BP<'a, Option<TypeExpression>> {
         tok
     })
     .map(|_| None);
-    let good = type_parser(ctx, true).map(Some);
+    let good = committed_type(ctx).map(Some);
     choice_dyn(vec![keyword_bad.boxed(), good.boxed()])
+}
+
+/// Insert-recovery for a missing parameter name (mirrors
+/// `expect_ident` in `parse_param`): at any token other than `)`
+/// (the empty-parameter-list stop) or end of input, emit the
+/// production `expecting identifier before …` diagnostic and yield
+/// an empty name without consuming, so the parameter list can
+/// continue to its (also recovered) `)` instead of drowning the
+/// identifier diagnostic in the `)` one.
+fn dummy_param_name<'a>(ctx: &Ctx) -> BP<'a, Token> {
+    let lookup = ctx.clone();
+    peek_if("parameter", |t| !matches!(t.kind, TokenKind::RParen))
+        .ignore_then(
+            empty::<_, super::tokens::SpikeExtra>().validate(move |(), extra, emit| {
+                let idx = extra.span().end;
+                let found = tok_at(&lookup, idx).clone();
+                emit.emit(SpikeError::at(
+                    extra.span(),
+                    expecting_message("identifier", &found.kind),
+                ));
+                Token {
+                    kind: TokenKind::Ident(String::new()),
+                    span: found.span,
+                    newline_before: false,
+                }
+            }),
+        )
+        .boxed()
+}
+
+/// An operand in a committed position (after `=` in a binding or
+/// parameter default): production parses the expression
+/// unconditionally, so a missing operand at a terminator-class
+/// token is its `expecting identifier before …` (missing-primary)
+/// diagnostic and parsing continues with an empty name. Deeper
+/// failures keep the speculative error (and the caller's `or_not`
+/// rewind), preserving existing recovery behaviour elsewhere.
+fn committed_expr<'a>(ctx: &Ctx, expr: BP<'a, Expr>) -> BP<'a, Expr> {
+    let lookup = ctx.clone();
+    let dummy = terminator_peek(ctx).ignore_then(empty::<_, super::tokens::SpikeExtra>().validate(
+        move |(), extra, emit| {
+            let idx = extra.span().end;
+            let found = tok_at(&lookup, idx).clone();
+            emit.emit(SpikeError::at(
+                extra.span(),
+                expecting_message("identifier", &found.kind),
+            ));
+            Expr::new(ExprKind::Ident(String::new()), found.span)
+        },
+    ));
+    expr.recover_with(chumsky::recovery::via_parser(dummy))
+        .boxed()
 }
 
 /// One formal parameter (`[...rest] name[: Type][= default]`).
@@ -92,8 +146,11 @@ pub(crate) fn param_parser<'a>(ctx: &Ctx, expr: BP<'a, Expr>) -> BP<'a, Param> {
         .ignore_then(param_type(ctx))
         .or_not()
         .map(Option::flatten);
-    let default = kind_is(&TokenKind::Assign).ignore_then(expr).or_not();
-    rest.then(ident_tok())
+    let default = kind_is(&TokenKind::Assign)
+        .ignore_then(committed_expr(ctx, expr))
+        .or_not();
+    let name = ident_tok().recover_with(chumsky::recovery::via_parser(dummy_param_name(ctx)));
+    rest.then(name)
         .then(ty)
         .then(default)
         .map(|(((rest, name_tok), ty), default)| Param {
@@ -118,7 +175,7 @@ pub(crate) fn function_head<'a>(ctx: &Ctx, expr: BP<'a, Expr>, decl: bool) -> BP
         .ignore_then(params)
         .then_ignore(expect_insert(ctx, TokenKind::RParen));
     let return_type = kind_is(&TokenKind::Colon)
-        .ignore_then(type_parser(ctx, true))
+        .ignore_then(committed_type(ctx))
         .or_not();
     let assembled = accessor_parser()
         .then(head_name_parser())
@@ -160,9 +217,11 @@ pub(crate) fn function_head<'a>(ctx: &Ctx, expr: BP<'a, Expr>, decl: bool) -> BP
 /// One variable binding (`name[: Type][= init]`), no terminator.
 pub(crate) fn var_binding<'a>(ctx: &Ctx, expr: BP<'a, Expr>) -> BP<'a, VarBinding> {
     let ty = kind_is(&TokenKind::Colon)
-        .ignore_then(type_parser(ctx, true))
+        .ignore_then(committed_type(ctx))
         .or_not();
-    let init = kind_is(&TokenKind::Assign).ignore_then(expr).or_not();
+    let init = kind_is(&TokenKind::Assign)
+        .ignore_then(committed_expr(ctx, expr))
+        .or_not();
     ident_tok()
         .then(ty)
         .then(init)

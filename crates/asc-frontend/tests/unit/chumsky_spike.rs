@@ -7,7 +7,7 @@ use asc_frontend::parser::{parse, parse_all};
 
 /// Debug shape with every `Span { ... }` removed (positions are
 /// compared separately where they matter).
-fn shape<T: std::fmt::Debug>(value: &T) -> String {
+pub(crate) fn shape<T: std::fmt::Debug>(value: &T) -> String {
     let raw = format!("{value:?}");
     let mut out = String::with_capacity(raw.len());
     let mut rest = raw.as_str();
@@ -197,12 +197,12 @@ fn spike_gt_split_nested_type_args() {
     );
 }
 
-fn prod_unit_shape(src: &str) -> String {
+pub(crate) fn prod_unit_shape(src: &str) -> String {
     let prog = parse(src).expect("production parses unit");
     shape(&prog)
 }
 
-fn spike_unit_shape(src: &str) -> String {
+pub(crate) fn spike_unit_shape(src: &str) -> String {
     let (prog, errors) = asc_frontend::parser::chumsky_spike::parse_unit(src);
     assert!(errors.is_empty(), "spike errors for {src:?}: {errors:?}");
     shape(&prog.expect("spike unit"))

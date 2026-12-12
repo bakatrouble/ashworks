@@ -16,6 +16,9 @@ path = "src/lib.rs"
 name = "unit"
 path = "tests/unit/main.rs"
 
+[features]
+chumsky-parser = ["asc-frontend/chumsky-spike"]
+
 [dependencies]
 abc = { path = "../abc" }
 asc-frontend = { version = "0.1.0", path = "../asc-frontend" }

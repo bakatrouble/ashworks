@@ -8,7 +8,7 @@ use super::attrs::{attrs_parser, qualifier_attrs};
 use super::error::SpikeError;
 use super::postfix::{pop_block, push_block};
 use super::simple::namespace_body;
-use super::stmt::{recoverable, stmt_body, stmt_list};
+use super::stmt::{decl_body, recoverable, skip_element, stmt_body, stmt_list};
 use super::tokens::{
     choice_dyn, expect_insert, kind_is, peek_if, peek_kind, tok_at, token_if, Ctx, BP,
 };
@@ -175,35 +175,42 @@ fn accepts_attrs(stmt: &Stmt) -> bool {
     )
 }
 
-/// Statement-or-declaration with attributes (mirrors
-/// `Parser::parse_stmt_or_decl`): parse attrs, handle the
-/// `config namespace` spelling, collect qualifier attrs, dispatch,
-/// fill attrs into the declaration, and emit the
-/// definition-keyword error when attrs precede a non-definition.
-pub(crate) fn stmt_or_decl<'a>(
-    ctx: &Ctx,
-    expr: BP<'a, Expr>,
-    noin: BP<'a, Expr>,
-    stmt_b: BP<'a, Stmt>,
-) -> BP<'a, Stmt> {
-    let config_alt = token_if(
+/// `config namespace …` alternative (mirrors the spelling check in
+/// `parse_stmt_or_decl`, before qualifier attributes).
+fn config_alt<'a>(ctx: &Ctx, expr: BP<'a, Expr>) -> BP<'a, Stmt> {
+    token_if(
         "config",
         |t| matches!(&t.kind, TokenKind::Ident(s) if s == "config"),
     )
     .then_ignore(peek_kind(&TokenKind::KwNamespace))
     .then_ignore(kind_is(&TokenKind::KwNamespace))
-    .ignore_then(namespace_body(ctx, expr.clone(), true));
-    let normal = qualifier_attrs().then(stmt_body(ctx, expr.clone(), noin, stmt_b));
-    let dispatched = choice_dyn(vec![
-        config_alt.map(Dispatched::Config).boxed(),
-        normal
-            .map(|(quals, stmt)| Dispatched::Normal(quals, stmt))
-            .boxed(),
-    ])
-    .map_with(|out, extra| (out, extra.span().start));
+    .ignore_then(namespace_body(ctx, expr, true))
+    .boxed()
+}
+
+/// Definition-keyword starters (the `parse_stmt_or_decl_with_attrs`
+/// arms) for the attribute-path fallback guard.
+fn is_definition_starter(kind: &TokenKind) -> bool {
+    matches!(
+        kind,
+        TokenKind::KwClass
+            | TokenKind::KwInterface
+            | TokenKind::KwFunction
+            | TokenKind::KwVar
+            | TokenKind::KwConst
+            | TokenKind::KwNamespace
+            | TokenKind::KwDefault
+            | TokenKind::KwImport
+            | TokenKind::KwInclude
+    )
+}
+
+/// Emit the definition-keyword diagnostic when attrs precede a
+/// non-definition statement, then fill attrs into the declaration
+/// (mirrors the tail of `parse_stmt_or_decl`).
+fn finish_dispatched<'a>(parser: BP<'a, (Attrs, (Dispatched, usize))>, ctx: &Ctx) -> BP<'a, Stmt> {
     let lookup = ctx.clone();
-    attrs_parser(ctx, expr.clone())
-        .then(dispatched)
+    parser
         .validate(move |parts: (Attrs, (Dispatched, usize)), extra, emit| {
             let (attrs, (dispatched, start_idx)) = &parts;
             if let Dispatched::Normal(quals, stmt) = dispatched {
@@ -239,4 +246,83 @@ pub(crate) fn stmt_or_decl<'a>(
             fill_attrs(stmt, combined)
         })
         .boxed()
+}
+
+/// Statement-or-declaration with attributes (mirrors
+/// `Parser::parse_stmt_or_decl`): parse attrs, handle the
+/// `config namespace` spelling, collect qualifier attrs, dispatch,
+/// fill attrs into the declaration, and emit the
+/// definition-keyword error when attrs precede a non-definition.
+///
+/// Two paths: when at least one attribute *keyword* was collected,
+/// production commits to the definition arms — a non-definition
+/// item there is the definition-keyword error at that token (its
+/// would-be statement parse never runs, so no competing errors),
+/// and the item is skipped to the next boundary like production
+/// recovery. Otherwise (no keyword attrs, or qualifier attrs only)
+/// the general statement dispatch runs with the same check applied
+/// afterwards.
+pub(crate) fn stmt_or_decl<'a>(
+    ctx: &Ctx,
+    expr: BP<'a, Expr>,
+    noin: BP<'a, Expr>,
+    stmt_b: BP<'a, Stmt>,
+) -> BP<'a, Stmt> {
+    let dispatched_with = |body: BP<'a, Stmt>| {
+        choice_dyn(vec![
+            config_alt(ctx, expr.clone())
+                .map(Dispatched::Config)
+                .boxed(),
+            qualifier_attrs(ctx)
+                .then(body)
+                .map(|(quals, stmt)| Dispatched::Normal(quals, stmt))
+                .boxed(),
+        ])
+        .map_with(|out, extra| (out, extra.span().start))
+        .boxed()
+    };
+    // Attribute-keyword path: definition arms only, plus a fallback
+    // that swallows a non-definition item to the next boundary and
+    // yields the placeholder the definition check reports on. The
+    // fallback guard keeps definition starters on the committed
+    // (deeper-error) path, where a failed definition parse keeps
+    // its own diagnostic through the outer recovery.
+    let fallback = peek_if("statement", move |t| {
+        !is_definition_starter(&t.kind) && !matches!(t.kind, TokenKind::RBrace)
+    })
+    .ignore_then(
+        any::<_, super::tokens::SpikeExtra>()
+            .ignored()
+            .then(skip_element(ctx).repeated().collect::<Vec<_>>())
+            .to(Stmt::Error("Syntax error.".to_string())),
+    )
+    .boxed();
+    let decl_or_fallback = choice_dyn(vec![decl_body(ctx, expr.clone(), stmt_b.clone()), fallback]);
+    let attrs_nonempty: BP<'a, Attrs> =
+        attrs_parser(ctx, expr.clone())
+            .try_map_with(|attrs: Attrs, extra| {
+                if attrs.is_empty() {
+                    Err(SpikeError::at(
+                        extra.span(),
+                        "Syntax error: expected a definition keyword (such as function) after attribute."
+                            .to_string(),
+                    ))
+                } else {
+                    Ok(attrs)
+                }
+            })
+            .boxed();
+    let with_attrs = finish_dispatched(
+        attrs_nonempty
+            .then(dispatched_with(decl_or_fallback))
+            .boxed(),
+        ctx,
+    );
+    let plain = finish_dispatched(
+        attrs_parser(ctx, expr.clone())
+            .then(dispatched_with(stmt_body(ctx, expr.clone(), noin, stmt_b)))
+            .boxed(),
+        ctx,
+    );
+    choice_dyn(vec![with_attrs, plain])
 }

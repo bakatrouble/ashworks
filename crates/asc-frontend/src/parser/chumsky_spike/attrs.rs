@@ -7,7 +7,8 @@
 
 use super::error::SpikeError;
 use super::tokens::{
-    choice_dyn, expect_insert, ident_text, ident_tok, kind_is, peek_if, token_if, Ctx, BP,
+    choice_dyn, expect_insert, expecting_message, ident_text, ident_tok, kind_is, tok_at, token_if,
+    Ctx, SpikeExtra, BP,
 };
 use crate::ast::{Attrs, Expr};
 use crate::lexer::{Token, TokenKind};
@@ -87,18 +88,37 @@ pub(crate) fn attrs_parser<'a>(ctx: &Ctx, expr: BP<'a, Expr>) -> BP<'a, Attrs> {
 
 /// User-namespace qualifier attributes: an identifier directly
 /// before a definition keyword (mirrors `parse_qualifier_attrs`).
-pub(crate) fn qualifier_attrs<'a>() -> BP<'a, Attrs> {
-    let qualifier = ident_tok().then_ignore(peek_if("definition", |t| {
-        matches!(
-            t.kind,
-            TokenKind::KwClass
-                | TokenKind::KwFunction
-                | TokenKind::KwVar
-                | TokenKind::KwConst
-                | TokenKind::KwNamespace
-                | TokenKind::KwInterface
-        )
-    }));
+/// The lookahead is checked against the token context with the
+/// failure anchored at the identifier itself: anchoring a peek
+/// error at the *following* token would win furthest-error merging
+/// over the real committed failure that follows (for example
+/// `expecting function before garbage` in an interface body).
+pub(crate) fn qualifier_attrs<'a>(ctx: &Ctx) -> BP<'a, Attrs> {
+    let lookup = ctx.clone();
+    let peek_def = empty::<_, SpikeExtra>().try_map_with(move |(), extra| {
+        let idx = extra.span().start;
+        let cur = tok_at(&lookup, idx).clone();
+        let next = tok_at(&lookup, idx + 1).clone();
+        let qualifies = matches!(cur.kind, TokenKind::Ident(_))
+            && matches!(
+                next.kind,
+                TokenKind::KwClass
+                    | TokenKind::KwFunction
+                    | TokenKind::KwVar
+                    | TokenKind::KwConst
+                    | TokenKind::KwNamespace
+                    | TokenKind::KwInterface
+            );
+        if qualifies {
+            Ok(())
+        } else {
+            Err(SpikeError::at(
+                extra.span(),
+                expecting_message("identifier", &cur.kind),
+            ))
+        }
+    });
+    let qualifier = peek_def.ignore_then(ident_tok());
     qualifier
         .repeated()
         .collect::<Vec<_>>()

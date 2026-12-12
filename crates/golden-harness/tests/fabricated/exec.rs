@@ -21,7 +21,8 @@ pub fn run_with_timeout(
     timeout: Duration,
 ) -> (Option<i32>, Vec<u8>, Vec<u8>, bool) {
     let player_global = format!("{flex_home}/frameworks/libs/player");
-    let Ok(mut child) = Command::new(binary)
+    let mut command = Command::new(binary);
+    command
         .current_dir(work)
         .args(argv)
         .stdin(Stdio::null())
@@ -29,9 +30,13 @@ pub fn run_with_timeout(
         .stderr(Stdio::piped())
         .env("FLEX_HOME", flex_home)
         .env("PLAYERGLOBAL_HOME", player_global)
-        .env_remove("DISPLAY")
-        .spawn()
-    else {
+        .env_remove("DISPLAY");
+    // Dual-run: forward the parser switch explicitly (the child would
+    // inherit it anyway) so `ASC_PARSER=chumsky` runs reach the port.
+    if let Ok(parser) = std::env::var("ASC_PARSER") {
+        command.env("ASC_PARSER", parser);
+    }
+    let Ok(mut child) = command.spawn() else {
         return (None, Vec::new(), Vec::new(), false);
     };
     let start = Instant::now();

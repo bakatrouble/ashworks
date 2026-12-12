@@ -10,6 +10,8 @@
 
 mod api;
 #[cfg(feature = "chumsky-spike")]
+mod chumsky_members;
+#[cfg(feature = "chumsky-spike")]
 mod chumsky_spike;
 mod lexer;
 mod limits;

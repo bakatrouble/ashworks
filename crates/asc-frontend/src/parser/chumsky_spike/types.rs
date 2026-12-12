@@ -4,7 +4,7 @@
 
 use super::error::SpikeError;
 use super::tokens::{
-    choice_dyn, expecting_message, ident_text, ident_tok, kind_is, thru, tok_at, Ctx, BP,
+    choice_dyn, expecting_message, ident_text, ident_tok, kind_is, peek_if, thru, tok_at, Ctx, BP,
 };
 use crate::ast::TypeExpression;
 use crate::lexer::{Span, Token, TokenKind};
@@ -255,6 +255,42 @@ fn type_body<'a>(
         }
     });
     choice_dyn(vec![star.boxed(), void.boxed(), dotted.boxed()])
+}
+
+/// A type in a committed position (after `:`/`extends`): production
+/// calls `parse_type_expression` unconditionally there, so a missing
+/// type is its `expecting identifier before …` diagnostic at the
+/// found token, not a silent swallow by a surrounding `or_not`.
+/// Recovery fires only when the found token cannot start a type at
+/// all (deeper failures keep the speculative error); it yields an
+/// empty-base placeholder the caller can continue past.
+pub(crate) fn committed_type<'a>(ctx: &Ctx) -> BP<'a, TypeExpression> {
+    let lookup = ctx.clone();
+    let dummy = peek_if("type", |t| {
+        !matches!(
+            t.kind,
+            TokenKind::Ident(_) | TokenKind::Star | TokenKind::KwVoid
+        )
+    })
+    .ignore_then(
+        empty::<_, super::tokens::SpikeExtra>().validate(move |(), extra, emit| {
+            let idx = extra.span().end;
+            let found = tok_at(&lookup, idx).clone();
+            emit.emit(SpikeError::at(
+                extra.span(),
+                expecting_message("identifier", &found.kind),
+            ));
+            TypeExpression {
+                base: String::new(),
+                args: Vec::new(),
+                nullable: false,
+                span: found.span,
+            }
+        }),
+    );
+    type_parser(ctx, true)
+        .recover_with(chumsky::recovery::via_parser(dummy))
+        .boxed()
 }
 
 /// Dotted name with optional `*` segments (mirrors

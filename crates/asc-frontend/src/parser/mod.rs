@@ -52,6 +52,10 @@ pub(crate) type FunctionHead = (Option<String>, Option<Span>, FunctionSig, (bool
 
 /// Parse a full compilation unit (mirrors `Parser.parseProgram`).
 pub fn parse(src: &str) -> PResult<Program> {
+    #[cfg(feature = "chumsky-spike")]
+    if let Some(result) = chumsky_spike::dispatch_parse(src) {
+        return result;
+    }
     let tokens = tokenize(src).map_err(|e| ParseError {
         offset: e.offset,
         line: e.line,
@@ -65,14 +69,13 @@ pub fn parse(src: &str) -> PResult<Program> {
 }
 
 /// Parse a full compilation unit collecting *every* syntax diagnostic
-/// (mirrors the reference, which reports all errors instead of bailing
-/// on the first). Statement-level recovery: a failed item is recorded
-/// and skipped to the next boundary, so burst inputs yield one error
-/// per broken statement. Returns `Ok` only when no error was recorded.
-///
-/// The driver still needs to adopt this (`parse` feeds the single-error
-/// pipeline today); until then this is the recovery core plus its tests.
+/// (failed items are recorded and skipped to the next boundary, so
+/// burst inputs yield one error per broken statement).
 pub fn parse_all(src: &str) -> Result<Program, Vec<ParseError>> {
+    #[cfg(feature = "chumsky-spike")]
+    if let Some(result) = chumsky_spike::dispatch_parse_all(src) {
+        return result;
+    }
     let (tokens, lex_errors) = tokenize_all(src);
     let lex: Vec<ParseError> = lex_errors
         .into_iter()
@@ -94,12 +97,9 @@ pub fn parse_all(src: &str) -> Result<Program, Vec<ParseError>> {
         }
     };
     parser_errors.extend(std::mem::take(&mut p.errors));
-    // Mirror the reference's interleaved scanner/parser: when the token
-    // after `private v` needs string recovery (a line-terminator lex error
-    // on the same line just after), the attribute diagnostic is swallowed
-    // (probes: `private v'ar<newline>` reports only the string error plus
-    // missing braces, while `private v'ar';` with no lex error reports the
-    // attribute error). Drop that one diagnostic; everything else is kept.
+    // Mirror the reference's interleaved scanner/parser: an attribute
+    // diagnostic is swallowed when a line-terminator string error follows
+    // it on the same line (probed). Drop that one; keep everything else.
     parser_errors.retain(|pe| {
         !(pe.message.starts_with(
             "Syntax error: expected a definition keyword (such as function) after attribute",
@@ -115,9 +115,7 @@ pub fn parse_all(src: &str) -> Result<Program, Vec<ParseError>> {
     errors.extend(parser_errors);
     errors.sort_by_key(|e| (e.line, e.column));
     if errors.is_empty() {
-        // SAFETY: `errors` is empty, so no lex error, no parser error, and
-        // no fatal error occurred; the recovered parse therefore succeeded
-        // and `program` holds the AST.
+        // SAFETY: no errors implies the recovered parse succeeded.
         #[allow(
             clippy::expect_used,
             reason = "errors.is_empty() implies parse_program() returned Ok"

@@ -16,7 +16,7 @@ use super::tokens::{
     choice_dyn, expect_insert, ident_text, ident_tok, kind_is, peek_if, peek_kind, separated1,
     terminator, token_if, Ctx, BP,
 };
-use super::types::type_parser;
+use super::types::committed_type;
 use crate::ast::{ClassDef, Expr, FunctionDef, InterfaceDef, InterfaceMember, Stmt, VarDef};
 use crate::lexer::{Span, Token, TokenKind};
 use crate::parser::program::BlockKind;
@@ -70,10 +70,27 @@ fn is_stmt_starter(kind: &TokenKind) -> bool {
     )
 }
 
+/// Definition-only statement dispatch (the `parse_stmt_or_decl_with_attrs`
+/// arms): used when attribute keywords precede the item, where
+/// production commits to a definition production instead of trying
+/// general statements first.
+pub(crate) fn decl_body<'a>(ctx: &Ctx, expr: BP<'a, Expr>, stmt_b: BP<'a, Stmt>) -> BP<'a, Stmt> {
+    choice_dyn(vec![
+        var_stmt(ctx, expr.clone()),
+        function_decl_stmt(ctx, expr.clone(), stmt_b.clone()),
+        class_stmt(ctx, expr.clone(), stmt_b.clone()),
+        interface_stmt(ctx, expr.clone(), stmt_b.clone()),
+        import_stmt(ctx),
+        include_stmt(ctx),
+        namespace_stmt(ctx, expr.clone()),
+        default_xml_stmt(ctx, expr),
+    ])
+}
+
 /// One skipped-token step for recovery: a balanced group, or a
 /// single token that is not a recovery boundary (mirrors the hand
 /// parser's `synchronize`, minus its first-opener quirk).
-fn skip_element<'a>(ctx: &Ctx) -> BP<'a, ()> {
+pub(crate) fn skip_element<'a>(ctx: &Ctx) -> BP<'a, ()> {
     recursive::<'a, 'a, &'a [Token], (), super::tokens::SpikeExtra, _, _>(|group| {
         let group_b: BP<'a, ()> = super::tokens::guarded(group.boxed());
         let opener = |open: TokenKind, close: TokenKind| {
@@ -245,10 +262,10 @@ fn function_decl_stmt<'a>(ctx: &Ctx, expr: BP<'a, Expr>, stmt_b: BP<'a, Stmt>) -
 
 fn class_stmt<'a>(ctx: &Ctx, _expr: BP<'a, Expr>, stmt_b: BP<'a, Stmt>) -> BP<'a, Stmt> {
     let base = kind_is(&TokenKind::KwExtends)
-        .ignore_then(type_parser(ctx, true))
+        .ignore_then(committed_type(ctx))
         .or_not();
     let interfaces = kind_is(&TokenKind::KwImplements)
-        .ignore_then(separated1(type_parser(ctx, true), type_parser(ctx, true)))
+        .ignore_then(separated1(committed_type(ctx), committed_type(ctx)))
         .or_not();
     kind_is(&TokenKind::KwClass)
         .then(ident_tok())
@@ -280,8 +297,8 @@ fn interface_stmt<'a>(ctx: &Ctx, expr: BP<'a, Expr>, stmt_b: BP<'a, Stmt>) -> BP
         .ignore_then(block_body(ctx, stmt_b.clone()))
         .map(|(stmts, _close)| InterfaceMember::Init(stmts));
     let method = attrs_parser(ctx, expr.clone())
-        .then(qualifier_attrs())
-        .then(expect_insert(ctx, TokenKind::KwFunction))
+        .then(qualifier_attrs(ctx))
+        .then(kind_is(&TokenKind::KwFunction))
         .then(function_head(ctx, expr.clone(), false))
         .then_ignore(terminator(ctx))
         .map(|parts| {
@@ -299,11 +316,26 @@ fn interface_stmt<'a>(ctx: &Ctx, expr: BP<'a, Expr>, stmt_b: BP<'a, Stmt>) -> BP
                 sig: head.sig,
             }
         });
-    let member = choice_dyn(vec![init_block.boxed(), method.boxed()]);
+    let member = choice_dyn(vec![init_block.map(Some).boxed(), method.map(Some).boxed()]);
+    // Member-level recovery (mirrors the class body's per-statement
+    // `recover`): a failed member is dropped after consuming at
+    // least one token and skipping to the next boundary. Without
+    // this, a non-`function` member repeats without progress and
+    // chumsky panics. `None` members are filtered out below.
+    let skip_rest = skip_element(ctx).repeated().collect::<Vec<_>>();
+    let recovery = any::<_, super::tokens::SpikeExtra>()
+        .ignored()
+        .then(skip_rest)
+        .to(None);
+    let member = member.recover_with(chumsky::recovery::via_parser(recovery));
     let guard = peek_if("member", |t| !matches!(t.kind, TokenKind::RBrace));
-    let members = guard.ignore_then(member).repeated().collect::<Vec<_>>();
+    let members = guard
+        .ignore_then(member)
+        .repeated()
+        .collect::<Vec<_>>()
+        .map(|ms| ms.into_iter().flatten().collect::<Vec<_>>());
     let bases = kind_is(&TokenKind::KwExtends)
-        .ignore_then(separated1(type_parser(ctx, true), type_parser(ctx, true)))
+        .ignore_then(separated1(committed_type(ctx), committed_type(ctx)))
         .or_not();
     kind_is(&TokenKind::KwInterface)
         .then(ident_tok())
