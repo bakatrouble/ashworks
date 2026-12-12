@@ -173,12 +173,16 @@ fn watcher_chain_emitter_parses() {
     let watcher = emit_watcher_setup_util(&WatcherData {
         class_name: "_MainWatcherSetupUtil".into(),
         main_class: "Main".into(),
-        chains: Some(vec![vec!["m1".into(), "name".into()]]),
+        chains: Some(vec![(
+            0,
+            vec!["m1@propertyChange".into(), "name@change,textChanged".into()],
+        )]),
     });
     assert!(parses(&watcher), "{watcher}");
     assert!(watcher.contains("watchers[0] = new mx.binding.PropertyWatcher(\"m1\""));
     assert!(watcher.contains("watchers[0].updateParent(target);"));
     assert!(watcher.contains("watchers[0].addChild(watchers[1]);"));
+    assert!(watcher.contains("{change: true, textChanged: true}"));
 }
 
 #[test]
@@ -186,7 +190,7 @@ fn watcher_array_chain_emitter_parses() {
     let watcher = emit_watcher_setup_util(&WatcherData {
         class_name: "_MainWatcherSetupUtil".into(),
         main_class: "Main".into(),
-        chains: Some(vec![vec!["arr".into(), "[0]".into()]]),
+        chains: Some(vec![(0, vec!["arr@propertyChange".into(), "[0]".into()])]),
     });
     assert!(parses(&watcher), "{watcher}");
     assert!(

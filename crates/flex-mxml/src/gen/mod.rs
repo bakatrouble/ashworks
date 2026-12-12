@@ -67,6 +67,7 @@ pub use emitter::LineMapping;
 pub use model::{ComponentInfo, ComponentModel, DeprecatedInfo, PropertyInfo, ValidationError};
 pub(crate) use scope::{
     Codegen, EventMethod, PendingBinding, StateSpecific, StyleBlock, SupportDef, SupportEntry,
+    TwoWayDest,
 };
 
 /// Codegen failure.
@@ -272,7 +273,7 @@ pub struct Generated {
     /// `_WatcherSetupUtil` unit, when every binding is a plain dotted
     /// path (optionally with one trailing `[index]` segment) the
     /// template shape covers; `None` keeps the skeleton util.
-    pub watcher_chains: Option<Vec<Vec<String>>>,
+    pub watcher_chains: Option<Vec<(usize, Vec<String>)>>,
 }
 
 /// Parse MXML and generate AS3 in one step (test convenience).

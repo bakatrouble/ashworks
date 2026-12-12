@@ -112,7 +112,7 @@ pub(super) fn harvested_metadata(
 pub(super) fn push_watcher_unit(
     package: &str,
     class: &str,
-    chains: Option<&Vec<Vec<String>>>,
+    chains: Option<&Vec<(usize, Vec<String>)>>,
     batch: &mut Vec<(String, String, bool)>,
 ) {
     let watcher = generated::watcher_setup_class(package, class);
@@ -132,16 +132,22 @@ pub(super) fn push_watcher_unit(
     ));
 }
 
-/// `mxml.watcher_chains` context value (`a.b|c`) back to segments.
-pub(super) fn parse_watcher_chains(text: &str) -> Option<Vec<Vec<String>>> {
+/// `mxml.watcher_chains` context value (`0#a@p|1#b.q@change`) back to
+/// `(binding id, segments)` pairs.
+pub(super) fn parse_watcher_chains(text: &str) -> Option<Vec<(usize, Vec<String>)>> {
     if text.is_empty() {
         return None;
     }
-    Some(
-        text.split('|')
-            .map(|chain| chain.split('.').map(str::to_string).collect())
-            .collect(),
-    )
+    let mut out = Vec::new();
+    for part in text.split('|') {
+        let (bid, segs) = part.split_once('#')?;
+        let bid: usize = bid.parse().ok()?;
+        if segs.is_empty() {
+            return None;
+        }
+        out.push((bid, segs.split('.').map(str::to_string).collect()));
+    }
+    Some(out)
 }
 
 pub(super) fn split_dotted(dotted: &str) -> (String, String) {

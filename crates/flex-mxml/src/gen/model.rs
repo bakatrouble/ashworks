@@ -22,6 +22,10 @@ pub struct PropertyInfo {
     /// The declaring trait carries `[Bindable]` (change events exist,
     /// so data binding can watch assignments to it).
     pub bindable: bool,
+    /// `[Bindable]` change events as `(event name, committing)` —
+    /// empty when the trait carries no `[Bindable]` entry (bare
+    /// `[Bindable]` reports the `propertyChange` default).
+    pub bindable_events: Vec<(String, bool)>,
 }
 
 /// Class-level `[Deprecated(...)]` metadata (`AbstractBuilder`

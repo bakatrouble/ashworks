@@ -11,6 +11,9 @@
 use super::names::binding_dest_type;
 use super::{Codegen, Emitter};
 
+/// Change events (and result type) resolved for one chain segment.
+type SegEvents = (Vec<(String, bool)>, Option<String>);
+
 impl Codegen<'_> {
     /// `emitBindingInitializers` (`ClassDefLib.vm`): constructor prologue
     /// wiring the `Binding` array through the generated watcher setup
@@ -105,70 +108,127 @@ impl Codegen<'_> {
 
 impl Codegen<'_> {
     /// Watcher specs for the companion `_WatcherSetupUtil` unit when
-    /// every binding source is a plain dotted property path whose
-    /// change events are the document `[Bindable]` `propertyChange`
+    /// every binding source is a plain dotted property path
     /// (`WatcherSetupUtil.vm` `writePropertyWatcher` shape), optionally
     /// with one trailing `[index]` segment (`writeArrayElementWatcher`;
     /// dot/bracket/paren-free index expressions only, matching the
-    /// context encoding): auto (component) member roots and XML roots
-    /// stay out, deeper segments need an `Object`-typed root (the
-    /// Model/Object stub declarations), and bare script roots need a
-    /// `[Bindable]` var. Anything else returns `None` and keeps the
-    /// skeleton util.
-    pub(crate) fn simple_watcher_chains(&self) -> Option<Vec<Vec<String>>> {
+    /// context encoding). The root segment always watches the document
+    /// `[Bindable]` `propertyChange`; deeper segments resolve their
+    /// change events through the component model (`Object`-typed stub
+    /// roots — Model/Object declarations — stay `propertyChange`).
+    /// XML roots and attribute two-way bindings stay out; bare script
+    /// roots need a `[Bindable]` var. `fx:Binding` two-way bindings add
+    /// a root-only destination chain. Anything else returns `None` and
+    /// keeps the skeleton util. Segments encode as `name@ev1,ev2`
+    /// (`!` prefix = non-committing); chains carry their binding id.
+    pub(crate) fn simple_watcher_chains(&self) -> Option<Vec<(usize, Vec<String>)>> {
         if self.bindings.is_empty() {
             return None;
         }
-        let mut chains = Vec::with_capacity(self.bindings.len());
+        let mut chains: Vec<(usize, Vec<String>)> = Vec::with_capacity(self.bindings.len());
+        // Binding-array ids: a two-way `fx:Binding` also emits a reverse
+        // entry (its destination-root watcher references that entry).
+        let mut bid = 0usize;
         for b in &self.bindings {
-            if b.explicit_setter {
+            if b.two_way == super::TwoWayDest::AttrPath {
                 return None;
             }
-            let (path, index) = match b.source.rsplit_once('[') {
-                Some((path, rest)) => {
-                    let expr = rest.strip_suffix(']')?;
-                    let expr = expr.trim();
-                    if expr.is_empty()
-                        || expr.bytes().any(|c| {
-                            !(c.is_ascii_alphanumeric()
-                                || matches!(
-                                    c,
-                                    b'_' | b'$' | b' ' | b'%' | b'+' | b'-' | b'*' | b'/'
-                                ))
-                        })
-                    {
-                        return None;
-                    }
-                    (path, Some(expr.to_string()))
+            chains.push((bid, self.source_chain_segs(&b.source)?));
+            bid += 1;
+            if b.two_way == super::TwoWayDest::FxRootOnly {
+                let root = b.dest.split('.').next()?;
+                if !self.members.contains_key(root) && !self.script_has_bindable_var(root) {
+                    return None;
                 }
-                None => (b.source.as_str(), None),
-            };
-            let mut segs: Vec<String> = path.split('.').map(str::to_string).collect();
-            if segs.iter().any(|s| !super::scope::is_valid_identifier(s)) {
-                return None;
+                chains.push((bid, vec![format!("{root}@propertyChange")]));
+                bid += 1;
             }
-            let root = &segs[0];
-            if self.xml_roots.contains(root) {
-                return None;
-            }
-            match self.members.get(root) {
-                Some(m) => {
-                    if m.auto || (segs.len() > 1 && m.ty != "Object") {
-                        return None;
-                    }
-                }
-                None => {
-                    if segs.len() > 1 || !self.script_has_bindable_var(root) {
-                        return None;
-                    }
-                }
-            }
-            if let Some(expr) = index {
-                segs.push(format!("[{expr}]"));
-            }
-            chains.push(segs);
         }
         Some(chains)
+    }
+
+    /// Encoded watcher segments for one binding source (see
+    /// [`Self::simple_watcher_chains`]), or `None` when the source is
+    /// outside the covered slice.
+    fn source_chain_segs(&self, source: &str) -> Option<Vec<String>> {
+        let (path, index) = match source.rsplit_once('[') {
+            Some((path, rest)) => {
+                let expr = rest.strip_suffix(']')?;
+                let expr = expr.trim();
+                if expr.is_empty()
+                    || expr.bytes().any(|c| {
+                        !(c.is_ascii_alphanumeric()
+                            || matches!(c, b'_' | b'$' | b' ' | b'%' | b'+' | b'-' | b'*' | b'/'))
+                    })
+                {
+                    return None;
+                }
+                (path, Some(expr.to_string()))
+            }
+            None => (source, None),
+        };
+        let segs: Vec<String> = path.split('.').map(str::to_string).collect();
+        if segs.iter().any(|s| !super::scope::is_valid_identifier(s)) {
+            return None;
+        }
+        let root = &segs[0];
+        if self.xml_roots.contains(root) {
+            return None;
+        }
+        let mut encoded: Vec<String> = Vec::with_capacity(segs.len());
+        let mut cur_ty: Option<String> = None;
+        for (i, seg) in segs.iter().enumerate() {
+            if i == 0 {
+                match self.members.get(seg) {
+                    Some(m) => {
+                        cur_ty = Some(m.ty.clone());
+                    }
+                    None => {
+                        if segs.len() > 1 || !self.script_has_bindable_var(seg) {
+                            return None;
+                        }
+                    }
+                }
+                encoded.push(format!("{seg}@propertyChange"));
+                continue;
+            }
+            let ty = cur_ty.as_deref()?;
+            let (events, next_ty) = self.seg_events(ty, seg)?;
+            let ev = events
+                .iter()
+                .map(|(name, committing)| {
+                    if *committing {
+                        name.clone()
+                    } else {
+                        format!("!{name}")
+                    }
+                })
+                .collect::<Vec<_>>()
+                .join(",");
+            encoded.push(format!("{seg}@{ev}"));
+            cur_ty = next_ty;
+        }
+        if let Some(expr) = index {
+            encoded.push(format!("[{expr}]"));
+        }
+        Some(encoded)
+    }
+
+    /// Change events (and result type) for one deeper segment on a
+    /// `ty`-typed receiver, via the component model.
+    fn seg_events(&self, ty: &str, seg: &str) -> Option<SegEvents> {
+        if ty == "Object" {
+            return Some((
+                vec![("propertyChange".to_string(), true)],
+                Some("Object".to_string()),
+            ));
+        }
+        let model = self.opts.component_model.as_ref()?;
+        let prop = model.component_info(ty)?.properties.get(seg)?.clone();
+        if prop.bindable_events.is_empty() {
+            return None;
+        }
+        Some((prop.bindable_events, prop.type_name))
     }
 
     /// Whether a `<fx:Script>` body declares `[Bindable] var <name>`.

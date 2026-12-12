@@ -305,7 +305,7 @@ impl SubCompiler for MxmlAdapter {
         if let Some(chains) = &generated.watcher_chains {
             let encoded = chains
                 .iter()
-                .map(|chain| chain.join("."))
+                .map(|(bid, chain)| format!("{bid}#{}", chain.join(".")))
                 .collect::<Vec<_>>()
                 .join("|");
             unit.context.set("mxml.watcher_chains", encoded);

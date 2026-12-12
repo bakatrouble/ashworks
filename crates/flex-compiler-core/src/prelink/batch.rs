@@ -18,7 +18,7 @@ pub(super) enum MainRole {
         package: String,
         class: String,
         bindings: bool,
-        watcher_chains: Option<Vec<Vec<String>>>,
+        watcher_chains: Option<Vec<(usize, Vec<String>)>>,
     },
     /// `<Module>` root: FlexInit + Styles + FlexModuleFactory subclass
     /// (+ watcher setup with bindings).
@@ -26,14 +26,14 @@ pub(super) enum MainRole {
         package: String,
         class: String,
         bindings: bool,
-        watcher_chains: Option<Vec<Vec<String>>>,
+        watcher_chains: Option<Vec<(usize, Vec<String>)>>,
     },
     /// Any other MXML root: bundle info (+ watcher setup with bindings).
     MxmlComponent {
         package: String,
         class: String,
         bindings: bool,
-        watcher_chains: Option<Vec<Vec<String>>>,
+        watcher_chains: Option<Vec<(usize, Vec<String>)>>,
     },
     /// Stylesheet root: Styles + FlexModuleFactory subclass.
     Css { stem: String },
@@ -260,7 +260,7 @@ fn mxml_batch(
     package: &str,
     class: &str,
     bindings: bool,
-    watcher_chains: Option<&Vec<Vec<String>>>,
+    watcher_chains: Option<&Vec<(usize, Vec<String>)>>,
     base: &str,
     kind: LoaderKind,
     styles_text: Option<generated::StylesBody>,
@@ -341,7 +341,7 @@ fn component_batch(
     package: &str,
     class: &str,
     bindings: bool,
-    watcher_chains: Option<&Vec<Vec<String>>>,
+    watcher_chains: Option<&Vec<(usize, Vec<String>)>>,
     batch: &mut Vec<(String, String, bool)>,
 ) {
     if !config.locales.is_empty() {

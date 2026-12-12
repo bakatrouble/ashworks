@@ -34,6 +34,21 @@ pub(crate) struct PendingBinding {
     /// `ClassDefLib.vm` source-type-directed shape (or the 5-arg form
     /// for bare document sources).
     pub(crate) explicit_setter: bool,
+    /// Two-way destination watcher shape, when the binding is two-way.
+    pub(crate) two_way: TwoWayDest,
+}
+
+/// How a two-way binding's destination side is watched.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum TwoWayDest {
+    /// One-way binding (no destination watcher).
+    None,
+    /// `fx:Binding twoWay`: a root-only watcher on the destination
+    /// member (reference `PW("lab2")`-only shape in v28).
+    FxRootOnly,
+    /// Attribute `@{…}` two-way: a full destination-path watcher
+    /// (kept ineligible in the watcher slice for now).
+    AttrPath,
 }
 
 /// A visual child carrying `includeIn`/`excludeFrom`: instantiated in a

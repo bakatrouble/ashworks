@@ -100,6 +100,12 @@ pub(crate) struct MemberInfo {
     pub percent_proxy: bool,
     /// The declaring trait carries `[Bindable]`.
     pub bindable: bool,
+    /// `[Bindable]` change events as `(event name, committing)` in
+    /// metadata encounter order (Java `DataBindingFirstPassEvaluator`
+    /// `addBindables`/`getEventName`: `event=` attr or single positional
+    /// param, else the `propertyChange` default; `style=true` entries
+    /// contribute none).
+    pub bindable_events: Vec<(String, bool)>,
 }
 
 /// Class-level MXML metadata harvested from trait metadata entries.
@@ -231,6 +237,7 @@ fn member_info(
             .and_then(|md| pool_str(pool, md.name))
             .is_some_and(|name| name == "Bindable")
     });
+    info.bindable_events = super::component_info::bindable_events_of(pool, abc, trait_ref);
     info
 }
 
@@ -248,6 +255,11 @@ fn merge_member(into: &mut MemberInfo, other: &MemberInfo) {
     }
     if other.bindable {
         into.bindable = true;
+    }
+    for event in &other.bindable_events {
+        if !into.bindable_events.contains(event) {
+            into.bindable_events.push(event.clone());
+        }
     }
 }
 

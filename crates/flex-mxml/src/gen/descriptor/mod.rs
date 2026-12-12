@@ -82,11 +82,16 @@ impl Codegen<'_> {
             if !top {
                 for attr in attributes {
                     if is_binding_value(&attr.value) {
-                        for source in super::values::extract_binding_sources(&attr.value) {
+                        for (source, tw) in super::values::extract_binding_sources(&attr.value) {
                             self.bindings.push(super::PendingBinding {
                                 source,
                                 dest: format!("{name}.{}", attr.name),
                                 explicit_setter: false,
+                                two_way: if tw {
+                                    super::TwoWayDest::AttrPath
+                                } else {
+                                    super::TwoWayDest::None
+                                },
                             });
                         }
                     }
@@ -221,6 +226,13 @@ impl Codegen<'_> {
                             source,
                             dest,
                             explicit_setter: true,
+                            two_way: if super::exprs::attr_value(attributes, "twoWay").as_deref()
+                                == Some("true")
+                            {
+                                super::TwoWayDest::FxRootOnly
+                            } else {
+                                super::TwoWayDest::None
+                            },
                         });
                     }
                 }

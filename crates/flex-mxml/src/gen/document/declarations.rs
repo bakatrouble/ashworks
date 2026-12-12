@@ -142,6 +142,11 @@ impl Codegen<'_> {
                         source,
                         dest,
                         explicit_setter: true,
+                        two_way: if attr_value(attributes, "twoWay").as_deref() == Some("true") {
+                            super::super::TwoWayDest::FxRootOnly
+                        } else {
+                            super::super::TwoWayDest::None
+                        },
                     });
                 }
                 Ok(())

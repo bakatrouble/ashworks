@@ -82,17 +82,19 @@ pub(crate) fn prop_assignment(prop: &str, value: &str) -> (String, String) {
 
 /// Split an attribute value into its `{binding}` sources (usually one).
 /// Non-nested `{…}` spans only — the `flex-as3` step splitter handles
-/// the inside; spans are returned without braces, trimmed, non-empty.
-pub(crate) fn extract_binding_sources(value: &str) -> Vec<String> {
+/// the inside; spans are returned without braces, trimmed, non-empty,
+/// each flagged when the span is two-way (`@{…}`).
+pub(crate) fn extract_binding_sources(value: &str) -> Vec<(String, bool)> {
     let mut out = Vec::new();
     let mut rest = value;
     while let Some(l) = rest.find('{') {
+        let two_way = rest[..l].ends_with('@');
         let after = &rest[l + 1..];
         match after.find('}') {
             Some(r) => {
                 let src = after[..r].trim();
                 if !src.is_empty() {
-                    out.push(src.to_string());
+                    out.push((src.to_string(), two_way));
                 }
                 rest = &after[r + 1..];
             }

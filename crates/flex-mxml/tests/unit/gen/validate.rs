@@ -24,6 +24,7 @@ impl StubModel {
                 writable: true,
                 percent_proxy: false,
                 bindable: false,
+                bindable_events: Vec::new(),
             },
         );
         properties.insert(
@@ -33,6 +34,7 @@ impl StubModel {
                 writable: true,
                 percent_proxy: true,
                 bindable: false,
+                bindable_events: Vec::new(),
             },
         );
         properties.insert(
@@ -42,6 +44,7 @@ impl StubModel {
                 writable: true,
                 percent_proxy: false,
                 bindable: false,
+                bindable_events: Vec::new(),
             },
         );
         properties.insert(
@@ -51,6 +54,7 @@ impl StubModel {
                 writable: false,
                 percent_proxy: false,
                 bindable: false,
+                bindable_events: Vec::new(),
             },
         );
         let mut styles = HashMap::new();
@@ -242,6 +246,7 @@ fn form_item_model() -> StubModel {
             writable: true,
             percent_proxy: false,
             bindable: false,
+            bindable_events: Vec::new(),
         },
     );
     let mut label = StubModel::button_view();
@@ -252,6 +257,7 @@ fn form_item_model() -> StubModel {
             writable: true,
             percent_proxy: false,
             bindable: false,
+            bindable_events: Vec::new(),
         },
     );
     StubModel {
