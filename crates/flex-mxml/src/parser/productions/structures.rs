@@ -167,6 +167,7 @@ pub(super) fn parse_reparent(cursor: &mut Cursor, open: Open) -> Result<Node, Pa
     Ok(Node::Reparent {
         attributes: attrs,
         children: Vec::new(),
+        line: open.tag.line,
     })
 }
 

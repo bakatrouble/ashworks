@@ -37,9 +37,12 @@ mod external_xml;
 mod fxg;
 mod i18n;
 mod mxml;
+mod mxml_builder_checks;
+mod mxml_halo;
 mod mxml_model;
 pub mod report;
 mod source_text;
+mod states_checks;
 mod swc;
 
 pub use asc::AscAdapter;

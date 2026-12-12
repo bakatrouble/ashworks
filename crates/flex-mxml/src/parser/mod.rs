@@ -298,7 +298,7 @@ fn skip_subtree(cursor: &mut Cursor) {
 /// Leading character data is rejected as a prolog violation, mirroring
 /// the reference (`Content is not allowed in prolog`).
 pub fn parse(source: &str) -> Result<Document, ParseError> {
-    let toks = tokenize(source)?;
+    let (toks, language_namespace) = tokenize(source)?;
     if matches!(toks.first(), Some(Tok::Text(_))) {
         return Err(ParseError::Xml(
             "content is not allowed in prolog".to_string(),
@@ -323,7 +323,10 @@ pub fn parse(source: &str) -> Result<Document, ParseError> {
     if cursor.peek().is_some() {
         return Err(ParseError::TrailingContent);
     }
-    Ok(Document { root })
+    Ok(Document {
+        root,
+        language_namespace,
+    })
 }
 
 /// Entry point collecting *every* element-level diagnostic instead of
@@ -333,8 +336,8 @@ pub fn parse(source: &str) -> Result<Document, ParseError> {
 /// trailing content) still abort the run but join the collected errors.
 /// Returns `Ok` only when no error was recorded.
 pub fn parse_all(source: &str) -> Result<Document, Vec<ParseError>> {
-    let toks = match tokenize(source) {
-        Ok(toks) => toks,
+    let (toks, language_namespace) = match tokenize(source) {
+        Ok(pair) => pair,
         Err(error) => return Err(vec![error]),
     };
     if matches!(toks.first(), Some(Tok::Text(_))) {
@@ -363,7 +366,10 @@ pub fn parse_all(source: &str) -> Result<Document, Vec<ParseError>> {
                 cursor.errors.push(ParseError::TrailingContent);
             }
             if cursor.errors.is_empty() {
-                Ok(Document { root })
+                Ok(Document {
+                    root,
+                    language_namespace,
+                })
             } else {
                 Err(cursor.errors)
             }

@@ -79,11 +79,10 @@ impl SubCompiler for MxmlAdapter {
                 &xml_errors,
             ));
         }
-        // Transcoding and binding validation run on the parsed document
-        // (parse errors keep their existing shape and position in the
-        // pipeline; these passes only fire on well-formed documents).
-        embed::validate_mxml_embeds(source, &text, symbols)?;
-        super::bindings::validate_mxml_bindings(source, &text, symbols)?;
+        // Component-model collection (including builder attribute rules)
+        // runs before transcoding/binding validation: the reference
+        // builder rejects those initializers itself, so binding
+        // analysis never sees them.
         let (package, class) = mxml_model::derive_mxml_class(&source.name);
         unit.add_definition(dotted(&package, &class));
         for import in mxml_model::script_imports(&doc) {
@@ -112,6 +111,11 @@ impl SubCompiler for MxmlAdapter {
                 &unresolved,
             ));
         }
+        // Transcoding and binding validation run on the parsed document
+        // (parse errors keep their existing shape and position in the
+        // pipeline; these passes only fire on well-formed documents).
+        embed::validate_mxml_embeds(source, &text, symbols)?;
+        super::bindings::validate_mxml_bindings(source, &text, symbols)?;
         Ok(())
     }
 
