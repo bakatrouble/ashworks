@@ -246,7 +246,7 @@ fn remap_sprite<'a>(
                     version: place.version,
                     action,
                     depth: place.depth,
-                    matrix: place.matrix,
+                    matrix: place.matrix.map(java_place_matrix),
                     color_transform: place.color_transform,
                     ratio: place.ratio,
                     name: place.name,
@@ -278,6 +278,22 @@ fn remap_sprite<'a>(
         num_frames: sprite.num_frames,
         tags: inner,
     })
+}
+
+/// Java `TagEncoder` writes placement matrices with scale fields
+/// always present (1.0 scales at 18 bits) and `nTranslateBits` floored
+/// at 1, while ruffle's writer elides identity scale and zero
+/// translate. Nudge by one ulp / one twip so encoded sizes match the
+/// reference (same trick as `svg::emit::usvg_to_swf_matrix`).
+#[must_use]
+pub fn java_place_matrix(mut m: swf::Matrix) -> swf::Matrix {
+    if m.a == swf::Fixed16::ONE && m.d == swf::Fixed16::ONE {
+        m.a = swf::Fixed16::from_f32(1.0 + 1.0 / 65536.0);
+    }
+    if m.tx == swf::Twips::ZERO && m.ty == swf::Twips::ZERO {
+        m.tx = swf::Twips::new(-1);
+    }
+    m
 }
 
 fn remap_id(remap: &HashMap<u16, u16>, old: u16) -> Result<u16, String> {

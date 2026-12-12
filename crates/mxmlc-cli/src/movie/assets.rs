@@ -152,38 +152,106 @@ pub(crate) fn wanted_binary_classes(
 /// - `BusyCursor` for every preloaded (two-frame) app: all 8 two-frame
 ///   blessed cases export it on frame 2 (the loader/style-module frame
 ///   shape), none of the 20 single-frame cases do.
-/// - Drag cursors when `DragManager` is linked (only `spark-hello-world`
-///   in the corpus — drag support pulls the drag cursors).
+/// - Drag cursors when `DragManager` is linked.
 /// - `__brokenImage` is deliberately NOT staged: the reference pulls it
 ///   through `ImageSkin` via the generated `_HelloWorld_Styles` unit,
 ///   which our driver does not generate yet (sibling work) — staging it
 ///   on a content guess would trade an honest gap for a coincidental
 ///   match.
+///
+/// Order: the cursor embed classes are *dependencies* of the generated
+/// `_Styles` unit, enqueued by `DependencyWalker` in its `deps`
+/// `HashSet` iteration order (`CULinkable.deps`), so the visit order is
+/// the JDK8 bucket order over the generated class names at the capacity
+/// the `_Styles` dependency-set size implies (measured: 40 deps →
+/// cap64 `[Busy, Link, Reject, Move, Copy]`; 52 deps → cap128
+/// `[Link, Reject, Move, Busy, Copy]`).
 fn wanted_cursor_symbols(
     linked: &HashSet<String>,
     bootstrap: &flex_linker::FlexBootstrap,
+    styles_deps: usize,
+    derived: Option<Vec<String>>,
 ) -> Vec<String> {
-    let mut wanted = Vec::new();
     if bootstrap.loader_class.is_none() {
         // Single-frame apps bind no cursors in any blessed case.
-    } else {
-        // Reference order: drag cursors interleaved around BusyCursor
-        // (the generated `_Styles` order, echoed here).
-        let drag = linked.contains("mx.managers:DragManager")
-            || linked.contains("mx.managers.DragManager");
-        if drag {
-            wanted.extend(
-                DRAG_CURSOR_SYMBOLS[..3]
-                    .iter()
-                    .map(std::string::ToString::to_string),
-            );
+        return Vec::new();
+    }
+    // Symbols whose `_class_embed_css_…` generated unit the link
+    // actually carries (`_Styles` kept-block embeds: cursors,
+    // `cursorStretch`, …) win over the legacy Busy+drag enumeration.
+    let wanted = match derived {
+        Some(symbols) if !symbols.is_empty() => symbols,
+        _ => {
+            let drag = linked.contains("mx.managers:DragManager")
+                || linked.contains("mx.managers.DragManager");
+            let mut wanted = vec![BUSY_CURSOR_SYMBOL.to_string()];
+            if drag {
+                wanted.extend(
+                    DRAG_CURSOR_SYMBOLS
+                        .iter()
+                        .map(std::string::ToString::to_string),
+                );
+            }
+            wanted
         }
-        wanted.push(BUSY_CURSOR_SYMBOL.to_string());
-        if drag {
-            wanted.push(DRAG_CURSOR_SYMBOLS[3].to_string());
+    };
+    if wanted.len() <= 1 {
+        return wanted;
+    }
+    let names: Vec<String> = wanted
+        .iter()
+        .map(|symbol| flex_linker::cursor_embed_class_name(symbol))
+        .collect();
+    let ordered = flex_linker::hashset_order(names.clone(), styles_deps.max(names.len()));
+    ordered
+        .into_iter()
+        .map(|name| {
+            let index = names.iter().position(|n| n == &name).unwrap_or(usize::MAX);
+            wanted.get(index).cloned().unwrap_or_default()
+        })
+        .filter(|symbol| !symbol.is_empty())
+        .collect()
+}
+
+/// `Assets.swf` symbols whose generated `_class_embed_css_…` unit the
+/// link carries (the `_Styles` kept-block embeds), excluding the
+/// deliberately-unstaged `__brokenImage`. `None` when no generated
+/// units are present (hermetic fixtures) — the legacy enumeration in
+/// [`wanted_cursor_symbols`] applies then.
+fn derived_cursor_symbols(
+    units: &[flex_linker::LinkUnit],
+    assets_swf: &[u8],
+) -> Option<Vec<String>> {
+    let mut defs: HashSet<String> = HashSet::new();
+    for unit in units {
+        for def in &unit.definitions {
+            defs.insert(def.clone());
+            defs.insert(def.replace(':', "."));
+            defs.insert(def.replace('.', ":"));
         }
     }
-    wanted
+    let buf = swf::decompress_swf(assets_swf).ok()?;
+    let movie = swf::parse_swf(&buf).ok()?;
+    let mut symbols = Vec::new();
+    for tag in &movie.tags {
+        if let swf::Tag::ExportAssets(exports) = tag {
+            for export in exports {
+                let symbol = export.name.to_string_lossy(swf::UTF_8);
+                if symbol == "__brokenImage" {
+                    continue;
+                }
+                let class_name = flex_linker::cursor_embed_class_name(&symbol);
+                if defs.contains(&class_name) {
+                    symbols.push(symbol);
+                }
+            }
+        }
+    }
+    if symbols.is_empty() {
+        None
+    } else {
+        Some(symbols)
+    }
 }
 
 /// Stage the movie asset block from the linked closure (see
@@ -210,7 +278,16 @@ pub(crate) fn stage_movie_assets(
         .flat_map(|unit| unit.embeds.iter().cloned())
         .collect();
     if let Some(swf_bytes) = assets_swf {
-        for symbol in wanted_cursor_symbols(&linked, bootstrap) {
+        // `_Styles` dependency-set size drives the cursor HashSet
+        // capacity (see `wanted_cursor_symbols`).
+        let styles_deps = units
+            .iter()
+            .filter(|unit| unit.name.contains("_Styles"))
+            .map(|unit| unit.references.len())
+            .max()
+            .unwrap_or(0);
+        let derived = derived_cursor_symbols(units, &swf_bytes);
+        for symbol in wanted_cursor_symbols(&linked, bootstrap, styles_deps, derived) {
             assets.push(flex_linker::EmbedAsset::new(
                 &flex_linker::cursor_embed_class_name(&symbol),
                 flex_linker::AssetKind::SwfSymbol {

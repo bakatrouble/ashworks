@@ -7,10 +7,76 @@ use crate::unit::CompilationUnit;
 /// `MovieTranscoder.generateTopLevelLoaderSource`. `None` keeps the
 /// generic `EmbedClass.vm` carrier (also when the file is unreadable —
 /// the checker already diagnosed it).
+/// The `systemFont` family an embed declares, if any.
+pub(super) fn system_font_family(asset: &flex_as3::embed::EmbedAsset) -> Option<&str> {
+    asset
+        .embed_map
+        .iter()
+        .find(|(k, _)| k == "systemFont")
+        .map(|(_, v)| v.as_str())
+}
+
+/// Resolve a `systemFont` embed (`JREFontManager` lookup) to an
+/// on-disk font file path. Bold/italic come from the `fontWeight` /
+/// `fontStyle` args when present, else the generated var-name suffix
+/// (`_bold_italic` / `_bold_normal` / `_medium_italic`).
+pub(super) fn resolve_system_font(asset: &flex_as3::embed::EmbedAsset) -> Option<String> {
+    let family = system_font_family(asset)?;
+    let short = asset.asset_class.rsplit('.').next().unwrap_or("");
+    let bold = asset
+        .embed_map
+        .iter()
+        .find(|(k, _)| k == "fontWeight")
+        .is_some_and(|(_, v)| v.eq_ignore_ascii_case("bold"))
+        || short.ends_with("_bold_italic")
+        || short.ends_with("_bold_normal");
+    let italic = asset
+        .embed_map
+        .iter()
+        .find(|(k, _)| k == "fontStyle")
+        .is_some_and(|(_, v)| v.eq_ignore_ascii_case("italic"))
+        || short.ends_with("_italic");
+    flex_media::find_system_font(family, bold, italic)?.path
+}
+
+/// Embed args for a resolved `systemFont` asset: the `systemFont`
+/// entry becomes the staging `source` (the resolved file path).
+pub(super) fn system_font_args(
+    asset: &flex_as3::embed::EmbedAsset,
+    path: &str,
+) -> Vec<(String, String)> {
+    asset
+        .embed_map
+        .iter()
+        .map(|(k, v)| {
+            if k == "systemFont" {
+                ("source".to_string(), path.to_string())
+            } else {
+                (k.clone(), v.clone())
+            }
+        })
+        .collect()
+}
+
+/// Whether `qname` is a `systemFont` embed the system lookup cannot
+/// resolve (the recorded asset and its carrier drop out entirely,
+/// like the pre-resolution source-less path).
+pub(super) fn is_unresolved_system_font(
+    embed: &flex_as3::embed::EmbedExtension,
+    qname: &str,
+) -> bool {
+    embed
+        .assets
+        .iter()
+        .find(|a| a.asset_class == qname)
+        .is_some_and(|a| system_font_family(a).is_some() && resolve_system_font(a).is_none())
+}
+
 pub(super) fn special_embed_source(
     unit: &CompilationUnit,
     embed: &flex_as3::embed::EmbedExtension,
     qname: &str,
+    code: &str,
 ) -> Option<String> {
     let asset = embed.assets.iter().find(|a| a.asset_class == qname)?;
     let mime = asset
@@ -32,6 +98,15 @@ pub(super) fn special_embed_source(
         .rsplit('.')
         .next()
         .unwrap_or(&asset.asset_class);
+    if let Some(family) = system_font_family(asset) {
+        // `FontTranscoder` system-font branch: the carrier's
+        // `systemFont=` param becomes the resolved file `source=`.
+        let path = resolve_system_font(asset)?;
+        return Some(code.replace(
+            &format!("systemFont=\"{family}\""),
+            &format!("source=\"{path}\""),
+        ));
+    }
     if mime.as_deref() == Some("text/xml") || (mime.is_none() && ext == "xml") {
         let bytes = std::fs::read(base.join(&asset.source)).ok()?;
         let text = String::from_utf8_lossy(bytes.strip_prefix(b"\xef\xbb\xbf").unwrap_or(&bytes));

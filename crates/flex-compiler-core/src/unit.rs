@@ -99,6 +99,15 @@ pub struct CompilationUnit {
     /// joint compile leaves them as placeholder package slots (script slot
     /// `0`, runtime self-lookup), filled by the driver before `generate`.
     pub placeholders: Vec<String>,
+    /// Classes this unit defines, censused at parse time (dynamic flag,
+    /// printed base, member names) for the driver's cross-unit class
+    /// table (see [`Self::external_classes`]).
+    pub class_census: Vec<abc::emitter::ClassCensus>,
+    /// Same-compilation classes from other units (dynamic flags, member
+    /// names, bases), filled by the driver before `generate` and handed
+    /// to the emitter so dynamic-receiver resolution matches the
+    /// reference joint compile.
+    pub external_classes: abc::emitter::ExternalClasses,
     /// QName dependencies discovered by resolve steps.
     pub dependencies: Vec<String>,
     /// Generated ActionScript text (MXML/CSS emitters, ASC lowering render).
@@ -177,6 +186,8 @@ impl CompilationUnit {
             defined_classes: Vec::new(),
             referenced_names: std::collections::HashSet::new(),
             placeholders: Vec::new(),
+            class_census: Vec::new(),
+            external_classes: abc::emitter::ExternalClasses::default(),
             dependencies: Vec::new(),
             generated_text: None,
             diagnostics: Vec::new(),

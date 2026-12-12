@@ -125,6 +125,33 @@ fn swc_libpath_seeds_symbols_and_lookup() {
     std::fs::remove_dir_all(&dir).ok();
 }
 
+/// Blank `Main.as` unit with the given dependencies (shared literal).
+fn blank_main_unit(dependencies: Vec<String>) -> CompilationUnit {
+    CompilationUnit {
+        source_name: "Main.as".into(),
+        workflow: Workflow::default(),
+        context: CompilerContext::default(),
+        bytes: None,
+        definitions: vec![],
+        defined_classes: Vec::new(),
+        referenced_names: std::collections::HashSet::new(),
+        placeholders: Vec::new(),
+        class_census: Vec::new(),
+        external_classes: abc::emitter::ExternalClasses::default(),
+        dependencies,
+        generated_text: None,
+        diagnostics: vec![],
+        mixins: Vec::new(),
+        extra_classes: Vec::new(),
+        resource_bundle_history: Vec::new(),
+        assets: Vec::new(),
+        embeds: Vec::new(),
+        embed_classes: Vec::new(),
+        mxml_components: Vec::new(),
+        mxml_known_defs: Vec::new(),
+    }
+}
+
 #[test]
 fn discover_missing_sources_skips_satisfied() {
     let dir = scratch_dir("resolve_disc");
@@ -138,31 +165,11 @@ fn discover_missing_sources_skips_satisfied() {
     let mut symbols = SymbolTable::default();
     symbols.define("flash.display:Sprite", "playerglobal");
 
-    let units = vec![CompilationUnit {
-        source_name: "Main.as".into(),
-        workflow: Workflow::default(),
-        context: CompilerContext::default(),
-        bytes: None,
-        definitions: vec![],
-        defined_classes: Vec::new(),
-        referenced_names: std::collections::HashSet::new(),
-        placeholders: Vec::new(),
-        dependencies: vec![
-            "com.example.Foo".into(),
-            "flash.display.Sprite".into(),
-            "mx.controls:Button".into(),
-        ],
-        generated_text: None,
-        diagnostics: vec![],
-        mixins: Vec::new(),
-        extra_classes: Vec::new(),
-        resource_bundle_history: Vec::new(),
-        assets: Vec::new(),
-        embeds: Vec::new(),
-        embed_classes: Vec::new(),
-        mxml_components: Vec::new(),
-        mxml_known_defs: Vec::new(),
-    }];
+    let units = vec![blank_main_unit(vec![
+        "com.example.Foo".into(),
+        "flash.display.Sprite".into(),
+        "mx.controls:Button".into(),
+    ])];
     // `flash.*` / `mx.*` are external (player / framework): skipped
     // quietly. Only the source-path file is discovered.
     let found = discover_missing_sources(&units, &[], &symbols, Some(&path), None);
@@ -206,27 +213,10 @@ fn discover_skips_wildcard_specs() {
         directories: vec![dir.to_string_lossy().into_owned()],
         allow_overlap: false,
     };
-    let units = vec![CompilationUnit {
-        source_name: "Main.as".into(),
-        workflow: Workflow::default(),
-        context: CompilerContext::default(),
-        bytes: None,
-        definitions: vec![],
-        defined_classes: Vec::new(),
-        referenced_names: std::collections::HashSet::new(),
-        placeholders: Vec::new(),
-        dependencies: vec!["com.example.*".into(), "com.example.Foo".into()],
-        generated_text: None,
-        diagnostics: vec![],
-        mixins: Vec::new(),
-        extra_classes: Vec::new(),
-        resource_bundle_history: Vec::new(),
-        assets: Vec::new(),
-        embeds: Vec::new(),
-        embed_classes: Vec::new(),
-        mxml_components: Vec::new(),
-        mxml_known_defs: Vec::new(),
-    }];
+    let units = vec![blank_main_unit(vec![
+        "com.example.*".into(),
+        "com.example.Foo".into(),
+    ])];
     let found = discover_missing_sources(&units, &[], &SymbolTable::default(), Some(&path), None);
     assert_eq!(found.len(), 1);
     assert!(found[0].name.ends_with("Foo.as"), "{}", found[0].name);

@@ -100,7 +100,8 @@ impl super::Emitter<'_> {
     /// Whether a member access on `base` resolves dynamically (scope-set
     /// multiname) rather than to a declared trait: `XML`/`XMLList` and
     /// plain `Object` receivers always; `dynamic`-class receivers when
-    /// the member is not declared on the class (same-file chain).
+    /// the member is not declared on the class (same-file or other-unit
+    /// chain).
     pub(super) fn receiver_is_dynamic(&self, fr: &Frame, base: &A::Expr, name: &str) -> bool {
         let ty = match &base.kind {
             A::ExprKind::Ident(id) => {
@@ -123,28 +124,53 @@ impl super::Emitter<'_> {
             _ => {
                 let (pkg, short) = self.resolve_type_name(&ty.base.clone());
                 let dotted = if pkg.is_empty() {
-                    short
+                    short.clone()
                 } else {
                     format!("{pkg}.{short}")
                 };
-                self.dynamic_classes.contains(&dotted) && !self.same_file_has_member(&dotted, name)
+                let is_dynamic = self.dynamic_classes.contains(&dotted)
+                    || self.ext_classes.dynamic.contains(&dotted)
+                    || self.ext_classes.dynamic.contains(&short);
+                is_dynamic
+                    && !self.class_has_member(&dotted, name)
+                    && !self.class_has_member(&short, name)
             }
         }
     }
 
-    /// Whether a same-file class (or its same-file bases) declares `name`.
-    pub(super) fn same_file_has_member(&self, dotted: &str, name: &str) -> bool {
+    /// Whether a class declares `name`: same-file members first, then the
+    /// driver-supplied other-unit table, walking printed bases through
+    /// both indexes (cycle-guarded).
+    pub(super) fn class_has_member(&self, dotted: &str, name: &str) -> bool {
         let mut cur = dotted.to_string();
+        let mut seen = std::collections::HashSet::new();
         loop {
-            let Some(members) = self.same_file_members.get(&cur) else {
+            if !seen.insert(cur.clone()) {
                 return false;
-            };
-            if members.iter().any(|m| m.name == name) {
+            }
+            if self
+                .same_file_members
+                .get(&cur)
+                .is_some_and(|ms| ms.iter().any(|m| m.name == name))
+            {
                 return true;
             }
-            match self.same_file_bases.get(&cur) {
-                Some(Some(base)) => cur = base.clone(),
-                _ => return false,
+            if self
+                .ext_classes
+                .members
+                .get(&cur)
+                .is_some_and(|ms| ms.contains(name))
+            {
+                return true;
+            }
+            let next = if let Some(base) = self.same_file_bases.get(&cur) {
+                base.clone()
+            } else {
+                self.ext_classes.bases.get(&cur).cloned().flatten()
+            };
+            match next {
+                Some(base) => cur = base,
+                None => return false,
             }
         }
     }
