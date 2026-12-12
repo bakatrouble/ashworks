@@ -45,7 +45,10 @@ mod subjects;
 
 pub use def_class::emit_style_def_class;
 pub use defs::build_style_defs;
-pub use embeds::{collect_embeds, collect_embeds_from_sheet, collect_imports, font_face_embeds};
+pub use embeds::{
+    absolute_parent_dir, collect_embeds, collect_embeds_from_sheet, collect_imports,
+    font_face_embeds,
+};
 pub use emit::{CodegenOptions, EmitOutput, LineMapping};
 pub use ir::{
     AdvancedDeclIr, DeclBlockIr, EmbedIr, ImportIr, SelectorNodeIr, StyleDefIr, StylePropIr,
