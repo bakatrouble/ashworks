@@ -53,33 +53,37 @@ pub struct TransplantReport {
     pub removed_methods: usize,
 }
 
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub enum Valve {
+    /// Valves are printed through their `Debug` shape.
     /// A class-indexed operand or TraitClass ref points outside the
     /// post-delete class table. FFDec leaves `==` refs dangling; we refuse.
+    #[error("{self:?}")]
     DanglingClassRef { value: u32 },
     /// Same on the method axis (code operands, trait method refs,
     /// `body.method`, script/instance/class init refs).
+    #[error("{self:?}")]
     DanglingMethodRef { value: u32 },
     /// A class defined by a non-QName multiname (never emitted by mxmlc).
+    #[error("{self:?}")]
     WeirdClassName,
     /// TraitClass / code operand indexes no class in the table.
+    #[error("{self:?}")]
     BadClassIndex { index: u32 },
     /// A method reference indexes no method in the table.
+    #[error("{self:?}")]
     BadMethodIndex { index: u32 },
     /// A fresh-ABC index has no merge-map entry (inconsistent input).
+    #[error("{self:?}")]
     BadFreshIndex { what: &'static str, value: u32 },
     /// ABC version mismatch between app and fresh (FFDec refuses to merge).
+    #[error("{self:?}")]
     VersionMismatch { app: (u16, u16), fresh: (u16, u16) },
     /// Version-gated numeric pool operand (decimal/float) in merged code:
     /// unrepresentable on 46.16.
+    #[error("{self:?}")]
     UnsupportedOperand { op: u8 },
     /// Verifier-lite failure: precise detail in the message.
+    #[error("{self:?}")]
     Verify { detail: String },
-}
-
-impl std::fmt::Display for Valve {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{self:?}")
-    }
 }

@@ -25,6 +25,7 @@ dependencies = [
  "asc-frontend",
  "flex-swc",
  "swf",
+ "thiserror",
  "zip",
 ]
 
@@ -33,13 +34,13 @@ name = "abc-transplant"
 version = "0.1.0"
 dependencies = [
  "abc",
- "bitter",
  "clap",
  "flex-swf",
  "proptest",
  "rayon",
  "swf",
  "swf-inspect",
+ "thiserror",
 ]
 
 [[package]]
@@ -834,6 +835,7 @@ dependencies = [
  "nanomp3",
  "quick-xml",
  "swf",
+ "thiserror",
  "tiny-skia-path",
  "ttf-parser",
  "usvg",
@@ -2032,8 +2034,10 @@ name = "swf-inspect"
 version = "0.1.0"
 dependencies = [
  "abc",
+ "flex-swc",
  "flex-swf",
  "swf",
+ "zip",
 ]
 
 [[package]]

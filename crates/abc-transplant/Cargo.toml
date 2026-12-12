@@ -19,6 +19,7 @@ flex-swf = { path = "../flex-swf" }
 rayon = "1.12"
 swf = "0.5.0"
 swf-inspect = { path = "../swf-inspect" }
+thiserror = "2.0.21"
 
 [dev-dependencies]
 proptest = "1.12"
