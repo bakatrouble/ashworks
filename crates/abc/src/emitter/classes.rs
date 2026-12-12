@@ -76,7 +76,14 @@ impl super::Emitter<'_> {
         let cinit = self.build_cinit(pkg_uri, &c.name, &ctx, &split)?;
         self.record_method(cinit, Some(""), None, &[], 0, false);
         let (built, iinit) = self.build_members(pkg_uri, &c.name, &ctx, &split)?;
-        let iinit = self.ensure_implicit_iinit(&ctx, &c.name, iinit)?;
+        let iinit = self.ensure_implicit_iinit(
+            &ctx,
+            pkg_uri,
+            &c.name,
+            &split.inst_vars,
+            &split.inst_nss,
+            iinit,
+        )?;
         let rec = self.assemble_class(pkg_uri, c, &ctx, &split, &built, cinit, iinit);
         self.close_class(ctx);
         Ok(rec)
