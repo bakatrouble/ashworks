@@ -104,6 +104,49 @@ pub(crate) fn extract_binding_sources(value: &str) -> Vec<(String, bool)> {
     out
 }
 
+/// Composed source for an attribute value carrying several `{…}`
+/// spans (none two-way): the reference builds one binding whose
+/// source joins spans and literal runs with `+` (`TextParser`):
+/// `(a) + " " + (b)`. `None` keeps the per-span collection for
+/// single-span values, two-way spans, and literals containing
+/// backslash escapes.
+pub(crate) fn compose_binding_source(value: &str) -> Option<String> {
+    let mut parts: Vec<String> = Vec::new();
+    let mut exprs = 0usize;
+    let mut rest = value;
+    while let Some(l) = rest.find('{') {
+        if rest[..l].ends_with('@') {
+            return None;
+        }
+        let literal = &rest[..l];
+        if literal.contains('\\') {
+            return None;
+        }
+        let after = &rest[l + 1..];
+        let r = after.find('}')?;
+        let src = after[..r].trim();
+        if src.is_empty() {
+            return None;
+        }
+        exprs += 1;
+        if !literal.is_empty() {
+            parts.push(format!("\"{}\"", escape_as3_string(literal)));
+        }
+        parts.push(format!("({src})"));
+        rest = &after[r + 1..];
+    }
+    if exprs < 2 {
+        return None;
+    }
+    if !rest.is_empty() {
+        if rest.contains('\\') {
+            return None;
+        }
+        parts.push(format!("\"{}\"", escape_as3_string(rest)));
+    }
+    Some(parts.join(" + "))
+}
+
 /// `fx:Binding source="{x}"` and `source="x"` spell the same source.
 pub(crate) fn strip_braces(s: &str) -> String {
     let t = s.trim();

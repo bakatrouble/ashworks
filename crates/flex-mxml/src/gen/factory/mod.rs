@@ -14,7 +14,7 @@ use super::names::{event_type, uses_bare_member, uses_initialized};
 use super::values::{
     escape_as3_string, extract_binding_sources, is_binding_value, prop_assignment, value_expr,
 };
-use super::{Codegen, GenError, PendingBinding};
+use super::{Codegen, GenError};
 
 mod attrs;
 mod content;
@@ -373,17 +373,12 @@ impl Codegen<'_> {
             if is_binding_value(&attr.value) {
                 let root = member.unwrap_or("temp");
                 let dest_root = if root == "temp" { "temp" } else { root };
+                if let Some(source) = super::values::compose_binding_source(&attr.value) {
+                    self.push_attr_binding(source, format!("{dest_root}.{}", attr.name), false);
+                    continue;
+                }
                 for (source, tw) in extract_binding_sources(&attr.value) {
-                    self.bindings.push(PendingBinding {
-                        source,
-                        dest: format!("{dest_root}.{}", attr.name),
-                        explicit_setter: false,
-                        two_way: if tw {
-                            super::TwoWayDest::AttrPath
-                        } else {
-                            super::TwoWayDest::None
-                        },
-                    });
+                    self.push_attr_binding(source, format!("{dest_root}.{}", attr.name), tw);
                 }
                 continue;
             }

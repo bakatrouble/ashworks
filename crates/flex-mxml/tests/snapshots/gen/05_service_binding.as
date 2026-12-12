@@ -253,7 +253,7 @@ private function _ServiceBinding_HTTPService1_i() : mx.rpc.http.HTTPService
 
 
 
-    private function ServiceBinding_bindingExprs():void
+    private function _ServiceBinding_bindingExprs():void
     {
         msg.text = nameInput.text;
     }
