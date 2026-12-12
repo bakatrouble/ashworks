@@ -123,7 +123,7 @@ pub(crate) fn emit_link_report(req: &ReportRequest<'_>) -> String {
     };
     // Unit ABCs parallel to the local scripts (index-aligned) for the
     // inheritance recovery below.
-    let (scripts, local_abcs) = super::report_local::build_local_scripts(
+    let (scripts, local_abcs, local_kinds) = super::report_local::build_local_scripts(
         req.input,
         req.theme_sources,
         req.reachable,
@@ -147,12 +147,15 @@ pub(crate) fn emit_link_report(req: &ReportRequest<'_>) -> String {
     // Locals are the first scripts (pushed before the framework loop
     // above); the abc iterator below re-derives that boundary exactly.
     let mut local_abcs = local_abcs.into_iter();
+    let mut local_kinds = local_kinds.into_iter();
     let mut resolved: Vec<flex_linker::ReportScript> = Vec::with_capacity(report.scripts.len());
     for mut script in report.scripts {
         if let Some(abc) = local_abcs.next() {
+            let kinds = local_kinds.next().unwrap_or_default();
             super::report_parts::resolve_local_script(
                 &mut script,
                 abc.as_deref(),
+                &kinds,
                 &linked,
                 &is_extern,
                 req.ctx,
