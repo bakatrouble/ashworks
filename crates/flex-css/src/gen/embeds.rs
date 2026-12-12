@@ -319,6 +319,15 @@ pub fn font_face_embeds(sheet: &StyleSheet) -> Vec<EmbedIr> {
                 FontSource::Url(url) => attrs.push(("source".to_string(), url.clone())),
             }
         }
+        // Declared style params (`FontFaceRule`: emitted only when the
+        // descriptor declares them; `FontTranscoder` reads them back to
+        // set the DefineFont bold/italic flags).
+        if face.italic {
+            attrs.push(("fontStyle".to_string(), "italic".to_string()));
+        }
+        if face.bold {
+            attrs.push(("fontWeight".to_string(), "bold".to_string()));
+        }
         for extra in &face.extra {
             attrs.push((
                 dehyphenize(&extra.name),

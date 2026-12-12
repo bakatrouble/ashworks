@@ -18,6 +18,7 @@ fn font_asset_emits_definefont3_and_symbolclass() {
             define_font3: true,
             define_font4_passthrough: false,
             alias: None,
+            declared_style: None,
         },
         roboto,
     );
