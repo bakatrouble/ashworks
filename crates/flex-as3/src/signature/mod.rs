@@ -22,8 +22,11 @@
 //! - generate surfaces a stored write-failure warning only (Java logs the
 //!   `KeepGeneratedSignatureFileWritingFailed` warning at codegen time).
 //!
-//! Gaps: no `TypeExpression` `!`/`?` handling, no ES4 initializer lists,
-//! no multi-package files (first package wins, as in Java's TODO).
+//! The compact checksum over the full ASC tree (function signatures and
+//! implicit `AS3`/`Vector` directives included) lives in [`asc`]; the mini
+//! AST's [`render_compact`] is the pre-lowering subset used by pass tests.
+
+pub mod asc;
 
 use crate::ast::{ClassDef, Member, Metadata, Program};
 use crate::passes::{ClassInfo, Diag, Extension, Slot};

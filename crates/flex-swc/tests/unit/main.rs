@@ -19,3 +19,4 @@ mod reference_errors;
 mod rsl_verify;
 mod stub;
 mod support;
+mod write;

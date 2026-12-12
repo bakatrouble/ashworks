@@ -23,4 +23,5 @@ mod method_calls;
 mod pipeline;
 mod rewrite;
 mod signature;
+mod signature_asc;
 mod style;

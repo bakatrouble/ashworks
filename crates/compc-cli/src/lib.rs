@@ -1,0 +1,87 @@
+//! `compc-cli`: `bin/compc` equivalent — argument parsing, `flexlib`
+//! resolution, `flex-config.xml` layering, root/namespace resolution and the
+//! reference export diagnostics.
+//!
+//! The library compile (`SwcAPI.exportSwc`) lives in [`library`]; this
+//! module only wires the phases and owns the exit-code contract. Error text
+//! is captured from the binary SDK 4.16.1 and pinned by the fabricated
+//! `link-swc` cases.
+
+pub mod args;
+pub mod assets;
+pub mod config;
+pub mod deps;
+pub mod help;
+pub mod library;
+pub mod order;
+pub mod output;
+pub mod roots;
+
+use std::process::ExitCode;
+
+/// Run one `compc` invocation writing to the given streams.
+pub fn run(
+    raw: &[String],
+    stdout: &mut dyn std::fmt::Write,
+    stderr: &mut dyn std::fmt::Write,
+) -> ExitCode {
+    let args = match args::CompcArgs::parse(raw) {
+        Ok(args) => args,
+        Err(error) => {
+            let _ = write!(stdout, "{}", help::start_message());
+            let _ = write!(stderr, "{}", error.line);
+            return ExitCode::from(1);
+        }
+    };
+    if args.version {
+        let _ = write!(stdout, "{}", help::version_string());
+        return ExitCode::SUCCESS;
+    }
+    if args.help {
+        let _ = write!(stdout, "{}", help::start_message());
+        return ExitCode::SUCCESS;
+    }
+    let tokens = config::token_context(&args);
+    let Ok(config) = config::resolve(&args, &tokens, stdout, stderr) else {
+        let _ = write!(stdout, "{}", help::start_message());
+        let _ = write!(stderr, "{}", help::HELP_SUFFIX);
+        return ExitCode::from(1);
+    };
+    // `output` is a required configuration variable for compc.
+    if args.output.is_none() {
+        let _ = write!(stdout, "{}", help::start_message());
+        let _ = write!(
+            stderr,
+            "Error: configuration variable 'output' was not set\n{}",
+            help::HELP_SUFFIX
+        );
+        return ExitCode::from(1);
+    }
+    let resolved = match roots::resolve(&args) {
+        Ok(resolved) => resolved,
+        Err(error) => return error.emit(stdout, stderr),
+    };
+    if let Err(error) = roots::check_icons(&resolved) {
+        return error.emit(stdout, stderr);
+    }
+    if let Err(error) = roots::check_resource_bundles(&args, &config.locales) {
+        return error.emit(stdout, stderr);
+    }
+    let output_raw = args.output.as_deref().unwrap_or_default();
+    if let Some(report) = output::bad_link_report(&args) {
+        output::emit_link_report_failure(output_raw, &report, stderr);
+        return ExitCode::from(1);
+    }
+    if output::output_tmp_unwritable(&args) {
+        output::emit_bad_output(&args, stderr);
+        return ExitCode::SUCCESS;
+    }
+    // Library compile/export (SWC directory or archive).
+    match library::build(&args, &config, &resolved, stdout, stderr) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(message) => {
+            let _ = writeln!(stderr, "Error: {message}");
+            ExitCode::from(1)
+        }
+    }
+}

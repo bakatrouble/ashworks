@@ -15,6 +15,7 @@ members = [
     "crates/flex-oem",
     "crates/flex-swc",
     "crates/flex-swf",
+    "crates/compc-cli",
     "crates/golden-harness",
     "crates/mxmlc-cli",
     "crates/swf-inspect",
