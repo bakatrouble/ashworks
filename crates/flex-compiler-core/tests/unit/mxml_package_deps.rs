@@ -24,6 +24,7 @@ fn empty_unit(name: &str) -> CompilationUnit {
         class_census: Vec::new(),
         external_classes: abc::emitter::ExternalClasses::default(),
         dependencies: Vec::new(),
+        dependency_kinds: Vec::new(),
         generated_text: None,
         diagnostics: Vec::new(),
         mixins: Vec::new(),

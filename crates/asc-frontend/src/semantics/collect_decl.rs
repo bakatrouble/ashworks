@@ -56,13 +56,33 @@ impl Resolver {
             };
             match stmt.as_ref() {
                 Stmt::Class(c) => {
-                    self.bind(file_scope, &c.name, BindingKind::Class, c.span);
+                    self.bind(
+                        file_scope,
+                        &c.name,
+                        BindingKind::Class,
+                        c.name_span.unwrap_or(c.span),
+                    );
                 }
                 Stmt::Interface(i) => {
-                    self.bind(file_scope, &i.name, BindingKind::Interface, i.span);
+                    self.bind(
+                        file_scope,
+                        &i.name,
+                        BindingKind::Interface,
+                        i.name_span.unwrap_or(i.span),
+                    );
                 }
-                Stmt::NamespaceDef { name, span, .. } => {
-                    self.bind(file_scope, name, BindingKind::Namespace, *span);
+                Stmt::NamespaceDef {
+                    name,
+                    name_span,
+                    span,
+                    ..
+                } => {
+                    self.bind(
+                        file_scope,
+                        name,
+                        BindingKind::Namespace,
+                        name_span.unwrap_or(*span),
+                    );
                 }
                 _ => {}
             }
@@ -123,10 +143,19 @@ impl Resolver {
         }
     }
 
+    #[allow(
+        clippy::too_many_lines,
+        reason = "single-pass class collection mirroring the reference scope walk"
+    )]
     pub(crate) fn collect_class(&mut self, file: usize, scope: ScopeId, c: &ClassDef) {
         let target = self.hoist_scope(scope);
         self.check_dup_class(file, target, &c.name, c.name_span.unwrap_or(c.span));
-        self.bind(target, &c.name, BindingKind::Class, c.span);
+        self.bind(
+            target,
+            &c.name,
+            BindingKind::Class,
+            c.name_span.unwrap_or(c.span),
+        );
         self.collect_def_namespaces(file, scope, &c.attrs, c.span);
         self.enclosing.push(ClassCtx {
             name: c.name.clone(),
@@ -144,32 +173,53 @@ impl Resolver {
             match m {
                 Stmt::Var(v) => {
                     for b in &v.bindings {
+                        self.check_conflict_var(file, class_scope, &b.name, b.span);
                         let kind = if v.is_const {
                             BindingKind::Const
                         } else {
                             BindingKind::Var
                         };
-                        self.bind(class_scope, &b.name, kind, v.span);
+                        self.bind(class_scope, &b.name, kind, b.span);
                     }
                 }
                 Stmt::Function(f) => {
                     if let Some(name) = accessor_name(f) {
-                        self.bind(class_scope, &name, BindingKind::Function, f.span);
+                        self.bind(
+                            class_scope,
+                            &name,
+                            BindingKind::Function,
+                            f.name_span.unwrap_or(f.span),
+                        );
                     }
                 }
                 Stmt::Class(nested) => {
-                    self.bind(class_scope, &nested.name, BindingKind::Class, nested.span);
+                    self.bind(
+                        class_scope,
+                        &nested.name,
+                        BindingKind::Class,
+                        nested.name_span.unwrap_or(nested.span),
+                    );
                 }
                 Stmt::Interface(nested) => {
                     self.bind(
                         class_scope,
                         &nested.name,
                         BindingKind::Interface,
-                        nested.span,
+                        nested.name_span.unwrap_or(nested.span),
                     );
                 }
-                Stmt::NamespaceDef { name, span, .. } => {
-                    self.bind(class_scope, name, BindingKind::Namespace, *span);
+                Stmt::NamespaceDef {
+                    name,
+                    name_span,
+                    span,
+                    ..
+                } => {
+                    self.bind(
+                        class_scope,
+                        name,
+                        BindingKind::Namespace,
+                        name_span.unwrap_or(*span),
+                    );
                 }
                 _ => {}
             }

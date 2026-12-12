@@ -110,6 +110,12 @@ pub struct CompilationUnit {
     pub external_classes: abc::emitter::ExternalClasses,
     /// QName dependencies discovered by resolve steps.
     pub dependencies: Vec<String>,
+    /// Catalog category code (`i`/`n`/`s`/`e`) per entry of
+    /// [`Self::dependencies`] (parallel; `""` when unclassified) — the
+    /// `CompilationUnit` dependency sets (`inheritance`/`namespaces`/
+    /// `types`/`expressions`) `CULinkable` feeds its deps `HashSet`
+    /// from in category order. First classified kind wins.
+    pub dependency_kinds: Vec<String>,
     /// Generated ActionScript text (MXML/CSS emitters, ASC lowering render).
     /// Diagnostic copy only — link input is [`CompilationUnit::bytes`].
     pub generated_text: Option<String>,
@@ -189,6 +195,7 @@ impl CompilationUnit {
             class_census: Vec::new(),
             external_classes: abc::emitter::ExternalClasses::default(),
             dependencies: Vec::new(),
+            dependency_kinds: Vec::new(),
             generated_text: None,
             diagnostics: Vec::new(),
             mixins: Vec::new(),
@@ -211,9 +218,42 @@ impl CompilationUnit {
 
     /// Record a dependency once (mirrors `DependencyGraph` edge dedup).
     pub fn add_dependency(&mut self, qname: String) {
-        if !self.dependencies.contains(&qname) {
-            self.dependencies.push(qname);
+        self.add_dependency_kinded(qname, "");
+    }
+
+    /// Record a dependency with its catalog category code (`i`/`n`/`s`/`e`)
+    /// once. A later classified add fills an unclassified (`""`) entry;
+    /// the first classified kind wins (mirrors the single-kind-per-name
+    /// harvest order of the resolve steps).
+    pub fn add_dependency_kinded(&mut self, qname: String, kind: &str) {
+        if let Some(index) = self.dependencies.iter().position(|dep| dep == &qname) {
+            if self.dependency_kinds[index].is_empty() && !kind.is_empty() {
+                self.dependency_kinds[index] = kind.to_string();
+            }
+            return;
         }
+        self.dependencies.push(qname);
+        self.dependency_kinds.push(kind.to_string());
+    }
+
+    /// Retain dependencies matching `keep`, dropping their kinds in
+    /// sync (parallel to [`Self::dependencies`]).
+    pub fn retain_dependencies(&mut self, mut keep: impl FnMut(&str) -> bool) {
+        let mut deps: Vec<String> = Vec::with_capacity(self.dependencies.len());
+        let mut kinds: Vec<String> = Vec::with_capacity(self.dependency_kinds.len());
+        for (index, dep) in self.dependencies.iter().enumerate() {
+            if keep(dep) {
+                deps.push(dep.clone());
+                kinds.push(
+                    self.dependency_kinds
+                        .get(index)
+                        .cloned()
+                        .unwrap_or_default(),
+                );
+            }
+        }
+        self.dependencies = deps;
+        self.dependency_kinds = kinds;
     }
 
     /// Record a mixin class once (mirrors `CompilationUnit.mixins`).

@@ -123,6 +123,8 @@ pub enum Stmt {
         /// namespace trait/slot.
         metadata: Vec<crate::ast::MetaData>,
         name: String,
+        /// Source span of the name token (mirrors `ClassDef::name_span`).
+        name_span: Option<Span>,
         value: Option<Expr>,
         is_config: bool,
         span: Span,

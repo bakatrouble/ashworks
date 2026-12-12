@@ -49,7 +49,7 @@ impl super::Emitter<'_> {
                     // Static initializers resolve via scope search; const
                     // slots initialize (`initproperty`), vars set
                     // (`setproperty`), mirroring the reference `cinit`.
-                    let mns = self.class_ns_of(attrs, pkg_uri, class, ctx.private_ns);
+                    let mns = self.member_ns_of(attrs, pkg_uri, class, ctx.private_ns);
                     let nm = self.pool.qname(mns, &b.name);
                     fr.op1(OP_FINDPROPERTY, nm, 1);
                     self.gen_value(&mut fr, e)?;
@@ -62,7 +62,7 @@ impl super::Emitter<'_> {
                 }
             }
             for (attrs, n, v) in &split.static_nss {
-                let mns = self.class_ns_of(attrs, pkg_uri, class, ctx.private_ns);
+                let mns = self.member_ns_of(attrs, pkg_uri, class, ctx.private_ns);
                 let nm = self.pool.qname(mns, n);
                 fr.op1(OP_FINDPROPERTY, nm, 1);
                 self.gen_namespace_value(&mut fr, v.as_ref())?;
@@ -290,7 +290,7 @@ impl super::Emitter<'_> {
                 if let Some(e) = init {
                     self.dbg_set_line(&mut fr, b.span.line);
                     self.dbg_flush(&mut fr);
-                    let mns = self.class_ns_of(attrs, pkg_uri, class, private_ns);
+                    let mns = self.member_ns_of(attrs, pkg_uri, class, private_ns);
                     let nm = self.pool.qname(mns, &b.name);
                     fr.getlocal(0);
                     self.gen_value(&mut fr, &e)?;
@@ -298,7 +298,7 @@ impl super::Emitter<'_> {
                 }
             }
             for (attrs, n, v) in inst_nss {
-                let mns = self.class_ns_of(attrs, pkg_uri, class, private_ns);
+                let mns = self.member_ns_of(attrs, pkg_uri, class, private_ns);
                 let nm = self.pool.qname(mns, n);
                 fr.getlocal(0);
                 self.gen_namespace_value(&mut fr, v.as_ref())?;

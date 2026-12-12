@@ -139,6 +139,7 @@ fn blank_main_unit(dependencies: Vec<String>) -> CompilationUnit {
         class_census: Vec::new(),
         external_classes: abc::emitter::ExternalClasses::default(),
         dependencies,
+        dependency_kinds: Vec::new(),
         generated_text: None,
         diagnostics: vec![],
         mixins: Vec::new(),

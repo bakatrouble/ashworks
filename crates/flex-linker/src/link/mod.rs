@@ -38,6 +38,7 @@ mod prepare;
 mod rsl;
 mod sprites;
 mod topo;
+mod traverse;
 mod types;
 
 pub use collect::{CollectError, EmbedSpec, collect_embed_assets};
@@ -52,6 +53,7 @@ pub use rsl::{
     splice_rsls_into_report,
 };
 pub use topo::{link, link_console, unresolved_symbols, unresolved_symbols_with_framework};
+pub use traverse::{EmitNode, emission_order};
 pub use types::{
     AssetError, AssetKind, EmbedAsset, LinkConfig, LinkError, LinkUnit, NoopPostLink, PostLink,
     format_symbol_class_name, minimal_abc_bytes,
