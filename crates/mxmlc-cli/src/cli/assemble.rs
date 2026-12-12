@@ -247,6 +247,7 @@ pub(crate) fn link_and_write(
             externs: &externs,
             forced_externs: &forced_externs,
             inheritance_only: args.swc.include_inheritance_dependencies_only == Some(true),
+            as3: args.swc.dotted.as3.unwrap_or(config.compiler.as3.value),
             traversed: &traversed,
             extern_first: &framework_externs,
         },
@@ -271,6 +272,8 @@ struct EmitOutputs<'a> {
     /// `-include-inheritance-dependencies-only` (report `external-defs`
     /// gate).
     inheritance_only: bool,
+    /// Effective `-compiler.as3` (report `AS3` dep-edge gate).
+    as3: bool,
     /// Defs the traversal visited without linking (report `external-defs`
     /// gate).
     traversed: &'a HashSet<String>,
@@ -295,6 +298,7 @@ fn write_outputs(
         externs,
         forced_externs,
         inheritance_only,
+        as3,
         traversed,
         extern_first,
     } = outputs;
@@ -331,6 +335,7 @@ fn write_outputs(
                     forced_externs,
                     inheritance_only: *inheritance_only,
                     debug: config.compiler.debug.value,
+                    as3: *as3,
                     traversed,
                     extern_first,
                 },
