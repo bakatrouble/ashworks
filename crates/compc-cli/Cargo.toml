@@ -20,6 +20,7 @@ path = "tests/unit/main.rs"
 [dependencies]
 asc-frontend = { workspace = true }
 flex-as3 = { workspace = true }
+flex-compiler-core = { workspace = true }
 flex-config = { workspace = true }
 flex-media = { workspace = true }
 flex-swc = { workspace = true }
