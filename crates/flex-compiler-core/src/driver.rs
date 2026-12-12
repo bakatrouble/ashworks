@@ -368,12 +368,13 @@ impl<'a> Driver<'a> {
     ) {
         // Java: `resolveInheritance` walks parse1 output to find base
         // classes, pulls them via SourceList/SourcePath/SWC, and extends
-        // the inheritance graph. Spike: register declared definitions.
+        // the inheritance graph. Spike: register definitions + stubs.
         for u in units {
             for def in u.definitions.clone() {
                 symbols.define(&def, &u.source_name);
             }
         }
+        crate::adapters::seed_factory_stubs(symbols);
         self.mark("resolveInheritance");
     }
 
@@ -383,8 +384,7 @@ impl<'a> Driver<'a> {
     }
 
     fn resolve_type(&mut self, _units: &mut [CompilationUnit], _symbols: &mut SymbolTable) {
-        // Java: `resolveType` + strict `resolveImportStatements` /
-        // `resolveExpression` after analyze2.
+        // Java: `resolveType` (+ strict imports/expressions) after analyze2.
         if self.config.strict {
             self.mark("resolveImportStatements");
         }

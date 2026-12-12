@@ -27,6 +27,7 @@ mod unit;
 
 pub use adapters::{
     AscAdapter, CssAdapter, FxgAdapter, I18nAdapter, MxmlAdapter, STANDARD_EXTERNS, SwcAdapter,
+    seed_factory_stubs,
 };
 pub use api::{
     Benchmark, CompilerSlot, NoPreLink, NullBenchmark, PreLink, RecordingBenchmark, Stage,
