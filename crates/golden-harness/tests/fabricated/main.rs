@@ -167,7 +167,19 @@ fn fabricated_parity() {
         compc_binary,
         flex_home,
         workspace: root.to_string_lossy().into_owned(),
-        work_root: PathBuf::from("/tmp/opencode/fabricated-work"),
+        // Per-process work root: concurrent harness runs (master gates plus
+        // lane worktrees) stage cases into per-case dirs under this root and
+        // `stage` recreates them with remove_dir_all, so a shared fixed root
+        // makes parallel runs delete each other's inputs mid-compile.
+        work_root: std::env::var_os("FABRICATED_WORK_ROOT").map_or_else(
+            || {
+                PathBuf::from(format!(
+                    "/tmp/opencode/fabricated-work-{}",
+                    std::process::id()
+                ))
+            },
+            PathBuf::from,
+        ),
         timeout: Duration::from_secs(env_usize("FABRICATED_TIMEOUT_SECS", 120) as u64),
     };
     let jobs = env_usize("FABRICATED_JOBS", 8).max(1);
