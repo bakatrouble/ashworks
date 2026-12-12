@@ -8,6 +8,7 @@
     reason = "integration test: fail loudly on bugs"
 )]
 
+mod abc_emit_chains;
 mod abc_emit_metadata;
 mod abc_vector;
 mod adapters;
