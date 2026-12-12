@@ -30,6 +30,7 @@
 )]
 
 mod areas;
+mod compc;
 mod exec;
 mod json;
 mod link;
@@ -68,6 +69,23 @@ fn find_binary(root: &std::path::Path) -> PathBuf {
         "mxmlc-cli binary not found (run tests/fabricated/run.sh to build it, \
          or set MXMLC_CLI)"
     );
+}
+
+/// Resolve the compc port binary: `COMPC_CLI`, else `compc-cli` next to
+/// the mxmlc binary. Absent is allowed until the compc mode exists.
+fn find_compc_binary(root: &std::path::Path) -> Option<PathBuf> {
+    if let Ok(path) = std::env::var("COMPC_CLI") {
+        let cand = PathBuf::from(&path);
+        assert!(cand.is_file(), "COMPC_CLI={path} is not a file");
+        return Some(cand);
+    }
+    for profile in ["release", "debug"] {
+        let cand = root.join("target").join(profile).join("compc-cli");
+        if cand.is_file() {
+            return Some(cand);
+        }
+    }
+    None
 }
 
 fn env_usize(name: &str, default: usize) -> usize {
@@ -141,10 +159,12 @@ fn json_escape(text: &str) -> String {
 fn fabricated_parity() {
     let root = workspace_root();
     let binary = find_binary(&root);
+    let compc_binary = find_compc_binary(&root);
     let flex_home = std::env::var("FLEX_HOME")
         .unwrap_or_else(|_| "/home/user/Applications/apache-flex-sdk-4.16.1-bin".to_string());
     let ctx = Ctx {
         binary,
+        compc_binary,
         flex_home,
         workspace: root.to_string_lossy().into_owned(),
         work_root: PathBuf::from("/tmp/opencode/fabricated-work"),

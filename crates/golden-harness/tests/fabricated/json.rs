@@ -100,6 +100,41 @@ pub fn json_tag_array(text: &str) -> Vec<(String, Option<u64>)> {
     tags
 }
 
+/// Extract `"swc_entries": [{"name": "x", "size": 12}, ...]`.
+#[must_use]
+pub fn json_swc_entries(text: &str) -> Vec<(String, Option<u64>)> {
+    let Some(rest) = after_key(text, "swc_entries") else {
+        return Vec::new();
+    };
+    let Some(open) = rest.find('[') else {
+        return Vec::new();
+    };
+    let mut out = Vec::new();
+    let mut tail = &rest[open + 1..];
+    loop {
+        tail = tail.trim_start();
+        if tail.starts_with(']') || tail.is_empty() {
+            break;
+        }
+        if tail.starts_with(',') {
+            tail = &tail[1..];
+            continue;
+        }
+        if !tail.starts_with('{') {
+            break;
+        }
+        let Some(end) = tail.find('}') else {
+            break;
+        };
+        let object = &tail[..=end];
+        if let Some(name) = json_string(object, "name") {
+            out.push((name, json_int(object, "size").map(i64::cast_unsigned)));
+        }
+        tail = &tail[end + 1..];
+    }
+    out
+}
+
 /// Parse one `["Name", 12]` / `["Name"]` entry, advancing `tail` past it.
 /// Returns `None` when the array is exhausted or malformed.
 fn take_tag_entry(tail: &mut &str) -> Option<(String, Option<u64>)> {
@@ -196,5 +231,81 @@ fn parse_json_string(text: &str) -> Option<(String, &str)> {
             }
             _ => return None,
         }
+    }
+}
+
+/// Replace the volatile catalog fields the reference generator masks:
+/// `mod`/`signatureChecksum` numbers and 16+ hex-digit digest `value`s,
+/// then trim trailing spaces per line (Python `rebless.py` `canon_catalog`).
+#[must_use]
+pub fn canon_catalog(text: &str) -> String {
+    let mut out = text.replace("\r\n", "\n");
+    for (attr, mask, hex) in [
+        ("mod=", "<MOD>", false),
+        ("signatureChecksum=", "<SIG>", false),
+        ("value=", "<DIGEST>", true),
+    ] {
+        let mut next = String::with_capacity(out.len());
+        let mut rest = out.as_str();
+        while let Some(at) = rest.find(attr) {
+            let after = at + attr.len();
+            next.push_str(&rest[..after]);
+            let tail = &rest[after..];
+            let Some(stripped) = tail.strip_prefix('"') else {
+                rest = tail;
+                continue;
+            };
+            let Some(end) = stripped.find('"') else {
+                rest = tail;
+                continue;
+            };
+            let raw = &stripped[..end];
+            let digits = !raw.is_empty() && raw.chars().all(|c| c.is_ascii_digit());
+            let hexdigits = raw.len() >= 16 && raw.chars().all(|c| c.is_ascii_hexdigit());
+            next.push('"');
+            if if hex { hexdigits } else { digits } {
+                next.push_str(mask);
+            } else {
+                next.push_str(raw);
+            }
+            next.push('"');
+            rest = &stripped[end + 1..];
+        }
+        next.push_str(rest);
+        out = next;
+    }
+    let lines: Vec<&str> = out.split('\n').map(str::trim_end).collect();
+    let mut canon = lines.join("\n");
+    canon.push('\n');
+    canon
+}
+
+#[cfg(test)]
+mod tests {
+    use super::canon_catalog;
+    use super::json_swc_entries;
+    use golden_harness::sha256::sha256_hex;
+
+    #[test]
+    fn catalog_masks_match_the_reference_generator() {
+        let text = "<?xml version=\"1.0\" encoding =\"utf-8\"?>\n<swc>\n  <script name=\"a/B\" mod=\"1797040452680\" signatureChecksum=\"3642302982\" >\n    <digest value=\"c4461d432ecdd298ffc0bb5d86938e81c07fbf810e47361f716053da28266c07\"   />\n  </script>\n</swc>\n";
+        let canon = canon_catalog(text);
+        assert_eq!(
+            sha256_hex(canon.as_bytes()),
+            "28c757b9a8871c08019120a1571e99295bf297192a03b9f8d23de8afb91c2e67"
+        );
+    }
+
+    #[test]
+    fn swc_entries_parse_name_and_size() {
+        let text = "{\"swc_entries\": [\n {\n  \"name\": \"catalog.xml\",\n  \"size\": 1499\n },\n {\n  \"name\": \"library.swf\",\n  \"size\": 1350\n }\n]}";
+        let entries = json_swc_entries(text);
+        assert_eq!(
+            entries,
+            vec![
+                ("catalog.xml".to_string(), Some(1499)),
+                ("library.swf".to_string(), Some(1350))
+            ]
+        );
     }
 }

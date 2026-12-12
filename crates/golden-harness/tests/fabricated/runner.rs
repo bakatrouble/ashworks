@@ -27,6 +27,7 @@ use super::tags::{TagSeq, parse_tags};
 #[derive(Debug, Clone)]
 pub struct Ctx {
     pub binary: PathBuf,
+    pub compc_binary: Option<PathBuf>,
     pub flex_home: String,
     pub workspace: String,
     pub work_root: PathBuf,
@@ -44,14 +45,17 @@ pub fn run_case(case: &CaseInput, ctx: &Ctx) -> Outcome {
         swf_divergence: String::new(),
     };
     if case.cmd.first().is_some_and(|t| t == "compc") {
-        return fail(
-            "diverge",
-            "unsupported-tool",
-            format!(
-                "compc case; port has no compc mode ({} flags)",
-                case.cmd.len() - 1
-            ),
-        );
+        if ctx.compc_binary.is_none() {
+            return fail(
+                "diverge",
+                "unsupported-tool",
+                format!(
+                    "compc case; port has no compc mode ({} flags)",
+                    case.cmd.len() - 1
+                ),
+            );
+        }
+        return super::compc::run(case, ctx);
     }
     let work = ctx.work_root.join(format!("{}-{}", case.area, case.id));
     if let Err(e) = stage(case, &work) {

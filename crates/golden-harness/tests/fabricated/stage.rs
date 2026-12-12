@@ -86,6 +86,17 @@ pub fn build_argv(case: &CaseInput, work: &Path) -> Vec<String> {
     argv
 }
 
+/// Build a compc argv: rewrite `-output`/`-link-report` values into the
+/// workdir, never inject flags the reference command did not have.
+#[must_use]
+pub fn build_compc_argv(case: &CaseInput, work: &Path) -> Vec<String> {
+    case.cmd
+        .iter()
+        .skip(1)
+        .map(|arg| rewrite_output_arg(arg, work).0)
+        .collect()
+}
+
 fn rewrite_output_arg(arg: &str, work: &Path) -> (String, bool, bool) {
     for (flag, is_lr, is_out) in [
         ("-link-report=", true, false),

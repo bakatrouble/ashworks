@@ -16,7 +16,8 @@
 use std::path::{Path, PathBuf};
 
 use super::json::{
-    json_bool, json_int, json_opt_string, json_string, json_string_array, json_tag_array,
+    json_bool, json_int, json_opt_string, json_string, json_string_array, json_swc_entries,
+    json_tag_array,
 };
 use super::link::SizeMode;
 use super::tags::TagTable;
@@ -153,6 +154,13 @@ pub struct CaseInput {
     /// cli-config `case.json` `tags == "names"`.
     pub names_only: bool,
     pub table: TagTable,
+    /// Compc SWC fingerprint: entries `(name, size)`; sizes ignored when
+    /// `swc_volatile`.
+    pub swc_entries: Vec<(String, Option<u64>)>,
+    /// Reference-declared SWC volatility: entry sizes jitter run to run.
+    pub swc_volatile: bool,
+    /// Normalized `catalog.xml` SHA-256.
+    pub catalog_sha: Option<String>,
     pub inject_lr_output: bool,
     pub size_mode: SizeMode,
     pub debug_sizes_on_volatile: bool,
@@ -223,6 +231,9 @@ pub fn load_area(root: &Path, area: &Area) -> Vec<CaseInput> {
             table: area.table,
             inject_lr_output: area.inject_lr_output,
             size_mode: size_mode_for(area, names_only),
+            swc_entries: json_swc_entries(&text),
+            swc_volatile: json_bool(&text, "swc_volatile").unwrap_or(false),
+            catalog_sha: json_opt_string(&text, "catalog_sha256"),
             debug_sizes_on_volatile: area.debug_sizes_on_volatile,
         });
     }

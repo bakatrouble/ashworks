@@ -52,6 +52,8 @@ pub struct ParsedSwc {
     pub file_length: usize,
     /// Archive entries in sorted-name order.
     pub entries: Vec<SwcEntryInfo>,
+    /// Raw `catalog.xml` text (lossy UTF-8), when the entry exists.
+    pub catalog_xml: Option<String>,
     /// Parsed `catalog.xml`, when it parses.
     pub catalog: Option<SwcCatalog>,
     /// Catalog parse failure, when it does not.
@@ -109,6 +111,9 @@ pub fn parse_swc_bytes(input: &[u8], label: &str) -> Result<ParsedSwc, Error> {
         Ok(catalog) => (Some(catalog), None),
         Err(e) => (None, Some(e.to_string())),
     };
+    let catalog_xml = archive
+        .catalog_bytes()
+        .map(|bytes| String::from_utf8_lossy(bytes).into_owned());
     let library_paths = library_paths(&archive, catalog.as_ref());
     let libraries = library_paths
         .iter()
@@ -118,6 +123,7 @@ pub fn parse_swc_bytes(input: &[u8], label: &str) -> Result<ParsedSwc, Error> {
         label: label.to_owned(),
         file_length: input.len(),
         entries,
+        catalog_xml,
         catalog,
         catalog_error,
         libraries,
