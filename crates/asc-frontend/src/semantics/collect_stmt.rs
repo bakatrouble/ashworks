@@ -4,6 +4,7 @@ use super::core::{Resolver, Use, UseKind};
 use super::symbols::{BindingKind, ItemInfo, ScopeId, ScopeKind};
 use super::util::{qualify, stmt_span};
 use crate::ast::{Expr, FunctionDef, InterfaceDef, InterfaceMember, Stmt, VarDef};
+use crate::lexer::Span;
 use std::collections::{HashMap, HashSet};
 
 impl Resolver {
@@ -32,10 +33,15 @@ impl Resolver {
                 self.warn_missing_type(file, b.span, &b.name);
             }
             // Same-statement repeats (`var d, d`) warn directly; repeats
-            // of an earlier statement warn via the scope check.
+            // of an earlier statement warn via the scope check. At
+            // package level a repeat is the reference's conflict error
+            // instead of the duplicate-variable warning.
             if !from_for_init {
-                if seen_here.insert(b.name.clone()) {
-                    self.check_dup_var(file, target, &b.name, b.span, v.span);
+                let at_package = self.scopes[target.0].kind == ScopeKind::Package;
+                if at_package {
+                    self.check_conflict_var(file, target, &b.name, b.span);
+                } else if seen_here.insert(b.name.clone()) {
+                    self.check_dup_var(file, target, &b.name, b.span, b.span);
                 } else {
                     self.warn_duplicate_variable(file, b.span);
                 }
@@ -45,7 +51,7 @@ impl Resolver {
             } else {
                 BindingKind::Var
             };
-            self.bind(target, &b.name, kind, v.span);
+            self.bind(target, &b.name, kind, b.span);
             self.record_decl(file, target, &b.name, b.ty.as_ref());
             if self.scopes[scope.0].kind == ScopeKind::Package
                 && let Some(pkg) = self.scopes[scope.0].package.clone()
@@ -74,7 +80,22 @@ impl Resolver {
         if let Some(name) = &f.name {
             let target = self.hoist_scope(scope);
             self.check_dup_function(file, target, f);
-            self.bind(target, name, BindingKind::Function, f.span);
+            // Collisions with non-function definitions (class/var/…)
+            // at package/class level are the reference's duplicate
+            // function error; function-vs-function stays with the
+            // accessor-aware check above.
+            if matches!(
+                self.scopes[target.0].kind,
+                ScopeKind::Package | ScopeKind::Class
+            ) {
+                self.check_dup_function_def(file, target, f);
+            }
+            self.bind(
+                target,
+                name,
+                BindingKind::Function,
+                f.name_span.unwrap_or(f.span),
+            );
         }
         self.collect_def_namespaces(file, scope, &f.attrs, f.span);
         if self.scopes[scope.0].kind == ScopeKind::Package
@@ -117,7 +138,13 @@ impl Resolver {
     /// Interface declarations and member signatures.
     fn collect_interface(&mut self, file: usize, scope: ScopeId, i: &InterfaceDef) {
         let target = self.hoist_scope(scope);
-        self.bind(target, &i.name, BindingKind::Interface, i.span);
+        self.check_dup_interface(file, target, &i.name, i.name_span.unwrap_or(i.span));
+        self.bind(
+            target,
+            &i.name,
+            BindingKind::Interface,
+            i.name_span.unwrap_or(i.span),
+        );
         self.collect_def_namespaces(file, scope, &i.attrs, i.span);
         let mut info = ItemInfo {
             fqname: qualify(self.scopes[scope.0].package.as_deref(), &i.name),
@@ -175,10 +202,13 @@ impl Resolver {
         scope: ScopeId,
         stmt: &Stmt,
         name: &str,
+        name_span: Option<Span>,
         value: Option<&Expr>,
     ) {
         let target = self.hoist_scope(scope);
-        self.bind(target, name, BindingKind::Namespace, stmt_span(stmt));
+        let name_span = name_span.unwrap_or_else(|| stmt_span(stmt));
+        self.check_dup_namespace_def(file, target, name, name_span);
+        self.bind(target, name, BindingKind::Namespace, name_span);
         if let Some(pkg) = self.scopes[scope.0].package.clone()
             && let Some(symbols) = self.packages.get_mut(&pkg)
         {
@@ -201,6 +231,10 @@ impl Resolver {
         }
     }
 
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one match arm per statement shape mirroring the reference AST walk"
+    )]
     pub(crate) fn collect_stmt(&mut self, file: usize, scope: ScopeId, stmt: &Stmt) {
         match stmt {
             Stmt::Block(stmts) => self.collect_block(file, scope, stmts),
@@ -296,8 +330,13 @@ impl Resolver {
                 let with_scope = self.push_scope(ScopeKind::With, scope, None);
                 self.collect_stmt(file, with_scope, body);
             }
-            Stmt::NamespaceDef { name, value, .. } => {
-                self.collect_namespace(file, scope, stmt, name, value.as_ref());
+            Stmt::NamespaceDef {
+                name,
+                name_span,
+                value,
+                ..
+            } => {
+                self.collect_namespace(file, scope, stmt, name, *name_span, value.as_ref());
             }
         }
     }

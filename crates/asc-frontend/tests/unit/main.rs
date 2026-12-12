@@ -21,6 +21,7 @@ mod recovery_cascades;
 mod semantics_calls;
 mod semantics_checks;
 mod semantics_deps;
+mod semantics_dup;
 mod semantics_resolve;
 mod semantics_undef;
 mod semantics_validate;
