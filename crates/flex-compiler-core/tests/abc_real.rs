@@ -122,6 +122,7 @@ fn samples_emit_ruffle_clean_abc_through_adapters() {
     // no source), and resolution policy is not what this test measures.
     let asc = AscAdapter::new();
     let mxml = MxmlAdapter::new();
+    let mut symbols = SymbolTable::default();
     let mut ok = 0;
     let mut script_fallbacks = Vec::new();
     for path in &entries {
@@ -174,20 +175,20 @@ fn samples_emit_ruffle_clean_abc_through_adapters() {
         // test validates the ABC path over the extracted `<Script>` block —
         // the same content `abc`'s corpus test emits — and records the
         // fallback explicitly instead of failing the sweep.
-        if is_mxml && adapter.generate(&source, &mut unit).is_err() {
+        if is_mxml && adapter.generate(&source, &mut unit, &mut symbols).is_err() {
             let script = extract_mxml_script(&text).unwrap_or_else(|| {
                 panic!("{} has no Script block to fall back to", path.display())
             });
             let script_source =
                 flex_compiler_core::Source::inline(name, flex_compiler_core::mime::AS, script);
-            asc.generate(&script_source, &mut unit)
+            asc.generate(&script_source, &mut unit, &mut symbols)
                 .unwrap_or_else(|err| panic!("script fallback {}: {err}", path.display()));
             script_fallbacks.push(name.to_string());
         } else if is_mxml {
             // `generate` already ran above; nothing to redo.
         } else {
             adapter
-                .generate(&source, &mut unit)
+                .generate(&source, &mut unit, &mut symbols)
                 .unwrap_or_else(|err| panic!("generate {}: {err}", path.display()));
         }
         let bytes = unit.bytes.as_ref().expect("ABC bytes");

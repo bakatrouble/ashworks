@@ -333,7 +333,7 @@ impl<'a> Driver<'a> {
             Stage::Analyze2 => compiler.analyze(source, 2, unit, symbols),
             Stage::Analyze3 => compiler.analyze(source, 3, unit, symbols),
             Stage::Analyze4 => compiler.analyze(source, 4, unit, symbols),
-            Stage::Generate => compiler.generate(source, unit),
+            Stage::Generate => compiler.generate(source, unit, symbols),
             Stage::Postprocess => compiler.postprocess(source, unit),
             // Driver-side steps need no sub-compiler call.
             Stage::ResolveInheritance

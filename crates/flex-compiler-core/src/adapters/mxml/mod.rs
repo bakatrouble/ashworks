@@ -225,7 +225,12 @@ impl SubCompiler for MxmlAdapter {
         Ok(())
     }
 
-    fn generate(&self, source: &Source, unit: &mut CompilationUnit) -> Result<(), CompileError> {
+    fn generate(
+        &self,
+        source: &Source,
+        unit: &mut CompilationUnit,
+        symbols: &mut crate::SymbolTable,
+    ) -> Result<(), CompileError> {
         let text = source
             .load_text()
             .map_err(|message| fail(source, Stage::Generate, message))?;
@@ -326,7 +331,12 @@ impl SubCompiler for MxmlAdapter {
         // embedded script bodies): drops stale wildcard specs, keeps the
         // existing explicit hints, adds exactly the referenced QNames.
         unit.retain_dependencies(|dep| !crate::resolve::is_wildcard_spec(dep));
-        for dep in asc_dependency_qnames(&program, &source.name, None) {
+        // Catalog-backed (like the ASC analyze harvest): bare names in
+        // the generated document resolve against the SWC/sibling symbol
+        // table instead of junk-resolving through the first implicit
+        // wildcard import (`flash.accessibility.*`).
+        let catalog = crate::resolve::SymbolCatalog::new(symbols);
+        for dep in asc_dependency_qnames(&program, &source.name, Some(&catalog)) {
             unit.add_dependency_kinded(dep.qname, dep.kind.code());
         }
         finish_generate_with(

@@ -30,9 +30,8 @@ pub fn java_string_hash(s: &str) -> i32 {
     h
 }
 
-fn spread(hash: i32) -> u32 {
-    let h = hash.cast_unsigned();
-    h ^ (h >> 16)
+fn spread(hash: u32) -> u32 {
+    hash ^ (hash >> 16)
 }
 
 /// `HashMap` table capacity for a set of `size` entries (start 16, double
@@ -50,11 +49,45 @@ pub fn hashset_capacity(size: usize) -> usize {
 /// `universe_size` entries. Stable: equal buckets keep the caller's order.
 #[must_use]
 pub fn hashset_order(ids: Vec<String>, universe_size: usize) -> Vec<String> {
+    order_with(ids, universe_size, |id| {
+        spread(java_string_hash(id).cast_unsigned())
+    })
+}
+
+/// `flex2.compiler.util.QName.hashCode()`: `namespaceURI.hashCode() ^
+/// localPart.hashCode()` (bare `Name` hashes as its local part). The
+/// ASC category sets `CULinkable` drains (`expressions`, `namespaces`,
+/// `types`) are `Set<Name>`, so their iteration order is this hash's
+/// bucket walk, not the `String` walk above.
+#[must_use]
+pub fn qname_hash(id: &str) -> u32 {
+    match id.rfind(':') {
+        Some(index) if index > 0 => {
+            java_string_hash(&id[..index]).cast_unsigned()
+                ^ java_string_hash(&id[index + 1..]).cast_unsigned()
+        }
+        Some(index) => java_string_hash(&id[index + 1..]).cast_unsigned(),
+        None => java_string_hash(id).cast_unsigned(),
+    }
+}
+
+/// [`hashset_order`] under [`qname_hash`] bucket keys (category-set
+/// iteration; see [`qname_hash`]).
+#[must_use]
+pub fn hashset_order_qname(ids: Vec<String>, universe_size: usize) -> Vec<String> {
+    order_with(ids, universe_size, |id| spread(qname_hash(id)))
+}
+
+fn order_with(
+    ids: Vec<String>,
+    universe_size: usize,
+    bucket_of: impl Fn(&str) -> u32,
+) -> Vec<String> {
     let cap = hashset_capacity(universe_size.max(ids.len()));
     let mask = u32::try_from(cap - 1).unwrap_or(u32::MAX);
     let mut keyed: Vec<(u32, String)> = ids
         .into_iter()
-        .map(|id| ((spread(java_string_hash(&id)) & mask), id))
+        .map(|id| ((bucket_of(&id) & mask), id))
         .collect();
     keyed.sort_by_key(|(bucket, _)| *bucket);
     keyed.into_iter().map(|(_, id)| id).collect()

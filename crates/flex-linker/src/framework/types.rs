@@ -184,8 +184,13 @@ pub(crate) fn script_edges(ctx: &SwcContext, def: &str) -> Option<ScriptEdges> {
             if !prereqs.contains(id) {
                 prereqs.push(id.clone());
             }
-        } else if !deps.contains(id) {
-            deps.push(id.clone());
+        } else {
+            if !deps.contains(id) {
+                deps.push(id.clone());
+            }
+            // Per-category membership (an id listed under both `s` and
+            // `e` lives in both ASC sets; `CULinkable` inserts it via
+            // the expressions set first) — dedup only within a category.
             let group = &mut grouped[group_of(ty.as_deref())];
             if !group.contains(id) {
                 group.push(id.clone());
@@ -201,7 +206,7 @@ pub(crate) fn script_edges(ctx: &SwcContext, def: &str) -> Option<ScriptEdges> {
     let mut deps_insertion: Vec<String> = Vec::with_capacity(deps.len());
     for group in grouped {
         let n = group.len();
-        deps_insertion.extend(crate::link_report::hashset_order(group, n));
+        deps_insertion.extend(crate::link_report::hashset_order_qname(group, n));
     }
     Some(ScriptEdges {
         prereqs,

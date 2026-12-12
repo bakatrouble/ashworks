@@ -228,7 +228,12 @@ impl SubCompiler for FxgAdapter {
         Ok(())
     }
 
-    fn generate(&self, source: &Source, unit: &mut CompilationUnit) -> Result<(), CompileError> {
+    fn generate(
+        &self,
+        source: &Source,
+        unit: &mut CompilationUnit,
+        _symbols: &mut crate::SymbolTable,
+    ) -> Result<(), CompileError> {
         let (package, class) = self.class_for(source);
         let package_decl = if package.is_empty() {
             String::new()

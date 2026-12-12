@@ -209,7 +209,21 @@ impl Resolver {
                 break;
             }
         }
-        // 2. Wildcards, innermost first.
+        // 2. Wildcards, innermost first — candidates verified against
+        // the local package table or the catalog across *every*
+        // wildcard first, so a name lands in the package that actually
+        // defines it instead of the first implicit wildcard whose
+        // external prefix auto-accepts the candidate
+        // (`flash.accessibility.*` heads the MXML implicit imports, so
+        // bare `Binding`/`CSSCondition` junk-resolved there). The
+        // unverified external-prefix fallback below keeps catalog-less
+        // harvests resolving as before.
+        for pkg in &wildcards {
+            let candidate = format!("{pkg}.{name}");
+            if self.qualified_definition(&candidate, catalog) {
+                return Some(candidate);
+            }
+        }
         for pkg in &wildcards {
             let candidate = format!("{pkg}.{name}");
             if self.candidate_known(&candidate, catalog) {

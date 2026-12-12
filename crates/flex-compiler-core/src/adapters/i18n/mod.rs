@@ -293,7 +293,12 @@ impl SubCompiler for I18nAdapter {
         Ok(())
     }
 
-    fn generate(&self, source: &Source, unit: &mut CompilationUnit) -> Result<(), CompileError> {
+    fn generate(
+        &self,
+        source: &Source,
+        unit: &mut CompilationUnit,
+        _symbols: &mut crate::SymbolTable,
+    ) -> Result<(), CompileError> {
         let text = source
             .load_text()
             .map_err(|message| fail(source, Stage::Generate, message))?;

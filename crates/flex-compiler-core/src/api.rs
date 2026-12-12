@@ -99,7 +99,12 @@ pub trait SubCompiler {
         unit: &mut CompilationUnit,
         symbols: &mut SymbolTable,
     ) -> Result<(), CompileError>;
-    fn generate(&self, source: &Source, unit: &mut CompilationUnit) -> Result<(), CompileError>;
+    fn generate(
+        &self,
+        source: &Source,
+        unit: &mut CompilationUnit,
+        symbols: &mut SymbolTable,
+    ) -> Result<(), CompileError>;
     fn postprocess(&self, source: &Source, unit: &mut CompilationUnit) -> Result<(), CompileError>;
 }
 
