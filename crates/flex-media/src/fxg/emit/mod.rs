@@ -53,14 +53,15 @@ pub enum FxgPiece {
     Bitmap(usize),
 }
 
-/// A decoded `BitmapFill` image: the `DefineBitsLossless2` body (ARGB,
-/// premultiplied, `transcode_png` layout). Bitmap fills reference it by its
-/// index in the owning sprite's `bitmaps` (a slot the linker remaps).
+/// A decoded `BitmapFill` image: the `DefineBitsLossless2` body
+/// (premultiplied ARGB rows, zlib-wrapped at level 9 like the Java tag
+/// encoder's `markComp()`). Bitmap fills reference it by its index in
+/// the owning sprite's `bitmaps` (a slot the linker remaps).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FxgBitmap {
     pub width: u16,
     pub height: u16,
-    pub argb: Vec<u8>,
+    pub data: Vec<u8>,
 }
 
 /// Owned SWF-side sprite build for one graphic/definition.
