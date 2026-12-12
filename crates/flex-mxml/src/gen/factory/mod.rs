@@ -18,6 +18,7 @@ use super::{Codegen, GenError, PendingBinding};
 
 mod attrs;
 mod content;
+mod vector;
 
 impl Codegen<'_> {
     /// Short type name for `TagN` numbering (`Button`, `Array`, `Object`).
@@ -45,6 +46,9 @@ impl Codegen<'_> {
         children: &[Node],
         id: Option<String>,
     ) -> Result<String, GenError> {
+        if tag.local == "Vector" {
+            return self.support_vector(tag, attributes, children, id);
+        }
         // `ComponentBuilder.qualifiedAttribute` (MXML 4): attributes
         // qualified in a namespace that is neither the language nor the
         // component node's own namespace are private annotations and are
@@ -182,6 +186,11 @@ impl Codegen<'_> {
             lines.push(format!("temp.{prop} = {expr};"));
         }
         for attr in events {
+            // Empty handlers warn (checked in flex-compiler-core) and are
+            // not wired, matching ASC's behavior.
+            if attr.value.trim().is_empty() {
+                continue;
+            }
             let method = match member {
                 Some(id) => format!("__{id}_{}", attr.name),
                 None => {

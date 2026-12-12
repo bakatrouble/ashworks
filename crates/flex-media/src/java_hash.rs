@@ -126,7 +126,6 @@ pub fn class_embed_css_name_from_hashes(symbol: &str, resolved_hash: i32) -> Str
 /// against the blessed `SymbolClass` orders (see tests).
 #[must_use]
 pub fn hashmap_iteration_order(keys: &[String]) -> Vec<usize> {
-    const LOAD: f32 = 0.75;
     fn spread(h: i32) -> u32 {
         let h = h.cast_unsigned();
         h ^ (h >> 16)
@@ -134,7 +133,7 @@ pub fn hashmap_iteration_order(keys: &[String]) -> Vec<usize> {
     let mut cap: usize = 16;
     let mut table: Vec<Vec<usize>> = vec![Vec::new(); cap];
     let mut len = 0usize;
-    let mut threshold = (cap as f32 * LOAD) as usize;
+    let mut threshold = cap * 3 / 4;
     for (i, k) in keys.iter().enumerate() {
         if len >= threshold {
             let new_cap = cap * 2;
@@ -164,7 +163,7 @@ pub fn hashmap_iteration_order(keys: &[String]) -> Vec<usize> {
             }
             table = new_table;
             cap = new_cap;
-            threshold = (cap as f32 * LOAD) as usize;
+            threshold = cap * 3 / 4;
         }
         let h = spread(java_string_hash(k));
         table[(h as usize) & (cap - 1)].push(i);

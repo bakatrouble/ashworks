@@ -47,9 +47,10 @@ pub struct LoaderData {
 /// getters are `this.`-qualified (the hermetic generated-unit tests run
 /// with an empty symbol table, so the base-class members from
 /// `FlexModuleFactory`/`SystemManager` cannot resolve — same implicit
-/// receiver the reference uses), and the `frames` map only carries
-/// `-frames.frame` entries (root-frame labels are linker layout, owned
-/// by `flex-linker`).
+/// receiver the reference uses), and no `ISWFContext` import/implements
+/// (the interface cannot resolve hermetically; `callInContext` is still
+/// emitted). The `frames` map only carries `-frames.frame` entries
+/// (root-frame labels are linker layout, owned by `flex-linker`).
 #[must_use]
 pub fn emit_loader(data: &LoaderData) -> String {
     let base = data.kind.base();
@@ -76,14 +77,12 @@ pub fn emit_loader(data: &LoaderData) -> String {
     out.push_str("\n[ExcludeClass]\n");
     let _ = writeln!(out, "public class {}", data.class_name);
     let _ = writeln!(out, "    extends {base}");
-    // NOTE: no `ISWFContext` (see module docs); `callInContext` below is
-    // emitted anyway, mirroring the reference body.
     out.push_str("    implements IFlexModuleFactory\n");
     out.push_str("{\n");
     let _ = writeln!(out, "    public function {}()", data.class_name);
     out.push_str("    {\n");
     if let Some(version) = &data.compatibility_version {
-        let _ = write!(
+        let _ = writeln!(
             out,
             "        FlexVersion.compatibilityVersionString = \"{version}\";"
         );
@@ -103,7 +102,7 @@ pub fn emit_loader(data: &LoaderData) -> String {
     out.push_str("    {\n");
     out.push_str("        if (params.length > 0 && !(params[0] is String))\n");
     out.push_str("            return super.create.apply(this, params);\n\n");
-    let _ = write!(
+    let _ = writeln!(
         out,
         "        var mainClassName:String = params.length == 0 ? \"{}\" : String(params[0]);",
         data.main_class
@@ -132,13 +131,13 @@ fn emit_loader_info(data: &LoaderData, out: &mut String) {
     out.push_str("        if (!_info)\n");
     out.push_str("        {\n");
     out.push_str("            _info = {\n");
-    let _ = write!(
+    let _ = writeln!(
         out,
         "            compiledLocales: [ {} ],",
         quoted_list(&data.locales)
     );
     if !data.resource_bundles.is_empty() {
-        let _ = write!(
+        let _ = writeln!(
             out,
             "            compiledResourceBundleNames: [ {} ],",
             quoted_list(&data.resource_bundles)
@@ -147,7 +146,7 @@ fn emit_loader_info(data: &LoaderData, out: &mut String) {
     out.push_str("            currentDomain: ApplicationDomain.currentDomain,\n");
     let _ = writeln!(out, "            mainClassName: \"{}\",", data.main_class);
     if !data.mixins.is_empty() {
-        let _ = write!(
+        let _ = writeln!(
             out,
             "            mixins: [ {} ],",
             quoted_list(&data.mixins)
@@ -202,7 +201,8 @@ fn security_wrappers() -> String {
         );
         out.push_str("     *  plus all the SWFs assocatiated with RSLs preLoaded by this IFlexModuleFactory.\n");
         out.push_str("     *\n     */\n");
-        let _ = write!(
+        let prop = format!("{method}InRSL");
+        let _ = writeln!(
             out,
             "    override public function {method}(... domains):void"
         );
@@ -210,11 +210,13 @@ fn security_wrappers() -> String {
         let _ = writeln!(out, "        Security.{method}.apply(null, domains);\n");
         out.push_str("        for (var loaderInfo:Object in _preloadedRSLs)\n");
         out.push_str("        {\n");
-        out.push_str(
-            "            if (loaderInfo.content && (\"allowDomainInRSL\" in loaderInfo.content))\n",
+        let _ = writeln!(
+            out,
+            "            if (loaderInfo.content && (\"{prop}\" in loaderInfo.content))"
         );
-        out.push_str(
-            "                loaderInfo.content[\"allowDomainInRSL\"].apply(null, domains);\n",
+        let _ = writeln!(
+            out,
+            "                loaderInfo.content[\"{prop}\"].apply(null, domains);"
         );
         out.push_str("        }\n\n");
         let cap = if method == "allowDomain" {

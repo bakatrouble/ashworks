@@ -92,6 +92,105 @@ pub fn merge_superclass_maps<S: BuildHasher>(
     }
 }
 
+/// Class-level metadata values from one `library.swf` image: dotted class
+/// → metadata item value, for traits carrying `metadata_name` on their
+/// script trait. `key` selects a named item (`implementation="…"`); `None`
+/// takes the first positional (unnamed) item. First entry wins.
+#[must_use]
+pub fn class_metadata_map_from_library_swf(
+    swf_bytes: &[u8],
+    metadata_name: &str,
+    key: Option<&str>,
+) -> HashMap<String, String> {
+    let mut map = HashMap::new();
+    let Ok(dec) = flex_swf::limits::decompress_swf_checked(swf_bytes) else {
+        return map;
+    };
+    let Ok(movie) = swf::parse_swf(&dec) else {
+        return map;
+    };
+    let pool_str = |pool: &swf::avm2::types::ConstantPool,
+                    index: swf::avm2::types::Index<String>|
+     -> Option<String> {
+        if index.0 == 0 {
+            return None;
+        }
+        let raw = pool.strings.get(usize::try_from(index.0).ok()? - 1)?;
+        Some(String::from_utf8_lossy(raw).into_owned())
+    };
+    for tag in &movie.tags {
+        let data: &[u8] = match tag {
+            swf::Tag::DoAbc2(body) => body.data,
+            swf::Tag::DoAbc(bytes) => bytes,
+            _ => continue,
+        };
+        let Ok(abc) = flex_swf::limits::read_abc_checked(data) else {
+            continue;
+        };
+        let pool = &abc.constant_pool;
+        for script in &abc.scripts {
+            for trait_ref in &script.traits {
+                let Some(class) = dotted_multiname(pool, trait_ref.name) else {
+                    continue;
+                };
+                for index in &trait_ref.metadata {
+                    let Some(entry) = abc.metadata.get(index.0 as usize) else {
+                        continue;
+                    };
+                    if pool_str(pool, entry.name).as_deref() != Some(metadata_name) {
+                        continue;
+                    }
+                    let value = match key {
+                        Some(want) => entry.items.iter().find_map(|item| {
+                            (pool_str(pool, item.key).as_deref() == Some(want))
+                                .then(|| pool_str(pool, item.value))
+                                .flatten()
+                        }),
+                        None => entry
+                            .items
+                            .iter()
+                            .find(|item| pool_str(pool, item.key).is_none_or(|k| k.is_empty()))
+                            .and_then(|item| pool_str(pool, item.value)),
+                    };
+                    if let Some(value) = value {
+                        map.entry(class.clone()).or_insert(value);
+                    }
+                }
+            }
+        }
+    }
+    map
+}
+
+/// [`class_metadata_map_from_library_swf`] over a `.swc` file path.
+pub fn class_metadata_map_from_swc(
+    path: &Path,
+    metadata_name: &str,
+    key: Option<&str>,
+) -> Result<HashMap<String, String>, ChainsError> {
+    let archive = crate::SwcArchive::open(path).map_err(|err| ChainsError::Io(err.to_string()))?;
+    let bytes = archive
+        .library_bytes(crate::LIBRARY_SWF)
+        .ok_or_else(|| ChainsError::Archive(format!("{}: no library.swf", path.display())))?;
+    Ok(class_metadata_map_from_library_swf(
+        bytes,
+        metadata_name,
+        key,
+    ))
+}
+
+/// `[AccessibilityClass(implementation="…")]` values by dotted class.
+#[must_use]
+pub fn accessibility_map_from_library_swf(swf_bytes: &[u8]) -> HashMap<String, String> {
+    class_metadata_map_from_library_swf(swf_bytes, "AccessibilityClass", Some("implementation"))
+}
+
+/// `[ResourceBundle("…")]` names by dotted class.
+#[must_use]
+pub fn resource_bundle_map_from_library_swf(swf_bytes: &[u8]) -> HashMap<String, String> {
+    class_metadata_map_from_library_swf(swf_bytes, "ResourceBundle", None)
+}
+
 /// Single hop: dotted super of a dotted class (`None` for unknown roots).
 #[must_use]
 pub fn dotted_super<S: BuildHasher>(
@@ -145,7 +244,7 @@ pub fn ancestor_chain<S: BuildHasher>(
 
 /// Resolve one Ruffle multiname index to dot-form (`None` for index 0,
 /// non-`QName` shapes and empty names).
-fn dotted_multiname(
+pub(crate) fn dotted_multiname(
     pool: &swf::avm2::types::ConstantPool,
     index: swf::avm2::types::Index<swf::avm2::types::Multiname>,
 ) -> Option<String> {

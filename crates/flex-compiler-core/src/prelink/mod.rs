@@ -29,6 +29,7 @@ use crate::{
 };
 
 mod batch;
+mod harvest;
 mod reach;
 mod styles;
 

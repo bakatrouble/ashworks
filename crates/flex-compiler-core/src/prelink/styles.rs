@@ -16,13 +16,14 @@ impl DependencyPreLink {
     ) -> Option<generated::StylesBody> {
         let swc = self.swc.as_ref()?;
         let manifest = reach::manifest(swc);
-        let roots = units
+        let roots: Vec<String> = units
             .iter()
-            .flat_map(|unit| unit.dependencies.iter().cloned());
-        let reachable = reach::reachable(swc, roots);
+            .flat_map(|unit| unit.dependencies.iter().cloned())
+            .collect();
+        let reachable = reach::reachable_with_skins(swc, roots);
         // Linked libraries' `defaults.css` only; identical sheets (the same
         // library reached twice) count once.
-        let mut sheets: Vec<String> = Vec::new();
+        let mut sheets: Vec<(String, String, Vec<String>)> = Vec::new();
         for location in swc.locations() {
             if !reach::swc_linked(swc, location, &reachable) {
                 continue;
@@ -34,8 +35,9 @@ impl DependencyPreLink {
                 continue;
             };
             let text = String::from_utf8_lossy(bytes).into_owned();
-            if !sheets.contains(&text) {
-                sheets.push(text);
+            if !sheets.iter().any(|(_, existing, _)| existing == &text) {
+                let entries = cached.archive.entries.keys().cloned().collect();
+                sheets.push((location.clone(), text, entries));
             }
         }
         Some(generated::styles_body(&generated::StyleBodyInput {

@@ -104,6 +104,87 @@ impl Codegen<'_> {
 }
 
 impl Codegen<'_> {
+    /// Watcher specs for the companion `_WatcherSetupUtil` unit when
+    /// every binding source is a plain dotted property path whose
+    /// change events are the document `[Bindable]` `propertyChange`
+    /// (`WatcherSetupUtil.vm` `writePropertyWatcher` shape), optionally
+    /// with one trailing `[index]` segment (`writeArrayElementWatcher`;
+    /// dot/bracket/paren-free index expressions only, matching the
+    /// context encoding): auto (component) member roots and XML roots
+    /// stay out, deeper segments need an `Object`-typed root (the
+    /// Model/Object stub declarations), and bare script roots need a
+    /// `[Bindable]` var. Anything else returns `None` and keeps the
+    /// skeleton util.
+    pub(crate) fn simple_watcher_chains(&self) -> Option<Vec<Vec<String>>> {
+        if self.bindings.is_empty() {
+            return None;
+        }
+        let mut chains = Vec::with_capacity(self.bindings.len());
+        for b in &self.bindings {
+            if b.explicit_setter {
+                return None;
+            }
+            let (path, index) = match b.source.rsplit_once('[') {
+                Some((path, rest)) => {
+                    let expr = rest.strip_suffix(']')?;
+                    let expr = expr.trim();
+                    if expr.is_empty()
+                        || expr.bytes().any(|c| {
+                            !(c.is_ascii_alphanumeric()
+                                || matches!(
+                                    c,
+                                    b'_' | b'$' | b' ' | b'%' | b'+' | b'-' | b'*' | b'/'
+                                ))
+                        })
+                    {
+                        return None;
+                    }
+                    (path, Some(expr.to_string()))
+                }
+                None => (b.source.as_str(), None),
+            };
+            let mut segs: Vec<String> = path.split('.').map(str::to_string).collect();
+            if segs.iter().any(|s| !super::scope::is_valid_identifier(s)) {
+                return None;
+            }
+            let root = &segs[0];
+            if self.xml_roots.contains(root) {
+                return None;
+            }
+            match self.members.get(root) {
+                Some(m) => {
+                    if m.auto || (segs.len() > 1 && m.ty != "Object") {
+                        return None;
+                    }
+                }
+                None => {
+                    if segs.len() > 1 || !self.script_has_bindable_var(root) {
+                        return None;
+                    }
+                }
+            }
+            if let Some(expr) = index {
+                segs.push(format!("[{expr}]"));
+            }
+            chains.push(segs);
+        }
+        Some(chains)
+    }
+
+    /// Whether a `<fx:Script>` body declares `[Bindable] var <name>`.
+    fn script_has_bindable_var(&self, name: &str) -> bool {
+        self.scripts.iter().any(|script| {
+            script.split(';').any(|stmt| {
+                stmt.contains("[Bindable")
+                    && stmt
+                        .split_whitespace()
+                        .collect::<Vec<_>>()
+                        .windows(2)
+                        .any(|w| w[0] == "var" && w[1].split(':').next() == Some(name))
+            })
+        })
+    }
+
     /// `<Class>_bindingExprs`: direct destination assignments, mirroring
     /// the reference's initial-execution function. Only emitted when
     /// `fx:Binding` tags exist (`hasBindingTags`); the reference skips

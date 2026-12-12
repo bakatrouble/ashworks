@@ -136,6 +136,10 @@ impl Diag {
 pub struct ClassInfo {
     pub interfaces: Vec<String>,
     pub methods: Vec<String>,
+    /// `[SkinPart]` members of this class including inherited ones
+    /// (driver-augmented with compiled-library parts; see
+    /// `skin_part::SkinPartExtension`).
+    pub skin_parts: Vec<crate::skin_part::SkinPart>,
 }
 
 impl ClassInfo {

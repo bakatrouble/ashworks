@@ -7,8 +7,8 @@ use super::namespaces::qualify_pkg;
 use super::{ImportScope, Result, ScriptRec, TRAIT_CLASS, TRAIT_FUNCTION, TraitRec, split_dotted};
 use crate::constant_pool::Multiname;
 use crate::op::{
-    OP_FINDPROPSTRICT, OP_GETPROPERTY, OP_GETSCOPEOBJECT, OP_INITPROPERTY, OP_NEWCLASS,
-    OP_POPSCOPE, OP_PUSHNULL, OP_PUSHSCOPE, OP_RETURNVOID,
+    OP_COERCE_A, OP_FINDPROPSTRICT, OP_GETPROPERTY, OP_GETSCOPEOBJECT, OP_INITPROPERTY,
+    OP_NEWCLASS, OP_POP, OP_POPSCOPE, OP_PUSHNULL, OP_PUSHSCOPE, OP_RETURNVALUE, OP_RETURNVOID,
 };
 use asc_frontend::ast as A;
 use std::collections::HashMap;
@@ -22,6 +22,7 @@ impl super::Emitter<'_> {
         items: &[A::Stmt],
         explicit: HashMap<String, String>,
         last_import_line: Option<u32>,
+        source_name: Option<String>,
     ) -> Result<()> {
         self.imports = ImportScope {
             package: uri.to_string(),
@@ -37,6 +38,10 @@ impl super::Emitter<'_> {
         // (and its members) is built before the script-init method, which
         // is reserved last. The region stack carries the package for
         // script-level debug names.
+        let _ = last_import_line;
+        if let Some(n) = source_name {
+            self.set_source_name(Some(n));
+        }
         self.regions.push(uri.to_string());
         self.script_slots.clear();
         self.cur_static = false;
@@ -46,9 +51,30 @@ impl super::Emitter<'_> {
         // positioned item flushes file/line before its dance ops.
         self.dbg_begin(&mut frame, 0, false);
         Self::prologue(&mut frame, true);
+        // Top-level expression statements run in the reference's
+        // statements phase (after class definitions): each stores its
+        // coerced value to the completion-value temp, which the script
+        // init returns (`definesCV`/`temp_cv_reg` in the reference
+        // program generator). Omitted `trace(...)` statements are
+        // dropped by the parser there, so they never count.
+        let defines_cv = items.iter().any(|s| {
+            matches!(s, A::Stmt::Expr(e) if !(self.omit_trace && super::statements::is_bare_trace_call(e)))
+        });
+        let cv_temp = if defines_cv { Some(frame.tmp()) } else { None };
         let mut next_slot: u32 = 1;
+        let mut deferred: Vec<&A::Expr> = Vec::new();
         for stmt in items {
-            self.emit_script_item(stmt, uri, script_idx, &mut frame, &mut next_slot)?;
+            match stmt {
+                A::Stmt::Expr(e) if self.omit_trace && super::statements::is_bare_trace_call(e) => {
+                }
+                A::Stmt::Expr(e) => deferred.push(e),
+                _ => self.emit_script_item(stmt, uri, script_idx, &mut frame, &mut next_slot)?,
+            }
+        }
+        for e in &deferred {
+            self.gen_value(&mut frame, e)?;
+            frame.op0(OP_COERCE_A, 0);
+            frame.setlocal(cv_temp.unwrap_or(0));
         }
         self.regions.pop();
         // Trailing flush = last import line (Flex evaluates the imports
@@ -74,7 +100,15 @@ impl super::Emitter<'_> {
         self.pool.intern_empty_residue();
 
         self.dbg_flush_final(&mut frame);
-        frame.op0(OP_RETURNVOID, 0);
+        if let Some(t) = cv_temp {
+            frame.getlocal(t);
+            frame.op0(OP_RETURNVALUE, -1);
+        } else {
+            while frame.cur_depth > 0 {
+                frame.op0(OP_POP, -1);
+            }
+            frame.op0(OP_RETURNVOID, 0);
+        }
         self.finish_frame(init, frame, 1)?;
         self.imports = ImportScope::default();
         Ok(())

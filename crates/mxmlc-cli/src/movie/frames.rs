@@ -1,11 +1,7 @@
-//! FlexMovie frame assembly: input checks, ABC merge, asset block and
-//! frame shells.
-//!
-//! Extracted from [`super::link::link_movie`] along phase seams so each
-//! file stays under the layout cap; behavior is unchanged. The staged
-//! assets and prepared pipeline stay owned by the caller
-//! ([`super::link::link_movie`]); these helpers only borrow them, so the
-//! emitted tags never outlive their source buffers.
+//! FlexMovie frame assembly (extracted from [`super::link::link_movie`]
+//! along phase seams): input checks, ABC merge, asset block, frame shells.
+//! Helpers only borrow the caller's staged assets, so emitted tags never
+//! outlive their source buffers.
 
 use std::collections::HashSet;
 
@@ -14,9 +10,7 @@ use crate::staging::FrameEntry;
 use super::frame_abcs::{FrameAbcs, frame_abcs, merge_extra_frames, unit_abc_name};
 
 /// Hard errors first (mirrors `link_with_framework`): a compiled unit
-/// redefining a linked framework def, then the `FlexMovie` unresolved
-/// loop (loader/app/frame classes seeded like `FlexMovie` frame classes —
-/// referenced but defined nowhere still fails below).
+/// redefining a linked framework def, then the `FlexMovie` unresolved loop.
 pub(crate) fn check_link_inputs(
     units: &[flex_linker::LinkUnit],
     framework: &[flex_linker::FrameworkScript],
@@ -274,6 +268,9 @@ pub(crate) fn prepare_asset_block<'a>(
             "frame1"
         },
     )?;
+    // Exports are name-keyed (`Frame.exportDefs`): staged-twice symbols export once.
+    let mut seen_exports: HashSet<String> = HashSet::new();
+    export_list.retain(|(_, name)| seen_exports.insert(name.clone()));
     // `bindings` is pushed once per asset in asset order, so slot ==
     // asset index lines up (same invariant as `link_flex_movie`).
     let dotted: Vec<String> = staged_assets
@@ -287,6 +284,9 @@ pub(crate) fn prepare_asset_block<'a>(
             class_name: dotted[slot].clone(),
         });
     }
+    // Staged-twice symbols bind once in `SymbolClass` too.
+    let mut seen_symbols: HashSet<(u16, String)> = HashSet::new();
+    asset_symbols.retain(|symbol| seen_symbols.insert((symbol.id, symbol.class_name.clone())));
     let asset_exports: Vec<flex_linker::movie::FlexExport> = export_list
         .into_iter()
         .map(|(id, name)| flex_linker::movie::FlexExport { id, name })

@@ -27,6 +27,12 @@ impl super::Emitter<'_> {
         reason = "one match arm per ExprKind; splitting would scatter the dispatch the reference keeps in a single switch"
     )]
     pub(super) fn gen_value(&mut self, fr: &mut Frame, e: &A::Expr) -> Result<()> {
+        // `omit-trace-statements`: the reference parser drops bare
+        // `trace(...)` calls in any position (verified in value
+        // position too), emitting no code for the call or its args.
+        if self.omit_trace && super::statements::is_bare_trace_call(e) {
+            return Ok(());
+        }
         match &e.kind {
             A::ExprKind::Null => fr.op0(OP_PUSHNULL, 1),
             A::ExprKind::Bool(true) => fr.op0(OP_PUSHTRUE, 1),
@@ -89,7 +95,23 @@ impl super::Emitter<'_> {
             A::ExprKind::Function(f) => self.gen_function_value(fr, f)?,
             A::ExprKind::Ident(name) => self.gen_ident_value(fr, name),
             A::ExprKind::This | A::ExprKind::Super => fr.getlocal(0),
-            A::ExprKind::Member { base, selector } => self.gen_member_load(fr, base, selector)?,
+            A::ExprKind::Member { base, selector } => {
+                // Fully-qualified class load (`mx.core.FlexVersion` in
+                // value position): getlex on the resolved QName.
+                if matches!(selector.kind, A::SelectorKind::Name(_))
+                    && let Some(dotted) = self.dotted_class_name(fr, e)
+                {
+                    let (ns_uri, short) = self.resolve_type_name(&dotted);
+                    let qn = if ns_uri.is_empty() {
+                        self.qname_public(&short)
+                    } else {
+                        self.pool.qname_name_first(&ns_uri, &short)
+                    };
+                    Self::emit_getlex(fr, qn);
+                } else {
+                    self.gen_member_load(fr, base, selector)?;
+                }
+            }
             A::ExprKind::Qualified(q) => self.gen_qualified_load(fr, q)?,
             A::ExprKind::Call { callee, args } => self.gen_call(fr, callee, args)?,
             A::ExprKind::New { callee, args } => self.gen_new(fr, callee, args)?,

@@ -50,7 +50,7 @@ pub fn emit_styles(data: &StylesData) -> String {
     }
     out.push_str("    public static function init(fbs:IFlexModuleFactory):void\n");
     out.push_str("    {\n");
-    out.push_str("        var styleManager:IStyleManager2 = IStyleManager2(fbs.getImplementation(\"mx.styles::IStyleManager2\"));\n");
+    out.push_str("        var styleManager:IStyleManager2 = fbs.getImplementation(\"mx.styles::IStyleManager2\") as IStyleManager2;\n");
     out.push_str("        var style:CSSStyleDeclaration;\n");
     for embed in &data.embeds {
         if embed.is_font {

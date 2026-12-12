@@ -4,8 +4,8 @@ use super::frame::Frame;
 use super::{Result, err};
 use crate::constant_pool::Multiname;
 use crate::op::{
-    OP_APPLYTYPE, OP_CONSTRUCTPROP, OP_FINDPROPSTRICT, OP_GETDESCENDANTS, OP_GETPROPERTY,
-    OP_GETSUPER, OP_POP,
+    OP_APPLYTYPE, OP_COERCE, OP_CONSTRUCTPROP, OP_FINDPROPSTRICT, OP_GETDESCENDANTS, OP_GETLEX,
+    OP_GETPROPERTY, OP_GETSUPER, OP_POP,
 };
 use asc_frontend::ast as A;
 
@@ -154,6 +154,78 @@ impl super::Emitter<'_> {
         }
     }
 
+    /// The qualifying namespace short name of `ns::name` when `ns` is a
+    /// known namespace (explicit import, same-file definition) not
+    /// shadowed by a local/captured binding; `None` otherwise (the
+    /// public-name fallbacks keep their shapes).
+    pub(super) fn bare_ns_qualifier(&self, fr: &Frame, q: &A::Qualified) -> Option<String> {
+        if q.computed.is_some() || q.name.is_none() {
+            return None;
+        }
+        let x = q.qualifier.as_ref()?;
+        let A::ExprKind::Ident(name) = &x.kind else {
+            return None;
+        };
+        if fr.locals.contains_key(name)
+            || fr.act_slot_map.contains_key(name)
+            || self.captured_var(name).is_some()
+        {
+            return None;
+        }
+        if self.imports.explicit.contains_key(name)
+            || self.namespace_values.contains_key(name)
+            || self.user_namespaces.contains(name)
+        {
+            Some(name.clone())
+        } else {
+            None
+        }
+    }
+
+    /// Multiname for loading a namespace variable by short name
+    /// (explicit-import resolution, else the current package).
+    fn ns_qualifier_mn(&mut self, name: &str) -> u32 {
+        if let Some(dotted) = self.imports.explicit.get(name).cloned() {
+            let (pkg, short) = self.resolve_type_name(&dotted);
+            if pkg.is_empty() {
+                self.qname_public(&short)
+            } else if self.ns_var_kind_namespace {
+                let n = self.pool.string(&short);
+                let s = self.pool.string(&pkg);
+                let ns = self.pool.namespace(crate::constant_pool::C_NAMESPACE, s);
+                self.pool.multiname(Multiname::QName { ns, name: n })
+            } else {
+                self.pool.qname_name_first(&pkg, &short)
+            }
+        } else {
+            let pkg = self.imports.package.clone();
+            if pkg.is_empty() {
+                self.qname_public(name)
+            } else {
+                self.pool.qname_name_first(&pkg, name)
+            }
+        }
+    }
+
+    /// Push a namespace value for an `ns::name` access: `getlex <ns>`
+    /// coerced to `Namespace` (the reference qualified-access prefix).
+    pub(super) fn emit_ns_value(&mut self, fr: &mut Frame, name: &str) {
+        let mn = self.ns_qualifier_mn(name);
+        fr.op1(OP_GETLEX, mn, 1);
+        let ns_ty = self.qname_public("Namespace");
+        fr.op1(OP_COERCE, ns_ty, 0);
+    }
+
+    /// `RTQName`/`RTQNameA` multiname for a plain `ns::name` access.
+    pub(super) fn rtq_name_mn(&mut self, q: &A::Qualified) -> u32 {
+        let n = self.pool.string(q.name.as_deref().unwrap_or("*"));
+        self.pool.multiname(if q.is_attr {
+            Multiname::RTQNameA { name: n }
+        } else {
+            Multiname::RTQName { name: n }
+        })
+    }
+
     pub(super) fn gen_qualified_member(
         &mut self,
         fr: &mut Frame,
@@ -185,6 +257,12 @@ impl super::Emitter<'_> {
                 });
                 fr.op1(OP_GETPROPERTY, mn, -1);
             }
+        } else if let Some(qual) = self.bare_ns_qualifier(fr, q) {
+            // `obj.ns::name`: base, namespace value, `RTQName` load.
+            self.gen_value(fr, base)?;
+            self.emit_ns_value(fr, &qual);
+            let rtq = self.rtq_name_mn(q);
+            fr.op1(OP_GETPROPERTY, rtq, -1);
         } else if let Some(k) = &q.computed {
             // `@[e]` / `ns::[e]`: late-name shapes over the public set.
             self.gen_value(fr, base)?;
@@ -221,6 +299,17 @@ impl super::Emitter<'_> {
             && let Some(mn) = self.scope_set_mn(name, q.is_attr)
         {
             Self::emit_getlex(fr, mn);
+            return Ok(());
+        }
+        // Bare `ns::x` with a known namespace: namespace value, holder
+        // search (`findpropstrict RTQName`), namespace value again, then
+        // the `RTQName` load off the holder.
+        if let Some(qual) = self.bare_ns_qualifier(fr, q) {
+            self.emit_ns_value(fr, &qual);
+            let rtq = self.rtq_name_mn(q);
+            fr.op1(OP_FINDPROPSTRICT, rtq, 0); // pops the namespace, pushes the holder
+            self.emit_ns_value(fr, &qual);
+            fr.op1(OP_GETPROPERTY, rtq, -1);
             return Ok(());
         }
         // Bare `ns::x` in value position: static-unknown qualifiers fall back

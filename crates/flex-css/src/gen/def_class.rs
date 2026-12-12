@@ -4,7 +4,7 @@ use crate::model::StyleSheet;
 
 use super::CodegenOptions;
 use super::defs::build_style_defs;
-use super::embeds::{collect_embeds, collect_imports, font_face_embeds};
+use super::embeds::{collect_embeds, collect_embeds_from_sheet, collect_imports, font_face_embeds};
 use super::emit::{EmitOutput, Emitter, emit_at_embeds, emit_selector_ancestor};
 use super::ir::{AdvancedDeclIr, StyleDefIr};
 
@@ -21,7 +21,13 @@ pub fn emit_style_def_class(
 ) -> EmitOutput {
     let defs = build_style_defs(sheet, opts.advanced);
     let imports = collect_imports(&defs);
-    let mut embeds = collect_embeds(&defs);
+    // Resolved embeds render as var names in props, so collect from the
+    // sheet values; unresolved embeds (none resolved) fall back to the
+    // defs scan.
+    let mut embeds = collect_embeds_from_sheet(sheet);
+    if embeds.is_empty() {
+        embeds = collect_embeds(&defs);
+    }
     embeds.extend(font_face_embeds(sheet));
 
     let mut em = Emitter::new();
@@ -49,10 +55,7 @@ pub fn emit_style_def_class(
     emit_at_embeds(&mut em, &embeds);
     em.line("    public static function init(fbs:IFlexModuleFactory):void");
     em.line("    {");
-    // Typed `IStyleManager2` would fail analysis on the interface's inherited
-    // members (`setStyleDeclaration`); the untyped local keeps the import as a
-    // cast dependency (`IStyleManager2(...)`) and checks dynamically.
-    em.line("        var styleManager:* = IStyleManager2(fbs.getImplementation(\"mx.styles::IStyleManager2\"));");
+    em.line("        var styleManager:IStyleManager2 = fbs.getImplementation(\"mx.styles::IStyleManager2\") as IStyleManager2;");
     em.line("");
     let allow_dup = opts.allow_duplicate_default_style_declarations;
     if opts.advanced {

@@ -84,3 +84,88 @@ pub(super) fn reachable(swc: &SwcLibpath, roots: impl Iterator<Item = String>) -
     }
     seen
 }
+
+/// `skinClass` targets by qualified component class, from the linked
+/// SWCs' `defaults.css` (`ClassReference` values on type selectors).
+/// The reference walker reaches skins through style declarations, so a
+/// component's skin (and everything it references, e.g. `Label` under
+/// `ButtonSkin`) joins the closure.
+fn skin_map(swc: &SwcLibpath) -> HashMap<String, Vec<String>> {
+    use flex_css::model::{CssValue, Rule};
+    let manifest = manifest(swc);
+    let resolve =
+        |uri: &str, name: &str| manifest.get(&(uri.to_string(), name.to_string())).cloned();
+    let mut map: HashMap<String, Vec<String>> = HashMap::new();
+    for location in swc.locations() {
+        let Some(cached) = swc.cache_location(location) else {
+            continue;
+        };
+        let Some(bytes) = cached.archive.entries.get("defaults.css") else {
+            continue;
+        };
+        let text = String::from_utf8_lossy(bytes).into_owned();
+        let mut sheet = flex_css::parse_stylesheet(&text);
+        flex_css::r#gen::qualify_sheet(&mut sheet, &resolve);
+        for rule in &sheet.rules {
+            let Rule::Style(style) = rule else { continue };
+            for decl in &style.declarations {
+                if flex_css::r#gen::dehyphenize(&decl.name) != "skinClass" {
+                    continue;
+                }
+                let CssValue::Function { name, args } = &decl.value else {
+                    continue;
+                };
+                if name != "ClassReference" {
+                    continue;
+                }
+                let Some(skin) = args.first().map(|a| a.trim().trim_matches('"').to_string())
+                else {
+                    continue;
+                };
+                if skin == "null" || skin.is_empty() {
+                    continue;
+                }
+                for selector in &style.selectors {
+                    let subject = selector
+                        .ast
+                        .parts
+                        .iter()
+                        .rev()
+                        .find(|part| part.type_name.is_some())
+                        .or_else(|| selector.ast.parts.last());
+                    if let Some(part) = subject
+                        && let Some(class) = &part.type_name
+                        && class.contains('.')
+                    {
+                        let entry = map.entry(class.clone()).or_default();
+                        if !entry.contains(&skin) {
+                            entry.push(skin.clone());
+                        }
+                    }
+                }
+            }
+        }
+    }
+    map
+}
+
+/// [`reachable`] seeded to a fixpoint through `skinClass` targets: a
+/// reached component pulls its skins, whose references pull more.
+pub(super) fn reachable_with_skins(swc: &SwcLibpath, roots: Vec<String>) -> HashSet<String> {
+    let skins = skin_map(swc);
+    let mut roots = roots;
+    let mut reached = reachable(swc, roots.iter().cloned());
+    loop {
+        let extra: Vec<String> = reached
+            .iter()
+            .flat_map(|class| skins.get(class).cloned().unwrap_or_default())
+            .filter(|skin| !reached.contains(skin))
+            .collect();
+        if extra.is_empty() {
+            break;
+        }
+        roots.extend(extra);
+        reached = reachable(swc, roots.iter().cloned());
+    }
+    reached
+}
