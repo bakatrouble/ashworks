@@ -5,13 +5,6 @@ use std::fmt::Write as _;
 use super::{ConfigError, FlexConfig, Source, Tracked};
 use serde::Deserialize;
 
-pub(crate) fn dump_bool(name: &str, tracked: &Tracked<bool>, comment: &str) -> String {
-    format!(
-        "      <!-- {}: {} -->\n      <{name}>{}</{name}>\n",
-        tracked.source, comment, tracked.value
-    )
-}
-
 /// Names from every `<keep-as3-metadata>` block in a config document
 /// (`<metadata name="…"/>` children; `cfgKeepAs3Metadata` unions
 /// them). Hand-scanned: the serde model above does not collect
@@ -178,92 +171,157 @@ impl std::fmt::Display for super::Source {
         }
     }
 }
-/// Dump impl (see `FlexConfig::dump_xml`).
+/// Dump impl (see `FlexConfig::dump_xml`): the reference
+/// `FileConfigurator.formatBuffer` shape over the full registered
+/// variable table ([`super::dump_template`]), with the tracked values
+/// this port models substituted in. Unmodeled variables keep their
+/// template (SDK-default) rendering.
 pub(crate) fn dump_xml(config: &FlexConfig) -> String {
     let c = &config.compiler;
-    let mut out = String::from("<?xml version=\"1.0\"?>\n<flex-config>\n");
-    let _ = write!(
-        out,
-        "   <!-- {} -->\n   <target-player>{}</target-player>\n",
-        config.target_player.source, config.target_player.value
-    );
-    let _ = write!(
-        out,
-        "   <!-- {} -->\n   <swf-version>{}</swf-version>\n",
-        config.swf_version.source, config.swf_version.value
-    );
+    let mut out = String::from(super::dump_template::DUMP_TEMPLATE);
+    replace_value(&mut out, "target-player", &config.target_player.value);
+    replace_value(&mut out, "swf-version", &config.swf_version.value);
     if let Some(output) = &config.output {
-        let _ = write!(
-            out,
-            "   <!-- {} -->\n   <output>{}</output>\n",
-            output.source, output.value
-        );
+        replace_value(&mut out, "output", &output.value);
+    } else {
+        collapse_output_usage(&mut out);
     }
-    out.push_str("   <compiler>\n");
-    for (name, value, comment) in [
-        (
-            "accessible",
-            &c.accessible,
-            "Turn on generation of accessible SWFs.",
-        ),
-        (
-            "advanced-telemetry",
-            &c.advanced_telemetry,
-            "Turn on advanced telemetry.",
-        ),
-        (
-            "strict",
-            &c.strict,
-            "Run the AS3 compiler in strict error checking mode.",
-        ),
-        (
-            "as3",
-            &c.as3,
-            "Use the ActionScript 3 class based object model.",
-        ),
-        (
-            "es",
-            &c.es,
-            "Use the ECMAScript edition 3 prototype based object model.",
-        ),
-        (
-            "optimize",
-            &c.optimize,
-            "Enable post-link SWF optimization.",
-        ),
-        (
-            "omit-trace-statements",
-            &c.omit_trace_statements,
-            "Enable trace statement omission.",
-        ),
-        ("debug", &c.debug, "Turn on generation of debuggable SWFs."),
-        (
-            "show-actionscript-warnings",
-            &c.show_actionscript_warnings,
-            "Detect legal but potentially incorrect code.",
-        ),
+    for (name, tracked) in [
+        ("accessible", &c.accessible),
+        ("as3", &c.as3),
+        ("debug", &c.debug),
+        ("es", &c.es),
         (
             "keep-generated-actionscript",
             &c.keep_generated_actionscript,
-            "Save the generated ActionScript source files.",
         ),
+        ("omit-trace-statements", &c.omit_trace_statements),
+        ("optimize", &c.optimize),
+        ("show-actionscript-warnings", &c.show_actionscript_warnings),
+        ("show-binding-warnings", &c.show_binding_warnings),
+        ("strict", &c.strict),
     ] {
-        out.push_str(&dump_bool(name, value, comment));
+        replace_value(&mut out, name, &tracked.value.to_string());
     }
-    let _ = write!(out, "      <!-- {} -->\n      <locale>\n", c.locale.source);
-    for element in &c.locale.value {
-        let _ = writeln!(out, "         <locale-element>{element}</locale-element>");
-    }
-    out.push_str("      </locale>\n");
-    let _ = write!(
-        out,
-        "      <!-- {} -->\n      <library-path>\n",
-        c.library_path.source
+    switch_bool(
+        &mut out,
+        "advanced-telemetry",
+        "compiler.advanced-telemetry",
+        6,
+        &c.advanced_telemetry,
     );
-    for element in &c.library_path.value {
-        let _ = writeln!(out, "         <path-element>{element}</path-element>");
-    }
-    out.push_str("      </library-path>\n");
-    out.push_str("   </compiler>\n</flex-config>\n");
+    switch_bool(&mut out, "warnings", "warnings", 3, &c.warnings);
+    replace_list(&mut out, "locale", "locale-element", &c.locale.value);
+    replace_list(
+        &mut out,
+        "library-path",
+        "path-element",
+        &c.library_path.value,
+    );
+    replace_keep_as3_metadata(&mut out, &c.keep_as3_metadata.value);
     out
+}
+
+/// Replace the text content of the first single-line `<name>…</name>`
+/// element (the template's rendered-value form for scalar variables).
+fn replace_value(out: &mut String, name: &str, value: &str) {
+    let open = format!("<{name}>");
+    let close = format!("</{name}>");
+    let Some(open_at) = out.find(&open) else {
+        return;
+    };
+    let inner_start = open_at + open.len();
+    let Some(close_rel) = out[inner_start..].find(&close) else {
+        return;
+    };
+    let inner_end = inner_start + close_rel;
+    if out[inner_start..inner_end].contains('<') {
+        return;
+    }
+    out.replace_range(inner_start..inner_end, value);
+}
+
+/// Bool variables whose template form is the usage comment (null in
+/// the SDK config): a file/CLI-set value renders the element form
+/// instead (Java `formatBuffer` values-present branch).
+fn switch_bool(
+    out: &mut String,
+    name: &str,
+    fullname: &str,
+    indent: usize,
+    tracked: &Tracked<bool>,
+) {
+    if tracked.source == Source::Defaults {
+        return;
+    }
+    let Some(block) = usage_block_range(out, fullname) else {
+        return;
+    };
+    let pad = " ".repeat(indent);
+    out.replace_range(block, &format!("{pad}<{name}>{}</{name}>\n", tracked.value));
+}
+
+/// Byte range of a `<!-- {fullname} usage: … -->` block (line start
+/// through the closing `-->\n`).
+fn usage_block_range(out: &str, fullname: &str) -> Option<std::ops::Range<usize>> {
+    let at = out.find(&format!("<!-- {fullname} usage:"))?;
+    let start = out[..at].rfind('\n').map_or(0, |nl| nl + 1);
+    let end = at + out[at..].find("-->\n")? + 4;
+    Some(start..end)
+}
+
+/// Unset `output` renders the usage form (the template was captured
+/// with `-output=output.swf` set).
+fn collapse_output_usage(out: &mut String) {
+    let Some(open_at) = out.find("<output>") else {
+        return;
+    };
+    let Some(close_rel) = out[open_at..].find("</output>\n") else {
+        return;
+    };
+    let end = open_at + close_rel + "</output>\n".len();
+    out.replace_range(
+        open_at..end,
+        "<!-- output usage:\n   <output>filename</output>\n   -->\n",
+    );
+}
+
+/// List variables (`locale`, `library-path`) under `<compiler>`: values
+/// render one child element each; an empty list renders the usage form
+/// (probed for `--locale=`).
+fn replace_list(out: &mut String, wrapper: &str, child: &str, values: &[String]) {
+    let open = format!("      <{wrapper}>\n");
+    let close = format!("      </{wrapper}>\n");
+    let (Some(open_at), Some(close_at)) = (out.find(&open), out.find(&close)) else {
+        return;
+    };
+    if values.is_empty() {
+        let usage = format!(
+            "      <!-- compiler.{wrapper} usage:\n      <{wrapper}>\n         <{child}>string</{child}>\n         <{child}>string</{child}>\n      </{wrapper}>\n      -->\n"
+        );
+        out.replace_range(open_at..close_at + close.len(), &usage);
+        return;
+    }
+    let mut inner = String::new();
+    for value in values {
+        let _ = writeln!(inner, "         <{child}>{value}</{child}>");
+    }
+    out.replace_range(open_at + open.len()..close_at, &inner);
+}
+
+/// `compiler.keep-as3-metadata` names (template renders the usage
+/// form; set values render one `<name>` child per name).
+fn replace_keep_as3_metadata(out: &mut String, values: &[String]) {
+    if values.is_empty() {
+        return;
+    }
+    let Some(block) = usage_block_range(out, "compiler.keep-as3-metadata") else {
+        return;
+    };
+    let mut rendered = String::from("      <keep-as3-metadata>\n");
+    for value in values {
+        let _ = writeln!(rendered, "         <name>{value}</name>");
+    }
+    rendered.push_str("      </keep-as3-metadata>\n");
+    out.replace_range(block, &rendered);
 }

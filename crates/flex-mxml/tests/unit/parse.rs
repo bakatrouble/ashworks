@@ -298,6 +298,54 @@ fn processing_instructions_are_collected_as_warnings() {
 }
 
 #[test]
+fn unclosed_style_reports_child_after_text() {
+    // `mu-mxml-style-open` shape: an element inside `<fx:Style>` (text-
+    // only leaf) is rejected naming the preceding character data, at
+    // the child element's position.
+    let err = parse(&format!(
+        "<s:Application {SPARK} {FX}><fx:Style>.a {{ color: red;\n<s:VGroup/></fx:Style></s:Application>"
+    ))
+    .unwrap_err();
+    assert_eq!(
+        err,
+        ParseError::UnexpectedElementAt {
+            qualified: "s:VGroup".to_string(),
+            parent: ".a { color: red;\n".to_string(),
+            line: 2,
+            col: 1,
+        }
+    );
+}
+
+#[test]
+fn prolog_only_document_reports_empty_token_at_eof() {
+    // `mu-mxml-prolog-only` shape: a lone XML declaration leaves the
+    // grammar at EOF — `Parse error: '' is not allowed to follow ''`
+    // positioned at the EOF (line 2, col 1 after the trailing newline).
+    let err = parse("<?xml version=\"1.0\"?>\n").unwrap_err();
+    assert_eq!(err, ParseError::EmptyDocument { line: 2, col: 1 });
+    assert_eq!(
+        err.to_string(),
+        "Parse error: '' is not allowed to follow ''."
+    );
+}
+
+#[test]
+fn tiny_inputs_report_premature_end_of_file() {
+    // Reference-probed boundary: inputs up to three bytes with no root
+    // element report premature EOF instead of the empty-token error.
+    for src in ["", " ", "\n\n", "   "] {
+        assert_eq!(
+            parse(src).unwrap_err(),
+            ParseError::PrematureEndOfFile,
+            "{src:?}"
+        );
+    }
+    let err = parse("    ").unwrap_err();
+    assert_eq!(err, ParseError::EmptyDocument { line: 1, col: 5 });
+}
+
+#[test]
 fn documents_without_processing_instructions_have_no_pi_warnings() {
     let doc = parse(&format!(
         "<s:Application {SPARK} {FX}><s:Button id=\"b\" label=\"x\"/></s:Application>"

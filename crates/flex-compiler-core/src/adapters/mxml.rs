@@ -264,8 +264,7 @@ impl SubCompiler for MxmlAdapter {
         }
         // The generated AS3 feeds the same ASC → ABC path: parse it and emit
         // real ABC (like `MxmlCompiler` delegating to `As3Compiler`).
-        let program = asc_frontend::parser::parse(&generated.code)
-            .map_err(|err| fail(source, Stage::Generate, err.to_string()))?;
+        let program = super::gen_errors::parse_generated(source, &text, &generated)?;
         // Binding signal for the PreLink watcher-setup unit: our MXML
         // emitter materializes `…WatcherSetupUtil` references (static
         // `_watcherSetupUtil` + `getDefinitionByName("…WatcherSetupUtil")`)
@@ -312,17 +311,11 @@ impl SubCompiler for MxmlAdapter {
 }
 
 /// Parse MXML with element-level recovery (`parse_all`): every sibling
-/// error is reported in reference order instead of bailing on the first.
-/// Blocks use the file-level `{path}: Error: {msg}` shape (positions ride
-/// the builder diagnostics, which own the type table); the exit code is
-/// the `Error:` count. One exception: the `quick-xml` prolog rejection
-/// has a known position a priori (content before the root is always line
-/// 1, column 1), so it renders the reference block exactly —
-/// `{path}(1): col: 1 Error: Content is not allowed in prolog.` plus the
-/// offending first line and caret — the same shape `drive.rs` uses for
-/// prolog failures that surface at the driver stage. Without this the
-/// adapter's file-level shape pre-empts the reference block (the
-/// `list-with-mxml-binding` e2e row proves it).
+/// error is reported in reference order; blocks use the file-level
+/// `{path}: Error: {msg}` shape unless the variant carries a position,
+/// which renders the reference block (prolog rejection at `1:1`, EOF
+/// shapes, mismatched ends — the `list-with-mxml-binding` e2e row proves
+/// the positioned shape must not be pre-empted by the file-level one).
 fn parse_all_mxml(source: &Source, text: &str) -> Result<flex_mxml::dom::Document, CompileError> {
     match flex_mxml::parser::parse_all(text) {
         Ok(doc) => Ok(doc),
@@ -368,13 +361,18 @@ fn parse_all_mxml(source: &Source, text: &str) -> Result<flex_mxml::dom::Documen
                             )
                         }
                         ParseError::ConflictingLanguageNamespace { line, col, .. }
-                        | ParseError::InlineSecondRoot { line, col, .. } => super::report::asc_block(
+                        | ParseError::InlineSecondRoot { line, col, .. }
+                        | ParseError::EmptyDocument { line, col }
+                        | ParseError::UnexpectedElementAt { line, col, .. } => super::report::asc_block(
                             &path,
                             *line,
                             *col,
                             &message,
                             excerpt(*line),
                         ),
+                        ParseError::PrematureEndOfFile => {
+                            super::report::asc_block(&path, 1, 1, &message, excerpt(1))
+                        }
                         ParseError::ClassNameInvalid { line }
                         | ParseError::ClassNameSpecifiedMoreThanOnce { line }
                         | ParseError::DefinitionNameRequired { line }

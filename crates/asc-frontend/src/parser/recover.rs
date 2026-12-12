@@ -197,7 +197,20 @@ impl Parser {
             }
             return Ok(Stmt::Expr(e));
         }
-        self.expect_terminator()?;
+        // Stray closer after a reference-like statement expression: the
+        // reference leaves the directive best-guess-style, so the next
+        // statement parse meets `)`/`]` expecting an identifier (probed:
+        // `co)unt;`, `a.b)unt;`, `ns::co)unt;`, `arr[0])unt;`, `[1,2])unt;`
+        // vs `foo())unt;`, `1)unt;`, `x = co)unt;` — the last two contexts
+        // keep the semicolon wording). `mu-as-inject-rparen` shape.
+        if reference_like(&e)
+            && matches!(self.peek_kind(), TokenKind::RParen | TokenKind::RBracket)
+            && !self.peek().newline_before
+        {
+            self.expect_terminator_as("identifier")?;
+        } else {
+            self.expect_terminator()?;
+        }
         Ok(Stmt::Expr(e))
     }
 
@@ -238,5 +251,20 @@ impl Parser {
             catches: Vec::new(),
             finally: None,
         })
+    }
+}
+
+/// Reference-like statement expressions (Java `isAttribute()` temps plus
+/// array literals and parenthesized references): a stray `)`/`]` after
+/// one reports `expecting identifier before …`, anything else reports
+/// the semicolon wording. Probed against the reference compiler.
+fn reference_like(e: &Expr) -> bool {
+    match &e.kind {
+        ExprKind::Ident(_)
+        | ExprKind::Qualified(_)
+        | ExprKind::Member { .. }
+        | ExprKind::Array(_) => true,
+        ExprKind::Paren(items) if items.len() == 1 => reference_like(&items[0]),
+        _ => false,
     }
 }

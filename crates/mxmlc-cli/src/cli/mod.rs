@@ -44,6 +44,7 @@ pub mod framework;
 pub mod help;
 pub mod layer;
 pub mod link_report;
+pub mod locale_paths;
 pub mod meta_flags;
 pub mod movie_emit;
 pub mod overrides;

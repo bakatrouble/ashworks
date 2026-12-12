@@ -327,22 +327,22 @@ impl<'a> Cursor<'a> {
     pub(crate) fn scan_lt(&mut self) -> Result<bool, LexError> {
         let (start, start_line, start_col) = (self.i, self.line, self.col);
         let c = self.bytes[self.i] as char;
-        // `<` in primary position opens an XML literal (mirrors the parser
-        // dispatching `LESSTHAN_TOKEN` to `parseXMLLiteral`). It must lex
-        // here — not in the parser — so `/` inside markup (e.g. `</a>`,
-        // `<b/>`) never lexes as division/regex. After a complete primary
-        // the `<` is relational instead. Two positions never open XML:
-        // `.<` (an apply-type `Vector.<T>`, `DOTLESSTHAN_TOKEN` in Java)
-        // and `new <` (a `LiteralVector`), checked via the previous token.
-        // A failed scan falls back to plain `<` (covers `new <int>[…]` and
-        // generics-ish shapes).
+        // `<` in primary position opens an XML literal (parser dispatches
+        // `LESSTHAN_TOKEN` to `parseXMLLiteral`); lexing here keeps `/` in
+        // markup from lexing as division. After a primary `<` is relational;
+        // `.<`/`new <` never open; failed scans fall back to plain `<`.
+        let type_arrow = matches!(
+            self.out.last().map(|t: &Token| &t.kind),
+            Some(TokenKind::Dot | TokenKind::KwNew)
+        );
         if c == '<'
-            && !matches!(self.prev, PrevClass::Div | PrevClass::Primary)
-            && !matches!(
-                self.out.last().map(|t: &Token| &t.kind),
-                Some(TokenKind::Dot | TokenKind::KwNew)
-            )
+            && !type_arrow
+            && self.src.get(start..start + 9) == Some("<![CDATA[")
+            && !self.src[start + 9..].contains("]]>")
         {
+            return Err(lex_error(start, start_line, start_col, "Syntax error."));
+        }
+        if c == '<' && !type_arrow && !matches!(self.prev, PrevClass::Div | PrevClass::Primary) {
             match scan_xml(self.src, start) {
                 Ok(XmlProbe::Xml(segs, is_list, end)) => {
                     let len = end - start;

@@ -35,6 +35,7 @@ mod css;
 mod embed;
 mod external_xml;
 mod fxg;
+mod gen_errors;
 mod i18n;
 mod mxml;
 mod mxml_builder_checks;
@@ -89,13 +90,20 @@ fn parse_asc_with(
     // include suppresses `parse_all` diagnostics (probed: the reference
     // reports the open error plus its own cascade, never generic syntax
     // errors alongside).
-    let mut errors: Vec<(u32, u32, String)> = Vec::new();
+    // Errors carry their expanded-text byte offset (`usize::MAX` for
+    // missing-include diagnostics, which never land in a segment) so
+    // include-origin failures render with their true file origin.
+    let mut errors: Vec<(usize, u32, u32, String)> = Vec::new();
     if source.file_path.is_some() || std::path::Path::new(&source.name).exists() {
-        errors.extend(source_text::include_diagnostics(source, &text));
+        errors.extend(
+            source_text::include_diagnostics(source, &text)
+                .into_iter()
+                .map(|(line, column, message)| (usize::MAX, line, column, message)),
+        );
     }
     // `include "file";` pastes file text inline before parsing (the ASC
     // scanner behavior), so every stage sees the same expanded tree.
-    let expanded = asc::expand_includes(source, &text);
+    let (expanded, segments) = asc::expand_includes_mapped(source, &text);
     let mut program = None;
     if errors.is_empty() {
         match asc_frontend::parser::parse_all_with_defines(&expanded, defines) {
@@ -104,7 +112,7 @@ fn parse_asc_with(
             }
             Err(syntax) => {
                 for error in syntax {
-                    errors.push((error.line, error.column, error.message));
+                    errors.push((error.offset, error.line, error.column, error.message));
                 }
             }
         }
@@ -116,13 +124,22 @@ fn parse_asc_with(
         )]
         return Ok(program.expect("clean parse has a program"));
     }
-    errors.sort_by_key(|(line, column, _)| (*line, *column));
+    errors.sort_by_key(|(_, line, column, _)| (*line, *column));
     let path = embed::display_path(source);
     // Expanded coordinates for excerpts (missing includes splice nothing,
     // so their positions match the original text line for line).
     let excerpt_lines: Vec<&str> = expanded.lines().collect();
     let mut blocks = Vec::with_capacity(errors.len());
-    for (line, column, message) in &errors {
+    for (offset, line, column, message) in &errors {
+        // Diagnostics inside included text render in the reference
+        // generated-code form with the included file's coordinates
+        // (`mu-as-include-bad`).
+        if let Some((file, file_line, file_col)) = include_origin(&segments, &expanded, *offset) {
+            blocks.push(format!(
+                "{path}\n\nError: {message} [Generated code (use -keep to save): Path: {file}, Line: {file_line}, Column: {file_col}]\n"
+            ));
+            continue;
+        }
         let excerpt = excerpt_lines
             .get(line.saturating_sub(1) as usize)
             .copied()
@@ -134,6 +151,27 @@ fn parse_asc_with(
         body: report::join_blocks(&blocks),
         errors: errors.len(),
     })
+}
+
+/// True origin of an expanded-text offset inside an included file:
+/// `(file, line, column)` in included-file coordinates for the deepest
+/// segment containing `offset`, else `None` (main-file diagnostic).
+fn include_origin<'a>(
+    segments: &'a [asc::IncludeSegment],
+    expanded: &str,
+    offset: usize,
+) -> Option<(&'a str, u32, u32)> {
+    let seg = segments
+        .iter()
+        .filter(|seg| offset >= seg.start && offset < seg.start + seg.len)
+        .min_by_key(|seg| seg.len)?;
+    let slice = expanded.get(seg.start..offset)?;
+    let file_line = u32::try_from(slice.matches('\n').count()).unwrap_or(u32::MAX) + 1;
+    let file_col = match slice.rfind('\n') {
+        Some(nl) => u32::try_from(offset - (seg.start + nl + 1)).unwrap_or(u32::MAX) + 1,
+        None => u32::try_from(offset - seg.start).unwrap_or(u32::MAX) + 1,
+    };
+    Some((&seg.file, file_line, file_col))
 }
 
 /// Per-use dependency QNames over one ASC tree: exactly the definitions

@@ -112,7 +112,7 @@ fn dump_round_trips_through_parse() {
     let dumped = config.dump_xml();
     assert!(dumped.contains("<target-player>27.0</target-player>"));
     assert!(dumped.contains("<output>Main.swf</output>"));
-    assert!(dumped.contains("command line"));
+    assert!(dumped.contains("<!-- output: the filename of the SWF movie to create-->"));
 
     let mut reparsed = FlexConfig::defaults();
     reparsed
