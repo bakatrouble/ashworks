@@ -5,7 +5,16 @@
 //! ```text
 //! swf-inspect dump <file.swf> [--tags] [--abc] [--abc-symbolic] [--json]
 //! swf-inspect diff <a.swf> <b.swf> [--json]
+//! swf-inspect swc dump <file.swc> [--json]
+//! swc-inspect dump <file.swc> [--json]
+//! swf-inspect swc diff <a.swc> <b.swc> [--json]
 //! ```
+//!
+//! SWC archives are read through `flex-swc` (`SwcArchive` + catalog
+//! parse); `dump`/`diff` auto-detect SWCs by ZIP magic (or `.swc`
+//! suffix). SWC diffs compare the catalog (versions, components,
+//! libraries/scripts, digests; `mod` times ignored), other entries
+//! by size, and each `library.swf` with the semantic SWF diff.
 //!
 //! `dump` lists the top-level tag stream (code, length, key payload
 //! fields for `DefineShape`/`DefineSprite`/`DefineBitsLossless2`/
@@ -42,6 +51,10 @@ pub mod dump;
 pub mod error;
 pub mod json;
 pub mod model;
+pub mod swc;
+pub mod swc_catalog;
+pub mod swc_json;
+pub mod swc_render;
 
 pub use abc_summary::{parse_abc, AbcBody, AbcMethod, AbcSummary};
 pub use abc_symbolic::{render_symbolic_abc, render_symbolic_bytes, render_symbolic_unit};
@@ -49,6 +62,10 @@ pub use diff::{diff_bytes, diff_files, diff_swfs, DiffReport};
 pub use dump::{render as render_dump, AbcSection, DumpOptions};
 pub use error::Error;
 pub use model::{parse_bytes, parse_file, AbcRef, ParsedSwf, TagInfo};
+pub use swc::{
+    diff_parsed_swcs, diff_swc_bytes, diff_swc_files, parse_swc_bytes, parse_swc_file, LibraryDiff,
+    LibraryDiffKind, ParsedSwc, SwcDiffReport, SwcEntryInfo, SwcLibraryInfo,
+};
 
 /// Crate identifier.
 pub const CRATE_NAME: &str = "swf-inspect";

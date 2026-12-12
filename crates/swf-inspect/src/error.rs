@@ -4,13 +4,15 @@
 use std::fmt;
 use std::io;
 
-/// Failure to read or parse an SWF (or one side of a diff).
+/// Failure to read or parse an SWF/SWC (or one side of a diff).
 #[derive(Debug)]
 pub enum Error {
     /// File could not be read.
     Io(io::Error),
     /// Bytes are not a parseable SWF (`swf` crate error text).
     Swf(String),
+    /// Bytes are not a readable SWC archive (`flex-swc` error text).
+    Swc(String),
 }
 
 impl fmt::Display for Error {
@@ -18,6 +20,7 @@ impl fmt::Display for Error {
         match self {
             Self::Io(e) => write!(f, "I/O error: {e}"),
             Self::Swf(msg) => write!(f, "SWF error: {msg}"),
+            Self::Swc(msg) => write!(f, "SWC error: {msg}"),
         }
     }
 }
@@ -26,7 +29,7 @@ impl std::error::Error for Error {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         match self {
             Self::Io(e) => Some(e),
-            Self::Swf(_) => None,
+            Self::Swf(_) | Self::Swc(_) => None,
         }
     }
 }
