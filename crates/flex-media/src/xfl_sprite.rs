@@ -4,109 +4,35 @@
     clippy::cast_sign_loss,
     reason = "XFL px/twips conversions round before casting; canvas-bounded values"
 )]
-//! XFL symbol-instance lowering (phase-1 slice B): library symbols
-//! -> `DefineSprite`s, static frame spans -> placement transitions,
-//! shape-record dedup across symbols. Gated (`None`): tweened or
-//! scripted frames, mask layers, buttons/components, gradients and
-//! cubic/morph shapes (via `crate::xfl`), text/bitmap/unknown
-//! elements, blend modes and filters on instances.
+//! XFL symbol-instance lowering (phase-1 slices B/C/D): library
+//! symbols -> `DefineSprite`s (buttons -> `DefineButton2` in
+//! `xfl_button`, generic-face dynamic text -> `DefineEditText`
+//! in `xfl_text`), static frame spans -> placement transitions,
+//! shape-record dedup across symbols. Gated (`None`):
+//! tweened/scripted frames, mask layers, components, gradients
+//! and cubic/morph shapes (via `crate::xfl`), static/named-face/
+//! multi-run text, bitmap/unknown elements, blend modes and
+//! filters on instances.
 
 use crate::xfl::{lower_shape, shape_payload};
+use crate::xfl_place::{
+    Placement, collect_slot_keys, compose, covering_frame, cxform, emit_transition, flatten_layers,
+    swf_matrix,
+};
 use flex_xfl::{
-    DomDocument, ElementKind, InstanceColor, Layer, LayerType, Matrix2d, ShapeInterior, SymbolItem,
-    SymbolType, Timeline,
+    DomDocument, ElementKind, Layer, Matrix2d, ShapeInterior, SymbolItem, SymbolType, Timeline,
 };
 use std::collections::{HashMap, HashSet};
 
-fn twips(value: f64) -> i32 {
-    (value * 20.0).round() as i32
-}
-
-fn swf_matrix(m: &Matrix2d) -> swf::Matrix {
-    swf::Matrix {
-        a: swf::Fixed16::from_f32(m.a as f32),
-        b: swf::Fixed16::from_f32(m.b as f32),
-        c: swf::Fixed16::from_f32(m.c as f32),
-        d: swf::Fixed16::from_f32(m.d as f32),
-        tx: swf::Twips::new(twips(m.tx)),
-        ty: swf::Twips::new(twips(m.ty)),
-    }
-}
-
-fn compose(outer: &Matrix2d, inner: &Matrix2d) -> Matrix2d {
-    Matrix2d {
-        a: outer.a * inner.a + outer.c * inner.b,
-        b: outer.b * inner.a + outer.d * inner.b,
-        c: outer.a * inner.c + outer.c * inner.d,
-        d: outer.b * inner.c + outer.d * inner.d,
-        tx: outer.a * inner.tx + outer.c * inner.ty + outer.tx,
-        ty: outer.b * inner.tx + outer.d * inner.ty + outer.ty,
-    }
-}
-
-fn cxform(color: &InstanceColor) -> Option<swf::ColorTransform> {
-    let mult = |v: Option<f64>| swf::Fixed8::from_f32(v.unwrap_or(1.0) as f32);
-    let off = |v: Option<f64>| (v.unwrap_or(0.0).clamp(-255.0, 255.0)) as i16;
-    let ct = swf::ColorTransform {
-        r_multiply: mult(color.red_multiplier),
-        g_multiply: mult(color.green_multiplier),
-        b_multiply: mult(color.blue_multiplier),
-        a_multiply: mult(color.alpha_multiplier),
-        r_add: off(color.red_offset),
-        g_add: off(color.green_offset),
-        b_add: off(color.blue_offset),
-        a_add: off(color.alpha_offset),
-    };
-    (ct != swf::ColorTransform::IDENTITY).then_some(ct)
-}
-
-/// One computed placement at a depth (owned, comparable).
-#[derive(PartialEq)]
-struct Placement<'a> {
-    character: u16,
-    matrix: swf::Matrix,
-    color_transform: Option<swf::ColorTransform>,
-    name: Option<&'a str>,
-}
-
-fn place_tag<'a>(
-    action: swf::PlaceObjectAction,
-    depth: u16,
-    placement: &Placement<'a>,
-    include_matrix: bool,
-) -> swf::Tag<'a> {
-    let name = placement.name.map(swf::SwfStr::from_utf8_str);
-    swf::Tag::PlaceObject(Box::new(swf::PlaceObject {
-        version: 2,
-        action,
-        depth,
-        matrix: include_matrix.then_some(placement.matrix),
-        color_transform: placement.color_transform,
-        ratio: None,
-        name,
-        clip_depth: None,
-        class_name: None,
-        filters: None,
-        background_color: None,
-        blend_mode: None,
-        clip_actions: None,
-        has_image: false,
-        is_bitmap_cached: None,
-        is_visible: None,
-        amf_data: None,
-    }))
-}
-
-/// Stateful XFL lowering context: character-id allocation in Flash
-/// DFS post-order (children before their sprite), shape dedup by
 /// payload, sprite dedup by symbol name.
 pub struct Lowerer<'a> {
-    next_id: u16,
-    shape_ids: HashMap<Vec<u8>, u16>,
-    sprite_ids: HashMap<String, u16>,
-    in_progress: HashSet<String>,
-    defs: Vec<swf::Tag<'a>>,
-    symbols: HashMap<&'a str, &'a SymbolItem>,
+    pub(crate) next_id: u16,
+    pub(crate) shape_ids: HashMap<Vec<u8>, u16>,
+    pub(crate) font_ids: HashMap<String, u16>,
+    pub(crate) sprite_ids: HashMap<String, u16>,
+    pub(crate) in_progress: HashSet<String>,
+    pub(crate) defs: Vec<swf::Tag<'a>>,
+    pub(crate) symbols: HashMap<&'a str, &'a SymbolItem>,
 }
 
 impl<'a> Lowerer<'a> {
@@ -115,6 +41,7 @@ impl<'a> Lowerer<'a> {
         Self {
             next_id: 1,
             shape_ids: HashMap::new(),
+            font_ids: HashMap::new(),
             sprite_ids: HashMap::new(),
             in_progress: HashSet::new(),
             defs: Vec::new(),
@@ -131,14 +58,18 @@ impl<'a> Lowerer<'a> {
         &self.defs
     }
 
-    fn alloc(&mut self) -> Option<u16> {
+    pub(crate) fn alloc(&mut self) -> Option<u16> {
         let id = self.next_id;
         self.next_id = self.next_id.checked_add(1)?;
         Some(id)
     }
 
-    fn shape_char(&mut self, interior: &ShapeInterior) -> Option<u16> {
-        let mut shape = lower_shape(interior)?;
+    pub(crate) fn shape_char(&mut self, interior: &ShapeInterior, bake: bool) -> Option<u16> {
+        let mut shape = if bake {
+            lower_shape(interior)?
+        } else {
+            crate::xfl::lower_shape_unbaked(interior)?
+        };
         let payload = shape_payload(&shape)?;
         if let Some(id) = self.shape_ids.get(&payload) {
             return Some(*id);
@@ -156,11 +87,11 @@ impl<'a> Lowerer<'a> {
         if let Some(id) = self.sprite_ids.get(name) {
             return Some(*id);
         }
-        if matches!(
-            symbol.symbol_type,
-            SymbolType::Button | SymbolType::Component
-        ) {
+        if symbol.symbol_type == SymbolType::Component {
             return None;
+        }
+        if symbol.symbol_type == SymbolType::Button {
+            return self.button_char(symbol);
         }
         if !self.in_progress.insert(name.to_string()) {
             return None;
@@ -178,6 +109,12 @@ impl<'a> Lowerer<'a> {
         Some(id)
     }
 
+    /// Lower (or fetch deduped) the `DefineButton2` for a button
+    /// symbol. Button timelines carry one frame per state at indices
+    /// 0=Up, 1=Over, 2=Down, 3=HitTest (measured in corpus exports);
+    /// a missing Down/Hit reuses the previous state's records, and a
+    /// missing Down+Hit collapses onto the Over records with combined
+    /// flags (measured on animtoolsV40 two-frame buttons).
     fn timeline_tags(&mut self, timeline: &'a Timeline) -> Option<(Vec<swf::Tag<'a>>, u16)> {
         let mut layers: Vec<&Layer> = Vec::new();
         flatten_layers(&timeline.layers, &mut layers)?;
@@ -264,7 +201,7 @@ impl<'a> Lowerer<'a> {
         match element.kind {
             ElementKind::Shape => {
                 let interior = element.shape.as_deref()?;
-                let character = self.shape_char(interior)?;
+                let character = self.shape_char(interior, true)?;
                 active.insert(
                     depth,
                     Placement {
@@ -293,6 +230,21 @@ impl<'a> Lowerer<'a> {
                 );
                 Some(())
             }
+            ElementKind::Text => {
+                let character = self.text_char(element)?;
+                let own = element.matrix.unwrap_or_default();
+                let color_transform = element.color.as_ref().and_then(cxform);
+                active.insert(
+                    depth,
+                    Placement {
+                        character,
+                        matrix: swf_matrix(&compose(parent, &own)),
+                        color_transform,
+                        name: element.name.as_deref(),
+                    },
+                );
+                Some(())
+            }
             ElementKind::Group => {
                 let composed = compose(parent, &element.matrix.unwrap_or_default());
                 for (i, member) in element.members.iter().enumerate() {
@@ -305,81 +257,6 @@ impl<'a> Lowerer<'a> {
     }
 }
 
-fn collect_slot_keys(element: &flex_xfl::TimelineElement, slot: &str, out: &mut Vec<String>) {
-    out.push(slot.to_string());
-    for (i, member) in element.members.iter().enumerate() {
-        collect_slot_keys(member, &format!("{slot}/{i}"), out);
-    }
-}
-
-fn flatten_layers<'a>(layers: &'a [Layer], out: &mut Vec<&'a Layer>) -> Option<()> {
-    for layer in layers {
-        match layer.layer_type {
-            LayerType::Folder => flatten_layers(&layer.children, out)?,
-            LayerType::Guide => {}
-            LayerType::Mask | LayerType::Masked => return None,
-            _ => out.push(layer),
-        }
-    }
-    Some(())
-}
-
-fn covering_frame(layer: &Layer, frame_index: usize) -> Option<&flex_xfl::Frame> {
-    layer
-        .frames
-        .iter()
-        .filter(|f| f.index <= frame_index && frame_index < f.index + f.duration as usize)
-        .max_by_key(|f| f.index)
-}
-
-fn emit_transition<'a>(
-    previous: &HashMap<u16, Placement<'a>>,
-    active: &HashMap<u16, Placement<'a>>,
-    tags: &mut Vec<swf::Tag<'a>>,
-) {
-    let mut removed: Vec<u16> = previous
-        .keys()
-        .filter(|d| !active.contains_key(d))
-        .copied()
-        .collect();
-    removed.sort_unstable();
-    for depth in removed {
-        tags.push(swf::Tag::RemoveObject(swf::RemoveObject {
-            depth,
-            character_id: None,
-        }));
-    }
-    let mut depths: Vec<u16> = active.keys().copied().collect();
-    depths.sort_unstable();
-    for depth in depths {
-        let next = &active[&depth];
-        match previous.get(&depth) {
-            None => tags.push(place_tag(
-                swf::PlaceObjectAction::Place(next.character),
-                depth,
-                next,
-                true,
-            )),
-            Some(prev) if prev.character != next.character => {
-                // Flash omits the matrix on Replace when it is unchanged.
-                tags.push(place_tag(
-                    swf::PlaceObjectAction::Replace(next.character),
-                    depth,
-                    next,
-                    prev.matrix != next.matrix,
-                ));
-            }
-            Some(prev) if prev != next => {
-                tags.push(place_tag(swf::PlaceObjectAction::Modify, depth, next, true));
-            }
-            Some(_) => {}
-        }
-    }
-}
-
-/// Lower a whole document: definition tags (shapes/sprites in
-/// allocation order) followed by main-timeline frame tags.
-/// `None` when anything in the static slice gates.
 #[must_use]
 pub fn lower_document<'a>(
     document: &'a DomDocument,
