@@ -68,6 +68,69 @@ fn package_probe_reads_dotted_name() {
     assert!(!err.contains("same package structure"), "stderr was: {err}");
 }
 
+/// E1 precedence (Java `CompilerAPI.analyze` phase 1): semantic
+/// duplicate-definition errors and census failures win over
+/// `WrongPackageName`; package + stem mismatches are both logged
+/// (exit = error count) when the census is exactly one definition.
+#[test]
+fn package_rule_defers_to_duplicate_and_census() {
+    let dir = scratch("pkg-prec");
+    // Duplicate definitions + wrong package dir: the positioned
+    // duplicate conflict wins, no package-structure error.
+    std::fs::write(
+        dir.join("DupE1.as"),
+        "package foo {\nvar dupE1:int;\nvar dupE1:int;\npublic class DupE1 { public function DupE1() {} }\n}",
+    )
+    .expect("write DupE1.as");
+    let (code, _, err) = compile(&dir, "DupE1.as", &[]);
+    assert_eq!(code, 1, "stderr was: {err}");
+    assert!(
+        err.contains("A conflict exists with definition dupE1 in namespace internal."),
+        "stderr was: {err}"
+    );
+    assert!(!err.contains("same package structure"), "stderr was: {err}");
+    // Census (two visible definitions) + wrong package dir: census
+    // wins, with package-qualified names.
+    std::fs::write(
+        dir.join("Census.as"),
+        "package foo {\nvar other:int;\npublic class Census { public function Census() {} }\n}",
+    )
+    .expect("write Census.as");
+    let (code, _, err) = compile(&dir, "Census.as", &[]);
+    assert_eq!(code, 1, "stderr was: {err}");
+    assert!(
+        err.contains(
+            "can not have more than one externally visible definition. foo:other;foo:Census"
+        ),
+        "stderr was: {err}"
+    );
+    assert!(!err.contains("same package structure"), "stderr was: {err}");
+    // Zero visible definitions in a named package: census wins.
+    std::fs::write(dir.join("Empty.as"), "package foo {\n}\n").expect("write Empty.as");
+    let (code, _, err) = compile(&dir, "Empty.as", &[]);
+    assert_eq!(code, 1, "stderr was: {err}");
+    assert!(
+        err.contains("must have an externally visible definition."),
+        "stderr was: {err}"
+    );
+    assert!(!err.contains("same package structure"), "stderr was: {err}");
+    // Package + stem mismatches (census exactly one): both logged.
+    std::fs::write(
+        dir.join("Stem.as"),
+        "package foo {\npublic class Other { public function Other() {} }\n}",
+    )
+    .expect("write Stem.as");
+    let (code, _, err) = compile(&dir, "Stem.as", &[]);
+    assert_eq!(code, 2, "stderr was: {err}");
+    assert!(err.contains("same package structure"), "stderr was: {err}");
+    assert!(
+        err.contains(
+            "A file found in a source-path 'Stem' must have the same name as the class definition inside the file 'Other'."
+        ),
+        "stderr was: {err}"
+    );
+}
+
 #[test]
 fn mxml_probe_flags_only_custom_namespaces() {
     let dir = scratch("mxml-probe");

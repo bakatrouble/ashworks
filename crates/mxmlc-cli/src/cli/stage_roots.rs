@@ -12,9 +12,69 @@ use super::args::Args;
 use super::diagnostics;
 use crate::staging;
 
+/// Externally-visible-definition census of `text`, mirroring the
+/// flex-compiler-core `class_file` rules: `(total definitions including
+/// duplicates, distinct names in source order)`. `None` when the text
+/// does not parse (syntax diagnostics own that file).
+fn visible_census(text: &str) -> Option<(usize, Vec<String>)> {
+    use asc_frontend::ast::{PackageItem, Stmt};
+    fn push_visible(visible: &mut Vec<String>, name: &str) {
+        if !visible.iter().any(|v| v == name) {
+            visible.push(name.to_string());
+        }
+    }
+    let program = asc_frontend::parser::parse(text).ok()?;
+    let mut total = 0usize;
+    let mut visible: Vec<String> = Vec::new();
+    for pkg in &program.packages {
+        for item in &pkg.items {
+            let PackageItem::Stmt(stmt) = item else {
+                continue;
+            };
+            match stmt.as_ref() {
+                Stmt::Class(decl) => {
+                    total += 1;
+                    push_visible(&mut visible, &decl.name);
+                }
+                Stmt::Interface(decl) => {
+                    total += 1;
+                    push_visible(&mut visible, &decl.name);
+                }
+                Stmt::Function(def) => {
+                    if let Some(name) = &def.name {
+                        total += 1;
+                        push_visible(&mut visible, name);
+                    }
+                }
+                Stmt::NamespaceDef { name, .. } => {
+                    total += 1;
+                    push_visible(&mut visible, name);
+                }
+                Stmt::Var(def) => {
+                    for binding in &def.bindings {
+                        total += 1;
+                        push_visible(&mut visible, &binding.name);
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+    Some((total, visible))
+}
+
 /// Source-path package rule (`company-vo` shape): a packaged definition
 /// must live under its package directory; the single-file stage copies
 /// only the basename, so any `package a.b` file fails like the reference.
+///
+/// Precedence (Java `CompilerAPI.analyze` phase 1): the file-spec
+/// checks run only when `analyze1` logged no errors and the census is
+/// exactly one definition — semantic duplicate-definition errors and
+/// census failures (`MoreThanOneDefinition`/`MustHaveOneDefinition`)
+/// win over `WrongPackageName`; with exactly one definition the
+/// package and stem mismatches are both logged. This check therefore
+/// defers to those diagnostics (duplicate names or census != 1) and
+/// co-reports a stem mismatch alongside the package error.
 pub(crate) fn check_package_rule(
     target: &str,
     mime: &str,
@@ -32,10 +92,32 @@ pub(crate) fn check_package_rule(
     {
         let expect = format!("{}.as", package.replace('.', "/"));
         if !target.replace('\\', "/").ends_with(&expect) {
+            let census = visible_census(text);
+            if let Some((total, visible)) = &census
+                && (*total > visible.len() || visible.len() != 1)
+            {
+                // Duplicate-definition or census diagnostics own this
+                // file (they precede the package check in phase 1).
+                return Ok(());
+            }
             let _ = writeln!(
                 stderr,
                 "{target}: Error: A file found in a source-path must have the same package structure '', as the definition's package, '{package}'."
             );
+            let stem = Path::new(target)
+                .file_stem()
+                .map_or_default(|stem| stem.to_string_lossy().into_owned());
+            let stem_mismatch_name = census
+                .as_ref()
+                .and_then(|(_, visible)| visible.first())
+                .filter(|name| !stem.is_empty() && stem != **name);
+            if let Some(name) = stem_mismatch_name {
+                let _ = writeln!(
+                    stderr,
+                    "{target}: Error: A file found in a source-path '{stem}' must have the same name as the class definition inside the file '{name}'."
+                );
+                return Err(ExitCode::from(2));
+            }
             return Err(ExitCode::from(1));
         }
     }
