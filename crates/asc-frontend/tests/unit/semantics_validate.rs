@@ -2,7 +2,9 @@
 //! argument counts, bad metadata, private access, override mismatches,
 //! unimplemented interface methods and duplicate definitions.
 
-use asc_frontend::semantics::validate::{CheckDiagnostic, check_sources};
+use asc_frontend::semantics::validate::{
+    CheckDiagnostic, DiagKind, check_sources, check_sources_both,
+};
 
 fn run(files: &[(&str, &str)]) -> Vec<CheckDiagnostic> {
     check_sources(files)
@@ -151,6 +153,114 @@ fn unknown_base_and_unknown_callee_stay_silent() {
     let src = "package {\nimport flash.display.Sprite;\npublic class M extends Sprite {\npublic function M() {\nfoo(1, 2, 3);\nvar p:Nope = new Nope();\ntrace(p.q);\n}\n}\n}\n";
     let diags = run(&[("M.as", src)]);
     assert!(diags.is_empty(), "got: {diags:?}");
+}
+
+const JUMP_OUT: &str =
+    "package {\npublic class M {\npublic function f():void {\nbreak;\ncontinue;\n}\n}\n}\n";
+
+#[test]
+fn break_continue_outside_loop_report_target_not_found() {
+    // Reference `Target of break/continue statement was not found.` at the
+    // keyword end (`break;` → col 6, `continue;` → col 9).
+    let diags = run(&[("M.as", JUMP_OUT)]);
+    assert_eq!(
+        bodies(&diags),
+        [
+            "Target of break statement was not found.",
+            "Target of continue statement was not found."
+        ],
+        "got: {diags:?}"
+    );
+    assert_eq!((diags[0].line, diags[0].col), (4, 6));
+    assert_eq!((diags[1].line, diags[1].col), (5, 9));
+}
+
+#[test]
+fn jumps_inside_loops_switches_and_labels_stay_silent() {
+    let src = "package {\npublic class M {\npublic function f():void {\nwhile (true) { if (true) { break; } }\nlabel1: for (var i:int = 0; i < 2; i++) { continue label1; }\nswitch (1) { case 1: break; }\n}\n}\n}\n";
+    let diags = run(&[("M.as", src)]);
+    assert!(diags.is_empty(), "got: {diags:?}");
+}
+
+#[test]
+fn jump_to_unknown_label_reports_target_not_found() {
+    let src = "package {\npublic class M {\npublic function f():void {\nwhile (true) { break nowhere; }\n}\n}\n}\n";
+    let diags = run(&[("M.as", src)]);
+    assert_eq!(
+        bodies(&diags),
+        ["Target of break statement was not found."],
+        "got: {diags:?}"
+    );
+}
+
+const FNVAL: &str = "package {\npublic class M {\npublic function go():void {}\npublic function f():void {\ngo;\n}\n}\n}\n";
+
+#[test]
+fn bare_function_reference_warns_function_value() {
+    // `mu-lint-gym` shape: a bare method reference in statement position
+    // is a `LintEvaluator` warning, not an error.
+    let (errs, warns) = check_sources_both(&[("M.as", FNVAL)]);
+    assert!(errs.is_empty(), "got: {errs:?}");
+    assert_eq!(warns.len(), 1, "got: {warns:?}");
+    assert_eq!(warns[0].kind, DiagKind::LintWarning);
+    assert_eq!(
+        warns[0].body,
+        "Function value used where type void was expected.  Possibly the parentheses () are missing after this function reference."
+    );
+    assert_eq!((warns[0].line, warns[0].col), (5, 1));
+    assert!(
+        warns[0]
+            .to_reference_line()
+            .starts_with("M.as(5): col: 1 Warning: Function value used"),
+        "got: {}",
+        warns[0].to_reference_line()
+    );
+    // Actually calling the method stays silent.
+    let called = FNVAL.replace("go;\n", "go();\n");
+    let (errs, warns) = check_sources_both(&[("M.as", called.as_str())]);
+    assert!(errs.is_empty() && warns.is_empty(), "{errs:?} {warns:?}");
+}
+
+const CIRC_A: &str = "package {\npublic class CircA extends CircB {\n}\n}\n";
+const CIRC_B: &str = "package {\npublic class CircB extends CircA {\n}\n}\n";
+
+#[test]
+fn circular_inheritance_reports_file_level_per_class() {
+    let diags = run(&[("CircA.as", CIRC_A), ("CircB.as", CIRC_B)]);
+    assert_eq!(diags.len(), 2, "got: {diags:?}");
+    for diag in &diags {
+        assert_eq!(diag.body, "The definition is in circular inheritance.");
+        assert_eq!(diag.kind, DiagKind::FileError);
+    }
+    assert_eq!(
+        diags[0].to_reference_line(),
+        "CircA.as: Error: The definition is in circular inheritance.\n"
+    );
+}
+
+const FINAL_CLASS_BASE: &str = "package {\npublic final class F100 {\n}\n}\n";
+const FINAL_CLASS_SUB: &str = "package {\npublic class G100 extends F100 {\n}\n}\n";
+
+#[test]
+fn final_base_class_reports_at_base_name() {
+    let diags = run(&[("F100.as", FINAL_CLASS_BASE), ("G100.as", FINAL_CLASS_SUB)]);
+    assert_eq!(bodies(&diags), ["Base class is final."], "got: {diags:?}");
+    assert_eq!((diags[0].line, diags[0].col), (2, 27));
+    assert_eq!(diags[0].path, "G100.as");
+}
+
+const IFACE_NEW: &str = "package {\npublic interface I100 {\nfunction a():void;\n}\n}\n";
+const NEW_IFACE_MAIN: &str = "package {\npublic class C100 implements I100 {\npublic function a():void {}\npublic function f():void {\nvar x:I100 = new I100();\n}\n}\n}\n";
+
+#[test]
+fn new_on_interface_reports_cannot_instantiate() {
+    let diags = run(&[("I100.as", IFACE_NEW), ("C100.as", NEW_IFACE_MAIN)]);
+    assert_eq!(diags.len(), 1, "got: {diags:?}");
+    assert_eq!(
+        diags[0].body,
+        "Interfaces cannot be instantiated with the new operator."
+    );
+    assert_eq!((diags[0].line, diags[0].col), (5, 18));
 }
 
 #[test]

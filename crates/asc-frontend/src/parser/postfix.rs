@@ -1,6 +1,6 @@
 //! Parser: postfix productions.
 
-use super::{PResult, Parser};
+use super::{PResult, ParseError, Parser};
 use crate::ast::{Expr, ExprKind, Selector, SelectorKind, UnOp};
 use crate::lexer::{Span, TokenKind};
 
@@ -285,8 +285,21 @@ impl Parser {
             TokenKind::Dot => self.postfix_dot(e),
             TokenKind::DotDot => self.postfix_dotdot(e),
             TokenKind::ColonColon => {
-                // `qual::name` / `qual::[e]` (mirrors `parseQualifiedIdentifier`).
                 self.bump();
+                // `CONFIG::name` with no `-define`: the reference reports
+                // `Access of undefined property {name}.` at the name.
+                if matches!(&e.kind, ExprKind::Ident(n) if n == "CONFIG")
+                    && let TokenKind::Ident(name) = self.peek_kind().clone()
+                    && !self.defines.contains_key(&name)
+                {
+                    let at = self.peek().span;
+                    return Err(ParseError {
+                        offset: at.offset,
+                        line: at.line,
+                        column: at.column,
+                        message: format!("Access of undefined property {name}."),
+                    });
+                }
                 let s = e.span;
                 let q = self.parse_qualified_tail(Some(e), false)?;
                 e = self.spanned(s, ExprKind::Qualified(q));

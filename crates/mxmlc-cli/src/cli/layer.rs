@@ -101,7 +101,7 @@ pub(crate) fn resolve_config(
         // with no `StartMessage` and no help suffix (reference `e08`);
         // sentinel exit 3 tells `run()` to skip both.
         if *explicit && Path::new(path).is_dir() {
-            let _ = writeln!(stderr, "Error: {path} (Is a directory)");
+            let _ = writeln!(stderr, "Error: {} (Is a directory)", absolutize(path));
             return Err(ExitCode::from(3));
         }
         match read_config_file(path, *explicit, stderr) {

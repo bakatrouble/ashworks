@@ -225,3 +225,35 @@ fn recovery_matches_burst_toplevel_cascade() {
         "got {errors:?}"
     );
 }
+
+#[test]
+fn recovery_matches_trynaked_cascade() {
+    // Reference-verified (`as3-z-trynaked-00`): `try { … }` without
+    // catch/finally reports the missing clause at the following
+    // statement, then the `;` after that statement raises the
+    // rightbrace cascade at the semicolon.
+    let src = "package {\nimport flash.display.Sprite;\npublic class As3ztrynaked00 extends Sprite {\npublic function As3ztrynaked00() {\ntry {\ntrace(1);\n}\ntrace(2);\n}\n}\n}\n";
+    let errors = parse_all(src).expect_err("must fail");
+    assert_eq!(
+        errors
+            .iter()
+            .map(|e| (e.line, e.column, e.message.as_str()))
+            .collect::<Vec<_>>(),
+        [
+            (8, 1, "Syntax error: expecting a catch or a finally clause."),
+            (8, 9, "Syntax error: expecting rightbrace before semicolon."),
+        ],
+        "got {errors:?}"
+    );
+}
+
+#[test]
+fn non_recovery_try_without_catch_stays_single_error() {
+    // The non-recovery `parse` path keeps only the first error.
+    let src = "package {\npublic class T {\npublic function f():void {\ntry {\n}\n}\n}\n}\n";
+    let err = asc_frontend::parser::parse(src).expect_err("must fail");
+    assert_eq!(
+        err.message,
+        "Syntax error: expecting a catch or a finally clause."
+    );
+}

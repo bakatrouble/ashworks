@@ -2,10 +2,28 @@
 
 use super::{PResult, Parser};
 use crate::ast::{Case, Catch, ForInBinding, ForInit, Param, Stmt, VarBinding, VarDef};
-use crate::lexer::TokenKind;
+use crate::lexer::{Span, TokenKind};
+
+/// Position just past a `break`/`continue` keyword: the reference ASC
+/// caret for `Target of break statement was not found.` sits after the
+/// keyword (`break;` → col 6).
+fn keyword_end(start: Span, keyword: &str) -> Span {
+    Span {
+        offset: start.offset + keyword.len(),
+        len: 0,
+        line: start.line,
+        column: start.column + u32::try_from(keyword.len()).unwrap_or(0),
+    }
+}
 
 impl Parser {
     pub(crate) fn parse_stmt(&mut self) -> PResult<Stmt> {
+        // `CONFIG::name { … }` conditional block: spliced only when the
+        // `-define` value is truthy; excluded bodies still parse (syntax
+        // errors surface) but contribute no statements.
+        if let Some(stmt) = self.parse_config_block_stmt()? {
+            return Ok(stmt);
+        }
         match self.peek_kind() {
             TokenKind::LBrace => Ok(Stmt::Block(self.parse_block_stmts()?)),
             TokenKind::Semi => {
@@ -33,16 +51,24 @@ impl Parser {
                 Ok(Stmt::Return(v))
             }
             TokenKind::KwBreak => {
+                let start = self.peek().span;
                 self.bump();
                 let label = self.try_label_after_jump()?;
                 self.expect_terminator()?;
-                Ok(Stmt::Break(label))
+                Ok(Stmt::Break {
+                    label,
+                    span: keyword_end(start, "break"),
+                })
             }
             TokenKind::KwContinue => {
+                let start = self.peek().span;
                 self.bump();
                 let label = self.try_label_after_jump()?;
                 self.expect_terminator()?;
-                Ok(Stmt::Continue(label))
+                Ok(Stmt::Continue {
+                    label,
+                    span: keyword_end(start, "continue"),
+                })
             }
             TokenKind::KwThrow => {
                 self.bump();
@@ -345,8 +371,10 @@ impl Parser {
             None
         };
         if catches.is_empty() && finally.is_none() {
-            // Java `kError_Parser_ExpectingCatchOrFinally`.
-            return Err(self.err("Syntax error: expecting a catch or a finally clause."));
+            // Java `kError_Parser_ExpectingCatchOrFinally` (+ recovery
+            // cascade in `parse_all` mode, see `recover_try_cascade`).
+            let first = self.err("Syntax error: expecting a catch or a finally clause.");
+            return self.recover_try_cascade(first, body);
         }
         Ok(Stmt::Try {
             body,

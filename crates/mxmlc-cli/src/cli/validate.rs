@@ -178,7 +178,7 @@ fn is_minimum_version(value: &str) -> bool {
 fn check_as3_es(args: &Args, config: &flex_config::FlexConfig) -> Option<CliError> {
     let as3 = args.swc.dotted.as3.unwrap_or(config.compiler.as3.value);
     let es = args.swc.dotted.es.unwrap_or(config.compiler.es.value);
-    if !as3 && !es {
+    if (as3 && es) || (!as3 && !es) {
         return Some(CliError {
             source: String::new(),
             body: format!(

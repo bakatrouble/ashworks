@@ -44,8 +44,16 @@ fn assert_no_unexpected_errors(resolution: &Resolution, is_compile_only: &dyn Fn
     assert!(errors.is_empty(), "resolve errors:\n{}", errors.join("\n"));
 }
 
+/// Lint-family warnings the resolver emits unconditionally but the CLI
+/// only prints behind `-warnings`/`show-actionscript-warnings`
+/// (`variable 'x' has no type declaration.` — the samples are full of
+/// untyped vars, which the reference compiles silently by default).
+fn is_gated_lint(message: &str) -> bool {
+    message.contains("has no type declaration")
+}
+
 /// Fails on warnings inside compile-only files (JSON-sibling warnings are
-/// allowlisted when the siblings are absent).
+/// allowlisted when the siblings are absent, as are gated lint warnings).
 fn assert_no_compile_only_warnings(
     resolution: &Resolution,
     is_compile_only: &dyn Fn(&str) -> bool,
@@ -53,7 +61,7 @@ fn assert_no_compile_only_warnings(
 ) {
     let mut warnings: Vec<String> = Vec::new();
     for d in resolution.warnings() {
-        if !is_compile_only(&d.path) {
+        if !is_compile_only(&d.path) || is_gated_lint(&d.message) {
             continue;
         }
         let json_sibling = d.message.contains("JSONEncoder")
@@ -233,11 +241,14 @@ fn compile_only_samples_resolve() {
         assert!(json.classes.contains_key("JSONEncoder"));
         assert!(json.classes.contains_key("JSONTokenizer"));
     }
-    // No diagnostic may complain about a warning-free compile-only sample.
+    // No diagnostic may complain about a warning-free compile-only sample
+    // (gated lint warnings ride along unprinted, as above).
     if siblings_loaded {
         for d in &resolution.diagnostics {
             assert!(
-                !(d.severity == Severity::Warning && is_compile_only(&d.path)),
+                !(d.severity == Severity::Warning
+                    && is_compile_only(&d.path)
+                    && !is_gated_lint(&d.message)),
                 "unexpected warning in {}: {}",
                 d.path,
                 d.message

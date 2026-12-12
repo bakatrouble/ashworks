@@ -94,13 +94,37 @@ fn classify_chunk(diag: &str) -> Chunk {
     }
     Chunk::Drop
 }
+/// Per-file source order: group by file in first-appearance order,
+/// stable-sort each group by (line, column).
+fn order_blocks(blocks: &[(String, u32, u32, String)]) -> Vec<String> {
+    let mut file_order: Vec<&str> = Vec::new();
+    for (file, _, _, _) in blocks {
+        if !file_order.contains(&file.as_str()) {
+            file_order.push(file.as_str());
+        }
+    }
+    let mut out: Vec<String> = Vec::new();
+    for file in &file_order {
+        let mut group: Vec<&(String, u32, u32, String)> =
+            blocks.iter().filter(|b| &b.0 == file).collect();
+        group.sort_by_key(|b| (b.1, b.2));
+        out.extend(group.into_iter().map(|b| b.3.clone()));
+    }
+    out
+}
+
 pub(crate) fn render_asc_diagnostics(
     target: &str,
     message: &str,
     text: &str,
     file_text: &dyn Fn(&str) -> Option<String>,
 ) -> Option<(String, u8)> {
-    let mut blocks = Vec::new();
+    // Positioned diagnostics with their source position: the driver joins
+    // strict-method errors before type-table errors, but the reference
+    // logs both in ASC traversal (source) order within a file, so they
+    // re-sort by position per file below (`Type was not found` at col 7
+    // precedes the `new` call error at col 28, as3-i-undef-class-00).
+    let mut blocks: Vec<(String, u32, u32, String)> = Vec::new();
     let mut imports: Vec<PositionedImport> = Vec::new();
     for (index, piece) in message.split("; ").enumerate() {
         // The first chunk carries the `{stage} failed for {src}: ` head;
@@ -120,12 +144,17 @@ pub(crate) fn render_asc_diagnostics(
         match classify_chunk(diag) {
             Chunk::Block { head, line, column } => {
                 let excerpt = excerpt_for(file, target, text, file_text, line);
-                blocks.push(flex_as3::method_calls::render_block(
-                    &display_path(file),
+                blocks.push((
+                    file.to_string(),
                     line,
                     column,
-                    &head,
-                    &excerpt,
+                    flex_as3::method_calls::render_block(
+                        &display_path(file),
+                        line,
+                        column,
+                        &head,
+                        &excerpt,
+                    ),
                 ));
             }
             Chunk::Import { path, line, column } => {
@@ -160,14 +189,16 @@ pub(crate) fn render_asc_diagnostics(
     if blocks.is_empty() && imports.is_empty() {
         return None;
     }
-    // Positioned imports render as blocks after the method errors (the
-    // blessed `listcollectionview-sort` tail); position-free ones keep the
-    // old one-per-line shape.
+    let mut ordered_blocks = order_blocks(&blocks);
+    // Positioned imports render as blocks after the ASC errors (the
+    // blessed `listcollectionview-sort` tail; flex2 logs them in the later
+    // resolveImportStatements pass); position-free ones keep the old
+    // one-per-line shape.
     let mut plain = String::new();
     for import in &imports {
         if let (Some(line), Some(column)) = (import.line, import.column) {
             let excerpt = excerpt_for(import.file, target, text, file_text, line);
-            blocks.push(flex_as3::method_calls::render_block(
+            ordered_blocks.push(flex_as3::method_calls::render_block(
                 &display_path(import.file),
                 line,
                 column,
@@ -189,15 +220,16 @@ pub(crate) fn render_asc_diagnostics(
     // Blocks are blank-line separated; plain lines follow after a blank
     // separator when both shapes are present.
     let mut out = String::new();
-    if !blocks.is_empty() {
-        out.push_str(&blocks.join("\n\n"));
+    if !ordered_blocks.is_empty() {
+        out.push_str(&ordered_blocks.join("\n\n"));
         out.push('\n');
         if !plain.is_empty() {
             out.push('\n');
         }
     }
     out.push_str(&plain);
-    let count = u8::try_from((blocks.len() + plain.lines().count()) % 256).unwrap_or(u8::MAX);
+    let count =
+        u8::try_from((ordered_blocks.len() + plain.lines().count()) % 256).unwrap_or(u8::MAX);
     Some((out, count))
 }
 
@@ -250,7 +282,7 @@ fn excerpt_for(
 /// harness masks the workdir to `<WORKDIR>`), so relative chunk names are
 /// resolved against the invocation directory and lexically cleaned
 /// (`./x.as` → `{cwd}/x.as`, never touching the filesystem).
-fn display_path(file: &str) -> String {
+pub(crate) fn display_path(file: &str) -> String {
     let path = Path::new(file);
     if path.is_absolute() {
         return file.to_string();

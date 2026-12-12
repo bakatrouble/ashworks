@@ -148,6 +148,17 @@ fn load_driver_config(
 ) -> Result<(FlexConfig, Vec<String>, String), ExitCode> {
     // File-spec check needs the target; but the reference loads the default
     // config first (Loading line) even when the spec is missing (h19).
+    // Interspersed defaults (`u12`) fail during command-line parse, before
+    // any config file loads: no `Loading` line, `StartMessage` only.
+    if parsed.file_specs.len() > 1 && is_interspersed(raw, &parsed.file_specs) {
+        let _ = write!(stdout, "{}", super::help::start_message());
+        let _ = write!(
+            stderr,
+            "command line: Error: default arguments may not be interspersed with other options\n{}",
+            super::help::HELP_SUFFIX
+        );
+        return Err(ExitCode::from(1));
+    }
     // Resolve with a dummy target to get the Loading line, then validate.
     let dummy = parsed.file_specs.first().map_or("", String::as_str);
     let (config, config_texts, loaded) = match resolve_config(parsed, tokens, dummy, stdout, stderr)
@@ -183,6 +194,42 @@ fn load_driver_config(
             path.clone()
         };
         let _ = writeln!(stdout, "Loading configuration file {shown}");
+    }
+    // Targetless resource-module compile: no file-specs plus
+    // `-include-resource-bundles` generates a module source; an
+    // unresolvable bundle errors here (after `Loading`, no banner).
+    if parsed.file_specs.is_empty() && !parsed.swc.include_resource_bundles.is_empty() {
+        let bundles: Vec<String> = parsed
+            .swc
+            .include_resource_bundles
+            .iter()
+            .flat_map(|v| {
+                v.split(',')
+                    .map(str::trim)
+                    .filter(|p| !p.is_empty())
+                    .map(ToString::to_string)
+            })
+            .collect();
+        let locales = config.compiler.locale.value.clone();
+        for bundle in &bundles {
+            if !super::resource_module::bundle_resolvable(bundle, &locales, &parsed.source_path) {
+                if locales.len() == 1 {
+                    let _ = writeln!(
+                        stderr,
+                        "Error: Unable to resolve resource bundle \"{bundle}\" for locale \"{}\".",
+                        locales[0]
+                    );
+                } else {
+                    let _ = writeln!(
+                        stderr,
+                        "Error: Unable to resolve resource bundle \"{bundle}\"."
+                    );
+                }
+                return Err(ExitCode::from(1));
+            }
+        }
+        let generated = super::resource_module::generate_resource_module(&bundles, &locales);
+        return Ok((config, config_texts, generated));
     }
     // Exactly one file-spec (`Mxmlc`: OnlyOneSource / MustSpecifyTarget).
     let target: String = match parsed.file_specs.as_slice() {
@@ -289,6 +336,31 @@ pub(crate) fn run_inner(
         let _ = writeln!(stderr, "{line}");
         let _ = write!(stderr, "{}", super::help::HELP_SUFFIX);
         return ExitCode::from(1);
+    }
+    if let Some(line) = super::validate_stage::include_library_error(&parsed) {
+        let _ = write!(stdout, "{}", super::help::start_message());
+        let _ = writeln!(stderr, "{line}");
+        let _ = write!(stderr, "{}", super::help::HELP_SUFFIX);
+        return ExitCode::from(1);
+    }
+    // `ToolsConfiguration.validate` -es/-strict warning: logged before the
+    // `-warnings` logger re-setup, so it prints even with
+    // `-warnings=false` (h21). The both/neither-model error lives in
+    // `validate_cli` (`check_as3_es`).
+    let cc = &config.compiler;
+    if cc.strict.value && cc.es.value {
+        let _ = writeln!(
+            stderr,
+            "Warning: -es=true and -strict=true. -strict is allowed, but may result in compiler errors for references to dynamic properties."
+        );
+    }
+    // Deprecated `compiler.fonts.flash-type` (set on the command line)
+    // warns at configuration commit, before the `-warnings` re-setup.
+    if parsed.swc.dotted.compiler_fonts_flash_type.is_some() {
+        let _ = writeln!(
+            stderr,
+            "Warning: 'compiler.fonts.flash-type' has been deprecated since 3.0. Please use 'compiler.fonts.advanced-anti-aliasing'."
+        );
     }
     if let Some(code) = maybe_dump_config(&parsed, &config, stdout, stderr) {
         return code;

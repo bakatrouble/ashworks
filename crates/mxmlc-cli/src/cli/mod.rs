@@ -29,11 +29,13 @@
 //! NOT match the reference — see `docs/workflow/e2e-status.md` for the
 //! per-case matrix.
 
+pub mod all_warnings;
 pub mod args;
 pub mod asc_blocks;
 pub mod assemble;
 pub mod closure;
 pub mod compile;
+pub mod component_warn;
 pub mod diagnostics;
 pub mod dotted;
 pub mod drive;
@@ -44,13 +46,18 @@ pub mod layer;
 pub mod link_report;
 pub mod meta_flags;
 pub mod movie_emit;
+pub mod overrides;
 pub mod report_externs;
 pub mod report_local;
 pub mod report_parts;
 pub mod report_pres;
+pub mod resource_module;
+pub mod root_text;
 pub mod stage;
 pub mod stage_roots;
 pub mod swc_flags;
+pub mod text_scan;
+pub mod text_warnings;
 pub mod validate;
 pub mod validate_stage;
 
