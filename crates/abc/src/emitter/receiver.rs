@@ -2,6 +2,7 @@
 //! lookup multinames over the scope namespace set.
 
 use super::frame::Frame;
+use super::namespaces::qualify_pkg;
 use super::{MemberDecl, TRAIT_GETTER, TRAIT_METHOD};
 use crate::constant_pool::{C_NAMESPACE, Multiname};
 use asc_frontend::ast as A;
@@ -95,5 +96,52 @@ impl super::Emitter<'_> {
             }
             _ => false,
         }
+    }
+}
+
+impl super::Emitter<'_> {
+    /// Declared type of an identifier receiver (register local,
+    /// activation slot, or captured variable), if known.
+    pub(in crate::emitter) fn receiver_declared_type(
+        &self,
+        fr: &Frame,
+        base: &A::Expr,
+    ) -> Option<A::TypeExpression> {
+        let A::ExprKind::Ident(id) = &base.kind else {
+            return None;
+        };
+        fr.local_types
+            .get(id)
+            .cloned()
+            .or_else(|| {
+                fr.act_slot_list
+                    .iter()
+                    .find(|s| &s.name == id)
+                    .and_then(|s| s.ty.clone())
+            })
+            .or_else(|| match self.captured_var(id) {
+                Some((Some(t), _)) => Some(t),
+                _ => None,
+            })
+            // Bare class field (implicit `this`): its declared slot
+            // type drives receiver resolution (`_v.push(…)` on a
+            // `Vector.<Array>` field, `_m.moduleFactory` on an
+            // interface-typed field).
+            .or_else(|| self.member_type(id))
+    }
+
+    /// Whether `name` resolves to a known type (same-file class or
+    /// interface, cross-unit census row, or library type candidate):
+    /// the conversion-call `Type(expr)` shape.
+    pub(in crate::emitter) fn is_known_type_name(&self, name: &str) -> bool {
+        let (pkg, short) = self.resolve_type_name(name);
+        let cand = qualify_pkg(&pkg, &short);
+        self.same_file.contains_key(&short)
+            || self.ext_classes.members.contains_key(&cand)
+            || self.ext_classes.bases.contains_key(&cand)
+            || self.ext_classes.interfaces.contains(&cand)
+            || self
+                .chain_src
+                .is_some_and(|s| s.library_type_candidates(&short).iter().any(|c| c == &cand))
     }
 }

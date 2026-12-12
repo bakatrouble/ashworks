@@ -132,6 +132,18 @@ impl super::super::Emitter<'_> {
             {
                 simple(name)
             }
+            // Conversion call `Type(expr)`: the result carries the
+            // named type when it resolves to a known class/interface
+            // (same-file, cross-unit, or library). Bound locals/params
+            // are values, never conversions.
+            A::ExprKind::Ident(name)
+                if !fr.locals.contains_key(name)
+                    && !fr.act_slot_map.contains_key(name)
+                    && !fr.local_types.contains_key(name)
+                    && self.is_known_type_name(name) =>
+            {
+                simple(name)
+            }
             A::ExprKind::Member { base, selector } => {
                 let A::SelectorKind::Name(m) = &selector.kind else {
                     return self.member_result_type(fr, base, selector, span);
@@ -357,30 +369,5 @@ impl super::super::Emitter<'_> {
             return self.scope_set_mn(name, false);
         }
         None
-    }
-
-    /// Declared type of an identifier receiver (register local,
-    /// activation slot, or captured variable), if known.
-    pub(in crate::emitter) fn receiver_declared_type(
-        &self,
-        fr: &Frame,
-        base: &A::Expr,
-    ) -> Option<A::TypeExpression> {
-        let A::ExprKind::Ident(id) = &base.kind else {
-            return None;
-        };
-        fr.local_types
-            .get(id)
-            .cloned()
-            .or_else(|| {
-                fr.act_slot_list
-                    .iter()
-                    .find(|s| &s.name == id)
-                    .and_then(|s| s.ty.clone())
-            })
-            .or_else(|| match self.captured_var(id) {
-                Some((Some(t), _)) => Some(t),
-                _ => None,
-            })
     }
 }

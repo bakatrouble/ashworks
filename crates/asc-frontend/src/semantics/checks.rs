@@ -73,6 +73,19 @@ impl Resolver {
         });
     }
 
+    /// `Warning: parameter 'name' has no type declaration.` for a
+    /// function/catch parameter without a type annotation (rest
+    /// parameters and `*` annotations stay quiet, like the variable
+    /// rule `var x:*`).
+    pub(crate) fn warn_missing_param_type(&mut self, file: usize, span: Span, name: &str) {
+        self.diagnostics.push(Diagnostic {
+            path: self.files[file].clone(),
+            message: format!("parameter '{name}' has no type declaration."),
+            span,
+            severity: Severity::Warning,
+        });
+    }
+
     /// Warn when `name` already binds a parameter in `scope`.
     /// Parameters bind once each, so any existing same-scope binding is a
     /// previous parameter (a previous `var` in the same function scope
