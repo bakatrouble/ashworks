@@ -36,8 +36,12 @@ pub struct LoaderData {
     pub fonts: Vec<flex_mxml::r#gen::FontFaceInfo>,
     pub frames: Vec<FrameInfo>,
     /// `preloader` info value (`None` omits the key — the CSS-factory
-    /// shape observed in the blessed corpus).
+    /// shape: Java puts the entry only when root attributes exist).
     pub preloader: Option<String>,
+    /// Preloader class import (Java imports it whenever a preloader
+    /// class resolves — the default even for CSS factories, whose
+    /// `info()` carries no `preloader` entry).
+    pub preloader_import: Option<String>,
     pub compatibility_version: Option<String>,
 }
 
@@ -78,7 +82,7 @@ pub fn emit_loader(data: &LoaderData) -> String {
     out.push_str("import mx.events.RSLEvent;\n");
     out.push_str("import mx.core.FlexVersion;\n");
     let _ = writeln!(out, "import {base};");
-    if let Some(preloader) = &data.preloader {
+    if let Some(preloader) = &data.preloader_import {
         let _ = writeln!(out, "import {preloader};");
     }
     out.push_str("\n[ExcludeClass]\n");
@@ -199,9 +203,14 @@ fn emit_loader_info(data: &LoaderData, out: &mut String) {
     }
     let _ = writeln!(out, "            mainClassName: \"{}\",", data.main_class);
     if !data.mixins.is_empty() {
+        let comma = if data.frames.is_empty() && data.preloader.is_none() {
+            ""
+        } else {
+            ","
+        };
         let _ = writeln!(
             out,
-            "            mixins: [ {} ],",
+            "            mixins: [ {} ]{comma}",
             quoted_list(&data.mixins)
         );
     }
@@ -215,7 +224,8 @@ fn emit_loader_info(data: &LoaderData, out: &mut String) {
             })
             .collect::<Vec<_>>()
             .join(", ");
-        let _ = writeln!(out, "            frames: {{{frames}}},");
+        let comma = if data.preloader.is_some() { "," } else { "" };
+        let _ = writeln!(out, "            frames: {{{frames}}}{comma}");
     }
     if let Some(preloader) = &data.preloader {
         let _ = writeln!(out, "            preloader: {preloader}");

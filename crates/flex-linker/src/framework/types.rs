@@ -4,7 +4,7 @@
 
 use std::collections::{HashSet, VecDeque};
 
-use flex_swc::Linkage;
+use flex_swc::{Linkage, SwcContext};
 
 /// Synthetic version-stamp unit source name (emitted by the pre-link
 /// `post_run`; mirrors the generated `_version`/mixin units).
@@ -38,6 +38,16 @@ pub struct FrameworkScript {
     /// prerequisites, plain deps, and resource-bundle ids for the
     /// configured locales) — the edges frame claiming walks.
     pub deps: Vec<String>,
+    /// Catalog inheritance prerequisites (`type="i"` deps, catalog
+    /// order) — the `DependencyWalker` prerequisite edges for frame
+    /// emission order. Subset of `deps` (which lists them first).
+    pub pres: Vec<String>,
+    /// Plain deps in `CULinkable` insertion order (expressions,
+    /// namespaces, types categories, each in its own `HashSet`
+    /// iteration order, then resource-bundle ids): only the tiebreak
+    /// for the deps bucket walk in frame emission order. Empty for
+    /// hand-built scripts (callers fall back to `deps`).
+    pub deps_insertion: Vec<String>,
     /// Real ABC bytecode from the SWC's `library.swf`.
     pub abc: Vec<u8>,
     /// Owning library's catalog `<keep-as3-metadata>` names
@@ -102,6 +112,11 @@ pub enum FrameworkError {
 pub(crate) struct ScriptEdges {
     pub(crate) prereqs: Vec<String>,
     pub(crate) deps: Vec<String>,
+    /// Plain deps in `CULinkable` insertion order (expressions,
+    /// namespaces, types — each category in its own `HashSet` iteration
+    /// order): the tiebreak for the final deps `HashSet` bucket walk in
+    /// frame emission order.
+    pub(crate) deps_insertion: Vec<String>,
 }
 
 /// One traversal step for a def name: linked script key, extern,
@@ -148,4 +163,49 @@ pub(crate) enum DrainAction {
     Extern(String),
     Missing(String),
     Skip,
+}
+
+pub(crate) fn script_edges(ctx: &SwcContext, def: &str) -> Option<ScriptEdges> {
+    let hit = ctx.lookup_def(def)?;
+    let mut prereqs = Vec::new();
+    let mut deps = Vec::new();
+    // Plain deps grouped by catalog category (`e` expressions, `n`
+    // namespaces, `s` signature/types, anything else last) in catalog
+    // order, for the `CULinkable` insertion-order reconstruction below.
+    let mut grouped: [Vec<String>; 4] = [Vec::new(), Vec::new(), Vec::new(), Vec::new()];
+    let group_of = |ty: Option<&str>| match ty {
+        Some("e") => 0,
+        Some("n") => 1,
+        Some("s") => 2,
+        _ => 3,
+    };
+    for (id, ty) in &hit.deps {
+        if ty.as_deref() == Some("i") {
+            if !prereqs.contains(id) {
+                prereqs.push(id.clone());
+            }
+        } else if !deps.contains(id) {
+            deps.push(id.clone());
+            let group = &mut grouped[group_of(ty.as_deref())];
+            if !group.contains(id) {
+                group.push(id.clone());
+            }
+        }
+    }
+    // `CULinkable` builds its deps `HashSet` by inserting the
+    // expressions set, then namespaces, then types (each an ASC
+    // `HashSet<Name>` iterated in bucket order) — the within-bucket
+    // tiebreak of the final deps iteration is that insertion sequence,
+    // not catalog order (verified against the reference link report:
+    // `mx.managers:SystemManager` deps reproduce exactly).
+    let mut deps_insertion: Vec<String> = Vec::with_capacity(deps.len());
+    for group in grouped {
+        let n = group.len();
+        deps_insertion.extend(crate::link_report::hashset_order(group, n));
+    }
+    Some(ScriptEdges {
+        prereqs,
+        deps,
+        deps_insertion,
+    })
 }
