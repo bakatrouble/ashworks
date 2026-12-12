@@ -77,6 +77,7 @@ pub(crate) fn swf_symbol_asset(class: &str, symbol: &str, swf: &[u8]) -> EmbedAs
         class,
         AssetKind::SwfSymbol {
             symbol: symbol.to_string(),
+            scale9: None,
         },
         swf.to_vec(),
     )

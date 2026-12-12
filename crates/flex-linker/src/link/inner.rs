@@ -10,7 +10,8 @@ use super::types::{
 use std::collections::HashSet;
 
 /// Assembled asset payloads in `MovieEncoder` order: frame defines,
-/// fonts (license included, right after its font), `ExportAssets` entries,
+/// fonts (license included, right after its font; defined in the
+/// references phase, before the exports tag), `ExportAssets` entries,
 /// plus the `SymbolClass` id/name tables.
 pub(super) struct AssetTags<'p> {
     pub(super) defines: Vec<swf::Tag<'p>>,
@@ -21,7 +22,7 @@ pub(super) struct AssetTags<'p> {
 }
 
 /// Emit one asset block: temp-id tags → content-dedup walk → final ids,
-/// `ExportAssets` in insertion order, fonts after (Java frame order).
+/// fonts before `ExportAssets` in insertion order (Java frame order).
 pub(super) fn build_asset_tags<'p>(
     prepared: &'p [PreparedAsset],
     assets: &'p [EmbedAsset],
@@ -250,6 +251,14 @@ pub(super) fn link_inner<S: std::hash::BuildHasher>(
         tags.push(tag);
     }
 
+    // Fonts ride right after the defines, before `ExportAssets`:
+    // symbol-bound fonts are defined during the references walk
+    // (`Frame.getReferences` over `symbolClass.class2tag`), which
+    // precedes the exports tag in `MovieEncoder`.
+    for tag in asset_tags.fonts {
+        tags.push(tag);
+    }
+
     // `ExportAssets` in insertion order (`Frame.exportDefs` is an
     // `ArrayList`), between the defines and the ABCs (`MovieEncoder` order).
     if !asset_tags.export_list.is_empty() {
@@ -262,12 +271,6 @@ pub(super) fn link_inner<S: std::hash::BuildHasher>(
             })
             .collect();
         tags.push(swf::Tag::ExportAssets(assets));
-    }
-
-    // Fonts ride after `ExportAssets` like `MovieEncoder` walks
-    // `frame.fontsIterator()` (license included, right after its font).
-    for tag in asset_tags.fonts {
-        tags.push(tag);
     }
 
     emit_frame_abcs(&mut tags, framework, &ordered, &abc_store, config);

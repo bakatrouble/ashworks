@@ -70,7 +70,9 @@ pub enum PreparedAsset {
     SwfSymbol {
         source: SymbolSource,
         symbol: String,
+        scale9: Option<(f32, f32, f32, f32)>,
     },
+    WholeSwf,
     Binary,
 }
 
@@ -214,15 +216,17 @@ pub fn prepare_assets(
                     fxg_to_swf_with_images(&a.bytes, 0, images).map_err(|m| asset_err(a, m))?;
                 PreparedAsset::Fxg { build }
             }
-            AssetKind::SwfSymbol { symbol } => {
+            AssetKind::SwfSymbol { symbol, scale9 } => {
                 let source = SymbolSource::load(&a.bytes).map_err(|m| asset_err(a, m))?;
                 // Validate now (missing symbols fail before any tag emits).
                 extract_symbol_tags(&source, symbol, 1).map_err(|m| asset_err(a, m))?;
                 PreparedAsset::SwfSymbol {
                     source,
                     symbol: symbol.clone(),
+                    scale9: *scale9,
                 }
             }
+            AssetKind::WholeSwf => PreparedAsset::WholeSwf,
             AssetKind::Binary => PreparedAsset::Binary,
         };
         prepared.push(p);
