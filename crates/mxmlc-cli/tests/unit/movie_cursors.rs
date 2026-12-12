@@ -135,6 +135,91 @@ fn cursor_flexlib() -> std::path::PathBuf {
 }
 
 #[test]
+fn embed_unit_cursor_copies_yield_to_wanted_order() {
+    // The generated `_class_embed_css_…` units register their symbols
+    // as unit embeds (compile order); staging must still emit each
+    // cursor once, at its wanted (bucket) position — a 40-dep
+    // `_Styles` (cap64) yields [Busy, Link, Reject, Move, Copy].
+    let dir = cursor_flexlib();
+    let swf_bytes = std::fs::read(
+        dir.join("projects")
+            .join("framework")
+            .join("assets")
+            .join("Assets.swf"),
+    )
+    .expect("assets swf");
+    let mut units = vec![
+        flex_linker::LinkUnit::new("Test", &["Test"], flex_linker::minimal_abc_bytes(), true),
+        styles_unit_with_deps(40),
+    ];
+    for symbol in [
+        "mx.skins.cursor.DragMove",
+        "mx.skins.cursor.DragCopy",
+        "mx.skins.cursor.DragLink",
+        "mx.skins.cursor.DragReject",
+        "mx.skins.cursor.BusyCursor",
+    ] {
+        let class_name = flex_linker::cursor_embed_class_name(symbol);
+        let mut unit = flex_linker::LinkUnit::new(
+            &format!("{class_name}.as"),
+            &[class_name.as_str()],
+            flex_linker::minimal_abc_bytes(),
+            false,
+        );
+        unit.embeds = vec![flex_linker::EmbedAsset::new(
+            &class_name,
+            flex_linker::AssetKind::SwfSymbol {
+                symbol: symbol.to_string(),
+                scale9: None,
+            },
+            swf_bytes.clone(),
+        )];
+        units.push(unit);
+        if symbol == "mx.skins.cursor.DragMove" {
+            // A non-cursor unit embed interleaved after the first
+            // cursor copy (`__brokenImage` shape): the wanted copies
+            // splice in at the first removed copy's slot.
+            let mut other = flex_linker::LinkUnit::new(
+                "Other.as",
+                &["com.example.Other"],
+                flex_linker::minimal_abc_bytes(),
+                false,
+            );
+            other.embeds = vec![flex_linker::EmbedAsset::new(
+                "com.example.Other",
+                flex_linker::AssetKind::Binary,
+                b"other".to_vec(),
+            )];
+            units.push(other);
+        }
+    }
+    let preloaded =
+        flex_linker::FlexBootstrap::preloaded("Test", "_Test_mx_managers_SystemManager");
+    let owned_defs: Vec<String> = (0..40).map(|i| format!("dep{i}")).collect();
+    let borrowed_defs: Vec<&str> = owned_defs.iter().map(String::as_str).collect();
+    let framework = vec![framework_with(&dir, "cursor.swc", &borrowed_defs)];
+    let bytes = link_movie(link_inputs_with(
+        &units,
+        &preloaded,
+        &framework,
+        &reachable_of(&units),
+    ))
+    .expect("link");
+    assert_eq!(
+        export_assets(&bytes),
+        vec![
+            "mx.skins.cursor.BusyCursor".to_string(),
+            "mx.skins.cursor.DragLink".to_string(),
+            "mx.skins.cursor.DragReject".to_string(),
+            "mx.skins.cursor.DragMove".to_string(),
+            "mx.skins.cursor.DragCopy".to_string(),
+            "com.example.Other".to_string(),
+        ]
+    );
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
 fn preloaded_without_styles_exports_no_cursors() {
     // AS `ModuleBase` resource-module shape: preloaded factory frame
     // but no generated `_Styles` unit — no cursor assets bind.
