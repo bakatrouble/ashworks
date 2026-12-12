@@ -270,7 +270,8 @@ pub struct Generated {
     pub line_map: Vec<LineMapping>,
     /// Simple property-chain watcher specs for the companion
     /// `_WatcherSetupUtil` unit, when every binding is a plain dotted
-    /// path the template shape covers; `None` keeps the skeleton util.
+    /// path (optionally with one trailing `[index]` segment) the
+    /// template shape covers; `None` keeps the skeleton util.
     pub watcher_chains: Option<Vec<Vec<String>>>,
 }
 

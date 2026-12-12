@@ -107,11 +107,14 @@ impl Codegen<'_> {
     /// Watcher specs for the companion `_WatcherSetupUtil` unit when
     /// every binding source is a plain dotted property path whose
     /// change events are the document `[Bindable]` `propertyChange`
-    /// (`WatcherSetupUtil.vm` `writePropertyWatcher` shape): auto
-    /// (component) member roots and XML roots stay out, deeper
-    /// segments need an `Object`-typed root (the Model/Object stub
-    /// declarations), and bare script roots need a `[Bindable]` var.
-    /// Anything else returns `None` and keeps the skeleton util.
+    /// (`WatcherSetupUtil.vm` `writePropertyWatcher` shape), optionally
+    /// with one trailing `[index]` segment (`writeArrayElementWatcher`;
+    /// dot/bracket/paren-free index expressions only, matching the
+    /// context encoding): auto (component) member roots and XML roots
+    /// stay out, deeper segments need an `Object`-typed root (the
+    /// Model/Object stub declarations), and bare script roots need a
+    /// `[Bindable]` var. Anything else returns `None` and keeps the
+    /// skeleton util.
     pub(crate) fn simple_watcher_chains(&self) -> Option<Vec<Vec<String>>> {
         if self.bindings.is_empty() {
             return None;
@@ -121,7 +124,26 @@ impl Codegen<'_> {
             if b.explicit_setter {
                 return None;
             }
-            let segs: Vec<String> = b.source.split('.').map(str::to_string).collect();
+            let (path, index) = match b.source.rsplit_once('[') {
+                Some((path, rest)) => {
+                    let expr = rest.strip_suffix(']')?;
+                    let expr = expr.trim();
+                    if expr.is_empty()
+                        || expr.bytes().any(|c| {
+                            !(c.is_ascii_alphanumeric()
+                                || matches!(
+                                    c,
+                                    b'_' | b'$' | b' ' | b'%' | b'+' | b'-' | b'*' | b'/'
+                                ))
+                        })
+                    {
+                        return None;
+                    }
+                    (path, Some(expr.to_string()))
+                }
+                None => (b.source.as_str(), None),
+            };
+            let mut segs: Vec<String> = path.split('.').map(str::to_string).collect();
             if segs.iter().any(|s| !super::scope::is_valid_identifier(s)) {
                 return None;
             }
@@ -140,6 +162,9 @@ impl Codegen<'_> {
                         return None;
                     }
                 }
+            }
+            if let Some(expr) = index {
+                segs.push(format!("[{expr}]"));
             }
             chains.push(segs);
         }

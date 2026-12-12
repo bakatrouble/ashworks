@@ -80,35 +80,53 @@ pub fn emit_watcher_setup_util(data: &WatcherData) -> String {
 }
 
 /// `writeWatcher` + `writeWatcherBottom` for plain property chains:
-/// one `PropertyWatcher` per segment (`propertyChange` events, the
-/// binding as listener; `propertyGetter` only on the parentless root),
-/// then per chain `updateParent(target)` on the root and `addChild`
-/// down the chain.
+/// one `PropertyWatcher` per name segment (`propertyChange` events,
+/// the binding as listener; `propertyGetter` only on the parentless
+/// root) and an `ArrayElementWatcher` per `[index]` segment (the
+/// evaluation closure returns the index expression), then per chain
+/// `updateParent(target)` on the root and `addChild` down the chain
+/// (array elements first link `arrayWatcher` to their parent).
 fn emit_property_chains(out: &mut String, chains: &[Vec<String>]) {
     let mut next = 0usize;
     let mut roots: Vec<Vec<usize>> = Vec::with_capacity(chains.len());
     for (bid, chain) in chains.iter().enumerate() {
         let mut ids = Vec::with_capacity(chain.len());
         for (j, seg) in chain.iter().enumerate() {
-            let getter = if j == 0 { "propertyGetter" } else { "null" };
-            let _ = writeln!(
-                out,
-                "        watchers[{next}] = new mx.binding.PropertyWatcher(\"{seg}\", {{propertyChange: true}}, [bindings[{bid}]], {getter});"
-            );
+            if let Some(expr) = seg.strip_prefix('[').and_then(|s| s.strip_suffix(']')) {
+                let _ = writeln!(
+                    out,
+                    "        watchers[{next}] = new mx.binding.ArrayElementWatcher(target, function():* {{ return {expr}; }}, [bindings[{bid}]]);"
+                );
+            } else {
+                let getter = if j == 0 { "propertyGetter" } else { "null" };
+                let _ = writeln!(
+                    out,
+                    "        watchers[{next}] = new mx.binding.PropertyWatcher(\"{seg}\", {{propertyChange: true}}, [bindings[{bid}]], {getter});"
+                );
+            }
             ids.push(next);
             next += 1;
         }
         roots.push(ids);
     }
-    for ids in &roots {
+    for (ids, chain) in roots.iter().zip(chains) {
         if let Some((&root, _)) = ids.split_first() {
             let _ = writeln!(out, "        watchers[{root}].updateParent(target);");
         }
-        for pair in ids.windows(2) {
+        for i in 1..ids.len() {
+            if chain[i].starts_with('[') {
+                let _ = writeln!(
+                    out,
+                    "        watchers[{}].arrayWatcher = watchers[{}];",
+                    ids[i],
+                    ids[i - 1]
+                );
+            }
             let _ = writeln!(
                 out,
                 "        watchers[{}].addChild(watchers[{}]);",
-                pair[0], pair[1]
+                ids[i - 1],
+                ids[i]
             );
         }
     }

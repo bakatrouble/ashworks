@@ -182,6 +182,20 @@ fn watcher_chain_emitter_parses() {
 }
 
 #[test]
+fn watcher_array_chain_emitter_parses() {
+    let watcher = emit_watcher_setup_util(&WatcherData {
+        class_name: "_MainWatcherSetupUtil".into(),
+        main_class: "Main".into(),
+        chains: Some(vec![vec!["arr".into(), "[0]".into()]]),
+    });
+    assert!(parses(&watcher), "{watcher}");
+    assert!(
+        watcher.contains("new mx.binding.ArrayElementWatcher(target, function():* { return 0; }")
+    );
+    assert!(watcher.contains("watchers[1].arrayWatcher = watchers[0];"));
+}
+
+#[test]
 fn bundle_info_emitter_parses() {
     let info = emit_resource_bundle_info(&["en_US".into()], &["core".into(), "styles".into()]);
     assert!(parses(&info), "{info}");
