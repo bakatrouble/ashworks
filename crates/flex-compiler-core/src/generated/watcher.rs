@@ -82,59 +82,145 @@ pub fn emit_watcher_setup_util(data: &WatcherData) -> String {
     out
 }
 
-/// `writeWatcher` + `writeWatcherBottom` for plain property chains:
+/// One emitted root tree: binding id, root segment, and nodes as
+/// `(watcher id, parent watcher id, segment)`.
+type ChainGroup = (usize, String, Vec<(usize, usize, String)>);
+
+/// Assign watcher ids in emission order, merging chains that share
+/// a binding id and root segment and whose tails are all
+/// array-element segments under the first chain's root.
+fn chain_groups(ordered: Vec<&(usize, Vec<String>)>) -> Vec<ChainGroup> {
+    let mut groups: Vec<ChainGroup> = Vec::new();
+    let mut next = 0usize;
+    for (bid, chain) in ordered {
+        let root_seg = chain[0].clone();
+        let ae_only = chain[1..].iter().all(|s| s.starts_with('['));
+        let merge_into = if ae_only {
+            groups
+                .iter()
+                .position(|(b, r, _)| b == bid && *r == root_seg)
+        } else {
+            None
+        };
+        let (group_idx, mut parent) = if let Some(gi) = merge_into {
+            (gi, groups[gi].2[0].0)
+        } else {
+            let rid = next;
+            next += 1;
+            groups.push((*bid, root_seg.clone(), vec![(rid, rid, root_seg)]));
+            (groups.len() - 1, rid)
+        };
+        for seg in chain.iter().skip(1) {
+            groups[group_idx].2.push((next, parent, seg.clone()));
+            parent = next;
+            next += 1;
+        }
+    }
+    groups
+}
+
+/// `writeWatcher` + `writeWatcherBottom` for property chains:
 /// one `PropertyWatcher` per name segment (its `[Bindable]` change
 /// events as the events object, the binding as listener;
-/// `propertyGetter` only on the parentless root) and an
+/// `propertyGetter` only on the parentless root), an
 /// `ArrayElementWatcher` per `[index]` segment (the evaluation
-/// closure returns the index expression), then per chain
-/// `updateParent(target)` on the root and `addChild` down the chain
-/// (array elements first link `arrayWatcher` to their parent).
+/// closure returns the index expression), and an `XMLWatcher` per
+/// `name@xml` segment, then per root `updateParent(target)` and
+/// `addChild` down the tree (array elements first link
+/// `arrayWatcher` to their parent). Roots emit in the reference
+/// `HashMap` bucket order over root names (`rootWatchers`); chains
+/// sharing a binding id and root whose tails are all array-element
+/// segments share one root watcher.
 fn emit_property_chains(out: &mut String, chains: &[(usize, Vec<String>)]) {
-    let mut next = 0usize;
-    let mut roots: Vec<Vec<usize>> = Vec::with_capacity(chains.len());
-    for (bid, chain) in chains {
-        let mut ids = Vec::with_capacity(chain.len());
-        for (j, seg) in chain.iter().enumerate() {
+    let chains: Vec<&(usize, Vec<String>)> = chains
+        .iter()
+        .filter(|(_, chain)| !chain.is_empty())
+        .collect();
+    let mut root_names: Vec<&str> = Vec::new();
+    for (_, chain) in &chains {
+        let name = chain[0].split('@').next().unwrap_or("");
+        if !root_names.contains(&name) {
+            root_names.push(name);
+        }
+    }
+    let mut cap = 16u32;
+    while u32::try_from(root_names.len()).unwrap_or(u32::MAX) > cap * 3 / 4 {
+        cap *= 2;
+    }
+    let mut ordered = chains;
+    ordered.sort_by_key(|(_, chain)| {
+        let name = chain[0].split('@').next().unwrap_or("");
+        java_bucket_cap(name, cap)
+    });
+    let groups = chain_groups(ordered);
+    for (bid, _, nodes) in &groups {
+        for (pos, (id, _, seg)) in nodes.iter().enumerate() {
             if let Some(expr) = seg.strip_prefix('[').and_then(|s| s.strip_suffix(']')) {
                 let _ = writeln!(
                     out,
-                    "        watchers[{next}] = new mx.binding.ArrayElementWatcher(target, function():* {{ return {expr}; }}, [bindings[{bid}]]);"
+                    "        watchers[{id}] = new mx.binding.ArrayElementWatcher(target, function():* {{ return {}; }}, [bindings[{bid}]]);",
+                    ae_expr(expr)
+                );
+            } else if seg.split_once('@').is_some_and(|(_, ev)| ev == "xml") {
+                let name = seg.split('@').next().unwrap_or("");
+                let _ = writeln!(
+                    out,
+                    "        watchers[{id}] = new mx.binding.XMLWatcher(\"{name}\", [bindings[{bid}]]);"
                 );
             } else {
                 let (name, events) = seg_events(seg);
-                let getter = if j == 0 { "propertyGetter" } else { "null" };
+                let getter = if pos == 0 { "propertyGetter" } else { "null" };
                 let _ = writeln!(
                     out,
-                    "        watchers[{next}] = new mx.binding.PropertyWatcher(\"{name}\", {events}, [bindings[{bid}]], {getter});"
+                    "        watchers[{id}] = new mx.binding.PropertyWatcher(\"{name}\", {events}, [bindings[{bid}]], {getter});"
                 );
             }
-            ids.push(next);
-            next += 1;
         }
-        roots.push(ids);
     }
-    for (ids, (_, chain)) in roots.iter().zip(chains) {
-        if let Some((&root, _)) = ids.split_first() {
+    for (_, _, nodes) in &groups {
+        if let Some((&(root, _, _), _)) = nodes.split_first() {
             let _ = writeln!(out, "        watchers[{root}].updateParent(target);");
         }
-        for i in 1..ids.len() {
-            if chain[i].starts_with('[') {
+        for (id, parent, seg) in nodes.iter().skip(1) {
+            if seg.starts_with('[') {
                 let _ = writeln!(
                     out,
-                    "        watchers[{}].arrayWatcher = watchers[{}];",
-                    ids[i],
-                    ids[i - 1]
+                    "        watchers[{id}].arrayWatcher = watchers[{parent}];"
                 );
             }
-            let _ = writeln!(
-                out,
-                "        watchers[{}].addChild(watchers[{}]);",
-                ids[i - 1],
-                ids[i]
-            );
+            let _ = writeln!(out, "        watchers[{parent}].addChild(watchers[{id}]);");
         }
     }
+}
+
+/// Array-element index expression as the reference evaluation
+/// closure writes it: bare identifiers are document-rooted, so
+/// they read through the setup `target` (`target.count % 3`);
+/// literals (`true`/`false`/`null`, numbers) stay bare.
+fn ae_expr(expr: &str) -> String {
+    let chars: Vec<char> = expr.chars().collect();
+    let mut out = String::with_capacity(expr.len() + 8);
+    let mut i = 0;
+    while i < chars.len() {
+        let c = chars[i];
+        if c.is_ascii_alphabetic() || c == '_' || c == '$' {
+            let start = i;
+            while i < chars.len()
+                && (chars[i].is_ascii_alphanumeric() || chars[i] == '_' || chars[i] == '$')
+            {
+                i += 1;
+            }
+            let ident: String = chars[start..i].iter().collect();
+            if !matches!(ident.as_str(), "true" | "false" | "null") {
+                out.push_str("target.");
+            }
+            out.push_str(&ident);
+        } else {
+            out.push(c);
+            i += 1;
+        }
+    }
+    out
 }
 
 /// One name segment decoded: bare name plus its change-events object
@@ -167,10 +253,15 @@ fn seg_events(seg: &str) -> (String, String) {
 /// Java `HashMap` bucket index (default capacity 16) for one event
 /// name — the reference `HashSet<ChangeEvent>` iteration order.
 fn java_bucket(name: &str) -> u32 {
+    java_bucket_cap(name, 16)
+}
+
+/// Java `HashMap` bucket index at the given power-of-two capacity.
+fn java_bucket_cap(name: &str, cap: u32) -> u32 {
     #[allow(
         clippy::cast_sign_loss,
         reason = "Java HashMap spreading operates on the unsigned bit pattern"
     )]
     let h = flex_media::java_string_hash(name) as u32;
-    (h ^ (h >> 16)) & 15
+    (h ^ (h >> 16)) & (cap - 1)
 }

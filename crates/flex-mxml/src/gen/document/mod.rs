@@ -325,6 +325,15 @@ impl Codegen<'_> {
             self.metadata.push(format!("[SWF( backgroundColor='{n}')]"));
         }
         if is_binding_value(&attr.value) {
+            if let Some(source) = super::values::compose_binding_source(&attr.value) {
+                self.bindings.push(PendingBinding {
+                    source,
+                    dest: format!("{target}.{}", attr.name),
+                    explicit_setter: false,
+                    two_way: super::TwoWayDest::None,
+                });
+                return;
+            }
             for (source, tw) in extract_binding_sources(&attr.value) {
                 self.bindings.push(PendingBinding {
                     source,

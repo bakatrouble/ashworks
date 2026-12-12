@@ -14,6 +14,8 @@ use super::{Codegen, Emitter};
 /// Change events (and result type) resolved for one chain segment.
 type SegEvents = (Vec<(String, bool)>, Option<String>);
 
+mod watchers;
+
 impl Codegen<'_> {
     /// `emitBindingInitializers` (`ClassDefLib.vm`): constructor prologue
     /// wiring the `Binding` array through the generated watcher setup
@@ -71,8 +73,12 @@ impl Codegen<'_> {
         e.push_blank();
         let mut idx = 0usize;
         let mut pairs: Vec<(usize, usize)> = Vec::new();
+        // Attribute two-way reverses are appended after every forward
+        // entry (reference order), then linked as primaries.
+        let mut attr_pending: Vec<(usize, String, String)> = Vec::new();
         for b in &self.bindings.clone() {
             let two_way = b.two_way == super::TwoWayDest::FxRootOnly;
+            let fwd = idx;
             if b.explicit_setter {
                 self.emit_fx_binding_entry(e, idx, &b.source, &b.dest);
                 idx += 1;
@@ -113,6 +119,15 @@ impl Codegen<'_> {
                 e.push_line("            );");
             }
             e.push_blank();
+            if b.two_way == super::TwoWayDest::AttrPath {
+                attr_pending.push((fwd, b.source.clone(), b.dest.clone()));
+            }
+            idx += 1;
+        }
+        let mut attr_pairs: Vec<(usize, usize)> = Vec::new();
+        for (fwd, source, dest) in &attr_pending {
+            Self::emit_attr_reverse_entry(e, idx, source, dest);
+            attr_pairs.push((*fwd, idx));
             idx += 1;
         }
         for (fwd, rev) in &pairs {
@@ -123,9 +138,43 @@ impl Codegen<'_> {
                 "        result[{fwd}].twoWayCounterpart = result[{rev}];"
             ));
         }
+        for (fwd, rev) in &attr_pairs {
+            e.push_line(&format!(
+                "        result[{rev}].twoWayCounterpart = result[{fwd}];"
+            ));
+            e.push_blank();
+            e.push_line(&format!("        result[{fwd}].isTwoWayPrimary = true;"));
+            e.push_line(&format!(
+                "        result[{fwd}].twoWayCounterpart = result[{rev}];"
+            ));
+        }
         e.push_blank();
         e.push_line("        return result;");
         e.push_line("    }");
+    }
+
+    /// One attribute two-way reverse entry (appended after every
+    /// forward entry): untyped source function over the destination,
+    /// destination setter closure assigning the original source.
+    fn emit_attr_reverse_entry(e: &mut Emitter, idx: usize, source: &str, dest: &str) {
+        e.push_line(&format!(
+            "        result[{idx}] = new mx.binding.Binding(this,"
+        ));
+        e.push_line("            function():*");
+        e.push_line("            {");
+        e.push_blank();
+        e.push_line(&format!("                return {dest};"));
+        e.push_line("            },");
+        e.push_line("            function(_sourceFunctionReturnValue:*):void");
+        e.push_line("            {");
+        e.push_blank();
+        e.push_line(&format!(
+            "                {source} = _sourceFunctionReturnValue;"
+        ));
+        e.push_line("            },");
+        e.push_line(&format!("            \"{source}\""));
+        e.push_line("            );");
+        e.push_blank();
     }
 
     /// One `fx:Binding` entry (`emitBindingsSetup`, `fromBindingNode`):
@@ -184,130 +233,6 @@ impl Codegen<'_> {
 }
 
 impl Codegen<'_> {
-    /// Watcher specs for the companion `_WatcherSetupUtil` unit when
-    /// every binding source is a plain dotted property path
-    /// (`WatcherSetupUtil.vm` `writePropertyWatcher` shape), optionally
-    /// with one trailing `[index]` segment (`writeArrayElementWatcher`;
-    /// dot/bracket/paren-free index expressions only, matching the
-    /// context encoding). The root segment always watches the document
-    /// `[Bindable]` `propertyChange`; deeper segments resolve their
-    /// change events through the component model (`Object`-typed stub
-    /// roots — Model/Object declarations — stay `propertyChange`).
-    /// XML roots and attribute two-way bindings stay out; bare script
-    /// roots need a `[Bindable]` var. `fx:Binding` two-way bindings add
-    /// a root-only destination chain. Anything else returns `None` and
-    /// keeps the skeleton util. Segments encode as `name@ev1,ev2`
-    /// (`!` prefix = non-committing); chains carry their binding id.
-    pub(crate) fn simple_watcher_chains(&self) -> Option<Vec<(usize, Vec<String>)>> {
-        if self.bindings.is_empty() {
-            return None;
-        }
-        let mut chains: Vec<(usize, Vec<String>)> = Vec::with_capacity(self.bindings.len());
-        // Binding-array ids: a two-way `fx:Binding` also emits a reverse
-        // entry (its destination-root watcher references that entry).
-        let mut bid = 0usize;
-        for b in &self.bindings {
-            if b.two_way == super::TwoWayDest::AttrPath {
-                return None;
-            }
-            chains.push((bid, self.source_chain_segs(&b.source)?));
-            bid += 1;
-            if b.two_way == super::TwoWayDest::FxRootOnly {
-                let root = b.dest.split('.').next()?;
-                if !self.members.contains_key(root) && !self.script_has_bindable_var(root) {
-                    return None;
-                }
-                chains.push((bid, vec![format!("{root}@propertyChange")]));
-                bid += 1;
-            }
-        }
-        Some(chains)
-    }
-
-    /// Encoded watcher segments for one binding source (see
-    /// [`Self::simple_watcher_chains`]), or `None` when the source is
-    /// outside the covered slice.
-    fn source_chain_segs(&self, source: &str) -> Option<Vec<String>> {
-        let (path, index) = match source.rsplit_once('[') {
-            Some((path, rest)) => {
-                let expr = rest.strip_suffix(']')?;
-                let expr = expr.trim();
-                if expr.is_empty()
-                    || expr.bytes().any(|c| {
-                        !(c.is_ascii_alphanumeric()
-                            || matches!(c, b'_' | b'$' | b' ' | b'%' | b'+' | b'-' | b'*' | b'/'))
-                    })
-                {
-                    return None;
-                }
-                (path, Some(expr.to_string()))
-            }
-            None => (source, None),
-        };
-        let segs: Vec<String> = path.split('.').map(str::to_string).collect();
-        if segs.iter().any(|s| !super::scope::is_valid_identifier(s)) {
-            return None;
-        }
-        let root = &segs[0];
-        if self.xml_roots.contains(root) {
-            return None;
-        }
-        let mut encoded: Vec<String> = Vec::with_capacity(segs.len());
-        let mut cur_ty: Option<String> = None;
-        for (i, seg) in segs.iter().enumerate() {
-            if i == 0 {
-                match self.members.get(seg) {
-                    Some(m) => {
-                        cur_ty = Some(m.ty.clone());
-                    }
-                    None => {
-                        if segs.len() > 1 || !self.script_has_bindable_var(seg) {
-                            return None;
-                        }
-                    }
-                }
-                encoded.push(format!("{seg}@propertyChange"));
-                continue;
-            }
-            let ty = cur_ty.as_deref()?;
-            let (events, next_ty) = self.seg_events(ty, seg)?;
-            let ev = events
-                .iter()
-                .map(|(name, committing)| {
-                    if *committing {
-                        name.clone()
-                    } else {
-                        format!("!{name}")
-                    }
-                })
-                .collect::<Vec<_>>()
-                .join(",");
-            encoded.push(format!("{seg}@{ev}"));
-            cur_ty = next_ty;
-        }
-        if let Some(expr) = index {
-            encoded.push(format!("[{expr}]"));
-        }
-        Some(encoded)
-    }
-
-    /// Change events (and result type) for one deeper segment on a
-    /// `ty`-typed receiver, via the component model.
-    fn seg_events(&self, ty: &str, seg: &str) -> Option<SegEvents> {
-        if ty == "Object" {
-            return Some((
-                vec![("propertyChange".to_string(), true)],
-                Some("Object".to_string()),
-            ));
-        }
-        let model = self.opts.component_model.as_ref()?;
-        let prop = model.component_info(ty)?.properties.get(seg)?.clone();
-        if prop.bindable_events.is_empty() {
-            return None;
-        }
-        Some((prop.bindable_events, prop.type_name))
-    }
-
     /// Whether a `<fx:Script>` body declares `[Bindable] var <name>`.
     fn script_has_bindable_var(&self, name: &str) -> bool {
         self.scripts.iter().any(|script| {
@@ -323,22 +248,51 @@ impl Codegen<'_> {
     }
 
     /// `<Class>_bindingExprs`: direct destination assignments, mirroring
-    /// the reference's initial-execution function. Only emitted when
-    /// `fx:Binding` tags exist (`hasBindingTags`); the reference skips
-    /// it for attribute-only bindings.
+    /// the reference's initial-execution function. Emitted when any
+    /// binding expression has a null destination (the reference
+    /// `hasBindingTags` test): `fx:Binding` tags contribute their
+    /// forward (and two-way reverse) lines; attribute two-ways
+    /// contribute only their reverse line.
     pub(crate) fn emit_binding_exprs(&mut self, e: &mut Emitter) {
         let class_name = self.opts.class_name.clone();
         e.push_blank();
         e.push_line(&format!(
-            "    private function {class_name}_bindingExprs():void"
+            "    private function _{class_name}_bindingExprs():void"
         ));
         e.push_line("    {");
         for b in &self.bindings {
-            e.push_line(&format!("        {} = {};", b.dest, b.source));
-            if b.two_way == super::TwoWayDest::FxRootOnly {
+            if self.has_binding_tags {
+                e.push_line(&format!("        {} = {};", b.dest, b.source));
+                if b.two_way == super::TwoWayDest::FxRootOnly {
+                    e.push_line(&format!("        {} = {};", b.source, b.dest));
+                }
+            }
+            if b.two_way == super::TwoWayDest::AttrPath {
                 e.push_line(&format!("        {} = {};", b.source, b.dest));
             }
         }
         e.push_line("    }");
+    }
+
+    /// Collect one attribute binding (shared by component paths).
+    pub(crate) fn push_attr_binding(&mut self, source: String, dest: String, two_way: bool) {
+        self.bindings.push(super::PendingBinding {
+            source,
+            dest,
+            explicit_setter: false,
+            two_way: if two_way {
+                super::TwoWayDest::AttrPath
+            } else {
+                super::TwoWayDest::None
+            },
+        });
+    }
+
+    /// Whether any attribute two-way binding exists (its reverse
+    /// initializes through `_bindingExprs` like an fx tag's).
+    pub(crate) fn has_attr_two_way(&self) -> bool {
+        self.bindings
+            .iter()
+            .any(|b| b.two_way == super::TwoWayDest::AttrPath)
     }
 }

@@ -328,7 +328,7 @@ impl Codegen<'_> {
         self.emit_bindings_setup(e);
         e.push_blank();
         e.push_blank();
-        if self.has_binding_tags {
+        if self.has_binding_tags || self.has_attr_two_way() {
             self.emit_binding_exprs(e);
         }
         e.push_line("    /**");
