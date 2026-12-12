@@ -24,6 +24,8 @@
 //! location of conflicting values (`ConfigurationBuffer`).
 
 mod cli_layer;
+#[path = "dump_template.generated.rs"]
+mod dump_template;
 mod error;
 mod file;
 pub mod strict;

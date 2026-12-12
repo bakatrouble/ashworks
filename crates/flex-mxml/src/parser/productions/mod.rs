@@ -253,9 +253,11 @@ fn parse_leaf_text(
                 let Some(child) = cursor.next_open() else {
                     return Err(ParseError::UnexpectedEnd);
                 };
-                return Err(ParseError::UnexpectedElement {
+                return Err(ParseError::UnexpectedElementAt {
                     qualified: child.tag.qualified(),
-                    parent: qual.clone(),
+                    parent: text.clone(),
+                    line: child.tag.line,
+                    col: child.tag.col,
                 });
             }
         }

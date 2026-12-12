@@ -3,23 +3,33 @@
 /// `MxmlCompiler` codegen path (slot [`CompilerSlot::Mxml`]).
 ///
 /// `parse1` runs the real `flex-mxml` parser and records the document QName
-/// plus `Script` imports. `generate` runs the DOM-to-AS3 emitters (the
-/// `ClassDef.vm` port). Analyze phases are no-ops: MXML analysis runs over
-/// the *generated* AS3 through the ASC adapter.
+/// plus `Script` imports. `generate` runs the real hand-rolled DOM-to-AS3
+/// emitters (the `ClassDef.vm` port).
+///
+/// Analyze phases are no-ops here: MXML analysis runs over the *generated*
+/// AS3 through the ASC adapter, exactly like `MxmlCompiler` delegating to
+/// `As3Compiler` post-codegen.
 #[derive(Debug, Default)]
 pub struct MxmlAdapter {
-    /// Source path for package-form child tags (`<f:x0/>` under
-    /// `fxg.views.*`); `None` keeps them unresolvable.
+    /// Source path used to answer package-form child tags (`<f:x0/>` under
+    /// `fxg.views.*`); `None` keeps those tags unresolvable.
     source_path: Option<crate::SourcePath>,
-    /// `-keep-generated-actionscript` config; `None` writes nothing.
+    /// `-keep-generated-actionscript` config (`ImplementationCompiler` /
+    /// `InterfaceCompiler` write sites); `None` writes nothing.
     keep_generated: Option<crate::generated::PreLinkConfig>,
+    /// `-compiler.debug`: debug names/metadata and `Debug*` ops (with
+    /// generated lines mapped back to MXML lines) for generated units.
+    debug: bool,
 }
+
+mod parse;
 
 use super::asc_lower::finish_generate_with;
 use super::embed;
 use super::mxml_model;
 use super::{asc_dependency_qnames, dotted, fail};
 use crate::{CompilationUnit, CompileError, CompilerSlot, Source, Stage, SubCompiler};
+use parse::parse_all_mxml;
 
 impl MxmlAdapter {
     #[must_use]
@@ -27,13 +37,14 @@ impl MxmlAdapter {
         MxmlAdapter::default()
     }
 
-    /// Adapter resolving package-form component tags through the
+    /// Adapter that resolves package-form component tags through the
     /// driver's source path (`.as`, `.mxml`, `.fxg` implementations).
     #[must_use]
     pub fn with_source_path(source_path: crate::SourcePath) -> Self {
         MxmlAdapter {
             source_path: Some(source_path),
             keep_generated: None,
+            debug: false,
         }
     }
 
@@ -44,6 +55,13 @@ impl MxmlAdapter {
             Some(path) => mxml_model::derive_mxml_class_in(source_name, &path.directories),
             None => mxml_model::derive_mxml_class(source_name),
         }
+    }
+
+    /// Set `-compiler.debug` for the generated-unit emission.
+    #[must_use]
+    pub fn with_debug(mut self, debug: bool) -> Self {
+        self.debug = debug;
+        self
     }
 
     /// Adapter that also writes kept generated sources (main +
@@ -260,8 +278,7 @@ impl SubCompiler for MxmlAdapter {
         }
         // The generated AS3 feeds the same ASC → ABC path: parse it and emit
         // real ABC (like `MxmlCompiler` delegating to `As3Compiler`).
-        let program = asc_frontend::parser::parse(&generated.code)
-            .map_err(|err| fail(source, Stage::Generate, err.to_string()))?;
+        let program = super::gen_errors::parse_generated(source, &text, &generated)?;
         // Binding signal for the PreLink watcher-setup unit: our MXML
         // emitter materializes `…WatcherSetupUtil` references (static
         // `_watcherSetupUtil` + `getDefinitionByName("…WatcherSetupUtil")`)
@@ -298,6 +315,10 @@ impl SubCompiler for MxmlAdapter {
             &program,
             &generated.code,
             crate::abc_emit::EmitOptions {
+                debug: self.debug,
+                debug_line_map: self
+                    .debug
+                    .then(|| super::gen_errors::debug_line_map(&text, &generated)),
                 mxml_document: true,
                 ..crate::abc_emit::EmitOptions::default()
             },
@@ -313,87 +334,5 @@ impl SubCompiler for MxmlAdapter {
             ));
         }
         Ok(())
-    }
-}
-
-/// Parse MXML with element-level recovery (`parse_all`): every sibling
-/// error reports in reference order instead of bailing on the first.
-/// Blocks use the file-level `{path}: Error: {msg}` shape (positions ride
-/// the builder diagnostics, which own the type table); the exit code is
-/// the `Error:` count. One exception: the `quick-xml` prolog rejection
-/// has a known position a priori (content before the root is always line
-/// 1, column 1), so it renders the reference block exactly —
-/// `{path}(1): col: 1 Error: Content is not allowed in prolog.` plus the
-/// offending first line and caret — the same shape `drive.rs` uses for
-/// prolog failures that surface at the driver stage.
-fn parse_all_mxml(source: &Source, text: &str) -> Result<flex_mxml::dom::Document, CompileError> {
-    match flex_mxml::parser::parse_all(text) {
-        Ok(doc) => Ok(doc),
-        Err(errors) => {
-            let path = embed::display_path(source);
-            let first = text.lines().next().unwrap_or("");
-            let lines: Vec<&str> = text.lines().collect();
-            let excerpt = |line: u32| {
-                lines
-                    .get(line.saturating_sub(1) as usize)
-                    .copied()
-                    .unwrap_or("")
-            };
-            let blocks: Vec<String> = errors
-                .iter()
-                .map(|error| {
-                    use flex_mxml::parser::ParseError;
-                    let message = error.to_string();
-                    match error {
-                        ParseError::Xml(msg)
-                            if msg.to_lowercase().contains("content is not allowed in prolog") =>
-                        {
-                            format!(
-                                "{path}(1): col: 1 Error: Content is not allowed in prolog.\n\n{first}\n^\n"
-                            )
-                        }
-                        ParseError::WhitespaceBeforePi { line, col } => {
-                            super::report::embed_block(
-                                &path,
-                                *line,
-                                Some(*col),
-                                &message,
-                                excerpt(*line),
-                            )
-                        }
-                        ParseError::MismatchedEnd { line, col, .. } if *line > 0 => {
-                            super::report::asc_block(
-                                &path,
-                                *line,
-                                *col,
-                                &message,
-                                excerpt(*line),
-                            )
-                        }
-                        ParseError::ConflictingLanguageNamespace { line, col, .. }
-                        | ParseError::InlineSecondRoot { line, col, .. } => super::report::asc_block(
-                            &path,
-                            *line,
-                            *col,
-                            &message,
-                            excerpt(*line),
-                        ),
-                        ParseError::ClassNameInvalid { line }
-                        | ParseError::ClassNameSpecifiedMoreThanOnce { line }
-                        | ParseError::DefinitionNameRequired { line }
-                        | ParseError::VectorTypeRequired { line }
-                        | ParseError::StateNameRequired { line } => {
-                            super::report::generic(&path, i32::try_from(*line).unwrap_or(i32::MAX), false, &message, &lines)
-                        }
-                        _ => format!("{path}: Error: {error}\n"),
-                    }
-                })
-                .collect();
-            Err(CompileError::ReportedDiagnostics {
-                source: source.name.clone(),
-                body: super::report::join_blocks(&blocks),
-                errors: blocks.len(),
-            })
-        }
     }
 }

@@ -166,6 +166,12 @@ impl super::super::Emitter<'_> {
         fr.asm.bind(l_try);
         self.gen_stmt(fr, body)?;
         fr.asm.bind(l_try_end);
+        // The first catch clause's line flushes before the jump over
+        // the handlers (reference `setPosition` at the catch node).
+        if let Some(catch) = catches.first() {
+            self.dbg_set_line(fr, catch.param.span.line);
+            self.dbg_flush(fr);
+        }
         fr.jump(l_normal);
 
         let base = exc_index(fr.exceptions.len());
@@ -281,6 +287,10 @@ impl super::super::Emitter<'_> {
         self.gen_stmt(fr, body)?;
         push_marker(fr, MARKER_NORMAL);
         fr.asm.bind(l_ca_end);
+        if let Some(catch) = catches.first() {
+            self.dbg_set_line(fr, catch.param.span.line);
+            self.dbg_flush(fr);
+        }
         fr.jump(l_dispatch);
 
         let base = exc_index(fr.exceptions.len());

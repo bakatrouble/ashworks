@@ -120,7 +120,7 @@ impl Source {
 #[must_use]
 pub fn decode_source_text(bytes: &[u8]) -> String {
     let utf16_mark = (bytes.len() > 3 && bytes[0] == 0xFF && bytes[1] == 0xFE)
-        || (bytes[0] == 0xFE && bytes[1] == 0xFF);
+        || (bytes.len() > 1 && bytes[0] == 0xFE && bytes[1] == 0xFF);
     if utf16_mark {
         let rest = bytes.get(3..).unwrap_or_default();
         let (chunks, tail) = rest.as_chunks::<2>();

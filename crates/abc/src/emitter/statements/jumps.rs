@@ -20,7 +20,7 @@ impl super::super::Emitter<'_> {
             A::Stmt::Continue { label, .. } => Self::gen_continue(fr, label.as_deref()),
             A::Stmt::Throw(e) => self.gen_throw(fr, e),
             A::Stmt::Labeled { label, body } => self.gen_labeled(fr, label, body),
-            A::Stmt::SuperCall(args) => self.gen_supercall(fr, args),
+            A::Stmt::SuperCall { args, .. } => self.gen_supercall(fr, args),
             A::Stmt::With { target, body } => self.gen_with(fr, target, body),
             A::Stmt::DefaultXmlNamespace(e) => self.gen_default_xml_ns(fr, e),
             _ => Err(err("not a jump statement")),

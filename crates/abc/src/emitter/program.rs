@@ -53,6 +53,7 @@ impl<'a> super::Emitter<'a> {
             cur_static: false,
             script_slots: HashMap::new(),
             debug: false,
+            debug_ops: false,
             omit_trace: true,
             user_namespaces: HashSet::new(),
             namespace_values: HashMap::new(),
@@ -63,6 +64,10 @@ impl<'a> super::Emitter<'a> {
             cap_scopes: Vec::new(),
             dynamic_classes: HashSet::new(),
             source_name: None,
+            line_map: None,
+            debug_file: None,
+            source_eof_line: None,
+            anon_counter: 0,
             file_private_ns: None,
             ext_classes: super::ExternalClasses::default(),
         }
@@ -208,6 +213,10 @@ impl<'a> super::Emitter<'a> {
         // reference always carries; other names stay `0`.
         let name_idx = match debug_name {
             Some(name) if self.debug || name.is_empty() => self.pool.string(name),
+            // Anonymous functions record the `""` residue in debug mode
+            // (their `FinishMethod` debug name is empty), stripped to 0
+            // in release output like every other debug name.
+            None if self.debug => self.pool.string(""),
             _ => 0,
         };
         let ret = self.return_type_to_mn(return_type);

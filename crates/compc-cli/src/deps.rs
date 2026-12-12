@@ -201,7 +201,7 @@ fn walk_stmt(stmt: &A::Stmt, imports: &[String], package: Option<&str>, out: &mu
         A::Stmt::Expr(expr) | A::Stmt::Return(Some(expr)) | A::Stmt::Throw(expr) => {
             walk_expr(expr, imports, package, out);
         }
-        A::Stmt::SuperCall(args) => {
+        A::Stmt::SuperCall { args, .. } => {
             for arg in args {
                 walk_expr(arg, imports, package, out);
             }

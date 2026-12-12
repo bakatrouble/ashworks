@@ -6,6 +6,19 @@ use super::movie_assets::{
 };
 use mxmlc_cli::movie::link::link_movie;
 
+/// `_Test_Styles` unit whose dependency set has `n` entries (drives
+/// the cursor HashSet capacity in staging).
+fn styles_unit_with_deps(n: usize) -> flex_linker::LinkUnit {
+    let mut unit = flex_linker::LinkUnit::new(
+        "_Test_Styles.as",
+        &["_Test_Styles"],
+        flex_linker::minimal_abc_bytes(),
+        false,
+    );
+    unit.references = (0..n).map(|i| format!("dep{i}")).collect();
+    unit
+}
+
 #[test]
 fn wanted_cursors_follow_the_frame_shape() {
     // Single-frame apps bind no cursors in any blessed case.
@@ -85,16 +98,21 @@ fn wanted_cursors_follow_the_frame_shape() {
         export_assets(&bytes),
         vec!["mx.skins.cursor.BusyCursor".to_string()]
     );
-    // DragManager linked (spark-hello-world) adds the drag cursors in
-    // reference export order around BusyCursor.
+    // DragManager linked (spark-hello-world) adds the drag cursors.
+    // Order is the `_Styles` deps HashSet bucket order: a 52-dep
+    // `_Styles` unit (cap128, like spark-hello-world's 52) yields
+    // [Link, Reject, Move, Busy, Copy].
     let drag = linked_set(&["mx.managers:DragManager"]);
-    let drag_defs: Vec<&str> = drag.iter().map(String::as_str).collect();
+    let mut all_defs: Vec<String> = drag.iter().cloned().collect();
+    all_defs.extend((0..52).map(|i| format!("dep{i}")));
+    let drag_defs: Vec<&str> = all_defs.iter().map(String::as_str).collect();
     let drag_framework = vec![framework_with(&dir, "cursor.swc", &drag_defs)];
+    let drag_units = vec![units[0].clone(), styles_unit_with_deps(52)];
     let bytes = link_movie(link_inputs_with(
-        &units,
+        &drag_units,
         &preloaded,
         &drag_framework,
-        &reachable_of(&units),
+        &reachable_of(&drag_units),
     ))
     .expect("link");
     assert_eq!(

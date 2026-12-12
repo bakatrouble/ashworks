@@ -58,6 +58,7 @@ mod classes;
 mod cond;
 mod control;
 mod cross_refs;
+mod debug_info;
 mod decls;
 mod e4x;
 mod e4x_scope;
@@ -76,11 +77,9 @@ mod pools;
 mod program;
 mod receiver;
 pub mod refs;
-
 pub use self::cross_refs::{ClassCensus, ExternalClasses, class_census};
 pub use self::oneshot::{emit_program, emit_program_with, emit_program_with_placeholders};
 mod scan;
-mod script_ns;
 mod scripts;
 mod statements;
 mod stores;
@@ -263,6 +262,10 @@ pub struct Emitter<'a> {
     /// default release compile: names stay `0` and `HAS_PARAM_NAMES` stays
     /// clear (same convention as `merge::MergeOptions::debug`).
     debug: bool,
+    /// Emit `DebugFile`/`DebugLine`/`DebugLocal` ops (the reference
+    /// `-compiler.debug` gate; plain `-optimize=false` keeps names
+    /// without emitting ops).
+    debug_ops: bool,
     /// Drop bare `trace(...)` statement calls (mirrors the reference
     /// parser's `omit-trace-statements` handling, flex-config default
     /// `true`).
@@ -299,6 +302,15 @@ pub struct Emitter<'a> {
     /// via [`Emitter::set_source_name`]); the reference file-internal
     /// namespace is named `<basename>$<ticket>` after it.
     source_name: Option<String>,
+    /// Generated-line → original-line map for `DebugLine`/`DebugLocal`
+    /// extras (MXML units; `None` = identity, pure-AS3 units).
+    line_map: Option<Vec<Option<u32>>>,
+    /// Cached reconstructed `DebugFile` name (built lazily at first flush).
+    debug_file: Option<String>,
+    /// 1-based line past the last source line (implicit-`iinit` position).
+    source_eof_line: Option<u32>,
+    /// Anonymous-function ordinal counter (`anonymous$<n>` slot names).
+    anon_counter: u32,
     /// Cached file-internal private namespace pool index (created lazily
     /// on the first scope-set build).
     file_private_ns: Option<u32>,
@@ -371,29 +383,18 @@ fn split_dotted(dotted: &str) -> (&str, &str) {
 /// over its symbol table; [`emit_program_with`] snapshots the answers so
 /// emission itself stays dependency-free.
 pub trait ClassChainSource {
-    /// Most-ancestral-first chain including the direct base, as dotted
-    /// QNames (`["Object", "flash.display.Sprite"]`), or `None` when
-    /// unknown (the emitter falls back to its same-file walk, then to the
-    /// direct-base-only chain).
+    /// Most-ancestral-first chain including the direct base. Defaults to `None`.
     fn chain_for(&self, package: &str, class: &str) -> Option<Vec<String>>;
-    /// Ancestor chain ending at an external `dotted_base`
-    /// (`flash.display.Sprite`): most-ancestral-first, the base included.
-    /// The emitter splices this ahead of its same-file tail; `None` keeps
-    /// the same-file fallback. Defaults to `None` (unknown).
+    /// Ancestor chain ending at an external `dotted_base`. Defaults to `None`.
     fn chain_from_base(&self, _dotted_base: &str) -> Option<Vec<String>> {
         None
     }
-    /// URI value of an external namespace definition (`mx.core.mx_internal`
-    /// → `"http://www.adobe.com/2006/flex/mx/internal"`), used to place
-    /// user-namespace-qualified members in `Namespace(uri)` traits.
-    /// Defaults to `None` (unknown).
+    /// URI value of an external namespace definition. Defaults to `None`.
     fn namespace_value(&self, _dotted: &str) -> Option<String> {
         None
     }
 }
 
 impl Default for Emitter<'_> {
-    fn default() -> Self {
-        Self::new()
-    }
+    fn default() -> Self { Self::new() }
 }

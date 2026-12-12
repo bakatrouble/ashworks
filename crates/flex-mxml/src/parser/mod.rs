@@ -48,6 +48,19 @@ pub enum ParseError {
     Xml(String),
     #[error("unexpected end of input")]
     UnexpectedEnd,
+    /// No root element before EOF (`'' is not allowed to follow ''` at
+    /// the EOF position; reference Grammar.jj InvalidToken shape).
+    #[error("Parse error: '' is not allowed to follow ''.")]
+    EmptyDocument {
+        /// 1-based EOF line.
+        line: u32,
+        /// 1-based EOF column.
+        col: u32,
+    },
+    /// Input of at most three bytes with no root element: the reference
+    /// scanner reports premature EOF at `1:1` instead (probed boundary).
+    #[error("Premature end of file.")]
+    PrematureEndOfFile,
     #[error(
         "The element type '{expected}' must be terminated by the matching end-tag '</{expected}>'."
     )]
@@ -67,6 +80,19 @@ pub enum ParseError {
         /// Qualified name of the enclosing production/tag, for the
         /// reference `is not allowed to follow` message.
         parent: String,
+    },
+    /// Child element inside a leaf-text element (Style/Script/…): the
+    /// reference grammar names the preceding character data as the
+    /// token the child may not follow (`mu-mxml-style-open`).
+    #[error("Parse error: '<{qualified}>' is not allowed to follow '{parent}'.")]
+    UnexpectedElementAt {
+        qualified: String,
+        /// Character data accumulated before the child element.
+        parent: String,
+        /// 1-based line of the child element.
+        line: u32,
+        /// 1-based column of the child element.
+        col: u32,
     },
     #[error("unsupported language element <{element}> ({production} not in spike subset)")]
     UnsupportedLanguage {
@@ -147,6 +173,20 @@ pub(crate) struct Open {
     pub(crate) attrs: Vec<Attribute>,
 }
 
+/// Diagnostic for a document with no root element token: inputs of at
+/// most three bytes report premature EOF at `1:1`; longer inputs
+/// (prolog-only decl, whitespace padding) report the empty-token
+/// InvalidToken at the EOF position (reference-probed boundary).
+fn empty_document_error(source: &str) -> ParseError {
+    if source.len() <= 3 {
+        return ParseError::PrematureEndOfFile;
+    }
+    let line = u32::try_from(source.matches('\n').count()).unwrap_or(u32::MAX) + 1;
+    let last_line_len = source.rsplit('\n').next().map_or(0, str::len);
+    let col = u32::try_from(last_line_len).unwrap_or(u32::MAX) + 1;
+    ParseError::EmptyDocument { line, col }
+}
+
 /// Entry point: `parseApplication` — one root component + EOF.
 ///
 /// Leading character data is rejected as a prolog violation, mirroring
@@ -166,7 +206,7 @@ pub fn parse(source: &str) -> Result<Document, ParseError> {
         inner_class_names: HashSet::new(),
     };
     let Some(open) = cursor.next_open() else {
-        return Err(ParseError::UnexpectedEnd);
+        return Err(empty_document_error(source));
     };
     if open.lang.is_some() {
         return Err(ParseError::RootMustBeComponent {
@@ -208,7 +248,7 @@ pub fn parse_all(source: &str) -> Result<Document, Vec<ParseError>> {
         inner_class_names: HashSet::new(),
     };
     let Some(open) = cursor.next_open() else {
-        return Err(vec![ParseError::UnexpectedEnd]);
+        return Err(vec![empty_document_error(source)]);
     };
     if open.lang.is_some() {
         return Err(vec![ParseError::RootMustBeComponent {

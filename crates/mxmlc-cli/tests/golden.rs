@@ -129,13 +129,13 @@ fn dump_config_resolves_file_over_defaults() {
         "{dumped}"
     );
     assert!(
-        dumped.contains("<!-- file -->\n   <target-player>"),
+        dumped.contains("<!-- target-player: specifies the version of the player"),
         "{dumped}"
     );
-    // Untouched fields keep defaults + source.
+    // Untouched fields keep defaults.
     assert!(
         dumped.contains(
-            "<!-- defaults: Turn on generation of debuggable SWFs. -->\n      <debug>false</debug>"
+            "<!-- compiler.debug: generates a movie that is suitable for debugging-->\n      <debug>false</debug>"
         ),
         "{dumped}"
     );
@@ -145,7 +145,7 @@ fn dump_config_resolves_file_over_defaults() {
         "{dumped}"
     );
     // Dump re-parses (covered-subset round trip).
-    assert!(dumped.starts_with("<?xml version=\"1.0\"?>\n<flex-config>\n"));
+    assert!(dumped.starts_with("<flex-config>\n"));
 }
 
 /// CLI flags beat the file layer and are marked `command line`. Exit 1:
@@ -178,7 +178,7 @@ fn dump_config_cli_overrides_file() {
     );
     let dumped = std::fs::read_to_string(&dump).expect("read dump");
     assert!(
-        dumped.contains("<!-- command line -->\n   <target-player>11.1</target-player>"),
+        dumped.contains("<target-player>11.1</target-player>"),
         "{dumped}"
     );
     assert!(dumped.contains("<debug>true</debug>"), "{dumped}");

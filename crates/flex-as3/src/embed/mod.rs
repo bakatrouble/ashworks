@@ -1,24 +1,9 @@
-//! Embed pass — `[Embed]` transcoding + asset-class synthesis.
-//!
-//! Java: `EmbedExtension` + `EmbedEvaluator` + `EmbedClass.vm`.
-//!
-//! Behavior ported:
-//! - parse1 collects class-level `[Embed]` skin-class refs.
-//! - parse2 resolves one asset per `[Embed]` var (`<Ref>_<var>`,
-//!   `_embed_css_` vars become `_class<var>`); `#symbol` splits
-//!   `source`/`symbol`. Only `Class`/`String` vars, no preset
-//!   initializer; `Class` vars get the asset class initializer.
-//! - One synthetic asset source per embed, shaped like `EmbedClass.vm`
-//!   (hand-rolled emitter per `spike-templates.md`; insertion-ordered
-//!   param maps, never `HashMap` iteration). Transcoder dispatch itself
-//!   (bytes → `DefineTag`) belongs to `flex-media`; the pass records the
-//!   resolved [`EmbedAsset`] with its [`DefineKind`] derived from the
-//!   source extension.
-//! - generate validates each asset (`UnableToTranscode` on unknown
-//!   kinds, [`check_compat`] base warnings).
-//!
-//! Gaps: real transcoding lives in `flex-media`; the `isPublic` check
-//! needs real access flags, which the mini AST does not model.
+//! Embed pass — `[Embed]` transcoding + asset-class synthesis
+//! (Java: `EmbedExtension` + `EmbedEvaluator` + `EmbedClass.vm`).
+//! Behavior: parse1 collects class-level refs; parse2 resolves one
+//! asset per `[Embed]` var (`<Ref>_<var>`, `_embed_css_` → `_class<var>`);
+//! generate validates assets. Transcoding lives in `flex-media`; the
+//! `isPublic` check needs access flags the mini AST does not model.
 
 use crate::ast::{Member, MethodDef, Program};
 use crate::passes::{ClassInfo, Diag, Extension, Slot};
@@ -26,8 +11,7 @@ use std::collections::HashMap;
 
 mod emit;
 
-/// SWF tag family an embedded source maps to. Mirrors the
-/// `defineTag instanceof …` chain in `EmbedExtension.generate`.
+/// SWF tag family an embedded source maps to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DefineKind {
     Sprite,
@@ -78,8 +62,7 @@ impl DefineKind {
         Some(kind)
     }
 
-    /// Required superclass of the asset class, mirroring the
-    /// `isSubclassOf` checks in `EmbedExtension.generate`.
+    /// Required superclass (`EmbedExtension.generate` checks).
     #[must_use]
     pub fn required_base(&self) -> &'static str {
         match self {
@@ -96,8 +79,7 @@ impl DefineKind {
         }
     }
 
-    /// Default `extends` base for the generated asset class (the
-    /// framework `*Asset` the transcoder would pick).
+    /// Default `extends` base (the framework `*Asset` pick).
     #[must_use]
     pub fn generated_base(&self) -> &'static str {
         match self {
@@ -140,7 +122,7 @@ pub fn check_compat(kind: DefineKind, actual_base: Option<&str>) -> Result<(), S
     }
 }
 
-/// One resolved embed (`EmbedData.class2params` shape).
+/// One resolved embed.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct EmbedAsset {
     /// Synthetic class name (`<Ref>_<var>`), qualified with the package.
@@ -155,13 +137,13 @@ pub struct EmbedAsset {
 
 /// Java `EmbedExtension` (+`EmbedEvaluator`, `EmbedSkinClassEvaluator`).
 pub struct EmbedExtension {
-    /// Resolved assets in discovery order.
+    /// Resolved assets, in discovery order.
     pub assets: Vec<EmbedAsset>,
     /// Generated asset sources, in order.
     pub generated: Vec<(String, String)>,
     /// `unit.expressions` deps (`NameFormatter.toColon` asset names).
     pub type_deps: Vec<String>,
-    /// Class-level `[Embed]` refs found in parse1.
+    /// Class-level `[Embed]` refs (parse1).
     pub class_embeds: Vec<String>,
 }
 
@@ -217,7 +199,7 @@ impl Extension for EmbedExtension {
                     // hand-written initializer wins silently.
                     continue;
                 }
-                // `name` starts with `_embed_css_` → shared `_class` name.
+                // `_embed_css_` vars share the `_class` name.
                 let asset_short = if v.name.starts_with("_embed_css_") {
                     format!("_class{}", v.name)
                 } else {
@@ -257,6 +239,22 @@ impl Extension for EmbedExtension {
                     }
                 }
                 let Some(src) = source else {
+                    // `systemFont` embeds record an asset with an empty
+                    // source marker; the driver resolves the installed
+                    // face to a file (`JREFontManager` path) and stages
+                    // it like a `source=` font embed.
+                    if embed_map.iter().any(|(k, _)| k == "systemFont") {
+                        let (code, asset) =
+                            emit::system_font_asset(&pkg, &qualified, &asset_short, &embed_map);
+                        self.generated.push((qualified.clone(), code));
+                        self.assets.push(asset);
+                        if v.ty == "Class" {
+                            v.initializer = Some(asset_short);
+                        } else if v.ty == "String" {
+                            v.initializer = Some(format!("\"{asset_short}\""));
+                        }
+                        continue;
+                    }
                     // No `source`: decoupled embeds (`skinClass` etc.)
                     // still set the initializer, but stage no asset.
                     if emit::apply_source_less_initializer(v, &embed_map, &asset_short) {
@@ -332,8 +330,7 @@ impl Extension for EmbedExtension {
         program: &mut Program,
         _types: &HashMap<String, ClassInfo>,
     ) -> Vec<Diag> {
-        // `EmbedExtension.generate`: unknown kinds error; synthetic
-        // classes recorded for downstream link checks.
+        // `EmbedExtension.generate` checks.
         let mut diags = vec![];
         for asset in &self.assets {
             if asset.kind == DefineKind::Unknown {

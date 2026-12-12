@@ -105,12 +105,7 @@ impl Parser {
                 }
             }
             TokenKind::KwSuper if matches!(self.peek2_kind(), TokenKind::LParen) => {
-                self.bump();
-                self.expect(&TokenKind::LParen)?;
-                let args = self.parse_args()?;
-                self.expect(&TokenKind::RParen)?;
-                self.expect_terminator()?;
-                Ok(Stmt::SuperCall(args))
+                self.parse_super_stmt()
             }
             _ => {
                 // Labeled statement `name: stmt`, else expression statement.
@@ -134,6 +129,16 @@ impl Parser {
         } else {
             Ok(None)
         }
+    }
+
+    pub(crate) fn parse_super_stmt(&mut self) -> PResult<Stmt> {
+        let span = self.span();
+        self.expect(&TokenKind::KwSuper)?;
+        self.expect(&TokenKind::LParen)?;
+        let args = self.parse_args()?;
+        self.expect(&TokenKind::RParen)?;
+        self.expect_terminator()?;
+        Ok(Stmt::SuperCall { args, span })
     }
 
     pub(crate) fn parse_if(&mut self) -> PResult<Stmt> {

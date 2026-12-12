@@ -224,7 +224,7 @@ fn stmt(s: &A::Stmt, out: &mut HashSet<String>) {
                 stmt(f, out);
             }
         }
-        A::Stmt::SuperCall(args) => {
+        A::Stmt::SuperCall { args, .. } => {
             for a in args {
                 expr(a, out);
             }

@@ -246,6 +246,12 @@ pub(crate) fn tokenize(source: &str) -> Result<TokenizeOut, ParseError> {
     }
     let mut reader = Reader::from_str(source);
     reader.config_mut().trim_text(false);
+    // End-name checking stays off: the productions detect mismatched
+    // closes themselves (`expect_close`), and leaf-text elements
+    // (Style/Script) must surface child elements as tokens so the
+    // grammar can reject them with the reference InvalidToken wording
+    // instead of a scanner mismatch (`mu-mxml-style-open`).
+    reader.config_mut().check_end_names = false;
 
     // Namespace scope stack; each entry maps prefix ("" = default) to URI.
     let mut scopes: Vec<HashMap<String, String>> = vec![HashMap::new()];

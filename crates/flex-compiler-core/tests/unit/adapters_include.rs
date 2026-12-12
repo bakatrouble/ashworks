@@ -79,6 +79,26 @@ fn include_missing_reports_reference_error() {
 }
 
 #[test]
+fn include_syntax_error_reports_generated_code_origin() {
+    // `mu-as-include-bad` shape: a syntax error inside included text
+    // renders in the generated-code form naming the included file's
+    // true coordinates, not the spliced line in the includer.
+    let dir = scratch_dir("badinc");
+    std::fs::write(dir.join("inc.as"), "var broken @@@ = ;\n").unwrap();
+    write_main(&dir, "include \"inc.as\";");
+    let err = compile_main(&dir).expect_err("broken include fails");
+    let inc = dir.join("inc.as");
+    assert!(
+        err.contains(&format!(
+            "[Generated code (use -keep to save): Path: {}, Line: 1, Column: 12]",
+            inc.display()
+        )),
+        "unexpected error: {err}"
+    );
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
 fn include_cycle_terminates() {
     // `a` includes `b` includes `a`: the cycle guard stops recursion and
     // both files contribute their declarations once.

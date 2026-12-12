@@ -195,41 +195,27 @@ fn load_driver_config(
         };
         let _ = writeln!(stdout, "Loading configuration file {shown}");
     }
-    // Targetless resource-module compile: no file-specs plus
-    // `-include-resource-bundles` generates a module source; an
-    // unresolvable bundle errors here (after `Loading`, no banner).
-    if parsed.file_specs.is_empty() && !parsed.swc.include_resource_bundles.is_empty() {
-        let bundles: Vec<String> = parsed
-            .swc
-            .include_resource_bundles
-            .iter()
-            .flat_map(|v| {
-                v.split(',')
-                    .map(str::trim)
-                    .filter(|p| !p.is_empty())
-                    .map(ToString::to_string)
-            })
-            .collect();
-        let locales = config.compiler.locale.value.clone();
-        for bundle in &bundles {
-            if !super::resource_module::bundle_resolvable(bundle, &locales, &parsed.source_path) {
-                if locales.len() == 1 {
-                    let _ = writeln!(
-                        stderr,
-                        "Error: Unable to resolve resource bundle \"{bundle}\" for locale \"{}\".",
-                        locales[0]
-                    );
-                } else {
-                    let _ = writeln!(
-                        stderr,
-                        "Error: Unable to resolve resource bundle \"{bundle}\"."
-                    );
-                }
-                return Err(ExitCode::from(1));
-            }
-        }
-        let generated = super::resource_module::generate_resource_module(&bundles, &locales);
-        return Ok((config, config_texts, generated));
+    // Targetless resource-module compile (after `Loading`, no banner).
+    if let Some(result) = super::resource_module::resource_module_target(
+        parsed.file_specs.is_empty(),
+        &parsed.swc.include_resource_bundles,
+        &parsed.source_path,
+        &config.compiler.locale.value,
+        stderr,
+    ) {
+        return result.map(|generated| (config, config_texts, generated));
+    }
+    // `{locale}` library-path entries must open at config commit
+    // (reference `x13`), before the missing-target check below.
+    if super::locale_paths::report_locale_error(
+        &config,
+        &config_texts,
+        &loaded,
+        &tokens.flexlib,
+        stdout,
+        stderr,
+    ) {
+        return Err(ExitCode::from(1));
     }
     // Exactly one file-spec (`Mxmlc`: OnlyOneSource / MustSpecifyTarget).
     let target: String = match parsed.file_specs.as_slice() {

@@ -5,6 +5,48 @@
 
 use std::path::PathBuf;
 
+/// Targetless resource-module gate (see module docs): `None` when not
+/// a resource-module compile, else the generated source path or the
+/// resolution error (already printed to `stderr`).
+pub(crate) fn resource_module_target(
+    file_specs_empty: bool,
+    include_resource_bundles: &[String],
+    source_path: &[String],
+    locales: &[String],
+    stderr: &mut dyn std::fmt::Write,
+) -> Option<Result<String, std::process::ExitCode>> {
+    if !file_specs_empty || include_resource_bundles.is_empty() {
+        return None;
+    }
+    let bundles: Vec<String> = include_resource_bundles
+        .iter()
+        .flat_map(|v| {
+            v.split(',')
+                .map(str::trim)
+                .filter(|p| !p.is_empty())
+                .map(ToString::to_string)
+        })
+        .collect();
+    for bundle in &bundles {
+        if !bundle_resolvable(bundle, locales, source_path) {
+            if locales.len() == 1 {
+                let _ = writeln!(
+                    stderr,
+                    "Error: Unable to resolve resource bundle \"{bundle}\" for locale \"{}\".",
+                    locales[0]
+                );
+            } else {
+                let _ = writeln!(
+                    stderr,
+                    "Error: Unable to resolve resource bundle \"{bundle}\"."
+                );
+            }
+            return Some(Err(std::process::ExitCode::from(1)));
+        }
+    }
+    Some(Ok(generate_resource_module(&bundles, locales)))
+}
+
 /// Whether `{bundle}.properties` exists under the cwd, a source-path
 /// entry, or a `locale/{locale}` / `{locale}` subdirectory of either.
 #[must_use]

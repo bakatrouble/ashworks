@@ -332,7 +332,7 @@ fn push_stmt<'a>(stack: &mut Stack<'a>, s: &'a Stmt, d: u32) {
             finally,
         } => push_try(stack, body, catches, finally.as_deref(), d),
         Stmt::Labeled { body, .. } => push!(S(body)),
-        Stmt::SuperCall(args) => {
+        Stmt::SuperCall { args, .. } => {
             for a in args {
                 push!(E(a));
             }

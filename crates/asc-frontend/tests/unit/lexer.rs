@@ -28,6 +28,22 @@ fn rejects_unterminated_string() {
 }
 
 #[test]
+fn unterminated_cdata_is_plain_syntax_error() {
+    // Reference-probed: an unterminated `<![CDATA[` (top-level or inside
+    // an XML literal) is the bare lexical `Syntax error.`, as are other
+    // `<!…>` markup declarations in E4X content.
+    for src in [
+        "var x:XML = <![CDATA[foo;",
+        "var x:XML = <a><![CDATA[foo</a>;",
+        "var x:XML = <a><?pi foo</a>;",
+        "var x:XML = <a><!DOCTYPE foo></a>;",
+    ] {
+        let err = tokenize(src).expect_err(src);
+        assert_eq!(err.message, "Syntax error.", "{src}");
+    }
+}
+
+#[test]
 fn regex_vs_division() {
     // Value position → regex (after `=`, `(`, `,`, `return`, start).
     let toks = tokenize("var re = /ab+c*/gi;").unwrap();

@@ -60,6 +60,7 @@ impl super::Emitter<'_> {
     }
 
     pub(super) fn gen_stmts(&mut self, fr: &mut Frame, stmts: &[A::Stmt]) -> Result<()> {
+        self.dbg_list_slots(fr, stmts);
         for s in stmts {
             self.gen_stmt(fr, s)?;
         }
@@ -99,6 +100,20 @@ impl super::Emitter<'_> {
     }
 
     pub(super) fn gen_stmt(&mut self, fr: &mut Frame, stmt: &A::Stmt) -> Result<()> {
+        // Debug position for this statement: a var statement's slots land
+        // before its line flush (single-statement contexts missed by the
+        // list passes); every other statement flushes at entry.
+        if self.debug {
+            if let A::Stmt::Var(v) = stmt {
+                for b in &v.bindings {
+                    self.dbg_binding_slot(fr, b);
+                }
+            }
+            if let Some(line) = super::debug_info::stmt_line(stmt) {
+                self.dbg_set_line(fr, line);
+                self.dbg_flush(fr);
+            }
+        }
         match stmt {
             A::Stmt::Block(ss) => self.gen_stmts(fr, ss),
             A::Stmt::Expr(e) => self.gen_expr_stmt(fr, e),
@@ -119,7 +134,7 @@ impl super::Emitter<'_> {
             | A::Stmt::Continue { .. }
             | A::Stmt::Throw(_)
             | A::Stmt::Labeled { .. }
-            | A::Stmt::SuperCall(_)
+            | A::Stmt::SuperCall { .. }
             | A::Stmt::With { .. }
             | A::Stmt::DefaultXmlNamespace(_) => self.gen_jump_stmt(fr, stmt),
             A::Stmt::Import(_)

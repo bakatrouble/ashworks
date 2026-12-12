@@ -27,7 +27,7 @@ use asc_frontend::ast::Program;
 /// slice `BytecodeEmitter` reads (`debug` for `Debug*` info and the
 /// `MetaDataEvaluator` go-to-definition entries;
 /// `keep-as3-metadata` naming `Embed` for the `keepEmbed` gate).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct EmitOptions {
     /// `-compiler.debug`: keep method/parameter debug names and
     /// synthesize `__go_to_definition_help` metadata entries.
@@ -38,6 +38,11 @@ pub struct EmitOptions {
     /// MXML-generated document class: namespace-variable loads use
     /// `Namespace(pkg)`-kind QNames (see the emitter knob).
     pub mxml_document: bool,
+    /// Generated-line → original-line map for `DebugLine`/`DebugLocal`
+    /// (MXML units; `None` = identity).
+    pub debug_line_map: Option<Vec<Option<u32>>>,
+    /// 1-based line past the last source line (implicit-`iinit` position).
+    pub source_eof_line: Option<u32>,
 }
 
 /// Emit one ABC image for an already-parsed program, with the
@@ -56,7 +61,7 @@ pub fn emit_program_abc_with(
     program: &Program,
     chains: Option<&dyn abc::emitter::ClassChainSource>,
 ) -> Result<Vec<u8>, String> {
-    emit_program_abc_with_opts(program, chains, EmitOptions::default())
+    emit_program_abc_with_opts(program, chains, &EmitOptions::default())
 }
 
 /// Emit with explicit chain source and [`EmitOptions`].
@@ -71,12 +76,16 @@ pub fn emit_program_abc_with(
 pub fn emit_program_abc_with_opts(
     program: &Program,
     chains: Option<&dyn abc::emitter::ClassChainSource>,
-    opts: EmitOptions,
+    opts: &EmitOptions,
 ) -> Result<Vec<u8>, String> {
     let mut emitter = abc::Emitter::new();
     emitter.set_strip_embed_metadata(!opts.keep_embed_metadata);
     emitter.set_debug(opts.debug);
     emitter.set_ns_var_kind_namespace(opts.mxml_document);
+    emitter.set_debug_ops(opts.debug);
+    emitter.set_omit_trace(!opts.debug);
+    emitter.set_debug_line_map(opts.debug_line_map.clone());
+    emitter.set_source_eof_line(opts.source_eof_line);
     emitter
         .emit_program_with(program, chains)
         .map_err(|err| err.to_string())?;
@@ -93,7 +102,7 @@ pub fn emit_program_abc_with_placeholders<S: std::hash::BuildHasher>(
     emit_program_abc_with_placeholders_opts(
         program,
         placeholders,
-        EmitOptions::default(),
+        &EmitOptions::default(),
         None,
         &abc::emitter::ExternalClasses::default(),
     )
@@ -105,7 +114,7 @@ pub fn emit_program_abc_with_placeholders<S: std::hash::BuildHasher>(
 pub fn emit_program_abc_with_placeholders_opts<S: std::hash::BuildHasher>(
     program: &Program,
     placeholders: std::collections::HashSet<String, S>,
-    opts: EmitOptions,
+    opts: &EmitOptions,
     source_name: Option<&str>,
     external_classes: &abc::emitter::ExternalClasses,
 ) -> Result<Vec<u8>, String> {
@@ -114,6 +123,10 @@ pub fn emit_program_abc_with_placeholders_opts<S: std::hash::BuildHasher>(
     emitter.set_strip_embed_metadata(!opts.keep_embed_metadata);
     emitter.set_debug(opts.debug);
     emitter.set_ns_var_kind_namespace(opts.mxml_document);
+    emitter.set_debug_ops(opts.debug);
+    emitter.set_omit_trace(!opts.debug);
+    emitter.set_debug_line_map(opts.debug_line_map.clone());
+    emitter.set_source_eof_line(opts.source_eof_line);
     emitter.set_placeholders(placeholders);
     emitter.set_source_name(source_name.map(str::to_string));
     emitter.set_external_classes(external_classes.clone());

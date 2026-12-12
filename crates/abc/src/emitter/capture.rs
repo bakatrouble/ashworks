@@ -116,7 +116,7 @@ fn cap_stmts(
                 cap_expr(target, declared, shadow, out);
                 cap_stmts(std::slice::from_ref(body), declared, shadow, out);
             }
-            A::Stmt::SuperCall(args) => {
+            A::Stmt::SuperCall { args, .. } => {
                 for a in args {
                     cap_expr(a, declared, shadow, out);
                 }

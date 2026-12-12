@@ -33,12 +33,18 @@ impl super::Emitter<'_> {
             fr.pending = self.prebuild_nested(&split.cinit_stmts, fr.init_scope)?;
             let hoisted = super::scan::collect_hoisted_vars(&split.cinit_stmts);
             Self::declare_hoisted(&mut fr, &hoisted);
+            // `$cinit` suppresses file/line ops, but its `DebugLocal`s
+            // (static-block locals and static vars) still emit.
+            self.dbg_begin(&mut fr, 0, true);
             Self::prologue(&mut fr, true);
             self.emit_hoisted_defaults(&mut fr, &hoisted);
+            self.dbg_list_slots(&mut fr, &split.cinit_stmts);
             for s in &split.cinit_stmts {
                 self.gen_stmt(&mut fr, s)?;
             }
-            for (attrs, is_const, b, _) in &split.static_vars {
+            for (dbg_static_slot, (attrs, is_const, b, _)) in split.static_vars.iter().enumerate() {
+                self.dbg_set_line(&mut fr, b.span.line);
+                self.dbg_slot(&mut fr, &b.name, dbg_static_slot as u32, b.span.line);
                 if let Some(e) = &b.init {
                     // Static initializers resolve via scope search; const
                     // slots initialize (`initproperty`), vars set
@@ -148,9 +154,16 @@ impl super::Emitter<'_> {
             {
                 let mut fr = Frame::new(0, true);
                 fr.init_scope = 3 + ctx.chain_len;
+                // The synthetic ctor's position is the EOF line: no flush
+                // at the prologue/super ops, one flush before `returnvoid`.
+                self.dbg_begin(&mut fr, 0, false);
                 Self::prologue(&mut fr, true);
                 fr.getlocal(0);
                 fr.op1(OP_CONSTRUCTSUPER, 0, -1);
+                if let Some(eof) = self.source_eof_line {
+                    self.dbg_set_line(&mut fr, eof);
+                }
+                self.dbg_flush(&mut fr);
                 fr.op0(OP_RETURNVOID, 0);
                 self.finish_frame(mi, fr, 3 + ctx.chain_len)?;
             }
@@ -229,18 +242,33 @@ impl super::Emitter<'_> {
             } else {
                 Self::declare_hoisted(&mut fr, &hoisted);
             }
+            self.dbg_begin(&mut fr, f.span.line, false);
+            self.dbg_flush(&mut fr);
             Self::prologue(&mut fr, true);
             if needs_act {
+                if self.debug
+                    && let Some(name) = &f.name
+                {
+                    let this_name = format!("{name}$0");
+                    self.dbg_this_slot(&mut fr, &this_name);
+                }
                 let declared_set: std::collections::HashSet<String> =
                     declared.iter().map(|(n, _, _)| n.clone()).collect();
                 let defaults_needed = super::activation::act_defaults_needed(&body, &declared_set);
                 self.emit_act_defaults(&mut fr, &hoisted, &defaults_needed);
                 Self::emit_act_param_copy(&mut fr, f.sig.params.len() as u32);
+                self.dbg_param_slots(&mut fr, &f.sig.params);
             } else {
                 self.emit_hoisted_defaults(&mut fr, &hoisted);
+                self.dbg_param_slots(&mut fr, &f.sig.params);
             }
-            let has_explicit_super = body.iter().any(|s| matches!(s, A::Stmt::SuperCall(_)));
+            let has_explicit_super = body.iter().any(|s| matches!(s, A::Stmt::SuperCall { .. }));
             if !has_explicit_super {
+                // `doCtorSetup` clears then re-sets the ctor line, so the
+                // implicit super call repeats it.
+                self.dbg_clear(&mut fr);
+                self.dbg_set_line(&mut fr, f.span.line);
+                self.dbg_flush(&mut fr);
                 fr.getlocal(0);
                 fr.op1(OP_CONSTRUCTSUPER, 0, -1);
             }
@@ -253,6 +281,8 @@ impl super::Emitter<'_> {
                     _ => None,
                 };
                 if let Some(e) = init {
+                    self.dbg_set_line(&mut fr, b.span.line);
+                    self.dbg_flush(&mut fr);
                     let mns = self.class_ns_of(attrs, pkg_uri, class, private_ns);
                     let nm = self.pool.qname(mns, &b.name);
                     fr.getlocal(0);
@@ -267,6 +297,7 @@ impl super::Emitter<'_> {
                 self.gen_namespace_value(&mut fr, v.as_ref())?;
                 fr.op1(OP_INITPROPERTY, nm, -2);
             }
+            self.dbg_list_slots(&mut fr, &body);
             self.gen_hoisted_fn_decls(&mut fr, &body)?;
             for s in &body {
                 if super::functions::is_named_fn_stmt(s) {
@@ -277,6 +308,10 @@ impl super::Emitter<'_> {
             while fr.cur_depth > 0 {
                 fr.op0(OP_POP, -1);
             }
+            if let Some(close) = &f.close_span {
+                self.dbg_set_line(&mut fr, close.line);
+            }
+            self.dbg_flush(&mut fr);
             fr.op0(OP_RETURNVOID, 0);
             self.finish_frame(mi, fr, scope)?;
         }

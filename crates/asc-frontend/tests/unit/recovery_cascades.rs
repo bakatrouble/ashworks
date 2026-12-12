@@ -248,6 +248,38 @@ fn recovery_matches_trynaked_cascade() {
 }
 
 #[test]
+fn stray_closer_after_reference_statement_expects_identifier() {
+    // Reference-probed (`mu-as-inject-rparen`): a stray `)`/`]` after a
+    // reference-like expression statement reports `expecting identifier
+    // before …`; in assignment/return position it stays semicolon.
+    let wrap = |stmt: &str| {
+        format!("package {{\npublic class T {{\npublic function f():void {{\n{stmt}\n}}\n}}\n}}\n")
+    };
+    let errors = parse_all(&wrap("co)unt;")).expect_err("must fail");
+    assert_eq!(
+        errors
+            .iter()
+            .map(|e| (e.line, e.column, e.message.as_str()))
+            .collect::<Vec<_>>(),
+        [(
+            4,
+            3,
+            "Syntax error: expecting identifier before rightparen."
+        )],
+        "got {errors:?}"
+    );
+    let errors = parse_all(&wrap("x = co)unt;")).expect_err("must fail");
+    assert_eq!(
+        errors
+            .iter()
+            .map(|e| (e.line, e.column, e.message.as_str()))
+            .collect::<Vec<_>>(),
+        [(4, 7, "Syntax error: expecting semicolon before rightparen.")],
+        "got {errors:?}"
+    );
+}
+
+#[test]
 fn non_recovery_try_without_catch_stays_single_error() {
     // The non-recovery `parse` path keeps only the first error.
     let src = "package {\npublic class T {\npublic function f():void {\ntry {\n}\n}\n}\n}\n";

@@ -238,6 +238,13 @@ impl Parser {
     /// Anything else abutting the statement is Java
     /// `kError_Parser_ExpectedSemicolon` ("expecting semicolon before %s").
     pub(crate) fn expect_terminator(&mut self) -> PResult<()> {
+        self.expect_terminator_as("semicolon")
+    }
+
+    /// [`expect_terminator`](Parser::expect_terminator) with the expected
+    /// token named in the diagnostic (Java `match()` ExpectedToken shape
+    /// for stray closers after reference-like expression statements).
+    pub(crate) fn expect_terminator_as(&mut self, expected: &str) -> PResult<()> {
         if self.eat(&TokenKind::Semi) {
             return Ok(());
         }
@@ -248,7 +255,7 @@ impl Parser {
             return Ok(());
         }
         let error = self.err(format!(
-            "Syntax error: expecting semicolon before {}.",
+            "Syntax error: expecting {expected} before {}.",
             self.peek_kind().reference_found()
         ));
         if !self.recover {
