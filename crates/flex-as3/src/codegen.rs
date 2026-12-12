@@ -43,7 +43,17 @@ fn dispatcher_target(is_static: bool) -> &'static str {
 /// ones return the delegated result.
 #[must_use]
 pub fn dispatcher_methods(is_static: bool) -> Vec<String> {
-    let target = dispatcher_target(is_static);
+    dispatcher_methods_for(dispatcher_target(is_static))
+}
+
+/// Managed variant: delegations target `_eventDispatcher`
+/// (`ManagedProperty.vm`), not `_bindingEventDispatcher`.
+#[must_use]
+pub fn managed_dispatcher_methods() -> Vec<String> {
+    dispatcher_methods_for("_eventDispatcher")
+}
+
+fn dispatcher_methods_for(target: &str) -> Vec<String> {
     let qual =
         |sig: &str, call: &str| format!("public function {sig} {{ return {target}.{call}; }}");
     let stmt = |sig: &str, call: &str| format!("public function {sig} {{ {target}.{call}; }}");
@@ -155,42 +165,94 @@ pub fn skin_parts_getter() -> String {
     "protected override function get skinParts():Object { return _skinParts; }".into()
 }
 
-/// Managed getter delegating to `Managed.getProperty`.
+/// Managed wrapper getter (`ManagedProperty.vm`): reads the backing
+/// (invoking the renamed user getter for pairs), syncs it from
+/// `Managed.getProperty` — with a trailing `false` for associative
+/// properties — and returns the managed value. Carries the
+/// synthesized `[Bindable(event="propertyChange")]`, preceded by
+/// `[Transient]` for lazy-association (transient) properties.
 #[must_use]
-pub fn managed_getter(name: &str, ty: &str, backing: &str) -> String {
-    format!(
-        "public function get {name}():{ty} {{ return mx.data.utils.Managed.getProperty(this.{backing}, {name:?}); }}"
-    )
-}
-
-/// Managed setter with uid/association/transient/hierarchical branches
-/// (mirrors the `ManagedProperty.vm` branch structure).
-#[must_use]
-pub fn managed_setter(
+pub fn managed_getter(
     name: &str,
     ty: &str,
     backing: &str,
     mode: crate::managed::ManagedMode,
     is_transient: bool,
 ) -> String {
-    let bookkeeping = if name == "uid" {
-        format!(
-            "mx.utils.UIDUtil.isUID(oldValue); mx.data.utils.Managed.setProperty_uid(this.{backing}, value);"
-        )
-    } else if is_transient {
-        format!("mx.data.utils.Managed.setProperty(this, {name:?}, value);")
-    } else if mode == crate::managed::ManagedMode::Assoc {
-        format!(
-            "/* association */ mx.data.utils.Managed.setProperty(this, {name:?}, value); this.dispatchEvent(mx.events.PropertyChangeEvent.createUpdateEvent(this, {name:?}, oldValue, value));"
-        )
+    let transient = if is_transient { "[Transient]\n" } else { "" };
+    let assoc = if mode == crate::managed::ManagedMode::Assoc {
+        ", false"
     } else {
-        format!(
-            "/* hierarchical */ mx.data.utils.Managed.setProperty(this, {name:?}, value); this.dispatchEvent(mx.events.PropertyChangeEvent.createUpdateEvent(this, {name:?}, oldValue, value));"
-        )
+        ""
     };
     format!(
-        "public function set {name}(value:{ty}):void {{ var oldValue:Object = this.{backing}; if (oldValue !== value) {{ this.{backing} = value; {bookkeeping} }} }}"
+        "{transient}[Bindable(event=\"propertyChange\")]\npublic function get {name}():{ty} {{ var currentValue:{ty} = this.{backing}; var managedValue:{ty} = mx.data.utils.Managed.getProperty(this, {name:?}, currentValue{assoc}); if (currentValue !== managedValue) this.{backing} = managedValue; return managedValue; }}"
     )
+}
+
+/// Managed wrapper setter (`ManagedProperty.vm`): unconditional
+/// backing assignment plus the 4-arg `Managed.setProperty` call
+/// (bare backing reads back through the renamed user setter).
+#[must_use]
+pub fn managed_setter(name: &str, ty: &str, backing: &str) -> String {
+    format!(
+        "public function set {name}(value:{ty}):void {{ var oldValue:{ty} = this.{backing}; this.{backing} = value; mx.data.utils.Managed.setProperty(this, {name:?}, oldValue, {backing}); }}"
+    )
+}
+
+/// `private var _eventDispatcher:… = new EventDispatcher(IEventDispatcher(this));`
+/// (`ManagedProperty.vm` IEventDispatcher section).
+#[must_use]
+pub fn managed_dispatcher_var() -> String {
+    "private var _eventDispatcher:flash.events.EventDispatcher = new flash.events.EventDispatcher(flash.events.IEventDispatcher(this));".into()
+}
+
+/// IManaged-section uid getter: lazily creates the backing value via
+/// `UIDUtil.createUID()` (bare backing references). `transient`
+/// marks the template's `[Transient]` (present only when the
+/// backing var itself was generated, i.e. no uid accessor existed).
+#[must_use]
+pub fn managed_uid_getter(backing: &str, attrs: &str, transient: bool) -> String {
+    let transient = if transient { "[Transient]\n" } else { "" };
+    let sep = if attrs.is_empty() { "" } else { " " };
+    format!(
+        "{transient}[Bindable(event=\"propertyChange\")]\n{attrs}{sep}function get uid():String {{ if ({backing} == null) {{ {backing} = mx.utils.UIDUtil.createUID(); }} return {backing}; }}"
+    )
+}
+
+/// IManaged-section uid setter: guarded assignment plus unguarded
+/// `PropertyChangeEvent.createUpdateEvent` dispatch on `this`.
+#[must_use]
+pub fn managed_uid_setter(backing: &str, attrs: &str) -> String {
+    let sep = if attrs.is_empty() { "" } else { " " };
+    format!(
+        "{attrs}{sep}function set uid(value:String):void {{ var oldValue:String = {backing}; if (oldValue !== value) {{ {backing} = value; dispatchEvent(mx.events.PropertyChangeEvent.createUpdateEvent(this, \"uid\", oldValue, value)); }} }}"
+    )
+}
+
+/// Override-uid simple pair (already-IManaged branch of the
+/// template): getter returns `this._backing`, setter assigns the
+/// bare backing. `attrs` carries the original attribute string
+/// (including `override`).
+#[must_use]
+pub fn managed_uid_override_getter(backing: &str, attrs: &str) -> String {
+    format!(
+        "[Bindable(event=\"propertyChange\")]\n{attrs} function get uid():String {{ return this.{backing}; }}"
+    )
+}
+
+#[must_use]
+pub fn managed_uid_override_setter(backing: &str, attrs: &str) -> String {
+    format!("{attrs} function set uid(value:String):void {{ {backing} = value; }}")
+}
+
+/// The two `mx_internal` IManaged-section vars.
+#[must_use]
+pub fn managed_internal_vars() -> Vec<String> {
+    vec![
+        "mx_internal var referencedIds:Object = {};".into(),
+        "mx_internal var destination:String;".into(),
+    ]
 }
 
 /// Asset-class constructor (`EmbedClass.vm` ctor shape).

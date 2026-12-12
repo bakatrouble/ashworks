@@ -35,22 +35,40 @@ fn fixture_managed_wraps_with_bookkeeping() {
     let d2 = ext.parse2(&mut p, &types);
     assert!(d2.is_empty(), "{d2:?}");
     let class = &p.classes[0];
+    // Reference shape: only IManaged is added to the interface
+    // list (IEventDispatcher comes via IManaged itself).
     assert!(
         class.interfaces.iter().any(|i| i.contains("IManaged")),
         "{before}"
     );
     assert!(
-        class
+        !class
             .interfaces
             .iter()
             .any(|i| i.contains("IEventDispatcher")),
         "{before}"
     );
-    // Backing vars renamed; generated accessors carry bookkeeping.
-    assert!(
-        class.member_names().iter().any(|m| m == "var _name"),
-        "{before}"
-    );
+    assert!(ext.plan["Employee"].needs_imanaged);
+    assert!(ext.plan["Employee"].needs_event_dispatcher);
+    // Backing vars renamed with Java hash mangling; the uid var
+    // backs the generated IManaged uid pair; internal vars and
+    // the _eventDispatcher delegation are present.
+    for expected in [
+        "var _3373707name",
+        "var _115792uid",
+        "var _835260333manager",
+        "fn get uid",
+        "fn set uid",
+        "var referencedIds",
+        "var destination",
+        "var _eventDispatcher",
+        "fn addEventListener",
+    ] {
+        assert!(
+            class.member_names().iter().any(|m| m == expected),
+            "missing {expected}: {before}"
+        );
+    }
     let set_manager = class
         .members
         .iter()

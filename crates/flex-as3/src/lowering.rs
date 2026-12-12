@@ -177,6 +177,14 @@ fn lower_member(
                     decl: String::new(),
                 }));
             } else if func.is_setter {
+                // Setter `ty` is the parameter type (the return type
+                // is always void) — uid-type checks key off it.
+                let ty = func
+                    .sig
+                    .params
+                    .first()
+                    .and_then(|p| p.ty.as_ref())
+                    .map_or_else(|| "*".into(), asc_frontend::ast::TypeExpression::qualified);
                 def.members.push(Member::Setter(SetterDef {
                     name,
                     ty,

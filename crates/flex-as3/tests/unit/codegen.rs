@@ -54,21 +54,54 @@ fn misc_decls_parse() {
     parses_as_member(&host_component_var("com.example.Foo"));
     parses_as_member(&skin_parts_var("labelDisplay: true"));
     parses_as_member(&skin_parts_getter());
-    parses_as_member(&managed_getter("name", "String", "_name"));
-    parses_as_member(&managed_setter(
-        "manager",
-        "Employee",
-        "_manager",
-        flex_as3::managed::ManagedMode::Assoc,
-        false,
-    ));
-    parses_as_member(&managed_setter(
-        "uid",
+    parses_as_member(&managed_getter(
+        "name",
         "String",
-        "_uid",
+        "_name",
         flex_as3::managed::ManagedMode::Hier,
         false,
     ));
+    parses_as_member(&managed_getter(
+        "child",
+        "Object",
+        "_child",
+        flex_as3::managed::ManagedMode::Assoc,
+        true,
+    ));
+    parses_as_member(&managed_setter("manager", "Employee", "_manager"));
+    parses_as_member(&managed_uid_getter("_115792uid", "public", true));
+    parses_as_member(&managed_uid_setter("_115792uid", "public"));
+    parses_as_member(&managed_uid_override_getter(
+        "_115792uid",
+        "override public",
+    ));
+    parses_as_member(&managed_uid_override_setter(
+        "_115792uid",
+        "override public",
+    ));
+    parses_as_member(&managed_dispatcher_var());
+    for decl in managed_dispatcher_methods() {
+        parses_as_member(&decl);
+    }
+    for decl in managed_internal_vars() {
+        parses_as_member(&decl);
+    }
+    // Template shapes: associative getter passes the trailing
+    // `false`, setter uses the 4-arg setProperty with bare backing.
+    let assoc = managed_getter(
+        "child",
+        "Object",
+        "_child",
+        flex_as3::managed::ManagedMode::Assoc,
+        false,
+    );
+    assert!(assoc.contains("currentValue, false"), "{assoc}");
+    assert!(
+        assoc.starts_with("[Bindable(event=\"propertyChange\")]"),
+        "{assoc}"
+    );
+    let setter = managed_setter("manager", "Employee", "_manager");
+    assert!(setter.contains("oldValue, _manager"), "{setter}");
     parses_as_member(&embed_ctor("App_icon"));
 }
 
@@ -92,13 +125,7 @@ fn generated_bodies_carry_real_dispatch() {
     let setter = bindable_setter("title", "String", "_title", false, true, "T", false);
     assert!(setter.contains("oldValue"), "{setter}");
     assert!(setter.contains("PropertyChangeEvent"), "{setter}");
-    let managed = managed_setter(
-        "manager",
-        "Employee",
-        "_manager",
-        flex_as3::managed::ManagedMode::Assoc,
-        false,
-    );
+    let managed = managed_setter("manager", "Employee", "_manager");
     assert!(managed.contains("Managed.setProperty"), "{managed}");
     assert!(managed.contains("oldValue"), "{managed}");
 }
