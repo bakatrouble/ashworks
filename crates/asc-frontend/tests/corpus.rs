@@ -10,6 +10,10 @@
 //!   resolve with no errors and no warnings, except one documented
 //!   upstream-broken import (`17`: `rs.ruffle.CustomClass` exists only in
 //!   the unpublished `.fla` library, so the lone `.as` cannot resolve it).
+//!
+//! Skipped (green) when the samples dir is absent, mirroring `abc`'s
+//! `corpus_emit_ruffle` (the corpus is scratch, not a repo fixture;
+//! recollect per `docs/workflow/collect-as3.md` to re-enable).
 
 #![allow(
     clippy::unwrap_used,
@@ -183,6 +187,9 @@ fn sibling_sources() -> Vec<(String, String)> {
 #[test]
 fn all_as_samples_parse() {
     let dir = samples_dir();
+    if !dir.is_dir() {
+        return;
+    }
     let sources = as_sources(&dir);
     assert_eq!(sources.len(), 38, "expected 38 .as samples");
     for (name, src) in &sources {
@@ -193,6 +200,9 @@ fn all_as_samples_parse() {
 #[test]
 fn mxml_script_bodies_parse() {
     let dir = samples_dir();
+    if !dir.is_dir() {
+        return;
+    }
     let scripts = mxml_scripts(&dir);
     assert!(!scripts.is_empty(), "expected Script bodies");
     for (name, body) in &scripts {
@@ -207,6 +217,9 @@ fn mxml_script_bodies_parse() {
 #[test]
 fn compile_only_samples_resolve() {
     let dir = samples_dir();
+    if !dir.is_dir() {
+        return;
+    }
     let sources = as_sources(&dir);
     let siblings = sibling_sources();
     let siblings_loaded = !siblings.is_empty();
