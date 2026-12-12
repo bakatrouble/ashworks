@@ -154,6 +154,12 @@ pub(crate) fn component_class(tag: &Tag) -> Option<String> {
             if local == "HTTPService" {
                 return Some("mx.rpc.http.HTTPService".to_string());
             }
+            if local == "RemoteObject" {
+                return Some("mx.rpc.remoting.mxml.RemoteObject".to_string());
+            }
+            if local == "WebService" {
+                return Some("mx.rpc.soap.mxml.WebService".to_string());
+            }
             // Namespace-shared classes the catch-all would mis-resolve
             // (`mx-manifest.xml` entries outside `mx.controls`).
             if let Some(class) = match local {

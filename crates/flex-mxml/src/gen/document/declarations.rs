@@ -112,25 +112,17 @@ impl Codegen<'_> {
                 attributes,
                 children,
                 line,
-            } => {
-                let id = attr_value(attributes, "id");
-                let Some(key) = id.clone() else {
-                    return Ok(());
-                };
-                let tag = crate::dom::Tag {
-                    prefix: "mx".to_string(),
-                    local: "HTTPService".to_string(),
-                    namespace: super::super::manifest::MX_NS.to_string(),
-                    line: *line,
-                    col: 0,
-                };
-                let mark = self.support.len();
-                let call = self.support_component(&tag, attributes, children, id)?;
-                self.decl_calls.insert(key.clone(), format!("{call};"));
-                let built: Vec<super::super::SupportEntry> = self.support.drain(mark..).collect();
-                self.decl_defs.entry(key).or_default().extend(built);
-                Ok(())
-            }
+            } => self.service_decl("HTTPService", attributes, children, *line),
+            Node::RemoteObject {
+                attributes,
+                children,
+                line,
+            } => self.service_decl("RemoteObject", attributes, children, *line),
+            Node::WebService {
+                attributes,
+                children,
+                line,
+            } => self.service_decl("WebService", attributes, children, *line),
             Node::Binding { attributes } => {
                 let source = super::super::values::strip_braces(
                     &attr_value(attributes, "source").unwrap_or_default(),
@@ -171,8 +163,6 @@ impl Codegen<'_> {
                 Ok(())
             }
             Node::Model { attributes, .. }
-            | Node::RemoteObject { attributes, .. }
-            | Node::WebService { attributes, .. }
             | Node::Operation { attributes, .. }
             | Node::Method { attributes, .. }
             | Node::Arguments { attributes, .. }
@@ -205,6 +195,37 @@ impl Codegen<'_> {
             }
             _ => Ok(()),
         }
+    }
+
+    /// RPC service declaration (`HTTPService` / `RemoteObject` /
+    /// `WebService`): materialized through the component factory
+    /// path like any id'd component (real class, attributes, and —
+    /// for the latter two — the `operations` object built by
+    /// `emit_default_content`).
+    fn service_decl(
+        &mut self,
+        local: &str,
+        attributes: &[crate::dom::Attribute],
+        children: &[Node],
+        line: u32,
+    ) -> Result<(), GenError> {
+        let id = attr_value(attributes, "id");
+        let Some(key) = id.clone() else {
+            return Ok(());
+        };
+        let tag = crate::dom::Tag {
+            prefix: "mx".to_string(),
+            local: local.to_string(),
+            namespace: super::super::manifest::MX_NS.to_string(),
+            line,
+            col: 0,
+        };
+        let mark = self.support.len();
+        let call = self.support_component(&tag, attributes, children, id)?;
+        self.decl_calls.insert(key.clone(), format!("{call};"));
+        let built: Vec<super::super::SupportEntry> = self.support.drain(mark..).collect();
+        self.decl_defs.entry(key).or_default().extend(built);
+        Ok(())
     }
 
     /// Object-stub declaration for faceless declarations whose
