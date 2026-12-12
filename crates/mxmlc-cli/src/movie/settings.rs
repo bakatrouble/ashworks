@@ -124,6 +124,27 @@ pub fn is_generated_loader(def: &str) -> bool {
     bare.ends_with("_mx_managers_SystemManager") || bare.ends_with("_mx_core_FlexModuleFactory")
 }
 
+/// Whether the AS source's class directly extends
+/// `mx.modules.ModuleBase` (Java `As3Compiler.getParentLoader`: the
+/// direct superclass's `[Frame(factoryClass=…)]` metadata sets
+/// `loaderClassBase`). Text probe: a qualified `extends
+/// mx.modules.ModuleBase`, or a bare `extends ModuleBase` behind an
+/// `mx.modules.ModuleBase` / `mx.modules.*` import.
+fn extends_module_base(text: &str) -> bool {
+    let tokens: Vec<&str> = text
+        .split(|c: char| !(c.is_ascii_alphanumeric() || c == '_' || c == '.'))
+        .filter(|token| !token.is_empty())
+        .collect();
+    // `mx.modules.*` tokenizes to `mx.modules.` (the `*` is a separator).
+    let imports_base = tokens.windows(2).any(|pair| {
+        pair[0] == "import" && (pair[1] == "mx.modules.ModuleBase" || pair[1] == "mx.modules.")
+    });
+    tokens.windows(2).any(|pair| {
+        pair[0] == "extends"
+            && (pair[1] == "mx.modules.ModuleBase" || (pair[1] == "ModuleBase" && imports_base))
+    })
+}
+
 /// Sanitize like `FlexMovie` frame labels (`[^A-Za-z0-9]` → `_`).
 fn sanitize(name: &str) -> String {
     name.chars()
@@ -143,6 +164,9 @@ fn sanitize(name: &str) -> String {
 ///   `HelloWorld` shapes). The app class is the root unit's first
 ///   definition (the driver's `mainDefinition`), falling back to the file
 ///   stem.
+/// - AS root directly extending `mx.modules.ModuleBase` → factory
+///   frame (`<App>_mx_core_FlexModuleFactory`, Java `loaderClassBase`
+///   path — targetless resource modules take this branch).
 /// - Everything else (AS3, MXML components) → single frame.
 #[must_use]
 pub fn infer_bootstrap(
@@ -161,6 +185,15 @@ pub fn infer_bootstrap(
             &base,
             &format!("{base}_mx_core_FlexModuleFactory"),
         );
+    }
+    if mime == flex_compiler_core::mime::AS && extends_module_base(text) {
+        let app = if app_class.is_empty() {
+            stem.to_string()
+        } else {
+            app_class.to_string()
+        };
+        let loader = format!("{}_mx_core_FlexModuleFactory", sanitize(&app));
+        return flex_linker::FlexBootstrap::preloaded(&app, &loader);
     }
     if mime == flex_compiler_core::mime::MXML {
         let is_application = probe_mxml_root(text).is_some_and(|(local, _)| local == "Application");

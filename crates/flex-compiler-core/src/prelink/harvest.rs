@@ -3,7 +3,7 @@
 //! `[ResourceBundle]` metadata over the reachable closure.
 
 use crate::CompilationUnit;
-use crate::generated::{self, PreLinkConfig, StylesData, WatcherData};
+use crate::generated::{self, LoaderData, LoaderKind, PreLinkConfig, StylesData, WatcherData};
 use std::collections::HashMap;
 
 /// `info()` mixin list for loader units: the generated FlexInit (MXML
@@ -220,6 +220,91 @@ pub(super) fn styles_dep_roots(code: &str) -> Vec<String> {
         }
     }
     roots
+}
+
+/// Java `loaderClassBase` gate (AS roots): the window class when the
+/// root unit carries an inheritance (`i`-kind) dependency on
+/// `mx.modules.ModuleBase` — the direct superclass whose
+/// `[Frame(factoryClass="mx.core.FlexModuleFactory")]` metadata
+/// `As3Compiler.getParentLoader` reads. Window = the unit's last
+/// top-level definition (Java `topLevelDefinitions.last()`).
+pub(super) fn as_window(unit: Option<&CompilationUnit>) -> Option<String> {
+    let unit = unit?;
+    let has_base = unit.dependencies.iter().enumerate().any(|(index, dep)| {
+        let kind = unit.dependency_kinds.get(index).map_or("", String::as_str);
+        kind.contains('i') && dep.replace(':', ".") == "mx.modules.ModuleBase"
+    });
+    if has_base {
+        unit.definitions.last().cloned()
+    } else {
+        None
+    }
+}
+
+/// FlexModuleFactory subclass for an AS root whose base knows a loader
+/// (`PreLink.processLoaderClass` AS branch): no Styles/FlexInit mixins
+/// (the reference factory `info()` carries none), bundles/locales/fonts
+/// harvest like the CSS factory.
+pub(super) fn as_factory(
+    config: &PreLinkConfig,
+    bundle_names: &[String],
+    window: Option<&str>,
+    batch: &mut Vec<(String, String, bool)>,
+) {
+    let Some(window) = window else { return };
+    if !config.generate_frame_loader {
+        return;
+    }
+    let factory = generated::factory_class(window, "mx.core.FlexModuleFactory");
+    batch.push((
+        generated::loader_source(&factory),
+        generated::emit_loader(&LoaderData {
+            class_name: factory,
+            kind: LoaderKind::ModuleFactory,
+            main_class: window.to_string(),
+            mixins: Vec::new(),
+            locales: config.locales.clone(),
+            resource_bundles: bundle_names.to_vec(),
+            fonts: config.fonts.clone(),
+            frames: config.frames.clone(),
+            preloader: None,
+            preloader_import: Some("mx.preloaders.SparkDownloadProgressBar".to_string()),
+            compatibility_version: config.compatibility_version.clone(),
+        }),
+        true,
+    ));
+}
+
+/// Styles + FlexModuleFactory subclass for a stylesheet root.
+pub(super) fn css_batch(
+    config: &PreLinkConfig,
+    bundle_names: &[String],
+    stem: &str,
+    styles_text: Option<generated::StylesBody>,
+    batch: &mut Vec<(String, String, bool)>,
+) {
+    let styles = generated::styles_class(stem);
+    push_styles_unit(config, styles_text, stem, batch);
+    if config.generate_frame_loader {
+        let factory = generated::factory_class(stem, "mx.core.FlexModuleFactory");
+        batch.push((
+            generated::loader_source(&factory),
+            generated::emit_loader(&LoaderData {
+                class_name: factory,
+                kind: LoaderKind::ModuleFactory,
+                main_class: stem.to_string(),
+                mixins: loader_mixins(None, &styles),
+                locales: config.locales.clone(),
+                resource_bundles: bundle_names.to_vec(),
+                fonts: config.fonts.clone(),
+                frames: config.frames.clone(),
+                preloader: None,
+                preloader_import: Some("mx.preloaders.SparkDownloadProgressBar".to_string()),
+                compatibility_version: config.compatibility_version.clone(),
+            }),
+            true,
+        ));
+    }
 }
 
 /// `_<Class>_Styles` unit: the generated body (linked SWCs' `defaults.css`

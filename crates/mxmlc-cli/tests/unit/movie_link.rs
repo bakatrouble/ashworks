@@ -50,6 +50,29 @@ fn bootstrap_names_match_reference_loader_shapes() {
     );
     assert!(plain.loader_class.is_none());
     assert_eq!(plain.app_class, "TinyMain");
+    // AS root extending ModuleBase (resource-module shape): factory frame.
+    let module = infer_bootstrap(
+        flex_compiler_core::mime::AS,
+        "package { import mx.modules.ModuleBase; public class GeneratedResourceModule1 extends ModuleBase {} }",
+        "GeneratedResourceModule1",
+        "GeneratedResourceModule1.as",
+    );
+    assert_eq!(module.app_class, "GeneratedResourceModule1");
+    assert_eq!(
+        module.loader_class.as_deref(),
+        Some("GeneratedResourceModule1_mx_core_FlexModuleFactory")
+    );
+    // Qualified extends without import also takes the factory branch.
+    let qualified = infer_bootstrap(
+        flex_compiler_core::mime::AS,
+        "package { public class M extends mx.modules.ModuleBase {} }",
+        "M",
+        "M.as",
+    );
+    assert_eq!(
+        qualified.loader_class.as_deref(),
+        Some("M_mx_core_FlexModuleFactory")
+    );
 }
 
 #[test]
