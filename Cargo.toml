@@ -67,8 +67,9 @@ swf-inspect = { path = "crates/swf-inspect" }
 unsafe_code = "forbid"
 
 [patch.crates-io]
-# Local fork of ruffle swf 0.5.0 for Java-faithful shape/matrix encoding
-# (fill-bits minBits + matrix hasScale/nTranslateBits). PR upstream later.
+# Local fork of ruffle swf 0.5.0 for Java-faithful encoding (minBits,
+# matrix scale/translate floors, signed widths, glyph/font details).
+# Byte-equality only; no upstream PR; drop once parity achieved (FLEX-61).
 swf = { path = "/home/user/dev/ruffle-swf-fork" }
 
 [workspace.lints.clippy]

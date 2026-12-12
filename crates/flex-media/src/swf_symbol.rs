@@ -280,27 +280,13 @@ fn remap_sprite<'a>(
     })
 }
 
-/// Java `TagEncoder` writes placement matrices with scale fields
-/// always present (1.0 scales at 18 bits) and `nTranslateBits` floored
-/// at 1, while ruffle's writer elides identity scale and zero
-/// translate. Nudge by one ulp / one twip so encoded sizes match the
-/// reference (same trick as `svg::emit::usvg_to_swf_matrix`).
-///
-/// Measurement only: the nudged values differ from the reference
-/// (a = 1.0 exactly, tx = 0, presence flags set), so production
-/// remapping must not apply this — it broke normalized sprite
-/// payload parity in the css/spark cases. The faithful fix is a
-/// writer seam that preserves hasScale/nTranslateBits presence
-/// (ruffle infers both from values); until then this serves the
-/// flex-linker test helper's symmetric size comparison.
+/// Placement matrices pass through unchanged: the SWF writer used
+/// here always writes scale fields (1.0 scales at 18 bits) and floors
+/// `nTranslateBits` at 1, matching Java `TagEncoder` presence, so no
+/// value nudge is needed for encode-size measurement. Kept as the
+/// flex-linker test helper's symmetric-comparison seam.
 #[must_use]
-pub fn java_place_matrix(mut m: swf::Matrix) -> swf::Matrix {
-    if m.a == swf::Fixed16::ONE && m.d == swf::Fixed16::ONE {
-        m.a = swf::Fixed16::from_f32(1.0 + 1.0 / 65536.0);
-    }
-    if m.tx == swf::Twips::ZERO && m.ty == swf::Twips::ZERO {
-        m.tx = swf::Twips::new(-1);
-    }
+pub fn java_place_matrix(m: swf::Matrix) -> swf::Matrix {
     m
 }
 

@@ -321,26 +321,28 @@ pub fn bitmap_fill_shape(
         }],
         line_styles: vec![],
     };
-    // Border walk from bottom-right back to origin (Java order).
+    // Java `ImageShapeBuilder.buildImage` border walk: move to the
+    // origin selecting fill style 0, then clockwise along the top,
+    // right, bottom, and left edges back to the origin.
     let shape = vec![
         ShapeRecord::StyleChange(Box::new(StyleChangeData {
-            move_to: Some(swf::Point::new(swf::Twips::new(w), swf::Twips::new(h))),
-            fill_style_0: None,
-            fill_style_1: Some(1),
+            move_to: Some(swf::Point::new(swf::Twips::ZERO, swf::Twips::ZERO)),
+            fill_style_0: Some(1),
+            fill_style_1: None,
             line_style: None,
             new_styles: None,
         })),
-        ShapeRecord::StraightEdge {
-            delta: swf::PointDelta::new(swf::Twips::new(-w), swf::Twips::ZERO),
-        },
-        ShapeRecord::StraightEdge {
-            delta: swf::PointDelta::new(swf::Twips::ZERO, swf::Twips::new(-h)),
-        },
         ShapeRecord::StraightEdge {
             delta: swf::PointDelta::new(swf::Twips::new(w), swf::Twips::ZERO),
         },
         ShapeRecord::StraightEdge {
             delta: swf::PointDelta::new(swf::Twips::ZERO, swf::Twips::new(h)),
+        },
+        ShapeRecord::StraightEdge {
+            delta: swf::PointDelta::new(swf::Twips::new(-w), swf::Twips::ZERO),
+        },
+        ShapeRecord::StraightEdge {
+            delta: swf::PointDelta::new(swf::Twips::ZERO, swf::Twips::new(-h)),
         },
     ];
     Shape {
