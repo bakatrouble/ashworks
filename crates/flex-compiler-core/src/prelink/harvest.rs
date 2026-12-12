@@ -75,14 +75,13 @@ pub(super) fn harvested_metadata(
     if accessibility.is_empty() && bundles.is_empty() {
         return (Vec::new(), Vec::new());
     }
-    let roots: Vec<String> = units
-        .iter()
-        .flat_map(|unit| {
-            unit.dependencies
+    let roots: Vec<String> = super::reach::root_deps(units)
+        .into_iter()
+        .chain(
+            units
                 .iter()
-                .cloned()
-                .chain(unit.definitions.iter().cloned())
-        })
+                .flat_map(|unit| unit.definitions.iter().cloned()),
+        )
         .chain(extra_roots.iter().cloned())
         .filter(|name| !name.contains('$'))
         .collect();
