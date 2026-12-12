@@ -1,0 +1,156 @@
+//! Trait metadata attachment (mirrors `ActionBlockEmitter.addMetadata`
+//! / `addMetadataInfo` and, behind [`Emitter::set_strip_embed_metadata`],
+//! Flex `BytecodeEmitter.addMetadata`).
+//!
+//! Rules carried over from the reference:
+//! - Slot metadata order is the parser's backward-scan order:
+//!   user annotations in REVERSE source order (`NodeFactory.
+//!   statementList` appends preceding metadata while scanning back
+//!   from the definition), then synthesized entries appended by
+//!   `MetaDataEvaluator` (constructor help, then position help).
+//! - Entries dedup by the concatenated id+key+value text across the
+//!   whole file; pool strings intern name, then per item key, value.
+//! - `__go_to_definition_help` / `__go_to_ctor_definition_help`
+//!   entries are synthesized only in debug mode (the reference
+//!   `MetaDataEvaluator(debug, …)` gate), with the definition's name
+//!   offset as `pos` (no `file=` item: the emitter has no separate
+//!   optimize knob).
+
+use super::MetaRec;
+use asc_frontend::ast as A;
+
+/// Synthesized IDE help entry (`pos` = name-token offset).
+fn go_to_meta(id: &str, pos: usize) -> A::MetaData {
+    A::MetaData {
+        id: id.to_string(),
+        items: vec![A::MetaItem {
+            key: Some("pos".to_string()),
+            value: pos.to_string(),
+        }],
+    }
+}
+
+impl super::Emitter<'_> {
+    /// Drop `Embed` entries at attach (Flex `BytecodeEmitter` with
+    /// the default `keep-as3-metadata`, which keeps `Embed` only
+    /// when named). The returned list stays `Some` when filtering
+    /// empties it, mirroring the reference empty-but-non-null list:
+    /// the trait keeps its metadata flag with a zero count.
+    pub fn set_strip_embed_metadata(&mut self, on: bool) {
+        self.strip_embed = on;
+    }
+
+    /// Attach one trait's metadata: user annotations reversed, then
+    /// `synth` in order. `None` when the trait carries no metadata
+    /// at all (flag clear).
+    pub(super) fn trait_metadata(
+        &mut self,
+        user: &[A::MetaData],
+        synth: &[A::MetaData],
+    ) -> Option<Vec<u32>> {
+        if user.is_empty() && synth.is_empty() {
+            return None;
+        }
+        let mut out = Vec::new();
+        for meta in user.iter().rev().chain(synth.iter()) {
+            if self.strip_embed && meta.id == "Embed" {
+                continue;
+            }
+            out.push(self.add_metadata_info(meta));
+        }
+        Some(out)
+    }
+
+    /// Member trait metadata: user annotations plus, in debug mode,
+    /// the `__go_to_definition_help` position entry.
+    pub(super) fn member_metadata(
+        &mut self,
+        user: &[A::MetaData],
+        name_offset: Option<usize>,
+    ) -> Option<Vec<u32>> {
+        let synth: Vec<A::MetaData> = match (self.debug, name_offset) {
+            (true, Some(pos)) => vec![go_to_meta("__go_to_definition_help", pos)],
+            _ => Vec::new(),
+        };
+        self.trait_metadata(user, &synth)
+    }
+
+    /// Class/interface script-trait metadata: user annotations plus,
+    /// in debug mode, the constructor help entry (explicit ctors
+    /// only) and the class position entry, in that order.
+    pub(super) fn script_class_metadata(
+        &mut self,
+        user: &[A::MetaData],
+        name_offset: Option<usize>,
+        ctor_offset: Option<usize>,
+    ) -> Option<Vec<u32>> {
+        let mut synth = Vec::new();
+        if self.debug {
+            if let Some(pos) = ctor_offset {
+                synth.push(go_to_meta("__go_to_ctor_definition_help", pos));
+            }
+            if let Some(pos) = name_offset {
+                synth.push(go_to_meta("__go_to_definition_help", pos));
+            }
+        }
+        self.trait_metadata(user, &synth)
+    }
+
+    /// Intern one entry (or reuse the deduped one), mirroring
+    /// `addMetadataInfo`: name string first, then per item the key
+    /// string (0 when keyless) and the value string.
+    fn add_metadata_info(&mut self, meta: &A::MetaData) -> u32 {
+        let name_idx = self.pool.string(&meta.id);
+        let mut keys = Vec::with_capacity(meta.items.len());
+        let mut values = Vec::with_capacity(meta.items.len());
+        let mut dedup_key = meta.id.clone();
+        for item in &meta.items {
+            match &item.key {
+                Some(key) => {
+                    keys.push(self.pool.string(key));
+                    dedup_key.push_str(key);
+                }
+                None => keys.push(0),
+            }
+            dedup_key.push_str(&item.value);
+            values.push(self.pool.string(&item.value));
+        }
+        if let Some(&idx) = self.metadata_map.get(&dedup_key) {
+            return idx;
+        }
+        let idx = self.metadata.len() as u32;
+        self.metadata.push(MetaRec {
+            name_idx,
+            keys,
+            values,
+        });
+        self.metadata_map.insert(dedup_key, idx);
+        idx
+    }
+
+    /// Metadata-table entry count (stats/diagnostics).
+    pub(super) fn metadata_count(&self) -> usize {
+        self.metadata.len()
+    }
+}
+
+/// Offset helper shared by trait sites (name-span byte offset).
+pub(super) fn span_offset(span: Option<&asc_frontend::lexer::Span>) -> Option<usize> {
+    span.map(|s| s.offset)
+}
+
+/// Explicit-constructor name offset of a class (for the debug
+/// `__go_to_ctor_definition_help` entry); `None` without one.
+pub(super) fn ctor_name_offset(class: &A::ClassDef) -> Option<usize> {
+    class.members.iter().find_map(|m| match m {
+        A::Stmt::Function(f)
+            if f.name.as_deref() == Some(class.name.as_str())
+                && !f.is_getter
+                && !f.is_setter
+                && !f.attrs.iter().any(|a| a == "static") =>
+        {
+            span_offset(f.name_span.as_ref())
+        }
+        _ => None,
+    })
+}

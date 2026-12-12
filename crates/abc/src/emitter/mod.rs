@@ -29,9 +29,7 @@
 //!
 //! ## Deliberate approximations (each documented at its site)
 //!
-//! * Metadata (`[Bindable]` etc.) is dropped by the `asc-frontend` parser, so
-//!   the metadata pool is always empty and traits carry no metadata. Slot
-//!   defaults in traits are best-effort; runtime initializers are
+//! * Slot defaults in traits are best-effort; runtime initializers are
 //!   authoritative.
 //! * `max_stack` is a tracked estimate (clamped to ≥ 8), not the
 //!   `stk_sched2` recalc — enough for the reader, not a verifier promise.
@@ -69,6 +67,7 @@ mod frame;
 mod functions;
 mod index;
 mod interfaces;
+mod metadata;
 mod namespaces;
 mod nested;
 mod operators;
@@ -150,6 +149,18 @@ struct TraitRec {
     /// Slot/const default: value index (0 = absent) + kind byte.
     vindex: u32,
     vkind: u8,
+    /// Metadata-table indices (0-based) in trait order; `Some` mirrors
+    /// the reference non-null `IntList` (the `ATTR_Metadata` flag is
+    /// set even when Flex `Embed` filtering empties the list).
+    metadata: Option<Vec<u32>>,
+}
+
+/// One metadata-table entry: name plus parallel key/value string
+/// indices (key 0 = keyless), mirroring `ByteCodeFactory.MetadataInfo`.
+struct MetaRec {
+    name_idx: u32,
+    keys: Vec<u32>,
+    values: Vec<u32>,
 }
 
 struct ExcRec {
@@ -209,6 +220,7 @@ struct PendingExc {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct EmitStats {
     pub methods: usize,
+    pub metadata: usize,
     pub classes: usize,
     pub scripts: usize,
     pub bodies: usize,
@@ -216,9 +228,23 @@ pub struct EmitStats {
     pub bytes: usize,
 }
 
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "static context, debug names, trace omission and Embed stripping are four orthogonal mode toggles, not a state machine"
+)]
 pub struct Emitter<'a> {
     pool: PoolBuilder,
     methods: Vec<MethodRec>,
+    /// Metadata table in first-reference order (trait emission order).
+    metadata: Vec<MetaRec>,
+    /// Dedup key (id + concatenated key/value text, mirroring
+    /// `ActionBlockEmitter.addMetadataInfo`) → metadata index.
+    metadata_map: HashMap<String, u32>,
+    /// Drop `Embed` entries at trait attach (mirrors Flex
+    /// `BytecodeEmitter.addMetadata` with `keepEmbedMetadata()` off —
+    /// the flex-compiler-core boundary turns this on; the pure-ASC
+    /// default keeps every annotation).
+    strip_embed: bool,
     bodies: Vec<Option<BodyRec>>,
     classes: Vec<ClassRec>,
     scripts: Vec<ScriptRec>,

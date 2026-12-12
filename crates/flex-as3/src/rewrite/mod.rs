@@ -86,11 +86,17 @@ fn apply_bindable(
         let target = find_class_mut(program, class_name).ok_or_else(|| {
             RewriteError(format!("class {class_name} not found for Bindable rewrite"))
         })?;
+        // `prepClassDef`: class-level empty `[Bindable]` is consumed
+        // by the pass (event-carrying forms stay on the class trait).
+        target
+            .metadata
+            .retain(|m| !(m.id == "Bindable" && m.items.is_empty()));
         for acc in &info.accessors {
             if acc.user_managed {
                 continue;
             }
             if acc.is_getter_setter {
+                tree::process_getter_bindable(target, &acc.name);
                 tree::drop_setter(target, &acc.name);
             } else {
                 tree::rename_binding(target, &acc.name, &acc.backing_name)?;
@@ -113,6 +119,9 @@ fn apply_managed(
         let target = find_class_mut(program, class_name).ok_or_else(|| {
             RewriteError(format!("class {class_name} not found for Managed rewrite"))
         })?;
+        // `ManagedClassInfo.removeOriginalMetaData`: class-level
+        // `[Managed]` is consumed by the pass.
+        target.metadata.retain(|m| m.id != "Managed");
         for acc in &info.accessors {
             if acc.is_getter_setter {
                 tree::drop_setter(target, &acc.name);

@@ -4,8 +4,24 @@ use super::decls::{encode_traits, number_const};
 use super::pools::PoolBuilder;
 use super::{
     BodyRec, CLASS_PROTECTED, ClassChainSource, EmitStats, ImportScope, METHOD_HAS_OPTIONAL,
-    METHOD_HAS_PARAM_NAMES, METHOD_NEED_REST, MethodRec, Result,
+    METHOD_HAS_PARAM_NAMES, METHOD_NEED_REST, MetaRec, MethodRec, Result,
 };
+
+/// Metadata table in first-reference order (mirrors
+/// `ByteCodeFactory.MetadataInfo`: name, count, keys, values).
+fn encode_metadata(w: &mut Writer, metadata: &[MetaRec]) {
+    w.write_u30(metadata.len() as u32);
+    for m in metadata {
+        w.write_u30(m.name_idx);
+        w.write_u30(m.keys.len() as u32);
+        for k in &m.keys {
+            w.write_u30(*k);
+        }
+        for v in &m.values {
+            w.write_u30(*v);
+        }
+    }
+}
 use crate::reader::Writer;
 use asc_frontend::ast as A;
 use std::collections::HashMap;
@@ -21,6 +37,9 @@ impl<'a> super::Emitter<'a> {
         Self {
             pool: PoolBuilder::new(),
             methods: Vec::new(),
+            metadata: Vec::new(),
+            metadata_map: HashMap::new(),
+            strip_embed: false,
             bodies: Vec::new(),
             classes: Vec::new(),
             scripts: Vec::new(),
@@ -298,8 +317,7 @@ impl<'a> super::Emitter<'a> {
             }
         }
 
-        // Metadata pool: always empty (parser drops annotations).
-        w.write_u30(0);
+        encode_metadata(&mut w, &self.metadata);
 
         w.write_u30(self.classes.len() as u32);
         for c in &self.classes {

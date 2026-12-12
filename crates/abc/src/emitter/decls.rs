@@ -91,11 +91,18 @@ pub(super) fn interface_member_decls(members: &[A::InterfaceMember]) -> Vec<Memb
     out
 }
 
+/// `ATTR_Metadata` high-nibble bit (`TraitInfo` tag flags).
+const TRAIT_ATTR_METADATA: u8 = 0x04;
+
 pub(super) fn encode_traits(w: &mut Writer, traits: &[TraitRec]) {
     w.write_u30(traits.len() as u32);
     for t in traits {
         w.write_u30(t.name_idx);
-        w.write_u8((t.kind & 0x0f) | (t.method_flags << 4));
+        let mut tag = (t.kind & 0x0f) | (t.method_flags << 4);
+        if t.metadata.is_some() {
+            tag |= TRAIT_ATTR_METADATA << 4;
+        }
+        w.write_u8(tag);
         match t.kind {
             TRAIT_SLOT | TRAIT_CONST => {
                 w.write_u30(t.data1);
@@ -110,6 +117,12 @@ pub(super) fn encode_traits(w: &mut Writer, traits: &[TraitRec]) {
                 w.write_u30(t.data2);
             }
             _ => {}
+        }
+        if let Some(list) = &t.metadata {
+            w.write_u30(list.len() as u32);
+            for idx in list {
+                w.write_u30(*idx);
+            }
         }
     }
 }

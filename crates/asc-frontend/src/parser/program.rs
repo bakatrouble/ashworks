@@ -1,7 +1,9 @@
 //! Parser: program productions.
 
 use super::{PResult, Parser};
-use crate::ast::{Attrs, Import, Package, PackageItem, Program, Stmt};
+use crate::ast::{
+    Attrs, Import, MetaData, Package, PackageItem, PragmaArg, PragmaItem, Program, Stmt,
+};
 use crate::lexer::{Span, TokenKind};
 
 /// Enclosing-block kind for attribute validation (mirrors Java's
@@ -154,10 +156,13 @@ impl Parser {
     }
 
     /// Attribute keywords + `[...]` metadata. Metadata is an array literal
-    /// (mirrors `parseMetaData` → `parseArrayLiteral`, recovery included)
-    /// whose value is dropped; `MetaDataEvaluator` re-collects it later.
-    pub(crate) fn parse_attrs(&mut self) -> PResult<Attrs> {
+    /// (mirrors `parseMetaData` → `parseArrayLiteral`, recovery included);
+    /// evaluable shapes are kept in source order on the definition the
+    /// attributes precede (mirrors `MetaDataNode` on `DefinitionNode`),
+    /// invalid shapes are dropped (the diagnostics passes report them).
+    pub(crate) fn parse_attrs(&mut self) -> PResult<(Attrs, Vec<MetaData>)> {
         let mut attrs = Vec::new();
+        let mut metadata = Vec::new();
         loop {
             match self.peek_kind() {
                 TokenKind::KwPublic
@@ -176,12 +181,15 @@ impl Parser {
                 }
                 TokenKind::LBracket => {
                     let start = self.span();
-                    let _ = self.parse_array(start)?;
+                    let expr = self.parse_array(start)?;
+                    if let Some(meta) = MetaData::from_array(&expr) {
+                        metadata.push(meta);
+                    }
                 }
                 _ => break,
             }
         }
-        Ok(attrs)
+        Ok((attrs, metadata))
     }
 
     /// User-namespace qualifiers (`ruffle function f()`, `ns var x`): an
@@ -210,7 +218,7 @@ impl Parser {
     }
 
     pub(crate) fn parse_stmt_or_decl(&mut self) -> PResult<Stmt> {
-        let mut attrs = self.parse_attrs()?;
+        let (mut attrs, metadata) = self.parse_attrs()?;
         // `config namespace NAME` — `config` is a contextual attribute on the
         // same production (mirrors `parseNamespaceDefinition`'s
         // `first.hasAttribute("config")` check).
@@ -219,21 +227,25 @@ impl Parser {
         {
             self.bump();
             self.bump();
-            return self.parse_namespace_def(attrs, true);
+            return self.parse_namespace_def(attrs, metadata, true);
         }
         self.parse_qualifier_attrs(&mut attrs);
-        self.parse_stmt_or_decl_with_attrs(attrs)
+        self.parse_stmt_or_decl_with_attrs(attrs, metadata)
     }
 
-    pub(crate) fn parse_stmt_or_decl_with_attrs(&mut self, attrs: Attrs) -> PResult<Stmt> {
+    pub(crate) fn parse_stmt_or_decl_with_attrs(
+        &mut self,
+        attrs: Attrs,
+        metadata: Vec<MetaData>,
+    ) -> PResult<Stmt> {
         match self.peek_kind() {
-            TokenKind::KwClass => self.parse_class(attrs),
-            TokenKind::KwInterface => self.parse_interface(attrs),
-            TokenKind::KwFunction => self.parse_function_decl(attrs),
-            TokenKind::KwVar | TokenKind::KwConst => self.parse_var(attrs),
+            TokenKind::KwClass => self.parse_class(attrs, metadata),
+            TokenKind::KwInterface => self.parse_interface(attrs, metadata),
+            TokenKind::KwFunction => self.parse_function_decl(attrs, metadata),
+            TokenKind::KwVar | TokenKind::KwConst => self.parse_var(attrs, metadata),
             TokenKind::KwNamespace => {
                 self.bump();
-                self.parse_namespace_def(attrs, false)
+                self.parse_namespace_def(attrs, metadata, false)
             }
             TokenKind::KwDefault => self.parse_default_xml_namespace(),
             TokenKind::KwImport => Ok(Stmt::Import(self.parse_import()?)),
@@ -262,5 +274,52 @@ impl Parser {
                 self.parse_stmt()
             }
         }
+    }
+    /// `default xml namespace = e;` (mirrors `parseDirective`'s
+    /// `DEFAULT_TOKEN` arm; the spike accepts a full expression where Java
+    /// takes a non-assignment one).
+    pub(crate) fn parse_default_xml_namespace(&mut self) -> PResult<Stmt> {
+        self.expect(&TokenKind::KwDefault)?;
+        match self.bump().kind {
+            TokenKind::Ident(s) if s == "xml" => {}
+            other => {
+                return Err(self.err(format!("expected `xml`, found {other}")));
+            }
+        }
+        self.expect(&TokenKind::KwNamespace)?;
+        self.expect(&TokenKind::Assign)?;
+        let ns = self.parse_expr()?;
+        self.expect_terminator()?;
+        Ok(Stmt::DefaultXmlNamespace(ns))
+    }
+
+    /// One pragma item: `id [bool|number|string|identifier]` (mirrors
+    /// `parsePragmaItem`; a following `,`/`;`/newline/EOF means "no argument").
+    pub(crate) fn parse_pragma_item(&mut self) -> PResult<PragmaItem> {
+        let name = self.expect_ident()?;
+        let arg = match self.peek_kind().clone() {
+            TokenKind::KwTrue => {
+                self.bump();
+                Some(PragmaArg::Bool(true))
+            }
+            TokenKind::KwFalse => {
+                self.bump();
+                Some(PragmaArg::Bool(false))
+            }
+            TokenKind::Number(_) => match self.bump().kind {
+                TokenKind::Number(s) => Some(PragmaArg::Number(s)),
+                _ => unreachable!(),
+            },
+            TokenKind::Str(_) => match self.bump().kind {
+                TokenKind::Str(s) => Some(PragmaArg::Str(s)),
+                _ => unreachable!(),
+            },
+            TokenKind::Ident(_) => match self.bump().kind {
+                TokenKind::Ident(s) => Some(PragmaArg::Ident(s)),
+                _ => unreachable!(),
+            },
+            _ => None,
+        };
+        Ok(PragmaItem { name, arg })
     }
 }

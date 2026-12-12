@@ -195,7 +195,7 @@ impl Parser {
             None
         } else if matches!(self.peek_kind(), TokenKind::KwVar | TokenKind::KwConst) {
             let attrs = Vec::new();
-            match self.parse_var(attrs)? {
+            match self.parse_var(attrs, Vec::new())? {
                 Stmt::Var(v) => {
                     // `parse_var` consumed the `;`; that is exactly the
                     // for-header separator, so nothing more to consume.
@@ -247,6 +247,7 @@ impl Parser {
             };
             Ok(ForInBinding::Var(VarDef {
                 attrs: Vec::new(),
+                metadata: Vec::new(),
                 is_const,
                 bindings: vec![VarBinding {
                     name,
