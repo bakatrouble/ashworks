@@ -141,6 +141,10 @@ pub struct PreLinkConfig {
     pub frames: Vec<FrameInfo>,
     /// `-include-resource-bundles`: emits a `GeneratedResourceModule` unit.
     pub include_resource_bundles: Vec<String>,
+    /// `-includes` classes: forced link roots whose reachable closure
+    /// feeds the SWC metadata harvests (Java `getIncludeClasses` pulls
+    /// them into the unit inventory the harvests union over).
+    pub include_classes: Vec<String>,
     /// Extra bundle names folded into `_CompiledResourceBundleInfo`
     /// (beyond those scraped from unit sources).
     pub extra_resource_bundles: Vec<String>,
@@ -170,6 +174,7 @@ impl Default for PreLinkConfig {
             main_source: None,
             frames: Vec::new(),
             include_resource_bundles: Vec::new(),
+            include_classes: Vec::new(),
             extra_resource_bundles: Vec::new(),
             effect_triggers: Vec::new(),
             remote_aliases: Vec::new(),
