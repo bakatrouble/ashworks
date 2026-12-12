@@ -56,7 +56,7 @@ impl super::super::Codegen<'_> {
             chains.push((bid, dest_segs));
             bid += 1;
         }
-        Some(chains)
+        Some(self.simulate_ids().unwrap_or(chains))
     }
 
     /// Watcher chains for one binding source: a plain path (or XML
@@ -90,7 +90,7 @@ impl super::super::Codegen<'_> {
     /// Encoded watcher segments for one binding source (see
     /// [`Self::simple_watcher_chains`]), or `None` when the source is
     /// outside the covered slice.
-    fn source_chain_segs(&self, source: &str) -> Option<Vec<String>> {
+    pub(super) fn source_chain_segs(&self, source: &str) -> Option<Vec<String>> {
         let (path, index) = match source.rsplit_once('[') {
             Some((path, rest)) => {
                 let expr = rest.strip_suffix(']')?;
@@ -189,7 +189,7 @@ impl super::super::Codegen<'_> {
 /// Whether `source` is a bare no-argument call (`path()`): its
 /// `FunctionReturnWatcher` writes no self and has no argument
 /// children, so the binding watches nothing.
-fn is_noarg_call(source: &str) -> bool {
+pub(super) fn is_noarg_call(source: &str) -> bool {
     let Some(path) = source.strip_suffix("()") else {
         return false;
     };
@@ -202,7 +202,7 @@ fn is_noarg_call(source: &str) -> bool {
 
 /// Split a compound source on top-level `+` (paren/bracket/string
 /// aware), for `(a) + "…" + (b)` shapes.
-fn split_top_level_plus(source: &str) -> Option<Vec<String>> {
+pub(super) fn split_top_level_plus(source: &str) -> Option<Vec<String>> {
     let mut parts = Vec::new();
     let mut depth = 0i32;
     let mut in_str = false;
