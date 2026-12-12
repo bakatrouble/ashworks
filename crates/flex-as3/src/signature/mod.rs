@@ -105,7 +105,7 @@ fn sorted_params(m: &Metadata) -> String {
 fn member_sig(m: &Member, human: bool) -> Option<String> {
     match m {
         Member::Var(v) => {
-            if !v.is_public {
+            if !v.is_public() {
                 return None; // private members are not part of the signature
             }
             let kind = if human { "var " } else { "V" };
@@ -113,7 +113,7 @@ fn member_sig(m: &Member, human: bool) -> Option<String> {
             Some(format!("{kind}{}:{ty}{init}", v.name, ty = v.ty))
         }
         Member::Getter(g) => {
-            if !g.is_public {
+            if !g.is_public() {
                 return None;
             }
             Some(if human {
@@ -123,7 +123,7 @@ fn member_sig(m: &Member, human: bool) -> Option<String> {
             })
         }
         Member::Setter(s) => {
-            if !s.is_public {
+            if !s.is_public() {
                 return None;
             }
             Some(if human {

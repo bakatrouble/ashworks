@@ -19,6 +19,7 @@ mod driver;
 mod fxg;
 mod generated;
 mod i18n;
+mod managed_abc;
 mod mxml_package_deps;
 mod prelink;
 mod recovery;

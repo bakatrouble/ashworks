@@ -167,6 +167,89 @@ fn user_managed_bindable_event_is_stripped() {
     assert!(meta_names_for(&bytes, "title").is_empty());
 }
 
+/// Namespace kind byte for the first trait named `trait_name` with
+/// the given tag (0 slot, 2 getter, 3 setter) in instance 0.
+fn trait_ns_kind(bytes: &[u8], trait_name: &str, tag: u8) -> Option<u8> {
+    let abc = abc::structured::decode_abc(bytes).expect("structured decode");
+    let name_of = |mn: u32| match abc.pool.multinames.get(mn as usize) {
+        Some(abc::Multiname::QName { name, .. } | abc::Multiname::QNameA { name, .. }) => {
+            String::from_utf8_lossy(
+                abc.pool
+                    .strings
+                    .get(*name as usize)
+                    .map_or(&[][..], Vec::as_slice),
+            )
+            .into_owned()
+        }
+        _ => String::new(),
+    };
+    let kind_of = |mn: u32| match abc.pool.multinames.get(mn as usize) {
+        Some(abc::Multiname::QName { ns, .. } | abc::Multiname::QNameA { ns, .. }) => {
+            abc.pool.namespaces.get(*ns as usize).map_or(0, |(k, _)| *k)
+        }
+        _ => 0,
+    };
+    abc.instances[0]
+        .traits
+        .iter()
+        .filter(|t| t.tag() == tag && name_of(t.name) == trait_name)
+        .map(|t| kind_of(t.name))
+        .next()
+}
+
+#[test]
+fn bindable_nonpublic_vars_keep_visibility_in_traits() {
+    // Reference probes (mxmlc 4.16.1): member-level [Bindable] on a
+    // protected var generates protected get/set over a private
+    // backing; on a private var, private get/set.
+    let prot = compile_bytes(
+        "package { public class T { [Bindable] protected var title:String; public function T() {} } }",
+    );
+    assert_eq!(
+        trait_ns_kind(&prot, "title", 2),
+        Some(abc::constant_pool::C_PROTECTED_NS)
+    );
+    assert_eq!(
+        trait_ns_kind(&prot, "title", 3),
+        Some(abc::constant_pool::C_PROTECTED_NS)
+    );
+    assert_eq!(
+        trait_ns_kind(&prot, "_110371416title", 0),
+        Some(abc::constant_pool::C_PROTECTED_NS)
+    );
+    let prv = compile_bytes(
+        "package { public class T { [Bindable] private var title:String; public function T() {} } }",
+    );
+    assert_eq!(
+        trait_ns_kind(&prv, "title", 2),
+        Some(abc::constant_pool::C_PRIVATE_NS)
+    );
+    assert_eq!(
+        trait_ns_kind(&prv, "title", 3),
+        Some(abc::constant_pool::C_PRIVATE_NS)
+    );
+}
+
+#[test]
+fn class_level_bindable_skips_nonpublic_vars() {
+    // Class-level sweep is public-only for vars (quiet in Java):
+    // a protected var stays a plain protected slot, no accessors.
+    let bytes = compile_bytes(
+        "package { [Bindable] public class T { protected var title:String; public var name:String; public function T() {} } }",
+    );
+    assert_eq!(trait_ns_kind(&bytes, "title", 2), None);
+    assert_eq!(trait_ns_kind(&bytes, "title", 3), None);
+    assert_eq!(
+        trait_ns_kind(&bytes, "title", 0),
+        Some(abc::constant_pool::C_PROTECTED_NS)
+    );
+    // Public var in the same class still wraps (public ns).
+    assert_eq!(
+        trait_ns_kind(&bytes, "name", 2),
+        Some(abc::constant_pool::C_PACKAGE_NS)
+    );
+}
+
 #[test]
 fn getter_setter_pair_binds_getter_event() {
     // Empty [Bindable] on the user getter: the generated setter

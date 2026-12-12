@@ -1,6 +1,6 @@
 //! `flex_as3::dependencies` per-use dependency lists (public API only).
 
-use flex_as3::ast::{ClassDef, Member, Program, VarDef};
+use flex_as3::ast::{ClassDef, Member, Program, VarDef, Visibility};
 use flex_as3::dependencies::*;
 
 fn var(name: &str, ty: &str) -> Member {
@@ -8,7 +8,7 @@ fn var(name: &str, ty: &str) -> Member {
         name: name.into(),
         ty: ty.into(),
         is_static: false,
-        is_public: true,
+        vis: Visibility::Public,
         is_const: false,
         metadata: vec![],
         initializer: None,

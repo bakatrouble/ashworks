@@ -20,7 +20,7 @@
 //! program only; parents from SWCs still need the driver type table,
 //! and HostComponent's generate-side validation shares the limit.
 
-use crate::ast::{Member, MethodDef, Program, VarDef};
+use crate::ast::{Member, MethodDef, Program, VarDef, Visibility};
 use crate::passes::{ClassInfo, Diag, Extension, Slot};
 use std::collections::HashMap;
 
@@ -141,7 +141,7 @@ impl Extension for SkinPartExtension {
                 name: "_skinParts".into(),
                 ty: "Object".into(),
                 is_static: true,
-                is_public: false,
+                vis: Visibility::Private,
                 is_const: false,
                 metadata: vec![],
                 initializer: Some(format!("{{{map}}}")),

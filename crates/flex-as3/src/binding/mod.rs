@@ -9,7 +9,7 @@
 //! accessors implement `IEventDispatcher` (unless already) with the
 //! `_bindingEventDispatcher` delegation (plus static dispatcher).
 
-use crate::ast::{ClassDef, GetterDef, Member, Metadata, Program, VarDef};
+use crate::ast::{ClassDef, GetterDef, Member, Metadata, Program, VarDef, Visibility};
 use crate::passes::{ClassInfo, Diag};
 use std::collections::HashMap;
 
@@ -25,7 +25,7 @@ pub struct Accessor {
     pub name: String,
     pub ty: String,
     pub is_static: bool,
-    pub is_public: bool,
+    pub vis: Visibility,
     /// `true` when `[Bindable]` sat on the member itself.
     pub prop_level: bool,
     /// `true` when the user wrote their own getter/setter pair.
@@ -187,7 +187,7 @@ fn collect_var(
     }
     let prop = dispatch::bindable_meta(&v.metadata);
     let selected = if class_level {
-        prop.is_none_or(|m| m.event_name().is_none()) && v.is_public && !v.is_const
+        prop.is_none_or(|m| m.event_name().is_none()) && v.is_public() && !v.is_const
     } else {
         prop.is_some_and(|m| m.event_name().is_none())
     };
@@ -197,7 +197,7 @@ fn collect_var(
             name: v.name.clone(),
             ty: v.ty.clone(),
             is_static: v.is_static,
-            is_public: v.is_public,
+            vis: v.vis,
             prop_level: true,
             is_getter_setter: false,
             user_managed: true,
@@ -219,7 +219,7 @@ fn collect_var(
             name: v.name.clone(),
             ty: v.ty.clone(),
             is_static: v.is_static,
-            is_public: v.is_public,
+            vis: v.vis,
             prop_level: prop.is_some(),
             is_getter_setter: false,
             user_managed: false,

@@ -22,6 +22,7 @@ use asc_frontend::ast as A;
 
 use crate::ast::{Member, Program};
 
+mod managed;
 mod tree;
 
 /// A rewrite failure: declaration text that does not parse, or a
@@ -60,7 +61,7 @@ pub fn apply(
 ) -> Result<(), RewriteError> {
     insert_generated(program, mini, plans)?;
     apply_bindable(program, plans.bindable)?;
-    apply_managed(program, plans.managed)?;
+    managed::apply_managed(program, plans.managed)?;
     apply_embed_initializers(program, mini, plans.embed)?;
     // Synthetic classes: parse full sources and merge.
     if let Some(embed) = plans.embed {
@@ -88,7 +89,7 @@ fn apply_bindable(
     };
     for (class_name, info) in &bindable.plan {
         if info.needs_iedispatcher {
-            ensure_bindable_imports(program, class_name);
+            ensure_package_imports(program, class_name, &BINDABLE_IMPORTS);
         }
         let target = find_class_mut(program, class_name).ok_or_else(|| {
             RewriteError(format!("class {class_name} not found for Bindable rewrite"))
@@ -151,10 +152,27 @@ fn apply_bindable(
     Ok(())
 }
 
-/// Add the imports `BindableFirstPassEvaluator` adds for a class
-/// gaining the generated machinery (Event/EventDispatcher/
-/// IEventDispatcher/PropertyChangeEvent) to its package.
-fn ensure_bindable_imports(program: &mut A::Program, class_name: &str) {
+const BINDABLE_IMPORTS: [&str; 4] = [
+    "flash.events.Event",
+    "flash.events.EventDispatcher",
+    "flash.events.IEventDispatcher",
+    "mx.events.PropertyChangeEvent",
+];
+
+const MANAGED_IMPORTS: [&str; 8] = [
+    "flash.events.Event",
+    "flash.events.EventDispatcher",
+    "flash.events.IEventDispatcher",
+    "mx.events.PropertyChangeEvent",
+    "mx.data.IManaged",
+    "mx.data.utils.Managed",
+    "mx.utils.UIDUtil",
+    "mx.core.mx_internal",
+];
+
+/// Add imports a generative pass adds for a class gaining generated
+/// machinery to its package (Bindable/Managed first passes).
+fn ensure_package_imports(program: &mut A::Program, class_name: &str, paths: &[&str]) {
     for pkg in &mut program.packages {
         let has_class = pkg.items.iter().any(|item| {
             matches!(item, A::PackageItem::Stmt(stmt) if matches!(stmt.as_ref(), A::Stmt::Class(c) if c.name == class_name))
@@ -162,16 +180,11 @@ fn ensure_bindable_imports(program: &mut A::Program, class_name: &str) {
         if !has_class {
             continue;
         }
-        for path in [
-            "flash.events.Event",
-            "flash.events.EventDispatcher",
-            "flash.events.IEventDispatcher",
-            "mx.events.PropertyChangeEvent",
-        ] {
+        for path in paths {
             let present = pkg
                 .items
                 .iter()
-                .any(|item| matches!(item, A::PackageItem::Import(i) if i.path == path));
+                .any(|item| matches!(item, A::PackageItem::Import(i) if i.path == *path));
             if !present {
                 pkg.items.push(A::PackageItem::Import(A::Import {
                     path: path.to_string(),
@@ -181,33 +194,6 @@ fn ensure_bindable_imports(program: &mut A::Program, class_name: &str) {
             }
         }
     }
-}
-
-/// Managed wraps mirror the Bindable shape without the user-managed arm
-/// (manual-mode accessors never reach the plan).
-fn apply_managed(
-    program: &mut A::Program,
-    managed: Option<&crate::managed::ManagedExtension>,
-) -> Result<(), RewriteError> {
-    let Some(managed) = managed else {
-        return Ok(());
-    };
-    for (class_name, info) in &managed.plan {
-        let target = find_class_mut(program, class_name).ok_or_else(|| {
-            RewriteError(format!("class {class_name} not found for Managed rewrite"))
-        })?;
-        // `ManagedClassInfo.removeOriginalMetaData`: class-level
-        // `[Managed]` is consumed by the pass.
-        target.metadata.retain(|m| m.id != "Managed");
-        for acc in &info.accessors {
-            if acc.is_getter_setter {
-                tree::drop_setter(target, &acc.name);
-            } else {
-                tree::rename_binding(target, &acc.name, &acc.backing_name)?;
-            }
-        }
-    }
-    Ok(())
 }
 
 /// Embed initializers: mirror the mini rewrite onto asc bindings.
@@ -268,6 +254,35 @@ fn apply_databinding(
     Ok(())
 }
 
+/// Member keys whose generated declaration replaces a renamed
+/// original, so insertion is unconditional: Bindable pair setters
+/// (generated setter invokes the renamed original) and Managed
+/// pair accessors on both sides (uid pair included when the
+/// IManaged section emits it — needs_imanaged).
+fn forced_generated_keys(plans: &Plans<'_>) -> Vec<tree::MemberKey> {
+    let mut force: Vec<tree::MemberKey> = Vec::new();
+    if let Some(b) = plans.bindable {
+        for info in b.plan.values() {
+            for acc in &info.accessors {
+                if acc.is_getter_setter && !acc.user_managed {
+                    force.push(tree::MemberKey::Setter(acc.name.clone()));
+                }
+            }
+        }
+    }
+    if let Some(m) = plans.managed {
+        for info in m.plan.values() {
+            for acc in &info.accessors {
+                if acc.is_getter_setter {
+                    force.push(tree::MemberKey::Getter(acc.name.clone()));
+                    force.push(tree::MemberKey::Setter(acc.name.clone()));
+                }
+            }
+        }
+    }
+    force
+}
+
 /// Insert generated declarations wherever the real class lacks the
 /// same member — except Bindable getter/setter wrappers, whose
 /// generated setter *replaces* the user setter (renamed to its
@@ -281,16 +296,7 @@ fn insert_generated(
     mini: &Program,
     plans: &Plans<'_>,
 ) -> Result<(), RewriteError> {
-    let mut force: Vec<tree::MemberKey> = Vec::new();
-    if let Some(b) = plans.bindable {
-        for info in b.plan.values() {
-            for acc in &info.accessors {
-                if acc.is_getter_setter && !acc.user_managed {
-                    force.push(tree::MemberKey::Setter(acc.name.clone()));
-                }
-            }
-        }
-    }
+    let force = forced_generated_keys(plans);
     for class in &mini.classes {
         let mut pending: Vec<(tree::MemberKey, String)> = Vec::new();
         for member in &class.members {
