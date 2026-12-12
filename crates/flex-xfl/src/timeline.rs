@@ -1,0 +1,166 @@
+//! Timeline parsing: layers, frame spans, element inventory.
+//!
+//! Matching is by local name only: XFL namespaces vary by Animate
+//! version (`http://ns.adobe.com/xfl/2008/2008` in current exports).
+//! Every node keeps its raw attribute map.
+
+use crate::model::{
+    ElementKind, Frame, Layer, LayerType, Matrix2d, RawAttrs, Timeline, TimelineElement,
+};
+use roxmltree::Node;
+
+pub(crate) fn local<'a>(node: Node<'a, '_>) -> &'a str {
+    node.tag_name().name()
+}
+
+pub(crate) fn raw_attrs(node: Node) -> RawAttrs {
+    node.attributes()
+        .map(|attr| (attr.name().to_string(), attr.value().to_string()))
+        .collect()
+}
+
+pub(crate) fn children_named<'a>(node: Node<'a, 'a>, name: &str) -> Vec<Node<'a, 'a>> {
+    node.children()
+        .filter(|child| child.is_element() && local(*child) == name)
+        .collect()
+}
+
+pub(crate) fn child<'a>(node: Node<'a, 'a>, name: &str) -> Option<Node<'a, 'a>> {
+    children_named(node, name).into_iter().next()
+}
+
+pub(crate) fn attr<'a>(node: Node<'a, 'a>, name: &str) -> Option<&'a str> {
+    node.attribute(name)
+}
+
+fn parse_f64(value: Option<&str>) -> Option<f64> {
+    value.and_then(|v| v.trim().parse().ok())
+}
+
+/// `<matrix><Matrix a b c d tx ty/></matrix>` with identity defaults.
+fn parse_matrix(node: Node) -> Option<Matrix2d> {
+    let matrix_node = child(node, "matrix")?;
+    let inner = child(matrix_node, "Matrix").unwrap_or(matrix_node);
+    let get = |name: &str| parse_f64(attr(inner, name));
+    Some(Matrix2d {
+        a: get("a").unwrap_or(1.0),
+        b: get("b").unwrap_or(0.0),
+        c: get("c").unwrap_or(0.0),
+        d: get("d").unwrap_or(1.0),
+        tx: get("tx").unwrap_or(0.0),
+        ty: get("ty").unwrap_or(0.0),
+    })
+}
+
+fn element_kind(name: &str) -> ElementKind {
+    match name {
+        "DOMShape" => ElementKind::Shape,
+        "DOMGroup" => ElementKind::Group,
+        "DOMSymbolInstance" => ElementKind::SymbolInstance,
+        "DOMBitmapInstance" => ElementKind::BitmapInstance,
+        "DOMText" | "DOMDynamicText" | "DOMStaticText" => ElementKind::Text,
+        "DOMRectangleObject" | "DOMOvalObject" => ElementKind::Primitive,
+        other => ElementKind::Unknown(other.to_string()),
+    }
+}
+
+fn parse_element(node: Node) -> TimelineElement {
+    let kind_name = local(node);
+    let kind = element_kind(kind_name);
+    let text_content = (kind == ElementKind::Text).then(|| {
+        node.children()
+            .filter_map(|c| c.text())
+            .collect::<Vec<_>>()
+            .join("")
+            .trim()
+            .to_string()
+    });
+    TimelineElement {
+        kind,
+        library_item_ref: attr(node, "libraryItemRef").map(str::to_string),
+        bitmap_item_ref: attr(node, "bitmapItemRef").map(str::to_string),
+        matrix: parse_matrix(node),
+        child_names: node
+            .children()
+            .filter(Node::is_element)
+            .map(|c| local(c).to_string())
+            .collect(),
+        text_content,
+        raw_attrs: raw_attrs(node),
+    }
+}
+
+fn parse_frame(node: Node, position: usize) -> Frame {
+    let index = attr(node, "index")
+        .and_then(|v| v.trim().parse().ok())
+        .unwrap_or(position);
+    let duration = attr(node, "duration")
+        .and_then(|v| v.trim().parse().ok())
+        .unwrap_or(1);
+    let elements = child(node, "elements").map_or_default(|els| {
+        els.children()
+            .filter(Node::is_element)
+            .map(parse_element)
+            .collect()
+    });
+    Frame {
+        index,
+        duration,
+        tween_type: attr(node, "tweenType").map(str::to_string),
+        label: attr(node, "label")
+            .or_else(|| attr(node, "name"))
+            .map(str::to_string),
+        script: child(node, "Actionscript").and_then(|actionscript| {
+            let texts: Vec<&str> = children_named(actionscript, "script")
+                .iter()
+                .filter_map(Node::text)
+                .collect();
+            if texts.is_empty() {
+                None
+            } else {
+                Some(texts.join(""))
+            }
+        }),
+        elements,
+        raw_attrs: raw_attrs(node),
+    }
+}
+
+fn parse_layer(node: Node) -> Layer {
+    let children = child(node, "layers").map_or_default(|layers| {
+        children_named(layers, "DOMLayer")
+            .iter()
+            .map(|child| parse_layer(*child))
+            .collect()
+    });
+    let frames = child(node, "frames").map_or_default(|frames| {
+        children_named(frames, "DOMFrame")
+            .iter()
+            .enumerate()
+            .map(|(i, frame)| parse_frame(*frame, i))
+            .collect()
+    });
+    Layer {
+        name: attr(node, "name").map(str::to_string),
+        layer_type: LayerType::from_attr(attr(node, "layerType")),
+        parent_layer_index: attr(node, "parentLayerIndex").and_then(|v| v.trim().parse().ok()),
+        frames,
+        children,
+        raw_attrs: raw_attrs(node),
+    }
+}
+
+/// Parse one `DOMTimeline` node (`layers` container required shape).
+pub(crate) fn parse_timeline(node: Node) -> Timeline {
+    let layers = child(node, "layers").map_or_default(|layers| {
+        children_named(layers, "DOMLayer")
+            .iter()
+            .map(|child| parse_layer(*child))
+            .collect()
+    });
+    Timeline {
+        name: attr(node, "name").map(str::to_string),
+        layers,
+        raw_attrs: raw_attrs(node),
+    }
+}
