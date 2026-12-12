@@ -328,9 +328,10 @@ pub(crate) fn assemble_movie(
         extra,
     );
     let root_class = root_class_of(units, target);
-    // FlexMovie bootstrap: Flex applications (MXML `Application` roots)
-    // and CSS style modules get the two-frame loader/app layout, like the
-    // `FlexMovie.prelink` loader chain; everything else links single-frame.
+    // FlexMovie bootstrap: Flex applications (MXML `Application` roots),
+    // CSS style modules, and AS roots extending `ModuleBase` get the
+    // two-frame loader/app layout, like the `FlexMovie.prelink` loader
+    // chain; everything else links single-frame.
     let bootstrap = movie::settings::infer_bootstrap(mime, text, &root_class, target);
     // `flex-config.xml` ships swf-version 38; fall back to the spike default.
     let swf_version: u8 = config.swf_version.value.parse().unwrap_or(14);

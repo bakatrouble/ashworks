@@ -149,9 +149,12 @@ pub(crate) fn wanted_binary_classes(
 
 /// Wanted cursor symbols in reference export order:
 ///
-/// - `BusyCursor` for every preloaded (two-frame) app: all 8 two-frame
-///   blessed cases export it on frame 2 (the loader/style-module frame
-///   shape), none of the 20 single-frame cases do.
+/// - `BusyCursor` for every preloaded (two-frame) app carrying a
+///   generated `_Styles` unit: all 8 two-frame blessed cases export it
+///   on frame 2 (the `_Styles` kept-block cursor embeds are the Java
+///   mechanism), none of the 20 single-frame cases do. AS
+///   `ModuleBase` roots generate no `_Styles` (resource modules) and
+///   export no cursors.
 /// - Drag cursors when `DragManager` is linked.
 /// - `__brokenImage` is deliberately NOT staged: the reference pulls it
 ///   through `ImageSkin` via the generated `_HelloWorld_Styles` unit,
@@ -170,10 +173,16 @@ fn wanted_cursor_symbols(
     linked: &HashSet<String>,
     bootstrap: &flex_linker::FlexBootstrap,
     styles_deps: usize,
+    has_styles: bool,
     derived: Option<Vec<String>>,
 ) -> Vec<String> {
     if bootstrap.loader_class.is_none() {
         // Single-frame apps bind no cursors in any blessed case.
+        return Vec::new();
+    }
+    if !has_styles && derived.as_ref().is_none_or(Vec::is_empty) {
+        // No `_Styles` unit and no carried embed units: nothing binds
+        // the cursor assets (AS `ModuleBase` resource modules).
         return Vec::new();
     }
     // Symbols whose `_class_embed_css_…` generated unit the link
@@ -286,16 +295,48 @@ pub(crate) fn stage_movie_assets(
             .map(|unit| unit.references.len())
             .max()
             .unwrap_or(0);
+        let has_styles = units.iter().any(|unit| unit.name.contains("_Styles"));
         let derived = derived_cursor_symbols(units, &swf_bytes);
-        for symbol in wanted_cursor_symbols(&linked, bootstrap, styles_deps, derived) {
-            assets.push(flex_linker::EmbedAsset::new(
-                &flex_linker::cursor_embed_class_name(&symbol),
+        // The generated `_class_embed_css_…` units also register these
+        // symbols as unit embeds (in compile order); staging the same
+        // symbol twice would let dedup keep the first copy's position.
+        // Java exports each asset once, in `exportDefs` order — the
+        // wanted (bucket) order below — so drop the unit-embed copies
+        // and splice the wanted copies in at the first copy's slot
+        // (relative order against other unit embeds is preserved).
+        let dedup_embed_copies = derived.as_ref().is_some_and(|symbols| !symbols.is_empty());
+        let wanted = wanted_cursor_symbols(&linked, bootstrap, styles_deps, has_styles, derived);
+        let mut wanted_assets: Vec<flex_linker::EmbedAsset> = Vec::with_capacity(wanted.len());
+        for symbol in &wanted {
+            let class_name = flex_linker::cursor_embed_class_name(symbol);
+            wanted_assets.push(flex_linker::EmbedAsset::new(
+                &class_name,
                 flex_linker::AssetKind::SwfSymbol {
                     symbol: symbol.clone(),
                     scale9: None,
                 },
                 swf_bytes.clone(),
             ));
+        }
+        if dedup_embed_copies {
+            let slot = assets
+                .iter()
+                .position(|asset| {
+                    wanted_assets
+                        .iter()
+                        .any(|w| w.class_name == asset.class_name)
+                })
+                .unwrap_or(assets.len());
+            assets.retain(|asset| {
+                !wanted_assets
+                    .iter()
+                    .any(|w| w.class_name == asset.class_name)
+            });
+            let tail: Vec<flex_linker::EmbedAsset> = assets.drain(slot..).collect();
+            assets.extend(wanted_assets);
+            assets.extend(tail);
+        } else {
+            assets.extend(wanted_assets);
         }
     }
     for class in wanted_binary_classes(&linked, bootstrap) {
