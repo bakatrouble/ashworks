@@ -329,9 +329,11 @@ pub(super) fn finish_generate_with(
     // placeholders before their `generate` runs.
     unit.defined_classes = abc::emitter::refs::defined_classes(program);
     unit.referenced_names = abc::emitter::refs::referenced_names(program);
+    unit.class_census = abc::emitter::class_census(program);
     record_bindable_dependency(unit, &state.bindable);
     let placeholders: std::collections::HashSet<String> =
         unit.placeholders.iter().cloned().collect();
+    let external_classes = unit.external_classes.clone();
     let mut patched = program.clone();
     rewrite_program(&mut patched, &lowered, &flex_as3::plans_of(&state))
         .map_err(|message| fail(source, Stage::Generate, message))?;
@@ -341,6 +343,7 @@ pub(super) fn finish_generate_with(
         placeholders,
         opts,
         Some(&source.name),
+        &external_classes,
     )
     .map_err(|message| fail(source, Stage::Generate, message))?;
     unit.context.set("abc.bytes", bytes.len().to_string());

@@ -21,6 +21,8 @@ fn empty_unit(name: &str) -> CompilationUnit {
         defined_classes: Vec::new(),
         referenced_names: std::collections::HashSet::new(),
         placeholders: Vec::new(),
+        class_census: Vec::new(),
+        external_classes: abc::emitter::ExternalClasses::default(),
         dependencies: Vec::new(),
         generated_text: None,
         diagnostics: Vec::new(),

@@ -62,6 +62,7 @@ impl<'a> super::Emitter<'a> {
             dynamic_classes: HashSet::new(),
             source_name: None,
             file_private_ns: None,
+            ext_classes: super::ExternalClasses::default(),
         }
     }
 
