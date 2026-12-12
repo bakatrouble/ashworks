@@ -61,6 +61,43 @@ fn merge_prefers_first_map() {
 }
 
 #[test]
+fn framework_mixin_classes_match_source_census() {
+    // `[Mixin]` census of the framework project sources (12 classes):
+    // mx.utils.{LegacyMobileThemeOverride, IOSPlatformVersionOverride,
+    // AndroidPlatformVersionOverride}, mx.styles.StyleManagerImpl,
+    // mx.messaging.config.LoaderConfig,
+    // mx.managers.systemClasses.{MarshallingSupport,
+    // ActiveWindowManager}, and the five mx.managers.marshalClasses
+    // marshal mixins. Bare `[Mixin]` metadata has no items, so only
+    // the presence reader can see it.
+    let flex_home = std::env::var("FLEX_HOME").unwrap_or_default();
+    let swc = std::path::PathBuf::from(&flex_home).join("frameworks/libs/framework.swc");
+    if flex_home.is_empty() || !swc.is_file() {
+        eprintln!("SKIP framework_mixin_classes_match_source_census: framework.swc missing");
+        return;
+    }
+    let classes = flex_swc::mixin_classes_from_swc(&swc).expect("framework.swc must decode");
+    let expected: std::collections::HashSet<&str> = [
+        "mx.utils.LegacyMobileThemeOverride",
+        "mx.utils.IOSPlatformVersionOverride",
+        "mx.utils.AndroidPlatformVersionOverride",
+        "mx.styles.StyleManagerImpl",
+        "mx.messaging.config.LoaderConfig",
+        "mx.managers.systemClasses.MarshallingSupport",
+        "mx.managers.systemClasses.ActiveWindowManager",
+        "mx.managers.marshalClasses.ToolTipManagerMarshalMixin",
+        "mx.managers.marshalClasses.PopUpManagerMarshalMixin",
+        "mx.managers.marshalClasses.FocusManagerMarshalMixin",
+        "mx.managers.marshalClasses.DragManagerMarshalMixin",
+        "mx.managers.marshalClasses.CursorManagerMarshalMixin",
+    ]
+    .into_iter()
+    .collect();
+    let actual: std::collections::HashSet<&str> = classes.iter().map(String::as_str).collect();
+    assert_eq!(actual, expected);
+}
+
+#[test]
 fn playerglobal_sprite_chain_matches_reference() {
     let flex_home = std::env::var("FLEX_HOME").unwrap_or_default();
     let swc =
