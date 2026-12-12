@@ -45,8 +45,8 @@ impl super::super::Emitter<'_> {
         let l_end = fr.asm.label();
         fr.jump(l_cond);
         fr.asm.bind_emit(l_body);
-        fr.break_stack.push(l_end);
-        fr.continue_stack.push(l_cond);
+        fr.break_stack.push((l_end, fr.finally_stack.len()));
+        fr.continue_stack.push((l_cond, fr.finally_stack.len()));
         self.gen_stmt(fr, body)?;
         fr.break_stack.pop();
         fr.continue_stack.pop();
@@ -74,8 +74,8 @@ impl super::super::Emitter<'_> {
         fr.jump(l_after);
         fr.asm.bind_emit(l_body);
         fr.asm.bind(l_after);
-        fr.break_stack.push(l_end);
-        fr.continue_stack.push(l_test);
+        fr.break_stack.push((l_end, fr.finally_stack.len()));
+        fr.continue_stack.push((l_test, fr.finally_stack.len()));
         self.gen_stmt(fr, body)?;
         fr.break_stack.pop();
         fr.continue_stack.pop();
@@ -104,8 +104,8 @@ impl super::super::Emitter<'_> {
         let l_end = fr.asm.label();
         fr.jump(l_cond);
         fr.asm.bind_emit(l_body);
-        fr.break_stack.push(l_end);
-        fr.continue_stack.push(l_step);
+        fr.break_stack.push((l_end, fr.finally_stack.len()));
+        fr.continue_stack.push((l_step, fr.finally_stack.len()));
         self.gen_stmt(fr, body)?;
         fr.break_stack.pop();
         fr.continue_stack.pop();

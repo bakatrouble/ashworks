@@ -20,7 +20,7 @@
 //! Exception-table indices (`newcatch i`) count from the entries already
 //! pushed by nested statements (`base`).
 
-use super::super::frame::Frame;
+use super::super::frame::{FinallyCtx, Frame};
 use super::super::{PendingExc, Result};
 use crate::op::{
     OP_COERCE_A, OP_DUP, OP_KILL, OP_NEWCATCH, OP_POP, OP_POPSCOPE, OP_PUSHBYTE, OP_PUSHSCOPE,
@@ -30,8 +30,6 @@ use asc_frontend::ast as A;
 
 /// Marker pushed by normal completion.
 const MARKER_NORMAL: u8 = 255;
-/// Marker pushed by the finally call (rethrow the saved exception).
-const MARKER_RETHROW: u8 = 0;
 
 /// Stack depth at a handler entry. The reference's `max_stack` for these
 /// shapes is one above the exception-plus-scope peak, so the entry counts
@@ -103,6 +101,17 @@ impl super::super::Emitter<'_> {
         let l_try = fr.asm.label();
         let l_try_end = fr.asm.label();
         let activation = fr.activation;
+        // Abrupt exits in the body/handlers spill through this
+        // finally: its body label must exist before they emit their
+        // jumps to it (bound later, at the finally body itself).
+        let l_finally_body = has_finally.then(|| fr.asm.label());
+        if let Some(body_label) = l_finally_body {
+            fr.finally_stack.push(FinallyCtx {
+                body_label,
+                cases: Vec::new(),
+                in_finally: false,
+            });
+        }
 
         fr.asm.bind(l_try);
         self.gen_stmt(fr, body)?;
@@ -149,7 +158,14 @@ impl super::super::Emitter<'_> {
                 scope_push(fr);
             }
             match body_kind {
-                ClauseBody::Stmt(stmt) => self.gen_stmt(fr, stmt)?,
+                ClauseBody::Stmt(stmt) => {
+                    // Abrupt exits out of the handler tear this scope
+                    // down first (see `gen_return`/`gen_break`).
+                    fr.catch_temps.push(temp);
+                    let r = self.gen_stmt(fr, stmt);
+                    fr.catch_temps.pop();
+                    r?;
+                }
                 ClauseBody::Throw => {
                     fr.op0(OP_THROW, -1);
                 }
@@ -188,7 +204,7 @@ impl super::super::Emitter<'_> {
         push_marker(fr, MARKER_NORMAL);
         let l_default_end = fr.asm.label();
         fr.asm.bind(l_default_end);
-        let l_finally_body = fr.asm.label();
+        let l_finally_body = l_finally_body.unwrap_or_else(|| fr.asm.label());
         let l_rethrow = fr.asm.label();
         fr.jump(l_finally_body);
         let hl_default = fr.asm.label();
@@ -205,12 +221,18 @@ impl super::super::Emitter<'_> {
         fr.op0(OP_COERCE_A, 0);
         let saved = fr.tmp();
         fr.setlocal(saved);
-        push_marker(fr, MARKER_RETHROW);
+        // The rethrow marker follows every abrupt-exit marker the
+        // body and handlers allocated (reference dispatch order).
+        let rethrow_marker = fr.finally_stack.last().map_or(0, |c| c.cases.len());
+        push_marker(fr, u8::try_from(rethrow_marker).unwrap_or(u8::MAX));
         fr.jump(l_finally_body);
         fr.asm.bind_emit(l_rethrow);
         fr.op0(OP_POP, 0);
         let l_case = fr.asm.label();
         fr.asm.bind_emit(l_case);
+        if let Some(ctx) = fr.finally_stack.last_mut() {
+            ctx.cases.push(l_case);
+        }
         fr.getlocal(saved);
         fr.op1(OP_KILL, saved, 0);
         fr.free_tmp(saved);
@@ -225,11 +247,26 @@ impl super::super::Emitter<'_> {
         // slot (the reference counts its body two deep at entry); the
         // `lookupswitch` pop below leaves the +1 phantom behind.
         fr.cur_depth = body_end_depth + 2;
-        self.gen_stmt(fr, fin)?;
+        // Abrupt exits inside the finally body itself dispatch
+        // through this same context (their jump lands on their own
+        // stub, right after the jump — see `gen_finally_chain`).
+        if let Some(ctx) = fr.finally_stack.last_mut() {
+            ctx.in_finally = true;
+        }
+        let r = self.gen_stmt(fr, fin);
+        if let Some(ctx) = fr.finally_stack.last_mut() {
+            ctx.in_finally = false;
+        }
+        r?;
         let l_end = fr.asm.label();
-        fr.asm.lookupswitch(l_end, &[l_case]);
+        let cases: Vec<_> = fr
+            .finally_stack
+            .last()
+            .map_or_else(Vec::new, |c| c.cases.clone());
+        fr.asm.lookupswitch(l_end, &cases);
         fr.sd(-1);
         fr.asm.bind(l_end);
+        fr.finally_stack.pop();
         fr.exceptions.push(PendingExc {
             from: l_try,
             to: l_default_end,
@@ -238,5 +275,40 @@ impl super::super::Emitter<'_> {
             var_idx: 0,
         });
         Ok(())
+    }
+
+    /// Abrupt-exit dispatch through crossed finallys (reference
+    /// `CodeGenerator` finally handling, probe-verified): for each
+    /// crossed context from innermost out, allocate the next marker,
+    /// push it, jump to the finally body (or, when the exit sits in
+    /// that finally's own body, to the stub right after the jump),
+    /// then `label; pop; label` — the second label is the
+    /// `lookupswitch` case the dispatch lands on, where the caller
+    /// emits the resume (value reload/`returnvalue`, or the final
+    /// jump for `break`/`continue`). The caller resumes after this
+    /// returns; nested crossings chain segment by segment.
+    pub(in crate::emitter) fn gen_finally_chain(fr: &mut Frame, from_depth: usize) {
+        for depth in (from_depth..fr.finally_stack.len()).rev() {
+            let (marker, body_label, in_finally) = {
+                let ctx = &fr.finally_stack[depth];
+                (
+                    u8::try_from(ctx.cases.len()).unwrap_or(u8::MAX),
+                    ctx.body_label,
+                    ctx.in_finally,
+                )
+            };
+            push_marker(fr, marker);
+            let stub_a = fr.asm.label();
+            if in_finally {
+                fr.jump(stub_a);
+            } else {
+                fr.jump(body_label);
+            }
+            fr.asm.bind_emit(stub_a);
+            fr.op0(OP_POP, -1);
+            let stub_b = fr.asm.label();
+            fr.asm.bind_emit(stub_b);
+            fr.finally_stack[depth].cases.push(stub_b);
+        }
     }
 }

@@ -5,8 +5,8 @@
 use super::super::frame::Frame;
 use super::super::{Result, err};
 use crate::op::{
-    OP_CONSTRUCTSUPER, OP_DUP, OP_DXNSLATE, OP_KILL, OP_POPSCOPE, OP_PUSHWITH, OP_RETURNVALUE,
-    OP_RETURNVOID, OP_THROW,
+    OP_COERCE_A, OP_CONSTRUCTSUPER, OP_DUP, OP_DXNSLATE, OP_KILL, OP_POPSCOPE, OP_PUSHWITH,
+    OP_RETURNVALUE, OP_RETURNVOID, OP_THROW,
 };
 use asc_frontend::ast as A;
 
@@ -27,49 +27,80 @@ impl super::super::Emitter<'_> {
         }
     }
 
-    /// `return` (value or void).
+    /// `return` (value or void). Inside a `try/finally` (or its
+    /// handlers) the reference spills the value to a temp and
+    /// dispatches through every crossed finally before returning
+    /// (probe-verified shapes in `control::try_stmt`); exits from a
+    /// catch handler pop its scope and kill its temp first.
     fn gen_return(&mut self, fr: &mut Frame, v: Option<&A::Expr>) -> Result<()> {
-        match v {
-            Some(e) => {
-                self.gen_value(fr, e)?;
-                fr.op0(OP_RETURNVALUE, -1);
+        if fr.finally_stack.is_empty() {
+            match v {
+                Some(e) => {
+                    self.gen_value(fr, e)?;
+                    fr.op0(OP_RETURNVALUE, -1);
+                }
+                None => fr.op0(OP_RETURNVOID, 0),
             }
-            None => fr.op0(OP_RETURNVOID, 0),
+            return Ok(());
+        }
+        if let Some(e) = v {
+            self.gen_value(fr, e)?;
+            if let Some(t) = fr.catch_temps.last().copied() {
+                fr.op0(OP_POPSCOPE, 0);
+                fr.pop_scope_extra(1);
+                fr.op1(OP_KILL, t, 0);
+            }
+            fr.op0(OP_COERCE_A, 0);
+            let temp = fr.tmp();
+            fr.setlocal(temp);
+            Self::gen_finally_chain(fr, 0);
+            fr.getlocal(temp);
+            fr.op1(OP_KILL, temp, 0);
+            fr.free_tmp(temp);
+            fr.op0(OP_RETURNVALUE, -1);
+        } else {
+            if let Some(t) = fr.catch_temps.last().copied() {
+                fr.op0(OP_POPSCOPE, 0);
+                fr.pop_scope_extra(1);
+                fr.op1(OP_KILL, t, 0);
+            }
+            Self::gen_finally_chain(fr, 0);
+            fr.op0(OP_RETURNVOID, 0);
         }
         Ok(())
     }
 
     /// `break` (labeled or innermost loop).
     fn gen_break(fr: &mut Frame, l: Option<&str>) -> Result<()> {
-        let t = match l {
+        let (t, depth) = match l {
             Some(name) => fr
                 .labeled
                 .iter()
-                .find(|(n, _, _)| n.as_str() == name)
-                .map(|(_, b, _)| *b)
+                .find(|(n, _, _, _)| n.as_str() == name)
+                .map(|(_, b, _, d)| (*b, *d))
                 .ok_or_else(|| err(format!("break of unknown label `{name}`")))?,
             None => *fr
                 .break_stack
                 .last()
                 .ok_or_else(|| err("break outside loop"))?,
         };
-        fr.jump(t);
+        Self::gen_jump_through_finallys(fr, t, depth);
         Ok(())
     }
 
     /// `continue` (labeled or innermost loop).
     fn gen_continue(fr: &mut Frame, l: Option<&str>) -> Result<()> {
-        let t = match l {
+        let (t, depth) = match l {
             Some(name) => {
-                let (_, _, depth) = fr
-                    .labeled
-                    .iter()
-                    .find(|(n, _, _)| n.as_str() == name)
-                    .ok_or_else(|| err(format!("continue of unknown label `{name}`")))?;
+                let (_, _, cdepth, _) =
+                    fr.labeled
+                        .iter()
+                        .find(|(n, _, _, _)| n.as_str() == name)
+                        .ok_or_else(|| err(format!("continue of unknown label `{name}`")))?;
                 // `continue L` targets the first loop entered after
                 // the label (L must label an iteration statement).
                 *fr.continue_stack
-                    .get(*depth)
+                    .get(*cdepth)
                     .ok_or_else(|| err(format!("continue of non-loop label `{name}`")))?
             }
             None => *fr
@@ -77,8 +108,33 @@ impl super::super::Emitter<'_> {
                 .last()
                 .ok_or_else(|| err("continue outside loop"))?,
         };
-        fr.jump(t);
+        Self::gen_jump_through_finallys(fr, t, depth);
         Ok(())
+    }
+
+    /// `break`/`continue` jump, dispatching through every finally
+    /// between the site and the target loop when any is crossed
+    /// (reference shape: catch handlers kill their temp around the
+    /// scope pop first). Plain jump when nothing is crossed.
+    fn gen_jump_through_finallys(
+        fr: &mut Frame,
+        target: super::super::frame::Label,
+        finally_depth: usize,
+    ) {
+        if fr.finally_stack.len() <= finally_depth {
+            fr.jump(target);
+            return;
+        }
+        if let Some(t) = fr.catch_temps.last().copied() {
+            fr.op1(OP_KILL, t, 0);
+            fr.op0(OP_POPSCOPE, 0);
+            fr.pop_scope_extra(1);
+            fr.op1(OP_KILL, t, 0);
+            let l = fr.asm.label();
+            fr.asm.bind_emit(l);
+        }
+        Self::gen_finally_chain(fr, finally_depth);
+        fr.jump(target);
     }
 
     /// `throw`.
@@ -91,8 +147,12 @@ impl super::super::Emitter<'_> {
     /// Labeled statement: bind the end label around the body.
     fn gen_labeled(&mut self, fr: &mut Frame, label: &str, body: &A::Stmt) -> Result<()> {
         let l_end = fr.asm.label();
-        fr.labeled
-            .push((label.to_string(), l_end, fr.continue_stack.len()));
+        fr.labeled.push((
+            label.to_string(),
+            l_end,
+            fr.continue_stack.len(),
+            fr.finally_stack.len(),
+        ));
         self.gen_stmt(fr, body)?;
         fr.labeled.pop();
         fr.asm.bind(l_end);
