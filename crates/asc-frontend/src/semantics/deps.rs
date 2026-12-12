@@ -135,7 +135,10 @@ impl Resolver {
             let Some((qname, kind)) = self.resolve_use_qname(use_, catalog) else {
                 continue;
             };
-            if seen.insert(qname.clone()) {
+            // Per-category membership (Java's `expressions`/`types`/…
+            // sets are independent): dedup by `(qname, kind)` so a name
+            // used as both type and value yields both entries.
+            if seen.insert((qname.clone(), kind)) {
                 out.push(Dependency { qname, kind });
             }
         }

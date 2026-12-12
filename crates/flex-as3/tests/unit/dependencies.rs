@@ -109,12 +109,16 @@ fn dotted_member_ty_is_signature() {
 }
 
 #[test]
-fn dedup_first_kind_wins() {
+fn dedup_keeps_per_category_membership() {
+    // Java's category sets are independent: the same name under two
+    // kinds stays two entries; exact duplicates collapse.
     let deps = dedup(vec![
         Dependency::new("a.B", DependencyKind::Signature),
         Dependency::new("a.B", DependencyKind::Expression),
+        Dependency::new("a.B", DependencyKind::Signature),
         Dependency::new("a.C", DependencyKind::Inheritance),
     ]);
-    assert_eq!(deps.len(), 2);
+    assert_eq!(deps.len(), 3);
     assert_eq!(deps[0].kind, DependencyKind::Signature);
+    assert_eq!(deps[1].kind, DependencyKind::Expression);
 }
