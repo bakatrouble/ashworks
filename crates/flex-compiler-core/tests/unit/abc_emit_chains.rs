@@ -13,8 +13,11 @@ fn library_member_return_walks_classes_and_interfaces() {
 
     let iface =
         |members: &[&str], bases: &[&str], returns: &[(&str, &str)]| flex_swc::LibraryInterface {
-            members: members.iter().map(|s| s.to_string()).collect(),
-            bases: bases.iter().map(|s| s.to_string()).collect(),
+            members: members
+                .iter()
+                .map(std::string::ToString::to_string)
+                .collect(),
+            bases: bases.iter().map(std::string::ToString::to_string).collect(),
             returns: returns
                 .iter()
                 .map(|(m, r)| (m.to_string(), r.to_string()))
