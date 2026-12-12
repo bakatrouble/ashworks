@@ -232,3 +232,48 @@ pub(crate) fn interpolation_mode(node: &FxgNode) -> swf::GradientInterpolation {
 pub(crate) fn focal_ratio(node: &FxgNode) -> f32 {
     parse_f32(node.attr("focalPointRatio"), 0.0).clamp(-1.0, 1.0)
 }
+
+/// Java `TypeHelper.bitmapFillMatrix` for a `BitmapFill` node:
+/// `img_w`/`img_h` are the image size in pixels (`DefineBits` width).
+/// In v2 scale mode the unset scale is `pathBounds(twips)/img(px)`;
+/// otherwise it is 20 (twips per pixel), scaled by explicit attrs.
+pub(crate) fn bitmap_fill_matrix(
+    node: &FxgNode,
+    img_w: u32,
+    img_h: u32,
+    bounds: &TwipBounds,
+    v1: bool,
+) -> swf::Matrix {
+    if let Some(m) = matrix_node(node) {
+        let mut fxg = FxgMatrix {
+            tx: 0.0,
+            ty: 0.0,
+            ..m
+        };
+        fxg.scale(TWIPS_PER_PIXEL, TWIPS_PER_PIXEL);
+        fxg.translate(m.tx, m.ty);
+        return fxg.to_swf();
+    }
+    let (x_min, x_max, y_min, y_max) = *bounds;
+    let scale_mode = !v1 && node.attr("fillMode").unwrap_or("scale") == "scale";
+    let tx = opt(node, "x").unwrap_or(f64::from(x_min) / TWIPS_PER_PIXEL);
+    let ty = opt(node, "y").unwrap_or(f64::from(y_min) / TWIPS_PER_PIXEL);
+    let scale = |attr: &str, span_twips: i32, img_px: u32| match opt(node, attr) {
+        Some(v) => TWIPS_PER_PIXEL * v,
+        None if scale_mode => f64::from(span_twips) / f64::from(img_px.max(1)),
+        None => TWIPS_PER_PIXEL,
+    };
+    let mut matrix = FxgMatrix::identity();
+    matrix.scale(
+        scale("scaleX", x_max - x_min, img_w),
+        scale("scaleY", y_max - y_min, img_h),
+    );
+    let mut angle = opt(node, "rotation").unwrap_or(0.0);
+    while angle < 0.0 {
+        angle += 360.0;
+    }
+    angle %= 360.0;
+    matrix.rotate(angle);
+    matrix.translate(tx, ty);
+    matrix.to_swf()
+}

@@ -123,7 +123,9 @@ pub fn fxg_to_swf_with_images(
         }
     }
     let identity = Transform::default();
+    let file_version_v1 = root.attr("version") == Some("1.0");
     let mut cx = FxgCx::new(shape_id_base, images);
+    cx.file_version_v1 = file_version_v1;
     let mut stage = Stage::default();
     for child in &root.children {
         if child.name == "Library" || child.name == "Private" || child.name == "metadata" {
@@ -141,6 +143,7 @@ pub fn fxg_to_swf_with_images(
     names.sort();
     for name in names {
         let mut dcx = FxgCx::new(shape_id, images);
+        dcx.file_version_v1 = file_version_v1;
         let mut dstage = Stage::default();
         if let Some(children) = defs.get(&name) {
             for child in children {

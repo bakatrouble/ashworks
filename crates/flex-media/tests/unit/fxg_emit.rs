@@ -255,6 +255,73 @@ fn miter_path_bounds_and_line_style_match_java() {
 }
 
 #[test]
+fn bitmap_fill_matrix_uses_java_scale_mode() {
+    // `cm-v-fxg-10`: 30×30 rect (600 twips), 2×2 image, v2 scale mode:
+    // Java scale = 600/2 = 300 (raw 300·65536), clipped fill type.
+    let view = "<Graphic xmlns=\"http://ns.adobe.com/fxg/2008\" version=\"2.0\"><Rect width=\"30\" height=\"30\"><fill><BitmapFill source=\"@Embed('a.png')\"/></fill></Rect></Graphic>";
+    let images = vec![("a.png".to_string(), png_2x2())];
+    let swf = fxg_to_swf_with_images(view.as_bytes(), 1, &images).expect("bitmap view");
+    let swf::FillStyle::Bitmap {
+        matrix,
+        is_repeating,
+        ..
+    } = &swf.main.shapes[0].styles.fill_styles[0]
+    else {
+        panic!("bitmap fill expected");
+    };
+    assert_eq!(matrix.a.get(), 19_660_800);
+    assert_eq!(matrix.d.get(), 19_660_800);
+    assert!(!is_repeating);
+}
+
+#[test]
+fn bitmap_fill_matrix_repeat_rotation_matches_java() {
+    // `cm-v-fxg-23` first leaf: repeat, rotation 15, scaleX 2 (scaleY
+    // default 20): scale(40,20) then rotate(15), raw fixed values.
+    let view = "<Graphic xmlns=\"http://ns.adobe.com/fxg/2008\" version=\"2.0\"><Rect width=\"60\" height=\"40\"><fill><BitmapFill source=\"@Embed('a.png')\" fillMode=\"repeat\" rotation=\"15\" scaleX=\"2\"/></fill></Rect></Graphic>";
+    let images = vec![("a.png".to_string(), png_2x2())];
+    let swf = fxg_to_swf_with_images(view.as_bytes(), 1, &images).expect("bitmap view");
+    let swf::FillStyle::Bitmap {
+        matrix,
+        is_repeating,
+        ..
+    } = &swf.main.shapes[0].styles.fill_styles[0]
+    else {
+        panic!("bitmap fill expected");
+    };
+    assert!(is_repeating);
+    assert_eq!(
+        (
+            matrix.a.get(),
+            matrix.b.get(),
+            matrix.c.get(),
+            matrix.d.get()
+        ),
+        (2_532_116, 678_478, -339_239, 1_266_058)
+    );
+}
+
+#[test]
+fn invisible_rect_loses_paint_and_rides_alpha_zero() {
+    // `cm-v-fxg-23` third leaf (`visible="false"`): Java nulls fill and
+    // stroke, and overwrites the placement CXForm with alpha 0.
+    let view = "<Graphic xmlns=\"http://ns.adobe.com/fxg/2008\" version=\"2.0\"><Rect width=\"20\" height=\"20\" visible=\"false\"><fill><SolidColor color=\"#000000\"/></fill></Rect></Graphic>";
+    let swf = fxg_to_swf(view.as_bytes(), 1).expect("invisible rect");
+    let shape = &swf.main.shapes[0];
+    assert!(shape.styles.fill_styles.is_empty());
+    assert!(shape.styles.line_styles.is_empty());
+    let swf::ShapeRecord::StyleChange(first) = &shape.shape[0] else {
+        panic!("first record is a style change");
+    };
+    assert_eq!(first.fill_style_0, None);
+    let cx = swf.main.placements[0]
+        .color_transform
+        .expect("alpha-zero transform");
+    assert_eq!(cx.a_multiply.get(), 0);
+    assert_eq!(cx.r_multiply.get(), 256);
+}
+
+#[test]
 fn mask_children_are_placed_like_plain_children() {
     // `cm-v-fxg-05`: the mask's shape is a plain child of the group (no clip
     // layer in the reference output).

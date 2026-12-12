@@ -5,8 +5,8 @@
 )]
 use super::classify::{parse_f32, parse_fxg_color};
 use super::gradient::{
-    TwipBounds, focal_ratio, interpolation_mode, linear_gradient_matrix, radial_gradient_matrix,
-    spread_mode,
+    TwipBounds, bitmap_fill_matrix, focal_ratio, interpolation_mode, linear_gradient_matrix,
+    radial_gradient_matrix, spread_mode,
 };
 use super::tree::FxgNode;
 
@@ -25,9 +25,10 @@ pub(crate) struct SwfPaint {
 /// the stroke-expanded shape bounds.
 pub(crate) fn paint_for(
     node: &FxgNode,
-    bitmap: Option<u16>,
+    bitmap: Option<(u16, u32, u32)>,
     edge_bounds: &TwipBounds,
     shape_bounds: &TwipBounds,
+    v1: bool,
 ) -> Result<SwfPaint, String> {
     let mut fill = None;
     let mut line_styles = Vec::new();
@@ -35,7 +36,7 @@ pub(crate) fn paint_for(
         match child.name.as_str() {
             "fill" => {
                 for paint in &child.children {
-                    fill = fill_node(paint, bitmap, edge_bounds)?;
+                    fill = fill_node(paint, bitmap, edge_bounds, v1)?;
                     if fill.is_some() {
                         break;
                     }
@@ -99,16 +100,51 @@ fn gradient_fill(node: &FxgNode, bounds: &TwipBounds, radial: bool) -> swf::Fill
     }
 }
 
-/// Bitmap fill of a defined image slot at the 20x pixel-to-twip scale
-/// (`bitmap_fill_shape`); `repeating` tiles it.
-pub(crate) fn bitmap_fill(slot: u16, repeating: bool) -> swf::FillStyle {
-    swf::FillStyle::Bitmap {
-        id: slot,
-        matrix: swf::Matrix {
+/// Java `ImageHelper.createShapeForImage` fill for a `BitmapImage`
+/// element: 20x matrix, except v2 scale mode scales by
+/// `rint(nodeSize·20·65536 / imgPx)` per axis.
+pub(crate) fn bitmap_image_fill(
+    node: &FxgNode,
+    slot: u16,
+    img_w: u32,
+    img_h: u32,
+    v1: bool,
+) -> swf::FillStyle {
+    let opt = |k: &str| node.attr(k).and_then(|v| v.parse::<f64>().ok());
+    let (repeating, scaled) = if v1 {
+        (node.attr("repeat") != Some("false"), false)
+    } else {
+        match node.attr("fillMode") {
+            Some("repeat") => (true, false),
+            Some("clip") => (false, false),
+            _ => (false, true),
+        }
+    };
+    let raw = |size_px: f64, img_px: u32| {
+        (size_px * 20.0 * 65536.0 / f64::from(img_px.max(1))).round_ties_even() as i32
+    };
+    let matrix = if scaled {
+        swf::Matrix {
+            a: swf::Fixed16::from_bits(raw(opt("width").unwrap_or(f64::from(img_w)), img_w)),
+            d: swf::Fixed16::from_bits(raw(opt("height").unwrap_or(f64::from(img_h)), img_h)),
+            ..swf::Matrix::default()
+        }
+    } else {
+        swf::Matrix {
             a: swf::Fixed16::from_f32(20.0),
             d: swf::Fixed16::from_f32(20.0),
             ..swf::Matrix::default()
-        },
+        }
+    };
+    bitmap_fill(slot, repeating, matrix)
+}
+
+/// Bitmap fill of a defined image slot; `matrix` is the Java
+/// fill matrix (`bitmapFillMatrix` / `createShapeForImage`).
+pub(crate) fn bitmap_fill(slot: u16, repeating: bool, matrix: swf::Matrix) -> swf::FillStyle {
+    swf::FillStyle::Bitmap {
+        id: slot,
+        matrix,
         is_smoothed: true,
         is_repeating: repeating,
     }
@@ -116,8 +152,9 @@ pub(crate) fn bitmap_fill(slot: u16, repeating: bool) -> swf::FillStyle {
 
 fn fill_node(
     node: &FxgNode,
-    bitmap: Option<u16>,
+    bitmap: Option<(u16, u32, u32)>,
     bounds: &TwipBounds,
+    v1: bool,
 ) -> Result<Option<swf::FillStyle>, String> {
     match node.name.as_str() {
         "SolidColor" => {
@@ -128,13 +165,18 @@ fn fill_node(
         }
         "LinearGradient" => Ok(Some(gradient_fill(node, bounds, false))),
         "RadialGradient" => Ok(Some(gradient_fill(node, bounds, true))),
-        // Pixels map 1:1 onto twips at 20x (`bitmap_fill_shape`); the slot is
-        // the image index the linker remaps to a character id.
+        // The slot is the image index the linker remaps to a character
+        // id; the matrix is Java's `bitmapFillMatrix` over this fill.
         "BitmapFill" => match bitmap {
-            Some(slot) => Ok(Some(bitmap_fill(
-                slot,
-                node.attr("fillMode") == Some("repeat"),
-            ))),
+            Some((slot, img_w, img_h)) => {
+                let repeating = (v1 && node.attr("repeat") != Some("false"))
+                    || node.attr("fillMode") == Some("repeat");
+                Ok(Some(bitmap_fill(
+                    slot,
+                    repeating,
+                    bitmap_fill_matrix(node, img_w, img_h, bounds, v1),
+                )))
+            }
             None => Err("BitmapFill needs the embed pipeline (source= + mime)".to_string()),
         },
         _ => Ok(None),
