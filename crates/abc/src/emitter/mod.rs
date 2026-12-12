@@ -61,6 +61,7 @@ mod control;
 mod cross_refs;
 mod debug_info;
 mod decls;
+mod dotted_names;
 mod e4x;
 mod e4x_scope;
 mod expressions;
