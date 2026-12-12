@@ -87,10 +87,6 @@ use asc_frontend::ast as A;
 use self::frame::Label;
 use self::pools::PoolBuilder;
 
-// ---------------------------------------------------------------------------
-// Errors
-// ---------------------------------------------------------------------------
-
 /// Emitter failure (an AST shape the emitter refuses, not a crash).
 #[derive(Clone, Debug, thiserror::Error, PartialEq, Eq)]
 #[error("emit error: {0}")]
@@ -101,10 +97,6 @@ type Result<T> = std::result::Result<T, EmitError>;
 fn err(msg: impl Into<String>) -> EmitError {
     EmitError(msg.into())
 }
-
-// ---------------------------------------------------------------------------
-// Method/class/script records (encode order mirrors the `AbcFile` walks)
-// ---------------------------------------------------------------------------
 
 const METHOD_NEED_ARGUMENTS: u8 = 0x01;
 /// Namespace kind for interface member traits (`Namespace(name)`; the
@@ -200,10 +192,6 @@ struct ScriptRec {
     traits: Vec<TraitRec>,
 }
 
-// ---------------------------------------------------------------------------
-// Per-body frame: registers, scopes, loop/label targets, pending exceptions
-// ---------------------------------------------------------------------------
-
 struct PendingExc {
     from: Label,
     to: Label,
@@ -211,10 +199,6 @@ struct PendingExc {
     type_idx: u32,
     var_idx: u32,
 }
-
-// ---------------------------------------------------------------------------
-// Emitter
-// ---------------------------------------------------------------------------
 
 /// Structure census of the last [`Emitter::emit_program`] run.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
