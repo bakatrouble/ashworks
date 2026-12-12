@@ -11,7 +11,6 @@
 //! deletion/compaction, the transplant merge+remap, the
 //! verifier-lite, and the DoABC2 payload rebuild (see `doabc`).
 pub mod axis;
-pub mod bits;
 pub mod cast;
 pub mod codec;
 pub mod delete;

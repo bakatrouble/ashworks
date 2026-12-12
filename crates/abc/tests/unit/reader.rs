@@ -103,3 +103,19 @@ fn u30_len_matches_the_writer() {
         assert_eq!(w.into_inner().len(), Reader::u30_len(v), "u30 {v}");
     }
 }
+
+#[test]
+fn s24_writer_round_trips_and_truncates() {
+    for v in [0i32, 1, -1, 0x7f_ffff, -0x80_0000, 0x12_3456, -0x12_3456] {
+        let mut w = Writer::new();
+        w.write_s24(v);
+        let bytes = w.into_inner();
+        assert_eq!(bytes.len(), 3, "s24 {v} must be 3 bytes");
+        let mut r = Reader::new(&bytes);
+        assert_eq!(r.read_s24().unwrap(), v, "s24 {v}");
+    }
+    // FFDec `writeS24` keeps the low 24 bits, no range check.
+    let mut w = Writer::new();
+    w.write_s24(0x0123_4567);
+    assert_eq!(w.into_inner(), [0x67, 0x45, 0x23]);
+}

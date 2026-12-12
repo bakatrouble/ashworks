@@ -9,34 +9,19 @@ use crate::opcodes::{self, Pool, Width};
 use bitter::{BitReader as _, LittleEndianReader};
 use swf::avm2::types::Exception;
 
-/// u30 as canonical LEB128, bytes emitted through bitter.
-pub fn enc_u30(w: &mut crate::bits::BitWriter<&mut Vec<u8>>, mut v: u32) {
-    loop {
-        let mut b = cast::trunc_u8(v & 0x7f);
-        v >>= 7;
-        if v != 0 {
-            b |= 0x80;
-        }
-        emit(w, b);
-        if v == 0 {
-            break;
-        }
-    }
+/// u30 as canonical LEB128 (Apache `abc::Writer`).
+pub fn enc_u30(w: &mut abc::Writer, v: u32) {
+    w.write_u30(v);
 }
 
-/// S24 as low 24 bits (FFDec writeS24: no range check), little-endian
-/// byte order (see read_s24_at).
-pub fn enc_s24(w: &mut crate::bits::BitWriter<&mut Vec<u8>>, v: i32) {
-    let u = cast::bits_u32(v) & 0xff_ffff;
-    emit(w, cast::trunc_u8(u & 0xff));
-    emit(w, cast::trunc_u8((u >> 8) & 0xff));
-    emit(w, cast::trunc_u8((u >> 16) & 0xff));
+/// S24 as low 24 bits, little-endian (Apache `abc::Writer`, FFDec parity).
+pub fn enc_s24(w: &mut abc::Writer, v: i32) {
+    w.write_s24(v);
 }
 
-/// One byte through bitter. Vec-backed writes cannot fail; the io::Result
-/// exists for general writers and is intentionally ignored here.
-fn emit(w: &mut crate::bits::BitWriter<&mut Vec<u8>>, b: u8) {
-    let _ = w.write_u8(b);
+/// One byte through the Apache writer.
+fn emit(w: &mut abc::Writer, b: u8) {
+    w.write_u8(b);
 }
 
 #[must_use]
@@ -320,9 +305,8 @@ pub fn remap_ops(
 
 #[must_use]
 pub fn encode_model(model: &CodeModel) -> Vec<u8> {
-    let mut out = Vec::new();
+    let mut w = abc::Writer::new();
     {
-        let mut w = crate::bits::BitWriter::new(&mut out);
         for ins in &model.insns {
             emit(&mut w, ins.op);
             for o in &ins.ops {
@@ -335,6 +319,7 @@ pub fn encode_model(model: &CodeModel) -> Vec<u8> {
             }
         }
     }
+    let mut out = w.into_inner();
     out.extend_from_slice(&model.tail);
     out
 }

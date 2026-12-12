@@ -242,6 +242,15 @@ impl Writer {
         }
     }
 
+    /// Three-byte little-endian signed value (AVM2 `s24`): the low 24 bits,
+    /// no range check (FFDec `writeS24`).
+    pub fn write_s24(&mut self, v: i32) {
+        let u = v.cast_unsigned() & 0x00ff_ffff;
+        self.buf.push((u & 0xff) as u8);
+        self.buf.push(((u >> 8) & 0xff) as u8);
+        self.buf.push(((u >> 16) & 0xff) as u8);
+    }
+
     /// Mirrors Java `writeU32((long) intValue)`: non-negative values use the
     /// minimal form, negatives always take the 5-byte form (all 32 bits).
     pub fn write_int(&mut self, v: i32) {
