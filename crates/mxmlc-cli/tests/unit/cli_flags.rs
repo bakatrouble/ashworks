@@ -322,7 +322,7 @@ fn cli_rsl_entries_stage_swc_and_ignore_empty() {
     let (code, _, err) = compile(
         &dir,
         "NeedsRsl.as",
-        &["--runtime-shared-library-path", &rsl],
+        &[&format!("--runtime-shared-library-path={rsl}")],
     );
     assert_eq!(code, 1, "stderr was: {err}");
     assert!(
@@ -363,7 +363,7 @@ fn cli_rsl_entries_stage_swc_and_ignore_empty() {
         "static must skip digest verification, stderr was: {err}"
     );
     // Empty values stage nothing (same success as the absent flag).
-    let (code, _, err) = compile(&dir, "NeedsRsl.as", &["--runtime-shared-library-path", ""]);
+    let (code, _, err) = compile(&dir, "NeedsRsl.as", &["--runtime-shared-library-path="]);
     let (plain_code, _, plain_err) = compile(&dir, "NeedsRsl.as", &[]);
     assert_eq!((code, err), (plain_code, plain_err));
 }

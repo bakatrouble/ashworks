@@ -39,8 +39,8 @@ pub(crate) fn compile_target(
         return ExitCode::from(1);
     };
 
-    let text = match std::fs::read_to_string(request.target) {
-        Ok(text) => text,
+    let text = match std::fs::read(request.target) {
+        Ok(bytes) => flex_compiler_core::decode_source_text(&bytes),
         Err(e) => {
             // Reference `Error: unable to open '…'` exits 1 (one `Error:`
             // line → exit 1 under the exit-==count rule; measured against

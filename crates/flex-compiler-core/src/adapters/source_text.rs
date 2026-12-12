@@ -28,37 +28,7 @@ pub(crate) fn load_asc_text(source: &Source) -> Result<String, String> {
             return Err(format!("no text available for {}", source.name));
         }
     };
-    Ok(decode_source_bytes(&bytes))
-}
-
-/// BOM-sniffed decode of raw source bytes (UTF-16LE/BE, UTF-8-SIG, else
-/// lossy UTF-8, matching the reference's `�` excerpts on bad bytes).
-fn decode_source_bytes(bytes: &[u8]) -> String {
-    if let Some(rest) = bytes.strip_prefix(&[0xFF, 0xFE]) {
-        return utf16_decode(rest, true);
-    }
-    if let Some(rest) = bytes.strip_prefix(&[0xFE, 0xFF]) {
-        return utf16_decode(rest, false);
-    }
-    if let Some(rest) = bytes.strip_prefix(&[0xEF, 0xBB, 0xBF]) {
-        return String::from_utf8_lossy(rest).into_owned();
-    }
-    String::from_utf8_lossy(bytes).into_owned()
-}
-
-/// Little- or big-endian UTF-16 decode with lossy fallback per unit.
-fn utf16_decode(bytes: &[u8], little: bool) -> String {
-    let mut units = Vec::with_capacity(bytes.len() / 2);
-    let (chunks, _remainder) = bytes.as_chunks::<2>();
-    for chunk in chunks {
-        let unit = if little {
-            u16::from_le_bytes([chunk[0], chunk[1]])
-        } else {
-            u16::from_be_bytes([chunk[0], chunk[1]])
-        };
-        units.push(unit);
-    }
-    String::from_utf16_lossy(&units)
+    Ok(crate::source::decode_source_text(&bytes))
 }
 
 /// Missing `include "file"` diagnostics on the original text: one

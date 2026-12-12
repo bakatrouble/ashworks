@@ -191,7 +191,10 @@ impl<'a> Codegen<'a> {
             state_specifics: Vec::new(),
             factory_bodies: Vec::new(),
             styles: Vec::new(),
-            prefix_ns: Vec::new(),
+            prefix_ns: vec![(
+                "xml".to_string(),
+                "http://www.w3.org/XML/1998/namespace".to_string(),
+            )],
             states_declared: false,
             validation_errors: Vec::new(),
         }

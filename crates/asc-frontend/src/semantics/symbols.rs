@@ -20,6 +20,24 @@ pub struct Diagnostic {
     pub severity: Severity,
 }
 
+impl Diagnostic {
+    /// Message with the ` [at L:C]` trailer the CLI's block renderer
+    /// requires (positioned blocks). Messages that already carry one
+    /// (flow checks) are returned unchanged.
+    #[must_use]
+    pub fn message_with_position(&self) -> String {
+        if self.message.contains(" [at ") {
+            self.message.clone()
+        } else {
+            format!(
+                "{}{}",
+                self.message,
+                super::util::position_trailer(&self.span)
+            )
+        }
+    }
+}
+
 /// What a scope binding means.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum BindingKind {

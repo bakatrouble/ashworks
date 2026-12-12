@@ -73,7 +73,7 @@ fn mxml_probe_flags_only_custom_namespaces() {
     let dir = scratch("mxml-probe");
     std::fs::write(
         dir.join("App.mxml"),
-        "<s:Application xmlns:s=\"library://ns.adobe.com/flex/spark\" xmlns:comps=\"comps:*\">\n  <s:Button/>\n  <comps:Widget/>\n</s:Application>",
+        "<s:Application xmlns:fx=\"http://ns.adobe.com/mxml/2009\" xmlns:s=\"library://ns.adobe.com/flex/spark\" xmlns:comps=\"comps:*\">\n  <s:Button/>\n  <comps:Widget/>\n</s:Application>",
     )
     .expect("write App.mxml");
     let (code, _, err) = compile(&dir, "App.mxml", &[]);
@@ -163,11 +163,11 @@ fn asc_diagnostics_method_block_matches_blessed_shape() {
     .expect("write V.as");
     let target = dir.join("V.as").to_string_lossy().into_owned();
     let (code, _, err) = compile(&dir, "V.as", &[]);
-    assert_eq!(code, 1, "stderr was: {err}");
+    assert_eq!(code, 2, "stderr was: {err}");
     assert_eq!(
         err,
         format!(
-            "{target}(2): col: 13 Error: Call to a possibly undefined method assertEquals.\n\n            assertEquals(\"x\", -1, i);\n            ^\n"
+            "{target}(2): col: 13 Error: Call to a possibly undefined method assertEquals.\n\n            assertEquals(\"x\", -1, i);\n            ^\n\n{target}(2): col: 35 Error: Access of undefined property i.\n\n            assertEquals(\"x\", -1, i);\n                                  ^\n"
         )
     );
 }
@@ -264,7 +264,7 @@ fn mxml_probe_accepts_package_form_fxg_view() {
     .expect("write x0.fxg");
     std::fs::write(
         dir.join("App.mxml"),
-        "<s:Application xmlns:s=\"library://ns.adobe.com/flex/spark\" xmlns:f=\"fxg.views.*\"><f:x0/></s:Application>",
+        "<s:Application xmlns:fx=\"http://ns.adobe.com/mxml/2009\" xmlns:s=\"library://ns.adobe.com/flex/spark\" xmlns:f=\"fxg.views.*\"><f:x0/></s:Application>",
     )
     .expect("write App.mxml");
     // The reference resolves package-form views through the source path, so

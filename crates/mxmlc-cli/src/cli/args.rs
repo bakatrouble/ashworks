@@ -113,6 +113,68 @@ pub(crate) fn normalize_java_flags(args: &[String]) -> Vec<String> {
         .collect()
 }
 
+/// List-valued config variables (Java `ConfigurationInfo` "infinite list"
+/// arg count) and their canonical names. A space-separated spelling leaves
+/// the boundary against the default `file-specs` variable undecidable, so
+/// the reference rejects it (`AmbiguousParse`); the message names the
+/// canonical variable, not the alias the user typed.
+const LIST_VARS: &[(&str, &str)] = &[
+    ("locale", "compiler.locale"),
+    ("compiler.locale", "compiler.locale"),
+    ("source-path", "compiler.source-path"),
+    ("compiler.source-path", "compiler.source-path"),
+    ("library-path", "compiler.library-path"),
+    ("compiler.library-path", "compiler.library-path"),
+    ("external-library-path", "compiler.external-library-path"),
+    (
+        "compiler.external-library-path",
+        "compiler.external-library-path",
+    ),
+    ("theme", "compiler.theme"),
+    ("compiler.theme", "compiler.theme"),
+    ("namespace", "compiler.namespaces.namespace"),
+    (
+        "compiler.namespaces.namespace",
+        "compiler.namespaces.namespace",
+    ),
+    ("keep-as3-metadata", "compiler.keep-as3-metadata"),
+    ("compiler.keep-as3-metadata", "compiler.keep-as3-metadata"),
+    ("includes", "includes"),
+    ("include-resource-bundles", "include-resource-bundles"),
+    ("runtime-shared-library-path", "runtime-shared-library-path"),
+];
+
+/// Detect the reference `AmbiguousParse` case on the normalized argv: a
+/// list-valued option written without `=`, followed by more than one
+/// token and no later option to terminate its value run (so the trailing
+/// tokens could equally be this option's values or the file specs).
+pub(crate) fn ambiguous_list_var(args: &[String]) -> Option<&'static str> {
+    for (idx, arg) in args.iter().enumerate() {
+        if arg == "--" {
+            break;
+        }
+        let Some(name) = arg.strip_prefix("--") else {
+            continue;
+        };
+        if name.contains('=') {
+            continue;
+        }
+        let Some((_, canonical)) = LIST_VARS.iter().find(|(n, _)| *n == name) else {
+            continue;
+        };
+        let first_value = idx + 1;
+        if args.len().saturating_sub(first_value) <= 1 {
+            continue;
+        }
+        // The reference scans from the second value onward; a later
+        // option (or `--`) terminates the list and removes the ambiguity.
+        if !args[first_value + 1..].iter().any(|a| a.starts_with('-')) {
+            return Some(canonical);
+        }
+    }
+    None
+}
+
 /// `mxmlc` command-line surface (covered subset).
 ///
 /// Short help names mirror the Java CLI (`-output`, `-load-config`,

@@ -41,6 +41,7 @@ mod mxml_builder_checks;
 mod mxml_class;
 mod mxml_halo;
 mod mxml_model;
+mod mxml_script_src;
 mod mxml_styles;
 pub mod report;
 mod source_text;

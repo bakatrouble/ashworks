@@ -91,16 +91,49 @@ impl Source {
             return Ok(text.clone());
         }
         if let Some(path) = &self.file_path {
-            return std::fs::read_to_string(path)
+            return std::fs::read(path)
+                .map(|bytes| decode_source_text(&bytes))
                 .map_err(|e| format!("cannot read {}: {e}", path.display()));
         }
         let path = Path::new(&self.name);
         if path.exists() {
-            return std::fs::read_to_string(path)
+            return std::fs::read(path)
+                .map(|bytes| decode_source_text(&bytes))
                 .map_err(|e| format!("cannot read {}: {e}", self.name));
         }
         Err(format!("no text available for {}", self.name))
     }
+}
+
+/// Decode raw source bytes the way ASC's `InputBuffer.createBuffer` does
+/// (`macromedia.asc.parser.InputBuffer`): a UTF-16 BOM selects UTF-16
+/// decoding, everything else is UTF-8. Two reference quirks are preserved
+/// because the fingerprints depend on them:
+///
+/// * undecodable bytes become `U+FFFD` (lossy) rather than aborting — the
+///   reference's lexer then reports its own syntax errors over the
+///   replacement text;
+/// * the UTF-16 branch skips **three** bytes (the Java code reuses the
+///   UTF-8 BOM width for both marks), so UTF-16LE input loses its leading
+///   `p` and the odd trailing byte decodes to `U+FFFD`. That is the
+///   measured reference behavior for a UTF-16LE `.as` target.
+#[must_use]
+pub fn decode_source_text(bytes: &[u8]) -> String {
+    let utf16_mark = (bytes.len() > 3 && bytes[0] == 0xFF && bytes[1] == 0xFE)
+        || (bytes[0] == 0xFE && bytes[1] == 0xFF);
+    if utf16_mark {
+        let rest = bytes.get(3..).unwrap_or_default();
+        let (chunks, tail) = rest.as_chunks::<2>();
+        let mut units: Vec<u16> = chunks
+            .iter()
+            .map(|chunk| u16::from_be_bytes([chunk[0], chunk[1]]))
+            .collect();
+        if !tail.is_empty() {
+            units.push(0xFFFD);
+        }
+        return String::from_utf16_lossy(&units);
+    }
+    String::from_utf8_lossy(bytes).into_owned()
 }
 /// Explicit root set (command-line file specs). Mirrors `SourceList`
 /// (single-public-definition rule enforced by caller in this spike).

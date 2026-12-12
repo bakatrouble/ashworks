@@ -74,30 +74,37 @@ pub fn collect_component_model(
     let tables = AbcMemberTables::new(symbols, &cache);
     let mut views = HashMap::new();
     let mut unresolved = Vec::new();
+    // `DocumentInfo.UnableToResolveLanguageVersion`: when no root prefix
+    // mapping names a known MXML language URI (2009/2006/FXG 2008), the
+    // reference logs this file-level error in `setRootNode`. The builder
+    // then also fails the root when it cannot resolve (probed `e03`:
+    // wrong-only namespace → language error + root error), but per-use-site
+    // child errors never follow (`mu-mxml-bad-ns`: bogus `fx` next to a
+    // resolvable spark root → language error only).
+    let language_missing = doc.language_namespace.is_none();
+    if language_missing {
+        unresolved.push(flex_mxml::r#gen::ValidationError {
+            line: 0,
+            message: "Unable to resolve MXML language version. Please specify the language namespace on the root document tag.".to_string(),
+        });
+        if let Some(root) = root_tag(doc)
+            && resolve_tag_class(root, check.as_ref()).is_none()
+        {
+            unresolved.push(flex_mxml::r#gen::ValidationError {
+                line: root.line,
+                message: format!(
+                    "Could not resolve <{}> to a component implementation.",
+                    root.qualified()
+                ),
+            });
+        }
+    }
     // When the root itself does not resolve, the reference builder
     // never gets going (single base-class rejection downstream), so
     // per-use-site child errors are suppressed entirely.
     let root_unresolved =
         root_tag(doc).is_some_and(|tag| resolve_tag_class(tag, check.as_ref()).is_none());
-    // `DocumentInfo.UnableToResolveLanguageVersion`: with no language
-    // namespace anywhere, the reference logs the file-level error and
-    // the root then fails resolution per-use-site like any component.
-    if doc.language_namespace.is_none()
-        && let Some(root_tag) = root_tag(doc)
-        && resolve_tag_class(root_tag, check.as_ref()).is_none()
-    {
-        unresolved.push(flex_mxml::r#gen::ValidationError {
-            line: 0,
-            message: "Unable to resolve MXML language version. Please specify the language namespace on the root document tag.".to_string(),
-        });
-        unresolved.push(flex_mxml::r#gen::ValidationError {
-            line: root_tag.line,
-            message: format!(
-                "Could not resolve <{}> to a component implementation.",
-                root_tag.qualified()
-            ),
-        });
-    }
+    let suppress_children = root_unresolved || language_missing;
     for (tag, is_root) in component_tags(doc) {
         // Manifest first; package-form siblings (source-path files) count
         // as known without a table view.
@@ -107,7 +114,7 @@ pub fn collect_component_model(
             // Unresolvable non-root components fail here with the
             // reference's per-use-site error (the root keeps the
             // base-class rejection downstream).
-            if !is_root && !root_unresolved {
+            if !is_root && !suppress_children {
                 unresolved.push(flex_mxml::r#gen::ValidationError {
                     line: tag.line,
                     message: format!(
@@ -161,6 +168,9 @@ pub fn collect_component_model(
     let (builder_errors, builder_warnings) =
         super::mxml_builder_checks::builder_errors(doc, &tables, &cache, check.as_ref(), &views);
     unresolved.extend(builder_errors);
+    let class_of =
+        |tag: &flex_mxml::dom::Tag| class_info(tag, &tables, &cache, check.as_ref(), &views);
+    unresolved.extend(flex_mxml::r#gen::document_contiguity(doc, &class_of));
     // Builder warnings (`EventHandlerEmpty`, class deprecations) ride
     // `unit.diagnostics` like CSS warnings: rendered now, printed by
     // the CLI in driver order, never affecting the exit code.

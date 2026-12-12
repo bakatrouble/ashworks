@@ -16,6 +16,7 @@ use super::values::{
 };
 use super::{Codegen, GenError, PendingBinding};
 
+mod attrs;
 mod content;
 
 impl Codegen<'_> {
@@ -44,6 +45,13 @@ impl Codegen<'_> {
         children: &[Node],
         id: Option<String>,
     ) -> Result<String, GenError> {
+        // `ComponentBuilder.qualifiedAttribute` (MXML 4): attributes
+        // qualified in a namespace that is neither the language nor the
+        // component node's own namespace are private annotations and are
+        // dropped before building (e.g. `xml:space`).
+        let kept =
+            attrs::document_attributes(attributes, &self.prefix_ns, self.is_2006, &tag.namespace);
+        let attributes = kept.as_slice();
         let class = self
             .value_class(tag)
             .ok_or_else(|| GenError::UnresolvedType {

@@ -6,6 +6,9 @@
 //! backing type table would decide, a small pinned table stands in and
 //! is documented as such (full type direction needs the builder layer).
 
+/// MXML 2009 namespace: language version 4.
+pub(crate) const MXML_2009: &str = "http://ns.adobe.com/mxml/2009";
+
 /// MXML 2006 namespace: implicit imports carry `flash.filters.*`.
 pub(crate) const MXML_2006: &str = "http://www.adobe.com/2006/mxml";
 
