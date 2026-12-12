@@ -17,3 +17,4 @@ mod stub;
 mod svg;
 mod swf_symbol;
 mod transcoder;
+mod xfl;

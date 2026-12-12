@@ -6,6 +6,7 @@ rust-version.workspace = true
 license.workspace = true
 
 [dependencies]
+flex-xfl = { path = "../flex-xfl" }
 thiserror = "2.0.21"
 nanomp3 = "0.2"
 swf = { workspace = true }

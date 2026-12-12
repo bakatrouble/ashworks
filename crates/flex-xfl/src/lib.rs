@@ -14,6 +14,7 @@
 //! preserved as `ElementKind::Unknown`, never dropped.
 
 mod error;
+mod interior;
 mod model;
 mod package;
 mod parse;
@@ -21,8 +22,10 @@ mod timeline;
 
 pub use error::XflError;
 pub use model::{
-    DomDocument, ElementKind, FontItem, Frame, Layer, LayerType, LibraryFolder, Matrix2d,
-    MediaItem, MediaKind, RawAttrs, Stage, SymbolItem, SymbolType, Timeline, TimelineElement,
+    DomDocument, EdgeSegment, ElementKind, FillKind, FillStyleEntry, FontItem, Frame,
+    GradientEntry, Layer, LayerType, LibraryFolder, Matrix2d, MediaItem, MediaKind, RawAttrs,
+    ShapeEdge, ShapeInterior, Stage, StrokeStyleEntry, SymbolItem, SymbolType, Timeline,
+    TimelineElement,
 };
 pub use package::{PackageEntry, XflPackage};
 pub use parse::{parse_document, parse_symbol};
