@@ -42,10 +42,11 @@ impl Parser {
                 self.bump();
                 continue;
             }
-            // A stray `package` later in the file is also accepted.
+            // A `package` after any non-package top-level item is the
+            // reference's `package is unexpected` syntax error (only
+            // consecutive leading package blocks are accepted).
             if matches!(self.peek_kind(), TokenKind::KwPackage) {
-                packages.push(self.parse_package()?);
-                continue;
+                return Err(self.err("Syntax error: package is unexpected."));
             }
             let parsed = self.parse_stmt_or_decl();
             if let Some(stmt) = self.recover(parsed)? {
