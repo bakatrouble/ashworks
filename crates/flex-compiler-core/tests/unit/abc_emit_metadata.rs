@@ -133,7 +133,7 @@ fn bindable_var_becomes_getter_with_synthesized_event() {
         "getter carries it exactly once across all trait lists"
     );
     assert!(
-        meta_names_for(&bytes, "_title").is_empty(),
+        meta_names_for(&bytes, "_110371416title").is_empty(),
         "backing field carries no Bindable"
     );
 }
@@ -152,24 +152,27 @@ fn class_level_bindable_is_consumed_by_the_pass() {
 }
 
 #[test]
-fn user_managed_bindable_event_is_kept_verbatim() {
+fn user_managed_bindable_event_is_stripped() {
+    // Reference probe (mxmlc 4.16.1): `[Bindable(event="change")]`
+    // on a var never reaches ABC — only the synthesized
+    // `event="propertyChange"` on generated accessors does.
     let bytes = compile_bytes(
         "package { public class T { [Bindable(event=\"change\")] public var title:String; public function T() {} } }",
     );
     let table = meta_table(&bytes);
-    assert_eq!(table.len(), 1, "{table:?}");
-    assert_eq!(table[0].0, "Bindable");
-    assert_eq!(table[0].2, vec!["change".to_string()]);
-    assert_eq!(
-        meta_names_for(&bytes, "title"),
-        vec!["Bindable".to_string()]
+    assert!(
+        table.is_empty(),
+        "user-managed Bindable stripped: {table:?}"
     );
+    assert!(meta_names_for(&bytes, "title").is_empty());
 }
 
 #[test]
 fn getter_setter_pair_binds_getter_event() {
-    // User getter with empty [Bindable] gains event="propertyChange";
-    // the wrapped setter carries nothing.
+    // Empty [Bindable] on the user getter: the generated setter
+    // carries the synthesized event="propertyChange" (template
+    // step 2 precedes the generated setter for pairs), and the
+    // setter trait named `w` is the only `w` trait carrying it.
     let bytes = compile_bytes(
         "package { public class T { private var _w:int; [Bindable] public function get w():int { return _w; } public function set w(v:int):void { _w = v; } public function T() {} } }",
     );

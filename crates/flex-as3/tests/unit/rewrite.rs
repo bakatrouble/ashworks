@@ -74,7 +74,10 @@ fn bindable_rewrites_real_tree() {
     let names = member_names(card);
     // Backing renamed private, getter/setter with real bodies added,
     // dispatcher infrastructure present, user method untouched.
-    assert!(names.iter().any(|m| m == "var _title"), "{names:?}");
+    assert!(
+        names.iter().any(|m| m == "var _110371416title"),
+        "{names:?}"
+    );
     assert!(names.iter().any(|m| m == "fn get title{body}"), "{names:?}");
     assert!(names.iter().any(|m| m == "fn set title{body}"), "{names:?}");
     assert!(
@@ -137,7 +140,10 @@ fn host_component_injects_var() {
     let skin = class_named(&asc, "MySkin");
     let names = member_names(skin);
     // Injected then Bindable-wrapped: backing + get/set + dispatcher.
-    assert!(names.iter().any(|m| m == "var _hostComponent"), "{names:?}");
+    assert!(
+        names.iter().any(|m| m == "var _213507019hostComponent"),
+        "{names:?}"
+    );
     assert!(
         names.iter().any(|m| m == "fn get hostComponent{body}"),
         "{names:?}"

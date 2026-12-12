@@ -33,6 +33,7 @@ mod asc_lower;
 mod bindings;
 mod css;
 mod embed;
+mod external_chains;
 mod external_xml;
 mod fxg;
 mod i18n;

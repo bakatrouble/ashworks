@@ -58,7 +58,7 @@ pub fn apply(
     mini: &Program,
     plans: &Plans<'_>,
 ) -> Result<(), RewriteError> {
-    insert_generated(program, mini)?;
+    insert_generated(program, mini, plans)?;
     apply_bindable(program, plans.bindable)?;
     apply_managed(program, plans.managed)?;
     apply_embed_initializers(program, mini, plans.embed)?;
@@ -72,9 +72,13 @@ pub fn apply(
     Ok(())
 }
 
-/// Bindable/Managed accessor renames onto the real tree: generated
-/// getter/setter decls are already inserted, so wrapped vars rename to
-/// their backings (user setters drop for re-emit).
+/// Bindable accessor renames onto the real tree: generated
+/// getter/setter decls are already inserted, so wrapped vars rename
+/// to their backings and user setters rename to theirs (kept, body
+/// intact). User-written `[Bindable]` never reaches ABC on the
+/// original traits — only the synthesized form on generated
+/// accessors does — and a class gaining the dispatcher
+/// implementation also gains the interface + imports Java adds.
 fn apply_bindable(
     program: &mut A::Program,
     bindable: Option<&crate::binding::BindableExtension>,
@@ -83,27 +87,100 @@ fn apply_bindable(
         return Ok(());
     };
     for (class_name, info) in &bindable.plan {
+        if info.needs_iedispatcher {
+            ensure_bindable_imports(program, class_name);
+        }
         let target = find_class_mut(program, class_name).ok_or_else(|| {
             RewriteError(format!("class {class_name} not found for Bindable rewrite"))
         })?;
-        // `prepClassDef`: class-level empty `[Bindable]` is consumed
-        // by the pass (event-carrying forms stay on the class trait).
-        target
-            .metadata
-            .retain(|m| !(m.id == "Bindable" && m.items.is_empty()));
+        target.metadata.retain(|m| m.id != "Bindable");
+        if info.needs_iedispatcher
+            && !target
+                .interfaces
+                .iter()
+                .any(|i| i.qualified() == "flash.events.IEventDispatcher")
+        {
+            let span = target.span;
+            target.interfaces.push(A::TypeExpression::simple(
+                "flash.events.IEventDispatcher",
+                span,
+            ));
+        }
         for acc in &info.accessors {
             if acc.user_managed {
+                if acc.is_getter_setter {
+                    tree::strip_bindable(
+                        target,
+                        &tree::MemberKey::Getter(acc.name.clone()),
+                        &acc.name,
+                    );
+                    tree::strip_bindable(
+                        target,
+                        &tree::MemberKey::Setter(acc.name.clone()),
+                        &acc.name,
+                    );
+                } else {
+                    tree::strip_bindable(
+                        target,
+                        &tree::MemberKey::Var(acc.name.clone()),
+                        &acc.name,
+                    );
+                }
                 continue;
             }
             if acc.is_getter_setter {
-                tree::process_getter_bindable(target, &acc.name);
-                tree::drop_setter(target, &acc.name);
+                tree::rename_setter(target, &acc.name, &acc.backing_name)?;
+                if acc.definition_is_getter {
+                    tree::strip_bindable(
+                        target,
+                        &tree::MemberKey::Getter(acc.name.clone()),
+                        &acc.name,
+                    );
+                } else {
+                    tree::strip_bindable(
+                        target,
+                        &tree::MemberKey::Setter(acc.backing_name.clone()),
+                        &acc.backing_name,
+                    );
+                }
             } else {
                 tree::rename_binding(target, &acc.name, &acc.backing_name)?;
             }
         }
     }
     Ok(())
+}
+
+/// Add the imports `BindableFirstPassEvaluator` adds for a class
+/// gaining the generated machinery (Event/EventDispatcher/
+/// IEventDispatcher/PropertyChangeEvent) to its package.
+fn ensure_bindable_imports(program: &mut A::Program, class_name: &str) {
+    for pkg in &mut program.packages {
+        let has_class = pkg.items.iter().any(|item| {
+            matches!(item, A::PackageItem::Stmt(stmt) if matches!(stmt.as_ref(), A::Stmt::Class(c) if c.name == class_name))
+        });
+        if !has_class {
+            continue;
+        }
+        for path in [
+            "flash.events.Event",
+            "flash.events.EventDispatcher",
+            "flash.events.IEventDispatcher",
+            "mx.events.PropertyChangeEvent",
+        ] {
+            let present = pkg
+                .items
+                .iter()
+                .any(|item| matches!(item, A::PackageItem::Import(i) if i.path == path));
+            if !present {
+                pkg.items.push(A::PackageItem::Import(A::Import {
+                    path: path.to_string(),
+                    span: pkg.span,
+                    last_dot: None,
+                }));
+            }
+        }
+    }
 }
 
 /// Managed wraps mirror the Bindable shape without the user-managed arm
@@ -192,11 +269,28 @@ fn apply_databinding(
 }
 
 /// Insert generated declarations wherever the real class lacks the
-/// same member. Decls batch per class so one wrapper parse covers them
-/// all. Runs before renames: injected vars (HostComponent) land first
-/// so the accessor rename finds them; renamed backings carry no decl
-/// so they never double-insert.
-fn insert_generated(program: &mut A::Program, mini: &Program) -> Result<(), RewriteError> {
+/// same member — except Bindable getter/setter wrappers, whose
+/// generated setter *replaces* the user setter (renamed to its
+/// backing by [`apply_bindable`]): those insert unconditionally.
+/// Decls batch per class so one wrapper parse covers them all. Runs
+/// before renames: injected vars (HostComponent) land first so the
+/// accessor rename finds them; renamed backings carry no decl so
+/// they never double-insert.
+fn insert_generated(
+    program: &mut A::Program,
+    mini: &Program,
+    plans: &Plans<'_>,
+) -> Result<(), RewriteError> {
+    let mut force: Vec<tree::MemberKey> = Vec::new();
+    if let Some(b) = plans.bindable {
+        for info in b.plan.values() {
+            for acc in &info.accessors {
+                if acc.is_getter_setter && !acc.user_managed {
+                    force.push(tree::MemberKey::Setter(acc.name.clone()));
+                }
+            }
+        }
+    }
     for class in &mini.classes {
         let mut pending: Vec<(tree::MemberKey, String)> = Vec::new();
         for member in &class.members {
@@ -225,7 +319,7 @@ fn insert_generated(program: &mut A::Program, mini: &Program) -> Result<(), Rewr
         };
         let missing: Vec<String> = pending
             .iter()
-            .filter(|(key, _)| !tree::has_member(target, key))
+            .filter(|(key, _)| !tree::has_member(target, key) || force.contains(key))
             .map(|(_, decl)| decl.clone())
             .collect();
         if missing.is_empty() {

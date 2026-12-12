@@ -1,5 +1,6 @@
 //! ASC lowering onto the `flex-as3` mini AST plus the shared `generate` tail.
 
+use super::external_chains::augmented_types;
 use super::fail;
 use crate::{CompilationUnit, CompileError, Source, Stage};
 
@@ -148,7 +149,7 @@ pub(super) fn run_as3_extensions(
         &mut databinding,
         &mut managed,
     ];
-    let types = flex_as3::lowering::build_class_infos(program);
+    let types = augmented_types(program);
     let diags = flex_as3::passes::run_phase(&mut refs, phase, program, &types);
     let errors: Vec<String> = diags
         .iter()
@@ -184,6 +185,25 @@ fn record_embeds(unit: &mut CompilationUnit, embed: &flex_as3::embed::EmbedExten
             };
             unit.embed_classes.push((qname.clone(), code));
         }
+    }
+}
+
+/// Record the `[Bindable]` machinery's link dependency: generated
+/// wrappers reference `mx.events.PropertyChangeEvent`, which the
+/// reference joint compile pulls from the framework library when
+/// any class carries bindable codegen (mirrors `record_embeds`).
+fn record_bindable_dependency(
+    unit: &mut CompilationUnit,
+    bindable: &flex_as3::binding::BindableExtension,
+) {
+    // Only generated setters reference PCE; a class-level-only
+    // class with zero accessors generates no such reference.
+    let active = bindable
+        .plan
+        .values()
+        .any(|info| info.accessors.iter().any(|a| !a.user_managed));
+    if active {
+        unit.add_dependency("mx.events.PropertyChangeEvent".into());
     }
 }
 
@@ -265,7 +285,7 @@ pub(super) fn finish_generate(
     program_text: &str,
 ) -> Result<(), CompileError> {
     let mut lowered = lower_full(program, program_text);
-    let types = flex_as3::lowering::build_class_infos(&lowered);
+    let types = augmented_types(&lowered);
     let (state, diags) = flex_as3::run_all_phases(&mut lowered, &types);
     let errors: Vec<String> = diags
         .iter()
@@ -276,11 +296,17 @@ pub(super) fn finish_generate(
         return Err(fail(source, Stage::Generate, errors.join("; ")));
     }
     record_embeds(unit, &state.embed);
+    // HostComponent-injected `hostComponent` vars reference the host
+    // type only through generated code (mirrors `record_embeds`).
+    for (_, _, ty) in &state.host.injected {
+        unit.add_dependency(ty.clone());
+    }
     // Forward-reference census (mirrors the joint-compile name walk): the
     // driver reads this unit's references to mark other units' classes as
     // placeholders before their `generate` runs.
     unit.defined_classes = abc::emitter::refs::defined_classes(program);
     unit.referenced_names = abc::emitter::refs::referenced_names(program);
+    record_bindable_dependency(unit, &state.bindable);
     let placeholders: std::collections::HashSet<String> =
         unit.placeholders.iter().cloned().collect();
     let mut patched = program.clone();
