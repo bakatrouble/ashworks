@@ -4,7 +4,8 @@
 //! Read-path spike: open `.swc` ZIPs, parse `catalog.xml`
 //! (libraries/scripts defs+deps, mod dates, versions, files), expose
 //! archive/cache/group lookup, verify `library.swf` via `flex-swf`.
-//! Write path (` Swc.save` / `CatalogWriter`) stays future work.
+//! Write path: [`write`] ports `CatalogWriter` + `Swc.save` (catalog bytes,
+//! `library.swf` tags and ZIP assembly).
 
 pub mod archive;
 pub mod asi;
@@ -17,6 +18,7 @@ pub mod group;
 pub mod library;
 pub mod names;
 pub mod types;
+pub mod write;
 
 pub use archive::{ArchiveError, CATALOG_XML, LIBRARY_SWF, LibraryError, SwcArchive};
 pub use asi::{BadCrc, validate_extra};
@@ -39,6 +41,10 @@ pub use library::{LibraryIndexError, LibrarySwfIndex};
 pub use types::{
     DEFAULT_AS3_METADATA, Digest, SwcCatalog, SwcComponent, SwcDependency, SwcFeatures,
     SwcFileEntry, SwcLibrary, SwcScript, UnknownFeature, Versions,
+};
+pub use write::{
+    CatalogComponent, CatalogFile, CatalogInput, CatalogScript, assemble_archive, library_swf,
+    minimal_abc, render,
 };
 
 /// Crate identifier, mirroring the Java package family it ports.

@@ -37,8 +37,8 @@ export FABRICATED_REPORT="$REPORT"
 [ -n "$STRICT" ] && export FABRICATED_STRICT="1"
 [ -n "$FILTER" ] && export FABRICATED_FILTER="$FILTER"
 
-echo "building mxmlc-cli (release)..." >&2
-cargo build --release -p mxmlc-cli || exit 1
+echo "building mxmlc-cli + compc-cli (release)..." >&2
+cargo build --release -p mxmlc-cli -p compc-cli || exit 1
 
 echo "running fabricated parity (jobs=$JOBS timeout=${TIMEOUT}s)..." >&2
 cargo test --release -p golden-harness --test fabricated -- --nocapture --test-threads=1
