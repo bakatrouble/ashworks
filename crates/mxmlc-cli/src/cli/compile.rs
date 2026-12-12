@@ -61,6 +61,8 @@ pub(crate) fn compile_target(
         &text,
         request.config.compiler.keep_generated_actionscript.value,
         &generated_dir(request),
+        request.config.compiler.debug.value,
+        &request.config.compiler.keep_as3_metadata.value,
         stderr,
     ) {
         Ok(driven) => driven,

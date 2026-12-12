@@ -264,6 +264,24 @@ pub(super) fn finish_generate(
     program: &asc_frontend::ast::Program,
     program_text: &str,
 ) -> Result<(), CompileError> {
+    finish_generate_with(
+        source,
+        unit,
+        program,
+        program_text,
+        crate::abc_emit::EmitOptions::default(),
+    )
+}
+
+/// [`finish_generate`] with explicit emission options (the ASC
+/// adapter's `-compiler.debug` / `keep-as3-metadata` slice).
+pub(super) fn finish_generate_with(
+    source: &Source,
+    unit: &mut CompilationUnit,
+    program: &asc_frontend::ast::Program,
+    program_text: &str,
+    opts: crate::abc_emit::EmitOptions,
+) -> Result<(), CompileError> {
     let mut lowered = lower_full(program, program_text);
     let types = flex_as3::lowering::build_class_infos(&lowered);
     let (state, diags) = flex_as3::run_all_phases(&mut lowered, &types);
@@ -287,8 +305,9 @@ pub(super) fn finish_generate(
     rewrite_program(&mut patched, &lowered, &flex_as3::plans_of(&state))
         .map_err(|message| fail(source, Stage::Generate, message))?;
     strip_embed_classes(&mut patched, program, unit);
-    let bytes = crate::abc_emit::emit_program_abc_with_placeholders(&patched, placeholders)
-        .map_err(|message| fail(source, Stage::Generate, message))?;
+    let bytes =
+        crate::abc_emit::emit_program_abc_with_placeholders_opts(&patched, placeholders, opts)
+            .map_err(|message| fail(source, Stage::Generate, message))?;
     unit.context.set("abc.bytes", bytes.len().to_string());
     unit.bytes = Some(bytes);
     Ok(())

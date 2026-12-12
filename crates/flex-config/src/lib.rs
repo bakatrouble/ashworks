@@ -72,6 +72,9 @@ pub struct CompilerSection {
     pub advanced_telemetry: Tracked<bool>,
     pub show_actionscript_warnings: Tracked<bool>,
     pub keep_generated_actionscript: Tracked<bool>,
+    /// `-compiler.keep-as3-metadata` names (Java `as3metadata`; empty
+    /// when unset). Layers union rather than replace.
+    pub keep_as3_metadata: Tracked<Vec<String>>,
     pub locale: Tracked<Vec<String>>,
     pub library_path: Tracked<Vec<String>>,
 }
@@ -102,6 +105,7 @@ pub struct CliOverrides {
     pub locale: Option<Vec<String>>,
     pub library_path: Option<Vec<String>>,
     pub keep_generated_actionscript: Option<bool>,
+    pub keep_as3_metadata: Option<Vec<String>>,
 }
 
 /// Token context: `-flexlib` (defaults to `application.home/frameworks` or
@@ -161,6 +165,7 @@ impl FlexConfig {
                 // `flex-config.xml` pins it false (the effective
                 // reference behavior); hermetic default follows suit.
                 keep_generated_actionscript: tracked(false),
+                keep_as3_metadata: tracked(Vec::new()),
                 locale: tracked(vec!["en_US".to_string()]),
                 library_path: tracked(Vec::new()),
             },
@@ -182,6 +187,18 @@ impl FlexConfig {
         }
         if let Some(compiler) = parsed.compiler {
             file::apply_compiler(&mut self.compiler, compiler, tokens)?;
+        }
+        // `<keep-as3-metadata>` names union in (`cfgKeepAs3Metadata`);
+        // scanned by hand (see `file::scan_keep_as3_names`).
+        let scanned = file::scan_keep_as3_names(xml);
+        if !scanned.is_empty() {
+            let mut merged = self.compiler.keep_as3_metadata.value.clone();
+            for name in scanned {
+                if !merged.contains(&name) {
+                    merged.push(name);
+                }
+            }
+            self.compiler.keep_as3_metadata = Tracked::new(merged, Source::File);
         }
         Ok(())
     }
@@ -217,6 +234,17 @@ impl FlexConfig {
         }
         if let Some(v) = cli.keep_generated_actionscript {
             c.keep_generated_actionscript = Tracked::new(v, Source::Cli);
+        }
+        if let Some(names) = &cli.keep_as3_metadata {
+            // `CompilerConfiguration.cfgKeepAs3Metadata`: union onto
+            // whatever earlier layers set.
+            let mut merged = c.keep_as3_metadata.value.clone();
+            for name in names {
+                if !merged.contains(name) {
+                    merged.push(name.clone());
+                }
+            }
+            c.keep_as3_metadata = Tracked::new(merged, Source::Cli);
         }
         if let Some(v) = &cli.locale {
             c.locale = Tracked::new(v.clone(), Source::Cli);

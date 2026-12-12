@@ -33,8 +33,13 @@ pub struct AbcMergePostLink {
     /// Merge each frame's `DoABC2`s into one `frameN` blob; when false,
     /// re-encode each `DoABC2` alone under its own name.
     pub optimize: bool,
-    /// Metadata names surviving `removeMetadata` (reference default:
-    /// `StandardDefs.DefaultAS3Metadata`).
+    /// Metadata names surviving `removeMetadata`. The `Default`
+    /// here is the big-5 set because this type mirrors the
+    /// `PostLink(debug, optimize)` ctor (whose `as3metadata` field
+    /// defaults to `StandardDefs.DefaultAS3Metadata`); the mxmlc
+    /// movie path instead computes the FlexMovie union (user
+    /// `-compiler.keep-as3-metadata` plus linked libraries' catalog
+    /// lists) via [`crate::movie_keep_metadata`].
     pub keep_metadata: HashSet<String>,
 }
 

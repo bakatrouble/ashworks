@@ -6,7 +6,7 @@ mod include;
 pub(crate) use class_file::check_class_filename;
 pub(crate) use include::expand_includes;
 
-use super::asc_lower::{as3_phase, finish_generate, lower_asc_program, run_as3_extensions};
+use super::asc_lower::{as3_phase, finish_generate_with, lower_asc_program, run_as3_extensions};
 use super::{asc_dependency_qnames, dotted, fail, parse_asc};
 use crate::{CompilationUnit, CompileError, CompilerSlot, Source, Stage, SubCompiler};
 
@@ -18,6 +18,10 @@ use crate::{CompilationUnit, CompileError, CompilerSlot, Source, Stage, SubCompi
 /// [`lower_asc_program`] output. `generate` runs the Generate-phase passes
 /// and emits real ABC bytes via [`crate::abc_emit`].
 #[derive(Debug)]
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "strict/omit-trace/debug/keep-embed are independent compiler-configuration toggles, not a state machine"
+)]
 pub struct AscAdapter {
     /// Reserved for `-strict` wiring (import/expression checks live
     /// driver-side in [`crate::Driver`]).
@@ -26,6 +30,9 @@ pub struct AscAdapter {
     pub omit_trace_statements: bool,
     /// Mirror of `compiler.debug` (reference mxmlc default off).
     pub debug: bool,
+    /// `-compiler.keep-as3-metadata` names `Embed`
+    /// (`BytecodeEmitter`'s `keepEmbed` gate; reference default off).
+    pub keep_embed_metadata: bool,
     /// Player/framework ABC member tables (lazily parsed per defining
     /// SWC, cached per compile): inherited player members (`message`,
     /// `dispatchEvent`) resolve instead of erroring, while genuinely
@@ -39,6 +46,7 @@ impl Default for AscAdapter {
             strict: false,
             omit_trace_statements: true,
             debug: false,
+            keep_embed_metadata: false,
             abc: crate::resolve::AbcCache::new(),
         }
     }
@@ -213,7 +221,16 @@ impl SubCompiler for AscAdapter {
         let code = flex_as3::ast::render(&lower_asc_program(&program));
         unit.record_frame_metadata(&text);
         unit.generated_text = Some(code);
-        finish_generate(source, unit, &program, &text)
+        finish_generate_with(
+            source,
+            unit,
+            &program,
+            &text,
+            crate::abc_emit::EmitOptions {
+                debug: self.debug,
+                keep_embed_metadata: self.keep_embed_metadata,
+            },
+        )
     }
 
     fn postprocess(&self, source: &Source, unit: &mut CompilationUnit) -> Result<(), CompileError> {

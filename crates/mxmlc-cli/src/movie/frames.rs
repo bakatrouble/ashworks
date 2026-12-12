@@ -147,6 +147,10 @@ fn collect_app_refs<'a>(
 /// [`merge_frame_abcs`].
 type FrameMerge = (Option<FrameAbcs>, FrameAbcs, Vec<Option<FrameAbcs>>);
 
+#[allow(
+    clippy::too_many_arguments,
+    reason = "frame-merge context (units, framework, frames, reachable, debug, loader, RSL, keep set) threads through one call"
+)]
 pub(crate) fn merge_frame_abcs(
     units: &[flex_linker::LinkUnit],
     framework: &[flex_linker::FrameworkScript],
@@ -155,7 +159,14 @@ pub(crate) fn merge_frame_abcs(
     debug: bool,
     loader_class: Option<&str>,
     rsl_abc: Option<&[u8]>,
+    user_keep_metadata: &[String],
 ) -> FrameMerge {
+    // PostLink keep set for the whole movie (`PostLink.run(Movie)`):
+    // user `-compiler.keep-as3-metadata` names unioned with every
+    // linked library's catalog keep list — never the defaults
+    // unconditionally (a pure-AS3 movie with no linked framework
+    // script strips all metadata, like the reference).
+    let keep_metadata = flex_linker::movie_keep_metadata(user_keep_metadata, framework);
     // Frame export order (reference `DependencyWalker.traverse` visit
     // order): main unit first, then reachable units in driver order,
     // then unclaimed framework scripts in closure order.
@@ -179,7 +190,7 @@ pub(crate) fn merge_frame_abcs(
         &skip_names,
     );
     let frame_base = if loader_class.is_some() { 3 } else { 2 };
-    let extra_out = merge_extra_frames(framework, &claimed, debug, frame_base);
+    let extra_out = merge_extra_frames(framework, &claimed, debug, frame_base, &keep_metadata);
     let loader_out = loader_class.map(|_| {
         let mut refs: Vec<(String, &[u8])> = Vec::new();
         for &index in &loader_units {
@@ -196,7 +207,7 @@ pub(crate) fn merge_frame_abcs(
                 framework[index].abc.as_slice(),
             )
         }));
-        let mut out = frame_abcs(refs, debug, "frame1");
+        let mut out = frame_abcs(refs, debug, "frame1", &keep_metadata);
         if let Some(rsl) = rsl_abc {
             out.data = flex_linker::append_pool_strings(&out.data, rsl);
         }
@@ -207,7 +218,11 @@ pub(crate) fn merge_frame_abcs(
     } else {
         "frame1"
     };
-    (loader_out, frame_abcs(app_refs, debug, app_name), extra_out)
+    (
+        loader_out,
+        frame_abcs(app_refs, debug, app_name, &keep_metadata),
+        extra_out,
+    )
 }
 
 /// Staged asset block outputs: frame defines/fonts plus the app-frame

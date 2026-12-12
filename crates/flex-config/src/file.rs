@@ -12,6 +12,67 @@ pub(crate) fn dump_bool(name: &str, tracked: &Tracked<bool>, comment: &str) -> S
     )
 }
 
+/// Names from every `<keep-as3-metadata>` block in a config document
+/// (`<metadata name="…"/>` children; `cfgKeepAs3Metadata` unions
+/// them). Hand-scanned: the serde model above does not collect
+/// repeated attribute-only elements, and unknown elements are
+/// otherwise ignored by design. Attribute values are taken verbatim
+/// (metadata names are identifiers, no entities to decode).
+#[must_use]
+pub(crate) fn scan_keep_as3_names(xml: &str) -> Vec<String> {
+    let mut names = Vec::new();
+    let mut rest = xml;
+    while let Some(open) = rest.find("<keep-as3-metadata") {
+        let after_open = &rest[open..];
+        let Some(block_end) = after_open.find("</keep-as3-metadata>") else {
+            break;
+        };
+        let block = &after_open[..block_end];
+        let mut inner = block;
+        while let Some(tag) = inner.find("<metadata") {
+            let tag = &inner[tag..];
+            let Some(tag_end) = tag.find('>') else { break };
+            let tag = &tag[..tag_end];
+            if let Some(name) = attr_value(tag, "name") {
+                names.push(name);
+            }
+            inner = &inner[tag.len()..];
+        }
+        rest = &after_open[block_end..];
+    }
+    names
+}
+
+/// First `name="…"` / `name='…'` attribute value in one tag's text.
+fn attr_value(tag: &str, attr: &str) -> Option<String> {
+    let bytes = tag.as_bytes();
+    let mut i = 0;
+    while i + attr.len() < bytes.len() {
+        if &tag[i..i + attr.len()] == attr && (i == 0 || bytes[i - 1].is_ascii_whitespace()) {
+            let mut j = i + attr.len();
+            while j < bytes.len() && bytes[j].is_ascii_whitespace() {
+                j += 1;
+            }
+            if bytes.get(j) == Some(&b'=') {
+                j += 1;
+                while j < bytes.len() && bytes[j].is_ascii_whitespace() {
+                    j += 1;
+                }
+                if let Some(&quote) = bytes.get(j)
+                    && (quote == b'"' || quote == b'\'')
+                {
+                    let start = j + 1;
+                    if let Some(end) = tag[start..].find(quote as char) {
+                        return Some(tag[start..start + end].to_string());
+                    }
+                }
+            }
+        }
+        i += 1;
+    }
+    None
+}
+
 pub(crate) fn parse_bool(name: &str, raw: &str) -> Result<bool, ConfigError> {
     match raw.trim() {
         "true" => Ok(true),

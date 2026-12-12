@@ -121,6 +121,7 @@ pub(crate) fn framework_with(
         defs: defs.iter().map(ToString::to_string).collect(),
         deps: Vec::new(),
         abc: flex_linker::minimal_abc_bytes(),
+        library_metadata: Vec::new(),
     }
 }
 
@@ -162,6 +163,7 @@ pub(crate) fn link_inputs_with<'a>(
         debug: false,
         reachable,
         rsl_links: EMPTY_RSLS,
+        keep_metadata: Vec::new(),
     }
 }
 

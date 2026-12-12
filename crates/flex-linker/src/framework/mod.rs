@@ -36,5 +36,5 @@ pub use loader_claim::{
 pub use traverse::resolve_framework_closure;
 pub use types::{
     FrameworkClosure, FrameworkError, FrameworkScript, VERSION_STAMP_DEF, VERSION_STAMP_SOURCE,
-    is_version_stamp,
+    is_version_stamp, movie_keep_metadata,
 };

@@ -373,10 +373,9 @@ pub(crate) fn assemble_movie(
             stderr,
         );
     }
-    // Reference PostLink: each frame's ABCs merge into one `frameN`
-    // `DoABC2` (both strip metadata unless kept, and debugging unless
-    // `-compiler.debug`) — the merge runs inside `link_movie`. The
-    // no-optimize per-script naming stays open (see the `movie` module).
+    // Reference PostLink: each frame's ABCs merge into one `frameN` `DoABC2`
+    // (both strip metadata unless kept, and debugging unless `-compiler.debug`) —
+    // the merge runs inside `link_movie`. Per-script naming stays open (see `movie`).
     match movie::link::link_movie(movie::link::MovieLinkInputs {
         units,
         framework,
@@ -387,6 +386,7 @@ pub(crate) fn assemble_movie(
         debug: config.compiler.debug.value,
         reachable,
         rsl_links,
+        keep_metadata: config.compiler.keep_as3_metadata.value.clone(),
     }) {
         Ok(bytes) => Ok(movie::link::prepend_projector(
             bytes,

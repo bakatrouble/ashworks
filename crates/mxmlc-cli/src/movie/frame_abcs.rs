@@ -1,16 +1,20 @@
 //! Per-frame ABC export shapes: merged `frameN` blobs normally, unmerged
 //! per-script `DoABC2`s in debug mode (extracted from [`super::frames`]).
 
+use std::collections::HashSet;
+
 use flex_linker::FrameworkScript;
 
 /// Merge one frame's ABC refs (fallback stub on merge failure/empty).
-fn merge_refs(abc_refs: &[&[u8]], debug: bool) -> Vec<u8> {
+/// `keep_metadata` is the movie's PostLink keep set (user
+/// `-compiler.keep-as3-metadata` ∪ linked libraries' catalog lists).
+fn merge_refs(abc_refs: &[&[u8]], debug: bool, keep_metadata: &HashSet<String>) -> Vec<u8> {
     if abc_refs.is_empty() {
         return flex_linker::minimal_abc_bytes();
     }
     let options = abc::MergeOptions {
         debug,
-        keep_metadata: flex_linker::default_keep_metadata(),
+        keep_metadata: keep_metadata.clone(),
         peephole: true,
     };
     abc::merge_abcs(abc_refs, &options).unwrap_or_else(|_| flex_linker::minimal_abc_bytes())
@@ -37,7 +41,12 @@ impl FrameAbcs {
 
 /// Resolve one frame's named refs into exported ABCs: merged under
 /// `frame_name` normally, unmerged per-script in debug mode.
-pub(crate) fn frame_abcs(refs: Vec<(String, &[u8])>, debug: bool, frame_name: &str) -> FrameAbcs {
+pub(crate) fn frame_abcs(
+    refs: Vec<(String, &[u8])>,
+    debug: bool,
+    frame_name: &str,
+    keep_metadata: &HashSet<String>,
+) -> FrameAbcs {
     if refs.is_empty() {
         return FrameAbcs::stub(frame_name);
     }
@@ -55,7 +64,7 @@ pub(crate) fn frame_abcs(refs: Vec<(String, &[u8])>, debug: bool, frame_name: &s
     let bytes: Vec<&[u8]> = refs.iter().map(|(_, b)| *b).collect();
     FrameAbcs {
         name: frame_name.to_string(),
-        data: merge_refs(&bytes, debug),
+        data: merge_refs(&bytes, debug, keep_metadata),
         extra: Vec::new(),
     }
 }
@@ -82,6 +91,7 @@ pub(crate) fn merge_extra_frames(
     claimed: &[Vec<usize>],
     debug: bool,
     frame_base: usize,
+    keep_metadata: &HashSet<String>,
 ) -> Vec<Option<FrameAbcs>> {
     let mut extra_out = Vec::with_capacity(claimed.len());
     for (index, indices) in claimed.iter().enumerate() {
@@ -101,6 +111,7 @@ pub(crate) fn merge_extra_frames(
                 refs,
                 debug,
                 &format!("frame{}", frame_base + index),
+                keep_metadata,
             )));
         }
     }

@@ -36,6 +36,10 @@ pub(crate) struct Driven {
 /// Run the driver over the staged roots and the post-driver check.
 /// Reference exit on diagnostics mirrors the rule: exit == number of
 /// `Error:` lines.
+#[allow(
+    clippy::too_many_arguments,
+    reason = "the driver phase threads staged inputs plus the resolved strict/debug/keep flags and output sinks in one call"
+)]
 pub(crate) fn run_driver(
     staged: Staged,
     strict: bool,
@@ -43,6 +47,8 @@ pub(crate) fn run_driver(
     text: &str,
     keep_generated: bool,
     generated_dir: &std::path::Path,
+    debug: bool,
+    keep_as3_metadata: &[String],
     stderr: &mut dyn std::fmt::Write,
 ) -> Result<Driven, ExitCode> {
     let Staged {
@@ -69,7 +75,9 @@ pub(crate) fn run_driver(
         generated_dir: Some(generated_dir.to_path_buf()),
         ..PreLinkConfig::default()
     };
-    let asc = AscAdapter::new();
+    let mut asc = AscAdapter::new();
+    asc.debug = debug;
+    asc.keep_embed_metadata = keep_as3_metadata.iter().any(|name| name == "Embed");
     let mxml =
         MxmlAdapter::with_source_path(source_path.clone()).with_keep_generated(keep_config.clone());
     let css = CssAdapter::new().with_keep_generated(keep_config.clone());

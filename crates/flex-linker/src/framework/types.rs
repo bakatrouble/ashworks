@@ -40,6 +40,36 @@ pub struct FrameworkScript {
     pub deps: Vec<String>,
     /// Real ABC bytecode from the SWC's `library.swf`.
     pub abc: Vec<u8>,
+    /// Owning library's catalog `<keep-as3-metadata>` names
+    /// (`SwcLibrary.getMetadata`): the FlexMovie PostLink keep-set
+    /// unions these for every linked script's library.
+    pub library_metadata: Vec<String>,
+}
+
+/// PostLink metadata keep set for a movie (mirrors
+/// `PostLink.run(Movie)` + `FlexMovie.getMetadata`): the user's
+/// `-compiler.keep-as3-metadata` names unioned with the catalog
+/// keep lists of every linked script's library. Scripts in the
+/// closure are exactly the exported ones (extern/playerglobal
+/// scripts never reach the closure, matching the reference's
+/// `isSwcScriptOwner && !isInternal` gate).
+#[must_use]
+pub fn movie_keep_metadata(user: &[String], framework: &[FrameworkScript]) -> HashSet<String> {
+    let mut keep: HashSet<String> = user.iter().cloned().collect();
+    for script in framework {
+        keep.extend(script.library_metadata.iter().cloned());
+    }
+    keep
+}
+
+/// Owning library's catalog keep list for one winning script
+/// (`SwcLibrary.getMetadata`); empty when the SWC left the cache.
+#[must_use]
+pub fn library_keep_names(cache: &flex_swc::SwcCache, hit: &flex_swc::DefHit) -> Vec<String> {
+    cache
+        .get(&hit.swc_location)
+        .and_then(|swc| swc.catalog.libraries.get(&hit.library_path))
+        .map_or_else(Vec::new, |lib| lib.metadata.clone())
 }
 
 /// Dependency closure over the framework libpath.
