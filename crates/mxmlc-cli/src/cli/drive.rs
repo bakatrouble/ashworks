@@ -6,7 +6,8 @@ use std::process::ExitCode;
 
 use flex_compiler_core::{
     AscAdapter, CompileConfig, CompileError, CssAdapter, DependencyPreLink, Driver, FxgAdapter,
-    I18nAdapter, LinkInput, MxmlAdapter, NullBenchmark, SubCompiler, SwcAdapter, SymbolTable,
+    I18nAdapter, LinkInput, MxmlAdapter, NullBenchmark, PreLinkConfig, SubCompiler, SwcAdapter,
+    SymbolTable,
 };
 
 use super::diagnostics;
@@ -40,6 +41,8 @@ pub(crate) fn run_driver(
     strict: bool,
     target: &str,
     text: &str,
+    keep_generated: bool,
+    generated_dir: &std::path::Path,
     stderr: &mut dyn std::fmt::Write,
 ) -> Result<Driven, ExitCode> {
     let Staged {
@@ -58,19 +61,29 @@ pub(crate) fn run_driver(
         runtime_urls,
     } = staged;
 
+    // `-keep-generated-actionscript` (resolved config + output-relative
+    // generated dir): one config shared by the PreLink batch and the
+    // per-adapter kept-write sites.
+    let keep_config = PreLinkConfig {
+        keep_generated,
+        generated_dir: Some(generated_dir.to_path_buf()),
+        ..PreLinkConfig::default()
+    };
     let asc = AscAdapter::new();
-    let mxml = MxmlAdapter::with_source_path(source_path.clone());
-    let css = CssAdapter::new();
+    let mxml =
+        MxmlAdapter::with_source_path(source_path.clone()).with_keep_generated(keep_config.clone());
+    let css = CssAdapter::new().with_keep_generated(keep_config.clone());
     let fxg = FxgAdapter::with_source_path(source_path.clone());
     let swc_adapter = SwcAdapter::new();
-    let i18n = I18nAdapter::with_locales(locales.clone());
+    let i18n = I18nAdapter::with_locales(locales.clone()).with_keep_generated(keep_config.clone());
     let mut benchmark = NullBenchmark;
     let mut symbols = symbols;
 
     let mut pre_link = match libpath {
         Some(libpath) => DependencyPreLink::new(source_path).with_swc(libpath),
         None => DependencyPreLink::new(source_path),
-    };
+    }
+    .with_config(keep_config);
 
     let driver_config = CompileConfig {
         conservative: false,

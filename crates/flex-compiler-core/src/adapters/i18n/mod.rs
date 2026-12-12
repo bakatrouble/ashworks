@@ -32,12 +32,15 @@ use crate::{CompilationUnit, CompileError, CompilerSlot, Source, Stage, SubCompi
 pub struct I18nAdapter {
     /// `-locale` values (default `en_US`, like the shipped config).
     pub locales: Vec<String>,
+    /// `-keep-generated-actionscript` config; `None` writes nothing.
+    keep_generated: Option<crate::generated::PreLinkConfig>,
 }
 
 impl Default for I18nAdapter {
     fn default() -> Self {
         Self {
             locales: vec!["en_US".to_string()],
+            keep_generated: None,
         }
     }
 }
@@ -53,8 +56,19 @@ impl I18nAdapter {
         if locales.is_empty() {
             Self::default()
         } else {
-            Self { locales }
+            Self {
+                locales,
+                keep_generated: None,
+            }
         }
+    }
+
+    /// Adapter that also writes kept bundle sources under
+    /// `-keep-generated-actionscript` (`I18nCompiler` write site).
+    #[must_use]
+    pub fn with_keep_generated(mut self, config: crate::generated::PreLinkConfig) -> Self {
+        self.keep_generated = Some(config);
+        self
     }
 }
 
@@ -72,19 +86,23 @@ pub fn bundle_class_name(locale: &str, bundle: &str) -> String {
 }
 
 /// Package for the generated unit: parent directories joined with `.`
-/// (sanitized like the MXML adapter), dropping `locale` segments and a
-/// trailing locale dir (`locale/en_US/foo.properties` → `""`).
+/// (sanitized like the MXML adapter), dropping everything through the
+/// `locale` segment and a trailing locale dir
+/// (`locale/en_US/foo.properties` → `""`; absolute framework paths
+/// anchor at `locale` too, like the reference's relative path).
 #[must_use]
 pub fn bundle_package(source_name: &str) -> String {
     let normalized = source_name.replace('\\', "/");
     let mut parts: Vec<&str> = normalized.split('/').collect();
     parts.pop();
+    if let Some(locale_at) = parts.iter().position(|part| *part == "locale") {
+        parts.drain(..=locale_at);
+    }
     let mut cleaned: Vec<String> = Vec::new();
     for part in parts {
-        if part.is_empty() || part == "locale" {
-            continue;
+        if !part.is_empty() {
+            cleaned.push(part.to_string());
         }
-        cleaned.push(part.to_string());
     }
     // Drop a trailing locale dir (`en_US`, `ja_JP`).
     if let Some(last) = cleaned.last() {
@@ -261,6 +279,12 @@ impl SubCompiler for I18nAdapter {
             .map(|locale| (locale.clone(), entries.clone()))
             .collect();
         let code = emit_bundle_source(&package, &short, &per_locale);
+        if let Some(config) = &self.keep_generated {
+            // `FileUtils.writeClassToFile(generatedDir, packageName,
+            // shortName + "_properties.as", code)`.
+            let name = crate::generated::generated_name(&package, &short, "_properties.as");
+            let _ = crate::generated::maybe_keep_generated(config, &name, false, &code);
+        }
         let program = asc_frontend::parser::parse(&code)
             .map_err(|err| fail(source, Stage::Generate, err.to_string()))?;
         unit.generated_text = Some(code.clone());

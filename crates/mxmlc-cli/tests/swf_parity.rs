@@ -33,17 +33,9 @@ use std::process::Command;
 // difference (a fix landing, a regression, a new volatile field) trips
 // these on purpose.
 const BYTE_PIN: usize = 0;
-const TAG_PIN: usize = 21;
-const ALLOW_PIN: usize = 21;
-const DIVERGENT_PIN: &[&str] = &[
-    "basictests-css",
-    "spark-cobalt-css",
-    "spark-desert-css",
-    "spark-graphite-css",
-    "spark-hello-world",
-    "spark-sage-css",
-    "spark-sky-css",
-];
+const TAG_PIN: usize = 27;
+const ALLOW_PIN: usize = 27;
+const DIVERGENT_PIN: &[&str] = &["spark-hello-world"];
 
 fn exe() -> PathBuf {
     PathBuf::from(env!("CARGO_BIN_EXE_mxmlc-cli"))

@@ -14,7 +14,7 @@ use std::sync::Arc;
 use flex_mxml::dom::Node;
 use flex_mxml::gen::{resolve_tag_class, ComponentInfo, ComponentModel};
 
-use super::sanitize_ident;
+pub use super::mxml_class::{derive_mxml_class, derive_mxml_class_in};
 use crate::resolve::{component_info, AbcCache, AbcMemberTables};
 use crate::{Source, SourcePath, SymbolTable};
 
@@ -324,22 +324,6 @@ pub fn render_validation_errors(
         body: super::report::join_blocks(&blocks),
         errors: blocks.len(),
     }
-}
-
-/// Derive `(package, ClassName)` from a source path, mirroring `DocumentInfo`
-/// (package from relative path, class from short name).
-pub fn derive_mxml_class(source_name: &str) -> (String, String) {
-    let normalized = source_name.replace('\\', "/");
-    let mut parts: Vec<&str> = normalized.split('/').collect();
-    let file = parts.pop().unwrap_or(source_name);
-    let stem = file.split('.').next().unwrap_or(file);
-    let package = parts
-        .into_iter()
-        .map(sanitize_ident)
-        .filter(|part| !part.is_empty())
-        .collect::<Vec<_>>()
-        .join(".");
-    (package, sanitize_ident(stem))
 }
 
 /// Root tag local name of an MXML document (`Application` for

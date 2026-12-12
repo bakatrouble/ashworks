@@ -62,22 +62,31 @@ pub fn component_info(
 }
 
 /// Fold one chain level into the merged view (first writer wins for
-/// properties, styles, and the default property).
+/// properties, styles, and the default property; the metadata-presence
+/// flags `percent_proxy`/`bindable` union across the chain — an
+/// interface declaration visited before the implementing class (e.g.
+/// `IFlexDisplayObject.width`) must not shadow `UIComponent.width`'s
+/// `[PercentProxy]`).
 fn merge_stored(info: &mut ComponentInfo, stored: &StoredClass) {
     for member in &stored.members {
         if member.is_method {
             info.methods.insert(member.name.clone());
             continue;
         }
-        if let std::collections::hash_map::Entry::Vacant(slot) =
-            info.properties.entry(member.name.clone())
-        {
-            slot.insert(PropertyInfo {
-                type_name: member.type_name.clone(),
-                writable: member.writable,
-                percent_proxy: member.percent_proxy,
-                bindable: member.bindable,
-            });
+        match info.properties.entry(member.name.clone()) {
+            std::collections::hash_map::Entry::Vacant(slot) => {
+                slot.insert(PropertyInfo {
+                    type_name: member.type_name.clone(),
+                    writable: member.writable,
+                    percent_proxy: member.percent_proxy,
+                    bindable: member.bindable,
+                });
+            }
+            std::collections::hash_map::Entry::Occupied(mut slot) => {
+                let existing = slot.get_mut();
+                existing.percent_proxy |= member.percent_proxy;
+                existing.bindable |= member.bindable;
+            }
         }
     }
     for (name, type_name) in &stored.meta.styles {

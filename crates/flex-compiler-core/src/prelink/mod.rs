@@ -107,7 +107,12 @@ impl DependencyPreLink {
 
     /// The main (target) unit's role, driving which generated units apply.
     fn main_role(&self, sources: &[Source], units: &[CompilationUnit]) -> Option<MainRole> {
-        find_main(sources, units, self.config.main_source.as_deref())
+        find_main(
+            sources,
+            units,
+            self.config.main_source.as_deref(),
+            &self.source_path.directories,
+        )
     }
 
     /// Inject the generated units for the main role as inline ASC sources.

@@ -18,17 +18,16 @@ use flex_compiler_core::{
     NullBenchmark, PreLinkConfig, Source, SourcePath, SubCompiler, SwcAdapter, SymbolTable,
 };
 
-fn adapters() -> (AscAdapter, MxmlAdapter, CssAdapter, SwcAdapter) {
-    (
-        AscAdapter::new(),
-        MxmlAdapter::new(),
-        CssAdapter::new(),
-        SwcAdapter::new(),
-    )
+fn compile(roots: Vec<Source>, pre_link: &mut DependencyPreLink) -> flex_compiler_core::LinkInput {
+    compile_with_mxml(roots, pre_link, MxmlAdapter::new())
 }
 
-fn compile(roots: Vec<Source>, pre_link: &mut DependencyPreLink) -> flex_compiler_core::LinkInput {
-    let (asc, mxml, css, swc) = adapters();
+fn compile_with_mxml(
+    roots: Vec<Source>,
+    pre_link: &mut DependencyPreLink,
+    mxml: MxmlAdapter,
+) -> flex_compiler_core::LinkInput {
+    let (asc, css, swc) = (AscAdapter::new(), CssAdapter::new(), SwcAdapter::new());
     // Leak the adapters so the driver can borrow them with one lifetime.
     let leaked: &'static (AscAdapter, MxmlAdapter, CssAdapter, SwcAdapter) =
         Box::leak(Box::new((asc, mxml, css, swc)));
@@ -295,26 +294,62 @@ fn frames_config_surfaces_in_loader_info() {
 fn keep_generated_writes_save_generated_names() {
     let dir = std::env::temp_dir().join(format!("flex_core_keep_{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let mut pre = DependencyPreLink::new(SourcePath::default()).with_config(PreLinkConfig {
+    let config = PreLinkConfig {
         keep_generated: true,
         generated_dir: Some(dir.clone()),
         ..PreLinkConfig::default()
-    });
-    compile(
+    };
+    let mut pre = DependencyPreLink::new(SourcePath::default()).with_config(config.clone());
+    compile_with_mxml(
         vec![Source::inline(
             "HelloWorld.mxml",
             flex_compiler_core::mime::MXML,
             APP_MXML,
         )],
         &mut pre,
+        MxmlAdapter::new().with_keep_generated(config),
     );
     // Loader sources pass through saveGenerated (.as → -generated.as);
-    // styles keep their link names.
+    // styles keep their link names; the MXML adapter writes the main
+    // implementation and interface sources.
     assert!(dir
         .join("_HelloWorld_mx_managers_SystemManager-generated.as")
         .is_file());
     assert!(dir.join("_HelloWorld_FlexInit-generated.as").is_file());
     assert!(dir.join("_HelloWorld_Styles.as").is_file());
+    assert!(dir.join("HelloWorld-generated.as").is_file());
+    assert!(dir.join("HelloWorld-interface.as").is_file());
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn keep_generated_off_writes_nothing() {
+    let dir = std::env::temp_dir().join(format!("flex_core_nokeep_{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let config = PreLinkConfig {
+        keep_generated: false,
+        generated_dir: Some(dir.clone()),
+        ..PreLinkConfig::default()
+    };
+    let mut pre = DependencyPreLink::new(SourcePath::default()).with_config(config.clone());
+    compile_with_mxml(
+        vec![Source::inline(
+            "HelloWorld.mxml",
+            flex_compiler_core::mime::MXML,
+            APP_MXML,
+        )],
+        &mut pre,
+        MxmlAdapter::new().with_keep_generated(config),
+    );
+    for name in [
+        "HelloWorld-generated.as",
+        "HelloWorld-interface.as",
+        "_HelloWorld_FlexInit-generated.as",
+        "_HelloWorld_Styles.as",
+        "_HelloWorld_mx_managers_SystemManager-generated.as",
+    ] {
+        assert!(!dir.join(name).exists(), "{name} written with flag off");
+    }
     std::fs::remove_dir_all(&dir).ok();
 }
 

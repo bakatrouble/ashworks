@@ -34,6 +34,11 @@ fn bundle_naming_and_package() {
     // Locale segments drop out of the package.
     assert_eq!(bundle_package("locale/en_US/core.properties"), "");
     assert_eq!(bundle_package("assets/strings.properties"), "assets");
+    // Absolute framework paths anchor at the `locale` segment too.
+    assert_eq!(
+        bundle_package("/sdk/frameworks/locale/en_US/metadata.properties"),
+        ""
+    );
 }
 
 #[test]
