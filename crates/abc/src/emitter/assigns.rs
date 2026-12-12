@@ -147,10 +147,8 @@ impl super::Emitter<'_> {
                             None => self.prop_mn(n, false),
                         },
                     }
-                } else if let Some(mn) = self.dynamic_prop_mn(fr, base, n) {
-                    mn
                 } else {
-                    self.prop_mn(n, false)
+                    self.member_prop_mn(fr, base, n)
                 };
                 self.gen_value(fr, base)?;
                 fr.getlocal(val_reg);

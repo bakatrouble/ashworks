@@ -35,7 +35,7 @@ impl super::Emitter<'_> {
         match self.cur_class.clone() {
             Some(cur) => {
                 let n = self.pool.string(&m.name);
-                let ns = self.class_ns_of(&m.attrs, &cur.pkg_uri, &cur.short, cur.private_ns);
+                let ns = self.member_ns_of(&m.attrs, &cur.pkg_uri, &cur.short, cur.private_ns);
                 self.pool
                     .multiname(crate::constant_pool::Multiname::QName { ns, name: n })
             }
@@ -75,8 +75,12 @@ impl super::Emitter<'_> {
         } else if has("internal") {
             let s = self.pool.string(pkg);
             self.pool.namespace(C_PACKAGE_INTERNAL_NS, s)
+        } else if has("public") {
+            self.pool.public_ns()
         } else {
-            self.pool.package_ns(pkg)
+            // Unannotated member: default internal visibility.
+            let s = self.pool.string(pkg);
+            self.pool.namespace(C_PACKAGE_INTERNAL_NS, s)
         };
         self.pool.multiname(Mn::QName { ns, name: n })
     }

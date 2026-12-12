@@ -340,9 +340,7 @@ impl super::Emitter<'_> {
                     A::SelectorKind::Name(n) => {
                         self.gen_value(fr, base)?;
                         self.gen_rhs(fr, target, value, keep)?;
-                        let mn = self
-                            .dynamic_prop_mn(fr, base, n)
-                            .unwrap_or_else(|| self.prop_mn(n, false));
+                        let mn = self.member_prop_mn(fr, base, n);
                         fr.op1(OP_SETPROPERTY, mn, -2);
                     }
                     A::SelectorKind::Computed(k) => {

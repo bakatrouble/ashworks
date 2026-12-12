@@ -38,7 +38,7 @@ impl super::Emitter<'_> {
                         .as_ref()
                         .and_then(|e| self.const_value(e))
                         .unwrap_or((0, 0));
-                    let mns = self.class_ns_of(attrs, pkg_uri, &c.name, private_ns);
+                    let mns = self.member_ns_of(attrs, pkg_uri, &c.name, private_ns);
                     let nm = self.pool.qname(mns, &b.name);
                     ctraits.push(TraitRec {
                         name_idx: nm,
@@ -54,7 +54,7 @@ impl super::Emitter<'_> {
                 }
                 OrderedTrait::StaticNs(i) => {
                     let (attrs, n, _) = &split.static_nss[*i];
-                    let mns = self.class_ns_of(attrs, pkg_uri, &c.name, private_ns);
+                    let mns = self.member_ns_of(attrs, pkg_uri, &c.name, private_ns);
                     let nm = self.pool.qname(mns, n);
                     let ty = self.qname_public("Namespace");
                     ctraits.push(TraitRec {
@@ -103,7 +103,7 @@ impl super::Emitter<'_> {
         match b {
             BuiltMember::Method(f, _, mi, _) => {
                 let fname = f.name.clone().unwrap_or_default();
-                let mns = self.class_ns_of(&f.attrs, pkg_uri, class, private_ns);
+                let mns = self.member_ns_of(&f.attrs, pkg_uri, class, private_ns);
                 let nm = self.pool.qname(mns, &fname);
                 let kind = if f.is_getter {
                     TRAIT_GETTER
@@ -129,7 +129,7 @@ impl super::Emitter<'_> {
                 }
             }
             BuiltMember::Class(k, _, ci, _) => {
-                let mns = self.class_ns_of(&k.attrs, pkg_uri, class, private_ns);
+                let mns = self.member_ns_of(&k.attrs, pkg_uri, class, private_ns);
                 let nm = self.pool.qname(mns, &k.name);
                 let metadata = self.member_metadata(&k.metadata, span_offset(k.name_span.as_ref()));
                 let slot = *cslot;
@@ -146,7 +146,7 @@ impl super::Emitter<'_> {
                 }
             }
             BuiltMember::Interface(k, _, ci, _) => {
-                let mns = self.class_ns_of(&k.attrs, pkg_uri, class, private_ns);
+                let mns = self.member_ns_of(&k.attrs, pkg_uri, class, private_ns);
                 let nm = self.pool.qname(mns, &k.name);
                 let metadata = self.member_metadata(&k.metadata, span_offset(k.name_span.as_ref()));
                 let slot = *cslot;
@@ -187,7 +187,7 @@ impl super::Emitter<'_> {
                         .as_ref()
                         .and_then(|e| self.const_value(e))
                         .unwrap_or((0, 0));
-                    let mns = self.class_ns_of(attrs, pkg_uri, &c.name, private_ns);
+                    let mns = self.member_ns_of(attrs, pkg_uri, &c.name, private_ns);
                     let nm = self.pool.qname(mns, &b.name);
                     itraits.push(TraitRec {
                         name_idx: nm,
@@ -202,7 +202,7 @@ impl super::Emitter<'_> {
                 }
                 OrderedTrait::InstNs(i) => {
                     let (attrs, n, _) = &split.inst_nss[*i];
-                    let mns = self.class_ns_of(attrs, pkg_uri, &c.name, private_ns);
+                    let mns = self.member_ns_of(attrs, pkg_uri, &c.name, private_ns);
                     let nm = self.pool.qname(mns, n);
                     let ty = self.qname_public("Namespace");
                     itraits.push(TraitRec {
@@ -242,7 +242,7 @@ impl super::Emitter<'_> {
         match b {
             BuiltMember::Method(f, is_static, mi, _) => {
                 let fname = f.name.clone().unwrap_or_default();
-                let mns = self.class_ns_of(&f.attrs, pkg_uri, class, private_ns);
+                let mns = self.member_ns_of(&f.attrs, pkg_uri, class, private_ns);
                 let nm = self.pool.qname(mns, &fname);
                 let kind = if f.is_getter {
                     TRAIT_GETTER
@@ -275,7 +275,7 @@ impl super::Emitter<'_> {
                 Some(tr)
             }
             BuiltMember::Class(k, is_static, ci, _) => {
-                let mns = self.class_ns_of(&k.attrs, pkg_uri, class, private_ns);
+                let mns = self.member_ns_of(&k.attrs, pkg_uri, class, private_ns);
                 let nm = self.pool.qname(mns, &k.name);
                 let metadata = if *is_static {
                     None
@@ -300,7 +300,7 @@ impl super::Emitter<'_> {
                 Some(tr)
             }
             BuiltMember::Interface(k, is_static, ci, _) => {
-                let mns = self.class_ns_of(&k.attrs, pkg_uri, class, private_ns);
+                let mns = self.member_ns_of(&k.attrs, pkg_uri, class, private_ns);
                 let nm = self.pool.qname(mns, &k.name);
                 let metadata = if *is_static {
                     None

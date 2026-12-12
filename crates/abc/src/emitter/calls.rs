@@ -4,7 +4,7 @@ use super::Result;
 use super::frame::Frame;
 use crate::op::{
     OP_APPLYTYPE, OP_CALL, OP_CALLPROPERTY, OP_CALLPROPLEX, OP_CALLSUPER, OP_CONSTRUCT,
-    OP_CONSTRUCTPROP, OP_FINDPROPSTRICT, OP_GETGLOBALSCOPE, OP_GETLEX,
+    OP_CONSTRUCTPROP, OP_FINDPROPSTRICT, OP_GETGLOBALSCOPE,
 };
 use asc_frontend::ast as A;
 
@@ -67,11 +67,14 @@ impl super::Emitter<'_> {
     /// the plain `__AS3__.vec` QName used for type annotations.
     fn gen_vector_base(&mut self, fr: &mut Frame, base: &A::Expr) -> Result<()> {
         if matches!(&base.kind, A::ExprKind::Ident(name) if name == "Vector")
+            && !fr.locals.contains_key("Vector")
+            && !fr.act_slot_map.contains_key("Vector")
             && let Some(mn) = self.vector_scope_mn()
         {
-            // Single `getlex` on the scope multiname (not the
-            // findpropstrict+getproperty pair used for QNames).
-            fr.op1(OP_GETLEX, mn, 1);
+            // Unfolded `getlex` on the scope multiname (the reference
+            // `-optimize=false` output never emits a bare `0x60` here;
+            // it searches with findpropstrict + getproperty).
+            Self::emit_getlex(fr, mn);
             return Ok(());
         }
         self.gen_value(fr, base)
@@ -267,7 +270,8 @@ impl super::Emitter<'_> {
                     .unwrap_or_else(|| self.prop_mn(fname, false))
             }
             A::SelectorKind::Name(fname) => self
-                .builtin_method_mn(fr, base, fname)
+                .interface_member_mn(fr, base, fname)
+                .or_else(|| self.builtin_method_mn(fr, base, fname))
                 .or_else(|| self.dynamic_prop_mn(fr, base, fname))
                 .or_else(|| {
                     Self::receiver_is_index_access(base)

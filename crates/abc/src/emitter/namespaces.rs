@@ -1,8 +1,6 @@
 //! Namespace and type-name resolution: pool namespaces, sets, multinames, imports.
 
-use crate::constant_pool::{
-    C_NAMESPACE, C_PACKAGE_INTERNAL_NS, C_PRIVATE_NS, C_PROTECTED_NS, Multiname,
-};
+use crate::constant_pool::{C_PRIVATE_NS, C_PROTECTED_NS, Multiname};
 use asc_frontend::ast as A;
 use std::collections::HashMap;
 use std::collections::HashSet;
@@ -34,7 +32,40 @@ impl<'a> super::Emitter<'a> {
                 return ((*uri).clone(), name.to_string());
             }
         }
+        // Cross-unit (same-compilation) types named through a wildcard
+        // import: the driver census knows their dotted names.
+        if let Some(dotted) = self.ext_type_dotted(name) {
+            return split_pkg_short(&dotted);
+        }
+        // Compiled-library types named through a wildcard import
+        // (playerglobal/framework): resolved by the chain source.
+        if let Some(src) = self.chain_src
+            && let Some(dotted) = pick_dotted(
+                src.library_type_candidates(name),
+                &self.imports.package,
+                name,
+            )
+        {
+            return split_pkg_short(&dotted);
+        }
         (String::new(), name.to_string())
+    }
+
+    /// Dotted name of a same-compilation (other-unit) type by short
+    /// name: the current package wins, else the unique candidate.
+    fn ext_type_dotted(&self, short: &str) -> Option<String> {
+        let mut cands: Vec<String> = self
+            .ext_classes
+            .members
+            .keys()
+            .chain(self.ext_classes.interfaces.iter())
+            .chain(self.ext_classes.bases.keys())
+            .filter(|d| d.rsplit('.').next() == Some(short))
+            .cloned()
+            .collect();
+        cands.sort();
+        cands.dedup();
+        pick_dotted(cands, &self.imports.package, short)
     }
 
     /// Flatten a member chain rooted at an identifier (`a.b.C`) to its
@@ -248,66 +279,6 @@ impl<'a> super::Emitter<'a> {
         self.placeholders = names.into_iter().collect();
     }
 
-    /// Namespace for a class/interface name: `private` → the class's own
-    /// private namespace, `protected` → its protected namespace, `internal`
-    /// → `PackageInternal(pkg)`, anything else the enclosing package.
-    /// `private_ns` is the class's own (setup when the class opens).
-    pub(super) fn class_ns_of(
-        &mut self,
-        attrs: &[String],
-        pkg_uri: &str,
-        class: &str,
-        private_ns: u32,
-    ) -> u32 {
-        let has = |n: &str| attrs.iter().any(|a| a == n);
-        if has("private") {
-            return private_ns;
-        }
-        if has("protected") || has("static_protected") {
-            return self.prot_ns_of(pkg_uri, class);
-        }
-        if has("internal") {
-            let s = self.pool.string(pkg_uri);
-            return self.pool.namespace(C_PACKAGE_INTERNAL_NS, s);
-        }
-        if let Some(user) = self.user_ns_attr(attrs) {
-            // A namespace with a known URI value (`mx_internal` from the
-            // framework catalog) places members in `Namespace(uri)`.
-            if let Some(uri) = self.namespace_uri_value(&user) {
-                let s = self.pool.string(&uri);
-                return self.pool.namespace(C_NAMESPACE, s);
-            }
-            let s = self.pool.string(&user);
-            return self.pool.namespace(C_PACKAGE_INTERNAL_NS, s);
-        }
-        self.pool.package_ns(pkg_uri)
-    }
-
-    /// URI value of a user namespace by short name: same-file
-    /// `namespace X = "uri"` definitions first, then the explicit import
-    /// resolved through the chain source's external catalog.
-    pub(super) fn namespace_uri_value(&self, short: &str) -> Option<String> {
-        if let Some(uri) = self.namespace_values.get(short) {
-            return Some(uri.clone());
-        }
-        let dotted = self.imports.explicit.get(short)?;
-        let src = self.chain_src?;
-        src.namespace_value(dotted)
-    }
-
-    /// The user namespace named by a member attribute, if any: a namespace
-    /// registered by indexing (`index_program`), else — for single-program
-    /// emission, where the defining sibling unit was never indexed — any
-    /// attribute that is not a known keyword (the parser only attaches
-    /// those as namespace qualifiers).
-    pub(super) fn user_ns_attr(&self, attrs: &[String]) -> Option<String> {
-        attrs
-            .iter()
-            .find(|a| self.user_namespaces.contains(a.as_str()))
-            .or_else(|| attrs.iter().find(|a| !is_keyword_attr(a)))
-            .cloned()
-    }
-
     /// Debug `ns:` part for a member method: `private` members record as
     /// `{region}/private:{name}`; a user namespace member as
     /// `{region}/{ns}:{name}`; interface members as `{region}/{iface}:{name}`;
@@ -323,25 +294,27 @@ impl<'a> super::Emitter<'a> {
     }
 }
 
-/// Whether an attribute string is a built-in keyword (never a user
-/// namespace name).
-fn is_keyword_attr(a: &str) -> bool {
-    matches!(
-        a,
-        "public"
-            | "private"
-            | "protected"
-            | "static_protected"
-            | "internal"
-            | "static"
-            | "final"
-            | "override"
-            | "dynamic"
-            | "native"
-            | "prototype"
-            | "get"
-            | "set"
-    )
+/// Split a dotted type name into `(package_uri, short)`.
+fn split_pkg_short(dotted: &str) -> (String, String) {
+    match dotted.rfind('.') {
+        Some(i) => (dotted[..i].to_string(), dotted[i + 1..].to_string()),
+        None => (String::new(), dotted.to_string()),
+    }
+}
+
+/// Pick the candidate in package `pkg` named `short`, else the unique
+/// candidate (`None` when ambiguous).
+pub(super) fn pick_dotted(cands: Vec<String>, pkg: &str, short: &str) -> Option<String> {
+    if let Some(c) = cands
+        .iter()
+        .find(|c| split_pkg_short(c) == (pkg.to_string(), short.to_string()))
+    {
+        return Some(c.clone());
+    }
+    if cands.len() == 1 {
+        return cands.into_iter().next();
+    }
+    None
 }
 
 /// Dotted qualified name (`pkg.Class`, or bare `Class`).

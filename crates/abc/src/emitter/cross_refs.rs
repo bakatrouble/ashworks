@@ -19,6 +19,13 @@ pub struct ClassCensus {
     pub dynamic: bool,
     pub base: Option<String>,
     pub members: HashSet<String>,
+    /// Whether the row names an interface (member accesses on
+    /// interface-typed receivers resolve in the declaring interface's
+    /// namespace).
+    pub interface: bool,
+    /// Printed direct base interfaces (interfaces only; raw text,
+    /// resolved against the same-compilation index at query time).
+    pub iface_bases: Vec<String>,
 }
 
 /// Census every package-level class/interface of a program (mirrors
@@ -36,6 +43,8 @@ pub fn class_census(prog: &A::Program) -> Vec<ClassCensus> {
                         dynamic: c.attrs.iter().any(|a| a == "dynamic"),
                         base: c.base.as_ref().map(|t| t.base.clone()),
                         members: member_names(&c.members),
+                        interface: false,
+                        iface_bases: Vec::new(),
                     }),
                     A::Stmt::Interface(i) => out.push(ClassCensus {
                         dotted: qualify_pkg(&uri, &i.name),
@@ -49,6 +58,8 @@ pub fn class_census(prog: &A::Program) -> Vec<ClassCensus> {
                                 A::InterfaceMember::Init(_) => None,
                             })
                             .collect(),
+                        interface: true,
+                        iface_bases: i.bases.iter().map(|b| b.base.clone()).collect(),
                     }),
                     _ => {}
                 }
@@ -95,6 +106,12 @@ pub struct ExternalClasses {
     pub members: HashMap<String, HashSet<String>>,
     /// Dotted name → printed direct base (`None` = implicit `Object`).
     pub bases: HashMap<String, Option<String>>,
+    /// Dotted names of interfaces defined by other units.
+    pub interfaces: HashSet<String>,
+    /// Interface dotted name → printed direct base interfaces (raw
+    /// text, resolved against the same-compilation index at query
+    /// time).
+    pub iface_bases: HashMap<String, Vec<String>>,
 }
 
 impl ExternalClasses {
@@ -110,6 +127,13 @@ impl ExternalClasses {
                 .entry(row.dotted.clone())
                 .or_default()
                 .extend(row.members);
+            if row.interface {
+                out.interfaces.insert(row.dotted.clone());
+                out.iface_bases
+                    .entry(row.dotted.clone())
+                    .or_default()
+                    .extend(row.iface_bases);
+            }
             out.bases.entry(row.dotted).or_insert(row.base);
         }
         out
@@ -117,7 +141,11 @@ impl ExternalClasses {
 
     #[must_use]
     pub fn is_empty(&self) -> bool {
-        self.dynamic.is_empty() && self.members.is_empty() && self.bases.is_empty()
+        self.dynamic.is_empty()
+            && self.members.is_empty()
+            && self.bases.is_empty()
+            && self.interfaces.is_empty()
+            && self.iface_bases.is_empty()
     }
 }
 

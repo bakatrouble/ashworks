@@ -84,6 +84,12 @@ pub(crate) fn check_class_filename(
         body: format!("{display}: Error: {message}\n"),
         errors: 1,
     };
+    // Any duplicated name defers the whole file-spec check to the
+    // semantic duplicate-definition diagnostics (they win over both
+    // the census and the stem match in the reference).
+    if total_defs > visible.len() {
+        return Ok(());
+    }
     match visible.len() {
         0 => Err(fail(
             "A file found in a source-path must have an externally visible definition. \
@@ -91,10 +97,6 @@ pub(crate) fn check_class_filename(
              the definition in a package."
                 .to_string(),
         )),
-        // A duplicated single name defers to the semantic
-        // duplicate-definition diagnostics (they win over the stem
-        // match in the reference).
-        1 if total_defs > 1 => Ok(()),
         1 if stem == visible[0] => Ok(()),
         1 => Err(fail(format!(
             "A file found in a source-path '{stem}' must have the same name as the class \
