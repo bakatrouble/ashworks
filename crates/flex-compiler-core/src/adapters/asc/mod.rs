@@ -124,6 +124,7 @@ impl SubCompiler for AscAdapter {
         // Forward-reference census for the driver's placeholder fill.
         unit.defined_classes = abc::emitter::refs::defined_classes(&program);
         unit.referenced_names = abc::emitter::refs::referenced_names(&program);
+        unit.class_census = abc::emitter::class_census(&program);
         let catalog = crate::resolve::SymbolCatalog::new(&*symbols);
         for dep in asc_dependency_qnames(&program, &source.name, Some(&catalog)) {
             unit.add_dependency(dep);

@@ -3,8 +3,8 @@
 use super::Result;
 use super::frame::Frame;
 use crate::op::{
-    OP_APPLYTYPE, OP_CALL, OP_CALLPROPERTY, OP_CALLSUPER, OP_CONSTRUCT, OP_CONSTRUCTPROP,
-    OP_FINDPROPSTRICT,
+    OP_APPLYTYPE, OP_CALL, OP_CALLPROPERTY, OP_CALLPROPLEX, OP_CALLSUPER, OP_CONSTRUCT,
+    OP_CONSTRUCTPROP, OP_FINDPROPSTRICT, OP_GETGLOBALSCOPE,
 };
 use asc_frontend::ast as A;
 
@@ -26,11 +26,30 @@ impl super::Emitter<'_> {
             }
             _ => {
                 self.gen_value(fr, callee)?;
-                for a in args {
-                    self.gen_value(fr, a)?;
+                // Expression callees (IIFE, call results) run with the
+                // global scope as `this` (reference `THIS_Global`).
+                let global_this = match &callee.kind {
+                    A::ExprKind::Function(_) | A::ExprKind::Call { .. } => true,
+                    A::ExprKind::Paren(items) if items.len() == 1 => matches!(
+                        items[0].kind,
+                        A::ExprKind::Function(_) | A::ExprKind::Call { .. }
+                    ),
+                    _ => false,
+                };
+                if global_this {
+                    fr.op0(OP_GETGLOBALSCOPE, 1);
+                    for a in args {
+                        self.gen_value(fr, a)?;
+                    }
+                    let n = args.len() as u32;
+                    fr.op1(OP_CALL, n, -(n as i32) - 1);
+                } else {
+                    for a in args {
+                        self.gen_value(fr, a)?;
+                    }
+                    let n = args.len() as u32;
+                    fr.op1(OP_CALL, n, -(n as i32));
                 }
-                let n = args.len() as u32;
-                fr.op1(OP_CALL, n, -(n as i32));
             }
         }
         Ok(())
@@ -67,12 +86,49 @@ impl super::Emitter<'_> {
     /// scope search on the public name.
     fn gen_ident_call(&mut self, fr: &mut Frame, name: &str, args: &[A::Expr]) -> Result<()> {
         let n = args.len() as u32;
-        if let Some(&r) = fr.locals.get(name) {
-            fr.getlocal(r);
+        if fr.filter_depth > 0
+            && let Some(mn) = self.scope_set_mn(name, false)
+        {
+            // Filter predicate call: dynamic scope search + callproperty.
+            fr.op1(OP_FINDPROPSTRICT, mn, 1);
             for a in args {
                 self.gen_value(fr, a)?;
             }
-            fr.op1(OP_CALL, n, -(n as i32));
+            fr.op2(OP_CALLPROPERTY, mn, n, -(n as i32));
+            return Ok(());
+        }
+        if let Some(&slot) = fr.act_slot_map.get(name) {
+            Self::act_load(fr, slot);
+            fr.op0(OP_GETGLOBALSCOPE, 1);
+            for a in args {
+                self.gen_value(fr, a)?;
+            }
+            fr.op1(OP_CALL, n, -(n as i32) - 1);
+        } else if let Some(&r) = fr.locals.get(name) {
+            fr.getlocal(r);
+            fr.op0(OP_GETGLOBALSCOPE, 1);
+            for a in args {
+                self.gen_value(fr, a)?;
+            }
+            fr.op1(OP_CALL, n, -(n as i32) - 1);
+        } else if let Some((_, is_fn)) = self.captured_var(name) {
+            if is_fn {
+                // Captured function declaration: scope-search call on
+                // the internal name (`findpropstrict; callproperty`).
+                let mn = self.internal_qname(name);
+                fr.op1(OP_FINDPROPSTRICT, mn, 1);
+                for a in args {
+                    self.gen_value(fr, a)?;
+                }
+                fr.op2(OP_CALLPROPLEX, mn, n, -(n as i32));
+            } else {
+                self.gen_captured_load(fr, name);
+                fr.op0(OP_GETGLOBALSCOPE, 1);
+                for a in args {
+                    self.gen_value(fr, a)?;
+                }
+                fr.op1(OP_CALL, n, -(n as i32) - 1);
+            }
         } else if let Some((mn, this_call)) = self.bare_call_target(name) {
             // Known method: `this`-call in instance context, scope
             // search otherwise. Anything else resolves via scope.
@@ -154,7 +210,13 @@ impl super::Emitter<'_> {
         for a in args {
             self.gen_value(fr, a)?;
         }
-        let mn = self.selector_mn(selector)?;
+        let mn = match &selector.kind {
+            A::SelectorKind::Name(fname) => self
+                .array_builtin_mn(fr, base, fname)
+                .or_else(|| self.dynamic_prop_mn(fr, base, fname))
+                .unwrap_or_else(|| self.prop_mn(fname, false)),
+            _ => self.selector_mn(selector)?,
+        };
         fr.op2(OP_CALLPROPERTY, mn, n, -(n as i32) - late);
         Ok(())
     }

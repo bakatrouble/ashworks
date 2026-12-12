@@ -41,7 +41,7 @@ fn fixture_host_component_inject_then_bindable() {
     assert!(
         skin.member_names()
             .iter()
-            .any(|m| m == "var _hostComponent"),
+            .any(|m| m == "var _213507019hostComponent"),
         "{before}"
     );
     // generate: required parts + states all present → clean.

@@ -1,6 +1,6 @@
 //! Namespace and type-name resolution: pool namespaces, sets, multinames, imports.
 
-use crate::constant_pool::{C_PACKAGE_INTERNAL_NS, C_PROTECTED_NS, Multiname};
+use crate::constant_pool::{C_PACKAGE_INTERNAL_NS, C_PRIVATE_NS, C_PROTECTED_NS, Multiname};
 use asc_frontend::ast as A;
 use std::collections::HashMap;
 use std::collections::HashSet;
@@ -118,6 +118,35 @@ impl<'a> super::Emitter<'a> {
         };
         let s = self.pool.string(&qual);
         self.pool.namespace(C_PROTECTED_NS, s)
+    }
+
+    /// Reporting name of the source file under emission. The reference
+    /// file-internal namespace (in every class scope set) is named
+    /// `<basename>$<ticket>` after it; `None` keeps the empty name.
+    pub fn set_source_name(&mut self, name: Option<String>) {
+        self.source_name = name;
+    }
+
+    /// File-internal private namespace pool index, created once: the
+    /// reference names it `<basename>$30` for the first file of a
+    /// compilation (`Context.getFileInternalNamespaceName`, ticket
+    /// counter). The merge zeroes private names when debugging is off,
+    /// so only the unoptimized ABC size observes the string.
+    pub(super) fn file_private_ns(&mut self) -> u32 {
+        if let Some(ns) = self.file_private_ns {
+            return ns;
+        }
+        let name = match &self.source_name {
+            Some(src) => {
+                let base = src.rsplit(['/', '\\']).next().unwrap_or(src.as_str());
+                format!("{base}$30")
+            }
+            None => String::new(),
+        };
+        let name_idx = self.pool.string(&name);
+        let ns = self.pool.namespace(C_PRIVATE_NS, name_idx);
+        self.file_private_ns = Some(ns);
+        ns
     }
 
     /// Keep `MethodInfo` debug names and parameter names (mirrors the

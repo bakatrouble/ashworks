@@ -42,7 +42,7 @@ impl super::Emitter<'_> {
         self.cur_static = false;
         let mut frame = Frame::new(0, true);
         frame.init_scope = 1;
-        Self::prologue(&mut frame);
+        Self::prologue(&mut frame, true);
         let mut next_slot: u32 = 1;
         for stmt in items {
             self.emit_script_item(stmt, uri, script_idx, &mut frame, &mut next_slot)?;
@@ -284,7 +284,7 @@ impl super::Emitter<'_> {
         let region = self.region_path();
         let func_name = f.name.clone().unwrap_or_default();
         let dbg = qualify_debug(&region, None, &func_name, f.is_getter, f.is_setter);
-        let mi = self.emit_function(f, Some(&dbg), 1)?;
+        let mi = self.emit_function(f, Some(&dbg), 1, false)?;
         let ns = self.pool.package_ns(pkg_uri);
         let name = self.pool.qname(ns, &func_name);
         let metadata = self.member_metadata(&f.metadata, span_offset(f.name_span.as_ref()));

@@ -4,12 +4,14 @@
 //! the child modules.
 
 mod binary;
+mod incr;
 mod unary;
 
 use super::frame::Frame;
 use super::{Result, err};
-use crate::constant_pool::Multiname;
-use crate::op::{OP_DELETEPROPERTY, OP_KILL, OP_POP, OP_PUSHFALSE};
+use crate::op::{
+    OP_DELETEPROPERTY, OP_DUP, OP_GETSCOPEOBJECT, OP_KILL, OP_POP, OP_PUSHFALSE, OP_SETSLOT,
+};
 use asc_frontend::ast as A;
 
 impl super::Emitter<'_> {
@@ -44,6 +46,28 @@ impl super::Emitter<'_> {
             self.gen_target_value(fr, target)?;
             return Ok(());
         }
+        // Slot compound in value position: activation object first, raw
+        // result dup'd to a temp (reloaded as the value), converted
+        // copy stored, temp killed.
+        if let A::ExprKind::Ident(name) = &target.kind
+            && let Some(&slot) = fr.act_slot_map.get(name)
+        {
+            fr.op1(OP_GETSCOPEOBJECT, fr.act_depth, 1);
+            Self::act_load(fr, slot);
+            self.gen_value(fr, value)?;
+            Self::emit_assign_op(fr, op);
+            fr.sd(-1);
+            fr.op0(OP_DUP, 1);
+            let t = fr.tmp();
+            fr.setlocal(t);
+            self.convert_local(fr, name);
+            fr.op1(OP_SETSLOT, slot, -2);
+            fr.getlocal(t);
+            fr.asm.u8(OP_KILL);
+            fr.asm.u30(t);
+            fr.free_tmp(t);
+            return Ok(());
+        }
         // Compound: load, apply, store, reload.
         self.gen_target_value(fr, target)?;
         self.gen_value(fr, value)?;
@@ -70,15 +94,15 @@ impl super::Emitter<'_> {
             match &selector.kind {
                 A::SelectorKind::Name(n) => {
                     self.gen_value(fr, base)?;
-                    let mn = self.prop_mn(n, false);
+                    let mn = self
+                        .dynamic_prop_mn(fr, base, n)
+                        .unwrap_or_else(|| self.prop_mn(n, false));
                     fr.op1(OP_DELETEPROPERTY, mn, 0);
                 }
                 A::SelectorKind::Computed(k) => {
                     self.gen_value(fr, base)?;
                     self.gen_value(fr, k)?;
-                    let pns = self.pool.public_ns();
-                    let set = self.pool.ns_set(&[pns]);
-                    let mn = self.pool.multiname(Multiname::MultinameL { ns_set: set });
+                    let mn = self.late_scope_mn();
                     fr.op1(OP_DELETEPROPERTY, mn, -1);
                 }
                 _ => {
