@@ -56,18 +56,24 @@ pub(super) fn collected_bundles(units: &[CompilationUnit], config: &PreLinkConfi
 }
 
 /// `[AccessibilityClass]` implementations (Java `HashSet` iteration
-/// order), `[ResourceBundle]` names, and `[Mixin]`-carrying class
-/// names (sorted) over the SWC closure the units' references reach —
-/// mirrors `processInitClass` collecting all three from every pulled
-/// unit (SWC script owners included). Empty without an SWC
-/// libpath (the hermetic defaults apply then).
+/// order), `[ResourceBundle]` names, `[Mixin]`-carrying class names
+/// (sorted), and `[RemoteClass]` `(class, alias)` pairs (Java
+/// `TreeMap` order by class) over the SWC closure the units'
+/// references reach — mirrors `processInitClass` collecting all four
+/// from every pulled unit (SWC script owners included). Empty
+/// without an SWC libpath (the hermetic defaults apply then).
+/// `(accessibility implementations, bundle names, mixin classes,
+/// remote-class aliases)` harvested over the reachable closure.
+pub(super) type HarvestedMetadata = (Vec<String>, Vec<String>, Vec<String>, Vec<(String, String)>);
+
 pub(super) fn harvested_metadata(
     swc: &crate::resolve::SwcLibpath,
     units: &[CompilationUnit],
     extra_roots: &[String],
-) -> (Vec<String>, Vec<String>, Vec<String>) {
+) -> HarvestedMetadata {
     let mut accessibility: std::collections::HashMap<String, String> = HashMap::default();
     let mut bundles: std::collections::HashMap<String, String> = HashMap::default();
+    let mut remote_classes: std::collections::HashMap<String, String> = HashMap::default();
     let mut mixin_classes: std::collections::HashSet<String> = std::collections::HashSet::new();
     for location in swc.locations() {
         let path = std::path::Path::new(location);
@@ -88,9 +94,18 @@ pub(super) fn harvested_metadata(
                 bundles.entry(class).or_insert(value);
             }
         }
+        if let Ok(map) = flex_swc::class_metadata_map_from_swc(path, "RemoteClass", Some("alias")) {
+            for (class, value) in map {
+                remote_classes.entry(class).or_insert(value);
+            }
+        }
     }
-    if accessibility.is_empty() && bundles.is_empty() && mixin_classes.is_empty() {
-        return (Vec::new(), Vec::new(), Vec::new());
+    if accessibility.is_empty()
+        && bundles.is_empty()
+        && mixin_classes.is_empty()
+        && remote_classes.is_empty()
+    {
+        return (Vec::new(), Vec::new(), Vec::new(), Vec::new());
     }
     let roots: Vec<String> = super::reach::root_deps(units)
         .into_iter()
@@ -108,6 +123,7 @@ pub(super) fn harvested_metadata(
     let mut impls: Vec<String> = Vec::new();
     let mut bundle_names: Vec<String> = Vec::new();
     let mut mixin_hits: Vec<String> = Vec::new();
+    let mut aliases: Vec<(String, String)> = Vec::new();
     for def in &defs {
         if let Some(value) = accessibility.get(def)
             && !impls.contains(value)
@@ -122,12 +138,15 @@ pub(super) fn harvested_metadata(
         if mixin_classes.contains(def) {
             mixin_hits.push(def.clone());
         }
+        if let Some(alias) = remote_classes.get(def) {
+            aliases.push((def.clone(), alias.clone()));
+        }
     }
     let ordered = flex_media::hashmap_iteration_order(&impls)
         .into_iter()
         .map(|index| impls[index].clone())
         .collect();
-    (ordered, bundle_names, mixin_hits)
+    (ordered, bundle_names, mixin_hits, aliases)
 }
 
 /// `_<Main>WatcherSetupUtil` unit (bindings present in the document).
@@ -264,17 +283,29 @@ pub(super) fn as_window(unit: Option<&CompilationUnit>) -> Option<String> {
 /// FlexModuleFactory subclass for an AS root whose base knows a loader
 /// (`PreLink.processLoaderClass` AS branch): no Styles/FlexInit mixins
 /// (the reference factory `info()` carries none), bundles/locales/fonts
-/// harvest like the CSS factory.
+/// harvest like the CSS factory. When no loader is generated, the
+/// `_CompiledResourceBundleInfo` class takes its place
+/// (`processCompiledResourceBundleInfoClass`, gated on non-empty
+/// locales and bundle names).
 pub(super) fn as_factory(
     config: &PreLinkConfig,
     bundle_names: &[String],
     window: Option<&str>,
     batch: &mut Vec<(String, String, bool)>,
 ) {
-    let Some(window) = window else { return };
-    if !config.generate_frame_loader {
-        return;
-    }
+    let window = match window {
+        Some(window) if config.generate_frame_loader => window,
+        _ => {
+            if !config.locales.is_empty() && !bundle_names.is_empty() {
+                batch.push((
+                    generated::BUNDLE_INFO_SOURCE.to_string(),
+                    generated::emit_resource_bundle_info(&config.locales, bundle_names),
+                    true,
+                ));
+            }
+            return;
+        }
+    };
     let factory = generated::factory_class(window, "mx.core.FlexModuleFactory");
     batch.push((
         generated::loader_source(&factory),
@@ -351,4 +382,15 @@ pub(super) fn push_styles_unit(
         })
     });
     batch.push((format!("{styles}.as"), styles_code, false));
+}
+
+/// SWC-harvest roots: compiled-`_Styles` references plus `-includes`
+/// classes (Java `getIncludeClasses` mounts them as inventory roots).
+pub(super) fn harvest_roots(
+    body: Option<&generated::StylesBody>,
+    includes: &[String],
+) -> Vec<String> {
+    let mut roots = body.map_or_else(Vec::new, |b| styles_dep_roots(&b.code));
+    roots.extend(includes.iter().cloned());
+    roots
 }

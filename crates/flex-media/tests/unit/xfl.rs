@@ -99,3 +99,225 @@ fn gradient_and_cubic_interiors_are_gated() {
     interior.edges[0].cubics_raw = Some("!0 0(;1,2 3,4 5,6q0 0Q1 2q3 4);".to_string());
     assert!(lower_shape(&interior).is_none());
 }
+
+fn shape_element(interior: ShapeInterior) -> flex_xfl::TimelineElement {
+    flex_xfl::TimelineElement {
+        kind: flex_xfl::ElementKind::Shape,
+        library_item_ref: None,
+        name: None,
+        color: None,
+        bitmap_item_ref: None,
+        matrix: None,
+        child_names: vec![],
+        text_content: None,
+        shape: Some(Box::new(interior)),
+        members: vec![],
+        raw_attrs: std::collections::BTreeMap::new(),
+    }
+}
+
+fn instance_element(reference: &str, matrix: Matrix2d) -> flex_xfl::TimelineElement {
+    flex_xfl::TimelineElement {
+        kind: flex_xfl::ElementKind::SymbolInstance,
+        library_item_ref: Some(reference.to_string()),
+        name: Some("inst".to_string()),
+        color: Some(flex_xfl::InstanceColor {
+            alpha_multiplier: Some(0.5),
+            ..Default::default()
+        }),
+        bitmap_item_ref: None,
+        matrix: Some(matrix),
+        child_names: vec![],
+        text_content: None,
+        shape: None,
+        members: vec![],
+        raw_attrs: std::collections::BTreeMap::new(),
+    }
+}
+
+fn frame_with(
+    elements: Vec<flex_xfl::TimelineElement>,
+    index: usize,
+    tween_type: Option<&str>,
+) -> flex_xfl::Frame {
+    flex_xfl::Frame {
+        index,
+        duration: 1,
+        tween_type: tween_type.map(str::to_string),
+        label: None,
+        script: None,
+        elements,
+        raw_attrs: std::collections::BTreeMap::new(),
+    }
+}
+
+fn layer_with(
+    name: &str,
+    layer_type: flex_xfl::LayerType,
+    frames: Vec<flex_xfl::Frame>,
+) -> flex_xfl::Layer {
+    flex_xfl::Layer {
+        name: Some(name.to_string()),
+        layer_type,
+        parent_layer_index: None,
+        frames,
+        children: vec![],
+        raw_attrs: std::collections::BTreeMap::new(),
+    }
+}
+
+fn timeline_with(layers: Vec<flex_xfl::Layer>) -> flex_xfl::Timeline {
+    flex_xfl::Timeline {
+        name: Some("T".to_string()),
+        layers,
+        raw_attrs: std::collections::BTreeMap::new(),
+    }
+}
+
+fn symbol_with(name: &str, timeline: flex_xfl::Timeline) -> flex_xfl::SymbolItem {
+    flex_xfl::SymbolItem {
+        name: Some(name.to_string()),
+        symbol_type: flex_xfl::SymbolType::Graphic,
+        linkage_attrs: std::collections::BTreeMap::new(),
+        scale_grid: None,
+        timeline: Some(timeline),
+        raw_attrs: std::collections::BTreeMap::new(),
+    }
+}
+
+#[test]
+fn document_instance_lowers_sprite_and_place() {
+    let star = symbol_with(
+        "Star",
+        timeline_with(vec![layer_with(
+            "L",
+            flex_xfl::LayerType::Normal,
+            vec![frame_with(vec![shape_element(rect_interior())], 0, None)],
+        )]),
+    );
+    let doc = flex_xfl::DomDocument {
+        stage: flex_xfl::Stage::default(),
+        raw_attrs: std::collections::BTreeMap::new(),
+        folders: vec![],
+        media: vec![],
+        fonts: vec![],
+        symbol_includes: vec![],
+        timelines: vec![timeline_with(vec![layer_with(
+            "Main",
+            flex_xfl::LayerType::Normal,
+            vec![frame_with(
+                vec![instance_element(
+                    "Star",
+                    Matrix2d {
+                        tx: 10.0,
+                        ty: 5.0,
+                        ..Matrix2d::default()
+                    },
+                )],
+                0,
+                None,
+            )],
+        )])],
+    };
+    let symbols = vec![star];
+    let tags = flex_media::lower_document(&doc, &symbols).expect("lowered");
+    assert_eq!(tags.len(), 4);
+    assert!(matches!(tags[0], swf::Tag::DefineShape(_)));
+    assert!(matches!(tags[1], swf::Tag::DefineSprite(_)));
+    let swf::Tag::PlaceObject(place) = &tags[2] else {
+        panic!("root place expected");
+    };
+    assert_eq!(place.depth, 1);
+    assert_eq!(place.matrix.unwrap().tx, swf::Twips::new(200));
+    assert_eq!(place.matrix.unwrap().ty, swf::Twips::new(100));
+    let cx = place.color_transform.expect("cxform");
+    assert_eq!(cx.a_multiply, swf::Fixed8::from_f32(0.5));
+}
+
+#[test]
+fn span_replace_omits_unchanged_matrix() {
+    let mut other = rect_interior();
+    other.fills[0].fill = solid("#00FF00");
+    let symbol = symbol_with(
+        "Swap",
+        timeline_with(vec![layer_with(
+            "L",
+            flex_xfl::LayerType::Normal,
+            vec![
+                frame_with(vec![shape_element(rect_interior())], 0, None),
+                frame_with(vec![shape_element(other)], 1, None),
+            ],
+        )]),
+    );
+    let symbols = vec![symbol];
+    let mut lowerer = flex_media::Lowerer::new(&symbols);
+    assert!(lowerer.symbol_sprite(&symbols[0]).is_some());
+    let sprite = lowerer
+        .defs()
+        .iter()
+        .find_map(|t| match t {
+            swf::Tag::DefineSprite(s) => Some(s),
+            _ => None,
+        })
+        .expect("sprite");
+    assert_eq!(sprite.num_frames, 2);
+    assert_eq!(sprite.tags.len(), 4);
+    let swf::Tag::PlaceObject(replace) = &sprite.tags[2] else {
+        panic!("replace expected");
+    };
+    assert!(matches!(replace.action, swf::PlaceObjectAction::Replace(_)));
+    assert!(replace.matrix.is_none());
+}
+
+#[test]
+fn identical_shapes_dedup_across_symbols() {
+    let make = |name: &str| {
+        symbol_with(
+            name,
+            timeline_with(vec![layer_with(
+                "L",
+                flex_xfl::LayerType::Normal,
+                vec![frame_with(vec![shape_element(rect_interior())], 0, None)],
+            )]),
+        )
+    };
+    let symbols = vec![make("A"), make("B")];
+    let mut lowerer = flex_media::Lowerer::new(&symbols);
+    let a = lowerer.symbol_sprite(&symbols[0]).expect("a");
+    let b = lowerer.symbol_sprite(&symbols[1]).expect("b");
+    assert_ne!(a, b);
+    let shape_defs = lowerer
+        .defs()
+        .iter()
+        .filter(|t| matches!(t, swf::Tag::DefineShape(_)))
+        .count();
+    assert_eq!(shape_defs, 1);
+}
+
+#[test]
+fn gated_symbol_shapes() {
+    let masked = symbol_with(
+        "Masked",
+        timeline_with(vec![layer_with(
+            "M",
+            flex_xfl::LayerType::Mask,
+            vec![frame_with(vec![shape_element(rect_interior())], 0, None)],
+        )]),
+    );
+    let tweened = symbol_with(
+        "Tweened",
+        timeline_with(vec![layer_with(
+            "L",
+            flex_xfl::LayerType::Normal,
+            vec![frame_with(
+                vec![shape_element(rect_interior())],
+                0,
+                Some("motion"),
+            )],
+        )]),
+    );
+    let symbols = vec![masked, tweened];
+    let mut lowerer = flex_media::Lowerer::new(&symbols);
+    assert!(lowerer.symbol_sprite(&symbols[0]).is_none());
+    assert!(lowerer.symbol_sprite(&symbols[1]).is_none());
+}

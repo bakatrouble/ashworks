@@ -309,12 +309,32 @@ pub struct ShapeInterior {
     pub edges: Vec<ShapeEdge>,
 }
 
+/// Instance color transform (`<color><Color …/></color>`): multipliers
+/// and offsets as authored (multipliers default 1.0, offsets 0).
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct InstanceColor {
+    pub red_multiplier: Option<f64>,
+    pub green_multiplier: Option<f64>,
+    pub blue_multiplier: Option<f64>,
+    pub alpha_multiplier: Option<f64>,
+    pub red_offset: Option<f64>,
+    pub green_offset: Option<f64>,
+    pub blue_offset: Option<f64>,
+    pub alpha_offset: Option<f64>,
+    pub raw_attrs: RawAttrs,
+}
+
 /// One frame element (inventory-depth: kind + refs + matrix + raw).
 #[derive(Debug, Clone, PartialEq)]
 pub struct TimelineElement {
     pub kind: ElementKind,
-    /// `libraryItemRef` for symbol instances.
+    /// `libraryItemRef` (newer exports) or `libraryItemName`
+    /// (measured in corpus exports) for symbol instances.
     pub library_item_ref: Option<String>,
+    /// Instance `name` attribute (placement name at publish).
+    pub name: Option<String>,
+    /// Instance `<color>` transform when present.
+    pub color: Option<InstanceColor>,
     /// `bitmapItemRef` for bitmap instances.
     pub bitmap_item_ref: Option<String>,
     /// `<matrix><Matrix>` when present.
