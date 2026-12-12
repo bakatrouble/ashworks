@@ -31,6 +31,10 @@ pub fn kind_of(error: &VerifyError) -> &'static str {
         VerifyError::ExceptionMisaligned { .. } => "ExceptionMisaligned",
         VerifyError::StackUnderflow { .. } => "StackUnderflow",
         VerifyError::StackOverflow { .. } => "StackOverflow",
+        VerifyError::ExceptionIndexOutOfBounds { .. } => "ExceptionIndexOutOfBounds",
+        VerifyError::MultinameKindMismatch { .. } => "MultinameKindMismatch",
+        VerifyError::ScopeUnderflow { .. } => "ScopeUnderflow",
+        VerifyError::ScopeOverflow { .. } => "ScopeOverflow",
         VerifyError::ReturnTypeMismatch { .. } => "ReturnTypeMismatch",
         VerifyError::FallsOffEnd { .. } => "FallsOffEnd",
     }

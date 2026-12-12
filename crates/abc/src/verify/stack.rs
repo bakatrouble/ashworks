@@ -1,16 +1,18 @@
-//! Stack-depth dataflow over the decoded instruction graph.
+//! Stack- and scope-depth dataflow over the decoded instruction graph.
 //!
-//! Entry depth is 0 at the first instruction. Exception targets are
-//! seeded with depth 1 (the caught exception object). Depths must agree
-//! at every join, never underflow an instruction's pops, and never exceed
-//! the body's declared `max_stack`. Unreachable instructions are skipped
-//! here (operand checks still apply to them).
+//! Entry depths are 0 (operand) and the body's `scope_depth` at the
+//! first instruction. Exception targets are seeded with operand
+//! depth 1 (the caught exception object) at the initial scope depth.
+//! Depths min-merge at joins, never underflow an instruction's pops
+//! (operand or scope), and never exceed the declared `max_stack` /
+//! `max_scope` (plus the asc header slack). Unreachable instructions
+//! are skipped here (operand checks still apply to them).
 //!
-//! Return-kind rule (checked on reachable returns): a method declared
-//! `:void` must use `returnvoid`; a method with any other declared return
-//! type must use `returnvalue`; an undeclared return type (index 0) may
-//! use either — the reference emits both shapes under index 0 and they
-//! run on the reference verifier.
+//! Return-kind rule (checked on reachable returns): a method with a
+//! declared non-void return type must use `returnvalue`; a `:void`
+//! method may use either (a returned value is coerced away — the
+//! reference codegen emits such bodies); an undeclared return type
+//! (index 0) may use either.
 
 #![allow(
     clippy::cast_possible_truncation,
@@ -19,8 +21,8 @@
 
 use std::collections::{HashMap, VecDeque};
 
+use super::checks::successors;
 use super::decode::Instr;
-use super::tables::{spec, Flow};
 use super::{MethodBody, VerifyError};
 use crate::constant_pool::{ConstantPool, Multiname};
 
@@ -170,76 +172,104 @@ fn effect(pool: &ConstantPool, ins: &Instr) -> (u32, u32) {
     (pops.saturating_add(late_extra(pool, ins)), pushes)
 }
 
-fn successors(ins: &Instr, idx: usize, by_pc: &HashMap<usize, usize>) -> Vec<usize> {
-    let fall = spec(ins.op).map_or(Flow::Fall, |s| s.flow);
-    let mut out = Vec::new();
-    let branch = |t: i64, out: &mut Vec<usize>| {
-        if let Ok(u) = usize::try_from(t) {
-            if let Some(&j) = by_pc.get(&u) {
-                out.push(j);
-            }
-        }
-    };
-    match fall {
-        Flow::Jump => {
-            if let Some(t) = ins.target {
-                branch(t, &mut out);
-            }
-        }
-        Flow::Cond => {
-            out.push(idx + 1);
-            if let Some(t) = ins.target {
-                branch(t, &mut out);
-            }
-        }
-        Flow::Switch => {
-            if let Some(sw) = &ins.switch {
-                branch(sw.default, &mut out);
-                for &t in &sw.cases {
-                    branch(t, &mut out);
-                }
-            }
-        }
-        Flow::Fall => out.push(idx + 1),
-        Flow::Return | Flow::Throw => {}
+/// Scope-stack delta: `pushscope`/`pushwith`/`newcatch` push one
+/// scope (the catch scope object `dup; pushscope` in handler code
+/// stores into a copy of it), `popscope` pops one.
+fn scope_delta(op: u8) -> i32 {
+    match op {
+        0x30 | 0x1c | 0x5a => 1,
+        0x1d => -1,
+        _ => 0,
     }
-    out
 }
 
-/// CFG reachability from the entry instruction and exception targets.
-pub(crate) fn reachable(
-    instrs: &[Instr],
+/// One instruction step: entry-limit checks, operand/scope effects,
+/// return-kind check. Returns `(out_state, peak_candidate)`.
+#[allow(
+    clippy::too_many_arguments,
+    reason = "one helper mirrors the step's dataflow inputs"
+)]
+fn step(
+    pool: &ConstantPool,
+    ins: &Instr,
     body: &MethodBody,
-    by_pc: &HashMap<usize, usize>,
-) -> Vec<bool> {
-    let mut seen = vec![false; instrs.len()];
-    let mut queue: VecDeque<usize> = VecDeque::new();
-    let mark = |i: usize, flags: &mut Vec<bool>, frontier: &mut VecDeque<usize>| {
-        if !flags[i] {
-            flags[i] = true;
-            frontier.push_back(i);
-        }
-    };
-    if !instrs.is_empty() {
-        mark(0, &mut seen, &mut queue);
+    kind: ReturnKind,
+    d: u32,
+    s: u32,
+    limit: u32,
+    scope_limit: u32,
+) -> Result<((u32, u32), u32), VerifyError> {
+    if d > limit {
+        return Err(VerifyError::StackOverflow {
+            pc: ins.pc,
+            opcode: ins.op,
+            max_stack: body.max_stack,
+        });
     }
-    for e in &body.exceptions {
-        if let Some(&i) = by_pc.get(&(e.target as usize)) {
-            mark(i, &mut seen, &mut queue);
-        }
+    if s > scope_limit {
+        return Err(VerifyError::ScopeOverflow {
+            pc: ins.pc,
+            opcode: ins.op,
+            max_scope: body.max_scope,
+            peak: s,
+        });
     }
-    while let Some(i) = queue.pop_front() {
-        for j in successors(&instrs[i], i, by_pc) {
-            if j < instrs.len() && !seen[j] {
-                seen[j] = true;
-                queue.push_back(j);
+    let (pops, pushes) = effect(pool, ins);
+    if d < pops {
+        return Err(VerifyError::StackUnderflow {
+            pc: ins.pc,
+            opcode: ins.op,
+            needed: pops,
+            have: d,
+        });
+    }
+    let out_depth = d - pops + pushes;
+    if out_depth > limit {
+        return Err(VerifyError::StackOverflow {
+            pc: ins.pc,
+            opcode: ins.op,
+            max_stack: body.max_stack,
+        });
+    }
+    let out_scope = match scope_delta(ins.op) {
+        1 => s.saturating_add(1),
+        -1 => {
+            if s <= body.scope_depth {
+                return Err(VerifyError::ScopeUnderflow {
+                    pc: ins.pc,
+                    opcode: ins.op,
+                });
             }
+            s - 1
         }
+        _ => s,
+    };
+    if out_scope > scope_limit {
+        return Err(VerifyError::ScopeOverflow {
+            pc: ins.pc,
+            opcode: ins.op,
+            max_scope: body.max_scope,
+            peak: out_scope,
+        });
     }
-    seen
+    // `returnvoid` in a declared non-void method is an error.
+    // (`returnvalue` in a `:void` method is tolerated: the reference
+    // codegen emits it and the reference verifier accepts the value,
+    // coerced away.)
+    if ins.op == 0x47 && kind == ReturnKind::Declared {
+        return Err(VerifyError::ReturnTypeMismatch {
+            pc: ins.pc,
+            opcode: ins.op,
+            declared_void: false,
+        });
+    }
+    Ok(((out_depth, out_scope), d.max(out_depth)))
 }
 
-/// Run the depth analysis. Returns the peak depth seen on reachable code.
+/// Run the depth analysis. Returns the peak operand depth seen on
+/// reachable code. Tracks scope depth alongside operand depth:
+/// entry scope is the body's declared initial depth, handlers
+/// re-enter at that depth, joins min-merge both dimensions.
 pub(crate) fn run(
     pool: &ConstantPool,
     instrs: &[Instr],
@@ -250,18 +280,22 @@ pub(crate) fn run(
     if instrs.is_empty() {
         return Err(VerifyError::FallsOffEnd { pc: 0 });
     }
-    let mut entry: Vec<Option<u32>> = vec![None; instrs.len()];
+    // `(operand_depth, scope_depth)` at each instruction entry.
+    let mut entry: Vec<Option<(u32, u32)>> = vec![None; instrs.len()];
     let mut queue: VecDeque<usize> = VecDeque::new();
-    let mark = |entry: &mut Vec<Option<u32>>, queue: &mut VecDeque<usize>, i: usize, d: u32| {
-        if entry[i].is_none() {
-            entry[i] = Some(d);
+    let mark = |state: &mut Vec<Option<(u32, u32)>>,
+                queue: &mut VecDeque<usize>,
+                i: usize,
+                d: (u32, u32)| {
+        if state[i].is_none() {
+            state[i] = Some(d);
             queue.push_back(i);
         }
     };
-    mark(&mut entry, &mut queue, 0, 0);
+    mark(&mut entry, &mut queue, 0, (0, body.scope_depth));
     for e in &body.exceptions {
         if let Some(&i) = by_pc.get(&(e.target as usize)) {
-            mark(&mut entry, &mut queue, i, 1);
+            mark(&mut entry, &mut queue, i, (1, body.scope_depth));
         }
     }
     let mut peak: u32 = 0;
@@ -269,69 +303,41 @@ pub(crate) fn run(
     // (label resets included) under the comment "off by 1"
     // (`ActionBlockEmitter` MethodBody call), and the reference verifier
     // accepts those headers. Allow one slot of slack here; the check
-    // still bounds depth by the declared header.
+    // still bounds depth by the declared header. The same slack
+    // applies to `max_scope` (asc resets its scope tracker at labels
+    // via `saveStackDepth`/`restoreStackDepth`).
     let limit = body.max_stack.saturating_add(1);
+    let scope_limit = body.max_scope.saturating_add(1);
     while let Some(i) = queue.pop_front() {
-        let Some(d) = entry[i] else {
+        let Some((d, s)) = entry[i] else {
             continue;
         };
         let ins = &instrs[i];
-        if d > limit {
-            return Err(VerifyError::StackOverflow {
-                pc: ins.pc,
-                opcode: ins.op,
-                max_stack: body.max_stack,
-            });
-        }
-        peak = peak.max(d);
-        let (pops, pushes) = effect(pool, ins);
-        if d < pops {
-            return Err(VerifyError::StackUnderflow {
-                pc: ins.pc,
-                opcode: ins.op,
-                needed: pops,
-                have: d,
-            });
-        }
-        let out_depth = d - pops + pushes;
-        if out_depth > limit {
-            return Err(VerifyError::StackOverflow {
-                pc: ins.pc,
-                opcode: ins.op,
-                max_stack: body.max_stack,
-            });
-        }
-        peak = peak.max(out_depth);
-        // `returnvoid` in a declared non-void method is an error.
-        // (`returnvalue` in a `:void` method is tolerated: the reference
-        // codegen emits it and the reference verifier accepts the value,
-        // coerced away.)
-        if ins.op == 0x47 && kind == ReturnKind::Declared {
-            return Err(VerifyError::ReturnTypeMismatch {
-                pc: ins.pc,
-                opcode: ins.op,
-                declared_void: false,
-            });
-        }
+        let (out_state, peak_here) = step(pool, ins, body, kind, d, s, limit, scope_limit)?;
+        peak = peak.max(peak_here);
+        let (out_depth, out_scope) = out_state;
         for j in successors(ins, i, by_pc) {
             if j >= instrs.len() {
                 return Err(VerifyError::FallsOffEnd { pc: ins.pc });
             }
             match entry[j] {
                 None => {
-                    entry[j] = Some(out_depth);
+                    entry[j] = Some((out_depth, out_scope));
                     queue.push_back(j);
                 }
-                Some(prev) if prev != out_depth => {
+                Some(prev) => {
                     // Reference tolerance: asc's short-circuit epilogues
                     // and loop entries reach joins with differing junk
                     // depths and run on the reference verifier, which
                     // merges to the shallower depth. Min-merge stays
-                    // conservative for underflow checks downstream.
-                    entry[j] = Some(prev.min(out_depth));
-                    queue.push_back(j);
+                    // conservative for underflow checks downstream
+                    // (operand and scope dimensions alike).
+                    let merged = (prev.0.min(out_depth), prev.1.min(out_scope));
+                    if merged != prev {
+                        entry[j] = Some(merged);
+                        queue.push_back(j);
+                    }
                 }
-                Some(_) => {}
             }
         }
     }

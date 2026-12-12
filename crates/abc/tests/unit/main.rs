@@ -24,3 +24,4 @@ mod reader;
 mod structured;
 mod stub;
 mod verify;
+mod verify_domains;
