@@ -221,28 +221,23 @@ pub(crate) fn emit_group(group: &Group, opacity: f32, cx: &mut EmitCx, out: &mut
 /// `GraphicContext` offscreen parity). Returns false (no emission)
 /// when the subtree is outside the contained slice.
 fn emit_opacity_raster(group: &Group, cx: &mut EmitCx, out: &mut SvgSwfSprite) -> bool {
-    let px = |twips: i32| -> u16 {
-        let v = (twips.max(0) + 10) / 20;
-        u16::try_from(v).unwrap_or(u16::MAX)
-    };
-    let (width, height) = (px(out.width_twips), px(out.height_twips));
-    let Some(argb) = super::raster::rasterize_opacity_group(group, width, height) else {
+    let Some(rasterized) = super::raster::rasterize_opacity_group(group) else {
         return false;
     };
-    let data = crate::zlib::zlib_compress_best(&argb);
+    let data = crate::zlib::zlib_compress_best(&rasterized.argb);
     let raster_id = cx.raster_base + out.rasters.len() as u16;
     out.rasters.push(SvgRaster {
         bytes: Vec::new(),
         is_jpeg: false,
-        width,
-        height,
+        width: rasterized.width,
+        height: rasterized.height,
         data,
     });
     let shape = crate::image::bitmap_fill_shape(
         cx.shape_id,
         raster_id,
-        u32::from(width),
-        u32::from(height),
+        u32::from(rasterized.width),
+        u32::from(rasterized.height),
         true,
         3,
     );
@@ -253,6 +248,8 @@ fn emit_opacity_raster(group: &Group, cx: &mut EmitCx, out: &mut SvgSwfSprite) -
         matrix: swf::Matrix {
             a: swf::Fixed16::from_f32(1.0),
             d: swf::Fixed16::from_f32(1.0),
+            tx: swf::Twips::new(rasterized.origin_x * 20),
+            ty: swf::Twips::new(rasterized.origin_y * 20),
             ..swf::Matrix::default()
         },
         alpha: None,
