@@ -3,6 +3,10 @@
 use asc_frontend::ast as A;
 use std::collections::HashSet;
 
+mod use_before_decl;
+
+pub(super) use use_before_decl::use_before_decl_names;
+
 /// Declared vars referenced inside any `try`/`catch`/`finally` of this
 /// function (nested function bodies excluded).
 #[allow(

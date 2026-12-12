@@ -46,7 +46,8 @@ impl super::super::Emitter<'_> {
                 }
                 if let Some(e) = &b.init {
                     fr.op1(OP_GETSCOPEOBJECT, fr.act_depth, 1);
-                    self.gen_value(fr, e)?;
+                    let expected = b.ty.clone().unwrap_or_else(|| Self::star_ty(e));
+                    self.gen_value_expected(fr, e, Some(expected))?;
                     if let Some(ty) = &b.ty {
                         self.convert_to_type(fr, ty);
                     } else {
@@ -68,7 +69,8 @@ impl super::super::Emitter<'_> {
                 fr.local_types.insert(b.name.clone(), ty.clone());
             }
             if let Some(e) = &b.init {
-                self.gen_value(fr, e)?;
+                let expected = b.ty.clone().unwrap_or_else(|| Self::star_ty(e));
+                self.gen_value_expected(fr, e, Some(expected))?;
                 if let Some(ty) = &b.ty {
                     self.convert_to_type(fr, ty);
                 } else {

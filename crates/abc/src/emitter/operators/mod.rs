@@ -41,12 +41,13 @@ impl super::Emitter<'_> {
                 fr.free_tmp(t);
                 return Ok(());
             }
-            self.gen_value(fr, value)?;
+            self.gen_value_expected(fr, value, Some(Self::star_ty(value)))?;
             let t = fr.tmp();
             fr.setlocal(t);
             fr.getlocal(t);
             self.gen_store_top(fr, target)?;
             self.gen_target_value(fr, target)?;
+            fr.free_tmp(t);
             return Ok(());
         }
         // Slot compound in value position: activation object first, raw
@@ -57,7 +58,7 @@ impl super::Emitter<'_> {
         {
             fr.op1(OP_GETSCOPEOBJECT, fr.act_depth, 1);
             Self::act_load(fr, slot);
-            self.gen_value(fr, value)?;
+            self.gen_value_expected(fr, value, Some(Self::star_ty(value)))?;
             Self::emit_assign_op(fr, op);
             fr.sd(-1);
             fr.op0(OP_DUP, 1);
@@ -73,7 +74,7 @@ impl super::Emitter<'_> {
         }
         // Compound: load, apply, store, reload.
         self.gen_target_value(fr, target)?;
-        self.gen_value(fr, value)?;
+        self.gen_value_expected(fr, value, Some(Self::star_ty(value)))?;
         Self::emit_assign_op(fr, op);
         fr.sd(-1);
         if let A::ExprKind::Ident(name) = &target.kind
@@ -86,6 +87,7 @@ impl super::Emitter<'_> {
         fr.getlocal(t);
         self.gen_store_top(fr, target)?;
         self.gen_target_value(fr, target)?;
+        fr.free_tmp(t);
         Ok(())
     }
 

@@ -171,6 +171,13 @@ pub fn build(
     for swc in &args.include_libraries {
         load_included(swc, &mut units, &mut metadata)?;
     }
+    // `-compiler.keep-as3-metadata`: user/config names union into the
+    // catalog keep list (Java `SwcLibrary.addMetadata`).
+    for name in &config.keep_as3_metadata {
+        if !metadata.contains(name) {
+            metadata.push(name.clone());
+        }
+    }
     let root_class = root_class_name(&units);
     let root_text = root_source(&root_class);
     let root_program = asc_frontend::parser::parse(&root_text)

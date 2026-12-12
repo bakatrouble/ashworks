@@ -55,6 +55,32 @@ pub(super) fn classify(cond: &A::Expr, polarity: Polarity) -> Option<FusedCmp<'_
     }
 }
 
+/// Classify a ternary condition. The reference `If` only fuses when the
+/// condition arrives as a parenthesized list node (a single paren level,
+/// optionally wrapping one boolean coercion): a bare comparison cond
+/// (`a > b ? …`) evaluates as a value instead. Verified against
+/// `-optimize=false` probes (`(a > b) ? …` fuses, `a > b ? …` and
+/// `((a > b)) ? …` do not).
+pub(super) fn classify_ternary(cond: &A::Expr, polarity: Polarity) -> Option<FusedCmp<'_>> {
+    let node = match &cond.kind {
+        A::ExprKind::Paren(items) if items.len() == 1 => &items[0],
+        _ => return None,
+    };
+    classify_bare(node, polarity)
+}
+
+fn classify_bare(node: &A::Expr, polarity: Polarity) -> Option<FusedCmp<'_>> {
+    match &node.kind {
+        A::ExprKind::Coerce { expr, .. } => classify_bare(expr, polarity),
+        A::ExprKind::Binary { op, left, right } => Some(FusedCmp {
+            op: fused_opcode(*op, polarity)?,
+            left,
+            right,
+        }),
+        _ => None,
+    }
+}
+
 /// Branch opcode for a comparison operator under `polarity` (`None` for
 /// operators the reference never fuses: `in`, logic, shifts, arithmetic).
 fn fused_opcode(op: A::BinOp, polarity: Polarity) -> Option<u8> {

@@ -108,10 +108,11 @@ impl super::Emitter<'_> {
     /// scope search on the public name.
     fn gen_ident_call(&mut self, fr: &mut Frame, name: &str, args: &[A::Expr]) -> Result<()> {
         let n = args.len() as u32;
-        if fr.filter_depth > 0
+        if (fr.filter_depth > 0 || fr.with_depth > 0)
             && let Some(mn) = self.scope_set_mn(name, false)
         {
-            // Filter predicate call: dynamic scope search + callproperty.
+            // Filter predicate / `with` body call: dynamic scope
+            // search + callproperty.
             fr.op1(OP_FINDPROPSTRICT, mn, 1);
             for a in args {
                 self.gen_value(fr, a)?;
@@ -266,7 +267,7 @@ impl super::Emitter<'_> {
                     .unwrap_or_else(|| self.prop_mn(fname, false))
             }
             A::SelectorKind::Name(fname) => self
-                .array_builtin_mn(fr, base, fname)
+                .builtin_method_mn(fr, base, fname)
                 .or_else(|| self.dynamic_prop_mn(fr, base, fname))
                 .unwrap_or_else(|| self.prop_mn(fname, false)),
             _ => self.selector_mn(selector)?,

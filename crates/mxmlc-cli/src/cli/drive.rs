@@ -81,14 +81,15 @@ pub(crate) fn run_driver(
         generated_dir: Some(generated_dir.clone()),
         ..PreLinkConfig::default()
     };
-    let asc = configured_asc_adapter(request, strict, defines.clone());
-    let mxml = MxmlAdapter::with_source_path(source_path.clone())
-        .with_keep_generated(keep_config.clone())
-        .with_debug(request.config.compiler.debug.value);
-    let css = CssAdapter::new().with_keep_generated(keep_config.clone());
-    let fxg = FxgAdapter::with_source_path(source_path.clone());
+    let (asc, mxml, css, fxg, i18n) = configured_adapters(
+        request,
+        strict,
+        &defines,
+        &source_path,
+        &keep_config,
+        &locales,
+    );
     let swc_adapter = SwcAdapter::new();
-    let i18n = I18nAdapter::with_locales(locales.clone()).with_keep_generated(keep_config.clone());
     let mut benchmark = NullBenchmark;
     let mut symbols = symbols;
 
@@ -155,24 +156,39 @@ pub(crate) fn run_driver(
     })
 }
 
-/// ASC adapter wired from resolved config: strict/defines chain, plus
-/// `-compiler.debug` (go-to) and `Embed` keep gate from
-/// `-compiler.keep-as3-metadata`.
-fn configured_asc_adapter(
+fn configured_adapters(
     request: &super::compile::CompileRequest<'_>,
     strict: bool,
-    defines: Vec<(String, String)>,
-) -> AscAdapter {
-    let mut asc = AscAdapter::new().with_strict(strict).with_defines(defines);
-    asc.debug = request.config.compiler.debug.value;
-    asc.keep_embed_metadata = request
+    defines: &[(String, String)],
+    source_path: &flex_compiler_core::SourcePath,
+    keep_config: &flex_compiler_core::PreLinkConfig,
+    locales: &[String],
+) -> (AscAdapter, MxmlAdapter, CssAdapter, FxgAdapter, I18nAdapter) {
+    let keep_embed = request
         .config
         .compiler
         .keep_as3_metadata
         .value
         .iter()
-        .any(|name| name == "Embed");
-    asc
+        .any(|n| n == "Embed");
+    let mut asc = AscAdapter::new()
+        .with_strict(strict)
+        .with_defines(defines.to_vec());
+    asc.debug = request.config.compiler.debug.value;
+    asc.keep_embed_metadata = keep_embed;
+    let mxml = MxmlAdapter::with_source_path(source_path.clone())
+        .with_keep_generated(keep_config.clone())
+        .with_debug(request.config.compiler.debug.value)
+        .with_keep_embed_metadata(keep_embed);
+    let css = CssAdapter::new()
+        .with_keep_generated(keep_config.clone())
+        .with_keep_embed_metadata(keep_embed);
+    let fxg =
+        FxgAdapter::with_source_path(source_path.clone()).with_keep_embed_metadata(keep_embed);
+    let i18n = I18nAdapter::with_locales(locales.to_vec())
+        .with_keep_generated(keep_config.clone())
+        .with_keep_embed_metadata(keep_embed);
+    (asc, mxml, css, fxg, i18n)
 }
 
 /// Map a driver failure to reference-shaped stderr (component-type split,

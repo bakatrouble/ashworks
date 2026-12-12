@@ -320,6 +320,7 @@ impl super::super::Emitter<'_> {
                 fr.getlocal(t);
                 self.gen_store_top(fr, target)?;
                 fr.getlocal(t);
+                fr.free_tmp(t);
             }
             IncrResultKind::Postfix => {
                 self.gen_target_value(fr, target)?;
@@ -333,6 +334,8 @@ impl super::super::Emitter<'_> {
                 fr.getlocal(newv);
                 self.gen_store_top(fr, target)?;
                 fr.getlocal(old);
+                fr.free_tmp(newv);
+                fr.free_tmp(old);
             }
         }
         Ok(())

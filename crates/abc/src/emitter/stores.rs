@@ -31,6 +31,7 @@ impl super::Emitter<'_> {
                     Self::store_head(fr, &shape);
                     fr.getlocal(t);
                     self.store_tail(fr, &shape);
+                    fr.free_tmp(t);
                 }
             }
             A::ExprKind::Member { base, selector } => {
@@ -47,6 +48,7 @@ impl super::Emitter<'_> {
                     self.emit_ns_value(fr, &qual);
                     fr.getlocal(t);
                     fr.op1(OP_SETPROPERTY, rtq, -3);
+                    fr.free_tmp(t);
                 } else {
                     let t = fr.tmp();
                     fr.setlocal(t);
@@ -54,6 +56,7 @@ impl super::Emitter<'_> {
                     fr.op1(OP_FINDPROPSTRICT, mn, 1);
                     fr.getlocal(t);
                     fr.op1(OP_SETPROPERTY, mn, -2);
+                    fr.free_tmp(t);
                 }
             }
             _ => return Err(err("invalid assignment target")),
@@ -82,13 +85,16 @@ impl super::Emitter<'_> {
                     Self::store_head(fr, &shape);
                     fr.getlocal(t);
                     self.store_tail(fr, &shape);
+                    fr.free_tmp(t);
                 }
                 Ok(())
             }
             A::ExprKind::Member { base, selector } => {
                 let t = fr.tmp();
                 fr.setlocal(t);
-                self.gen_member_store_with(fr, base, selector, t)
+                self.gen_member_store_with(fr, base, selector, t)?;
+                fr.free_tmp(t);
+                Ok(())
             }
             A::ExprKind::Qualified(q) => {
                 if let Some(qual) = self.bare_ns_qualifier(fr, q) {
@@ -100,6 +106,7 @@ impl super::Emitter<'_> {
                     self.emit_ns_value(fr, &qual);
                     fr.getlocal(t);
                     fr.op1(OP_SETPROPERTY, rtq, -3);
+                    fr.free_tmp(t);
                 } else {
                     let t = fr.tmp();
                     fr.setlocal(t);
@@ -107,6 +114,7 @@ impl super::Emitter<'_> {
                     fr.op1(OP_FINDPROPSTRICT, mn, 1);
                     fr.getlocal(t);
                     fr.op1(OP_SETPROPERTY, mn, -2);
+                    fr.free_tmp(t);
                 }
                 Ok(())
             }
@@ -237,12 +245,47 @@ impl super::Emitter<'_> {
         }
     }
 
+    /// Expected type for a plain-assignment target: the declared local /
+    /// activation-slot type, the `this` member type, else `*`. Carried
+    /// into a top-level ternary RHS for its branch conversions.
+    fn assign_expected_ty(&self, fr: &Frame, target: &A::Expr) -> A::TypeExpression {
+        match &target.kind {
+            A::ExprKind::Ident(name) => fr
+                .local_types
+                .get(name)
+                .cloned()
+                .or_else(|| {
+                    fr.act_slot_list
+                        .iter()
+                        .find(|s| &s.name == name)
+                        .and_then(|s| s.ty.clone())
+                })
+                .unwrap_or_else(|| Self::star_ty(target)),
+            A::ExprKind::Member { base, selector } if matches!(base.kind, A::ExprKind::This) => {
+                match &selector.kind {
+                    A::SelectorKind::Name(n) => {
+                        self.member_type(n).unwrap_or_else(|| Self::star_ty(target))
+                    }
+                    _ => Self::star_ty(target),
+                }
+            }
+            _ => Self::star_ty(target),
+        }
+    }
+
     /// Right-hand side of a plain assignment. With `keep` (value position),
     /// the raw value is duplicated into the temp first: the reference reloads
     /// that temp as the expression value, so the conversion applied for the
     /// store never reaches the value.
-    fn gen_rhs(&mut self, fr: &mut Frame, value: &A::Expr, keep: Option<u32>) -> Result<()> {
-        self.gen_value(fr, value)?;
+    fn gen_rhs(
+        &mut self,
+        fr: &mut Frame,
+        target: &A::Expr,
+        value: &A::Expr,
+        keep: Option<u32>,
+    ) -> Result<()> {
+        let expected = self.assign_expected_ty(fr, target);
+        self.gen_value_expected(fr, value, Some(expected))?;
         if let Some(t) = keep {
             fr.op0(OP_DUP, 1);
             fr.setlocal(t);
@@ -262,19 +305,32 @@ impl super::Emitter<'_> {
     ) -> Result<()> {
         match &target.kind {
             A::ExprKind::Ident(name) => {
-                if let Some(&slot) = fr.act_slot_map.get(name) {
+                if fr.is_catch_param(name) {
+                    fr.op1(OP_GETSCOPEOBJECT, fr.act_depth + 1, 1);
+                    self.gen_rhs(fr, target, value, keep)?;
+                    fr.op1(OP_SETSLOT, 1, -2);
+                } else if fr.with_depth > 0
+                    && let Some(mn) = self.scope_set_mn(name, false)
+                {
+                    // `with` body: dynamic scope store (findproperty +
+                    // setproperty on the scope-set multiname), no
+                    // static-slot conversion.
+                    fr.op1(OP_FINDPROPERTY, mn, 1);
+                    self.gen_rhs(fr, target, value, keep)?;
+                    fr.op1(OP_SETPROPERTY, mn, -2);
+                } else if let Some(&slot) = fr.act_slot_map.get(name) {
                     fr.op1(OP_GETSCOPEOBJECT, fr.act_depth, 1);
-                    self.gen_rhs(fr, value, keep)?;
+                    self.gen_rhs(fr, target, value, keep)?;
                     self.convert_local(fr, name);
                     fr.op1(OP_SETSLOT, slot, -2);
                 } else if let Some(&r) = fr.locals.get(name) {
-                    self.gen_rhs(fr, value, keep)?;
+                    self.gen_rhs(fr, target, value, keep)?;
                     self.convert_local(fr, name);
                     fr.setlocal(r);
                 } else {
                     let shape = self.bare_store_shape(name);
                     Self::store_head(fr, &shape);
-                    self.gen_rhs(fr, value, keep)?;
+                    self.gen_rhs(fr, target, value, keep)?;
                     self.store_tail(fr, &shape);
                 }
                 Ok(())
@@ -282,7 +338,7 @@ impl super::Emitter<'_> {
             A::ExprKind::Member { base, selector } => {
                 if matches!(base.kind, A::ExprKind::Super) {
                     fr.getlocal(0);
-                    self.gen_rhs(fr, value, keep)?;
+                    self.gen_rhs(fr, target, value, keep)?;
                     let mn = self.selector_mn(selector)?;
                     fr.op1(OP_SETSUPER, mn, -2);
                     return Ok(());
@@ -296,14 +352,14 @@ impl super::Emitter<'_> {
                         StoreShape::ThisSet(n.clone())
                     };
                     Self::store_head(fr, &shape);
-                    self.gen_rhs(fr, value, keep)?;
+                    self.gen_rhs(fr, target, value, keep)?;
                     self.store_tail(fr, &shape);
                     return Ok(());
                 }
                 match &selector.kind {
                     A::SelectorKind::Name(n) => {
                         self.gen_value(fr, base)?;
-                        self.gen_rhs(fr, value, keep)?;
+                        self.gen_rhs(fr, target, value, keep)?;
                         let mn = self
                             .dynamic_prop_mn(fr, base, n)
                             .unwrap_or_else(|| self.prop_mn(n, false));
@@ -312,7 +368,7 @@ impl super::Emitter<'_> {
                     A::SelectorKind::Computed(k) => {
                         self.gen_value(fr, base)?;
                         self.gen_value(fr, k)?;
-                        self.gen_rhs(fr, value, keep)?;
+                        self.gen_rhs(fr, target, value, keep)?;
                         let mn = self.late_scope_mn();
                         fr.op1(OP_SETPROPERTY, mn, -3);
                     }
@@ -324,13 +380,13 @@ impl super::Emitter<'_> {
                         {
                             self.gen_value(fr, base)?;
                             self.emit_ns_value(fr, &qual);
-                            self.gen_rhs(fr, value, keep)?;
+                            self.gen_rhs(fr, target, value, keep)?;
                             let rtq = self.rtq_name_mn(q);
                             fr.op1(OP_SETPROPERTY, rtq, -3);
                         } else {
                             // Qualified/complex shapes keep the spill path: the
                             // value is spilled to a temp, then the store reloads it.
-                            self.gen_rhs(fr, value, keep)?;
+                            self.gen_rhs(fr, target, value, keep)?;
                             let t = fr.tmp();
                             fr.setlocal(t);
                             self.gen_member_store_with(fr, base, selector, t)?;
@@ -348,7 +404,7 @@ impl super::Emitter<'_> {
                     let rtq = self.rtq_name_mn(q);
                     fr.op1(OP_FINDPROPSTRICT, rtq, 0); // pops the namespace, pushes the holder
                     self.emit_ns_value(fr, &qual);
-                    self.gen_rhs(fr, value, keep)?;
+                    self.gen_rhs(fr, target, value, keep)?;
                     fr.op1(OP_SETPROPERTY, rtq, -3);
                     Ok(())
                 } else {

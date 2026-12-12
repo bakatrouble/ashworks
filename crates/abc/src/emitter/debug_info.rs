@@ -6,8 +6,11 @@
 //! `DebugSlot` writes eagerly with the current line as its extra — so a
 //! var declaration's slot lands before the `DebugLine` flush of its init
 //! ops, and methods without a prologue flush start with their slots.
-//! MXML units map generated lines through `line_map`: unmapped lines emit
-//! no `DebugLine` (and no `DebugLocal`) but the `DebugFile` still lands.
+//! MXML units map generated lines through `line_map`: an unmapped line
+//! flush emits nothing and keeps the file-dirty flag pending, so the
+//! `DebugFile` lands together with the first mapped `DebugLine` (the
+//! script-init trailing flush is the one exception: it emits the file
+//! alone).
 
 use super::frame::Frame;
 use crate::op::{OP_DEBUG, OP_DEBUGFILE, OP_DEBUGLINE};
@@ -43,7 +46,11 @@ impl super::Emitter<'_> {
         self.dbg_set_line(fr, entry_line);
     }
 
-    /// `setPosition`: dirty only on change (and only with `-debug`).
+    /// `setPosition`: dirty only on raw-line change (and only with
+    /// `-debug`). The raw generated line is stored; mapping happens at
+    /// flush time, so an unmapped statement still advances the current
+    /// line (letting a later statement mapped to the same source line
+    /// flush its own `DebugLine`).
     pub(super) fn dbg_set_line(&self, fr: &mut Frame, line: u32) {
         if !self.debug_ops || line == 0 {
             return;
@@ -73,7 +80,26 @@ impl super::Emitter<'_> {
     }
 
     /// `flushDebugInfo`: pending `DebugFile` + `DebugLine` at this point.
+    /// An unmapped current line (MXML boilerplate) emits nothing and
+    /// keeps the file-dirty flag pending for the first mapped line.
     pub(super) fn dbg_flush(&mut self, fr: &mut Frame) {
+        if !self.debug_ops || fr.dbg.suppress || !fr.dbg.dirty || fr.dbg.line < 0 {
+            return;
+        }
+        fr.dbg.dirty = false;
+        let Some(line) = self.dbg_map_line(fr.dbg.line as u32) else {
+            return;
+        };
+        if line == 0 {
+            return;
+        }
+        self.dbg_emit_file_line(fr, line);
+    }
+
+    /// Trailing script-init flush: emits a pending `DebugFile` even when
+    /// the current line is unmapped (the reference ends `$init` with a
+    /// lone `DebugFile` for MXML units whose class line never mapped).
+    pub(super) fn dbg_flush_final(&mut self, fr: &mut Frame) {
         if !self.debug_ops || fr.dbg.suppress || !fr.dbg.dirty || fr.dbg.line < 0 {
             return;
         }
@@ -90,6 +116,17 @@ impl super::Emitter<'_> {
             fr.asm.u8(OP_DEBUGLINE);
             fr.asm.u30(line);
         }
+    }
+
+    fn dbg_emit_file_line(&mut self, fr: &mut Frame, line: u32) {
+        if fr.dbg.file_dirty {
+            fr.dbg.file_dirty = false;
+            let idx = self.debug_file_idx();
+            fr.asm.u8(OP_DEBUGFILE);
+            fr.asm.u30(idx);
+        }
+        fr.asm.u8(OP_DEBUGLINE);
+        fr.asm.u30(line);
     }
 
     /// `DebugSlot` (no flush): `0xef`, kind `DI_LOCAL`, name, slot, line.

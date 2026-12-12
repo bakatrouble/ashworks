@@ -20,6 +20,9 @@ pub struct MxmlAdapter {
     /// `-compiler.debug`: debug names/metadata and `Debug*` ops (with
     /// generated lines mapped back to MXML lines) for generated units.
     debug: bool,
+    /// `-compiler.keep-as3-metadata` names `Embed` (`BytecodeEmitter`
+    /// `keepEmbed` gate) for generated units.
+    keep_embed_metadata: bool,
 }
 
 mod parse;
@@ -45,6 +48,7 @@ impl MxmlAdapter {
             source_path: Some(source_path),
             keep_generated: None,
             debug: false,
+            keep_embed_metadata: false,
         }
     }
 
@@ -61,6 +65,13 @@ impl MxmlAdapter {
     #[must_use]
     pub fn with_debug(mut self, debug: bool) -> Self {
         self.debug = debug;
+        self
+    }
+
+    /// Set the `Embed` keep gate for generated-unit emission.
+    #[must_use]
+    pub fn with_keep_embed_metadata(mut self, keep: bool) -> Self {
+        self.keep_embed_metadata = keep;
         self
     }
 
@@ -320,7 +331,8 @@ impl SubCompiler for MxmlAdapter {
                     .debug
                     .then(|| super::gen_errors::debug_line_map(&text, &generated)),
                 mxml_document: true,
-                ..crate::abc_emit::EmitOptions::default()
+                keep_embed_metadata: self.keep_embed_metadata,
+                ..Default::default()
             },
         )
     }

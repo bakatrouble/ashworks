@@ -14,11 +14,33 @@ use crate::op::{OP_FINDPROPSTRICT, OP_GETPROPERTY, OP_GETSCOPEOBJECT, OP_GETSLOT
 use asc_frontend::ast as A;
 use std::collections::HashSet;
 
+mod defaults_needed;
+
+pub(super) use defaults_needed::act_defaults_needed;
+
 impl super::Emitter<'_> {
     /// Pre-assign activation slots (params first, then declarations in
     /// source order) and record declared types for store conversions.
-    pub(super) fn setup_act_slots(fr: &mut Frame, params: &[A::Param], body: &[A::Stmt]) {
-        let slots = super::act_slots::collect_act_slots(params, body);
+    /// With `has_arguments`, the `arguments` pseudo-parameter takes the
+    /// slot right after the real params (reference slot order).
+    pub(super) fn setup_act_slots(
+        fr: &mut Frame,
+        params: &[A::Param],
+        body: &[A::Stmt],
+        has_arguments: bool,
+    ) {
+        let mut slots = super::act_slots::collect_act_slots(params, body);
+        if has_arguments {
+            let span = params.first().map_or_else(Default::default, |p| p.span);
+            slots.insert(
+                params.len(),
+                ActSlot {
+                    name: "arguments".to_string(),
+                    ty: Some(A::TypeExpression::simple("Array", span)),
+                    is_fn: false,
+                },
+            );
+        }
         for (i, s) in slots.iter().enumerate() {
             fr.act_slot_map.insert(s.name.clone(), i as u32 + 1);
             if !s.is_fn
@@ -45,24 +67,44 @@ impl super::Emitter<'_> {
     }
 
     /// Entry defaults for activation slots needing init (bare, in-flow,
-    /// captured by a nested function, or touched by an E4X filter), in
-    /// slot order, before `constructsuper` and the parameter copy.
+    /// captured by a nested function, touched by an E4X filter, or
+    /// used before declaration), in slot order, before
+    /// `constructsuper` and the parameter copy.
     pub(super) fn emit_act_defaults(
         &mut self,
         fr: &mut Frame,
         hoisted: &[HoistedVar],
         captured: &HashSet<String>,
     ) {
-        for h in hoisted {
+        let by_name: std::collections::HashMap<&str, &HoistedVar> =
+            hoisted.iter().map(|h| (h.name.as_str(), h)).collect();
+        let nslots = fr.act_slot_list.len();
+        for i in 0..nslots {
+            let slot_name = fr.act_slot_list[i].name.clone();
+            let slot_is_fn = fr.act_slot_list[i].is_fn;
+            let Some(&slot_id) = fr.act_slot_map.get(&slot_name) else {
+                continue;
+            };
+            if slot_is_fn {
+                if captured.contains(&slot_name) {
+                    fr.op1(OP_GETSCOPEOBJECT, fr.act_depth, 1);
+                    fr.op0(crate::op::OP_PUSHNULL, 1);
+                    let mn = self.qname_public("Function");
+                    fr.op1(crate::op::OP_COERCE, mn, 0);
+                    fr.op1(OP_SETSLOT, slot_id, -2);
+                }
+                continue;
+            }
+            let Some(h) = by_name.get(slot_name.as_str()) else {
+                continue;
+            };
             let needs = !h.has_init || h.force_default || captured.contains(&h.name);
             if !needs {
                 continue;
             }
-            if let Some(&slot) = fr.act_slot_map.get(&h.name) {
-                fr.op1(OP_GETSCOPEOBJECT, fr.act_depth, 1);
-                self.push_default_value(fr, h.ty.as_ref());
-                fr.op1(OP_SETSLOT, slot, -2);
-            }
+            fr.op1(OP_GETSCOPEOBJECT, fr.act_depth, 1);
+            self.push_default_value(fr, h.ty.as_ref());
+            fr.op1(OP_SETSLOT, slot_id, -2);
         }
     }
 
@@ -157,16 +199,4 @@ impl super::Emitter<'_> {
             .and_then(|s| s.ty.as_ref())
             .is_some_and(|t| t.base == "int" && t.args.is_empty() && !t.is_star())
     }
-}
-
-/// All entry-default names for one activation frame: captured by a
-/// nested function, touched by an E4X filter, or referenced inside a
-/// `try` (exception flow can bypass the initializer assignment).
-pub(super) fn act_defaults_needed(body: &[A::Stmt], declared: &HashSet<String>) -> HashSet<String> {
-    let mut out = super::capture::captured_var_names(body, declared);
-    out.extend(super::act_defaults_scan::filter_default_names(
-        body, declared,
-    ));
-    out.extend(super::act_defaults_scan::try_default_names(body, declared));
-    out
 }

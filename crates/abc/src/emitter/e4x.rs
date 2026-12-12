@@ -51,13 +51,11 @@ impl super::Emitter<'_> {
                     fr.op1(OP_GETPROPERTY, mn, 0);
                 } else {
                     self.gen_value(fr, base)?;
-                    // Function-typed receivers resolve `apply`/`call`
-                    // in the builtin namespace (see `gen_member_call`).
-                    let mn = if (n == "apply" || n == "call") && self.receiver_is_function(fr, base)
-                    {
-                        self.builtin_qname(n)
+                    let mn = if n == "*" {
+                        self.any_name_scope_mn()
                     } else {
-                        self.dynamic_prop_mn(fr, base, n)
+                        self.builtin_method_mn(fr, base, n)
+                            .or_else(|| self.dynamic_prop_mn(fr, base, n))
                             .unwrap_or_else(|| self.prop_mn(n, false))
                     };
                     fr.op1(OP_GETPROPERTY, mn, 0);
@@ -75,6 +73,7 @@ impl super::Emitter<'_> {
             A::SelectorKind::Descendants(inner) => {
                 self.gen_value(fr, base)?;
                 let mn = match &**inner {
+                    A::SelectorKind::Name(n) if n == "*" => self.any_name_scope_mn(),
                     A::SelectorKind::Name(n) => self
                         .dynamic_prop_mn(fr, base, n)
                         .unwrap_or_else(|| self.prop_mn(n, false)),
@@ -86,7 +85,15 @@ impl super::Emitter<'_> {
                 self.gen_filter(fr, base, conds, true)?;
             }
             A::SelectorKind::ApplyType(types) => {
-                self.gen_value(fr, base)?;
+                if matches!(&base.kind, A::ExprKind::Ident(n) if n == "Vector")
+                    && !fr.locals.contains_key("Vector")
+                    && !fr.act_slot_map.contains_key("Vector")
+                {
+                    let mn = self.vector_callee_mn();
+                    Self::emit_getlex(fr, mn);
+                } else {
+                    self.gen_value(fr, base)?;
+                }
                 for t in types {
                     let mn = self.type_to_mn(t);
                     self.gen_multiname_value(fr, mn)?;
@@ -134,6 +141,7 @@ impl super::Emitter<'_> {
 
     pub(super) fn descendant_mn(&mut self, inner: &A::SelectorKind) -> Result<u32> {
         match inner {
+            A::SelectorKind::Name(n) if n == "*" => Ok(self.any_name_scope_mn()),
             A::SelectorKind::Name(n) => Ok(self.prop_mn(n, false)),
             A::SelectorKind::Qualified(q) => Ok(self.qualified_mn(q)),
             A::SelectorKind::Computed(_) => {
@@ -268,7 +276,14 @@ impl super::Emitter<'_> {
             });
             fr.op1(OP_GETPROPERTY, mn, -1);
         } else {
-            let mn = self.qualified_mn(q);
+            // Dynamic receivers (`x.b.@id` on XML) take the scope-set
+            // (attribute) multiname; static receivers keep the QName.
+            let mn = match (&q.name, q.qualifier.is_none()) {
+                (Some(name), true) if self.receiver_is_dynamic(fr, base, name) => self
+                    .scope_set_mn(name, q.is_attr)
+                    .unwrap_or_else(|| self.qualified_mn(q)),
+                _ => self.qualified_mn(q),
+            };
             self.gen_value(fr, base)?;
             fr.op1(OP_GETPROPERTY, mn, 0);
         }

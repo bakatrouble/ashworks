@@ -46,11 +46,11 @@
 )]
 
 mod act_defaults_scan;
-mod act_slots;
+pub mod act_slots;
 mod activation;
 mod assigns;
 mod calls;
-mod capture;
+pub mod capture;
 mod class_build;
 mod class_members;
 mod class_traits;

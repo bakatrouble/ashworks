@@ -99,6 +99,7 @@ impl super::Emitter<'_> {
         self.record_method(init, Some(""), None, &[], 0, false);
         self.pool.intern_empty_residue();
 
+        self.dbg_flush_final(&mut frame);
         if let Some(t) = cv_temp {
             frame.getlocal(t);
             frame.op0(OP_RETURNVALUE, -1);
@@ -108,7 +109,6 @@ impl super::Emitter<'_> {
             }
             frame.op0(OP_RETURNVOID, 0);
         }
-        self.dbg_flush(&mut frame);
         self.finish_frame(init, frame, 1)?;
         self.imports = ImportScope::default();
         Ok(())

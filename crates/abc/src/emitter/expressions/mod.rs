@@ -11,7 +11,7 @@ mod structured;
 use super::Result;
 use super::frame::Frame;
 use crate::op::{
-    OP_ASTYPE, OP_ASTYPELATE, OP_COERCE, OP_CONSTRUCTPROP, OP_CONVERT_O, OP_FINDPROPSTRICT,
+    OP_ASTYPE, OP_ASTYPELATE, OP_COERCE, OP_CONSTRUCT, OP_CONVERT_O, OP_FINDPROPSTRICT,
     OP_GETPROPERTY, OP_HASNEXT, OP_INSTANCEOF, OP_ISTYPELATE, OP_NEWARRAY, OP_NEWOBJECT, OP_POP,
     OP_PUSHFALSE, OP_PUSHNULL, OP_PUSHSTRING, OP_PUSHTRUE, OP_PUSHUNDEFINED,
 };
@@ -44,12 +44,16 @@ impl super::Emitter<'_> {
             }
             A::ExprKind::Regex { pattern, flags } => {
                 let re = self.qname_public("RegExp");
-                fr.op1(OP_FINDPROPSTRICT, re, 1);
+                Self::emit_getlex(fr, re);
                 let p = self.pool.string(pattern);
                 fr.op1(OP_PUSHSTRING, p, 1);
-                let fl = self.pool.string(flags);
-                fr.op1(OP_PUSHSTRING, fl, 1);
-                fr.op2(OP_CONSTRUCTPROP, re, 2, -2);
+                if flags.is_empty() {
+                    fr.op1(OP_CONSTRUCT, 1, -1);
+                } else {
+                    let fl = self.pool.string(flags);
+                    fr.op1(OP_PUSHSTRING, fl, 1);
+                    fr.op1(OP_CONSTRUCT, 2, -2);
+                }
             }
             A::ExprKind::Xml { parts, is_list } => self.gen_xml_value(fr, parts, *is_list)?,
             A::ExprKind::Vector { ty, items } => self.gen_vector_value(fr, ty, items)?,
@@ -128,8 +132,13 @@ impl super::Emitter<'_> {
                 self.gen_delete(fr, x)?;
             }
             A::ExprKind::Void(x) => {
-                self.gen_value(fr, x)?;
-                fr.op0(OP_POP, -1);
+                // Literal-number operands are not evaluated at all
+                // (reference `UnaryExpressionNode` VOID_TOKEN case);
+                // other operands evaluate for effect, then pop.
+                if !matches!(x.kind, A::ExprKind::Number(_)) {
+                    self.gen_value(fr, x)?;
+                    fr.op0(OP_POP, -1);
+                }
                 fr.op0(OP_PUSHUNDEFINED, 1);
             }
             A::ExprKind::As { value, ty } => {

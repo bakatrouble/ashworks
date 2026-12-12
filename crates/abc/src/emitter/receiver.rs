@@ -11,7 +11,13 @@ impl super::Emitter<'_> {
     /// with `Package("__AS3__.vec")` inserted after the always-open
     /// public namespace (the reference's `Vector` value lookup).
     pub(super) fn vector_scope_mn(&mut self) -> Option<u32> {
-        let set = self.e4x_scope_ns_set_inner(true)?;
+        let mut ids = self.scope_ns_ids()?;
+        let vec_ns = self.pool.package_ns("__AS3__.vec");
+        if !ids.contains(&vec_ns) {
+            let at = if ids.len() > 1 { 2 } else { ids.len() };
+            ids.insert(at, vec_ns);
+        }
+        let set = self.pool.ns_set(&ids);
         let n = self.pool.string("Vector");
         Some(self.pool.multiname(Multiname::Multiname {
             name: n,

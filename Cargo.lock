@@ -2030,8 +2030,6 @@ dependencies = [
 [[package]]
 name = "swf"
 version = "0.5.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "367c65633c5f7e54042493c363bd0b36391acf69334599157c3071cb9cc56174"
 dependencies = [
  "bitflags",
  "bitter",
