@@ -15,6 +15,7 @@ pub mod chains;
 pub mod context;
 pub mod digest;
 pub mod group;
+pub mod harvest;
 pub mod library;
 pub mod names;
 pub mod types;
@@ -28,8 +29,10 @@ pub use catalog::{
     is_newer_lib_version, lib_version_older_than, parse_catalog_xml, parse_catalog_xml_strict,
 };
 pub use chains::{
-    ChainsError, ancestor_chain, dotted_super, merge_superclass_maps,
-    superclass_map_from_library_swf, superclass_map_from_swc,
+    ChainsError, accessibility_map_from_library_swf, ancestor_chain,
+    class_metadata_map_from_library_swf, class_metadata_map_from_swc, dotted_super,
+    merge_superclass_maps, resource_bundle_map_from_library_swf, superclass_map_from_library_swf,
+    superclass_map_from_swc,
 };
 pub use context::{ContextError, DefHit, FileRef, Linkage, MappingConflict, SwcContext};
 pub use digest::{
@@ -37,6 +40,11 @@ pub use digest::{
     create_digest_hash_value, is_signed_rsl_url, verify_library_digest, verify_rsl_entries,
 };
 pub use group::{DefOwner, SwcGroup};
+pub use harvest::{
+    interface_set_from_library_swf, interface_set_from_swc, merge_namespace_value_maps,
+    merge_skin_part_maps, namespace_value_map_from_library_swf, namespace_value_map_from_swc,
+    skin_part_map_from_library_swf, skin_part_map_from_swc,
+};
 pub use library::{LibraryIndexError, LibrarySwfIndex};
 pub use types::{
     DEFAULT_AS3_METADATA, Digest, SwcCatalog, SwcComponent, SwcDependency, SwcFeatures,

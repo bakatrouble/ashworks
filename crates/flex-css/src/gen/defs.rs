@@ -267,6 +267,15 @@ fn render_value(value: &CssValue) -> String {
             path
         };
     }
+    // Compiler-resolved embeds (`_resolvedSource` arg present) print as
+    // the mangled embed var `StyleDef.vm` declares; unresolved embeds
+    // keep the inline `Embed(…)` expression.
+    if let CssValue::Function { name, args } = value
+        && name == "Embed"
+        && let Some(var) = embed_var_name(args)
+    {
+        return var;
+    }
     match value {
         // The reference prints colors as lowercase `0xrrggbb`, list items too.
         CssValue::Color(text) => text.to_lowercase(),
@@ -276,6 +285,34 @@ fn render_value(value: &CssValue) -> String {
         }
         other => other.to_flex_string(),
     }
+}
+
+/// Mangled embed var name for a compiler-resolved `Embed(…)` value
+/// (`_resolvedSource` arg present), else `None`.
+fn embed_var_name(args: &[String]) -> Option<String> {
+    let mut pairs: Vec<(String, String)> = Vec::new();
+    let mut positional = 0usize;
+    for arg in args {
+        if let Some((key, val)) = arg.split_once('=') {
+            pairs.push((
+                key.trim().to_string(),
+                val.trim().trim_matches('"').to_string(),
+            ));
+        } else {
+            positional += 1;
+            let key = if positional == 1 { "source" } else { "symbol" };
+            pairs.push((key.to_string(), arg.trim().trim_matches('"').to_string()));
+        }
+    }
+    let resolved = pairs
+        .iter()
+        .find(|(key, _)| key == "_resolvedSource")
+        .map(|(_, value)| value.clone())?;
+    let refs: Vec<(&str, &str)> = pairs
+        .iter()
+        .map(|(key, value)| (key.as_str(), value.as_str()))
+        .collect();
+    crate::java_hash::embed_css_var_name(&refs, &resolved)
 }
 
 fn push_prop(block: &mut DeclBlockIr, name: &str, value: &CssValue, line: u32) {

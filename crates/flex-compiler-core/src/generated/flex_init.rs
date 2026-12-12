@@ -152,13 +152,13 @@ pub fn emit_flex_init(data: &FlexInitData) -> String {
     for class in &data.accessibility {
         let _ = writeln!(out, "import {class};");
     }
-    for (class, _) in &data.remote_aliases {
-        let _ = writeln!(out, "import {class};");
-    }
     if !data.remote_aliases.is_empty() {
         out.push_str("import flash.net.registerClassAlias;\nimport flash.net.getClassByAlias;\n");
         out.push_str("import mx.managers.SystemManagerGlobals;\n");
         out.push_str("import mx.resources.ResourceManager;\n");
+    }
+    for (class, _) in &data.remote_aliases {
+        let _ = writeln!(out, "import {class};");
     }
     if !data.effect_triggers.is_empty() {
         out.push_str("import mx.effects.EffectManager;\nimport mx.core.mx_internal;\n");
@@ -226,9 +226,7 @@ pub fn emit_flex_init(data: &FlexInitData) -> String {
         out.push_str("];\n\n");
         out.push_str("       for (var i:int = 0; i < styleNames.length; i++)\n");
         out.push_str("       {\n");
-        // Cast to the concrete class: the analyzer does not walk the
-        // interface's inherited members from the SWC.
-        out.push_str("          (styleManager as StyleManagerImpl).registerInheritingStyle(styleNames[i]);\n");
+        out.push_str("          styleManager.registerInheritingStyle(styleNames[i]);\n");
         out.push_str("       }\n");
     }
     out.push_str("   }\n");

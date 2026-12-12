@@ -239,6 +239,11 @@ impl Codegen<'_> {
             if !EVENT_ATTRS.contains(&attr.name.as_str()) {
                 continue;
             }
+            // Empty handlers warn (checked in flex-compiler-core) and are
+            // not wired, matching ASC's behavior.
+            if attr.value.trim().is_empty() {
+                continue;
+            }
             let method = format!("__{id}_{}", attr.name);
             let ty = event_type(&attr.name);
             self.import(super::names::event_import(&attr.name));

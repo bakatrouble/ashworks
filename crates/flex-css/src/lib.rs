@@ -26,6 +26,7 @@
 
 pub mod check;
 pub mod r#gen;
+pub mod java_hash;
 pub mod matching;
 pub mod model;
 pub mod selector;

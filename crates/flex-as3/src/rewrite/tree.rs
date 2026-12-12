@@ -71,15 +71,17 @@ pub(crate) fn rename_binding(
         let A::Stmt::Var(var) = member else {
             continue;
         };
+        let mut member_found = false;
         for binding in &mut var.bindings {
             if binding.name == *from {
                 binding.name = to.to_string();
+                member_found = true;
                 found = true;
             } else if binding.name == *to {
                 renamed = true;
             }
         }
-        if found {
+        if member_found {
             hide_attrs(&mut var.attrs);
             // The pass-consumed markers stay off the backing field
             // (the mini wraps retain neither `Bindable` nor `Managed`

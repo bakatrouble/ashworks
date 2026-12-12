@@ -3,7 +3,7 @@
 use super::frame::{Frame, FrameKind};
 use super::{Result, StoreShape, err};
 use crate::op::{
-    OP_COERCE_A, OP_DUP, OP_FINDPROPERTY, OP_FINDPROPSTRICT, OP_GETPROPERTY, OP_GETSCOPEOBJECT,
+    OP_COERCE_A, OP_FINDPROPERTY, OP_FINDPROPSTRICT, OP_GETPROPERTY, OP_GETSCOPEOBJECT,
     OP_INITPROPERTY, OP_SETPROPERTY, OP_SETSLOT, OP_SETSUPER,
 };
 use asc_frontend::ast as A;
@@ -38,13 +38,26 @@ impl super::Emitter<'_> {
                 self.gen_member_store(fr, base, selector)?;
             }
             A::ExprKind::Qualified(q) => {
-                let t = fr.tmp();
-                fr.setlocal(t);
-                let mn = self.qualified_mn(q);
-                fr.op1(OP_FINDPROPSTRICT, mn, 1);
-                fr.getlocal(t);
-                fr.op1(OP_SETPROPERTY, mn, -2);
-                fr.free_tmp(t);
+                if let Some(qual) = self.bare_ns_qualifier(fr, q) {
+                    // Value on top: spill, holder search, namespace, reload.
+                    let t = fr.tmp();
+                    fr.setlocal(t);
+                    self.emit_ns_value(fr, &qual);
+                    let rtq = self.rtq_name_mn(q);
+                    fr.op1(OP_FINDPROPSTRICT, rtq, 0); // pops the namespace, pushes the holder
+                    self.emit_ns_value(fr, &qual);
+                    fr.getlocal(t);
+                    fr.op1(OP_SETPROPERTY, rtq, -3);
+                    fr.free_tmp(t);
+                } else {
+                    let t = fr.tmp();
+                    fr.setlocal(t);
+                    let mn = self.qualified_mn(q);
+                    fr.op1(OP_FINDPROPSTRICT, mn, 1);
+                    fr.getlocal(t);
+                    fr.op1(OP_SETPROPERTY, mn, -2);
+                    fr.free_tmp(t);
+                }
             }
             _ => return Err(err("invalid assignment target")),
         }
@@ -84,13 +97,25 @@ impl super::Emitter<'_> {
                 Ok(())
             }
             A::ExprKind::Qualified(q) => {
-                let t = fr.tmp();
-                fr.setlocal(t);
-                let mn = self.qualified_mn(q);
-                fr.op1(OP_FINDPROPSTRICT, mn, 1);
-                fr.getlocal(t);
-                fr.op1(OP_SETPROPERTY, mn, -2);
-                fr.free_tmp(t);
+                if let Some(qual) = self.bare_ns_qualifier(fr, q) {
+                    let t = fr.tmp();
+                    fr.setlocal(t);
+                    self.emit_ns_value(fr, &qual);
+                    let rtq = self.rtq_name_mn(q);
+                    fr.op1(OP_FINDPROPSTRICT, rtq, 0); // pops the namespace, pushes the holder
+                    self.emit_ns_value(fr, &qual);
+                    fr.getlocal(t);
+                    fr.op1(OP_SETPROPERTY, rtq, -3);
+                    fr.free_tmp(t);
+                } else {
+                    let t = fr.tmp();
+                    fr.setlocal(t);
+                    let mn = self.qualified_mn(q);
+                    fr.op1(OP_FINDPROPSTRICT, mn, 1);
+                    fr.getlocal(t);
+                    fr.op1(OP_SETPROPERTY, mn, -2);
+                    fr.free_tmp(t);
+                }
                 Ok(())
             }
             _ => Err(err("invalid assignment target")),
@@ -126,7 +151,9 @@ impl super::Emitter<'_> {
             fr.op1(OP_FINDPROPSTRICT, mn, 1);
             fr.op1(OP_GETPROPERTY, mn, 0);
         } else {
-            let qn = self.qname_public(name);
+            // Explicit-import resolution (`FlexVersion` loads as
+            // `QName(mx.core, FlexVersion)`, not the public fallback).
+            let qn = self.bare_global_mn(name);
             Self::emit_getlex(fr, qn);
         }
     }
@@ -221,7 +248,7 @@ impl super::Emitter<'_> {
     /// Expected type for a plain-assignment target: the declared local /
     /// activation-slot type, the `this` member type, else `*`. Carried
     /// into a top-level ternary RHS for its branch conversions.
-    fn assign_expected_ty(&self, fr: &Frame, target: &A::Expr) -> A::TypeExpression {
+    pub(super) fn assign_expected_ty(&self, fr: &Frame, target: &A::Expr) -> A::TypeExpression {
         match &target.kind {
             A::ExprKind::Ident(name) => fr
                 .local_types
@@ -244,26 +271,6 @@ impl super::Emitter<'_> {
             }
             _ => Self::star_ty(target),
         }
-    }
-
-    /// Right-hand side of a plain assignment. With `keep` (value position),
-    /// the raw value is duplicated into the temp first: the reference reloads
-    /// that temp as the expression value, so the conversion applied for the
-    /// store never reaches the value.
-    fn gen_rhs(
-        &mut self,
-        fr: &mut Frame,
-        target: &A::Expr,
-        value: &A::Expr,
-        keep: Option<u32>,
-    ) -> Result<()> {
-        let expected = self.assign_expected_ty(fr, target);
-        self.gen_value_expected(fr, value, Some(expected))?;
-        if let Some(t) = keep {
-            fr.op0(OP_DUP, 1);
-            fr.setlocal(t);
-        }
-        Ok(())
     }
 
     /// `target = value` with object-first stores (reference shapes). Without
@@ -346,16 +353,43 @@ impl super::Emitter<'_> {
                         fr.op1(OP_SETPROPERTY, mn, -3);
                     }
                     _ => {
-                        // Qualified/complex shapes keep the spill path: the
-                        // value is spilled to a temp, then the store reloads it.
-                        self.gen_rhs(fr, target, value, keep)?;
-                        let t = fr.tmp();
-                        fr.setlocal(t);
-                        self.gen_member_store_with(fr, base, selector, t)?;
-                        fr.free_tmp(t);
+                        // `base.ns::name = value`: base, namespace, value,
+                        // `RTQName` store (spilled only in value position).
+                        if let A::SelectorKind::Qualified(q) = &selector.kind
+                            && let Some(qual) = self.bare_ns_qualifier(fr, q)
+                        {
+                            self.gen_value(fr, base)?;
+                            self.emit_ns_value(fr, &qual);
+                            self.gen_rhs(fr, target, value, keep)?;
+                            let rtq = self.rtq_name_mn(q);
+                            fr.op1(OP_SETPROPERTY, rtq, -3);
+                        } else {
+                            // Qualified/complex shapes keep the spill path: the
+                            // value is spilled to a temp, then the store reloads it.
+                            self.gen_rhs(fr, target, value, keep)?;
+                            let t = fr.tmp();
+                            fr.setlocal(t);
+                            self.gen_member_store_with(fr, base, selector, t)?;
+                            fr.free_tmp(t);
+                        }
                     }
                 }
                 Ok(())
+            }
+            A::ExprKind::Qualified(q) => {
+                if let Some(qual) = self.bare_ns_qualifier(fr, q) {
+                    // `ns::name = value`: namespace, holder search,
+                    // namespace, value (dup-spilled in value position).
+                    self.emit_ns_value(fr, &qual);
+                    let rtq = self.rtq_name_mn(q);
+                    fr.op1(OP_FINDPROPSTRICT, rtq, 0); // pops the namespace, pushes the holder
+                    self.emit_ns_value(fr, &qual);
+                    self.gen_rhs(fr, target, value, keep)?;
+                    fr.op1(OP_SETPROPERTY, rtq, -3);
+                    Ok(())
+                } else {
+                    self.gen_assign_value(fr, A::AssignOp::Eq, target, value)
+                }
             }
             _ => self.gen_assign_value(fr, A::AssignOp::Eq, target, value),
         }

@@ -186,6 +186,10 @@ pub fn link_flex_movie<S: std::hash::BuildHasher>(
             class_name: dotted[slot].clone(),
         });
     }
+    // A symbol staged twice (styles `[Embed]` var plus its generated
+    // embed class) binds once in `SymbolClass`.
+    let mut seen_symbols: HashSet<(u16, String)> = HashSet::new();
+    symbols.retain(|symbol| seen_symbols.insert((symbol.id, symbol.class_name.clone())));
     let exports: Vec<FlexExport> = asset_tags
         .export_list
         .iter()
