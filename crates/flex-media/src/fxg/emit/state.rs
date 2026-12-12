@@ -17,6 +17,9 @@ pub(super) struct FxgCx {
     pub(super) order: Vec<FxgPiece>,
     pub(super) gates: Vec<FxgGate>,
     pub(super) images: Vec<(String, Vec<u8>)>,
+    /// Graphics `version="1.0"` document (Java `FXGVersion.v1_0`
+    /// branches in bitmap fill handling).
+    pub(super) file_version_v1: bool,
 }
 
 impl FxgCx {
@@ -29,6 +32,7 @@ impl FxgCx {
             order: Vec::new(),
             gates: Vec::new(),
             images: images.to_vec(),
+            file_version_v1: false,
         }
     }
 

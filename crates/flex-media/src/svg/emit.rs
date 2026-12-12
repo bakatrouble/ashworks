@@ -131,13 +131,16 @@ pub(crate) fn usvg_to_swf_matrix(t: usvg::Transform) -> swf::Matrix {
     // (`MatrixBuilder` sets `hasScale`; `nTranslateBits` floors at 1);
     // the SWF writer used here encodes identity scale and zero
     // translate the same way, so values pass through exact.
+    // Components convert with `Math.rint` (round-half-even), like
+    // Java `MatrixBuilder` — not truncation.
+    let fixed = |v: f32| swf::Fixed16::from_bits((f64::from(v) * 65536.0).round_ties_even() as i32);
     swf::Matrix {
-        a: swf::Fixed16::from_f32(t.sx),
-        b: swf::Fixed16::from_f32(t.ky),
-        c: swf::Fixed16::from_f32(t.kx),
-        d: swf::Fixed16::from_f32(t.sy),
-        tx: swf::Twips::new((t.tx * 20.0).round() as i32),
-        ty: swf::Twips::new((t.ty * 20.0).round() as i32),
+        a: fixed(t.sx),
+        b: fixed(t.ky),
+        c: fixed(t.kx),
+        d: fixed(t.sy),
+        tx: swf::Twips::new((f64::from(t.tx) * 20.0).round_ties_even() as i32),
+        ty: swf::Twips::new((f64::from(t.ty) * 20.0).round_ties_even() as i32),
     }
 }
 
@@ -180,6 +183,14 @@ pub(crate) fn swf_gradient(stops: &[usvg::Stop], opacity: f32) -> swf::Gradient 
 }
 
 pub(crate) fn emit_group(group: &Group, opacity: f32, cx: &mut EmitCx, out: &mut SvgSwfSprite) {
+    // Java parity (Batik `GraphicContext` offscreen path): a group
+    // with its own `opacity < 1` rasterizes to a bitmap-fill shape
+    // and the group alpha is dropped (no placement CXForm). Only
+    // the contained solid-fill slice in `super::raster` qualifies;
+    // everything else keeps the vector lowering below.
+    if group.opacity().get() < 1.0 && emit_opacity_raster(group, cx, out) {
+        return;
+    }
     let child_opacity = opacity * group.opacity().get();
     // `clipPath` and SVG masks both lower to SWF clip layers: the clip
     // geometry emits first (depths below), then the clipped content; each
@@ -204,6 +215,52 @@ pub(crate) fn emit_group(group: &Group, opacity: f32, cx: &mut EmitCx, out: &mut
     for node in group.children() {
         emit_node(node, child_opacity, cx, out);
     }
+}
+
+/// Rasterize an opacity group to a bitmap-fill shape (Java
+/// `GraphicContext` offscreen parity). Returns false (no emission)
+/// when the subtree is outside the contained slice.
+fn emit_opacity_raster(group: &Group, cx: &mut EmitCx, out: &mut SvgSwfSprite) -> bool {
+    let px = |twips: i32| -> u16 {
+        let v = (twips.max(0) + 10) / 20;
+        u16::try_from(v).unwrap_or(u16::MAX)
+    };
+    let (width, height) = (px(out.width_twips), px(out.height_twips));
+    let Some(argb) = super::raster::rasterize_opacity_group(group, width, height) else {
+        return false;
+    };
+    let data = crate::zlib::zlib_compress_best(&argb);
+    let raster_id = cx.raster_base + out.rasters.len() as u16;
+    out.rasters.push(SvgRaster {
+        bytes: Vec::new(),
+        is_jpeg: false,
+        width,
+        height,
+        data,
+    });
+    let shape = crate::image::bitmap_fill_shape(
+        cx.shape_id,
+        raster_id,
+        u32::from(width),
+        u32::from(height),
+        true,
+        3,
+    );
+    out.shapes.push(shape);
+    out.placements.push(SvgPlacement {
+        shape_id: cx.shape_id,
+        depth: cx.depth,
+        matrix: swf::Matrix {
+            a: swf::Fixed16::from_f32(1.0),
+            d: swf::Fixed16::from_f32(1.0),
+            ..swf::Matrix::default()
+        },
+        alpha: None,
+        clip_depth: None,
+    });
+    cx.shape_id += 1;
+    cx.depth += 1;
+    true
 }
 
 /// Emit clip geometry, then the group's content, wiring `clipDepth` on the

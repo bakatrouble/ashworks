@@ -15,6 +15,7 @@ image = { version = "0.25", default-features = false, features = ["jpeg", "png",
 usvg = { workspace = true }
 quick-xml = { workspace = true }
 tiny-skia-path = "0.12"
+tiny-skia = "0.12"
 flate2 = "1"
 zip = { workspace = true }
 
