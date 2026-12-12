@@ -228,7 +228,14 @@ impl super::Emitter<'_> {
         for (n, is_expr) in &nested {
             let region = self.region_path();
             let key = nested_key(&region, n);
-            let mi = self.emit_function(n, key.as_deref(), scope, *is_expr)?;
+            // Named function expressions capture an extra scope for the
+            // name-binding object (pushwith) at creation time.
+            let fn_scope = if *is_expr && n.name.is_some() {
+                scope + 1
+            } else {
+                scope
+            };
+            let mi = self.emit_function(n, key.as_deref(), fn_scope, *is_expr)?;
             pending.push((key, mi, false));
         }
         self.fn_depth -= 1;

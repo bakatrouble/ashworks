@@ -120,11 +120,15 @@ impl super::super::Emitter<'_> {
         fr.setlocal(obj);
         fr.op0(OP_PUSHWITH, -1);
         fr.push_scope_extra(1);
-        self.gen_stmt(fr, body)?;
+        fr.with_depth += 1;
+        let r = self.gen_stmt(fr, body);
+        fr.with_depth -= 1;
+        r?;
         fr.op0(OP_POPSCOPE, 0);
         fr.pop_scope_extra(1);
         fr.asm.u8(OP_KILL);
         fr.asm.u30(obj);
+        fr.free_tmp(obj);
         Ok(())
     }
 

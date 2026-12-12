@@ -138,6 +138,9 @@ fn cap_function(
 ) {
     let mut inner: HashSet<String> = shadow.clone();
     inner.insert(CAP_INSIDE.to_string());
+    if let Some(name) = &f.name {
+        inner.insert(name.clone());
+    }
     if let Some(body) = &f.body {
         for s in super::act_slots::collect_act_slots(&f.sig.params, body) {
             inner.insert(s.name);

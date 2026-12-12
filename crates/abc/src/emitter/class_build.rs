@@ -6,7 +6,7 @@ use super::functions::qualify_debug;
 use super::scan::scan_body_flags;
 use super::{METHOD_NEED_ACTIVATION, METHOD_NEED_ARGUMENTS, METHOD_NEED_REST, Result};
 use crate::op::{
-    OP_CONSTRUCTSUPER, OP_FINDPROPERTY, OP_INITPROPERTY, OP_POP, OP_RETURNVOID, OP_SETPROPERTY,
+    OP_CONSTRUCTSUPER, OP_FINDPROPERTY, OP_INITPROPERTY, OP_RETURNVOID, OP_SETPROPERTY,
 };
 use asc_frontend::ast as A;
 
@@ -67,9 +67,6 @@ impl super::Emitter<'_> {
                 fr.op1(OP_FINDPROPERTY, nm, 1);
                 self.gen_namespace_value(&mut fr, v.as_ref())?;
                 fr.op1(OP_SETPROPERTY, nm, -2);
-            }
-            while fr.cur_depth > 0 {
-                fr.op0(OP_POP, -1);
             }
             fr.op0(OP_RETURNVOID, 0);
             self.finish_frame(cinit, fr, 2 + ctx.chain_len)?;
@@ -237,8 +234,16 @@ impl super::Emitter<'_> {
             // Hoisted body locals precede temps; bare defaults run before
             // `constructsuper`, mirroring the reference entry sequence.
             let hoisted = super::scan::collect_hoisted_vars(&body);
+            let has_arguments = uses_arguments && !has_rest;
+            if has_arguments {
+                fr.next_local += 1;
+                if !needs_act {
+                    fr.locals
+                        .insert("arguments".to_string(), f.sig.params.len() as u32 + 1);
+                }
+            }
             if needs_act {
-                Self::setup_act_slots(&mut fr, &f.sig.params, &body);
+                Self::setup_act_slots(&mut fr, &f.sig.params, &body, has_arguments);
             } else {
                 Self::declare_hoisted(&mut fr, &hoisted);
             }
@@ -254,9 +259,11 @@ impl super::Emitter<'_> {
                 }
                 let declared_set: std::collections::HashSet<String> =
                     declared.iter().map(|(n, _, _)| n.clone()).collect();
-                let defaults_needed = super::activation::act_defaults_needed(&body, &declared_set);
+                let defaults_needed =
+                    super::activation::act_defaults_needed(&body, &declared_set, &f.sig.params);
                 self.emit_act_defaults(&mut fr, &hoisted, &defaults_needed);
-                Self::emit_act_param_copy(&mut fr, f.sig.params.len() as u32);
+                let ncopy = f.sig.params.len() as u32 + u32::from(has_arguments);
+                Self::emit_act_param_copy(&mut fr, ncopy);
                 self.dbg_param_slots(&mut fr, &f.sig.params);
             } else {
                 self.emit_hoisted_defaults(&mut fr, &hoisted);
@@ -304,9 +311,6 @@ impl super::Emitter<'_> {
                     continue;
                 }
                 self.gen_stmt(&mut fr, s)?;
-            }
-            while fr.cur_depth > 0 {
-                fr.op0(OP_POP, -1);
             }
             if let Some(close) = &f.close_span {
                 self.dbg_set_line(&mut fr, close.line);

@@ -47,12 +47,13 @@ impl super::super::Emitter<'_> {
                 fr.op0(OP_BITNOT, 0);
             }
             A::UnOp::Typeof => {
-                // `typeof` on a side-effect-free literal folds to its
-                // type-name string (`ConstantEvaluator`): `typeof 1` →
-                // `pushstring "number"`, nested `typeof typeof 1` →
-                // `"string"`. Members and calls still evaluate at runtime
-                // (a getter runs).
-                if let Some(name) = Self::typeof_literal_name(operand) {
+                // `typeof` folds to its type-name string when the
+                // operand's static type is a value type with a fixed
+                // `typeof` result (`ConstantEvaluator`): literals, and
+                // `String`/`int`/`Number`/`Boolean`-typed locals (the
+                // operand is then not evaluated at all). `uint`, class
+                // types, `*` and `null` keep the runtime `typeof`.
+                if let Some(name) = self.typeof_fold_name(fr, operand) {
                     let i = self.pool.string(name);
                     fr.op1(OP_PUSHSTRING, i, 1);
                     return Ok(());
@@ -70,20 +71,50 @@ impl super::super::Emitter<'_> {
         Ok(())
     }
 
-    /// Type name that `typeof` folds to for a side-effect-free operand:
-    /// numbers → `"number"`, strings → `"string"`, booleans →
-    /// `"boolean"`, `null` → `"object"`, and a `typeof` chain whose core
-    /// folds → `"string"`. Anything else (`None`) evaluates at runtime.
-    fn typeof_literal_name(e: &A::Expr) -> Option<&'static str> {
+    /// Type name that `typeof` folds to for an operand whose static
+    /// type fixes the result: number/string/boolean literals,
+    /// `String`/`int`/`Number`/`Boolean`-typed locals, and a `typeof`
+    /// chain whose core folds (`"string"`). Anything else (`None`)
+    /// evaluates at runtime.
+    fn typeof_fold_name(&self, fr: &Frame, e: &A::Expr) -> Option<&'static str> {
         match &e.kind {
             A::ExprKind::Number(_) => Some("number"),
             A::ExprKind::Str(_) => Some("string"),
             A::ExprKind::Bool(_) => Some("boolean"),
-            A::ExprKind::Null => Some("object"),
+            A::ExprKind::Paren(items) if items.len() == 1 => self.typeof_fold_name(fr, &items[0]),
             A::ExprKind::Unary {
                 op: A::UnOp::Typeof,
                 operand,
-            } if Self::typeof_literal_name(operand).is_some() => Some("string"),
+            } if self.typeof_fold_name(fr, operand).is_some() => Some("string"),
+            A::ExprKind::Unary {
+                op: A::UnOp::Neg,
+                operand,
+            } if matches!(operand.kind, A::ExprKind::Number(_)) => Some("number"),
+            A::ExprKind::Ident(name) => {
+                let ty = fr
+                    .local_types
+                    .get(name)
+                    .cloned()
+                    .or_else(|| {
+                        fr.act_slot_list
+                            .iter()
+                            .find(|s| &s.name == name)
+                            .and_then(|s| s.ty.clone())
+                    })
+                    .or_else(|| match self.captured_var(name) {
+                        Some((Some(t), _)) => Some(t),
+                        _ => None,
+                    })?;
+                if !ty.args.is_empty() || ty.is_star() {
+                    return None;
+                }
+                match ty.base.as_str() {
+                    "String" => Some("string"),
+                    "int" | "Number" => Some("number"),
+                    "Boolean" => Some("boolean"),
+                    _ => None,
+                }
+            }
             _ => None,
         }
     }

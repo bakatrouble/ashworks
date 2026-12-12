@@ -66,7 +66,15 @@ impl super::Emitter<'_> {
             && let A::SelectorKind::ApplyType(types) = &selector.kind
         {
             let n = args.len() as u32;
-            self.gen_value(fr, base)?;
+            if matches!(&base.kind, A::ExprKind::Ident(id) if id == "Vector")
+                && !fr.locals.contains_key("Vector")
+                && !fr.act_slot_map.contains_key("Vector")
+            {
+                let mn = self.vector_callee_mn();
+                Self::emit_getlex(fr, mn);
+            } else {
+                self.gen_value(fr, base)?;
+            }
             for t in types {
                 let mn = self.type_to_mn(t);
                 self.gen_multiname_value(fr, mn)?;
@@ -86,10 +94,11 @@ impl super::Emitter<'_> {
     /// scope search on the public name.
     fn gen_ident_call(&mut self, fr: &mut Frame, name: &str, args: &[A::Expr]) -> Result<()> {
         let n = args.len() as u32;
-        if fr.filter_depth > 0
+        if (fr.filter_depth > 0 || fr.with_depth > 0)
             && let Some(mn) = self.scope_set_mn(name, false)
         {
-            // Filter predicate call: dynamic scope search + callproperty.
+            // Filter predicate / `with` body call: dynamic scope
+            // search + callproperty.
             fr.op1(OP_FINDPROPSTRICT, mn, 1);
             for a in args {
                 self.gen_value(fr, a)?;
@@ -212,7 +221,7 @@ impl super::Emitter<'_> {
         }
         let mn = match &selector.kind {
             A::SelectorKind::Name(fname) => self
-                .array_builtin_mn(fr, base, fname)
+                .builtin_method_mn(fr, base, fname)
                 .or_else(|| self.dynamic_prop_mn(fr, base, fname))
                 .unwrap_or_else(|| self.prop_mn(fname, false)),
             _ => self.selector_mn(selector)?,
@@ -251,7 +260,15 @@ impl super::Emitter<'_> {
             A::ExprKind::Member { base, selector } => {
                 if let A::SelectorKind::ApplyType(types) = &selector.kind {
                     // `new Vector.<T>(…)`.
-                    self.gen_value(fr, base)?;
+                    if matches!(&base.kind, A::ExprKind::Ident(id) if id == "Vector")
+                        && !fr.locals.contains_key("Vector")
+                        && !fr.act_slot_map.contains_key("Vector")
+                    {
+                        let mn = self.vector_callee_mn();
+                        Self::emit_getlex(fr, mn);
+                    } else {
+                        self.gen_value(fr, base)?;
+                    }
                     for t in types {
                         let mn = self.type_to_mn(t);
                         self.gen_multiname_value(fr, mn)?;

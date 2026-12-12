@@ -122,6 +122,8 @@ impl super::super::Emitter<'_> {
         fr.asm.u30(obj);
         fr.asm.u8(OP_KILL);
         fr.asm.u30(idx);
+        fr.free_tmp(obj);
+        fr.free_tmp(idx);
         Ok(())
     }
 
