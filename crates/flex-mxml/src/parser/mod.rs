@@ -17,7 +17,6 @@ pub use checks::xml_problem;
 pub(crate) use productions::parse_application_component;
 
 use std::collections::HashSet;
-use std::fmt;
 
 use crate::dom::{Attribute, Document, Tag};
 use scan::{Lang, tokenize};
@@ -43,10 +42,15 @@ pub(crate) enum Tok {
 
 /// Parse failure. Byte offsets are not tracked (tokens are pre-collected);
 /// location info is limited to the offending element name.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum ParseError {
+    #[error("XML error: {0}")]
     Xml(String),
+    #[error("unexpected end of input")]
     UnexpectedEnd,
+    #[error(
+        "The element type '{expected}' must be terminated by the matching end-tag '</{expected}>'."
+    )]
     MismatchedEnd {
         expected: String,
         found: String,
@@ -55,44 +59,45 @@ pub enum ParseError {
         /// Xerces locator column (end-tag name start, just past `</`).
         col: u32,
     },
-    UnexpectedText {
-        context: &'static str,
-    },
+    #[error("unexpected text in {context}")]
+    UnexpectedText { context: &'static str },
+    #[error("Parse error: '{qualified}' is not allowed to follow '{parent}'.")]
     UnexpectedElement {
         qualified: String,
         /// Qualified name of the enclosing production/tag, for the
         /// reference `is not allowed to follow` message.
         parent: String,
     },
+    #[error("unsupported language element <{element}> ({production} not in spike subset)")]
     UnsupportedLanguage {
         element: String,
         production: &'static str,
     },
-    RootMustBeComponent {
-        found: String,
-    },
+    #[error("document root must be a component, found <{found}>")]
+    RootMustBeComponent { found: String },
+    #[error("The markup in the document following the root element must be well-formed.")]
     TrailingContent,
     /// `<fx:Vector>` without its required `type` attribute
     /// (`mxml.InterfaceCompiler.VectorTypeRequired`).
-    VectorTypeRequired {
-        line: u32,
-    },
+    #[error("'type' is a required attribute for the Vector tag.")]
+    VectorTypeRequired { line: u32 },
     /// `<s:State>` without its required `name` attribute
     /// (`mxml.InterfaceCompiler.StateNameRequired`).
-    StateNameRequired {
-        line: u32,
-    },
+    #[error("'name' is a required attribute for the State tag.")]
+    StateNameRequired { line: u32 },
     /// `<fx:XML>` with inline content must have exactly one root tag
     /// (`mxml.builder.XMLBuilder.OnlyOneRootTag`).
+    #[error("Only one root tag is allowed.")]
     XmlSingleRoot,
     /// `<?xml …?>` PI not at offset 0
     /// (`mxml.InterfaceCompiler.WhitespaceBeforePI`).
-    WhitespaceBeforePi {
-        line: u32,
-        col: u32,
-    },
+    #[error("Whitespace is not allowed before an XML Processing Instruction (<? ... ?>).")]
+    WhitespaceBeforePi { line: u32, col: u32 },
     /// Two different language namespaces in one document
     /// (`mxml.dom.MxmlScanner.ConflictingLanguageVersion`).
+    #[error(
+        "Only one language namespace must be specified per document. Found '{ns1}' and '{ns2}'."
+    )]
     ConflictingLanguageNamespace {
         line: u32,
         col: u32,
@@ -101,6 +106,7 @@ pub enum ParseError {
     },
     /// Second element child of an inline component: the grammar allows
     /// exactly one (`Parse error: '<x>' is not allowed to follow '</y>'.`).
+    #[error("Parse error: '<{qualified}>' is not allowed to follow '</{first}>'.")]
     InlineSecondRoot {
         line: u32,
         col: u32,
@@ -109,92 +115,17 @@ pub enum ParseError {
     },
     /// Bad `className` on `<fx:Component>`
     /// (`mxml.InterfaceCompiler.ClassNameInvalidActionScriptIdentifier`).
-    ClassNameInvalid {
-        line: u32,
-    },
+    #[error("class name must be a valid ActionScript identifier.")]
+    ClassNameInvalid { line: u32 },
     /// Repeated `className` on `<fx:Component>`
     /// (`mxml.InterfaceCompiler.ClassNameSpecifiedMoreThanOnce`).
-    ClassNameSpecifiedMoreThanOnce {
-        line: u32,
-    },
+    #[error("class name specified more than once in document.")]
+    ClassNameSpecifiedMoreThanOnce { line: u32 },
     /// `<fx:Definition>` without a `name` attribute
     /// (`mxml.analyzer.SyntaxAnalyzer.DefinitionMustHaveNameError`).
-    DefinitionNameRequired {
-        line: u32,
-    },
+    #[error("A Definition must have a name attribute.")]
+    DefinitionNameRequired { line: u32 },
 }
-
-impl fmt::Display for ParseError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            ParseError::Xml(e) => write!(f, "XML error: {e}"),
-            ParseError::UnexpectedEnd => write!(f, "unexpected end of input"),
-            ParseError::MismatchedEnd { expected, .. } => write!(
-                f,
-                "The element type '{expected}' must be terminated by the matching end-tag '</{expected}>'."
-            ),
-            ParseError::UnexpectedText { context } => {
-                write!(f, "unexpected text in {context}")
-            }
-            ParseError::UnexpectedElement { qualified, parent } => {
-                write!(
-                    f,
-                    "Parse error: '{qualified}' is not allowed to follow '{parent}'."
-                )
-            }
-            ParseError::UnsupportedLanguage {
-                element,
-                production,
-            } => write!(
-                f,
-                "unsupported language element <{element}> ({production} not in spike subset)"
-            ),
-            ParseError::RootMustBeComponent { found } => {
-                write!(f, "document root must be a component, found <{found}>")
-            }
-            ParseError::TrailingContent => {
-                write!(
-                    f,
-                    "The markup in the document following the root element must be well-formed."
-                )
-            }
-            ParseError::VectorTypeRequired { .. } => {
-                write!(f, "'type' is a required attribute for the Vector tag.")
-            }
-            ParseError::StateNameRequired { .. } => {
-                write!(f, "'name' is a required attribute for the State tag.")
-            }
-            ParseError::XmlSingleRoot => {
-                write!(f, "Only one root tag is allowed.")
-            }
-            ParseError::WhitespaceBeforePi { .. } => write!(
-                f,
-                "Whitespace is not allowed before an XML Processing Instruction (<? ... ?>)."
-            ),
-            ParseError::ConflictingLanguageNamespace { ns1, ns2, .. } => write!(
-                f,
-                "Only one language namespace must be specified per document. Found '{ns1}' and '{ns2}'."
-            ),
-            ParseError::InlineSecondRoot {
-                qualified, first, ..
-            } => write!(
-                f,
-                "Parse error: '<{qualified}>' is not allowed to follow '</{first}>'.",
-            ),
-            ParseError::ClassNameInvalid { .. } => {
-                write!(f, "class name must be a valid ActionScript identifier.")
-            }
-            ParseError::ClassNameSpecifiedMoreThanOnce { .. } => {
-                write!(f, "class name specified more than once in document.")
-            }
-            ParseError::DefinitionNameRequired { .. } => {
-                write!(f, "A Definition must have a name attribute.")
-            }
-        }
-    }
-}
-
-impl std::error::Error for ParseError {}
 
 pub(crate) struct Cursor {
     pub(crate) toks: Vec<Tok>,

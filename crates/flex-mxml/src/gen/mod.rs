@@ -37,8 +37,6 @@
 //!   `spike-mxml.md` open question 3), so every `embed_text` call site
 //!   passes `0` and records nothing.
 
-use std::fmt;
-
 use crate::dom::Document;
 use crate::parser::ParseError;
 
@@ -69,12 +67,17 @@ pub(crate) use scope::{
 };
 
 /// Codegen failure.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum GenError {
     /// Input failed to parse (tests use [`parse_and_generate`]).
+    ///
+    /// `{0}` rather than `#[error(transparent)]`: the manual impl reported
+    /// no `source()`, and that stays unchanged.
+    #[error("{0}")]
     Parse(ParseError),
     /// A language node the emitter has no `emit_*` for. `production` is
     /// the `Grammar.jj` production name, matching [`ParseError`] style.
+    #[error("unsupported codegen for <{element}> ({production} has no emitter)")]
     Unsupported {
         element: String,
         production: &'static str,
@@ -82,6 +85,7 @@ pub enum GenError {
     /// No ActionScript class is known for this tag. The real compiler
     /// resolves these through manifests + the builder/type-table phase;
     /// the spike only knows the built-in table in [`component_class`].
+    #[error("cannot resolve component type for <{qualified}>")]
     UnresolvedType { qualified: String },
     /// The root tag names a base class the compiler cannot locate.
     /// Mirrors `InterfaceCompiler.BaseClassNotFound`
@@ -92,6 +96,9 @@ pub enum GenError {
     /// qualifiedSuperClassName)`. `class_name` is the component class
     /// (from the file stem, like `DocumentInfo`), `base_class_name` the
     /// unresolved root tag's local name.
+    #[error(
+        "Unable to locate specified base class '{base_class_name}' for component class '{class_name}'."
+    )]
     BaseClassNotFound {
         class_name: String,
         base_class_name: String,
@@ -100,19 +107,25 @@ pub enum GenError {
     /// identifier. Mirrors `mxml.InterfaceCompiler.InvalidIdentifier`
     /// (`'${id}' is not a valid identifier.`): `InterfaceCompiler`
     /// `registerVariable` checks `TextParser.isValidIdentifier` first.
+    #[error("'{id}' is not a valid identifier.")]
     InvalidIdentifier { id: String, line: u32 },
     /// An `id` was declared twice. Mirrors
     /// `mxml.InterfaceCompiler.IdentifierUsedMoreThanOnce`
     /// (`identifier '${id}' used more than once.`).
+    #[error("identifier '{id}' used more than once.")]
     IdentifierUsedMoreThanOnce { id: String, line: u32 },
     /// An `id` matches the component class name. Mirrors
     /// `mxml.InterfaceCompiler.IdentifierMatchesClassName`
     /// (`'${name}': identifier and class may not have the same name.`).
+    #[error("'{name}': identifier and class may not have the same name.")]
     IdentifierMatchesClassName { name: String, line: u32 },
     /// A Flex 4 `<s:State>` with explicit children/overrides. Mirrors
     /// `mxml.builder.ComponentBuilder.InvalidOverrideDeclaration`
     /// (`State overrides may no longer be explicitly declared. The
     /// legacy states syntax has been deprecated.`).
+    #[error(
+        "State overrides may no longer be explicitly declared. The legacy states syntax has been deprecated."
+    )]
     InvalidOverrideDeclaration { line: u32 },
     /// A service (`HTTPService`, `RemoteObject`, `WebService`) outside
     /// `<Declarations>` at the document root. Mirrors
@@ -120,69 +133,31 @@ pub enum GenError {
     /// (`'${declaration}' declaration must be contained within the
     /// `<Declarations>` tag since it does not implement
     /// `'mx.core.IUIComponent'.`).
+    #[error(
+        "'{declaration}' declaration must be contained within the <Declarations> tag since it does not implement 'mx.core.IUIComponent'."
+    )]
     NestedDeclaration { declaration: String, line: u32 },
     /// Accumulated attribute/initializer validation diagnostics. The
     /// lowering collects every violation (reference reports each use
     /// site) instead of bailing on the first; the driver renders them
     /// with source excerpts.
+    #[error("{}", validation_errors_text(errors))]
     Validation { errors: Vec<model::ValidationError> },
 }
 
-impl fmt::Display for GenError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            GenError::Parse(e) => write!(f, "{e}"),
-            GenError::Unsupported {
-                element,
-                production,
-            } => write!(
-                f,
-                "unsupported codegen for <{element}> ({production} has no emitter)"
-            ),
-            GenError::UnresolvedType { qualified } => {
-                write!(f, "cannot resolve component type for <{qualified}>")
-            }
-            GenError::BaseClassNotFound {
-                class_name,
-                base_class_name,
-            } => write!(
-                f,
-                "Unable to locate specified base class '{base_class_name}' for component class '{class_name}'."
-            ),
-            GenError::InvalidIdentifier { id, .. } => {
-                write!(f, "'{id}' is not a valid identifier.")
-            }
-            GenError::IdentifierUsedMoreThanOnce { id, .. } => {
-                write!(f, "identifier '{id}' used more than once.")
-            }
-            GenError::IdentifierMatchesClassName { name, .. } => write!(
-                f,
-                "'{name}': identifier and class may not have the same name."
-            ),
-            GenError::InvalidOverrideDeclaration { .. } => write!(
-                f,
-                "State overrides may no longer be explicitly declared. The legacy states syntax has been deprecated."
-            ),
-            GenError::NestedDeclaration { declaration, .. } => write!(
-                f,
-                "'{declaration}' declaration must be contained within the <Declarations> tag since it does not implement 'mx.core.IUIComponent'."
-            ),
-            GenError::Validation { errors } => {
-                let mut first = true;
-                for error in errors {
-                    if !first {
-                        writeln!(f)?;
-                    }
-                    first = false;
-                    write!(f, "{}", error.message)?;
-                }
-                Ok(())
-            }
+/// One message per validation error, newline-separated (empty for none).
+/// The manual `Display` impl wrote the first message plain and prefixed
+/// every later one with `writeln!`.
+fn validation_errors_text(errors: &[model::ValidationError]) -> String {
+    let mut out = String::new();
+    for (index, error) in errors.iter().enumerate() {
+        if index > 0 {
+            out.push('\n');
         }
+        out.push_str(&error.message);
     }
+    out
 }
-
-impl std::error::Error for GenError {}
 
 impl From<ParseError> for GenError {
     fn from(e: ParseError) -> Self {

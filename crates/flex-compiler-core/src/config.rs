@@ -55,6 +55,9 @@ pub enum CompileError {
     },
 }
 
+// Manual impls (not thiserror): some variants carry a field named `source`
+// (the originating file path, a `String`), which thiserror always treats as
+// the implied `#[source]` error field — it cannot compile as-is.
 impl std::fmt::Display for CompileError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {

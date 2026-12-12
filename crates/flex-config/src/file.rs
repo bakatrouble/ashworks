@@ -109,15 +109,3 @@ impl std::fmt::Display for super::Source {
         }
     }
 }
-
-impl std::fmt::Display for super::ConfigError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            super::ConfigError::Io(msg) => write!(f, "configuration I/O error: {msg}"),
-            super::ConfigError::Xml(msg) => write!(f, "configuration parse error: {msg}"),
-            super::ConfigError::Bool(msg) => write!(f, "configuration value error: {msg}"),
-        }
-    }
-}
-
-impl std::error::Error for super::ConfigError {}

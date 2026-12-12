@@ -23,8 +23,11 @@
 //! where each value came from, mirroring how Java reports the source
 //! location of conflicting values (`ConfigurationBuffer`).
 
+mod error;
 mod file;
 pub mod strict;
+
+pub use error::ConfigError;
 
 use std::fmt::Write;
 
@@ -56,14 +59,6 @@ impl<T> Tracked<T> {
     pub fn new(value: T, source: Source) -> Self {
         Self { value, source }
     }
-}
-
-/// Errors for config loading / resolution.
-#[derive(Debug)]
-pub enum ConfigError {
-    Io(String),
-    Xml(String),
-    Bool(String),
 }
 
 /// Covered `compiler` section of `flex-config.xml`.

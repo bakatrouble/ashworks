@@ -101,6 +101,9 @@ impl CompatError {
     }
 }
 
+// Manual impls (not thiserror): the struct field is named `source` (the
+// config layer, a `String`), which thiserror always treats as the implied
+// `#[source]` error field — it cannot compile as-is.
 impl std::fmt::Display for CompatError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(f, "{}", self.to_reference_line())
