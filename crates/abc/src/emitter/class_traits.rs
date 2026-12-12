@@ -2,7 +2,7 @@
 
 use super::TraitRec;
 use super::classes::{BuiltMember, OrderedTrait, SplitMembers};
-use super::decls::method_trait_flags;
+use super::decls::{method_trait_flags, ns_def_default};
 use super::metadata::span_offset;
 use super::{TRAIT_CLASS, TRAIT_CONST, TRAIT_GETTER, TRAIT_METHOD, TRAIT_SETTER, TRAIT_SLOT};
 use asc_frontend::ast as A;
@@ -53,21 +53,33 @@ impl super::Emitter<'_> {
                     cslot += 1;
                 }
                 OrderedTrait::StaticNs(i) => {
-                    let (attrs, n, _) = &split.static_nss[*i];
-                    let mns = self.member_ns_of(attrs, pkg_uri, &c.name, private_ns);
-                    let nm = self.pool.qname(mns, n);
-                    let ty = self.qname_public("Namespace");
-                    ctraits.push(TraitRec {
-                        name_idx: nm,
-                        kind: TRAIT_SLOT,
-                        method_flags: 0,
-                        data1: cslot,
-                        data2: ty,
-                        vindex: 0,
-                        vkind: 0,
-                        // Namespace definitions carry no trait metadata.
-                        metadata: None,
-                    });
+                    let (attrs, n, v) = &split.static_nss[*i];
+                    if let Some(tr) = self.ns_def_ctrait(
+                        attrs,
+                        n,
+                        v.as_ref(),
+                        pkg_uri,
+                        &c.name,
+                        private_ns,
+                        cslot,
+                    ) {
+                        ctraits.push(tr);
+                    } else {
+                        let mns = self.member_ns_of(attrs, pkg_uri, &c.name, private_ns);
+                        let nm = self.pool.qname(mns, n);
+                        let ty = self.qname_public("Namespace");
+                        ctraits.push(TraitRec {
+                            name_idx: nm,
+                            kind: TRAIT_SLOT,
+                            method_flags: 0,
+                            data1: cslot,
+                            data2: ty,
+                            vindex: 0,
+                            vkind: 0,
+                            // Namespace definitions carry no trait metadata.
+                            metadata: None,
+                        });
+                    }
                     cslot += 1;
                 }
                 OrderedTrait::Member(member_idx) => {
@@ -81,7 +93,22 @@ impl super::Emitter<'_> {
                         ctraits.push(tr);
                     }
                 }
-                OrderedTrait::InstVar(_) | OrderedTrait::InstNs(_) => {}
+                OrderedTrait::InstNs(i) => {
+                    let (attrs, n, v) = &split.inst_nss[*i];
+                    if let Some(tr) = self.ns_def_ctrait(
+                        attrs,
+                        n,
+                        v.as_ref(),
+                        pkg_uri,
+                        &c.name,
+                        private_ns,
+                        cslot,
+                    ) {
+                        ctraits.push(tr);
+                        cslot += 1;
+                    }
+                }
+                OrderedTrait::InstVar(_) => {}
             }
         }
         ctraits
@@ -201,20 +228,24 @@ impl super::Emitter<'_> {
                     });
                 }
                 OrderedTrait::InstNs(i) => {
-                    let (attrs, n, _) = &split.inst_nss[*i];
-                    let mns = self.member_ns_of(attrs, pkg_uri, &c.name, private_ns);
-                    let nm = self.pool.qname(mns, n);
-                    let ty = self.qname_public("Namespace");
-                    itraits.push(TraitRec {
-                        name_idx: nm,
-                        kind: TRAIT_SLOT,
-                        method_flags: 0,
-                        data1: 0,
-                        data2: ty,
-                        vindex: 0,
-                        vkind: 0,
-                        metadata: None,
-                    });
+                    let (attrs, n, v) = &split.inst_nss[*i];
+                    // Const-shaped definitions ride the ctraits phase;
+                    // only non-literal initializers keep the slot trait.
+                    if ns_def_default(attrs, pkg_uri, &c.name, n, v.as_ref()).is_none() {
+                        let mns = self.member_ns_of(attrs, pkg_uri, &c.name, private_ns);
+                        let nm = self.pool.qname(mns, n);
+                        let ty = self.qname_public("Namespace");
+                        itraits.push(TraitRec {
+                            name_idx: nm,
+                            kind: TRAIT_SLOT,
+                            method_flags: 0,
+                            data1: 0,
+                            data2: ty,
+                            vindex: 0,
+                            vkind: 0,
+                            metadata: None,
+                        });
+                    }
                 }
                 OrderedTrait::Member(member_idx) => {
                     if let Some(b) = built.iter().find(|b| b.member_idx() == *member_idx)

@@ -1,6 +1,7 @@
 //! Class body builds: `cinit`, member methods, explicit and implicit `iinit`.
 
 use super::classes::{BuiltMember, ClassCtx, ClassMember, SplitMembers};
+use super::decls::ns_def_default;
 use super::frame::Frame;
 use super::functions::qualify_debug;
 use super::scan::scan_body_flags;
@@ -62,11 +63,15 @@ impl super::Emitter<'_> {
                 }
             }
             for (attrs, n, v) in &split.static_nss {
-                let mns = self.member_ns_of(attrs, pkg_uri, class, ctx.private_ns);
-                let nm = self.pool.qname(mns, n);
-                fr.op1(OP_FINDPROPERTY, nm, 1);
-                self.gen_namespace_value(&mut fr, v.as_ref())?;
-                fr.op1(OP_SETPROPERTY, nm, -2);
+                // Const-shaped definitions carry their namespace as a
+                // trait default; only non-literal initializers emit here.
+                if ns_def_default(attrs, pkg_uri, class, n, v.as_ref()).is_none() {
+                    let mns = self.member_ns_of(attrs, pkg_uri, class, ctx.private_ns);
+                    let nm = self.pool.qname(mns, n);
+                    fr.op1(OP_FINDPROPERTY, nm, 1);
+                    self.gen_namespace_value(&mut fr, v.as_ref())?;
+                    fr.op1(OP_SETPROPERTY, nm, -2);
+                }
             }
             fr.op0(OP_RETURNVOID, 0);
             self.finish_frame(cinit, fr, 2 + ctx.chain_len)?;
@@ -177,11 +182,13 @@ impl super::Emitter<'_> {
                     }
                 }
                 for (attrs, n, v) in inst_nss {
-                    let mns = self.member_ns_of(attrs, pkg_uri, class, ctx.private_ns);
-                    let nm = self.pool.qname(mns, n);
-                    fr.getlocal(0);
-                    self.gen_namespace_value(&mut fr, v.as_ref())?;
-                    fr.op1(OP_INITPROPERTY, nm, -2);
+                    if ns_def_default(attrs, pkg_uri, class, n, v.as_ref()).is_none() {
+                        let mns = self.member_ns_of(attrs, pkg_uri, class, ctx.private_ns);
+                        let nm = self.pool.qname(mns, n);
+                        fr.getlocal(0);
+                        self.gen_namespace_value(&mut fr, v.as_ref())?;
+                        fr.op1(OP_INITPROPERTY, nm, -2);
+                    }
                 }
                 fr.getlocal(0);
                 fr.op1(OP_CONSTRUCTSUPER, 0, -1);
@@ -318,11 +325,13 @@ impl super::Emitter<'_> {
                 }
             }
             for (attrs, n, v) in inst_nss {
-                let mns = self.member_ns_of(attrs, pkg_uri, class, private_ns);
-                let nm = self.pool.qname(mns, n);
-                fr.getlocal(0);
-                self.gen_namespace_value(&mut fr, v.as_ref())?;
-                fr.op1(OP_INITPROPERTY, nm, -2);
+                if ns_def_default(attrs, pkg_uri, class, n, v.as_ref()).is_none() {
+                    let mns = self.member_ns_of(attrs, pkg_uri, class, private_ns);
+                    let nm = self.pool.qname(mns, n);
+                    fr.getlocal(0);
+                    self.gen_namespace_value(&mut fr, v.as_ref())?;
+                    fr.op1(OP_INITPROPERTY, nm, -2);
+                }
             }
             // Field initializers precede the implicit super call (reference
             // `doCtorSetup` order); an explicit `super()` in the body stays
