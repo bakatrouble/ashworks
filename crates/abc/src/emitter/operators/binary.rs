@@ -18,13 +18,14 @@ impl super::super::Emitter<'_> {
     /// literals always convert (`a && b` with `a:Boolean` still emits
     /// `getlocal; convert_b`).
     fn is_bool_yielding(e: &A::Expr) -> bool {
-        matches!(
-            &e.kind,
+        match &e.kind {
+            A::ExprKind::Paren(items) if items.len() == 1 => Self::is_bool_yielding(&items[0]),
             A::ExprKind::Binary {
                 op: A::BinOp::And | A::BinOp::Or,
                 ..
-            }
-        )
+            } => true,
+            _ => false,
+        }
     }
 
     pub(in crate::emitter) fn gen_binary(
@@ -71,8 +72,8 @@ impl super::super::Emitter<'_> {
             }
             _ => {}
         }
-        self.gen_value(fr, left)?;
-        self.gen_value(fr, right)?;
+        self.gen_value_expected(fr, left, Some(Self::star_ty(left)))?;
+        self.gen_value_expected(fr, right, Some(Self::star_ty(right)))?;
         let code = match op {
             A::BinOp::BitOr => OP_BITOR,
             A::BinOp::BitXor => OP_BITXOR,

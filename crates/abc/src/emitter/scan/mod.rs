@@ -2,6 +2,10 @@
 
 use asc_frontend::ast as A;
 
+mod hoisted;
+
+pub(super) use hoisted::{HoistedVar, collect_hoisted_vars};
+
 /// Scan a body for the activation triggers: any nested function, any
 /// `arguments` use outside nested functions, and any `with`/`try` use
 /// (the reference sets `NEED_ACTIVATION` exactly when `fexprs > 0`,
@@ -165,7 +169,7 @@ impl FlagScan {
                 }
             }
             A::ExprKind::Member { base, selector } => {
-                self.expr(base, depth + 1);
+                self.expr(base, depth);
                 self.selector_exprs(selector, depth);
             }
             A::ExprKind::Qualified(q) => {
@@ -177,7 +181,7 @@ impl FlagScan {
                 }
             }
             A::ExprKind::Call { callee, args } | A::ExprKind::New { callee, args } => {
-                self.expr(callee, depth + 1);
+                self.expr(callee, depth);
                 for a in args {
                     self.expr(a, depth);
                 }
@@ -264,108 +268,4 @@ impl FlagScan {
             _ => {}
         }
     }
-}
-
-/// One function-scoped `var` slot: name, declared type, whether it has an
-/// initializer. AS3 `var` is function-scoped (hoisted), so the reference
-/// assigns every slot up front and emits defaults for bare bindings at
-/// method entry, before any statement (including `constructsuper`).
-/// `for`-initializer bindings always take the top default as well (their
-/// initializer runs again as an assignment at loop entry).
-pub(super) struct HoistedVar {
-    pub(super) name: String,
-    pub(super) ty: Option<A::TypeExpression>,
-    pub(super) has_init: bool,
-    pub(super) force_default: bool,
-}
-
-/// Collect function-scoped `var` slots in source order (first declaration
-/// wins): `var` statements, `for` initializers and `for-in` bindings.
-/// Nested function/class/interface bodies belong to their own functions
-/// and are excluded.
-pub(super) fn collect_hoisted_vars(stmts: &[A::Stmt]) -> Vec<HoistedVar> {
-    fn push_bindings(out: &mut Vec<HoistedVar>, bindings: &[A::VarBinding], force_default: bool) {
-        for b in bindings {
-            if let Some(h) = out.iter_mut().find(|h| h.name == b.name) {
-                // A re-declaration of the same slot (`var d = 1; var d = 2;`,
-                // or a repeated `for` initializer) forces the entry default
-                // too: the reference re-marks the slot as needing init.
-                h.force_default = true;
-                continue;
-            }
-            out.push(HoistedVar {
-                name: b.name.clone(),
-                ty: b.ty.clone(),
-                has_init: b.init.is_some(),
-                force_default,
-            });
-        }
-    }
-    /// `in_flow` tracks definitions inside control flow (loops, `if`,
-    /// `try`, `switch`, `with`, labels): the reference flags those slots
-    /// for method-entry defaults (`node.block != null`, so the types match
-    /// at backwards branches). Bare blocks are transparent (they create no
-    /// flow joins); function top level and its bare blocks stay lazy.
-    fn walk(out: &mut Vec<HoistedVar>, s: &A::Stmt, in_flow: bool) {
-        match s {
-            A::Stmt::Block(ss) => {
-                for x in ss {
-                    walk(out, x, in_flow);
-                }
-            }
-            A::Stmt::Var(v) => push_bindings(out, &v.bindings, in_flow),
-            A::Stmt::If {
-                then_branch,
-                else_branch,
-                ..
-            } => {
-                walk(out, then_branch, true);
-                if let Some(e) = else_branch {
-                    walk(out, e, true);
-                }
-            }
-            A::Stmt::While { body, .. }
-            | A::Stmt::DoWhile { body, .. }
-            | A::Stmt::Labeled { body, .. }
-            | A::Stmt::With { body, .. } => walk(out, body, true),
-            A::Stmt::For { init, body, .. } => {
-                if let Some(A::ForInit::Var(v)) = init {
-                    push_bindings(out, &v.bindings, in_flow);
-                }
-                walk(out, body, true);
-            }
-            A::Stmt::ForIn { binding, body, .. } => {
-                if let A::ForInBinding::Var(v) = binding {
-                    push_bindings(out, &v.bindings, in_flow);
-                }
-                walk(out, body, true);
-            }
-            A::Stmt::Switch { cases, .. } => {
-                for c in cases {
-                    for x in &c.body {
-                        walk(out, x, true);
-                    }
-                }
-            }
-            A::Stmt::Try {
-                body,
-                catches,
-                finally,
-            } => {
-                walk(out, body, true);
-                for c in catches {
-                    walk(out, &c.body, true);
-                }
-                if let Some(f) = finally {
-                    walk(out, f, true);
-                }
-            }
-            _ => {}
-        }
-    }
-    let mut out: Vec<HoistedVar> = Vec::new();
-    for s in stmts {
-        walk(&mut out, s, false);
-    }
-    out
 }

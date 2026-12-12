@@ -7,7 +7,7 @@ use super::{
     METHOD_NEED_REST, Result,
 };
 use crate::op::{
-    OP_DUP, OP_NEWACTIVATION, OP_POP, OP_PUSHSCOPE, OP_PUSHUNDEFINED, OP_RETURNVALUE, OP_RETURNVOID,
+    OP_DUP, OP_NEWACTIVATION, OP_PUSHSCOPE, OP_PUSHUNDEFINED, OP_RETURNVALUE, OP_RETURNVOID,
 };
 use asc_frontend::ast as A;
 
@@ -17,6 +17,11 @@ impl super::Emitter<'_> {
     /// then record the signature. Mirrors the `StartMethod` … body …
     /// `FinishMethod` order (pool: body multinames precede
     /// signature/debug strings).
+    #[allow(
+        clippy::too_many_lines,
+        clippy::cognitive_complexity,
+        reason = "single-pass body emission mirroring the reference StartMethod/FinishMethod order"
+    )]
     pub(super) fn emit_function(
         &mut self,
         f: &A::FunctionDef,
@@ -96,8 +101,20 @@ impl super::Emitter<'_> {
         // mirroring the reference `StoreDefaultValue` pass.
         let hoisted = super::scan::collect_hoisted_vars(&body);
         let slot_mode = needs_activation;
+        // A direct `arguments` use (without `...rest`, where the rest
+        // register already is the arguments array) reserves the
+        // register after the params — and, in activation mode, the
+        // pseudo-param slot after the param slots.
+        let has_arguments = uses_arguments && !has_rest;
+        if has_arguments {
+            fr.next_local += 1;
+            if !slot_mode {
+                fr.locals
+                    .insert("arguments".to_string(), f.sig.params.len() as u32 + 1);
+            }
+        }
         if slot_mode {
-            Self::setup_act_slots(&mut fr, &f.sig.params, &body);
+            Self::setup_act_slots(&mut fr, &f.sig.params, &body, has_arguments);
         } else {
             Self::declare_hoisted(&mut fr, &hoisted);
         }
@@ -111,7 +128,15 @@ impl super::Emitter<'_> {
         }
         self.fn_debug_entry(&mut fr, f, push_this, needs_activation);
         Self::prologue(&mut fr, push_this);
-        self.fn_entry_defaults(&mut fr, f, &body, &hoisted, &declared, anon_id);
+        self.fn_entry_defaults(
+            &mut fr,
+            f,
+            &body,
+            &hoisted,
+            &declared,
+            anon_id,
+            has_arguments,
+        );
         self.dbg_list_slots(&mut fr, &body);
         self.gen_hoisted_fn_decls(&mut fr, &body)?;
         for s in &body {
@@ -175,9 +200,9 @@ impl super::Emitter<'_> {
     }
 
     pub(super) fn epilogue(fr: &mut Frame) {
-        while fr.cur_depth > 0 {
-            fr.op0(OP_POP, -1);
-        }
+        // No balancing pops: the tracker depth at a body end can carry
+        // reference-accounting phantoms (e.g. one per `finally`), but
+        // the semantic stack is empty and the reference emits none.
         if fr.is_void {
             fr.op0(OP_RETURNVOID, 0);
         } else {
@@ -276,6 +301,7 @@ impl super::Emitter<'_> {
         hoisted: &[super::scan::HoistedVar],
         declared: &[(String, Option<A::TypeExpression>, bool)],
         anon_id: Option<u32>,
+        has_arguments: bool,
     ) {
         if fr.needs_activation {
             if self.debug {
@@ -288,9 +314,11 @@ impl super::Emitter<'_> {
             }
             let declared_set: std::collections::HashSet<String> =
                 declared.iter().map(|(n, _, _)| n.clone()).collect();
-            let defaults_needed = super::activation::act_defaults_needed(body, &declared_set);
+            let defaults_needed =
+                super::activation::act_defaults_needed(body, &declared_set, &f.sig.params);
             self.emit_act_defaults(fr, hoisted, &defaults_needed);
-            Self::emit_act_param_copy(fr, f.sig.params.len() as u32);
+            let ncopy = f.sig.params.len() as u32 + u32::from(has_arguments);
+            Self::emit_act_param_copy(fr, ncopy);
             self.dbg_param_slots(fr, &f.sig.params);
         } else {
             if hoisted.iter().any(|h| !h.has_init || h.force_default) {

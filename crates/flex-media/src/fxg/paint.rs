@@ -219,7 +219,9 @@ impl SegLower<'_> {
 
     fn lower_move(&mut self, x: f32, y: f32) {
         self.touch(x, y);
-        let (fill_1, line) = match (&self.paint.fill, self.paint.line_styles.is_empty()) {
+        // Java `ShapeWithStyleBuilder` selects the paint through the
+        // fill-style-0 slot (`setCurrentFillStyle0`), never style 1.
+        let (fill_0, line) = match (&self.paint.fill, self.paint.line_styles.is_empty()) {
             (Some(_), _) if !self.filled_first => (Some(1), None),
             (None, false) => (None, Some(1)),
             _ => (None, None),
@@ -228,8 +230,8 @@ impl SegLower<'_> {
         self.records.push(swf::ShapeRecord::StyleChange(Box::new(
             swf::StyleChangeData {
                 move_to: Some(self.map(x, y)),
-                fill_style_0: None,
-                fill_style_1: fill_1,
+                fill_style_0: fill_0,
+                fill_style_1: None,
                 line_style: line,
                 new_styles: None,
             },
@@ -306,7 +308,7 @@ impl SegLower<'_> {
             y_max: swf::Twips::new(y1),
         };
         // Style arrays belong to the `ShapeWithStyle` header; the first
-        // `StyleChange` only selects them (`fill_style_1 = 1`), it never
+        // `StyleChange` only selects them (`fill_style_0 = 1`), it never
         // redeclares them.
         swf::Shape {
             version: 4,

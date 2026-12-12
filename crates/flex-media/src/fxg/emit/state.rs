@@ -72,7 +72,7 @@ impl FxgCx {
         self.bitmaps.push(FxgBitmap {
             width: asset.width,
             height: asset.height,
-            argb: asset.argb,
+            data: crate::zlib::zlib_compress_best(&asset.argb),
         });
         self.order.push(FxgPiece::Bitmap(index));
         u16::try_from(index).map_err(|_| ())

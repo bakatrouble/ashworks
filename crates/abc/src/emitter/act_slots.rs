@@ -5,10 +5,14 @@ use asc_frontend::ast as A;
 use std::collections::HashSet;
 
 /// Activation slots of one function: parameters in order, then every
-/// `var`/for/for-in binding and named nested function declaration in
-/// source order (first declaration wins; nested bodies excluded).
+/// `var`/for/for-in binding and named nested function declaration
+/// (first declaration wins; nested bodies excluded). Allocation order
+/// mirrors the reference: top-level bindings of the body first (the
+/// preprocessing pass), then bindings nested inside blocks in
+/// encounter order.
 #[allow(
     clippy::too_many_lines,
+    clippy::match_same_arms,
     reason = "exhaustive declaration walk mirroring the reference slot allocation"
 )]
 pub(super) fn collect_act_slots(params: &[A::Param], body: &[A::Stmt]) -> Vec<ActSlot> {
@@ -17,22 +21,27 @@ pub(super) fn collect_act_slots(params: &[A::Param], body: &[A::Stmt]) -> Vec<Ac
             out.push(s);
         }
     }
+    fn push_bindings(
+        out: &mut Vec<ActSlot>,
+        seen: &mut HashSet<String>,
+        bindings: &[A::VarBinding],
+    ) {
+        for b in bindings {
+            push(
+                out,
+                seen,
+                ActSlot {
+                    name: b.name.clone(),
+                    ty: b.ty.clone(),
+                    is_fn: false,
+                },
+            );
+        }
+    }
     fn walk(stmts: &[A::Stmt], out: &mut Vec<ActSlot>, seen: &mut HashSet<String>) {
         for s in stmts {
             match s {
-                A::Stmt::Var(v) => {
-                    for b in &v.bindings {
-                        push(
-                            out,
-                            seen,
-                            ActSlot {
-                                name: b.name.clone(),
-                                ty: b.ty.clone(),
-                                is_fn: false,
-                            },
-                        );
-                    }
-                }
+                A::Stmt::Var(v) => push_bindings(out, seen, &v.bindings),
                 A::Stmt::Function(f) => {
                     if let Some(n) = &f.name {
                         push(
@@ -128,6 +137,36 @@ pub(super) fn collect_act_slots(params: &[A::Param], body: &[A::Stmt]) -> Vec<Ac
             },
         );
     }
+    // Phase 1: bindings of the body's top-level statement list only
+    // (vars, fn decls, for/for-in headers) in source order.
+    for s in body {
+        match s {
+            A::Stmt::Var(v) => push_bindings(&mut out, &mut seen, &v.bindings),
+            A::Stmt::Function(f) => {
+                if let Some(n) = &f.name {
+                    push(
+                        &mut out,
+                        &mut seen,
+                        ActSlot {
+                            name: n.clone(),
+                            ty: None,
+                            is_fn: true,
+                        },
+                    );
+                }
+            }
+            A::Stmt::For {
+                init: Some(A::ForInit::Var(v)),
+                ..
+            } => push_bindings(&mut out, &mut seen, &v.bindings),
+            A::Stmt::ForIn {
+                binding: A::ForInBinding::Var(v),
+                ..
+            } => push_bindings(&mut out, &mut seen, &v.bindings),
+            _ => {}
+        }
+    }
+    // Phase 2: everything nested inside blocks, in encounter order.
     walk(body, &mut out, &mut seen);
     out
 }

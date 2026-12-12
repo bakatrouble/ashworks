@@ -7,7 +7,7 @@ use super::namespaces::qualify_pkg;
 use super::{ImportScope, Result, ScriptRec, TRAIT_CLASS, TRAIT_FUNCTION, TraitRec, split_dotted};
 use crate::constant_pool::Multiname;
 use crate::op::{
-    OP_FINDPROPSTRICT, OP_GETPROPERTY, OP_GETSCOPEOBJECT, OP_INITPROPERTY, OP_NEWCLASS, OP_POP,
+    OP_FINDPROPSTRICT, OP_GETPROPERTY, OP_GETSCOPEOBJECT, OP_INITPROPERTY, OP_NEWCLASS,
     OP_POPSCOPE, OP_PUSHNULL, OP_PUSHSCOPE, OP_RETURNVOID,
 };
 use asc_frontend::ast as A;
@@ -73,10 +73,7 @@ impl super::Emitter<'_> {
         self.record_method(init, Some(""), None, &[], 0, false);
         self.pool.intern_empty_residue();
 
-        while frame.cur_depth > 0 {
-            frame.op0(OP_POP, -1);
-        }
-        self.dbg_flush(&mut frame);
+        self.dbg_flush_final(&mut frame);
         frame.op0(OP_RETURNVOID, 0);
         self.finish_frame(init, frame, 1)?;
         self.imports = ImportScope::default();
