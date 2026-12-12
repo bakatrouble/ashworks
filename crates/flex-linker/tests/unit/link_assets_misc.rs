@@ -162,6 +162,7 @@ fn mixed_assets_share_one_symbolclass() {
                 define_font3: true,
                 define_font4_passthrough: false,
                 alias: None,
+                declared_style: None,
             },
             roboto,
         ),

@@ -148,6 +148,47 @@ fn font_flags_map_to_cff_passthrough() {
 }
 
 #[test]
+fn font_declared_style_parses_weight_and_style_params() {
+    // `FontTranscoder.getFontStyle` parity: the pair is present when
+    // either param appears; numeric weights >= 700 count as bold.
+    let dir = scratch("font-style");
+    let source = write_file(&dir, "f.ttf", b"fake-font-bytes");
+    let styled = |class: &str, args: &[(&str, &str)]| {
+        let assets =
+            collect_embed_assets(&dir, std::slice::from_ref(&spec(class, args, &[&source])))
+                .unwrap();
+        match &assets[0].kind {
+            AssetKind::Font { declared_style, .. } => *declared_style,
+            other => panic!("unexpected font kind: {other:?}"),
+        }
+    };
+    assert_eq!(
+        styled(
+            "Main_S1",
+            &[
+                ("fontName", "Styled"),
+                ("fontWeight", "bold"),
+                ("fontStyle", "italic"),
+            ],
+        ),
+        Some((true, true))
+    );
+    assert_eq!(
+        styled("Main_S2", &[("fontWeight", "700")]),
+        Some((true, false))
+    );
+    assert_eq!(
+        styled("Main_S3", &[("fontStyle", "oblique")]),
+        Some((false, true))
+    );
+    assert_eq!(
+        styled("Main_S4", &[("fontWeight", "normal")]),
+        Some((false, false))
+    );
+    assert_eq!(styled("Main_S5", &[("fontName", "Plain")]), None);
+}
+
+#[test]
 fn data_kinds_route_to_binary_svg_pbj_fxg() {
     let dir = scratch("data");
     for (name, kind_check) in [

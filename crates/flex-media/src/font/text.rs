@@ -186,6 +186,12 @@ pub struct FontOptions {
     pub full_charset: bool,
     /// `true` → `DefineFont3` (twips), `false` → `DefineFont2` (EM square).
     pub define_font3: bool,
+    /// Declared `(bold, italic)` from the embed's `fontWeight`/`fontStyle`
+    /// params (`FontTranscoder.getFontStyle`): when present it overrides
+    /// the face's inherent OS/2 style for the tag flags, exactly like
+    /// Java's `FontBuilder` (`tag.bold = defaultFace.isBold()` on the
+    /// declared-style face). `None` keeps the OS/2 fallback.
+    pub declared_style: Option<(bool, bool)>,
 }
 
 /// One fully-resolved font embed: glyph set + tag version + license +
@@ -223,7 +229,11 @@ pub fn transcode_font(
         add_always_space(&face, &mut set);
         set_to_chars(&set)
     };
-    let set = extract_ttf_index(bytes, opts.face_index, &selected)?;
+    let mut set = extract_ttf_index(bytes, opts.face_index, &selected)?;
+    if let Some((bold, italic)) = opts.declared_style {
+        set.is_bold = bold;
+        set.is_italic = italic;
+    }
     let license = classify_fs_type(face_fs_type(bytes, opts.face_index).unwrap_or(0));
     let copyright = face_copyright(bytes, opts.face_index);
     let cff = cff_table_bytes(bytes, opts.face_index);
