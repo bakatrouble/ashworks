@@ -183,7 +183,9 @@ impl SubCompiler for CssAdapter {
             module_name: format!("{}_StyleModule", file_stem(&source.name)),
             ..flex_css::r#gen::CodegenOptions::default()
         };
-        let output = flex_css::r#gen::emit_style_module(&sheet, &opts);
+        // Java mangling resolves embeds against the stylesheet's dir.
+        let resolved_dir = flex_css::r#gen::absolute_parent_dir(&source.name);
+        let output = flex_css::r#gen::emit_style_module(&sheet, &opts, resolved_dir.as_deref());
         if let Some(config) = &self.keep_generated {
             // `CssCompiler`: `<styleModuleName>-generated.as` flat in
             // the generated directory.

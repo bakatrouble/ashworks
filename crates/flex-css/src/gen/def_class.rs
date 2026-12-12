@@ -24,9 +24,9 @@ pub fn emit_style_def_class(
     // Resolved embeds render as var names in props, so collect from the
     // sheet values; unresolved embeds (none resolved) fall back to the
     // defs scan.
-    let mut embeds = collect_embeds_from_sheet(sheet);
+    let mut embeds = collect_embeds_from_sheet(sheet, None);
     if embeds.is_empty() {
-        embeds = collect_embeds(&defs);
+        embeds = collect_embeds(&defs, None);
     }
     embeds.extend(font_face_embeds(sheet));
 
