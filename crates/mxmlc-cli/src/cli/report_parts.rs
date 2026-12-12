@@ -85,12 +85,16 @@ struct Qualify<'a> {
     ctx: Option<&'a flex_swc::SwcContext>,
 }
 
-/// Resolve one local script's `pre`/`deps`: ABC-backed pairing when the
-/// unit carries classes, driver-shape split otherwise, then per-use
-/// enrichment and the reportable filter.
+/// Resolve one local script's `pre`/`deps` (ABC pairing, per-use
+/// enrichment, reportable filter).
+#[allow(
+    clippy::too_many_arguments,
+    reason = "report resolution context threads through one call"
+)]
 pub(crate) fn resolve_local_script(
     script: &mut flex_linker::ReportScript,
     abc: Option<&[u8]>,
+    dep_kinds: &[String],
     linked: &HashSet<String>,
     is_extern: &dyn Fn(&str) -> bool,
     ctx: Option<&flex_swc::SwcContext>,
@@ -112,7 +116,7 @@ pub(crate) fn resolve_local_script(
         is_extern,
         ctx,
     };
-    let (pres, deps) = pair_pres(&driver_raw, abc, &qualify);
+    let (pres, deps) = pair_pres(&driver_raw, abc, &qualify, dep_kinds);
     let deps = enrich_deps(&script.defs, &pres, deps, abc, &qualify, debug);
     // Every AS3-mode reference script carries the implicit `AS3` edge;
     // ES3 mode (`-as3=false`, measured against the binary SDK) records
@@ -135,14 +139,13 @@ pub(crate) fn resolve_local_script(
         .collect();
 }
 
-/// Prerequisites from the unit's own ABC (`InstanceInfo`
-/// extends/implements — `AbcCompiler` fidelity); the bare-base/import
-/// pairing covers ABCs that carry no classes (never for emitter output,
-/// kept as a documented fallback).
+/// Prerequisites from the unit's own ABC extends/implements; the
+/// bare-base/import pairing covers class-less ABCs (documented fallback).
 fn pair_pres(
     driver_raw: &[String],
     abc: Option<&[u8]>,
     qualify: &Qualify<'_>,
+    dep_kinds: &[String],
 ) -> (Vec<String>, Vec<String>) {
     let abc_pres: Vec<String> = abc.map_or_default(|abc| {
         flex_linker::unit_inheritance(abc)
@@ -159,7 +162,7 @@ fn pair_pres(
     // through the driver's import scope, the linked set, then the SWC
     // package index — so `pre` carries the qualified edge the reference
     // records.
-    let pres: Vec<String> = abc_pres
+    let mut pres: Vec<String> = abc_pres
         .into_iter()
         .map(|pre| {
             if pre.contains(['.', ':']) {
@@ -180,6 +183,7 @@ fn pair_pres(
             .unwrap_or(pre)
         })
         .collect();
+    super::report_pres::promote_graph_pres(&mut pres, driver_raw, dep_kinds);
     let rest: Vec<String> = driver_raw
         .iter()
         .map(|id| flex_linker::fold_qname(id))

@@ -359,6 +359,19 @@ pub(super) fn finish_generate_with(
     unit.referenced_names = abc::emitter::refs::referenced_names(program);
     unit.class_census = abc::emitter::class_census(program);
     record_bindable_dependency(unit, &state.bindable);
+    // Java's ASC graph records an `IEventDispatcher` inheritance edge
+    // for bindable classes whose shallow implements check fails, even
+    // when reflection already sees it flattened and no trait is
+    // emitted (see `BindableInfo::pres_iedispatcher`); record it as an
+    // `i`-kind dep for report pres synthesis (ABC traits unchanged).
+    if state
+        .bindable
+        .plan
+        .values()
+        .any(|info| info.pres_iedispatcher)
+    {
+        unit.add_dependency_kinded("flash.events.IEventDispatcher".into(), "i");
+    }
     record_managed_dependency(unit, &state.managed);
     let placeholders: std::collections::HashSet<String> =
         unit.placeholders.iter().cloned().collect();
