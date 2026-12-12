@@ -53,9 +53,20 @@ fn run<'a, O: Clone>(parser: tokens::BP<'a, O>, ctx: &'a Ctx) -> (Option<O>, Vec
     } else {
         &ctx[..]
     };
-    let result = parser.parse(feeding);
+    let mut state = chumsky::inspector::RollbackState(Vec::new());
+    let result = parser.parse_with_state(feeding, &mut state);
     let output = result.output().cloned();
     let mut errors: Vec<ParseError> = result.errors().map(|e| e.to_parse_error(ctx)).collect();
+    // Leftover split tokens (e.g. an unmatched `>` from `>>`) are
+    // trailing input production would reject.
+    if let Some(front) = state.0.last() {
+        errors.push(ParseError {
+            offset: front.span.offset,
+            line: front.span.line,
+            column: front.span.column,
+            message: tokens::expecting_message("end of program", &front.kind),
+        });
+    }
     errors.sort_by_key(|e| (e.line, e.column));
     (output, errors)
 }

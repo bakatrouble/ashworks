@@ -135,7 +135,7 @@ fn leaf_kind(tok: &Token, span: SimpleSpan<usize>) -> Result<ExprKind, SpikeErro
 /// Leaf primaries: literals and identifier-like tokens in one
 /// dispatch (mirrors `parse_primary`'s match arms and messages).
 fn leaf_primary<'a>(ctx: &Ctx) -> BP<'a, Expr> {
-    any::<_, extra::Err<SpikeError>>()
+    any::<_, super::tokens::SpikeExtra>()
         .try_map(|tok: Token, span| {
             let start = tok.span;
             leaf_kind(&tok, span).map(|kind| (kind, start))
@@ -150,7 +150,7 @@ fn leaf_primary<'a>(ctx: &Ctx) -> BP<'a, Expr> {
 }
 
 fn object_parser<'a>(ctx: &Ctx, self_expr: BP<'a, Expr>) -> BP<'a, Expr> {
-    let key = any::<_, extra::Err<SpikeError>>().try_map(|tok: Token, span| match &tok.kind {
+    let key = any::<_, super::tokens::SpikeExtra>().try_map(|tok: Token, span| match &tok.kind {
         TokenKind::Ident(s) | TokenKind::Str(s) | TokenKind::Number(s) => Ok(s.clone()),
         other => Err(SpikeError::at(
             SimpleSpan {
@@ -168,7 +168,7 @@ fn object_parser<'a>(ctx: &Ctx, self_expr: BP<'a, Expr>) -> BP<'a, Expr> {
     // to an empty object with an insert-recovered `}` error.
     let fields = choice_dyn(vec![
         peek_kind(&TokenKind::RBrace)
-            .ignore_then(empty::<_, extra::Err<SpikeError>>().to(Vec::new()))
+            .ignore_then(empty::<_, super::tokens::SpikeExtra>().to(Vec::new()))
             .boxed(),
         super::tokens::separated1(field.clone().boxed(), field.boxed()),
     ]);
@@ -300,7 +300,7 @@ fn new_or_primary<'a>(
     self_expr: BP<'a, Expr>,
     stmt_b: BP<'a, crate::ast::Stmt>,
 ) -> BP<'a, Expr> {
-    recursive::<'a, 'a, &'a [Token], Expr, extra::Err<SpikeError>, _, _>(|nop| {
+    recursive::<'a, 'a, &'a [Token], Expr, super::tokens::SpikeExtra, _, _>(|nop| {
         let nop_b: BP<'a, Expr> = nop.boxed();
         let vector = kind_is(&TokenKind::Lt)
             .ignore_then(type_args(ctx))

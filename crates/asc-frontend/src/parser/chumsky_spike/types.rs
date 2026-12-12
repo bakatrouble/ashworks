@@ -4,51 +4,130 @@
 
 use super::error::SpikeError;
 use super::tokens::{
-    choice_dyn, expecting_message, ident_text, ident_tok, kind_is, thru, tok_at, token_if, Ctx, BP,
+    choice_dyn, expecting_message, ident_text, ident_tok, kind_is, thru, tok_at, Ctx, BP,
 };
 use crate::ast::TypeExpression;
 use crate::lexer::{Span, Token, TokenKind};
 use chumsky::prelude::*;
 
-/// One `>` closing type arguments. The hand parser splits a
-/// multi-character token (`>>` → `>` + `>`, `>=` → `>` + `=`, …) via
-/// injected pending tokens because its input is a mutable cursor.
-/// A chumsky slice input is immutable, so the spike can only consume
-/// the whole token as one close; nested closes (`Vector.<Vector.
-/// <int>>`) therefore misparse and surface as insert-recovery errors
-/// at the outer close. See `docs/workflow/chumsky-migration.md`.
+/// `true` for tokens that can close a type-argument list (the hand
+/// parser's `expect_gt_close` set).
+#[must_use]
+fn is_gt_class(kind: &TokenKind) -> bool {
+    matches!(
+        kind,
+        TokenKind::Gt
+            | TokenKind::Shr
+            | TokenKind::ShrU
+            | TokenKind::GtEq
+            | TokenKind::ShrAssign
+            | TokenKind::ShrUAssign
+    )
+}
+
+/// Consume one `>` close from `tok`, pushing any remainder onto the
+/// pending stack (mirrors `Parser::expect_gt_close` splitting:
+/// `>>` → `>` + `>`, `>>>` → `>` + `>>`, `>=` → `>` + `=`,
+/// `>>=` → `>` + `>=`, `>>>=` → `>` + `>>=`; the pending stack is
+/// LIFO like the hand parser’s `inject`/`peek`).
+fn split_gt_close(tok: Token, pending: &mut Vec<Token>) -> Token {
+    let synth = |kind: TokenKind| Token {
+        kind,
+        span: tok.span,
+        newline_before: false,
+    };
+    match &tok.kind {
+        TokenKind::Shr => {
+            pending.push(synth(TokenKind::Gt));
+            synth(TokenKind::Gt)
+        }
+        TokenKind::ShrU => {
+            pending.push(synth(TokenKind::Gt));
+            pending.push(synth(TokenKind::Gt));
+            synth(TokenKind::Gt)
+        }
+        TokenKind::GtEq => {
+            pending.push(synth(TokenKind::Assign));
+            synth(TokenKind::Gt)
+        }
+        TokenKind::ShrAssign => {
+            pending.push(synth(TokenKind::GtEq));
+            synth(TokenKind::Gt)
+        }
+        TokenKind::ShrUAssign => {
+            pending.push(synth(TokenKind::ShrAssign));
+            synth(TokenKind::Gt)
+        }
+        _ => tok,
+    }
+}
+
+/// One `>` closing type arguments, with token splitting (mirrors
+/// `Parser::expect_gt_close`): a multi-character token (`>>`,
+/// `>>>`, `>=`, `>>=`, `>>>=`) closes one argument list and pushes
+/// its remainder onto the pending stack, where the next close (or
+/// the following `=`-expecting parser) picks it up. Insert-recovery
+/// when no close is present matches the other closers.
 pub(crate) fn gt_close<'a>(ctx: &Ctx) -> BP<'a, Token> {
     let lookup = ctx.clone();
-    token_if("greaterthan", |t| {
-        matches!(
-            t.kind,
-            TokenKind::Gt
-                | TokenKind::Shr
-                | TokenKind::ShrU
-                | TokenKind::GtEq
-                | TokenKind::ShrAssign
-                | TokenKind::ShrUAssign
-        )
-    })
-    .or_not()
-    .validate(move |got, extra, emit| {
-        if let Some(tok) = got {
-            tok
-        } else {
-            let idx = extra.span().end;
-            let found = tok_at(&lookup, idx).clone();
-            emit.emit(SpikeError::at(
-                extra.span(),
-                expecting_message("greaterthan", &found.kind),
-            ));
-            Token {
-                kind: TokenKind::Gt,
-                span: found.span,
-                newline_before: false,
-            }
+    let pending = empty::<_, super::tokens::SpikeExtra>().try_map_with(move |(), extra| {
+        let span = extra.span();
+        let state: &mut Vec<Token> = &mut extra.state().0;
+        match state.last() {
+            Some(front) if is_gt_class(&front.kind) => match state.pop() {
+                Some(tok) => Ok(split_gt_close(tok, state)),
+                None => Err(SpikeError::at(
+                    span,
+                    expecting_message("greaterthan", &TokenKind::Eof),
+                )),
+            },
+            Some(front) => Err(SpikeError::at(
+                span,
+                expecting_message("greaterthan", &front.kind),
+            )),
+            None => Err(SpikeError::at(
+                span,
+                expecting_message("greaterthan", &TokenKind::Eof),
+            )),
         }
-    })
-    .boxed()
+    });
+    let input = any::<_, super::tokens::SpikeExtra>().try_map_with(|tok: Token, extra| {
+        let span = extra.span();
+        if let Some(front) = extra.state().0.last() {
+            return Err(SpikeError::at(
+                span,
+                expecting_message("greaterthan", &front.kind),
+            ));
+        }
+        if is_gt_class(&tok.kind) {
+            let state: &mut Vec<Token> = &mut extra.state().0;
+            Ok(split_gt_close(tok, state))
+        } else {
+            Err(SpikeError::at(
+                span,
+                expecting_message("greaterthan", &tok.kind),
+            ))
+        }
+    });
+    let close = choice_dyn(vec![pending.boxed(), input.boxed()]);
+    let lookup2 = lookup.clone();
+    close
+        .recover_with(chumsky::recovery::via_parser(
+            empty::<_, super::tokens::SpikeExtra>().validate(move |(), extra, emit| {
+                let idx = extra.span().end;
+                let found = tok_at(&lookup2, idx);
+                emit.emit(SpikeError::at(
+                    extra.span(),
+                    expecting_message("greaterthan", &found.kind),
+                ));
+                Token {
+                    kind: TokenKind::Gt,
+                    span: found.span,
+                    newline_before: false,
+                }
+            }),
+        ))
+        .boxed()
 }
 
 /// One dotted-name segment after the first: `.name` or `.<args>`.
@@ -120,7 +199,7 @@ pub(crate) fn type_args<'a>(ctx: &Ctx) -> BP<'a, Vec<TypeExpression>> {
 /// `allow_nullable: true`) and differs only in the trailing `?`.
 pub(crate) fn type_parser<'a>(ctx: &Ctx, allow_nullable: bool) -> BP<'a, TypeExpression> {
     if allow_nullable {
-        recursive::<'a, 'a, &'a [Token], TypeExpression, extra::Err<SpikeError>, _, _>(|ty| {
+        recursive::<'a, 'a, &'a [Token], TypeExpression, super::tokens::SpikeExtra, _, _>(|ty| {
             let ty_b: BP<'a, TypeExpression> = ty.boxed();
             type_body(ctx, true, ty_b)
         })
@@ -158,10 +237,10 @@ fn type_body<'a>(
     let question: BP<'a, bool> = if allow_nullable {
         kind_is(&TokenKind::Question)
             .to(true)
-            .or(empty::<_, extra::Err<SpikeError>>().to(false))
+            .or(empty::<_, super::tokens::SpikeExtra>().to(false))
             .boxed()
     } else {
-        empty::<_, extra::Err<SpikeError>>().to(false).boxed()
+        empty::<_, super::tokens::SpikeExtra>().to(false).boxed()
     };
     let dotted = ident_tok().then(segments).then(question).map_with({
         let ctx = ctx.clone();

@@ -7,6 +7,7 @@
 
 use super::error::SpikeError;
 use crate::lexer::{Span, Token, TokenKind};
+use chumsky::inspector::RollbackState;
 use chumsky::prelude::*;
 use chumsky::{extra, Boxed, DefaultExpected};
 use std::mem::Discriminant;
@@ -16,10 +17,16 @@ use std::sync::Arc;
 /// span lookup inside parser closures.
 pub(crate) type Ctx = Arc<[Token]>;
 
+/// Parser extra carrying the pending-token stack (the hand parser's
+/// `pending` injection buffer for splitting `>>`/`>=` closes).
+/// `RollbackState` snapshots the stack at every combinator
+/// checkpoint, so choice backtracking restores it.
+pub(crate) type SpikeExtra = extra::Full<SpikeError, RollbackState<Vec<Token>>, ()>;
+
 /// Boxed parser over the token slice with [`SpikeError`] diagnostics.
 /// Boxing every builder boundary keeps grammar helper signatures
 /// expressible; performance is irrelevant for a feasibility spike.
-pub(crate) type BP<'a, O> = Boxed<'a, 'a, &'a [Token], O, extra::Err<SpikeError>>;
+pub(crate) type BP<'a, O> = Boxed<'a, 'a, &'a [Token], O, SpikeExtra>;
 
 /// Java-style `expecting X before Y.` message (mirrors
 /// `Parser::expect` in the hand parser).
@@ -94,19 +101,58 @@ pub(crate) fn discrim(kind: &TokenKind) -> Discriminant<TokenKind> {
 
 /// Match one token by predicate; failures carry the production
 /// `expecting {expected} before {found}.` message at the found token.
+///
+/// Pending-aware (mirrors the hand parser’s `peek` over `pending`):
+/// when the pending stack is non-empty its front is the next token
+/// and input is not consumed; otherwise one input token is consumed.
+/// This is what lets `>`-close splitting compose with every other
+/// matcher (`=` leftovers reach the init parser, nested closes pop
+/// successive `>`s) while `a >> b` outside type arguments still
+/// lexes/matches as one shift token.
 pub(crate) fn token_if<'a>(
     expected: &'static str,
     pred: impl Fn(&Token) -> bool + Clone + 'a,
 ) -> BP<'a, Token> {
-    any::<_, extra::Err<SpikeError>>()
-        .try_map(move |tok: Token, span| {
-            if pred(&tok) {
-                Ok(tok)
-            } else {
-                Err(SpikeError::at(span, expecting_message(expected, &tok.kind)))
-            }
-        })
-        .boxed()
+    let pred_pending = pred.clone();
+    let pending = empty::<_, SpikeExtra>().try_map_with(move |(), extra| {
+        let span = extra.span();
+        let state: &mut Vec<Token> = &mut extra.state().0;
+        match state.last() {
+            Some(front) if pred_pending(front) => match state.pop() {
+                Some(tok) => Ok(tok),
+                None => Err(SpikeError::at(
+                    span,
+                    expecting_message(expected, &TokenKind::Eof),
+                )),
+            },
+            Some(front) => Err(SpikeError::at(
+                span,
+                expecting_message(expected, &front.kind),
+            )),
+            None => Err(SpikeError::at(
+                span,
+                expecting_message(expected, &TokenKind::Eof),
+            )),
+        }
+    });
+    let pred_any = pred.clone();
+    let real = any::<_, SpikeExtra>().try_map_with(move |tok: Token, extra| {
+        let span = extra.span();
+        if let Some(front) = extra.state().0.last() {
+            // Pending front blocks the input token (production
+            // `peek` order): report the pending token, fail here.
+            return Err(SpikeError::at(
+                span,
+                expecting_message(expected, &front.kind),
+            ));
+        }
+        if pred_any(&tok) {
+            Ok(tok)
+        } else {
+            Err(SpikeError::at(span, expecting_message(expected, &tok.kind)))
+        }
+    });
+    choice_dyn(vec![pending.boxed(), real.boxed()])
 }
 
 /// Match one token kind (any payload), mirroring `Parser::at`.
@@ -153,7 +199,7 @@ pub(crate) fn is_member_name(tok: &Token) -> bool {
 pub(crate) fn member_name<'a>(ctx: &Ctx) -> BP<'a, String> {
     let lookup = ctx.clone();
     let missing = terminator_peek(ctx)
-        .ignore_then(empty::<_, extra::Err<SpikeError>>())
+        .ignore_then(empty::<_, SpikeExtra>())
         .validate(move |(), extra, emit| {
             let idx = extra.span().end;
             let found = tok_at(&lookup, idx);
@@ -200,7 +246,7 @@ pub(crate) fn terminator_peek<'a>(ctx: &Ctx) -> BP<'a, ()> {
 pub(crate) fn missing_operand_expr<'a>(ctx: &Ctx) -> BP<'a, crate::ast::Expr> {
     let lookup = ctx.clone();
     terminator_peek(ctx)
-        .ignore_then(empty::<_, extra::Err<SpikeError>>())
+        .ignore_then(empty::<_, SpikeExtra>())
         .validate(move |(), extra, emit| {
             let idx = extra.span().end;
             let found = tok_at(&lookup, idx).clone();
@@ -253,7 +299,7 @@ pub(crate) fn terminator<'a>(ctx: &Ctx) -> BP<'a, ()> {
     let feeding_len = ctx.len() - 1;
     kind_is(&TokenKind::Semi)
         .to(true)
-        .or(empty::<_, extra::Err<SpikeError>>().to(false))
+        .or(empty::<_, SpikeExtra>().to(false))
         .validate(move |present, extra, emit| {
             if !present {
                 let idx = extra.span().end;
@@ -315,7 +361,7 @@ pub(crate) fn separated1<'a, T: Clone + 'a>(
 pub(crate) fn choice_dyn<'a, O: 'a>(parsers: Vec<BP<'a, O>>) -> BP<'a, O> {
     let mut iter = parsers.into_iter();
     let Some(first) = iter.next() else {
-        return any::<_, extra::Err<SpikeError>>()
+        return any::<_, SpikeExtra>()
             .try_map(|_tok, span| -> Result<O, SpikeError> {
                 Err(SpikeError::at(
                     span,

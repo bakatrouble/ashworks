@@ -8,6 +8,7 @@ use super::tokens::{
     choice_dyn, expect_insert, expecting_message, ident_text, ident_tok, kind_is, peek_if, tok_at,
     token_if, Ctx, BP,
 };
+
 use super::types::type_parser;
 use crate::ast::{Expr, FunctionSig, Param, PragmaArg, PragmaItem, TypeExpression, VarBinding};
 use crate::lexer::{Span, Token, TokenKind};
@@ -39,7 +40,7 @@ fn accessor_parser<'a>() -> BP<'a, (bool, bool)> {
     choice_dyn(vec![
         get.boxed(),
         set.boxed(),
-        empty::<_, extra::Err<SpikeError>>()
+        empty::<_, super::tokens::SpikeExtra>()
             .to((false, false))
             .boxed(),
     ])
@@ -54,7 +55,7 @@ fn head_name_parser<'a>() -> BP<'a, (Option<String>, Option<Span>)> {
     choice_dyn(vec![
         ident.boxed(),
         kw_name.boxed(),
-        empty::<_, extra::Err<SpikeError>>()
+        empty::<_, super::tokens::SpikeExtra>()
             .to((None, None))
             .boxed(),
     ])
@@ -86,7 +87,7 @@ fn param_type<'a>(ctx: &Ctx) -> BP<'a, Option<TypeExpression>> {
 pub(crate) fn param_parser<'a>(ctx: &Ctx, expr: BP<'a, Expr>) -> BP<'a, Param> {
     let rest = kind_is(&TokenKind::DotDotDot)
         .to(true)
-        .or(empty::<_, extra::Err<SpikeError>>().to(false));
+        .or(empty::<_, super::tokens::SpikeExtra>().to(false));
     let ty = kind_is(&TokenKind::Colon)
         .ignore_then(param_type(ctx))
         .or_not()
@@ -198,7 +199,7 @@ fn pragma_arg<'a>() -> BP<'a, Option<PragmaArg>> {
         number.boxed(),
         string.boxed(),
         ident.boxed(),
-        empty::<_, extra::Err<SpikeError>>().to(None).boxed(),
+        empty::<_, super::tokens::SpikeExtra>().to(None).boxed(),
     ])
 }
 

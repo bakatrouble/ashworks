@@ -169,6 +169,35 @@ fn spike_recovers_after_missing_operand() {
 }
 
 #[test]
+fn spike_gt_split_nested_type_args() {
+    // `>>` splits into two `>` closes; `a >> b` outside type
+    // arguments still parses as one shift.
+    for src in [
+        "var v:Vector.<Vector.<int>>;",
+        "var v:Vector.<Vector.<Vector.<int>>>;",
+        "var v:Array = new <Vector.<int>>[x];",
+        "var v:Vector.<int> = x;",
+        "var v:Vector.<int>=x;",
+    ] {
+        assert_eq!(
+            spike_stmts_shape(src),
+            prod_stmts_shape(src),
+            "gt-split shape mismatch for {src:?}"
+        );
+    }
+    assert_eq!(
+        spike_expr_shape("a >> b"),
+        prod_expr_shape("a >> b"),
+        "shift must not split outside type arguments"
+    );
+    assert_eq!(
+        spike_expr_shape("a >>> b"),
+        prod_expr_shape("a >>> b"),
+        "unsigned shift must not split outside type arguments"
+    );
+}
+
+#[test]
 fn spike_expr_kinds_cover_literals() {
     let (expr, errors) = asc_frontend::parser::chumsky_spike::parse_expr("/ab+c/gi");
     assert!(errors.is_empty());

@@ -18,5 +18,9 @@ chumsky = { version = "0.14", optional = true }
 name = "chumsky_compare"
 required-features = ["chumsky-spike"]
 
+[[example]]
+name = "chumsky_shadow"
+required-features = ["chumsky-spike"]
+
 [lints]
 workspace = true

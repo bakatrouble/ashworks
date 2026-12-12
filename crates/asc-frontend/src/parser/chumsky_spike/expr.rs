@@ -3,7 +3,6 @@
 //! precedence layers (`foldl_with`) over the shared token stream.
 //! Recursion points use the boxed self-handle `self_expr`.
 
-use super::error::SpikeError;
 use super::tokens::{choice_dyn, expect_insert, kind_is, thru, Ctx, BP};
 use super::types::type_parser;
 use super::unary::unary_parser;
@@ -12,7 +11,7 @@ use crate::lexer::{Token, TokenKind};
 use chumsky::prelude::*;
 /// Build the full expression parser (assignment level).
 pub(crate) fn expr_parser<'a>(ctx: &Ctx) -> BP<'a, Expr> {
-    recursive::<'a, 'a, &'a [Token], Expr, extra::Err<SpikeError>, _, _>(|expr| {
+    recursive::<'a, 'a, &'a [Token], Expr, super::tokens::SpikeExtra, _, _>(|expr| {
         let expr_b: BP<'a, Expr> = expr.boxed();
         let stmt_b = super::stmt::stmt_parser(ctx, expr_b.clone());
         expr_body(ctx, true, expr_b, stmt_b)
@@ -26,7 +25,7 @@ pub(crate) fn expr_parser<'a>(ctx: &Ctx) -> BP<'a, Expr> {
 /// handle, mirroring the hand parser's single mutable flag (nested
 /// function bodies inside the target keep the flag cleared).
 pub(crate) fn expr_parser_no_in<'a>(ctx: &Ctx, stmt_b: BP<'a, crate::ast::Stmt>) -> BP<'a, Expr> {
-    recursive::<'a, 'a, &'a [Token], Expr, extra::Err<SpikeError>, _, _>(|expr| {
+    recursive::<'a, 'a, &'a [Token], Expr, super::tokens::SpikeExtra, _, _>(|expr| {
         let expr_b: BP<'a, Expr> = expr.boxed();
         expr_body(ctx, false, expr_b, stmt_b.clone())
     })
@@ -114,7 +113,7 @@ fn assign_tail<'a>(ctx: &Ctx, self_expr: BP<'a, Expr>) -> BP<'a, (AssignOp, Expr
 }
 
 fn conditional_parser<'a>(ctx: &Ctx, cond: BP<'a, Expr>, self_expr: BP<'a, Expr>) -> BP<'a, Expr> {
-    recursive::<'a, 'a, &'a [Token], Expr, extra::Err<SpikeError>, _, _>(|alt| {
+    recursive::<'a, 'a, &'a [Token], Expr, super::tokens::SpikeExtra, _, _>(|alt| {
         let alt_b: BP<'a, Expr> = alt.boxed();
         let then_expr = self_expr
             .clone()

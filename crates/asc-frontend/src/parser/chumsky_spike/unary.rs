@@ -1,7 +1,6 @@
 //! Spike unary-prefix grammar (mirrors `parse_unary`): prefix
 //! operator folds, pre-`++`/`--`, and bare `void`.
 
-use super::error::SpikeError;
 use super::primary::atom_parser;
 use super::tokens::{choice_dyn, kind_is, peek_if, thru, token_if, Ctx, BP};
 use crate::ast::{Expr, ExprKind, UnOp};
@@ -92,7 +91,7 @@ pub(crate) fn unary_parser<'a>(
                 )
             }
         });
-    recursive::<'a, 'a, &'a [Token], Expr, extra::Err<SpikeError>, _, _>(|unary| {
+    recursive::<'a, 'a, &'a [Token], Expr, super::tokens::SpikeExtra, _, _>(|unary| {
         let unary_b: BP<'a, Expr> = unary.boxed();
         let inc_dec = token_if("identifier", |t| {
             matches!(t.kind, TokenKind::PlusPlus | TokenKind::MinusMinus)

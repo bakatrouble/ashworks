@@ -8,6 +8,7 @@ use super::tokens::{
     choice_dyn, expect_insert, ident_text, ident_tok, kind_is, peek_if, peek_kind, separated1,
     terminator, token_if, Ctx, BP,
 };
+
 use super::types::type_parser;
 use crate::ast::{Case, Catch, Expr, ForInBinding, ForInit, Param, Stmt, VarDef};
 use crate::lexer::{Token, TokenKind};
@@ -177,7 +178,7 @@ pub(crate) fn for_stmt<'a>(
 ) -> BP<'a, Stmt> {
     let each = kind_is(&TokenKind::KwEach)
         .to(true)
-        .or(empty::<_, extra::Err<SpikeError>>().to(false));
+        .or(empty::<_, super::tokens::SpikeExtra>().to(false));
     let lparen = {
         let lookup = ctx.clone();
         kind_is(&TokenKind::LParen)

@@ -23,7 +23,7 @@ use chumsky::prelude::*;
 /// normal expression parser; `noin_expr` disables `in` for
 /// `for-in` binding targets; `stmt_b` is this parser's own handle.
 pub(crate) fn stmt_parser<'a>(ctx: &Ctx, expr: BP<'a, Expr>) -> BP<'a, Stmt> {
-    recursive::<'a, 'a, &'a [Token], Stmt, extra::Err<SpikeError>, _, _>(|stmt| {
+    recursive::<'a, 'a, &'a [Token], Stmt, super::tokens::SpikeExtra, _, _>(|stmt| {
         let stmt_b: BP<'a, Stmt> = stmt.boxed();
         let noin = expr_parser_no_in(ctx, stmt_b.clone());
         stmt_body(ctx, expr.clone(), noin, stmt_b)
@@ -71,7 +71,7 @@ fn is_stmt_starter(kind: &TokenKind) -> bool {
 /// single token that is not a recovery boundary (mirrors the hand
 /// parser's `synchronize`, minus its first-opener quirk).
 fn skip_element<'a>(ctx: &Ctx) -> BP<'a, ()> {
-    recursive::<'a, 'a, &'a [Token], (), extra::Err<SpikeError>, _, _>(|group| {
+    recursive::<'a, 'a, &'a [Token], (), super::tokens::SpikeExtra, _, _>(|group| {
         let group_b: BP<'a, ()> = group.boxed();
         let opener = |open: TokenKind, close: TokenKind| {
             let close_b = close.clone();
@@ -111,7 +111,7 @@ fn skip_element<'a>(ctx: &Ctx) -> BP<'a, ()> {
 /// left unconsumed), and yield an `Error` placeholder statement.
 fn recoverable<'a>(ctx: &Ctx, inner: BP<'a, Stmt>) -> BP<'a, Stmt> {
     let skip_rest = skip_element(ctx).repeated().collect::<Vec<_>>();
-    let recovery = any::<_, extra::Err<SpikeError>>()
+    let recovery = any::<_, super::tokens::SpikeExtra>()
         .ignored()
         .then(skip_rest)
         .to(Stmt::Error("Syntax error.".to_string()));
@@ -201,10 +201,10 @@ fn function_decl_stmt<'a>(ctx: &Ctx, expr: BP<'a, Expr>, stmt_b: BP<'a, Stmt>) -
         .ignore_then(block_body(ctx, stmt_b.clone()))
         .map(|(stmts, close)| (Some(stmts), Some(close)));
     let body_semi = kind_is(&TokenKind::Semi)
-        .ignore_then(empty::<_, extra::Err<SpikeError>>().to((None, None)));
+        .ignore_then(empty::<_, super::tokens::SpikeExtra>().to((None, None)));
     let body_newline = peek_if("newline", |t| t.newline_before)
-        .ignore_then(empty::<_, extra::Err<SpikeError>>().to((None, None)));
-    let body_missing = empty::<_, extra::Err<SpikeError>>().validate(|(), extra, emit| {
+        .ignore_then(empty::<_, super::tokens::SpikeExtra>().to((None, None)));
+    let body_missing = empty::<_, super::tokens::SpikeExtra>().validate(|(), extra, emit| {
         emit.emit(SpikeError {
             start: extra.span().start,
             end: extra.span().start,

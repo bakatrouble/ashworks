@@ -11,6 +11,7 @@ use super::tokens::{
     choice_dyn, expect_insert, ident_text, ident_tok, kind_is, peek_if, peek_kind, separated1,
     terminator, Ctx, BP,
 };
+
 use super::types::dotted_name;
 use crate::ast::{Expr, Import, Stmt};
 use crate::lexer::{Token, TokenKind};
@@ -115,7 +116,7 @@ pub(crate) fn import_stmt<'a>(ctx: &Ctx) -> BP<'a, Stmt> {
 }
 
 pub(crate) fn include_stmt<'a>(ctx: &Ctx) -> BP<'a, Stmt> {
-    let path = any::<_, extra::Err<SpikeError>>().try_map(|tok: Token, span| match &tok.kind {
+    let path = any::<_, super::tokens::SpikeExtra>().try_map(|tok: Token, span| match &tok.kind {
         TokenKind::Str(s) => Ok(s.clone()),
         other => Err(SpikeError::at(
             span,
@@ -146,13 +147,14 @@ pub(crate) fn namespace_stmt<'a>(ctx: &Ctx, expr: BP<'a, Expr>) -> BP<'a, Stmt> 
 }
 
 pub(crate) fn default_xml_stmt<'a>(ctx: &Ctx, expr: BP<'a, Expr>) -> BP<'a, Stmt> {
-    let xml_word = any::<_, extra::Err<SpikeError>>().try_map(|tok: Token, span| match &tok.kind {
-        TokenKind::Ident(s) if s == "xml" => Ok(()),
-        other => Err(SpikeError::at(
-            span,
-            format!("expected `xml`, found {other}"),
-        )),
-    });
+    let xml_word =
+        any::<_, super::tokens::SpikeExtra>().try_map(|tok: Token, span| match &tok.kind {
+            TokenKind::Ident(s) if s == "xml" => Ok(()),
+            other => Err(SpikeError::at(
+                span,
+                format!("expected `xml`, found {other}"),
+            )),
+        });
     kind_is(&TokenKind::KwDefault)
         .ignore_then(xml_word)
         .then_ignore(expect_insert(ctx, TokenKind::KwNamespace))
