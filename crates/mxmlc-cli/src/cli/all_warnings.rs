@@ -87,6 +87,7 @@ fn is_lint_warning(message: &str) -> bool {
         || message.starts_with("More than one argument named ")
         || message.starts_with("Assignment within conditional.")
         || message.starts_with("variable '")
+        || message.starts_with("parameter '")
 }
 
 /// The target plus every `.as` file next to it, in stable order.

@@ -107,6 +107,9 @@ impl Resolver {
         }
         let fn_scope = self.push_scope(ScopeKind::Function, scope, None);
         for p in &f.sig.params {
+            if p.ty.is_none() && !p.rest {
+                self.warn_missing_param_type(file, p.span, &p.name);
+            }
             self.check_dup_param(file, fn_scope, &p.name, p.span);
             self.bind(fn_scope, &p.name, BindingKind::Param, f.span);
             self.record_decl(file, fn_scope, &p.name, p.ty.as_ref());
