@@ -12,7 +12,8 @@
 use std::collections::HashMap;
 
 use super::super::Codegen;
-use super::watchers::{is_builtin_call_path, is_noarg_call, parse_call, split_top_level_plus};
+use super::member_call::{BaseCreation, parse_member_call};
+use super::watchers::{is_builtin_call_path, parse_call, split_top_level_plus};
 
 struct Sim {
     next: usize,
@@ -95,23 +96,10 @@ impl Codegen<'_> {
         source: &str,
     ) -> Option<()> {
         let source = source.trim();
-        if is_noarg_call(source) {
-            // `FunctionReturnWatcher`: created (root, keyed by name
-            // plus id) but writes no self and has no children.
-            // Builtin callees create no watcher at all.
-            let path = source.strip_suffix("()").unwrap_or(source);
-            if !is_builtin_call_path(path.trim()) {
-                sim.fresh();
-            }
-            return Some(());
-        }
         if let Some((path, args)) = parse_call(source) {
             // Bare-identifier call: the `FunctionReturnWatcher`
             // consumes one id (unless builtin) but writes no self;
             // argument dependencies are created as roots in order.
-            // Member calls (`obj.m(…)`) stay out: their base-path
-            // watcher creation with event-driven suppression is
-            // beyond this slice (eligibility keeps the fallback).
             if !is_builtin_call_path(&path) {
                 sim.fresh();
             }
@@ -119,6 +107,9 @@ impl Codegen<'_> {
                 self.sim_source(sim, out, bid, arg)?;
             }
             return Some(());
+        }
+        if let Some((elems, _method, args)) = parse_member_call(source) {
+            return self.sim_member_call(sim, out, bid, &elems, &args);
         }
         if self.source_chain_segs(source).is_some() {
             return self.sim_plain(sim, out, bid, source);
@@ -133,6 +124,61 @@ impl Codegen<'_> {
                 .and_then(|p| p.strip_suffix(')'))
                 .unwrap_or(part);
             self.sim_plain(sim, out, bid, inner)?;
+        }
+        Some(())
+    }
+
+    /// Member-call creation walk: base-path watchers in order (only
+    /// the written prefix is encoded — see `member_base_walk`),
+    /// then the never-written `FunctionReturnWatcher` consumes one
+    /// id, then argument dependencies as roots.
+    fn sim_member_call(
+        &self,
+        sim: &mut Sim,
+        out: &mut Vec<(usize, Vec<String>)>,
+        bid: usize,
+        elems: &[super::member_call::BaseElem],
+        args: &[String],
+    ) -> Option<()> {
+        let walk = self.member_base_walk(elems)?;
+        let mut annotated = walk.chain.clone();
+        let mut deps: Vec<(usize, Vec<String>)> = Vec::new();
+        let mut parent: Option<usize> = None;
+        for creation in &walk.creations {
+            match creation {
+                BaseCreation::Seg { name, written_pos } => {
+                    let id = match parent {
+                        None => sim.root(name),
+                        Some(p) => sim.child(p, name),
+                    };
+                    if let Some(pos) = written_pos {
+                        annotated[*pos] = format!("{}:{id}", annotated[*pos]);
+                    }
+                    parent = Some(id);
+                }
+                BaseCreation::Ae { expr, written_pos } => {
+                    let ae_id = sim.fresh();
+                    if let Some(pos) = written_pos {
+                        annotated[*pos] = format!("{}:{ae_id}", annotated[*pos]);
+                    }
+                    for ident in bare_identifiers(expr) {
+                        let rid = sim.root(&ident);
+                        deps.push((bid, vec![format!("{ident}@propertyChange:{rid}")]));
+                    }
+                    if is_bare_literal(expr) {
+                        sim.fresh();
+                    }
+                    parent = Some(ae_id);
+                }
+            }
+        }
+        if !annotated.is_empty() {
+            out.push((bid, annotated));
+        }
+        out.extend(deps);
+        sim.fresh();
+        for arg in args {
+            self.sim_source(sim, out, bid, arg)?;
         }
         Some(())
     }

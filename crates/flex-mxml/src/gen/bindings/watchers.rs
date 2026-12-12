@@ -2,6 +2,7 @@
 //! (the `simple_watcher_chains` eligibility slice).
 
 use super::SegEvents;
+use super::member_call::parse_member_call;
 
 impl super::super::Codegen<'_> {
     /// Watcher specs for the companion `_WatcherSetupUtil` unit when
@@ -67,11 +68,21 @@ impl super::super::Codegen<'_> {
     /// non-literal part under the same binding id.
     fn source_chains(&self, source: &str) -> Option<Vec<Vec<String>>> {
         let source = source.trim();
-        if is_noarg_call(source) {
-            return Some(Vec::new());
-        }
         if let Some((_path, args)) = parse_call(source) {
+            // Bare call: the `FunctionReturnWatcher` writes no self;
+            // argument dependencies are the whole watcher set.
             let mut out = Vec::new();
+            for arg in &args {
+                out.extend(self.source_chains(arg)?);
+            }
+            return Some(out);
+        }
+        if let Some((elems, _method, args)) = parse_member_call(source) {
+            let walk = self.member_base_walk(&elems)?;
+            let mut out = Vec::new();
+            if !walk.chain.is_empty() {
+                out.push(walk.chain);
+            }
             for arg in &args {
                 out.extend(self.source_chains(arg)?);
             }
@@ -178,7 +189,7 @@ impl super::super::Codegen<'_> {
 
     /// Change events (and result type) for one deeper segment on a
     /// `ty`-typed receiver, via the component model.
-    fn seg_events(&self, ty: &str, seg: &str) -> Option<SegEvents> {
+    pub(super) fn seg_events(&self, ty: &str, seg: &str) -> Option<SegEvents> {
         if ty == "Object" {
             return Some((
                 vec![("propertyChange".to_string(), true)],
@@ -192,20 +203,6 @@ impl super::super::Codegen<'_> {
         }
         Some((prop.bindable_events, prop.type_name))
     }
-}
-
-/// Whether `source` is a bare no-argument call (`path()`): its
-/// `FunctionReturnWatcher` writes no self and has no argument
-/// children, so the binding watches nothing.
-pub(super) fn is_noarg_call(source: &str) -> bool {
-    let Some(path) = source.strip_suffix("()") else {
-        return false;
-    };
-    !path.is_empty()
-        && !path.contains('(')
-        && path
-            .split('.')
-            .all(|s| super::super::scope::is_valid_identifier(s.trim()))
 }
 
 /// Split a compound source on top-level `+` (paren/bracket/string
@@ -293,19 +290,24 @@ pub(super) fn is_builtin_call_path(path: &str) -> bool {
 }
 
 /// Parse a bare-identifier call `name(args…)`: the callee path and
-/// its top-level comma-split arguments. Member calls
-/// (`obj.method(…)`) return `None` — their base-path watcher
-/// creation is outside this slice (see `sim.rs` module docs).
+/// its top-level comma-split arguments (empty for `name()`).
 pub(super) fn parse_call(source: &str) -> Option<(String, Vec<String>)> {
+    parse_call_full(source).filter(|(path, _)| !path.contains('.'))
+}
+
+/// Parse any dotted-path call `path(args…)`: callee path string
+/// (segments and trailing `[index]`s as written) and arguments.
+pub(super) fn parse_call_full(source: &str) -> Option<(String, Vec<String>)> {
     let open = source.find('(')?;
     let path = source[..open].trim();
-    if path.contains('.') || !super::super::scope::is_valid_identifier(path) {
+    if path.is_empty() {
         return None;
     }
     let inner = source[open + 1..].strip_suffix(')')?;
-    if inner.trim().is_empty() {
-        return None;
-    }
-    let args = split_top_level(inner, ',')?;
+    let args = if inner.trim().is_empty() {
+        Vec::new()
+    } else {
+        split_top_level(inner, ',')?
+    };
     Some((path.to_string(), args))
 }
