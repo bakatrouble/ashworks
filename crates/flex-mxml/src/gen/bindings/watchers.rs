@@ -60,14 +60,22 @@ impl super::super::Codegen<'_> {
     }
 
     /// Watcher chains for one binding source: a plain path (or XML
-    /// path) is one chain; a no-argument call watches nothing (its
-    /// `FunctionReturnWatcher` writes no self and has no argument
-    /// children); a compound `(a) + "…" + (b)` source contributes one
-    /// chain per non-literal part under the same binding id.
+    /// path) is one chain; a call watches only its argument
+    /// dependencies (the `FunctionReturnWatcher` itself writes no
+    /// self — its children are the argument roots); a compound
+    /// `(a) + "…" + (b)` source contributes one chain per
+    /// non-literal part under the same binding id.
     fn source_chains(&self, source: &str) -> Option<Vec<Vec<String>>> {
         let source = source.trim();
         if is_noarg_call(source) {
             return Some(Vec::new());
+        }
+        if let Some((_path, args)) = parse_call(source) {
+            let mut out = Vec::new();
+            for arg in &args {
+                out.extend(self.source_chains(arg)?);
+            }
+            return Some(out);
         }
         if let Some(segs) = self.source_chain_segs(source) {
             return Some(vec![segs]);
@@ -75,7 +83,7 @@ impl super::super::Codegen<'_> {
         let mut out = Vec::new();
         for part in split_top_level_plus(source)? {
             let part = part.trim();
-            if part.starts_with('"') {
+            if part.starts_with('"') || super::sim::is_bare_literal(part) {
                 continue;
             }
             let inner = part
@@ -203,6 +211,11 @@ pub(super) fn is_noarg_call(source: &str) -> bool {
 /// Split a compound source on top-level `+` (paren/bracket/string
 /// aware), for `(a) + "…" + (b)` shapes.
 pub(super) fn split_top_level_plus(source: &str) -> Option<Vec<String>> {
+    split_top_level(source, '+')
+}
+
+/// Split on `sep` at paren/bracket depth 0, outside strings.
+fn split_top_level(source: &str, sep: char) -> Option<Vec<String>> {
     let mut parts = Vec::new();
     let mut depth = 0i32;
     let mut in_str = false;
@@ -236,7 +249,7 @@ pub(super) fn split_top_level_plus(source: &str) -> Option<Vec<String>> {
                 }
                 cur.push(c);
             }
-            '+' if depth == 0 => parts.push(std::mem::take(&mut cur)),
+            c if c == sep && depth == 0 => parts.push(std::mem::take(&mut cur)),
             _ => cur.push(c),
         }
     }
@@ -245,4 +258,54 @@ pub(super) fn split_top_level_plus(source: &str) -> Option<Vec<String>> {
     }
     parts.push(cur);
     Some(parts)
+}
+
+/// Top-level function names the reference never wraps in a
+/// `FunctionReturnWatcher` (`watchIdentifier`'s skip list): builtin
+/// conversions/casts and global helpers. `String` joins via the
+/// cast branch (class-name calls skip FR creation); other class
+/// casts are approximated by this list only.
+pub(super) fn is_builtin_call_path(path: &str) -> bool {
+    matches!(
+        path,
+        "Array"
+            | "Boolean"
+            | "decodeURI"
+            | "decodeURIComponent"
+            | "encodeURI"
+            | "encodeURIComponent"
+            | "escape"
+            | "int"
+            | "isFinite"
+            | "isNaN"
+            | "isXMLName"
+            | "Number"
+            | "Object"
+            | "String"
+            | "parseFloat"
+            | "parseInt"
+            | "trace"
+            | "uint"
+            | "unescape"
+            | "XML"
+            | "XMLList"
+    )
+}
+
+/// Parse a bare-identifier call `name(args…)`: the callee path and
+/// its top-level comma-split arguments. Member calls
+/// (`obj.method(…)`) return `None` — their base-path watcher
+/// creation is outside this slice (see `sim.rs` module docs).
+pub(super) fn parse_call(source: &str) -> Option<(String, Vec<String>)> {
+    let open = source.find('(')?;
+    let path = source[..open].trim();
+    if path.contains('.') || !super::super::scope::is_valid_identifier(path) {
+        return None;
+    }
+    let inner = source[open + 1..].strip_suffix(')')?;
+    if inner.trim().is_empty() {
+        return None;
+    }
+    let args = split_top_level(inner, ',')?;
+    Some((path.to_string(), args))
 }
