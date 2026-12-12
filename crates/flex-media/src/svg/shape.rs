@@ -44,7 +44,7 @@ pub(crate) fn emit_node(node: &Node, opacity: f32, cx: &mut EmitCx, out: &mut Sv
                 usvg::ImageKind::PNG(b) | usvg::ImageKind::GIF(b) => (b.to_vec(), false),
                 _ => return, // gated at classification; nothing to emit
             };
-            let (width, height, argb) = match image::load_from_memory(&bytes) {
+            let (width, height, data) = match image::load_from_memory(&bytes) {
                 Ok(dynamic) => {
                     let rgba = dynamic.to_rgba8();
                     let (width, height) = (rgba.width(), rgba.height());
@@ -64,7 +64,11 @@ pub(crate) fn emit_node(node: &Node, opacity: f32, cx: &mut EmitCx, out: &mut Sv
                             argb.push(((u16::from(b) * al) / 255) as u8);
                         }
                     }
-                    (width as u16, height as u16, argb)
+                    // Java's tag encoder zlib-wraps lossless pixels at
+                    // write time (`markComp()`, level 9); the SWF writer
+                    // takes the payload pre-compressed.
+                    let data = crate::zlib::zlib_compress_best(&argb);
+                    (width as u16, height as u16, data)
                 }
                 Err(_) => return,
             };
@@ -74,7 +78,7 @@ pub(crate) fn emit_node(node: &Node, opacity: f32, cx: &mut EmitCx, out: &mut Sv
                 is_jpeg,
                 width,
                 height,
-                argb,
+                data,
             });
             let shape = crate::image::bitmap_fill_shape(
                 cx.shape_id,
@@ -227,15 +231,17 @@ impl PathLower<'_> {
         let move_to = to_twips(pt.0, pt.1);
         // Every contour selects the shape's single paint style (the
         // styles ride the first record's `new_styles`).
-        let (fill_1, line) = match self.mode {
+        // Java `ShapeWithStyleBuilder` selects the paint through the
+        // fill-style-0 slot (`setCurrentFillStyle0`), never style 1.
+        let (fill_0, line) = match self.mode {
             LowerMode::Stroke => (None, Some(1)),
             LowerMode::Fill | LowerMode::ClipFill => (Some(1), None),
         };
         self.records.push(swf::ShapeRecord::StyleChange(Box::new(
             swf::StyleChangeData {
                 move_to: Some(move_to),
-                fill_style_0: None,
-                fill_style_1: fill_1,
+                fill_style_0: fill_0,
+                fill_style_1: None,
                 line_style: line,
                 new_styles: None,
             },

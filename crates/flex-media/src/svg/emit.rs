@@ -17,8 +17,10 @@ pub struct SvgRaster {
     pub is_jpeg: bool,
     pub width: u16,
     pub height: u16,
-    /// Premultiplied ARGB rows for the lossless path (empty when JPEG).
-    pub argb: Vec<u8>,
+    /// `DefineBitsLossless2` payload for the lossless path (empty when
+    /// JPEG): premultiplied ARGB rows zlib-wrapped at level 9, matching
+    /// the Java tag encoder's `markComp()` compression.
+    pub data: Vec<u8>,
 }
 
 /// Placement of one shape inside the sprite (`PlaceObject` fields).
@@ -125,26 +127,18 @@ pub(crate) fn flatten_cubic_px(
 }
 
 pub(crate) fn usvg_to_swf_matrix(t: usvg::Transform) -> swf::Matrix {
-    let mut m = swf::Matrix {
+    // Java's Batik placements always carry scale+translate fields
+    // (`MatrixBuilder` sets `hasScale`; `nTranslateBits` floors at 1);
+    // the SWF writer used here encodes identity scale and zero
+    // translate the same way, so values pass through exact.
+    swf::Matrix {
         a: swf::Fixed16::from_f32(t.sx),
         b: swf::Fixed16::from_f32(t.ky),
         c: swf::Fixed16::from_f32(t.kx),
         d: swf::Fixed16::from_f32(t.sy),
         tx: swf::Twips::new((t.tx * 20.0).round() as i32),
         ty: swf::Twips::new((t.ty * 20.0).round() as i32),
-    };
-    // Java's Batik placements always carry scale+translate fields
-    // (`MatrixBuilder` sets `hasScale`; `nTranslateBits` floors at 1),
-    // while ruffle's writer elides identity scale/zero translate. Nudge
-    // by one ulp / one twip so the encoded sizes match the reference
-    // (sub-ulp rendering difference, sizes exact).
-    if m.a == swf::Fixed16::ONE && m.d == swf::Fixed16::ONE {
-        m.a = swf::Fixed16::from_f32(1.0 + 1.0 / 65536.0);
     }
-    if m.tx == swf::Twips::ZERO && m.ty == swf::Twips::ZERO {
-        m.tx = swf::Twips::new(-1);
-    }
-    m
 }
 
 pub(crate) fn swf_color(r: u8, g: u8, b: u8, opacity: f32) -> swf::Color {
