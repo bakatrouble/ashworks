@@ -20,7 +20,7 @@
 //!
 //! Operand reading lives in [`crate::codec::decode`]; this walker only
 //! projects the decoded model back to wire offsets.
-use crate::codec::{decode, insn_width, width_of_u30};
+use crate::codec::{decode, insn_width};
 use abc::operands::{PoolDomain as Pool, Width};
 
 /// A remappable operand found in a method body.
@@ -62,7 +62,7 @@ pub fn scan_operands(code: &[u8], minor: u16) -> Vec<OperandRef> {
             let len = match o.width {
                 Width::U8 | Width::S8 => 1,
                 Width::S24 => 3,
-                Width::U30 | Width::S16 | Width::Cases => width_of_u30(o.value),
+                Width::U30 | Width::S16 | Width::Cases => abc::Reader::u30_len(o.value),
             };
             if o.width == Width::U30 && o.pool != Pool::Raw {
                 refs.push(OperandRef {

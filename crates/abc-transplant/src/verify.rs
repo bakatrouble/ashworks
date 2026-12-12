@@ -21,7 +21,7 @@
 use crate::cast;
 use crate::codec::{decode, insn_width, CodeModel};
 use crate::delete::Valve;
-use abc::operands::PoolDomain as Pool;
+use abc::operands::{is_branch, PoolDomain as Pool};
 use std::collections::HashSet;
 use std::hash::{Hash, Hasher};
 use swf::avm2::types::AbcFile;
@@ -89,10 +89,6 @@ fn skeleton(model: &CodeModel) -> u64 {
 
 /// FFDec `IfTypeIns` implementors (`JumpIns` included); `lookupswitch`
 /// (0x1b) is handled separately below.
-fn is_branch(op: u8) -> bool {
-    (abc::op::OP_IFNLT..=abc::op::OP_IFSTRICTNE).contains(&op)
-}
-
 /// App-side bound, input-side bound, and wire style for one operand pool.
 /// Pool axes are 1-based on the wire (`Some` arm); method/class axes are
 /// 0-based positions. `None` for non-indexed pools.

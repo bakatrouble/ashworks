@@ -14,7 +14,6 @@ path = "src/main.rs"
 
 [dependencies]
 abc = { path = "../abc" }
-bitter = "0.9.1"
 clap = { version = "4", features = ["derive"] }
 flex-swf = { path = "../flex-swf" }
 rayon = "1.12"
