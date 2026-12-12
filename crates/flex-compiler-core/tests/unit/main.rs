@@ -22,6 +22,7 @@ mod generated;
 mod i18n;
 mod managed_abc;
 mod mxml_package_deps;
+mod package_function_deps;
 mod prelink;
 mod recovery;
 mod resolve;
