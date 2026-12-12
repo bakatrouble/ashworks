@@ -130,6 +130,7 @@ fn link_inputs<'a>(
             ..flex_linker::FlexMovieConfig::default()
         },
         debug: false,
+        optimize: true,
         reachable,
         rsl_links: EMPTY_RSLS,
         keep_metadata: Vec::new(),

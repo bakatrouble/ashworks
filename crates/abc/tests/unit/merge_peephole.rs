@@ -87,3 +87,53 @@ fn pushbyte_repeat_fold_matches_java_unsigned_compare() {
         vec![0x24, 0x01, 0x2a, 0x48]
     );
 }
+
+/// Statement-position method calls: the emitter emits
+/// `callproperty; pop` (any return type); only the Encoder peephole
+/// (`PostLink.merge` under `-compiler.optimize`) collapses that to
+/// `callpropvoid`. With the peephole off the pair survives verbatim.
+#[test]
+fn statement_call_pop_folds_to_callpropvoid_only_when_peephole_on() {
+    use swf::avm2::types::Op as Instruction;
+    const CALL: &str = "package { public class PeepC { \
+        public function gv():void {} \
+        public function f():void { gv(); } } }";
+    fn op_names(bytes: &[u8]) -> Vec<String> {
+        let file = ruffle_abc(bytes);
+        let mut names = Vec::new();
+        for body in &file.method_bodies {
+            let mut r = swf::avm2::read::Reader::new(&body.code);
+            while let Ok(insn) = r.read_op() {
+                names.push(format!("{insn:?}"));
+            }
+        }
+        names
+    }
+    let (abc, _) = emit_src(CALL);
+    let off = merge_abcs(&[&abc], &options(false)).unwrap();
+    let off_ops = op_names(&off);
+    assert!(
+        off_ops.iter().any(|o| o.starts_with("CallProperty")),
+        "peephole off keeps callproperty: {off_ops:?}"
+    );
+    assert!(
+        off_ops
+            .windows(2)
+            .any(|w| w[0].starts_with("CallProperty") && w[1] == "Pop"),
+        "peephole off keeps the pop after the statement call: {off_ops:?}"
+    );
+    assert!(
+        !off_ops.iter().any(|o| o.starts_with("CallPropVoid")),
+        "peephole off must not emit callpropvoid: {off_ops:?}"
+    );
+    let on = merge_abcs(&[&abc], &options(true)).unwrap();
+    let on_ops = op_names(&on);
+    assert!(
+        on_ops.iter().any(|o| o.starts_with("CallPropVoid")),
+        "peephole on folds to callpropvoid: {on_ops:?}"
+    );
+    assert!(
+        !on_ops.iter().any(|o| o.starts_with("CallProperty")),
+        "peephole on leaves no callproperty statement call: {on_ops:?}"
+    );
+}

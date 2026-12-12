@@ -163,6 +163,7 @@ pub(crate) fn link_inputs_with<'a>(
             ..flex_linker::FlexMovieConfig::default()
         },
         debug: false,
+        optimize: true,
         reachable,
         rsl_links: EMPTY_RSLS,
         keep_metadata: Vec::new(),
