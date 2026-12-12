@@ -110,11 +110,13 @@ pub struct CompilationUnit {
     pub external_classes: abc::emitter::ExternalClasses,
     /// QName dependencies discovered by resolve steps.
     pub dependencies: Vec<String>,
-    /// Catalog category code (`i`/`n`/`s`/`e`) per entry of
-    /// [`Self::dependencies`] (parallel; `""` when unclassified) — the
-    /// `CompilationUnit` dependency sets (`inheritance`/`namespaces`/
-    /// `types`/`expressions`) `CULinkable` feeds its deps `HashSet`
-    /// from in category order. First classified kind wins.
+    /// Catalog category codes per entry of [`Self::dependencies`]
+    /// (parallel; a set string over `i`/`n`/`s`/`e`, `""` when
+    /// unclassified) — the `CompilationUnit` dependency sets
+    /// (`inheritance`/`namespaces`/`types`/`expressions`) `CULinkable`
+    /// feeds its deps `HashSet` from in category order. A name in
+    /// several categories carries every code (Java's sets are
+    /// independent).
     pub dependency_kinds: Vec<String>,
     /// Generated ActionScript text (MXML/CSS emitters, ASC lowering render).
     /// Diagnostic copy only — link input is [`CompilationUnit::bytes`].
@@ -222,13 +224,17 @@ impl CompilationUnit {
     }
 
     /// Record a dependency with its catalog category code (`i`/`n`/`s`/`e`)
-    /// once. A later classified add fills an unclassified (`""`) entry;
-    /// the first classified kind wins (mirrors the single-kind-per-name
-    /// harvest order of the resolve steps).
+    /// once. Java keeps independent per-category sets, so a name used
+    /// in several categories accumulates every code (stored as a
+    /// multi-char set string, e.g. `"es"`); an unclassified (`""`) entry
+    /// gains codes from later classified adds.
     pub fn add_dependency_kinded(&mut self, qname: String, kind: &str) {
         if let Some(index) = self.dependencies.iter().position(|dep| dep == &qname) {
-            if self.dependency_kinds[index].is_empty() && !kind.is_empty() {
-                self.dependency_kinds[index] = kind.to_string();
+            let stored = &mut self.dependency_kinds[index];
+            for ch in kind.chars() {
+                if !stored.contains(ch) {
+                    stored.push(ch);
+                }
             }
             return;
         }
