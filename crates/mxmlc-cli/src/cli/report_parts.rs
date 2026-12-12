@@ -95,6 +95,7 @@ pub(crate) fn resolve_local_script(
     is_extern: &dyn Fn(&str) -> bool,
     ctx: Option<&flex_swc::SwcContext>,
     debug: bool,
+    as3: bool,
 ) {
     let raw_pres = std::mem::take(&mut script.pres);
     let raw_deps = std::mem::take(&mut script.deps);
@@ -113,10 +114,17 @@ pub(crate) fn resolve_local_script(
     };
     let (pres, deps) = pair_pres(&driver_raw, abc, &qualify);
     let deps = enrich_deps(&script.defs, &pres, deps, abc, &qualify, debug);
-    // Every reference script carries the implicit `AS3` edge.
+    // Every AS3-mode reference script carries the implicit `AS3` edge;
+    // ES3 mode (`-as3=false`, measured against the binary SDK) records
+    // none — the namespace set ASC builds simply lacks it, for local
+    // units only (framework catalog edges keep their `AS3` dep).
     let mut deps = deps;
-    if !deps.iter().any(|id| id == "AS3") {
-        deps.push("AS3".to_string());
+    if as3 {
+        if !deps.iter().any(|id| id == "AS3") {
+            deps.push("AS3".to_string());
+        }
+    } else {
+        deps.retain(|id| id != "AS3");
     }
     script.pres = super::report_pres::finish_pres(&script.defs, pres);
     script.deps = deps
