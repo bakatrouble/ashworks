@@ -22,10 +22,9 @@
 //!
 //! Insertion order into each category set is the port's recorded
 //! harvest order per category (`CULinkable` inserts expressions, then
-//! namespaces, then types, then extra classes); a name carries a
-//! single recorded kind (first classified harvest) where Java keeps
-//! independent per-category sets, and unclassified deps trail in the
-//! final group.
+//! namespaces, then types, then extra classes) with per-category
+//! membership (a name joins every category it was harvested under);
+//! unclassified deps trail in the final group.
 //!
 //! Tolerances vs Java: a prerequisite cycle (Java throws
 //! `CircularReferenceException`) is skipped rather than fatal, and
@@ -133,33 +132,7 @@ impl Graph {
             let own: HashSet<String> = unit.definitions.iter().map(|d| dotted(d)).collect();
             let mut dep: Vec<String> = Vec::new();
             if !skipped {
-                // `CULinkable` insertion sequence for a compiled unit:
-                // expressions, namespaces, types category sets (each in
-                // its own `HashSet` iteration order), then unclassified
-                // deps, then extra classes — the within-bucket tiebreak
-                // of the final deps walk below (mirrors the framework
-                // `deps_insertion` reconstruction). Inheritance-kind
-                // names feed `pres`, never the deps set.
-                let mut grouped: [Vec<String>; 4] =
-                    [Vec::new(), Vec::new(), Vec::new(), Vec::new()];
-                for (index, r) in unit.references.iter().enumerate() {
-                    if pre_keys.contains(&dotted(r)) || own.contains(&dotted(r)) {
-                        continue;
-                    }
-                    let kind = unit.dep_kinds.get(index).map_or("", String::as_str);
-                    let group = match kind {
-                        "e" => 0,
-                        "n" => 1,
-                        "s" => 2,
-                        "i" => continue,
-                        _ => 3,
-                    };
-                    grouped[group].push(r.clone());
-                }
-                for group in grouped {
-                    dep.extend(java_group_order(&group));
-                }
-                dep.extend(unit.extra_classes.iter().cloned());
+                dep = local_dep_insertion(unit, &pre_keys, &own);
             }
             pres.push(java_set_order(&pre));
             deps.push(java_set_order(&dep));
@@ -271,6 +244,46 @@ fn traverse(graph: &Graph, seeds: &[String], visited: &mut HashSet<usize>, order
             }
         }
     }
+}
+
+/// `CULinkable` insertion sequence for a compiled unit: expressions,
+/// namespaces, types category sets (each in its own `HashSet<Name>`
+/// iteration order), then unclassified deps, then extra classes — the
+/// within-bucket tiebreak of the final deps walk (mirrors the
+/// framework `deps_insertion` reconstruction). Per-category membership
+/// (Java's sets are independent): a name joins every category group
+/// its recorded codes name; unclassified names trail in the last
+/// group, inheritance-only names feed `pres` only.
+fn local_dep_insertion(
+    unit: &LinkUnit,
+    pre_keys: &HashSet<String>,
+    own: &HashSet<String>,
+) -> Vec<String> {
+    let mut grouped: [Vec<String>; 4] = [Vec::new(), Vec::new(), Vec::new(), Vec::new()];
+    for (index, r) in unit.references.iter().enumerate() {
+        if pre_keys.contains(&dotted(r)) || own.contains(&dotted(r)) {
+            continue;
+        }
+        let kinds = unit.dep_kinds.get(index).map_or("", String::as_str);
+        if kinds.contains('e') {
+            grouped[0].push(r.clone());
+        }
+        if kinds.contains('n') {
+            grouped[1].push(r.clone());
+        }
+        if kinds.contains('s') {
+            grouped[2].push(r.clone());
+        }
+        if kinds.is_empty() {
+            grouped[3].push(r.clone());
+        }
+    }
+    let mut dep: Vec<String> = Vec::new();
+    for group in grouped {
+        dep.extend(java_group_order(&group));
+    }
+    dep.extend(unit.extra_classes.iter().cloned());
+    dep
 }
 
 fn to_node(units_len: usize, n: usize) -> EmitNode {

@@ -68,10 +68,10 @@ pub struct LinkUnit {
     /// Full reference set checked against units + SWC group (mirrors the
     /// `DependencyWalker` unresolved set at spike fidelity).
     pub references: Vec<String>,
-    /// Catalog category code (`i`/`n`/`s`/`e`, `""` unclassified) per
-    /// entry of [`Self::references`] — the `CULinkable` category sets
-    /// behind the frame-emission deps tiebreak. Parallel; shorter is
-    /// padded with `""`.
+    /// Catalog category codes per entry of [`Self::references`] (a set
+    /// string over `i`/`n`/`s`/`e`, `""` unclassified) — the
+    /// `CULinkable` category sets behind the frame-emission deps
+    /// tiebreak. Parallel; shorter is padded with `""`.
     pub dep_kinds: Vec<String>,
     /// ABC payload (`CompilationUnit.getByteCodes()`); empty → replaced by
     /// [`minimal_abc_bytes`] so the SWF stays parseable.
