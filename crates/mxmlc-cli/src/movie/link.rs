@@ -14,6 +14,9 @@ pub struct MovieLinkInputs<'a> {
     pub extra_frames: &'a [FrameEntry],
     pub config: flex_linker::FlexMovieConfig,
     pub debug: bool,
+    /// `-compiler.optimize`: gates the PostLink Encoder peephole in
+    /// the frame merge (off ⇒ `callproperty; pop` stays as emitted).
+    pub optimize: bool,
     /// Units reachable from the link roots (reference
     /// `DependencyWalker.traverse`): only these export ABCs onto frames.
     pub reachable: &'a std::collections::HashSet<String>,
@@ -53,6 +56,7 @@ pub fn link_movie(inputs: MovieLinkInputs<'_>) -> Result<Vec<u8>, flex_linker::L
         extra_frames,
         config,
         debug,
+        optimize,
         reachable,
         rsl_links,
         keep_metadata,
@@ -68,6 +72,7 @@ pub fn link_movie(inputs: MovieLinkInputs<'_>) -> Result<Vec<u8>, flex_linker::L
         extra_frames,
         reachable,
         debug,
+        optimize,
         bootstrap.loader_class.as_deref(),
         rsl_stub.as_deref(),
         &keep_metadata,

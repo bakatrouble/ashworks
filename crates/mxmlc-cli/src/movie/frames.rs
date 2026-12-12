@@ -73,6 +73,7 @@ pub(crate) fn merge_frame_abcs(
     extra_frames: &[FrameEntry],
     reachable: &HashSet<String>,
     debug: bool,
+    optimize: bool,
     loader_class: Option<&str>,
     rsl_abc: Option<&[u8]>,
     user_keep_metadata: &[String],
@@ -128,7 +129,14 @@ pub(crate) fn merge_frame_abcs(
         }
     }
     let frame_base = if loader_class.is_some() { 3 } else { 2 };
-    let extra_out = merge_extra_frames(framework, &claimed, debug, frame_base, &keep_metadata);
+    let extra_out = merge_extra_frames(
+        framework,
+        &claimed,
+        debug,
+        optimize,
+        frame_base,
+        &keep_metadata,
+    );
     let loader_out = loader_class.map(|_| {
         let loader_unit_set: HashSet<usize> = loader_units.iter().copied().collect();
         let loader_script_set: HashSet<usize> = loader_scripts.iter().copied().collect();
@@ -155,7 +163,7 @@ pub(crate) fn merge_frame_abcs(
                 refs.push(node_ref(node));
             }
         }
-        let mut out = frame_abcs(refs, debug, "frame1", &keep_metadata);
+        let mut out = frame_abcs(refs, debug, optimize, "frame1", &keep_metadata);
         if let Some(rsl) = rsl_abc {
             out.data = flex_linker::append_pool_strings(&out.data, rsl);
         }
@@ -168,7 +176,7 @@ pub(crate) fn merge_frame_abcs(
     };
     (
         loader_out,
-        frame_abcs(app_refs, debug, app_name, &keep_metadata),
+        frame_abcs(app_refs, debug, optimize, app_name, &keep_metadata),
         extra_out,
     )
 }
