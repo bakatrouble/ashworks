@@ -253,12 +253,32 @@ fn resource_module_emitter_parses() {
     assert!(module.contains("en_US$core_properties"));
 }
 
+/// Stub framework definitions for the loader template's bare
+/// inherited references (`addEventListener`, the `allow*` getters,
+/// `ISWFContext`), mirroring the SWC catalog production provisions
+/// (same shape as `tests/generated_units.rs`).
+fn loader_stub_symbols() -> flex_compiler_core::SymbolTable {
+    const STUBS: &str = "mx.events.EventDispatcher|EventDispatcher.as|package mx.events{public class EventDispatcher{public function addEventListener(t:String,l:Function,u:Boolean=false,p:int=0,w:Boolean=true):void{}}}\nmx.core.FlexModuleFactory|FlexModuleFactory.as|package mx.core{import mx.events.EventDispatcher;public class FlexModuleFactory extends EventDispatcher{public function get allowDomainsInNewRSLs():Boolean{return true;}public function get allowInsecureDomainsInNewRSLs():Boolean{return true;}}}\nmx.managers.SystemManager|SystemManager.as|package mx.managers{import mx.core.FlexModuleFactory;public class SystemManager extends FlexModuleFactory{}}\nflashx.textLayout.compose.ISWFContext|ISWFContext.as|package flashx.textLayout.compose{public interface ISWFContext{function callInContext(fn:Function,thisArg:Object,argArray:Array,returns:Boolean=true):*;}}";
+    let dir = std::env::temp_dir().join(format!("flex-gen-stubs-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut symbols = flex_compiler_core::SymbolTable::default();
+    for line in STUBS.lines() {
+        let mut parts = line.splitn(3, '|');
+        if let (Some(qname), Some(file), Some(text)) = (parts.next(), parts.next(), parts.next()) {
+            let path = dir.join(file);
+            std::fs::write(&path, text).unwrap();
+            symbols.define(qname, &path.to_string_lossy());
+        }
+    }
+    symbols
+}
+
 #[test]
 fn system_manager_loader_analyzes_clean() {
     // Application-root regression pin: the generated SystemManager
-    // subclass must pass every `Analyze` pass with an empty symbol table
-    // (its inherited members are `this.`-qualified and its framework
-    // references are imports). A strict-method failure here breaks every
+    // subclass must pass every `Analyze` pass against the stub
+    // framework definitions above (production provisions the real
+    // SWC catalog). A strict-method failure here breaks every
     // `<s:Application>` compile at `Analyze1`.
     use flex_compiler_core::{
         AscAdapter, CompileConfig, Driver, NoPreLink, NullBenchmark, Source, SubCompiler,
@@ -284,7 +304,7 @@ fn system_manager_loader_analyzes_clean() {
         loader,
     );
     let mut benchmark = NullBenchmark;
-    let mut symbols = flex_compiler_core::SymbolTable::default();
+    let mut symbols = loader_stub_symbols();
     let mut prelink = NoPreLink;
     let mut driver = Driver::new(
         CompileConfig::default(),
