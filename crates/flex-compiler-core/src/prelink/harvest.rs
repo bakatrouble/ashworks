@@ -112,7 +112,7 @@ pub(super) fn harvested_metadata(
 pub(super) fn push_watcher_unit(
     package: &str,
     class: &str,
-    chains: Option<&Vec<Vec<String>>>,
+    chains: Option<&Vec<(usize, Vec<String>)>>,
     batch: &mut Vec<(String, String, bool)>,
 ) {
     let watcher = generated::watcher_setup_class(package, class);
@@ -132,16 +132,47 @@ pub(super) fn push_watcher_unit(
     ));
 }
 
-/// `mxml.watcher_chains` context value (`a.b|c`) back to segments.
-pub(super) fn parse_watcher_chains(text: &str) -> Option<Vec<Vec<String>>> {
+/// `mxml.watcher_chains` context value (`0#a@p|1#b.q@change`) back to
+/// `(binding id, segments)` pairs.
+pub(super) fn parse_watcher_chains(text: &str) -> Option<Vec<(usize, Vec<String>)>> {
     if text.is_empty() {
         return None;
     }
-    Some(
-        text.split('|')
-            .map(|chain| chain.split('.').map(str::to_string).collect())
-            .collect(),
-    )
+    let mut out = Vec::new();
+    for part in text.split('|') {
+        let (bid, segs) = part.split_once('#')?;
+        let bid: usize = bid.parse().ok()?;
+        if segs.is_empty() {
+            return None;
+        }
+        out.push((bid, segs.split('.').map(str::to_string).collect()));
+    }
+    Some(out)
+}
+
+/// `@font-face` declarations scraped from unit contexts
+/// (`mxml.fonts`: `family\\tbold\\titalic` records joined by `;`).
+pub(super) fn collected_fonts(units: &[CompilationUnit]) -> Vec<flex_mxml::r#gen::FontFaceInfo> {
+    let mut out = Vec::new();
+    for unit in units {
+        let Some(text) = unit.context.get("mxml.fonts") else {
+            continue;
+        };
+        for part in text.split(';') {
+            let mut fields = part.split('\t');
+            let (Some(family), Some(bold), Some(italic)) =
+                (fields.next(), fields.next(), fields.next())
+            else {
+                continue;
+            };
+            out.push(flex_mxml::r#gen::FontFaceInfo {
+                family: family.to_string(),
+                bold: bold == "true",
+                italic: italic == "true",
+            });
+        }
+    }
+    out
 }
 
 pub(super) fn split_dotted(dotted: &str) -> (String, String) {

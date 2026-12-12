@@ -6,9 +6,12 @@ use std::fmt::Write as _;
 pub struct WatcherData {
     pub class_name: String,
     pub main_class: String,
-    /// Simple property-chain specs for `setup()` (one segment list per
-    /// binding, in bindings order); `None` emits the skeleton body.
-    pub chains: Option<Vec<Vec<String>>>,
+    /// Simple property-chain specs for `setup()`: `(binding id,
+    /// segments)` pairs in emission order (two-way `fx:Binding`s add a
+    /// destination-root chain under their own id); segments encode as
+    /// `name@ev1,ev2` (`!` = non-committing) or `[index]`. `None`
+    /// emits the skeleton body.
+    pub chains: Option<Vec<(usize, Vec<String>)>>,
 }
 
 /// The `_<Main>WatcherSetupUtil` class (structural port of
@@ -80,16 +83,17 @@ pub fn emit_watcher_setup_util(data: &WatcherData) -> String {
 }
 
 /// `writeWatcher` + `writeWatcherBottom` for plain property chains:
-/// one `PropertyWatcher` per name segment (`propertyChange` events,
-/// the binding as listener; `propertyGetter` only on the parentless
-/// root) and an `ArrayElementWatcher` per `[index]` segment (the
-/// evaluation closure returns the index expression), then per chain
+/// one `PropertyWatcher` per name segment (its `[Bindable]` change
+/// events as the events object, the binding as listener;
+/// `propertyGetter` only on the parentless root) and an
+/// `ArrayElementWatcher` per `[index]` segment (the evaluation
+/// closure returns the index expression), then per chain
 /// `updateParent(target)` on the root and `addChild` down the chain
 /// (array elements first link `arrayWatcher` to their parent).
-fn emit_property_chains(out: &mut String, chains: &[Vec<String>]) {
+fn emit_property_chains(out: &mut String, chains: &[(usize, Vec<String>)]) {
     let mut next = 0usize;
     let mut roots: Vec<Vec<usize>> = Vec::with_capacity(chains.len());
-    for (bid, chain) in chains.iter().enumerate() {
+    for (bid, chain) in chains {
         let mut ids = Vec::with_capacity(chain.len());
         for (j, seg) in chain.iter().enumerate() {
             if let Some(expr) = seg.strip_prefix('[').and_then(|s| s.strip_suffix(']')) {
@@ -98,10 +102,11 @@ fn emit_property_chains(out: &mut String, chains: &[Vec<String>]) {
                     "        watchers[{next}] = new mx.binding.ArrayElementWatcher(target, function():* {{ return {expr}; }}, [bindings[{bid}]]);"
                 );
             } else {
+                let (name, events) = seg_events(seg);
                 let getter = if j == 0 { "propertyGetter" } else { "null" };
                 let _ = writeln!(
                     out,
-                    "        watchers[{next}] = new mx.binding.PropertyWatcher(\"{seg}\", {{propertyChange: true}}, [bindings[{bid}]], {getter});"
+                    "        watchers[{next}] = new mx.binding.PropertyWatcher(\"{name}\", {events}, [bindings[{bid}]], {getter});"
                 );
             }
             ids.push(next);
@@ -109,7 +114,7 @@ fn emit_property_chains(out: &mut String, chains: &[Vec<String>]) {
         }
         roots.push(ids);
     }
-    for (ids, chain) in roots.iter().zip(chains) {
+    for (ids, (_, chain)) in roots.iter().zip(chains) {
         if let Some((&root, _)) = ids.split_first() {
             let _ = writeln!(out, "        watchers[{root}].updateParent(target);");
         }
@@ -130,4 +135,42 @@ fn emit_property_chains(out: &mut String, chains: &[Vec<String>]) {
             );
         }
     }
+}
+
+/// One name segment decoded: bare name plus its change-events object
+/// literal (`{change: true, textChanged: true}`), ordered as the
+/// reference `HashSet<ChangeEvent>` iterates (Java bucket order at
+/// the default capacity, insertion order within a bucket). Segments
+/// without `@` keep the `propertyChange` default.
+fn seg_events(seg: &str) -> (String, String) {
+    let (name, rest) = seg.split_once('@').unwrap_or((seg, ""));
+    let mut events: Vec<(String, bool)> = Vec::new();
+    if rest.is_empty() {
+        events.push(("propertyChange".to_string(), true));
+    } else {
+        for e in rest.split(',') {
+            match e.strip_prefix('!') {
+                Some(bare) => events.push((bare.to_string(), false)),
+                None => events.push((e.to_string(), true)),
+            }
+        }
+    }
+    events.sort_by_key(|(name, _)| java_bucket(name));
+    let obj = events
+        .iter()
+        .map(|(name, committing)| format!("{name}: {}", if *committing { "true" } else { "false" }))
+        .collect::<Vec<_>>()
+        .join(", ");
+    (name.to_string(), format!("{{{obj}}}"))
+}
+
+/// Java `HashMap` bucket index (default capacity 16) for one event
+/// name — the reference `HashSet<ChangeEvent>` iteration order.
+fn java_bucket(name: &str) -> u32 {
+    #[allow(
+        clippy::cast_sign_loss,
+        reason = "Java HashMap spreading operates on the unsigned bit pattern"
+    )]
+    let h = flex_media::java_string_hash(name) as u32;
+    (h ^ (h >> 16)) & 15
 }

@@ -149,6 +149,9 @@ pub struct PreLinkConfig {
     pub remote_aliases: Vec<(String, String)>,
     /// Accessibility implementation classes (`accessible=true`).
     pub accessibility: Vec<String>,
+    /// `@font-face` declarations collected from units (loader `info()`
+    /// fonts entry + embedded-font registration in `create()`).
+    pub fonts: Vec<flex_mxml::r#gen::FontFaceInfo>,
     /// Inheriting style names registered on the style manager.
     pub inheriting_styles: Vec<String>,
     /// `FlexVersion.compatibilityVersionString` line value. The blessed
@@ -170,6 +173,7 @@ impl Default for PreLinkConfig {
             effect_triggers: Vec::new(),
             remote_aliases: Vec::new(),
             accessibility: Vec::new(),
+            fonts: Vec::new(),
             inheriting_styles: Vec::new(),
             compatibility_version: Some("4.16.0".to_string()),
         }
