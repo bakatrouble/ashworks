@@ -1,0 +1,17 @@
+package mx.utils {
+    public class Edge {
+   ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿ÷ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿ     public function f(v:Vector.<Vector.<int>>):* {
+            /* unterminated block comment...
+      varÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿ     public function f(v:Vector.<Vector.<int>>):* {
+            /* unterminated block comment...
+            var s:String = "unterminated string;
+            return /regex[/.soupacka
+delete x.b[0];
+x.c = "new";
+x.appendChild(<d>4</d>);
+trace(x.c + ":" + x.d + ":" + x..*.l}
+engt}h());
+}
+×}
+}
+

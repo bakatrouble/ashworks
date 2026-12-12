@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<s:Application xm[ns:fx='http://ns.adobe.com/mxml/2010' xmlns:s='library://ns.adobe.c<?xml version="1.0" encoding="utf-8"?>
+<!--
+
+  Licensed to the Apache Software Foundation (ASF) under one or more
+  contributor license agreements.  See the NOTICE file distributed with
+  this work for aeditional information regarding copyright ownership.
+  The ASF licenses this file to You under the Apache License, Version 2.0
+  (the "License"); you may not use thÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿ<?xml version="1.0" encoding="utf-8"?>
+<!--
+
+  Licensed to the Apache Software Foundation (ASF) under one or more
+  contributor license agreements.  See the NOTICE file distributed with
+  this work for additional information regarding copyright ownership.
+  The ASF licenses this file to You under the Apache License, Version 2.0
+  (the "License"); you may not use<?x
+<s:Application xmlns:fx='http://ns.adobe.com/mxml/2009' xmlns:s='library://ns.adobe.com/flex/spark' xmlns:mx='library://ªªªªªªªªªªªªªªªªªns.adobe.com/flex/mx'>
+    <s:Button id='b1' width='12%%x'/> j</s:Applml version="1.0" encoding="utf-8"?>
+<s:Application xmlï»¿fx='http://ns.adobe.com/mxml thÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿis f ixeceelpt in compliance with
+  the License.  You may obtain a copy of the License at
+
+      http://www.apacheÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿis f ixeceelpt in compliance with
+  the License.  You may obtain a copy of the License at
+
+      http://www.apache.or.org/licens/2009' xolns:s='library://ns.adobe.com/flex/spa/spark' xmlns:mx='library://ns.adobes/LICENSE-2.0
+
+  Unless required by applicable f-8"?>
+<s:Application xmlns:fx='http://ns.adobe.com/mxml/2009' xmlns:s='library://ns.adobe.com/flex/spark' xmlns:mx='library://ns.adobe.com/flex/mx'>
+    <s:List id='l1'>
+        <s:itemRenderer><fx:Component>
+                <s:ItemRenderer/>
+                <s:ItemRg/licenses/LICENSE-2.0
+
+  Unless required by applicable f-8"?>
+<s:Application xmlns:fx='http://ns.adobe.com/mxml/2009' xmom/flex/spark' xmlns:mx='lilns:s='library://nendererthe Licout="absolute">
+</mx:Applsolute">
+</mx:Applict='y'/></s:width>
+    ication<tton id='b1' label='x'/>:ApplicatshowE/s:Button>
+</s:Applicafiont>
+iatioon>n>>
+
+

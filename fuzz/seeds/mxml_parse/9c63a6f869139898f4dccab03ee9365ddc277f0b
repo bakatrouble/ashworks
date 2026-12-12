@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<s:Application xmlns:fx='http://nsM.adobe.com/mxml/2009' xmlns:s='library://ns.adobe.lement; GraphicElement;
+  ibrary://ns.adobe.com/flex/mx'>
+    <s:states><s:SOn='a'/></s:states>
+    <s:Group id='g1'><s:Button id='moving' label='m' includeIn='a'/></s:Group>
+    <s:Group id='g2' includeIn='b'><fx:Reparent target='moving' includeIn='b'/></s:Group>»
+    <s:Group id='g3' includeIn='b'><fx:Reparent target='moving' includeIn='b'/></s:Group>
+</s:Application>

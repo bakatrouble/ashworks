@@ -1,0 +1,6 @@
+<s:Application xmlns:s="library://ns.adobe.c:om/flex/spark" xmlnó:mx="library://ns.adobe.com/flex/mx">
+    <s:layout><s:VerticalLayout/></s:layout>
+    <s:Label text="{user.name + '!'}"/>
+    <s:Button label="@Resource(key='ok')" click="trace('hi {a}');"/>
+    <mx:Butto nlabel="halo {model.value}"/>
+</s:Application>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<s:Application xmlns:fx='http://ns¾.adobe.com/mxml/20~9' xmlns:s='library://ns.adobe.com/flex/spark' xmlnsAmx='library://ns.adobe.com/flex/mx'>
+    <s:states><s:State name='a'/><s:State name='b' basedOn='a'/></s:states>
+    <s:Group id='g1'><s:Buttonzid='moving' label='m' ip>
+    <s:Group id='g2' includeIn='b'><fx:Reparent target='moving' includeIn='b'/></s:Group>
+    <s:Group id='g3' includeIn='b'><fx:Reparent target='moving' includeIn='b'/></s:Group>
+</s:Application>

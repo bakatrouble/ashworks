@@ -1,0 +1,9 @@
+<?version="1.0" encoding="utf-8"?>
+<s:Applicatadobe.com/flex/mx'>
+    <s:states>
+        <s:State name='x'>
+            <s:Button labÿÿÿÿnope'/>
+        </s:State>
+    </s:states>
+    <s:Button id='b1' label='x'/>
+</s:Application>

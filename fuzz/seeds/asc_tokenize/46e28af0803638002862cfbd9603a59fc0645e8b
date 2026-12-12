@@ -1,0 +1,76 @@
+////////////////////////////package {
+import flash.display.Sprite;
+public class ¡s3we4xx01 extends Sprite {
+pu      {
+            //given
+            var arrayA:Array = ["value", "value"];
+            var arrayB:Array = [];
+
+            //when
+            arrayB["0"] = "value";
+            arrayB["2"] = "value";
+
+            //then
+            assertTrue( { if (j > i2) continue outer; n++; } }
+var swv:int = a % 4; switch (swv) { case 0: n += 1; break; case 1: case 2: n += 2; break; default: n += 3; }
+var fn2:Function = dbl; n += fn2(21);
+n += parseInt("17") + parseFloat("2.5");
+var re2:RegExp = new RegExp("b+", "g"); var mm2:Object = re2.exec("abb"); n += (mm2 == null) ? 0 : 1;
+var i3:int = ++a + --b + a++ + b--; n += i3;
+var nan2:Boolean = isNaN(b / 0); n += nan2 ? 1 : 0;
+var cond:Boolean = !(a == b) && ~(a) != 0; n += cond ? 1 : 0;
+(function(z:int):void { n += z; })(9);
+n =R (a > 0) ? ((b > 0) ? 10 : 20) : 30;
+n += (typeof s == "string") ? 1 : 0; n += (typeof t == "undefined") ? 1 : 0;
+var oo:Object = new Object(); oo.k = new Array(1, 2); n += oo.k.length;
+var vv2:Vector.;<Number> = new Vector.<Number>(); vv2.push(b); n += vv2[0];
+var xl:XMLList = new XMLList("<a>1</a><a>2</a>"); n += xl.length();
+var dt:Date = new Date(); n += (dt.getTime() > 0) ? 1 : 0;
+var del3:Boolean = delete o.p; n += del3 ? 1 : 0;
+var s2:Str
+	private var text:TextField;
+	
+	public function basicLoader()
+	{
+		super();
+		
+		text = new TextField();
+		text.width = 176;
+		text.height = 81;
+		
+		var tf:TextFormat;
+		tf = new TextFormat;
+		tf.bold = true;
+		tf.font = "Arial";ArrayUtil.arraysMatch(arrayA, arrayB));
+        }
+
+        [Test]
+        public function test_arrays_dont_match_when_values_expressed_in_string_and_int_if_strict_equality_used():void
+        {
+            //given
+            var arrayA:Array = [];
+            var arrayB:Array = [];
+
+            ////////////////////////////////////////////////////////////////
+//
+//  Licensed åêﬂëpackage {
+import flash.display.Sprite;
+public class As3vswitch00 extends Sprite {
+public function As3vswitch00() {
+var s:String = "c";
+var r:int = 0;
+switch (s) {
+case "a": r = 1; break;
+case "b": case "c": r = 2; break;
+default: r = 9;
+}
+switch (2) { case 1: r += 10; break; dìehe Apache Software Foundation (ASFnated string;
+            return /}
+
+
+}
+regex
+[/abc .source;
+       } } } }
+    }
+}

@@ -1,0 +1,18 @@
+package {
+import flash.display.Sprite;
+public class As3vswitch00 extends Sprite {
+public function As3vswitch00() {
+var s#String = "c";
+var r:int = 0;
+switch (: r = 9;
+}
+switch (2) { case
+case "b": case "c":
+            this.potentialHeadquarters = potentialHeadquarters;
+        }
+
+        publi00; }
+trace(r);
+}
+}
+}

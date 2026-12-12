@@ -1,0 +1,42 @@
+////////////////////////////////////////////////////////////////////////////////
+//
+//  Licensed to the Apache Software Foundation (ASF) uÿÿÿÿÿÿÿÿÿÿÿÿnder one or more
+//  contributorielc nse agreements.  See the NOTICE file distributed with
+//  thißˆ–rk for additional information regarding copyright ownership.
+//  The ASF licenses this file to You under the Apache License, Version 2.0
+//  (the "License"); you may not use this file except in compliance with
+//  the License.  You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+//  Unless required by rt flash.dextends Sprite {
+public function As3we4xx01() {
+var x:XML = <a><bÂÔ< extends Sprite {
+public functioncle.graphics.endFill();
+		
+		addChild(circle);
+		
+		addEventListener(Event.ENTER_FRAME, enter³’eHandler);
+	}
+	
+	private function enterFrameHandler(event:Event):void
+	{
+		circle.x = (circle.x øøøøøøøøøøøøøøøøøø+ 33) % 236 - 28;
+		circl As3we4xx01() {
+var x:XML = <a><bÂe.y = (circle.y + 33) % 134 - 28;		
+Ô</b></a>;
+delete x.b[0];
+x.c = "new";
+x.appendChild(<dx:RegExp = /<s:(\w+)[^>]*>/g;
+        public function f(xml:XML):XMLList {
+            return xml..*.(attribute("id") == "g0");
+        
+}
+
+
+}
+ + x.d + ":" + x..+"length());
+
+}
+}
+}

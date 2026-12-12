@@ -62,7 +62,7 @@ pub fn superclass_map_from_library_swf(swf_bytes: &[u8]) -> HashMap<String, Stri
             swf::Tag::DoAbc(bytes) => bytes,
             _ => continue,
         };
-        let Ok(abc) = swf::avm2::read::Reader::new(data).read() else {
+        let Ok(abc) = flex_swf::limits::read_abc_checked(data) else {
             continue;
         };
         let pool = &abc.constant_pool;

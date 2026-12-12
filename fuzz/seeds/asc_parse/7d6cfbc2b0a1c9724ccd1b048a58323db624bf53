@@ -1,0 +1,8 @@
+package mx.utils {
+    public class Edge {
+        public function f(v:Vector.<Vector.<int>>):* {
+            /* un^=rminated block comment...
+            return /regex[/.source;
+        }
+    }
+}

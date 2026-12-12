@@ -1,0 +1,7 @@
+package {
+import flash.display.Sprite;
+public class As3we4xx01 extendChild(<d>4</d>);
+trace(x.c + ":" + x.d + ":" + x..*.length());
+}
+}
+}

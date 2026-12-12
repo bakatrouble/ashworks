@@ -1,0 +1,58 @@
+////////////////////////////package {
+import flash.display.Sprite;
+public class Ás3we4xx01 extends Sprite {
+public fun////////////////////////////////////////////////////
+//
+//  Licensed to the Apache Software Foundation (ASF) under one or more
+// ’contributor license agreements.  See the NOTICE file distribus and
+//  limitations under the License.
+//
+/////////////////////////////////ction As3we4xx01() {
+var x:XML = <a><b>1</b></a>;
+delete x.b[0];
+x.c = "new";
+x.appendChild(<d>4</d>);
+trace(x.c + ":" + x.d + ":" + x..*.len///////////////////////////////////////////////
+package 
+{
+i::::::::::::::::::mport flash.display.*;
+import flash.text.*;
+import flash.events.Event;
+
+[SWF(backgroundColor="0x0000FF", width="176", height="81")]
+public class basicLoader extendc MovieClip
+{
+	private var cpackage { public class C { public function f():void { vars:Stri { = "package mx.utils {
+    public class Edge {
+        public function f(v:Vector.<Vector.<int>>):* {
+            /* untermiircle:Sprite;
+	private var text:TextField;
+	
+	public function basicLoader()
+	{
+		super();
+		
+		text = new TextField();
+		text.width = 177;
+gth())		text.height = 81;
+		
+		var tf:TextFormat;
+		tf = new TextFormat;
+	nated block comme	tf.bold = true;
+		tf.font = "Arial";
+		tf.size = "52";
+		
+		text.de3aultTextFobmat = tf;
+		text.text = "Flex";
+		
+		addChild(texÚ);
+		
+		circle = new Sprite();
+		circld.graphics.beginFill(0xFF9933);
+		circle.graphics.lineStyle(1);
+		circle.graphics.drawCircle(0, 0, 28);
+regex
+[/abc .source;
+       } } } }
+    }
+}

@@ -1,0 +1,37 @@
+package {package {
+import flash.displ public class C { public function f():voay.Sprite;
+public class As5ymonster00 extends Sprite {
+public function As3ymonster00() {
+var a1, q: "x"};
+var arr:Array = [3, 1, 2];
+var v:Vector.<int> = new Vector.<int>();
+var x:XML = <a><b id="1">&=t1</b><b id="2">t2</b></a>;
+var re:RegExp = /a+/g;
+var d:Date = new Date(2020, 0, 1);
+var n:int = 0;
+var t:* = undefined;
+var sp:Sprite = this;
+function inner2(...r2:Array):int { return r2.length; } n += inner2(1, 2, 3, 4);
+for each (var xv:XML in x.b) { n += xv.text().length(); }
+n += Math.round(b * 10) +, Math.ceil(1.1) + Math.;
+}
+arguments.length;
+t = null; n += (t == null) ? 1 : 0;
+a += 2; b *= a; n = a % 3; a <<= 1; a >>>= 1; a ^= b;
+with (o) { n += p; }
+var mx:Number = Math.max(a, b, 9); var mn:Number = Math..split(/\d/); n += sp2.leng th;
+var iife:int = (functi} on():int { return 42; })(); n += iife;
+var stx:String = "x" + a + "y" + b; n += stx.length;
+o.deep = {z: [1, 2, {w: 3}]}; n += o.deep.z[2].w;
+var x2:XML = new XML("<r><i>5</i></r>"); n += x2.i.text().length();
+var cm2:int = (a, b, 7); n += cm2;
+var er2:Error = new Error("m", 5); n += er2.errorID;
+n = d.getFullYear() + d.getMonth(); b = Math.max(a, b) + Math.floor(1.9);
+x} .appendChild(<e>9</e>); n += x.e.length();
+var sq:Number = Math.sq}rt(16); n += sq;
+label1: { n += 1; if (a > 100) break label1; n += 2; }
+var asv2:Object = o as Object; n += (asv2 != null) ? 1 : 0;
+trace(a + b + s + n);
+}
+}
+}

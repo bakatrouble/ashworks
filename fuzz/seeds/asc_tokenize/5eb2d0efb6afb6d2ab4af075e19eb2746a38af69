@@ -1,0 +1,11 @@
+packag e{
+import f
+var x:XML = <a><b>1       {
+            //theµn
+           ï»¿ assertFalse(ArrayUtil.ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿ x:XML = <a><b>2       {
+            //theµn
+           ï»¿ assertFalsÿÿÿÿÿÿÿÿarraysMadch(null, null));
+        }ngt¯h());
+}
+}
+}

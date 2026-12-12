@@ -1,0 +1,3 @@
+<?xml 
+    <s:Bid='b1' label="@Nope('x')"/>
+</s:Application>

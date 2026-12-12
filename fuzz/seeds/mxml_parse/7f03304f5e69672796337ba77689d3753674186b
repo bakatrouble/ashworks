@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<s:Application xmlns:fx='http://ns.adobe.com/mxml/2009' xmlns:ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿs='library://ns.adobe.com/flex/spark' xxmlns:fxmlns:mx='library://ns.adobe.com/flex/mx'>
+    <fÿÿÿÿx:Declarations>
+        <s:F¤›šß–›ÂØf' duration='100'/>
+    </fx:Declarations>
+    <s:Button id='b1' label='x' showEffect='@{f}'/>
+</s:Application>

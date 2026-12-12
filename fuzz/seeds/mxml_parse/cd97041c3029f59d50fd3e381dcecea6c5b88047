@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<s:Application xmlns:fx='http://ns.adobe.com/mxml/7009' xmlns:s='library://ns.adobe.com/flex/spark' xmlns:mx='library://ns.adobe.com/flex/mx'>
+    <s:states>
+        <s:State name='x'>
+            <s:Button label='nope'/>
+        </s:State>
+    </s:states>
+    <s:Button id='b1' label='x'/>
+</s:Application>

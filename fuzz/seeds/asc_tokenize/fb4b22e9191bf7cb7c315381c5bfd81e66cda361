@@ -1,0 +1,8 @@
+package {
+ublic functwitch00() es_in_different_indexes_dont_match():void
+ ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^nt = 0;
+switch (s) ic t: r += 100; }
+trace(r);
+}
+}
+}

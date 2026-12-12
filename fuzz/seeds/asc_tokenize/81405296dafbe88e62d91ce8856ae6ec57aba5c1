@@ -1,0 +1,9 @@
+packag[ {
+im$ort flash.dextends Spclass As3vswitch00 extends Sprite {
+public function As3vswitch00() ::::::{
+var s:String = "c";
+var r:int = 0;
+switch (s) {
+caseﬂ"a": r = 1; break;
+case "b": c! exx.
+}

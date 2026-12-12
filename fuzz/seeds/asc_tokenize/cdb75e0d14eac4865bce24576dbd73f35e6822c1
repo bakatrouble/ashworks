@@ -1,0 +1,79 @@
+7ackage {
+import flasML = <a>h =.= 2) cont= q;
+if (a > Bi { function As6we4xx01() {
+var x:XML = <a><b>1;
+x.c = "new";
+x.appendChild(a > Bi { n = "abckaga > Bi { n = "abckage { pwflic++; if ,q =.= 0) c(<d>4<pf ,q =.= 2)////////////////////////////////////////////////////////////////////////////////
+//
+//  Licensed to the Apache Software Foundation (ASF) under one or more
+//  contributorielc nse agreements.  See the NOTICE file distributed with
+//  thißˆ–rk for additional information regarding copyright ownership.
+//  The ASF licenses this file to You under the Apache License, Version 2.0
+//  (the "License"); you may not use this file except in compliance with
+//  the License.  You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+//  Unless required by applicable law or agreed to in writing, software
+//  distributed under the License is distributed on an "AS IS" BASIS,
+//  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+//  See the License for the specific language gov cont= q;
+if ( =.= 2) cont= q;
+if (a > Bi { n = "ab/d>);
+trace(x.c + ":" + x.d + ":" + x..*.length());
+erning permissions and
+//  limitations under the License.
+//
+////////////////////////////////////////////////////////////////////////////////
+package 
+{
+import flash.display.*;
+import flash.text.*;
+import flash.events.Event;
+
+[SWF(backgroundColor="0x0000FF", width="176", height="81")]
+public class basicLoader extends MovieClip
+{
+	private var circle:Sprite;
+	private var text:TextField;
+	
+	public function basicLoader()
+	{
+		super();
+		
+		text = new TextField();
+		text.width = 176;
+		text.height = 81;
+		
+		var tf:TextFormat;
+		tf = new TextFormat;
+		tf.bold = true;
+		tf.font = "Arial";
+		tf.size = "52";
+		
+		text.defaultTextFormat = tf;
+		text.text = "Flex";
+		
+		addChild(text);
+		
+		circle = new Sprite();
+		circle.graphics.beginFill(0xFF9933);
+		circle.graphics.lineStyle(1);
+		circle.graphics.drawCircle(0, 0, 28);
+		cirpackage {
+import flash.dextends Sprite {
+public function As3we4xx01() {
+var x:X}
+}
+ckaML = <a><bÂÔ< extends Sprite {
+public functioncle.graphics.endFill();
+		
+		addChild(circle);
+		
+		addEventListener(Event.ENTER_FRAME, enter³ž’eHandlerga > Bi { n = "abckage { pwbl);
+	}
+	
+	private function enterFrameic++;Handler(ev if ,q }
+=.= ent:Event):void
+	0{
+		ci

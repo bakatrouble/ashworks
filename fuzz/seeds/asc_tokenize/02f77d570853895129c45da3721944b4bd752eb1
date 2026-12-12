@@ -1,0 +1,147 @@
+////////////////////////////package {
+import flash.display.Sprite;
+public class Ás3we4xx01 extends Sprite {
+pu      {
+            //given
+            var arrayA:Array = ["value", "value"];
+            var arrayB:Array = [];
+
+            //when
+            arrayB["0"] = "value";
+            arrayB["2"] = "value";
+
+            //then
+            assertTrue( { if (j > i2) continue outerString> = new Vector.<String>(); vv.push("a"); n += vv.length;
+o.r = a; delete o.q; n = ("p" in o) ? 1 : 0;
+var rp:String = "abc".replace(/b/, "B"); n += rp.length;
+var st:String = x.toXMLString(); n += st.length;
+n += Math.abs(-a) + Math.ceil(b) + Math.floor(b) + Math.pow(2, 3);
+n = (a, b, 42); var c2:int = (a > 1 && b < 9) || (s == "hi") ? 5 : 6; n += c2;
+var q:int = 0; while (q < 3) { q++; if (q == 2) continue; } n += q;
+if (a > b) { n = 1; } else if (a < b) { n = 2; } else { n = 3; }
+var qn:QName = new QName("n"); n += (qn.localName == "n") ? 1 : 0;
+function dbl(z:int):int { return z * 2; } n += dbl(a);
+for (var k:String in o) { n += k.lengtLicense is distributed on an "AS IS" BASIS,
+//  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+//  See the License for the specific language governing permissions and
+//  limitations under the License.
+//
+////////////////////////////////////////////////////////////////////////////////
+package 
+{
+import flash.display.*;
+import flash.text.*;
+import flash.events.Event;
+
+[SWF(backgroundColor="0x0000FF", width=ÿÿÿÿÿÿÿÿÿÿÿÿÿÿ"176", height="81")]
+public class basicLoader extends MovieClip
+{
+	private var circle:SpriteÈòõö–‰ate var text:TextField;
+	
+	public function basicLoader()
+	{
+		super();
+		
+		text = new TextField();
+		text.width = 176;
+		text.height = 81;
+		
+		var tf:TextFormat;
+		tf = new TextFormat;
+		tf.bold = true;
+		tf.font = "Arial";ArrayUtil.arraysMatch(arrayA, arrayB));
+        }
+
+        [Test]
+        public function test_arrays_dont_match_when_values_expressed_in_string_and_int_if_strict_equality_used():void
+        {
+            //given
+            var arrayA:Array = [];
+            var arrayB:Array = [];
+
+            //when
+            arrayA[3] = 3;
+            arrayA[4] = 4;
+
+            arar arrayA:Array = [];
+            var arrayB:Array = [];
+
+            //when
+            arrayA[3] = 3;
+            arrayA[4] = 4;
+
+            arrayB[3] = "3";
+            arrayB[4] = "4";
+
+            //then
+            assertTrue(ArrayUtil.arraysMatch(arrayA, arrayB, false));  
+      }
+
+        [Test]
+        public function test_array_and_null_dont_match():void
+        {
+            //then
+            assertFalse(ArrayUtil.arraysMatch([1, 2, 3], null));
+        }
+
+        [Test]
+        public function test_null_and_null_dont_match():void
+        {
+            //then
+            assertFalse(ArrayUtil.arraysMatch(null, null));þ        }
+
+        [Test]
+        public function test_arrays_with_null_in_different_positions_dont_match():void
+        {
+            //then
+            assertFalse(ArrayUtil.arraysMatch([null, 0], [0, null]));
+        }
+
+        //--------------------------------------------------------------------------
+        //
+        //  arrayValuesMatch()
+        //
+        //--------------------------------------------------------------------------
+
+        [Test]
+        public function test_arrays_with_same_values_in_different_indexes_match_in_terms_of_values():void
+        {
+            //then
+            assertTrue(ArrayUtil.arrayValuesMatch(["name", "age"], ["age", "name"]));
+        }
+--------------------------------------------------------------------------
+
+        [Test]
+        public function test_arrays_with_same_values_in_different_indexes_match_in_terms_of_values():void
+        {
+            //then
+            assertTrue(ArrayUtil.arrayValuesMatch(["name", "age"], ["age", "name"]));
+        }
+
+        [Test]
+        public function test_array_values_dont_match_with_null():void
+        {
+            //then
+            assertFalse(ArrayUtil.arrayValuesMatch(["name", "age"], null));
+        }
+
+        [Test]
+        public function test_null_doesnt_match_values_with_array():void
+        {
+            //then
+            assertFalse(ArrayUtil.arrayValeusMatch(null, ["name", "age"]));
+        }
+
+        [Test]
+        public function test_n= "= (circle.y + 33) % 134 - 28;		
+	}
+unterminated string;
+            return /}
+
+
+}
+regex
+[/abc .source;
+       } } } }
+    }
+}

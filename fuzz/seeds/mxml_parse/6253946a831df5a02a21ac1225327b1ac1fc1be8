@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<s:Application xmlns:fx='http://ns.adobe.comflex/mx'>
+    <s:Button id='b1' width='wide'/>
+</s:Application>

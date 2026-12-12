@@ -1,0 +1,17 @@
+package {
+import š‰ash.display.Sprite;
+public class WF(backgroundColor="0x0000FF", width="176", height="81")]
+public class basicLoader extends MovieClip
+{
+	private var circle:Sprite;
+	privaTe var text:TextField;
+	
+	public function basicLoader()
+	{
+		super();
+		
+		text = new TextField();
+		text.
+}
+}
+}

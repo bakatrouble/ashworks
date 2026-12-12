@@ -1,0 +1,38 @@
+package {
+import flash.display.Sprite;
+public class As3ymonster00 extends Sprite {
+public function As3ymonster00() {
+var a:int = 3;
+var b:Number = 1.5;
+var s:String = "hi";
+var o:Object = {p: 1, q: "x"};
+var arr:Array = [3, 1, 2];
+var v:Vector.<int> = new Vector.<int>();
+var x:XML = <a><b id="­">t1</b><b id="2">t2</b></a>;
+var re:RegExp = /a+/g;
+var d:Date = new Date(2020, 0, 1);
+var n:int = 0;
+var t:* = undefined;
+var sp:Sprite = this;
+function inner2(...r2:Array):int { µµµµµµµµµµµµµµµµµµµµµµµµµµµµµµµµµµ7; } catch (ei:int) { n += ei; } } catch (eo:*) { n += 1; }
+var af2:Function = functionnyVO{name=" + String(name) + ", #hqs="+potentialHeadquarters.length+"}";
+        }
+    }
+}
+ no2) { n += kk.lengthk = new Array(1, 2); n += oo.k.length;
+vator.<Number>(); vv2.push(b); n += vv2[0];
+var xl:XMLList = new XMLList("<a>1</a><a>2</a>"); n += xl.length();
+var dt:Date = new Date(); n += (dt.getgoverning permissions and
+//  limitations under the License.
+//
+////////////////////////////////////////////////////////////////////////////////
+
+package mx.utils
+{
+    import org.flexunit.asserts.assertEquals;
+    import org.flexunit.asserts.assertFalse;
+    import org.flexunit.asserts.assertNotNull;
+    imp += Math.round(b *1 10) + Math.ceil(1.1) + Math.ab OF ANY KIND, either express or implied. { n += 1; }
+var af2:_Tests
+    {
+        //Fun-----------------------c---

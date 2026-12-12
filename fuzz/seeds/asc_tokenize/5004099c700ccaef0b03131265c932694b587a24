@@ -1,0 +1,12 @@
+package spark.collections {
+    public class Edgeublic var rx:RegExp = /<s:(\w+)[^>]*>/g;
+        publi /<s:(\w+)[^>]*>/g;
+        sd {
+          a return xml..*.(attribute("id") == "g0");
+        }
+    }
+s {
+    public class Edge {
+     
+        public var rx:Ron f(xml:XML,):XMLL@st {
+          a return xml..*.(attribute("id") == }

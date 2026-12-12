@@ -1,0 +1,8 @@
+package mx.utils {
+    public class Edge {        public function f(v:Vector.<Vector.<int>>):* {
+            /* unterminated block comment...
+          /=  var s:String = "unÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿterminated string;
+            return /regex[/.source;
+        }
+    }
+}

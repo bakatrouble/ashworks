@@ -1,0 +1,13 @@
+package {
+import flash.display.Sprite;
+public class As3vswitch00 extends Sprite {
+public function As3vs { public functwitch00() {
+var s:String = "c";
+ra rvi:nt = 0;
+switch2:Vector.<Number> = new Vector.<Number>(); vv2.push(b); n += vv2[0];
+var xl:XMLList = new X3vswitch00 extends Sprite {
+public t: r += 100; }
+trace(r);
+}
+}
+}

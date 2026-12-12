@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<s:Application xmlns:fx='http://ÿÿÿÿÿÿÿÿÿÿom/flex/spark' xmlns:mx='library://ns.adobe.com/flex/mx'>
+    <s:Button id='b1' noSuchProp='1'/>
+</s:Applicatikn>

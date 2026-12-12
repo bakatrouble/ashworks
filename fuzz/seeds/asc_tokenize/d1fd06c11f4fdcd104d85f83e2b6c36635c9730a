@@ -1,0 +1,18 @@
+package { public class C { public function f():void { vars:Stri { = "package mx.utils {
+    public class Edge {
+        public function f(v:Vector.<Vector.<int>>):* {
+            /* unterminated block comment...
+            var s:String = "unterminated string;
+            return /regex[/abcic cpackage {
+import flash.display.Sprite;
+public class As3we4xx01 extendChild(<d>4</d>)
+}
+}
+}
+e {
+        public function f(v:Vector.<Vector.<int>>):* {
+            /* unterminated block comment...
+            var s:String = "unterminated string .source;
+   ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿ    } } } }
+    }
+}

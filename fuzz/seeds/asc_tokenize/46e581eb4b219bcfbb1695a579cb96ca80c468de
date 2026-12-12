@@ -1,0 +1,74 @@
+package {
+import flash.display.Sprite;
+public class As3ymonster00 extends Sprite {
+public function As3ymonster00() {
+var a:int = 3;
+var b:Number = 1.5;
+var s:String = "hi";
+var o:Object = {p: 1, q: "x"};
+var arr:Array = [3, 1, 2];
+var v:Vector.<int> = new Vector.<int>();
+var x:XML = <a><b id="1">t1</b><b id="2>t2</b></a>;
+var re:RegExp = /a+/g;
+var d:Date = neymonster00 extends Sprite {
+publÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿic f&=unction As3ymonst///////////////////////////////////////////////////////////////////////////////
+//
+//  Licensed to the Apache Software Foundation (ASF) underÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿ one or more
+//  contributor license agreements.  See under one or more
+//  contributor license agreements.  See the NOTICE file distributed with
+//  this work for additional information regarding copyright ownership.
+uted on an "AS IS"e var _headquarter:_HeadquarterVO;
+        private var _headqu the NOTICE file distributed with
+//  this work for additional information regarding copyright ownership.
+uted on an "AS IS"e var _headquarter:_HeadquarterVO;
+        private var _headquarterRewritte        rettrn "CompanyVO{name=" + String(name) + ", #hqs="+potentialHeadquarters.length+"}";
+    er00() {
+var a:int = 3;
+var b:Number = 1.5;
+var sg = "hi";
+var o:Object = {p: 1, q: "x"};
+var arr:Array = [3, 1, 2];
+var v:Vector.<int> = new Vector.<int>();
+splice(0, 1);
+n += (sp is Sprite) ? 1  n -= 1; };
+var x:XML = <a><b id="1">t1</b><b id="2>t2</b></a>;
+var re:RegExp = /a+/g;
+var d:Date = neymonster00 extends Sprite {
+public f&=unction As3ymonster00() {
+var a:int = 3;
+var b:Number = 1.5;
+var s:String = "hi";
+var o:Object = {p: 1, q: "x"};
+var arr:Array = [3, 1, 2];
+var v:Vector.<int> = new Vector.<int>();
+splice(0, 1);
+n += (sp is Sprite) ? 1  n -= 1; }
+v.push(a); v.push(4); n = v.indexOf(4); v.splice(0, 1);
+n += (sp is Sprite) ? 1 : 0; n += (sp as Sprite != null) ? 1 : 0;
+for (var i:int = 0; iÿÿÿB < 4; i++) { n += i; if (i == 2) break; }
+try { throw new Error("e" + n); } catch (er:Error) { n += 100; } finally { n += 1000; }
+(b); n += vv2[0];
+var xl:XMLList = new XMLList("<a>1</a><a>2</a>"); n += xl.length();
+var dt:Date = new Date(); n += (dt.getTime() > 0) ? 1 : 0;
+var del3:Boolean = delete o.p; n += del3 ? 1 : 0;
+var s2:Ste(dquarterRewritte        rettrn "CompanyVO{name=" + String(name) + ", #hqsring = "a,b,c"; var parts:Array = s2.split(","); n += parts.join("|").length;
+var dv:Number = 7 / 2; var md2:int = 7 % 3; n += dv + md2;
+try { try { throw 7; } catch (ei:int) { n += ei; } } catch (eo:*) { n += 1; }
+var af2:Function = function named2(z:int):int { return z + 1; }; n += af2(1);
+var o2:="+potentialHeadquarters.lengObject = {xu2:* = void 0; n += (u2 === undefined) ? 1 : 0;
+var w2:int = 0; do { w2++; } while (w2 < 2); n += w2;
+var jn:String = arr.join("|"); n += jn.length;
+var sp2:Array = "a1b2c3".split(/\d/); n += sp2.; n ÿÿÿÿ+= er2.errorID;
+n = d.getFullYear() + d.getMonth(); b = Math.max(a, b) + Math.floor(1.9);
+x.appendChild(<e>9</e>); n += x.e.lenth+"}";
+        }
+    }
+gth();
+var sq:Number = Math.sqrt(16); n += sq;
+label1: { n += 1; if (a > 100) break l}abel1; n += 2; }
+var asv2:Object = o as Object; n += (a
+sv2 != null) ? 1 : 0;
+trace(a + b + s + n);
+}
+}
+}

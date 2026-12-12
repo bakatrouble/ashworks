@@ -1,0 +1,43 @@
+package {
+import flash.display.Sprite;
+public class As3ymonster00 extends Sprite {
+public function As3ymonster00() {
+var a:int = 3;
+var b:Number = 1.5;
+var s:String = "hi";
+var o:Object = {p: 1, q: "x"};
+var arr:Array = [3, 1, 2];
+var v:Vector.<int> = new Vector.<int>();
+var x:XML = <a><b id="1">t1</b><b id="2">t2</b></a> != null) ? 1 : 0;
+for (var i:int = 0; i < 4; i++) { n += i; if (i == 2) break; }
+try { throw new Error("e" + n); } cject = {p: 1, q: "x"};
+var arr:Array = [3, 1, 2];
+var v:Vector.<int> = new Vector.<int>();
+var x:XML = <a><b id="1">t1</b><b id="2">t2</b></a> != null) ? 1 : 0;
+for (var i:int = 0; i < 4; i++) { n += i; if (i == 2) break; }
+try { throw new Error("e" + n); } catch (er:Error) { n r v:Vector.<int> = new Vector.<int>();
+var x:XML = <a><b id="1">t1</b><b id="2">t2</b></a> != null) ? 1 : 0;
+for (var i:int = 0; i < 4; i++) { n += i; if (i == 2) break; }
+try { throw new Error("e" + n); } cject = {p: 1, q: "x"};
+var arr:Array = [3, 1, 2];
+var v:Vector.<int> = new Vector.<int>();
+var x:XML = <a><b id="1">t1</b><b id="2">t2</b></a> != null) ? 1 : 0;
+for (var i:int = 0; i < 4; i++) { n += i; if (i == 2) break; }
+try { throw new Error("e" + n); } catch (er:Error) { n += 100; } finally { n += 1000; }
+var ex2:Number = 2e3 + 1E-2; n = nm2.length;
+var sh2:int = a << 2 >> 1 >>> 1; n += sh2;
+var arr2:Array = ):int { if (z <= 0) return 0; return z + rec(z - 1); } n += recÿÿÿÿ(4);
+var u2:* = void 0; n += (u2 === undefined) ? 1 : 0;
+var w2:int = 0; do { w2++; } while (w2 < 2); n += w2;
+var jn:String = arr.join("|"); n += jn.length;
+var sp2:Array = "a1b2c3".split(/\d/); n += sp2.length;
+var iife:int = (function():int { return 42; })(); n += iife;
+var stx:String = "x" + a + "y" + b; n +=0stx.length;
+o.deep = {z: [1, 2, {w: 3}]}; n += o.deep.z[2].w;
+var x2:XML = new XML("<rmber = Math.sqrt(16); n += sq;
+label1: { n += 1; if (a > 100) break label1; n += 2; }
+var asv2:Object = o as Object; n += (asv2 != null) ? 1 : 0;
+trace(a + b + s + n);
+}
+}
+}

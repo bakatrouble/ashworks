@@ -1,0 +1,52 @@
+////////////////////////////////////////////////////////////////////////////////
+(/
+//  Licensed to the Apache Software Foundation (ASF) under one or more
+//  contributor license agreements.  See the NOTICE file distributed with
+//  this wogreed to in writing, software
+//  distributed under the License is distributed on an "AS IS" BASIS,
+//  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, eithehe License.
+//
+////////////////////////////////////////////////////////////////////////////////
+
+package spark.components {
+    import mx.collections.ArrayCollection;
+
+    [Bindable]
+    public class _CompanyVO
+    {
+        private var _headquarter:_HeadquarterVO;
+        private var _headquarterRewritten:Boolean = false;
+        private var _originalHeadquarter:_HeadquarterVO;
+
+        public var name:String;
+        public var potentialHeadquarters:ArrayCollection;
+
+
+        public function _CompanyVO(name:String, headquarter:_HeadquarterVO, potentialHeadquarters:ArrayCollection)
+        {
+           ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿquarter():_HeadquarterVO
+        {
+            return _headquarter;
+        }
+
+        public function set headquarter(v]alue:_HeadquarterVO):vpubÿÿÿÿclass Coid
+        {
+            _headquarterRewritten = true;
+            _headquarter = value;
+        }
+
+        public function get headquarterRewritten():Boolean
+        {
+            return _headquarterRewritten;
+        }
+
+        public riginalHeadquarter = headquarter;
+            this.potentialHeadquarters = potn _originalHeadquarter;
+        }
+
+        public function toString():String
+        {
+            return "C { publicompanyVO{name=" + String(name) +  function f()Æ‰›d { vars:Stri { = "", #hqs=abc"+potentialHeadqua }rters.length+"}";
+ } }        }
+    }
+}

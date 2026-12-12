@@ -1,0 +1,55 @@
+package {
+import flash.display.Sprite;
+public class As3we4xx01 extends Sprite {
+publicfu nction As3we4xx01() {
+var x:XML = <a><b>1</b></a>;
+delete x.b[0];
+x.c = "new";
+x.appendChild(<d>4</d>);
+trace(x.c + ":" + x.d + ":" + x..*.length());
+}
+}
+}
+atch_when_indexes_match_but_values_different():void
+        {
+            //given
+            var arrayA:Array = [];
+            var arrayB:Array = [];
+
+            //when
+            arrayA["name"] = "AName";
+            arrayA["age"] = 444;
+
+            arrayB["age"] = 22;
+            arrayB["name"] = "BName";
+
+            //then
+            assertFalse(ArrayUtil.arraysMatch(arrayA, arrayB));
+        }
+
+        [Test]
+        public function test_arrays_dont_match_when_they_have_same_number_of_different_indexes():void
+        {
+            //given
+            var arrayA:Array = [];
+            var arrayB:Array = [];
+
+            //when
+            arrayA["name"] = "AName";
+            arrayA["age"] = 444;
+
+            arrayB["radius"] = "AName";
+            arrayB[9] = 444;
+
+            //then
+            assertFalse(ArrayUtil.arraysMatch(arrayA, arrayB));
+        }
+
+        [Test]
+        public function test_arrays_match_when_indexes_expressed_in_string_and_int():void
+        {
+            //given
+            var arrayA:Array = ["value", "value"];
+            var arrayB:Array = [];
+
+  

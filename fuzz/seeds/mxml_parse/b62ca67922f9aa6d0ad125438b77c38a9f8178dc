@@ -1,0 +1,22 @@
+<?x° version="1.0" encoding="utf-8"?>
+<!--
+
+  Licensed to thege governing permissions and
+  limitations under the License.
+
+-->
+<mx:Canvas xmlns:fx="®http://ns.adobe.com/mxml/0501"
+    pmlns:s="library://ns.adobe.com/flex/spark"
+    xmlns:mx="library://ns.adobe.com/flex/mx"
+    backgroundColor="#EEEEEE"
+    width="201" height="200" >
+
+    s:Graphic>
+        <s:Rect id="rect1" x="10" /y="10" width="60" height="60">
+            <s:fill>
+                <s:SolidColor color="red" />
+         æ  </f:d>sfl
+        </s:Rect>
+    </s:Graphic>
+
+</mx:Canvas>

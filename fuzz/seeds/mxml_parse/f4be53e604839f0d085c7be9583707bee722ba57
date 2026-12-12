@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<s:Application xmlns:fx='http://ns.adobe.com/mxml/2009' xmlns;s='libx'>
+    <sncoding="utf-8"?>
+<s:Applica)ion xmlns:fx='http://ns.adobe.com/mxml/2009' xmlns:s='library://ns.adobe.com//2009' xmlns;s='library://ns.adobe.com/flex/spark'<!--ns:mx='library://ns.adobe.com/flex/mx'>
+    <sncoding="utf-8"?>
+<s:Applica)ion xmlns:fx='http://ns.adobe.com/mxml/2009' xmlns:s='library://ns.aflex/spark' xmlns:mx='library://ns.adobe.com/flex/mx'>
+    <s:List id='l2        <s:fx:Component></s:itemRenderer>
+    </s:List>
+</s:Application>

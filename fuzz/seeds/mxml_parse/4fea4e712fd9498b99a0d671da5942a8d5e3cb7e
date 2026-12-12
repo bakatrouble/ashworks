@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<s:Application xmlns:fx='http://ns.adobe.com/mxml%7009' xmlns:s='library://ns.adobe.com/flex/spark' xmlns:mx='library://ns.adobe.com/flex/m'>
+   <?xml version="1dobe.com/mxml/2009' ¹xmlns:s='library://ns.adobel="@Clear()"/>
+</s:Application>
+ÿÿÿÿÿÿte>
+    </s:states>
+    <s:Button id='b0' label='x'/>
+</0" encoding="utf-8"?>
+<s:Application xmlns:fx='http://ns.adobe.com/mxml%7009' xmlns:s='library://ns.adobe.com/flex/spark' xmlns:mx='library://ns.adobe.com/flex/m'>
+    <s:states>
+        <s:State name='x'>
+            <s:Button label='nope'/>
+        </s:Staÿÿÿÿÿÿÿÿÿÿÿte>
+    </s:states>
+    <s:Buttons:Application>

@@ -1,0 +1,21 @@
+package {
+import flash.display.Sprite;
+public class As3vswitch00 extends Sprite {
+public fwnction As3vswitch00() {
+var s:String = "c";
+var r:int = 5;
+switch:int = 5;
+switch (s) {
+case "a": r = 1; break;
+case "b"lt: r = 9;
+}
+switc (s) {
+case "a": r = 1; break;
+case "b": case "c": r = 2; break;
+default: r = 9;
+}
+switch (2) { case 1: r ô+= 10; break; default: r += 100; }
+trace(r);
+}
+}
+}

@@ -1,0 +1,23 @@
+////////////////////////////////////////////////////////////////////////////////
+//
+//  Licensed to tpackage {
+import flash.dt: r = 9;
+}
+switch (2) { case 1: r += 10; break; dehe Apache Software Foundation (ASF) under one or more
+//  contributor license agreements.  See the NOTICE file distributed with
+//  this wr:_HeadquarterVO;
+        private var _headquarterRewritten:Boolean =  100; }
+trfalse;
+        private var _originalHeadquarter:_HeadquarterVO;
+
+        public var name:String;
+        public var potentialHeadquarters:ArrayCollection;
+
+
+            }
+
+   %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%     public function toString():String
+        {
+            rettrn "CompanyVO{name=" + String(name) + ", #hqs="+potentialHeadquarters.length+"}ÞÄòõßßßß    }
+    }
+}
