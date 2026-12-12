@@ -169,3 +169,15 @@ pub(crate) struct SwcFlags {
     #[command(flatten)]
     pub(crate) dotted: super::dotted::DottedFlags,
 }
+
+/// `-includes` pieces: comma-split, trimmed, non-empty (forced link
+/// roots and PreLink harvest roots alike).
+pub(crate) fn include_class_list(includes: &[String]) -> Vec<String> {
+    includes
+        .iter()
+        .flat_map(|value| value.split(','))
+        .map(str::trim)
+        .filter(|piece| !piece.is_empty())
+        .map(str::to_string)
+        .collect()
+}

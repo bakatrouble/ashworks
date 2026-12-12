@@ -243,17 +243,29 @@ pub(super) fn as_window(unit: Option<&CompilationUnit>) -> Option<String> {
 /// FlexModuleFactory subclass for an AS root whose base knows a loader
 /// (`PreLink.processLoaderClass` AS branch): no Styles/FlexInit mixins
 /// (the reference factory `info()` carries none), bundles/locales/fonts
-/// harvest like the CSS factory.
+/// harvest like the CSS factory. When no loader is generated, the
+/// `_CompiledResourceBundleInfo` class takes its place
+/// (`processCompiledResourceBundleInfoClass`, gated on non-empty
+/// locales and bundle names).
 pub(super) fn as_factory(
     config: &PreLinkConfig,
     bundle_names: &[String],
     window: Option<&str>,
     batch: &mut Vec<(String, String, bool)>,
 ) {
-    let Some(window) = window else { return };
-    if !config.generate_frame_loader {
-        return;
-    }
+    let window = match window {
+        Some(window) if config.generate_frame_loader => window,
+        _ => {
+            if !config.locales.is_empty() && !bundle_names.is_empty() {
+                batch.push((
+                    generated::BUNDLE_INFO_SOURCE.to_string(),
+                    generated::emit_resource_bundle_info(&config.locales, bundle_names),
+                    true,
+                ));
+            }
+            return;
+        }
+    };
     let factory = generated::factory_class(window, "mx.core.FlexModuleFactory");
     batch.push((
         generated::loader_source(&factory),

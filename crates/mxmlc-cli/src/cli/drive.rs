@@ -79,6 +79,7 @@ pub(crate) fn run_driver(
     let keep_config = PreLinkConfig {
         keep_generated,
         generated_dir: Some(generated_dir.clone()),
+        include_classes: super::swc_flags::include_class_list(&request.args.swc.includes),
         ..PreLinkConfig::default()
     };
     let (asc, mxml, css, fxg, i18n) = configured_adapters(
