@@ -188,9 +188,10 @@ fn wanted_cursor_symbols(
 
 /// Stage the movie asset block from the linked closure (see
 /// [`wanted_binary_classes`] / [`wanted_cursor_symbols`] for the rules):
-/// cursor `SwfSymbol` closures first, then `DefineBinaryData` payloads —
-/// the reference export order. Missing bytes (unreadable SWC/`Assets.swf`,
-/// hermetic runs) stage nothing; linking never fails here.
+/// unit embeds, cursor `SwfSymbol` closures, then `DefineBinaryData`
+/// payloads, stable-partitioned exported-first (`Frame.getReferences`
+/// order). Missing bytes (unreadable SWC/`Assets.swf`, hermetic runs)
+/// stage nothing; linking never fails here.
 pub(crate) fn stage_movie_assets(
     units: &[flex_linker::LinkUnit],
     reachable: &HashSet<String>,
@@ -214,6 +215,7 @@ pub(crate) fn stage_movie_assets(
                 &flex_linker::cursor_embed_class_name(&symbol),
                 flex_linker::AssetKind::SwfSymbol {
                     symbol: symbol.clone(),
+                    scale9: None,
                 },
                 swf_bytes.clone(),
             ));
@@ -228,5 +230,31 @@ pub(crate) fn stage_movie_assets(
             ));
         }
     }
-    assets
+    // `Frame.getReferences` defines every exported (`tag.name != null`)
+    // asset before the symbol-bound-only ones (`class2tag` walk), so the
+    // staged order is a stable exported-first partition: cursor shapes
+    // and shader binaries precede bound-only bitmaps/fonts from app
+    // units, matching the reference define walk. Within the bound-only
+    // group the walk follows the `class2tag` HashMap bucket order over
+    // all bound class names (the same order `SymbolClass` emits).
+    let names: Vec<String> = assets
+        .iter()
+        .map(|a| flex_linker::format_symbol_class_name(&a.class_name))
+        .collect();
+    let mut rank = vec![usize::MAX; assets.len()];
+    for (r, &i) in flex_linker::symbol_class_order(&names).iter().enumerate() {
+        rank[i] = r;
+    }
+    let exported: Vec<flex_linker::EmbedAsset> =
+        assets.iter().filter(|a| a.exported).cloned().collect();
+    let mut bound: Vec<(usize, flex_linker::EmbedAsset)> = assets
+        .into_iter()
+        .enumerate()
+        .filter(|(_, a)| !a.exported)
+        .collect();
+    bound.sort_by_key(|(i, _)| rank[*i]);
+    exported
+        .into_iter()
+        .chain(bound.into_iter().map(|(_, a)| a))
+        .collect()
 }

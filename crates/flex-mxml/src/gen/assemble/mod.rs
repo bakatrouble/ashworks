@@ -61,6 +61,17 @@ impl Codegen<'_> {
         }
         let after_bindings = !self.bindings.is_empty();
         if visual {
+            // `@font-face` carriers declare beside `_StylesInit`.
+            for embed in &self.font_embeds {
+                let params = embed
+                    .attrs
+                    .iter()
+                    .map(|(k, v)| format!("{k}=\"{v}\""))
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                e.push_line(&format!("    [Embed({params})]"));
+                e.push_line(&format!("    private static var {}:Class;", embed.prop));
+            }
             self.emit_styles_init(&mut e, &class_name, &style_rules, after_bindings);
         }
         if !self.bindings.is_empty() {
@@ -73,9 +84,8 @@ impl Codegen<'_> {
         Ok(Generated { code, line_map })
     }
 
-    /// CSS `@namespace` declarations are authoritative for selector
-    /// prefixes; element prefixes only fill gaps. Returns the parsed
-    /// inline style rules (`assemble` owns the error path).
+    /// CSS `@namespace` prefixes are authoritative; returns the parsed
+    /// inline style rules (also collecting `@font-face` embeds).
     fn prepare_styles(&mut self) -> Result<Vec<StyleRule>, GenError> {
         for style in &self.styles {
             for (p, u) in style_namespaces(&style.text) {
@@ -91,16 +101,22 @@ impl Codegen<'_> {
             if style.text.trim().is_empty() {
                 continue;
             }
-            style_rules.extend(parse_style_rules(&style.text, &self.prefix_ns)?);
+            let (rules, embeds) = parse_style_rules(&style.text, &self.prefix_ns)?;
+            style_rules.extend(rules);
+            for embed in embeds {
+                if !self.font_embeds.iter().any(|e| e.prop == embed.prop) {
+                    self.font_embeds.push(embed);
+                }
+            }
+        }
+        if !self.font_embeds.is_empty() {
+            self.import("flash.text.Font");
         }
         Ok(style_rules)
     }
 
-    /// Data bindings: attribute `{…}` spans become destinations, and the
-    /// 5-argument vs function shape is decided per binding at emission
-    /// (`ClassDefLib.vm` `emitBindingsSetup`). Only the interface import
-    /// is recorded here (like the reference's `IBindingClient` beside
-    /// the `mx.binding.*` wildcard).
+    /// Data bindings: attribute `{…}` spans become destinations; only
+    /// the interface import is recorded here (`IBindingClient`).
     fn prepare_bindings(&mut self, _class_name: &str) {
         if self.bindings.is_empty() {
             return;
@@ -302,7 +318,7 @@ impl Codegen<'_> {
         e.push_line("    }");
     }
 
-    /// `_<Class>_bindingsSetup` caller side plus the watcher-setup static.
+    /// `_<Class>_bindingsSetup` plus the watcher-setup static.
     fn emit_binding_support(&mut self, e: &mut Emitter, class_name: &str) {
         e.push_blank();
         e.push_blank();
@@ -330,11 +346,8 @@ impl Codegen<'_> {
         e.push_blank();
     }
 
-    /// Supporting function definitions in emission order (declarations
-    /// sorted by id, then root sub-definitions), with event methods
-    /// interleaved at their traversal positions. The comment is always
-    /// emitted for visual roots, even with no definitions (like the
-    /// reference's `emitInitializerSupportDefs`).
+    /// Supporting definitions in emission order; the comment is always
+    /// emitted for visual roots (like `emitInitializerSupportDefs`).
     fn emit_support_defs(&mut self, e: &mut Emitter) {
         use super::document::is_visual_root;
         if self.support.is_empty() && self.decl_defs.is_empty() && !is_visual_root(&self.root_class)

@@ -148,6 +148,8 @@ pub(crate) struct Codegen<'a> {
     pub(crate) factory_bodies: Vec<(String, String, Vec<String>)>,
     /// `fx:Style` blocks in document order.
     pub(crate) styles: Vec<StyleBlock>,
+    /// `@font-face` embed carriers from `fx:Style` blocks (url sources).
+    pub(crate) font_embeds: Vec<super::values::FontEmbed>,
     /// Element prefix → namespace URI, first wins (for `s|Type` CSS).
     pub(crate) prefix_ns: Vec<(String, String)>,
     /// Whether any `<s:states>` property element exists anywhere: only
@@ -191,6 +193,7 @@ impl<'a> Codegen<'a> {
             state_specifics: Vec::new(),
             factory_bodies: Vec::new(),
             styles: Vec::new(),
+            font_embeds: Vec::new(),
             prefix_ns: vec![(
                 "xml".to_string(),
                 "http://www.w3.org/XML/1998/namespace".to_string(),
