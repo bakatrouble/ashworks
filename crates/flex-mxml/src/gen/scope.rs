@@ -138,6 +138,10 @@ pub(crate) struct Codegen<'a> {
     pub(crate) root_short: String,
     /// Data bindings in document order (attribute spans + `fx:Binding`).
     pub(crate) bindings: Vec<PendingBinding>,
+    /// Ids declared by `fx:XML`/`fx:XMLList` elements (their binding
+    /// chains take `XMLWatcher` segments, outside the simple
+    /// property-chain watcher slice).
+    pub(crate) xml_roots: BTreeSet<String>,
     /// Whether any `fx:Binding` element exists (gates `_bindingExprs`).
     pub(crate) has_binding_tags: bool,
     /// `<s:states>` names in document order.
@@ -188,6 +192,7 @@ impl<'a> Codegen<'a> {
             root_tag_n: 0,
             root_short: String::new(),
             bindings: Vec::new(),
+            xml_roots: BTreeSet::new(),
             has_binding_tags: false,
             state_names: Vec::new(),
             state_specifics: Vec::new(),

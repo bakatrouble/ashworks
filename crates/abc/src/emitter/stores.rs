@@ -3,7 +3,7 @@
 use super::frame::{Frame, FrameKind};
 use super::{Result, StoreShape, err};
 use crate::op::{
-    OP_COERCE_A, OP_DUP, OP_FINDPROPERTY, OP_FINDPROPSTRICT, OP_GETPROPERTY, OP_GETSCOPEOBJECT,
+    OP_COERCE_A, OP_FINDPROPERTY, OP_FINDPROPSTRICT, OP_GETPROPERTY, OP_GETSCOPEOBJECT,
     OP_INITPROPERTY, OP_SETPROPERTY, OP_SETSLOT, OP_SETSUPER,
 };
 use asc_frontend::ast as A;
@@ -248,7 +248,7 @@ impl super::Emitter<'_> {
     /// Expected type for a plain-assignment target: the declared local /
     /// activation-slot type, the `this` member type, else `*`. Carried
     /// into a top-level ternary RHS for its branch conversions.
-    fn assign_expected_ty(&self, fr: &Frame, target: &A::Expr) -> A::TypeExpression {
+    pub(super) fn assign_expected_ty(&self, fr: &Frame, target: &A::Expr) -> A::TypeExpression {
         match &target.kind {
             A::ExprKind::Ident(name) => fr
                 .local_types
@@ -271,26 +271,6 @@ impl super::Emitter<'_> {
             }
             _ => Self::star_ty(target),
         }
-    }
-
-    /// Right-hand side of a plain assignment. With `keep` (value position),
-    /// the raw value is duplicated into the temp first: the reference reloads
-    /// that temp as the expression value, so the conversion applied for the
-    /// store never reaches the value.
-    fn gen_rhs(
-        &mut self,
-        fr: &mut Frame,
-        target: &A::Expr,
-        value: &A::Expr,
-        keep: Option<u32>,
-    ) -> Result<()> {
-        let expected = self.assign_expected_ty(fr, target);
-        self.gen_value_expected(fr, value, Some(expected))?;
-        if let Some(t) = keep {
-            fr.op0(OP_DUP, 1);
-            fr.setlocal(t);
-        }
-        Ok(())
     }
 
     /// `target = value` with object-first stores (reference shapes). Without

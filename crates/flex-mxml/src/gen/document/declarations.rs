@@ -167,6 +167,9 @@ impl Codegen<'_> {
                     return Ok(());
                 };
                 self.declare(&id, "Object", false, false, 0)?;
+                if matches!(super::super::exprs::node_kind(node), "XML" | "XMLList") {
+                    self.xml_roots.insert(id.clone());
+                }
                 let n = self.next_num("Object");
                 let class_name = self.opts.class_name.clone();
                 let fname = format!("_{class_name}_Object{n}_i");

@@ -104,6 +104,62 @@ impl Codegen<'_> {
 }
 
 impl Codegen<'_> {
+    /// Watcher specs for the companion `_WatcherSetupUtil` unit when
+    /// every binding source is a plain dotted property path whose
+    /// change events are the document `[Bindable]` `propertyChange`
+    /// (`WatcherSetupUtil.vm` `writePropertyWatcher` shape): auto
+    /// (component) member roots and XML roots stay out, deeper
+    /// segments need an `Object`-typed root (the Model/Object stub
+    /// declarations), and bare script roots need a `[Bindable]` var.
+    /// Anything else returns `None` and keeps the skeleton util.
+    pub(crate) fn simple_watcher_chains(&self) -> Option<Vec<Vec<String>>> {
+        if self.bindings.is_empty() {
+            return None;
+        }
+        let mut chains = Vec::with_capacity(self.bindings.len());
+        for b in &self.bindings {
+            if b.explicit_setter {
+                return None;
+            }
+            let segs: Vec<String> = b.source.split('.').map(str::to_string).collect();
+            if segs.iter().any(|s| !super::scope::is_valid_identifier(s)) {
+                return None;
+            }
+            let root = &segs[0];
+            if self.xml_roots.contains(root) {
+                return None;
+            }
+            match self.members.get(root) {
+                Some(m) => {
+                    if m.auto || (segs.len() > 1 && m.ty != "Object") {
+                        return None;
+                    }
+                }
+                None => {
+                    if segs.len() > 1 || !self.script_has_bindable_var(root) {
+                        return None;
+                    }
+                }
+            }
+            chains.push(segs);
+        }
+        Some(chains)
+    }
+
+    /// Whether a `<fx:Script>` body declares `[Bindable] var <name>`.
+    fn script_has_bindable_var(&self, name: &str) -> bool {
+        self.scripts.iter().any(|script| {
+            script.split(';').any(|stmt| {
+                stmt.contains("[Bindable")
+                    && stmt
+                        .split_whitespace()
+                        .collect::<Vec<_>>()
+                        .windows(2)
+                        .any(|w| w[0] == "var" && w[1].split(':').next() == Some(name))
+            })
+        })
+    }
+
     /// `<Class>_bindingExprs`: direct destination assignments, mirroring
     /// the reference's initial-execution function. Only emitted when
     /// `fx:Binding` tags exist (`hasBindingTags`); the reference skips

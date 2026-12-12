@@ -1,9 +1,12 @@
 //! Generated-unit batches per main-unit role (`flex2.tools.PreLink` batch).
 
 use super::DependencyPreLink;
-use super::harvest::{collected_bundles, harvested_metadata, loader_mixins, push_watcher_unit};
+use super::harvest::{
+    collected_bundles, harvested_metadata, loader_mixins, parse_watcher_chains, push_styles_unit,
+    push_watcher_unit, split_dotted,
+};
 use crate::generated::{
-    self, FlexInitData, LoaderData, LoaderKind, PreLinkConfig, ResourceModuleData, StylesData,
+    self, FlexInitData, LoaderData, LoaderKind, PreLinkConfig, ResourceModuleData,
 };
 use crate::{CompilationUnit, Source};
 
@@ -15,6 +18,7 @@ pub(super) enum MainRole {
         package: String,
         class: String,
         bindings: bool,
+        watcher_chains: Option<Vec<Vec<String>>>,
     },
     /// `<Module>` root: FlexInit + Styles + FlexModuleFactory subclass
     /// (+ watcher setup with bindings).
@@ -22,24 +26,19 @@ pub(super) enum MainRole {
         package: String,
         class: String,
         bindings: bool,
+        watcher_chains: Option<Vec<Vec<String>>>,
     },
     /// Any other MXML root: bundle info (+ watcher setup with bindings).
     MxmlComponent {
         package: String,
         class: String,
         bindings: bool,
+        watcher_chains: Option<Vec<Vec<String>>>,
     },
     /// Stylesheet root: Styles + FlexModuleFactory subclass.
     Css { stem: String },
     /// ActionScript root: nothing (the `loaderClassBase` path is a gap).
     As,
-}
-
-fn split_dotted(dotted: &str) -> (String, String) {
-    match dotted.rsplit_once('.') {
-        Some((package, class)) => (package.to_string(), class.to_string()),
-        None => (String::new(), dotted.to_string()),
-    }
 }
 
 /// Locate the main unit: the `main_source` pin when set, else the first
@@ -93,12 +92,16 @@ pub(super) fn find_main(
         let bindings = unit
             .and_then(|unit| unit.context.get("mxml.has_bindings"))
             .is_some_and(|flag| flag == "true");
+        let watcher_chains = unit
+            .and_then(|unit| unit.context.get("mxml.watcher_chains"))
+            .and_then(parse_watcher_chains);
         match root_local.as_deref() {
             Some("Application") => {
                 return Some(MainRole::MxmlApp {
                     package,
                     class,
                     bindings,
+                    watcher_chains,
                 });
             }
             Some("Module") => {
@@ -106,6 +109,7 @@ pub(super) fn find_main(
                     package,
                     class,
                     bindings,
+                    watcher_chains,
                 });
             }
             _ => {
@@ -114,6 +118,7 @@ pub(super) fn find_main(
                         package,
                         class,
                         bindings,
+                        watcher_chains,
                     });
                 }
             }
@@ -175,12 +180,14 @@ impl DependencyPreLink {
                 package,
                 class,
                 bindings,
+                watcher_chains,
             } => mxml_batch(
                 config,
                 &bundle_names,
                 package,
                 class,
                 *bindings,
+                watcher_chains.as_ref(),
                 "mx.managers.SystemManager",
                 LoaderKind::SystemManager,
                 self.styles_text(class, units),
@@ -190,12 +197,14 @@ impl DependencyPreLink {
                 package,
                 class,
                 bindings,
+                watcher_chains,
             } => mxml_batch(
                 config,
                 &bundle_names,
                 package,
                 class,
                 *bindings,
+                watcher_chains.as_ref(),
                 "mx.core.FlexModuleFactory",
                 LoaderKind::ModuleFactory,
                 self.styles_text(class, units),
@@ -205,7 +214,16 @@ impl DependencyPreLink {
                 package,
                 class,
                 bindings,
-            } => component_batch(config, &bundle_names, package, class, *bindings, &mut batch),
+                watcher_chains,
+            } => component_batch(
+                config,
+                &bundle_names,
+                package,
+                class,
+                *bindings,
+                watcher_chains.as_ref(),
+                &mut batch,
+            ),
             MainRole::Css { stem } => css_batch(
                 config,
                 &bundle_names,
@@ -230,32 +248,6 @@ impl DependencyPreLink {
     }
 }
 
-/// `_<Class>_Styles` unit: the generated body (linked SWCs' `defaults.css`
-/// StyleDef port, with its embed classes) when available, else the
-/// hermetic stub. Shared by MXML and stylesheet roots.
-fn push_styles_unit(
-    config: &PreLinkConfig,
-    styles_text: Option<generated::StylesBody>,
-    class: &str,
-    batch: &mut Vec<(String, String, bool)>,
-) {
-    let styles = generated::styles_class(class);
-    let styles_body = styles_text.map(|body| {
-        for embed in body.embed_classes {
-            batch.push((format!("{}.as", embed.name), embed.code, false));
-        }
-        body.code
-    });
-    let styles_code = styles_body.unwrap_or_else(|| {
-        generated::emit_styles(&StylesData {
-            class_name: styles.clone(),
-            embeds: Vec::new(),
-            inheriting_styles: config.inheriting_styles.clone(),
-        })
-    });
-    batch.push((format!("{styles}.as"), styles_code, false));
-}
-
 /// Styles + FlexInit + loader subclass for an MXML loader root.
 /// `base`/`kind` select the Application vs Module flavor.
 #[allow(
@@ -268,6 +260,7 @@ fn mxml_batch(
     package: &str,
     class: &str,
     bindings: bool,
+    watcher_chains: Option<&Vec<Vec<String>>>,
     base: &str,
     kind: LoaderKind,
     styles_text: Option<generated::StylesBody>,
@@ -337,7 +330,7 @@ fn mxml_batch(
         ));
     }
     if bindings {
-        push_watcher_unit(package, class, batch);
+        push_watcher_unit(package, class, watcher_chains, batch);
     }
 }
 
@@ -348,6 +341,7 @@ fn component_batch(
     package: &str,
     class: &str,
     bindings: bool,
+    watcher_chains: Option<&Vec<Vec<String>>>,
     batch: &mut Vec<(String, String, bool)>,
 ) {
     if !config.locales.is_empty() {
@@ -358,7 +352,7 @@ fn component_batch(
         ));
     }
     if bindings {
-        push_watcher_unit(package, class, batch);
+        push_watcher_unit(package, class, watcher_chains, batch);
     }
 }
 

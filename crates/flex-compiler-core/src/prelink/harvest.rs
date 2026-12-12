@@ -3,7 +3,7 @@
 //! `[ResourceBundle]` metadata over the reachable closure.
 
 use crate::CompilationUnit;
-use crate::generated::{self, PreLinkConfig, WatcherData};
+use crate::generated::{self, PreLinkConfig, StylesData, WatcherData};
 use std::collections::HashMap;
 
 /// `info()` mixin list for loader units: the generated FlexInit (MXML
@@ -112,6 +112,7 @@ pub(super) fn harvested_metadata(
 pub(super) fn push_watcher_unit(
     package: &str,
     class: &str,
+    chains: Option<&Vec<Vec<String>>>,
     batch: &mut Vec<(String, String, bool)>,
 ) {
     let watcher = generated::watcher_setup_class(package, class);
@@ -125,7 +126,53 @@ pub(super) fn push_watcher_unit(
         generated::emit_watcher_setup_util(&WatcherData {
             class_name: watcher,
             main_class: main,
+            chains: chains.cloned(),
         }),
         false,
     ));
+}
+
+/// `mxml.watcher_chains` context value (`a.b|c`) back to segments.
+pub(super) fn parse_watcher_chains(text: &str) -> Option<Vec<Vec<String>>> {
+    if text.is_empty() {
+        return None;
+    }
+    Some(
+        text.split('|')
+            .map(|chain| chain.split('.').map(str::to_string).collect())
+            .collect(),
+    )
+}
+
+pub(super) fn split_dotted(dotted: &str) -> (String, String) {
+    match dotted.rsplit_once('.') {
+        Some((package, class)) => (package.to_string(), class.to_string()),
+        None => (String::new(), dotted.to_string()),
+    }
+}
+
+/// `_<Class>_Styles` unit: the generated body (linked SWCs' `defaults.css`
+/// StyleDef port, with its embed classes) when available, else the
+/// hermetic stub. Shared by MXML and stylesheet roots.
+pub(super) fn push_styles_unit(
+    config: &PreLinkConfig,
+    styles_text: Option<generated::StylesBody>,
+    class: &str,
+    batch: &mut Vec<(String, String, bool)>,
+) {
+    let styles = generated::styles_class(class);
+    let styles_body = styles_text.map(|body| {
+        for embed in body.embed_classes {
+            batch.push((format!("{}.as", embed.name), embed.code, false));
+        }
+        body.code
+    });
+    let styles_code = styles_body.unwrap_or_else(|| {
+        generated::emit_styles(&StylesData {
+            class_name: styles.clone(),
+            embeds: Vec::new(),
+            inheriting_styles: config.inheriting_styles.clone(),
+        })
+    });
+    batch.push((format!("{styles}.as"), styles_code, false));
 }

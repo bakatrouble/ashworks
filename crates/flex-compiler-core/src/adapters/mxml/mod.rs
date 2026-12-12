@@ -297,6 +297,18 @@ impl SubCompiler for MxmlAdapter {
         // `DataBindingExtension` uses to generate the util class.
         if generated.code.contains("WatcherSetupUtil") {
             unit.context.set("mxml.has_bindings", "true");
+            // The util is only string-referenced from the generated
+            // code (`getDefinitionByName`); link it like the `[Frame]`
+            // extra classes below so reachability keeps the unit.
+            unit.add_dependency(crate::generated::watcher_setup_class(&package, &class));
+        }
+        if let Some(chains) = &generated.watcher_chains {
+            let encoded = chains
+                .iter()
+                .map(|chain| chain.join("."))
+                .collect::<Vec<_>>()
+                .join("|");
+            unit.context.set("mxml.watcher_chains", encoded);
         }
         unit.generated_text = Some(generated.code.clone());
         unit.record_frame_metadata(&generated.code);

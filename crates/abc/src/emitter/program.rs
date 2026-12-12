@@ -389,3 +389,9 @@ impl<'a> super::Emitter<'a> {
         w.into_inner()
     }
 }
+
+impl Default for super::Emitter<'_> {
+    fn default() -> Self {
+        Self::new()
+    }
+}

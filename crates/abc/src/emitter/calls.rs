@@ -269,6 +269,11 @@ impl super::Emitter<'_> {
             A::SelectorKind::Name(fname) => self
                 .builtin_method_mn(fr, base, fname)
                 .or_else(|| self.dynamic_prop_mn(fr, base, fname))
+                .or_else(|| {
+                    Self::receiver_is_index_access(base)
+                        .then(|| self.scope_set_mn(fname, false))
+                        .flatten()
+                })
                 .unwrap_or_else(|| self.prop_mn(fname, false)),
             _ => self.selector_mn(selector)?,
         };

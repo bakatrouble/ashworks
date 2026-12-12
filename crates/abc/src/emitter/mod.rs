@@ -394,7 +394,3 @@ pub trait ClassChainSource {
         None
     }
 }
-
-impl Default for Emitter<'_> {
-    fn default() -> Self { Self::new() }
-}

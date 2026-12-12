@@ -21,8 +21,7 @@ impl Codegen<'_> {
         let style_rules = self.prepare_styles()?;
         self.prepare_bindings(&class_name);
         self.prepare_state_interfaces();
-        // Unconditional `ClassDef` import seed (`StandardDefs` +
-        // `getStandardMxmlImports`): MXML 2006 documents seed
+        // Unconditional `ClassDef` import seed; MXML 2006 seeds
         // `flash.filters.*` instead of `mx.filters.*`.
         for seed in implicit_imports(self.is_2006) {
             self.import(seed);
@@ -81,7 +80,12 @@ impl Codegen<'_> {
         e.push_blank();
         e.push_line("}");
         let (code, line_map) = e.finish();
-        Ok(Generated { code, line_map })
+        let watcher_chains = self.simple_watcher_chains();
+        Ok(Generated {
+            code,
+            line_map,
+            watcher_chains,
+        })
     }
 
     /// CSS `@namespace` prefixes are authoritative; returns the parsed
@@ -115,8 +119,7 @@ impl Codegen<'_> {
         Ok(style_rules)
     }
 
-    /// Data bindings: attribute `{…}` spans become destinations; only
-    /// the interface import is recorded here (`IBindingClient`).
+    /// Data bindings: only the `IBindingClient` interface import here.
     fn prepare_bindings(&mut self, _class_name: &str) {
         if self.bindings.is_empty() {
             return;
@@ -167,9 +170,7 @@ impl Codegen<'_> {
     }
 
     /// Package block, imports, metadata, class declaration, and members
-    /// (`ClassDef.vm` header shape). The trailing-space `package ` (empty
-    /// package) and the blank-line rhythm around metadata match the
-    /// template's literal whitespace.
+    /// (`ClassDef.vm` header shape, incl. its literal whitespace).
     fn emit_package_head(&self, e: &mut Emitter, class_name: &str) {
         if self.opts.package.is_empty() {
             e.push_line("package ");
@@ -369,8 +370,7 @@ impl Codegen<'_> {
         }
         entries.extend(self.support.iter().cloned());
         if entries.is_empty() {
-            // Bare comment (no definitions): three blanks, and the
-            // `_StylesInit` leading blanks are skipped below.
+            // Bare comment (no definitions): three blanks.
             e.push_blank();
             e.push_blank();
             e.push_blank();

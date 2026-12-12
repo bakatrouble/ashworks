@@ -128,6 +128,17 @@ impl super::Emitter<'_> {
 
     /// Late-name (`MultinameL`) multiname over the scope set inside a
     /// class, else the public-only set (script level).
+    /// `base[i]` receivers: the reference resolves member calls on
+    /// index results over the scope namespace set (the element type
+    /// is not tracked), e.g. `watchers[0].updateParent(…)`.
+    pub(super) fn receiver_is_index_access(base: &A::Expr) -> bool {
+        matches!(
+            &base.kind,
+            A::ExprKind::Member { selector, .. }
+                if matches!(selector.kind, A::SelectorKind::Computed(_))
+        )
+    }
+
     pub(super) fn late_scope_mn(&mut self) -> u32 {
         if let Some(set) = self.e4x_scope_ns_set() {
             self.pool.multiname(Multiname::MultinameL { ns_set: set })
