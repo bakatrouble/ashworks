@@ -223,6 +223,21 @@ pub(super) struct Frame {
     pub(super) exceptions: Vec<PendingExc>,
     pub(super) cur_depth: i32,
     pub(super) max_depth: u32,
+    // Debug-info state (`-compiler.debug`): mirrors the reference
+    // `ActionBlockEmitter.DebugInfo` dirty model (see `debug_info`).
+    pub(super) dbg: DbgState,
+}
+
+/// Per-body debug state: current line plus dirty flags (`$cinit`-style
+/// methods suppress file/line ops but still emit `DebugLocal`s).
+#[derive(Clone, Debug)]
+pub(super) struct DbgState {
+    pub(super) line: i32,
+    pub(super) dirty: bool,
+    pub(super) file_dirty: bool,
+    pub(super) suppress: bool,
+    /// Binding span offsets already emitted as `DebugLocal` ops.
+    pub(super) slot_keys: std::collections::HashSet<usize>,
 }
 
 impl Frame {
@@ -254,6 +269,13 @@ impl Frame {
             exceptions: Vec::new(),
             cur_depth: 0,
             max_depth: 0,
+            dbg: DbgState {
+                line: -1,
+                dirty: false,
+                file_dirty: true,
+                suppress: false,
+                slot_keys: std::collections::HashSet::new(),
+            },
         }
     }
 

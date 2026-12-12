@@ -209,9 +209,10 @@ fn emit_opts_debug_fires_go_to_and_keep_embed_keeps_entry() {
     let debug_bytes = flex_compiler_core::abc_emit::emit_program_abc_with_opts(
         &program,
         None,
-        flex_compiler_core::abc_emit::EmitOptions {
+        &flex_compiler_core::abc_emit::EmitOptions {
             debug: true,
             keep_embed_metadata: false,
+            ..Default::default()
         },
     )
     .expect("emit");
@@ -230,9 +231,10 @@ fn emit_opts_debug_fires_go_to_and_keep_embed_keeps_entry() {
     let kept = flex_compiler_core::abc_emit::emit_program_abc_with_opts(
         &program,
         None,
-        flex_compiler_core::abc_emit::EmitOptions {
+        &flex_compiler_core::abc_emit::EmitOptions {
             debug: false,
             keep_embed_metadata: true,
+            ..Default::default()
         },
     )
     .expect("emit");

@@ -4,17 +4,16 @@ use super::frame::Frame;
 use super::functions::qualify_debug;
 use super::metadata::span_offset;
 use super::namespaces::qualify_pkg;
-use super::{
-    ImportScope, Result, ScriptRec, TRAIT_CLASS, TRAIT_CONST, TRAIT_FUNCTION, TRAIT_SLOT, TraitRec,
-    split_dotted,
-};
-use crate::constant_pool::{C_NAMESPACE, C_PACKAGE_INTERNAL_NS, Multiname};
+use super::{ImportScope, Result, ScriptRec, TRAIT_CLASS, TRAIT_FUNCTION, TraitRec, split_dotted};
+use crate::constant_pool::Multiname;
 use crate::op::{
     OP_FINDPROPSTRICT, OP_GETPROPERTY, OP_GETSCOPEOBJECT, OP_INITPROPERTY, OP_NEWCLASS, OP_POP,
-    OP_POPSCOPE, OP_PUSHNULL, OP_PUSHSCOPE, OP_PUSHUNDEFINED, OP_RETURNVOID,
+    OP_POPSCOPE, OP_PUSHNULL, OP_PUSHSCOPE, OP_RETURNVOID,
 };
 use asc_frontend::ast as A;
 use std::collections::HashMap;
+
+mod items;
 
 impl super::Emitter<'_> {
     pub(super) fn emit_script(
@@ -22,6 +21,7 @@ impl super::Emitter<'_> {
         uri: &str,
         items: &[A::Stmt],
         explicit: HashMap<String, String>,
+        last_import_line: Option<u32>,
     ) -> Result<()> {
         self.imports = ImportScope {
             package: uri.to_string(),
@@ -42,12 +42,29 @@ impl super::Emitter<'_> {
         self.cur_static = false;
         let mut frame = Frame::new(0, true);
         frame.init_scope = 1;
+        // `$init` starts cleared (no flush at the prologue); its first
+        // positioned item flushes file/line before its dance ops.
+        self.dbg_begin(&mut frame, 0, false);
         Self::prologue(&mut frame, true);
         let mut next_slot: u32 = 1;
         for stmt in items {
             self.emit_script_item(stmt, uri, script_idx, &mut frame, &mut next_slot)?;
         }
         self.regions.pop();
+        // Trailing flush = last import line (Flex evaluates the imports
+        // last in `$init`, re-dirtying the file) — only when imports exist.
+        // Packaged imports arrive via `last_import_line` (they are not
+        // statement items); script-level ones ride along in `items`.
+        let last_import = last_import_line.or_else(|| {
+            items.iter().rev().find_map(|s| match s {
+                A::Stmt::Import(i) => Some(i.span.line),
+                _ => None,
+            })
+        });
+        if let Some(line) = last_import {
+            self.dbg_set_line(&mut frame, line);
+            frame.dbg.file_dirty = true;
+        }
 
         let init = self.reserve_method();
         self.scripts[script_idx].init = init;
@@ -59,6 +76,7 @@ impl super::Emitter<'_> {
         while frame.cur_depth > 0 {
             frame.op0(OP_POP, -1);
         }
+        self.dbg_flush(&mut frame);
         frame.op0(OP_RETURNVOID, 0);
         self.finish_frame(init, frame, 1)?;
         self.imports = ImportScope::default();
@@ -82,7 +100,9 @@ impl super::Emitter<'_> {
         match stmt {
             A::Stmt::Class(c) => self.emit_script_class(c, pkg_uri, script_idx, frame, slot_id),
             A::Stmt::Interface(i) => self.emit_script_interface(i, pkg_uri, script_idx, frame),
-            A::Stmt::Function(f) => self.emit_script_function(f, pkg_uri, script_idx, slot_id),
+            A::Stmt::Function(f) => {
+                self.emit_script_function(f, pkg_uri, script_idx, slot_id, frame)
+            }
             A::Stmt::Var(v) => self.emit_script_var(v, pkg_uri, script_idx, frame, slot_id),
             A::Stmt::NamespaceDef {
                 name: ns_name,
@@ -198,6 +218,10 @@ impl super::Emitter<'_> {
         // with no `getproperty`/`pushscope` — its value waits on the
         // stack for the trailing `initproperty`); normally defined
         // classes read scope 0.
+        if let Some(ns) = &c.name_span {
+            self.dbg_set_line(frame, ns.line);
+        }
+        self.dbg_flush(frame);
         if placeholder {
             let pns = self.pool.package_ns(pkg_uri);
             let set = self.pool.ns_set(&[pns]);
@@ -266,6 +290,10 @@ impl super::Emitter<'_> {
             self.pool
                 .multiname(Multiname::Multiname { name, ns_set: set })
         };
+        if let Some(ns) = &i.name_span {
+            self.dbg_set_line(frame, ns.line);
+        }
+        self.dbg_flush(frame);
         frame.op1(OP_FINDPROPSTRICT, find_mn, 1);
         frame.op0(OP_PUSHNULL, 1);
         frame.op1(OP_NEWCLASS, ci, 0);
@@ -280,7 +308,11 @@ impl super::Emitter<'_> {
         pkg_uri: &str,
         script_idx: usize,
         slot_id: &mut u32,
+        frame: &mut Frame,
     ) -> Result<()> {
+        // No `$init` ops for a script function, but the position sticks
+        // (the next positioned item overrides it before flushing).
+        self.dbg_set_line(frame, f.span.line);
         let region = self.region_path();
         let func_name = f.name.clone().unwrap_or_default();
         let dbg = qualify_debug(&region, None, &func_name, f.is_getter, f.is_setter);
@@ -299,97 +331,6 @@ impl super::Emitter<'_> {
             metadata,
         });
         *slot_id += 1;
-        Ok(())
-    }
-
-    /// Script-level `var`: slot/const trait plus the runtime initializer.
-    fn emit_script_var(
-        &mut self,
-        v: &A::VarDef,
-        pkg_uri: &str,
-        script_idx: usize,
-        frame: &mut Frame,
-        slot_id: &mut u32,
-    ) -> Result<()> {
-        for b in &v.bindings {
-            let ns = self.pool.package_ns(pkg_uri);
-            let name = self.pool.qname(ns, &b.name);
-            let ty = b.ty.as_ref().map_or(0, |t| self.type_to_mn(t));
-            let (vindex, vkind) = b
-                .init
-                .as_ref()
-                .and_then(|e| self.const_value(e))
-                .unwrap_or((0, 0));
-            let metadata = self.member_metadata(&v.metadata, Some(b.span.offset));
-            self.scripts[script_idx].traits.push(TraitRec {
-                name_idx: name,
-                kind: if v.is_const { TRAIT_CONST } else { TRAIT_SLOT },
-                method_flags: 0,
-                data1: *slot_id,
-                data2: ty,
-                vindex,
-                vkind,
-                metadata,
-            });
-            *slot_id += 1;
-            // Runtime initializer: `global.name = init`.
-            frame.getlocal(0);
-            match &b.init {
-                Some(e) => self.gen_value(frame, e)?,
-                None => frame.op0(OP_PUSHUNDEFINED, 1),
-            }
-            frame.op1(OP_INITPROPERTY, name, -2);
-        }
-        Ok(())
-    }
-
-    /// Script-level namespace: slot trait plus the runtime initializer.
-    fn emit_script_namespace(
-        &mut self,
-        ns_name: &str,
-        ns_value: Option<&A::Expr>,
-        pkg_uri: &str,
-        script_idx: usize,
-        frame: &mut Frame,
-        slot_id: &mut u32,
-    ) -> Result<()> {
-        let ns = self.pool.package_ns(pkg_uri);
-        let name = self.pool.qname(ns, ns_name);
-        if ns_value.is_none() {
-            // `public namespace X;`: a const trait whose value is the namespace
-            // constant (pool kind 0x17 named X, value kind 0x08), no type, no
-            // init code.
-            let uri = self.pool.string(ns_name);
-            let constant = self.pool.namespace(C_PACKAGE_INTERNAL_NS, uri);
-            self.scripts[script_idx].traits.push(TraitRec {
-                name_idx: name,
-                kind: TRAIT_CONST,
-                method_flags: 0,
-                // Slot id 0 (unassigned): the reference numbers only slots
-                // that hold a value and leaves this const's id at zero.
-                data1: 0,
-                data2: 0,
-                vindex: constant,
-                vkind: C_NAMESPACE,
-                metadata: None,
-            });
-            return Ok(());
-        }
-        let ty = self.qname_public("Namespace");
-        self.scripts[script_idx].traits.push(TraitRec {
-            name_idx: name,
-            kind: TRAIT_SLOT,
-            method_flags: 0,
-            data1: *slot_id,
-            data2: ty,
-            vindex: 0,
-            vkind: 0,
-            metadata: None,
-        });
-        *slot_id += 1;
-        frame.getlocal(0);
-        self.gen_namespace_value(frame, ns_value)?;
-        frame.op1(OP_INITPROPERTY, name, -2);
         Ok(())
     }
 }

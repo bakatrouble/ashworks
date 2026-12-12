@@ -88,7 +88,7 @@ pub(super) fn strip_trace_statements(program: &mut asc_frontend::ast::Program) {
             | Stmt::Include(_)
             | Stmt::Interface(_)
             | Stmt::UseNamespace { .. }
-            | Stmt::SuperCall(_)
+            | Stmt::SuperCall { .. }
             | Stmt::DefaultXmlNamespace(_)
             | Stmt::NamespaceDef { .. }
             | Stmt::UsePragma(_)

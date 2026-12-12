@@ -111,7 +111,7 @@ pub(super) fn scan_stmt(stmt: &Stmt, hints: &mut SourceHints) {
         }
         Stmt::Labeled { body, .. } => scan_stmt(body, hints),
         Stmt::Import(import) => scan_import(&import.path, hints),
-        Stmt::SuperCall(args) => scan_exprs(args, hints),
+        Stmt::SuperCall { args, .. } => scan_exprs(args, hints),
         Stmt::With { target, body } => {
             scan_expr(target, hints);
             scan_stmt(body, hints);

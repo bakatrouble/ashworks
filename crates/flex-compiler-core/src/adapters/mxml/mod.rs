@@ -17,13 +17,19 @@ pub struct MxmlAdapter {
     /// `-keep-generated-actionscript` config (`ImplementationCompiler` /
     /// `InterfaceCompiler` write sites); `None` writes nothing.
     keep_generated: Option<crate::generated::PreLinkConfig>,
+    /// `-compiler.debug`: debug names/metadata and `Debug*` ops (with
+    /// generated lines mapped back to MXML lines) for generated units.
+    debug: bool,
 }
 
-use super::asc_lower::finish_generate;
+mod parse;
+
+use super::asc_lower::finish_generate_with;
 use super::embed;
 use super::mxml_model;
 use super::{asc_dependency_qnames, dotted, fail};
 use crate::{CompilationUnit, CompileError, CompilerSlot, Source, Stage, SubCompiler};
+use parse::parse_all_mxml;
 
 impl MxmlAdapter {
     #[must_use]
@@ -38,6 +44,7 @@ impl MxmlAdapter {
         MxmlAdapter {
             source_path: Some(source_path),
             keep_generated: None,
+            debug: false,
         }
     }
 
@@ -48,6 +55,13 @@ impl MxmlAdapter {
             Some(path) => mxml_model::derive_mxml_class_in(source_name, &path.directories),
             None => mxml_model::derive_mxml_class(source_name),
         }
+    }
+
+    /// Set `-compiler.debug` for the generated-unit emission.
+    #[must_use]
+    pub fn with_debug(mut self, debug: bool) -> Self {
+        self.debug = debug;
+        self
     }
 
     /// Adapter that also writes kept generated sources (main +
@@ -295,7 +309,19 @@ impl SubCompiler for MxmlAdapter {
         for dep in asc_dependency_qnames(&program, &source.name, None) {
             unit.add_dependency(dep);
         }
-        finish_generate(source, unit, &program, &generated.code)
+        finish_generate_with(
+            source,
+            unit,
+            &program,
+            &generated.code,
+            crate::abc_emit::EmitOptions {
+                debug: self.debug,
+                debug_line_map: self
+                    .debug
+                    .then(|| super::gen_errors::debug_line_map(&text, &generated)),
+                ..Default::default()
+            },
+        )
     }
 
     fn postprocess(&self, source: &Source, unit: &mut CompilationUnit) -> Result<(), CompileError> {
@@ -307,88 +333,5 @@ impl SubCompiler for MxmlAdapter {
             ));
         }
         Ok(())
-    }
-}
-
-/// Parse MXML with element-level recovery (`parse_all`): every sibling
-/// error is reported in reference order; blocks use the file-level
-/// `{path}: Error: {msg}` shape unless the variant carries a position,
-/// which renders the reference block (prolog rejection at `1:1`, EOF
-/// shapes, mismatched ends — the `list-with-mxml-binding` e2e row proves
-/// the positioned shape must not be pre-empted by the file-level one).
-fn parse_all_mxml(source: &Source, text: &str) -> Result<flex_mxml::dom::Document, CompileError> {
-    match flex_mxml::parser::parse_all(text) {
-        Ok(doc) => Ok(doc),
-        Err(errors) => {
-            let path = embed::display_path(source);
-            let first = text.lines().next().unwrap_or("");
-            let lines: Vec<&str> = text.lines().collect();
-            let excerpt = |line: u32| {
-                lines
-                    .get(line.saturating_sub(1) as usize)
-                    .copied()
-                    .unwrap_or("")
-            };
-            let blocks: Vec<String> = errors
-                .iter()
-                .map(|error| {
-                    use flex_mxml::parser::ParseError;
-                    let message = error.to_string();
-                    match error {
-                        ParseError::Xml(msg)
-                            if msg.to_lowercase().contains("content is not allowed in prolog") =>
-                        {
-                            format!(
-                                "{path}(1): col: 1 Error: Content is not allowed in prolog.\n\n{first}\n^\n"
-                            )
-                        }
-                        ParseError::WhitespaceBeforePi { line, col } => {
-                            super::report::embed_block(
-                                &path,
-                                *line,
-                                Some(*col),
-                                &message,
-                                excerpt(*line),
-                            )
-                        }
-                        ParseError::MismatchedEnd { line, col, .. } if *line > 0 => {
-                            super::report::asc_block(
-                                &path,
-                                *line,
-                                *col,
-                                &message,
-                                excerpt(*line),
-                            )
-                        }
-                        ParseError::ConflictingLanguageNamespace { line, col, .. }
-                        | ParseError::InlineSecondRoot { line, col, .. }
-                        | ParseError::EmptyDocument { line, col }
-                        | ParseError::UnexpectedElementAt { line, col, .. } => super::report::asc_block(
-                            &path,
-                            *line,
-                            *col,
-                            &message,
-                            excerpt(*line),
-                        ),
-                        ParseError::PrematureEndOfFile => {
-                            super::report::asc_block(&path, 1, 1, &message, excerpt(1))
-                        }
-                        ParseError::ClassNameInvalid { line }
-                        | ParseError::ClassNameSpecifiedMoreThanOnce { line }
-                        | ParseError::DefinitionNameRequired { line }
-                        | ParseError::VectorTypeRequired { line }
-                        | ParseError::StateNameRequired { line } => {
-                            super::report::generic(&path, i32::try_from(*line).unwrap_or(i32::MAX), false, &message, &lines)
-                        }
-                        _ => format!("{path}: Error: {error}\n"),
-                    }
-                })
-                .collect();
-            Err(CompileError::ReportedDiagnostics {
-                source: source.name.clone(),
-                body: super::report::join_blocks(&blocks),
-                errors: blocks.len(),
-            })
-        }
     }
 }

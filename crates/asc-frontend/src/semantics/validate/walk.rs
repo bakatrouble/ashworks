@@ -229,7 +229,7 @@ impl Walker<'_, '_> {
                 self.stmt(package, body);
                 self.labels.pop();
             }
-            Stmt::SuperCall(args) => {
+            Stmt::SuperCall { args, .. } => {
                 for a in args {
                     self.expr(package, a);
                 }

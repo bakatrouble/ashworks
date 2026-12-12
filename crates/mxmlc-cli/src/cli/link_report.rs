@@ -89,6 +89,9 @@ pub(crate) struct ReportRequest<'a> {
     /// external for a CSS-module target.
     pub forced_externs: &'a HashSet<String>,
     pub inheritance_only: bool,
+    /// `-compiler.debug`: `trace` survives as a dependency edge (the
+    /// reference keeps the call, so the QName reaches `CULinkable`).
+    pub debug: bool,
     pub traversed: &'a HashSet<String>,
     pub extern_first: &'a HashSet<String>,
 }
@@ -150,9 +153,10 @@ pub(crate) fn emit_link_report(req: &ReportRequest<'_>) -> String {
                 &linked,
                 &is_extern,
                 req.ctx,
+                req.debug,
             );
         } else {
-            super::report_parts::resolve_framework_script(&mut script, &linked, &is_extern);
+            super::report_local::resolve_framework_script(&mut script, &linked, &is_extern);
         }
         resolved.push(script);
     }

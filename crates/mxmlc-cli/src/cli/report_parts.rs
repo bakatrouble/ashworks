@@ -94,6 +94,7 @@ pub(crate) fn resolve_local_script(
     linked: &HashSet<String>,
     is_extern: &dyn Fn(&str) -> bool,
     ctx: Option<&flex_swc::SwcContext>,
+    debug: bool,
 ) {
     let raw_pres = std::mem::take(&mut script.pres);
     let raw_deps = std::mem::take(&mut script.deps);
@@ -111,7 +112,7 @@ pub(crate) fn resolve_local_script(
         ctx,
     };
     let (pres, deps) = pair_pres(&driver_raw, abc, &qualify);
-    let deps = enrich_deps(&script.defs, &pres, deps, abc, &qualify);
+    let deps = enrich_deps(&script.defs, &pres, deps, abc, &qualify, debug);
     // Every reference script carries the implicit `AS3` edge.
     let mut deps = deps;
     if !deps.iter().any(|id| id == "AS3") {
@@ -246,8 +247,13 @@ fn is_loader_base(folded: &str) -> bool {
 
 /// `true` when a per-use name is never a local dependency edge: the
 /// compiler-implicit top-level names, plus `getDefinitionByName` in
-/// `SystemManager` subclasses (measured reference behavior).
-fn is_implicit_dep(folded: &str, sm_subclass: bool) -> bool {
+/// `SystemManager` subclasses (measured reference behavior). In debug
+/// mode the reference keeps `trace(...)` calls (`omit-trace` off), so
+/// `trace` is an ordinary edge there.
+fn is_implicit_dep(folded: &str, sm_subclass: bool, debug: bool) -> bool {
+    if debug && folded == "trace" {
+        return false;
+    }
     if IMPLICIT_TOP_LEVEL.contains(&folded) || TOP_LEVEL_FUNCTIONS.contains(&folded) {
         return true;
     }
@@ -266,6 +272,7 @@ fn enrich_deps(
     mut requires: Vec<String>,
     abc: Option<&[u8]>,
     qualify: &Qualify<'_>,
+    debug: bool,
 ) -> Vec<String> {
     let mut covered: HashSet<String> = pres.iter().cloned().collect();
     // Implicit top-level names are never per-use edges, however they
@@ -274,7 +281,7 @@ fn enrich_deps(
     let sm_subclass = pres.iter().any(|pre| is_loader_base(pre));
     requires.retain(|dep| {
         let folded = flex_linker::fold_qname(dep);
-        !is_implicit_dep(&folded, sm_subclass)
+        !is_implicit_dep(&folded, sm_subclass, debug)
     });
     covered.extend(requires.iter().cloned());
     // Emitter-spliced base ancestors are not per-use edges (only the `pre`).
@@ -311,7 +318,7 @@ fn enrich_deps(
                         .is_some()
                 {
                     // Implicit top-level names are never per-use edges.
-                    if is_implicit_dep(&folded, sm_subclass) {
+                    if is_implicit_dep(&folded, sm_subclass, debug) {
                         None
                     } else {
                         Some(folded.clone())
@@ -326,7 +333,7 @@ fn enrich_deps(
                 // Implicit top-level names are never per-use edges, however
                 // they qualified (bare or dotted); without this the ABC
                 // newcomer loop re-adds what the `requires` filter dropped.
-                if is_implicit_dep(&flex_linker::fold_qname(&id), sm_subclass) {
+                if is_implicit_dep(&flex_linker::fold_qname(&id), sm_subclass, debug) {
                     continue;
                 }
                 // Post-qualification dedup: the pre-check above runs on the
@@ -371,24 +378,4 @@ fn qualify_bare_newcomer(folded: &str, qualify: &Qualify<'_>) -> Option<String> 
             || qualify.ctx.and_then(|ctx| ctx.lookup_def(folded)).is_some())
         .then(|| folded.to_string())
     })
-}
-
-/// Resolve one framework script's `pre`/`deps` (folded). The reference
-/// `DependencyWalker.dump` lists every catalog edge of a visited script,
-/// linked or not (an unlinked dep under `-include-inheritance-
-/// dependencies-only` still prints) — so unlike local units, framework
-/// edges are never pruned here.
-pub(crate) fn resolve_framework_script(
-    script: &mut flex_linker::ReportScript,
-    linked: &HashSet<String>,
-    is_extern: &dyn Fn(&str) -> bool,
-) {
-    let _ = (linked, is_extern);
-    for slots in [&mut script.pres, &mut script.deps] {
-        *slots = std::mem::take(slots)
-            .into_iter()
-            .map(|id| flex_linker::fold_qname(&id))
-            .filter(|id| flex_linker::is_link_id(id))
-            .collect();
-    }
 }

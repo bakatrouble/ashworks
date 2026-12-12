@@ -40,6 +40,57 @@ pub(crate) fn parse_generated(
     }
 }
 
+/// Generated-line → MXML-line map for `DebugLine`/`DebugLocal` emission
+/// (index 0 unused): the generator line map (non-compile-only entries
+/// with a real MXML line) plus Script-embed segments by verbatim search,
+/// mirroring [`remap_line`]. Unmapped generated lines stay `None` (the
+/// reference emits no debug line for internal generated code).
+pub(crate) fn debug_line_map(
+    text: &str,
+    generated: &flex_mxml::r#gen::Generated,
+) -> Vec<Option<u32>> {
+    let mut map = vec![None; generated.code.matches('\n').count() + 2];
+    let fill = |map: &mut Vec<Option<u32>>, gen_line: usize, gen_lines: usize, mxml_line: usize| {
+        for i in 0..gen_lines {
+            if let Some(slot) = map.get_mut(gen_line + i) {
+                *slot = u32::try_from(mxml_line + i).ok();
+            }
+        }
+    };
+    for mapping in &generated.line_map {
+        if mapping.compile_only || mapping.mxml_line == 0 {
+            continue;
+        }
+        fill(
+            &mut map,
+            mapping.gen_line,
+            mapping.gen_lines,
+            mapping.mxml_line,
+        );
+    }
+    if let Ok(doc) = flex_mxml::parser::parse(text) {
+        let mut scripts = Vec::new();
+        collect_scripts(&doc.root, &mut scripts);
+        for (body, tag_line) in scripts {
+            let Some(offset) = generated.code.find(&body) else {
+                continue;
+            };
+            let gen_start = generated.code[..offset]
+                .bytes()
+                .filter(|&b| b == b'\n')
+                .count()
+                + 1;
+            fill(
+                &mut map,
+                gen_start,
+                body.split('\n').count(),
+                usize::try_from(tag_line).unwrap_or(0),
+            );
+        }
+    }
+    map
+}
+
 /// Generated line → MXML line: the emitter line map when present, else
 /// the Script embed containing the line (Script bodies embed verbatim;
 /// body segment `i` sits on MXML line `script tag line + i`).

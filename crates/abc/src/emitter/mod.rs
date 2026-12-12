@@ -59,6 +59,7 @@ mod classes;
 mod cond;
 mod control;
 mod cross_refs;
+mod debug_info;
 mod decls;
 mod e4x;
 mod e4x_scope;
@@ -261,6 +262,10 @@ pub struct Emitter<'a> {
     /// default release compile: names stay `0` and `HAS_PARAM_NAMES` stays
     /// clear (same convention as `merge::MergeOptions::debug`).
     debug: bool,
+    /// Emit `DebugFile`/`DebugLine`/`DebugLocal` ops (the reference
+    /// `-compiler.debug` gate; plain `-optimize=false` keeps names
+    /// without emitting ops).
+    debug_ops: bool,
     /// Drop bare `trace(...)` statement calls (mirrors the reference
     /// parser's `omit-trace-statements` handling, flex-config default
     /// `true`).
@@ -289,6 +294,15 @@ pub struct Emitter<'a> {
     /// via [`Emitter::set_source_name`]); the reference file-internal
     /// namespace is named `<basename>$<ticket>` after it.
     source_name: Option<String>,
+    /// Generated-line → original-line map for `DebugLine`/`DebugLocal`
+    /// extras (MXML units; `None` = identity, pure-AS3 units).
+    line_map: Option<Vec<Option<u32>>>,
+    /// Cached reconstructed `DebugFile` name (built lazily at first flush).
+    debug_file: Option<String>,
+    /// 1-based line past the last source line (implicit-`iinit` position).
+    source_eof_line: Option<u32>,
+    /// Anonymous-function ordinal counter (`anonymous$<n>` slot names).
+    anon_counter: u32,
     /// Cached file-internal private namespace pool index (created lazily
     /// on the first scope-set build).
     file_private_ns: Option<u32>,

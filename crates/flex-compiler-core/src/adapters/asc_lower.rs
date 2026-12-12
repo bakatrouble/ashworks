@@ -321,8 +321,14 @@ pub(super) fn finish_generate_with(
     unit: &mut CompilationUnit,
     program: &asc_frontend::ast::Program,
     program_text: &str,
-    opts: crate::abc_emit::EmitOptions,
+    mut opts: crate::abc_emit::EmitOptions,
 ) -> Result<(), CompileError> {
+    // Implicit-`iinit` debug position: the 1-based line past the last
+    // source line (scanner EOF line of the parsed text).
+    if opts.source_eof_line.is_none() {
+        opts.source_eof_line =
+            Some(u32::try_from(program_text.matches('\n').count() + 1).unwrap_or(u32::MAX));
+    }
     let mut lowered = lower_full(program, program_text);
     let types = augmented_types(&lowered);
     let (state, diags) = flex_as3::run_all_phases(&mut lowered, &types);
@@ -357,7 +363,7 @@ pub(super) fn finish_generate_with(
     let bytes = crate::abc_emit::emit_program_abc_with_placeholders_opts(
         &patched,
         placeholders,
-        opts,
+        &opts,
         Some(&source.name),
         &external_classes,
     )

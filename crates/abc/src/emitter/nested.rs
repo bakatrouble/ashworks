@@ -130,7 +130,7 @@ fn collect_stmt(s: &A::Stmt, out: &mut Vec<(A::FunctionDef, bool)>, depth: u32) 
                 collect_stmt(f, out, depth + 1);
             }
         }
-        A::Stmt::SuperCall(args) => {
+        A::Stmt::SuperCall { args, .. } => {
             for a in args {
                 collect_expr(a, out);
             }
