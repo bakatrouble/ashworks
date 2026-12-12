@@ -93,19 +93,8 @@ pub(super) fn parse_xml_like(
         }
     }
     cursor.expect_close(&qual)?;
-    // Inline `<XML>` (no `source`) must carry exactly one root tag
-    // (`mxml.builder.XMLBuilder.OnlyOneRootTag`); external sources are
-    // resolved by the builder phase instead.
-    if !is_list
-        && !attrs.iter().any(|a| a.name == "source")
-        && children
-            .iter()
-            .filter(|c| !matches!(c, Node::Text(_)))
-            .count()
-            != 1
-    {
-        return Err(ParseError::XmlSingleRoot);
-    }
+    // Root-count validation is a builder rule (`XMLBuilder`), not a
+    // parse rule: the node keeps all children here.
     if is_list {
         Ok(Node::XmlList {
             attributes: attrs,
@@ -152,5 +141,6 @@ pub(super) fn parse_vector(cursor: &mut Cursor, open: Open) -> Result<Node, Pars
     Ok(Node::Vector {
         attributes: attrs,
         children,
+        line: open.tag.line,
     })
 }

@@ -6,12 +6,12 @@
     reason = "pool/table indices are u30 fields compared against in-memory lengths"
 )]
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet, VecDeque};
 
 use super::decode::Instr;
-use super::tables::{IndexKind, PoolKind, spec};
+use super::tables::{Flow, IndexKind, PoolKind, spec};
 use super::{MethodBody, VerifyError};
-use crate::constant_pool::ConstantPool;
+use crate::constant_pool::{ConstantPool, Multiname};
 
 fn pool_len(pool: &ConstantPool, kind: PoolKind) -> usize {
     match kind {
@@ -50,6 +50,24 @@ fn check_pool(
             index,
             pool_len: len as u32,
         })
+    }
+}
+
+/// Runtime-name multiname kinds (everything else — `QName`, `QNameA`,
+/// `Multiname`, `MultinameA`, `TypeName` — is a compile-time type form).
+fn mn_kind_label(mn: &Multiname) -> Option<&'static str> {
+    match mn {
+        Multiname::RTQName { .. } => Some("RTQName"),
+        Multiname::RTQNameA { .. } => Some("RTQNameA"),
+        Multiname::RTQNameL => Some("RTQNameL"),
+        Multiname::RTQNameLA => Some("RTQNameLA"),
+        Multiname::MultinameL { .. } => Some("MultinameL"),
+        Multiname::MultinameLA { .. } => Some("MultinameLA"),
+        Multiname::QName { .. }
+        | Multiname::QNameA { .. }
+        | Multiname::Multiname { .. }
+        | Multiname::MultinameA { .. }
+        | Multiname::TypeName { .. } => None,
     }
 }
 
@@ -103,7 +121,41 @@ pub(crate) fn check_operands(
                     });
                 }
             }
+            IndexKind::Exception => {
+                let count = u32::try_from(body.exceptions.len()).unwrap_or(u32::MAX);
+                if ins.a >= count {
+                    return Err(VerifyError::ExceptionIndexOutOfBounds {
+                        pc: ins.pc,
+                        index: ins.a,
+                        count,
+                    });
+                }
+            }
             IndexKind::None => {}
+        }
+        // Operand-domain checks beyond the numeric pool bound:
+        // scope-search ops need a real (nonzero) multiname, and
+        // type-operand ops (`coerce`/`astype`/`istype`) need a
+        // compile-time type multiname, not a runtime-name form.
+        if matches!(ins.op, 0x5d..=0x60) && ins.a == 0 {
+            return Err(VerifyError::PoolIndexOutOfBounds {
+                pc: ins.pc,
+                opcode: ins.op,
+                kind: PoolKind::Multiname.label(),
+                index: 0,
+                pool_len: pool_len(pool, PoolKind::Multiname) as u32,
+            });
+        }
+        if matches!(ins.op, 0x80 | 0x86 | 0xb2)
+            && let Some(mn) = pool.multinames.get(ins.a as usize)
+            && let Some(kind) = mn_kind_label(mn)
+        {
+            return Err(VerifyError::MultinameKindMismatch {
+                pc: ins.pc,
+                opcode: ins.op,
+                index: ins.a,
+                kind,
+            });
         }
         if sp.local_a {
             check_local(ins.pc, ins.op, ins.a, body.max_registers)?;
@@ -131,6 +183,75 @@ pub(crate) fn check_operands(
         }
     }
     Ok(())
+}
+
+pub(crate) fn successors(ins: &Instr, idx: usize, by_pc: &HashMap<usize, usize>) -> Vec<usize> {
+    let fall = spec(ins.op).map_or(Flow::Fall, |s| s.flow);
+    let mut out = Vec::new();
+    let branch = |t: i64, out: &mut Vec<usize>| {
+        if let Ok(u) = usize::try_from(t)
+            && let Some(&j) = by_pc.get(&u)
+        {
+            out.push(j);
+        }
+    };
+    match fall {
+        Flow::Jump => {
+            if let Some(t) = ins.target {
+                branch(t, &mut out);
+            }
+        }
+        Flow::Cond => {
+            out.push(idx + 1);
+            if let Some(t) = ins.target {
+                branch(t, &mut out);
+            }
+        }
+        Flow::Switch => {
+            if let Some(sw) = &ins.switch {
+                branch(sw.default, &mut out);
+                for &t in &sw.cases {
+                    branch(t, &mut out);
+                }
+            }
+        }
+        Flow::Fall => out.push(idx + 1),
+        Flow::Return | Flow::Throw => {}
+    }
+    out
+}
+
+/// CFG reachability from the entry instruction and exception targets.
+pub(crate) fn reachable(
+    instrs: &[Instr],
+    body: &MethodBody,
+    by_pc: &HashMap<usize, usize>,
+) -> Vec<bool> {
+    let mut seen = vec![false; instrs.len()];
+    let mut queue: VecDeque<usize> = VecDeque::new();
+    let mark = |i: usize, flags: &mut Vec<bool>, frontier: &mut VecDeque<usize>| {
+        if !flags[i] {
+            flags[i] = true;
+            frontier.push_back(i);
+        }
+    };
+    if !instrs.is_empty() {
+        mark(0, &mut seen, &mut queue);
+    }
+    for e in &body.exceptions {
+        if let Some(&i) = by_pc.get(&(e.target as usize)) {
+            mark(i, &mut seen, &mut queue);
+        }
+    }
+    while let Some(i) = queue.pop_front() {
+        for j in successors(&instrs[i], i, by_pc) {
+            if j < instrs.len() && !seen[j] {
+                seen[j] = true;
+                queue.push_back(j);
+            }
+        }
+    }
+    seen
 }
 
 fn on_boundary(target: i64, boundaries: &HashSet<usize>) -> bool {

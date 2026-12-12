@@ -72,6 +72,25 @@ pub fn collect_component_model(
     let tables = AbcMemberTables::new(symbols, &cache);
     let mut views = HashMap::new();
     let mut unresolved = Vec::new();
+    // `DocumentInfo.UnableToResolveLanguageVersion`: with no language
+    // namespace anywhere, the reference logs the file-level error and
+    // the root then fails resolution per-use-site like any component.
+    if doc.language_namespace.is_none()
+        && let Some(root_tag) = root_tag(doc)
+        && resolve_tag_class(root_tag, check.as_ref()).is_none()
+    {
+        unresolved.push(flex_mxml::r#gen::ValidationError {
+                    line: 0,
+                    message: "Unable to resolve MXML language version. Please specify the language namespace on the root document tag.".to_string(),
+                });
+        unresolved.push(flex_mxml::r#gen::ValidationError {
+            line: root_tag.line,
+            message: format!(
+                "Could not resolve <{}> to a component implementation.",
+                root_tag.qualified()
+            ),
+        });
+    }
     for (tag, is_root) in component_tags(doc) {
         // Manifest first; package-form siblings (source-path files) count
         // as known without a table view.
@@ -124,7 +143,14 @@ pub fn collect_component_model(
             });
         }
     }
-    unresolved.extend(halo_primitive_errors(
+    unresolved.extend(super::mxml_halo::halo_primitive_errors(
+        doc,
+        &tables,
+        &cache,
+        check.as_ref(),
+        &views,
+    ));
+    unresolved.extend(super::mxml_builder_checks::builder_errors(
         doc,
         &tables,
         &cache,
@@ -156,78 +182,25 @@ pub fn shared_model(unit: &crate::CompilationUnit) -> Option<Arc<dyn ComponentMo
     Some(Arc::new(model))
 }
 
-/// `ComponentBuilder.SparkPrimitiveInHalo`: a spark graphic element
-/// (`spark.core.IGraphicElement`) nested under a component with no
-/// default property (halo containers such as `mx:Canvas`) is rejected —
-/// it is not a visual child (not `mx.core.IUIComponent`) and cannot
-/// ride a default property (none exists). Halo navigators report their
-/// own error instead, so they are skipped here.
-fn halo_primitive_errors(
-    doc: &flex_mxml::dom::Document,
+/// Resolve an element tag to `(class, merged view)`: manifest/package
+/// lookup first, then the collected views or the SWC tables. `None`
+/// for `Object`/`Array` literals and unresolvable tags.
+pub(crate) fn class_info(
+    tag: &flex_mxml::dom::Tag,
     tables: &AbcMemberTables,
     cache: &AbcCache,
     check: Option<&flex_mxml::r#gen::PackageClassCheck>,
     views: &HashMap<String, ComponentInfo>,
-) -> Vec<flex_mxml::r#gen::ValidationError> {
-    let info_of = |tag: &flex_mxml::dom::Tag| -> Option<(String, ComponentInfo)> {
-        let class = resolve_tag_class(tag, check)?;
-        if class == "Object" || class == "Array" {
-            return None;
-        }
-        let info = views
-            .get(&class)
-            .cloned()
-            .or_else(|| component_info(tables, cache, &class))?;
-        Some((class, info))
-    };
-    let mut errors = Vec::new();
-    walk_halo(&doc.root, &info_of, &mut errors);
-    errors
-}
-
-fn walk_halo(
-    node: &Node,
-    info_of: &dyn Fn(&flex_mxml::dom::Tag) -> Option<(String, ComponentInfo)>,
-    out: &mut Vec<flex_mxml::r#gen::ValidationError>,
-) {
-    if let Node::Application { tag, children, .. } | Node::Component { tag, children, .. } = node
-        && !tag.local.starts_with(|c: char| c.is_ascii_lowercase())
-        && let Some((parent_class, parent_info)) = info_of(tag)
-    {
-        let navigator = parent_class
-            .rsplit('.')
-            .next()
-            .is_some_and(|local| matches!(local, "Accordion" | "TabNavigator" | "ViewStack"));
-        if parent_info.default_property.is_none() && !navigator {
-            for child in children {
-                let child_tag = match child {
-                    Node::Application { tag, .. }
-                    | Node::Component { tag, .. }
-                    | Node::Anonymous { tag, .. }
-                        if !tag.local.starts_with(|c: char| c.is_ascii_lowercase()) =>
-                    {
-                        tag
-                    }
-                    _ => continue,
-                };
-                if let Some((_, child_info)) = info_of(child_tag)
-                    && child_info.ancestors.contains("spark.core.IGraphicElement")
-                    && !child_info.ancestors.contains("mx.core.IUIComponent")
-                {
-                    out.push(flex_mxml::r#gen::ValidationError {
-                                    line: child_tag.line,
-                                    message: format!(
-                                        "'{}' is a graphic primitive that should be wrapped in a Group in order to be added to '{}'.",
-                                        child_tag.local, tag.local
-                                    ),
-                                });
-                }
-            }
-        }
+) -> Option<(String, ComponentInfo)> {
+    let class = resolve_tag_class(tag, check)?;
+    if class == "Object" || class == "Array" {
+        return None;
     }
-    for child in children_of(node) {
-        walk_halo(child, info_of, out);
-    }
+    let info = views
+        .get(&class)
+        .cloned()
+        .or_else(|| component_info(tables, cache, &class))?;
+    Some((class, info))
 }
 
 /// Direct children of any container-shaped node (empty for leaves).
@@ -257,6 +230,17 @@ pub(crate) fn children_of(node: &Node) -> &[Node] {
         | Node::InlineComponent { children, .. }
         | Node::Request { children } => children,
         _ => &[],
+    }
+}
+
+/// The document root element's tag (`Application`/`Component`/
+/// `Anonymous` roots only).
+pub(crate) fn root_tag(doc: &flex_mxml::dom::Document) -> Option<&flex_mxml::dom::Tag> {
+    match &doc.root {
+        Node::Application { tag, .. }
+        | Node::Component { tag, .. }
+        | Node::Anonymous { tag, .. } => Some(tag),
+        _ => None,
     }
 }
 
@@ -301,6 +285,12 @@ pub fn render_validation_errors(
     let lines: Vec<&str> = text.lines().collect();
     let mut blocks = Vec::with_capacity(errors.len());
     for error in errors {
+        // Line 0 is the file-level shape (`{path}: Error: {msg}`, no
+        // excerpt — e.g. the language-version error above).
+        if error.line == 0 {
+            blocks.push(format!("{path}: Error: {}\n", error.message));
+            continue;
+        }
         let excerpt = lines
             .get(error.line.saturating_sub(1) as usize)
             .copied()

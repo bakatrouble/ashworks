@@ -237,7 +237,7 @@ fn push_text(toks: &mut Vec<Tok>, text: String) {
     }
 }
 
-pub(crate) fn tokenize(source: &str) -> Result<Vec<Tok>, ParseError> {
+pub(crate) fn tokenize(source: &str) -> Result<(Vec<Tok>, Option<String>), ParseError> {
     if let Some(error) = super::checks::leading_xml_pi_error(source) {
         return Err(error);
     }
@@ -321,7 +321,7 @@ pub(crate) fn tokenize(source: &str) -> Result<Vec<Tok>, ParseError> {
         }
         buf.clear();
     }
-    Ok(toks)
+    Ok((toks, language_namespace))
 }
 
 /// Normalize the quick-xml ill-formed-document messages the corpus hits

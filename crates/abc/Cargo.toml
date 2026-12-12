@@ -11,10 +11,10 @@ path = "src/lib.rs"
 
 [dependencies]
 asc-frontend = { workspace = true }
+swf = { workspace = true }
 
 [dev-dependencies]
 flex-swc = { workspace = true }
-swf = { workspace = true }
 zip = { workspace = true }
 
 [[test]]

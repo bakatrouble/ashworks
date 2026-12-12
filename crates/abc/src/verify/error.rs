@@ -65,6 +65,25 @@ pub enum VerifyError {
         opcode: u8,
         max_stack: u32,
     },
+    /// `newcatch` operand past the body's exception table.
+    ExceptionIndexOutOfBounds { pc: usize, index: u32, count: u32 },
+    /// Type-operand (`coerce`/`astype`/`istype`) multiname is a
+    /// runtime-name form, not a compile-time type.
+    MultinameKindMismatch {
+        pc: usize,
+        opcode: u8,
+        index: u32,
+        kind: &'static str,
+    },
+    /// `popscope` at the body's initial scope depth.
+    ScopeUnderflow { pc: usize, opcode: u8 },
+    /// Scope depth exceeded the declared `max_scope` (plus slack).
+    ScopeOverflow {
+        pc: usize,
+        opcode: u8,
+        max_scope: u32,
+        peak: u32,
+    },
     /// `returnvoid`/`returnvalue` disagrees with the declared return type.
     ReturnTypeMismatch {
         pc: usize,
@@ -155,6 +174,14 @@ impl std::fmt::Display for VerifyError {
                 f,
                 "stack overflow at {pc}: opcode 0x{opcode:02x} exceeds max_stack {max_stack}"
             ),
+            _ => self.write_tail(f),
+        }
+    }
+}
+
+impl VerifyError {
+    fn write_tail(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
             Self::ReturnTypeMismatch {
                 pc,
                 opcode,
@@ -172,7 +199,34 @@ impl std::fmt::Display for VerifyError {
                     )
                 }
             }
+            Self::ExceptionIndexOutOfBounds { pc, index, count } => write!(
+                f,
+                "newcatch exception index {index} out of bounds (count {count}) at {pc}"
+            ),
+            Self::MultinameKindMismatch {
+                pc,
+                opcode,
+                index,
+                kind,
+            } => write!(
+                f,
+                "{kind} multiname {index} is not a type operand for opcode 0x{opcode:02x} at {pc}"
+            ),
+            Self::ScopeUnderflow { pc, opcode } => write!(
+                f,
+                "scope underflow at {pc}: opcode 0x{opcode:02x} pops below initial scope depth"
+            ),
+            Self::ScopeOverflow {
+                pc,
+                opcode,
+                max_scope,
+                peak,
+            } => write!(
+                f,
+                "scope overflow at {pc}: opcode 0x{opcode:02x} depth {peak} exceeds max_scope {max_scope}"
+            ),
             Self::FallsOffEnd { pc } => write!(f, "control falls off end of body after {pc}"),
+            _ => unreachable!("tail variants handled in Display::fmt"),
         }
     }
 }

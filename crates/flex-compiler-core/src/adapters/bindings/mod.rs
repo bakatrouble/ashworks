@@ -8,13 +8,15 @@
 //! `path(line):  Error:` block with the binding line as excerpt, and the
 //! exit code is the `Error:` count. Only undefined-property diagnostics
 //! are reported (method-call, import and builder-rule diagnostics belong
-//! to sibling passes); bindings the wrapper cannot parse (syntax-broken)
-//! are skipped here — their diagnostics come from the ASC pipeline.
+//! to sibling passes); syntax-broken bindings report the ASC parser's
+//! own diagnostics (`({expr});` probe): the first at the binding line,
+//! the cascade at the document end (the generated program's EOF
+//! fragment), matching the reference's fragment remapping.
 
 mod scrape;
 
 use asc_frontend::ast::{PackageItem, Stmt};
-use scrape::{scrape_bindings, scrape_ids, script_bodies};
+use scrape::{Binding, scrape_bindings, scrape_ids, script_bodies};
 
 use super::embed::display_path;
 use super::report;
@@ -33,18 +35,29 @@ pub fn validate_mxml_bindings(
     if bindings.is_empty() {
         return Ok(());
     }
+    // Syntax diagnostics are scope-independent: compute them before
+    // any bail-out below (a Script fragment that will not parse
+    // standalone — e.g. top-level `public var` — must not silence
+    // them, matching the reference's generated-code ASC pass).
+    let last_line = u32::try_from(text.lines().count()).unwrap_or(u32::MAX);
+    let syntax: Vec<Vec<(u32, String)>> = bindings
+        .iter()
+        .map(|binding| binding_syntax(&normalized_expr(&binding.expr), binding.line, last_line))
+        .collect();
+    let path = display_path(source);
+    let lines: Vec<&str> = text.lines().collect();
     // Script programs parse once; a broken Script disables binding
     // validation (its own diagnostics come from the ASC pipeline), as
     // does an unresolvable external script (its names are unknowable).
     let mut script_texts = scripts;
     let Some(loaded) = load_external_scripts(source, &externals) else {
-        return Ok(());
+        return syntax_bail(source, &path, &lines, &syntax);
     };
     script_texts.extend(loaded);
     let mut script_programs = Vec::new();
     for body in &script_texts {
         let Ok(program) = asc_frontend::parser::parse(body) else {
-            return Ok(());
+            return syntax_bail(source, &path, &lines, &syntax);
         };
         script_programs.push(program);
     }
@@ -73,29 +86,9 @@ pub fn validate_mxml_bindings(
         scope_statements.extend(program.statements.clone());
     }
     let mut resolver = asc_frontend::semantics::Resolver::new();
-    let mut wrapper_for: Vec<Option<usize>> = Vec::new();
-    for (index, binding) in bindings.iter().enumerate() {
-        let expr = normalized_expr(&binding.expr);
-        if expr.is_empty() {
-            wrapper_for.push(None);
-            continue;
-        }
-        let wrapper = format!(
-            "package __B {{\npublic class __W {{\nfunction __b():void {{\nvar __v:* = ({expr});\n}}\n}}\n}}"
-        );
-        match asc_frontend::parser::parse(&wrapper) {
-            Ok(mut program) => {
-                program.statements.extend(scope_statements.clone());
-                resolver.add_source(&wrapper_path(index), &program);
-                wrapper_for.push(Some(index));
-            }
-            Err(_) => wrapper_for.push(None),
-        }
-    }
+    let wrapper_for = collect_wrappers(&bindings, &scope_statements, &syntax, &mut resolver);
     let catalog = crate::resolve::SymbolCatalog::new(symbols);
     let resolution = resolver.finish_with_catalog(Some(&catalog), None);
-    let path = display_path(source);
-    let lines: Vec<&str> = text.lines().collect();
     let mut blocks: Vec<String> = Vec::new();
     // Resolver diagnostics arrive in wrapper-position order; regroup by
     // binding (file order) so the blocks match the reference sequence.
@@ -111,9 +104,72 @@ pub fn validate_mxml_bindings(
         }
     }
     for (index, binding) in bindings.iter().enumerate() {
+        if !syntax[index].is_empty() {
+            for (line, message) in &syntax[index] {
+                let line = i32::try_from(*line).unwrap_or(i32::MAX);
+                blocks.push(report::error_line(&path, line, message, &lines));
+            }
+            continue;
+        }
         for message in &per_binding[index] {
             let line = i32::try_from(binding.line).unwrap_or(i32::MAX);
             blocks.push(report::error_line(&path, line, message, &lines));
+        }
+    }
+    if blocks.is_empty() {
+        return Ok(());
+    }
+    let errors = blocks.len();
+    Err(CompileError::ReportedDiagnostics {
+        source: source.name.clone(),
+        body: report::join_blocks(&blocks),
+        errors,
+    })
+}
+
+/// Build one resolver wrapper per syntactically clean binding, plus
+/// the ASC syntax diagnostics for the broken ones.
+fn collect_wrappers(
+    bindings: &[Binding],
+    scope_statements: &[Stmt],
+    syntax: &[Vec<(u32, String)>],
+    resolver: &mut asc_frontend::semantics::Resolver,
+) -> Vec<Option<usize>> {
+    let mut wrapper_for: Vec<Option<usize>> = Vec::new();
+    for (index, binding) in bindings.iter().enumerate() {
+        let expr = normalized_expr(&binding.expr);
+        if expr.is_empty() || !syntax[index].is_empty() {
+            wrapper_for.push(None);
+            continue;
+        }
+        let wrapper = format!(
+            "package __B {{\npublic class __W {{\nfunction __b():void {{\nvar __v:* = ({expr});\n}}\n}}\n}}"
+        );
+        match asc_frontend::parser::parse(&wrapper) {
+            Ok(mut program) => {
+                program.statements.extend(scope_statements.iter().cloned());
+                resolver.add_source(&wrapper_path(index), &program);
+                wrapper_for.push(Some(index));
+            }
+            Err(_) => wrapper_for.push(None),
+        }
+    }
+    wrapper_for
+}
+
+/// Emit only the syntax blocks (the bail-out shape when script scope
+/// is unknowable): clean bindings contribute nothing.
+fn syntax_bail(
+    source: &Source,
+    path: &str,
+    lines: &[&str],
+    syntax: &[Vec<(u32, String)>],
+) -> Result<(), CompileError> {
+    let mut blocks = Vec::new();
+    for diags in syntax {
+        for (line, message) in diags {
+            let line = i32::try_from(*line).unwrap_or(i32::MAX);
+            blocks.push(report::error_line(path, line, message, lines));
         }
     }
     if blocks.is_empty() {
@@ -213,5 +269,24 @@ fn push_stmt(stmt: &Stmt, out: &mut Vec<String>) {
         Stmt::Class(class) => out.push(class.name.clone()),
         Stmt::Interface(iface) => out.push(iface.name.clone()),
         _ => {}
+    }
+}
+
+/// ASC syntax diagnostics for one binding expression, remapped the way
+/// the reference's fragment log adapter does: the first diagnostic at
+/// the binding's MXML line, the recovery cascade at the document end
+/// (the generated program's EOF fragment). Empty when clean.
+fn binding_syntax(expr: &str, binding_line: u32, last_line: u32) -> Vec<(u32, String)> {
+    let probe = format!("({expr});");
+    match asc_frontend::parser::parse_all(&probe) {
+        Ok(_) => Vec::new(),
+        Err(diags) => diags
+            .iter()
+            .enumerate()
+            .map(|(order, diag)| {
+                let line = if order == 0 { binding_line } else { last_line };
+                (line, diag.message.clone())
+            })
+            .collect(),
     }
 }

@@ -97,8 +97,10 @@ unregistered opcodes). The structured transplant merge
 is retained because the Apache crates do not yet expose an
 equivalent:
 
-- `abc::AbcFile` is a pool plus a raw tail (counts only), with the
-  structured model in `abc::merge::model` also `pub(crate)`.
+- Structured decode/encode and conversion to the `swf` working
+  model are Apache (`abc::structured`: `decode_abc`/`encode_abc`,
+  `to_swf_abc`/`from_swf_abc`); `src/doabc.rs` only adapts them.
+  What remains local is the FFDec transplant merge itself:
   `abc::merge_abcs` concatenates with lazy first-reference pool
   interning, debug/metadata stripping and peephole rewrites, and the
   last file's version wins — semantics that cannot substitute for

@@ -134,6 +134,7 @@ impl<'a> InterfaceGen<'a> {
             | Node::Vector {
                 attributes,
                 children,
+                ..
             }
             | Node::Definition {
                 attributes,
