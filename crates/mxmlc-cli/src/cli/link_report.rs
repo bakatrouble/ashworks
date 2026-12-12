@@ -92,6 +92,9 @@ pub(crate) struct ReportRequest<'a> {
     /// `-compiler.debug`: `trace` survives as a dependency edge (the
     /// reference keeps the call, so the QName reaches `CULinkable`).
     pub debug: bool,
+    /// Effective `-compiler.as3`: local units carry the implicit `AS3`
+    /// dep edge only in AS3 mode (`-as3=false` drops it, measured).
+    pub as3: bool,
     pub traversed: &'a HashSet<String>,
     pub extern_first: &'a HashSet<String>,
 }
@@ -154,6 +157,7 @@ pub(crate) fn emit_link_report(req: &ReportRequest<'_>) -> String {
                 &is_extern,
                 req.ctx,
                 req.debug,
+                req.as3,
             );
         } else {
             super::report_local::resolve_framework_script(&mut script, &linked, &is_extern);

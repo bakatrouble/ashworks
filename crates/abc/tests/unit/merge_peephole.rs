@@ -53,3 +53,37 @@ fn peephole_merge_loop_increments_parse() {
     let on = merge_abcs(&[&abc], &options(true)).unwrap();
     ruffle_abc(&on);
 }
+
+/// Java `Encoder.OP_pushbyte` quirk (measured against the SDK optimizer):
+/// `Decoder` passes the operand unsigned (`readU8`, 255 for −1) while
+/// `readByteAt` returns the signed byte (−1), so a repeated *negative*
+/// pushbyte never folds to `dup`, but a repeated positive one does.
+#[test]
+fn pushbyte_repeat_fold_matches_java_unsigned_compare() {
+    use super::merge_support as sup;
+    fn with_code(code: &[u8]) -> Vec<u8> {
+        let pool = sup::pool(&["x"], &[], &[], vec![], &[]);
+        sup::assemble(
+            &pool,
+            &[(vec![], 0, 0, 0, vec![])],
+            &[],
+            &[(0, vec![])],
+            &[(0, code.to_vec())],
+        )
+    }
+    let merged_code = |src: &[u8]| {
+        let merged = merge_abcs(&[&with_code(src)], &options(true)).unwrap();
+        let decoded = abc::structured::decode_abc(&merged).unwrap();
+        decoded.bodies[0].code.clone()
+    };
+    // pushbyte -1; pushbyte -1; returnvalue — no fold (255 != -1).
+    assert_eq!(
+        merged_code(&[0x24, 0xff, 0x24, 0xff, 0x48]),
+        vec![0x24, 0xff, 0x24, 0xff, 0x48]
+    );
+    // pushbyte 1; pushbyte 1; returnvalue — folds to dup.
+    assert_eq!(
+        merged_code(&[0x24, 0x01, 0x24, 0x01, 0x48]),
+        vec![0x24, 0x01, 0x2a, 0x48]
+    );
+}
