@@ -117,10 +117,7 @@ pub(crate) fn resolve_local_script(
     if !deps.iter().any(|id| id == "AS3") {
         deps.push("AS3".to_string());
     }
-    script.pres = pres
-        .into_iter()
-        .filter(|id| flex_linker::is_link_id(id))
-        .collect();
+    script.pres = super::report_pres::finish_pres(&script.defs, pres);
     script.deps = deps
         .into_iter()
         .filter(|id| {

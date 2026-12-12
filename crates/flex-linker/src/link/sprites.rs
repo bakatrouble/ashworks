@@ -167,9 +167,12 @@ pub(super) fn emit_svg_sprite<'a>(
     *next_id += build.shapes.len() as u16;
     let sprite_id = *next_id;
     *next_id += 1;
+    // Batik's `SpriteTranscoder` tag list carries placements only; the
+    // resulting `DefineSprite` framecount is 0 (unlike FXG's explicit 0
+    // too — both transcoders leave the field unset).
     tags.push(swf::Tag::DefineSprite(swf::Sprite {
         id: sprite_id,
-        num_frames: 1,
+        num_frames: 0,
         tags: inner,
     }));
     sprite_id

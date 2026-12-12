@@ -56,9 +56,11 @@ use rules::{RuleParams, scan_top_rules};
 use util::{at_rule_header, strip_comments};
 
 /// Validate a stylesheet. `is_document` is true for MXML `<fx:Style>`
-/// (where `PropertyReference` is legal); the text is the raw style source.
+/// (where `PropertyReference` is legal); `stem` is the document class
+/// stem used in generated `@font-face` embed class names; the text is
+/// the raw style source.
 #[must_use]
-pub fn check_stylesheet(text: &str, is_document: bool, line_offset: i32) -> CssCheck {
+pub fn check_stylesheet(text: &str, is_document: bool, line_offset: i32, stem: &str) -> CssCheck {
     let mut out = CssCheck::default();
     let cleaned = strip_comments(text);
     #[allow(
@@ -74,6 +76,7 @@ pub fn check_stylesheet(text: &str, is_document: bool, line_offset: i32) -> CssC
         file: &cleaned,
         is_document,
         eof_line,
+        stem,
         namespaces: &namespaces,
     };
     scan_top_rules(&mut out, &params);

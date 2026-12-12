@@ -111,7 +111,7 @@ struct EmitSinks<'x, 'a> {
 fn emit_font2_tags<'a>(
     set: &'a flex_media::FontGlyphSet,
     version: u8,
-    license_desc: &'static str,
+    copyright: &'a str,
     name_index: usize,
     asset_index: usize,
     font_names: &'a [String],
@@ -120,17 +120,20 @@ fn emit_font2_tags<'a>(
     let id = *sinks.next_id;
     *sinks.next_id += 1;
     let name = swf::SwfStr::from_utf8_str(&font_names[name_index]);
-    sinks.tags.push(swf::Tag::DefineFont2(Box::new(to_swf_font(
-        set, name, version,
-    ))));
+    // `to_swf_font` stamps a placeholder id; the allocated character id
+    // owns the tag (bindings/licenses/dedup all key on it).
+    let mut font = to_swf_font(set, name, version);
+    font.id = id;
+    sinks.tags.push(swf::Tag::DefineFont2(Box::new(font)));
     // The license rides `visitAfter`: no id of its own, emitted
-    // right after its font under the font's (final) id.
+    // right after its font under the font's (final) id. Java writes the
+    // face's family name here, not the embed alias.
     sinks.licenses.push((
         id,
         swf::Tag::DefineFontName {
             id,
-            name,
-            copyright_info: swf::SwfStr::from_utf8_str(license_desc),
+            name: swf::SwfStr::from_utf8_str(&set.family),
+            copyright_info: swf::SwfStr::from_utf8_str(copyright),
         },
     ));
     sinks.bindings.push((id, Some(asset_index)));
@@ -253,13 +256,13 @@ pub fn emit_asset_tags<'a>(
             PreparedAsset::Font {
                 set,
                 version,
-                license_desc,
+                copyright,
                 name_index,
             } => {
                 emit_font2_tags(
                     set,
                     *version,
-                    license_desc,
+                    copyright,
                     *name_index,
                     asset_index,
                     font_names,

@@ -67,7 +67,7 @@ impl DefineKind {
             "png" | "jpg" | "jpeg" | "gif" => DefineKind::Bits,
             "mp3" => DefineKind::Sound,
             "ttf" | "otf" | "dfont" => DefineKind::Font,
-            "txt" | "xml" => DefineKind::BinaryData,
+            "txt" | "xml" | "pbj" => DefineKind::BinaryData,
             "svg" => DefineKind::Shape,
             _ => DefineKind::Unknown,
         }

@@ -42,6 +42,10 @@ fn rewrite_sprite<'a>(
                     amf_data: place.amf_data,
                 })));
             }
+            // Structural tags copy through verbatim (the key ignores
+            // them; emission keeps the sprite shape Java wrote).
+            swf::Tag::ShowFrame => inner.push(swf::Tag::ShowFrame),
+            swf::Tag::End => inner.push(swf::Tag::End),
             _ => return Err("non-place tag inside symbol sprite".to_string()),
         }
     }

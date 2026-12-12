@@ -8,6 +8,7 @@ fn font_face_without_source_warns_then_errors_in_order() {
         "@font-face {\n  fontFamily: \"NoSrcFace\";\n}\nglobal { color: red; }\n",
         false,
         0,
+        "Main",
     );
     assert_eq!(check.diags.len(), 3, "{:?}", check.diags);
     assert_eq!(check.diags[0].level, CheckLevel::Warning);
@@ -37,7 +38,7 @@ fn font_face_without_source_warns_then_errors_in_order() {
 
 #[test]
 fn bogus_at_rule_without_terminator_reports_expected_brace() {
-    let check = check_stylesheet("@bogus foo;\nButton { color: red; }\n", false, 0);
+    let check = check_stylesheet("@bogus foo;\nButton { color: red; }\n", false, 0, "Main");
     assert!(
         check
             .diags
@@ -54,7 +55,7 @@ fn unresolved_namespace_prefix_fails_sheet_once_at_line_minus_one() {
     // `@namespace` fails the whole sheet with a single file-level error
     // (line -1: the first source line is the excerpt), never the
     // `Error parsing stylesheet` follow-up.
-    let check = check_stylesheet("s|Button { color: red;\n", false, 0);
+    let check = check_stylesheet("s|Button { color: red;\n", false, 0, "Main");
     assert!(!check.parse_error, "{:?}", check.diags);
     assert_eq!(check.diags.len(), 1, "{:?}", check.diags);
     let diag = &check.diags[0];
@@ -74,6 +75,7 @@ fn declared_namespace_prefix_resolves() {
         "@namespace s \"library://ns.adobe.com/flex/spark\";\ns|Button { color: red; }\n",
         false,
         0,
+        "Main",
     );
     assert!(
         !check
@@ -94,6 +96,7 @@ fn unresolved_prefix_inside_media_reports_once() {
         "@media screen and (min-width: 100px) {\ns|Button { color: red; }\n}\n",
         false,
         0,
+        "Main",
     );
     let hits: Vec<_> = check
         .diags

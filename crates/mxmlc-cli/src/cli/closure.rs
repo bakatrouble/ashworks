@@ -19,6 +19,9 @@ pub(crate) struct ClosureRequest<'a> {
     pub(crate) target: &'a str,
     /// Configured locales: `[ResourceBundle]` edges fan out per locale.
     pub(crate) locales: &'a [String],
+    /// Configuration externs (`CssCompiler.preprocess` standard set for a
+    /// CSS-module target): classified as externs before the catalog lookup.
+    pub(crate) forced_externs: &'a HashSet<String>,
 }
 
 /// Closure roots: frame classes plus forced roots under
@@ -42,6 +45,17 @@ pub(crate) fn collect_closure_roots(
             }
             if flex_linker::is_version_stamp(&unit.name, &unit.definitions) {
                 continue;
+            }
+            // A generated loader subclass implements `ISWFContext`
+            // (`PreLink` codegen); our generated source cannot import
+            // `flashx.*` (analyzer symbol table), so its prerequisite is
+            // seeded here — the reference links that textLayout script.
+            if unit
+                .definitions
+                .iter()
+                .any(|def| crate::movie::settings::is_generated_loader(def))
+            {
+                roots.push("flashx.textLayout.compose.ISWFContext".to_string());
             }
             roots.extend(unit.references.iter().cloned());
         }
@@ -154,6 +168,7 @@ pub(crate) fn resolve_framework_closure(
             // dependency edges never traverse (reference `LinkState`).
             req.inheritance_only,
             req.locales,
+            req.forced_externs,
         ) {
             Ok(closure) => {
                 framework_scripts = closure.scripts;
@@ -164,6 +179,55 @@ pub(crate) fn resolve_framework_closure(
             Err(error) => {
                 let _ = writeln!(stderr, "{}: Error: {error}", req.target);
                 return Err(ExitCode::from(1));
+            }
+        }
+        // `DependencyWalker.traverse` runs once per frame: the generated
+        // loader frame is traversed first with `allowExternal=false`, so a
+        // configuration extern reachable from the loader chain is resolved
+        // (linked), not suppressed. Our single closure pass mirrors that by
+        // walking the loader unit's own edges with no forced externs and
+        // unioning the result (loader-frame scripts).
+        if !req.forced_externs.is_empty() {
+            let mut loader_roots: Vec<String> = Vec::new();
+            for unit in req
+                .units
+                .iter()
+                .filter(|unit| req.reachable.contains(&unit.name))
+            {
+                if !unit
+                    .definitions
+                    .iter()
+                    .any(|def| crate::movie::settings::is_generated_loader(def))
+                {
+                    continue;
+                }
+                loader_roots.extend(unit.inherits.iter().cloned());
+                loader_roots.extend(unit.references.iter().cloned());
+            }
+            if !loader_roots.is_empty() {
+                loader_roots.push("flashx.textLayout.compose.ISWFContext".to_string());
+                let expanded = expand_closure_roots(&loader_roots, inputs);
+                match flex_linker::resolve_framework_closure(
+                    &expanded,
+                    req.local_defs,
+                    &inputs.ctx,
+                    &inputs.cache,
+                    req.inheritance_only,
+                    req.locales,
+                    &HashSet::new(),
+                ) {
+                    Ok(loader) => {
+                        merge_loader_closure(
+                            &mut framework_scripts,
+                            &mut framework_externs,
+                            loader,
+                        );
+                    }
+                    Err(error) => {
+                        let _ = writeln!(stderr, "{}: Error: {error}", req.target);
+                        return Err(ExitCode::from(1));
+                    }
+                }
             }
         }
         // Expanded roots that resolve to a linked (library) script are
@@ -180,6 +244,30 @@ pub(crate) fn resolve_framework_closure(
         framework_externs,
         traversed,
     })
+}
+
+/// Union a loader-frame closure into the app-frame closure (scripts by
+/// owning SWC + script name). A configuration extern the loader frame
+/// resolved is linked, so it stops being external (`LinkState.resolve`
+/// removes it from `extdefs` when `allowExternal` is false) — drop it from
+/// the app frame's extern set.
+fn merge_loader_closure(
+    scripts: &mut Vec<flex_linker::FrameworkScript>,
+    externs: &mut HashSet<String>,
+    loader: flex_linker::FrameworkClosure,
+) {
+    let mut have: HashSet<(String, String)> = scripts
+        .iter()
+        .map(|script| (script.swc_location.clone(), script.script_name.clone()))
+        .collect();
+    for script in loader.scripts {
+        for def in &script.defs {
+            externs.remove(&flex_linker::fold_qname(def));
+        }
+        if have.insert((script.swc_location.clone(), script.script_name.clone())) {
+            scripts.push(script);
+        }
+    }
 }
 
 /// Resolved framework closure plus the report inputs hanging off it.

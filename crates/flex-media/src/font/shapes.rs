@@ -10,16 +10,15 @@ use swf::{Font, FontFlag, FontLayout, Glyph, Language, Rectangle, ShapeRecord, S
 use swf::{Point, PointDelta, StyleChangeData};
 
 /// Advance in tag units, mirroring `GlyphEntry.advance`:
-/// `advance * (1024/upem) [* 20 for DefineFont3 twips]`.
+/// `(int)(advance * (1024/upem) [* 20 for DefineFont3 twips])` — Java
+/// casts (truncates), it does not round.
 #[must_use]
 pub fn advance_tag_units(g: &GlyphOutline, units_per_em: u16, define_font3: bool) -> u16 {
     let mut scale = SWF_EM_SQUARE / f32::from(units_per_em);
     if define_font3 {
         scale *= 20.0;
     }
-    (f32::from(g.advance_font_units) * scale)
-        .round()
-        .clamp(0.0, 65535.0) as u16
+    (f32::from(g.advance_font_units) * scale).clamp(0.0, 65535.0) as u16
 }
 
 /// Flatten one cubic (CFF-only shape) into straight runs.
@@ -198,7 +197,7 @@ pub fn to_swf_font<'a>(set: &FontGlyphSet, name: &'a SwfStr, version: u8) -> Fon
             ascent: (f32::from(set.ascender) * scale)
                 .round()
                 .clamp(0.0, 65535.0) as u16,
-            descent: (f32::from(set.descender) * scale)
+            descent: (f32::from(set.descender).abs() * scale)
                 .round()
                 .clamp(0.0, 65535.0) as u16,
             leading: (f32::from(set.line_gap) * scale)

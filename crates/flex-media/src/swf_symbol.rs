@@ -138,14 +138,19 @@ fn walk_closure(source_id: u16, index: &DefineIndex<'_, '_>) -> Result<BTreeSet<
         }
         if let Some(sprite) = index.sprites.get(&id) {
             for inner in &sprite.tags {
-                if let swf::Tag::PlaceObject(place) = inner {
-                    match place.action {
+                match inner {
+                    swf::Tag::PlaceObject(place) => match place.action {
                         swf::PlaceObjectAction::Place(cid)
                         | swf::PlaceObjectAction::Replace(cid) => stack.push(cid),
                         swf::PlaceObjectAction::Modify | swf::PlaceObjectAction::None => {}
+                    },
+                    // Structural sprite tags carry no references and ride
+                    // through extraction verbatim (Java `getReferences`
+                    // only follows placements).
+                    swf::Tag::ShowFrame | swf::Tag::End => {}
+                    _ => {
+                        return Err(format!("unsupported tag inside sprite {id}"));
                     }
-                } else {
-                    return Err(format!("unsupported tag inside sprite {id}"));
                 }
             }
         } else if let Some(shape) = index.shapes.get(&id) {
@@ -256,6 +261,14 @@ fn remap_sprite<'a>(
                     is_visible: place.is_visible,
                     amf_data: place.amf_data,
                 })));
+            }
+            // Structural tags copy through verbatim, like Java's
+            // `extractDefineTag` sprite rebuild.
+            swf::Tag::ShowFrame | swf::Tag::End => {
+                inner.push(match tag {
+                    swf::Tag::ShowFrame => swf::Tag::ShowFrame,
+                    _ => swf::Tag::End,
+                });
             }
             _ => return Err(format!("unsupported tag inside sprite {}", sprite.id)),
         }

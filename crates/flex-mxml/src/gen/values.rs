@@ -193,7 +193,10 @@ pub(crate) fn parse_style_rules(
             }
             match decl.split_once(':') {
                 Some((k, v)) => {
-                    declarations.push((k.trim().to_string(), style_value_expr(v.trim())));
+                    declarations.push((
+                        super::style_values::dehyphenize(k.trim()),
+                        super::style_values::style_value_expr(v.trim()),
+                    ));
                 }
                 None => {
                     return Err(GenError::Unsupported {
@@ -243,17 +246,4 @@ fn resolve_style_selector(sel: &str, prefix_ns: &[(String, String)]) -> Result<S
         });
     }
     Ok(sel.to_string())
-}
-
-/// CSS declaration value → AS3 rvalue: `#rrggbb` becomes `0xrrggbb`
-/// (what `StyleDef.vm` factories assign), otherwise the usual
-/// bare-or-quoted rule.
-fn style_value_expr(value: &str) -> String {
-    if let Some(hex) = value.strip_prefix('#')
-        && !hex.is_empty()
-        && hex.chars().all(|c| c.is_ascii_hexdigit())
-    {
-        return format!("0x{hex}");
-    }
-    value_expr(value)
 }
