@@ -4,7 +4,7 @@ use super::DependencyPreLink;
 use super::harvest::{
     as_factory, as_window, collected_bundles, collected_fonts, css_batch, extend_mixins,
     harvest_roots, harvested_metadata, loader_mixins, parse_watcher_chains, push_styles_unit,
-    push_watcher_unit, split_dotted, styles_dep_roots,
+    push_watcher_unit, split_dotted,
 };
 use crate::generated::{
     self, FlexInitData, LoaderData, LoaderKind, PreLinkConfig, ResourceModuleData,
@@ -266,11 +266,14 @@ impl DependencyPreLink {
         let mut bundle_names = collected_bundles(units, &owned_config);
         let mut mixin_hits: Vec<String> = Vec::new();
         if let Some(swc) = &self.swc {
-            let (accessibility, harvested_bundles, hits) =
+            let (accessibility, harvested_bundles, hits, aliases) =
                 harvested_metadata(swc, units, &styles_roots);
             mixin_hits = hits;
             if !accessibility.is_empty() {
                 owned_config.accessibility = accessibility;
+            }
+            if !aliases.is_empty() {
+                owned_config.remote_aliases = aliases;
             }
             for name in harvested_bundles {
                 if !bundle_names.contains(&name) {
