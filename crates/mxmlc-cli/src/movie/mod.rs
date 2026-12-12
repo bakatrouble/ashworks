@@ -82,6 +82,10 @@ pub struct MovieOverrides {
     pub frame_rate: Option<u32>,
     pub script_limits: Option<(u16, u16)>,
     pub use_network: Option<bool>,
+    /// `-metadata.*` / `-raw-metadata` (replaces the config category when
+    /// supplied). Not a stage setting; carried here because it is a CLI
+    /// movie option resolved at the same point.
+    pub metadata: metadata::MetadataConfig,
 }
 
 /// Resolved movie settings (one layer above `FlexMovieConfig`: typed,
@@ -112,8 +116,10 @@ impl Default for MovieSettings {
 }
 
 pub mod assets;
+pub mod frame_abcs;
 pub mod frames;
 pub mod link;
 pub mod meta;
+pub mod metadata;
 pub mod reach;
 pub mod settings;

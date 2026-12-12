@@ -42,8 +42,39 @@ pub fn parse_extra_config(xml_texts: &[&str]) -> ExtraConfig {
             }
         }
         extra.frames.extend(parse_frames(text));
+        let metadata = parse_metadata(text);
+        if metadata.is_set() || metadata.raw.is_some() {
+            extra.metadata.overlay(&metadata);
+        }
     }
     extra
+}
+
+/// `<metadata><title>…</title>…</metadata>` (the `metadata.*` config
+/// options flattened by the reference `Configurator`).
+fn parse_metadata(text: &str) -> crate::movie::metadata::MetadataConfig {
+    use crate::movie::metadata::MetadataConfig;
+    let mut out = MetadataConfig::default();
+    if let Some(raw) = single_tag(text, "raw-metadata") {
+        out.raw = Some(raw.trim().to_string());
+    }
+    let Some(block) = section_block(text, "metadata") else {
+        return out;
+    };
+    if let Some(title) = single_tag(&block, "title") {
+        out.title = Some(title.trim().to_string());
+    }
+    if let Some(description) = single_tag(&block, "description") {
+        out.description = Some(description.trim().to_string());
+    }
+    out.publishers = tag_values(&block, "publisher");
+    out.creators = tag_values(&block, "creator");
+    out.contributors = tag_values(&block, "contributor");
+    out.languages = tag_values(&block, "language");
+    if let Some(date) = single_tag(&block, "date") {
+        out.date = Some(date.trim().to_string());
+    }
+    out
 }
 
 /// `<path-element>` under `<source-path>` / `<library-path>`-style lists,

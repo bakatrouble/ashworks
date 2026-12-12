@@ -232,6 +232,7 @@ fn echo_spec<'a>(
                 fonts: f.fonts,
                 abc_name: format!("{}[x{}]", first.name, abcs.len()),
                 abc_data: minimal_abc_bytes(),
+                extra_abcs: Vec::new(),
                 abc_lazy: first.lazy,
                 symbols: f.symbols,
                 control_tags: f.controls,

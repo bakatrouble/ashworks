@@ -154,6 +154,7 @@ pub(crate) fn movie_overrides(args: &Args) -> Result<movie::MovieOverrides, Stri
                 .ok_or_else(|| format!("invalid -default-frame-rate '{raw}'"))?,
         );
     }
+    overrides.metadata = super::meta_flags::metadata_overrides(args);
     Ok(overrides)
 }
 

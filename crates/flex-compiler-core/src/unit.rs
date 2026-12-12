@@ -89,6 +89,16 @@ pub struct CompilationUnit {
     pub bytes: Option<Vec<u8>>,
     /// Declared top-level definitions (QNames) — feeds the inheritance graph.
     pub definitions: Vec<String>,
+    /// Package classes/interfaces this unit defines as `(package, short)`
+    /// (forward-reference census; see [`Self::placeholders`]).
+    pub defined_classes: Vec<(String, String)>,
+    /// Identifier-like names this unit references (forward-reference
+    /// census; metadata strings are not included).
+    pub referenced_names: std::collections::HashSet<String>,
+    /// Non-main unit classes some other unit references: the reference
+    /// joint compile leaves them as placeholder package slots (script slot
+    /// `0`, runtime self-lookup), filled by the driver before `generate`.
+    pub placeholders: Vec<String>,
     /// QName dependencies discovered by resolve steps.
     pub dependencies: Vec<String>,
     /// Generated ActionScript text (MXML/CSS emitters, ASC lowering render).
@@ -164,6 +174,9 @@ impl CompilationUnit {
             context: CompilerContext::default(),
             bytes: None,
             definitions: Vec::new(),
+            defined_classes: Vec::new(),
+            referenced_names: std::collections::HashSet::new(),
+            placeholders: Vec::new(),
             dependencies: Vec::new(),
             generated_text: None,
             diagnostics: Vec::new(),

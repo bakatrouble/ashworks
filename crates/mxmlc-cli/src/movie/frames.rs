@@ -11,6 +11,8 @@ use std::collections::HashSet;
 
 use crate::staging::FrameEntry;
 
+use super::frame_abcs::{FrameAbcs, frame_abcs, merge_extra_frames, unit_abc_name};
+
 /// Hard errors first (mirrors `link_with_framework`): a compiled unit
 /// redefining a linked framework def, then the `FlexMovie` unresolved
 /// loop (loader/app/frame classes seeded like `FlexMovie` frame classes —
@@ -57,19 +59,6 @@ pub(crate) fn check_link_inputs(
     Ok(())
 }
 
-/// Merge one frame's ABC refs (fallback stub on merge failure/empty).
-fn merge_refs(abc_refs: &[&[u8]], debug: bool) -> Vec<u8> {
-    if abc_refs.is_empty() {
-        return flex_linker::minimal_abc_bytes();
-    }
-    let options = abc::MergeOptions {
-        debug,
-        keep_metadata: flex_linker::default_keep_metadata(),
-        peephole: true,
-    };
-    abc::merge_abcs(abc_refs, &options).unwrap_or_else(|_| flex_linker::minimal_abc_bytes())
-}
-
 /// App-frame plus per-extra-frame ABCs with frame-class assignment:
 /// scripts defining `-frames.frame` classes move off the app frame onto
 /// their frames (reference `configFrameInfoList` export). Unit-defined
@@ -110,8 +99,8 @@ fn collect_app_refs<'a>(
     claimed_set: &HashSet<usize>,
     unit_stub: &'a [u8],
     skip_unit_names: &HashSet<String>,
-) -> Vec<&'a [u8]> {
-    let mut app_refs: Vec<&[u8]> = Vec::new();
+) -> Vec<(String, &'a [u8])> {
+    let mut app_refs: Vec<(String, &[u8])> = Vec::new();
     let mut roots_first: Vec<&flex_linker::LinkUnit> = Vec::new();
     let mut rest: Vec<&flex_linker::LinkUnit> = Vec::new();
     for unit in units {
@@ -139,44 +128,24 @@ fn collect_app_refs<'a>(
         if !reachable.contains(&unit.name) {
             continue;
         }
-        if unit.abc.is_empty() {
-            app_refs.push(unit_stub);
+        let bytes = if unit.abc.is_empty() {
+            unit_stub
         } else {
-            app_refs.push(unit.abc.as_slice());
-        }
+            unit.abc.as_slice()
+        };
+        app_refs.push((unit_abc_name(unit), bytes));
     }
     for (index, script) in framework.iter().enumerate() {
         if !claimed_set.contains(&index) {
-            app_refs.push(script.abc.as_slice());
+            app_refs.push((script.script_name.clone(), script.abc.as_slice()));
         }
     }
     app_refs
 }
 
-/// Merge each extra frame's claimed scripts (`None` = nothing new).
-fn merge_extra_frames(
-    framework: &[flex_linker::FrameworkScript],
-    claimed: &[Vec<usize>],
-    debug: bool,
-) -> Vec<Option<Vec<u8>>> {
-    let mut extra_out = Vec::with_capacity(claimed.len());
-    for indices in claimed {
-        if indices.is_empty() {
-            extra_out.push(None);
-        } else {
-            let refs: Vec<&[u8]> = indices
-                .iter()
-                .map(|&index| framework[index].abc.as_slice())
-                .collect();
-            extra_out.push(Some(merge_refs(&refs, debug)));
-        }
-    }
-    extra_out
-}
-
-/// `(loader-frame ABC, app-frame ABC, extra-frame ABCs)` from
+/// `(loader-frame ABCs, app-frame ABCs, extra-frame ABCs)` from
 /// [`merge_frame_abcs`].
-type FrameMerge = (Option<Vec<u8>>, Vec<u8>, Vec<Option<Vec<u8>>>);
+type FrameMerge = (Option<FrameAbcs>, FrameAbcs, Vec<Option<FrameAbcs>>);
 
 pub(crate) fn merge_frame_abcs(
     units: &[flex_linker::LinkUnit],
@@ -209,28 +178,36 @@ pub(crate) fn merge_frame_abcs(
         &unit_stub,
         &skip_names,
     );
-    let extra_out = merge_extra_frames(framework, &claimed, debug);
+    let frame_base = if loader_class.is_some() { 3 } else { 2 };
+    let extra_out = merge_extra_frames(framework, &claimed, debug, frame_base);
     let loader_out = loader_class.map(|_| {
-        let mut refs: Vec<&[u8]> = Vec::new();
+        let mut refs: Vec<(String, &[u8])> = Vec::new();
         for &index in &loader_units {
-            refs.push(if units[index].abc.is_empty() {
+            let bytes = if units[index].abc.is_empty() {
                 unit_stub.as_slice()
             } else {
                 units[index].abc.as_slice()
-            });
+            };
+            refs.push((unit_abc_name(&units[index]), bytes));
         }
-        refs.extend(
-            loader_scripts
-                .iter()
-                .map(|&index| framework[index].abc.as_slice()),
-        );
-        let merged = merge_refs(&refs, debug);
-        match rsl_abc {
-            Some(rsl) => flex_linker::append_pool_strings(&merged, rsl),
-            None => merged,
+        refs.extend(loader_scripts.iter().map(|&index| {
+            (
+                framework[index].script_name.clone(),
+                framework[index].abc.as_slice(),
+            )
+        }));
+        let mut out = frame_abcs(refs, debug, "frame1");
+        if let Some(rsl) = rsl_abc {
+            out.data = flex_linker::append_pool_strings(&out.data, rsl);
         }
+        out
     });
-    (loader_out, merge_refs(&app_refs, debug), extra_out)
+    let app_name = if loader_class.is_some() {
+        "frame2"
+    } else {
+        "frame1"
+    };
+    (loader_out, frame_abcs(app_refs, debug, app_name), extra_out)
 }
 
 /// Staged asset block outputs: frame defines/fonts plus the app-frame
@@ -314,11 +291,11 @@ pub(crate) fn prepare_asset_block<'a>(
 pub(crate) fn build_frames<'a>(
     bootstrap: &flex_linker::FlexBootstrap,
     app_label: String,
-    loader_abc: Vec<u8>,
-    merged: Vec<u8>,
+    loader_abc: FrameAbcs,
+    merged: FrameAbcs,
     assets: AssetBlock<'a>,
     extra_frames: &[FrameEntry],
-    extra_abcs: &[Option<Vec<u8>>],
+    extra_abcs: &[Option<FrameAbcs>],
 ) -> (Vec<flex_linker::movie::FlexFrame<'a>>, String) {
     let AssetBlock {
         defines,
@@ -334,8 +311,9 @@ pub(crate) fn build_frames<'a>(
             defines: Vec::new(),
             exports: Vec::new(),
             fonts: Vec::new(),
-            abc_name: "frame1".to_string(),
-            abc_data: loader_abc,
+            abc_name: loader_abc.name,
+            abc_data: loader_abc.data,
+            extra_abcs: loader_abc.extra,
             abc_lazy: true,
             symbols: Vec::new(),
             control_tags: Vec::new(),
@@ -346,8 +324,9 @@ pub(crate) fn build_frames<'a>(
             defines,
             exports: asset_exports,
             fonts,
-            abc_name: "frame2".to_string(),
-            abc_data: merged,
+            abc_name: merged.name,
+            abc_data: merged.data,
+            extra_abcs: merged.extra,
             abc_lazy: true,
             symbols: asset_symbols,
             control_tags: Vec::new(),
@@ -360,8 +339,9 @@ pub(crate) fn build_frames<'a>(
             defines,
             exports: asset_exports,
             fonts,
-            abc_name: "frame1".to_string(),
-            abc_data: merged,
+            abc_name: merged.name,
+            abc_data: merged.data,
+            extra_abcs: merged.extra,
             abc_lazy: true,
             symbols: asset_symbols,
             control_tags: Vec::new(),
@@ -380,17 +360,22 @@ pub(crate) fn build_frames<'a>(
 fn push_extra_frames(
     frames: &mut Vec<flex_linker::movie::FlexFrame<'_>>,
     extra_frames: &[FrameEntry],
-    extra_abcs: &[Option<Vec<u8>>],
+    extra_abcs: &[Option<FrameAbcs>],
 ) {
     for (frame, abc) in extra_frames.iter().zip(extra_abcs.iter()) {
+        let (name, data, extra) = match abc {
+            Some(fa) => (fa.name.clone(), fa.data.clone(), fa.extra.clone()),
+            None => (format!("frame{}", frames.len() + 1), Vec::new(), Vec::new()),
+        };
         frames.push(flex_linker::movie::FlexFrame {
             label: Some(frame.label.clone()),
             label_is_anchor: false,
             defines: Vec::new(),
             exports: Vec::new(),
             fonts: Vec::new(),
-            abc_name: format!("frame{}", frames.len() + 1),
-            abc_data: abc.clone().unwrap_or_default(),
+            abc_name: name,
+            abc_data: data,
+            extra_abcs: extra,
             abc_lazy: true,
             symbols: Vec::new(),
             control_tags: Vec::new(),

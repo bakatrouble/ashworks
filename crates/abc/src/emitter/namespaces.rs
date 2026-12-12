@@ -142,8 +142,8 @@ impl<'a> super::Emitter<'a> {
     /// Register forward-referenced classes (dotted `pkg.Class`, from
     /// [`super::namespaces::qualify_pkg`]): their script traits carry slot
     /// `0` with a self-lookup dance (see `placeholders`).
-    pub fn set_placeholders(&mut self, names: HashSet<String>) {
-        self.placeholders = names;
+    pub fn set_placeholders<S: std::hash::BuildHasher>(&mut self, names: HashSet<String, S>) {
+        self.placeholders = names.into_iter().collect();
     }
 
     /// Namespace for a class/interface name: `private` → the class's own

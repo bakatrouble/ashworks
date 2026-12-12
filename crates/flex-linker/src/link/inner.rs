@@ -237,9 +237,11 @@ pub(super) fn link_inner<S: std::hash::BuildHasher>(
         compilation_date: 0,
     }));
     if config.debug {
-        tags.push(swf::Tag::EnableDebugger(swf::SwfStr::from_utf8_str(
+        // Java `TagEncoder`: `EnableDebugger2` + a random `DebugId` uuid.
+        tags.push(swf::Tag::EnableDebugger2(swf::SwfStr::from_utf8_str(
             "NO-PASSWORD",
         )));
+        tags.push(swf::Tag::DebugId(crate::debug_id()));
     }
 
     // --- asset Define* tags (temp ids, asset order) → dedup → final ---

@@ -44,6 +44,23 @@ pub fn emit_program_abc_with(
         .map_err(|err| err.to_string())
 }
 
+/// Emit with the forward-reference placeholder set (see
+/// [`abc::emit_program_with_placeholders`]): dotted `pkg.Class` keys whose
+/// package slots the reference joint compile left as placeholders.
+pub fn emit_program_abc_with_placeholders<S: std::hash::BuildHasher>(
+    program: &Program,
+    placeholders: std::collections::HashSet<String, S>,
+) -> Result<Vec<u8>, String> {
+    let chains = playerglobal_chains();
+    abc::emit_program_with_placeholders(
+        program,
+        chains.map(|c| c as &dyn abc::emitter::ClassChainSource),
+        placeholders,
+    )
+    .map(|(bytes, _stats)| bytes)
+    .map_err(|err| err.to_string())
+}
+
 /// Parse AS3 text (adapter-generated code) and emit one ABC image.
 pub fn emit_source_abc(text: &str) -> Result<Vec<u8>, String> {
     let program = asc_frontend::parser::parse(text).map_err(|err| err.to_string())?;

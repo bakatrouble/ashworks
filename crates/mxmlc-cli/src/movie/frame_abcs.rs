@@ -1,0 +1,108 @@
+//! Per-frame ABC export shapes: merged `frameN` blobs normally, unmerged
+//! per-script `DoABC2`s in debug mode (extracted from [`super::frames`]).
+
+use flex_linker::FrameworkScript;
+
+/// Merge one frame's ABC refs (fallback stub on merge failure/empty).
+fn merge_refs(abc_refs: &[&[u8]], debug: bool) -> Vec<u8> {
+    if abc_refs.is_empty() {
+        return flex_linker::minimal_abc_bytes();
+    }
+    let options = abc::MergeOptions {
+        debug,
+        keep_metadata: flex_linker::default_keep_metadata(),
+        peephole: true,
+    };
+    abc::merge_abcs(abc_refs, &options).unwrap_or_else(|_| flex_linker::minimal_abc_bytes())
+}
+
+/// One frame's exported ABCs: the main `DoABC2` plus, for debug compiles
+/// (which skip the PostLink merge), every script's own `DoABC2` under its
+/// unit name.
+pub(crate) struct FrameAbcs {
+    pub name: String,
+    pub data: Vec<u8>,
+    pub extra: Vec<(String, Vec<u8>)>,
+}
+
+impl FrameAbcs {
+    pub(crate) fn stub(name: &str) -> Self {
+        Self {
+            name: name.to_string(),
+            data: flex_linker::minimal_abc_bytes(),
+            extra: Vec::new(),
+        }
+    }
+}
+
+/// Resolve one frame's named refs into exported ABCs: merged under
+/// `frame_name` normally, unmerged per-script in debug mode.
+pub(crate) fn frame_abcs(refs: Vec<(String, &[u8])>, debug: bool, frame_name: &str) -> FrameAbcs {
+    if refs.is_empty() {
+        return FrameAbcs::stub(frame_name);
+    }
+    if debug {
+        let mut refs = refs.into_iter();
+        if let Some((name, first)) = refs.next() {
+            return FrameAbcs {
+                name,
+                data: first.to_vec(),
+                extra: refs.map(|(n, b)| (n, b.to_vec())).collect(),
+            };
+        }
+        return FrameAbcs::stub(frame_name);
+    }
+    let bytes: Vec<&[u8]> = refs.iter().map(|(_, b)| *b).collect();
+    FrameAbcs {
+        name: frame_name.to_string(),
+        data: merge_refs(&bytes, debug),
+        extra: Vec::new(),
+    }
+}
+
+/// Debug `DoABC2` name for a compiled unit: its first definition in
+/// slash form (`mx/managers/SystemManager`), else the source stem.
+pub(crate) fn unit_abc_name(unit: &flex_linker::LinkUnit) -> String {
+    if let Some(def) = unit.definitions.first() {
+        return def.replace(['.', ':'], "/");
+    }
+    let stem = unit.name.rsplit(['/', '\\']).next().unwrap_or(&unit.name);
+    let stem = stem
+        .strip_suffix(".as")
+        .or_else(|| stem.strip_suffix(".mxml"))
+        .unwrap_or(stem);
+    stem.replace(['.', ':'], "/")
+}
+
+/// Merge each extra frame's claimed scripts (`None` = nothing new).
+/// `frame_base` is the 1-based number of the first extra frame (for the
+/// merged `frameN` names).
+pub(crate) fn merge_extra_frames(
+    framework: &[FrameworkScript],
+    claimed: &[Vec<usize>],
+    debug: bool,
+    frame_base: usize,
+) -> Vec<Option<FrameAbcs>> {
+    let mut extra_out = Vec::with_capacity(claimed.len());
+    for (index, indices) in claimed.iter().enumerate() {
+        if indices.is_empty() {
+            extra_out.push(None);
+        } else {
+            let refs: Vec<(String, &[u8])> = indices
+                .iter()
+                .map(|&index| {
+                    (
+                        framework[index].script_name.clone(),
+                        framework[index].abc.as_slice(),
+                    )
+                })
+                .collect();
+            extra_out.push(Some(frame_abcs(
+                refs,
+                debug,
+                &format!("frame{}", frame_base + index),
+            )));
+        }
+    }
+    extra_out
+}

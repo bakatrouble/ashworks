@@ -46,8 +46,8 @@ pub use movie::{
     DEFAULT_SCRIPT_RECURSION_LIMIT, DEFAULT_SCRIPT_TIME_LIMIT, DEFAULT_SWF_VERSION,
     FLEX_BUILD_NUMBER, FLEX_MAJOR_VERSION, FLEX_MINOR_VERSION, FLEX_PRODUCT_EDITION,
     FLEX_PRODUCT_ID, FlexExport, FlexFrame, FlexMovieConfig, FlexMovieSpec, FlexSymbol,
-    NO_PASSWORD, current_metadata_date, current_product_date, emit_movie, frame_label_for_class,
-    frame_label_for_dotted, metadata_xml,
+    NO_PASSWORD, current_metadata_date, current_product_date, debug_id, emit_movie,
+    frame_label_for_class, frame_label_for_dotted, metadata_xml,
 };
 pub use postlink::AbcMergePostLink;
 pub use resource_bundles::{is_resource_bundle_id, resource_bundle_id, resource_bundle_names};

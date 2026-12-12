@@ -173,9 +173,8 @@ impl<'a> Driver<'a> {
         clippy::expect_used,
         reason = "ensure_fresh_units creates a unit for every source before batch runs"
     )]
-    fn unit_for_batch<'u>(units: &'u mut [CompilationUnit], name: &str) -> &'u mut CompilationUnit {
-        let idx = Self::unit_index(units, name).expect("unit ensured");
-        &mut units[idx]
+    fn unit_idx(units: &[CompilationUnit], name: &str) -> usize {
+        Self::unit_index(units, name).expect("unit ensured")
     }
 
     /// `batch1` (`-conservative`): stage barriers — every source finishes
@@ -194,13 +193,13 @@ impl<'a> Driver<'a> {
                         count: self.errors.len(),
                     });
                 }
-                let unit = Self::unit_for_batch(units, &s.name);
+                let idx = Self::unit_idx(units, &s.name);
                 // Workflow-bit guard (as in Java's stage functions): re-batch
                 // after PreLink / extra-source passes is a no-op for done units.
-                if unit.workflow.has(stage) {
+                if units[idx].workflow.has(stage) {
                     continue;
                 }
-                self.run_stage(stage, s, unit, symbols)?;
+                self.run_stage(stage, s, units, idx, symbols)?;
             }
             match stage {
                 Stage::Parse1 => self.resolve_inheritance(sources, units, symbols),
@@ -231,15 +230,15 @@ impl<'a> Driver<'a> {
                         count: self.errors.len(),
                     });
                 }
-                let unit = Self::unit_for_batch(units, &s.name);
-                if unit.workflow.is_done() {
+                let idx = Self::unit_idx(units, &s.name);
+                if units[idx].workflow.is_done() {
                     continue;
                 }
-                let Some(next) = unit.workflow.next_pending() else {
-                    unit.workflow.mark_done();
+                let Some(next) = units[idx].workflow.next_pending() else {
+                    units[idx].workflow.mark_done();
                     continue;
                 };
-                self.run_stage(next, s, unit, symbols)?;
+                self.run_stage(next, s, units, idx, symbols)?;
                 match next {
                     Stage::Parse1 => self.resolve_inheritance(sources, units, symbols),
                     Stage::Analyze1 => self.resolve_namespace(sources, symbols),
@@ -256,11 +255,54 @@ impl<'a> Driver<'a> {
         Ok(())
     }
 
+    /// Forward-reference placeholders for one unit (see
+    /// [`CompilationUnit::placeholders`]): non-main units' classes named
+    /// by another unit's references keep placeholder package slots in the
+    /// reference joint compile. Recomputed at `generate` time, when every
+    /// ASC unit's parse-1 census (and any already-generated unit's
+    /// generate-time census) is visible. A unit whose own census is not
+    /// filled yet (MXML-family adapters fill it during `generate`) falls
+    /// back to its `definitions` list.
+    fn fill_placeholders(units: &mut [CompilationUnit], idx: usize) {
+        if idx == 0 {
+            return;
+        }
+        let defined: Vec<(String, String)> = if units[idx].defined_classes.is_empty() {
+            units[idx]
+                .definitions
+                .iter()
+                .filter(|def| !def.contains(':'))
+                .map(|def| match def.rfind('.') {
+                    Some(dot) => (def[..dot].to_string(), def[dot + 1..].to_string()),
+                    None => (String::new(), def.clone()),
+                })
+                .collect()
+        } else {
+            units[idx].defined_classes.clone()
+        };
+        let mut holders = Vec::new();
+        for (pkg, short) in &defined {
+            let seen = units
+                .iter()
+                .enumerate()
+                .any(|(j, other)| j != idx && other.referenced_names.contains(short));
+            if seen {
+                holders.push(if pkg.is_empty() {
+                    short.clone()
+                } else {
+                    format!("{pkg}.{short}")
+                });
+            }
+        }
+        units[idx].placeholders = holders;
+    }
+
     fn run_stage(
         &mut self,
         stage: Stage,
         source: &Source,
-        unit: &mut CompilationUnit,
+        units: &mut [CompilationUnit],
+        unit_idx: usize,
         symbols: &mut SymbolTable,
     ) -> Result<(), CompileError> {
         let compiler = self
@@ -269,6 +311,10 @@ impl<'a> Driver<'a> {
                 source: source.name.clone(),
                 mime: source.mime.clone(),
             })?;
+        if stage == Stage::Generate {
+            Self::fill_placeholders(units, unit_idx);
+        }
+        let unit = &mut units[unit_idx];
         let step = |unit: &mut CompilationUnit, symbols: &mut SymbolTable| match stage {
             Stage::Preprocess => compiler.preprocess(source),
             Stage::Parse1 => compiler.parse1(source, unit, symbols),

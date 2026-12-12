@@ -212,10 +212,17 @@ pub(super) fn finish_generate(
         return Err(fail(source, Stage::Generate, errors.join("; ")));
     }
     record_embeds(unit, &state.embed);
+    // Forward-reference census (mirrors the joint-compile name walk): the
+    // driver reads this unit's references to mark other units' classes as
+    // placeholders before their `generate` runs.
+    unit.defined_classes = abc::emitter::refs::defined_classes(program);
+    unit.referenced_names = abc::emitter::refs::referenced_names(program);
+    let placeholders: std::collections::HashSet<String> =
+        unit.placeholders.iter().cloned().collect();
     let mut patched = program.clone();
     rewrite_program(&mut patched, &lowered, &flex_as3::plans_of(&state))
         .map_err(|message| fail(source, Stage::Generate, message))?;
-    let bytes = crate::abc_emit::emit_program_abc(&patched)
+    let bytes = crate::abc_emit::emit_program_abc_with_placeholders(&patched, placeholders)
         .map_err(|message| fail(source, Stage::Generate, message))?;
     unit.context.set("abc.bytes", bytes.len().to_string());
     unit.bytes = Some(bytes);

@@ -245,6 +245,23 @@ pub(crate) struct MovieRequest<'a> {
     pub reachable: &'a HashSet<String>,
 }
 
+/// Root class for bootstrap inference: the root unit's first definition,
+/// else the target file stem.
+fn root_class_of(units: &[flex_linker::LinkUnit], target: &str) -> String {
+    units
+        .iter()
+        .find(|unit| unit.is_root)
+        .and_then(|unit| unit.definitions.first())
+        .cloned()
+        .unwrap_or_else(|| {
+            Path::new(target)
+                .file_stem()
+                .and_then(|stem| stem.to_str())
+                .unwrap_or("Main")
+                .to_string()
+        })
+}
+
 /// Assemble the FlexMovie: settings (`[SWF(...)]` source metadata > CLI
 /// flags > config file > baked defaults, mirroring `PreLink.swfmetadata`
 /// + the `SimpleMovie` ctor reads), bootstrap, extra frame shells, then
@@ -307,26 +324,28 @@ pub(crate) fn assemble_movie(
         &cli_movie,
         extra,
     );
-    let root_class = units
-        .iter()
-        .find(|unit| unit.is_root)
-        .and_then(|unit| unit.definitions.first())
-        .cloned()
-        .unwrap_or_else(|| {
-            Path::new(target)
-                .file_stem()
-                .and_then(|stem| stem.to_str())
-                .unwrap_or("Main")
-                .to_string()
-        });
+    let root_class = root_class_of(units, target);
     // FlexMovie bootstrap: Flex applications (MXML `Application` roots)
     // and CSS style modules get the two-frame loader/app layout, like the
     // `FlexMovie.prelink` loader chain; everything else links single-frame.
     let bootstrap = movie::settings::infer_bootstrap(mime, text, &root_class, target);
     // `flex-config.xml` ships swf-version 38; fall back to the spike default.
     let swf_version: u8 = config.swf_version.value.parse().unwrap_or(14);
-    let movie_config =
-        movie::link::movie_config(&settings, swf_version, config.compiler.debug.value, true);
+    // `MetadataConfiguration`: config `<metadata>` defaults overlaid by the
+    // `-metadata.*` / `-raw-metadata` command line (`-raw-metadata` wins).
+    let metadata_payload = movie::metadata::MetadataConfig::resolve_payload(
+        &extra.metadata,
+        &cli_movie.metadata,
+        &flex_linker::current_metadata_date(),
+    );
+    let movie_config = movie::link::movie_config(
+        &settings,
+        metadata_payload,
+        swf_version,
+        config.compiler.debug.value,
+        config.compiler.advanced_telemetry.value,
+        true,
+    );
     // Strict `-frames.frame` shells from staging (config + CLI merged,
     // label-first, colon-folded): appended after the app frame like the
     // reference `configFrameInfoList`.
@@ -365,7 +384,10 @@ pub(crate) fn assemble_movie(
         reachable,
         rsl_links,
     }) {
-        Ok(bytes) => Ok(bytes),
+        Ok(bytes) => Ok(movie::link::prepend_projector(
+            bytes,
+            args.swc.dotted.projector.as_deref(),
+        )),
         Err(error) => {
             let _ = writeln!(stderr, "{target}: Error: {error}");
             Err(ExitCode::from(1))

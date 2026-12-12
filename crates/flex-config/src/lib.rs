@@ -29,8 +29,6 @@ pub mod strict;
 
 pub use error::ConfigError;
 
-use std::fmt::Write;
-
 pub mod compat;
 
 /// Crate identifier, mirroring the Java package family it ports.
@@ -71,6 +69,7 @@ pub struct CompilerSection {
     pub optimize: Tracked<bool>,
     pub omit_trace_statements: Tracked<bool>,
     pub debug: Tracked<bool>,
+    pub advanced_telemetry: Tracked<bool>,
     pub show_actionscript_warnings: Tracked<bool>,
     pub keep_generated_actionscript: Tracked<bool>,
     pub locale: Tracked<Vec<String>>,
@@ -96,6 +95,7 @@ pub struct CliOverrides {
     pub swf_version: Option<String>,
     pub output: Option<String>,
     pub debug: Option<bool>,
+    pub advanced_telemetry: Option<bool>,
     pub optimize: Option<bool>,
     pub strict: Option<bool>,
     pub accessible: Option<bool>,
@@ -155,6 +155,7 @@ impl FlexConfig {
                 optimize: tracked(true),
                 omit_trace_statements: tracked(true),
                 debug: tracked(false),
+                advanced_telemetry: tracked(false),
                 show_actionscript_warnings: tracked(true),
                 // Java's field default is true, but the shipped
                 // `flex-config.xml` pins it false (the effective
@@ -180,57 +181,7 @@ impl FlexConfig {
             self.swf_version = Tracked::new(v.trim().to_string(), Source::File);
         }
         if let Some(compiler) = parsed.compiler {
-            let c = &mut self.compiler;
-            if let Some(v) = compiler.accessible {
-                c.accessible =
-                    Tracked::new(file::parse_bool("compiler.accessible", &v)?, Source::File);
-            }
-            if let Some(v) = compiler.strict {
-                c.strict = Tracked::new(file::parse_bool("compiler.strict", &v)?, Source::File);
-            }
-            if let Some(v) = compiler.as3 {
-                c.as3 = Tracked::new(file::parse_bool("compiler.as3", &v)?, Source::File);
-            }
-            if let Some(v) = compiler.es {
-                c.es = Tracked::new(file::parse_bool("compiler.es", &v)?, Source::File);
-            }
-            if let Some(v) = compiler.optimize {
-                c.optimize = Tracked::new(file::parse_bool("compiler.optimize", &v)?, Source::File);
-            }
-            if let Some(v) = compiler.omit_trace_statements {
-                c.omit_trace_statements = Tracked::new(
-                    file::parse_bool("compiler.omit-trace-statements", &v)?,
-                    Source::File,
-                );
-            }
-            if let Some(v) = compiler.debug {
-                c.debug = Tracked::new(file::parse_bool("compiler.debug", &v)?, Source::File);
-            }
-            if let Some(v) = compiler.show_actionscript_warnings {
-                c.show_actionscript_warnings = Tracked::new(
-                    file::parse_bool("compiler.show-actionscript-warnings", &v)?,
-                    Source::File,
-                );
-            }
-            if let Some(v) = compiler.keep_generated_actionscript {
-                c.keep_generated_actionscript = Tracked::new(
-                    file::parse_bool("compiler.keep-generated-actionscript", &v)?,
-                    Source::File,
-                );
-            }
-            if let Some(locale) = compiler.locale {
-                c.locale = Tracked::new(locale.file_elements(), Source::File);
-            }
-            if let Some(library_path) = compiler.library_path {
-                c.library_path = Tracked::new(
-                    library_path
-                        .file_elements()
-                        .into_iter()
-                        .map(|e| expand_tokens(&e, tokens))
-                        .collect(),
-                    Source::File,
-                );
-            }
+            file::apply_compiler(&mut self.compiler, compiler, tokens)?;
         }
         Ok(())
     }
@@ -251,6 +202,9 @@ impl FlexConfig {
         let c = &mut self.compiler;
         if let Some(v) = cli.debug {
             c.debug = Tracked::new(v, Source::Cli);
+        }
+        if let Some(v) = cli.advanced_telemetry {
+            c.advanced_telemetry = Tracked::new(v, Source::Cli);
         }
         if let Some(v) = cli.optimize {
             c.optimize = Tracked::new(v, Source::Cli);
@@ -293,87 +247,7 @@ impl FlexConfig {
     /// Each value carries an XML comment naming its [`Source`].
     #[must_use]
     pub fn dump_xml(&self) -> String {
-        let c = &self.compiler;
-        let mut out = String::from("<?xml version=\"1.0\"?>\n<flex-config>\n");
-        let _ = write!(
-            out,
-            "   <!-- {} -->\n   <target-player>{}</target-player>\n",
-            self.target_player.source, self.target_player.value
-        );
-        let _ = write!(
-            out,
-            "   <!-- {} -->\n   <swf-version>{}</swf-version>\n",
-            self.swf_version.source, self.swf_version.value
-        );
-        if let Some(output) = &self.output {
-            let _ = write!(
-                out,
-                "   <!-- {} -->\n   <output>{}</output>\n",
-                output.source, output.value
-            );
-        }
-        out.push_str("   <compiler>\n");
-        out.push_str(&file::dump_bool(
-            "accessible",
-            &c.accessible,
-            "Turn on generation of accessible SWFs.",
-        ));
-        out.push_str(&file::dump_bool(
-            "strict",
-            &c.strict,
-            "Run the AS3 compiler in strict error checking mode.",
-        ));
-        out.push_str(&file::dump_bool(
-            "as3",
-            &c.as3,
-            "Use the ActionScript 3 class based object model.",
-        ));
-        out.push_str(&file::dump_bool(
-            "es",
-            &c.es,
-            "Use the ECMAScript edition 3 prototype based object model.",
-        ));
-        out.push_str(&file::dump_bool(
-            "optimize",
-            &c.optimize,
-            "Enable post-link SWF optimization.",
-        ));
-        out.push_str(&file::dump_bool(
-            "omit-trace-statements",
-            &c.omit_trace_statements,
-            "Enable trace statement omission.",
-        ));
-        out.push_str(&file::dump_bool(
-            "debug",
-            &c.debug,
-            "Turn on generation of debuggable SWFs.",
-        ));
-        out.push_str(&file::dump_bool(
-            "show-actionscript-warnings",
-            &c.show_actionscript_warnings,
-            "Detect legal but potentially incorrect code.",
-        ));
-        out.push_str(&file::dump_bool(
-            "keep-generated-actionscript",
-            &c.keep_generated_actionscript,
-            "Save the generated ActionScript source files.",
-        ));
-        let _ = write!(out, "      <!-- {} -->\n      <locale>\n", c.locale.source);
-        for element in &c.locale.value {
-            let _ = writeln!(out, "         <locale-element>{element}</locale-element>");
-        }
-        out.push_str("      </locale>\n");
-        let _ = write!(
-            out,
-            "      <!-- {} -->\n      <library-path>\n",
-            c.library_path.source
-        );
-        for element in &c.library_path.value {
-            let _ = writeln!(out, "         <path-element>{element}</path-element>");
-        }
-        out.push_str("      </library-path>\n");
-        out.push_str("   </compiler>\n</flex-config>\n");
-        out
+        file::dump_xml(self)
     }
 }
 
