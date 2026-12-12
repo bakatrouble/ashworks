@@ -181,6 +181,26 @@ fn library_metadata_xml() -> String {
     )
 }
 
+/// Per-script `DoAbc2` payloads of a `library.swf` image: `(script
+/// name, ABC bytes)` in tag order. Undecodable payloads yield an empty
+/// vec, never an error (mirrors the metadata readers).
+#[must_use]
+pub fn library_script_payloads(swf_bytes: &[u8]) -> Vec<(String, Vec<u8>)> {
+    let mut out = Vec::new();
+    let Ok(dec) = flex_swf::limits::decompress_swf_checked(swf_bytes) else {
+        return out;
+    };
+    let Ok(movie) = swf::parse_swf(&dec) else {
+        return out;
+    };
+    for tag in &movie.tags {
+        if let swf::Tag::DoAbc2(body) = tag {
+            out.push((body.name.to_string_lossy(swf::UTF_8), body.data.to_vec()));
+        }
+    }
+    out
+}
+
 /// `library.swf`: `MovieEncoder` prefix (file attributes, metadata,
 /// debugger, script limits, background, product info), then one
 /// `DoAbc2` per script, `SymbolClass` binding 0 to the generated root,
@@ -189,6 +209,21 @@ fn library_metadata_xml() -> String {
 /// names and the catalog only).
 #[must_use]
 pub fn library_swf(script_names: &[String], root_class: &str, abc: &[u8]) -> Vec<u8> {
+    let payloads: Vec<(String, Vec<u8>)> = script_names
+        .iter()
+        .map(|name| (name.clone(), abc.to_vec()))
+        .collect();
+    library_swf_with_payloads(&payloads, root_class)
+}
+
+/// [`library_swf`] with per-script ABC payloads (`(script name, bytes)`
+/// in emission order); scripts without compiled payloads fall back to
+/// [`minimal_abc`] at the caller.
+#[must_use]
+pub fn library_swf_with_payloads(
+    script_payloads: &[(String, Vec<u8>)],
+    root_class: &str,
+) -> Vec<u8> {
     use swf::{Compression, Fixed8, Header, Rectangle, SymbolClassLink, Tag, Twips};
     let header = Header {
         compression: Compression::Zlib,
@@ -234,7 +269,7 @@ pub fn library_swf(script_names: &[String], root_class: &str, abc: &[u8]) -> Vec
             compilation_date,
         }),
     ];
-    for name in script_names {
+    for (name, abc) in script_payloads {
         tags.push(Tag::DoAbc2(swf::DoAbc2 {
             flags: swf::DoAbc2Flag::LAZY_INITIALIZE,
             name: swf::SwfStr::from_utf8_str(name),
@@ -263,8 +298,28 @@ pub fn assemble_archive(
     root_class: &str,
     extra: &[(String, Vec<u8>)],
 ) -> Vec<u8> {
-    let abc = minimal_abc();
-    let swf = library_swf(library_scripts, root_class, &abc);
+    let payloads: Vec<(String, Vec<u8>)> = library_scripts
+        .iter()
+        .map(|name| (name.clone(), minimal_abc()))
+        .collect();
+    assemble_archive_with_payloads(
+        scripts, components, files, metadata, &payloads, root_class, extra,
+    )
+}
+
+/// [`assemble_archive`] with per-script ABC payloads for `library.swf`
+/// (see [`library_swf_with_payloads`]).
+#[must_use]
+pub fn assemble_archive_with_payloads(
+    scripts: &[CatalogScript],
+    components: &[CatalogComponent],
+    files: &[CatalogFile],
+    metadata: &[String],
+    script_payloads: &[(String, Vec<u8>)],
+    root_class: &str,
+    extra: &[(String, Vec<u8>)],
+) -> Vec<u8> {
+    let swf = library_swf_with_payloads(script_payloads, root_class);
     let digest = compute_sha256_hex(&swf);
     let catalog = render(&CatalogInput {
         scripts,
