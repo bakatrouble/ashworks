@@ -3,9 +3,9 @@
 //! script names the blessed link-reports list (FlexInit, loader subclass,
 //! Styles, bundle info, watcher setup, resource module).
 //!
-//! Hermetic (no SDK): the generated sources are self-contained and pass
-//! `analyze` with zero errors even with an empty symbol table (verified by
-//! construction — see the module docs in `src/generated.rs`).
+//! Hermetic (no SDK): generated sources pass `analyze` clean against
+//! the stub framework definitions in `generated_unit_symbols`,
+//! mirroring production's SWC catalog.
 
 #![allow(
     clippy::unwrap_used,
@@ -42,12 +42,38 @@ fn compile_with_mxml(
         ],
         &mut bench,
     );
-    let mut symbols = SymbolTable::default();
+    let mut symbols = generated_unit_symbols();
     // Slot sanity: WebTierAPI order is preserved by construction order.
     assert_eq!(leaked.0.slot(), CompilerSlot::Asc);
     driver
         .compile(roots, &mut symbols, pre_link)
         .expect("compile")
+}
+
+/// Minimal framework stubs for the factory template's bare
+/// references, written to a scratch dir and registered in the symbol
+/// table (`resolve_sibling` shape); production uses the SWC catalog.
+fn generated_unit_symbols() -> SymbolTable {
+    // Real stub sources `qname|file|source` (member tables parse these).
+    const STUBS: &str = "mx.events.EventDispatcher|EventDispatcher.as|package mx.events{public class EventDispatcher{public function addEventListener(t:String,l:Function,u:Boolean=false,p:int=0,w:Boolean=true):void{}}}\nmx.core.FlexModuleFactory|FlexModuleFactory.as|package mx.core{import mx.events.EventDispatcher;public class FlexModuleFactory extends EventDispatcher{public function get allowDomainsInNewRSLs():Boolean{return true;}public function get allowInsecureDomainsInNewRSLs():Boolean{return true;}}}\nmx.managers.SystemManager|SystemManager.as|package mx.managers{import mx.core.FlexModuleFactory;public class SystemManager extends FlexModuleFactory{}}\nflashx.textLayout.compose.ISWFContext|ISWFContext.as|package flashx.textLayout.compose{public interface ISWFContext{function callInContext(fn:Function,thisArg:Object,argArray:Array,returns:Boolean=true):*;}}";
+    let dir = std::env::temp_dir().join(format!("flex-gen-stubs-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut symbols = SymbolTable::default();
+    for line in STUBS.lines() {
+        let mut parts = line.splitn(3, '|');
+        if let (Some(qname), Some(file), Some(text)) = (parts.next(), parts.next(), parts.next()) {
+            let path = dir.join(file);
+            std::fs::write(&path, text).unwrap();
+            symbols.define(qname, &path.to_string_lossy());
+        }
+    }
+    // Presence-only definitions for manifest-resolved doc classes:
+    // seeding symbols otherwise trips `collect_component_model`'s
+    // resolved-but-unknown check.
+    for qname in "spark.components.Button spark.components.Label spark.components.SkinnableContainer mx.containers.VBox mx.controls.Button".split_whitespace() {
+        symbols.define(qname, "framework.swc");
+    }
+    symbols
 }
 
 fn script_names(input: &flex_compiler_core::LinkInput) -> Vec<&str> {

@@ -47,23 +47,14 @@ pub struct LoaderData {
 
 /// The SystemManager / FlexModuleFactory subclass (mirrors
 /// `PreLink.codegenModuleFactory` with `isLibraryCompile=false`).
-/// Reference-faithful apart from three analyzer-silent deviations: bare
-/// `addEventListener` calls are `this.`-qualified (a baseless-class bare
-/// call would otherwise read as a possibly-undefined method), the
-/// inherited `allowDomainsInNewRSLs` / `allowInsecureDomainsInNewRSLs`
-/// getters are `this.`-qualified (the hermetic generated-unit tests run
-/// with an empty symbol table, so the base-class members from
-/// `FlexModuleFactory`/`SystemManager` cannot resolve — same implicit
-/// receiver the reference uses), and no `ISWFContext` import/implements
-/// (the interface cannot resolve hermetically; `callInContext` is still
-/// emitted). The production pipeline (framework symbols provisioned)
-/// resolves the faithful bare forms — verified against the reference
-/// generated factory on v08 — so the blocker is hermetic
-/// empty-symbol-table analysis (`generated_units` tests, Analyze1);
-/// provisioning symbols for generated-unit analysis would let this
-/// template go fully faithful. The `frames` map only carries
-/// `-frames.frame` entries (root-frame labels are linker layout,
-/// owned by `flex-linker`).
+/// Reference-faithful. The bare inherited references
+/// (`addEventListener`, the `allowDomainsInNewRSLs` /
+/// `allowInsecureDomainsInNewRSLs` getters, and the `ISWFContext`
+/// import/implements) resolve against provisioned framework
+/// symbols: the SWC catalog in production, minimal stubs in the
+/// hermetic generated-unit tests (`tests/generated_units.rs`). The
+/// `frames` map only carries `-frames.frame` entries (root-frame
+/// labels are linker layout, owned by `flex-linker`).
 #[must_use]
 pub fn emit_loader(data: &LoaderData) -> String {
     let base = data.kind.base();
@@ -78,6 +69,7 @@ pub fn emit_loader(data: &LoaderData) -> String {
     out.push_str("import flash.system.Security\n");
     out.push_str("import flash.utils.Dictionary;\n");
     out.push_str("import flash.utils.getDefinitionByName;\n");
+    out.push_str("import flashx.textLayout.compose.ISWFContext;\n");
     out.push_str("import mx.core.IFlexModule;\n");
     out.push_str("import mx.core.IFlexModuleFactory;\n");
     if !data.fonts.is_empty() {
@@ -94,7 +86,7 @@ pub fn emit_loader(data: &LoaderData) -> String {
     out.push_str("\n[ExcludeClass]\n");
     let _ = writeln!(out, "public class {}", data.class_name);
     let _ = writeln!(out, "    extends {base}");
-    out.push_str("    implements IFlexModuleFactory\n");
+    out.push_str("    implements IFlexModuleFactory, ISWFContext\n");
     out.push_str("{\n");
     let _ = writeln!(out, "    public function {}()", data.class_name);
     out.push_str("    {\n");
@@ -298,7 +290,7 @@ fn security_wrappers() -> String {
         let _ = writeln!(out, "        {cap}.push(domains);\n");
         out.push_str("        // Run our handler before the default handlers so the RSL is trusted before the\n");
         out.push_str("        // default handlers run.\n");
-        out.push_str("        this.addEventListener(RSLEvent.RSL_ADD_PRELOADED, addPreloadedRSLHandler, false, 50);\n");
+        out.push_str("        addEventListener(RSLEvent.RSL_ADD_PRELOADED, addPreloadedRSLHandler, false, 50);\n");
         out.push_str("    }\n\n");
     }
     out.push_str("    /**\n     *  @private\n     */\n");
@@ -308,7 +300,7 @@ fn security_wrappers() -> String {
     out.push_str("        if (!loaderInfo || !loaderInfo.content)\n");
     out.push_str("            return;\n");
     out.push_str("        var domains:Array\n");
-    out.push_str("        if (this.allowDomainsInNewRSLs && _allowDomainParameters)\n");
+    out.push_str("        if (allowDomainsInNewRSLs && _allowDomainParameters)\n");
     out.push_str("        {\n");
     out.push_str("            for each (domains in _allowDomainParameters)\n");
     out.push_str("            {\n");
@@ -318,9 +310,7 @@ fn security_wrappers() -> String {
     );
     out.push_str("            }\n");
     out.push_str("        }\n\n");
-    out.push_str(
-        "        if (this.allowInsecureDomainsInNewRSLs && _allowInsecureDomainParameters)\n",
-    );
+    out.push_str("        if (allowInsecureDomainsInNewRSLs && _allowInsecureDomainParameters)\n");
     out.push_str("        {\n");
     out.push_str("            for each (domains in _allowInsecureDomainParameters)\n");
     out.push_str("            {\n");
