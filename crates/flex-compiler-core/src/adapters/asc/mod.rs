@@ -203,7 +203,21 @@ impl SubCompiler for AscAdapter {
         // the member tables for SWC-defined bases, mirroring the
         // reference's ABC-backed inheritance checks.
         let tables = crate::resolve::AbcMemberTables::new(&*symbols, &self.abc);
-        let resolution = resolver.finish_with_catalog(Some(&catalog), Some(&tables));
+        // Thin-config compiles (no SWC seeds for the generated
+        // factory's bare framework references) provision minimal
+        // stub definitions for the resolution check only, mirroring
+        // the hermetic test provisioning in
+        // `tests/generated_units.rs`; full catalogs take the
+        // unchanged path and dependency collection above is
+        // unaffected.
+        let resolution = match augmented_symbols(symbols) {
+            Some(augmented) => {
+                let catalog = crate::resolve::SymbolCatalog::new(&augmented);
+                let tables = crate::resolve::AbcMemberTables::new(&augmented, &self.abc);
+                resolver.finish_with_catalog(Some(&catalog), Some(&tables))
+            }
+            None => resolver.finish_with_catalog(Some(&catalog), Some(&tables)),
+        };
         let errors: Vec<String> = resolution
             .errors()
             .map(|diag| format!("{}: {}", diag.path, diag.message_with_position()))
@@ -311,4 +325,52 @@ fn collect_stmt_def(
         };
         unit.add_definition(qname);
     }
+}
+
+/// Clone of `symbols` with minimal stub definitions for the
+/// generated factory template's bare framework references
+/// (`mx.events.EventDispatcher.addEventListener`, the
+/// `FlexModuleFactory.allow*` getters through the SystemManager
+/// chain, `ISWFContext`) filled in only where the catalog lacks
+/// them; `None` when already complete (full SWC catalogs take the
+/// unmodified path). Stub sources are written to a scratch dir on
+/// demand — the same provisioning shape as the hermetic
+/// generated-unit tests.
+fn augmented_symbols(symbols: &crate::SymbolTable) -> Option<crate::SymbolTable> {
+    let mut augmented = crate::SymbolTable {
+        definitions: symbols.definitions.clone(),
+    };
+    seed_factory_stubs(&mut augmented).then_some(augmented)
+}
+
+/// Register minimal stub definitions for the generated factory
+/// template's bare framework references (`addEventListener` and
+/// the `allow*` getters through the SystemManager chain, plus
+/// `ISWFContext`) into `symbols`, only where absent (stub sources
+/// are written to a scratch dir for the member tables). Returns
+/// whether anything was seeded; full SWC catalogs are untouched.
+pub fn seed_factory_stubs(symbols: &mut crate::SymbolTable) -> bool {
+    const STUBS: &str = "mx.events.EventDispatcher|EventDispatcher.as|package mx.events{public class EventDispatcher{public function addEventListener(t:String,l:Function,u:Boolean=false,p:int=0,w:Boolean=true):void{}}}\nmx.core.FlexModuleFactory|FlexModuleFactory.as|package mx.core{import mx.events.EventDispatcher;public class FlexModuleFactory extends EventDispatcher{public function get allowDomainsInNewRSLs():Boolean{return true;}public function get allowInsecureDomainsInNewRSLs():Boolean{return true;}}}\nmx.managers.SystemManager|SystemManager.as|package mx.managers{import mx.core.FlexModuleFactory;public class SystemManager extends FlexModuleFactory{}}\nflashx.textLayout.compose.ISWFContext|ISWFContext.as|package flashx.textLayout.compose{public interface ISWFContext{function callInContext(fn:Function,thisArg:Object,argArray:Array,returns:Boolean=true):*;}}";
+    let mut needed: Vec<(&str, &str, &str)> = Vec::new();
+    for line in STUBS.lines() {
+        let mut parts = line.splitn(3, '|');
+        if let (Some(qname), Some(file), Some(text)) = (parts.next(), parts.next(), parts.next())
+            && symbols.lookup(qname).is_none()
+        {
+            needed.push((qname, file, text));
+        }
+    }
+    if needed.is_empty() {
+        return false;
+    }
+    let dir = std::env::temp_dir().join(format!("flex-gen-stubs-{}", std::process::id()));
+    let _ = std::fs::create_dir_all(&dir);
+    let mut seeded = false;
+    for (qname, file, text) in needed {
+        let path = dir.join(file);
+        if std::fs::write(&path, text).is_ok() {
+            seeded |= symbols.define(qname, &path.to_string_lossy());
+        }
+    }
+    seeded
 }
