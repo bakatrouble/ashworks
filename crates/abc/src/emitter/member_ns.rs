@@ -54,6 +54,12 @@ impl super::Emitter<'_> {
             return self.pool.namespace(C_PACKAGE_INTERNAL_NS, s);
         }
         if let Some(user) = self.user_ns_attr(attrs) {
+            // A class-body namespace definition of the enclosing class
+            // resolves to its namespace value (`Main/NS1`, …).
+            if let Some((kind, uri)) = self.class_ns_def_value(pkg_uri, class, &user) {
+                let s = self.pool.string(&uri);
+                return self.pool.namespace(kind, s);
+            }
             // A namespace with a known URI value (`mx_internal` from the
             // framework catalog) places members in `Namespace(uri)`.
             if let Some(uri) = self.namespace_uri_value(&user) {
@@ -71,6 +77,18 @@ impl super::Emitter<'_> {
             return self.pool.namespace(C_PACKAGE_INTERNAL_NS, s);
         }
         self.pool.package_ns(pkg_uri)
+    }
+
+    /// `(kind, URI)` of a class-body namespace definition `short` of
+    /// class `class` in package `pkg_uri`, when the class defines it.
+    pub(super) fn class_ns_def_value(
+        &self,
+        pkg_uri: &str,
+        class: &str,
+        short: &str,
+    ) -> Option<(u8, String)> {
+        let dotted = super::namespaces::qualify_pkg(pkg_uri, class);
+        self.class_ns_defs.get(&dotted)?.get(short).cloned()
     }
 
     /// URI value of a user namespace by short name: same-file

@@ -337,3 +337,45 @@ fn dotted_conversion_call_resolves_qualified() {
         "dotted conversion call must not load the package chain: {ops:?}"
     );
 }
+
+/// Class-body namespace definitions resolve statically to their
+/// namespace value: `NS1 var` traits land in
+/// `PackageInternal("Main/NS1")` and `NS1::x` accesses (bare or on
+/// any receiver) use that QName directly — never a bare
+/// `PackageInternal("NS1")` or the public-name fallback.
+#[test]
+fn class_namespace_def_qualifies_traits_and_accesses() {
+    let (bytes, _stats) = emit_src(
+        r#"package {
+            public class Main {
+                public namespace NS1;
+                NS1 var nsv:String = "q";
+                public function f(o:Object):String {
+                    o.NS1::nsv = "z";
+                    return NS1::nsv;
+                }
+                public function Main() {}
+            }
+        }"#,
+    );
+    let file = ruffle_abc(&bytes);
+    let pool = &file.constant_pool;
+    let trait_parts: Vec<_> = file.instances[0]
+        .traits
+        .iter()
+        .filter_map(|t| qname_parts(pool, t.name))
+        .collect();
+    assert!(
+        trait_parts
+            .iter()
+            .any(|p| p == &("PackageInternal".into(), "Main/NS1".into(), "nsv".into())),
+        "NS1 member trait lands in the definition namespace: {trait_parts:?}"
+    );
+    assert!(
+        !trait_parts.iter().any(|p| p.1 == "NS1"),
+        "no bare-shorthand namespace remains: {trait_parts:?}"
+    );
+    let ops = prop_ops(&file);
+    super::emitter_helpers::has_op(&ops, "get", "PackageInternal", "Main/NS1", "nsv");
+    super::emitter_helpers::has_op(&ops, "set", "PackageInternal", "Main/NS1", "nsv");
+}

@@ -121,6 +121,45 @@ impl super::Emitter<'_> {
         Ok(())
     }
 
+    /// `base.ns::name = value` in statement/value position: known
+    /// package namespaces take the `RTQName` store; class-body
+    /// namespace definitions take a direct static-QName store (no
+    /// spill); other qualified/complex shapes keep the spill path
+    /// (value spilled to a temp, then reloaded by the store).
+    pub(super) fn gen_member_qualified_store_stmt(
+        &mut self,
+        fr: &mut Frame,
+        base: &A::Expr,
+        selector: &A::Selector,
+        target: &A::Expr,
+        value: &A::Expr,
+        keep: Option<u32>,
+    ) -> Result<()> {
+        if let A::SelectorKind::Qualified(q) = &selector.kind
+            && let Some(qual) = self.bare_ns_qualifier(fr, q)
+        {
+            self.gen_value(fr, base)?;
+            self.emit_ns_value(fr, &qual);
+            self.gen_rhs(fr, target, value, keep)?;
+            let rtq = self.rtq_name_mn(q);
+            fr.op1(OP_SETPROPERTY, rtq, -3);
+        } else if let A::SelectorKind::Qualified(q) = &selector.kind
+            && self.is_class_def_qualifier(fr, q)
+        {
+            self.gen_value(fr, base)?;
+            self.gen_rhs(fr, target, value, keep)?;
+            let mn = self.qualified_mn(fr, q);
+            fr.op1(OP_SETPROPERTY, mn, -2);
+        } else {
+            self.gen_rhs(fr, target, value, keep)?;
+            let t = fr.tmp();
+            fr.setlocal(t);
+            self.gen_member_store_with(fr, base, selector, t)?;
+            fr.free_tmp(t);
+        }
+        Ok(())
+    }
+
     pub(super) fn gen_member_store_with(
         &mut self,
         fr: &mut Frame,
@@ -131,7 +170,7 @@ impl super::Emitter<'_> {
         if matches!(base.kind, A::ExprKind::Super) {
             fr.getlocal(0);
             fr.getlocal(val_reg);
-            let mn = self.selector_mn(sel)?;
+            let mn = self.selector_mn(fr, sel)?;
             fr.op1(OP_SETSUPER, mn, -2);
             return Ok(());
         }
@@ -183,7 +222,7 @@ impl super::Emitter<'_> {
                         self.gen_value(fr, k)?;
                     }
                     fr.getlocal(val_reg);
-                    let mn = self.qualified_mn(q);
+                    let mn = self.qualified_mn(fr, q);
                     // Runtime-ns shapes pop (obj, ns[, name], value).
                     fr.op1(
                         OP_SETPROPERTY,
@@ -196,10 +235,10 @@ impl super::Emitter<'_> {
                     self.gen_value(fr, base)?;
                     self.gen_value(fr, k)?;
                     fr.getlocal(val_reg);
-                    let mn = self.qualified_mn(q);
+                    let mn = self.qualified_mn(fr, q);
                     fr.op1(OP_SETPROPERTY, mn, -3);
                 } else {
-                    let mn = self.qualified_mn(q);
+                    let mn = self.qualified_mn(fr, q);
                     self.gen_value(fr, base)?;
                     fr.getlocal(val_reg);
                     fr.op1(OP_SETPROPERTY, mn, -2);
