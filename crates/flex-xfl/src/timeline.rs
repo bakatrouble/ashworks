@@ -5,7 +5,8 @@
 //! Every node keeps its raw attribute map.
 
 use crate::model::{
-    ElementKind, Frame, Layer, LayerType, Matrix2d, RawAttrs, Timeline, TimelineElement,
+    ElementKind, Frame, InstanceColor, Layer, LayerType, Matrix2d, RawAttrs, Timeline,
+    TimelineElement,
 };
 use roxmltree::Node;
 
@@ -77,9 +78,29 @@ fn parse_element(node: Node) -> TimelineElement {
             .trim()
             .to_string()
     });
+    let color = child(node, "color")
+        .and_then(|c| child(c, "Color"))
+        .map(|c| {
+            let get = |name: &str| parse_f64(attr(c, name));
+            InstanceColor {
+                red_multiplier: get("redMultiplier"),
+                green_multiplier: get("greenMultiplier"),
+                blue_multiplier: get("blueMultiplier"),
+                alpha_multiplier: get("alphaMultiplier"),
+                red_offset: get("redOffset"),
+                green_offset: get("greenOffset"),
+                blue_offset: get("blueOffset"),
+                alpha_offset: get("alphaOffset"),
+                raw_attrs: raw_attrs(c),
+            }
+        });
     TimelineElement {
         kind,
-        library_item_ref: attr(node, "libraryItemRef").map(str::to_string),
+        library_item_ref: attr(node, "libraryItemRef")
+            .or_else(|| attr(node, "libraryItemName"))
+            .map(str::to_string),
+        name: attr(node, "name").map(str::to_string),
+        color,
         bitmap_item_ref: attr(node, "bitmapItemRef").map(str::to_string),
         matrix: parse_matrix(node),
         child_names: node

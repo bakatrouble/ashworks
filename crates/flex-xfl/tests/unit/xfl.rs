@@ -84,7 +84,7 @@ const SYMBOL_DOC: &str = r#"<?xml version="1.0" encoding="utf-8"?>
  <timelines><DOMTimeline name="Main Timeline"><layers>
   <DOMLayer name="L1"><frames>
    <DOMFrame index="0"><elements>
-    <DOMSymbolInstance libraryItemRef="Star" symbolType="graphic"><matrix><Matrix a="1" b="0" c="0" d="1" tx="100" ty="80"/></matrix></DOMSymbolInstance>
+    <DOMSymbolInstance libraryItemName="Star" name="starInst" symbolType="graphic"><matrix><Matrix a="1" b="0" c="0" d="1" tx="100" ty="80"/></matrix><color><Color alphaMultiplier="0.5"/></color></DOMSymbolInstance>
    </elements></DOMFrame>
   </frames></DOMLayer>
  </layers></DOMTimeline></timelines>
@@ -123,6 +123,8 @@ fn symbol_and_instance_with_matrix_zip() {
     let instance = &frame.elements[0];
     assert_eq!(instance.kind, ElementKind::SymbolInstance);
     assert_eq!(instance.library_item_ref.as_deref(), Some("Star"));
+    assert_eq!(instance.name.as_deref(), Some("starInst"));
+    assert_eq!(instance.color.as_ref().unwrap().alpha_multiplier, Some(0.5));
     let matrix = instance.matrix.unwrap();
     assert_eq!((matrix.tx, matrix.ty), (100.0, 80.0));
     assert_eq!((matrix.a, matrix.d), (1.0, 1.0));

@@ -23,8 +23,8 @@ mod timeline;
 pub use error::XflError;
 pub use model::{
     DomDocument, EdgeSegment, ElementKind, FillKind, FillStyleEntry, FontItem, Frame,
-    GradientEntry, Layer, LayerType, LibraryFolder, Matrix2d, MediaItem, MediaKind, RawAttrs,
-    ShapeEdge, ShapeInterior, Stage, StrokeStyleEntry, SymbolItem, SymbolType, Timeline,
+    GradientEntry, InstanceColor, Layer, LayerType, LibraryFolder, Matrix2d, MediaItem, MediaKind,
+    RawAttrs, ShapeEdge, ShapeInterior, Stage, StrokeStyleEntry, SymbolItem, SymbolType, Timeline,
     TimelineElement,
 };
 pub use package::{PackageEntry, XflPackage};
