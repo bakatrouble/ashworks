@@ -186,8 +186,11 @@ fn zip_entry_meta(input: &[u8]) -> HashMap<String, (u64, String)> {
         if file.is_dir() {
             continue;
         }
+        let Ok(name) = file.name() else {
+            continue;
+        };
         out.insert(
-            file.name().to_string(),
+            name.to_string(),
             (file.compressed_size(), format!("{:?}", file.compression())),
         );
     }

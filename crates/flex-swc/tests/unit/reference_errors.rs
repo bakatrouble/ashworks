@@ -14,7 +14,7 @@ fn swc_with_extra(catalog: &str, asi_body: &[u8]) -> Vec<u8> {
     let mut buf = Cursor::new(Vec::new());
     {
         let mut opts = FullFileOptions::default();
-        opts.add_extra_data(0x756e, asi_body.to_vec().into_boxed_slice(), false)
+        opts.add_extra_field(0x756e, asi_body.to_vec().into_boxed_slice(), false)
             .unwrap();
         let mut writer = zip::ZipWriter::new(&mut buf);
         writer.start_file("catalog.xml", opts).unwrap();

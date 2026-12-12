@@ -11,7 +11,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut lib: Option<Vec<u8>> = None;
     for i in 0..zip.len() {
         let mut e = zip.by_index(i)?;
-        if e.name().eq_ignore_ascii_case("library.swf") {
+        if e.name()?.eq_ignore_ascii_case("library.swf") {
             let mut b = Vec::new();
             std::io::copy(&mut e, &mut b)?;
             lib = Some(b);

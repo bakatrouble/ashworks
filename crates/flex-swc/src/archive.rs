@@ -112,7 +112,7 @@ impl SwcArchive {
             if f.is_dir() {
                 continue;
             }
-            let name = f.name().to_string();
+            let name = f.name()?.to_string();
             // Reject oversized entries from their declared size before
             // reserving or reading (a corrupt central directory can claim
             // exabytes for a few compressed bytes).
@@ -134,7 +134,7 @@ impl SwcArchive {
             // verifies on read (`AsiExtraField.parseFromLocalFileData` →
             // `BadCRC`, wrapped in `FilesNotRead` by
             // `SwcDynamicArchive.load`).
-            let extra: Vec<u8> = f.extra_data().unwrap_or(&[]).to_vec();
+            let extra: Vec<u8> = f.extra_data().unwrap_or_default();
             // Read through the absolute per-entry cap (+1 sentinel) so the
             // ZIP reader still reaches entry EOF (CRC validation) on
             // honest sizes, while a lying central directory cannot grow
