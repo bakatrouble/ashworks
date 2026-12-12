@@ -108,11 +108,13 @@ pub(super) fn ordered_unique(ids: impl IntoIterator<Item = String>) -> Vec<Strin
 }
 
 mod compare;
+mod java_order;
 mod names;
 mod normalize;
 mod render;
 
 pub use compare::{REPORT_ALLOW_LIST, ReportFidelity, first_divergence};
+pub use java_order::{hashset_capacity, hashset_order, java_string_hash};
 pub use names::{
     fold_qname, is_reportable_dep, qualify_bare_id, report_def_name, resolve_bare_pair,
     simple_name, split_inheritance,

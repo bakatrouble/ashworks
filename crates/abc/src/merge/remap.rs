@@ -30,13 +30,7 @@ fn resolve_operands(
     for op in &instr.operands {
         match *op {
             OperandValue::PoolIndex(v, kind) => {
-                let new = lookup_pool(
-                    &merger.pool,
-                    &merger.files[file].pool,
-                    v,
-                    kind,
-                    merger.debug,
-                )?;
+                let new = lookup_pool(merger, file, v, kind)?;
                 ops.push((*op, new));
             }
             OperandValue::Method(v) => ops.push((*op, method_base + v)),
@@ -97,21 +91,9 @@ pub(crate) fn remap_code(
     let at = |old: u32| peep.maps.get(&(old as usize)).copied().unwrap_or(0) as u32;
     let mut new_exceptions = Vec::with_capacity(exceptions.len());
     for ex in exceptions {
-        let type_name = lookup_pool(
-            &merger.pool,
-            &merger.files[file].pool,
-            ex.type_name,
-            CpKind::Mn,
-            debug,
-        )?;
+        let type_name = lookup_pool(merger, file, ex.type_name, CpKind::Mn)?;
         let name = if ex.name != 0 {
-            lookup_pool(
-                &merger.pool,
-                &merger.files[file].pool,
-                ex.name,
-                CpKind::Mn,
-                debug,
-            )?
+            lookup_pool(merger, file, ex.name, CpKind::Mn)?
         } else {
             0
         };

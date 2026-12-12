@@ -27,11 +27,11 @@ pub(crate) fn optimized_size(abc: &[u8]) -> u64 {
 /// — exactly `DependencyWalker.dump` (`extdefs ∩ unresolved`). A dep
 /// that was referenced but never traversed (an untraversed `di` edge
 /// under `-include-inheritance-dependencies-only`) stays invisible.
-/// Insertion order mirrors `LinkState.extdefs`: load-time RSL externs
-/// first, then traverse order (each script's deps, then its pres, in
-/// report order) — the renderer preserves this order. Empty `missing`
-/// on a successful link (failures abort before any report, like Java's
-/// `LinkingFailed`).
+/// Exts are collected in traversal order, then reordered to the JDK8
+/// `HashSet` walk that `dump` observes (`extern_universe` = size of the
+/// whole `LinkState.extdefs` set); without a SWC context the insertion
+/// order is kept. Empty `missing` on a successful link (failures abort
+/// before any report, like Java's `LinkingFailed`).
 pub(crate) fn collect_externals(
     report: &mut flex_linker::LinkReport,
     linked: &HashSet<String>,
@@ -39,6 +39,7 @@ pub(crate) fn collect_externals(
     inheritance_only: bool,
     traversed: &HashSet<String>,
     extern_first: &HashSet<String>,
+    extern_universe: Option<usize>,
 ) {
     fn traversed_has(traversed: &HashSet<String>, id: &str) -> bool {
         traversed.contains(id)
@@ -83,5 +84,17 @@ pub(crate) fn collect_externals(
         } else {
             report.missing.push(id);
         }
+    }
+    // `DependencyWalker.dump` walks `LinkState.extdefs` / `unresolved`
+    // (`java.util.HashSet`), so the order is the JDK8 bucket walk over the
+    // whole set, not traversal order. The universe size (all external
+    // defs: playerglobal/RSL) decides the table capacity.
+    if let Some(size) = extern_universe {
+        // `<ext>`: walk of the whole external-def set (`LinkState.extdefs`).
+        let missing_universe = report.externals.len() + report.missing.len();
+        report.externals = flex_linker::hashset_order(report.externals.clone(), size);
+        // `<missing>`: walk of `LinkState.unresolved`, which holds every
+        // referenced extern (printed or not).
+        report.missing = flex_linker::hashset_order(report.missing.clone(), missing_universe);
     }
 }

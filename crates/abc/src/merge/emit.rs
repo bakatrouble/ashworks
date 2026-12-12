@@ -67,13 +67,7 @@ fn emit_trait(
     method_base: u32,
     class_base: u32,
 ) -> Result<(), MergeError> {
-    let name = lookup_pool(
-        &merger.pool,
-        &merger.files[file].pool,
-        t.name,
-        CpKind::Mn,
-        merger.debug,
-    )?;
+    let name = lookup_pool(merger, file, t.name, CpKind::Mn)?;
     w.write_u30(name);
     // Trimmed metadata first (decides whether the flag survives).
     let new_metadata: Option<Vec<u32>> = match &t.metadata {
@@ -94,13 +88,7 @@ fn emit_trait(
     match t.kind & 0x0f {
         0x00 | 0x06 => {
             w.write_u30(t.slot_or_disp);
-            let ty = lookup_pool(
-                &merger.pool,
-                &merger.files[file].pool,
-                t.type_or_target,
-                CpKind::Mn,
-                merger.debug,
-            )?;
+            let ty = lookup_pool(merger, file, t.type_or_target, CpKind::Mn)?;
             w.write_u30(ty);
             // `Encoder.slotTrait`: false/true/null/0 (and zero) pass
             // through; the kind byte is only present for non-zero values.
@@ -137,32 +125,14 @@ fn emit_methods(w: &mut Writer, merger: &Merger<'_>) -> Result<(), MergeError> {
         for m in 0..merger.files[file].methods.len() {
             let method = merger.files[file].methods[m].clone();
             write_count(w, method.params.len())?;
-            let ret = lookup_pool(
-                &merger.pool,
-                &merger.files[file].pool,
-                method.return_type,
-                CpKind::Mn,
-                merger.debug,
-            )?;
+            let ret = lookup_pool(merger, file, method.return_type, CpKind::Mn)?;
             w.write_u30(ret);
             for p in method.params.clone() {
-                let new_p = lookup_pool(
-                    &merger.pool,
-                    &merger.files[file].pool,
-                    p,
-                    CpKind::Mn,
-                    merger.debug,
-                )?;
+                let new_p = lookup_pool(merger, file, p, CpKind::Mn)?;
                 w.write_u30(new_p);
             }
             if merger.debug {
-                let name = lookup_pool(
-                    &merger.pool,
-                    &merger.files[file].pool,
-                    method.name,
-                    CpKind::Str,
-                    merger.debug,
-                )?;
+                let name = lookup_pool(merger, file, method.name, CpKind::Str)?;
                 w.write_u30(name);
             } else {
                 w.write_u30(0);
@@ -183,14 +153,8 @@ fn emit_methods(w: &mut Writer, merger: &Merger<'_>) -> Result<(), MergeError> {
             if flags & METHOD_HAS_PARAM_NAMES != 0 {
                 // NB: Java writes the *return type's* string here
                 // (quirk, mirrored); see the intern pass.
-                let ret_str = lookup_pool(
-                    &merger.pool,
-                    &merger.files[file].pool,
-                    method.return_type,
-                    CpKind::Str,
-                    merger.debug,
-                )
-                .unwrap_or(0);
+                let ret_str =
+                    lookup_pool(merger, file, method.return_type, CpKind::Str).unwrap_or(0);
                 for _ in 0..method.param_names.len() {
                     w.write_u30(ret_str);
                 }
@@ -221,42 +185,18 @@ fn emit_classes(w: &mut Writer, merger: &Merger<'_>) -> Result<(), MergeError> {
     for file in 0..merger.files.len() {
         for inst in 0..merger.files[file].instances.len() {
             let instance = merger.files[file].instances[inst].clone();
-            let name = lookup_pool(
-                &merger.pool,
-                &merger.files[file].pool,
-                instance.name,
-                CpKind::Mn,
-                merger.debug,
-            )?;
+            let name = lookup_pool(merger, file, instance.name, CpKind::Mn)?;
             w.write_u30(name);
-            let super_name = lookup_pool(
-                &merger.pool,
-                &merger.files[file].pool,
-                instance.super_name,
-                CpKind::Mn,
-                merger.debug,
-            )?;
+            let super_name = lookup_pool(merger, file, instance.super_name, CpKind::Mn)?;
             w.write_u30(super_name);
             w.write_u8(instance.flags);
             if instance.has_protected_ns {
-                let ns = lookup_pool(
-                    &merger.pool,
-                    &merger.files[file].pool,
-                    instance.protected_ns,
-                    CpKind::Ns,
-                    merger.debug,
-                )?;
+                let ns = lookup_pool(merger, file, instance.protected_ns, CpKind::Ns)?;
                 w.write_u30(ns);
             }
             write_count(w, instance.interfaces.len())?;
             for i in instance.interfaces {
-                let new_i = lookup_pool(
-                    &merger.pool,
-                    &merger.files[file].pool,
-                    i,
-                    CpKind::Mn,
-                    merger.debug,
-                )?;
+                let new_i = lookup_pool(merger, file, i, CpKind::Mn)?;
                 w.write_u30(new_i);
             }
             w.write_u30(merger.method_base[file] + instance.iinit);

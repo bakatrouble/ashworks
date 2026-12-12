@@ -17,7 +17,7 @@ use super::model::{Decoded, TraitRec};
 use super::operands::visit_code_operands;
 use super::pool::{MergedPool, pool_string};
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct MetaOut {
     pub(crate) name: u32,
     pub(crate) keys: Vec<u32>,
@@ -35,8 +35,8 @@ pub(crate) struct Merger<'a> {
     /// Per file: kept metadata old-k → new index (0-based, like
     /// `ByteArrayPool2`; `None` = stripped).
     pub(crate) meta_map: Vec<Vec<Option<u32>>>,
-    /// Kept metadata entries in first-reference order (mirrors the
-    /// `ByteArrayPool2` insertion order: metadata pass, file by file).
+    /// Kept metadata in first-reference order (`ByteArrayPool2` insertion:
+    /// metadata pass, file by file).
     pub(crate) kept_metadata: Vec<MetaOut>,
     pub(crate) method_base: Vec<u32>,
     pub(crate) class_base: Vec<u32>,
@@ -85,9 +85,15 @@ impl<'a> Merger<'a> {
                 "bad namespace kind 0x{kind:02x}"
             )));
         }
-        // `IndexHistory.disableDebuggingInfo`: private names collapse to 0.
-        if !self.debug && kind == C_PRIVATE_NS {
-            return Ok(self.pool.intern_ns_raw(kind, 0));
+        // `IndexHistory.disableDebuggingInfo` zeroes private names; either
+        // way private entries are occurrence-keyed (`NS.equals` identity).
+        if kind == C_PRIVATE_NS {
+            let new_name = if self.debug {
+                self.intern_string_ref(file, name)?
+            } else {
+                0
+            };
+            return Ok(self.pool.intern_private_ns(file, index, new_name));
         }
         let new_name = self.intern_string_ref(file, name)?;
         Ok(self.pool.intern_ns_raw(kind, new_name))
@@ -300,15 +306,11 @@ impl<'a> Merger<'a> {
                 }
                 // `ByteArrayPool2` dedups identical entries across files.
                 let merged = MetaOut { name, keys, values };
-                let new_index = if let Some(i) = self.kept_metadata.iter().position(|m| {
-                    m.name == merged.name && m.keys == merged.keys && m.values == merged.values
-                }) {
-                    i as u32
-                } else {
-                    let i = self.kept_metadata.len() as u32;
+                let hit = self.kept_metadata.iter().position(|m| *m == merged);
+                let new_index = hit.unwrap_or_else(|| {
                     self.kept_metadata.push(merged);
-                    i
-                };
+                    self.kept_metadata.len() - 1
+                }) as u32;
                 map.push(Some(new_index));
             }
             self.meta_map.push(map);
@@ -365,10 +367,8 @@ impl<'a> Merger<'a> {
         let n = self.files.len();
         for file in 0..n {
             for body in 0..self.files[file].bodies.len() {
-                let (code, exceptions) = {
-                    let b = &self.files[file].bodies[body];
-                    (b.code.clone(), b.exceptions.clone())
-                };
+                let b = &self.files[file].bodies[body];
+                let (code, exceptions) = (b.code.clone(), b.exceptions.clone());
                 visit_code_operands(self, file, &code)?;
                 for ex in &exceptions {
                     self.intern_mn_ref(file, ex.type_name)?;

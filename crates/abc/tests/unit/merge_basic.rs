@@ -306,3 +306,55 @@ fn optional_defaults_and_slot_values_remap() {
         Some(DefaultValue::Int(Index::new(3)))
     );
 }
+
+/// `ConstantPool.NS.equals`: private namespaces compare by byte-range
+/// identity, so two distinct source entries with identical `(5, 0)` bytes
+/// both survive the merge (measured against the reference `Optimizer`:
+/// collapsing them makes merged ABCs 2 bytes short per occurrence).
+#[test]
+fn private_namespaces_survive_per_occurrence() {
+    use abc::constant_pool::{C_PACKAGE_NS, C_PRIVATE_NS};
+    let pool = sup::pool(
+        &["a"],
+        &[(C_PRIVATE_NS, 0), (C_PRIVATE_NS, 0), (C_PACKAGE_NS, 1)],
+        &[],
+        vec![
+            Multiname::QName { ns: 1, name: 1 },
+            Multiname::QName { ns: 2, name: 1 },
+            Multiname::QName { ns: 3, name: 1 },
+        ],
+        &[],
+    );
+    // Three class-ref traits, one per QName, so every namespace is visited.
+    let abc = sup::assemble(
+        &pool,
+        &[(vec![], 0, 0, 0, vec![])],
+        &[],
+        &[(
+            0,
+            vec![
+                (1, 0x04, 0, 0, vec![]),
+                (2, 0x04, 0, 0, vec![]),
+                (3, 0x04, 0, 0, vec![]),
+            ],
+        )],
+        &[],
+    );
+    let merged = merge_abcs(&[&abc], &MergeOptions::default()).unwrap();
+    let file = AbcFile::round_trip(&merged).unwrap();
+    // Dummy + both private occurrences + the package namespace.
+    assert_eq!(
+        file.pool.namespaces,
+        vec![
+            (0, 0),
+            (C_PRIVATE_NS, 0),
+            (C_PRIVATE_NS, 0),
+            (C_PACKAGE_NS, 1)
+        ]
+    );
+    // The QNames keep pointing at distinct private entries.
+    assert_eq!(file.pool.multinames.len(), 4);
+    assert_eq!(file.pool.multinames[1], Multiname::QName { ns: 1, name: 1 });
+    assert_eq!(file.pool.multinames[2], Multiname::QName { ns: 2, name: 1 });
+    assert_eq!(file.pool.multinames[3], Multiname::QName { ns: 3, name: 1 });
+}
