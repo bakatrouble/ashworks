@@ -304,8 +304,9 @@ fn font_face_rules_shape() {
     );
     assert!(
         out.code
-            .contains("[Embed(fontFamily='TestFont', source='fonts/a.ttf')]")
+            .contains("[Embed(fontFamily='TestFont', source='fonts/a.ttf', fontWeight='bold')]")
     );
+    assert!(!out.code.contains("fontStyle="));
     assert!(
         out.code
             .contains("public static function init(fbs:IFlexModuleFactory):void")

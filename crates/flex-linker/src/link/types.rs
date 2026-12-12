@@ -154,6 +154,11 @@ pub enum AssetKind {
         /// `fontName` alias (`DefineFont` tag name); `None` falls back to
         /// the embed class name.
         alias: Option<String>,
+        /// Declared `(bold, italic)` from the `fontWeight`/`fontStyle`
+        /// embed params; `Some` only when either param is present.
+        /// Drives the DefineFont bold/italic flags in place of the
+        /// face's inherent style (`FontTranscoder.getFontStyle`).
+        declared_style: Option<(bool, bool)>,
     },
     /// `JPEGTranscoder`: verbatim `DefineBitsJPEG2`. `scale9` / `smoothing`
     /// wrap the bits in a sprite like `buildSlicedSprite` /
