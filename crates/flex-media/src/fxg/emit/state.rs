@@ -96,6 +96,19 @@ pub(super) struct Stage {
 
 impl Stage {
     pub(super) fn push(&mut self, target: FxgTarget, t: &Transform, alpha: f32) {
+        self.push_cx(target, t, alpha, None);
+    }
+
+    /// Push with an explicit placement color transform (leaf
+    /// `<colorTransform>` / `alpha`); the alpha field stays unset so
+    /// the linker does not double-apply the tint.
+    pub(super) fn push_cx(
+        &mut self,
+        target: FxgTarget,
+        t: &Transform,
+        alpha: f32,
+        color_transform: Option<swf::ColorTransform>,
+    ) {
         self.depth += 1;
         self.placements.push(FxgPlacement {
             depth: self.depth,
@@ -104,7 +117,11 @@ impl Stage {
             } else {
                 t.matrix()
             },
-            alpha: (alpha < 1.0).then_some(alpha),
+            alpha: match color_transform {
+                Some(_) => None,
+                None => (alpha < 1.0).then_some(alpha),
+            },
+            color_transform,
             target,
         });
     }

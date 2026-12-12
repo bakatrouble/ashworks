@@ -265,9 +265,11 @@ fn fxg_place_tags<'a>(
                 FxgTarget::Shape(index) => shape_ids.get(index).copied().unwrap_or(0),
                 FxgTarget::Group(index) => group_ids.get(index).copied().unwrap_or(0),
             };
-            let color_transform = place.alpha.map(|a| swf::ColorTransform {
-                a_multiply: swf::Fixed8::from_f32((a * 256.0).round() / 256.0),
-                ..swf::ColorTransform::IDENTITY
+            let color_transform = place.color_transform.or_else(|| {
+                place.alpha.map(|a| swf::ColorTransform {
+                    a_multiply: swf::Fixed8::from_f32((a * 256.0).round() / 256.0),
+                    ..swf::ColorTransform::IDENTITY
+                })
             });
             swf::Tag::PlaceObject(Box::new(swf::PlaceObject {
                 version: 3,

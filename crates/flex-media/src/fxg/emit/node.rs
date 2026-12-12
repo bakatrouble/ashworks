@@ -12,6 +12,41 @@ use super::transform::Transform;
 use super::{FxgGroup, FxgPiece, FxgTarget};
 use std::collections::HashMap;
 
+/// Placement color transform for a leaf, mirroring Java
+/// `GraphicContentNode.createGraphicContext` + `TypeHelper.cxFormWithAlpha`:
+/// an explicit `<colorTransform><ColorTransform …/></colorTransform>`
+/// child wins (multipliers default 1.0, offsets default 0, parsed
+/// offsets clamp to ±255); otherwise the leaf's own `alpha` attribute
+/// becomes an alpha-multiplier transform, scaled by the inherited
+/// `parent_alpha` (definition-instance flow). No transform when neither
+/// is present (the caller's alpha path applies).
+fn leaf_color_transform(node: &FxgNode, parent_alpha: f32) -> Option<swf::ColorTransform> {
+    let ct = node
+        .children
+        .iter()
+        .find(|c| c.name == "colorTransform")
+        .and_then(|c| c.children.iter().find(|k| k.name == "ColorTransform"));
+    if let Some(ct) = ct {
+        let mult = |name: &str| swf::Fixed8::from_f32(parse_f32(ct.attr(name), 1.0));
+        let off = |name: &str| parse_f32(ct.attr(name), 0.0).clamp(-255.0, 255.0) as i16;
+        return Some(swf::ColorTransform {
+            r_multiply: mult("redMultiplier"),
+            g_multiply: mult("greenMultiplier"),
+            b_multiply: mult("blueMultiplier"),
+            a_multiply: mult("alphaMultiplier"),
+            r_add: off("redOffset"),
+            g_add: off("greenOffset"),
+            b_add: off("blueOffset"),
+            a_add: off("alphaOffset"),
+        });
+    }
+    let alpha = parent_alpha * parse_f32(node.attr("alpha"), 1.0);
+    (alpha < 1.0).then_some(swf::ColorTransform {
+        a_multiply: swf::Fixed8::from_f32(alpha),
+        ..swf::ColorTransform::IDENTITY
+    })
+}
+
 /// Lower one leaf element (`Path`/`Rect`/`Ellipse`/`Line`, or an image
 /// element) to a shape placed on `stage`. Image elements are a rect of their
 /// size filled with the image.
@@ -70,7 +105,8 @@ fn emit_leaf(
     cx.shapes.push(shape);
     cx.order.push(FxgPiece::Shape(index));
     cx.shape_id += 1;
-    stage.push(FxgTarget::Shape(index), &t, parent_alpha);
+    let color_transform = leaf_color_transform(node, parent_alpha);
+    stage.push_cx(FxgTarget::Shape(index), &t, parent_alpha, color_transform);
     Ok(())
 }
 
