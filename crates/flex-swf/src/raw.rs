@@ -91,6 +91,12 @@ impl HeaderForm {
 /// Tag code of the stream-terminating `End` tag.
 pub const TAG_END: u16 = 0;
 
+/// Tag code of a plain `DoABC` tag (no flags/name prefix).
+pub const TAG_DO_ABC: u16 = 72;
+
+/// Tag code of a `DoABC2` tag (u32 flags + NUL-terminated name + ABC).
+pub const TAG_DO_ABC2: u16 = 82;
+
 /// One borrowed tag in a decompressed tag stream.
 #[derive(Clone, Copy, Debug)]
 pub struct TagRef<'a> {
