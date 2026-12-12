@@ -16,7 +16,10 @@ fn fixture_class_level_bindable_var() {
         "{snap}"
     );
     assert!(
-        class.member_names().iter().any(|m| m == "var _title"),
+        class
+            .member_names()
+            .iter()
+            .any(|m| m == "var _110371416title"),
         "{snap}"
     );
     assert!(
@@ -44,7 +47,10 @@ fn fixture_prop_level_bindable_var_only() {
     let class = &p.classes[0];
     // only `count` wrapped; `internal` untouched, no backing var
     assert!(
-        class.member_names().iter().any(|m| m == "var _count"),
+        class
+            .member_names()
+            .iter()
+            .any(|m| m == "var _94851343count"),
         "{snap}"
     );
     assert!(
@@ -52,7 +58,10 @@ fn fixture_prop_level_bindable_var_only() {
         "{snap}"
     );
     assert!(
-        !class.member_names().iter().any(|m| m == "var _internal"),
+        !class
+            .member_names()
+            .iter()
+            .any(|m| m == "var _570410685internal"),
         "{snap}"
     );
     println!("{snap}");
@@ -83,6 +92,20 @@ fn fixture_getter_setter_pair() {
     assert!(setter.body_summary.contains("oldValue"), "{snap}");
     assert!(
         setter.body_summary.contains("PropertyChangeEvent"),
+        "{snap}"
+    );
+    // User setter renamed (kept), generated setter reads via the
+    // getter and assigns through the renamed setter.
+    assert!(
+        class
+            .member_names()
+            .iter()
+            .any(|m| m == "set _102727412label"),
+        "{snap}"
+    );
+    assert!(setter.body_summary.contains("this.label"), "{snap}");
+    assert!(
+        setter.body_summary.contains("this._102727412label = value"),
         "{snap}"
     );
     println!("{snap}");

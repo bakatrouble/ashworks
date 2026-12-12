@@ -159,10 +159,12 @@ fn register_host_bindables(state: &mut PipeState) {
             name: name.clone(),
             ty,
             is_static: false,
+            is_public: true,
             prop_level: true,
             is_getter_setter: false,
             user_managed: false,
             backing_name: binding::BindableInfo::backing(&name),
+            definition_is_getter: false,
         });
     }
 }
