@@ -41,4 +41,10 @@ pub trait ClassChainSource {
     fn library_type_candidates(&self, _short: &str) -> Vec<String> {
         Vec::new()
     }
+    /// Declared return-type base name of library interface member
+    /// `member` on `dotted` (walking base interfaces), when harvested.
+    /// Defaults to `None`.
+    fn library_member_return(&self, _dotted: &str, _member: &str) -> Option<String> {
+        None
+    }
 }
