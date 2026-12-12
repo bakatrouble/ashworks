@@ -1,6 +1,8 @@
 use super::model::{FontGlyphSet, extract_ttf_index};
+use super::select::{add_always_space, full_face_charset, range_charset, set_to_chars};
 use super::shapes::flatten_cubic;
 use ab_glyph::Font as _;
+use std::collections::BTreeSet;
 
 /// Adaptive cubic flattening, shared with the FXG port (`fxg.rs`):
 /// subdivide until both control points sit within
@@ -99,46 +101,6 @@ pub fn parse_unicode_ranges(spec: &str) -> Result<Vec<(u32, u32)>, String> {
         ranges.push((lo, hi));
     }
     Ok(ranges)
-}
-
-/// Expand parsed ranges to a charset (`FontBuilder.addCharset` input).
-/// Unassigned/surrogate codepoints are skipped, mirroring the glyph-miss
-/// path (misses recorded, not fatal).
-#[must_use]
-pub fn charset_from_ranges(ranges: &[(u32, u32)]) -> Vec<char> {
-    let mut out = Vec::new();
-    for &(lo, hi) in ranges {
-        for cp in lo..=hi {
-            if let Some(c) = char::from_u32(cp) {
-                out.push(c);
-            }
-        }
-    }
-    out
-}
-
-/// Walk the whole face (`FontBuilder.addAllChars` on the Batik face):
-/// start at the OS/2 `usFirstCharIndex`, walk BMP chars upward, and stop
-/// after `maxp.numGlyphs` successful adds (misses do not decrement the
-/// budget). A cmap hit on glyph 0 (`.notdef`) is a miss, matching
-/// `BatikFontFace.canDisplay` (`mapCharCode > 0`).
-pub fn full_face_charset(bytes: &[u8], index: u32) -> Result<Vec<char>, String> {
-    let face = ttf_parser::Face::parse(bytes, index).map_err(|e| format!("parse: {e:?}"))?;
-    let first = face_first_char_index(bytes, index).unwrap_or(0);
-    let mut remaining = usize::from(face.number_of_glyphs());
-    let mut out = Vec::new();
-    for cp in u32::from(first)..=0xFFFF {
-        if remaining == 0 {
-            break;
-        }
-        if let Some(c) = char::from_u32(cp)
-            && face.glyph_index(c).is_some_and(|gid| gid.0 != 0)
-        {
-            out.push(c);
-            remaining -= 1;
-        }
-    }
-    Ok(out)
 }
 
 /// OS/2 `fsType` embedding bits, mirroring `flash.fonts.FSType`.
@@ -249,11 +211,17 @@ pub fn transcode_font(
     charset: &[char],
 ) -> Result<FontTranscode, String> {
     let selected: Vec<char> = if let Some(spec) = opts.unicode_range.as_deref() {
-        charset_from_ranges(&parse_unicode_ranges(spec)?)
+        range_charset(bytes, opts.face_index, &parse_unicode_ranges(spec)?)?
     } else if opts.full_charset {
         full_face_charset(bytes, opts.face_index)?
     } else {
-        charset.to_vec()
+        // Caller charset (`FontBuilder.addCharset(char[])` analogue):
+        // deduped/sorted like Java's glyph map, plus the always-space.
+        let face =
+            ttf_parser::Face::parse(bytes, opts.face_index).map_err(|e| format!("parse: {e:?}"))?;
+        let mut set: BTreeSet<u32> = charset.iter().map(|c| u32::from(*c)).collect();
+        add_always_space(&face, &mut set);
+        set_to_chars(&set)
     };
     let set = extract_ttf_index(bytes, opts.face_index, &selected)?;
     let license = classify_fs_type(face_fs_type(bytes, opts.face_index).unwrap_or(0));
@@ -271,7 +239,7 @@ pub fn transcode_font(
 /// OS/2 `usFirstCharIndex` (offset 64, big-endian) for face `index`.
 /// `None` when the table is absent or truncated.
 #[must_use]
-pub fn face_first_char_index(bytes: &[u8], index: u32) -> Option<u16> {
+pub(super) fn face_first_char_index(bytes: &[u8], index: u32) -> Option<u16> {
     let face = ttf_parser::Face::parse(bytes, index).ok()?;
     let table = face
         .raw_face()
