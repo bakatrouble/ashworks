@@ -847,6 +847,7 @@ dependencies = [
  "ab_glyph",
  "flate2",
  "flex-swf",
+ "flex-xfl",
  "image",
  "nanomp3",
  "quick-xml",

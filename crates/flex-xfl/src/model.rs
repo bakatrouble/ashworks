@@ -220,12 +220,121 @@ pub enum ElementKind {
     Unknown(String),
 }
 
+/// One gradient stop (`GradientEntry`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct GradientEntry {
+    /// `#RRGGBB` as authored.
+    pub color: Option<String>,
+    pub ratio: Option<f64>,
+    pub alpha: Option<f64>,
+    pub raw_attrs: RawAttrs,
+}
+
+/// Paint kind for a fill/stroke entry. Gradient internals beyond the
+/// stops/matrix are kept raw (`raw_attrs` on the entry).
+#[derive(Debug, Clone, PartialEq)]
+pub enum FillKind {
+    Solid {
+        /// `#RRGGBB` as authored (`None` = absent, Flash default black).
+        color: Option<String>,
+        alpha: Option<f64>,
+    },
+    LinearGradient {
+        spread_method: Option<String>,
+        interpolation_method: Option<String>,
+        matrix: Option<Matrix2d>,
+        entries: Vec<GradientEntry>,
+    },
+    RadialGradient {
+        spread_method: Option<String>,
+        interpolation_method: Option<String>,
+        focal_point_ratio: Option<f64>,
+        matrix: Option<Matrix2d>,
+        entries: Vec<GradientEntry>,
+    },
+    /// Any other paint element, kind name preserved.
+    Unknown(String),
+}
+
+/// One `<FillStyle>` entry; `index` is the authored 1-based index.
+#[derive(Debug, Clone, PartialEq)]
+pub struct FillStyleEntry {
+    pub index: u16,
+    pub fill: FillKind,
+    pub raw_attrs: RawAttrs,
+}
+
+/// One `<StrokeStyle>` entry.
+#[derive(Debug, Clone, PartialEq)]
+pub struct StrokeStyleEntry {
+    pub index: u16,
+    /// `weight` attribute of the stroke element (points).
+    pub weight: Option<f64>,
+    pub paint: FillKind,
+    /// Stroke element attrs (`scaleMode`, `caps`, `joints`, …) raw.
+    pub stroke_raw_attrs: RawAttrs,
+    pub raw_attrs: RawAttrs,
+}
+
+/// One decoded edge segment (absolute user units).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum EdgeSegment {
+    MoveTo(f64, f64),
+    LineTo(f64, f64),
+    CurveTo(f64, f64, f64, f64),
+}
+
+/// One `<Edge>`: style refs + decoded segments when the compact
+/// `edges` string DSL decodes cleanly. Cubic (`cubics` attr) and
+/// morph-token (`#…`) edges keep raw strings with `decodable=false`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ShapeEdge {
+    pub fill_style_0: u16,
+    pub fill_style_1: u16,
+    pub stroke_style: u16,
+    pub segments: Vec<EdgeSegment>,
+    pub edges_raw: Option<String>,
+    pub cubics_raw: Option<String>,
+    pub decodable: bool,
+    pub raw_attrs: RawAttrs,
+}
+
+/// Typed `DOMShape` interior (`fills`/`strokes`/`edges`).
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct ShapeInterior {
+    /// Shape-level `<matrix>` transform (baked at publish).
+    pub matrix: Option<Matrix2d>,
+    pub fills: Vec<FillStyleEntry>,
+    pub strokes: Vec<StrokeStyleEntry>,
+    pub edges: Vec<ShapeEdge>,
+}
+
+/// Instance color transform (`<color><Color …/></color>`): multipliers
+/// and offsets as authored (multipliers default 1.0, offsets 0).
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct InstanceColor {
+    pub red_multiplier: Option<f64>,
+    pub green_multiplier: Option<f64>,
+    pub blue_multiplier: Option<f64>,
+    pub alpha_multiplier: Option<f64>,
+    pub red_offset: Option<f64>,
+    pub green_offset: Option<f64>,
+    pub blue_offset: Option<f64>,
+    pub alpha_offset: Option<f64>,
+    pub raw_attrs: RawAttrs,
+}
+
 /// One frame element (inventory-depth: kind + refs + matrix + raw).
 #[derive(Debug, Clone, PartialEq)]
 pub struct TimelineElement {
     pub kind: ElementKind,
-    /// `libraryItemRef` for symbol instances.
+    /// `libraryItemRef` (newer exports) or `libraryItemName`
+    /// (measured in corpus exports) for symbol instances.
     pub library_item_ref: Option<String>,
+    /// Instance `name` attribute (placement name at publish).
+    pub name: Option<String>,
+    /// Instance `<color>` transform when present.
+    pub color: Option<InstanceColor>,
     /// `bitmapItemRef` for bitmap instances.
     pub bitmap_item_ref: Option<String>,
     /// `<matrix><Matrix>` when present.
@@ -234,5 +343,9 @@ pub struct TimelineElement {
     pub child_names: Vec<String>,
     /// Direct character data for text elements.
     pub text_content: Option<String>,
+    /// Typed interior for `DOMShape` elements.
+    pub shape: Option<Box<ShapeInterior>>,
+    /// Nested elements for `DOMGroup` (`<members>` children, recursive).
+    pub members: Vec<TimelineElement>,
     pub raw_attrs: RawAttrs,
 }

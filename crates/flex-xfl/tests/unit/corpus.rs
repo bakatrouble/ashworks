@@ -74,6 +74,63 @@ fn parse_package(path: &Path) -> (DomDocument, Vec<flex_xfl::SymbolItem>) {
     (doc, symbols)
 }
 
+fn collect_packages(dir: &Path, out: &mut Vec<PathBuf>) {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path.is_dir() {
+            if path
+                .file_name()
+                .is_some_and(|n| n.to_string_lossy().ends_with(".xfl"))
+            {
+                out.push(path.clone());
+            }
+            collect_packages(&path, out);
+        }
+    }
+}
+
+#[test]
+fn corpus_full_sweep_parses_when_present() {
+    let Some(root) = std::env::var_os("FLEX_XFL_CORPUS").map(PathBuf::from) else {
+        return;
+    };
+    if !root.is_dir() {
+        return;
+    }
+    let mut packages = Vec::new();
+    collect_packages(&root, &mut packages);
+    let mut errors = Vec::new();
+    for path in &packages {
+        let pkg = XflPackage::open(path);
+        match pkg {
+            Ok(pkg) => match pkg.parse_document() {
+                Ok(doc) => {
+                    if let Err(e) = pkg.resolve_symbols(&doc) {
+                        errors.push(format!("{}: {e}", path.display()));
+                    }
+                }
+                Err(e) => errors.push(format!("{}: {e}", path.display())),
+            },
+            Err(e) => errors.push(format!("{}: {e}", path.display())),
+        }
+    }
+    println!(
+        "xfl corpus sweep: {}/{} packages parsed, {} errors",
+        packages.len() - errors.len(),
+        packages.len(),
+        errors.len()
+    );
+    assert!(errors.is_empty(), "sweep errors:\n{}", errors.join("\n"));
+    assert!(
+        !packages.is_empty(),
+        "no .xfl packages under {}",
+        root.display()
+    );
+}
+
 #[test]
 fn corpus_subset_parses_when_present() {
     let Some(root) = std::env::var_os("FLEX_XFL_CORPUS").map(PathBuf::from) else {
