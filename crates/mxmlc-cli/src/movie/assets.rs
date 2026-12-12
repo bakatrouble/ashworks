@@ -297,15 +297,46 @@ pub(crate) fn stage_movie_assets(
             .unwrap_or(0);
         let has_styles = units.iter().any(|unit| unit.name.contains("_Styles"));
         let derived = derived_cursor_symbols(units, &swf_bytes);
-        for symbol in wanted_cursor_symbols(&linked, bootstrap, styles_deps, has_styles, derived) {
-            assets.push(flex_linker::EmbedAsset::new(
-                &flex_linker::cursor_embed_class_name(&symbol),
+        // The generated `_class_embed_css_…` units also register these
+        // symbols as unit embeds (in compile order); staging the same
+        // symbol twice would let dedup keep the first copy's position.
+        // Java exports each asset once, in `exportDefs` order — the
+        // wanted (bucket) order below — so drop the unit-embed copies
+        // and splice the wanted copies in at the first copy's slot
+        // (relative order against other unit embeds is preserved).
+        let dedup_embed_copies = derived.as_ref().is_some_and(|symbols| !symbols.is_empty());
+        let wanted = wanted_cursor_symbols(&linked, bootstrap, styles_deps, has_styles, derived);
+        let mut wanted_assets: Vec<flex_linker::EmbedAsset> = Vec::with_capacity(wanted.len());
+        for symbol in &wanted {
+            let class_name = flex_linker::cursor_embed_class_name(symbol);
+            wanted_assets.push(flex_linker::EmbedAsset::new(
+                &class_name,
                 flex_linker::AssetKind::SwfSymbol {
                     symbol: symbol.clone(),
                     scale9: None,
                 },
                 swf_bytes.clone(),
             ));
+        }
+        if dedup_embed_copies {
+            let slot = assets
+                .iter()
+                .position(|asset| {
+                    wanted_assets
+                        .iter()
+                        .any(|w| w.class_name == asset.class_name)
+                })
+                .unwrap_or(assets.len());
+            assets.retain(|asset| {
+                !wanted_assets
+                    .iter()
+                    .any(|w| w.class_name == asset.class_name)
+            });
+            let tail: Vec<flex_linker::EmbedAsset> = assets.drain(slot..).collect();
+            assets.extend(wanted_assets);
+            assets.extend(tail);
+        } else {
+            assets.extend(wanted_assets);
         }
     }
     for class in wanted_binary_classes(&linked, bootstrap) {
