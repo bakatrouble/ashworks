@@ -8,6 +8,7 @@
 
 mod abc;
 mod constant_pool;
+mod emitter_activation;
 mod emitter_basics;
 mod emitter_debug;
 mod emitter_features;

@@ -6,7 +6,9 @@ use asc_frontend::ast as A;
 /// in source order. Every expression position is walked: the reference
 /// builds nested methods before the enclosing body, so their indices and
 /// pool entries precede it.
-pub(super) fn collect_nested(stmts: &[A::Stmt]) -> Vec<A::FunctionDef> {
+/// Directly-nested functions of a body, tagged with their origin:
+/// `true` for function expressions, `false` for declarations.
+pub(super) fn collect_nested_tagged(stmts: &[A::Stmt]) -> Vec<(A::FunctionDef, bool)> {
     let mut out = Vec::new();
     for s in stmts {
         collect_stmt(s, &mut out, 0);
@@ -22,11 +24,11 @@ pub(super) fn collect_nested(stmts: &[A::Stmt]) -> Vec<A::FunctionDef> {
     clippy::too_many_lines,
     reason = "exhaustive single-function walk keeps nested-function order obvious; arms are independent"
 )]
-fn collect_stmt(s: &A::Stmt, out: &mut Vec<A::FunctionDef>, depth: u32) {
+fn collect_stmt(s: &A::Stmt, out: &mut Vec<(A::FunctionDef, bool)>, depth: u32) {
     match s {
         A::Stmt::Function(f) => {
             if depth == 0 {
-                out.push(f.clone());
+                out.push((f.clone(), false));
             }
         }
         A::Stmt::Block(ss) => {
@@ -142,9 +144,9 @@ fn collect_stmt(s: &A::Stmt, out: &mut Vec<A::FunctionDef>, depth: u32) {
     }
 }
 
-fn collect_expr(e: &A::Expr, out: &mut Vec<A::FunctionDef>) {
+fn collect_expr(e: &A::Expr, out: &mut Vec<(A::FunctionDef, bool)>) {
     match &e.kind {
-        A::ExprKind::Function(f) => out.push((**f).clone()),
+        A::ExprKind::Function(f) => out.push(((**f).clone(), true)),
         A::ExprKind::Array(items)
         | A::ExprKind::Paren(items)
         | A::ExprKind::Vector { items, .. } => {
@@ -205,7 +207,7 @@ fn collect_expr(e: &A::Expr, out: &mut Vec<A::FunctionDef>) {
     }
 }
 
-fn collect_selector(sel: &A::Selector, out: &mut Vec<A::FunctionDef>) {
+fn collect_selector(sel: &A::Selector, out: &mut Vec<(A::FunctionDef, bool)>) {
     match &sel.kind {
         A::SelectorKind::Computed(e) => collect_expr(e, out),
         A::SelectorKind::Qualified(q) => collect_qualified(q, out),
@@ -219,7 +221,7 @@ fn collect_selector(sel: &A::Selector, out: &mut Vec<A::FunctionDef>) {
     }
 }
 
-fn collect_selector_inner(sel: &A::SelectorKind, out: &mut Vec<A::FunctionDef>) {
+fn collect_selector_inner(sel: &A::SelectorKind, out: &mut Vec<(A::FunctionDef, bool)>) {
     match sel {
         A::SelectorKind::Computed(e) => collect_expr(e, out),
         A::SelectorKind::Qualified(q) => collect_qualified(q, out),
@@ -233,7 +235,7 @@ fn collect_selector_inner(sel: &A::SelectorKind, out: &mut Vec<A::FunctionDef>) 
     }
 }
 
-fn collect_qualified(q: &A::Qualified, out: &mut Vec<A::FunctionDef>) {
+fn collect_qualified(q: &A::Qualified, out: &mut Vec<(A::FunctionDef, bool)>) {
     if let Some(x) = &q.qualifier {
         collect_expr(x, out);
     }

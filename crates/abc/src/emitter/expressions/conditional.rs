@@ -90,7 +90,7 @@ impl super::super::Emitter<'_> {
     /// Syntactic value type of one ternary branch: literals by shape
     /// (integral numbers are `int`, floats `Number`), declared locals by
     /// their `local_types` entry, anything else unknown (`None` → `*`).
-    fn branch_type_name(fr: &Frame, e: &A::Expr) -> Option<String> {
+    pub(in crate::emitter) fn branch_type_name(fr: &Frame, e: &A::Expr) -> Option<String> {
         match &e.kind {
             A::ExprKind::Null => Some("Null".to_string()),
             A::ExprKind::Bool(_) => Some("Boolean".to_string()),

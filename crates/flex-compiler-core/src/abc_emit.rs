@@ -86,7 +86,7 @@ pub fn emit_program_abc_with_placeholders<S: std::hash::BuildHasher>(
     program: &Program,
     placeholders: std::collections::HashSet<String, S>,
 ) -> Result<Vec<u8>, String> {
-    emit_program_abc_with_placeholders_opts(program, placeholders, EmitOptions::default())
+    emit_program_abc_with_placeholders_opts(program, placeholders, EmitOptions::default(), None)
 }
 
 /// Emit with placeholders and explicit [`EmitOptions`] (the
@@ -96,12 +96,14 @@ pub fn emit_program_abc_with_placeholders_opts<S: std::hash::BuildHasher>(
     program: &Program,
     placeholders: std::collections::HashSet<String, S>,
     opts: EmitOptions,
+    source_name: Option<&str>,
 ) -> Result<Vec<u8>, String> {
     let chains = playerglobal_chains();
     let mut emitter = abc::Emitter::new();
     emitter.set_strip_embed_metadata(!opts.keep_embed_metadata);
     emitter.set_debug(opts.debug);
     emitter.set_placeholders(placeholders);
+    emitter.set_source_name(source_name.map(str::to_string));
     emitter
         .emit_program_with(
             program,

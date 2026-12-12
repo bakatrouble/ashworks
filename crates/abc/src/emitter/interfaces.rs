@@ -4,7 +4,6 @@ use super::decls::method_trait_flags;
 use super::frame::Frame;
 use super::functions::{nested_key, qualify_debug};
 use super::namespaces::qualify_pkg;
-use super::nested::collect_nested;
 use super::{
     BodyRec, CLASS_INTERFACE, CLASS_SEALED, ClassRec, NS_KIND_NAMESPACE, Result, TRAIT_GETTER,
     TRAIT_METHOD, TRAIT_SETTER, TraitRec,
@@ -223,13 +222,13 @@ impl super::Emitter<'_> {
         stmts: &[A::Stmt],
         scope: u32,
     ) -> Result<Vec<(Option<String>, u32, bool)>> {
-        let nested: Vec<A::FunctionDef> = collect_nested(stmts);
+        let nested = super::nested::collect_nested_tagged(stmts);
         let mut pending = Vec::with_capacity(nested.len());
         self.fn_depth += 1;
-        for n in &nested {
+        for (n, is_expr) in &nested {
             let region = self.region_path();
             let key = nested_key(&region, n);
-            let mi = self.emit_function(n, key.as_deref(), scope)?;
+            let mi = self.emit_function(n, key.as_deref(), scope, *is_expr)?;
             pending.push((key, mi, false));
         }
         self.fn_depth -= 1;
