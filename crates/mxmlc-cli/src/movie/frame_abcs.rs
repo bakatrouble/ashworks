@@ -8,14 +8,23 @@ use flex_linker::FrameworkScript;
 /// Merge one frame's ABC refs (fallback stub on merge failure/empty).
 /// `keep_metadata` is the movie's PostLink keep set (user
 /// `-compiler.keep-as3-metadata` ∪ linked libraries' catalog lists).
-fn merge_refs(abc_refs: &[&[u8]], debug: bool, keep_metadata: &HashSet<String>) -> Vec<u8> {
+/// The Encoder peephole runs only under `-compiler.optimize`
+/// (reference `PostLink.merge` `enablePeepHole` gate): without it a
+/// `callproperty; pop` statement call stays unrewritten instead of
+/// collapsing to `callpropvoid`.
+fn merge_refs(
+    abc_refs: &[&[u8]],
+    debug: bool,
+    optimize: bool,
+    keep_metadata: &HashSet<String>,
+) -> Vec<u8> {
     if abc_refs.is_empty() {
         return flex_linker::minimal_abc_bytes();
     }
     let options = abc::MergeOptions {
         debug,
         keep_metadata: keep_metadata.clone(),
-        peephole: true,
+        peephole: optimize,
     };
     abc::merge_abcs(abc_refs, &options).unwrap_or_else(|_| flex_linker::minimal_abc_bytes())
 }
@@ -44,6 +53,7 @@ impl FrameAbcs {
 pub(crate) fn frame_abcs(
     refs: Vec<(String, &[u8])>,
     debug: bool,
+    optimize: bool,
     frame_name: &str,
     keep_metadata: &HashSet<String>,
 ) -> FrameAbcs {
@@ -64,7 +74,7 @@ pub(crate) fn frame_abcs(
     let bytes: Vec<&[u8]> = refs.iter().map(|(_, b)| *b).collect();
     FrameAbcs {
         name: frame_name.to_string(),
-        data: merge_refs(&bytes, debug, keep_metadata),
+        data: merge_refs(&bytes, debug, optimize, keep_metadata),
         extra: Vec::new(),
     }
 }
@@ -90,6 +100,7 @@ pub(crate) fn merge_extra_frames(
     framework: &[FrameworkScript],
     claimed: &[Vec<usize>],
     debug: bool,
+    optimize: bool,
     frame_base: usize,
     keep_metadata: &HashSet<String>,
 ) -> Vec<Option<FrameAbcs>> {
@@ -110,6 +121,7 @@ pub(crate) fn merge_extra_frames(
             extra_out.push(Some(frame_abcs(
                 refs,
                 debug,
+                optimize,
                 &format!("frame{}", frame_base + index),
                 keep_metadata,
             )));
