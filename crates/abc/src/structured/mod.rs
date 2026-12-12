@@ -29,25 +29,18 @@ use crate::constant_pool::ConstantPool;
 use crate::merge::model::{self, Decoded};
 
 /// Structured decode/encode (or swf-conversion) failure.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, thiserror::Error, PartialEq, Eq)]
 pub enum Error {
     /// Input bytes are not a well-formed ABC file.
+    #[error("{0}")]
     Decode(String),
     /// Model cannot be encoded (inconsistent sections).
+    #[error("{0}")]
     Encode(String),
     /// Model cannot be represented in the target type.
+    #[error("{0}")]
     Conversion(String),
 }
-
-impl std::fmt::Display for Error {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::Decode(msg) | Self::Encode(msg) | Self::Conversion(msg) => write!(f, "{msg}"),
-        }
-    }
-}
-
-impl std::error::Error for Error {}
 
 /// One method signature. `optional` holds `(value_index, kind)`
 /// pairs for the trailing parameters; `param_names` is populated

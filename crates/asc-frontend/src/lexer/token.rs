@@ -269,21 +269,14 @@ pub struct Token {
 }
 
 /// Lexing failure with a human-readable message and offset.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, thiserror::Error, PartialEq, Eq)]
+#[error("{line}:{column}: {message}")]
 pub struct LexError {
     pub offset: usize,
     pub line: u32,
     pub column: u32,
     pub message: String,
 }
-
-impl fmt::Display for LexError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{}:{}: {}", self.line, self.column, self.message)
-    }
-}
-
-impl std::error::Error for LexError {}
 
 pub(crate) fn keyword(word: &str) -> Option<TokenKind> {
     let k = match word {

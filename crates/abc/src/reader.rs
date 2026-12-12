@@ -15,26 +15,15 @@
 )]
 
 /// Decode/encode failure.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, thiserror::Error, PartialEq, Eq)]
 pub enum Error {
     /// Ran past the end of the buffer.
+    #[error("unexpected EOF at {pos} (need {need} bytes)")]
     UnexpectedEof { pos: usize, need: usize },
     /// Structurally invalid data (bad kind byte, …).
+    #[error("invalid ABC data: {0}")]
     InvalidData(String),
 }
-
-impl std::fmt::Display for Error {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::UnexpectedEof { pos, need } => {
-                write!(f, "unexpected EOF at {pos} (need {need} bytes)")
-            }
-            Self::InvalidData(msg) => write!(f, "invalid ABC data: {msg}"),
-        }
-    }
-}
-
-impl std::error::Error for Error {}
 
 /// Read cursor over borrowed ABC bytes.
 pub struct Reader<'a> {

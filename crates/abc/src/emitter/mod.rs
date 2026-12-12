@@ -82,7 +82,6 @@ mod stores;
 
 use std::collections::HashMap;
 use std::collections::HashSet;
-use std::fmt;
 
 use asc_frontend::ast as A;
 
@@ -94,16 +93,9 @@ use self::pools::PoolBuilder;
 // ---------------------------------------------------------------------------
 
 /// Emitter failure (an AST shape the emitter refuses, not a crash).
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, thiserror::Error, PartialEq, Eq)]
+#[error("emit error: {0}")]
 pub struct EmitError(pub String);
-
-impl fmt::Display for EmitError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "emit error: {}", self.0)
-    }
-}
-
-impl std::error::Error for EmitError {}
 
 type Result<T> = std::result::Result<T, EmitError>;
 

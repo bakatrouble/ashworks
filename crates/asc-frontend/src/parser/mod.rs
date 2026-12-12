@@ -13,7 +13,6 @@
 use crate::ast::{Expr, ExprKind, FunctionSig, Program};
 use crate::lexer::{tokenize, tokenize_all, Span, Token, TokenKind};
 use program::BlockKind;
-use std::fmt;
 
 pub mod decl;
 pub mod depth;
@@ -27,21 +26,14 @@ pub mod stmt;
 pub mod ty;
 
 /// Parse failure with a source position.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, thiserror::Error, PartialEq, Eq)]
+#[error("{line}:{column}: {message}")]
 pub struct ParseError {
     pub offset: usize,
     pub line: u32,
     pub column: u32,
     pub message: String,
 }
-
-impl fmt::Display for ParseError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{}:{}: {}", self.line, self.column, self.message)
-    }
-}
-
-impl std::error::Error for ParseError {}
 
 pub(crate) type PResult<T> = Result<T, ParseError>;
 
