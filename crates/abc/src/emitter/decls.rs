@@ -30,6 +30,7 @@ pub(super) fn class_member_decls(members: &[A::Stmt]) -> Vec<MemberDecl> {
                         is_static: f.attrs.iter().any(|a| a == "static"),
                         kind,
                         ty: None,
+                        ret: f.sig.return_type.clone(),
                     });
                 }
             }
@@ -42,6 +43,7 @@ pub(super) fn class_member_decls(members: &[A::Stmt]) -> Vec<MemberDecl> {
                         is_static,
                         kind: if v.is_const { TRAIT_CONST } else { TRAIT_SLOT },
                         ty: b.ty.clone(),
+                        ret: None,
                     });
                 }
             }
@@ -51,6 +53,7 @@ pub(super) fn class_member_decls(members: &[A::Stmt]) -> Vec<MemberDecl> {
                 is_static: k.attrs.iter().any(|a| a == "static"),
                 kind: TRAIT_CLASS,
                 ty: None,
+                ret: None,
             }),
             A::Stmt::Interface(k) => out.push(MemberDecl {
                 name: k.name.clone(),
@@ -58,6 +61,7 @@ pub(super) fn class_member_decls(members: &[A::Stmt]) -> Vec<MemberDecl> {
                 is_static: k.attrs.iter().any(|a| a == "static"),
                 kind: TRAIT_CLASS,
                 ty: None,
+                ret: None,
             }),
             _ => {}
         }
@@ -69,7 +73,9 @@ pub(super) fn class_member_decls(members: &[A::Stmt]) -> Vec<MemberDecl> {
 pub(super) fn interface_member_decls(members: &[A::InterfaceMember]) -> Vec<MemberDecl> {
     let mut out = Vec::new();
     for m in members {
-        if let A::InterfaceMember::Method { attrs, name, .. } = m
+        if let A::InterfaceMember::Method {
+            attrs, name, sig, ..
+        } = m
             && let Some(name) = name.clone()
         {
             let kind = if attrs.iter().any(|a| a == "get") {
@@ -85,6 +91,7 @@ pub(super) fn interface_member_decls(members: &[A::InterfaceMember]) -> Vec<Memb
                 is_static: false,
                 kind,
                 ty: None,
+                ret: sig.return_type.clone(),
             });
         }
     }
