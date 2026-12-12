@@ -229,6 +229,19 @@ impl super::Emitter<'_> {
             Self::kill_call_temp(fr, t);
             return Ok(());
         }
+        // `pkg.Type(…)` conversion call: dotted class callee resolves
+        // qualified (like `new pkg.Class(…)`), not a member call.
+        if let A::SelectorKind::Name(fname) = &selector.kind
+            && let Some(dotted) = self.dotted_member_class_name(fr, base, fname)
+        {
+            let mn = self.bare_global_mn(&dotted);
+            fr.op1(OP_FINDPROPSTRICT, mn, 1);
+            for a in args {
+                self.gen_value(fr, a)?;
+            }
+            fr.op2(OP_CALLPROPERTY, mn, n, -(n as i32));
+            return Ok(());
+        }
         self.gen_value(fr, base)?;
         // Late-name selectors push the key after the object.
         let mut late = 0i32;
@@ -337,12 +350,7 @@ impl super::Emitter<'_> {
                 if matches!(selector.kind, A::SelectorKind::Name(_))
                     && let Some(dotted) = self.dotted_class_name(fr, callee)
                 {
-                    let (ns_uri, short) = self.resolve_type_name(&dotted);
-                    let mn = if ns_uri.is_empty() {
-                        self.qname_public(&short)
-                    } else {
-                        self.pool.qname_name_first(&ns_uri, &short)
-                    };
+                    let mn = self.bare_global_mn(&dotted);
                     fr.op1(OP_FINDPROPSTRICT, mn, 1);
                     for a in args {
                         self.gen_value(fr, a)?;

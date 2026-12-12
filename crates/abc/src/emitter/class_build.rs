@@ -139,11 +139,17 @@ impl super::Emitter<'_> {
     }
 
     /// Build the implicit iinit when the class declares no constructor
-    /// (reference quirk: after instance members).
+    /// (reference quirk: after instance members). Non-constant field
+    /// initializers run before the implicit super call, mirroring the
+    /// reference `doCtorSetup` order (`_bindingEventDispatcher` for
+    /// `[Bindable]` classes relies on this).
     pub(super) fn ensure_implicit_iinit(
         &mut self,
         ctx: &ClassCtx,
+        pkg_uri: &str,
         class: &str,
+        inst_vars: &[(A::Attrs, bool, A::VarBinding, Vec<A::MetaData>)],
+        inst_nss: &[(A::Attrs, String, Option<A::Expr>)],
         iinit: u32,
     ) -> Result<u32> {
         if iinit == u32::MAX {
@@ -155,6 +161,28 @@ impl super::Emitter<'_> {
                 // at the prologue/super ops, one flush before `returnvoid`.
                 self.dbg_begin(&mut fr, 0, false);
                 Self::prologue(&mut fr, true);
+                for (attrs, _, b, _) in inst_vars {
+                    let field_init = match &b.init {
+                        Some(e) if !Self::is_const_literal(e) => Some(e.clone()),
+                        _ => None,
+                    };
+                    if let Some(e) = field_init {
+                        self.dbg_set_line(&mut fr, b.span.line);
+                        self.dbg_flush(&mut fr);
+                        let mns = self.member_ns_of(attrs, pkg_uri, class, ctx.private_ns);
+                        let nm = self.pool.qname(mns, &b.name);
+                        fr.getlocal(0);
+                        self.gen_value(&mut fr, &e)?;
+                        fr.op1(OP_INITPROPERTY, nm, -2);
+                    }
+                }
+                for (attrs, n, v) in inst_nss {
+                    let mns = self.member_ns_of(attrs, pkg_uri, class, ctx.private_ns);
+                    let nm = self.pool.qname(mns, n);
+                    fr.getlocal(0);
+                    self.gen_namespace_value(&mut fr, v.as_ref())?;
+                    fr.op1(OP_INITPROPERTY, nm, -2);
+                }
                 fr.getlocal(0);
                 fr.op1(OP_CONSTRUCTSUPER, 0, -1);
                 if let Some(eof) = self.source_eof_line {
@@ -172,10 +200,11 @@ impl super::Emitter<'_> {
         Ok(iinit)
     }
 
-    /// Build the explicit-constructor `iinit`: implicit super call (unless
-    /// the body calls `super()` itself), non-constant field initializers,
-    /// then the constructor body. Constant initializers live in the trait
-    /// defaults only. Returns the method index.
+    /// Build the explicit-constructor `iinit`: non-constant field
+    /// initializers, then the implicit super call (unless the body calls
+    /// `super()` itself), then the constructor body. Constant
+    /// initializers live in the trait defaults only. Returns the method
+    /// index.
     #[allow(
         clippy::too_many_arguments,
         reason = "iinit build threads package, class, method, namespaces, scope and field tables"
@@ -270,15 +299,6 @@ impl super::Emitter<'_> {
                 self.dbg_param_slots(&mut fr, &f.sig.params);
             }
             let has_explicit_super = body.iter().any(|s| matches!(s, A::Stmt::SuperCall { .. }));
-            if !has_explicit_super {
-                // `doCtorSetup` clears then re-sets the ctor line, so the
-                // implicit super call repeats it.
-                self.dbg_clear(&mut fr);
-                self.dbg_set_line(&mut fr, f.span.line);
-                self.dbg_flush(&mut fr);
-                fr.getlocal(0);
-                fr.op1(OP_CONSTRUCTSUPER, 0, -1);
-            }
             for (attrs, _, b, _) in inst_vars {
                 // Constant initializers live in the trait default only;
                 // anything else runs in the iinit body. The const test
@@ -303,6 +323,18 @@ impl super::Emitter<'_> {
                 fr.getlocal(0);
                 self.gen_namespace_value(&mut fr, v.as_ref())?;
                 fr.op1(OP_INITPROPERTY, nm, -2);
+            }
+            // Field initializers precede the implicit super call (reference
+            // `doCtorSetup` order); an explicit `super()` in the body stays
+            // in place, after the initializers that hoist before the body.
+            if !has_explicit_super {
+                // `doCtorSetup` clears then re-sets the ctor line, so the
+                // implicit super call repeats it.
+                self.dbg_clear(&mut fr);
+                self.dbg_set_line(&mut fr, f.span.line);
+                self.dbg_flush(&mut fr);
+                fr.getlocal(0);
+                fr.op1(OP_CONSTRUCTSUPER, 0, -1);
             }
             self.dbg_list_slots(&mut fr, &body);
             self.gen_hoisted_fn_decls(&mut fr, &body)?;

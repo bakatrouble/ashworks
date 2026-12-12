@@ -4,7 +4,7 @@
 //! test coercion (`convertb`), the `if` jump only with an else arm, and
 //! constructor `this.x` stores (`initproperty`).
 
-use super::emitter_helpers::ruffle_abc;
+use super::emitter_helpers::{emit_src, prop_ops, qname_parts, ruffle_abc};
 use abc::{AbcFile, Emitter};
 
 fn ctor_body(src: &str, class: &str) -> Vec<u8> {
@@ -243,5 +243,97 @@ fn user_ns_attr_falls_back_when_unindexed() {
         found,
         "getV trait must carry the nsA package-internal namespace: {:?} {:?}",
         pool.namespaces, pool.multinames
+    );
+}
+
+/// Op names of the (single) class `iinit` body, with property targets
+/// resolved (`InitProperty(f)`), for ctor-entry order assertions.
+fn iinit_op_names(src: &str) -> Vec<String> {
+    use swf::avm2::types::Op as Instruction;
+    let (bytes, _) = emit_src(src);
+    let file = ruffle_abc(&bytes);
+    let mi = file.instances[0].init_method.0;
+    let body = file
+        .method_bodies
+        .iter()
+        .find(|b| b.method.0 == mi)
+        .expect("iinit body present");
+    let pool = &file.constant_pool;
+    let mut names = Vec::new();
+    let mut r = swf::avm2::read::Reader::new(&body.code);
+    while let Ok(insn) = r.read_op() {
+        names.push(match insn {
+            Instruction::GetLocal { .. } => "GetLocal".to_string(),
+            Instruction::PushScope => "PushScope".to_string(),
+            Instruction::FindPropStrict { .. } => "FindPropertyStrict".to_string(),
+            Instruction::Construct { .. } => "Construct".to_string(),
+            Instruction::InitProperty { index } => {
+                let local = qname_parts(pool, index).map_or_else(String::new, |(_, _, n)| n);
+                format!("InitProperty({local})")
+            }
+            Instruction::GetProperty { .. } => "GetProperty".to_string(),
+            Instruction::ConstructSuper { .. } => "ConstructSuper".to_string(),
+            Instruction::ReturnVoid => "ReturnVoid".to_string(),
+            _ => "Other".to_string(),
+        });
+    }
+    names
+}
+
+fn position(ops: &[String], want: &str) -> usize {
+    ops.iter()
+        .position(|op| op == want)
+        .unwrap_or_else(|| panic!("{want} in {ops:?}"))
+}
+
+/// Non-constant field initializers run before the implicit super call in
+/// the synthetic (no explicit constructor) iinit, matching the reference
+/// `doCtorSetup` order (the `[Bindable]` `_bindingEventDispatcher`
+/// initializer relies on this).
+#[test]
+fn implicit_iinit_field_init_precedes_super() {
+    let ops = iinit_op_names(
+        "package {\npublic class Main {\nprivate var f:Object = new Object();\npublic function getF():Object { return f; }\n}\n}\n",
+    );
+    assert!(
+        position(&ops, "InitProperty(f)") < position(&ops, "ConstructSuper"),
+        "field init must precede constructsuper in implicit iinit: {ops:?}"
+    );
+}
+
+/// Same order for an explicit constructor without `super()`: field
+/// initializers hoist before the implicit super call, body follows.
+#[test]
+fn explicit_iinit_field_init_precedes_implicit_super() {
+    let ops = iinit_op_names(
+        "package {\npublic class Main {\nprivate var f:Object = new Object();\npublic function Main() { out = f; }\npublic var out:Object;\n}\n}\n",
+    );
+    assert!(
+        position(&ops, "InitProperty(f)") < position(&ops, "ConstructSuper"),
+        "field init must precede constructsuper in explicit iinit: {ops:?}"
+    );
+}
+
+/// A dotted conversion call (`flash.events.IEventDispatcher(this)`, the
+/// `[Bindable]` dispatcher initializer) resolves to the qualified
+/// multiname (`findpropstrict` + `callproperty`), never a member call
+/// on a loaded `flash.events` chain.
+#[test]
+fn dotted_conversion_call_resolves_qualified() {
+    let (bytes, _) = emit_src(
+        "package {\npublic class Main {\nprivate var d:Object = new flash.events.EventDispatcher(flash.events.IEventDispatcher(this));\npublic function getD():Object { return d; }\n}\n}\n",
+    );
+    let file = ruffle_abc(&bytes);
+    let ops = prop_ops(&file);
+    assert!(
+        ops.iter().any(|(o, k, u, n)| o == "call"
+            && k == "Package"
+            && u == "flash.events"
+            && n == "IEventDispatcher"),
+        "dotted conversion call missing: {ops:?}"
+    );
+    assert!(
+        !ops.iter().any(|(_, _, _, n)| n == "flash" || n == "events"),
+        "dotted conversion call must not load the package chain: {ops:?}"
     );
 }
