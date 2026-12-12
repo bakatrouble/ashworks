@@ -273,7 +273,9 @@ impl super::Emitter<'_> {
                 self.type_to_mn(ty);
             }
         }
-        if !split.inst_nss.is_empty() {
+        if split.inst_nss.iter().any(|(attrs, n, v)| {
+            super::decls::ns_def_default(attrs, pkg_uri, &c.name, n, v.as_ref()).is_none()
+        }) {
             self.qname_public("Namespace");
         }
         // Implemented/extended interfaces (reference pools them as runtime

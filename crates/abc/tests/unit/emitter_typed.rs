@@ -190,3 +190,190 @@ fn library_class_boolean_call_test_has_no_convertb() {
         "library-class Boolean call test must not emit convertb"
     );
 }
+
+/// Class-body namespace definitions are static const traits with
+/// namespace defaults (`<class>/<name>`, private →
+/// `<class>/private:<name>`, literal → `Namespace("urn:x")`), not
+/// instance slots initialized in the ctor.
+#[test]
+fn class_namespace_defs_are_const_traits_with_ns_defaults() {
+    let prog = asc_frontend::parser::parse(
+        "package {\npublic class Main {\npublic namespace A;\nprivate namespace C;\npublic namespace B = \"urn:x\";\npublic function Main() {}\n}\n}\n",
+    )
+    .expect("fixture must parse");
+    let mut em = Emitter::new();
+    em.set_debug(true);
+    em.emit_program(&prog).expect("fixture must emit");
+    let bytes = em.finish();
+    let abc = abc::structured::decode_abc(&bytes).expect("structured decode");
+    let text = |idx: u32| -> String {
+        String::from_utf8_lossy(&abc.pool.strings[idx as usize]).into_owned()
+    };
+    let local_of = |mn_idx: u32| -> String {
+        match &abc.pool.multinames[mn_idx as usize] {
+            abc::constant_pool::Multiname::QName { name, .. }
+            | abc::constant_pool::Multiname::QNameA { name, .. }
+            | abc::constant_pool::Multiname::Multiname { name, .. }
+            | abc::constant_pool::Multiname::MultinameA { name, .. } => text(*name),
+            _ => String::new(),
+        }
+    };
+    let ns_of = |idx: u32| -> (u8, String) {
+        let (kind, name) = abc.pool.namespaces[idx as usize];
+        (kind, text(name))
+    };
+    let mut found: Vec<(String, u8, u8, (u8, String))> = Vec::new();
+    for t in &abc.classes[0].traits {
+        let local = local_of(t.name);
+        if ["A", "B", "C"].contains(&local.as_str()) {
+            found.push((local, t.tag(), t.value_kind, ns_of(t.value)));
+        }
+    }
+    // Const tag 6, namespace value kind 8.
+    assert_eq!(
+        found,
+        vec![
+            ("A".to_string(), 6, 8, (0x17, "Main/A".to_string())),
+            ("C".to_string(), 6, 8, (0x17, "Main/private:C".to_string())),
+            ("B".to_string(), 6, 8, (0x08, "urn:x".to_string())),
+        ],
+        "class namespace defs must be const traits with ns defaults"
+    );
+    assert!(
+        abc.instances[0]
+            .traits
+            .iter()
+            .all(|t| !["A", "B", "C"].contains(&local_of(t.name).as_str())),
+        "namespace defs must not appear as instance traits"
+    );
+}
+
+/// Debug-format op sequence of method `name` (`Main/f`) in `bytes`.
+fn op_sequence(bytes: &[u8], name: &str) -> Vec<String> {
+    use swf::avm2::types::Op as Instruction;
+    let file = ruffle_abc(bytes);
+    let pool = &file.constant_pool;
+    let body = file
+        .method_bodies
+        .iter()
+        .find(|body| {
+            let idx = file.methods[body.method.0 as usize].name.0;
+            idx != 0 && String::from_utf8_lossy(&pool.strings[idx as usize - 1]) == name
+        })
+        .unwrap_or_else(|| panic!("method {name} present"));
+    let mut r = swf::avm2::read::Reader::new(&body.code);
+    let mut ops = Vec::new();
+    while let Ok(insn) = r.read_op() {
+        match insn {
+            Instruction::PushByte { value } => ops.push(format!("pushbyte {value}")),
+            Instruction::CoerceA => ops.push("coerce_a".to_string()),
+            Instruction::SetLocal { index } => ops.push(format!("setlocal {index}")),
+            Instruction::GetLocal { index } => ops.push(format!("getlocal {index}")),
+            Instruction::Kill { index } => ops.push(format!("kill {index}")),
+            Instruction::Jump { offset } => ops.push(format!("jump {offset}")),
+            Instruction::Label => ops.push("label".to_string()),
+            Instruction::Pop => ops.push("pop".to_string()),
+            Instruction::PopScope => ops.push("popscope".to_string()),
+            Instruction::ReturnValue => ops.push("returnvalue".to_string()),
+            Instruction::ReturnVoid => ops.push("returnvoid".to_string()),
+            Instruction::LookupSwitch { .. } => ops.push("lookupswitch".to_string()),
+            other => ops.push(format!("{other:?}")),
+        }
+    }
+    ops
+}
+
+/// Assert `seq` appears as a consecutive subsequence of `ops`.
+fn assert_subsequence(ops: &[String], seq: &[&str], what: &str) {
+    let found = ops
+        .windows(seq.len())
+        .any(|w| w.iter().map(String::as_str).eq(seq.iter().copied()));
+    assert!(found, "{what}: expected {seq:?} in {ops:?}");
+}
+
+/// Emit a one-method fixture and return the ABC bytes for `Main/f`.
+fn emit_f_body(body: &str) -> Vec<u8> {
+    let src = format!(
+        "package {{\npublic class Main {{\npublic function g():void {{}}\n{body}\npublic function Main() {{}}\n}}\n}}\n"
+    );
+    let prog = asc_frontend::parser::parse(&src).expect("fixture must parse");
+    let mut em = Emitter::new();
+    em.set_debug(true);
+    em.emit_program(&prog).expect("fixture must emit");
+    em.finish()
+}
+
+/// `return v` inside `try/finally`: spill (`coerce_a; setlocal`),
+/// marker 0, jump to the finally body, `label; pop; label`, reload,
+/// kill, `returnvalue` (reference finally-dispatch shape).
+#[test]
+fn return_in_try_finally_spills_through_finally_dispatch() {
+    let bytes =
+        emit_f_body("public function f():int { try { return 1; } finally { g(); } return 0; }");
+    let ops = op_sequence(&bytes, "Main/f");
+    assert_subsequence(
+        &ops,
+        &["coerce_a", "setlocal 2", "pushbyte 0"],
+        "return spill + marker",
+    );
+    assert_subsequence(
+        &ops,
+        &["pop", "label", "getlocal 2", "kill 2", "returnvalue"],
+        "dispatch resume",
+    );
+    assert!(
+        ops.iter().any(|o| o == "lookupswitch"),
+        "finally dispatch present: {ops:?}"
+    );
+}
+
+/// `return v` inside a catch with `finally`: the handler scope pops
+/// and its temp dies before the spill.
+#[test]
+fn return_in_catch_finally_pops_handler_scope_before_spill() {
+    let bytes = emit_f_body(
+        "public function f():int { try { g(); } catch (e:Error) { return 2; } finally { g(); } return 0; }",
+    );
+    let ops = op_sequence(&bytes, "Main/f");
+    assert_subsequence(
+        &ops,
+        &["popscope", "kill 2", "coerce_a"],
+        "handler teardown before spill",
+    );
+}
+
+/// `break` out of a `try/finally` in a loop: marker + jump to the
+/// finally body, stub, then the loop-exit jump (no spill temp).
+#[test]
+fn break_in_try_finally_dispatches_through_finally() {
+    let bytes = emit_f_body(
+        "public function f():void { while (true) { try { break; } finally { g(); } } }",
+    );
+    let ops = op_sequence(&bytes, "Main/f");
+    let at = ops
+        .iter()
+        .position(|o| o == "pushbyte 0")
+        .expect("break marker present");
+    assert_eq!(
+        ops[at..at + 5],
+        ["pushbyte 0", ops[at + 1].as_str(), "label", "pop", "label"]
+    );
+    assert!(
+        ops[at + 1].starts_with("jump"),
+        "break jumps to finally body: {ops:?}"
+    );
+}
+
+/// `return` in a plain `try/catch` (no `finally`) stays a direct
+/// `returnvalue` — no marker dispatch at all.
+#[test]
+fn return_in_plain_try_catch_has_no_finally_dispatch() {
+    let bytes = emit_f_body(
+        "public function f():int { try { return 1; } catch (e:Error) { return 2; } return 0; }",
+    );
+    let ops = op_sequence(&bytes, "Main/f");
+    assert!(
+        !ops.iter().any(|o| o == "lookupswitch" || o == "coerce_a"),
+        "plain try/catch must not dispatch through a finally: {ops:?}"
+    );
+}

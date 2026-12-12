@@ -124,8 +124,8 @@ impl super::super::Emitter<'_> {
         fr.getlocal(idx);
         fr.op0(if each { OP_NEXTVALUE } else { OP_NEXTNAME }, -1);
         self.gen_for_in_store(fr, binding)?;
-        fr.break_stack.push(l_end);
-        fr.continue_stack.push(l_test);
+        fr.break_stack.push((l_end, fr.finally_stack.len()));
+        fr.continue_stack.push((l_test, fr.finally_stack.len()));
         self.gen_stmt(fr, body)?;
         fr.break_stack.pop();
         fr.continue_stack.pop();
@@ -175,7 +175,7 @@ impl super::super::Emitter<'_> {
         // Case bodies in source order. Consecutive labels (`case a: case b:`)
         // share one `label` op.
         let mut case_labels: Vec<Label> = Vec::with_capacity(total);
-        fr.break_stack.push(l_end);
+        fr.break_stack.push((l_end, fr.finally_stack.len()));
         for case in cases {
             let l = fr.asm.label();
             case_labels.push(l);
