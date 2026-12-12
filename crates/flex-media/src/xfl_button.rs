@@ -150,6 +150,16 @@ impl<'a> Lowerer<'a> {
                 ));
                 Some(())
             }
+            ElementKind::Text => {
+                let character = self.text_char(element)?;
+                let own = element.matrix.unwrap_or_default();
+                out.push((
+                    character,
+                    swf_matrix(&compose(parent, &own)),
+                    element.color.as_ref().and_then(cxform),
+                ));
+                Some(())
+            }
             ElementKind::Group => {
                 let composed = compose(parent, &element.matrix.unwrap_or_default());
                 for member in &element.members {

@@ -19,3 +19,4 @@ mod swf_symbol;
 mod transcoder;
 mod xfl;
 mod xfl_button;
+mod xfl_text;

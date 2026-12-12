@@ -24,6 +24,7 @@ pub mod xfl;
 pub mod xfl_button;
 pub mod xfl_place;
 pub mod xfl_sprite;
+pub mod xfl_text;
 pub mod zlib;
 
 pub use embed_check::{EmbedDiag, EmbedMeta, check_embed};
