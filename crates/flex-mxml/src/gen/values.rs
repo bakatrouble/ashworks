@@ -178,11 +178,13 @@ pub(crate) struct FontEmbed {
 }
 
 /// Parse one `@font-face { … }` block's descriptors into a
-/// [`FontEmbed`] (url sources only; `local()` system fonts stage
-/// nothing in the port yet). `None` without family or url source.
+/// [`FontEmbed`]. `src:` carries one source: `url(…)` → `source=`,
+/// `local(…)` → `systemFont=` (the reference stages both as embed
+/// classes and registers both in the loader `fonts:` entry).
+/// `None` without family or a recognized source.
 fn font_face_embed(decls: &str) -> Option<FontEmbed> {
     let mut family: Option<String> = None;
-    let mut source: Option<String> = None;
+    let mut source: Option<(String, String)> = None;
     let mut bold = false;
     let mut italic = false;
     let mut extras: Vec<(String, String)> = Vec::new();
@@ -199,7 +201,16 @@ fn font_face_embed(decls: &str) -> Option<FontEmbed> {
             "src" => {
                 if let Some(rest) = v.strip_prefix("url(") {
                     let url = rest.trim_end_matches(')').trim();
-                    source = Some(url.trim_matches('"').trim_matches('\'').to_string());
+                    source = Some((
+                        "source".to_string(),
+                        url.trim_matches('"').trim_matches('\'').to_string(),
+                    ));
+                } else if let Some(rest) = v.strip_prefix("local(") {
+                    let name = rest.trim_end_matches(')').trim();
+                    source = Some((
+                        "systemFont".to_string(),
+                        name.trim_matches('"').trim_matches('\'').to_string(),
+                    ));
                 }
             }
             "fontWeight" | "font-weight" => bold = v.eq_ignore_ascii_case("bold"),
@@ -217,10 +228,7 @@ fn font_face_embed(decls: &str) -> Option<FontEmbed> {
         if bold { "bold" } else { "medium" },
         if italic { "italic" } else { "normal" }
     );
-    let mut attrs = vec![
-        ("fontFamily".to_string(), family.clone()),
-        ("source".to_string(), source),
-    ];
+    let mut attrs = vec![("fontFamily".to_string(), family.clone()), source];
     attrs.extend(extras);
     Some(FontEmbed {
         prop,

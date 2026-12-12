@@ -213,23 +213,10 @@ impl SubCompiler for CssAdapter {
             unit.add_dependency("mx.styles.CSSCondition".to_string());
             unit.add_dependency("mx.styles.CSSSelector".to_string());
         }
-        // `@font-face` url embeds feed the loader `fonts:` entry
-        // (system-font `local()` sources embed nothing).
-        let fonts: Vec<String> = flex_css::r#gen::font_face_embeds(&sheet)
-            .iter()
-            .filter(|embed| embed.attrs.iter().any(|(k, _)| k == "source"))
-            .filter_map(|embed| {
-                let family = &embed.attrs.iter().find(|(k, _)| k == "fontFamily")?.1;
-                let rest = embed.prop_name.strip_prefix("_embed__font_")?;
-                let (rest, style) = rest.rsplit_once('_')?;
-                let (_, weight) = rest.rsplit_once('_')?;
-                Some(format!(
-                    "{family}\t{}\t{}",
-                    weight == "bold",
-                    style == "italic"
-                ))
-            })
-            .collect();
+        // `@font-face` embeds feed the loader `fonts:` entry (Java
+        // `processInitClass` collects every unit's DefineFonts, url
+        // and system-font alike).
+        let fonts = super::embed_source::loader_font_records(&sheet);
         if !fonts.is_empty() {
             unit.context.set("mxml.fonts", fonts.join(";"));
         }
