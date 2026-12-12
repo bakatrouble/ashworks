@@ -94,6 +94,7 @@ fn prepare_font_asset(
         define_font3,
         define_font4_passthrough,
         alias,
+        declared_style,
     } = &a.kind
     else {
         return Err(asset_err(a, "expected font embed".to_string()));
@@ -103,6 +104,7 @@ fn prepare_font_asset(
         unicode_range: unicode_range.clone(),
         full_charset: *full_charset,
         define_font3: *define_font3,
+        declared_style: *declared_style,
     };
     // Java with no `unicodeRange` embeds the whole face
     // (`addAllChars`); the ASCII subset is only a test

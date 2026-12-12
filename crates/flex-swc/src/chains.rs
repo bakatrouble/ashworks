@@ -13,7 +13,7 @@
 //! [`chain_for`] (most-ancestral-first, direct base included) and
 //! [`dotted_super`] (single hop).
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::hash::BuildHasher;
 use std::path::Path;
 
@@ -92,22 +92,27 @@ pub fn merge_superclass_maps<S: BuildHasher>(
     }
 }
 
-/// Class-level metadata values from one `library.swf` image: dotted class
-/// → metadata item value, for traits carrying `metadata_name` on their
-/// script trait. `key` selects a named item (`implementation="…"`); `None`
-/// takes the first positional (unnamed) item. First entry wins.
-#[must_use]
-pub fn class_metadata_map_from_library_swf(
+/// Resolved `(key, value)` pairs of one metadata entry (`None` where a
+/// pool index is 0 or unresolvable).
+type MetadataItems = [(Option<String>, Option<String>)];
+
+/// Walk every script-trait metadata entry named `metadata_name` in one
+/// `library.swf` image, invoking `visit(class, items)` with the dotted
+/// class and its resolved `(key, value)` item pairs (`None` where a pool
+/// index is 0 or unresolvable). Shared by the value map
+/// ([`class_metadata_map_from_library_swf`]) and the presence reader
+/// ([`class_metadata_presence_from_library_swf`]); bare metadata such as
+/// `[Mixin]` carries no items and is invisible to the value map.
+fn for_each_class_metadata(
     swf_bytes: &[u8],
     metadata_name: &str,
-    key: Option<&str>,
-) -> HashMap<String, String> {
-    let mut map = HashMap::new();
+    visit: &mut dyn FnMut(&str, &MetadataItems),
+) {
     let Ok(dec) = flex_swf::limits::decompress_swf_checked(swf_bytes) else {
-        return map;
+        return;
     };
     let Ok(movie) = swf::parse_swf(&dec) else {
-        return map;
+        return;
     };
     let pool_str = |pool: &swf::avm2::types::ConstantPool,
                     index: swf::avm2::types::Index<String>|
@@ -140,26 +145,68 @@ pub fn class_metadata_map_from_library_swf(
                     if pool_str(pool, entry.name).as_deref() != Some(metadata_name) {
                         continue;
                     }
-                    let value = match key {
-                        Some(want) => entry.items.iter().find_map(|item| {
-                            (pool_str(pool, item.key).as_deref() == Some(want))
-                                .then(|| pool_str(pool, item.value))
-                                .flatten()
-                        }),
-                        None => entry
-                            .items
-                            .iter()
-                            .find(|item| pool_str(pool, item.key).is_none_or(|k| k.is_empty()))
-                            .and_then(|item| pool_str(pool, item.value)),
-                    };
-                    if let Some(value) = value {
-                        map.entry(class.clone()).or_insert(value);
-                    }
+                    let items: Vec<(Option<String>, Option<String>)> = entry
+                        .items
+                        .iter()
+                        .map(|item| (pool_str(pool, item.key), pool_str(pool, item.value)))
+                        .collect();
+                    visit(&class, &items);
                 }
             }
         }
     }
+}
+
+/// Class-level metadata values from one `library.swf` image: dotted class
+/// → metadata item value, for traits carrying `metadata_name` on their
+/// script trait. `key` selects a named item (`implementation="…"`); `None`
+/// takes the first positional (unnamed) item. First entry wins.
+#[must_use]
+pub fn class_metadata_map_from_library_swf(
+    swf_bytes: &[u8],
+    metadata_name: &str,
+    key: Option<&str>,
+) -> HashMap<String, String> {
+    let mut map = HashMap::new();
+    for_each_class_metadata(swf_bytes, metadata_name, &mut |class, items| {
+        let value = match key {
+            Some(want) => items
+                .iter()
+                .find(|(item_key, _)| item_key.as_deref() == Some(want))
+                .and_then(|(_, item_value)| item_value.clone()),
+            None => items
+                .iter()
+                .find(|(item_key, _)| item_key.as_ref().is_none_or(String::is_empty))
+                .and_then(|(_, item_value)| item_value.clone()),
+        };
+        if let Some(value) = value {
+            map.entry(class.to_string()).or_insert(value);
+        }
+    });
     map
+}
+
+/// Dotted classes carrying a `metadata_name` entry on their script trait
+/// in one `library.swf` image (presence only, item values ignored) —
+/// the reader for bare metadata such as `[Mixin]`, which the value map
+/// cannot see. Undecodable payloads yield an empty set, never an error.
+#[must_use]
+pub fn class_metadata_presence_from_library_swf(
+    swf_bytes: &[u8],
+    metadata_name: &str,
+) -> HashSet<String> {
+    let mut classes = HashSet::new();
+    for_each_class_metadata(swf_bytes, metadata_name, &mut |class, _items| {
+        classes.insert(class.to_string());
+    });
+    classes
+}
+
+/// Dotted classes carrying `[Mixin]` metadata in one `library.swf`
+/// image (see [`class_metadata_presence_from_library_swf`]).
+#[must_use]
+pub fn mixin_classes_from_library_swf(swf_bytes: &[u8]) -> HashSet<String> {
+    class_metadata_presence_from_library_swf(swf_bytes, "Mixin")
 }
 
 /// [`class_metadata_map_from_library_swf`] over a `.swc` file path.
@@ -177,6 +224,27 @@ pub fn class_metadata_map_from_swc(
         metadata_name,
         key,
     ))
+}
+
+/// [`class_metadata_presence_from_library_swf`] over a `.swc` path.
+pub fn class_metadata_presence_from_swc(
+    path: &Path,
+    metadata_name: &str,
+) -> Result<HashSet<String>, ChainsError> {
+    let archive = crate::SwcArchive::open(path).map_err(|err| ChainsError::Io(err.to_string()))?;
+    let bytes = archive
+        .library_bytes(crate::LIBRARY_SWF)
+        .ok_or_else(|| ChainsError::Archive(format!("{}: no library.swf", path.display())))?;
+    Ok(class_metadata_presence_from_library_swf(
+        bytes,
+        metadata_name,
+    ))
+}
+
+/// Dotted classes carrying `[Mixin]` metadata in one `.swc` (see
+/// [`class_metadata_presence_from_swc`]).
+pub fn mixin_classes_from_swc(path: &Path) -> Result<HashSet<String>, ChainsError> {
+    class_metadata_presence_from_swc(path, "Mixin")
 }
 
 /// `[AccessibilityClass(implementation="…")]` values by dotted class.
