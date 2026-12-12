@@ -111,6 +111,8 @@ fn framework_scripts_emit_real_abcs_prereq_first() {
             defs: vec!["lib.Base".to_string()],
             deps: Vec::new(),
             abc: vec![7, 8, 9],
+            pres: Vec::new(),
+            deps_insertion: Vec::new(),
             library_metadata: Vec::new(),
         },
         FrameworkScript {
@@ -120,6 +122,8 @@ fn framework_scripts_emit_real_abcs_prereq_first() {
             defs: vec!["lib.App".to_string()],
             deps: Vec::new(),
             abc: vec![1, 2, 3],
+            pres: Vec::new(),
+            deps_insertion: Vec::new(),
             library_metadata: Vec::new(),
         },
     ];
@@ -132,9 +136,11 @@ fn framework_scripts_emit_real_abcs_prereq_first() {
         definitions: vec![VERSION_STAMP_DEF.to_string()],
         inherits: Vec::new(),
         references: Vec::new(),
+        dep_kinds: Vec::new(),
         abc: b"framework_version=4.16.1".to_vec(),
         is_root: false,
         embeds: Vec::new(),
+        extra_classes: Vec::new(),
     });
     let config = LinkConfig {
         metadata_xml: Some("<rdf/>".to_string()),
@@ -192,6 +198,8 @@ fn framework_duplicate_def_is_an_error() {
         defs: vec!["lib.App".to_string()],
         deps: Vec::new(),
         abc: vec![1, 2, 3],
+        pres: Vec::new(),
+        deps_insertion: Vec::new(),
         library_metadata: Vec::new(),
     }];
     // Unit redefining a linked framework def (dot-fold) must fail like

@@ -190,18 +190,18 @@ fn asc_dependency_qnames(
     program: &asc_frontend::ast::Program,
     source_name: &str,
     catalog: Option<&dyn asc_frontend::semantics::DefinitionCatalog>,
-) -> Vec<String> {
+) -> Vec<asc_frontend::semantics::Dependency> {
     let mut resolver = asc_frontend::semantics::Resolver::new();
     resolver.add_source(source_name, program);
-    let mut out = Vec::new();
+    let mut out: Vec<asc_frontend::semantics::Dependency> = Vec::new();
     for dep in resolver.referenced_definitions(catalog) {
         // Belt and braces: the resolver never emits wildcard specs, but the
         // link-side package expansion keys off them — never let one through.
         if crate::resolve::is_wildcard_spec(&dep.qname) {
             continue;
         }
-        if !out.contains(&dep.qname) {
-            out.push(dep.qname);
+        if !out.iter().any(|seen| seen.qname == dep.qname) {
+            out.push(dep);
         }
     }
     out

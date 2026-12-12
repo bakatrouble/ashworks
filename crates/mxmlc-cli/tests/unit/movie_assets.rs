@@ -121,6 +121,8 @@ pub(crate) fn framework_with(
         defs: defs.iter().map(ToString::to_string).collect(),
         deps: Vec::new(),
         abc: flex_linker::minimal_abc_bytes(),
+        pres: Vec::new(),
+        deps_insertion: Vec::new(),
         library_metadata: Vec::new(),
     }
 }

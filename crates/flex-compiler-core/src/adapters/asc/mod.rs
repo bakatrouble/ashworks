@@ -127,7 +127,7 @@ impl SubCompiler for AscAdapter {
         unit.class_census = abc::emitter::class_census(&program);
         let catalog = crate::resolve::SymbolCatalog::new(&*symbols);
         for dep in asc_dependency_qnames(&program, &source.name, Some(&catalog)) {
-            unit.add_dependency(dep);
+            unit.add_dependency_kinded(dep.qname, dep.kind.code());
         }
         // `[ResourceBundle("…")]` / `[Mixin]` metadata feed the PreLink
         // resource-bundle and mixin lists (mirrors `SyntaxTreeEvaluator`
@@ -183,7 +183,7 @@ impl SubCompiler for AscAdapter {
         // interfaces / member types, `i`/`s` kinds) — the resolver's
         // expression-level names join the same list below.
         for dep in flex_as3::dependencies::program_dependencies(&lowered) {
-            unit.add_dependency(dep.qname);
+            unit.add_dependency_kinded(dep.qname, dep.kind.code());
         }
         let mut resolver = asc_frontend::semantics::Resolver::new();
         resolver.set_strict(self.strict);
@@ -194,7 +194,7 @@ impl SubCompiler for AscAdapter {
         let catalog = crate::resolve::SymbolCatalog::new(&*symbols);
         for dep in resolver.referenced_definitions(Some(&catalog)) {
             if !crate::resolve::is_wildcard_spec(&dep.qname) {
-                unit.add_dependency(dep.qname);
+                unit.add_dependency_kinded(dep.qname, dep.kind.code());
             }
         }
         // The error check sees the same world as dependency collection:

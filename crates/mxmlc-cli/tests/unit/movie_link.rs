@@ -233,6 +233,8 @@ fn framework_with_metadata(names: &[&str]) -> flex_linker::FrameworkScript {
         defs: vec!["lib.W".to_string()],
         deps: Vec::new(),
         abc: flex_linker::minimal_abc_bytes(),
+        pres: Vec::new(),
+        deps_insertion: Vec::new(),
         library_metadata: names.iter().map(ToString::to_string).collect(),
     }
 }

@@ -8,7 +8,7 @@ use flex_swc::{SwcCache, SwcContext};
 
 use super::types::{
     DfsStack, DrainAction, Frame, FrameworkClosure, FrameworkError, FrameworkScript, ScriptEdges,
-    Step, WorkQueue,
+    Step, WorkQueue, script_edges,
 };
 
 /// Script key: owning SWC + script name (same catalog name can win different defs).
@@ -215,6 +215,7 @@ fn record_visit(
     // entirely under `-include-inheritance-dependencies-only` (Java's
     // `LinkState` never populates `di` then).
     let mut deps = edges.prereqs.clone();
+    let mut deps_insertion = edges.deps_insertion.clone();
     if !inputs.inheritance_only {
         deferred.extend(edges.deps.iter().cloned());
         for dep in &edges.deps {
@@ -224,12 +225,16 @@ fn record_visit(
         }
         // `[ResourceBundle]` edges come from the script's own ABC
         // (`checkResourceBundles`), one `$locale` def per configured locale.
+        // `CULinkable` inserts resource bundles after the type deps.
         for bundle in crate::resource_bundles::resource_bundle_names(&abc) {
             for locale in inputs.locales {
                 let id = crate::resource_bundles::resource_bundle_id(locale, &bundle);
                 deferred.push(id.clone());
                 if !deps.contains(&id) {
-                    deps.push(id);
+                    deps.push(id.clone());
+                }
+                if !deps_insertion.contains(&id) {
+                    deps_insertion.push(id);
                 }
             }
         }
@@ -242,27 +247,13 @@ fn record_visit(
         linkage: hit.linkage,
         defs: hit.defs.clone(),
         deps,
+        pres: edges.prereqs.clone(),
+        deps_insertion,
         abc,
         library_metadata,
     });
     visited.insert(frame_key, idx);
     Ok(())
-}
-
-fn script_edges(ctx: &SwcContext, def: &str) -> Option<ScriptEdges> {
-    let hit = ctx.lookup_def(def)?;
-    let mut prereqs = Vec::new();
-    let mut deps = Vec::new();
-    for (id, ty) in &hit.deps {
-        if ty.as_deref() == Some("i") {
-            if !prereqs.contains(id) {
-                prereqs.push(id.clone());
-            }
-        } else if !deps.contains(id) {
-            deps.push(id.clone());
-        }
-    }
-    Some(ScriptEdges { prereqs, deps })
 }
 
 /// Resolve the dependency closure of `roots` against the SWC context.
