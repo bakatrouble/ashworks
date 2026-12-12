@@ -3,7 +3,7 @@
 use super::MergeMaps;
 use crate::axis::{ClassIx, MethodIx, MultinameIx, NamespaceIx, Remap, StringIx};
 use crate::delete::Valve;
-use crate::opcodes::Pool;
+use abc::operands::PoolDomain as Pool;
 use std::collections::HashMap;
 use swf::avm2::types::{AbcFile, Class, Index, Method, Multiname, Namespace, TraitKind};
 

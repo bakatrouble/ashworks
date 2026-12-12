@@ -21,7 +21,7 @@
 use crate::cast;
 use crate::codec::{decode, insn_width, CodeModel};
 use crate::delete::Valve;
-use crate::opcodes::Pool;
+use abc::operands::PoolDomain as Pool;
 use std::collections::HashSet;
 use std::hash::{Hash, Hasher};
 use swf::avm2::types::AbcFile;

@@ -5,24 +5,9 @@
 //! Used by both the delete compactor (per-operand `setOperand` parity) and
 //! the merge engine (per-instruction `setOperands` parity).
 use crate::cast;
-use crate::opcodes::{self, Pool, Width};
+use abc::operands::{self, PoolDomain as Pool, Width};
 use bitter::{BitReader as _, LittleEndianReader};
 use swf::avm2::types::Exception;
-
-/// u30 as canonical LEB128 (Apache `abc::Writer`).
-pub fn enc_u30(w: &mut abc::Writer, v: u32) {
-    w.write_u30(v);
-}
-
-/// S24 as low 24 bits, little-endian (Apache `abc::Writer`, FFDec parity).
-pub fn enc_s24(w: &mut abc::Writer, v: i32) {
-    w.write_s24(v);
-}
-
-/// One byte through the Apache writer.
-fn emit(w: &mut abc::Writer, b: u8) {
-    w.write_u8(b);
-}
 
 #[must_use]
 pub fn width_of_u30(v: u32) -> usize {
@@ -87,7 +72,7 @@ pub fn decode(code: &[u8], minor: u16) -> CodeModel {
         let start = code.len() - le.bytes_remaining();
         let saved = le;
         let Some(op) = le.read_u8() else { break };
-        let defs = opcodes::operands_for(minor, op);
+        let defs = operands::operands_for(minor, op);
         let mut ops = Vec::new();
         let mut stop = false;
         for d in defs {
@@ -308,13 +293,13 @@ pub fn encode_model(model: &CodeModel) -> Vec<u8> {
     let mut w = abc::Writer::new();
     {
         for ins in &model.insns {
-            emit(&mut w, ins.op);
+            w.write_u8(ins.op);
             for o in &ins.ops {
                 match o.width {
-                    Width::U8 | Width::S8 => emit(&mut w, cast::trunc_u8(o.value)),
+                    Width::U8 | Width::S8 => w.write_u8(cast::trunc_u8(o.value)),
                     // S16 is U30 on the wire (FFDec OPT_S16 parity).
-                    Width::U30 | Width::S16 | Width::Cases => enc_u30(&mut w, o.value),
-                    Width::S24 => enc_s24(&mut w, cast::wrap_i32(o.value)),
+                    Width::U30 | Width::S16 | Width::Cases => w.write_u30(o.value),
+                    Width::S24 => w.write_s24(cast::wrap_i32(o.value)),
                 }
             }
         }

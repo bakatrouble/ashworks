@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
+use abc::operands::PoolDomain as Pool;
 use abc_transplant::axis::{MethodIx, Remap};
 use abc_transplant::codec::{decode, encode_model, remap_ops};
-use abc_transplant::dump::dump_abc;
-use abc_transplant::opcodes::Pool;
+use abc_transplant::dump_abc;
 use std::collections::HashMap;
 use swf::avm2::types::{
     AbcFile, Class, ConstantPool, Index, Instance, Method, MethodBody, MethodFlags, MethodParam,

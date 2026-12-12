@@ -3,8 +3,8 @@
 use super::keys::{check_method_idx, trait_method};
 use super::Valve;
 use crate::cast;
-use crate::opcodes::Pool;
 use crate::walk;
+use abc::operands::PoolDomain as Pool;
 use rayon::prelude::*;
 use std::collections::{HashMap, HashSet, VecDeque};
 use swf::avm2::types::{AbcFile, TraitKind};

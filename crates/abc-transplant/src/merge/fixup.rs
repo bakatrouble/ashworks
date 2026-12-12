@@ -4,7 +4,7 @@ use crate::axis::{ClassIx, Remap};
 use crate::cast;
 use crate::codec::{decode, encode_model, remap_ops};
 use crate::delete::Valve;
-use crate::opcodes::Pool;
+use abc::operands::PoolDomain as Pool;
 use std::collections::{HashMap, HashSet};
 use swf::avm2::types::{AbcFile, Class, Index, Instance, Trait, TraitKind};
 

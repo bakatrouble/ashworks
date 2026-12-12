@@ -5,7 +5,7 @@
 //! an FNV-1a checksum. The checksum changed when the table moved
 //! (Debug rendering of `abc::operands::OperandDef` vs the former
 //! local `OpDef`); the table data itself is unchanged.
-use abc_transplant::opcodes::{operands_for, Pool, Width};
+use abc::operands::{operands_for, PoolDomain as Pool, Width};
 use std::fmt::Write as _;
 
 fn fnv1a64(data: &[u8]) -> u64 {
@@ -34,7 +34,7 @@ fn operand_table_matches_frozen_rendering() {
 /// yet (e.g. convert_m_p 0x7a) keep literal bytes in the table.
 #[test]
 fn table_agrees_with_abc_opcode_constants() {
-    use abc_transplant::opcodes::OpDef;
+    use abc::operands::OperandDef as OpDef;
 
     let layout = |width: Width, pool: Pool| {
         [OpDef {

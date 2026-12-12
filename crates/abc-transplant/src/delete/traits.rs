@@ -4,8 +4,8 @@ use super::keys::trait_method;
 use super::Valve;
 use crate::axis::{ClassIx, Remap};
 use crate::cast;
-use crate::opcodes::Pool;
 use crate::walk;
+use abc::operands::PoolDomain as Pool;
 use std::collections::{HashSet, VecDeque};
 use swf::avm2::types::{AbcFile, Index, Trait, TraitKind};
 

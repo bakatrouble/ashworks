@@ -6,12 +6,12 @@
 //! target comparison by exact instruction index treats garbage as `None`
 //! on both sides.
 
+use abc::operands::{operands_for, Width};
 use abc_transplant::cast;
 use abc_transplant::codec::{
     apply_delta, decode, encode_model, insn_width, remap_ops, width_of_u30, CodeModel,
 };
 use abc_transplant::doabc::{parse_abc, split_doabc2, TAG_DO_ABC2};
-use abc_transplant::opcodes::{operands_for, Width};
 use flex_swf::raw::RawSwf;
 use proptest::prelude::*;
 use swf::avm2::types::Exception;
@@ -33,7 +33,7 @@ fn enc_u30(out: &mut Vec<u8>, mut v: u32) {
 
 /// S24 emission: low 24 bits, little-endian.
 fn enc_s24(out: &mut Vec<u8>, v: i32) {
-    let u = cast::bits_u32(v) & 0xff_ff_ff;
+    let u = v.cast_unsigned() & 0xff_ff_ff;
     out.push(cast::trunc_u8(u & 0xff));
     out.push(cast::trunc_u8((u >> 8) & 0xff));
     out.push(cast::trunc_u8((u >> 16) & 0xff));

@@ -21,7 +21,7 @@
 //! Operand reading lives in [`crate::codec::decode`]; this walker only
 //! projects the decoded model back to wire offsets.
 use crate::codec::{decode, insn_width, width_of_u30};
-use crate::opcodes::{Pool, Width};
+use abc::operands::{PoolDomain as Pool, Width};
 
 /// A remappable operand found in a method body.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

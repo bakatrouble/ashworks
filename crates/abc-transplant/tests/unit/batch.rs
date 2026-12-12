@@ -5,7 +5,7 @@ use abc_transplant::axis::Remap;
 use abc_transplant::cast;
 use abc_transplant::delete::Valve;
 use abc_transplant::delete::{delete_scripts_inner, fresh_classes, scripts_defining};
-use abc_transplant::dump::dump_abc;
+use abc_transplant::dump_abc;
 use abc_transplant::merge::{
     merge_bodies, merge_pool, merge_tables, reorganize_classes, transplant_replace_batch,
     MergeReport,

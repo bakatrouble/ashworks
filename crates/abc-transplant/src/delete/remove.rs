@@ -7,8 +7,8 @@ use super::{TransplantReport, Valve};
 use crate::axis::{ClassIx, MethodIx, Remap};
 use crate::cast;
 use crate::codec::{decode, encode_model, remap_ops};
-use crate::opcodes::Pool;
 use crate::walk;
+use abc::operands::PoolDomain as Pool;
 use rayon::prelude::*;
 use std::collections::HashSet;
 use swf::avm2::types::{AbcFile, Index, Method, Trait};
@@ -60,19 +60,19 @@ fn remove_methods(app: &mut AbcFile, doomed: &[usize]) {
     for s in &mut app.scripts {
         remap_init(&mut s.init_method, &remap);
         for t in &mut s.traits {
-            remap_trait_method(t, &remap);
+            remap_body_trait(t, &remap);
         }
     }
     for inst in &mut app.instances {
         remap_init(&mut inst.init_method, &remap);
         for t in &mut inst.traits {
-            remap_trait_method(t, &remap);
+            remap_body_trait(t, &remap);
         }
     }
     for cls in &mut app.classes {
         remap_init(&mut cls.init_method, &remap);
         for t in &mut cls.traits {
-            remap_trait_method(t, &remap);
+            remap_body_trait(t, &remap);
         }
     }
     // Rebuild the method table with one filter (original indices).
@@ -110,10 +110,6 @@ fn remap_init(slot: &mut Index<Method>, remap: &Remap<'_>) {
 }
 
 /// Remap one trait's method slot, if any, via the method [`Remap`].
-fn remap_trait_method(t: &mut Trait, remap: &Remap<'_>) {
-    remap_body_trait(t, remap);
-}
-
 /// Inner transplant worker (see `transplant` for the atomic wrapper).
 pub fn delete_scripts_inner<S: std::hash::BuildHasher>(
     app: &mut AbcFile,
