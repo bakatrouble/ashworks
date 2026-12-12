@@ -203,6 +203,7 @@ pub(crate) fn dump_node(node: &Node, indent: usize, out: &mut String) {
         Node::Xml {
             attributes,
             children,
+            line: _,
         } => {
             dump_container(out, "Xml", attributes);
             dump_kids(children, indent, out);
@@ -217,6 +218,7 @@ pub(crate) fn dump_node(node: &Node, indent: usize, out: &mut String) {
         Node::Vector {
             attributes,
             children,
+            line: _,
         } => {
             dump_container(out, "Vector", attributes);
             dump_kids(children, indent, out);
@@ -246,6 +248,7 @@ pub(crate) fn dump_node(node: &Node, indent: usize, out: &mut String) {
         Node::Reparent {
             attributes,
             children,
+            line: _,
         } => {
             dump_container(out, "Reparent", attributes);
             dump_kids(children, indent, out);

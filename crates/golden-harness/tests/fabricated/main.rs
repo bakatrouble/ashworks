@@ -38,6 +38,7 @@ mod outcome;
 mod runner;
 mod stage;
 mod tags;
+mod verify;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
@@ -196,6 +197,9 @@ fn fabricated_parity() {
 
     print_summary(&outcomes, &report_path);
     enforce_strict(&outcomes, &root);
+    // Opt-in (VERIFY_ABC=1): verify every port-produced SWF still in
+    // the staged workdirs; no-op (zero added runtime) otherwise.
+    verify::run(&root, &cases, &ctx);
 }
 
 /// Append one JSONL report line for an outcome.

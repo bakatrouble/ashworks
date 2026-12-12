@@ -73,6 +73,8 @@ pub(crate) enum IndexKind {
     None,
     Method,
     Class,
+    /// Exception-table index (`newcatch` operand).
+    Exception,
 }
 
 /// Operand metadata for one opcode.
@@ -173,9 +175,11 @@ fn spec_lo(op: u8) -> Option<Spec> {
             flow: Flow::Throw,
             ..NONE
         },
-        0x04 | 0x05 | 0x59 | 0x5a | 0x5d..=0x61 | 0x66 | 0x68 | 0x6a => {
-            u30(Some(PoolKind::Multiname))
-        }
+        0x5a => Spec {
+            index: IndexKind::Exception,
+            ..u30(None)
+        }, // newcatch (exception-table index, not a multiname)
+        0x04 | 0x05 | 0x59 | 0x5d..=0x61 | 0x66 | 0x68 | 0x6a => u30(Some(PoolKind::Multiname)),
         0x06 | 0x2c => u30(Some(PoolKind::Str)),
         0x08 | 0x22 | 0x62 | 0x63 => LOCAL,
         0x0c..=0x0f | 0x11 | 0x12 | 0x13..=0x1a => s24(Flow::Cond),

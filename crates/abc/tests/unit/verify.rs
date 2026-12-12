@@ -101,8 +101,8 @@ fn good_lookupswitch_stacked_cases() {
 
 #[test]
 fn good_catch_handler() {
-    // try: pushbyte 1; throw   handler: newcatch y; pop; returnvoid
-    let mut b = body(vec![0x24, 1, 0x03, 0x5a, 3, 0x29, 0x47], 2, 1);
+    // try: pushbyte 1; throw   handler: newcatch 0 (exception index); pop; returnvoid
+    let mut b = body(vec![0x24, 1, 0x03, 0x5a, 0, 0x29, 0x47], 2, 1);
     b.exceptions = vec![ExceptionEntry {
         from: 0,
         to: 3,
@@ -363,6 +363,21 @@ fn whole_file_good_and_bad_bodies() {
         r.failures[0].error,
         VerifyError::InvalidMethodIndex { .. }
     ));
+}
+
+#[test]
+fn emitted_vector_literal_ctor_verifies() {
+    // Regression (found via the golden-harness VERIFY_ABC sweep):
+    // `gen_vector_value` recorded `construct 1` with delta 0 instead
+    // of -1, leaving a phantom stack slot that the ctor epilogue
+    // turned into a stray `pop` on an empty stack in this iinit.
+    let src = "package { public class C { \
+               private var vec:Vector.<int> = new <int>[1, 2, 3]; \
+               public function C() { super(); } } }";
+    let prog = asc_frontend::parser::parse(src).expect("fixture must parse");
+    let (bytes, _stats) = abc::emit_program(&prog).expect("fixture must emit");
+    let report = verify_abc(&bytes).expect("emitted ABC must decode");
+    assert!(report.is_ok(), "failures: {:?}", report.failures);
 }
 
 #[test]

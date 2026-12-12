@@ -158,6 +158,7 @@ impl Codegen<'_> {
                         local: "Array".to_string(),
                         namespace: String::new(),
                         line: 0,
+                        col: 0,
                     };
                     return self.support_component(&tag, attributes, children, id);
                 }

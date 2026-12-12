@@ -48,6 +48,16 @@ pub(super) fn parse_library(cursor: &mut Cursor, open: &Open) -> Result<Node, Pa
 pub(super) fn parse_definition(cursor: &mut Cursor, open: Open) -> Result<Node, ParseError> {
     let qual = open.tag.qualified();
     let attrs = open.attrs;
+    // `SyntaxAnalyzer.analyze(DefinitionNode)`: a Definition must carry
+    // a non-blank `name` attribute.
+    if !attrs
+        .iter()
+        .any(|a| a.name == "name" && !a.value.trim().is_empty())
+    {
+        return Err(ParseError::DefinitionNameRequired {
+            line: open.tag.line,
+        });
+    }
     let mut children = Vec::new();
     loop {
         match cursor.peek() {
@@ -157,13 +167,31 @@ pub(super) fn parse_reparent(cursor: &mut Cursor, open: Open) -> Result<Node, Pa
     Ok(Node::Reparent {
         attributes: attrs,
         children: Vec::new(),
+        line: open.tag.line,
     })
 }
 
 /// `parseInlineComponent`: exactly one component child (builder validates).
 pub(super) fn parse_inline_component(cursor: &mut Cursor, open: Open) -> Result<Node, ParseError> {
     let qual = open.tag.qualified();
+    // `InterfaceCompiler.getInnerClassName`: a user `className` must be a
+    // valid AS identifier, unique in the document; violations fall back
+    // to a generated name but still report.
+    if let Some(attr) = open.attrs.iter().find(|a| a.name == "className") {
+        if !super::super::checks::is_valid_as_identifier(&attr.value) {
+            return Err(ParseError::ClassNameInvalid {
+                line: open.tag.line,
+            });
+        }
+        if !cursor.inner_class_names.insert(attr.value.clone()) {
+            return Err(ParseError::ClassNameSpecifiedMoreThanOnce {
+                line: open.tag.line,
+            });
+        }
+    }
     let attrs = open.attrs;
+    let fallback = (open.tag.line, open.tag.col);
+    let mut first_child: Option<String> = None;
     let mut children = Vec::new();
     loop {
         match cursor.peek() {
@@ -179,6 +207,20 @@ pub(super) fn parse_inline_component(cursor: &mut Cursor, open: Open) -> Result<
             }
             Some(Tok::Open { .. }) => {
                 if let Some(node) = cursor.next_child(|c, o| parse_ui_child(c, o, &qual))? {
+                    // The grammar admits exactly one element child; a
+                    // second one is the reference's
+                    // `'<'x'>' is not allowed to follow '</'y'>'` error.
+                    let (qualified, line, col) =
+                        super::super::checks::child_element(&node, fallback);
+                    if let Some(first) = &first_child {
+                        return Err(ParseError::InlineSecondRoot {
+                            line,
+                            col,
+                            qualified,
+                            first: first.clone(),
+                        });
+                    }
+                    first_child = Some(qualified);
                     children.push(node);
                 }
             }

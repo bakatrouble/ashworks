@@ -13,6 +13,7 @@ pub mod op;
 pub mod operands;
 pub mod optimizer;
 pub mod reader;
+pub mod structured;
 pub mod verify;
 
 pub use abc::{AbcFile, SectionCounts, MAJOR_DEFAULT, MINOR_DEFAULT};

@@ -86,10 +86,12 @@ fn run<'a, O: Clone + Send>(
     // Parse on a large-stack thread: combinator execution frames are
     // far larger than the hand parser's (boxed choices/validates at
     // every production), so the depth guard's 32 levels overflow a
-    // default test thread even though the recursion is bounded.
+    // default 2 MiB test thread even though the recursion is bounded.
+    // 16 MiB passes the deep-input tests with headroom (4 MiB is the
+    // measured floor); 64 MiB measured ~2x slower (spawn cost).
     let (output, mut errors, pending_front) = std::thread::scope(|scope| {
         let handle = std::thread::Builder::new()
-            .stack_size(64 * 1024 * 1024)
+            .stack_size(16 * 1024 * 1024)
             .spawn_scoped(scope, move || {
                 // Build inside the thread: boxed parsers wrap `Rc`
                 // and cannot move across threads.

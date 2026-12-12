@@ -23,6 +23,9 @@ pub struct Tag {
     /// 1-based source line of the element's `<` (`0` for synthesized tags
     /// built during lowering, which never surface diagnostics).
     pub line: u32,
+    /// 1-based source column of the element's `<` (`0` for synthesized
+    /// tags, same rule as `line`).
+    pub col: u32,
 }
 
 impl Tag {
@@ -147,6 +150,9 @@ pub enum Node {
     Xml {
         attributes: Vec<Attribute>,
         children: Vec<Node>,
+        /// 1-based source line of the element's `<` (the external-source
+        /// diagnostics report here).
+        line: u32,
     },
     XmlList {
         attributes: Vec<Attribute>,
@@ -155,6 +161,8 @@ pub enum Node {
     Vector {
         attributes: Vec<Attribute>,
         children: Vec<Node>,
+        /// 1-based source line of the element's `<`.
+        line: u32,
     },
     Library {
         children: Vec<Node>,
@@ -173,6 +181,8 @@ pub enum Node {
     Reparent {
         attributes: Vec<Attribute>,
         children: Vec<Node>,
+        /// 1-based source line of the element's `<`.
+        line: u32,
     },
     InlineComponent {
         attributes: Vec<Attribute>,
@@ -188,6 +198,10 @@ pub enum Node {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Document {
     pub root: Node,
+    /// First language namespace declared anywhere in the document
+    /// (2009, 2006, or FXG 2008; `MxmlScanner.languageNamespace`),
+    /// `None` when no prefix mapping names one.
+    pub language_namespace: Option<String>,
 }
 
 impl Document {

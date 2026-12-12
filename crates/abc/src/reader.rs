@@ -122,6 +122,51 @@ impl<'a> Reader<'a> {
         ]))
     }
 
+    /// Three-byte little-endian signed value (AVM2 `s24`: branch offsets
+    /// and `lookupswitch` cases). Sign-extended to `i32`.
+    pub fn read_s24(&mut self) -> Result<i32, Error> {
+        let b = self.take(3)?;
+        let raw = i32::from(b[0]) | (i32::from(b[1]) << 8) | (i32::from(b[2]) << 16);
+        Ok((raw << 8) >> 8)
+    }
+
+    /// Move the cursor to an absolute position. `mark`/`seek` pairs let a
+    /// caller rewind after a speculative decode (`BytecodeBuffer` parity).
+    pub fn seek(&mut self, pos: usize) -> Result<(), Error> {
+        if pos > self.buf.len() {
+            return Err(Error::UnexpectedEof {
+                pos: self.pos,
+                need: pos.saturating_sub(self.pos),
+            });
+        }
+        self.pos = pos;
+        Ok(())
+    }
+
+    /// Current position, for a later [`Reader::seek`] (same as [`Reader::pos`],
+    /// named for the save/restore use).
+    #[must_use]
+    pub fn mark(&self) -> usize {
+        self.pos
+    }
+
+    /// Encoded length of a `u30` value, mirroring [`Writer::write_u30`]
+    /// (1–4 bytes up to `2^28`, then the 5-byte form).
+    #[must_use]
+    pub fn u30_len(v: u32) -> usize {
+        if v < 128 {
+            1
+        } else if v < 16_384 {
+            2
+        } else if v < 2_097_152 {
+            3
+        } else if v < 268_435_456 {
+            4
+        } else {
+            5
+        }
+    }
+
     pub fn read_bytes(&mut self, n: usize) -> Result<&'a [u8], Error> {
         self.take(n)
     }

@@ -13,7 +13,12 @@
 //! Implemented checks (deterministic, cheap):
 //! - body owner index within the method table;
 //! - linear decode: unknown/truncated operands rejected;
-//! - every pool operand in bounds (multiname index 0 = absent allowed);
+//! - every pool operand in bounds (multiname index 0 = absent allowed),
+//!   with operand-domain rules beyond the numeric bound: `newcatch`
+//!   indexes the exception table, scope-search ops
+//!   (`findpropstrict`/`findproperty`/`finddef`/`getlex`) need a
+//!   nonzero multiname, and `coerce`/`astype`/`istype` need a
+//!   compile-time type multiname (not a runtime-name form);
 //! - method/class operands (`newfunction`/`callstatic`/`newclass`) in
 //!   bounds; register operands (`getlocal`/`setlocal`/`kill`/`inclocal`/
 //!   `declocal`/`hasnext2`/`debug` …) below `max_registers`;
@@ -29,16 +34,20 @@
 //!   tolerates asc's short-circuit/loop slack), depth bounded by
 //!   `max_stack` plus the asc off-by-one header slack, control never
 //!   falls off the end of the code;
+//! - scope dataflow: `pushscope`/`pushwith`/`newcatch` push one scope,
+//!   `popscope` pops one (never below the body's initial depth), peak
+//!   scope depth bounded by `max_scope` plus the same header slack;
 //! - return-kind compatibility: declared non-void ⇒ `returnvalue`,
 //!   declared `:void` ⇒ either (a returned value is coerced away;
 //!   the reference codegen emits such bodies), undeclared (index 0)
 //!   ⇒ either.
 //!
 //! Out of scope (documented gaps): full type analysis (operand/local
-//! types, coercions, scope-stack contents and `max_scope` accounting,
-//! slot/disp-id tables, `callmethod` disp ids), exact stack depth at
-//! `return` beyond the underflow check, and stack checks on unreachable
-//! code (unreachable instructions still get operand/boundary checks).
+//! types, coercions, scope-stack *contents*, slot/disp-id tables
+//! (`getslot`/`setslot` slot space is not modelled), `callmethod` disp
+//! ids), exact stack depth at `return` beyond the underflow check, and
+//! stack/scope checks on unreachable code (unreachable instructions
+//! still get operand/boundary checks).
 //! Opcode metadata is an explicit table in [`tables`] (widths from the
 //! reference decoder, cross-checked against the `swf` 0.5 enumeration);
 //! nothing is copied from other ports.
@@ -177,7 +186,7 @@ pub fn verify_body(
         .enumerate()
         .map(|(i, ins)| (ins.pc, i))
         .collect();
-    let reachable = stack::reachable(&instrs, body, &by_pc);
+    let reachable = checks::reachable(&instrs, body, &by_pc);
     checks::check_branches(&instrs, &boundaries, &reachable)?;
     checks::check_exceptions(pool, body, &boundaries)?;
     let peak = stack::run(

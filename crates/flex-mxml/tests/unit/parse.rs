@@ -171,24 +171,18 @@ fn state_without_name_rejected() {
 }
 
 #[test]
-fn xml_roots_validated() {
-    // `e13-two-xml-roots` shape: inline `<XML>` must have exactly one
-    // root (`mxml.builder.XMLBuilder.OnlyOneRootTag`); external
-    // `source` XML skips the count.
-    let err = parse(&format!(
-        "<s:Application {SPARK} {FX}><fx:Declarations>\
-         <fx:XML id=\"x\"><a/><b/></fx:XML>\
-         </fx:Declarations></s:Application>"
-    ))
-    .unwrap_err();
-    assert_eq!(err, ParseError::XmlSingleRoot);
-    assert_eq!(err.to_string(), "Only one root tag is allowed.");
-    parse(&format!(
-        "<s:Application {SPARK} {FX}><fx:Declarations>\
-         <fx:XML id=\"x\" source=\"missing.xml\"/>\
-         </fx:Declarations></s:Application>"
-    ))
-    .expect("external XML skips the root count");
+fn xml_roots_parse_freely() {
+    // Root counts are a builder rule (`XMLBuilder.OnlyOneRootTag`,
+    // enforced in `flex-compiler-core`): the parser keeps every child.
+    for inner in ["<a/><b/>", "", "<a/>"] {
+        let doc = parse(&format!(
+            "<s:Application {SPARK} {FX}><fx:Declarations>\
+             <fx:XML id=\"x\">{inner}</fx:XML>\
+             </fx:Declarations></s:Application>"
+        ))
+        .expect("inline XML roots parse");
+        assert!(doc.dump().contains("Xml"));
+    }
 }
 
 #[test]

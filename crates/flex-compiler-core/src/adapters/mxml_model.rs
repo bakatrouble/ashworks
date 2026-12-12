@@ -72,6 +72,26 @@ pub fn collect_component_model(
     let tables = AbcMemberTables::new(symbols, &cache);
     let mut views = HashMap::new();
     let mut unresolved = Vec::new();
+    // `DocumentInfo.UnableToResolveLanguageVersion`: with no language
+    // namespace anywhere, the reference logs the file-level error and
+    // the root then fails resolution per-use-site like any component.
+    if doc.language_namespace.is_none() {
+        if let Some(root_tag) = root_tag(doc) {
+            if resolve_tag_class(root_tag, check.as_ref()).is_none() {
+                unresolved.push(flex_mxml::gen::ValidationError {
+                    line: 0,
+                    message: "Unable to resolve MXML language version. Please specify the language namespace on the root document tag.".to_string(),
+                });
+                unresolved.push(flex_mxml::gen::ValidationError {
+                    line: root_tag.line,
+                    message: format!(
+                        "Could not resolve <{}> to a component implementation.",
+                        root_tag.qualified()
+                    ),
+                });
+            }
+        }
+    }
     for (tag, is_root) in component_tags(doc) {
         // Manifest first; package-form siblings (source-path files) count
         // as known without a table view.
@@ -124,6 +144,20 @@ pub fn collect_component_model(
             });
         }
     }
+    unresolved.extend(super::mxml_halo::halo_primitive_errors(
+        doc,
+        &tables,
+        &cache,
+        check.as_ref(),
+        &views,
+    ));
+    unresolved.extend(super::mxml_builder_checks::builder_errors(
+        doc,
+        &tables,
+        &cache,
+        check.as_ref(),
+        &views,
+    ));
     unit.mxml_components = views.into_iter().collect();
     unit.mxml_known_defs = symbols.definitions.keys().cloned().collect();
     unresolved
@@ -147,6 +181,68 @@ pub fn shared_model(unit: &crate::CompilationUnit) -> Option<Arc<dyn ComponentMo
         return None;
     }
     Some(Arc::new(model))
+}
+
+/// Resolve an element tag to `(class, merged view)`: manifest/package
+/// lookup first, then the collected views or the SWC tables. `None`
+/// for `Object`/`Array` literals and unresolvable tags.
+pub(crate) fn class_info(
+    tag: &flex_mxml::dom::Tag,
+    tables: &AbcMemberTables,
+    cache: &AbcCache,
+    check: Option<&flex_mxml::gen::PackageClassCheck>,
+    views: &HashMap<String, ComponentInfo>,
+) -> Option<(String, ComponentInfo)> {
+    let class = resolve_tag_class(tag, check)?;
+    if class == "Object" || class == "Array" {
+        return None;
+    }
+    let info = views
+        .get(&class)
+        .cloned()
+        .or_else(|| component_info(tables, cache, &class))?;
+    Some((class, info))
+}
+
+/// Direct children of any container-shaped node (empty for leaves).
+pub(crate) fn children_of(node: &Node) -> &[Node] {
+    match node {
+        Node::Application { children, .. }
+        | Node::Component { children, .. }
+        | Node::Anonymous { children, .. }
+        | Node::Declarations { children }
+        | Node::State { children, .. }
+        | Node::Array { children, .. }
+        | Node::HttpService { children, .. }
+        | Node::RemoteObject { children, .. }
+        | Node::WebService { children, .. }
+        | Node::Operation { children, .. }
+        | Node::Method { children, .. }
+        | Node::Arguments { children, .. }
+        | Node::Model { children, .. }
+        | Node::Xml { children, .. }
+        | Node::XmlList { children, .. }
+        | Node::Vector { children, .. }
+        | Node::Library { children }
+        | Node::Definition { children, .. }
+        | Node::Private { children }
+        | Node::DesignLayer { children, .. }
+        | Node::Reparent { children, .. }
+        | Node::InlineComponent { children, .. }
+        | Node::Request { children } => children,
+        _ => &[],
+    }
+}
+
+/// The document root element's tag (`Application`/`Component`/
+/// `Anonymous` roots only).
+pub(crate) fn root_tag(doc: &flex_mxml::dom::Document) -> Option<&flex_mxml::dom::Tag> {
+    match &doc.root {
+        Node::Application { tag, .. }
+        | Node::Component { tag, .. }
+        | Node::Anonymous { tag, .. } => Some(tag),
+        _ => None,
+    }
 }
 
 /// Every component element tag in the document (root included), with a
@@ -190,6 +286,12 @@ pub fn render_validation_errors(
     let lines: Vec<&str> = text.lines().collect();
     let mut blocks = Vec::with_capacity(errors.len());
     for error in errors {
+        // Line 0 is the file-level shape (`{path}: Error: {msg}`, no
+        // excerpt — e.g. the language-version error above).
+        if error.line == 0 {
+            blocks.push(format!("{path}: Error: {}\n", error.message));
+            continue;
+        }
         let excerpt = lines
             .get(error.line.saturating_sub(1) as usize)
             .copied()

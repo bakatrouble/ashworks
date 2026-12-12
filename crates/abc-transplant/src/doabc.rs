@@ -5,8 +5,10 @@
 //!
 //! All container framing — decompression, the borrowed tag stream,
 //! short/long header forms, assembly — lives in the Apache
-//! `flex_swf::raw` API; this module keeps only the part that knows
-//! about ABC payloads.
+//! `flex_swf::raw` API, and structured ABC decode/encode in the
+//! Apache `abc::structured` API; this module keeps only the part
+//! that knows about ABC payloads (split/join + the conversion
+//! step into the `swf` working model).
 use flex_swf::raw::RawSwf;
 use std::ops::Range;
 use swf::avm2::types::AbcFile;
@@ -61,11 +63,25 @@ pub fn join_doabc2(flags: u32, name: &[u8], abc: &[u8]) -> Vec<u8> {
     out
 }
 
-/// Parse ABC bytes with the `swf` crate reader.
+/// Parse ABC bytes via the Apache `abc::structured` decode,
+/// converted into the `swf` working model the FFDec transplant
+/// logic operates on. (Opcode-level FFDec tolerance — unknown
+/// opcodes, truncated tails — lives in `codec`, untouched here:
+/// structured decode treats code bodies as opaque bytes.)
 pub fn parse_abc(bytes: &[u8]) -> Result<AbcFile, Error> {
-    swf::avm2::read::Reader::new(bytes)
-        .read()
-        .map_err(|e| Error(format!("ABC parse: {e:?}")))
+    let structured =
+        abc::structured::decode_abc(bytes).map_err(|e| Error(format!("ABC parse: {e}")))?;
+    structured
+        .to_swf_abc()
+        .map_err(|e| Error(format!("ABC convert: {e}")))
+}
+
+/// Encode a working-model ABC back to bytes via the Apache
+/// structured model (`from_swf_abc` + `encode_abc`).
+pub fn encode_abc(abc: &AbcFile) -> Result<Vec<u8>, Error> {
+    let structured =
+        abc::structured::Abc::from_swf_abc(abc).map_err(|e| Error(format!("ABC convert: {e}")))?;
+    abc::structured::encode_abc(&structured).map_err(|e| Error(format!("ABC encode: {e}")))
 }
 
 /// One DoABC/DoABC2 entry of a fresh SWF: ABC byte range into the
