@@ -152,6 +152,17 @@ impl Asm {
     }
 }
 
+/// One enclosing `try/finally`: the finally-body label every crossed
+/// abrupt exit jumps to, the dispatch case labels in marker order
+/// (abrupt exits first, then the rethrow case, then exits from the
+/// finally body itself), and whether the finally body is currently
+/// being emitted (exits from it jump to their own stub instead).
+pub(super) struct FinallyCtx {
+    pub(super) body_label: Label,
+    pub(super) cases: Vec<Label>,
+    pub(super) in_finally: bool,
+}
+
 /// One activation slot: declared name, declared type (`None` = untyped)
 /// and whether it holds a nested function declaration.
 pub(super) struct ActSlot {
@@ -223,10 +234,21 @@ pub(super) struct Frame {
     /// Whether this frame emitted the `getlocal0;pushscope` prologue
     /// (nested closures do not — they run on the captured scope).
     pub(super) has_prologue: bool,
-    pub(super) break_stack: Vec<Label>,
-    pub(super) continue_stack: Vec<Label>,
-    /// `(name, break_label, continue_stack_depth_at_label)`.
-    pub(super) labeled: Vec<(String, Label, usize)>,
+    /// `(target, finally_stack_depth_at_loop_entry)`: abrupt exits
+    /// cross only the finallys pushed inside the loop.
+    pub(super) break_stack: Vec<(Label, usize)>,
+    pub(super) continue_stack: Vec<(Label, usize)>,
+    /// `(name, break_label, continue_stack_depth_at_label,
+    /// finally_stack_depth_at_label)`.
+    pub(super) labeled: Vec<(String, Label, usize, usize)>,
+    /// Enclosing `try/finally` contexts (innermost last): abrupt exits
+    /// (`return`/`break`/`continue`) spill through each crossed
+    /// finally's dispatch in marker order.
+    pub(super) finally_stack: Vec<FinallyCtx>,
+    /// Catch-handler temp registers of enclosing handlers (innermost
+    /// last): abrupt exits out of a handler pop its scope and kill
+    /// the temp before spilling.
+    pub(super) catch_temps: Vec<u32>,
     pub(super) exceptions: Vec<PendingExc>,
     pub(super) cur_depth: i32,
     pub(super) max_depth: u32,

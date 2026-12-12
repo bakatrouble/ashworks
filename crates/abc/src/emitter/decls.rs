@@ -4,6 +4,7 @@ use super::{
     Emitter, MemberDecl, TRAIT_CLASS, TRAIT_CONST, TRAIT_FUNCTION, TRAIT_GETTER, TRAIT_METHOD,
     TRAIT_SETTER, TRAIT_SLOT, TraitRec,
 };
+use crate::constant_pool::{C_NAMESPACE, C_PACKAGE_INTERNAL_NS};
 use crate::reader::Writer;
 use asc_frontend::ast as A;
 
@@ -170,4 +171,75 @@ pub(super) fn number_const(em: &mut Emitter<'_>, raw: &str) -> Option<(u32, u8)>
     r.parse::<f64>()
         .ok()
         .map(|v| (em.pool.double_bits(v.to_bits()), 0x06))
+}
+
+/// Namespace-default for a class-body namespace definition, mirroring
+/// the reference const trait: no initializer → a `PackageInternal`
+/// namespace named after the class (`<class>/<name>`, private →
+/// `<class>/private:<name>`, internal → `<class>/<pkg>:<name>` with
+/// the pkg segment dropped at root); a string-literal initializer →
+/// a plain `Namespace` with that URI. `None` for non-literal
+/// initializers (those keep the slot + ctor-init shape).
+pub(super) fn ns_def_default(
+    attrs: &[String],
+    pkg_uri: &str,
+    class: &str,
+    name: &str,
+    value: Option<&A::Expr>,
+) -> Option<(u8, String)> {
+    if let Some(e) = value {
+        return match &e.kind {
+            A::ExprKind::Str(uri) => Some((C_NAMESPACE, uri.clone())),
+            _ => None,
+        };
+    }
+    let base = if pkg_uri.is_empty() {
+        class.to_string()
+    } else {
+        format!("{pkg_uri}:{class}")
+    };
+    let suffix = if attrs.iter().any(|a| a == "private") {
+        format!("private:{name}")
+    } else if attrs.iter().any(|a| a == "public") || pkg_uri.is_empty() {
+        name.to_string()
+    } else {
+        format!("{pkg_uri}:{name}")
+    };
+    Some((C_PACKAGE_INTERNAL_NS, format!("{base}/{suffix}")))
+}
+
+impl Emitter<'_> {
+    /// Const trait for a class-body namespace definition (reference
+    /// shape: static const, type `*`, namespace default value). `None`
+    /// for non-literal initializers (slot + ctor-init fallback).
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "namespace const trait threads visibility, package, class and slot context"
+    )]
+    pub(super) fn ns_def_ctrait(
+        &mut self,
+        attrs: &[String],
+        n: &str,
+        value: Option<&A::Expr>,
+        pkg_uri: &str,
+        class: &str,
+        private_ns: u32,
+        slot: u32,
+    ) -> Option<TraitRec> {
+        let (kind, uri) = ns_def_default(attrs, pkg_uri, class, n, value)?;
+        let mns = self.member_ns_of(attrs, pkg_uri, class, private_ns);
+        let nm = self.pool.qname(mns, n);
+        let s = self.pool.string(&uri);
+        let vindex = self.pool.namespace(kind, s);
+        Some(TraitRec {
+            name_idx: nm,
+            kind: TRAIT_CONST,
+            method_flags: 0,
+            data1: slot,
+            data2: 0,
+            vindex,
+            vkind: C_NAMESPACE,
+            metadata: None,
+        })
+    }
 }
