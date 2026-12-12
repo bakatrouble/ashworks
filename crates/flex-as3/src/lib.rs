@@ -159,7 +159,7 @@ fn register_host_bindables(state: &mut PipeState) {
             name: name.clone(),
             ty,
             is_static: false,
-            is_public: true,
+            vis: crate::ast::Visibility::Public,
             prop_level: true,
             is_getter_setter: false,
             user_managed: false,

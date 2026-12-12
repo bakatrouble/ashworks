@@ -1,5 +1,6 @@
 //! `flex_as3::codegen` declaration builders (public API only).
 
+use flex_as3::ast::Visibility;
 use flex_as3::codegen::*;
 
 fn parses_as_member(decl: &str) {
@@ -24,28 +25,106 @@ fn dispatcher_decls_parse() {
 #[test]
 fn bindable_accessor_decls_parse() {
     parses_as_member(&bindable_getter(
-        "title", "String", "_title", false, true, "T",
+        "title",
+        "String",
+        "_title",
+        false,
+        Visibility::Public,
+        "T",
     ));
     parses_as_member(&bindable_setter(
-        "title", "String", "_title", false, true, "T", false,
+        "title",
+        "String",
+        "_title",
+        false,
+        Visibility::Public,
+        "T",
+        false,
     ));
-    parses_as_member(&bindable_getter("count", "int", "_count", true, true, "T"));
+    parses_as_member(&bindable_getter(
+        "count",
+        "int",
+        "_count",
+        true,
+        Visibility::Public,
+        "T",
+    ));
     parses_as_member(&bindable_setter(
-        "count", "int", "_count", true, true, "T", true,
+        "count",
+        "int",
+        "_count",
+        true,
+        Visibility::Public,
+        "T",
+        true,
     ));
     // Static shapes read/write through the class name; function
     // setters carry the synthesized Bindable metadata.
-    let sget = bindable_getter("count", "int", "_count", true, true, "T");
+    let sget = bindable_getter("count", "int", "_count", true, Visibility::Public, "T");
     assert!(sget.contains("return T._count;"), "{sget}");
-    let sset = bindable_setter("count", "int", "_count", true, true, "T", false);
+    let sset = bindable_setter(
+        "count",
+        "int",
+        "_count",
+        true,
+        Visibility::Public,
+        "T",
+        false,
+    );
     assert!(sset.contains("T.staticEventDispatcher"), "{sset}");
     assert!(sset.contains("createUpdateEvent(T,"), "{sset}");
-    let fset = bindable_setter("w", "int", "_119w", false, true, "T", true);
+    let fset = bindable_setter("w", "int", "_119w", false, Visibility::Public, "T", true);
     assert!(fset.contains("this.w"), "{fset}");
     assert!(fset.contains("this._119w = value"), "{fset}");
     assert!(
         fset.starts_with("[Bindable(event=\"propertyChange\")]"),
         "{fset}"
+    );
+}
+
+#[test]
+fn bindable_accessor_visibility_shapes() {
+    // Template `attributeString`: generated accessors carry the
+    // original visibility keyword (public shapes unchanged).
+    let prot = bindable_getter(
+        "title",
+        "String",
+        "_110371416title",
+        false,
+        Visibility::Protected,
+        "T",
+    );
+    assert!(prot.contains("protected function get title()"), "{prot}");
+    parses_as_member(&prot);
+    let int_static = bindable_setter(
+        "count",
+        "int",
+        "_count",
+        true,
+        Visibility::Internal,
+        "T",
+        false,
+    );
+    assert!(
+        int_static.contains("internal static function set count("),
+        "{int_static}"
+    );
+    parses_as_member(&int_static);
+    let prv = bindable_getter(
+        "secret",
+        "String",
+        "_secret",
+        false,
+        Visibility::Private,
+        "T",
+    );
+    assert!(prv.contains("private function get secret()"), "{prv}");
+    parses_as_member(&prv);
+    // Public shapes stay byte-identical to the pre-visibility codegen.
+    let pub_get = bindable_getter("title", "String", "_title", false, Visibility::Public, "T");
+    assert_eq!(
+        pub_get,
+        "[Bindable(event=\"propertyChange\")]\npublic function get title():String { return this._title; }"
     );
 }
 
@@ -122,7 +201,15 @@ fn setup_util_source_parses() {
 
 #[test]
 fn generated_bodies_carry_real_dispatch() {
-    let setter = bindable_setter("title", "String", "_title", false, true, "T", false);
+    let setter = bindable_setter(
+        "title",
+        "String",
+        "_title",
+        false,
+        Visibility::Public,
+        "T",
+        false,
+    );
     assert!(setter.contains("oldValue"), "{setter}");
     assert!(setter.contains("PropertyChangeEvent"), "{setter}");
     let managed = managed_setter("manager", "Employee", "_manager");

@@ -1,7 +1,7 @@
 //! Bindable tree-rewrite helpers (dispatcher install + accessor wrap).
 
 use super::{Accessor, BindableInfo};
-use crate::ast::{ClassDef, GetterDef, Member, Metadata, MethodDef, Program};
+use crate::ast::{ClassDef, GetterDef, Member, Metadata, MethodDef, Program, Visibility};
 use crate::passes::{ClassInfo, Diag};
 use std::collections::HashMap;
 
@@ -55,7 +55,11 @@ pub(crate) fn collect_pair_at(
         name: g.name.clone(),
         ty: g.ty.clone(),
         is_static: g.is_static,
-        is_public: g.is_public,
+        vis: if definition_is_getter {
+            g.vis
+        } else {
+            setter.vis
+        },
         prop_level: gmeta.is_some() || smeta.is_some(),
         is_getter_setter: true,
         user_managed,
@@ -78,7 +82,7 @@ pub(crate) fn ensure_instance_dispatcher(class: &mut ClassDef) {
             name: "_bindingEventDispatcher".into(),
             ty: "flash.events.EventDispatcher".into(),
             is_static: false,
-            is_public: false,
+            vis: Visibility::Private,
             is_const: false,
             metadata: vec![],
             initializer: None,
@@ -146,7 +150,7 @@ pub(crate) fn ensure_static_dispatcher(class: &mut ClassDef) {
             name: "_staticBindingEventDispatcher".into(),
             ty: "flash.events.EventDispatcher".into(),
             is_static: true,
-            is_public: false,
+            vis: Visibility::Private,
             is_const: false,
             metadata: vec![],
             initializer: None,
@@ -182,14 +186,14 @@ pub(crate) fn wrap_accessor(class: &mut ClassDef, acc: &Accessor) {
             Member::Var(v) if v.name == acc.name && !acc.is_getter_setter => {
                 let mut v = v.clone();
                 v.name.clone_from(&acc.backing_name);
-                v.is_public = false;
+                v.vis = v.vis.ensure_non_public();
                 v.metadata.retain(|meta| meta.id != "Bindable");
                 Member::Var(v)
             }
             Member::Setter(s) if s.name == acc.name && acc.is_getter_setter => {
                 let mut s = s.clone();
                 s.name.clone_from(&acc.backing_name);
-                s.is_public = false;
+                s.vis = s.vis.ensure_non_public();
                 Member::Setter(s)
             }
             _ => m.clone(),
@@ -201,7 +205,7 @@ pub(crate) fn wrap_accessor(class: &mut ClassDef, acc: &Accessor) {
             &acc.ty,
             &acc.backing_name,
             acc.is_static,
-            acc.is_public,
+            acc.vis,
             &class_name,
         );
         let body = body_of(&decl);
@@ -218,7 +222,7 @@ pub(crate) fn wrap_accessor(class: &mut ClassDef, acc: &Accessor) {
         &acc.ty,
         &acc.backing_name,
         acc.is_static,
-        acc.is_public,
+        acc.vis,
         &class_name,
         acc.is_getter_setter,
     );

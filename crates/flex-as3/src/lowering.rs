@@ -118,8 +118,8 @@ fn lower_stmt(
     }
 }
 
-fn is_public(attrs: &[String]) -> bool {
-    attrs.iter().any(|a| a == "public")
+fn visibility(attrs: &[String]) -> crate::ast::Visibility {
+    crate::ast::Visibility::from_attrs(attrs)
 }
 
 fn is_static(attrs: &[String]) -> bool {
@@ -144,7 +144,7 @@ fn lower_member(
                         .as_ref()
                         .map_or_else(|| "*".into(), asc_frontend::ast::TypeExpression::qualified),
                     is_static: is_static(&var.attrs),
-                    is_public: is_public(&var.attrs),
+                    vis: visibility(&var.attrs),
                     is_const: var.is_const,
                     metadata: metadata.clone(),
                     initializer: binding
@@ -165,14 +165,14 @@ fn lower_member(
                 .return_type
                 .as_ref()
                 .map_or_else(|| "*".into(), asc_frontend::ast::TypeExpression::qualified);
-            let public = is_public(&func.attrs);
+            let vis = visibility(&func.attrs);
             let statik = is_static(&func.attrs);
             if func.is_getter {
                 def.members.push(Member::Getter(GetterDef {
                     name,
                     ty,
                     is_static: statik,
-                    is_public: public,
+                    vis,
                     metadata,
                     decl: String::new(),
                 }));
@@ -189,7 +189,7 @@ fn lower_member(
                     name,
                     ty,
                     is_static: statik,
-                    is_public: public,
+                    vis,
                     metadata,
                     decl: String::new(),
                 }));

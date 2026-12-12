@@ -117,7 +117,7 @@ impl Extension for HostComponentExtension {
                 name: HOST_VAR.into(),
                 ty: host_ty.clone(),
                 is_static: false,
-                is_public: true,
+                vis: crate::ast::Visibility::Public,
                 is_const: false,
                 metadata: vec![Metadata::plain("Bindable")],
                 initializer: None,

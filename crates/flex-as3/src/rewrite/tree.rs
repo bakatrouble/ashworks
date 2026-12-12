@@ -52,10 +52,11 @@ pub(crate) fn has_member(class: &A::ClassDef, key: &MemberKey) -> bool {
         .any(|m| member_key_of(m, &class.name).as_ref() == Some(key))
 }
 
-/// Rename a var binding (Bindable/Managed backing vars). The renamed
-/// binding is forced `private` and keeps `static`, mirroring the mini
-/// rewrite (`is_public = false`). Idempotent: when `from` is gone but
-/// `to` exists the rename already happened.
+/// Rename a var binding (Bindable/Managed backing vars). Visibility
+/// follows Java `makeAttrListPrivate` via [`hide_attrs`] (public →
+/// private; protected/internal survive) and `static` is kept.
+/// Idempotent: when `from` is gone but `to` exists the rename already
+/// happened.
 pub(crate) fn rename_binding(
     class: &mut A::ClassDef,
     from: &str,
@@ -79,11 +80,7 @@ pub(crate) fn rename_binding(
             }
         }
         if found {
-            var.attrs
-                .retain(|a| a != "public" && a != "protected" && a != "internal");
-            if !var.attrs.iter().any(|a| a == "private") {
-                var.attrs.push("private".to_string());
-            }
+            hide_attrs(&mut var.attrs);
             // The pass-consumed markers stay off the backing field
             // (the mini wraps retain neither `Bindable` nor `Managed`
             // there); the accessor surface carries the synthesized

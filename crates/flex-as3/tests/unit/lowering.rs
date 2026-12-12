@@ -58,7 +58,7 @@ fn lowers_member_types_modifiers_and_metadata() {
         })
         .expect("title");
     assert_eq!(title.ty, "String");
-    assert!(title.is_public && !title.is_static);
+    assert!(title.is_public() && !title.is_static);
     assert_eq!(title.initializer.as_deref(), Some("\"hi\""));
     assert!(title.metadata.iter().any(|m| m.id == "Bindable"));
     let secret = class
@@ -69,7 +69,7 @@ fn lowers_member_types_modifiers_and_metadata() {
             _ => None,
         })
         .expect("secret");
-    assert!(!secret.is_public);
+    assert!(!secret.is_public());
     let icon = class
         .members
         .iter()

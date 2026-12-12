@@ -78,12 +78,13 @@ fn dispatcher_methods_for(target: &str) -> Vec<String> {
     ]
 }
 
-fn access_mods(is_static: bool, is_public: bool) -> String {
-    match (is_public, is_static) {
-        (true, true) => "public static".into(),
-        (true, false) => "public".into(),
-        (false, true) => "static".into(),
-        (false, false) => String::new(),
+fn access_mods(vis: crate::ast::Visibility, is_static: bool) -> String {
+    // Mirrors the template's `$entry.attributeString`: the original
+    // node's visibility keyword (plus `static` when applicable).
+    if is_static {
+        format!("{} static", vis.keyword())
+    } else {
+        vis.keyword().to_string()
     }
 }
 
@@ -96,11 +97,11 @@ pub fn bindable_getter(
     ty: &str,
     backing: &str,
     is_static: bool,
-    is_public: bool,
+    vis: crate::ast::Visibility,
     class_name: &str,
 ) -> String {
     let owner = if is_static { class_name } else { "this" };
-    let mods = access_mods(is_static, is_public);
+    let mods = access_mods(vis, is_static);
     let sep = if mods.is_empty() { "" } else { " " };
     format!(
         "[Bindable(event=\"propertyChange\")]\n{mods}{sep}function get {name}():{ty} {{ return {owner}.{backing}; }}"
@@ -119,7 +120,7 @@ pub fn bindable_setter(
     ty: &str,
     backing: &str,
     is_static: bool,
-    is_public: bool,
+    vis: crate::ast::Visibility,
     class_name: &str,
     is_function: bool,
 ) -> String {
@@ -134,7 +135,7 @@ pub fn bindable_setter(
             "if (this.hasEventListener(\"propertyChange\")) {{ this.dispatchEvent(mx.events.PropertyChangeEvent.createUpdateEvent(this, {name:?}, oldValue, value)); }}"
         )
     };
-    let mods = access_mods(is_static, is_public);
+    let mods = access_mods(vis, is_static);
     let sep = if mods.is_empty() { "" } else { " " };
     let prefix = if is_function {
         "[Bindable(event=\"propertyChange\")]\n"

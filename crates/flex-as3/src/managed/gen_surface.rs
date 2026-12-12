@@ -3,7 +3,7 @@
 //! mini tree). Split from `wrap.rs` (registration/mode scans).
 
 use super::ManagedAccessor;
-use crate::ast::{ClassDef, Member, MethodDef, VarDef};
+use crate::ast::{ClassDef, Member, MethodDef, VarDef, Visibility};
 
 fn body_of(decl: &str) -> String {
     match (decl.find('{'), decl.rfind('}')) {
@@ -22,7 +22,7 @@ pub(crate) fn ensure_managed_dispatcher(class: &mut ClassDef) {
             name: "_eventDispatcher".into(),
             ty: "flash.events.EventDispatcher".into(),
             is_static: false,
-            is_public: false,
+            vis: Visibility::Private,
             is_const: false,
             metadata: vec![],
             initializer: None,
@@ -78,19 +78,19 @@ pub(crate) fn rename_managed_originals(class: &mut ClassDef, acc: &ManagedAccess
         match member {
             Member::Var(v) if v.name == acc.name && !acc.is_getter_setter => {
                 v.name.clone_from(&acc.backing_name);
-                v.is_public = false;
+                v.vis = v.vis.ensure_non_public();
                 v.metadata.retain(|m| m.id != "Managed");
             }
             Member::Getter(g) if g.name == acc.name && acc.is_getter_setter => {
                 g.name.clone_from(&acc.backing_name);
-                g.is_public = false;
+                g.vis = g.vis.ensure_non_public();
                 if acc.definition_is_getter {
                     g.metadata.retain(|m| m.id != "Managed");
                 }
             }
             Member::Setter(s) if s.name == acc.name && acc.is_getter_setter => {
                 s.name.clone_from(&acc.backing_name);
-                s.is_public = false;
+                s.vis = s.vis.ensure_non_public();
                 if !acc.definition_is_getter {
                     s.metadata.retain(|m| m.id != "Managed");
                 }
@@ -144,7 +144,7 @@ pub(crate) fn add_imanaged_section(class: &mut ClassDef, uid_acc: Option<&Manage
             name: backing.clone(),
             ty: "String".into(),
             is_static: false,
-            is_public: false,
+            vis: Visibility::Private,
             is_const: false,
             metadata: vec![],
             initializer: None,
@@ -185,7 +185,7 @@ pub(crate) fn add_imanaged_section(class: &mut ClassDef, uid_acc: Option<&Manage
             name: name.into(),
             ty: ty.into(),
             is_static: false,
-            is_public: false,
+            vis: Visibility::Internal,
             is_const: false,
             metadata: vec![],
             initializer: None,

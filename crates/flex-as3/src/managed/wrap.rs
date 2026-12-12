@@ -35,15 +35,15 @@ pub(crate) fn has_accessor_pair(class: &ClassDef, name: &str) -> bool {
 
 /// Java `canManage`: public, not static, not const.
 fn can_manage_var(v: &VarDef) -> bool {
-    v.is_public && !v.is_static && !v.is_const
+    v.is_public() && !v.is_static && !v.is_const
 }
 
 fn can_manage_getter(g: &GetterDef) -> bool {
-    g.is_public && !g.is_static
+    g.is_public() && !g.is_static
 }
 
 fn can_manage_setter(s: &SetterDef) -> bool {
-    s.is_public && !s.is_static
+    s.is_public() && !s.is_static
 }
 
 fn error_outside(diags: &mut Vec<Diag>, class_name: &str, name: &str) {

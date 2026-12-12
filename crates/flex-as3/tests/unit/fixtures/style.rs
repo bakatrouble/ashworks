@@ -54,7 +54,7 @@ pub fn member_style() -> Program {
                 name: "x".into(),
                 ty: "int".into(),
                 is_static: false,
-                is_public: true,
+                vis: Visibility::Public,
                 is_const: false,
                 metadata: vec![style_meta(Some("color"), None)],
                 initializer: None,
