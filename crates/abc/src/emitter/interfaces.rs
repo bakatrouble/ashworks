@@ -12,6 +12,29 @@ use super::{
 use crate::op::OP_RETURNVOID;
 use asc_frontend::ast as A;
 
+/// Collected interface member: attrs, name, signature, get/set flags,
+/// metadata, name span.
+type MemberParts = (
+    A::Attrs,
+    Option<String>,
+    A::FunctionSig,
+    bool,
+    bool,
+    Vec<A::MetaData>,
+    Option<asc_frontend::lexer::Span>,
+);
+
+/// Built interface member: attrs, name, method index, trait kind,
+/// metadata, name span.
+type BuiltMember = (
+    A::Attrs,
+    String,
+    u32,
+    u8,
+    Vec<A::MetaData>,
+    Option<asc_frontend::lexer::Span>,
+);
+
 impl super::Emitter<'_> {
     /// Emit an interface: `cinit` (single `returnvoid`, no prologue),
     /// member declarations, native `iinit`, then the class record
@@ -80,8 +103,10 @@ impl super::Emitter<'_> {
             self.pool.namespace(NS_KIND_NAMESPACE, s)
         };
         let mut itraits: Vec<TraitRec> = Vec::new();
-        for (attrs, fname, mi, kind) in &built {
+        for (attrs, fname, mi, kind, metas, name_span) in &built {
             let nm = self.pool.qname(member_ns, fname);
+            let metadata =
+                self.member_metadata(metas, super::metadata::span_offset(name_span.as_ref()));
             itraits.push(TraitRec {
                 name_idx: nm,
                 kind: *kind,
@@ -90,6 +115,7 @@ impl super::Emitter<'_> {
                 data2: *mi,
                 vindex: 0,
                 vkind: 0,
+                metadata,
             });
         }
         let name_idx = self.pool.qname(pns, &iface.name);
@@ -114,16 +140,28 @@ impl super::Emitter<'_> {
 
     /// Collect interface member declarations in source order (`Init`
     /// blocks are accepted but dropped: they never run).
-    fn collect_interface_members(
-        iface: &A::InterfaceDef,
-    ) -> Vec<(A::Attrs, Option<String>, A::FunctionSig, bool, bool)> {
+    fn collect_interface_members(iface: &A::InterfaceDef) -> Vec<MemberParts> {
         let mut members = Vec::new();
         for m in &iface.members {
             match m {
-                A::InterfaceMember::Method { attrs, name, sig } => {
+                A::InterfaceMember::Method {
+                    attrs,
+                    metadata,
+                    name,
+                    name_span,
+                    sig,
+                } => {
                     let is_get = attrs.iter().any(|a| a == "get");
                     let is_set = attrs.iter().any(|a| a == "set");
-                    members.push((attrs.clone(), name.clone(), sig.clone(), is_get, is_set));
+                    members.push((
+                        attrs.clone(),
+                        name.clone(),
+                        sig.clone(),
+                        is_get,
+                        is_set,
+                        metadata.clone(),
+                        *name_span,
+                    ));
                 }
                 // Never emitted (parity with the sample expectation that
                 // interface `Init` blocks must not run): accept, drop.
@@ -138,10 +176,10 @@ impl super::Emitter<'_> {
     fn build_interface_members(
         &mut self,
         iface: &A::InterfaceDef,
-        members: &[(A::Attrs, Option<String>, A::FunctionSig, bool, bool)],
-    ) -> Vec<(A::Attrs, String, u32, u8)> {
+        members: &[MemberParts],
+    ) -> Vec<BuiltMember> {
         let mut built = Vec::new();
-        for (attrs, name, sig, is_get, is_set) in members {
+        for (attrs, name, sig, is_get, is_set, metas, name_span) in members {
             let mi = self.reserve_method();
             let fname = name.clone().unwrap_or_default();
             let region = self.region_path();
@@ -171,7 +209,7 @@ impl super::Emitter<'_> {
             } else {
                 TRAIT_METHOD
             };
-            built.push((attrs.clone(), fname, mi, kind));
+            built.push((attrs.clone(), fname, mi, kind, metas.clone(), *name_span));
         }
         built
     }

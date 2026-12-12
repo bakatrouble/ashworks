@@ -363,6 +363,7 @@ impl Parser {
             start,
             ExprKind::Function(Box::new(FunctionDef {
                 attrs: Vec::new(),
+                metadata: Vec::new(),
                 name,
                 name_span,
                 sig,

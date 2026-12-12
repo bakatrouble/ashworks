@@ -14,6 +14,7 @@ mod limits;
 mod parser_errors;
 mod parser_fixtures;
 mod parser_members;
+mod parser_metadata;
 mod parser_recovery;
 mod parser_typing;
 mod recovery_cascades;

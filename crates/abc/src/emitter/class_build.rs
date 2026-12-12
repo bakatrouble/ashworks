@@ -38,7 +38,7 @@ impl super::Emitter<'_> {
             for s in &split.cinit_stmts {
                 self.gen_stmt(&mut fr, s)?;
             }
-            for (attrs, _, b) in &split.static_vars {
+            for (attrs, _, b, _) in &split.static_vars {
                 if let Some(e) = &b.init {
                     // Static initializers resolve via scope search (reference
                     // `findproperty` + `setproperty` shape).
@@ -171,7 +171,7 @@ impl super::Emitter<'_> {
         f: &A::FunctionDef,
         private_ns: u32,
         chain_len: u32,
-        inst_vars: &[(A::Attrs, bool, A::VarBinding)],
+        inst_vars: &[(A::Attrs, bool, A::VarBinding, Vec<A::MetaData>)],
         inst_nss: &[(A::Attrs, String, Option<A::Expr>)],
     ) -> Result<u32> {
         let body = f.body.clone().unwrap_or_default();
@@ -219,7 +219,7 @@ impl super::Emitter<'_> {
                 fr.getlocal(0);
                 fr.op1(OP_CONSTRUCTSUPER, 0, -1);
             }
-            for (attrs, _, b) in inst_vars {
+            for (attrs, _, b, _) in inst_vars {
                 // Constant initializers live in the trait default only;
                 // anything else runs in the iinit body. The const test
                 // must not intern (that would disturb pool order).

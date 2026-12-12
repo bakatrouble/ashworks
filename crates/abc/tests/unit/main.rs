@@ -12,6 +12,7 @@ mod emitter_basics;
 mod emitter_debug;
 mod emitter_features;
 mod emitter_helpers;
+mod emitter_metadata;
 mod emitter_shapes;
 mod emitter_switch;
 mod merge_basic;

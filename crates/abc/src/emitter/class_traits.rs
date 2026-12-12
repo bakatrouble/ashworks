@@ -3,6 +3,7 @@
 use super::TraitRec;
 use super::classes::{BuiltMember, SplitMembers};
 use super::decls::method_trait_flags;
+use super::metadata::span_offset;
 use super::{TRAIT_CLASS, TRAIT_CONST, TRAIT_GETTER, TRAIT_METHOD, TRAIT_SETTER, TRAIT_SLOT};
 use asc_frontend::ast as A;
 
@@ -25,7 +26,7 @@ impl super::Emitter<'_> {
         let mut cslot: u32 = 1;
         let mut mdisp: u32 = 3;
         let mut ctraits: Vec<TraitRec> = Vec::new();
-        for (attrs, is_const, b) in &split.static_vars {
+        for (attrs, is_const, b, metas) in &split.static_vars {
             let ty = b.ty.as_ref().map_or(0, |t| self.type_to_mn(t));
             let (vindex, vkind) = b
                 .init
@@ -34,6 +35,7 @@ impl super::Emitter<'_> {
                 .unwrap_or((0, 0));
             let mns = self.class_ns_of(attrs, pkg_uri, &c.name, private_ns);
             let nm = self.pool.qname(mns, &b.name);
+            let metadata = self.member_metadata(metas, Some(b.span.offset));
             ctraits.push(TraitRec {
                 name_idx: nm,
                 kind: if *is_const { TRAIT_CONST } else { TRAIT_SLOT },
@@ -42,6 +44,7 @@ impl super::Emitter<'_> {
                 data2: ty,
                 vindex,
                 vkind,
+                metadata,
             });
             cslot += 1;
         }
@@ -57,6 +60,9 @@ impl super::Emitter<'_> {
                 data2: ty,
                 vindex: 0,
                 vkind: 0,
+                // Namespace definitions carry no trait metadata
+                // (`MetaDataEvaluator` never attaches to their slots).
+                metadata: None,
             });
             cslot += 1;
         }
@@ -109,6 +115,7 @@ impl super::Emitter<'_> {
                 // slot (reference quirk: no virtual dispatch for statics).
                 let disp = *mdisp;
                 *mdisp += 1;
+                let metadata = self.member_metadata(&f.metadata, span_offset(f.name_span.as_ref()));
                 TraitRec {
                     name_idx: nm,
                     kind,
@@ -117,11 +124,13 @@ impl super::Emitter<'_> {
                     data2: *mi,
                     vindex: 0,
                     vkind: 0,
+                    metadata,
                 }
             }
             BuiltMember::Class(k, _, ci) => {
                 let mns = self.class_ns_of(&k.attrs, pkg_uri, class, private_ns);
                 let nm = self.pool.qname(mns, &k.name);
+                let metadata = self.member_metadata(&k.metadata, span_offset(k.name_span.as_ref()));
                 let slot = *cslot;
                 *cslot += 1;
                 TraitRec {
@@ -132,11 +141,13 @@ impl super::Emitter<'_> {
                     data2: *ci,
                     vindex: 0,
                     vkind: 0,
+                    metadata,
                 }
             }
             BuiltMember::Interface(k, _, ci) => {
                 let mns = self.class_ns_of(&k.attrs, pkg_uri, class, private_ns);
                 let nm = self.pool.qname(mns, &k.name);
+                let metadata = self.member_metadata(&k.metadata, span_offset(k.name_span.as_ref()));
                 let slot = *cslot;
                 *cslot += 1;
                 TraitRec {
@@ -147,6 +158,7 @@ impl super::Emitter<'_> {
                     data2: *ci,
                     vindex: 0,
                     vkind: 0,
+                    metadata,
                 }
             }
         }
@@ -163,7 +175,7 @@ impl super::Emitter<'_> {
         built: &[BuiltMember],
     ) -> Vec<TraitRec> {
         let mut itraits: Vec<TraitRec> = Vec::new();
-        for (attrs, is_const, b) in &split.inst_vars {
+        for (attrs, is_const, b, metas) in &split.inst_vars {
             let ty = b.ty.as_ref().map_or(0, |t| self.type_to_mn(t));
             let (vindex, vkind) = b
                 .init
@@ -172,6 +184,7 @@ impl super::Emitter<'_> {
                 .unwrap_or((0, 0));
             let mns = self.class_ns_of(attrs, pkg_uri, &c.name, private_ns);
             let nm = self.pool.qname(mns, &b.name);
+            let metadata = self.member_metadata(metas, Some(b.span.offset));
             itraits.push(TraitRec {
                 name_idx: nm,
                 kind: if *is_const { TRAIT_CONST } else { TRAIT_SLOT },
@@ -180,6 +193,7 @@ impl super::Emitter<'_> {
                 data2: ty,
                 vindex,
                 vkind,
+                metadata,
             });
         }
         for (attrs, n, _) in &split.inst_nss {
@@ -194,6 +208,7 @@ impl super::Emitter<'_> {
                 data2: ty,
                 vindex: 0,
                 vkind: 0,
+                metadata: None,
             });
         }
         for b in built {
@@ -225,6 +240,13 @@ impl super::Emitter<'_> {
                 } else {
                     TRAIT_METHOD
                 };
+                // Statics were recorded in the ctraits phase (their
+                // metadata interned there); only kept traits attach here.
+                let metadata = if *is_static {
+                    None
+                } else {
+                    self.member_metadata(&f.metadata, span_offset(f.name_span.as_ref()))
+                };
                 let tr = TraitRec {
                     name_idx: nm,
                     kind,
@@ -233,6 +255,7 @@ impl super::Emitter<'_> {
                     data2: *mi,
                     vindex: 0,
                     vkind: 0,
+                    metadata,
                 };
                 // Statics were already recorded in the ctraits phase above.
                 if *is_static {
@@ -243,6 +266,11 @@ impl super::Emitter<'_> {
             BuiltMember::Class(k, is_static, ci) => {
                 let mns = self.class_ns_of(&k.attrs, pkg_uri, class, private_ns);
                 let nm = self.pool.qname(mns, &k.name);
+                let metadata = if *is_static {
+                    None
+                } else {
+                    self.member_metadata(&k.metadata, span_offset(k.name_span.as_ref()))
+                };
                 let slot = 0;
                 let tr = TraitRec {
                     name_idx: nm,
@@ -252,6 +280,7 @@ impl super::Emitter<'_> {
                     data2: *ci,
                     vindex: 0,
                     vkind: 0,
+                    metadata,
                 };
                 // Statics were already recorded in the ctraits phase above.
                 if *is_static {
@@ -262,6 +291,11 @@ impl super::Emitter<'_> {
             BuiltMember::Interface(k, is_static, ci) => {
                 let mns = self.class_ns_of(&k.attrs, pkg_uri, class, private_ns);
                 let nm = self.pool.qname(mns, &k.name);
+                let metadata = if *is_static {
+                    None
+                } else {
+                    self.member_metadata(&k.metadata, span_offset(k.name_span.as_ref()))
+                };
                 let slot = 0;
                 let tr = TraitRec {
                     name_idx: nm,
@@ -271,6 +305,7 @@ impl super::Emitter<'_> {
                     data2: *ci,
                     vindex: 0,
                     vkind: 0,
+                    metadata,
                 };
                 // Statics were already recorded in the ctraits phase above.
                 if *is_static {

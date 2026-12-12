@@ -35,13 +35,24 @@ pub fn emit_program_abc(program: &Program) -> Result<Vec<u8>, String> {
 
 /// Emit one ABC image with an explicit chain source (`None` keeps the
 /// same-file fallback).
+///
+/// This boundary mirrors Flex `BytecodeEmitter` (not pure-ASC
+/// `ActionBlockEmitter`): `[Embed]` metadata is stripped at trait
+/// attach because it can leak system paths, unless
+/// `-compiler.keep-as3-metadata` names `Embed` — the port does not
+/// plumb that option here yet, so the reference default (strip)
+/// applies. Every other annotation survives to the unit; PostLink
+/// filtering happens later in the merge.
 pub fn emit_program_abc_with(
     program: &Program,
     chains: Option<&dyn abc::emitter::ClassChainSource>,
 ) -> Result<Vec<u8>, String> {
-    abc::emit_program_with(program, chains)
-        .map(|(bytes, _stats)| bytes)
-        .map_err(|err| err.to_string())
+    let mut emitter = abc::Emitter::new();
+    emitter.set_strip_embed_metadata(true);
+    emitter
+        .emit_program_with(program, chains)
+        .map_err(|err| err.to_string())?;
+    Ok(emitter.finish())
 }
 
 /// Parse AS3 text (adapter-generated code) and emit one ABC image.

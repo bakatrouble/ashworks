@@ -84,6 +84,12 @@ pub(crate) fn rename_binding(
             if !var.attrs.iter().any(|a| a == "private") {
                 var.attrs.push("private".to_string());
             }
+            // The pass-consumed markers stay off the backing field
+            // (the mini wraps retain neither `Bindable` nor `Managed`
+            // there); the accessor surface carries the synthesized
+            // form instead.
+            var.metadata
+                .retain(|m| m.id != "Bindable" && m.id != "Managed");
         }
     }
     if !found {
@@ -95,6 +101,27 @@ pub(crate) fn rename_binding(
         )));
     }
     Ok(())
+}
+
+/// Empty `[Bindable]` on a kept user getter gains
+/// `event="propertyChange"` (mirrors
+/// `BindableSecondPassEvaluator.processGetterMetaData`).
+pub(crate) fn process_getter_bindable(class: &mut A::ClassDef, name: &str) {
+    for member in &mut class.members {
+        let A::Stmt::Function(func) = member else {
+            continue;
+        };
+        if func.is_getter && func.name.as_deref() == Some(name) {
+            for meta in &mut func.metadata {
+                if meta.id == "Bindable" && meta.items.is_empty() {
+                    meta.items = vec![A::MetaItem {
+                        key: Some("event".to_string()),
+                        value: "propertyChange".to_string(),
+                    }];
+                }
+            }
+        }
+    }
 }
 
 /// Drop a user setter (getter/setter pairs are re-emitted wrapped).

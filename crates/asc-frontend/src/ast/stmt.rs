@@ -106,6 +106,10 @@ pub enum Stmt {
     /// production in `Parser.parseNamespaceDefinition`).
     NamespaceDef {
         attrs: Attrs,
+        /// `[...]` annotations in source order (mirrors `metaData`);
+        /// the reference evaluator attaches none of them to the
+        /// namespace trait/slot.
+        metadata: Vec<crate::ast::MetaData>,
         name: String,
         value: Option<Expr>,
         is_config: bool,

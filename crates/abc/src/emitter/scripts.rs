@@ -2,6 +2,7 @@
 
 use super::frame::Frame;
 use super::functions::qualify_debug;
+use super::metadata::span_offset;
 use super::namespaces::qualify_pkg;
 use super::{
     ImportScope, Result, ScriptRec, TRAIT_CLASS, TRAIT_CONST, TRAIT_FUNCTION, TRAIT_SLOT, TraitRec,
@@ -128,6 +129,9 @@ impl super::Emitter<'_> {
             *slot_id += 1;
             slot
         };
+        let ctor_offset = super::metadata::ctor_name_offset(c);
+        let metadata =
+            self.script_class_metadata(&c.metadata, span_offset(c.name_span.as_ref()), ctor_offset);
         self.scripts[script_idx].traits.push(TraitRec {
             name_idx: script_mn,
             kind: TRAIT_CLASS,
@@ -136,6 +140,7 @@ impl super::Emitter<'_> {
             data2: ci,
             vindex: 0,
             vkind: 0,
+            metadata,
         });
         self.script_slots.insert(c.name.clone(), slot);
         // Script-init dance: resolve the base chain (most-ancestral
@@ -239,6 +244,8 @@ impl super::Emitter<'_> {
         frame: &mut Frame,
     ) -> Result<()> {
         let (ci, script_mn) = self.emit_interface(i, pkg_uri)?;
+        let metadata =
+            self.script_class_metadata(&i.metadata, span_offset(i.name_span.as_ref()), None);
         self.scripts[script_idx].traits.push(TraitRec {
             name_idx: script_mn,
             kind: TRAIT_CLASS,
@@ -248,6 +255,7 @@ impl super::Emitter<'_> {
             data2: ci,
             vindex: 0,
             vkind: 0,
+            metadata,
         });
         self.script_slots.insert(i.name.clone(), 0);
         // Interface dance: find the name, no base, publish it.
@@ -279,6 +287,7 @@ impl super::Emitter<'_> {
         let mi = self.emit_function(f, Some(&dbg), 1)?;
         let ns = self.pool.package_ns(pkg_uri);
         let name = self.pool.qname(ns, &func_name);
+        let metadata = self.member_metadata(&f.metadata, span_offset(f.name_span.as_ref()));
         self.scripts[script_idx].traits.push(TraitRec {
             name_idx: name,
             kind: TRAIT_FUNCTION,
@@ -287,6 +296,7 @@ impl super::Emitter<'_> {
             data2: mi,
             vindex: 0,
             vkind: 0,
+            metadata,
         });
         *slot_id += 1;
         Ok(())
@@ -310,6 +320,7 @@ impl super::Emitter<'_> {
                 .as_ref()
                 .and_then(|e| self.const_value(e))
                 .unwrap_or((0, 0));
+            let metadata = self.member_metadata(&v.metadata, Some(b.span.offset));
             self.scripts[script_idx].traits.push(TraitRec {
                 name_idx: name,
                 kind: if v.is_const { TRAIT_CONST } else { TRAIT_SLOT },
@@ -318,6 +329,7 @@ impl super::Emitter<'_> {
                 data2: ty,
                 vindex,
                 vkind,
+                metadata,
             });
             *slot_id += 1;
             // Runtime initializer: `global.name = init`.
@@ -359,6 +371,7 @@ impl super::Emitter<'_> {
                 data2: 0,
                 vindex: constant,
                 vkind: C_NAMESPACE,
+                metadata: None,
             });
             return Ok(());
         }
@@ -371,6 +384,7 @@ impl super::Emitter<'_> {
             data2: ty,
             vindex: 0,
             vkind: 0,
+            metadata: None,
         });
         *slot_id += 1;
         frame.getlocal(0);

@@ -277,9 +277,29 @@ fn basic_loader_pool_strings_subset_of_blessed() {
     }
     blessed_strings.sort();
     println!("ours: {our_strings:?}");
+    // Strings carried only by metadata entries PostLink strips
+    // (anything outside the `DefaultAS3Metadata` keep set, e.g.
+    // `[SWF(...)]`) legitimately appear in our unit but not in the
+    // blessed final SWF — the reference unit carries them too.
+    let structured = abc::structured::decode_abc(ours).expect("structured decode");
+    let pool_text = |idx: u32| -> String {
+        structured
+            .pool
+            .strings
+            .get(idx as usize)
+            .map_or_else(String::new, |b| String::from_utf8_lossy(b).into_owned())
+    };
+    let mut stripped_meta_strings: Vec<String> = Vec::new();
+    for entry in &structured.metadata {
+        if !abc::DEFAULT_KEEP_METADATA.contains(&pool_text(entry.name).as_str()) {
+            stripped_meta_strings.push(pool_text(entry.name));
+            stripped_meta_strings.extend(entry.keys.iter().map(|&k| pool_text(k)));
+            stripped_meta_strings.extend(entry.values.iter().map(|&v| pool_text(v)));
+        }
+    }
     let missing: Vec<&String> = our_strings
         .iter()
-        .filter(|s| !blessed_strings.contains(s))
+        .filter(|s| !blessed_strings.contains(s) && !stripped_meta_strings.contains(s))
         .collect();
     assert!(
         missing.is_empty(),
