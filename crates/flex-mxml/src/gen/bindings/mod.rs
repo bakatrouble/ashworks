@@ -14,6 +14,7 @@ use super::{Codegen, Emitter};
 /// Change events (and result type) resolved for one chain segment.
 type SegEvents = (Vec<(String, bool)>, Option<String>);
 
+mod member_call;
 mod sim;
 mod watchers;
 
