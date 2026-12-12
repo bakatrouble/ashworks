@@ -268,6 +268,11 @@ impl GenOptions {
 pub struct Generated {
     pub code: String,
     pub line_map: Vec<LineMapping>,
+    /// Simple property-chain watcher specs for the companion
+    /// `_WatcherSetupUtil` unit, when every binding is a plain dotted
+    /// path (optionally with one trailing `[index]` segment) the
+    /// template shape covers; `None` keeps the skeleton util.
+    pub watcher_chains: Option<Vec<Vec<String>>>,
 }
 
 /// Parse MXML and generate AS3 in one step (test convenience).

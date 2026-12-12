@@ -8,9 +8,8 @@
 //! finally `macromedia.abc.Encoder`.
 //!
 //! Entry: [`emit_program`] (or [`Emitter`] for reuse). Output is a complete
-//! ABC image (`minor 16 / major 46`) that must satisfy two readers at once:
-//! [`crate::AbcFile::decode`] (boundary walk) and Ruffle's
-//! `swf::avm2::read::Reader` (full decode incl. every opcode operand).
+//! ABC image (`minor 16 / major 46`) satisfying [`crate::AbcFile::decode`]
+//! and Ruffle's `swf::avm2::read::Reader` (full decode incl. operands).
 //!
 //! ## Coverage
 //!
@@ -71,12 +70,13 @@ mod interfaces;
 mod metadata;
 mod namespaces;
 mod nested;
+mod ns_calls;
 mod oneshot;
 mod operators;
 mod pools;
 mod program;
+mod receiver;
 pub mod refs;
-
 pub use self::cross_refs::{ClassCensus, ExternalClasses, class_census};
 pub use self::oneshot::{emit_program, emit_program_with, emit_program_with_placeholders};
 mod scan;
@@ -273,6 +273,14 @@ pub struct Emitter<'a> {
     /// Package-level `namespace X;` names from every indexed unit (a member
     /// with attribute `X` is qualified by that namespace constant).
     user_namespaces: HashSet<String>,
+    /// Same-file `namespace X = "uri";` definitions: short name → URI
+    /// value (members qualified by `X` land in `Namespace(uri)` traits).
+    namespace_values: HashMap<String, String>,
+    /// Namespace-variable loads (`ns::name` prefixes) use a
+    /// `Namespace(pkg)`-kind QName instead of `Package(pkg)`: the
+    /// reference MXML document-class compile records imported namespace
+    /// definitions that way (pure-AS3/prelink units keep `Package`).
+    ns_var_kind_namespace: bool,
     /// Debug-name region stack (`QName`, then `QName/method`, …); joined
     /// with `/` for debug paths (`Owner/outer/inner`).
     regions: Vec<String>,
@@ -375,22 +383,14 @@ fn split_dotted(dotted: &str) -> (&str, &str) {
 /// over its symbol table; [`emit_program_with`] snapshots the answers so
 /// emission itself stays dependency-free.
 pub trait ClassChainSource {
-    /// Most-ancestral-first chain including the direct base, as dotted
-    /// QNames (`["Object", "flash.display.Sprite"]`), or `None` when
-    /// unknown (the emitter falls back to its same-file walk, then to the
-    /// direct-base-only chain).
+    /// Most-ancestral-first chain including the direct base. Defaults to `None`.
     fn chain_for(&self, package: &str, class: &str) -> Option<Vec<String>>;
-    /// Ancestor chain ending at an external `dotted_base`
-    /// (`flash.display.Sprite`): most-ancestral-first, the base included.
-    /// The emitter splices this ahead of its same-file tail; `None` keeps
-    /// the same-file fallback. Defaults to `None` (unknown).
+    /// Ancestor chain ending at an external `dotted_base`. Defaults to `None`.
     fn chain_from_base(&self, _dotted_base: &str) -> Option<Vec<String>> {
         None
     }
-}
-
-impl Default for Emitter<'_> {
-    fn default() -> Self {
-        Self::new()
+    /// URI value of an external namespace definition. Defaults to `None`.
+    fn namespace_value(&self, _dotted: &str) -> Option<String> {
+        None
     }
 }

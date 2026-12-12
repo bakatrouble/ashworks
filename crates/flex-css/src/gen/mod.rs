@@ -20,7 +20,6 @@
 //! - Property order is first-seen insertion order; Java iterates a `HashMap`
 //!   (`StyleDeclarationBlock.properties`), so repeated compiles of the same
 //!   input can order properties differently there. Ours is deterministic.
-//! - Import order is first-seen; Java collects into a `HashSet` (unspecified).
 //! - `@Embed` attribute order follows the CSS argument order; Java iterates a
 //!   `HashMap` (unspecified).
 //! - `AtEmbed` prop names are positional (`_embed_css_{n}` in first-seen
@@ -46,7 +45,7 @@ mod subjects;
 
 pub use def_class::emit_style_def_class;
 pub use defs::build_style_defs;
-pub use embeds::{collect_embeds, collect_imports, font_face_embeds};
+pub use embeds::{collect_embeds, collect_embeds_from_sheet, collect_imports, font_face_embeds};
 pub use emit::{CodegenOptions, EmitOutput, LineMapping};
 pub use ir::{
     AdvancedDeclIr, DeclBlockIr, EmbedIr, ImportIr, SelectorNodeIr, StyleDefIr, StylePropIr,

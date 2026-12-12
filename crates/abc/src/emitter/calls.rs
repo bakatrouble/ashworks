@@ -4,7 +4,7 @@ use super::Result;
 use super::frame::Frame;
 use crate::op::{
     OP_APPLYTYPE, OP_CALL, OP_CALLPROPERTY, OP_CALLPROPLEX, OP_CALLSUPER, OP_CONSTRUCT,
-    OP_CONSTRUCTPROP, OP_FINDPROPSTRICT, OP_GETGLOBALSCOPE,
+    OP_CONSTRUCTPROP, OP_FINDPROPSTRICT, OP_GETGLOBALSCOPE, OP_GETLEX,
 };
 use asc_frontend::ast as A;
 
@@ -25,6 +25,13 @@ impl super::Emitter<'_> {
                 self.gen_member_call(fr, base, selector, args)?;
             }
             _ => {
+                // Bare `ns::name(…)`: holder search with a spilled
+                // receiver, `RTQName` load, then `call`.
+                if let A::ExprKind::Qualified(q) = &callee.kind
+                    && let Some(qual) = self.bare_ns_qualifier(fr, q)
+                {
+                    return self.gen_qualified_bare_call(fr, q, &qual, args);
+                }
                 self.gen_value(fr, callee)?;
                 // Expression callees (IIFE, call results) run with the
                 // global scope as `this` (reference `THIS_Global`).
@@ -55,6 +62,21 @@ impl super::Emitter<'_> {
         Ok(())
     }
 
+    /// Load the `Vector` base for `Vector.<T>` construction: in a class
+    /// the reference searches the scope set (with `__AS3__.vec`), not
+    /// the plain `__AS3__.vec` QName used for type annotations.
+    fn gen_vector_base(&mut self, fr: &mut Frame, base: &A::Expr) -> Result<()> {
+        if matches!(&base.kind, A::ExprKind::Ident(name) if name == "Vector")
+            && let Some(mn) = self.vector_scope_mn()
+        {
+            // Single `getlex` on the scope multiname (not the
+            // findpropstrict+getproperty pair used for QNames).
+            fr.op1(OP_GETLEX, mn, 1);
+            return Ok(());
+        }
+        self.gen_value(fr, base)
+    }
+
     /// `Vector.<T>(…)` call form; `Ok(true)` when the callee had that shape.
     fn try_gen_vector_call(
         &mut self,
@@ -66,15 +88,7 @@ impl super::Emitter<'_> {
             && let A::SelectorKind::ApplyType(types) = &selector.kind
         {
             let n = args.len() as u32;
-            if matches!(&base.kind, A::ExprKind::Ident(id) if id == "Vector")
-                && !fr.locals.contains_key("Vector")
-                && !fr.act_slot_map.contains_key("Vector")
-            {
-                let mn = self.vector_callee_mn();
-                Self::emit_getlex(fr, mn);
-            } else {
-                self.gen_value(fr, base)?;
-            }
+            self.gen_vector_base(fr, base)?;
             for t in types {
                 let mn = self.type_to_mn(t);
                 self.gen_multiname_value(fr, mn)?;
@@ -151,7 +165,15 @@ impl super::Emitter<'_> {
             }
             fr.op2(OP_CALLPROPERTY, mn, n, -(n as i32));
         } else {
-            let mn = self.qname_public(name);
+            // Uppercase callees are type conversions (`IFlexModule(x)`),
+            // which resolve to the imported/same-file QName; lowercase
+            // names are bare functions and keep the public shape
+            // (`getDefinitionByName(x)` stays `Package("")`).
+            let mn = if name.chars().next().is_some_and(|c| c.is_ascii_uppercase()) {
+                self.bare_global_mn(name)
+            } else {
+                self.qname_public(name)
+            };
             fr.op1(OP_FINDPROPSTRICT, mn, 1);
             for a in args {
                 self.gen_value(fr, a)?;
@@ -195,6 +217,15 @@ impl super::Emitter<'_> {
             fr.op2(OP_CALLPROPERTY, mn, n, -(n as i32));
             return Ok(());
         }
+        // `base.ns::name(…)`: base dup-spilled as the receiver,
+        // namespace value, `RTQName` load, then `call`.
+        if let A::SelectorKind::Qualified(q) = &selector.kind
+            && let Some(qual) = self.bare_ns_qualifier(fr, q)
+        {
+            let t = self.emit_qualified_member_call(fr, base, q, &qual, args)?;
+            Self::kill_call_temp(fr, t);
+            return Ok(());
+        }
         self.gen_value(fr, base)?;
         // Late-name selectors push the key after the object.
         let mut late = 0i32;
@@ -220,9 +251,29 @@ impl super::Emitter<'_> {
             self.gen_value(fr, a)?;
         }
         let mn = match &selector.kind {
+            // `fn.apply(…)` / `fn.call(…)` on a Function-typed receiver
+            // resolves in the builtin namespace; any other in-class
+            // receiver is untyped, so the name resolves over the scope
+            // namespace set (`content["x"].apply(…)`).
+            A::SelectorKind::Name(fname)
+                if (fname == "apply" || fname == "call") && self.receiver_is_function(fr, base) =>
+            {
+                self.builtin_qname(fname)
+            }
+            A::SelectorKind::Name(fname)
+                if (fname == "apply" || fname == "call") && self.cur_class.is_some() =>
+            {
+                self.scope_set_mn(fname, false)
+                    .unwrap_or_else(|| self.prop_mn(fname, false))
+            }
             A::SelectorKind::Name(fname) => self
                 .builtin_method_mn(fr, base, fname)
                 .or_else(|| self.dynamic_prop_mn(fr, base, fname))
+                .or_else(|| {
+                    Self::receiver_is_index_access(base)
+                        .then(|| self.scope_set_mn(fname, false))
+                        .flatten()
+                })
                 .unwrap_or_else(|| self.prop_mn(fname, false)),
             _ => self.selector_mn(selector)?,
         };
@@ -239,6 +290,25 @@ impl super::Emitter<'_> {
         let n = args.len() as u32;
         match &callee.kind {
             A::ExprKind::Ident(name) => {
+                // `new localClass()`: a local (register or activation
+                // slot) or slot holding a class value constructs off
+                // the loaded value, not a scope search (`new
+                // mainClass()` where `mainClass:Class`).
+                let is_value = fr.locals.contains_key(name)
+                    || fr.act_slot_map.contains_key(name)
+                    || self.own_member(name).is_some_and(|m| {
+                        m.kind != super::TRAIT_METHOD
+                            && m.kind != super::TRAIT_GETTER
+                            && m.kind != super::TRAIT_SETTER
+                    });
+                if is_value {
+                    self.gen_value(fr, callee)?;
+                    for a in args {
+                        self.gen_value(fr, a)?;
+                    }
+                    fr.op1(OP_CONSTRUCT, n, -(n as i32));
+                    return Ok(());
+                }
                 // `new C(...)`: the class resolves through imports and
                 // same-file classes to its qualified multiname (reference:
                 // `new Widget()` with `import com.rsl.Widget` emits
@@ -258,17 +328,27 @@ impl super::Emitter<'_> {
                 fr.op2(OP_CONSTRUCTPROP, mn, n, -(n as i32));
             }
             A::ExprKind::Member { base, selector } => {
+                // `new pkg.Class(…)`: a dotted class reference resolves
+                // like the identifier shape above.
+                if matches!(selector.kind, A::SelectorKind::Name(_))
+                    && let Some(dotted) = self.dotted_class_name(fr, callee)
+                {
+                    let (ns_uri, short) = self.resolve_type_name(&dotted);
+                    let mn = if ns_uri.is_empty() {
+                        self.qname_public(&short)
+                    } else {
+                        self.pool.qname_name_first(&ns_uri, &short)
+                    };
+                    fr.op1(OP_FINDPROPSTRICT, mn, 1);
+                    for a in args {
+                        self.gen_value(fr, a)?;
+                    }
+                    fr.op2(OP_CONSTRUCTPROP, mn, n, -(n as i32));
+                    return Ok(());
+                }
                 if let A::SelectorKind::ApplyType(types) = &selector.kind {
                     // `new Vector.<T>(…)`.
-                    if matches!(&base.kind, A::ExprKind::Ident(id) if id == "Vector")
-                        && !fr.locals.contains_key("Vector")
-                        && !fr.act_slot_map.contains_key("Vector")
-                    {
-                        let mn = self.vector_callee_mn();
-                        Self::emit_getlex(fr, mn);
-                    } else {
-                        self.gen_value(fr, base)?;
-                    }
+                    self.gen_vector_base(fr, base)?;
                     for t in types {
                         let mn = self.type_to_mn(t);
                         self.gen_multiname_value(fr, mn)?;

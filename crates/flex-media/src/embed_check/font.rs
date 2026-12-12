@@ -159,7 +159,7 @@ pub(crate) fn check_font(base_dir: &Path, source: &str, checker: &mut Checker<'_
         checker.unable(source);
         return;
     }
-    let bytes = std::fs::read(&resolved).unwrap_or_default();
+    let bytes = super::transcode::read_source_bytes(base_dir, source).unwrap_or_default();
     if ttf_parser::Face::parse(&bytes, 0).is_err() {
         // Batik's `Font.read` dies with EOFException while reading the
         // table directory of a truncated sfnt; `Trace.error` prints the

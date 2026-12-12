@@ -81,6 +81,7 @@ public class DeclarationsEdge
  **/
     public var opts : Object;
 
+    [Inspectable]
     [Bindable]
 	/**
  * @private

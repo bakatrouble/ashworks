@@ -63,6 +63,11 @@ pub(super) fn build_asset_tags<'p>(
         licenses,
         frame_tag,
     )?;
+    // Exports form a name-keyed map in the reference (`Frame.exportDefs`):
+    // a symbol staged twice (styles `[Embed]` var plus its generated
+    // embed class) exports once.
+    let mut seen_exports: HashSet<String> = HashSet::new();
+    export_list.retain(|(_, name)| seen_exports.insert(name.clone()));
     Ok(AssetTags {
         defines,
         fonts,

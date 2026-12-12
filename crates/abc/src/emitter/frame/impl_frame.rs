@@ -50,9 +50,14 @@ impl Frame {
     }
 
     /// Simulated stack-depth bookkeeping for the `max_stack` estimate.
+    /// Not clamped at zero: the reference simulation carries deficits
+    /// from code-less expressions (omitted `trace(...)` values), which
+    /// lowers the recorded `max_stack` accordingly.
     pub(in crate::emitter) fn sd(&mut self, d: i32) {
-        self.cur_depth = (self.cur_depth + d).max(0);
-        self.max_depth = self.max_depth.max(self.cur_depth as u32);
+        self.cur_depth += d;
+        if self.cur_depth > 0 {
+            self.max_depth = self.max_depth.max(self.cur_depth as u32);
+        }
     }
 
     pub(in crate::emitter) fn op0(&mut self, op: u8, delta: i32) {

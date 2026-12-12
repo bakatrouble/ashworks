@@ -4,7 +4,7 @@ use super::frame::Frame;
 use super::{Result, err};
 use crate::constant_pool::Multiname;
 use crate::op::{
-    OP_ADD, OP_BITAND, OP_BITOR, OP_BITXOR, OP_DIVIDE, OP_FINDPROPERTY, OP_GETSCOPEOBJECT,
+    OP_ADD, OP_BITAND, OP_BITOR, OP_BITXOR, OP_DIVIDE, OP_DUP, OP_FINDPROPERTY, OP_GETSCOPEOBJECT,
     OP_GETSLOT, OP_LSHIFT, OP_MODULO, OP_MULTIPLY, OP_POP, OP_RSHIFT, OP_SETPROPERTY, OP_SETSLOT,
     OP_SETSUPER, OP_SUBTRACT, OP_URSHIFT,
 };
@@ -166,6 +166,16 @@ impl super::Emitter<'_> {
                 fr.op1(OP_SETPROPERTY, mn, -3);
             }
             A::SelectorKind::Qualified(q) => {
+                if let Some(qual) = self.bare_ns_qualifier(fr, q) {
+                    // `base.ns::name`: base, namespace value, value,
+                    // `RTQName` store (value already spilled by caller).
+                    self.gen_value(fr, base)?;
+                    self.emit_ns_value(fr, &qual);
+                    let rtq = self.rtq_name_mn(q);
+                    fr.getlocal(val_reg);
+                    fr.op1(OP_SETPROPERTY, rtq, -3);
+                    return Ok(());
+                }
                 if let Some(x) = &q.qualifier
                     && !matches!(x.kind, A::ExprKind::Ident(_))
                 {
@@ -221,5 +231,25 @@ impl super::Emitter<'_> {
             A::AssignOp::Eq => return,
         };
         fr.op0(code, 0);
+    }
+
+    /// Right-hand side of a plain assignment. With `keep` (value position),
+    /// the raw value is duplicated into the temp first: the reference reloads
+    /// that temp as the expression value, so the conversion applied for the
+    /// store never reaches the value.
+    pub(super) fn gen_rhs(
+        &mut self,
+        fr: &mut Frame,
+        target: &A::Expr,
+        value: &A::Expr,
+        keep: Option<u32>,
+    ) -> Result<()> {
+        let expected = self.assign_expected_ty(fr, target);
+        self.gen_value_expected(fr, value, Some(expected))?;
+        if let Some(t) = keep {
+            fr.op0(OP_DUP, 1);
+            fr.setlocal(t);
+        }
+        Ok(())
     }
 }

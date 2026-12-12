@@ -227,6 +227,7 @@ pub fn build_class_infos(program: &Program) -> HashMap<String, ClassInfo> {
     for class in &program.classes {
         let mut info = ClassInfo {
             interfaces: class.interfaces.clone(),
+            skin_parts: crate::skin_part::collect_inherited(class, program),
             ..Default::default()
         };
         // Own members first (insertion order), then inherited ones the

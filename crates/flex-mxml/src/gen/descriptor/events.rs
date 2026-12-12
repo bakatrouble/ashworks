@@ -18,6 +18,7 @@ impl Codegen<'_> {
         let events: Vec<&Attribute> = attributes
             .iter()
             .filter(|a| EVENT_ATTRS.contains(&a.name.as_str()))
+            .filter(|a| !a.value.trim().is_empty())
             .collect();
         if events.is_empty() {
             return Vec::new();

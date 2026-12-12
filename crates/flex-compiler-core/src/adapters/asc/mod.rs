@@ -251,7 +251,9 @@ impl SubCompiler for AscAdapter {
             crate::abc_emit::EmitOptions {
                 debug: self.debug,
                 keep_embed_metadata: self.keep_embed_metadata,
-                ..Default::default()
+                mxml_document: false,
+                debug_line_map: None,
+                source_eof_line: None,
             },
         )
     }

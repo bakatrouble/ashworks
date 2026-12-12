@@ -19,8 +19,9 @@ use flex_css::selector::SelectorAst;
 pub struct StyleBodyInput<'a> {
     /// Qualified class name of the styles unit (`_Main_Styles`).
     pub class_name: &'a str,
-    /// `defaults.css` texts, one per linked SWC, in link order.
-    pub sheets: &'a [String],
+    /// `(swc location, defaults.css text, archive entry names)` per linked
+    /// SWC, in link order.
+    pub sheets: &'a [(String, String, Vec<String>)],
     /// `(namespace uri, local name)` → dotted qualified class.
     pub manifest: &'a HashMap<(String, String), String>,
     /// Dotted qualified class names the closure reaches.
@@ -60,7 +61,7 @@ pub fn styles_body(input: &StyleBodyInput<'_>) -> StylesBody {
     let mut blocks: Vec<Block> = Vec::new();
     let mut index: HashMap<String, usize> = HashMap::new();
     let mut embed_classes: Vec<EmbedClass> = Vec::new();
-    for text in input.sheets {
+    for (origin, text, _entries) in input.sheets {
         let mut sheet = flex_css::parse_stylesheet(text);
         flex_css::r#gen::qualify_sheet(&mut sheet, &resolve);
         for rule in &sheet.rules {
@@ -80,7 +81,7 @@ pub fn styles_body(input: &StyleBodyInput<'_>) -> StylesBody {
                     blocks.len() - 1
                 });
                 for decl in &style.declarations {
-                    let decl = embed_value(decl, &mut embed_classes);
+                    let decl = embed_value(decl, origin, input.sheets, &mut embed_classes);
                     merge_declaration(&mut blocks[slot].declarations, &decl);
                 }
             }
@@ -147,9 +148,16 @@ fn selector_key(ast: &SelectorAst) -> String {
 
 /// `Embed(source="….swf", symbol="…")` values bind the generated embed class
 /// (`_class_embed_css_…`, a `SpriteAsset` subclass, the reference's carrier);
-/// the linker binds the SWC symbol to that class name. Other embeds render
-/// as `null` (documented gap: image/font carriers).
-fn embed_value(decl: &Declaration, classes: &mut Vec<EmbedClass>) -> Declaration {
+/// the declaration keeps its `Embed(…)` value (the styles class declares the
+/// mangled embed var, mirroring `AtEmbed.tokenizeAndResolveSource` arg
+/// augmentation) and the linker binds the SWC symbol to the class name.
+/// Other embeds render as `null` (documented gap: image/font carriers).
+fn embed_value(
+    decl: &Declaration,
+    origin: &str,
+    sheets: &[(String, String, Vec<String>)],
+    classes: &mut Vec<EmbedClass>,
+) -> Declaration {
     let mut out = decl.clone();
     let CssValue::Function { name, args } = &decl.value else {
         return out;
@@ -163,17 +171,50 @@ fn embed_value(decl: &Declaration, classes: &mut Vec<EmbedClass>) -> Declaration
             (k.trim() == key).then(|| v.trim().trim_matches('"').to_string())
         })
     };
-    let swf = arg("source").is_some_and(|source| source.to_ascii_lowercase().ends_with(".swf"));
+    let source = arg("source").unwrap_or_default();
+    let swf = source.to_ascii_lowercase().ends_with(".swf");
     match (swf, arg("symbol")) {
         (true, Some(symbol)) => {
             let class = flex_media::class_embed_css_name(&symbol);
+            // `AtEmbed.tokenizeAndResolveSource` augmentation (reference
+            // order: symbol, _file, original, _resolvedSource, source, _line).
+            // The relative source resolves against the stylesheet's own
+            // archive when it contains the entry; otherwise against the
+            // first linked archive that does (`mx.swc` has no
+            // `Assets.swf`; the reference resolves it to
+            // `framework.swc$Assets.swf`).
+            let own_contains = sheets
+                .iter()
+                .any(|(o, _, entries)| o == origin && entries.iter().any(|e| e == &source));
+            let resolved_origin = if own_contains {
+                origin
+            } else {
+                sheets
+                    .iter()
+                    .find(|(_, _, entries)| entries.iter().any(|e| e == &source))
+                    .map_or(origin, |(o, _, _)| o.as_str())
+            };
+            let resolved = format!("{resolved_origin}${source}");
+            let file = format!("{origin}$defaults.css");
+            let line = decl.line.to_string();
+            let embed_args = [
+                format!("symbol=\"{symbol}\""),
+                format!("_file=\"{file}\""),
+                format!("original=\"{source}\""),
+                format!("_resolvedSource=\"{resolved}\""),
+                format!("source=\"{resolved}\""),
+                format!("_line=\"{line}\""),
+            ];
             if !classes.iter().any(|c| c.name == class) {
                 classes.push(EmbedClass {
-                    code: embed_class_source(&class),
+                    code: embed_class_source(&class, &embed_args),
                     name: class.clone(),
                 });
             }
-            out.value = CssValue::Url(class);
+            out.value = CssValue::Function {
+                name: "Embed".to_string(),
+                args: embed_args.to_vec(),
+            };
         }
         _ => {
             out.value = CssValue::Function {
@@ -186,10 +227,12 @@ fn embed_value(decl: &Declaration, classes: &mut Vec<EmbedClass>) -> Declaration
 }
 
 /// Source of one generated embed class: an unbound `SpriteAsset` subclass
-/// (the SWC symbol binds at link time).
-fn embed_class_source(class: &str) -> String {
+/// carrying the resolved `[Embed(…)]` metadata (the SWC symbol binds at
+/// link time).
+fn embed_class_source(class: &str, embed_args: &[String]) -> String {
+    let attrs = embed_args.join(", ");
     format!(
-        "package \n{{\n\n[ExcludeClass]\n\npublic class {class} extends mx.core.SpriteAsset \n{{\n    public function {class}()\n    {{\n        super();\n    }}\n\n}}\n\n}}\n"
+        "package \n{{\n\nimport mx.core.SpriteAsset;\n\n[ExcludeClass]\n[Embed({attrs})]\n\npublic class {class} extends mx.core.SpriteAsset \n{{\n    public function {class}() \n    {{ \n\t    super(); \n    }}\n\n}}\n\n}}\n"
     )
 }
 

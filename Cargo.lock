@@ -854,6 +854,7 @@ dependencies = [
  "tiny-skia-path",
  "ttf-parser",
  "usvg",
+ "zip",
 ]
 
 [[package]]
