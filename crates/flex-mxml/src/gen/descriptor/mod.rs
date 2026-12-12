@@ -82,17 +82,27 @@ impl Codegen<'_> {
             if !top {
                 for attr in attributes {
                     if is_binding_value(&attr.value) {
-                        for (source, tw) in super::values::extract_binding_sources(&attr.value) {
+                        if let Some(source) = super::values::compose_binding_source(&attr.value) {
                             self.bindings.push(super::PendingBinding {
                                 source,
                                 dest: format!("{name}.{}", attr.name),
                                 explicit_setter: false,
-                                two_way: if tw {
-                                    super::TwoWayDest::AttrPath
-                                } else {
-                                    super::TwoWayDest::None
-                                },
+                                two_way: super::TwoWayDest::None,
                             });
+                        } else {
+                            for (source, tw) in super::values::extract_binding_sources(&attr.value)
+                            {
+                                self.bindings.push(super::PendingBinding {
+                                    source,
+                                    dest: format!("{name}.{}", attr.name),
+                                    explicit_setter: false,
+                                    two_way: if tw {
+                                        super::TwoWayDest::AttrPath
+                                    } else {
+                                        super::TwoWayDest::None
+                                    },
+                                });
+                            }
                         }
                     }
                 }

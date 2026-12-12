@@ -1,0 +1,4 @@
+# nextest profile for workspace gates: run the whole suite even after a
+# failure so one run reports every broken test (mirrors --no-fail-fast).
+[profile.default]
+fail-fast = false

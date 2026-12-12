@@ -1,1 +1,2 @@
 id	reason
+cm-v-font-otf-00	ref embeds the installed system Noto Sans Tai Le via JRE/AWT family-name resolution for .otf locations (environment-dependent; 71 glyphs vs fixture 2); live embeds the fixture file glyphs

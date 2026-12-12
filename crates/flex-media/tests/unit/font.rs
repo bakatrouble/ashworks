@@ -126,13 +126,13 @@ fn unicode_range_parsing_matches_java_grammar() {
     assert!(parse_unicode_ranges("0020-007E").is_err());
     assert!(parse_unicode_ranges("U+ZZZZ").is_err());
     assert!(parse_unicode_ranges("U+007E-0020").is_err());
-    // Charset expansion: range → chars.
-    let chars = charset_from_ranges(&[(0x41, 0x43)]);
-    assert_eq!(chars, vec!['A', 'B', 'C']);
 }
 
 #[test]
 fn unicode_range_subset_extracts() {
+    // Java: `FontBuilder.init` always adds U+0020, then
+    // `addCharset(0x41, 3)` finds A, B, C within the range (probe:
+    // ref mxmlc on this font yields codes [32, 65, 66, 67]).
     let bytes = sdk_roboto();
     let opts = FontOptions {
         unicode_range: Some("U+0041-U+0043".to_string()),
@@ -141,10 +141,37 @@ fn unicode_range_subset_extracts() {
     };
     let t = transcode_font(&bytes, &opts, &[]).expect("subset");
     assert_eq!(t.version, 3);
-    assert_eq!(t.set.glyphs.len(), 3);
+    let codes: Vec<u32> = t
+        .set
+        .glyphs
+        .iter()
+        .map(|g| u32::from(g.character))
+        .collect();
+    assert_eq!(codes, vec![0x20, 0x41, 0x42, 0x43]);
     let name = SwfStr::from_utf8_str("Roboto.subset");
     let font = to_swf_font(&t.set, name, t.version);
-    assert_eq!(font.glyphs.len(), 3);
+    assert_eq!(font.glyphs.len(), 4);
+}
+
+#[test]
+fn unicode_range_scan_spills_past_range_end() {
+    // Java `addCharset` budget counts *found* glyphs only: a budget-1
+    // range at U+0000 scans upward and stops at Roboto's first supported
+    // char (U+000D), plus the always-space. (Fixture probe analogue:
+    // U+0021-0021 on the corpus font spills to U+00A0.)
+    let bytes = sdk_roboto();
+    let selected = range_charset(&bytes, 0, &[(0x0, 0x0)]).expect("range scan");
+    assert_eq!(selected, vec!['\r', ' ']);
+}
+
+#[test]
+fn unicode_range_empty_scan_keeps_always_space() {
+    // Nothing supported at/after U+FFFE in Roboto: the scan finds no
+    // glyphs and exhausts at the U+FFFE loop bound, leaving only the
+    // always-space. (Fixture probe analogue: U+00A1-00FF → {32}.)
+    let bytes = sdk_roboto();
+    let selected = range_charset(&bytes, 0, &[(0xFFFE, 0xFFFE)]).expect("range scan");
+    assert_eq!(selected, vec![' ']);
 }
 
 #[test]
