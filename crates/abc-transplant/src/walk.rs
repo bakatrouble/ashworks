@@ -21,7 +21,7 @@
 //! Operand reading lives in [`crate::codec::decode`]; this walker only
 //! projects the decoded model back to wire offsets.
 use crate::codec::{decode, insn_width};
-use abc::operands::{PoolDomain as Pool, Width};
+use abc::operands::{PoolDomain, Width};
 
 /// A remappable operand found in a method body.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -35,7 +35,7 @@ pub struct OperandRef {
     pub value: u32,
     /// Constant-pool domain. `Method`/`Class` are remap targets;
     /// `Unsupported` (version-gated numerics) must never be remapped.
-    pub pool: Pool,
+    pub pool: PoolDomain,
 }
 
 /// Walk `code`, returning pool-indexed operands. `minor` selects the
@@ -64,7 +64,7 @@ pub fn scan_operands(code: &[u8], minor: u16) -> Vec<OperandRef> {
                 Width::S24 => 3,
                 Width::U30 | Width::S16 | Width::Cases => abc::Reader::u30_len(o.value),
             };
-            if o.width == Width::U30 && o.pool != Pool::Raw {
+            if o.width == Width::U30 && o.pool != PoolDomain::Raw {
                 refs.push(OperandRef {
                     op: ins.op,
                     offset: cur,

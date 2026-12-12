@@ -8,7 +8,7 @@ use crate::axis::{ClassIx, MethodIx, Remap};
 use crate::cast;
 use crate::codec::{decode, encode_model, remap_ops};
 use crate::walk;
-use abc::operands::PoolDomain as Pool;
+use abc::operands::PoolDomain;
 use rayon::prelude::*;
 use std::collections::HashSet;
 use swf::avm2::types::{AbcFile, Index, Method, Trait};
@@ -37,7 +37,7 @@ fn remove_methods(app: &mut AbcFile, doomed: &[usize]) {
         let mut model = decode(&body.code, minor);
         let mut exc = body.exceptions.clone();
         let dirty = remap_ops(&mut model, &mut exc, |_op, pool, value| {
-            if pool != Pool::Method {
+            if pool != PoolDomain::Method {
                 return None;
             }
             let next = remap
@@ -181,7 +181,7 @@ fn remap_class_operands(app: &mut AbcFile, doomed_classes: &[usize]) {
         let mut model = decode(&body.code, minor);
         let mut exc = body.exceptions.clone();
         let dirty = remap_ops(&mut model, &mut exc, |_op, pool, value| {
-            if pool != Pool::Class {
+            if pool != PoolDomain::Class {
                 return None;
             }
             let new = remap
@@ -218,7 +218,7 @@ fn check_dangling_refs(
             let refs = walk::scan_operands(&body.code, minor);
             let mut first: Option<(usize, u32)> = None;
             for r in refs {
-                if r.pool != Pool::Class {
+                if r.pool != PoolDomain::Class {
                     continue;
                 }
                 if r.value >= orig_class_len {

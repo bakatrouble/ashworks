@@ -5,7 +5,7 @@ use super::Valve;
 use crate::axis::{ClassIx, Remap};
 use crate::cast;
 use crate::walk;
-use abc::operands::PoolDomain as Pool;
+use abc::operands::PoolDomain;
 use std::collections::{HashSet, VecDeque};
 use swf::avm2::types::{AbcFile, Index, Trait, TraitKind};
 
@@ -137,7 +137,7 @@ pub(crate) fn check_method_refs(app: &AbcFile, orig_len: u32) -> Result<(), Valv
         }
         let refs = walk::scan_operands(&body.code, app.minor_version);
         for r in refs {
-            if r.pool == Pool::Method && bad(r.value) {
+            if r.pool == PoolDomain::Method && bad(r.value) {
                 return Err(Valve::DanglingMethodRef { value: r.value });
             }
         }

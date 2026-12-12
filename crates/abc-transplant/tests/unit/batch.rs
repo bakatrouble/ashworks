@@ -5,11 +5,11 @@ use abc_transplant::axis::Remap;
 use abc_transplant::cast;
 use abc_transplant::delete::Valve;
 use abc_transplant::delete::{delete_scripts_inner, fresh_classes, scripts_defining};
-use abc_transplant::dump_abc;
 use abc_transplant::merge::{
     merge_bodies, merge_pool, merge_tables, reorganize_classes, transplant_replace_batch,
     MergeReport,
 };
+use abc_transplant::render_symbolic_abc;
 use std::collections::{HashMap, HashSet};
 use swf::avm2::types::{
     AbcFile, Class, ConstantPool, Instance, Multiname, Namespace, Script, Trait, TraitKind,
@@ -302,7 +302,10 @@ fn batch_two_matches_sequential_dump() {
     let batch_reps = transplant_replace_batch(&mut batched, &[&foo, &bar]).expect("batch");
     let ref_foo = reference_transplant_replace(&mut sequential, &foo).expect("ref foo");
     let ref_bar = reference_transplant_replace(&mut sequential, &bar).expect("ref bar");
-    assert_eq!(dump_abc(&batched), dump_abc(&sequential));
+    assert_eq!(
+        render_symbolic_abc(&batched),
+        render_symbolic_abc(&sequential)
+    );
     assert_eq!(batch_reps.len(), 2);
     for (b, r) in batch_reps.iter().zip([ref_foo, ref_bar]) {
         assert_eq!(b.added_scripts, r.added_scripts);
@@ -321,7 +324,7 @@ fn batch_script_and_class_order_match_reference() {
     transplant_replace_batch(&mut batched, &[&foo, &bar]).expect("batch");
     reference_transplant_replace(&mut sequential, &foo).expect("ref foo");
     reference_transplant_replace(&mut sequential, &bar).expect("ref bar");
-    // dump_abc is symbolic (pool/method-order stable) but lists scripts and
+    // render_symbolic_abc is symbolic (pool/method-order stable) but lists scripts and
     // classes in table order, so these sections pin the orders exactly.
     let order_lines = |dump: &str, prefix: &str| -> Vec<String> {
         dump.lines()
@@ -329,8 +332,8 @@ fn batch_script_and_class_order_match_reference() {
             .map(str::to_string)
             .collect()
     };
-    let b_dump = dump_abc(&batched);
-    let s_dump = dump_abc(&sequential);
+    let b_dump = render_symbolic_abc(&batched);
+    let s_dump = render_symbolic_abc(&sequential);
     assert_eq!(
         order_lines(&b_dump, "script#"),
         order_lines(&s_dump, "script#")

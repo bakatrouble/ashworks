@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-use abc::operands::PoolDomain as Pool;
+use abc::operands::PoolDomain;
 use abc_transplant::walk::scan_operands;
 
 const NEWCLASS: u8 = 0x58;
@@ -13,7 +13,7 @@ fn truncated_final_instruction_reports_nothing_from_it() {
     assert_eq!(refs.len(), 1);
     assert_eq!(
         (refs[0].pool, refs[0].value, refs[0].offset),
-        (Pool::Class, 2, 1)
+        (PoolDomain::Class, 2, 1)
     );
 }
 

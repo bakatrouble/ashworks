@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 use crate::common::{body, idx_class, idx_method, idx_mn, idx_ns, idx_string, method};
-use abc::operands::PoolDomain as Pool;
+use abc::operands::PoolDomain;
 use abc_transplant::delete::{shift, Valve};
 use abc_transplant::merge::transplant_replace_batch;
 use abc_transplant::walk;
@@ -257,10 +257,10 @@ fn unknown_opcode_walks_through_single_byte() {
     let refs = walk::scan_operands(&code, 16);
     assert_eq!(refs.len(), 2);
     assert_eq!(refs[0].op, 0x58);
-    assert_eq!(refs[0].pool, Pool::Class);
+    assert_eq!(refs[0].pool, PoolDomain::Class);
     assert_eq!(refs[0].value, 5);
     assert_eq!(refs[1].op, 0x58);
-    assert_eq!(refs[1].pool, Pool::Class);
+    assert_eq!(refs[1].pool, PoolDomain::Class);
     assert_eq!(refs[1].value, 1);
 }
 

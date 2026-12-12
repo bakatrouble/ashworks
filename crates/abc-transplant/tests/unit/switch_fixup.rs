@@ -5,7 +5,7 @@
 //! from 1 to 2 bytes: after `apply_delta`, every branch/case target must
 //! still resolve to the same instruction, and the fixup must survive a
 //! decode/encode round trip.
-use abc::operands::PoolDomain as Pool;
+use abc::operands::PoolDomain;
 use abc_transplant::cast;
 use abc_transplant::codec::{apply_delta, decode, encode_model, insn_width, CodeModel};
 
@@ -47,7 +47,7 @@ fn decoded() -> CodeModel {
     assert_eq!(addrs(&model), vec![0, 11, 15, 17]);
     assert_eq!(model.insns[0].op, 0x1b);
     assert_eq!(model.insns[0].ops.len(), 4); // default, count, 2 cases
-    assert_eq!(model.insns[0].ops[1].pool, Pool::Raw);
+    assert_eq!(model.insns[0].ops[1].pool, PoolDomain::Raw);
     assert_eq!(model.insns[0].ops[1].value, 1);
     assert_eq!(model.insns[1].op, 0x10);
     model

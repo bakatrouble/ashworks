@@ -5,7 +5,7 @@
 //! Used by both the delete compactor (per-operand `setOperand` parity) and
 //! the merge engine (per-instruction `setOperands` parity).
 use crate::cast;
-use abc::operands::{self, is_branch, PoolDomain as Pool, Width};
+use abc::operands::{self, is_branch, PoolDomain, Width};
 use swf::avm2::types::Exception;
 
 #[must_use]
@@ -18,7 +18,7 @@ pub struct CodeIns {
 
 pub struct CodeOp {
     pub width: Width,
-    pub pool: Pool,
+    pub pool: PoolDomain,
     pub value: u32,
 }
 
@@ -53,7 +53,7 @@ pub fn decode(code: &[u8], minor: u16) -> CodeModel {
                     };
                     ops.push(CodeOp {
                         width: d.width,
-                        pool: Pool::Raw,
+                        pool: PoolDomain::Raw,
                         value: u32::from(b),
                     });
                 }
@@ -68,7 +68,7 @@ pub fn decode(code: &[u8], minor: u16) -> CodeModel {
                     };
                     ops.push(CodeOp {
                         width: d.width,
-                        pool: Pool::Raw,
+                        pool: PoolDomain::Raw,
                         value: v,
                     });
                 }
@@ -104,7 +104,7 @@ pub fn decode(code: &[u8], minor: u16) -> CodeModel {
                     };
                     ops.push(CodeOp {
                         width: Width::U30,
-                        pool: Pool::Raw,
+                        pool: PoolDomain::Raw,
                         value: count,
                     });
                     if le.remaining() < (count as usize + 1) * 3 {
@@ -118,7 +118,7 @@ pub fn decode(code: &[u8], minor: u16) -> CodeModel {
                         let v = le.read_s24().ok().unwrap_or(0);
                         ops.push(CodeOp {
                             width: Width::S24,
-                            pool: Pool::Raw,
+                            pool: PoolDomain::Raw,
                             value: v.cast_unsigned(),
                         });
                     }
@@ -229,7 +229,7 @@ pub fn apply_delta(model: &mut CodeModel, exc: &mut [Exception], a: i64, delta: 
 pub fn remap_ops(
     model: &mut CodeModel,
     exc: &mut [Exception],
-    mut map: impl FnMut(u8, Pool, u32) -> Option<u32>,
+    mut map: impl FnMut(u8, PoolDomain, u32) -> Option<u32>,
 ) -> bool {
     let mut dirty = false;
     for i in 0..model.insns.len() {

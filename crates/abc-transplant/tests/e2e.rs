@@ -209,7 +209,7 @@ fn transplant_compiled_app_roundtrip() {
     let app_abc = frame1_abc(&app_swf, modified);
     let merged_abc = frame1_abc(&patched_swf, modified);
     abc_transplant::verify::verify_abc(&merged_abc, &app_abc).expect("verifier-lite on merged ABC");
-    let dump = abc_transplant::dump_abc(&merged_abc);
+    let dump = abc_transplant::render_symbolic_abc(&merged_abc);
     assert!(
         dump.contains("hello v2 gloriously longer"),
         "merged ABC does not contain the fresh class body"

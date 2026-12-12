@@ -10,7 +10,7 @@ use crate::axis::{ClassIx, MultinameIx};
 use crate::cast;
 use crate::codec::{decode, encode_model, remap_ops};
 use crate::delete::Valve;
-use abc::operands::PoolDomain as Pool;
+use abc::operands::PoolDomain;
 use swf::avm2::types::{
     AbcFile, Class, Index, Instance, Metadata, MetadataItem, Method, MethodBody, MethodParam,
     Script, Trait, TraitKind,
@@ -289,10 +289,10 @@ pub(crate) fn merge_one_body(
         if valve.is_some() {
             return None;
         }
-        if pool == Pool::Raw {
+        if pool == PoolDomain::Raw {
             return None;
         }
-        if pool == Pool::Unsupported {
+        if pool == PoolDomain::Unsupported {
             // FFDec maps index 0 to 0 in every pool (including the
             // version-gated numeric pools); only nonzero operands
             // would crash it on lookup, so only those bail out.

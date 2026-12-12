@@ -1,24 +1,13 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Pool-key helpers and script/class index queries.
+//! PoolDomain-key helpers and script/class index queries.
 use super::Valve;
+use crate::merge::poolkeys::{ns_kind_tag, ns_name};
 use std::collections::HashSet;
 use swf::avm2::types::{
     AbcFile, ConstantPool, Index, Method, Multiname, Namespace, Script, Trait, TraitKind,
 };
 
-fn ns_kind(ns: Namespace) -> u8 {
-    match ns {
-        Namespace::Namespace(_) => abc::constant_pool::C_NAMESPACE,
-        Namespace::Package(_) => abc::constant_pool::C_PACKAGE_NS,
-        Namespace::PackageInternal(_) => abc::constant_pool::C_PACKAGE_INTERNAL_NS,
-        Namespace::Protected(_) => abc::constant_pool::C_PROTECTED_NS,
-        Namespace::Explicit(_) => abc::constant_pool::C_EXPLICIT_NS,
-        Namespace::StaticProtected(_) => abc::constant_pool::C_STATIC_PROTECTED_NS,
-        Namespace::Private(_) => abc::constant_pool::C_PRIVATE_NS,
-    }
-}
-
-// Pool vecs are 0-based in memory but 1-based on the wire (0 == null).
+// PoolDomain vecs are 0-based in memory but 1-based on the wire (0 == null).
 fn pool_str(pool: &ConstantPool, i: Index<String>) -> Option<&[u8]> {
     if i.as_u30() == 0 {
         return None;
@@ -41,16 +30,7 @@ fn pool_mn(pool: &ConstantPool, i: Index<Multiname>) -> Option<&Multiname> {
 }
 
 fn ns_string(pool: &ConstantPool, ns: Namespace) -> Option<Vec<u8>> {
-    let idx = match ns {
-        Namespace::Namespace(i)
-        | Namespace::Package(i)
-        | Namespace::PackageInternal(i)
-        | Namespace::Protected(i)
-        | Namespace::Explicit(i)
-        | Namespace::StaticProtected(i)
-        | Namespace::Private(i) => i,
-    };
-    pool_str(pool, idx).map(<[u8]>::to_vec)
+    pool_str(pool, ns_name(ns)).map(<[u8]>::to_vec)
 }
 
 fn class_key_of(pool: &ConstantPool, mn: &Multiname) -> Option<QNameKey> {
@@ -58,7 +38,7 @@ fn class_key_of(pool: &ConstantPool, mn: &Multiname) -> Option<QNameKey> {
         Multiname::QName { namespace, name } | Multiname::QNameA { namespace, name } => {
             let ns = pool_ns(pool, *namespace)?;
             Some((
-                ns_kind(*ns),
+                ns_kind_tag(*ns),
                 ns_string(pool, *ns)?,
                 pool_str(pool, *name)?.to_vec(),
             ))

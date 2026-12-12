@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Pool-key helpers: canonical keys and per-pool index maps.
+//! PoolDomain-key helpers: canonical keys and per-pool index maps.
 use super::MergeMaps;
 use crate::axis::{ClassIx, MethodIx, MultinameIx, NamespaceIx, Remap, StringIx};
 use crate::delete::Valve;
-use abc::operands::PoolDomain as Pool;
+use abc::operands::PoolDomain;
 use std::collections::HashMap;
 use swf::avm2::types::{AbcFile, Class, Index, Method, Multiname, Namespace, TraitKind};
 
@@ -114,32 +114,38 @@ pub(crate) fn mn_key(mn: &Multiname) -> MNKey {
     }
 }
 
-pub(crate) fn pool_map_for(maps: &MergeMaps, pool: Pool) -> Option<&HashMap<u32, u32>> {
+pub(crate) fn pool_map_for(maps: &MergeMaps, pool: PoolDomain) -> Option<&HashMap<u32, u32>> {
     Some(match pool {
-        Pool::String => &maps.strings,
-        Pool::Int => &maps.ints,
-        Pool::UInt => &maps.uints,
-        Pool::Double => &maps.doubles,
-        Pool::Namespace => &maps.namespaces,
-        Pool::Multiname => &maps.multinames,
-        Pool::Method => &maps.methods,
-        Pool::Class => &maps.classes,
-        Pool::Raw | Pool::Unsupported | Pool::NamespaceSet | Pool::Metadata => return None,
+        PoolDomain::String => &maps.strings,
+        PoolDomain::Int => &maps.ints,
+        PoolDomain::UInt => &maps.uints,
+        PoolDomain::Double => &maps.doubles,
+        PoolDomain::Namespace => &maps.namespaces,
+        PoolDomain::Multiname => &maps.multinames,
+        PoolDomain::Method => &maps.methods,
+        PoolDomain::Class => &maps.classes,
+        PoolDomain::Raw
+        | PoolDomain::Unsupported
+        | PoolDomain::NamespaceSet
+        | PoolDomain::Metadata => return None,
     })
 }
 
 /// Axis-typed [`Remap`] view over one pool map (`None` for raw pools).
-pub(crate) fn pool_remap_for(maps: &MergeMaps, pool: Pool) -> Option<Remap<'_>> {
+pub(crate) fn pool_remap_for(maps: &MergeMaps, pool: PoolDomain) -> Option<Remap<'_>> {
     Some(match pool {
-        Pool::String => maps.strings_remap(),
-        Pool::Int => Remap::pool(&maps.ints),
-        Pool::UInt => Remap::pool(&maps.uints),
-        Pool::Double => Remap::pool(&maps.doubles),
-        Pool::Namespace => maps.namespaces_remap(),
-        Pool::Multiname => maps.multinames_remap(),
-        Pool::Method => maps.methods_remap(),
-        Pool::Class => maps.classes_remap(),
-        Pool::Raw | Pool::Unsupported | Pool::NamespaceSet | Pool::Metadata => return None,
+        PoolDomain::String => maps.strings_remap(),
+        PoolDomain::Int => Remap::pool(&maps.ints),
+        PoolDomain::UInt => Remap::pool(&maps.uints),
+        PoolDomain::Double => Remap::pool(&maps.doubles),
+        PoolDomain::Namespace => maps.namespaces_remap(),
+        PoolDomain::Multiname => maps.multinames_remap(),
+        PoolDomain::Method => maps.methods_remap(),
+        PoolDomain::Class => maps.classes_remap(),
+        PoolDomain::Raw
+        | PoolDomain::Unsupported
+        | PoolDomain::NamespaceSet
+        | PoolDomain::Metadata => return None,
     })
 }
 
@@ -212,41 +218,41 @@ pub(crate) fn idx_class(maps: &MergeMaps, v: u32) -> Result<Index<Class>, Valve>
 /// `Ok(Some(n))` rewrites (already equality-folded), `Err` valves.
 pub(crate) fn map_code_operand(
     maps: &MergeMaps,
-    pool: Pool,
+    pool: PoolDomain,
     value: u32,
 ) -> Result<Option<u32>, Valve> {
     let Some(remap) = pool_remap_for(maps, pool) else {
         return Ok(None);
     };
     let (mapped, what) = match pool {
-        Pool::String => (
+        PoolDomain::String => (
             remap.apply_string(StringIx::from(value)).map(u32::from),
             "string",
         ),
-        Pool::Namespace => (
+        PoolDomain::Namespace => (
             remap
                 .apply_namespace(NamespaceIx::from(value))
                 .map(u32::from),
             "namespace",
         ),
-        Pool::Multiname => (
+        PoolDomain::Multiname => (
             remap
                 .apply_multiname(MultinameIx::from(value))
                 .map(u32::from),
             "multiname",
         ),
-        Pool::Method => (
+        PoolDomain::Method => (
             remap.apply_method(MethodIx::from(value)).map(u32::from),
             "method",
         ),
-        Pool::Class => (
+        PoolDomain::Class => (
             remap.apply_class(ClassIx::from(value)).map(u32::from),
             "class",
         ),
-        Pool::Int | Pool::UInt | Pool::Double => {
+        PoolDomain::Int | PoolDomain::UInt | PoolDomain::Double => {
             let what = match pool {
-                Pool::Int => "int",
-                Pool::UInt => "uint",
+                PoolDomain::Int => "int",
+                PoolDomain::UInt => "uint",
                 _ => "double",
             };
             return pool_map_for(maps, pool)
@@ -256,7 +262,10 @@ pub(crate) fn map_code_operand(
                     |n| Ok((n != value).then_some(n)),
                 );
         }
-        Pool::Raw | Pool::Unsupported | Pool::NamespaceSet | Pool::Metadata => return Ok(None),
+        PoolDomain::Raw
+        | PoolDomain::Unsupported
+        | PoolDomain::NamespaceSet
+        | PoolDomain::Metadata => return Ok(None),
     };
     mapped.map_or_else(
         || Err(Valve::BadFreshIndex { what, value }),

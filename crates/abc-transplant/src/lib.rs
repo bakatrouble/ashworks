@@ -12,7 +12,7 @@
 //! verifier-lite, and the DoABC2 payload rebuild (see `doabc`).
 pub mod axis;
 pub mod cast;
-pub use swf_inspect::render_symbolic_abc as dump_abc;
+pub use swf_inspect::render_symbolic_abc;
 
 pub mod codec;
 pub mod delete;
