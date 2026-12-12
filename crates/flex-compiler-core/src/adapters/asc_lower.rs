@@ -187,6 +187,70 @@ fn record_embeds(unit: &mut CompilationUnit, embed: &flex_as3::embed::EmbedExten
     }
 }
 
+/// Drop synthetic `[Embed]` asset classes from the patched tree before
+/// ABC emission: the rewrite merges them so later passes can see them,
+/// but Java compiles each generated asset source as its own unit (the
+/// prelink loop over `unit.embed_classes`), so the host unit's ABC must
+/// not also define them. Classes the user wrote are never stripped.
+fn strip_embed_classes(
+    patched: &mut asc_frontend::ast::Program,
+    original: &asc_frontend::ast::Program,
+    unit: &CompilationUnit,
+) {
+    if unit.embed_classes.is_empty() {
+        return;
+    }
+    let generated: std::collections::HashSet<&str> = unit
+        .embed_classes
+        .iter()
+        .map(|(qname, _)| qname.as_str())
+        .collect();
+    let user: std::collections::HashSet<String> = class_qnames(original).into_iter().collect();
+    let strip = |qname: &str| generated.contains(qname) && !user.contains(qname);
+    for package in &mut patched.packages {
+        let pkg = package.name.as_deref().unwrap_or("");
+        package.items.retain(|item| match item {
+            asc_frontend::ast::PackageItem::Stmt(stmt) => match stmt.as_ref() {
+                asc_frontend::ast::Stmt::Class(c) => !strip(&qualified(pkg, &c.name)),
+                _ => true,
+            },
+            asc_frontend::ast::PackageItem::Import(_) => true,
+        });
+    }
+    patched.statements.retain(|stmt| match stmt {
+        asc_frontend::ast::Stmt::Class(c) => !strip(&c.name),
+        _ => true,
+    });
+}
+
+fn qualified(package: &str, name: &str) -> String {
+    if package.is_empty() {
+        name.to_string()
+    } else {
+        format!("{package}.{name}")
+    }
+}
+
+fn class_qnames(program: &asc_frontend::ast::Program) -> Vec<String> {
+    let mut out = Vec::new();
+    for package in &program.packages {
+        let pkg = package.name.as_deref().unwrap_or("");
+        for item in &package.items {
+            if let asc_frontend::ast::PackageItem::Stmt(stmt) = item
+                && let asc_frontend::ast::Stmt::Class(c) = stmt.as_ref()
+            {
+                out.push(qualified(pkg, &c.name));
+            }
+        }
+    }
+    for stmt in &program.statements {
+        if let asc_frontend::ast::Stmt::Class(c) = stmt {
+            out.push(c.name.clone());
+        }
+    }
+    out
+}
+
 /// Shared `generate` tail: run all eight `flex-as3` extension passes over
 /// the really-lowered program, mirror the rewrites (real method bodies)
 /// onto a cloned real tree, then emit ABC bytes from the patched tree
@@ -215,6 +279,7 @@ pub(super) fn finish_generate(
     let mut patched = program.clone();
     rewrite_program(&mut patched, &lowered, &flex_as3::plans_of(&state))
         .map_err(|message| fail(source, Stage::Generate, message))?;
+    strip_embed_classes(&mut patched, program, unit);
     let bytes = crate::abc_emit::emit_program_abc(&patched)
         .map_err(|message| fail(source, Stage::Generate, message))?;
     unit.context.set("abc.bytes", bytes.len().to_string());

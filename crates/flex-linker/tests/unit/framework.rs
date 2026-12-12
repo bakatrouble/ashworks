@@ -86,9 +86,16 @@ fn fixture_ctx() -> (SwcCache, SwcContext) {
 fn closure_orders_prereqs_first_with_real_abcs() {
     let (cache, ctx) = fixture_ctx();
     let local = HashSet::new();
-    let closure =
-        resolve_framework_closure(&["lib.App".to_string()], &local, &ctx, &cache, false, &[])
-            .unwrap();
+    let closure = resolve_framework_closure(
+        &["lib.App".to_string()],
+        &local,
+        &ctx,
+        &cache,
+        false,
+        &[],
+        &HashSet::new(),
+    )
+    .unwrap();
     let names: Vec<&str> = closure
         .scripts
         .iter()
@@ -135,6 +142,7 @@ fn extern_linkage_is_referenced_never_linked() {
         &cache,
         false,
         &[],
+        &HashSet::new(),
     )
     .unwrap();
     assert_eq!(closure.scripts.len(), 1);

@@ -181,6 +181,9 @@ fn embed_kind(
                 full_charset: false,
                 define_font3: !cff,
                 define_font4_passthrough: cff,
+                alias: embed_arg(embed, "fontName")
+                    .or_else(|| embed_arg(embed, "fontFamily"))
+                    .map(str::to_string),
             }
         }
         "image/jpeg" | "image/jpg" => AssetKind::Jpeg { scale9, smoothing },

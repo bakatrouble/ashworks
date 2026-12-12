@@ -147,10 +147,9 @@ fn gradient_stroke_lowes_to_gradient_line_style() {
     assert!(build.gates.is_empty(), "gates: {:?}", build.gates);
     assert_eq!(build.shapes.len(), 1);
     let shape = &build.shapes[0];
-    let Some(swf::ShapeRecord::StyleChange(first)) = shape.shape.first() else {
-        panic!("no style record");
-    };
-    let styles = first.new_styles.as_ref().expect("styles");
+    // Styles ride the shape header (Java `ShapeEncoder`), not the first
+    // record.
+    let styles = &shape.styles;
     assert!(styles.fill_styles.is_empty());
     assert_eq!(styles.line_styles.len(), 1);
     assert!(

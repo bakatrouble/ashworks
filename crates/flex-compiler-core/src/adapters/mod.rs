@@ -50,7 +50,7 @@ mod swc;
 
 pub use asc::AscAdapter;
 pub use asc_lower::{lower_asc_program, lower_full, rewrite_program};
-pub use css::CssAdapter;
+pub use css::{CssAdapter, STANDARD_EXTERNS};
 pub use fxg::FxgAdapter;
 pub use i18n::{
     I18nAdapter, bundle_class_name, bundle_package, bundle_short_name, emit_bundle_source,

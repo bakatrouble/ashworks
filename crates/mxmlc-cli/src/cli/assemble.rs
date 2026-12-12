@@ -83,6 +83,10 @@ fn extra_link_roots(driven: &Driven, args: &Args, target: &str) -> Vec<String> {
 /// locale bundles: a linked script's `[ResourceBundle]` edge roots the
 /// compiled `.properties` unit that provides it, so the set is recomputed
 /// until no new bundle appears.
+#[allow(
+    clippy::too_many_arguments,
+    reason = "bundle fixed-point inputs threaded verbatim; grouping churns the single call site"
+)]
 fn resolve_with_bundles(
     units: &[flex_linker::LinkUnit],
     local_defs: &HashSet<String>,
@@ -90,6 +94,7 @@ fn resolve_with_bundles(
     extra_roots: &[String],
     args: &Args,
     target: &str,
+    forced_externs: &HashSet<String>,
     stderr: &mut dyn std::fmt::Write,
 ) -> Result<(HashSet<String>, super::closure::FrameworkResolution), ExitCode> {
     let mut rb_roots: Vec<String> = Vec::new();
@@ -109,6 +114,7 @@ fn resolve_with_bundles(
                 inheritance_only: args.swc.include_inheritance_dependencies_only == Some(true),
                 target,
                 locales: &driven.locales,
+                forced_externs,
             },
             stderr,
         )?;
@@ -144,6 +150,17 @@ pub(crate) fn link_and_write(
         return ExitCode::from(1);
     };
     let local_defs = super::movie_emit::local_definitions(&units);
+    // `CssCompiler.preprocess` externs: a CSS-module target links its
+    // generated `StyleModule`/factory against the loading SWF's classes, so
+    // the standard set is external here (never linked into the module).
+    let forced_externs: HashSet<String> = if mime == flex_compiler_core::mime::CSS {
+        flex_compiler_core::STANDARD_EXTERNS
+            .iter()
+            .map(|def| (*def).to_string())
+            .collect()
+    } else {
+        HashSet::new()
+    };
     let extra_roots = extra_link_roots(driven, args, target);
     // Reachable units only (reference `DependencyWalker.traverse`): the
     // closure, the frame export and the link report all hang off this set.
@@ -154,6 +171,7 @@ pub(crate) fn link_and_write(
         &extra_roots,
         args,
         target,
+        &forced_externs,
         stderr,
     ) {
         Ok(found) => found,
@@ -168,7 +186,19 @@ pub(crate) fn link_and_write(
         .iter()
         .flat_map(|script| script.defs.iter().cloned())
         .collect();
-    let externs = super::movie_emit::collect_externs(driven, &framework_linked, &framework_externs);
+    // A configuration extern the loader frame resolved (the loader-class
+    // closure) is linked after all (`LinkState.resolve` removes it from
+    // `extdefs` when `allowExternal` is false), so it stops being external.
+    let forced_externs: HashSet<String> = forced_externs
+        .into_iter()
+        .filter(|def| !framework_linked.contains(def))
+        .collect();
+    let externs = super::movie_emit::collect_externs(
+        driven,
+        &framework_linked,
+        &framework_externs,
+        &forced_externs,
+    );
     let swf_bytes = match super::movie_emit::assemble_movie(
         &super::movie_emit::MovieRequest {
             units: &units,
@@ -202,6 +232,7 @@ pub(crate) fn link_and_write(
             swf_bytes: &swf_bytes,
             reachable: &reachable,
             externs: &externs,
+            forced_externs: &forced_externs,
             inheritance_only: args.swc.include_inheritance_dependencies_only == Some(true),
             traversed: &traversed,
             extern_first: &framework_externs,
@@ -219,6 +250,9 @@ struct EmitOutputs<'a> {
     swf_bytes: &'a [u8],
     reachable: &'a HashSet<String>,
     externs: &'a HashSet<String>,
+    /// Configuration externs (CSS-module standard set): reported as `ext`,
+    /// never as `missing`.
+    forced_externs: &'a HashSet<String>,
     /// `-include-inheritance-dependencies-only` (report `external-defs`
     /// gate).
     inheritance_only: bool,
@@ -244,6 +278,7 @@ fn write_outputs(
         swf_bytes,
         reachable,
         externs,
+        forced_externs,
         inheritance_only,
         traversed,
         extern_first,
@@ -278,6 +313,7 @@ fn write_outputs(
                     theme_sources: &theme_sources,
                     reachable,
                     externs,
+                    forced_externs,
                     inheritance_only: *inheritance_only,
                     traversed,
                     extern_first,

@@ -192,9 +192,13 @@ pub(crate) fn collect_externs(
     driven: &Driven,
     framework_linked: &HashSet<String>,
     framework_externs: &HashSet<String>,
+    forced_externs: &HashSet<String>,
 ) -> HashSet<String> {
     let mut externs: HashSet<String> = HashSet::new();
     for reference in framework_externs {
+        externs.insert(reference.clone());
+    }
+    for reference in forced_externs {
         externs.insert(reference.clone());
     }
     for input_unit in &driven.link_input.units {

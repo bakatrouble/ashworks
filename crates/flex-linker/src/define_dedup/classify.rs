@@ -151,47 +151,50 @@ fn shape_key(shape: &swf::Shape, child: ChildKeyFn<'_>) -> Result<CanonKey, Stri
     })
 }
 
-/// Canonical key for one `DefineSprite` (frame count + `PlaceObject` list).
+/// Canonical key for one `DefineSprite` (frame count + `PlaceObject` list;
+/// structural `ShowFrame`/`End` tags are implied by the frame count).
 fn sprite_key(sprite: &swf::Sprite, child: ChildKeyFn<'_>) -> Result<CanonKey, String> {
     Ok(CanonKey::Sprite {
         frames: sprite.num_frames,
         places: sprite
             .tags
             .iter()
-            .map(|t| match t {
-                swf::Tag::PlaceObject(place) => {
-                    // Java explicitly skips filters in equals; the key
-                    // does too (emission keeps them).
-                    if place.clip_actions.is_some() {
-                        // No fixture carries clip actions; honest gap.
-                        return Err("clip actions in symbol closures are not keyed".to_string());
-                    }
-                    let target = match place.action {
-                        swf::PlaceObjectAction::Place(cid) => {
-                            PlaceTargetKey::Place(Box::new(child(cid)?))
-                        }
-                        swf::PlaceObjectAction::Replace(cid) => {
-                            PlaceTargetKey::Replace(Box::new(child(cid)?))
-                        }
-                        swf::PlaceObjectAction::Modify => PlaceTargetKey::Modify,
-                        swf::PlaceObjectAction::None => PlaceTargetKey::None,
-                    };
-                    Ok(PlaceKey {
-                        version: place.version,
-                        target,
-                        depth: place.depth,
-                        matrix: place.matrix.as_ref().map(matrix_key),
-                        color_transform: place.color_transform.as_ref().map(color_transform_key),
-                        ratio: place.ratio,
-                        name: place.name.as_ref().map(|s| s.as_bytes().to_vec()),
-                        clip_depth: place.clip_depth,
-                        class_name: place.class_name.as_ref().map(|s| s.as_bytes().to_vec()),
-                        blend_mode: place.blend_mode.map(|b| b as u8),
-                    })
+            .filter_map(|t| match t {
+                swf::Tag::ShowFrame | swf::Tag::End => Option::None,
+                swf::Tag::PlaceObject(place) => Some(place_key(place, &child)),
+                _ => {
+                    // Marker handled below via the collect error path.
+                    Some(Err("non-place tag inside symbol sprite".to_string()))
                 }
-                _ => Err("non-place tag inside symbol sprite".to_string()),
             })
             .collect::<Result<Vec<_>, _>>()?,
+    })
+}
+
+fn place_key(place: &swf::PlaceObject<'_>, child: &ChildKeyFn<'_>) -> Result<PlaceKey, String> {
+    // Java explicitly skips filters in equals; the key does too
+    // (emission keeps them).
+    if place.clip_actions.is_some() {
+        // No fixture carries clip actions; honest gap.
+        return Err("clip actions in symbol closures are not keyed".to_string());
+    }
+    let target = match place.action {
+        swf::PlaceObjectAction::Place(cid) => PlaceTargetKey::Place(Box::new(child(cid)?)),
+        swf::PlaceObjectAction::Replace(cid) => PlaceTargetKey::Replace(Box::new(child(cid)?)),
+        swf::PlaceObjectAction::Modify => PlaceTargetKey::Modify,
+        swf::PlaceObjectAction::None => PlaceTargetKey::None,
+    };
+    Ok(PlaceKey {
+        version: place.version,
+        target,
+        depth: place.depth,
+        matrix: place.matrix.as_ref().map(matrix_key),
+        color_transform: place.color_transform.as_ref().map(color_transform_key),
+        ratio: place.ratio,
+        name: place.name.as_ref().map(|s| s.as_bytes().to_vec()),
+        clip_depth: place.clip_depth,
+        class_name: place.class_name.as_ref().map(|s| s.as_bytes().to_vec()),
+        blend_mode: place.blend_mode.map(|b| b as u8),
     })
 }
 

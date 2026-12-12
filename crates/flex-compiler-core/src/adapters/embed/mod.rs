@@ -140,13 +140,11 @@ pub fn validate_embeds(
                 render::excerpt_for(&lines, diag.line)
             };
             errors += 1;
-            blocks.push(report::embed_block(
-                &path,
-                diag.line,
-                diag.col,
-                &diag.message,
-                &excerpt,
-            ));
+            let block = report::embed_block(&path, diag.line, diag.col, &diag.message, &excerpt);
+            blocks.push(match &diag.prefix {
+                Some(prefix) => format!("{prefix}\n{block}"),
+                None => block,
+            });
         }
     }
     if blocks.is_empty() {
@@ -186,7 +184,11 @@ pub fn validate_mxml_embeds(
             class_known(symbols, &base_dir, name)
         });
         for diag in &diags {
-            blocks.push(report::file_error(&path, &diag.message));
+            let block = report::file_error(&path, &diag.message);
+            blocks.push(match &diag.prefix {
+                Some(prefix) => format!("{prefix}\n{block}"),
+                None => block,
+            });
         }
     }
     if blocks.is_empty() {

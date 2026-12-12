@@ -117,19 +117,25 @@ pub fn charset_from_ranges(ranges: &[(u32, u32)]) -> Vec<char> {
     out
 }
 
-/// Walk the whole face (`FontBuilder.addAllChars`): every mapped codepoint
-/// in the BMP + SMP probe. Surrogates and unmapped slots are skipped.
+/// Walk the whole face (`FontBuilder.addAllChars` on the Batik face):
+/// start at the OS/2 `usFirstCharIndex`, walk BMP chars upward, and stop
+/// after `maxp.numGlyphs` successful adds (misses do not decrement the
+/// budget). A cmap hit on glyph 0 (`.notdef`) is a miss, matching
+/// `BatikFontFace.canDisplay` (`mapCharCode > 0`).
 pub fn full_face_charset(bytes: &[u8], index: u32) -> Result<Vec<char>, String> {
     let face = ttf_parser::Face::parse(bytes, index).map_err(|e| format!("parse: {e:?}"))?;
+    let first = face_first_char_index(bytes, index).unwrap_or(0);
+    let mut remaining = usize::from(face.number_of_glyphs());
     let mut out = Vec::new();
-    for cp in 0x20u32..=0x10_FFFF {
-        if (0xD800..0xE000).contains(&cp) {
-            continue;
+    for cp in u32::from(first)..=0xFFFF {
+        if remaining == 0 {
+            break;
         }
         if let Some(c) = char::from_u32(cp)
-            && face.glyph_index(c).is_some()
+            && face.glyph_index(c).is_some_and(|gid| gid.0 != 0)
         {
             out.push(c);
+            remaining -= 1;
         }
     }
     Ok(out)
@@ -227,6 +233,9 @@ pub struct FontTranscode {
     pub set: FontGlyphSet,
     pub version: u8,
     pub license: FontLicense,
+    /// Name-table copyright notice (nameID 0), the `DefineFontName`
+    /// payload Java writes from `FontFace.getCopyright()`.
+    pub copyright: Option<String>,
     pub cff: Option<Vec<u8>>,
 }
 
@@ -248,13 +257,38 @@ pub fn transcode_font(
     };
     let set = extract_ttf_index(bytes, opts.face_index, &selected)?;
     let license = classify_fs_type(face_fs_type(bytes, opts.face_index).unwrap_or(0));
+    let copyright = face_copyright(bytes, opts.face_index);
     let cff = cff_table_bytes(bytes, opts.face_index);
     Ok(FontTranscode {
         set,
         version: if opts.define_font3 { 3 } else { 2 },
         license,
+        copyright,
         cff,
     })
+}
+
+/// OS/2 `usFirstCharIndex` (offset 64, big-endian) for face `index`.
+/// `None` when the table is absent or truncated.
+#[must_use]
+pub fn face_first_char_index(bytes: &[u8], index: u32) -> Option<u16> {
+    let face = ttf_parser::Face::parse(bytes, index).ok()?;
+    let table = face
+        .raw_face()
+        .table(ttf_parser::Tag::from_bytes(b"OS/2"))?;
+    let raw: [u8; 2] = table.get(64..66)?.try_into().ok()?;
+    Some(u16::from_be_bytes(raw))
+}
+
+/// Name-table copyright notice (nameID 0) for face `index`, if present.
+/// Batik's `NameTable.getRecord(0)` / Java's `FontFace.getCopyright()`.
+#[must_use]
+pub fn face_copyright(bytes: &[u8], index: u32) -> Option<String> {
+    let face = ttf_parser::Face::parse(bytes, index).ok()?;
+    face.names()
+        .into_iter()
+        .find(|name| name.name_id == 0)
+        .and_then(|name| name.to_string())
 }
 
 /// System-font lookup for `Embed(systemFont="<family>")`.

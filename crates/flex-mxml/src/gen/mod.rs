@@ -57,6 +57,7 @@ mod model;
 mod names;
 mod scaffold;
 mod scope;
+mod style_values;
 mod validate;
 mod values;
 

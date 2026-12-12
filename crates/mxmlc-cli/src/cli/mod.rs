@@ -46,6 +46,7 @@ pub mod movie_emit;
 pub mod report_externs;
 pub mod report_local;
 pub mod report_parts;
+pub mod report_pres;
 pub mod stage;
 pub mod stage_roots;
 pub mod swc_flags;

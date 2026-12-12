@@ -437,6 +437,20 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8f7f11958434c85b6efac08f8299dc08bd263184ce080232e2168940cda4368e"
 
 [[package]]
+name = "compc-cli"
+version = "0.1.0"
+dependencies = [
+ "asc-frontend",
+ "flex-as3",
+ "flex-config",
+ "flex-media",
+ "flex-swc",
+ "flex-swf",
+ "sha2",
+ "zip",
+]
+
+[[package]]
 name = "const-oid"
 version = "0.10.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"

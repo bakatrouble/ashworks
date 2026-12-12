@@ -139,6 +139,9 @@ pub enum AssetKind {
         full_charset: bool,
         define_font3: bool,
         define_font4_passthrough: bool,
+        /// `fontName` alias (`DefineFont` tag name); `None` falls back to
+        /// the embed class name.
+        alias: Option<String>,
     },
     /// `JPEGTranscoder`: verbatim `DefineBitsJPEG2`. `scale9` / `smoothing`
     /// wrap the bits in a sprite like `buildSlicedSprite` /

@@ -25,7 +25,9 @@ pub mod resolve;
 mod source;
 mod unit;
 
-pub use adapters::{AscAdapter, CssAdapter, FxgAdapter, I18nAdapter, MxmlAdapter, SwcAdapter};
+pub use adapters::{
+    AscAdapter, CssAdapter, FxgAdapter, I18nAdapter, MxmlAdapter, STANDARD_EXTERNS, SwcAdapter,
+};
 pub use api::{
     Benchmark, CompilerSlot, NoPreLink, NullBenchmark, PreLink, RecordingBenchmark, Stage,
     SubCompiler, mime,

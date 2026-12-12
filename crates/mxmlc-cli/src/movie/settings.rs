@@ -111,6 +111,19 @@ fn apply_meta_layer(settings: &mut MovieSettings, meta: &SwfMeta, root_backgroun
     settings.page_title.clone_from(&meta.page_title);
 }
 
+/// `true` when `def` names a generated loader subclass (`PreLink`
+/// `codegenModuleFactory`): `_<App>_mx_managers_SystemManager` for
+/// Application roots, `<Stem>_mx_core_FlexModuleFactory` for CSS/module
+/// roots. Both reference-generated classes implement
+/// `flashx.textLayout.compose.ISWFContext`, an edge our generated source
+/// omits (the analyzer cannot resolve `flashx.*` imports), so the report
+/// and closure synthesize it from this test.
+#[must_use]
+pub fn is_generated_loader(def: &str) -> bool {
+    let bare = def.rsplit(':').next().unwrap_or(def);
+    bare.ends_with("_mx_managers_SystemManager") || bare.ends_with("_mx_core_FlexModuleFactory")
+}
+
 /// Sanitize like `FlexMovie` frame labels (`[^A-Za-z0-9]` → `_`).
 fn sanitize(name: &str) -> String {
     name.chars()

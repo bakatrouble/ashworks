@@ -117,7 +117,9 @@ pub fn extract_ttf_index(
     let mut glyphs = Vec::new();
     let mut missing = Vec::new();
     for &c in charset {
-        let Some(gid) = face.glyph_index(c) else {
+        // Glyph 0 is the `.notdef` fallback: Java's `canDisplay` gates on
+        // a nonzero cmap result, so a gid-0 hit counts as missing.
+        let Some(gid) = face.glyph_index(c).filter(|gid| gid.0 != 0) else {
             missing.push(c);
             continue;
         };
@@ -139,12 +141,15 @@ pub fn extract_ttf_index(
         });
     }
 
+    // BatikFontFace metrics: OS/2 win ascent/descent + typo line gap win
+    // over hhea when the OS/2 table exists (processOS2Table runs last).
+    let os2 = face.tables().os2;
     Ok(FontGlyphSet {
         family,
         units_per_em: face.units_per_em(),
-        ascender: face.ascender(),
-        descender: face.descender(),
-        line_gap: face.line_gap(),
+        ascender: os2.map_or_else(|| face.ascender(), |o| o.windows_ascender()),
+        descender: os2.map_or_else(|| face.descender(), |o| o.windows_descender()),
+        line_gap: os2.map_or_else(|| face.line_gap(), |o| o.typographic_line_gap()),
         num_glyphs: face.number_of_glyphs(),
         is_bold: face.is_bold(),
         is_italic: face.is_italic(),

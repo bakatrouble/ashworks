@@ -34,7 +34,9 @@ pub enum PreparedAsset {
     Font {
         set: flex_media::FontGlyphSet,
         version: u8,
-        license_desc: &'static str,
+        /// `DefineFontName.copyright` (name-table notice, fsType text
+        /// fallback).
+        copyright: String,
         name_index: usize,
     },
     Font4 {
@@ -89,6 +91,7 @@ fn prepare_font_asset(
         full_charset,
         define_font3,
         define_font4_passthrough,
+        alias,
     } = &a.kind
     else {
         return Err(asset_err(a, "expected font embed".to_string()));
@@ -107,24 +110,33 @@ fn prepare_font_asset(
     }
     let ascii: Vec<char> = (' '..='~').collect();
     let t = transcode_font(&a.bytes, &opts, &ascii).map_err(|m| asset_err(a, m))?;
-    if *define_font4_passthrough {
-        let cff = t
-            .cff
-            .ok_or_else(|| asset_err(a, "no CFF table for DefineFont4 passthrough".to_string()))?;
-        Ok(PreparedAsset::Font4 {
+    // `embedAsCFF` only passes through when the face actually carries a
+    // `CFF ` table: Java's `FontTranscoder` always requests
+    // `stagDefineFont3`, so a TrueType-glyph face embeds as DefineFont3
+    // even with `embedAsCFF="true"` (measured on `cm-v-font-cff-00`).
+    if *define_font4_passthrough && let Some(cff) = t.cff {
+        return Ok(PreparedAsset::Font4 {
             set_is_bold: t.set.is_bold,
             set_is_italic: t.set.is_italic,
             cff,
-        })
-    } else {
-        font_names.push(a.class_name.clone());
-        Ok(PreparedAsset::Font {
-            set: t.set,
-            version: t.version,
-            license_desc: t.license.description,
-            name_index: font_names.len() - 1,
-        })
+        });
     }
+    // `DefineFont` carries the `fontName` alias; `DefineFontName` carries
+    // the face's real family + copyright notice (Java `FontBuilder`).
+    let tag_name = alias.clone().unwrap_or_else(|| a.class_name.clone());
+    font_names.push(tag_name);
+    Ok(PreparedAsset::Font {
+        set: t.set,
+        version: if *define_font4_passthrough {
+            3
+        } else {
+            t.version
+        },
+        copyright: t
+            .copyright
+            .unwrap_or_else(|| t.license.description.to_string()),
+        name_index: font_names.len() - 1,
+    })
 }
 
 /// Transcode one PNG embed: compressed (`Jpeg3`) or lossless, with the

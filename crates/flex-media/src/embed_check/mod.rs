@@ -45,6 +45,10 @@ pub struct EmbedDiag {
     /// True for the trailing `Unable to transcode` block (empty excerpt,
     /// caret only); false renders the source line as excerpt.
     pub excerpt_empty: bool,
+    /// Raw JVM stderr lines Java prints before the block (stack traces
+    /// from `Trace.error`/`printStackTrace` paths), joined to the block
+    /// with a single newline.
+    pub prefix: Option<String>,
 }
 
 /// Validation context: accumulates reference-shaped diagnostics.
@@ -53,6 +57,8 @@ pub(crate) struct Checker<'a> {
     pub(crate) line: u32,
     pub(crate) col: u32,
     pub(crate) meta: &'a EmbedMeta,
+    /// Pending raw JVM stderr prefix for the next pushed diagnostic.
+    pub(crate) prefix: Option<String>,
 }
 
 impl Checker<'_> {
@@ -62,6 +68,7 @@ impl Checker<'_> {
             col,
             message,
             excerpt_empty,
+            prefix: self.prefix.take(),
         });
     }
 
@@ -91,6 +98,7 @@ pub fn check_embed(
         line: meta.line,
         col: meta.col,
         meta,
+        prefix: None,
     };
 
     // Source / symbol split (`getMetaDataValues` `#` handling).

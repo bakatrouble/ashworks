@@ -84,6 +84,10 @@ pub(crate) struct ReportRequest<'a> {
     pub theme_sources: &'a HashSet<String>,
     pub reachable: &'a HashSet<String>,
     pub externs: &'a HashSet<String>,
+    /// Configuration externs (`CssCompiler.preprocess` standard set):
+    /// library-linkage defs the reference `LinkState.extdefs` holds as
+    /// external for a CSS-module target.
+    pub forced_externs: &'a HashSet<String>,
     pub inheritance_only: bool,
     pub traversed: &'a HashSet<String>,
     pub extern_first: &'a HashSet<String>,
@@ -100,6 +104,9 @@ pub(crate) fn emit_link_report(req: &ReportRequest<'_>) -> String {
     // carries no such edge anywhere. Hermetic configs (no context) keep
     // the prefix rule so reports still round-trip.
     let is_extern = |id: &str| {
+        if req.forced_externs.contains(&flex_linker::fold_qname(id)) {
+            return true;
+        }
         if !id.contains(['.', ':', '$']) {
             return true;
         }
@@ -157,7 +164,11 @@ pub(crate) fn emit_link_report(req: &ReportRequest<'_>) -> String {
         req.inheritance_only,
         req.traversed,
         req.extern_first,
-        req.ctx.map(|ctx| ctx.externs().len()),
+        // `LinkState.extdefs` holds the player/RSL externs plus the
+        // configuration externs (`CssCompiler.preprocess` standard set),
+        // so the set size — and with it the JDK8 bucket table — grows.
+        req.ctx
+            .map(|ctx| ctx.externs().len() + req.forced_externs.len()),
     );
     flex_linker::render_link_report(&report)
 }
