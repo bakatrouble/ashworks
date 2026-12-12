@@ -280,8 +280,25 @@ fn emit_records(
 /// undecodable (cubic/morph) edges, or dangling style references.
 #[must_use]
 pub fn lower_shape(interior: &ShapeInterior) -> Option<swf::Shape> {
+    lower_shape_impl(interior, true)
+}
+
+/// Like [`lower_shape`] but leaves the shape matrix unbaked (button
+/// records carry the element matrix on the record instead, matching
+/// Flash's button publish).
+#[must_use]
+pub(crate) fn lower_shape_unbaked(interior: &ShapeInterior) -> Option<swf::Shape> {
+    lower_shape_impl(interior, false)
+}
+
+fn lower_shape_impl(interior: &ShapeInterior, bake_matrix: bool) -> Option<swf::Shape> {
     let styles = build_styles(interior)?;
-    let transform = Transform(interior.matrix.unwrap_or_default());
+    let matrix = if bake_matrix {
+        interior.matrix.unwrap_or_default()
+    } else {
+        Matrix2d::default()
+    };
+    let transform = Transform(matrix);
     let (x_min, y_min, x_max, y_max) = edge_bounds(interior, &transform, &styles)?;
     let edge_rect = make_rect(x_min, y_min, x_max, y_max);
     // Shape bounds grow by half the widest stroke (Flash convention,
