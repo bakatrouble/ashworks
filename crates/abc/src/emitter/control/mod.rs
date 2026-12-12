@@ -74,14 +74,19 @@ impl super::Emitter<'_> {
     /// evaluates the value and branches `iffalse`.
     /// A non-fused test value: the reference coerces it with `convertb`
     /// before the branch, except where the expression already yields a
-    /// Boolean (`!`, logical and comparison results).
+    /// Boolean (`!`, logical and comparison results, `in`/`is`
+    /// results, and statically `Boolean`-typed operands).
     pub(in crate::emitter) fn gen_test_value(
         &mut self,
         fr: &mut Frame,
         cond: &A::Expr,
     ) -> Result<()> {
         self.gen_value(fr, cond)?;
-        if !yields_boolean(cond) {
+        let statically_bool = matches!(
+            self.expr_static_type(fr, cond),
+            Some(ref t) if t.base == "Boolean" && t.args.is_empty()
+        );
+        if !yields_boolean(cond) && !statically_bool {
             fr.op0(OP_CONVERT_B, 0);
         }
         Ok(())

@@ -4,9 +4,9 @@ use super::frame::Frame;
 use super::{Result, err};
 use crate::constant_pool::Multiname;
 use crate::op::{
-    OP_ADD, OP_BITAND, OP_BITOR, OP_BITXOR, OP_DIVIDE, OP_GETSCOPEOBJECT, OP_LSHIFT, OP_MODULO,
-    OP_MULTIPLY, OP_POP, OP_RSHIFT, OP_SETPROPERTY, OP_SETSLOT, OP_SETSUPER, OP_SUBTRACT,
-    OP_URSHIFT,
+    OP_ADD, OP_BITAND, OP_BITOR, OP_BITXOR, OP_DIVIDE, OP_FINDPROPERTY, OP_GETSCOPEOBJECT,
+    OP_GETSLOT, OP_LSHIFT, OP_MODULO, OP_MULTIPLY, OP_POP, OP_RSHIFT, OP_SETPROPERTY, OP_SETSLOT,
+    OP_SETSUPER, OP_SUBTRACT, OP_URSHIFT,
 };
 use asc_frontend::ast as A;
 
@@ -24,19 +24,39 @@ impl super::Emitter<'_> {
             return self.gen_assign_eq_stmt(fr, target, value, None);
         }
         if let A::ExprKind::Ident(name) = &target.kind {
-            if let Some(&slot) = fr.act_slot_map.get(name) {
+            if fr.is_catch_param(name) {
+                // Object-first compound into the catch object.
+                fr.op1(OP_GETSCOPEOBJECT, fr.act_depth + 1, 1);
+                fr.op1(OP_GETSCOPEOBJECT, fr.act_depth + 1, 1);
+                fr.op1(OP_GETSLOT, 1, 0);
+                self.gen_value_expected(fr, value, Some(Self::star_ty(value)))?;
+                Self::emit_assign_op(fr, op);
+                fr.sd(-1);
+                fr.op1(OP_SETSLOT, 1, -2);
+            } else if fr.with_depth > 0
+                && let Some(mn) = self.scope_set_mn(name, false)
+            {
+                // `with` body compound: dynamic scope load/store on
+                // the scope-set multiname, no slot conversion.
+                fr.op1(OP_FINDPROPERTY, mn, 1);
+                Self::emit_getlex(fr, mn);
+                self.gen_value_expected(fr, value, Some(Self::star_ty(value)))?;
+                Self::emit_assign_op(fr, op);
+                fr.sd(-1);
+                fr.op1(OP_SETPROPERTY, mn, -2);
+            } else if let Some(&slot) = fr.act_slot_map.get(name) {
                 // Object-first compound: activation object under the
                 // loaded value, then the operator and `setslot`.
                 fr.op1(OP_GETSCOPEOBJECT, fr.act_depth, 1);
                 Self::act_load(fr, slot);
-                self.gen_value(fr, value)?;
+                self.gen_value_expected(fr, value, Some(Self::star_ty(value)))?;
                 Self::emit_assign_op(fr, op);
                 fr.sd(-1);
                 self.convert_local(fr, name);
                 fr.op1(OP_SETSLOT, slot, -2);
             } else if let Some(&r) = fr.locals.get(name) {
                 fr.getlocal(r);
-                self.gen_value(fr, value)?;
+                self.gen_value_expected(fr, value, Some(Self::star_ty(value)))?;
                 Self::emit_assign_op(fr, op);
                 fr.sd(-1);
                 self.convert_local(fr, name);
@@ -46,7 +66,7 @@ impl super::Emitter<'_> {
                 Self::store_head(fr, &shape);
                 // Reload through the same resolution the load path uses.
                 self.gen_target_value(fr, target)?;
-                self.gen_value(fr, value)?;
+                self.gen_value_expected(fr, value, Some(Self::star_ty(value)))?;
                 Self::emit_assign_op(fr, op);
                 fr.sd(-1);
                 self.store_tail(fr, &shape);
@@ -64,7 +84,14 @@ impl super::Emitter<'_> {
     pub(super) fn gen_target_value(&mut self, fr: &mut Frame, target: &A::Expr) -> Result<()> {
         match &target.kind {
             A::ExprKind::Ident(name) => {
-                if let Some(&slot) = fr.act_slot_map.get(name) {
+                if fr.is_catch_param(name) {
+                    fr.op1(OP_GETSCOPEOBJECT, fr.act_depth + 1, 1);
+                    fr.op1(OP_GETSLOT, 1, 0);
+                } else if fr.with_depth > 0
+                    && let Some(mn) = self.scope_set_mn(name, false)
+                {
+                    Self::emit_getlex(fr, mn);
+                } else if let Some(&slot) = fr.act_slot_map.get(name) {
                     Self::act_load(fr, slot);
                 } else if let Some(&r) = fr.locals.get(name) {
                     fr.getlocal(r);
@@ -89,7 +116,9 @@ impl super::Emitter<'_> {
     ) -> Result<()> {
         let t = fr.tmp();
         fr.setlocal(t);
-        self.gen_member_store_with(fr, base, sel, t)
+        self.gen_member_store_with(fr, base, sel, t)?;
+        fr.free_tmp(t);
+        Ok(())
     }
 
     pub(super) fn gen_member_store_with(
