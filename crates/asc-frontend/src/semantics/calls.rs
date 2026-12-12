@@ -67,6 +67,13 @@ impl Resolver {
                     // is `None` and the chain walk stays silent — never a
                     // false error.
                     ReceiverLink::Type(ty) => {
+                        // `Object`-typed receivers are dynamic for
+                        // method calls (the reference accepts unknown
+                        // members, `push`, `toString`, … silently);
+                        // only known-class chains can strict-error.
+                        if type_head(&ty) == "Object" {
+                            return true;
+                        }
                         let link = self
                             .local_link(&ty, use_.scope, use_.file)
                             .or_else(|| self.shared_link(&ty, use_.scope, classes));

@@ -88,6 +88,9 @@ impl Resolver {
         // same-try repeats collapse.
         let mut seen: std::collections::HashSet<String> = std::collections::HashSet::new();
         for c in catches {
+            if c.param.ty.is_none() {
+                self.warn_missing_param_type(file, c.param.span, &c.param.name);
+            }
             if let Some(ty) = &c.param.ty {
                 self.collect_type(file, scope, ty, UseKind::Type);
             }

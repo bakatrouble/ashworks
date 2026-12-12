@@ -1,7 +1,7 @@
 //! `abc` emitter features: functions, regex, E4X, vectors, namespaces,
 //! interfaces and inheritance.
 
-use super::emitter_helpers::{emit_src, ruffle_abc};
+use super::emitter_helpers::{emit_src, has_op, prop_ops, qname_parts, ruffle_abc};
 
 #[test]
 fn functions_regex_e4x_vector_namespaces() {
@@ -96,69 +96,6 @@ fn interfaces_and_inheritance() {
     assert!(
         bodiless >= 5,
         "interface methods/iinits are bodiless ({bodiless})"
-    );
-}
-
-/// `(kind, uri, local)` of a QName multiname in a Ruffle pool.
-fn qname_parts(
-    pool: &swf::avm2::types::ConstantPool,
-    idx: swf::avm2::types::Index<swf::avm2::types::Multiname>,
-) -> Option<(String, String, String)> {
-    use swf::avm2::types::{Multiname, Namespace};
-    let str_at = |raw: u32| -> Option<String> {
-        let at = usize::try_from(raw.checked_sub(1)?).expect("pool index fits");
-        Some(String::from_utf8_lossy(pool.strings.get(at)?).into_owned())
-    };
-    let mn = pool
-        .multinames
-        .get(usize::try_from(idx.0.checked_sub(1)?).ok()?)?;
-    let (ns_idx, name_idx) = match mn {
-        Multiname::QName { namespace, name } | Multiname::QNameA { namespace, name } => {
-            (namespace.0, name.0)
-        }
-        _ => return None,
-    };
-    let at = usize::try_from(ns_idx.checked_sub(1)?).ok()?;
-    let (kind, uri_raw) = match pool.namespaces.get(at)? {
-        Namespace::Namespace(s) => ("Namespace", s.0),
-        Namespace::Package(s) => ("Package", s.0),
-        Namespace::PackageInternal(s) => ("PackageInternal", s.0),
-        Namespace::Protected(s) => ("Protected", s.0),
-        Namespace::Explicit(s) => ("Explicit", s.0),
-        Namespace::StaticProtected(s) => ("StaticProtected", s.0),
-        Namespace::Private(s) => ("Private", s.0),
-    };
-    Some((kind.to_string(), str_at(uri_raw)?, str_at(name_idx)?))
-}
-
-/// `(op, kind, uri, local)` for every property call/load/store in the
-/// emitted bodies.
-fn prop_ops(file: &swf::avm2::types::AbcFile) -> Vec<(String, String, String, String)> {
-    use swf::avm2::types::Op as Instruction;
-    let pool = &file.constant_pool;
-    let mut out = Vec::new();
-    for body in &file.method_bodies {
-        let mut r = swf::avm2::read::Reader::new(&body.code);
-        while let Ok(insn) = r.read_op() {
-            let (op, idx) = match insn {
-                Instruction::CallProperty { index, .. } => ("call", index),
-                Instruction::GetProperty { index } => ("get", index),
-                Instruction::SetProperty { index } => ("set", index),
-                _ => continue,
-            };
-            if let Some((kind, uri, local)) = qname_parts(pool, idx) {
-                out.push((op.to_string(), kind, uri, local));
-            }
-        }
-    }
-    out
-}
-
-fn has_op(ops: &[(String, String, String, String)], op: &str, kind: &str, uri: &str, name: &str) {
-    assert!(
-        ops.iter()
-            .any(|(o, k, u, n)| o == op && k == kind && u == uri && n == name),
-        "missing {op} QName({kind}({uri:?}):{name}) in {ops:?}"
     );
 }
 
@@ -358,4 +295,62 @@ fn packaged_class_member_visibility_namespaces() {
         trait_ns("defV"),
         ("PackageInternal".into(), "demo.vis".into())
     );
+}
+
+#[test]
+fn cast_receiver_resolves_interface_namespace() {
+    // `(IDef(o)).label` loads/stores resolve in the interface
+    // namespace: the conversion-call result carries the named type.
+    let (bytes, _stats) = emit_src(
+        r#"package {
+            public interface IDef {
+                function get label():String;
+                function set label(v:String):void;
+            }
+            public class Main {
+                public var out:String;
+                public function run(o:Object):void {
+                    out = (IDef(o)).label;
+                    (IDef(o)).label = "x";
+                }
+            }
+        }"#,
+    );
+    let file = ruffle_abc(&bytes);
+    let ops = prop_ops(&file);
+    has_op(&ops, "get", "Namespace", "IDef", "label");
+    has_op(&ops, "set", "Namespace", "IDef", "label");
+}
+
+#[test]
+fn bare_field_receivers_resolve_declared_types() {
+    // Bare (implicit-`this`) field receivers use the field's declared
+    // type: `Vector.<Array>` push resolves in the builtin namespace,
+    // an interface-typed field in the interface namespace.
+    let (bytes, _stats) = emit_src(
+        r"package {
+            public interface IDef {
+                function get label():String;
+            }
+            public class Main {
+                public var out:String;
+                private var _v:Vector.<Array> = new Vector.<Array>();
+                private var _d:IDef;
+                public function run():void {
+                    _v.push([1]);
+                    out = _d.label;
+                }
+            }
+        }",
+    );
+    let file = ruffle_abc(&bytes);
+    let ops = prop_ops(&file);
+    has_op(
+        &ops,
+        "call",
+        "Namespace",
+        "http://adobe.com/AS3/2006/builtin",
+        "push",
+    );
+    has_op(&ops, "get", "Namespace", "IDef", "label");
 }
