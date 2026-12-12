@@ -105,6 +105,79 @@ pub fn create_mangled_name(base: &str, hash: i32) -> String {
     format!("{scrubbed}_{}", java_abs(hash))
 }
 
+/// Mangled `_embed_css_…` variable name for an unresolved CSS
+/// declaration `Embed(…)` (`AtEmbed.createResolved`, prefix
+/// `_embed_css_`), given the absolute resolved source path the Java
+/// `PathResolver` would produce. The hash map is rebuilt exactly as
+/// Java builds `values`: the tokenize step puts `original`,
+/// `_resolvedSource`, and `source` (all the resolved name where
+/// applicable), a `#symbol` suffix or a second positional arg puts
+/// `symbol` (or `mimeType` when the second positional names a MIME
+/// type), and remaining named args copy in only when their key is
+/// absent. The suffixed source path never exists on disk, so the
+/// `file.hashCode()` xor term in `createMangledName` is zero.
+#[must_use]
+pub fn embed_css_declaration_var_name(
+    attrs: &[(String, String)],
+    resolved_source: &str,
+) -> Option<String> {
+    let raw_source = attrs
+        .iter()
+        .find(|(k, _)| k == "source")
+        .map(|(_, v)| v.clone())?;
+    let (truncated, hash_symbol) = match raw_source.split_once('#') {
+        Some((path, symbol)) => (path.to_string(), Some(symbol.to_string())),
+        None => (raw_source.clone(), None),
+    };
+    let mut entries: Vec<(String, String)> = vec![
+        ("original".to_string(), truncated.clone()),
+        ("_resolvedSource".to_string(), resolved_source.to_string()),
+        ("source".to_string(), resolved_source.to_string()),
+    ];
+    let put = |key: &str, value: &str, entries: &mut Vec<(String, String)>| {
+        if let Some(existing) = entries.iter_mut().find(|(k, _)| k == key) {
+            existing.1 = value.to_string();
+        } else {
+            entries.push((key.to_string(), value.to_string()));
+        }
+    };
+    // Second positional arg (recorded as `symbol` by `embed_args`):
+    // Java routes it to `mimeType` when it names a known MIME type.
+    let second_positional = attrs
+        .iter()
+        .find(|(k, _)| k == "symbol")
+        .map(|(_, v)| v.clone());
+    if let Some(second) = &second_positional {
+        let key = if second.contains('/') {
+            "mimeType"
+        } else {
+            "symbol"
+        };
+        put(key, second, &mut entries);
+    }
+    if let Some(symbol) = &hash_symbol {
+        put("symbol", symbol, &mut entries);
+    }
+    for (key, value) in attrs {
+        if key == "source" || key == "symbol" {
+            continue;
+        }
+        if !entries.iter().any(|(k, _)| k == key) {
+            entries.push((key.clone(), value.clone()));
+        }
+    }
+    let pairs: Vec<(&str, &str)> = entries
+        .iter()
+        .map(|(k, v)| (k.as_str(), v.as_str()))
+        .collect();
+    let hash = attrs_hash(&pairs);
+    let base = format!(
+        "_embed_css_{truncated}_{}",
+        java_string_hash(resolved_source)
+    );
+    Some(create_mangled_name(&base, hash))
+}
+
 /// Mangled `_embed_css_…` variable name for a CSS `Embed` whose args the
 /// compiler already resolved (`_resolvedSource` present): the
 /// `AtEmbed.createResolved` name without the `_class` carrier prefix

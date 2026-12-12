@@ -1,6 +1,7 @@
 use flex_css::r#gen::{
-    CodegenOptions, build_style_defs, collect_embeds, collect_imports, create_type_name,
-    dehyphenize, emit_font_face_rules, emit_style_def_class, emit_style_library, emit_style_module,
+    CodegenOptions, build_style_defs, collect_embeds, collect_embeds_from_sheet, collect_imports,
+    create_type_name, dehyphenize, emit_font_face_rules, emit_style_def_class, emit_style_library,
+    emit_style_module,
 };
 use flex_css::parse_stylesheet;
 
@@ -98,7 +99,7 @@ fn style_module_advanced_shape() {
          @media (os-platform: \"WIN\") { mx|Button { color: blue; } }",
     );
     assert!(sheet.warnings.is_empty(), "{:?}", sheet.warnings);
-    let out = emit_style_module(&sheet, &advanced_opts());
+    let out = emit_style_module(&sheet, &advanced_opts(), None);
     assert!(
         out.code
             .contains("public class TestModule extends ModuleBase implements IStyleModule")
@@ -138,7 +139,7 @@ fn style_module_legacy_shape() {
          @media (a: 1) { Button { color: green; } }",
     );
     assert!(sheet.warnings.is_empty(), "{:?}", sheet.warnings);
-    let out = emit_style_module(&sheet, &legacy_opts());
+    let out = emit_style_module(&sheet, &legacy_opts(), None);
     assert!(!out.code.contains("CSSCondition"));
     assert!(out.code.contains("selectorString = \"Button\";"));
     assert!(out.code.contains("selectorString = \".special\";"));
@@ -180,20 +181,50 @@ fn imports_and_embeds() {
     let imports = collect_imports(&defs);
     assert_eq!(imports.len(), 1);
     assert_eq!(imports[0].path, "spark.skins.ButtonSkin");
-    let embeds = collect_embeds(&defs);
+    let embeds = collect_embeds(&defs, None);
     assert_eq!(embeds.len(), 1);
     assert_eq!(embeds[0].prop_name, "_embed_css_0");
     assert_eq!(
         embeds[0].attrs,
         vec![("source".to_string(), "a.swf".to_string())]
     );
-    let module = emit_style_module(&sheet, &advanced_opts());
+    let module = emit_style_module(&sheet, &advanced_opts(), None);
     assert!(module.code.contains("import spark.skins.ButtonSkin;"));
     assert!(module.code.contains("[Embed(source='a.swf')]"));
     assert!(
         module
             .code
             .contains("private static var _embed_css_0:Class;")
+    );
+}
+
+#[test]
+fn declaration_embed_names_mangle_like_java_when_dir_known() {
+    // `cm-v-embedcss-00` stylesheet resolved under this directory:
+    // Java `AtEmbed.createResolved` prop names (suffix = abs of the
+    // attrs-map hash; resolved-source hash is the signed Java
+    // String.hashCode of the absolute path, scrubbed into the name).
+    // Verified against reference mxmlc output class names
+    // `_class_embed_css_<file>__<resolvedHash>_<attrsHash>`.
+    let sheet = parse_stylesheet(
+        "@namespace s \"library://ns.adobe.com/flex/spark\";\n\
+         s|Button { icon: Embed(\"a.png\"); }\n\
+         s|ToggleButton { icon: Embed(source=\"b.jpg\"); }\n\
+         .c75 { background-image: Embed(\"c.gif\"); }",
+    );
+    assert!(sheet.warnings.is_empty(), "{:?}", sheet.warnings);
+    let embeds = collect_embeds_from_sheet(
+        &sheet,
+        Some("/tmp/opencode/writer-cases/cm-v-embedcss-00-ref"),
+    );
+    let names: Vec<&str> = embeds.iter().map(|e| e.prop_name.as_str()).collect();
+    assert_eq!(
+        names,
+        vec![
+            "_embed_css_a_png__515236047_846578342",
+            "_embed_css_b_jpg__514318230_850142675",
+            "_embed_css_c_gif__513397810_835855911",
+        ]
     );
 }
 
@@ -294,7 +325,7 @@ fn style_library_shape() {
 fn embed_positional_first_arg_is_source() {
     let sheet = parse_stylesheet("Button { icon: Embed(\"a.png\"); }");
     let defs = build_style_defs(&sheet, true);
-    let embeds = collect_embeds(&defs);
+    let embeds = collect_embeds(&defs, None);
     assert_eq!(embeds.len(), 1, "{embeds:?}");
     assert_eq!(
         embeds[0].attrs,
@@ -306,7 +337,7 @@ fn embed_positional_first_arg_is_source() {
 fn embed_named_arg_without_spaces_is_source() {
     let sheet = parse_stylesheet("Button { icon: Embed(source=\"b.jpg\"); }");
     let defs = build_style_defs(&sheet, true);
-    let embeds = collect_embeds(&defs);
+    let embeds = collect_embeds(&defs, None);
     assert_eq!(embeds.len(), 1, "{embeds:?}");
     assert_eq!(
         embeds[0].attrs,
@@ -318,7 +349,7 @@ fn embed_named_arg_without_spaces_is_source() {
 fn embed_second_positional_arg_is_symbol() {
     let sheet = parse_stylesheet("Button { icon: Embed(\"c.gif\", \"sym\"); }");
     let defs = build_style_defs(&sheet, true);
-    let embeds = collect_embeds(&defs);
+    let embeds = collect_embeds(&defs, None);
     assert_eq!(embeds.len(), 1, "{embeds:?}");
     assert_eq!(
         embeds[0].attrs,
