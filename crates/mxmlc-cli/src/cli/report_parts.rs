@@ -207,6 +207,31 @@ const IMPLICIT_TOP_LEVEL: &[&str] = &[
     "__AS3__.vec.Vector",
 ];
 
+/// Package-less **function** definitions the reference never records as a
+/// local dependency edge (measured against the binary SDK): ASC resolves an
+/// unqualified function reference through the open namespace as a
+/// `MultiName`, and `CULinkable.addDeps` only keeps `QName`s — so
+/// `parseInt(...)`, `isNaN(...)`, `trace(...)` never appear while
+/// package-less *classes* used the same way (`Math.abs`, `new Date`,
+/// `JSON.parse`) do. The list is the function half of playerglobal's
+/// `Object` script plus the package-less `describeType`; qualified
+/// functions (`flash.utils:getTimer`) are ordinary edges and stay.
+const TOP_LEVEL_FUNCTIONS: &[&str] = &[
+    "decodeURI",
+    "decodeURIComponent",
+    "encodeURI",
+    "encodeURIComponent",
+    "isNaN",
+    "isFinite",
+    "parseInt",
+    "parseFloat",
+    "escape",
+    "unescape",
+    "isXMLName",
+    "trace",
+    "describeType",
+];
+
 /// `true` when `folded` (either spelling) names a generated-loader base
 /// whose subclasses drop the `getDefinitionByName` per-use edge
 /// (`mx.managers:SystemManager`, `mx.core:FlexModuleFactory` — measured
@@ -226,7 +251,7 @@ fn is_loader_base(folded: &str) -> bool {
 /// compiler-implicit top-level names, plus `getDefinitionByName` in
 /// `SystemManager` subclasses (measured reference behavior).
 fn is_implicit_dep(folded: &str, sm_subclass: bool) -> bool {
-    if IMPLICIT_TOP_LEVEL.contains(&folded) {
+    if IMPLICIT_TOP_LEVEL.contains(&folded) || TOP_LEVEL_FUNCTIONS.contains(&folded) {
         return true;
     }
     if sm_subclass {

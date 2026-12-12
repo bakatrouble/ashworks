@@ -8,6 +8,7 @@
 mod define_dedup;
 mod framework;
 mod inheritance;
+mod java_order;
 mod link_assets_images;
 mod link_assets_misc;
 mod link_basic;

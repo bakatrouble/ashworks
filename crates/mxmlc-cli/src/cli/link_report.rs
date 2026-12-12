@@ -157,6 +157,7 @@ pub(crate) fn emit_link_report(req: &ReportRequest<'_>) -> String {
         req.inheritance_only,
         req.traversed,
         req.extern_first,
+        req.ctx.map(|ctx| ctx.externs().len()),
     );
     flex_linker::render_link_report(&report)
 }
