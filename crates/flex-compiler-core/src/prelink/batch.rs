@@ -150,7 +150,6 @@ pub(super) fn find_main(
 
 impl DependencyPreLink {
     /// The `(link-name, code, save-generated-rename?)` batch for a role.
-    /// Pure: reads `config` + finished units only.
     pub(super) fn generated_batch(
         &self,
         role: &MainRole,
@@ -162,8 +161,7 @@ impl DependencyPreLink {
                 owned_config.fonts.push(font);
             }
         }
-        // Java's harvest inventory includes the compiled `_Styles`
-        // unit; seed its references as harvest roots (`styles_dep_roots`).
+        // Seed harvest roots with the compiled-`_Styles` references (`styles_dep_roots`).
         let styles_body = match role {
             MainRole::MxmlApp { class, .. } | MainRole::MxmlModule { class, .. } => {
                 self.styles_text(class, units)
@@ -280,8 +278,7 @@ fn mxml_batch(
     let styles = generated::styles_class(class);
     push_styles_unit(config, styles_text, class, batch);
     let flex_init = generated::flex_init_class(class);
-    // Empty config lists fall back to the SDK's application defaults (the
-    // driver does not collect per-app effect/alias/style inputs yet).
+    // Empty config lists fall back to the SDK's application defaults.
     let or_default = |given: &[(String, String)], default: &[(&str, &str)]| {
         if given.is_empty() {
             default

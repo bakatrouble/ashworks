@@ -136,7 +136,9 @@ pub fn dedup(deps: Vec<Dependency>) -> Vec<Dependency> {
     let mut seen = std::collections::HashSet::new();
     let mut out = Vec::with_capacity(deps.len());
     for dep in deps {
-        if seen.insert(dep.qname.clone()) {
+        // Per-category membership (`Dependency` hashes on both fields):
+        // the same name in two categories stays two entries.
+        if seen.insert(dep.clone()) {
             out.push(dep);
         }
     }

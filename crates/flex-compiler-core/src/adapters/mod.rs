@@ -200,7 +200,10 @@ pub(crate) fn asc_dependency_qnames(
         if crate::resolve::is_wildcard_spec(&dep.qname) {
             continue;
         }
-        if !out.iter().any(|seen| seen.qname == dep.qname) {
+        if !out
+            .iter()
+            .any(|seen| seen.qname == dep.qname && seen.kind == dep.kind)
+        {
             out.push(dep);
         }
     }
