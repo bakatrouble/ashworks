@@ -224,7 +224,7 @@ private function _ServiceBinding_HTTPService1_i() : mx.rpc.http.HTTPService
 	var temp : mx.rpc.http.HTTPService = new mx.rpc.http.HTTPService();
 	temp.url = "http://example.com/data";
 	temp.request = {q: "flex", page: 1};
-	temp.id = "svc";
+	temp.initialized(this, "svc")
 	svc = temp;
 	mx.binding.BindingManager.executeBindings(this, "svc", svc);
 	return temp;
