@@ -1,0 +1,350 @@
+//! Spike control-flow statements (mirrors the hand parser's
+//! `stmt.rs` if/while/do/for/switch/try productions).
+
+use super::decl::var_binding;
+use super::error::SpikeError;
+use super::stmt::{block_body, stmt_list};
+use super::tokens::{
+    choice_dyn, expect_insert, ident_text, ident_tok, kind_is, peek_if, peek_kind, separated1,
+    terminator, token_if, Ctx, BP,
+};
+use super::types::type_parser;
+use crate::ast::{Case, Catch, Expr, ForInBinding, ForInit, Param, Stmt, VarDef};
+use crate::lexer::{Token, TokenKind};
+use chumsky::prelude::*;
+
+pub(crate) fn paren_expr<'a>(ctx: &Ctx, expr: BP<'a, Expr>) -> BP<'a, Expr> {
+    expect_insert(ctx, TokenKind::LParen)
+        .ignore_then(expr)
+        .boxed()
+}
+
+pub(crate) fn if_stmt<'a>(ctx: &Ctx, expr: BP<'a, Expr>, stmt_b: BP<'a, Stmt>) -> BP<'a, Stmt> {
+    let else_tail = kind_is(&TokenKind::KwElse)
+        .ignore_then(stmt_b.clone())
+        .or_not();
+    kind_is(&TokenKind::KwIf)
+        .ignore_then(paren_expr(ctx, expr.clone()))
+        .then_ignore(expect_insert(ctx, TokenKind::RParen))
+        .then(stmt_b.clone())
+        .then(else_tail)
+        .map(|((cond, then_branch), else_branch)| Stmt::If {
+            cond,
+            then_branch: Box::new(then_branch),
+            else_branch: else_branch.map(Box::new),
+        })
+        .boxed()
+}
+
+pub(crate) fn while_stmt<'a>(ctx: &Ctx, expr: BP<'a, Expr>, stmt_b: BP<'a, Stmt>) -> BP<'a, Stmt> {
+    kind_is(&TokenKind::KwWhile)
+        .ignore_then(paren_expr(ctx, expr))
+        .then_ignore(expect_insert(ctx, TokenKind::RParen))
+        .then(stmt_b)
+        .map(|(cond, body)| Stmt::While {
+            cond,
+            body: Box::new(body),
+        })
+        .boxed()
+}
+
+pub(crate) fn do_stmt<'a>(ctx: &Ctx, expr: BP<'a, Expr>, stmt_b: BP<'a, Stmt>) -> BP<'a, Stmt> {
+    kind_is(&TokenKind::KwDo)
+        .ignore_then(stmt_b)
+        .then(expect_insert(ctx, TokenKind::KwWhile))
+        .then(paren_expr(ctx, expr))
+        .then_ignore(expect_insert(ctx, TokenKind::RParen))
+        .then_ignore(terminator(ctx))
+        .map(|parts| {
+            let ((body, _while_tok), cond) = parts;
+            Stmt::DoWhile {
+                body: Box::new(body),
+                cond,
+            }
+        })
+        .boxed()
+}
+
+fn for_binding<'a>(ctx: &Ctx, noin: BP<'a, Expr>) -> BP<'a, ForInBinding> {
+    let var_form = token_if("var", |t| {
+        matches!(t.kind, TokenKind::KwVar | TokenKind::KwConst)
+    })
+    .then(ident_tok())
+    .then(
+        kind_is(&TokenKind::Colon)
+            .ignore_then(type_parser(ctx, true))
+            .or_not(),
+    )
+    .map(|((tok, name_tok), ty)| {
+        ForInBinding::Var(VarDef {
+            attrs: Vec::new(),
+            is_const: matches!(tok.kind, TokenKind::KwConst),
+            bindings: vec![crate::ast::VarBinding {
+                name: ident_text(&name_tok),
+                span: name_tok.span,
+                ty,
+                init: None,
+            }],
+            span: tok.span,
+        })
+    });
+    let expr_form = noin.map(ForInBinding::Expr).boxed();
+    choice_dyn(vec![var_form.boxed(), expr_form])
+}
+
+/// Classic-for tail after the init separator: `cond; step) body`.
+/// The init value is folded in by each alternative's own `.map`.
+fn classic_tail<'a>(
+    ctx: &Ctx,
+    expr: BP<'a, Expr>,
+    stmt_b: BP<'a, Stmt>,
+) -> BP<'a, (Option<Expr>, Option<Expr>, Stmt)> {
+    expr.clone()
+        .or_not()
+        .then(expect_insert(ctx, TokenKind::Semi))
+        .then(expr.or_not())
+        .then_ignore(expect_insert(ctx, TokenKind::RParen))
+        .then(stmt_b)
+        .map(|(((cond, _semi), step), body)| (cond, step, body))
+        .boxed()
+}
+
+fn for_in_alt<'a>(
+    ctx: &Ctx,
+    expr: BP<'a, Expr>,
+    noin: BP<'a, Expr>,
+    stmt_b: BP<'a, Stmt>,
+) -> BP<'a, Stmt> {
+    let for_in = for_binding(ctx, noin)
+        .then_ignore(peek_kind(&TokenKind::KwIn))
+        .then_ignore(kind_is(&TokenKind::KwIn))
+        .then(expr.clone())
+        .then_ignore(expect_insert(ctx, TokenKind::RParen))
+        .then(stmt_b.clone())
+        .map(|((binding, target), body)| Stmt::ForIn {
+            each: false,
+            binding,
+            target,
+            body: Box::new(body),
+        });
+    for_in.boxed()
+}
+
+fn classic_var_alt<'a>(ctx: &Ctx, expr: BP<'a, Expr>, stmt_b: BP<'a, Stmt>) -> BP<'a, Stmt> {
+    let classic_var = token_if("var", |t| {
+        matches!(t.kind, TokenKind::KwVar | TokenKind::KwConst)
+    })
+    .then(separated1(
+        var_binding(ctx, expr.clone()),
+        var_binding(ctx, expr.clone()),
+    ))
+    .then_ignore(kind_is(&TokenKind::Semi))
+    .then(classic_tail(ctx, expr.clone(), stmt_b.clone()))
+    .map(|((tok, bindings), (cond, step, body))| Stmt::For {
+        init: Some(ForInit::Var(VarDef {
+            attrs: Vec::new(),
+            is_const: matches!(tok.kind, TokenKind::KwConst),
+            bindings,
+            span: tok.span,
+        })),
+        cond,
+        step,
+        body: Box::new(body),
+    });
+    classic_var.boxed()
+}
+
+fn classic_expr_alt<'a>(ctx: &Ctx, expr: BP<'a, Expr>, stmt_b: BP<'a, Stmt>) -> BP<'a, Stmt> {
+    let classic_expr = peek_if("for-init", |t| !matches!(t.kind, TokenKind::Semi))
+        .ignore_then(expr.clone())
+        .or_not()
+        .then(expect_insert(ctx, TokenKind::Semi))
+        .then(classic_tail(ctx, expr.clone(), stmt_b.clone()))
+        .map(|((init, _semi), (cond, step, body))| Stmt::For {
+            init: init.map(ForInit::Expr),
+            cond,
+            step,
+            body: Box::new(body),
+        });
+    classic_expr.boxed()
+}
+
+pub(crate) fn for_stmt<'a>(
+    ctx: &Ctx,
+    expr: BP<'a, Expr>,
+    noin: BP<'a, Expr>,
+    stmt_b: BP<'a, Stmt>,
+) -> BP<'a, Stmt> {
+    let each = kind_is(&TokenKind::KwEach)
+        .to(true)
+        .or(empty::<_, extra::Err<SpikeError>>().to(false));
+    let lparen = {
+        let lookup = ctx.clone();
+        kind_is(&TokenKind::LParen)
+            .or_not()
+            .validate(move |got, extra, emit| {
+                if let Some(tok) = got {
+                    tok
+                } else {
+                    let idx = extra.span().end;
+                    let found = super::tokens::tok_at(&lookup, idx).clone();
+                    emit.emit(SpikeError::at(
+                        extra.span(),
+                        "Syntax error: expecting left parenthesis before the identifier."
+                            .to_string(),
+                    ));
+                    found
+                }
+            })
+    };
+    // `each` is only known at runtime; the for-in alternative
+    // has it cleared, and the wrapper below re-applies it.
+    let rest = choice_dyn(vec![
+        for_in_alt(ctx, expr.clone(), noin, stmt_b.clone()),
+        classic_var_alt(ctx, expr.clone(), stmt_b.clone()),
+        classic_expr_alt(ctx, expr, stmt_b),
+    ]);
+    kind_is(&TokenKind::KwFor)
+        .ignore_then(each)
+        .then(lparen)
+        .then(rest)
+        .map_with(
+            |((each_flag, _lparen_tok), stmt): ((bool, Token), Stmt), extra| {
+                (each_flag, stmt, extra.span())
+            },
+        )
+        .validate(|parts: (bool, Stmt, SimpleSpan<usize>), _extra, emit| {
+            let (each_flag, stmt, span) = parts;
+            if each_flag {
+                if let Stmt::ForIn {
+                    binding,
+                    target,
+                    body,
+                    ..
+                } = stmt
+                {
+                    return (
+                        each_flag,
+                        Stmt::ForIn {
+                            each: true,
+                            binding,
+                            target,
+                            body,
+                        },
+                        span,
+                    );
+                }
+                // Classic header after `each`: production reports
+                // this at the (rewound) init position.
+                let idx = span.start + 1 + 1 + 1;
+                emit.emit(SpikeError {
+                    start: idx,
+                    end: idx,
+                    message: "`each` is only valid in `for each..in`".to_string(),
+                });
+            }
+            (each_flag, stmt, span)
+        })
+        .map(|(each_flag, stmt, _span)| match stmt {
+            Stmt::ForIn {
+                binding,
+                target,
+                body,
+                ..
+            } => Stmt::ForIn {
+                each: each_flag,
+                binding,
+                target,
+                body,
+            },
+            other => other,
+        })
+        .boxed()
+}
+
+pub(crate) fn switch_stmt<'a>(ctx: &Ctx, expr: BP<'a, Expr>, stmt_b: BP<'a, Stmt>) -> BP<'a, Stmt> {
+    let case_body = stmt_list(
+        ctx,
+        stmt_b.clone(),
+        &[TokenKind::KwCase, TokenKind::KwDefault, TokenKind::RBrace],
+    );
+    let case_alt = kind_is(&TokenKind::KwCase)
+        .ignore_then(expr.clone())
+        .then(expect_insert(ctx, TokenKind::Colon))
+        .then(case_body.clone())
+        .map(|((value, _colon), body)| Case {
+            value: Some(value),
+            body,
+        });
+    let default_alt = kind_is(&TokenKind::KwDefault)
+        .ignore_then(expect_insert(ctx, TokenKind::Colon))
+        .ignore_then(case_body)
+        .map(|body| Case { value: None, body });
+    let cases = case_alt.or(default_alt).repeated().collect::<Vec<_>>();
+    kind_is(&TokenKind::KwSwitch)
+        .ignore_then(paren_expr(ctx, expr))
+        .then_ignore(expect_insert(ctx, TokenKind::RParen))
+        .then_ignore(expect_insert(ctx, TokenKind::LBrace))
+        .then(cases)
+        .then_ignore(expect_insert(ctx, TokenKind::RBrace))
+        .map(|(scrutinee, cases)| Stmt::Switch { scrutinee, cases })
+        .boxed()
+}
+
+pub(crate) fn try_stmt<'a>(ctx: &Ctx, stmt_b: BP<'a, Stmt>) -> BP<'a, Stmt> {
+    let catch_alt = kind_is(&TokenKind::KwCatch)
+        .ignore_then(expect_insert(ctx, TokenKind::LParen))
+        .then(expect_insert(ctx, TokenKind::Ident(String::new())))
+        .then(
+            kind_is(&TokenKind::Colon)
+                .ignore_then(type_parser(ctx, true))
+                .or_not(),
+        )
+        .then_ignore(expect_insert(ctx, TokenKind::RParen))
+        .then(block_body(ctx, stmt_b.clone()))
+        .map(|parts| {
+            let (((_lparen, name_tok), ty), (body, _close)) = parts;
+            Catch {
+                param: Param {
+                    name: ident_text(&name_tok),
+                    span: name_tok.span,
+                    ty,
+                    default: None,
+                    rest: false,
+                },
+                body: Box::new(Stmt::Block(body)),
+            }
+        });
+    let finally_alt = kind_is(&TokenKind::KwFinally)
+        .ignore_then(block_body(ctx, stmt_b.clone()))
+        .map(|(stmts, _close)| Box::new(Stmt::Block(stmts)));
+    kind_is(&TokenKind::KwTry)
+        .ignore_then(block_body(ctx, stmt_b))
+        .then(catch_alt.repeated().collect::<Vec<_>>())
+        .then(finally_alt.or_not())
+        .map(|parts| {
+            let (((stmts, _close), catches), finally) = parts;
+            Stmt::Try {
+                body: Box::new(Stmt::Block(stmts)),
+                catches,
+                finally,
+            }
+        })
+        .validate(|stmt: Stmt, extra, emit| {
+            if let Stmt::Try {
+                catches, finally, ..
+            } = &stmt
+            {
+                if catches.is_empty() && finally.is_none() {
+                    let mut span = extra.span();
+                    span.start = span.end;
+                    emit.emit(SpikeError::at(
+                        span,
+                        "Syntax error: expecting a catch or a finally clause.".to_string(),
+                    ));
+                }
+            }
+            stmt
+        })
+        .boxed()
+}

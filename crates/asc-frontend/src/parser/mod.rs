@@ -1,5 +1,4 @@
-//! Recursive-descent parser mirroring `Parser.parseProgram` /
-//! `parseDirectives` over the ActionScript subset with E4X member forms.
+//! Recursive-descent parser mirroring `Parser.parseProgram` / `parseDirectives` over the ActionScript subset with E4X member forms.
 //!
 //! Grammar covered (see `docs/workflow/spike-asc.md` for the full table):
 //! program, package, import/include, class/interface, function, var/const,
@@ -15,6 +14,8 @@ use crate::lexer::{tokenize, tokenize_all, Span, Token, TokenKind};
 use program::BlockKind;
 use std::fmt;
 
+#[cfg(feature = "chumsky-spike")]
+pub mod chumsky_spike;
 pub mod decl;
 pub mod depth;
 pub mod expr;

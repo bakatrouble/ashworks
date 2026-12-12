@@ -8,5 +8,15 @@ license.workspace = true
 name = "asc_frontend"
 path = "src/lib.rs"
 
+[features]
+chumsky-spike = ["dep:chumsky"]
+
+[dependencies]
+chumsky = { version = "0.14", optional = true }
+
+[[example]]
+name = "chumsky_compare"
+required-features = ["chumsky-spike"]
+
 [lints]
 workspace = true

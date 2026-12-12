@@ -1,0 +1,181 @@
+//! Spike simple statements (mirrors the hand parser's remaining
+//! `stmt.rs` productions: jumps, throw, with, use, super-call,
+//! import/include/namespace directives, labels, expression
+//! statements).
+
+use super::control::paren_expr;
+use super::decl::pragma_item;
+use super::error::SpikeError;
+use super::postfix::args_parser;
+use super::tokens::{
+    choice_dyn, expect_insert, ident_text, ident_tok, kind_is, peek_if, peek_kind, separated1,
+    terminator, Ctx, BP,
+};
+use super::types::dotted_name;
+use crate::ast::{Expr, Import, Stmt};
+use crate::lexer::{Token, TokenKind};
+use chumsky::prelude::*;
+
+pub(crate) fn return_stmt<'a>(ctx: &Ctx, expr: BP<'a, Expr>) -> BP<'a, Stmt> {
+    let value = peek_if("value", |t| {
+        !matches!(t.kind, TokenKind::Semi | TokenKind::RBrace) && !t.newline_before
+    })
+    .ignore_then(expr)
+    .or_not();
+    kind_is(&TokenKind::KwReturn)
+        .ignore_then(value)
+        .then_ignore(terminator(ctx))
+        .map(Stmt::Return)
+        .boxed()
+}
+
+pub(crate) fn jump_stmt<'a>(ctx: &Ctx, is_break: bool) -> BP<'a, Stmt> {
+    let kw = if is_break {
+        kind_is(&TokenKind::KwBreak)
+    } else {
+        kind_is(&TokenKind::KwContinue)
+    };
+    let label = peek_if("identifier", |t| {
+        matches!(t.kind, TokenKind::Ident(_)) && !t.newline_before
+    })
+    .ignore_then(ident_tok())
+    .or_not()
+    .map(|o| o.map(|tok| ident_text(&tok)));
+    kw.ignore_then(label)
+        .then_ignore(terminator(ctx))
+        .map(move |label| {
+            if is_break {
+                Stmt::Break(label)
+            } else {
+                Stmt::Continue(label)
+            }
+        })
+        .boxed()
+}
+
+pub(crate) fn throw_stmt<'a>(ctx: &Ctx, expr: BP<'a, Expr>) -> BP<'a, Stmt> {
+    kind_is(&TokenKind::KwThrow)
+        .ignore_then(expr)
+        .then_ignore(terminator(ctx))
+        .map(Stmt::Throw)
+        .boxed()
+}
+
+pub(crate) fn with_stmt<'a>(ctx: &Ctx, expr: BP<'a, Expr>, stmt_b: BP<'a, Stmt>) -> BP<'a, Stmt> {
+    kind_is(&TokenKind::KwWith)
+        .ignore_then(paren_expr(ctx, expr))
+        .then_ignore(expect_insert(ctx, TokenKind::RParen))
+        .then(stmt_b)
+        .map(|(target, body)| Stmt::With {
+            target,
+            body: Box::new(body),
+        })
+        .boxed()
+}
+
+pub(crate) fn use_stmt<'a>(ctx: &Ctx) -> BP<'a, Stmt> {
+    let pragma_form = kind_is(&TokenKind::KwUse)
+        .ignore_then(separated1(pragma_item(), pragma_item()))
+        .then_ignore(terminator(ctx))
+        .map(Stmt::UsePragma);
+    let with_use_namespace = kind_is(&TokenKind::KwUse)
+        .ignore_then(kind_is(&TokenKind::KwNamespace))
+        .ignore_then(dotted_name(ctx))
+        .then_ignore(terminator(ctx))
+        .map(|(path, _last_dot, start)| Stmt::UseNamespace {
+            name: path,
+            span: start,
+        });
+    choice_dyn(vec![with_use_namespace.boxed(), pragma_form.boxed()])
+}
+
+pub(crate) fn super_stmt<'a>(ctx: &Ctx, expr: BP<'a, Expr>) -> BP<'a, Stmt> {
+    kind_is(&TokenKind::KwSuper)
+        .then_ignore(peek_kind(&TokenKind::LParen))
+        .ignore_then(kind_is(&TokenKind::LParen))
+        .ignore_then(args_parser(ctx, expr))
+        .then_ignore(expect_insert(ctx, TokenKind::RParen))
+        .then_ignore(terminator(ctx))
+        .map(Stmt::SuperCall)
+        .boxed()
+}
+
+pub(crate) fn import_stmt<'a>(ctx: &Ctx) -> BP<'a, Stmt> {
+    kind_is(&TokenKind::KwImport)
+        .ignore_then(dotted_name(ctx))
+        .then_ignore(terminator(ctx))
+        .map(|(path, last_dot, start)| {
+            Stmt::Import(Import {
+                path,
+                span: start,
+                last_dot,
+            })
+        })
+        .boxed()
+}
+
+pub(crate) fn include_stmt<'a>(ctx: &Ctx) -> BP<'a, Stmt> {
+    let path = any::<_, extra::Err<SpikeError>>().try_map(|tok: Token, span| match &tok.kind {
+        TokenKind::Str(s) => Ok(s.clone()),
+        other => Err(SpikeError::at(
+            span,
+            format!("expected string, found {other}"),
+        )),
+    });
+    kind_is(&TokenKind::KwInclude)
+        .ignore_then(path)
+        .then_ignore(terminator(ctx))
+        .map(Stmt::Include)
+        .boxed()
+}
+
+pub(crate) fn namespace_stmt<'a>(ctx: &Ctx, expr: BP<'a, Expr>) -> BP<'a, Stmt> {
+    let value = kind_is(&TokenKind::Assign).ignore_then(expr).or_not();
+    kind_is(&TokenKind::KwNamespace)
+        .ignore_then(ident_tok())
+        .then(value)
+        .then_ignore(terminator(ctx))
+        .map(|(name_tok, value)| Stmt::NamespaceDef {
+            attrs: Vec::new(),
+            name: ident_text(&name_tok),
+            value,
+            is_config: false,
+            span: name_tok.span,
+        })
+        .boxed()
+}
+
+pub(crate) fn default_xml_stmt<'a>(ctx: &Ctx, expr: BP<'a, Expr>) -> BP<'a, Stmt> {
+    let xml_word = any::<_, extra::Err<SpikeError>>().try_map(|tok: Token, span| match &tok.kind {
+        TokenKind::Ident(s) if s == "xml" => Ok(()),
+        other => Err(SpikeError::at(
+            span,
+            format!("expected `xml`, found {other}"),
+        )),
+    });
+    kind_is(&TokenKind::KwDefault)
+        .ignore_then(xml_word)
+        .then_ignore(expect_insert(ctx, TokenKind::KwNamespace))
+        .then_ignore(expect_insert(ctx, TokenKind::Assign))
+        .ignore_then(expr)
+        .then_ignore(terminator(ctx))
+        .map(Stmt::DefaultXmlNamespace)
+        .boxed()
+}
+
+pub(crate) fn labeled_stmt<'a>(ctx: &Ctx, stmt_b: BP<'a, Stmt>) -> BP<'a, Stmt> {
+    let _ = ctx;
+    ident_tok()
+        .then_ignore(peek_kind(&TokenKind::Colon))
+        .then_ignore(kind_is(&TokenKind::Colon))
+        .then(stmt_b)
+        .map(|(tok, body)| Stmt::Labeled {
+            label: ident_text(&tok),
+            body: Box::new(body),
+        })
+        .boxed()
+}
+
+pub(crate) fn expr_stmt<'a>(ctx: &Ctx, expr: BP<'a, Expr>) -> BP<'a, Stmt> {
+    expr.then_ignore(terminator(ctx)).map(Stmt::Expr).boxed()
+}
