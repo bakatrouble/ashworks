@@ -80,7 +80,12 @@ impl SubCompiler for SwcAdapter {
         Ok(())
     }
 
-    fn generate(&self, source: &Source, unit: &mut CompilationUnit) -> Result<(), CompileError> {
+    fn generate(
+        &self,
+        source: &Source,
+        unit: &mut CompilationUnit,
+        _symbols: &mut crate::SymbolTable,
+    ) -> Result<(), CompileError> {
         // Passthrough: bytes were captured in `parse1` (mirrors `AbcCompiler`
         // emitting the loaded ABC unchanged).
         if unit.bytes.is_none() {

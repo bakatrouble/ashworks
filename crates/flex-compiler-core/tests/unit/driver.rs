@@ -110,7 +110,12 @@ impl SubCompiler for FakeCompiler {
         self.record(stage, &name);
         Ok(())
     }
-    fn generate(&self, _source: &Source, unit: &mut CompilationUnit) -> Result<(), CompileError> {
+    fn generate(
+        &self,
+        _source: &Source,
+        unit: &mut CompilationUnit,
+        _symbols: &mut SymbolTable,
+    ) -> Result<(), CompileError> {
         self.maybe_fail(Stage::Generate, &unit.source_name)?;
         let name = unit.source_name.clone();
         self.record(Stage::Generate, &name);

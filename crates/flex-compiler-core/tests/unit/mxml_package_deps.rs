@@ -55,8 +55,9 @@ fn package_form_view_becomes_a_unit_dependency() {
     };
     let adapter = MxmlAdapter::with_source_path(source_path);
     let mut unit = empty_unit("Main.mxml");
+    let mut symbols = flex_compiler_core::SymbolTable::default();
     adapter
-        .generate(&Source::file(&main, mime::MXML), &mut unit)
+        .generate(&Source::file(&main, mime::MXML), &mut unit, &mut symbols)
         .expect("view document generates");
     assert!(
         unit.dependencies.iter().any(|dep| dep == "fxg.views.x0"),

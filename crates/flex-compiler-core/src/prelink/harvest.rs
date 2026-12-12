@@ -51,6 +51,7 @@ pub(super) fn collected_bundles(units: &[CompilationUnit], config: &PreLinkConfi
 pub(super) fn harvested_metadata(
     swc: &crate::resolve::SwcLibpath,
     units: &[CompilationUnit],
+    extra_roots: &[String],
 ) -> (Vec<String>, Vec<String>) {
     let mut accessibility: std::collections::HashMap<String, String> = HashMap::default();
     let mut bundles: std::collections::HashMap<String, String> = HashMap::default();
@@ -82,6 +83,7 @@ pub(super) fn harvested_metadata(
                 .cloned()
                 .chain(unit.definitions.iter().cloned())
         })
+        .chain(extra_roots.iter().cloned())
         .filter(|name| !name.contains('$'))
         .collect();
     let reachable = super::reach::reachable_with_skins(swc, roots);
@@ -180,6 +182,44 @@ pub(super) fn split_dotted(dotted: &str) -> (String, String) {
         Some((package, class)) => (package.to_string(), class.to_string()),
         None => (String::new(), dotted.to_string()),
     }
+}
+
+/// Reference QNames of a generated `_Styles` body, as extra harvest
+/// roots. Java's inventory at `processResourceBundleNames` time already
+/// includes the compiled `_Styles` unit (`StylesContainer` generates it
+/// during analyze, before `PreLink` runs), so its references pull the
+/// SWC units whose `[ResourceBundle]` histories land in the loader list
+/// (HaloFocusRect → … → UIComponent → skins/core + EffectManager). The
+/// port generates the styles body in the same batch as the loader, so
+/// its references seed the harvest directly. Unparseable bodies (the
+/// hermetic stub always parses) yield no roots.
+pub(super) fn styles_dep_roots(code: &str) -> Vec<String> {
+    let mut roots: Vec<String> = Vec::new();
+    if let Ok(program) = asc_frontend::parser::parse(code) {
+        roots = crate::adapters::asc_dependency_qnames(&program, "_Styles", None)
+            .into_iter()
+            .map(|dep| dep.qname)
+            .collect();
+    }
+    // The resolver harvest drops call-base/member uses
+    // (`mx.skins.halo.HaloFocusRect` as a value, `ObjectUtil.compare(…)`)
+    // that the compiled unit's harvest captures; the generated body's
+    // import list names exactly those classes (the generator emits no
+    // unused imports), so seed them too.
+    for line in code.lines() {
+        let Some(rest) = line.trim().strip_prefix("import ") else {
+            continue;
+        };
+        let qname = rest
+            .trim_end_matches(';')
+            .split_whitespace()
+            .next()
+            .unwrap_or("");
+        if !qname.is_empty() && !roots.iter().any(|root| root == qname) {
+            roots.push(qname.to_string());
+        }
+    }
+    roots
 }
 
 /// `_<Class>_Styles` unit: the generated body (linked SWCs' `defaults.css`
