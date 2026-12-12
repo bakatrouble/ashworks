@@ -38,7 +38,7 @@ use std::collections::{HashMap, HashSet, VecDeque};
 use super::types::LinkUnit;
 use crate::FrameworkScript;
 use crate::framework::is_version_stamp;
-use crate::link_report::hashset_order;
+use crate::link_report::{hashset_order, hashset_order_qname};
 
 /// One emission-order node: a local unit or a framework script.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -75,6 +75,16 @@ fn java_form(id: &str) -> String {
 /// Dedup (canonical strings, first wins) then JDK8 `HashSet` iteration
 /// order.
 fn java_set_order(ids: &[String]) -> Vec<String> {
+    java_order(ids, hashset_order)
+}
+
+/// Category-set iteration (`Set<Name>` in Java — [`crate::qname_hash`]
+/// buckets): the within-category walk feeding the final deps tiebreak.
+fn java_group_order(ids: &[String]) -> Vec<String> {
+    java_order(ids, hashset_order_qname)
+}
+
+fn java_order(ids: &[String], walk: fn(Vec<String>, usize) -> Vec<String>) -> Vec<String> {
     let mut seen: HashSet<String> = HashSet::new();
     let mut uniq: Vec<String> = Vec::with_capacity(ids.len());
     for id in ids {
@@ -84,7 +94,7 @@ fn java_set_order(ids: &[String]) -> Vec<String> {
         }
     }
     let n = uniq.len();
-    hashset_order(uniq, n)
+    walk(uniq, n)
 }
 
 struct Graph {
@@ -147,7 +157,7 @@ impl Graph {
                     grouped[group].push(r.clone());
                 }
                 for group in grouped {
-                    dep.extend(java_set_order(&group));
+                    dep.extend(java_group_order(&group));
                 }
                 dep.extend(unit.extra_classes.iter().cloned());
             }

@@ -186,7 +186,7 @@ fn include_origin<'a>(
 /// merge [`flex_as3::dependencies::program_dependencies`] (the declarative
 /// `i`/`s` half over the lowered skeleton); both use the same `i`/`n`/`s`/`e`
 /// codes.
-fn asc_dependency_qnames(
+pub(crate) fn asc_dependency_qnames(
     program: &asc_frontend::ast::Program,
     source_name: &str,
     catalog: Option<&dyn asc_frontend::semantics::DefinitionCatalog>,

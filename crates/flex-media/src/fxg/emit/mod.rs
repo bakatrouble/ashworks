@@ -24,7 +24,13 @@ pub(crate) use transform::Transform;
 pub struct FxgPlacement {
     pub depth: u16,
     pub matrix: swf::Matrix,
+    /// Alpha-only placement tint (`alpha < 1.0`); superseded by
+    /// `color_transform` when the node carries a full transform.
     pub alpha: Option<f32>,
+    /// Full placement color transform from a leaf's `<colorTransform>`
+    /// child or `alpha` attribute (Java `GraphicContext.colorTransform`
+    /// for the node). `None` falls back to the alpha-only tint.
+    pub color_transform: Option<swf::ColorTransform>,
     pub target: FxgTarget,
 }
 

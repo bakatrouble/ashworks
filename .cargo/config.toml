@@ -1,0 +1,5 @@
+# Link with mold via a clang front-end (mold alone rejects gcc-driver args
+# such as -m64 that rustc passes; clang accepts them and forwards to mold).
+[target.x86_64-unknown-linux-gnu]
+linker = "clang"
+rustflags = ["-C", "link-arg=-fuse-ld=mold"]

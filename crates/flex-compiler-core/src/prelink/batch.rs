@@ -3,7 +3,7 @@
 use super::DependencyPreLink;
 use super::harvest::{
     collected_bundles, collected_fonts, harvested_metadata, loader_mixins, parse_watcher_chains,
-    push_styles_unit, push_watcher_unit, split_dotted,
+    push_styles_unit, push_watcher_unit, split_dotted, styles_dep_roots,
 };
 use crate::generated::{
     self, FlexInitData, LoaderData, LoaderKind, PreLinkConfig, ResourceModuleData,
@@ -127,8 +127,7 @@ pub(super) fn find_main(
     if let Some(role) = first_component {
         return Some(role);
     }
-    // Pass 2: AS roots (an `.as` root is always the target — staged extras
-    // are MXML/CSS only — so it outranks a staged theme stylesheet).
+    // Pass 2: AS roots (an `.as` root is always the target).
     for source in &candidates {
         if crate::resolve::mime_for_path(std::path::Path::new(&source.name))
             == Some(crate::mime::AS)
@@ -151,8 +150,6 @@ pub(super) fn find_main(
 
 impl DependencyPreLink {
     /// The `(link-name, code, save-generated-rename?)` batch for a role.
-    /// Pure: reads `config` + finished units only, so emitting never
-    /// disturbs the driver loop.
     pub(super) fn generated_batch(
         &self,
         role: &MainRole,
@@ -164,9 +161,20 @@ impl DependencyPreLink {
                 owned_config.fonts.push(font);
             }
         }
+        // Seed harvest roots with the compiled-`_Styles` references (`styles_dep_roots`).
+        let styles_body = match role {
+            MainRole::MxmlApp { class, .. } | MainRole::MxmlModule { class, .. } => {
+                self.styles_text(class, units)
+            }
+            MainRole::Css { stem } => self.styles_text(stem, units),
+            MainRole::MxmlComponent { .. } | MainRole::As => None,
+        };
+        let styles_roots = styles_body
+            .as_ref()
+            .map_or_else(Vec::new, |body| styles_dep_roots(&body.code));
         let mut bundle_names = collected_bundles(units, &owned_config);
         if let Some(swc) = &self.swc {
-            let (accessibility, harvested_bundles) = harvested_metadata(swc, units);
+            let (accessibility, harvested_bundles) = harvested_metadata(swc, units, &styles_roots);
             if !accessibility.is_empty() {
                 owned_config.accessibility = accessibility;
             }
@@ -195,7 +203,7 @@ impl DependencyPreLink {
                 watcher_chains.as_ref(),
                 "mx.managers.SystemManager",
                 LoaderKind::SystemManager,
-                self.styles_text(class, units),
+                styles_body,
                 &mut batch,
             ),
             MainRole::MxmlModule {
@@ -212,7 +220,7 @@ impl DependencyPreLink {
                 watcher_chains.as_ref(),
                 "mx.core.FlexModuleFactory",
                 LoaderKind::ModuleFactory,
-                self.styles_text(class, units),
+                styles_body,
                 &mut batch,
             ),
             MainRole::MxmlComponent {
@@ -229,13 +237,9 @@ impl DependencyPreLink {
                 watcher_chains.as_ref(),
                 &mut batch,
             ),
-            MainRole::Css { stem } => css_batch(
-                config,
-                &bundle_names,
-                stem,
-                self.styles_text(stem, units),
-                &mut batch,
-            ),
+            MainRole::Css { stem } => {
+                css_batch(config, &bundle_names, stem, styles_body, &mut batch);
+            }
             MainRole::As => {}
         }
         if !config.include_resource_bundles.is_empty() {
@@ -274,8 +278,7 @@ fn mxml_batch(
     let styles = generated::styles_class(class);
     push_styles_unit(config, styles_text, class, batch);
     let flex_init = generated::flex_init_class(class);
-    // Empty config lists fall back to the SDK's application defaults (the
-    // driver does not collect per-app effect/alias/style inputs yet).
+    // Empty config lists fall back to the SDK's application defaults.
     let or_default = |given: &[(String, String)], default: &[(&str, &str)]| {
         if given.is_empty() {
             default

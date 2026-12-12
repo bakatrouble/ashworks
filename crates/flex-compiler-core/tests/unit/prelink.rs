@@ -55,7 +55,12 @@ impl SubCompiler for DepCompiler {
     ) -> Result<(), CompileError> {
         Ok(())
     }
-    fn generate(&self, _source: &Source, unit: &mut CompilationUnit) -> Result<(), CompileError> {
+    fn generate(
+        &self,
+        _source: &Source,
+        unit: &mut CompilationUnit,
+        _symbols: &mut SymbolTable,
+    ) -> Result<(), CompileError> {
         unit.bytes = Some(vec![1]);
         Ok(())
     }

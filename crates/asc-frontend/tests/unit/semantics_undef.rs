@@ -176,3 +176,57 @@ fn unknown_type_open_world_warns_closed_world_errors() {
         errors[0].message
     );
 }
+
+#[test]
+fn wildcard_imported_type_resolves_via_catalog() {
+    /// Driver-like catalog (staged sibling kept as `pkg.Name`).
+    struct PkgCatalog(HashSet<String>);
+    impl DefinitionCatalog for PkgCatalog {
+        fn has_definition(&self, qname: &str) -> bool {
+            self.0.contains(qname)
+        }
+        fn has_package(&self, package: &str) -> bool {
+            let prefix = format!("{package}.");
+            self.0.iter().any(|q| q.starts_with(&prefix))
+        }
+    }
+    fn resolve_with(src: &str, catalog: &PkgCatalog) -> Resolution {
+        let program = parse(src).expect("fixture parses");
+        let mut resolver = Resolver::new();
+        resolver.add_source("Main.as", &program);
+        resolver.finish_with_catalog(Some(catalog), None)
+    }
+    let src = r"
+        package {
+            import helpers.*;
+            public class T {
+                public function run():void {
+                    var u:Util = new Util();
+                }
+            }
+        }
+    ";
+    // Closed world, sibling not staged: the wildcard type errors.
+    let missing = resolve_with(src, &PkgCatalog(HashSet::new()));
+    let errors: Vec<_> = missing.errors().collect();
+    assert!(
+        errors.iter().any(|d| d
+            .message
+            .starts_with("Type was not found or was not a compile-time constant: Util.")),
+        "errors: {errors:?}"
+    );
+    // Sibling staged in the catalog: type and `new` resolve silently.
+    let mut staged = HashSet::new();
+    staged.insert("helpers.Util".to_string());
+    let joined = resolve_with(src, &PkgCatalog(staged));
+    assert!(
+        joined.errors().next().is_none(),
+        "errors: {:?}",
+        joined.errors().collect::<Vec<_>>()
+    );
+    assert!(
+        joined.warnings().next().is_none(),
+        "warnings: {:?}",
+        joined.warnings().collect::<Vec<_>>()
+    );
+}

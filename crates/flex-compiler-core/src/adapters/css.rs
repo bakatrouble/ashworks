@@ -43,11 +43,8 @@ pub const STANDARD_EXTERNS: [&str; 23] = [
 /// `CssCompiler` codegen path (slot [`CompilerSlot::Css`]).
 ///
 /// `parse1` runs the real `flex-css` parser and records `ClassReference`
-/// imports as dependencies. Reference-fidelity CSS diagnostics (Batik SAC
-/// errors, unknown at-rules, bad values, `@font-face` source failures)
-/// abort the compile here with pre-rendered blocks; warnings ride
-/// `unit.diagnostics` to stderr. `generate` runs the real hand-rolled
-/// `StyleModule.vm` emitter.
+/// imports as dependencies. Reference-fidelity CSS diagnostics abort the
+/// compile here; warnings ride `unit.diagnostics` to stderr.
 #[derive(Debug, Default)]
 pub struct CssAdapter {
     /// `-keep-generated-actionscript` config; `None` writes nothing.
@@ -172,7 +169,12 @@ impl SubCompiler for CssAdapter {
         Ok(())
     }
 
-    fn generate(&self, source: &Source, unit: &mut CompilationUnit) -> Result<(), CompileError> {
+    fn generate(
+        &self,
+        source: &Source,
+        unit: &mut CompilationUnit,
+        _symbols: &mut crate::SymbolTable,
+    ) -> Result<(), CompileError> {
         let text = source
             .load_text()
             .map_err(|message| fail(source, Stage::Generate, message))?;

@@ -34,6 +34,36 @@ fn rect_shape_is_origin_based_and_placement_carries_position() {
 }
 
 #[test]
+fn leaf_color_transform_child_rides_the_placement() {
+    // `cm-v-fxg-16` first leaf: explicit ColorTransform (redMultiplier
+    // 0.5, redOffset 10, rest defaults). Reference placement CXForm:
+    // mult [128, 256, 256, 256], add [10, 0, 0, 0] (RGBA order in SWF).
+    let text = "<Graphic xmlns=\"http://ns.adobe.com/fxg/2008\" version=\"2.0\" viewWidth=\"100\" viewHeight=\"100\"><Rect x=\"80\" y=\"10\" width=\"40\" height=\"40\"><fill><SolidColor color=\"#00FF00\"/></fill><colorTransform><ColorTransform redMultiplier=\"0.5\" redOffset=\"10\"/></colorTransform></Rect></Graphic>";
+    let swf = fxg_to_swf(text.as_bytes(), 1).expect("emit colorTransform view");
+    let place = &swf.main.placements[0];
+    let cx = place.color_transform.expect("explicit transform");
+    assert_eq!(cx.r_multiply.get(), 128);
+    assert_eq!(cx.g_multiply.get(), 256);
+    assert_eq!(cx.b_multiply.get(), 256);
+    assert_eq!(cx.a_multiply.get(), 256);
+    assert_eq!((cx.r_add, cx.g_add, cx.b_add, cx.a_add), (10, 0, 0, 0));
+    assert_eq!(place.alpha, None);
+}
+
+#[test]
+fn leaf_alpha_attribute_becomes_alpha_multiplier() {
+    // `cm-v-fxg-16` second leaf (`alpha="0.5"`): reference placement
+    // CXForm mult [256, 256, 256, 128], no adds.
+    let text = "<Graphic xmlns=\"http://ns.adobe.com/fxg/2008\" version=\"2.0\" viewWidth=\"100\" viewHeight=\"100\"><Rect x=\"10\" y=\"70\" width=\"20\" height=\"20\" alpha=\"0.5\"><fill><SolidColor color=\"#00FFFF\"/></fill></Rect></Graphic>";
+    let swf = fxg_to_swf(text.as_bytes(), 1).expect("emit alpha view");
+    let place = &swf.main.placements[0];
+    let cx = place.color_transform.expect("leaf alpha transform");
+    assert_eq!(cx.a_multiply.get(), 128);
+    assert_eq!(cx.r_multiply.get(), 256);
+    assert_eq!((cx.r_add, cx.g_add, cx.b_add, cx.a_add), (0, 0, 0, 0));
+}
+
+#[test]
 fn bitmap_fill_leaf_gates_without_failing_the_view() {
     // `cm-v-fxg-10`: a `BitmapFill` leaf must not abort the whole asset (the
     // reference compiles it). The leaf is gated; sibling art still emits.
