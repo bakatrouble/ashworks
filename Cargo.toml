@@ -15,6 +15,7 @@ members = [
     "crates/flex-oem",
     "crates/flex-swc",
     "crates/flex-swf",
+    "crates/flex-xfl",
     "crates/compc-cli",
     "crates/golden-harness",
     "crates/mxmlc-cli",
@@ -41,6 +42,7 @@ cssparser-0-37 = { package = "cssparser", version = "0.37" }
 proptest = "1.12"
 quick-xml = "0.42"
 rayon = "1.12"
+roxmltree = "0.21"
 serde = "1.0.230"
 sha2 = "0.11"
 swf = "0.5"
