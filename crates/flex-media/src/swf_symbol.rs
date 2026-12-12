@@ -246,7 +246,7 @@ fn remap_sprite<'a>(
                     version: place.version,
                     action,
                     depth: place.depth,
-                    matrix: place.matrix.map(java_place_matrix),
+                    matrix: place.matrix,
                     color_transform: place.color_transform,
                     ratio: place.ratio,
                     name: place.name,
@@ -285,6 +285,14 @@ fn remap_sprite<'a>(
 /// at 1, while ruffle's writer elides identity scale and zero
 /// translate. Nudge by one ulp / one twip so encoded sizes match the
 /// reference (same trick as `svg::emit::usvg_to_swf_matrix`).
+///
+/// Measurement only: the nudged values differ from the reference
+/// (a = 1.0 exactly, tx = 0, presence flags set), so production
+/// remapping must not apply this — it broke normalized sprite
+/// payload parity in the css/spark cases. The faithful fix is a
+/// writer seam that preserves hasScale/nTranslateBits presence
+/// (ruffle infers both from values); until then this serves the
+/// flex-linker test helper's symmetric size comparison.
 #[must_use]
 pub fn java_place_matrix(mut m: swf::Matrix) -> swf::Matrix {
     if m.a == swf::Fixed16::ONE && m.d == swf::Fixed16::ONE {
