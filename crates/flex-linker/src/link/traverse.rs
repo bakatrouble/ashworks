@@ -17,8 +17,15 @@
 //! dependency). This module reproduces the walker over the unified
 //! local+framework graph; `pi`/`di` iteration uses the JDK8
 //! `HashSet<String>` bucket walk ([`crate::hashset_order`]) with the
-//! port's recorded edge order as the within-bucket tiebreak (the
-//! reference inserts from ASC set iteration, unobservable here).
+//! `CULinkable` category insertion sequence as the within-bucket
+//! tiebreak (see below).
+//!
+//! Insertion order into each category set is the port's recorded
+//! harvest order per category (`CULinkable` inserts expressions, then
+//! namespaces, then types, then extra classes); a name carries a
+//! single recorded kind (first classified harvest) where Java keeps
+//! independent per-category sets, and unclassified deps trail in the
+//! final group.
 //!
 //! Tolerances vs Java: a prerequisite cycle (Java throws
 //! `CircularReferenceException`) is skipped rather than fatal, and
@@ -116,11 +123,33 @@ impl Graph {
             let own: HashSet<String> = unit.definitions.iter().map(|d| dotted(d)).collect();
             let mut dep: Vec<String> = Vec::new();
             if !skipped {
-                for r in &unit.references {
-                    if !pre_keys.contains(&dotted(r)) && !own.contains(&dotted(r)) {
-                        dep.push(r.clone());
+                // `CULinkable` insertion sequence for a compiled unit:
+                // expressions, namespaces, types category sets (each in
+                // its own `HashSet` iteration order), then unclassified
+                // deps, then extra classes — the within-bucket tiebreak
+                // of the final deps walk below (mirrors the framework
+                // `deps_insertion` reconstruction). Inheritance-kind
+                // names feed `pres`, never the deps set.
+                let mut grouped: [Vec<String>; 4] =
+                    [Vec::new(), Vec::new(), Vec::new(), Vec::new()];
+                for (index, r) in unit.references.iter().enumerate() {
+                    if pre_keys.contains(&dotted(r)) || own.contains(&dotted(r)) {
+                        continue;
                     }
+                    let kind = unit.dep_kinds.get(index).map_or("", String::as_str);
+                    let group = match kind {
+                        "e" => 0,
+                        "n" => 1,
+                        "s" => 2,
+                        "i" => continue,
+                        _ => 3,
+                    };
+                    grouped[group].push(r.clone());
                 }
+                for group in grouped {
+                    dep.extend(java_set_order(&group));
+                }
+                dep.extend(unit.extra_classes.iter().cloned());
             }
             pres.push(java_set_order(&pre));
             deps.push(java_set_order(&dep));

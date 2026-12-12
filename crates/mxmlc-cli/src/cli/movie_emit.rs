@@ -17,9 +17,7 @@ use crate::movie;
 
 /// Link units from the driven input: driver units become linker units
 /// (root = the target's own source). Compiled-unit ABCs are the driver's
-/// real `generate`-phase bytes (`CompilationUnit::bytes`); units without
-/// bytes (should not happen — `generate` errors first) fall back to the
-/// minimal stub so one bad unit cannot break the link.
+/// real `generate`-phase bytes; units without bytes fall back to the stub.
 pub(crate) fn link_units(
     driven: &Driven,
     target: &str,
@@ -41,6 +39,7 @@ pub(crate) fn link_units(
                 definitions: unit.definitions.clone(),
                 inherits: Vec::new(),
                 references: unit.dependencies.clone(),
+                dep_kinds: unit.dependency_kinds.clone(),
                 abc: unit
                     .bytes
                     .clone()

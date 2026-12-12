@@ -332,10 +332,9 @@ impl SubCompiler for MxmlAdapter {
         // Per-use refresh over the generated AS3 (component refs plus the
         // embedded script bodies): drops stale wildcard specs, keeps the
         // existing explicit hints, adds exactly the referenced QNames.
-        unit.dependencies
-            .retain(|dep| !crate::resolve::is_wildcard_spec(dep));
+        unit.retain_dependencies(|dep| !crate::resolve::is_wildcard_spec(dep));
         for dep in asc_dependency_qnames(&program, &source.name, None) {
-            unit.add_dependency(dep);
+            unit.add_dependency_kinded(dep.qname, dep.kind.code());
         }
         finish_generate_with(
             source,

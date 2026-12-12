@@ -136,6 +136,7 @@ fn framework_scripts_emit_real_abcs_prereq_first() {
         definitions: vec![VERSION_STAMP_DEF.to_string()],
         inherits: Vec::new(),
         references: Vec::new(),
+        dep_kinds: Vec::new(),
         abc: b"framework_version=4.16.1".to_vec(),
         is_root: false,
         embeds: Vec::new(),
