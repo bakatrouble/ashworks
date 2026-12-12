@@ -302,14 +302,7 @@ impl SubCompiler for MxmlAdapter {
             // extra classes below so reachability keeps the unit.
             unit.add_dependency(crate::generated::watcher_setup_class(&package, &class));
         }
-        if let Some(chains) = &generated.watcher_chains {
-            let encoded = chains
-                .iter()
-                .map(|chain| chain.join("."))
-                .collect::<Vec<_>>()
-                .join("|");
-            unit.context.set("mxml.watcher_chains", encoded);
-        }
+        record_generated_context(unit, &generated);
         unit.generated_text = Some(generated.code.clone());
         unit.record_frame_metadata(&generated.code);
         // Application roots (their generated `[Frame(extraClass=_X_FlexInit)]`
@@ -362,5 +355,27 @@ impl SubCompiler for MxmlAdapter {
             ));
         }
         Ok(())
+    }
+}
+
+/// Record the watcher-chain and font context the PreLink batch reads
+/// back for the generated watcher/loader units.
+fn record_generated_context(unit: &mut CompilationUnit, generated: &flex_mxml::r#gen::Generated) {
+    if let Some(chains) = &generated.watcher_chains {
+        let encoded = chains
+            .iter()
+            .map(|(bid, chain)| format!("{bid}#{}", chain.join(".")))
+            .collect::<Vec<_>>()
+            .join("|");
+        unit.context.set("mxml.watcher_chains", encoded);
+    }
+    if !generated.fonts.is_empty() {
+        let encoded = generated
+            .fonts
+            .iter()
+            .map(|f| format!("{}\t{}\t{}", f.family, f.bold, f.italic))
+            .collect::<Vec<_>>()
+            .join(";");
+        unit.context.set("mxml.fonts", encoded);
     }
 }

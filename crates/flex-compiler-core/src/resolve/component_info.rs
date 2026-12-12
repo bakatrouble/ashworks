@@ -80,12 +80,18 @@ fn merge_stored(info: &mut ComponentInfo, stored: &StoredClass) {
                     writable: member.writable,
                     percent_proxy: member.percent_proxy,
                     bindable: member.bindable,
+                    bindable_events: member.bindable_events.clone(),
                 });
             }
             std::collections::hash_map::Entry::Occupied(mut slot) => {
                 let existing = slot.get_mut();
                 existing.percent_proxy |= member.percent_proxy;
                 existing.bindable |= member.bindable;
+                for event in &member.bindable_events {
+                    if !existing.bindable_events.contains(event) {
+                        existing.bindable_events.push(event.clone());
+                    }
+                }
             }
         }
     }
@@ -125,4 +131,54 @@ fn merge_stored(info: &mut ComponentInfo, stored: &StoredClass) {
     if stored.meta.bindable {
         info.class_bindable = true;
     }
+}
+
+/// `[Bindable]` change events of one trait, deduplicated in encounter
+/// order (Java `addBindables`/`getEventName`: `event=` attr or single
+/// positional param, else the `propertyChange` default; `style=true`
+/// entries contribute none).
+pub(super) fn bindable_events_of(
+    pool: &super::abc_parse::Pool,
+    abc: &swf::avm2::types::AbcFile,
+    trait_ref: &swf::avm2::types::Trait,
+) -> Vec<(String, bool)> {
+    use super::abc_parse::pool_str;
+    let mut events: Vec<(String, bool)> = Vec::new();
+    for index in &trait_ref.metadata {
+        let Some(entry) = abc.metadata.get(index.0 as usize) else {
+            continue;
+        };
+        if pool_str(pool, entry.name).as_deref() != Some("Bindable") {
+            continue;
+        }
+        let item = |key: &str| {
+            entry.items.iter().find_map(|item| {
+                (pool_str(pool, item.key).as_deref() == Some(key))
+                    .then(|| pool_str(pool, item.value))
+                    .flatten()
+            })
+        };
+        if item("style").as_deref() == Some("true") {
+            continue;
+        }
+        let event = if let Some(name) = item("event") {
+            Some(name)
+        } else {
+            let positional: Vec<String> = entry
+                .items
+                .iter()
+                .filter(|item| pool_str(pool, item.key).is_none_or(|key| key.is_empty()))
+                .filter_map(|item| pool_str(pool, item.value))
+                .collect();
+            match positional.as_slice() {
+                [only] if only != "Bindable" => Some(only.clone()),
+                _ => None,
+            }
+        };
+        let event = event.unwrap_or_else(|| "propertyChange".to_string());
+        if !events.contains(&(event.clone(), true)) {
+            events.push((event, true));
+        }
+    }
+    events
 }

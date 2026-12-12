@@ -85,6 +85,7 @@ impl Codegen<'_> {
             code,
             line_map,
             watcher_chains,
+            fonts: self.collected_fonts(),
         })
     }
 
