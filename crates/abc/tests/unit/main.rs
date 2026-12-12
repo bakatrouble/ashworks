@@ -21,5 +21,6 @@ mod merge_support;
 mod operands;
 mod optimizer;
 mod reader;
+mod structured;
 mod stub;
 mod verify;

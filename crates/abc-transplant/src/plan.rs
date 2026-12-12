@@ -222,15 +222,12 @@ fn serialize_modified(
     let built: Vec<Result<(usize, Vec<u8>), PlanError>> = jobs
         .into_par_iter()
         .map(|(idx, flags, name, abc)| {
-            let mut new_abc = Vec::new();
-            swf::avm2::write::Writer::new(&mut new_abc)
-                .write(abc)
-                .map_err(|e| {
-                    PlanError::Other(format!(
-                        "serialize ABC {:?}: {e}",
-                        String::from_utf8_lossy(&name)
-                    ))
-                })?;
+            let new_abc = crate::doabc::encode_abc(&abc).map_err(|e| {
+                PlanError::Other(format!(
+                    "serialize ABC {:?}: {e}",
+                    String::from_utf8_lossy(&name)
+                ))
+            })?;
             Ok((idx, join_doabc2(flags, &name, &new_abc)))
         })
         .collect();
