@@ -13,10 +13,14 @@ use super::ir::StyleDefIr;
 /// `setLocalStyle` path or legacy merged path), `Font.registerFont` tail and
 /// the fixed `unload*` scaffolding.
 #[must_use]
-pub fn emit_style_module(sheet: &StyleSheet, opts: &CodegenOptions) -> EmitOutput {
+pub fn emit_style_module(
+    sheet: &StyleSheet,
+    opts: &CodegenOptions,
+    resolved_dir: Option<&str>,
+) -> EmitOutput {
     let defs = build_style_defs(sheet, opts.advanced);
     let imports = collect_imports(&defs);
-    let mut embeds = collect_embeds(&defs);
+    let mut embeds = collect_embeds(&defs, resolved_dir);
     let font_embeds = font_face_embeds(sheet);
     embeds.extend(font_embeds.clone());
 
