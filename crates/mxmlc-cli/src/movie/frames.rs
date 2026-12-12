@@ -7,7 +7,8 @@ use std::collections::HashSet;
 
 use crate::staging::FrameEntry;
 
-use super::frame_abcs::{FrameAbcs, frame_abcs, merge_extra_frames, unit_abc_name};
+use super::frame_abcs::{FrameAbcs, frame_abcs, merge_extra_frames};
+use super::frame_claims::{claim_frame_scripts, collect_app_refs, emit_node_ref, frame_seeds};
 
 /// Hard errors first (mirrors `link_with_framework`): a compiled unit
 /// redefining a linked framework def, then the `FlexMovie` unresolved loop.
@@ -58,85 +59,6 @@ pub(crate) fn check_link_inputs(
 /// their frames (reference `configFrameInfoList` export). Unit-defined
 /// classes always stay on frame 1. Returns the app-frame bytes plus one
 /// entry per extra frame (`None` = nothing new, no `DoABC`).
-/// Script indices claimed by each extra frame, seeded with prior claims.
-fn claim_frame_scripts(
-    framework: &[flex_linker::FrameworkScript],
-    extra_frames: &[FrameEntry],
-    mut claimed_set: HashSet<usize>,
-) -> (Vec<Vec<usize>>, HashSet<usize>) {
-    let mut claimed: Vec<Vec<usize>> = vec![Vec::new(); extra_frames.len()];
-    for (index, frame) in extra_frames.iter().enumerate() {
-        for class in &frame.classes {
-            let dotted = class.replace(':', ".");
-            for (script_index, script) in framework.iter().enumerate() {
-                if claimed_set.contains(&script_index) {
-                    continue;
-                }
-                if script.defs.iter().any(|def| def == class || def == &dotted) {
-                    claimed[index].push(script_index);
-                    claimed_set.insert(script_index);
-                    break;
-                }
-            }
-        }
-    }
-    (claimed, claimed_set)
-}
-
-/// App-frame ABC refs in export order: reachable root units first, then
-/// the rest, then unclaimed framework scripts (reference
-/// `DependencyWalker.traverse` visit order).
-fn collect_app_refs<'a>(
-    units: &'a [flex_linker::LinkUnit],
-    framework: &'a [flex_linker::FrameworkScript],
-    reachable: &HashSet<String>,
-    claimed_set: &HashSet<usize>,
-    unit_stub: &'a [u8],
-    skip_unit_names: &HashSet<String>,
-) -> Vec<(String, &'a [u8])> {
-    let mut app_refs: Vec<(String, &[u8])> = Vec::new();
-    let mut roots_first: Vec<&flex_linker::LinkUnit> = Vec::new();
-    let mut rest: Vec<&flex_linker::LinkUnit> = Vec::new();
-    for unit in units {
-        if unit.is_root {
-            roots_first.push(unit);
-        } else {
-            rest.push(unit);
-        }
-    }
-    for unit in roots_first.into_iter().chain(rest) {
-        if unit.name.starts_with("internal:") {
-            continue;
-        }
-        // Loader-frame units (generated loader, bundles) export on
-        // frame 1, not the app frame.
-        if skip_unit_names.contains(&unit.name) {
-            continue;
-        }
-        if flex_linker::is_version_stamp(&unit.name, &unit.definitions) {
-            continue;
-        }
-        // Unreachable units (theme style modules, unused bundles) never
-        // export — reference `DependencyWalker.traverse` only visits the
-        // frame classes' closure.
-        if !reachable.contains(&unit.name) {
-            continue;
-        }
-        let bytes = if unit.abc.is_empty() {
-            unit_stub
-        } else {
-            unit.abc.as_slice()
-        };
-        app_refs.push((unit_abc_name(unit), bytes));
-    }
-    for (index, script) in framework.iter().enumerate() {
-        if !claimed_set.contains(&index) {
-            app_refs.push((script.script_name.clone(), script.abc.as_slice()));
-        }
-    }
-    app_refs
-}
-
 /// `(loader-frame ABCs, app-frame ABCs, extra-frame ABCs)` from
 /// [`merge_frame_abcs`].
 type FrameMerge = (Option<FrameAbcs>, FrameAbcs, Vec<Option<FrameAbcs>>);
@@ -162,8 +84,10 @@ pub(crate) fn merge_frame_abcs(
     // script strips all metadata, like the reference).
     let keep_metadata = flex_linker::movie_keep_metadata(user_keep_metadata, framework);
     // Frame export order (reference `DependencyWalker.traverse` visit
-    // order): main unit first, then reachable units in driver order,
-    // then unclaimed framework scripts in closure order.
+    // order, `flex_linker::emission_order`): loader frame seeded from
+    // the loader class, app frame from root defs + extra classes,
+    // sharing visited state. Unreached nodes keep the previous driver
+    // order as a tail-append, so the emitted inventory never shrinks.
     let (loader_scripts, loader_units) = match loader_class {
         Some(loader) => flex_linker::loader_frame_claims(units, framework, loader),
         None => (Vec::new(), Vec::new()),
@@ -175,32 +99,62 @@ pub(crate) fn merge_frame_abcs(
         .collect();
     let (claimed, claimed_set) = claim_frame_scripts(framework, extra_frames, loader_set);
     let unit_stub = flex_linker::minimal_abc_bytes();
-    let app_refs = collect_app_refs(
+    let node_ref = |node: flex_linker::EmitNode| emit_node_ref(units, framework, &unit_stub, node);
+    let (loader_seeds, app_seeds) = frame_seeds(
         units,
         framework,
-        reachable,
-        &claimed_set,
-        &unit_stub,
-        &skip_names,
+        loader_class,
+        &loader_scripts,
+        &loader_units,
     );
+    let (loader_order, app_order) =
+        flex_linker::emission_order(units, framework, &loader_seeds, &app_seeds);
+    let mut emitted: HashSet<flex_linker::EmitNode> = HashSet::new();
+    let mut app_refs: Vec<(String, &[u8])> = Vec::new();
+    for node in &app_order {
+        let keep = match node {
+            flex_linker::EmitNode::Unit(index) => {
+                reachable.contains(&units[*index].name) && !skip_names.contains(&units[*index].name)
+            }
+            flex_linker::EmitNode::Framework(index) => !claimed_set.contains(index),
+        };
+        if keep && emitted.insert(*node) {
+            app_refs.push(node_ref(*node));
+        }
+    }
+    for node in collect_app_refs(units, framework, reachable, &claimed_set, &skip_names) {
+        if emitted.insert(node) {
+            app_refs.push(node_ref(node));
+        }
+    }
     let frame_base = if loader_class.is_some() { 3 } else { 2 };
     let extra_out = merge_extra_frames(framework, &claimed, debug, frame_base, &keep_metadata);
     let loader_out = loader_class.map(|_| {
+        let loader_unit_set: HashSet<usize> = loader_units.iter().copied().collect();
+        let loader_script_set: HashSet<usize> = loader_scripts.iter().copied().collect();
         let mut refs: Vec<(String, &[u8])> = Vec::new();
-        for &index in &loader_units {
-            let bytes = if units[index].abc.is_empty() {
-                unit_stub.as_slice()
-            } else {
-                units[index].abc.as_slice()
+        let mut emitted_loader: HashSet<flex_linker::EmitNode> = HashSet::new();
+        for node in &loader_order {
+            let keep = match node {
+                flex_linker::EmitNode::Unit(index) => loader_unit_set.contains(index),
+                flex_linker::EmitNode::Framework(index) => loader_script_set.contains(index),
             };
-            refs.push((unit_abc_name(&units[index]), bytes));
+            if keep && emitted_loader.insert(*node) {
+                refs.push(node_ref(*node));
+            }
         }
-        refs.extend(loader_scripts.iter().map(|&index| {
-            (
-                framework[index].script_name.clone(),
-                framework[index].abc.as_slice(),
-            )
-        }));
+        for &index in &loader_units {
+            let node = flex_linker::EmitNode::Unit(index);
+            if emitted_loader.insert(node) {
+                refs.push(node_ref(node));
+            }
+        }
+        for &index in &loader_scripts {
+            let node = flex_linker::EmitNode::Framework(index);
+            if emitted_loader.insert(node) {
+                refs.push(node_ref(node));
+            }
+        }
         let mut out = frame_abcs(refs, debug, "frame1", &keep_metadata);
         if let Some(rsl) = rsl_abc {
             out.data = flex_linker::append_pool_strings(&out.data, rsl);

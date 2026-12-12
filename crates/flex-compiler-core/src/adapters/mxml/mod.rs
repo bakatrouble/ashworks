@@ -315,13 +315,18 @@ impl SubCompiler for MxmlAdapter {
         // Application roots (their generated `[Frame(extraClass=_X_FlexInit)]`
         // marks them) reference their `_X_Styles` class from the document,
         // and the frame edge to their `_X_FlexInit` class (reference
-        // `Main.mxml` dep edge).
+        // `Main.mxml` dep edge). The styles class is also a frame seed
+        // (`StylesContainer` adds it to the unit's `extraClasses`, next to
+        // the `[Frame]` FlexInit entry `record_frame_metadata` recorded),
+        // so the frame traverse visits it right after the main def
+        // instead of behind the main unit's whole dependency queue.
         let (_, root_class) = self.derive(&source.name);
         if generated
             .code
             .contains(&format!("[Frame(extraClass=\"_{root_class}_FlexInit\")]"))
         {
             unit.add_dependency(crate::generated::styles_class(&root_class));
+            unit.add_extra_class(crate::generated::styles_class(&root_class));
             unit.add_dependency(crate::generated::flex_init_class(&root_class));
         }
         // Per-use refresh over the generated AS3 (component refs plus the

@@ -25,12 +25,11 @@ pub(crate) fn link_units(
     target: &str,
     mime: &str,
 ) -> Result<Vec<flex_linker::LinkUnit>, String> {
-    // Compiled-unit ABC payloads are the driver's real output (the `abc`
-    // encoder plugs into `generate` and the bytes flow here); framework
-    // classes link their real `library.swf` ABCs (dependency closure over
-    // the SWC context, prereq-ordered like the `SimpleMovie`/`FlexMovie`
-    // frame export), merged per frame like `PostLink` (see the `movie`
-    // module).
+    // Compiled-unit ABC payloads are the driver's real `generate` output;
+    // framework classes link their real `library.swf` ABCs (dependency
+    // closure over the SWC context, prereq-ordered like the
+    // `SimpleMovie`/`FlexMovie` frame export), merged per frame like
+    // `PostLink` (see the `movie` module).
     let root_name = flex_compiler_core::Source::file(target, mime).name;
     driven
         .link_input
@@ -48,6 +47,7 @@ pub(crate) fn link_units(
                     .unwrap_or_else(flex_linker::minimal_abc_bytes),
                 is_root: unit.source_name == root_name,
                 embeds: unit_embeds(unit)?,
+                extra_classes: unit.extra_classes.clone(),
             })
         })
         .collect()

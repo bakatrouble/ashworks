@@ -77,6 +77,11 @@ pub struct LinkUnit {
     /// transcoded and bound to their class names with the asset block. Empty
     /// for units that carry no assets.
     pub embeds: Vec<EmbedAsset>,
+    /// Frame seed classes (`CompilationUnit.extraClasses`): generated
+    /// classes the unit announces for its frame (e.g. MXML `_FlexInit` /
+    /// `_Styles`), seeded into the frame traverse right after the main
+    /// def + resource bundles. Empty for ordinary units.
+    pub extra_classes: Vec<String>,
 }
 
 impl LinkUnit {
@@ -93,6 +98,7 @@ impl LinkUnit {
             abc,
             is_root,
             embeds: Vec::new(),
+            extra_classes: Vec::new(),
         }
     }
 }
