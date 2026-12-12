@@ -4,12 +4,14 @@
     clippy::cast_sign_loss,
     reason = "XFL px/twips conversions round before casting; canvas-bounded values"
 )]
-//! XFL symbol-instance lowering (phase-1 slices B/C): library symbols
-//! -> `DefineSprite`s (buttons -> `DefineButton2` in `xfl_button`),
-//! static frame spans -> placement transitions, shape-record dedup
-//! across symbols. Gated (`None`): tweened/scripted frames, mask
-//! layers, components, gradients and cubic/morph shapes (via
-//! `crate::xfl`), text/bitmap/unknown elements, blend modes and
+//! XFL symbol-instance lowering (phase-1 slices B/C/D): library
+//! symbols -> `DefineSprite`s (buttons -> `DefineButton2` in
+//! `xfl_button`, generic-face dynamic text -> `DefineEditText`
+//! in `xfl_text`), static frame spans -> placement transitions,
+//! shape-record dedup across symbols. Gated (`None`):
+//! tweened/scripted frames, mask layers, components, gradients
+//! and cubic/morph shapes (via `crate::xfl`), static/named-face/
+//! multi-run text, bitmap/unknown elements, blend modes and
 //! filters on instances.
 
 use crate::xfl::{lower_shape, shape_payload};
@@ -26,6 +28,7 @@ use std::collections::{HashMap, HashSet};
 pub struct Lowerer<'a> {
     pub(crate) next_id: u16,
     pub(crate) shape_ids: HashMap<Vec<u8>, u16>,
+    pub(crate) font_ids: HashMap<String, u16>,
     pub(crate) sprite_ids: HashMap<String, u16>,
     pub(crate) in_progress: HashSet<String>,
     pub(crate) defs: Vec<swf::Tag<'a>>,
@@ -38,6 +41,7 @@ impl<'a> Lowerer<'a> {
         Self {
             next_id: 1,
             shape_ids: HashMap::new(),
+            font_ids: HashMap::new(),
             sprite_ids: HashMap::new(),
             in_progress: HashSet::new(),
             defs: Vec::new(),
@@ -213,6 +217,21 @@ impl<'a> Lowerer<'a> {
                 let reference = element.library_item_ref.as_deref()?;
                 let symbol = *self.symbols.get(reference)?;
                 let character = self.symbol_sprite(symbol)?;
+                let own = element.matrix.unwrap_or_default();
+                let color_transform = element.color.as_ref().and_then(cxform);
+                active.insert(
+                    depth,
+                    Placement {
+                        character,
+                        matrix: swf_matrix(&compose(parent, &own)),
+                        color_transform,
+                        name: element.name.as_deref(),
+                    },
+                );
+                Some(())
+            }
+            ElementKind::Text => {
+                let character = self.text_char(element)?;
                 let own = element.matrix.unwrap_or_default();
                 let color_transform = element.color.as_ref().and_then(cxform);
                 active.insert(

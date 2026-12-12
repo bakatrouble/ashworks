@@ -16,7 +16,7 @@ fn twips(value: f64) -> i32 {
     value.round() as i32
 }
 
-fn parse_color(hex: &str) -> Option<(u8, u8, u8)> {
+pub(crate) fn parse_color(hex: &str) -> Option<(u8, u8, u8)> {
     let hex = hex.strip_prefix('#')?;
     if hex.len() != 6 {
         return None;
