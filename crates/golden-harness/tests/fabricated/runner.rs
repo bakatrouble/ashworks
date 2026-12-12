@@ -116,7 +116,7 @@ pub fn run_case(case: &CaseInput, ctx: &Ctx) -> Outcome {
     }
 
     // 4. SWF tag stream.
-    let output = find_output(&work, &argv);
+    let output = find_output(&work, &argv, case.area == "cli-config");
     let live_bytes = output.as_ref().and_then(|p| std::fs::read(p).ok());
     let live_tags = live_bytes
         .as_ref()
@@ -311,6 +311,9 @@ fn compare_tag_list(
         })
     };
     if expected_kind && is_special(&case.tags[0].0) {
+        if case.tags[0].0 == "NotSWF" && actual.len() == 1 && actual[0].0 == "Raw" {
+            return None; // cli-config's `NotSWF` names the runner's `Raw` blob.
+        }
         return fail(
             "tag-stream",
             format!(

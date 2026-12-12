@@ -173,7 +173,7 @@ impl SubCompiler for AscAdapter {
         let resolution = resolver.finish_with_catalog(Some(&catalog), Some(&tables));
         let errors: Vec<String> = resolution
             .errors()
-            .map(|diag| format!("{}: {}", diag.path, diag.message))
+            .map(|diag| format!("{}: {}", diag.path, diag.message_with_position()))
             .collect();
         if !errors.is_empty() {
             return Err(fail(source, stage, errors.join("; ")));

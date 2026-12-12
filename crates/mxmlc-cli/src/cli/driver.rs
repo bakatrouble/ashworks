@@ -20,6 +20,17 @@ fn parse_cli_args(
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
 ) -> Result<Args, ExitCode> {
+    // `AmbiguousParse`: `-compiler.locale en_US Hello.as` cannot be split
+    // between the list option and the default file specs.
+    if let Some(var) = super::args::ambiguous_list_var(&args) {
+        let _ = write!(stdout, "{}", super::help::start_message());
+        let _ = write!(
+            stderr,
+            "command line: Error: ambiguous argument list; unable to determine where '{var}' parameters end, and default 'file-specs' parameters begin.  Use '--' to terminate the parameter list, or perhaps use the '-{var}=val[,val]+' syntax instead.\n{}",
+            super::help::HELP_SUFFIX
+        );
+        return Err(ExitCode::from(1));
+    }
     match Args::try_parse_from(std::iter::once("mxmlc-cli".to_string()).chain(args)) {
         Ok(mut parsed) => {
             parsed.load_config_append = append;

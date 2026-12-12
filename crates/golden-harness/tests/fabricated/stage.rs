@@ -125,7 +125,12 @@ fn rewrite_output_arg(arg: &str, work: &Path) -> (String, bool, bool) {
 /// a missing target means "no output" — falling back to a workdir scan
 /// would trip over shipped `.swc` inputs on failed compiles.
 #[must_use]
-pub fn find_output(work: &Path, argv: &[String]) -> Option<PathBuf> {
+/// Locate the emitted output. `fallback` mirrors the cli-config
+/// fingerprint generator, which — unlike the other areas — scans staged
+/// `.swf`/`.swc` candidates when `-output` was never written (`rebless`
+/// `swf_tags`): an aborted config-error compile compares against the same
+/// leftover fixture the reference recorded.
+pub fn find_output(work: &Path, argv: &[String], fallback: bool) -> Option<PathBuf> {
     let mut has_output_flag = false;
     for arg in argv {
         for flag in ["-output=", "--output="] {
@@ -138,8 +143,26 @@ pub fn find_output(work: &Path, argv: &[String]) -> Option<PathBuf> {
             }
         }
     }
-    if has_output_flag {
+    if has_output_flag && !fallback {
         return None;
+    }
+    if has_output_flag {
+        let mut swfs: Vec<PathBuf> = Vec::new();
+        collect_swfs(work, &mut swfs);
+        swfs.sort();
+        if let Some(first) = swfs.into_iter().next() {
+            return Some(first);
+        }
+        let Ok(entries) = std::fs::read_dir(work) else {
+            return None;
+        };
+        let mut swc_paths: Vec<PathBuf> = entries
+            .flatten()
+            .map(|entry| entry.path())
+            .filter(|path| path.extension().is_some_and(|e| e == "swc"))
+            .collect();
+        swc_paths.sort();
+        return swc_paths.into_iter().next();
     }
     let mut cands: Vec<PathBuf> = Vec::new();
     collect_swfs(work, &mut cands);

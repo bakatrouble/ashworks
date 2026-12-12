@@ -134,16 +134,17 @@ impl Extension for HostComponentExtension {
             let Some(host_ty) = self.host_types.get(&class.name) else {
                 continue;
             };
-            // Host class must resolve (Java: `typeTable.getClass`).
+            // Host class must resolve (Java: `typeTable.getClass`). The
+            // per-unit pass only sees this unit's tree, while the
+            // reference table spans every source and SWC in the batch
+            // (sibling `.as` files included), so an absent class here is
+            // an open-world miss, not a real `HostComponentClassNotFound`
+            // — stay silent and skip the host-derived skin checks.
             let Some(host) = program.classes.iter().find(|c| {
                 c.name == *host_ty
                     || format!("{}.{}", c.package, c.name) == *host_ty
                     || host_ty.ends_with(&format!(".{}", c.name))
             }) else {
-                diags.push(Diag::error(format!(
-                    "{}: host component class {host_ty} not found",
-                    class.name
-                )));
                 continue;
             };
             let _ = types;

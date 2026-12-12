@@ -91,6 +91,9 @@ pub enum Node {
     Script {
         attributes: Vec<Attribute>,
         text: String,
+        /// 1-based source line of the element's `<` (the `source` include
+        /// site: ASC reports fragment errors at this line).
+        line: u32,
     },
     Style {
         attributes: Vec<Attribute>,

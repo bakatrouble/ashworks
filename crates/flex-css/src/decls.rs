@@ -35,7 +35,20 @@ impl<'i> DeclarationParser<'i> for DeclCollector {
     ) -> Result<RawDecl, ParseError<FlexError>> {
         let line = start.source_location().line + 1;
         let property = name.to_string();
+        // `unicodeRange` is a lexical grammar of its own (`U+0020-U+007E`),
+        // where CSS tokenization folds `+`/leading zeros into number
+        // tokens; keep the declaration value's verbatim text instead.
+        let value_start = input.position();
         let raw = collect_tokens(input);
+        if property.eq_ignore_ascii_case("unicodeRange") {
+            let text = input.slice_from(value_start).trim().to_string();
+            return Ok(RawDecl {
+                name: property,
+                value: CssValue::IdentQuoted(text),
+                important: false,
+                line,
+            });
+        }
         match raws_to_value(&property, raw) {
             Ok((value, important)) => Ok(RawDecl {
                 name: property,
@@ -162,6 +175,8 @@ fn raws_to_value(property: &str, mut raw: Vec<Raw>) -> Result<(CssValue, bool), 
         important = true;
         raw.truncate(raw.len() - 2);
     }
+    // `unicodeRange` is handled verbatim in `parse_value` (CSS tokenization
+    // folds its `+`/leading zeros into number tokens).
     let mut groups: Vec<&[Raw]> = Vec::new();
     let mut start = 0;
     for (index, token) in raw.iter().enumerate() {

@@ -63,7 +63,48 @@ pub(crate) fn validate_cli(
     if let Some(err) = check_movie_ranges(args) {
         return Err(err.line());
     }
+    if let Some(err) = check_rsl_domain(args) {
+        return Err(err.line());
+    }
     Ok(())
+}
+
+/// `-rsl-domain=swc,domain,…` (Java alias of
+/// `runtime-shared-library-settings.application-domain`): each entry must
+/// name a library and one of the four domain keywords. A lone token is
+/// treated as a library path and fails to open (reference `r06`).
+fn check_rsl_domain(args: &Args) -> Option<CliError> {
+    const DOMAINS: [&str; 4] = ["current", "default", "parent", "top-level"];
+    for value in &args.swc.dotted.rsl_domain {
+        let Some((library, domain)) = value.split_once(',') else {
+            return Some(CliError {
+                source: "command line".to_string(),
+                body: format!("unable to open '{value}'"),
+            });
+        };
+        if !DOMAINS.contains(&domain) {
+            return Some(CliError {
+                source: "command line".to_string(),
+                body: format!(
+                    "configuration variable runtime-shared-library-settings.application-domain must be one of the following: 'current', 'default', 'parent', or 'top-level', got '{domain}'. The value was specified for library {}.",
+                    absolute(library)
+                ),
+            });
+        }
+    }
+    None
+}
+
+/// Display form for library paths: absolute like the reference.
+fn absolute(path: &str) -> String {
+    let p = std::path::Path::new(path);
+    if p.is_absolute() {
+        return path.to_string();
+    }
+    std::env::current_dir().map_or_else(
+        |_| path.to_string(),
+        |cwd| cwd.join(p).to_string_lossy().into_owned(),
+    )
 }
 
 /// `-compiler.mxml.compatibility-version`, `-compiler.minimum-supported-`

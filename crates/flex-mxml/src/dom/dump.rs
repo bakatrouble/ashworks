@@ -117,7 +117,9 @@ pub(crate) fn dump_node(node: &Node, indent: usize, out: &mut String) {
             dump_tagged(out, "Anonymous", tag, attributes);
             dump_kids(children, indent, out);
         }
-        Node::Script { attributes, text } => dump_leaf(out, "Script", attributes, text),
+        Node::Script {
+            attributes, text, ..
+        } => dump_leaf(out, "Script", attributes, text),
         Node::Style { attributes, text } => dump_leaf(out, "Style", attributes, text),
         Node::Metadata { attributes, text } => dump_leaf(out, "Metadata", attributes, text),
         Node::Declarations { children } => {

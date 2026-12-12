@@ -16,7 +16,11 @@ pub(crate) fn emit_embed_class(
 ) -> String {
     let mut out = String::new();
     if package.is_empty() {
-        out.push_str("{\n\n");
+        // `EmbedClass.vm` omits the `package` keyword for the default
+        // package, relying on ASC's generated-source grammar; our parser
+        // only accepts the explicit form (the generated text is internal,
+        // never fingerprinted, so the spelling is free to differ).
+        out.push_str("package\n{\n\n");
     } else {
         let _ = writeln!(out, "package {package}\n{{\n");
     }

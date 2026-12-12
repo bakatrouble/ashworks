@@ -228,7 +228,7 @@ fn custom_component_uses_report_every_site() {
     let dir = scratch("comps");
     std::fs::write(
         dir.join("Tags.mxml"),
-        "<s:Application xmlns:s=\"library://ns.adobe.com/flex/spark\" xmlns:comps=\"comps:*\">\n  <comps:Alpha/>\n  <comps:Beta/>\n</s:Application>",
+        "<s:Application xmlns:fx=\"http://ns.adobe.com/mxml/2009\" xmlns:s=\"library://ns.adobe.com/flex/spark\" xmlns:comps=\"comps:*\">\n  <comps:Alpha/>\n  <comps:Beta/>\n</s:Application>",
     )
     .unwrap();
     let out = compile(&dir, "Tags.mxml", &[]);

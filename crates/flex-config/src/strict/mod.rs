@@ -150,6 +150,8 @@ fn spec(dotted: &str) -> Option<(i32, Kind)> {
         | "compiler.optimize"
         | "compiler.omit-trace-statements"
         | "compiler.show-actionscript-warnings"
+        | "compiler.show-deprecation-warnings"
+        | "show-deprecation-warnings"
         | "compiler.show-binding-warnings"
         | "compiler.show-unused-type-selector-warnings"
         | "compiler.verbose-stacktraces"
@@ -255,11 +257,14 @@ fn validate_var(
         }
     }
     let trimmed = text_buf.trim();
-    if count > 1 && items.is_empty() {
+    if count > 1 && items.len() != usize::try_from(count).unwrap_or(usize::MAX) {
         return Err(StrictError::at(
             text,
             node.line,
-            format!("configuration variable '{fullname}' expected {count} argument(s), got 0"),
+            format!(
+                "configuration variable '{fullname}' expected {count} argument(s), got {}",
+                items.len()
+            ),
         ));
     }
     if count != 1 && !trimmed.is_empty() {

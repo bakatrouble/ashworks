@@ -34,7 +34,7 @@
 //! `flex-media`; the `isPublic` (`NonPublicAssetClass`) check needs real
 //! access flags, which the mini AST does not model.
 
-use crate::ast::{Member, MethodDef, Program};
+use crate::ast::{Member, MethodDef, Program, VarDef};
 use crate::passes::{ClassInfo, Diag, Extension, Slot};
 use std::collections::HashMap;
 
@@ -249,6 +249,14 @@ impl Extension for EmbedExtension {
                     }
                 }
                 let Some(src) = source else {
+                    // No `source`: the reference still records the class
+                    // name and initializer, but `EmbedUtil.transcode`
+                    // returns no asset and no source-level error follows
+                    // (`skinClass`/`systemFont`/`fontFamily`-only embeds,
+                    // e.g. CSS `local()` font faces).
+                    if apply_source_less_initializer(v, &embed_map, &asset_short) {
+                        continue;
+                    }
                     diags.push(Diag::error(format!(
                         "{}::{}: unable to transcode [Embed] with no source",
                         class.name, v.name
@@ -361,4 +369,29 @@ impl Extension for EmbedExtension {
         }
         diags
     }
+}
+
+/// `[Embed]` member without a `source` (only `skinClass` / `systemFont` /
+/// `fontFamily`): the reference still sets the var initializer to the
+/// would-be asset class name (`generateClassInitializer`) but creates no
+/// asset and logs nothing, because `EmbedEvaluator.generateSources` only
+/// errors for params that carry a `source`. Returns `true` when the var was
+/// handled (the caller skips the error).
+fn apply_source_less_initializer(
+    var: &mut VarDef,
+    embed_map: &[(String, String)],
+    asset_short: &str,
+) -> bool {
+    let source_less = embed_map
+        .iter()
+        .any(|(k, _)| matches!(k.as_str(), "skinClass" | "systemFont" | "fontFamily"));
+    if !source_less {
+        return false;
+    }
+    if var.ty == "Class" {
+        var.initializer = Some(asset_short.to_string());
+    } else if var.ty == "String" {
+        var.initializer = Some(format!("\"{asset_short}\""));
+    }
+    true
 }

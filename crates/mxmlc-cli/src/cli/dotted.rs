@@ -352,4 +352,33 @@ pub(crate) struct DottedFlags {
     /// Compiler locales via the dotted spelling (Java `-compiler.locale`).
     #[arg(long = "compiler.locale", value_name = "locale")]
     pub(crate) compiler_locale: Vec<String>,
+
+    /// Deprecated-API warnings (Java `compiler.show-deprecation-warnings`,
+    /// which also accepts the prefix-less `-show-deprecation-warnings`
+    /// spelling). Default on; accepted here and ignored, no deprecated API
+    /// warning rendering exists yet.
+    #[arg(
+        long = "compiler.show-deprecation-warnings",
+        value_name = "bool",
+        num_args = 0..=1,
+        require_equals = true,
+        default_missing_value = "true"
+    )]
+    pub(crate) compiler_show_deprecation_warnings: Option<bool>,
+
+    /// Prefix-less alias for the flag above (`-show-deprecation-warnings`).
+    #[arg(
+        long = "show-deprecation-warnings",
+        value_name = "bool",
+        num_args = 0..=1,
+        require_equals = true,
+        default_missing_value = "true"
+    )]
+    pub(crate) show_deprecation_warnings: Option<bool>,
+
+    /// RSL application domain (`-rsl-domain=swc,domain,…`, Java alias for
+    /// `runtime-shared-library-settings.application-domain`). Accepted and
+    /// recorded; the static-link default makes it a no-op for the corpus.
+    #[arg(long = "rsl-domain", value_name = "swc,domain")]
+    pub(crate) rsl_domain: Vec<String>,
 }

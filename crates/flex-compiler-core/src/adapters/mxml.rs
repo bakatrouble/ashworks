@@ -114,6 +114,7 @@ impl SubCompiler for MxmlAdapter {
             .map_err(|message| fail(source, Stage::Parse1, message))?;
         super::mxml_styles::check_mxml_styles(source, &text)?;
         let doc = parse_all_mxml(source, &text)?;
+        super::mxml_script_src::validate_script_sources(source, &doc)?;
         // External `<fx:XML source="…">` files resolve at analysis time
         // (`SyntaxAnalyzer.analyze(XMLNode)`), before transcoding.
         let xml_errors = super::external_xml::validate_external_xml(source, &doc);

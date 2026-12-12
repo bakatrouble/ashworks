@@ -43,6 +43,7 @@ use crate::parser::ParseError;
 mod assemble;
 mod bindings;
 mod components;
+mod contiguous;
 mod descriptor;
 mod document;
 mod emitter;
@@ -59,6 +60,7 @@ mod scope;
 mod validate;
 mod values;
 
+pub use contiguous::document_contiguity;
 pub(crate) use emitter::Emitter;
 pub use emitter::LineMapping;
 pub use model::{ComponentInfo, ComponentModel, DeprecatedInfo, PropertyInfo, ValidationError};
