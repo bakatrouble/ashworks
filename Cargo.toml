@@ -41,11 +41,11 @@ proptest = "1.12"
 quick-xml = "0.42"
 rayon = "1.12"
 serde = "1.0.230"
-sha2 = "0.10"
+sha2 = "0.11"
 swf = "0.5"
 thiserror = "2.0.21"
 usvg = "0.51"
-zip = "2"
+zip = "9"
 
 abc = { path = "crates/abc" }
 asc-frontend = { path = "crates/asc-frontend" }
