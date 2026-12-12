@@ -230,3 +230,81 @@ fn wildcard_imported_type_resolves_via_catalog() {
         joined.warnings().collect::<Vec<_>>()
     );
 }
+
+#[test]
+fn object_typed_receiver_calls_are_dynamic() {
+    // Method calls on `Object`-typed receivers are dynamic in the
+    // reference: unknown members, `push`, even `Object.prototype`
+    // members the local tables lack (`toString`, `valueOf`) compile
+    // silently. Known-class receivers stay strict.
+    let resolution = resolve_one(
+        r"
+            package {
+                public class T {
+                    public function run(o:Object):void {
+                        o.zzzUnknown();
+                        o.push([1]);
+                        var s:String = o.toString();
+                        var v:Object = o.valueOf();
+                    }
+                }
+            }
+        ",
+    );
+    assert!(
+        resolution.errors().next().is_none(),
+        "errors: {:?}",
+        resolution.errors().collect::<Vec<_>>()
+    );
+    let resolution = resolve_one(
+        r"
+            package {
+                public class C {}
+                public class T {
+                    public function run(c:C):void {
+                        c.zzzUnknown();
+                    }
+                }
+            }
+        ",
+    );
+    let errors: Vec<_> = resolution.errors().collect();
+    assert_eq!(errors.len(), 1, "errors: {errors:?}");
+    assert!(
+        errors[0].message.starts_with(
+            "Call to a possibly undefined method zzzUnknown through a reference with static type C."
+        ),
+        "{}",
+        errors[0].message
+    );
+}
+
+#[test]
+fn untyped_parameter_warns() {
+    // Reference: untyped function/catch parameters warn
+    // (`parameter 'o' has no type declaration.`); rest parameters
+    // and `*` annotations stay quiet.
+    let resolution = resolve_one(
+        r"
+            package {
+                public class T {
+                    public function run(a, b:int, ...rest):void {
+                        try {} catch (e) {}
+                    }
+                }
+            }
+        ",
+    );
+    let warnings: Vec<_> = resolution.warnings().collect();
+    assert_eq!(
+        warnings
+            .iter()
+            .filter(|d| d.message.contains("has no type declaration"))
+            .map(|d| d.message.as_str())
+            .collect::<Vec<_>>(),
+        vec![
+            "parameter 'a' has no type declaration.",
+            "parameter 'e' has no type declaration."
+        ]
+    );
+}
