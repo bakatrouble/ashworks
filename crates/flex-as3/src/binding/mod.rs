@@ -55,6 +55,12 @@ pub struct BindableInfo {
     pub requires_static_dispatcher: bool,
     pub needs_iedispatcher: bool,
     pub needs_static_dispatcher: bool,
+    /// Java's ASC graph carries an `IEventDispatcher` inheritance edge
+    /// for this class (its shallow implements check fails) even though
+    /// flattened reflection already sees the interface and no trait is
+    /// emitted — recorded for report pres synthesis, never added to
+    /// `class.interfaces`.
+    pub pres_iedispatcher: bool,
 }
 
 impl BindableInfo {
