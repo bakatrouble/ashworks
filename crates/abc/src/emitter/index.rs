@@ -17,10 +17,13 @@ impl super::Emitter<'_> {
             for item in &pkg.items {
                 if let A::PackageItem::Stmt(s) = item {
                     match &**s {
-                        A::Stmt::NamespaceDef {
-                            name, value: None, ..
-                        } => {
+                        A::Stmt::NamespaceDef { name, value, .. } => {
                             self.user_namespaces.insert(name.clone());
+                            if let Some(A::ExprKind::Str(uri)) = value.as_ref().map(|e| &e.kind) {
+                                self.namespace_values
+                                    .entry(name.clone())
+                                    .or_insert_with(|| uri.clone());
+                            }
                         }
                         A::Stmt::Class(c) => {
                             self.same_file
@@ -91,6 +94,7 @@ impl super::Emitter<'_> {
         self.same_file_bases.clear();
         self.same_file_members.clear();
         self.dynamic_classes.clear();
+        self.namespace_values.clear();
         self.index_program(prog);
     }
 

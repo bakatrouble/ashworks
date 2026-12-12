@@ -106,13 +106,24 @@ impl Extension for SkinPartExtension {
     fn slot(&self) -> Slot {
         Slot::SkinPart
     }
-    fn parse2(&mut self, program: &mut Program, _types: &HashMap<String, ClassInfo>) -> Vec<Diag> {
-        // Own + in-program inherited parts per class (collected first:
-        // the push below mutates the same vec).
+    fn parse2(&mut self, program: &mut Program, types: &HashMap<String, ClassInfo>) -> Vec<Diag> {
+        // Own + in-program inherited parts per class, then any
+        // driver-augmented compiled-library parts from the type table
+        // (collected first: the push below mutates the same vec).
         let plans: Vec<(String, Vec<SkinPart>)> = program
             .classes
             .iter()
-            .map(|c| (c.name.clone(), collect_inherited(c, program)))
+            .map(|c| {
+                let mut parts = collect_inherited(c, program);
+                if let Some(info) = types.get(&c.name) {
+                    for part in &info.skin_parts {
+                        if !parts.iter().any(|p| p.name == part.name) {
+                            parts.push(part.clone());
+                        }
+                    }
+                }
+                (c.name.clone(), parts)
+            })
             .collect();
         for (name, parts) in plans {
             let Some(class) = program.classes.iter_mut().find(|c| c.name == name) else {

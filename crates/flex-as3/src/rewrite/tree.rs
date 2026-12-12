@@ -70,15 +70,17 @@ pub(crate) fn rename_binding(
         let A::Stmt::Var(var) = member else {
             continue;
         };
+        let mut member_found = false;
         for binding in &mut var.bindings {
             if binding.name == *from {
                 binding.name = to.to_string();
+                member_found = true;
                 found = true;
             } else if binding.name == *to {
                 renamed = true;
             }
         }
-        if found {
+        if member_found {
             var.attrs
                 .retain(|a| a != "public" && a != "protected" && a != "internal");
             if !var.attrs.iter().any(|a| a == "private") {

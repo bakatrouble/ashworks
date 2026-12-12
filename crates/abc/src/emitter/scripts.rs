@@ -8,10 +8,11 @@ use super::{
     ImportScope, Result, ScriptRec, TRAIT_CLASS, TRAIT_CONST, TRAIT_FUNCTION, TRAIT_SLOT, TraitRec,
     split_dotted,
 };
-use crate::constant_pool::{C_NAMESPACE, C_PACKAGE_INTERNAL_NS, Multiname};
+use crate::constant_pool::Multiname;
 use crate::op::{
-    OP_FINDPROPSTRICT, OP_GETPROPERTY, OP_GETSCOPEOBJECT, OP_INITPROPERTY, OP_NEWCLASS, OP_POP,
-    OP_POPSCOPE, OP_PUSHNULL, OP_PUSHSCOPE, OP_PUSHUNDEFINED, OP_RETURNVOID,
+    OP_COERCE_A, OP_FINDPROPSTRICT, OP_GETPROPERTY, OP_GETSCOPEOBJECT, OP_INITPROPERTY,
+    OP_NEWCLASS, OP_POP, OP_POPSCOPE, OP_PUSHNULL, OP_PUSHSCOPE, OP_PUSHUNDEFINED, OP_RETURNVALUE,
+    OP_RETURNVOID,
 };
 use asc_frontend::ast as A;
 use std::collections::HashMap;
@@ -43,9 +44,30 @@ impl super::Emitter<'_> {
         let mut frame = Frame::new(0, true);
         frame.init_scope = 1;
         Self::prologue(&mut frame, true);
+        // Top-level expression statements run in the reference's
+        // statements phase (after class definitions): each stores its
+        // coerced value to the completion-value temp, which the script
+        // init returns (`definesCV`/`temp_cv_reg` in the reference
+        // program generator). Omitted `trace(...)` statements are
+        // dropped by the parser there, so they never count.
+        let defines_cv = items.iter().any(|s| {
+            matches!(s, A::Stmt::Expr(e) if !(self.omit_trace && super::statements::is_bare_trace_call(e)))
+        });
+        let cv_temp = if defines_cv { Some(frame.tmp()) } else { None };
         let mut next_slot: u32 = 1;
+        let mut deferred: Vec<&A::Expr> = Vec::new();
         for stmt in items {
-            self.emit_script_item(stmt, uri, script_idx, &mut frame, &mut next_slot)?;
+            match stmt {
+                A::Stmt::Expr(e) if self.omit_trace && super::statements::is_bare_trace_call(e) => {
+                }
+                A::Stmt::Expr(e) => deferred.push(e),
+                _ => self.emit_script_item(stmt, uri, script_idx, &mut frame, &mut next_slot)?,
+            }
+        }
+        for e in &deferred {
+            self.gen_value(&mut frame, e)?;
+            frame.op0(OP_COERCE_A, 0);
+            frame.setlocal(cv_temp.unwrap_or(0));
         }
         self.regions.pop();
 
@@ -56,10 +78,15 @@ impl super::Emitter<'_> {
         self.record_method(init, Some(""), None, &[], 0, false);
         self.pool.intern_empty_residue();
 
-        while frame.cur_depth > 0 {
-            frame.op0(OP_POP, -1);
+        if let Some(t) = cv_temp {
+            frame.getlocal(t);
+            frame.op0(OP_RETURNVALUE, -1);
+        } else {
+            while frame.cur_depth > 0 {
+                frame.op0(OP_POP, -1);
+            }
+            frame.op0(OP_RETURNVOID, 0);
         }
-        frame.op0(OP_RETURNVOID, 0);
         self.finish_frame(init, frame, 1)?;
         self.imports = ImportScope::default();
         Ok(())
@@ -340,56 +367,6 @@ impl super::Emitter<'_> {
             }
             frame.op1(OP_INITPROPERTY, name, -2);
         }
-        Ok(())
-    }
-
-    /// Script-level namespace: slot trait plus the runtime initializer.
-    fn emit_script_namespace(
-        &mut self,
-        ns_name: &str,
-        ns_value: Option<&A::Expr>,
-        pkg_uri: &str,
-        script_idx: usize,
-        frame: &mut Frame,
-        slot_id: &mut u32,
-    ) -> Result<()> {
-        let ns = self.pool.package_ns(pkg_uri);
-        let name = self.pool.qname(ns, ns_name);
-        if ns_value.is_none() {
-            // `public namespace X;`: a const trait whose value is the namespace
-            // constant (pool kind 0x17 named X, value kind 0x08), no type, no
-            // init code.
-            let uri = self.pool.string(ns_name);
-            let constant = self.pool.namespace(C_PACKAGE_INTERNAL_NS, uri);
-            self.scripts[script_idx].traits.push(TraitRec {
-                name_idx: name,
-                kind: TRAIT_CONST,
-                method_flags: 0,
-                // Slot id 0 (unassigned): the reference numbers only slots
-                // that hold a value and leaves this const's id at zero.
-                data1: 0,
-                data2: 0,
-                vindex: constant,
-                vkind: C_NAMESPACE,
-                metadata: None,
-            });
-            return Ok(());
-        }
-        let ty = self.qname_public("Namespace");
-        self.scripts[script_idx].traits.push(TraitRec {
-            name_idx: name,
-            kind: TRAIT_SLOT,
-            method_flags: 0,
-            data1: *slot_id,
-            data2: ty,
-            vindex: 0,
-            vkind: 0,
-            metadata: None,
-        });
-        *slot_id += 1;
-        frame.getlocal(0);
-        self.gen_namespace_value(frame, ns_value)?;
-        frame.op1(OP_INITPROPERTY, name, -2);
         Ok(())
     }
 }

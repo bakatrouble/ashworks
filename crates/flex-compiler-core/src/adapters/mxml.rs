@@ -3,23 +3,19 @@
 /// `MxmlCompiler` codegen path (slot [`CompilerSlot::Mxml`]).
 ///
 /// `parse1` runs the real `flex-mxml` parser and records the document QName
-/// plus `Script` imports. `generate` runs the real hand-rolled DOM-to-AS3
-/// emitters (the `ClassDef.vm` port).
-///
-/// Analyze phases are no-ops here: MXML analysis runs over the *generated*
-/// AS3 through the ASC adapter, exactly like `MxmlCompiler` delegating to
-/// `As3Compiler` post-codegen.
+/// plus `Script` imports. `generate` runs the DOM-to-AS3 emitters (the
+/// `ClassDef.vm` port). Analyze phases are no-ops: MXML analysis runs over
+/// the *generated* AS3 through the ASC adapter.
 #[derive(Debug, Default)]
 pub struct MxmlAdapter {
-    /// Source path used to answer package-form child tags (`<f:x0/>` under
-    /// `fxg.views.*`); `None` keeps those tags unresolvable.
+    /// Source path for package-form child tags (`<f:x0/>` under
+    /// `fxg.views.*`); `None` keeps them unresolvable.
     source_path: Option<crate::SourcePath>,
-    /// `-keep-generated-actionscript` config (`ImplementationCompiler` /
-    /// `InterfaceCompiler` write sites); `None` writes nothing.
+    /// `-keep-generated-actionscript` config; `None` writes nothing.
     keep_generated: Option<crate::generated::PreLinkConfig>,
 }
 
-use super::asc_lower::finish_generate;
+use super::asc_lower::finish_generate_with;
 use super::embed;
 use super::mxml_model;
 use super::{asc_dependency_qnames, dotted, fail};
@@ -31,7 +27,7 @@ impl MxmlAdapter {
         MxmlAdapter::default()
     }
 
-    /// Adapter that resolves package-form component tags through the
+    /// Adapter resolving package-form component tags through the
     /// driver's source path (`.as`, `.mxml`, `.fxg` implementations).
     #[must_use]
     pub fn with_source_path(source_path: crate::SourcePath) -> Self {
@@ -296,7 +292,16 @@ impl SubCompiler for MxmlAdapter {
         for dep in asc_dependency_qnames(&program, &source.name, None) {
             unit.add_dependency(dep);
         }
-        finish_generate(source, unit, &program, &generated.code)
+        finish_generate_with(
+            source,
+            unit,
+            &program,
+            &generated.code,
+            crate::abc_emit::EmitOptions {
+                mxml_document: true,
+                ..crate::abc_emit::EmitOptions::default()
+            },
+        )
     }
 
     fn postprocess(&self, source: &Source, unit: &mut CompilationUnit) -> Result<(), CompileError> {
@@ -312,7 +317,7 @@ impl SubCompiler for MxmlAdapter {
 }
 
 /// Parse MXML with element-level recovery (`parse_all`): every sibling
-/// error is reported in reference order instead of bailing on the first.
+/// error reports in reference order instead of bailing on the first.
 /// Blocks use the file-level `{path}: Error: {msg}` shape (positions ride
 /// the builder diagnostics, which own the type table); the exit code is
 /// the `Error:` count. One exception: the `quick-xml` prolog rejection
@@ -320,9 +325,7 @@ impl SubCompiler for MxmlAdapter {
 /// 1, column 1), so it renders the reference block exactly —
 /// `{path}(1): col: 1 Error: Content is not allowed in prolog.` plus the
 /// offending first line and caret — the same shape `drive.rs` uses for
-/// prolog failures that surface at the driver stage. Without this the
-/// adapter's file-level shape pre-empts the reference block (the
-/// `list-with-mxml-binding` e2e row proves it).
+/// prolog failures that surface at the driver stage.
 fn parse_all_mxml(source: &Source, text: &str) -> Result<flex_mxml::dom::Document, CompileError> {
     match flex_mxml::parser::parse_all(text) {
         Ok(doc) => Ok(doc),

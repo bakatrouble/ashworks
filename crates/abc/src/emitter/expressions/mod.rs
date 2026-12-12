@@ -27,6 +27,12 @@ impl super::Emitter<'_> {
         reason = "one match arm per ExprKind; splitting would scatter the dispatch the reference keeps in a single switch"
     )]
     pub(super) fn gen_value(&mut self, fr: &mut Frame, e: &A::Expr) -> Result<()> {
+        // `omit-trace-statements`: the reference parser drops bare
+        // `trace(...)` calls in any position (verified in value
+        // position too), emitting no code for the call or its args.
+        if self.omit_trace && super::statements::is_bare_trace_call(e) {
+            return Ok(());
+        }
         match &e.kind {
             A::ExprKind::Null => fr.op0(OP_PUSHNULL, 1),
             A::ExprKind::Bool(true) => fr.op0(OP_PUSHTRUE, 1),

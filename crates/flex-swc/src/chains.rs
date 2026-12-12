@@ -244,7 +244,7 @@ pub fn ancestor_chain<S: BuildHasher>(
 
 /// Resolve one Ruffle multiname index to dot-form (`None` for index 0,
 /// non-`QName` shapes and empty names).
-fn dotted_multiname(
+pub(crate) fn dotted_multiname(
     pool: &swf::avm2::types::ConstantPool,
     index: swf::avm2::types::Index<swf::avm2::types::Multiname>,
 ) -> Option<String> {

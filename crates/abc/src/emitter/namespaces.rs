@@ -1,6 +1,8 @@
 //! Namespace and type-name resolution: pool namespaces, sets, multinames, imports.
 
-use crate::constant_pool::{C_PACKAGE_INTERNAL_NS, C_PRIVATE_NS, C_PROTECTED_NS, Multiname};
+use crate::constant_pool::{
+    C_NAMESPACE, C_PACKAGE_INTERNAL_NS, C_PRIVATE_NS, C_PROTECTED_NS, Multiname,
+};
 use asc_frontend::ast as A;
 use std::collections::HashMap;
 use std::collections::HashSet;
@@ -185,6 +187,12 @@ impl<'a> super::Emitter<'a> {
         self.pool.namespace(C_PROTECTED_NS, s)
     }
 
+    /// Namespace-variable loads use `Namespace(pkg)`-kind QNames
+    /// (MXML document-class compile) instead of `Package(pkg)`.
+    pub fn set_ns_var_kind_namespace(&mut self, on: bool) {
+        self.ns_var_kind_namespace = on;
+    }
+
     /// Reporting name of the source file under emission. The reference
     /// file-internal namespace (in every class scope set) is named
     /// `<basename>$<ticket>` after it; `None` keeps the empty name.
@@ -263,10 +271,28 @@ impl<'a> super::Emitter<'a> {
             return self.pool.namespace(C_PACKAGE_INTERNAL_NS, s);
         }
         if let Some(user) = self.user_ns_attr(attrs) {
+            // A namespace with a known URI value (`mx_internal` from the
+            // framework catalog) places members in `Namespace(uri)`.
+            if let Some(uri) = self.namespace_uri_value(&user) {
+                let s = self.pool.string(&uri);
+                return self.pool.namespace(C_NAMESPACE, s);
+            }
             let s = self.pool.string(&user);
             return self.pool.namespace(C_PACKAGE_INTERNAL_NS, s);
         }
         self.pool.package_ns(pkg_uri)
+    }
+
+    /// URI value of a user namespace by short name: same-file
+    /// `namespace X = "uri"` definitions first, then the explicit import
+    /// resolved through the chain source's external catalog.
+    pub(super) fn namespace_uri_value(&self, short: &str) -> Option<String> {
+        if let Some(uri) = self.namespace_values.get(short) {
+            return Some(uri.clone());
+        }
+        let dotted = self.imports.explicit.get(short)?;
+        let src = self.chain_src?;
+        src.namespace_value(dotted)
     }
 
     /// The user namespace named by a member attribute, if any: a namespace

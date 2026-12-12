@@ -23,6 +23,13 @@ impl super::Emitter<'_> {
         if self.omit_trace && is_bare_trace_call(e) {
             return Ok(());
         }
+        // Qualified-namespace calls pop their result before the
+        // receiver temp is killed (the reference temp-scope exit).
+        if let A::ExprKind::Call { callee, args } = &e.kind
+            && self.is_qualified_ns_call(fr, callee)
+        {
+            return self.gen_qualified_call_stmt(fr, callee, args);
+        }
         // Void `++`/`--` (pre or post): no old-value juggling, no temps —
         // the incremented value stores straight back (the reference only
         // dups/temps when the value is used).

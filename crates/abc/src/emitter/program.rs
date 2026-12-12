@@ -55,6 +55,8 @@ impl<'a> super::Emitter<'a> {
             debug: false,
             omit_trace: true,
             user_namespaces: HashSet::new(),
+            namespace_values: HashMap::new(),
+            ns_var_kind_namespace: false,
             regions: Vec::new(),
             fn_depth: 0,
             placeholders: HashSet::new(),
@@ -139,9 +141,11 @@ impl<'a> super::Emitter<'a> {
         match &e.kind {
             A::ExprKind::Str(s) => Some((self.pool.string(s), 0x01)),
             A::ExprKind::Number(raw) => number_const(self, raw),
-            A::ExprKind::Bool(true) => Some((0, 0x0b)),
-            A::ExprKind::Bool(false) => Some((0, 0x0a)),
-            A::ExprKind::Null => Some((0, 0x0c)),
+            // Bool/null defaults carry the kind byte itself as the
+            // (nonzero) value index, mirroring the reference encoder.
+            A::ExprKind::Bool(true) => Some((0x0b, 0x0b)),
+            A::ExprKind::Bool(false) => Some((0x0a, 0x0a)),
+            A::ExprKind::Null => Some((0x0c, 0x0c)),
             A::ExprKind::Binary { op, left, right }
                 if matches!(
                     op,

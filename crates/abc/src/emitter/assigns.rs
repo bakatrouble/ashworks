@@ -137,6 +137,16 @@ impl super::Emitter<'_> {
                 fr.op1(OP_SETPROPERTY, mn, -3);
             }
             A::SelectorKind::Qualified(q) => {
+                if let Some(qual) = self.bare_ns_qualifier(fr, q) {
+                    // `base.ns::name`: base, namespace value, value,
+                    // `RTQName` store (value already spilled by caller).
+                    self.gen_value(fr, base)?;
+                    self.emit_ns_value(fr, &qual);
+                    let rtq = self.rtq_name_mn(q);
+                    fr.getlocal(val_reg);
+                    fr.op1(OP_SETPROPERTY, rtq, -3);
+                    return Ok(());
+                }
                 if let Some(x) = &q.qualifier
                     && !matches!(x.kind, A::ExprKind::Ident(_))
                 {

@@ -196,9 +196,12 @@ impl super::Emitter<'_> {
         None
     }
 
-    /// Builtin-namespace QName for known `Array` prototype methods
-    /// called on an `Array`-typed receiver (the reference resolves
-    /// them in `http://adobe.com/AS3/2006/builtin`).
+    /// Builtin-namespace QName for known `Array`/`Vector` prototype
+    /// methods called on an `Array`- or `Vector`-typed receiver (the
+    /// reference resolves them in
+    /// `http://adobe.com/AS3/2006/builtin`). Receiver types come from
+    /// locals, captured vars, or own/inherited field declarations
+    /// (bare or `this.`-qualified).
     pub(super) fn array_builtin_mn(
         &mut self,
         fr: &Frame,
@@ -229,17 +232,32 @@ impl super::Emitter<'_> {
         if !ARRAY_METHODS.contains(&name) {
             return None;
         }
-        let A::ExprKind::Ident(id) = &base.kind else {
-            return None;
+        let ty = match &base.kind {
+            A::ExprKind::Ident(id) => {
+                if let Some(t) = fr.local_types.get(id) {
+                    t.clone()
+                } else if let Some((Some(t), _)) = self.captured_var(id) {
+                    t
+                } else if fr.locals.contains_key(id) || fr.act_slot_map.contains_key(id) {
+                    return None;
+                } else {
+                    self.member_type(id)?
+                }
+            }
+            A::ExprKind::Member {
+                base: inner,
+                selector,
+            } if matches!(inner.kind, A::ExprKind::This | A::ExprKind::Super) => {
+                let A::SelectorKind::Name(field) = &selector.kind else {
+                    return None;
+                };
+                self.member_type(field)?
+            }
+            _ => return None,
         };
-        let ty = match fr.local_types.get(id) {
-            Some(t) => t.clone(),
-            None => match self.captured_var(id) {
-                Some((Some(t), _)) => t,
-                _ => return None,
-            },
-        };
-        if ty.base != "Array" || !ty.args.is_empty() {
+        let is_array = ty.base == "Array" && ty.args.is_empty();
+        let is_vector = ty.base == "Vector" || ty.base.ends_with(".Vector");
+        if !is_array && !is_vector {
             return None;
         }
         let uri = self.pool.string("http://adobe.com/AS3/2006/builtin");

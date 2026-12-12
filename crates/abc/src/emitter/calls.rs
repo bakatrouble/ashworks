@@ -25,6 +25,13 @@ impl super::Emitter<'_> {
                 self.gen_member_call(fr, base, selector, args)?;
             }
             _ => {
+                // Bare `ns::name(…)`: holder search with a spilled
+                // receiver, `RTQName` load, then `call`.
+                if let A::ExprKind::Qualified(q) = &callee.kind
+                    && let Some(qual) = self.bare_ns_qualifier(fr, q)
+                {
+                    return self.gen_qualified_bare_call(fr, q, &qual, args);
+                }
                 self.gen_value(fr, callee)?;
                 // Expression callees (IIFE, call results) run with the
                 // global scope as `this` (reference `THIS_Global`).
@@ -207,6 +214,15 @@ impl super::Emitter<'_> {
                 self.gen_value(fr, a)?;
             }
             fr.op2(OP_CALLPROPERTY, mn, n, -(n as i32));
+            return Ok(());
+        }
+        // `base.ns::name(…)`: base dup-spilled as the receiver,
+        // namespace value, `RTQName` load, then `call`.
+        if let A::SelectorKind::Qualified(q) = &selector.kind
+            && let Some(qual) = self.bare_ns_qualifier(fr, q)
+        {
+            let t = self.emit_qualified_member_call(fr, base, q, &qual, args)?;
+            Self::kill_call_temp(fr, t);
             return Ok(());
         }
         self.gen_value(fr, base)?;

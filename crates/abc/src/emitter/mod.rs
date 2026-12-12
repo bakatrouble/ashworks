@@ -69,6 +69,7 @@ mod interfaces;
 mod metadata;
 mod namespaces;
 mod nested;
+mod ns_calls;
 mod oneshot;
 mod operators;
 mod pools;
@@ -79,6 +80,7 @@ pub mod refs;
 pub use self::cross_refs::{ClassCensus, ExternalClasses, class_census};
 pub use self::oneshot::{emit_program, emit_program_with, emit_program_with_placeholders};
 mod scan;
+mod script_ns;
 mod scripts;
 mod statements;
 mod stores;
@@ -268,6 +270,14 @@ pub struct Emitter<'a> {
     /// Package-level `namespace X;` names from every indexed unit (a member
     /// with attribute `X` is qualified by that namespace constant).
     user_namespaces: HashSet<String>,
+    /// Same-file `namespace X = "uri";` definitions: short name → URI
+    /// value (members qualified by `X` land in `Namespace(uri)` traits).
+    namespace_values: HashMap<String, String>,
+    /// Namespace-variable loads (`ns::name` prefixes) use a
+    /// `Namespace(pkg)`-kind QName instead of `Package(pkg)`: the
+    /// reference MXML document-class compile records imported namespace
+    /// definitions that way (pure-AS3/prelink units keep `Package`).
+    ns_var_kind_namespace: bool,
     /// Debug-name region stack (`QName`, then `QName/method`, …); joined
     /// with `/` for debug paths (`Owner/outer/inner`).
     regions: Vec<String>,
@@ -371,6 +381,13 @@ pub trait ClassChainSource {
     /// The emitter splices this ahead of its same-file tail; `None` keeps
     /// the same-file fallback. Defaults to `None` (unknown).
     fn chain_from_base(&self, _dotted_base: &str) -> Option<Vec<String>> {
+        None
+    }
+    /// URI value of an external namespace definition (`mx.core.mx_internal`
+    /// → `"http://www.adobe.com/2006/flex/mx/internal"`), used to place
+    /// user-namespace-qualified members in `Namespace(uri)` traits.
+    /// Defaults to `None` (unknown).
+    fn namespace_value(&self, _dotted: &str) -> Option<String> {
         None
     }
 }

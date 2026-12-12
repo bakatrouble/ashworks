@@ -35,6 +35,9 @@ pub struct EmitOptions {
     /// `-compiler.keep-as3-metadata` names `Embed`: keep `[Embed]`
     /// trait metadata instead of stripping it.
     pub keep_embed_metadata: bool,
+    /// MXML-generated document class: namespace-variable loads use
+    /// `Namespace(pkg)`-kind QNames (see the emitter knob).
+    pub mxml_document: bool,
 }
 
 /// Emit one ABC image for an already-parsed program, with the
@@ -73,6 +76,7 @@ pub fn emit_program_abc_with_opts(
     let mut emitter = abc::Emitter::new();
     emitter.set_strip_embed_metadata(!opts.keep_embed_metadata);
     emitter.set_debug(opts.debug);
+    emitter.set_ns_var_kind_namespace(opts.mxml_document);
     emitter
         .emit_program_with(program, chains)
         .map_err(|err| err.to_string())?;
@@ -109,6 +113,7 @@ pub fn emit_program_abc_with_placeholders_opts<S: std::hash::BuildHasher>(
     let mut emitter = abc::Emitter::new();
     emitter.set_strip_embed_metadata(!opts.keep_embed_metadata);
     emitter.set_debug(opts.debug);
+    emitter.set_ns_var_kind_namespace(opts.mxml_document);
     emitter.set_placeholders(placeholders);
     emitter.set_source_name(source_name.map(str::to_string));
     emitter.set_external_classes(external_classes.clone());
@@ -141,13 +146,25 @@ pub fn emit_version_stamp_abc() -> Result<Vec<u8>, String> {
 #[derive(Clone, Debug, Default)]
 pub struct PlayerglobalChains {
     supers: HashMap<String, String>,
+    /// Namespace definition values (`mx.core.mx_internal` → URI).
+    namespaces: HashMap<String, String>,
 }
 
 impl PlayerglobalChains {
     /// Build from an already-decoded map (tests, custom toolchains).
     #[must_use]
     pub fn new(supers: HashMap<String, String>) -> Self {
-        Self { supers }
+        Self {
+            supers,
+            namespaces: HashMap::new(),
+        }
+    }
+
+    /// Attach namespace-definition values (tests, custom toolchains).
+    #[must_use]
+    pub fn with_namespaces(mut self, namespaces: HashMap<String, String>) -> Self {
+        self.namespaces = namespaces;
+        self
     }
 
     /// Empty map (same-file fallback only, like no chain source at all).
@@ -158,9 +175,10 @@ impl PlayerglobalChains {
 
     /// Build from one `.swc` file path.
     pub fn from_swc(path: &Path) -> Result<Self, String> {
-        flex_swc::superclass_map_from_swc(path)
-            .map(Self::new)
-            .map_err(|err| err.to_string())
+        let supers = flex_swc::superclass_map_from_swc(path).map_err(|err| err.to_string())?;
+        let namespaces =
+            flex_swc::namespace_value_map_from_swc(path).map_err(|err| err.to_string())?;
+        Ok(Self { supers, namespaces })
     }
 
     /// Number of recorded super links (diagnostics only).
@@ -183,6 +201,10 @@ impl abc::emitter::ClassChainSource for PlayerglobalChains {
 
     fn chain_from_base(&self, dotted_base: &str) -> Option<Vec<String>> {
         flex_swc::ancestor_chain(&self.supers, dotted_base)
+    }
+
+    fn namespace_value(&self, dotted: &str) -> Option<String> {
+        self.namespaces.get(dotted).cloned()
     }
 }
 
@@ -265,6 +287,7 @@ fn playerglobal_candidates() -> Vec<PathBuf> {
 
 fn load_playerglobal_chains() -> Option<PlayerglobalChains> {
     let mut merged: HashMap<String, String> = HashMap::new();
+    let mut namespaces: HashMap<String, String> = HashMap::new();
     let mut candidates = playerglobal_candidates();
     // Framework libraries carry the Flex superclass chains the reference
     // script-init dances walk (`mx.managers.SystemManager` ancestry is
@@ -273,12 +296,13 @@ fn load_playerglobal_chains() -> Option<PlayerglobalChains> {
     for candidate in candidates {
         if let Ok(chains) = PlayerglobalChains::from_swc(&candidate) {
             flex_swc::merge_superclass_maps(&mut merged, chains.supers);
+            flex_swc::merge_namespace_value_maps(&mut namespaces, chains.namespaces);
         }
     }
     if merged.is_empty() {
         None
     } else {
-        Some(PlayerglobalChains::new(merged))
+        Some(PlayerglobalChains::new(merged).with_namespaces(namespaces))
     }
 }
 
