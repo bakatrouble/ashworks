@@ -226,6 +226,105 @@ pub fn interface_set_from_swc(path: &Path) -> Result<HashSet<String>, ChainsErro
     with_library_bytes(path, interface_set_from_library_swf)
 }
 
+/// One compiled-library interface: dotted name → declared member names
+/// (trait declaration order) and direct base interface dotted names.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct LibraryInterface {
+    pub members: Vec<String>,
+    pub bases: Vec<String>,
+}
+
+/// Dotted name of a multiname in QName or single-namespace Multiname
+/// shape (`None` otherwise): interface lists in compiled libraries
+/// use the Multiname shape.
+fn dotted_multiname_any(
+    pool: &swf::avm2::types::ConstantPool,
+    index: swf::avm2::types::Index<swf::avm2::types::Multiname>,
+) -> Option<String> {
+    if let Some(dotted) = dotted_multiname(pool, index) {
+        return Some(dotted);
+    }
+    if index.0 == 0 {
+        return None;
+    }
+    let entry = pool.multinames.get(usize::try_from(index.0).ok()? - 1)?;
+    let swf::avm2::types::Multiname::Multiname {
+        namespace_set,
+        name,
+    } = entry
+    else {
+        return None;
+    };
+    let set = pool
+        .namespace_sets
+        .get(usize::try_from(namespace_set.0).ok()? - 1)?;
+    let [only] = set.as_slice() else {
+        return None;
+    };
+    let uri = namespace_uri(pool, *only)?;
+    let local = pool_string(pool, *name);
+    if local.is_empty() {
+        return None;
+    }
+    Some(if uri.is_empty() {
+        local
+    } else {
+        format!("{uri}.{local}")
+    })
+}
+
+/// Interface member/bases map from one `library.swf`: dotted interface
+/// name → declared members and direct base interfaces.
+#[must_use]
+pub fn interface_map_from_library_swf(swf_bytes: &[u8]) -> HashMap<String, LibraryInterface> {
+    let mut map: HashMap<String, LibraryInterface> = HashMap::new();
+    each_abc(swf_bytes, |abc| {
+        let pool = &abc.constant_pool;
+        for inst in &abc.instances {
+            if !inst.is_interface {
+                continue;
+            }
+            let Some(dotted) = dotted_multiname(pool, inst.name) else {
+                continue;
+            };
+            let mut info = LibraryInterface::default();
+            for trait_ref in &inst.traits {
+                if let Some(local) = multiname_local(pool, trait_ref.name)
+                    && !info.members.contains(&local)
+                {
+                    info.members.push(local);
+                }
+            }
+            for base in &inst.interfaces {
+                if let Some(dotted_base) = dotted_multiname_any(pool, *base)
+                    && !info.bases.contains(&dotted_base)
+                {
+                    info.bases.push(dotted_base);
+                }
+            }
+            map.entry(dotted).or_insert(info);
+        }
+    });
+    map
+}
+
+/// [`interface_map_from_library_swf`] over a `.swc` path.
+pub fn interface_map_from_swc(
+    path: &Path,
+) -> Result<HashMap<String, LibraryInterface>, ChainsError> {
+    with_library_bytes(path, interface_map_from_library_swf)
+}
+
+/// Merge `other` into `map` (first entry wins).
+pub fn merge_interface_maps<S: BuildHasher>(
+    map: &mut HashMap<String, LibraryInterface, S>,
+    other: HashMap<String, LibraryInterface, S>,
+) {
+    for (name, info) in other {
+        map.entry(name).or_insert(info);
+    }
+}
+
 /// Shared `.swc` → `library.swf` bytes step for the harvest maps.
 fn with_library_bytes<R>(path: &Path, f: impl FnOnce(&[u8]) -> R) -> Result<R, ChainsError> {
     let archive = crate::SwcArchive::open(path).map_err(|err| ChainsError::Io(err.to_string()))?;

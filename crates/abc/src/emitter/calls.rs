@@ -267,7 +267,8 @@ impl super::Emitter<'_> {
                     .unwrap_or_else(|| self.prop_mn(fname, false))
             }
             A::SelectorKind::Name(fname) => self
-                .builtin_method_mn(fr, base, fname)
+                .interface_member_mn(fr, base, fname)
+                .or_else(|| self.builtin_method_mn(fr, base, fname))
                 .or_else(|| self.dynamic_prop_mn(fr, base, fname))
                 .or_else(|| {
                     Self::receiver_is_index_access(base)
