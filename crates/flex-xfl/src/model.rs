@@ -4,6 +4,7 @@
 //! lowering) needs first; every element also keeps its raw attribute
 //! map so unmodeled schema surface is preserved, never dropped.
 
+use crate::filters::FilterEntry;
 use std::collections::BTreeMap;
 
 /// Raw attribute map (local names) kept on every modeled node.
@@ -374,6 +375,8 @@ pub struct TimelineElement {
     pub text: Option<TextData>,
     /// Typed interior for `DOMShape` elements.
     pub shape: Option<Box<ShapeInterior>>,
+    /// `<filters>` entries when present (placement filters).
+    pub filters: Vec<FilterEntry>,
     /// Nested elements for `DOMGroup` (`<members>` children, recursive).
     pub members: Vec<TimelineElement>,
     pub raw_attrs: RawAttrs,

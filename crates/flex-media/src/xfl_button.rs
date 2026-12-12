@@ -125,9 +125,10 @@ impl<'a> Lowerer<'a> {
         parent: &Matrix2d,
         out: &mut ButtonRecords,
     ) -> Option<()> {
-        if element.raw_attrs.contains_key("blendMode")
-            || element.child_names.iter().any(|n| n == "filters")
-        {
+        // No corpus button element carries filters or a blend
+        // mode; both stay gated here (sprite placements lower
+        // drop-shadow filters since slice E).
+        if element.raw_attrs.contains_key("blendMode") || !element.filters.is_empty() {
             return None;
         }
         match element.kind {
