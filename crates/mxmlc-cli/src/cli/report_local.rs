@@ -8,14 +8,23 @@ use std::collections::HashSet;
 /// inputs are never reference linkables, and unreachable units (theme
 /// style modules, unused bundles — nothing traverses to them) never
 /// export, mirroring `DependencyWalker.traverse`.
+#[allow(
+    clippy::type_complexity,
+    reason = "index-aligned (scripts, ABCs, dep kinds) triple threaded to the report resolver"
+)]
 pub(crate) fn build_local_scripts(
     input: &flex_compiler_core::LinkInput,
     theme_sources: &HashSet<String>,
     reachable: &HashSet<String>,
     ctx: Option<&flex_swc::SwcContext>,
-) -> (Vec<flex_linker::ReportScript>, Vec<Option<Vec<u8>>>) {
+) -> (
+    Vec<flex_linker::ReportScript>,
+    Vec<Option<Vec<u8>>>,
+    Vec<Vec<String>>,
+) {
     let mut scripts = Vec::new();
     let mut local_abcs: Vec<Option<Vec<u8>>> = Vec::new();
+    let mut local_kinds: Vec<Vec<String>> = Vec::new();
     for unit in &input.units {
         if flex_linker::is_version_stamp(&unit.source_name, &unit.definitions) {
             continue; // folded into ProductInfo/Metadata, never linked
@@ -100,9 +109,10 @@ pub(crate) fn build_local_scripts(
         // Inheritance split needs the full linked-def set; recovered
         // below once framework scripts are built.
         local_abcs.push(unit.bytes.clone());
+        local_kinds.push(unit.dependency_kinds.clone());
         scripts.push(script);
     }
-    (scripts, local_abcs)
+    (scripts, local_abcs, local_kinds)
 }
 
 /// The SWC `<file>` entry for a locale `.properties` unit
