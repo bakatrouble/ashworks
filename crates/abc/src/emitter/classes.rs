@@ -16,6 +16,20 @@ pub(super) struct SplitMembers {
     pub(super) inst_nss: Vec<(A::Attrs, String, Option<A::Expr>)>,
     pub(super) cinit_stmts: Vec<A::Stmt>,
     pub(super) members: Vec<ClassMember>,
+    /// Trait-bearing declarations in source order (indices into the
+    /// role vectors above): the reference emits class traits in
+    /// declaration order, interleaving slots and methods.
+    pub(super) order: Vec<OrderedTrait>,
+}
+
+/// One trait-bearing declaration in source order.
+#[derive(Clone, Copy)]
+pub(super) enum OrderedTrait {
+    StaticVar(usize),
+    StaticNs(usize),
+    InstVar(usize),
+    InstNs(usize),
+    Member(usize),
 }
 
 /// One member declaration in source order.
@@ -27,9 +41,9 @@ pub(super) enum ClassMember {
 
 /// A built member with its method/class table index, in table order.
 pub(super) enum BuiltMember {
-    Method(A::FunctionDef, bool, u32),
-    Class(A::ClassDef, bool, u32),
-    Interface(A::InterfaceDef, bool, u32),
+    Method(A::FunctionDef, bool, u32, usize),
+    Class(A::ClassDef, bool, u32, usize),
+    Interface(A::InterfaceDef, bool, u32, usize),
 }
 
 /// Open class-emission context: pool namespace, scope depth, and the saved
@@ -73,6 +87,7 @@ impl super::Emitter<'_> {
     fn split_class_members(c: &A::ClassDef) -> SplitMembers {
         // Split members: the constructor feeds iinit; statics feed cinit.
         let mut ctor: Option<A::FunctionDef> = None;
+        let mut order: Vec<OrderedTrait> = Vec::new();
         let mut static_vars: Vec<(A::Attrs, bool, A::VarBinding)> = Vec::new();
         let mut inst_vars: Vec<(A::Attrs, bool, A::VarBinding)> = Vec::new(); // (attrs, is_const, binding)
         let mut static_nss: Vec<(A::Attrs, String, Option<A::Expr>)> = Vec::new();
@@ -85,8 +100,10 @@ impl super::Emitter<'_> {
                     let is_static = v.attrs.iter().any(|a| a == "static");
                     for b in &v.bindings {
                         if is_static {
+                            order.push(OrderedTrait::StaticVar(static_vars.len()));
                             static_vars.push((v.attrs.clone(), v.is_const, b.clone()));
                         } else {
+                            order.push(OrderedTrait::InstVar(inst_vars.len()));
                             inst_vars.push((v.attrs.clone(), v.is_const, b.clone()));
                         }
                     }
@@ -100,16 +117,19 @@ impl super::Emitter<'_> {
                     {
                         ctor = Some(f.clone());
                     } else {
+                        order.push(OrderedTrait::Member(members.len()));
                         members.push(ClassMember::Method(f.clone(), is_static));
                     }
                 }
                 A::Stmt::Class(k) => {
+                    order.push(OrderedTrait::Member(members.len()));
                     members.push(ClassMember::Class(
                         k.clone(),
                         k.attrs.iter().any(|a| a == "static"),
                     ));
                 }
                 A::Stmt::Interface(k) => {
+                    order.push(OrderedTrait::Member(members.len()));
                     members.push(ClassMember::Interface(
                         k.clone(),
                         k.attrs.iter().any(|a| a == "static"),
@@ -122,8 +142,10 @@ impl super::Emitter<'_> {
                     ..
                 } => {
                     if nd_attrs.iter().any(|a| a == "static") {
+                        order.push(OrderedTrait::StaticNs(static_nss.len()));
                         static_nss.push((nd_attrs.clone(), nd_name.clone(), nd_value.clone()));
                     } else {
+                        order.push(OrderedTrait::InstNs(inst_nss.len()));
                         inst_nss.push((nd_attrs.clone(), nd_name.clone(), nd_value.clone()));
                     }
                 }
@@ -138,6 +160,7 @@ impl super::Emitter<'_> {
             inst_nss,
             cinit_stmts,
             members,
+            order,
         }
     }
 

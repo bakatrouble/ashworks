@@ -4,8 +4,9 @@ use crate::model::{FontSource, Rule, StyleSheet};
 
 use super::ir::{EmbedIr, ImportIr, StyleDefIr, dehyphenize};
 
-/// Collect `ClassReference("…")` imports across defs, first-seen order,
-/// skipping `ClassReference(null)` (mirrors `StyleDef.extractImports`).
+/// Collect `ClassReference("…")` imports across defs, skipping
+/// `ClassReference(null)`, in Java `HashSet` bucket order (mirrors
+/// `StyleDef.extractImports`).
 #[must_use]
 pub fn collect_imports(defs: &[StyleDefIr]) -> Vec<ImportIr> {
     let mut imports = Vec::new();
@@ -28,7 +29,11 @@ pub fn collect_imports(defs: &[StyleDefIr]) -> Vec<ImportIr> {
             push_value(&prop.value, prop.line);
         }
     }
-    imports
+    let keys: Vec<String> = imports.iter().map(|import| import.path.clone()).collect();
+    crate::java_hash::hashmap_iteration_order(&keys)
+        .into_iter()
+        .map(|index| imports[index].clone())
+        .collect()
 }
 
 fn class_reference_path(value: &str) -> Option<String> {
@@ -72,6 +77,34 @@ pub fn collect_embeds(defs: &[StyleDefIr]) -> Vec<EmbedIr> {
     embeds
 }
 
+/// Collect embeds from the sheet's declaration values directly (before
+/// rendering rewrites resolved embeds to their var names).
+#[must_use]
+pub fn collect_embeds_from_sheet(sheet: &StyleSheet) -> Vec<EmbedIr> {
+    fn walk(rules: &[Rule], embeds: &mut Vec<EmbedIr>) {
+        for rule in rules {
+            match rule {
+                Rule::Style(style) => {
+                    for decl in &style.declarations {
+                        push_embed_value(embeds, &decl.value.to_flex_string(), decl.line);
+                    }
+                }
+                Rule::Media(media) => {
+                    for style in &media.rules {
+                        for decl in &style.declarations {
+                            push_embed_value(embeds, &decl.value.to_flex_string(), decl.line);
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+    let mut embeds = Vec::new();
+    walk(&sheet.rules, &mut embeds);
+    embeds
+}
+
 fn push_embed_value(embeds: &mut Vec<EmbedIr>, value: &str, line: u32) {
     if !value.starts_with("Embed(") {
         return;
@@ -83,13 +116,29 @@ fn push_embed_value(embeds: &mut Vec<EmbedIr>, value: &str, line: u32) {
     {
         return;
     }
-    let prop_name = format!("_embed_css_{}", embeds.len());
+    let prop_name =
+        embed_mangled_name(&args).unwrap_or_else(|| format!("_embed_css_{}", embeds.len()));
     embeds.push(EmbedIr {
         prop_name,
         attrs: args,
         is_string: false,
         line,
     });
+}
+
+/// `AtEmbed` mangled variable name for compiler-resolved embeds (the
+/// `_resolvedSource` arg is present only after resolution); positional
+/// names for unresolved CSS embeds (documented deviation).
+fn embed_mangled_name(attrs: &[(String, String)]) -> Option<String> {
+    let resolved = attrs
+        .iter()
+        .find(|(key, _)| key == "_resolvedSource")
+        .map(|(_, value)| value.clone())?;
+    let pairs: Vec<(&str, &str)> = attrs
+        .iter()
+        .map(|(key, value)| (key.as_str(), value.as_str()))
+        .collect();
+    crate::java_hash::embed_css_var_name(&pairs, &resolved)
 }
 
 fn embed_attrs_key(attrs: &[(String, String)]) -> String {

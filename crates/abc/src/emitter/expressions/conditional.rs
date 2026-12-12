@@ -108,6 +108,30 @@ impl super::super::Emitter<'_> {
                     Some("Number".to_string())
                 }
             }
+            A::ExprKind::Call { callee, .. } => match &callee.kind {
+                // Conversion calls (`String(x)`, `Number(x)`, …) type
+                // the branch as the converted type.
+                A::ExprKind::Ident(name)
+                    if matches!(
+                        name.as_str(),
+                        "String"
+                            | "Number"
+                            | "Boolean"
+                            | "int"
+                            | "uint"
+                            | "Object"
+                            | "Array"
+                            | "Class"
+                            | "Function"
+                            | "Date"
+                            | "RegExp"
+                            | "Error"
+                    ) =>
+                {
+                    Some(name.clone())
+                }
+                _ => None,
+            },
             A::ExprKind::Ident(name) => fr.local_types.get(name).map(|t| t.base.clone()),
             A::ExprKind::Conditional {
                 cond: _,

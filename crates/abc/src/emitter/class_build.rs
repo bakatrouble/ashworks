@@ -38,15 +38,22 @@ impl super::Emitter<'_> {
             for s in &split.cinit_stmts {
                 self.gen_stmt(&mut fr, s)?;
             }
-            for (attrs, _, b) in &split.static_vars {
+            for (attrs, is_const, b) in &split.static_vars {
                 if let Some(e) = &b.init {
-                    // Static initializers resolve via scope search (reference
-                    // `findproperty` + `setproperty` shape).
+                    // Static initializers resolve via scope search
+                    // (`findproperty` first): `var` stores with
+                    // `setproperty`, `const` defines with
+                    // `initproperty`.
                     let mns = self.class_ns_of(attrs, pkg_uri, class, ctx.private_ns);
                     let nm = self.pool.qname(mns, &b.name);
                     fr.op1(OP_FINDPROPERTY, nm, 1);
                     self.gen_value(&mut fr, e)?;
-                    fr.op1(OP_SETPROPERTY, nm, -2);
+                    let op = if *is_const {
+                        OP_INITPROPERTY
+                    } else {
+                        OP_SETPROPERTY
+                    };
+                    fr.op1(op, nm, -2);
                 }
             }
             for (attrs, n, v) in &split.static_nss {
@@ -84,7 +91,7 @@ impl super::Emitter<'_> {
             // Static context for pass 0 (statics + explicit iinit slot
             // position), instance context for pass 1.
             self.cur_static = pass == 0;
-            for m in &split.members {
+            for (member_idx, m) in split.members.iter().enumerate() {
                 let is_static = matches!(
                     m,
                     ClassMember::Method(_, true)
@@ -97,15 +104,15 @@ impl super::Emitter<'_> {
                 match m {
                     ClassMember::Method(f, _) => {
                         let mi = self.build_member_method(f, ctx.chain_len)?;
-                        built.push(BuiltMember::Method(f.clone(), is_static, mi));
+                        built.push(BuiltMember::Method(f.clone(), is_static, mi, member_idx));
                     }
                     ClassMember::Class(k, _) => {
                         let (ci, _) = self.emit_class(k, pkg_uri)?;
-                        built.push(BuiltMember::Class(k.clone(), is_static, ci));
+                        built.push(BuiltMember::Class(k.clone(), is_static, ci, member_idx));
                     }
                     ClassMember::Interface(k, _) => {
                         let (ci, _) = self.emit_interface(k, pkg_uri)?;
-                        built.push(BuiltMember::Interface(k.clone(), is_static, ci));
+                        built.push(BuiltMember::Interface(k.clone(), is_static, ci, member_idx));
                     }
                 }
             }

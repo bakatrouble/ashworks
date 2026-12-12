@@ -85,7 +85,23 @@ impl super::Emitter<'_> {
             A::ExprKind::Function(f) => self.gen_function_value(fr, f)?,
             A::ExprKind::Ident(name) => self.gen_ident_value(fr, name),
             A::ExprKind::This | A::ExprKind::Super => fr.getlocal(0),
-            A::ExprKind::Member { base, selector } => self.gen_member_load(fr, base, selector)?,
+            A::ExprKind::Member { base, selector } => {
+                // Fully-qualified class load (`mx.core.FlexVersion` in
+                // value position): getlex on the resolved QName.
+                if matches!(selector.kind, A::SelectorKind::Name(_))
+                    && let Some(dotted) = self.dotted_class_name(fr, e)
+                {
+                    let (ns_uri, short) = self.resolve_type_name(&dotted);
+                    let qn = if ns_uri.is_empty() {
+                        self.qname_public(&short)
+                    } else {
+                        self.pool.qname_name_first(&ns_uri, &short)
+                    };
+                    Self::emit_getlex(fr, qn);
+                } else {
+                    self.gen_member_load(fr, base, selector)?;
+                }
+            }
             A::ExprKind::Qualified(q) => self.gen_qualified_load(fr, q)?,
             A::ExprKind::Call { callee, args } => self.gen_call(fr, callee, args)?,
             A::ExprKind::New { callee, args } => self.gen_new(fr, callee, args)?,

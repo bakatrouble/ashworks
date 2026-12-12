@@ -117,9 +117,16 @@ fn collect_tokens(input: &mut Parser<'_>) -> Vec<Raw> {
             }
             Token::Number {
                 int_value, value, ..
-            } => out.push(Raw::Num(match int_value {
-                Some(int) => int.to_string(),
-                None => value.to_string(),
+            } => out.push(Raw::Num(if let Some(int) = int_value {
+                int.to_string()
+            } else {
+                // Floats print Java-style (`1.0`, not Rust's `1`).
+                let text = value.to_string();
+                if text.contains(['.', 'e', 'E']) {
+                    text
+                } else {
+                    format!("{text}.0")
+                }
             })),
             Token::Percentage {
                 unit_value,

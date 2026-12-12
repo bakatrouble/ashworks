@@ -1,6 +1,7 @@
 //! Generated-unit batches per main-unit role (`flex2.tools.PreLink` batch).
 
 use super::DependencyPreLink;
+use super::harvest::{collected_bundles, harvested_metadata, loader_mixins};
 use crate::generated::{
     self, FlexInitData, LoaderData, LoaderKind, PreLinkConfig, ResourceModuleData, StylesData,
     WatcherData,
@@ -23,37 +24,6 @@ pub(super) enum MainRole {
     Css { stem: String },
     /// ActionScript root: nothing (the `loaderClassBase` path is a gap).
     As,
-}
-
-/// `info()` mixin list for loader units: the generated FlexInit (MXML
-/// roots only) + Styles classes plus the framework `StyleManagerImpl`
-/// mixin the reference always links. SWC `[Mixin]` discovery (e.g.
-/// `ActiveWindowManager`) needs class metadata the catalog lacks —
-/// documented gap.
-fn loader_mixins(flex_init: Option<&str>, styles: &str) -> Vec<String> {
-    let mut mixins = Vec::new();
-    if let Some(flex_init) = flex_init {
-        mixins.push(flex_init.to_string());
-    }
-    mixins.push(styles.to_string());
-    mixins.push("mx.styles.StyleManagerImpl".to_string());
-    mixins
-}
-
-/// Sorted, deduped resource bundle names over all units (mirrors the
-/// `TreeSet` in `PreLink.processResourceBundleNames`) plus configured
-/// extras. Names scraped from `[ResourceBundle("…")]` metadata cover
-/// source-level bundles; SWC-class bundles are invisible at driver
-/// level (linker/flex-swc territory) — hence the extras hook.
-fn collected_bundles(units: &[CompilationUnit], config: &PreLinkConfig) -> Vec<String> {
-    let mut names: Vec<String> = units
-        .iter()
-        .flat_map(|unit| unit.resource_bundle_history.iter().cloned())
-        .chain(config.extra_resource_bundles.iter().cloned())
-        .collect();
-    names.sort();
-    names.dedup();
-    names
 }
 
 fn split_dotted(dotted: &str) -> (String, String) {
@@ -166,8 +136,22 @@ impl DependencyPreLink {
         role: &MainRole,
         units: &[CompilationUnit],
     ) -> Vec<(String, String, bool)> {
-        let config = &self.config;
-        let bundle_names = collected_bundles(units, config);
+        let mut owned_config = self.config.clone();
+        let mut bundle_names = collected_bundles(units, &owned_config);
+        if let Some(swc) = &self.swc {
+            let (accessibility, harvested_bundles) = harvested_metadata(swc, units);
+            if !accessibility.is_empty() {
+                owned_config.accessibility = accessibility;
+            }
+            for name in harvested_bundles {
+                if !bundle_names.contains(&name) {
+                    bundle_names.push(name);
+                }
+            }
+            bundle_names.sort();
+            bundle_names.dedup();
+        }
+        let config = &owned_config;
         let mut batch: Vec<(String, String, bool)> = Vec::new();
         match role {
             MainRole::MxmlApp { class, .. } => mxml_batch(

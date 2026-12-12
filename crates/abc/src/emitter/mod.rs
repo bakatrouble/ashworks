@@ -76,6 +76,7 @@ mod pools;
 mod program;
 pub mod refs;
 mod scan;
+mod scope;
 mod scripts;
 mod statements;
 mod stores;

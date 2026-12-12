@@ -96,28 +96,35 @@ impl super::Emitter<'_> {
         match &sel.kind {
             A::SelectorKind::Name(n) => {
                 // `this.x` stores use member multinames; other bases keep
-                // the public shape.
-                let mn = if matches!(base.kind, A::ExprKind::This) {
-                    match self.own_member(n) {
+                // the public shape unless the member is unresolved on an
+                // Object / same-file-typed local (scope-set shape,
+                // interned after the base like the load path).
+                if matches!(base.kind, A::ExprKind::This) {
+                    let mn = match self.own_member(n) {
                         Some(m) => self.own_mn(&m),
                         None => match self.chain_member(n) {
                             Some((dotted, m)) => self.inherited_mn(&dotted, &m),
                             None => self.prop_mn(n, false),
                         },
-                    }
+                    };
+                    self.gen_value(fr, base)?;
+                    fr.getlocal(val_reg);
+                    fr.op1(OP_SETPROPERTY, mn, -2);
                 } else {
-                    self.prop_mn(n, false)
-                };
-                self.gen_value(fr, base)?;
-                fr.getlocal(val_reg);
-                fr.op1(OP_SETPROPERTY, mn, -2);
+                    self.gen_value(fr, base)?;
+                    fr.getlocal(val_reg);
+                    let mn = match self.unresolved_member_mn(fr, base, n) {
+                        Some(mn) => mn,
+                        None => self.prop_mn(n, false),
+                    };
+                    fr.op1(OP_SETPROPERTY, mn, -2);
+                }
             }
             A::SelectorKind::Computed(k) => {
                 self.gen_value(fr, base)?;
                 self.gen_value(fr, k)?;
                 fr.getlocal(val_reg);
-                let pns = self.pool.public_ns();
-                let set = self.pool.ns_set(&[pns]);
+                let set = self.late_ns_set();
                 let mn = self.pool.multiname(Multiname::MultinameL { ns_set: set });
                 fr.op1(OP_SETPROPERTY, mn, -3);
             }

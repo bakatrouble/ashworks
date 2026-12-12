@@ -80,7 +80,16 @@ impl super::super::Emitter<'_> {
                     fr.op0(OP_POP, -1);
                 }
             }
-            A::ForInBinding::Expr(e) => self.gen_store_void(fr, e)?,
+            A::ForInBinding::Expr(e) => {
+                // `for each (domains in …)` into an already-declared
+                // typed local coerces the iterated value to its type.
+                if let A::ExprKind::Ident(name) = &e.kind
+                    && let Some(ty) = fr.local_types.get(name).cloned()
+                {
+                    self.convert_to_type(fr, &ty);
+                }
+                self.gen_store_void(fr, e)?;
+            }
         }
         fr.break_stack.push(l_end);
         fr.continue_stack.push(l_test);
@@ -96,6 +105,10 @@ impl super::super::Emitter<'_> {
         fr.asm.u30(obj);
         fr.asm.u8(OP_KILL);
         fr.asm.u30(idx);
+        // Release the temps (object first, so the next loop reuses the
+        // same index/object register pair).
+        fr.free_tmp(obj);
+        fr.free_tmp(idx);
         Ok(())
     }
 

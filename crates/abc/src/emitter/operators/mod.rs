@@ -76,8 +76,7 @@ impl super::Emitter<'_> {
                 A::SelectorKind::Computed(k) => {
                     self.gen_value(fr, base)?;
                     self.gen_value(fr, k)?;
-                    let pns = self.pool.public_ns();
-                    let set = self.pool.ns_set(&[pns]);
+                    let set = self.late_ns_set();
                     let mn = self.pool.multiname(Multiname::MultinameL { ns_set: set });
                     fr.op1(OP_DELETEPROPERTY, mn, -1);
                 }

@@ -51,15 +51,24 @@ impl super::Emitter<'_> {
                     fr.op1(OP_GETPROPERTY, mn, 0);
                 } else {
                     self.gen_value(fr, base)?;
-                    let mn = self.prop_mn(n, false);
+                    // Function-typed locals resolve `apply`/`call` in the
+                    // builtin namespace (see `gen_member_call`); unresolved
+                    // members on Object-typed locals use the scope set.
+                    let mn = if (n == "apply" || n == "call") && self.receiver_is_function(fr, base)
+                    {
+                        self.builtin_qname(n)
+                    } else if let Some(mn) = self.unresolved_member_mn(fr, base, n) {
+                        mn
+                    } else {
+                        self.prop_mn(n, false)
+                    };
                     fr.op1(OP_GETPROPERTY, mn, 0);
                 }
             }
             A::SelectorKind::Computed(k) => {
                 self.gen_value(fr, base)?;
                 self.gen_value(fr, k)?;
-                let pns = self.pool.public_ns();
-                let set = self.pool.ns_set(&[pns]);
+                let set = self.late_ns_set();
                 let mn = self.pool.multiname(Multiname::MultinameL { ns_set: set });
                 fr.op1(OP_GETPROPERTY, mn, -1);
             }
@@ -98,8 +107,9 @@ impl super::Emitter<'_> {
         match &sel.kind {
             A::SelectorKind::Name(n) => Ok(self.prop_mn(n, false)),
             A::SelectorKind::Computed(_) => {
-                let pns = self.pool.public_ns();
-                let set = self.pool.ns_set(&[pns]);
+                // Computed access inside a class resolves over the scope
+                // namespace set; scripts keep the public-only shape.
+                let set = self.late_ns_set();
                 Ok(self.pool.multiname(Multiname::MultinameL { ns_set: set }))
             }
             A::SelectorKind::Qualified(q) => Ok(self.qualified_mn(q)),
@@ -133,8 +143,9 @@ impl super::Emitter<'_> {
             A::SelectorKind::Name(n) => Ok(self.prop_mn(n, false)),
             A::SelectorKind::Qualified(q) => Ok(self.qualified_mn(q)),
             A::SelectorKind::Computed(_) => {
-                let pns = self.pool.public_ns();
-                let set = self.pool.ns_set(&[pns]);
+                // Computed access inside a class resolves over the scope
+                // namespace set; scripts keep the public-only shape.
+                let set = self.late_ns_set();
                 Ok(self.pool.multiname(Multiname::MultinameL { ns_set: set }))
             }
             A::SelectorKind::Descendants(next) => self.descendant_mn(next),

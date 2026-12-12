@@ -117,13 +117,27 @@ fn collect_one_embed(
         return Err(CollectError::UnknownKind { source });
     };
     let path = base_dir.join(&source);
-    if !path.is_file() {
-        return Err(CollectError::Unresolved { source });
-    }
-    let bytes = std::fs::read(&path).map_err(|_| CollectError::Unresolved {
-        source: source.clone(),
-    })?;
-    let kind = embed_kind(embed, &source, &mime, symbol)?;
+    // Compiler-resolved SWC sources (`archive.swc$entry`) read the zip
+    // entry; the entry name drives MIME routing below.
+    let (bytes, entry_source) = if let Some(idx) = source.find(".swc$") {
+        let archive = &source[..idx + 4];
+        let entry = &source[idx + 5..];
+        let archive_path = base_dir.join(archive);
+        let bytes =
+            read_zip_entry(&archive_path, entry).ok_or_else(|| CollectError::Unresolved {
+                source: source.clone(),
+            })?;
+        (bytes, entry.to_string())
+    } else {
+        if !path.is_file() {
+            return Err(CollectError::Unresolved { source });
+        }
+        let bytes = std::fs::read(&path).map_err(|_| CollectError::Unresolved {
+            source: source.clone(),
+        })?;
+        (bytes, source.clone())
+    };
+    let kind = embed_kind(embed, &entry_source, &mime, symbol)?;
     // Symbol-carrying transcoders (SVG, MP3, FXG, PBJ) export their class
     // through `ExportAssets`; bitmaps and fonts stay bound, not exported.
     let symbol_export = matches!(
@@ -249,4 +263,16 @@ fn scale9_grid(
         numbers.next().unwrap_or(0.0),
     );
     Ok(Some(grid))
+}
+
+/// Read one entry from a SWC zip archive (compiler-resolved embed
+/// sources of the form `archive.swc$entry`).
+fn read_zip_entry(archive: &std::path::Path, entry: &str) -> Option<Vec<u8>> {
+    use std::io::Read as _;
+    let file = std::fs::File::open(archive).ok()?;
+    let mut zip = zip::ZipArchive::new(file).ok()?;
+    let mut entry_file = zip.by_name(entry).ok()?;
+    let mut bytes = Vec::new();
+    entry_file.read_to_end(&mut bytes).ok()?;
+    Some(bytes)
 }

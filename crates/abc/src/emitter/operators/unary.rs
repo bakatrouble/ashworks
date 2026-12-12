@@ -43,9 +43,14 @@ impl super::super::Emitter<'_> {
                 fr.op0(OP_NEGATE, 0);
             }
             A::UnOp::Plus => {
-                // Unary plus emits nothing of its own: the reference pushes
-                // the operand as is (`+w` is `getlocal`, `+3` the literal).
+                // Unary plus is `ToNumber`: numeric operands push as is
+                // (`+w` is `getlocal`, `+3` the literal); other locals
+                // and dynamic member reads convert to `Number` first
+                // (`+o.p` on an `Object` emits `convert_d`).
                 self.gen_value(fr, operand)?;
+                if self.unary_plus_converts(fr, operand) {
+                    fr.op0(OP_CONVERT_D, 0);
+                }
             }
             A::UnOp::Not => {
                 self.gen_value(fr, operand)?;
@@ -77,6 +82,39 @@ impl super::super::Emitter<'_> {
             }
         }
         Ok(())
+    }
+
+    /// Whether unary `+` converts this operand to `Number`: local
+    /// values (typed non-numeric or untyped), `this` members with a
+    /// known non-numeric type, and unresolved members on
+    /// `Object`-typed locals. Numeric locals/members and all other
+    /// shapes (calls, literals, binary results) keep the plain push.
+    fn unary_plus_converts(&self, fr: &Frame, operand: &A::Expr) -> bool {
+        let numeric = |t: &A::TypeExpression| {
+            !t.is_star() && matches!(t.base.as_str(), "int" | "uint" | "Number" | "double")
+        };
+        match &operand.kind {
+            A::ExprKind::Ident(name) => {
+                if fr.locals.contains_key(name) {
+                    fr.local_types.get(name).is_none_or(|t| !numeric(t))
+                } else {
+                    self.member_type(name).is_some_and(|t| !numeric(&t))
+                }
+            }
+            A::ExprKind::Member { base, selector } => {
+                let A::SelectorKind::Name(name) = &selector.kind else {
+                    return false;
+                };
+                if matches!(base.kind, A::ExprKind::This) {
+                    self.member_type(name).is_some_and(|t| !numeric(&t))
+                } else {
+                    // Unresolved member on an Object-typed local (the
+                    // `+o.p` shape); typed receivers keep the push.
+                    matches!(&base.kind, A::ExprKind::Ident(id) if fr.local_types.get(id).is_some_and(|t| t.base == "Object" && t.args.is_empty()))
+                }
+            }
+            _ => false,
+        }
     }
 
     /// Type name that `typeof` folds to for a side-effect-free operand:
@@ -233,7 +271,13 @@ impl super::super::Emitter<'_> {
                     return self.gen_legacy_incr(fr, op, target, result);
                 } else {
                     self.gen_value(fr, base)?;
-                    Obj::Base(self.prop_mn(name, false))
+                    // Unresolved members on Object / same-file-typed
+                    // locals increment over the scope namespace set.
+                    let mn = match self.unresolved_member_mn(fr, base, name) {
+                        Some(mn) => mn,
+                        None => self.prop_mn(name, false),
+                    };
+                    Obj::Base(mn)
                 }
             }
             _ => return self.gen_legacy_incr(fr, op, target, result),

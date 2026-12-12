@@ -103,7 +103,7 @@ impl super::Emitter<'_> {
             fr.op1(OP_FINDPROPSTRICT, mn, 1);
             fr.op1(OP_GETPROPERTY, mn, 0);
         } else {
-            let qn = self.qname_public(name);
+            let qn = self.bare_global_mn(name);
             Self::emit_getlex(fr, qn);
         }
     }
@@ -125,7 +125,7 @@ impl super::Emitter<'_> {
             }
             return StoreShape::ScopeInit(mn);
         }
-        StoreShape::ScopeSet(self.qname_public(name))
+        StoreShape::ScopeSet(self.bare_global_mn(name))
     }
 
     /// Emit the object/scope preamble for a store shape; the caller emits
@@ -244,15 +244,19 @@ impl super::Emitter<'_> {
                     A::SelectorKind::Name(n) => {
                         self.gen_value(fr, base)?;
                         self.gen_rhs(fr, value, keep)?;
-                        let mn = self.prop_mn(n, false);
+                        // Unresolved members on Object / same-file-typed
+                        // locals store over the scope namespace set.
+                        let mn = match self.unresolved_member_mn(fr, base, n) {
+                            Some(mn) => mn,
+                            None => self.prop_mn(n, false),
+                        };
                         fr.op1(OP_SETPROPERTY, mn, -2);
                     }
                     A::SelectorKind::Computed(k) => {
                         self.gen_value(fr, base)?;
                         self.gen_value(fr, k)?;
                         self.gen_rhs(fr, value, keep)?;
-                        let pns = self.pool.public_ns();
-                        let set = self.pool.ns_set(&[pns]);
+                        let set = self.late_ns_set();
                         let mn = self.pool.multiname(Multiname::MultinameL { ns_set: set });
                         fr.op1(OP_SETPROPERTY, mn, -3);
                     }

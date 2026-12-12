@@ -205,7 +205,12 @@ fn playerglobal_candidates() -> Vec<PathBuf> {
 
 fn load_playerglobal_chains() -> Option<PlayerglobalChains> {
     let mut merged: HashMap<String, String> = HashMap::new();
-    for candidate in playerglobal_candidates() {
+    let mut candidates = playerglobal_candidates();
+    // Framework libraries carry the Flex superclass chains the reference
+    // script-init dances walk (`mx.managers.SystemManager` ancestry is
+    // not in playerglobal); merged after playerglobal (first wins).
+    candidates.extend(framework_lib_candidates());
+    for candidate in candidates {
         if let Ok(chains) = PlayerglobalChains::from_swc(&candidate) {
             flex_swc::merge_superclass_maps(&mut merged, chains.supers);
         }
@@ -215,4 +220,39 @@ fn load_playerglobal_chains() -> Option<PlayerglobalChains> {
     } else {
         Some(PlayerglobalChains::new(merged))
     }
+}
+
+/// Framework `.swc` paths under the libs directory holding playerglobal
+/// (`frameworks/libs/*.swc`), sorted for determinism.
+fn framework_lib_candidates() -> Vec<PathBuf> {
+    if std::env::var("FLEX_NO_CHAINS").is_ok() {
+        return Vec::new();
+    }
+    let mut dirs: Vec<PathBuf> = Vec::new();
+    for key in ["PLAYERGLOBAL_HOME", "FLEX_HOME"] {
+        if let Ok(dir) = std::env::var(key) {
+            let dir = PathBuf::from(dir);
+            if key == "FLEX_HOME" {
+                dirs.push(dir.join("frameworks/libs"));
+            } else if let Some(parent) = dir.parent() {
+                // `PLAYERGLOBAL_HOME` points at `libs/player`; the
+                // framework libraries sit in its parent.
+                dirs.push(parent.to_path_buf());
+            }
+        }
+    }
+    let mut out = Vec::new();
+    for dir in dirs {
+        if let Ok(entries) = std::fs::read_dir(&dir) {
+            for entry in entries.filter_map(Result::ok) {
+                let path = entry.path();
+                if path.extension().is_some_and(|ext| ext == "swc") && path.is_file() {
+                    out.push(path);
+                }
+            }
+        }
+    }
+    out.sort();
+    out.dedup();
+    out
 }

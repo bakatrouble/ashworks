@@ -1,0 +1,109 @@
+//! SWC-closure harvests for generated batches: loader mixins,
+//! resource-bundle names, and `[AccessibilityClass]` /
+//! `[ResourceBundle]` metadata over the reachable closure.
+
+use crate::CompilationUnit;
+use crate::generated::PreLinkConfig;
+use std::collections::HashMap;
+
+/// `info()` mixin list for loader units: the generated FlexInit (MXML
+/// roots only) + Styles classes plus the framework `StyleManagerImpl`
+/// mixin the reference always links. SWC `[Mixin]` discovery (e.g.
+/// `ActiveWindowManager`) needs class metadata the catalog lacks —
+/// documented gap.
+pub(super) fn loader_mixins(flex_init: Option<&str>, styles: &str) -> Vec<String> {
+    let mut mixins = Vec::new();
+    if let Some(flex_init) = flex_init {
+        mixins.push(flex_init.to_string());
+    }
+    mixins.push(styles.to_string());
+    mixins.push("mx.styles.StyleManagerImpl".to_string());
+    mixins
+}
+
+/// Sorted, deduped resource bundle names over all units (mirrors the
+/// `TreeSet` in `PreLink.processResourceBundleNames`) plus configured
+/// extras and SWC-harvested `[ResourceBundle]` names.
+pub(super) fn collected_bundles(units: &[CompilationUnit], config: &PreLinkConfig) -> Vec<String> {
+    // Generated locale bundle units (`en_US$alert_properties` …) carry
+    // their own bundle name in their history; the reference list only
+    // counts bundles whose classes the closure references, so generated
+    // bundle units never contribute.
+    let is_bundle_unit = |unit: &CompilationUnit| {
+        !unit.definitions.is_empty() && unit.definitions.iter().all(|def| def.contains('$'))
+    };
+    let mut names: Vec<String> = units
+        .iter()
+        .filter(|unit| !is_bundle_unit(unit))
+        .flat_map(|unit| unit.resource_bundle_history.iter().cloned())
+        .chain(config.extra_resource_bundles.iter().cloned())
+        .collect();
+    names.sort();
+    names.dedup();
+    names
+}
+
+/// `[AccessibilityClass]` implementations (Java `HashSet` iteration
+/// order) and `[ResourceBundle]` names over the SWC closure the units'
+/// references reach — mirrors `processInitClass` collecting both from
+/// every pulled unit (SWC script owners included). Empty without an SWC
+/// libpath (the hermetic defaults apply then).
+pub(super) fn harvested_metadata(
+    swc: &crate::resolve::SwcLibpath,
+    units: &[CompilationUnit],
+) -> (Vec<String>, Vec<String>) {
+    let mut accessibility: std::collections::HashMap<String, String> = HashMap::default();
+    let mut bundles: std::collections::HashMap<String, String> = HashMap::default();
+    for location in swc.locations() {
+        let path = std::path::Path::new(location);
+        if let Ok(map) = flex_swc::class_metadata_map_from_swc(
+            path,
+            "AccessibilityClass",
+            Some("implementation"),
+        ) {
+            for (class, value) in map {
+                accessibility.entry(class).or_insert(value);
+            }
+        }
+        if let Ok(map) = flex_swc::class_metadata_map_from_swc(path, "ResourceBundle", None) {
+            for (class, value) in map {
+                bundles.entry(class).or_insert(value);
+            }
+        }
+    }
+    if accessibility.is_empty() && bundles.is_empty() {
+        return (Vec::new(), Vec::new());
+    }
+    let roots: Vec<String> = units
+        .iter()
+        .flat_map(|unit| {
+            unit.dependencies
+                .iter()
+                .cloned()
+                .chain(unit.definitions.iter().cloned())
+        })
+        .filter(|name| !name.contains('$'))
+        .collect();
+    let reachable = super::reach::reachable_with_skins(swc, roots);
+    let mut defs: Vec<String> = reachable.into_iter().collect();
+    defs.sort();
+    let mut impls: Vec<String> = Vec::new();
+    let mut bundle_names: Vec<String> = Vec::new();
+    for def in &defs {
+        if let Some(value) = accessibility.get(def)
+            && !impls.contains(value)
+        {
+            impls.push(value.clone());
+        }
+        if let Some(value) = bundles.get(def)
+            && !bundle_names.contains(value)
+        {
+            bundle_names.push(value.clone());
+        }
+    }
+    let ordered = flex_media::hashmap_iteration_order(&impls)
+        .into_iter()
+        .map(|index| impls[index].clone())
+        .collect();
+    (ordered, bundle_names)
+}

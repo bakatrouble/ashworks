@@ -190,8 +190,23 @@ pub fn emit_bundle_source(
         out.push_str("    {\n");
         out.push_str("        var content:Object =\n");
         out.push_str("        {\n");
-        for (index, (key, value)) in entries.iter().enumerate() {
-            let comma = if index + 1 < entries.len() { "," } else { "" };
+        // Java iterates a `HashMap` of the loaded properties: bucket
+        // order over first-seen keys (later duplicates overwrite).
+        let mut deduped: Vec<(String, String)> = Vec::new();
+        for (key, value) in entries {
+            if let Some(slot) = deduped.iter_mut().find(|(known, _)| known == key) {
+                slot.1.clone_from(value);
+            } else {
+                deduped.push((key.clone(), value.clone()));
+            }
+        }
+        let keys: Vec<String> = deduped.iter().map(|(key, _)| key.clone()).collect();
+        let ordered: Vec<&(String, String)> = flex_media::hashmap_iteration_order(&keys)
+            .into_iter()
+            .map(|index| &deduped[index])
+            .collect();
+        for (index, (key, value)) in ordered.iter().enumerate() {
+            let comma = if index + 1 < ordered.len() { "," } else { "" };
             let _ = writeln!(
                 out,
                 "            \"{}\": \"{}\"{comma}",

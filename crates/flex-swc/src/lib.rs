@@ -28,8 +28,10 @@ pub use catalog::{
     is_newer_lib_version, lib_version_older_than, parse_catalog_xml, parse_catalog_xml_strict,
 };
 pub use chains::{
-    ChainsError, ancestor_chain, dotted_super, merge_superclass_maps,
-    superclass_map_from_library_swf, superclass_map_from_swc,
+    ChainsError, accessibility_map_from_library_swf, ancestor_chain,
+    class_metadata_map_from_library_swf, class_metadata_map_from_swc, dotted_super,
+    merge_superclass_maps, resource_bundle_map_from_library_swf, superclass_map_from_library_swf,
+    superclass_map_from_swc,
 };
 pub use context::{ContextError, DefHit, FileRef, Linkage, MappingConflict, SwcContext};
 pub use digest::{

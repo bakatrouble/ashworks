@@ -14,7 +14,7 @@ pub(crate) fn check_movie(
     symbol: Option<&str>,
     checker: &mut Checker<'_>,
 ) {
-    let Some(resolved) = resolve_source(base_dir, source) else {
+    let Some(_resolved) = resolve_source(base_dir, source) else {
         let col = checker.col;
         checker.fail(
             format!("unable to resolve '{source}' for transcoding"),
@@ -24,7 +24,7 @@ pub(crate) fn check_movie(
         checker.unable(source);
         return;
     };
-    let bytes = std::fs::read(&resolved).unwrap_or_default();
+    let bytes = super::transcode::read_source_bytes(base_dir, source).unwrap_or_default();
     // Symbol / font extraction through the SWF dictionary.
     if let Some(font_name) = checker.arg("fontName").map(str::to_string) {
         if symbol.is_some() {
@@ -109,7 +109,7 @@ pub(crate) fn check_movie(
 
 /// `SoundTranscoder`: resolve then recognize MP3 bytes.
 pub(crate) fn check_sound(base_dir: &Path, source: &str, checker: &mut Checker<'_>) {
-    let Some(resolved) = resolve_source(base_dir, source) else {
+    let Some(_resolved) = resolve_source(base_dir, source) else {
         let col = checker.col;
         checker.fail(
             format!("unable to resolve '{source}' for transcoding"),
@@ -119,7 +119,7 @@ pub(crate) fn check_sound(base_dir: &Path, source: &str, checker: &mut Checker<'
         checker.unable(source);
         return;
     };
-    let bytes = std::fs::read(&resolved).unwrap_or_default();
+    let bytes = super::transcode::read_source_bytes(base_dir, source).unwrap_or_default();
     let recognized = bytes.len() >= 5 && nanomp3::detect(&bytes);
     if !recognized {
         let col = checker.col;
@@ -144,7 +144,7 @@ pub(crate) fn check_image(base_dir: &Path, source: &str, checker: &mut Checker<'
         checker.unable(source);
         return;
     };
-    let bytes = std::fs::read(&resolved).unwrap_or_default();
+    let bytes = super::transcode::read_source_bytes(base_dir, source).unwrap_or_default();
     let decoded = image::load_from_memory(&bytes).is_ok();
     if !decoded {
         checker.fail(
@@ -179,7 +179,7 @@ pub(crate) fn check_image(base_dir: &Path, source: &str, checker: &mut Checker<'
 /// (Batik throws a null-CSS-engine NPE otherwise, whose message is
 /// JDK-version dependent and therefore out of scope).
 pub(crate) fn check_svg(base_dir: &Path, source: &str, checker: &mut Checker<'_>) {
-    let Some(resolved) = resolve_source(base_dir, source) else {
+    let Some(_resolved) = resolve_source(base_dir, source) else {
         let col = checker.col;
         checker.fail(
             format!("unable to resolve '{source}' for transcoding"),
@@ -189,7 +189,7 @@ pub(crate) fn check_svg(base_dir: &Path, source: &str, checker: &mut Checker<'_>
         checker.unable(source);
         return;
     };
-    let bytes = std::fs::read(&resolved).unwrap_or_default();
+    let bytes = super::transcode::read_source_bytes(base_dir, source).unwrap_or_default();
     let text = String::from_utf8_lossy(&bytes);
     if svg_has_missing_image(&text, base_dir) {
         // Java 8 renders the helpful-NPE detail as empty (see the

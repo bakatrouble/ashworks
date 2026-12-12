@@ -1,6 +1,6 @@
 //! Namespace and type-name resolution: pool namespaces, sets, multinames, imports.
 
-use crate::constant_pool::{C_PACKAGE_INTERNAL_NS, C_PROTECTED_NS, Multiname};
+use crate::constant_pool::{C_NAMESPACE, C_PACKAGE_INTERNAL_NS, C_PROTECTED_NS, Multiname};
 use asc_frontend::ast as A;
 use std::collections::HashMap;
 use std::collections::HashSet;
@@ -33,6 +33,80 @@ impl<'a> super::Emitter<'a> {
             }
         }
         (String::new(), name.to_string())
+    }
+
+    /// Bare global load multiname: explicit-import resolution to the
+    /// imported package QName, else the public fallback.
+    pub(super) fn bare_global_mn(&mut self, name: &str) -> u32 {
+        let (ns_uri, short) = self.resolve_type_name(name);
+        if ns_uri.is_empty() {
+            self.qname_public(&short)
+        } else {
+            self.pool.qname_name_first(&ns_uri, &short)
+        }
+    }
+
+    /// Builtin-namespace QName (`apply`/`call` on Function values, whose
+    /// prototypes live in the builtin namespace).
+    pub(super) fn builtin_qname(&mut self, name: &str) -> u32 {
+        let n = self.pool.string(name);
+        let uri = self.pool.string("http://adobe.com/AS3/2006/builtin");
+        let ns = self.pool.namespace(C_NAMESPACE, uri);
+        self.pool.multiname(Multiname::QName { ns, name: n })
+    }
+
+    /// Flatten a member chain rooted at an identifier (`a.b.C`) to its
+    /// dotted name when it resolves as a class reference: an explicit
+    /// import value, a same-file class, or (root not a local/member) a
+    /// multi-segment name ending in an uppercase segment.
+    pub(super) fn dotted_class_name(
+        &self,
+        fr: &super::frame::Frame,
+        expr: &A::Expr,
+    ) -> Option<String> {
+        let mut segments = Vec::new();
+        let mut cur = expr;
+        loop {
+            match &cur.kind {
+                A::ExprKind::Member { base, selector } => {
+                    let A::SelectorKind::Name(seg) = &selector.kind else {
+                        return None;
+                    };
+                    segments.push(seg.clone());
+                    cur = base;
+                }
+                A::ExprKind::Ident(root) => {
+                    segments.push(root.clone());
+                    break;
+                }
+                _ => return None,
+            }
+        }
+        segments.reverse();
+        let root = &segments[0];
+        if fr.locals.contains_key(root) || self.own_member(root).is_some() {
+            return None;
+        }
+        let dotted = segments.join(".");
+        if self.imports.explicit.values().any(|v| v == &dotted) {
+            return Some(dotted);
+        }
+        let (pkg, short) = dotted.rsplit_once('.')?;
+        if self
+            .same_file
+            .get(short)
+            .is_some_and(|uris| uris.iter().any(|u| u.as_str() == pkg))
+        {
+            return Some(dotted);
+        }
+        let last_upper = segments
+            .last()
+            .and_then(|s| s.chars().next())
+            .is_some_and(|c| c.is_ascii_uppercase());
+        if segments.len() >= 3 && last_upper {
+            return Some(dotted);
+        }
+        None
     }
 
     /// Interface (class `implements`, interface `extends`) multiname: a base
