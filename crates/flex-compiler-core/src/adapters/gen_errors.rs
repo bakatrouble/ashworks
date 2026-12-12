@@ -45,6 +45,36 @@ pub(crate) fn parse_generated(
 /// with a real MXML line) plus Script-embed segments by verbatim search,
 /// mirroring [`remap_line`]. Unmapped generated lines stay `None` (the
 /// reference emits no debug line for internal generated code).
+/// Line (1-based) of the root opening tag's closing `>` in MXML source.
+fn root_tag_close_line(text: &str, doc: &flex_mxml::dom::Document) -> Option<u32> {
+    use flex_mxml::dom::Node;
+    let start_line = match &doc.root {
+        Node::Application { tag, .. }
+        | Node::Component { tag, .. }
+        | Node::Anonymous { tag, .. } => tag.line,
+        _ => return None,
+    };
+    let mut line = 1u32;
+    let mut i = 0usize;
+    let bytes = text.as_bytes();
+    while i < bytes.len() && line < start_line {
+        if bytes[i] == b'\n' {
+            line += 1;
+        }
+        i += 1;
+    }
+    while i < bytes.len() {
+        if bytes[i] == b'\n' {
+            line += 1;
+        }
+        if bytes[i] == b'>' {
+            return Some(line);
+        }
+        i += 1;
+    }
+    Some(start_line)
+}
+
 pub(crate) fn debug_line_map(
     text: &str,
     generated: &flex_mxml::r#gen::Generated,
@@ -87,8 +117,94 @@ pub(crate) fn debug_line_map(
                 usize::try_from(tag_line).unwrap_or(0),
             );
         }
+        fill_root_boilerplate(&mut map, text, &doc, generated);
     }
     map
+}
+
+/// Fallback for [`debug_line_map`]: map selected boilerplate regions to
+/// the root tag close line. The reference (Velocity templates + DualMode
+/// line map) attributes only these generated lines to the root element:
+/// the ctor definition line (entry flush), the ctor `// properties`
+/// content lines, the moduleFactory setter's `super.moduleFactory`
+/// line, and component-factory property lines (everything in a
+/// `_<X>_c` factory except the `var temp` declaration, the document
+/// wiring and the return). All other boilerplate (super(), _document,
+/// initialize, Array/StylesInit helpers, imports, class definition)
+/// stays unmapped.
+fn fill_root_boilerplate(
+    map: &mut [Option<u32>],
+    text: &str,
+    doc: &flex_mxml::dom::Document,
+    generated: &flex_mxml::r#gen::Generated,
+) {
+    if let Some(root_line) = root_tag_close_line(text, doc) {
+        let lines: Vec<&str> = generated.code.lines().collect();
+        let mut selected: Vec<usize> = Vec::new();
+        let class_name = lines.iter().find_map(|l| {
+            l.trim_start()
+                .strip_prefix("public class ")
+                .and_then(|rest| rest.split_whitespace().next())
+                .filter(|name| !name.is_empty())
+                .map(str::to_string)
+        });
+        let ctor_def = format!("function {}(", class_name.as_deref().unwrap_or(""));
+        let mut in_properties = false;
+        let mut in_factory = false;
+        let mut factory_ok = false;
+        let mut brace_depth: i32 = 0;
+        for (idx, l) in lines.iter().enumerate() {
+            let ln = idx + 1;
+            let trimmed = l.trim();
+            if class_name.is_some() && l.contains(&ctor_def) {
+                selected.push(ln);
+            }
+            if l.contains("// properties") {
+                in_properties = true;
+                continue;
+            }
+            if l.contains("// events") {
+                in_properties = false;
+                continue;
+            }
+            if in_properties && !trimmed.is_empty() && trimmed != "{" && trimmed != "}" {
+                selected.push(ln);
+            }
+            if l.contains("super.moduleFactory") {
+                selected.push(ln);
+            }
+            let factory_def = l.contains("function ") && l.contains("_c()");
+            if factory_def {
+                in_factory = true;
+                factory_ok = !l.contains("_Array");
+                brace_depth = 0;
+            }
+            if in_factory {
+                brace_depth += i32::try_from(l.chars().filter(|&c| c == '{').count()).unwrap_or(0);
+                brace_depth -= i32::try_from(l.chars().filter(|&c| c == '}').count()).unwrap_or(0);
+                let boilerplate = trimmed.starts_with("var temp")
+                    || trimmed.starts_with("return")
+                    || trimmed.contains("temp.document")
+                    || trimmed.is_empty()
+                    || trimmed == "{"
+                    || trimmed == "}";
+                if factory_ok && !boilerplate && !factory_def {
+                    selected.push(ln);
+                }
+                if brace_depth <= 0 && l.contains('}') {
+                    in_factory = false;
+                    factory_ok = false;
+                }
+            }
+        }
+        for ln in selected {
+            if let Some(slot) = map.get_mut(ln)
+                && slot.is_none()
+            {
+                *slot = Some(root_line);
+            }
+        }
+    }
 }
 
 /// Generated line → MXML line: the emitter line map when present, else

@@ -76,7 +76,7 @@ impl super::Emitter<'_> {
         while frame.cur_depth > 0 {
             frame.op0(OP_POP, -1);
         }
-        self.dbg_flush(&mut frame);
+        self.dbg_flush_final(&mut frame);
         frame.op0(OP_RETURNVOID, 0);
         self.finish_frame(init, frame, 1)?;
         self.imports = ImportScope::default();
