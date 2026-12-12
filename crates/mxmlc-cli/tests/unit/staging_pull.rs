@@ -62,6 +62,27 @@ fn pulls_dotted_sibling() {
 }
 
 #[test]
+fn pulls_wildcard_import_sibling() {
+    // `import helpers.*;` + bare `Util` stages `helpers/Util.as`.
+    let dir = scratch_dir("wildcard");
+    std::fs::create_dir_all(dir.join("helpers")).unwrap();
+    std::fs::write(
+        dir.join("Main.as"),
+        "package {\nimport helpers.*;\npublic class Main {\npublic function run():void {\n var u:Util = new Util();\n}\n}\n}\n",
+    )
+    .unwrap();
+    std::fs::write(
+        dir.join("helpers/Util.as"),
+        "package helpers {\npublic class Util {\npublic function Util() {}\n}\n}\n",
+    )
+    .unwrap();
+    let path = source_path(&dir);
+    let pulled = stage_sibling_sources(&[root(&dir, "Main.as")], &path);
+    assert_eq!(pulled_names(&pulled), vec!["Util.as".to_string()]);
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
 fn pulls_namespace_sibling() {
     // `use namespace nsA` stages `nsA.as`.
     let dir = scratch_dir("namespace");
