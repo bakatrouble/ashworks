@@ -333,6 +333,37 @@ fn svg_text_resolves_with_embedded_font() {
 }
 
 #[test]
+fn group_opacity_rasterizes_like_batik() {
+    // `cm-v-svg-06`: Java rasterizes the opacity group to a 10×10
+    // lossless2 bitmap (group alpha dropped: pixels fully opaque)
+    // behind a bitmap-fill shape; zlib stream is level-9 exact.
+    const GROUP_OPACITY: &str = r#"<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><g opacity="0.4"><rect width="5" height="5" fill="red"/><rect x="5" y="5" width="5" height="5" fill="blue"/></g></svg>"#;
+    let build = svg_to_swf(GROUP_OPACITY.as_bytes(), 1, 1).expect("emit");
+    assert_eq!(build.rasters.len(), 1);
+    let raster = &build.rasters[0];
+    assert!(!raster.is_jpeg);
+    assert_eq!((raster.width, raster.height), (10, 10));
+    let mut hex = String::new();
+    for b in &raster.data {
+        use std::fmt::Write as _;
+        let _ = write!(hex, "{b:02x}");
+    }
+    assert_eq!(
+        hex,
+        "78dafbff9f81e13f1ac606fe0f727558f562d13ed8d501003b9e639d"
+    );
+    assert_eq!(build.shapes.len(), 1);
+    assert_eq!(build.shapes[0].version, 3);
+    match &build.shapes[0].styles.fill_styles[0] {
+        swf::FillStyle::Bitmap { id, .. } => assert_eq!(*id, 1),
+        other => panic!("bitmap fill expected, got {other:?}"),
+    }
+    assert_eq!(build.placements.len(), 1);
+    assert_eq!(build.placements[0].alpha, None);
+    assert_eq!(build.placements[0].shape_id, 1);
+}
+
+#[test]
 fn invalid_svg_errors() {
     assert!(transcode_svg(b"not svg at all").is_err());
 }
