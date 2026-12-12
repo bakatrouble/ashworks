@@ -123,12 +123,28 @@ fn collect_one_embed(
     let bytes = std::fs::read(&path).map_err(|_| CollectError::Unresolved {
         source: source.clone(),
     })?;
+    // `XMLTranscoder` generates a class with a static `data:XML`
+    // literal and no `DefineTag`: nothing stages at link time (the
+    // generated unit still links through the embed dependency).
+    if mime.eq_ignore_ascii_case("text/xml") {
+        return Ok(None);
+    }
     let kind = embed_kind(embed, &source, &mime, symbol)?;
-    // Symbol-carrying transcoders (SVG, MP3, FXG, PBJ) export their class
-    // through `ExportAssets`; bitmaps and fonts stay bound, not exported.
+    // `PBJTranscoder` splits the embed in two: the `Shader` subclass
+    // (the var's class) carries no tag; its `ByteArray` subclass
+    // (`<Class>ByteArray`) owns the `DefineBinaryData`, bound by name
+    // but not exported (the binary tag is unnamed).
+    if matches!(kind, AssetKind::Pbj) {
+        let byte_class = format!("{}ByteArray", embed.class_name);
+        return Ok(Some(EmbedAsset::new(&byte_class, kind, bytes).unexported()));
+    }
+    // Symbol-carrying transcoders (SVG, MP3, FXG, SWF symbol
+    // extraction) export their class through `ExportAssets` (the tag
+    // carries a name: `MovieTranscoder.extractDefineTag` keeps it);
+    // bitmaps and fonts stay bound, not exported.
     let symbol_export = matches!(
         kind,
-        AssetKind::Svg | AssetKind::Mp3 | AssetKind::Fxg { .. } | AssetKind::Pbj
+        AssetKind::Svg | AssetKind::Mp3 | AssetKind::Fxg { .. } | AssetKind::SwfSymbol { .. }
     );
     let asset = EmbedAsset::new(&embed.class_name, kind, bytes);
     Ok(Some(if symbol_export {
@@ -205,8 +221,10 @@ fn embed_kind(
         "audio/mpeg" => AssetKind::Mp3,
         "image/svg" | "image/svg-xml" => AssetKind::Svg,
         "application/x-shockwave-flash" => match symbol {
-            Some(symbol) => AssetKind::SwfSymbol { symbol },
-            None => AssetKind::Binary,
+            Some(symbol) => AssetKind::SwfSymbol { symbol, scale9 },
+            // Whole-SWF embeds get the loader-asset empty sprite; the
+            // bytes ride the generated `dataClass` binary embed.
+            None => AssetKind::WholeSwf,
         },
         "application/x-pbj" => AssetKind::Pbj,
         "text/fxg" => AssetKind::Fxg { images: Vec::new() },

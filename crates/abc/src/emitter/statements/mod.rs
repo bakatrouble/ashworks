@@ -99,8 +99,8 @@ impl super::Emitter<'_> {
             | A::Stmt::Switch { .. }
             | A::Stmt::Try { .. } => self.gen_control_stmt(fr, stmt),
             A::Stmt::Return(_)
-            | A::Stmt::Break(_)
-            | A::Stmt::Continue(_)
+            | A::Stmt::Break { .. }
+            | A::Stmt::Continue { .. }
             | A::Stmt::Throw(_)
             | A::Stmt::Labeled { .. }
             | A::Stmt::SuperCall(_)

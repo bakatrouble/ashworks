@@ -169,8 +169,9 @@ pub enum AssetKind {
     /// mask geometry lower to `clipDepth` layers (see `flex_media::svg`).
     Svg,
     /// `PBJTranscoder` (`application/x-pbj`): the PixelBender bytecode file
-    /// rides verbatim into `DefineBinaryData` (magic-validated), exported
-    /// under the generated `Shader` subclass name.
+    /// rides verbatim into `DefineBinaryData` (magic-validated) owned by
+    /// the generated `<Class>ByteArray` subclass (`collect` renames and
+    /// unexports it; the `Shader` subclass unit carries no tag).
     Pbj,
     /// `FlexFXG2SWFTranscoder` (`text/fxg`): `DefineSprite(framecount = 1)`
     /// of `DefineShape` + `PlaceObject`; `Library/Definition` art inlines
@@ -185,10 +186,19 @@ pub enum AssetKind {
         /// Export name inside the source SWF (e.g.
         /// `mx.skins.cursor.BusyCursor`, `__brokenImage`).
         symbol: String,
+        /// `scaleGrid{Top,Left,Bottom,Right}` corners in pixels
+        /// (`MovieTranscoder.defineScalingGrid`, written as a
+        /// `DefineScalingGrid` right after the extracted sprite).
+        scale9: Option<(f32, f32, f32, f32)>,
     },
     /// `XMLTranscoder` / `DataTranscoder` / `PBJTranscoder`:
     /// `DefineBinaryData` (`ByteArrayAsset`, no `DefineTag` of its own).
     Binary,
+    /// `MovieTranscoder` whole-SWF branch (no `symbol`/`fontName`): an
+    /// empty `DefineSprite` bound to the generated
+    /// `MovieClipLoaderAsset` class; the SWF bytes ride the nested
+    /// `dataClass` octet-stream embed as `DefineBinaryData`.
+    WholeSwf,
 }
 
 impl EmbedAsset {

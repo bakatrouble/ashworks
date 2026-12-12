@@ -182,9 +182,94 @@ fn record_embeds(unit: &mut CompilationUnit, embed: &flex_as3::embed::EmbedExten
                 Some(rest) => format!("package {{{rest}"),
                 None => code.clone(),
             };
+            // Transcoders that bake file content into the generated
+            // source (`XMLTranscoder`, `MovieTranscoder` whole-SWF)
+            // replace the generic carrier here, beside the file.
+            let code = special_embed_source(unit, embed, qname).unwrap_or(code);
             unit.embed_classes.push((qname.clone(), code));
         }
     }
+}
+
+/// Generated-source substitution for content-baking transcoders,
+/// mirroring `XMLTranscoder.generateSource` and
+/// `MovieTranscoder.generateTopLevelLoaderSource`. `None` keeps the
+/// generic `EmbedClass.vm` carrier (also when the file is unreadable —
+/// the checker already diagnosed it).
+fn special_embed_source(
+    unit: &CompilationUnit,
+    embed: &flex_as3::embed::EmbedExtension,
+    qname: &str,
+) -> Option<String> {
+    let asset = embed.assets.iter().find(|a| a.asset_class == qname)?;
+    let mime = asset
+        .embed_map
+        .iter()
+        .find(|(k, _)| k == "mimeType")
+        .map(|(_, v)| v.to_ascii_lowercase());
+    let ext = asset
+        .source
+        .rsplit('.')
+        .next()
+        .unwrap_or("")
+        .to_ascii_lowercase();
+    let base = std::path::Path::new(&unit.source_name)
+        .parent()
+        .unwrap_or_else(|| std::path::Path::new("."));
+    let short = asset
+        .asset_class
+        .rsplit('.')
+        .next()
+        .unwrap_or(&asset.asset_class);
+    if mime.as_deref() == Some("text/xml") || (mime.is_none() && ext == "xml") {
+        let bytes = std::fs::read(base.join(&asset.source)).ok()?;
+        let text = String::from_utf8_lossy(bytes.strip_prefix(b"\xef\xbb\xbf").unwrap_or(&bytes));
+        return Some(format!(
+            "package {} {{ public class {} {{ public static var data:XML = {}; }} }}",
+            asset.package, short, text
+        ));
+    }
+    let is_flash = mime.as_deref() == Some("application/x-shockwave-flash")
+        || (mime.is_none() && ext == "swf");
+    let has_font = asset
+        .embed_map
+        .iter()
+        .any(|(k, _)| k == "fontName" || k == "fontFamily");
+    // `symbol` may ride as a named arg instead of the `source#symbol`
+    // split `asset.symbol` carries.
+    let has_symbol = asset.symbol.is_some() || asset.embed_map.iter().any(|(k, _)| k == "symbol");
+    if is_flash && !has_symbol && !has_font {
+        let bytes = std::fs::read(base.join(&asset.source)).ok()?;
+        let (width, height) = swf_stage_px(&bytes)?;
+        let resolved = asset.source.replace('\\', "/");
+        return Some(format!(
+            "package {}\n{{\nimport mx.core.MovieClipLoaderAsset;\n\
+             import flash.utils.ByteArray;\n\n\
+             public class {} extends MovieClipLoaderAsset\n{{\n\
+             \tpublic function {}()\n\t{{\n\t\tsuper();\n\
+             \t\tinitialWidth={width};\n\t\tinitialHeight={height};\n\t}}\n\
+             \tprivate static var bytes:ByteArray = null;\n\n\
+             \toverride public function get movieClipData():ByteArray\n\t{{\n\
+             \t\tif (bytes == null)\n\t\t{{\n\
+             \t\t\tbytes = ByteArray( new dataClass() );\n\t\t}}\n\
+             \t\treturn bytes;\n\t}}\n\n\
+             \t[Embed(_resolvedSource='{resolved}', mimeType='application/octet-stream')]\n\
+             \tpublic var dataClass:Class;\n}}\n}}\n",
+            asset.package, short, short
+        ));
+    }
+    None
+}
+
+/// Stage size in pixels (`MovieTranscoder.getSwfSize`: twips / 20).
+fn swf_stage_px(bytes: &[u8]) -> Option<(i32, i32)> {
+    let buf = swf::decompress_swf(bytes).ok()?;
+    let movie = swf::parse_swf(&buf).ok()?;
+    let size = movie.header.stage_size();
+    Some((
+        (size.x_max.get() - size.x_min.get()) / 20,
+        (size.y_max.get() - size.y_min.get()) / 20,
+    ))
 }
 
 /// Drop synthetic `[Embed]` asset classes from the patched tree before

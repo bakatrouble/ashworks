@@ -1,6 +1,6 @@
 //! Reference-shaped syntax diagnostics (Java `Parser`/`Scanner` wordings).
 
-use asc_frontend::parser::parse;
+use asc_frontend::parser::{parse, parse_script_body};
 
 fn message(src: &str) -> (u32, u32, String) {
     let err = parse(src).unwrap_err();
@@ -14,6 +14,29 @@ fn try_without_catch_or_finally() {
         message("package { public class T { public function f():void { try { } } } }");
     assert_eq!((line, col), (1, 63));
     assert_eq!(msg, "Syntax error: expecting a catch or a finally clause.");
+}
+
+#[test]
+fn script_body_parses_as_class_fragment() {
+    // MXML `<Script>` bodies copy into the generated component class:
+    // `public` members (and `[Bindable]`) parse at top level there,
+    // while the bare-program parse rejects `public` outside a package.
+    let src = "import mx.controls.Alert;\n[Bindable]\npublic var title:String = \"hi\";\npublic function go():String { return title; }\n";
+    assert!(
+        parse(src).is_err(),
+        "bare program must reject top-level public"
+    );
+    let program = parse_script_body(src).expect("script body parses as class fragment");
+    let names: Vec<String> = program
+        .statements
+        .iter()
+        .filter_map(|stmt| match stmt {
+            asc_frontend::ast::Stmt::Var(var) => var.bindings.first().map(|b| b.name.clone()),
+            asc_frontend::ast::Stmt::Function(func) => func.name.clone(),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(names, ["title", "go"]);
 }
 
 #[test]

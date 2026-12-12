@@ -68,9 +68,17 @@ pub enum Stmt {
     /// `return [v];`. Mirrors `ReturnStatementNode`.
     Return(Option<Expr>),
     /// `break [label];` / `continue [label];`.
-    /// Mirrors `BreakStatementNode` / `ContinueStatementNode`.
-    Break(Option<String>),
-    Continue(Option<String>),
+    /// Mirrors `BreakStatementNode` / `ContinueStatementNode`. `span` is
+    /// the keyword-end position the reference caret points at
+    /// (`Target of break statement was not found.`).
+    Break {
+        label: Option<String>,
+        span: Span,
+    },
+    Continue {
+        label: Option<String>,
+        span: Span,
+    },
     /// `throw v;`. Mirrors `ThrowStatementNode`.
     Throw(Expr),
     /// `label: stmt`. Mirrors `LabeledStatementNode`.

@@ -17,6 +17,15 @@ pub(crate) struct SwcFlags {
     #[arg(long = "compiler.library-path", value_name = "swc-or-dir")]
     pub(crate) compiler_library_path: Vec<String>,
 
+    /// SWCs to force-load at link (`-compiler.include-libraries`, alias
+    /// `-include-libraries`); unreadable entries fail at config commit.
+    #[arg(
+        long = "compiler.include-libraries",
+        alias = "include-libraries",
+        value_name = "library"
+    )]
+    pub(crate) compiler_include_libraries: Vec<String>,
+
     /// Extern SWCs (type-check only, Java `-compiler.external-library-path`).
     #[arg(long = "compiler.external-library-path", value_name = "swc-or-dir")]
     pub(crate) compiler_external_library_path: Vec<String>,
@@ -113,6 +122,48 @@ pub(crate) struct SwcFlags {
         require_equals = true
     )]
     pub(crate) keep_generated_actionscript: Option<bool>,
+
+    /// ASC lint warnings (`-show-actionscript-warnings`, alias for
+    /// `compiler.show-actionscript-warnings`).
+    #[arg(
+        long = "show-actionscript-warnings",
+        value_name = "bool",
+        num_args = 0..=1,
+        require_equals = true,
+        default_missing_value = "true"
+    )]
+    pub(crate) show_actionscript_warnings: Option<bool>,
+
+    /// Dotted spelling of the flag above.
+    #[arg(
+        long = "compiler.show-actionscript-warnings",
+        value_name = "bool",
+        num_args = 0..=1,
+        require_equals = true,
+        default_missing_value = "true"
+    )]
+    pub(crate) compiler_show_actionscript_warnings: Option<bool>,
+
+    /// Binding-extension warnings (`-show-binding-warnings`, alias for
+    /// `compiler.show-binding-warnings`).
+    #[arg(
+        long = "show-binding-warnings",
+        value_name = "bool",
+        num_args = 0..=1,
+        require_equals = true,
+        default_missing_value = "true"
+    )]
+    pub(crate) show_binding_warnings: Option<bool>,
+
+    /// Dotted spelling of the flag above.
+    #[arg(
+        long = "compiler.show-binding-warnings",
+        value_name = "bool",
+        num_args = 0..=1,
+        require_equals = true,
+        default_missing_value = "true"
+    )]
+    pub(crate) compiler_show_binding_warnings: Option<bool>,
 
     /// Dotted `compiler.*`/alias flags (see `dotted.rs`).
     #[command(flatten)]

@@ -44,6 +44,34 @@ pub(crate) fn emit_embed_class(
     out
 }
 
+/// `PBJTranscoder.generateSource`: the `Shader` subclass source (the
+/// `ByteArray` subclass rides as a second generated unit).
+#[must_use]
+pub(crate) fn emit_pbj_shader_class(
+    package: &str,
+    embed_class: &str,
+    byte_array_class: &str,
+) -> String {
+    let mut out = String::new();
+    let _ = writeln!(out, "package {package}\n{{");
+    out.push_str("import flash.display.Shader;\n");
+    out.push_str("import flash.utils.ByteArray;\n");
+    out.push_str("import mx.core.IFlexAsset;\n");
+    if !package.is_empty() {
+        let _ = writeln!(out, "import {byte_array_class};");
+    }
+    out.push('\n');
+    let _ = writeln!(
+        out,
+        "public class {embed_class} extends Shader implements IFlexAsset\n{{"
+    );
+    let _ = writeln!(out, "\tpublic function {embed_class}()\n    {{");
+    out.push_str("        super();\n");
+    let _ = writeln!(out, "        byteCode = new {byte_array_class}();");
+    out.push_str("    }\n}\n}\n");
+    out
+}
+
 /// `NameFormatter.toColon`: only the last dot becomes a colon.
 pub(crate) fn to_colon(dotted: &str) -> String {
     match dotted.rfind('.') {
@@ -57,4 +85,53 @@ pub(crate) fn split_symbol(source: &str) -> (String, Option<String>) {
         Some((s, sym)) => (s.to_string(), Some(sym.to_string())),
         None => (source.to_string(), None),
     }
+}
+
+/// `PBJTranscoder` generated units: the `Shader` subclass plus its
+/// `ByteArray` subclass (`<Class>ByteArray`) carrier.
+#[must_use]
+pub(crate) fn pbj_generated_sources(
+    package: &str,
+    qualified: &str,
+    asset_short: &str,
+    base: &str,
+    ordered: &[(String, String)],
+) -> Vec<(String, String)> {
+    let byte_short = format!("{asset_short}ByteArray");
+    let byte_qualified = if package.is_empty() {
+        byte_short.clone()
+    } else {
+        format!("{package}.{byte_short}")
+    };
+    vec![
+        (
+            qualified.to_string(),
+            emit_pbj_shader_class(package, asset_short, &byte_qualified),
+        ),
+        (
+            byte_qualified,
+            emit_embed_class(package, &byte_short, base, ordered, &[]),
+        ),
+    ]
+}
+
+/// Source-less `[Embed]` initializer handling (see the parse2 call site
+/// for the Java rationale).
+pub(crate) fn apply_source_less_initializer(
+    var: &mut crate::ast::VarDef,
+    embed_map: &[(String, String)],
+    asset_short: &str,
+) -> bool {
+    let source_less = embed_map
+        .iter()
+        .any(|(k, _)| matches!(k.as_str(), "skinClass" | "systemFont" | "fontFamily"));
+    if !source_less {
+        return false;
+    }
+    if var.ty == "Class" {
+        var.initializer = Some(asset_short.to_string());
+    } else if var.ty == "String" {
+        var.initializer = Some(format!("\"{asset_short}\""));
+    }
+    true
 }

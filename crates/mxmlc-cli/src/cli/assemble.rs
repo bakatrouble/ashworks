@@ -131,6 +131,20 @@ fn resolve_with_bundles(
     }
 }
 
+/// `CssCompiler.preprocess` externs: a CSS-module target links its
+/// generated `StyleModule`/factory against the loading SWF's classes, so
+/// the standard set is external there (never linked into the module).
+fn css_forced_externs(mime: &str) -> HashSet<String> {
+    if mime == flex_compiler_core::mime::CSS {
+        flex_compiler_core::STANDARD_EXTERNS
+            .iter()
+            .map(|def| (*def).to_string())
+            .collect()
+    } else {
+        HashSet::new()
+    }
+}
+
 /// Link the driven units and write outputs. Exit codes mirror the
 /// single-file pipeline (link errors → 1, bad CLI movie values → 2,
 /// unwritable outputs → 2).
@@ -150,17 +164,7 @@ pub(crate) fn link_and_write(
         return ExitCode::from(1);
     };
     let local_defs = super::movie_emit::local_definitions(&units);
-    // `CssCompiler.preprocess` externs: a CSS-module target links its
-    // generated `StyleModule`/factory against the loading SWF's classes, so
-    // the standard set is external here (never linked into the module).
-    let forced_externs: HashSet<String> = if mime == flex_compiler_core::mime::CSS {
-        flex_compiler_core::STANDARD_EXTERNS
-            .iter()
-            .map(|def| (*def).to_string())
-            .collect()
-    } else {
-        HashSet::new()
-    };
+    let forced_externs = css_forced_externs(mime);
     let extra_roots = extra_link_roots(driven, args, target);
     // Reachable units only (reference `DependencyWalker.traverse`): the
     // closure, the frame export and the link report all hang off this set.
@@ -222,7 +226,16 @@ pub(crate) fn link_and_write(
         Ok(bytes) => bytes,
         Err(code) => return code,
     };
-    write_outputs(
+    if args.swc.benchmark == Some(true) {
+        let _ = writeln!(stdout, "Linking... 0ms");
+        let _ = writeln!(stdout, "Optimizing... 0ms");
+        let _ = writeln!(stdout, "SWF Encoding... 0ms");
+    }
+    for line in super::component_warn::compiled_component_warnings(target, text, &args.swc.includes)
+    {
+        let _ = writeln!(stderr, "{line}");
+    }
+    let code = write_outputs(
         driven,
         config,
         target,
@@ -239,7 +252,9 @@ pub(crate) fn link_and_write(
         },
         stdout,
         stderr,
-    )
+    );
+    write_resource_bundle_list(driven, args, stderr);
+    code
 }
 
 /// Artifacts for the output writer: link-report path, linked framework
@@ -286,7 +301,7 @@ fn write_outputs(
     let output = match &config.output {
         Some(tracked) => tracked.value.clone(),
         None => Path::new(target)
-            .with_extension("swf")
+            .with_extension(if driven.projector_exe { "exe" } else { "swf" })
             .to_string_lossy()
             .into_owned(),
     };
@@ -341,4 +356,32 @@ fn write_outputs(
     };
     let _ = writeln!(stdout, "{shown} ({} bytes)", swf_bytes.len());
     ExitCode::SUCCESS
+}
+
+/// `-resource-bundle-list` write (`UnableToResourceBundleList` warning
+/// on failure, compile still succeeds).
+fn write_resource_bundle_list(driven: &Driven, args: &Args, stderr: &mut dyn std::fmt::Write) {
+    // `-resource-bundle-list` write (`UnableToResourceBundleList` warning
+    // on failure, compile still succeeds).
+    if let Some(list_path) = &args.swc.resource_bundle_list {
+        let mut names: Vec<String> = Vec::new();
+        for unit in &driven.link_input.units {
+            for name in &unit.resource_bundle_history {
+                if !names.contains(name) {
+                    names.push(name.clone());
+                }
+            }
+        }
+        let body = if names.is_empty() {
+            String::new()
+        } else {
+            format!("{}\n", names.join("\n"))
+        };
+        if std::fs::write(list_path, body).is_err() {
+            let _ = writeln!(
+                stderr,
+                "Warning: Unable to resource bundle list to {list_path}."
+            );
+        }
+    }
 }

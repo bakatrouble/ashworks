@@ -3,10 +3,10 @@ use std::collections::HashMap;
 use crate::ast::{FunctionDef, PackageItem, Program, Stmt};
 use crate::lexer::Span;
 
-use super::CheckDiagnostic;
 use super::meta::find_metadata_spans;
 use super::tables::{ClassInfo, Tables};
 use super::walk::Walker;
+use super::{CheckDiagnostic, DiagKind};
 
 /// Per-file checks with shared tables.
 pub(crate) struct FileChecks<'a> {
@@ -29,6 +29,16 @@ impl<'a> FileChecks<'a> {
     }
 
     pub(crate) fn push(&self, span: Span, body: String, out: &mut Vec<CheckDiagnostic>) {
+        self.push_kind(span, body, DiagKind::Error, out);
+    }
+
+    pub(crate) fn push_kind(
+        &self,
+        span: Span,
+        body: String,
+        kind: DiagKind,
+        out: &mut Vec<CheckDiagnostic>,
+    ) {
         let excerpt = self
             .text
             .lines()
@@ -41,13 +51,19 @@ impl<'a> FileChecks<'a> {
             col: span.column,
             body,
             excerpt,
+            kind,
         });
     }
 
-    pub(crate) fn check_program(&mut self, program: &Program, out: &mut Vec<CheckDiagnostic>) {
+    pub(crate) fn check_program(
+        &mut self,
+        program: &Program,
+        out: &mut Vec<CheckDiagnostic>,
+        warns: &mut Vec<CheckDiagnostic>,
+    ) {
         self.check_duplicates(program, out);
         self.check_classes(program, out);
-        self.walk_program(program, out);
+        self.walk_program(program, out, warns);
         self.check_metadata(out);
     }
 
@@ -120,6 +136,7 @@ impl<'a> FileChecks<'a> {
                 let info = info.clone();
                 self.check_overrides(&info, out);
                 self.check_interfaces(&package, &info, info.span, out);
+                self.check_inheritance(&info, out);
             }
         }
     }
@@ -202,6 +219,7 @@ impl<'a> FileChecks<'a> {
                         iface.name, info.name
                     ),
                     excerpt,
+                    kind: DiagKind::Error,
                 });
             }
         }
@@ -235,13 +253,22 @@ impl<'a> FileChecks<'a> {
 
     // ---------- expression walk: calls + member access ----------
 
-    fn walk_program(&mut self, program: &Program, out: &mut Vec<CheckDiagnostic>) {
+    fn walk_program(
+        &mut self,
+        program: &Program,
+        out: &mut Vec<CheckDiagnostic>,
+        warns: &mut Vec<CheckDiagnostic>,
+    ) {
         let mut walker = Walker {
             checks: self,
             out,
+            warns,
             class_stack: Vec::new(),
             locals_stack: vec![HashMap::new()],
             with_depth: 0,
+            loop_depth: 0,
+            switch_depth: 0,
+            labels: Vec::new(),
         };
         for pkg in &program.packages {
             let package = pkg.name.clone().unwrap_or_default();
@@ -270,6 +297,7 @@ impl<'a> FileChecks<'a> {
                 col: hit.col,
                 body: "Invalid metadata.".to_string(),
                 excerpt,
+                kind: DiagKind::Error,
             });
         }
     }

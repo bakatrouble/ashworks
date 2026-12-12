@@ -10,31 +10,17 @@ use super::tables::simple_name;
 pub(crate) struct Walker<'a, 'b> {
     pub(crate) checks: &'a mut FileChecks<'b>,
     pub(crate) out: &'a mut Vec<CheckDiagnostic>,
+    pub(crate) warns: &'a mut Vec<CheckDiagnostic>,
     pub(crate) class_stack: Vec<String>,
     pub(crate) locals_stack: Vec<HashMap<String, String>>,
     pub(crate) with_depth: u32,
+    /// Enclosing loop / switch counts + statement labels (jump targets).
+    pub(crate) loop_depth: u32,
+    pub(crate) switch_depth: u32,
+    pub(crate) labels: Vec<String>,
 }
 
 impl Walker<'_, '_> {
-    pub(crate) fn declare(&mut self, name: &str, ty: String) {
-        if let Some(top) = self.locals_stack.last_mut() {
-            top.insert(name.to_string(), ty);
-        }
-    }
-
-    pub(crate) fn lookup(&self, name: &str) -> Option<String> {
-        for scope in self.locals_stack.iter().rev() {
-            if let Some(ty) = scope.get(name) {
-                return Some(ty.clone());
-            }
-        }
-        None
-    }
-
-    pub(crate) fn enclosing(&self) -> Option<String> {
-        self.class_stack.last().cloned()
-    }
-
     pub(crate) fn stmt_package(&mut self, package: &str, stmt: &Stmt) {
         match stmt {
             Stmt::Class(c) => {
@@ -61,8 +47,6 @@ impl Walker<'_, '_> {
                 }
             }
             Stmt::Empty
-            | Stmt::Break(_)
-            | Stmt::Continue(_)
             | Stmt::Include(_)
             | Stmt::UsePragma(_)
             | Stmt::BinaryDef(_)
@@ -70,7 +54,17 @@ impl Walker<'_, '_> {
             | Stmt::Import(_)
             | Stmt::UseNamespace { .. }
             | Stmt::Error(_) => {}
-            Stmt::Expr(e) | Stmt::Throw(e) | Stmt::DefaultXmlNamespace(e) => {
+            Stmt::Break { label, span } => {
+                self.check_jump(label.as_deref(), *span, true);
+            }
+            Stmt::Continue { label, span } => {
+                self.check_jump(label.as_deref(), *span, false);
+            }
+            Stmt::Expr(e) => {
+                self.check_bare_function_stmt(package, e);
+                self.expr(package, e);
+            }
+            Stmt::Throw(e) | Stmt::DefaultXmlNamespace(e) => {
                 self.expr(package, e);
             }
             Stmt::Var(v) => {
@@ -87,6 +81,10 @@ impl Walker<'_, '_> {
             }
             Stmt::Function(f) => {
                 self.locals_stack.push(HashMap::new());
+                let saved = (self.loop_depth, self.switch_depth, self.labels.clone());
+                self.loop_depth = 0;
+                self.switch_depth = 0;
+                self.labels.clear();
                 for p in &f.sig.params {
                     let ty =
                         p.ty.as_ref()
@@ -101,6 +99,9 @@ impl Walker<'_, '_> {
                         self.stmt(package, s);
                     }
                 }
+                self.loop_depth = saved.0;
+                self.switch_depth = saved.1;
+                self.labels = saved.2;
                 self.locals_stack.pop();
             }
             Stmt::Class(c) => {
@@ -123,10 +124,14 @@ impl Walker<'_, '_> {
             }
             Stmt::While { cond, body } => {
                 self.expr(package, cond);
+                self.loop_depth += 1;
                 self.stmt(package, body);
+                self.loop_depth -= 1;
             }
             Stmt::DoWhile { body, cond } => {
+                self.loop_depth += 1;
                 self.stmt(package, body);
+                self.loop_depth -= 1;
                 self.expr(package, cond);
             }
             Stmt::For {
@@ -157,7 +162,9 @@ impl Walker<'_, '_> {
                 if let Some(step) = step {
                     self.expr(package, step);
                 }
+                self.loop_depth += 1;
                 self.stmt(package, body);
+                self.loop_depth -= 1;
             }
             Stmt::ForIn {
                 binding,
@@ -174,10 +181,13 @@ impl Walker<'_, '_> {
                     crate::ast::ForInBinding::Expr(e) => self.expr(package, e),
                 }
                 self.expr(package, target);
+                self.loop_depth += 1;
                 self.stmt(package, body);
+                self.loop_depth -= 1;
             }
             Stmt::Switch { scrutinee, cases } => {
                 self.expr(package, scrutinee);
+                self.switch_depth += 1;
                 for c in cases {
                     if let Some(v) = &c.value {
                         self.expr(package, v);
@@ -186,6 +196,7 @@ impl Walker<'_, '_> {
                         self.stmt(package, s);
                     }
                 }
+                self.switch_depth -= 1;
             }
             Stmt::Try {
                 body,
@@ -213,7 +224,11 @@ impl Walker<'_, '_> {
                     self.expr(package, e);
                 }
             }
-            Stmt::Labeled { body, .. } => self.stmt(package, body),
+            Stmt::Labeled { label, body } => {
+                self.labels.push(label.clone());
+                self.stmt(package, body);
+                self.labels.pop();
+            }
             Stmt::SuperCall(args) => {
                 for a in args {
                     self.expr(package, a);
@@ -327,6 +342,25 @@ impl Walker<'_, '_> {
                 }
             }
             ExprKind::New { callee, args } => {
+                // `new I()` where `I` is a known interface (and no class
+                // shares the name): reference `kError_InterfacesCannotBeInstantiated`.
+                if let ExprKind::Ident(name) = &callee.kind {
+                    let simple = simple_name(name);
+                    let is_class = self.checks.tables.classes.iter().any(|c| c.name == simple);
+                    let is_iface = self
+                        .checks
+                        .tables
+                        .interfaces
+                        .iter()
+                        .any(|i| i.name == simple);
+                    if is_iface && !is_class {
+                        self.checks.push(
+                            callee.span,
+                            "Interfaces cannot be instantiated with the new operator.".to_string(),
+                            self.out,
+                        );
+                    }
+                }
                 self.expr(package, callee);
                 for a in args {
                     self.expr(package, a);

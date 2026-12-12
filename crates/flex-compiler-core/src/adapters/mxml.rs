@@ -114,6 +114,14 @@ impl SubCompiler for MxmlAdapter {
             .map_err(|message| fail(source, Stage::Parse1, message))?;
         super::mxml_styles::check_mxml_styles(source, &text)?;
         let doc = parse_all_mxml(source, &text)?;
+        // `MxmlScanner.processingInstruction` warnings ride the unit
+        // diagnostics (file-level shape, printed in driver order).
+        for data in &doc.pi_warnings {
+            let path = embed::display_path(source);
+            unit.diagnostics.push(format!(
+                "{path}: Warning: Unexpected processing instruction encountered and will be ignored. Found: {data}"
+            ));
+        }
         super::mxml_script_src::validate_script_sources(source, &doc)?;
         // External `<fx:XML source="…">` files resolve at analysis time
         // (`SyntaxAnalyzer.analyze(XMLNode)`), before transcoding.

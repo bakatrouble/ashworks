@@ -1,9 +1,9 @@
 use crate::ast::{Expr, ExprKind, SelectorKind};
 use crate::lexer::Span;
 
-use super::CheckDiagnostic;
 use super::tables::{ClassInfo, MethodSig, Tables, TopFunc, Vis, simple_name};
 use super::walk::Walker;
+use super::{CheckDiagnostic, DiagKind};
 
 impl Walker<'_, '_> {
     /// Arity check for bare, static, `this`, and typed-local calls.
@@ -209,6 +209,7 @@ impl Walker<'_, '_> {
                     simple_name(recv)
                 ),
                 excerpt,
+                kind: DiagKind::Error,
             });
         }
     }
@@ -263,5 +264,66 @@ impl Walker<'_, '_> {
             | SelectorKind::Filter(_)
             | SelectorKind::ApplyType(_) => {}
         }
+    }
+
+    /// `break`/`continue` must target an enclosing loop (`break` also a
+    /// `switch`); a label must name an enclosing labelled statement.
+    /// Reference text: `Target of break statement was not found.` /
+    /// `Target of continue statement was not found.` at the keyword end.
+    /// `LintEvaluator` unlikely-function-value (statement position):
+    /// a bare reference to a known function where `void` was expected
+    /// (`go;`), not a call.
+    pub(crate) fn check_bare_function_stmt(&mut self, package: &str, e: &Expr) {
+        let ExprKind::Ident(name) = &e.kind else {
+            return;
+        };
+        let is_fn = self.top_func(package, name).is_some()
+            || self
+                .enclosing()
+                .is_some_and(|c| self.class_method(&c, name).is_some());
+        if is_fn {
+            self.checks.push_kind(
+                e.span,
+                "Function value used where type void was expected.  Possibly the parentheses () are missing after this function reference.".to_string(),
+                DiagKind::LintWarning,
+                self.warns,
+            );
+        }
+    }
+
+    pub(crate) fn check_jump(&mut self, label: Option<&str>, span: Span, is_break: bool) {
+        let ok = match label {
+            Some(name) => self.labels.iter().any(|l| l == name),
+            None if is_break => self.loop_depth > 0 || self.switch_depth > 0,
+            None => self.loop_depth > 0,
+        };
+        if ok {
+            return;
+        }
+        let body = if is_break {
+            "Target of break statement was not found."
+        } else {
+            "Target of continue statement was not found."
+        };
+        self.checks.push(span, body.to_string(), self.out);
+    }
+
+    pub(crate) fn declare(&mut self, name: &str, ty: String) {
+        if let Some(top) = self.locals_stack.last_mut() {
+            top.insert(name.to_string(), ty);
+        }
+    }
+
+    pub(crate) fn lookup(&self, name: &str) -> Option<String> {
+        for scope in self.locals_stack.iter().rev() {
+            if let Some(ty) = scope.get(name) {
+                return Some(ty.clone());
+            }
+        }
+        None
+    }
+
+    pub(crate) fn enclosing(&self) -> Option<String> {
+        self.class_stack.last().cloned()
     }
 }

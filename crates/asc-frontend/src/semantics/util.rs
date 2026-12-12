@@ -71,3 +71,14 @@ pub(crate) fn stmt_span(stmt: &Stmt) -> Span {
         _ => Span::default(),
     }
 }
+
+/// Span of the token after `span`'s first character (the `.`-prefixed
+/// selector span → the member name the reference points at).
+pub(crate) fn after_dot(span: Span) -> Span {
+    Span {
+        offset: span.offset + 1,
+        len: span.len.saturating_sub(1),
+        line: span.line,
+        column: span.column + 1,
+    }
+}

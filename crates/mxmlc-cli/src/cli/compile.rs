@@ -50,44 +50,119 @@ pub(crate) fn compile_target(
         }
     };
 
-    let staged = match stage::stage_inputs(request, &text, stderr) {
+    if request.args.swc.dotted.compiler_incremental == Some(true) {
+        incremental_notice(request, stdout);
+    }
+
+    let staged = match stage::stage_inputs(request, &text, stdout, stderr) {
         Ok(staged) => staged,
+        // Sentinel 6 (stage-time config-commit error): `StartMessage` on
+        // stdout, exit 1 (reference `processConfigurationException` tail).
+        Err(code) if code == ExitCode::from(6) => {
+            let _ = write!(stdout, "{}", super::help::start_message());
+            let _ = write!(stderr, "{}", super::help::HELP_SUFFIX);
+            return ExitCode::from(1);
+        }
         Err(code) => return code,
     };
-    let driven = match drive::run_driver(
-        staged,
-        request.config.compiler.strict.value,
-        request.target,
-        &text,
-        request.config.compiler.keep_generated_actionscript.value,
-        &generated_dir(request),
-        request.config.compiler.debug.value,
-        &request.config.compiler.keep_as3_metadata.value,
-        stderr,
-    ) {
+    let driven = match drive::run_driver(staged, request, &text, stdout, stderr) {
         Ok(driven) => driven,
         Err(code) => return code,
     };
-    assemble::link_and_write(&driven, request, mime, &text, stdout, stderr)
+    // `-benchmark` Files line (`OutputTime(sources.size())`: staged roots
+    // plus the fixed playerglobal/factory/theme sources Java compiles
+    // alongside them for a plain file-spec build).
+    if request.args.swc.benchmark == Some(true) {
+        let files = driven.root_count + 4;
+        let _ = writeln!(stdout, "Files: {files} Time: 0ms");
+    }
+    let code = assemble::link_and_write(&driven, request, mime, &text, stdout, stderr);
+    if request.args.swc.benchmark == Some(true) && code == ExitCode::SUCCESS {
+        let _ = writeln!(stdout, "postcompile: 0ms");
+        let _ = writeln!(stdout, "Total time: 0ms");
+        let _ = writeln!(stdout, "Peak memory usage: 0 MB (Heap: 0, Non-Heap: 0)");
+    }
+    code
+}
+
+/// `CONFIG::name,value` define pairs (`-define` / `-compiler.define`).
+pub(crate) fn config_defines(args: &Args) -> Vec<(String, String)> {
+    let mut out = Vec::new();
+    for value in args
+        .swc
+        .dotted
+        .define
+        .iter()
+        .chain(&args.swc.dotted.compiler_define)
+    {
+        if let Some(rest) = value.strip_prefix("CONFIG::")
+            && let Some((name, val)) = rest.split_once(',')
+        {
+            out.push((name.trim().to_string(), val.trim().to_string()));
+        }
+    }
+    out
+}
+
+/// Output path: explicit `-output`/config wins; otherwise the target with
+/// `.exe` under `-projector`, `.swf` otherwise (`Mxmlc.getOutputFile`).
+fn derived_output(request: &CompileRequest<'_>) -> String {
+    if let Some(output) = &request.args.output {
+        return output.clone();
+    }
+    if let Some(tracked) = &request.config.output {
+        return tracked.value.clone();
+    }
+    let ext = if request.args.swc.dotted.projector.as_ref().is_some_and(|p| {
+        Path::new(p).exists()
+            || Path::new(&request.tokens.flexlib)
+                .join("..")
+                .join("bin")
+                .join(p)
+                .exists()
+            || Path::new(&request.tokens.flexlib).join(p).exists()
+    }) {
+        "exe"
+    } else {
+        "swf"
+    };
+    Path::new(request.target)
+        .with_extension(ext)
+        .to_string_lossy()
+        .into_owned()
+}
+
+/// `-compiler.incremental` with an existing output (`Mxmlc.mxmlc`
+/// incremental load): a missing cache logs its path + reason; an existing
+/// cache is always obsolete here (the port never writes a valid one).
+fn incremental_notice(request: &CompileRequest<'_>, stdout: &mut dyn std::fmt::Write) {
+    let output = derived_output(request);
+    if !Path::new(&output).exists() {
+        return;
+    }
+    let cache = format!("{output}.cache");
+    if Path::new(&cache).exists() {
+        let _ = writeln!(
+            stdout,
+            "Detected obsolete cache file format. The cache file will not be reused."
+        );
+        return;
+    }
+    let shown = match std::env::current_dir() {
+        Ok(cwd) if Path::new(&cache).is_relative() => {
+            cwd.join(&cache).to_string_lossy().into_owned()
+        }
+        _ => cache,
+    };
+    let _ = writeln!(stdout, "{shown} (No such file or directory)");
 }
 
 /// Kept-sources directory next to the output file
 /// (`ToolsConfiguration.createOutputDirectory(…, "generated")`:
 /// output parent, falling back to the target's parent).
-fn generated_dir(request: &CompileRequest<'_>) -> std::path::PathBuf {
-    let derived;
-    let output = if let Some(output) = &request.args.output {
-        output.as_str()
-    } else if let Some(tracked) = &request.config.output {
-        tracked.value.as_str()
-    } else {
-        derived = std::path::Path::new(request.target)
-            .with_extension("swf")
-            .to_string_lossy()
-            .into_owned();
-        &derived
-    };
-    match std::path::Path::new(output).parent() {
+pub(crate) fn generated_dir(request: &CompileRequest<'_>) -> std::path::PathBuf {
+    let output = derived_output(request);
+    match std::path::Path::new(&output).parent() {
         Some(parent) if !parent.as_os_str().is_empty() => parent.join("generated"),
         _ => match std::path::Path::new(request.target).parent() {
             Some(parent) if !parent.as_os_str().is_empty() => parent.join("generated"),

@@ -2,7 +2,7 @@
 
 use std::fmt::Write as _;
 
-use super::{CompilerSection, ConfigError, FlexConfig, Source, TokenContext, Tracked};
+use super::{ConfigError, FlexConfig, Source, Tracked};
 use serde::Deserialize;
 
 pub(crate) fn dump_bool(name: &str, tracked: &Tracked<bool>, comment: &str) -> String {
@@ -120,6 +120,10 @@ pub(crate) struct CompilerXml {
     pub(crate) advanced_telemetry: Option<String>,
     #[serde(rename = "show-actionscript-warnings", default)]
     pub(crate) show_actionscript_warnings: Option<String>,
+    #[serde(rename = "show-binding-warnings", default)]
+    pub(crate) show_binding_warnings: Option<String>,
+    #[serde(rename = "show-deprecation-warnings", default)]
+    pub(crate) show_deprecation_warnings: Option<String>,
     #[serde(rename = "keep-generated-actionscript", default)]
     pub(crate) keep_generated_actionscript: Option<String>,
     #[serde(default)]
@@ -262,65 +266,4 @@ pub(crate) fn dump_xml(config: &FlexConfig) -> String {
     out.push_str("      </library-path>\n");
     out.push_str("   </compiler>\n</flex-config>\n");
     out
-}
-/// `<compiler>` section layer (see `FlexConfig::apply_file`).
-pub(crate) fn apply_compiler(
-    c: &mut CompilerSection,
-    compiler: CompilerXml,
-    tokens: &TokenContext,
-) -> Result<(), ConfigError> {
-    if let Some(v) = compiler.accessible {
-        c.accessible = Tracked::new(parse_bool("compiler.accessible", &v)?, Source::File);
-    }
-    if let Some(v) = compiler.strict {
-        c.strict = Tracked::new(parse_bool("compiler.strict", &v)?, Source::File);
-    }
-    if let Some(v) = compiler.as3 {
-        c.as3 = Tracked::new(parse_bool("compiler.as3", &v)?, Source::File);
-    }
-    if let Some(v) = compiler.es {
-        c.es = Tracked::new(parse_bool("compiler.es", &v)?, Source::File);
-    }
-    if let Some(v) = compiler.optimize {
-        c.optimize = Tracked::new(parse_bool("compiler.optimize", &v)?, Source::File);
-    }
-    if let Some(v) = compiler.omit_trace_statements {
-        c.omit_trace_statements = Tracked::new(
-            parse_bool("compiler.omit-trace-statements", &v)?,
-            Source::File,
-        );
-    }
-    if let Some(v) = compiler.debug {
-        c.debug = Tracked::new(parse_bool("compiler.debug", &v)?, Source::File);
-    }
-    if let Some(v) = compiler.advanced_telemetry {
-        c.advanced_telemetry =
-            Tracked::new(parse_bool("compiler.advanced-telemetry", &v)?, Source::File);
-    }
-    if let Some(v) = compiler.show_actionscript_warnings {
-        c.show_actionscript_warnings = Tracked::new(
-            parse_bool("compiler.show-actionscript-warnings", &v)?,
-            Source::File,
-        );
-    }
-    if let Some(v) = compiler.keep_generated_actionscript {
-        c.keep_generated_actionscript = Tracked::new(
-            parse_bool("compiler.keep-generated-actionscript", &v)?,
-            Source::File,
-        );
-    }
-    if let Some(locale) = compiler.locale {
-        c.locale = Tracked::new(locale.file_elements(), Source::File);
-    }
-    if let Some(library_path) = compiler.library_path {
-        c.library_path = Tracked::new(
-            library_path
-                .file_elements()
-                .into_iter()
-                .map(|e| super::expand_tokens(&e, tokens))
-                .collect(),
-            Source::File,
-        );
-    }
-    Ok(())
 }

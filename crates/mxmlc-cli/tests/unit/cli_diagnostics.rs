@@ -275,3 +275,36 @@ fn mxml_probe_accepts_package_form_fxg_view() {
     assert!(!err.contains("could not be found"), "stderr was: {err}");
     assert_eq!(code, 0, "stderr was: {err}");
 }
+
+#[test]
+fn application_root_character_data_is_rejected() {
+    // `mu-pex-cdata` shape: character data directly under an
+    // `Application` root is not assignable to the default property's
+    // element type (`mx.core.IVisualElement`).
+    let dir = scratch("root-text");
+    std::fs::write(
+        dir.join("App.mxml"),
+        "<mx:Application xmlns:mx=\"library://ns.adobe.com/flex/mx\">hello</mx:Application>",
+    )
+    .expect("write App.mxml");
+    let (code, _, err) = compile(&dir, "App.mxml", &[]);
+    assert_eq!(code, 1, "stderr was: {err}");
+    assert!(
+        err.contains(
+            "'' declaration must be contained within the <Declarations> tag, since it is not assignable to the default property's element type 'mx.core.IVisualElement'."
+        ),
+        "stderr was: {err}"
+    );
+    // Whitespace-only content under the root stays silent.
+    let dir = scratch("root-text-ws");
+    std::fs::write(
+        dir.join("App.mxml"),
+        "<mx:Application xmlns:mx=\"library://ns.adobe.com/flex/mx\">\n  <mx:Label text=\"x\"/>\n</mx:Application>",
+    )
+    .expect("write App.mxml");
+    let (_, _, err) = compile(&dir, "App.mxml", &[]);
+    assert!(
+        !err.contains("must be contained within the <Declarations> tag"),
+        "stderr was: {err}"
+    );
+}

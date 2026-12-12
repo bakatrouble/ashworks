@@ -200,4 +200,43 @@ impl Parser {
         self.expect_terminator()?;
         Ok(Stmt::Expr(e))
     }
+
+    /// `try` without catch/finally recovery (`as3-z-trynaked-00`):
+    /// record the catch/finally error, parse the following statement
+    /// as try-block content, and let a terminating `;` raise the
+    /// rightbrace error the reference cascades. Non-recovery parses
+    /// keep the single fatal error.
+    pub(crate) fn recover_try_cascade(
+        &mut self,
+        first: super::ParseError,
+        body: Box<Stmt>,
+    ) -> PResult<Stmt> {
+        if !self.recover {
+            return Err(first);
+        }
+        self.errors.push(first);
+        match self.peek_kind().clone() {
+            TokenKind::RBrace | TokenKind::Eof => {}
+            TokenKind::Semi => {
+                self.errors
+                    .push(self.err("Syntax error: expecting rightbrace before semicolon."));
+                self.bump();
+            }
+            _ => match self.parse_expr() {
+                Ok(_) => {
+                    if matches!(self.peek_kind(), TokenKind::Semi) {
+                        self.errors
+                            .push(self.err("Syntax error: expecting rightbrace before semicolon."));
+                        self.bump();
+                    }
+                }
+                Err(e) => self.errors.push(e),
+            },
+        }
+        Ok(Stmt::Try {
+            body,
+            catches: Vec::new(),
+            finally: None,
+        })
+    }
 }

@@ -24,25 +24,24 @@ pub(crate) struct Staged {
     pub(crate) framework_inputs: Option<framework::FrameworkInputs>,
     pub(crate) symbols: SymbolTable,
     pub(crate) source_path: SourcePath,
-    /// Strict `-frames.frame` entries (config + CLI merged, label-first,
-    /// colon-folded) replacing the lenient `extra.frames` in the pipeline.
+    /// Strict `-frames.frame` entries (config + CLI merged).
     pub(crate) frames: Vec<staging::FrameEntry>,
     /// Dynamic RSL link entries (empty when statically linked).
     pub(crate) rsl_links: Vec<flex_linker::RslLink>,
-    /// `true` when RSLs are configured (`-runtime-shared-library-path`,
-    /// `-runtime-shared-libraries`, or config RSLs): with a loader frame
-    /// the movie logs `Required RSLs:`, without one it warns
-    /// (`MissingFactoryClassInFrameMetadata`) and links statically.
+    /// `true` when dynamic RSLs are configured (loader `Required RSLs:`).
     pub(crate) rsl_configured: bool,
-    /// Bare runtime-shared-library URLs (`-runtime-shared-libraries`),
-    /// printed under `Required RSLs:` when a loader frame exists.
+    /// Bare runtime URLs printed under `Required RSLs:` with a loader.
     pub(crate) runtime_urls: Vec<String>,
+    /// `-projector` set: derived output takes the `.exe` extension.
+    pub(crate) projector_exe: bool,
+    /// Seeded SWCs whose minimum version exceeds compatibility.
+    pub(crate) swc_version_offenders: Vec<(String, String)>,
+    /// Compatibility version string for the dependency check.
+    pub(crate) compat_version: String,
 }
 
-/// Stage everything the driver and linker need: extras, locales, the
-/// source-path package rule, roots (target + staged siblings + themes),
-/// the SWC side (seeded symbols + link inputs). Early exits mirror the
-/// single-file pipeline (package rule → 1, missing theme → 2).
+/// Stage everything the driver and linker need (early exits mirror
+/// the single-file pipeline: package rule → 1, missing theme → 2).
 #[allow(
     clippy::cognitive_complexity,
     clippy::too_many_lines,
@@ -51,6 +50,7 @@ pub(crate) struct Staged {
 pub(crate) fn stage_inputs(
     request: &super::compile::CompileRequest<'_>,
     text: &str,
+    stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
 ) -> Result<Staged, ExitCode> {
     let target = request.target;
@@ -62,16 +62,13 @@ pub(crate) fn stage_inputs(
         let _ = writeln!(stderr, "Error: Unsupported file type: {target}");
         return Err(ExitCode::from(1));
     };
-    // Blocker-7 extras: the config sections the covered `flex-config`
-    // subset ignores (source-path, namespaces, themes, RSLs), layered in
-    // file order like sequential `FileConfigurator.load` passes.
+    // Blocker-7 extras (source-path, namespaces, themes, RSLs) layered
+    // in file order like sequential `FileConfigurator.load` passes.
     let text_refs: Vec<&str> = config_texts.iter().map(String::as_str).collect();
     let extra = staging::config::parse_extra_config(&text_refs);
-    // Effective locales: CLI `-locale` wins (already layered into the
-    // resolved config), else the config `<locale>` list (SDK: `en_US`).
+    // Effective locales: CLI `-locale` wins, else config `<locale>`.
     let locales = config.compiler.locale.value.clone();
-    // Compat option errors surface before any compile work (reference exit
-    // 1, `{source}: Error: {body}` lines measured against the binary SDK).
+    // Compat option errors surface before any compile work (exit 1).
     let cli_rsl_errors = staging::validate::validate_rsl_cli(&args.runtime_shared_library_path);
     let (_, cfg_rsl_errors) = flex_config::compat::wire::resolve_rsls(&text_refs, &[]);
     if !cli_rsl_errors.is_empty() || !cfg_rsl_errors.is_empty() {
@@ -81,29 +78,23 @@ pub(crate) fn stage_inputs(
         for err in &cfg_rsl_errors {
             let _ = writeln!(stderr, "{err}");
         }
-        return Err(ExitCode::from(1));
+        return Err(ExitCode::from(6)); // sentinel: caller prints StartMessage
     }
-    // RSL linkage: an explicit `-static-link-runtime-shared-libraries`
-    // wins; else a CLI `-runtime-shared-library-path` forces dynamic
-    // (`setOverrideStaticLinkRsl(false)` — the option "takes effect");
-    // otherwise the config default (SDK: true) applies.
+    // RSL linkage: explicit `-static-link…` wins; else a CLI
+    // `-runtime-shared-library-path` forces dynamic; else config default.
     let cli_rsl_values = args.runtime_shared_library_path.clone();
     let static_link = match args.static_link_rsl {
         Some(v) => v,
         None if !cli_rsl_values.is_empty() => false,
         None => extra.static_link_rsl,
     };
-    // Config-file RSLs never reach the runtime list: with the static
-    // default they are dropped at parse time (`getStaticLinkRsl()`), and
-    // no corpus case sets static false in config. They still link
-    // statically (see `load_swc_side`). The runtime fork is CLI-only.
+    // Config-file RSLs never reach the runtime list (static default
+    // drops them at parse); the runtime fork is CLI-only.
     let rsl_requested = !cli_rsl_values.is_empty();
     let dynamic_rsl = !static_link && rsl_requested;
-    // Dynamic RSL link entries + digest verification (SWC files only, so
-    // this runs at stage time; failures are link errors, exit 1).
+    // Dynamic RSL link entries + digest verification (stage time).
     let rsl_groups = framework::parse_cli_rsls(&cli_rsl_values);
-    // Unreadable RSL SWCs fail like the reference `SwcNotLoaded` +
-    // `FilesNotRead` pair (no `StartMessage`, no suffix).
+    // Unreadable RSL SWCs fail like `SwcNotLoaded` + `FilesNotRead`.
     if dynamic_rsl
         && let Some(line) = super::validate_stage::check_rsl_loadable(&rsl_groups, &tokens.flexlib)
     {
@@ -115,15 +106,6 @@ pub(crate) fn stage_inputs(
     } else {
         (Vec::new(), Vec::new())
     };
-    // Digest verification only runs when the RSL info object is generated,
-    // which needs a loader frame (`PreLink.codegenRslInfoObject`): a
-    // loaderless target (plain ActionScript with no `-frames.frame` entries)
-    // warns (`MissingFactoryClassInFrameMetadata`) and links statically
-    // instead. An unreferenced digest-less SWC is never verified there
-    // (r01/r02 exit 0 like the reference); an explicitly forced dynamic
-    // link (`--static-link-runtime-shared-libraries=false`) or a target
-    // that actually references the RSL keeps the fatal
-    // `MissingUnsignedLibraryDigest` (pinned unit shapes).
     let loaderless = mime == flex_compiler_core::mime::AS
         && args.frames_frame.is_empty()
         && extra.frames.is_empty();
@@ -140,9 +122,7 @@ pub(crate) fn stage_inputs(
         }
         return Err(ExitCode::from(1));
     }
-    // Services files whose destinations declare no channels fail like the
-    // reference `ServicesDependenciesWrapper` (exception + the follow-on
-    // NPE line, no `StartMessage`, no suffix).
+    // Services destinations without channels fail like the reference.
     if let Some((first, second)) =
         super::validate_stage::check_services_content(&args.swc.compiler_services)
     {
@@ -163,7 +143,7 @@ pub(crate) fn stage_inputs(
         for err in &frame_errors {
             let _ = writeln!(stderr, "{err}");
         }
-        return Err(ExitCode::from(1));
+        return Err(ExitCode::from(6)); // sentinel: caller prints StartMessage
     }
     let frames: Vec<staging::FrameEntry> = strict_frames
         .into_iter()
@@ -177,10 +157,8 @@ pub(crate) fn stage_inputs(
 
     let mut symbols = SymbolTable::default();
 
-    // AS3 semantic rejections the driver accepts (arity, metadata, access,
-    // overrides, interfaces, duplicates): surface them here in reference
-    // shape with exit == `Error:` count, so a driver abort on the same
-    // input can never mask them with its single-error rendering.
+    // AS3 semantic probe errors surface here in reference shape (exit ==
+    // `Error:` count), so a driver abort can never mask them.
     if mime == flex_compiler_core::mime::AS {
         let probe = super::validate_stage::as3_semantic_probe(target, text);
         if !probe.is_empty() {
@@ -189,19 +167,33 @@ pub(crate) fn stage_inputs(
             }
             return Err(ExitCode::from(u8::try_from(probe.len()).unwrap_or(u8::MAX)));
         }
+        // Warning blocks (lint + bindable + deprecation + alias) gated by
+        // the `-warnings` master switch in the caller-visible config.
+        if config.compiler.warnings.value {
+            let warns = super::all_warnings::as3_all_warnings(
+                target,
+                text,
+                config.compiler.show_actionscript_warnings.value,
+                config.compiler.show_binding_warnings.value,
+                &args.swc.includes,
+            );
+            for line in warns {
+                let _ = writeln!(stderr, "{line}");
+            }
+        }
     }
 
     let source_path = build_source_path(target, args, &extra, tokens, &locales);
 
-    // Overlapping source-path entries warn once and keep compiling
-    // (`SourcePathBase.ClasspathOverlap`, a warning — exit 0).
+    // Overlapping source-path entries warn once and keep compiling.
     if let Some(warning) = staging::overlap::source_path_overlap_warning(&source_path.directories) {
-        let _ = writeln!(stderr, "{warning}");
+        // Logger block separator: a following diagnostic lands after a
+        // blank line (normalization pops it when this warning is alone).
+        let _ = writeln!(stderr, "{warning}\n");
     }
 
-    // Namespace manifests through `flex-config` accumulation (same-URI
-    // appends, first-seen order, multi-manifest groups), anchored at the
-    // frameworks dir; unreadable manifests are `CannotOpen` errors.
+    // Namespace manifests via `flex-config` accumulation; unreadable
+    // manifests are `CannotOpen` errors.
     let (manifests, ns_errors) =
         staging::paths::load_manifests_strict(&text_refs, &args.namespace, &tokens.flexlib);
     if !ns_errors.is_empty() {
@@ -211,9 +203,7 @@ pub(crate) fn stage_inputs(
         return Err(ExitCode::from(1));
     }
 
-    // Extra driver roots: MXML custom-component siblings resolved through
-    // manifests / package-form namespaces, plus theme stylesheets, plus
-    // `.properties` resource bundles for the `I18n` driver slot.
+    // Extra roots: MXML siblings + themes + `.properties` bundles.
     let mut roots = vec![Source::file(target, mime)];
     if mime == flex_compiler_core::mime::MXML {
         roots.extend(staging::paths::stage_mxml_components(
@@ -222,17 +212,10 @@ pub(crate) fn stage_inputs(
             &manifests,
         ));
     }
-    // Source-path sibling pull (the `SourceList` half of
-    // `resolveInheritance` at stage time): every `.as` root's syntactic
-    // references that resolve to files no root provides become new roots,
-    // to a fixpoint. Without this, cross-file uses (`helpers.Util`,
-    // `use namespace nsA`) fail `Analyze1` before the driver's post-batch
-    // pull ever runs.
+    // Source-path sibling pull (`SourceList` half of
+    // `resolveInheritance`): unprovided syntactic references become roots.
     roots.extend(staging::pull::stage_sibling_sources(&roots, &source_path));
-    // Custom-namespace component uses that no staged root provides are
-    // unresolvable here; collect them so a driver abort on the first one can
-    // still report every use site like the reference. Tags that resolve
-    // through the source path (`.as`, `.mxml`, `.fxg` views) are not errors.
+    // Unresolvable custom-namespace uses collected for per-site errors.
     let pre_probe: Vec<String> = if mime == flex_compiler_core::mime::MXML {
         diagnostics::mxml_unknown_types(target, text, &|uri, local| {
             source_path
@@ -320,11 +303,7 @@ pub(crate) fn stage_inputs(
         framework::seed_symbols_from_group(&mut symbols, &inputs.group);
     }
 
-    // Bare `-runtime-shared-libraries` URLs (always runtime-loaded, never
-    // statically linked) plus the RSL-configured flag driving the
-    // `Required RSLs:` / `MissingFactoryClass` fork in the movie emit.
-    // Config-file RSLs never reach the runtime list (dropped at parse
-    // time under the static default), so only CLI entries count here.
+    // Bare `-runtime-shared-libraries` URLs (always runtime-loaded).
     let mut runtime_urls: Vec<String> = Vec::new();
     for value in &args.swc.runtime_shared_libraries {
         for piece in value.split(',') {
@@ -334,7 +313,18 @@ pub(crate) fn stage_inputs(
             }
         }
     }
-    let rsl_configured = !cli_rsl_values.is_empty() || !runtime_urls.is_empty();
+    // Static linkage suppresses RSL progress/warnings (t08); bare URLs always runtime-load.
+    let rsl_configured = dynamic_rsl || !runtime_urls.is_empty();
+
+    let (compat_version, swc_version_offenders) =
+        super::validate_stage::swc_version_check(&symbols, args);
+
+    if args.swc.benchmark == Some(true) {
+        let loaded = libpath.as_ref().map_or(0, |l| l.locations().len());
+        for line in super::validate_stage::benchmark_stage_lines(loaded) {
+            let _ = writeln!(stdout, "{line}");
+        }
+    }
 
     Ok(Staged {
         extra,
@@ -350,6 +340,19 @@ pub(crate) fn stage_inputs(
         rsl_links,
         rsl_configured,
         runtime_urls,
+        projector_exe: args.swc.dotted.projector.as_ref().is_some_and(|p| {
+            // `getProjector()` resolves through the path resolver: a
+            // missing projector file is null (plain `.swf` output, z02).
+            std::path::Path::new(p).exists()
+                || std::path::Path::new(&tokens.flexlib)
+                    .join("..")
+                    .join("bin")
+                    .join(p)
+                    .exists()
+                || std::path::Path::new(&tokens.flexlib).join(p).exists()
+        }),
+        swc_version_offenders,
+        compat_version,
     })
 }
 

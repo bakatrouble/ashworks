@@ -170,6 +170,16 @@ pub struct Resolver {
     /// references, not duplicates, so [`Resolver::check_dup_var`] skips
     /// them.
     pub(crate) implicit_globals: HashSet<(ScopeId, String)>,
+    /// `compiler.strict` (ASC `-strict`): undefined calls are errors;
+    /// off, only the type-table error remains. Off by default so the
+    /// single-file spike resolver keeps its open-world shape.
+    pub(crate) strict: bool,
+    /// Closed world: a definition catalog was supplied to
+    /// `finish_with_catalog`. Unknown type names are then the reference
+    /// `kError_UnknownType` (1046) error; without a catalog the resolver
+    /// cannot tell an off-path sibling type from a truly unknown one,
+    /// so type uses stay open-world warnings.
+    pub(crate) closed_world: bool,
 }
 
 /// Playerglobal / top-level builtins bound in the global scope.
@@ -313,7 +323,14 @@ impl Resolver {
             var_order: Vec::new(),
             func_decls: HashMap::new(),
             implicit_globals: HashSet::new(),
+            strict: false,
+            closed_world: false,
         }
+    }
+
+    /// Enable `-strict` (undefined-call) errors.
+    pub fn set_strict(&mut self, strict: bool) {
+        self.strict = strict;
     }
 }
 

@@ -2,13 +2,15 @@
 
 mod class_file;
 mod include;
+mod strip_trace;
 
 pub(crate) use class_file::check_class_filename;
 pub(crate) use include::expand_includes;
 
 use super::asc_lower::{as3_phase, finish_generate_with, lower_asc_program, run_as3_extensions};
-use super::{asc_dependency_qnames, dotted, fail, parse_asc};
+use super::{asc_dependency_qnames, dotted, fail, parse_asc_with};
 use crate::{CompilationUnit, CompileError, CompilerSlot, Source, Stage, SubCompiler};
+use strip_trace::strip_trace_statements;
 
 /// `As3Compiler` + the eight extension passes (slot [`CompilerSlot::Asc`]).
 ///
@@ -23,8 +25,8 @@ use crate::{CompilationUnit, CompileError, CompilerSlot, Source, Stage, SubCompi
     reason = "strict/omit-trace/debug/keep-embed are independent compiler-configuration toggles, not a state machine"
 )]
 pub struct AscAdapter {
-    /// Reserved for `-strict` wiring (import/expression checks live
-    /// driver-side in [`crate::Driver`]).
+    /// `compiler.strict` (`-strict`, default true): undefined calls become
+    /// `Call to a possibly undefined method …` errors.
     pub strict: bool,
     /// Mirror of `compiler.omit-trace-statements` (reference default on).
     pub omit_trace_statements: bool,
@@ -33,6 +35,9 @@ pub struct AscAdapter {
     /// `-compiler.keep-as3-metadata` names `Embed`
     /// (`BytecodeEmitter`'s `keepEmbed` gate; reference default off).
     pub keep_embed_metadata: bool,
+    /// `-define=CONFIG::name,value` pairs: `CONFIG::name { … }` blocks
+    /// splice only when truthy, undefined names error at parse.
+    pub defines: Vec<(String, String)>,
     /// Player/framework ABC member tables (lazily parsed per defining
     /// SWC, cached per compile): inherited player members (`message`,
     /// `dispatchEvent`) resolve instead of erroring, while genuinely
@@ -47,6 +52,7 @@ impl Default for AscAdapter {
             omit_trace_statements: true,
             debug: false,
             keep_embed_metadata: false,
+            defines: Vec::new(),
             abc: crate::resolve::AbcCache::new(),
         }
     }
@@ -56,6 +62,20 @@ impl AscAdapter {
     #[must_use]
     pub fn new() -> Self {
         AscAdapter::default()
+    }
+
+    /// Set `-strict` (undefined-call errors) for the resolver pass.
+    #[must_use]
+    pub fn with_strict(mut self, strict: bool) -> Self {
+        self.strict = strict;
+        self
+    }
+
+    /// Set `CONFIG::name` define values for the parse passes.
+    #[must_use]
+    pub fn with_defines(mut self, defines: Vec<(String, String)>) -> Self {
+        self.defines = defines;
+        self
     }
 }
 
@@ -73,7 +93,7 @@ impl SubCompiler for AscAdapter {
     }
 
     fn preprocess(&self, source: &Source) -> Result<(), CompileError> {
-        parse_asc(source, Stage::Preprocess).map(|_| ())
+        parse_asc_with(source, Stage::Preprocess, &self.defines).map(|_| ())
     }
 
     fn parse1(
@@ -82,7 +102,7 @@ impl SubCompiler for AscAdapter {
         unit: &mut CompilationUnit,
         symbols: &mut crate::SymbolTable,
     ) -> Result<(), CompileError> {
-        let program = parse_asc(source, Stage::Parse1)?;
+        let program = parse_asc_with(source, Stage::Parse1, &self.defines)?;
         check_class_filename(source, &program)?;
         // QNames + per-use dependencies straight from the real tree (mirrors
         // `resolveInheritance` input: `findInheritance` over parse1 output).
@@ -129,7 +149,7 @@ impl SubCompiler for AscAdapter {
         // `parse2` in Java re-enters the ASC parser for the second half;
         // the spike re-parses to validate (trees are released between
         // phases in `batch2`, same as Java's early tree release).
-        parse_asc(source, Stage::Parse2).map(|_| {
+        parse_asc_with(source, Stage::Parse2, &self.defines).map(|_| {
             unit.context.set("asc.parse2", "ok");
         })
     }
@@ -149,7 +169,7 @@ impl SubCompiler for AscAdapter {
         };
         // `[Embed]` transcoding validation first (`EmbedEvaluator` runs in
         // parse2, ahead of analysis): reference-fidelity errors abort here.
-        let program = parse_asc(source, stage)?;
+        let program = parse_asc_with(source, stage, &self.defines)?;
         if pass == 1 {
             let text = source
                 .load_text()
@@ -165,6 +185,7 @@ impl SubCompiler for AscAdapter {
             unit.add_dependency(dep.qname);
         }
         let mut resolver = asc_frontend::semantics::Resolver::new();
+        resolver.set_strict(self.strict);
         resolver.add_source(&source.name, &program);
         // Per-use refresh with the full table (SWC seeds + every unit's
         // definitions via `resolveInheritance`): staged siblings resolve
@@ -208,7 +229,7 @@ impl SubCompiler for AscAdapter {
         // Generate sees the same include-expanded text as every other phase
         // (included declarations must reach ABC, not just resolution).
         let text = expand_includes(source, &raw);
-        let mut program = asc_frontend::parser::parse(&text)
+        let mut program = asc_frontend::parser::parse_with_defines(&text, &self.defines)
             .map_err(|err| fail(source, Stage::Generate, err.to_string()))?;
         // `omitTrace` (`!debug && omit-trace-statements`, both reference
         // defaults): bare `trace(...)` calls become empty statements
@@ -243,111 +264,6 @@ impl SubCompiler for AscAdapter {
         }
         Ok(())
     }
-}
-
-/// Drop bare `trace(...)` expression statements (reference
-/// `NodeFactory.callExpression` with `omitTrace`: a bare-`trace` call —
-/// member expression with null base and a `GetExpression(Identifier
-/// "trace")` selector — becomes an empty statement). Only statement
-/// position is rewritten; a `trace(...)` nested inside another expression
-/// keeps its call (no fabricated case covers that corner).
-fn strip_trace_statements(program: &mut asc_frontend::ast::Program) {
-    use asc_frontend::ast::{Expr, ExprKind, PackageItem, Stmt};
-    fn is_bare_trace(expr: &Expr) -> bool {
-        matches!(
-            &expr.kind,
-            ExprKind::Call { callee, .. }
-                if matches!(callee.as_ref().kind, ExprKind::Ident(ref name) if name == "trace")
-        )
-    }
-    fn strip_block(stmts: &mut [Stmt]) {
-        // The reference replaces the call with an empty statement, so the
-        // statement count is preserved (`;` keeps its slot).
-        for stmt in stmts.iter_mut() {
-            strip_stmt(stmt);
-            if let Stmt::Expr(expr) = stmt
-                && is_bare_trace(expr)
-            {
-                *stmt = Stmt::Empty;
-            }
-        }
-    }
-    fn strip_stmt(stmt: &mut Stmt) {
-        match stmt {
-            Stmt::Block(stmts) => strip_block(stmts),
-            Stmt::Function(function) => {
-                if let Some(body) = function.body.as_mut() {
-                    strip_block(body);
-                }
-            }
-            Stmt::Class(class) => {
-                for member in &mut class.members {
-                    strip_stmt(member);
-                }
-            }
-            Stmt::If {
-                then_branch,
-                else_branch,
-                ..
-            } => {
-                strip_stmt(then_branch);
-                if let Some(other) = else_branch {
-                    strip_stmt(other);
-                }
-            }
-            Stmt::While { body, .. }
-            | Stmt::With { body, .. }
-            | Stmt::Labeled { body, .. }
-            | Stmt::DoWhile { body, .. }
-            | Stmt::For { body, .. }
-            | Stmt::ForIn { body, .. } => {
-                strip_stmt(body);
-            }
-            Stmt::Switch { cases, .. } => {
-                for case in cases {
-                    strip_block(&mut case.body);
-                }
-            }
-            Stmt::Try {
-                body,
-                catches,
-                finally,
-            } => {
-                strip_stmt(body);
-                for catch in catches {
-                    strip_stmt(&mut catch.body);
-                }
-                if let Some(last) = finally {
-                    strip_stmt(last);
-                }
-            }
-            Stmt::Expr(_)
-            | Stmt::Empty
-            | Stmt::Var(_)
-            | Stmt::Return(_)
-            | Stmt::Break(_)
-            | Stmt::Continue(_)
-            | Stmt::Throw(_)
-            | Stmt::Import(_)
-            | Stmt::Include(_)
-            | Stmt::Interface(_)
-            | Stmt::UseNamespace { .. }
-            | Stmt::SuperCall(_)
-            | Stmt::DefaultXmlNamespace(_)
-            | Stmt::NamespaceDef { .. }
-            | Stmt::UsePragma(_)
-            | Stmt::BinaryDef(_)
-            | Stmt::Error(_) => {}
-        }
-    }
-    for package in &mut program.packages {
-        for item in &mut package.items {
-            if let PackageItem::Stmt(stmt) = item {
-                strip_stmt(stmt);
-            }
-        }
-    }
-    strip_block(&mut program.statements);
 }
 
 fn pkg_name_opt(package: &str) -> Option<&str> {
