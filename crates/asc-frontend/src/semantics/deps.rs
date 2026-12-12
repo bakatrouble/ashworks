@@ -150,8 +150,17 @@ impl Resolver {
         use_: &Use,
         catalog: Option<&dyn DefinitionCatalog>,
     ) -> Option<(String, DepKind)> {
-        if use_.kind == UseKind::MethodCall || use_.kind == UseKind::CallBase {
+        if use_.kind == UseKind::MethodCall {
             return None;
+        }
+        if use_.kind == UseKind::CallBase {
+            // Static-call receiver (`Helper.run()`): an expression-set
+            // edge in Java's DependencyGraph when the receiver is an
+            // imported class (`ObjectUtil.compare(…)` in generated
+            // styles bodies). Locals/params record no edge.
+            return self
+                .resolve_call_base(&use_.path, use_.scope, catalog)
+                .map(|qname| (qname, DepKind::Expression));
         }
         if use_.kind == UseKind::QualifiedLoad {
             let candidate = normalize_qname(&use_.path);
@@ -167,6 +176,37 @@ impl Resolver {
             self.resolve_bare(&use_.path, use_.scope, catalog)
         }?;
         Some((qname, kind))
+    }
+
+    /// Resolve a static-call receiver (`Helper` in `Helper.run()`) to
+    /// its imported class QName, or `None` for locals/params, source
+    /// siblings (compiled units in their own right — the reference
+    /// records no edge for them), and unbound names (no wildcard
+    /// fallback — an unverified guess here would mint junk deps).
+    pub(crate) fn resolve_call_base(
+        &self,
+        name: &str,
+        scope: ScopeId,
+        catalog: Option<&dyn DefinitionCatalog>,
+    ) -> Option<String> {
+        let mut current = scope;
+        loop {
+            let scoped = &self.scopes[current.0];
+            if scoped.kind == ScopeKind::With {
+                return None;
+            }
+            if let Some(binding) = scoped.names.get(name) {
+                return match &binding.kind {
+                    BindingKind::Import { path, .. } => {
+                        let candidate = normalize_qname(path);
+                        (is_external(&candidate) && self.candidate_known(&candidate, catalog))
+                            .then_some(candidate)
+                    }
+                    _ => None,
+                };
+            }
+            current = scoped.parent?;
+        }
     }
 
     /// Resolve a bare name to its definition QName, or `None` for locals,
