@@ -52,7 +52,7 @@ impl super::Emitter<'_> {
                 } else {
                     let t = fr.tmp();
                     fr.setlocal(t);
-                    let mn = self.qualified_mn(q);
+                    let mn = self.qualified_mn(fr, q);
                     fr.op1(OP_FINDPROPSTRICT, mn, 1);
                     fr.getlocal(t);
                     fr.op1(OP_SETPROPERTY, mn, -2);
@@ -110,7 +110,7 @@ impl super::Emitter<'_> {
                 } else {
                     let t = fr.tmp();
                     fr.setlocal(t);
-                    let mn = self.qualified_mn(q);
+                    let mn = self.qualified_mn(fr, q);
                     fr.op1(OP_FINDPROPSTRICT, mn, 1);
                     fr.getlocal(t);
                     fr.op1(OP_SETPROPERTY, mn, -2);
@@ -319,7 +319,7 @@ impl super::Emitter<'_> {
                 if matches!(base.kind, A::ExprKind::Super) {
                     fr.getlocal(0);
                     self.gen_rhs(fr, target, value, keep)?;
-                    let mn = self.selector_mn(selector)?;
+                    let mn = self.selector_mn(fr, selector)?;
                     fr.op1(OP_SETSUPER, mn, -2);
                     return Ok(());
                 }
@@ -351,31 +351,23 @@ impl super::Emitter<'_> {
                         fr.op1(OP_SETPROPERTY, mn, -3);
                     }
                     _ => {
-                        // `base.ns::name = value`: base, namespace, value,
-                        // `RTQName` store (spilled only in value position).
-                        if let A::SelectorKind::Qualified(q) = &selector.kind
-                            && let Some(qual) = self.bare_ns_qualifier(fr, q)
-                        {
-                            self.gen_value(fr, base)?;
-                            self.emit_ns_value(fr, &qual);
-                            self.gen_rhs(fr, target, value, keep)?;
-                            let rtq = self.rtq_name_mn(q);
-                            fr.op1(OP_SETPROPERTY, rtq, -3);
-                        } else {
-                            // Qualified/complex shapes keep the spill path: the
-                            // value is spilled to a temp, then the store reloads it.
-                            self.gen_rhs(fr, target, value, keep)?;
-                            let t = fr.tmp();
-                            fr.setlocal(t);
-                            self.gen_member_store_with(fr, base, selector, t)?;
-                            fr.free_tmp(t);
-                        }
+                        self.gen_member_qualified_store_stmt(
+                            fr, base, selector, target, value, keep,
+                        )?;
                     }
                 }
                 Ok(())
             }
             A::ExprKind::Qualified(q) => {
-                if let Some(qual) = self.bare_ns_qualifier(fr, q) {
+                if self.is_class_def_qualifier(fr, q) {
+                    // `NS::name = value` on a class-body namespace
+                    // definition: `this`-receiver initproperty store.
+                    fr.getlocal(0);
+                    self.gen_rhs(fr, target, value, keep)?;
+                    let mn = self.qualified_mn(fr, q);
+                    fr.op1(OP_INITPROPERTY, mn, -2);
+                    Ok(())
+                } else if let Some(qual) = self.bare_ns_qualifier(fr, q) {
                     // `ns::name = value`: namespace, holder search,
                     // namespace, value (dup-spilled in value position).
                     self.emit_ns_value(fr, &qual);
