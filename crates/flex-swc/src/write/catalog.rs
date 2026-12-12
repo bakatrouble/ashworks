@@ -144,12 +144,86 @@ pub fn render(input: &CatalogInput<'_>) -> String {
     out
 }
 
-/// `library.swf`: one `DoAbc2` per script, `SymbolClass` binding 0 to the
-/// generated root, `ShowFrame`/`End` — the `Swc.buildLibrary` +
-/// `MovieEncoder` tag plan. Payload bytes are caller-supplied minimal ABCs
-/// (the parity corpus compares entry names and the catalog only).
+/// Today's date as `DateFormat.getDateInstance(MEDIUM, US)` renders it
+/// (`Dec 13, 2026`): std-only days-to-civil, no date crate.
+fn current_metadata_date() -> String {
+    const MONTHS: [&str; 12] = [
+        "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+    ];
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| i64::try_from(d.as_secs() / 86_400).unwrap_or(0));
+    // Howard Hinnant's days-to-civil.
+    let z = now + 719_468;
+    let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
+    let doe = z - era * 146_097;
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let y = yoe + era * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let year = if m <= 2 { y + 1 } else { y };
+    format!(
+        "{} {}, {}",
+        MONTHS[usize::try_from(m - 1).unwrap_or(0)],
+        d,
+        year
+    )
+}
+
+/// The `Metadata` RDF template with `{date}` substituted (488 bytes with
+/// a MEDIUM-format date, matching the reference library export).
+fn library_metadata_xml() -> String {
+    format!(
+        "<rdf:RDF xmlns:rdf='http://www.w3.org/1999/02/22-rdf-syntax-ns#'><rdf:Description rdf:about='' xmlns:dc='http://purl.org/dc/elements/1.1'><dc:format>application/x-shockwave-flash</dc:format><dc:title>Apache Flex Application</dc:title><dc:description>http://flex.apache.org/</dc:description><dc:publisher>Apache Software Foundation</dc:publisher><dc:creator>Apache Software Foundation</dc:creator><dc:language>en_US</dc:language><dc:date>{}</dc:date></rdf:Description></rdf:RDF>",
+        current_metadata_date()
+    )
+}
+
+/// Per-script `DoAbc2` payloads of a `library.swf` image: `(script
+/// name, ABC bytes)` in tag order. Undecodable payloads yield an empty
+/// vec, never an error (mirrors the metadata readers).
+#[must_use]
+pub fn library_script_payloads(swf_bytes: &[u8]) -> Vec<(String, Vec<u8>)> {
+    let mut out = Vec::new();
+    let Ok(dec) = flex_swf::limits::decompress_swf_checked(swf_bytes) else {
+        return out;
+    };
+    let Ok(movie) = swf::parse_swf(&dec) else {
+        return out;
+    };
+    for tag in &movie.tags {
+        if let swf::Tag::DoAbc2(body) = tag {
+            out.push((body.name.to_string_lossy(swf::UTF_8), body.data.to_vec()));
+        }
+    }
+    out
+}
+
+/// `library.swf`: `MovieEncoder` prefix (file attributes, metadata,
+/// debugger, script limits, background, product info), then one
+/// `DoAbc2` per script, `SymbolClass` binding 0 to the generated root,
+/// `ShowFrame`/`End` — the `Swc.buildLibrary` tag plan. Payload bytes
+/// are caller-supplied minimal ABCs (the parity corpus compares entry
+/// names and the catalog only).
 #[must_use]
 pub fn library_swf(script_names: &[String], root_class: &str, abc: &[u8]) -> Vec<u8> {
+    let payloads: Vec<(String, Vec<u8>)> = script_names
+        .iter()
+        .map(|name| (name.clone(), abc.to_vec()))
+        .collect();
+    library_swf_with_payloads(&payloads, root_class)
+}
+
+/// [`library_swf`] with per-script ABC payloads (`(script name, bytes)`
+/// in emission order); scripts without compiled payloads fall back to
+/// [`minimal_abc`] at the caller.
+#[must_use]
+pub fn library_swf_with_payloads(
+    script_payloads: &[(String, Vec<u8>)],
+    root_class: &str,
+) -> Vec<u8> {
     use swf::{Compression, Fixed8, Header, Rectangle, SymbolClassLink, Tag, Twips};
     let header = Header {
         compression: Compression::Zlib,
@@ -163,12 +237,19 @@ pub fn library_swf(script_names: &[String], root_class: &str, abc: &[u8]) -> Vec
         frame_rate: Fixed8::from_f32(24.0),
         num_frames: 1,
     };
+    let metadata = library_metadata_xml();
+    let compilation_date = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| u64::try_from(d.as_millis()).unwrap_or(u64::MAX));
     let mut tags: Vec<Tag<'_>> = vec![
         Tag::FileAttributes(
             swf::FileAttributes::IS_ACTION_SCRIPT_3
                 | swf::FileAttributes::USE_NETWORK_SANDBOX
                 | swf::FileAttributes::HAS_METADATA,
         ),
+        Tag::Metadata(swf::SwfStr::from_utf8_str(&metadata)),
+        Tag::EnableDebugger2(swf::SwfStr::from_utf8_str("NO-PASSWORD")),
+        Tag::DebugId([0_u8; 16]),
         Tag::ScriptLimits {
             max_recursion_depth: 1000,
             timeout_in_seconds: 60,
@@ -185,10 +266,10 @@ pub fn library_swf(script_names: &[String], root_class: &str, abc: &[u8]) -> Vec
             major_version: 4,
             minor_version: 16,
             build_number: 20_171_115,
-            compilation_date: 0,
+            compilation_date,
         }),
     ];
-    for name in script_names {
+    for (name, abc) in script_payloads {
         tags.push(Tag::DoAbc2(swf::DoAbc2 {
             flags: swf::DoAbc2Flag::LAZY_INITIALIZE,
             name: swf::SwfStr::from_utf8_str(name),
@@ -217,8 +298,28 @@ pub fn assemble_archive(
     root_class: &str,
     extra: &[(String, Vec<u8>)],
 ) -> Vec<u8> {
-    let abc = minimal_abc();
-    let swf = library_swf(library_scripts, root_class, &abc);
+    let payloads: Vec<(String, Vec<u8>)> = library_scripts
+        .iter()
+        .map(|name| (name.clone(), minimal_abc()))
+        .collect();
+    assemble_archive_with_payloads(
+        scripts, components, files, metadata, &payloads, root_class, extra,
+    )
+}
+
+/// [`assemble_archive`] with per-script ABC payloads for `library.swf`
+/// (see [`library_swf_with_payloads`]).
+#[must_use]
+pub fn assemble_archive_with_payloads(
+    scripts: &[CatalogScript],
+    components: &[CatalogComponent],
+    files: &[CatalogFile],
+    metadata: &[String],
+    script_payloads: &[(String, Vec<u8>)],
+    root_class: &str,
+    extra: &[(String, Vec<u8>)],
+) -> Vec<u8> {
+    let swf = library_swf_with_payloads(script_payloads, root_class);
     let digest = compute_sha256_hex(&swf);
     let catalog = render(&CatalogInput {
         scripts,

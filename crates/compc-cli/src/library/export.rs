@@ -4,8 +4,8 @@ use std::collections::HashMap;
 use std::path::Path;
 
 use flex_swc::{
-    CatalogComponent, CatalogFile, CatalogInput, CatalogScript, SwcArchive, assemble_archive,
-    compute_sha256_hex, library_swf, minimal_abc, render,
+    CatalogComponent, CatalogFile, CatalogInput, CatalogScript, SwcArchive,
+    assemble_archive_with_payloads, compute_sha256_hex, library_swf_with_payloads, render,
 };
 
 use super::Unit;
@@ -121,7 +121,7 @@ pub(super) fn write_output(
     components: &[CatalogComponent],
     files: &[CatalogFile],
     metadata: &[String],
-    library_scripts: &[String],
+    script_payloads: &[(String, Vec<u8>)],
     root_class: &str,
     extras: &[ExtraFile],
     stdout: &mut dyn std::fmt::Write,
@@ -129,7 +129,7 @@ pub(super) fn write_output(
     if args.directory {
         let dir = Path::new(output);
         std::fs::create_dir_all(dir).map_err(|e| format!("cannot create '{output}': {e}"))?;
-        let swf = library_swf(library_scripts, root_class, &minimal_abc());
+        let swf = library_swf_with_payloads(script_payloads, root_class);
         let digest = compute_sha256_hex(&swf);
         let catalog = render(&CatalogInput {
             scripts,
@@ -156,12 +156,12 @@ pub(super) fn write_output(
         .iter()
         .map(|e| (e.name.clone(), e.bytes.clone()))
         .collect();
-    let archive = assemble_archive(
+    let archive = assemble_archive_with_payloads(
         scripts,
         components,
         files,
         metadata,
-        library_scripts,
+        script_payloads,
         root_class,
         &extra_bytes,
     );

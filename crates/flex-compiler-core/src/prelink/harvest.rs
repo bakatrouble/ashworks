@@ -8,9 +8,11 @@ use std::collections::HashMap;
 
 /// `info()` mixin list for loader units: the generated FlexInit (MXML
 /// roots only) + Styles classes plus the framework `StyleManagerImpl`
-/// mixin the reference always links. SWC `[Mixin]` discovery (e.g.
-/// `ActiveWindowManager`) needs class metadata the catalog lacks —
-/// documented gap.
+/// mixin the reference always links. Additional `[Mixin]` classes from
+/// the round-1 pull closure append after the trio via
+/// [`extend_mixins`] (Java `processInitClass` unions `u.mixins` over
+/// the batch inventory; the loader source is injected once, so the
+/// first batch's hits are the effective snapshot).
 pub(super) fn loader_mixins(flex_init: Option<&str>, styles: &str) -> Vec<String> {
     let mut mixins = Vec::new();
     if let Some(flex_init) = flex_init {
@@ -18,6 +20,16 @@ pub(super) fn loader_mixins(flex_init: Option<&str>, styles: &str) -> Vec<String
     }
     mixins.push(styles.to_string());
     mixins.push("mx.styles.StyleManagerImpl".to_string());
+    mixins
+}
+
+/// Append harvested `[Mixin]` classes not already in the trio.
+pub(super) fn extend_mixins(mut mixins: Vec<String>, extra: &[String]) -> Vec<String> {
+    for name in extra {
+        if !mixins.contains(name) {
+            mixins.push(name.clone());
+        }
+    }
     mixins
 }
 
@@ -44,19 +56,24 @@ pub(super) fn collected_bundles(units: &[CompilationUnit], config: &PreLinkConfi
 }
 
 /// `[AccessibilityClass]` implementations (Java `HashSet` iteration
-/// order) and `[ResourceBundle]` names over the SWC closure the units'
-/// references reach — mirrors `processInitClass` collecting both from
-/// every pulled unit (SWC script owners included). Empty without an SWC
+/// order), `[ResourceBundle]` names, and `[Mixin]`-carrying class
+/// names (sorted) over the SWC closure the units' references reach —
+/// mirrors `processInitClass` collecting all three from every pulled
+/// unit (SWC script owners included). Empty without an SWC
 /// libpath (the hermetic defaults apply then).
 pub(super) fn harvested_metadata(
     swc: &crate::resolve::SwcLibpath,
     units: &[CompilationUnit],
     extra_roots: &[String],
-) -> (Vec<String>, Vec<String>) {
+) -> (Vec<String>, Vec<String>, Vec<String>) {
     let mut accessibility: std::collections::HashMap<String, String> = HashMap::default();
     let mut bundles: std::collections::HashMap<String, String> = HashMap::default();
+    let mut mixin_classes: std::collections::HashSet<String> = std::collections::HashSet::new();
     for location in swc.locations() {
         let path = std::path::Path::new(location);
+        if let Ok(set) = flex_swc::class_metadata_presence_from_swc(path, "Mixin") {
+            mixin_classes.extend(set);
+        }
         if let Ok(map) = flex_swc::class_metadata_map_from_swc(
             path,
             "AccessibilityClass",
@@ -72,8 +89,8 @@ pub(super) fn harvested_metadata(
             }
         }
     }
-    if accessibility.is_empty() && bundles.is_empty() {
-        return (Vec::new(), Vec::new());
+    if accessibility.is_empty() && bundles.is_empty() && mixin_classes.is_empty() {
+        return (Vec::new(), Vec::new(), Vec::new());
     }
     let roots: Vec<String> = super::reach::root_deps(units)
         .into_iter()
@@ -90,6 +107,7 @@ pub(super) fn harvested_metadata(
     defs.sort();
     let mut impls: Vec<String> = Vec::new();
     let mut bundle_names: Vec<String> = Vec::new();
+    let mut mixin_hits: Vec<String> = Vec::new();
     for def in &defs {
         if let Some(value) = accessibility.get(def)
             && !impls.contains(value)
@@ -101,12 +119,15 @@ pub(super) fn harvested_metadata(
         {
             bundle_names.push(value.clone());
         }
+        if mixin_classes.contains(def) {
+            mixin_hits.push(def.clone());
+        }
     }
     let ordered = flex_media::hashmap_iteration_order(&impls)
         .into_iter()
         .map(|index| impls[index].clone())
         .collect();
-    (ordered, bundle_names)
+    (ordered, bundle_names, mixin_hits)
 }
 
 /// `_<Main>WatcherSetupUtil` unit (bindings present in the document).
@@ -342,4 +363,15 @@ pub(super) fn push_styles_unit(
         })
     });
     batch.push((format!("{styles}.as"), styles_code, false));
+}
+
+/// SWC-harvest roots: compiled-`_Styles` references plus `-includes`
+/// classes (Java `getIncludeClasses` mounts them as inventory roots).
+pub(super) fn harvest_roots(
+    body: Option<&generated::StylesBody>,
+    includes: &[String],
+) -> Vec<String> {
+    let mut roots = body.map_or_else(Vec::new, |b| styles_dep_roots(&b.code));
+    roots.extend(includes.iter().cloned());
+    roots
 }

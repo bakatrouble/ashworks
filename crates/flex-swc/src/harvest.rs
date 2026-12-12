@@ -11,7 +11,7 @@ use std::path::Path;
 use super::chains::{ChainsError, dotted_multiname};
 
 /// Iterate every ABC image of a `library.swf`, running `f` per image.
-fn each_abc(swf_bytes: &[u8], mut f: impl FnMut(&swf::avm2::types::AbcFile)) {
+pub(crate) fn each_abc(swf_bytes: &[u8], mut f: impl FnMut(&swf::avm2::types::AbcFile)) {
     let Ok(dec) = flex_swf::limits::decompress_swf_checked(swf_bytes) else {
         return;
     };
@@ -32,7 +32,7 @@ fn each_abc(swf_bytes: &[u8], mut f: impl FnMut(&swf::avm2::types::AbcFile)) {
 }
 
 /// Pool string for a swf string index (`""` for index 0 / misses).
-fn pool_string(
+pub(crate) fn pool_string(
     pool: &swf::avm2::types::ConstantPool,
     index: swf::avm2::types::Index<String>,
 ) -> String {
@@ -45,7 +45,7 @@ fn pool_string(
 }
 
 /// Local part of a QName multiname (`None` for other shapes).
-fn multiname_local(
+pub(crate) fn multiname_local(
     pool: &swf::avm2::types::ConstantPool,
     index: swf::avm2::types::Index<swf::avm2::types::Multiname>,
 ) -> Option<String> {
@@ -94,7 +94,7 @@ pub fn namespace_value_map_from_library_swf(swf_bytes: &[u8]) -> HashMap<String,
 }
 
 /// URI string of a pool namespace index (any namespace kind).
-fn namespace_uri(
+pub(crate) fn namespace_uri(
     pool: &swf::avm2::types::ConstantPool,
     index: swf::avm2::types::Index<swf::avm2::types::Namespace>,
 ) -> Option<String> {
@@ -239,7 +239,7 @@ pub struct LibraryInterface {
 /// Dotted name of a multiname in QName or single-namespace Multiname
 /// shape (`None` otherwise): interface lists in compiled libraries
 /// use the Multiname shape.
-fn dotted_multiname_any(
+pub(crate) fn dotted_multiname_any(
     pool: &swf::avm2::types::ConstantPool,
     index: swf::avm2::types::Index<swf::avm2::types::Multiname>,
 ) -> Option<String> {
@@ -291,37 +291,22 @@ pub fn interface_map_from_library_swf(swf_bytes: &[u8]) -> HashMap<String, Libra
             };
             let mut info = LibraryInterface::default();
             for trait_ref in &inst.traits {
-                if let Some(local) = multiname_local(pool, trait_ref.name) {
-                    if !info.members.contains(&local) {
-                        info.members.push(local.clone());
-                    }
-                    let method_idx = match &trait_ref.kind {
-                        swf::avm2::types::TraitKind::Method { method, .. }
-                        | swf::avm2::types::TraitKind::Getter { method, .. } => Some(method.0),
-                        _ => None,
-                    };
-                    if let Some(mi) = method_idx.filter(|m| *m > 0)
-                        && let Some(method) = abc.methods.get((mi - 1) as usize)
-                    {
-                        let ret = if method.return_type.0 == 0 {
-                            "*".to_string()
-                        } else {
-                            multiname_local(pool, method.return_type)
-                                .or_else(|| {
-                                    dotted_multiname_any(pool, method.return_type)
-                                        .map(|d| d.rsplit('.').next().unwrap_or(&d).to_string())
-                                })
-                                .unwrap_or_else(|| "*".to_string())
-                        };
-                        info.returns.entry(local).or_insert(ret);
-                    }
+                if let Some(local) = multiname_local(pool, trait_ref.name)
+                    && !info.members.contains(&local)
+                {
+                    info.members.push(local);
+                }
+                if let Some((local, ret)) =
+                    crate::member_data::declared_return(abc, pool, trait_ref)
+                {
+                    info.returns.entry(local).or_insert(ret);
                 }
             }
             for base in &inst.interfaces {
-                if let Some(dotted_base) = dotted_multiname_any(pool, *base)
-                    && !info.bases.contains(&dotted_base)
-                {
-                    info.bases.push(dotted_base);
+                for dotted_base in crate::member_data::multiname_candidates(pool, *base) {
+                    if !info.bases.contains(&dotted_base) {
+                        info.bases.push(dotted_base);
+                    }
                 }
             }
             map.entry(dotted).or_insert(info);
@@ -348,7 +333,10 @@ pub fn merge_interface_maps<S: BuildHasher>(
 }
 
 /// Shared `.swc` → `library.swf` bytes step for the harvest maps.
-fn with_library_bytes<R>(path: &Path, f: impl FnOnce(&[u8]) -> R) -> Result<R, ChainsError> {
+pub(crate) fn with_library_bytes<R>(
+    path: &Path,
+    f: impl FnOnce(&[u8]) -> R,
+) -> Result<R, ChainsError> {
     let archive = crate::SwcArchive::open(path).map_err(|err| ChainsError::Io(err.to_string()))?;
     let bytes = archive
         .library_bytes(crate::LIBRARY_SWF)

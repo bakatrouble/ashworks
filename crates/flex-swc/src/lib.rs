@@ -17,6 +17,7 @@ pub mod digest;
 pub mod group;
 pub mod harvest;
 pub mod library;
+pub mod member_data;
 pub mod names;
 pub mod types;
 pub mod write;
@@ -48,13 +49,18 @@ pub use harvest::{
     namespace_value_map_from_swc, skin_part_map_from_library_swf, skin_part_map_from_swc,
 };
 pub use library::{LibraryIndexError, LibrarySwfIndex};
+pub use member_data::{
+    ImplementsMap, MemberReturns, member_data_from_library_swf, member_data_from_swc,
+    merge_implements_maps, merge_member_return_maps,
+};
 pub use types::{
     DEFAULT_AS3_METADATA, Digest, SwcCatalog, SwcComponent, SwcDependency, SwcFeatures,
     SwcFileEntry, SwcLibrary, SwcScript, UnknownFeature, Versions,
 };
 pub use write::{
-    CatalogComponent, CatalogFile, CatalogInput, CatalogScript, assemble_archive, library_swf,
-    minimal_abc, render,
+    CatalogComponent, CatalogFile, CatalogInput, CatalogScript, assemble_archive,
+    assemble_archive_with_payloads, library_script_payloads, library_swf,
+    library_swf_with_payloads, minimal_abc, render,
 };
 
 /// Crate identifier, mirroring the Java package family it ports.

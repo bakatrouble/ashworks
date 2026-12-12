@@ -2,9 +2,9 @@
 
 use super::DependencyPreLink;
 use super::harvest::{
-    as_factory, as_window, collected_bundles, collected_fonts, css_batch, harvested_metadata,
-    loader_mixins, parse_watcher_chains, push_styles_unit, push_watcher_unit, split_dotted,
-    styles_dep_roots,
+    as_factory, as_window, collected_bundles, collected_fonts, css_batch, extend_mixins,
+    harvest_roots, harvested_metadata, loader_mixins, parse_watcher_chains, push_styles_unit,
+    push_watcher_unit, split_dotted, styles_dep_roots,
 };
 use crate::generated::{
     self, FlexInitData, LoaderData, LoaderKind, PreLinkConfig, ResourceModuleData,
@@ -152,14 +152,6 @@ pub(super) fn find_main(
     None
 }
 
-/// SWC-harvest roots: compiled-`_Styles` references plus `-includes`
-/// classes (Java `getIncludeClasses` mounts them as inventory roots).
-fn harvest_roots(body: Option<&generated::StylesBody>, includes: &[String]) -> Vec<String> {
-    let mut roots = body.map_or_else(Vec::new, |b| styles_dep_roots(&b.code));
-    roots.extend(includes.iter().cloned());
-    roots
-}
-
 impl DependencyPreLink {
     /// The `(link-name, code, save-generated-rename?)` batch for a role.
     pub(super) fn generated_batch(
@@ -167,34 +159,8 @@ impl DependencyPreLink {
         role: &MainRole,
         units: &[CompilationUnit],
     ) -> Vec<(String, String, bool)> {
-        let mut owned_config = self.config.clone();
-        for font in collected_fonts(units) {
-            if !owned_config.fonts.contains(&font) {
-                owned_config.fonts.push(font);
-            }
-        }
-        let styles_body = match role {
-            MainRole::MxmlApp { class, .. } | MainRole::MxmlModule { class, .. } => {
-                self.styles_text(class, units)
-            }
-            MainRole::Css { stem } => self.styles_text(stem, units),
-            MainRole::MxmlComponent { .. } | MainRole::As { .. } => None,
-        };
-        let styles_roots = harvest_roots(styles_body.as_ref(), &owned_config.include_classes);
-        let mut bundle_names = collected_bundles(units, &owned_config);
-        if let Some(swc) = &self.swc {
-            let (accessibility, harvested_bundles) = harvested_metadata(swc, units, &styles_roots);
-            if !accessibility.is_empty() {
-                owned_config.accessibility = accessibility;
-            }
-            for name in harvested_bundles {
-                if !bundle_names.contains(&name) {
-                    bundle_names.push(name);
-                }
-            }
-            bundle_names.sort();
-            bundle_names.dedup();
-        }
+        let (owned_config, bundle_names, mixin_hits, styles_body) =
+            self.harvest_inputs(role, units);
         let config = &owned_config;
         let mut batch: Vec<(String, String, bool)> = Vec::new();
         match role {
@@ -213,6 +179,7 @@ impl DependencyPreLink {
                 "mx.managers.SystemManager",
                 LoaderKind::SystemManager,
                 styles_body,
+                &mixin_hits,
                 &mut batch,
             ),
             MainRole::MxmlModule {
@@ -230,6 +197,7 @@ impl DependencyPreLink {
                 "mx.core.FlexModuleFactory",
                 LoaderKind::ModuleFactory,
                 styles_body,
+                &mixin_hits,
                 &mut batch,
             ),
             MainRole::MxmlComponent {
@@ -266,6 +234,54 @@ impl DependencyPreLink {
         }
         batch
     }
+
+    /// Harvest inputs for one batch: owned config, sorted bundle
+    /// names, round-1 `[Mixin]` hits (loader source injects once, so
+    /// the first batch's hits are the effective snapshot), styles body.
+    fn harvest_inputs(
+        &self,
+        role: &MainRole,
+        units: &[CompilationUnit],
+    ) -> (
+        PreLinkConfig,
+        Vec<String>,
+        Vec<String>,
+        Option<generated::StylesBody>,
+    ) {
+        let mut owned_config = self.config.clone();
+        for font in collected_fonts(units) {
+            if !owned_config.fonts.contains(&font) {
+                owned_config.fonts.push(font);
+            }
+        }
+        // Seed harvest roots with the compiled-`_Styles` references (`styles_dep_roots`).
+        let styles_body = match role {
+            MainRole::MxmlApp { class, .. } | MainRole::MxmlModule { class, .. } => {
+                self.styles_text(class, units)
+            }
+            MainRole::Css { stem } => self.styles_text(stem, units),
+            MainRole::MxmlComponent { .. } | MainRole::As { .. } => None,
+        };
+        let styles_roots = harvest_roots(styles_body.as_ref(), &owned_config.include_classes);
+        let mut bundle_names = collected_bundles(units, &owned_config);
+        let mut mixin_hits: Vec<String> = Vec::new();
+        if let Some(swc) = &self.swc {
+            let (accessibility, harvested_bundles, hits) =
+                harvested_metadata(swc, units, &styles_roots);
+            mixin_hits = hits;
+            if !accessibility.is_empty() {
+                owned_config.accessibility = accessibility;
+            }
+            for name in harvested_bundles {
+                if !bundle_names.contains(&name) {
+                    bundle_names.push(name);
+                }
+            }
+            bundle_names.sort();
+            bundle_names.dedup();
+        }
+        (owned_config, bundle_names, mixin_hits, styles_body)
+    }
 }
 
 /// Styles + FlexInit + loader subclass for an MXML loader root.
@@ -284,6 +300,7 @@ fn mxml_batch(
     base: &str,
     kind: LoaderKind,
     styles_text: Option<generated::StylesBody>,
+    extra_mixins: &[String],
     batch: &mut Vec<(String, String, bool)>,
 ) {
     let styles = generated::styles_class(class);
@@ -338,7 +355,7 @@ fn mxml_batch(
                 class_name: loader,
                 kind,
                 main_class: class.to_string(),
-                mixins: loader_mixins(Some(&flex_init), &styles),
+                mixins: extend_mixins(loader_mixins(Some(&flex_init), &styles), extra_mixins),
                 locales: config.locales.clone(),
                 resource_bundles: bundle_names.to_vec(),
                 fonts: config.fonts.clone(),

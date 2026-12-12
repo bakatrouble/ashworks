@@ -1,0 +1,257 @@
+//! Compiled-library inheritance chains (`PlayerglobalChains`):
+//! superclass links, namespace values, interface/member-return tables
+//! harvested from playerglobal/framework SWCs for the emitter's
+//! [`abc::emitter::ClassChainSource`].
+
+use std::collections::HashMap;
+use std::path::Path;
+
+use super::candidates::{framework_lib_candidates, playerglobal_candidates};
+
+/// Compiled-library inheritance map (`dotted class -> dotted super`) for
+/// the emitter's [`abc::emitter::ClassChainSource`]: the reference
+/// `pushStaticScopesHelper` walk continues past same-file sources into
+/// `playerglobal` (and any other compiled library the driver links).
+#[derive(Clone, Debug, Default)]
+pub struct PlayerglobalChains {
+    supers: HashMap<String, String>,
+    /// Namespace definition values (`mx.core.mx_internal` → URI).
+    namespaces: HashMap<String, String>,
+    /// Compiled-library interfaces by dotted name (declared members +
+    /// direct base interfaces), for interface-namespace resolution.
+    interfaces: HashMap<String, flex_swc::LibraryInterface>,
+    /// Per-type declared method/getter return base names (classes and
+    /// interfaces), for call-result typing on library receivers.
+    member_returns: HashMap<String, HashMap<String, String>>,
+    /// Implemented interfaces per library class (dotted names).
+    implements: HashMap<String, Vec<String>>,
+}
+
+impl PlayerglobalChains {
+    /// Build from an already-decoded map (tests, custom toolchains).
+    #[must_use]
+    pub fn new(supers: HashMap<String, String>) -> Self {
+        Self {
+            supers,
+            namespaces: HashMap::new(),
+            interfaces: HashMap::new(),
+            member_returns: HashMap::new(),
+            implements: HashMap::new(),
+        }
+    }
+
+    /// Attach namespace-definition values (tests, custom toolchains).
+    #[must_use]
+    pub fn with_namespaces(mut self, namespaces: HashMap<String, String>) -> Self {
+        self.namespaces = namespaces;
+        self
+    }
+
+    /// Attach compiled-library interfaces (tests, custom toolchains).
+    #[must_use]
+    pub fn with_interfaces(
+        mut self,
+        interfaces: HashMap<String, flex_swc::LibraryInterface>,
+    ) -> Self {
+        self.interfaces = interfaces;
+        self
+    }
+
+    /// Declared return of `member` on library interface `dotted`,
+    /// walking base interfaces (depth-first, first hit wins).
+    fn interface_member_return(&self, dotted: &str, member: &str) -> Option<String> {
+        let mut seen = std::collections::HashSet::new();
+        let mut frontier = vec![dotted.to_string()];
+        while let Some(cur) = frontier.pop() {
+            if !seen.insert(cur.clone()) {
+                continue;
+            }
+            let Some(info) = self.interfaces.get(&cur) else {
+                continue;
+            };
+            if let Some(ret) = info.returns.get(member) {
+                return Some(ret.clone());
+            }
+            frontier.extend(info.bases.iter().cloned());
+        }
+        None
+    }
+
+    /// Attach per-type member returns and implements edges (tests,
+    /// custom toolchains).
+    #[must_use]
+    pub fn with_member_data(
+        mut self,
+        returns: HashMap<String, HashMap<String, String>>,
+        implements: HashMap<String, Vec<String>>,
+    ) -> Self {
+        self.member_returns = returns;
+        self.implements = implements;
+        self
+    }
+
+    /// Empty map (same-file fallback only, like no chain source at all).
+    #[must_use]
+    pub fn empty() -> Self {
+        Self::default()
+    }
+
+    /// Build from one `.swc` file path.
+    pub fn from_swc(path: &Path) -> Result<Self, String> {
+        let supers = flex_swc::superclass_map_from_swc(path).map_err(|err| err.to_string())?;
+        let namespaces =
+            flex_swc::namespace_value_map_from_swc(path).map_err(|err| err.to_string())?;
+        let interfaces = flex_swc::interface_map_from_swc(path).map_err(|err| err.to_string())?;
+        let (member_returns, implements) =
+            flex_swc::member_data_from_swc(path).map_err(|err| err.to_string())?;
+        Ok(Self {
+            supers,
+            namespaces,
+            interfaces,
+            member_returns,
+            implements,
+        })
+    }
+
+    /// Number of recorded super links (diagnostics only).
+    #[must_use]
+    pub fn len(&self) -> usize {
+        self.supers.len()
+    }
+
+    /// Whether the map carries no links.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.supers.is_empty()
+    }
+}
+
+impl abc::emitter::ClassChainSource for PlayerglobalChains {
+    fn chain_for(&self, _package: &str, _class: &str) -> Option<Vec<String>> {
+        None
+    }
+
+    fn chain_from_base(&self, dotted_base: &str) -> Option<Vec<String>> {
+        flex_swc::ancestor_chain(&self.supers, dotted_base)
+    }
+
+    fn namespace_value(&self, dotted: &str) -> Option<String> {
+        self.namespaces.get(dotted).cloned()
+    }
+    fn is_library_interface(&self, dotted: &str) -> bool {
+        self.interfaces.contains_key(dotted)
+    }
+    fn library_interface_declares(&self, dotted: &str, member: &str) -> bool {
+        self.interfaces
+            .get(dotted)
+            .is_some_and(|info| info.members.iter().any(|m| m == member))
+    }
+    fn library_interface_bases(&self, dotted: &str) -> Vec<String> {
+        self.interfaces
+            .get(dotted)
+            .map_or_else(Vec::new, |info| info.bases.clone())
+    }
+    fn library_member_return(&self, dotted: &str, member: &str) -> Option<String> {
+        // Interface receivers: declared returns, walking base interfaces.
+        if let Some(ret) = self.interface_member_return(dotted, member) {
+            return Some(ret);
+        }
+        // Class receivers: declared returns on the class or an ancestor,
+        // then implemented interfaces (each walked to its bases).
+        let mut seen = std::collections::HashSet::new();
+        let mut cur = dotted.to_string();
+        loop {
+            if !seen.insert(cur.clone()) {
+                return None;
+            }
+            if let Some(ret) = self
+                .member_returns
+                .get(&cur)
+                .and_then(|members| members.get(member))
+            {
+                return Some(ret.clone());
+            }
+            if let Some(ifaces) = self.implements.get(&cur) {
+                for iface in ifaces {
+                    if let Some(ret) = self.interface_member_return(iface, member) {
+                        return Some(ret);
+                    }
+                }
+            }
+            cur = self.supers.get(&cur)?.clone();
+        }
+    }
+    fn library_interface_candidates(&self, short: &str) -> Vec<String> {
+        self.interfaces
+            .keys()
+            .filter(|d| d.rsplit('.').next() == Some(short))
+            .cloned()
+            .collect()
+    }
+    fn library_type_candidates(&self, short: &str) -> Vec<String> {
+        let mut out: Vec<String> = self
+            .supers
+            .keys()
+            .chain(self.interfaces.keys())
+            .filter(|d| d.rsplit('.').next() == Some(short))
+            .cloned()
+            .collect();
+        out.sort();
+        out.dedup();
+        out
+    }
+}
+
+/// Process-wide playerglobal chains: every `playerglobal.swc` found under
+/// `PLAYERGLOBAL_HOME` (else `FLEX_HOME/frameworks/libs/player`) is
+/// decoded once and merged (first entry wins). `None` when the SDK is not
+/// configured (`FLEX_NO_CHAINS=1` also disables) — emission then keeps the
+/// same-file fallback exactly as before.
+pub fn playerglobal_chains() -> Option<&'static PlayerglobalChains> {
+    static CHAINS: std::sync::OnceLock<Option<PlayerglobalChains>> = std::sync::OnceLock::new();
+    CHAINS.get_or_init(load_playerglobal_chains).as_ref()
+}
+
+/// Superclass chain of a playerglobal class (dotted, most-ancestral first,
+/// the class included); empty when the SDK chains are unavailable or the
+/// class is unknown. The link report uses it to tell base-class ancestors
+/// (spliced into the pool, never per-use edges) from real references.
+#[must_use]
+pub fn playerglobal_ancestors(dotted_class: &str) -> Vec<String> {
+    use abc::emitter::ClassChainSource;
+    playerglobal_chains()
+        .and_then(|chains| chains.chain_from_base(dotted_class))
+        .unwrap_or_default()
+}
+
+fn load_playerglobal_chains() -> Option<PlayerglobalChains> {
+    let mut merged: HashMap<String, String> = HashMap::new();
+    let mut namespaces: HashMap<String, String> = HashMap::new();
+    let mut interfaces: HashMap<String, flex_swc::LibraryInterface> = HashMap::new();
+    let mut member_returns: HashMap<String, HashMap<String, String>> = HashMap::new();
+    let mut implements: HashMap<String, Vec<String>> = HashMap::new();
+    let mut candidates = playerglobal_candidates();
+    // Framework libraries carry the Flex superclass chains the reference
+    // script-init dances walk (`mx.managers.SystemManager` ancestry is
+    // not in playerglobal); merged after playerglobal (first wins).
+    candidates.extend(framework_lib_candidates());
+    for candidate in candidates {
+        if let Ok(chains) = PlayerglobalChains::from_swc(&candidate) {
+            flex_swc::merge_superclass_maps(&mut merged, chains.supers);
+            flex_swc::merge_namespace_value_maps(&mut namespaces, chains.namespaces);
+            flex_swc::merge_interface_maps(&mut interfaces, chains.interfaces);
+            flex_swc::merge_member_return_maps(&mut member_returns, chains.member_returns);
+            flex_swc::merge_implements_maps(&mut implements, chains.implements);
+        }
+    }
+    if merged.is_empty() && interfaces.is_empty() {
+        None
+    } else {
+        Some(
+            PlayerglobalChains::new(merged)
+                .with_namespaces(namespaces)
+                .with_interfaces(interfaces)
+                .with_member_data(member_returns, implements),
+        )
+    }
+}
