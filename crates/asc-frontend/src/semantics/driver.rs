@@ -181,6 +181,14 @@ impl Resolver {
         if self.resolve_in_package(use_.scope, &use_.path, catalog) {
             return;
         }
+        // Wildcard-imported names defined by staged siblings / SWC
+        // seeds: the driver catalog knows `pkg.Name` even though no
+        // local package table does (`import helpers.*;` plus
+        // `var x:Util` with a staged `helpers/Util.as`).
+        // `resolve_for_call` carries the shared wildcard walk.
+        if self.resolve_for_call(use_.scope, &use_.path, catalog) {
+            return;
+        }
         // A bare name matching a known package (`helpers` in
         // `helpers.Util.run(…)`, recorded as a plain load of the head):
         // silent when the driver catalog knows the package (staged
