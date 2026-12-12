@@ -94,7 +94,6 @@ fn pushbyte_repeat_fold_matches_java_unsigned_compare() {
 /// `callpropvoid`. With the peephole off the pair survives verbatim.
 #[test]
 fn statement_call_pop_folds_to_callpropvoid_only_when_peephole_on() {
-    use swf::avm2::types::Op as Instruction;
     const CALL: &str = "package { public class PeepC { \
         public function gv():void {} \
         public function f():void { gv(); } } }";
