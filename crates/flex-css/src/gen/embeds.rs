@@ -59,19 +59,22 @@ fn class_reference_path(value: &str) -> Option<String> {
 
 /// Collect `Embed(…)` values across defs, first-seen order; identical values
 /// share one entry (mirrors `AtEmbed` prop-name equality on equal payloads).
+/// `resolved_dir` is the stylesheet's absolute directory (Java
+/// `PathResolver` root for `AtEmbed.createResolved` mangling); `None`
+/// keeps positional names for unresolved embeds.
 #[must_use]
-pub fn collect_embeds(defs: &[StyleDefIr]) -> Vec<EmbedIr> {
+pub fn collect_embeds(defs: &[StyleDefIr], resolved_dir: Option<&str>) -> Vec<EmbedIr> {
     let mut embeds = Vec::new();
     for def in defs {
         for decl in &def.declarations {
             for block in &decl.blocks {
                 for prop in &block.props {
-                    push_embed_value(&mut embeds, &prop.value, prop.line);
+                    push_embed_value(&mut embeds, &prop.value, prop.line, resolved_dir);
                 }
             }
         }
         for prop in &def.styles {
-            push_embed_value(&mut embeds, &prop.value, prop.line);
+            push_embed_value(&mut embeds, &prop.value, prop.line, resolved_dir);
         }
     }
     embeds
@@ -80,19 +83,29 @@ pub fn collect_embeds(defs: &[StyleDefIr]) -> Vec<EmbedIr> {
 /// Collect embeds from the sheet's declaration values directly (before
 /// rendering rewrites resolved embeds to their var names).
 #[must_use]
-pub fn collect_embeds_from_sheet(sheet: &StyleSheet) -> Vec<EmbedIr> {
-    fn walk(rules: &[Rule], embeds: &mut Vec<EmbedIr>) {
+pub fn collect_embeds_from_sheet(sheet: &StyleSheet, resolved_dir: Option<&str>) -> Vec<EmbedIr> {
+    fn walk(rules: &[Rule], embeds: &mut Vec<EmbedIr>, resolved_dir: Option<&str>) {
         for rule in rules {
             match rule {
                 Rule::Style(style) => {
                     for decl in &style.declarations {
-                        push_embed_value(embeds, &decl.value.to_flex_string(), decl.line);
+                        push_embed_value(
+                            embeds,
+                            &decl.value.to_flex_string(),
+                            decl.line,
+                            resolved_dir,
+                        );
                     }
                 }
                 Rule::Media(media) => {
                     for style in &media.rules {
                         for decl in &style.declarations {
-                            push_embed_value(embeds, &decl.value.to_flex_string(), decl.line);
+                            push_embed_value(
+                                embeds,
+                                &decl.value.to_flex_string(),
+                                decl.line,
+                                resolved_dir,
+                            );
                         }
                     }
                 }
@@ -101,11 +114,11 @@ pub fn collect_embeds_from_sheet(sheet: &StyleSheet) -> Vec<EmbedIr> {
         }
     }
     let mut embeds = Vec::new();
-    walk(&sheet.rules, &mut embeds);
+    walk(&sheet.rules, &mut embeds, resolved_dir);
     embeds
 }
 
-fn push_embed_value(embeds: &mut Vec<EmbedIr>, value: &str, line: u32) {
+fn push_embed_value(embeds: &mut Vec<EmbedIr>, value: &str, line: u32, resolved_dir: Option<&str>) {
     if !value.starts_with("Embed(") {
         return;
     }
@@ -116,14 +129,80 @@ fn push_embed_value(embeds: &mut Vec<EmbedIr>, value: &str, line: u32) {
     {
         return;
     }
-    let prop_name =
-        embed_mangled_name(&args).unwrap_or_else(|| format!("_embed_css_{}", embeds.len()));
+    let prop_name = embed_mangled_name(&args)
+        .or_else(|| declaration_mangled_name(&args, resolved_dir))
+        .unwrap_or_else(|| format!("_embed_css_{}", embeds.len()));
     embeds.push(EmbedIr {
         prop_name,
         attrs: args,
         is_string: false,
         line,
     });
+}
+
+/// Java-exact mangled name for an unresolved declaration `Embed(…)`
+/// when the stylesheet's absolute directory is known: the resolved
+/// source is `dir + source` (lexically normalized, `/` separators),
+/// matching `PathResolver` + `LocalFile.getName()` on this platform.
+fn declaration_mangled_name(
+    attrs: &[(String, String)],
+    resolved_dir: Option<&str>,
+) -> Option<String> {
+    let dir = resolved_dir?;
+    let raw_source = attrs
+        .iter()
+        .find(|(k, _)| k == "source")
+        .map(|(_, v)| v.clone())?;
+    let truncated = raw_source.split('#').next()?;
+    let resolved = if truncated.starts_with('/') {
+        normalize_slash_path(truncated)
+    } else {
+        normalize_slash_path(&format!("{dir}/{truncated}"))
+    };
+    crate::java_hash::embed_css_declaration_var_name(attrs, &resolved)
+}
+
+/// Absolute parent directory of a stylesheet reporting name,
+/// `/`-separated and lexically normalized (Java `LocalFile.getName()`
+/// semantics for the `AtEmbed` resolved-source hash). This is the
+/// `resolved_dir` gen callers supply for declaration-embed mangling.
+#[must_use]
+pub fn absolute_parent_dir(source_name: &str) -> Option<String> {
+    let path = std::path::Path::new(source_name);
+    let absolute = if path.is_absolute() {
+        path.to_path_buf()
+    } else {
+        std::env::current_dir().ok()?.join(path)
+    };
+    let parent = absolute.parent()?;
+    let mut parts: Vec<String> = Vec::new();
+    for component in parent.components() {
+        use std::path::Component;
+        match component {
+            Component::RootDir | Component::CurDir | Component::Prefix(_) => {}
+            Component::ParentDir => {
+                parts.pop();
+            }
+            Component::Normal(part) => parts.push(part.to_string_lossy().into_owned()),
+        }
+    }
+    Some(format!("/{}", parts.join("/")))
+}
+
+/// Lexical `.`/`..` normalization of a `/`-separated absolute path
+/// (no filesystem access, mirroring `LocalFile` name construction).
+fn normalize_slash_path(path: &str) -> String {
+    let mut parts: Vec<&str> = Vec::new();
+    for part in path.split('/') {
+        match part {
+            "" | "." => {}
+            ".." => {
+                parts.pop();
+            }
+            other => parts.push(other),
+        }
+    }
+    format!("/{}", parts.join("/"))
 }
 
 /// `AtEmbed` mangled variable name for compiler-resolved embeds (the
