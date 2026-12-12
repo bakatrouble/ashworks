@@ -3,7 +3,7 @@
 //! `[ResourceBundle]` metadata over the reachable closure.
 
 use crate::CompilationUnit;
-use crate::generated::PreLinkConfig;
+use crate::generated::{self, PreLinkConfig, WatcherData};
 use std::collections::HashMap;
 
 /// `info()` mixin list for loader units: the generated FlexInit (MXML
@@ -106,4 +106,26 @@ pub(super) fn harvested_metadata(
         .map(|index| impls[index].clone())
         .collect();
     (ordered, bundle_names)
+}
+
+/// `_<Main>WatcherSetupUtil` unit (bindings present in the document).
+pub(super) fn push_watcher_unit(
+    package: &str,
+    class: &str,
+    batch: &mut Vec<(String, String, bool)>,
+) {
+    let watcher = generated::watcher_setup_class(package, class);
+    let main = if package.is_empty() {
+        class.to_string()
+    } else {
+        format!("{package}.{class}")
+    };
+    batch.push((
+        generated::watcher_setup_source(&watcher),
+        generated::emit_watcher_setup_util(&WatcherData {
+            class_name: watcher,
+            main_class: main,
+        }),
+        false,
+    ));
 }

@@ -1,19 +1,28 @@
 //! Generated-unit batches per main-unit role (`flex2.tools.PreLink` batch).
 
 use super::DependencyPreLink;
-use super::harvest::{collected_bundles, harvested_metadata, loader_mixins};
+use super::harvest::{collected_bundles, harvested_metadata, loader_mixins, push_watcher_unit};
 use crate::generated::{
     self, FlexInitData, LoaderData, LoaderKind, PreLinkConfig, ResourceModuleData, StylesData,
-    WatcherData,
 };
 use crate::{CompilationUnit, Source};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) enum MainRole {
-    /// `<Application>` root: FlexInit + Styles + SystemManager subclass.
-    MxmlApp { package: String, class: String },
-    /// `<Module>` root: FlexInit + Styles + FlexModuleFactory subclass.
-    MxmlModule { package: String, class: String },
+    /// `<Application>` root: FlexInit + Styles + SystemManager subclass
+    /// (+ watcher setup with bindings).
+    MxmlApp {
+        package: String,
+        class: String,
+        bindings: bool,
+    },
+    /// `<Module>` root: FlexInit + Styles + FlexModuleFactory subclass
+    /// (+ watcher setup with bindings).
+    MxmlModule {
+        package: String,
+        class: String,
+        bindings: bool,
+    },
     /// Any other MXML root: bundle info (+ watcher setup with bindings).
     MxmlComponent {
         package: String,
@@ -86,10 +95,18 @@ pub(super) fn find_main(
             .is_some_and(|flag| flag == "true");
         match root_local.as_deref() {
             Some("Application") => {
-                return Some(MainRole::MxmlApp { package, class });
+                return Some(MainRole::MxmlApp {
+                    package,
+                    class,
+                    bindings,
+                });
             }
             Some("Module") => {
-                return Some(MainRole::MxmlModule { package, class });
+                return Some(MainRole::MxmlModule {
+                    package,
+                    class,
+                    bindings,
+                });
             }
             _ => {
                 if first_component.is_none() {
@@ -154,19 +171,31 @@ impl DependencyPreLink {
         let config = &owned_config;
         let mut batch: Vec<(String, String, bool)> = Vec::new();
         match role {
-            MainRole::MxmlApp { class, .. } => mxml_batch(
+            MainRole::MxmlApp {
+                package,
+                class,
+                bindings,
+            } => mxml_batch(
                 config,
                 &bundle_names,
+                package,
                 class,
+                *bindings,
                 "mx.managers.SystemManager",
                 LoaderKind::SystemManager,
                 self.styles_text(class, units),
                 &mut batch,
             ),
-            MainRole::MxmlModule { class, .. } => mxml_batch(
+            MainRole::MxmlModule {
+                package,
+                class,
+                bindings,
+            } => mxml_batch(
                 config,
                 &bundle_names,
+                package,
                 class,
+                *bindings,
                 "mx.core.FlexModuleFactory",
                 LoaderKind::ModuleFactory,
                 self.styles_text(class, units),
@@ -229,10 +258,16 @@ fn push_styles_unit(
 
 /// Styles + FlexInit + loader subclass for an MXML loader root.
 /// `base`/`kind` select the Application vs Module flavor.
+#[allow(
+    clippy::too_many_arguments,
+    reason = "flat batch parameters mirroring the PreLink codegen inputs; a params struct would scatter the call sites"
+)]
 fn mxml_batch(
     config: &PreLinkConfig,
     bundle_names: &[String],
+    package: &str,
     class: &str,
+    bindings: bool,
     base: &str,
     kind: LoaderKind,
     styles_text: Option<generated::StylesBody>,
@@ -301,6 +336,9 @@ fn mxml_batch(
             true,
         ));
     }
+    if bindings {
+        push_watcher_unit(package, class, batch);
+    }
 }
 
 /// Bundle info (+ watcher setup with bindings) for a component root.
@@ -320,20 +358,7 @@ fn component_batch(
         ));
     }
     if bindings {
-        let watcher = generated::watcher_setup_class(package, class);
-        let main = if package.is_empty() {
-            class.to_string()
-        } else {
-            format!("{package}.{class}")
-        };
-        batch.push((
-            generated::watcher_setup_source(&watcher),
-            generated::emit_watcher_setup_util(&WatcherData {
-                class_name: watcher,
-                main_class: main,
-            }),
-            false,
-        ));
+        push_watcher_unit(package, class, batch);
     }
 }
 

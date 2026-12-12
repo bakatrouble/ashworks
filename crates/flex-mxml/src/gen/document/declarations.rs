@@ -51,6 +51,28 @@ impl Codegen<'_> {
                 self.decl_defs.entry(key).or_default().extend(built);
                 Ok(())
             }
+            Node::Vector {
+                attributes,
+                children,
+                line,
+            } => {
+                let id = attr_value(attributes, "id");
+                let tag = crate::dom::Tag {
+                    prefix: String::new(),
+                    local: "Vector".to_string(),
+                    namespace: String::new(),
+                    line: *line,
+                    col: 0,
+                };
+                let mark = self.support.len();
+                let call = self.support_component(&tag, attributes, children, id.clone())?;
+                let fname = call.strip_suffix("()").unwrap_or(&call).to_string();
+                let key = id.unwrap_or(fname);
+                self.decl_calls.insert(key.clone(), format!("{call};"));
+                let built: Vec<super::super::SupportEntry> = self.support.drain(mark..).collect();
+                self.decl_defs.entry(key).or_default().extend(built);
+                Ok(())
+            }
             Node::Primitive {
                 kind,
                 attributes,
@@ -62,7 +84,8 @@ impl Codegen<'_> {
                 let class = super::super::exprs::primitive_type(*kind);
                 self.import(class);
                 let expr = self.primitive_expr(*kind, text, attributes);
-                self.declare(&id, class, false, false, 0)?;
+                // `PrimitiveBuilder` marks every primitive inspectable.
+                self.declare(&id, class, false, true, 0)?;
                 let n = self.next_num(class);
                 let class_name = self.opts.class_name.clone();
                 let fname = format!("_{class_name}_{class}{n}_i");
@@ -126,7 +149,6 @@ impl Codegen<'_> {
             Node::Model { attributes, .. }
             | Node::Xml { attributes, .. }
             | Node::XmlList { attributes, .. }
-            | Node::Vector { attributes, .. }
             | Node::RemoteObject { attributes, .. }
             | Node::WebService { attributes, .. }
             | Node::Operation { attributes, .. }
