@@ -34,7 +34,16 @@ impl super::Emitter<'_> {
         {
             return self.gen_void_incr(fr, *op, operand);
         }
-        if let A::ExprKind::Assign { op, target, value } = &e.kind {
+        if let A::ExprKind::Member {
+            base,
+            selector: sel,
+        } = &e.kind
+            && let A::SelectorKind::Filter(conds) = &sel.kind
+        {
+            // Statement-position filter: the loop runs, the result is
+            // killed (no load/coerce/pop in the reference).
+            self.gen_filter(fr, base, conds, false)
+        } else if let A::ExprKind::Assign { op, target, value } = &e.kind {
             self.gen_assign_stmt(fr, *op, target, value)
         } else {
             self.gen_value(fr, e)?;

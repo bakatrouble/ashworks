@@ -287,8 +287,12 @@ pub(super) fn finish_generate(
     rewrite_program(&mut patched, &lowered, &flex_as3::plans_of(&state))
         .map_err(|message| fail(source, Stage::Generate, message))?;
     strip_embed_classes(&mut patched, program, unit);
-    let bytes = crate::abc_emit::emit_program_abc_with_placeholders(&patched, placeholders)
-        .map_err(|message| fail(source, Stage::Generate, message))?;
+    let bytes = crate::abc_emit::emit_program_abc_with_placeholders(
+        &patched,
+        placeholders,
+        Some(&source.name),
+    )
+    .map_err(|message| fail(source, Stage::Generate, message))?;
     unit.context.set("abc.bytes", bytes.len().to_string());
     unit.bytes = Some(bytes);
     Ok(())

@@ -4,8 +4,9 @@
 use super::super::Result;
 use super::super::frame::{Frame, Label};
 use crate::op::{
-    OP_COERCE_A, OP_HASNEXT2, OP_IFFALSE, OP_IFSTRICTNE, OP_IFTRUE, OP_KILL, OP_NEXTNAME,
-    OP_NEXTVALUE, OP_POP, OP_PUSHBYTE, OP_PUSHFALSE, OP_PUSHSHORT, OP_PUSHUNDEFINED,
+    OP_COERCE_A, OP_GETSCOPEOBJECT, OP_HASNEXT2, OP_IFFALSE, OP_IFSTRICTNE, OP_IFTRUE, OP_KILL,
+    OP_NEXTNAME, OP_NEXTVALUE, OP_POP, OP_PUSHBYTE, OP_PUSHFALSE, OP_PUSHSHORT, OP_PUSHUNDEFINED,
+    OP_SETSLOT,
 };
 use asc_frontend::ast as A;
 
@@ -27,10 +28,13 @@ impl super::super::Emitter<'_> {
         body: &A::Stmt,
     ) -> Result<()> {
         // Binding slots (hoisted defaults already emitted): declare here
-        // reuses the hoisted registers in source order.
+        // reuses the hoisted registers in source order (activation-slot
+        // bindings were pre-assigned and take no register).
         if let A::ForInBinding::Var(v) = binding {
             for b in &v.bindings {
-                let _ = fr.declare(&b.name);
+                if !fr.act_slot_map.contains_key(&b.name) {
+                    let _ = fr.declare(&b.name);
+                }
                 if let Some(ty) = &b.ty
                     && !ty.is_star()
                 {
@@ -54,7 +58,18 @@ impl super::super::Emitter<'_> {
         let l_end = fr.asm.label();
         fr.jump(l_test);
         fr.asm.bind_emit(l_body);
-        // Iteration store first (`incr` in the reference desugar).
+        // Iteration store first (`incr` in the reference desugar). Slot
+        // bindings push the activation object under the iteration value.
+        let first_slot = match binding {
+            A::ForInBinding::Var(v) => v
+                .bindings
+                .first()
+                .and_then(|b| fr.act_slot_map.get(&b.name).copied()),
+            A::ForInBinding::Expr(_) => None,
+        };
+        if first_slot.is_some() {
+            fr.op1(OP_GETSCOPEOBJECT, fr.act_depth, 1);
+        }
         fr.getlocal(obj);
         fr.getlocal(idx);
         fr.op0(if each { OP_NEXTVALUE } else { OP_NEXTNAME }, -1);
@@ -62,18 +77,29 @@ impl super::super::Emitter<'_> {
             A::ForInBinding::Var(v) => {
                 let mut first = true;
                 for b in &v.bindings {
-                    let r = fr.declare(&b.name);
                     if first {
                         if let Some(ty) = &b.ty {
                             self.convert_to_type(fr, ty);
                         }
-                        fr.setlocal(r);
+                        if let Some(slot) = fr.act_slot_map.get(&b.name).copied() {
+                            fr.op1(OP_SETSLOT, slot, -2);
+                        } else {
+                            let r = fr.declare(&b.name);
+                            fr.setlocal(r);
+                        }
                         first = false;
                     } else {
                         // Extra bindings (`var a, b in o`) stay undefined.
                         fr.op0(OP_POP, -1);
-                        fr.op0(OP_PUSHUNDEFINED, 1);
-                        fr.setlocal(r);
+                        if let Some(&slot) = fr.act_slot_map.get(&b.name) {
+                            fr.op1(OP_GETSCOPEOBJECT, fr.act_depth, 1);
+                            fr.op0(OP_PUSHUNDEFINED, 1);
+                            fr.op1(OP_SETSLOT, slot, -2);
+                        } else {
+                            let r = fr.declare(&b.name);
+                            fr.op0(OP_PUSHUNDEFINED, 1);
+                            fr.setlocal(r);
+                        }
                     }
                 }
                 if first {

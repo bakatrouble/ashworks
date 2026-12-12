@@ -22,6 +22,7 @@ impl super::Emitter<'_> {
         f: &A::FunctionDef,
         debug: Option<&str>,
         init_scope: u32,
+        is_expr: bool,
     ) -> Result<u32> {
         let native = f.attrs.iter().any(|a| a == "native") || f.body.is_none();
         let body = f.body.clone().unwrap_or_default();
@@ -54,6 +55,10 @@ impl super::Emitter<'_> {
         // The region stack gains this function's name before anything nested
         // is built, so nested debugs nest (`Owner/outer/inner`).
         self.regions.push(f.name.clone().unwrap_or_default());
+        // Capture stack: this frame's declared names are visible to
+        // nested closures built below (and to the body itself).
+        let declared = Self::declared_names(&f.sig.params, &body);
+        self.cap_scopes.push(declared.clone());
         // Nested first: their indices and pool entries precede this method's.
         let nested_scope = init_scope + u32::from(needs_activation);
         let pending = self.prebuild_nested(&body, nested_scope)?;
@@ -77,22 +82,44 @@ impl super::Emitter<'_> {
                 fr.local_types.insert(p.name.clone(), ty.clone());
             }
         }
-        // Hoisted `var` slots take registers before any temp, and their
-        // bare defaults emit at method entry (before the body statements),
+        // Hoisted `var` slots take registers before any temp (register
+        // mode) or activation slots (activation mode), and their bare
+        // defaults emit at method entry (before the body statements),
         // mirroring the reference `StoreDefaultValue` pass.
         let hoisted = super::scan::collect_hoisted_vars(&body);
-        Self::declare_hoisted(&mut fr, &hoisted);
-        let nested_fn = self.fn_depth > 0;
-        if nested_fn && !needs_activation {
-            fr.has_prologue = false;
+        let slot_mode = needs_activation;
+        if slot_mode {
+            Self::setup_act_slots(&mut fr, &f.sig.params, &body);
         } else {
-            Self::prologue(&mut fr);
+            Self::declare_hoisted(&mut fr, &hoisted);
         }
-        self.emit_hoisted_defaults(&mut fr, &hoisted);
+        let nested_fn = self.fn_depth > 0;
+        // Nested closures run on the captured scope chain: no `this`
+        // push. Named function *expressions* are the exception: their
+        // name scope keeps the `this` push (verified in the reference).
+        let push_this = !nested_fn || (is_expr && f.name.is_some());
+        if !push_this {
+            fr.has_prologue = false;
+        }
+        Self::prologue(&mut fr, push_this);
+        if slot_mode {
+            let declared_set: std::collections::HashSet<String> =
+                declared.iter().map(|(n, _, _)| n.clone()).collect();
+            let defaults_needed = super::activation::act_defaults_needed(&body, &declared_set);
+            self.emit_act_defaults(&mut fr, &hoisted, &defaults_needed);
+            Self::emit_act_param_copy(&mut fr, f.sig.params.len() as u32);
+        } else {
+            self.emit_hoisted_defaults(&mut fr, &hoisted);
+        }
+        self.gen_hoisted_fn_decls(&mut fr, &body)?;
         for s in &body {
+            if is_named_fn_stmt(s) {
+                continue;
+            }
             self.gen_stmt(&mut fr, s)?;
         }
         self.regions.pop();
+        self.cap_scopes.pop();
         // No dead epilogue after a terminal `return`/`throw` (the reference
         // never emits one).
         if !matches!(body.last(), Some(A::Stmt::Return(_) | A::Stmt::Throw(_))) {
@@ -120,10 +147,12 @@ impl super::Emitter<'_> {
     /// reference `NewActivation` + `StoreRegister` sequence. The pushed
     /// scopes count toward `max_scope` (the reference counts them: every
     /// body with a prologue has `max_scope ≥ init_scope + 1`).
-    pub(super) fn prologue(fr: &mut Frame) {
-        fr.getlocal(0);
-        fr.op0(OP_PUSHSCOPE, -1);
-        fr.push_scope_extra(1);
+    pub(super) fn prologue(fr: &mut Frame, push_this: bool) {
+        if push_this {
+            fr.getlocal(0);
+            fr.op0(OP_PUSHSCOPE, -1);
+            fr.push_scope_extra(1);
+        }
         if fr.needs_activation {
             fr.op0(OP_NEWACTIVATION, 1);
             fr.op0(OP_DUP, 1);
@@ -132,6 +161,9 @@ impl super::Emitter<'_> {
             fr.activation = Some(act);
             fr.op0(OP_PUSHSCOPE, -1);
             fr.push_scope_extra(1);
+            // `getscopeobject` operand: activation sits one scope above
+            // the `this` scope in methods, at the top in nested closures.
+            fr.act_depth = u32::from(push_this);
         }
     }
 
@@ -150,7 +182,7 @@ impl super::Emitter<'_> {
     pub(super) fn finish_frame(
         &mut self,
         method_idx: u32,
-        fr: Frame,
+        mut fr: Frame,
         init_scope: u32,
     ) -> Result<()> {
         // Resolve exception ranges against final label positions first
@@ -173,6 +205,14 @@ impl super::Emitter<'_> {
         // (`stack=1` bodies are common; interface `cinit` has `stack=0`).
         let max_scope = init_scope + fr.max_scope_extra;
         let max_stack = fr.max_depth;
+        // Activation bodies carry one slot trait per slot, generated at
+        // finish (the reference `FinishTraits` order); legacy named-
+        // function traits remain for frames without a slot table.
+        let traits = if fr.act_slot_list.is_empty() {
+            std::mem::take(&mut fr.act_traits)
+        } else {
+            self.act_traits_for(&fr.act_slot_list)
+        };
         self.set_body(
             method_idx,
             BodyRec {
@@ -183,9 +223,28 @@ impl super::Emitter<'_> {
                 num_locals: fr.next_local,
                 init_scope,
                 max_scope,
-                traits: fr.act_traits,
+                traits,
             },
         );
+        Ok(())
+    }
+}
+
+/// Whether `s` is a named nested-function declaration statement.
+pub(super) fn is_named_fn_stmt(s: &A::Stmt) -> bool {
+    matches!(s, A::Stmt::Function(f) if f.name.is_some())
+}
+
+impl super::Emitter<'_> {
+    /// Emit top-level named function declarations first: the reference
+    /// hoists their init assignments to the top of the body (before
+    /// ordinary statements), whatever their source position.
+    pub(super) fn gen_hoisted_fn_decls(&mut self, fr: &mut Frame, body: &[A::Stmt]) -> Result<()> {
+        for s in body {
+            if is_named_fn_stmt(s) {
+                self.gen_stmt(fr, s)?;
+            }
+        }
         Ok(())
     }
 }

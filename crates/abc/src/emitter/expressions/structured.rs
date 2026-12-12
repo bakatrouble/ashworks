@@ -76,12 +76,16 @@ impl super::super::Emitter<'_> {
     }
 
     /// Closure value: reuse the pre-built method or build inline.
+    /// Named function expressions take their pending entry by the same
+    /// nested key as declarations (building inline instead would leave
+    /// the pre-built method orphaned in the table).
     pub(super) fn gen_function_value(&mut self, fr: &mut Frame, f: &A::FunctionDef) -> Result<()> {
         let scope = fr.init_scope;
-        let key: Option<String> = None;
+        let region = self.region_path();
+        let key = super::super::functions::nested_key(&region, f);
         let mi = match fr.take_pending(key.as_ref()) {
             Some(mi) => mi,
-            None => self.emit_function(f, None, scope)?,
+            None => self.emit_function(f, key.as_deref(), scope, true)?,
         };
         fr.op1(OP_NEWFUNCTION, mi, 1);
         Ok(())
@@ -91,10 +95,18 @@ impl super::super::Emitter<'_> {
     pub(super) fn gen_ident_value(&mut self, fr: &mut Frame, name: &str) {
         if name == "undefined" {
             fr.op0(OP_PUSHUNDEFINED, 1);
+        } else if fr.filter_depth > 0
+            && let Some(mn) = self.scope_set_mn(name, false)
+        {
+            // Filter predicate: bare names resolve dynamically through
+            // the `with` scope (optimizer-fused lexical load).
+            Self::emit_getlex(fr, mn);
         } else if name == "arguments" {
             fr.needs_activation = true;
             let qn = self.qname_public(name);
             Self::emit_getlex(fr, qn);
+        } else if let Some(&slot) = fr.act_slot_map.get(name) {
+            Self::act_load(fr, slot);
         } else if let Some(&r) = fr.locals.get(name) {
             fr.getlocal(r);
         } else {

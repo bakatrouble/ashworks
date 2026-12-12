@@ -232,6 +232,9 @@ impl FlagScan {
             }
             A::SelectorKind::Descendants(inner) => self.selector_inner(inner, depth),
             A::SelectorKind::Filter(es) => {
+                // The filter loop evaluates predicates under `pushwith`:
+                // the reference marks the frame `isWithUsed`.
+                self.with_or_try = true;
                 for e in es {
                     self.expr(e, depth + 1);
                 }
@@ -253,6 +256,7 @@ impl FlagScan {
             }
             A::SelectorKind::Descendants(next) => self.selector_inner(next, depth),
             A::SelectorKind::Filter(es) => {
+                self.with_or_try = true;
                 for e in es {
                     self.expr(e, depth + 1);
                 }

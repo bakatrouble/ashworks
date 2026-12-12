@@ -58,6 +58,10 @@ impl<'a> super::Emitter<'a> {
             regions: Vec::new(),
             fn_depth: 0,
             placeholders: HashSet::new(),
+            cap_scopes: Vec::new(),
+            dynamic_classes: HashSet::new(),
+            source_name: None,
+            file_private_ns: None,
         }
     }
 

@@ -61,15 +61,20 @@ pub fn emit_program_abc_with(
 pub fn emit_program_abc_with_placeholders<S: std::hash::BuildHasher>(
     program: &Program,
     placeholders: std::collections::HashSet<String, S>,
+    source_name: Option<&str>,
 ) -> Result<Vec<u8>, String> {
     let chains = playerglobal_chains();
-    abc::emit_program_with_placeholders(
-        program,
-        chains.map(|c| c as &dyn abc::emitter::ClassChainSource),
-        placeholders,
-    )
-    .map(|(bytes, _stats)| bytes)
-    .map_err(|err| err.to_string())
+    let mut emitter = abc::Emitter::new();
+    emitter.set_strip_embed_metadata(true);
+    emitter.set_placeholders(placeholders);
+    emitter.set_source_name(source_name.map(str::to_string));
+    emitter
+        .emit_program_with(
+            program,
+            chains.map(|c| c as &dyn abc::emitter::ClassChainSource),
+        )
+        .map_err(|err| err.to_string())?;
+    Ok(emitter.finish())
 }
 
 /// Parse AS3 text (adapter-generated code) and emit one ABC image.

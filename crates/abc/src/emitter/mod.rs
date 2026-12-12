@@ -29,20 +29,14 @@
 //!
 //! ## Deliberate approximations (each documented at its site)
 //!
-//! * Slot defaults in traits are best-effort; runtime initializers are
-//!   authoritative.
-//! * `max_stack` is a tracked estimate (clamped to ≥ 8), not the
-//!   `stk_sched2` recalc — enough for the reader, not a verifier promise.
+//! * Slot defaults in traits are best-effort; runtime initializers are authoritative.
+//! * `max_stack` is a tracked estimate, not the `stk_sched2` recalc.
 //! * `switch` uses chained `strictequals` branches, not `lookupswitch`.
-//! * E4X filter `o.(cond)` keeps `o` and discards the predicate value.
-//! * Static user-namespace qualifiers (`ruffle::x`) fall back to the package
-//!   namespace; runtime `(e)::x` uses `RTQName`.
-//! * `include` is not expanded; `use namespace` / `use pragma` are runtime
-//!   no-ops; `BinaryDef` (ABC-imported symbols) emits nothing.
+//! * E4X filter `o.(cond)` lowers to the reference `[[CheckFilterOperand]]` loop.
+//! * Static user-namespace qualifiers (`ruffle::x`) fall back to the package namespace; runtime `(e)::x` uses `RTQName`.
+//! * `include` is not expanded; `use namespace` / `use pragma` are runtime no-ops; `BinaryDef` emits nothing.
 //! * Interface `Init` blocks are accepted but never emitted (they never run).
-//! * Nested classes/functions inside bodies use the public namespace for
-//!   their names (the enclosing package namespace is not threaded through
-//!   body codegen).
+//! * Nested classes/functions inside bodies use the public namespace for their names.
 
 #![allow(
     clippy::cast_possible_truncation,
@@ -52,8 +46,12 @@
     reason = "ABC u30 pool indices, register slots and opcode operands are bounded by the AVM2 encoding"
 )]
 
+mod act_defaults_scan;
+mod act_slots;
+mod activation;
 mod assigns;
 mod calls;
+mod capture;
 mod class_build;
 mod class_members;
 mod class_traits;
@@ -62,6 +60,7 @@ mod cond;
 mod control;
 mod decls;
 mod e4x;
+mod e4x_scope;
 mod expressions;
 mod frame;
 mod functions;
@@ -70,10 +69,13 @@ mod interfaces;
 mod metadata;
 mod namespaces;
 mod nested;
+mod oneshot;
 mod operators;
 mod pools;
 mod program;
 pub mod refs;
+
+pub use self::oneshot::{emit_program, emit_program_with, emit_program_with_placeholders};
 mod scan;
 mod scripts;
 mod statements;
@@ -99,8 +101,7 @@ fn err(msg: impl Into<String>) -> EmitError {
 }
 
 const METHOD_NEED_ARGUMENTS: u8 = 0x01;
-/// Namespace kind for interface member traits (`Namespace(name)`; the
-/// reference scopes interface members under the interface name).
+/// Namespace kind for interface member traits (`Namespace(name)`).
 const NS_KIND_NAMESPACE: u8 = 0x08;
 
 const METHOD_NEED_ACTIVATION: u8 = 0x02;
@@ -141,9 +142,8 @@ struct TraitRec {
     /// Slot/const default: value index (0 = absent) + kind byte.
     vindex: u32,
     vkind: u8,
-    /// Metadata-table indices (0-based) in trait order; `Some` mirrors
-    /// the reference non-null `IntList` (the `ATTR_Metadata` flag is
-    /// set even when Flex `Embed` filtering empties the list).
+    /// Metadata-table indices (0-based) in trait order; `Some` mirrors the
+    /// reference non-null `IntList` (the `ATTR_Metadata` flag stays set).
     metadata: Option<Vec<u32>>,
 }
 
@@ -278,6 +278,18 @@ pub struct Emitter<'a> {
     /// self-`Multiname` lookup instead of `getscopeobject 0`. The driver
     /// registers every class first type-referenced by an earlier unit.
     placeholders: HashSet<String>,
+    /// Declared names (with types) of enclosing function frames, outermost
+    /// first, for captured-variable resolution in nested closures.
+    cap_scopes: Vec<Vec<(String, Option<A::TypeExpression>, bool)>>,
+    /// Dotted names of same-file `dynamic` classes.
+    dynamic_classes: HashSet<String>,
+    /// Reporting name of the source file under emission (driver-supplied
+    /// via [`Emitter::set_source_name`]); the reference file-internal
+    /// namespace is named `<basename>$<ticket>` after it.
+    source_name: Option<String>,
+    /// Cached file-internal private namespace pool index (created lazily
+    /// on the first scope-set build).
+    file_private_ns: Option<u32>,
 }
 
 /// Import + same-file scope for qualifying otherwise-public names.
@@ -305,11 +317,8 @@ struct MemberDecl {
     ty: Option<A::TypeExpression>,
 }
 
-/// Object-first store shapes: instance bare stores initialize;
-/// explicit-`this` and scope stores set. `This*` shapes carry the name
-/// and intern their multiname at store emission (after the value's
-/// entries, matching reference pool order); scope shapes pre-intern
-/// (their `findproperty` precedes the value).
+/// Object-first store shapes: instance bare stores initialize; explicit-`this`
+/// and scope stores set. `This*` shapes intern their multiname at store time.
 #[derive(Clone, Debug)]
 enum StoreShape {
     ThisInit(String),
@@ -318,6 +327,7 @@ enum StoreShape {
     /// `initproperty` (the reference initializes inherited bare stores too).
     ScopeInit(u32),
     ScopeSet(u32),
+    ScopeSetStrict(u32),
 }
 
 /// Class under emission, for member resolution and debug regions.
@@ -363,38 +373,4 @@ impl Default for Emitter<'_> {
     fn default() -> Self {
         Self::new()
     }
-}
-
-/// One-shot: emit + encode.
-pub fn emit_program(prog: &A::Program) -> Result<(Vec<u8>, EmitStats)> {
-    emit_program_with(prog, None)
-}
-
-/// One-shot with an external base-chain source (see [`ClassChainSource`]).
-pub fn emit_program_with(
-    prog: &A::Program,
-    chains: Option<&dyn ClassChainSource>,
-) -> Result<(Vec<u8>, EmitStats)> {
-    let mut em = Emitter::new();
-    let mut stats = em.emit_program_with(prog, chains)?;
-    let bytes = em.finish();
-    stats.bytes = bytes.len();
-    Ok((bytes, stats))
-}
-
-/// One-shot with external chains and the forward-reference placeholder set
-/// ([`Emitter::set_placeholders`]): classes defined in this unit that an
-/// earlier unit type-references get script slot `0` and the runtime
-/// self-lookup dance, mirroring the reference's joint compilation.
-pub fn emit_program_with_placeholders<S: std::hash::BuildHasher>(
-    prog: &A::Program,
-    chains: Option<&dyn ClassChainSource>,
-    placeholders: HashSet<String, S>,
-) -> Result<(Vec<u8>, EmitStats)> {
-    let mut em = Emitter::new();
-    em.set_placeholders(placeholders);
-    let mut stats = em.emit_program_with(prog, chains)?;
-    let bytes = em.finish();
-    stats.bytes = bytes.len();
-    Ok((bytes, stats))
 }

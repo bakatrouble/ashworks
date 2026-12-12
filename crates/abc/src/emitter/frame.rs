@@ -153,6 +153,14 @@ impl Asm {
     }
 }
 
+/// One activation slot: declared name, declared type (`None` = untyped)
+/// and whether it holds a nested function declaration.
+pub(super) struct ActSlot {
+    pub(super) name: String,
+    pub(super) ty: Option<A::TypeExpression>,
+    pub(super) is_fn: bool,
+}
+
 /// Body role of a frame (drives store shapes that differ in constructors).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum FrameKind {
@@ -187,6 +195,18 @@ pub(super) struct Frame {
     pub(super) activation: Option<u32>,
     /// Next activation slot id (1-based, declaration order).
     pub(super) act_slots: u32,
+    /// Activation slot ids by name (params, vars, nested functions) when
+    /// the frame needs activation; empty in register mode.
+    pub(super) act_slot_map: HashMap<String, u32>,
+    /// Activation slots in id order (name, declared type, fn-decl flag)
+    /// for entry defaults and body traits; empty in register mode.
+    pub(super) act_slot_list: Vec<ActSlot>,
+    /// `getscopeobject` operand reaching this frame's activation object
+    /// (1 behind the `this` scope, 0 for nested closures without it).
+    pub(super) act_depth: u32,
+    /// Depth inside E4X filter predicates (bare names resolve
+    /// dynamically through the `with` scope object).
+    pub(super) filter_depth: u32,
     /// Slot traits for named nested functions stored in the activation.
     pub(super) act_traits: Vec<super::TraitRec>,
     /// What the frame builds: `this.x = v` stores initialize
@@ -220,6 +240,10 @@ impl Frame {
             needs_activation: false,
             activation: None,
             act_slots: 1,
+            act_slot_map: HashMap::new(),
+            act_slot_list: Vec::new(),
+            act_depth: 1,
+            filter_depth: 0,
             act_traits: Vec::new(),
             kind: FrameKind::Method,
             is_void,
