@@ -23,6 +23,7 @@
 mod api;
 mod classify;
 mod emit;
+mod raster;
 mod shape;
 
 pub use api::{

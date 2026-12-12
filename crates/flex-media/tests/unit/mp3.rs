@@ -93,6 +93,24 @@ fn id3v2_only_has_no_frames() {
 }
 
 #[test]
+fn mpeg2_stream_counts_like_java_count_frames() {
+    // `cm-v-mp3-00`: seven MPEG2 Layer-III frames (576 samples each,
+    // 4032 total). Java's `countFrames` steps 144·bitrate/rate (731
+    // bytes for the 112 kbps first frame), lands mid-stream, resyncs
+    // once, and counts 3 frames → sampleCount 3·1152 = 3456, which is
+    // what the reference `DefineSound` carries.
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../tests/fabricated/css-media/cases/cm-v-mp3-00/m.mp3"
+    );
+    let bytes = std::fs::read(path).expect("cm-v-mp3-00 fixture");
+    let (info, _stripped) = probe_mp3(&bytes).expect("probe mpeg2 stream");
+    assert_eq!(info.sample_rate_hz, 22050);
+    assert_eq!(info.frames, 3);
+    assert_eq!(info.sample_count, 3456);
+}
+
+#[test]
 fn define_sound_body_has_skip_header_and_format() {
     let bytes = three_frames();
     let (info, stripped) = probe_mp3(&bytes).expect("probe");
