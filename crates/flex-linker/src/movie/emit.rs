@@ -4,9 +4,9 @@
     reason = "SWF frame counts are u16 by encoding; movies never approach the bound"
 )]
 use super::{
-    current_metadata_date, current_product_date, metadata_xml, FlexFrame, FlexMovieConfig,
-    FlexMovieSpec, FLEX_MAJOR_VERSION, FLEX_MINOR_VERSION, FLEX_PRODUCT_EDITION, FLEX_PRODUCT_ID,
-    NO_PASSWORD,
+    FLEX_MAJOR_VERSION, FLEX_MINOR_VERSION, FLEX_PRODUCT_EDITION, FLEX_PRODUCT_ID, FlexFrame,
+    FlexMovieConfig, FlexMovieSpec, NO_PASSWORD, current_metadata_date, current_product_date,
+    metadata_xml,
 };
 
 /// Owned per-frame buffers hoisted above the tag vec so borrows live

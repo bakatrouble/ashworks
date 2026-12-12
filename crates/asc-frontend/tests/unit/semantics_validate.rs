@@ -2,7 +2,7 @@
 //! argument counts, bad metadata, private access, override mismatches,
 //! unimplemented interface methods and duplicate definitions.
 
-use asc_frontend::semantics::validate::{check_sources, CheckDiagnostic};
+use asc_frontend::semantics::validate::{CheckDiagnostic, check_sources};
 
 fn run(files: &[(&str, &str)]) -> Vec<CheckDiagnostic> {
     check_sources(files)

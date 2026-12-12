@@ -86,12 +86,12 @@ impl ListXml {
             .map(|e| e.trim().to_string())
             .filter(|e| !e.is_empty())
             .collect();
-        if out.is_empty() {
-            if let Some(text) = self.text {
-                let text = text.trim().to_string();
-                if !text.is_empty() {
-                    out.push(text);
-                }
+        if out.is_empty()
+            && let Some(text) = self.text
+        {
+            let text = text.trim().to_string();
+            if !text.is_empty() {
+                out.push(text);
             }
         }
         out

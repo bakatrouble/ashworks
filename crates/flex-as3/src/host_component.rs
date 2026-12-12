@@ -85,14 +85,14 @@ impl Extension for HostComponentExtension {
     }
     fn parse1(&mut self, program: &mut Program, _types: &HashMap<String, ClassInfo>) -> Vec<Diag> {
         for class in &program.classes {
-            if let Some(meta) = Self::host_meta(class) {
-                if meta.positional.len() == 1 {
-                    self.host_types
-                        .insert(class.name.clone(), meta.positional[0].clone());
-                    let dep = "flash.events:IEventDispatcher".to_string();
-                    if !self.dependencies.contains(&dep) {
-                        self.dependencies.push(dep);
-                    }
+            if let Some(meta) = Self::host_meta(class)
+                && meta.positional.len() == 1
+            {
+                self.host_types
+                    .insert(class.name.clone(), meta.positional[0].clone());
+                let dep = "flash.events:IEventDispatcher".to_string();
+                if !self.dependencies.contains(&dep) {
+                    self.dependencies.push(dep);
                 }
             }
         }

@@ -3,7 +3,7 @@
     reason = "sprite canvas size in twips; document sizes are canvas-bounded so the i32 cast cannot overflow"
 )]
 use super::classify::walk_group;
-use super::emit::{emit_group, EmitCx, SvgSwfSprite};
+use super::emit::{EmitCx, SvgSwfSprite, emit_group};
 use std::borrow::Cow;
 use std::io::Read as _;
 use usvg::Tree;
@@ -91,10 +91,9 @@ fn svg_tree_with_fonts(xml: &[u8], fonts: &[Vec<u8>], system_fonts: bool) -> Res
         .faces()
         .next()
         .and_then(|face| face.families.first().map(|f| f.0.clone()))
+        && !fonts.is_empty()
     {
-        if !fonts.is_empty() {
-            options.font_family = family;
-        }
+        options.font_family = family;
     }
     let resolver = usvg::FontdbResolver::new(move || db);
     let resolvers = usvg::Resolvers {

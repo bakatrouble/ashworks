@@ -1,4 +1,4 @@
-use super::model::{extract_ttf_index, FontGlyphSet};
+use super::model::{FontGlyphSet, extract_ttf_index};
 use super::shapes::flatten_cubic;
 use ab_glyph::Font as _;
 
@@ -126,10 +126,10 @@ pub fn full_face_charset(bytes: &[u8], index: u32) -> Result<Vec<char>, String> 
         if (0xD800..0xE000).contains(&cp) {
             continue;
         }
-        if let Some(c) = char::from_u32(cp) {
-            if face.glyph_index(c).is_some() {
-                out.push(c);
-            }
+        if let Some(c) = char::from_u32(cp)
+            && face.glyph_index(c).is_some()
+        {
+            out.push(c);
         }
     }
     Ok(out)

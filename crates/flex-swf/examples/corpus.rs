@@ -12,7 +12,7 @@
 //! `/home/user/Applications/apache-flex-sdk-4.16.1-bin` is used when present,
 //! falling back to the in-repo source trees.
 
-use flex_swf::roundtrip::{compression_name, roundtrip_bytes, tag_name, RoundTripOptions};
+use flex_swf::roundtrip::{RoundTripOptions, compression_name, roundtrip_bytes, tag_name};
 use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -113,7 +113,9 @@ struct Tally {
 impl Tally {
     fn roundtrip_all(&mut self, payloads: &[Payload], options: RoundTripOptions) {
         for payload in payloads {
-            match roundtrip_bytes(&payload.bytes, &options) {
+            // `let` binding keeps the 2021 temporary scope (drop order).
+            let result = roundtrip_bytes(&payload.bytes, &options);
+            match result {
                 Ok(mem) => self.tally_ok(payload, &mem),
                 Err(e) => self.errors.push((payload.label.clone(), e.to_string())),
             }

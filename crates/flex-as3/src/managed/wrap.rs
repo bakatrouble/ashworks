@@ -59,10 +59,14 @@ pub(crate) fn ensure_managed_dispatcher(class: &mut ClassDef) {
             .any(|m| matches!(m, Member::Method(d) if d.name == name))
         {
             let body = match name {
-                "addEventListener" => "return _bindingEventDispatcher.addEventListener(type, listener, useCapture, priority, useWeakReference);",
+                "addEventListener" => {
+                    "return _bindingEventDispatcher.addEventListener(type, listener, useCapture, priority, useWeakReference);"
+                }
                 "dispatchEvent" => "return _bindingEventDispatcher.dispatchEvent(event);",
                 "hasEventListener" => "return _bindingEventDispatcher.hasEventListener(type);",
-                "removeEventListener" => "return _bindingEventDispatcher.removeEventListener(type, listener, useCapture);",
+                "removeEventListener" => {
+                    "return _bindingEventDispatcher.removeEventListener(type, listener, useCapture);"
+                }
                 _ => "return _bindingEventDispatcher.willTrigger(type);",
             };
             let full = crate::codegen::dispatcher_methods(false)
@@ -111,7 +115,10 @@ pub(crate) fn wrap_managed(class: &mut ClassDef, acc: &ManagedAccessor) {
     // special-casing, association vs hierarchical change events,
     // transient (lazy-association) non-serialization.
     let bookkeeping = if acc.name == "uid" {
-        format!("mx.utils.UIDUtil.isUID(oldValue); mx.data.utils.Managed.setProperty_uid(this.{backing}, value);", backing = acc.backing_name)
+        format!(
+            "mx.utils.UIDUtil.isUID(oldValue); mx.data.utils.Managed.setProperty_uid(this.{backing}, value);",
+            backing = acc.backing_name
+        )
     } else if acc.is_transient {
         format!(
             "mx.data.utils.Managed.setProperty(this, {:?}, value);",
@@ -170,13 +177,13 @@ pub(crate) fn register_class(
         return;
     };
     let destination = meta.value("destination").map(str::to_string);
-    if let Some(dest) = &destination {
-        if lazy.is_none() {
-            diags.push(Diag::warn(format!(
-                "{}: lazy associations of destination `{dest}` need --services",
-                class.name
-            )));
-        }
+    if let Some(dest) = &destination
+        && lazy.is_none()
+    {
+        diags.push(Diag::warn(format!(
+            "{}: lazy associations of destination `{dest}` need --services",
+            class.name
+        )));
     }
     map.insert(
         class.name.clone(),

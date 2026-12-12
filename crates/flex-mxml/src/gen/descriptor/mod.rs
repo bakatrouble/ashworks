@@ -11,7 +11,7 @@
 use crate::dom::{Attribute, Node};
 
 use super::exprs::attr_value;
-use super::manifest::{child_component_class, is_component_ns, EVENT_ATTRS};
+use super::manifest::{EVENT_ATTRS, child_component_class, is_component_ns};
 use super::names::{event_type, is_style_attr};
 use super::values::{is_binding_value, prop_assignment};
 use super::{Codegen, GenError};
@@ -139,16 +139,16 @@ impl Codegen<'_> {
     fn build_named_props(&mut self, children: &[Node]) -> Result<Vec<String>, GenError> {
         let mut props = Vec::new();
         for child in children {
-            if let Node::Component { tag, .. } = child {
-                if Self::is_named_property(child) {
-                    // `<states>` is emitted via `finish_states`, not as a
-                    // descriptor property.
-                    if tag.local == "states" {
-                        continue;
-                    }
-                    let value = self.descriptor_prop_value(child)?;
-                    props.push(format!("{}: {value}", tag.local));
+            if let Node::Component { tag, .. } = child
+                && Self::is_named_property(child)
+            {
+                // `<states>` is emitted via `finish_states`, not as a
+                // descriptor property.
+                if tag.local == "states" {
+                    continue;
                 }
+                let value = self.descriptor_prop_value(child)?;
+                props.push(format!("{}: {value}", tag.local));
             }
         }
         Ok(props)

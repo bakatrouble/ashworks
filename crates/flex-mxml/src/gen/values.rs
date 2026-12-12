@@ -2,9 +2,9 @@
 
 use crate::dom::Tag;
 
+use super::GenError;
 use super::manifest::component_class;
 use super::names::{color_value, is_color_prop, percent_prop};
-use super::GenError;
 
 /// `{binding}` / `@{two-way}` values need the DataBinding phase.
 pub(crate) fn is_binding_value(value: &str) -> bool {
@@ -72,10 +72,10 @@ pub(crate) fn prop_assignment(prop: &str, value: &str) -> (String, String) {
     if let Some((target, expr)) = percent_prop(prop, value) {
         return (target, expr);
     }
-    if is_color_prop(prop) {
-        if let Some(n) = color_value(value) {
-            return (prop.to_string(), n);
-        }
+    if is_color_prop(prop)
+        && let Some(n) = color_value(value)
+    {
+        return (prop.to_string(), n);
     }
     (prop.to_string(), value_expr(value))
 }
@@ -249,10 +249,11 @@ fn resolve_style_selector(sel: &str, prefix_ns: &[(String, String)]) -> Result<S
 /// (what `StyleDef.vm` factories assign), otherwise the usual
 /// bare-or-quoted rule.
 fn style_value_expr(value: &str) -> String {
-    if let Some(hex) = value.strip_prefix('#') {
-        if !hex.is_empty() && hex.chars().all(|c| c.is_ascii_hexdigit()) {
-            return format!("0x{hex}");
-        }
+    if let Some(hex) = value.strip_prefix('#')
+        && !hex.is_empty()
+        && hex.chars().all(|c| c.is_ascii_hexdigit())
+    {
+        return format!("0x{hex}");
     }
     value_expr(value)
 }

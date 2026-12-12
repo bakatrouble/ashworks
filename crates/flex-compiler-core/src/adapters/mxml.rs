@@ -141,7 +141,7 @@ impl SubCompiler for MxmlAdapter {
             .load_text()
             .map_err(|message| fail(source, Stage::Generate, message))?;
         let (package, class) = mxml_model::derive_mxml_class(&source.name);
-        let mut opts = flex_mxml::gen::GenOptions::new(&package, &class);
+        let mut opts = flex_mxml::r#gen::GenOptions::new(&package, &class);
         // Component type table for attribute validation, built in
         // `parse1` (absent keeps the unchecked lowering).
         if let Some(model) = mxml_model::shared_model(unit) {
@@ -154,21 +154,19 @@ impl SubCompiler for MxmlAdapter {
         let resolved: std::sync::Arc<std::sync::Mutex<Vec<String>>> = std::sync::Arc::default();
         if let Some(source_path) = self.source_path.clone() {
             let sink = std::sync::Arc::clone(&resolved);
-            opts = opts.with_package_classes(flex_mxml::gen::PackageClassCheck::new(
+            opts = opts.with_package_classes(flex_mxml::r#gen::PackageClassCheck::new(
                 move |qname: &str| {
                     let found = source_path.find_file(qname).is_some();
-                    if found {
-                        if let Ok(mut classes) = sink.lock() {
-                            classes.push(qname.to_string());
-                        }
+                    if found && let Ok(mut classes) = sink.lock() {
+                        classes.push(qname.to_string());
                     }
                     found
                 },
             ));
         }
-        let generated = match flex_mxml::gen::parse_and_generate(&text, &opts) {
+        let generated = match flex_mxml::r#gen::parse_and_generate(&text, &opts) {
             Ok(generated) => generated,
-            Err(flex_mxml::gen::GenError::Validation { errors }) => {
+            Err(flex_mxml::r#gen::GenError::Validation { errors }) => {
                 return Err(mxml_model::render_validation_errors(source, &text, &errors));
             }
             Err(err) => return Err(fail(source, Stage::Generate, err.to_string())),

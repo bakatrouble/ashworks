@@ -222,7 +222,7 @@ fn nested_function_activation_slot_matches_reference() {
 #[test]
 fn user_ns_attr_falls_back_when_unindexed() {
     use super::emitter_helpers::emit_src;
-    use abc::constant_pool::{Multiname, C_PACKAGE_INTERNAL_NS};
+    use abc::constant_pool::{C_PACKAGE_INTERNAL_NS, Multiname};
     let src = "package {\npublic class NSHelp {\nnsA function getV():int { return 42; }\n}\n}\n";
     let (bytes, _) = emit_src(src);
     let file = AbcFile::decode(&bytes).expect("decode");

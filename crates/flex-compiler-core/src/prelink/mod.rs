@@ -24,15 +24,15 @@ use std::collections::{HashMap, HashSet};
 
 use crate::generated::{self, PreLinkConfig};
 use crate::{
-    resolve::{discover_missing_sources, SwcLibpath},
     CompilationUnit, CompilerContext, PreLink, Source, SourcePath, SymbolTable, Workflow,
+    resolve::{SwcLibpath, discover_missing_sources},
 };
 
 mod batch;
 mod reach;
 mod styles;
 
-use batch::{find_main, MainRole};
+use batch::{MainRole, find_main};
 /// Dependency-driven pre-link: injects missing sources, then stamps.
 ///
 /// Construct with the project [`SourcePath`] (+ optional [`SwcLibpath`]) and

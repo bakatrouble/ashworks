@@ -7,10 +7,10 @@
 //! is what `StyleModule` needs when grouping declarations by subject.
 
 use parcel_selectors::context::{MatchingMode, QuirksMode};
-use parcel_selectors::matching::{matches_selector_list, MatchingContext};
+use parcel_selectors::matching::{MatchingContext, matches_selector_list};
 use parcel_selectors::parser::{Selector, SelectorList};
-use parcel_selectors::{attr::AttrSelectorOperation, attr::NamespaceConstraint};
 use parcel_selectors::{Element, OpaqueElement};
+use parcel_selectors::{attr::AttrSelectorOperation, attr::NamespaceConstraint};
 
 use crate::model::StyleRule;
 use crate::selector::{FlexAtom, FlexPseudoClass, FlexPseudoElement, FlexSelector};

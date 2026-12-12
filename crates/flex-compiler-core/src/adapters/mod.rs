@@ -47,12 +47,12 @@ pub use asc_lower::{lower_asc_program, lower_full, rewrite_program};
 pub use css::CssAdapter;
 pub use fxg::FxgAdapter;
 pub use i18n::{
-    bundle_class_name, bundle_package, bundle_short_name, emit_bundle_source, escape_as_string,
-    parse_properties, I18nAdapter,
+    I18nAdapter, bundle_class_name, bundle_package, bundle_short_name, emit_bundle_source,
+    escape_as_string, parse_properties,
 };
 pub use mxml::MxmlAdapter;
 pub use mxml_model::{derive_mxml_class, mxml_root_local, script_imports};
-pub use swc::{load_bytes, SwcAdapter};
+pub use swc::{SwcAdapter, load_bytes};
 
 fn fail(source: &Source, stage: Stage, message: String) -> CompileError {
     CompileError::SubCompilerFailed {

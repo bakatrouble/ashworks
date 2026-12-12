@@ -31,6 +31,6 @@ mod types;
 
 pub use traverse::resolve_framework_closure;
 pub use types::{
-    is_version_stamp, FrameworkClosure, FrameworkError, FrameworkScript, VERSION_STAMP_DEF,
-    VERSION_STAMP_SOURCE,
+    FrameworkClosure, FrameworkError, FrameworkScript, VERSION_STAMP_DEF, VERSION_STAMP_SOURCE,
+    is_version_stamp,
 };

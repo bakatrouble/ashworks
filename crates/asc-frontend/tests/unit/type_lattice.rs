@@ -1,6 +1,6 @@
 //! Type-lattice tests (was `type_lattice.rs` unit tests).
 
-use asc_frontend::type_lattice::{is_assignable, qualifier_of, short_name, ClassHierarchy};
+use asc_frontend::type_lattice::{ClassHierarchy, is_assignable, qualifier_of, short_name};
 
 struct Chain(Vec<(&'static str, Option<&'static str>)>);
 

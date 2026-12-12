@@ -3,7 +3,7 @@
 use std::collections::HashSet;
 
 use flex_swf::roundtrip::{
-    collect_swf_files, encode, roundtrip_bytes, roundtrip_corpus, test_header, RoundTripOptions,
+    RoundTripOptions, collect_swf_files, encode, roundtrip_bytes, roundtrip_corpus, test_header,
 };
 use swf::{
     AudioCompression, BitmapFormat, Color, Compression, DefineBinaryData, DefineBitsJpeg3,

@@ -3,9 +3,9 @@
 
 use std::io::{Cursor, Write as _};
 
-use flex_swc::{SwcArchive, SwcCache, SwcGroup, CATALOG_XML, LIBRARY_SWF};
+use flex_swc::{CATALOG_XML, LIBRARY_SWF, SwcArchive, SwcCache, SwcGroup};
 
-use super::support::{fixture_swf_bytes, SAMPLE};
+use super::support::{SAMPLE, fixture_swf_bytes};
 
 #[test]
 fn end_to_end_fixture_swc() {

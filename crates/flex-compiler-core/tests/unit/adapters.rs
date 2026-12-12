@@ -4,9 +4,9 @@
 //! adapters compiling tiny sources through the driver into real ABC.
 
 use flex_compiler_core::{
-    adapters::lower_asc_program, mime, resolve::is_wildcard_spec, AscAdapter, CompileConfig,
-    CompileError, CompilerSlot, CssAdapter, Driver, MxmlAdapter, NoPreLink, NullBenchmark,
-    RecordingBenchmark, Source, SubCompiler, SwcAdapter, SymbolTable,
+    AscAdapter, CompileConfig, CompileError, CompilerSlot, CssAdapter, Driver, MxmlAdapter,
+    NoPreLink, NullBenchmark, RecordingBenchmark, Source, SubCompiler, SwcAdapter, SymbolTable,
+    adapters::lower_asc_program, mime, resolve::is_wildcard_spec,
 };
 
 /// The four real adapters in `WebTierAPI` dispatch order.
@@ -83,9 +83,10 @@ fn asc_adapter_compiles_tiny_class_end_to_end() {
     let unit = &link.units[0];
     assert!(unit.workflow.is_done());
     assert!(unit.definitions.contains(&"com.example.Hello".to_string()));
-    assert!(unit
-        .dependencies
-        .contains(&"flash.display.Sprite".to_string()));
+    assert!(
+        unit.dependencies
+            .contains(&"flash.display.Sprite".to_string())
+    );
     assert_eq!(
         symbols.lookup("com.example.Hello"),
         Some("com/example/Hello.as")
@@ -132,9 +133,10 @@ fn mxml_adapter_generates_application_end_to_end() {
     assert_eq!(link.unit_count(), 1);
     let unit = &link.units[0];
     assert!(unit.definitions.contains(&"Main".to_string()));
-    assert!(unit
-        .dependencies
-        .contains(&"com.example.Helper".to_string()));
+    assert!(
+        unit.dependencies
+            .contains(&"com.example.Helper".to_string())
+    );
     let code = unit.generated_text.as_ref().expect("generated text");
     assert!(code.contains("public class Main"), "{code}");
     assert!(code.contains("spark.components.Button"), "{code}");

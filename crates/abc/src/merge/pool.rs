@@ -169,11 +169,7 @@ pub(crate) fn pool_string(pool: &ConstantPool, index: u32) -> Result<Option<Vec<
 /// Wire count for a 1-based pool vec: `0` when only the dummy (or truly
 /// empty) is present, else the length.
 pub(crate) fn merged_count<T>(v: &[T]) -> usize {
-    if v.len() <= 1 {
-        0
-    } else {
-        v.len()
-    }
+    if v.len() <= 1 { 0 } else { v.len() }
 }
 
 /// Write a section/entry count as `u30` (fails loudly on absurd sizes).

@@ -3,7 +3,7 @@
 //! `default xml namespace`.
 
 use super::super::frame::Frame;
-use super::super::{err, Result};
+use super::super::{Result, err};
 use crate::op::{
     OP_CONSTRUCTSUPER, OP_DUP, OP_DXNSLATE, OP_KILL, OP_POPSCOPE, OP_PUSHWITH, OP_RETURNVALUE,
     OP_RETURNVOID, OP_THROW,

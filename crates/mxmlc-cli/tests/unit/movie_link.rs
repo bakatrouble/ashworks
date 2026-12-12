@@ -3,7 +3,7 @@
 
 use std::collections::HashSet;
 
-use mxmlc_cli::movie::link::{link_movie, MovieLinkInputs};
+use mxmlc_cli::movie::link::{MovieLinkInputs, link_movie};
 use mxmlc_cli::movie::settings::{infer_bootstrap, parse_frame_flag};
 use mxmlc_cli::staging::FrameEntry;
 

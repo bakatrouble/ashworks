@@ -144,11 +144,7 @@ const LOCAL: Spec = Spec {
 /// Metadata for `op`, or `None` when the opcode is not defined.
 #[must_use]
 pub(crate) fn spec(op: u8) -> Option<Spec> {
-    if op < 0x80 {
-        spec_lo(op)
-    } else {
-        spec_hi(op)
-    }
+    if op < 0x80 { spec_lo(op) } else { spec_hi(op) }
 }
 
 fn spec_lo(op: u8) -> Option<Spec> {

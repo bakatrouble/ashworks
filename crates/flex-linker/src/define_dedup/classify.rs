@@ -7,8 +7,8 @@
 type ChildKeyFn<'a> = &'a dyn Fn(u16) -> Result<CanonKey, String>;
 
 use super::keys::{
-    bitmap_format_key, color_transform_key, gradient_key, matrix_key, rect_key, CanonKey, FillKey,
-    FontGlyphKey, JoinKey, LineKey, PlaceKey, PlaceTargetKey, RecKey,
+    CanonKey, FillKey, FontGlyphKey, JoinKey, LineKey, PlaceKey, PlaceTargetKey, RecKey,
+    bitmap_format_key, color_transform_key, gradient_key, matrix_key, rect_key,
 };
 use std::collections::HashMap;
 

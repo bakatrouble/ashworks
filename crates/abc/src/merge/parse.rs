@@ -2,8 +2,8 @@
 
 use crate::reader::Writer;
 
-use super::operands::{operand_shape, read_s24_at, read_u30_at, Operand};
 use super::MergeError;
+use super::operands::{Operand, operand_shape, read_s24_at, read_u30_at};
 
 /// One parsed instruction (operands decoded where they need remapping).
 pub(crate) struct Instr {

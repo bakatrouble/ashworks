@@ -1,8 +1,8 @@
 //! Movie layout order tests.
 use flex_linker::link::minimal_abc_bytes;
 use flex_linker::movie::{
-    emit_movie, frame_label_for_class, frame_label_for_dotted, metadata_xml, FlexExport, FlexFrame,
-    FlexMovieConfig, FlexMovieSpec, FlexSymbol,
+    FlexExport, FlexFrame, FlexMovieConfig, FlexMovieSpec, FlexSymbol, emit_movie,
+    frame_label_for_class, frame_label_for_dotted, metadata_xml,
 };
 /// Blessed `Metadata` body for `Dec 10, 2026` (ground truth for the
 /// template; the date itself is volatile and caller-supplied).

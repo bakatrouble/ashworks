@@ -88,10 +88,11 @@ fn named_color(name: &str) -> Option<u32> {
 pub(crate) fn color_value(value: &str) -> Option<String> {
     let t = value.trim();
     if let Some(hex) = t.strip_prefix('#') {
-        if !hex.is_empty() && hex.chars().all(|c| c.is_ascii_hexdigit()) {
-            if let Ok(n) = u32::from_str_radix(hex, 16) {
-                return Some(n.to_string());
-            }
+        if !hex.is_empty()
+            && hex.chars().all(|c| c.is_ascii_hexdigit())
+            && let Ok(n) = u32::from_str_radix(hex, 16)
+        {
+            return Some(n.to_string());
         }
         return None;
     }

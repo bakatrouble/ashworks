@@ -2,7 +2,7 @@
 
 use asc_frontend::typed::ClassCatalog;
 use flex_as3::ast::{Member, Program};
-use flex_as3::lowering::{build_class_infos, lower_typed, part_type_ok, MiniCatalog};
+use flex_as3::lowering::{MiniCatalog, build_class_infos, lower_typed, part_type_ok};
 
 const SRC: &str = r#"package com.example {
   import flash.display.Sprite;

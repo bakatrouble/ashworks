@@ -43,11 +43,7 @@ fn remove_methods(app: &mut AbcFile, doomed: &[usize]) {
             let next = remap
                 .apply_method(MethodIx::from(value))
                 .map_or(value, Into::into);
-            if next == value {
-                None
-            } else {
-                Some(next)
-            }
+            if next == value { None } else { Some(next) }
         });
         if dirty {
             body.code = encode_model(&model);
@@ -191,11 +187,7 @@ fn remap_class_operands(app: &mut AbcFile, doomed_classes: &[usize]) {
             let new = remap
                 .apply_class(ClassIx::from(value))
                 .map_or(value, Into::into);
-            if new == value {
-                None
-            } else {
-                Some(new)
-            }
+            if new == value { None } else { Some(new) }
         });
         if dirty {
             body.code = encode_model(&model);
@@ -227,7 +219,7 @@ fn check_dangling_refs(
                 }
                 if r.value >= orig_class_len {
                     continue; // pre-existing garbage (dead code the player
-                              // tolerates); FFDec ships it too — not our damage.
+                    // tolerates); FFDec ships it too — not our damage.
                 }
                 if r.value >= new_len && first.is_none_or(|(off, _)| r.offset < off) {
                     first = Some((r.offset, r.value));

@@ -179,10 +179,10 @@ fn qualify(name: &str, imports: &[String]) -> Option<String> {
 pub fn program_dependencies(program: &Program) -> Vec<Dependency> {
     let mut out = Vec::new();
     for class in &program.classes {
-        if let Some(base) = class.super_class.as_deref() {
-            if let Some(qname) = qualify(base, &class.imports) {
-                out.push(Dependency::new(qname, DependencyKind::Inheritance));
-            }
+        if let Some(base) = class.super_class.as_deref()
+            && let Some(qname) = qualify(base, &class.imports)
+        {
+            out.push(Dependency::new(qname, DependencyKind::Inheritance));
         }
         for iface in &class.interfaces {
             if let Some(qname) = qualify(iface, &class.imports) {
@@ -196,10 +196,10 @@ pub fn program_dependencies(program: &Program) -> Vec<Dependency> {
                 super::ast::Member::Setter(s) => Some(s.ty.as_str()),
                 super::ast::Member::Method(_) => None,
             };
-            if let Some(ty) = ty {
-                if let Some(qname) = qualify(ty, &class.imports) {
-                    out.push(Dependency::new(qname, DependencyKind::Signature));
-                }
+            if let Some(ty) = ty
+                && let Some(qname) = qualify(ty, &class.imports)
+            {
+                out.push(Dependency::new(qname, DependencyKind::Signature));
             }
         }
     }

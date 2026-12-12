@@ -1,9 +1,9 @@
 use crate::ast::{Expr, ExprKind, SelectorKind};
 use crate::lexer::Span;
 
-use super::tables::{simple_name, ClassInfo, MethodSig, Tables, TopFunc, Vis};
-use super::walk::Walker;
 use super::CheckDiagnostic;
+use super::tables::{ClassInfo, MethodSig, Tables, TopFunc, Vis, simple_name};
+use super::walk::Walker;
 
 impl Walker<'_, '_> {
     /// Arity check for bare, static, `this`, and typed-local calls.
@@ -15,10 +15,10 @@ impl Walker<'_, '_> {
                     self.check_arity(&sig, nargs, args, name);
                     return;
                 }
-                if let Some(class) = self.enclosing() {
-                    if let Some(sig) = self.class_method(&class, name).cloned() {
-                        self.check_arity(&sig, nargs, args, name);
-                    }
+                if let Some(class) = self.enclosing()
+                    && let Some(sig) = self.class_method(&class, name).cloned()
+                {
+                    self.check_arity(&sig, nargs, args, name);
                 }
             }
             ExprKind::Member { base, selector } => {

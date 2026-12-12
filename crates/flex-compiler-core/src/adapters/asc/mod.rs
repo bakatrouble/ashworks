@@ -245,10 +245,10 @@ fn strip_trace_statements(program: &mut asc_frontend::ast::Program) {
         // statement count is preserved (`;` keeps its slot).
         for stmt in stmts.iter_mut() {
             strip_stmt(stmt);
-            if let Stmt::Expr(expr) = stmt {
-                if is_bare_trace(expr) {
-                    *stmt = Stmt::Empty;
-                }
+            if let Stmt::Expr(expr) = stmt
+                && is_bare_trace(expr)
+            {
+                *stmt = Stmt::Empty;
             }
         }
     }

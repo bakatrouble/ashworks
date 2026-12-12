@@ -5,7 +5,7 @@
 
 use std::collections::HashSet;
 
-use mxmlc_cli::movie::link::{link_movie, MovieLinkInputs};
+use mxmlc_cli::movie::link::{MovieLinkInputs, link_movie};
 use mxmlc_cli::staging::FrameEntry;
 
 pub(crate) const MASK_SHADER_CLASS: &str =

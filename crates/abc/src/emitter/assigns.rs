@@ -1,7 +1,7 @@
 //! Assignment statements and member stores in void and value mode.
 
 use super::frame::Frame;
-use super::{err, Result};
+use super::{Result, err};
 use crate::constant_pool::Multiname;
 use crate::op::{
     OP_ADD, OP_BITAND, OP_BITOR, OP_BITXOR, OP_DIVIDE, OP_LSHIFT, OP_MODULO, OP_MULTIPLY, OP_POP,
@@ -122,23 +122,23 @@ impl super::Emitter<'_> {
                 fr.op1(OP_SETPROPERTY, mn, -3);
             }
             A::SelectorKind::Qualified(q) => {
-                if let Some(x) = &q.qualifier {
-                    if !matches!(x.kind, A::ExprKind::Ident(_)) {
-                        self.gen_value(fr, base)?;
-                        self.gen_value(fr, x)?;
-                        if let Some(k) = &q.computed {
-                            self.gen_value(fr, k)?;
-                        }
-                        fr.getlocal(val_reg);
-                        let mn = self.qualified_mn(q);
-                        // Runtime-ns shapes pop (obj, ns[, name], value).
-                        fr.op1(
-                            OP_SETPROPERTY,
-                            mn,
-                            if q.computed.is_some() { -4 } else { -3 },
-                        );
-                        return Ok(());
+                if let Some(x) = &q.qualifier
+                    && !matches!(x.kind, A::ExprKind::Ident(_))
+                {
+                    self.gen_value(fr, base)?;
+                    self.gen_value(fr, x)?;
+                    if let Some(k) = &q.computed {
+                        self.gen_value(fr, k)?;
                     }
+                    fr.getlocal(val_reg);
+                    let mn = self.qualified_mn(q);
+                    // Runtime-ns shapes pop (obj, ns[, name], value).
+                    fr.op1(
+                        OP_SETPROPERTY,
+                        mn,
+                        if q.computed.is_some() { -4 } else { -3 },
+                    );
+                    return Ok(());
                 }
                 if let Some(k) = &q.computed {
                     self.gen_value(fr, base)?;

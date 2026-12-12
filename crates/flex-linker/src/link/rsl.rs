@@ -92,10 +92,10 @@ pub fn rsl_abc_bytes(links: &[RslLink]) -> Vec<u8> {
         }
     }
     for link in links {
-        if let Some(digest) = &link.digest {
-            if !strings.iter().any(|s| s == digest) {
-                strings.push(digest.clone());
-            }
+        if let Some(digest) = &link.digest
+            && !strings.iter().any(|s| s == digest)
+        {
+            strings.push(digest.clone());
         }
     }
     let string_bytes: Vec<Vec<u8>> = strings.into_iter().map(String::into_bytes).collect();

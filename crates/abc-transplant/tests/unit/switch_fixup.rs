@@ -6,7 +6,7 @@
 //! still resolve to the same instruction, and the fixup must survive a
 //! decode/encode round trip.
 use abc_transplant::cast;
-use abc_transplant::codec::{apply_delta, decode, encode_model, insn_width, CodeModel};
+use abc_transplant::codec::{CodeModel, apply_delta, decode, encode_model, insn_width};
 use abc_transplant::opcodes::Pool;
 
 /// `lookupswitch` at 0, `jump` at 11 over a `newclass` at 15, `returnvoid`

@@ -27,16 +27,16 @@ pub(crate) fn check_package_rule(
     // `as_package_of` runs twice (probe is a cheap scan); clarity over
     // cleverness here.
     let probe = diagnostics::as_package_of(text);
-    if let diagnostics::PackageProbe::Package(package) = probe {
-        if !package.is_empty() {
-            let expect = format!("{}.as", package.replace('.', "/"));
-            if !target.replace('\\', "/").ends_with(&expect) {
-                let _ = writeln!(
-                    stderr,
-                    "{target}: Error: A file found in a source-path must have the same package structure '', as the definition's package, '{package}'."
-                );
-                return Err(ExitCode::from(1));
-            }
+    if let diagnostics::PackageProbe::Package(package) = probe
+        && !package.is_empty()
+    {
+        let expect = format!("{}.as", package.replace('.', "/"));
+        if !target.replace('\\', "/").ends_with(&expect) {
+            let _ = writeln!(
+                stderr,
+                "{target}: Error: A file found in a source-path must have the same package structure '', as the definition's package, '{package}'."
+            );
+            return Err(ExitCode::from(1));
         }
     }
     Ok(())

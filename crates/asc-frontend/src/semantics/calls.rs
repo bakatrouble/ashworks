@@ -1,6 +1,6 @@
 //! Semantics: Call checking, receiver links, and lowering.
 
-use super::core::{type_head, ChainLink, Receiver, ReceiverLink, Resolver, Use, UseKind};
+use super::core::{ChainLink, Receiver, ReceiverLink, Resolver, Use, UseKind, type_head};
 use super::deps::DefinitionCatalog;
 use super::symbols::{BindingKind, ItemInfo, ScopeId};
 

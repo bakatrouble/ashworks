@@ -1,6 +1,6 @@
 //! Bytecode assembler (labels, patches, s24 branch offsets) and per-body codegen frames.
 
-use super::{err, PendingExc, Result};
+use super::{PendingExc, Result, err};
 use crate::op::{
     OP_GETLOCAL, OP_GETLOCAL0, OP_GETLOCAL1, OP_GETLOCAL2, OP_GETLOCAL3, OP_JUMP, OP_LOOKUPSWITCH,
     OP_SETLOCAL, OP_SETLOCAL0, OP_SETLOCAL1, OP_SETLOCAL2, OP_SETLOCAL3,

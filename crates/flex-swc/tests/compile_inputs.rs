@@ -29,7 +29,7 @@ use probes::{
     build_assignments, check_merged_probes, check_stale_digests, default_rsl_config,
     print_inputs_report,
 };
-use scan::{samples_root, scan_corpus, sdk_frameworks_root, CorpusStats};
+use scan::{CorpusStats, samples_root, scan_corpus, sdk_frameworks_root};
 
 #[test]
 fn compile_inputs_over_real_binaries() {

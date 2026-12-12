@@ -1,5 +1,5 @@
 //! Post-link ABC merge tests.
-use flex_linker::link::{minimal_abc_bytes, LinkConfig, LinkUnit, PostLink};
+use flex_linker::link::{LinkConfig, LinkUnit, PostLink, minimal_abc_bytes};
 use flex_linker::postlink::AbcMergePostLink;
 use std::collections::HashSet;
 

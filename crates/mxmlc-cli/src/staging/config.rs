@@ -98,12 +98,12 @@ fn parse_frames(text: &str) -> Vec<FrameEntry> {
             break;
         };
         let body = &rest[body_start..body_start + end_rel];
-        if let Some(label) = single_tag(body, "label").map(|s| s.trim().to_string()) {
-            if !label.is_empty() {
-                let mut classes = tag_values(body, "className");
-                classes.extend(tag_values(body, "classname"));
-                out.push(FrameEntry { label, classes });
-            }
+        if let Some(label) = single_tag(body, "label").map(|s| s.trim().to_string())
+            && !label.is_empty()
+        {
+            let mut classes = tag_values(body, "className");
+            classes.extend(tag_values(body, "classname"));
+            out.push(FrameEntry { label, classes });
         }
         rest = &rest[body_start + end_rel + "</frame>".len()..];
     }

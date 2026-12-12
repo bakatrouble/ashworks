@@ -11,8 +11,8 @@
 use std::path::{Path, PathBuf};
 
 use flex_swc::{
-    parse_catalog_xml_strict, verify_library_digest, DigestVerdict, LibrarySwfIndex, Linkage,
-    SwcArchive, SwcCache, SwcCatalog,
+    DigestVerdict, LibrarySwfIndex, Linkage, SwcArchive, SwcCache, SwcCatalog,
+    parse_catalog_xml_strict, verify_library_digest,
 };
 
 pub(crate) fn samples_root() -> PathBuf {
@@ -210,20 +210,20 @@ fn index_swf_payloads(
                 stats.labels += index.labels.len();
                 // Join coverage: every catalog script of this library
                 // should name a DoABC2 tag.
-                if name == flex_swc::LIBRARY_SWF {
-                    if let Some(lib) = catalog.libraries.get(&name) {
-                        for script in &lib.scripts {
-                            stats.catalog_scripts += 1;
-                            if index.abc_for_script(&script.name).is_some() {
-                                stats.scripts_with_abc += 1;
-                            } else {
-                                stats.scripts_missing_abc.push(format!(
-                                    "{}!{}: script {}",
-                                    f.display(),
-                                    name,
-                                    script.name
-                                ));
-                            }
+                if name == flex_swc::LIBRARY_SWF
+                    && let Some(lib) = catalog.libraries.get(&name)
+                {
+                    for script in &lib.scripts {
+                        stats.catalog_scripts += 1;
+                        if index.abc_for_script(&script.name).is_some() {
+                            stats.scripts_with_abc += 1;
+                        } else {
+                            stats.scripts_missing_abc.push(format!(
+                                "{}!{}: script {}",
+                                f.display(),
+                                name,
+                                script.name
+                            ));
                         }
                     }
                 }

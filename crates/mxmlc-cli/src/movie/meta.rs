@@ -127,12 +127,12 @@ pub fn validate_swf_numbers(meta: &super::SwfMeta) -> Option<String> {
         ("frameRate", &meta.frame_rate),
     ];
     for (key, value) in keys {
-        if let Some(text) = value {
-            if text.parse::<i32>().is_err() {
-                return Some(format!(
-                    "Error: Could not parse '{text}' as a number for {key}."
-                ));
-            }
+        if let Some(text) = value
+            && text.parse::<i32>().is_err()
+        {
+            return Some(format!(
+                "Error: Could not parse '{text}' as a number for {key}."
+            ));
         }
     }
     None

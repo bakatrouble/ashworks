@@ -1,6 +1,6 @@
 //! Namespace and type-name resolution: pool namespaces, sets, multinames, imports.
 
-use crate::constant_pool::{Multiname, C_PACKAGE_INTERNAL_NS, C_PROTECTED_NS};
+use crate::constant_pool::{C_PACKAGE_INTERNAL_NS, C_PROTECTED_NS, Multiname};
 use asc_frontend::ast as A;
 use std::collections::HashMap;
 use std::collections::HashSet;
@@ -265,13 +265,12 @@ pub(super) fn split_import(path: &str) -> Option<(&str, &str)> {
 pub(super) fn explicit_imports(stmts: &[A::Stmt]) -> HashMap<String, String> {
     let mut out = HashMap::new();
     for stmt in stmts {
-        if let A::Stmt::Import(import) = stmt {
-            if !import.path.ends_with(".*") {
-                if let Some((_, last)) = split_import(&import.path) {
-                    out.entry(last.to_string())
-                        .or_insert_with(|| import.path.clone());
-                }
-            }
+        if let A::Stmt::Import(import) = stmt
+            && !import.path.ends_with(".*")
+            && let Some((_, last)) = split_import(&import.path)
+        {
+            out.entry(last.to_string())
+                .or_insert_with(|| import.path.clone());
         }
     }
     out

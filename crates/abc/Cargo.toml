@@ -2,6 +2,7 @@
 name = "abc"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 
 [lib]
@@ -9,12 +10,12 @@ name = "abc"
 path = "src/lib.rs"
 
 [dependencies]
-asc-frontend = { path = "../asc-frontend" }
+asc-frontend = { workspace = true }
 
 [dev-dependencies]
-flex-swc = { path = "../flex-swc" }
-swf = "0.5"
-zip = "2"
+flex-swc = { workspace = true }
+swf = { workspace = true }
+zip = { workspace = true }
 
 [[test]]
 name = "unit"

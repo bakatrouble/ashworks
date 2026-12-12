@@ -4,8 +4,8 @@
 use super::emitter_helpers::{emit_src, ruffle_abc};
 use abc::op::*;
 use abc::operands::{
-    is_branch, is_lookupswitch, is_representable, is_version_gated_numeric, operands_for,
-    PoolDomain, Width,
+    PoolDomain, Width, is_branch, is_lookupswitch, is_representable, is_version_gated_numeric,
+    operands_for,
 };
 use std::fmt::Write as _;
 

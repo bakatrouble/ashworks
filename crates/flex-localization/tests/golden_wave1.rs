@@ -14,7 +14,7 @@
 //! (`ja`: `-Duser.language=ja -Duser.country=JP` + `mxmlc_ja.jar`.)
 
 use flex_localization::{
-    format_locale, DE_BUNDLE_COUNT, DE_ENTRY_COUNT, JA_BUNDLE_COUNT, JA_ENTRY_COUNT,
+    DE_BUNDLE_COUNT, DE_ENTRY_COUNT, JA_BUNDLE_COUNT, JA_ENTRY_COUNT, format_locale,
 };
 
 #[test]

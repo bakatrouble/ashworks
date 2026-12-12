@@ -1,8 +1,8 @@
 //! Class traits: `ctraits`/`itraits` assembly in reference pool order.
 
+use super::TraitRec;
 use super::classes::{BuiltMember, SplitMembers};
 use super::decls::method_trait_flags;
-use super::TraitRec;
 use super::{TRAIT_CLASS, TRAIT_CONST, TRAIT_GETTER, TRAIT_METHOD, TRAIT_SETTER, TRAIT_SLOT};
 use asc_frontend::ast as A;
 

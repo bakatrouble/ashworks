@@ -4,7 +4,7 @@
 use super::super::frame::Frame;
 use super::super::functions::nested_key;
 use super::super::scan::HoistedVar;
-use super::super::{err, Result, TraitRec, TRAIT_SLOT};
+use super::super::{Result, TRAIT_SLOT, TraitRec, err};
 use crate::constant_pool::C_PACKAGE_INTERNAL_NS;
 use crate::op::{
     OP_COERCE, OP_COERCE_A, OP_COERCE_S, OP_CONVERT_U, OP_GETSCOPEOBJECT, OP_NEWCLASS,
@@ -42,10 +42,10 @@ impl super::super::Emitter<'_> {
             // Remember the declared type for store conversions (no
             // pool interning here; `convert_to_type` interns lazily
             // at the use site in first-use order).
-            if let Some(ty) = &b.ty {
-                if !ty.is_star() {
-                    fr.local_types.insert(b.name.clone(), ty.clone());
-                }
+            if let Some(ty) = &b.ty
+                && !ty.is_star()
+            {
+                fr.local_types.insert(b.name.clone(), ty.clone());
             }
             if let Some(e) = &b.init {
                 self.gen_value(fr, e)?;
@@ -156,10 +156,10 @@ impl super::super::Emitter<'_> {
                 continue;
             }
             fr.declare(&h.name);
-            if let Some(ty) = &h.ty {
-                if !ty.is_star() {
-                    fr.local_types.insert(h.name.clone(), ty.clone());
-                }
+            if let Some(ty) = &h.ty
+                && !ty.is_star()
+            {
+                fr.local_types.insert(h.name.clone(), ty.clone());
             }
         }
     }

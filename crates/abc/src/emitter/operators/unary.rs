@@ -13,8 +13,8 @@ enum IncrResultKind {
     Postfix,
 }
 
-use super::super::frame::Frame;
 use super::super::Result;
+use super::super::frame::Frame;
 use crate::op::{
     OP_BITNOT, OP_CONVERT_D, OP_CONVERT_I, OP_DECREMENT, OP_DECREMENT_I, OP_DUP, OP_FINDPROPSTRICT,
     OP_GETPROPERTY, OP_INCREMENT, OP_INCREMENT_I, OP_KILL, OP_NEGATE, OP_NOT, OP_PUSHSTRING,
@@ -34,10 +34,10 @@ impl super::super::Emitter<'_> {
                 // Unary minus on a numeric literal folds into the literal
                 // (`ConstantEvaluator`): `-5` pushes the wrapped byte,
                 // `-0.0` interns the negative zero (never `negate`).
-                if let A::ExprKind::Number(raw) = &operand.kind {
-                    if self.gen_negated_number(fr, raw) {
-                        return Ok(());
-                    }
+                if let A::ExprKind::Number(raw) = &operand.kind
+                    && self.gen_negated_number(fr, raw)
+                {
+                    return Ok(());
                 }
                 self.gen_value(fr, operand)?;
                 fr.op0(OP_NEGATE, 0);
@@ -122,14 +122,14 @@ impl super::super::Emitter<'_> {
     /// shape; scope/this members and member targets the single-resolution
     /// shape with a trailing `dup` of the new value.
     fn gen_prefix_incr(&mut self, fr: &mut Frame, op: A::UnOp, operand: &A::Expr) -> Result<()> {
-        if let A::ExprKind::Ident(name) = &operand.kind {
-            if let Some(&r) = fr.locals.get(name) {
-                fr.getlocal(r);
-                fr.op0(Self::incr_op(op, Self::is_int_local(fr, name)), 0);
-                fr.op0(OP_DUP, 1);
-                fr.setlocal(r);
-                return Ok(());
-            }
+        if let A::ExprKind::Ident(name) = &operand.kind
+            && let Some(&r) = fr.locals.get(name)
+        {
+            fr.getlocal(r);
+            fr.op0(Self::incr_op(op, Self::is_int_local(fr, name)), 0);
+            fr.op0(OP_DUP, 1);
+            fr.setlocal(r);
+            return Ok(());
         }
         self.gen_resolved_incr(fr, op, operand, IncrResultKind::Prefix)
     }
@@ -137,18 +137,18 @@ impl super::super::Emitter<'_> {
     /// Postfix `++`/`--` in value mode: the old value stays on the stack.
     /// Non-`int` operands convert to `Number` first (ES3 11.3.2 step 6).
     fn gen_postfix_incr(&mut self, fr: &mut Frame, op: A::UnOp, operand: &A::Expr) -> Result<()> {
-        if let A::ExprKind::Ident(name) = &operand.kind {
-            if let Some(&r) = fr.locals.get(name) {
-                let is_int = Self::is_int_local(fr, name);
-                fr.getlocal(r);
-                if !is_int {
-                    fr.op0(OP_CONVERT_D, 0);
-                }
-                fr.op0(OP_DUP, 1);
-                fr.op0(Self::incr_op(op, is_int), 0);
-                fr.setlocal(r);
-                return Ok(());
+        if let A::ExprKind::Ident(name) = &operand.kind
+            && let Some(&r) = fr.locals.get(name)
+        {
+            let is_int = Self::is_int_local(fr, name);
+            fr.getlocal(r);
+            if !is_int {
+                fr.op0(OP_CONVERT_D, 0);
             }
+            fr.op0(OP_DUP, 1);
+            fr.op0(Self::incr_op(op, is_int), 0);
+            fr.setlocal(r);
+            return Ok(());
         }
         self.gen_resolved_incr(fr, op, operand, IncrResultKind::Postfix)
     }
@@ -162,19 +162,19 @@ impl super::super::Emitter<'_> {
         op: A::UnOp,
         operand: &A::Expr,
     ) -> Result<()> {
-        if let A::ExprKind::Ident(name) = &operand.kind {
-            if let Some(&r) = fr.locals.get(name) {
-                let is_int = Self::is_int_local(fr, name);
-                fr.getlocal(r);
-                fr.op0(Self::incr_op(op, is_int), 0);
-                if is_int {
-                    fr.op0(OP_CONVERT_I, 0);
-                } else {
-                    self.convert_local(fr, name);
-                }
-                fr.setlocal(r);
-                return Ok(());
+        if let A::ExprKind::Ident(name) = &operand.kind
+            && let Some(&r) = fr.locals.get(name)
+        {
+            let is_int = Self::is_int_local(fr, name);
+            fr.getlocal(r);
+            fr.op0(Self::incr_op(op, is_int), 0);
+            if is_int {
+                fr.op0(OP_CONVERT_I, 0);
+            } else {
+                self.convert_local(fr, name);
             }
+            fr.setlocal(r);
+            return Ok(());
         }
         self.gen_resolved_incr(fr, op, operand, IncrResultKind::Void)
     }

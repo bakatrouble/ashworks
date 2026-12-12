@@ -1,8 +1,8 @@
 //! Flex movie link tests.
 use crate::link_common::{flex_config, flex_tag_names};
 use flex_linker::link::{
-    link_flex_movie, minimal_abc_bytes, swc_binary_asset_map, AssetKind, EmbedAsset, FlexBootstrap,
-    LinkError, LinkUnit,
+    AssetKind, EmbedAsset, FlexBootstrap, LinkError, LinkUnit, link_flex_movie, minimal_abc_bytes,
+    swc_binary_asset_map,
 };
 use std::collections::HashSet;
 #[test]

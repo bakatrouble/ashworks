@@ -1,4 +1,4 @@
-use super::tree::{parse_fxg_tree, FxgNode};
+use super::tree::{FxgNode, parse_fxg_tree};
 use std::collections::HashSet;
 
 // ---------------------------------------------------------------------------
@@ -85,10 +85,10 @@ pub fn transcode_fxg(bytes: &[u8]) -> Result<FxgSprite, String> {
 }
 
 fn collect_definitions(root: &FxgNode, defs: &mut HashSet<String>) {
-    if root.name == "Definition" {
-        if let Some(name) = root.attr("name") {
-            defs.insert(name.to_string());
-        }
+    if root.name == "Definition"
+        && let Some(name) = root.attr("name")
+    {
+        defs.insert(name.to_string());
     }
     for child in &root.children {
         collect_definitions(child, defs);
@@ -117,15 +117,7 @@ fn classify_node(
     depth: u8,
 ) -> Result<(), String> {
     match node.name.as_str() {
-        "Group" => {
-            if node.attr("maskType").is_some() || node.children.iter().any(|c| c.name == "mask") {
-                gate(sprite, "mask", "FXG Group mask/maskType lowers through an AS3 wrapper in FlexFXG2SWFTranscoder, not a DefineShape");
-            }
-            if node.children.iter().any(|c| c.name == "filters") {
-                gate(sprite, "filter", "FXG filters (Blur/Glow/DropShadow) are raster effects; the reference shells them to AS3, no DefineShape equivalent");
-            }
-            classify_children(node, defs, sprite, depth)?;
-        }
+        "Group" => classify_group(node, defs, sprite, depth)?,
         "Library" => classify_children(node, defs, sprite, depth)?,
         "Definition" => {
             sprite.shapes.push(FxgShape {
@@ -157,7 +149,11 @@ fn classify_node(
                     "external raster source; resolved by the embed pipeline, not inline art",
                 ),
             });
-            gate(sprite, "BitmapImage", "external-source BitmapImage needs the embed pipeline (source= + mime); FXGTranscoder resolves it to a bitmap fill at link time");
+            gate(
+                sprite,
+                "BitmapImage",
+                "external-source BitmapImage needs the embed pipeline (source= + mime); FXGTranscoder resolves it to a bitmap fill at link time",
+            );
         }
         "fill"
         | "stroke"
@@ -182,7 +178,11 @@ fn classify_node(
                 stroke: None,
                 note: Some("gated: text"),
             });
-            gate(sprite, "text", "FXG text lowers through generated RichText/TextGraphic AS3 wrappers (FlexFXG2SWFTranscoder), never inline DefineShape text");
+            gate(
+                sprite,
+                "text",
+                "FXG text lowers through generated RichText/TextGraphic AS3 wrappers (FlexFXG2SWFTranscoder), never inline DefineShape text",
+            );
         }
         other => {
             if defs.contains(other) {
@@ -204,6 +204,29 @@ fn classify_node(
         }
     }
     Ok(())
+}
+
+fn classify_group(
+    node: &FxgNode,
+    defs: &HashSet<String>,
+    sprite: &mut FxgSprite,
+    depth: u8,
+) -> Result<(), String> {
+    if node.attr("maskType").is_some() || node.children.iter().any(|c| c.name == "mask") {
+        gate(
+            sprite,
+            "mask",
+            "FXG Group mask/maskType lowers through an AS3 wrapper in FlexFXG2SWFTranscoder, not a DefineShape",
+        );
+    }
+    if node.children.iter().any(|c| c.name == "filters") {
+        gate(
+            sprite,
+            "filter",
+            "FXG filters (Blur/Glow/DropShadow) are raster effects; the reference shells them to AS3, no DefineShape equivalent",
+        );
+    }
+    classify_children(node, defs, sprite, depth)
 }
 
 fn node_kind(node: &FxgNode) -> &'static str {

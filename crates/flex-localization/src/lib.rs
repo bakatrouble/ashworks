@@ -103,10 +103,10 @@ pub fn lookup(locale: &str, key: &str) -> Option<&'static str> {
     if let Some(template) = lookup_for_locale(&normalized, key) {
         return Some(template);
     }
-    if let Some((language, _)) = normalized.split_once('_') {
-        if let Some(template) = lookup_for_locale(language, key) {
-            return Some(template);
-        }
+    if let Some((language, _)) = normalized.split_once('_')
+        && let Some(template) = lookup_for_locale(language, key)
+    {
+        return Some(template);
     }
     lookup_en_inner(key)
 }

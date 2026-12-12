@@ -1,6 +1,6 @@
 //! Semantics: Collection: packages, imports, blocks, classes.
 
-use super::core::{is_external, split_dotted, ClassCtx, ImportUse, Resolver, Use, UseKind};
+use super::core::{ClassCtx, ImportUse, Resolver, Use, UseKind, is_external, split_dotted};
 use super::symbols::{BindingKind, ItemInfo, PackageSymbols, ScopeId, ScopeKind, WildcardImport};
 use super::util::{accessor_name, is_keyword_attr, qualify};
 use crate::ast::{ClassDef, Import, Package, PackageItem, Stmt};

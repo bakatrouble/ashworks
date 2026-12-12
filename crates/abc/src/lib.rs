@@ -15,15 +15,15 @@ pub mod optimizer;
 pub mod reader;
 pub mod verify;
 
-pub use abc::{AbcFile, SectionCounts, MAJOR_DEFAULT, MINOR_DEFAULT};
-pub use constant_pool::{ConstantPool, Multiname, MINOR_WITH_DECIMAL};
-pub use emitter::{emit_program, emit_program_with, EmitError, EmitStats, Emitter};
+pub use abc::{AbcFile, MAJOR_DEFAULT, MINOR_DEFAULT, SectionCounts};
+pub use constant_pool::{ConstantPool, MINOR_WITH_DECIMAL, Multiname};
+pub use emitter::{EmitError, EmitStats, Emitter, emit_program, emit_program_with};
 pub use merge::{
-    default_keep_metadata, merge_abcs, MergeError, MergeOptions, DEFAULT_KEEP_METADATA,
+    DEFAULT_KEEP_METADATA, MergeError, MergeOptions, default_keep_metadata, merge_abcs,
 };
 pub use optimizer::OptimizeConfig;
 pub use reader::{Error, Reader, Writer};
-pub use verify::{verify_abc, verify_body, VerifyError, VerifyReport};
+pub use verify::{VerifyError, VerifyReport, verify_abc, verify_body};
 
 /// Crate identifier, mirroring the Java package family it ports.
 pub const CRATE_NAME: &str = "abc";

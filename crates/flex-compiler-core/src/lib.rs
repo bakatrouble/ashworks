@@ -27,8 +27,8 @@ mod unit;
 
 pub use adapters::{AscAdapter, CssAdapter, FxgAdapter, I18nAdapter, MxmlAdapter, SwcAdapter};
 pub use api::{
-    mime, Benchmark, CompilerSlot, NoPreLink, NullBenchmark, PreLink, RecordingBenchmark, Stage,
-    SubCompiler,
+    Benchmark, CompilerSlot, NoPreLink, NullBenchmark, PreLink, RecordingBenchmark, Stage,
+    SubCompiler, mime,
 };
 pub use cache::{Freshness, IncrementalCache};
 pub use config::{CompileConfig, CompileError};
@@ -36,10 +36,10 @@ pub use driver::{Driver, LinkInput};
 pub use generated::PreLinkConfig;
 pub use prelink::DependencyPreLink;
 pub use resolve::{
+    AbcCache, AbcMemberTables, NamespaceManifests, SourceHints, SwcLibpath, SymbolCatalog,
     as_source_hints, component_info, component_qname, discover_missing_sources,
     expand_locale_token, expand_path_element, expand_path_list, is_external_qname,
-    is_wildcard_spec, mime_for_path, package_of_namespace_uri, AbcCache, AbcMemberTables,
-    NamespaceManifests, SourceHints, SwcLibpath, SymbolCatalog,
+    is_wildcard_spec, mime_for_path, package_of_namespace_uri,
 };
 pub use source::{Source, SourceList, SourcePath, SourceResolver};
 pub use unit::{

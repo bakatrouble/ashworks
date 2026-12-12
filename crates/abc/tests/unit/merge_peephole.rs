@@ -3,7 +3,7 @@
 //! that the rules rewrite (`inclocal_i`, `pushbyte`, dropped converts) stay
 //! parseable by the Ruffle AVM2 reader.
 use super::emitter_helpers::{emit_src, ruffle_abc};
-use abc::{merge_abcs, MergeOptions};
+use abc::{MergeOptions, merge_abcs};
 
 fn options(peephole: bool) -> MergeOptions {
     MergeOptions {

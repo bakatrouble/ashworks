@@ -2,6 +2,7 @@
 name = "flex-swc"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 
 [lib]
@@ -9,17 +10,17 @@ name = "flex_swc"
 path = "src/lib.rs"
 
 [dependencies]
-zip = "2"
-crc32fast = "1"
-quick-xml = "0.42"
-sha2 = "0.10"
-swf = "0.5"
-flex-swf = { path = "../flex-swf" }
+zip = { workspace = true }
+crc32fast = { workspace = true }
+quick-xml = { workspace = true }
+sha2 = { workspace = true }
+swf = { workspace = true }
+flex-swf = { workspace = true }
 
 [dev-dependencies]
-zip = { version = "2", features = ["unreserved"] }
-crc32fast = "1"
-swf = "0.5"
+zip = { workspace = true, features = ["unreserved"] }
+crc32fast = { workspace = true }
+swf = { workspace = true }
 
 [[test]]
 name = "unit"

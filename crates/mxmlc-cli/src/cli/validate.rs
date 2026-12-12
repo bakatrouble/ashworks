@@ -75,20 +75,20 @@ fn check_versions(args: &Args, config_texts: &[String]) -> Option<CliError> {
         source: String::new(),
         body: format!("Invalid version specified, '{value}'"),
     };
-    if let Some(v) = &args.swc.compiler_mxml_compatibility_version {
-        if !is_compat_version(v) {
-            return Some(bad(v));
-        }
+    if let Some(v) = &args.swc.compiler_mxml_compatibility_version
+        && !is_compat_version(v)
+    {
+        return Some(bad(v));
     }
-    if let Some(v) = &args.swc.dotted.compiler_minimum_supported_version {
-        if !is_minimum_version(v) {
-            return Some(bad(v));
-        }
+    if let Some(v) = &args.swc.dotted.compiler_minimum_supported_version
+        && !is_minimum_version(v)
+    {
+        return Some(bad(v));
     }
-    if let Some(v) = &args.swc.dotted.compiler_mxml_minimum_supported_version {
-        if !is_minimum_version(v) {
-            return Some(bad(v));
-        }
+    if let Some(v) = &args.swc.dotted.compiler_mxml_minimum_supported_version
+        && !is_minimum_version(v)
+    {
+        return Some(bad(v));
     }
     for text in config_texts {
         for value in find_tag_values(text, "minimum-supported-version") {
@@ -281,10 +281,10 @@ fn tools_locale_available(locale: &str) -> bool {
     if SUPPORTED.contains(&normalized.as_str()) {
         return true;
     }
-    if let Some((language, _)) = normalized.split_once('_') {
-        if SUPPORTED.contains(&language) {
-            return true;
-        }
+    if let Some((language, _)) = normalized.split_once('_')
+        && SUPPORTED.contains(&language)
+    {
+        return true;
     }
     false
 }

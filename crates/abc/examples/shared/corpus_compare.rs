@@ -35,8 +35,8 @@ pub struct CaseOutcome {
 
 use super::byte_compare_dump::{mn_list, ns_list, pool_summary, string_head};
 use super::corpus_stage::{
-    discover_cases, emit_ours, emit_reference, load_chains, parse_sources, reachable_units,
-    read_texts, stage_case, AncestorSource,
+    AncestorSource, discover_cases, emit_ours, emit_reference, load_chains, parse_sources,
+    reachable_units, read_texts, stage_case,
 };
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
@@ -263,14 +263,16 @@ pub fn run_corpus(
     let outcomes: Mutex<Vec<CaseOutcome>> = Mutex::new(Vec::new());
     std::thread::scope(|scope| {
         for _ in 0..JOBS.min(cases.len()) {
-            scope.spawn(|| loop {
-                let next = queue.lock().map_or(None, |mut q| q.pop_front());
-                let Some(i) = next else {
-                    break;
-                };
-                let outcome = run_case(&cases[i], scratch, &chains, merged);
-                if let Ok(mut guard) = outcomes.lock() {
-                    guard.push(outcome);
+            scope.spawn(|| {
+                loop {
+                    let next = queue.lock().map_or(None, |mut q| q.pop_front());
+                    let Some(i) = next else {
+                        break;
+                    };
+                    let outcome = run_case(&cases[i], scratch, &chains, merged);
+                    if let Ok(mut guard) = outcomes.lock() {
+                        guard.push(outcome);
+                    }
                 }
             });
         }

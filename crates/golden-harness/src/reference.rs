@@ -5,9 +5,9 @@ use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
-use crate::corpus::{case_dir, Case};
+use crate::corpus::{Case, case_dir};
 use crate::inflate::swf_uncompressed;
-use crate::normalize::{canonicalize_link_report, normalize, NormRoots};
+use crate::normalize::{NormRoots, canonicalize_link_report, normalize};
 use crate::sha256::sha256_hex;
 use crate::spec::{json_bool, json_int, json_str, json_windows};
 use crate::swf::mask_swf;
@@ -18,11 +18,7 @@ use crate::swf_diff::describe_swf_diff;
 pub fn blessed_mxmlc() -> Option<PathBuf> {
     let flex_home = std::env::var("FLEX_HOME").ok()?;
     let bin = Path::new(&flex_home).join("bin").join("mxmlc");
-    if bin.is_file() {
-        Some(bin)
-    } else {
-        None
-    }
+    if bin.is_file() { Some(bin) } else { None }
 }
 
 /// True when reference-compare tests must run strictly (CI with SDK).
@@ -202,10 +198,10 @@ fn compare_swf(
                         let mut problem = format!(
                             "swf masked-payload sha256 mismatch: blessed {want} live {got_hash}"
                         );
-                        if let Some(blessed_bytes) = blessed_swf {
-                            if let Some(desc) = describe_swf_diff(swf, blessed_bytes) {
-                                let _ = write!(problem, "; swf-inspect: {desc}");
-                            }
+                        if let Some(blessed_bytes) = blessed_swf
+                            && let Some(desc) = describe_swf_diff(swf, blessed_bytes)
+                        {
+                            let _ = write!(problem, "; swf-inspect: {desc}");
                         }
                         problems.push(problem);
                     }

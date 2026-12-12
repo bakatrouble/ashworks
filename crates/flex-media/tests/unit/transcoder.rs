@@ -1,5 +1,5 @@
 //! Unit tests for `flex_media::transcoder` (public API only).
-use flex_media::transcoder::{TranscoderKind, TRANSCODER_ORDER};
+use flex_media::transcoder::{TRANSCODER_ORDER, TranscoderKind};
 #[test]
 fn order_is_fonts_images_mp3_svg_fxg_first() {
     assert_eq!(

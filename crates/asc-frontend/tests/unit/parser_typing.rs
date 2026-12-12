@@ -110,10 +110,12 @@ fn type_expressions_parse() {
         panic!("expected function");
     };
     assert!(f.sig.params[0].ty.as_ref().is_some_and(|t| t.nullable));
-    assert!(f.sig.params[1]
-        .ty
-        .as_ref()
-        .is_some_and(asc_frontend::ast::TypeExpression::is_star));
+    assert!(
+        f.sig.params[1]
+            .ty
+            .as_ref()
+            .is_some_and(asc_frontend::ast::TypeExpression::is_star)
+    );
     let body = f.body.as_ref().unwrap();
     let Stmt::Var(ok) = &body[0] else {
         panic!("expected var");

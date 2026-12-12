@@ -2,12 +2,12 @@
 //! driver slot (public API only).
 
 use flex_compiler_core::{
-    adapters::{
-        bundle_class_name, bundle_package, bundle_short_name, emit_bundle_source, escape_as_string,
-        parse_properties, I18nAdapter,
-    },
     CompilationUnit, CompileConfig, Driver, LinkInput, NullBenchmark, PreLink, Source, SubCompiler,
     SymbolTable,
+    adapters::{
+        I18nAdapter, bundle_class_name, bundle_package, bundle_short_name, emit_bundle_source,
+        escape_as_string, parse_properties,
+    },
 };
 
 #[test]
@@ -91,12 +91,14 @@ fn adapter_compiles_bundle_to_real_abc() {
         .expect("compile");
     assert_eq!(units.len(), 1);
     let unit = &units[0];
-    assert!(unit
-        .definitions
-        .contains(&"en_US$core_properties".to_string()));
-    assert!(unit
-        .definitions
-        .contains(&"ja_JP$core_properties".to_string()));
+    assert!(
+        unit.definitions
+            .contains(&"en_US$core_properties".to_string())
+    );
+    assert!(
+        unit.definitions
+            .contains(&"ja_JP$core_properties".to_string())
+    );
     assert!(unit.resource_bundle_history.contains(&"core".to_string()));
     let code = unit.generated_text.as_ref().expect("generated text");
     assert!(code.contains("en_US$core_properties"), "{code}");
@@ -133,7 +135,9 @@ fn driver_dispatches_properties_to_i18n() {
         .compile(vec![source], &mut symbols, &mut pre_link)
         .expect("compile");
     assert_eq!(units.len(), 1);
-    assert!(units[0]
-        .definitions
-        .contains(&"en_US$msgs_properties".to_string()));
+    assert!(
+        units[0]
+            .definitions
+            .contains(&"en_US$msgs_properties".to_string())
+    );
 }

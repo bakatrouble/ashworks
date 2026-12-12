@@ -348,4 +348,4 @@ fn item_text(elem: &Node) -> String {
 
 mod scan;
 
-use scan::{parse_tree, Child, Node};
+use scan::{Child, Node, parse_tree};

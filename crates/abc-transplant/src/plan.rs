@@ -2,17 +2,17 @@
 //! Transplant plan: which app ABC each replacement merges into.
 //! Lazy per-tag ABC parsing with a cache, routing, parallel rebuilds,
 //! untouched-tag identity check, and output validation.
-use crate::delete::{fresh_classes, script_trait_keys, Valve};
-use crate::doabc::{join_doabc2, parse_abc, split_doabc2, FreshFile, TAG_DO_ABC2};
-use crate::merge::{transplant_replace_batch, MergeReport};
-use flex_swf::raw::{assemble_zlib, RawSwf, TagOut};
+use crate::delete::{Valve, fresh_classes, script_trait_keys};
+use crate::doabc::{FreshFile, TAG_DO_ABC2, join_doabc2, parse_abc, split_doabc2};
+use crate::merge::{MergeReport, transplant_replace_batch};
+use flex_swf::raw::{RawSwf, TagOut, assemble_zlib};
 use rayon::prelude::*;
 use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
 use std::ops::Range;
 use swf::avm2::types::AbcFile;
 
-pub use crate::spec::{parse_replace_spec, Replace};
+pub use crate::spec::{Replace, parse_replace_spec};
 
 #[derive(Debug)]
 pub enum PlanError {

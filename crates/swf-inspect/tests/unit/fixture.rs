@@ -26,7 +26,7 @@ pub fn manual_swf() -> Vec<u8> {
     body.extend_from_slice(&[0x10, 0x88]);
     body.extend_from_slice(&[0x00, 0x18]); // frame_rate 24.0 (Fixed8 LE)
     body.extend_from_slice(&[0x01, 0x00]); // num_frames 1
-                                           // FileAttributes (69), len 4: HAS_METADATA|IS_ACTION_SCRIPT_3 = 0x18
+    // FileAttributes (69), len 4: HAS_METADATA|IS_ACTION_SCRIPT_3 = 0x18
     body.extend_from_slice(&[0x44, 0x11, 0x18, 0x00, 0x00, 0x00]);
     // SetBackgroundColor (9), len 3: white
     body.extend_from_slice(&[0x43, 0x02, 0xFF, 0xFF, 0xFF]);
@@ -229,7 +229,7 @@ pub fn rich_abc(body0_code: &[u8]) -> Vec<u8> {
     w.write_u30(1); // scripts
     w.write_u30(0); // script init = method 0
     w.write_u30(0); // script traits
-                    // Bodies.
+    // Bodies.
     w.write_u30(2);
     write_body(&mut w, 1, 2, 3, body0_code, true);
     write_body(&mut w, 2, 1, 1, &[0x47], false);

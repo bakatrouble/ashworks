@@ -25,7 +25,9 @@ pub fn undefined_method_plain(name: &str) -> String {
 /// with a known static type.
 #[must_use]
 pub fn undefined_method_through(name: &str, static_type: &str) -> String {
-    format!("Call to a possibly undefined method {name} through a reference with static type {static_type}.")
+    format!(
+        "Call to a possibly undefined method {name} through a reference with static type {static_type}."
+    )
 }
 
 /// Known member names of one static type (methods + fields — a `var f :

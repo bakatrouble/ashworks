@@ -12,8 +12,8 @@ use std::env;
 use std::fs;
 use std::path::PathBuf;
 
-use flex_mxml::parse;
 use flex_mxml::ParseError;
+use flex_mxml::parse;
 
 fn fixture_dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))

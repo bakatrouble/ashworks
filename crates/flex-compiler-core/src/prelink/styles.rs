@@ -1,9 +1,9 @@
 //! `_<Class>_Styles` body from the linked SWCs' `defaults.css` (StyleDef
 //! port) for the prelink batch.
 
-use super::reach;
 use super::DependencyPreLink;
-use crate::{generated, CompilationUnit};
+use super::reach;
+use crate::{CompilationUnit, generated};
 
 impl DependencyPreLink {
     /// `_<Class>_Styles` body from the linked SWCs' `defaults.css`, reachable

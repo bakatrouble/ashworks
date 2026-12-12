@@ -227,26 +227,26 @@ pub fn apply_version_backfills(catalog: &mut SwcCatalog) {
 }
 
 fn push_digest(catalog: &mut SwcCatalog, current_library: Option<&str>, digest: Digest) {
-    if let Some(path) = current_library {
-        if let Some(lib) = catalog.libraries.get_mut(path) {
-            lib.digests.push(digest);
-        }
+    if let Some(path) = current_library
+        && let Some(lib) = catalog.libraries.get_mut(path)
+    {
+        lib.digests.push(digest);
     }
 }
 
 fn push_metadata(catalog: &mut SwcCatalog, current_library: Option<&str>, name: String) {
-    if let Some(path) = current_library {
-        if let Some(lib) = catalog.libraries.get_mut(path) {
-            lib.metadata.push(name);
-        }
+    if let Some(path) = current_library
+        && let Some(lib) = catalog.libraries.get_mut(path)
+    {
+        lib.metadata.push(name);
     }
 }
 
 fn push_ext(catalog: &mut SwcCatalog, current_library: Option<&str>, text: &str) {
-    if let Some(path) = current_library {
-        if let Some(lib) = catalog.libraries.get_mut(path) {
-            lib.externs.push(text.to_string());
-        }
+    if let Some(path) = current_library
+        && let Some(lib) = catalog.libraries.get_mut(path)
+    {
+        lib.externs.push(text.to_string());
     }
 }
 

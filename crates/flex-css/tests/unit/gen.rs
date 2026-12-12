@@ -1,7 +1,6 @@
-use flex_css::gen::{
-    build_style_defs, collect_embeds, collect_imports, create_type_name, dehyphenize,
-    emit_font_face_rules, emit_style_def_class, emit_style_library, emit_style_module,
-    CodegenOptions,
+use flex_css::r#gen::{
+    CodegenOptions, build_style_defs, collect_embeds, collect_imports, create_type_name,
+    dehyphenize, emit_font_face_rules, emit_style_def_class, emit_style_library, emit_style_module,
 };
 use flex_css::parse_stylesheet;
 
@@ -100,26 +99,32 @@ fn style_module_advanced_shape() {
     );
     assert!(sheet.warnings.is_empty(), "{:?}", sheet.warnings);
     let out = emit_style_module(&sheet, &advanced_opts());
-    assert!(out
-        .code
-        .contains("public class TestModule extends ModuleBase implements IStyleModule"));
-    assert!(out
-        .code
-        .contains("selector = new CSSSelector(\"Button\", conditions, selector);"));
-    assert!(out
-        .code
-        .contains("condition = new CSSCondition(\"class\", \"bold\");"));
+    assert!(
+        out.code
+            .contains("public class TestModule extends ModuleBase implements IStyleModule")
+    );
+    assert!(
+        out.code
+            .contains("selector = new CSSSelector(\"Button\", conditions, selector);")
+    );
+    assert!(
+        out.code
+            .contains("condition = new CSSCondition(\"class\", \"bold\");")
+    );
     assert!(out.code.contains("// Button.bold"));
     assert!(out.code.contains("selectorString = \"Button.bold\";"));
-    assert!(out
-        .code
-        .contains("if (styleManager.acceptMediaList(\"(os-platform: \\\"WIN\\\")\"))"));
-    assert!(out
-        .code
-        .contains("style.mx_internal::setLocalStyle('color', 0xff0000);"));
-    assert!(out
-        .code
-        .contains("private function unloadStyleDeclarations():void"));
+    assert!(
+        out.code
+            .contains("if (styleManager.acceptMediaList(\"(os-platform: \\\"WIN\\\")\"))")
+    );
+    assert!(
+        out.code
+            .contains("style.mx_internal::setLocalStyle('color', 0xff0000);")
+    );
+    assert!(
+        out.code
+            .contains("private function unloadStyleDeclarations():void")
+    );
     // setLocalStyle lines carry css line mappings.
     assert!(!out.mappings.is_empty());
     assert!(out.mappings.iter().all(|mapping| mapping.css_line > 0));
@@ -147,12 +152,14 @@ fn legacy_type_class_split() {
     let sheet = parse_stylesheet("Button.bold { color: red; }\nButton { color: blue; }");
     let defs = build_style_defs(&sheet, false);
     // `Button.bold` files under class subject "bold" (type dropped).
-    assert!(defs
-        .iter()
-        .any(|def| def.subject == "bold" && !def.is_type_selector));
-    assert!(defs
-        .iter()
-        .any(|def| def.subject == "Button" && def.is_type_selector));
+    assert!(
+        defs.iter()
+            .any(|def| def.subject == "bold" && !def.is_type_selector)
+    );
+    assert!(
+        defs.iter()
+            .any(|def| def.subject == "Button" && def.is_type_selector)
+    );
 }
 
 #[test]
@@ -183,9 +190,11 @@ fn imports_and_embeds() {
     let module = emit_style_module(&sheet, &advanced_opts());
     assert!(module.code.contains("import spark.skins.ButtonSkin;"));
     assert!(module.code.contains("[Embed(source='a.swf')]"));
-    assert!(module
-        .code
-        .contains("private static var _embed_css_0:Class;"));
+    assert!(
+        module
+            .code
+            .contains("private static var _embed_css_0:Class;")
+    );
 }
 
 #[test]
@@ -205,9 +214,10 @@ fn style_def_class_advanced_shape() {
     assert!(out.code.contains("public class ButtonStyle"));
     assert!(out.code.contains("style.defaultFactory = function():void"));
     assert!(out.code.contains("this.color = 0xff0000;"));
-    assert!(out
-        .code
-        .contains("mergedStyle = styleManager.getMergedStyleDeclaration(\"Button\");"));
+    assert!(
+        out.code
+            .contains("mergedStyle = styleManager.getMergedStyleDeclaration(\"Button\");")
+    );
     assert!(out.code.contains(
         "ObjectUtil.compare(new style.defaultFactory(), new mergedStyle.defaultFactory())"
     ));
@@ -219,12 +229,14 @@ fn style_def_class_advanced_shape() {
 fn style_def_class_legacy_shape() {
     let sheet = parse_stylesheet("Button { color: red; }");
     let out = emit_style_def_class("ButtonStyle", &sheet, &legacy_opts());
-    assert!(out
-        .code
-        .contains("mergedStyle = styleManager.getStyleDeclaration(\"Button\");"));
-    assert!(out
-        .code
-        .contains("if (mergedStyle == null || !mergedStyle.mx_internal::equals(style))"));
+    assert!(
+        out.code
+            .contains("mergedStyle = styleManager.getStyleDeclaration(\"Button\");")
+    );
+    assert!(
+        out.code
+            .contains("if (mergedStyle == null || !mergedStyle.mx_internal::equals(style))")
+    );
     assert!(!out.code.contains("CSSCondition"));
 }
 
@@ -236,9 +248,10 @@ fn allow_dup_variant() {
         ..advanced_opts()
     };
     let out = emit_style_def_class("ButtonStyle", &sheet, &opts);
-    assert!(out
-        .code
-        .contains("style = styleManager.getStyleDeclaration(\"Button\");"));
+    assert!(
+        out.code
+            .contains("style = styleManager.getStyleDeclaration(\"Button\");")
+    );
     assert!(!out.code.contains("ObjectUtil"));
 }
 
@@ -254,15 +267,18 @@ fn font_face_rules_shape() {
     assert!(sheet.warnings.is_empty(), "{:?}", sheet.warnings);
     let out = emit_font_face_rules(&sheet);
     assert!(out.code.contains("public class _FontFaceRules"));
-    assert!(out
-        .code
-        .contains("private static var _embed__font_TestFont_bold_normal:Class;"));
-    assert!(out
-        .code
-        .contains("[Embed(fontFamily='TestFont', source='fonts/a.ttf')]"));
-    assert!(out
-        .code
-        .contains("public static function init(fbs:IFlexModuleFactory):void"));
+    assert!(
+        out.code
+            .contains("private static var _embed__font_TestFont_bold_normal:Class;")
+    );
+    assert!(
+        out.code
+            .contains("[Embed(fontFamily='TestFont', source='fonts/a.ttf')]")
+    );
+    assert!(
+        out.code
+            .contains("public static function init(fbs:IFlexModuleFactory):void")
+    );
 }
 
 #[test]

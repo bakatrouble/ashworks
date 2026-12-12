@@ -60,10 +60,14 @@ pub(crate) fn dispatcher_body(name: &str, is_static: bool) -> String {
         "_bindingEventDispatcher"
     };
     match name {
-        "addEventListener" => format!("return {target}.addEventListener(type, listener, useCapture, priority, useWeakReference);"),
+        "addEventListener" => format!(
+            "return {target}.addEventListener(type, listener, useCapture, priority, useWeakReference);"
+        ),
         "dispatchEvent" => format!("return {target}.dispatchEvent(event);"),
         "hasEventListener" => format!("return {target}.hasEventListener(type);"),
-        "removeEventListener" => format!("return {target}.removeEventListener(type, listener, useCapture);"),
+        "removeEventListener" => {
+            format!("return {target}.removeEventListener(type, listener, useCapture);")
+        }
         "willTrigger" => format!("return {target}.willTrigger(type);"),
         _ => format!("return {target}.{name}();"),
     }

@@ -12,10 +12,10 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 use flex_mxml::dom::Node;
-use flex_mxml::gen::{resolve_tag_class, ComponentInfo, ComponentModel};
+use flex_mxml::r#gen::{ComponentInfo, ComponentModel, resolve_tag_class};
 
 use super::sanitize_ident;
-use crate::resolve::{component_info, AbcCache, AbcMemberTables};
+use crate::resolve::{AbcCache, AbcMemberTables, component_info};
 use crate::{Source, SourcePath, SymbolTable};
 
 /// Driver-side [`ComponentModel`]: parse1-built class views plus the
@@ -64,9 +64,9 @@ pub fn collect_component_model(
     doc: &flex_mxml::dom::Document,
     symbols: &SymbolTable,
     source_path: Option<SourcePath>,
-) -> Vec<flex_mxml::gen::ValidationError> {
+) -> Vec<flex_mxml::r#gen::ValidationError> {
     let check = source_path.map(|path| {
-        flex_mxml::gen::PackageClassCheck::new(move |qname: &str| path.find_file(qname).is_some())
+        flex_mxml::r#gen::PackageClassCheck::new(move |qname: &str| path.find_file(qname).is_some())
     });
     let cache = AbcCache::new();
     let tables = AbcMemberTables::new(symbols, &cache);
@@ -82,7 +82,7 @@ pub fn collect_component_model(
             // reference's per-use-site error (the root keeps the
             // base-class rejection downstream).
             if !is_root {
-                unresolved.push(flex_mxml::gen::ValidationError {
+                unresolved.push(flex_mxml::r#gen::ValidationError {
                     line: tag.line,
                     message: format!(
                         "Could not resolve <{}> to a component implementation.",
@@ -115,7 +115,7 @@ pub fn collect_component_model(
             })
             && !is_root
         {
-            unresolved.push(flex_mxml::gen::ValidationError {
+            unresolved.push(flex_mxml::r#gen::ValidationError {
                 line: tag.line,
                 message: format!(
                     "Could not resolve <{}> to a component implementation.",
@@ -166,9 +166,9 @@ fn halo_primitive_errors(
     doc: &flex_mxml::dom::Document,
     tables: &AbcMemberTables,
     cache: &AbcCache,
-    check: Option<&flex_mxml::gen::PackageClassCheck>,
+    check: Option<&flex_mxml::r#gen::PackageClassCheck>,
     views: &HashMap<String, ComponentInfo>,
-) -> Vec<flex_mxml::gen::ValidationError> {
+) -> Vec<flex_mxml::r#gen::ValidationError> {
     let info_of = |tag: &flex_mxml::dom::Tag| -> Option<(String, ComponentInfo)> {
         let class = resolve_tag_class(tag, check)?;
         if class == "Object" || class == "Array" {
@@ -188,40 +188,39 @@ fn halo_primitive_errors(
 fn walk_halo(
     node: &Node,
     info_of: &dyn Fn(&flex_mxml::dom::Tag) -> Option<(String, ComponentInfo)>,
-    out: &mut Vec<flex_mxml::gen::ValidationError>,
+    out: &mut Vec<flex_mxml::r#gen::ValidationError>,
 ) {
-    if let Node::Application { tag, children, .. } | Node::Component { tag, children, .. } = node {
-        if !tag.local.starts_with(|c: char| c.is_ascii_lowercase()) {
-            if let Some((parent_class, parent_info)) = info_of(tag) {
-                let navigator = parent_class.rsplit('.').next().is_some_and(|local| {
-                    matches!(local, "Accordion" | "TabNavigator" | "ViewStack")
-                });
-                if parent_info.default_property.is_none() && !navigator {
-                    for child in children {
-                        let child_tag = match child {
-                            Node::Application { tag, .. }
-                            | Node::Component { tag, .. }
-                            | Node::Anonymous { tag, .. }
-                                if !tag.local.starts_with(|c: char| c.is_ascii_lowercase()) =>
-                            {
-                                tag
-                            }
-                            _ => continue,
-                        };
-                        if let Some((_, child_info)) = info_of(child_tag) {
-                            if child_info.ancestors.contains("spark.core.IGraphicElement")
-                                && !child_info.ancestors.contains("mx.core.IUIComponent")
-                            {
-                                out.push(flex_mxml::gen::ValidationError {
+    if let Node::Application { tag, children, .. } | Node::Component { tag, children, .. } = node
+        && !tag.local.starts_with(|c: char| c.is_ascii_lowercase())
+        && let Some((parent_class, parent_info)) = info_of(tag)
+    {
+        let navigator = parent_class
+            .rsplit('.')
+            .next()
+            .is_some_and(|local| matches!(local, "Accordion" | "TabNavigator" | "ViewStack"));
+        if parent_info.default_property.is_none() && !navigator {
+            for child in children {
+                let child_tag = match child {
+                    Node::Application { tag, .. }
+                    | Node::Component { tag, .. }
+                    | Node::Anonymous { tag, .. }
+                        if !tag.local.starts_with(|c: char| c.is_ascii_lowercase()) =>
+                    {
+                        tag
+                    }
+                    _ => continue,
+                };
+                if let Some((_, child_info)) = info_of(child_tag)
+                    && child_info.ancestors.contains("spark.core.IGraphicElement")
+                    && !child_info.ancestors.contains("mx.core.IUIComponent")
+                {
+                    out.push(flex_mxml::r#gen::ValidationError {
                                     line: child_tag.line,
                                     message: format!(
                                         "'{}' is a graphic primitive that should be wrapped in a Group in order to be added to '{}'.",
                                         child_tag.local, tag.local
                                     ),
                                 });
-                            }
-                        }
-                    }
                 }
             }
         }
@@ -296,7 +295,7 @@ fn component_tags(doc: &flex_mxml::dom::Document) -> Vec<(flex_mxml::dom::Tag, b
 pub fn render_validation_errors(
     source: &Source,
     text: &str,
-    errors: &[flex_mxml::gen::ValidationError],
+    errors: &[flex_mxml::r#gen::ValidationError],
 ) -> crate::CompileError {
     let path = super::embed::display_path(source);
     let lines: Vec<&str> = text.lines().collect();

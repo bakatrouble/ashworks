@@ -161,13 +161,13 @@ impl Resolver {
         let mut getters: HashMap<&str, &FunctionDef> = HashMap::new();
         let mut setters: HashMap<&str, &FunctionDef> = HashMap::new();
         for member in members {
-            if let Stmt::Function(f) = member {
-                if let Some(name) = &f.name {
-                    if f.is_getter {
-                        getters.insert(name.as_str(), f);
-                    } else if f.is_setter {
-                        setters.insert(name.as_str(), f);
-                    }
+            if let Stmt::Function(f) = member
+                && let Some(name) = &f.name
+            {
+                if f.is_getter {
+                    getters.insert(name.as_str(), f);
+                } else if f.is_setter {
+                    setters.insert(name.as_str(), f);
                 }
             }
         }
@@ -290,10 +290,7 @@ impl Resolver {
             // resolver cannot tell those apart without driver-provided
             // type tables, so the warning stands (driver scope).
             UseKind::Type => (format!("unresolved type `{name}`"), Severity::Warning),
-            UseKind::Qualifier => (
-                format!("unresolved qualifier `{name}`"),
-                Severity::Warning,
-            ),
+            UseKind::Qualifier => (format!("unresolved qualifier `{name}`"), Severity::Warning),
             UseKind::UseDirective => (
                 "Namespace was not found or is not a compile-time constant.".to_string(),
                 Severity::Error,

@@ -2,7 +2,7 @@
 
 use swf_inspect::cli::run;
 
-use crate::fixture::{manual_swf, rich_swf, temp_path, Variant};
+use crate::fixture::{Variant, manual_swf, rich_swf, temp_path};
 
 fn run_cli(args: &[&str]) -> (u8, String, String) {
     let owned: Vec<String> = args.iter().map(|a| (*a).to_owned()).collect();

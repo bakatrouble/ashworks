@@ -6,7 +6,7 @@
 //!   framework theme defaults (single default `@namespace` each).
 //! - `samples/themes/spark_*/spark_*.css` (5 files): minimal theme skins.
 
-use flex_css::{group_by_subject, parse_stylesheet, Rule};
+use flex_css::{Rule, group_by_subject, parse_stylesheet};
 
 const BASIC_TESTS: &str =
     include_str!("../../../apache-flex-sdk-4.16.1-src/frameworks/tests/basicTests/BasicTests.css");

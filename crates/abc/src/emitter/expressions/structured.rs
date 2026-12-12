@@ -1,8 +1,8 @@
 //! Structured expression values: XML/object literals, vectors,
 //! nested functions and identifier loads.
 
-use super::super::frame::Frame;
 use super::super::Result;
+use super::super::frame::Frame;
 use crate::op::{
     OP_ADD, OP_APPLYTYPE, OP_CONSTRUCT, OP_ESC_XELEM, OP_FINDPROPSTRICT, OP_GETPROPERTY,
     OP_NEWARRAY, OP_NEWFUNCTION, OP_PUSHSTRING, OP_PUSHUNDEFINED,

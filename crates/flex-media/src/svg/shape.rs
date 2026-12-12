@@ -4,8 +4,8 @@
 )]
 use super::api::SVG_FLATTEN_TOLERANCE_PX;
 use super::emit::{
-    emit_group, flatten_cubic_px, swf_color, swf_gradient, usvg_to_swf_matrix, EmitCx,
-    SvgPlacement, SvgRaster, SvgSwfSprite,
+    EmitCx, SvgPlacement, SvgRaster, SvgSwfSprite, emit_group, flatten_cubic_px, swf_color,
+    swf_gradient, usvg_to_swf_matrix,
 };
 use usvg::{Node, Paint};
 

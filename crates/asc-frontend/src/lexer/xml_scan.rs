@@ -122,13 +122,12 @@ pub(crate) fn scan_xml_content(
             } else {
                 let name = scan_xml_name(src, &mut pos)
                     .map_err(|_| "expected tag name in XML close tag".to_string())?;
-                if let Some(exp) = expected {
-                    if name != exp {
-                        return Err(
-                            "Syntax error: XML does not have matching begin and end tags."
-                                .to_string(),
-                        );
-                    }
+                if let Some(exp) = expected
+                    && name != exp
+                {
+                    return Err(
+                        "Syntax error: XML does not have matching begin and end tags.".to_string(),
+                    );
                 }
                 text.push_str("</");
                 text.push_str(&name);

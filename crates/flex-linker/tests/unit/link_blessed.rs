@@ -1,10 +1,10 @@
 //! Blessed asset-block parity tests.
 use crate::link_common::{
-    assert_exports_match_blessed, assert_movie_matches_blessed, blessed_swf, fixture_bytes,
-    framework_shader_assets, harness_config, pbj_asset, swf_symbol_asset, tag_sizes,
-    SHADER_PBJ_DIR, WIPE_PBJ_DIR,
+    SHADER_PBJ_DIR, WIPE_PBJ_DIR, assert_exports_match_blessed, assert_movie_matches_blessed,
+    blessed_swf, fixture_bytes, framework_shader_assets, harness_config, pbj_asset,
+    swf_symbol_asset, tag_sizes,
 };
-use flex_linker::link::{link_flex_movie, FlexBootstrap};
+use flex_linker::link::{FlexBootstrap, link_flex_movie};
 use flex_media::class_embed_css_name;
 use std::collections::HashSet;
 

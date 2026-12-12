@@ -10,8 +10,8 @@
     reason = "integration test: fail loudly on bugs"
 )]
 
-use abc_transplant::doabc::{join_doabc2, TAG_DO_ABC2};
-use flex_swf::raw::{assemble_zlib, HeaderForm, TagOut};
+use abc_transplant::doabc::{TAG_DO_ABC2, join_doabc2};
+use flex_swf::raw::{HeaderForm, TagOut, assemble_zlib};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use swf::avm2::types::{

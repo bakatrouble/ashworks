@@ -1,6 +1,6 @@
 //! `flex_config` layering tests (moved from `src/lib.rs`, public API only).
 
-use flex_config::{stub, CliOverrides, ConfigError, FlexConfig, Source, TokenContext};
+use flex_config::{CliOverrides, ConfigError, FlexConfig, Source, TokenContext, stub};
 
 fn tokens() -> TokenContext {
     TokenContext::new("/sdk/frameworks", "flex")

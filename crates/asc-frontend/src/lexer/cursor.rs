@@ -1,11 +1,11 @@
 //! Single-pass scanner state (mirrors `Scanner` instance fields).
 
-use super::regex::{classify, scan_regex, PrevClass};
+use super::regex::{PrevClass, classify, scan_regex};
 use super::token::{
-    is_ident_part, is_ident_start, keyword, lex_error, push_token, sat_u32, LexError, Span, Token,
-    TokenKind,
+    LexError, Span, Token, TokenKind, is_ident_part, is_ident_start, keyword, lex_error,
+    push_token, sat_u32,
 };
-use super::xml::{scan_xml, XmlProbe};
+use super::xml::{XmlProbe, scan_xml};
 
 /// Byte cursor plus line/column state threaded through the scan helpers.
 pub(crate) struct Cursor<'a> {

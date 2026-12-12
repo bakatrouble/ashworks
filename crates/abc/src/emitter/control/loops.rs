@@ -1,9 +1,9 @@
 //! `while`/`do-while`/`for` loops with the reference `LoopBegin`
 //! jump/label/test shapes.
 
-use super::super::frame::{Frame, Label};
 use super::super::Result;
-use crate::emitter::cond::{classify, Polarity};
+use super::super::frame::{Frame, Label};
+use crate::emitter::cond::{Polarity, classify};
 use crate::op::{OP_IFTRUE, OP_PUSHTRUE};
 use asc_frontend::ast as A;
 

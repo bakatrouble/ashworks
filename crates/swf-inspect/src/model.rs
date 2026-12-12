@@ -13,7 +13,7 @@ use std::path::Path;
 
 use swf::Tag;
 
-use crate::abc_summary::{parse_abc, AbcSummary};
+use crate::abc_summary::{AbcSummary, parse_abc};
 use crate::detail::{canonical_payload, code_name, tag_detail};
 use crate::error::Error;
 

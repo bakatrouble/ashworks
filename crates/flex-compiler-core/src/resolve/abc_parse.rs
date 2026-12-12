@@ -62,10 +62,10 @@ pub(crate) fn multiname_qname(pool: &Pool, index: Name) -> Option<String> {
                 .get(namespace_set.0.checked_sub(1)? as usize)?;
             let name = pool_str(pool, *name)?;
             for namespace in set {
-                if let Some(package) = namespace_package(pool, namespace.0) {
-                    if !package.is_empty() {
-                        return Some(format!("{package}.{name}"));
-                    }
+                if let Some(package) = namespace_package(pool, namespace.0)
+                    && !package.is_empty()
+                {
+                    return Some(format!("{package}.{name}"));
                 }
             }
             None
@@ -287,28 +287,27 @@ fn harvest_class_meta(
                 }
             }
             "Style" => {
-                if let Some(style) = item("name") {
-                    if !meta.styles.iter().any(|(known, _)| *known == style) {
-                        meta.styles.push((style, item("type")));
-                    }
+                if let Some(style) = item("name")
+                    && !meta.styles.iter().any(|(known, _)| *known == style)
+                {
+                    meta.styles.push((style, item("type")));
                 }
             }
             "Exclude" => {
-                if let (Some(excluded), Some(kind)) = (item("name"), item("kind")) {
-                    if !meta
+                if let (Some(excluded), Some(kind)) = (item("name"), item("kind"))
+                    && !meta
                         .excludes
                         .iter()
                         .any(|(n, k)| n == &excluded && k == &kind)
-                    {
-                        meta.excludes.push((excluded, kind));
-                    }
+                {
+                    meta.excludes.push((excluded, kind));
                 }
             }
             "Effect" => {
-                if let Some(effect) = item("name") {
-                    if !meta.effects.contains(&effect) {
-                        meta.effects.push(effect);
-                    }
+                if let Some(effect) = item("name")
+                    && !meta.effects.contains(&effect)
+                {
+                    meta.effects.push(effect);
                 }
             }
             _ => {}

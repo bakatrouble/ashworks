@@ -5,7 +5,7 @@
 //! a parse→assemble round trip, tag reading streams borrowed bytes,
 //! and `split_doabc2`/`join_doabc2` round-trip flags/name/ABC.
 use abc_transplant::doabc::{join_doabc2, split_doabc2};
-use flex_swf::raw::{assemble, HeaderForm, RawSwf, TagOut, TagReader};
+use flex_swf::raw::{HeaderForm, RawSwf, TagOut, TagReader, assemble};
 use flex_swf::roundtrip::test_header;
 use swf::Compression;
 

@@ -89,12 +89,16 @@ fn cross_file_import_resolves() {
         "errors: {:?}",
         resolution.errors().collect::<Vec<_>>()
     );
-    assert!(resolution.packages["com.adobe.test"]
-        .classes
-        .contains_key("Assert"));
-    assert!(resolution.packages["com.adobe.test"]
-        .classes
-        .contains_key("Utils"));
+    assert!(
+        resolution.packages["com.adobe.test"]
+            .classes
+            .contains_key("Assert")
+    );
+    assert!(
+        resolution.packages["com.adobe.test"]
+            .classes
+            .contains_key("Utils")
+    );
 }
 
 #[test]
@@ -340,10 +344,10 @@ fn bare_member_read_uses_class_chain() {
         fn resolve_class(&self, package_hint: Option<&str>, short: &str) -> Option<ClassView> {
             // Same contract as the production tables: hint-qualified
             // first, then the bare short name.
-            if let Some(package) = package_hint.filter(|package| !package.is_empty()) {
-                if let Some(view) = self.class_view(&format!("{package}.{short}")) {
-                    return Some(view);
-                }
+            if let Some(package) = package_hint.filter(|package| !package.is_empty())
+                && let Some(view) = self.class_view(&format!("{package}.{short}"))
+            {
+                return Some(view);
             }
             self.class_view(short)
         }

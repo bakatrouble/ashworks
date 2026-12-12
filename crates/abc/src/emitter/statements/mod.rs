@@ -6,8 +6,8 @@
 mod decls;
 mod jumps;
 
-use super::frame::Frame;
 use super::Result;
+use super::frame::Frame;
 use crate::op::{
     OP_COERCE, OP_COERCE_A, OP_COERCE_S, OP_CONVERT_B, OP_CONVERT_D, OP_CONVERT_I, OP_CONVERT_U,
     OP_POP,
@@ -26,13 +26,13 @@ impl super::Emitter<'_> {
         // Void `++`/`--` (pre or post): no old-value juggling, no temps —
         // the incremented value stores straight back (the reference only
         // dups/temps when the value is used).
-        if let A::ExprKind::Unary { op, operand } = &e.kind {
-            if matches!(
+        if let A::ExprKind::Unary { op, operand } = &e.kind
+            && matches!(
                 op,
                 A::UnOp::PreInc | A::UnOp::PreDec | A::UnOp::PostInc | A::UnOp::PostDec
-            ) {
-                return self.gen_void_incr(fr, *op, operand);
-            }
+            )
+        {
+            return self.gen_void_incr(fr, *op, operand);
         }
         if let A::ExprKind::Assign { op, target, value } = &e.kind {
             self.gen_assign_stmt(fr, *op, target, value)

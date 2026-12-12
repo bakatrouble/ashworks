@@ -310,9 +310,10 @@ fn keep_generated_writes_save_generated_names() {
     );
     // Loader sources pass through saveGenerated (.as → -generated.as);
     // styles keep their link names.
-    assert!(dir
-        .join("_HelloWorld_mx_managers_SystemManager-generated.as")
-        .is_file());
+    assert!(
+        dir.join("_HelloWorld_mx_managers_SystemManager-generated.as")
+            .is_file()
+    );
     assert!(dir.join("_HelloWorld_FlexInit-generated.as").is_file());
     assert!(dir.join("_HelloWorld_Styles.as").is_file());
     std::fs::remove_dir_all(&dir).ok();

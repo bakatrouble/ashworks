@@ -14,7 +14,7 @@ mod scrape;
 
 use std::path::{Path, PathBuf};
 
-use flex_media::{check_embed, EmbedDiag};
+use flex_media::{EmbedDiag, check_embed};
 
 use super::report;
 use crate::{CompileError, Source};

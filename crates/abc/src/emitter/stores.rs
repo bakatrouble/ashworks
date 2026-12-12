@@ -1,7 +1,7 @@
 //! Store shapes: object-first and scope stores for names, members and qualified targets.
 
 use super::frame::{Frame, FrameKind};
-use super::{err, Result, StoreShape};
+use super::{Result, StoreShape, err};
 use crate::constant_pool::Multiname;
 use crate::op::{
     OP_DUP, OP_FINDPROPERTY, OP_FINDPROPSTRICT, OP_GETPROPERTY, OP_INITPROPERTY, OP_SETPROPERTY,

@@ -7,9 +7,9 @@
 //! reviewing `cargo run -p flex-css --example dump_gen` output into
 //! `/tmp/opencode/cssgen` and copying the reviewed files over.
 
-use flex_css::gen::{
-    emit_font_face_rules, emit_style_def_class, emit_style_library, emit_style_module,
-    CodegenOptions,
+use flex_css::r#gen::{
+    CodegenOptions, emit_font_face_rules, emit_style_def_class, emit_style_library,
+    emit_style_module,
 };
 use flex_css::parse_stylesheet;
 
@@ -61,21 +61,27 @@ fn spark_defaults_advanced_module() {
         "mappings need source lines"
     );
     // Spot-check the structure the snapshot pins in full.
-    assert!(out
-        .code
-        .contains("public class GeneratedStyleModule extends ModuleBase implements IStyleModule"));
-    assert!(out
-        .code
-        .contains("condition = new CSSCondition(\"class\", \"emphasized\");"));
-    assert!(out
-        .code
-        .contains("'skinClass', spark.skins.spark.ButtonSkin)"));
-    assert!(out
-        .code
-        .contains("[Embed(source='Assets.swf', symbol='cursorStretch')]"));
-    assert!(out
-        .code
-        .contains("private function unloadStyleDeclarations():void"));
+    assert!(
+        out.code.contains(
+            "public class GeneratedStyleModule extends ModuleBase implements IStyleModule"
+        )
+    );
+    assert!(
+        out.code
+            .contains("condition = new CSSCondition(\"class\", \"emphasized\");")
+    );
+    assert!(
+        out.code
+            .contains("'skinClass', spark.skins.spark.ButtonSkin)")
+    );
+    assert!(
+        out.code
+            .contains("[Embed(source='Assets.swf', symbol='cursorStretch')]")
+    );
+    assert!(
+        out.code
+            .contains("private function unloadStyleDeclarations():void")
+    );
     check("spark-defaults.adv.module.expected.as", &out.code);
 }
 
@@ -85,9 +91,10 @@ fn mx_defaults_advanced_module() {
     assert!(sheet.warnings.is_empty(), "{:?}", sheet.warnings);
     let out = emit_style_module(&sheet, &opts(true));
     assert!(out.code.contains("import mx.skins.spark.BorderSkin;"));
-    assert!(out
-        .code
-        .contains("[Embed(source='assets/CalendarIcon.png')]"));
+    assert!(
+        out.code
+            .contains("[Embed(source='assets/CalendarIcon.png')]")
+    );
     check("mx-defaults.adv.module.expected.as", &out.code);
 }
 
@@ -97,9 +104,11 @@ fn cobalt_theme_modules_both_paths() {
     assert!(sheet.warnings.is_empty(), "{:?}", sheet.warnings);
     let advanced = emit_style_module(&sheet, &opts(true));
     assert!(advanced.code.contains("selectorString = \"global\";"));
-    assert!(advanced
-        .code
-        .contains("style.mx_internal::setLocalStyle('chromeColor', 0x294867);"));
+    assert!(
+        advanced
+            .code
+            .contains("style.mx_internal::setLocalStyle('chromeColor', 0x294867);")
+    );
     assert!(!advanced.code.contains("if (styleManager.acceptMediaList"));
     check("cobalt.adv.module.expected.as", &advanced.code);
 
@@ -152,7 +161,9 @@ fn font_face_rules_snapshot() {
 
     // The same sheet's module carries the font embed plus Font.registerFont.
     let module = emit_style_module(&sheet, &opts(true));
-    assert!(module
-        .code
-        .contains("Font.registerFont(_embed__font_TestFont_bold_italic);"));
+    assert!(
+        module
+            .code
+            .contains("Font.registerFont(_embed__font_TestFont_bold_italic);")
+    );
 }

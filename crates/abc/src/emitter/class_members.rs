@@ -1,7 +1,7 @@
 //! Class member helpers: own/inherited resolution, member methods and explicit iinits.
 
 use super::functions::qualify_debug;
-use super::{split_dotted, MemberDecl, Result, TRAIT_GETTER, TRAIT_METHOD, TRAIT_SETTER};
+use super::{MemberDecl, Result, TRAIT_GETTER, TRAIT_METHOD, TRAIT_SETTER, split_dotted};
 use crate::constant_pool::C_PACKAGE_INTERNAL_NS;
 use asc_frontend::ast as A;
 
@@ -49,13 +49,12 @@ impl super::Emitter<'_> {
     pub(super) fn chain_member(&self, name: &str) -> Option<(String, MemberDecl)> {
         let cur = self.cur_class.as_ref()?;
         for dotted in cur.chain.iter().rev() {
-            if let Some(members) = self.same_file_members.get(dotted) {
-                if let Some(m) = members
+            if let Some(members) = self.same_file_members.get(dotted)
+                && let Some(m) = members
                     .iter()
                     .find(|m| m.name == name && !m.attrs.iter().any(|a| a == "private"))
-                {
-                    return Some((dotted.clone(), m.clone()));
-                }
+            {
+                return Some((dotted.clone(), m.clone()));
             }
         }
         None

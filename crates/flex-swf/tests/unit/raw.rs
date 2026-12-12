@@ -3,7 +3,7 @@
 
 use std::path::PathBuf;
 
-use flex_swf::raw::{assemble, header_of, HeaderForm, RawSwf, TagOut, TagReader};
+use flex_swf::raw::{HeaderForm, RawSwf, TagOut, TagReader, assemble, header_of};
 use flex_swf::roundtrip::test_header;
 use swf::Compression;
 

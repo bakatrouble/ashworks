@@ -19,7 +19,7 @@ use std::collections::HashSet;
 use std::fmt;
 
 use crate::dom::{Attribute, Document, Tag};
-use scan::{tokenize, Lang};
+use scan::{Lang, tokenize};
 
 /// One scanner token: an element boundary or character data (the Java
 /// `CDATA` token covers both `Text` and `CData` events).

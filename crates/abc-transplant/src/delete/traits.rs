@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Trait-table remapping and dangling-reference checks.
-use super::keys::trait_method;
 use super::Valve;
+use super::keys::trait_method;
 use crate::axis::{ClassIx, Remap};
 use crate::cast;
 use crate::opcodes::Pool;
@@ -142,10 +142,10 @@ pub(crate) fn check_method_refs(app: &AbcFile, orig_len: u32) -> Result<(), Valv
             }
         }
         for t in &body.traits {
-            if let Some(m) = trait_method(t) {
-                if bad(m) {
-                    return Err(Valve::DanglingMethodRef { value: m });
-                }
+            if let Some(m) = trait_method(t)
+                && bad(m)
+            {
+                return Err(Valve::DanglingMethodRef { value: m });
             }
         }
     }
@@ -156,10 +156,10 @@ pub(crate) fn check_method_refs(app: &AbcFile, orig_len: u32) -> Result<(), Valv
             });
         }
         for t in &s.traits {
-            if let Some(m) = trait_method(t) {
-                if bad(m) {
-                    return Err(Valve::DanglingMethodRef { value: m });
-                }
+            if let Some(m) = trait_method(t)
+                && bad(m)
+            {
+                return Err(Valve::DanglingMethodRef { value: m });
             }
         }
     }
@@ -170,10 +170,10 @@ pub(crate) fn check_method_refs(app: &AbcFile, orig_len: u32) -> Result<(), Valv
             });
         }
         for t in &inst.traits {
-            if let Some(m) = trait_method(t) {
-                if bad(m) {
-                    return Err(Valve::DanglingMethodRef { value: m });
-                }
+            if let Some(m) = trait_method(t)
+                && bad(m)
+            {
+                return Err(Valve::DanglingMethodRef { value: m });
             }
         }
     }
@@ -184,10 +184,10 @@ pub(crate) fn check_method_refs(app: &AbcFile, orig_len: u32) -> Result<(), Valv
             });
         }
         for t in &cls.traits {
-            if let Some(m) = trait_method(t) {
-                if bad(m) {
-                    return Err(Valve::DanglingMethodRef { value: m });
-                }
+            if let Some(m) = trait_method(t)
+                && bad(m)
+            {
+                return Err(Valve::DanglingMethodRef { value: m });
             }
         }
     }

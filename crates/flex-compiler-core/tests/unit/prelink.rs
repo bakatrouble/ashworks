@@ -5,9 +5,9 @@
 //! public `PreLink::run` entry point and asserted on injected sources.
 
 use flex_compiler_core::{
-    generated::FrameInfo, mime, CompilationUnit, CompileConfig, CompileError, CompilerContext,
-    CompilerSlot, DependencyPreLink, Driver, NullBenchmark, PreLink, PreLinkConfig, Source,
-    SourcePath, SubCompiler, SymbolTable, Workflow,
+    CompilationUnit, CompileConfig, CompileError, CompilerContext, CompilerSlot, DependencyPreLink,
+    Driver, NullBenchmark, PreLink, PreLinkConfig, Source, SourcePath, SubCompiler, SymbolTable,
+    Workflow, generated::FrameInfo, mime,
 };
 
 fn scratch_dir(name: &str) -> std::path::PathBuf {
@@ -94,10 +94,11 @@ fn dependency_prelink_injects_source_path_hit() {
     // Main + injected Foo + version stamp.
     assert_eq!(link.unit_count(), 3);
     assert!(link.units.iter().any(|u| u.source_name.ends_with("Foo.as")));
-    assert!(link
-        .units
-        .iter()
-        .any(|u| u.source_name == "_framework_version"));
+    assert!(
+        link.units
+            .iter()
+            .any(|u| u.source_name == "_framework_version")
+    );
     assert!(link.units.iter().all(|u| u.bytes.is_some()));
     std::fs::remove_dir_all(&dir).ok();
 }

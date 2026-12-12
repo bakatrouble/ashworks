@@ -21,7 +21,7 @@ use std::path::Path;
 
 use asc_frontend::typed::{ClassCatalog, ClassView, SharedTables};
 
-use super::abc_parse::{parse_abc_into, StoredClass};
+use super::abc_parse::{StoredClass, parse_abc_into};
 use crate::SymbolTable;
 
 /// Class table for one source unit: parse the file, resolve it alone, and
@@ -286,10 +286,10 @@ impl ClassCatalog for AbcMemberTables<'_> {
         // Hint-qualified first (the chain head may already be qualified),
         // then the bare short name (the any-package scan in `class_view`
         // covers top-level player classes like `Error`).
-        if let Some(package) = package_hint.filter(|package| !package.is_empty()) {
-            if let Some(view) = self.class_view(&format!("{package}.{short}")) {
-                return Some(view);
-            }
+        if let Some(package) = package_hint.filter(|package| !package.is_empty())
+            && let Some(view) = self.class_view(&format!("{package}.{short}"))
+        {
+            return Some(view);
         }
         self.class_view(short)
     }

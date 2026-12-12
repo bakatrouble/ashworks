@@ -287,11 +287,11 @@ fn shape_fill_ids(shape: &swf::Shape) -> Vec<u16> {
         push(style);
     }
     for record in &shape.shape {
-        if let swf::ShapeRecord::StyleChange(change) = record {
-            if let Some(styles) = &change.new_styles {
-                for style in &styles.fill_styles {
-                    push(style);
-                }
+        if let swf::ShapeRecord::StyleChange(change) = record
+            && let Some(styles) = &change.new_styles
+        {
+            for style in &styles.fill_styles {
+                push(style);
             }
         }
     }
@@ -309,11 +309,11 @@ fn remap_shape_fills(shape: &mut swf::Shape, remap: &HashMap<u16, u16>) -> Resul
         fix(style)?;
     }
     for record in &mut shape.shape {
-        if let swf::ShapeRecord::StyleChange(change) = record {
-            if let Some(styles) = &mut change.new_styles {
-                for style in &mut styles.fill_styles {
-                    fix(style)?;
-                }
+        if let swf::ShapeRecord::StyleChange(change) = record
+            && let Some(styles) = &mut change.new_styles
+        {
+            for style in &mut styles.fill_styles {
+                fix(style)?;
             }
         }
     }

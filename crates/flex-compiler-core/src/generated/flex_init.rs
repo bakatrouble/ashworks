@@ -176,8 +176,8 @@ pub fn emit_flex_init(data: &FlexInitData) -> String {
     out.push_str("\n       var styleManager:IStyleManager2;\n");
     out.push_str("       styleManager = new StyleManagerImpl(fbs);\n");
     for (trigger, event) in &data.effect_triggers {
-        let _ =
-            writeln!(out,
+        let _ = writeln!(
+            out,
             "       EffectManager.mx_internal::registerEffectTrigger(\"{trigger}\", \"{event}\");"
         );
     }

@@ -2,8 +2,8 @@
 
 use crate::fixtures::skin_part;
 use crate::helpers::{new_extensions, types_of};
-use flex_as3::ast::{render, Program};
-use flex_as3::passes::{canonical_order, run_phase, ClassInfo, Extension, Phase, Slot};
+use flex_as3::ast::{Program, render};
+use flex_as3::passes::{ClassInfo, Extension, Phase, Slot, canonical_order, run_phase};
 use flex_as3::stub;
 use std::collections::HashMap;
 

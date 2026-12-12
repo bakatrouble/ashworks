@@ -96,17 +96,17 @@ pub fn check_embed(
     // Source / symbol split (`getMetaDataValues` `#` handling).
     let mut source: Option<String> = checker.arg("source").map(str::to_string);
     let mut symbol: Option<String> = checker.arg("symbol").map(str::to_string);
-    if source.is_none() {
-        if let Some(first) = meta.positional.first() {
-            source = Some(first.clone());
-        }
+    if source.is_none()
+        && let Some(first) = meta.positional.first()
+    {
+        source = Some(first.clone());
     }
-    if let Some(src) = source.clone() {
-        if let Some(hash) = src.find('#') {
-            source = Some(src[..hash].to_string());
-            if symbol.is_none() {
-                symbol = Some(src[hash + 1..].to_string());
-            }
+    if let Some(src) = source.clone()
+        && let Some(hash) = src.find('#')
+    {
+        source = Some(src[..hash].to_string());
+        if symbol.is_none() {
+            symbol = Some(src[hash + 1..].to_string());
         }
     }
 

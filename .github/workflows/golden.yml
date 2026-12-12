@@ -24,7 +24,7 @@ jobs:
         with:
           # corpus sources live in-tree (apache-flex-sdk-4.16.1-src/)
           lfs: false
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@1.100
       - run: cargo test -p golden-harness
       - run: cargo test --workspace --exclude golden-harness
 
@@ -37,7 +37,7 @@ jobs:
       GOLDEN_REQUIRE_REFERENCE: "1"
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@1.100
       - run: java -version
       - run: bin/mxmlc -version
         working-directory: ${{ env.FLEX_HOME }}

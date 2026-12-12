@@ -1,7 +1,7 @@
 //! Member access, qualified names, descendants and other E4X shapes.
 
 use super::frame::Frame;
-use super::{err, Result};
+use super::{Result, err};
 use crate::constant_pool::Multiname;
 use crate::op::{
     OP_APPLYTYPE, OP_CHECKFILTER, OP_CONSTRUCTPROP, OP_FINDPROPSTRICT, OP_GETDESCENDANTS,
@@ -196,11 +196,11 @@ impl super::Emitter<'_> {
     pub(super) fn gen_qualified_load(&mut self, fr: &mut Frame, q: &A::Qualified) -> Result<()> {
         // Bare `ns::x` in value position: static-unknown qualifiers fall back
         // to the public name (see module docs).
-        if let Some(x) = &q.qualifier {
-            if !matches!(x.kind, A::ExprKind::Ident(_)) {
-                self.gen_value(fr, x)?;
-                fr.op0(OP_POP, -1);
-            }
+        if let Some(x) = &q.qualifier
+            && !matches!(x.kind, A::ExprKind::Ident(_))
+        {
+            self.gen_value(fr, x)?;
+            fr.op0(OP_POP, -1);
         }
         if let Some(k) = &q.computed {
             let obj = self.qname_public("Object");

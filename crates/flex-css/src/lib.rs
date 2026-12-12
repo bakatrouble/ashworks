@@ -25,15 +25,15 @@
 //! `ConditionTypeNotSupported` path.
 
 pub mod check;
-pub mod gen;
+pub mod r#gen;
 pub mod matching;
 pub mod model;
 pub mod selector;
 pub mod value;
 
-pub use check::{check_stylesheet, CheckLevel, CssCheck, CssDiag};
+pub use check::{CheckLevel, CssCheck, CssDiag, check_stylesheet};
 
-pub use matching::{rule_matches, selector_matches, FlexElement};
+pub use matching::{FlexElement, rule_matches, selector_matches};
 pub use model::{
     CssValue, Declaration, FlexError, FontFaceRule, FontSource, MediaRule, NamespaceDecl,
     ParseWarning, Rule, StyleRule, StyleSheet, StyledSelector,

@@ -1,6 +1,6 @@
 //! Semantics: Dependency queries and the definition-catalog boundary.
 
-use super::core::{is_external, split_dotted, Resolver, Use, UseKind};
+use super::core::{Resolver, Use, UseKind, is_external, split_dotted};
 use super::symbols::{BindingKind, ScopeId, ScopeKind};
 use super::util::package_has;
 use std::collections::HashSet;
@@ -256,14 +256,13 @@ impl Resolver {
         candidate: &str,
         catalog: Option<&dyn DefinitionCatalog>,
     ) -> bool {
-        if let Some((pkg, item)) = split_dotted(candidate) {
-            if self
+        if let Some((pkg, item)) = split_dotted(candidate)
+            && self
                 .packages
                 .get(pkg)
                 .is_some_and(|symbols| package_has(symbols, item))
-            {
-                return true;
-            }
+        {
+            return true;
         }
         catalog.is_some_and(|known| known.has_definition(candidate))
     }
@@ -280,14 +279,13 @@ impl Resolver {
             if is_external(candidate) {
                 return true;
             }
-            if let Some((pkg, item)) = split_dotted(candidate) {
-                if self
+            if let Some((pkg, item)) = split_dotted(candidate)
+                && self
                     .packages
                     .get(pkg)
                     .is_some_and(|symbols| package_has(symbols, item))
-                {
-                    return true;
-                }
+            {
+                return true;
             }
             if catalog.is_some_and(|known| known.has_definition(candidate)) {
                 return true;

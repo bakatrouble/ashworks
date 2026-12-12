@@ -2,11 +2,11 @@
 
 use crate::model::StyleSheet;
 
+use super::CodegenOptions;
 use super::defs::build_style_defs;
 use super::embeds::{collect_embeds, collect_imports, font_face_embeds};
-use super::emit::{emit_at_embeds, emit_selector_ancestor, EmitOutput, Emitter};
+use super::emit::{EmitOutput, Emitter, emit_at_embeds, emit_selector_ancestor};
 use super::ir::{AdvancedDeclIr, StyleDefIr};
-use super::CodegenOptions;
 
 /// Port of `StyleDef.vm`: `public class {class_name}` with
 /// `init(fbs:IFlexModuleFactory)`. Flex 4 (`advanced`) emits one

@@ -4,12 +4,12 @@ use super::inner::build_asset_tags;
 use super::prepare::prepare_assets;
 use super::topo::{topo_order, unresolved_symbols};
 use super::types::{
-    format_symbol_class_name, minimal_abc_bytes, EmbedAsset, LinkConfig, LinkError, LinkUnit,
-    PostLink,
+    EmbedAsset, LinkConfig, LinkError, LinkUnit, PostLink, format_symbol_class_name,
+    minimal_abc_bytes,
 };
 use crate::movie::{
-    emit_movie, frame_label_for_dotted, FlexExport, FlexFrame, FlexMovieConfig, FlexMovieSpec,
-    FlexSymbol,
+    FlexExport, FlexFrame, FlexMovieConfig, FlexMovieSpec, FlexSymbol, emit_movie,
+    frame_label_for_dotted,
 };
 use std::collections::HashSet;
 

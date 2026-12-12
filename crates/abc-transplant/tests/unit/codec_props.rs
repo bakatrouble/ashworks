@@ -8,10 +8,10 @@
 
 use abc_transplant::cast;
 use abc_transplant::codec::{
-    apply_delta, decode, encode_model, insn_width, remap_ops, width_of_u30, CodeModel,
+    CodeModel, apply_delta, decode, encode_model, insn_width, remap_ops, width_of_u30,
 };
-use abc_transplant::doabc::{parse_abc, split_doabc2, TAG_DO_ABC2};
-use abc_transplant::opcodes::{operands_for, Width};
+use abc_transplant::doabc::{TAG_DO_ABC2, parse_abc, split_doabc2};
+use abc_transplant::opcodes::{Width, operands_for};
 use flex_swf::raw::RawSwf;
 use proptest::prelude::*;
 use swf::avm2::types::Exception;

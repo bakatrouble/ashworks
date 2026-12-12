@@ -237,11 +237,7 @@ fn permute(abc: &AbcFile, perm: &[usize]) -> AbcFile {
                 return None;
             }
             let next = remap_method_ref(value, &remap);
-            if next == value {
-                None
-            } else {
-                Some(next)
-            }
+            if next == value { None } else { Some(next) }
         });
         body.code = encode_model(&model);
         body.exceptions = exc;

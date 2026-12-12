@@ -17,7 +17,7 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use golden_harness::verify::{parse_allowlist, unlisted, verify_swf, Failure};
+use golden_harness::verify::{Failure, parse_allowlist, unlisted, verify_swf};
 
 use super::areas::CaseInput;
 use super::json_escape;

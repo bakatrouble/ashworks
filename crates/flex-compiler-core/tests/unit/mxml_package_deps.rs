@@ -6,7 +6,7 @@
 //! link's reach walk and the movie asset block see the view.
 
 use flex_compiler_core::{
-    mime, CompilationUnit, CompilerContext, MxmlAdapter, Source, SourcePath, SubCompiler, Workflow,
+    CompilationUnit, CompilerContext, MxmlAdapter, Source, SourcePath, SubCompiler, Workflow, mime,
 };
 
 const GOOD_X0: &str = "<Graphic xmlns=\"http://ns.adobe.com/fxg/2008\" version=\"2.0\" viewWidth=\"100\" viewHeight=\"100\"><Rect x=\"10\" y=\"10\" width=\"50\" height=\"50\"/></Graphic>";

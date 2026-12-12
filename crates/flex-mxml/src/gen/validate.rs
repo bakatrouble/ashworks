@@ -12,7 +12,7 @@
 use std::collections::HashSet;
 use std::fmt::Write as _;
 
-use super::manifest::{is_state_filter, EVENT_ATTRS};
+use super::manifest::{EVENT_ATTRS, is_state_filter};
 use super::model::{ComponentInfo, ComponentModel, ValidationError};
 use super::values::is_binding_value;
 use crate::dom::{Attribute, Node, Tag};

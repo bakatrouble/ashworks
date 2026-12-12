@@ -21,37 +21,36 @@ pub mod swf_symbol;
 pub mod transcoder;
 pub mod zlib;
 
-pub use embed_check::{check_embed, EmbedDiag, EmbedMeta};
+pub use embed_check::{EmbedDiag, EmbedMeta, check_embed};
 pub use font::{
+    FontGlyphSet, FontLicense, FontOptions, FontTranscode, GlyphOutline, SWF_EM_SQUARE, Segment,
     ab_glyph_advance, advance_tag_units, cff_table_bytes, charset_from_ranges, classify_fs_type,
     extract_ttf, extract_ttf_index, face_fs_type, flatten_cubic, flatten_cubic_adaptive,
     full_face_charset, glyph_shape_records, parse_unicode_ranges, to_swf_font, transcode_font,
-    ttc_face_count, FontGlyphSet, FontLicense, FontOptions, FontTranscode, GlyphOutline, Segment,
-    SWF_EM_SQUARE,
+    ttc_face_count,
 };
 pub use fxg::{
-    fxg_to_swf, fxg_to_swf_with_images, parse_fxg_color, transcode_fxg, validate_fxg, FxgBitmap,
-    FxgError, FxgFill, FxgGate, FxgGroup, FxgMapping, FxgPiece, FxgPlacement, FxgShape, FxgSprite,
-    FxgStroke, FxgSwf, FxgSwfSprite, FxgTarget, FxgValidation, FxgWarning,
+    FxgBitmap, FxgError, FxgFill, FxgGate, FxgGroup, FxgMapping, FxgPiece, FxgPlacement, FxgShape,
+    FxgSprite, FxgStroke, FxgSwf, FxgSwfSprite, FxgTarget, FxgValidation, FxgWarning, fxg_to_swf,
+    fxg_to_swf_with_images, parse_fxg_color, transcode_fxg, validate_fxg,
 };
 pub use image::{
-    bitmap_fill_shape, transcode_jpeg, transcode_jpeg3, transcode_lossless_compressed,
-    transcode_png, ImageError, Jpeg3Asset, JpegAsset, LosslessAsset, Scale9Grid,
+    ImageError, Jpeg3Asset, JpegAsset, LosslessAsset, Scale9Grid, bitmap_fill_shape,
+    transcode_jpeg, transcode_jpeg3, transcode_lossless_compressed, transcode_png,
 };
 pub use java_hash::{
-    attrs_hash, class_embed_css_name, class_embed_css_name_from_hashes, create_mangled_name,
-    hashmap_iteration_order, java_abs, java_string_hash, ASSETS_SWF_SOURCE_HASH,
+    ASSETS_SWF_SOURCE_HASH, attrs_hash, class_embed_css_name, class_embed_css_name_from_hashes,
+    create_mangled_name, hashmap_iteration_order, java_abs, java_string_hash,
 };
-pub use mp3::{define_sound_data, make_sound, probe_mp3, sound_format, Mp3Error, Mp3SoundInfo};
-pub use pbj::{transcode_pbj, PbjError, PBJ_MAGIC};
+pub use mp3::{Mp3Error, Mp3SoundInfo, define_sound_data, make_sound, probe_mp3, sound_format};
+pub use pbj::{PBJ_MAGIC, PbjError, transcode_pbj};
 pub use svg::{
-    svg_to_swf, svg_to_swf_with_fonts, transcode_svg, transcode_svg_with_fonts,
-    transcode_svg_with_system_fonts, FillMap, Gate, MappedShape, NodeMapping, StrokeMap,
-    SvgPlacement, SvgRaster, SvgSprite, SvgSwfSprite, MAX_SWF_GRADIENT_RECORDS,
-    SVG_FLATTEN_TOLERANCE_PX,
+    FillMap, Gate, MAX_SWF_GRADIENT_RECORDS, MappedShape, NodeMapping, SVG_FLATTEN_TOLERANCE_PX,
+    StrokeMap, SvgPlacement, SvgRaster, SvgSprite, SvgSwfSprite, svg_to_swf, svg_to_swf_with_fonts,
+    transcode_svg, transcode_svg_with_fonts, transcode_svg_with_system_fonts,
 };
-pub use swf_symbol::{extract_symbol_tags, ExtractedSymbol, SymbolSource};
-pub use transcoder::{TranscoderKind, TRANSCODER_ORDER};
+pub use swf_symbol::{ExtractedSymbol, SymbolSource, extract_symbol_tags};
+pub use transcoder::{TRANSCODER_ORDER, TranscoderKind};
 pub use zlib::{zlib_compress, zlib_compress_best};
 
 /// Placeholder entry point for future media transcoding.

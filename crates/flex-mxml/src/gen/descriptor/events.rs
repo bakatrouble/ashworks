@@ -2,10 +2,10 @@
 
 use crate::dom::Attribute;
 
+use super::super::Codegen;
 use super::super::manifest::EVENT_ATTRS;
 use super::super::names::is_style_attr;
 use super::super::values::value_expr;
-use super::super::Codegen;
 
 impl Codegen<'_> {
     /// `events: { click: "__id_click" }` (render only; methods are

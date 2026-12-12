@@ -197,8 +197,10 @@ fn properties_bundles_stage_locale_dirs_only() {
         pairs,
         vec![("title".to_string(), "Hello World".to_string())]
     );
-    assert!(mxmlc_cli::staging::env::NoPropertiesBundles
-        .bundle_for("a", "b", "en_US")
-        .is_none());
+    assert!(
+        mxmlc_cli::staging::env::NoPropertiesBundles
+            .bundle_for("a", "b", "en_US")
+            .is_none()
+    );
     std::fs::remove_dir_all(&dir).ok();
 }

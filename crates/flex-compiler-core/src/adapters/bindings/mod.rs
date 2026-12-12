@@ -104,10 +104,10 @@ pub fn validate_mxml_bindings(
         if !diag.message.starts_with("Access of undefined property ") {
             continue;
         }
-        if let Some(index) = wrapper_index(&diag.path) {
-            if wrapper_for.get(index).is_some_and(Option::is_some) {
-                per_binding[index].push(diag.message.as_str());
-            }
+        if let Some(index) = wrapper_index(&diag.path)
+            && wrapper_for.get(index).is_some_and(Option::is_some)
+        {
+            per_binding[index].push(diag.message.as_str());
         }
     }
     for (index, binding) in bindings.iter().enumerate() {
@@ -167,14 +167,13 @@ fn wrapper_index(path: &str) -> Option<usize> {
 /// extractor strips the outer `@` first).
 fn normalized_expr(expr: &str) -> String {
     let trimmed = expr.trim();
-    if let Some(rest) = trimmed.strip_prefix('@') {
-        if rest
+    if let Some(rest) = trimmed.strip_prefix('@')
+        && rest
             .chars()
             .next()
             .is_some_and(|c| c.is_alphabetic() || c == '_' || c == '$')
-        {
-            return rest.to_string();
-        }
+    {
+        return rest.to_string();
     }
     trimmed.to_string()
 }

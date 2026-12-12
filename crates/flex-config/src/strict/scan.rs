@@ -156,12 +156,11 @@ pub(crate) fn parse_tree(text: &str) -> Option<Node> {
         state.push_open(rest, i)?;
         i += end + 1;
     }
-    if state.root.is_none() {
-        if let Some(node) = state.stack.pop() {
-            if state.stack.is_empty() {
-                return Some(node);
-            }
-        }
+    if state.root.is_none()
+        && let Some(node) = state.stack.pop()
+        && state.stack.is_empty()
+    {
+        return Some(node);
     }
     state.root
 }

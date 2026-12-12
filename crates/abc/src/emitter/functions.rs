@@ -3,8 +3,8 @@
 use super::frame::Frame;
 use super::scan::scan_body_flags;
 use super::{
-    BodyRec, ExcRec, Result, METHOD_NATIVE, METHOD_NEED_ACTIVATION, METHOD_NEED_ARGUMENTS,
-    METHOD_NEED_REST,
+    BodyRec, ExcRec, METHOD_NATIVE, METHOD_NEED_ACTIVATION, METHOD_NEED_ARGUMENTS,
+    METHOD_NEED_REST, Result,
 };
 use crate::op::{
     OP_DUP, OP_NEWACTIVATION, OP_POP, OP_PUSHSCOPE, OP_PUSHUNDEFINED, OP_RETURNVALUE, OP_RETURNVOID,
@@ -71,10 +71,10 @@ impl super::Emitter<'_> {
         fr.pending = pending;
         for (i, p) in f.sig.params.iter().enumerate() {
             fr.bind_param(i as u32, &p.name);
-            if let Some(ty) = &p.ty {
-                if !ty.is_star() {
-                    fr.local_types.insert(p.name.clone(), ty.clone());
-                }
+            if let Some(ty) = &p.ty
+                && !ty.is_star()
+            {
+                fr.local_types.insert(p.name.clone(), ty.clone());
             }
         }
         // Hoisted `var` slots take registers before any temp, and their
@@ -215,11 +215,11 @@ pub(super) fn qualify_debug(
     if !region.is_empty() {
         out.push('/');
     }
-    if let Some(ns) = ns_part {
-        if !ns.is_empty() {
-            out.push_str(ns);
-            out.push(':');
-        }
+    if let Some(ns) = ns_part
+        && !ns.is_empty()
+    {
+        out.push_str(ns);
+        out.push(':');
     }
     out.push_str(name);
     if is_get {

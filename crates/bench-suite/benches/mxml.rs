@@ -10,7 +10,7 @@
 
 use std::hint::black_box;
 
-use criterion::{criterion_group, criterion_main, BenchmarkId, Criterion};
+use criterion::{BenchmarkId, Criterion, criterion_group, criterion_main};
 
 fn test_opts(class: &str) -> flex_mxml::GenOptions {
     flex_mxml::GenOptions::new("", class).with_timestamp("1970.01.01 00:00:00 UTC")

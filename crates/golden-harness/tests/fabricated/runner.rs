@@ -17,11 +17,11 @@ use std::time::Duration;
 
 use super::areas::CaseInput;
 use super::exec::run_with_timeout;
-use super::link::{canon_link, SizeMode};
+use super::link::{SizeMode, canon_link};
 use super::norm::{norm_std, sort_diag_blocks, squash_detail};
-use super::outcome::{crash_detail, short, text_outcome, Outcome};
+use super::outcome::{Outcome, crash_detail, short, text_outcome};
 use super::stage::{build_argv, dump_path, find_output, link_path, stage};
-use super::tags::{parse_tags, TagSeq};
+use super::tags::{TagSeq, parse_tags};
 
 /// Runtime knobs (env-driven, also set by `tests/fabricated/run.sh`).
 #[derive(Debug, Clone)]
@@ -339,14 +339,14 @@ fn compare_tag_list(
             &format!("field=tag_code blessed={want_at} live={got_at}"),
         );
         return fail(
-                        "tag-stream",
-                        format!(
-                            "tags differ at [{at}]: blessed {want_at} live {got_at} ({} vs {} tags); swf-inspect: {swf_divergence}",
-                            want_names.len(),
-                            got_names.len()
-                        ),
-                        swf_divergence,
-                    );
+            "tag-stream",
+            format!(
+                "tags differ at [{at}]: blessed {want_at} live {got_at} ({} vs {} tags); swf-inspect: {swf_divergence}",
+                want_names.len(),
+                got_names.len()
+            ),
+            swf_divergence,
+        );
     }
     if !names_only {
         let want_sizes: Vec<u64> = case.tags.iter().filter_map(|(_, s)| *s).collect();

@@ -16,7 +16,7 @@ use std::path::{Path, PathBuf};
 // Ruffle `swf` 0.4: decompress/parse/write + `Tag`/`Header` types. The names
 // below are every `swf` item this module uses (no glob: the explicit list
 // keeps `clippy::wildcard_imports` quiet without hiding new names).
-use swf::{error, parse_swf, write_swf, Compression, Fixed8, Header, Rectangle, Tag, Twips};
+use swf::{Compression, Fixed8, Header, Rectangle, Tag, Twips, error, parse_swf, write_swf};
 
 /// Options controlling re-encoding.
 ///
@@ -331,7 +331,9 @@ pub fn roundtrip_corpus(roots: &[&Path], options: &RoundTripOptions) -> CorpusRe
     // Clone paths to keep the borrow checker happy while pushing outcomes.
     let paths = report.files.clone();
     for path in &paths {
-        match roundtrip_file(path, options) {
+        // `let` binding keeps the 2021 temporary scope (drop order).
+        let result = roundtrip_file(path, options);
+        match result {
             Ok(outcome) => {
                 for name in &outcome.tag_names {
                     *report.tag_histogram.entry(name.clone()).or_insert(0) += 1;

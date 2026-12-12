@@ -3,10 +3,10 @@ use std::collections::HashMap;
 use crate::ast::{FunctionDef, PackageItem, Program, Stmt};
 use crate::lexer::Span;
 
+use super::CheckDiagnostic;
 use super::meta::find_metadata_spans;
 use super::tables::{ClassInfo, Tables};
 use super::walk::Walker;
-use super::CheckDiagnostic;
 
 /// Per-file checks with shared tables.
 pub(crate) struct FileChecks<'a> {
@@ -223,10 +223,10 @@ impl<'a> FileChecks<'a> {
         let mut lineno = span.line;
         while usize::try_from(lineno).unwrap_or(usize::MAX) <= lines.len() && lineno < span.line + 8
         {
-            if let Some(line) = lines.get(lineno.saturating_sub(1) as usize) {
-                if let Some(at) = find_class_name(line, name) {
-                    return (lineno, at);
-                }
+            if let Some(line) = lines.get(lineno.saturating_sub(1) as usize)
+                && let Some(at) = find_class_name(line, name)
+            {
+                return (lineno, at);
             }
             lineno += 1;
         }

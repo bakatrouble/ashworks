@@ -22,10 +22,11 @@ fn fixture_host_component_inject_then_bindable() {
         host.host_types.get("MySkin").map(String::as_str),
         Some("com.example.MyComponent")
     );
-    assert!(host
-        .dependencies
-        .iter()
-        .any(|d| d.contains("IEventDispatcher")));
+    assert!(
+        host.dependencies
+            .iter()
+            .any(|d| d.contains("IEventDispatcher"))
+    );
     assert!(host.parse2(&mut p, &types).is_empty());
     let skin = &p.classes[0];
     assert!(

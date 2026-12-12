@@ -129,10 +129,10 @@ impl Codegen<'_> {
         for child in children {
             match child {
                 Node::Component { .. } if Self::is_named_property(child) => {
-                    if let Node::Component { tag, .. } = child {
-                        if tag.local == "states" {
-                            continue;
-                        }
+                    if let Node::Component { tag, .. } = child
+                        && tag.local == "states"
+                    {
+                        continue;
                     }
                     let mut lines = Vec::new();
                     self.emit_named_into(&mut lines, "this", child)?;
@@ -311,10 +311,10 @@ impl Codegen<'_> {
             ));
             return;
         }
-        if attr.name == "backgroundColor" {
-            if let Some(n) = color_value(&attr.value) {
-                self.metadata.push(format!("[SWF( backgroundColor='{n}')]"));
-            }
+        if attr.name == "backgroundColor"
+            && let Some(n) = color_value(&attr.value)
+        {
+            self.metadata.push(format!("[SWF( backgroundColor='{n}')]"));
         }
         if is_binding_value(&attr.value) {
             for source in extract_binding_sources(&attr.value) {
@@ -351,11 +351,11 @@ impl Codegen<'_> {
                 .push(format!("{target}.{prop} = {expr};"));
             return;
         }
-        if is_color_prop(&attr.name) {
-            if let Some(n) = color_value(&attr.value) {
-                self.root_props_push(format!("{target}.{} = {n};", attr.name));
-                return;
-            }
+        if is_color_prop(&attr.name)
+            && let Some(n) = color_value(&attr.value)
+        {
+            self.root_props_push(format!("{target}.{} = {n};", attr.name));
+            return;
         }
         let (prop, expr) = super::values::prop_assignment(&attr.name, &attr.value);
         self.root_props_push(format!("{target}.{prop} = {expr};"));

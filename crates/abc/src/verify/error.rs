@@ -161,7 +161,10 @@ impl std::fmt::Display for VerifyError {
                 declared_void,
             } => {
                 if *declared_void {
-                    write!(f, "returnvalue in :void method at {pc} (opcode 0x{opcode:02x})")
+                    write!(
+                        f,
+                        "returnvalue in :void method at {pc} (opcode 0x{opcode:02x})"
+                    )
                 } else {
                     write!(
                         f,

@@ -1,7 +1,7 @@
 //! Built-in manifest: (namespace URI, local name) to AS3 class.
 
 use crate::dom::Tag;
-use crate::gen::PackageClassCheck;
+use crate::r#gen::PackageClassCheck;
 
 const MXML_2009: &str = "http://ns.adobe.com/mxml/2009";
 const MXML_2006: &str = "http://www.adobe.com/2006/mxml";

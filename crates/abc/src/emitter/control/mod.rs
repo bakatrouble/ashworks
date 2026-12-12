@@ -8,8 +8,8 @@ mod switch_try;
 mod try_stmt;
 
 use super::frame::Frame;
-use super::{err, Result};
-use crate::emitter::cond::{classify, Polarity};
+use super::{Result, err};
+use crate::emitter::cond::{Polarity, classify};
 use crate::op::{OP_CONVERT_B, OP_IFFALSE};
 use asc_frontend::ast as A;
 

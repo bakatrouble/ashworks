@@ -2,17 +2,17 @@
 //! first, in reference order).
 
 use crate::constant_pool::{
-    ConstantPool, C_DECIMAL, C_DOUBLE, C_EXPLICIT_NS, C_FALSE, C_INTEGER, C_MULTINAME,
-    C_MULTINAME_A, C_MULTINAME_L, C_MULTINAME_LA, C_NAMESPACE, C_NS_SET, C_NULL,
-    C_PACKAGE_INTERNAL_NS, C_PACKAGE_NS, C_PRIVATE_NS, C_PROTECTED_NS, C_QNAME, C_QNAME_A,
-    C_RTQNAME, C_RTQNAME_A, C_RTQNAME_L, C_RTQNAME_LA, C_STATIC_PROTECTED_NS, C_TRUE, C_TYPE_NAME,
-    C_UINTEGER, C_UTF8,
+    C_DECIMAL, C_DOUBLE, C_EXPLICIT_NS, C_FALSE, C_INTEGER, C_MULTINAME, C_MULTINAME_A,
+    C_MULTINAME_L, C_MULTINAME_LA, C_NAMESPACE, C_NS_SET, C_NULL, C_PACKAGE_INTERNAL_NS,
+    C_PACKAGE_NS, C_PRIVATE_NS, C_PROTECTED_NS, C_QNAME, C_QNAME_A, C_RTQNAME, C_RTQNAME_A,
+    C_RTQNAME_L, C_RTQNAME_LA, C_STATIC_PROTECTED_NS, C_TRUE, C_TYPE_NAME, C_UINTEGER, C_UTF8,
+    ConstantPool,
 };
 
+use super::MergeError;
 use super::intern::Merger;
 use super::parse::CpKind;
-use super::pool::{pool_string, MnKey};
-use super::MergeError;
+use super::pool::{MnKey, pool_string};
 
 /// Look a merged pool index back up (no insertion — the intern pass ran
 /// first, in reference order).

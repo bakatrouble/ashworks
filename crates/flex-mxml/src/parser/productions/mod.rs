@@ -9,8 +9,8 @@ mod structures;
 
 use services::{parse_array_child, parse_model, parse_vector, parse_xml_like};
 use structures::{
-    parse_definition, parse_design_layer, parse_http_service, parse_inline_component,
-    parse_library, parse_private, parse_reparent, parse_service, ServiceKind,
+    ServiceKind, parse_definition, parse_design_layer, parse_http_service, parse_inline_component,
+    parse_library, parse_private, parse_reparent, parse_service,
 };
 
 /// `parseApplicationComponent`: the document root.

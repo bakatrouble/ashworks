@@ -1,8 +1,8 @@
 //! Member-declaration tables, trait encoding and numeric-constant interning.
 
 use super::{
-    Emitter, MemberDecl, TraitRec, TRAIT_CLASS, TRAIT_CONST, TRAIT_FUNCTION, TRAIT_GETTER,
-    TRAIT_METHOD, TRAIT_SETTER, TRAIT_SLOT,
+    Emitter, MemberDecl, TRAIT_CLASS, TRAIT_CONST, TRAIT_FUNCTION, TRAIT_GETTER, TRAIT_METHOD,
+    TRAIT_SETTER, TRAIT_SLOT, TraitRec,
 };
 use crate::reader::Writer;
 use asc_frontend::ast as A;
@@ -69,23 +69,23 @@ pub(super) fn class_member_decls(members: &[A::Stmt]) -> Vec<MemberDecl> {
 pub(super) fn interface_member_decls(members: &[A::InterfaceMember]) -> Vec<MemberDecl> {
     let mut out = Vec::new();
     for m in members {
-        if let A::InterfaceMember::Method { attrs, name, .. } = m {
-            if let Some(name) = name.clone() {
-                let kind = if attrs.iter().any(|a| a == "get") {
-                    TRAIT_GETTER
-                } else if attrs.iter().any(|a| a == "set") {
-                    TRAIT_SETTER
-                } else {
-                    TRAIT_METHOD
-                };
-                out.push(MemberDecl {
-                    name,
-                    attrs: attrs.clone(),
-                    is_static: false,
-                    kind,
-                    ty: None,
-                });
-            }
+        if let A::InterfaceMember::Method { attrs, name, .. } = m
+            && let Some(name) = name.clone()
+        {
+            let kind = if attrs.iter().any(|a| a == "get") {
+                TRAIT_GETTER
+            } else if attrs.iter().any(|a| a == "set") {
+                TRAIT_SETTER
+            } else {
+                TRAIT_METHOD
+            };
+            out.push(MemberDecl {
+                name,
+                attrs: attrs.clone(),
+                is_static: false,
+                kind,
+                ty: None,
+            });
         }
     }
     out

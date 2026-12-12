@@ -2,6 +2,7 @@
 name = "mxmlc-cli"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 
 [[bin]]
@@ -17,19 +18,19 @@ name = "unit"
 path = "tests/unit/main.rs"
 
 [dependencies]
-abc = { path = "../abc" }
-asc-frontend = { version = "0.1.0", path = "../asc-frontend" }
-clap = { version = "4.6.10", features = ["derive"] }
-flex-as3 = { version = "0.1.0", path = "../flex-as3" }
-flex-config = { version = "0.1.0", path = "../flex-config" }
-flex-compiler-core = { version = "0.1.0", path = "../flex-compiler-core" }
-flex-linker = { version = "0.1.0", path = "../flex-linker" }
-flex-swc = { version = "0.1.0", path = "../flex-swc" }
-swf = "0.5"
+abc = { workspace = true }
+asc-frontend = { workspace = true }
+clap = { workspace = true, features = ["derive"] }
+flex-as3 = { workspace = true }
+flex-config = { workspace = true }
+flex-compiler-core = { workspace = true }
+flex-linker = { workspace = true }
+flex-swc = { workspace = true }
+swf = { workspace = true }
 
 [dev-dependencies]
-swf = "0.5"
-zip = "2"
+swf = { workspace = true }
+zip = { workspace = true }
 
 [lints]
 workspace = true

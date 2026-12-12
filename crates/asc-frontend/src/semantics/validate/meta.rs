@@ -70,16 +70,15 @@ pub(crate) fn find_metadata_spans(text: &str, arrays: &[Span]) -> Vec<MetaHit> {
         if b == b'['
             && matches!(prev_sig, None | Some(b'{' | b'}' | b';'))
             && !in_spans(arrays, line_col(text, i))
+            && let Some((content, end)) = balanced_bracket(bytes, i)
         {
-            if let Some((content, end)) = balanced_bracket(bytes, i) {
-                if !is_metadata_name(&content) {
-                    let (line, col) = line_col(text, i);
-                    out.push(MetaHit { line, col: col + 1 });
-                }
-                i = end;
-                prev_sig = Some(b']');
-                continue;
+            if !is_metadata_name(&content) {
+                let (line, col) = line_col(text, i);
+                out.push(MetaHit { line, col: col + 1 });
             }
+            i = end;
+            prev_sig = Some(b']');
+            continue;
         }
         if !b.is_ascii_whitespace() {
             prev_sig = Some(b);

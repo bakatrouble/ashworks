@@ -1,7 +1,7 @@
 //! Call shapes: `Vector.<T>` apply-type calls, bare/member calls and `new`.
 
-use super::frame::Frame;
 use super::Result;
+use super::frame::Frame;
 use crate::op::{
     OP_APPLYTYPE, OP_CALL, OP_CALLPROPERTY, OP_CALLSUPER, OP_CONSTRUCT, OP_CONSTRUCTPROP,
     OP_FINDPROPSTRICT,
@@ -43,22 +43,22 @@ impl super::Emitter<'_> {
         callee: &A::Expr,
         args: &[A::Expr],
     ) -> Result<bool> {
-        if let A::ExprKind::Member { base, selector } = &callee.kind {
-            if let A::SelectorKind::ApplyType(types) = &selector.kind {
-                let n = args.len() as u32;
-                self.gen_value(fr, base)?;
-                for t in types {
-                    let mn = self.type_to_mn(t);
-                    self.gen_multiname_value(fr, mn)?;
-                }
-                let tn = types.len() as u32;
-                fr.op1(OP_APPLYTYPE, tn, -(tn as i32));
-                for a in args {
-                    self.gen_value(fr, a)?;
-                }
-                fr.op1(OP_CONSTRUCT, n, -(n as i32));
-                return Ok(true);
+        if let A::ExprKind::Member { base, selector } = &callee.kind
+            && let A::SelectorKind::ApplyType(types) = &selector.kind
+        {
+            let n = args.len() as u32;
+            self.gen_value(fr, base)?;
+            for t in types {
+                let mn = self.type_to_mn(t);
+                self.gen_multiname_value(fr, mn)?;
             }
+            let tn = types.len() as u32;
+            fr.op1(OP_APPLYTYPE, tn, -(tn as i32));
+            for a in args {
+                self.gen_value(fr, a)?;
+            }
+            fr.op1(OP_CONSTRUCT, n, -(n as i32));
+            return Ok(true);
         }
         Ok(false)
     }
@@ -142,11 +142,11 @@ impl super::Emitter<'_> {
                 if let Some(k) = &q.computed {
                     self.gen_value(fr, k)?;
                     late = 1;
-                } else if let Some(x) = &q.qualifier {
-                    if !matches!(x.kind, A::ExprKind::Ident(_)) {
-                        self.gen_value(fr, x)?;
-                        late = 1;
-                    }
+                } else if let Some(x) = &q.qualifier
+                    && !matches!(x.kind, A::ExprKind::Ident(_))
+                {
+                    self.gen_value(fr, x)?;
+                    late = 1;
                 }
             }
             _ => {}

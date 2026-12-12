@@ -7,8 +7,8 @@ use crate::model::{CssValue, Rule, StyleSheet};
 use crate::selector::SelectorAst;
 
 use super::ir::{
-    dehyphenize, escape_media_list, AdvancedDeclIr, DeclBlockIr, SelectorNodeIr, StyleDefIr,
-    StylePropIr,
+    AdvancedDeclIr, DeclBlockIr, SelectorNodeIr, StyleDefIr, StylePropIr, dehyphenize,
+    escape_media_list,
 };
 
 /// Build one [`StyleDefIr`] per subject bucket from a parsed sheet.
@@ -255,17 +255,17 @@ fn selector_string(ast: &SelectorAst) -> String {
 /// bare class (`mx.core.UITextField`, `null` for `ClassReference(null)`), as
 /// `StyleDef.vm` prints it; everything else is the `StyleProperty` string.
 fn render_value(value: &CssValue) -> String {
-    if let CssValue::Function { name, args } = value {
-        if name == "ClassReference" {
-            let path = args
-                .first()
-                .map_or_else(String::new, |arg| arg.trim().trim_matches('"').to_string());
-            return if path.is_empty() || path == "null" {
-                "null".to_string()
-            } else {
-                path
-            };
-        }
+    if let CssValue::Function { name, args } = value
+        && name == "ClassReference"
+    {
+        let path = args
+            .first()
+            .map_or_else(String::new, |arg| arg.trim().trim_matches('"').to_string());
+        return if path.is_empty() || path == "null" {
+            "null".to_string()
+        } else {
+            path
+        };
     }
     match value {
         // The reference prints colors as lowercase `0xrrggbb`, list items too.

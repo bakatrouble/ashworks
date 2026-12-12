@@ -2,6 +2,7 @@
 name = "swf-inspect"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 
 [lib]
@@ -13,9 +14,9 @@ name = "swf-inspect"
 path = "src/main.rs"
 
 [dependencies]
-abc = { path = "../abc" }
-flex-swf = { path = "../flex-swf" }
-swf = "0.5"
+abc = { workspace = true }
+flex-swf = { workspace = true }
+swf = { workspace = true }
 
 [[test]]
 name = "unit"

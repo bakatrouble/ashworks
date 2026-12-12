@@ -5,17 +5,17 @@
 use std::collections::HashSet;
 
 use crate::constant_pool::{
-    Multiname, C_DECIMAL, C_DOUBLE, C_EXPLICIT_NS, C_FALSE, C_INTEGER, C_MULTINAME, C_MULTINAME_A,
+    C_DECIMAL, C_DOUBLE, C_EXPLICIT_NS, C_FALSE, C_INTEGER, C_MULTINAME, C_MULTINAME_A,
     C_NAMESPACE, C_NS_SET, C_NULL, C_PACKAGE_INTERNAL_NS, C_PACKAGE_NS, C_PRIVATE_NS,
     C_PROTECTED_NS, C_QNAME, C_QNAME_A, C_STATIC_PROTECTED_NS, C_TRUE, C_TYPE_NAME, C_UINTEGER,
-    C_UTF8,
+    C_UTF8, Multiname,
 };
 
-use super::model::{Decoded, TraitRec};
-use super::operands::visit_code_operands;
-use super::pool::{pool_string, MergedPool};
 use super::MergeError;
 use super::NS_KINDS;
+use super::model::{Decoded, TraitRec};
+use super::operands::visit_code_operands;
+use super::pool::{MergedPool, pool_string};
 
 #[derive(Clone, Debug)]
 pub(crate) struct MetaOut {

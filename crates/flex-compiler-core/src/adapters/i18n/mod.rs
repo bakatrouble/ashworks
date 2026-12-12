@@ -87,10 +87,10 @@ pub fn bundle_package(source_name: &str) -> String {
         cleaned.push(part.to_string());
     }
     // Drop a trailing locale dir (`en_US`, `ja_JP`).
-    if let Some(last) = cleaned.last() {
-        if is_locale_dir(last) {
-            cleaned.pop();
-        }
+    if let Some(last) = cleaned.last()
+        && is_locale_dir(last)
+    {
+        cleaned.pop();
     }
     cleaned
         .into_iter()

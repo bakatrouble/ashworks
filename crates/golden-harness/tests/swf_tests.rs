@@ -34,7 +34,7 @@ fn tiny_abc(code_byte: u8) -> Vec<u8> {
     abc.extend_from_slice(&[0; 7]); // empty pool: 7 zero counts
     abc.extend_from_slice(&[1, 0, 0, 0, 0]); // 1 method: 0 params, name 0
     abc.extend_from_slice(&[0, 0, 0]); // metadata, classes, scripts
-                                       // 1 body: method 0, stack 1, regs 1, scopes 0/0, code len 1, code, no exc/traits
+    // 1 body: method 0, stack 1, regs 1, scopes 0/0, code len 1, code, no exc/traits
     abc.extend_from_slice(&[1, 0, 1, 1, 0, 0, 1, code_byte, 0, 0]);
     abc
 }

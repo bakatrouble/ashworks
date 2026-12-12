@@ -3,11 +3,11 @@
     reason = "SWF twips from user-space units; canvas-bounded so the i32 cast cannot overflow"
 )]
 
-use super::super::classify::{parse_f32, FxgGate};
-use super::super::paint::{bitmap_fill, lower_segments, paint_for, SwfPaint};
+use super::super::classify::{FxgGate, parse_f32};
+use super::super::paint::{SwfPaint, bitmap_fill, lower_segments, paint_for};
 use super::super::path::geometry_for;
 use super::super::tree::FxgNode;
-use super::state::{embed_key, FxgCx, Stage};
+use super::state::{FxgCx, Stage, embed_key};
 use super::transform::Transform;
 use super::{FxgGroup, FxgPiece, FxgTarget};
 use std::collections::HashMap;

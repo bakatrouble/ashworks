@@ -7,7 +7,7 @@
 use std::path::Path;
 
 use crate::diff::diff_files;
-use crate::dump::{render, AbcSection, DumpOptions};
+use crate::dump::{AbcSection, DumpOptions, render};
 use crate::model::parse_file;
 
 /// Usage text (stdout for `--help`, stderr for usage errors).

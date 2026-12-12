@@ -3,7 +3,7 @@
     clippy::cast_sign_loss,
     reason = "SWF color/matrix fields from clamped ratios and user-space units; canvas-bounded so the u8/i32 casts cannot overflow"
 )]
-use super::api::{has_text_elements, maybe_decompress, Gate, MAX_SWF_GRADIENT_RECORDS};
+use super::api::{Gate, MAX_SWF_GRADIENT_RECORDS, has_text_elements, maybe_decompress};
 use super::shape::{clip_shape_for, emit_node};
 use usvg::{Group, Node, Tree};
 

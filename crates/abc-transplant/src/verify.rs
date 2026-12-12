@@ -19,7 +19,7 @@
 //! output — but opcodes and instruction order survive the merge, which is
 //! what the failure keys use).
 use crate::cast;
-use crate::codec::{decode, insn_width, CodeModel};
+use crate::codec::{CodeModel, decode, insn_width};
 use crate::delete::Valve;
 use crate::opcodes::Pool;
 use std::collections::HashSet;
@@ -309,18 +309,18 @@ fn verify_body(
                     bad = Some(target);
                 }
             }
-            if let Some(target) = bad {
-                if !known.contains(&TargetFailure {
+            if let Some(target) = bad
+                && !known.contains(&TargetFailure {
                     skeleton: skel,
                     position: pos,
                     kind: 1,
-                }) {
-                    return Err(Valve::Verify {
-                        detail: format!(
-                            "body {bi} method {method}: lookupswitch targets {target}, not an instruction boundary"
-                        ),
-                    });
-                }
+                })
+            {
+                return Err(Valve::Verify {
+                    detail: format!(
+                        "body {bi} method {method}: lookupswitch targets {target}, not an instruction boundary"
+                    ),
+                });
             }
         }
     }

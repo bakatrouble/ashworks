@@ -2,6 +2,7 @@
 name = "abc-transplant"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license = "LGPL-3.0-or-later"
 
 [lib]
@@ -13,16 +14,16 @@ name = "abc-transplant"
 path = "src/main.rs"
 
 [dependencies]
-abc = { path = "../abc" }
-bitter = "0.9.1"
-clap = { version = "4", features = ["derive"] }
-flex-swf = { path = "../flex-swf" }
-rayon = "1.12"
-swf = "0.5.0"
-swf-inspect = { path = "../swf-inspect" }
+abc = { workspace = true }
+bitter = { workspace = true }
+clap = { workspace = true, features = ["derive"] }
+flex-swf = { workspace = true }
+rayon = { workspace = true }
+swf = { workspace = true }
+swf-inspect = { workspace = true }
 
 [dev-dependencies]
-proptest = "1.12"
+proptest = { workspace = true }
 
 [[test]]
 name = "unit"

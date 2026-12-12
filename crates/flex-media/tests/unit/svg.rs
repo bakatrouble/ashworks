@@ -1,6 +1,6 @@
 //! Unit tests for `flex_media::svg` (public API only).
-use flate2::write::GzEncoder;
 use flate2::Compression;
+use flate2::write::GzEncoder;
 use flex_media::svg::*;
 use std::io::Write as _;
 
@@ -57,10 +57,12 @@ fn basics_map_to_shapes() {
         Some(FillMap::Solid { r: 255, .. })
     ));
     assert!(s.shapes[1].fill.is_none());
-    assert!(s.shapes[1]
-        .stroke
-        .as_ref()
-        .is_some_and(|st| (st.width_px - 2.0).abs() < 1e-6));
+    assert!(
+        s.shapes[1]
+            .stroke
+            .as_ref()
+            .is_some_and(|st| (st.width_px - 2.0).abs() < 1e-6)
+    );
     // Even-odd winding noted.
     assert!(s.shapes[2].note.is_some());
 }
@@ -70,18 +72,23 @@ fn gradients_transforms_and_cubics() {
     let s = transcode_svg(GRADIENT_XFORM.as_bytes()).expect("parse");
     assert!(s.gates.is_empty(), "unexpected gates: {:?}", s.gates);
     let fills: Vec<_> = s.shapes.iter().filter_map(|sh| sh.fill.clone()).collect();
-    assert!(fills
-        .iter()
-        .any(|f| matches!(f, FillMap::LinearGradient { stops: 2, .. })));
-    assert!(fills
-        .iter()
-        .any(|f| matches!(f, FillMap::RadialGradient { stops: 2, .. })));
+    assert!(
+        fills
+            .iter()
+            .any(|f| matches!(f, FillMap::LinearGradient { stops: 2, .. }))
+    );
+    assert!(
+        fills
+            .iter()
+            .any(|f| matches!(f, FillMap::RadialGradient { stops: 2, .. }))
+    );
     // Dashed stroke recorded, not dropped silently.
-    assert!(s
-        .shapes
-        .iter()
-        .filter_map(|sh| sh.stroke.as_ref())
-        .any(|st| st.dashed));
+    assert!(
+        s.shapes
+            .iter()
+            .filter_map(|sh| sh.stroke.as_ref())
+            .any(|st| st.dashed)
+    );
     // Cubic path needs flattening for SWF quadratic records.
     assert!(s.shapes.iter().any(|sh| sh.segments.cubics > 0
         && sh.note == Some("cubic segments need flattening to SWF quadratic records")));
@@ -222,18 +229,18 @@ fn swf_emission_shapes_and_cubics() {
     }
     // Gradient stops clamped to the SWF record limit.
     for shape in &build.shapes {
-        if let Some(swf::ShapeRecord::StyleChange(first)) = shape.shape.first() {
-            if let Some(styles) = &first.new_styles {
-                for fill in &styles.fill_styles {
-                    let n = match fill {
-                        swf::FillStyle::LinearGradient(g) | swf::FillStyle::RadialGradient(g) => {
-                            g.records.len()
-                        }
-                        swf::FillStyle::FocalGradient { gradient, .. } => gradient.records.len(),
-                        _ => 0,
-                    };
-                    assert!(n <= MAX_SWF_GRADIENT_RECORDS);
-                }
+        if let Some(swf::ShapeRecord::StyleChange(first)) = shape.shape.first()
+            && let Some(styles) = &first.new_styles
+        {
+            for fill in &styles.fill_styles {
+                let n = match fill {
+                    swf::FillStyle::LinearGradient(g) | swf::FillStyle::RadialGradient(g) => {
+                        g.records.len()
+                    }
+                    swf::FillStyle::FocalGradient { gradient, .. } => gradient.records.len(),
+                    _ => 0,
+                };
+                assert!(n <= MAX_SWF_GRADIENT_RECORDS);
             }
         }
     }
@@ -243,7 +250,7 @@ fn swf_emission_shapes_and_cubics() {
 fn swf_emission_roundtrips_through_sprite() {
     // Full sprite assembly: DefineShape + PlaceObject in a
     // DefineSprite(framecount = 1), like SVGTranscoder's output.
-    use flex_swf::roundtrip::{encode, roundtrip_bytes, test_header, RoundTripOptions};
+    use flex_swf::roundtrip::{RoundTripOptions, encode, roundtrip_bytes, test_header};
     let build = svg_to_swf(BASICS.as_bytes(), 50, 60).expect("emit");
     assert_eq!(build.shapes.len(), 3);
     let mut inner: Vec<swf::Tag<'_>> = Vec::new();

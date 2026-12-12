@@ -241,14 +241,13 @@ pub fn discover_missing_sources(
             let Some(path) = source_path.as_ref() else {
                 continue;
             };
-            if let Some(resolved) = path.resolve_source(dep) {
-                if !sources
+            if let Some(resolved) = path.resolve_source(dep)
+                && !sources
                     .iter()
                     .chain(missing.iter())
                     .any(|source| source.name == resolved.name)
-                {
-                    missing.push(resolved);
-                }
+            {
+                missing.push(resolved);
             }
         }
     }

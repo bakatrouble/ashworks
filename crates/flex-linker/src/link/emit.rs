@@ -3,9 +3,9 @@ use super::inner::link_inner;
 use super::prepare::PreparedAsset;
 use super::sprites::{emit_bitmap_sprite, emit_fxg_sprite, emit_svg_sprite};
 use super::types::{
-    format_symbol_class_name, AssetError, EmbedAsset, LinkConfig, LinkError, LinkUnit, PostLink,
+    AssetError, EmbedAsset, LinkConfig, LinkError, LinkUnit, PostLink, format_symbol_class_name,
 };
-use flex_media::{extract_symbol_tags, make_sound, to_swf_font, SymbolSource};
+use flex_media::{SymbolSource, extract_symbol_tags, make_sound, to_swf_font};
 use std::collections::HashSet;
 
 /// Stub link: units + config (+ optional SWC group for extern defs,

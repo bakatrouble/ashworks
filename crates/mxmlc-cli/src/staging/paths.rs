@@ -296,10 +296,10 @@ pub fn stage_mxml_components(
         // name file implementations (`.fxg`, transcoders) — `find_file`
         // only matches compilable extensions, so those stay missing exactly
         // like the reference's `Could not resolve` path.
-        if let Some(source) = source_path.resolve_source(&qname) {
-            if !staged.iter().any(|s: &Source| s.name == source.name) {
-                staged.push(source);
-            }
+        if let Some(source) = source_path.resolve_source(&qname)
+            && !staged.iter().any(|s: &Source| s.name == source.name)
+        {
+            staged.push(source);
         }
     }
     staged
@@ -319,12 +319,11 @@ fn declared_namespaces(text: &str) -> std::collections::HashMap<String, String> 
             let mut uri = "";
             if let Some(eq) = after[end..].find('=') {
                 let val = after[end + eq + 1..].trim_start();
-                if let Some(q) = val.chars().next() {
-                    if q == '"' || q == '\'' {
-                        if let Some(close) = val[1..].find(q) {
-                            uri = &val[1..=close];
-                        }
-                    }
+                if let Some(q) = val.chars().next()
+                    && (q == '"' || q == '\'')
+                    && let Some(close) = val[1..].find(q)
+                {
+                    uri = &val[1..=close];
                 }
             }
             if !prefix.is_empty() {

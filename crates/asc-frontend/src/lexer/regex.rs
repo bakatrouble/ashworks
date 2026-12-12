@@ -1,6 +1,6 @@
 //! Regex-vs-division lookback and regex scanning (mirrors `Scanner.slash_state`).
 
-use super::token::{is_ident_part, LexError, TokenKind};
+use super::token::{LexError, TokenKind, is_ident_part};
 
 /// What the previous significant token was, driving the two contextual
 /// lexing decisions (mirrors `Scanner`'s `lookback` + parser state together):
@@ -141,10 +141,10 @@ pub(crate) fn scan_regex(
         flags.push(bytes[k] as char);
         k += 1;
     }
-    if let Some(ch) = src.get(k..).and_then(|rest| rest.chars().next()) {
-        if is_ident_part(ch) {
-            return Err(fail(k + ch.len_utf8()));
-        }
+    if let Some(ch) = src.get(k..).and_then(|rest| rest.chars().next())
+        && is_ident_part(ch)
+    {
+        return Err(fail(k + ch.len_utf8()));
     }
     Ok((TokenKind::Regex { pattern, flags }, k - start))
 }

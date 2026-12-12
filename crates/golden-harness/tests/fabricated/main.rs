@@ -44,9 +44,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 use std::time::Duration;
 
-use areas::{load_area, workspace_root, CaseInput, AREAS};
+use areas::{AREAS, CaseInput, load_area, workspace_root};
 use outcome::Outcome;
-use runner::{run_case, Ctx};
+use runner::{Ctx, run_case};
 
 const DEFAULT_REPORT: &str = "/tmp/opencode/fabricated-report.jsonl";
 

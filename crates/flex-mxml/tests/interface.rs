@@ -19,7 +19,7 @@ use std::env;
 use std::fs;
 use std::path::PathBuf;
 
-use flex_mxml::{generate_interface, parse, GenOptions};
+use flex_mxml::{GenOptions, generate_interface, parse};
 
 fn manifest_dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))

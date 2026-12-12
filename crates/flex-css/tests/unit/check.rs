@@ -1,6 +1,6 @@
 //! Regression tests for stylesheet validation (`check_stylesheet`).
 
-use flex_css::{check_stylesheet, CheckLevel};
+use flex_css::{CheckLevel, check_stylesheet};
 
 #[test]
 fn font_face_without_source_warns_then_errors_in_order() {

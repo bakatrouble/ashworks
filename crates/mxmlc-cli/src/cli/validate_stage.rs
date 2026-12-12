@@ -22,34 +22,33 @@ pub(crate) fn as3_semantic_probe(target: &str, text: &str) -> Vec<String> {
         .parent()
         .filter(|p| !p.as_os_str().is_empty())
         .or(Some(std::path::Path::new(".")))
+        && let Ok(entries) = std::fs::read_dir(parent)
     {
-        if let Ok(entries) = std::fs::read_dir(parent) {
-            let mut siblings: Vec<std::path::PathBuf> = Vec::new();
-            for entry in entries.flatten() {
-                let path = entry.path();
-                if path
-                    .extension()
-                    .and_then(|e| e.to_str())
-                    .is_some_and(|e| e.eq_ignore_ascii_case("as"))
-                    && path.is_file()
-                    && !files
-                        .iter()
-                        .any(|(p, _)| std::path::Path::new(p).file_name() == path.file_name())
-                {
-                    siblings.push(path);
-                }
+        let mut siblings: Vec<std::path::PathBuf> = Vec::new();
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if path
+                .extension()
+                .and_then(|e| e.to_str())
+                .is_some_and(|e| e.eq_ignore_ascii_case("as"))
+                && path.is_file()
+                && !files
+                    .iter()
+                    .any(|(p, _)| std::path::Path::new(p).file_name() == path.file_name())
+            {
+                siblings.push(path);
             }
-            siblings.sort();
-            for path in siblings {
-                if let Ok(content) = std::fs::read_to_string(&path) {
-                    // Display paths stay free of `./` segments so the
-                    // harness `<WORKDIR>` mask applies cleanly.
-                    let absolute = match path.file_name().and_then(|n| n.to_str()) {
-                        Some(name) => sibling_abs(target, parent, name),
-                        None => path.to_string_lossy().into_owned(),
-                    };
-                    files.push((absolute, content));
-                }
+        }
+        siblings.sort();
+        for path in siblings {
+            if let Ok(content) = std::fs::read_to_string(&path) {
+                // Display paths stay free of `./` segments so the
+                // harness `<WORKDIR>` mask applies cleanly.
+                let absolute = match path.file_name().and_then(|n| n.to_str()) {
+                    Some(name) => sibling_abs(target, parent, name),
+                    None => path.to_string_lossy().into_owned(),
+                };
+                files.push((absolute, content));
             }
         }
     }
@@ -122,15 +121,15 @@ pub(crate) fn check_rsl_loadable(
 pub(crate) fn check_services_content(values: &[String]) -> Option<(String, String)> {
     for services in values {
         for piece in services.split(',').map(str::trim).filter(|p| !p.is_empty()) {
-            if let Ok(content) = std::fs::read_to_string(piece) {
-                if let Some(id) = services_destination_without_channels(&content) {
-                    return Some((
+            if let Ok(content) = std::fs::read_to_string(piece)
+                && let Some(id) = services_destination_without_channels(&content)
+            {
+                return Some((
                         format!(
                             "flex.messaging.config.ConfigurationException: Destination '{id}' must specify at least one channel."
                         ),
                         "Error: Cannot invoke \"java.util.List.iterator()\" because the return value of \"flex2.compiler.config.ServicesDependenciesWrapper.getChannelClasses()\" is null".to_string(),
                     ));
-                }
             }
         }
     }

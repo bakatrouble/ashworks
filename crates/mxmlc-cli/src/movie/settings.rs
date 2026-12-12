@@ -40,12 +40,11 @@ fn apply_config_layer(settings: &mut MovieSettings, extra: &ExtraConfig) {
     if let Some(rate) = extra.default_frame_rate.as_deref().and_then(parse_positive) {
         settings.frame_rate = rate;
     }
-    if let Some((depth, time)) = extra.default_script_limits.as_ref() {
-        if let (Some(depth), Some(time)) = (parse_positive(depth), parse_positive(time)) {
-            if let (Ok(depth), Ok(time)) = (u16::try_from(depth), u16::try_from(time)) {
-                settings.script_limits = (depth, time);
-            }
-        }
+    if let Some((depth, time)) = extra.default_script_limits.as_ref()
+        && let (Some(depth), Some(time)) = (parse_positive(depth), parse_positive(time))
+        && let (Ok(depth), Ok(time)) = (u16::try_from(depth), u16::try_from(time))
+    {
+        settings.script_limits = (depth, time);
     }
     if let Some(network) = extra.use_network {
         settings.use_network = network;
@@ -104,10 +103,10 @@ fn apply_meta_layer(settings: &mut MovieSettings, meta: &SwfMeta, root_backgroun
         (None, Some(time)) => settings.script_limits.1 = time,
         (None, None) => {}
     }
-    if meta.background_color.is_none() {
-        if let Some(color) = root_background.and_then(parse_color) {
-            settings.background = color;
-        }
+    if meta.background_color.is_none()
+        && let Some(color) = root_background.and_then(parse_color)
+    {
+        settings.background = color;
     }
     settings.page_title.clone_from(&meta.page_title);
 }

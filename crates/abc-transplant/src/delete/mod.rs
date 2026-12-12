@@ -39,7 +39,7 @@ mod keys;
 mod remove;
 mod traits;
 
-pub use keys::{fresh_classes, script_trait_keys, scripts_defining, shift, QNameKey};
+pub use keys::{QNameKey, fresh_classes, script_trait_keys, scripts_defining, shift};
 pub use remove::delete_scripts_inner;
 
 /// Transplant outcome.

@@ -3,8 +3,8 @@
 use super::decls::{encode_traits, number_const};
 use super::pools::PoolBuilder;
 use super::{
-    BodyRec, ClassChainSource, EmitStats, ImportScope, MethodRec, Result, CLASS_PROTECTED,
-    METHOD_HAS_OPTIONAL, METHOD_HAS_PARAM_NAMES, METHOD_NEED_REST,
+    BodyRec, CLASS_PROTECTED, ClassChainSource, EmitStats, ImportScope, METHOD_HAS_OPTIONAL,
+    METHOD_HAS_PARAM_NAMES, METHOD_NEED_REST, MethodRec, Result,
 };
 use crate::reader::Writer;
 use asc_frontend::ast as A;

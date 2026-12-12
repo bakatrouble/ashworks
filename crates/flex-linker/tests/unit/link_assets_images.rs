@@ -1,7 +1,7 @@
 //! Image/font asset emission tests.
 use crate::link_common::{link_one_asset, sdk_asset};
 use flex_linker::link::{
-    link_with_assets, minimal_abc_bytes, AssetKind, EmbedAsset, LinkConfig, LinkError, LinkUnit,
+    AssetKind, EmbedAsset, LinkConfig, LinkError, LinkUnit, link_with_assets, minimal_abc_bytes,
 };
 use std::collections::HashSet;
 #[test]

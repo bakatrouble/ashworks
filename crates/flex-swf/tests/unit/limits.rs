@@ -1,8 +1,8 @@
 //! Untrusted-input limits: a header declaring an absurd uncompressed
 //! length must be rejected before any inflate allocation.
 
-use flex_swf::limits::{decompress_swf_checked, MAX_FILE_LENGTH};
-use flex_swf::roundtrip::{roundtrip_bytes, RoundTripOptions};
+use flex_swf::limits::{MAX_FILE_LENGTH, decompress_swf_checked};
+use flex_swf::roundtrip::{RoundTripOptions, roundtrip_bytes};
 
 fn header(signature: [u8; 3], file_length: u32) -> Vec<u8> {
     let mut bytes = signature.to_vec();

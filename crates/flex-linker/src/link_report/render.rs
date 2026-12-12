@@ -1,5 +1,5 @@
 //! `link_report::render`: split from `link_report.rs`.
-use super::{ordered_unique, sorted_unique, LinkReport, ReportScript};
+use super::{LinkReport, ReportScript, ordered_unique, sorted_unique};
 use crate::FrameworkScript;
 use std::fmt::Write as _;
 

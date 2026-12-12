@@ -2,7 +2,7 @@
 //! regression, and the AS3 corpus sweep.
 
 use super::emitter_helpers::{emit_src, extract_mxml_script, ruffle_abc, ruffle_dotted};
-use abc::{emit_program, AbcFile, Emitter};
+use abc::{AbcFile, Emitter, emit_program};
 
 /// An already package-qualified `implements` is never re-prefixed with
 /// the current package (regression: `pkg.pkg.IFoo`).
@@ -31,10 +31,10 @@ fn qualified_implements_is_never_reprefixed() {
                 continue;
             }
             let at = usize::try_from(iface.0 - 1).expect("pool fits");
-            if let Some(mn) = r.constant_pool.multinames.get(at) {
-                if let Some(dotted) = ruffle_dotted(&r.constant_pool, mn) {
-                    ifaces.push(dotted);
-                }
+            if let Some(mn) = r.constant_pool.multinames.get(at)
+                && let Some(dotted) = ruffle_dotted(&r.constant_pool, mn)
+            {
+                ifaces.push(dotted);
             }
         }
     }

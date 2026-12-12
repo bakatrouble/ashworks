@@ -4,12 +4,12 @@
 //! [`Validator`] owns positions, namespace scopes, the vocabulary dispatch
 //! and drift warnings; the public error types stay in `validate`.
 
-use quick_xml::events::Event;
 use quick_xml::Reader;
+use quick_xml::events::Event;
 
 use super::attrs::{GRAPHIC_ATTRS, PLACE_ATTRS};
-use super::validate::{parse_version, raw_attrs, FxgError, FxgValidation, FxgWarning, RawAttr};
-use super::vocab::{rule_for, ElementRule};
+use super::validate::{FxgError, FxgValidation, FxgWarning, RawAttr, parse_version, raw_attrs};
+use super::vocab::{ElementRule, rule_for};
 
 const FXG_NAMESPACE: &str = "http://ns.adobe.com/fxg/2008";
 const APACHE_FLEX_NAMESPACE: &str = "http://ns.apache.org/flex/2012";
@@ -257,10 +257,10 @@ impl<'a> Validator<'a> {
         };
         if local == "Definition" && uri == FXG_NAMESPACE {
             for attr in attrs {
-                if let Some((_, name)) = self.keep_attr(attr) {
-                    if name == "name" {
-                        self.definitions.push(attr.value.clone());
-                    }
+                if let Some((_, name)) = self.keep_attr(attr)
+                    && name == "name"
+                {
+                    self.definitions.push(attr.value.clone());
                 }
             }
         }
@@ -296,10 +296,10 @@ impl<'a> Validator<'a> {
     fn open_graphic(&mut self, attrs: &[RawAttr], line: u32, col: u32) -> Result<(), FxgError> {
         let mut version: Option<String> = None;
         for attr in attrs {
-            if let Some((_, name)) = self.keep_attr(attr) {
-                if name == "version" {
-                    version = Some(attr.value.clone());
-                }
+            if let Some((_, name)) = self.keep_attr(attr)
+                && name == "version"
+            {
+                version = Some(attr.value.clone());
             }
         }
         let Some(version) = version else {

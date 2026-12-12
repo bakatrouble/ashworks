@@ -1,10 +1,10 @@
 //! `ClassDef.vm` volatile header tests (public API only).
 
-use flex_mxml::gen::header::{
-    current_timestamp, format_timestamp, timestamp_from_env, CLASSDEF_TEMPLATE, HEADER_LINES,
+use flex_mxml::r#gen::LineMapping;
+use flex_mxml::r#gen::header::{
+    CLASSDEF_TEMPLATE, HEADER_LINES, current_timestamp, format_timestamp, timestamp_from_env,
 };
-use flex_mxml::gen::LineMapping;
-use flex_mxml::{generate, parse, GenOptions};
+use flex_mxml::{GenOptions, generate, parse};
 
 #[test]
 fn classdef_header_is_reference_exact() {

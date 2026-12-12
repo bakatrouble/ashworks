@@ -67,11 +67,10 @@ fn fixture_embed_string_symbol_and_bad_type() {
     let diags = bad_ext.parse2(&mut bad, &bad_types);
     assert!(diags.iter().any(|d| d.level == Level::Error), "{diags:?}");
     // Compat table: Bitmap vs Sound base is incompatible; unknown base passes.
-    assert!(flex_as3::embed::check_compat(
-        flex_as3::embed::DefineKind::Bits,
-        Some("flash.media:Sound")
-    )
-    .is_err());
+    assert!(
+        flex_as3::embed::check_compat(flex_as3::embed::DefineKind::Bits, Some("flash.media:Sound"))
+            .is_err()
+    );
     assert!(flex_as3::embed::check_compat(flex_as3::embed::DefineKind::Sound, None).is_ok());
     println!("--- after ---\n{}", render(&p));
 }

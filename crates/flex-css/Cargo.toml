@@ -2,6 +2,7 @@
 name = "flex-css"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 
 [lib]
@@ -9,12 +10,12 @@ name = "flex_css"
 path = "src/lib.rs"
 
 [dependencies]
-cssparser = "0.38"
+cssparser = { workspace = true }
 parcel_selectors = "0.28"
 # Bridge only: parcel_selectors 0.28 implements its traits over cssparser 0.37
 # types, so the `SelectorImpl` atomic impls below name that version's
 # `CowRcStr`/`ToCss`. No 0.37 token stream ever mixes with the 0.38 one.
-cssparser-0-37 = { package = "cssparser", version = "0.37" }
+cssparser-0-37 = { workspace = true }
 
 [lints]
 workspace = true

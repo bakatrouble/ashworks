@@ -2,7 +2,7 @@ use std::path::PathBuf;
 
 use super::maybe_keep_generated;
 use super::quoted_list;
-use super::{PreLinkConfig, BUNDLE_INFO_CLASS};
+use super::{BUNDLE_INFO_CLASS, PreLinkConfig};
 use std::fmt::Write as _;
 /// `_CompiledResourceBundleInfo` (exact port of
 /// `I18nUtils.codegenCompiledResourceBundleInfo`).

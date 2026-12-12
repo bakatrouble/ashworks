@@ -1,11 +1,11 @@
 //! `link::inner`: split from `link.rs`.
 use super::emit::emit_asset_tags;
 use super::finalize::{finalize_asset_tags, symbol_class_order};
-use super::prepare::{prepare_assets, PreparedAsset};
+use super::prepare::{PreparedAsset, prepare_assets};
 use super::topo::{topo_order, unresolved_symbols_with_framework};
 use super::types::{
-    format_symbol_class_name, minimal_abc_bytes, EmbedAsset, LinkConfig, LinkError, LinkUnit,
-    PostLink,
+    EmbedAsset, LinkConfig, LinkError, LinkUnit, PostLink, format_symbol_class_name,
+    minimal_abc_bytes,
 };
 use std::collections::HashSet;
 

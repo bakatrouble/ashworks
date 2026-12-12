@@ -1,8 +1,8 @@
 //! Ternary conditionals in value position with common-type branch
 //! conversions (never fused, unlike `if` tests).
 
-use super::super::frame::Frame;
 use super::super::Result;
+use super::super::frame::Frame;
 use crate::op::OP_IFFALSE;
 use asc_frontend::ast as A;
 use asc_frontend::lexer::Span;

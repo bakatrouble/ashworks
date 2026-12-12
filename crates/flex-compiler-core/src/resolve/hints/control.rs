@@ -3,8 +3,8 @@
 
 use asc_frontend::ast::{ForInBinding, ForInit, Stmt};
 
-use super::scan::{scan_binding, scan_block, scan_catch, scan_expr, scan_stmt};
 use super::SourceHints;
+use super::scan::{scan_binding, scan_block, scan_catch, scan_expr, scan_stmt};
 
 /// Branching/looping statements (behavior is unchanged).
 pub(super) fn scan_control(stmt: &Stmt, hints: &mut SourceHints) {

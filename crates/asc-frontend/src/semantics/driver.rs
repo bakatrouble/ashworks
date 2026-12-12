@@ -1,7 +1,7 @@
 //! Semantics: Resolver driver: sources in, diagnostics out.
 
-use super::core::{is_external, is_external_head, split_dotted, ImportUse, Resolver, Use, UseKind};
-use super::deps::{normalize_qname, DefinitionCatalog};
+use super::core::{ImportUse, Resolver, Use, UseKind, is_external, is_external_head, split_dotted};
+use super::deps::{DefinitionCatalog, normalize_qname};
 use super::symbols::{Diagnostic, Resolution, ScopeId, ScopeKind, Severity};
 use super::util::{package_has, position_trailer};
 use crate::ast::Program;
@@ -203,12 +203,11 @@ impl Resolver {
         // (inherited player properties like `message` are found through
         // the SWC member tables). Outside classes the strict open-world
         // rule stands.
-        if matches!(use_.kind, UseKind::Load | UseKind::CallBase) {
-            if let Some(class) = self.enclosing_class(use_.scope) {
-                if self.bare_member_found(use_, &class, classes) {
-                    return;
-                }
-            }
+        if matches!(use_.kind, UseKind::Load | UseKind::CallBase)
+            && let Some(class) = self.enclosing_class(use_.scope)
+            && self.bare_member_found(use_, &class, classes)
+        {
+            return;
         }
         self.unresolved(use_, &use_.path);
     }
@@ -264,12 +263,11 @@ impl Resolver {
         if self.resolve_in_package(use_.scope, &use_.path, catalog) {
             return;
         }
-        if use_.kind == UseKind::BareCall {
-            if let Some(class) = self.enclosing_class(use_.scope) {
-                if self.bare_member_found(use_, &class, classes) {
-                    return;
-                }
-            }
+        if use_.kind == UseKind::BareCall
+            && let Some(class) = self.enclosing_class(use_.scope)
+            && self.bare_member_found(use_, &class, classes)
+        {
+            return;
         }
         self.unresolved(use_, &use_.path);
     }
@@ -363,10 +361,10 @@ impl Resolver {
         catalog: Option<&dyn DefinitionCatalog>,
     ) -> bool {
         if let Some(pkg) = self.scopes[scope.0].package.clone() {
-            if let Some(symbols) = self.packages.get(&pkg) {
-                if package_has(symbols, name) {
-                    return true;
-                }
+            if let Some(symbols) = self.packages.get(&pkg)
+                && package_has(symbols, name)
+            {
+                return true;
             }
             if pkg.is_empty() {
                 // Top-level siblings (`P.as` next to the target) register

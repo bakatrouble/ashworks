@@ -300,10 +300,10 @@ fn read_catalog_at(path: &Path) -> Result<(SwcArchive, SwcCatalog), CacheError> 
             HashMap::from([(crate::archive::CATALOG_XML.to_string(), text.into_bytes())]);
         for library_path in catalog.libraries.keys() {
             let payload = path.join(library_path);
-            if payload.is_file() {
-                if let Ok(bytes) = std::fs::read(&payload) {
-                    entries.insert(library_path.clone(), bytes);
-                }
+            if payload.is_file()
+                && let Ok(bytes) = std::fs::read(&payload)
+            {
+                entries.insert(library_path.clone(), bytes);
             }
         }
         let archive = SwcArchive {

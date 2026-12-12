@@ -43,12 +43,12 @@ pub mod error;
 pub mod json;
 pub mod model;
 
-pub use abc_summary::{parse_abc, AbcBody, AbcMethod, AbcSummary};
+pub use abc_summary::{AbcBody, AbcMethod, AbcSummary, parse_abc};
 pub use abc_symbolic::{render_symbolic_abc, render_symbolic_bytes, render_symbolic_unit};
-pub use diff::{diff_bytes, diff_files, diff_swfs, DiffReport};
-pub use dump::{render as render_dump, AbcSection, DumpOptions};
+pub use diff::{DiffReport, diff_bytes, diff_files, diff_swfs};
+pub use dump::{AbcSection, DumpOptions, render as render_dump};
 pub use error::Error;
-pub use model::{parse_bytes, parse_file, AbcRef, ParsedSwf, TagInfo};
+pub use model::{AbcRef, ParsedSwf, TagInfo, parse_bytes, parse_file};
 
 /// Crate identifier.
 pub const CRATE_NAME: &str = "swf-inspect";

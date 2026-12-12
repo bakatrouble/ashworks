@@ -13,7 +13,7 @@
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
-use golden_harness::verify::{parse_allowlist, unlisted, verify_swf, Failure};
+use golden_harness::verify::{Failure, parse_allowlist, unlisted, verify_swf};
 
 fn abc_bytes(code: &[u8]) -> Vec<u8> {
     use abc::constant_pool::{ConstantPool, Multiname};

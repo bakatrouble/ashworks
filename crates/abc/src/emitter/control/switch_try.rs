@@ -1,8 +1,8 @@
 //! `for-in`/`for-each`, `switch` (chained `strictequals`) and
 //! `try`/`catch`/`finally` codegen.
 
-use super::super::frame::{Frame, Label};
 use super::super::Result;
+use super::super::frame::{Frame, Label};
 use crate::op::{
     OP_COERCE_A, OP_HASNEXT2, OP_IFFALSE, OP_IFSTRICTNE, OP_IFTRUE, OP_KILL, OP_NEXTNAME,
     OP_NEXTVALUE, OP_POP, OP_PUSHBYTE, OP_PUSHFALSE, OP_PUSHSHORT, OP_PUSHUNDEFINED,
@@ -31,10 +31,10 @@ impl super::super::Emitter<'_> {
         if let A::ForInBinding::Var(v) = binding {
             for b in &v.bindings {
                 let _ = fr.declare(&b.name);
-                if let Some(ty) = &b.ty {
-                    if !ty.is_star() {
-                        fr.local_types.insert(b.name.clone(), ty.clone());
-                    }
+                if let Some(ty) = &b.ty
+                    && !ty.is_star()
+                {
+                    fr.local_types.insert(b.name.clone(), ty.clone());
                 }
             }
         }

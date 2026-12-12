@@ -6,8 +6,8 @@
 //! source-path discovery.
 
 use flex_compiler_core::{
-    mime, CompileConfig, CompileError, CompilerSlot, CssAdapter, Driver, FxgAdapter, NoPreLink,
-    NullBenchmark, Source, SubCompiler, SymbolTable,
+    CompileConfig, CompileError, CompilerSlot, CssAdapter, Driver, FxgAdapter, NoPreLink,
+    NullBenchmark, Source, SubCompiler, SymbolTable, mime,
 };
 
 const BAD_ATTR: &str = "<Graphic xmlns=\"http://ns.adobe.com/fxg/2008\" version=\"2.0\"><Rect bogusAttr=\"1\"/></Graphic>";

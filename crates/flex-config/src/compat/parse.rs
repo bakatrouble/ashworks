@@ -76,11 +76,11 @@ pub(crate) fn unescape(text: &str) -> String {
                         code.push(h);
                     }
                 }
-                if let Ok(n) = u32::from_str_radix(&code, 16) {
-                    if let Some(ch) = char::from_u32(n) {
-                        out.push(ch);
-                        continue;
-                    }
+                if let Ok(n) = u32::from_str_radix(&code, 16)
+                    && let Some(ch) = char::from_u32(n)
+                {
+                    out.push(ch);
+                    continue;
                 }
                 let _ = write!(out, "\\u{code}");
             }

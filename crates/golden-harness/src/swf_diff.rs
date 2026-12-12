@@ -88,15 +88,15 @@ fn abc_text(report: &DiffReport) -> Option<String> {
 /// The ABC unit diff to headline: the one at the first tag
 /// divergence when there is one, else the first differing unit.
 fn pick_unit(report: &DiffReport) -> Option<&AbcUnitDiff> {
-    if let Some(div) = &report.first_divergence {
-        if let Some(index) = div.index {
-            let hit = report
-                .abc_diffs
-                .iter()
-                .find(|u| u.tag_index_a == Some(index) || u.tag_index_b == Some(index));
-            if hit.is_some() {
-                return hit;
-            }
+    if let Some(div) = &report.first_divergence
+        && let Some(index) = div.index
+    {
+        let hit = report
+            .abc_diffs
+            .iter()
+            .find(|u| u.tag_index_a == Some(index) || u.tag_index_b == Some(index));
+        if hit.is_some() {
+            return hit;
         }
     }
     report.abc_diffs.first()

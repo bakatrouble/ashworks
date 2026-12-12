@@ -1,6 +1,6 @@
 //! Shared link test fixtures.
 use flex_linker::link::{
-    link_with_assets, minimal_abc_bytes, AssetKind, EmbedAsset, LinkConfig, LinkUnit,
+    AssetKind, EmbedAsset, LinkConfig, LinkUnit, link_with_assets, minimal_abc_bytes,
 };
 use std::collections::HashSet;
 pub(crate) fn sdk_asset(rel: &str) -> Vec<u8> {

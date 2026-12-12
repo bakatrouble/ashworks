@@ -65,11 +65,7 @@ pub fn dispatcher_methods(is_static: bool) -> Vec<String> {
 }
 
 fn access_mods(is_static: bool) -> &'static str {
-    if is_static {
-        "public static"
-    } else {
-        "public"
-    }
+    if is_static { "public static" } else { "public" }
 }
 
 /// `public [static] function get <name>():<ty> { return this.<backing>; }`
@@ -147,7 +143,9 @@ pub fn managed_setter(
     is_transient: bool,
 ) -> String {
     let bookkeeping = if name == "uid" {
-        format!("mx.utils.UIDUtil.isUID(oldValue); mx.data.utils.Managed.setProperty_uid(this.{backing}, value);")
+        format!(
+            "mx.utils.UIDUtil.isUID(oldValue); mx.data.utils.Managed.setProperty_uid(this.{backing}, value);"
+        )
     } else if is_transient {
         format!("mx.data.utils.Managed.setProperty(this, {name:?}, value);")
     } else if mode == crate::managed::ManagedMode::Assoc {

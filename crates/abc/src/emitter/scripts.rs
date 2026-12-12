@@ -4,10 +4,10 @@ use super::frame::Frame;
 use super::functions::qualify_debug;
 use super::namespaces::qualify_pkg;
 use super::{
-    split_dotted, ImportScope, Result, ScriptRec, TraitRec, TRAIT_CLASS, TRAIT_CONST,
-    TRAIT_FUNCTION, TRAIT_SLOT,
+    ImportScope, Result, ScriptRec, TRAIT_CLASS, TRAIT_CONST, TRAIT_FUNCTION, TRAIT_SLOT, TraitRec,
+    split_dotted,
 };
-use crate::constant_pool::{Multiname, C_NAMESPACE, C_PACKAGE_INTERNAL_NS};
+use crate::constant_pool::{C_NAMESPACE, C_PACKAGE_INTERNAL_NS, Multiname};
 use crate::op::{
     OP_FINDPROPSTRICT, OP_GETPROPERTY, OP_GETSCOPEOBJECT, OP_INITPROPERTY, OP_NEWCLASS, OP_POP,
     OP_POPSCOPE, OP_PUSHNULL, OP_PUSHSCOPE, OP_PUSHUNDEFINED, OP_RETURNVOID,

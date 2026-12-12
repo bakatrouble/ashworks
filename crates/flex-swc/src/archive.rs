@@ -10,7 +10,7 @@ use std::collections::HashMap;
 use std::io::Read;
 use std::path::Path;
 
-use crate::catalog::{parse_catalog_xml, CatalogError};
+use crate::catalog::{CatalogError, parse_catalog_xml};
 use crate::types::SwcCatalog;
 
 pub const CATALOG_XML: &str = "catalog.xml";

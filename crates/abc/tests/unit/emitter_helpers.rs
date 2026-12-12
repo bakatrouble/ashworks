@@ -2,7 +2,7 @@
 //! `crates/abc/src/emitter.rs`): emit through the public `abc` API and
 //! assert with both the `AbcFile` and Ruffle readers.
 
-use abc::{emit_program, AbcFile, EmitStats};
+use abc::{AbcFile, EmitStats, emit_program};
 
 pub(crate) fn emit_src(src: &str) -> (Vec<u8>, EmitStats) {
     let prog = asc_frontend::parser::parse(src).expect("fixture must parse");

@@ -1,6 +1,6 @@
 //! Lexer tests (was `lexer.rs` unit tests).
 
-use asc_frontend::lexer::{tokenize, TokenKind};
+use asc_frontend::lexer::{TokenKind, tokenize};
 
 #[test]
 fn tokenizes_keywords_and_shapes() {

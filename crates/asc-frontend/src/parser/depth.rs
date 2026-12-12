@@ -92,7 +92,7 @@ fn push_selector<'a>(stack: &mut Stack<'a>, s: &'a SelectorKind, d: u32) {
 fn push_expr<'a>(stack: &mut Stack<'a>, e: &'a Expr, d: u32) {
     use DepthNode::{E, F, T};
     macro_rules! push {
-        ($node:expr) => {
+        ($node:expr_2021) => {
             stack.push(($node, d))
         };
     }
@@ -270,7 +270,7 @@ fn push_interface<'a>(stack: &mut Stack<'a>, id: &'a crate::ast::InterfaceDef, d
 fn push_stmt<'a>(stack: &mut Stack<'a>, s: &'a Stmt, d: u32) {
     use DepthNode::{E, F, S, T};
     macro_rules! push {
-        ($node:expr) => {
+        ($node:expr_2021) => {
             stack.push(($node, d))
         };
     }

@@ -1,8 +1,8 @@
 //! Link-report rendering tests.
 use flex_linker::link_report::{
-    canonicalize_link_report, escape_xml, first_divergence, fold_qname, is_reportable_dep,
-    normalize_link_report, qualify_bare_id, render_link_report, report_def_name, resolve_bare_pair,
-    split_inheritance, LinkReport, ReportFidelity, ReportScript,
+    LinkReport, ReportFidelity, ReportScript, canonicalize_link_report, escape_xml,
+    first_divergence, fold_qname, is_reportable_dep, normalize_link_report, qualify_bare_id,
+    render_link_report, report_def_name, resolve_bare_pair, split_inheritance,
 };
 
 fn sample_report() -> LinkReport {

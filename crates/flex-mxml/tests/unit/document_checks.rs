@@ -2,7 +2,7 @@
 //! language-namespace conflicts, inline-component shape, `className`
 //! registration, `Definition` names, and external-XML wording.
 
-use flex_mxml::{parse, parse_all, ParseError};
+use flex_mxml::{ParseError, parse, parse_all};
 
 const SPARK: &str = "xmlns:s=\"library://ns.adobe.com/flex/spark\"";
 const FX: &str = "xmlns:fx=\"http://ns.adobe.com/mxml/2009\"";

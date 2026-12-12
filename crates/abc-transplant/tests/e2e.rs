@@ -16,7 +16,7 @@
     reason = "integration test: fail loudly on bugs"
 )]
 
-use abc_transplant::doabc::{parse_abc, split_doabc2, TAG_DO_ABC2};
+use abc_transplant::doabc::{TAG_DO_ABC2, parse_abc, split_doabc2};
 use flex_swf::raw::RawSwf;
 use std::path::{Path, PathBuf};
 use std::process::Command;

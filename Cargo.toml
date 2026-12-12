@@ -1,5 +1,5 @@
 [workspace]
-resolver = "2"
+resolver = "3"
 members = [
     "crates/abc",
     "crates/abc-transplant",
@@ -23,8 +23,41 @@ members = [
 
 [workspace.package]
 version = "0.1.0"
-edition = "2021"
+edition = "2024"
+rust-version = "1.100"
 license = "Apache-2.0"
+
+# Shared dependencies: version/source live here once. Members keep
+# per-crate `features` / `optional` / `default-features` (see
+# docs/workflow/dep-policy.md).
+[workspace.dependencies]
+bitter = "0.9.1"
+clap = "4.6.10"
+criterion = "0.8"
+crc32fast = "1"
+cssparser = "0.38"
+cssparser-0-37 = { package = "cssparser", version = "0.37" }
+proptest = "1.12"
+quick-xml = "0.42"
+rayon = "1.12"
+serde = "1.0.230"
+sha2 = "0.10"
+swf = "0.5"
+usvg = "0.51"
+zip = "2"
+
+abc = { path = "crates/abc" }
+asc-frontend = { path = "crates/asc-frontend" }
+flex-as3 = { path = "crates/flex-as3" }
+flex-compiler-core = { path = "crates/flex-compiler-core" }
+flex-config = { path = "crates/flex-config" }
+flex-css = { path = "crates/flex-css" }
+flex-linker = { path = "crates/flex-linker" }
+flex-media = { path = "crates/flex-media" }
+flex-mxml = { path = "crates/flex-mxml" }
+flex-swc = { path = "crates/flex-swc" }
+flex-swf = { path = "crates/flex-swf" }
+swf-inspect = { path = "crates/swf-inspect" }
 
 # Lint policy, shared by every member crate (`[lints] workspace = true`).
 # Copied from the bakasync repo; same rules, same thresholds (clippy.toml).

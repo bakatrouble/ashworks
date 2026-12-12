@@ -4,7 +4,7 @@ use super::classes::{BuiltMember, ClassCtx, ClassMember, SplitMembers};
 use super::frame::Frame;
 use super::functions::qualify_debug;
 use super::scan::scan_body_flags;
-use super::{Result, METHOD_NEED_ACTIVATION, METHOD_NEED_ARGUMENTS, METHOD_NEED_REST};
+use super::{METHOD_NEED_ACTIVATION, METHOD_NEED_ARGUMENTS, METHOD_NEED_REST, Result};
 use crate::op::{
     OP_CONSTRUCTSUPER, OP_FINDPROPERTY, OP_INITPROPERTY, OP_POP, OP_RETURNVOID, OP_SETPROPERTY,
 };
@@ -110,20 +110,20 @@ impl super::Emitter<'_> {
                 }
             }
             // Explicit-ctor iinit slots between statics and instance members.
-            if pass == 0 {
-                if let Some(f) = &split.ctor {
-                    // Instance context (this is available in iinit).
-                    self.cur_static = false;
-                    iinit = self.build_iinit(
-                        pkg_uri,
-                        class,
-                        f,
-                        ctx.private_ns,
-                        ctx.chain_len,
-                        &split.inst_vars,
-                        &split.inst_nss,
-                    )?;
-                }
+            if pass == 0
+                && let Some(f) = &split.ctor
+            {
+                // Instance context (this is available in iinit).
+                self.cur_static = false;
+                iinit = self.build_iinit(
+                    pkg_uri,
+                    class,
+                    f,
+                    ctx.private_ns,
+                    ctx.chain_len,
+                    &split.inst_vars,
+                    &split.inst_nss,
+                )?;
             }
         }
         Ok((built, iinit))
@@ -202,10 +202,10 @@ impl super::Emitter<'_> {
             fr.pending = pending;
             for (i, p) in f.sig.params.iter().enumerate() {
                 fr.bind_param(i as u32, &p.name);
-                if let Some(ty) = &p.ty {
-                    if !ty.is_star() {
-                        fr.local_types.insert(p.name.clone(), ty.clone());
-                    }
+                if let Some(ty) = &p.ty
+                    && !ty.is_star()
+                {
+                    fr.local_types.insert(p.name.clone(), ty.clone());
                 }
             }
             // Hoisted body locals precede temps; bare defaults run before

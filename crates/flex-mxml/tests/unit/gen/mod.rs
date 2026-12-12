@@ -4,8 +4,8 @@ pub mod header;
 pub mod package_form;
 pub mod validate;
 
-use flex_mxml::gen::{GenError, LineMapping};
-use flex_mxml::{generate, parse, GenOptions};
+use flex_mxml::r#gen::{GenError, LineMapping};
+use flex_mxml::{GenOptions, generate, parse};
 
 #[test]
 fn paren_text_is_property_only_events_listen() {

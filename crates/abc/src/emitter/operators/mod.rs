@@ -7,7 +7,7 @@ mod binary;
 mod unary;
 
 use super::frame::Frame;
-use super::{err, Result};
+use super::{Result, err};
 use crate::constant_pool::Multiname;
 use crate::op::{OP_DELETEPROPERTY, OP_KILL, OP_POP, OP_PUSHFALSE};
 use asc_frontend::ast as A;
@@ -49,10 +49,10 @@ impl super::Emitter<'_> {
         self.gen_value(fr, value)?;
         Self::emit_assign_op(fr, op);
         fr.sd(-1);
-        if let A::ExprKind::Ident(name) = &target.kind {
-            if fr.locals.contains_key(name) {
-                self.convert_local(fr, name);
-            }
+        if let A::ExprKind::Ident(name) = &target.kind
+            && fr.locals.contains_key(name)
+        {
+            self.convert_local(fr, name);
         }
         let t = fr.tmp();
         fr.setlocal(t);

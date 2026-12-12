@@ -2,7 +2,7 @@
 
 use crate::model::{FontSource, Rule, StyleSheet};
 
-use super::ir::{dehyphenize, EmbedIr, ImportIr, StyleDefIr};
+use super::ir::{EmbedIr, ImportIr, StyleDefIr, dehyphenize};
 
 /// Collect `ClassReference("…")` imports across defs, first-seen order,
 /// skipping `ClassReference(null)` (mirrors `StyleDef.extractImports`).
@@ -10,10 +10,10 @@ use super::ir::{dehyphenize, EmbedIr, ImportIr, StyleDefIr};
 pub fn collect_imports(defs: &[StyleDefIr]) -> Vec<ImportIr> {
     let mut imports = Vec::new();
     let mut push_value = |value: &str, line: u32| {
-        if let Some(path) = class_reference_path(value) {
-            if !imports.iter().any(|import: &ImportIr| import.path == path) {
-                imports.push(ImportIr { path, line });
-            }
+        if let Some(path) = class_reference_path(value)
+            && !imports.iter().any(|import: &ImportIr| import.path == path)
+        {
+            imports.push(ImportIr { path, line });
         }
     };
     for def in defs {

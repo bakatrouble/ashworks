@@ -2,12 +2,12 @@
 //! methods handle one XML event each, so the start/empty/end dispatches
 //! stay flat instead of nesting inside a single 200-line function.
 
-use quick_xml::events::{BytesStart, Event};
 use quick_xml::Reader;
+use quick_xml::events::{BytesStart, Event};
 
 use super::{
-    apply_version_backfills, attrs, ensure_library, local_name, parse_i64, push_digest, push_ext,
-    push_metadata, required, CatalogError,
+    CatalogError, apply_version_backfills, attrs, ensure_library, local_name, parse_i64,
+    push_digest, push_ext, push_metadata, required,
 };
 use crate::types::{Digest, SwcCatalog, SwcComponent, SwcDependency, SwcFileEntry, SwcScript};
 
@@ -227,12 +227,12 @@ impl Parser {
     fn on_end(&mut self, name: &str) {
         match name {
             "script" => {
-                if let Some(script) = self.current_script.take() {
-                    if let Some(path) = self.current_library.clone() {
-                        ensure_library(&mut self.catalog, &path);
-                        if let Some(lib) = self.catalog.libraries.get_mut(&path) {
-                            lib.scripts.push(script);
-                        }
+                if let Some(script) = self.current_script.take()
+                    && let Some(path) = self.current_library.clone()
+                {
+                    ensure_library(&mut self.catalog, &path);
+                    if let Some(lib) = self.catalog.libraries.get_mut(&path) {
+                        lib.scripts.push(script);
                     }
                 }
             }

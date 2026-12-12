@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Table merges: metadata, methods, classes, scripts, bodies.
+use super::MergeMaps;
 use super::poolkeys::{
     idx_class, idx_method, idx_multiname, idx_namespace, idx_string, map_code_operand, map_get,
     map_get_multiname,
 };
 use super::pools::map_default;
-use super::MergeMaps;
 use crate::axis::{ClassIx, MultinameIx};
 use crate::cast;
 use crate::codec::{decode, encode_model, remap_ops};

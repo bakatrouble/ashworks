@@ -104,12 +104,11 @@ pub(crate) fn stage_inputs(
     let rsl_groups = framework::parse_cli_rsls(&cli_rsl_values);
     // Unreadable RSL SWCs fail like the reference `SwcNotLoaded` +
     // `FilesNotRead` pair (no `StartMessage`, no suffix).
-    if dynamic_rsl {
-        if let Some(line) = super::validate_stage::check_rsl_loadable(&rsl_groups, &tokens.flexlib)
-        {
-            let _ = writeln!(stderr, "{line}");
-            return Err(ExitCode::from(1));
-        }
+    if dynamic_rsl
+        && let Some(line) = super::validate_stage::check_rsl_loadable(&rsl_groups, &tokens.flexlib)
+    {
+        let _ = writeln!(stderr, "{line}");
+        return Err(ExitCode::from(1));
     }
     let (rsl_links, digest_failures) = if dynamic_rsl {
         staging::validate::dynamic_rsl_links(&rsl_groups, &tokens.flexlib)

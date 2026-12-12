@@ -7,8 +7,8 @@
 //! blocks, and every abort carries the `Error:` count for the exit code.
 
 use flex_compiler_core::{
-    mime, AscAdapter, CompileConfig, CompileError, Driver, MxmlAdapter, NoPreLink, NullBenchmark,
-    Source, SubCompiler, SymbolTable,
+    AscAdapter, CompileConfig, CompileError, Driver, MxmlAdapter, NoPreLink, NullBenchmark, Source,
+    SubCompiler, SymbolTable, mime,
 };
 
 /// Drive one inline root through a single adapter, returning the abort.

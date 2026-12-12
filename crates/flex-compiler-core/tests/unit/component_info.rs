@@ -7,7 +7,7 @@
 //! effects and percent-proxied `width`, and playerglobal's read-only
 //! `numChildren`.
 
-use flex_compiler_core::{component_info, AbcCache, AbcMemberTables, SymbolTable};
+use flex_compiler_core::{AbcCache, AbcMemberTables, SymbolTable, component_info};
 use std::collections::HashSet;
 
 fn flexlib() -> Option<String> {
@@ -47,7 +47,7 @@ fn seeded_symbols(flex: &str) -> SymbolTable {
     symbols
 }
 
-fn view(qname: &str) -> Option<flex_mxml::gen::ComponentInfo> {
+fn view(qname: &str) -> Option<flex_mxml::r#gen::ComponentInfo> {
     let flex = flexlib()?;
     let symbols = seeded_symbols(&flex);
     let cache = AbcCache::new();
@@ -80,9 +80,10 @@ fn button_view_merges_chain() {
     );
     assert!(info.effects.contains("showEffect"));
     assert!(info.ancestors.contains("mx.core.UIComponent"));
-    assert!(info
-        .ancestors
-        .contains("flash.display.DisplayObjectContainer"));
+    assert!(
+        info.ancestors
+            .contains("flash.display.DisplayObjectContainer")
+    );
 }
 
 #[test]

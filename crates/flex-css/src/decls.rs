@@ -156,11 +156,11 @@ fn collect_tokens(input: &mut Parser<'_>) -> Vec<Raw> {
 /// [`CssValue::List`], a trailing `!important` sets the flag.
 fn raws_to_value(property: &str, mut raw: Vec<Raw>) -> Result<(CssValue, bool), FlexError> {
     let mut important = false;
-    if let [.., Raw::Delim('!'), Raw::Ident(flag)] = raw.as_slice() {
-        if flag.eq_ignore_ascii_case("important") {
-            important = true;
-            raw.truncate(raw.len() - 2);
-        }
+    if let [.., Raw::Delim('!'), Raw::Ident(flag)] = raw.as_slice()
+        && flag.eq_ignore_ascii_case("important")
+    {
+        important = true;
+        raw.truncate(raw.len() - 2);
     }
     let mut groups: Vec<&[Raw]> = Vec::new();
     let mut start = 0;
@@ -263,10 +263,11 @@ fn function_from_raw(property: &str, name: &str, args: &[Raw]) -> Result<CssValu
             .map(CssValue::Color)
             .ok_or_else(|| FlexError::ValueNotSupported(format!("{name}(…)")));
     }
-    if name.eq_ignore_ascii_case("url") && groups.len() == 1 {
-        if let [Raw::Str(text)] = groups[0] {
-            return Ok(CssValue::Url(value::quote_string(text)));
-        }
+    if name.eq_ignore_ascii_case("url")
+        && groups.len() == 1
+        && let [Raw::Str(text)] = groups[0]
+    {
+        return Ok(CssValue::Url(value::quote_string(text)));
     }
     let mut rendered = Vec::with_capacity(groups.len());
     for group in &groups {

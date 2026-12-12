@@ -1,6 +1,6 @@
 //! `link::topo`: split from `link.rs`.
 use super::emit::link_with_assets;
-use super::types::{minimal_abc_bytes, LinkConfig, LinkError, LinkUnit, PostLink};
+use super::types::{LinkConfig, LinkError, LinkUnit, PostLink, minimal_abc_bytes};
 use std::collections::{HashMap, HashSet, VecDeque};
 
 /// Topological order over `inherits` edges between in-set units (Kahn;
@@ -22,18 +22,19 @@ pub(super) fn topo_order<'u>(units: &[&'u LinkUnit]) -> Result<Vec<&'u LinkUnit>
     for (i, u) in units.iter().enumerate() {
         let mut seen = HashSet::new();
         for dep in &u.inherits {
-            if let Some(&p) = def_provider.get(dep.as_str()) {
-                if p != i && seen.insert(p) {
-                    indegree[i] += 1;
-                    dependants[p].push(i);
-                }
+            if let Some(&p) = def_provider.get(dep.as_str())
+                && p != i
+                && seen.insert(p)
+            {
+                indegree[i] += 1;
+                dependants[p].push(i);
             }
         }
     }
     let mut queue: VecDeque<usize> = indegree
         .iter()
         .enumerate()
-        .filter(|(_, &d)| d == 0)
+        .filter(|&(_, &d)| d == 0)
         .map(|(i, _)| i)
         .collect();
     let mut order = Vec::with_capacity(n);
@@ -50,7 +51,7 @@ pub(super) fn topo_order<'u>(units: &[&'u LinkUnit]) -> Result<Vec<&'u LinkUnit>
         let stuck: Vec<&str> = indegree
             .iter()
             .enumerate()
-            .filter(|(_, &d)| d > 0)
+            .filter(|&(_, &d)| d > 0)
             .map(|(i, _)| units[i].name.as_str())
             .collect();
         return Err(LinkError::Cycle(stuck.join(", ")));

@@ -42,12 +42,11 @@ impl Resolver {
             };
             self.bind(target, &b.name, kind, v.span);
             self.record_decl(file, target, &b.name, b.ty.as_ref());
-            if self.scopes[scope.0].kind == ScopeKind::Package {
-                if let Some(pkg) = self.scopes[scope.0].package.clone() {
-                    if let Some(symbols) = self.packages.get_mut(&pkg) {
-                        symbols.variables.insert(b.name.clone(), v.span);
-                    }
-                }
+            if self.scopes[scope.0].kind == ScopeKind::Package
+                && let Some(pkg) = self.scopes[scope.0].package.clone()
+                && let Some(symbols) = self.packages.get_mut(&pkg)
+            {
+                symbols.variables.insert(b.name.clone(), v.span);
             }
             if let Some(ty) = &b.ty {
                 self.collect_type(file, scope, ty, UseKind::Type);
@@ -73,14 +72,12 @@ impl Resolver {
             self.bind(target, name, BindingKind::Function, f.span);
         }
         self.collect_def_namespaces(file, scope, &f.attrs, f.span);
-        if self.scopes[scope.0].kind == ScopeKind::Package {
-            if let Some(pkg) = self.scopes[scope.0].package.clone() {
-                if let Some(name) = &f.name {
-                    if let Some(symbols) = self.packages.get_mut(&pkg) {
-                        symbols.functions.insert(name.clone(), f.span);
-                    }
-                }
-            }
+        if self.scopes[scope.0].kind == ScopeKind::Package
+            && let Some(pkg) = self.scopes[scope.0].package.clone()
+            && let Some(name) = &f.name
+            && let Some(symbols) = self.packages.get_mut(&pkg)
+        {
+            symbols.functions.insert(name.clone(), f.span);
         }
         let fn_scope = self.push_scope(ScopeKind::Function, scope, None);
         for p in &f.sig.params {
@@ -153,10 +150,10 @@ impl Resolver {
         for b in &i.bases {
             self.collect_type(file, scope, b, UseKind::Base);
         }
-        if let Some(pkg) = self.scopes[scope.0].package.clone() {
-            if let Some(symbols) = self.packages.get_mut(&pkg) {
-                symbols.interfaces.insert(i.name.clone(), info);
-            }
+        if let Some(pkg) = self.scopes[scope.0].package.clone()
+            && let Some(symbols) = self.packages.get_mut(&pkg)
+        {
+            symbols.interfaces.insert(i.name.clone(), info);
         }
         // Initializer blocks walk in the enclosing scope.
         for m in &i.members {
@@ -177,22 +174,22 @@ impl Resolver {
     ) {
         let target = self.hoist_scope(scope);
         self.bind(target, name, BindingKind::Namespace, stmt_span(stmt));
-        if let Some(pkg) = self.scopes[scope.0].package.clone() {
-            if let Some(symbols) = self.packages.get_mut(&pkg) {
-                symbols.namespaces.insert(
-                    name.to_owned(),
-                    ItemInfo {
-                        fqname: qualify(Some(&pkg), name),
-                        file,
-                        base: None,
-                        interfaces: Vec::new(),
-                        bases: Vec::new(),
-                        members: HashMap::new(),
-                        is_namespace: true,
-                        span: stmt_span(stmt),
-                    },
-                );
-            }
+        if let Some(pkg) = self.scopes[scope.0].package.clone()
+            && let Some(symbols) = self.packages.get_mut(&pkg)
+        {
+            symbols.namespaces.insert(
+                name.to_owned(),
+                ItemInfo {
+                    fqname: qualify(Some(&pkg), name),
+                    file,
+                    base: None,
+                    interfaces: Vec::new(),
+                    bases: Vec::new(),
+                    members: HashMap::new(),
+                    is_namespace: true,
+                    span: stmt_span(stmt),
+                },
+            );
         }
         if let Some(v) = value {
             self.collect_expr(file, scope, v);

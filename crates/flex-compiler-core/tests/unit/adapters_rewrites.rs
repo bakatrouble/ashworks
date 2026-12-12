@@ -5,8 +5,8 @@
 //! class and diffs the ABC section counts.
 
 use flex_compiler_core::{
-    mime, AscAdapter, CompileConfig, CssAdapter, Driver, MxmlAdapter, NoPreLink, NullBenchmark,
-    Source, SubCompiler, SwcAdapter, SymbolTable,
+    AscAdapter, CompileConfig, CssAdapter, Driver, MxmlAdapter, NoPreLink, NullBenchmark, Source,
+    SubCompiler, SwcAdapter, SymbolTable, mime,
 };
 
 /// The four real adapters in `WebTierAPI` dispatch order.

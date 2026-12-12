@@ -20,7 +20,7 @@
 use std::collections::{HashMap, VecDeque};
 
 use super::decode::Instr;
-use super::tables::{spec, Flow};
+use super::tables::{Flow, spec};
 use super::{MethodBody, VerifyError};
 use crate::constant_pool::{ConstantPool, Multiname};
 
@@ -174,10 +174,10 @@ fn successors(ins: &Instr, idx: usize, by_pc: &HashMap<usize, usize>) -> Vec<usi
     let fall = spec(ins.op).map_or(Flow::Fall, |s| s.flow);
     let mut out = Vec::new();
     let branch = |t: i64, out: &mut Vec<usize>| {
-        if let Ok(u) = usize::try_from(t) {
-            if let Some(&j) = by_pc.get(&u) {
-                out.push(j);
-            }
+        if let Ok(u) = usize::try_from(t)
+            && let Some(&j) = by_pc.get(&u)
+        {
+            out.push(j);
         }
     };
     match fall {

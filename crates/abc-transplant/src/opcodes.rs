@@ -10,7 +10,7 @@
 //! (FFDec `UnknownInstruction` parity), and preserves truncated
 //! tails verbatim.
 
-pub use abc::operands::operands_for;
 pub use abc::operands::OperandDef as OpDef;
 pub use abc::operands::PoolDomain as Pool;
 pub use abc::operands::Width;
+pub use abc::operands::operands_for;

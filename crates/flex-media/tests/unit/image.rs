@@ -1,7 +1,7 @@
 //! Unit tests for `flex_media::image` (public API only).
 use flate2::read::ZlibDecoder;
 use flex_media::image::*;
-use flex_swf::roundtrip::{encode, roundtrip_bytes, test_header, RoundTripOptions};
+use flex_swf::roundtrip::{RoundTripOptions, encode, roundtrip_bytes, test_header};
 use image::ImageEncoder;
 use std::io::Read as _;
 use std::path::PathBuf;

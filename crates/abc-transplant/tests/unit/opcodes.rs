@@ -5,7 +5,7 @@
 //! an FNV-1a checksum. The checksum changed when the table moved
 //! (Debug rendering of `abc::operands::OperandDef` vs the former
 //! local `OpDef`); the table data itself is unchanged.
-use abc_transplant::opcodes::{operands_for, Pool, Width};
+use abc_transplant::opcodes::{Pool, Width, operands_for};
 use std::fmt::Write as _;
 
 fn fnv1a64(data: &[u8]) -> u64 {

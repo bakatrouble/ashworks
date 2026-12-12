@@ -26,8 +26,8 @@ mod emit;
 mod shape;
 
 pub use api::{
-    svg_to_swf_with_fonts, transcode_svg, transcode_svg_with_fonts,
-    transcode_svg_with_system_fonts, FillMap, Gate, MappedShape, NodeMapping, SegmentCounts,
-    StrokeMap, SvgSprite, MAX_SWF_GRADIENT_RECORDS, SVG_FLATTEN_TOLERANCE_PX,
+    FillMap, Gate, MAX_SWF_GRADIENT_RECORDS, MappedShape, NodeMapping, SVG_FLATTEN_TOLERANCE_PX,
+    SegmentCounts, StrokeMap, SvgSprite, svg_to_swf_with_fonts, transcode_svg,
+    transcode_svg_with_fonts, transcode_svg_with_system_fonts,
 };
-pub use emit::{svg_to_swf, SvgPlacement, SvgRaster, SvgSwfSprite};
+pub use emit::{SvgPlacement, SvgRaster, SvgSwfSprite, svg_to_swf};

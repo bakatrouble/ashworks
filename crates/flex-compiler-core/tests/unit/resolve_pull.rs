@@ -7,7 +7,7 @@
 use std::collections::HashSet;
 
 use asc_frontend::semantics::{DefinitionCatalog as _, Resolver};
-use flex_compiler_core::{as_source_hints, resolve::SourceHints, SymbolCatalog, SymbolTable};
+use flex_compiler_core::{SymbolCatalog, SymbolTable, as_source_hints, resolve::SourceHints};
 
 #[test]
 fn hints_cover_member_chains() {

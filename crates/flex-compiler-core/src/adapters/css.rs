@@ -89,8 +89,8 @@ impl SubCompiler for CssAdapter {
         }
         unit.diagnostics.extend(ordered);
         let sheet = flex_css::parse_stylesheet(&text);
-        let defs = flex_css::gen::build_style_defs(&sheet, true);
-        for import in flex_css::gen::collect_imports(&defs) {
+        let defs = flex_css::r#gen::build_style_defs(&sheet, true);
+        for import in flex_css::r#gen::collect_imports(&defs) {
             unit.add_dependency(import.path);
         }
         let stem = file_stem(&source.name);
@@ -122,11 +122,11 @@ impl SubCompiler for CssAdapter {
             .load_text()
             .map_err(|message| fail(source, Stage::Generate, message))?;
         let sheet = flex_css::parse_stylesheet(&text);
-        let opts = flex_css::gen::CodegenOptions {
+        let opts = flex_css::r#gen::CodegenOptions {
             module_name: format!("{}_StyleModule", file_stem(&source.name)),
-            ..flex_css::gen::CodegenOptions::default()
+            ..flex_css::r#gen::CodegenOptions::default()
         };
-        let output = flex_css::gen::emit_style_module(&sheet, &opts);
+        let output = flex_css::r#gen::emit_style_module(&sheet, &opts);
         // The generated `StyleModule` extends `ModuleBase` and drives the
         // style manager: record its framework references so the closure
         // walk links the factory movie (cursor block, shader binaries)

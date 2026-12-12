@@ -1,4 +1,4 @@
-use super::api::{gate, FillMap, MappedShape, NodeMapping, SegmentCounts, StrokeMap, SvgSprite};
+use super::api::{FillMap, MappedShape, NodeMapping, SegmentCounts, StrokeMap, SvgSprite, gate};
 use usvg::{Group, Node, Paint};
 
 pub(crate) fn walk_group(group: &Group, sprite: &mut SvgSprite) {

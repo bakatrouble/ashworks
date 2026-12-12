@@ -8,7 +8,7 @@ mod state;
 mod transform;
 
 use super::classify::FxgGate;
-use super::tree::{parse_fxg_tree, FxgNode};
+use super::tree::{FxgNode, parse_fxg_tree};
 use std::collections::HashMap;
 
 use node::emit_node;
@@ -107,10 +107,10 @@ pub fn fxg_to_swf_with_images(
     for child in &root.children {
         if child.name == "Library" {
             for def in &child.children {
-                if def.name == "Definition" {
-                    if let Some(name) = def.attr("name") {
-                        defs.insert(name.to_string(), def.children.clone());
-                    }
+                if def.name == "Definition"
+                    && let Some(name) = def.attr("name")
+                {
+                    defs.insert(name.to_string(), def.children.clone());
                 }
             }
         }

@@ -64,11 +64,7 @@ pub(crate) fn remap_code_operands(app: &mut AbcFile, remap: &Remap<'_>) {
                 return None;
             }
             let new = u32::from(remap.apply_class(ClassIx::from(value))?);
-            if new == value {
-                None
-            } else {
-                Some(new)
-            }
+            if new == value { None } else { Some(new) }
         });
         if dirty {
             body.code = encode_model(&model);
@@ -140,10 +136,10 @@ pub(crate) fn remap_traits(app: &mut AbcFile, remap: &Remap<'_>) -> Result<(), V
 /// Remap one trait vector's `TraitClass` refs through the class [`Remap`].
 fn fix_traits(traits: &mut [Trait], remap: &Remap<'_>) {
     for t in traits.iter_mut() {
-        if let TraitKind::Class { class, .. } = &mut t.kind {
-            if let Some(new) = remap.apply_class(ClassIx::from(class.as_u30())) {
-                *class = Index::new(u32::from(new));
-            }
+        if let TraitKind::Class { class, .. } = &mut t.kind
+            && let Some(new) = remap.apply_class(ClassIx::from(class.as_u30()))
+        {
+            *class = Index::new(u32::from(new));
         }
     }
 }

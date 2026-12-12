@@ -78,11 +78,11 @@ fn child_ids(tag: &swf::Tag<'_>) -> Vec<u16> {
                 push(fill);
             }
             for rec in &shape.shape {
-                if let swf::ShapeRecord::StyleChange(s) = rec {
-                    if let Some(styles) = &s.new_styles {
-                        for fill in &styles.fill_styles {
-                            push(fill);
-                        }
+                if let swf::ShapeRecord::StyleChange(s) = rec
+                    && let Some(styles) = &s.new_styles
+                {
+                    for fill in &styles.fill_styles {
+                        push(fill);
                     }
                 }
             }

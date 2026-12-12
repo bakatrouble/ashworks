@@ -98,12 +98,11 @@ impl super::Emitter<'_> {
     /// literal `Object` link and never consult the driver source.
     pub(super) fn class_chain(&self, pkg_uri: &str, class: &str) -> Vec<String> {
         let dotted = qualify_pkg(pkg_uri, class);
-        if let Some(src) = self.chain_src {
-            if let Some(chain) = src.chain_for(pkg_uri, class) {
-                if !chain.is_empty() {
-                    return chain;
-                }
-            }
+        if let Some(src) = self.chain_src
+            && let Some(chain) = src.chain_for(pkg_uri, class)
+            && !chain.is_empty()
+        {
+            return chain;
         }
         let mut tail = vec![dotted.clone()];
         let mut seen = HashSet::new();
@@ -149,16 +148,16 @@ impl super::Emitter<'_> {
         tail.reverse();
         // Splice compiled-library ancestors ahead of the same-file tail
         // (the tail starts with the external base, like the ancestors end).
-        if let (Some(external), Some(src)) = (terminal_external, self.chain_src) {
-            if let Some(mut ancestors) = src.chain_from_base(&external) {
-                // The tail starts with the external base, like the
-                // ancestors end; splice once (a mismatched answer keeps
-                // the same-file fallback instead of doubling the base).
-                if ancestors.last().is_some_and(|last| *last == external) {
-                    ancestors.pop();
-                    ancestors.extend(tail);
-                    return ancestors;
-                }
+        if let (Some(external), Some(src)) = (terminal_external, self.chain_src)
+            && let Some(mut ancestors) = src.chain_from_base(&external)
+        {
+            // The tail starts with the external base, like the
+            // ancestors end; splice once (a mismatched answer keeps
+            // the same-file fallback instead of doubling the base).
+            if ancestors.last().is_some_and(|last| *last == external) {
+                ancestors.pop();
+                ancestors.extend(tail);
+                return ancestors;
             }
         }
         tail
@@ -171,12 +170,12 @@ impl super::Emitter<'_> {
         for item in &pkg.items {
             match item {
                 A::PackageItem::Import(import) => {
-                    if !import.path.ends_with(".*") {
-                        if let Some((_, last)) = split_import(&import.path) {
-                            explicit
-                                .entry(last.to_string())
-                                .or_insert_with(|| import.path.clone());
-                        }
+                    if !import.path.ends_with(".*")
+                        && let Some((_, last)) = split_import(&import.path)
+                    {
+                        explicit
+                            .entry(last.to_string())
+                            .or_insert_with(|| import.path.clone());
                     }
                 }
                 A::PackageItem::Stmt(s) => items.push((**s).clone()),

@@ -9,7 +9,7 @@
 use std::collections::HashSet;
 
 use super::decode::Instr;
-use super::tables::{spec, IndexKind, PoolKind};
+use super::tables::{IndexKind, PoolKind, spec};
 use super::{MethodBody, VerifyError};
 use crate::constant_pool::ConstantPool;
 
@@ -153,13 +153,13 @@ pub(crate) fn check_branches(
         if !reachable[idx] {
             continue;
         }
-        if let Some(t) = ins.target {
-            if !on_boundary(t, boundaries) {
-                return Err(VerifyError::BranchTargetMisaligned {
-                    pc: ins.pc,
-                    target: t,
-                });
-            }
+        if let Some(t) = ins.target
+            && !on_boundary(t, boundaries)
+        {
+            return Err(VerifyError::BranchTargetMisaligned {
+                pc: ins.pc,
+                target: t,
+            });
         }
         if let Some(sw) = &ins.switch {
             if !on_boundary(sw.default, boundaries) {

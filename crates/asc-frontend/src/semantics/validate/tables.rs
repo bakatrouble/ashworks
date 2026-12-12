@@ -137,17 +137,17 @@ impl Tables {
             }
         }
         for stmt in &program.statements {
-            if let Stmt::Function(f) = stmt {
-                if let Some(name) = &f.name {
-                    self.top_funcs.push((
-                        name.clone(),
-                        TopFunc {
-                            file,
-                            package: String::new(),
-                            sig: sig_of(f),
-                        },
-                    ));
-                }
+            if let Stmt::Function(f) = stmt
+                && let Some(name) = &f.name
+            {
+                self.top_funcs.push((
+                    name.clone(),
+                    TopFunc {
+                        file,
+                        package: String::new(),
+                        sig: sig_of(f),
+                    },
+                ));
             }
         }
     }

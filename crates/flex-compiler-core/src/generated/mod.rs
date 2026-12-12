@@ -85,17 +85,17 @@ mod styles_body;
 mod watcher;
 
 pub use bundles::{
-    emit_resource_bundle_info, emit_resource_module, keep_generated_sources, ResourceModuleData,
+    ResourceModuleData, emit_resource_bundle_info, emit_resource_module, keep_generated_sources,
 };
 pub use flex_init::{
-    emit_flex_init, FlexInitData, DEFAULT_ACCESSIBILITY, DEFAULT_EFFECT_TRIGGERS,
-    DEFAULT_INHERITING_STYLES, DEFAULT_REMOTE_ALIASES,
+    DEFAULT_ACCESSIBILITY, DEFAULT_EFFECT_TRIGGERS, DEFAULT_INHERITING_STYLES,
+    DEFAULT_REMOTE_ALIASES, FlexInitData, emit_flex_init,
 };
-pub use loader::{emit_loader, LoaderData, LoaderKind};
+pub use loader::{LoaderData, LoaderKind, emit_loader};
 pub use scrape::{css_stem, mxml_root_local, scrape_mixins, scrape_resource_bundles};
-pub use styles::{emit_styles, EmbedAsset, StylesData};
-pub use styles_body::{styles_body, EmbedClass, StyleBodyInput, StylesBody};
-pub use watcher::{emit_watcher_setup_util, WatcherData};
+pub use styles::{EmbedAsset, StylesData, emit_styles};
+pub use styles_body::{EmbedClass, StyleBodyInput, StylesBody, styles_body};
+pub use watcher::{WatcherData, emit_watcher_setup_util};
 
 /// One `-frames.frame` entry: `label classname[,classname…]`.
 #[derive(Debug, Clone, PartialEq, Eq)]

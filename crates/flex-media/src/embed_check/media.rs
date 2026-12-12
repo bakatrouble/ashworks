@@ -2,9 +2,9 @@
 
 use std::path::Path;
 
+use super::Checker;
 use super::font::{is_bold, is_italic};
 use super::transcode::{absolutize, resolve_source};
-use super::Checker;
 
 /// `MovieTranscoder.doTranscode` order: resolve → symbol/font checks →
 /// scale-grid corners.

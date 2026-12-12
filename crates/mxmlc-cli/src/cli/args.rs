@@ -62,50 +62,50 @@ pub(crate) fn normalize_java_flags(args: &[String]) -> Vec<String> {
             // resolves exactly like `--flexlib=…`; the append flag only
             // matters for list re-expansion, which the single-pass resolver
             // never does (file-pass paths expand once, CLI paths verbatim).
-            if let Some(rest) = arg.strip_prefix("+flexlib") {
-                if rest.is_empty() || rest.starts_with('=') {
-                    return format!("--flexlib{rest}");
-                }
+            if let Some(rest) = arg.strip_prefix("+flexlib")
+                && (rest.is_empty() || rest.starts_with('='))
+            {
+                return format!("--flexlib{rest}");
             }
-            if let Some(rest) = arg.strip_prefix("+configname") {
-                if rest.is_empty() || rest.starts_with('=') {
-                    return format!("--configname{rest}");
-                }
+            if let Some(rest) = arg.strip_prefix("+configname")
+                && (rest.is_empty() || rest.starts_with('='))
+            {
+                return format!("--configname{rest}");
             }
-            if let Some(rest) = arg.strip_prefix('-') {
-                if !rest.starts_with('-') {
-                    // `+=` is Java's append spelling: `--flag+=v` would hand
-                    // clap the value `+=v`, so rewrite to `--flag=v` and
-                    // match the base name (trailing `+`) against the table.
-                    let (name_part, value_part) = match rest.find('=') {
-                        Some(eq) => (&rest[..eq], Some(&rest[eq + 1..])),
-                        None => (rest, None),
-                    };
-                    let base = name_part.strip_suffix('+').unwrap_or(name_part);
-                    // Dotted names (`compiler.debug`) are always long flags;
-                    // single-char alphas are shorts (`-o`, `-l`).
-                    let is_long = base.contains('.')
-                        || base.contains('-')
-                        || JAVA_LONG_FLAGS.contains(&base)
-                        || base.len() > 1;
-                    if is_long {
-                        return match value_part {
-                            Some(value) => {
-                                let value = value.strip_prefix('+').unwrap_or(value);
-                                format!("--{base}={value}")
-                            }
-                            None => format!("--{base}"),
-                        };
-                    }
-                    // Short `-l+=v` append: strip the `+`s so clap sees
-                    // `-l=v` (single-char shorts never need the append
-                    // marker; layering appends repeatables anyway).
-                    if let Some(value) = value_part {
-                        if name_part.ends_with('+') {
+            if let Some(rest) = arg.strip_prefix('-')
+                && !rest.starts_with('-')
+            {
+                // `+=` is Java's append spelling: `--flag+=v` would hand
+                // clap the value `+=v`, so rewrite to `--flag=v` and
+                // match the base name (trailing `+`) against the table.
+                let (name_part, value_part) = match rest.find('=') {
+                    Some(eq) => (&rest[..eq], Some(&rest[eq + 1..])),
+                    None => (rest, None),
+                };
+                let base = name_part.strip_suffix('+').unwrap_or(name_part);
+                // Dotted names (`compiler.debug`) are always long flags;
+                // single-char alphas are shorts (`-o`, `-l`).
+                let is_long = base.contains('.')
+                    || base.contains('-')
+                    || JAVA_LONG_FLAGS.contains(&base)
+                    || base.len() > 1;
+                if is_long {
+                    return match value_part {
+                        Some(value) => {
                             let value = value.strip_prefix('+').unwrap_or(value);
-                            return format!("-{base}={value}");
+                            format!("--{base}={value}")
                         }
-                    }
+                        None => format!("--{base}"),
+                    };
+                }
+                // Short `-l+=v` append: strip the `+`s so clap sees
+                // `-l=v` (single-char shorts never need the append
+                // marker; layering appends repeatables anyway).
+                if let Some(value) = value_part
+                    && name_part.ends_with('+')
+                {
+                    let value = value.strip_prefix('+').unwrap_or(value);
+                    return format!("-{base}={value}");
                 }
             }
             arg.clone()

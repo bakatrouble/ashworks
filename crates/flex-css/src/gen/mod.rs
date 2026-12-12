@@ -49,8 +49,8 @@ pub use defs::build_style_defs;
 pub use embeds::{collect_embeds, collect_imports, font_face_embeds};
 pub use emit::{CodegenOptions, EmitOutput, LineMapping};
 pub use ir::{
-    create_type_name, dehyphenize, escape_media_list, AdvancedDeclIr, DeclBlockIr, EmbedIr,
-    ImportIr, SelectorNodeIr, StyleDefIr, StylePropIr,
+    AdvancedDeclIr, DeclBlockIr, EmbedIr, ImportIr, SelectorNodeIr, StyleDefIr, StylePropIr,
+    create_type_name, dehyphenize, escape_media_list,
 };
 pub use library::{emit_font_face_rules, emit_style_library};
 pub use module::emit_style_module;

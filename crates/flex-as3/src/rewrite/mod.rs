@@ -232,12 +232,11 @@ fn insert_generated(program: &mut A::Program, mini: &Program) -> Result<(), Rewr
 fn find_class_mut<'a>(program: &'a mut A::Program, name: &str) -> Option<&'a mut A::ClassDef> {
     for pkg in &mut program.packages {
         for item in &mut pkg.items {
-            if let A::PackageItem::Stmt(stmt) = item {
-                if let A::Stmt::Class(class) = stmt.as_mut() {
-                    if class.name == *name {
-                        return Some(class);
-                    }
-                }
+            if let A::PackageItem::Stmt(stmt) = item
+                && let A::Stmt::Class(class) = stmt.as_mut()
+                && class.name == *name
+            {
+                return Some(class);
             }
         }
     }

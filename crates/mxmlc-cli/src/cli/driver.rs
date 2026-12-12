@@ -5,8 +5,8 @@ use std::process::ExitCode;
 
 use clap::Parser as _;
 
-use super::args::{normalize_java_flags, Args};
-use super::compile::{compile_target, CompileRequest};
+use super::args::{Args, normalize_java_flags};
+use super::compile::{CompileRequest, compile_target};
 use super::help::version_string;
 use super::layer::{resolve_config, token_context};
 use super::{extract_dup_var, extract_unknown_var, is_interspersed};
@@ -57,16 +57,16 @@ fn parse_cli_args(
             // Duplicate single-set variables (`x23`): clap reports
             // `cannot be used multiple times`; reference reports
             // `must only be set once` with `StartMessage`, exit 1.
-            if msg.contains("cannot be used multiple times") {
-                if let Some(var) = extract_dup_var(&msg) {
-                    let _ = write!(stdout, "{}", super::help::start_message());
-                    let _ = write!(
-                        stderr,
-                        "command line: Error: configuration variable '{var}' must only be set once\n{}",
-                        super::help::HELP_SUFFIX
-                    );
-                    return Err(ExitCode::from(1));
-                }
+            if msg.contains("cannot be used multiple times")
+                && let Some(var) = extract_dup_var(&msg)
+            {
+                let _ = write!(stdout, "{}", super::help::start_message());
+                let _ = write!(
+                    stderr,
+                    "command line: Error: configuration variable '{var}' must only be set once\n{}",
+                    super::help::HELP_SUFFIX
+                );
+                return Err(ExitCode::from(1));
             }
             let var = extract_unknown_var(&msg).unwrap_or_else(|| "?".to_string());
             let _ = write!(stdout, "{}", super::help::start_message());
@@ -110,10 +110,10 @@ fn collect_help_keywords(raw: &[String], pos: usize, keywords: &mut Vec<String>)
 fn early_exit(parsed: &Args, raw: &[String], stdout: &mut dyn std::fmt::Write) -> Option<ExitCode> {
     if !parsed.help.is_empty() || raw.iter().any(|a| a == "-help" || a == "--help") {
         let mut keywords: Vec<String> = parsed.help.clone();
-        if keywords.is_empty() {
-            if let Some(pos) = raw.iter().position(|a| a == "-help" || a == "--help") {
-                collect_help_keywords(raw, pos, &mut keywords);
-            }
+        if keywords.is_empty()
+            && let Some(pos) = raw.iter().position(|a| a == "-help" || a == "--help")
+        {
+            collect_help_keywords(raw, pos, &mut keywords);
         }
         let _ = write!(stdout, "{}", super::help::render_help(&keywords));
         return Some(ExitCode::SUCCESS);

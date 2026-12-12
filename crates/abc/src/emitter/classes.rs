@@ -2,7 +2,7 @@
 
 use super::decls::class_member_decls;
 use super::namespaces::qualify_pkg;
-use super::{ClassRec, CurClass, MemberDecl, Result, CLASS_FINAL, CLASS_PROTECTED, CLASS_SEALED};
+use super::{CLASS_FINAL, CLASS_PROTECTED, CLASS_SEALED, ClassRec, CurClass, MemberDecl, Result};
 use crate::constant_pool::C_PRIVATE_NS;
 use asc_frontend::ast as A;
 
@@ -227,10 +227,10 @@ impl super::Emitter<'_> {
         let class_ns = self.class_ns_of(&c.attrs, pkg_uri, &c.name, ctx.private_ns);
         // itrait types first.
         for (_, _, b) in &split.inst_vars {
-            if let Some(ty) = &b.ty {
-                if !ty.is_star() {
-                    self.type_to_mn(ty);
-                }
+            if let Some(ty) = &b.ty
+                && !ty.is_star()
+            {
+                self.type_to_mn(ty);
             }
         }
         if !split.inst_nss.is_empty() {

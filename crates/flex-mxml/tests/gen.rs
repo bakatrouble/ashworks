@@ -22,7 +22,7 @@ use std::env;
 use std::fs;
 use std::path::PathBuf;
 
-use flex_mxml::{parse_and_generate, GenOptions};
+use flex_mxml::{GenOptions, parse_and_generate};
 
 fn manifest_dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))

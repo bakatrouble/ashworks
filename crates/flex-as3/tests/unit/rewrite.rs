@@ -172,10 +172,11 @@ fn databinding_merges_setup_class() {
     });
     let types = build_class_infos(&mini);
     let (state, _diags) = flex_as3::run_all_phases(&mut mini, &types);
-    assert!(mini
-        .classes
-        .iter()
-        .any(|c| c.name == "Doc_watcherSetupUtil"));
+    assert!(
+        mini.classes
+            .iter()
+            .any(|c| c.name == "Doc_watcherSetupUtil")
+    );
     let setup = mini
         .classes
         .iter()

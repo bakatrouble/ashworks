@@ -55,10 +55,11 @@ fn include_expands_for_resolution() {
     .unwrap();
     write_main(&dir, "include \"inc.as\"\n trace(INCV + \":\" + incFn());");
     let input = compile_main(&dir).expect("driver compiles");
-    assert!(input.units.iter().any(|unit| unit
-        .definitions
-        .iter()
-        .any(|definition| definition == "Main")));
+    assert!(input.units.iter().any(|unit| {
+        unit.definitions
+            .iter()
+            .any(|definition| definition == "Main")
+    }));
     std::fs::remove_dir_all(&dir).ok();
 }
 

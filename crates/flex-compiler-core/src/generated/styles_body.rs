@@ -11,7 +11,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use flex_css::gen::{emit_style_def_class, CodegenOptions};
+use flex_css::r#gen::{CodegenOptions, emit_style_def_class};
 use flex_css::model::{CssValue, Declaration, Rule, StyleRule, StyleSheet, StyledSelector};
 use flex_css::selector::SelectorAst;
 
@@ -62,7 +62,7 @@ pub fn styles_body(input: &StyleBodyInput<'_>) -> StylesBody {
     let mut embed_classes: Vec<EmbedClass> = Vec::new();
     for text in input.sheets {
         let mut sheet = flex_css::parse_stylesheet(text);
-        flex_css::gen::qualify_sheet(&mut sheet, &resolve);
+        flex_css::r#gen::qualify_sheet(&mut sheet, &resolve);
         for rule in &sheet.rules {
             let Rule::Style(style) = rule else { continue };
             for selector in &style.selectors {
@@ -195,10 +195,10 @@ fn embed_class_source(class: &str) -> String {
 
 /// Later declarations of the same property replace earlier ones.
 fn merge_declaration(declarations: &mut Vec<Declaration>, decl: &Declaration) {
-    let name = flex_css::gen::dehyphenize(&decl.name);
+    let name = flex_css::r#gen::dehyphenize(&decl.name);
     match declarations
         .iter_mut()
-        .find(|existing| flex_css::gen::dehyphenize(&existing.name) == name)
+        .find(|existing| flex_css::r#gen::dehyphenize(&existing.name) == name)
     {
         Some(existing) => *existing = decl.clone(),
         None => declarations.push(decl.clone()),
@@ -210,7 +210,7 @@ fn block_rule(block: Block) -> Rule {
     let names: Vec<String> = block
         .declarations
         .iter()
-        .map(|decl| flex_css::gen::dehyphenize(&decl.name))
+        .map(|decl| flex_css::r#gen::dehyphenize(&decl.name))
         .collect();
     let order = flex_media::hashmap_iteration_order(&names);
     let declarations = order

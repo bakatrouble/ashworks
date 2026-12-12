@@ -2,7 +2,7 @@
 //! canonicalization, and the allow-list documentation.
 
 use golden_harness::corpus::read_blessed;
-use golden_harness::normalize::{canonicalize_link_report, normalize, NormRoots, ALLOWED_DIFFS};
+use golden_harness::normalize::{ALLOWED_DIFFS, NormRoots, canonicalize_link_report, normalize};
 
 #[test]
 fn normalize_replaces_workspace_path() {

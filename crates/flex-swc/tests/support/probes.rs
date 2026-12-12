@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 
 use flex_swc::{Linkage, RslConfig, RslEntry, SwcCache, SwcContext};
 
-use super::scan::{collect_swcs, default_role, CorpusStats};
+use super::scan::{CorpusStats, collect_swcs, default_role};
 
 /// Probe defs checked end to end: merged lookup → ABC bytes → symbols.
 const PROBES: &[(&str, Linkage)] = &[

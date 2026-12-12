@@ -14,7 +14,7 @@
 //! [`super::CompatError::to_reference_line`]). The CLI staging layer
 //! delegates here so the reference behavior has a single owner.
 
-use super::{to_colon, CompatError, NamespaceTable};
+use super::{CompatError, NamespaceTable, to_colon};
 
 // ---------------------------------------------------------------------------
 // Shared hand-rolled scanners (no new XML crate; same shapes as the

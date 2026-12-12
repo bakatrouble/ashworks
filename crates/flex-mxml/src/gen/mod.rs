@@ -132,7 +132,10 @@ impl fmt::Display for GenError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             GenError::Parse(e) => write!(f, "{e}"),
-            GenError::Unsupported { element, production } => write!(
+            GenError::Unsupported {
+                element,
+                production,
+            } => write!(
                 f,
                 "unsupported codegen for <{element}> ({production} has no emitter)"
             ),
@@ -174,7 +177,7 @@ impl fmt::Display for GenError {
                     write!(f, "{}", error.message)?;
                 }
                 Ok(())
-            },
+            }
         }
     }
 }
@@ -298,12 +301,12 @@ pub fn parse_and_generate(source: &str, opts: &GenOptions) -> Result<Generated, 
 /// `ImplementationCompiler.generateImplementation` for the spike subset:
 /// DOM → AS3 class text.
 pub fn generate(doc: &Document, opts: &GenOptions) -> Result<Generated, GenError> {
-    let mut gen = Codegen::new(opts);
-    gen.emit_document(doc)?;
-    if !gen.validation_errors.is_empty() {
+    let mut r#gen = Codegen::new(opts);
+    r#gen.emit_document(doc)?;
+    if !r#gen.validation_errors.is_empty() {
         return Err(GenError::Validation {
-            errors: std::mem::take(&mut gen.validation_errors),
+            errors: std::mem::take(&mut r#gen.validation_errors),
         });
     }
-    gen.assemble()
+    r#gen.assemble()
 }

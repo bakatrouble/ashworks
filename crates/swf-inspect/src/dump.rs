@@ -68,8 +68,8 @@ pub fn render(swf: &ParsedSwf, label: &str, options: DumpOptions) -> String {
 fn header_lines(swf: &ParsedSwf, label: &str) -> String {
     let mut out = String::new();
     let _ = writeln!(out, "swf: {label}");
-    let _ =
-        writeln!(out,
+    let _ = writeln!(
+        out,
         "version: {} compression: {} file_length: {} uncompressed_length: {} tag_stream_length: {}",
         swf.version,
         swf.compression,
@@ -108,7 +108,8 @@ fn abc_lines(swf: &ParsedSwf) -> String {
     for (_, reference) in units {
         out.push_str(&abc_header_line(reference));
         for body in &reference.summary.bodies {
-            let _ = writeln!(out,
+            let _ = writeln!(
+                out,
                 "  {} method={} name={} code_len={} code_offset={} total_len={} offset={} max_stack={} max_regs={}",
                 body.key(reference.unit),
                 body.method_index,

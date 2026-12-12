@@ -2,8 +2,8 @@
 
 use std::path::Path;
 
-use super::transcode::{absolutize, resolve_source};
 use super::Checker;
+use super::transcode::{absolutize, resolve_source};
 
 /// Java `FontTranscoder.isBold` / `isItalic` (trimmed, lowercase prefix).
 pub(crate) fn is_bold(value: Option<&str>) -> bool {
@@ -103,13 +103,13 @@ pub(crate) fn check_font(base_dir: &Path, source: &str, checker: &mut Checker<'_
         checker.unable(source);
         return;
     };
-    if let Some(ranges) = checker.arg("unicodeRange").map(str::to_string) {
-        if let Some(bad) = check_unicode_range(&ranges) {
-            let col = checker.col;
-            checker.fail(format!("invalid Unicode range '{bad}'"), false, Some(col));
-            checker.unable(source);
-            return;
-        }
+    if let Some(ranges) = checker.arg("unicodeRange").map(str::to_string)
+        && let Some(bad) = check_unicode_range(&ranges)
+    {
+        let col = checker.col;
+        checker.fail(format!("invalid Unicode range '{bad}'"), false, Some(col));
+        checker.unable(source);
+        return;
     }
     let bytes = std::fs::read(&resolved).unwrap_or_default();
     if ttf_parser::Face::parse(&bytes, 0).is_err() {

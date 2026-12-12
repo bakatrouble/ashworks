@@ -2,9 +2,9 @@ use std::collections::HashMap;
 
 use crate::ast::{Expr, ExprKind, Stmt, TypeExpression};
 
+use super::CheckDiagnostic;
 use super::checks::FileChecks;
 use super::tables::simple_name;
-use super::CheckDiagnostic;
 
 /// Statement/expression walker carrying locals + class context.
 pub(crate) struct Walker<'a, 'b> {
@@ -236,12 +236,12 @@ impl Walker<'_, '_> {
     /// `new C(...)` class name for locals inference (same-file classes only
     /// when the callee is a bare identifier).
     pub(crate) fn infer_new(&self, e: &Expr) -> Option<String> {
-        if let ExprKind::New { callee, .. } = &e.kind {
-            if let ExprKind::Ident(name) = &callee.kind {
-                let simple = simple_name(name).to_string();
-                if self.checks.tables.classes.iter().any(|c| c.name == simple) {
-                    return Some(name.clone());
-                }
+        if let ExprKind::New { callee, .. } = &e.kind
+            && let ExprKind::Ident(name) = &callee.kind
+        {
+            let simple = simple_name(name).to_string();
+            if self.checks.tables.classes.iter().any(|c| c.name == simple) {
+                return Some(name.clone());
             }
         }
         None

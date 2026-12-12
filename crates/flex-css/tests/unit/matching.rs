@@ -1,6 +1,6 @@
-use flex_css::matching::{selector_matches, FlexElement};
-use flex_css::selector::{parse_selector_list, FlexSelector};
 use flex_css::NamespaceDecl;
+use flex_css::matching::{FlexElement, selector_matches};
+use flex_css::selector::{FlexSelector, parse_selector_list};
 use parcel_selectors::parser::Selector;
 
 fn compile(selector: &str, namespaces: &[NamespaceDecl]) -> Selector<'static, FlexSelector> {

@@ -14,12 +14,12 @@ pub fn mask_swf(payload: &[u8], volatile_windows: &[(usize, usize)]) -> Vec<u8> 
     let mut masked = Vec::with_capacity(out.len());
     let mut i = 0;
     while i < out.len() {
-        if out[i..].starts_with(open) {
-            if let Some(rel) = find_subslice(&out[i + open.len()..], close) {
-                masked.extend_from_slice(b"<dc:date/>");
-                i += open.len() + rel + close.len();
-                continue;
-            }
+        if out[i..].starts_with(open)
+            && let Some(rel) = find_subslice(&out[i + open.len()..], close)
+        {
+            masked.extend_from_slice(b"<dc:date/>");
+            i += open.len() + rel + close.len();
+            continue;
         }
         masked.push(out[i]);
         i += 1;

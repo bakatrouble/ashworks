@@ -1,7 +1,7 @@
 //! The SystemManager / FlexModuleFactory loader subclass (`codegenModuleFactory` port).
 
-use super::quoted_list;
 use super::FrameInfo;
+use super::quoted_list;
 use std::fmt::Write as _;
 
 /// Which loader base the factory emitter targets.

@@ -3,7 +3,7 @@
 
 use swf_inspect::abc_summary::parse_abc;
 
-use crate::fixture::{rich_abc, BODY0_CODE};
+use crate::fixture::{BODY0_CODE, rich_abc};
 
 #[test]
 fn rich_abc_summary() {

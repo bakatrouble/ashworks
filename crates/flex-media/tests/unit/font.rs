@@ -54,11 +54,12 @@ fn sdk_roboto_ascii_extracts_and_roundtrips() {
     assert!(!space.has_outline);
     assert!(space.advance_font_units > 0);
     // TrueType quads only; no CFF cubics in this face.
-    assert!(set
-        .glyphs
-        .iter()
-        .flat_map(|g| g.segments.iter())
-        .all(|s| !matches!(s, Segment::Cubic(..))));
+    assert!(
+        set.glyphs
+            .iter()
+            .flat_map(|g| g.segments.iter())
+            .all(|s| !matches!(s, Segment::Cubic(..)))
+    );
     assert!(!set.has_cff);
     // ttf-parser <-> ab_glyph advance parity.
     for probe in ['A', 'e', 'g', '0', '@', '~'] {

@@ -8,7 +8,7 @@
 use super::merge_support as sup;
 use abc::constant_pool::{ConstantPool, MINOR_WITH_DECIMAL};
 use abc::reader::{Error, Reader};
-use abc::{merge_abcs, AbcFile, MergeOptions};
+use abc::{AbcFile, MergeOptions, merge_abcs};
 
 /// Outcome of merging one SWC: `None` when it carries no ABC payloads.
 struct SwcStats {
@@ -133,7 +133,9 @@ fn real_framework_abcs_merge() {
     assert!(failures.is_empty(), "merge failures: {failures:?}");
     assert!(swcs_merged > 0, "expected at least one merged SWC");
     let percent = 100.0 * bytes_out as f64 / bytes_in.max(1) as f64;
-    eprintln!("real_framework_abcs_merge: {swcs_merged} SWCs, {scripts_merged} scripts, {bytes_in} -> {bytes_out} bytes ({percent:.1}%)");
+    eprintln!(
+        "real_framework_abcs_merge: {swcs_merged} SWCs, {scripts_merged} scripts, {bytes_in} -> {bytes_out} bytes ({percent:.1}%)"
+    );
 }
 
 /// Skip one traits block with the public reader (mirrors the `AbcFile`

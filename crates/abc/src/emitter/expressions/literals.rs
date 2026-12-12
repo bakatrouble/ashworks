@@ -2,7 +2,7 @@
 //! late `as`/`instanceof` multiname helper.
 
 use super::super::frame::Frame;
-use super::super::{err, Result};
+use super::super::{Result, err};
 use crate::constant_pool::Multiname;
 use crate::op::{
     OP_APPLYTYPE, OP_POP, OP_PUSHBYTE, OP_PUSHDOUBLE, OP_PUSHINT, OP_PUSHNAN, OP_PUSHSHORT,
@@ -53,16 +53,16 @@ impl super::super::Emitter<'_> {
     pub(super) fn gen_number(&mut self, fr: &mut Frame, raw: &str) -> Result<()> {
         let r = raw.trim();
         // Hex integers (`0x…`).
-        if let Some(hex) = r.strip_prefix("0x").or_else(|| r.strip_prefix("0X")) {
-            if let Ok(v) = u32::from_str_radix(hex, 16) {
-                if let Ok(signed) = i32::try_from(v) {
-                    self.gen_int_value(fr, signed);
-                } else {
-                    let i = self.pool.uint(v);
-                    fr.op1(OP_PUSHUINT, i, 1);
-                }
-                return Ok(());
+        if let Some(hex) = r.strip_prefix("0x").or_else(|| r.strip_prefix("0X"))
+            && let Ok(v) = u32::from_str_radix(hex, 16)
+        {
+            if let Ok(signed) = i32::try_from(v) {
+                self.gen_int_value(fr, signed);
+            } else {
+                let i = self.pool.uint(v);
+                fr.op1(OP_PUSHUINT, i, 1);
             }
+            return Ok(());
         }
         let is_float = r.bytes().any(|b| matches!(b, b'.' | b'e' | b'E'));
         if !is_float {
@@ -123,13 +123,11 @@ impl super::super::Emitter<'_> {
             return false;
         }
         let is_float = r.bytes().any(|b| matches!(b, b'.' | b'e' | b'E'));
-        if !is_float {
-            if let Ok(v) = r.parse::<i64>() {
-                let neg = v.wrapping_neg();
-                if let Ok(signed) = i32::try_from(neg) {
-                    self.gen_int_value(fr, signed);
-                    return true;
-                }
+        if !is_float && let Ok(v) = r.parse::<i64>() {
+            let neg = v.wrapping_neg();
+            if let Ok(signed) = i32::try_from(neg) {
+                self.gen_int_value(fr, signed);
+                return true;
             }
         }
         if let Ok(v) = r.parse::<f64>() {

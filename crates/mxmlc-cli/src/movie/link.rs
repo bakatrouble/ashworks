@@ -1,7 +1,7 @@
 use std::collections::HashSet;
 
-use super::assets::stage_movie_assets;
 use super::MovieSettings;
+use super::assets::stage_movie_assets;
 use crate::staging::FrameEntry;
 
 /// Shared link inputs for [`link_movie`] (mirrors the `LinkerAPI.link`

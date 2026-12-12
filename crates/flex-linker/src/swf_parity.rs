@@ -57,8 +57,7 @@ pub const SWF_PARITY_ALLOW_LIST: &[ParityAllowEntry] = &[
         id: "A3",
         location: "DoAbc2",
         field: "payload bytes",
-        reason:
-            "unoptimized ABC until the GlobalOptimizer port exists (names/flags still compared)",
+        reason: "unoptimized ABC until the GlobalOptimizer port exists (names/flags still compared)",
     },
 ];
 
@@ -91,13 +90,13 @@ impl SwfParity {
 /// Mask the volatile `<dc:date>…</dc:date>` in a `Metadata` payload.
 fn mask_metadata_date(xml: &str) -> String {
     let mut out = xml.to_string();
-    if let Some(start) = out.find("<dc:date>") {
-        if let Some(rel) = out[start..].find("</dc:date>") {
-            out.replace_range(
-                start..start + rel + "</dc:date>".len(),
-                "<dc:date>MASKED</dc:date>",
-            );
-        }
+    if let Some(start) = out.find("<dc:date>")
+        && let Some(rel) = out[start..].find("</dc:date>")
+    {
+        out.replace_range(
+            start..start + rel + "</dc:date>".len(),
+            "<dc:date>MASKED</dc:date>",
+        );
     }
     out
 }

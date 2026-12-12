@@ -1,6 +1,6 @@
 //! Semantics: Collection: expressions, selectors, types.
 
-use super::core::{is_external_head, Receiver, Resolver, Use, UseKind};
+use super::core::{Receiver, Resolver, Use, UseKind, is_external_head};
 use super::symbols::{BindingKind, Diagnostic, ItemInfo, ScopeId, ScopeKind, Severity};
 use super::util::classes_and_interfaces;
 use crate::ast::{
@@ -202,16 +202,14 @@ impl Resolver {
         scope: ScopeId,
         file: usize,
     ) -> Option<&ItemInfo> {
-        if let Some(pkg) = self.scopes[scope.0].package.clone() {
-            if let Some(info) = self
+        if let Some(pkg) = self.scopes[scope.0].package.clone()
+            && let Some(info) = self
                 .packages
                 .get(&pkg)
                 .and_then(|symbols| classes_and_interfaces(symbols, name))
-            {
-                if info.file == file {
-                    return Some(info);
-                }
-            }
+            && info.file == file
+        {
+            return Some(info);
         }
         self.packages.values().find_map(|symbols| {
             classes_and_interfaces(symbols, name).filter(|info| info.file == file)

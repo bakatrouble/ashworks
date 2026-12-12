@@ -188,9 +188,11 @@ fn fixture_xml_parses() {
     };
     assert!(!is_list);
     // Markup text plus `{url}` / `{name}` embeddings.
-    assert!(parts
-        .iter()
-        .any(|pt| matches!(pt, XmlPart::Text(t) if t.contains("<a"))));
+    assert!(
+        parts
+            .iter()
+            .any(|pt| matches!(pt, XmlPart::Text(t) if t.contains("<a")))
+    );
     assert_eq!(
         parts
             .iter()

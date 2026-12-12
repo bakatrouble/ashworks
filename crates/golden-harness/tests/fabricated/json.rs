@@ -26,11 +26,7 @@ pub fn json_opt_string(text: &str, key: &str) -> Option<String> {
         return None;
     }
     let (val, _) = parse_json_string(trimmed)?;
-    if val == "NONE" {
-        None
-    } else {
-        Some(val)
-    }
+    if val == "NONE" { None } else { Some(val) }
 }
 
 /// Extract `"key": <int>`.

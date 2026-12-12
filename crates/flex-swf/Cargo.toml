@@ -2,6 +2,7 @@
 name = "flex-swf"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 
 [lib]
@@ -9,10 +10,10 @@ name = "flex_swf"
 path = "src/lib.rs"
 
 [dependencies]
-swf = "0.5"
+swf = { workspace = true }
 
 [dev-dependencies]
-zip = "2"
+zip = { workspace = true }
 
 [[test]]
 name = "unit"

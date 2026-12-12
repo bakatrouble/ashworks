@@ -40,16 +40,16 @@ mod sprites;
 mod topo;
 mod types;
 
-pub use collect::{collect_embed_assets, CollectError, EmbedSpec};
+pub use collect::{CollectError, EmbedSpec, collect_embed_assets};
 pub use emit::{emit_asset_tags, link_with_assets, link_with_framework};
 pub use finalize::{
     cursor_embed_class_name, finalize_asset_tags, swc_binary_asset_map, symbol_class_order,
 };
-pub use flex_movie::{link_flex_movie, FlexBootstrap};
-pub use prepare::{asset_tag_hint, prepare_assets, PreparedAsset};
-pub use rsl::{render_rsls_xml, rsl_abc_bytes, rsl_links_for, splice_rsls_into_report, RslLink};
+pub use flex_movie::{FlexBootstrap, link_flex_movie};
+pub use prepare::{PreparedAsset, asset_tag_hint, prepare_assets};
+pub use rsl::{RslLink, render_rsls_xml, rsl_abc_bytes, rsl_links_for, splice_rsls_into_report};
 pub use topo::{link, link_console, unresolved_symbols, unresolved_symbols_with_framework};
 pub use types::{
-    format_symbol_class_name, minimal_abc_bytes, AssetError, AssetKind, EmbedAsset, LinkConfig,
-    LinkError, LinkUnit, NoopPostLink, PostLink,
+    AssetError, AssetKind, EmbedAsset, LinkConfig, LinkError, LinkUnit, NoopPostLink, PostLink,
+    format_symbol_class_name, minimal_abc_bytes,
 };

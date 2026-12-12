@@ -6,7 +6,7 @@
 
 use crate::op;
 
-use super::{raw_u30, u30_bytes, Cur, Emitted, Peep};
+use super::{Cur, Emitted, Peep, raw_u30, u30_bytes};
 
 /// Coercions and conversions that are redundant after the listed opcodes.
 const CONVERT_B_AFTER: [u8; 15] = [

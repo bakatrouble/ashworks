@@ -301,11 +301,11 @@ pub fn remap_ops(
                 let o = &model.insns[i].ops[k];
                 (o.pool, o.value)
             };
-            if let Some(new) = map(op, pool, value) {
-                if new != value {
-                    model.insns[i].ops[k].value = new;
-                    dirty = true;
-                }
+            if let Some(new) = map(op, pool, value)
+                && new != value
+            {
+                model.insns[i].ops[k].value = new;
+                dirty = true;
             }
         }
         let new_w = insn_width(&model.insns[i]);

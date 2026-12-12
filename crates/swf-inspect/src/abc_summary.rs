@@ -12,7 +12,7 @@
     reason = "u30 values are bounded by the AVM2 encoding; counts that index a Vec go through usize::try_from at the call site"
 )]
 
-use abc::{ConstantPool, Reader, MINOR_WITH_DECIMAL};
+use abc::{ConstantPool, MINOR_WITH_DECIMAL, Reader};
 
 const METHOD_HAS_OPTIONAL: u8 = 0x08;
 const METHOD_HAS_PARAM_NAMES: u8 = 0x80;

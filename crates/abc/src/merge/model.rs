@@ -3,7 +3,7 @@
 use crate::constant_pool::ConstantPool;
 use crate::reader::Reader;
 
-use super::{MergeError, CLASS_FLAG_PROTECTED, METHOD_HAS_OPTIONAL, METHOD_HAS_PARAM_NAMES};
+use super::{CLASS_FLAG_PROTECTED, METHOD_HAS_OPTIONAL, METHOD_HAS_PARAM_NAMES, MergeError};
 
 #[derive(Clone, Debug)]
 pub(crate) struct Method {

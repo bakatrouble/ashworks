@@ -1,9 +1,9 @@
 //! SWF parity comparison tests.
 use flex_linker::link::minimal_abc_bytes;
 use flex_linker::movie::{
-    emit_movie, metadata_xml, FlexFrame, FlexMovieConfig, FlexMovieSpec, FlexSymbol,
+    FlexFrame, FlexMovieConfig, FlexMovieSpec, FlexSymbol, emit_movie, metadata_xml,
 };
-use flex_linker::swf_parity::{compare_swf, SwfParity, SWF_PARITY_ALLOW_LIST};
+use flex_linker::swf_parity::{SWF_PARITY_ALLOW_LIST, SwfParity, compare_swf};
 
 fn tiny_swf(app: &str, date: &str, product_date: u64, abc: Vec<u8>) -> Vec<u8> {
     emit_movie(FlexMovieSpec {

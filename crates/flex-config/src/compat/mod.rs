@@ -196,10 +196,10 @@ impl NamespaceTable {
 /// duplicated here so `flex-config` stays dependency-free.)
 #[must_use]
 pub fn to_colon(name: &str) -> String {
-    if let Some(i) = name.rfind(':') {
-        if name.rfind('.').is_none_or(|d| d < i) {
-            return name.to_string();
-        }
+    if let Some(i) = name.rfind(':')
+        && name.rfind('.').is_none_or(|d| d < i)
+    {
+        return name.to_string();
     }
     match name.rfind('.') {
         Some(i) if i > 0 => format!("{}:{}", &name[..i], &name[i + 1..]),

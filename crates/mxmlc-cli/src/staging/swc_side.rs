@@ -14,9 +14,9 @@ use flex_config::{FlexConfig, TokenContext};
 
 use crate::cli::args::Args;
 use crate::cli::framework;
+use crate::staging::ExtraConfig;
 use crate::staging::paths;
 use crate::staging::swc_inputs;
-use crate::staging::ExtraConfig;
 
 /// Effective target-player version (CLI wins, else the resolved config).
 fn player_version<'a>(args: &'a Args, config: &'a FlexConfig) -> &'a str {

@@ -1,6 +1,6 @@
 //! Trailing class-body sections: `_StylesInit` and raw `Script` text.
 
-use super::super::values::{escape_as3_string, StyleRule};
+use super::super::values::{StyleRule, escape_as3_string};
 use super::super::{Codegen, Emitter};
 
 impl Codegen<'_> {

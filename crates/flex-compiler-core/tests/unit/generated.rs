@@ -4,11 +4,11 @@
 //! watcher / bundle-info / resource-module emitters: every output parses.
 
 use flex_compiler_core::generated::{
-    emit_flex_init, emit_loader, emit_resource_bundle_info, emit_resource_module, emit_styles,
-    emit_watcher_setup_util, factory_class, flex_init_class, flex_init_source, is_loader_root,
-    keep_name, loader_class, mxml_root_local, sanitize, scrape_mixins, scrape_resource_bundles,
-    styles_class, watcher_setup_class, EmbedAsset, FlexInitData, FrameInfo, LoaderData, LoaderKind,
-    ResourceModuleData, StylesData, WatcherData,
+    EmbedAsset, FlexInitData, FrameInfo, LoaderData, LoaderKind, ResourceModuleData, StylesData,
+    WatcherData, emit_flex_init, emit_loader, emit_resource_bundle_info, emit_resource_module,
+    emit_styles, emit_watcher_setup_util, factory_class, flex_init_class, flex_init_source,
+    is_loader_root, keep_name, loader_class, mxml_root_local, sanitize, scrape_mixins,
+    scrape_resource_bundles, styles_class, watcher_setup_class,
 };
 
 fn parses(code: &str) -> bool {

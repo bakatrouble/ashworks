@@ -132,12 +132,12 @@ pub trait ClassCatalog {
     /// package first, then any package. The default walks [`Self::class_view`]
     /// over the hint — implementors with an index should override.
     fn resolve_class(&self, package_hint: Option<&str>, short: &str) -> Option<ClassView> {
-        if let Some(pkg) = package_hint {
-            if !pkg.is_empty() {
-                let qname = format!("{pkg}.{short}");
-                if let Some(view) = self.class_view(&qname) {
-                    return Some(view);
-                }
+        if let Some(pkg) = package_hint
+            && !pkg.is_empty()
+        {
+            let qname = format!("{pkg}.{short}");
+            if let Some(view) = self.class_view(&qname) {
+                return Some(view);
             }
         }
         None
@@ -223,12 +223,12 @@ impl ClassCatalog for SharedTables {
     }
 
     fn resolve_class(&self, package_hint: Option<&str>, short: &str) -> Option<ClassView> {
-        if let Some(pkg) = package_hint {
-            if !pkg.is_empty() {
-                let qname = format!("{pkg}.{short}");
-                if let Some(view) = self.classes.get(&qname) {
-                    return Some(view.clone());
-                }
+        if let Some(pkg) = package_hint
+            && !pkg.is_empty()
+        {
+            let qname = format!("{pkg}.{short}");
+            if let Some(view) = self.classes.get(&qname) {
+                return Some(view.clone());
             }
         }
         // Any package: first QName (alphabetical) for determinism.

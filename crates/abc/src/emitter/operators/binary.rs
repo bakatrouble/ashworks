@@ -1,8 +1,8 @@
 //! Binary operators in value mode (`gen_binary`), including the
 //! `&&`/`||` `convert_b` shapes.
 
-use super::super::frame::Frame;
 use super::super::Result;
+use super::super::frame::Frame;
 use crate::op::{
     OP_ADD, OP_BITAND, OP_BITOR, OP_BITXOR, OP_CONVERT_B, OP_DIVIDE, OP_DUP, OP_EQUALS,
     OP_GREATEREQUALS, OP_GREATERTHAN, OP_IFFALSE, OP_IFTRUE, OP_IN, OP_LESSEQUALS, OP_LESSTHAN,

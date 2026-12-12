@@ -53,7 +53,7 @@ use std::collections::{HashMap, HashSet};
 
 pub use self::error::VerifyError;
 
-use crate::constant_pool::{ConstantPool, Multiname, C_PACKAGE_NS};
+use crate::constant_pool::{C_PACKAGE_NS, ConstantPool, Multiname};
 use crate::merge::model;
 
 /// Declared signature facts the verifier needs from the method table.

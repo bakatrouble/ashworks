@@ -8,8 +8,8 @@ mod conditional;
 mod literals;
 mod structured;
 
-use super::frame::Frame;
 use super::Result;
+use super::frame::Frame;
 use crate::op::{
     OP_ASTYPE, OP_ASTYPELATE, OP_COERCE, OP_CONSTRUCTPROP, OP_CONVERT_O, OP_FINDPROPSTRICT,
     OP_GETPROPERTY, OP_HASNEXT, OP_INSTANCEOF, OP_ISTYPELATE, OP_NEWARRAY, OP_NEWOBJECT, OP_POP,

@@ -11,7 +11,7 @@
 
 use std::collections::HashSet;
 
-use flex_mxml::gen::{ComponentInfo, PropertyInfo};
+use flex_mxml::r#gen::{ComponentInfo, PropertyInfo};
 
 use super::abc_parse::StoredClass;
 use super::abc_tables::AbcMemberTables;

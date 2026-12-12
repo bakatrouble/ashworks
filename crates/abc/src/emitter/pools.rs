@@ -1,6 +1,6 @@
 //! Constant-pool builder: dedup tables with 1-based indices, matching the ABC file layout.
 
-use crate::constant_pool::{ConstantPool, Multiname, C_PACKAGE_NS};
+use crate::constant_pool::{C_PACKAGE_NS, ConstantPool, Multiname};
 use std::collections::HashMap;
 
 // ---------------------------------------------------------------------------

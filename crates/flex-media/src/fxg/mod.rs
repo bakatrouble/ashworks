@@ -43,10 +43,10 @@ mod validate;
 mod vocab;
 
 pub use classify::{
-    parse_fxg_color, transcode_fxg, FxgFill, FxgGate, FxgMapping, FxgShape, FxgSprite, FxgStroke,
+    FxgFill, FxgGate, FxgMapping, FxgShape, FxgSprite, FxgStroke, parse_fxg_color, transcode_fxg,
 };
 pub use emit::{
-    fxg_to_swf, fxg_to_swf_with_images, FxgBitmap, FxgGroup, FxgPiece, FxgPlacement, FxgSwf,
-    FxgSwfSprite, FxgTarget,
+    FxgBitmap, FxgGroup, FxgPiece, FxgPlacement, FxgSwf, FxgSwfSprite, FxgTarget, fxg_to_swf,
+    fxg_to_swf_with_images,
 };
-pub use validate::{validate_fxg, FxgError, FxgValidation, FxgWarning};
+pub use validate::{FxgError, FxgValidation, FxgWarning, validate_fxg};

@@ -2,11 +2,11 @@
 
 use crate::model::StyleSheet;
 
+use super::CodegenOptions;
 use super::defs::build_style_defs;
 use super::embeds::{collect_embeds, collect_imports, font_face_embeds};
-use super::emit::{emit_at_embeds, emit_selector_ancestor, EmitOutput, Emitter};
+use super::emit::{EmitOutput, Emitter, emit_at_embeds, emit_selector_ancestor};
 use super::ir::StyleDefIr;
-use super::CodegenOptions;
 
 /// Port of `StyleModule.vm`: `public class {module} extends ModuleBase
 /// implements IStyleModule` with `setStyleDeclarations` (advanced

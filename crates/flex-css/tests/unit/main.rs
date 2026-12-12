@@ -7,7 +7,7 @@
 )]
 
 mod check;
-mod gen;
+mod r#gen;
 mod matching;
 mod parse;
 mod selector;

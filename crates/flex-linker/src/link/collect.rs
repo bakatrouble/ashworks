@@ -88,12 +88,12 @@ fn collect_one_embed(
         source = embed.positional.first().cloned();
     }
     let mut symbol = embed_arg(embed, "symbol").map(str::to_string);
-    if let Some(raw) = source.clone() {
-        if let Some(hash) = raw.find('#') {
-            source = Some(raw[..hash].to_string());
-            if symbol.is_none() {
-                symbol = Some(raw[hash + 1..].to_string());
-            }
+    if let Some(raw) = source.clone()
+        && let Some(hash) = raw.find('#')
+    {
+        source = Some(raw[..hash].to_string());
+        if symbol.is_none() {
+            symbol = Some(raw[hash + 1..].to_string());
         }
     }
     let Some(source) = source else {
@@ -208,7 +208,7 @@ fn embed_kind(
         _ => {
             return Err(CollectError::UnknownKind {
                 source: source.to_string(),
-            })
+            });
         }
     };
     Ok(kind)

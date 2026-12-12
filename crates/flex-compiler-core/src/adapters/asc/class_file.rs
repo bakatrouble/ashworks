@@ -29,11 +29,11 @@ pub(crate) fn check_class_filename(
     let mut class: Option<&str> = None;
     for pkg in &program.packages {
         for item in &pkg.items {
-            if let asc_frontend::ast::PackageItem::Stmt(stmt) = item {
-                if let asc_frontend::ast::Stmt::Class(decl) = stmt.as_ref() {
-                    class = Some(&decl.name);
-                    break;
-                }
+            if let asc_frontend::ast::PackageItem::Stmt(stmt) = item
+                && let asc_frontend::ast::Stmt::Class(decl) = stmt.as_ref()
+            {
+                class = Some(&decl.name);
+                break;
             }
         }
         if class.is_some() {

@@ -7,8 +7,8 @@
 //! `mxmlc_<locale>.jar`; see `docs/workflow/spike-l10n.md` §CLI parity).
 
 use flex_localization::{
-    format_locale, KO_BUNDLE_COUNT, KO_ENTRY_COUNT, RU_BUNDLE_COUNT, RU_ENTRY_COUNT,
-    ZH_CN_BUNDLE_COUNT, ZH_CN_ENTRY_COUNT, ZH_TW_BUNDLE_COUNT, ZH_TW_ENTRY_COUNT,
+    KO_BUNDLE_COUNT, KO_ENTRY_COUNT, RU_BUNDLE_COUNT, RU_ENTRY_COUNT, ZH_CN_BUNDLE_COUNT,
+    ZH_CN_ENTRY_COUNT, ZH_TW_BUNDLE_COUNT, ZH_TW_ENTRY_COUNT, format_locale,
 };
 
 #[test]

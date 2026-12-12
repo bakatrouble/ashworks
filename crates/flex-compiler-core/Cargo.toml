@@ -2,6 +2,7 @@
 name = "flex-compiler-core"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 
 [lib]
@@ -9,17 +10,17 @@ name = "flex_compiler_core"
 path = "src/lib.rs"
 
 [dependencies]
-abc = { path = "../abc" }
-asc-frontend = { path = "../asc-frontend" }
-flex-as3 = { path = "../flex-as3" }
-flex-mxml = { path = "../flex-mxml" }
-flex-css = { path = "../flex-css" }
-flex-media = { path = "../flex-media" }
-flex-swc = { path = "../flex-swc" }
-swf = "0.5"
+abc = { workspace = true }
+asc-frontend = { workspace = true }
+flex-as3 = { workspace = true }
+flex-mxml = { workspace = true }
+flex-css = { workspace = true }
+flex-media = { workspace = true }
+flex-swc = { workspace = true }
+swf = { workspace = true }
 
 [dev-dependencies]
-zip = "2"
+zip = { workspace = true }
 
 [lints]
 workspace = true

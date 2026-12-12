@@ -7,7 +7,7 @@
 use std::path::{Path, PathBuf};
 
 use flex_mxml::dom::{Document, Node};
-use flex_mxml::gen::ValidationError;
+use flex_mxml::r#gen::ValidationError;
 
 use super::mxml_model::children_of;
 use crate::Source;
@@ -23,10 +23,9 @@ fn walk(source: &Source, node: &Node, errors: &mut Vec<ValidationError>) {
     if let Node::Xml {
         attributes, line, ..
     } = node
+        && let Some(attr) = attributes.iter().find(|a| a.name == "source")
     {
-        if let Some(attr) = attributes.iter().find(|a| a.name == "source") {
-            check_source(source, attr.value.as_str(), *line, errors);
-        }
+        check_source(source, attr.value.as_str(), *line, errors);
     }
     for child in children_of(node) {
         walk(source, child, errors);

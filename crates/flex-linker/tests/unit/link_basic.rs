@@ -1,7 +1,7 @@
 //! Core link unit tests.
 use flex_linker::link::{
-    format_symbol_class_name, link, link_console, link_with_framework, minimal_abc_bytes,
-    LinkConfig, LinkError, LinkUnit, NoopPostLink,
+    LinkConfig, LinkError, LinkUnit, NoopPostLink, format_symbol_class_name, link, link_console,
+    link_with_framework, minimal_abc_bytes,
 };
 use std::collections::HashSet;
 fn fixture_units() -> Vec<LinkUnit> {

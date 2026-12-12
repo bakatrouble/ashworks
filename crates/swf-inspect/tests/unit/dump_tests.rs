@@ -2,10 +2,10 @@
 
 use std::path::PathBuf;
 
-use swf_inspect::dump::{render, AbcSection, DumpOptions};
+use swf_inspect::dump::{AbcSection, DumpOptions, render};
 use swf_inspect::model::parse_bytes;
 
-use crate::fixture::{manual_swf, rich_swf, Variant};
+use crate::fixture::{Variant, manual_swf, rich_swf};
 
 fn find_tag<'a>(swf: &'a swf_inspect::ParsedSwf, name: &str) -> &'a swf_inspect::TagInfo {
     swf.tags

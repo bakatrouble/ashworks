@@ -1,5 +1,5 @@
-use flex_css::selector::{parse_selector_list, SelectorAst};
 use flex_css::NamespaceDecl;
+use flex_css::selector::{SelectorAst, parse_selector_list};
 
 fn parse_one(s: &str) -> SelectorAst {
     parse_selector_list(s).unwrap().pop().unwrap()

@@ -1,8 +1,8 @@
+use flex_css::CssValue;
 use flex_css::value::{
     absolute_size, function_value, hash_to_color, ident_value, length_to_px, named_color,
     rgb_function, time_to_int,
 };
-use flex_css::CssValue;
 
 #[test]
 fn standard_and_halo_colors() {

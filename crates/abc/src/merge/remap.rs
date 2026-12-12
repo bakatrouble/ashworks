@@ -9,12 +9,12 @@ use std::collections::HashMap;
 
 use crate::reader::Writer;
 
+use super::MergeError;
 use super::intern::Merger;
 use super::lookup::lookup_pool;
-use super::operands::{operand_shape, u30_len_of, write_s24, Operand};
-use super::parse::{parse_code, CpKind, Instr, OperandValue};
+use super::operands::{Operand, operand_shape, u30_len_of, write_s24};
+use super::parse::{CpKind, Instr, OperandValue, parse_code};
 use super::peephole;
-use super::MergeError;
 
 /// Resolve one instruction's remappable operands to merged indices
 /// (pool interning already ran in the visit pass; look the merged

@@ -4,7 +4,7 @@
 //! functions.
 
 use mxmlc_cli::staging::validate;
-use mxmlc_cli::staging::{config, env, FrameEntry, RslEntry};
+use mxmlc_cli::staging::{FrameEntry, RslEntry, config, env};
 
 const FLEX_CONFIG_SNIPPET: &str = r#"<?xml version="1.0"?>
 <flex-config>
@@ -157,14 +157,18 @@ fn namespaces_group_multiple_manifests_per_block() {
 #[test]
 fn namespace_errors_match_reference_text() {
     assert_eq!(
-            validate::namespace_cli_errors(&["onlyOneArg".to_string()]),
-            vec!["command line: Error: the 'namespace' configuration variable requires at least one manifest file to be specified"]
-        );
+        validate::namespace_cli_errors(&["onlyOneArg".to_string()]),
+        vec![
+            "command line: Error: the 'namespace' configuration variable requires at least one manifest file to be specified"
+        ]
+    );
     assert!(validate::namespace_cli_errors(&["u,a.xml".to_string()]).is_empty());
     let (merged, errors) = validate::accumulate_namespaces(
-            &["<flex-config><namespace><uri>u</uri><manifest>a.xml</manifest></namespace></flex-config>"],
-            &["u,b.xml".to_string(), "bad".to_string()],
-        );
+        &[
+            "<flex-config><namespace><uri>u</uri><manifest>a.xml</manifest></namespace></flex-config>",
+        ],
+        &["u,b.xml".to_string(), "bad".to_string()],
+    );
     assert_eq!(
         merged,
         vec![(
@@ -186,9 +190,9 @@ fn frames_strict_is_label_first_with_tocolon() {
     assert_eq!(entry.classes, vec!["com.example:One"]);
     let err = validate::parse_frame_cli_strict("onlylabel").unwrap_err();
     assert_eq!(
-            err,
-            "command line: Error: 'frames.frame' must have a label and at least one classname specified"
-        );
+        err,
+        "command line: Error: 'frames.frame' must have a label and at least one classname specified"
+    );
     let (frames, errors) = validate::parse_frames_strict(&[
         "<flex-config><frames><frame><label>ok</label><className>a.B</className></frame>\
              <frame><label>bare</label></frame></frames></flex-config>",
@@ -211,9 +215,9 @@ fn rsl_cli_validation_matches_reference() {
         1
     );
     assert_eq!(
-            validate::validate_rsl_cli(&["only.swc".to_string()])[0],
-            "command line: Error: configuration variable 'runtime-shared-library-path' requires a value for 'rsl-url'"
-        );
+        validate::validate_rsl_cli(&["only.swc".to_string()])[0],
+        "command line: Error: configuration variable 'runtime-shared-library-path' requires a value for 'rsl-url'"
+    );
 }
 
 #[test]

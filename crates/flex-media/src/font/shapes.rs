@@ -4,7 +4,7 @@
     clippy::cast_precision_loss,
     reason = "font-unit to tag-unit scaling clamps to the target range before casting; step ratios use small ints exact in f32"
 )]
-use super::model::{FontGlyphSet, GlyphOutline, Segment, SWF_EM_SQUARE};
+use super::model::{FontGlyphSet, GlyphOutline, SWF_EM_SQUARE, Segment};
 use super::text::flatten_cubic_adaptive;
 use swf::{Font, FontFlag, FontLayout, Glyph, Language, Rectangle, ShapeRecord, SwfStr, Twips};
 use swf::{Point, PointDelta, StyleChangeData};

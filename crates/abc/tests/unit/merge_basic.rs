@@ -5,8 +5,8 @@
 //! body methods, code bytes, traits, optionals).
 
 use super::merge_support as sup;
-use abc::constant_pool::{Multiname, C_INTEGER};
-use abc::{merge_abcs, AbcFile, MergeError, MergeOptions};
+use abc::constant_pool::{C_INTEGER, Multiname};
+use abc::{AbcFile, MergeError, MergeOptions, merge_abcs};
 use swf::avm2::types::{DefaultValue, Index};
 
 #[test]

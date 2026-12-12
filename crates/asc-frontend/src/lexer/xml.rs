@@ -58,11 +58,9 @@ pub fn scan_xml(src: &str, start: usize) -> Result<XmlProbe, String> {
     let is_list = src.get(start..start + 2) == Some("<>");
     // Top-level `<!--…-->`, `<![CDATA[…]]>`, `<?…?>`, `<!…>` literals (each
     // is a complete XML value on its own).
-    if !is_list {
-        if let Some((seg, end)) = scan_xml_markup_decl(src, start)? {
-            out.push(seg);
-            return Ok(XmlProbe::Xml(out, false, end));
-        }
+    if !is_list && let Some((seg, end)) = scan_xml_markup_decl(src, start)? {
+        out.push(seg);
+        return Ok(XmlProbe::Xml(out, false, end));
     }
     let (mut pos, open_name) = if is_list {
         (start + 2, None)

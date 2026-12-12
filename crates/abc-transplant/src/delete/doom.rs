@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Doomed-set computation: which methods die with the deleted scripts.
-use super::keys::{check_method_idx, trait_method};
 use super::Valve;
+use super::keys::{check_method_idx, trait_method};
 use crate::cast;
 use crate::opcodes::Pool;
 use crate::walk;

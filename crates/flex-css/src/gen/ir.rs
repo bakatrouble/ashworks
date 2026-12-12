@@ -88,11 +88,7 @@ pub struct EmbedIr {
 
 impl EmbedIr {
     pub(crate) fn ty(&self) -> &'static str {
-        if self.is_string {
-            "String"
-        } else {
-            "Class"
-        }
+        if self.is_string { "String" } else { "Class" }
     }
 }
 

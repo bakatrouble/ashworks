@@ -34,9 +34,9 @@ mod sources;
 
 pub use abc_tables::{AbcCache, AbcMemberTables};
 pub use component_info::component_info;
-pub use hints::{as_source_hints, SourceHints};
-pub use manifests::{component_qname, NamespaceManifests};
-pub use sources::{discover_missing_sources, mime_for_path, qname_to_relpath, SwcLibpath};
+pub use hints::{SourceHints, as_source_hints};
+pub use manifests::{NamespaceManifests, component_qname};
+pub use sources::{SwcLibpath, discover_missing_sources, mime_for_path, qname_to_relpath};
 /// Import prefixes that never resolve through the source path (playerglobal,
 /// framework, AIR). Mirrors `is_external` in `asc-frontend`'s resolver plus
 /// the framework packages `CompilerAPI` fills from the SWC context.

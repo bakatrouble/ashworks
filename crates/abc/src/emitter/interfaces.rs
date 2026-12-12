@@ -6,8 +6,8 @@ use super::functions::{nested_key, qualify_debug};
 use super::namespaces::qualify_pkg;
 use super::nested::collect_nested;
 use super::{
-    BodyRec, ClassRec, Result, TraitRec, CLASS_INTERFACE, CLASS_SEALED, NS_KIND_NAMESPACE,
-    TRAIT_GETTER, TRAIT_METHOD, TRAIT_SETTER,
+    BodyRec, CLASS_INTERFACE, CLASS_SEALED, ClassRec, NS_KIND_NAMESPACE, Result, TRAIT_GETTER,
+    TRAIT_METHOD, TRAIT_SETTER, TraitRec,
 };
 use crate::op::OP_RETURNVOID;
 use asc_frontend::ast as A;

@@ -1,5 +1,5 @@
 //! `[Embed]` staging tests: metadata args → [`EmbedAsset`] routing.
-use flex_linker::link::{collect_embed_assets, prepare_assets, AssetKind, CollectError, EmbedSpec};
+use flex_linker::link::{AssetKind, CollectError, EmbedSpec, collect_embed_assets, prepare_assets};
 use std::path::PathBuf;
 
 fn scratch(name: &str) -> PathBuf {

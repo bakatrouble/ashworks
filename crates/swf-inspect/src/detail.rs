@@ -262,12 +262,12 @@ pub fn mask_metadata_date(payload: &[u8]) -> Vec<u8> {
     let mut out = Vec::with_capacity(payload.len());
     let mut i = 0usize;
     while i < payload.len() {
-        if payload[i..].starts_with(OPEN) {
-            if let Some(rel) = find_subslice(&payload[i + OPEN.len()..], CLOSE) {
-                out.extend_from_slice(MARKER);
-                i += OPEN.len() + rel + CLOSE.len();
-                continue;
-            }
+        if payload[i..].starts_with(OPEN)
+            && let Some(rel) = find_subslice(&payload[i + OPEN.len()..], CLOSE)
+        {
+            out.extend_from_slice(MARKER);
+            i += OPEN.len() + rel + CLOSE.len();
+            continue;
         }
         out.push(payload[i]);
         i += 1;

@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-use flex_compiler_core::{is_external_qname, SwcLibpath, SymbolTable};
+use flex_compiler_core::{SwcLibpath, SymbolTable, is_external_qname};
 use flex_config::TokenContext;
 
 use super::args::Args;
@@ -244,15 +244,15 @@ pub(crate) fn load_framework_inputs(
         }
         // One level for plain dirs (`SwcCache.load_path` scans a dir or
         // loads a single archive); exploded dirs took the branch above.
-        if extra.is_dir() || extra.is_file() {
-            if let Ok(locs) = cache.load_path(extra) {
-                for loc in locs {
-                    if !locations.contains(&loc) {
-                        locations.push(loc.clone());
-                    }
-                    if is_extern && !extern_locations.contains(&loc) {
-                        extern_locations.push(loc);
-                    }
+        if (extra.is_dir() || extra.is_file())
+            && let Ok(locs) = cache.load_path(extra)
+        {
+            for loc in locs {
+                if !locations.contains(&loc) {
+                    locations.push(loc.clone());
+                }
+                if is_extern && !extern_locations.contains(&loc) {
+                    extern_locations.push(loc);
                 }
             }
         }

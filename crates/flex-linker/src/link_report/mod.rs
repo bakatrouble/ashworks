@@ -112,7 +112,7 @@ mod names;
 mod normalize;
 mod render;
 
-pub use compare::{first_divergence, ReportFidelity, REPORT_ALLOW_LIST};
+pub use compare::{REPORT_ALLOW_LIST, ReportFidelity, first_divergence};
 pub use names::{
     fold_qname, is_reportable_dep, qualify_bare_id, report_def_name, resolve_bare_pair,
     simple_name, split_inheritance,

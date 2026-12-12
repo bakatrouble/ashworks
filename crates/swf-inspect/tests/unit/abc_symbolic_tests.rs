@@ -12,7 +12,7 @@ use swf::avm2::types::{
 use swf_inspect::abc_symbolic::{render_symbolic_abc, render_symbolic_bytes, render_symbolic_unit};
 use swf_inspect::model::parse_bytes;
 
-use crate::fixture::{rich_swf, temp_path, Variant};
+use crate::fixture::{Variant, rich_swf, temp_path};
 
 #[test]
 fn blessed_frame2_golden_slice() {

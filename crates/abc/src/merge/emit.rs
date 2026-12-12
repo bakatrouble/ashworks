@@ -3,13 +3,13 @@
 
 use crate::reader::Writer;
 
+use super::MergeError;
 use super::intern::Merger;
 use super::lookup::{lookup_pool, merger_lookup_value};
 use super::model::TraitRec;
 use super::parse::CpKind;
-use super::pool::{merged_count, write_count, MultinameEncode};
+use super::pool::{MultinameEncode, merged_count, write_count};
 use super::remap::remap_code;
-use super::MergeError;
 use super::{METHOD_HAS_OPTIONAL, METHOD_HAS_PARAM_NAMES, TRAIT_FLAG_METADATA};
 
 fn emit_pool(w: &mut Writer, merger: &Merger<'_>) {
@@ -83,11 +83,7 @@ fn emit_trait(
                 .iter()
                 .filter_map(|old| merger.meta_map[file].get(*old as usize).copied().flatten())
                 .collect();
-            if kept.is_empty() {
-                None
-            } else {
-                Some(kept)
-            }
+            if kept.is_empty() { None } else { Some(kept) }
         }
     };
     let mut kind = t.kind;

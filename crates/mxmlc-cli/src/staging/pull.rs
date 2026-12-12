@@ -20,7 +20,7 @@ use std::collections::HashSet;
 use std::path::Path;
 
 use flex_compiler_core::{
-    as_source_hints, is_external_qname, is_wildcard_spec, Source, SourcePath,
+    Source, SourcePath, as_source_hints, is_external_qname, is_wildcard_spec,
 };
 
 /// Runaway guard: newly staged files per compile (the corpus pulls a handful).

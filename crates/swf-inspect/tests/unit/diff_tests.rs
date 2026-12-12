@@ -6,7 +6,7 @@ use swf::Compression;
 use swf_inspect::diff::diff_bytes;
 use swf_inspect::model::parse_bytes;
 
-use crate::fixture::{rich_abc, rich_swf, Variant, BODY0_CODE};
+use crate::fixture::{BODY0_CODE, Variant, rich_abc, rich_swf};
 
 fn variant_with<F: FnOnce(&mut Variant)>(mutate: F) -> Vec<u8> {
     let mut variant = Variant::default();

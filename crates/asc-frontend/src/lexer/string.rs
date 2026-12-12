@@ -9,7 +9,7 @@
 
 use super::cursor::Cursor;
 use super::regex::classify;
-use super::token::{lex_error, push_token, sat_u32, TokenKind};
+use super::token::{TokenKind, lex_error, push_token, sat_u32};
 
 impl Cursor<'_> {
     /// Scans a quoted string literal.

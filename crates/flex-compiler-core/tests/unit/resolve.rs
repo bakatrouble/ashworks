@@ -9,10 +9,9 @@ use std::path::{Path, PathBuf};
 
 use asc_frontend::semantics::DefinitionCatalog as _;
 use flex_compiler_core::{
-    component_qname, discover_missing_sources, expand_locale_token, expand_path_element,
-    expand_path_list, is_wildcard_spec, mime, package_of_namespace_uri, CompilationUnit,
-    CompilerContext, NamespaceManifests, SourcePath, SwcLibpath, SymbolCatalog, SymbolTable,
-    Workflow,
+    CompilationUnit, CompilerContext, NamespaceManifests, SourcePath, SwcLibpath, SymbolCatalog,
+    SymbolTable, Workflow, component_qname, discover_missing_sources, expand_locale_token,
+    expand_path_element, expand_path_list, is_wildcard_spec, mime, package_of_namespace_uri,
 };
 
 fn scratch_dir(name: &str) -> PathBuf {
@@ -384,8 +383,9 @@ fn resolve_component_searches_all_source_path_dirs() {
         .resolve_component("comps.*", "Widget", &manifests)
         .expect("sibling found in second dir");
     assert!(found.name.ends_with("Widget.as"), "{}", found.name);
-    assert!(path
-        .resolve_component("comps.*", "Missing", &manifests)
-        .is_none());
+    assert!(
+        path.resolve_component("comps.*", "Missing", &manifests)
+            .is_none()
+    );
     std::fs::remove_dir_all(&dir).ok();
 }

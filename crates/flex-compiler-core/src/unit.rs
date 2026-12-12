@@ -121,7 +121,7 @@ pub struct CompilationUnit {
     /// merged component view)` for every component tag in this document,
     /// built in `parse1` when SWC definitions are seeded. Empty keeps the
     /// unchecked lowering.
-    pub mxml_components: Vec<(String, flex_mxml::gen::ComponentInfo)>,
+    pub mxml_components: Vec<(String, flex_mxml::r#gen::ComponentInfo)>,
     /// Definition names known at `parse1` (SWC seeds), for the component
     /// existence half of validation.
     pub mxml_known_defs: Vec<String>,

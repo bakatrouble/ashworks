@@ -220,16 +220,16 @@ pub(crate) fn scrape_bindings(text: &str) -> Vec<Binding> {
             continue;
         }
         if let Some(close) = match_brace(&masked, i) {
-            if let Some(expr) = masked.get(i + 1..close) {
-                if !expr.trim().is_empty() {
-                    let line = u32::try_from(text[..i].bytes().filter(|&b| b == b'\n').count())
-                        .unwrap_or(u32::MAX)
-                        .saturating_add(1);
-                    out.push(Binding {
-                        expr: expr.to_string(),
-                        line,
-                    });
-                }
+            if let Some(expr) = masked.get(i + 1..close)
+                && !expr.trim().is_empty()
+            {
+                let line = u32::try_from(text[..i].bytes().filter(|&b| b == b'\n').count())
+                    .unwrap_or(u32::MAX)
+                    .saturating_add(1);
+                out.push(Binding {
+                    expr: expr.to_string(),
+                    line,
+                });
             }
             i = close + 1;
         } else {

@@ -2,22 +2,23 @@
 name = "flex-media"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 
 [dependencies]
 nanomp3 = "0.2"
-swf = "0.5"
+swf = { workspace = true }
 ttf-parser = "0.25"
 ab_glyph = "0.2"
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "gif"] }
-usvg = "0.51"
-quick-xml = "0.42"
+usvg = { workspace = true }
+quick-xml = { workspace = true }
 tiny-skia-path = "0.12"
 flate2 = "1"
 
 [dev-dependencies]
-swf = "0.5"
-flex-swf = { path = "../flex-swf" }
+swf = { workspace = true }
+flex-swf = { workspace = true }
 
 [lints]
 workspace = true

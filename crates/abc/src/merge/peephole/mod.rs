@@ -17,10 +17,10 @@ mod rules;
 
 use std::collections::{HashMap, HashSet};
 
-use super::operands::{operand_shape, Operand};
+use super::MergeError;
+use super::operands::{Operand, operand_shape};
 use super::parse::{Instr, OperandValue};
 use super::remap::operand_len;
-use super::MergeError;
 
 /// One emitted instruction after the peephole.
 pub(crate) struct Emitted {
@@ -156,10 +156,10 @@ impl Peep {
             let Some(idx) = self.window.pop() else {
                 break;
             };
-            if idx + 1 == self.ops.len() {
-                if let Some(op) = self.ops.pop() {
-                    self.cursor -= op.size;
-                }
+            if idx + 1 == self.ops.len()
+                && let Some(op) = self.ops.pop()
+            {
+                self.cursor -= op.size;
             }
         }
     }

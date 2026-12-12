@@ -11,7 +11,7 @@
 //! and E4X XML literals with entity decoding and tag matching.
 
 use crate::ast::{Expr, ExprKind, FunctionSig, Program};
-use crate::lexer::{tokenize, tokenize_all, Span, Token, TokenKind};
+use crate::lexer::{Span, Token, TokenKind, tokenize, tokenize_all};
 use program::BlockKind;
 use std::fmt;
 

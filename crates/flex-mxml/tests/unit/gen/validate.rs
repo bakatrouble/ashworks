@@ -5,8 +5,8 @@
 //! the lowering collects positioned `ValidationError`s instead of
 //! emitting blindly; without one the unchecked spike behavior stays.
 
-use flex_mxml::gen::{ComponentInfo, ComponentModel, GenError, PropertyInfo, ValidationError};
-use flex_mxml::{generate, parse, GenOptions};
+use flex_mxml::r#gen::{ComponentInfo, ComponentModel, GenError, PropertyInfo, ValidationError};
+use flex_mxml::{GenOptions, generate, parse};
 use std::collections::{HashMap, HashSet};
 
 #[derive(Debug, Clone)]
