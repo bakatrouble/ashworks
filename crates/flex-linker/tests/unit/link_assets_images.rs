@@ -33,7 +33,9 @@ fn font_asset_emits_definefont3_and_symbolclass() {
         match tag {
             swf::Tag::DefineFont2(font) => {
                 assert_eq!(font.version, 3);
-                assert_eq!(font.glyphs.len(), 3, "U+0041-U+0043 subset");
+                // Java adds the always-space (U+0020) on top of the
+                // U+0041-U+0043 scan: 4 glyphs, ref-verified.
+                assert_eq!(font.glyphs.len(), 4, "U+0041-U+0043 subset + space");
                 assert!(font.layout.is_some());
                 saw_font = true;
             }
