@@ -1,12 +1,5 @@
-//! Shadow scorer (not production code): runs every AS3-bearing
-//! fabricated-corpus input (plus, with `--blessed`, the blessed
-//! SDK sources) through both the production parser (`parse_all`)
-//! and the chumsky spike, comparing accept/reject, AST shape
-//! (spans stripped), first diagnostic, and error counts.
-//!
-//! Run: `cargo run --release -p asc-frontend --features chumsky-spike \
-//!   --example chumsky_shadow [--blessed]`
-
+//! Shadow scorer (not production code): runs every AS3-bearing fabricated-corpus input (plus, with `--blessed`, the blessed SDK sources) through both the production parser (`parse_all`) and the chumsky spike, comparing accept/reject, AST shape (spans stripped), first diagnostic, and error counts.
+//! Run: `cargo run --release -p asc-frontend --features chumsky-spike --example chumsky_shadow [--blessed]`
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,
@@ -51,6 +44,8 @@ struct Input {
     label: String,
     src: String,
     lossy: bool,
+    /// Whole compilation unit (`.as`) vs script fragment (`.mxml` body).
+    unit: bool,
 }
 
 fn read_lossy(path: &Path) -> Option<(String, bool)> {
@@ -99,6 +94,7 @@ fn collect_dir_inputs(area: &str, case_dir: &Path, out: &mut Vec<Input>) {
                 label: fname,
                 src: text,
                 lossy,
+                unit: true,
             }),
             "mxml" => {
                 for (n, body) in script_bodies(&text).into_iter().enumerate() {
@@ -108,6 +104,7 @@ fn collect_dir_inputs(area: &str, case_dir: &Path, out: &mut Vec<Input>) {
                         label: format!("{fname}#script{n}"),
                         src: body,
                         lossy,
+                        unit: false,
                     });
                 }
             }
@@ -159,6 +156,7 @@ fn collect_blessed(root: &Path, out: &mut Vec<Input>) {
                         label: format!("{src_rel}#script{n}"),
                         src: body,
                         lossy,
+                        unit: false,
                     });
                 }
             }
@@ -168,6 +166,7 @@ fn collect_blessed(root: &Path, out: &mut Vec<Input>) {
                 label: src_rel,
                 src: text,
                 lossy,
+                unit: true,
             }),
             _ => {}
         }
@@ -198,27 +197,65 @@ fn shape_note(prod: &Program, spike_stmts: &[asc_frontend::ast::Stmt]) -> String
     }
 }
 
+fn run_spike(
+    input: &Input,
+    prod: &Result<Program, Vec<ParseError>>,
+) -> (Option<String>, Vec<ParseError>, String, bool) {
+    if input.unit {
+        let (spike_prog, errs) = asc_frontend::parser::chumsky_spike::parse_unit(&input.src);
+        let note = match &prod {
+            Ok(program) => format!(
+                "prod_packages={} spike_packages={}",
+                program.packages.len(),
+                spike_prog.as_ref().map_or(0, |p| p.packages.len())
+            ),
+            Err(_) => String::new(),
+        };
+        let eq = match (&prod, &spike_prog) {
+            (Ok(program), Some(spike)) => shape(program) == shape(spike),
+            _ => false,
+        };
+        (spike_prog.as_ref().map(shape), errs, note, eq)
+    } else {
+        let (stmts, errs) = asc_frontend::parser::chumsky_spike::parse_program(&input.src);
+        let note = match (&prod, &stmts) {
+            (Ok(program), Some(stmts)) => shape_note(program, stmts),
+            _ => String::new(),
+        };
+        let eq = match (&prod, &stmts) {
+            (Ok(program), Some(stmts)) => {
+                program.packages.is_empty() && shape(&program.statements) == shape(stmts)
+            }
+            _ => false,
+        };
+        (stmts.as_ref().map(shape), errs, note, eq)
+    }
+}
+
 fn score(input: &Input, counts: &mut BTreeMap<String, usize>) {
     let prod = parse_all(&input.src);
-    let (spike_stmts, spike_errors) =
-        asc_frontend::parser::chumsky_spike::parse_program(&input.src);
+    let (spike_shape, spike_errors, shape_note_str, shape_eq) = run_spike(input, &prod);
     let lossy = if input.lossy { " lossy" } else { "" };
-    let category = match (&prod, spike_stmts.as_ref(), spike_errors.is_empty()) {
-        (Ok(program), Some(stmts), true) => {
-            if program.packages.is_empty() && shape(&program.statements) == shape(stmts) {
+    let category = match (&prod, spike_shape.as_ref(), spike_errors.is_empty()) {
+        (Ok(_), Some(_), true) => {
+            if shape_eq {
                 "AGREE_OK_SHAPE"
             } else {
+                println!(
+                    "DISAGREE\t{}\t{}\t{}\tSHAPE_DIFF\t{}{}",
+                    input.area, input.case_id, input.label, shape_note_str, lossy
+                );
                 "AGREE_OK_SHAPE_DIFF"
             }
         }
-        (Ok(program), Some(stmts), false) => {
+        (Ok(_), Some(_), false) => {
             println!(
                 "DISAGREE\t{}\t{}\t{}\tPROD_OK_SPIKE_ERR\t{}\tprod_shape={}\tn_spike={}{}",
                 input.area,
                 input.case_id,
                 input.label,
                 first_diag(&spike_errors).unwrap_or_default(),
-                shape_note(program, stmts),
+                shape_note_str,
                 spike_errors.len(),
                 lossy
             );
@@ -266,6 +303,19 @@ fn score(input: &Input, counts: &mut BTreeMap<String, usize>) {
             }
         }
     };
+    // Soft metric (deferred per scope policy): error-count parity on both-rejected inputs.
+    if let Err(prod_errors) = &prod {
+        let key = if category.starts_with("AGREE_ERR") {
+            if prod_errors.len() == spike_errors.len() {
+                "COUNT_EQ"
+            } else {
+                "COUNT_DIFF"
+            }
+        } else {
+            "COUNT_DIFF"
+        };
+        *counts.entry(format!("{}\t{key}", input.area)).or_insert(0) += 1;
+    }
     *counts
         .entry(format!("{}\t{}", input.area, category))
         .or_insert(0) += 1;
@@ -318,7 +368,7 @@ fn main() {
         score(input, &mut counts);
     }
     println!("== per-area summary ==");
-    println!("area\tcases_total\tinputs\tAGREE_OK_SHAPE\tAGREE_OK_SHAPE_DIFF\tPROD_OK_SPIKE_ERR\tPROD_ERR_SPIKE_OK\tAGREE_ERR_DIAG\tAGREE_ERR_DIAG_DIFF");
+    println!("area\tcases_total\tinputs\tAGREE_OK_SHAPE\tAGREE_OK_SHAPE_DIFF\tPROD_OK_SPIKE_ERR\tPROD_ERR_SPIKE_OK\tAGREE_ERR_DIAG\tAGREE_ERR_DIAG_DIFF\tCOUNT_EQ\tCOUNT_DIFF");
     let mut areas: Vec<String> = counts
         .keys()
         .filter_map(|k| k.split('\t').next().map(str::to_string))
@@ -328,7 +378,7 @@ fn main() {
     for area in &areas {
         let get = |cat: &str| counts.get(&format!("{area}\t{cat}")).copied().unwrap_or(0);
         println!(
-            "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
+            "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
             area,
             case_totals.get(area).copied().unwrap_or(0),
             get("TOTAL_INPUTS"),
@@ -338,6 +388,8 @@ fn main() {
             get("PROD_ERR_SPIKE_OK"),
             get("AGREE_ERR_DIAG"),
             get("AGREE_ERR_DIAG_DIFF"),
+            get("COUNT_EQ"),
+            get("COUNT_DIFF"),
         );
     }
 }

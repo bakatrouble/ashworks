@@ -131,16 +131,24 @@ pub(crate) fn include_stmt<'a>(ctx: &Ctx) -> BP<'a, Stmt> {
 }
 
 pub(crate) fn namespace_stmt<'a>(ctx: &Ctx, expr: BP<'a, Expr>) -> BP<'a, Stmt> {
-    let value = kind_is(&TokenKind::Assign).ignore_then(expr).or_not();
     kind_is(&TokenKind::KwNamespace)
-        .ignore_then(ident_tok())
+        .ignore_then(namespace_body(ctx, expr, false))
+        .boxed()
+}
+
+/// Namespace definition body after the keyword (`name[= value];`;
+/// `config namespace` takes no value in production — the spike
+/// accepts the same optional value shape for both spellings).
+pub(crate) fn namespace_body<'a>(ctx: &Ctx, expr: BP<'a, Expr>, is_config: bool) -> BP<'a, Stmt> {
+    let value = kind_is(&TokenKind::Assign).ignore_then(expr).or_not();
+    ident_tok()
         .then(value)
         .then_ignore(terminator(ctx))
-        .map(|(name_tok, value)| Stmt::NamespaceDef {
+        .map(move |(name_tok, value)| Stmt::NamespaceDef {
             attrs: Vec::new(),
             name: ident_text(&name_tok),
             value,
-            is_config: false,
+            is_config,
             span: name_tok.span,
         })
         .boxed()

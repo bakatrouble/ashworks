@@ -2,10 +2,11 @@
 //! and the `new`-operand prime): member/descendant/qualified/
 //! computed/call steps folded over an atom.
 
+use super::error::SpikeError;
 use super::primary::{at_qualified_tail, member_text, qualified_tail};
 use super::tokens::{
-    choice_dyn, expect_insert, is_member_name, kind_is, member_name, peek_if, peek_kind, thru,
-    token_if, Ctx, BP,
+    choice_dyn, expect_insert, expecting_message, is_member_name, kind_is, member_name, peek_if,
+    peek_kind, terminator_peek, thru, tok_at, token_if, Ctx, SpikeExtra, BP,
 };
 use super::types::type_args;
 use crate::ast::{Expr, ExprKind, Qualified, Selector, SelectorKind, UnOp};
@@ -15,9 +16,12 @@ use chumsky::prelude::*;
 /// Argument list contents (after `(`): comma-separated expressions,
 /// trailing comma tolerated (mirrors `Parser::parse_args`).
 pub(crate) fn args_parser<'a>(ctx: &Ctx, self_expr: BP<'a, Expr>) -> BP<'a, Vec<Expr>> {
-    let _ = ctx;
-    self_expr
-        .separated_by(kind_is(&TokenKind::Comma))
+    // EOF-only operand recovery: production `parse_args` loops
+    // while not at `)` (EOF included), so a missing argument at
+    // EOF reports the operand error before the `)` error; at a
+    // real `)` the element must fail cleanly (empty arg list).
+    let elem = self_expr.recover_with(chumsky::recovery::via_parser(eof_missing_operand(ctx)));
+    elem.separated_by(kind_is(&TokenKind::Comma))
         .allow_trailing()
         .collect::<Vec<_>>()
         .boxed()
@@ -46,7 +50,7 @@ pub(crate) fn apply_steps<'a>(
     atom: BP<'a, Expr>,
     step_parser: BP<'a, PostStep>,
 ) -> BP<'a, Expr> {
-    atom.foldl_with(step_parser.repeated(), {
+    atom.foldl_with(step_parser.repeated().at_most(256), {
         let ctx = ctx.clone();
         move |lhs: Expr, step: PostStep, extra| {
             let end = extra.span().end;
@@ -190,4 +194,67 @@ pub(crate) fn postfix_step<'a>(ctx: &Ctx, self_expr: BP<'a, Expr>, full: bool) -
         steps.push(inc_dec.boxed());
     }
     choice_dyn(steps)
+}
+
+/// Push a block kind (mirrors `Parser::push_block`); rolled back
+/// by combinator checkpoints when the enclosing parse rewinds.
+pub(crate) fn push_block<'a>(kind: crate::parser::program::BlockKind) -> BP<'a, ()> {
+    empty::<_, SpikeExtra>()
+        .try_map_with(move |(), extra| {
+            extra.state().0.blocks.push(kind);
+            Ok(())
+        })
+        .boxed()
+}
+
+/// Pop the innermost block kind (mirrors `Parser::pop_block`).
+pub(crate) fn pop_block<'a>() -> BP<'a, ()> {
+    empty::<_, SpikeExtra>()
+        .try_map_with(|(), extra| {
+            extra.state().0.blocks.pop();
+            Ok(())
+        })
+        .boxed()
+}
+
+/// Missing-operand recovery at end of input only (mirrors
+/// `parse_args` reporting the operand error before the `)` error
+/// at EOF): emits `expecting identifier …` at EOF and yields an
+/// `Error` placeholder without consuming input.
+pub(crate) fn eof_missing_operand<'a>(ctx: &Ctx) -> BP<'a, crate::ast::Expr> {
+    let lookup = ctx.clone();
+    end()
+        .ignore_then(empty::<_, SpikeExtra>())
+        .validate(move |(), extra, emit| {
+            let idx = extra.span().end;
+            let found = tok_at(&lookup, idx).clone();
+            emit.emit(SpikeError::at(
+                extra.span(),
+                expecting_message("identifier", &found.kind),
+            ));
+            found.span
+        })
+        .map(|span| crate::ast::Expr::new(crate::ast::ExprKind::Error(String::new()), span))
+        .boxed()
+}
+
+/// Missing-operand recovery expression (mirrors
+/// `missing_primary_operand` at terminator-class tokens): emits
+/// `expecting identifier …` at the current token and yields an
+/// `Error` placeholder without consuming input.
+pub(crate) fn missing_operand_expr<'a>(ctx: &Ctx) -> BP<'a, crate::ast::Expr> {
+    let lookup = ctx.clone();
+    terminator_peek(ctx)
+        .ignore_then(empty::<_, SpikeExtra>())
+        .validate(move |(), extra, emit| {
+            let idx = extra.span().end;
+            let found = tok_at(&lookup, idx).clone();
+            emit.emit(SpikeError::at(
+                extra.span(),
+                expecting_message("identifier", &found.kind),
+            ));
+            found.span
+        })
+        .map(|span| crate::ast::Expr::new(crate::ast::ExprKind::Error(String::new()), span))
+        .boxed()
 }

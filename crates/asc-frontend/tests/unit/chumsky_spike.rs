@@ -197,6 +197,102 @@ fn spike_gt_split_nested_type_args() {
     );
 }
 
+fn prod_unit_shape(src: &str) -> String {
+    let prog = parse(src).expect("production parses unit");
+    shape(&prog)
+}
+
+fn spike_unit_shape(src: &str) -> String {
+    let (prog, errors) = asc_frontend::parser::chumsky_spike::parse_unit(src);
+    assert!(errors.is_empty(), "spike errors for {src:?}: {errors:?}");
+    shape(&prog.expect("spike unit"))
+}
+
+#[test]
+fn spike_package_units_match_production() {
+    let cases = [
+        "package { public class C { private var _x:int; } }",
+        "package com.example { import flash.display.Sprite; public class W extends Sprite implements I { public function get width():Number { return 0; } } }",
+        "package foo { public class C { private var _w:Number = 0; public function get w():Number { return _w; } public function set w(v:Number):void { _w = v; } static function create():C { return new C(); } } }",
+        "config namespace CFG;",
+        "namespace NS = \"uri\";",
+        "package { [Bindable] public class C { public var x:int; } }",
+    ];
+    for src in cases {
+        assert_eq!(
+            spike_unit_shape(src),
+            prod_unit_shape(src),
+            "unit shape mismatch for {src:?}"
+        );
+    }
+}
+
+#[test]
+fn spike_interface_matches_production() {
+    let src = "package { public interface I extends J { function m(x:int):int; public function get v():int; } }";
+    assert_eq!(spike_unit_shape(src), prod_unit_shape(src));
+}
+
+#[test]
+fn spike_check_attr_first_diag_matches_production() {
+    // (fragment via parse_program, unit via parse_unit)
+    let cases: &[(&str, bool)] = &[
+        ("public var x:int;", false),
+        ("private var x:int;", false),
+        ("static var x:int;", false),
+        ("function f():void { internal var x:int; }", false),
+        ("function f():void { private var x:int; }", false),
+        ("package { static var x:int; }", true),
+        ("package { private var x:int; }", true),
+    ];
+    for (src, is_unit) in cases {
+        let prod_errors = parse_all(src).expect_err("production must reject");
+        let spike_errors = if *is_unit {
+            asc_frontend::parser::chumsky_spike::parse_unit(src).1
+        } else {
+            asc_frontend::parser::chumsky_spike::parse_program(src).1
+        };
+        assert_eq!(
+            (
+                spike_errors[0].line,
+                spike_errors[0].column,
+                spike_errors[0].message.as_str()
+            ),
+            (
+                prod_errors[0].line,
+                prod_errors[0].column,
+                prod_errors[0].message.as_str()
+            ),
+            "check_attr first diag mismatch for {src:?}: spike {spike_errors:?} prod {prod_errors:?}"
+        );
+    }
+}
+
+#[test]
+fn spike_deep_inputs_error_cleanly() {
+    // Deep nesting: guarded recursion must produce a clean error,
+    // never a stack overflow (policy: untrusted input).
+    let deep_parens = format!("var x = {}1{};", "(".repeat(100), ")".repeat(100));
+    let (_, errors) = asc_frontend::parser::chumsky_spike::parse_program(&deep_parens);
+    assert!(
+        errors
+            .iter()
+            .any(|e| e.message.contains("input nested too deeply")),
+        "deep parens errors: {errors:?}"
+    );
+    let deep_blocks = format!("package {{ {}x();{} }}", "{".repeat(40), "}".repeat(40));
+    let (_, errors) = asc_frontend::parser::chumsky_spike::parse_unit(&deep_blocks);
+    assert!(!errors.is_empty(), "deep blocks must error: {errors:?}");
+    // Long binary chain: capped, error instead of deep-spine drop overflow.
+    let chain = format!("var x = {};", vec!["a"; 1000].join("+"));
+    let (_, errors) = asc_frontend::parser::chumsky_spike::parse_program(&chain);
+    assert!(!errors.is_empty(), "long chain must error cleanly");
+    // Long prefix-unary chain.
+    let unary = format!("var x = {}a;", "-".repeat(100));
+    let (_, errors) = asc_frontend::parser::chumsky_spike::parse_program(&unary);
+    assert!(!errors.is_empty(), "long unary chain must error cleanly");
+}
+
 #[test]
 fn spike_expr_kinds_cover_literals() {
     let (expr, errors) = asc_frontend::parser::chumsky_spike::parse_expr("/ab+c/gi");
@@ -205,4 +301,47 @@ fn spike_expr_kinds_cover_literals() {
         expr.expect("regex").kind,
         ExprKind::Regex { pattern, flags } if pattern == "ab+c" && flags == "gi"
     ));
+}
+
+#[test]
+fn spike_empty_and_metadata_and_eof_args() {
+    // Whitespace-only script body: clean empty output.
+    let (stmts, errors) = asc_frontend::parser::chumsky_spike::parse_program("\n    \n  ");
+    assert!(errors.is_empty(), "errors: {errors:?}");
+    assert_eq!(stmts.expect("stmts").len(), 0);
+    // Broken metadata reports the inner call error (production
+    // parses metadata as an array literal).
+    let src = "package { [Bindable( public class C {} }";
+    let prod_errors = parse_all(src).expect_err("production must reject");
+    let spike_errors = asc_frontend::parser::chumsky_spike::parse_unit(src).1;
+    assert_eq!(
+        (
+            spike_errors[0].line,
+            spike_errors[0].column,
+            spike_errors[0].message.as_str()
+        ),
+        (
+            prod_errors[0].line,
+            prod_errors[0].column,
+            prod_errors[0].message.as_str()
+        ),
+        "metadata first diag: spike {spike_errors:?} prod {prod_errors:?}"
+    );
+    // Missing argument at EOF: operand error precedes `)` error.
+    let src = "f(";
+    let prod_errors = parse_all(src).expect_err("production must reject");
+    let spike_errors = asc_frontend::parser::chumsky_spike::parse_program(src).1;
+    assert_eq!(
+        (
+            spike_errors[0].line,
+            spike_errors[0].column,
+            spike_errors[0].message.as_str()
+        ),
+        (
+            prod_errors[0].line,
+            prod_errors[0].column,
+            prod_errors[0].message.as_str()
+        ),
+        "eof-args first diag: spike {spike_errors:?} prod {prod_errors:?}"
+    );
 }

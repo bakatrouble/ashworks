@@ -199,7 +199,11 @@ fn function_expr_parser<'a>(
 ) -> BP<'a, Expr> {
     let function_expr = kind_is(&TokenKind::KwFunction)
         .then(function_head(ctx, self_expr.clone(), false))
-        .then(block_body(ctx, stmt_b.clone()))
+        .then(
+            super::postfix::push_block(crate::parser::program::BlockKind::Function)
+                .ignore_then(block_body(ctx, stmt_b.clone())),
+        )
+        .then_ignore(super::postfix::pop_block())
         .map_with({
             let ctx = ctx.clone();
             move |((tok, head), (body, close_span)): (
@@ -301,7 +305,7 @@ fn new_or_primary<'a>(
     stmt_b: BP<'a, crate::ast::Stmt>,
 ) -> BP<'a, Expr> {
     recursive::<'a, 'a, &'a [Token], Expr, super::tokens::SpikeExtra, _, _>(|nop| {
-        let nop_b: BP<'a, Expr> = nop.boxed();
+        let nop_b: BP<'a, Expr> = super::tokens::guarded(nop.boxed());
         let vector = kind_is(&TokenKind::Lt)
             .ignore_then(type_args(ctx))
             .then_ignore(kind_is(&TokenKind::LBracket))

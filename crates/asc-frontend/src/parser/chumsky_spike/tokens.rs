@@ -17,11 +17,50 @@ use std::sync::Arc;
 /// span lookup inside parser closures.
 pub(crate) type Ctx = Arc<[Token]>;
 
-/// Parser extra carrying the pending-token stack (the hand parser's
-/// `pending` injection buffer for splitting `>>`/`>=` closes).
-/// `RollbackState` snapshots the stack at every combinator
-/// checkpoint, so choice backtracking restores it.
-pub(crate) type SpikeExtra = extra::Full<SpikeError, RollbackState<Vec<Token>>, ()>;
+/// Mutable parser state: the pending-token stack (the hand
+/// parser's `pending` injection buffer for splitting `>>`/`>=`
+/// closes) plus the block-kind stack for `check_attr`.
+/// `RollbackState` snapshots it at every combinator checkpoint,
+/// so choice backtracking restores both stacks.
+#[derive(Clone, Default)]
+pub(crate) struct SpikeState {
+    pub(crate) pending: Vec<Token>,
+    pub(crate) blocks: Vec<crate::parser::program::BlockKind>,
+    /// Live guarded-recursion depth (mirrors the hand parser's
+    /// `Parser::depth` / `MAX_PARSE_DEPTH`).
+    pub(crate) depth: u32,
+}
+
+/// Parser extra carrying [`SpikeState`].
+pub(crate) type SpikeExtra = extra::Full<SpikeError, RollbackState<SpikeState>, ()>;
+
+/// Wrap a recursive parser handle with the live-depth guard:
+/// entry increments the shared depth (clean `input nested too
+/// deeply` error past `MAX_PARSE_DEPTH`, never a stack overflow),
+/// exit decrements it; combinator checkpoints restore the count
+/// on rewind, so failed alternatives do not leak depth.
+pub(crate) fn guarded<'a, O: 'a>(inner: BP<'a, O>) -> BP<'a, O> {
+    let push = empty::<_, SpikeExtra>().try_map_with(|(), extra| {
+        let span = extra.span();
+        let state = &mut extra.state().0;
+        state.depth += 1;
+        if state.depth > crate::parser::recover::MAX_PARSE_DEPTH {
+            state.depth -= 1;
+            Err(SpikeError::at(
+                span,
+                "Syntax error: input nested too deeply.".to_string(),
+            ))
+        } else {
+            Ok(())
+        }
+    });
+    let pop = empty::<_, SpikeExtra>().try_map_with(|(), extra| {
+        let depth = &mut extra.state().0.depth;
+        *depth = depth.saturating_sub(1);
+        Ok(())
+    });
+    push.ignore_then(inner).then_ignore(pop).boxed()
+}
 
 /// Boxed parser over the token slice with [`SpikeError`] diagnostics.
 /// Boxing every builder boundary keeps grammar helper signatures
@@ -116,7 +155,7 @@ pub(crate) fn token_if<'a>(
     let pred_pending = pred.clone();
     let pending = empty::<_, SpikeExtra>().try_map_with(move |(), extra| {
         let span = extra.span();
-        let state: &mut Vec<Token> = &mut extra.state().0;
+        let state: &mut Vec<Token> = &mut extra.state().0.pending;
         match state.last() {
             Some(front) if pred_pending(front) => match state.pop() {
                 Some(tok) => Ok(tok),
@@ -138,7 +177,7 @@ pub(crate) fn token_if<'a>(
     let pred_any = pred.clone();
     let real = any::<_, SpikeExtra>().try_map_with(move |tok: Token, extra| {
         let span = extra.span();
-        if let Some(front) = extra.state().0.last() {
+        if let Some(front) = extra.state().0.pending.last() {
             // Pending front blocks the input token (production
             // `peek` order): report the pending token, fail here.
             return Err(SpikeError::at(
@@ -237,27 +276,6 @@ pub(crate) fn terminator_peek<'a>(ctx: &Ctx) -> BP<'a, ()> {
     .ignored()
     .or(end().ignored())
     .boxed()
-}
-
-/// Missing-operand recovery expression (mirrors
-/// `missing_primary_operand` at terminator-class tokens): emits
-/// `expecting identifier …` at the current token and yields an
-/// `Error` placeholder without consuming input.
-pub(crate) fn missing_operand_expr<'a>(ctx: &Ctx) -> BP<'a, crate::ast::Expr> {
-    let lookup = ctx.clone();
-    terminator_peek(ctx)
-        .ignore_then(empty::<_, SpikeExtra>())
-        .validate(move |(), extra, emit| {
-            let idx = extra.span().end;
-            let found = tok_at(&lookup, idx).clone();
-            emit.emit(SpikeError::at(
-                extra.span(),
-                expecting_message("identifier", &found.kind),
-            ));
-            found.span
-        })
-        .map(|span| crate::ast::Expr::new(crate::ast::ExprKind::Error(String::new()), span))
-        .boxed()
 }
 
 /// Insert-token recovery for an expected token: consume it when

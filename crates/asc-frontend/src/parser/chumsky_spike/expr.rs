@@ -12,7 +12,7 @@ use chumsky::prelude::*;
 /// Build the full expression parser (assignment level).
 pub(crate) fn expr_parser<'a>(ctx: &Ctx) -> BP<'a, Expr> {
     recursive::<'a, 'a, &'a [Token], Expr, super::tokens::SpikeExtra, _, _>(|expr| {
-        let expr_b: BP<'a, Expr> = expr.boxed();
+        let expr_b: BP<'a, Expr> = super::tokens::guarded(expr.boxed());
         let stmt_b = super::stmt::stmt_parser(ctx, expr_b.clone());
         expr_body(ctx, true, expr_b, stmt_b)
     })
@@ -26,7 +26,7 @@ pub(crate) fn expr_parser<'a>(ctx: &Ctx) -> BP<'a, Expr> {
 /// function bodies inside the target keep the flag cleared).
 pub(crate) fn expr_parser_no_in<'a>(ctx: &Ctx, stmt_b: BP<'a, crate::ast::Stmt>) -> BP<'a, Expr> {
     recursive::<'a, 'a, &'a [Token], Expr, super::tokens::SpikeExtra, _, _>(|expr| {
-        let expr_b: BP<'a, Expr> = expr.boxed();
+        let expr_b: BP<'a, Expr> = super::tokens::guarded(expr.boxed());
         expr_body(ctx, false, expr_b, stmt_b.clone())
     })
     .boxed()
@@ -107,18 +107,18 @@ fn assign_tail<'a>(ctx: &Ctx, self_expr: BP<'a, Expr>) -> BP<'a, (AssignOp, Expr
         kind_is(&TokenKind::ShrUAssign).to(AssignOp::ShrU).boxed(),
     ]);
     op.then(self_expr.recover_with(chumsky::recovery::via_parser(
-        super::tokens::missing_operand_expr(ctx),
+        super::postfix::missing_operand_expr(ctx),
     )))
     .boxed()
 }
 
 fn conditional_parser<'a>(ctx: &Ctx, cond: BP<'a, Expr>, self_expr: BP<'a, Expr>) -> BP<'a, Expr> {
     recursive::<'a, 'a, &'a [Token], Expr, super::tokens::SpikeExtra, _, _>(|alt| {
-        let alt_b: BP<'a, Expr> = alt.boxed();
+        let alt_b: BP<'a, Expr> = super::tokens::guarded(alt.boxed());
         let then_expr = self_expr
             .clone()
             .recover_with(chumsky::recovery::via_parser(
-                super::tokens::missing_operand_expr(ctx),
+                super::postfix::missing_operand_expr(ctx),
             ));
         let tail = kind_is(&TokenKind::Question)
             .ignore_then(then_expr)
@@ -234,9 +234,9 @@ fn binary_layer<'a>(ctx: &Ctx, sub: BP<'a, Expr>, ops: &[BinCmd]) -> BP<'a, Expr
         .collect();
     let op = choice_dyn(op_parsers);
     let rhs = sub.clone().recover_with(chumsky::recovery::via_parser(
-        super::tokens::missing_operand_expr(ctx),
+        super::postfix::missing_operand_expr(ctx),
     ));
-    sub.foldl_with(op.then(rhs).repeated(), {
+    sub.foldl_with(op.then(rhs).repeated().at_most(256), {
         let ctx = ctx.clone();
         move |lhs: Expr, (cmd, rhs): (BinCmd, Expr), extra| {
             let start = lhs.span;
@@ -274,26 +274,32 @@ fn relational_parser<'a>(ctx: &Ctx, shift: BP<'a, Expr>, allow_in: bool) -> BP<'
             .to(CastKind::InstanceOf)
             .boxed(),
     ]);
-    rel.foldl_with(cast_op.then(type_parser(ctx, false)).repeated(), {
-        let ctx = ctx.clone();
-        move |lhs: Expr, (cast, ty): (CastKind, TypeExpression), extra| {
-            let start = lhs.span;
-            let kind = match cast {
-                CastKind::As => ExprKind::As {
-                    value: Box::new(lhs),
-                    ty,
-                },
-                CastKind::Is => ExprKind::Is {
-                    value: Box::new(lhs),
-                    ty,
-                },
-                CastKind::InstanceOf => ExprKind::InstanceOf {
-                    value: Box::new(lhs),
-                    ty,
-                },
-            };
-            Expr::new(kind, thru(&ctx, start, extra.span().end))
-        }
-    })
+    rel.foldl_with(
+        cast_op
+            .then(type_parser(ctx, false))
+            .repeated()
+            .at_most(256),
+        {
+            let ctx = ctx.clone();
+            move |lhs: Expr, (cast, ty): (CastKind, TypeExpression), extra| {
+                let start = lhs.span;
+                let kind = match cast {
+                    CastKind::As => ExprKind::As {
+                        value: Box::new(lhs),
+                        ty,
+                    },
+                    CastKind::Is => ExprKind::Is {
+                        value: Box::new(lhs),
+                        ty,
+                    },
+                    CastKind::InstanceOf => ExprKind::InstanceOf {
+                        value: Box::new(lhs),
+                        ty,
+                    },
+                };
+                Expr::new(kind, thru(&ctx, start, extra.span().end))
+            }
+        },
+    )
     .boxed()
 }

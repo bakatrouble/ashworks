@@ -72,7 +72,7 @@ pub(crate) fn gt_close<'a>(ctx: &Ctx) -> BP<'a, Token> {
     let lookup = ctx.clone();
     let pending = empty::<_, super::tokens::SpikeExtra>().try_map_with(move |(), extra| {
         let span = extra.span();
-        let state: &mut Vec<Token> = &mut extra.state().0;
+        let state: &mut Vec<Token> = &mut extra.state().0.pending;
         match state.last() {
             Some(front) if is_gt_class(&front.kind) => match state.pop() {
                 Some(tok) => Ok(split_gt_close(tok, state)),
@@ -93,14 +93,14 @@ pub(crate) fn gt_close<'a>(ctx: &Ctx) -> BP<'a, Token> {
     });
     let input = any::<_, super::tokens::SpikeExtra>().try_map_with(|tok: Token, extra| {
         let span = extra.span();
-        if let Some(front) = extra.state().0.last() {
+        if let Some(front) = extra.state().0.pending.last() {
             return Err(SpikeError::at(
                 span,
                 expecting_message("greaterthan", &front.kind),
             ));
         }
         if is_gt_class(&tok.kind) {
-            let state: &mut Vec<Token> = &mut extra.state().0;
+            let state: &mut Vec<Token> = &mut extra.state().0.pending;
             Ok(split_gt_close(tok, state))
         } else {
             Err(SpikeError::at(
@@ -200,7 +200,7 @@ pub(crate) fn type_args<'a>(ctx: &Ctx) -> BP<'a, Vec<TypeExpression>> {
 pub(crate) fn type_parser<'a>(ctx: &Ctx, allow_nullable: bool) -> BP<'a, TypeExpression> {
     if allow_nullable {
         recursive::<'a, 'a, &'a [Token], TypeExpression, super::tokens::SpikeExtra, _, _>(|ty| {
-            let ty_b: BP<'a, TypeExpression> = ty.boxed();
+            let ty_b: BP<'a, TypeExpression> = super::tokens::guarded(ty.boxed());
             type_body(ctx, true, ty_b)
         })
         .boxed()

@@ -52,6 +52,7 @@ pub(crate) fn unary_parser<'a>(
     let atom_for_fold = atom.clone();
     let fold_alt = prefix_op
         .repeated()
+        .at_most(32)
         .collect::<Vec<_>>()
         .then(atom_for_fold)
         .map_with({
@@ -92,7 +93,7 @@ pub(crate) fn unary_parser<'a>(
             }
         });
     recursive::<'a, 'a, &'a [Token], Expr, super::tokens::SpikeExtra, _, _>(|unary| {
-        let unary_b: BP<'a, Expr> = unary.boxed();
+        let unary_b: BP<'a, Expr> = super::tokens::guarded(unary.boxed());
         let inc_dec = token_if("identifier", |t| {
             matches!(t.kind, TokenKind::PlusPlus | TokenKind::MinusMinus)
         })
