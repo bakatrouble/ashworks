@@ -67,6 +67,8 @@ fn element_kind(name: &str) -> ElementKind {
 fn parse_element(node: Node) -> TimelineElement {
     let kind_name = local(node);
     let kind = element_kind(kind_name);
+    let is_shape = kind == ElementKind::Shape;
+    let is_group = kind == ElementKind::Group;
     let text_content = (kind == ElementKind::Text).then(|| {
         node.children()
             .filter_map(|c| c.text())
@@ -86,6 +88,18 @@ fn parse_element(node: Node) -> TimelineElement {
             .map(|c| local(c).to_string())
             .collect(),
         text_content,
+        shape: is_shape.then(|| Box::new(crate::interior::parse_interior(node))),
+        members: if is_group {
+            child(node, "members").map_or_default(|members| {
+                members
+                    .children()
+                    .filter(Node::is_element)
+                    .map(parse_element)
+                    .collect()
+            })
+        } else {
+            Vec::new()
+        },
         raw_attrs: raw_attrs(node),
     }
 }
@@ -150,8 +164,15 @@ fn parse_layer(node: Node) -> Layer {
     }
 }
 
-/// Parse one `DOMTimeline` node (`layers` container required shape).
+/// Parse one timeline node. Symbol items wrap the timeline as
+/// `<timeline><DOMTimeline>…` while documents hold `DOMTimeline`
+/// directly under `<timelines>`; both shapes are accepted.
 pub(crate) fn parse_timeline(node: Node) -> Timeline {
+    let node = if local(node) == "timeline" {
+        child(node, "DOMTimeline").unwrap_or(node)
+    } else {
+        node
+    };
     let layers = child(node, "layers").map_or_default(|layers| {
         children_named(layers, "DOMLayer")
             .iter()

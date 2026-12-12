@@ -92,7 +92,7 @@ const SYMBOL_DOC: &str = r#"<?xml version="1.0" encoding="utf-8"?>
 
 const STAR_XML: &str = r#"<?xml version="1.0" encoding="utf-8"?>
 <DOMSymbolItem xmlns="http://ns.adobe.com/xfl/2008/2008" name="Star" symbolType="graphic" linkageClassName="StarAsset" linkageExportForAS="true" scaleGrid="10 10 90 90">
- <timeline><layers><DOMLayer name="s"><frames><DOMFrame index="0"><elements><DOMShape/></elements></DOMFrame></frames></DOMLayer></layers></timeline>
+ <timeline><DOMTimeline name="Star"><layers><DOMLayer name="s"><frames><DOMFrame index="0"><elements><DOMShape/></elements></DOMFrame></frames></DOMLayer></layers></DOMTimeline></timeline>
 </DOMSymbolItem>"#;
 
 #[test]
@@ -178,6 +178,101 @@ const PLAIN_XML: &str = r#"<?xml version="1.0" encoding="utf-8"?>
 <DOMSymbolItem xmlns="http://ns.adobe.com/xfl/2008/2008" name="Plain">
  <timeline><layers/></timeline>
 </DOMSymbolItem>"#;
+
+const SHAPE_INTERIOR_DOC: &str = r##"<?xml version="1.0" encoding="utf-8"?>
+<DOMDocument xmlns="http://ns.adobe.com/xfl/2008/">
+ <timelines><DOMTimeline name="Main Timeline"><layers>
+  <DOMLayer name="Art"><frames>
+   <DOMFrame index="0"><elements>
+    <DOMShape>
+     <matrix><Matrix tx="2.5" ty="-1.5"/></matrix>
+     <fills>
+      <FillStyle index="1"><SolidColor color="#FF8000" alpha="0.5"/></FillStyle>
+      <FillStyle index="2"><LinearGradient spreadMethod="reflect"><matrix><Matrix a="0.5" tx="10"/></matrix><GradientEntry color="#000000" ratio="0"/><GradientEntry color="#FFFFFF" ratio="1" alpha="0.25"/></LinearGradient></FillStyle>
+     </fills>
+     <strokes>
+      <StrokeStyle index="1"><SolidStroke scaleMode="normal" weight="2"><fill><SolidColor color="#0000FF"/></fill></SolidStroke></StrokeStyle>
+     </strokes>
+     <edges>
+      <Edge fillStyle0="1" strokeStyle="1" edges="!0 0|100 0|100 50[100 75 50 75!50 75|0 50!0 0S2|0 0"/>
+      <Edge cubics="!0 0(;1,2 3,4 5,6q0 0Q1 2q3 4);"/>
+     </edges>
+    </DOMShape>
+   </elements></DOMFrame>
+  </frames></DOMLayer>
+ </layers></DOMTimeline></timelines>
+</DOMDocument>"##;
+
+fn assert_linear_gradient(fill: &flex_xfl::FillKind) {
+    match fill {
+        flex_xfl::FillKind::LinearGradient {
+            entries,
+            matrix,
+            spread_method,
+            ..
+        } => {
+            assert_eq!(spread_method.as_deref(), Some("reflect"));
+            assert_eq!(matrix.unwrap().a, 0.5);
+            assert_eq!(entries.len(), 2);
+            assert_eq!(entries[1].alpha, Some(0.25));
+        }
+        other => panic!("expected linear gradient, got {other:?}"),
+    }
+}
+
+fn interior_fixture_shape(name: &str) -> flex_xfl::ShapeInterior {
+    let dir = scratch(name);
+    let path = write_zip(&dir, &[("DOMDocument.xml", SHAPE_INTERIOR_DOC.as_bytes())]);
+    let pkg = XflPackage::open(&path).unwrap();
+    let doc = pkg.parse_document().unwrap();
+    let element = &doc.timelines[0].layers[0].frames[0].elements[0];
+    assert_eq!(element.kind, flex_xfl::ElementKind::Shape);
+    *element.shape.clone().expect("interior")
+}
+
+#[test]
+fn shape_interior_parses_paints_and_matrix() {
+    let shape = interior_fixture_shape("interior-paints");
+    let matrix = shape.matrix.expect("shape matrix");
+    assert_eq!((matrix.tx, matrix.ty), (2.5, -1.5));
+    assert_eq!(shape.fills.len(), 2);
+    assert!(matches!(
+        &shape.fills[0].fill,
+        flex_xfl::FillKind::Solid { color, alpha }
+            if color.as_deref() == Some("#FF8000") && *alpha == Some(0.5)
+    ));
+    assert_linear_gradient(&shape.fills[1].fill);
+    assert_eq!(shape.strokes.len(), 1);
+    assert_eq!(shape.strokes[0].weight, Some(2.0));
+    assert!(matches!(
+        &shape.strokes[0].paint,
+        flex_xfl::FillKind::Solid { color, .. } if color.as_deref() == Some("#0000FF")
+    ));
+}
+
+#[test]
+fn shape_interior_parses_edges() {
+    let shape = interior_fixture_shape("interior-edges");
+    assert_eq!(shape.edges.len(), 2);
+    let edge = &shape.edges[0];
+    assert!(edge.decodable);
+    assert_eq!(
+        (edge.fill_style_0, edge.fill_style_1, edge.stroke_style),
+        (1, 0, 1)
+    );
+    assert_eq!(edge.segments.len(), 7);
+    assert!(matches!(
+        edge.segments[0],
+        flex_xfl::EdgeSegment::MoveTo(0.0, 0.0)
+    ));
+    assert!(matches!(
+        edge.segments[3],
+        flex_xfl::EdgeSegment::CurveTo(100.0, 75.0, 50.0, 75.0)
+    ));
+    // Cubic edges stay raw-preserved and undecodable in this slice.
+    assert!(!shape.edges[1].decodable);
+    assert!(shape.edges[1].cubics_raw.is_some());
+}
 
 #[test]
 fn omitted_attributes_default_in_loose_folder() {
