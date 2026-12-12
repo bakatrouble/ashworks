@@ -9,7 +9,7 @@
 //! ride `unit.diagnostics`, and `generate` emits the skeleton AS3 through
 //! the shared ASC → ABC path.
 
-use super::asc_lower::finish_generate;
+use super::asc_lower::finish_generate_with;
 use super::embed;
 use super::{fail, sanitize_ident};
 use crate::{CompilationUnit, CompileError, CompilerSlot, Source, Stage, SubCompiler};
@@ -18,6 +18,9 @@ use crate::{CompilationUnit, CompileError, CompilerSlot, Source, Stage, SubCompi
 #[derive(Debug, Default)]
 pub struct FxgAdapter {
     source_path: Option<crate::SourcePath>,
+    /// `-compiler.keep-as3-metadata` names `Embed` (`BytecodeEmitter`
+    /// `keepEmbed` gate) for generated units.
+    keep_embed_metadata: bool,
 }
 
 impl FxgAdapter {
@@ -33,7 +36,15 @@ impl FxgAdapter {
     pub fn with_source_path(source_path: crate::SourcePath) -> Self {
         FxgAdapter {
             source_path: Some(source_path),
+            keep_embed_metadata: false,
         }
+    }
+
+    /// Set the `Embed` keep gate for generated-unit emission.
+    #[must_use]
+    pub fn with_keep_embed_metadata(mut self, keep: bool) -> Self {
+        self.keep_embed_metadata = keep;
+        self
     }
 }
 
@@ -231,7 +242,16 @@ impl SubCompiler for FxgAdapter {
         let program = asc_frontend::parser::parse(&code)
             .map_err(|err| fail(source, Stage::Generate, err.to_string()))?;
         unit.generated_text = Some(code.clone());
-        finish_generate(source, unit, &program, &code)
+        finish_generate_with(
+            source,
+            unit,
+            &program,
+            &code,
+            crate::abc_emit::EmitOptions {
+                keep_embed_metadata: self.keep_embed_metadata,
+                ..Default::default()
+            },
+        )
     }
 
     fn postprocess(&self, source: &Source, unit: &mut CompilationUnit) -> Result<(), CompileError> {

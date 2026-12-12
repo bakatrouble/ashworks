@@ -1,6 +1,6 @@
 //! `CssCompiler` adapter: real `flex-css` parse plus `StyleModule` emit.
 
-use super::asc_lower::finish_generate;
+use super::asc_lower::finish_generate_with;
 use super::embed;
 use super::{fail, file_stem};
 use crate::{CompilationUnit, CompileError, CompilerSlot, Source, Stage, SubCompiler};
@@ -52,6 +52,9 @@ pub const STANDARD_EXTERNS: [&str; 23] = [
 pub struct CssAdapter {
     /// `-keep-generated-actionscript` config; `None` writes nothing.
     keep_generated: Option<crate::generated::PreLinkConfig>,
+    /// `-compiler.keep-as3-metadata` names `Embed` (`BytecodeEmitter`
+    /// `keepEmbed` gate) for generated units.
+    keep_embed_metadata: bool,
 }
 
 impl CssAdapter {
@@ -65,6 +68,13 @@ impl CssAdapter {
     #[must_use]
     pub fn with_keep_generated(mut self, config: crate::generated::PreLinkConfig) -> Self {
         self.keep_generated = Some(config);
+        self
+    }
+
+    /// Set the `Embed` keep gate for generated-unit emission.
+    #[must_use]
+    pub fn with_keep_embed_metadata(mut self, keep: bool) -> Self {
+        self.keep_embed_metadata = keep;
         self
     }
 }
@@ -204,7 +214,16 @@ impl SubCompiler for CssAdapter {
         let program = asc_frontend::parser::parse(&output.code)
             .map_err(|err| fail(source, Stage::Generate, err.to_string()))?;
         unit.generated_text = Some(output.code.clone());
-        finish_generate(source, unit, &program, &output.code)
+        finish_generate_with(
+            source,
+            unit,
+            &program,
+            &output.code,
+            crate::abc_emit::EmitOptions {
+                keep_embed_metadata: self.keep_embed_metadata,
+                ..Default::default()
+            },
+        )
     }
 
     fn postprocess(&self, source: &Source, unit: &mut CompilationUnit) -> Result<(), CompileError> {

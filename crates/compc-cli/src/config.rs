@@ -17,6 +17,8 @@ pub struct Config {
     pub target_player: String,
     pub locales: Vec<String>,
     pub library_path: Vec<String>,
+    /// `-compiler.keep-as3-metadata` (union of config/CLI layers).
+    pub keep_as3_metadata: Vec<String>,
     /// Raw config layer texts (uncovered sections are scanned by the
     /// pipeline exactly like `mxmlc-cli`'s staging does).
     pub texts: Vec<String>,
@@ -88,6 +90,8 @@ pub fn resolve(
         target_player: args.target_player.clone(),
         locale: (!cli_locales.is_empty()).then_some(cli_locales),
         library_path: (!args.library_path.is_empty()).then(|| args.library_path.clone()),
+        keep_as3_metadata: (!args.keep_as3_metadata.is_empty())
+            .then(|| args.keep_as3_metadata.clone()),
         ..flex_config::CliOverrides::default()
     };
     let refs: Vec<(&str, &TokenContext)> = texts.iter().map(|t| (t.as_str(), tokens)).collect();
@@ -103,6 +107,7 @@ pub fn resolve(
         target_player: config.target_player.value,
         locales: config.compiler.locale.value,
         library_path: config.compiler.library_path.value,
+        keep_as3_metadata: config.compiler.keep_as3_metadata.value,
         texts,
     })
 }
