@@ -245,6 +245,20 @@ pub fn build_class_infos(program: &Program) -> HashMap<String, ClassInfo> {
                 // `pkg.Base` may be referenced short.
                 by_name.get(base.rsplit('.').next().unwrap_or(base))
             }) else {
+                // External playerglobal bases: `EventDispatcher` (and
+                // its display subclasses) implement `IEventDispatcher`
+                // — the Bindable second pass must not re-implement it.
+                let short = base.rsplit('.').next().unwrap_or(base);
+                if matches!(
+                    short,
+                    "EventDispatcher" | "DisplayObject" | "InteractiveObject" | "Sprite"
+                ) && !info
+                    .interfaces
+                    .iter()
+                    .any(|i| i == "flash.events.IEventDispatcher")
+                {
+                    info.interfaces.push("flash.events.IEventDispatcher".into());
+                }
                 break;
             };
             for member in &parent.members {

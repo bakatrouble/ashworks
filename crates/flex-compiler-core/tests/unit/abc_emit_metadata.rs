@@ -133,7 +133,7 @@ fn bindable_var_becomes_getter_with_synthesized_event() {
         "getter carries it exactly once across all trait lists"
     );
     assert!(
-        meta_names_for(&bytes, "_title").is_empty(),
+        meta_names_for(&bytes, "_110371416title").is_empty(),
         "backing field carries no Bindable"
     );
 }
@@ -152,24 +152,27 @@ fn class_level_bindable_is_consumed_by_the_pass() {
 }
 
 #[test]
-fn user_managed_bindable_event_is_kept_verbatim() {
+fn user_managed_bindable_event_is_stripped() {
+    // Reference probe (mxmlc 4.16.1): `[Bindable(event="change")]`
+    // on a var never reaches ABC — only the synthesized
+    // `event="propertyChange"` on generated accessors does.
     let bytes = compile_bytes(
         "package { public class T { [Bindable(event=\"change\")] public var title:String; public function T() {} } }",
     );
     let table = meta_table(&bytes);
-    assert_eq!(table.len(), 1, "{table:?}");
-    assert_eq!(table[0].0, "Bindable");
-    assert_eq!(table[0].2, vec!["change".to_string()]);
-    assert_eq!(
-        meta_names_for(&bytes, "title"),
-        vec!["Bindable".to_string()]
+    assert!(
+        table.is_empty(),
+        "user-managed Bindable stripped: {table:?}"
     );
+    assert!(meta_names_for(&bytes, "title").is_empty());
 }
 
 #[test]
 fn getter_setter_pair_binds_getter_event() {
-    // User getter with empty [Bindable] gains event="propertyChange";
-    // the wrapped setter carries nothing.
+    // Empty [Bindable] on the user getter: the generated setter
+    // carries the synthesized event="propertyChange" (template
+    // step 2 precedes the generated setter for pairs), and the
+    // setter trait named `w` is the only `w` trait carrying it.
     let bytes = compile_bytes(
         "package { public class T { private var _w:int; [Bindable] public function get w():int { return _w; } public function set w(v:int):void { _w = v; } public function T() {} } }",
     );
@@ -177,4 +180,125 @@ fn getter_setter_pair_binds_getter_event() {
     assert_eq!(table.len(), 1, "{table:?}");
     assert_eq!(table[0].2, vec!["propertyChange".to_string()]);
     assert_eq!(meta_names_for(&bytes, "w"), vec!["Bindable".to_string()]);
+}
+
+/// Compile one inline AS3 source through a caller-configured ASC adapter.
+fn compile_with_adapter(asc: &AscAdapter, source: &str) -> Vec<u8> {
+    let mxml = MxmlAdapter::new();
+    let css = CssAdapter::new();
+    let swc = SwcAdapter::new();
+    let mut bench = NullBenchmark;
+    let mut driver = Driver::new(
+        CompileConfig::default(),
+        vec![asc as &dyn SubCompiler, &mxml, &swc, &css],
+        &mut bench,
+    );
+    let mut symbols = SymbolTable::default();
+    let mut pre = NoPreLink;
+    let roots = vec![Source::inline("com/example/T.as", mime::AS, source)];
+    let link = driver
+        .compile(roots, &mut symbols, &mut pre)
+        .expect("compile");
+    link.units[0].bytes.clone().expect("ABC bytes")
+}
+
+#[test]
+fn emit_opts_debug_fires_go_to_and_keep_embed_keeps_entry() {
+    let src = "package { public class C { [Embed(source=\"zz\")] public var pic:Class; public var x:int; public function C() {} } }";
+    let program = asc_frontend::parser::parse(src).expect("fixture must parse");
+    let debug_bytes = flex_compiler_core::abc_emit::emit_program_abc_with_opts(
+        &program,
+        None,
+        flex_compiler_core::abc_emit::EmitOptions {
+            debug: true,
+            keep_embed_metadata: false,
+        },
+    )
+    .expect("emit");
+    let table = meta_table(&debug_bytes);
+    assert!(
+        table
+            .iter()
+            .any(|(name, _, _)| name == "__go_to_definition_help"),
+        "debug emission synthesizes go-to entries: {table:?}"
+    );
+    assert!(
+        !table.iter().any(|(name, _, _)| name == "Embed"),
+        "Embed still stripped in debug mode: {table:?}"
+    );
+
+    let kept = flex_compiler_core::abc_emit::emit_program_abc_with_opts(
+        &program,
+        None,
+        flex_compiler_core::abc_emit::EmitOptions {
+            debug: false,
+            keep_embed_metadata: true,
+        },
+    )
+    .expect("emit");
+    let table = meta_table(&kept);
+    assert!(
+        table.iter().any(|(name, _, _)| name == "Embed"),
+        "keep_embed_metadata keeps the entry: {table:?}"
+    );
+    assert!(
+        !table
+            .iter()
+            .any(|(name, _, _)| name == "__go_to_definition_help"),
+        "no go-to entries without debug: {table:?}"
+    );
+
+    // The placeholders path (production generate tail) strips Embed
+    // by default too.
+    let placed = flex_compiler_core::abc_emit::emit_program_abc_with_placeholders(
+        &program,
+        std::collections::HashSet::new(),
+    )
+    .expect("emit");
+    assert!(
+        meta_table(&placed)
+            .iter()
+            .all(|(name, _, _)| name != "Embed"),
+        "placeholders path must strip Embed like every abc_emit path"
+    );
+}
+
+#[test]
+fn asc_adapter_debug_and_keep_embed_reach_the_unit() {
+    let src = "package { public class T { [Embed(source=\"assets/icon.png\")] public var pic:Class; public function m(zqxparam:int):void {} public function T() {} } }";
+    let plain = compile_bytes(src);
+    assert!(
+        meta_table(&plain)
+            .iter()
+            .all(|(name, _, _)| name != "Embed"),
+        "default adapter strips Embed: {:?}",
+        meta_table(&plain)
+    );
+    assert!(
+        !pool_strings(&plain).iter().any(|s| s == "zqxparam"),
+        "stripped mode carries no parameter names"
+    );
+
+    let mut debug_adapter = AscAdapter::new();
+    debug_adapter.debug = true;
+    let debugged = compile_with_adapter(&debug_adapter, src);
+    assert!(
+        meta_table(&debugged)
+            .iter()
+            .any(|(name, _, _)| name == "__go_to_definition_help"),
+        "AscAdapter.debug fires go-to entries in production units"
+    );
+    assert!(
+        pool_strings(&debugged).iter().any(|s| s == "zqxparam"),
+        "debug mode keeps parameter names"
+    );
+
+    let mut keep_adapter = AscAdapter::new();
+    keep_adapter.keep_embed_metadata = true;
+    let kept = compile_with_adapter(&keep_adapter, src);
+    assert!(
+        meta_table(&kept).iter().any(|(name, _, _)| name == "Embed"),
+        "AscAdapter.keep_embed_metadata keeps the Embed entry: {:?}",
+        meta_table(&kept)
+    );
 }

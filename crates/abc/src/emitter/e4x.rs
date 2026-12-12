@@ -4,8 +4,8 @@ use super::frame::Frame;
 use super::{Result, err};
 use crate::constant_pool::Multiname;
 use crate::op::{
-    OP_APPLYTYPE, OP_CHECKFILTER, OP_CONSTRUCTPROP, OP_FINDPROPSTRICT, OP_GETDESCENDANTS,
-    OP_GETPROPERTY, OP_GETSUPER, OP_POP,
+    OP_APPLYTYPE, OP_CONSTRUCTPROP, OP_FINDPROPSTRICT, OP_GETDESCENDANTS, OP_GETPROPERTY,
+    OP_GETSUPER, OP_POP,
 };
 use asc_frontend::ast as A;
 
@@ -51,16 +51,14 @@ impl super::Emitter<'_> {
                     fr.op1(OP_GETPROPERTY, mn, 0);
                 } else {
                     self.gen_value(fr, base)?;
-                    // Function-typed locals resolve `apply`/`call` in the
-                    // builtin namespace (see `gen_member_call`); unresolved
-                    // members on Object-typed locals use the scope set.
+                    // Function-typed receivers resolve `apply`/`call`
+                    // in the builtin namespace (see `gen_member_call`).
                     let mn = if (n == "apply" || n == "call") && self.receiver_is_function(fr, base)
                     {
                         self.builtin_qname(n)
-                    } else if let Some(mn) = self.unresolved_member_mn(fr, base, n) {
-                        mn
                     } else {
-                        self.prop_mn(n, false)
+                        self.dynamic_prop_mn(fr, base, n)
+                            .unwrap_or_else(|| self.prop_mn(n, false))
                     };
                     fr.op1(OP_GETPROPERTY, mn, 0);
                 }
@@ -68,8 +66,7 @@ impl super::Emitter<'_> {
             A::SelectorKind::Computed(k) => {
                 self.gen_value(fr, base)?;
                 self.gen_value(fr, k)?;
-                let set = self.late_ns_set();
-                let mn = self.pool.multiname(Multiname::MultinameL { ns_set: set });
+                let mn = self.late_scope_mn();
                 fr.op1(OP_GETPROPERTY, mn, -1);
             }
             A::SelectorKind::Qualified(q) => {
@@ -77,18 +74,16 @@ impl super::Emitter<'_> {
             }
             A::SelectorKind::Descendants(inner) => {
                 self.gen_value(fr, base)?;
-                let mn = self.descendant_mn(inner)?;
+                let mn = match &**inner {
+                    A::SelectorKind::Name(n) => self
+                        .dynamic_prop_mn(fr, base, n)
+                        .unwrap_or_else(|| self.prop_mn(n, false)),
+                    _ => self.descendant_mn(inner)?,
+                };
                 fr.op1(OP_GETDESCENDANTS, mn, 0);
             }
             A::SelectorKind::Filter(conds) => {
-                // Approximation (see module docs): keep the base, evaluate
-                // and discard the predicate under `checkfilter`.
-                self.gen_value(fr, base)?;
-                for c in conds {
-                    self.gen_value(fr, c)?;
-                    fr.op0(OP_CHECKFILTER, 0);
-                    fr.op0(OP_POP, -1);
-                }
+                self.gen_filter(fr, base, conds, true)?;
             }
             A::SelectorKind::ApplyType(types) => {
                 self.gen_value(fr, base)?;
@@ -107,9 +102,8 @@ impl super::Emitter<'_> {
         match &sel.kind {
             A::SelectorKind::Name(n) => Ok(self.prop_mn(n, false)),
             A::SelectorKind::Computed(_) => {
-                // Computed access inside a class resolves over the scope
-                // namespace set; scripts keep the public-only shape.
-                let set = self.late_ns_set();
+                let pns = self.pool.public_ns();
+                let set = self.pool.ns_set(&[pns]);
                 Ok(self.pool.multiname(Multiname::MultinameL { ns_set: set }))
             }
             A::SelectorKind::Qualified(q) => Ok(self.qualified_mn(q)),
@@ -143,9 +137,8 @@ impl super::Emitter<'_> {
             A::SelectorKind::Name(n) => Ok(self.prop_mn(n, false)),
             A::SelectorKind::Qualified(q) => Ok(self.qualified_mn(q)),
             A::SelectorKind::Computed(_) => {
-                // Computed access inside a class resolves over the scope
-                // namespace set; scripts keep the public-only shape.
-                let set = self.late_ns_set();
+                let pns = self.pool.public_ns();
+                let set = self.pool.ns_set(&[pns]);
                 Ok(self.pool.multiname(Multiname::MultinameL { ns_set: set }))
             }
             A::SelectorKind::Descendants(next) => self.descendant_mn(next),
@@ -205,6 +198,16 @@ impl super::Emitter<'_> {
     }
 
     pub(super) fn gen_qualified_load(&mut self, fr: &mut Frame, q: &A::Qualified) -> Result<()> {
+        // Filter predicate bare qualified (`@id`, `ns::x`): dynamic
+        // scope-set lexical load on the `with` object chain.
+        if fr.filter_depth > 0
+            && q.computed.is_none()
+            && let Some(name) = &q.name
+            && let Some(mn) = self.scope_set_mn(name, q.is_attr)
+        {
+            Self::emit_getlex(fr, mn);
+            return Ok(());
+        }
         // Bare `ns::x` in value position: static-unknown qualifiers fall back
         // to the public name (see module docs).
         if let Some(x) = &q.qualifier

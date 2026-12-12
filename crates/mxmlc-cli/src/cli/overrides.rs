@@ -23,6 +23,7 @@ impl Args {
                 .or(self.swc.dotted.compiler_keep_generated_actionscript),
             locale: split_multi(&self.locale),
             library_path: None,
+            keep_as3_metadata: split_multi(&self.swc.compiler_keep_as3_metadata),
             warnings: self.swc.dotted.warnings,
             show_actionscript_warnings: self
                 .swc

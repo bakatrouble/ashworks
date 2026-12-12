@@ -1,11 +1,10 @@
 //! Declaration statements: `var` (with hoisted defaults), nested
 //! functions/classes/interfaces and namespace definitions.
 
-use super::super::frame::Frame;
+use super::super::frame::{ActSlot, Frame};
 use super::super::functions::nested_key;
 use super::super::scan::HoistedVar;
-use super::super::{Result, TRAIT_SLOT, TraitRec, err};
-use crate::constant_pool::C_PACKAGE_INTERNAL_NS;
+use super::super::{Result, err};
 use crate::op::{
     OP_COERCE, OP_COERCE_A, OP_COERCE_S, OP_CONVERT_U, OP_GETSCOPEOBJECT, OP_NEWCLASS,
     OP_NEWFUNCTION, OP_POP, OP_PUSHBYTE, OP_PUSHFALSE, OP_PUSHNAN, OP_PUSHNULL, OP_PUSHUNDEFINED,
@@ -37,6 +36,27 @@ impl super::super::Emitter<'_> {
     /// binding whose register pre-exists emits nothing here.
     fn gen_var_decl(&mut self, fr: &mut Frame, v: &A::VarDef) -> Result<()> {
         for b in &v.bindings {
+            // Activation slots: object-first store (`getscopeobject` under
+            // the value), never a register.
+            if let Some(&slot) = fr.act_slot_map.get(&b.name) {
+                if let Some(ty) = &b.ty
+                    && !ty.is_star()
+                {
+                    fr.local_types.insert(b.name.clone(), ty.clone());
+                }
+                if let Some(e) = &b.init {
+                    fr.op1(OP_GETSCOPEOBJECT, fr.act_depth, 1);
+                    self.gen_value(fr, e)?;
+                    if let Some(ty) = &b.ty {
+                        self.convert_to_type(fr, ty);
+                    } else {
+                        fr.op0(OP_COERCE_A, 0);
+                    }
+                    fr.op1(OP_SETSLOT, slot, -2);
+                }
+                // Bare bindings already defaulted at entry (hoisted pass).
+                continue;
+            }
             let existed = fr.locals.contains_key(&b.name);
             let r = fr.declare(&b.name);
             // Remember the declared type for store conversions (no
@@ -73,16 +93,29 @@ impl super::super::Emitter<'_> {
     /// `pushundefined`, `*` → `pushundefined` + `coerce_a`, anything else
     /// nullable → `pushnull` + `coerce <mn>`.
     fn emit_default_to(&mut self, fr: &mut Frame, r: u32, ty: Option<&A::TypeExpression>) {
+        self.push_default_value(fr, ty);
+        fr.setlocal(r);
+    }
+
+    /// Push the reference default value for a typed slot (no store):
+    /// `int` → `pushbyte 0`, `uint` → `pushbyte 0` + `convert_u`,
+    /// `Boolean` → `pushfalse`, `Number` → `pushnan`, `String` →
+    /// `pushnull` + `coerce_s`, `void` → `pushundefined`, `*` →
+    /// `pushundefined` + `coerce_a`, anything else nullable →
+    /// `pushnull` + `coerce <mn>`.
+    pub(in crate::emitter) fn push_default_value(
+        &mut self,
+        fr: &mut Frame,
+        ty: Option<&A::TypeExpression>,
+    ) {
         let Some(t) = ty else {
             fr.op0(OP_PUSHUNDEFINED, 1);
             fr.op0(OP_COERCE_A, 0);
-            fr.setlocal(r);
             return;
         };
         if t.is_star() {
             fr.op0(OP_PUSHUNDEFINED, 1);
             fr.op0(OP_COERCE_A, 0);
-            fr.setlocal(r);
             return;
         }
         match t.base.as_str() {
@@ -90,31 +123,25 @@ impl super::super::Emitter<'_> {
                 fr.asm.u8(OP_PUSHBYTE);
                 fr.asm.u8(0);
                 fr.sd(1);
-                fr.setlocal(r);
             }
             "uint" => {
                 fr.asm.u8(OP_PUSHBYTE);
                 fr.asm.u8(0);
                 fr.sd(1);
                 fr.op0(OP_CONVERT_U, 0);
-                fr.setlocal(r);
             }
             "Boolean" => {
                 fr.op0(OP_PUSHFALSE, 1);
-                fr.setlocal(r);
             }
             "Number" | "double" => {
                 fr.op0(OP_PUSHNAN, 1);
-                fr.setlocal(r);
             }
             "String" => {
                 fr.op0(OP_PUSHNULL, 1);
                 fr.op0(OP_COERCE_S, 0);
-                fr.setlocal(r);
             }
             "void" => {
                 fr.op0(OP_PUSHUNDEFINED, 1);
-                fr.setlocal(r);
             }
             _ => {
                 fr.op0(OP_PUSHNULL, 1);
@@ -122,7 +149,6 @@ impl super::super::Emitter<'_> {
                 if mn != 0 {
                     fr.op1(OP_COERCE, mn, 0);
                 }
-                fr.setlocal(r);
             }
         }
     }
@@ -173,7 +199,7 @@ impl super::super::Emitter<'_> {
         // this declaration (reference order); otherwise build inline.
         let mi = match fr.take_pending(key.as_ref()) {
             Some(mi) => mi,
-            None => self.emit_function(f, key.as_deref(), scope)?,
+            None => self.emit_function(f, key.as_deref(), scope, false)?,
         };
         let fname = f.name.clone().unwrap_or_default();
         if fname.is_empty() {
@@ -182,33 +208,24 @@ impl super::super::Emitter<'_> {
         } else if fr.needs_activation {
             // A named nested function under an activation lives in an
             // activation slot: `getscopeobject act; newfunction; coerce
-            // Function; setslot id`. The activation is local scope 1
-            // (`this` is local scope 0). The trait name is package-internal
-            // to the enclosing package.
-            let id = fr.act_slots;
-            fr.act_slots += 1;
+            // Function; setslot id`. Slot ids are pre-assigned in
+            // declaration order (unmapped names take the next counter
+            // slot); body traits are generated at frame finish.
+            let id = if let Some(&id) = fr.act_slot_map.get(&fname) {
+                id
+            } else {
+                let id = fr.act_slots;
+                fr.act_slots += 1;
+                fr.act_slot_map.insert(fname.clone(), id);
+                fr.act_slot_list.push(ActSlot {
+                    name: fname.clone(),
+                    ty: None,
+                    is_fn: true,
+                });
+                id
+            };
             let ty = self.qname_public("Function");
-            let pkg = self
-                .cur_class
-                .as_ref()
-                .map_or_else(String::new, |c| c.pkg_uri.clone());
-            let pkg_s = self.pool.string(&pkg);
-            let internal = self.pool.namespace(C_PACKAGE_INTERNAL_NS, pkg_s);
-            let name = self.pool.qname(internal, &fname);
-            fr.act_traits.push(TraitRec {
-                name_idx: name,
-                kind: TRAIT_SLOT,
-                method_flags: 0,
-                data1: id,
-                data2: ty,
-                vindex: 0,
-                vkind: 0,
-                // Activation traits carry no metadata in the
-                // reference (nested-function annotations never reach
-                // the metadata table).
-                metadata: None,
-            });
-            fr.op1(OP_GETSCOPEOBJECT, 1, 1);
+            fr.op1(OP_GETSCOPEOBJECT, fr.act_depth, 1);
             fr.op1(OP_NEWFUNCTION, mi, 1);
             fr.op1(OP_COERCE, ty, 0);
             fr.op1(OP_SETSLOT, id, -2);

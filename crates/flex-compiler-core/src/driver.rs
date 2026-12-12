@@ -297,6 +297,15 @@ impl<'a> Driver<'a> {
         units[idx].placeholders = holders;
     }
 
+    /// Cross-unit class table for one unit (every unit's census merged).
+    fn fill_external_classes(units: &mut [CompilationUnit], idx: usize) {
+        let rows: Vec<_> = units
+            .iter()
+            .flat_map(|u| u.class_census.iter().cloned())
+            .collect();
+        units[idx].external_classes = abc::emitter::ExternalClasses::from_censuses(rows);
+    }
+
     fn run_stage(
         &mut self,
         stage: Stage,
@@ -313,6 +322,7 @@ impl<'a> Driver<'a> {
             })?;
         if stage == Stage::Generate {
             Self::fill_placeholders(units, unit_idx);
+            Self::fill_external_classes(units, unit_idx);
         }
         let unit = &mut units[unit_idx];
         let step = |unit: &mut CompilationUnit, symbols: &mut SymbolTable| match stage {

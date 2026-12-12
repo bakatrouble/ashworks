@@ -81,9 +81,7 @@ pub(crate) fn run_driver(
         generated_dir: Some(generated_dir.clone()),
         ..PreLinkConfig::default()
     };
-    let asc = AscAdapter::new()
-        .with_strict(strict)
-        .with_defines(defines.clone());
+    let asc = configured_asc_adapter(request, strict, defines.clone());
     let mxml =
         MxmlAdapter::with_source_path(source_path.clone()).with_keep_generated(keep_config.clone());
     let css = CssAdapter::new().with_keep_generated(keep_config.clone());
@@ -154,6 +152,26 @@ pub(crate) fn run_driver(
         projector_exe,
         root_count,
     })
+}
+
+/// ASC adapter wired from resolved config: strict/defines chain, plus
+/// `-compiler.debug` (go-to) and `Embed` keep gate from
+/// `-compiler.keep-as3-metadata`.
+fn configured_asc_adapter(
+    request: &super::compile::CompileRequest<'_>,
+    strict: bool,
+    defines: Vec<(String, String)>,
+) -> AscAdapter {
+    let mut asc = AscAdapter::new().with_strict(strict).with_defines(defines);
+    asc.debug = request.config.compiler.debug.value;
+    asc.keep_embed_metadata = request
+        .config
+        .compiler
+        .keep_as3_metadata
+        .value
+        .iter()
+        .any(|name| name == "Embed");
+    asc
 }
 
 /// Map a driver failure to reference-shaped stderr (component-type split,

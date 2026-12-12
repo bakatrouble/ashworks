@@ -28,6 +28,9 @@ impl super::Emitter<'_> {
                                 .or_default()
                                 .push(uri.clone());
                             let qname = qualify_pkg(&uri, &c.name);
+                            if c.attrs.iter().any(|a| a == "dynamic") {
+                                self.dynamic_classes.insert(qname.clone());
+                            }
                             self.same_file_bases
                                 .entry(qname.clone())
                                 .or_insert_with(|| c.base.as_ref().map(|t| t.base.clone()));
@@ -87,6 +90,7 @@ impl super::Emitter<'_> {
         self.same_file.clear();
         self.same_file_bases.clear();
         self.same_file_members.clear();
+        self.dynamic_classes.clear();
         self.index_program(prog);
     }
 

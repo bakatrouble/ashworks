@@ -13,20 +13,21 @@
 
 use std::fmt::Write;
 
-/// `private [static] var _bindingEventDispatcher:flash.events.EventDispatcher;`
+/// `private [static] var _bindingEventDispatcher:… = new EventDispatcher(…);`
+/// (`BindableProperty.vm`: instance casts `this`, static is bare.)
 #[must_use]
 pub fn dispatcher_var(is_static: bool) -> String {
     if is_static {
-        "private static var _staticBindingEventDispatcher:flash.events.EventDispatcher;".into()
+        "private static var _staticBindingEventDispatcher:flash.events.EventDispatcher = new flash.events.EventDispatcher();".into()
     } else {
-        "private var _bindingEventDispatcher:flash.events.EventDispatcher;".into()
+        "private var _bindingEventDispatcher:flash.events.EventDispatcher = new flash.events.EventDispatcher(flash.events.IEventDispatcher(this));".into()
     }
 }
 
-/// `public static function get staticEventDispatcher():flash.events.EventDispatcher`
+/// `public static function get staticEventDispatcher():IEventDispatcher`
 #[must_use]
 pub fn static_dispatcher_getter() -> String {
-    "public static function get staticEventDispatcher():flash.events.EventDispatcher { return _staticBindingEventDispatcher; }".into()
+    "public static function get staticEventDispatcher():IEventDispatcher { return _staticBindingEventDispatcher; }".into()
 }
 
 fn dispatcher_target(is_static: bool) -> &'static str {
@@ -38,13 +39,16 @@ fn dispatcher_target(is_static: bool) -> &'static str {
 }
 
 /// The five `IEventDispatcher` delegating methods with real bodies.
+/// Void delegations are plain statements (template shape), Boolean
+/// ones return the delegated result.
 #[must_use]
 pub fn dispatcher_methods(is_static: bool) -> Vec<String> {
     let target = dispatcher_target(is_static);
     let qual =
         |sig: &str, call: &str| format!("public function {sig} {{ return {target}.{call}; }}");
+    let stmt = |sig: &str, call: &str| format!("public function {sig} {{ {target}.{call}; }}");
     vec![
-        qual(
+        stmt(
             "addEventListener(type:String, listener:Function, useCapture:Boolean = false, priority:int = 0, useWeakReference:Boolean = false):void",
             "addEventListener(type, listener, useCapture, priority, useWeakReference)",
         ),
@@ -56,7 +60,7 @@ pub fn dispatcher_methods(is_static: bool) -> Vec<String> {
             "hasEventListener(type:String):Boolean",
             "hasEventListener(type)",
         ),
-        qual(
+        stmt(
             "removeEventListener(type:String, listener:Function, useCapture:Boolean = false):void",
             "removeEventListener(type, listener, useCapture)",
         ),
@@ -64,46 +68,71 @@ pub fn dispatcher_methods(is_static: bool) -> Vec<String> {
     ]
 }
 
-fn access_mods(is_static: bool) -> &'static str {
-    if is_static { "public static" } else { "public" }
+fn access_mods(is_static: bool, is_public: bool) -> String {
+    match (is_public, is_static) {
+        (true, true) => "public static".into(),
+        (true, false) => "public".into(),
+        (false, true) => "static".into(),
+        (false, false) => String::new(),
+    }
 }
 
-/// `public [static] function get <name>():<ty> { return this.<backing>; }`
-/// carrying the synthesized `[Bindable(event="propertyChange")]`
-/// (`BindableSecondPassEvaluator.processBindableMetaData`).
+/// `function get <name>():<ty>` carrying the synthesized
+/// `[Bindable(event="propertyChange")]` (`BindableProperty.vm` step 3).
+/// Static getters read through the class name, instance through `this`.
 #[must_use]
-pub fn bindable_getter(name: &str, ty: &str, backing: &str, is_static: bool) -> String {
+pub fn bindable_getter(
+    name: &str,
+    ty: &str,
+    backing: &str,
+    is_static: bool,
+    is_public: bool,
+    class_name: &str,
+) -> String {
+    let owner = if is_static { class_name } else { "this" };
+    let mods = access_mods(is_static, is_public);
+    let sep = if mods.is_empty() { "" } else { " " };
     format!(
-        "[Bindable(event=\"propertyChange\")]\n{} function get {}():{} {{ return this.{}; }}",
-        access_mods(is_static),
-        name,
-        ty,
-        backing
+        "[Bindable(event=\"propertyChange\")]\n{mods}{sep}function get {name}():{ty} {{ return {owner}.{backing}; }}"
     )
 }
 
-/// Wrapped setter with the `oldValue !== value` guard and
-/// `PropertyChangeEvent.createUpdateEvent` dispatch. Instance accessors
-/// dispatch through `this`; static ones through `staticEventDispatcher`.
+/// Wrapped setter (`BindableProperty.vm` step 4): `oldValue` reads via
+/// the property for getter/setter pairs (`this.<name>` invoking the
+/// user getter), via the backing slot otherwise; assignment always
+/// targets the backing — for pairs that is the renamed user setter.
+/// Getter/setter wrappers carry the synthesized Bindable metadata;
+/// static dispatch goes through a null-checked `eventDispatcher` local.
 #[must_use]
-pub fn bindable_setter(name: &str, ty: &str, backing: &str, is_static: bool) -> String {
+pub fn bindable_setter(
+    name: &str,
+    ty: &str,
+    backing: &str,
+    is_static: bool,
+    is_public: bool,
+    class_name: &str,
+    is_function: bool,
+) -> String {
+    let owner = if is_static { class_name } else { "this" };
+    let access = if is_function { name } else { backing };
     let dispatch = if is_static {
         format!(
-            "staticEventDispatcher.dispatchEvent(mx.events.PropertyChangeEvent.createUpdateEvent(null, {name:?}, oldValue, value));"
+            "var eventDispatcher:flash.events.IEventDispatcher = {class_name}.staticEventDispatcher; if (eventDispatcher != null && eventDispatcher.hasEventListener(\"propertyChange\")) {{ eventDispatcher.dispatchEvent(mx.events.PropertyChangeEvent.createUpdateEvent({class_name}, {name:?}, oldValue, value)); }}"
         )
     } else {
         format!(
             "if (this.hasEventListener(\"propertyChange\")) {{ this.dispatchEvent(mx.events.PropertyChangeEvent.createUpdateEvent(this, {name:?}, oldValue, value)); }}"
         )
     };
+    let mods = access_mods(is_static, is_public);
+    let sep = if mods.is_empty() { "" } else { " " };
+    let prefix = if is_function {
+        "[Bindable(event=\"propertyChange\")]\n"
+    } else {
+        ""
+    };
     format!(
-        "{} function set {}(value:{}):void {{ var oldValue:Object = this.{}; if (oldValue !== value) {{ this.{} = value; {} }} }}",
-        access_mods(is_static),
-        name,
-        ty,
-        backing,
-        backing,
-        dispatch
+        "{prefix}{mods}{sep}function set {name}(value:{ty}):void {{ var oldValue:Object = {owner}.{access}; if (oldValue !== value) {{ {owner}.{backing} = value; {dispatch} }} }}"
     )
 }
 

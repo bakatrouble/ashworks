@@ -60,6 +60,23 @@ fn attach_stops_at_statement_boundaries() {
 }
 
 #[test]
+fn attach_skips_doc_comments_between_annotation_and_member() {
+    // flex-mxml generated shape: `[Bindable]` then a doc comment
+    // then the var — the annotation still attaches.
+    let src = "[Bindable]\n/**\n * @private\n **/\npublic var ok:int;";
+    let scraped = scrape(src);
+    let var_at = src.find("public var ok").unwrap();
+    let metas = attach_with_source(&scraped, src, var_at);
+    assert_eq!(metas.len(), 1);
+    assert_eq!(metas[0].id, "Bindable");
+    // A statement boundary before the comment still blocks attach.
+    let src = "[Bindable]\nvar a:int;\n/** note */\npublic var b:int;";
+    let scraped = scrape(src);
+    let b = src.find("public var b").unwrap();
+    assert!(attach_with_source(&scraped, src, b).is_empty());
+}
+
+#[test]
 fn metadata_renders_round_trip() {
     let meta = Metadata {
         id: "Bindable".into(),

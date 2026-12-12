@@ -103,23 +103,78 @@ pub(crate) fn rename_binding(
     Ok(())
 }
 
-/// Empty `[Bindable]` on a kept user getter gains
-/// `event="propertyChange"` (mirrors
-/// `BindableSecondPassEvaluator.processGetterMetaData`).
-pub(crate) fn process_getter_bindable(class: &mut A::ClassDef, name: &str) {
+/// Rename the user setter to its backing name (Java `hideFunction`:
+/// mangled name, non-public), keeping its body — the generated
+/// setter's assignment invokes it. Only the first setter with
+/// `from` renames: the generated replacement (inserted first)
+/// shares the name and must survive untouched.
+pub(crate) fn rename_setter(
+    class: &mut A::ClassDef,
+    from: &str,
+    to: &str,
+) -> Result<(), RewriteError> {
+    if from == to {
+        return Ok(());
+    }
+    let mut renamed = false;
     for member in &mut class.members {
         let A::Stmt::Function(func) = member else {
             continue;
         };
-        if func.is_getter && func.name.as_deref() == Some(name) {
-            for meta in &mut func.metadata {
-                if meta.id == "Bindable" && meta.items.is_empty() {
-                    meta.items = vec![A::MetaItem {
-                        key: Some("event".to_string()),
-                        value: "propertyChange".to_string(),
-                    }];
-                }
+        if !(func.is_setter && func.name.as_deref() == Some(to)) {
+            continue;
+        }
+        // `to` already present as the only setter: already renamed.
+        renamed = true;
+        break;
+    }
+    if renamed {
+        return Ok(());
+    }
+    for member in &mut class.members {
+        let A::Stmt::Function(func) = member else {
+            continue;
+        };
+        if func.is_setter && func.name.as_deref() == Some(from) {
+            func.name = Some(to.to_string());
+            func.attrs.retain(|a| {
+                a != "public" && a != "protected" && a != "internal" && a != "override"
+            });
+            if !func.attrs.iter().any(|a| a == "private") {
+                func.attrs.push("private".to_string());
             }
+            return Ok(());
+        }
+    }
+    Err(RewriteError(format!(
+        "setter {from} not found for rename to {to}"
+    )))
+}
+
+/// Strip `[Bindable]` metadata from one member kind (`Var`/getter/
+/// setter named `name`). Mirrors `removeOriginalMetaData` plus the
+/// emitter-side fate of user-written Bindable annotations: only the
+/// synthesized `event="propertyChange"` on generated accessors
+/// reaches ABC.
+pub(crate) fn strip_bindable(class: &mut A::ClassDef, kind: &MemberKey, name: &str) {
+    for member in &mut class.members {
+        match (kind, member) {
+            (MemberKey::Var(_), A::Stmt::Var(var))
+                if var.bindings.iter().any(|b| b.name == name) =>
+            {
+                var.metadata.retain(|m| m.id != "Bindable");
+            }
+            (MemberKey::Getter(_), A::Stmt::Function(func))
+                if func.is_getter && func.name.as_deref() == Some(name) =>
+            {
+                func.metadata.retain(|m| m.id != "Bindable");
+            }
+            (MemberKey::Setter(_), A::Stmt::Function(func))
+                if func.is_setter && func.name.as_deref() == Some(name) =>
+            {
+                func.metadata.retain(|m| m.id != "Bindable");
+            }
+            _ => {}
         }
     }
 }

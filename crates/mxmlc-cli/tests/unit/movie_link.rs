@@ -109,6 +109,7 @@ fn link_inputs<'a>(
         debug: false,
         reachable,
         rsl_links: EMPTY_RSLS,
+        keep_metadata: Vec::new(),
     }
 }
 
@@ -185,6 +186,79 @@ fn preloaded_layout_splits_loader_and_app_frames() {
         })
         .collect();
     assert_eq!(doabcs, vec!["frame1", "frame2"]);
+}
+
+/// Merged frame ABC metadata names for one linked movie.
+fn merged_metadata_names(
+    framework: &[flex_linker::FrameworkScript],
+    user_keep: Vec<String>,
+) -> Vec<String> {
+    let abc = flex_compiler_core::abc_emit::emit_source_abc(
+        "package { public class T { [Bindable] public var x:int; public function T() {} } }",
+    )
+    .expect("unit emits");
+    let units = vec![flex_linker::LinkUnit::new("T", &["T"], abc, true)];
+    let reachable: HashSet<String> = units.iter().map(|u| u.name.clone()).collect();
+    let bootstrap = flex_linker::FlexBootstrap::single_frame("T");
+    let inputs = MovieLinkInputs {
+        framework,
+        keep_metadata: user_keep,
+        ..link_inputs(&units, &bootstrap, &reachable)
+    };
+    let bytes = link_movie(inputs).expect("link");
+    let buf = swf::decompress_swf(&bytes[..]).expect("decompress");
+    let movie = swf::parse_swf(&buf).expect("parse");
+    let mut names = Vec::new();
+    for tag in &movie.tags {
+        if let swf::Tag::DoAbc2(d) = tag {
+            let abc = abc::structured::decode_abc(d.data).expect("merged decode");
+            for entry in &abc.metadata {
+                names.push(
+                    abc.pool
+                        .strings
+                        .get(entry.name as usize)
+                        .map_or_else(String::new, |b| String::from_utf8_lossy(b).into_owned()),
+                );
+            }
+        }
+    }
+    names
+}
+
+fn framework_with_metadata(names: &[&str]) -> flex_linker::FrameworkScript {
+    flex_linker::FrameworkScript {
+        script_name: "lib/W".to_string(),
+        swc_location: "fw.swc".to_string(),
+        linkage: flex_swc::Linkage::Library,
+        defs: vec!["lib.W".to_string()],
+        deps: Vec::new(),
+        abc: flex_linker::minimal_abc_bytes(),
+        library_metadata: names.iter().map(ToString::to_string).collect(),
+    }
+}
+
+#[test]
+fn postlink_keep_set_is_user_union_linked_libraries() {
+    // No linked library keep list and no user names: stripped, even
+    // though `Bindable` is a DefaultAS3Metadata name (the reference
+    // PostLink(LinkerConfiguration) path never adds the defaults).
+    let bare = [framework_with_metadata(&[])];
+    assert!(
+        merged_metadata_names(&bare, Vec::new()).is_empty(),
+        "no keep source must strip Bindable"
+    );
+    // Linked library catalog names join the keep set.
+    let linked = [framework_with_metadata(&["Bindable"])];
+    assert_eq!(
+        merged_metadata_names(&linked, Vec::new()),
+        vec!["Bindable".to_string()]
+    );
+    // The user's -compiler.keep-as3-metadata names join too.
+    let user = vec!["Bindable".to_string()];
+    assert_eq!(
+        merged_metadata_names(&bare, user),
+        vec!["Bindable".to_string()]
+    );
 }
 
 #[test]

@@ -140,6 +140,6 @@ impl super::Emitter<'_> {
         } else {
             3 + chain_len
         };
-        self.emit_function(f, Some(&dbg), scope)
+        self.emit_function(f, Some(&dbg), scope, false)
     }
 }

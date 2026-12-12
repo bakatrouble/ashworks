@@ -21,6 +21,9 @@ pub struct MovieLinkInputs<'a> {
     /// constant pool (mirrors the reference loader's `cdRsls` array).
     /// Empty when statically linked.
     pub rsl_links: &'a [flex_linker::RslLink],
+    /// User `-compiler.keep-as3-metadata` names (PostLink keep-set
+    /// base; linked libraries' catalog lists union onto it).
+    pub keep_metadata: Vec<String>,
 }
 
 /// Assemble + emit the FlexMovie (`emit_movie` order): loader frame(s),
@@ -52,6 +55,7 @@ pub fn link_movie(inputs: MovieLinkInputs<'_>) -> Result<Vec<u8>, flex_linker::L
         debug,
         reachable,
         rsl_links,
+        keep_metadata,
     } = inputs;
 
     super::frames::check_link_inputs(units, framework, externs, bootstrap, extra_frames)?;
@@ -66,6 +70,7 @@ pub fn link_movie(inputs: MovieLinkInputs<'_>) -> Result<Vec<u8>, flex_linker::L
         debug,
         bootstrap.loader_class.as_deref(),
         rsl_stub.as_deref(),
+        &keep_metadata,
     );
 
     let app_label = bootstrap

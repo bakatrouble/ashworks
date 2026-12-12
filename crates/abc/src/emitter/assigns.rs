@@ -4,8 +4,9 @@ use super::frame::Frame;
 use super::{Result, err};
 use crate::constant_pool::Multiname;
 use crate::op::{
-    OP_ADD, OP_BITAND, OP_BITOR, OP_BITXOR, OP_DIVIDE, OP_LSHIFT, OP_MODULO, OP_MULTIPLY, OP_POP,
-    OP_RSHIFT, OP_SETPROPERTY, OP_SETSUPER, OP_SUBTRACT, OP_URSHIFT,
+    OP_ADD, OP_BITAND, OP_BITOR, OP_BITXOR, OP_DIVIDE, OP_GETSCOPEOBJECT, OP_LSHIFT, OP_MODULO,
+    OP_MULTIPLY, OP_POP, OP_RSHIFT, OP_SETPROPERTY, OP_SETSLOT, OP_SETSUPER, OP_SUBTRACT,
+    OP_URSHIFT,
 };
 use asc_frontend::ast as A;
 
@@ -23,7 +24,17 @@ impl super::Emitter<'_> {
             return self.gen_assign_eq_stmt(fr, target, value, None);
         }
         if let A::ExprKind::Ident(name) = &target.kind {
-            if let Some(&r) = fr.locals.get(name) {
+            if let Some(&slot) = fr.act_slot_map.get(name) {
+                // Object-first compound: activation object under the
+                // loaded value, then the operator and `setslot`.
+                fr.op1(OP_GETSCOPEOBJECT, fr.act_depth, 1);
+                Self::act_load(fr, slot);
+                self.gen_value(fr, value)?;
+                Self::emit_assign_op(fr, op);
+                fr.sd(-1);
+                self.convert_local(fr, name);
+                fr.op1(OP_SETSLOT, slot, -2);
+            } else if let Some(&r) = fr.locals.get(name) {
                 fr.getlocal(r);
                 self.gen_value(fr, value)?;
                 Self::emit_assign_op(fr, op);
@@ -53,7 +64,9 @@ impl super::Emitter<'_> {
     pub(super) fn gen_target_value(&mut self, fr: &mut Frame, target: &A::Expr) -> Result<()> {
         match &target.kind {
             A::ExprKind::Ident(name) => {
-                if let Some(&r) = fr.locals.get(name) {
+                if let Some(&slot) = fr.act_slot_map.get(name) {
+                    Self::act_load(fr, slot);
+                } else if let Some(&r) = fr.locals.get(name) {
                     fr.getlocal(r);
                 } else {
                     self.gen_bare_load(fr, name);
@@ -96,35 +109,30 @@ impl super::Emitter<'_> {
         match &sel.kind {
             A::SelectorKind::Name(n) => {
                 // `this.x` stores use member multinames; other bases keep
-                // the public shape unless the member is unresolved on an
-                // Object / same-file-typed local (scope-set shape,
-                // interned after the base like the load path).
-                if matches!(base.kind, A::ExprKind::This) {
-                    let mn = match self.own_member(n) {
+                // the public shape.
+                let mn = if matches!(base.kind, A::ExprKind::This) {
+                    match self.own_member(n) {
                         Some(m) => self.own_mn(&m),
                         None => match self.chain_member(n) {
                             Some((dotted, m)) => self.inherited_mn(&dotted, &m),
                             None => self.prop_mn(n, false),
                         },
-                    };
-                    self.gen_value(fr, base)?;
-                    fr.getlocal(val_reg);
-                    fr.op1(OP_SETPROPERTY, mn, -2);
+                    }
+                } else if let Some(mn) = self.dynamic_prop_mn(fr, base, n) {
+                    mn
                 } else {
-                    self.gen_value(fr, base)?;
-                    fr.getlocal(val_reg);
-                    let mn = match self.unresolved_member_mn(fr, base, n) {
-                        Some(mn) => mn,
-                        None => self.prop_mn(n, false),
-                    };
-                    fr.op1(OP_SETPROPERTY, mn, -2);
-                }
+                    self.prop_mn(n, false)
+                };
+                self.gen_value(fr, base)?;
+                fr.getlocal(val_reg);
+                fr.op1(OP_SETPROPERTY, mn, -2);
             }
             A::SelectorKind::Computed(k) => {
                 self.gen_value(fr, base)?;
                 self.gen_value(fr, k)?;
                 fr.getlocal(val_reg);
-                let set = self.late_ns_set();
+                let pns = self.pool.public_ns();
+                let set = self.pool.ns_set(&[pns]);
                 let mn = self.pool.multiname(Multiname::MultinameL { ns_set: set });
                 fr.op1(OP_SETPROPERTY, mn, -3);
             }

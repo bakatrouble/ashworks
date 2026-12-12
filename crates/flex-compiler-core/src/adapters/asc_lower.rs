@@ -1,5 +1,6 @@
 //! ASC lowering onto the `flex-as3` mini AST plus the shared `generate` tail.
 
+use super::external_chains::augmented_types;
 use super::fail;
 use crate::{CompilationUnit, CompileError, Source, Stage};
 
@@ -148,7 +149,7 @@ pub(super) fn run_as3_extensions(
         &mut databinding,
         &mut managed,
     ];
-    let types = flex_as3::lowering::build_class_infos(program);
+    let types = augmented_types(program);
     let diags = flex_as3::passes::run_phase(&mut refs, phase, program, &types);
     let errors: Vec<String> = diags
         .iter()
@@ -185,91 +186,30 @@ fn record_embeds(unit: &mut CompilationUnit, embed: &flex_as3::embed::EmbedExten
             // Transcoders that bake file content into the generated
             // source (`XMLTranscoder`, `MovieTranscoder` whole-SWF)
             // replace the generic carrier here, beside the file.
-            let code = special_embed_source(unit, embed, qname).unwrap_or(code);
+            let code =
+                super::embed_source::special_embed_source(unit, embed, qname).unwrap_or(code);
             unit.embed_classes.push((qname.clone(), code));
         }
     }
 }
 
-/// Generated-source substitution for content-baking transcoders,
-/// mirroring `XMLTranscoder.generateSource` and
-/// `MovieTranscoder.generateTopLevelLoaderSource`. `None` keeps the
-/// generic `EmbedClass.vm` carrier (also when the file is unreadable —
-/// the checker already diagnosed it).
-fn special_embed_source(
-    unit: &CompilationUnit,
-    embed: &flex_as3::embed::EmbedExtension,
-    qname: &str,
-) -> Option<String> {
-    let asset = embed.assets.iter().find(|a| a.asset_class == qname)?;
-    let mime = asset
-        .embed_map
-        .iter()
-        .find(|(k, _)| k == "mimeType")
-        .map(|(_, v)| v.to_ascii_lowercase());
-    let ext = asset
-        .source
-        .rsplit('.')
-        .next()
-        .unwrap_or("")
-        .to_ascii_lowercase();
-    let base = std::path::Path::new(&unit.source_name)
-        .parent()
-        .unwrap_or_else(|| std::path::Path::new("."));
-    let short = asset
-        .asset_class
-        .rsplit('.')
-        .next()
-        .unwrap_or(&asset.asset_class);
-    if mime.as_deref() == Some("text/xml") || (mime.is_none() && ext == "xml") {
-        let bytes = std::fs::read(base.join(&asset.source)).ok()?;
-        let text = String::from_utf8_lossy(bytes.strip_prefix(b"\xef\xbb\xbf").unwrap_or(&bytes));
-        return Some(format!(
-            "package {} {{ public class {} {{ public static var data:XML = {}; }} }}",
-            asset.package, short, text
-        ));
+/// Record the `[Bindable]` machinery's link dependency: generated
+/// wrappers reference `mx.events.PropertyChangeEvent`, which the
+/// reference joint compile pulls from the framework library when
+/// any class carries bindable codegen (mirrors `record_embeds`).
+fn record_bindable_dependency(
+    unit: &mut CompilationUnit,
+    bindable: &flex_as3::binding::BindableExtension,
+) {
+    // Only generated setters reference PCE; a class-level-only
+    // class with zero accessors generates no such reference.
+    let active = bindable
+        .plan
+        .values()
+        .any(|info| info.accessors.iter().any(|a| !a.user_managed));
+    if active {
+        unit.add_dependency("mx.events.PropertyChangeEvent".into());
     }
-    let is_flash = mime.as_deref() == Some("application/x-shockwave-flash")
-        || (mime.is_none() && ext == "swf");
-    let has_font = asset
-        .embed_map
-        .iter()
-        .any(|(k, _)| k == "fontName" || k == "fontFamily");
-    // `symbol` may ride as a named arg instead of the `source#symbol`
-    // split `asset.symbol` carries.
-    let has_symbol = asset.symbol.is_some() || asset.embed_map.iter().any(|(k, _)| k == "symbol");
-    if is_flash && !has_symbol && !has_font {
-        let bytes = std::fs::read(base.join(&asset.source)).ok()?;
-        let (width, height) = swf_stage_px(&bytes)?;
-        let resolved = asset.source.replace('\\', "/");
-        return Some(format!(
-            "package {}\n{{\nimport mx.core.MovieClipLoaderAsset;\n\
-             import flash.utils.ByteArray;\n\n\
-             public class {} extends MovieClipLoaderAsset\n{{\n\
-             \tpublic function {}()\n\t{{\n\t\tsuper();\n\
-             \t\tinitialWidth={width};\n\t\tinitialHeight={height};\n\t}}\n\
-             \tprivate static var bytes:ByteArray = null;\n\n\
-             \toverride public function get movieClipData():ByteArray\n\t{{\n\
-             \t\tif (bytes == null)\n\t\t{{\n\
-             \t\t\tbytes = ByteArray( new dataClass() );\n\t\t}}\n\
-             \t\treturn bytes;\n\t}}\n\n\
-             \t[Embed(_resolvedSource='{resolved}', mimeType='application/octet-stream')]\n\
-             \tpublic var dataClass:Class;\n}}\n}}\n",
-            asset.package, short, short
-        ));
-    }
-    None
-}
-
-/// Stage size in pixels (`MovieTranscoder.getSwfSize`: twips / 20).
-fn swf_stage_px(bytes: &[u8]) -> Option<(i32, i32)> {
-    let buf = swf::decompress_swf(bytes).ok()?;
-    let movie = swf::parse_swf(&buf).ok()?;
-    let size = movie.header.stage_size();
-    Some((
-        (size.x_max.get() - size.x_min.get()) / 20,
-        (size.y_max.get() - size.y_min.get()) / 20,
-    ))
 }
 
 /// Drop synthetic `[Embed]` asset classes from the patched tree before
@@ -349,8 +289,26 @@ pub(super) fn finish_generate(
     program: &asc_frontend::ast::Program,
     program_text: &str,
 ) -> Result<(), CompileError> {
+    finish_generate_with(
+        source,
+        unit,
+        program,
+        program_text,
+        crate::abc_emit::EmitOptions::default(),
+    )
+}
+
+/// [`finish_generate`] with explicit emission options (the ASC
+/// adapter's `-compiler.debug` / `keep-as3-metadata` slice).
+pub(super) fn finish_generate_with(
+    source: &Source,
+    unit: &mut CompilationUnit,
+    program: &asc_frontend::ast::Program,
+    program_text: &str,
+    opts: crate::abc_emit::EmitOptions,
+) -> Result<(), CompileError> {
     let mut lowered = lower_full(program, program_text);
-    let types = flex_as3::lowering::build_class_infos(&lowered);
+    let types = augmented_types(&lowered);
     let (state, diags) = flex_as3::run_all_phases(&mut lowered, &types);
     let errors: Vec<String> = diags
         .iter()
@@ -361,19 +319,33 @@ pub(super) fn finish_generate(
         return Err(fail(source, Stage::Generate, errors.join("; ")));
     }
     record_embeds(unit, &state.embed);
+    // HostComponent-injected `hostComponent` vars reference the host
+    // type only through generated code (mirrors `record_embeds`).
+    for (_, _, ty) in &state.host.injected {
+        unit.add_dependency(ty.clone());
+    }
     // Forward-reference census (mirrors the joint-compile name walk): the
     // driver reads this unit's references to mark other units' classes as
     // placeholders before their `generate` runs.
     unit.defined_classes = abc::emitter::refs::defined_classes(program);
     unit.referenced_names = abc::emitter::refs::referenced_names(program);
+    unit.class_census = abc::emitter::class_census(program);
+    record_bindable_dependency(unit, &state.bindable);
     let placeholders: std::collections::HashSet<String> =
         unit.placeholders.iter().cloned().collect();
+    let external_classes = unit.external_classes.clone();
     let mut patched = program.clone();
     rewrite_program(&mut patched, &lowered, &flex_as3::plans_of(&state))
         .map_err(|message| fail(source, Stage::Generate, message))?;
     strip_embed_classes(&mut patched, program, unit);
-    let bytes = crate::abc_emit::emit_program_abc_with_placeholders(&patched, placeholders)
-        .map_err(|message| fail(source, Stage::Generate, message))?;
+    let bytes = crate::abc_emit::emit_program_abc_with_placeholders_opts(
+        &patched,
+        placeholders,
+        opts,
+        Some(&source.name),
+        &external_classes,
+    )
+    .map_err(|message| fail(source, Stage::Generate, message))?;
     unit.context.set("abc.bytes", bytes.len().to_string());
     unit.bytes = Some(bytes);
     Ok(())

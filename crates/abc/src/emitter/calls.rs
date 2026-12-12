@@ -3,8 +3,8 @@
 use super::Result;
 use super::frame::Frame;
 use crate::op::{
-    OP_APPLYTYPE, OP_CALL, OP_CALLPROPERTY, OP_CALLSUPER, OP_CONSTRUCT, OP_CONSTRUCTPROP,
-    OP_FINDPROPSTRICT, OP_GETLEX,
+    OP_APPLYTYPE, OP_CALL, OP_CALLPROPERTY, OP_CALLPROPLEX, OP_CALLSUPER, OP_CONSTRUCT,
+    OP_CONSTRUCTPROP, OP_FINDPROPSTRICT, OP_GETGLOBALSCOPE, OP_GETLEX,
 };
 use asc_frontend::ast as A;
 
@@ -26,11 +26,30 @@ impl super::Emitter<'_> {
             }
             _ => {
                 self.gen_value(fr, callee)?;
-                for a in args {
-                    self.gen_value(fr, a)?;
+                // Expression callees (IIFE, call results) run with the
+                // global scope as `this` (reference `THIS_Global`).
+                let global_this = match &callee.kind {
+                    A::ExprKind::Function(_) | A::ExprKind::Call { .. } => true,
+                    A::ExprKind::Paren(items) if items.len() == 1 => matches!(
+                        items[0].kind,
+                        A::ExprKind::Function(_) | A::ExprKind::Call { .. }
+                    ),
+                    _ => false,
+                };
+                if global_this {
+                    fr.op0(OP_GETGLOBALSCOPE, 1);
+                    for a in args {
+                        self.gen_value(fr, a)?;
+                    }
+                    let n = args.len() as u32;
+                    fr.op1(OP_CALL, n, -(n as i32) - 1);
+                } else {
+                    for a in args {
+                        self.gen_value(fr, a)?;
+                    }
+                    let n = args.len() as u32;
+                    fr.op1(OP_CALL, n, -(n as i32));
                 }
-                let n = args.len() as u32;
-                fr.op1(OP_CALL, n, -(n as i32));
             }
         }
         Ok(())
@@ -82,12 +101,49 @@ impl super::Emitter<'_> {
     /// scope search on the public name.
     fn gen_ident_call(&mut self, fr: &mut Frame, name: &str, args: &[A::Expr]) -> Result<()> {
         let n = args.len() as u32;
-        if let Some(&r) = fr.locals.get(name) {
-            fr.getlocal(r);
+        if fr.filter_depth > 0
+            && let Some(mn) = self.scope_set_mn(name, false)
+        {
+            // Filter predicate call: dynamic scope search + callproperty.
+            fr.op1(OP_FINDPROPSTRICT, mn, 1);
             for a in args {
                 self.gen_value(fr, a)?;
             }
-            fr.op1(OP_CALL, n, -(n as i32));
+            fr.op2(OP_CALLPROPERTY, mn, n, -(n as i32));
+            return Ok(());
+        }
+        if let Some(&slot) = fr.act_slot_map.get(name) {
+            Self::act_load(fr, slot);
+            fr.op0(OP_GETGLOBALSCOPE, 1);
+            for a in args {
+                self.gen_value(fr, a)?;
+            }
+            fr.op1(OP_CALL, n, -(n as i32) - 1);
+        } else if let Some(&r) = fr.locals.get(name) {
+            fr.getlocal(r);
+            fr.op0(OP_GETGLOBALSCOPE, 1);
+            for a in args {
+                self.gen_value(fr, a)?;
+            }
+            fr.op1(OP_CALL, n, -(n as i32) - 1);
+        } else if let Some((_, is_fn)) = self.captured_var(name) {
+            if is_fn {
+                // Captured function declaration: scope-search call on
+                // the internal name (`findpropstrict; callproperty`).
+                let mn = self.internal_qname(name);
+                fr.op1(OP_FINDPROPSTRICT, mn, 1);
+                for a in args {
+                    self.gen_value(fr, a)?;
+                }
+                fr.op2(OP_CALLPROPLEX, mn, n, -(n as i32));
+            } else {
+                self.gen_captured_load(fr, name);
+                fr.op0(OP_GETGLOBALSCOPE, 1);
+                for a in args {
+                    self.gen_value(fr, a)?;
+                }
+                fr.op1(OP_CALL, n, -(n as i32) - 1);
+            }
         } else if let Some((mn, this_call)) = self.bare_call_target(name) {
             // Known method: `this`-call in instance context, scope
             // search otherwise. Anything else resolves via scope.
@@ -117,47 +173,6 @@ impl super::Emitter<'_> {
             fr.op2(OP_CALLPROPERTY, mn, n, -(n as i32));
         }
         Ok(())
-    }
-
-    /// Multiname for a general-base member call: `fn.apply(…)` /
-    /// `fn.call(…)` on a Function-typed receiver resolves in the
-    /// builtin namespace; inside a class any other receiver is
-    /// untyped, so the name resolves over the scope namespace set
-    /// (`content["x"].apply(…)`); unresolved members on Object /
-    /// same-file-typed locals likewise use the scope set.
-    fn member_call_mn(
-        &mut self,
-        fr: &Frame,
-        base: &A::Expr,
-        selector: &A::Selector,
-    ) -> Result<u32> {
-        if matches!(&selector.kind, A::SelectorKind::Name(name) if name == "apply" || name == "call")
-            && self.receiver_is_function(fr, base)
-        {
-            let A::SelectorKind::Name(name) = &selector.kind else {
-                unreachable!("checked above")
-            };
-            return Ok(self.builtin_qname(name));
-        }
-        if let A::SelectorKind::Name(name) = &selector.kind
-            && (name == "apply" || name == "call")
-            && self.cur_class.is_some()
-            && let Some(set) = self.scope_ns_set()
-        {
-            let n = self.pool.string(name);
-            return Ok(self
-                .pool
-                .multiname(crate::constant_pool::Multiname::Multiname {
-                    name: n,
-                    ns_set: set,
-                }));
-        }
-        if let A::SelectorKind::Name(name) = &selector.kind
-            && let Some(mn) = self.unresolved_member_mn(fr, base, name)
-        {
-            return Ok(mn);
-        }
-        self.selector_mn(selector)
     }
 
     /// Member call: `super`, `this.name`, or a general base object.
@@ -218,7 +233,28 @@ impl super::Emitter<'_> {
         for a in args {
             self.gen_value(fr, a)?;
         }
-        let mn = self.member_call_mn(fr, base, selector)?;
+        let mn = match &selector.kind {
+            // `fn.apply(…)` / `fn.call(…)` on a Function-typed receiver
+            // resolves in the builtin namespace; any other in-class
+            // receiver is untyped, so the name resolves over the scope
+            // namespace set (`content["x"].apply(…)`).
+            A::SelectorKind::Name(fname)
+                if (fname == "apply" || fname == "call") && self.receiver_is_function(fr, base) =>
+            {
+                self.builtin_qname(fname)
+            }
+            A::SelectorKind::Name(fname)
+                if (fname == "apply" || fname == "call") && self.cur_class.is_some() =>
+            {
+                self.scope_set_mn(fname, false)
+                    .unwrap_or_else(|| self.prop_mn(fname, false))
+            }
+            A::SelectorKind::Name(fname) => self
+                .array_builtin_mn(fr, base, fname)
+                .or_else(|| self.dynamic_prop_mn(fr, base, fname))
+                .unwrap_or_else(|| self.prop_mn(fname, false)),
+            _ => self.selector_mn(selector)?,
+        };
         fr.op2(OP_CALLPROPERTY, mn, n, -(n as i32) - late);
         Ok(())
     }
@@ -232,10 +268,12 @@ impl super::Emitter<'_> {
         let n = args.len() as u32;
         match &callee.kind {
             A::ExprKind::Ident(name) => {
-                // `new localClass()`: a local (or slot) holding a class
-                // value constructs off the loaded value, not a scope
-                // search (`new mainClass()` where `mainClass:Class`).
+                // `new localClass()`: a local (register or activation
+                // slot) or slot holding a class value constructs off
+                // the loaded value, not a scope search (`new
+                // mainClass()` where `mainClass:Class`).
                 let is_value = fr.locals.contains_key(name)
+                    || fr.act_slot_map.contains_key(name)
                     || self.own_member(name).is_some_and(|m| {
                         m.kind != super::TRAIT_METHOD
                             && m.kind != super::TRAIT_GETTER

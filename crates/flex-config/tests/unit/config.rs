@@ -153,6 +153,36 @@ fn keep_generated_layers_file_then_cli() {
 }
 
 #[test]
+fn keep_as3_metadata_defaults_empty_and_layers_union() {
+    // Java: `as3metadata` starts null; file and CLI layers union
+    // (`cfgKeepAs3Metadata`), rather than replacing.
+    assert!(
+        FlexConfig::defaults()
+            .compiler
+            .keep_as3_metadata
+            .value
+            .is_empty()
+    );
+    let file = "<flex-config><compiler><keep-as3-metadata>\
+                <metadata name=\"Bindable\"/><metadata name=\"Custom\"/>\
+                </keep-as3-metadata></compiler></flex-config>";
+    let cli = CliOverrides {
+        keep_as3_metadata: Some(vec!["Custom".to_string(), "Embed".to_string()]),
+        ..Default::default()
+    };
+    let config = FlexConfig::resolve(&[(file, &tokens())], &cli).unwrap();
+    assert_eq!(
+        config.compiler.keep_as3_metadata.value,
+        vec![
+            "Bindable".to_string(),
+            "Custom".to_string(),
+            "Embed".to_string()
+        ]
+    );
+    assert_eq!(config.compiler.keep_as3_metadata.source, Source::Cli);
+}
+
+#[test]
 fn token_context_default_config_path() {
     assert_eq!(
         tokens().default_config_path(),

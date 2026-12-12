@@ -33,17 +33,16 @@ impl super::Emitter<'_> {
             fr.pending = self.prebuild_nested(&split.cinit_stmts, fr.init_scope)?;
             let hoisted = super::scan::collect_hoisted_vars(&split.cinit_stmts);
             Self::declare_hoisted(&mut fr, &hoisted);
-            Self::prologue(&mut fr);
+            Self::prologue(&mut fr, true);
             self.emit_hoisted_defaults(&mut fr, &hoisted);
             for s in &split.cinit_stmts {
                 self.gen_stmt(&mut fr, s)?;
             }
             for (attrs, is_const, b, _) in &split.static_vars {
                 if let Some(e) = &b.init {
-                    // Static initializers resolve via scope search
-                    // (`findproperty` first): `var` stores with
-                    // `setproperty`, `const` defines with
-                    // `initproperty`.
+                    // Static initializers resolve via scope search; const
+                    // slots initialize (`initproperty`), vars set
+                    // (`setproperty`), mirroring the reference `cinit`.
                     let mns = self.class_ns_of(attrs, pkg_uri, class, ctx.private_ns);
                     let nm = self.pool.qname(mns, &b.name);
                     fr.op1(OP_FINDPROPERTY, nm, 1);
@@ -149,7 +148,7 @@ impl super::Emitter<'_> {
             {
                 let mut fr = Frame::new(0, true);
                 fr.init_scope = 3 + ctx.chain_len;
-                Self::prologue(&mut fr);
+                Self::prologue(&mut fr, true);
                 fr.getlocal(0);
                 fr.op1(OP_CONSTRUCTSUPER, 0, -1);
                 fr.op0(OP_RETURNVOID, 0);
@@ -170,6 +169,11 @@ impl super::Emitter<'_> {
     #[allow(
         clippy::too_many_arguments,
         reason = "iinit build threads package, class, method, namespaces, scope and field tables"
+    )]
+    #[allow(
+        clippy::too_many_lines,
+        clippy::cognitive_complexity,
+        reason = "constructor entry sequence mirrors the reference doCtorSetup order"
     )]
     pub(super) fn build_iinit(
         &mut self,
@@ -198,6 +202,8 @@ impl super::Emitter<'_> {
         // Debug region for nested functions (`{Class}/$construct/...`,
         // mirroring the reference `$construct` method name).
         self.regions.push(String::from("$construct"));
+        let declared = Self::declared_names(&f.sig.params, &body);
+        self.cap_scopes.push(declared.clone());
         // Nested first (indices precede the iinit's own).
         let pending = self.prebuild_nested(&body, scope)?;
         let mi = self.reserve_method();
@@ -218,9 +224,21 @@ impl super::Emitter<'_> {
             // Hoisted body locals precede temps; bare defaults run before
             // `constructsuper`, mirroring the reference entry sequence.
             let hoisted = super::scan::collect_hoisted_vars(&body);
-            Self::declare_hoisted(&mut fr, &hoisted);
-            Self::prologue(&mut fr);
-            self.emit_hoisted_defaults(&mut fr, &hoisted);
+            if needs_act {
+                Self::setup_act_slots(&mut fr, &f.sig.params, &body);
+            } else {
+                Self::declare_hoisted(&mut fr, &hoisted);
+            }
+            Self::prologue(&mut fr, true);
+            if needs_act {
+                let declared_set: std::collections::HashSet<String> =
+                    declared.iter().map(|(n, _, _)| n.clone()).collect();
+                let defaults_needed = super::activation::act_defaults_needed(&body, &declared_set);
+                self.emit_act_defaults(&mut fr, &hoisted, &defaults_needed);
+                Self::emit_act_param_copy(&mut fr, f.sig.params.len() as u32);
+            } else {
+                self.emit_hoisted_defaults(&mut fr, &hoisted);
+            }
             let has_explicit_super = body.iter().any(|s| matches!(s, A::Stmt::SuperCall(_)));
             if !has_explicit_super {
                 fr.getlocal(0);
@@ -249,7 +267,11 @@ impl super::Emitter<'_> {
                 self.gen_namespace_value(&mut fr, v.as_ref())?;
                 fr.op1(OP_INITPROPERTY, nm, -2);
             }
+            self.gen_hoisted_fn_decls(&mut fr, &body)?;
             for s in &body {
+                if super::functions::is_named_fn_stmt(s) {
+                    continue;
+                }
                 self.gen_stmt(&mut fr, s)?;
             }
             while fr.cur_depth > 0 {
@@ -259,6 +281,7 @@ impl super::Emitter<'_> {
             self.finish_frame(mi, fr, scope)?;
         }
         self.regions.pop();
+        self.cap_scopes.pop();
         let region = self.region_path();
         let dbg = qualify_debug(&region, None, class, false, false);
         let has_params = !f.sig.params.is_empty();

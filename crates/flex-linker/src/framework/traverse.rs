@@ -11,8 +11,7 @@ use super::types::{
     Step, WorkQueue,
 };
 
-/// Script key: owning SWC + script name (the same catalog name can win
-/// different defs from different SWCs; winners are per-def).
+/// Script key: owning SWC + script name (same catalog name can win different defs).
 fn script_key(hit: &flex_swc::DefHit) -> (String, String) {
     (hit.swc_location.clone(), hit.script_name.clone())
 }
@@ -235,6 +234,7 @@ fn record_visit(
             }
         }
     }
+    let library_metadata = super::types::library_keep_names(inputs.cache, &hit);
     let idx = closure.scripts.len();
     closure.scripts.push(FrameworkScript {
         script_name: hit.script_name.clone(),
@@ -243,6 +243,7 @@ fn record_visit(
         defs: hit.defs.clone(),
         deps,
         abc,
+        library_metadata,
     });
     visited.insert(frame_key, idx);
     Ok(())

@@ -20,6 +20,7 @@ pub struct CliOverrides {
     pub locale: Option<Vec<String>>,
     pub library_path: Option<Vec<String>>,
     pub keep_generated_actionscript: Option<bool>,
+    pub keep_as3_metadata: Option<Vec<String>>,
     pub warnings: Option<bool>,
     pub show_actionscript_warnings: Option<bool>,
     pub show_binding_warnings: Option<bool>,
@@ -59,6 +60,17 @@ impl FlexConfig {
             &mut c.keep_generated_actionscript,
             cli.keep_generated_actionscript,
         );
+        if let Some(names) = &cli.keep_as3_metadata {
+            // `CompilerConfiguration.cfgKeepAs3Metadata`: union onto
+            // whatever earlier layers set.
+            let mut merged = c.keep_as3_metadata.value.clone();
+            for name in names {
+                if !merged.contains(name) {
+                    merged.push(name.clone());
+                }
+            }
+            c.keep_as3_metadata = Tracked::new(merged, Source::Cli);
+        }
         apply_cli_bool(&mut c.warnings, cli.warnings);
         apply_cli_bool(
             &mut c.show_actionscript_warnings,

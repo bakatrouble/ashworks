@@ -111,6 +111,7 @@ fn framework_scripts_emit_real_abcs_prereq_first() {
             defs: vec!["lib.Base".to_string()],
             deps: Vec::new(),
             abc: vec![7, 8, 9],
+            library_metadata: Vec::new(),
         },
         FrameworkScript {
             script_name: "lib/App".to_string(),
@@ -119,6 +120,7 @@ fn framework_scripts_emit_real_abcs_prereq_first() {
             defs: vec!["lib.App".to_string()],
             deps: Vec::new(),
             abc: vec![1, 2, 3],
+            library_metadata: Vec::new(),
         },
     ];
     // The version stamp rides along as a unit but must never become a
@@ -190,6 +192,7 @@ fn framework_duplicate_def_is_an_error() {
         defs: vec!["lib.App".to_string()],
         deps: Vec::new(),
         abc: vec![1, 2, 3],
+        library_metadata: Vec::new(),
     }];
     // Unit redefining a linked framework def (dot-fold) must fail like
     // Java's `MultipleDefinitionsException`.

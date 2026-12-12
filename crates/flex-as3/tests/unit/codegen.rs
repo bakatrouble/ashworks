@@ -23,10 +23,30 @@ fn dispatcher_decls_parse() {
 
 #[test]
 fn bindable_accessor_decls_parse() {
-    parses_as_member(&bindable_getter("title", "String", "_title", false));
-    parses_as_member(&bindable_setter("title", "String", "_title", false));
-    parses_as_member(&bindable_getter("count", "int", "_count", true));
-    parses_as_member(&bindable_setter("count", "int", "_count", true));
+    parses_as_member(&bindable_getter(
+        "title", "String", "_title", false, true, "T",
+    ));
+    parses_as_member(&bindable_setter(
+        "title", "String", "_title", false, true, "T", false,
+    ));
+    parses_as_member(&bindable_getter("count", "int", "_count", true, true, "T"));
+    parses_as_member(&bindable_setter(
+        "count", "int", "_count", true, true, "T", true,
+    ));
+    // Static shapes read/write through the class name; function
+    // setters carry the synthesized Bindable metadata.
+    let sget = bindable_getter("count", "int", "_count", true, true, "T");
+    assert!(sget.contains("return T._count;"), "{sget}");
+    let sset = bindable_setter("count", "int", "_count", true, true, "T", false);
+    assert!(sset.contains("T.staticEventDispatcher"), "{sset}");
+    assert!(sset.contains("createUpdateEvent(T,"), "{sset}");
+    let fset = bindable_setter("w", "int", "_119w", false, true, "T", true);
+    assert!(fset.contains("this.w"), "{fset}");
+    assert!(fset.contains("this._119w = value"), "{fset}");
+    assert!(
+        fset.starts_with("[Bindable(event=\"propertyChange\")]"),
+        "{fset}"
+    );
 }
 
 #[test]
@@ -69,7 +89,7 @@ fn setup_util_source_parses() {
 
 #[test]
 fn generated_bodies_carry_real_dispatch() {
-    let setter = bindable_setter("title", "String", "_title", false);
+    let setter = bindable_setter("title", "String", "_title", false, true, "T", false);
     assert!(setter.contains("oldValue"), "{setter}");
     assert!(setter.contains("PropertyChangeEvent"), "{setter}");
     let managed = managed_setter(

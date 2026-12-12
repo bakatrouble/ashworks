@@ -23,6 +23,20 @@ use std::path::{Path, PathBuf};
 
 use asc_frontend::ast::Program;
 
+/// Bytecode-emission knobs mirroring the Flex `As3Configuration`
+/// slice `BytecodeEmitter` reads (`debug` for `Debug*` info and the
+/// `MetaDataEvaluator` go-to-definition entries;
+/// `keep-as3-metadata` naming `Embed` for the `keepEmbed` gate).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct EmitOptions {
+    /// `-compiler.debug`: keep method/parameter debug names and
+    /// synthesize `__go_to_definition_help` metadata entries.
+    pub debug: bool,
+    /// `-compiler.keep-as3-metadata` names `Embed`: keep `[Embed]`
+    /// trait metadata instead of stripping it.
+    pub keep_embed_metadata: bool,
+}
+
 /// Emit one ABC image for an already-parsed program, with the
 /// process-wide playerglobal chains when they resolve.
 pub fn emit_program_abc(program: &Program) -> Result<Vec<u8>, String> {
@@ -34,21 +48,31 @@ pub fn emit_program_abc(program: &Program) -> Result<Vec<u8>, String> {
 }
 
 /// Emit one ABC image with an explicit chain source (`None` keeps the
-/// same-file fallback).
-///
-/// This boundary mirrors Flex `BytecodeEmitter` (not pure-ASC
-/// `ActionBlockEmitter`): `[Embed]` metadata is stripped at trait
-/// attach because it can leak system paths, unless
-/// `-compiler.keep-as3-metadata` names `Embed` — the port does not
-/// plumb that option here yet, so the reference default (strip)
-/// applies. Every other annotation survives to the unit; PostLink
-/// filtering happens later in the merge.
+/// same-file fallback) and default [`EmitOptions`].
 pub fn emit_program_abc_with(
     program: &Program,
     chains: Option<&dyn abc::emitter::ClassChainSource>,
 ) -> Result<Vec<u8>, String> {
+    emit_program_abc_with_opts(program, chains, EmitOptions::default())
+}
+
+/// Emit with explicit chain source and [`EmitOptions`].
+///
+/// This boundary mirrors Flex `BytecodeEmitter` (not pure-ASC
+/// `ActionBlockEmitter`): `[Embed]` metadata is stripped at trait
+/// attach because it can leak system paths, unless
+/// `-compiler.keep-as3-metadata` names `Embed`
+/// ([`EmitOptions::keep_embed_metadata`]). Every other annotation
+/// survives to the unit; PostLink filtering happens later in the
+/// merge.
+pub fn emit_program_abc_with_opts(
+    program: &Program,
+    chains: Option<&dyn abc::emitter::ClassChainSource>,
+    opts: EmitOptions,
+) -> Result<Vec<u8>, String> {
     let mut emitter = abc::Emitter::new();
-    emitter.set_strip_embed_metadata(true);
+    emitter.set_strip_embed_metadata(!opts.keep_embed_metadata);
+    emitter.set_debug(opts.debug);
     emitter
         .emit_program_with(program, chains)
         .map_err(|err| err.to_string())?;
@@ -56,20 +80,45 @@ pub fn emit_program_abc_with(
 }
 
 /// Emit with the forward-reference placeholder set (see
-/// [`abc::emit_program_with_placeholders`]): dotted `pkg.Class` keys whose
+/// [`abc::Emitter::set_placeholders`]): dotted `pkg.Class` keys whose
 /// package slots the reference joint compile left as placeholders.
 pub fn emit_program_abc_with_placeholders<S: std::hash::BuildHasher>(
     program: &Program,
     placeholders: std::collections::HashSet<String, S>,
 ) -> Result<Vec<u8>, String> {
-    let chains = playerglobal_chains();
-    abc::emit_program_with_placeholders(
+    emit_program_abc_with_placeholders_opts(
         program,
-        chains.map(|c| c as &dyn abc::emitter::ClassChainSource),
         placeholders,
+        EmitOptions::default(),
+        None,
+        &abc::emitter::ExternalClasses::default(),
     )
-    .map(|(bytes, _stats)| bytes)
-    .map_err(|err| err.to_string())
+}
+
+/// Emit with placeholders and explicit [`EmitOptions`] (the
+/// production `generate` tail; same `BytecodeEmitter` rules as
+/// [`emit_program_abc_with_opts`]).
+pub fn emit_program_abc_with_placeholders_opts<S: std::hash::BuildHasher>(
+    program: &Program,
+    placeholders: std::collections::HashSet<String, S>,
+    opts: EmitOptions,
+    source_name: Option<&str>,
+    external_classes: &abc::emitter::ExternalClasses,
+) -> Result<Vec<u8>, String> {
+    let chains = playerglobal_chains();
+    let mut emitter = abc::Emitter::new();
+    emitter.set_strip_embed_metadata(!opts.keep_embed_metadata);
+    emitter.set_debug(opts.debug);
+    emitter.set_placeholders(placeholders);
+    emitter.set_source_name(source_name.map(str::to_string));
+    emitter.set_external_classes(external_classes.clone());
+    emitter
+        .emit_program_with(
+            program,
+            chains.map(|c| c as &dyn abc::emitter::ClassChainSource),
+        )
+        .map_err(|err| err.to_string())?;
+    Ok(emitter.finish())
 }
 
 /// Parse AS3 text (adapter-generated code) and emit one ABC image.

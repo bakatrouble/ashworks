@@ -21,6 +21,7 @@ pub mod swf_parity;
 
 pub use abc::default_keep_metadata;
 pub use define_dedup::dedup_defines;
+pub use framework::movie_keep_metadata;
 pub use framework::{
     FrameworkClosure, FrameworkError, FrameworkScript, VERSION_STAMP_DEF, VERSION_STAMP_SOURCE,
     is_version_stamp, loader_closure_scripts, loader_frame_claims, referenced_qnames,
