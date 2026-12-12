@@ -11,10 +11,11 @@
 //! and E4X XML literals with entity decoding and tag matching.
 
 use crate::ast::{Expr, ExprKind, FunctionSig, Program};
-use crate::lexer::{Span, Token, TokenKind, tokenize, tokenize_all};
+use crate::lexer::{Span, Token, TokenKind};
 use program::BlockKind;
 
 pub mod decl;
+pub mod define_parse;
 pub mod depth;
 pub mod expr;
 pub mod member;
@@ -24,6 +25,8 @@ pub mod program;
 pub mod recover;
 pub mod stmt;
 pub mod ty;
+
+pub use define_parse::{parse_all_with_defines, parse_script_body, parse_with_defines};
 
 /// Parse failure with a source position.
 #[derive(Clone, Debug, thiserror::Error, PartialEq, Eq)]
@@ -43,16 +46,7 @@ pub(crate) type FunctionHead = (Option<String>, Option<Span>, FunctionSig, (bool
 
 /// Parse a full compilation unit (mirrors `Parser.parseProgram`).
 pub fn parse(src: &str) -> PResult<Program> {
-    let tokens = tokenize(src).map_err(|e| ParseError {
-        offset: e.offset,
-        line: e.line,
-        column: e.column,
-        message: e.message,
-    })?;
-    let mut p = Parser::new(tokens);
-    let prog = p.parse_program()?;
-    depth::check_ast_depth(&prog)?;
-    Ok(prog)
+    parse_with_defines(src, &[])
 }
 
 /// Parse a full compilation unit collecting *every* syntax diagnostic
@@ -64,60 +58,7 @@ pub fn parse(src: &str) -> PResult<Program> {
 /// The driver still needs to adopt this (`parse` feeds the single-error
 /// pipeline today); until then this is the recovery core plus its tests.
 pub fn parse_all(src: &str) -> Result<Program, Vec<ParseError>> {
-    let (tokens, lex_errors) = tokenize_all(src);
-    let lex: Vec<ParseError> = lex_errors
-        .into_iter()
-        .map(|e| ParseError {
-            offset: e.offset,
-            line: e.line,
-            column: e.column,
-            message: e.message,
-        })
-        .collect();
-    let mut p = Parser::new(tokens);
-    p.recover = true;
-    let mut parser_errors: Vec<ParseError> = Vec::new();
-    let program: Option<Program> = match p.parse_program() {
-        Ok(program) => Some(program),
-        Err(error) => {
-            parser_errors.push(error);
-            None
-        }
-    };
-    parser_errors.extend(std::mem::take(&mut p.errors));
-    // Mirror the reference's interleaved scanner/parser: when the token
-    // after `private v` needs string recovery (a line-terminator lex error
-    // on the same line just after), the attribute diagnostic is swallowed
-    // (probes: `private v'ar<newline>` reports only the string error plus
-    // missing braces, while `private v'ar';` with no lex error reports the
-    // attribute error). Drop that one diagnostic; everything else is kept.
-    parser_errors.retain(|pe| {
-        !(pe.message.starts_with(
-            "Syntax error: expected a definition keyword (such as function) after attribute",
-        ) && lex.iter().any(|le| {
-            le.line == pe.line
-                && le.column > pe.column
-                && le
-                    .message
-                    .contains("must be terminated before the line break")
-        }))
-    });
-    let mut errors = lex;
-    errors.extend(parser_errors);
-    errors.sort_by_key(|e| (e.line, e.column));
-    if errors.is_empty() {
-        // SAFETY: `errors` is empty, so no lex error, no parser error, and
-        // no fatal error occurred; the recovered parse therefore succeeded
-        // and `program` holds the AST.
-        #[allow(
-            clippy::expect_used,
-            reason = "errors.is_empty() implies parse_program() returned Ok"
-        )]
-        let program = program.expect("clean parse has a program");
-        depth::check_ast_depth(&program).map_err(|e| vec![e])?;
-        return Ok(program);
-    }
-    Err(errors)
+    parse_all_with_defines(src, &[])
 }
 
 pub(crate) struct Parser {
@@ -140,6 +81,10 @@ pub(crate) struct Parser {
     pub(crate) block_kinds: Vec<BlockKind>,
     /// Live recursion depth for `enter_depth` guards (see `recover.rs`).
     depth: u32,
+    /// `CONFIG::name` define values (`-define`), name → value text.
+    /// `CONFIG::name { … }` blocks splice only when the value is truthy;
+    /// undefined names are `Access of undefined property {name}.`
+    pub(crate) defines: std::collections::HashMap<String, String>,
 }
 
 impl Parser {
@@ -154,6 +99,7 @@ impl Parser {
             stall_at: None,
             block_kinds: Vec::new(),
             depth: 0,
+            defines: std::collections::HashMap::new(),
         }
     }
 

@@ -102,12 +102,29 @@ fn staged_sibling_package_head_resolves_via_catalog() {
             }
         }
     ";
-    // Without staged siblings: the package head errors, the dotted type
-    // warns (open-world rule for type positions).
+    // Without staged siblings and without a catalog (open world): the
+    // package head errors (`helpers` load) but the dotted type only
+    // warns — off-path siblings may still define it.
     let isolated = resolve_with(src, None);
     let errors: Vec<_> = isolated.errors().collect();
     assert_eq!(errors.len(), 1, "errors: {errors:?}");
     assert_eq!(errors[0].message, "Access of undefined property helpers.");
+    assert!(
+        isolated
+            .warnings()
+            .any(|d| d.message.contains("helpers.Util")),
+        "warnings: {:?}",
+        isolated.warnings().collect::<Vec<_>>()
+    );
+    // Closed world (empty catalog): the dotted type is `kError_UnknownType`.
+    let closed = resolve_with(src, Some(&PkgCatalog(HashSet::new())));
+    let errors: Vec<_> = closed.errors().collect();
+    assert!(
+        errors.iter().any(|d| d
+            .message
+            .starts_with("Type was not found or was not a compile-time constant: helpers.Util.")),
+        "errors: {errors:?}"
+    );
     // With the sibling staged: silent (the `as3-v-closures-00` shape —
     // `helpers.Util` from the `helpers/` source path).
     let mut staged = HashSet::new();
@@ -123,5 +140,39 @@ fn staged_sibling_package_head_resolves_via_catalog() {
         joined.warnings().next().is_none(),
         "warnings: {:?}",
         joined.warnings().collect::<Vec<_>>()
+    );
+}
+
+#[test]
+fn unknown_type_open_world_warns_closed_world_errors() {
+    // No catalog (open world): unknown type/`new` names warn only — an
+    // off-path sibling may define them. With a driver catalog (closed
+    // world) the unknown type is the reference `kError_UnknownType`
+    // (1046) error even off-strict, while `new` stays a warning.
+    let resolution = resolve_one("var t:JSONTokenizer = new JSONTokenizer();");
+    assert!(
+        resolution.errors().next().is_none(),
+        "errors: {:?}",
+        resolution.errors().collect::<Vec<_>>()
+    );
+    let warnings: Vec<_> = resolution.warnings().collect();
+    assert!(
+        warnings.iter().any(|d| d.message.contains("JSONTokenizer")),
+        "warnings: {warnings:?}"
+    );
+
+    let program = parse("var t:JSONTokenizer = new JSONTokenizer();").expect("fixture parses");
+    let mut resolver = Resolver::new();
+    resolver.add_source("test.as", &program);
+    let empty: HashSet<String> = HashSet::new();
+    let resolution = resolver.finish_with_catalog(Some(&empty), None);
+    let errors: Vec<_> = resolution.errors().collect();
+    assert_eq!(errors.len(), 1, "errors: {errors:?}");
+    assert!(
+        errors[0]
+            .message
+            .starts_with("Type was not found or was not a compile-time constant: JSONTokenizer."),
+        "{}",
+        errors[0].message
     );
 }

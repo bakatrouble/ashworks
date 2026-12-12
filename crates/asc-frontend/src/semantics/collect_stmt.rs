@@ -26,6 +26,11 @@ impl Resolver {
         let mut seen_here = HashSet::new();
         self.collect_def_namespaces(file, scope, &v.attrs, v.span);
         for b in &v.bindings {
+            // `LintEvaluator` id 1009: every untyped `var` binding warns
+            // (`node.variable.no_anno`), in `for`/`for each` headers too.
+            if b.ty.is_none() {
+                self.warn_missing_type(file, b.span, &b.name);
+            }
             // Same-statement repeats (`var d, d`) warn directly; repeats
             // of an earlier statement warn via the scope check.
             if !from_for_init {
@@ -200,8 +205,8 @@ impl Resolver {
         match stmt {
             Stmt::Block(stmts) => self.collect_block(file, scope, stmts),
             Stmt::Empty
-            | Stmt::Break(_)
-            | Stmt::Continue(_)
+            | Stmt::Break { .. }
+            | Stmt::Continue { .. }
             | Stmt::Include(_)
             | Stmt::UsePragma(_)
             | Stmt::BinaryDef(_)

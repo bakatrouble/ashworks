@@ -68,9 +68,17 @@ pub enum Stmt {
     /// `return [v];`. Mirrors `ReturnStatementNode`.
     Return(Option<Expr>),
     /// `break [label];` / `continue [label];`.
-    /// Mirrors `BreakStatementNode` / `ContinueStatementNode`.
-    Break(Option<String>),
-    Continue(Option<String>),
+    /// Mirrors `BreakStatementNode` / `ContinueStatementNode`. `span` is
+    /// the keyword-end position the reference caret points at
+    /// (`Target of break statement was not found.`).
+    Break {
+        label: Option<String>,
+        span: Span,
+    },
+    Continue {
+        label: Option<String>,
+        span: Span,
+    },
     /// `throw v;`. Mirrors `ThrowStatementNode`.
     Throw(Expr),
     /// `label: stmt`. Mirrors `LabeledStatementNode`.
@@ -106,6 +114,10 @@ pub enum Stmt {
     /// production in `Parser.parseNamespaceDefinition`).
     NamespaceDef {
         attrs: Attrs,
+        /// `[...]` annotations in source order (mirrors `metaData`);
+        /// the reference evaluator attaches none of them to the
+        /// namespace trait/slot.
+        metadata: Vec<crate::ast::MetaData>,
         name: String,
         value: Option<Expr>,
         is_config: bool,

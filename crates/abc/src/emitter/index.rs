@@ -71,6 +71,7 @@ impl super::Emitter<'_> {
         self.cur_static = false;
         Ok(EmitStats {
             methods: self.methods.len(),
+            metadata: self.metadata_count(),
             classes: self.classes.len(),
             scripts: self.scripts.len(),
             bodies: self.bodies.iter().filter(|b| b.is_some()).count(),

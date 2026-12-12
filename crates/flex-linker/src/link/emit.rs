@@ -69,24 +69,10 @@ pub fn link_with_framework<S: std::hash::BuildHasher>(
     link_inner(units, framework, config, swc, externs, post_link, assets)
 }
 
-/// Emit one asset's `Define*` tags in dependency order, recording the
-/// `(character id, asset index)` bindings for `SymbolClass` plus the
-/// `(character id, export name)` entries for `ExportAssets`.
-///
-/// Shared verbatim by the single-frame path and the FlexMovie multi-frame
-/// path ([`link_flex_movie`]) so transcoder tag order stays identical
-/// (`frame.addSymbol` / `addExport` per `AssetInfo`).
-///
-/// Export order is asset (insertion) order (`Frame.exportDefs` is an
-/// `ArrayList`); `SymbolClass` order is the caller's job (the reference
-/// walks the `HashMap` bucket order — see `symbol_class_order`).
-///
-/// Ids here are TEMPORARY (per-asset running numbers); the caller runs the
-/// content-dedup walk ([`crate::define_dedup`]) and rewrites them to final
-/// ids. `grids` collects scale-9 splitters (temp sprite id → rect) and
-/// `licenses` pairs font temp ids with their `DefineFontName` templates,
-/// emitted right after their (final) font (`visitAfter`, sharing its id).
-///
+/// Emit one asset's `Define*` tags in dependency order, recording
+/// `SymbolClass` bindings and `ExportAssets` entries (insertion order).
+/// Shared by the single-frame and FlexMovie paths. Ids are TEMPORARY;
+/// the caller dedups and rewrites them (see [`crate::define_dedup`]).
 /// `pub` for the CLI movie path (see [`PreparedAsset`]).
 #[allow(
     clippy::too_many_arguments,
@@ -111,7 +97,7 @@ struct EmitSinks<'x, 'a> {
 fn emit_font2_tags<'a>(
     set: &'a flex_media::FontGlyphSet,
     version: u8,
-    license_desc: &'static str,
+    copyright: &'a str,
     name_index: usize,
     asset_index: usize,
     font_names: &'a [String],
@@ -120,17 +106,20 @@ fn emit_font2_tags<'a>(
     let id = *sinks.next_id;
     *sinks.next_id += 1;
     let name = swf::SwfStr::from_utf8_str(&font_names[name_index]);
-    sinks.tags.push(swf::Tag::DefineFont2(Box::new(to_swf_font(
-        set, name, version,
-    ))));
+    // `to_swf_font` stamps a placeholder id; the allocated character id
+    // owns the tag (bindings/licenses/dedup all key on it).
+    let mut font = to_swf_font(set, name, version);
+    font.id = id;
+    sinks.tags.push(swf::Tag::DefineFont2(Box::new(font)));
     // The license rides `visitAfter`: no id of its own, emitted
-    // right after its font under the font's (final) id.
+    // right after its font under the font's (final) id. Java writes the
+    // face's family name here, not the embed alias.
     sinks.licenses.push((
         id,
         swf::Tag::DefineFontName {
             id,
-            name,
-            copyright_info: swf::SwfStr::from_utf8_str(license_desc),
+            name: swf::SwfStr::from_utf8_str(&set.family),
+            copyright_info: swf::SwfStr::from_utf8_str(copyright),
         },
     ));
     sinks.bindings.push((id, Some(asset_index)));
@@ -181,6 +170,7 @@ fn emit_bitmap_binding(
 fn emit_swf_symbol_tags<'a>(
     source: &'a SymbolSource,
     symbol: &str,
+    scale9: Option<(f32, f32, f32, f32)>,
     asset_index: usize,
     asset_err: &dyn Fn(usize, String) -> LinkError,
     sinks: &mut EmitSinks<'_, 'a>,
@@ -202,6 +192,18 @@ fn emit_swf_symbol_tags<'a>(
         .ok_or_else(|| asset_err(asset_index, "character id overflow".to_string()))?;
     sinks.bindings.push((top, Some(asset_index)));
     sinks.exports.push((top, name));
+    // `defineScalingGrid`: grid rides `visitAfter` the sprite.
+    if let Some((top_y, left, bottom, right)) = scale9 {
+        sinks.grids.push((
+            top,
+            swf::Rectangle {
+                x_min: swf::Twips::from_pixels(f64::from(left)),
+                x_max: swf::Twips::from_pixels(f64::from(right)),
+                y_min: swf::Twips::from_pixels(f64::from(top_y)),
+                y_max: swf::Twips::from_pixels(f64::from(bottom)),
+            },
+        ));
+    }
     Ok(())
 }
 
@@ -253,13 +255,13 @@ pub fn emit_asset_tags<'a>(
             PreparedAsset::Font {
                 set,
                 version,
-                license_desc,
+                copyright,
                 name_index,
             } => {
                 emit_font2_tags(
                     set,
                     *version,
-                    license_desc,
+                    copyright,
                     *name_index,
                     asset_index,
                     font_names,
@@ -357,8 +359,24 @@ pub fn emit_asset_tags<'a>(
                 sinks.bindings.push((id, Some(asset_index)));
                 sinks.exports.push((id, export_name(None)));
             }
-            PreparedAsset::SwfSymbol { source, symbol } => {
-                emit_swf_symbol_tags(source, symbol, asset_index, &asset_err, &mut sinks)?;
+            PreparedAsset::SwfSymbol {
+                source,
+                symbol,
+                scale9,
+            } => {
+                emit_swf_symbol_tags(source, symbol, *scale9, asset_index, &asset_err, &mut sinks)?;
+            }
+            PreparedAsset::WholeSwf => {
+                // Whole-SWF branch: fresh empty `DefineSprite`
+                // (identical sprites dedup at finalize).
+                let id = *sinks.next_id;
+                *sinks.next_id += 1;
+                sinks.tags.push(swf::Tag::DefineSprite(swf::Sprite {
+                    id,
+                    num_frames: 0,
+                    tags: Vec::new(),
+                }));
+                sinks.bindings.push((id, Some(asset_index)));
             }
             PreparedAsset::Binary => {
                 let id = *sinks.next_id;

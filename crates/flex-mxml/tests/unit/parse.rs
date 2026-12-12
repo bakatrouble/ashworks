@@ -281,3 +281,27 @@ fn parse_all_skips_only_the_broken_subtree() {
     assert_eq!(all.len(), 1, "{all:?}");
     assert_eq!(all[0], ParseError::StateNameRequired { line: 1 });
 }
+
+#[test]
+fn processing_instructions_are_collected_as_warnings() {
+    // `mu-mxml-pi` shape: a non-`xml` PI is collected on the document
+    // (`MxmlScanner.processingInstruction` warns + ignores it); the
+    // `<?xml …?>` declaration is not a PI warning.
+    let doc = parse(&format!(
+        "<?xml version=\"1.0\"?><s:Application {SPARK} {FX}>\
+         <?bogus hello?><s:Button id=\"b\" label=\"x\"/></s:Application>"
+    ))
+    .expect("document with a bogus PI must parse");
+    assert_eq!(doc.pi_warnings.len(), 1, "{:?}", doc.pi_warnings);
+    // quick-xml's PI content excludes the target: `hello` is the payload.
+    assert_eq!(doc.pi_warnings[0].trim(), "hello");
+}
+
+#[test]
+fn documents_without_processing_instructions_have_no_pi_warnings() {
+    let doc = parse(&format!(
+        "<s:Application {SPARK} {FX}><s:Button id=\"b\" label=\"x\"/></s:Application>"
+    ))
+    .expect("plain document parses");
+    assert!(doc.pi_warnings.is_empty(), "{:?}", doc.pi_warnings);
+}

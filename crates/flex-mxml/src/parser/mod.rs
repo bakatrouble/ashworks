@@ -152,7 +152,7 @@ pub(crate) struct Open {
 /// Leading character data is rejected as a prolog violation, mirroring
 /// the reference (`Content is not allowed in prolog`).
 pub fn parse(source: &str) -> Result<Document, ParseError> {
-    let (toks, language_namespace) = tokenize(source)?;
+    let (toks, language_namespace, pi_warnings) = tokenize(source)?;
     if matches!(toks.first(), Some(Tok::Text(_))) {
         return Err(ParseError::Xml(
             "content is not allowed in prolog".to_string(),
@@ -180,6 +180,7 @@ pub fn parse(source: &str) -> Result<Document, ParseError> {
     Ok(Document {
         root,
         language_namespace,
+        pi_warnings,
     })
 }
 
@@ -190,8 +191,8 @@ pub fn parse(source: &str) -> Result<Document, ParseError> {
 /// trailing content) still abort the run but join the collected errors.
 /// Returns `Ok` only when no error was recorded.
 pub fn parse_all(source: &str) -> Result<Document, Vec<ParseError>> {
-    let (toks, language_namespace) = match tokenize(source) {
-        Ok(pair) => pair,
+    let (toks, language_namespace, pi_warnings) = match tokenize(source) {
+        Ok(triple) => triple,
         Err(error) => return Err(vec![error]),
     };
     if matches!(toks.first(), Some(Tok::Text(_))) {
@@ -223,6 +224,7 @@ pub fn parse_all(source: &str) -> Result<Document, Vec<ParseError>> {
                 Ok(Document {
                     root,
                     language_namespace,
+                    pi_warnings,
                 })
             } else {
                 Err(cursor.errors)

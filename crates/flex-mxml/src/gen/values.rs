@@ -120,6 +120,61 @@ pub(crate) struct StyleRule {
     pub(crate) declarations: Vec<(String, String)>,
 }
 
+/// One `@font-face` embed carrier (`StyleModule.addFontFaceRule`
+/// parity): the mangled var name plus ordered `[Embed]` attributes.
+pub(crate) struct FontEmbed {
+    pub(crate) prop: String,
+    pub(crate) attrs: Vec<(String, String)>,
+}
+
+/// Parse one `@font-face { … }` block's descriptors into a
+/// [`FontEmbed`] (url sources only; `local()` system fonts stage
+/// nothing in the port yet). `None` without family or url source.
+fn font_face_embed(decls: &str) -> Option<FontEmbed> {
+    let mut family: Option<String> = None;
+    let mut source: Option<String> = None;
+    let mut bold = false;
+    let mut italic = false;
+    let mut extras: Vec<(String, String)> = Vec::new();
+    for decl in decls.split(';') {
+        let decl = decl.trim();
+        let Some((k, v)) = decl.split_once(':') else {
+            continue;
+        };
+        let (k, v) = (k.trim(), v.trim());
+        match k {
+            "fontFamily" | "font-family" => {
+                family = Some(v.trim_matches('"').trim_matches('\'').to_string());
+            }
+            "src" => {
+                if let Some(rest) = v.strip_prefix("url(") {
+                    let url = rest.trim_end_matches(')').trim();
+                    source = Some(url.trim_matches('"').trim_matches('\'').to_string());
+                }
+            }
+            "fontWeight" | "font-weight" => bold = v.eq_ignore_ascii_case("bold"),
+            "fontStyle" | "font-style" => italic = v.eq_ignore_ascii_case("italic"),
+            _ => extras.push((
+                super::style_values::dehyphenize(k),
+                v.trim_matches('"').trim_matches('\'').to_string(),
+            )),
+        }
+    }
+    let family = family?;
+    let source = source?;
+    let prop = format!(
+        "_embed__font_{family}_{}_{}",
+        if bold { "bold" } else { "medium" },
+        if italic { "italic" } else { "normal" }
+    );
+    let mut attrs = vec![
+        ("fontFamily".to_string(), family),
+        ("source".to_string(), source),
+    ];
+    attrs.extend(extras);
+    Some(FontEmbed { prop, attrs })
+}
+
 /// Collect `@namespace PREFIX "uri";` declarations from a style block.
 /// These are authoritative for CSS prefix resolution and seed the map
 /// that `@namespace`-less `prefix|Type` selectors fall back to the
@@ -150,7 +205,7 @@ pub(crate) fn style_namespaces(text: &str) -> Vec<(String, String)> {
 pub(crate) fn parse_style_rules(
     text: &str,
     prefix_ns: &[(String, String)],
-) -> Result<Vec<StyleRule>, GenError> {
+) -> Result<(Vec<StyleRule>, Vec<FontEmbed>), GenError> {
     // Strip `@namespace …;` statements first: they share chunks with
     // real rules (no `}` of their own) and must not swallow them.
     let mut bare = String::with_capacity(text.len());
@@ -167,6 +222,7 @@ pub(crate) fn parse_style_rules(
     }
     bare.push_str(rest);
     let mut rules = Vec::new();
+    let mut font_embeds = Vec::new();
     for chunk in bare.split('}') {
         let chunk = chunk.trim();
         if chunk.is_empty() {
@@ -181,6 +237,14 @@ pub(crate) fn parse_style_rules(
                 });
             }
         };
+        if sel == "@font-face" {
+            if let Some(embed) = font_face_embed(decls)
+                && !font_embeds.iter().any(|e: &FontEmbed| e.prop == embed.prop)
+            {
+                font_embeds.push(embed);
+            }
+            continue;
+        }
         if sel.is_empty() {
             continue;
         }
@@ -193,7 +257,10 @@ pub(crate) fn parse_style_rules(
             }
             match decl.split_once(':') {
                 Some((k, v)) => {
-                    declarations.push((k.trim().to_string(), style_value_expr(v.trim())));
+                    declarations.push((
+                        super::style_values::dehyphenize(k.trim()),
+                        super::style_values::style_value_expr(v.trim()),
+                    ));
                 }
                 None => {
                     return Err(GenError::Unsupported {
@@ -208,7 +275,7 @@ pub(crate) fn parse_style_rules(
             declarations,
         });
     }
-    Ok(rules)
+    Ok((rules, font_embeds))
 }
 
 /// `s|Button` → dotted component class via the prefix map (`s` bound on
@@ -243,17 +310,4 @@ fn resolve_style_selector(sel: &str, prefix_ns: &[(String, String)]) -> Result<S
         });
     }
     Ok(sel.to_string())
-}
-
-/// CSS declaration value → AS3 rvalue: `#rrggbb` becomes `0xrrggbb`
-/// (what `StyleDef.vm` factories assign), otherwise the usual
-/// bare-or-quoted rule.
-fn style_value_expr(value: &str) -> String {
-    if let Some(hex) = value.strip_prefix('#')
-        && !hex.is_empty()
-        && hex.chars().all(|c| c.is_ascii_hexdigit())
-    {
-        return format!("0x{hex}");
-    }
-    value_expr(value)
 }

@@ -8,7 +8,9 @@
 //!   → `EnableDebugger` (plus `DebugID` in Java; Ruffle has no writer for the
 //!   uuid tag, so it stays a documented gap) → `ScriptLimits` → `SetBackgroundColor`
 //!   → `ProductInfo` → per frame `FrameLabel?` → asset `Define*` refs →
-//!   `ExportAssets?` → `DefineFont*` → `DoABC2`s → `SymbolClass` → `ShowFrame`.
+//!   `DefineFont*` (symbol-bound fonts define in the references phase,
+//!   before the exports tag) → `ExportAssets?` → `DoABC2`s →
+//!   `SymbolClass` → `ShowFrame`.
 //! - `SimpleMovie` ctor (`flex2.linker`) → [`FlexMovieConfig`] defaults
 //!   (SWF version/size/rate/bgcolor/network/debug/lazy-init) plus the real
 //!   Flex build stamps (`VersionInfo`: product 3 = Apache Flex, edition 6 =
@@ -154,7 +156,9 @@ pub struct FlexFrame<'a> {
     /// `frame.exportIterator()` → single `ExportAssets` tag (`tag.name !=
     /// null` in `exportUnitOnFrame`; fonts are symbol-bound, not exported).
     pub exports: Vec<FlexExport>,
-    /// `frame.fontsIterator()` → `DefineFont*` tags (after exports).
+    /// `frame.fontsIterator()` → `DefineFont*` tags (written after the
+    /// defines, before `ExportAssets`: symbol-bound fonts are already
+    /// done by the references walk in `MovieEncoder`).
     pub fonts: Vec<swf::Tag<'a>>,
     /// Merged frame ABC name (`PostLink`: `frameN`).
     pub abc_name: String,

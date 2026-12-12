@@ -38,9 +38,9 @@ pub fn validate_mxml_bindings(
     // No early return on empty bindings: `<fx:Binding>`-only documents
     // still produce binding warnings below.
     // Syntax diagnostics are scope-independent: compute them before
-    // any bail-out below (a Script fragment that will not parse
-    // standalone — e.g. top-level `public var` — must not silence
-    // them, matching the reference's generated-code ASC pass).
+    // any bail-out below (a Script fragment that will not parse even
+    // as a class-body fragment must not silence them, matching the
+    // reference's generated-code ASC pass).
     let last_line = u32::try_from(text.lines().count()).unwrap_or(u32::MAX);
     let syntax: Vec<Vec<(u32, String)>> = bindings
         .iter()
@@ -60,7 +60,11 @@ pub fn validate_mxml_bindings(
     script_texts.extend(loaded);
     let mut script_programs = Vec::new();
     for body in &script_texts {
-        let Ok(program) = asc_frontend::parser::parse(body) else {
+        // Script bodies land in the generated component class, so they
+        // parse as class-body fragments (`public var` at top level);
+        // the bare-program parse rejects exactly those members and
+        // would silence binding validation for typical documents.
+        let Ok(program) = asc_frontend::parser::parse_script_body(body) else {
             return bail_with_warnings(
                 source, &path, &lines, text, &bindings, &syntax, symbols, unit,
             );
@@ -166,6 +170,14 @@ fn collect_wrappers(
         );
         match asc_frontend::parser::parse(&wrapper) {
             Ok(mut program) => {
+                // An inline `*ItemRenderer` component inherits `data`
+                // from the renderer base class (the wrapper class has
+                // no base, so declare it in the binding scope).
+                if binding.in_item_renderer
+                    && let Ok(decl) = asc_frontend::parser::parse("var data:*;")
+                {
+                    program.statements.extend(decl.statements);
+                }
                 program.statements.extend(scope_statements.iter().cloned());
                 resolver.add_source(&wrapper_path(index), &program);
                 wrapper_for.push(Some(index));

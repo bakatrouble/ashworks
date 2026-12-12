@@ -51,6 +51,9 @@ impl Codegen<'_> {
         e.push_line("        var selector:CSSSelector;");
         e.push_blank();
         super::super::scaffold::emit_style_rules(e, style_rules);
+        for embed in &self.font_embeds {
+            e.push_line(&format!("        Font.registerFont({});", embed.prop));
+        }
         for style in &self.styles {
             if let Some(source) = &style.source {
                 e.push_line(&format!(

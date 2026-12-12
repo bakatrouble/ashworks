@@ -259,6 +259,11 @@ pub(crate) fn prepare_asset_block<'a>(
             "frame1"
         },
     )?;
+    // Exports form a name-keyed map in the reference (`Frame.exportDefs`):
+    // a symbol staged twice (styles `[Embed]` var plus its generated
+    // embed class) exports once.
+    let mut seen_exports: HashSet<String> = HashSet::new();
+    export_list.retain(|(_, name)| seen_exports.insert(name.clone()));
     // `bindings` is pushed once per asset in asset order, so slot ==
     // asset index lines up (same invariant as `link_flex_movie`).
     let dotted: Vec<String> = staged_assets
@@ -272,6 +277,10 @@ pub(crate) fn prepare_asset_block<'a>(
             class_name: dotted[slot].clone(),
         });
     }
+    // A symbol staged twice (styles `[Embed]` var plus its generated
+    // embed class) binds once in `SymbolClass` too.
+    let mut seen_symbols: HashSet<(u16, String)> = HashSet::new();
+    asset_symbols.retain(|symbol| seen_symbols.insert((symbol.id, symbol.class_name.clone())));
     let asset_exports: Vec<flex_linker::movie::FlexExport> = export_list
         .into_iter()
         .map(|(id, name)| flex_linker::movie::FlexExport { id, name })

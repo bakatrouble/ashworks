@@ -69,10 +69,12 @@ fn access_mods(is_static: bool) -> &'static str {
 }
 
 /// `public [static] function get <name>():<ty> { return this.<backing>; }`
+/// carrying the synthesized `[Bindable(event="propertyChange")]`
+/// (`BindableSecondPassEvaluator.processBindableMetaData`).
 #[must_use]
 pub fn bindable_getter(name: &str, ty: &str, backing: &str, is_static: bool) -> String {
     format!(
-        "{} function get {}():{} {{ return this.{}; }}",
+        "[Bindable(event=\"propertyChange\")]\n{} function get {}():{} {{ return this.{}; }}",
         access_mods(is_static),
         name,
         ty,

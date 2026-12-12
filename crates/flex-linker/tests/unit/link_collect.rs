@@ -97,7 +97,9 @@ fn mime_type_overrides_extension() {
         )],
     )
     .unwrap();
-    assert!(matches!(assets[0].kind, AssetKind::Binary));
+    // Whole-SWF branch (`MovieTranscoder`): empty loader sprite, no
+    // symbol extraction.
+    assert!(matches!(assets[0].kind, AssetKind::WholeSwf));
     let with_symbol = spec(
         "Main_S1",
         &[("symbol", "SymOne")],
@@ -157,13 +159,18 @@ fn data_kinds_route_to_binary_svg_pbj_fxg() {
     ] {
         let source = write_file(&dir, name, b"fake-bytes");
         let assets = collect_embed_assets(&dir, &[spec("Main_A", &[], &[&source])]).unwrap();
+        if kind_check == "xml" {
+            // `XMLTranscoder` (extension-routed `text/xml`) generates a
+            // data-literal class and stages no tag.
+            assert!(assets.is_empty(), "xml stages no asset: {assets:?}");
+            continue;
+        }
         let ok = matches!(
             (kind_check, &assets[0].kind),
             ("mp3", AssetKind::Mp3)
                 | ("svg", AssetKind::Svg)
                 | ("pbj", AssetKind::Pbj)
                 | ("fxg", AssetKind::Fxg { .. })
-                | ("xml", AssetKind::Binary)
         );
         assert!(ok, "{kind_check}: {:?}", assets[0].kind);
     }

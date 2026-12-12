@@ -6,6 +6,40 @@ use super::{fail, file_stem};
 use crate::{CompilationUnit, CompileError, CompilerSlot, Source, Stage, SubCompiler};
 use flex_css::{CheckLevel, CssDiag};
 
+/// `CssCompiler.preprocess` standard externs: classes the generated
+/// `StyleModule`/`FlexModuleFactory` source references only because they
+/// live in the loading SWF (the reference comment: "The generated source
+/// depends on the rest of these defs, but they should already be included
+/// in the loading SWF, so we explicitly extern them"). Applied when
+/// `!configuration.archiveClassesAndAssets()` — the `mxmlc` CSS-module
+/// path, not a `compc` SWC archive. ModuleBase and the FlexModuleFactory
+/// family are deliberately absent (frame-1/generated-source use).
+pub const STANDARD_EXTERNS: [&str; 23] = [
+    "mx.styles:CSSStyleDeclaration",
+    "mx.preloaders:DownloadProgressBar",
+    "mx.events:FlexEvent",
+    "mx.core:FlexSprite",
+    "mx.messaging.config:LoaderConfig",
+    "mx.modules:ModuleEvent",
+    "mx.modules:ModuleManager",
+    "mx.preloaders:Preloader",
+    "mx.events:StyleEvent",
+    "mx.managers:SystemChildrenList",
+    "mx.managers:SystemManager",
+    "mx.managers:SystemRawChildrenList",
+    "mx.core:IChildList",
+    "mx.core:IFlexDisplayObject",
+    "mx.managers:IFocusManagerContainer",
+    "mx.core:IInvalidating",
+    "mx.managers:ILayoutManagerClient",
+    "mx.modules:IModuleInfo",
+    "mx.core:IRawChildrenContainer",
+    "mx.styles:ISimpleStyleClient",
+    "mx.styles:IStyleClient",
+    "mx.managers:ISystemManager",
+    "mx.core:IUIComponent",
+];
+
 /// `CssCompiler` codegen path (slot [`CompilerSlot::Css`]).
 ///
 /// `parse1` runs the real `flex-css` parser and records `ClassReference`
@@ -74,7 +108,7 @@ impl SubCompiler for CssAdapter {
                 1,
             ));
         }
-        let check = flex_css::check_stylesheet(&text, false, 0);
+        let check = flex_css::check_stylesheet(&text, false, 0, &file_stem(&source.name));
         let lines: Vec<&str> = text.lines().collect();
         // File-order blocks; the abort path prints warnings too (reference
         // interleaves them with errors), the success path keeps warnings

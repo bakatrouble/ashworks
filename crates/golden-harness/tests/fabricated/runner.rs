@@ -18,7 +18,7 @@ use std::time::Duration;
 use super::areas::CaseInput;
 use super::exec::run_with_timeout;
 use super::link::{SizeMode, canon_link};
-use super::norm::{norm_std, sort_diag_blocks, squash_detail};
+use super::norm::{mask_gen_names, norm_std, sort_diag_blocks, squash_detail};
 use super::outcome::{Outcome, crash_detail, short, text_outcome};
 use super::stage::{build_argv, dump_path, find_output, link_path, stage};
 use super::tags::{TagSeq, parse_tags};
@@ -98,10 +98,10 @@ pub fn run_case(case: &CaseInput, ctx: &Ctx) -> Outcome {
         );
     }
 
-    // 2. Stdout/stderr after normalization (block-sort both sides: the
-    // sort is idempotent, so already-canonical text is unaffected).
-    let live_out = sort_diag_blocks(&norm_std(&stdout, &work_str, flex, ws));
-    let live_err = sort_diag_blocks(&norm_std(&stderr, &work_str, flex, ws));
+    // 2. Stdout/stderr after normalization (block-sort both sides; gen-name
+    // masking mirrors the generators' `canon_lines`).
+    let live_out = sort_diag_blocks(&mask_gen_names(&norm_std(&stdout, &work_str, flex, ws)));
+    let live_err = sort_diag_blocks(&mask_gen_names(&norm_std(&stderr, &work_str, flex, ws)));
     let want_out = sort_diag_blocks(&case.stdout_exp);
     let want_err = sort_diag_blocks(&case.stderr_exp);
     if live_out != want_out {

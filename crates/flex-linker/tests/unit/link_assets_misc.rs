@@ -99,7 +99,7 @@ fn svg_asset_emits_definesprite() {
     match &movie.tags[4] {
         swf::Tag::DefineSprite(sprite) => {
             assert_eq!(sprite.id, 2);
-            assert_eq!(sprite.num_frames, 1);
+            assert_eq!(sprite.num_frames, 0);
             let places = sprite
                 .tags
                 .iter()
@@ -161,6 +161,7 @@ fn mixed_assets_share_one_symbolclass() {
                 full_charset: false,
                 define_font3: true,
                 define_font4_passthrough: false,
+                alias: None,
             },
             roboto,
         ),

@@ -213,6 +213,9 @@ pub struct Document {
     /// (2009, 2006, or FXG 2008; `MxmlScanner.languageNamespace`),
     /// `None` when no prefix mapping names one.
     pub language_namespace: Option<String>,
+    /// Processing-instruction data payloads in document order
+    /// (`MxmlScanner.processingInstruction` warns per PI and ignores it).
+    pub pi_warnings: Vec<String>,
 }
 
 impl Document {

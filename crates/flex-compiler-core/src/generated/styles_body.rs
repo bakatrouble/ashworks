@@ -178,14 +178,22 @@ fn embed_value(
             let class = flex_media::class_embed_css_name(&symbol);
             // `AtEmbed.tokenizeAndResolveSource` augmentation (reference
             // order: symbol, _file, original, _resolvedSource, source, _line).
-            // The relative source resolves against the first linked
-            // archive that actually contains the entry (`mx.swc` has no
+            // The relative source resolves against the stylesheet's own
+            // archive when it contains the entry; otherwise against the
+            // first linked archive that does (`mx.swc` has no
             // `Assets.swf`; the reference resolves it to
             // `framework.swc$Assets.swf`).
-            let resolved_origin = sheets
+            let own_contains = sheets
                 .iter()
-                .find(|(_, _, entries)| entries.iter().any(|e| e == &source))
-                .map_or(origin, |(o, _, _)| o.as_str());
+                .any(|(o, _, entries)| o == origin && entries.iter().any(|e| e == &source));
+            let resolved_origin = if own_contains {
+                origin
+            } else {
+                sheets
+                    .iter()
+                    .find(|(_, _, entries)| entries.iter().any(|e| e == &source))
+                    .map_or(origin, |(o, _, _)| o.as_str())
+            };
             let resolved = format!("{resolved_origin}${source}");
             let file = format!("{origin}$defaults.css");
             let line = decl.line.to_string();

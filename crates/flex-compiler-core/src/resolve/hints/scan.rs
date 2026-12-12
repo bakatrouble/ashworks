@@ -71,8 +71,8 @@ pub(super) fn scan_stmt(stmt: &Stmt, hints: &mut SourceHints) {
         // and `use namespace N` (the use is recorded, so the
         // binding-precise pass probes `N` exactly when nothing binds it).
         Stmt::Empty
-        | Stmt::Break(_)
-        | Stmt::Continue(_)
+        | Stmt::Break { .. }
+        | Stmt::Continue { .. }
         | Stmt::Include(_)
         | Stmt::UsePragma(_)
         | Stmt::BinaryDef(_)

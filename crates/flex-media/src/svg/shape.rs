@@ -13,19 +13,29 @@ pub(crate) fn emit_node(node: &Node, opacity: f32, cx: &mut EmitCx, out: &mut Sv
     match node {
         Node::Group(g) => emit_group(g, opacity, cx, out),
         Node::Path(p) => {
-            if let Some(shape) = path_to_shape(p, cx.shape_id) {
-                let matrix = usvg_to_swf_matrix(p.abs_transform());
-                let alpha = if opacity < 1.0 { Some(opacity) } else { None };
-                out.shapes.push(shape);
-                out.placements.push(SvgPlacement {
-                    shape_id: cx.shape_id,
-                    depth: cx.depth,
-                    matrix,
-                    alpha,
-                    clip_depth: None,
-                });
-                cx.shape_id += 1;
-                cx.depth += 1;
+            // Java's GVT renderer calls `fill(path)` then `stroke(path)`
+            // on the graphics context, producing one shape per paint —
+            // a path with both paints lands as two shapes/placements.
+            let matrix = usvg_to_swf_matrix(p.abs_transform());
+            let alpha = if opacity < 1.0 { Some(opacity) } else { None };
+            let gated = matches!(p.fill().map(usvg::Fill::paint), Some(Paint::Pattern(_)))
+                || p.stroke()
+                    .is_some_and(|st| matches!(st.paint(), Paint::Pattern(_)));
+            if !gated {
+                for mode in [LowerMode::Fill, LowerMode::Stroke] {
+                    if let Some(shape) = path_to_shape_mode(p, cx.shape_id, mode) {
+                        out.shapes.push(shape);
+                        out.placements.push(SvgPlacement {
+                            shape_id: cx.shape_id,
+                            depth: cx.depth,
+                            matrix,
+                            alpha,
+                            clip_depth: None,
+                        });
+                        cx.shape_id += 1;
+                        cx.depth += 1;
+                    }
+                }
             }
         }
         Node::Image(img) => {
@@ -101,20 +111,46 @@ pub(crate) fn emit_node(node: &Node, opacity: f32, cx: &mut EmitCx, out: &mut Sv
     }
 }
 
-/// Lower one `usvg` path to a `DefineShape3` body. `None` when the node
-/// has no SWF paint equivalent (pattern fill, pattern-on-stroke) — the
-/// caller records the gate via the classification walk.
-///
-/// Gradient-on-stroke lowers to a gradient `LineStyle` fill (SWF supports
-/// it; the old gate was over-conservative).
-fn path_to_shape(p: &usvg::Path, shape_id: u16) -> Option<swf::Shape> {
-    path_to_shape_impl(p, shape_id, false)
+/// Which paint a lowered shape carries (Java: one `DefineShape` per
+/// `fill`/`stroke` call; clip layers get a dummy fill).
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum LowerMode {
+    Fill,
+    Stroke,
+    /// Clip-path/mask geometry: paint ignored, dummy solid fill.
+    ClipFill,
+}
+
+/// Lower one `usvg` path to a `DefineShape3` body for one paint mode.
+/// `None` when the path lacks that paint (pattern paints are gated by
+/// the caller, which drops the whole node like the old combined path).
+fn path_to_shape_mode(p: &usvg::Path, shape_id: u16, mode: LowerMode) -> Option<swf::Shape> {
+    match mode {
+        LowerMode::Fill if p.fill().is_none() => return None,
+        LowerMode::Stroke if p.stroke().is_none() => return None,
+        _ => {}
+    }
+    // Geometry is lowered in *local* path units; placement carries the
+    // absolute transform (mirrors one DefineShape + PlaceObject2 per
+    // SpriteGraphics2D shape).
+    let mut lower = PathLower {
+        path: p,
+        mode,
+        records: Vec::new(),
+        bounds: None,
+        pen: (0.0, 0.0),
+        contour_start: None,
+    };
+    for seg in p.data().segments() {
+        lower.lower_seg(&seg);
+    }
+    lower.finish(shape_id)
 }
 
 /// Geometry-only lowering for clip-path/mask layers: paint is ignored (clip
 /// layers are never rendered) and a dummy solid fill stands in.
 pub(crate) fn clip_shape_for(p: &usvg::Path, shape_id: u16) -> Option<swf::Shape> {
-    path_to_shape_impl(p, shape_id, true)
+    path_to_shape_mode(p, shape_id, LowerMode::ClipFill)
 }
 
 /// Shared paint mapping: `usvg` fill paint → SWF `FillStyle` (`None` for
@@ -159,15 +195,14 @@ fn line_style_for(stroke: &usvg::Stroke) -> Option<swf::LineStyle> {
     )
 }
 
-/// Per-segment lowering cursor for [`path_to_shape_impl`].
+/// Per-segment lowering cursor for [`path_to_shape_mode`].
 struct PathLower<'a> {
     path: &'a usvg::Path,
-    force_fill: bool,
+    mode: LowerMode,
     records: Vec<swf::ShapeRecord>,
     bounds: Option<(i32, i32, i32, i32)>,
     pen: (f32, f32),
     contour_start: Option<(f32, f32)>,
-    filled_first: bool,
 }
 
 fn to_twips(x: f32, y: f32) -> swf::Point<swf::Twips> {
@@ -188,16 +223,14 @@ impl PathLower<'_> {
     }
 
     fn lower_move(&mut self, pt: (f32, f32)) {
-        let fill = self.path.fill();
-        let stroke = self.path.stroke();
         self.touch(pt.0, pt.1);
         let move_to = to_twips(pt.0, pt.1);
-        let (fill_1, line) = match (&fill, &stroke) {
-            (Some(_), _) if !self.filled_first => (Some(1), None),
-            (None, Some(_)) => (None, Some(1)),
-            _ => (None, None),
+        // Every contour selects the shape's single paint style (the
+        // styles ride the first record's `new_styles`).
+        let (fill_1, line) = match self.mode {
+            LowerMode::Stroke => (None, Some(1)),
+            LowerMode::Fill | LowerMode::ClipFill => (Some(1), None),
         };
-        self.filled_first = true;
         self.records.push(swf::ShapeRecord::StyleChange(Box::new(
             swf::StyleChangeData {
                 move_to: Some(move_to),
@@ -274,33 +307,45 @@ impl PathLower<'_> {
         }
         let PathLower {
             path,
-            force_fill,
-            mut records,
+            mode,
+            records,
             bounds,
             ..
         } = self;
         let (x0, y0, x1, y1) = bounds.unwrap_or((0, 0, 0, 0));
+        // Stroke shapes carry bounds expanded by half the line width
+        // (Java `ShapeBuilder` bounds include the stroke extent).
+        let grow = if mode == LowerMode::Stroke {
+            path.stroke()
+                .map_or(0, |st| (st.width().get() * 10.0).round() as i32)
+        } else {
+            0
+        };
         let rect = swf::Rectangle {
-            x_min: swf::Twips::new(x0),
-            x_max: swf::Twips::new(x1),
-            y_min: swf::Twips::new(y0),
-            y_max: swf::Twips::new(y1),
+            x_min: swf::Twips::new(x0 - grow),
+            x_max: swf::Twips::new(x1 + grow),
+            y_min: swf::Twips::new(y0 - grow),
+            y_max: swf::Twips::new(y1 + grow),
         };
-        let fill_style = if force_fill {
-            Some(swf::FillStyle::Color(swf::Color {
-                r: 255,
-                g: 255,
-                b: 255,
-                a: 255,
-            }))
-        } else {
-            path.fill()
-                .and_then(|f| swf_fill_from_paint(f.paint(), f.opacity().get()))
-        };
-        let line_styles: Vec<swf::LineStyle> = if force_fill {
-            Vec::new()
-        } else {
-            path.stroke().and_then(line_style_for).into_iter().collect()
+        let (fill_style, line_styles): (Option<swf::FillStyle>, Vec<swf::LineStyle>) = match mode {
+            LowerMode::ClipFill => (
+                Some(swf::FillStyle::Color(swf::Color {
+                    r: 255,
+                    g: 255,
+                    b: 255,
+                    a: 255,
+                })),
+                Vec::new(),
+            ),
+            LowerMode::Fill => (
+                path.fill()
+                    .and_then(|f| swf_fill_from_paint(f.paint(), f.opacity().get())),
+                Vec::new(),
+            ),
+            LowerMode::Stroke => (
+                None,
+                path.stroke().and_then(line_style_for).into_iter().collect(),
+            ),
         };
         let mut flags = swf::ShapeFlag::empty();
         if path
@@ -309,13 +354,8 @@ impl PathLower<'_> {
         {
             flags |= swf::ShapeFlag::NON_ZERO_WINDING_RULE;
         }
-        // Styles ride the first record (single fill + single line per shape).
-        if let Some(swf::ShapeRecord::StyleChange(first)) = records.first_mut() {
-            first.new_styles = Some(swf::ShapeStyles {
-                fill_styles: fill_style.into_iter().collect(),
-                line_styles,
-            });
-        }
+        // Styles ride the shape header (Java `ShapeEncoder` writes the
+        // style table there; the first record only selects indices).
         Some(swf::Shape {
             version: 3,
             id: shape_id,
@@ -323,44 +363,12 @@ impl PathLower<'_> {
             edge_bounds: rect,
             flags,
             styles: swf::ShapeStyles {
-                fill_styles: vec![],
-                line_styles: vec![],
+                fill_styles: fill_style.into_iter().collect(),
+                line_styles,
             },
             shape: records,
         })
     }
-}
-
-fn path_to_shape_impl(p: &usvg::Path, shape_id: u16, force_fill: bool) -> Option<swf::Shape> {
-    let fill = p.fill();
-    let stroke = p.stroke();
-    if !force_fill {
-        if fill.is_none() && stroke.is_none() {
-            return None;
-        }
-        if matches!(fill.map(usvg::Fill::paint), Some(Paint::Pattern(_))) {
-            return None; // gated: no SWF tiling fill
-        }
-        if stroke.is_some_and(|st| matches!(st.paint(), Paint::Pattern(_))) {
-            return None; // gated: no SWF tiling stroke
-        }
-    }
-    // Geometry is lowered in *local* path units; placement carries the
-    // absolute transform (mirrors one DefineShape + PlaceObject2 per
-    // SpriteGraphics2D shape).
-    let mut lower = PathLower {
-        path: p,
-        force_fill,
-        records: Vec::new(),
-        bounds: None,
-        pen: (0.0, 0.0),
-        contour_start: None,
-        filled_first: false,
-    };
-    for seg in p.data().segments() {
-        lower.lower_seg(&seg);
-    }
-    lower.finish(shape_id)
 }
 
 fn push_edge(records: &mut Vec<swf::ShapeRecord>, from: (f32, f32), to: (f32, f32)) {

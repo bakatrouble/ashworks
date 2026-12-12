@@ -50,7 +50,7 @@ mod swc;
 
 pub use asc::AscAdapter;
 pub use asc_lower::{lower_asc_program, lower_full, rewrite_program};
-pub use css::CssAdapter;
+pub use css::{CssAdapter, STANDARD_EXTERNS};
 pub use fxg::FxgAdapter;
 pub use i18n::{
     I18nAdapter, bundle_class_name, bundle_package, bundle_short_name, emit_bundle_source,
@@ -74,7 +74,13 @@ fn fail(source: &Source, stage: Stage, message: String) -> CompileError {
 /// failure carries pre-rendered reference blocks with the `Error:` count
 /// as the exit code (the driver rule). Semantics live in `asc-frontend`;
 /// this only wires the multi-error call and renders its diagnostics.
-fn parse_asc(source: &Source, stage: Stage) -> Result<asc_frontend::ast::Program, CompileError> {
+/// `CONFIG::name` define values (`-define` pairs; the `AscAdapter` path
+/// passes the CLI set, other adapters the empty set).
+fn parse_asc_with(
+    source: &Source,
+    stage: Stage,
+    defines: &[(String, String)],
+) -> Result<asc_frontend::ast::Program, CompileError> {
     let text =
         source_text::load_asc_text(source).map_err(|message| fail(source, stage, message))?;
     // Missing `include "file"` targets error on the original text (the
@@ -92,7 +98,7 @@ fn parse_asc(source: &Source, stage: Stage) -> Result<asc_frontend::ast::Program
     let expanded = asc::expand_includes(source, &text);
     let mut program = None;
     if errors.is_empty() {
-        match asc_frontend::parser::parse_all(&expanded) {
+        match asc_frontend::parser::parse_all_with_defines(&expanded, defines) {
             Ok(parsed) => {
                 program = Some(parsed);
             }

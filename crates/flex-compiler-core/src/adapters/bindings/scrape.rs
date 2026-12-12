@@ -6,6 +6,72 @@
 pub(crate) struct Binding {
     pub(crate) expr: String,
     pub(crate) line: u32,
+    /// Inside an inline `<fx:Component>` whose root is an
+    /// `*ItemRenderer`: the generated class extends the renderer and
+    /// inherits its `data` property.
+    pub(crate) in_item_renderer: bool,
+}
+
+/// Byte ranges of inline `<fx:Component>` / `<mx:Component>` bodies
+/// whose root element local name ends with `ItemRenderer`.
+fn item_renderer_regions(masked: &str) -> Vec<(usize, usize)> {
+    let mut regions = Vec::new();
+    for prefix in ["fx", "mx"] {
+        let open = format!("<{prefix}:Component");
+        let close = format!("</{prefix}:Component");
+        let mut search = 0usize;
+        while let Some(rel) = masked[search..].find(&open) {
+            let start = search + rel;
+            let Some(tag_stop) = tag_end(masked, start) else {
+                break;
+            };
+            // Root element local name: first tag after the open tag.
+            let mut i = tag_stop;
+            while i < masked.len() && masked.as_bytes()[i].is_ascii_whitespace() {
+                i += 1;
+            }
+            let mut is_renderer = false;
+            if masked[i..].starts_with('<') {
+                let name_start = i + 1;
+                let mut j = name_start;
+                while j < masked.len()
+                    && (masked.as_bytes()[j].is_ascii_alphanumeric()
+                        || matches!(masked.as_bytes()[j], b'_' | b'-' | b'.' | b':'))
+                {
+                    j += 1;
+                }
+                let name = &masked[name_start..j];
+                let local = name.rsplit(':').next().unwrap_or(name);
+                is_renderer = local.ends_with("ItemRenderer");
+            }
+            // Matching close (nested inline components counted).
+            let mut depth = 1i32;
+            let mut scan = tag_stop;
+            let mut end = masked.len();
+            while scan < masked.len() {
+                if masked[scan..].starts_with(&close) {
+                    depth -= 1;
+                    if depth == 0 {
+                        end = masked[scan..]
+                            .find('>')
+                            .map_or(masked.len(), |at| scan + at + 1);
+                        break;
+                    }
+                    scan += close.len();
+                } else if masked[scan..].starts_with(&open) {
+                    depth += 1;
+                    scan += open.len();
+                } else {
+                    scan += 1;
+                }
+            }
+            if is_renderer {
+                regions.push((start, end));
+            }
+            search = tag_stop;
+        }
+    }
+    regions
 }
 
 /// Inline bodies of `<fx:Script>` / `<mx:Script>` blocks (CDATA unwrapped),
@@ -207,6 +273,7 @@ pub(crate) fn blanked_for_bindings(text: &str) -> String {
 /// byte offsets that land inside a multi-byte sequence skip ahead.
 pub(crate) fn scrape_bindings(text: &str) -> Vec<Binding> {
     let masked = blanked_for_bindings(text);
+    let renderer_regions = item_renderer_regions(&masked);
     let bytes = masked.as_bytes();
     let mut out = Vec::new();
     let mut i = 0;
@@ -229,6 +296,9 @@ pub(crate) fn scrape_bindings(text: &str) -> Vec<Binding> {
                 out.push(Binding {
                     expr: expr.to_string(),
                     line,
+                    in_item_renderer: renderer_regions
+                        .iter()
+                        .any(|&(start, end)| i >= start && i < end),
                 });
             }
             i = close + 1;

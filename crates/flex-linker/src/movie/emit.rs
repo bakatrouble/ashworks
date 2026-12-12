@@ -80,8 +80,13 @@ fn push_movie_prefix<'t>(
     }));
 }
 
-/// One frame's tags: label, defines, exports, fonts, the `DoABC2`,
+/// One frame's tags: label, defines, fonts, exports, the `DoABC2`,
 /// `SymbolClass` (assets then `topLevelClass` on frame 1), controls.
+///
+/// Fonts precede `ExportAssets`: Java defines every symbol-bound font
+/// in the references phase (`Frame.getReferences` walks
+/// `symbolClass.class2tag` values before `MovieEncoder` writes the
+/// exports tag), and the later fonts walk skips tags already done.
 fn push_frame_tags<'t>(tags: &mut Vec<swf::Tag<'t>>, frame: FlexFrame<'t>, own: &'t OwnedFrame) {
     if let Some(label) = &own.label {
         tags.push(swf::Tag::FrameLabel(swf::FrameLabel {
@@ -90,6 +95,9 @@ fn push_frame_tags<'t>(tags: &mut Vec<swf::Tag<'t>>, frame: FlexFrame<'t>, own: 
         }));
     }
     for tag in frame.defines {
+        tags.push(tag);
+    }
+    for tag in frame.fonts {
         tags.push(tag);
     }
     if !frame.exports.is_empty() {
@@ -103,9 +111,6 @@ fn push_frame_tags<'t>(tags: &mut Vec<swf::Tag<'t>>, frame: FlexFrame<'t>, own: 
             })
             .collect();
         tags.push(swf::Tag::ExportAssets(assets));
-    }
-    for tag in frame.fonts {
-        tags.push(tag);
     }
     // Frames with no new exports carry no `DoABC` (the reference's empty
     // `-frames.frame` shells); every other frame merges exactly one.

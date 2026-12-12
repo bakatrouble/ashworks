@@ -10,8 +10,8 @@ use asc_frontend::ast as A;
 /// namespaces, cinit statements, and ordered member declarations.
 pub(super) struct SplitMembers {
     pub(super) ctor: Option<A::FunctionDef>,
-    pub(super) static_vars: Vec<(A::Attrs, bool, A::VarBinding)>,
-    pub(super) inst_vars: Vec<(A::Attrs, bool, A::VarBinding)>,
+    pub(super) static_vars: Vec<(A::Attrs, bool, A::VarBinding, Vec<A::MetaData>)>,
+    pub(super) inst_vars: Vec<(A::Attrs, bool, A::VarBinding, Vec<A::MetaData>)>,
     pub(super) static_nss: Vec<(A::Attrs, String, Option<A::Expr>)>,
     pub(super) inst_nss: Vec<(A::Attrs, String, Option<A::Expr>)>,
     pub(super) cinit_stmts: Vec<A::Stmt>,
@@ -88,8 +88,8 @@ impl super::Emitter<'_> {
         // Split members: the constructor feeds iinit; statics feed cinit.
         let mut ctor: Option<A::FunctionDef> = None;
         let mut order: Vec<OrderedTrait> = Vec::new();
-        let mut static_vars: Vec<(A::Attrs, bool, A::VarBinding)> = Vec::new();
-        let mut inst_vars: Vec<(A::Attrs, bool, A::VarBinding)> = Vec::new(); // (attrs, is_const, binding)
+        let mut static_vars: Vec<(A::Attrs, bool, A::VarBinding, Vec<A::MetaData>)> = Vec::new();
+        let mut inst_vars: Vec<(A::Attrs, bool, A::VarBinding, Vec<A::MetaData>)> = Vec::new(); // (attrs, is_const, binding, metadata)
         let mut static_nss: Vec<(A::Attrs, String, Option<A::Expr>)> = Vec::new();
         let mut inst_nss: Vec<(A::Attrs, String, Option<A::Expr>)> = Vec::new();
         let mut cinit_stmts: Vec<A::Stmt> = Vec::new();
@@ -101,10 +101,20 @@ impl super::Emitter<'_> {
                     for b in &v.bindings {
                         if is_static {
                             order.push(OrderedTrait::StaticVar(static_vars.len()));
-                            static_vars.push((v.attrs.clone(), v.is_const, b.clone()));
+                            static_vars.push((
+                                v.attrs.clone(),
+                                v.is_const,
+                                b.clone(),
+                                v.metadata.clone(),
+                            ));
                         } else {
                             order.push(OrderedTrait::InstVar(inst_vars.len()));
-                            inst_vars.push((v.attrs.clone(), v.is_const, b.clone()));
+                            inst_vars.push((
+                                v.attrs.clone(),
+                                v.is_const,
+                                b.clone(),
+                                v.metadata.clone(),
+                            ));
                         }
                     }
                 }
@@ -176,7 +186,7 @@ impl super::Emitter<'_> {
         };
         // Static var/const names are interned before any body runs (the
         // reference pools them ahead of the package URI).
-        for (_, _, b) in &split.static_vars {
+        for (_, _, b, _) in &split.static_vars {
             self.pool.string(&b.name);
         }
         for (_, n, _) in &split.static_nss {
@@ -249,7 +259,7 @@ impl super::Emitter<'_> {
         // sequence.
         let class_ns = self.class_ns_of(&c.attrs, pkg_uri, &c.name, ctx.private_ns);
         // itrait types first.
-        for (_, _, b) in &split.inst_vars {
+        for (_, _, b, _) in &split.inst_vars {
             if let Some(ty) = &b.ty
                 && !ty.is_star()
             {

@@ -11,6 +11,7 @@
 
 pub mod expr;
 pub mod member;
+pub mod meta;
 pub mod program;
 pub mod stmt;
 
@@ -19,5 +20,6 @@ pub use member::{
     ClassDef, FunctionDef, FunctionSig, InterfaceDef, InterfaceMember, Iterator, Param, Qualified,
     Selector, SelectorKind, VarBinding, VarDef,
 };
+pub use meta::{MetaData, MetaItem};
 pub use program::{Attrs, Import, Package, PackageItem, Program, TypeExpression};
 pub use stmt::{BinaryDef, Case, Catch, ForInBinding, ForInit, PragmaArg, PragmaItem, Stmt};

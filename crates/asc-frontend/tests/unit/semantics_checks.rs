@@ -146,8 +146,9 @@ fn accessor_type_mismatch_errors_at_both_types() {
 }
 
 #[test]
-fn const_reassignment_errors_at_target() {
+fn const_reassignment_errors_at_value() {
     // The `as3-i-const-assign-00` shape: `K = 2` where `K` is const.
+    // The reference caret sits at the assigned value, not the target.
     let resolution = resolve_one(
         r"
             package {
@@ -166,7 +167,22 @@ fn const_reassignment_errors_at_target() {
         errors[0].message,
         "Illegal assignment to a variable specified as constant."
     );
-    assert_eq!((errors[0].span.line, errors[0].span.column), (6, 25));
+    assert_eq!((errors[0].span.line, errors[0].span.column), (6, 29));
+}
+
+#[test]
+fn untyped_variable_warns_no_type_declaration() {
+    // `mu-lint-gym` shape: `var v = …` (no annotation) is a lint warning
+    // at the variable name; `var v:*` stays quiet.
+    let resolution = resolve_one(
+        "package {\npublic class T {\npublic function T() {\nvar v = 1;\nvar w:* = 2;\n}\n}\n}\n",
+    );
+    let all = messages(&resolution);
+    assert_eq!(
+        all,
+        vec![("variable 'v' has no type declaration.".to_string(), 4, 5)],
+        "{all:?}"
+    );
 }
 
 #[test]

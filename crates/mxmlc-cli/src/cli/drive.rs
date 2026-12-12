@@ -31,6 +31,10 @@ pub(crate) struct Driven {
     pub(crate) rsl_configured: bool,
     /// Bare `-runtime-shared-libraries` URLs (loader runtime list).
     pub(crate) runtime_urls: Vec<String>,
+    /// `-projector` set: derived output takes the `.exe` extension.
+    pub(crate) projector_exe: bool,
+    /// Staged root count (benchmark `Files:` composition).
+    pub(crate) root_count: usize,
 }
 
 /// Run the driver over the staged roots and the post-driver check.
@@ -38,13 +42,16 @@ pub(crate) struct Driven {
 /// `Error:` lines.
 pub(crate) fn run_driver(
     staged: Staged,
-    strict: bool,
-    target: &str,
+    request: &super::compile::CompileRequest<'_>,
     text: &str,
-    keep_generated: bool,
-    generated_dir: &std::path::Path,
+    stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
 ) -> Result<Driven, ExitCode> {
+    let target = request.target;
+    let strict = request.config.compiler.strict.value;
+    let defines = super::compile::config_defines(request.args);
+    let keep_generated = request.config.compiler.keep_generated_actionscript.value;
+    let generated_dir = super::compile::generated_dir(request);
     let Staged {
         extra,
         locales,
@@ -59,17 +66,24 @@ pub(crate) fn run_driver(
         rsl_links,
         rsl_configured,
         runtime_urls,
+        projector_exe,
+        swc_version_offenders,
+        compat_version,
     } = staged;
+
+    pre_driver_checks(target, text, &symbols, stderr)?;
 
     // `-keep-generated-actionscript` (resolved config + output-relative
     // generated dir): one config shared by the PreLink batch and the
     // per-adapter kept-write sites.
     let keep_config = PreLinkConfig {
         keep_generated,
-        generated_dir: Some(generated_dir.to_path_buf()),
+        generated_dir: Some(generated_dir.clone()),
         ..PreLinkConfig::default()
     };
-    let asc = AscAdapter::new();
+    let asc = AscAdapter::new()
+        .with_strict(strict)
+        .with_defines(defines.clone());
     let mxml =
         MxmlAdapter::with_source_path(source_path.clone()).with_keep_generated(keep_config.clone());
     let css = CssAdapter::new().with_keep_generated(keep_config.clone());
@@ -84,6 +98,12 @@ pub(crate) fn run_driver(
         None => DependencyPreLink::new(source_path),
     }
     .with_config(keep_config);
+    let root_count = roots
+        .iter()
+        .filter(|r| {
+            r.mime == flex_compiler_core::mime::AS || r.mime == flex_compiler_core::mime::MXML
+        })
+        .count();
 
     let driver_config = CompileConfig {
         conservative: false,
@@ -104,9 +124,21 @@ pub(crate) fn run_driver(
     );
     let link_input = match driver.compile(roots, &mut symbols, &mut pre_link) {
         Ok(input) => input,
-        Err(error) => return Err(map_driver_error(&error, target, text, pre_probe, stderr)),
+        Err(error) => {
+            return Err(map_driver_error(
+                &error, target, text, pre_probe, stdout, stderr,
+            ));
+        }
     };
-    check_post_diagnostics(pre_probe, &link_input, target, &symbols, stderr)?;
+    check_post_diagnostics(
+        pre_probe,
+        &link_input,
+        target,
+        &symbols,
+        &swc_version_offenders,
+        &compat_version,
+        stderr,
+    )?;
 
     Ok(Driven {
         link_input,
@@ -119,6 +151,8 @@ pub(crate) fn run_driver(
         rsl_links,
         rsl_configured,
         runtime_urls,
+        projector_exe,
+        root_count,
     })
 }
 
@@ -130,12 +164,18 @@ fn map_driver_error(
     target: &str,
     text: &str,
     pre_probe: Vec<String>,
+    stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
 ) -> ExitCode {
     // Pre-rendered reference-shaped diagnostics (CSS / `[Embed]` / ASC
     // syntax): the body is already exact, so it prints verbatim with the
     // reference exit rule (exit == `Error:` count mod 256).
     if let CompileError::ReportedDiagnostics { body, errors, .. } = error {
+        // `CompilerAPI.tooManyErrors` (errorCount > 100): info line on
+        // stdout after the diagnostics (mu-as-errburst).
+        if *errors > 100 {
+            let _ = writeln!(stdout, "Encountered too many errors!");
+        }
         let _ = write!(stderr, "{body}");
         return ExitCode::from(u8::try_from(errors % 256).unwrap_or(u8::MAX));
     }
@@ -218,6 +258,32 @@ fn map_driver_error(
     ExitCode::from(1)
 }
 
+/// Pre-driver rejections: root-level character data in MXML documents
+/// and `[Managed]` classes missing their injected definitions (p47).
+fn pre_driver_checks(
+    target: &str,
+    text: &str,
+    symbols: &SymbolTable,
+    stderr: &mut dyn std::fmt::Write,
+) -> Result<(), ExitCode> {
+    if target.to_ascii_lowercase().ends_with(".mxml") {
+        let errs = super::root_text::root_text_errors(target, text);
+        if !errs.is_empty() {
+            for err in &errs {
+                let _ = writeln!(stderr, "{err}");
+            }
+            return Err(ExitCode::from(u8::try_from(errs.len()).unwrap_or(u8::MAX)));
+        }
+    }
+    if let Some((body, count)) =
+        super::validate_stage::managed_definition_errors(target, text, symbols)
+    {
+        let _ = write!(stderr, "{body}");
+        return Err(ExitCode::from(count));
+    }
+    Ok(())
+}
+
 /// Post-driver diagnostics (reference exit == `Error:` line count):
 /// the pre-probe lines plus one error per unsatisfied unit dependency.
 fn check_post_diagnostics(
@@ -225,10 +291,42 @@ fn check_post_diagnostics(
     link_input: &LinkInput,
     target: &str,
     symbols: &SymbolTable,
+    offenders: &[(String, String)],
+    compat_version: &str,
     stderr: &mut dyn std::fmt::Write,
 ) -> Result<(), ExitCode> {
     let mut errors: Vec<String> = Vec::new();
     errors.extend(pre_probe);
+    // `Versions` dependency check: a depended-on definition whose SWC
+    // minimum-supported-version exceeds the compatibility version errors
+    // once per (dependency, SWC) pair.
+    if !offenders.is_empty() {
+        let display = super::asc_blocks::display_path(target);
+        let mut seen: std::collections::HashSet<String> = std::collections::HashSet::new();
+        for unit in &link_input.units {
+            for dep in &unit.dependencies {
+                let dotted = dep.replace(':', ".");
+                let colon = dep.replace('.', ":");
+                let loc = symbols
+                    .lookup(dep)
+                    .or_else(|| symbols.lookup(&dotted))
+                    .or_else(|| symbols.lookup(&colon));
+                let Some(loc) = loc else {
+                    continue;
+                };
+                let Some((_, min)) = offenders.iter().find(|(l, _)| l == loc) else {
+                    continue;
+                };
+                let shown_loc = super::asc_blocks::display_path(loc);
+                let message = format!(
+                    "{display}: Error: The dependency {dotted} from {shown_loc} has a minimum supported version of {min}, which is higher than the compatibility version, {compat_version}."
+                );
+                if seen.insert(message.clone()) {
+                    errors.push(message);
+                }
+            }
+        }
+    }
     for unit in &link_input.units {
         // Import-like deps of this unit, for bare base-class resolution
         // (`import flash.display.*` + `extends MovieClip`, the basicLoader

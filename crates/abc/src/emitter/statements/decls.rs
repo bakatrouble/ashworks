@@ -203,6 +203,10 @@ impl super::super::Emitter<'_> {
                 data2: ty,
                 vindex: 0,
                 vkind: 0,
+                // Activation traits carry no metadata in the
+                // reference (nested-function annotations never reach
+                // the metadata table).
+                metadata: None,
             });
             fr.op1(OP_GETSCOPEOBJECT, 1, 1);
             fr.op1(OP_NEWFUNCTION, mi, 1);

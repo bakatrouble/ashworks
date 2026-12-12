@@ -1,40 +1,26 @@
 //! Embed pass — `[Embed]` transcoding + asset-class synthesis.
 //!
-//! Java: `EmbedExtension` (parse1 + parse2 + generate) +
-//! `EmbedEvaluator` + `EmbedSkinClassEvaluator` + `EmbedClass.vm`
-//! (see `flex2/compiler/as3/EmbedExtension.java`,
-//! `EmbedEvaluator.java`, `EmbedClass.vm`).
+//! Java: `EmbedExtension` + `EmbedEvaluator` + `EmbedClass.vm`.
 //!
 //! Behavior ported:
-//! - parse1 collects class-level `[Embed]` skin-class refs (Java:
-//!   `EmbedSkinClassEvaluator`); member-level embeds are left for parse2.
-//! - parse2 resolves one asset per `[Embed]` var: the asset class is
-//!   named `<ReferenceClass>_<var>` (`_embed_css_`-prefixed vars become
-//!   `_class<var>`, since embedded CSS assets share one name no matter
-//!   the host class); a `#symbol` suffix splits `source`/`symbol`.
-//!   Only `Class`- and `String`-typed vars are supported
-//!   (`UnsupportedTypeForEmbed` otherwise); a var that already has an
-//!   initializer is left alone (Java only processes
-//!   `initializer == null`). `Class` vars get the asset class as their
-//!   initializer (`generateClassInitializer`), `String` vars a string
-//!   literal of it (`generateStringInitializer`). Deprecated
-//!   `flashType`/`flash-type` params are warnings.
+//! - parse1 collects class-level `[Embed]` skin-class refs.
+//! - parse2 resolves one asset per `[Embed]` var (`<Ref>_<var>`,
+//!   `_embed_css_` vars become `_class<var>`); `#symbol` splits
+//!   `source`/`symbol`. Only `Class`/`String` vars, no preset
+//!   initializer; `Class` vars get the asset class initializer.
 //! - One synthetic asset source per embed, shaped like `EmbedClass.vm`
 //!   (hand-rolled emitter per `spike-templates.md`; insertion-ordered
 //!   param maps, never `HashMap` iteration). Transcoder dispatch itself
 //!   (bytes → `DefineTag`) belongs to `flex-media`; the pass records the
 //!   resolved [`EmbedAsset`] with its [`DefineKind`] derived from the
 //!   source extension.
-//! - generate validates each asset: unknown source kinds are errors
-//!   (`UnableToTranscode`); a declared asset class whose base is known
-//!   and incompatible with the tag kind is a warning
-//!   (`IncompatibleAssetClass`, via [`check_compat`]).
+//! - generate validates each asset (`UnableToTranscode` on unknown
+//!   kinds, [`check_compat`] base warnings).
 //!
-//! Gaps: real transcoding (bytes, `DefineTag`s, `unit.assets`) lives in
-//! `flex-media`; the `isPublic` (`NonPublicAssetClass`) check needs real
-//! access flags, which the mini AST does not model.
+//! Gaps: real transcoding lives in `flex-media`; the `isPublic` check
+//! needs real access flags, which the mini AST does not model.
 
-use crate::ast::{Member, MethodDef, Program, VarDef};
+use crate::ast::{Member, MethodDef, Program};
 use crate::passes::{ClassInfo, Diag, Extension, Slot};
 use std::collections::HashMap;
 
@@ -57,8 +43,7 @@ pub enum DefineKind {
 }
 
 impl DefineKind {
-    /// Transcoder dispatch by file extension (the part of
-    /// `EmbedUtil.transcode` this pass models without touching bytes).
+    /// Dispatch by file extension (`EmbedUtil.transcode` subset).
     #[must_use]
     pub fn from_source(source: &str) -> Self {
         let ext = source.rsplit('.').next().unwrap_or("").to_lowercase();
@@ -67,10 +52,30 @@ impl DefineKind {
             "png" | "jpg" | "jpeg" | "gif" => DefineKind::Bits,
             "mp3" => DefineKind::Sound,
             "ttf" | "otf" | "dfont" => DefineKind::Font,
-            "txt" | "xml" => DefineKind::BinaryData,
+            "txt" | "xml" | "pbj" => DefineKind::BinaryData,
             "svg" => DefineKind::Shape,
             _ => DefineKind::Unknown,
         }
+    }
+
+    /// Dispatch by explicit `mimeType` (wins over extension, like
+    /// `EmbedUtil.transcode`); `None` falls back to [`Self::from_source`].
+    #[must_use]
+    pub fn from_mime(mime: &str) -> Option<Self> {
+        let kind = match mime.to_ascii_lowercase().as_str() {
+            "application/x-font-truetype"
+            | "application/x-font-opentype"
+            | "application/x-font-ttc"
+            | "application/x-dfont"
+            | "application/x-font" => Self::Font,
+            "image/jpeg" | "image/jpg" | "image/png" | "image/gif" => Self::Bits,
+            "audio/mpeg" => Self::Sound,
+            "image/svg" | "image/svg-xml" => Self::Shape,
+            "application/x-shockwave-flash" => Self::Sprite,
+            "text/xml" | "application/octet-stream" | "application/x-pbj" => Self::BinaryData,
+            _ => return None,
+        };
+        Some(kind)
     }
 
     /// Required superclass of the asset class, mirroring the
@@ -110,10 +115,8 @@ impl DefineKind {
     }
 }
 
-/// Pure compat check behind `EmbedExtension.generate`'s tag chain.
-/// `actual_base` is the asset class's declared superclass in colon form
-/// (`flash:display:Sprite`); `None` (unknown) passes — Java skips
-/// classes it cannot resolve too (`c == null`).
+/// Compat check behind `EmbedExtension.generate`'s tag chain;
+/// `actual_base` in colon form, `None` passes (Java skips unresolved).
 pub fn check_compat(kind: DefineKind, actual_base: Option<&str>) -> Result<(), String> {
     let Some(base) = actual_base else {
         return Ok(());
@@ -137,8 +140,7 @@ pub fn check_compat(kind: DefineKind, actual_base: Option<&str>) -> Result<(), S
     }
 }
 
-/// One resolved embed. Mirrors `EmbedData.class2params` + the
-/// `TranscodingResults` the parse2 walk feeds to `generateSources`.
+/// One resolved embed (`EmbedData.class2params` shape).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct EmbedAsset {
     /// Synthetic class name (`<Ref>_<var>`), qualified with the package.
@@ -155,7 +157,7 @@ pub struct EmbedAsset {
 pub struct EmbedExtension {
     /// Resolved assets in discovery order.
     pub assets: Vec<EmbedAsset>,
-    /// Generated asset sources (`embed_class -> code`), in order.
+    /// Generated asset sources, in order.
     pub generated: Vec<(String, String)>,
     /// `unit.expressions` deps (`NameFormatter.toColon` asset names).
     pub type_deps: Vec<String>,
@@ -195,6 +197,11 @@ impl Extension for EmbedExtension {
         }
         vec![]
     }
+    // Flat parse2 walk mirrors `EmbedExtension.parse2`: allow the
+    // line/complexity budgets here rather than splitting one branch
+    // per metadata shape across helpers.
+    #[allow(clippy::too_many_lines, reason = "flat parse2 walk, see above")]
+    #[allow(clippy::cognitive_complexity, reason = "flat parse2 walk, see above")]
     fn parse2(&mut self, program: &mut Program, _types: &HashMap<String, ClassInfo>) -> Vec<Diag> {
         let mut diags = vec![];
         for class in &mut program.classes {
@@ -227,7 +234,8 @@ impl Extension for EmbedExtension {
                 let mut source: Option<String> = None;
                 let mut symbol: Option<String> = None;
                 for (k, val) in &meta.args {
-                    if k == "source" {
+                    // `_resolvedSource` is `source` for nested embeds.
+                    if k == "source" || k == "_resolvedSource" {
                         let (s, sym) = emit::split_symbol(val);
                         source = Some(s);
                         symbol = sym;
@@ -249,12 +257,9 @@ impl Extension for EmbedExtension {
                     }
                 }
                 let Some(src) = source else {
-                    // No `source`: the reference still records the class
-                    // name and initializer, but `EmbedUtil.transcode`
-                    // returns no asset and no source-level error follows
-                    // (`skinClass`/`systemFont`/`fontFamily`-only embeds,
-                    // e.g. CSS `local()` font faces).
-                    if apply_source_less_initializer(v, &embed_map, &asset_short) {
+                    // No `source`: decoupled embeds (`skinClass` etc.)
+                    // still set the initializer, but stage no asset.
+                    if emit::apply_source_less_initializer(v, &embed_map, &asset_short) {
                         continue;
                     }
                     diags.push(Diag::error(format!(
@@ -263,7 +268,13 @@ impl Extension for EmbedExtension {
                     )));
                     continue;
                 };
-                let kind = DefineKind::from_source(&src);
+                let mime_arg = embed_map
+                    .iter()
+                    .find(|(k, _)| k == "mimeType")
+                    .map(|(_, v)| v.as_str());
+                let kind = mime_arg
+                    .and_then(DefineKind::from_mime)
+                    .unwrap_or_else(|| DefineKind::from_source(&src));
                 // Rebuild ordered map with the resolved source first.
                 let mut ordered = vec![("source".to_string(), src.clone())];
                 if let Some(sym) = &symbol {
@@ -271,8 +282,28 @@ impl Extension for EmbedExtension {
                 }
                 ordered.extend(embed_map);
                 let base = kind.generated_base();
-                let code = emit::emit_embed_class(&pkg, &asset_short, base, &ordered, &[]);
-                self.generated.push((qualified.clone(), code));
+                // `PBJTranscoder`: Shader + ByteArray subclass units.
+                let is_pbj = ordered
+                    .iter()
+                    .find(|(k, _)| k == "mimeType")
+                    .is_some_and(|(_, v)| v.eq_ignore_ascii_case("application/x-pbj"))
+                    || (ordered.iter().all(|(k, _)| k != "mimeType")
+                        && src
+                            .rsplit('.')
+                            .next()
+                            .is_some_and(|ext| ext.eq_ignore_ascii_case("pbj")));
+                if is_pbj {
+                    self.generated.extend(emit::pbj_generated_sources(
+                        &pkg,
+                        &qualified,
+                        &asset_short,
+                        base,
+                        &ordered,
+                    ));
+                } else {
+                    let code = emit::emit_embed_class(&pkg, &asset_short, base, &ordered, &[]);
+                    self.generated.push((qualified.clone(), code));
+                }
                 self.assets.push(EmbedAsset {
                     asset_class: qualified.clone(),
                     package: pkg.clone(),
@@ -301,10 +332,8 @@ impl Extension for EmbedExtension {
         program: &mut Program,
         _types: &HashMap<String, ClassInfo>,
     ) -> Vec<Diag> {
-        // `EmbedExtension.generate`: per-asset DefineTag/subclass check.
-        // The mini AST carries no `DefineTag`s, so unknown source kinds
-        // (untranscodable) are errors here; resolved assets record their
-        // synthetic classes for downstream link checks.
+        // `EmbedExtension.generate`: unknown kinds error; synthetic
+        // classes recorded for downstream link checks.
         let mut diags = vec![];
         for asset in &self.assets {
             if asset.kind == DefineKind::Unknown {
@@ -332,8 +361,7 @@ impl Extension for EmbedExtension {
                 )));
             }
         }
-        // Materialize synthetic asset classes so later passes (and the
-        // linker inventory) see them.
+        // Materialize synthetic classes for later passes.
         for asset in &self.assets {
             let (short, pkg) = match asset.asset_class.rfind('.') {
                 Some(i) => (
@@ -369,29 +397,4 @@ impl Extension for EmbedExtension {
         }
         diags
     }
-}
-
-/// `[Embed]` member without a `source` (only `skinClass` / `systemFont` /
-/// `fontFamily`): the reference still sets the var initializer to the
-/// would-be asset class name (`generateClassInitializer`) but creates no
-/// asset and logs nothing, because `EmbedEvaluator.generateSources` only
-/// errors for params that carry a `source`. Returns `true` when the var was
-/// handled (the caller skips the error).
-fn apply_source_less_initializer(
-    var: &mut VarDef,
-    embed_map: &[(String, String)],
-    asset_short: &str,
-) -> bool {
-    let source_less = embed_map
-        .iter()
-        .any(|(k, _)| matches!(k.as_str(), "skinClass" | "systemFont" | "fontFamily"));
-    if !source_less {
-        return false;
-    }
-    if var.ty == "Class" {
-        var.initializer = Some(asset_short.to_string());
-    } else if var.ty == "String" {
-        var.initializer = Some(format!("\"{asset_short}\""));
-    }
-    true
 }

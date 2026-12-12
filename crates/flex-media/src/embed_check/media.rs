@@ -147,6 +147,11 @@ pub(crate) fn check_image(base_dir: &Path, source: &str, checker: &mut Checker<'
     let bytes = super::transcode::read_source_bytes(base_dir, source).unwrap_or_default();
     let decoded = image::load_from_memory(&bytes).is_ok();
     if !decoded {
+        // A truncated JPEG (no SOS segment) makes the JDK decoder print
+        // its premature-end lines to stderr before the failure block.
+        if jpeg_premature_end(&bytes) {
+            checker.prefix = Some(JPEG_TRUNCATED_TRACE.to_string());
+        }
         checker.fail(
             format!(
                 "exception during transcoding: Failed to grab pixels for image {}",
@@ -176,8 +181,7 @@ pub(crate) fn check_image(base_dir: &Path, source: &str, checker: &mut Checker<'
 }
 
 /// SVG: resolve, then require every `<image>` file reference to resolve
-/// (Batik throws a null-CSS-engine NPE otherwise, whose message is
-/// JDK-version dependent and therefore out of scope).
+/// (Batik throws a null-CSS-engine NPE otherwise).
 pub(crate) fn check_svg(base_dir: &Path, source: &str, checker: &mut Checker<'_>) {
     let Some(_resolved) = resolve_source(base_dir, source) else {
         let col = checker.col;
@@ -192,16 +196,64 @@ pub(crate) fn check_svg(base_dir: &Path, source: &str, checker: &mut Checker<'_>
     let bytes = super::transcode::read_source_bytes(base_dir, source).unwrap_or_default();
     let text = String::from_utf8_lossy(&bytes);
     if svg_has_missing_image(&text, base_dir) {
-        // Java 8 renders the helpful-NPE detail as empty (see the
-        // known-divergences entry for the JDK-14+ text).
+        // Batik dies with a helpful-NPE inside `getCSSEngine()` when an
+        // `<image>` href cannot be loaded (`imgDocument` null); the
+        // transcoder wraps that JVM message verbatim.
         let col = checker.col;
         checker.fail(
-            "exception during transcoding: ".to_string(),
+            "exception during transcoding: Cannot invoke \
+             \"org.apache.flex.forks.batik.dom.svg.SVGOMDocument.getCSSEngine()\" \
+             because \"imgDocument\" is null"
+                .to_string(),
             false,
             Some(col),
         );
         checker.unable(source);
     }
+}
+
+/// JDK decoder stderr for a JPEG with no SOS segment, verbatim.
+const JPEG_TRUNCATED_TRACE: &str = "\
+Corrupt JPEG data: premature end of data segment
+sun.awt.image.ImageFormatException: Invalid JPEG file structure: missing SOS marker
+\tat java.desktop/sun.awt.image.JPEGImageDecoder.readImage(Native Method)
+\tat java.desktop/sun.awt.image.JPEGImageDecoder.produceImage(JPEGImageDecoder.java:136)
+\tat java.desktop/sun.awt.image.InputStreamImageSource.doFetch(InputStreamImageSource.java:247)
+\tat java.desktop/sun.awt.image.ImageFetcher.fetchloop(ImageFetcher.java:206)
+\tat java.desktop/sun.awt.image.ImageFetcher.run(ImageFetcher.java:170)";
+
+/// True when `bytes` are JPEG data whose marker walk ends (or runs off
+/// the buffer) before any SOS segment — the JDK's "premature end of data
+/// segment" / "missing SOS marker" condition.
+fn jpeg_premature_end(bytes: &[u8]) -> bool {
+    if bytes.len() < 4 || bytes[0] != 0xFF || bytes[1] != 0xD8 {
+        return false;
+    }
+    let mut pos = 2;
+    while pos + 1 < bytes.len() {
+        if bytes[pos] != 0xFF {
+            return false;
+        }
+        let marker = bytes[pos + 1];
+        match marker {
+            0xDA => return false, // SOS present
+            0xD9 => return true,  // EOI before SOS
+            0x01 | 0xD0..=0xD8 => {
+                pos += 2; // standalone markers carry no length
+            }
+            _ => {
+                if pos + 3 >= bytes.len() {
+                    return true;
+                }
+                let len = usize::from(u16::from_be_bytes([bytes[pos + 2], bytes[pos + 3]]));
+                if len < 2 || pos + 2 + len > bytes.len() {
+                    return true;
+                }
+                pos += 2 + len;
+            }
+        }
+    }
+    true
 }
 
 /// True when an `<image>` element references a file that does not resolve.

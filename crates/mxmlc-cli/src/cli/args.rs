@@ -2,8 +2,6 @@ use std::path::PathBuf;
 
 use clap::Parser;
 
-use flex_config::CliOverrides;
-
 /// Long flags the Java launcher spells with one dash (`-output`, `-dump-config`,
 /// …). Clap wants two dashes, so single-dash spellings are rewritten before
 /// parsing; unknown `-x` spellings still fail as clap errors (exit 2).
@@ -350,26 +348,6 @@ pub(crate) struct Args {
 }
 
 impl Args {
-    pub(crate) fn cli_overrides(&self) -> CliOverrides {
-        CliOverrides {
-            target_player: self.target_player.clone(),
-            swf_version: self.swf_version.clone(),
-            output: self.output.clone(),
-            debug: self.debug,
-            advanced_telemetry: self.swc.dotted.compiler_advanced_telemetry,
-            optimize: self.optimize,
-            strict: self.strict,
-            accessible: self.accessible,
-            keep_generated_actionscript: self
-                .swc
-                .keep_generated_actionscript
-                .or(self.swc.dotted.keep_alias)
-                .or(self.swc.dotted.compiler_keep_generated_actionscript),
-            locale: split_multi(&self.locale),
-            library_path: None,
-        }
-    }
-
     /// Whether any raw `-load-config+=` append was seen (set post-parse).
     pub(crate) fn load_config_append(&self) -> bool {
         self.load_config_append
