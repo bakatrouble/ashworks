@@ -228,6 +228,27 @@ fn record_bindable_dependency(
     }
 }
 
+/// Record the `[Managed]` machinery's link dependencies: generated
+/// wrappers reference `mx.data.utils.Managed`, `mx.utils.UIDUtil`,
+/// `mx.events.PropertyChangeEvent`, and the class implements
+/// `mx.data.IManaged` (mirrors `record_bindable_dependency`).
+fn record_managed_dependency(
+    unit: &mut CompilationUnit,
+    managed: &flex_as3::managed::ManagedExtension,
+) {
+    if managed.plan.is_empty() {
+        return;
+    }
+    for dep in [
+        "mx.data.IManaged",
+        "mx.data.utils.Managed",
+        "mx.events.PropertyChangeEvent",
+        "mx.utils.UIDUtil",
+    ] {
+        unit.add_dependency(dep.into());
+    }
+}
+
 /// Drop synthetic `[Embed]` asset classes from the patched tree before
 /// ABC emission: the rewrite merges them so later passes can see them,
 /// but Java compiles each generated asset source as its own unit (the
@@ -353,6 +374,7 @@ pub(super) fn finish_generate_with(
     unit.referenced_names = abc::emitter::refs::referenced_names(program);
     unit.class_census = abc::emitter::class_census(program);
     record_bindable_dependency(unit, &state.bindable);
+    record_managed_dependency(unit, &state.managed);
     let placeholders: std::collections::HashSet<String> =
         unit.placeholders.iter().cloned().collect();
     let external_classes = unit.external_classes.clone();

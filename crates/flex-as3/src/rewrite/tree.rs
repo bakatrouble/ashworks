@@ -52,10 +52,11 @@ pub(crate) fn has_member(class: &A::ClassDef, key: &MemberKey) -> bool {
         .any(|m| member_key_of(m, &class.name).as_ref() == Some(key))
 }
 
-/// Rename a var binding (Bindable/Managed backing vars). The renamed
-/// binding is forced `private` and keeps `static`, mirroring the mini
-/// rewrite (`is_public = false`). Idempotent: when `from` is gone but
-/// `to` exists the rename already happened.
+/// Rename a var binding (Bindable/Managed backing vars). Visibility
+/// follows Java `makeAttrListPrivate` via [`hide_attrs`] (public →
+/// private; protected/internal survive) and `static` is kept.
+/// Idempotent: when `from` is gone but `to` exists the rename already
+/// happened.
 pub(crate) fn rename_binding(
     class: &mut A::ClassDef,
     from: &str,
@@ -81,11 +82,7 @@ pub(crate) fn rename_binding(
             }
         }
         if member_found {
-            var.attrs
-                .retain(|a| a != "public" && a != "protected" && a != "internal");
-            if !var.attrs.iter().any(|a| a == "private") {
-                var.attrs.push("private".to_string());
-            }
+            hide_attrs(&mut var.attrs);
             // The pass-consumed markers stay off the backing field
             // (the mini wraps retain neither `Bindable` nor `Managed`
             // there); the accessor surface carries the synthesized
@@ -105,51 +102,95 @@ pub(crate) fn rename_binding(
     Ok(())
 }
 
-/// Rename the user setter to its backing name (Java `hideFunction`:
-/// mangled name, non-public), keeping its body — the generated
-/// setter's assignment invokes it. Only the first setter with
-/// `from` renames: the generated replacement (inserted first)
-/// shares the name and must survive untouched.
+/// Java `makeAttrListPrivate`: `override` is removed (together
+/// with the visibility word sharing its attribute list node —
+/// renamed override accessors keep the default namespace in ABC),
+/// otherwise `public` becomes `private` in place; protected and
+/// internal survive untouched.
+pub(super) fn hide_attrs(attrs: &mut Vec<String>) {
+    if attrs.iter().any(|a| a == "override") {
+        attrs.retain(|a| {
+            a != "override"
+                && a != "public"
+                && a != "protected"
+                && a != "internal"
+                && a != "private"
+        });
+    } else {
+        for attr in attrs.iter_mut() {
+            if attr == "public" {
+                *attr = "private".to_string();
+            }
+        }
+    }
+}
+
+/// Rename a user getter/setter to its backing name (Java
+/// `hideFunction`: mangled name via [`hide_attrs`]), keeping its
+/// body — generated accessors invoke it through the backing name.
+/// Only the first matching function renames: the generated
+/// replacement (inserted first, sharing the name) must survive.
+pub(crate) fn rename_getter(
+    class: &mut A::ClassDef,
+    from: &str,
+    to: &str,
+) -> Result<(), RewriteError> {
+    rename_function(class, true, from, to)
+}
+
 pub(crate) fn rename_setter(
     class: &mut A::ClassDef,
+    from: &str,
+    to: &str,
+) -> Result<(), RewriteError> {
+    rename_function(class, false, from, to)
+}
+
+fn rename_function(
+    class: &mut A::ClassDef,
+    is_getter: bool,
     from: &str,
     to: &str,
 ) -> Result<(), RewriteError> {
     if from == to {
         return Ok(());
     }
-    let mut renamed = false;
-    for member in &mut class.members {
+    let matches_kind = |func: &A::FunctionDef| {
+        if is_getter {
+            func.is_getter
+        } else {
+            func.is_setter
+        }
+    };
+    // Already renamed when a same-kind function carries `to` and no
+    // earlier same-kind function still carries `from` ahead of it.
+    let mut seen_from = false;
+    for member in &class.members {
         let A::Stmt::Function(func) = member else {
             continue;
         };
-        if !(func.is_setter && func.name.as_deref() == Some(to)) {
+        if !matches_kind(func) {
             continue;
         }
-        // `to` already present as the only setter: already renamed.
-        renamed = true;
-        break;
-    }
-    if renamed {
-        return Ok(());
-    }
-    for member in &mut class.members {
-        let A::Stmt::Function(func) = member else {
-            continue;
-        };
-        if func.is_setter && func.name.as_deref() == Some(from) {
-            func.name = Some(to.to_string());
-            func.attrs.retain(|a| {
-                a != "public" && a != "protected" && a != "internal" && a != "override"
-            });
-            if !func.attrs.iter().any(|a| a == "private") {
-                func.attrs.push("private".to_string());
-            }
+        if func.name.as_deref() == Some(from) {
+            seen_from = true;
+        } else if func.name.as_deref() == Some(to) && !seen_from {
             return Ok(());
         }
     }
+    for member in &mut class.members {
+        let A::Stmt::Function(func) = member else {
+            continue;
+        };
+        if matches_kind(func) && func.name.as_deref() == Some(from) {
+            func.name = Some(to.to_string());
+            hide_attrs(&mut func.attrs);
+            return Ok(());
+        }
+    }
+    let kind = if is_getter { "getter" } else { "setter" };
     Err(RewriteError(format!(
-        "setter {from} not found for rename to {to}"
+        "{kind} {from} not found for rename to {to}"
     )))
 }
 
@@ -179,14 +220,6 @@ pub(crate) fn strip_bindable(class: &mut A::ClassDef, kind: &MemberKey, name: &s
             _ => {}
         }
     }
-}
-
-/// Drop a user setter (getter/setter pairs are re-emitted wrapped).
-pub(crate) fn drop_setter(class: &mut A::ClassDef, name: &str) {
-    class.members.retain(|m| match m {
-        A::Stmt::Function(func) => !(func.is_setter && func.name.as_deref() == Some(name)),
-        _ => true,
-    });
 }
 
 /// Set a var binding initializer from mini text (`App_icon`,

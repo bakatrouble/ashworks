@@ -101,7 +101,7 @@ fn fixture_skin_part_accessor_synthesis() {
             _ => None,
         })
         .expect("backing var");
-    assert!(backing.is_static && !backing.is_public, "{before}");
+    assert!(backing.is_static && !backing.is_public(), "{before}");
     assert_eq!(
         backing.initializer.as_deref(),
         Some("{labelDisplay: true, iconDisplay: false}")
