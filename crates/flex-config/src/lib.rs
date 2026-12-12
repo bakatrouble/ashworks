@@ -23,10 +23,12 @@
 //! where each value came from, mirroring how Java reports the source
 //! location of conflicting values (`ConfigurationBuffer`).
 
+mod cli_layer;
 mod error;
 mod file;
 pub mod strict;
 
+pub use cli_layer::CliOverrides;
 pub use error::ConfigError;
 
 use std::fmt::Write;
@@ -72,6 +74,14 @@ pub struct CompilerSection {
     pub omit_trace_statements: Tracked<bool>,
     pub debug: Tracked<bool>,
     pub show_actionscript_warnings: Tracked<bool>,
+    /// `compiler.show-binding-warnings` (default true; `BindableExtension`
+    /// warnings in `as3-v-metadata-00` / `as3-w-doccomments-00`).
+    pub show_binding_warnings: Tracked<bool>,
+    /// `compiler.show-deprecation-warnings` (field default false).
+    pub show_deprecation_warnings: Tracked<bool>,
+    /// `-warnings` master switch (`ToolsConfiguration.getWarnings`), the
+    /// `ConsoleLogger` warning level: false hides every warning block.
+    pub warnings: Tracked<bool>,
     pub keep_generated_actionscript: Tracked<bool>,
     pub locale: Tracked<Vec<String>>,
     pub library_path: Tracked<Vec<String>>,
@@ -86,22 +96,6 @@ pub struct FlexConfig {
     /// "derive from target name" like `Mxmlc.getOutputFile`.
     pub output: Option<Tracked<String>>,
     pub compiler: CompilerSection,
-}
-
-/// CLI overrides for the covered subset. `None` = flag absent = keep lower
-/// layer, mirroring the CLI-on-top re-parse in `Mxmlc.processConfiguration`.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct CliOverrides {
-    pub target_player: Option<String>,
-    pub swf_version: Option<String>,
-    pub output: Option<String>,
-    pub debug: Option<bool>,
-    pub optimize: Option<bool>,
-    pub strict: Option<bool>,
-    pub accessible: Option<bool>,
-    pub locale: Option<Vec<String>>,
-    pub library_path: Option<Vec<String>>,
-    pub keep_generated_actionscript: Option<bool>,
 }
 
 /// Token context: `-flexlib` (defaults to `application.home/frameworks` or
@@ -133,6 +127,18 @@ fn tracked<T>(value: T) -> Tracked<T> {
     Tracked::new(value, Source::Defaults)
 }
 
+/// One `compiler.*` bool element from a config file (missing = keep).
+fn apply_file_bool(
+    slot: &mut Tracked<bool>,
+    value: Option<&str>,
+    name: &str,
+) -> Result<(), ConfigError> {
+    if let Some(v) = value {
+        *slot = Tracked::new(file::parse_bool(name, v)?, Source::File);
+    }
+    Ok(())
+}
+
 impl FlexConfig {
     /// Baked-in defaults for the covered subset.
     ///
@@ -156,6 +162,11 @@ impl FlexConfig {
                 omit_trace_statements: tracked(true),
                 debug: tracked(false),
                 show_actionscript_warnings: tracked(true),
+                show_binding_warnings: tracked(true),
+                // `CompilerConfiguration.showDeprecationWarnings` field
+                // default is false.
+                show_deprecation_warnings: tracked(false),
+                warnings: tracked(true),
                 // Java's field default is true, but the shipped
                 // `flex-config.xml` pins it false (the effective
                 // reference behavior); hermetic default follows suit.
@@ -181,43 +192,45 @@ impl FlexConfig {
         }
         if let Some(compiler) = parsed.compiler {
             let c = &mut self.compiler;
-            if let Some(v) = compiler.accessible {
-                c.accessible =
-                    Tracked::new(file::parse_bool("compiler.accessible", &v)?, Source::File);
-            }
-            if let Some(v) = compiler.strict {
-                c.strict = Tracked::new(file::parse_bool("compiler.strict", &v)?, Source::File);
-            }
-            if let Some(v) = compiler.as3 {
-                c.as3 = Tracked::new(file::parse_bool("compiler.as3", &v)?, Source::File);
-            }
-            if let Some(v) = compiler.es {
-                c.es = Tracked::new(file::parse_bool("compiler.es", &v)?, Source::File);
-            }
-            if let Some(v) = compiler.optimize {
-                c.optimize = Tracked::new(file::parse_bool("compiler.optimize", &v)?, Source::File);
-            }
-            if let Some(v) = compiler.omit_trace_statements {
-                c.omit_trace_statements = Tracked::new(
-                    file::parse_bool("compiler.omit-trace-statements", &v)?,
-                    Source::File,
-                );
-            }
-            if let Some(v) = compiler.debug {
-                c.debug = Tracked::new(file::parse_bool("compiler.debug", &v)?, Source::File);
-            }
-            if let Some(v) = compiler.show_actionscript_warnings {
-                c.show_actionscript_warnings = Tracked::new(
-                    file::parse_bool("compiler.show-actionscript-warnings", &v)?,
-                    Source::File,
-                );
-            }
-            if let Some(v) = compiler.keep_generated_actionscript {
-                c.keep_generated_actionscript = Tracked::new(
-                    file::parse_bool("compiler.keep-generated-actionscript", &v)?,
-                    Source::File,
-                );
-            }
+            apply_file_bool(
+                &mut c.accessible,
+                compiler.accessible.as_deref(),
+                "compiler.accessible",
+            )?;
+            apply_file_bool(&mut c.strict, compiler.strict.as_deref(), "compiler.strict")?;
+            apply_file_bool(&mut c.as3, compiler.as3.as_deref(), "compiler.as3")?;
+            apply_file_bool(&mut c.es, compiler.es.as_deref(), "compiler.es")?;
+            apply_file_bool(
+                &mut c.optimize,
+                compiler.optimize.as_deref(),
+                "compiler.optimize",
+            )?;
+            apply_file_bool(
+                &mut c.omit_trace_statements,
+                compiler.omit_trace_statements.as_deref(),
+                "compiler.omit-trace-statements",
+            )?;
+            apply_file_bool(&mut c.debug, compiler.debug.as_deref(), "compiler.debug")?;
+            apply_file_bool(
+                &mut c.show_actionscript_warnings,
+                compiler.show_actionscript_warnings.as_deref(),
+                "compiler.show-actionscript-warnings",
+            )?;
+            apply_file_bool(
+                &mut c.show_binding_warnings,
+                compiler.show_binding_warnings.as_deref(),
+                "compiler.show-binding-warnings",
+            )?;
+            apply_file_bool(
+                &mut c.show_deprecation_warnings,
+                compiler.show_deprecation_warnings.as_deref(),
+                "compiler.show-deprecation-warnings",
+            )?;
+            apply_file_bool(
+                &mut c.keep_generated_actionscript,
+                compiler.keep_generated_actionscript.as_deref(),
+                "compiler.keep-generated-actionscript",
+            )?;
             if let Some(locale) = compiler.locale {
                 c.locale = Tracked::new(locale.file_elements(), Source::File);
             }
@@ -233,43 +246,6 @@ impl FlexConfig {
             }
         }
         Ok(())
-    }
-
-    /// Layer CLI flags on top (`CommandLineConfigurator` second pass).
-    /// Path lists from the CLI are used verbatim (Java resolves them
-    /// against the working directory; no token expansion on this pass).
-    pub fn apply_cli(&mut self, cli: &CliOverrides) {
-        if let Some(v) = &cli.target_player {
-            self.target_player = Tracked::new(v.clone(), Source::Cli);
-        }
-        if let Some(v) = &cli.swf_version {
-            self.swf_version = Tracked::new(v.clone(), Source::Cli);
-        }
-        if let Some(v) = &cli.output {
-            self.output = Some(Tracked::new(v.clone(), Source::Cli));
-        }
-        let c = &mut self.compiler;
-        if let Some(v) = cli.debug {
-            c.debug = Tracked::new(v, Source::Cli);
-        }
-        if let Some(v) = cli.optimize {
-            c.optimize = Tracked::new(v, Source::Cli);
-        }
-        if let Some(v) = cli.strict {
-            c.strict = Tracked::new(v, Source::Cli);
-        }
-        if let Some(v) = cli.accessible {
-            c.accessible = Tracked::new(v, Source::Cli);
-        }
-        if let Some(v) = cli.keep_generated_actionscript {
-            c.keep_generated_actionscript = Tracked::new(v, Source::Cli);
-        }
-        if let Some(v) = &cli.locale {
-            c.locale = Tracked::new(v.clone(), Source::Cli);
-        }
-        if let Some(v) = &cli.library_path {
-            c.library_path = Tracked::new(v.clone(), Source::Cli);
-        }
     }
 
     /// Full resolution: defaults < each `files` entry in order < `cli`.

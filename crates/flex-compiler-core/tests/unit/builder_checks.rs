@@ -277,6 +277,21 @@ fn declarations_id_binding_resolves() {
 }
 
 #[test]
+fn script_public_members_scope_bindings() {
+    // `mu-bind-bind-attr-at` shape: the Script body uses top-level
+    // `public var`/`public function` (copied into the generated class
+    // by the reference), so binding validation must run against that
+    // scope: `{title}` resolves, `{@a}` reports `a` undefined.
+    let (errors, body) = compile_mxml(
+        "<fx:Script><![CDATA[[Bindable]\npublic var title:String = \"hi\";\npublic function go():String { return title; }]]></fx:Script>\
+         <s:Label text='{title}'/><s:Label text='{@a}'/>",
+    );
+    assert_eq!(errors, 1, "{body}");
+    assert!(body.contains("Access of undefined property a."), "{body}");
+    assert!(!body.contains("undefined property title"), "{body}");
+}
+
+#[test]
 fn unresolved_root_suppresses_child_resolve_errors() {
     // Regression (gfx-tags-testscript blessed case): when the root
     // element itself cannot resolve, the reference reports only the

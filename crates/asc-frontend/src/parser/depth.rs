@@ -348,8 +348,8 @@ fn push_stmt<'a>(stack: &mut Stack<'a>, s: &'a Stmt, d: u32) {
         }
         Stmt::Empty
         | Stmt::Return(None)
-        | Stmt::Break(_)
-        | Stmt::Continue(_)
+        | Stmt::Break { .. }
+        | Stmt::Continue { .. }
         | Stmt::Import(_)
         | Stmt::Include(_)
         | Stmt::UseNamespace { .. }

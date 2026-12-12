@@ -18,7 +18,7 @@ fn builtins_and_locals_resolve() {
             function f(a:String):void {
                 var re:RegExp = /ab+c*/gi;
                 trace(typeof a);
-                var v = new Vector.<int>([x]);
+                var v:Vector.<int> = new Vector.<int>([x]);
             }
             f("hi");
         "#,
@@ -116,18 +116,6 @@ fn missing_import_and_base_error() {
     assert_eq!(errors.len(), 2, "errors: {errors:?}");
     assert!(errors.iter().any(|d| d.message.contains("no.such.Widget")));
     assert!(errors.iter().any(|d| d.message.contains("Missing")));
-}
-
-#[test]
-fn unknown_bare_name_warns_not_errors() {
-    // Sibling file off the source path: open world, warning only.
-    let resolution = resolve_one("var t:JSONTokenizer = new JSONTokenizer();");
-    assert!(resolution.errors().next().is_none());
-    let warnings: Vec<_> = resolution.warnings().collect();
-    assert!(
-        warnings.iter().any(|d| d.message.contains("JSONTokenizer")),
-        "warnings: {warnings:?}"
-    );
 }
 
 #[test]

@@ -2,7 +2,7 @@
 
 use super::core::{Receiver, Resolver, Use, UseKind, is_external_head};
 use super::symbols::{BindingKind, Diagnostic, ItemInfo, ScopeId, ScopeKind, Severity};
-use super::util::classes_and_interfaces;
+use super::util::{after_dot, classes_and_interfaces};
 use crate::ast::{
     Expr, ExprKind, Qualified, Selector, SelectorKind, Stmt, TypeExpression, XmlPart,
 };
@@ -136,7 +136,9 @@ impl Resolver {
                     self.collect_expr(file, scope, base);
                 }
                 let method = match &selector.kind {
-                    SelectorKind::Name(name) => Some((name.clone(), selector.span)),
+                    // The selector span starts at the `.`; the reference
+                    // method-call errors point at the method name.
+                    SelectorKind::Name(name) => Some((name.clone(), after_dot(selector.span))),
                     SelectorKind::Qualified(q) if q.computed.is_none() => {
                         q.name.clone().map(|name| (name, selector.span))
                     }
@@ -253,9 +255,9 @@ impl Resolver {
         // failing. Bind it in the file scope so later loads resolve; the
         // store itself is silent.
         if let ExprKind::Ident(name) = &target.kind {
-            // Assigning to a `const` binding is a strict error even though
-            // the store still narrows like any other assignment.
-            self.check_const_assign(file, scope, name, target.span);
+            // Assigning to a `const` binding is a strict error (the store
+            // still narrows). The reference points at the assigned value.
+            self.check_const_assign(file, scope, name, value.span);
             let global = self.file_scope_of(scope);
             if !self.resolve_name(scope, name) {
                 self.bind(global, name, BindingKind::Var, target.span);

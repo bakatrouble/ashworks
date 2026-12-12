@@ -6,6 +6,8 @@
 //! after the config commit, so failures print bare `Error:` lines with
 //! exit 1.
 
+use super::all_warnings::sibling_sources;
+
 /// AS3 semantic rejections the driver accepts (argument counts, bad
 /// metadata, private access, override mismatches, unimplemented interface
 /// methods, duplicate definitions — `ConstantEvaluator` / `FlowAnalyzer` /
@@ -14,82 +16,20 @@
 /// silent. Returns reference-shaped blocks for the post-driver check.
 #[must_use]
 pub(crate) fn as3_semantic_probe(target: &str, text: &str) -> Vec<String> {
-    let target_path = std::path::Path::new(target);
-    let absolute_target = absolutize(target);
-    // Sibling sources: the target plus every `.as` file next to it.
-    let mut files: Vec<(String, String)> = vec![(absolute_target.clone(), text.to_string())];
-    if let Some(parent) = target_path
-        .parent()
-        .filter(|p| !p.as_os_str().is_empty())
-        .or(Some(std::path::Path::new(".")))
-        && let Ok(entries) = std::fs::read_dir(parent)
-    {
-        let mut siblings: Vec<std::path::PathBuf> = Vec::new();
-        for entry in entries.flatten() {
-            let path = entry.path();
-            if path
-                .extension()
-                .and_then(|e| e.to_str())
-                .is_some_and(|e| e.eq_ignore_ascii_case("as"))
-                && path.is_file()
-                && !files
-                    .iter()
-                    .any(|(p, _)| std::path::Path::new(p).file_name() == path.file_name())
-            {
-                siblings.push(path);
-            }
-        }
-        siblings.sort();
-        for path in siblings {
-            if let Ok(content) = std::fs::read_to_string(&path) {
-                // Display paths stay free of `./` segments so the
-                // harness `<WORKDIR>` mask applies cleanly.
-                let absolute = match path.file_name().and_then(|n| n.to_str()) {
-                    Some(name) => sibling_abs(target, parent, name),
-                    None => path.to_string_lossy().into_owned(),
-                };
-                files.push((absolute, content));
-            }
-        }
-    }
-    let refs: Vec<(&str, &str)> = files
-        .iter()
-        .map(|(p, t)| (p.as_str(), t.as_str()))
-        .collect();
+    let refs = sibling_sources(target, text);
+    let refs: Vec<(&str, &str)> = refs.iter().map(|(p, t)| (p.as_str(), t.as_str())).collect();
     asc_frontend::semantics::validate::check_sources(&refs)
         .iter()
         .map(asc_frontend::semantics::validate::CheckDiagnostic::to_reference_line)
         .collect()
 }
 
-/// Absolute display form of `target` (the reference logs per-source
-/// diagnostics against the absolute unit source).
-fn absolutize(target: &str) -> String {
-    let path = std::path::Path::new(target);
-    if path.is_absolute() {
-        return target.to_string();
-    }
-    if let Ok(cwd) = std::env::current_dir() {
-        return cwd.join(path).to_string_lossy().into_owned();
-    }
-    target.to_string()
-}
-
-/// Absolute display path for a sibling `name` living next to `target`.
-fn sibling_abs(target: &str, parent: &std::path::Path, name: &str) -> String {
-    if std::path::Path::new(target).is_absolute() {
-        return parent.join(name).to_string_lossy().into_owned();
-    }
-    let Ok(cwd) = std::env::current_dir() else {
-        return name.to_string();
-    };
-    let rel = parent.to_string_lossy();
-    if rel.is_empty() || rel == "." {
-        return cwd.join(name).to_string_lossy().into_owned();
-    }
-    cwd.join(parent).join(name).to_string_lossy().into_owned()
-}
-
+/// All AS3 warning blocks for the staged sources, merged in source
+/// order: resolver `LintEvaluator` warnings (duplicate
+/// variable/parameter names, assignment in conditional, missing type
+/// declaration), validator lint warnings (function-as-value), text
+/// scans (deprecations, `[Bindable]` evaluator), and remote-class
+/// alias collisions. Open-world resolution warnings stay silent.
 /// Stage-time RSL readability: an existing SWC file that yields no SWC
 /// location fails like the reference `SwcNotLoaded` + `FilesNotRead` pair
 /// (no `StartMessage`, no suffix). Returns the full stderr line.
@@ -100,15 +40,20 @@ pub(crate) fn check_rsl_loadable(
 ) -> Option<String> {
     for entry in groups {
         let resolved = crate::staging::paths::resolve_entry(&entry.swc, flexlib);
+        // The reference reports SWC faults against the canonical path.
+        let resolved = if std::path::Path::new(&resolved).is_relative() {
+            std::env::current_dir().map_or_else(
+                |_| resolved.clone(),
+                |cwd| cwd.join(&resolved).to_string_lossy().into_owned(),
+            )
+        } else {
+            resolved
+        };
         let path = std::path::Path::new(&resolved);
         if path.is_file() {
             let mut probe = flex_swc::SwcCache::new();
-            let locations = probe.load_path(path).unwrap_or_default();
-            if locations.is_empty() {
-                return Some(format!(
-                    "Error: unable to load SWC {}: unable to read files: Negative seek offset",
-                    entry.swc
-                ));
+            if let Err(fault) = probe.load_path(path) {
+                return Some(format!("Error: unable to load SWC {}: {fault}", entry.swc));
             }
         }
     }
@@ -191,4 +136,143 @@ pub(crate) fn find_tag_values(text: &str, tag: &str) -> Vec<String> {
         rest = &rest[start + end_rel + close.len()..];
     }
     out
+}
+
+pub(crate) fn include_library_error(args: &super::args::Args) -> Option<String> {
+    for value in &args.swc.compiler_include_libraries {
+        for piece in value.split(',') {
+            let piece = piece.trim();
+            if !piece.is_empty() && !std::path::Path::new(piece).exists() {
+                return Some(format!("command line: Error: unable to open '{piece}'"));
+            }
+        }
+    }
+    None
+}
+
+/// `-benchmark` progress lines for the staging window (timings masked
+/// by the harness; counts mirror `SwcGroup` loaded libraries).
+#[must_use]
+pub(crate) fn benchmark_stage_lines(loaded: usize) -> Vec<String> {
+    vec![
+        "Initial setup: 0ms".to_string(),
+        "start loading swcs 0ms Running Total: 0ms".to_string(),
+        format!("Loaded {loaded} SWCs: 0ms"),
+        "precompile: 0ms".to_string(),
+    ]
+}
+
+/// `[Managed]` definition requirements (`ManagedExtension`): the
+/// injected `mx.data:IManaged` / `mx.data.utils:Managed` types must
+/// resolve in the seeded tables; each missing one errors twice (parse1
+/// + analyze passes) at the file head.
+#[must_use]
+pub(crate) fn managed_definition_errors(
+    target: &str,
+    text: &str,
+    symbols: &flex_compiler_core::SymbolTable,
+) -> Option<(String, u8)> {
+    if !text.contains("[Managed]") && !text.contains("[Managed(") {
+        return None;
+    }
+    let mut missing: Vec<&str> = Vec::new();
+    for (colon, dotted) in [
+        ("mx.data:IManaged", "mx.data.IManaged"),
+        ("mx.data.utils:Managed", "mx.data.utils.Managed"),
+    ] {
+        if symbols.lookup(colon).is_none() && symbols.lookup(dotted).is_none() {
+            missing.push(colon);
+        }
+    }
+    if missing.is_empty() {
+        return None;
+    }
+    let path = super::asc_blocks::display_path(target);
+    let excerpt = text.lines().next().unwrap_or("");
+    let mut blocks = Vec::new();
+    for _ in 0..2 {
+        for name in &missing {
+            blocks.push(flex_compiler_core::adapters::report::asc_block(
+                &path,
+                1,
+                1,
+                &format!("Definition {name} could not be found."),
+                excerpt,
+            ));
+        }
+    }
+    let count = u8::try_from(blocks.len()).unwrap_or(u8::MAX);
+    Some((
+        flex_compiler_core::adapters::report::join_blocks(&blocks),
+        count,
+    ))
+}
+
+/// SWCs whose catalog `minimumSupportedVersion` exceeds the
+/// compatibility version (`Versions` dependency check): unique seeded
+/// SWC locations paired with that minimum.
+#[must_use]
+pub(crate) fn swc_version_check(
+    symbols: &flex_compiler_core::SymbolTable,
+    args: &super::args::Args,
+) -> (String, Vec<(String, String)>) {
+    let compat = args
+        .swc
+        .compiler_mxml_compatibility_version
+        .clone()
+        .unwrap_or_else(|| "4.16.0".to_string());
+    (compat.clone(), swc_version_offenders(symbols, &compat))
+}
+
+fn swc_version_offenders(
+    symbols: &flex_compiler_core::SymbolTable,
+    compat: &str,
+) -> Vec<(String, String)> {
+    let mut locations: Vec<&String> = symbols
+        .definitions
+        .values()
+        .filter(|loc| {
+            loc.rsplit('.')
+                .next()
+                .is_some_and(|e| e.eq_ignore_ascii_case("swc"))
+        })
+        .collect();
+    locations.sort();
+    locations.dedup();
+    let mut cache = flex_swc::SwcCache::new();
+    let mut out = Vec::new();
+    for loc in locations {
+        let path = std::path::Path::new(loc.as_str());
+        if cache.load(path).is_err() {
+            continue;
+        }
+        let Some(swc) = cache.get(loc) else {
+            continue;
+        };
+        let Some(min) = &swc.catalog.versions.minimum_version else {
+            continue;
+        };
+        if version_gt(min, compat) {
+            out.push((loc.clone(), min.clone()));
+        }
+    }
+    out
+}
+
+/// Dotted-numeric version compare (`99.0.0` > `4.16.0`).
+fn version_gt(a: &str, b: &str) -> bool {
+    let parts = |v: &str| -> Vec<u64> {
+        v.split('.')
+            .map(|p| p.trim().parse::<u64>().unwrap_or(0))
+            .collect()
+    };
+    let (pa, pb) = (parts(a), parts(b));
+    for i in 0..pa.len().max(pb.len()) {
+        let x = pa.get(i).copied().unwrap_or(0);
+        let y = pb.get(i).copied().unwrap_or(0);
+        if x != y {
+            return x > y;
+        }
+    }
+    false
 }

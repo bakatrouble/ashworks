@@ -51,6 +51,8 @@ pub(crate) struct ClassInfo {
     pub(crate) methods: Vec<MethodSigRecord>,
     pub(crate) fields: Vec<FieldRecord>,
     pub(crate) span: Span,
+    /// `final class` (a base class that is final is `Base class is final.`).
+    pub(crate) is_final: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -162,6 +164,7 @@ impl Tables {
                     base: c.base.as_ref().map(TypeExpression::qualified),
                     interfaces: c.interfaces.iter().map(TypeExpression::qualified).collect(),
                     span: c.span,
+                    is_final: c.attrs.iter().any(|a| a == "final"),
                     ..Default::default()
                 };
                 for m in &c.members {

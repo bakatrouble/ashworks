@@ -237,7 +237,10 @@ fn push_text(toks: &mut Vec<Tok>, text: String) {
     }
 }
 
-pub(crate) fn tokenize(source: &str) -> Result<(Vec<Tok>, Option<String>), ParseError> {
+/// `tokenize` output: tokens, language namespace, PI payloads.
+pub(crate) type TokenizeOut = (Vec<Tok>, Option<String>, Vec<String>);
+
+pub(crate) fn tokenize(source: &str) -> Result<TokenizeOut, ParseError> {
     if let Some(error) = super::checks::leading_xml_pi_error(source) {
         return Err(error);
     }
@@ -250,6 +253,7 @@ pub(crate) fn tokenize(source: &str) -> Result<(Vec<Tok>, Option<String>), Parse
     let mut language_namespace: Option<String> = None;
 
     let mut toks = Vec::new();
+    let mut pi_warnings: Vec<String> = Vec::new();
     let mut buf = Vec::new();
     loop {
         match reader.read_event_into(&mut buf) {
@@ -319,7 +323,12 @@ pub(crate) fn tokenize(source: &str) -> Result<(Vec<Tok>, Option<String>), Parse
                     e.xml_content(XmlVersion::Implicit1_0).into_owned(),
                 );
             }
-            Ok(Event::Comment(_) | Event::Decl(_) | Event::PI(_) | Event::DocType(_)) => {}
+            Ok(Event::PI(e)) => {
+                // `MxmlScanner.processingInstruction`: warn + ignore
+                // (the `<?xml …?>` declaration arrives as `Event::Decl`).
+                pi_warnings.push(e.content().trim_start().to_string());
+            }
+            Ok(Event::Comment(_) | Event::Decl(_) | Event::DocType(_)) => {}
             Ok(Event::GeneralRef(e)) => {
                 let raw = e.into_inner().into_owned();
                 let text = quick_xml::escape::unescape(&raw)
@@ -335,7 +344,7 @@ pub(crate) fn tokenize(source: &str) -> Result<(Vec<Tok>, Option<String>), Parse
         }
         buf.clear();
     }
-    Ok((toks, language_namespace))
+    Ok((toks, language_namespace, pi_warnings))
 }
 
 /// Normalize the quick-xml ill-formed-document messages the corpus hits

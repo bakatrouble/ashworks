@@ -55,6 +55,10 @@ pub(crate) struct CompilerXml {
     pub(crate) debug: Option<String>,
     #[serde(rename = "show-actionscript-warnings", default)]
     pub(crate) show_actionscript_warnings: Option<String>,
+    #[serde(rename = "show-binding-warnings", default)]
+    pub(crate) show_binding_warnings: Option<String>,
+    #[serde(rename = "show-deprecation-warnings", default)]
+    pub(crate) show_deprecation_warnings: Option<String>,
     #[serde(rename = "keep-generated-actionscript", default)]
     pub(crate) keep_generated_actionscript: Option<String>,
     #[serde(default)]

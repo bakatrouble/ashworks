@@ -1,0 +1,100 @@
+//! Inheritance-table checks (`resolveInheritance`): circular
+//! inheritance and final-base rejections across the staged siblings.
+
+use super::checks::FileChecks;
+use super::tables::{ClassInfo, simple_name};
+use super::{CheckDiagnostic, DiagKind};
+
+impl FileChecks<'_> {
+    /// `resolveInheritance` rejections across the staged siblings:
+    /// `The definition is in circular inheritance.` (file-level, one per
+    /// class in the cycle) and `Base class is final.` (at the base name).
+    pub(crate) fn check_inheritance(&self, info: &ClassInfo, out: &mut Vec<CheckDiagnostic>) {
+        self.check_circular(info, out);
+        let Some(base) = &info.base else {
+            return;
+        };
+        let Some(base_info) = self.tables.find_class(&info.package, base) else {
+            return;
+        };
+        if !base_info.is_final {
+            return;
+        }
+        let (line, col) = self.base_position(info, base);
+        let excerpt = self
+            .text
+            .lines()
+            .nth(line.saturating_sub(1) as usize)
+            .unwrap_or("")
+            .to_string();
+        out.push(CheckDiagnostic {
+            path: self.path.to_string(),
+            line,
+            col,
+            body: "Base class is final.".to_string(),
+            excerpt,
+            kind: DiagKind::Error,
+        });
+    }
+
+    /// One file-level error when `info`'s `extends` chain returns to it.
+    pub(crate) fn check_circular(&self, info: &ClassInfo, out: &mut Vec<CheckDiagnostic>) {
+        let mut seen: std::collections::HashSet<String> = std::collections::HashSet::new();
+        seen.insert(info.name.clone());
+        let mut current = info;
+        let mut circular = false;
+        while let Some(base) = &current.base {
+            let simple = simple_name(base).to_string();
+            if simple == info.name {
+                circular = true;
+                break;
+            }
+            if !seen.insert(simple.clone()) {
+                break;
+            }
+            let Some(next) = self.tables.find_class(&current.package, base) else {
+                break;
+            };
+            current = next;
+        }
+        if circular {
+            out.push(CheckDiagnostic {
+                path: self.path.to_string(),
+                line: 0,
+                col: 0,
+                body: "The definition is in circular inheritance.".to_string(),
+                excerpt: String::new(),
+                kind: DiagKind::FileError,
+            });
+        }
+    }
+
+    /// `(line, col)` of the `extends` base name on the class declaration.
+    pub(crate) fn base_position(&self, info: &ClassInfo, base: &str) -> (u32, u32) {
+        let simple = simple_name(base);
+        let start = usize::try_from(info.span.line).unwrap_or(1);
+        for (index, line) in self.text.lines().enumerate() {
+            let lineno = index + 1;
+            if lineno < start {
+                continue;
+            }
+            if lineno > start.saturating_add(8) {
+                break;
+            }
+            let Some(at) = line.find("extends") else {
+                continue;
+            };
+            let tail = &line[at + "extends".len()..];
+            let skipped = tail.len() - tail.trim_start().len();
+            if !tail.trim_start().starts_with(simple) {
+                continue;
+            }
+            let col = at + "extends".len() + skipped + 1;
+            return (
+                u32::try_from(lineno).unwrap_or(1),
+                u32::try_from(col).unwrap_or(1),
+            );
+        }
+        (info.span.line, 1)
+    }
+}

@@ -7,7 +7,7 @@ pub(crate) use class_file::check_class_filename;
 pub(crate) use include::expand_includes;
 
 use super::asc_lower::{as3_phase, finish_generate, lower_asc_program, run_as3_extensions};
-use super::{asc_dependency_qnames, dotted, fail, parse_asc};
+use super::{asc_dependency_qnames, dotted, fail, parse_asc_with};
 use crate::{CompilationUnit, CompileError, CompilerSlot, Source, Stage, SubCompiler};
 
 /// `As3Compiler` + the eight extension passes (slot [`CompilerSlot::Asc`]).
@@ -19,13 +19,16 @@ use crate::{CompilationUnit, CompileError, CompilerSlot, Source, Stage, SubCompi
 /// and emits real ABC bytes via [`crate::abc_emit`].
 #[derive(Debug)]
 pub struct AscAdapter {
-    /// Reserved for `-strict` wiring (import/expression checks live
-    /// driver-side in [`crate::Driver`]).
+    /// `compiler.strict` (`-strict`, default true): undefined calls become
+    /// `Call to a possibly undefined method …` errors.
     pub strict: bool,
     /// Mirror of `compiler.omit-trace-statements` (reference default on).
     pub omit_trace_statements: bool,
     /// Mirror of `compiler.debug` (reference mxmlc default off).
     pub debug: bool,
+    /// `-define=CONFIG::name,value` pairs: `CONFIG::name { … }` blocks
+    /// splice only when truthy, undefined names error at parse.
+    pub defines: Vec<(String, String)>,
     /// Player/framework ABC member tables (lazily parsed per defining
     /// SWC, cached per compile): inherited player members (`message`,
     /// `dispatchEvent`) resolve instead of erroring, while genuinely
@@ -39,6 +42,7 @@ impl Default for AscAdapter {
             strict: false,
             omit_trace_statements: true,
             debug: false,
+            defines: Vec::new(),
             abc: crate::resolve::AbcCache::new(),
         }
     }
@@ -48,6 +52,20 @@ impl AscAdapter {
     #[must_use]
     pub fn new() -> Self {
         AscAdapter::default()
+    }
+
+    /// Set `-strict` (undefined-call errors) for the resolver pass.
+    #[must_use]
+    pub fn with_strict(mut self, strict: bool) -> Self {
+        self.strict = strict;
+        self
+    }
+
+    /// Set `CONFIG::name` define values for the parse passes.
+    #[must_use]
+    pub fn with_defines(mut self, defines: Vec<(String, String)>) -> Self {
+        self.defines = defines;
+        self
     }
 }
 
@@ -65,7 +83,7 @@ impl SubCompiler for AscAdapter {
     }
 
     fn preprocess(&self, source: &Source) -> Result<(), CompileError> {
-        parse_asc(source, Stage::Preprocess).map(|_| ())
+        parse_asc_with(source, Stage::Preprocess, &self.defines).map(|_| ())
     }
 
     fn parse1(
@@ -74,7 +92,7 @@ impl SubCompiler for AscAdapter {
         unit: &mut CompilationUnit,
         symbols: &mut crate::SymbolTable,
     ) -> Result<(), CompileError> {
-        let program = parse_asc(source, Stage::Parse1)?;
+        let program = parse_asc_with(source, Stage::Parse1, &self.defines)?;
         check_class_filename(source, &program)?;
         // QNames + per-use dependencies straight from the real tree (mirrors
         // `resolveInheritance` input: `findInheritance` over parse1 output).
@@ -118,7 +136,7 @@ impl SubCompiler for AscAdapter {
         // `parse2` in Java re-enters the ASC parser for the second half;
         // the spike re-parses to validate (trees are released between
         // phases in `batch2`, same as Java's early tree release).
-        parse_asc(source, Stage::Parse2).map(|_| {
+        parse_asc_with(source, Stage::Parse2, &self.defines).map(|_| {
             unit.context.set("asc.parse2", "ok");
         })
     }
@@ -138,7 +156,7 @@ impl SubCompiler for AscAdapter {
         };
         // `[Embed]` transcoding validation first (`EmbedEvaluator` runs in
         // parse2, ahead of analysis): reference-fidelity errors abort here.
-        let program = parse_asc(source, stage)?;
+        let program = parse_asc_with(source, stage, &self.defines)?;
         if pass == 1 {
             let text = source
                 .load_text()
@@ -154,6 +172,7 @@ impl SubCompiler for AscAdapter {
             unit.add_dependency(dep.qname);
         }
         let mut resolver = asc_frontend::semantics::Resolver::new();
+        resolver.set_strict(self.strict);
         resolver.add_source(&source.name, &program);
         // Per-use refresh with the full table (SWC seeds + every unit's
         // definitions via `resolveInheritance`): staged siblings resolve
@@ -197,7 +216,7 @@ impl SubCompiler for AscAdapter {
         // Generate sees the same include-expanded text as every other phase
         // (included declarations must reach ABC, not just resolution).
         let text = expand_includes(source, &raw);
-        let mut program = asc_frontend::parser::parse(&text)
+        let mut program = asc_frontend::parser::parse_with_defines(&text, &self.defines)
             .map_err(|err| fail(source, Stage::Generate, err.to_string()))?;
         // `omitTrace` (`!debug && omit-trace-statements`, both reference
         // defaults): bare `trace(...)` calls become empty statements
@@ -305,8 +324,8 @@ fn strip_trace_statements(program: &mut asc_frontend::ast::Program) {
             | Stmt::Empty
             | Stmt::Var(_)
             | Stmt::Return(_)
-            | Stmt::Break(_)
-            | Stmt::Continue(_)
+            | Stmt::Break { .. }
+            | Stmt::Continue { .. }
             | Stmt::Throw(_)
             | Stmt::Import(_)
             | Stmt::Include(_)

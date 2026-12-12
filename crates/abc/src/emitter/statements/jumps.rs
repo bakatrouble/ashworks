@@ -16,8 +16,8 @@ impl super::super::Emitter<'_> {
     pub(super) fn gen_jump_stmt(&mut self, fr: &mut Frame, stmt: &A::Stmt) -> Result<()> {
         match stmt {
             A::Stmt::Return(v) => self.gen_return(fr, v.as_ref()),
-            A::Stmt::Break(l) => Self::gen_break(fr, l.as_deref()),
-            A::Stmt::Continue(l) => Self::gen_continue(fr, l.as_deref()),
+            A::Stmt::Break { label, .. } => Self::gen_break(fr, label.as_deref()),
+            A::Stmt::Continue { label, .. } => Self::gen_continue(fr, label.as_deref()),
             A::Stmt::Throw(e) => self.gen_throw(fr, e),
             A::Stmt::Labeled { label, body } => self.gen_labeled(fr, label, body),
             A::Stmt::SuperCall(args) => self.gen_supercall(fr, args),

@@ -53,6 +53,7 @@ impl Resolver {
         catalog: Option<&dyn DefinitionCatalog>,
         classes: Option<&dyn ClassCatalog>,
     ) -> Resolution {
+        self.closed_world = catalog.is_some();
         let mut uses = std::mem::take(&mut self.uses);
         // Stable: collection already walks in source order; the sort only
         // guards against future out-of-order collectors.

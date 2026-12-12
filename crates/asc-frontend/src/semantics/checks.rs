@@ -60,6 +60,19 @@ impl Resolver {
         }
     }
 
+    /// `Warning: variable 'name' has no type declaration.` for a `var`
+    /// binding without a type annotation (`LintEvaluator` id 1009,
+    /// `kWarning_NoTypeDecl_specific`; `Parser.parseTypedIdentifier` sets
+    /// `no_anno` only when the colon is absent, so `var x:*` stays quiet).
+    pub(crate) fn warn_missing_type(&mut self, file: usize, span: Span, name: &str) {
+        self.diagnostics.push(Diagnostic {
+            path: self.files[file].clone(),
+            message: format!("variable '{name}' has no type declaration."),
+            span,
+            severity: Severity::Warning,
+        });
+    }
+
     /// Warn when `name` already binds a parameter in `scope`.
     /// Parameters bind once each, so any existing same-scope binding is a
     /// previous parameter (a previous `var` in the same function scope
@@ -281,14 +294,19 @@ impl Resolver {
                     )
                 }
             }
-            // A type name that resolves nowhere stays a warning: the
-            // open-world rule (an off-path sibling file may define it —
-            // `22_construct_interface_verifyerror.as` relies on this for
-            // `ITest`, which the reference only rejects at runtime with a
-            // `VerifyError`). The fabricated `undef-class` case proves the
-            // reference errors here for single-file compiles, but the
-            // resolver cannot tell those apart without driver-provided
-            // type tables, so the warning stands (driver scope).
+            // Type names go through the compiled type table: with a
+            // driver catalog (closed world) a name the resolver,
+            // catalog, and sibling tables all reject is the reference
+            // `kError_UnknownType` 1046, an error even with
+            // `-strict=false`. Without a catalog the open-world warning
+            // stands (an off-path sibling may define the type).
+            UseKind::Type if self.closed_world => (
+                format!(
+                    "Type was not found or was not a compile-time constant: {name}.{}",
+                    position_trailer(&use_.span),
+                ),
+                Severity::Error,
+            ),
             UseKind::Type => (format!("unresolved type `{name}`"), Severity::Warning),
             UseKind::Qualifier => (format!("unresolved qualifier `{name}`"), Severity::Warning),
             UseKind::UseDirective => (
@@ -316,16 +334,27 @@ impl Resolver {
                     )
                 }
             }
-            // `new X(…)`: like a bare call for genuinely unknown names
-            // (the `22_construct_interface_verifyerror.as` sample relies on
-            // the open-world warning for undefined `ITest`). Instantiating
-            // a name that resolves to a known interface is a strict error
-            // (`kError_InterfacesCannotBeInstantiated`: "Interfaces cannot
-            // be instantiated with the new operator.", id 1049), checked
-            // in `check_use` where the binding is visible.
+            // `new X(…)`: an unbound UpperCamel `new` target is the
+            // reference `kError_Strict_PlainUndefinedMethod` 1119 under
+            // `-strict` ("Call to a possibly undefined method X."), and
+            // stays silent off-strict (the open-world warning; the
+            // `22_construct_interface_verifyerror.as` sample relies on the
+            // non-strict silence for an undefined `ITest`). Instantiating
+            // a name that resolves to a known interface is handled in
+            // `check_use`, where the binding is visible.
             UseKind::NewCall => {
                 if starts_uppercase(name) && !self.scope_has_binding(use_.scope, name) {
-                    (format!("unresolved name `{name}`"), Severity::Warning)
+                    if self.strict {
+                        (
+                            format!(
+                                "Call to a possibly undefined method {name}.{}",
+                                position_trailer(&use_.span),
+                            ),
+                            Severity::Error,
+                        )
+                    } else {
+                        (format!("unresolved name `{name}`"), Severity::Warning)
+                    }
                 } else {
                     (
                         format!(

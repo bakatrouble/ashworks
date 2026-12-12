@@ -124,6 +124,14 @@ pub fn warn_col(path: &str, line: u32, col: u32, message: &str, excerpt: &str) -
     format!("{path}({line}): col: {col} Warning: {message}\n\n{excerpt}\n{caret}\n")
 }
 
+/// `{path}({line}): col: {col}: Warning: {msg}` + excerpt + caret
+/// (flex2 `localizedWarning2` shape for extension warnings).
+#[must_use]
+pub fn warn_col_colon(path: &str, line: u32, col: u32, message: &str, excerpt: &str) -> String {
+    let caret = caret_for(excerpt, col);
+    format!("{path}({line}): col: {col}: Warning: {message}\n\n{excerpt}\n{caret}\n")
+}
+
 /// Join blocks the way consecutive `printError` calls land on stderr.
 #[must_use]
 pub fn join_blocks(blocks: &[String]) -> String {
