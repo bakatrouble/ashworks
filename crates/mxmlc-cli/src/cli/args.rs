@@ -356,6 +356,7 @@ impl Args {
             swf_version: self.swf_version.clone(),
             output: self.output.clone(),
             debug: self.debug,
+            advanced_telemetry: self.swc.dotted.compiler_advanced_telemetry,
             optimize: self.optimize,
             strict: self.strict,
             accessible: self.accessible,

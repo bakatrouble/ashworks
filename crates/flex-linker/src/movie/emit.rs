@@ -6,7 +6,7 @@
 use super::{
     FLEX_MAJOR_VERSION, FLEX_MINOR_VERSION, FLEX_PRODUCT_EDITION, FLEX_PRODUCT_ID, FlexFrame,
     FlexMovieConfig, FlexMovieSpec, NO_PASSWORD, current_metadata_date, current_product_date,
-    metadata_xml,
+    debug_id, metadata_xml,
 };
 
 /// Owned per-frame buffers hoisted above the tag vec so borrows live
@@ -17,6 +17,7 @@ struct OwnedFrame {
     symbol_names: Vec<String>,
     abc_name: String,
     abc_data: Vec<u8>,
+    extra_abcs: Vec<(String, Vec<u8>)>,
     top: Option<String>,
 }
 
@@ -50,9 +51,11 @@ fn push_movie_prefix<'t>(
         tags.push(swf::Tag::Metadata(xml));
     }
     if config.debug {
-        tags.push(swf::Tag::EnableDebugger(swf::SwfStr::from_utf8_str(
+        // Java `TagEncoder`: `EnableDebugger2` + a random `DebugId` uuid.
+        tags.push(swf::Tag::EnableDebugger2(swf::SwfStr::from_utf8_str(
             NO_PASSWORD,
         )));
+        tags.push(swf::Tag::DebugId(debug_id()));
     }
     if let Some((recursion, timeout)) = config.script_limits {
         tags.push(swf::Tag::ScriptLimits {
@@ -117,6 +120,15 @@ fn push_frame_tags<'t>(tags: &mut Vec<swf::Tag<'t>>, frame: FlexFrame<'t>, own: 
             name: swf::SwfStr::from_utf8_str(&own.abc_name),
             data: own.abc_data.as_slice(),
         }));
+        // Debug compiles export every script unmerged, each under its
+        // own name, right after the frame's first `DoABC2`.
+        for (name, data) in &own.extra_abcs {
+            tags.push(swf::Tag::DoAbc2(swf::DoAbc2 {
+                flags,
+                name: swf::SwfStr::from_utf8_str(name),
+                data: data.as_slice(),
+            }));
+        }
     }
     if !frame.symbols.is_empty() || own.top.is_some() {
         let mut links: Vec<swf::SymbolClassLink<'_>> = frame
@@ -181,6 +193,7 @@ pub fn emit_movie(spec: FlexMovieSpec<'_>) -> Result<Vec<u8>, swf::error::Error>
             symbol_names: f.symbols.iter().map(|s| s.class_name.clone()).collect(),
             abc_name: std::mem::take(&mut f.abc_name),
             abc_data: std::mem::take(&mut f.abc_data),
+            extra_abcs: std::mem::take(&mut f.extra_abcs),
             top: if i == 0 {
                 top_level_class.clone()
             } else {

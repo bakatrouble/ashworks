@@ -160,6 +160,10 @@ pub struct FlexFrame<'a> {
     pub abc_name: String,
     /// Merged frame ABC payload (real merge is blocker 1; stubs for now).
     pub abc_data: Vec<u8>,
+    /// Additional unmerged `DoABC2` tags after the main one, in export
+    /// order (`(name, payload)`): debug compiles skip the PostLink merge
+    /// and export every script's ABC under its own name instead.
+    pub extra_abcs: Vec<(String, Vec<u8>)>,
     /// `DoABC2` lazy flag (blessed: always `LAZY_INITIALIZE`).
     pub abc_lazy: bool,
     /// `frame.symbolClass` bindings (character id → class).
@@ -185,6 +189,7 @@ impl FlexFrame<'_> {
             fonts: Vec::new(),
             abc_name: abc_name.to_string(),
             abc_data,
+            extra_abcs: Vec::new(),
             abc_lazy: true,
             symbols,
             control_tags: Vec::new(),
@@ -261,6 +266,28 @@ pub fn current_product_date() -> u64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |d| u64::try_from(d.as_millis()).unwrap_or(u64::MAX))
+}
+
+/// Fresh `DebugId` uuid for a debug SWF (Java `UUID.randomUUID()`; the
+/// value is volatile by definition — comparators mask it — so a
+/// time/pid-seeded splitmix stream is faithful enough).
+#[must_use]
+pub fn debug_id() -> [u8; 16] {
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| u64::try_from(d.as_nanos()).unwrap_or(u64::MAX));
+    let mut state = nanos ^ (u64::from(std::process::id()) << 32) ^ 0x9E37_79B9_7F4A_7C15;
+    let mut out = [0u8; 16];
+    for chunk in out.chunks_mut(8) {
+        // splitmix64 step
+        state = state.wrapping_add(0x9E37_79B9_7F4A_7C15);
+        let mut z = state;
+        z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+        z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+        z ^= z >> 31;
+        chunk.copy_from_slice(&z.to_le_bytes()[..chunk.len()]);
+    }
+    out
 }
 
 mod emit;

@@ -18,7 +18,9 @@ pub mod verify;
 
 pub use abc::{AbcFile, MAJOR_DEFAULT, MINOR_DEFAULT, SectionCounts};
 pub use constant_pool::{ConstantPool, MINOR_WITH_DECIMAL, Multiname};
-pub use emitter::{EmitError, EmitStats, Emitter, emit_program, emit_program_with};
+pub use emitter::{
+    EmitError, EmitStats, Emitter, emit_program, emit_program_with, emit_program_with_placeholders,
+};
 pub use merge::{
     DEFAULT_KEEP_METADATA, MergeError, MergeOptions, default_keep_metadata, merge_abcs,
 };

@@ -115,6 +115,7 @@ fn two_frame_layout_matches_preloader_order() {
                 fonts: vec![],
                 abc_name: "frame2".to_string(),
                 abc_data: minimal_abc_bytes(),
+                extra_abcs: Vec::new(),
                 abc_lazy: true,
                 symbols: vec![FlexSymbol {
                     id: 1,

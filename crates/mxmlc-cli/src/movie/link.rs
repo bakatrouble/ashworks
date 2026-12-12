@@ -75,7 +75,7 @@ pub fn link_movie(inputs: MovieLinkInputs<'_>) -> Result<Vec<u8>, flex_linker::L
     // The loader frame carries the claimed SystemManager closure (plus
     // the generated loader unit, RSL list included in its code); the
     // bare RSL stub remains only for loader-less fallback shapes.
-    let loader_abc = loader_merged.unwrap_or_else(flex_linker::minimal_abc_bytes);
+    let loader_abc = loader_merged.unwrap_or_else(|| super::frame_abcs::FrameAbcs::stub("frame1"));
 
     // Asset block from the linked closure (`SwcLibrary` asset flow at link
     // fidelity — see `stage_movie_assets`): the staged assets and the
@@ -110,8 +110,10 @@ pub fn link_movie(inputs: MovieLinkInputs<'_>) -> Result<Vec<u8>, flex_linker::L
 #[must_use]
 pub fn movie_config(
     settings: &MovieSettings,
+    metadata_payload: Option<String>,
     swf_version: u8,
     debug: bool,
+    advanced_telemetry: bool,
     compress: bool,
 ) -> flex_linker::FlexMovieConfig {
     // The SWF field is a 16.16 Fixed; clamp to 2^24 so the u32 -> f32 cast is
@@ -131,15 +133,32 @@ pub fn movie_config(
         background: settings.background,
         use_network: settings.use_network,
         debug,
-        advanced_telemetry: false,
-        metadata: true,
+        advanced_telemetry,
+        // `Configuration.getMetadata()` is null when neither the config
+        // `<metadata>` block nor any `-metadata.*` flag is set (e.g. a
+        // self-sufficient overlay config): no `Metadata` tag then.
+        metadata: metadata_payload.is_some(),
         metadata_date: None,
-        metadata_xml: Some(flex_linker::metadata_xml(
-            &flex_linker::current_metadata_date(),
-        )),
+        metadata_xml: metadata_payload,
         script_limits: Some(settings.script_limits),
         product_build: flex_linker::FLEX_BUILD_NUMBER,
         product_date: None,
         compress,
+    }
+}
+/// `-projector=<file>`: the reference prepends the projector stub file
+/// byte-for-byte to the SWF (`ProjectorWriter`); an unresolvable path
+/// falls back to the plain SWF silently.
+pub(crate) fn prepend_projector(bytes: Vec<u8>, projector: Option<&str>) -> Vec<u8> {
+    let Some(path) = projector else {
+        return bytes;
+    };
+    match std::fs::read(path) {
+        Ok(stub) => {
+            let mut out = stub;
+            out.extend_from_slice(&bytes);
+            out
+        }
+        Err(_) => bytes,
     }
 }

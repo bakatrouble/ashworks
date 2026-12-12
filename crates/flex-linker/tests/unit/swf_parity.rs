@@ -148,6 +148,7 @@ fn doabc_name_change_is_divergent() {
             fonts: vec![],
             abc_name: "other".to_string(),
             abc_data: minimal_abc_bytes(),
+            extra_abcs: Vec::new(),
             abc_lazy: true,
             symbols: vec![FlexSymbol {
                 id: 1,

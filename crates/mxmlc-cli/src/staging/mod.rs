@@ -86,6 +86,10 @@ pub struct ExtraConfig {
     pub default_frame_rate: Option<String>,
     /// `<frames><frame>` entries in file order (see [`FrameEntry`]).
     pub frames: Vec<FrameEntry>,
+    /// `<metadata>` block (title/description/publisher/creator/
+    /// contributor/language/date), merged over layers like the
+    /// `metadata.*` options it maps to.
+    pub metadata: crate::movie::metadata::MetadataConfig,
 }
 
 pub mod config;
