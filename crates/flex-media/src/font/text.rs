@@ -291,35 +291,97 @@ pub fn face_copyright(bytes: &[u8], index: u32) -> Option<String> {
         .and_then(|name| name.to_string())
 }
 
+/// One resolved system font (bytes + on-disk path when file-sourced).
+#[derive(Debug, Clone)]
+pub struct SystemFontHit {
+    pub bytes: Vec<u8>,
+    pub path: Option<String>,
+}
+
 /// System-font lookup for `Embed(systemFont="<family>")`.
-///
 /// Ports the `JREFontManager` half of `FontTranscoder.doTranscode` (AWT's
 /// installed-font query): loads the system database through `fontdb`
 /// (already in the tree via `usvg`), matches `family` case-insensitively
-/// against face families (first match wins, like AWT), and returns the raw
-/// font file bytes. The caller still selects the face via `face_index`
-/// (TTC/DFONT collections stay whole files).
+/// against face families, and returns the raw font file bytes. Style
+/// picks the best bold/italic face for the family (AWT `Font.decode`
+/// semantics); first match wins ties. The caller still selects the face
+/// via `face_index` (TTC/DFONT collections stay whole files).
 ///
-/// Returns `None` when no installed face matches (Java would log
-/// `UnableToBuildFont`); hermetic builds pass file bytes directly instead.
+/// Returns `None` when no face matches; set `FLEX_SYSTEM_FONT_DIRS`
+/// (colon-separated dirs) to search only those directories instead of
+/// the host font database (hermetic builds/tests).
 #[must_use]
 pub fn find_system_font_bytes(family: &str) -> Option<Vec<u8>> {
-    let mut db = usvg::fontdb::Database::new();
-    db.load_system_fonts();
-    let source = db
-        .faces()
-        .find(|face| {
-            face.families
-                .iter()
-                .any(|(name, _)| name.eq_ignore_ascii_case(family))
-        })
-        .map(|face| face.source.clone())?;
-    match source {
-        usvg::fontdb::Source::Binary(data) | usvg::fontdb::Source::SharedFile(_, data) => {
-            Some(data.as_ref().as_ref().to_vec())
-        }
-        usvg::fontdb::Source::File(path) => std::fs::read(path).ok(),
+    find_system_font(family, false, false).map(|hit| hit.bytes)
+}
+
+/// Style-aware lookup (see [`find_system_font_bytes`]).
+#[must_use]
+pub fn find_system_font(family: &str, bold: bool, italic: bool) -> Option<SystemFontHit> {
+    match std::env::var("FLEX_SYSTEM_FONT_DIRS") {
+        Ok(dirs) if !dirs.is_empty() => find_system_font_in(
+            &dirs
+                .split(':')
+                .filter(|d| !d.is_empty())
+                .map(std::path::PathBuf::from)
+                .collect::<Vec<_>>(),
+            family,
+            bold,
+            italic,
+        ),
+        _ => find_system_font_in(&[], family, bold, italic),
     }
+}
+
+/// [`find_system_font`] over explicit dirs (empty = host database).
+#[must_use]
+pub fn find_system_font_in(
+    dirs: &[std::path::PathBuf],
+    family: &str,
+    bold: bool,
+    italic: bool,
+) -> Option<SystemFontHit> {
+    let mut db = usvg::fontdb::Database::new();
+    if dirs.is_empty() {
+        db.load_system_fonts();
+    } else {
+        for dir in dirs {
+            db.load_fonts_dir(dir);
+        }
+    }
+    let mut best: Option<(i32, usvg::fontdb::FaceInfo)> = None;
+    for face in db.faces() {
+        if !face
+            .families
+            .iter()
+            .any(|(name, _)| name.eq_ignore_ascii_case(family))
+        {
+            continue;
+        }
+        let mut score = 0i32;
+        if (face.weight.0 >= 700) == bold {
+            score += 2;
+        }
+        if (face.style != usvg::fontdb::Style::Normal) == italic {
+            score += 2;
+        }
+        if best.as_ref().is_none_or(|(s, _)| score > *s) {
+            best = Some((score, face.clone()));
+        }
+    }
+    let face = best?.1;
+    let (bytes, path) = match &face.source {
+        usvg::fontdb::Source::Binary(data) => (data.as_ref().as_ref().to_vec(), None),
+        usvg::fontdb::Source::SharedFile(path, data) => (
+            data.as_ref().as_ref().to_vec(),
+            Some(path.to_string_lossy().into_owned()),
+        ),
+        usvg::fontdb::Source::File(path) => (
+            std::fs::read(path).ok()?,
+            Some(path.to_string_lossy().into_owned()),
+        ),
+    };
+    Some(SystemFontHit { bytes, path })
 }
 /// `ab_glyph` cross-check: advance of `c` in font units, for parity
 /// against the `ttf-parser` advance. Uses the unscaled advance on

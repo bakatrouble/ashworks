@@ -18,16 +18,17 @@ pub mod mp3;
 pub mod pbj;
 pub mod svg;
 pub mod swf_symbol;
+pub use swf_symbol::java_place_matrix;
 pub mod transcoder;
 pub mod zlib;
 
 pub use embed_check::{EmbedDiag, EmbedMeta, check_embed};
 pub use font::{
     FontGlyphSet, FontLicense, FontOptions, FontTranscode, GlyphOutline, SWF_EM_SQUARE, Segment,
-    ab_glyph_advance, advance_tag_units, cff_table_bytes, charset_from_ranges, classify_fs_type,
-    extract_ttf, extract_ttf_index, face_copyright, face_fs_type, flatten_cubic,
-    flatten_cubic_adaptive, full_face_charset, glyph_shape_records, parse_unicode_ranges,
-    to_swf_font, transcode_font, ttc_face_count,
+    SystemFontHit, ab_glyph_advance, advance_tag_units, cff_table_bytes, charset_from_ranges,
+    classify_fs_type, extract_ttf, extract_ttf_index, face_copyright, face_fs_type,
+    find_system_font, flatten_cubic, flatten_cubic_adaptive, full_face_charset,
+    glyph_shape_records, parse_unicode_ranges, to_swf_font, transcode_font, ttc_face_count,
 };
 pub use fxg::{
     FxgBitmap, FxgError, FxgFill, FxgGate, FxgGroup, FxgMapping, FxgPiece, FxgPlacement, FxgShape,

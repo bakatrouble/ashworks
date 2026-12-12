@@ -135,3 +135,27 @@ pub(crate) fn apply_source_less_initializer(
     }
     true
 }
+
+/// Recorded `systemFont` embed: generic FontAsset carrier plus the
+/// asset entry (empty `source` marker; the driver resolves the
+/// installed face and rewrites `source=`).
+#[must_use]
+pub(crate) fn system_font_asset(
+    package: &str,
+    qualified: &str,
+    asset_short: &str,
+    embed_map: &[(String, String)],
+) -> (String, super::EmbedAsset) {
+    let kind = super::DefineKind::Font;
+    let base = kind.generated_base();
+    let code = emit_embed_class(package, asset_short, base, embed_map, &[]);
+    let asset = super::EmbedAsset {
+        asset_class: qualified.to_string(),
+        package: package.to_string(),
+        source: String::new(),
+        symbol: None,
+        kind,
+        embed_map: embed_map.to_vec(),
+    };
+    (code, asset)
+}

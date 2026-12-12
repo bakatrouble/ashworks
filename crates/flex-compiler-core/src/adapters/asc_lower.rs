@@ -169,6 +169,19 @@ pub(super) fn run_as3_extensions(
 /// kept for the prelink to compile.
 fn record_embeds(unit: &mut CompilationUnit, embed: &flex_as3::embed::EmbedExtension) {
     for asset in &embed.assets {
+        // `systemFont` embeds stage only once the installed face
+        // resolves to a file (see `embed_source::resolve_system_font`).
+        if super::embed_source::system_font_family(asset).is_some() {
+            let Some(path) = super::embed_source::resolve_system_font(asset) else {
+                continue;
+            };
+            unit.add_dependency(asset.asset_class.clone());
+            unit.embeds.push(crate::UnitEmbed {
+                class_name: asset.asset_class.clone(),
+                args: super::embed_source::system_font_args(asset, &path),
+            });
+            continue;
+        }
         unit.add_dependency(asset.asset_class.clone());
         unit.embeds.push(crate::UnitEmbed {
             class_name: asset.asset_class.clone(),
@@ -176,6 +189,9 @@ fn record_embeds(unit: &mut CompilationUnit, embed: &flex_as3::embed::EmbedExten
         });
     }
     for (qname, code) in &embed.generated {
+        if super::embed_source::is_unresolved_system_font(embed, qname) {
+            continue;
+        }
         if !unit.embed_classes.iter().any(|(name, _)| name == qname) {
             // Default-package asset classes come out as a bare `{` block;
             // the source needs the `package` keyword to declare the class.
@@ -186,8 +202,8 @@ fn record_embeds(unit: &mut CompilationUnit, embed: &flex_as3::embed::EmbedExten
             // Transcoders that bake file content into the generated
             // source (`XMLTranscoder`, `MovieTranscoder` whole-SWF)
             // replace the generic carrier here, beside the file.
-            let code =
-                super::embed_source::special_embed_source(unit, embed, qname).unwrap_or(code);
+            let code = super::embed_source::special_embed_source(unit, embed, qname, &code)
+                .unwrap_or(code);
             unit.embed_classes.push((qname.clone(), code));
         }
     }
