@@ -54,29 +54,18 @@ pub struct FrameworkClosure {
 }
 
 /// Framework-closure failure.
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub enum FrameworkError {
     /// A reachable script carries no ABC bytes in its `library.swf`.
+    #[error("no ABC for script {script} (def {def})")]
     NoAbc { def: String, script: String },
     /// Prerequisite cycle among framework scripts.
+    #[error("framework dependency cycle: {0}")]
     Cycle(String),
     /// `library.swf` index failure.
+    #[error("library.swf index error: {0}")]
     Index(String),
 }
-
-impl std::fmt::Display for FrameworkError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::NoAbc { def, script } => {
-                write!(f, "no ABC for script {script} (def {def})")
-            }
-            Self::Cycle(s) => write!(f, "framework dependency cycle: {s}"),
-            Self::Index(e) => write!(f, "library.swf index error: {e}"),
-        }
-    }
-}
-
-impl std::error::Error for FrameworkError {}
 
 /// One script's dependency edges in def terms, split like `CULinkable`:
 /// `i` deps are prerequisites, everything else plain dependencies.

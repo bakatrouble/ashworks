@@ -59,10 +59,37 @@ pub(crate) fn compile_target(
         request.config.compiler.strict.value,
         request.target,
         &text,
+        request.config.compiler.keep_generated_actionscript.value,
+        &generated_dir(request),
         stderr,
     ) {
         Ok(driven) => driven,
         Err(code) => return code,
     };
     assemble::link_and_write(&driven, request, mime, &text, stdout, stderr)
+}
+
+/// Kept-sources directory next to the output file
+/// (`ToolsConfiguration.createOutputDirectory(…, "generated")`:
+/// output parent, falling back to the target's parent).
+fn generated_dir(request: &CompileRequest<'_>) -> std::path::PathBuf {
+    let derived;
+    let output = if let Some(output) = &request.args.output {
+        output.as_str()
+    } else if let Some(tracked) = &request.config.output {
+        tracked.value.as_str()
+    } else {
+        derived = std::path::Path::new(request.target)
+            .with_extension("swf")
+            .to_string_lossy()
+            .into_owned();
+        &derived
+    };
+    match std::path::Path::new(output).parent() {
+        Some(parent) if !parent.as_os_str().is_empty() => parent.join("generated"),
+        _ => match std::path::Path::new(request.target).parent() {
+            Some(parent) if !parent.as_os_str().is_empty() => parent.join("generated"),
+            _ => std::path::PathBuf::from("generated"),
+        },
+    }
 }

@@ -59,42 +59,14 @@ pub struct RoundTripOutcome {
 }
 
 /// Errors from [`roundtrip_file`].
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub enum RoundTripError {
     /// File-system error (open/read).
-    Io(io::Error),
+    #[error("I/O error: {0}")]
+    Io(#[from] io::Error),
     /// `swf` crate parse/write error.
-    Swf(error::Error),
-}
-
-impl std::fmt::Display for RoundTripError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::Io(e) => write!(f, "I/O error: {e}"),
-            Self::Swf(e) => write!(f, "SWF error: {e}"),
-        }
-    }
-}
-
-impl std::error::Error for RoundTripError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        match self {
-            Self::Io(e) => Some(e),
-            Self::Swf(e) => Some(e),
-        }
-    }
-}
-
-impl From<io::Error> for RoundTripError {
-    fn from(e: io::Error) -> Self {
-        Self::Io(e)
-    }
-}
-
-impl From<error::Error> for RoundTripError {
-    fn from(e: error::Error) -> Self {
-        Self::Swf(e)
-    }
+    #[error("SWF error: {0}")]
+    Swf(#[from] error::Error),
 }
 
 /// Short name for a compression scheme, for reports.

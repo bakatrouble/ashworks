@@ -9,5 +9,8 @@ license.workspace = true
 name = "asc_frontend"
 path = "src/lib.rs"
 
+[dependencies]
+thiserror = "2.0.21"
+
 [lints]
 workspace = true

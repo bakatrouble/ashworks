@@ -61,43 +61,30 @@ fn decode_lossless(bytes: &[u8]) -> Result<image::DynamicImage, ImageError> {
 }
 
 /// Failure modes of the image transcoders.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum ImageError {
     /// Input was empty (or shorter than the magic).
+    #[error("empty image input")]
     Empty,
     /// Missing JPEG SOI marker (Java: `ExceptionWhileTranscoding` on read).
+    #[error("missing JPEG SOI marker")]
     NotJpeg,
     /// Missing PNG signature.
+    #[error("missing PNG signature")]
     NotPng,
     /// Magic OK but the `image` crate could not decode the stream.
+    #[error("decode failed: {0}")]
     Decode(String),
     /// Decoded dimensions exceed the `u16` SWF `width`/`height` fields.
+    #[error("dimensions {width}x{height} exceed u16 SWF fields")]
     TooLarge { width: u32, height: u32 },
     /// `quality` outside 0–100 (Java: `InvalidQuality`).
+    #[error("quality must be 0-100")]
     InvalidQuality,
     /// `quality` without `compression` (Java: `QualityRequiresCompression`).
+    #[error("quality requires compression=true")]
     QualityRequiresCompression,
 }
-
-impl std::fmt::Display for ImageError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::Empty => write!(f, "empty image input"),
-            Self::NotJpeg => write!(f, "missing JPEG SOI marker"),
-            Self::NotPng => write!(f, "missing PNG signature"),
-            Self::Decode(e) => write!(f, "decode failed: {e}"),
-            Self::TooLarge { width, height } => {
-                write!(f, "dimensions {width}x{height} exceed u16 SWF fields")
-            }
-            Self::InvalidQuality => write!(f, "quality must be 0-100"),
-            Self::QualityRequiresCompression => {
-                write!(f, "quality requires compression=true")
-            }
-        }
-    }
-}
-
-impl std::error::Error for ImageError {}
 
 /// Transcoded JPEG: raw bytes (verbatim `DefineBitsJpeg2` payload) + dims.
 ///

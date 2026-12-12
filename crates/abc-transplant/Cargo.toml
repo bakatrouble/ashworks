@@ -21,6 +21,7 @@ flex-swf = { workspace = true }
 rayon = { workspace = true }
 swf = { workspace = true }
 swf-inspect = { workspace = true }
+thiserror = { workspace = true }
 
 [dev-dependencies]
 proptest = { workspace = true }

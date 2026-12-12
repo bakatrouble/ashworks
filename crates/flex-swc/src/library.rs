@@ -30,21 +30,12 @@ fn swf_str(s: &swf::SwfStr) -> String {
 }
 
 /// `library.swf` index build failure.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum LibraryIndexError {
     /// Ruffle `swf` error (decompress or parse), as a string.
+    #[error("library.swf parse error: {0}")]
     Swf(String),
 }
-
-impl std::fmt::Display for LibraryIndexError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            LibraryIndexError::Swf(e) => write!(f, "library.swf parse error: {e}"),
-        }
-    }
-}
-
-impl std::error::Error for LibraryIndexError {}
 
 /// Parsed `library.swf`: ABC bytes per script plus the SymbolClass table.
 #[derive(Debug, Default, Clone)]

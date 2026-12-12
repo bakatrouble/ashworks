@@ -31,6 +31,9 @@ pub enum CollectError {
     InvalidGrid { source: String },
 }
 
+// Manual impls (not thiserror): every variant's field is named `source`
+// (the embed path, a `String`), which thiserror always treats as the
+// implied `#[source]` error field — it cannot compile as-is.
 impl std::fmt::Display for CollectError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {

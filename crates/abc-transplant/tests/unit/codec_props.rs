@@ -6,12 +6,10 @@
 //! target comparison by exact instruction index treats garbage as `None`
 //! on both sides.
 
+use abc::operands::{Width, operands_for};
 use abc_transplant::cast;
-use abc_transplant::codec::{
-    CodeModel, apply_delta, decode, encode_model, insn_width, remap_ops, width_of_u30,
-};
+use abc_transplant::codec::{CodeModel, apply_delta, decode, encode_model, insn_width, remap_ops};
 use abc_transplant::doabc::{TAG_DO_ABC2, parse_abc, split_doabc2};
-use abc_transplant::opcodes::{Width, operands_for};
 use flex_swf::raw::RawSwf;
 use proptest::prelude::*;
 use swf::avm2::types::Exception;
@@ -33,7 +31,7 @@ fn enc_u30(out: &mut Vec<u8>, mut v: u32) {
 
 /// S24 emission: low 24 bits, little-endian.
 fn enc_s24(out: &mut Vec<u8>, v: i32) {
-    let u = cast::bits_u32(v) & 0xff_ff_ff;
+    let u = v.cast_unsigned() & 0xff_ff_ff;
     out.push(cast::trunc_u8(u & 0xff));
     out.push(cast::trunc_u8((u >> 8) & 0xff));
     out.push(cast::trunc_u8((u >> 16) & 0xff));
@@ -101,10 +99,6 @@ fn arb_stream_parts() -> impl Strategy<Value = (u16, Vec<u8>, Vec<u32>, Vec<i32>
     )
 }
 
-fn is_branch(op: u8) -> bool {
-    (0x0c..=0x1a).contains(&op)
-}
-
 fn branch_target(addr: i64, width: usize, off: u32) -> i64 {
     addr + cast::to_i64(width) + i64::from(cast::wrap_i32(off))
 }
@@ -122,7 +116,7 @@ fn target_indices(model: &CodeModel) -> Vec<Option<usize>> {
     let addrs: Vec<i64> = model.insns.iter().map(|i| i.addr).collect();
     let mut out = Vec::new();
     for ins in &model.insns {
-        if is_branch(ins.op) {
+        if abc::operands::is_branch(ins.op) {
             let w = insn_width(ins);
             out.push(index_of(
                 &addrs,
@@ -157,7 +151,7 @@ fn grow_candidates(model: &CodeModel) -> Vec<(usize, usize)> {
 
 /// Minimal value needing one more byte than `v` (`None` at max width).
 fn grown_value(v: u32) -> Option<u32> {
-    match width_of_u30(v) {
+    match abc::Reader::u30_len(v) {
         1 => Some(0x80),
         2 => Some(0x40_00),
         3 => Some(0x20_00_00),

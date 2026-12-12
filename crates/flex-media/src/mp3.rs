@@ -61,33 +61,20 @@ impl Mp3SoundInfo {
 }
 
 /// Errors mirroring `SoundTranscoder`'s `TranscoderException`s.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum Mp3Error {
     /// Mirrors `NotInMP3Format` (input < 5 bytes or no MPEG sync found).
+    #[error("not in MP3 format")]
     NotMp3,
     /// Mirrors `UnsupportedSamplingRate(frequency)` — anything outside
     /// 11025/22050/44100 Hz (e.g. 48 kHz files; SWF `DefineSound.rate`
     /// is 2 bits and cannot represent them).
+    #[error("unsupported sampling rate: {0} Hz")]
     UnsupportedSamplingRate(u32),
     /// Mirrors `CouldNotDetermineSampleFrameCount` (no valid frames).
+    #[error("could not determine sample frame count")]
     CouldNotDetermineSampleFrameCount,
 }
-
-impl core::fmt::Display for Mp3Error {
-    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
-        match self {
-            Self::NotMp3 => write!(f, "not in MP3 format"),
-            Self::UnsupportedSamplingRate(hz) => {
-                write!(f, "unsupported sampling rate: {hz} Hz")
-            }
-            Self::CouldNotDetermineSampleFrameCount => {
-                write!(f, "could not determine sample frame count")
-            }
-        }
-    }
-}
-
-impl std::error::Error for Mp3Error {}
 
 /// Probe MP3 bytes for `DefineSound` emission.
 ///

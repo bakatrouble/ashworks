@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
+use abc::operands::PoolDomain;
 use abc_transplant::axis::{MethodIx, Remap};
 use abc_transplant::codec::{decode, encode_model, remap_ops};
-use abc_transplant::dump::dump_abc;
-use abc_transplant::opcodes::Pool;
+use abc_transplant::render_symbolic_abc;
 use std::collections::HashMap;
 use swf::avm2::types::{
     AbcFile, Class, ConstantPool, Index, Instance, Method, MethodBody, MethodFlags, MethodParam,
@@ -233,7 +233,7 @@ fn permute(abc: &AbcFile, perm: &[usize]) -> AbcFile {
         let mut model = decode(&body.code, out.minor_version);
         let mut exc = body.exceptions.clone();
         remap_ops(&mut model, &mut exc, |_op, pool, value| {
-            if pool != Pool::Method {
+            if pool != PoolDomain::Method {
                 return None;
             }
             let next = remap_method_ref(value, &remap);
@@ -250,5 +250,5 @@ fn method_permutation_keeps_dump_stable() {
     let abc = fixture();
     let perm = vec![4, 3, 2, 1, 0];
     let reordered = permute(&abc, &perm);
-    assert_eq!(dump_abc(&abc), dump_abc(&reordered));
+    assert_eq!(render_symbolic_abc(&abc), render_symbolic_abc(&reordered));
 }

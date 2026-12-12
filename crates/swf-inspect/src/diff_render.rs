@@ -29,7 +29,7 @@ fn side_line(side: &SideInfo) -> String {
     )
 }
 
-fn divergence_line(div: &Divergence) -> String {
+pub(crate) fn divergence_line(div: &Divergence) -> String {
     let mut line = format!(
         "{} field={} a={} b={}",
         div.location, div.field, div.a, div.b
@@ -56,7 +56,7 @@ fn byte_text(byte: Option<u8>) -> String {
     byte.map_or_else(|| "-".to_owned(), |b| format!("0x{b:02x}"))
 }
 
-fn body_line(diff: &BodyDiff) -> String {
+pub(crate) fn body_line(diff: &BodyDiff) -> String {
     format!(
         "  first_differing_body: {} body={} method_a={} method_b={} name_a={} name_b={} offset_in_body={} offset_in_abc_a={} offset_in_abc_b={} offset_in_code={} a_byte={} b_byte={}",
         diff.key,

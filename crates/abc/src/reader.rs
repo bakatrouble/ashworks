@@ -15,26 +15,15 @@
 )]
 
 /// Decode/encode failure.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, thiserror::Error, PartialEq, Eq)]
 pub enum Error {
     /// Ran past the end of the buffer.
+    #[error("unexpected EOF at {pos} (need {need} bytes)")]
     UnexpectedEof { pos: usize, need: usize },
     /// Structurally invalid data (bad kind byte, …).
+    #[error("invalid ABC data: {0}")]
     InvalidData(String),
 }
-
-impl std::fmt::Display for Error {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::UnexpectedEof { pos, need } => {
-                write!(f, "unexpected EOF at {pos} (need {need} bytes)")
-            }
-            Self::InvalidData(msg) => write!(f, "invalid ABC data: {msg}"),
-        }
-    }
-}
-
-impl std::error::Error for Error {}
 
 /// Read cursor over borrowed ABC bytes.
 pub struct Reader<'a> {
@@ -240,6 +229,15 @@ impl Writer {
             self.buf.push(((v >> 21) as u8 & 0x7f) | 0x80);
             self.buf.push((v >> 28) as u8 & 0x0f);
         }
+    }
+
+    /// Three-byte little-endian signed value (AVM2 `s24`): the low 24 bits,
+    /// no range check (FFDec `writeS24`).
+    pub fn write_s24(&mut self, v: i32) {
+        let u = v.cast_unsigned() & 0x00ff_ffff;
+        self.buf.push((u & 0xff) as u8);
+        self.buf.push(((u >> 8) & 0xff) as u8);
+        self.buf.push(((u >> 16) & 0xff) as u8);
     }
 
     /// Mirrors Java `writeU32((long) intValue)`: non-negative values use the

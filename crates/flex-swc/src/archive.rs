@@ -29,70 +29,39 @@ pub const MAX_ENTRY_LEN: u64 = 64 * 1024 * 1024;
 pub const MAX_TOTAL_LEN: u64 = 256 * 1024 * 1024;
 
 /// Archive open failure.
-#[derive(Debug)]
+///
+/// Reference-shaped messages (`SwcException_en.properties`):
+/// `NotASwcFile= ${location} is not a SWC file.`,
+/// `FilesNotRead= unable to read files: ${message}`,
+/// `CatalogNotFound= could not find catalog.xml within the SWC.`
+/// Catalog faults pass through (`NoElementValue`,
+/// `UnknownElementInCatalog`, SAX text).
+#[derive(Debug, thiserror::Error)]
 pub enum ArchiveError {
-    Io(std::io::Error),
-    Zip(zip::result::ZipError),
+    #[error("unable to read files: {0}")]
+    Io(#[from] std::io::Error),
+    #[error("unable to read files: {0}")]
+    Zip(#[from] zip::result::ZipError),
     /// Not a ZIP at all (`SwcException.NotASwcFile`: `{location} is not a
     /// SWC file.`). The location is the path as passed to `open`.
+    #[error("{0} is not a SWC file.")]
     NotASwc(String),
     /// Any other read fault (`SwcException.FilesNotRead`: `unable to read
     /// files: {message}`), including tiny files Java's `ZipFile` cannot
     /// even seek (`Negative seek offset`) and ASI CRC mismatches.
+    #[error("unable to read files: {0}")]
     Unreadable(String),
+    #[error("could not find catalog.xml within the SWC.")]
     CatalogMissing,
+    #[error("unable to read files: {0}")]
     CatalogNotUtf8(std::string::FromUtf8Error),
-    Catalog(CatalogError),
+    #[error("{0}")]
+    Catalog(#[source] CatalogError),
     /// An entry, the entry count, or the total uncompressed size exceeded
     /// the archive limits (zip-bomb shape) — rejected before allocating
     /// the declared size.
+    #[error("unable to read files: {0}")]
     TooLarge(String),
-}
-
-impl std::fmt::Display for ArchiveError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        // Reference-shaped messages (`SwcException_en.properties`):
-        // `NotASwcFile= ${location} is not a SWC file.`,
-        // `FilesNotRead= unable to read files: ${message}`,
-        // `CatalogNotFound= could not find catalog.xml within the SWC.`
-        // Catalog faults pass through (`NoElementValue`,
-        // `UnknownElementInCatalog`, SAX text).
-        match self {
-            ArchiveError::Io(e) => write!(f, "unable to read files: {e}"),
-            ArchiveError::Zip(e) => write!(f, "unable to read files: {e}"),
-            ArchiveError::NotASwc(location) => write!(f, "{location} is not a SWC file."),
-            ArchiveError::Unreadable(message) | ArchiveError::TooLarge(message) => {
-                write!(f, "unable to read files: {message}")
-            }
-            ArchiveError::CatalogMissing => {
-                write!(f, "could not find catalog.xml within the SWC.")
-            }
-            ArchiveError::CatalogNotUtf8(e) => write!(f, "unable to read files: {e}"),
-            ArchiveError::Catalog(e) => write!(f, "{e}"),
-        }
-    }
-}
-
-impl std::error::Error for ArchiveError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        match self {
-            ArchiveError::Io(e) => Some(e),
-            ArchiveError::Catalog(e) => Some(e),
-            _ => None,
-        }
-    }
-}
-
-impl From<std::io::Error> for ArchiveError {
-    fn from(e: std::io::Error) -> Self {
-        ArchiveError::Io(e)
-    }
-}
-
-impl From<zip::result::ZipError> for ArchiveError {
-    fn from(e: zip::result::ZipError) -> Self {
-        ArchiveError::Zip(e)
-    }
 }
 
 /// In-memory view of one `.swc` ZIP.
@@ -247,21 +216,10 @@ impl SwcArchive {
 }
 
 /// `library.swf` verification failure.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum LibraryError {
+    #[error("swc missing {path}")]
     Missing { path: String },
+    #[error("swc {path} has bad swf header: {msg}")]
     BadHeader { path: String, msg: String },
 }
-
-impl std::fmt::Display for LibraryError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            LibraryError::Missing { path } => write!(f, "swc missing {path}"),
-            LibraryError::BadHeader { path, msg } => {
-                write!(f, "swc {path} has bad swf header: {msg}")
-            }
-        }
-    }
-}
-
-impl std::error::Error for LibraryError {}

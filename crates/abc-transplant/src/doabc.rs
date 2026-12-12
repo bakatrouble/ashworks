@@ -9,7 +9,7 @@
 //! Apache `abc::structured` API; this module keeps only the part
 //! that knows about ABC payloads (split/join + the conversion
 //! step into the `swf` working model).
-use flex_swf::raw::RawSwf;
+pub use flex_swf::raw::{RawSwf, TAG_DO_ABC, TAG_DO_ABC2};
 use std::ops::Range;
 use swf::avm2::types::AbcFile;
 
@@ -28,11 +28,6 @@ impl std::error::Error for Error {}
 fn err(text: &str) -> Error {
     Error(text.to_owned())
 }
-
-/// Tag code of a plain `DoABC` tag (no flags/name prefix).
-pub const TAG_DO_ABC: u16 = 72;
-/// Tag code of a `DoABC2` tag (u32 flags + NUL-terminated name + ABC).
-pub const TAG_DO_ABC2: u16 = 82;
 
 /// Split a DoABC2 payload into `(flags, name, abc_range)` where
 /// `abc_range` indexes the payload bytes after the name terminator.

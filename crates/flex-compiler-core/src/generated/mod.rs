@@ -278,6 +278,18 @@ pub fn keep_name(link_name: &str, renamed: bool) -> String {
     format!("{stem}{SUFFIX}")
 }
 
+/// `MxmlCompiler.getGeneratedName` path form: package components become
+/// subdirectories under the generated directory (`a.b.C` →
+/// `a/b/C<suffix>`), flat when the package is empty.
+#[must_use]
+pub fn generated_name(package: &str, class: &str, suffix: &str) -> String {
+    if package.is_empty() {
+        format!("{class}{suffix}")
+    } else {
+        format!("{}/{class}{suffix}", package.replace('.', "/"))
+    }
+}
+
 /// Write one generated source when `-keep-generated` is on. Returns the
 /// path written, or `None` when keeping is disabled.
 #[must_use]

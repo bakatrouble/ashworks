@@ -4,8 +4,8 @@
 //! transplant wrapper (all 256 opcodes x minors 0, 16, 17) behind
 //! an FNV-1a checksum. The checksum changed when the table moved
 //! (Debug rendering of `abc::operands::OperandDef` vs the former
-//! local `OpDef`); the table data itself is unchanged.
-use abc_transplant::opcodes::{Pool, Width, operands_for};
+//! local `OperandDef`); the table data itself is unchanged.
+use abc::operands::{PoolDomain, Width, operands_for};
 use std::fmt::Write as _;
 
 fn fnv1a64(data: &[u8]) -> u64 {
@@ -34,28 +34,28 @@ fn operand_table_matches_frozen_rendering() {
 /// yet (e.g. convert_m_p 0x7a) keep literal bytes in the table.
 #[test]
 fn table_agrees_with_abc_opcode_constants() {
-    use abc_transplant::opcodes::OpDef;
+    use abc::operands::OperandDef;
 
-    let layout = |width: Width, pool: Pool| {
-        [OpDef {
+    let layout = |width: Width, pool: PoolDomain| {
+        [OperandDef {
             width,
             domain: pool,
         }]
     };
 
     // Branch family (S24 raw), then pool-carrying singles (U30 pool).
-    let cases: [(u8, Width, Pool); 11] = [
-        (abc::op::OP_IFNLT, Width::S24, Pool::Raw),
-        (abc::op::OP_JUMP, Width::S24, Pool::Raw),
-        (abc::op::OP_IFSTRICTNE, Width::S24, Pool::Raw),
-        (abc::op::OP_PUSHSTRING, Width::U30, Pool::String),
-        (abc::op::OP_PUSHINT, Width::U30, Pool::Int),
-        (abc::op::OP_PUSHUINT, Width::U30, Pool::UInt),
-        (abc::op::OP_PUSHDOUBLE, Width::U30, Pool::Double),
-        (abc::op::OP_GETLEX, Width::U30, Pool::Multiname),
-        (abc::op::OP_COERCE, Width::U30, Pool::Multiname),
-        (abc::op::OP_NEWFUNCTION, Width::U30, Pool::Method),
-        (abc::op::OP_NEWCLASS, Width::U30, Pool::Class),
+    let cases: [(u8, Width, PoolDomain); 11] = [
+        (abc::op::OP_IFNLT, Width::S24, PoolDomain::Raw),
+        (abc::op::OP_JUMP, Width::S24, PoolDomain::Raw),
+        (abc::op::OP_IFSTRICTNE, Width::S24, PoolDomain::Raw),
+        (abc::op::OP_PUSHSTRING, Width::U30, PoolDomain::String),
+        (abc::op::OP_PUSHINT, Width::U30, PoolDomain::Int),
+        (abc::op::OP_PUSHUINT, Width::U30, PoolDomain::UInt),
+        (abc::op::OP_PUSHDOUBLE, Width::U30, PoolDomain::Double),
+        (abc::op::OP_GETLEX, Width::U30, PoolDomain::Multiname),
+        (abc::op::OP_COERCE, Width::U30, PoolDomain::Multiname),
+        (abc::op::OP_NEWFUNCTION, Width::U30, PoolDomain::Method),
+        (abc::op::OP_NEWCLASS, Width::U30, PoolDomain::Class),
     ];
     for (op, width, pool) in cases {
         assert_eq!(
@@ -79,7 +79,7 @@ fn table_agrees_with_abc_opcode_constants() {
     assert!(operands_for(16, 0x7a).is_empty());
     assert_eq!(
         operands_for(abc::constant_pool::MINOR_WITH_DECIMAL, 0x7a),
-        layout(Width::U30, Pool::Raw)
+        layout(Width::U30, PoolDomain::Raw)
     );
 
     // Branch-range constants really bracket 0x0c..=0x1a.

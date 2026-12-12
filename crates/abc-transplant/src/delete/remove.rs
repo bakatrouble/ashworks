@@ -7,8 +7,8 @@ use super::{TransplantReport, Valve};
 use crate::axis::{ClassIx, MethodIx, Remap};
 use crate::cast;
 use crate::codec::{decode, encode_model, remap_ops};
-use crate::opcodes::Pool;
 use crate::walk;
+use abc::operands::PoolDomain;
 use rayon::prelude::*;
 use std::collections::HashSet;
 use swf::avm2::types::{AbcFile, Index, Method, Trait};
@@ -37,7 +37,7 @@ fn remove_methods(app: &mut AbcFile, doomed: &[usize]) {
         let mut model = decode(&body.code, minor);
         let mut exc = body.exceptions.clone();
         let dirty = remap_ops(&mut model, &mut exc, |_op, pool, value| {
-            if pool != Pool::Method {
+            if pool != PoolDomain::Method {
                 return None;
             }
             let next = remap
@@ -56,19 +56,19 @@ fn remove_methods(app: &mut AbcFile, doomed: &[usize]) {
     for s in &mut app.scripts {
         remap_init(&mut s.init_method, &remap);
         for t in &mut s.traits {
-            remap_trait_method(t, &remap);
+            remap_body_trait(t, &remap);
         }
     }
     for inst in &mut app.instances {
         remap_init(&mut inst.init_method, &remap);
         for t in &mut inst.traits {
-            remap_trait_method(t, &remap);
+            remap_body_trait(t, &remap);
         }
     }
     for cls in &mut app.classes {
         remap_init(&mut cls.init_method, &remap);
         for t in &mut cls.traits {
-            remap_trait_method(t, &remap);
+            remap_body_trait(t, &remap);
         }
     }
     // Rebuild the method table with one filter (original indices).
@@ -106,10 +106,6 @@ fn remap_init(slot: &mut Index<Method>, remap: &Remap<'_>) {
 }
 
 /// Remap one trait's method slot, if any, via the method [`Remap`].
-fn remap_trait_method(t: &mut Trait, remap: &Remap<'_>) {
-    remap_body_trait(t, remap);
-}
-
 /// Inner transplant worker (see `transplant` for the atomic wrapper).
 pub fn delete_scripts_inner<S: std::hash::BuildHasher>(
     app: &mut AbcFile,
@@ -181,7 +177,7 @@ fn remap_class_operands(app: &mut AbcFile, doomed_classes: &[usize]) {
         let mut model = decode(&body.code, minor);
         let mut exc = body.exceptions.clone();
         let dirty = remap_ops(&mut model, &mut exc, |_op, pool, value| {
-            if pool != Pool::Class {
+            if pool != PoolDomain::Class {
                 return None;
             }
             let new = remap
@@ -214,7 +210,7 @@ fn check_dangling_refs(
             let refs = walk::scan_operands(&body.code, minor);
             let mut first: Option<(usize, u32)> = None;
             for r in refs {
-                if r.pool != Pool::Class {
+                if r.pool != PoolDomain::Class {
                     continue;
                 }
                 if r.value >= orig_class_len {

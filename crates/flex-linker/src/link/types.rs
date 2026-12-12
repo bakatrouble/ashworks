@@ -209,26 +209,12 @@ impl EmbedAsset {
 }
 
 /// Linker-side failure to transcode an embed source.
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub enum AssetError {
     /// Media-layer rejection with the asset's class name for context.
+    #[error("embed {class_name}: {message}")]
     Transcode { class_name: String, message: String },
 }
-
-impl std::fmt::Display for AssetError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::Transcode {
-                class_name,
-                message,
-            } => {
-                write!(f, "embed {class_name}: {message}")
-            }
-        }
-    }
-}
-
-impl std::error::Error for AssetError {}
 
 /// Post-link hook (mirrors `flex2.linker.PostLink`: `run(Movie)` /
 /// `run(ConsoleApplication)` — optimizer/version stamps, RSL/FRM wiring,
@@ -250,50 +236,20 @@ impl PostLink for NoopPostLink {
 
 /// Link failure (mirrors `LinkerException`: undefined symbol, cycle →
 /// `LinkingFailed`).
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub enum LinkError {
+    #[error("undefined symbol: {0}")]
     UndefinedSymbol(String),
+    #[error("dependency cycle: {0}")]
     Cycle(String),
+    #[error("duplicate symbol: {0}")]
     DuplicateSymbol(String),
-    Framework(crate::FrameworkError),
-    Asset(AssetError),
-    Swf(swf::error::Error),
-}
-
-impl std::fmt::Display for LinkError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::UndefinedSymbol(s) => write!(f, "undefined symbol: {s}"),
-            Self::Cycle(s) => write!(f, "dependency cycle: {s}"),
-            Self::DuplicateSymbol(s) => write!(f, "duplicate symbol: {s}"),
-            Self::Framework(e) => write!(f, "framework link error: {e}"),
-            Self::Asset(e) => write!(f, "asset error: {e}"),
-            Self::Swf(e) => write!(f, "swf error: {e}"),
-        }
-    }
-}
-
-impl std::error::Error for LinkError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        match self {
-            Self::Swf(e) => Some(e),
-            Self::Asset(e) => Some(e),
-            Self::Framework(e) => Some(e),
-            _ => None,
-        }
-    }
-}
-
-impl From<crate::FrameworkError> for LinkError {
-    fn from(e: crate::FrameworkError) -> Self {
-        Self::Framework(e)
-    }
-}
-
-impl From<swf::error::Error> for LinkError {
-    fn from(e: swf::error::Error) -> Self {
-        Self::Swf(e)
-    }
+    #[error("framework link error: {0}")]
+    Framework(#[from] crate::FrameworkError),
+    #[error("asset error: {0}")]
+    Asset(#[source] AssetError),
+    #[error("swf error: {0}")]
+    Swf(#[from] swf::error::Error),
 }
 
 /// `:` → `.` (mirrors `SimpleMovie.formatSymbolClassName`; `SymbolClass`

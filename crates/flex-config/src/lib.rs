@@ -77,6 +77,7 @@ pub struct CompilerSection {
     pub omit_trace_statements: Tracked<bool>,
     pub debug: Tracked<bool>,
     pub show_actionscript_warnings: Tracked<bool>,
+    pub keep_generated_actionscript: Tracked<bool>,
     pub locale: Tracked<Vec<String>>,
     pub library_path: Tracked<Vec<String>>,
 }
@@ -105,6 +106,7 @@ pub struct CliOverrides {
     pub accessible: Option<bool>,
     pub locale: Option<Vec<String>>,
     pub library_path: Option<Vec<String>>,
+    pub keep_generated_actionscript: Option<bool>,
 }
 
 /// Token context: `-flexlib` (defaults to `application.home/frameworks` or
@@ -159,6 +161,10 @@ impl FlexConfig {
                 omit_trace_statements: tracked(true),
                 debug: tracked(false),
                 show_actionscript_warnings: tracked(true),
+                // Java's field default is true, but the shipped
+                // `flex-config.xml` pins it false (the effective
+                // reference behavior); hermetic default follows suit.
+                keep_generated_actionscript: tracked(false),
                 locale: tracked(vec!["en_US".to_string()]),
                 library_path: tracked(Vec::new()),
             },
@@ -211,6 +217,12 @@ impl FlexConfig {
                     Source::File,
                 );
             }
+            if let Some(v) = compiler.keep_generated_actionscript {
+                c.keep_generated_actionscript = Tracked::new(
+                    file::parse_bool("compiler.keep-generated-actionscript", &v)?,
+                    Source::File,
+                );
+            }
             if let Some(locale) = compiler.locale {
                 c.locale = Tracked::new(locale.file_elements(), Source::File);
             }
@@ -253,6 +265,9 @@ impl FlexConfig {
         }
         if let Some(v) = cli.accessible {
             c.accessible = Tracked::new(v, Source::Cli);
+        }
+        if let Some(v) = cli.keep_generated_actionscript {
+            c.keep_generated_actionscript = Tracked::new(v, Source::Cli);
         }
         if let Some(v) = &cli.locale {
             c.locale = Tracked::new(v.clone(), Source::Cli);
@@ -342,6 +357,11 @@ impl FlexConfig {
             "show-actionscript-warnings",
             &c.show_actionscript_warnings,
             "Detect legal but potentially incorrect code.",
+        ));
+        out.push_str(&file::dump_bool(
+            "keep-generated-actionscript",
+            &c.keep_generated_actionscript,
+            "Save the generated ActionScript source files.",
         ));
         let _ = write!(out, "      <!-- {} -->\n      <locale>\n", c.locale.source);
         for element in &c.locale.value {

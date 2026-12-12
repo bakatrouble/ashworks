@@ -32,34 +32,12 @@ impl CachedSwc {
 }
 
 /// Cache failure.
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub enum CacheError {
+    #[error("swc not found: {0}")]
     NotFound(String),
-    Archive(ArchiveError),
-}
-
-impl std::fmt::Display for CacheError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            CacheError::NotFound(p) => write!(f, "swc not found: {p}"),
-            CacheError::Archive(e) => write!(f, "{e}"),
-        }
-    }
-}
-
-impl std::error::Error for CacheError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        match self {
-            CacheError::Archive(e) => Some(e),
-            CacheError::NotFound(_) => None,
-        }
-    }
-}
-
-impl From<ArchiveError> for CacheError {
-    fn from(e: ArchiveError) -> Self {
-        CacheError::Archive(e)
-    }
+    #[error("{0}")]
+    Archive(#[from] ArchiveError),
 }
 
 /// Minimal `SwcCache`.

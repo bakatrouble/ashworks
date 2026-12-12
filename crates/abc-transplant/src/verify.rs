@@ -21,7 +21,7 @@
 use crate::cast;
 use crate::codec::{CodeModel, decode, insn_width};
 use crate::delete::Valve;
-use crate::opcodes::Pool;
+use abc::operands::{PoolDomain, is_branch};
 use std::collections::HashSet;
 use std::hash::{Hash, Hasher};
 use swf::avm2::types::AbcFile;
@@ -89,65 +89,64 @@ fn skeleton(model: &CodeModel) -> u64 {
 
 /// FFDec `IfTypeIns` implementors (`JumpIns` included); `lookupswitch`
 /// (0x1b) is handled separately below.
-fn is_branch(op: u8) -> bool {
-    (abc::op::OP_IFNLT..=abc::op::OP_IFSTRICTNE).contains(&op)
-}
-
 /// App-side bound, input-side bound, and wire style for one operand pool.
-/// Pool axes are 1-based on the wire (`Some` arm); method/class axes are
+/// PoolDomain axes are 1-based on the wire (`Some` arm); method/class axes are
 /// 0-based positions. `None` for non-indexed pools.
 fn bounds_for(
-    pool: Pool,
+    pool: PoolDomain,
     app: &AbcFile,
     input: &InputSizes,
 ) -> Option<(&'static str, u32, u32, bool)> {
     let cp = &app.constant_pool;
     Some(match pool {
-        Pool::String => (
+        PoolDomain::String => (
             "string",
             cast::to_u32(cp.strings.len()),
             input.strings,
             true,
         ),
-        Pool::Int => ("int", cast::to_u32(cp.ints.len()), input.ints, true),
-        Pool::UInt => ("uint", cast::to_u32(cp.uints.len()), input.uints, true),
-        Pool::Double => (
+        PoolDomain::Int => ("int", cast::to_u32(cp.ints.len()), input.ints, true),
+        PoolDomain::UInt => ("uint", cast::to_u32(cp.uints.len()), input.uints, true),
+        PoolDomain::Double => (
             "double",
             cast::to_u32(cp.doubles.len()),
             input.doubles,
             true,
         ),
-        Pool::Namespace => (
+        PoolDomain::Namespace => (
             "namespace",
             cast::to_u32(cp.namespaces.len()),
             input.namespaces,
             true,
         ),
-        Pool::Multiname => (
+        PoolDomain::Multiname => (
             "multiname",
             cast::to_u32(cp.multinames.len()),
             input.multinames,
             true,
         ),
-        Pool::Method => (
+        PoolDomain::Method => (
             "method",
             cast::to_u32(app.methods.len()),
             input.methods,
             false,
         ),
-        Pool::Class => (
+        PoolDomain::Class => (
             "class",
             cast::to_u32(app.classes.len()),
             input.classes,
             false,
         ),
-        Pool::Raw | Pool::Unsupported | Pool::NamespaceSet | Pool::Metadata => return None,
+        PoolDomain::Raw
+        | PoolDomain::Unsupported
+        | PoolDomain::NamespaceSet
+        | PoolDomain::Metadata => return None,
     })
 }
 
 /// Check one indexed operand; only newly out-of-range refs fail.
 fn check_operand(
-    pool: Pool,
+    pool: PoolDomain,
     op: u8,
     value: u32,
     app: &AbcFile,
@@ -155,7 +154,7 @@ fn check_operand(
     bi: usize,
     method: u32,
 ) -> Result<(), Valve> {
-    if pool == Pool::Unsupported {
+    if pool == PoolDomain::Unsupported {
         if value != 0 {
             return Err(Valve::Verify {
                 detail: format!(

@@ -6,6 +6,7 @@ rust-version.workspace = true
 license.workspace = true
 
 [dependencies]
+thiserror = "2.0.21"
 nanomp3 = "0.2"
 swf = { workspace = true }
 ttf-parser = "0.25"

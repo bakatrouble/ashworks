@@ -3,15 +3,11 @@
 use super::Valve;
 use super::keys::{check_method_idx, trait_method};
 use crate::cast;
-use crate::opcodes::Pool;
 use crate::walk;
+use abc::operands::PoolDomain;
 use rayon::prelude::*;
 use std::collections::{HashMap, HashSet, VecDeque};
 use swf::avm2::types::{AbcFile, TraitKind};
-
-/// `newfunction` opcode: its method operand names a closure owned by the
-/// enclosing body (FFDec `NewFunctionIns`, `packMethods` GC root).
-const OP_NEWFUNCTION: u8 = abc::op::OP_NEWFUNCTION;
 
 /// Compute the full doomed-method set for the transplant and expand
 /// `doomed_classes` with nested `TraitClass` ownership (mxmlc never emits
@@ -151,7 +147,7 @@ fn doom_closures(app: &AbcFile, nm: usize, doomed: &mut HashSet<u32>) -> Result<
         .map(|body| {
             let mut targets = Vec::new();
             for r in walk::scan_operands(&body.code, minor) {
-                if r.pool == Pool::Method && r.op == OP_NEWFUNCTION {
+                if r.pool == PoolDomain::Method && r.op == abc::op::OP_NEWFUNCTION {
                     // FFDec: `operands[0] < size` guard; negatives would
                     // crash it on lookup, so fall back for those.
                     if cast::wrap_i32(r.value) < 0 {

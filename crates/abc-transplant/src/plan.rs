@@ -14,19 +14,16 @@ use swf::avm2::types::AbcFile;
 
 pub use crate::spec::{Replace, parse_replace_spec};
 
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub enum PlanError {
-    Valve { source: Valve, context: String },
+    #[error("VALVE {source} in {context}")]
+    Valve {
+        #[source]
+        source: Valve,
+        context: String,
+    },
+    #[error("{0}")]
     Other(String),
-}
-
-impl std::fmt::Display for PlanError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::Valve { source, context } => write!(f, "VALVE {source} in {context}"),
-            Self::Other(msg) => write!(f, "{msg}"),
-        }
-    }
 }
 
 impl From<String> for PlanError {

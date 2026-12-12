@@ -38,6 +38,7 @@ mod fxg;
 mod i18n;
 mod mxml;
 mod mxml_builder_checks;
+mod mxml_class;
 mod mxml_halo;
 mod mxml_model;
 mod mxml_styles;
@@ -55,7 +56,7 @@ pub use i18n::{
     escape_as_string, parse_properties,
 };
 pub use mxml::MxmlAdapter;
-pub use mxml_model::{derive_mxml_class, mxml_root_local, script_imports};
+pub use mxml_model::{derive_mxml_class, derive_mxml_class_in, mxml_root_local, script_imports};
 pub use swc::{SwcAdapter, load_bytes};
 
 fn fail(source: &Source, stage: Stage, message: String) -> CompileError {

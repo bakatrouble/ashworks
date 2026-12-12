@@ -127,6 +127,32 @@ fn dump_round_trips_through_parse() {
 }
 
 #[test]
+fn keep_generated_layers_file_then_cli() {
+    // Shipped flex-config.xml pins false; a file layer can turn it on
+    // and the CLI flag wins over both.
+    let file = "<flex-config><compiler><keep-generated-actionscript>true\
+                </keep-generated-actionscript></compiler></flex-config>";
+    let mut config = FlexConfig::defaults();
+    assert!(!config.compiler.keep_generated_actionscript.value);
+    config.apply_file(file, &tokens()).unwrap();
+    assert!(config.compiler.keep_generated_actionscript.value);
+    assert_eq!(
+        config.compiler.keep_generated_actionscript.source,
+        Source::File
+    );
+    let cli = CliOverrides {
+        keep_generated_actionscript: Some(false),
+        ..Default::default()
+    };
+    let config = FlexConfig::resolve(&[(file, &tokens())], &cli).unwrap();
+    assert!(!config.compiler.keep_generated_actionscript.value);
+    assert_eq!(
+        config.compiler.keep_generated_actionscript.source,
+        Source::Cli
+    );
+}
+
+#[test]
 fn token_context_default_config_path() {
     assert_eq!(
         tokens().default_config_path(),

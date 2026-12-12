@@ -25,6 +25,7 @@ dependencies = [
  "asc-frontend",
  "flex-swc",
  "swf",
+ "thiserror",
  "zip",
 ]
 
@@ -40,6 +41,7 @@ dependencies = [
  "rayon",
  "swf",
  "swf-inspect",
+ "thiserror",
 ]
 
 [[package]]
@@ -157,6 +159,9 @@ checksum = "47a64a0fd06e123e9e3cf3ad01432af17dcab8185e8023edcf184fe696f9675d"
 [[package]]
 name = "asc-frontend"
 version = "0.1.0"
+dependencies = [
+ "thiserror",
+]
 
 [[package]]
 name = "autocfg"
@@ -803,6 +808,7 @@ dependencies = [
  "cssparser 0.37.0",
  "cssparser 0.38.0",
  "parcel_selectors",
+ "thiserror",
 ]
 
 [[package]]
@@ -816,6 +822,7 @@ dependencies = [
  "flex-swf",
  "quick-xml",
  "swf",
+ "thiserror",
  "zip",
 ]
 
@@ -834,6 +841,7 @@ dependencies = [
  "nanomp3",
  "quick-xml",
  "swf",
+ "thiserror",
  "tiny-skia-path",
  "ttf-parser",
  "usvg",
@@ -859,6 +867,7 @@ dependencies = [
  "quick-xml",
  "sha2",
  "swf",
+ "thiserror",
  "zip",
 ]
 
@@ -867,6 +876,7 @@ name = "flex-swf"
 version = "0.1.0"
 dependencies = [
  "swf",
+ "thiserror",
  "zip",
 ]
 
@@ -2032,8 +2042,11 @@ name = "swf-inspect"
 version = "0.1.0"
 dependencies = [
  "abc",
+ "flex-swc",
  "flex-swf",
  "swf",
+ "thiserror",
+ "zip",
 ]
 
 [[package]]

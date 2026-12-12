@@ -85,7 +85,7 @@ fn inst(name: u32, init: u32) -> Instance {
     }
 }
 
-/// Pool with strings `pkg` + `names`, one Package namespace, and one
+/// PoolDomain with strings `pkg` + `names`, one Package namespace, and one
 /// QName multiname per name (wire indices 1..).
 fn pool(names: &[&[u8]]) -> ConstantPool {
     let mut strings = vec![b"pkg".to_vec()];

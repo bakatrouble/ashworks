@@ -4,7 +4,7 @@ use crate::axis::{ClassIx, Remap};
 use crate::cast;
 use crate::codec::{decode, encode_model, remap_ops};
 use crate::delete::Valve;
-use crate::opcodes::Pool;
+use abc::operands::PoolDomain;
 use std::collections::{HashMap, HashSet};
 use swf::avm2::types::{AbcFile, Class, Index, Instance, Trait, TraitKind};
 
@@ -60,7 +60,7 @@ pub(crate) fn remap_code_operands(app: &mut AbcFile, remap: &Remap<'_>) {
         let mut model = decode(&body.code, minor);
         let mut exceptions = body.exceptions.clone();
         let dirty = remap_ops(&mut model, &mut exceptions, |_op, pool, value| {
-            if pool != Pool::Class {
+            if pool != PoolDomain::Class {
                 return None;
             }
             let new = u32::from(remap.apply_class(ClassIx::from(value))?);

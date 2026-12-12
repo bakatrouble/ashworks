@@ -14,6 +14,9 @@ pub struct MxmlAdapter {
     /// Source path used to answer package-form child tags (`<f:x0/>` under
     /// `fxg.views.*`); `None` keeps those tags unresolvable.
     source_path: Option<crate::SourcePath>,
+    /// `-keep-generated-actionscript` config (`ImplementationCompiler` /
+    /// `InterfaceCompiler` write sites); `None` writes nothing.
+    keep_generated: Option<crate::generated::PreLinkConfig>,
 }
 
 use super::asc_lower::finish_generate;
@@ -34,6 +37,48 @@ impl MxmlAdapter {
     pub fn with_source_path(source_path: crate::SourcePath) -> Self {
         MxmlAdapter {
             source_path: Some(source_path),
+            keep_generated: None,
+        }
+    }
+
+    /// `(package, class)` for `source_name`, relativized to the
+    /// source-path roots when present (`DocumentInfo` semantics).
+    fn derive(&self, source_name: &str) -> (String, String) {
+        match &self.source_path {
+            Some(path) => mxml_model::derive_mxml_class_in(source_name, &path.directories),
+            None => mxml_model::derive_mxml_class(source_name),
+        }
+    }
+
+    /// Adapter that also writes kept generated sources (main +
+    /// interface) under `-keep-generated-actionscript`.
+    #[must_use]
+    pub fn with_keep_generated(mut self, config: crate::generated::PreLinkConfig) -> Self {
+        self.keep_generated = Some(config);
+        self
+    }
+
+    /// Write the kept implementation + interface sources for one MXML
+    /// unit (`ImplementationCompiler` / `InterfaceCompiler` write
+    /// sites), when `-keep-generated-actionscript` is on.
+    fn write_kept(
+        &self,
+        package: &str,
+        class: &str,
+        text: &str,
+        opts: &flex_mxml::r#gen::GenOptions,
+        code: &str,
+    ) {
+        let Some(config) = &self.keep_generated else {
+            return;
+        };
+        let main = crate::generated::generated_name(package, class, "-generated.as");
+        let _ = crate::generated::maybe_keep_generated(config, &main, true, code);
+        if let Ok(doc) = flex_mxml::parser::parse(text)
+            && let Ok(interface) = flex_mxml::generate_interface(&doc, opts)
+        {
+            let name = crate::generated::generated_name(package, class, "-interface.as");
+            let _ = crate::generated::maybe_keep_generated(config, &name, false, &interface);
         }
     }
 }
@@ -83,7 +128,7 @@ impl SubCompiler for MxmlAdapter {
         // runs before transcoding/binding validation: the reference
         // builder rejects those initializers itself, so binding
         // analysis never sees them.
-        let (package, class) = mxml_model::derive_mxml_class(&source.name);
+        let (package, class) = self.derive(&source.name);
         unit.add_definition(dotted(&package, &class));
         for import in mxml_model::script_imports(&doc) {
             // Wildcard specs never become deps (link-side package expansion
@@ -150,7 +195,7 @@ impl SubCompiler for MxmlAdapter {
         let text = source
             .load_text()
             .map_err(|message| fail(source, Stage::Generate, message))?;
-        let (package, class) = mxml_model::derive_mxml_class(&source.name);
+        let (package, class) = self.derive(&source.name);
         let mut opts = flex_mxml::r#gen::GenOptions::new(&package, &class);
         // Component type table for attribute validation, built in
         // `parse1` (absent keeps the unchecked lowering).
@@ -202,6 +247,7 @@ impl SubCompiler for MxmlAdapter {
                 });
             }
         };
+        self.write_kept(&package, &class, &text, &opts, &generated.code);
         if let Ok(classes) = resolved.lock() {
             for class in classes.iter() {
                 unit.add_dependency(class.clone());
@@ -225,7 +271,7 @@ impl SubCompiler for MxmlAdapter {
         // marks them) reference their `_X_Styles` class from the document,
         // and the frame edge to their `_X_FlexInit` class (reference
         // `Main.mxml` dep edge).
-        let (_, root_class) = mxml_model::derive_mxml_class(&source.name);
+        let (_, root_class) = self.derive(&source.name);
         if generated
             .code
             .contains(&format!("[Frame(extraClass=\"_{root_class}_FlexInit\")]"))

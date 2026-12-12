@@ -87,7 +87,7 @@ impl<'a> Remap<'a> {
         Self::Map(map)
     }
 
-    /// Pool map (fresh-wire to app-wire).
+    /// PoolDomain map (fresh-wire to app-wire).
     #[must_use]
     pub fn pool(map: &'a HashMap<u32, u32>) -> Self {
         Self::Map(map)

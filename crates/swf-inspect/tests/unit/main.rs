@@ -6,3 +6,4 @@ mod cli_tests;
 mod diff_tests;
 mod dump_tests;
 mod fixture;
+mod swc_tests;

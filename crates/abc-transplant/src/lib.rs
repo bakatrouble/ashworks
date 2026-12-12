@@ -11,14 +11,13 @@
 //! deletion/compaction, the transplant merge+remap, the
 //! verifier-lite, and the DoABC2 payload rebuild (see `doabc`).
 pub mod axis;
-pub mod bits;
 pub mod cast;
+pub use swf_inspect::render_symbolic_abc;
+
 pub mod codec;
 pub mod delete;
 pub mod doabc;
-pub mod dump;
 pub mod merge;
-pub mod opcodes;
 pub mod plan;
 pub mod spec;
 pub mod verify;

@@ -16,6 +16,7 @@ quick-xml = { workspace = true }
 sha2 = { workspace = true }
 swf = { workspace = true }
 flex-swf = { workspace = true }
+thiserror = { workspace = true }
 
 [dev-dependencies]
 zip = { workspace = true, features = ["unreserved"] }

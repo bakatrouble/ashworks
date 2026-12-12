@@ -43,6 +43,7 @@ rayon = "1.12"
 serde = "1.0.230"
 sha2 = "0.10"
 swf = "0.5"
+thiserror = "2.0.21"
 usvg = "0.51"
 zip = "2"
 

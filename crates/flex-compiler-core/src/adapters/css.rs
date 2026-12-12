@@ -15,12 +15,23 @@ use flex_css::{CheckLevel, CssDiag};
 /// `unit.diagnostics` to stderr. `generate` runs the real hand-rolled
 /// `StyleModule.vm` emitter.
 #[derive(Debug, Default)]
-pub struct CssAdapter;
+pub struct CssAdapter {
+    /// `-keep-generated-actionscript` config; `None` writes nothing.
+    keep_generated: Option<crate::generated::PreLinkConfig>,
+}
 
 impl CssAdapter {
     #[must_use]
     pub fn new() -> Self {
-        CssAdapter
+        CssAdapter::default()
+    }
+
+    /// Adapter that also writes the kept style-module source under
+    /// `-keep-generated-actionscript` (`CssCompiler` write site).
+    #[must_use]
+    pub fn with_keep_generated(mut self, config: crate::generated::PreLinkConfig) -> Self {
+        self.keep_generated = Some(config);
+        self
     }
 }
 
@@ -127,6 +138,12 @@ impl SubCompiler for CssAdapter {
             ..flex_css::r#gen::CodegenOptions::default()
         };
         let output = flex_css::r#gen::emit_style_module(&sheet, &opts);
+        if let Some(config) = &self.keep_generated {
+            // `CssCompiler`: `<styleModuleName>-generated.as` flat in
+            // the generated directory.
+            let name = format!("{}-generated.as", file_stem(&source.name));
+            let _ = crate::generated::maybe_keep_generated(config, &name, false, &output.code);
+        }
         // The generated `StyleModule` extends `ModuleBase` and drives the
         // style manager: record its framework references so the closure
         // walk links the factory movie (cursor block, shader binaries)

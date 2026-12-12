@@ -70,6 +70,7 @@ pub(super) fn find_main(
     sources: &[Source],
     units: &[CompilationUnit],
     pin: Option<&str>,
+    roots: &[String],
 ) -> Option<MainRole> {
     let unit_for = |name: &str| units.iter().find(|unit| unit.source_name == name);
     let is_generated = |source: &Source| source.owner == "PreLink";
@@ -99,7 +100,8 @@ pub(super) fn find_main(
             .and_then(|unit| unit.context.get("mxml.class"))
             .map_or_else(
                 || {
-                    let (package, class) = crate::adapters::derive_mxml_class(&source.name);
+                    let (package, class) =
+                        crate::adapters::derive_mxml_class_in(&source.name, roots);
                     let dotted = if package.is_empty() {
                         class.clone()
                     } else {

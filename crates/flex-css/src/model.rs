@@ -173,24 +173,15 @@ impl ParseWarning {
 }
 
 /// Fatal parse failure for one declaration value or selector.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
 pub enum FlexError {
     /// `Descriptor.ValueNotSupported` / `InvalidFormat`.
+    #[error("value not supported: {0}")]
     ValueNotSupported(String),
     /// `Descriptor.FunctionNotSupported`.
+    #[error("function not supported: {0}")]
     FunctionNotSupported(String),
     /// `SelectorTypeNotSupported` / `ConditionTypeNotSupported`.
+    #[error("selector not supported: {0}")]
     SelectorNotSupported(String),
 }
-
-impl std::fmt::Display for FlexError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            FlexError::ValueNotSupported(s) => write!(f, "value not supported: {s}"),
-            FlexError::FunctionNotSupported(s) => write!(f, "function not supported: {s}"),
-            FlexError::SelectorNotSupported(s) => write!(f, "selector not supported: {s}"),
-        }
-    }
-}
-
-impl std::error::Error for FlexError {}

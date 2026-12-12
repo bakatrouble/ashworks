@@ -200,6 +200,17 @@ pub(crate) struct DottedFlags {
     )]
     pub(crate) compiler_keep_generated_signatures: Option<bool>,
 
+    /// Keep generated ActionScript via the dotted spelling (Java
+    /// `-compiler.keep-generated-actionscript`).
+    #[arg(
+        long = "compiler.keep-generated-actionscript",
+        value_name = "bool",
+        num_args = 0..=1,
+        require_equals = true,
+        default_missing_value = "true"
+    )]
+    pub(crate) compiler_keep_generated_actionscript: Option<bool>,
+
     /// Signature directory (Java `-compiler.signature-directory`).
     #[arg(long = "compiler.signature-directory", value_name = "dir")]
     pub(crate) compiler_signature_directory: Option<String>,

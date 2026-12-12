@@ -20,42 +20,19 @@
 //! Decompression is bounded by [`crate::limits::decompress_swf_checked`].
 
 use std::borrow::Cow;
-use std::fmt;
 use std::ops::Range;
 
 use swf::{Compression, Header, SwfBuf};
 
 /// Failure of a raw-tag read, header lookup, or assembly.
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub enum Error {
     /// Short/truncated stream or an unencodable tag.
+    #[error("{0}")]
     Message(String),
     /// Underlying `swf` crate failure (decompress/assemble).
-    Swf(swf::error::Error),
-}
-
-impl fmt::Display for Error {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Message(msg) => write!(f, "{msg}"),
-            Self::Swf(e) => write!(f, "swf: {e}"),
-        }
-    }
-}
-
-impl std::error::Error for Error {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        match self {
-            Self::Message(_) => None,
-            Self::Swf(e) => Some(e),
-        }
-    }
-}
-
-impl From<swf::error::Error> for Error {
-    fn from(e: swf::error::Error) -> Self {
-        Self::Swf(e)
-    }
+    #[error("swf: {0}")]
+    Swf(#[from] swf::error::Error),
 }
 
 fn message(text: impl Into<String>) -> Error {
@@ -90,6 +67,12 @@ impl HeaderForm {
 
 /// Tag code of the stream-terminating `End` tag.
 pub const TAG_END: u16 = 0;
+
+/// Tag code of a plain `DoABC` tag (no flags/name prefix).
+pub const TAG_DO_ABC: u16 = 72;
+
+/// Tag code of a `DoABC2` tag (u32 flags + NUL-terminated name + ABC).
+pub const TAG_DO_ABC2: u16 = 82;
 
 /// One borrowed tag in a decompressed tag stream.
 #[derive(Clone, Copy, Debug)]

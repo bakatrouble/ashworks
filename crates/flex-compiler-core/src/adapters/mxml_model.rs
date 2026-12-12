@@ -4,7 +4,7 @@
 //! `collect_component_model` runs in `parse1` (SWC definitions are seeded
 //! by then): every component tag resolves through the same lookup the
 //! generator uses, framework classes gain their merged
-//! [`ComponentInfo`](flex_mxml::gen::ComponentInfo) view, and the known
+//! [`ComponentInfo`](flex_mxml::r#gen::ComponentInfo) view, and the known
 //! definition set is snapshotted for the existence check. `generate`
 //! hands the map to the lowering, which stays silent without it.
 
@@ -14,7 +14,7 @@ use std::sync::Arc;
 use flex_mxml::dom::Node;
 use flex_mxml::r#gen::{ComponentInfo, ComponentModel, resolve_tag_class};
 
-use super::sanitize_ident;
+pub use super::mxml_class::{derive_mxml_class, derive_mxml_class_in};
 use crate::resolve::{AbcCache, AbcMemberTables, component_info};
 use crate::{Source, SourcePath, SymbolTable};
 
@@ -87,9 +87,9 @@ pub fn collect_component_model(
         && resolve_tag_class(root_tag, check.as_ref()).is_none()
     {
         unresolved.push(flex_mxml::r#gen::ValidationError {
-                    line: 0,
-                    message: "Unable to resolve MXML language version. Please specify the language namespace on the root document tag.".to_string(),
-                });
+            line: 0,
+            message: "Unable to resolve MXML language version. Please specify the language namespace on the root document tag.".to_string(),
+        });
         unresolved.push(flex_mxml::r#gen::ValidationError {
             line: root_tag.line,
             message: format!(
@@ -191,7 +191,7 @@ pub fn unit_model(unit: &crate::CompilationUnit) -> UnitModel {
     }
 }
 
-/// Shareable model handle for [`flex_mxml::gen::GenOptions`].
+/// Shareable model handle for [`flex_mxml::r#gen::GenOptions`].
 pub fn shared_model(unit: &crate::CompilationUnit) -> Option<Arc<dyn ComponentModel>> {
     let model = unit_model(unit);
     if !model.has_views() {
@@ -323,22 +323,6 @@ pub fn render_validation_errors(
         body: super::report::join_blocks(&blocks),
         errors: blocks.len(),
     }
-}
-
-/// Derive `(package, ClassName)` from a source path, mirroring `DocumentInfo`
-/// (package from relative path, class from short name).
-pub fn derive_mxml_class(source_name: &str) -> (String, String) {
-    let normalized = source_name.replace('\\', "/");
-    let mut parts: Vec<&str> = normalized.split('/').collect();
-    let file = parts.pop().unwrap_or(source_name);
-    let stem = file.split('.').next().unwrap_or(file);
-    let package = parts
-        .into_iter()
-        .map(sanitize_ident)
-        .filter(|part| !part.is_empty())
-        .collect::<Vec<_>>()
-        .join(".");
-    (package, sanitize_ident(stem))
 }
 
 /// Root tag local name of an MXML document (`Application` for

@@ -297,6 +297,11 @@ impl Args {
             optimize: self.optimize,
             strict: self.strict,
             accessible: self.accessible,
+            keep_generated_actionscript: self
+                .swc
+                .keep_generated_actionscript
+                .or(self.swc.dotted.keep_alias)
+                .or(self.swc.dotted.compiler_keep_generated_actionscript),
             locale: split_multi(&self.locale),
             library_path: None,
         }

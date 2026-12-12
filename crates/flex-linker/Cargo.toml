@@ -17,6 +17,7 @@ flex-swf = { workspace = true }
 flex-swc = { workspace = true }
 flex-media = { workspace = true }
 zip = { workspace = true }
+thiserror = { workspace = true }
 
 [dev-dependencies]
 asc-frontend = { workspace = true }

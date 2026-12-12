@@ -12,25 +12,14 @@
 const ASI_HEADER_ID: u16 = 0x756e;
 
 /// CRC mismatch in an ASI extra block.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+#[error("bad CRC checksum in zip file of {given} instead of {real}")]
 pub struct BadCrc {
     /// Stored checksum, lowercase hex (`Long.toHexString`).
     pub given: String,
     /// Computed CRC-32 of the remaining block bytes, lowercase hex.
     pub real: String,
 }
-
-impl std::fmt::Display for BadCrc {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(
-            f,
-            "bad CRC checksum in zip file of {} instead of {}",
-            self.given, self.real
-        )
-    }
-}
-
-impl std::error::Error for BadCrc {}
 
 /// Validate every ASI extra block in raw extra-field bytes (header id +
 /// size + data sequences): the stored CRC-32 must match the remaining

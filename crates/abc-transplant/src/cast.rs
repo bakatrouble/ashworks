@@ -48,16 +48,3 @@ pub fn trunc_u32(v: i64) -> u32 {
 pub fn trunc_u8(v: u32) -> u8 {
     v as u8
 }
-
-/// Reinterpret `i32` bits as `u32` (low-bits masking, e.g. writeS24).
-#[must_use]
-pub fn bits_u32(v: i32) -> u32 {
-    v as u32
-}
-
-/// Tag length to `u16`. Callers only use the short form when the length
-/// fits (long form otherwise), so this always fits.
-#[must_use]
-pub fn to_u16(v: usize) -> u16 {
-    v as u16
-}

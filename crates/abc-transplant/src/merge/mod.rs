@@ -17,7 +17,7 @@
 
 mod batch;
 mod fixup;
-mod poolkeys;
+pub(crate) mod poolkeys;
 mod pools;
 mod tables;
 
@@ -46,7 +46,7 @@ pub struct MergeMaps {
 }
 
 impl MergeMaps {
-    /// Pool-map views: one [`Remap`] per axis so table kinds cannot mix.
+    /// PoolDomain-map views: one [`Remap`] per axis so table kinds cannot mix.
     #[must_use]
     pub(crate) fn strings_remap(&self) -> Remap<'_> {
         Remap::pool(&self.strings)

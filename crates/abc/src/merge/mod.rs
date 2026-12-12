@@ -134,39 +134,30 @@ impl Default for MergeOptions {
 }
 
 /// Merge failure.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, thiserror::Error, PartialEq, Eq)]
 pub enum MergeError {
     /// No inputs.
+    #[error("nothing to merge")]
     Empty,
     /// Input decode failure (offset + detail).
+    #[error("abc decode: {0}")]
     Decode(String),
     /// Unknown opcode byte in a method body.
+    #[error("unknown opcode 0x{0:02x}")]
     UnknownOpcode(u8),
     /// Truncated method-body code.
+    #[error("truncated method-body code")]
     TruncatedCode,
     /// Branch/exception target that is not an instruction boundary.
+    #[error("branch target 0x{0:x} is not an instruction start")]
     BadTarget(u32),
     /// Internal index error (never on valid inputs).
+    #[error("bad index: {0}")]
     BadIndex(String),
 }
 
-impl std::fmt::Display for MergeError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::Empty => write!(f, "nothing to merge"),
-            Self::Decode(detail) => write!(f, "abc decode: {detail}"),
-            Self::UnknownOpcode(op) => write!(f, "unknown opcode 0x{op:02x}"),
-            Self::TruncatedCode => write!(f, "truncated method-body code"),
-            Self::BadTarget(pos) => {
-                write!(f, "branch target 0x{pos:x} is not an instruction start")
-            }
-            Self::BadIndex(detail) => write!(f, "bad index: {detail}"),
-        }
-    }
-}
-
-impl std::error::Error for MergeError {}
-
+// Manual `From` (not `#[from]`): `Decode` carries a formatted `String`,
+// and changing it to `reader::Error` would alter the public variant type.
 impl From<crate::reader::Error> for MergeError {
     fn from(e: crate::reader::Error) -> Self {
         Self::Decode(e.to_string())
