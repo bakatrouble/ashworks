@@ -20,7 +20,7 @@
 //! | `mp3frequencies` header → `rate` 1/2/3 | first [`nanomp3::Frame`]'s `sample_rate`, mapped 11025→1, 22050→2, 44100→3, else [`Mp3Error::UnsupportedSamplingRate`] |
 //! | channel mode → `type` mono/stereo | [`nanomp3::Frame`]'s `channels` |
 //! | `countFrames` walk (bitrate/length validation, LAME off-by-one retry) | [`nanomp3::frames`] iterator (validates chained headers, minimp3-exact) |
-//! | `sampleCount = frames × (layer==I ? 384 : 1152)` | Σ `frame.samples` (identical for uniform streams) |
+//! | `sampleCount = frames × (layer==I ? 384 : 1152)` | literal port of Java `countFrames` over the skip-prefixed data (its 144·bitrate/rate stepping mis-walks MPEG2 streams exactly like Java) |
 //! | `NotInMP3Format` (< 5 bytes / no sync) | [`nanomp3::detect`] == false → [`Mp3Error::NotMp3`] |
 //! | `CouldNotDetermineSampleFrameCount` | zero valid frames → [`Mp3Error::CouldNotDetermineSampleFrameCount`] |
 //!
@@ -42,7 +42,7 @@ pub struct Mp3SoundInfo {
     pub stereo: bool,
     /// `DefineSound.sampleCount` (Java parity: raw frame count × spp).
     pub sample_count: u32,
-    /// Number of valid MPEG audio frames found.
+    /// Java `countFrames` result over the skip-prefixed data.
     pub frames: u32,
     /// Byte offset of the first audio byte in the original input
     /// (ID3v2/junk skipped).
@@ -86,17 +86,16 @@ pub fn probe_mp3(bytes: &[u8]) -> Result<(Mp3SoundInfo, &[u8]), Mp3Error> {
     }
     let stripped = nanomp3::strip_tags(bytes);
 
-    let mut frames = 0u32;
-    let mut sample_count = 0u64;
-    let mut first: Option<nanomp3::Frame<'_>> = None;
-    for frame in nanomp3::frames(stripped) {
-        if first.is_none() {
-            first = Some(frame);
-        }
-        frames += 1;
-        sample_count += frame.samples as u64;
-    }
-    let first = first.ok_or(Mp3Error::CouldNotDetermineSampleFrameCount)?;
+    let first = nanomp3::frames(stripped)
+        .next()
+        .ok_or(Mp3Error::CouldNotDetermineSampleFrameCount)?;
+
+    // Java parity: `countFrames` over the 2-byte-skip-prefixed data,
+    // times 1152 (or 384 for Layer I) — regardless of MPEG version.
+    let sound_data = define_sound_data(stripped);
+    let frames = java_count_frames(&sound_data);
+    let layer = (sound_data[3] >> 1) & 0x3;
+    let sample_count = u64::from(frames) * if layer == 3 { 384 } else { 1152 };
 
     let rate_flag = match first.sample_rate {
         11025 => 1,
@@ -139,6 +138,106 @@ pub fn sound_format(info: &Mp3SoundInfo) -> swf::SoundFormat {
         is_stereo: info.stereo,
         is_16_bit: true,
     }
+}
+
+/// Java `SoundTranscoder` static tables.
+const MP3_FREQUENCIES: [[i32; 4]; 4] = [
+    [11025, 0, 22050, 44100],
+    [12000, 0, 24000, 48000],
+    [8000, 0, 16000, 32000],
+    [0, 0, 0, 0],
+];
+const MP3_BITRATES: [[i32; 5]; 16] = [
+    [0, 0, 0, 0, 0],
+    [32, 32, 32, 32, 8],
+    [64, 48, 40, 48, 16],
+    [96, 56, 48, 56, 24],
+    [128, 64, 56, 64, 32],
+    [160, 80, 64, 80, 40],
+    [192, 96, 80, 96, 48],
+    [224, 112, 96, 112, 56],
+    [256, 128, 112, 128, 64],
+    [288, 160, 128, 144, 80],
+    [320, 192, 160, 160, 96],
+    [352, 224, 192, 176, 112],
+    [384, 256, 224, 192, 128],
+    [416, 320, 256, 224, 144],
+    [448, 384, 320, 256, 160],
+    [-1, -1, -1, -1, -1],
+];
+const MP3_BITRATE_INDICES: [[i32; 4]; 4] = [
+    [-1, 4, 4, 3],
+    [-1, -1, -1, -1],
+    [-1, 4, 4, 3],
+    [-1, 2, 1, 0],
+];
+
+/// Literal port of Java `SoundTranscoder.countFrames` over the
+/// skip-prefixed `DefineSound` data, including the LAME off-by-one
+/// retry. (Deviation: a negative computed frame length breaks the
+/// walk instead of stepping backwards like Java.)
+#[allow(
+    clippy::cast_possible_wrap,
+    clippy::cast_sign_loss,
+    reason = "start stays within data bounds by the loop guard and frame_length<=0 break; casts mirror Java int indexing"
+)]
+fn java_count_frames(data: &[u8]) -> u32 {
+    let mut count = 0u32;
+    let mut start: i64 = 2;
+    let mut skipped = false;
+    while start + 2 < data.len() as i64 {
+        let idx = start as usize;
+        let (mut b1, mut b2, mut b3) = (data[idx], data[idx + 1], data[idx + 2]);
+        if b1 != 255 || (b2 >> 5 & 0x7) != 7 {
+            if !skipped && start > 0 {
+                b3 = b2;
+                b2 = b1;
+                b1 = data[idx - 1];
+                if b1 != 255 || (b2 >> 5 & 0x7) != 7 {
+                    start += 1;
+                    continue;
+                }
+                start -= 1;
+            } else {
+                start += 1;
+                continue;
+            }
+        }
+        let version = (b2 >> 3) & 0x3;
+        let layer = (b2 >> 1) & 0x3;
+        let bits = (b3 >> 4) & 0xF;
+        let bitrate_index = MP3_BITRATE_INDICES[version as usize][layer as usize];
+        let bitrate = if bitrate_index == -1 {
+            -1
+        } else {
+            MP3_BITRATES[bits as usize][bitrate_index as usize] * 1000
+        };
+        if bitrate == -1 {
+            skipped = true;
+            start += 1;
+            continue;
+        }
+        let sampling_rate = (b3 >> 2) & 0x3;
+        let frequency = MP3_FREQUENCIES[sampling_rate as usize][version as usize];
+        if frequency == 0 {
+            skipped = true;
+            start += 1;
+            continue;
+        }
+        let padding = i32::from((b3 >> 1) & 0x1);
+        let frame_length = if layer == 3 {
+            (12 * bitrate / frequency + padding) * 4
+        } else {
+            144 * bitrate / frequency + padding
+        };
+        if frame_length <= 0 {
+            break;
+        }
+        start += i64::from(frame_length);
+        skipped = false;
+        count += 1;
+    }
+    count
 }
 
 /// `DefineSound` tag body for a probed MP3 (`data` borrows the output of
