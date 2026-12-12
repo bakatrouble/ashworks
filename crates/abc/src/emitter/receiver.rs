@@ -8,14 +8,14 @@ use asc_frontend::ast as A;
 
 impl super::Emitter<'_> {
     /// Scope-set multiname for a bare `Vector` lookup: the scope set
-    /// with `Package("__AS3__.vec")` inserted after the always-open
-    /// public namespace (the reference's `Vector` value lookup).
+    /// with `Package("__AS3__.vec")` appended last (the reference's
+    /// `Vector` value lookup order, verified against `-optimize=false`
+    /// dumps; the merge optimizer canonicalizes sets afterwards).
     pub(super) fn vector_scope_mn(&mut self) -> Option<u32> {
         let mut ids = self.scope_ns_ids()?;
         let vec_ns = self.pool.package_ns("__AS3__.vec");
         if !ids.contains(&vec_ns) {
-            let at = if ids.len() > 1 { 2 } else { ids.len() };
-            ids.insert(at, vec_ns);
+            ids.push(vec_ns);
         }
         let set = self.pool.ns_set(&ids);
         let n = self.pool.string("Vector");
