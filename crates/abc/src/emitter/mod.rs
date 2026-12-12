@@ -58,6 +58,7 @@ mod class_traits;
 mod classes;
 mod cond;
 mod control;
+mod cross_refs;
 mod decls;
 mod e4x;
 mod e4x_scope;
@@ -75,6 +76,7 @@ mod pools;
 mod program;
 pub mod refs;
 
+pub use self::cross_refs::{ClassCensus, ExternalClasses, class_census};
 pub use self::oneshot::{emit_program, emit_program_with, emit_program_with_placeholders};
 mod scan;
 mod scripts;
@@ -290,6 +292,10 @@ pub struct Emitter<'a> {
     /// Cached file-internal private namespace pool index (created lazily
     /// on the first scope-set build).
     file_private_ns: Option<u32>,
+    /// Same-compilation classes from other units (driver-supplied via
+    /// [`Emitter::set_external_classes`]): dynamic flags, member names
+    /// and bases for dynamic-receiver resolution across files.
+    ext_classes: ExternalClasses,
 }
 
 /// Import + same-file scope for qualifying otherwise-public names.
