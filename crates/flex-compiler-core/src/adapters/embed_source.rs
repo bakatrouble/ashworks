@@ -147,6 +147,34 @@ pub(super) fn special_embed_source(
     None
 }
 
+/// `family\tbold\titalic` records for the loader `fonts:` entry,
+/// over `@font-face` embeds carrying a `source=` or `systemFont=`
+/// attr (Java `processInitClass` collects every unit's DefineFonts,
+/// url and system-font alike). Weight/style come from the generated
+/// var-name suffix (`_bold_italic` / `_medium_normal` …).
+pub(super) fn loader_font_records(sheet: &flex_css::StyleSheet) -> Vec<String> {
+    flex_css::r#gen::font_face_embeds(sheet)
+        .iter()
+        .filter(|embed| {
+            embed
+                .attrs
+                .iter()
+                .any(|(k, _)| k == "source" || k == "systemFont")
+        })
+        .filter_map(|embed| {
+            let family = &embed.attrs.iter().find(|(k, _)| k == "fontFamily")?.1;
+            let rest = embed.prop_name.strip_prefix("_embed__font_")?;
+            let (rest, style) = rest.rsplit_once('_')?;
+            let (_, weight) = rest.rsplit_once('_')?;
+            Some(format!(
+                "{family}\t{}\t{}",
+                weight == "bold",
+                style == "italic"
+            ))
+        })
+        .collect()
+}
+
 /// Stage size in pixels (`MovieTranscoder.getSwfSize`: twips / 20).
 fn swf_stage_px(bytes: &[u8]) -> Option<(i32, i32)> {
     let buf = swf::decompress_swf(bytes).ok()?;
