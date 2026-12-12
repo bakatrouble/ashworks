@@ -122,6 +122,7 @@ fn loader_emitter_parses() {
         fonts: Vec::new(),
         frames: vec![FrameInfo::new("Frame1", vec!["A".into()])],
         preloader: Some("mx.preloaders.SparkDownloadProgressBar".into()),
+        preloader_import: Some("mx.preloaders.SparkDownloadProgressBar".into()),
         compatibility_version: Some("4.16.0".into()),
     });
     assert!(parses(&loader), "{loader}");
@@ -144,6 +145,7 @@ fn loader_emitter_with_fonts() {
         }],
         frames: Vec::new(),
         preloader: Some("mx.preloaders.SparkDownloadProgressBar".into()),
+        preloader_import: Some("mx.preloaders.SparkDownloadProgressBar".into()),
         compatibility_version: Some("4.16.0".into()),
     });
     assert!(parses(&loader), "{loader}");
@@ -168,10 +170,13 @@ fn factory_emitter_parses_without_preloader() {
         fonts: Vec::new(),
         frames: Vec::new(),
         preloader: None,
+        preloader_import: Some("mx.preloaders.SparkDownloadProgressBar".into()),
         compatibility_version: Some("4.16.0".into()),
     });
     assert!(parses(&factory), "{factory}");
     assert!(!factory.contains("preloader:"));
+    assert!(factory.contains("import mx.preloaders.SparkDownloadProgressBar;"));
+    assert!(factory.contains("mixins: [ \"_BasicTests_Styles\" ]\n"));
 }
 
 #[test]
@@ -268,6 +273,7 @@ fn system_manager_loader_analyzes_clean() {
         fonts: Vec::new(),
         frames: Vec::new(),
         preloader: Some("mx.preloaders.SparkDownloadProgressBar".into()),
+        preloader_import: Some("mx.preloaders.SparkDownloadProgressBar".into()),
         compatibility_version: None,
     });
     assert!(parses(&loader), "{loader}");
