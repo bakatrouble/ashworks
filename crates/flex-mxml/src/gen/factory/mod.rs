@@ -186,6 +186,11 @@ impl Codegen<'_> {
             lines.push(format!("temp.{prop} = {expr};"));
         }
         for attr in events {
+            // Empty handlers warn (checked in flex-compiler-core) and are
+            // not wired, matching ASC's behavior.
+            if attr.value.trim().is_empty() {
+                continue;
+            }
             let method = match member {
                 Some(id) => format!("__{id}_{}", attr.name),
                 None => {

@@ -329,6 +329,11 @@ impl Codegen<'_> {
             return;
         }
         if super::manifest::EVENT_ATTRS.contains(&attr.name.as_str()) {
+            // Empty handlers warn (checked in flex-compiler-core) and are
+            // not wired, matching ASC's behavior.
+            if attr.value.trim().is_empty() {
+                return;
+            }
             let class_name = self.opts.class_name.clone();
             let method = format!(
                 "___{class_name}_{}{}_{}",
