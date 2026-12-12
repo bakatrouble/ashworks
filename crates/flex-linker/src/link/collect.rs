@@ -82,6 +82,26 @@ fn is_true_flag(embed: &EmbedSpec, key: &str) -> bool {
     embed_arg(embed, key).is_some_and(|value| value.eq_ignore_ascii_case("true"))
 }
 
+/// Declared `(bold, italic)` from the `fontWeight`/`fontStyle` embed
+/// params (`FontTranscoder.getFontStyle` + `isBold`/`isItalic`):
+/// present only when either param appears; the absent dimension
+/// defaults to not-bold/not-italic like Java's "normal" defaults.
+fn declared_style(embed: &EmbedSpec) -> Option<(bool, bool)> {
+    let weight = embed_arg(embed, "fontWeight");
+    let style = embed_arg(embed, "fontStyle");
+    (weight.is_some() || style.is_some()).then(|| {
+        let bold = weight.is_some_and(|value| {
+            let value = value.trim().to_ascii_lowercase();
+            value.starts_with("bold") || value.parse::<i32>().is_ok_and(|w| w >= 700)
+        });
+        let italic = style.is_some_and(|value| {
+            let value = value.trim().to_ascii_lowercase();
+            value == "italic" || value == "oblique"
+        });
+        (bold, italic)
+    })
+}
+
 fn collect_one_embed(
     base_dir: &std::path::Path,
     embed: &EmbedSpec,
@@ -214,6 +234,7 @@ fn embed_kind(
                 alias: embed_arg(embed, "fontName")
                     .or_else(|| embed_arg(embed, "fontFamily"))
                     .map(str::to_string),
+                declared_style: declared_style(embed),
             }
         }
         "image/jpeg" | "image/jpg" => AssetKind::Jpeg { scale9, smoothing },

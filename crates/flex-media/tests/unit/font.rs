@@ -154,6 +154,38 @@ fn unicode_range_subset_extracts() {
 }
 
 #[test]
+fn declared_style_overrides_os2_flags() {
+    // Java `FontBuilder`: tag.bold/italic come from the declared
+    // embed style (`FontTranscoder.getFontStyle`), not the face OS/2
+    // bits. Roboto-Regular is neither bold nor italic inherently.
+    let bytes = sdk_roboto();
+    let plain = transcode_font(&bytes, &FontOptions::default(), &['A']).expect("plain");
+    assert_eq!((plain.set.is_bold, plain.set.is_italic), (false, false));
+    let declared = transcode_font(
+        &bytes,
+        &FontOptions {
+            declared_style: Some((true, true)),
+            ..FontOptions::default()
+        },
+        &['A'],
+    )
+    .expect("declared");
+    assert_eq!((declared.set.is_bold, declared.set.is_italic), (true, true));
+    let name = SwfStr::from_utf8_str("Roboto.declared");
+    let font = to_swf_font(&declared.set, name, 3);
+    assert!(
+        font.flags
+            .contains(swf::FontFlag::IS_BOLD | swf::FontFlag::IS_ITALIC)
+    );
+    let plain_font = to_swf_font(&plain.set, name, 3);
+    assert!(
+        !plain_font
+            .flags
+            .contains(swf::FontFlag::IS_BOLD | swf::FontFlag::IS_ITALIC)
+    );
+}
+
+#[test]
 fn unicode_range_scan_spills_past_range_end() {
     // Java `addCharset` budget counts *found* glyphs only: a budget-1
     // range at U+0000 scans upward and stops at Roboto's first supported
