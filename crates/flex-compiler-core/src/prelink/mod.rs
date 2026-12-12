@@ -298,6 +298,7 @@ impl PreLink for DependencyPreLink {
             class_census: Vec::new(),
             external_classes: abc::emitter::ExternalClasses::default(),
             dependencies: Vec::new(),
+            dependency_kinds: Vec::new(),
             generated_text: Some("public class _FrameworkVersion {}".to_string()),
             diagnostics: Vec::new(),
             mixins: Vec::new(),

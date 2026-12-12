@@ -47,6 +47,12 @@ impl super::Emitter<'_> {
                                 .or_default()
                                 .push(uri.clone());
                             let qname = qualify_pkg(&uri, &i.name);
+                            self.same_file_interfaces.insert(qname.clone());
+                            self.same_file_iface_bases
+                                .entry(qname.clone())
+                                .or_insert_with(|| {
+                                    i.bases.iter().map(|b| b.base.clone()).collect()
+                                });
                             self.same_file_bases.entry(qname.clone()).or_insert(None);
                             self.same_file_members
                                 .entry(qname)
@@ -93,6 +99,8 @@ impl super::Emitter<'_> {
         self.same_file.clear();
         self.same_file_bases.clear();
         self.same_file_members.clear();
+        self.same_file_interfaces.clear();
+        self.same_file_iface_bases.clear();
         self.dynamic_classes.clear();
         self.namespace_values.clear();
         self.index_program(prog);

@@ -68,6 +68,11 @@ pub struct LinkUnit {
     /// Full reference set checked against units + SWC group (mirrors the
     /// `DependencyWalker` unresolved set at spike fidelity).
     pub references: Vec<String>,
+    /// Catalog category code (`i`/`n`/`s`/`e`, `""` unclassified) per
+    /// entry of [`Self::references`] — the `CULinkable` category sets
+    /// behind the frame-emission deps tiebreak. Parallel; shorter is
+    /// padded with `""`.
+    pub dep_kinds: Vec<String>,
     /// ABC payload (`CompilationUnit.getByteCodes()`); empty → replaced by
     /// [`minimal_abc_bytes`] so the SWF stays parseable.
     pub abc: Vec<u8>,
@@ -77,6 +82,11 @@ pub struct LinkUnit {
     /// transcoded and bound to their class names with the asset block. Empty
     /// for units that carry no assets.
     pub embeds: Vec<EmbedAsset>,
+    /// Frame seed classes (`CompilationUnit.extraClasses`): generated
+    /// classes the unit announces for its frame (e.g. MXML `_FlexInit` /
+    /// `_Styles`), seeded into the frame traverse right after the main
+    /// def + resource bundles. Empty for ordinary units.
+    pub extra_classes: Vec<String>,
 }
 
 impl LinkUnit {
@@ -90,9 +100,11 @@ impl LinkUnit {
                 .collect(),
             inherits: Vec::new(),
             references: Vec::new(),
+            dep_kinds: Vec::new(),
             abc,
             is_root,
             embeds: Vec::new(),
+            extra_classes: Vec::new(),
         }
     }
 }

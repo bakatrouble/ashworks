@@ -47,6 +47,8 @@ impl<'a> super::Emitter<'a> {
             same_file: HashMap::new(),
             same_file_bases: HashMap::new(),
             same_file_members: HashMap::new(),
+            same_file_interfaces: HashSet::new(),
+            same_file_iface_bases: HashMap::new(),
             imports: ImportScope::default(),
             cur_members: Vec::new(),
             cur_class: None,

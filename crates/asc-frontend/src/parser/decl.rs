@@ -314,6 +314,7 @@ impl Parser {
         is_config: bool,
     ) -> PResult<Stmt> {
         let start = self.span();
+        let name_span = self.span();
         let name = self.expect_ident()?;
         if is_config && matches!(self.peek_kind(), TokenKind::Assign) {
             return Err(self.err("`config namespace` takes no value"));
@@ -330,6 +331,7 @@ impl Parser {
             attrs,
             metadata,
             name,
+            name_span: Some(name_span),
             value,
             is_config,
             span: start,

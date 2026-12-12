@@ -99,9 +99,7 @@ impl super::Emitter<'_> {
             match &selector.kind {
                 A::SelectorKind::Name(n) => {
                     self.gen_value(fr, base)?;
-                    let mn = self
-                        .dynamic_prop_mn(fr, base, n)
-                        .unwrap_or_else(|| self.prop_mn(n, false));
+                    let mn = self.member_prop_mn(fr, base, n);
                     fr.op1(OP_DELETEPROPERTY, mn, 0);
                 }
                 A::SelectorKind::Computed(k) => {

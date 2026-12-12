@@ -3,13 +3,29 @@
 //! class definitions).
 
 use super::core::Resolver;
-use super::symbols::{BindingKind, Diagnostic, ScopeId, Severity};
+use super::symbols::{BindingKind, Diagnostic, ScopeId, ScopeKind, Severity};
 use super::util::position_trailer;
 use crate::ast::{Expr, ExprKind, FunctionDef, Stmt, TypeExpression};
 use crate::lexer::Span;
 
 impl Resolver {
-    /// Error when a class name duplicates a class or function already bound
+    /// The existing definition binding for `name` in `scope`, when it is
+    /// a definition kind (class/interface/function/var/const/namespace).
+    fn existing_def(&self, scope: ScopeId, name: &str) -> Option<&super::symbols::Binding> {
+        self.scopes[scope.0].names.get(name).filter(|b| {
+            matches!(
+                b.kind,
+                BindingKind::Class
+                    | BindingKind::Interface
+                    | BindingKind::Function
+                    | BindingKind::Var
+                    | BindingKind::Const
+                    | BindingKind::Namespace
+            )
+        })
+    }
+
+    /// Error when a class name duplicates a definition already bound
     /// in the same scope (`Duplicate class definition: X.` at the repeated
     /// name, mirroring the reference). Constructors share their class name
     /// but live in the class scope, so same-scope collisions are genuine
@@ -21,9 +37,9 @@ impl Resolver {
         name: &str,
         name_span: Span,
     ) {
-        let dup = self.scopes[scope.0].names.get(name).is_some_and(|b| {
-            matches!(b.kind, BindingKind::Class | BindingKind::Function) && b.span != name_span
-        });
+        let dup = self
+            .existing_def(scope, name)
+            .is_some_and(|b| b.span.offset < name_span.offset);
         if dup {
             self.diagnostics.push(Diagnostic {
                 path: self.files[file].clone(),
@@ -35,6 +51,169 @@ impl Resolver {
                 severity: Severity::Error,
             });
         }
+    }
+
+    /// Error when an interface name duplicates a definition already bound
+    /// in the same scope (`Duplicate interface definition: X.` at the
+    /// repeated name). A duplicate against a class additionally trips
+    /// the reference's two `FA::InterfaceDefinitionNode has no slot`
+    /// internal errors at the same span (measured).
+    pub(crate) fn check_dup_interface(
+        &mut self,
+        file: usize,
+        scope: ScopeId,
+        name: &str,
+        name_span: Span,
+    ) {
+        let Some(existing) = self.existing_def(scope, name) else {
+            return;
+        };
+        if existing.span.offset >= name_span.offset {
+            return;
+        }
+        let over_class = existing.kind == BindingKind::Class;
+        self.diagnostics.push(Diagnostic {
+            path: self.files[file].clone(),
+            message: format!(
+                "Duplicate interface definition: {name}.{}",
+                position_trailer(&name_span),
+            ),
+            span: name_span,
+            severity: Severity::Error,
+        });
+        if over_class {
+            for _ in 0..2 {
+                self.diagnostics.push(Diagnostic {
+                    path: self.files[file].clone(),
+                    message: format!(
+                        "internal error in FA::InterfaceDefinitionNode has no slot{}",
+                        position_trailer(&name_span),
+                    ),
+                    span: name_span,
+                    severity: Severity::Error,
+                });
+            }
+        }
+    }
+
+    /// Error when a `var`/`const` name duplicates a definition already
+    /// bound in the same scope at package/class level (`A conflict
+    /// exists with definition X in namespace internal.` at the repeated
+    /// name, mirroring the reference).
+    pub(crate) fn check_conflict_var(
+        &mut self,
+        file: usize,
+        scope: ScopeId,
+        name: &str,
+        span: Span,
+    ) {
+        if self.implicit_globals.contains(&(scope, name.to_string())) {
+            return;
+        }
+        let dup = self
+            .existing_def(scope, name)
+            .is_some_and(|b| b.span.offset < span.offset);
+        if dup {
+            self.diagnostics.push(Diagnostic {
+                path: self.files[file].clone(),
+                message: format!(
+                    "A conflict exists with definition {name} in namespace internal.{}",
+                    position_trailer(&span),
+                ),
+                span,
+                severity: Severity::Error,
+            });
+        }
+    }
+
+    /// Error when a function name duplicates a non-function definition
+    /// already bound in the same scope (`Duplicate function definition.`
+    /// at the repeated name). Function-vs-function collisions keep the
+    /// accessor-aware check in `checks.rs`.
+    pub(crate) fn check_dup_function_def(&mut self, file: usize, scope: ScopeId, f: &FunctionDef) {
+        let Some(name) = &f.name else {
+            return;
+        };
+        let name_span = f.name_span.unwrap_or(f.span);
+        let existing = self.existing_def(scope, name).filter(|b| {
+            b.span.offset < name_span.offset && !matches!(b.kind, BindingKind::Function)
+        });
+        let Some(existing) = existing else {
+            return;
+        };
+        let existing = existing.clone();
+        // A plain method colliding with a var/const slot in the same
+        // class reports the trait incompatibility first (measured);
+        // accessors and package-level collisions do not.
+        if self.scopes[scope.0].kind == ScopeKind::Class
+            && matches!(existing.kind, BindingKind::Var | BindingKind::Const)
+            && !f.is_getter
+            && !f.is_setter
+        {
+            self.diagnostics.push(Diagnostic {
+                path: self.files[file].clone(),
+                message: format!("Incompatible override.{}", position_trailer(&name_span)),
+                span: name_span,
+                severity: Severity::Error,
+            });
+        }
+        self.diagnostics.push(Diagnostic {
+            path: self.files[file].clone(),
+            message: "Duplicate function definition.".to_string(),
+            span: name_span,
+            severity: Severity::Error,
+        });
+    }
+
+    /// Error when a `namespace` definition repeats a name already bound
+    /// in the same scope. The message follows the *existing* binding's
+    /// kind and (except for namespace-vs-namespace) lands on the existing
+    /// binding's span, mirroring the reference.
+    pub(crate) fn check_dup_namespace_def(
+        &mut self,
+        file: usize,
+        scope: ScopeId,
+        name: &str,
+        name_span: Span,
+    ) {
+        let Some(existing) = self.existing_def(scope, name).cloned() else {
+            return;
+        };
+        if existing.span.offset >= name_span.offset {
+            return;
+        }
+        let (message, span) = if existing.kind == BindingKind::Namespace {
+            (
+                format!(
+                    "Duplicate namespace definition.{}",
+                    position_trailer(&name_span)
+                ),
+                name_span,
+            )
+        } else {
+            let message = match existing.kind {
+                BindingKind::Class => format!(
+                    "Duplicate class definition: {name}.{}",
+                    position_trailer(&existing.span)
+                ),
+                BindingKind::Interface => format!(
+                    "Duplicate interface definition: {name}.{}",
+                    position_trailer(&existing.span)
+                ),
+                BindingKind::Function => "Duplicate function definition.".to_string(),
+                _ => format!(
+                    "A conflict exists with definition {name} in namespace internal.{}",
+                    position_trailer(&existing.span)
+                ),
+            };
+            (message, existing.span)
+        };
+        self.diagnostics.push(Diagnostic {
+            path: self.files[file].clone(),
+            message,
+            span,
+            severity: Severity::Error,
+        });
     }
 
     /// Error for `return <value>;` inside a `void` function, at the end of

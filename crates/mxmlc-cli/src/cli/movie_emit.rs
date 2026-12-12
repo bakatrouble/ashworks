@@ -17,20 +17,17 @@ use crate::movie;
 
 /// Link units from the driven input: driver units become linker units
 /// (root = the target's own source). Compiled-unit ABCs are the driver's
-/// real `generate`-phase bytes (`CompilationUnit::bytes`); units without
-/// bytes (should not happen — `generate` errors first) fall back to the
-/// minimal stub so one bad unit cannot break the link.
+/// real `generate`-phase bytes; units without bytes fall back to the stub.
 pub(crate) fn link_units(
     driven: &Driven,
     target: &str,
     mime: &str,
 ) -> Result<Vec<flex_linker::LinkUnit>, String> {
-    // Compiled-unit ABC payloads are the driver's real output (the `abc`
-    // encoder plugs into `generate` and the bytes flow here); framework
-    // classes link their real `library.swf` ABCs (dependency closure over
-    // the SWC context, prereq-ordered like the `SimpleMovie`/`FlexMovie`
-    // frame export), merged per frame like `PostLink` (see the `movie`
-    // module).
+    // Compiled-unit ABC payloads are the driver's real `generate` output;
+    // framework classes link their real `library.swf` ABCs (dependency
+    // closure over the SWC context, prereq-ordered like the
+    // `SimpleMovie`/`FlexMovie` frame export), merged per frame like
+    // `PostLink` (see the `movie` module).
     let root_name = flex_compiler_core::Source::file(target, mime).name;
     driven
         .link_input
@@ -42,12 +39,14 @@ pub(crate) fn link_units(
                 definitions: unit.definitions.clone(),
                 inherits: Vec::new(),
                 references: unit.dependencies.clone(),
+                dep_kinds: unit.dependency_kinds.clone(),
                 abc: unit
                     .bytes
                     .clone()
                     .unwrap_or_else(flex_linker::minimal_abc_bytes),
                 is_root: unit.source_name == root_name,
                 embeds: unit_embeds(unit)?,
+                extra_classes: unit.extra_classes.clone(),
             })
         })
         .collect()
