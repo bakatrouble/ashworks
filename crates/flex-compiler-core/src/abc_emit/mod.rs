@@ -19,7 +19,7 @@
 //! emission falls back to the same-file walk exactly as before.
 
 use std::collections::HashMap;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use asc_frontend::ast::Program;
 
@@ -152,6 +152,10 @@ pub fn emit_version_stamp_abc() -> Result<Vec<u8>, String> {
     emit_source_abc("package { public class _FrameworkVersion { } }")
 }
 
+mod candidates;
+
+use self::candidates::{framework_lib_candidates, playerglobal_candidates};
+
 /// Compiled-library inheritance map (`dotted class -> dotted super`) for
 /// the emitter's [`abc::emitter::ClassChainSource`]: the reference
 /// `pushStaticScopesHelper` walk continues past same-file sources into
@@ -161,6 +165,9 @@ pub struct PlayerglobalChains {
     supers: HashMap<String, String>,
     /// Namespace definition values (`mx.core.mx_internal` → URI).
     namespaces: HashMap<String, String>,
+    /// Compiled-library interfaces by dotted name (declared members +
+    /// direct base interfaces), for interface-namespace resolution.
+    interfaces: HashMap<String, flex_swc::LibraryInterface>,
 }
 
 impl PlayerglobalChains {
@@ -170,6 +177,7 @@ impl PlayerglobalChains {
         Self {
             supers,
             namespaces: HashMap::new(),
+            interfaces: HashMap::new(),
         }
     }
 
@@ -177,6 +185,16 @@ impl PlayerglobalChains {
     #[must_use]
     pub fn with_namespaces(mut self, namespaces: HashMap<String, String>) -> Self {
         self.namespaces = namespaces;
+        self
+    }
+
+    /// Attach compiled-library interfaces (tests, custom toolchains).
+    #[must_use]
+    pub fn with_interfaces(
+        mut self,
+        interfaces: HashMap<String, flex_swc::LibraryInterface>,
+    ) -> Self {
+        self.interfaces = interfaces;
         self
     }
 
@@ -191,7 +209,12 @@ impl PlayerglobalChains {
         let supers = flex_swc::superclass_map_from_swc(path).map_err(|err| err.to_string())?;
         let namespaces =
             flex_swc::namespace_value_map_from_swc(path).map_err(|err| err.to_string())?;
-        Ok(Self { supers, namespaces })
+        let interfaces = flex_swc::interface_map_from_swc(path).map_err(|err| err.to_string())?;
+        Ok(Self {
+            supers,
+            namespaces,
+            interfaces,
+        })
     }
 
     /// Number of recorded super links (diagnostics only).
@@ -219,6 +242,38 @@ impl abc::emitter::ClassChainSource for PlayerglobalChains {
     fn namespace_value(&self, dotted: &str) -> Option<String> {
         self.namespaces.get(dotted).cloned()
     }
+    fn is_library_interface(&self, dotted: &str) -> bool {
+        self.interfaces.contains_key(dotted)
+    }
+    fn library_interface_declares(&self, dotted: &str, member: &str) -> bool {
+        self.interfaces
+            .get(dotted)
+            .is_some_and(|info| info.members.iter().any(|m| m == member))
+    }
+    fn library_interface_bases(&self, dotted: &str) -> Vec<String> {
+        self.interfaces
+            .get(dotted)
+            .map_or_else(Vec::new, |info| info.bases.clone())
+    }
+    fn library_interface_candidates(&self, short: &str) -> Vec<String> {
+        self.interfaces
+            .keys()
+            .filter(|d| d.rsplit('.').next() == Some(short))
+            .cloned()
+            .collect()
+    }
+    fn library_type_candidates(&self, short: &str) -> Vec<String> {
+        let mut out: Vec<String> = self
+            .supers
+            .keys()
+            .chain(self.interfaces.keys())
+            .filter(|d| d.rsplit('.').next() == Some(short))
+            .cloned()
+            .collect();
+        out.sort();
+        out.dedup();
+        out
+    }
 }
 
 /// Process-wide playerglobal chains: every `playerglobal.swc` found under
@@ -243,64 +298,10 @@ pub fn playerglobal_ancestors(dotted_class: &str) -> Vec<String> {
         .unwrap_or_default()
 }
 
-/// Candidate `playerglobal.swc` paths, most relevant first.
-fn playerglobal_candidates() -> Vec<PathBuf> {
-    if std::env::var("FLEX_NO_CHAINS").is_ok() {
-        return Vec::new();
-    }
-    let mut roots = Vec::new();
-    for key in ["PLAYERGLOBAL_HOME", "FLEX_HOME"] {
-        if let Ok(dir) = std::env::var(key) {
-            let dir = PathBuf::from(dir);
-            if key == "FLEX_HOME" {
-                roots.push(dir.join("frameworks/libs/player"));
-            } else {
-                roots.push(dir);
-            }
-        }
-    }
-    let mut out = Vec::new();
-    for root in roots {
-        if root.is_file() {
-            out.push(root);
-            continue;
-        }
-        let direct = root.join("playerglobal.swc");
-        if direct.is_file() {
-            out.push(direct);
-        }
-        // Versioned layouts (`player/10.2/playerglobal.swc`, ...):
-        // `10.2` first (the fabricated corpus target), then the rest in
-        // version order so every local hierarchy resolves identically.
-        let mut versioned: Vec<PathBuf> = Vec::new();
-        if let Ok(entries) = std::fs::read_dir(&root) {
-            for entry in entries.filter_map(Result::ok) {
-                let candidate = entry.path().join("playerglobal.swc");
-                if candidate.is_file() {
-                    versioned.push(candidate);
-                }
-            }
-        }
-        versioned.sort();
-        // The fabricated corpus targets 10.2: prefer it when present, so
-        // every local hierarchy resolves identically across machines.
-        versioned.sort_by_key(|path| {
-            let is_default = path
-                .parent()
-                .and_then(|parent| parent.file_name())
-                .and_then(|name| name.to_str())
-                .is_some_and(|name| name == "10.2");
-            // `false` sorts first: 10.2 wins when present.
-            !is_default
-        });
-        out.extend(versioned);
-    }
-    out
-}
-
 fn load_playerglobal_chains() -> Option<PlayerglobalChains> {
     let mut merged: HashMap<String, String> = HashMap::new();
     let mut namespaces: HashMap<String, String> = HashMap::new();
+    let mut interfaces: HashMap<String, flex_swc::LibraryInterface> = HashMap::new();
     let mut candidates = playerglobal_candidates();
     // Framework libraries carry the Flex superclass chains the reference
     // script-init dances walk (`mx.managers.SystemManager` ancestry is
@@ -310,46 +311,16 @@ fn load_playerglobal_chains() -> Option<PlayerglobalChains> {
         if let Ok(chains) = PlayerglobalChains::from_swc(&candidate) {
             flex_swc::merge_superclass_maps(&mut merged, chains.supers);
             flex_swc::merge_namespace_value_maps(&mut namespaces, chains.namespaces);
+            flex_swc::merge_interface_maps(&mut interfaces, chains.interfaces);
         }
     }
-    if merged.is_empty() {
+    if merged.is_empty() && interfaces.is_empty() {
         None
     } else {
-        Some(PlayerglobalChains::new(merged).with_namespaces(namespaces))
+        Some(
+            PlayerglobalChains::new(merged)
+                .with_namespaces(namespaces)
+                .with_interfaces(interfaces),
+        )
     }
-}
-
-/// Framework `.swc` paths under the libs directory holding playerglobal
-/// (`frameworks/libs/*.swc`), sorted for determinism.
-fn framework_lib_candidates() -> Vec<PathBuf> {
-    if std::env::var("FLEX_NO_CHAINS").is_ok() {
-        return Vec::new();
-    }
-    let mut dirs: Vec<PathBuf> = Vec::new();
-    for key in ["PLAYERGLOBAL_HOME", "FLEX_HOME"] {
-        if let Ok(dir) = std::env::var(key) {
-            let dir = PathBuf::from(dir);
-            if key == "FLEX_HOME" {
-                dirs.push(dir.join("frameworks/libs"));
-            } else if let Some(parent) = dir.parent() {
-                // `PLAYERGLOBAL_HOME` points at `libs/player`; the
-                // framework libraries sit in its parent.
-                dirs.push(parent.to_path_buf());
-            }
-        }
-    }
-    let mut out = Vec::new();
-    for dir in dirs {
-        if let Ok(entries) = std::fs::read_dir(&dir) {
-            for entry in entries.filter_map(Result::ok) {
-                let path = entry.path();
-                if path.extension().is_some_and(|ext| ext == "swc") && path.is_file() {
-                    out.push(path);
-                }
-            }
-        }
-    }
-    out.sort();
-    out.dedup();
-    out
 }

@@ -220,9 +220,7 @@ impl super::super::Emitter<'_> {
                     return self.gen_legacy_incr(fr, op, target, result);
                 } else {
                     self.gen_value(fr, base)?;
-                    let mn = self
-                        .dynamic_prop_mn(fr, base, name)
-                        .unwrap_or_else(|| self.prop_mn(name, false));
+                    let mn = self.member_prop_mn(fr, base, name);
                     Obj::Base(mn)
                 }
             }

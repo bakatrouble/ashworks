@@ -98,7 +98,15 @@ impl super::Emitter<'_> {
             }
         }
         let member_ns = {
-            let s = self.pool.string(&iface.name);
+            // The member namespace URI names the interface itself:
+            // `<Iface>` in the default package, `<pkg>:<Iface>`
+            // otherwise (matching receiver-side resolution).
+            let uri = if pkg_uri.is_empty() {
+                iface.name.clone()
+            } else {
+                format!("{pkg_uri}:{}", iface.name)
+            };
+            let s = self.pool.string(&uri);
             self.pool.namespace(NS_KIND_NAMESPACE, s)
         };
         let mut itraits: Vec<TraitRec> = Vec::new();

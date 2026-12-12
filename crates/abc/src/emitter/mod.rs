@@ -52,6 +52,7 @@ mod assigns;
 mod calls;
 pub mod capture;
 mod class_build;
+mod class_chain;
 mod class_members;
 mod class_traits;
 mod classes;
@@ -67,6 +68,7 @@ mod frame;
 mod functions;
 mod index;
 mod interfaces;
+mod member_ns;
 mod metadata;
 mod namespaces;
 mod nested;
@@ -77,6 +79,7 @@ mod pools;
 mod program;
 mod receiver;
 pub mod refs;
+pub use self::class_chain::ClassChainSource;
 pub use self::cross_refs::{ClassCensus, ExternalClasses, class_census};
 pub use self::oneshot::{emit_program, emit_program_with, emit_program_with_placeholders};
 mod scan;
@@ -245,6 +248,13 @@ pub struct Emitter<'a> {
     /// Same-file members: dotted qname → member declarations (for
     /// inherited-name resolution across files of one program).
     same_file_members: HashMap<String, Vec<MemberDecl>>,
+    /// Dotted qnames of same-file interfaces (member accesses on
+    /// interface-typed receivers resolve in the declaring interface's
+    /// namespace, unlike class receivers).
+    same_file_interfaces: HashSet<String>,
+    /// Same-file interface bases: dotted qname → printed direct bases
+    /// (raw text, resolved against the same-file index at query time).
+    same_file_iface_bases: HashMap<String, Vec<String>>,
     /// Import scope of the script under emission.
     imports: ImportScope,
     /// Own members of the class under emission (name resolution).
@@ -375,22 +385,5 @@ fn split_dotted(dotted: &str) -> (&str, &str) {
     match dotted.rfind('.') {
         Some(i) => (&dotted[..i], &dotted[i + 1..]),
         None => ("", dotted),
-    }
-}
-
-/// Full base-chain source for playerglobal/framework bases (trait boundary:
-/// this crate never reads SWC or driver tables). The driver implements this
-/// over its symbol table; [`emit_program_with`] snapshots the answers so
-/// emission itself stays dependency-free.
-pub trait ClassChainSource {
-    /// Most-ancestral-first chain including the direct base. Defaults to `None`.
-    fn chain_for(&self, package: &str, class: &str) -> Option<Vec<String>>;
-    /// Ancestor chain ending at an external `dotted_base`. Defaults to `None`.
-    fn chain_from_base(&self, _dotted_base: &str) -> Option<Vec<String>> {
-        None
-    }
-    /// URI value of an external namespace definition. Defaults to `None`.
-    fn namespace_value(&self, _dotted: &str) -> Option<String> {
-        None
     }
 }

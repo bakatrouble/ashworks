@@ -98,3 +98,264 @@ fn interfaces_and_inheritance() {
         "interface methods/iinits are bodiless ({bodiless})"
     );
 }
+
+/// `(kind, uri, local)` of a QName multiname in a Ruffle pool.
+fn qname_parts(
+    pool: &swf::avm2::types::ConstantPool,
+    idx: swf::avm2::types::Index<swf::avm2::types::Multiname>,
+) -> Option<(String, String, String)> {
+    use swf::avm2::types::{Multiname, Namespace};
+    let str_at = |raw: u32| -> Option<String> {
+        let at = usize::try_from(raw.checked_sub(1)?).expect("pool index fits");
+        Some(String::from_utf8_lossy(pool.strings.get(at)?).into_owned())
+    };
+    let mn = pool
+        .multinames
+        .get(usize::try_from(idx.0.checked_sub(1)?).ok()?)?;
+    let (ns_idx, name_idx) = match mn {
+        Multiname::QName { namespace, name } | Multiname::QNameA { namespace, name } => {
+            (namespace.0, name.0)
+        }
+        _ => return None,
+    };
+    let at = usize::try_from(ns_idx.checked_sub(1)?).ok()?;
+    let (kind, uri_raw) = match pool.namespaces.get(at)? {
+        Namespace::Namespace(s) => ("Namespace", s.0),
+        Namespace::Package(s) => ("Package", s.0),
+        Namespace::PackageInternal(s) => ("PackageInternal", s.0),
+        Namespace::Protected(s) => ("Protected", s.0),
+        Namespace::Explicit(s) => ("Explicit", s.0),
+        Namespace::StaticProtected(s) => ("StaticProtected", s.0),
+        Namespace::Private(s) => ("Private", s.0),
+    };
+    Some((kind.to_string(), str_at(uri_raw)?, str_at(name_idx)?))
+}
+
+/// `(op, kind, uri, local)` for every property call/load/store in the
+/// emitted bodies.
+fn prop_ops(file: &swf::avm2::types::AbcFile) -> Vec<(String, String, String, String)> {
+    use swf::avm2::types::Op as Instruction;
+    let pool = &file.constant_pool;
+    let mut out = Vec::new();
+    for body in &file.method_bodies {
+        let mut r = swf::avm2::read::Reader::new(&body.code);
+        while let Ok(insn) = r.read_op() {
+            let (op, idx) = match insn {
+                Instruction::CallProperty { index, .. } => ("call", index),
+                Instruction::GetProperty { index } => ("get", index),
+                Instruction::SetProperty { index } => ("set", index),
+                _ => continue,
+            };
+            if let Some((kind, uri, local)) = qname_parts(pool, idx) {
+                out.push((op.to_string(), kind, uri, local));
+            }
+        }
+    }
+    out
+}
+
+fn has_op(ops: &[(String, String, String, String)], op: &str, kind: &str, uri: &str, name: &str) {
+    assert!(
+        ops.iter()
+            .any(|(o, k, u, n)| o == op && k == kind && u == uri && n == name),
+        "missing {op} QName({kind}({uri:?}):{name}) in {ops:?}"
+    );
+}
+
+#[test]
+fn interface_receiver_uses_declaring_namespace() {
+    // Default-package interface: member calls/loads/stores on an
+    // IDef-typed receiver resolve in Namespace("IDef"); the implementing
+    // class's own traits stay in the public namespace.
+    let (bytes, _stats) = emit_src(
+        r#"package {
+            public interface IDef {
+                function hello():String;
+                function get label():String;
+                function set label(v:String):void;
+            }
+            public class DefImpl implements IDef {
+                private var _s:String = "s";
+                public function hello():String { return _s; }
+                public function get label():String { return _s; }
+                public function set label(v:String):void { _s = v; }
+            }
+            public class Main {
+                public var out:String;
+                public function run():void {
+                    var x:IDef = new DefImpl();
+                    out = x.hello() + x.label;
+                    x.label = "m";
+                    out += x.label;
+                }
+            }
+        }"#,
+    );
+    let file = ruffle_abc(&bytes);
+    let ops = prop_ops(&file);
+    has_op(&ops, "call", "Namespace", "IDef", "hello");
+    has_op(&ops, "get", "Namespace", "IDef", "label");
+    has_op(&ops, "set", "Namespace", "IDef", "label");
+}
+
+#[test]
+fn packaged_interface_traits_and_receiver_qnames() {
+    // Packaged interface: trait namespace is Namespace("<pkg>:<Iface>")
+    // and receiver accesses use it; the implementing class's public
+    // traits use the public namespace Package("").
+    let (bytes, _stats) = emit_src(
+        r#"package demo.iface {
+            public interface IFoo {
+                function greet():String;
+                function get name():String;
+                function set name(v:String):void;
+            }
+            public class Foo implements IFoo {
+                private var _n:String = "n";
+                public function greet():String { return _n; }
+                public function get name():String { return _n; }
+                public function set name(v:String):void { _n = v; }
+            }
+        }
+        package {
+            import demo.iface.IFoo;
+            import demo.iface.Foo;
+            public class Main {
+                public var out:String;
+                public function run():void {
+                    var x:IFoo = new Foo();
+                    out = x.greet() + x.name;
+                    x.name = "m";
+                    out += x.name;
+                }
+                public function runClass():void {
+                    var y:Foo = new Foo();
+                    out = y.greet() + y.name;
+                    y.name = "m";
+                    out += y.name;
+                }
+            }
+        }"#,
+    );
+    let file = ruffle_abc(&bytes);
+    let pool = &file.constant_pool;
+    // IFoo instance traits live in Namespace("demo.iface:IFoo").
+    let iface = file
+        .instances
+        .iter()
+        .find(|i| {
+            super::emitter_helpers::ruffle_dotted(pool, &pool.multinames[i.name.0 as usize - 1])
+                == Some("demo.iface.IFoo".to_string())
+        })
+        .expect("IFoo instance");
+    for tr in &iface.traits {
+        let parts = qname_parts(pool, tr.name).expect("trait QName");
+        assert_eq!(parts.0, "Namespace", "trait {parts:?}");
+        assert_eq!(parts.1, "demo.iface:IFoo", "trait {parts:?}");
+    }
+    let ops = prop_ops(&file);
+    has_op(&ops, "call", "Namespace", "demo.iface:IFoo", "greet");
+    has_op(&ops, "get", "Namespace", "demo.iface:IFoo", "name");
+    has_op(&ops, "set", "Namespace", "demo.iface:IFoo", "name");
+    // Class-typed receiver control: public namespace.
+    has_op(&ops, "call", "Package", "", "greet");
+    has_op(&ops, "get", "Package", "", "name");
+    has_op(&ops, "set", "Package", "", "name");
+}
+
+#[test]
+fn subinterface_inherited_members_use_declaring_namespace() {
+    // Inherited members resolve in the *declaring* base interface's
+    // namespace, own members in the receiver interface's.
+    let (bytes, _stats) = emit_src(
+        r#"package demo.iface {
+            public interface IBase {
+                function base():String;
+                function get value():int;
+                function set value(v:int):void;
+            }
+            public interface IMid extends IBase {
+                function mid():String;
+            }
+            public class MidImpl implements IMid {
+                private var _v:int;
+                public function base():String { return "b"; }
+                public function get value():int { return _v; }
+                public function set value(v:int):void { _v = v; }
+                public function mid():String { return "m"; }
+            }
+        }
+        package {
+            import demo.iface.IMid;
+            import demo.iface.MidImpl;
+            public class Main {
+                public var out:String;
+                public var n:int;
+                public function run():void {
+                    var x:IMid = new MidImpl();
+                    out = x.base() + x.mid();
+                    n = x.value;
+                    x.value = 3;
+                    n += x.value;
+                }
+            }
+        }"#,
+    );
+    let file = ruffle_abc(&bytes);
+    let ops = prop_ops(&file);
+    has_op(&ops, "call", "Namespace", "demo.iface:IBase", "base");
+    has_op(&ops, "call", "Namespace", "demo.iface:IMid", "mid");
+    has_op(&ops, "get", "Namespace", "demo.iface:IBase", "value");
+    has_op(&ops, "set", "Namespace", "demo.iface:IBase", "value");
+}
+
+#[test]
+fn packaged_class_member_visibility_namespaces() {
+    // Explicit `public` members use Package(""); unannotated members
+    // (default internal) use PackageInternal(pkg).
+    let (bytes, _stats) = emit_src(
+        r"package demo.vis {
+            public class V {
+                public function pubM():void {}
+                internal function intM():void {}
+                function defM():void {}
+                public var pubV:int;
+                var defV:int;
+                public function V() {}
+            }
+        }",
+    );
+    let file = ruffle_abc(&bytes);
+    let pool = &file.constant_pool;
+    let class = file
+        .instances
+        .iter()
+        .find(|i| {
+            super::emitter_helpers::ruffle_dotted(pool, &pool.multinames[i.name.0 as usize - 1])
+                == Some("demo.vis.V".to_string())
+        })
+        .expect("V instance");
+    let trait_ns = |name: &str| -> (String, String) {
+        let tr = class
+            .traits
+            .iter()
+            .find(|t| qname_parts(pool, t.name).is_some_and(|(_, _, local)| local == name))
+            .unwrap_or_else(|| panic!("trait {name} present"));
+        let (kind, uri, _) = qname_parts(pool, tr.name).expect("trait QName");
+        (kind, uri)
+    };
+    assert_eq!(trait_ns("pubM"), ("Package".into(), String::new()));
+    assert_eq!(trait_ns("pubV"), ("Package".into(), String::new()));
+    assert_eq!(
+        trait_ns("intM"),
+        ("PackageInternal".into(), "demo.vis".into())
+    );
+    assert_eq!(
+        trait_ns("defM"),
+        ("PackageInternal".into(), "demo.vis".into())
+    );
+    assert_eq!(
+        trait_ns("defV"),
+        ("PackageInternal".into(), "demo.vis".into())
+    );
+}

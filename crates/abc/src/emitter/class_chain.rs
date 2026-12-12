@@ -1,0 +1,44 @@
+//! External base-chain/interface source for the emitter (trait
+//! boundary: this crate never reads SWC or driver tables).
+
+/// Full base-chain source for playerglobal/framework bases (trait boundary:
+/// this crate never reads SWC or driver tables). The driver implements this
+/// over its symbol table; [`super::emit_program_with`] snapshots the answers so
+/// emission itself stays dependency-free.
+pub trait ClassChainSource {
+    /// Most-ancestral-first chain including the direct base. Defaults to `None`.
+    fn chain_for(&self, package: &str, class: &str) -> Option<Vec<String>>;
+    /// Ancestor chain ending at an external `dotted_base`. Defaults to `None`.
+    fn chain_from_base(&self, _dotted_base: &str) -> Option<Vec<String>> {
+        None
+    }
+    /// URI value of an external namespace definition. Defaults to `None`.
+    fn namespace_value(&self, _dotted: &str) -> Option<String> {
+        None
+    }
+    /// Whether `dotted` names a compiled-library interface. Defaults to
+    /// `false`.
+    fn is_library_interface(&self, _dotted: &str) -> bool {
+        false
+    }
+    /// Whether the compiled-library interface `dotted` declares member
+    /// `member` itself (not via a base interface). Defaults to `false`.
+    fn library_interface_declares(&self, _dotted: &str, _member: &str) -> bool {
+        false
+    }
+    /// Direct base interfaces of the compiled-library interface
+    /// `dotted` (dotted names, declaration order). Defaults to empty.
+    fn library_interface_bases(&self, _dotted: &str) -> Vec<String> {
+        Vec::new()
+    }
+    /// Compiled-library interfaces whose short name is `short` (dotted
+    /// names). Defaults to empty.
+    fn library_interface_candidates(&self, _short: &str) -> Vec<String> {
+        Vec::new()
+    }
+    /// Compiled-library types (classes and interfaces) whose short name
+    /// is `short` (dotted names). Defaults to empty.
+    fn library_type_candidates(&self, _short: &str) -> Vec<String> {
+        Vec::new()
+    }
+}
