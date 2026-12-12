@@ -8,6 +8,15 @@
 
 use std::collections::{HashMap, HashSet};
 
+/// One `@font-face` declaration's loader-relevant face: CSS family
+/// plus weight/style descriptors (`PreLink` `fonts` list grouping).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FontFaceInfo {
+    pub family: String,
+    pub bold: bool,
+    pub italic: bool,
+}
+
 /// One settable (or readable) component property.
 #[derive(Debug, Clone, Default)]
 pub struct PropertyInfo {

@@ -150,6 +150,31 @@ pub(super) fn parse_watcher_chains(text: &str) -> Option<Vec<(usize, Vec<String>
     Some(out)
 }
 
+/// `@font-face` declarations scraped from unit contexts
+/// (`mxml.fonts`: `family\\tbold\\titalic` records joined by `;`).
+pub(super) fn collected_fonts(units: &[CompilationUnit]) -> Vec<flex_mxml::r#gen::FontFaceInfo> {
+    let mut out = Vec::new();
+    for unit in units {
+        let Some(text) = unit.context.get("mxml.fonts") else {
+            continue;
+        };
+        for part in text.split(';') {
+            let mut fields = part.split('\t');
+            let (Some(family), Some(bold), Some(italic)) =
+                (fields.next(), fields.next(), fields.next())
+            else {
+                continue;
+            };
+            out.push(flex_mxml::r#gen::FontFaceInfo {
+                family: family.to_string(),
+                bold: bold == "true",
+                italic: italic == "true",
+            });
+        }
+    }
+    out
+}
+
 pub(super) fn split_dotted(dotted: &str) -> (String, String) {
     match dotted.rsplit_once('.') {
         Some((package, class)) => (package.to_string(), class.to_string()),

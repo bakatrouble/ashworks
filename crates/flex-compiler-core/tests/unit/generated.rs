@@ -119,12 +119,41 @@ fn loader_emitter_parses() {
         mixins: vec!["_HelloWorld_FlexInit".into(), "_HelloWorld_Styles".into()],
         locales: vec!["en_US".into()],
         resource_bundles: vec!["core".into()],
+        fonts: Vec::new(),
         frames: vec![FrameInfo::new("Frame1", vec!["A".into()])],
         preloader: Some("mx.preloaders.SparkDownloadProgressBar".into()),
         compatibility_version: Some("4.16.0".into()),
     });
     assert!(parses(&loader), "{loader}");
     assert!(loader.contains("frames: {\"Frame1\":\"A\"}"));
+}
+
+#[test]
+fn loader_emitter_with_fonts() {
+    let loader = emit_loader(&LoaderData {
+        class_name: "_Main_mx_managers_SystemManager".into(),
+        kind: LoaderKind::SystemManager,
+        main_class: "Main".into(),
+        mixins: vec!["_Main_FlexInit".into(), "_Main_Styles".into()],
+        locales: vec!["en_US".into()],
+        resource_bundles: Vec::new(),
+        fonts: vec![flex_mxml::r#gen::FontFaceInfo {
+            family: "MfFace".into(),
+            bold: false,
+            italic: false,
+        }],
+        frames: Vec::new(),
+        preloader: Some("mx.preloaders.SparkDownloadProgressBar".into()),
+        compatibility_version: Some("4.16.0".into()),
+    });
+    assert!(parses(&loader), "{loader}");
+    assert!(loader.contains("import mx.core.EmbeddedFontRegistry;"));
+    assert!(loader.contains("import mx.core.Singleton;"));
+    assert!(loader.contains("Singleton.registerClass(\"mx.core::IEmbeddedFontRegistry\","));
+    assert!(loader.contains("EmbeddedFontRegistry.registerFonts(info()[\"fonts\"], this);"));
+    assert!(loader.contains(
+        "fonts:       {\n\"MfFace\" : {regular:true, bold:false, italic:false, boldItalic:false}\n}"
+    ));
 }
 
 #[test]
@@ -136,6 +165,7 @@ fn factory_emitter_parses_without_preloader() {
         mixins: vec!["_BasicTests_Styles".into()],
         locales: vec!["en_US".into()],
         resource_bundles: vec!["core".into()],
+        fonts: Vec::new(),
         frames: Vec::new(),
         preloader: None,
         compatibility_version: Some("4.16.0".into()),
@@ -235,6 +265,7 @@ fn system_manager_loader_analyzes_clean() {
         mixins: vec!["_Main_FlexInit".into(), "_Main_Styles".into()],
         locales: vec!["en_US".into()],
         resource_bundles: Vec::new(),
+        fonts: Vec::new(),
         frames: Vec::new(),
         preloader: Some("mx.preloaders.SparkDownloadProgressBar".into()),
         compatibility_version: None,

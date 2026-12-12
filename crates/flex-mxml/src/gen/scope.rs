@@ -292,6 +292,18 @@ impl<'a> Codegen<'a> {
         Ok(())
     }
 
+    /// `@font-face` declarations for the loader `info()` fonts entry.
+    pub(crate) fn collected_fonts(&self) -> Vec<super::FontFaceInfo> {
+        self.font_embeds
+            .iter()
+            .map(|f| super::FontFaceInfo {
+                family: f.family.clone(),
+                bold: f.bold,
+                italic: f.italic,
+            })
+            .collect()
+    }
+
     pub(crate) fn stmt(&mut self, line: String) {
         self.body.push(line);
     }

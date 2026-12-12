@@ -127,6 +127,11 @@ pub(crate) struct StyleRule {
 pub(crate) struct FontEmbed {
     pub(crate) prop: String,
     pub(crate) attrs: Vec<(String, String)>,
+    /// `@font-face` family + weight/style descriptors (the loader
+    /// `info()` fonts entry groups by family).
+    pub(crate) family: String,
+    pub(crate) bold: bool,
+    pub(crate) italic: bool,
 }
 
 /// Parse one `@font-face { … }` block's descriptors into a
@@ -170,11 +175,17 @@ fn font_face_embed(decls: &str) -> Option<FontEmbed> {
         if italic { "italic" } else { "normal" }
     );
     let mut attrs = vec![
-        ("fontFamily".to_string(), family),
+        ("fontFamily".to_string(), family.clone()),
         ("source".to_string(), source),
     ];
     attrs.extend(extras);
-    Some(FontEmbed { prop, attrs })
+    Some(FontEmbed {
+        prop,
+        attrs,
+        family,
+        bold,
+        italic,
+    })
 }
 
 /// Collect `@namespace PREFIX "uri";` declarations from a style block.

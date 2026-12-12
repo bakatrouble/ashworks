@@ -31,6 +31,9 @@ pub struct LoaderData {
     pub mixins: Vec<String>,
     pub locales: Vec<String>,
     pub resource_bundles: Vec<String>,
+    /// `@font-face` declarations (empty omits the embedded-font block:
+    /// registry imports, `create()` registration, `info()` fonts entry).
+    pub fonts: Vec<flex_mxml::r#gen::FontFaceInfo>,
     pub frames: Vec<FrameInfo>,
     /// `preloader` info value (`None` omits the key — the CSS-factory
     /// shape observed in the blessed corpus).
@@ -67,6 +70,10 @@ pub fn emit_loader(data: &LoaderData) -> String {
     out.push_str("import flash.utils.getDefinitionByName;\n");
     out.push_str("import mx.core.IFlexModule;\n");
     out.push_str("import mx.core.IFlexModuleFactory;\n");
+    if !data.fonts.is_empty() {
+        out.push_str("import mx.core.EmbeddedFontRegistry;\n");
+        out.push_str("import mx.core.Singleton;\n");
+    }
     out.push_str("import mx.core.RSLData;\n");
     out.push_str("import mx.events.RSLEvent;\n");
     out.push_str("import mx.core.FlexVersion;\n");
@@ -113,12 +120,55 @@ pub fn emit_loader(data: &LoaderData) -> String {
     out.push_str("        var instance:Object = new mainClass();\n");
     out.push_str("        if (instance is IFlexModule)\n");
     out.push_str("            (IFlexModule(instance)).moduleFactory = this;\n");
+    if !data.fonts.is_empty() {
+        // `codegenRegisterEmbeddedFonts` (the unindented closing brace
+        // is the template's literal shape).
+        out.push_str("        if (params.length == 0) {\n");
+        out.push_str("            Singleton.registerClass(\"mx.core::IEmbeddedFontRegistry\",\n");
+        out.push_str(
+            "                Class(getDefinitionByName(\"mx.core::EmbeddedFontRegistry\")));\n",
+        );
+        out.push_str("            EmbeddedFontRegistry.registerFonts(info()[\"fonts\"], this);\n");
+        out.push('}');
+    }
     out.push_str("        return instance;\n");
     out.push_str("    }\n\n");
     emit_loader_info(data, &mut out);
     out.push_str(&security_wrappers());
     out.push_str("}\n\n}\n");
     out
+}
+
+/// The `fonts:` entry of `info()` (`codegenFontList`): families
+/// sorted by name, each with its regular/bold/italic/boldItalic flags
+/// unioned over its faces.
+fn emit_loader_fonts(data: &LoaderData, out: &mut String) {
+    use std::collections::BTreeMap;
+    let mut grouped: BTreeMap<String, (bool, bool, bool, bool)> = BTreeMap::new();
+    for font in &data.fonts {
+        let e = grouped.entry(font.family.clone()).or_default();
+        e.0 |= !font.bold && !font.italic;
+        e.1 |= font.bold;
+        e.2 |= font.italic;
+        e.3 |= font.bold && font.italic;
+    }
+    let flag = |b: bool| if b { "true" } else { "false" };
+    out.push_str("            fonts:       {\n");
+    let n = grouped.len();
+    for (i, (name, (plain, bold, italic, bolditalic))) in grouped.iter().enumerate() {
+        let _ = writeln!(
+            out,
+            "\"{name}\" : {{regular:{}, bold:{}, italic:{}, boldItalic:{}}}",
+            flag(*plain),
+            flag(*bold),
+            flag(*italic),
+            flag(*bolditalic),
+        );
+        if i + 1 < n {
+            out.push_str(",\n");
+        }
+    }
+    out.push_str("}\n,\n");
 }
 
 /// The `info()` override: compiled locales and bundles, the main class
@@ -144,6 +194,9 @@ fn emit_loader_info(data: &LoaderData, out: &mut String) {
         );
     }
     out.push_str("            currentDomain: ApplicationDomain.currentDomain,\n");
+    if !data.fonts.is_empty() {
+        emit_loader_fonts(data, out);
+    }
     let _ = writeln!(out, "            mainClassName: \"{}\",", data.main_class);
     if !data.mixins.is_empty() {
         let _ = writeln!(

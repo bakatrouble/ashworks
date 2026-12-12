@@ -2,8 +2,8 @@
 
 use super::DependencyPreLink;
 use super::harvest::{
-    collected_bundles, harvested_metadata, loader_mixins, parse_watcher_chains, push_styles_unit,
-    push_watcher_unit, split_dotted,
+    collected_bundles, collected_fonts, harvested_metadata, loader_mixins, parse_watcher_chains,
+    push_styles_unit, push_watcher_unit, split_dotted,
 };
 use crate::generated::{
     self, FlexInitData, LoaderData, LoaderKind, PreLinkConfig, ResourceModuleData,
@@ -159,6 +159,11 @@ impl DependencyPreLink {
         units: &[CompilationUnit],
     ) -> Vec<(String, String, bool)> {
         let mut owned_config = self.config.clone();
+        for font in collected_fonts(units) {
+            if !owned_config.fonts.contains(&font) {
+                owned_config.fonts.push(font);
+            }
+        }
         let mut bundle_names = collected_bundles(units, &owned_config);
         if let Some(swc) = &self.swc {
             let (accessibility, harvested_bundles) = harvested_metadata(swc, units);
@@ -322,6 +327,7 @@ fn mxml_batch(
                 mixins: loader_mixins(Some(&flex_init), &styles),
                 locales: config.locales.clone(),
                 resource_bundles: bundle_names.to_vec(),
+                fonts: config.fonts.clone(),
                 frames: config.frames.clone(),
                 preloader: Some("mx.preloaders.SparkDownloadProgressBar".to_string()),
                 compatibility_version: config.compatibility_version.clone(),
@@ -377,6 +383,7 @@ fn css_batch(
                 mixins: loader_mixins(None, &styles),
                 locales: config.locales.clone(),
                 resource_bundles: bundle_names.to_vec(),
+                fonts: config.fonts.clone(),
                 frames: config.frames.clone(),
                 preloader: None,
                 compatibility_version: config.compatibility_version.clone(),
