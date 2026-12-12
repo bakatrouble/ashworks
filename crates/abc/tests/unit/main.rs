@@ -16,6 +16,7 @@ mod emitter_helpers;
 mod emitter_metadata;
 mod emitter_shapes;
 mod emitter_switch;
+mod emitter_typed;
 mod emitter_vector;
 mod merge_basic;
 mod merge_peephole;

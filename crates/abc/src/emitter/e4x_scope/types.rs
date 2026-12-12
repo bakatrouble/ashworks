@@ -189,7 +189,9 @@ impl super::super::Emitter<'_> {
                     "Object" if bty.args.is_empty() => {
                         Some(A::TypeExpression::simple("*".to_string(), span))
                     }
-                    _ => self.known_member_type(&bty.base, m),
+                    _ => self
+                        .known_method_return(&bty.base, m)
+                        .or_else(|| self.library_method_return(&bty.base, m, span)),
                 }
             }
             _ => None,
@@ -274,65 +276,6 @@ impl super::super::Emitter<'_> {
                 _ => return None,
             }
         }
-    }
-
-    /// Return-type base name for a builtin-class prototype method call
-    /// (`String.split` → `Array`, `Array.join` → `String`, …); `None`
-    /// when the method is not a known builtin prototype method.
-    #[allow(
-        clippy::match_same_arms,
-        reason = "arms mirror the reference type-name tables per shape"
-    )]
-    fn builtin_method_return(ty: &A::TypeExpression, method: &str) -> Option<&'static str> {
-        let result = match (ty.base.as_str(), method) {
-            ("String", "split" | "match") => "Array",
-            (
-                "String",
-                "charAt" | "concat" | "replace" | "slice" | "substr" | "substring"
-                | "toLocaleLowerCase" | "toLocaleUpperCase" | "toLowerCase" | "toString"
-                | "toUpperCase" | "valueOf",
-            ) => "String",
-            ("String", "indexOf" | "lastIndexOf" | "charCodeAt" | "localeCompare" | "search") => {
-                "int"
-            }
-            ("Array", "concat" | "slice" | "splice" | "sort" | "sortOn" | "reverse") => "Array",
-            ("Array", "join" | "toString" | "toLocaleString") => "String",
-            ("Array", "indexOf" | "lastIndexOf") => "int",
-            ("Array", "push" | "unshift") => "uint",
-            ("Array", "pop" | "shift") => "*",
-            ("Vector", "concat" | "slice" | "splice" | "sort" | "sortOn" | "reverse") => "Vector",
-            ("Vector", "join" | "toString" | "toLocaleString") => "String",
-            ("Vector", "indexOf" | "lastIndexOf") => "int",
-            ("Vector", "push" | "unshift") => "uint",
-            ("Vector", "pop" | "shift" | "removeAt") => "*",
-            ("Date", "getTime" | "valueOf") => "Number",
-            (
-                "Date",
-                "getDate" | "getDay" | "getFullYear" | "getHours" | "getMilliseconds"
-                | "getMinutes" | "getMonth" | "getSeconds" | "getTimezoneOffset" | "getUTCFullYear"
-                | "getUTCHours" | "getUTCMilliseconds" | "getUTCSeconds",
-            ) => "int",
-            (
-                "Date",
-                "toDateString" | "toLocaleDateString" | "toLocaleString" | "toLocaleTimeString"
-                | "toString" | "toTimeString" | "toUTCString",
-            ) => "String",
-            ("RegExp", "exec") => "Array",
-            ("RegExp", "test") => "Boolean",
-            (
-                "Number",
-                "toExponential" | "toFixed" | "toLocaleString" | "toPrecision" | "toString",
-            ) => "String",
-            ("Number", "valueOf") => "Number",
-            ("Boolean", "toString") => "String",
-            ("Boolean", "valueOf") => "Boolean",
-            ("int", "toString" | "toLocaleString") => "String",
-            ("int", "valueOf") => "int",
-            ("uint", "toString" | "toLocaleString") => "String",
-            ("uint", "valueOf") => "uint",
-            _ => return None,
-        };
-        Some(result)
     }
 
     /// Whether a member access on `base` resolves dynamically (scope-set
