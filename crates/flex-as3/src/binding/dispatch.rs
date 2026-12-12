@@ -272,6 +272,16 @@ pub fn second_pass(
                 .iter()
                 .any(|i| i.contains("IEventDispatcher"));
         info.needs_iedispatcher = !already;
+        // Java's shallow gate (direct interfaces + superclass-chain
+        // direct interfaces, no interface-extends flattening) still
+        // records the edge when reflection here already sees it
+        // flattened — flag it for report pres synthesis only; the
+        // emitted ABC traits stay unchanged.
+        let declared_iedispatcher = class
+            .interfaces
+            .iter()
+            .any(|i| i.contains("IEventDispatcher"));
+        info.pres_iedispatcher = already && !declared_iedispatcher;
         if !already {
             if let Some(m) = [
                 "addEventListener",

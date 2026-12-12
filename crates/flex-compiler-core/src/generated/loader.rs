@@ -56,8 +56,14 @@ pub struct LoaderData {
 /// `FlexModuleFactory`/`SystemManager` cannot resolve — same implicit
 /// receiver the reference uses), and no `ISWFContext` import/implements
 /// (the interface cannot resolve hermetically; `callInContext` is still
-/// emitted). The `frames` map only carries `-frames.frame` entries
-/// (root-frame labels are linker layout, owned by `flex-linker`).
+/// emitted). The production pipeline (framework symbols provisioned)
+/// resolves the faithful bare forms — verified against the reference
+/// generated factory on v08 — so the blocker is hermetic
+/// empty-symbol-table analysis (`generated_units` tests, Analyze1);
+/// provisioning symbols for generated-unit analysis would let this
+/// template go fully faithful. The `frames` map only carries
+/// `-frames.frame` entries (root-frame labels are linker layout,
+/// owned by `flex-linker`).
 #[must_use]
 pub fn emit_loader(data: &LoaderData) -> String {
     let base = data.kind.base();
