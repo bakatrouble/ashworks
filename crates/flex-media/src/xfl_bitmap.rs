@@ -9,10 +9,13 @@
 //! no image files (paired shade char is JPEG3+alpha, whose
 //! encoding remains pinned separately).
 
+use crate::xfl_place::MAX_NESTING_DEPTH;
 use crate::xfl_place::{Placement, compose, cxform, swf_matrix};
-use crate::xfl_scripts::{TimelineClasses, TimelineGenerator, TimelinePrep};
+use crate::xfl_scripts::{TimelineClasses, TimelineGenerator, TimelinePrep, TimelineSlot};
 use crate::xfl_sprite::{FileResolver, Lowerer};
-use flex_xfl::{DomDocument, Matrix2d, SymbolItem, TimelineElement};
+use flex_xfl::{
+    DomDocument, ElementKind, Layer, Matrix2d, SymbolItem, SymbolType, Timeline, TimelineElement,
+};
 use std::collections::HashMap;
 
 impl<'a> Lowerer<'a> {
@@ -173,5 +176,111 @@ impl<'a> Lowerer<'a> {
             },
         );
         Some(())
+    }
+
+    /// Typed stage instance slots of a timeline, in document
+    /// order (layers depth-first incl. folder children, frames
+    /// in order, elements depth-first through group members),
+    /// deduped by name with first occurrence winning. Nesting
+    /// beyond the cap truncates.
+    ///
+    /// Type derivation (`type_qname`, empty = underivable):
+    /// - `SymbolInstance` resolving to a known symbol: its
+    ///   `linkageClassName` when set, else `flash.display.MovieClip`
+    ///   for Graphic/MovieClip symbols (pinned: BreathCounter
+    ///   `stats:MovieClip`, whose symbol has no `symbolType`
+    ///   attr → MovieClip default, no linkage); Button/
+    ///   Component/Unknown and unresolved refs stay untyped.
+    /// - `Text`: dynamic → `flash.text.TextField`, static →
+    ///   `flash.display.MovieClip` (canonical AS3 types; no
+    ///   corpus document instance exercises these rows).
+    /// - Everything else (bitmap/shape/group/primitive named
+    ///   elements): untyped — no paired evidence.
+    pub(crate) fn document_instance_slots(&self, timeline: &Timeline) -> Vec<TimelineSlot> {
+        fn walk_layer(
+            lowerer: &crate::xfl_sprite::Lowerer<'_>,
+            layer: &Layer,
+            out: &mut Vec<TimelineSlot>,
+            nesting: usize,
+        ) {
+            if nesting > MAX_NESTING_DEPTH {
+                return;
+            }
+            for frame in &layer.frames {
+                for element in &frame.elements {
+                    lowerer.walk_slot_element(element, out, 0);
+                }
+            }
+            for child in &layer.children {
+                walk_layer(lowerer, child, out, nesting + 1);
+            }
+        }
+        let mut out = Vec::new();
+        for layer in &timeline.layers {
+            walk_layer(self, layer, &mut out, 0);
+        }
+        out
+    }
+
+    fn walk_slot_element(
+        &self,
+        element: &flex_xfl::TimelineElement,
+        out: &mut Vec<TimelineSlot>,
+        nesting: usize,
+    ) {
+        if nesting > MAX_NESTING_DEPTH {
+            return;
+        }
+        if let Some(name) = element.name.as_deref()
+            && !name.is_empty()
+            && !out.iter().any(|seen| seen.name == name)
+        {
+            out.push(TimelineSlot {
+                name: name.to_string(),
+                type_qname: self.slot_type_qname(element),
+            });
+        }
+        for member in &element.members {
+            self.walk_slot_element(member, out, nesting + 1);
+        }
+    }
+
+    /// Derived type qname for one named stage element (see
+    /// `document_instance_slots` for the rules).
+    fn slot_type_qname(&self, element: &flex_xfl::TimelineElement) -> String {
+        match element.kind {
+            ElementKind::SymbolInstance => {
+                let Some(reference) = element.library_item_ref.as_deref() else {
+                    return String::new();
+                };
+                let Some(symbol) = self.symbols.get(reference).copied() else {
+                    return String::new();
+                };
+                if let Some(linkage) = symbol
+                    .linkage_attrs
+                    .get("linkageClassName")
+                    .filter(|name| !name.is_empty())
+                {
+                    return linkage.clone();
+                }
+                match symbol.symbol_type {
+                    SymbolType::Graphic | SymbolType::MovieClip => {
+                        "flash.display.MovieClip".to_string()
+                    }
+                    SymbolType::Button | SymbolType::Component | SymbolType::Unknown(_) => {
+                        String::new()
+                    }
+                }
+            }
+            ElementKind::Text => {
+                let dynamic = element.text.as_ref().is_some_and(|text| text.dynamic);
+                if dynamic {
+                    "flash.text.TextField".to_string()
+                } else {
+                    "flash.display.MovieClip".to_string()
+                }
+            }
+            _ => String::new(),
+        }
     }
 }
