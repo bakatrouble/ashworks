@@ -178,6 +178,7 @@ impl<'a> crate::xfl_sprite::Lowerer<'a> {
             timeline_generator: None,
             document_package: None,
             generated_classes: Vec::new(),
+            registration_gates: Vec::new(),
         }
     }
 
@@ -250,6 +251,17 @@ impl<'a> crate::xfl_sprite::Lowerer<'a> {
         self.generated_classes.push((name, id, abc));
     }
 
+    /// Machine-readable gate reasons recorded during lowering
+    /// (additive; the generator closure is unchanged).
+    #[must_use]
+    pub fn registration_gates(&self) -> &[crate::xfl_registration::RegistrationGate] {
+        &self.registration_gates
+    }
+
+    fn gate(&mut self, reason: crate::xfl_registration::RegistrationGate) {
+        self.registration_gates.push(reason);
+    }
+
     /// Invoke the injected generator for one symbol's scripts.
     fn generate_timeline_class(
         &self,
@@ -286,7 +298,7 @@ impl<'a> crate::xfl_sprite::Lowerer<'a> {
     /// invoking the generator (sparkle double-gate); scripted →
     /// invoke the generator exactly once.
     pub(crate) fn prepare_timeline_class(
-        &self,
+        &mut self,
         symbol_name: &str,
         timeline: &Timeline,
     ) -> TimelinePrep {
@@ -294,12 +306,20 @@ impl<'a> crate::xfl_sprite::Lowerer<'a> {
         if scripts.is_empty() {
             return TimelinePrep::Scriptless;
         }
+        let identity = format!("Symbol:{symbol_name}");
         if timeline_has_tween(timeline) {
+            self.gate(crate::xfl_registration::RegistrationGate::Tweened { identity });
             return TimelinePrep::Gated;
         }
-        match self.generate_timeline_class(symbol_name, &scripts) {
-            Some(abc) => TimelinePrep::Ready(simple_class_name(symbol_name).to_string(), abc),
-            None => TimelinePrep::Gated,
+        if self.timeline_generator.is_none() {
+            self.gate(crate::xfl_registration::RegistrationGate::NoGenerator { identity });
+            return TimelinePrep::Gated;
+        }
+        if let Some(abc) = self.generate_timeline_class(symbol_name, &scripts) {
+            TimelinePrep::Ready(simple_class_name(symbol_name).to_string(), abc)
+        } else {
+            self.gate(crate::xfl_registration::RegistrationGate::GeneratorDeclined { identity });
+            TimelinePrep::Gated
         }
     }
 
@@ -310,24 +330,38 @@ impl<'a> crate::xfl_sprite::Lowerer<'a> {
     /// name was supplied (`with_document_package`) — unknown
     /// package name gates with zero invocations, exactly as
     /// documents gate today.
-    pub(crate) fn prepare_document_class(&self, document: &DomDocument) -> TimelinePrep {
+    pub(crate) fn prepare_document_class(&mut self, document: &DomDocument) -> TimelinePrep {
         let scripts = document_frame_scripts(document);
         if scripts.is_empty() {
             return TimelinePrep::Scriptless;
         }
         let Some(main) = document.timelines.first() else {
+            self.gate(crate::xfl_registration::RegistrationGate::NoTimeline);
             return TimelinePrep::Gated;
         };
         if timeline_has_tween(main) {
+            self.gate(crate::xfl_registration::RegistrationGate::Tweened {
+                identity: "Document:main".to_string(),
+            });
             return TimelinePrep::Gated;
         }
-        let Some(document_package) = self.document_package.as_deref() else {
+        let Some(document_package) = self.document_package.as_deref().map(str::to_string) else {
+            self.gate(crate::xfl_registration::RegistrationGate::NoDocumentPackage);
             return TimelinePrep::Gated;
         };
+        let identity = format!("Document:{document_package}");
+        if self.timeline_generator.is_none() {
+            self.gate(crate::xfl_registration::RegistrationGate::NoGenerator {
+                identity: identity.clone(),
+            });
+            return TimelinePrep::Gated;
+        }
         let slots = self.document_instance_slots(main);
-        match self.generate_document_class(document_package, &scripts, &slots) {
-            Some(abc) => TimelinePrep::Ready(format!("{document_package}.MainTimeline"), abc),
-            None => TimelinePrep::Gated,
+        if let Some(abc) = self.generate_document_class(&document_package, &scripts, &slots) {
+            TimelinePrep::Ready(format!("{document_package}.MainTimeline"), abc)
+        } else {
+            self.gate(crate::xfl_registration::RegistrationGate::GeneratorDeclined { identity });
+            TimelinePrep::Gated
         }
     }
 }

@@ -27,6 +27,7 @@ pub(crate) mod xfl_gradient;
 pub(crate) mod xfl_mask;
 pub(crate) mod xfl_merge;
 pub mod xfl_place;
+pub mod xfl_registration;
 pub(crate) mod xfl_scripts;
 pub mod xfl_sprite;
 pub mod xfl_text;
@@ -68,6 +69,11 @@ pub use xfl::{lower_shape, shape_payload};
 pub use xfl_bitmap::{
     lower_document, lower_document_with_generator, lower_document_with_package,
     lower_document_with_package_and_generator,
+};
+pub use xfl_registration::{
+    DocumentRegistration, RegistrationGate, RegistrationRecord, RegistrationReport,
+    SymbolRegistration, defined_sprite_ids, lower_document_with_package_and_generator_report,
+    registration_records, registration_report, remap_registration_records,
 };
 pub use xfl_scripts::{
     FrameScript, TimelineClasses, TimelineGenerator, TimelineIdentity, TimelineRequest,
