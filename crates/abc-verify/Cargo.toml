@@ -1,0 +1,25 @@
+[package]
+name = "abc-verify"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lib]
+name = "abc_verify"
+path = "src/lib.rs"
+
+[[bin]]
+name = "abc-verify"
+path = "src/main.rs"
+
+[dependencies]
+abc = { workspace = true }
+swf-inspect = { workspace = true }
+
+[[test]]
+name = "unit"
+path = "tests/unit/main.rs"
+
+[lints]
+workspace = true
