@@ -61,7 +61,8 @@ impl super::Emitter<'_> {
                     let mn = if n == "*" {
                         self.any_name_scope_mn()
                     } else {
-                        self.interface_member_mn(fr, base, n)
+                        self.own_class_private_mn(fr, base, n)
+                            .or_else(|| self.interface_member_mn(fr, base, n))
                             .or_else(|| self.builtin_method_mn(fr, base, n))
                             .or_else(|| self.dynamic_prop_mn(fr, base, n))
                             .unwrap_or_else(|| self.prop_mn(n, false))

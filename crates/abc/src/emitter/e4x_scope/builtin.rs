@@ -267,9 +267,49 @@ impl super::super::Emitter<'_> {
         base: &A::Expr,
         name: &str,
     ) -> u32 {
+        // Own-class receiver (`Main.x` / `(Main).x` inside `Main`): a
+        // private member resolves in the class's private namespace.
+        if let Some(mn) = self.own_class_private_mn(fr, base, name) {
+            return mn;
+        }
         self.interface_member_mn(fr, base, name)
             .or_else(|| self.dynamic_prop_mn(fr, base, name))
             .unwrap_or_else(|| self.prop_mn(name, false))
+    }
+
+    /// Private-namespace QName for `OwnClass.member` accesses on the
+    /// enclosing class itself (the reference resolves the member in
+    /// the class's private namespace); `None` otherwise.
+    pub(in crate::emitter) fn own_class_private_mn(
+        &mut self,
+        fr: &Frame,
+        base: &A::Expr,
+        name: &str,
+    ) -> Option<u32> {
+        let base = match &base.kind {
+            A::ExprKind::Paren(items) if items.len() == 1 => &items[0],
+            _ => base,
+        };
+        let A::ExprKind::Ident(id) = &base.kind else {
+            return None;
+        };
+        let cur = self.cur_class.as_ref()?;
+        if cur.short != *id
+            || fr.locals.contains_key(id)
+            || fr.act_slot_map.contains_key(id)
+            || self.captured_var(id).is_some()
+        {
+            return None;
+        }
+        let decl = self.own_member(name)?;
+        if !decl.attrs.iter().any(|a| a == "private") {
+            return None;
+        }
+        let n = self.pool.string(name);
+        Some(self.pool.multiname(Multiname::QName {
+            ns: cur.private_ns,
+            name: n,
+        }))
     }
 
     /// Dotted name of the receiver's declared type when it names a
