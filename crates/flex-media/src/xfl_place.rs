@@ -109,6 +109,9 @@ pub(crate) struct Placement<'a> {
     /// Mask clip depth (slice M): set on the mask shape's own
     /// placement, clipping placements at depths (depth, clip].
     pub(crate) clip_depth: Option<u16>,
+    /// XFL `blendMode` for spec-corroborated values (add/overlay;
+    /// see `xfl_sprite::place_element`).
+    pub(crate) blend_mode: Option<swf::BlendMode>,
 }
 
 pub(crate) fn place_tag<'a>(
@@ -117,13 +120,17 @@ pub(crate) fn place_tag<'a>(
     placement: &Placement<'a>,
     include_matrix: bool,
     include_filters: bool,
+    include_blend: bool,
 ) -> swf::Tag<'a> {
     let name = placement.name.map(swf::SwfStr::from_utf8_str);
     let filters = (include_filters && placement.filters.is_some())
         .then(|| placement.filters.clone())
         .flatten();
+    let blend_mode = (include_blend && placement.blend_mode.is_some())
+        .then_some(placement.blend_mode)
+        .flatten();
     swf::Tag::PlaceObject(Box::new(swf::PlaceObject {
-        version: u8::from(filters.is_some()) + 2,
+        version: u8::from(filters.is_some() || blend_mode.is_some()) + 2,
         action,
         depth,
         matrix: include_matrix.then_some(placement.matrix),
@@ -134,7 +141,7 @@ pub(crate) fn place_tag<'a>(
         class_name: None,
         filters,
         background_color: None,
-        blend_mode: None,
+        blend_mode,
         clip_actions: None,
         has_image: false,
         is_bitmap_cached: None,
@@ -215,6 +222,7 @@ pub(crate) fn emit_transition<'a>(
                 next,
                 true,
                 true,
+                true,
             )),
             Some(prev) if prev.character != next.character => {
                 // Flash omits the matrix (and filter list) on
@@ -225,6 +233,7 @@ pub(crate) fn emit_transition<'a>(
                     next,
                     prev.matrix != next.matrix,
                     prev.filters != next.filters,
+                    prev.blend_mode != next.blend_mode,
                 ));
             }
             Some(prev) if prev != next => {
@@ -234,6 +243,7 @@ pub(crate) fn emit_transition<'a>(
                     next,
                     true,
                     prev.filters != next.filters,
+                    prev.blend_mode != next.blend_mode,
                 ));
             }
             Some(_) => {}
@@ -366,6 +376,7 @@ impl<'a> Lowerer<'a> {
                     name: None,
                     filters: None,
                     clip_depth: None,
+                    blend_mode: None,
                 },
             );
             return Some(());
@@ -390,6 +401,7 @@ impl<'a> Lowerer<'a> {
                     name: None,
                     filters,
                     clip_depth: None,
+                    blend_mode: None,
                 },
             );
         }
