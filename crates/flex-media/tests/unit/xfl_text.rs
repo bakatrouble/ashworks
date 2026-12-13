@@ -6,7 +6,7 @@
 
 use super::xfl::{frame_with, layer_with, shape_element, symbol_with, timeline_with};
 
-fn text_element(
+pub(super) fn text_element(
     dynamic: bool,
     characters: &str,
     face: &str,
@@ -44,7 +44,10 @@ fn text_element(
     element
 }
 
-fn symbol_with_text(name: &str, element: flex_xfl::TimelineElement) -> flex_xfl::SymbolItem {
+pub(super) fn symbol_with_text(
+    name: &str,
+    element: flex_xfl::TimelineElement,
+) -> flex_xfl::SymbolItem {
     symbol_with(
         name,
         timeline_with(vec![layer_with(

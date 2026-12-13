@@ -11,13 +11,14 @@
 //! shape-record dedup across symbols. Gated (`None`):
 //! tweened/scripted frames, mask layers, components, gradients
 //! and cubic/morph shapes (via `crate::xfl`), static/named-face/
-//! multi-run text, bitmap/unknown elements, blend modes and
-//! filters on instances.
+//! multi-run text, bitmap/unknown elements, blend modes, and
+//! unknown filter kinds (drop-shadow filters lower to
+//! PlaceObject3 in `xfl_place`).
 
 use crate::xfl::{lower_shape, shape_payload};
 use crate::xfl_place::{
-    Placement, collect_slot_keys, compose, covering_frame, cxform, emit_transition, flatten_layers,
-    swf_matrix,
+    Placement, collect_slot_keys, compose, covering_frame, cxform, element_filters,
+    emit_transition, flatten_layers, swf_matrix,
 };
 use flex_xfl::{
     DomDocument, ElementKind, Layer, Matrix2d, ShapeInterior, SymbolItem, SymbolType, Timeline,
@@ -192,11 +193,17 @@ impl<'a> Lowerer<'a> {
         depths: &HashMap<String, u16>,
         active: &mut HashMap<u16, Placement<'a>>,
     ) -> Option<()> {
-        if element.raw_attrs.contains_key("blendMode")
-            || element.child_names.iter().any(|n| n == "filters")
-        {
+        // Blend-mode placements stay gated: the one paired
+        // datapoint (BreastExpPlus overlay -> byte 13) does not
+        // match the fork blend table under either candidate
+        // spec ordering, so the encoding is unproven.
+        if element.raw_attrs.contains_key("blendMode") {
             return None;
         }
+        let filters = {
+            let list = element_filters(element)?;
+            (!list.is_empty()).then_some(list)
+        };
         let depth = *depths.get(slot)?;
         match element.kind {
             ElementKind::Shape => {
@@ -209,6 +216,7 @@ impl<'a> Lowerer<'a> {
                         matrix: swf_matrix(parent),
                         color_transform: None,
                         name: None,
+                        filters,
                     },
                 );
                 Some(())
@@ -226,6 +234,7 @@ impl<'a> Lowerer<'a> {
                         matrix: swf_matrix(&compose(parent, &own)),
                         color_transform,
                         name: element.name.as_deref(),
+                        filters,
                     },
                 );
                 Some(())
@@ -241,11 +250,17 @@ impl<'a> Lowerer<'a> {
                         matrix: swf_matrix(&compose(parent, &own)),
                         color_transform,
                         name: element.name.as_deref(),
+                        filters,
                     },
                 );
                 Some(())
             }
             ElementKind::Group => {
+                // Filters carried by a group itself (none in the
+                // corpus) have no proven placement encoding.
+                if filters.is_some() {
+                    return None;
+                }
                 let composed = compose(parent, &element.matrix.unwrap_or_default());
                 for (i, member) in element.members.iter().enumerate() {
                     self.place_element(member, &composed, &format!("{slot}/{i}"), depths, active)?;
