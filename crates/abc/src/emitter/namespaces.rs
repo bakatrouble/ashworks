@@ -173,18 +173,25 @@ impl<'a> super::Emitter<'a> {
     }
 
     /// File-internal private namespace pool index, created once: the
-    /// reference names it `<basename>$30` for the first file of a
-    /// compilation (`Context.getFileInternalNamespaceName`, ticket
+    /// reference names it `<basename>$<ticket>`
+    /// (`Context.getFileInternalNamespaceName`, process-wide ticket
     /// counter). The merge zeroes private names when debugging is off,
-    /// so only the unoptimized ABC size observes the string.
+    /// so only the unoptimized ABC size observes the string. Classes
+    /// whose only ancestor is `Object` materialize the namespace before
+    /// any superclass chain loads consume tickets (`$1`, verified on
+    /// single-file probes); anything deeper keeps the `$30` size class
+    /// (exact per-compilation tickets need driver-side simulation).
     pub(super) fn file_private_ns(&mut self) -> u32 {
         if let Some(ns) = self.file_private_ns {
             return ns;
         }
+        let object_only =
+            matches!(&self.cur_class, Some(cur) if cur.chain.as_slice() == ["Object"]);
+        let ticket = if object_only { 1 } else { 30 };
         let name = match &self.source_name {
             Some(src) => {
                 let base = src.rsplit(['/', '\\']).next().unwrap_or(src.as_str());
-                format!("{base}$30")
+                format!("{base}${ticket}")
             }
             None => String::new(),
         };
