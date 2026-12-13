@@ -49,6 +49,11 @@ pub struct EmitOptions {
     /// emitter's `set_interface_first_dep` for the script-init
     /// interface dance.
     pub interface_first_dep: bool,
+    /// Ordinal of the interface defined by this unit within a multi-entry
+    /// `implements` declaration: 0 for a first/only entry, 1+ for later
+    /// entries. Driver-derived (`CompilationUnit::implements_entry_ordinal`);
+    /// the abc emitter consumes it for the script-init publish shape.
+    pub implements_entry_ordinal: usize,
     /// Per-source debuggable override for debug ops
     /// (`debug && source.is_debuggable`); `None` falls back to
     /// `debug`. Metadata `__go_to_definition_help` stays governed
@@ -98,6 +103,7 @@ pub fn emit_program_abc_with_opts(
     emitter.set_strip_embed_metadata(!opts.keep_embed_metadata);
     emitter.set_debug(opts.debug);
     emitter.set_interface_first_dep(opts.interface_first_dep);
+    emitter.set_implements_entry_ordinal(opts.implements_entry_ordinal);
     emitter.set_ns_var_kind_namespace(opts.mxml_document);
     emitter.set_debug_ops(opts.debug_ops.unwrap_or(opts.debug));
     emitter.set_debug_file_verbatim(opts.debug_file_verbatim);
@@ -141,6 +147,7 @@ pub fn emit_program_abc_with_placeholders_opts<S: std::hash::BuildHasher>(
     emitter.set_strip_embed_metadata(!opts.keep_embed_metadata);
     emitter.set_debug(opts.debug);
     emitter.set_interface_first_dep(opts.interface_first_dep);
+    emitter.set_implements_entry_ordinal(opts.implements_entry_ordinal);
     emitter.set_ns_var_kind_namespace(opts.mxml_document);
     emitter.set_debug_ops(opts.debug_ops.unwrap_or(opts.debug));
     emitter.set_debug_file_verbatim(opts.debug_file_verbatim);

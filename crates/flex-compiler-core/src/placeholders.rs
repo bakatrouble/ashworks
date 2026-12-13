@@ -17,6 +17,7 @@ use crate::CompilationUnit;
 pub fn record_generate_census(unit: &mut CompilationUnit, program: &Program) {
     unit.defined_classes = abc::emitter::refs::defined_classes(program);
     unit.referenced_names = abc::emitter::refs::referenced_names(program);
+    unit.implements_interfaces = crate::implements::implements_interfaces(program);
     if let Some(preloader) = unit.context.get("mxml.preloader")
         && let Some(short) = preloader.rsplit(['.', ':']).next()
     {
