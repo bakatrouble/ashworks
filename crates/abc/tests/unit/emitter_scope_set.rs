@@ -107,7 +107,6 @@ public function Main() {}\n}\n}\n",
     let _ = pos;
 }
 
-#[test]
 /// ASC `makeNamespaceSet` uses a `TreeSet`: stored ns_sets are
 /// ascending namespace index, deduped.
 #[test]
