@@ -7,7 +7,7 @@ use super::namespaces::qualify_pkg;
 use super::{ImportScope, Result, ScriptRec, TRAIT_CLASS, TRAIT_FUNCTION, TraitRec, split_dotted};
 use crate::constant_pool::Multiname;
 use crate::op::{
-    OP_COERCE_A, OP_FINDPROPSTRICT, OP_GETPROPERTY, OP_GETSCOPEOBJECT, OP_INITPROPERTY,
+    OP_COERCE_A, OP_FINDPROPSTRICT, OP_GETPROPERTY, OP_GETSCOPEOBJECT, OP_INITPROPERTY, OP_KILL,
     OP_NEWCLASS, OP_POP, OP_POPSCOPE, OP_PUSHNULL, OP_PUSHSCOPE, OP_RETURNVALUE, OP_RETURNVOID,
 };
 use asc_frontend::ast as A;
@@ -21,12 +21,14 @@ impl super::Emitter<'_> {
         uri: &str,
         items: &[A::Stmt],
         explicit: HashMap<String, String>,
+        wildcard_packages: Vec<String>,
         last_import_line: Option<u32>,
         source_name: Option<String>,
     ) -> Result<()> {
         self.imports = ImportScope {
             package: uri.to_string(),
             explicit,
+            wildcard_packages,
         };
         let script_idx = self.scripts.len();
         self.scripts.push(ScriptRec {
@@ -103,6 +105,10 @@ impl super::Emitter<'_> {
         if let Some(t) = cv_temp {
             frame.getlocal(t);
             frame.op0(OP_RETURNVALUE, -1);
+            // The reference kills the completion-value temp at scope
+            // exit (after the return).
+            frame.asm.u8(OP_KILL);
+            frame.asm.u30(t);
         } else {
             while frame.cur_depth > 0 {
                 frame.op0(OP_POP, -1);
