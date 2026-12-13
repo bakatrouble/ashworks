@@ -279,7 +279,7 @@ fn split_top_level(text: &str, delim: char) -> Vec<String> {
     parts
 }
 
-fn unquote(text: &str) -> &str {
+pub(super) fn unquote(text: &str) -> &str {
     let bytes = text.as_bytes();
     if bytes.len() >= 2
         && ((bytes[0] == b'"' && bytes[bytes.len() - 1] == b'"')
@@ -295,17 +295,35 @@ fn unquote(text: &str) -> &str {
 /// parity: `_embed__font_{family}_{bold|medium}_{italic|normal}`).
 #[must_use]
 pub fn font_face_embeds(sheet: &StyleSheet) -> Vec<EmbedIr> {
+    font_face_embeds_with_path(sheet, None)
+}
+
+/// [`font_face_embeds`] with the stylesheet path known: the prop name
+/// carries the Java `AtEmbed.createMangledName` map hash
+/// (`_embed__font_…_<abs(hash)>`), matching the reference unit names
+/// (`Main__embed__font_…_<hash>`). The hash is over the Java
+/// `FontFaceRule.initialize` embed-params map plus the `_file`/`_line`
+/// entries `addFontFaceRule` adds before creating the `AtEmbed`.
+#[must_use]
+pub fn font_face_embeds_with_path(sheet: &StyleSheet, file_path: Option<&str>) -> Vec<EmbedIr> {
     let mut embeds = Vec::new();
     for rule in &sheet.rules {
         let Rule::FontFace(face) = rule else {
             continue;
         };
         let family = face.family.as_deref().unwrap_or("default");
-        let prop_name = format!(
+        let base = format!(
             "_embed__font_{family}_{}_{}",
             if face.bold { "bold" } else { "medium" },
             if face.italic { "italic" } else { "normal" }
         );
+        let prop_name = match file_path {
+            Some(path) => crate::java_hash::create_mangled_name(
+                &base,
+                super::font_hash::font_embed_params_hash(face, path),
+            ),
+            None => base,
+        };
         if embeds
             .iter()
             .any(|embed: &EmbedIr| embed.prop_name == prop_name)

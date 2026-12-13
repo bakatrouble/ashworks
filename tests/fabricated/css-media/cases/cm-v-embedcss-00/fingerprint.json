@@ -140,11 +140,11 @@
   ],
   [
    "DefineBitsLossless2",
-   22
+   19
   ],
   [
    "DefineBitsLossless2",
-   19
+   22
   ],
   [
    "ExportAssets",
@@ -152,11 +152,11 @@
   ],
   [
    "DoABC",
-   260001
+   259995
   ],
   [
    "DebugID",
-   661
+   658
   ],
   [
    "ShowFrame",
@@ -167,8 +167,8 @@
    0
   ]
  ],
- "swf_bytes": 154678,
- "link_report_sha256": "9ec492291505035c99d0bb64237afe8896dec6b8e2f58d0e024b87c35c91127b",
+ "swf_bytes": 154676,
+ "link_report_sha256": "d731900bda196f4543bd5d3829c0b9f4d48a939dfce0fc98130b0282357addd1",
  "swf_volatile": true,
  "bless_runs": 3,
  "coverage_new_lines": 95,

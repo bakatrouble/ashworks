@@ -102,6 +102,44 @@ pub(crate) fn rename_binding(
     Ok(())
 }
 
+/// Move a wrapped var's remaining metadata onto its generated
+/// getter (Java `GenerativeSecondPassEvaluator.patchMetaData` on
+/// the generated getter only, after `removeOriginalMetaData` took
+/// the pass marker off the backing var): e.g. `[Inspectable]` lands
+/// on the getter beside the synthesized `[Bindable]`, not on the
+/// backing slot. Idempotent: the drained var keeps nothing.
+pub(crate) fn move_var_metadata_to_getter(
+    class: &mut A::ClassDef,
+    backing_name: &str,
+    getter_name: &str,
+) -> Result<(), RewriteError> {
+    let mut moved: Vec<A::MetaData> = Vec::new();
+    for member in &mut class.members {
+        let A::Stmt::Var(var) = member else {
+            continue;
+        };
+        if var.bindings.iter().any(|b| b.name == backing_name) {
+            moved = std::mem::take(&mut var.metadata);
+            break;
+        }
+    }
+    if moved.is_empty() {
+        return Ok(());
+    }
+    for member in &mut class.members {
+        let A::Stmt::Function(func) = member else {
+            continue;
+        };
+        if func.is_getter && func.name.as_deref() == Some(getter_name) {
+            func.metadata.extend(moved);
+            return Ok(());
+        }
+    }
+    Err(RewriteError(format!(
+        "getter {getter_name} not found for metadata move"
+    )))
+}
+
 /// Java `makeAttrListPrivate`: `override` is removed (together
 /// with the visibility word sharing its attribute list node —
 /// renamed override accessors keep the default namespace in ABC),

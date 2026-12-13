@@ -79,6 +79,7 @@ def norm(text: str, work: str, flex: str, ws: str) -> str:
     # stay stable.
     text = re.sub(r"\b\d+ms\b", "<N>ms", text)
     text = re.sub(r"\b\d+\.\d+ seconds\b", "<N> seconds", text)
+    text = re.sub(r"(?m)^Total time:.*$", "Total time: <T>", text)
     text = re.sub(r"Peak memory usage: .*\n", "Peak memory usage: <MEM>\n",
                   text)
     lines = [ln.rstrip() for ln in text.split("\n")
@@ -91,8 +92,17 @@ def norm(text: str, work: str, flex: str, ws: str) -> str:
     return s
 
 
+def mask_locale_swc_owner(text: str) -> str:
+    # The SWC owning a locale bundle is a per-run lottery of the reference
+    # compiler (identical <file mod> across candidate rb SWCs; fresh runs
+    # on identical inputs flip attribution). Mask the SWC basename, keep
+    # locale + bundle filename + def identity. Mirrors the Rust harness.
+    return re.sub(r"/[^/\s\"]+\.swc\$locale/", "/<RB>.swc$locale/", text)
+
+
 def canon_link_report(text: str, work: str, flex: str, ws: str,
                       mask_size: bool = False) -> str:
+    text = mask_locale_swc_owner(text)
     out: list[str] = []
     run: list[str] = []
     if mask_size:
@@ -235,7 +245,7 @@ def compile_case(case_dir: Path, work: Path, flex_home: str,
         err = proc.stderr.decode(errors="replace")
     except subprocess.TimeoutExpired:
         rc, out, err = 124, "", "<TIMEOUT>\n"
-    ws = "/home/user/dev/flex-sdk-rs"
+    ws = str(Path(__file__).resolve().parents[4])
     stdout_n = norm(out, str(work), flex_home, ws)
     stderr_n = norm(err, str(work), flex_home, ws)
     # NOTE: -compiler.debug SWFs embed the absolute source path, so tag

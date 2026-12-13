@@ -27,7 +27,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from common import run_compile  # noqa: E402
 
-ROOT = Path("/home/user/dev/flex-sdk-rs")
+ROOT = Path(__file__).resolve().parents[4]
 
 
 def main() -> int:

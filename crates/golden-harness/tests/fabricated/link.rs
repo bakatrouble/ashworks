@@ -32,6 +32,7 @@ pub enum SizeMode {
 #[must_use]
 pub fn canon_link(text: &str, work: &str, flex: &str, ws: &str, mode: SizeMode) -> String {
     let mut out = mask_paths(&mask_gen_names(text), work, flex, ws);
+    out = mask_locale_swc_owner(&out);
     out = mask_str(&out, "mod=\"", "mod=\"<MOD>\"");
     out = mask_paren_bytes(&out);
     match mode {
@@ -48,6 +49,35 @@ pub fn canon_link(text: &str, work: &str, flex: &str, ws: &str, mode: SizeMode) 
         }
     }
     sort_script_blocks(&sort_dep_runs(&out))
+}
+
+/// Normalize the owning SWC of locale-bundle scripts
+/// (`…/<name>_rb.swc$locale/<loc>/<bundle>.properties`) to a fixed token.
+///
+/// The reference attributes a `.properties` file to whichever locale SWC
+/// happens to win its internal files map — a per-run lottery of the Java
+/// parallel compile (probed on fxg-04: two fresh reference runs on
+/// identical inputs attributed all five bundles to `automation_agent_rb`
+/// and to `framework_rb`/`rpc_rb` respectively; every
+/// `<file mod>` is identical across the candidate SWCs). Canonical forms
+/// must not depend on that draw, so the SWC basename is masked while
+/// locale, bundle filename, and def identity (`en_US$<bundle>_properties`)
+/// stay exact. Mirrored in every area's `gen/` canon (the bless side).
+fn mask_locale_swc_owner(text: &str) -> String {
+    const NEEDLE: &str = ".swc$locale/";
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(at) = rest.find(NEEDLE) {
+        // Basename start: scan back from the `.swc` to the preceding `/`
+        // (or the start of the text when the name opens the report).
+        let stem_start = rest[..at].rfind('/').map_or(0, |slash| slash + 1);
+        out.push_str(&rest[..stem_start]);
+        out.push_str("<RB>");
+        out.push_str(NEEDLE);
+        rest = &rest[at + NEEDLE.len()..];
+    }
+    out.push_str(rest);
+    out
 }
 
 fn mask_str(text: &str, needle: &str, token: &str) -> String {

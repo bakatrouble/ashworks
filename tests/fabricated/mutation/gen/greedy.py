@@ -37,7 +37,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from common import diag_sig, run_compile, sibling_stderrs  # noqa: E402
 
-ROOT = Path("/home/user/dev/flex-sdk-rs")
+ROOT = Path(__file__).resolve().parents[4]
 BASELINE_XML = Path("/tmp/opencode/cov/jacoco.xml")
 
 MXML_FILES = {"Parser.java", "TokenMgrError.java", "ParseException.java",

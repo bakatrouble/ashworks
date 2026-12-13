@@ -21,7 +21,7 @@ import subprocess
 import zlib
 from pathlib import Path
 
-ROOT = Path("/home/user/dev/flex-sdk-rs")
+ROOT = Path(__file__).resolve().parents[4]
 FLEX_HOME_DEFAULT = "/home/user/Applications/apache-flex-sdk-4.16.1-bin"
 WRAP = ROOT / "tests/coverage/mxmlc-jacoco.sh"
 
@@ -67,7 +67,16 @@ def norm(text: str, work: str, flex: str, ws: str) -> str:
     return s
 
 
+def mask_locale_swc_owner(text: str) -> str:
+    # The SWC owning a locale bundle is a per-run lottery of the reference
+    # compiler (identical <file mod> across candidate rb SWCs; fresh runs
+    # on identical inputs flip attribution). Mask the SWC basename, keep
+    # locale + bundle filename + def identity. Mirrors the Rust harness.
+    return re.sub(r"/[^/\s\"]+\.swc\$locale/", "/<RB>.swc$locale/", text)
+
+
 def canon_link_report(text: str, work: str, flex: str, ws: str) -> str:
+    text = mask_locale_swc_owner(text)
     out: list[str] = []
     run: list[str] = []
 
