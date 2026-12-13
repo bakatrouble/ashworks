@@ -131,11 +131,11 @@ fn font_list_ports_the_library_factory_body() {
 fn factory_import_rules_follow_configuration() {
     let font = [("MyFace".to_string(), false, false)];
     let bare =
-        flex_compiler_core::generated::emit_library_root_factory(ROOT, &font, None, None, true);
+        flex_compiler_core::codegen::emit_library_root_factory(ROOT, &font, None, None, true);
     assert!(!bare.contains("FlexVersion"), "{bare}");
     assert!(!bare.contains("mx.styles.StyleManager"), "{bare}");
 
-    let configured = flex_compiler_core::generated::emit_library_root_factory(
+    let configured = flex_compiler_core::codegen::emit_library_root_factory(
         ROOT,
         &font,
         Some("mx.preloaders.SparkDownloadProgressBar"),
