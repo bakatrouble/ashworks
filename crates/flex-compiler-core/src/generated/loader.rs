@@ -228,8 +228,11 @@ fn emit_loader_fonts(data: &LoaderData, out: &mut String) {
 
 /// One `cdRsls`/`placeholderRsls` list (`codegenCdRslList`): outer
 /// `[\n`, one `[new RSLData(…), …]` group per SWC, `]\n`. Digest
-/// verification defaults on and the application domain defaults to
-/// `"default"` (the corpus configurations).
+/// verification defaults on. The application-domain argument is the
+/// per-RSL configured domain (`PreLink.codegenRslInfoObject`,
+/// `PreLink.java:1503` → `getApplicationDomain(swcPath)`,
+/// `RuntimeSharedLibrarySettingsConfiguration.java:189-206`), which is
+/// `"default"` when the SWC has no override.
 fn emit_rsl_list(groups: &[Vec<super::LoaderRsl>], out: &mut String) {
     out.push_str("[\n");
     for (gi, group) in groups.iter().enumerate() {
@@ -240,8 +243,8 @@ fn emit_rsl_list(groups: &[Vec<super::LoaderRsl>], out: &mut String) {
             }
             let _ = write!(
                 out,
-                "new RSLData(\"{}\",\n\"{}\",\n\"{}\",\n\"SHA-256\",{},true,\"default\")",
-                rsl.url, rsl.policy_file_url, rsl.digest, rsl.signed
+                "new RSLData(\"{}\",\n\"{}\",\n\"{}\",\n\"SHA-256\",{},true,\"{}\")",
+                rsl.url, rsl.policy_file_url, rsl.digest, rsl.signed, rsl.application_domain
             );
         }
         out.push(']');

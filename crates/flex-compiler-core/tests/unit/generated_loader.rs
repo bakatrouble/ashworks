@@ -1,7 +1,9 @@
 //! Generated-loader import gating (public API only): FlexVersion
 //! presence and unqualified-selectors StyleManager imports.
 
-use flex_compiler_core::generated::{LoaderData, LoaderKind, LoaderRsl, emit_loader};
+use flex_compiler_core::generated::{
+    LoaderData, LoaderKind, LoaderRsl, PreLinkConfig, emit_loader, rsl_application_domain,
+};
 
 fn parses(code: &str) -> bool {
     asc_frontend::parser::parse(code).is_ok()
@@ -244,6 +246,7 @@ fn factory_emitter_parses_without_preloader() {
             policy_file_url: String::new(),
             digest: "0e76752588043c852f324466c6f103d9198f1db10a67be5d9310632592c42f07".into(),
             signed: false,
+            application_domain: "default".into(),
         }]],
         rsls: vec!["http://cdn61.example.com/a.swf".into()],
         defaults: flex_compiler_core::generated::LoaderDefaults::default(),
@@ -256,4 +259,66 @@ fn factory_emitter_parses_without_preloader() {
     assert!(factory.contains("cdRsls: [\n]\n,\n"));
     assert!(factory.contains("placeholderRsls: [\n[new RSLData("));
     assert!(factory.contains("rsls: [{url: \"http://cdn61.example.com/a.swf\", size: -1}]\n"));
+}
+
+/// Java `getApplicationDomain(swcPath)`
+/// (`RuntimeSharedLibrarySettingsConfiguration.java:189-206`): a configured
+/// override wins for its SWC; every other SWC (and an empty map) yields
+/// `ApplicationDomainTarget.DEFAULT` = `"default"` (line 157).
+#[test]
+fn rsl_domain_override_matches_swc_path_else_default() {
+    let mut config = PreLinkConfig::default();
+    assert_eq!(
+        rsl_application_domain(&config, "libs/framework.swc"),
+        "default"
+    );
+
+    config.rsl_application_domains = vec![
+        ("libs/framework.swc".into(), "top-level".into()),
+        ("libs/rpc.swc".into(), "current".into()),
+    ];
+    assert_eq!(
+        rsl_application_domain(&config, "libs/framework.swc"),
+        "top-level"
+    );
+    assert_eq!(rsl_application_domain(&config, "libs/rpc.swc"), "current");
+    assert_eq!(rsl_application_domain(&config, "libs/other.swc"), "default");
+}
+
+/// The last `RSLData` argument is emitted from the resolved domain
+/// (`PreLink.java:1503`), not a hardcoded `"default"`.
+#[test]
+fn emitted_rsldata_uses_resolved_application_domain() {
+    let loader = emit_loader(&LoaderData {
+        class_name: "_Main_mx_managers_SystemManager".into(),
+        kind: LoaderKind::SystemManager,
+        main_class: "Main".into(),
+        mixins: Vec::new(),
+        locales: vec!["en_US".into()],
+        resource_bundles: Vec::new(),
+        fonts: Vec::new(),
+        frames: Vec::new(),
+        preloader: Some("mx.preloaders.SparkDownloadProgressBar".into()),
+        preloader_import: Some("mx.preloaders.SparkDownloadProgressBar".into()),
+        runtime_dpi_provider_import: None,
+        qualified_type_selectors: true,
+        is_library: false,
+        compatibility_version: Some("4.16.0".into()),
+        cd_rsls: vec![vec![LoaderRsl {
+            url: "http://example.com/r/parent.swf".into(),
+            policy_file_url: String::new(),
+            digest: "abc123".into(),
+            signed: true,
+            application_domain: "parent".into(),
+        }]],
+        placeholder_rsls: Vec::new(),
+        rsls: Vec::new(),
+        defaults: flex_compiler_core::generated::LoaderDefaults::default(),
+    });
+    assert!(parses(&loader), "{loader}");
+    assert!(
+        loader.contains("\"SHA-256\",true,true,\"parent\")"),
+        "expected configured domain, got:\n{loader}"
+    );
+    assert!(!loader.contains("\"SHA-256\",true,true,\"default\")"));
 }

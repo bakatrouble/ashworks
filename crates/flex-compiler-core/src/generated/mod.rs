@@ -179,6 +179,13 @@ pub struct PreLinkConfig {
     /// Runtime-shared-library entries for the loader `cdRsls` /
     /// `placeholderRsls` info lists (one row per URL, load order).
     pub rsls: Vec<PreLinkRsl>,
+    /// `-rsl-domain=swc,domain` pairs (Java alias of
+    /// `runtime-shared-library-settings.application-domain`): per-SWC
+    /// overrides of the application domain an RSL loads into. The
+    /// reference resolves these into a `swcPath → domain` map and reads
+    /// it back with `getApplicationDomain(swcPath)` when emitting each
+    /// `RSLData` (`RuntimeSharedLibrarySettingsConfiguration.java:189-206`).
+    pub rsl_application_domains: Vec<(String, String)>,
     /// Bare `-runtime-shared-libraries` URLs (loader `rsls` info entry;
     /// plain `{url, size}` objects, no SWC pairing).
     pub runtime_urls: Vec<String>,
@@ -234,6 +241,25 @@ pub struct LoaderRsl {
     pub policy_file_url: String,
     pub digest: String,
     pub signed: bool,
+    /// Last `RSLData` argument: the application domain the RSL loads
+    /// into (`PreLink.codegenRslInfoObject`, PreLink.java:1503).
+    /// Resolved per SWC with [`rsl_application_domain`], defaulting to
+    /// `"default"` when no override is configured.
+    pub application_domain: String,
+}
+
+/// Java `RuntimeSharedLibrarySettingsConfiguration.getApplicationDomain`
+/// (`RuntimeSharedLibrarySettingsConfiguration.java:189-206`): the
+/// configured override whose SWC path matches, else `"default"`
+/// (`ApplicationDomainTarget.DEFAULT`, line 157). A `None`/absent map and
+/// a null path both take the default branch (lines 191-194).
+#[must_use]
+pub fn rsl_application_domain<'a>(config: &'a PreLinkConfig, swc: &str) -> &'a str {
+    config
+        .rsl_application_domains
+        .iter()
+        .find(|(path, _)| path == swc)
+        .map_or("default", |(_, domain)| domain.as_str())
 }
 
 impl Default for PreLinkConfig {
@@ -258,6 +284,7 @@ impl Default for PreLinkConfig {
             preloader: None,
             runtime_dpi_provider: None,
             rsls: Vec::new(),
+            rsl_application_domains: Vec::new(),
             runtime_urls: Vec::new(),
             loader_defaults: LoaderDefaults::default(),
             is_library: false,

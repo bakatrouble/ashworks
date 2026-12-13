@@ -29,6 +29,20 @@ pub(crate) fn keep_config_for(
                 required: false,
             })
             .collect(),
+        // `-rsl-domain=swc,domain` (Java alias of
+        // `runtime-shared-library-settings.application-domain`,
+        // `Configuration.java:214`). Validated in `check_rsl_domain`; the
+        // loader resolves the override by SWC path with
+        // `rsl_application_domain` (default `"default"`).
+        rsl_application_domains: request
+            .args
+            .swc
+            .dotted
+            .rsl_domain
+            .iter()
+            .filter_map(|value| value.split_once(','))
+            .map(|(swc, domain)| (swc.trim().to_string(), domain.trim().to_string()))
+            .collect(),
         // Bare `-runtime-shared-libraries` URLs (loader `rsls` entry).
         runtime_urls: runtime_urls.to_vec(),
         // Effective compatibility version (mirrors `swc_version_check`

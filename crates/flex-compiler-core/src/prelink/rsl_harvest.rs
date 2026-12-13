@@ -53,6 +53,10 @@ pub(super) fn loader_rsl_groups(
             policy_file_url: rsl.policy_file_url.clone(),
             digest: rsl.digest.clone().unwrap_or_default(),
             signed: rsl.signed,
+            // Java `codegenRslInfoObject` looks the domain up by SWC path
+            // (`PreLink.java:1503` → `getApplicationDomain(swcPath)`,
+            // `RuntimeSharedLibrarySettingsConfiguration.java:189-206`).
+            application_domain: generated::rsl_application_domain(config, &rsl.swc).to_string(),
         };
         match groups.last_mut() {
             Some((swc, _, rows)) if *swc == rsl.swc => rows.push(row),
