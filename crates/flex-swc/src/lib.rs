@@ -50,8 +50,9 @@ pub use harvest::{
 };
 pub use library::{LibraryIndexError, LibrarySwfIndex};
 pub use member_data::{
-    ImplementsMap, MemberReturns, member_data_from_library_swf, member_data_from_swc,
-    merge_implements_maps, merge_member_return_maps,
+    ImplementsMap, LibraryMember, MemberInfoMap, MemberReturns, member_data_from_library_swf,
+    member_data_from_swc, member_info_from_library_swf, member_info_from_swc,
+    merge_implements_maps, merge_member_info_maps, merge_member_return_maps,
 };
 pub use types::{
     DEFAULT_AS3_METADATA, Digest, SwcCatalog, SwcComponent, SwcDependency, SwcFeatures,

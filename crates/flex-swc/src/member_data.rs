@@ -17,6 +17,151 @@ pub type MemberReturns = HashMap<String, HashMap<String, String>>;
 /// Dotted class → implemented interface dotted names (candidates).
 pub type ImplementsMap = HashMap<String, Vec<String>>;
 
+/// One compiled-library member trait: its declared type and the namespace
+/// of its trait name. Instance and static (class) traits are both recorded;
+/// the namespace kind is the AVM2 constant (`0x18` = protected, `0x16` =
+/// public, …), so the emitter can reconstruct the reference QName.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct LibraryMember {
+    /// Declared return/slot type base name (`"*"` when untyped).
+    pub return_type: String,
+    /// Namespace URI of the trait name (the declaring class's protected
+    /// namespace URI when the trait is protected).
+    pub namespace_uri: String,
+    /// AVM2 namespace kind byte of the trait name.
+    pub namespace_kind: u8,
+}
+
+/// Dotted class → member name → declared member (instance and static).
+pub type MemberInfoMap = HashMap<String, HashMap<String, LibraryMember>>;
+
+/// Namespace URI and AVM2 kind byte of a QName multiname.
+pub(crate) fn multiname_ns_kind(
+    pool: &swf::avm2::types::ConstantPool,
+    index: swf::avm2::types::Index<swf::avm2::types::Multiname>,
+) -> Option<(String, u8)> {
+    if index.0 == 0 {
+        return None;
+    }
+    let entry = pool.multinames.get(usize::try_from(index.0).ok()? - 1)?;
+    let swf::avm2::types::Multiname::QName { namespace, .. } = entry else {
+        return None;
+    };
+    let ns = pool
+        .namespaces
+        .get(usize::try_from(namespace.0).ok()? - 1)?;
+    let (s, kind) = match ns {
+        swf::avm2::types::Namespace::Namespace(s) => (s, 0x08),
+        swf::avm2::types::Namespace::Package(s) => (s, 0x16),
+        swf::avm2::types::Namespace::PackageInternal(s) => (s, 0x17),
+        swf::avm2::types::Namespace::Protected(s) => (s, 0x18),
+        swf::avm2::types::Namespace::StaticProtected(s) => (s, 0x1a),
+        swf::avm2::types::Namespace::Explicit(s) => (s, 0x19),
+        swf::avm2::types::Namespace::Private(s) => (s, 0x05),
+    };
+    Some((pool_string(pool, *s), kind))
+}
+
+/// Declared member of one trait: `(local name, return/slot type, ns)`.
+pub(crate) fn declared_member(
+    abc: &swf::avm2::types::AbcFile,
+    pool: &swf::avm2::types::ConstantPool,
+    trait_ref: &swf::avm2::types::Trait,
+) -> Option<(String, LibraryMember)> {
+    let local = multiname_local(pool, trait_ref.name)?;
+    let (namespace_uri, namespace_kind) = multiname_ns_kind(pool, trait_ref.name)?;
+    let return_type = match &trait_ref.kind {
+        swf::avm2::types::TraitKind::Method { method, .. }
+        | swf::avm2::types::TraitKind::Getter { method, .. }
+        | swf::avm2::types::TraitKind::Setter { method, .. } => {
+            let method = abc.methods.get(method.0 as usize)?;
+            if method.return_type.0 == 0 {
+                "*".to_string()
+            } else {
+                multiname_local(pool, method.return_type)
+                    .or_else(|| {
+                        dotted_multiname_any(pool, method.return_type)
+                            .map(|d| d.rsplit('.').next().unwrap_or(&d).to_string())
+                    })
+                    .unwrap_or_else(|| "*".to_string())
+            }
+        }
+        swf::avm2::types::TraitKind::Slot { type_name, .. }
+        | swf::avm2::types::TraitKind::Const { type_name, .. } => {
+            if type_name.0 == 0 {
+                "*".to_string()
+            } else {
+                multiname_local(pool, *type_name).unwrap_or_else(|| "*".to_string())
+            }
+        }
+        _ => return None,
+    };
+    Some((
+        local,
+        LibraryMember {
+            return_type,
+            namespace_uri,
+            namespace_kind,
+        },
+    ))
+}
+
+/// Per-class instance and static member data from one `library.swf`.
+#[must_use]
+pub fn member_info_from_library_swf(swf_bytes: &[u8]) -> MemberInfoMap {
+    let mut map: MemberInfoMap = HashMap::new();
+    each_abc(swf_bytes, |abc| {
+        let pool = &abc.constant_pool;
+        for inst in &abc.instances {
+            let Some(dotted) = dotted_multiname(pool, inst.name) else {
+                continue;
+            };
+            for trait_ref in &inst.traits {
+                if let Some((local, member)) = declared_member(abc, pool, trait_ref) {
+                    map.entry(dotted.clone())
+                        .or_default()
+                        .entry(local)
+                        .or_insert(member);
+                }
+            }
+        }
+        // Static members live in the class's `traits` (cinit side); the
+        // instance of the same index names the owning class.
+        for (idx, class) in abc.classes.iter().enumerate() {
+            let Some(inst) = abc.instances.get(idx) else {
+                continue;
+            };
+            let Some(dotted) = dotted_multiname(pool, inst.name) else {
+                continue;
+            };
+            for trait_ref in &class.traits {
+                if let Some((local, member)) = declared_member(abc, pool, trait_ref) {
+                    map.entry(dotted.clone())
+                        .or_default()
+                        .entry(local)
+                        .or_insert(member);
+                }
+            }
+        }
+    });
+    map
+}
+
+/// [`member_info_from_library_swf`] over a `.swc` path.
+pub fn member_info_from_swc(path: &Path) -> Result<MemberInfoMap, ChainsError> {
+    with_library_bytes(path, member_info_from_library_swf)
+}
+
+/// Merge `other` member info into `map` (first entry per member wins).
+pub fn merge_member_info_maps(map: &mut MemberInfoMap, other: MemberInfoMap) {
+    for (dotted, members) in other {
+        let entry = map.entry(dotted).or_default();
+        for (member, info) in members {
+            entry.entry(member).or_insert(info);
+        }
+    }
+}
+
 /// Declared return-type base name (`"*"` for untyped) of a method/getter
 /// trait: `(member local name, return base name)`.
 pub(crate) fn declared_return(

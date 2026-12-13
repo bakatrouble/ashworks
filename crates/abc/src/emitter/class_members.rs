@@ -1,8 +1,12 @@
 //! Class member helpers: own/inherited resolution, member methods and explicit iinits.
 
 use super::functions::qualify_debug;
+use super::namespaces::qualify_pkg;
 use super::{MemberDecl, Result, TRAIT_GETTER, TRAIT_METHOD, TRAIT_SETTER, split_dotted};
-use crate::constant_pool::C_PACKAGE_INTERNAL_NS;
+use crate::constant_pool::{
+    C_EXPLICIT_NS, C_NAMESPACE, C_PACKAGE_INTERNAL_NS, C_PRIVATE_NS, C_PROTECTED_NS,
+    C_STATIC_PROTECTED_NS, Multiname as Mn,
+};
 use asc_frontend::ast as A;
 
 impl super::Emitter<'_> {
@@ -83,6 +87,66 @@ impl super::Emitter<'_> {
             self.pool.namespace(C_PACKAGE_INTERNAL_NS, s)
         };
         self.pool.multiname(Mn::QName { ns, name: n })
+    }
+
+    /// Compiled-library member of the current class or one of its bases:
+    /// defining dotted name, declared return/slot type and the namespace
+    /// of the declaring trait. Nearest declaration wins. `None` when the
+    /// driver attached no library member data.
+    pub(super) fn external_member(&self, name: &str) -> Option<(String, String, String, u8)> {
+        let src = self.chain_src?;
+        let cur = self.cur_class.as_ref()?;
+        let own = qualify_pkg(&cur.pkg_uri, &cur.short);
+        for dotted in std::iter::once(&own).chain(cur.chain.iter().rev()) {
+            if let Some((ret, uri, kind)) = src.library_member_info(dotted, name) {
+                return Some((dotted.clone(), ret, uri, kind));
+            }
+        }
+        None
+    }
+
+    /// QName of a compiled-library member from its harvested trait
+    /// namespace, so an inherited protected member resolves to the
+    /// declaring class's protected namespace (CodeGenerator's
+    /// `node.ref.getImmutableNamespaces()`).
+    pub(super) fn library_member_mn(&mut self, uri: &str, kind: u8, name: &str) -> u32 {
+        let s = self.pool.string(uri);
+        let ns = match kind {
+            C_NAMESPACE => self.pool.namespace(C_NAMESPACE, s),
+            C_PACKAGE_INTERNAL_NS => self.pool.namespace(C_PACKAGE_INTERNAL_NS, s),
+            C_PROTECTED_NS => self.pool.namespace(C_PROTECTED_NS, s),
+            C_STATIC_PROTECTED_NS => self.pool.namespace(C_STATIC_PROTECTED_NS, s),
+            C_EXPLICIT_NS => self.pool.namespace(C_EXPLICIT_NS, s),
+            C_PRIVATE_NS => self.pool.namespace(C_PRIVATE_NS, s),
+            _ => self.pool.namespace(crate::constant_pool::C_PACKAGE_NS, s),
+        };
+        let n = self.pool.string(name);
+        self.pool.multiname(Mn::QName { ns, name: n })
+    }
+
+    /// Store shape for a member inherited from a compiled-library base:
+    /// the declaring class's namespace (`getImmutableNamespaces()`) and
+    /// `initproperty` (`is_constinit` in CodeGenerator/SetExpression).
+    pub(super) fn external_store_shape(&mut self, name: &str) -> Option<super::StoreShape> {
+        let (_, _, uri, kind) = self.external_member(name)?;
+        Some(super::StoreShape::ScopeInit(
+            self.library_member_mn(&uri, kind, name),
+        ))
+    }
+
+    /// Declared type of a compiled-library member (instance or static)
+    /// on `ty_base`, used to suppress a redundant boolean conversion in
+    /// test position (`CodeGenerator.evaluate(CoerceNode)`).
+    pub(super) fn library_member_type(
+        &self,
+        ty_base: &str,
+        name: &str,
+        span: asc_frontend::lexer::Span,
+    ) -> Option<A::TypeExpression> {
+        let (pkg, short) = self.resolve_type_name(ty_base);
+        let dotted = qualify_pkg(&pkg, &short);
+        let (ret, _, _) = self.chain_src?.library_member_info(&dotted, name)?;
+        Some(A::TypeExpression::simple(ret, span))
     }
 
     /// Call target for a bare `name(...)`: the multiname plus whether to

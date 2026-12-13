@@ -241,7 +241,28 @@ impl super::super::Emitter<'_> {
         {
             return self.member_value_type(n, span);
         }
-        let bty = self.expr_static_type(fr, base)?;
+        let bty = match self.expr_static_type(fr, base) {
+            Some(ty) => ty,
+            None => {
+                // A bare compiled-library class name has no receiver value
+                // type; its declared members come from the library census.
+                if let A::ExprKind::Ident(name) = &base.kind
+                    && self.is_known_type_name(name)
+                {
+                    let (pkg, short) = self.resolve_type_name(name);
+                    A::TypeExpression::simple(
+                        if pkg.is_empty() {
+                            short
+                        } else {
+                            format!("{pkg}.{short}")
+                        },
+                        span,
+                    )
+                } else {
+                    return None;
+                }
+            }
+        };
         if bty.is_star() {
             return Some(A::TypeExpression::simple("*".to_string(), span));
         }
@@ -251,7 +272,9 @@ impl super::super::Emitter<'_> {
                 "Object" if bty.args.is_empty() => {
                     Some(A::TypeExpression::simple("*".to_string(), span))
                 }
-                _ => self.known_member_type(&bty.base, n),
+                _ => self
+                    .known_member_type(&bty.base, n)
+                    .or_else(|| self.library_member_type(&bty.base, n, span)),
             },
             A::SelectorKind::Computed(_) => match bty.base.as_str() {
                 "XML" | "XMLList" => simple("XML"),
@@ -267,7 +290,9 @@ impl super::super::Emitter<'_> {
                     "XML" | "XMLList" if bty.args.is_empty() => {
                         Some(A::TypeExpression::simple("*".to_string(), span))
                     }
-                    _ => self.known_member_type(&bty.base, n),
+                    _ => self
+                        .known_member_type(&bty.base, n)
+                        .or_else(|| self.library_member_type(&bty.base, n, span)),
                 },
                 None => Some(A::TypeExpression::simple("*".to_string(), span)),
             },

@@ -47,4 +47,11 @@ pub trait ClassChainSource {
     fn library_member_return(&self, _dotted: &str, _member: &str) -> Option<String> {
         None
     }
+    /// Declared member of a compiled-library class: `(return/slot type,
+    /// namespace URI, AVM2 namespace kind)`. Instance and static traits are
+    /// both covered. Walking ancestors is the caller's job. Defaults to
+    /// `None` when no library member data is attached.
+    fn library_member_info(&self, _dotted: &str, _member: &str) -> Option<(String, String, u8)> {
+        None
+    }
 }

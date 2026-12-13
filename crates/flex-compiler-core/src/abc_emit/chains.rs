@@ -23,6 +23,9 @@ pub struct PlayerglobalChains {
     /// Per-type declared method/getter return base names (classes and
     /// interfaces), for call-result typing on library receivers.
     member_returns: HashMap<String, HashMap<String, String>>,
+    /// Per-class declared members (instance + static) with their trait
+    /// namespaces, for inherited bare-name stores and static member typing.
+    member_info: flex_swc::MemberInfoMap,
     /// Implemented interfaces per library class (dotted names).
     implements: HashMap<String, Vec<String>>,
 }
@@ -36,6 +39,7 @@ impl PlayerglobalChains {
             namespaces: HashMap::new(),
             interfaces: HashMap::new(),
             member_returns: HashMap::new(),
+            member_info: HashMap::new(),
             implements: HashMap::new(),
         }
     }
@@ -90,6 +94,13 @@ impl PlayerglobalChains {
         self
     }
 
+    /// Attach per-class declared member info (tests, custom toolchains).
+    #[must_use]
+    pub fn with_member_info(mut self, info: flex_swc::MemberInfoMap) -> Self {
+        self.member_info = info;
+        self
+    }
+
     /// Empty map (same-file fallback only, like no chain source at all).
     #[must_use]
     pub fn empty() -> Self {
@@ -104,11 +115,13 @@ impl PlayerglobalChains {
         let interfaces = flex_swc::interface_map_from_swc(path).map_err(|err| err.to_string())?;
         let (member_returns, implements) =
             flex_swc::member_data_from_swc(path).map_err(|err| err.to_string())?;
+        let member_info = flex_swc::member_info_from_swc(path).map_err(|err| err.to_string())?;
         Ok(Self {
             supers,
             namespaces,
             interfaces,
             member_returns,
+            member_info,
             implements,
         })
     }
@@ -156,6 +169,9 @@ impl abc::emitter::ClassChainSource for PlayerglobalChains {
         if let Some(ret) = self.interface_member_return(dotted, member) {
             return Some(ret);
         }
+        if let Some(ret) = self.member_info.get(dotted).and_then(|m| m.get(member)) {
+            return Some(ret.return_type.clone());
+        }
         // Class receivers: declared returns on the class or an ancestor,
         // then implemented interfaces (each walked to its bases).
         let mut seen = std::collections::HashSet::new();
@@ -177,6 +193,23 @@ impl abc::emitter::ClassChainSource for PlayerglobalChains {
                         return Some(ret);
                     }
                 }
+            }
+            cur = self.supers.get(&cur)?.clone();
+        }
+    }
+    fn library_member_info(&self, dotted: &str, member: &str) -> Option<(String, String, u8)> {
+        let mut seen = std::collections::HashSet::new();
+        let mut cur = dotted.to_string();
+        loop {
+            if !seen.insert(cur.clone()) {
+                return None;
+            }
+            if let Some(info) = self.member_info.get(&cur).and_then(|m| m.get(member)) {
+                return Some((
+                    info.return_type.clone(),
+                    info.namespace_uri.clone(),
+                    info.namespace_kind,
+                ));
             }
             cur = self.supers.get(&cur)?.clone();
         }
@@ -243,6 +276,7 @@ fn load_playerglobal_chains() -> Option<PlayerglobalChains> {
     let mut namespaces: HashMap<String, String> = HashMap::new();
     let mut interfaces: HashMap<String, flex_swc::LibraryInterface> = HashMap::new();
     let mut member_returns: HashMap<String, HashMap<String, String>> = HashMap::new();
+    let mut member_info: flex_swc::MemberInfoMap = HashMap::new();
     let mut implements: HashMap<String, Vec<String>> = HashMap::new();
     let mut candidates = playerglobal_candidates();
     // Framework libraries carry the Flex superclass chains the reference
@@ -255,6 +289,7 @@ fn load_playerglobal_chains() -> Option<PlayerglobalChains> {
             flex_swc::merge_namespace_value_maps(&mut namespaces, chains.namespaces);
             flex_swc::merge_interface_maps(&mut interfaces, chains.interfaces);
             flex_swc::merge_member_return_maps(&mut member_returns, chains.member_returns);
+            flex_swc::merge_member_info_maps(&mut member_info, chains.member_info);
             flex_swc::merge_implements_maps(&mut implements, chains.implements);
         }
     }
@@ -265,7 +300,8 @@ fn load_playerglobal_chains() -> Option<PlayerglobalChains> {
             PlayerglobalChains::new(merged)
                 .with_namespaces(namespaces)
                 .with_interfaces(interfaces)
-                .with_member_data(member_returns, implements),
+                .with_member_data(member_returns, implements)
+                .with_member_info(member_info),
         )
     }
 }

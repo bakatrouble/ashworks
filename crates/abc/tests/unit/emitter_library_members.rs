@@ -1,0 +1,183 @@
+//! Compiled-library member resolution: inherited protected bare stores
+//! initialize, and a Boolean-typed static member needs no test conversion.
+
+use super::emitter_helpers::ruffle_abc;
+use abc::{AbcFile, Emitter};
+
+use swf::avm2::types::Op as Instruction;
+
+struct LibraryStub {
+    /// Declared return type of `Capabilities.hasAccessibility` in the stub.
+    capability_type: &'static str,
+}
+
+impl abc::emitter::ClassChainSource for LibraryStub {
+    fn chain_for(&self, _package: &str, _class: &str) -> Option<Vec<String>> {
+        None
+    }
+    fn chain_from_base(&self, base: &str) -> Option<Vec<String>> {
+        if base == "lib.Base" {
+            Some(vec!["Object".to_string(), "lib.Base".to_string()])
+        } else {
+            None
+        }
+    }
+    fn library_type_candidates(&self, short: &str) -> Vec<String> {
+        if short == "Capabilities" {
+            vec!["flash.system.Capabilities".to_string()]
+        } else {
+            Vec::new()
+        }
+    }
+    fn library_member_info(&self, dotted: &str, member: &str) -> Option<(String, String, u8)> {
+        match (dotted, member) {
+            ("lib.Base", "field") => Some(("Number".to_string(), "lib:Base".to_string(), 0x18)),
+            ("flash.system.Capabilities", "hasAccessibility") => {
+                Some((self.capability_type.to_string(), String::new(), 0x16))
+            }
+            _ => None,
+        }
+    }
+}
+
+fn emit_with(stub: &LibraryStub, src: &str) -> Vec<u8> {
+    let prog = asc_frontend::parser::parse(src).expect("fixture must parse");
+    let mut em = Emitter::new();
+    em.set_debug(true);
+    em.emit_program_with(&prog, Some(stub as &dyn abc::emitter::ClassChainSource))
+        .expect("fixture must emit");
+    let bytes = em.finish();
+    AbcFile::round_trip(&bytes).expect("emitted ABC must round-trip");
+    bytes
+}
+
+fn ctor_code(bytes: &[u8]) -> Vec<u8> {
+    let file = ruffle_abc(bytes);
+    let pool = &file.constant_pool;
+    let body = file
+        .method_bodies
+        .iter()
+        .find(|body| {
+            let idx = file.methods[body.method.0 as usize].name.0;
+            idx != 0 && String::from_utf8_lossy(&pool.strings[idx as usize - 1]) == "Main/Main"
+        })
+        .expect("constructor body present");
+    body.code.clone()
+}
+
+/// A bare assignment to a protected property inherited from a compiled
+/// library base initializes it through the declaring class's protected
+/// namespace (`CodeGenerator.evaluate(SetExpressionNode)`: `bui instanceof
+/// InstanceBuilder` → `is_constinit`; `SetProperty` → `OP_initproperty`).
+#[test]
+fn inherited_library_member_bare_store_initializes() {
+    let bytes = emit_with(
+        &LibraryStub {
+            capability_type: "Boolean",
+        },
+        "package {\nimport lib.Base;\npublic class Main extends lib.Base {\npublic function Main() { super(); field = 1.0; }\n}\n}\n",
+    );
+    let file = ruffle_abc(&bytes);
+    let pool = &file.constant_pool;
+    let body = ctor_code(&bytes);
+    let mut r = swf::avm2::read::Reader::new(&body);
+    let mut init = Vec::new();
+    let mut set = Vec::new();
+    let mut find = Vec::new();
+    while let Ok(op) = r.read_op() {
+        match op {
+            Instruction::InitProperty { index } => init.push(index.0),
+            Instruction::SetProperty { index } => set.push(index.0),
+            Instruction::FindProperty { index } => find.push(index.0),
+            _ => {}
+        }
+    }
+    assert!(
+        set.is_empty(),
+        "inherited instance member must not use setproperty"
+    );
+    assert_eq!(init.len(), 1, "one initproperty for the inherited store");
+    assert_eq!(find.len(), 1, "one findproperty for the store head");
+    assert_eq!(
+        init[0], find[0],
+        "the store must reuse the searched multiname"
+    );
+    let mn = pool
+        .multinames
+        .get(init[0] as usize - 1)
+        .expect("multiname present");
+    let swf::avm2::types::Multiname::QName { namespace, name } = mn else {
+        panic!("inherited member must be a QName, got {mn:?}");
+    };
+    let ns = pool
+        .namespaces
+        .get(namespace.0 as usize - 1)
+        .expect("namespace present");
+    assert!(
+        matches!(ns, swf::avm2::types::Namespace::Protected(_)),
+        "protected library member must carry the protected namespace, got {ns:?}"
+    );
+    let uri = match ns {
+        swf::avm2::types::Namespace::Protected(s) => String::from_utf8_lossy(
+            pool.strings
+                .get(s.0 as usize - 1)
+                .expect("namespace uri present"),
+        )
+        .into_owned(),
+        _ => unreachable!(),
+    };
+    assert_eq!(uri, "lib:Base");
+    let local = String::from_utf8_lossy(
+        pool.strings
+            .get(name.0 as usize - 1)
+            .expect("local name present"),
+    );
+    assert_eq!(local, "field");
+}
+
+/// `CodeGenerator.evaluate(CoerceNode)` emits `ToBoolean` only when the
+/// condition's static type is not Boolean. A library-declared Boolean
+/// static getter in a test position therefore needs no `convertb`; a
+/// non-Boolean member keeps it.
+#[test]
+fn boolean_library_static_test_has_no_convertb() {
+    let src = "package {\nimport flash.system.*;\npublic class Main {\npublic function Main() { if (Capabilities.hasAccessibility) { trace(1); } }\n}\n}\n";
+    let bytes = emit_with(
+        &LibraryStub {
+            capability_type: "Boolean",
+        },
+        src,
+    );
+    let code = ctor_code(&bytes);
+    let mut r = swf::avm2::read::Reader::new(&code);
+    let mut convertb = 0;
+    let mut iffalse = 0;
+    while let Ok(op) = r.read_op() {
+        match op {
+            Instruction::ConvertB => convertb += 1,
+            Instruction::IfFalse { .. } => iffalse += 1,
+            _ => {}
+        }
+    }
+    assert_eq!(iffalse, 1, "one plain if test");
+    assert_eq!(
+        convertb, 0,
+        "Boolean-typed library member must not be converted"
+    );
+
+    let bytes = emit_with(
+        &LibraryStub {
+            capability_type: "String",
+        },
+        src,
+    );
+    let code = ctor_code(&bytes);
+    let mut r = swf::avm2::read::Reader::new(&code);
+    let mut convertb = 0;
+    while let Ok(op) = r.read_op() {
+        if matches!(op, Instruction::ConvertB) {
+            convertb += 1;
+        }
+    }
+    assert_eq!(convertb, 1, "a non-Boolean library member still converts");
+}

@@ -183,7 +183,8 @@ impl super::Emitter<'_> {
             }
             return StoreShape::ScopeInit(mn);
         }
-        StoreShape::ScopeSet(self.qname_public(name))
+        self.external_store_shape(name)
+            .unwrap_or_else(|| StoreShape::ScopeSet(self.qname_public(name)))
     }
 
     /// Emit the object/scope preamble for a store shape; the caller emits
