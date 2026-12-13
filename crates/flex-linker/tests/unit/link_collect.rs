@@ -273,3 +273,38 @@ fn collected_png_prepares_to_lossless() {
         flex_linker::link::PreparedAsset::Lossless { .. }
     ));
 }
+
+#[test]
+fn collect_error_display_is_byte_identical_and_has_no_source() {
+    // #58: thiserror derive over `embed_path` (the embed path, never an
+    // error source). Display strings are the former manual impl's text,
+    // and Error::source() stays None for every variant.
+    use std::error::Error as _;
+    let cases = [
+        (
+            CollectError::Unresolved {
+                embed_path: "img/a.png".to_string(),
+            },
+            "unable to resolve 'img/a.png' for transcoding",
+        ),
+        (
+            CollectError::UnknownKind {
+                embed_path: "img/a.xyz".to_string(),
+            },
+            "unable to transcode 'img/a.xyz'",
+        ),
+        (
+            CollectError::InvalidGrid {
+                embed_path: "img/a.png".to_string(),
+            },
+            "the scaling grid for 'img/a.png' must have all four corners defined",
+        ),
+    ];
+    for (error, expected) in cases {
+        assert_eq!(error.to_string(), expected);
+        assert!(
+            error.source().is_none(),
+            "{error} must have no source chain"
+        );
+    }
+}
