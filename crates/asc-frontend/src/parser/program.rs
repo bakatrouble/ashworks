@@ -180,11 +180,11 @@ impl Parser {
                     self.check_attr(&text, t.span)?;
                     attrs.push(text);
                 }
-                // Java ASC treats a leading `*` (the "any type" token) at
-                // directive position as an attribute: `* k;` reports
-                // `expected a definition keyword ... after attribute *, not k`
-                // rather than a missing-expression error (probed on the
-                // reference compiler with binary-garbage prefixes).
+                // `Parser.java:2147-2148` routes MULT_TOKEN through
+                // `parseAttributeExpression` (`:2309-2316`), so `*` is an
+                // identifier temp with `isAttribute() == true`
+                // (`IdentifierNode.java:89-92`). `parseAnnotatedDirectiveOrStatement`
+                // then takes the attribute branch (`Parser.java:4324`).
                 TokenKind::Star => {
                     self.bump();
                     attrs.push("*".to_string());
@@ -281,11 +281,12 @@ impl Parser {
                         self.peek_kind().reference_found()
                     );
                     if attr == "*" && matches!(self.peek_kind(), TokenKind::Ident(_)) {
-                        // Java's `error(int)` anchors at the mutable
-                        // `positionOfMark()` — the token after the identifier
-                        // it just consumed as a candidate attribute, not the
-                        // identifier itself (probed: `*…k'x';` reports the
-                        // `not k` message at the quote's column).
+                        // `Parser.java:4370` calls the attribute error with
+                        // no explicit position; `:265` forwards pos = -1 and
+                        // `:287-290` resolves it to `scanner.input.positionOfMark()`.
+                        // `:4341` + `:5005-5058` consume the following
+                        // identifier into the attribute list before the
+                        // error, so the mark sits after that identifier.
                         let span = self
                             .toks
                             .get(self.pos + 1)

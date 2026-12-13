@@ -175,10 +175,9 @@ impl<'a> Cursor<'a> {
             self.i += 1;
             return Ok(true);
         }
-        // Java's ASC scanner silently skips other C0 controls (probed:
-        // 0x02/0x04/0x10/0x15/0x1f inside a class body produce no
-        // diagnostic). Whitespace controls above advance lines; the rest
-        // are discarded as trivia with only a column bump.
+        // Java's ASC scanner silently skips C0 controls other than the
+        // whitespace controls above: they never produce a lexical
+        // diagnostic. Discard them as trivia with only a column bump.
         if c.is_ascii_control() && c != '\0' {
             self.col += 1;
             self.i += 1;

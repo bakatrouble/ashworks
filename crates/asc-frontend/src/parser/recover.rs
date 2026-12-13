@@ -169,16 +169,13 @@ impl Parser {
     /// skipping to it, re-injecting the close at end of input so the block
     /// end consumes it without a second diagnostic).
     pub(crate) fn finish_expr_stmt(&mut self, e: Expr) -> PResult<Stmt> {
-        // Java `parseAnnotatedDirectiveOrStatement`: a bare reference-like
-        // expression at statement position is an attribute temp; when `{`
-        // follows it opens the block without a terminator diagnostic and
-        // without re-injecting the brace. Reference probes: `foo {`,
-        // `foo.bar {`, `foo\n{` are silent, while `foo() {`, `foo = 1 {`
-        // and `1 {` all report `expecting semicolon before leftbrace`.
-        // The old path reported the semicolon error and re-injected the
-        // brace, so a closed block left a phantom unmatched `{` whose EOF
-        // cascade was an extra `expecting rightbrace before end of program`
-        // (the UTF-16 BOM case).
+        // `Parser.java:4324` takes the attribute branch when the parsed
+        // temp `isAttribute()` (IdentifierNode.java:89-92,
+        // QualifiedExpressionNode.java:54-57, MemberExpressionNode.java:100-103).
+        // `{` is not in the definition-keyword switch at `Parser.java:4350-4356`,
+        // so the default branch at `:4378-4389` returns the expression
+        // statement unchanged — no `matchSemicolon` and no diagnostic.
+        // The non-attribute path at `:4395-4398` still matches the semicolon.
         if matches!(
             e.kind,
             ExprKind::Ident(_) | ExprKind::Qualified(_) | ExprKind::Member { .. }

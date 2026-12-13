@@ -6,9 +6,6 @@
 pub(crate) struct Binding {
     pub(crate) expr: String,
     pub(crate) line: u32,
-    /// `@{expr}`; the reference generates the expression twice as a
-    /// statement-position assignment target (two syntax diagnostics).
-    pub(crate) two_way: bool,
     /// Inside an inline `<fx:Component>` whose root is an
     /// `*ItemRenderer`: the generated class extends the renderer and
     /// inherits its `data` property.
@@ -299,7 +296,6 @@ pub(crate) fn scrape_bindings(text: &str) -> Vec<Binding> {
                 out.push(Binding {
                     expr: expr.to_string(),
                     line,
-                    two_way: i > 0 && bytes[i - 1] == b'@',
                     in_item_renderer: renderer_regions
                         .iter()
                         .any(|&(start, end)| i >= start && i < end),

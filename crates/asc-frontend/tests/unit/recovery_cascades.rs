@@ -70,13 +70,13 @@ fn recovery_parses_valid_code_after_inject_lbrace() {
 
 #[test]
 fn recovery_bare_identifier_before_block_is_silent() {
-    // Reference-verified (`mu-as-utf16le`): the UTF-16 BOM quirk drops the
-    // leading `p`, so `package {` reads as a bare `ackage` identifier before
-    // `{`. Java treats that as an attribute temp — no semicolon diagnostic
-    // and no re-injected brace — so the closed block produces no EOF
-    // rightbrace cascade. The only errors are the `public`-outside-package
-    // semantic error on the next line and the trailing U+FFFD lex error.
-    let src = "ackage {\npublic class CLASS {\n}\n}\n\u{fffd}";
+    // Parser.java:4324 takes the attribute temp path; `{` is absent from
+    // the definition-keyword switch at :4350-4356, so the default branch at
+    // :4378-4389 returns the statement silently. No semicolon diagnostic
+    // and no re-injected brace, so a closed block leaves no EOF rightbrace
+    // cascade. The remaining errors are the public-attribute check and the
+    // trailing replacement-character lex error.
+    let src = "foo {\npublic class A {\n}\n}\n\u{fffd}";
     let errors = parse_all(src).expect_err("must fail");
     assert_eq!(
         errors
@@ -97,10 +97,11 @@ fn recovery_bare_identifier_before_block_is_silent() {
 
 #[test]
 fn recovery_leading_star_attribute_error_anchors_after_ident() {
-    // Reference-verified (`mu-as-binary`): a leading `*` is the "any type"
-    // attribute. `error(int)` anchors at positionOfMark(), so the
-    // `expected a definition keyword ... not k` message sits at the token
-    // after `k`, not on `k` itself.
+    // Parser.java:2147-2148 routes MULT_TOKEN through parseAttributeExpression
+    // (`:2309-2316`), making `*` an attribute temp (IdentifierNode.java:89-92).
+    // The error at Parser.java:4370 resolves via :265 and :287-290 to
+    // positionOfMark(), which sits after the identifier consumed by
+    // parseAttributeList (`:4341`, `:5005-5058`).
     let cases = [("*k;", 3), ("* k;", 4), ("*k'x';", 3)];
     for (src, column) in cases {
         let errors = parse_all(src).expect_err("must fail");

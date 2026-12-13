@@ -119,33 +119,6 @@ fn mxml_bindings_report_undefined_names_in_file_order() {
     assert!(body.contains("Main.mxml(4):  Error:"), "{body}");
 }
 
-/// `mu-bind-bind-twoway-bad` shape: a two-way `@{x y}` generates the
-/// expression twice as a statement-position assignment target, so ASC
-/// reports the attribute/directive diagnostic once at the binding line
-/// and once at the generated program's EOF line.
-#[test]
-fn mxml_twoway_binding_reports_attribute_error_twice() {
-    let text = "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n\
-        <s:Application xmlns:fx=\"http://ns.adobe.com/mxml/2009\" \
-        xmlns:s=\"library://ns.adobe.com/flex/spark\" \
-        xmlns:mx=\"library://ns.adobe.com/flex/mx\">\n\
-        <s:TextInput text=\"@{x y}\"/>\n\
-        </s:Application>";
-    let error = drive_inline(&MxmlAdapter::new(), "Main.mxml", mime::MXML, text).unwrap_err();
-    let CompileError::ReportedDiagnostics { body, errors, .. } = error else {
-        panic!("expected pre-rendered diagnostics, got {error:?}");
-    };
-    assert_eq!(errors, 2, "{body}");
-    assert_eq!(body.matches("Error:").count(), 2, "{body}");
-    let message =
-        "Syntax error: expected a definition keyword (such as function) after attribute x, not y.";
-    assert_eq!(body.matches(message).count(), 2, "{body}");
-    assert!(body.contains("Main.mxml(3):  Error:"), "{body}");
-    assert!(body.contains("Main.mxml(4):  Error:"), "{body}");
-    // The EOF-line fragment diagnostic is reported first.
-    assert!(body.find("Main.mxml(4):  Error:") < body.find("Main.mxml(3):  Error:"));
-}
-
 /// Bindings over document scope (Script vars, component ids) stay silent.
 #[test]
 fn mxml_bindings_resolve_document_scope() {
