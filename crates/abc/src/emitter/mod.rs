@@ -276,6 +276,13 @@ pub struct Emitter<'a> {
     debug_file_verbatim: bool,
     // Driver-marked first interface dependency (see `set_interface_first_dep`).
     interface_first_dep: bool,
+    /// Driver-supplied ordinal of this unit's interface in a multi-`implements`
+    /// declaration (`0` = first/only entry, `1+` = second/subsequent). The
+    /// reference publishes subsequent entries via the class-style script path
+    /// (allocated slot + `getscopeobject 0`); ordinary interfaces keep the
+    /// slot-0 `findpropstrict Multiname` path. See
+    /// [`Emitter::set_implements_entry_ordinal`].
+    implements_entry_ordinal: usize,
     /// Drop bare `trace(...)` statement calls (mirrors the reference
     /// parser's `omit-trace-statements` handling).
     omit_trace: bool,

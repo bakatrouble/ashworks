@@ -60,6 +60,7 @@ impl<'a> super::Emitter<'a> {
             debug_ops: false,
             debug_file_verbatim: false,
             interface_first_dep: false,
+            implements_entry_ordinal: 0,
             omit_trace: true,
             user_namespaces: HashSet::new(),
             namespace_values: HashMap::new(),

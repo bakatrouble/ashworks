@@ -136,7 +136,9 @@ impl super::Emitter<'_> {
         // at first use so the pool order matches the reference.
         match stmt {
             A::Stmt::Class(c) => self.emit_script_class(c, pkg_uri, script_idx, frame, slot_id),
-            A::Stmt::Interface(i) => self.emit_script_interface(i, pkg_uri, script_idx, frame),
+            A::Stmt::Interface(i) => {
+                self.emit_script_interface(i, pkg_uri, script_idx, frame, slot_id)
+            }
             A::Stmt::Function(f) => {
                 self.emit_script_function(f, pkg_uri, script_idx, slot_id, frame)
             }
@@ -319,35 +321,56 @@ impl super::Emitter<'_> {
         pkg_uri: &str,
         script_idx: usize,
         frame: &mut Frame,
+        slot_id: &mut u32,
     ) -> Result<()> {
         let (ci, script_mn) = self.emit_interface(i, pkg_uri)?;
         let metadata =
             self.script_class_metadata(&i.metadata, span_offset(i.name_span.as_ref()), None);
+        // The reference publishes the second and subsequent entries of a
+        // multi-`implements` declaration through the class-style script path:
+        // an allocated slot and `getscopeobject 0` (no self `Multiname`).
+        // Ordinary interfaces keep slot 0 + `findpropstrict Multiname`.
+        let class_style = self.implements_entry_ordinal >= 1;
+        let slot = if class_style {
+            let slot = *slot_id;
+            *slot_id += 1;
+            slot
+        } else {
+            0
+        };
         self.scripts[script_idx].traits.push(TraitRec {
             name_idx: script_mn,
             kind: TRAIT_CLASS,
             method_flags: 0,
-            // Interfaces take slot 0 (reference quirk).
-            data1: 0,
+            data1: slot,
             data2: ci,
             vindex: 0,
             vkind: 0,
             metadata,
         });
-        self.script_slots.insert(i.name.clone(), 0);
-        // Interface dance: find the name, no base, publish it.
-        let find_mn = {
+        self.script_slots.insert(i.name.clone(), slot);
+        // Intern the self `Multiname` at the same point as before so the
+        // ordinary-interface pool order stays byte-identical.
+        let find_mn = if class_style {
+            None
+        } else {
             let pns = self.pool.package_ns(pkg_uri);
             let name = self.pool.string(&i.name);
             let set = self.pool.ns_set(&[pns]);
-            self.pool
-                .multiname(Multiname::Multiname { name, ns_set: set })
+            Some(
+                self.pool
+                    .multiname(Multiname::Multiname { name, ns_set: set }),
+            )
         };
         if let Some(ns) = &i.name_span {
             self.dbg_set_line(frame, ns.line);
         }
         self.dbg_flush(frame);
-        frame.op1(OP_FINDPROPSTRICT, find_mn, 1);
+        if let Some(mn) = find_mn {
+            frame.op1(OP_FINDPROPSTRICT, mn, 1);
+        } else {
+            frame.op1(OP_GETSCOPEOBJECT, 0, 1);
+        }
         frame.op0(OP_PUSHNULL, 1);
         frame.op1(OP_NEWCLASS, ci, 0);
         frame.op1(OP_INITPROPERTY, script_mn, -2);

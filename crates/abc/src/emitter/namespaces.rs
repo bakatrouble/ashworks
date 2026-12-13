@@ -265,6 +265,20 @@ impl<'a> super::Emitter<'a> {
         self.interface_first_dep
     }
 
+    /// Set the implements-entry ordinal of the unit being emitted (`0` =
+    /// first/only entry, `1+` = second/subsequent). Plumbed by the driver from
+    /// `implements_entry_ordinal`; consumed by `emit_script_interface`.
+    pub fn set_implements_entry_ordinal(&mut self, ordinal: usize) {
+        self.implements_entry_ordinal = ordinal;
+    }
+
+    /// The implements-entry ordinal for this unit (see
+    /// [`Self::set_implements_entry_ordinal`]).
+    #[must_use]
+    pub fn implements_entry_ordinal(&self) -> usize {
+        self.implements_entry_ordinal
+    }
+
     /// Attach an external base-chain source (see [`ClassChainSource`]).
     /// `None` (default) keeps the same-file fallback.
     pub fn set_chain_source(&mut self, chains: Option<&'a dyn super::ClassChainSource>) {
