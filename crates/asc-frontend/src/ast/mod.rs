@@ -15,7 +15,7 @@ pub mod meta;
 pub mod program;
 pub mod stmt;
 
-pub use expr::{AssignOp, BinOp, Expr, ExprKind, UnOp, XmlPart};
+pub use expr::{AssignOp, BinOp, Expr, ExprKind, ObjectKey, UnOp, XmlPart};
 pub use member::{
     ClassDef, FunctionDef, FunctionSig, InterfaceDef, InterfaceMember, Iterator, Param, Qualified,
     Selector, SelectorKind, VarBinding, VarDef,

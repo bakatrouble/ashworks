@@ -155,12 +155,7 @@ impl<'a> super::Emitter<'a> {
     /// Created at class-record time in the reference (pool order), but also
     /// on demand for body codegen; the pool dedups both to one entry.
     pub(super) fn prot_ns_of(&mut self, pkg_uri: &str, class: &str) -> u32 {
-        let qual = if pkg_uri.is_empty() {
-            class.to_string()
-        } else {
-            format!("{pkg_uri}:{class}")
-        };
-        let s = self.pool.string(&qual);
+        let s = self.pool.string(&qual_colon(pkg_uri, class));
         self.pool.namespace(C_PROTECTED_NS, s)
     }
 
@@ -261,6 +256,16 @@ pub(super) fn pick_dotted(cands: Vec<String>, pkg: &str, short: &str) -> Option<
         return cands.into_iter().next();
     }
     None
+}
+
+/// Colon qualified name (`pkg:Class`, or bare `Class`): the form the
+/// reference uses for class private/protected namespace URIs.
+pub(super) fn qual_colon(pkg_uri: &str, name: &str) -> String {
+    if pkg_uri.is_empty() {
+        name.to_string()
+    } else {
+        format!("{pkg_uri}:{name}")
+    }
 }
 
 /// Dotted qualified name (`pkg.Class`, or bare `Class`).

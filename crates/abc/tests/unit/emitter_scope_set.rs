@@ -107,6 +107,68 @@ public function Main() {}\n}\n}\n",
     let _ = pos;
 }
 
+/// ASC `makeNamespaceSet` uses a `TreeSet`: stored ns_sets are
+/// ascending namespace index, deduped.
+#[test]
+fn ns_sets_stored_ascending_by_index() {
+    let bytes = emit_debug(
+        "package {\npublic class Main {\n\
+public function f(o:Object):Object { return o.x; }\n\
+public function Main() {}\n}\n}\n",
+    );
+    let file = ruffle_abc(&bytes);
+    let mut checked = 0;
+    for set in &file.constant_pool.namespace_sets {
+        if set.len() < 2 {
+            continue;
+        }
+        checked += 1;
+        let raw: Vec<u32> = set.iter().map(|i| i.0).collect();
+        let mut sorted = raw.clone();
+        sorted.sort_unstable();
+        sorted.dedup();
+        assert_eq!(raw, sorted, "ns_set stored ascending deduped");
+    }
+    assert!(checked > 0, "fixture builds a multi-element scope set");
+}
+
+/// Inside nested closures the reference types `this` untyped:
+/// this-member loads and stores take the scope-set multiname.
+#[test]
+fn nested_closure_this_uses_scope_set() {
+    let bytes = emit_debug(
+        "package {\npublic class Main {\n\
+public var fld:String;\n\
+public function f():String {\n\
+var g = function():String { var x:String = this.fld; this.fld = x; return x; };\n\
+return g();\n\
+}\n\
+public function Main() {}\n}\n}\n",
+    );
+    let file = ruffle_abc(&bytes);
+    let pool = &file.constant_pool;
+    let fld_pos = pool
+        .strings
+        .iter()
+        .position(|b| b.as_slice() == b"fld")
+        .expect("fld string");
+    let fld_name = u32::try_from(fld_pos + 1).expect("small pool");
+    let scope_mn = pool
+        .multinames
+        .iter()
+        .position(|m| matches!(m, swf::avm2::types::Multiname::Multiname { name, .. } if name.0 == fld_name))
+        .expect("scope multiname for fld");
+    let mn_byte = u8::try_from(scope_mn + 1).expect("small pool");
+    let closure_uses = file.method_bodies.iter().any(|b| {
+        b.code.windows(2).any(|w| w == [0x66, mn_byte])
+            && b.code.windows(2).any(|w| w == [0x61, mn_byte])
+    });
+    assert!(
+        closure_uses,
+        "closure body get/setproperty via scope multiname"
+    );
+}
+
 #[test]
 fn super_call_on_object_uses_protected_object_set() {
     let bytes = emit_debug(

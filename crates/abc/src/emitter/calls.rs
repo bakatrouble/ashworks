@@ -212,13 +212,7 @@ impl super::Emitter<'_> {
         }
         if let (A::ExprKind::This, A::SelectorKind::Name(fname)) = (&base.kind, &selector.kind) {
             // `this.foo(...)`: member multiname straight off `this`.
-            let mn = match self.own_member(fname) {
-                Some(m) => self.own_mn(&m),
-                None => match self.chain_member(fname) {
-                    Some((dotted, m)) => self.inherited_mn(&dotted, &m),
-                    None => self.prop_mn(fname, false),
-                },
-            };
+            let mn = self.this_member_mn(fname);
             fr.getlocal(0);
             for a in args {
                 self.gen_value(fr, a)?;
