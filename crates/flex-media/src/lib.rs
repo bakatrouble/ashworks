@@ -63,7 +63,7 @@ pub use svg::{
 pub use swf_symbol::{ExtractedSymbol, SymbolSource, extract_symbol_tags};
 pub use transcoder::{TRANSCODER_ORDER, TranscoderKind};
 pub use xfl::{lower_shape, shape_payload};
-pub use xfl_sprite::{Lowerer, lower_document};
+pub use xfl_sprite::{FrameScript, Lowerer, lower_document};
 pub use zlib::{zlib_compress, zlib_compress_best};
 
 /// Placeholder entry point for future media transcoding.
