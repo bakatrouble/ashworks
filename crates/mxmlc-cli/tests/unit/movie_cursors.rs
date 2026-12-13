@@ -6,17 +6,26 @@ use super::movie_assets::{
 };
 use mxmlc_cli::movie::link::link_movie;
 
-/// `_Test_Styles` unit whose dependency set has `n` entries. Its size
-/// drives the asset-map capacity used to order the staged cursor symbols
-/// (`Assets.java:42`, `SimpleMovie.java:267-277`).
-fn styles_unit_with_deps(n: usize) -> flex_linker::LinkUnit {
+/// `_Test_Styles` unit whose generated embed classes number `n`. They are
+/// the entries Java inserts into the unit's `Assets` map, whose capacity
+/// orders the staged symbols (`EmbedUtil.java:119-127`, `Assets.java:42`).
+fn styles_unit_with_embeds(n: usize) -> flex_linker::LinkUnit {
     let mut unit = flex_linker::LinkUnit::new(
         "_Test_Styles.as",
         &["_Test_Styles"],
         flex_linker::minimal_abc_bytes(),
         false,
     );
-    unit.references = (0..n).map(|i| format!("dep{i}")).collect();
+    unit.embeds = (0..n)
+        .map(|i| {
+            flex_linker::EmbedAsset::new(
+                &format!("_class_embed_css_dep{i}"),
+                flex_linker::AssetKind::Binary,
+                b"dep".to_vec(),
+            )
+            .unexported()
+        })
+        .collect();
     unit
 }
 
@@ -49,7 +58,7 @@ fn wanted_cursors_follow_the_frame_shape() {
     // the reference; without one (AS `ModuleBase` roots) none export.
     let units = vec![
         flex_linker::LinkUnit::new("Test", &["Test"], flex_linker::minimal_abc_bytes(), true),
-        styles_unit_with_deps(0),
+        styles_unit_with_embeds(0),
     ];
     let framework = vec![framework_with(&dir, "cursor.swc", &[])];
     let bytes = link_movie(link_inputs_with(
@@ -63,15 +72,16 @@ fn wanted_cursors_follow_the_frame_shape() {
         export_assets(&bytes),
         vec!["mx.skins.cursor.BusyCursor".to_string()]
     );
-    // DragManager linked adds the drag cursors. With a dependency set
-    // large enough to grow the Java asset map past cap64, the bucket walk
-    // moves BusyCursor after the first three drag cursors.
+    // DragManager linked adds the drag cursors. The Java asset map's
+    // table capacity grows with the number of generated embed classes
+    // (`Assets.java:42`), so the bucket walk at that capacity places
+    // BusyCursor after the first three drag cursors here.
     let drag = linked_set(&["mx.managers:DragManager"]);
     let mut all_defs: Vec<String> = drag.iter().cloned().collect();
     all_defs.extend((0..52).map(|i| format!("dep{i}")));
     let drag_defs: Vec<&str> = all_defs.iter().map(String::as_str).collect();
     let drag_framework = vec![framework_with(&dir, "cursor.swc", &drag_defs)];
-    let drag_units = vec![units[0].clone(), styles_unit_with_deps(52)];
+    let drag_units = vec![units[0].clone(), styles_unit_with_embeds(52)];
     let bytes = link_movie(link_inputs_with(
         &drag_units,
         &preloaded,
@@ -150,7 +160,7 @@ fn embed_unit_cursor_copies_yield_to_wanted_order() {
     .expect("assets swf");
     let mut units = vec![
         flex_linker::LinkUnit::new("Test", &["Test"], flex_linker::minimal_abc_bytes(), true),
-        styles_unit_with_deps(40),
+        styles_unit_with_embeds(40),
     ];
     for symbol in [
         "mx.skins.cursor.DragMove",

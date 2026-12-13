@@ -166,14 +166,14 @@ pub(crate) fn wanted_binary_classes(linked: &HashSet<String>) -> Vec<String> {
 /// `SimpleMovie.exportUnitOnFrame`, which iterates the unit's `Assets`
 /// map (`SimpleMovie.java:267-277`). Java builds that map with an explicit
 /// initial capacity of 4 (`Assets.java:42`), and the JDK doubles its table
-/// at the 0.75 load factor over the entries inserted — here the generated
-/// `_Styles` dependency set (`CULinkable.java:42-47,124`, walked by
-/// `DependencyWalker.java:232-243`). The bucket walk is therefore the JDK8
-/// hash/spread order at `hashset_capacity_from(4, deps.len())`.
+/// at the 0.75 load factor over the entries inserted — the generated
+/// embed classes of the `_Styles` source (`StyleDef.vm:45-47`, recorded by
+/// `EmbedUtil.java:119-127`). The bucket walk is therefore the JDK8
+/// hash/spread order at `hashset_capacity_from(4, embed_classes.len())`.
 fn wanted_cursor_symbols(
     linked: &HashSet<String>,
     bootstrap: &flex_linker::FlexBootstrap,
-    styles_deps: usize,
+    styles_embed_classes: usize,
     has_styles: bool,
     derived: Option<Vec<String>>,
 ) -> Vec<String> {
@@ -213,9 +213,10 @@ fn wanted_cursor_symbols(
         .map(|symbol| flex_linker::cursor_embed_class_name(symbol))
         .collect();
     // Java's asset map starts at the `Assets.java:42` capacity and grows
-    // over the `_Styles` dependency set, not over the five names staged
+    // over the generated embed classes, not over the cursor names staged
     // here (see the order note above).
-    let capacity = flex_linker::hashset_capacity_from(JAVA_ASSETS_INITIAL_CAPACITY, styles_deps);
+    let capacity =
+        flex_linker::hashset_capacity_from(JAVA_ASSETS_INITIAL_CAPACITY, styles_embed_classes);
     let ordered = flex_linker::hashset_order_with_capacity(names.clone(), capacity);
     ordered
         .into_iter()
@@ -292,12 +293,15 @@ pub(crate) fn stage_movie_assets(
         .flat_map(|unit| unit.embeds.iter().cloned())
         .collect();
     if let Some(swf_bytes) = assets_swf {
-        // `_Styles` dependency-set size drives the cursor asset-map
-        // capacity (see `wanted_cursor_symbols`).
+        // Java fills the unit's `Assets` map with the generated embed
+        // classes of the `_Styles` source (`EmbedUtil.java:119-127`,
+        // `StyleDef.vm:45-47`); that map's entry count sizes the table
+        // (`Assets.java:42`). The port records those same classes as the
+        // unit's embeds.
         let styles_deps = units
             .iter()
             .filter(|unit| unit.name.contains("_Styles"))
-            .map(|unit| unit.references.len())
+            .map(|unit| unit.embeds.len())
             .max()
             .unwrap_or(0);
         let has_styles = units.iter().any(|unit| unit.name.contains("_Styles"));
