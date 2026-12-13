@@ -60,6 +60,7 @@ pub mod stage_roots;
 pub mod swc_flags;
 pub mod text_scan;
 pub mod text_warnings;
+pub mod unit_embeds;
 pub mod validate;
 pub mod validate_stage;
 
