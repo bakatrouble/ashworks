@@ -26,6 +26,9 @@ pub struct StyleBodyInput<'a> {
     pub manifest: &'a HashMap<(String, String), String>,
     /// Dotted qualified class names the closure reaches.
     pub reachable: &'a HashSet<String>,
+    /// Flex 4 advanced template vs Flex 3 legacy template
+    /// (compatibility >= 4.0 qualifies type selectors).
+    pub advanced: bool,
 }
 
 /// Block group: `global` first, class-only selectors next, type selectors last.
@@ -113,7 +116,7 @@ pub fn styles_body(input: &StyleBodyInput<'_>) -> StylesBody {
         warnings: Vec::new(),
     };
     let opts = CodegenOptions {
-        advanced: true,
+        advanced: input.advanced,
         allow_duplicate_default_style_declarations: false,
         module_name: input.class_name.to_string(),
         embed_total,

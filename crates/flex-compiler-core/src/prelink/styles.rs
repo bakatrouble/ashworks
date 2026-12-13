@@ -55,6 +55,7 @@ impl DependencyPreLink {
             sheets: &sheets,
             manifest: &manifest,
             reachable: &reachable,
+            advanced: super::rsl_harvest::qualified_type_selectors(&self.config),
         }))
     }
 }
