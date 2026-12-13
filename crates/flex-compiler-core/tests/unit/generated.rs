@@ -187,6 +187,39 @@ fn loader_emitter_parses() {
 }
 
 #[test]
+fn loader_flex_version_import_gated_on_compat_version() {
+    // Java emits `import mx.core.FlexVersion;` only when a
+    // compatibility version string is set.
+    let mut data = LoaderData {
+        class_name: "_Main_mx_managers_SystemManager".into(),
+        kind: LoaderKind::SystemManager,
+        main_class: "Main".into(),
+        mixins: Vec::new(),
+        locales: vec!["en_US".into()],
+        resource_bundles: Vec::new(),
+        fonts: Vec::new(),
+        frames: Vec::new(),
+        preloader: Some("mx.preloaders.SparkDownloadProgressBar".into()),
+        preloader_import: Some("mx.preloaders.SparkDownloadProgressBar".into()),
+        runtime_dpi_provider_import: None,
+        compatibility_version: None,
+        cd_rsls: Vec::new(),
+        placeholder_rsls: Vec::new(),
+        rsls: Vec::new(),
+        defaults: flex_compiler_core::generated::LoaderDefaults::default(),
+    };
+    let without = emit_loader(&data);
+    assert!(
+        !without.contains("import mx.core.FlexVersion;"),
+        "{without}"
+    );
+    data.compatibility_version = Some("3.0.0".into());
+    let with = emit_loader(&data);
+    assert!(with.contains("import mx.core.FlexVersion;\n"), "{with}");
+    assert!(parses(&with), "{with}");
+}
+
+#[test]
 fn loader_emitter_with_fonts() {
     let loader = emit_loader(&LoaderData {
         class_name: "_Main_mx_managers_SystemManager".into(),

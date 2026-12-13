@@ -91,7 +91,11 @@ pub fn emit_loader(data: &LoaderData) -> String {
     }
     out.push_str("import mx.core.RSLData;\n");
     out.push_str("import mx.events.RSLEvent;\n");
-    out.push_str("import mx.core.FlexVersion;\n");
+    // Java emits the FlexVersion import only when a compatibility
+    // version string is set (the ctor assignment below).
+    if data.compatibility_version.is_some() {
+        out.push_str("import mx.core.FlexVersion;\n");
+    }
     let _ = writeln!(out, "import {base};");
     if let Some(dpi) = &data.runtime_dpi_provider_import {
         let _ = writeln!(out, "import {dpi};");
