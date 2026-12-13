@@ -1,44 +1,104 @@
-//! Forward-reference census: which non-main classes the reference joint
-//! compile leaves as placeholder package slots (script slot 0 with a
-//! runtime self-lookup) instead of normally defined classes.
+//! Forward-reference census: which classes the reference joint compile
+//! leaves as placeholder package slots (script slot `0`, runtime
+//! self-lookup via `findpropstrict`) instead of normally defined classes
+//! (allocated slot, `getscopeobject 0`).
+//!
+//! The Java decision is in `CodeGenerator.evaluate(SetExpressionNode)`
+//! (`modules/asc/src/java/macromedia/asc/semantics/CodeGenerator.java:1321-1336`):
+//!
+//! ```java
+//! int varIndex = slot.getVarIndex();
+//! if (slot.declaredBy != cx.scope(0)) { varIndex = -1; }
+//! if (slot.getMethodID() >= 0 || varIndex < 0)  // placeholder
+//!     FindProperty(node.ref.name, ...);
+//! else if (is_const)                            // global-scope definition
+//!     GetBaseObject(0);
+//! ```
+//!
+//! The load counterpart is `CodeGenerator.evaluate(MemberExpressionNode)`
+//! (`CodeGenerator.java:1855-1871`): `varIndex >= 0` -> `LoadGlobal(varIndex)`,
+//! else `FindProperty` + `GetProperty`. The multiname side is
+//! `ActionBlockEmitter.FindProperty`
+//! (`modules/asc/src/java/macromedia/asc/embedding/avmplus/ActionBlockEmitter.java:3725-3750`):
+//! one qualified namespace -> `QName`, otherwise a namespace set +
+//! `Multiname`, then `findpropstrict`/`findproperty` by strictness.
+//!
+//! A class whose definition ASC registers in the global scope during
+//! parse1 (`slot.declaredBy == cx.scope(0)`) therefore keeps its allocated
+//! slot and publishes through `getscopeobject 0`. The MXML and FXG
+//! compilers emit a dependency's generated ActionScript while the
+//! referencing document is still in parse/analyze, so those classes are
+//! already in scope 0 when the generated body is emitted.
+//!
+//! A class reaches the reference before its definition is in scope 0 —
+//! `varIndex < 0`, placeholder — when its source is staged *after* the
+//! referencing unit: plain `.as` dependencies, config-only root attributes
+//! (`preloader=`, `runtimeDPIProvider=`), and late `[Embed]` asset
+//! registrations. `text/xml` embeds are the exception: the reference
+//! defines those normally.
 
 use asc_frontend::ast::Program;
 
 use crate::CompilationUnit;
 
-/// Fill the parse-1/generate-time reference census for a lowering unit.
-///
-/// The driver reads `referenced_names` to mark other units' classes as
-/// placeholders before their `generate` runs. `referenced_names` is
-/// identifier-like only — metadata strings never appear — so a custom
-/// `preloader="pkg.Class"` root attribute (harvested into
-/// `unit.context["mxml.preloader"]` by the mxml adapter) is added here by
-/// short name: the reference treats that class as a forward reference too.
+/// Fill the parse-1/generate-time census for a lowering unit. The program
+/// walk records defined classes and identifier-like references; metadata
+/// strings never appear there. Config-only root attributes are read from
+/// `unit.context` directly by [`placeholder_holders`], so they no longer
+/// need to be folded into `referenced_names`.
 pub fn record_generate_census(unit: &mut CompilationUnit, program: &Program) {
     unit.defined_classes = abc::emitter::refs::defined_classes(program);
     unit.referenced_names = abc::emitter::refs::referenced_names(program);
     unit.implements_interfaces = crate::implements::implements_interfaces(program);
-    if let Some(preloader) = unit.context.get("mxml.preloader")
-        && let Some(short) = preloader.rsplit(['.', ':']).next()
-    {
-        unit.referenced_names.insert(short.to_string());
-    }
     unit.class_census = abc::emitter::class_census(program);
 }
 
-/// Forward-reference placeholder holders for `units[idx]`: defined
-/// classes that some other unit reaches before their definition. The
-/// driver fills `CompilationUnit::placeholders` from this at generate
-/// time; the emitter then publishes those classes in slot 0 with a
-/// runtime self-lookup instead of an allocated slot.
+/// Config root attributes whose classes the reference stages in the same
+/// PreLink round as the generated loader/SystemManager unit (i.e. after
+/// that unit already references them). ASC then resolves them as forward
+/// references: `slot.declaredBy != cx.scope(0)`, `varIndex < 0`
+/// (`CodeGenerator.java:1322-1325`), taking the `FindProperty` path at
+/// `CodeGenerator.java:1328-1336`.
+fn late_staged_reference(other: &CompilationUnit, short: &str) -> bool {
+    ["mxml.preloader", "mxml.runtimeDPIProvider"]
+        .iter()
+        .any(|key| {
+            other
+                .context
+                .get(key)
+                .and_then(|value| value.rsplit(['.', ':']).next())
+                == Some(short)
+        })
+}
+
+/// True when the class is produced by the MXML or FXG compiler's own
+/// generated-AS3 phase. Those compilers emit the dependency's ActionScript
+/// while the referencing document is still in parse/analyze, so ASC has
+/// the class registered in the global scope (`slot.declaredBy ==
+/// cx.scope(0)`, `CodeGenerator.java:1322-1325`) before any generated body
+/// is emitted: an allocated slot and `getscopeobject 0`
+/// (`CodeGenerator.java:1334-1335`), never a self-`Multiname` lookup.
+///
+/// Plain `.as` sources are staged as ordinary dependencies and compiled
+/// after the main source, so a program reference to them keeps Java's
+/// `varIndex < 0` placeholder path.
+fn early_generated_class(unit: &CompilationUnit) -> bool {
+    unit.context.get("fxg.class").is_some() || unit.context.get("mxml.class").is_some()
+}
+
+/// Placeholder holders for `units[idx]`: defined classes that some other
+/// unit reaches before their definition is in the global scope. The driver
+/// fills `CompilationUnit::placeholders` from this at generate time; the
+/// emitter then publishes those classes with a runtime self-lookup instead
+/// of an allocated slot (see `emitter/scripts/mod.rs`, script-init dance).
 ///
 /// A reference is either an identifier-like name
-/// (`CompilationUnit::referenced_names`, which excludes metadata) or an
-/// `[Embed]` asset registration. Text/XML embed assets are excluded:
-/// the reference defines that generated class normally (allocated
-/// slot, scope-0 publish) even though its owner registers the asset —
-/// unlike image/byte assets, which stay placeholders. CSS-generated
-/// embed assets (`_class_embed_css_*`) keep the placeholder path.
+/// (`CompilationUnit::referenced_names`, which excludes metadata), a
+/// late-staged config attribute, or an `[Embed]` asset registration.
+/// MXML/FXG-generated classes are excluded from the program-reference
+/// case (they are already in scope 0, see [`early_generated_class`]).
+/// `text/xml` embed assets are excluded too: the reference defines those
+/// generated classes normally, unlike image/byte and CSS-generated assets.
 #[must_use]
 pub fn placeholder_holders(units: &[CompilationUnit], idx: usize) -> Vec<String> {
     let defined: Vec<(String, String)> = if units[idx].defined_classes.is_empty() {
@@ -58,7 +118,8 @@ pub fn placeholder_holders(units: &[CompilationUnit], idx: usize) -> Vec<String>
     for (pkg, short) in &defined {
         let seen = units.iter().enumerate().any(|(j, other)| {
             j != idx
-                && (other.referenced_names.contains(short)
+                && ((other.referenced_names.contains(short) && !early_generated_class(&units[idx]))
+                    || late_staged_reference(other, short)
                     || other.embeds.iter().any(|e| {
                         e.class_name.rsplit(['.', ':']).next() == Some(short.as_str())
                             // `text/xml` assets are generated as normal

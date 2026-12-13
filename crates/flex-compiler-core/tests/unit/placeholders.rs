@@ -51,8 +51,8 @@ fn embed(class_name: &str, mime: Option<&str>) -> UnitEmbed {
 
 #[test]
 fn text_xml_embed_asset_is_not_a_placeholder() {
-    // cm-v-xml-00: `Main_X` is registered as a `text/xml` embed asset but
-    // the reference defines it normally (slot 1, `getscopeobject 0`).
+    // A `text/xml` embed asset is defined normally by the reference
+    // (allocated slot, `getscopeobject 0`), unlike a byte/image asset.
     let mut referrer = unit(&[]);
     referrer
         .embeds
@@ -64,8 +64,8 @@ fn text_xml_embed_asset_is_not_a_placeholder() {
 
 #[test]
 fn image_embed_asset_stays_a_placeholder() {
-    // cm-v-img-00: image assets are placeholders on both sides (slot 0),
-    // so narrowing must leave them on the placeholder path.
+    // Image/byte embed assets keep the placeholder slot-0 path; narrowing
+    // the census must leave them there.
     let mut referrer = unit(&[]);
     referrer.embeds.push(embed("Main_ImgP", None));
     let units = vec![referrer, unit(&[("", "Main_ImgP")])];
@@ -74,9 +74,9 @@ fn image_embed_asset_stays_a_placeholder() {
 
 #[test]
 fn mxml_preloader_context_marks_placeholder() {
-    // ls-v-mx-preloader-00: `preloader="com.rsl.MyFactory"` is metadata,
-    // absent from `referenced_names`; the mxml adapter feeds its short
-    // name into the census, so the generated factory is a placeholder.
+    // A `preloader="pkg.Class"` root attribute stages the factory in the
+    // generated loader's own PreLink round, so ASC resolves it before its
+    // definition reaches scope 0 (varIndex -1, FindProperty).
     let mut app = unit(&[]);
     app.context.set("mxml.preloader", "com.rsl.MyFactory");
     let empty = asc_frontend::parser::parse("package {}").expect("fixture must parse");
@@ -86,13 +86,41 @@ fn mxml_preloader_context_marks_placeholder() {
 }
 
 #[test]
-fn preloader_short_name_in_census_marks_placeholder() {
-    // The mxml adapter inserts the short name into `referenced_names`;
-    // that is the shape the census decision actually consumes.
+fn runtime_dpi_context_marks_placeholder() {
+    // The runtimeDPIProvider attribute has the same late-staged shape as
+    // the preloader attribute.
     let mut app = unit(&[]);
-    app.referenced_names.insert("MyFactory".to_string());
-    let units = vec![app, unit(&[("com.rsl", "MyFactory")])];
-    assert_eq!(placeholder_holders(&units, 1), ["com.rsl.MyFactory"]);
+    app.context
+        .set("mxml.runtimeDPIProvider", "com.rsl.MyDPI33");
+    let units = vec![app, unit(&[("com.rsl", "MyDPI33")])];
+    assert_eq!(placeholder_holders(&units, 1), ["com.rsl.MyDPI33"]);
+}
+
+#[test]
+fn program_identifier_reference_is_not_a_placeholder() {
+    // A generated MXML body references its FXG view class by a program
+    // identifier. ASC registers the view in the global scope during
+    // parse1 (`slot.declaredBy == cx.scope(0)`, CodeGenerator.java:1322-1335),
+    // so the class keeps its allocated slot and publishes with
+    // `getscopeobject 0`, not `findpropstrict` + a self-Multiname.
+    let mut app = unit(&[]);
+    app.referenced_names.insert("x0".to_string());
+    app.referenced_names.insert("fxg.views.x0".to_string());
+    let mut view = unit(&[("fxg.views", "x0")]);
+    view.context.set("fxg.class", "x0");
+    let units = vec![app, view];
+    assert!(placeholder_holders(&units, 1).is_empty());
+}
+
+#[test]
+fn plain_as3_program_reference_stays_a_placeholder() {
+    // A plain `.as` dependency is staged after the main source, so a
+    // program reference to it keeps Java's `varIndex < 0` FindProperty
+    // path.
+    let mut app = unit(&[]);
+    app.referenced_names.insert("Acc".to_string());
+    let units = vec![app, unit(&[("", "Acc")])];
+    assert_eq!(placeholder_holders(&units, 1), ["Acc"]);
 }
 
 #[test]
