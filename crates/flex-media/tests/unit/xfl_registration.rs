@@ -4,7 +4,9 @@
 //! `DefineSprite` ids.
 
 use flex_media::{
-    RegistrationRecord, defined_sprite_ids, registration_records, remap_registration_records,
+    RegistrationGate, RegistrationRecord, defined_sprite_ids,
+    lower_document_with_package_and_generator_report, registration_records, registration_report,
+    remap_registration_records,
 };
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -147,6 +149,45 @@ fn id_remap_applies_to_symbols_and_define_sprite_ids_only() {
             .map(RegistrationRecord::char_id)
             .collect::<Vec<_>>()
     );
+}
+
+#[test]
+fn decline_gate_reason_surfaced_without_changing_generator_signature() {
+    let (dir, package, doc, symbols) = synth_package();
+    let generator: flex_media::TimelineGenerator<'_> = Box::new(|req| match req.identity {
+        flex_media::TimelineIdentity::Document(_) => Some(b"DOC".to_vec()),
+        flex_media::TimelineIdentity::Symbol(_) => None, // decline
+    });
+    let (result, gates) =
+        lower_document_with_package_and_generator_report(&doc, &symbols, &package, generator);
+    assert!(result.is_none(), "declined symbol gates the document");
+    assert_eq!(
+        gates,
+        vec![RegistrationGate::GeneratorDeclined {
+            identity: "Symbol:Widget".to_string()
+        }]
+    );
+    // The report helper pairs the (empty, gated) records with the
+    // machine-readable reason.
+    let report = registration_report(&[], &[], &gates);
+    assert!(report.records.is_empty());
+    assert_eq!(report.gates, gates);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn no_generator_reason_is_distinct_from_decline() {
+    let (dir, package, doc, _symbols) = synth_package();
+    let mut lowerer = flex_media::Lowerer::new_with_resolver(&[], None)
+        .with_document_package(package.document_package_name().to_string());
+    assert!(lowerer.document_tags(&doc).is_none());
+    assert_eq!(
+        lowerer.registration_gates(),
+        &[RegistrationGate::NoGenerator {
+            identity: format!("Document:{}", package.document_package_name())
+        }]
+    );
+    let _ = std::fs::remove_dir_all(&dir);
 }
 
 #[test]

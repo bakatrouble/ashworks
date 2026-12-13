@@ -17,6 +17,9 @@
 //!   document id 0 is never remapped. Consumers must apply the
 //!   same remap to every `DefineSprite` id and its symbol record.
 
+use crate::xfl_scripts::{TimelineClasses, TimelineGenerator};
+use crate::xfl_sprite::Lowerer;
+use flex_xfl::{DomDocument, SymbolItem};
 use swf::Tag;
 
 /// One symbol timeline class to register as `SymbolClassLink`
@@ -131,6 +134,69 @@ pub fn defined_sprite_ids(tags: &[Tag<'_>]) -> Vec<u16> {
             _ => None,
         })
         .collect()
+}
+
+/// Machine-readable reason a scripted timeline was gated during
+/// lowering. Additive surface: the generator closure still returns
+/// `Option<Vec<u8>>`; these reasons are recorded alongside it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum RegistrationGate {
+    /// No generator was injected (identity `Symbol:<name>` or
+    /// `Document:<pkg>_fla`).
+    NoGenerator { identity: String },
+    /// Scripted document has no known `<pkg>_fla` package name.
+    NoDocumentPackage,
+    /// Tween pre-scan gated before invoking the generator.
+    Tweened { identity: String },
+    /// Main timeline is missing (documents only).
+    NoTimeline,
+    /// The injected generator declined (returned `None`).
+    GeneratorDeclined { identity: String },
+}
+
+/// Registration records plus gate reasons from one lowering.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RegistrationReport {
+    pub records: Vec<RegistrationRecord>,
+    pub gates: Vec<RegistrationGate>,
+}
+
+/// Additive report helper: pair [`registration_records`] with the
+/// gate reasons recorded during lowering.
+#[must_use]
+pub fn registration_report(
+    tags: &[Tag<'_>],
+    classes: &[(String, u16, Vec<u8>)],
+    gates: &[RegistrationGate],
+) -> RegistrationReport {
+    RegistrationReport {
+        records: registration_records(tags, classes),
+        gates: gates.to_vec(),
+    }
+}
+
+/// Like `lower_document_with_package_and_generator`, but also
+/// returns the machine-readable gate reasons even when lowering
+/// itself gates (the regular entry point is unchanged).
+#[must_use]
+pub fn lower_document_with_package_and_generator_report<'a>(
+    document: &'a DomDocument,
+    symbols: &'a [SymbolItem],
+    package: &'a flex_xfl::XflPackage,
+    generator: TimelineGenerator<'a>,
+) -> (
+    Option<(Vec<swf::Tag<'a>>, TimelineClasses)>,
+    Vec<RegistrationGate>,
+) {
+    let resolver: crate::xfl_sprite::FileResolver<'a> =
+        Box::new(move |name: &str| package.read(name).ok());
+    let mut lowerer = Lowerer::new_with_resolver(symbols, Some(resolver))
+        .with_timeline_generator(generator)
+        .with_document_package(package.document_package_name().to_string());
+    let result = lowerer
+        .document_tags(document)
+        .map(|tags| (tags, lowerer.timeline_classes().to_vec()));
+    (result, lowerer.registration_gates().to_vec())
 }
 
 /// Apply a character-id remap to registration records.

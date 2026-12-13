@@ -71,8 +71,9 @@ pub use xfl_bitmap::{
     lower_document_with_package_and_generator,
 };
 pub use xfl_registration::{
-    DocumentRegistration, RegistrationRecord, SymbolRegistration, defined_sprite_ids,
-    registration_records, remap_registration_records,
+    DocumentRegistration, RegistrationGate, RegistrationRecord, RegistrationReport,
+    SymbolRegistration, defined_sprite_ids, lower_document_with_package_and_generator_report,
+    registration_records, registration_report, remap_registration_records,
 };
 pub use xfl_scripts::{
     FrameScript, TimelineClasses, TimelineGenerator, TimelineIdentity, TimelineRequest,

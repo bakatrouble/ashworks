@@ -58,6 +58,9 @@ pub struct Lowerer<'a> {
     /// (simple class name, sprite character id, ABC bytes)
     /// generated during lowering.
     pub(crate) generated_classes: Vec<(String, u16, Vec<u8>)>,
+    /// Machine-readable gate reasons recorded when a scripted
+    /// timeline is declined (additive; generator API unchanged).
+    pub(crate) registration_gates: Vec<crate::xfl_registration::RegistrationGate>,
 }
 
 pub use crate::xfl_scripts::FrameScript;
