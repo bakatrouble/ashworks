@@ -63,7 +63,11 @@ impl XflPackage {
             if entry.is_dir() {
                 continue;
             }
-            let name = entry.name()?.into_owned();
+            // Windows-created zips may use `\` separators; normalize
+            // to `/` so forward-slash reads (parse paths, hrefs)
+            // resolve identically to folder packages. On a name
+            // collision after normalization the later entry wins.
+            let name = entry.name()?.replace('\\', "/");
             let mut bytes = Vec::new();
             entry.read_to_end(&mut bytes)?;
             files.insert(name, bytes);

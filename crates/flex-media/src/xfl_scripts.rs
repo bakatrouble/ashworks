@@ -144,6 +144,20 @@ pub(crate) enum TimelinePrep {
 }
 
 impl<'a> crate::xfl_sprite::Lowerer<'a> {
+    /// Frame scripts of a symbol's timeline, in frame order
+    /// (stable across layers sharing an index). Pure read of the
+    /// parsed timeline: no lowering, no gating change — scripted
+    /// symbols gate in `symbol_sprite` unless a timeline
+    /// generator is injected (see the seam above); the tween
+    /// wall is separately addressed.
+    #[must_use]
+    pub fn symbol_frame_scripts(&self, symbol: &SymbolItem) -> Vec<FrameScript> {
+        symbol
+            .timeline
+            .as_ref()
+            .map_or_else(Vec::new, |timeline| collect_frame_scripts(&timeline.layers))
+    }
+
     /// Lowerer with a timeline-class generator (see
     /// [`TimelineGenerator`]); `None` gates scripted symbols
     /// exactly as `new` does.

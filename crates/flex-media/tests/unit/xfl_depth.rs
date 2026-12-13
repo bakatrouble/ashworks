@@ -185,3 +185,35 @@ fn deep_folder_frame_scripts_truncate() {
     assert_eq!(scripts.len(), 1);
     assert_eq!(scripts[0].source, "stop();");
 }
+
+#[test]
+fn absurd_frame_counts_gate_without_hanging() {
+    // Mutation-audit regressions: huge duration/index values
+    // previously spun the per-frame loops (hang) or overflowed
+    // `index + duration` (debug panic at xfl_sprite total).
+    // SWF num_frames is u16, so >65535 total frames gate early.
+    let symbol_with_frame = |mutate: &dyn Fn(&mut flex_xfl::Frame)| {
+        let mut frame = frame_with(vec![shape_element(rect_interior())], 0, None);
+        mutate(&mut frame);
+        symbol_with(
+            "S",
+            timeline_with(vec![layer_with(
+                "L",
+                flex_xfl::LayerType::Normal,
+                vec![frame],
+            )]),
+        )
+    };
+
+    let symbols = vec![symbol_with_frame(&|f| f.duration = u32::MAX)];
+    let mut lowerer = flex_media::Lowerer::new(&symbols);
+    assert!(lowerer.symbol_sprite(&symbols[0]).is_none());
+
+    let symbols = vec![symbol_with_frame(&|f| f.index = 999_999_999_999)];
+    let mut lowerer = flex_media::Lowerer::new(&symbols);
+    assert!(lowerer.symbol_sprite(&symbols[0]).is_none());
+
+    let symbols = vec![symbol_with_frame(&|f| f.index = usize::MAX)];
+    let mut lowerer = flex_media::Lowerer::new(&symbols);
+    assert!(lowerer.symbol_sprite(&symbols[0]).is_none());
+}
