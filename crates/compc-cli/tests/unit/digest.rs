@@ -76,10 +76,16 @@ fn fonts_detector_fires_on_font_embed_only() {
 }
 
 #[test]
-fn root_selection_stays_sprite_while_gated_off() {
+fn root_selection_follows_java_fonts_rule() {
     let sprite = "_deadbeef_flash_display_Sprite".to_string();
+    // `CompcPreLink.java:367-393`: no font assets -> RSL Sprite root.
     assert_eq!(
-        digest::select_root_name(sprite.clone(), "cafef00d", true),
+        digest::select_root_name(sprite.clone(), "cafef00d", false),
         sprite
+    );
+    // Font assets -> generated FlexModuleFactory root with the same digest.
+    assert_eq!(
+        digest::select_root_name(sprite, "cafef00d", true),
+        "_cafef00d_mx_core_FlexModuleFactory"
     );
 }

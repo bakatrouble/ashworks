@@ -173,16 +173,21 @@ fn root_class_name(units: &[Unit], config: &Config) -> String {
         "_{}_flash_display_Sprite",
         compute_sha256_hex(joined.as_bytes())
     );
-    if !digest::FACTORY_ROOT_ENABLED || !units.iter().any(|u| u.has_font_embed) {
+    // `CompcPreLink.java:231-239,367-393`: the root class is the generated
+    // FlexModuleFactory when the compiled units carry font assets, and the
+    // RSL Sprite root otherwise. Java has no enable flag — the font-asset
+    // list alone decides the variant.
+    let fonts_present = units.iter().any(|u| u.has_font_embed);
+    if !fonts_present {
         return sprite;
     }
-    // Gated-off activation path (see `digest` module docs): closure
-    // digest over flexlib + already-loaded unit catalogs.
+    // `CompcPreLink.java:256-267`: `uniqueRootClassName` over the compiled
+    // unit closure; SWC catalogs stand in for Java's compiled units.
     let mut catalogs = digest::load_flexlib_catalogs(&config.flexlib);
     catalogs.extend(units.iter().map(unit_catalog_script));
     let seeds: Vec<String> = units.iter().flat_map(|u| u.defs.iter().cloned()).collect();
     let closure = digest::closure_digest(&seeds, &catalogs);
-    digest::select_root_name(sprite, &closure, true)
+    digest::select_root_name(sprite, &closure, fonts_present)
 }
 
 fn unit_catalog_script(unit: &Unit) -> flex_swc::CatalogScript {

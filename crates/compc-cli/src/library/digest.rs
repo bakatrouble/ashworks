@@ -1,25 +1,20 @@
-//! Java `CompcPreLink` root-class digest (`codegenRootClass`):
-//! SHA-256 hex over the sorted-ascending decimal concatenation of
-//! signature checksums of the dep-closure units compiled before
-//! the PreLink pass (all dep kinds, factory excluded). When the
-//! library carries fonts the root class IS the generated
-//! FlexModuleFactory (`_{digest}_mx_core_FlexModuleFactory`);
-//! otherwise it is the RSL Sprite root (`_{digest}_flash_display_Sprite`).
+//! Java `CompcPreLink` root-class digest and root-name selection
+//! (`flex2/tools/CompcPreLink.java:208-269,360-405`).
 //!
-//! Selection is gated off: embed-generated units' checksums are
-//! not available at root-naming time in the current build shape
-//! (the root source feeds the same Driver compile that produces
-//! them), and the Sprite-base factory emitter is payload-owned.
+//! `uniqueRootClassName` is the SHA-256 hex of the sorted-ascending
+//! decimal concatenation of the signature checksums of the compiled
+//! dep-closure units (`CompcPreLink.java:256-267`); [`closure_digest`]
+//! reproduces it over the SWC catalogs reachable from the library's
+//! seeds. `codegenRootClass` prefixes that digest with `_` and picks
+//! the suffix from the font-asset list (`CompcPreLink.java:364-394`):
+//! `flash_display_Sprite` when no fonts, `mx_core_FlexModuleFactory`
+//! otherwise. Java has no enable flag — the choice is a pure function
+//! of whether the compiled units carry font assets.
 
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
 use flex_swc::{CatalogScript, SwcArchive, compute_sha256_hex};
-
-/// Whether the fonts-present factory root variant is active.
-/// Gated off until embed-unit checksums are available at naming
-/// time and the payload Sprite-base factory emitter lands.
-pub(crate) const FACTORY_ROOT_ENABLED: bool = false;
 
 /// Digest over the all-kinds dep-closure seeded by `seeds`
 /// (colon-form defs) across `catalogs` (candidate scripts from
@@ -76,12 +71,13 @@ pub fn fonts_present_in_source(text: &str) -> bool {
     })
 }
 
-/// Root class name selection: factory variant only when enabled
-/// and fonts are present; the Sprite name otherwise (the current
-/// fabricated-corpus behavior, bit-identical).
+/// Root class name selection (`CompcPreLink.java:364-394`): the generated
+/// FlexModuleFactory name when the compiled units carry font assets, the
+/// RSL Sprite name otherwise. Mirrors the Java `fonts.size()` branch;
+/// there is no enable flag in the reference.
 #[must_use]
 pub fn select_root_name(sprite_name: String, factory_digest: &str, fonts_present: bool) -> String {
-    if FACTORY_ROOT_ENABLED && fonts_present {
+    if fonts_present {
         format!("_{factory_digest}_mx_core_FlexModuleFactory")
     } else {
         sprite_name
