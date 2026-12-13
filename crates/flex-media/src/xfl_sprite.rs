@@ -4,20 +4,19 @@
     clippy::cast_sign_loss,
     reason = "XFL px/twips conversions round before casting; canvas-bounded values"
 )]
-//! XFL symbol-instance lowering (phase-1 slices B/C/D): library
-//! symbols -> `DefineSprite`s (buttons -> `DefineButton2` in
-//! `xfl_button`, generic-face dynamic text -> `DefineEditText`
-//! in `xfl_text`), static frame spans -> placement transitions,
-//! shape-record dedup across symbols. Gated (`None`):
-//! tweened/scripted frames, mask layers, components, gradients
-//! and cubic/morph shapes (via `crate::xfl`), static/named-face/
-//! multi-run text, bitmap/unknown elements, blend modes, and
-//! unknown filter kinds (drop-shadow filters lower to
-//! PlaceObject3 in `xfl_place`).
+//! XFL symbol-instance lowering (slices B/C/D/J): library symbols
+//! -> `DefineSprite`s (buttons in `xfl_button`, generic text in
+//! `xfl_text`), static spans -> placement transitions, shape-record
+//! dedup across symbols, and multi-shape frame merges (slice J:
+//! shapes active in one frame publish as one `DefineShape` at the
+//! last shape's depth). Gated (`None`): tweened/scripted frames,
+//! mask layers, components, gradients (via `crate::xfl`),
+//! static/named-face/multi-run text, bitmap/unknown elements,
+//! blend modes, unknown filter kinds.
 
 use crate::xfl::{lower_shape, shape_payload};
 use crate::xfl_place::{
-    Placement, collect_slot_keys, compose, covering_frame, cxform, element_filters,
+    FrameShape, Placement, collect_slot_keys, compose, covering_frame, cxform, element_filters,
     emit_transition, flatten_layers, swf_matrix,
 };
 use flex_xfl::{
@@ -182,6 +181,7 @@ impl<'a> Lowerer<'a> {
         let mut previous: HashMap<u16, Placement<'a>> = HashMap::new();
         for f in 0..total_frames {
             let mut active: HashMap<u16, Placement<'a>> = HashMap::new();
+            let mut frame_shapes: Vec<FrameShape> = Vec::new();
             for (li, layer) in bottom_up.iter().enumerate() {
                 let Some(frame) = covering_frame(layer, f) else {
                     continue;
@@ -193,9 +193,11 @@ impl<'a> Lowerer<'a> {
                         &format!("{li}:{ei}"),
                         &depths,
                         &mut active,
+                        &mut frame_shapes,
                     )?;
                 }
             }
+            self.finish_frame_shapes(&mut frame_shapes, &mut active)?;
             emit_transition(&previous, &active, &mut tags, labels.get(&f).copied());
             tags.push(swf::Tag::ShowFrame);
             previous = active;
@@ -215,6 +217,7 @@ impl<'a> Lowerer<'a> {
         slot: &str,
         depths: &HashMap<String, u16>,
         active: &mut HashMap<u16, Placement<'a>>,
+        frame_shapes: &mut Vec<FrameShape>,
     ) -> Option<()> {
         // Blend-mode placements stay gated: the one paired
         // datapoint (BreastExpPlus overlay -> byte 13) does not
@@ -237,25 +240,42 @@ impl<'a> Lowerer<'a> {
                 return None;
             }
             for (i, member) in element.members.iter().enumerate() {
-                self.place_element(member, parent, &format!("{slot}/{i}"), depths, active)?;
+                self.place_element(
+                    member,
+                    parent,
+                    &format!("{slot}/{i}"),
+                    depths,
+                    active,
+                    frame_shapes,
+                )?;
             }
             return Some(());
         }
         let depth = *depths.get(slot)?;
         match element.kind {
             ElementKind::Shape => {
+                // Held until frame end: shapes active in one frame
+                // publish merged (slice J); first shape reserves
+                // its char id now for Flash's id/def order.
                 let interior = element.shape.as_deref()?;
-                let character = self.shape_char(interior, true)?;
-                active.insert(
+                let lowered = lower_shape(interior)?;
+                let payload = shape_payload(&lowered)?;
+                let reserved = if frame_shapes.is_empty() && !self.shape_ids.contains_key(&payload)
+                {
+                    let id = self.alloc()?;
+                    let at = self.defs.len();
+                    Some((id, at))
+                } else {
+                    None
+                };
+                frame_shapes.push(FrameShape {
                     depth,
-                    Placement {
-                        character,
-                        matrix: swf_matrix(parent),
-                        color_transform: None,
-                        name: None,
-                        filters,
-                    },
-                );
+                    matrix: swf_matrix(parent),
+                    filters,
+                    lowered,
+                    payload,
+                    reserved,
+                });
                 Some(())
             }
             ElementKind::SymbolInstance => {
