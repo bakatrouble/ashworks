@@ -271,10 +271,10 @@ fn maybe_dump_config(
     let dumped = match (&cwd, &config.output) {
         (Some(cwd), Some(output)) => {
             let mut dumped_config = config.clone();
-            if let Some(rel) = std::path::Path::new(&output.value).strip_prefix(cwd).ok() {
-                if let Some(tracked) = &mut dumped_config.output {
-                    tracked.value = rel.to_string_lossy().into_owned();
-                }
+            if let Ok(rel) = std::path::Path::new(&output.value).strip_prefix(cwd)
+                && let Some(tracked) = &mut dumped_config.output
+            {
+                tracked.value = rel.to_string_lossy().into_owned();
             }
             dumped_config.dump_xml()
         }
