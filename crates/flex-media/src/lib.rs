@@ -24,6 +24,7 @@ pub mod xfl;
 pub mod xfl_button;
 pub(crate) mod xfl_gradient;
 pub(crate) mod xfl_mask;
+pub(crate) mod xfl_merge;
 pub mod xfl_place;
 pub mod xfl_sprite;
 pub mod xfl_text;
