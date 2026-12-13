@@ -223,6 +223,11 @@ fn styles_body_legacy_gate_selects_template() {
     };
     let legacy = make(false);
     assert!(
+        legacy.contains("getStyleDeclaration(\"Button\")"),
+        "{legacy}"
+    );
+    assert!(!legacy.contains("spark_components_Button"), "{legacy}");
+    assert!(
         legacy.contains("import spark.skins.spark.ButtonSkin;"),
         "{legacy}"
     );

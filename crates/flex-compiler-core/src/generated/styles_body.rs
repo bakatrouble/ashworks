@@ -89,7 +89,7 @@ pub fn styles_body(input: &StyleBodyInput<'_>) -> StylesBody {
         for rule in &sheet.rules {
             let Rule::Style(style) = rule else { continue };
             for selector in &style.selectors {
-                let Some(group) = group_of(&selector.ast, input.reachable) else {
+                let Some(group) = group_of(&selector.ast, input.reachable, input.advanced) else {
                     continue;
                 };
                 let key = selector_key(&selector.ast);
@@ -136,7 +136,11 @@ struct Block {
 }
 
 /// Group of a selector, or `None` when the closure does not reach it.
-fn group_of(ast: &SelectorAst, reachable: &HashSet<String>) -> Option<u8> {
+/// Legacy mode matches subjects by local name only (the reference
+/// strips packages from defNames when `qualifiedTypeSelectors` is
+/// false), so any reachable definition with the same local name
+/// admits the subject.
+fn group_of(ast: &SelectorAst, reachable: &HashSet<String>, advanced: bool) -> Option<u8> {
     // The subject is the right-most compound naming a type (`#id` / `.class`
     // compounds after it do not change the block's class).
     let subject = ast
@@ -149,6 +153,13 @@ fn group_of(ast: &SelectorAst, reachable: &HashSet<String>) -> Option<u8> {
         None => Some(GROUP_CLASS),
         Some("global") => Some(GROUP_GLOBAL),
         Some(name) if name.contains('.') && reachable.contains(name) => Some(GROUP_TYPE),
+        Some(name) if !advanced && name.contains('.') => {
+            let local = name.rsplit('.').next().unwrap_or(name);
+            reachable
+                .iter()
+                .any(|r| r.rsplit('.').next() == Some(local))
+                .then_some(GROUP_TYPE)
+        }
         Some(_) => None,
     }
 }
