@@ -134,7 +134,7 @@ pub(super) fn qualified_type_selectors(config: &PreLinkConfig) -> bool {
     let major: String = version
         .trim()
         .chars()
-        .take_while(|c| c.is_ascii_digit())
+        .take_while(char::is_ascii_digit)
         .collect();
     major.parse::<u32>().map_or(true, |n| n >= 4)
 }
