@@ -70,7 +70,10 @@ fn compile_one(target: &Path, mime: &str) -> LinkInput {
 
 fn stage_sdk_case(rel: &str) -> PathBuf {
     let from = Path::new(SDK_SRC).join(rel);
+    // nextest runs each test in its own process; the PID component keeps two
+    // tests staging the same SDK basename from truncating each other's file.
     let dir = Path::new("/tmp/opencode/abc_real")
+        .join(std::process::id().to_string())
         .join(from.file_stem().and_then(|s| s.to_str()).unwrap_or("case"));
     std::fs::create_dir_all(&dir).expect("scratch dir");
     let to = dir.join(from.file_name().expect("basename"));
