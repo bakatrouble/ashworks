@@ -194,7 +194,15 @@ pub enum AssetKind {
     /// of `DefineShape` + `PlaceObject`; `Library/Definition` art inlines
     /// at the use transform (see `flex_media::fxg`). `images` carries the
     /// `BitmapFill` sources the document names (`(source key, PNG bytes)`).
-    Fxg { images: Vec<(String, Vec<u8>)> },
+    /// `text_wrappers` carries the generated RichText wrapper class
+    /// qualified names in generation (document) order
+    /// (`FlexFXG2SWFTranscoder.flexText` additional symbol classes); each
+    /// binds in `SymbolClass` to its empty text `DefineSprite`. Empty
+    /// when the document has no (wrapper-generating) text elements.
+    Fxg {
+        images: Vec<(String, Vec<u8>)>,
+        text_wrappers: Vec<String>,
+    },
     /// `MovieTranscoder` symbol extraction (`Embed(source="Assets.swf",
     /// symbol="...")`): verbatim closure copy of one exported symbol from
     /// a source SWF. `ExportAssets` carries `symbol`; `SymbolClass` carries

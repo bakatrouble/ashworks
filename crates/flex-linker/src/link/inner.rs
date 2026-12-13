@@ -38,9 +38,10 @@ pub(super) fn build_asset_tags<'p>(
     let mut grids: Vec<(u16, swf::Rectangle<swf::Twips>)> = Vec::new();
     let mut licenses: Vec<(u16, swf::Tag<'p>)> = Vec::new();
     let mut temp_tags: Vec<swf::Tag<'p>> = Vec::new();
+    let mut extra_symbols: Vec<(u16, String, usize)> = Vec::new();
     // Dotted class names in asset order; frozen before tag emission so
     // `SymbolClass` borrows stay valid.
-    let symbol_names: Vec<String> = assets
+    let mut symbol_names: Vec<String> = assets
         .iter()
         .map(|a| format_symbol_class_name(&a.class_name))
         .collect();
@@ -53,8 +54,16 @@ pub(super) fn build_asset_tags<'p>(
         &mut export_list,
         &mut grids,
         &mut licenses,
+        &mut extra_symbols,
         &mut next_id,
     )?;
+    // Additional symbol classes (FXG text wrappers) append after the
+    // per-asset main entries in both parallel tables; the finalizer's
+    // id rewrite and the caller's bucket walk treat them uniformly.
+    for (id, name, asset_index) in extra_symbols {
+        symbol_names.push(format_symbol_class_name(&name));
+        export_ids.push((id, Some(asset_index)));
+    }
     let (defines, fonts) = finalize_asset_tags(
         &temp_tags,
         &mut export_ids,
