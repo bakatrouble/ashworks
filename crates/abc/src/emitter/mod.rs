@@ -337,16 +337,13 @@ pub struct Emitter<'a> {
     ext_classes: ExternalClasses,
 }
 
-/// Import + same-file scope for qualifying otherwise-public names:
-/// explicit imports, dotted annotations, same-file classes, implicit
-/// `__AS3__.vec`; anything else stays public (resolver-owned).
+/// Import + same-file scope for qualifying otherwise-public names
+/// (explicit imports, dotted annotations, same-file classes).
 #[derive(Clone, Default, Debug)]
 struct ImportScope {
     package: String,
     explicit: HashMap<String, String>,
-    /// Wildcard-import packages (`import pkg.*`), in source order:
-    /// their `Package` namespaces join every scope set (reference
-    /// `getScopeList` membership, probe-verified).
+    /// Wildcard-import packages (`import pkg.*`): join every scope set.
     wildcard_packages: Vec<String>,
 }
 
@@ -389,6 +386,9 @@ struct CurClass {
     chain: Vec<String>,
     /// Class-level `use namespace` names, included in every method's scope set.
     user_ns_names: Vec<String>,
+    /// `[Mixin]` class: foreign-receiver runtime-namespace accesses
+    /// take the LONG form (namespace load as a find/get pair).
+    is_mixin: bool,
 }
 
 /// Split a dotted qualified name into `(package_uri, short)`.

@@ -301,6 +301,62 @@ public function Main() {}\n}\n}\n",
     );
 }
 
+/// Foreign-receiver runtime-namespace loads unfold to the
+/// `findpropstrict`+`getproperty` pair inside `[Mixin]` classes;
+/// regular classes keep the single `getlex`.
+#[test]
+fn mixin_ns_load_unfolds_pair() {
+    let emit = |mixin: bool| -> Vec<u8> {
+        let attr = if mixin { "[Mixin]\n" } else { "" };
+        emit_debug(&format!(
+            "package {{\nimport mx.effects.EffectManager;\nimport mx.core.mx_internal;\n\
+{attr}public class Main {{\n\
+public static function init():void {{ EffectManager.mx_internal::registerEffectTrigger(\"a\", \"b\"); }}\n\
+public function Main() {{}}\n}}\n}}\n"
+        ))
+    };
+    let mn_of = |bytes: &[u8]| -> u32 {
+        let file = ruffle_abc(bytes);
+        let pool = &file.constant_pool;
+        let name_pos = pool
+            .strings
+            .iter()
+            .position(|b| b.as_slice() == b"mx_internal")
+            .expect("mx_internal string");
+        let idx = pool
+            .multinames
+            .iter()
+            .position(|m| {
+                matches!(m, swf::avm2::types::Multiname::QName { name, .. } if (name.0 as usize) == name_pos + 1)
+            })
+            .expect("mx_internal qname");
+        u32::try_from(idx + 1).expect("small pool")
+    };
+    let has_pair = |bytes: &[u8]| -> bool {
+        let file = ruffle_abc(bytes);
+        let mn = mn_of(bytes);
+        let byte = u8::try_from(mn).unwrap_or(0xff);
+        file.method_bodies
+            .iter()
+            .any(|b| b.code.windows(4).any(|w| w == [0x5d, byte, 0x66, byte]))
+    };
+    let has_single = |bytes: &[u8]| -> bool {
+        let file = ruffle_abc(bytes);
+        let mn = mn_of(bytes);
+        let byte = u8::try_from(mn).unwrap_or(0xff);
+        file.method_bodies
+            .iter()
+            .any(|b| b.code.windows(2).any(|w| w == [0x60, byte]))
+    };
+    let mixin_bytes = emit(true);
+    assert!(has_pair(&mixin_bytes), "[Mixin] ns load unfolds to pair");
+    let regular_bytes = emit(false);
+    assert!(
+        has_single(&regular_bytes) && !has_pair(&regular_bytes),
+        "regular class keeps single getlex ns load"
+    );
+}
+
 #[test]
 fn super_call_on_object_uses_protected_object_set() {
     let bytes = emit_debug(
