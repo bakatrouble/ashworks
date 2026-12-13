@@ -30,7 +30,6 @@ import mx.styles.*;
 import mx.containers.Panel;
 import mx.containers.Panel;
 import spark.components.NumericStepper;
-import mx.containers.Panel;
 
 public class NumericStepperTests extends mx.containers.Panel
 {

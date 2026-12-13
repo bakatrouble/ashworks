@@ -32,7 +32,6 @@ import spark.components.Group;
 import spark.components.layout;
 import spark.layouts.BasicLayout;
 import mx.controls.Button;
-import spark.components.Group;
 
 public class LayoutTests extends spark.components.Group
 {
@@ -46,7 +45,5 @@ public class LayoutTests extends spark.components.Group
 	mx_internal var _watchers : Array;
 	mx_internal var _bindingsByDestination : Object;
 	mx_internal var _bindingsBeginWithWord : Object;
-
-include "LayoutTests.mxml:0,0";
 
 }}

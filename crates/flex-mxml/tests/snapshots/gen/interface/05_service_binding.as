@@ -32,7 +32,6 @@ import mx.core.Application;
 import mx.controls.TextInput;
 import mx.controls.Label;
 import mx.controls.Button;
-import mx.core.Application;
 
 public class ServiceBinding extends mx.core.Application
 {
@@ -50,7 +49,5 @@ public class ServiceBinding extends mx.core.Application
 	mx_internal var _watchers : Array;
 	mx_internal var _bindingsByDestination : Object;
 	mx_internal var _bindingsBeginWithWord : Object;
-
-include "ServiceBinding.mxml:0,0";
 
 }}

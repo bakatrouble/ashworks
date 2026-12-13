@@ -3,7 +3,7 @@
 use super::document::{is_flex_module_root, is_visual_root};
 use super::header;
 use super::names::implicit_imports;
-use super::scaffold::{emit_binding_vars, emit_initialize, emit_module_factory};
+use super::scaffold::{emit_binding_vars, emit_initialize};
 use super::values::{StyleRule, parse_style_rules, style_namespaces};
 use super::{Codegen, Emitter, GenError, Generated};
 
@@ -48,7 +48,7 @@ impl Codegen<'_> {
         self.emit_descriptor(&mut e);
         self.emit_constructor(&mut e, &class_name, visual);
         if module {
-            emit_module_factory(&mut e, &class_name, &self.root_style_inits);
+            self.emit_module_factory(&mut e, &class_name);
         }
         if visual {
             emit_initialize(&mut e, self.halo);
@@ -77,6 +77,7 @@ impl Codegen<'_> {
             line_map,
             watcher_chains,
             fonts: self.collected_fonts(),
+            extra_units: std::mem::take(&mut self.renderer_units),
         })
     }
 
@@ -178,8 +179,15 @@ impl Codegen<'_> {
             e.embed_text_compile_only(&format!("import {import};"), 0);
         }
         if !self.imports.is_empty() {
+            // `[ResourceBundle]` occupies the leading metadata blank.
             e.push_blank();
-            e.push_blank();
+            if !self
+                .metadata
+                .first()
+                .is_some_and(|md| md.starts_with("[ResourceBundle("))
+            {
+                e.push_blank();
+            }
         }
         for md in self.swf_metadata_line().iter().chain(&self.metadata) {
             for line in md.split('\n') {

@@ -1,6 +1,7 @@
 //! Generated-unit batches per main-unit role (`flex2.tools.PreLink` batch).
 
 use super::DependencyPreLink;
+use super::extra_units;
 use super::fonts_harvest::collected_fonts;
 use super::harvest::{
     as_factory, as_window, collected_bundles, css_batch, extend_mixins, harvest_roots,
@@ -221,6 +222,7 @@ impl DependencyPreLink {
                 as_factory(config, &bundle_names, window.as_deref(), &mut batch);
             }
         }
+        extra_units::push(units, &mut batch);
         if !config.include_resource_bundles.is_empty() {
             batch.push((
                 "GeneratedResourceModule.as".to_string(),
@@ -348,7 +350,8 @@ fn mxml_batch(
                 config.inheriting_styles.clone()
             },
             compatibility_version: None,
-            debug: false,
+            debug: config.debug,
+            main_class: class.to_string(),
         }),
         true,
     ));

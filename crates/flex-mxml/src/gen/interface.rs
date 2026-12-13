@@ -28,6 +28,9 @@ struct InterfaceGen<'a> {
     opts: &'a GenOptions,
     imports: Vec<String>,
     members: Vec<(String, String)>,
+    /// Java emits the trailing `include` directive only for documents
+    /// with `<fx:Script>` blocks (it stamps their source offsets).
+    has_script: bool,
 }
 
 impl<'a> InterfaceGen<'a> {
@@ -36,6 +39,7 @@ impl<'a> InterfaceGen<'a> {
             opts,
             imports: Vec::new(),
             members: Vec::new(),
+            has_script: false,
         }
     }
 
@@ -91,6 +95,10 @@ impl<'a> InterfaceGen<'a> {
         Ok(())
     }
 
+    #[allow(
+        clippy::too_many_lines,
+        reason = "flat DOM walk for the InterfaceDef.vm member scan"
+    )]
     fn visit_child(&mut self, node: &Node) -> Result<(), GenError> {
         match node {
             Node::Application {
@@ -103,6 +111,10 @@ impl<'a> InterfaceGen<'a> {
                 attributes,
                 children,
             } => self.visit(tag, attributes, children),
+            Node::Script { .. } => {
+                self.has_script = true;
+                Ok(())
+            }
             Node::Declarations { children }
             | Node::State { children, .. }
             | Node::Array { children, .. }
@@ -213,7 +225,6 @@ impl<'a> InterfaceGen<'a> {
         }
         self.import(&super_class);
         self.visit_child(&doc.root)?;
-        self.import(&super_class);
         let mut e = Emitter::new();
         let class_name = self.opts.class_name.clone();
         if self.opts.package.is_empty() {
@@ -249,8 +260,10 @@ impl<'a> InterfaceGen<'a> {
         e.push_line("\tmx_internal var _bindingsByDestination : Object;");
         e.push_line("\tmx_internal var _bindingsBeginWithWord : Object;");
         e.push_blank();
-        e.push_line(&format!("include \"{class_name}.mxml:0,0\";"));
-        e.push_blank();
+        if self.has_script {
+            e.push_line(&format!("include \"{class_name}.mxml:0,0\";"));
+            e.push_blank();
+        }
         e.push_line("}}");
         Ok(e.finish_code())
     }

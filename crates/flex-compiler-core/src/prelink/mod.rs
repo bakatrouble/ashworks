@@ -29,8 +29,10 @@ use crate::{
 };
 
 mod batch;
+mod extra_units;
 mod fonts_harvest;
 mod harvest;
+mod helpers;
 mod reach;
 mod rsl_harvest;
 mod styles;
@@ -102,17 +104,6 @@ impl DependencyPreLink {
     /// Register an always-injected QName (mirrors `--includes` roots).
     pub fn add_mixin(&mut self, qname: impl Into<String>) {
         self.mixins.push(qname.into());
-    }
-
-    fn already_have(sources: &[Source], symbols: &SymbolTable, qname: &str) -> bool {
-        let want = qname.replace(':', ".");
-        sources.iter().any(|source| {
-            source
-                .name
-                .replace('\\', "/")
-                .replace('/', ".")
-                .contains(want.as_str())
-        }) || symbols.lookup(qname).is_some()
     }
 
     /// The main (target) unit's role, driving which generated units apply.
@@ -232,7 +223,7 @@ impl PreLink for DependencyPreLink {
         // Mixin / include pass: resolve each mixin once.
         for mixin in self.mixins.clone() {
             if self.injected.contains(&mixin)
-                || Self::already_have(sources, &SymbolTable::default(), &mixin)
+                || helpers::already_have(sources, &SymbolTable::default(), &mixin)
             {
                 continue;
             }
@@ -256,7 +247,7 @@ impl PreLink for DependencyPreLink {
         });
         if let Some(preloader) = preloader
             && !self.injected.contains(&preloader)
-            && !Self::already_have(sources, &SymbolTable::default(), &preloader)
+            && !helpers::already_have(sources, &SymbolTable::default(), &preloader)
             && let Some(resolved) = self.source_path.resolve_source(&preloader)
         {
             self.injected.insert(preloader);
@@ -274,7 +265,7 @@ impl PreLink for DependencyPreLink {
         });
         if let Some(dpi) = dpi
             && !self.injected.contains(&dpi)
-            && !Self::already_have(sources, &SymbolTable::default(), &dpi)
+            && !helpers::already_have(sources, &SymbolTable::default(), &dpi)
             && let Some(resolved) = self.source_path.resolve_source(&dpi)
         {
             self.injected.insert(dpi);
@@ -282,9 +273,11 @@ impl PreLink for DependencyPreLink {
             added = true;
         }
         // Dependency pull: units' missing deps become new sources.
-        let symbols = SymbolTable::default();
+        // Companion renderer units already injected above provide their
+        // classes — don't re-stage the original MXML from the source path.
+        let symbols = helpers::provided_symbols(&*units);
         let fresh = discover_missing_sources(
-            units,
+            &*units,
             sources,
             &symbols,
             Some(&self.source_path),

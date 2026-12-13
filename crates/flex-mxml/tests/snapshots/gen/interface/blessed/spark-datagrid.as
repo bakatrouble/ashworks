@@ -38,7 +38,6 @@ import spark.components.gridClasses.GridColumn;
 import spark.components.gridClasses.GridColumn;
 import spark.components.gridClasses.GridColumn;
 import spark.components.DataGrid;
-import spark.components.Group;
 
 public class DataGridTests extends spark.components.Group
 {

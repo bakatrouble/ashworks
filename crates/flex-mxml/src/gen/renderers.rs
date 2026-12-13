@@ -1,0 +1,152 @@
+//! Companion generated classes for `itemRenderer` values (Java
+//! `MxmlDocument` inline-component / `ClassReference` lowering).
+
+use crate::dom::{Document, Node, Tag};
+
+use super::{Codegen, GenError, GenOptions, SupportDef, SupportEntry};
+
+/// One companion generated class from an `itemRenderer` value.
+#[derive(Debug, Clone)]
+pub struct GeneratedUnit {
+    pub name: String,
+    pub code: String,
+    /// The unit carries bindings, so it needs a watcher-setup companion.
+    pub watcher: bool,
+    pub watcher_chains: Option<Vec<(usize, Vec<String>)>>,
+}
+
+/// Build the synthetic document for an inline `<fx:Component>` used as a
+/// renderer: its children become the new root component's content.
+pub(crate) fn inline_document(children: &[Node]) -> Option<Document> {
+    let [Node::InlineComponent { children: body, .. }] = children
+        .iter()
+        .filter(|node| !matches!(node, Node::Text(_)))
+        .collect::<Vec<_>>()
+        .as_slice()
+    else {
+        return None;
+    };
+    let (tag, root_children) = match body.first()? {
+        Node::Component { tag, children, .. } => (tag.clone(), children.clone()),
+        _ => return None,
+    };
+    Some(Document {
+        root: Node::Application {
+            tag: Tag {
+                line: 0,
+                col: 0,
+                ..tag.clone()
+            },
+            attributes: Vec::new(),
+            children: root_children,
+        },
+        language_namespace: None,
+        pi_warnings: Vec::new(),
+    })
+}
+
+/// Render one companion class with the document generator.
+pub(crate) fn render(
+    doc: &Document,
+    opts: &GenOptions,
+    name: &str,
+) -> Result<GeneratedUnit, GenError> {
+    let mut child_opts = opts.clone();
+    child_opts.class_name = name.to_string();
+    child_opts.package.clear();
+    child_opts.renderer = true;
+    let generated = super::generate(doc, &child_opts)?;
+    let watcher = generated.code.contains("WatcherSetupUtil");
+    // Renderer MXML bodies bind to `data`, which the reference resolves
+    // through UIComponent inheritance; the frontend's resolver only sees
+    // the generated class, so declare the inherited slot locally.
+    let marker = format!("public function {name}()");
+    let code = generated.code.replacen(
+        &marker,
+        &format!("public var data:Object;\n\n    {marker}"),
+        1,
+    );
+    Ok(GeneratedUnit {
+        name: name.to_string(),
+        code,
+        watcher,
+        watcher_chains: generated.watcher_chains,
+    })
+}
+
+/// Resolve a string-valued renderer through the source-path provider.
+pub(crate) fn named(opts: &GenOptions, name: &str) -> Option<Result<GeneratedUnit, GenError>> {
+    let text = opts.renderer_source.as_ref()?.resolve(name)?;
+    let doc = crate::parser::parse(&text).ok()?;
+    Some(render(&doc, opts, name))
+}
+
+/// Emit the `ClassFactory` function for a named renderer and return its
+/// call expression (the assignment line is built by the caller).
+pub(crate) fn named_factory(
+    codegen: &mut Codegen<'_>,
+    value: &str,
+) -> Result<Option<String>, GenError> {
+    let name = value.trim();
+    let opts = codegen.opts.clone();
+    let Some(unit) = named(&opts, name) else {
+        return Ok(None);
+    };
+    codegen.renderer_units.push(unit?);
+    codegen.imports.insert(name.to_string());
+    let n = codegen.next_num("ClassFactory");
+    let fname = format!("_{}_ClassFactory{n}_c", opts.class_name);
+    codegen.support.push(SupportEntry::Def(SupportDef {
+        name: fname.clone(),
+        ret: "mx.core.ClassFactory".to_string(),
+        body: vec![
+            "var temp : mx.core.ClassFactory = new mx.core.ClassFactory();".into(),
+            format!("temp.generator = {name};"),
+            "return temp;".into(),
+        ],
+    }));
+    Ok(Some(format!("{fname}()")))
+}
+
+/// Emit the `ClassFactory` function for an inline `fx:Component` renderer.
+/// Returns `true` when the named-property assignment was handled here.
+pub(crate) fn inline_factory(
+    codegen: &mut Codegen<'_>,
+    target: &str,
+    children: &[Node],
+    lines: &mut Vec<String>,
+) -> Result<bool, GenError> {
+    let Some(doc) = inline_document(children) else {
+        return Ok(false);
+    };
+    let opts = codegen.opts.clone();
+    let k = codegen.next_num("InnerClass") - 1;
+    let unit_name = format!("{}InnerClass{k}", opts.class_name);
+    let mut unit = render(&doc, &opts, &unit_name)?;
+    let marker = format!("public function {unit_name}()");
+    unit.code = unit.code.replacen(
+        &marker,
+        &format!(
+            "public var outerDocument : {};\n\n    {marker}",
+            opts.class_name
+        ),
+        1,
+    );
+    codegen.renderer_units.push(unit);
+    codegen.imports.insert(opts.class_name.clone());
+    codegen.imports.insert(unit_name.clone());
+    let n = codegen.next_num("ClassFactory");
+    let fname = format!("_{}_ClassFactory{n}_c", opts.class_name);
+    codegen.support.push(SupportEntry::Def(SupportDef {
+        name: fname.clone(),
+        ret: "mx.core.ClassFactory".to_string(),
+        body: vec![
+            "var temp : mx.core.ClassFactory = new mx.core.ClassFactory();".into(),
+            format!("temp.generator = {unit_name};"),
+            "temp.properties = {outerDocument: this};".into(),
+            "return temp;".into(),
+        ],
+    }));
+    lines.push(format!("{target}.itemRenderer = {fname}();"));
+    Ok(true)
+}
