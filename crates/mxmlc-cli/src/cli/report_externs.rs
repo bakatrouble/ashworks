@@ -32,6 +32,10 @@ pub(crate) fn optimized_size(abc: &[u8]) -> u64 {
 /// whole `LinkState.extdefs` set); without a SWC context the insertion
 /// order is kept. Empty `missing` on a successful link (failures abort
 /// before any report, like Java's `LinkingFailed`).
+#[allow(
+    clippy::too_many_arguments,
+    reason = "report inputs threaded verbatim; grouping churns the single call site"
+)]
 pub(crate) fn collect_externals(
     report: &mut flex_linker::LinkReport,
     linked: &HashSet<String>,
@@ -39,6 +43,8 @@ pub(crate) fn collect_externals(
     inheritance_only: bool,
     traversed: &HashSet<String>,
     extern_first: &HashSet<String>,
+    extern_seed: &[(i64, Vec<String>)],
+    forced_ordered: &[String],
     extern_universe: Option<usize>,
 ) {
     fn traversed_has(traversed: &HashSet<String>, id: &str) -> bool {
@@ -91,8 +97,15 @@ pub(crate) fn collect_externals(
     // defs: playerglobal/RSL) decides the table capacity.
     if let Some(size) = extern_universe {
         // `<ext>`: walk of the whole external-def set (`LinkState.extdefs`).
+        // With seed scripts available, replay the Java seeding chain
+        // (see `ext_java_order`); otherwise the bucket walk over the
+        // insertion order above.
         let missing_universe = report.externals.len() + report.missing.len();
-        report.externals = flex_linker::hashset_order(report.externals.clone(), size);
+        report.externals = if extern_seed.is_empty() {
+            flex_linker::hashset_order(report.externals.clone(), size)
+        } else {
+            flex_linker::ext_java_order(extern_seed, forced_ordered, &report.externals)
+        };
         // `<missing>`: walk of `LinkState.unresolved`, which holds every
         // referenced extern (printed or not).
         report.missing = flex_linker::hashset_order(report.missing.clone(), missing_universe);

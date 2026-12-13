@@ -316,6 +316,10 @@ fn write_outputs(
 
     if let Some(report_path) = link_report {
         let ctx = driven.framework_inputs.as_ref().map(|inputs| &inputs.ctx);
+        let extern_seed: &[(i64, Vec<String>)] = driven
+            .framework_inputs
+            .as_ref()
+            .map_or(&[], |inputs| inputs.extern_seed.as_slice());
         let theme_sources: HashSet<String> = driven
             .theme_files
             .iter()
@@ -338,6 +342,7 @@ fn write_outputs(
                     as3: *as3,
                     traversed,
                     extern_first,
+                    extern_seed,
                 },
                 &driven.rsl_links,
             ),
