@@ -44,6 +44,9 @@ pub struct Lowerer<'a> {
     /// Injected timeline-class generator (see `xfl_scripts`);
     /// `None` gates scripted symbols exactly as before.
     pub(crate) timeline_generator: Option<crate::xfl_scripts::TimelineGenerator<'a>>,
+    /// Document package name (`<pkg>_fla`) for document-timeline
+    /// generation; `None` gates scripted documents as before.
+    pub(crate) document_package: Option<String>,
     /// (simple class name, sprite character id, ABC bytes)
     /// generated during lowering.
     pub(crate) generated_classes: Vec<(String, u16, Vec<u8>)>,
@@ -92,6 +95,7 @@ impl<'a> Lowerer<'a> {
                 .collect(),
             file_resolver,
             timeline_generator: None,
+            document_package: None,
             generated_classes: Vec::new(),
         }
     }
