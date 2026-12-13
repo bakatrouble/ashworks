@@ -32,15 +32,28 @@ pub struct LinkConfig {
     pub script_limits: Option<(u16, u16)>,
 }
 
+/// `modules/compiler/src/java/flex2/compiler/common/DefaultsConfigurator.java:169`
+/// — first `default-size` argument: default stage width in pixels.
+pub const DEFAULT_STAGE_WIDTH: u32 = 500;
+
+/// `modules/compiler/src/java/flex2/compiler/common/DefaultsConfigurator.java:170`
+/// — second `default-size` argument: default stage height in pixels.
+pub const DEFAULT_STAGE_HEIGHT: u32 = 375;
+
+/// `modules/compiler/src/java/flex2/compiler/common/DefaultsConfigurator.java:165`
+/// — `set(cfgbuf, "default-frame-rate", "24")`.
+pub const DEFAULT_FRAME_RATE: f32 = 24.0;
+
 impl Default for LinkConfig {
     fn default() -> Self {
         Self {
-            // The spike fixture targets the widely loadable older SWF
-            // version, matching the old `fixture_swf_bytes` default.
-            swf_version: 10,
-            width: 550,
-            height: 400,
-            frame_rate: 24.0,
+            // `frameworks/flex-config.xml:28` — `<swf-version>38</swf-version>`
+            // is the shipped default `-swf-version`; `DefaultsConfigurator.java:125`
+            // is only the fallback for configs that omit the tag.
+            swf_version: crate::movie::DEFAULT_SWF_VERSION,
+            width: DEFAULT_STAGE_WIDTH,
+            height: DEFAULT_STAGE_HEIGHT,
+            frame_rate: DEFAULT_FRAME_RATE,
             background: (0xFF, 0xFF, 0xFF),
             root_class: "Main".to_string(),
             debug: false,

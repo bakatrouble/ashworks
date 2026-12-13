@@ -20,7 +20,8 @@ fn stub_link_produces_loadable_swf() {
         &flex_swf::roundtrip::RoundTripOptions::default(),
     )
     .expect("linked SWF must re-parse");
-    assert_eq!(mem.version, 10);
+    // `frameworks/flex-config.xml:28` is the SDK's default `-swf-version`.
+    assert_eq!(mem.version, flex_linker::DEFAULT_SWF_VERSION);
     let names = mem.tag_names.join(",");
     for want in [
         "FileAttributes",
@@ -32,6 +33,16 @@ fn stub_link_produces_loadable_swf() {
     ] {
         assert!(names.contains(want), "missing {want} in {names}");
     }
+}
+
+#[test]
+fn default_config_uses_sdk_defaults() {
+    // `frameworks/flex-config.xml:28`, `DefaultsConfigurator.java:165,169-171`.
+    let config = LinkConfig::default();
+    assert_eq!(config.swf_version, flex_linker::DEFAULT_SWF_VERSION);
+    assert_eq!(config.width, flex_linker::link::DEFAULT_STAGE_WIDTH);
+    assert_eq!(config.height, flex_linker::link::DEFAULT_STAGE_HEIGHT);
+    assert_eq!(config.frame_rate, flex_linker::link::DEFAULT_FRAME_RATE);
 }
 
 #[test]
