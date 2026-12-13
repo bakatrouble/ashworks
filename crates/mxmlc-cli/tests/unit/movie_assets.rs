@@ -257,7 +257,7 @@ fn wanted_binaries_follow_the_linked_closure() {
 }
 
 #[test]
-fn systemmanager_loader_stands_in_for_generated_mask_reachability() {
+fn mask_binary_follows_linked_closure_not_loader_class() {
     let dir = asset_flexlib(&[
         (
             1,
@@ -270,12 +270,6 @@ fn systemmanager_loader_stands_in_for_generated_mask_reachability() {
             b"mask",
         ),
     ]);
-    // ant-test-app shape: mask not in the closure (generated `_Styles`
-    // reachability, sibling work) but the SystemManager loader is —
-    // the mask is staged. The FlexModuleFactory loader (css targets)
-    // stages no mask.
-    let linked = linked_set(&["mx.graphics.shaderClasses:LuminosityShader_ShaderClass"]);
-    let defs: Vec<&str> = linked.iter().map(String::as_str).collect();
     let sysmanager =
         flex_linker::FlexBootstrap::preloaded("Test", "_Test_mx_managers_SystemManager");
     let factory = flex_linker::FlexBootstrap::preloaded(
@@ -288,8 +282,40 @@ fn systemmanager_loader_stands_in_for_generated_mask_reachability() {
         flex_linker::minimal_abc_bytes(),
         true,
     )];
+
+    // General rule: the mask binary is staged iff its class is in the
+    // linked closure, regardless of loader class. Java exports the assets
+    // of linked units only (SimpleMovie.java:258-284), and the mask is
+    // reached through MaskUtil/GroupBase (MaskUtil.as:161-162,
+    // GroupBase.as:1282) — never through the bootstrap loader.
+    let with_mask = linked_set(&[
+        "mx.graphics.shaderClasses:LuminosityShader_ShaderClass",
+        "mx.graphics.shaderClasses:LuminosityMaskShader_ShaderClass",
+    ]);
+    let defs: Vec<&str> = with_mask.iter().map(String::as_str).collect();
     let framework = vec![framework_with(&dir, "assets.swc", &defs)];
-    let with_loader = link_movie(link_inputs_with(
+    for bootstrap in [&sysmanager, &factory] {
+        let bytes = link_movie(link_inputs_with(
+            &units,
+            bootstrap,
+            &framework,
+            &reachable_of(&units),
+        ))
+        .expect("link");
+        assert!(
+            export_assets(&bytes).contains(&MASK_SHADER_CLASS.to_string()),
+            "linked mask staged for {:?}: {:?}",
+            bootstrap.loader_class,
+            export_assets(&bytes)
+        );
+    }
+
+    // Mask not linked: a SystemManager loader plus a sibling theme shader
+    // must NOT conjure it (the removed corpus-keyed heuristic).
+    let without_mask = linked_set(&["mx.graphics.shaderClasses:LuminosityShader_ShaderClass"]);
+    let defs: Vec<&str> = without_mask.iter().map(String::as_str).collect();
+    let framework = vec![framework_with(&dir, "assets.swc", &defs)];
+    let bytes = link_movie(link_inputs_with(
         &units,
         &sysmanager,
         &framework,
@@ -297,19 +323,12 @@ fn systemmanager_loader_stands_in_for_generated_mask_reachability() {
     ))
     .expect("link");
     assert!(
-        export_assets(&with_loader).contains(&MASK_SHADER_CLASS.to_string()),
-        "systemmanager loader stages the mask: {:?}",
-        export_assets(&with_loader)
+        !export_assets(&bytes).contains(&MASK_SHADER_CLASS.to_string()),
+        "unlinked mask not staged: {:?}",
+        export_assets(&bytes)
     );
-    let with_factory = link_movie(link_inputs_with(
-        &units,
-        &factory,
-        &framework,
-        &reachable_of(&units),
-    ))
-    .expect("link");
-    assert!(!export_assets(&with_factory).contains(&MASK_SHADER_CLASS.to_string()));
-    // No shaders at all → no mask even with the loader (never invent).
+
+    // Empty closure → no mask even with the loader (never invent).
     let empty: &[flex_linker::FrameworkScript] = &[];
     let bare = link_movie(link_inputs_with(
         &units,

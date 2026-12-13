@@ -16,8 +16,16 @@ const FRAMEWORK_SHADER_CLASSES: [&str; 8] = [
     "mx.graphics.shaderClasses.ColorBurnShader_ShaderClass",
 ];
 
-/// Luminosity-mask shader asset: staged exactly when its class is linked,
-/// plus the SystemManager-loader approximation below.
+/// Luminosity-mask shader asset: staged iff its class is in the linked
+/// closure. The reference linker emits a `DefineBinaryData` for a shader
+/// class only when that script is reachable from the frame roots
+/// (`FlexMovie.java:218-248` traverses `frameClasses`,
+/// `SimpleMovie.java:258-284` exports each linked unit's assets). It
+/// becomes reachable through `spark.utils.MaskUtil` and
+/// `spark.components.supportClasses.GroupBase`, which instantiate
+/// `LuminosityMaskShader` (`MaskUtil.as:30,161-162`,
+/// `GroupBase.as:41,1282`); its catalog script then pulls in the
+/// `_ShaderClass` binary. No loader-class or theme-shader test is needed.
 const MASK_SHADER_CLASS: &str = "mx.graphics.shaderClasses.LuminosityMaskShader_ShaderClass";
 
 /// Spark effect shader assets (reference export order: wipes, then crossfade).
@@ -97,22 +105,21 @@ fn framework_assets_swf(framework: &[flex_linker::FrameworkScript]) -> Option<Ve
     std::fs::read(path).ok()
 }
 
-/// Wanted `DefineBinaryData` classes in reference define order
-/// (closure-pure, plus the documented SystemManager-loader stand-in for
-/// the generated-unit reachability in `wanted_binary_classes`).
+/// Wanted `DefineBinaryData` classes in reference define order.
 ///
-/// - Framework shaders + spark effect shaders: staged exactly when the
-///   class is in the linked closure (the `SwcLibrary` asset flow — the
-///   reference only exports assets of linked scripts).
-/// - Luminosity mask: staged when linked, or — when the bootstrap is a
-///   SystemManager two-frame app with shaders linked — as a stand-in for
-///   the generated `SystemManager`/`_Styles` reachability (PreLink
-///   codegen, sibling work): both SystemManager corpus apps carry it,
-///   no `FlexModuleFactory` case does.
-pub(crate) fn wanted_binary_classes(
-    linked: &HashSet<String>,
-    bootstrap: &flex_linker::FlexBootstrap,
-) -> Vec<String> {
+/// Every shader binary is staged by one rule: its class is in the linked
+/// closure. The reference linker walks the frame roots
+/// (`FlexMovie.java:218-248`) and exports the assets of each visited unit
+/// (`SimpleMovie.java:258-284` — `frame.addSymbolClass` /
+/// `frame.addExport`), so a `DefineBinaryData` exists only for a script
+/// that is actually linked. The port's `linked` set is that closure, and
+/// it already reaches `LuminosityMaskShader_ShaderClass` whenever a Spark
+/// masking class is linked: `spark.utils.MaskUtil` and
+/// `spark.components.supportClasses.GroupBase` instantiate
+/// `LuminosityMaskShader` (`MaskUtil.as:30,161-162`,
+/// `GroupBase.as:41,1282`). No loader-class or sibling-theme-shader
+/// shortcut is needed — the closure is the whole rule.
+pub(crate) fn wanted_binary_classes(linked: &HashSet<String>) -> Vec<String> {
     let has = |class: &str| linked.contains(class);
     let mut wanted = Vec::new();
     for class in FRAMEWORK_SHADER_CLASSES {
@@ -130,19 +137,6 @@ pub(crate) fn wanted_binary_classes(
     }
     if has(MASK_SHADER_CLASS) {
         wanted.push(MASK_SHADER_CLASS.to_string());
-    } else {
-        // Stand-in for the generated `SystemManager`/`_Styles`
-        // reachability (PreLink codegen, sibling work): both
-        // SystemManager corpus apps carry the mask, no
-        // `FlexModuleFactory` case does.
-        let loader_is_systemmanager = bootstrap
-            .loader_class
-            .as_deref()
-            .is_some_and(|loader| loader.contains("SystemManager"));
-        let any_shader = FRAMEWORK_SHADER_CLASSES.iter().any(|c| has(c));
-        if loader_is_systemmanager && any_shader {
-            wanted.push(MASK_SHADER_CLASS.to_string());
-        }
     }
     wanted
 }
@@ -339,7 +333,7 @@ pub(crate) fn stage_movie_assets(
             assets.extend(wanted_assets);
         }
     }
-    for class in wanted_binary_classes(&linked, bootstrap) {
+    for class in wanted_binary_classes(&linked) {
         if let Some(payload) = payloads.get(&class) {
             assets.push(flex_linker::EmbedAsset::new(
                 &class,
