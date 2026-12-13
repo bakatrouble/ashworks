@@ -39,13 +39,20 @@ impl super::Emitter<'_> {
             A::SelectorKind::Name(n) => {
                 if matches!(base.kind, A::ExprKind::This) {
                     // `this.x`: member multinames (own, else inherited, else
-                    // public fallback) read straight off `this`.
-                    let mn = match self.own_member(n) {
-                        Some(m) => self.own_mn(&m),
-                        None => match self.chain_member(n) {
-                            Some((dotted, m)) => self.inherited_mn(&dotted, &m),
-                            None => self.prop_mn(n, false),
-                        },
+                    // public fallback) read straight off `this`. Inside a
+                    // nested closure the reference types `this` untyped:
+                    // every load takes the scope-set form instead.
+                    let mn = if self.fn_depth > 0 {
+                        self.scope_set_mn(n, false)
+                            .unwrap_or_else(|| self.prop_mn(n, false))
+                    } else {
+                        match self.own_member(n) {
+                            Some(m) => self.own_mn(&m),
+                            None => match self.chain_member(n) {
+                                Some((dotted, m)) => self.inherited_mn(&dotted, &m),
+                                None => self.prop_mn(n, false),
+                            },
+                        }
                     };
                     fr.getlocal(0);
                     fr.op1(OP_GETPROPERTY, mn, 0);

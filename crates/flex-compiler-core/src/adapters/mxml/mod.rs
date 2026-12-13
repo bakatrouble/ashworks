@@ -27,12 +27,13 @@ pub struct MxmlAdapter {
     abc: crate::resolve::AbcCache,
 }
 
+mod deps_refresh;
 mod parse;
 
 use super::asc_lower::finish_generate_with;
 use super::embed;
 use super::mxml_model;
-use super::{asc_dependency_qnames, dotted, fail};
+use super::{dotted, fail};
 use crate::{CompilationUnit, CompileError, CompilerSlot, Source, Stage, SubCompiler};
 use parse::parse_all_mxml;
 
@@ -330,22 +331,19 @@ impl SubCompiler for MxmlAdapter {
             unit.add_extra_class(crate::generated::styles_class(&root_class));
             unit.add_dependency(crate::generated::flex_init_class(&root_class));
         }
-        // Per-use refresh over the generated AS3 (component refs plus the
-        // embedded script bodies): drops stale wildcard specs, keeps the
-        // existing explicit hints, adds exactly the referenced QNames.
-        unit.retain_dependencies(|dep| !crate::resolve::is_wildcard_spec(dep));
-        // Catalog-backed (like the ASC analyze harvest): bare names in
-        // the generated document resolve against the SWC/sibling symbol
-        // table instead of junk-resolving through the first implicit
-        // wildcard import (`flash.accessibility.*`).
-        let catalog = crate::resolve::SymbolCatalog::new(symbols);
-        for dep in asc_dependency_qnames(&program, &source.name, Some(&catalog)) {
-            if dep.kind != asc_frontend::semantics::DepKind::Expression
-                || !self.abc.is_package_function(symbols, &dep.qname)
-            {
-                unit.add_dependency_kinded(dep.qname, dep.kind.code());
-            }
-        }
+        // Per-use refresh over the generated AS3 (see deps_refresh).
+        deps_refresh::refresh_mxml_dependencies(
+            unit,
+            &program,
+            &source.name,
+            symbols,
+            &|qname| self.abc.is_package_function(symbols, qname),
+            &resolved,
+            &generated.code,
+            &package,
+            &class,
+            &root_class,
+        );
         finish_generate_with(
             source,
             unit,

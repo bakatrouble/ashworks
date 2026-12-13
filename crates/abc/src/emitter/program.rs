@@ -41,6 +41,7 @@ impl<'a> super::Emitter<'a> {
             metadata_map: HashMap::new(),
             strip_embed: false,
             bodies: Vec::new(),
+            body_order: Vec::new(),
             classes: Vec::new(),
             scripts: Vec::new(),
             chain_src: None,
@@ -81,9 +82,7 @@ impl<'a> super::Emitter<'a> {
         self.pool.qname_public(name)
     }
 
-    /// Whether `e` is a compile-time constant (same shapes [`const_value`]
-    /// accepts) without touching the pool. Gates trait-default-only vs
-    /// body-init emission before codegen starts interning entries.
+    /// Compile-time constant (same shapes [`const_value`] accepts), pool-free.
     pub(super) fn is_const_literal(e: &A::Expr) -> bool {
         match &e.kind {
             A::ExprKind::Str(_) | A::ExprKind::Bool(_) | A::ExprKind::Null => true,
@@ -102,8 +101,7 @@ impl<'a> super::Emitter<'a> {
         }
     }
 
-    /// Fold a constant number expression to `f64` (literals incl. hex,
-    /// nested `+ - * / %`): mirrors reference `use_Number` double defaults.
+    /// Fold a constant number to `f64` (reference `use_Number` double defaults).
     fn const_f64(e: &A::Expr) -> Option<f64> {
         match &e.kind {
             A::ExprKind::Number(raw) => {
@@ -139,12 +137,9 @@ impl<'a> super::Emitter<'a> {
         }
     }
 
-    /// Constant-pool default for slot initializers and optional params:
-    /// `(pool_index, constant_kind)`; `None` when not a simple literal.
-    /// Kinds mirror `ByteCodeFactory.ConstantValue`. Arithmetic defaults
-    /// (`1 + 2`) fold to `Double` (`ConstantEvaluator` evaluates
-    /// `+ - * / %` under `use_Number` as `double`, es4 off): the
-    /// reference stores `3.0`, not `Int 3`.
+    /// Constant-pool default `(pool_index, kind)`; kinds mirror
+    /// `ByteCodeFactory.ConstantValue`. Arithmetic folds to `Double`
+    /// (`ConstantEvaluator`, `use_Number`): reference stores `3.0`, not `Int 3`.
     pub(super) fn const_value(&mut self, e: &A::Expr) -> Option<(u32, u8)> {
         match &e.kind {
             A::ExprKind::Str(s) => Some((self.pool.string(s), 0x01)),
@@ -175,10 +170,8 @@ impl<'a> super::Emitter<'a> {
         }
     }
 
-    /// Reserve a method-table slot; the record is filled by
-    /// [`Emitter::record_method`] after the body is built (pool order:
-    /// body multinames precede signature/debug strings, mirroring
-    /// `StartMethod` … `FinishMethod`).
+    /// Reserve a slot; [`Emitter::record_method`] fills it after the body
+    /// (body multinames precede signature strings; `StartMethod`…`FinishMethod`).
     pub(super) fn reserve_method(&mut self) -> u32 {
         let idx = self.methods.len() as u32;
         self.methods.push(MethodRec {
@@ -284,6 +277,7 @@ impl<'a> super::Emitter<'a> {
     }
 
     pub(super) fn set_body(&mut self, method_idx: u32, body: BodyRec) {
+        self.body_order.push(method_idx);
         self.bodies[method_idx as usize] = Some(body);
     }
 
@@ -366,7 +360,11 @@ impl<'a> super::Emitter<'a> {
             encode_traits(&mut w, &s.traits);
         }
 
-        let bodies: Vec<&BodyRec> = self.bodies.iter().flatten().collect();
+        let bodies: Vec<&BodyRec> = self
+            .body_order
+            .iter()
+            .filter_map(|&i| self.bodies[i as usize].as_ref())
+            .collect();
         w.write_u30(bodies.len() as u32);
         for b in bodies {
             w.write_u30(b.method_idx);

@@ -110,13 +110,18 @@ impl PoolBuilder {
     }
 
     pub(super) fn ns_set(&mut self, set: &[u32]) -> u32 {
+        // ASC `makeNamespaceSet` collects into a `TreeSet`: stored
+        // order is ascending namespace index, deduped.
+        let mut sorted: Vec<u32> = set.to_vec();
+        sorted.sort_unstable();
+        sorted.dedup();
         for (i, s) in self.ns_sets.iter().enumerate().skip(1) {
-            if s.as_slice() == set {
+            if s.as_slice() == sorted.as_slice() {
                 return i as u32;
             }
         }
         let i = self.ns_sets.len() as u32;
-        self.ns_sets.push(set.to_vec());
+        self.ns_sets.push(sorted);
         i
     }
 

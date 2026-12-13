@@ -1,7 +1,7 @@
 //! Class emission: member splitting, cinit/iinit builds and the class-record phase.
 
 use super::decls::class_member_decls;
-use super::namespaces::qualify_pkg;
+use super::namespaces::{qual_colon, qualify_pkg};
 use super::{CLASS_FINAL, CLASS_PROTECTED, CLASS_SEALED, ClassRec, CurClass, MemberDecl, Result};
 use crate::constant_pool::C_PRIVATE_NS;
 use asc_frontend::ast as A;
@@ -20,6 +20,10 @@ pub(super) struct SplitMembers {
     /// role vectors above): the reference emits class traits in
     /// declaration order, interleaving slots and methods.
     pub(super) order: Vec<OrderedTrait>,
+    /// Number of `members` entries declared before the constructor:
+    /// the reference builds the iinit body at the ctor's declaration
+    /// position, after those members but before the ones after it.
+    pub(super) ctor_after: usize,
 }
 
 /// One trait-bearing declaration in source order.
@@ -98,6 +102,7 @@ impl super::Emitter<'_> {
     fn split_class_members(c: &A::ClassDef) -> SplitMembers {
         // Split members: the constructor feeds iinit; statics feed cinit.
         let mut ctor: Option<A::FunctionDef> = None;
+        let mut ctor_after = 0usize;
         let mut order: Vec<OrderedTrait> = Vec::new();
         let mut static_vars: Vec<(A::Attrs, bool, A::VarBinding, Vec<A::MetaData>)> = Vec::new();
         let mut inst_vars: Vec<(A::Attrs, bool, A::VarBinding, Vec<A::MetaData>)> = Vec::new(); // (attrs, is_const, binding, metadata)
@@ -137,6 +142,7 @@ impl super::Emitter<'_> {
                         && f.name.as_deref() == Some(c.name.as_str())
                     {
                         ctor = Some(f.clone());
+                        ctor_after = members.len();
                     } else {
                         order.push(OrderedTrait::Member(members.len()));
                         members.push(ClassMember::Method(f.clone(), is_static));
@@ -182,6 +188,7 @@ impl super::Emitter<'_> {
             cinit_stmts,
             members,
             order,
+            ctor_after,
         }
     }
 
@@ -189,10 +196,10 @@ impl super::Emitter<'_> {
     /// scope depth, debug region and member context.
     fn open_class(&mut self, pkg_uri: &str, c: &A::ClassDef, split: &SplitMembers) -> ClassCtx {
         // Setup: the private namespace (always present in the reference,
-        // named after the dotted class) comes first in the pool.
-        let dotted = qualify_pkg(pkg_uri, &c.name);
+        // named after the colon-qualified class, sharing the protected
+        // namespace's string) comes first in the pool.
         let private_ns = {
-            let s = self.pool.string(&dotted);
+            let s = self.pool.string(&qual_colon(pkg_uri, &c.name));
             self.pool.namespace(C_PRIVATE_NS, s)
         };
         // Static var/const names are interned before any body runs (the
@@ -213,7 +220,7 @@ impl super::Emitter<'_> {
             full_chain[..full_chain.len() - 1].to_vec()
         };
         // Debug region for member methods (`{Class}/{member}`).
-        self.regions.push(dotted.clone());
+        self.regions.push(qualify_pkg(pkg_uri, &c.name));
         // Member context for this/bare resolution (save/restore for nested
         // classes).
         let saved_members = std::mem::take(&mut self.cur_members);
