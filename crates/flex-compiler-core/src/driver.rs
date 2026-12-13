@@ -259,39 +259,7 @@ impl<'a> Driver<'a> {
         if idx == 0 {
             return;
         }
-        let defined: Vec<(String, String)> = if units[idx].defined_classes.is_empty() {
-            units[idx]
-                .definitions
-                .iter()
-                .filter(|def| !def.contains(':'))
-                .map(|def| match def.rfind('.') {
-                    Some(dot) => (def[..dot].to_string(), def[dot + 1..].to_string()),
-                    None => (String::new(), def.clone()),
-                })
-                .collect()
-        } else {
-            units[idx].defined_classes.clone()
-        };
-        let mut holders = Vec::new();
-        for (pkg, short) in &defined {
-            // Referenced by name, or recorded as a generated `[Embed]`
-            // asset class (never an identifier in the referencing
-            // program; other dependency kinds do not placeholder).
-            let seen = units.iter().enumerate().any(|(j, other)| {
-                j != idx
-                    && (other.referenced_names.contains(short)
-                        || other.embeds.iter().any(|e| {
-                            e.class_name.rsplit(['.', ':']).next() == Some(short.as_str())
-                        }))
-            });
-            if seen {
-                holders.push(if pkg.is_empty() {
-                    short.clone()
-                } else {
-                    format!("{pkg}.{short}")
-                });
-            }
-        }
+        let holders = crate::placeholders::placeholder_holders(units, idx);
         units[idx].placeholders = holders;
     }
 
