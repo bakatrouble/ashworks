@@ -1,14 +1,14 @@
 //! Generated-unit batches per main-unit role (`flex2.tools.PreLink` batch).
 
 use super::DependencyPreLink;
+use super::fonts_harvest::collected_fonts;
 use super::harvest::{
-    as_factory, as_window, collected_bundles, collected_fonts, css_batch, extend_mixins,
-    harvest_roots, harvested_metadata, loader_mixins, parse_watcher_chains, push_styles_unit,
-    push_watcher_unit, split_dotted,
+    as_factory, as_window, collected_bundles, css_batch, extend_mixins, harvest_roots,
+    harvested_metadata, loader_mixins, parse_watcher_chains, push_styles_unit, push_watcher_unit,
+    split_dotted,
 };
-use crate::generated::{
-    self, FlexInitData, LoaderData, LoaderKind, PreLinkConfig, ResourceModuleData,
-};
+use super::rsl_harvest::{harvest_loader_config, mxml_loader_data};
+use crate::generated::{self, FlexInitData, LoaderKind, PreLinkConfig, ResourceModuleData};
 use crate::{CompilationUnit, Source};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -254,6 +254,7 @@ impl DependencyPreLink {
                 owned_config.fonts.push(font);
             }
         }
+        harvest_loader_config(&mut owned_config, units, self.swc.as_ref());
         // Seed harvest roots with the compiled-`_Styles` references (`styles_dep_roots`).
         let styles_body = match role {
             MainRole::MxmlApp { class, .. } | MainRole::MxmlModule { class, .. } => {
@@ -353,21 +354,17 @@ fn mxml_batch(
     ));
     if config.generate_frame_loader {
         let loader = generated::loader_class(class, base);
+        let mixins = extend_mixins(loader_mixins(Some(&flex_init), &styles), extra_mixins);
         batch.push((
             generated::loader_source(&loader),
-            generated::emit_loader(&LoaderData {
-                class_name: loader,
+            generated::emit_loader(&mxml_loader_data(
+                config,
+                class,
                 kind,
-                main_class: class.to_string(),
-                mixins: extend_mixins(loader_mixins(Some(&flex_init), &styles), extra_mixins),
-                locales: config.locales.clone(),
-                resource_bundles: bundle_names.to_vec(),
-                fonts: config.fonts.clone(),
-                frames: config.frames.clone(),
-                preloader: Some("mx.preloaders.SparkDownloadProgressBar".to_string()),
-                preloader_import: Some("mx.preloaders.SparkDownloadProgressBar".to_string()),
-                compatibility_version: config.compatibility_version.clone(),
-            }),
+                &loader,
+                mixins,
+                bundle_names,
+            )),
             true,
         ));
     }

@@ -4,11 +4,11 @@
 //! watcher / bundle-info / resource-module emitters: every output parses.
 
 use flex_compiler_core::generated::{
-    EmbedAsset, FlexInitData, FrameInfo, LoaderData, LoaderKind, ResourceModuleData, StylesData,
-    WatcherData, emit_flex_init, emit_loader, emit_resource_bundle_info, emit_resource_module,
-    emit_styles, emit_watcher_setup_util, factory_class, flex_init_class, flex_init_source,
-    is_loader_root, keep_name, loader_class, mxml_root_local, sanitize, scrape_mixins,
-    scrape_resource_bundles, styles_class, watcher_setup_class,
+    EmbedAsset, FlexInitData, FrameInfo, LoaderData, LoaderKind, LoaderRsl, ResourceModuleData,
+    StylesData, WatcherData, emit_flex_init, emit_loader, emit_resource_bundle_info,
+    emit_resource_module, emit_styles, emit_watcher_setup_util, factory_class, flex_init_class,
+    flex_init_source, is_loader_root, keep_name, loader_class, mxml_root_local, sanitize,
+    scrape_mixins, scrape_resource_bundles, styles_class, watcher_setup_class,
 };
 
 fn parses(code: &str) -> bool {
@@ -166,6 +166,9 @@ fn loader_emitter_parses() {
         preloader: Some("mx.preloaders.SparkDownloadProgressBar".into()),
         preloader_import: Some("mx.preloaders.SparkDownloadProgressBar".into()),
         compatibility_version: Some("4.16.0".into()),
+        cd_rsls: Vec::new(),
+        placeholder_rsls: Vec::new(),
+        rsls: Vec::new(),
     });
     assert!(parses(&loader), "{loader}");
     assert!(loader.contains("frames: {\"Frame1\":\"A\"}"));
@@ -189,6 +192,9 @@ fn loader_emitter_with_fonts() {
         preloader: Some("mx.preloaders.SparkDownloadProgressBar".into()),
         preloader_import: Some("mx.preloaders.SparkDownloadProgressBar".into()),
         compatibility_version: Some("4.16.0".into()),
+        cd_rsls: Vec::new(),
+        placeholder_rsls: Vec::new(),
+        rsls: Vec::new(),
     });
     assert!(parses(&loader), "{loader}");
     assert!(loader.contains("import mx.core.EmbeddedFontRegistry;"));
@@ -214,11 +220,23 @@ fn factory_emitter_parses_without_preloader() {
         preloader: None,
         preloader_import: Some("mx.preloaders.SparkDownloadProgressBar".into()),
         compatibility_version: Some("4.16.0".into()),
+        cd_rsls: Vec::new(),
+        placeholder_rsls: vec![vec![LoaderRsl {
+            url: "http://example0.com/r/libRsl.swf".into(),
+            policy_file_url: String::new(),
+            digest: "0e76752588043c852f324466c6f103d9198f1db10a67be5d9310632592c42f07".into(),
+            signed: false,
+        }]],
+        rsls: vec!["http://cdn61.example.com/a.swf".into()],
     });
     assert!(parses(&factory), "{factory}");
     assert!(!factory.contains("preloader:"));
     assert!(factory.contains("import mx.preloaders.SparkDownloadProgressBar;"));
-    assert!(factory.contains("mixins: [ \"_BasicTests_Styles\" ]\n"));
+    assert!(factory.contains("mixins: [ \"_BasicTests_Styles\" ],\n"));
+    assert!(factory.contains("import mx.core.CrossDomainRSLItem; CrossDomainRSLItem;"));
+    assert!(factory.contains("cdRsls: [\n]\n,\n"));
+    assert!(factory.contains("placeholderRsls: [\n[new RSLData("));
+    assert!(factory.contains("rsls: [{url: \"http://cdn61.example.com/a.swf\", size: -1}]\n"));
 }
 
 #[test]
@@ -337,6 +355,9 @@ fn system_manager_loader_analyzes_clean() {
         preloader: Some("mx.preloaders.SparkDownloadProgressBar".into()),
         preloader_import: Some("mx.preloaders.SparkDownloadProgressBar".into()),
         compatibility_version: None,
+        cd_rsls: Vec::new(),
+        placeholder_rsls: Vec::new(),
+        rsls: Vec::new(),
     });
     assert!(parses(&loader), "{loader}");
     let asc = AscAdapter::new();
