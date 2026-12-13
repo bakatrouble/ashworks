@@ -139,6 +139,8 @@ pub(crate) fn component_class(tag: &Tag) -> Option<String> {
                 "CurrencyFormatter" | "NumberFormatter" | "DateFormatter" | "PhoneFormatter" => {
                     format!("spark.formatters.{local}")
                 }
+                // `spark-manifest.xml` lookup entry (item renderer base).
+                "ItemRenderer" => "spark.components.supportClasses.ItemRenderer".to_string(),
                 // grid classes live one package deeper
                 "GridColumn" => "spark.components.gridClasses.GridColumn".to_string(),
                 _ => format!("spark.components.{local}"),

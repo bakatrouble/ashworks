@@ -180,6 +180,11 @@ impl super::Emitter<'_> {
         // allocated (and published for `is`-RHS slot loads) before the
         // class bodies are built.
         let placeholder = self.placeholders.contains(&qualify_pkg(pkg_uri, &c.name));
+        // Generated CSS embed asset classes are forward-referenced, but the
+        // reference publishes them with a plain QName self lookup: the
+        // Multiname-over-package-set form would add a singleton ns-set and
+        // a second multiname (probed: embed asset unit 417B vs 412B).
+        let embed_css_asset = c.name.starts_with("_class_embed_css_");
         let slot = if placeholder {
             0
         } else {
@@ -239,11 +244,15 @@ impl super::Emitter<'_> {
         // links first.
         if placeholder {
             let pns = self.pool.package_ns(pkg_uri);
-            let set = self.pool.ns_set(&[pns]);
-            let name = self.pool.string(&c.name);
-            let _ = self
-                .pool
-                .multiname(Multiname::Multiname { name, ns_set: set });
+            if embed_css_asset {
+                let _ = self.pool.qname(pns, &c.name);
+            } else {
+                let set = self.pool.ns_set(&[pns]);
+                let name = self.pool.string(&c.name);
+                let _ = self
+                    .pool
+                    .multiname(Multiname::Multiname { name, ns_set: set });
+            }
         }
         for link in &links {
             let (pkg, short) = split_dotted(link);
@@ -265,11 +274,14 @@ impl super::Emitter<'_> {
         self.dbg_flush(frame);
         if placeholder {
             let pns = self.pool.package_ns(pkg_uri);
-            let set = self.pool.ns_set(&[pns]);
-            let name = self.pool.string(&c.name);
-            let self_mn = self
-                .pool
-                .multiname(Multiname::Multiname { name, ns_set: set });
+            let self_mn = if embed_css_asset {
+                self.pool.qname(pns, &c.name)
+            } else {
+                let set = self.pool.ns_set(&[pns]);
+                let name = self.pool.string(&c.name);
+                self.pool
+                    .multiname(Multiname::Multiname { name, ns_set: set })
+            };
             frame.op1(OP_FINDPROPSTRICT, self_mn, 1);
         } else {
             frame.op1(OP_GETSCOPEOBJECT, 0, 1);

@@ -51,7 +51,7 @@ impl Codegen<'_> {
             self.emit_module_factory(&mut e, &class_name);
         }
         if visual {
-            emit_initialize(&mut e, self.halo);
+            emit_initialize(&mut e, self.halo && !self.opts.renderer);
         }
         self.emit_scripts(&mut e);
         self.emit_support_defs(&mut e);
@@ -238,7 +238,7 @@ impl Codegen<'_> {
     /// constructor): 4 blanks after the last member (or after `{`
     /// with no members), then 1 blank before the constructor.
     fn emit_descriptor(&self, e: &mut Emitter) {
-        if !self.halo {
+        if !self.halo || self.opts.renderer {
             for _ in 0..4 {
                 e.push_blank();
             }
@@ -265,7 +265,7 @@ impl Codegen<'_> {
         e.push_line("    {");
         e.push_line("        super();");
         e.push_blank();
-        if visual {
+        if visual && !self.opts.renderer {
             // `ClassDef.vm`: the document must be set before `initialize()`
             // because children can access their parent's document in
             // `executeBindings()`.

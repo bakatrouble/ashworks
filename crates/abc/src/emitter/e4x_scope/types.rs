@@ -337,6 +337,25 @@ impl super::super::Emitter<'_> {
         }
     }
 
+    /// A qualified member load whose namespace is not brought into scope
+    /// (`mx_internal::_bindings`, without `use namespace mx_internal`) has
+    /// no static type here; the reference resolves calls on it over the
+    /// class scope set (probed: `concat` becomes a Multiname over the
+    /// binding scope set, not a public QName).
+    pub(in crate::emitter) fn unscoped_qualified_receiver(
+        &self,
+        fr: &Frame,
+        base: &A::Expr,
+    ) -> bool {
+        let qualified = matches!(&base.kind, A::ExprKind::Qualified(_))
+            || matches!(
+                &base.kind,
+                A::ExprKind::Member { selector, .. }
+                    if matches!(selector.kind, A::SelectorKind::Qualified(_))
+            );
+        qualified && self.expr_static_type(fr, base).is_none()
+    }
+
     /// Dynamic (scope-set) multiname for `base.name`, or `None` when the
     /// access resolves statically.
     pub(in crate::emitter) fn dynamic_prop_mn(

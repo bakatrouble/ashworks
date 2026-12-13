@@ -33,7 +33,9 @@ pub(crate) fn declared_return(
     if method_idx == 0 {
         return None;
     }
-    let method = abc.methods.get((method_idx - 1) as usize)?;
+    // `Trait.method` is a 0-based index into `abc.methods` (the reader
+    // indexes the Vec directly in `read.rs`, both for bodies and traits).
+    let method = abc.methods.get(method_idx as usize)?;
     let ret = if method.return_type.0 == 0 {
         "*".to_string()
     } else {
