@@ -7,9 +7,8 @@ use crate::{
     SymbolTable, Workflow,
 };
 
-/// Ready-for-linker payload. Mirrors the `List<CompilationUnit>` handed to
-/// `LinkerAPI.link(units, postLink, config)` after `PreLink` completes.
-/// Real `flex-linker` consumes `bytes` + `definitions`/`dependencies`.
+/// Ready-for-linker payload (`List<CompilationUnit>` handed to
+/// `LinkerAPI.link` after `PreLink`; linker consumes bytes + defs/deps).
 #[derive(Debug)]
 pub struct LinkInput {
     pub units: Vec<CompilationUnit>,
@@ -323,6 +322,7 @@ impl<'a> Driver<'a> {
         if stage == Stage::Generate {
             Self::fill_placeholders(units, unit_idx);
             Self::fill_external_classes(units, unit_idx);
+            crate::unit::mark_first_interface_dep(units, unit_idx);
         }
         let unit = &mut units[unit_idx];
         let step = |unit: &mut CompilationUnit, symbols: &mut SymbolTable| match stage {

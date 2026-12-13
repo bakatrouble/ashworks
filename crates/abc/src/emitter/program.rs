@@ -58,6 +58,7 @@ impl<'a> super::Emitter<'a> {
             script_slots: HashMap::new(),
             debug: false,
             debug_ops: false,
+            interface_first_dep: false,
             omit_trace: true,
             user_namespaces: HashSet::new(),
             namespace_values: HashMap::new(),

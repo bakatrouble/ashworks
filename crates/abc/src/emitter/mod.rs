@@ -274,12 +274,12 @@ pub struct Emitter<'a> {
     /// clear (same convention as `merge::MergeOptions::debug`).
     debug: bool,
     /// Emit `DebugFile`/`DebugLine`/`DebugLocal` ops (the reference
-    /// `-compiler.debug` gate; plain `-optimize=false` keeps names
-    /// without emitting ops).
+    /// `-compiler.debug` gate; plain `-optimize=false` keeps names).
     debug_ops: bool,
+    // Driver-marked first interface dependency (see `set_interface_first_dep`).
+    interface_first_dep: bool,
     /// Drop bare `trace(...)` statement calls (mirrors the reference
-    /// parser's `omit-trace-statements` handling, flex-config default
-    /// `true`).
+    /// parser's `omit-trace-statements` handling).
     omit_trace: bool,
     /// Package-level `namespace X;` names from every indexed unit (a member
     /// with attribute `X` is qualified by that namespace constant).

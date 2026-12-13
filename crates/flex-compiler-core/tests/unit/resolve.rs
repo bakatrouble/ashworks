@@ -136,6 +136,7 @@ fn blank_main_unit(dependencies: Vec<String>) -> CompilationUnit {
         defined_classes: Vec::new(),
         referenced_names: std::collections::HashSet::new(),
         placeholders: Vec::new(),
+        interface_first_dep: false,
         class_census: Vec::new(),
         external_classes: abc::emitter::ExternalClasses::default(),
         dependencies,

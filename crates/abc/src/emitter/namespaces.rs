@@ -208,6 +208,22 @@ impl<'a> super::Emitter<'a> {
         self.debug = on;
     }
 
+    /// Mark this emission as the first interface-defining unit that
+    /// gained an inheritance/signature dependency edge from an
+    /// earlier-generated unit (driver marking, plumbed through
+    /// `EmitOptions`). The script-init interface dance reads it via
+    /// [`Self::interface_first_dep`].
+    pub fn set_interface_first_dep(&mut self, on: bool) {
+        self.interface_first_dep = on;
+    }
+
+    /// Whether this unit carries the first-dependency interface mark
+    /// (see [`Self::set_interface_first_dep`]).
+    #[must_use]
+    pub fn interface_first_dep(&self) -> bool {
+        self.interface_first_dep
+    }
+
     /// Attach an external base-chain source (see [`ClassChainSource`]).
     /// `None` (default) keeps the same-file fallback.
     pub fn set_chain_source(&mut self, chains: Option<&'a dyn super::ClassChainSource>) {

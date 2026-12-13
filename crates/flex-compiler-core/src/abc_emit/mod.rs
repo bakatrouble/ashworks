@@ -25,6 +25,10 @@ use asc_frontend::ast::Program;
 /// `MetaDataEvaluator` go-to-definition entries;
 /// `keep-as3-metadata` naming `Embed` for the `keepEmbed` gate).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "independent BytecodeEmitter knobs mirroring As3Configuration flags; interface_first_dep is consumed by the emitter setter pending the bigsink script-init slice"
+)]
 pub struct EmitOptions {
     /// `-compiler.debug`: keep method/parameter debug names and
     /// synthesize `__go_to_definition_help` metadata entries.
@@ -40,6 +44,11 @@ pub struct EmitOptions {
     pub debug_line_map: Option<Vec<Option<u32>>>,
     /// 1-based line past the last source line (implicit-`iinit` position).
     pub source_eof_line: Option<u32>,
+    /// This unit is the driver-marked first interface dependency
+    /// (`CompilationUnit::interface_first_dep`); plumbed to the
+    /// emitter's `set_interface_first_dep` for the script-init
+    /// interface dance.
+    pub interface_first_dep: bool,
 }
 
 /// Emit one ABC image for an already-parsed program, with the
@@ -78,6 +87,7 @@ pub fn emit_program_abc_with_opts(
     let mut emitter = abc::Emitter::new();
     emitter.set_strip_embed_metadata(!opts.keep_embed_metadata);
     emitter.set_debug(opts.debug);
+    emitter.set_interface_first_dep(opts.interface_first_dep);
     emitter.set_ns_var_kind_namespace(opts.mxml_document);
     emitter.set_debug_ops(opts.debug);
     emitter.set_omit_trace(!opts.debug);
@@ -119,6 +129,7 @@ pub fn emit_program_abc_with_placeholders_opts<S: std::hash::BuildHasher>(
     let mut emitter = abc::Emitter::new();
     emitter.set_strip_embed_metadata(!opts.keep_embed_metadata);
     emitter.set_debug(opts.debug);
+    emitter.set_interface_first_dep(opts.interface_first_dep);
     emitter.set_ns_var_kind_namespace(opts.mxml_document);
     emitter.set_debug_ops(opts.debug);
     emitter.set_omit_trace(!opts.debug);

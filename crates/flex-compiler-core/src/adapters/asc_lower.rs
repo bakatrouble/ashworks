@@ -381,6 +381,7 @@ pub(super) fn finish_generate_with(
         .map_err(|message| fail(source, Stage::Generate, message))?;
     strip_embed_classes(&mut patched, program, unit);
     super::gen_imports::strip_system_manager_function_imports(source, &mut patched);
+    opts.interface_first_dep = unit.interface_first_dep;
     let bytes = crate::abc_emit::emit_program_abc_with_placeholders_opts(
         &patched,
         placeholders,
