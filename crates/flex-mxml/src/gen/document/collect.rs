@@ -97,7 +97,7 @@ impl Codegen<'_> {
 /// `initialize()` override, `_StylesInit`) do not apply — the `.vm`
 /// `non-UIComponent` placeholder path instead (plain constructor only).
 pub(crate) fn is_visual_root(class: &str) -> bool {
-    if class == "mx.rpc.http.HTTPService" {
+    if class == "mx.rpc.http.mxml.HTTPService" {
         return false;
     }
     if class.starts_with("spark.collections.")

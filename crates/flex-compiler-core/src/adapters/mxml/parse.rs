@@ -89,3 +89,18 @@ pub(super) fn parse_all_mxml(
         }
     }
 }
+
+/// Unprefixed root attribute value (`preloader="…"`), if present.
+pub(super) fn mxml_root_attr(doc: &flex_mxml::dom::Document, local: &str) -> Option<String> {
+    use flex_mxml::dom::Node;
+    let (Node::Application { attributes, .. }
+    | Node::Component { attributes, .. }
+    | Node::Anonymous { attributes, .. }) = &doc.root
+    else {
+        return None;
+    };
+    attributes
+        .iter()
+        .find(|attr| attr.name == local)
+        .map(|attr| attr.value.clone())
+}

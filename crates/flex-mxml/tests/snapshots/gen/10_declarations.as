@@ -40,7 +40,7 @@ import mx.core.IFlexModuleFactory;
 import mx.core.IPropertyChangeNotifier;
 import mx.core.mx_internal;
 import mx.filters.*;
-import mx.rpc.http.HTTPService;
+import mx.rpc.http.mxml.HTTPService;
 import mx.styles.*;
 import spark.components.Application;
 import spark.components.Button;
@@ -92,7 +92,7 @@ public class DeclarationsEdge
 	/**
  * @private
  **/
-    public var svc : mx.rpc.http.HTTPService;
+    public var svc : mx.rpc.http.mxml.HTTPService;
 
 
 
@@ -217,9 +217,9 @@ private function _DeclarationsEdge_Number1_i() : Number
 	return temp;
 }
 
-private function _DeclarationsEdge_HTTPService1_i() : mx.rpc.http.HTTPService
+private function _DeclarationsEdge_HTTPService1_i() : mx.rpc.http.mxml.HTTPService
 {
-	var temp : mx.rpc.http.HTTPService = new mx.rpc.http.HTTPService();
+	var temp : mx.rpc.http.mxml.HTTPService = new mx.rpc.http.mxml.HTTPService();
 	temp.url = "http://example.com/data";
 	temp.initialized(this, "svc")
 	svc = temp;
