@@ -41,6 +41,13 @@ pub struct ReferenceOutput {
     pub swf: Option<Vec<u8>>,
 }
 
+/// Locale pinned for every reference compile (see `run_reference`).
+pub const REFERENCE_LOCALE: &str = "C";
+
+/// JVM arguments pinned for every reference compile: a constant identity
+/// hash makes `Object.hashCode()`-ordered iteration deterministic.
+pub const REFERENCE_JVM_ARGS: &str = "-XX:+UnlockExperimentalVMOptions -XX:hashCode=2";
+
 pub fn run_reference(
     mxmlc: &Path,
     flex_home: &str,
@@ -65,6 +72,15 @@ pub fn run_reference(
         .current_dir(workdir)
         .stdin(Stdio::null())
         .env("PLAYERGLOBAL_HOME", player_global)
+        // Pin the reference JVM's locale and identity-hash algorithm so the
+        // compile is deterministic. Probe on the reference SDK: under the
+        // default en_US locale and default identity hash, ~30-40% of
+        // `spark-form` compiles emit a second ABC body shape; under
+        // `LC_ALL=C` or a constant identity hash (`hashCode=2`) that shape
+        // never appears (0 of 40-100 runs). Java's `Object.hashCode()`
+        // ordering is the process-level source of the variation.
+        .env("LC_ALL", REFERENCE_LOCALE)
+        .env("SETUP_SH_VMARGS", REFERENCE_JVM_ARGS)
         .arg(format!("-link-report={}", link.display()))
         .arg(format!("-output={}", swf.display()))
         .arg(base)
