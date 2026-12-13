@@ -1,7 +1,5 @@
 //! Borrowed raw-tag passthrough: header forms, round-trip identity
-//! on synthetic and blessed SWFs, malformed truncation.
-
-use std::path::PathBuf;
+//! on synthetic SWFs, malformed truncation.
 
 use flex_swf::raw::{HeaderForm, RawSwf, TagOut, TagReader, assemble, header_of};
 use flex_swf::roundtrip::test_header;
@@ -93,18 +91,14 @@ fn truncated_streams_are_errors_not_panics() {
 }
 
 #[test]
-fn blessed_swf_borrowed_round_trip_identity() {
-    let path: PathBuf = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../tests/blessed/cases/spark-hello-world/output.swf");
-    if !path.exists() {
-        return; // corpus not checked out next to the crate
-    }
-    let bytes = std::fs::read(&path).expect("read blessed SWF");
-    let header = header_of(&bytes).expect("header");
-    assert_eq!(header.version, 38);
-
-    let sw = RawSwf::parse(&bytes).expect("parse blessed");
-    assert!(sw.len() > 50, "blessed tag count");
+fn compressed_swf_borrowed_round_trip_preserves_payloads() {
+    // Java `TagValues` fixes the tag codes written into the stream
+    // (TagValues.java:130, 142) and `flash.swf.MovieEncoder` writes them
+    // in order. Build a synthetic compressed stream and assert its
+    // borrowed tags survive parse → reassemble unchanged.
+    let header = test_header(Compression::Zlib);
+    let bytes = assemble(&header, &synthetic_tags()).expect("assemble compressed");
+    let sw = RawSwf::parse(&bytes).expect("parse compressed");
     let reassembled = sw.to_bytes().expect("reassemble borrowed");
     let back = RawSwf::parse(&reassembled).expect("re-parse reassembled");
     assert_eq!(back.len(), sw.len(), "tag count");

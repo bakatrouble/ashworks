@@ -251,20 +251,19 @@ fn hash_symbol_splits_source() {
 
 #[test]
 fn collected_png_prepares_to_lossless() {
-    // End to end through `prepare_assets` on a real corpus PNG.
-    let corpus: PathBuf = [
-        env!("CARGO_MANIFEST_DIR"),
-        "..",
-        "..",
-        "tests",
-        "fabricated",
-        "css-media",
-        "cases",
-        "cm-v-img-00",
-    ]
-    .iter()
-    .collect();
-    let assets = collect_embed_assets(&corpus, &[spec("Main_ImgP", &[], &["a.png"])]).unwrap();
+    // Java `LosslessImageTranscoder` turns an uncompressed PNG (no
+    // `compress`/`quality` args) into `DefineBitsLossless`, while
+    // `quality` without `compress` is rejected
+    // (LosslessImageTranscoder.java:125-134). Stage a synthetic
+    // one-pixel PNG through the same collect → prepare path.
+    const PIXEL_PNG: &[u8] = &[
+        137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 1, 0, 0, 0, 1, 8, 6,
+        0, 0, 0, 31, 21, 196, 137, 0, 0, 0, 13, 73, 68, 65, 84, 120, 156, 99, 248, 207, 192, 240,
+        31, 0, 5, 0, 1, 255, 137, 153, 61, 29, 0, 0, 0, 0, 73, 69, 78, 68, 174, 66, 96, 130,
+    ];
+    let dir = scratch("png-lossless");
+    let source = write_file(&dir, "pixel.png", PIXEL_PNG);
+    let assets = collect_embed_assets(&dir, &[spec("Main_ImgP", &[], &[&source])]).unwrap();
     assert_eq!(assets.len(), 1);
     let (prepared, _) = prepare_assets(&assets).unwrap();
     assert_eq!(prepared.len(), 1);

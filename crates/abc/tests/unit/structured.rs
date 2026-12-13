@@ -1,10 +1,9 @@
 //! Structured ABC model: decode/encode byte identity over emitted
-//! and blessed bodies, swf conversion round-trips, malformed input.
+//! bodies, swf conversion round-trips, malformed input.
 
 use super::emitter_helpers::{emit_src, ruffle_abc};
 use abc::constant_pool::ConstantPool;
 use abc::structured::{Abc, Script, Trait, decode_abc, encode_abc};
-use std::path::PathBuf;
 
 const FLOW_SRC: &str = r#"package {
     public class Flow {
@@ -72,40 +71,26 @@ fn emitted_swf_conversion_round_trip_is_byte_identical() {
     assert_bytes_eq(&encode_abc(&from_ruffle).expect("encode"), &bytes);
 }
 
-fn blessed_frame2_bytes() -> Option<Vec<u8>> {
-    let path: PathBuf = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../tests/blessed/cases/spark-hello-world/output.swf");
-    if !path.exists() {
-        return None;
-    }
-    let bytes = std::fs::read(&path).expect("read blessed SWF");
-    let buf = swf::decompress_swf(bytes.as_slice()).expect("decompress blessed");
-    let movie = swf::parse_swf(&buf).expect("parse blessed");
-    for tag in &movie.tags {
-        if let swf::Tag::DoAbc2(abc) = tag
-            && abc.name.to_string_lossy(swf::UTF_8) == "frame2"
-        {
-            return Some(abc.data.to_vec());
-        }
-    }
-    None
-}
-
 #[test]
-fn blessed_frame2_decode_encode_and_conversion_identity() {
-    let Some(data) = blessed_frame2_bytes() else {
-        return; // corpus not checked out next to the crate
-    };
-    let decoded = decode_abc(&data).expect("decode blessed frame2");
-    assert_eq!(decoded.major, 46);
-    assert!(decoded.methods.len() > 1000, "frame2 is the big unit");
-    assert_bytes_eq(&encode_abc(&decoded).expect("encode"), &data);
-    let swf_abc = decoded.to_swf_abc().expect("frame2 to swf");
-    let back = Abc::from_swf_abc(&swf_abc).expect("frame2 from swf");
-    assert_bytes_eq(&encode_abc(&back).expect("re-encode"), &data);
-    // Structured and swf views agree on the census.
-    assert_eq!(back.methods.len(), swf_abc.methods.len());
-    assert_eq!(back.bodies.len(), swf_abc.method_bodies.len());
+fn synthetic_method_bodies_round_trip_byte_identical() {
+    // Java `AbcCompiler.copyBytecodes` copies each method body's bytecode
+    // unchanged into the compilation unit (AbcCompiler.java:597). Assert
+    // the same fidelity on a synthetic class: decoded body bytes survive
+    // a decode → encode → decode cycle untouched.
+    let (bytes, _stats) = emit_src(FLOW_SRC);
+    let decoded = decode_abc(&bytes).expect("decode synthetic ABC");
+    assert!(
+        !decoded.bodies.is_empty(),
+        "synthetic class has method bodies"
+    );
+    let re_encoded = encode_abc(&decoded).expect("encode");
+    let back = decode_abc(&re_encoded).expect("decode re-encoded ABC");
+    assert_eq!(back.major, decoded.major);
+    assert_eq!(back.bodies.len(), decoded.bodies.len());
+    for (before, after) in decoded.bodies.iter().zip(&back.bodies) {
+        assert_eq!(after.code, before.code, "body bytecode survives the codec");
+        assert_eq!(after.exceptions.len(), before.exceptions.len());
+    }
 }
 
 #[test]

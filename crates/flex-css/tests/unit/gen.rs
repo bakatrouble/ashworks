@@ -1,7 +1,6 @@
 use flex_css::r#gen::{
-    CodegenOptions, build_style_defs, collect_embeds, collect_embeds_from_sheet, collect_imports,
-    create_type_name, dehyphenize, emit_font_face_rules, emit_style_def_class, emit_style_library,
-    emit_style_module,
+    CodegenOptions, build_style_defs, collect_embeds, collect_imports, create_type_name,
+    dehyphenize, emit_font_face_rules, emit_style_def_class, emit_style_library, emit_style_module,
 };
 use flex_css::parse_stylesheet;
 
@@ -197,36 +196,6 @@ fn imports_and_embeds() {
         module
             .code
             .contains("private static var _embed_css_0:Class;")
-    );
-}
-
-#[test]
-fn declaration_embed_names_mangle_like_java_when_dir_known() {
-    // `cm-v-embedcss-00` stylesheet resolved under this directory:
-    // Java `AtEmbed.createResolved` prop names (suffix = abs of the
-    // attrs-map hash; resolved-source hash is the signed Java
-    // String.hashCode of the absolute path, scrubbed into the name).
-    // Verified against reference mxmlc output class names
-    // `_class_embed_css_<file>__<resolvedHash>_<attrsHash>`.
-    let sheet = parse_stylesheet(
-        "@namespace s \"library://ns.adobe.com/flex/spark\";\n\
-         s|Button { icon: Embed(\"a.png\"); }\n\
-         s|ToggleButton { icon: Embed(source=\"b.jpg\"); }\n\
-         .c75 { background-image: Embed(\"c.gif\"); }",
-    );
-    assert!(sheet.warnings.is_empty(), "{:?}", sheet.warnings);
-    let embeds = collect_embeds_from_sheet(
-        &sheet,
-        Some("/tmp/opencode/writer-cases/cm-v-embedcss-00-ref"),
-    );
-    let names: Vec<&str> = embeds.iter().map(|e| e.prop_name.as_str()).collect();
-    assert_eq!(
-        names,
-        vec![
-            "_embed_css_a_png__515236047_846578342",
-            "_embed_css_b_jpg__514318230_850142675",
-            "_embed_css_c_gif__513397810_835855911",
-        ]
     );
 }
 

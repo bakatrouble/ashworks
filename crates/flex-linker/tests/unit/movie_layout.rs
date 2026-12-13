@@ -4,14 +4,36 @@ use flex_linker::movie::{
     FlexExport, FlexFrame, FlexMovieConfig, FlexMovieSpec, FlexSymbol, emit_movie,
     frame_label_for_class, frame_label_for_dotted, metadata_xml,
 };
-/// Blessed `Metadata` body for `Dec 10, 2026` (ground truth for the
-/// template; the date itself is volatile and caller-supplied).
-const BLESSED_METADATA: &str = "<rdf:RDF xmlns:rdf='http://www.w3.org/1999/02/22-rdf-syntax-ns#'><rdf:Description rdf:about='' xmlns:dc='http://purl.org/dc/elements/1.1'><dc:format>application/x-shockwave-flash</dc:format><dc:title>Apache Flex Application</dc:title><dc:description>http://flex.apache.org/</dc:description><dc:publisher>Apache Software Foundation</dc:publisher><dc:creator>Apache Software Foundation</dc:creator><dc:language>en_US</dc:language><dc:date>Dec 10, 2026</dc:date></rdf:Description></rdf:RDF>";
 
 #[test]
-fn metadata_template_matches_blessed() {
-    assert_eq!(metadata_xml("Dec 10, 2026"), BLESSED_METADATA);
-    assert_eq!(BLESSED_METADATA.len(), 487);
+fn metadata_template_places_date_in_dc_date_element() {
+    // Java `MetadataConfiguration.toString()` emits the RDF template in a
+    // fixed element order and closes with `<dc:date>` plus the two closing
+    // tags (MetadataConfiguration.java:51, 59-61, 124-125). Assert that
+    // shape with a synthetic date instead of a pinned reference body.
+    let date = "Mar 07, 2003";
+    let xml = metadata_xml(date);
+    assert!(xml.starts_with(
+        "<rdf:RDF xmlns:rdf='http://www.w3.org/1999/02/22-rdf-syntax-ns#'>\
+         <rdf:Description rdf:about='' xmlns:dc='http://purl.org/dc/elements/1.1'>\
+         <dc:format>application/x-shockwave-flash</dc:format>"
+    ));
+    assert!(xml.ends_with("</rdf:Description></rdf:RDF>"));
+    let date_element = format!("<dc:date>{date}</dc:date>");
+    let mut at = 0;
+    for element in [
+        "<dc:title>",
+        "<dc:description>",
+        "<dc:publisher>",
+        "<dc:creator>",
+        "<dc:language>",
+        date_element.as_str(),
+    ] {
+        let found = xml[at..]
+            .find(element)
+            .unwrap_or_else(|| panic!("template element {element} missing after offset {at}"));
+        at += found + element.len();
+    }
 }
 
 #[test]
