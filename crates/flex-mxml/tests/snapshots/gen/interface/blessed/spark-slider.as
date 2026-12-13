@@ -30,7 +30,6 @@ import mx.styles.*;
 import mx.containers.Canvas;
 import mx.containers.Canvas;
 import spark.components.HSlider;
-import mx.containers.Canvas;
 
 public class SliderTests extends mx.containers.Canvas
 {

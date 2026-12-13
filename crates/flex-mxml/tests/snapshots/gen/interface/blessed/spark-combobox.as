@@ -30,7 +30,6 @@ import mx.styles.*;
 import spark.components.SkinnableContainer;
 import spark.components.SkinnableContainer;
 import spark.components.ComboBox;
-import spark.components.SkinnableContainer;
 
 public class ComboBoxTests extends spark.components.SkinnableContainer
 {
