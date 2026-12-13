@@ -55,7 +55,7 @@ def norm(text: str, work: str, flex: str, ws: str) -> str:
     text = text.replace("\r\n", "\n")
     text = text.replace(flex, "<FLEX_HOME>").replace(work, "<WORKDIR>")
     text = text.replace(ws, "<WORKSPACE>")
-    text = re.sub(r'mod="\d+"', 'mod="<MOD>"', text)
+    text = re.sub(r'mod="-?\d+"', 'mod="<MOD>"', text)
     text = re.sub(r"\(\d+ bytes\)", "(SIZE bytes)", text)
     lines = [ln.rstrip() for ln in text.split("\n")
              if not ln.startswith("Picked up ")]

@@ -47,7 +47,7 @@ TAG_NAMES = {
 def norm(text: str, work: str, flex: str, ws: str) -> str:
     text = text.replace("\r\n", "\n")
     text = text.replace(flex, "<FLEX_HOME>").replace(work, "<WORKDIR>").replace(ws, "<WORKSPACE>")
-    text = re.sub(r'mod="\d+"', 'mod="<MOD>"', text)
+    text = re.sub(r'mod="-?\d+"', 'mod="<MOD>"', text)
     text = re.sub(r"\(\d+ bytes\)", "(SIZE bytes)", text)
     lines = [ln.rstrip() for ln in text.split("\n")]
     s = "\n".join(lines)
