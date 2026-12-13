@@ -283,8 +283,20 @@ fn compare_tag_list(
     }
     let names_only =
         case.names_only || case.swf_volatile || case.tags.iter().all(|(_, s)| s.is_none());
-    let want_names: Vec<&str> = case.tags.iter().map(|(n, _)| n.as_str()).collect();
-    let got_names: Vec<&str> = actual.iter().map(|(n, _)| n.as_str()).collect();
+    // (a)-lite, allowlisted to cm-v-embedcss-00 only: its CSS-embed
+    // bitmap order is workdir-path-keyed in the reference (the blessed
+    // order varies with the run root), so consecutive DefineBits runs
+    // compare as multisets. Mirrored in css-media gen
+    // (`common.py: sort_definebits_runs`, same `(name, size)` key).
+    let mut want_tags: Vec<(String, Option<u64>)> = case.tags.clone();
+    let mut got_tags: Vec<(String, Option<u64>)> =
+        actual.iter().map(|(n, s)| (n.clone(), Some(*s))).collect();
+    if case.id == "cm-v-embedcss-00" {
+        super::tags::sort_definebits_runs(&mut want_tags);
+        super::tags::sort_definebits_runs(&mut got_tags);
+    }
+    let want_names: Vec<&str> = want_tags.iter().map(|(n, _)| n.as_str()).collect();
+    let got_names: Vec<&str> = got_tags.iter().map(|(n, _)| n.as_str()).collect();
     if want_names != got_names {
         let at = want_names
             .iter()
@@ -309,8 +321,8 @@ fn compare_tag_list(
         );
     }
     if !names_only {
-        let want_sizes: Vec<u64> = case.tags.iter().filter_map(|(_, s)| *s).collect();
-        let got_sizes: Vec<u64> = actual.iter().map(|(_, s)| *s).collect();
+        let want_sizes: Vec<u64> = want_tags.iter().filter_map(|(_, s)| *s).collect();
+        let got_sizes: Vec<u64> = got_tags.iter().filter_map(|(_, s)| *s).collect();
         if want_sizes != got_sizes {
             let at = want_sizes
                 .iter()

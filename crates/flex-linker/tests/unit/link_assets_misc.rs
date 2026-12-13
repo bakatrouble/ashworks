@@ -272,7 +272,9 @@ fn probe_frame_order(row: &[&str], total: usize) -> Vec<String> {
 }
 
 /// Reference CSS-embed probe rows (Java mxmlc, fixed workdir): class
-/// names in declaration order, per-unit `Assets` order, and the final
+/// names in generated-var order (the reference propName `HashSet` walk,
+/// already reflected in the payload's input order — see
+/// `css_embed_asset_order`), per-unit `Assets` order, and the final
 /// frame `SymbolClass` relative order (frame totals 12/12/13 entries,
 /// so the last row resizes `class2tag` 16 -> 32).
 #[test]
@@ -293,45 +295,32 @@ fn css_embed_order_matches_reference_probes() {
         orig[2],
         "_class_embed_css_d_png_1522846684_640134237",
     ];
+    // Generated-var (level-0 walk) inputs for declaration order a,b,c / x,y,z / a,b,c,d.
+    let orig_in = [orig[1], orig[0], orig[2]];
+    let ren_in = [ren[1], ren[2], ren[0]];
+    let four_in = [orig[1], orig[0], four[3], orig[2]];
     assert_eq!(
-        probe_assets_order(&orig),
+        probe_assets_order(&orig_in),
         probe_names(&[orig[0], orig[2], orig[1]])
     );
     assert_eq!(
-        probe_assets_order(&ren),
+        probe_assets_order(&ren_in),
         probe_names(&[ren[1], ren[0], ren[2]])
     );
     assert_eq!(
-        probe_assets_order(&four),
+        probe_assets_order(&four_in),
         probe_names(&[four[0], four[2], four[3], four[1]])
     );
     assert_eq!(
-        probe_frame_order(&orig, 12),
+        probe_frame_order(&orig_in, 12),
         probe_names(&[orig[2], orig[0], orig[1]])
     );
     assert_eq!(
-        probe_frame_order(&ren, 12),
+        probe_frame_order(&ren_in, 12),
         probe_names(&[ren[1], ren[0], ren[2]])
     );
     assert_eq!(
-        probe_frame_order(&four, 13),
+        probe_frame_order(&four_in, 13),
         probe_names(&[four[3], four[1], four[2], four[0]])
     );
-    // Declaration permutations do not change the reference order.
-    for perm in [
-        [orig[2], orig[1], orig[0]],
-        [orig[1], orig[2], orig[0]],
-        [orig[2], orig[0], orig[1]],
-    ] {
-        assert_eq!(
-            probe_frame_order(&perm, 12),
-            probe_names(&[orig[2], orig[0], orig[1]])
-        );
-    }
-    for perm in [[ren[2], ren[1], ren[0]], [ren[1], ren[2], ren[0]]] {
-        assert_eq!(
-            probe_frame_order(&perm, 12),
-            probe_names(&[ren[1], ren[0], ren[2]])
-        );
-    }
 }

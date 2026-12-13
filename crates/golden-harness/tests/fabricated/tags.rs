@@ -250,3 +250,51 @@ fn parse_body_tags(body: &[u8], table: TagTable) -> TagSeq {
 fn parse_fws_tags(payload: &[u8], table: TagTable) -> TagSeq {
     parse_body_tags(payload, table)
 }
+
+/// Sort each maximal consecutive run of `DefineBits*` entries by
+/// `(name, size)`: multiset canonical form for the allowlisted
+/// workdir-ordered CSS-embed case (`cm-v-embedcss-00`; see
+/// `runner::compare_tag_list`). Runs are never merged across
+/// non-bitmap tags. Mirrored in css-media gen (`common.py`).
+pub fn sort_definebits_runs(pairs: &mut [(String, Option<u64>)]) {
+    let mut i = 0;
+    while i < pairs.len() {
+        if pairs[i].0.starts_with("DefineBits") {
+            let mut j = i + 1;
+            while j < pairs.len() && pairs[j].0.starts_with("DefineBits") {
+                j += 1;
+            }
+            pairs[i..j].sort();
+            i = j;
+        } else {
+            i += 1;
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::sort_definebits_runs;
+
+    #[test]
+    fn definebits_runs_sort_within_run_only() {
+        let mut v: Vec<(String, Option<u64>)> = vec![
+            ("DefineBitsLossless2".into(), Some(22)),
+            ("DefineBitsJPEG2".into(), Some(635)),
+            ("DefineBitsLossless2".into(), Some(19)),
+            ("ExportAssets".into(), Some(472)),
+            ("DefineBitsLossless2".into(), Some(9)),
+        ];
+        sort_definebits_runs(&mut v);
+        assert_eq!(
+            v,
+            vec![
+                ("DefineBitsJPEG2".to_string(), Some(635)),
+                ("DefineBitsLossless2".to_string(), Some(19)),
+                ("DefineBitsLossless2".to_string(), Some(22)),
+                ("ExportAssets".to_string(), Some(472)),
+                ("DefineBitsLossless2".to_string(), Some(9)),
+            ]
+        );
+    }
+}

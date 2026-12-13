@@ -10,6 +10,13 @@ use std::collections::BTreeMap;
 /// Raw attribute map (local names) kept on every modeled node.
 pub type RawAttrs = BTreeMap<String, String>;
 
+/// Maximum nesting depth for the recursive parse walks (folder
+/// layers, `DOMGroup` members, library folders). Real exports
+/// nest a handful of levels; beyond this the parse fails with
+/// [`crate::XflError::Parse`] instead of overflowing the stack
+/// (measured pre-fix: `parse_element` overflowed at depth 1000).
+pub(crate) const MAX_PARSE_NESTING_DEPTH: usize = 128;
+
 /// 2x3 affine from an XFL `<Matrix>` (`a b c d tx ty`, identity defaults).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Matrix2d {
