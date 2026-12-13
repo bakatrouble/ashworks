@@ -153,13 +153,20 @@ impl DependencyPreLink {
                 sources.push(Source::generated(name.clone(), code.clone()));
                 self.injected_code.insert(name, code);
                 added = true;
-            } else if name.ends_with("_Styles.as") {
-                // Recomputed styles bodies converge to a fixed point as
-                // reachability grows: replace the injected unit when the new
-                // body only gains selector blocks (monotonic, so this fires
-                // a bounded number of times), then recompile it.
+            } else if name.ends_with("_Styles.as") || name.contains("_FlexInit-generated.as") {
+                // Recomputed styles bodies and FlexInit converge to a
+                // fixed point as reachability grows (embed-class units
+                // such as FXG text wrappers compile in later rounds):
+                // replace the injected unit when the new body only gains
+                // selector blocks / accessibility implementations
+                // (monotonic, so this fires a bounded number of times),
+                // then recompile it.
                 let replace = match self.injected_code.get(&name) {
-                    Some(old) => old != &code && style_blocks(old).is_subset(&style_blocks(&code)),
+                    Some(old) => {
+                        old != &code
+                            && generated_growth_key(&name, old)
+                                .is_subset(&generated_growth_key(&name, &code))
+                    }
                     None => false,
                 };
                 if replace {
@@ -176,6 +183,21 @@ impl DependencyPreLink {
             }
         }
         added
+    }
+}
+
+/// Fixed-point growth key for injected-unit replacement: selector-block
+/// headers for `_Styles` bodies, accessibility implementation calls for
+/// FlexInit bodies (both monotone as harvest reachability grows).
+fn generated_growth_key(name: &str, code: &str) -> HashSet<String> {
+    if name.ends_with("_Styles.as") {
+        style_blocks(code)
+    } else {
+        code.lines()
+            .map(str::trim)
+            .filter_map(|line| line.strip_suffix(".enableAccessibility();"))
+            .map(str::to_string)
+            .collect()
     }
 }
 
@@ -228,7 +250,11 @@ impl PreLink for DependencyPreLink {
         // `[Embed]` asset classes the units declare (generated sources).
         for unit in units.iter() {
             for (qname, code) in &unit.embed_classes {
-                let name = format!("{qname}.as");
+                // Generated-unit names are file paths in the
+                // reference (package dots as separators), e.g.
+                // `fxg/views/x14_Text<HASH>.as` for FXG text
+                // wrappers (staged link-report evidence).
+                let name = format!("{}.as", qname.replace('.', "/"));
                 if self.injected.insert(name.clone()) {
                     sources.push(Source::generated(name, code.clone()));
                     added = true;

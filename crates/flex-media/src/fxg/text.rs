@@ -37,11 +37,17 @@ use super::textgen::generate_rich_text_body;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 /// One generated text wrapper class: simple class name
-/// (`x14_Text1519164894`-shaped), qualified name, and AS3 source.
+/// (`x14_Text1519164894`-shaped), qualified name, generated
+/// unit name, and AS3 source.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FxgTextWrapper {
     pub class_name: String,
     pub qualified_name: String,
+    /// Generated unit (source-file) name: the qualified name
+    /// with package dots as path separators plus `.as`
+    /// (`fxg/views/x14_Text<HASH>.as`, the reference unit
+    /// naming in link reports; fxg-14/19/23 staged evidence).
+    pub unit_name: String,
     pub source: String,
 }
 
@@ -99,9 +105,11 @@ pub fn fxg_text_wrappers_with_seed(
         } else {
             format!("{package}.{simple}")
         };
+        let unit_name = format!("{}.as", qualified.replace('.', "/"));
         out.push(FxgTextWrapper {
             class_name: simple,
             qualified_name: qualified,
+            unit_name,
             source,
         });
     }

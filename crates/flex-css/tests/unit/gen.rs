@@ -313,6 +313,34 @@ fn font_face_rules_shape() {
     );
 }
 
+/// `@font-face` embed prop names carry the Java `AtEmbed` map hash
+/// when the stylesheet path is known (`FontFaceRule.initialize`
+/// params + `_file`/`_line`): pinned against the Java
+/// `HashMap.hashCode` model for the local-source shape.
+#[test]
+fn font_face_embed_name_carries_atembed_hash() {
+    let sheet = parse_stylesheet(
+        "@font-face {\n\
+         \u{20}src: local(\"Arial\");\n\
+         \u{20}fontFamily: \"LocalFace456\";\n\
+         }",
+    );
+    let mut opts = advanced_opts();
+    opts.module_name = "Main".to_string();
+    let out = emit_style_module(&sheet, &opts, Some("/tmp/x"));
+    assert!(
+        out.code.contains(
+            "private static var _embed__font_LocalFace456_medium_normal_1312759898:Class;"
+        ),
+        "{}",
+        out.code
+    );
+    assert!(
+        out.code
+            .contains("Font.registerFont(_embed__font_LocalFace456_medium_normal_1312759898);")
+    );
+}
+
 #[test]
 fn style_library_shape() {
     let sheet = parse_stylesheet("Button { skinClass: ClassReference(\"a.B\"); color: red; }");

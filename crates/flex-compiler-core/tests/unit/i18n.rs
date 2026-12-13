@@ -146,3 +146,87 @@ fn driver_dispatches_properties_to_i18n() {
             .contains(&"en_US$msgs_properties".to_string())
     );
 }
+
+/// Bundle key emission order is JDK `ConcurrentHashMap` iteration order
+/// (modern `java.util.Properties` backing): pinned against JDK 27
+/// output for the SDK `collections` bundle (30 keys, two resizes; the
+/// `itemNotFound`/`invalidIndex` same-bucket pair flips at the first
+/// transfer and keeps that order).
+#[test]
+fn bundle_content_order_matches_jdk_concurrent_hashmap() {
+    let file_order = [
+        "outOfBounds",
+        "invalidIndex",
+        "unknownProperty",
+        "incorrectAddition",
+        "itemNotFound",
+        "bookmarkNotFound",
+        "invalidInsert",
+        "invalidRemove",
+        "bookmarkInvalid",
+        "invalidCursor",
+        "addItemError",
+        "addItemAtError",
+        "itemUpdatedError",
+        "removeAllError",
+        "removeItemError",
+        "removeItemAtError",
+        "setItemAtError",
+        "stepSizeError",
+        "getItemAtError",
+        "getItemIndexError",
+        "lengthError",
+        "toArrayError",
+        "noItems",
+        "findCondition",
+        "findRestriction",
+        "unknownMode",
+        "nonUnique",
+        "noComparator",
+        "noComparatorSortField",
+        "invalidType",
+    ];
+    let entries: Vec<(String, String)> = file_order
+        .iter()
+        .map(|k| (k.to_string(), "v".to_string()))
+        .collect();
+    let code = emit_bundle_source("", "collections", &[("en_US".to_string(), entries)]);
+    let emitted: Vec<&str> = code
+        .lines()
+        .filter_map(|line| line.trim().strip_prefix('"'))
+        .filter_map(|rest| rest.split('"').next())
+        .collect();
+    let expected = [
+        "invalidInsert",
+        "lengthError",
+        "noComparator",
+        "addItemAtError",
+        "findCondition",
+        "unknownMode",
+        "toArrayError",
+        "stepSizeError",
+        "removeItemAtError",
+        "invalidCursor",
+        "setItemAtError",
+        "removeItemError",
+        "findRestriction",
+        "invalidType",
+        "noComparatorSortField",
+        "itemNotFound",
+        "invalidIndex",
+        "bookmarkInvalid",
+        "addItemError",
+        "noItems",
+        "getItemIndexError",
+        "invalidRemove",
+        "unknownProperty",
+        "incorrectAddition",
+        "bookmarkNotFound",
+        "itemUpdatedError",
+        "outOfBounds",
+        "removeAllError",
+        "nonUnique",
+        "getItemAtError",
+    ];
+    assert_eq!(emitted, expected);
+}

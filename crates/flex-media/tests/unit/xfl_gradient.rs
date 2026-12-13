@@ -99,23 +99,31 @@ fn radial_alpha_stop_forces_version3() {
 
 #[test]
 fn focal_radial_emits_focal_fill() {
-    // lowerArm focal ratio -114/255 -> paired byte -113/256
-    // (trunc(ratio*255) nudged away from zero; see xfl_gradient).
-    let interior = plain_interior(FillKind::RadialGradient {
-        spread_method: None,
-        interpolation_method: None,
-        focal_point_ratio: Some(-0.447_058_823_529_412),
-        matrix: Some(Matrix2d::default()),
-        entries: vec![
-            entry("#E5C09D", 0.207_843_137_254_902, None),
-            entry("#B58250", 1.0, None),
-        ],
-    });
-    let shape = lower_shape(&interior).expect("lowered");
-    let swf::FillStyle::FocalGradient { focal_point, .. } = &shape.styles.fill_styles[0] else {
-        panic!("expected focal gradient fill");
-    };
-    assert_eq!(focal_point.to_f32(), -0.441_406_25);
+    // Paired pins: animtools lowerArm -114/255 -> -113/256;
+    // EyeMakeup Her Mascara -246/255 (XFL string below) ->
+    // -245/256; Her Lower Mascara 127/255 -> 127/256.
+    for (ratio, want) in [
+        (-0.447_058_823_529_412f64, -113f32 / 256.0),
+        (-0.964_705_882_352_941f64, -245f32 / 256.0),
+        (0.498_039_215_686_275f64, 127f32 / 256.0),
+        (0.262_745_098_039_216f64, 67f32 / 256.0),
+    ] {
+        let interior = plain_interior(FillKind::RadialGradient {
+            spread_method: None,
+            interpolation_method: None,
+            focal_point_ratio: Some(ratio),
+            matrix: Some(Matrix2d::default()),
+            entries: vec![
+                entry("#E5C09D", 0.207_843_137_254_902, None),
+                entry("#B58250", 1.0, None),
+            ],
+        });
+        let shape = lower_shape(&interior).expect("lowered");
+        let swf::FillStyle::FocalGradient { focal_point, .. } = &shape.styles.fill_styles[0] else {
+            panic!("expected focal gradient fill");
+        };
+        assert_eq!(focal_point.to_f32(), want, "ratio {ratio}");
+    }
 }
 
 #[test]

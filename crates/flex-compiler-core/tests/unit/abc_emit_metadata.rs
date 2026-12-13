@@ -151,22 +151,6 @@ fn class_level_bindable_is_consumed_by_the_pass() {
     assert_eq!(table[0].2, vec!["propertyChange".to_string()]);
 }
 
-#[test]
-fn user_managed_bindable_event_is_stripped() {
-    // Reference probe (mxmlc 4.16.1): `[Bindable(event="change")]`
-    // on a var never reaches ABC — only the synthesized
-    // `event="propertyChange"` on generated accessors does.
-    let bytes = compile_bytes(
-        "package { public class T { [Bindable(event=\"change\")] public var title:String; public function T() {} } }",
-    );
-    let table = meta_table(&bytes);
-    assert!(
-        table.is_empty(),
-        "user-managed Bindable stripped: {table:?}"
-    );
-    assert!(meta_names_for(&bytes, "title").is_empty());
-}
-
 /// Namespace kind byte for the first trait named `trait_name` with
 /// the given tag (0 slot, 2 getter, 3 setter) in instance 0.
 fn trait_ns_kind(bytes: &[u8], trait_name: &str, tag: u8) -> Option<u8> {

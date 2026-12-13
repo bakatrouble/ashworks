@@ -4,7 +4,7 @@ use crate::model::StyleSheet;
 
 use super::CodegenOptions;
 use super::defs::build_style_defs;
-use super::embeds::{collect_embeds, collect_imports, font_face_embeds};
+use super::embeds::{collect_embeds, collect_imports, font_face_embeds_with_path};
 use super::emit::{EmitOutput, Emitter, emit_at_embeds, emit_selector_ancestor};
 use super::ir::StyleDefIr;
 
@@ -21,7 +21,11 @@ pub fn emit_style_module(
     let defs = build_style_defs(sheet, opts.advanced);
     let imports = collect_imports(&defs);
     let mut embeds = collect_embeds(&defs, resolved_dir);
-    let font_embeds = font_face_embeds(sheet);
+    // Java: the `@font-face` `AtEmbed` mangled name hashes the embed
+    // params incl. `_file` (the stylesheet path) — reconstruct it from
+    // the resolved directory + `<module>.css`.
+    let font_file_path = resolved_dir.map(|dir| format!("{dir}/{}.css", opts.module_name));
+    let font_embeds = font_face_embeds_with_path(sheet, font_file_path.as_deref());
     embeds.extend(font_embeds.clone());
 
     let mut em = Emitter::new();

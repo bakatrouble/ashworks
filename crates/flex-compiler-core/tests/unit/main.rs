@@ -8,6 +8,7 @@
     reason = "integration test: fail loudly on bugs"
 )]
 
+mod abc_emit_bindable;
 mod abc_emit_chains;
 mod abc_emit_metadata;
 mod abc_vector;
@@ -16,8 +17,10 @@ mod adapters_include;
 mod adapters_rewrites;
 mod builder_checks;
 mod component_info;
+mod css_adapter;
 mod driver;
 mod fxg;
+mod gen_imports;
 mod generated;
 mod i18n;
 mod managed_abc;

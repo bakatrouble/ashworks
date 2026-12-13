@@ -38,6 +38,7 @@ mod def_class;
 mod defs;
 mod embeds;
 mod emit;
+mod font_hash;
 mod ir;
 mod library;
 mod module;
@@ -47,7 +48,7 @@ pub use def_class::emit_style_def_class;
 pub use defs::build_style_defs;
 pub use embeds::{
     absolute_parent_dir, collect_embeds, collect_embeds_from_sheet, collect_imports,
-    font_face_embeds,
+    font_face_embeds, font_face_embeds_with_path,
 };
 pub use emit::{CodegenOptions, EmitOutput, LineMapping};
 pub use ir::{
