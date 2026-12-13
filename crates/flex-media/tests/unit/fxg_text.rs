@@ -34,6 +34,9 @@ fn fxg14_wrapper_matches_reference_shape() {
     // negative sign renders as '_' (createUniqueName).
     assert_eq!(wrapper.class_name, "x14_Text_1170105035");
     assert_eq!(wrapper.qualified_name, "fxg.views.x14_Text_1170105035");
+    // Reference generated-unit naming uses path separators
+    // (link-report staged evidence fxg-14/19/23).
+    assert_eq!(wrapper.unit_name, "fxg/views/x14_Text_1170105035.as");
     let s = &wrapper.source;
     assert!(s.starts_with("package fxg.views\n{\n\nimport flash.events.Event;\n"));
     assert!(s.contains("public class x14_Text_1170105035 extends SpriteVisualElement\n"));
