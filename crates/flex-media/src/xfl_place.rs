@@ -4,8 +4,11 @@
     clippy::cast_sign_loss,
     reason = "XFL px/twips conversions round before casting; canvas-bounded values"
 )]
-//! Shared placement helpers for XFL sprite/button lowering.
+//! Shared placement helpers for XFL sprite/button lowering,
+//! plus multi-shape merge construction (slice J).
 
+use crate::xfl::shape_payload;
+use crate::xfl_sprite::Lowerer;
 use flex_xfl::{InstanceColor, Layer, LayerType, Matrix2d};
 use std::collections::HashMap;
 
@@ -232,5 +235,158 @@ pub(crate) fn emit_transition<'a>(
             }
             Some(_) => {}
         }
+    }
+}
+
+fn union_rect(
+    a: &swf::Rectangle<swf::Twips>,
+    b: &swf::Rectangle<swf::Twips>,
+) -> swf::Rectangle<swf::Twips> {
+    let tw = |v: i32| swf::Twips::new(v);
+    swf::Rectangle {
+        x_min: tw(a.x_min.get().min(b.x_min.get())),
+        x_max: tw(a.x_max.get().max(b.x_max.get())),
+        y_min: tw(a.y_min.get().min(b.y_min.get())),
+        y_max: tw(a.y_max.get().max(b.y_max.get())),
+    }
+}
+
+/// Merge lowered shapes into one publish shape (slice J, measured
+/// on FinishesCounter totalFinishesSymbol and animtoolsV40
+/// ScrollBar_thumbIcon): the first shape's styles lead, each later
+/// shape is preceded by a new-styles marker (move to (0,0), all
+/// style slots reset to 0) carrying its full style tables, bounds
+/// are the union of the parts, and the version rises to at least
+/// 2 (DefineShape2 is the first version whose style-change
+/// records carry new styles). Caller assigns the character id.
+pub(crate) fn merge_shapes(first: swf::Shape, rest: Vec<swf::Shape>) -> swf::Shape {
+    let iter = rest.into_iter();
+    let mut merged = swf::Shape {
+        version: first.version.max(2),
+        id: 0,
+        shape_bounds: first.shape_bounds,
+        edge_bounds: first.edge_bounds,
+        flags: first.flags,
+        styles: first.styles,
+        shape: first.shape,
+    };
+    for part in iter {
+        merged.version = merged.version.max(part.version);
+        merged.shape_bounds = union_rect(&merged.shape_bounds, &part.shape_bounds);
+        merged.edge_bounds = union_rect(&merged.edge_bounds, &part.edge_bounds);
+        merged.flags |= part.flags;
+        merged.shape.push(swf::ShapeRecord::StyleChange(Box::new(
+            swf::StyleChangeData {
+                move_to: Some(swf::Point {
+                    x: swf::Twips::new(0),
+                    y: swf::Twips::new(0),
+                }),
+                fill_style_0: Some(0),
+                fill_style_1: Some(0),
+                line_style: Some(0),
+                new_styles: Some(part.styles),
+            },
+        )));
+        merged.shape.extend(part.shape);
+    }
+    merged
+}
+
+/// One shape held from a frame walk until the frame finishes.
+/// `reserved` = id reserved at the frame's first shape (+ defs
+/// index then), preserving Flash's id/def order for the char.
+pub(crate) struct FrameShape {
+    pub depth: u16,
+    pub matrix: swf::Matrix,
+    pub filters: Option<Vec<swf::Filter>>,
+    pub lowered: swf::Shape,
+    pub payload: Vec<u8>,
+    pub reserved: Option<(u16, usize)>,
+}
+
+impl<'a> Lowerer<'a> {
+    /// Register a lowered shape (dedup by payload), honoring a
+    /// reserved id/def slot when present; returns its char id.
+    fn register_shape(
+        &mut self,
+        mut shape: swf::Shape,
+        payload: Vec<u8>,
+        reserved: Option<(u16, usize)>,
+    ) -> Option<u16> {
+        if let Some(id) = self.shape_ids.get(&payload).copied() {
+            return Some(id);
+        }
+        let (id, at) = match reserved {
+            Some((id, at)) => (id, Some(at)),
+            None => (self.alloc()?, None),
+        };
+        shape.id = id;
+        self.shape_ids.insert(payload, id);
+        let tag = swf::Tag::DefineShape(Box::new(shape));
+        match at {
+            Some(at) => self.defs.insert(at, tag),
+            None => self.defs.push(tag),
+        }
+        Some(id)
+    }
+
+    /// Finish one frame's held shapes: 2+ filterless shapes merge
+    /// into one char at the last shape's depth; else separate.
+    pub(crate) fn finish_frame_shapes(
+        &mut self,
+        shapes: &mut Vec<FrameShape>,
+        active: &mut HashMap<u16, Placement<'a>>,
+    ) -> Option<()> {
+        if shapes.is_empty() {
+            return Some(());
+        }
+        let mergeable = shapes.len() > 1 && shapes.iter().all(|s| s.filters.is_none());
+        let reserved = shapes.first().and_then(|s| s.reserved);
+        if mergeable {
+            let Some(last) = shapes.last() else {
+                return Some(());
+            };
+            let (depth, matrix) = (last.depth, last.matrix);
+            let mut parts = shapes.drain(..).map(|s| s.lowered);
+            let Some(first) = parts.next() else {
+                return Some(());
+            };
+            let merged = merge_shapes(first, parts.collect());
+            let payload = shape_payload(&merged)?;
+            let character = self.register_shape(merged, payload, reserved)?;
+            active.insert(
+                depth,
+                Placement {
+                    character,
+                    matrix,
+                    color_transform: None,
+                    name: None,
+                    filters: None,
+                },
+            );
+            return Some(());
+        }
+        for entry in shapes.drain(..) {
+            let FrameShape {
+                depth,
+                matrix,
+                filters,
+                lowered,
+                payload,
+                reserved,
+            } = entry;
+            let character = self.register_shape(lowered, payload, reserved)?;
+            active.insert(
+                depth,
+                Placement {
+                    character,
+                    matrix,
+                    color_transform: None,
+                    name: None,
+                    filters,
+                },
+            );
+        }
+        Some(())
     }
 }
