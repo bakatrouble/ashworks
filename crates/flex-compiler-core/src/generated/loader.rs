@@ -51,6 +51,8 @@ pub struct LoaderData {
     /// Bare `-runtime-shared-libraries` URLs for the trailing `rsls`
     /// info entry (`{url: "…", size: -1}` objects).
     pub rsls: Vec<String>,
+    /// Root application-default attributes (`info()` string entries).
+    pub defaults: super::LoaderDefaults,
 }
 
 /// The SystemManager / FlexModuleFactory subclass (mirrors
@@ -214,6 +216,78 @@ fn emit_rsl_list(groups: &[Vec<super::LoaderRsl>], out: &mut String) {
     out.push_str("]\n");
 }
 
+/// `applicationDPI`/`backgroundColor` info entries (alphabetical head,
+/// before `cdRsls`).
+fn emit_defaults_prefix(data: &LoaderData, out: &mut String) {
+    if let Some(dpi) = &data.defaults.application_dpi {
+        let _ = writeln!(out, "            applicationDPI: \"{dpi}\",");
+    }
+    if let Some(bg) = &data.defaults.background_color {
+        let _ = writeln!(out, "            backgroundColor: \"{bg}\",");
+    }
+}
+
+/// `frameRate`/`height` info entries (before `mainClassName`).
+fn emit_defaults_mid(data: &LoaderData, out: &mut String) {
+    if let Some(rate) = &data.defaults.frame_rate {
+        let _ = writeln!(out, "            frameRate: \"{rate}\",");
+    }
+    if let Some(height) = &data.defaults.height {
+        let _ = writeln!(out, "            height: \"{height}\",");
+    }
+}
+
+/// `maxHeight`/`maxWidth`/`minHeight`/`minWidth` info entries
+/// (after `mainClassName`, before `mixins`).
+fn emit_defaults_post_main(data: &LoaderData, out: &mut String) {
+    for (key, value) in [
+        ("maxHeight", &data.defaults.max_height),
+        ("maxWidth", &data.defaults.max_width),
+        ("minHeight", &data.defaults.min_height),
+        ("minWidth", &data.defaults.min_width),
+    ] {
+        if let Some(value) = value {
+            let _ = writeln!(out, "            {key}: \"{value}\",");
+        }
+    }
+}
+
+/// Trailing `info()` entries: `placeholderRsls`, `preloader`, bare
+/// `rsls`, and the `width` application default (alphabetical tail).
+fn emit_loader_info_tail(data: &LoaderData, out: &mut String) {
+    if !data.cd_rsls.is_empty() || !data.placeholder_rsls.is_empty() {
+        out.push_str("            placeholderRsls: ");
+        emit_rsl_list(&data.placeholder_rsls, out);
+        if data.preloader.is_some() || !data.rsls.is_empty() || data.defaults.width.is_some() {
+            out.push_str(",\n");
+        }
+    }
+    if let Some(preloader) = &data.preloader {
+        let comma = if data.rsls.is_empty() && data.defaults.width.is_none() {
+            ""
+        } else {
+            ","
+        };
+        let _ = writeln!(out, "            preloader: {preloader}{comma}");
+    }
+    if !data.rsls.is_empty() {
+        let entries = data
+            .rsls
+            .iter()
+            .map(|url| format!("{{url: \"{url}\", size: -1}}"))
+            .collect::<Vec<_>>()
+            .join(", ");
+        if data.defaults.width.is_some() {
+            let _ = writeln!(out, "            rsls: [{entries}]\n,");
+        } else {
+            let _ = writeln!(out, "            rsls: [{entries}]\n");
+        }
+    }
+    if let Some(width) = &data.defaults.width {
+        let _ = writeln!(out, "            width: \"{width}\"");
+    }
+}
+
 /// The `info()` override: compiled locales and bundles, the main class
 /// name, mixins, `-frames.frame` entries and the preloader key.
 fn emit_loader_info(data: &LoaderData, out: &mut String) {
@@ -224,6 +298,7 @@ fn emit_loader_info(data: &LoaderData, out: &mut String) {
     out.push_str("        if (!_info)\n");
     out.push_str("        {\n");
     out.push_str("            _info = {\n");
+    emit_defaults_prefix(data, out);
     if !data.cd_rsls.is_empty() || !data.placeholder_rsls.is_empty() {
         out.push_str("            cdRsls: ");
         emit_rsl_list(&data.cd_rsls, out);
@@ -245,13 +320,16 @@ fn emit_loader_info(data: &LoaderData, out: &mut String) {
     if !data.fonts.is_empty() {
         emit_loader_fonts(data, out);
     }
+    emit_defaults_mid(data, out);
     let _ = writeln!(out, "            mainClassName: \"{}\",", data.main_class);
+    emit_defaults_post_main(data, out);
     if !data.mixins.is_empty() {
         let has_rsl_groups = !data.cd_rsls.is_empty() || !data.placeholder_rsls.is_empty();
         let comma = if data.frames.is_empty()
             && !has_rsl_groups
             && data.preloader.is_none()
             && data.rsls.is_empty()
+            && data.defaults.width.is_none()
         {
             ""
         } else {
@@ -274,33 +352,18 @@ fn emit_loader_info(data: &LoaderData, out: &mut String) {
             .collect::<Vec<_>>()
             .join(", ");
         let has_rsl_groups = !data.cd_rsls.is_empty() || !data.placeholder_rsls.is_empty();
-        let comma = if has_rsl_groups || data.preloader.is_some() || !data.rsls.is_empty() {
+        let comma = if has_rsl_groups
+            || data.preloader.is_some()
+            || !data.rsls.is_empty()
+            || data.defaults.width.is_some()
+        {
             ","
         } else {
             ""
         };
         let _ = writeln!(out, "            frames: {{{frames}}}{comma}");
     }
-    if !data.cd_rsls.is_empty() || !data.placeholder_rsls.is_empty() {
-        out.push_str("            placeholderRsls: ");
-        emit_rsl_list(&data.placeholder_rsls, out);
-        if data.preloader.is_some() || !data.rsls.is_empty() {
-            out.push_str(",\n");
-        }
-    }
-    if let Some(preloader) = &data.preloader {
-        let comma = if data.rsls.is_empty() { "" } else { "," };
-        let _ = writeln!(out, "            preloader: {preloader}{comma}");
-    }
-    if !data.rsls.is_empty() {
-        let entries = data
-            .rsls
-            .iter()
-            .map(|url| format!("{{url: \"{url}\", size: -1}}"))
-            .collect::<Vec<_>>()
-            .join(", ");
-        let _ = writeln!(out, "            rsls: [{entries}]\n");
-    }
+    emit_loader_info_tail(data, out);
     out.push_str("            }\n");
     out.push_str("        }\n");
     out.push_str("        return _info;\n");

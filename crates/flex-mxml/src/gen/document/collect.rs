@@ -4,12 +4,67 @@
 //! Split from the document root walker so each file stays under the
 //! layout line cap.
 
-use crate::dom::Node;
+use crate::dom::{Attribute, Node};
+
+use super::super::names::color_value;
 
 use super::super::exprs::attr_value;
 use super::super::{Codegen, StyleBlock};
 
 impl Codegen<'_> {
+    /// Record a root `[SWF]`-metadata attribute (`backgroundColor` /
+    /// `frameRate` / `height` / `width` / `widthPercent`), first wins
+    /// per key. Returns `true` when the attribute is fully consumed
+    /// by the metadata (no ctor assignment): `frameRate` always,
+    /// percentage widths via `widthPercent`.
+    pub(super) fn record_swf_attr(&mut self, attr: &Attribute) -> bool {
+        // `backgroundColor`/`frameRate` ride `[SWF]` metadata on any
+        // root (Canvas probe); `height`/`width` join it only on
+        // Application roots — elsewhere they stay plain assignments.
+        let is_application = matches!(
+            self.super_class.as_deref(),
+            Some("mx.core.Application" | "spark.components.Application")
+        );
+        if !is_application && matches!(attr.name.as_str(), "height" | "width") {
+            return false;
+        }
+        let part = match attr.name.as_str() {
+            "backgroundColor" => color_value(&attr.value).map(|n| format!("backgroundColor='{n}'")),
+            "frameRate" => Some(format!("frameRate='{}'", attr.value)),
+            "height" => Some(format!("height='{}'", attr.value)),
+            "width" if attr.value.trim().ends_with('%') => {
+                Some(format!("widthPercent='{}'", attr.value))
+            }
+            "width" => Some(format!("width='{}'", attr.value)),
+            _ => None,
+        };
+        let Some(part) = part else { return false };
+        let key = part.split('=').next().unwrap_or_default();
+        if !self.swf_parts.iter().any(|p| p.starts_with(key)) {
+            self.swf_parts.push(part);
+        }
+        matches!(attr.name.as_str(), "frameRate")
+            || (attr.name == "width" && attr.value.trim().ends_with('%'))
+    }
+
+    /// The single `[SWF(...)]` metadata line for the recorded root
+    /// attrs, in reference order (backgroundColor, frameRate, height,
+    /// width/widthPercent); `None` when no SWF attrs were authored.
+    pub(crate) fn swf_metadata_line(&self) -> Option<String> {
+        if self.swf_parts.is_empty() {
+            return None;
+        }
+        let rank = |part: &str| match part.split('=').next().unwrap_or_default() {
+            "backgroundColor" => 0,
+            "frameRate" => 1,
+            "height" => 2,
+            _ => 3,
+        };
+        let mut parts: Vec<&str> = self.swf_parts.iter().map(String::as_str).collect();
+        parts.sort_by_key(|part| rank(part));
+        Some(format!("[SWF( {})]", parts.join(", ")))
+    }
+
     /// Record `prefix → namespace URI` for every element prefix in the
     /// document (first wins); `@namespace` CSS declarations override
     /// later, in `assemble`, since they are authoritative for CSS.

@@ -99,6 +99,12 @@ pub struct CompilationUnit {
     /// joint compile leaves them as placeholder package slots (script slot
     /// `0`, runtime self-lookup), filled by the driver before `generate`.
     pub placeholders: Vec<String>,
+    /// Set by the driver at `generate` time when this unit is the first
+    /// interface-defining unit that an earlier-generated unit depends
+    /// on via an inheritance (`i`) or signature (`s`) edge (its
+    /// script-init interface dance takes the `getscopeobject` publish
+    /// shape in the reference backend). At most one unit per compile.
+    pub interface_first_dep: bool,
     /// Classes this unit defines, censused at parse time (dynamic flag,
     /// printed base, member names) for the driver's cross-unit class
     /// table (see [`Self::external_classes`]).
@@ -194,6 +200,7 @@ impl CompilationUnit {
             defined_classes: Vec::new(),
             referenced_names: std::collections::HashSet::new(),
             placeholders: Vec::new(),
+            interface_first_dep: false,
             class_census: Vec::new(),
             external_classes: abc::emitter::ExternalClasses::default(),
             dependencies: Vec::new(),
@@ -354,4 +361,38 @@ impl SymbolTable {
 
     /// `SymbolTable.perCompileData.reuse()` — drop per-pass ASC caches.
     pub fn reuse(&mut self) {}
+}
+/// Mark `units[idx]` as the compile's first interface dependency:
+/// it defines an interface, and an already-generated unit recorded
+/// an inheritance (`i`) or signature (`s`) edge to one of its
+/// interfaces. Only the first such unit is marked.
+pub(crate) fn mark_first_interface_dep(units: &mut [CompilationUnit], idx: usize) {
+    use crate::Stage;
+    if units.iter().any(|unit| unit.interface_first_dep) {
+        return;
+    }
+    let ifaces: Vec<String> = units[idx]
+        .class_census
+        .iter()
+        .filter(|row| row.interface)
+        .map(|row| row.dotted.replace(':', "."))
+        .collect();
+    if ifaces.is_empty() {
+        return;
+    }
+    let hit = units.iter().enumerate().any(|(other_idx, other)| {
+        other_idx != idx
+            && other.workflow.has(Stage::Generate)
+            && other
+                .dependencies
+                .iter()
+                .zip(other.dependency_kinds.iter())
+                .any(|(dep, kinds)| {
+                    (kinds.contains('i') || kinds.contains('s'))
+                        && ifaces.iter().any(|iface| iface == dep)
+                })
+    });
+    if hit {
+        units[idx].interface_first_dep = true;
+    }
 }

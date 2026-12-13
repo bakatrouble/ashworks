@@ -1,24 +1,97 @@
 //! Document entry points (`lower_document[_with_package]`) and
-//! bitmap-instance lowering for the XFL `Lowerer`: package-
-//! relative `DOMBitmapInstance` sources resolve through the
-//! lowerer's file resolver and publish as `DefineBitsLossless`
-//! (v2, premultiplied ARGB via the existing `transcode_png`
-//! machinery — the Java `LosslessImageTranscoder` path). A
-//! missing resolver or file gates exactly as before. Paired
-//! byte reproduction is NOT claimed: the corpus packages carry
-//! no image files (paired shade char is JPEG3+alpha, whose
-//! encoding remains pinned separately).
+//! bitmap-instance lowering: sources resolve through the
+//! lowerer's file resolver; the per-item compression choice
+//! publishes `DefineBitsJpeg3` or `DefineBitsLossless2`. A
+//! missing resolver/file gates as before. Paired byte
+//! reproduction is NOT claimed (corpus has no image files).
 
 use crate::xfl_place::MAX_NESTING_DEPTH;
 use crate::xfl_place::{Placement, compose, cxform, swf_matrix};
 use crate::xfl_scripts::{TimelineClasses, TimelineGenerator, TimelinePrep, TimelineSlot};
 use crate::xfl_sprite::{FileResolver, Lowerer};
 use flex_xfl::{
-    DomDocument, ElementKind, Layer, Matrix2d, SymbolItem, SymbolType, Timeline, TimelineElement,
+    DomDocument, ElementKind, Layer, Matrix2d, MediaItem, MediaKind, SymbolItem, SymbolType,
+    Timeline, TimelineElement,
 };
 use std::collections::HashMap;
 
+/// Per-item bitmap encoding choice from a `MediaItem`'s
+/// compression attrs (`compressionType`, else
+/// `originalCompressionType`, + `quality`): jpeg iff the type
+/// indicates jpeg/jpg, else lossless (absent = default).
+/// Quality rounded+clamped 0..=100, default 80.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct BitmapChoice {
+    pub jpeg: bool,
+    pub quality: u8,
+}
+
+impl BitmapChoice {
+    #[allow(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "quality rounded and clamped to 0..=100 before cast"
+    )]
+    fn from_media(item: &MediaItem) -> Self {
+        let jpeg = item
+            .compression_type
+            .as_deref()
+            .is_some_and(|t| t.eq_ignore_ascii_case("jpeg") || t.eq_ignore_ascii_case("jpg"));
+        let quality = item.quality.map_or(80, |q| {
+            // `as u8` saturates on overflow and maps NaN to 0;
+            // clamp first for the normal range.
+            q.round().clamp(0.0, 100.0) as u8
+        });
+        Self { jpeg, quality }
+    }
+
+    fn register(
+        map: &mut HashMap<String, BitmapChoice>,
+        hrefs: &mut HashMap<String, String>,
+        item: &MediaItem,
+        overwrite: bool,
+    ) {
+        if item.kind != MediaKind::Bitmap {
+            return;
+        }
+        let choice = Self::from_media(item);
+        for key in [item.name.as_deref(), item.href.as_deref()]
+            .into_iter()
+            .flatten()
+        {
+            if overwrite {
+                map.insert(key.to_string(), choice);
+            } else {
+                map.entry(key.to_string()).or_insert(choice);
+            }
+        }
+        // Name-form references resolve their file through href.
+        if let (Some(name), Some(href)) = (item.name.as_deref(), item.href.as_deref()) {
+            if overwrite {
+                hrefs.insert(name.to_string(), href.to_string());
+            } else {
+                hrefs
+                    .entry(name.to_string())
+                    .or_insert_with(|| href.to_string());
+            }
+        }
+    }
+}
+
 impl<'a> Lowerer<'a> {
+    /// Supply per-item bitmap encoding choices from parsed
+    /// `MediaItem`s (keyed by item name and href); combinable
+    /// with `new_with_resolver` for symbol-only lowering.
+    /// `document_tags` additionally registers the document's own
+    /// media (without overriding keys set here).
+    #[must_use]
+    pub fn with_bitmap_media(mut self, media: &[MediaItem]) -> Self {
+        for item in media {
+            BitmapChoice::register(&mut self.bitmap_media, &mut self.bitmap_hrefs, item, true);
+        }
+        self
+    }
+
     /// Lower a document's main timeline (the first timeline,
     /// mirroring `lower_document`) through this lowerer's
     /// resolver/generator configuration. With a timeline
@@ -31,6 +104,11 @@ impl<'a> Lowerer<'a> {
     /// either, scripted documents gate exactly as before.
     /// Consumes this lowerer's accumulated `defs`.
     pub fn document_tags(&mut self, document: &'a DomDocument) -> Option<Vec<swf::Tag<'a>>> {
+        // Register the document's own bitmap media choices
+        // (explicit `with_bitmap_media` keys win).
+        for item in &document.media {
+            BitmapChoice::register(&mut self.bitmap_media, &mut self.bitmap_hrefs, item, false);
+        }
         let main = document.timelines.first()?;
         let pending_class = match self.prepare_document_class(document) {
             TimelinePrep::Scriptless => None,
@@ -118,7 +196,37 @@ impl<'a> Lowerer<'a> {
     /// by (width, height, zlib payload). `None` gates: no resolver,
     /// missing file, or undecodable bytes.
     pub(crate) fn bitmap_char(&mut self, source: &str) -> Option<u16> {
-        let bytes = self.file_resolver.as_ref()?(source)?;
+        // Name-form references read through the item's href;
+        // href-form and unregistered sources read verbatim.
+        let file_source = self.bitmap_hrefs.get(source).map_or(source, String::as_str);
+        let bytes = self.file_resolver.as_ref()?(file_source)?;
+        if let Some(choice) = self.bitmap_media.get(source).copied()
+            && choice.jpeg
+        {
+            let asset = crate::image::transcode_jpeg3(&bytes, choice.quality).ok()?;
+            let key = (
+                asset.width,
+                asset.height,
+                asset.jpeg_data.clone(),
+                asset.alpha_data.clone(),
+            );
+            if let Some(id) = self.jpeg_ids.get(&key) {
+                return Some(*id);
+            }
+            let id = self.alloc()?;
+            self.jpeg_ids.insert(key, id);
+            let data: &'a [u8] = Box::leak(asset.jpeg_data.into_boxed_slice());
+            let alpha_data: &'a [u8] = Box::leak(asset.alpha_data.into_boxed_slice());
+            self.defs
+                .push(swf::Tag::DefineBitsJpeg3(swf::DefineBitsJpeg3 {
+                    id,
+                    version: 3,
+                    deblocking: swf::Fixed8::ZERO,
+                    data,
+                    alpha_data,
+                }));
+            return Some(id);
+        }
         let asset = crate::image::transcode_png(&bytes).ok()?;
         let zlib = crate::zlib::zlib_compress_best(&asset.argb);
         let key = (asset.width, asset.height, zlib.clone());
@@ -159,7 +267,10 @@ impl<'a> Lowerer<'a> {
         active: &mut HashMap<u16, Placement<'a>>,
         filters: Option<Vec<swf::Filter>>,
     ) -> Option<()> {
-        let reference = element.bitmap_item_ref.as_deref()?;
+        let reference = element
+            .bitmap_item_ref
+            .as_deref()
+            .or(element.library_item_ref.as_deref())?;
         let character = self.bitmap_char(reference)?;
         let own = element.matrix.unwrap_or_default();
         let color_transform = element.color.as_ref().and_then(cxform);

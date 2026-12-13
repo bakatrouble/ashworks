@@ -59,7 +59,7 @@ pub(super) fn font_embed_params_hash(face: &FontFaceRule, path: &str) -> i32 {
     if let Some(range) = extra_value(&["unicode-range", "unicodeRange"]) {
         put("unicodeRange", java_string_hash(&range));
     }
-    if let Some(flash_type) = extra_value(&["flash-type", "flashType"]) {
+    if let Some(flash_type) = extra_value(&["flash-type", "flashType", "advancedAntiAliasing"]) {
         put("advancedAntiAliasing", java_string_hash(&flash_type));
     }
     if let Some(cff) = extra_value(&["embedAsCFF"]) {
@@ -75,7 +75,14 @@ pub(super) fn font_embed_params_hash(face: &FontFaceRule, path: &str) -> i32 {
     if path.contains('\\') {
         put("_pathsep", java_string_hash("true"));
     }
-    put("_line", java_string_hash(&face.line.to_string()));
+    // Java `_line` is the opening-brace line + 1 (driver-captured
+    // `hash_line`); programmatic rules fall back to the rule line.
+    let hash_line = if face.hash_line != 0 {
+        face.hash_line
+    } else {
+        face.line
+    };
+    put("_line", java_string_hash(&hash_line.to_string()));
     let mut hash: i32 = 0;
     for (key, value_hash) in entries {
         hash = hash.wrapping_add(java_string_hash(&key) ^ value_hash);

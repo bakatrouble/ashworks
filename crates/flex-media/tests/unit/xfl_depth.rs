@@ -187,6 +187,180 @@ fn deep_folder_frame_scripts_truncate() {
 }
 
 #[test]
+fn boundary_folder_layers_at_cap() {
+    // Flatten walks start at nesting 0 (`> 128` gates): F folders
+    // put the leaf at nesting F — 128 lower, 129 gate (parse parity).
+    let frame = || frame_with(vec![shape_element(rect_interior())], 0, None);
+    for (folders, lowers) in [(127usize, true), (128, true), (129, false)] {
+        let sym = symbol_with_layers("S", deep_folder_layers(folders, frame()), false);
+        let symbols = vec![sym];
+        let mut lowerer = flex_media::Lowerer::new(&symbols);
+        assert_eq!(
+            lowerer.symbol_sprite(&symbols[0]).is_some(),
+            lowers,
+            "sprite folders={folders}"
+        );
+        let sym = symbol_with_layers("B", deep_folder_layers(folders, frame()), true);
+        let symbols = vec![sym];
+        let mut lowerer = flex_media::Lowerer::new(&symbols);
+        assert_eq!(
+            lowerer.symbol_sprite(&symbols[0]).is_some(),
+            lowers,
+            "button folders={folders}"
+        );
+    }
+}
+
+#[test]
+fn boundary_groups_at_cap() {
+    // Group walks start at nesting 0: G groups put the leaf at
+    // nesting G — 128 lower, 129 gate (parse parity).
+    let group_symbol = |name: &str, depth: usize, button: bool| {
+        symbol_with_layers(
+            name,
+            vec![layer_with(
+                "L",
+                flex_xfl::LayerType::Normal,
+                vec![frame_with(vec![deep_group_element(depth)], 0, None)],
+            )],
+            button,
+        )
+    };
+    for (groups, lowers) in [(127usize, true), (128, true), (129, false)] {
+        let symbols = vec![group_symbol("G", groups, false)];
+        let mut lowerer = flex_media::Lowerer::new(&symbols);
+        assert_eq!(
+            lowerer.symbol_sprite(&symbols[0]).is_some(),
+            lowers,
+            "sprite groups={groups}"
+        );
+        let symbols = vec![group_symbol("BG", groups, true)];
+        let mut lowerer = flex_media::Lowerer::new(&symbols);
+        assert_eq!(
+            lowerer.symbol_sprite(&symbols[0]).is_some(),
+            lowers,
+            "button groups={groups}"
+        );
+    }
+}
+
+#[test]
+fn boundary_symbol_chain_at_cap() {
+    // Chains: S_k lowers at nesting k — 129 symbols put the leaf
+    // at 128 (lowers), the 130th gates. Walk-only cap (symbols
+    // live in separate XML files; no parse counterpart).
+    let chain = |n: usize| {
+        let mut symbols: Vec<flex_xfl::SymbolItem> = Vec::new();
+        for i in 0..n.saturating_sub(1) {
+            let el = instance_element(&format!("S{}", i + 1), Matrix2d::default());
+            symbols.push(symbol_with(
+                &format!("S{i}"),
+                timeline_with(vec![layer_with(
+                    "L",
+                    flex_xfl::LayerType::Normal,
+                    vec![frame_with(vec![el], 0, None)],
+                )]),
+            ));
+        }
+        symbols.push(symbol_with(
+            &format!("S{}", n - 1),
+            timeline_with(vec![layer_with(
+                "L",
+                flex_xfl::LayerType::Normal,
+                vec![frame_with(vec![shape_element(rect_interior())], 0, None)],
+            )]),
+        ));
+        symbols
+    };
+    for (n, lowers) in [(128usize, true), (129, true), (130, false)] {
+        let symbols = chain(n);
+        let mut lowerer = flex_media::Lowerer::new(&symbols);
+        assert_eq!(
+            lowerer.symbol_sprite(&symbols[0]).is_some(),
+            lowers,
+            "chain symbols={n}"
+        );
+    }
+}
+
+#[test]
+fn boundary_frame_script_truncation_at_cap() {
+    // Frame-script walk truncates (read-only surface, no error
+    // channel): 128 folders surface the script, 129 truncate it.
+    let scripted = |depth: usize| {
+        let mut frame = frame_with(vec![], 0, None);
+        frame.script = Some("stop();".to_string());
+        flex_xfl::DomDocument {
+            stage: flex_xfl::Stage::default(),
+            raw_attrs: std::collections::BTreeMap::new(),
+            folders: vec![],
+            media: vec![],
+            fonts: vec![],
+            symbol_includes: vec![],
+            timelines: vec![timeline_with(deep_folder_layers(depth, frame))],
+        }
+    };
+    for (folders, present) in [(127usize, true), (128, true), (129, false)] {
+        let doc = scripted(folders);
+        assert_eq!(
+            !flex_media::document_frame_scripts(&doc).is_empty(),
+            present,
+            "folders={folders}"
+        );
+    }
+}
+
+#[test]
+fn boundary_instance_slot_walk_at_cap() {
+    // Slot walk truncates like frame scripts: named leaf inside
+    // G groups records at nesting G — 128 present, 129 truncated.
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    let named_leaf_in_groups = |groups: usize| {
+        let mut leaf = shape_element(rect_interior());
+        leaf.name = Some("hero".to_string());
+        let mut el = leaf;
+        for _ in 0..groups {
+            let mut group = shape_element(rect_interior());
+            group.kind = flex_xfl::ElementKind::Group;
+            group.shape = None;
+            group.members = vec![el];
+            el = group;
+        }
+        let mut frame = frame_with(vec![el], 0, None);
+        frame.script = Some("stop();".to_string());
+        flex_xfl::DomDocument {
+            stage: flex_xfl::Stage::default(),
+            raw_attrs: std::collections::BTreeMap::new(),
+            folders: vec![],
+            media: vec![],
+            fonts: vec![],
+            symbol_includes: vec![],
+            timelines: vec![timeline_with(vec![layer_with(
+                "L",
+                flex_xfl::LayerType::Normal,
+                vec![frame],
+            )])],
+        }
+    };
+    for (groups, present) in [(127usize, true), (128, true), (129, false)] {
+        let doc = named_leaf_in_groups(groups);
+        let captured: Rc<RefCell<Vec<String>>> = Rc::new(RefCell::new(Vec::new()));
+        let cap = captured.clone();
+        let generator: flex_media::TimelineGenerator<'_> = Box::new(move |req| {
+            *cap.borrow_mut() = req.instance_slots.iter().map(|s| s.name.clone()).collect();
+            Some(vec![1])
+        });
+        let _ = flex_media::lower_document_with_generator(&doc, &[], generator, "Pkg_fla");
+        assert_eq!(
+            captured.borrow().iter().any(|n| n == "hero"),
+            present,
+            "groups={groups}"
+        );
+    }
+}
+
+#[test]
 fn absurd_frame_counts_gate_without_hanging() {
     // Mutation-audit regressions: huge duration/index values
     // previously spun the per-frame loops (hang) or overflowed

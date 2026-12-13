@@ -27,6 +27,10 @@ use super::args::Args;
 pub(crate) fn token_context(args: &Args) -> TokenContext {
     let home = std::env::var("FLEX_HOME").ok();
     let flexlib = flex_config::compat::resolve_flexlib(args.flexlib.as_deref(), home.as_deref());
+    // Feed the resolved flexlib to the emitter chain harvest (script-init
+    // superclass walks) so chains resolve without FLEX_HOME env; env
+    // roots keep precedence inside the harvest.
+    flex_compiler_core::abc_emit::note_flexlib(Path::new(&flexlib));
     let configname = args
         .configname
         .clone()

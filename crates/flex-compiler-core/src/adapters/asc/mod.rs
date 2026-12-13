@@ -293,6 +293,7 @@ impl SubCompiler for AscAdapter {
                 mxml_document: false,
                 debug_line_map: None,
                 source_eof_line: None,
+                interface_first_dep: false,
             },
         )
     }

@@ -111,6 +111,9 @@ pub(crate) struct Codegen<'a> {
     pub(crate) interfaces: Vec<String>,
     /// Class-level metadata lines (`[Frame]`, `[SWF]`, `fx:Metadata`).
     pub(crate) metadata: Vec<String>,
+    /// Root `[SWF]` attribute fragments (`backgroundColor='…'`, …),
+    /// emitted as one `[SWF(...)]` line before the metadata lines.
+    pub(crate) swf_parts: Vec<String>,
     /// MXML 2006 (`mx:`-root) documents seed different imports.
     pub(crate) is_2006: bool,
     /// Halo (`mx:` root classes) take the descriptor path; Spark roots
@@ -190,6 +193,7 @@ impl<'a> Codegen<'a> {
             root_class: String::new(),
             interfaces: Vec::new(),
             metadata: Vec::new(),
+            swf_parts: Vec::new(),
             is_2006: false,
             halo: false,
             scripts: Vec::new(),

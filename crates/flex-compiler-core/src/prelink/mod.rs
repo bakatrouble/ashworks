@@ -345,6 +345,7 @@ impl PreLink for DependencyPreLink {
             defined_classes: vec![(String::new(), "_FrameworkVersion".to_string())],
             referenced_names: std::collections::HashSet::new(),
             placeholders: Vec::new(),
+            interface_first_dep: false,
             class_census: Vec::new(),
             external_classes: abc::emitter::ExternalClasses::default(),
             dependencies: Vec::new(),

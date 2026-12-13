@@ -330,14 +330,14 @@ fn font_face_embed_name_carries_atembed_hash() {
     let out = emit_style_module(&sheet, &opts, Some("/tmp/x"));
     assert!(
         out.code.contains(
-            "private static var _embed__font_LocalFace456_medium_normal_1312759898:Class;"
+            "private static var _embed__font_LocalFace456_medium_normal_1312759897:Class;"
         ),
         "{}",
         out.code
     );
     assert!(
         out.code
-            .contains("Font.registerFont(_embed__font_LocalFace456_medium_normal_1312759898);")
+            .contains("Font.registerFont(_embed__font_LocalFace456_medium_normal_1312759897);")
     );
 }
 

@@ -319,10 +319,8 @@ impl Codegen<'_> {
             ));
             return;
         }
-        if attr.name == "backgroundColor"
-            && let Some(n) = color_value(&attr.value)
-        {
-            self.metadata.push(format!("[SWF( backgroundColor='{n}')]"));
+        if self.record_swf_attr(attr) {
+            return;
         }
         if is_binding_value(&attr.value) {
             if let Some(source) = super::values::compose_binding_source(&attr.value) {

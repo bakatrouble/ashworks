@@ -16,7 +16,9 @@
 //! the qualified `<pkg>_fla.MainTimeline` name with id 0.
 
 use crate::xfl_place::MAX_NESTING_DEPTH;
+use crate::xfl_sprite::FileResolver;
 use flex_xfl::{DomDocument, Layer, SymbolItem, Timeline};
+use std::collections::{HashMap, HashSet};
 
 /// One timeline frame script (XFL `Actionscript` CDATA).
 /// `frame_index` is the 0-based DOMFrame index; the generated
@@ -144,6 +146,41 @@ pub(crate) enum TimelinePrep {
 }
 
 impl<'a> crate::xfl_sprite::Lowerer<'a> {
+    #[must_use]
+    pub fn new(symbols: &'a [SymbolItem]) -> Self {
+        Self::new_with_resolver(symbols, None)
+    }
+
+    /// Lowerer with a package-relative file resolver for bitmap
+    /// instances (`DOMBitmapInstance` sources resolve through it;
+    /// `None` or a miss gates those symbols exactly as before).
+    #[must_use]
+    pub fn new_with_resolver(
+        symbols: &'a [SymbolItem],
+        file_resolver: Option<FileResolver<'a>>,
+    ) -> Self {
+        Self {
+            next_id: 1,
+            shape_ids: HashMap::new(),
+            font_ids: HashMap::new(),
+            sprite_ids: HashMap::new(),
+            bitmap_ids: HashMap::new(),
+            jpeg_ids: HashMap::new(),
+            bitmap_media: HashMap::new(),
+            bitmap_hrefs: HashMap::new(),
+            in_progress: HashSet::new(),
+            defs: Vec::new(),
+            symbols: symbols
+                .iter()
+                .filter_map(|s| s.name.as_deref().map(|n| (n, s)))
+                .collect(),
+            file_resolver,
+            timeline_generator: None,
+            document_package: None,
+            generated_classes: Vec::new(),
+        }
+    }
+
     /// Frame scripts of a symbol's timeline, in frame order
     /// (stable across layers sharing an index). Pure read of the
     /// parsed timeline: no lowering, no gating change — scripted

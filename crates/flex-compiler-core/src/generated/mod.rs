@@ -174,6 +174,27 @@ pub struct PreLinkConfig {
     /// Bare `-runtime-shared-libraries` URLs (loader `rsls` info entry;
     /// plain `{url, size}` objects, no SWC pairing).
     pub runtime_urls: Vec<String>,
+    /// Root-element application-default attributes surfaced as
+    /// loader `info()` string entries (harvested from the root unit).
+    pub loader_defaults: LoaderDefaults,
+}
+
+/// Root `Application`/`Module` attributes the reference loader
+/// `info()` carries as string entries (TreeMap-alphabetical slots).
+/// `background_color` is pre-formatted (`0xAA8BA3`); `width` is only
+/// set for numeric widths (percentages ride `widthPercent` metadata
+/// on the document class instead).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct LoaderDefaults {
+    pub application_dpi: Option<String>,
+    pub background_color: Option<String>,
+    pub frame_rate: Option<String>,
+    pub height: Option<String>,
+    pub max_height: Option<String>,
+    pub max_width: Option<String>,
+    pub min_height: Option<String>,
+    pub min_width: Option<String>,
+    pub width: Option<String>,
 }
 
 /// One `-runtime-shared-library-path` URL for loader codegen
@@ -222,6 +243,7 @@ impl Default for PreLinkConfig {
             preloader: None,
             rsls: Vec::new(),
             runtime_urls: Vec::new(),
+            loader_defaults: LoaderDefaults::default(),
         }
     }
 }

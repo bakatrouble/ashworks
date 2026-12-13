@@ -17,7 +17,7 @@ use asc_frontend::lexer::Span;
 use super::EmitOptions;
 
 /// Per-frame statement bodies (imports/function declarations removed).
-type FrameBodies = Vec<(u32, Vec<A::Stmt>)>;
+pub(super) type FrameBodies = Vec<(u32, Vec<A::Stmt>)>;
 
 /// One timeline frame script (XFL `Actionscript` CDATA, verbatim).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -51,7 +51,7 @@ pub fn emit_timeline_class(
     )
 }
 
-fn dummy_span() -> Span {
+pub(super) fn dummy_span() -> Span {
     Span {
         offset: 0,
         len: 0,
@@ -61,7 +61,7 @@ fn dummy_span() -> Span {
 }
 
 /// Union of frame-script imports, first-seen order.
-fn collect_imports(frames: &[&FrameScript<'_>]) -> Result<Vec<A::Import>, String> {
+pub(super) fn collect_imports(frames: &[&FrameScript<'_>]) -> Result<Vec<A::Import>, String> {
     let mut imports: Vec<A::Import> = Vec::new();
     for frame in frames {
         let program = parse_frame(frame)?;
@@ -110,7 +110,7 @@ fn collect_functions_and_bodies(
     Ok((functions, bodies))
 }
 
-fn parse_frame(frame: &FrameScript<'_>) -> Result<A::Program, String> {
+pub(super) fn parse_frame(frame: &FrameScript<'_>) -> Result<A::Program, String> {
     asc_frontend::parser::parse(frame.source)
         .map_err(|err| format!("frame {} script parse failed: {err}", frame.frame_index + 1))
 }
@@ -118,7 +118,7 @@ fn parse_frame(frame: &FrameScript<'_>) -> Result<A::Program, String> {
 /// Top-level statements of one parsed frame script (script-style
 /// programs carry them in `statements`; a `package {}`-wrapped script
 /// contributes its package items in order).
-fn frame_statements(program: &A::Program) -> Vec<&A::Stmt> {
+pub(super) fn frame_statements(program: &A::Program) -> Vec<&A::Stmt> {
     let mut out: Vec<&A::Stmt> = Vec::new();
     for pkg in &program.packages {
         for item in &pkg.items {
@@ -191,7 +191,11 @@ fn build_program(
 
 /// `public function <class>() { addFrameScript(0, frame1, 94, frame95); }`
 /// (bare `ConstructSuper` when no frame is scripted).
-fn constructor(class_name: &str, frame_bodies: &FrameBodies, span: Span) -> A::FunctionDef {
+pub(super) fn constructor(
+    class_name: &str,
+    frame_bodies: &FrameBodies,
+    span: Span,
+) -> A::FunctionDef {
     let body = if frame_bodies.is_empty() {
         None
     } else {

@@ -41,10 +41,10 @@
 //!   represent), `widthPercent`/`heightPercent` (Movie-level, never tagged).
 //! - Page title is parsed and retained but never emitted: it is HTML-wrapper
 //!   level in the reference, not a SWF tag.
-//! - `-compiler.optimize=false` per-script names: the app frame always
-//!   carries one merged `frameN` blob (the optimize path); the no-optimize
-//!   naming is implemented but unexercised end-to-end (same standing as the
-//!   `AbcMergePostLink` hook it mirrors).
+//! - `-compiler.optimize=false` per-script names: honored end-to-end
+//!   (`frame_abcs` takes the unmerged branch on `debug || !optimize`,
+//!   mirroring the skipped PostLink merge; the peephole gate is the
+//!   only other consumer of the flag).
 //! - Invalid `[SWF(...)]` / root-attribute values fall back silently to the
 //!   next layer (the reference logs `CouldNotParseNumber`; no corpus case
 //!   hits this, and failing the link on a cosmetic stamp would be new

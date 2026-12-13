@@ -178,9 +178,7 @@ impl SubCompiler for MxmlAdapter {
             }
         }
         unit.context.set("mxml.class", format!("{package}.{class}"));
-        if let Some(preloader) = parse::mxml_root_attr(&doc, "preloader") {
-            unit.context.set("mxml.preloader", preloader);
-        }
+        parse::harvest_root_attrs(unit, &doc);
         // Root tag local name (`Application`, `Module`, `VBox`, …) for the
         // PreLink loader decision (approximation of the superclass
         // `[Frame(factoryClass)]` lookup through the type table).

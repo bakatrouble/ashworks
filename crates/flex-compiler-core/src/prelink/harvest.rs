@@ -300,6 +300,7 @@ pub(super) fn as_factory(
             cd_rsls: loader_rsl_groups(config).0,
             placeholder_rsls: loader_rsl_groups(config).1,
             rsls: config.runtime_urls.clone(),
+            defaults: config.loader_defaults.clone(),
         }),
         true,
     ));
@@ -334,6 +335,7 @@ pub(super) fn css_batch(
                 cd_rsls: loader_rsl_groups(config).0,
                 placeholder_rsls: loader_rsl_groups(config).1,
                 rsls: config.runtime_urls.clone(),
+                defaults: config.loader_defaults.clone(),
             }),
             true,
         ));
