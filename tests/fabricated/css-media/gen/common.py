@@ -112,8 +112,16 @@ def canon_lines(text: str, work: str, flex: str, ws: str) -> str:
     return s
 
 
+def mask_locale_swc_owner(text: str) -> str:
+    # The SWC owning a locale bundle is a per-run lottery of the reference
+    # compiler (identical <file mod> across candidate rb SWCs; fresh runs
+    # on identical inputs flip attribution). Mask the SWC basename, keep
+    # locale + bundle filename + def identity. Mirrors the Rust harness.
+    return re.sub(r"/[^/\s\"]+\.swc\$locale/", "/<RB>.swc$locale/", text)
+
+
 def canon_link(text: str, work: str, flex: str, ws: str) -> str:
-    s = mask_gen_names(norm(text, work, flex, ws))
+    s = mask_locale_swc_owner(mask_gen_names(norm(text, work, flex, ws)))
     # A masked name still has a varying digit count run to run, so the
     # generated script's size/optimizedsize varies too. Mask sizes only on
     # scripts containing a masked hash; every other script keeps its exact

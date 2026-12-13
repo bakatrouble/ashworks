@@ -72,8 +72,16 @@ def canon_lines(text: str, work: str, flex: str, ws: str) -> str:
     return s
 
 
+def mask_locale_swc_owner(text: str) -> str:
+    # The SWC owning a locale bundle is a per-run lottery of the reference
+    # compiler (identical <file mod> across candidate rb SWCs; fresh runs
+    # on identical inputs flip attribution). Mask the SWC basename, keep
+    # locale + bundle filename + def identity. Mirrors the Rust harness.
+    return re.sub(r"/[^/\s\"]+\.swc\$locale/", "/<RB>.swc$locale/", text)
+
+
 def canon(text: str, work: str, flex: str, ws: str, mask_sizes: bool = False) -> str:
-    s = norm(text, work, flex, ws)
+    s = mask_locale_swc_owner(norm(text, work, flex, ws))
     if mask_sizes:
         # -debug builds embed volatile bytes that shift ABC size attributes.
         s = re.sub(r'size="\d+"', 'size="<SIZE>"', s)

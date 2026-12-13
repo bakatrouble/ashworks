@@ -30,7 +30,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from common import (  # noqa: E402
     A1, A2, M1, WARN_SEED, as_filename, cid_to_class, corpus_seeds, fab_seeds,
 )
-ROOT = Path("/home/user/dev/flex-sdk-rs")
+ROOT = Path(__file__).resolve().parents[4]
 SEED = 20261206
 class Gen:
     def __init__(self, stage: Path) -> None:
