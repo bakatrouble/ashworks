@@ -5,11 +5,12 @@
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use flex_compiler_core::{Source, SourcePath};
+use flex_compiler_core::{NamespaceManifests, Source, SourcePath, SwcLibpath, SymbolTable};
 use flex_config::TokenContext;
 
 use super::args::Args;
 use super::diagnostics;
+use super::framework;
 use crate::staging;
 
 /// Externally-visible-definition census of `text`, mirroring the
@@ -183,4 +184,33 @@ pub(crate) fn sort_theme_roots(
         }
     }
     (css_roots, theme_swcs)
+}
+
+/// Staged compile inputs handed from `stage` to `drive`.
+pub(crate) struct Staged {
+    pub(crate) extra: staging::ExtraConfig,
+    pub(crate) locales: Vec<String>,
+    pub(crate) pre_probe: Vec<String>,
+    pub(crate) roots: Vec<Source>,
+    pub(crate) theme_files: Vec<PathBuf>,
+    pub(crate) libpath: Option<SwcLibpath>,
+    pub(crate) framework_inputs: Option<framework::FrameworkInputs>,
+    pub(crate) symbols: SymbolTable,
+    pub(crate) source_path: SourcePath,
+    /// Strict `-frames.frame` entries (config + CLI merged).
+    pub(crate) frames: Vec<staging::FrameEntry>,
+    /// Dynamic RSL link entries (empty when statically linked).
+    pub(crate) rsl_links: Vec<flex_linker::RslLink>,
+    /// `true` when dynamic RSLs are configured (loader `Required RSLs:`).
+    pub(crate) rsl_configured: bool,
+    /// Bare runtime URLs printed under `Required RSLs:` with a loader.
+    pub(crate) runtime_urls: Vec<String>,
+    /// `-projector` set: derived output takes the `.exe` extension.
+    pub(crate) projector_exe: bool,
+    /// Seeded SWCs whose minimum version exceeds compatibility.
+    pub(crate) swc_version_offenders: Vec<(String, String)>,
+    /// Compatibility version string for the dependency check.
+    pub(crate) compat_version: String,
+    /// Namespace manifests for CSS qualified type-selector resolution.
+    pub(crate) manifests: NamespaceManifests,
 }
