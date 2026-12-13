@@ -48,6 +48,19 @@ pub const REFERENCE_LOCALE: &str = "C";
 /// hash makes `Object.hashCode()`-ordered iteration deterministic.
 pub const REFERENCE_JVM_ARGS: &str = "-XX:+UnlockExperimentalVMOptions -XX:hashCode=2";
 
+/// Wall-clock instant the reference JVM sees, frozen with `faketime`. Pins
+/// `System.currentTimeMillis` and `Date`, which reach the build-date tags.
+pub const REFERENCE_FAKE_TIME: &str = "2030-06-15 08:30:00";
+
+/// The reference `mxmlc` launched under `faketime` (libfaketime). Fails
+/// loudly when `faketime` is absent: an unpinned clock would make the
+/// reference bytes vary between runs.
+fn reference_command(mxmlc: &Path) -> Command {
+    let mut cmd = Command::new("faketime");
+    cmd.args(["-m", "--freeze", REFERENCE_FAKE_TIME]).arg(mxmlc);
+    cmd
+}
+
 pub fn run_reference(
     mxmlc: &Path,
     flex_home: &str,
@@ -68,7 +81,7 @@ pub fn run_reference(
     let _ = std::fs::remove_file(&swf);
     let player_global = std::env::var("PLAYERGLOBAL_HOME")
         .unwrap_or_else(|_| format!("{flex_home}/frameworks/libs/player"));
-    let output = Command::new(mxmlc)
+    let output = reference_command(mxmlc)
         .current_dir(workdir)
         .stdin(Stdio::null())
         .env("PLAYERGLOBAL_HOME", player_global)
