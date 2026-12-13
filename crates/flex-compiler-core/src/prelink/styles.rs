@@ -2,15 +2,49 @@
 //! port) for the prelink batch.
 
 use super::DependencyPreLink;
+use super::batch::MainRole;
 use super::reach;
 use crate::{CompilationUnit, generated};
 
 impl DependencyPreLink {
+    /// Attach the SWC-sheet warnings harvested by `styles_text` to
+    /// the main unit's diagnostics, once.
+    pub(super) fn attach_styles_warnings(
+        &mut self,
+        role: &MainRole,
+        units: &mut [CompilationUnit],
+    ) {
+        if self.styles_warnings_attached || self.styles_warnings.is_empty() {
+            return;
+        }
+        self.styles_warnings_attached = true;
+        let warnings = std::mem::take(&mut self.styles_warnings);
+        let class = match role {
+            MainRole::MxmlApp { class, .. }
+            | MainRole::MxmlModule { class, .. }
+            | MainRole::MxmlComponent { class, .. } => class.clone(),
+            MainRole::Css { stem } => stem.clone(),
+            MainRole::As { window } => window.clone().unwrap_or_default(),
+        };
+        let suffix = format!(".{class}");
+        let index = units
+            .iter()
+            .position(|unit| {
+                unit.definitions
+                    .iter()
+                    .any(|d| d == &class || d.ends_with(&suffix))
+            })
+            .unwrap_or(0);
+        if let Some(unit) = units.get_mut(index) {
+            unit.diagnostics.extend(warnings);
+        }
+    }
+
     /// `_<Class>_Styles` body from the linked SWCs' `defaults.css`, reachable
     /// from the units compiled so far. `None` without an SWC libpath (the
     /// hermetic stub is used then).
     pub(super) fn styles_text(
-        &self,
+        &mut self,
         class: &str,
         units: &[CompilationUnit],
     ) -> Option<generated::StylesBody> {
@@ -50,12 +84,34 @@ impl DependencyPreLink {
                 sheets.push((location.clone(), text, entries));
             }
         }
+        let advanced = super::rsl_harvest::qualified_type_selectors(&self.config);
+        if !advanced {
+            // Legacy selector conversion warns for every non-class
+            // condition in the SWC sheets (attributed to
+            // `<swc>$defaults.css(0)`); the checker runs over the
+            // same linked sheets the body is built from.
+            self.styles_warnings.clear();
+            for (location, text, _) in &sheets {
+                let check = flex_css::check_stylesheet_compat(text, false, 0, class, true);
+                for diag in &check.diags {
+                    if diag.level == flex_css::CheckLevel::Warning {
+                        self.styles_warnings.push(crate::adapters::report::generic(
+                            &format!("{location}$defaults.css"),
+                            diag.line,
+                            true,
+                            &diag.message,
+                            &[],
+                        ));
+                    }
+                }
+            }
+        }
         Some(generated::styles_body(&generated::StyleBodyInput {
             class_name: &generated::styles_class(class),
             sheets: &sheets,
             manifest: &manifest,
             reachable: &reachable,
-            advanced: super::rsl_harvest::qualified_type_selectors(&self.config),
+            advanced,
         }))
     }
 }

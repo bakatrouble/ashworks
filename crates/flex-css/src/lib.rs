@@ -32,7 +32,7 @@ pub mod model;
 pub mod selector;
 pub mod value;
 
-pub use check::{CheckLevel, CssCheck, CssDiag, check_stylesheet};
+pub use check::{CheckLevel, CssCheck, CssDiag, check_stylesheet, check_stylesheet_compat};
 
 pub use matching::{FlexElement, rule_matches, selector_matches};
 pub use model::{

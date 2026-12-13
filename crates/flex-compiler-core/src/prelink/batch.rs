@@ -155,7 +155,7 @@ pub(super) fn find_main(
 impl DependencyPreLink {
     /// The `(link-name, code, save-generated-rename?)` batch for a role.
     pub(super) fn generated_batch(
-        &self,
+        &mut self,
         role: &MainRole,
         units: &[CompilationUnit],
     ) -> Vec<(String, String, bool)> {
@@ -239,7 +239,7 @@ impl DependencyPreLink {
     /// names, round-1 `[Mixin]` hits (loader source injects once, so
     /// the first batch's hits are the effective snapshot), styles body.
     fn harvest_inputs(
-        &self,
+        &mut self,
         role: &MainRole,
         units: &[CompilationUnit],
     ) -> (
