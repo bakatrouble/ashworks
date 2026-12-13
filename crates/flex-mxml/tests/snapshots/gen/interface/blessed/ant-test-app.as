@@ -29,7 +29,6 @@ import mx.core.mx_internal;
 import mx.styles.*;
 import mx.core.Application;
 import mx.core.Application;
-import mx.core.Application;
 
 public class Test extends mx.core.Application
 {
@@ -41,7 +40,5 @@ public class Test extends mx.core.Application
 	mx_internal var _watchers : Array;
 	mx_internal var _bindingsByDestination : Object;
 	mx_internal var _bindingsBeginWithWord : Object;
-
-include "Test.mxml:0,0";
 
 }}

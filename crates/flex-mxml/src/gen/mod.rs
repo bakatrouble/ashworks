@@ -57,6 +57,7 @@ pub use manifest::{child_component_class, is_named_property_tag, resolve_tag_cla
 pub use names::color_value;
 mod model;
 mod names;
+mod renderers;
 mod scaffold;
 mod scope;
 mod style_values;
@@ -69,6 +70,7 @@ pub use emitter::LineMapping;
 pub use model::{
     ComponentInfo, ComponentModel, DeprecatedInfo, FontFaceInfo, PropertyInfo, ValidationError,
 };
+pub use renderers::GeneratedUnit;
 pub(crate) use scope::{
     Codegen, EventMethod, PendingBinding, StateSpecific, StyleBlock, SupportDef, SupportEntry,
     TwoWayDest,
@@ -210,6 +212,32 @@ impl std::fmt::Debug for PackageClassCheck {
     }
 }
 
+/// Source-text resolver for string-valued renderer MXML classes.
+#[allow(
+    clippy::type_complexity,
+    reason = "shared source-text resolver callback for MXML renderer classes"
+)]
+#[derive(Clone)]
+pub struct RendererSource(std::sync::Arc<dyn Fn(&str) -> Option<String> + Send + Sync>);
+
+impl RendererSource {
+    #[must_use]
+    pub fn new(check: impl Fn(&str) -> Option<String> + Send + Sync + 'static) -> Self {
+        Self(std::sync::Arc::new(check))
+    }
+
+    #[must_use]
+    pub fn resolve(&self, class: &str) -> Option<String> {
+        (self.0)(class)
+    }
+}
+
+impl std::fmt::Debug for RendererSource {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("RendererSource")
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct GenOptions {
     pub package: String,
@@ -226,6 +254,12 @@ pub struct GenOptions {
     /// params (`_file`/`_resolvedSource` + the mangled-name hash).
     /// `None` keeps the legacy reduced embed params.
     pub embed_base: Option<String>,
+    /// Source-text resolver for string-valued `itemRenderer` classes
+    /// (`MyRenderer` → the MXML text on the source path).
+    pub renderer_source: Option<RendererSource>,
+    /// Companion renderer class: suppress ambient style-init scaffolding
+    /// (the reference renderer classes don't emit it).
+    pub renderer: bool,
 }
 
 impl GenOptions {
@@ -239,6 +273,8 @@ impl GenOptions {
             package_classes: None,
             component_model: None,
             embed_base: None,
+            renderer_source: None,
+            renderer: false,
         }
     }
 
@@ -294,6 +330,9 @@ pub struct Generated {
     /// `@font-face` declarations collected from style blocks (loader
     /// `info()` fonts entry, `PreLink` DefineFont list parity).
     pub fonts: Vec<FontFaceInfo>,
+    /// Additional generated component classes (inline `fx:Component`
+    /// renderers and source-path renderer MXML documents).
+    pub extra_units: Vec<GeneratedUnit>,
 }
 
 /// Parse MXML and generate AS3 in one step (test convenience).

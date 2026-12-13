@@ -36,7 +36,6 @@ import spark.formatters.CurrencyFormatter;
 import spark.formatters.CurrencyFormatter;
 import spark.components.Label;
 import spark.components.Label;
-import spark.components.Group;
 
 public class CurrencyFormatterTests extends spark.components.Group
 {

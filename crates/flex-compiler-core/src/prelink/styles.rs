@@ -1,10 +1,20 @@
 //! `_<Class>_Styles` body from the linked SWCs' `defaults.css` (StyleDef
 //! port) for the prelink batch.
 
+use std::collections::HashSet;
+
 use super::DependencyPreLink;
 use super::batch::MainRole;
 use super::reach;
 use crate::{CompilationUnit, Source, generated};
+
+/// Java re-parses each SWC sheet on every PreLink pass, and
+/// `addDefaultsCssFiles` accumulates the same sheet again on each pass
+/// (1 + 2 + 3 parses for a generated Styles class). The reference emits
+/// each legacy condition warning six times; `styles_warnings` is attached
+/// once per compile, so replay the sheet this many times rather than
+/// depending on the port's shorter PreLink loop.
+const LEGACY_SHEET_REPLAYS: usize = 6;
 
 /// Java per-source debuggability for generated units (PreLink /
 /// StylesContainer creation sites): FlexInit, Styles, bundle-info
@@ -77,7 +87,7 @@ impl DependencyPreLink {
         // adapter-recorded deps (CSS `ClassReference` pulls, framework
         // module deps) carry no kind code, and excluding them starves
         // CSS-root styles of every linked sheet's blocks.
-        let roots: Vec<String> = units
+        let mut roots: Vec<String> = units
             .iter()
             .flat_map(|unit| {
                 unit.dependencies
@@ -86,7 +96,22 @@ impl DependencyPreLink {
                     .chain(unit.definitions.iter().cloned())
             })
             .collect();
-        let reachable = reach::reachable_with_skins(swc, roots);
+        let advanced = super::rsl_harvest::qualified_type_selectors(&self.config);
+        let mut reachable = reach::reachable_with_skins(swc, roots.clone());
+        if !advanced {
+            // Legacy class-subject blocks (`Type.class` and `.class`) are
+            // emitted regardless of type reachability; their skins seed
+            // the next linker round even though the owning component
+            // has not been reached yet.
+            let linked: HashSet<String> = swc
+                .locations()
+                .iter()
+                .filter(|location| reach::swc_linked(swc, location.as_str(), &reachable))
+                .cloned()
+                .collect();
+            roots.extend(reach::legacy_class_subject_skins(swc, &linked));
+            reachable = reach::reachable_with_skins(swc, roots);
+        }
         // Linked libraries' `defaults.css` only; identical sheets (the same
         // library reached twice) count once.
         let mut sheets: Vec<(String, String, Vec<String>)> = Vec::new();
@@ -106,7 +131,6 @@ impl DependencyPreLink {
                 sheets.push((location.clone(), text, entries));
             }
         }
-        let advanced = super::rsl_harvest::qualified_type_selectors(&self.config);
         if !advanced {
             // Legacy selector conversion warns for every non-class
             // condition in the SWC sheets (attributed to
@@ -115,15 +139,17 @@ impl DependencyPreLink {
             self.styles_warnings.clear();
             for (location, text, _) in &sheets {
                 let check = flex_css::check_stylesheet_compat(text, false, 0, class, true);
-                for diag in &check.diags {
-                    if diag.level == flex_css::CheckLevel::Warning {
-                        self.styles_warnings.push(crate::adapters::report::generic(
-                            &format!("{location}$defaults.css"),
-                            diag.line,
-                            true,
-                            &diag.message,
-                            &[],
-                        ));
+                for _ in 0..LEGACY_SHEET_REPLAYS {
+                    for diag in &check.diags {
+                        if diag.level == flex_css::CheckLevel::Warning {
+                            self.styles_warnings.push(crate::adapters::report::generic(
+                                &format!("{location}$defaults.css"),
+                                diag.line,
+                                true,
+                                &diag.message,
+                                &[],
+                            ));
+                        }
                     }
                 }
             }

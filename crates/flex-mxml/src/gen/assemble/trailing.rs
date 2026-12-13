@@ -33,6 +33,15 @@ impl Codegen<'_> {
         }
     }
 
+    pub(super) fn emit_module_factory(&self, e: &mut Emitter, class_name: &str) {
+        super::super::scaffold::emit_module(
+            e,
+            class_name,
+            &self.root_style_inits,
+            self.opts.renderer,
+        );
+    }
+
     /// `_StylesInit` (`StyleDef.vm` shape): one `CSSSelector` +
     /// `CSSStyleDeclaration` + factory per type selector, then any
     /// `source=` style loads.
@@ -43,6 +52,9 @@ impl Codegen<'_> {
         style_rules: &[StyleRule],
         after_bindings: bool,
     ) {
+        if self.opts.renderer {
+            return;
+        }
         if after_bindings {
             // `emit_binding_support` already ends with the two blanks.
         } else if self.support.is_empty() && self.decl_defs.is_empty() {

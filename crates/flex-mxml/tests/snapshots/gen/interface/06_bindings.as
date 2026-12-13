@@ -35,7 +35,6 @@ import spark.components.Label;
 import spark.components.Label;
 import spark.components.Label;
 import spark.components.Label;
-import spark.components.Application;
 
 public class Bindings extends spark.components.Application
 {

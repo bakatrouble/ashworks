@@ -32,7 +32,6 @@ import mx.containers.Canvas;
 import spark.primitives.Graphic;
 import spark.components.RichText;
 import spark.components.content;
-import mx.containers.Canvas;
 
 public class TextGraphicBasic1 extends mx.containers.Canvas
 {
@@ -46,7 +45,5 @@ public class TextGraphicBasic1 extends mx.containers.Canvas
 	mx_internal var _watchers : Array;
 	mx_internal var _bindingsByDestination : Object;
 	mx_internal var _bindingsBeginWithWord : Object;
-
-include "TextGraphicBasic1.mxml:0,0";
 
 }}

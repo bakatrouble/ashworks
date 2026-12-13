@@ -30,7 +30,6 @@ import mx.styles.*;
 import spark.components.Group;
 import spark.components.Group;
 import spark.components.TextInput;
-import spark.components.Group;
 
 public class TextInputTests extends spark.components.Group
 {

@@ -143,6 +143,9 @@ pub struct FlexInitData {
     pub services: Option<ServicesConfig>,
     /// `true` for the `debug()`-only remote-alias leak traces.
     pub debug: bool,
+    /// Main definition name (`Configuration.getMainDefinition()`) used
+    /// in the debug-only remote-alias leak trace argument array.
+    pub main_class: String,
 }
 
 /// The `_<Main>_FlexInit` mixin class (mirrors
@@ -151,6 +154,10 @@ pub struct FlexInitData {
 /// reference text is `this.`-free bare calls only where the analyzer
 /// proves them silent (see module docs).
 #[must_use]
+#[allow(
+    clippy::too_many_lines,
+    reason = "flat codegenFlexInit template walk (single emission sequence)"
+)]
 pub fn emit_flex_init(data: &FlexInitData) -> String {
     let mut out = String::new();
     out.push_str("package {\n");
@@ -188,7 +195,7 @@ pub fn emit_flex_init(data: &FlexInitData) -> String {
     out.push_str("   public static function init(fbs:IFlexModuleFactory):void\n");
     out.push_str("   {\n");
     out.push_str("       new ChildManager(fbs);\n");
-    out.push_str("\n       var styleManager:IStyleManager2;\n");
+    out.push_str("       var styleManager:IStyleManager2;\n");
     out.push_str("       styleManager = new StyleManagerImpl(fbs);\n");
     for (trigger, event) in &data.effect_triggers {
         let _ = writeln!(
@@ -197,6 +204,9 @@ pub fn emit_flex_init(data: &FlexInitData) -> String {
         );
     }
     if !data.accessibility.is_empty() {
+        out.push_str(
+            "       // trace(\"Flex accessibility startup: \" + Capabilities.hasAccessibility);\n",
+        );
         out.push_str("       if (Capabilities.hasAccessibility) {\n");
         for class in &data.accessibility {
             let _ = writeln!(out, "          {class}.enableAccessibility();");
@@ -207,26 +217,58 @@ pub fn emit_flex_init(data: &FlexInitData) -> String {
         let _ = writeln!(out, "       // {class}");
         out.push_str("       try \n");
         out.push_str("       { \n");
-        let _ = write!(
+        let _ = writeln!(
             out,
             "           if (flash.net.getClassByAlias(\"{alias}\") != {class}) "
         );
         out.push_str("           { \n");
-        let _ = write!(
+        let _ = writeln!(
             out,
             "               flash.net.registerClassAlias(\"{alias}\", {class}); "
         );
+        if data.debug {
+            // Java `codegenRemoteClassAliases` debug-only leak trace.
+            out.push_str(
+                "               if (fbs != SystemManagerGlobals.topLevelSystemManagers[0]) \n",
+            );
+            out.push_str("               { \n");
+            out.push_str(
+                "                   trace(ResourceManager.getInstance().getString( \"core\", \n",
+            );
+            out.push_str("                         \"remoteClassMemoryLeak\",\n");
+            let _ = writeln!(
+                out,
+                "                         [\"{class}\",\"{}\",\"{}\"]));",
+                data.main_class, data.class_name
+            );
+            out.push_str("               } \n");
+        }
         out.push_str("           } \n");
         out.push_str("       } \n");
         out.push_str("       catch (e:Error) \n");
         out.push_str("       { \n");
-        let _ = write!(
+        let _ = writeln!(
             out,
             "           flash.net.registerClassAlias(\"{alias}\", {class}); "
         );
+        if data.debug {
+            out.push_str(
+                "           if (fbs != SystemManagerGlobals.topLevelSystemManagers[0]) \n",
+            );
+            out.push_str("           { \n");
+            out.push_str(
+                "               trace(ResourceManager.getInstance().getString( \"core\", \n",
+            );
+            out.push_str("                     \"remoteClassMemoryLeak\",\n");
+            let _ = writeln!(
+                out,
+                "                     [\"{class}\",\"{}\",\"{}\"]));",
+                data.main_class, data.class_name
+            );
+            out.push_str("           } \n");
+        }
         out.push_str("       } \n");
         out.push('\n');
-        let _ = data.debug;
     }
     if !data.inheriting_styles.is_empty() {
         out.push_str("       var styleNames:Array = [");

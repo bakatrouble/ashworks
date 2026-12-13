@@ -29,6 +29,8 @@ pub struct MxmlAdapter {
 
 mod deps_refresh;
 mod parse;
+mod renderer_units;
+use renderer_units::record_generated_context;
 
 use super::asc_lower::finish_generate_with;
 use super::embed;
@@ -230,6 +232,10 @@ impl SubCompiler for MxmlAdapter {
         Ok(())
     }
 
+    #[allow(
+        clippy::too_many_lines,
+        reason = "single MXML generate pass (parse, codegen, renderer units, deps, emit)"
+    )]
     fn generate(
         &self,
         source: &Source,
@@ -266,6 +272,7 @@ impl SubCompiler for MxmlAdapter {
                 },
             ));
         }
+        opts.renderer_source = renderer_units::renderer_source(self.source_path.clone());
         let generated = match flex_mxml::r#gen::parse_and_generate(&text, &opts) {
             Ok(generated) => generated,
             Err(flex_mxml::r#gen::GenError::Validation { errors }) => {
@@ -348,6 +355,7 @@ impl SubCompiler for MxmlAdapter {
             &class,
             &root_class,
         );
+        renderer_units::record(unit, &generated);
         finish_generate_with(
             source,
             unit,
@@ -374,27 +382,5 @@ impl SubCompiler for MxmlAdapter {
             ));
         }
         Ok(())
-    }
-}
-
-/// Record the watcher-chain and font context the PreLink batch reads
-/// back for the generated watcher/loader units.
-fn record_generated_context(unit: &mut CompilationUnit, generated: &flex_mxml::r#gen::Generated) {
-    if let Some(chains) = &generated.watcher_chains {
-        let encoded = chains
-            .iter()
-            .map(|(bid, chain)| format!("{bid}#{}", chain.join(".")))
-            .collect::<Vec<_>>()
-            .join("|");
-        unit.context.set("mxml.watcher_chains", encoded);
-    }
-    if !generated.fonts.is_empty() {
-        let encoded = generated
-            .fonts
-            .iter()
-            .map(|f| format!("{}\t{}\t{}", f.family, f.bold, f.italic))
-            .collect::<Vec<_>>()
-            .join(";");
-        unit.context.set("mxml.fonts", encoded);
     }
 }
