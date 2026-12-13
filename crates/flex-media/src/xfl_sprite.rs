@@ -227,6 +227,20 @@ impl<'a> Lowerer<'a> {
             let list = element_filters(element)?;
             (!list.is_empty()).then_some(list)
         };
+        if element.kind == ElementKind::Group {
+            // Filters carried by a group itself (none in the
+            // corpus) have no proven placement encoding. The
+            // group matrix is dropped at publish (measured on
+            // VigourCounter: members place at their own matrices
+            // composed with the parent only).
+            if filters.is_some() {
+                return None;
+            }
+            for (i, member) in element.members.iter().enumerate() {
+                self.place_element(member, parent, &format!("{slot}/{i}"), depths, active)?;
+            }
+            return Some(());
+        }
         let depth = *depths.get(slot)?;
         match element.kind {
             ElementKind::Shape => {
@@ -276,18 +290,6 @@ impl<'a> Lowerer<'a> {
                         filters,
                     },
                 );
-                Some(())
-            }
-            ElementKind::Group => {
-                // Filters carried by a group itself (none in the
-                // corpus) have no proven placement encoding.
-                if filters.is_some() {
-                    return None;
-                }
-                let composed = compose(parent, &element.matrix.unwrap_or_default());
-                for (i, member) in element.members.iter().enumerate() {
-                    self.place_element(member, &composed, &format!("{slot}/{i}"), depths, active)?;
-                }
                 Some(())
             }
             _ => None,

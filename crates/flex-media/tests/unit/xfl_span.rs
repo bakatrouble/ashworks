@@ -141,6 +141,149 @@ fn all_empty_symbol_pads_every_frame() {
     assert_eq!(sprite_tokens(&lowerer, id), ["SF", "SF", "SF"]);
 }
 
+fn group_element(
+    matrix: Option<Matrix2d>,
+    members: Vec<flex_xfl::TimelineElement>,
+) -> flex_xfl::TimelineElement {
+    let mut element = shape_element(flex_xfl::ShapeInterior::default());
+    element.kind = flex_xfl::ElementKind::Group;
+    element.shape = None;
+    element.matrix = matrix;
+    element.members = members;
+    element
+}
+
+fn placements_of(lowerer: &flex_media::Lowerer<'_>, sprite_id: u16) -> Vec<(u16, i32, bool)> {
+    let sprite = lowerer
+        .defs()
+        .iter()
+        .find_map(|t| match t {
+            swf::Tag::DefineSprite(sprite) if sprite.id == sprite_id => Some(sprite),
+            _ => None,
+        })
+        .expect("sprite tag");
+    sprite
+        .tags
+        .iter()
+        .filter_map(|tag| match tag {
+            swf::Tag::PlaceObject(place) => Some((
+                place.depth,
+                place.matrix.map_or(0, |m| m.tx.get()),
+                place.filters.is_some(),
+            )),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn group_matrix_is_dropped_and_consumes_no_depth() {
+    // VigourCounter pin: group tx=35.4px is NOT applied; members
+    // place at their own matrices (26.7px -> 534 twips) at
+    // depths 1 and 2.
+    let inner = inner_symbol();
+    let first = instance_element(
+        "Inner",
+        Matrix2d {
+            tx: 26.7,
+            ty: -8.35,
+            ..Matrix2d::default()
+        },
+    );
+    let second = instance_element(
+        "Inner",
+        Matrix2d {
+            tx: 7.6,
+            ..Matrix2d::default()
+        },
+    );
+    let grouped = group_element(
+        Some(Matrix2d {
+            tx: 35.4,
+            ..Matrix2d::default()
+        }),
+        vec![first, second],
+    );
+    let outer = symbol_with(
+        "Outer",
+        timeline_with(vec![layer_with(
+            "L",
+            flex_xfl::LayerType::Normal,
+            vec![frame_with(vec![grouped], 0, None)],
+        )]),
+    );
+    let symbols = vec![inner, outer];
+    let mut lowerer = flex_media::Lowerer::new(&symbols);
+    let id = lowerer.symbol_sprite(&symbols[1]).expect("sprite");
+    assert_eq!(
+        placements_of(&lowerer, id),
+        [(1, 534, false), (2, 152, false)]
+    );
+}
+
+#[test]
+fn nested_groups_flatten_depths() {
+    let inner = inner_symbol();
+    let inst = |tx: f64| {
+        instance_element(
+            "Inner",
+            Matrix2d {
+                tx,
+                ..Matrix2d::default()
+            },
+        )
+    };
+    let grouped = group_element(
+        Some(Matrix2d {
+            tx: 10.0,
+            ..Matrix2d::default()
+        }),
+        vec![group_element(None, vec![inst(1.0)]), inst(2.0)],
+    );
+    let outer = symbol_with(
+        "Outer",
+        timeline_with(vec![layer_with(
+            "L",
+            flex_xfl::LayerType::Normal,
+            vec![frame_with(vec![grouped], 0, None)],
+        )]),
+    );
+    let symbols = vec![inner, outer];
+    let mut lowerer = flex_media::Lowerer::new(&symbols);
+    let id = lowerer.symbol_sprite(&symbols[1]).expect("sprite");
+    assert_eq!(
+        placements_of(&lowerer, id),
+        [(1, 20, false), (2, 40, false)]
+    );
+}
+
+#[test]
+fn group_carrying_filters_gates() {
+    let inner = inner_symbol();
+    let mut grouped = group_element(None, vec![instance_element("Inner", Matrix2d::default())]);
+    grouped.filters = vec![flex_xfl::FilterEntry {
+        kind: flex_xfl::FilterKind::DropShadow(flex_xfl::DropShadowData {
+            blur_x: Some(3.0),
+            blur_y: Some(3.0),
+            strength: Some(1.15),
+            quality: Some(3.0),
+            ..flex_xfl::DropShadowData::default()
+        }),
+        raw_attrs: std::collections::BTreeMap::new(),
+    }];
+    let outer = symbol_with(
+        "Outer",
+        timeline_with(vec![layer_with(
+            "L",
+            flex_xfl::LayerType::Normal,
+            vec![frame_with(vec![grouped], 0, None)],
+        )]),
+    );
+    let symbols = vec![inner, outer];
+    let mut lowerer = flex_media::Lowerer::new(&symbols);
+    assert!(lowerer.symbol_sprite(&symbols[1]).is_none());
+}
+
 #[test]
 fn conflicting_labels_at_same_index_gate() {
     let layer_a = layer_with(

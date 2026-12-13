@@ -162,9 +162,11 @@ impl<'a> Lowerer<'a> {
                 Some(())
             }
             ElementKind::Group => {
-                let composed = compose(parent, &element.matrix.unwrap_or_default());
+                // Group matrix dropped at publish (sprite-path
+                // rule measured on VigourCounter); members
+                // compose with the parent only.
                 for member in &element.members {
-                    self.button_element_records(member, &composed, out)?;
+                    self.button_element_records(member, parent, out)?;
                 }
                 Some(())
             }
