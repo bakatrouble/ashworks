@@ -225,6 +225,7 @@ impl super::Emitter<'_> {
             pkg_uri: pkg_uri.to_string(),
             private_ns,
             chain: base_chain,
+            user_ns_names: super::e4x_scope::collect_use_namespaces(&split.cinit_stmts),
         });
         ClassCtx {
             private_ns,

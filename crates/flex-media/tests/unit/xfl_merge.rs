@@ -150,3 +150,30 @@ fn filtered_shape_blocks_merge() {
     assert_eq!(placements_of(&lowerer, id), [(1, 0, true), (2, 0, false)]);
     assert_eq!(defined_shapes(&lowerer).len(), 2);
 }
+
+#[test]
+fn breath_boundary_segments_at_new_threshold() {
+    // Slice K re-fit (unrounded perp, T=3.66): breathSymbol
+    // segment perp 3.64 paired-Line straightens; perp 3.80
+    // paired-Quad stays curved.
+    let mut interior = rect_interior();
+    interior.matrix = None;
+    interior.edges[0].segments = vec![
+        flex_xfl::EdgeSegment::MoveTo(-58.0, 47.0),
+        flex_xfl::EdgeSegment::CurveTo(-49.0, 43.0, -33.0, 46.0),
+    ];
+    let shape = flex_media::lower_shape(&interior).expect("lowered");
+    assert!(matches!(
+        shape.shape[1],
+        swf::ShapeRecord::StraightEdge { .. }
+    ));
+    interior.edges[0].segments = vec![
+        flex_xfl::EdgeSegment::MoveTo(12.0, -24.0),
+        flex_xfl::EdgeSegment::CurveTo(5.0, -9.0, -3.0, -5.0),
+    ];
+    let shape = flex_media::lower_shape(&interior).expect("lowered");
+    assert!(matches!(
+        shape.shape[1],
+        swf::ShapeRecord::CurvedEdge { .. }
+    ));
+}
