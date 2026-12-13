@@ -51,6 +51,21 @@ impl std::fmt::Display for CollectError {
 
 impl std::error::Error for CollectError {}
 
+/// Generated RichText wrapper class names for one FXG view, in
+/// registration (generation) order: the adapter registers each
+/// `<view>_Text<seed>` generated class beside the view unit's embed
+/// classes; the linker binds them to their text sprites in this order
+/// (`FlexFXG2SWFTranscoder.flexText` additional symbol classes).
+#[must_use]
+pub fn fxg_text_wrapper_names(embed_classes: &[(String, String)], class_name: &str) -> Vec<String> {
+    let prefix = format!("{class_name}_Text");
+    embed_classes
+        .iter()
+        .map(|(qname, _)| qname.clone())
+        .filter(|qname| qname.starts_with(&prefix))
+        .collect()
+}
+
 /// Route one `[Embed]` spec to its linker asset, reading `source` (+ the
 /// `symbol` split) relative to `base_dir` and picking the transcoder by
 /// `mimeType` (else extension) — the `EmbedUtil.transcode` routing.
@@ -262,7 +277,10 @@ fn embed_kind(
             None => AssetKind::WholeSwf,
         },
         "application/x-pbj" => AssetKind::Pbj,
-        "text/fxg" => AssetKind::Fxg { images: Vec::new() },
+        "text/fxg" => AssetKind::Fxg {
+            images: Vec::new(),
+            text_wrappers: Vec::new(),
+        },
         "text/xml" | "application/octet-stream" => AssetKind::Binary,
         _ => {
             return Err(CollectError::UnknownKind {

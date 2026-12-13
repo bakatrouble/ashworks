@@ -206,6 +206,7 @@ pub(crate) fn prepare_asset_block<'a>(
     let mut export_list = Vec::new();
     let mut grids = Vec::new();
     let mut licenses = Vec::new();
+    let mut extra_symbols: Vec<(u16, String, usize)> = Vec::new();
     let mut next_id: u16 = 1;
     flex_linker::emit_asset_tags(
         prepared,
@@ -216,8 +217,15 @@ pub(crate) fn prepare_asset_block<'a>(
         &mut export_list,
         &mut grids,
         &mut licenses,
+        &mut extra_symbols,
         &mut next_id,
     )?;
+    // Additional symbol classes (FXG text wrappers) join the bindings
+    // before finalization so the dedup walk rewrites their ids too;
+    // names append in the same order below.
+    for (id, _name, asset_index) in &extra_symbols {
+        bindings.push((*id, Some(*asset_index)));
+    }
     let (defines, fonts) = flex_linker::finalize_asset_tags(
         &temp_tags,
         &mut bindings,
@@ -234,11 +242,16 @@ pub(crate) fn prepare_asset_block<'a>(
     let mut seen_exports: HashSet<String> = HashSet::new();
     export_list.retain(|(_, name)| seen_exports.insert(name.clone()));
     // `bindings` is pushed once per asset in asset order, so slot ==
-    // asset index lines up (same invariant as `link_flex_movie`).
-    let dotted: Vec<String> = staged_assets
+    // asset index lines up (same invariant as `link_flex_movie`);
+    // additional symbol classes (FXG text wrappers) append after the
+    // main entries in both parallel tables.
+    let mut dotted: Vec<String> = staged_assets
         .iter()
         .map(|asset| flex_linker::format_symbol_class_name(&asset.class_name))
         .collect();
+    for (_id, name, _asset_index) in extra_symbols {
+        dotted.push(flex_linker::format_symbol_class_name(&name));
+    }
     let mut asset_symbols = Vec::new();
     for &slot in &flex_linker::symbol_class_order(&dotted) {
         asset_symbols.push(flex_linker::movie::FlexSymbol {

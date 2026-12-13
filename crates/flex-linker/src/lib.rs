@@ -32,10 +32,10 @@ pub use link::{
     AssetError, AssetKind, CollectError, EmbedAsset, EmbedSpec, EmitNode, FlexBootstrap,
     LinkConfig, LinkError, LinkUnit, NoopPostLink, PostLink, PreparedAsset, RslLink,
     append_pool_strings, collect_embed_assets, cursor_embed_class_name, emission_order,
-    emit_asset_tags, finalize_asset_tags, format_symbol_class_name, link, link_console,
-    link_flex_movie, link_with_assets, link_with_framework, minimal_abc_bytes, prepare_assets,
-    render_rsls_xml, rsl_abc_bytes, rsl_links_for, splice_rsls_into_report, swc_binary_asset_map,
-    symbol_class_order,
+    emit_asset_tags, finalize_asset_tags, format_symbol_class_name, fxg_text_wrapper_names, link,
+    link_console, link_flex_movie, link_with_assets, link_with_framework, minimal_abc_bytes,
+    prepare_assets, render_rsls_xml, rsl_abc_bytes, rsl_links_for, splice_rsls_into_report,
+    swc_binary_asset_map, symbol_class_order,
 };
 pub use link_report::{
     LinkReport, REPORT_ALLOW_LIST, ReportFidelity, ReportScript, canonicalize_link_report,
