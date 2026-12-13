@@ -216,11 +216,19 @@ impl<'a> Lowerer<'a> {
         frame_shapes: &mut Vec<FrameShape>,
         merge_ok: bool,
     ) -> Option<()> {
-        // Blend-mode placements stay gated: the one paired
-        // datapoint (BreastExpPlus overlay -> byte 13) does not
-        // match the fork blend table under either candidate
-        // spec ordering, so the encoding is unproven.
-        if element.raw_attrs.contains_key("blendMode") {
+        // Blend modes: Add and Overlay are spec-corroborated and
+        // paired-pinned (EyeMakeup add -> byte 8, Breast overlay
+        // -> byte 13; Flex SDK FXG BlendMode ordinal table states
+        // the SWF PlaceObject3 spec bytes: add=8, overlay=13).
+        // Other values (erase/layer/multiply in the corpus) stay
+        // gated: no paired placement pins their span semantics.
+        let blend_mode = match element.raw_attrs.get("blendMode").map(String::as_str) {
+            None => None,
+            Some("add") => Some(swf::BlendMode::Add),
+            Some("overlay") => Some(swf::BlendMode::Overlay),
+            Some(_) => return None,
+        };
+        if blend_mode.is_some() && element.kind != ElementKind::SymbolInstance {
             return None;
         }
         let filters = {
@@ -292,6 +300,7 @@ impl<'a> Lowerer<'a> {
                         name: element.name.as_deref(),
                         filters,
                         clip_depth: None,
+                        blend_mode,
                     },
                 );
                 Some(())
@@ -309,6 +318,7 @@ impl<'a> Lowerer<'a> {
                         name: element.name.as_deref(),
                         filters,
                         clip_depth: None,
+                        blend_mode,
                     },
                 );
                 Some(())

@@ -139,12 +139,133 @@ fn span_modify_with_unchanged_filters_omits_them() {
 }
 
 #[test]
+fn overlay_and_add_instances_emit_po3_blend_bytes() {
+    // Paired pins (spec-corroborated): BreastExpPlus Tan
+    // overlay -> PO3 byte 13; EyeMakeup glare add -> byte 8.
+    // First placements are version 3 carrying the blend.
+    for (mode, want, byte) in [
+        ("overlay", swf::BlendMode::Overlay, 13u8),
+        ("add", swf::BlendMode::Add, 8u8),
+    ] {
+        let mut inst = instance_element("Inner", flex_xfl::Matrix2d::default());
+        inst.raw_attrs
+            .insert("blendMode".to_string(), mode.to_string());
+        let inner = symbol_with(
+            "Inner",
+            timeline_with(vec![layer_with(
+                "L",
+                flex_xfl::LayerType::Normal,
+                vec![frame_with(vec![shape_element(rect_interior())], 0, None)],
+            )]),
+        );
+        let outer = symbol_with(
+            "Outer",
+            timeline_with(vec![layer_with(
+                "L",
+                flex_xfl::LayerType::Normal,
+                vec![frame_with(vec![inst], 0, None)],
+            )]),
+        );
+        let symbols = vec![inner, outer];
+        let mut lowerer = flex_media::Lowerer::new(&symbols);
+        assert!(lowerer.symbol_sprite(&symbols[1]).is_some(), "{mode}");
+        let places = sprite_place_tags(&lowerer);
+        assert_eq!(places.len(), 1, "{mode}");
+        assert_eq!(places[0].version, 3, "{mode}");
+        assert_eq!(places[0].blend_mode, Some(want), "{mode}");
+        assert_eq!(places[0].blend_mode.map(|b| b as u8), Some(byte), "{mode}");
+    }
+}
+
+#[test]
+fn span_modify_omits_unchanged_blend() {
+    // EyeMakeup glare sprites carry dozens of frames; the paired
+    // SWF has exactly one blend placement per sprite, so a span
+    // Modify with unchanged blend emits no blend (PO2).
+    let mut first = instance_element("Inner", flex_xfl::Matrix2d::default());
+    first
+        .raw_attrs
+        .insert("blendMode".to_string(), "add".to_string());
+    let mut second = instance_element(
+        "Inner",
+        flex_xfl::Matrix2d {
+            tx: 5.0,
+            ..flex_xfl::Matrix2d::default()
+        },
+    );
+    second
+        .raw_attrs
+        .insert("blendMode".to_string(), "add".to_string());
+    let inner = symbol_with(
+        "Inner",
+        timeline_with(vec![layer_with(
+            "L",
+            flex_xfl::LayerType::Normal,
+            vec![frame_with(vec![shape_element(rect_interior())], 0, None)],
+        )]),
+    );
+    let symbol = symbol_with(
+        "Span",
+        timeline_with(vec![layer_with(
+            "L",
+            flex_xfl::LayerType::Normal,
+            vec![
+                frame_with(vec![first], 0, None),
+                frame_with(vec![second], 1, None),
+            ],
+        )]),
+    );
+    let symbols = vec![inner, symbol];
+    let mut lowerer = flex_media::Lowerer::new(&symbols);
+    assert!(lowerer.symbol_sprite(&symbols[1]).is_some());
+    let places = sprite_place_tags(&lowerer);
+    assert_eq!(places.len(), 2);
+    assert_eq!(places[0].version, 3);
+    assert_eq!(places[0].blend_mode, Some(swf::BlendMode::Add));
+    assert_eq!(places[1].action, swf::PlaceObjectAction::Modify);
+    assert_eq!(places[1].version, 2);
+    assert!(places[1].blend_mode.is_none());
+}
+
+#[test]
+fn unpinned_blend_values_gate() {
+    // erase/layer/multiply have no paired placement; gated even
+    // though their spec bytes are known.
+    for mode in ["erase", "layer", "multiply"] {
+        let mut inst = instance_element("Inner", flex_xfl::Matrix2d::default());
+        inst.raw_attrs
+            .insert("blendMode".to_string(), mode.to_string());
+        let inner = symbol_with(
+            "Inner",
+            timeline_with(vec![layer_with(
+                "L",
+                flex_xfl::LayerType::Normal,
+                vec![frame_with(vec![shape_element(rect_interior())], 0, None)],
+            )]),
+        );
+        let outer = symbol_with(
+            "Outer",
+            timeline_with(vec![layer_with(
+                "L",
+                flex_xfl::LayerType::Normal,
+                vec![frame_with(vec![inst], 0, None)],
+            )]),
+        );
+        let symbols = vec![inner, outer];
+        let mut lowerer = flex_media::Lowerer::new(&symbols);
+        assert!(lowerer.symbol_sprite(&symbols[1]).is_none(), "{mode}");
+    }
+}
+
+#[test]
 fn unknown_filter_kind_and_blend_mode_gate() {
     let mut unknown = text_element(true, "", "_sans", 10.0, 10.0);
     unknown.filters = vec![flex_xfl::FilterEntry {
         kind: flex_xfl::FilterKind::Unknown("GlowFilter".to_string()),
         raw_attrs: std::collections::BTreeMap::new(),
     }];
+    // Blend on a text element gates: only symbol-instance blends
+    // are paired/spec-emitted (see overlay_and_add test above).
     let mut blended = text_element(true, "", "_sans", 10.0, 10.0);
     blended.filters = vec![drop_shadow(3.0, 1.15, false)];
     blended

@@ -29,6 +29,7 @@
 //! NOT match the reference — see `docs/workflow/e2e-status.md` for the
 //! per-case matrix.
 
+pub mod adapters;
 pub mod all_warnings;
 pub mod args;
 pub mod asc_blocks;

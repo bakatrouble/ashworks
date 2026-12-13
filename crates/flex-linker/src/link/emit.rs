@@ -157,8 +157,7 @@ fn emit_bitmap_binding(
     sinks.exports.push((top, export_name(None)));
 }
 
-/// Emit one `SwfSymbol` asset's extracted tags, advancing past its id
-/// block (the reference reserves a contiguous run per symbol).
+/// Emit one `SwfSymbol` asset's tags (contiguous id run per symbol).
 fn emit_swf_symbol_tags<'a>(
     source: &'a SymbolSource,
     symbol: &str,
@@ -348,14 +347,16 @@ pub fn emit_asset_tags<'a>(
             PreparedAsset::Fxg { build } => {
                 let (id, text_ids) = emit_fxg_sprite(sinks.tags, sinks.next_id, build);
                 sinks.bindings.push((id, Some(asset_index)));
-                sinks.exports.push((id, export_name(None)));
-                // Additional symbol classes (`flexText`): wrapper names
-                // (generation order) zip-align with the empty text groups.
+                // Main graphic sprite is unnamed in the reference (no
+                // export); text placeholders are named (`createDefineSprite`
+                // className + random draw — simple name rides, masked).
                 if let AssetKind::Fxg { text_wrappers, .. } = &assets[asset_index].kind {
                     for (name, text_id) in text_wrappers.iter().zip(text_ids.iter()) {
                         sinks
                             .extra_symbols
                             .push((*text_id, name.clone(), asset_index));
+                        let simple = name.rsplit('.').next().unwrap_or(name.as_str());
+                        sinks.exports.push((*text_id, simple.to_string()));
                     }
                 }
             }

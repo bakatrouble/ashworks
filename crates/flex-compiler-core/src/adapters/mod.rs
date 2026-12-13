@@ -32,6 +32,7 @@ mod asc;
 mod asc_lower;
 mod bindings;
 mod css;
+mod css_checks;
 mod embed;
 mod embed_source;
 mod external_chains;

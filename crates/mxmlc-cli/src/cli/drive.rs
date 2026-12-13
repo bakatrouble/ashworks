@@ -5,9 +5,8 @@
 use std::process::ExitCode;
 
 use flex_compiler_core::{
-    AscAdapter, CompileConfig, CompileError, CssAdapter, DependencyPreLink, Driver, FxgAdapter,
-    I18nAdapter, LinkInput, MxmlAdapter, NullBenchmark, PreLinkConfig, SubCompiler, SwcAdapter,
-    SymbolTable,
+    CompileConfig, CompileError, DependencyPreLink, Driver, LinkInput, NullBenchmark,
+    PreLinkConfig, SubCompiler, SwcAdapter, SymbolTable,
 };
 
 use super::diagnostics;
@@ -69,26 +68,20 @@ pub(crate) fn run_driver(
         projector_exe,
         swc_version_offenders,
         compat_version,
+        manifests,
     } = staged;
 
     pre_driver_checks(target, text, &symbols, stderr)?;
 
-    // `-keep-generated-actionscript` (resolved config + output-relative
-    // generated dir): one config shared by the PreLink batch and the
-    // per-adapter kept-write sites.
-    let keep_config = PreLinkConfig {
-        keep_generated,
-        generated_dir: Some(generated_dir.clone()),
-        include_classes: super::swc_flags::include_class_list(&request.args.swc.includes),
-        ..PreLinkConfig::default()
-    };
-    let (asc, mxml, css, fxg, i18n) = configured_adapters(
+    let keep_config = keep_config_for(request, keep_generated, generated_dir.clone());
+    let (asc, mxml, css, fxg, i18n) = super::adapters::configured_adapters(
         request,
         strict,
         &defines,
         &source_path,
         &keep_config,
         &locales,
+        &manifests,
     );
     let swc_adapter = SwcAdapter::new();
     let mut benchmark = NullBenchmark;
@@ -157,42 +150,6 @@ pub(crate) fn run_driver(
     })
 }
 
-fn configured_adapters(
-    request: &super::compile::CompileRequest<'_>,
-    strict: bool,
-    defines: &[(String, String)],
-    source_path: &flex_compiler_core::SourcePath,
-    keep_config: &flex_compiler_core::PreLinkConfig,
-    locales: &[String],
-) -> (AscAdapter, MxmlAdapter, CssAdapter, FxgAdapter, I18nAdapter) {
-    let keep_embed = request
-        .config
-        .compiler
-        .keep_as3_metadata
-        .value
-        .iter()
-        .any(|n| n == "Embed");
-    let mut asc = AscAdapter::new()
-        .with_strict(strict)
-        .with_defines(defines.to_vec());
-    asc.debug = request.config.compiler.debug.value;
-    asc.keep_embed_metadata = keep_embed;
-    let mxml = MxmlAdapter::with_source_path(source_path.clone())
-        .with_keep_generated(keep_config.clone())
-        .with_debug(request.config.compiler.debug.value)
-        .with_keep_embed_metadata(keep_embed);
-    let css = CssAdapter::new()
-        .with_keep_generated(keep_config.clone())
-        .with_keep_embed_metadata(keep_embed);
-    let fxg = FxgAdapter::with_source_path(source_path.clone())
-        .with_keep_generated(keep_config.clone())
-        .with_keep_embed_metadata(keep_embed);
-    let i18n = I18nAdapter::with_locales(locales.to_vec())
-        .with_keep_generated(keep_config.clone())
-        .with_keep_embed_metadata(keep_embed);
-    (asc, mxml, css, fxg, i18n)
-}
-
 /// Map a driver failure to reference-shaped stderr (component-type split,
 /// prolog rejection, base-class fold, ASC diagnostics) with the matching
 /// exit code.
@@ -204,9 +161,8 @@ fn map_driver_error(
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
 ) -> ExitCode {
-    // Pre-rendered reference-shaped diagnostics (CSS / `[Embed]` / ASC
-    // syntax): the body is already exact, so it prints verbatim with the
-    // reference exit rule (exit == `Error:` count mod 256).
+    // Pre-rendered diagnostics (CSS / `[Embed]` / ASC syntax) print
+    // verbatim with the reference exit rule (`Error:` count mod 256).
     if let CompileError::ReportedDiagnostics { body, errors, .. } = error {
         // `CompilerAPI.tooManyErrors` (errorCount > 100): info line on
         // stdout after the diagnostics (mu-as-errburst).
@@ -391,4 +347,19 @@ fn check_post_diagnostics(
         ));
     }
     Ok(())
+}
+
+/// Shared PreLink/adapter kept-write config (resolved keep flag + dir).
+fn keep_config_for(
+    request: &super::compile::CompileRequest<'_>,
+    keep_generated: bool,
+    generated_dir: std::path::PathBuf,
+) -> PreLinkConfig {
+    PreLinkConfig {
+        keep_generated,
+        generated_dir: Some(generated_dir),
+        include_classes: super::swc_flags::include_class_list(&request.args.swc.includes),
+        services: super::swc_flags::services_config(&request.args.swc.compiler_services),
+        ..PreLinkConfig::default()
+    }
 }
