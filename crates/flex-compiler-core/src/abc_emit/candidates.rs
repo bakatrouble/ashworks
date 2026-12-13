@@ -1,7 +1,28 @@
 //! Candidate compiled-library `.swc` paths for the chain/interface
 //! harvests in [`super`].
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
+
+/// Resolved flexlib (`frameworks` dir) recorded by the CLI driver via
+/// [`super::note_flexlib`] before the first emit. The reference
+/// launcher passes `+flexlib=$FLEX_HOME/frameworks`, so the flexlib is
+/// the same root the env candidates derive — recording it lets chain
+/// discovery work when neither env var is set (direct binary
+/// invocation with `--flexlib`). Env roots keep precedence (they are
+/// consulted first); the recorded root is appended after them.
+static FLEXLIB_ROOT: OnceLock<PathBuf> = OnceLock::new();
+
+/// Record the resolved flexlib for chain candidate discovery
+/// (first call wins; the chain harvest is a process-wide cache loaded
+/// lazily at the first emit).
+pub(super) fn note_flexlib(frameworks_dir: &Path) {
+    let _ = FLEXLIB_ROOT.set(frameworks_dir.to_path_buf());
+}
+
+fn noted_root() -> Option<&'static Path> {
+    FLEXLIB_ROOT.get().map(PathBuf::as_path)
+}
 
 /// Candidate `playerglobal.swc` paths, most relevant first.
 pub(super) fn playerglobal_candidates() -> Vec<PathBuf> {
@@ -18,6 +39,10 @@ pub(super) fn playerglobal_candidates() -> Vec<PathBuf> {
                 roots.push(dir);
             }
         }
+    }
+    if let Some(flexlib) = noted_root() {
+        // After the env roots: precedence preserved when both resolve.
+        roots.push(flexlib.join("libs/player"));
     }
     let mut out = Vec::new();
     for root in roots {
@@ -76,6 +101,9 @@ pub(super) fn framework_lib_candidates() -> Vec<PathBuf> {
                 dirs.push(parent.to_path_buf());
             }
         }
+    }
+    if let Some(flexlib) = noted_root() {
+        dirs.push(flexlib.join("libs"));
     }
     let mut out = Vec::new();
     for dir in dirs {

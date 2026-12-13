@@ -82,7 +82,39 @@ pub(super) fn harvest_loader_config(
             break;
         }
     }
+    harvest_loader_defaults(config, units);
     mark_required_rsls(config, units, swc);
+}
+
+/// Root application-default attributes for loader `info()` entries:
+/// authored strings verbatim, except `backgroundColor`, which the
+/// reference renders as `0x%X` of the parsed color value and `width`
+/// percentages (omitted — they ride document `[SWF]` metadata).
+fn harvest_loader_defaults(config: &mut PreLinkConfig, units: &[CompilationUnit]) {
+    let get = |key: &str| {
+        units
+            .iter()
+            .find_map(|unit| unit.context.get(key))
+            .map(str::to_string)
+    };
+    let defaults = &mut config.loader_defaults;
+    defaults.application_dpi = get("mxml.default.applicationDPI");
+    defaults.background_color = get("mxml.default.backgroundColor").map(|authored| {
+        flex_mxml::r#gen::color_value(&authored).map_or_else(
+            || authored.clone(),
+            |decimal| {
+                let n = decimal.parse::<u32>().unwrap_or_default();
+                format!("0x{n:X}")
+            },
+        )
+    });
+    defaults.frame_rate = get("mxml.default.frameRate");
+    defaults.height = get("mxml.default.height");
+    defaults.max_height = get("mxml.default.maxHeight");
+    defaults.max_width = get("mxml.default.maxWidth");
+    defaults.min_height = get("mxml.default.minHeight");
+    defaults.min_width = get("mxml.default.minWidth");
+    defaults.width = get("mxml.default.width").filter(|width| !width.trim().ends_with('%'));
 }
 
 /// `LoaderData` for an MXML loader root: configured preloader (or the
@@ -115,5 +147,6 @@ pub(super) fn mxml_loader_data(
         cd_rsls,
         placeholder_rsls,
         rsls: config.runtime_urls.clone(),
+        defaults: config.loader_defaults.clone(),
     }
 }

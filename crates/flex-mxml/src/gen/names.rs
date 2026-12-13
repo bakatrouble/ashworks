@@ -88,7 +88,8 @@ fn named_color(name: &str) -> Option<u32> {
 /// Type-directed color value for `color` / `backgroundColor` attributes:
 /// `#rrggbb` → decimal, named colors → decimal. Returns `None` for
 /// non-color values so the caller falls back to heuristic quoting.
-pub(crate) fn color_value(value: &str) -> Option<String> {
+#[must_use]
+pub fn color_value(value: &str) -> Option<String> {
     let t = value.trim();
     if let Some(hex) = t.strip_prefix('#') {
         if !hex.is_empty()
@@ -141,7 +142,11 @@ pub(crate) fn percent_prop(name: &str, value: &str) -> Option<(String, String)> 
 /// `document`: non-visual `IMXMLObject` types (formatters, collections,
 /// graphic elements). Pinned by package, matching the blessed corpus.
 pub(crate) fn uses_initialized(class: &str) -> bool {
-    class.starts_with("mx.rpc.")
+    // FXG-generated graphic classes (`fxg.views.*` wrappers extend
+    // `SpriteVisualElement`/`GraphicElement`, which carry
+    // `initialized(document, id)` like `spark.primitives.*`).
+    class.starts_with("fxg.views.")
+        || class.starts_with("mx.rpc.")
         || class.starts_with("spark.primitives.")
         || class.starts_with("spark.formatters.")
         || class.starts_with("spark.collections.")

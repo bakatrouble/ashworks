@@ -154,6 +154,7 @@ fn samples_emit_ruffle_clean_abc_through_adapters() {
             defined_classes: Vec::new(),
             referenced_names: std::collections::HashSet::new(),
             placeholders: Vec::new(),
+            interface_first_dep: false,
             class_census: Vec::new(),
             external_classes: abc::emitter::ExternalClasses::default(),
             dependencies: Vec::new(),

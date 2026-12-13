@@ -89,6 +89,11 @@ pub struct FontFaceRule {
     /// All other descriptors (unicode-range, embedAsCFF, ...) as raw values.
     pub extra: Vec<Declaration>,
     pub line: u32,
+    /// Java `_line` embed-param value: the line after the rule's
+    /// opening brace (1-based brace line + 1), captured by the
+    /// driver at block entry. `0` when built programmatically
+    /// (hash falls back to [`FontFaceRule::line`]).
+    pub hash_line: u32,
 }
 
 /// One `src:` entry. Java: `LocalSource` / `URLSource`.

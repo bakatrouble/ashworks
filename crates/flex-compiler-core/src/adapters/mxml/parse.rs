@@ -104,3 +104,37 @@ pub(super) fn mxml_root_attr(doc: &flex_mxml::dom::Document, local: &str) -> Opt
         .find(|attr| attr.name == local)
         .map(|attr| attr.value.clone())
 }
+
+/// Harvest root attributes the loader `info()` needs: the custom
+/// `preloader` class plus the application-default attributes
+/// (`applicationDPI`, `backgroundColor`, …), into unit context.
+pub(super) fn harvest_root_attrs(
+    unit: &mut crate::CompilationUnit,
+    doc: &flex_mxml::dom::Document,
+) {
+    if let Some(preloader) = mxml_root_attr(doc, "preloader") {
+        unit.context.set("mxml.preloader", preloader);
+    }
+    // Application-default `info()` entries ride loader roots only.
+    if !matches!(
+        crate::adapters::mxml_model::mxml_root_local(doc).as_deref(),
+        Some("Application" | "Module")
+    ) {
+        return;
+    }
+    for name in [
+        "applicationDPI",
+        "backgroundColor",
+        "frameRate",
+        "height",
+        "maxHeight",
+        "maxWidth",
+        "minHeight",
+        "minWidth",
+        "width",
+    ] {
+        if let Some(value) = mxml_root_attr(doc, name) {
+            unit.context.set(format!("mxml.default.{name}"), value);
+        }
+    }
+}

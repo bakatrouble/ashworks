@@ -1337,6 +1337,11 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
         keys.push("softKeyboardEffectDuration");
 
 
+
+        styleManager.stylesRoot = null;
+        styleManager.initProtoChainRoots();
+        unloadGlobal = true;
+
     }
 
     public function unload():void

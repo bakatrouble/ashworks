@@ -169,6 +169,7 @@ fn loader_emitter_parses() {
         cd_rsls: Vec::new(),
         placeholder_rsls: Vec::new(),
         rsls: Vec::new(),
+        defaults: flex_compiler_core::generated::LoaderDefaults::default(),
     });
     assert!(parses(&loader), "{loader}");
     assert!(loader.contains("frames: {\"Frame1\":\"A\"}"));
@@ -195,6 +196,7 @@ fn loader_emitter_with_fonts() {
         cd_rsls: Vec::new(),
         placeholder_rsls: Vec::new(),
         rsls: Vec::new(),
+        defaults: flex_compiler_core::generated::LoaderDefaults::default(),
     });
     assert!(parses(&loader), "{loader}");
     assert!(loader.contains("import mx.core.EmbeddedFontRegistry;"));
@@ -228,6 +230,7 @@ fn factory_emitter_parses_without_preloader() {
             signed: false,
         }]],
         rsls: vec!["http://cdn61.example.com/a.swf".into()],
+        defaults: flex_compiler_core::generated::LoaderDefaults::default(),
     });
     assert!(parses(&factory), "{factory}");
     assert!(!factory.contains("preloader:"));
@@ -358,6 +361,7 @@ fn system_manager_loader_analyzes_clean() {
         cd_rsls: Vec::new(),
         placeholder_rsls: Vec::new(),
         rsls: Vec::new(),
+        defaults: flex_compiler_core::generated::LoaderDefaults::default(),
     });
     assert!(parses(&loader), "{loader}");
     let asc = AscAdapter::new();

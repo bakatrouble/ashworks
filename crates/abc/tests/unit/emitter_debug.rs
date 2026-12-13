@@ -4,6 +4,18 @@
 use super::emitter_helpers::{emit_src, extract_mxml_script, ruffle_abc, ruffle_dotted};
 use abc::{AbcFile, Emitter, emit_program};
 
+/// The first-interface-dependency mark round-trips through the setter
+/// the driver plumbing drives (default off).
+#[test]
+fn interface_first_dep_setter_roundtrips() {
+    let mut emitter = Emitter::new();
+    assert!(!emitter.interface_first_dep());
+    emitter.set_interface_first_dep(true);
+    assert!(emitter.interface_first_dep());
+    emitter.set_interface_first_dep(false);
+    assert!(!emitter.interface_first_dep());
+}
+
 /// An already package-qualified `implements` is never re-prefixed with
 /// the current package (regression: `pkg.pkg.IFoo`).
 #[test]
