@@ -216,6 +216,13 @@ fn emit_style_module_advanced_body(em: &mut Emitter, defs: &[StyleDefIr]) {
             }
             em.blank();
         }
+        if def.subject == "global" {
+            em.blank();
+            em.line("        styleManager.stylesRoot = null;");
+            em.line("        styleManager.initProtoChainRoots();");
+            em.line("        unloadGlobal = true;");
+            em.blank();
+        }
     }
 }
 
