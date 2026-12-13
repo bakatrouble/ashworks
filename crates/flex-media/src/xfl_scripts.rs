@@ -5,6 +5,7 @@
 //! parsed `Frame.script`: no lowering, no gating change — the
 //! compiler lane's timeline-class generation consumes this data.
 
+use crate::xfl_place::MAX_NESTING_DEPTH;
 use flex_xfl::{DomDocument, Layer};
 
 /// One timeline frame script (XFL `Actionscript` CDATA).
@@ -17,9 +18,15 @@ pub struct FrameScript {
 }
 
 /// Collect frame scripts over layers (folder children recursed),
-/// stable-sorted by frame index.
+/// stable-sorted by frame index. Folder nesting beyond
+/// `MAX_NESTING_DEPTH` is truncated (parsed trees are already
+/// capped at the same depth in flex-xfl; this guards trees
+/// built programmatically).
 pub(crate) fn collect_frame_scripts(layers: &[Layer]) -> Vec<FrameScript> {
-    fn walk(layer: &Layer, out: &mut Vec<FrameScript>) {
+    fn walk(layer: &Layer, out: &mut Vec<FrameScript>, nesting: usize) {
+        if nesting > MAX_NESTING_DEPTH {
+            return;
+        }
         for frame in &layer.frames {
             if let Some(source) = &frame.script {
                 out.push(FrameScript {
@@ -29,12 +36,12 @@ pub(crate) fn collect_frame_scripts(layers: &[Layer]) -> Vec<FrameScript> {
             }
         }
         for child in &layer.children {
-            walk(child, out);
+            walk(child, out, nesting + 1);
         }
     }
     let mut out = Vec::new();
     for layer in layers {
-        walk(layer, &mut out);
+        walk(layer, &mut out, 0);
     }
     out.sort_by_key(|script| script.frame_index);
     out

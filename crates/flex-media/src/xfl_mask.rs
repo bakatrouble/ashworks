@@ -10,7 +10,7 @@
 //! occur in the corpus; the clip shift is applied per group
 //! in doc order.
 
-use crate::xfl_place::{collect_slot_keys, covering_frame};
+use crate::xfl_place::{MAX_NESTING_DEPTH, collect_slot_keys, covering_frame};
 use flex_xfl::{Layer, LayerType};
 use std::collections::{HashMap, HashSet};
 
@@ -26,16 +26,21 @@ pub(crate) fn flatten_indexed<'a>(
     layers: &'a [Layer],
     out: &mut Vec<FlatLayer<'a>>,
     counter: &mut usize,
-) {
+    nesting: usize,
+) -> Option<()> {
+    if nesting > MAX_NESTING_DEPTH {
+        return None;
+    }
     for layer in layers {
         let doc_index = *counter;
         *counter += 1;
         match layer.layer_type {
-            LayerType::Folder => flatten_indexed(&layer.children, out, counter),
+            LayerType::Folder => flatten_indexed(&layer.children, out, counter, nesting + 1)?,
             LayerType::Guide => {}
             _ => out.push(FlatLayer { layer, doc_index }),
         }
     }
+    Some(())
 }
 
 /// Result of depth planning for one timeline.
@@ -71,7 +76,7 @@ fn assign_layer_depths(
     };
     for (ei, element) in frame.elements.iter().enumerate() {
         let mut slots = Vec::new();
-        collect_slot_keys(element, &format!("{li}:{ei}"), &mut slots);
+        collect_slot_keys(element, &format!("{li}:{ei}"), &mut slots, 0)?;
         for slot in slots {
             if let std::collections::hash_map::Entry::Vacant(entry) = depths.entry(slot) {
                 let depth = *next;

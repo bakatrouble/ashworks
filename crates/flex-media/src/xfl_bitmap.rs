@@ -1,4 +1,5 @@
-//! Bitmap-instance lowering for the XFL `Lowerer`: package-
+//! Document entry points (`lower_document[_with_package]`) and
+//! bitmap-instance lowering for the XFL `Lowerer`: package-
 //! relative `DOMBitmapInstance` sources resolve through the
 //! lowerer's file resolver and publish as `DefineBitsLossless`
 //! (v2, premultiplied ARGB via the existing `transcode_png`
@@ -13,6 +14,21 @@ use crate::xfl_sprite::{FileResolver, Lowerer};
 use flex_xfl::{DomDocument, Matrix2d, SymbolItem, TimelineElement};
 use std::collections::HashMap;
 
+/// Lower a document's main timeline with the symbols-only
+/// lowerer (no file resolver; bitmap instances gate).
+#[must_use]
+pub fn lower_document<'a>(
+    document: &'a DomDocument,
+    symbols: &'a [SymbolItem],
+) -> Option<Vec<swf::Tag<'a>>> {
+    let mut lowerer = Lowerer::new(symbols);
+    let main = document.timelines.first()?;
+    let (mut tags, _) = lowerer.timeline_tags(main, 0)?;
+    let mut out = std::mem::take(&mut lowerer.defs);
+    out.append(&mut tags);
+    Some(out)
+}
+
 /// Like `lower_document`, with bitmap-instance sources resolved
 /// against an XFL package (`XflPackage::read`). Missing files
 /// gate exactly as in the resolverless path.
@@ -25,7 +41,7 @@ pub fn lower_document_with_package<'a>(
     let resolver: FileResolver<'a> = Box::new(move |name: &str| package.read(name).ok());
     let mut lowerer = Lowerer::new_with_resolver(symbols, Some(resolver));
     let main = document.timelines.first()?;
-    let (mut tags, _) = lowerer.timeline_tags(main)?;
+    let (mut tags, _) = lowerer.timeline_tags(main, 0)?;
     let mut out = std::mem::take(&mut lowerer.defs);
     out.append(&mut tags);
     Some(out)

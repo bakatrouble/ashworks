@@ -17,12 +17,10 @@
 use crate::xfl::{lower_shape, shape_payload};
 use crate::xfl_mask::{FlatLayer, flatten_indexed};
 use crate::xfl_place::{
-    FrameShape, Placement, compose, covering_frame, cxform, element_filters, emit_transition,
-    swf_matrix,
+    FrameShape, MAX_NESTING_DEPTH, Placement, compose, covering_frame, cxform, element_filters,
+    emit_transition, swf_matrix,
 };
-use flex_xfl::{
-    DomDocument, ElementKind, Layer, Matrix2d, ShapeInterior, SymbolItem, SymbolType, Timeline,
-};
+use flex_xfl::{ElementKind, Layer, Matrix2d, ShapeInterior, SymbolItem, SymbolType, Timeline};
 use std::collections::{HashMap, HashSet};
 
 /// Package-relative file resolver for bitmap instances:
@@ -143,6 +141,20 @@ impl<'a> Lowerer<'a> {
 
     /// Lower (or fetch deduped) the sprite for one symbol.
     pub fn symbol_sprite(&mut self, symbol: &'a SymbolItem) -> Option<u16> {
+        self.symbol_sprite_at(symbol, 0)
+    }
+
+    /// `symbol_sprite` with the current instance-nesting depth:
+    /// cycles gate via `in_progress`, but a long chain of distinct
+    /// symbols recurses unboundedly without the depth cap.
+    pub(crate) fn symbol_sprite_at(
+        &mut self,
+        symbol: &'a SymbolItem,
+        nesting: usize,
+    ) -> Option<u16> {
+        if nesting > MAX_NESTING_DEPTH {
+            return None;
+        }
         let name = symbol.name.as_deref()?;
         if let Some(id) = self.sprite_ids.get(name) {
             return Some(*id);
@@ -151,13 +163,13 @@ impl<'a> Lowerer<'a> {
             return None;
         }
         if symbol.symbol_type == SymbolType::Button {
-            return self.button_char(symbol);
+            return self.button_char_at(symbol, nesting);
         }
         if !self.in_progress.insert(name.to_string()) {
             return None;
         }
         let timeline = symbol.timeline.as_ref()?;
-        let (tags, num_frames) = self.timeline_tags(timeline)?;
+        let (tags, num_frames) = self.timeline_tags(timeline, nesting)?;
         self.in_progress.remove(name);
         let id = self.alloc()?;
         self.sprite_ids.insert(name.to_string(), id);
@@ -178,10 +190,11 @@ impl<'a> Lowerer<'a> {
     pub(crate) fn timeline_tags(
         &mut self,
         timeline: &'a Timeline,
+        nesting: usize,
     ) -> Option<(Vec<swf::Tag<'a>>, u16)> {
         let mut flat: Vec<FlatLayer<'a>> = Vec::new();
         let mut doc_counter = 0usize;
-        flatten_indexed(&timeline.layers, &mut flat, &mut doc_counter);
+        flatten_indexed(&timeline.layers, &mut flat, &mut doc_counter, 0)?;
         let layers: Vec<&Layer> = flat.iter().map(|f| f.layer).collect();
         for layer in &layers {
             for frame in &layer.frames {
@@ -225,6 +238,7 @@ impl<'a> Lowerer<'a> {
                         &mut active,
                         &mut frame_shapes,
                         merge_ok,
+                        nesting,
                     )?;
                 }
             }
@@ -244,7 +258,8 @@ impl<'a> Lowerer<'a> {
 
     #[allow(
         clippy::too_many_arguments,
-        reason = "placement recursion carries transform, slot key, depths and accumulator"
+        clippy::too_many_lines,
+        reason = "placement recursion carries transform, slot key, depths, nesting and accumulator"
     )]
     fn place_element(
         &mut self,
@@ -255,7 +270,11 @@ impl<'a> Lowerer<'a> {
         active: &mut HashMap<u16, Placement<'a>>,
         frame_shapes: &mut Vec<FrameShape>,
         merge_ok: bool,
+        nesting: usize,
     ) -> Option<()> {
+        if nesting > MAX_NESTING_DEPTH {
+            return None;
+        }
         // Blend modes: Add and Overlay are spec-corroborated and
         // paired-pinned (EyeMakeup add -> byte 8, Breast overlay
         // -> byte 13; Flex SDK FXG BlendMode ordinal table states
@@ -293,6 +312,7 @@ impl<'a> Lowerer<'a> {
                     active,
                     frame_shapes,
                     merge_ok,
+                    nesting + 1,
                 )?;
             }
             return Some(());
@@ -328,7 +348,7 @@ impl<'a> Lowerer<'a> {
             ElementKind::SymbolInstance => {
                 let reference = element.library_item_ref.as_deref()?;
                 let symbol = *self.symbols.get(reference)?;
-                let character = self.symbol_sprite(symbol)?;
+                let character = self.symbol_sprite_at(symbol, nesting + 1)?;
                 let own = element.matrix.unwrap_or_default();
                 let color_transform = element.color.as_ref().and_then(cxform);
                 active.insert(
@@ -369,17 +389,4 @@ impl<'a> Lowerer<'a> {
             _ => None,
         }
     }
-}
-
-#[must_use]
-pub fn lower_document<'a>(
-    document: &'a DomDocument,
-    symbols: &'a [SymbolItem],
-) -> Option<Vec<swf::Tag<'a>>> {
-    let mut lowerer = Lowerer::new(symbols);
-    let main = document.timelines.first()?;
-    let (mut tags, _) = lowerer.timeline_tags(main)?;
-    let mut out = std::mem::take(&mut lowerer.defs);
-    out.append(&mut tags);
-    Some(out)
 }

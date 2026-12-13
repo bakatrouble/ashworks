@@ -21,6 +21,7 @@ mod transcoder;
 mod xfl;
 mod xfl_bitmap;
 mod xfl_button;
+mod xfl_depth;
 mod xfl_filter;
 mod xfl_gradient;
 mod xfl_merge;
