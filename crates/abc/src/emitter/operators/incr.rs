@@ -208,14 +208,7 @@ impl super::super::Emitter<'_> {
                     return self.gen_legacy_incr(fr, op, target, result);
                 };
                 if matches!(base.kind, A::ExprKind::This) {
-                    let mn = match self.own_member(name) {
-                        Some(m) => self.own_mn(&m),
-                        None => match self.chain_member(name) {
-                            Some((dotted, m)) => self.inherited_mn(&dotted, &m),
-                            None => self.prop_mn(name, false),
-                        },
-                    };
-                    Obj::This(mn)
+                    Obj::This(self.this_member_mn(name))
                 } else if matches!(base.kind, A::ExprKind::Super) {
                     return self.gen_legacy_incr(fr, op, target, result);
                 } else {
@@ -280,7 +273,7 @@ impl super::super::Emitter<'_> {
                     || matches!(self.captured_var(name), Some((Some(t), _)) if t.base == "int" && t.args.is_empty() && !t.is_star())
             }
             A::ExprKind::Member { base, selector } => {
-                if !matches!(base.kind, A::ExprKind::This) {
+                if !matches!(base.kind, A::ExprKind::This) || self.fn_depth > 0 {
                     return false;
                 }
                 if let A::SelectorKind::Name(name) = &selector.kind {

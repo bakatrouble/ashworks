@@ -99,7 +99,12 @@ impl super::Emitter<'_> {
             match &selector.kind {
                 A::SelectorKind::Name(n) => {
                     self.gen_value(fr, base)?;
-                    let mn = self.member_prop_mn(fr, base, n);
+                    let mn = if matches!(base.kind, A::ExprKind::This) && self.fn_depth > 0 {
+                        self.scope_set_mn(n, false)
+                            .unwrap_or_else(|| self.member_prop_mn(fr, base, n))
+                    } else {
+                        self.member_prop_mn(fr, base, n)
+                    };
                     fr.op1(OP_DELETEPROPERTY, mn, 0);
                 }
                 A::SelectorKind::Computed(k) => {

@@ -201,8 +201,14 @@ impl super::Emitter<'_> {
     }
 
     /// Multiname for a `this.name` store: own member, else inherited
-    /// member, else the public name.
-    fn this_member_mn(&mut self, name: &str) -> u32 {
+    /// member, else the public name. Inside a nested closure `this`
+    /// is untyped in the reference: the scope-set form wins.
+    pub(super) fn this_member_mn(&mut self, name: &str) -> u32 {
+        if self.fn_depth > 0
+            && let Some(mn) = self.scope_set_mn(name, false)
+        {
+            return mn;
+        }
         match self.own_member(name) {
             Some(m) => self.own_mn(&m),
             None => match self.chain_member(name) {
