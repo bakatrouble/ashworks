@@ -163,6 +163,9 @@ impl DependencyPreLink {
                     None => false,
                 };
                 if replace {
+                    // Keep the saved generated source in sync with the
+                    // recompiled body (first injection wrote round-1 text).
+                    let _ = generated::maybe_keep_generated(&self.config, &name, renamed, &code);
                     if let Some(source) = sources.iter_mut().find(|source| source.name == name) {
                         source.inline_text = Some(code.clone());
                     }

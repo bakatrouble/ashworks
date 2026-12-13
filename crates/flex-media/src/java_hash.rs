@@ -113,6 +113,69 @@ pub fn class_embed_css_name_from_hashes(symbol: &str, resolved_hash: i32) -> Str
     format!("_class{}", create_mangled_name(&base, hash))
 }
 
+/// JDK8 `HashMap<String, V>` iteration order with an explicit
+/// initial capacity (`new HashMap(initialCapacity)`); the table
+/// starts at `tableSizeFor(initialCapacity)` on first insertion
+/// and doubles past the 0.75 threshold after insertion. Verified
+/// against Java FXG text-attribute orders (see `fxg::text` tests).
+#[must_use]
+pub fn hashmap_iteration_order_sized(keys: &[String], initial_capacity: usize) -> Vec<usize> {
+    fn spread(h: i32) -> u32 {
+        let h = h.cast_unsigned();
+        h ^ (h >> 16)
+    }
+    fn table_size_for(cap: usize) -> usize {
+        let mut n = cap - 1;
+        n |= n >> 1;
+        n |= n >> 2;
+        n |= n >> 4;
+        n |= n >> 8;
+        n |= n >> 16;
+        (n + 1).min(1 << 30)
+    }
+    let mut table: Vec<Vec<usize>> = Vec::new();
+    let mut cap = 0usize;
+    let mut threshold = 0usize;
+    let mut len = 0usize;
+    for (i, k) in keys.iter().enumerate() {
+        if table.is_empty() {
+            cap = table_size_for(initial_capacity.max(1));
+            threshold = cap * 3 / 4;
+            table = vec![Vec::new(); cap];
+        }
+        let h = spread(java_string_hash(k));
+        table[(h as usize) & (cap - 1)].push(i);
+        len += 1;
+        if len > threshold {
+            let new_cap = cap * 2;
+            let mut new_table: Vec<Vec<usize>> = vec![Vec::new(); new_cap];
+            for (idx, bucket) in table.iter().enumerate() {
+                let (mut lo, mut hi) = (Vec::new(), Vec::new());
+                for &entry in bucket {
+                    let eh = spread(java_string_hash(&keys[entry]));
+                    if (eh as usize) & cap == 0 {
+                        lo.push(entry);
+                    } else {
+                        hi.push(entry);
+                    }
+                }
+                new_table[idx].extend(lo);
+                if idx + cap < new_cap {
+                    new_table[idx + cap].extend(hi);
+                }
+            }
+            table = new_table;
+            cap = new_cap;
+            threshold = cap * 3 / 4;
+        }
+    }
+    let mut order = Vec::with_capacity(keys.len());
+    for bucket in &table {
+        order.extend(bucket.iter().copied());
+    }
+    order
+}
+
 /// JDK8 `HashMap<String, V>` iteration order for a fixed insertion sequence.
 ///
 /// The SWF `ExportAssets` *definition* order is insertion order

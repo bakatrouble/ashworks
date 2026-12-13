@@ -9,6 +9,7 @@
 mod font;
 mod fxg;
 mod fxg_emit;
+mod fxg_text;
 mod image;
 mod java_hash;
 mod mp3;
@@ -20,4 +21,5 @@ mod transcoder;
 mod xfl;
 mod xfl_button;
 mod xfl_filter;
+mod xfl_span;
 mod xfl_text;

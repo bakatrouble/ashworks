@@ -1,0 +1,138 @@
+//! Activation entry-default selection (StoreDefaultValue parity):
+//! the filter-flip rule (vars after a var-init filter default; the
+//! result var does not unless the predicate refs a local, the binding
+//! is nested, or the filter is the first activator), the ternary
+//! cancel of pre-flip retroactive defaults, and write-only `try`
+//! references not counting as reads. Probe-verified against the
+//! reference compiler.
+
+use super::emitter_helpers::op_sequence;
+use abc::Emitter;
+
+fn emit_debug(src: &str) -> Vec<u8> {
+    let prog = asc_frontend::parser::parse(src).expect("fixture must parse");
+    let mut em = Emitter::new();
+    em.set_debug(true);
+    em.emit_program(&prog).expect("fixture must emit");
+    em.finish()
+}
+
+/// Entry-default act slots of method `name`: `SetSlot` indices in the
+/// prologue before the parameter copies (`getlocal k; setslot k`).
+fn entry_default_slots(bytes: &[u8], name: &str, nparams: u32) -> Vec<u32> {
+    let ops = op_sequence(bytes, name);
+    let mut out = Vec::new();
+    for (i, op) in ops.iter().enumerate() {
+        if op.starts_with("getlocal")
+            && let Some(k) = op
+                .split_whitespace()
+                .nth(1)
+                .and_then(|s| s.parse::<u32>().ok())
+            && (1..=nparams).contains(&k)
+            && ops.get(i + 1).map(String::as_str)
+                == Some(format!("SetSlot {{ index: {k} }}").as_str())
+        {
+            break;
+        }
+        if let Some(rest) = op.strip_prefix("SetSlot { index: ")
+            && let Some(k) = rest.trim_end_matches(" }").parse::<u32>().ok()
+        {
+            out.push(k);
+        }
+    }
+    out
+}
+
+const DOC_FIELD: &str = "private var doc:XML = <r><i id=\"1\">t</i></r>;\n";
+
+#[test]
+fn filter_flip_defaults_following_vars_not_result() {
+    let src = format!(
+        "package {{ public class Main {{ {DOC_FIELD}
+public function f(p1:int):int {{
+var anchor:int = 0;
+try {{ throw new Error(\"x\"); }} catch (e:Error) {{ anchor = anchor + 1; }}
+var flt:XMLList = doc..i.(@id == \"1\");
+var a:int = 1;
+var b:String = \"x\";
+return a + b.length + anchor;
+}}
+public function Main() {{}}
+}} }}"
+    );
+    let bytes = emit_debug(&src);
+    // Slots: p1=1, anchor=2, flt=3, a=4, b=5. Defaults: anchor (try
+    // read), a, b (post-flip); the filter result flt is excluded.
+    assert_eq!(entry_default_slots(&bytes, "Main/f", 1), vec![2, 4, 5]);
+}
+
+#[test]
+fn ternary_initializer_cancels_retroactive_defaults() {
+    let src = format!(
+        "package {{ public class Main {{ {DOC_FIELD}
+public function f(p1:int):int {{
+var s:String = \"v\";
+var dyn:Object = {{}};
+var probe:int = 1;
+try {{ throw new Error(\"x\"); }} catch (e:Error) {{ s += e.message; }} finally {{ s += \"!\"; }}
+var flt:XMLList = doc..i.(@id == \"1\");
+var box:Object = 5;
+var t:* = (p1 > 0) ? \"y\" : \"n\";
+return probe;
+}}
+public function Main() {{}}
+}} }}"
+    );
+    let bytes = emit_debug(&src);
+    // Slots: p1=1, s=2, dyn=3, probe=4, flt=5, box=6, t=7. The ternary
+    // initializer cancels retroactive defaults (dyn, probe); s keeps
+    // its try-read default; box and t are post-flip.
+    assert_eq!(entry_default_slots(&bytes, "Main/f", 1), vec![2, 6, 7]);
+}
+
+#[test]
+fn try_write_only_reference_gets_no_default() {
+    let src = "package { public class Main {
+public function f(p1:int):int {
+var probe:int = 1;
+try { throw new Error(\"x\"); } catch (e:Error) { probe = 5; }
+return probe;
+}
+public function g(p1:int):int {
+var probe:int = 1;
+try { throw new Error(\"x\"); } catch (e:Error) { probe = probe + 1; }
+return probe;
+}
+public function Main() {}
+} }";
+    let bytes = emit_debug(src);
+    // Slots: p1=1, probe=2 in both methods.
+    assert_eq!(
+        entry_default_slots(&bytes, "Main/f", 1),
+        Vec::<u32>::new(),
+        "write-only try reference"
+    );
+    assert_eq!(
+        entry_default_slots(&bytes, "Main/g", 1),
+        vec![2],
+        "read-write try reference"
+    );
+}
+
+#[test]
+fn filter_first_activator_defaults_result_var() {
+    let src = format!(
+        "package {{ public class Main {{ {DOC_FIELD}
+public function f(p1:int):int {{
+var probe:int = 1;
+var flt:XMLList = doc..i.(@id == \"1\");
+return probe;
+}}
+public function Main() {{}}
+}} }}"
+    );
+    let bytes = emit_debug(&src);
+    // Slots: p1=1, probe=2, flt=3. With no prior activator, the flip
+    // defaults the pre-declared probe retroactively and the result var.
+    assert_eq!(entry_default_slots(&bytes, "Main/f", 1), vec![2, 3]);
+}

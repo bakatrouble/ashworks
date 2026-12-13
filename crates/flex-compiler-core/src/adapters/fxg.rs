@@ -9,6 +9,8 @@
 //! ride `unit.diagnostics`, and `generate` emits the skeleton AS3 through
 //! the shared ASC → ABC path.
 
+use std::fmt::Write as _;
+
 use super::asc_lower::finish_generate_with;
 use super::embed;
 use super::{fail, sanitize_ident};
@@ -241,8 +243,20 @@ impl SubCompiler for FxgAdapter {
             format!("package {package} {{\n")
         };
         let package_close = if package.is_empty() { "" } else { "}" };
+        // The reference skeleton assigns the Graphic viewport
+        // (`GraphicClassGenerator`: `viewWidth = 100.0;` in the ctor).
+        let text = source
+            .load_text()
+            .map_err(|message| fail(source, Stage::Generate, message))?;
+        let mut dims = String::new();
+        if let Some(width) = graphic_dim(&text, "viewWidth") {
+            let _ = writeln!(dims, "        viewWidth = {width};");
+        }
+        if let Some(height) = graphic_dim(&text, "viewHeight") {
+            let _ = writeln!(dims, "        viewHeight = {height};");
+        }
         let code = format!(
-            "{package_decl}import {SPRITE_VISUAL_ELEMENT};\npublic class {class} extends SpriteVisualElement {{\n    public function {class}() {{\n        super();\n    }}\n}}\n{package_close}\n"
+            "{package_decl}import {SPRITE_VISUAL_ELEMENT};\npublic class {class} extends SpriteVisualElement {{\n    public function {class}() {{\n        super();\n{dims}    }}\n}}\n{package_close}\n"
         );
         let program = asc_frontend::parser::parse(&code)
             .map_err(|err| fail(source, Stage::Generate, err.to_string()))?;
@@ -268,6 +282,27 @@ impl SubCompiler for FxgAdapter {
             ));
         }
         Ok(())
+    }
+}
+
+/// First `name="value"` attribute in the document (the `Graphic` root
+/// opens first), formatted Java-`double` style (`100` → `100.0`).
+fn graphic_dim(text: &str, name: &str) -> Option<String> {
+    let at = text.find(name)?;
+    let rest = text[at + name.len()..].trim_start();
+    let rest = rest.strip_prefix('=')?.trim_start();
+    let quote = rest.chars().next()?;
+    if quote != '"' && quote != '\'' {
+        return None;
+    }
+    let value = &rest[1..];
+    let end = value.find(quote)?;
+    let parsed: f64 = value[..end].parse().ok()?;
+    let rendered = parsed.to_string();
+    if rendered.contains(['.', 'e', 'E']) || !parsed.is_finite() {
+        Some(rendered)
+    } else {
+        Some(format!("{rendered}.0"))
     }
 }
 
