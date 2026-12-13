@@ -348,7 +348,8 @@ fn mxml_batch(
                 config.inheriting_styles.clone()
             },
             compatibility_version: None,
-            debug: false,
+            debug: config.debug,
+            main_class: class.to_string(),
         }),
         true,
     ));

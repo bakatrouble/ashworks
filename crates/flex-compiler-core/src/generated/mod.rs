@@ -122,6 +122,10 @@ impl FrameInfo {
 /// `locales` (`-locale`, default `en_US`), the `-frames.frame` list, and
 /// `-include-resource-bundles`. `main_source` pins the main unit
 /// (default: auto-detect — the application/module/component target).
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "prelink config fields mirror independent CLI flags"
+)]
 #[derive(Debug, Clone)]
 pub struct PreLinkConfig {
     /// `-generate-frame-loader` (default true): emit the SystemManager /
@@ -185,6 +189,9 @@ pub struct PreLinkConfig {
     /// `flash.events.Event` when fonts are present
     /// (`PreLink.codegenEventImport`).
     pub is_library: bool,
+    /// `-compiler.debug`: Java emits remote-alias leak traces in
+    /// FlexInit only for debuggable compiles.
+    pub debug: bool,
 }
 
 /// Root `Application`/`Module` attributes the reference loader
@@ -254,6 +261,7 @@ impl Default for PreLinkConfig {
             runtime_urls: Vec::new(),
             loader_defaults: LoaderDefaults::default(),
             is_library: false,
+            debug: false,
         }
     }
 }
