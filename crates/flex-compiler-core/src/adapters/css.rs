@@ -4,7 +4,7 @@ use super::asc_lower::finish_generate_with;
 use super::embed;
 use super::{fail, file_stem};
 use crate::{CompilationUnit, CompileError, CompilerSlot, Source, Stage, SubCompiler};
-use flex_css::{CheckLevel, CssDiag};
+use flex_css::CheckLevel;
 
 /// `CssCompiler.preprocess` standard externs: classes the generated
 /// `StyleModule`/`FlexModuleFactory` source references only because they
@@ -52,6 +52,10 @@ pub struct CssAdapter {
     /// `-compiler.keep-as3-metadata` names `Embed` (`BytecodeEmitter`
     /// `keepEmbed` gate) for generated units.
     keep_embed_metadata: bool,
+    /// Namespace manifests for qualified type-selector resolution
+    /// (`NameMappings.resolveClassName`); `None` leaves type selectors
+    /// at their local names.
+    manifests: Option<crate::NamespaceManifests>,
 }
 
 impl CssAdapter {
@@ -72,6 +76,14 @@ impl CssAdapter {
     #[must_use]
     pub fn with_keep_embed_metadata(mut self, keep: bool) -> Self {
         self.keep_embed_metadata = keep;
+        self
+    }
+
+    /// Set the namespace manifests qualified type selectors resolve
+    /// through (`StyleModule.setNameMappings`).
+    #[must_use]
+    pub fn with_manifests(mut self, manifests: crate::NamespaceManifests) -> Self {
+        self.manifests = Some(manifests);
         self
     }
 }
@@ -151,7 +163,7 @@ impl SubCompiler for CssAdapter {
             unit.diagnostics
                 .push(format!("{}: {}", warning.line, warning.message));
         }
-        check_qualified_types(&sheet, source, &text, symbols, unit);
+        super::css_checks::check_qualified_types(&sheet, source, &text, symbols, unit);
         Ok(())
     }
 
@@ -178,9 +190,15 @@ impl SubCompiler for CssAdapter {
         let text = source
             .load_text()
             .map_err(|message| fail(source, Stage::Generate, message))?;
-        let sheet = flex_css::parse_stylesheet(&text);
+        let mut sheet = flex_css::parse_stylesheet(&text);
+        // `convertTypeSelector`: qualified type selectors resolve to
+        // qualified class names through the namespace manifests.
+        if let Some(manifests) = &self.manifests {
+            let resolve = |uri: &str, name: &str| manifests.resolve_class_name(uri, name);
+            flex_css::r#gen::qualify_sheet(&mut sheet, &resolve);
+        }
         let opts = flex_css::r#gen::CodegenOptions {
-            module_name: format!("{}_StyleModule", file_stem(&source.name)),
+            module_name: file_stem(&source.name),
             ..flex_css::r#gen::CodegenOptions::default()
         };
         // Java mangling resolves embeds against the stylesheet's dir.
@@ -312,76 +330,4 @@ fn is_supported_charset(name: &str) -> bool {
             | "gbk"
             | "big5"
     )
-}
-
-/// Warn for namespace-qualified type selectors the framework does not
-/// define (`StyleModule.convertTypeSelector`): `Cannot resolve namespace
-/// qualified type`. The check is name-based over the seeded symbol table
-/// (an approximation of the manifest lookup, documented in the css-media
-/// parity notes).
-fn check_qualified_types(
-    sheet: &flex_css::StyleSheet,
-    source: &Source,
-    text: &str,
-    symbols: &crate::SymbolTable,
-    unit: &mut CompilationUnit,
-) {
-    let path = embed::display_path(source);
-    let default_ns = sheet.namespaces.iter().find(|n| n.prefix.is_none());
-    let mut rules: Vec<&flex_css::StyleRule> = Vec::new();
-    for rule in &sheet.rules {
-        match rule {
-            flex_css::Rule::Style(style) => rules.push(style),
-            flex_css::Rule::Media(media) => rules.extend(media.rules.iter()),
-            flex_css::Rule::FontFace(_)
-            | flex_css::Rule::Import(_)
-            | flex_css::Rule::IgnoredAtRule { .. } => {}
-        }
-    }
-    for rule in rules {
-        for selector in &rule.selectors {
-            for part in &selector.ast.parts {
-                let Some(name) = part.type_name.as_deref() else {
-                    continue;
-                };
-                if name == "global" || name == "*" {
-                    continue;
-                }
-                let qualified = part.ns_prefix.is_some() || default_ns.is_some();
-                if !qualified {
-                    continue;
-                }
-                if !class_defined(symbols, name) {
-                    let raw = selector.raw.trim();
-                    let display = raw
-                        .split('|')
-                        .next_back()
-                        .unwrap_or(raw)
-                        .split_whitespace()
-                        .collect::<Vec<_>>()
-                        .join(" ");
-                    let diag = CssDiag {
-                        line: i32::try_from(rule.line).unwrap_or(i32::MAX),
-                        level: CheckLevel::Warning,
-                        sac: false,
-                        message: format!(
-                            "Cannot resolve namespace qualified type '{name}' in CSS selector '{display}'"
-                        ),
-                    };
-                    let lines: Vec<&str> = text.lines().collect();
-                    unit.diagnostics
-                        .push(embed::generic_block(&path, &lines, &diag));
-                }
-            }
-        }
-    }
-}
-
-/// Whether any defined class has this simple name.
-fn class_defined(symbols: &crate::SymbolTable, name: &str) -> bool {
-    symbols.definitions.keys().any(|def| {
-        def.rsplit(['.', ':'])
-            .next()
-            .is_some_and(|last| last == name)
-    })
 }

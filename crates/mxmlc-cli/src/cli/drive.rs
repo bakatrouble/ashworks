@@ -5,9 +5,8 @@
 use std::process::ExitCode;
 
 use flex_compiler_core::{
-    AscAdapter, CompileConfig, CompileError, CssAdapter, DependencyPreLink, Driver, FxgAdapter,
-    I18nAdapter, LinkInput, MxmlAdapter, NullBenchmark, PreLinkConfig, SubCompiler, SwcAdapter,
-    SymbolTable,
+    CompileConfig, CompileError, DependencyPreLink, Driver, LinkInput, NullBenchmark,
+    PreLinkConfig, SubCompiler, SwcAdapter, SymbolTable,
 };
 
 use super::diagnostics;
@@ -69,18 +68,20 @@ pub(crate) fn run_driver(
         projector_exe,
         swc_version_offenders,
         compat_version,
+        manifests,
     } = staged;
 
     pre_driver_checks(target, text, &symbols, stderr)?;
 
     let keep_config = keep_config_for(request, keep_generated, generated_dir.clone());
-    let (asc, mxml, css, fxg, i18n) = configured_adapters(
+    let (asc, mxml, css, fxg, i18n) = super::adapters::configured_adapters(
         request,
         strict,
         &defines,
         &source_path,
         &keep_config,
         &locales,
+        &manifests,
     );
     let swc_adapter = SwcAdapter::new();
     let mut benchmark = NullBenchmark;
@@ -147,42 +148,6 @@ pub(crate) fn run_driver(
         projector_exe,
         root_count,
     })
-}
-
-fn configured_adapters(
-    request: &super::compile::CompileRequest<'_>,
-    strict: bool,
-    defines: &[(String, String)],
-    source_path: &flex_compiler_core::SourcePath,
-    keep_config: &flex_compiler_core::PreLinkConfig,
-    locales: &[String],
-) -> (AscAdapter, MxmlAdapter, CssAdapter, FxgAdapter, I18nAdapter) {
-    let keep_embed = request
-        .config
-        .compiler
-        .keep_as3_metadata
-        .value
-        .iter()
-        .any(|n| n == "Embed");
-    let mut asc = AscAdapter::new()
-        .with_strict(strict)
-        .with_defines(defines.to_vec());
-    asc.debug = request.config.compiler.debug.value;
-    asc.keep_embed_metadata = keep_embed;
-    let mxml = MxmlAdapter::with_source_path(source_path.clone())
-        .with_keep_generated(keep_config.clone())
-        .with_debug(request.config.compiler.debug.value)
-        .with_keep_embed_metadata(keep_embed);
-    let css = CssAdapter::new()
-        .with_keep_generated(keep_config.clone())
-        .with_keep_embed_metadata(keep_embed);
-    let fxg = FxgAdapter::with_source_path(source_path.clone())
-        .with_keep_generated(keep_config.clone())
-        .with_keep_embed_metadata(keep_embed);
-    let i18n = I18nAdapter::with_locales(locales.to_vec())
-        .with_keep_generated(keep_config.clone())
-        .with_keep_embed_metadata(keep_embed);
-    (asc, mxml, css, fxg, i18n)
 }
 
 /// Map a driver failure to reference-shaped stderr (component-type split,
