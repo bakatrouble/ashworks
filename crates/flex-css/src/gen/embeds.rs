@@ -1,8 +1,8 @@
 //! `ClassReference` imports and `Embed` collection (`AtEmbed` parity).
 
-use crate::model::{FontSource, Rule, StyleSheet};
+use crate::model::{Rule, StyleSheet};
 
-use super::ir::{EmbedIr, ImportIr, StyleDefIr, dehyphenize};
+use super::ir::{EmbedIr, ImportIr, StyleDefIr};
 
 /// Collect `ClassReference("…")` imports across defs, skipping
 /// `ClassReference(null)`, in Java `HashSet` bucket order (mirrors
@@ -291,73 +291,5 @@ pub(super) fn unquote(text: &str) -> &str {
     }
 }
 
-/// One `@font-face` rule's `[Embed(…)]` (`StyleModule.addFontFaceRule`
-/// parity: `_embed__font_{family}_{bold|medium}_{italic|normal}`).
-#[must_use]
-pub fn font_face_embeds(sheet: &StyleSheet) -> Vec<EmbedIr> {
-    font_face_embeds_with_path(sheet, None)
-}
-
-/// [`font_face_embeds`] with the stylesheet path known: the prop name
-/// carries the Java `AtEmbed.createMangledName` map hash
-/// (`_embed__font_…_<abs(hash)>`), matching the reference unit names
-/// (`Main__embed__font_…_<hash>`). The hash is over the Java
-/// `FontFaceRule.initialize` embed-params map plus the `_file`/`_line`
-/// entries `addFontFaceRule` adds before creating the `AtEmbed`.
-#[must_use]
-pub fn font_face_embeds_with_path(sheet: &StyleSheet, file_path: Option<&str>) -> Vec<EmbedIr> {
-    let mut embeds = Vec::new();
-    for rule in &sheet.rules {
-        let Rule::FontFace(face) = rule else {
-            continue;
-        };
-        let family = face.family.as_deref().unwrap_or("default");
-        let base = format!(
-            "_embed__font_{family}_{}_{}",
-            if face.bold { "bold" } else { "medium" },
-            if face.italic { "italic" } else { "normal" }
-        );
-        let prop_name = match file_path {
-            Some(path) => crate::java_hash::create_mangled_name(
-                &base,
-                super::font_hash::font_embed_params_hash(face, path),
-            ),
-            None => base,
-        };
-        if embeds
-            .iter()
-            .any(|embed: &EmbedIr| embed.prop_name == prop_name)
-        {
-            continue;
-        }
-        let mut attrs = vec![("fontFamily".to_string(), family.to_string())];
-        for source in &face.sources {
-            match source {
-                FontSource::Local(name) => attrs.push(("systemFont".to_string(), name.clone())),
-                FontSource::Url(url) => attrs.push(("source".to_string(), url.clone())),
-            }
-        }
-        // Declared style params (`FontFaceRule`: emitted only when the
-        // descriptor declares them; `FontTranscoder` reads them back to
-        // set the DefineFont bold/italic flags).
-        if face.italic {
-            attrs.push(("fontStyle".to_string(), "italic".to_string()));
-        }
-        if face.bold {
-            attrs.push(("fontWeight".to_string(), "bold".to_string()));
-        }
-        for extra in &face.extra {
-            attrs.push((
-                dehyphenize(&extra.name),
-                unquote(&extra.value.to_flex_string()).to_string(),
-            ));
-        }
-        embeds.push(EmbedIr {
-            prop_name,
-            attrs,
-            is_string: false,
-            line: face.line,
-        });
-    }
-    embeds
-}
+/// `@font-face` embed construction lives in `font_embeds`.
+pub use super::font_embeds::{font_face_embeds, font_face_embeds_with_path};

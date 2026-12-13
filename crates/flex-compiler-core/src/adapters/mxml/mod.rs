@@ -241,6 +241,9 @@ impl SubCompiler for MxmlAdapter {
             .map_err(|message| fail(source, Stage::Generate, message))?;
         let (package, class) = self.derive(&source.name);
         let mut opts = flex_mxml::r#gen::GenOptions::new(&package, &class);
+        if let Some(base) = parse::absolute_source_path(source) {
+            opts = opts.with_embed_base(&base);
+        }
         // Component type table for attribute validation, built in
         // `parse1` (absent keeps the unchecked lowering).
         if let Some(model) = mxml_model::shared_model(unit) {

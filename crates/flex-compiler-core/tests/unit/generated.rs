@@ -165,6 +165,7 @@ fn loader_emitter_parses() {
         frames: vec![FrameInfo::new("Frame1", vec!["A".into()])],
         preloader: Some("mx.preloaders.SparkDownloadProgressBar".into()),
         preloader_import: Some("mx.preloaders.SparkDownloadProgressBar".into()),
+        runtime_dpi_provider_import: Some("com.rsl.MyDPI33".into()),
         compatibility_version: Some("4.16.0".into()),
         cd_rsls: Vec::new(),
         placeholder_rsls: Vec::new(),
@@ -173,6 +174,16 @@ fn loader_emitter_parses() {
     });
     assert!(parses(&loader), "{loader}");
     assert!(loader.contains("frames: {\"Frame1\":\"A\"}"));
+    let base = loader.find("import mx.managers.SystemManager;").unwrap();
+    let dpi = loader.find("import com.rsl.MyDPI33;").unwrap();
+    let pre = loader
+        .find("import mx.preloaders.SparkDownloadProgressBar;")
+        .unwrap();
+    assert!(base < dpi && dpi < pre, "{loader}");
+    assert!(
+        loader.contains("runtimeDPIProvider: com.rsl.MyDPI33\n"),
+        "{loader}"
+    );
 }
 
 #[test]
@@ -192,6 +203,7 @@ fn loader_emitter_with_fonts() {
         frames: Vec::new(),
         preloader: Some("mx.preloaders.SparkDownloadProgressBar".into()),
         preloader_import: Some("mx.preloaders.SparkDownloadProgressBar".into()),
+        runtime_dpi_provider_import: None,
         compatibility_version: Some("4.16.0".into()),
         cd_rsls: Vec::new(),
         placeholder_rsls: Vec::new(),
@@ -221,6 +233,7 @@ fn factory_emitter_parses_without_preloader() {
         frames: Vec::new(),
         preloader: None,
         preloader_import: Some("mx.preloaders.SparkDownloadProgressBar".into()),
+        runtime_dpi_provider_import: None,
         compatibility_version: Some("4.16.0".into()),
         cd_rsls: Vec::new(),
         placeholder_rsls: vec![vec![LoaderRsl {
@@ -357,6 +370,7 @@ fn system_manager_loader_analyzes_clean() {
         frames: Vec::new(),
         preloader: Some("mx.preloaders.SparkDownloadProgressBar".into()),
         preloader_import: Some("mx.preloaders.SparkDownloadProgressBar".into()),
+        runtime_dpi_provider_import: None,
         compatibility_version: None,
         cd_rsls: Vec::new(),
         placeholder_rsls: Vec::new(),

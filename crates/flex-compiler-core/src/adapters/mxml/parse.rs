@@ -115,6 +115,9 @@ pub(super) fn harvest_root_attrs(
     if let Some(preloader) = mxml_root_attr(doc, "preloader") {
         unit.context.set("mxml.preloader", preloader);
     }
+    if let Some(dpi) = mxml_root_attr(doc, "runtimeDPIProvider") {
+        unit.context.set("mxml.runtimeDPIProvider", dpi);
+    }
     // Application-default `info()` entries ride loader roots only.
     if !matches!(
         crate::adapters::mxml_model::mxml_root_local(doc).as_deref(),
@@ -137,4 +140,16 @@ pub(super) fn harvest_root_attrs(
             unit.context.set(format!("mxml.default.{name}"), value);
         }
     }
+}
+
+/// Absolute lexical path of a file-backed source (the reference's
+/// `File.getAbsolutePath` for embed `_file` params); inline sources
+/// and missing paths yield `None`.
+pub(super) fn absolute_source_path(source: &Source) -> Option<String> {
+    let path = source.file_path.clone().or_else(|| {
+        let candidate = std::path::PathBuf::from(&source.name);
+        candidate.exists().then_some(candidate)
+    })?;
+    let absolute = std::path::absolute(&path).ok()?;
+    Some(absolute.to_string_lossy().into_owned())
 }
