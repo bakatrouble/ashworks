@@ -8,6 +8,7 @@
 //! and line-terminator tracking for ASI-adjacent decisions.
 
 pub mod cursor;
+pub(crate) mod cursor_xml;
 pub mod number;
 pub mod punct;
 pub mod regex;

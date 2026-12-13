@@ -6,11 +6,8 @@
 pub(crate) struct Binding {
     pub(crate) expr: String,
     pub(crate) line: u32,
-    /// `@{expr}` two-way binding. The reference generates two code
-    /// fragments (the reverse setter and the watcher expression) that
-    /// both use the expression as a statement-position assignment
-    /// target, so a syntax error is reported twice (binding line +
-    /// document end) with ASC's directive/attribute wording.
+    /// `@{expr}`; the reference generates the expression twice as a
+    /// statement-position assignment target (two syntax diagnostics).
     pub(crate) two_way: bool,
     /// Inside an inline `<fx:Component>` whose root is an
     /// `*ItemRenderer`: the generated class extends the renderer and

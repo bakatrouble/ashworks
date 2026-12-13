@@ -5,7 +5,6 @@ use super::token::{
     LexError, Span, Token, TokenKind, is_ident_part, is_ident_start, keyword, lex_error,
     push_token, sat_u32,
 };
-use super::xml::{XmlProbe, scan_xml};
 
 /// Byte cursor plus line/column state threaded through the scan helpers.
 pub(crate) struct Cursor<'a> {
@@ -330,80 +329,5 @@ impl<'a> Cursor<'a> {
         ));
         self.newline_before = false;
         Ok(())
-    }
-
-    /// Probes `<` for an XML literal; true when consumed.
-    pub(crate) fn scan_lt(&mut self) -> Result<bool, LexError> {
-        let (start, start_line, start_col) = (self.i, self.line, self.col);
-        let c = self.bytes[self.i] as char;
-        // `<` in primary position opens an XML literal (parser dispatches
-        // `LESSTHAN_TOKEN` to `parseXMLLiteral`); lexing here keeps `/` in
-        // markup from lexing as division. After a primary `<` is relational;
-        // `.<`/`new <` never open; failed scans fall back to plain `<`.
-        let type_arrow = matches!(
-            self.out.last().map(|t: &Token| &t.kind),
-            Some(TokenKind::Dot | TokenKind::KwNew)
-        );
-        if c == '<'
-            && !type_arrow
-            && self.src.get(start..start + 9) == Some("<![CDATA[")
-            && !self.src[start + 9..].contains("]]>")
-        {
-            return Err(lex_error(start, start_line, start_col, "Syntax error."));
-        }
-        if c == '<' && !type_arrow && !matches!(self.prev, PrevClass::Div | PrevClass::Primary) {
-            match scan_xml(self.src, start) {
-                Ok(XmlProbe::Xml(segs, is_list, end)) => {
-                    let len = end - start;
-                    self.i = end;
-                    self.prev = PrevClass::Primary;
-                    let tok = push_token(
-                        TokenKind::Xml { segs, is_list },
-                        len,
-                        start,
-                        start_line,
-                        start_col,
-                        self.newline_before,
-                    );
-                    self.out.push(tok);
-                    // Multiline XML literals: advance the line count so later
-                    // tokens keep real positions (entity text is already decoded
-                    // in `scan_xml`).
-                    let slice = &self.src[start..end];
-                    let newlines = sat_u32(slice.bytes().filter(|&b| b == b'\n').count());
-                    if let Some(nl) = slice.rfind('\n') {
-                        self.line += newlines;
-                        self.col = sat_u32(len - nl);
-                    } else {
-                        self.col += sat_u32(len);
-                    }
-                    self.newline_before = false;
-                    return Ok(true);
-                }
-                Ok(XmlProbe::NotXml) => {
-                    // Fall through to `<` as an operator.
-                }
-                Err(message) => {
-                    // An unterminated `<!--` swallows to end of input (mirrors
-                    // Java `skiperror(XML)` after the lexical error): later
-                    // closes are reported missing instead of lexing comment
-                    // text as code.
-                    if message == "Syntax error." && self.src.get(start..start + 4) == Some("<!--")
-                    {
-                        let slice = &self.src[start..];
-                        let newlines = sat_u32(slice.bytes().filter(|&b| b == b'\n').count());
-                        self.line += newlines;
-                        self.col = if let Some(nl) = slice.rfind('\n') {
-                            sat_u32(slice.len() - nl)
-                        } else {
-                            self.col + sat_u32(slice.len())
-                        };
-                        self.i = self.src.len();
-                    }
-                    return Err(lex_error(start, start_line, start_col, &message));
-                }
-            }
-        }
-        Ok(false)
     }
 }
