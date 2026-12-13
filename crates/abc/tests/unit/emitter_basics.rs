@@ -29,6 +29,47 @@ fn tiny_class_structure() {
     let _ = stats;
 }
 
+/// Reference build order: cinit, statics, then instance members with
+/// the explicit iinit at the ctor's declaration position (indices
+/// reserve in the same order); bodies stored in method order.
+#[test]
+fn iinit_builds_at_ctor_declaration_position() {
+    let (bytes, _) = emit_src(
+        r#"package {
+            public class Main {
+                private var doc:XML = <r>FLD</r>;
+                public function f():String { return "BEFORE"; }
+                public function Main() {}
+            }
+        }"#,
+    );
+    let r = ruffle_abc(&bytes);
+    // cinit=0, f=1, iinit=2, script=3.
+    assert_eq!(r.instances[0].init_method.0, 2);
+    let f_method = r.instances[0]
+        .traits
+        .iter()
+        .find_map(|t| match t.kind {
+            swf::avm2::types::TraitKind::Method { method, .. } => Some(method.0),
+            _ => None,
+        })
+        .expect("f trait");
+    assert_eq!(f_method, 1);
+    let body_order: Vec<u32> = r.method_bodies.iter().map(|b| b.method.0).collect();
+    assert_eq!(body_order, vec![0, 1, 2, 3]);
+    let pos = |s: &str| {
+        r.constant_pool
+            .strings
+            .iter()
+            .position(|b| b.as_slice() == s.as_bytes())
+            .expect(s)
+    };
+    assert!(
+        pos("BEFORE") < pos("<r>FLD</r>"),
+        "method body before iinit"
+    );
+}
+
 #[test]
 fn control_flow_and_exceptions() {
     let (bytes, stats) = emit_src(

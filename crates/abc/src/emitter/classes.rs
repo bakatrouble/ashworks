@@ -20,6 +20,10 @@ pub(super) struct SplitMembers {
     /// role vectors above): the reference emits class traits in
     /// declaration order, interleaving slots and methods.
     pub(super) order: Vec<OrderedTrait>,
+    /// Number of `members` entries declared before the constructor:
+    /// the reference builds the iinit body at the ctor's declaration
+    /// position, after those members but before the ones after it.
+    pub(super) ctor_after: usize,
 }
 
 /// One trait-bearing declaration in source order.
@@ -98,6 +102,7 @@ impl super::Emitter<'_> {
     fn split_class_members(c: &A::ClassDef) -> SplitMembers {
         // Split members: the constructor feeds iinit; statics feed cinit.
         let mut ctor: Option<A::FunctionDef> = None;
+        let mut ctor_after = 0usize;
         let mut order: Vec<OrderedTrait> = Vec::new();
         let mut static_vars: Vec<(A::Attrs, bool, A::VarBinding, Vec<A::MetaData>)> = Vec::new();
         let mut inst_vars: Vec<(A::Attrs, bool, A::VarBinding, Vec<A::MetaData>)> = Vec::new(); // (attrs, is_const, binding, metadata)
@@ -137,6 +142,7 @@ impl super::Emitter<'_> {
                         && f.name.as_deref() == Some(c.name.as_str())
                     {
                         ctor = Some(f.clone());
+                        ctor_after = members.len();
                     } else {
                         order.push(OrderedTrait::Member(members.len()));
                         members.push(ClassMember::Method(f.clone(), is_static));
@@ -182,6 +188,7 @@ impl super::Emitter<'_> {
             cinit_stmts,
             members,
             order,
+            ctor_after,
         }
     }
 

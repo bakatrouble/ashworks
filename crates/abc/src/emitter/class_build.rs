@@ -14,8 +14,7 @@ use crate::op::{
 use asc_frontend::ast as A;
 
 impl super::Emitter<'_> {
-    /// Build the class `cinit`: nested functions first, then static
-    /// initializers and statements.
+    /// Build the class `cinit`: nested first, then static inits/statements.
     pub(super) fn build_cinit(
         &mut self,
         pkg_uri: &str,
@@ -25,8 +24,7 @@ impl super::Emitter<'_> {
     ) -> Result<u32> {
         let cinit = self.reserve_method();
         let saved_fn_user_ns = self.enter_fn_user_ns(&split.cinit_stmts);
-        // Debug region for nested functions (`{Class}/$cinit/...`, mirroring
-        // the reference `$cinit` method name).
+        // Debug region for nested functions (`{Class}/$cinit/...`).
         self.regions.push(String::from("$cinit"));
         {
             let mut fr = Frame::new(0, true);
@@ -37,8 +35,7 @@ impl super::Emitter<'_> {
             fr.pending = self.prebuild_nested(&split.cinit_stmts, fr.init_scope)?;
             let hoisted = super::scan::collect_hoisted_vars(&split.cinit_stmts);
             Self::declare_hoisted(&mut fr, &hoisted);
-            // `$cinit` suppresses file/line ops, but its `DebugLocal`s
-            // (static-block locals and static vars) still emit.
+            // `$cinit` suppresses file/line ops; `DebugLocal`s still emit.
             self.dbg_begin(&mut fr, 0, true);
             Self::prologue(&mut fr, true);
             self.emit_hoisted_defaults(&mut fr, &hoisted);
@@ -50,9 +47,7 @@ impl super::Emitter<'_> {
                 self.dbg_set_line(&mut fr, b.span.line);
                 self.dbg_slot(&mut fr, &b.name, dbg_static_slot as u32, b.span.line);
                 if let Some(e) = &b.init {
-                    // Static initializers resolve via scope search; const
-                    // slots initialize (`initproperty`), vars set
-                    // (`setproperty`), mirroring the reference `cinit`.
+                    // Const slots `initproperty`, vars `setproperty` (reference `cinit`).
                     let mns = self.member_ns_of(attrs, pkg_uri, class, ctx.private_ns);
                     let nm = self.pool.qname(mns, &b.name);
                     fr.op1(OP_FINDPROPERTY, nm, 1);
@@ -66,8 +61,7 @@ impl super::Emitter<'_> {
                 }
             }
             for (attrs, n, v) in &split.static_nss {
-                // Const-shaped definitions carry their namespace as a
-                // trait default; only non-literal initializers emit here.
+                // Const-shaped defs carry namespace as trait default; emit non-literals only.
                 if ns_def_default(attrs, pkg_uri, class, n, v.as_ref()).is_none() {
                     let mns = self.member_ns_of(attrs, pkg_uri, class, ctx.private_ns);
                     let nm = self.pool.qname(mns, n);
@@ -84,9 +78,7 @@ impl super::Emitter<'_> {
         Ok(cinit)
     }
 
-    /// Build member methods/classes in table order (statics, explicit-ctor
-    /// iinit, instance members). Returns the built table and the explicit
-    /// iinit index (`u32::MAX` when the class declares no constructor).
+    /// Build members; return built table + explicit iinit index (`u32::MAX` if none).
     pub(super) fn build_members(
         &mut self,
         pkg_uri: &str,
@@ -95,13 +87,12 @@ impl super::Emitter<'_> {
         split: &SplitMembers,
         dxns_seq: Option<&(A::Expr, A::FunctionDef)>,
     ) -> Result<(Vec<BuiltMember>, u32)> {
-        // Built member methods/classes, in table order, for trait assembly.
         let mut built: Vec<BuiltMember> = Vec::new();
-        // The ctor's method index feeds `ClassRec.iinit`, never an itrait.
+        // Iinit builds/reserves at ctor declaration position; feeds `ClassRec.iinit`.
         let mut iinit = u32::MAX;
+        let mut iinit_built = false;
         for pass in 0..2 {
-            // Static context for pass 0 (statics + explicit iinit slot
-            // position), instance context for pass 1.
+            // Pass 0: static context; pass 1: instance context.
             self.cur_static = pass == 0;
             for (member_idx, m) in split.members.iter().enumerate() {
                 let is_static = matches!(
@@ -112,6 +103,25 @@ impl super::Emitter<'_> {
                 );
                 if is_static != (pass == 0) {
                     continue;
+                }
+                if pass == 1
+                    && !iinit_built
+                    && member_idx == split.ctor_after
+                    && let Some(f) = &split.ctor
+                {
+                    self.cur_static = false;
+                    iinit = self.build_iinit(
+                        pkg_uri,
+                        class,
+                        f,
+                        ctx.private_ns,
+                        ctx.chain_len,
+                        &split.inst_vars,
+                        &split.inst_nss,
+                        dxns_seq,
+                    )?;
+                    iinit_built = true;
+                    self.cur_static = false;
                 }
                 match m {
                     ClassMember::Method(f, _) => {
@@ -128,11 +138,10 @@ impl super::Emitter<'_> {
                     }
                 }
             }
-            // Explicit-ctor iinit slots between statics and instance members.
-            if pass == 0
+            if pass == 1
+                && !iinit_built
                 && let Some(f) = &split.ctor
             {
-                // Instance context (this is available in iinit).
                 self.cur_static = false;
                 iinit = self.build_iinit(
                     pkg_uri,
@@ -144,14 +153,13 @@ impl super::Emitter<'_> {
                     &split.inst_nss,
                     dxns_seq,
                 )?;
+                iinit_built = true;
             }
         }
         Ok((built, iinit))
     }
 
-    /// Build the implicit iinit when the class declares no constructor
-    /// (reference quirk: after instance members). Non-constant field inits
-    /// run before the implicit super call (`doCtorSetup` order).
+    /// Implicit iinit (no ctor): after members; field inits before super (`doCtorSetup`).
     pub(super) fn ensure_implicit_iinit(
         &mut self,
         ctx: &ClassCtx,
@@ -166,8 +174,7 @@ impl super::Emitter<'_> {
             {
                 let mut fr = Frame::new(0, true);
                 fr.init_scope = 3 + ctx.chain_len;
-                // The synthetic ctor's position is the EOF line: no flush
-                // at the prologue/super ops, one flush before `returnvoid`.
+                // Synthetic ctor sits at EOF line: one flush before `returnvoid`.
                 self.dbg_begin(&mut fr, 0, false);
                 Self::prologue(&mut fr, true);
                 for (attrs, _, b, _) in inst_vars {
@@ -211,9 +218,7 @@ impl super::Emitter<'_> {
         Ok(iinit)
     }
 
-    /// Build the explicit-constructor `iinit`: non-constant field inits,
-    /// implicit super call (unless the body calls `super()`), then the
-    /// ctor body. Constant inits live in trait defaults only.
+    /// Explicit iinit: non-constant field inits, implicit super, ctor body; constants in defaults.
     #[allow(
         clippy::too_many_arguments,
         reason = "iinit build threads package, class, method, namespaces, scope and field tables"
@@ -254,8 +259,7 @@ impl super::Emitter<'_> {
             flags |= METHOD_SET_DXNS;
         }
         let scope = 3 + chain_len + u32::from(needs_act);
-        // Debug region for nested functions (`{Class}/$construct/...`,
-        // mirroring the reference `$construct` method name).
+        // Debug region for nested functions (`{Class}/$construct/...`).
         self.regions.push(String::from("$construct"));
         let declared = Self::declared_names(&f.sig.params, &body);
         self.cap_scopes.push(declared.clone());
@@ -276,8 +280,7 @@ impl super::Emitter<'_> {
                     fr.local_types.insert(p.name.clone(), ty.clone());
                 }
             }
-            // Hoisted body locals precede temps; bare defaults run before
-            // `constructsuper`, mirroring the reference entry sequence.
+            // Hoisted locals precede temps; bare defaults before `constructsuper`.
             let hoisted = super::scan::collect_hoisted_vars(&body);
             let has_arguments = uses_arguments && !has_rest;
             if has_arguments {
@@ -316,9 +319,7 @@ impl super::Emitter<'_> {
             }
             let has_explicit_super = body.iter().any(|s| matches!(s, A::Stmt::SuperCall { .. }));
             for (attrs, _, b, _) in inst_vars {
-                // Constant initializers live in the trait default only;
-                // anything else runs in the iinit body. The const test
-                // must not intern (that would disturb pool order).
+                // Constant inits live in trait defaults; const test must not intern.
                 let init = match &b.init {
                     Some(e) if !Self::is_const_literal(e) => Some(e.clone()),
                     _ => None,
@@ -342,11 +343,9 @@ impl super::Emitter<'_> {
                     fr.op1(OP_INITPROPERTY, nm, -2);
                 }
             }
-            // Field initializers precede the implicit super call
-            // (`doCtorSetup` order); explicit `super()` stays in place.
+            // Field inits precede implicit super (`doCtorSetup`); explicit `super()` stays.
             if !has_explicit_super {
-                // `doCtorSetup` clears then re-sets the ctor line, so the
-                // implicit super call repeats it.
+                // `doCtorSetup` re-sets the ctor line for the implicit super call.
                 self.dbg_clear(&mut fr);
                 self.dbg_set_line(&mut fr, f.span.line);
                 self.dbg_flush(&mut fr);
