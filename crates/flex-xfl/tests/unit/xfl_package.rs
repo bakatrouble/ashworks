@@ -213,6 +213,39 @@ fn repeated_zip_separators_normalize_to_canonical_key() {
 }
 
 #[test]
+fn zip_declared_size_cap_rejects_bomb_before_allocating() {
+    // ZIP hardening: a central-directory entry declaring u32::MAX
+    // uncompressed bytes used to be read_to_end'd eagerly. The
+    // ingestion cap rejects it before allocating.
+    let dir = scratch("zip-size-cap");
+    let path = write_zip(
+        &dir,
+        &[
+            ("DOMDocument.xml", SYMBOL_DOC.as_bytes()),
+            ("LIBRARY/Star.xml", STAR_XML.as_bytes()),
+        ],
+    );
+    let mut bytes = std::fs::read(&path).unwrap();
+    let sig = b"PK\x01\x02";
+    let mut patched = 0usize;
+    for i in 0..bytes.len().saturating_sub(28) {
+        if &bytes[i..i + 4] == sig {
+            bytes[i + 24..i + 28].copy_from_slice(&u32::MAX.to_le_bytes());
+            patched += 1;
+        }
+    }
+    assert!(patched > 0, "fixture has no central-directory entries");
+    std::fs::write(&path, &bytes).unwrap();
+    let Err(err) = XflPackage::open(&path) else {
+        panic!("oversized declared entry must be rejected")
+    };
+    assert!(
+        err.to_string().contains("declares"),
+        "expected declared-size cap error, got: {err}"
+    );
+}
+
+#[test]
 fn malformed_symbol_xml_surfaces_parse_error_not_masked_miss() {
     // Regression (robustness matrix V6b): a genuinely malformed
     // symbol file at the authored href must surface its XML
