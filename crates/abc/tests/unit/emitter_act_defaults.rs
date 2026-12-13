@@ -269,10 +269,7 @@ public function Main() {}
         }
     };
     assert_eq!(qname_parts(name_mn.0), (String::new(), "rest".to_string()));
-    assert_eq!(
-        qname_parts(type_mn.0),
-        (String::new(), "Array".to_string())
-    );
+    assert_eq!(qname_parts(type_mn.0), (String::new(), "Array".to_string()));
 }
 
 #[test]
