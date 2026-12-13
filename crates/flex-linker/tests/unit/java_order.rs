@@ -78,9 +78,10 @@ fn explicit_capacity_bucket_walk() {
     );
 }
 
-/// The measured reference order for the smallest blessed case is the
-/// bucket walk at the full external-def universe's table capacity, not
-/// insertion or lexical order.
+/// `DependencyWalker.dump` prints `<ext>` in the iteration order of
+/// `LinkState.extdefs`, a JDK `HashSet` (`DependencyWalker.java:323-333`):
+/// the bucket walk uses the whole external-def universe's table capacity,
+/// not insertion or lexical order.
 #[test]
 fn externals_follow_reference_bucket_walk() {
     let ids = vec![

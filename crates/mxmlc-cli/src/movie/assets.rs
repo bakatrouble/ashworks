@@ -168,7 +168,8 @@ pub(crate) fn wanted_binary_classes(linked: &HashSet<String>) -> Vec<String> {
 /// initial capacity of 4 (`Assets.java:42`), and the JDK doubles its table
 /// at the 0.75 load factor over the entries inserted — the generated
 /// embed classes of the `_Styles` source (`StyleDef.vm:45-47`, recorded by
-/// `EmbedUtil.java:119-127`). The bucket walk is therefore the JDK8
+/// `EmbedUtil.java:119-127`), which are also the link's dependency names
+/// (`CULinkable.java:42-47,124`). The bucket walk is therefore the JDK8
 /// hash/spread order at `hashset_capacity_from(4, embed_classes.len())`.
 fn wanted_cursor_symbols(
     linked: &HashSet<String>,
