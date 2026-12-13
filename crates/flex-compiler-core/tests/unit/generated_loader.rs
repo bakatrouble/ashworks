@@ -78,6 +78,73 @@ fn loader_unqualified_selectors_import_style_manager() {
 }
 
 #[test]
+fn sprite_factory_shape_matches_library_ref() {
+    // CompcPreLink library root with fonts: Sprite-base factory
+    // (retained ref libfont unit shape): extends Sprite, stub
+    // interface methods, Event.COMPLETE font registration, minimal
+    // info() (currentDomain + fonts only), no override keywords.
+    let data = LoaderData {
+        class_name: "_bfd95014315f055ac21d28977b3861acefffa1fb60d6f2872258577f096a8eb8_mx_core_FlexModuleFactory".into(),
+        kind: LoaderKind::SpriteFactory,
+        main_class: "Main".into(),
+        mixins: Vec::new(),
+        locales: vec!["en_US".into()],
+        resource_bundles: Vec::new(),
+        fonts: vec![flex_mxml::r#gen::FontFaceInfo {
+            family: "MfFace".into(),
+            bold: false,
+            italic: false,
+        }],
+        frames: Vec::new(),
+        preloader: Some("mx.preloaders.SparkDownloadProgressBar".into()),
+        preloader_import: Some("mx.preloaders.SparkDownloadProgressBar".into()),
+        runtime_dpi_provider_import: None,
+        qualified_type_selectors: true,
+        is_library: true,
+        compatibility_version: Some("4.16.0".into()),
+        cd_rsls: Vec::new(),
+        placeholder_rsls: Vec::new(),
+        rsls: Vec::new(),
+        defaults: flex_compiler_core::generated::LoaderDefaults::default(),
+    };
+    let code = emit_loader(&data);
+    assert!(parses(&code), "{code}");
+    assert!(
+        code.starts_with("package\n{\n\nimport flash.events.Event\n"),
+        "{code}"
+    );
+    assert!(
+        code.contains("    extends flash.display.Sprite\n"),
+        "{code}"
+    );
+    assert!(code.contains("import flash.display.Sprite;\n"), "{code}");
+    assert!(!code.contains("override"), "{code}");
+    assert!(
+        code.contains(
+            "this.root.loaderInfo.addEventListener(Event.COMPLETE, RSLRootCompleteListener);"
+        ),
+        "{code}"
+    );
+    assert!(
+        code.contains("private function RSLRootCompleteListener(event:Event):void"),
+        "{code}"
+    );
+    assert!(
+        code.contains("EmbeddedFontRegistry.registerFonts(info()[\"fonts\"], this)\n"),
+        "{code}"
+    );
+    assert!(!code.contains("mainClassName: \""), "{code}");
+    assert!(!code.contains("compiledLocales"), "{code}");
+    assert!(code.contains("public function getImplementation(interfaceName:String):Object\n    {\n        return null;\n    }"), "{code}");
+    assert!(
+        code.contains(
+            "public function addPreloadedRSL(loaderInfo:LoaderInfo, rsl:Vector.<RSLData>):void"
+        ),
+        "{code}"
+    );
+}
+
+#[test]
 fn loader_event_import_library_with_fonts_only() {
     // Java codegenEventImport: library compiles with fonts emit a
     // leading `import flash.events.Event` (no semicolon) before the
