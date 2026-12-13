@@ -66,6 +66,7 @@ impl Resolver {
             }
             ExprKind::Member { base, selector } => {
                 self.note_qualified_chain(file, scope, expr);
+                self.note_this_member_access(file, scope, base, selector);
                 self.collect_expr(file, scope, base);
                 self.collect_selector(file, scope, selector);
             }
@@ -77,9 +78,10 @@ impl Resolver {
                 }
             }
             ExprKind::New { callee, args } => self.collect_new(file, scope, callee, args),
-            ExprKind::Assign { target, value, .. } => {
+            ExprKind::Assign { op, target, value } => {
                 self.collect_assign_target(file, scope, target, value);
                 self.collect_expr(file, scope, value);
+                self.note_compound_this_member(file, scope, *op, target);
             }
             ExprKind::Binary { left, right, .. } => {
                 self.collect_expr(file, scope, left);
@@ -145,9 +147,8 @@ impl Resolver {
                     _ => None,
                 };
                 if let Some((name, span)) = method {
-                    // The qualifier side (`ns::` in `ns::m()`) still
-                    // resolves as a qualifier; computed/filter/descendant
-                    // selectors collect as plain expressions below.
+                    // The qualifier side (`ns::m()`) still resolves as a
+                    // qualifier; other selectors collect plainly below.
                     if let SelectorKind::Qualified(q) = &selector.kind {
                         self.collect_qualified(file, scope, q);
                     }

@@ -1,7 +1,7 @@
 //! Semantics: Small helpers shared by the semantic passes.
 
 use super::symbols::{ItemInfo, PackageSymbols};
-use crate::ast::{FunctionDef, Stmt};
+use crate::ast::{FunctionDef, Stmt, TypeExpression};
 use crate::lexer::Span;
 
 pub(crate) fn package_has(p: &PackageSymbols, name: &str) -> bool {
@@ -81,4 +81,18 @@ pub(crate) fn after_dot(span: Span) -> Span {
         line: span.line,
         column: span.column + 1,
     }
+}
+
+/// Printed form of a type (`Vector.<T>`, nullable `?`).
+pub(crate) fn print_ty(ty: &TypeExpression) -> String {
+    let mut out = ty.base.clone();
+    if !ty.args.is_empty() {
+        use std::fmt::Write as _;
+        let args: Vec<String> = ty.args.iter().map(print_ty).collect();
+        let _ = write!(out, ".<{}>", args.join(","));
+    }
+    if ty.nullable {
+        out.push('?');
+    }
+    out
 }
