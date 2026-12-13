@@ -77,6 +77,37 @@ public function Main() {}\n}\n}\n",
 }
 
 #[test]
+fn scope_set_interns_file_private_before_builtin() {
+    // Reference encounter order at first scope-set build: file-private
+    // namespace, then the PackageInternal segment, then builtin.
+    let bytes = emit_debug(
+        "package {\npublic class Main {\npublic function f(o:Object):Object { return o.x; }\n\
+public function Main() {}\n}\n}\n",
+    );
+    let file = ruffle_abc(&bytes);
+    let pool = &file.constant_pool;
+    let kinds: Vec<String> = pool.namespaces.iter().map(|ns| format!("{ns:?}")).collect();
+    let pos = |needle: &str| kinds.iter().position(|k| k.contains(needle)).unwrap();
+    let privates: Vec<usize> = kinds
+        .iter()
+        .enumerate()
+        .filter(|(_, k)| k.starts_with("Private"))
+        .map(|(i, _)| i)
+        .collect();
+    assert_eq!(privates.len(), 2, "two private entries: {kinds:?}");
+    let builtin = kinds
+        .iter()
+        .position(|k| k.starts_with("Namespace("))
+        .unwrap_or_else(|| panic!("builtin namespace present: {kinds:?}"));
+    assert!(
+        privates[1] < builtin,
+        "file-private ({}) before builtin ({builtin}): {kinds:?}",
+        privates[1]
+    );
+    let _ = pos;
+}
+
+#[test]
 fn super_call_on_object_uses_protected_object_set() {
     let bytes = emit_debug(
         "package {\npublic class Main {\n\
