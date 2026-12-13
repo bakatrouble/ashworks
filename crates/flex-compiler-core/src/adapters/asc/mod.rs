@@ -294,6 +294,8 @@ impl SubCompiler for AscAdapter {
                 debug_line_map: None,
                 source_eof_line: None,
                 interface_first_dep: false,
+                debug_ops: None,
+                debug_file_verbatim: false,
             },
         )
     }

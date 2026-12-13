@@ -178,7 +178,7 @@ pub fn emit_loader(data: &LoaderData) -> String {
     out.push_str("    }\n\n");
     emit_loader_info(data, &mut out);
     out.push_str(&security_wrappers());
-    out.push_str("}\n\n}\n");
+    out.push_str("\n}\n\n}\n");
     out
 }
 
@@ -414,7 +414,8 @@ fn emit_loader_info(data: &LoaderData, out: &mut String) {
 /// `codegenModuleFactorySecurityWrapper`, application flavor).
 fn security_wrappers() -> String {
     let mut out = String::new();
-    out.push_str("    /**\n     *  @private\n     */\n");
+    // The second blank after info() is the template's literal shape.
+    out.push_str("\n    /**\n     *  @private\n     */\n");
     out.push_str("    private var _preloadedRSLs:Dictionary; // key: LoaderInfo, value: Vector.<RSLData>\n\n");
     out.push_str("    /**\n     *  @private\n     */\n");
     out.push_str("    private var _allowDomainParameters:Vector.<Array>;\n\n");
@@ -455,7 +456,13 @@ fn security_wrappers() -> String {
             out,
             "                loaderInfo.content[\"{prop}\"].apply(null, domains);"
         );
-        out.push_str("        }\n\n");
+        // The blank after the loop is template-literal only in the
+        // allowDomain wrapper (allowInsecureDomain has none).
+        out.push_str(if method == "allowDomain" {
+            "        }\n\n"
+        } else {
+            "        }\n"
+        });
         let cap = if method == "allowDomain" {
             "_allowDomainParameters"
         } else {

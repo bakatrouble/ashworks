@@ -4,7 +4,29 @@
 use super::DependencyPreLink;
 use super::batch::MainRole;
 use super::reach;
-use crate::{CompilationUnit, generated};
+use crate::{CompilationUnit, Source, generated};
+
+/// Java per-source debuggability for generated units (PreLink /
+/// StylesContainer creation sites): FlexInit, Styles, bundle-info
+/// and embed asset classes are non-debuggable (no DebugFile/Line/
+/// Local ops); loader/factory sources inherit the main unit's
+/// flag and keep their bare TextFile name verbatim. Everything
+/// else (watcher setup, resource modules) keeps the defaults.
+pub(super) fn apply_generated_debug_flags(source: &mut Source) {
+    let name = source.name.as_str();
+    if name.contains("_FlexInit")
+        || name.ends_with("_Styles.as")
+        || name.contains("_CompiledResourceBundleInfo")
+        || name.contains("_class_embed_css_")
+        || name.contains("__embed__font_")
+    {
+        source.is_debuggable = false;
+    } else if name.contains("_mx_managers_SystemManager.as")
+        || name.contains("_mx_core_FlexModuleFactory.as")
+    {
+        source.debug_file_verbatim = true;
+    }
+}
 
 impl DependencyPreLink {
     /// Attach the SWC-sheet warnings harvested by `styles_text` to

@@ -7,6 +7,10 @@ use crate::mime;
 /// One input file being compiled. Mirrors `flex2.compiler.Source`
 /// (identity: file + path root + QName; flags: internal/root/debuggable).
 #[derive(Debug, Clone)]
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "flags mirror flex2.compiler.Source (internal/root/debuggable/TextFile-verbatim); grouping them would obscure the port"
+)]
 pub struct Source {
     /// Reporting name, e.g. `Main.mxml` or `models/User.as`.
     pub name: String,
@@ -19,6 +23,9 @@ pub struct Source {
     pub is_internal: bool,
     pub is_root: bool,
     pub is_debuggable: bool,
+    /// `DebugFile` keeps the bare source name verbatim (generated
+    /// loader/factory TextFile sources; root sources reconstruct).
+    pub debug_file_verbatim: bool,
     /// Inline source text for tests / generated units. When `Some`, adapters
     /// compile from memory instead of touching the filesystem.
     pub inline_text: Option<String>,
@@ -42,6 +49,7 @@ impl Source {
             is_internal: false,
             is_root: false,
             is_debuggable: true,
+            debug_file_verbatim: false,
             inline_text: None,
             file_path: None,
         }
