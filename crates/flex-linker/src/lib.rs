@@ -40,9 +40,9 @@ pub use link::{
 pub use link_report::{
     LinkReport, REPORT_ALLOW_LIST, ReportFidelity, ReportScript, canonicalize_link_report,
     escape_xml, first_divergence, fold_qname, framework_script_report, hashset_capacity,
-    hashset_order, is_link_id, is_reportable_dep, normalize_link_report, qualify_bare_id,
-    render_link_report, report_def_name, resolve_bare_pair, simple_name, split_inheritance,
-    unit_script_report,
+    hashset_order, hashset_order_qname, is_link_id, is_reportable_dep, normalize_link_report,
+    qname_hash, qualify_bare_id, render_link_report, report_def_name, resolve_bare_pair,
+    simple_name, split_inheritance, unit_script_report,
 };
 pub use movie::{
     DEFAULT_SCRIPT_RECURSION_LIMIT, DEFAULT_SCRIPT_TIME_LIMIT, DEFAULT_SWF_VERSION,
