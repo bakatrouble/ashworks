@@ -1,4 +1,8 @@
-//! Reference-parity test: re-run the blessed SDK and compare.
+//! Live reference-parity test: re-run the blessed SDK (Java) and compare.
+//!
+//! Opt-in. The stored artifacts under `tests/blessed/` are the golden
+//! results, generated once; default runs do not invoke Java. Set
+//! `GOLDEN_LIVE_REFERENCE=1` (with `FLEX_HOME`) to recompile every case.
 
 use golden_harness::corpus::{corpus, sdk_src_dir, workspace_root};
 use golden_harness::normalize::NormRoots;
@@ -8,6 +12,10 @@ use golden_harness::reference::{
 
 #[test]
 fn reference_parity_all_cases() {
+    if std::env::var("GOLDEN_LIVE_REFERENCE").as_deref() != Ok("1") {
+        println!("SKIP: live reference compare is opt-in (GOLDEN_LIVE_REFERENCE=1); stored goldens used");
+        return;
+    }
     let Some(mxmlc) = blessed_mxmlc() else {
         assert!(
             !require_reference(),
