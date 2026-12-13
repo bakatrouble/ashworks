@@ -312,6 +312,18 @@ fn fxg_validate_rejects_non_fxg_root() {
 }
 
 #[test]
+fn fxg_error_display_is_message_and_implements_error() {
+    // thiserror derive (#58): Display is the localized message
+    // alone (fields unchanged; adapter prefixes externally).
+    let error = validate_fxg(FXG_BAD_XML.as_bytes()).expect_err("must fail");
+    assert_eq!(
+        error.to_string(),
+        "<Graphic> must be the root node of an FXG document."
+    );
+    let _: &dyn std::error::Error = &error;
+}
+
+#[test]
 fn fxg_validate_warns_on_major_version_drift() {
     let validation = validate_fxg(FXG_BAD_VER.as_bytes()).expect("newer major warns");
     assert_eq!(validation.version, "9.9");
