@@ -159,6 +159,72 @@ fn object_literal_key_convert_s() {
     );
 }
 
+/// Compound assignment on members is object-first in the reference:
+/// the base is evaluated twice around the load (no value spill);
+/// value position dups the result to a temp instead.
+#[test]
+fn compound_assign_object_first_shapes() {
+    let (bytes, _) = emit_src(
+        r"package {
+            public class Main {
+                public var n:int;
+                public function f(o:Object):void {
+                    this.n += 2;
+                    o.x += 2;
+                    var r:int = (this.n += 2);
+                }
+                public function Main() {}
+            }
+        }",
+    );
+    let r = ruffle_abc(&bytes);
+    let pool = &r.constant_pool;
+    let mn_of = |s: &str| -> u8 {
+        let pos = pool
+            .strings
+            .iter()
+            .position(|b| b.as_slice() == s.as_bytes())
+            .expect(s);
+        let idx = pool
+            .multinames
+            .iter()
+            .position(|m| {
+                matches!(m, swf::avm2::types::Multiname::QName { name, .. } if (name.0 as usize) == pos + 1)
+                || matches!(m, swf::avm2::types::Multiname::Multiname { name, .. } if (name.0 as usize) == pos + 1)
+            })
+            .unwrap_or_else(|| panic!("mn for {s}"));
+        u8::try_from(idx + 1).expect("small pool")
+    };
+    let body = r
+        .method_bodies
+        .iter()
+        .find(|b| b.code.windows(2).any(|w| w == [0x24, 2]) && b.code.len() < 200)
+        .expect("f body");
+    let code = &body.code;
+    let (mn_n, mn_x) = (mn_of("n"), mn_of("x"));
+    // Statement compounds: base, base, getprop, push2, add, setprop.
+    assert!(
+        code.windows(9)
+            .any(|w| w == [0xd0, 0xd0, 0x66, mn_n, 0x24, 2, 0xa0, 0x61, mn_n]),
+        "this.n += 2 object-first: {code:02x?}"
+    );
+    assert!(
+        code.windows(9)
+            .any(|w| w == [0xd1, 0xd1, 0x66, mn_x, 0x24, 2, 0xa0, 0x61, mn_x]),
+        "o.x += 2 object-first: {code:02x?}"
+    );
+    // Value compound: dup + temp + kill around the store.
+    assert!(
+        code.windows(8)
+            .any(|w| w[0] == 0xa0 && w[1] == 0x2a && w[3] == 0x61),
+        "value compound dup shape: {code:02x?}"
+    );
+    assert!(
+        code.windows(3).any(|w| w[0] == 0x08),
+        "value compound kills temp: {code:02x?}"
+    );
+}
+
 #[test]
 fn control_flow_and_exceptions() {
     let (bytes, stats) = emit_src(
