@@ -52,7 +52,7 @@ def one(cid: str, cand_dir: pathlib.Path, work_root: pathlib.Path,
         se = (ex.stderr.decode() if isinstance(ex.stderr, bytes) else (ex.stderr or "")) + "\n[TIMEOUT]"
     so_n = canon_lines(so, str(work), FLEX_HOME, ws)
     se_n = canon_lines(se, str(work), FLEX_HOME, ws)
-    tags, nbytes = swf_tags(work / "output.swf")
+    tags, nbytes = swf_tags(work / "output.swf", cid)
     link = work / "link-report.xml"
     if link.exists():
         lsha = hashlib.sha256(canon_link(link.read_text(errors="replace"),
