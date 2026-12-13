@@ -117,6 +117,17 @@ fn fxg_adapter_defines_component_qname_and_skeleton() {
         unit.dependencies
     );
     assert!(unit.bytes.is_some(), "skeleton ABC emitted");
+    // The reference skeleton assigns the Graphic viewport in the ctor
+    // (`GraphicClassGenerator`), Java-double formatted.
+    let generated = unit.generated_text.as_deref().unwrap_or("");
+    assert!(
+        generated.contains("viewWidth = 100.0;"),
+        "viewWidth assignment missing: {generated}"
+    );
+    assert!(
+        generated.contains("viewHeight = 100.0;"),
+        "viewHeight assignment missing: {generated}"
+    );
 }
 
 /// The CSS cursor-block regression: without the StyleModule framework

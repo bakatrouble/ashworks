@@ -87,6 +87,10 @@ pub struct FxgSwfSprite {
 pub struct FxgSwf {
     pub main: FxgSwfSprite,
     pub definitions: Vec<(String, FxgSwfSprite)>,
+    /// Generated RichText wrapper classes for the main graphic
+    /// (populated by [`fxg_to_swf_with_class`]; compiling and
+    /// registering them is the caller's ASC/linker plumbing).
+    pub text_wrappers: Vec<super::text::FxgTextWrapper>,
 }
 
 /// Lower one FXG document to SWF shapes (mirrors `svg_to_swf`).
@@ -96,6 +100,23 @@ pub struct FxgSwf {
 /// transform.
 pub fn fxg_to_swf(bytes: &[u8], shape_id_base: u16) -> Result<FxgSwf, String> {
     fxg_to_swf_with_images(bytes, shape_id_base, &[])
+}
+
+/// [`fxg_to_swf_with_images`] plus generated RichText wrapper
+/// classes named from the graphic's `package`/`class_name`
+/// (the Java `graphicClass` identity its `flexText` derives
+/// suffixes from). Wrapper sprites stay the empty frameless
+/// groups `emit_node` places for text elements.
+pub fn fxg_to_swf_with_class(
+    bytes: &[u8],
+    shape_id_base: u16,
+    images: &[(String, Vec<u8>)],
+    package: &str,
+    class_name: &str,
+) -> Result<FxgSwf, String> {
+    let mut out = fxg_to_swf_with_images(bytes, shape_id_base, images)?;
+    out.text_wrappers = super::text::fxg_text_wrappers(bytes, package, class_name);
+    Ok(out)
 }
 
 /// [`fxg_to_swf`] with the image payloads the document's `BitmapFill`
@@ -136,6 +157,7 @@ pub fn fxg_to_swf_with_images(
     let mut out = FxgSwf {
         main: cx.finish(std::mem::take(&mut stage.placements)),
         definitions: Vec::new(),
+        text_wrappers: Vec::new(),
     };
     // Definitions lower in sorted-name order (deterministic).
     let mut shape_id = out.main.shapes.len() as u16 + shape_id_base;

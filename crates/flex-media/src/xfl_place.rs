@@ -142,7 +142,11 @@ pub(crate) fn collect_slot_keys(
     slot: &str,
     out: &mut Vec<String>,
 ) {
-    out.push(slot.to_string());
+    // Groups consume no depth (measured: VigourCounter stats
+    // text places at depth 1 inside its group).
+    if element.kind != flex_xfl::ElementKind::Group {
+        out.push(slot.to_string());
+    }
     for (i, member) in element.members.iter().enumerate() {
         collect_slot_keys(member, &format!("{slot}/{i}"), out);
     }
@@ -172,6 +176,7 @@ pub(crate) fn emit_transition<'a>(
     previous: &HashMap<u16, Placement<'a>>,
     active: &HashMap<u16, Placement<'a>>,
     tags: &mut Vec<swf::Tag<'a>>,
+    label: Option<(&'a str, bool)>,
 ) {
     let mut removed: Vec<u16> = previous
         .keys()
@@ -183,6 +188,14 @@ pub(crate) fn emit_transition<'a>(
         tags.push(swf::Tag::RemoveObject(swf::RemoveObject {
             depth,
             character_id: None,
+        }));
+    }
+    // Flash emits the frame label after removes and before
+    // placements (measured on BreastExpPlus Tan Fill/Skin Fill).
+    if let Some((name, is_anchor)) = label {
+        tags.push(swf::Tag::FrameLabel(swf::FrameLabel {
+            label: swf::SwfStr::from_utf8_str(name),
+            is_anchor,
         }));
     }
     let mut depths: Vec<u16> = active.keys().copied().collect();

@@ -37,7 +37,8 @@ pub use font::{
 };
 pub use fxg::{
     FxgBitmap, FxgError, FxgFill, FxgGate, FxgGroup, FxgMapping, FxgPiece, FxgPlacement, FxgShape,
-    FxgSprite, FxgStroke, FxgSwf, FxgSwfSprite, FxgTarget, FxgValidation, FxgWarning, fxg_to_swf,
+    FxgSprite, FxgStroke, FxgSwf, FxgSwfSprite, FxgTarget, FxgTextWrapper, FxgValidation,
+    FxgWarning, fxg_text_wrappers, fxg_text_wrappers_with_seed, fxg_to_swf, fxg_to_swf_with_class,
     fxg_to_swf_with_images, parse_fxg_color, transcode_fxg, validate_fxg,
 };
 pub use image::{
@@ -46,7 +47,8 @@ pub use image::{
 };
 pub use java_hash::{
     ASSETS_SWF_SOURCE_HASH, attrs_hash, class_embed_css_name, class_embed_css_name_from_hashes,
-    create_mangled_name, hashmap_iteration_order, java_abs, java_string_hash,
+    create_mangled_name, hashmap_iteration_order, hashmap_iteration_order_sized, java_abs,
+    java_string_hash,
 };
 pub use mp3::{Mp3Error, Mp3SoundInfo, define_sound_data, make_sound, probe_mp3, sound_format};
 pub use pbj::{PBJ_MAGIC, PbjError, transcode_pbj};
