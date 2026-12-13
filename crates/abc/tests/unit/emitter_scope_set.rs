@@ -270,6 +270,37 @@ public function Main() {}\n}\n}\n",
     );
 }
 
+/// Wildcard-import packages join the scope set (`Package(pkg)`);
+/// explicit imports do not.
+#[test]
+fn wildcard_imports_join_scope_set() {
+    let wild = emit_debug(
+        "package {\nimport flash.utils.*;\nimport flash.system.*;\npublic class Main {\n\
+public function f(o:Object):Object { return o.x; }\n\
+public function Main() {}\n}\n}\n",
+    );
+    let sets = ns_set_entries(&wild);
+    assert!(
+        sets.iter().any(|set| {
+            set.contains(&("Package".into(), "flash.utils".into()))
+                && set.contains(&("Package".into(), "flash.system".into()))
+        }),
+        "wildcard packages in scope set: {sets:?}"
+    );
+    let expl = emit_debug(
+        "package {\nimport flash.utils.Dictionary;\npublic class Main {\n\
+public function f(o:Object):Object { return o.x; }\n\
+public function Main() {}\n}\n}\n",
+    );
+    let sets = ns_set_entries(&expl);
+    assert!(
+        !sets
+            .iter()
+            .any(|set| set.contains(&("Package".into(), "flash.utils".into()))),
+        "explicit import not in scope set: {sets:?}"
+    );
+}
+
 #[test]
 fn super_call_on_object_uses_protected_object_set() {
     let bytes = emit_debug(

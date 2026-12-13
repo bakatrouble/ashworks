@@ -21,12 +21,14 @@ impl super::Emitter<'_> {
         uri: &str,
         items: &[A::Stmt],
         explicit: HashMap<String, String>,
+        wildcard_packages: Vec<String>,
         last_import_line: Option<u32>,
         source_name: Option<String>,
     ) -> Result<()> {
         self.imports = ImportScope {
             package: uri.to_string(),
             explicit,
+            wildcard_packages,
         };
         let script_idx = self.scripts.len();
         self.scripts.push(ScriptRec {

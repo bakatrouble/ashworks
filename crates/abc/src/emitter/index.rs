@@ -1,7 +1,9 @@
 //! Program indexing: same-file tables, base chains, script assembly and package emission.
 
 use super::decls::{class_member_decls, interface_member_decls, ns_def_default};
-use super::namespaces::{dotted_qname, explicit_imports, qualify_pkg, split_import};
+use super::namespaces::{
+    dotted_qname, explicit_imports, qualify_pkg, split_import, wildcard_imports,
+};
 use super::{EmitStats, Result};
 use asc_frontend::ast as A;
 use std::collections::{HashMap, HashSet};
@@ -81,7 +83,8 @@ impl super::Emitter<'_> {
         if !prog.statements.is_empty() {
             let stmts = prog.statements.clone();
             let explicit = explicit_imports(&stmts);
-            self.emit_script("", &stmts, explicit, None, None)?;
+            let wildcards = wildcard_imports(&stmts);
+            self.emit_script("", &stmts, explicit, wildcards, None, None)?;
         }
         self.chain_src = None;
         self.regions.clear();
@@ -192,14 +195,17 @@ impl super::Emitter<'_> {
         let uri = pkg.name.clone().unwrap_or_default();
         let mut items: Vec<A::Stmt> = Vec::new();
         let mut explicit = HashMap::new();
+        let mut wildcards: Vec<String> = Vec::new();
         let mut last_import_line: Option<u32> = None;
         for item in &pkg.items {
             match item {
                 A::PackageItem::Import(import) => {
                     last_import_line = Some(import.span.line);
-                    if !import.path.ends_with(".*")
-                        && let Some((_, last)) = split_import(&import.path)
-                    {
+                    if let Some(wpkg) = import.path.strip_suffix(".*") {
+                        if !wildcards.iter().any(|p| p == wpkg) {
+                            wildcards.push(wpkg.to_string());
+                        }
+                    } else if let Some((_, last)) = split_import(&import.path) {
                         explicit
                             .entry(last.to_string())
                             .or_insert_with(|| import.path.clone());
@@ -212,6 +218,7 @@ impl super::Emitter<'_> {
             &uri,
             &items,
             explicit,
+            wildcards,
             last_import_line,
             self.source_name.clone(),
         )

@@ -337,17 +337,17 @@ pub struct Emitter<'a> {
     ext_classes: ExternalClasses,
 }
 
-/// Import + same-file scope for qualifying otherwise-public names.
-///
-/// The emitter resolves what it can prove locally: explicit imports,
-/// dotted annotations, same-file classes, and the implicit `__AS3__.vec`
-/// `Vector`. Anything else (wildcard-only playerglobal names) stays in the
-/// public namespace — the honest fallback when the type is unresolvable
-/// here (a real compile would already have failed in the resolver).
+/// Import + same-file scope for qualifying otherwise-public names:
+/// explicit imports, dotted annotations, same-file classes, implicit
+/// `__AS3__.vec`; anything else stays public (resolver-owned).
 #[derive(Clone, Default, Debug)]
 struct ImportScope {
     package: String,
     explicit: HashMap<String, String>,
+    /// Wildcard-import packages (`import pkg.*`), in source order:
+    /// their `Package` namespaces join every scope set (reference
+    /// `getScopeList` membership, probe-verified).
+    wildcard_packages: Vec<String>,
 }
 
 /// A class/interface member for name resolution (own or same-file).
