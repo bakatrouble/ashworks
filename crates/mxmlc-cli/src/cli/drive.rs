@@ -184,8 +184,9 @@ fn configured_adapters(
     let css = CssAdapter::new()
         .with_keep_generated(keep_config.clone())
         .with_keep_embed_metadata(keep_embed);
-    let fxg =
-        FxgAdapter::with_source_path(source_path.clone()).with_keep_embed_metadata(keep_embed);
+    let fxg = FxgAdapter::with_source_path(source_path.clone())
+        .with_keep_generated(keep_config.clone())
+        .with_keep_embed_metadata(keep_embed);
     let i18n = I18nAdapter::with_locales(locales.to_vec())
         .with_keep_generated(keep_config.clone())
         .with_keep_embed_metadata(keep_embed);
