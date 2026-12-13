@@ -319,3 +319,55 @@ fn systemmanager_loader_stands_in_for_generated_mask_reachability() {
     assert!(export_assets(&bare).is_empty());
     std::fs::remove_dir_all(&dir).ok();
 }
+
+/// DoABC2 names in emission order.
+fn doabc_names(bytes: &[u8]) -> Vec<String> {
+    let buf = swf::decompress_swf(bytes).expect("decompress");
+    let movie = swf::parse_swf(&buf).expect("parse");
+    let mut out = Vec::new();
+    for tag in &movie.tags {
+        if let swf::Tag::DoAbc2(abc) = tag {
+            out.push(abc.name.to_string_lossy(swf::UTF_8));
+        }
+    }
+    out
+}
+
+/// `-compiler.optimize=false` takes the unmerged per-script branch
+/// (reference PostLink merge skipped); debug does the same; the
+/// default optimized link keeps the single merged `frame1` blob.
+#[test]
+fn optimize_false_emits_per_script_units() {
+    let units = vec![
+        flex_linker::LinkUnit::new("Main", &["Main"], flex_linker::minimal_abc_bytes(), true),
+        flex_linker::LinkUnit::new(
+            "Helper",
+            &["Helper"],
+            flex_linker::minimal_abc_bytes(),
+            false,
+        ),
+    ];
+    let bootstrap = flex_linker::FlexBootstrap::single_frame("Main");
+    let reachable = reachable_of(&units);
+    let empty: &[flex_linker::FrameworkScript] = &[];
+
+    let merged = link_movie(link_inputs_with(&units, &bootstrap, empty, &reachable))
+        .expect("optimized link");
+    assert_eq!(doabc_names(&merged), vec!["frame1".to_string()]);
+
+    let mut no_opt = link_inputs_with(&units, &bootstrap, empty, &reachable);
+    no_opt.optimize = false;
+    let unmerged = link_movie(no_opt).expect("unoptimized link");
+    assert_eq!(
+        doabc_names(&unmerged),
+        vec!["Main".to_string(), "Helper".to_string()]
+    );
+
+    let mut debug_inputs = link_inputs_with(&units, &bootstrap, empty, &reachable);
+    debug_inputs.debug = true;
+    let debug_out = link_movie(debug_inputs).expect("debug link");
+    assert_eq!(
+        doabc_names(&debug_out),
+        vec!["Main".to_string(), "Helper".to_string()]
+    );
+}
