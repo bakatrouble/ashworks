@@ -295,5 +295,6 @@ pub fn debug_id() -> [u8; 16] {
 }
 
 mod emit;
+pub mod registration;
 
 pub use emit::emit_movie;

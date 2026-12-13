@@ -377,6 +377,7 @@ pub(crate) fn assemble_movie(
         reachable,
         rsl_links,
         keep_metadata: config.compiler.keep_as3_metadata.value.clone(),
+        registration_records: &[],
     }) {
         Ok(bytes) => Ok(movie::link::prepend_projector(
             bytes,

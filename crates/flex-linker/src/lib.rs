@@ -21,6 +21,7 @@ pub mod swf_parity;
 
 pub use abc::default_keep_metadata;
 pub use define_dedup::dedup_defines;
+pub use flex_media::{DocumentRegistration, RegistrationRecord, SymbolRegistration};
 pub use framework::movie_keep_metadata;
 pub use framework::{
     FrameworkClosure, FrameworkError, FrameworkScript, VERSION_STAMP_DEF, VERSION_STAMP_SOURCE,
@@ -44,6 +45,7 @@ pub use link_report::{
     normalize_link_report, qname_hash, qualify_bare_id, render_link_report, report_def_name,
     resolve_bare_pair, simple_name, split_inheritance, unit_script_report,
 };
+pub use movie::registration::RegistrationOutputs;
 pub use movie::{
     DEFAULT_SCRIPT_RECURSION_LIMIT, DEFAULT_SCRIPT_TIME_LIMIT, DEFAULT_SWF_VERSION,
     FLEX_BUILD_NUMBER, FLEX_MAJOR_VERSION, FLEX_MINOR_VERSION, FLEX_PRODUCT_EDITION,
