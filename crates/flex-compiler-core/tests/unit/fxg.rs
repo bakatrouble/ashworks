@@ -17,6 +17,7 @@ const BAD_XML: &str = "<Graphic><Rect></Graphic>";
 const BAD_VER: &str =
     "<Graphic xmlns=\"http://ns.adobe.com/fxg/2008\" version=\"9.9\"><Rect/></Graphic>";
 const GOOD_X0: &str = "<Graphic xmlns=\"http://ns.adobe.com/fxg/2008\" version=\"2.0\" viewWidth=\"100\" viewHeight=\"100\"><Rect x=\"10\" y=\"10\" width=\"50\" height=\"50\"><fill><SolidColor color=\"#FF0000\" alpha=\"0.8\"/></fill></Rect></Graphic>";
+const RICH_TEXT_X9: &str = "<Graphic xmlns=\"http://ns.adobe.com/fxg/2008\" version=\"2.0\" viewWidth=\"100\" viewHeight=\"100\"><RichText color=\"#112233\" fontSize=\"14\"><content><p><span>Rich </span></p></content></RichText></Graphic>";
 
 fn drive_fxg(name: &str, text: &str) -> Result<flex_compiler_core::LinkInput, CompileError> {
     let fxg = FxgAdapter::new();
@@ -128,6 +129,27 @@ fn fxg_adapter_defines_component_qname_and_skeleton() {
         generated.contains("viewHeight = 100.0;"),
         "viewHeight assignment missing: {generated}"
     );
+}
+
+#[test]
+fn fxg_adapter_emits_text_wrapper_units() {
+    let input = drive_fxg("fxg/views/x9.fxg", RICH_TEXT_X9).expect("rich text fxg compiles");
+    let unit = &input.units[0];
+    assert_eq!(unit.embed_classes.len(), 1, "{:?}", unit.embed_classes);
+    let (qname, source) = &unit.embed_classes[0];
+    assert!(
+        qname.starts_with("fxg.views.x9_Text"),
+        "wrapper qname: {qname}"
+    );
+    assert!(source.contains("createText()"), "wrapper source: {source}");
+    assert!(
+        unit.dependencies.contains(qname),
+        "skeleton must depend on the wrapper: {:?}",
+        unit.dependencies
+    );
+    // No-text views emit no wrapper units.
+    let plain = drive_fxg("fxg/views/x0.fxg", GOOD_X0).expect("plain fxg compiles");
+    assert!(plain.units[0].embed_classes.is_empty());
 }
 
 /// The CSS cursor-block regression: without the StyleModule framework
