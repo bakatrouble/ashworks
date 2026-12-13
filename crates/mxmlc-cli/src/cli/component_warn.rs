@@ -1,5 +1,5 @@
 //! `PreLink.CompiledAsAComponent` warning
-//! (`flex2/tools/PreLink.java:2787`; logged at line 299).
+//! (`flex2/tools/PreLink.java:281-300`, `checkForModuleOrApplication`).
 
 use std::collections::HashMap;
 use std::hash::BuildHasher;
