@@ -21,35 +21,23 @@ pub struct EmbedSpec {
 }
 
 /// Staging failure, mirroring the reference transcode-time errors.
-#[derive(Debug, Clone, PartialEq, Eq)]
+///
+/// The field formerly named `source` is the embed path, not an error
+/// source: it was renamed to `embed_path` so thiserror does not treat
+/// it as an implied `#[source]` (`String` is not an `Error`). Display
+/// text and `Error::source()` (always `None`) are unchanged.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum CollectError {
-    /// `unable to resolve '{source}' for transcoding` (missing file).
-    Unresolved { source: String },
+    /// `unable to resolve '{embed_path}' for transcoding` (missing file).
+    #[error("unable to resolve '{embed_path}' for transcoding")]
+    Unresolved { embed_path: String },
     /// No transcoder for the MIME/extension.
-    UnknownKind { source: String },
+    #[error("unable to transcode '{embed_path}'")]
+    UnknownKind { embed_path: String },
     /// A scale grid that is partial or unparseable.
-    InvalidGrid { source: String },
+    #[error("the scaling grid for '{embed_path}' must have all four corners defined")]
+    InvalidGrid { embed_path: String },
 }
-
-// Manual impls (not thiserror): every variant's field is named `source`
-// (the embed path, a `String`), which thiserror always treats as the
-// implied `#[source]` error field — it cannot compile as-is.
-impl std::fmt::Display for CollectError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::Unresolved { source } => {
-                write!(f, "unable to resolve '{source}' for transcoding")
-            }
-            Self::UnknownKind { source } => write!(f, "unable to transcode '{source}'"),
-            Self::InvalidGrid { source } => write!(
-                f,
-                "the scaling grid for '{source}' must have all four corners defined"
-            ),
-        }
-    }
-}
-
-impl std::error::Error for CollectError {}
 
 /// Generated RichText wrapper class names for one FXG view, in
 /// registration (generation) order: the adapter registers each
@@ -149,7 +137,7 @@ fn collect_one_embed(
                 .map(str::to_string)
         });
     let Some(mime) = mime else {
-        return Err(CollectError::UnknownKind { source });
+        return Err(CollectError::UnknownKind { embed_path: source });
     };
     let path = base_dir.join(&source);
     // Compiler-resolved SWC sources (`archive.swc$entry`) read the zip
@@ -160,15 +148,15 @@ fn collect_one_embed(
         let archive_path = base_dir.join(archive);
         let bytes =
             read_zip_entry(&archive_path, entry).ok_or_else(|| CollectError::Unresolved {
-                source: source.clone(),
+                embed_path: source.clone(),
             })?;
         (bytes, entry.to_string())
     } else {
         if !path.is_file() {
-            return Err(CollectError::Unresolved { source });
+            return Err(CollectError::Unresolved { embed_path: source });
         }
         let bytes = std::fs::read(&path).map_err(|_| CollectError::Unresolved {
-            source: source.clone(),
+            embed_path: source.clone(),
         })?;
         (bytes, source.clone())
     };
@@ -257,7 +245,7 @@ fn embed_kind(
             let compress = is_true_flag(embed, "compression");
             let quality = match embed_arg(embed, "quality") {
                 Some(raw) => Some(raw.parse::<u8>().map_err(|_| CollectError::UnknownKind {
-                    source: source.to_string(),
+                    embed_path: source.to_string(),
                 })?),
                 None => None,
             };
@@ -284,7 +272,7 @@ fn embed_kind(
         "text/xml" | "application/octet-stream" => AssetKind::Binary,
         _ => {
             return Err(CollectError::UnknownKind {
-                source: source.to_string(),
+                embed_path: source.to_string(),
             });
         }
     };
@@ -312,7 +300,7 @@ fn scale9_grid(
     }
     if present != corners.len() {
         return Err(CollectError::InvalidGrid {
-            source: source.to_string(),
+            embed_path: source.to_string(),
         });
     }
     let mut numbers = values.into_iter().flatten();
