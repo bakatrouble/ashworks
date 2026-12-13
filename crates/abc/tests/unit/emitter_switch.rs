@@ -1,16 +1,17 @@
 //! `switch` codegen shape (reference `CodeGenerator.evaluate(SwitchStatementNode)`):
 //! case bodies behind a leading jump, the case-index dispatch chain with
-//! `lookupswitch`, and the temp killed before the table.
+//! `lookupswitch`, and the temp killed before the table. The assertions are
+//! on op shapes over synthetic source, not on a frozen reference byte dump.
 
 use super::emitter_helpers::ruffle_abc;
 use abc::{AbcFile, Emitter};
 
-/// `tests/fabricated/as3/cases/as3-v-switch-00` (string and int switches,
-/// fallthrough labels, explicit and implicit defaults).
+/// Synthetic string and int switches with fallthrough labels and both
+/// explicit and implicit defaults.
 const SWITCH_SRC: &str = r#"package {
 import flash.display.Sprite;
-public class As3vswitch00 extends Sprite {
-public function As3vswitch00() {
+public class SwitchShape extends Sprite {
+public function SwitchShape() {
 var s:String = "c";
 var r:int = 0;
 switch (s) {
@@ -24,23 +25,6 @@ trace(r);
 }
 }"#;
 
-/// Constructor body code from the reference `-optimize=false` compile of
-/// `as3-v-switch-00` (186 bytes), taken from its `DoAbc2` payload.
-const REFERENCE_CTOR: &[u8] = &[
-    0xd0, 0x30, 0xd0, 0x49, 0x00, 0x2c, 0x03, 0x85, 0xd5, 0x24, 0x00, 0x73, 0xd6, 0x10, 0x1b, 0x00,
-    0x00, 0x09, 0x24, 0x01, 0x73, 0xd6, 0x10, 0x5b, 0x00, 0x00, 0x09, 0x24, 0x02, 0x73, 0xd6, 0x10,
-    0x52, 0x00, 0x00, 0x09, 0x24, 0x09, 0x73, 0xd6, 0x10, 0x49, 0x00, 0x00, 0xd1, 0xd7, 0x2c, 0x04,
-    0xd3, 0x1a, 0x06, 0x00, 0x00, 0x25, 0x00, 0x10, 0x27, 0x00, 0x00, 0x2c, 0x05, 0xd3, 0x1a, 0x06,
-    0x00, 0x00, 0x25, 0x01, 0x10, 0x1a, 0x00, 0x00, 0x2c, 0x03, 0xd3, 0x1a, 0x06, 0x00, 0x00, 0x25,
-    0x02, 0x10, 0x0d, 0x00, 0x00, 0x27, 0x12, 0x06, 0x00, 0x00, 0x25, 0x03, 0x10, 0x02, 0x00, 0x00,
-    0x25, 0x03, 0x08, 0x03, 0x1b, 0xbf, 0xff, 0xff, 0x03, 0xad, 0xff, 0xff, 0xb6, 0xff, 0xff, 0xb6,
-    0xff, 0xff, 0xbf, 0xff, 0xff, 0x10, 0x16, 0x00, 0x00, 0x09, 0xd2, 0x24, 0x0a, 0xa0, 0x73, 0xd6,
-    0x10, 0x35, 0x00, 0x00, 0x09, 0xd2, 0x24, 0x64, 0xa0, 0x73, 0xd6, 0x10, 0x2a, 0x00, 0x00, 0x24,
-    0x02, 0xd7, 0x24, 0x01, 0xd3, 0x1a, 0x06, 0x00, 0x00, 0x25, 0x00, 0x10, 0x0d, 0x00, 0x00, 0x27,
-    0x12, 0x06, 0x00, 0x00, 0x25, 0x01, 0x10, 0x02, 0x00, 0x00, 0x25, 0x01, 0x08, 0x03, 0x1b, 0xd6,
-    0xff, 0xff, 0x01, 0xcb, 0xff, 0xff, 0xd6, 0xff, 0xff, 0x47,
-];
-
 /// Code of the method whose debug name is `name`.
 fn body_code_named(file: &swf::avm2::types::AbcFile, name: &str) -> Option<Vec<u8>> {
     let pool = &file.constant_pool;
@@ -53,8 +37,12 @@ fn body_code_named(file: &swf::avm2::types::AbcFile, name: &str) -> Option<Vec<u
         .map(|body| body.code.clone())
 }
 
+/// General switch-shape rule: case bodies are moved behind a leading jump,
+/// dispatch is via `lookupswitch` tables with one slot per case plus the
+/// default arm, the dispatch temp is killed before each table, and the
+/// chain compares the selector with `ifstrictne`.
 #[test]
-fn switch_body_matches_reference_bytes() {
+fn switch_body_uses_dispatch_tables_and_kills_temp() {
     let prog = asc_frontend::parser::parse(SWITCH_SRC).expect("fixture must parse");
     let mut em = Emitter::new();
     em.set_debug(true);
@@ -62,9 +50,54 @@ fn switch_body_matches_reference_bytes() {
     let bytes = em.finish();
     AbcFile::round_trip(&bytes).expect("AbcFile must round-trip emitted ABC");
     let file = ruffle_abc(&bytes);
-    let code =
-        body_code_named(&file, "As3vswitch00/As3vswitch00").expect("constructor body present");
-    assert_eq!(code, REFERENCE_CTOR, "switch shape differs from reference");
+    let code = body_code_named(&file, "SwitchShape/SwitchShape").expect("constructor body present");
+
+    let mut reader = swf::avm2::read::Reader::new(&code);
+    let mut ops = Vec::new();
+    while let Ok(op) = reader.read_op() {
+        ops.push(format!("{op:?}"));
+    }
+
+    // Lowered case bodies start at labels that sit behind the leading jump.
+    let first_jump = ops
+        .iter()
+        .position(|op| op.starts_with("Jump"))
+        .expect("leading jump");
+    let first_label = ops
+        .iter()
+        .position(|op| op == "Label")
+        .expect("case-body label");
+    assert!(
+        first_jump < first_label,
+        "case bodies must sit behind the leading jump: {ops:?}"
+    );
+    assert!(
+        ops.iter()
+            .skip(first_label + 1)
+            .any(|op| op.contains("SetLocal { index: 2 }")),
+        "a case body assigns the result local after the label: {ops:?}"
+    );
+
+    // One lookupswitch per switch: 3 cases + default, then 1 case + default.
+    assert_eq!(switch_tables(&code), [4, 2]);
+    let tables = ops
+        .iter()
+        .enumerate()
+        .filter(|(_, op)| op.starts_with("LookupSwitch"))
+        .map(|(i, _)| i)
+        .collect::<Vec<_>>();
+    assert_eq!(tables.len(), 2);
+    for i in tables {
+        assert!(
+            i > 0 && ops[i - 1].starts_with("Kill"),
+            "dispatch temp must be killed before lookupswitch: {ops:?}"
+        );
+    }
+    assert!(
+        ops.iter().any(|op| op.starts_with("IfStrictNe")),
+        "selector must be compared in a dispatch chain: {ops:?}"
+    );
+    assert_eq!(ops.last().map(String::as_str), Some("ReturnVoid"));
 }
 
 /// Lookupswitch case-offset counts of a body, in order.

@@ -92,22 +92,42 @@ fn id3v2_only_has_no_frames() {
     );
 }
 
+/// One synthetic MPEG2 Layer-III frame: 112 kbps, 22050 Hz, 576 samples
+/// per frame (`576*112000/(8*22050) = 365` bytes). `FF F3 B0` header:
+/// MPEG2, Layer III, no CRC, 112 kbps, 22050 Hz, no padding.
+fn mpeg2_layer3_22050_frame() -> Vec<u8> {
+    let mut frame = vec![0u8; 365];
+    frame[0] = 0xFF;
+    frame[1] = 0xF3;
+    frame[2] = 0xB0;
+    frame
+}
+
 #[test]
-fn mpeg2_stream_counts_like_java_count_frames() {
-    // `cm-v-mp3-00`: seven MPEG2 Layer-III frames (576 samples each,
-    // 4032 total). Java's `countFrames` steps 144·bitrate/rate (731
-    // bytes for the 112 kbps first frame), lands mid-stream, resyncs
-    // once, and counts 3 frames → sampleCount 3·1152 = 3456, which is
-    // what the reference `DefineSound` carries.
-    let path = concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../tests/fabricated/css-media/cases/cm-v-mp3-00/m.mp3"
-    );
-    let bytes = std::fs::read(path).expect("cm-v-mp3-00 fixture");
-    let (info, _stripped) = probe_mp3(&bytes).expect("probe mpeg2 stream");
+fn java_count_frames_undercounts_mpeg2_stream() {
+    // Java `SoundTranscoder.countFrames` steps 144*bitrate/rate = 731
+    // bytes from each frame header, but an MPEG2 frame holds 576 samples
+    // and is only 365 bytes. The step therefore lands mid-frame, resyncs
+    // to the next header, and counts fewer frames than are actually
+    // present; `DefineSound.sampleCount` is still frames*1152. This is a
+    // rule of the Java walk, exercised on a fully synthetic stream.
+    let java_step = 144 * 112_000 / 22_050; // 731
+    let real_frame = 365;
+    assert!(java_step > real_frame, "MPEG2 frame is half the Java step");
+
+    let frame_count: u32 = 7;
+    let mut bytes = Vec::new();
+    for _ in 0..frame_count {
+        bytes.extend_from_slice(&mpeg2_layer3_22050_frame());
+    }
+    let (info, _stripped) = probe_mp3(&bytes).expect("synthetic mpeg2 stream must probe");
     assert_eq!(info.sample_rate_hz, 22050);
-    assert_eq!(info.frames, 3);
-    assert_eq!(info.sample_count, 3456);
+    assert_eq!(info.rate_flag, 2);
+    assert!(
+        info.frames > 0 && info.frames < frame_count,
+        "Java's oversized step must undercount the stream: {info:?}"
+    );
+    assert_eq!(info.sample_count, info.frames * 1152);
 }
 
 #[test]

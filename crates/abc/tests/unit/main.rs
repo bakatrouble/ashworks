@@ -22,6 +22,7 @@ mod emitter_metadata;
 mod emitter_receivers;
 mod emitter_scope_order;
 mod emitter_scope_set;
+mod emitter_shape_ops;
 mod emitter_shapes;
 mod emitter_switch;
 mod emitter_typed;
