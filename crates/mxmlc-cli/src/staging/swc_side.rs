@@ -37,6 +37,8 @@ fn seed_player_symbols(
     tokens: &TokenContext,
     version: &str,
 ) {
+    // The emitter's superclass chains prefer this player version.
+    flex_compiler_core::abc_emit::note_target_player(version);
     let swc = Path::new(&tokens.flexlib)
         .join("libs")
         .join("player")

@@ -185,6 +185,10 @@ pub mod chains;
 mod document_timeline;
 pub mod timeline;
 
-pub use chains::{PlayerglobalChains, note_flexlib, playerglobal_ancestors, playerglobal_chains};
+pub use candidates::order_player_versions;
+pub use chains::{
+    PlayerglobalChains, note_flexlib, note_target_player, playerglobal_ancestors,
+    playerglobal_chains,
+};
 pub use document_timeline::{InstanceSlot, emit_document_timeline_class};
 pub use timeline::{FrameScript, emit_timeline_class};

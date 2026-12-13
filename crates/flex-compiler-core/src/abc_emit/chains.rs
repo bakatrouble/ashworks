@@ -220,6 +220,12 @@ pub fn note_flexlib(frameworks_dir: &Path) {
     super::candidates::note_flexlib(frameworks_dir);
 }
 
+/// Record the configured target player version; its `playerglobal.swc`
+/// is the first chain source (see `candidates::note_target_player`).
+pub fn note_target_player(version: &str) {
+    super::candidates::note_target_player(version);
+}
+
 /// Superclass chain of a playerglobal class (dotted, most-ancestral first,
 /// the class included); empty when the SDK chains are unavailable or the
 /// class is unknown. The link report uses it to tell base-class ancestors

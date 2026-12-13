@@ -9,6 +9,7 @@
 )]
 
 mod abc_emit_bindable;
+mod abc_emit_candidates;
 mod abc_emit_chains;
 mod abc_emit_metadata;
 mod abc_vector;

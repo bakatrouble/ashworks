@@ -24,6 +24,36 @@ fn noted_root() -> Option<&'static Path> {
     FLEXLIB_ROOT.get().map(PathBuf::as_path)
 }
 
+/// Configured target player (`-target-player` or the resolved config
+/// value) recorded by the driver before the first emit. Its
+/// `playerglobal.swc` is the preferred chain source.
+static TARGET_PLAYER: OnceLock<String> = OnceLock::new();
+
+/// Record the target player version (first call wins).
+pub(super) fn note_target_player(version: &str) {
+    let _ = TARGET_PLAYER.set(version.to_string());
+}
+
+/// Version directory name of a `player/{version}/playerglobal.swc` path.
+fn player_dir_name(path: &Path) -> &str {
+    path.parent()
+        .and_then(Path::file_name)
+        .and_then(|name| name.to_str())
+        .unwrap_or("")
+}
+
+/// Order versioned `playerglobal.swc` candidates: the `target` version
+/// first, then the rest by descending version-directory name. Pure, so the
+/// order is testable without the process-wide target recording.
+pub fn order_player_versions(versioned: &mut [PathBuf], target: Option<&str>) {
+    versioned.sort_by(|a, b| {
+        let (va, vb) = (player_dir_name(a), player_dir_name(b));
+        (Some(va) != target)
+            .cmp(&(Some(vb) != target))
+            .then_with(|| vb.cmp(va))
+    });
+}
+
 /// Candidate `playerglobal.swc` paths, most relevant first.
 pub(super) fn playerglobal_candidates() -> Vec<PathBuf> {
     if std::env::var("FLEX_NO_CHAINS").is_ok() {
@@ -54,9 +84,11 @@ pub(super) fn playerglobal_candidates() -> Vec<PathBuf> {
         if direct.is_file() {
             out.push(direct);
         }
-        // Versioned layouts (`player/10.2/playerglobal.swc`, ...):
-        // `10.2` first (the fabricated corpus target), then the rest in
-        // version order so every local hierarchy resolves identically.
+        // Versioned layouts (`player/{version}/playerglobal.swc`): the
+        // configured target player first (reference `CompilerSwcContext`
+        // seeds `libs/player/{target}`), then the rest in descending
+        // version-name order so a run without a recorded target stays
+        // deterministic. On a superclass conflict the first entry wins.
         let mut versioned: Vec<PathBuf> = Vec::new();
         if let Ok(entries) = std::fs::read_dir(&root) {
             for entry in entries.filter_map(Result::ok) {
@@ -66,18 +98,7 @@ pub(super) fn playerglobal_candidates() -> Vec<PathBuf> {
                 }
             }
         }
-        versioned.sort();
-        // The fabricated corpus targets 10.2: prefer it when present, so
-        // every local hierarchy resolves identically across machines.
-        versioned.sort_by_key(|path| {
-            let is_default = path
-                .parent()
-                .and_then(|parent| parent.file_name())
-                .and_then(|name| name.to_str())
-                .is_some_and(|name| name == "10.2");
-            // `false` sorts first: 10.2 wins when present.
-            !is_default
-        });
+        order_player_versions(&mut versioned, TARGET_PLAYER.get().map(String::as_str));
         out.extend(versioned);
     }
     out
