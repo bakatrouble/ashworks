@@ -285,3 +285,76 @@ fn decimal_pool_merges_when_present() {
         &[0x33, 0x01, 0x29, 0x47, 0x33, 0x02, 0x29, 0x47]
     );
 }
+
+/// Identity-preserving ns_set remap (linkdiff merge-order evidence):
+/// a singleton packageInternal set and its dependent Multiname survive
+/// the merge verbatim (dedup only on exact resolved-tuple equality,
+/// never dropped, never downgraded to QName), across two files.
+#[test]
+fn singleton_nsset_and_multiname_survive_merge_identity() {
+    use abc::constant_pool::{C_PACKAGE_INTERNAL_NS, Multiname};
+    let build = || {
+        let pool = sup::pool(
+            &["", "Main_Svg"],
+            &[(C_PACKAGE_INTERNAL_NS, 1)],
+            &[vec![1]],
+            vec![Multiname::Multiname { name: 2, ns_set: 1 }],
+            &[],
+        );
+        sup::assemble(
+            &pool,
+            &[(vec![], 1, 0, 0, vec![])],
+            &[],
+            &[(0, vec![])],
+            &[],
+        )
+    };
+    let merged = merge_abcs(&[&build(), &build()], &MergeOptions::default()).unwrap();
+    let file = AbcFile::round_trip(&merged).unwrap();
+    assert_eq!(
+        file.pool.ns_sets.len(),
+        2,
+        "dummy plus the one deduped singleton set: {:?}",
+        file.pool.ns_sets
+    );
+    assert_eq!(file.pool.ns_sets[1].len(), 1, "singleton preserved");
+    assert!(
+        file.pool
+            .multinames
+            .iter()
+            .any(|mn| matches!(mn, Multiname::Multiname { ns_set: 1, .. })),
+        "dependent Multiname kept its ns_set form: {:?}",
+        file.pool.multinames
+    );
+    let _ = sup::ruffle_read(&merged);
+}
+
+/// Duplicate elements inside an ns_set survive the merge (Java remaps
+/// sets verbatim; multiplicity is part of identity).
+#[test]
+fn nsset_duplicate_elements_survive_merge() {
+    use abc::constant_pool::{C_PACKAGE_INTERNAL_NS, C_PROTECTED_NS, Multiname};
+    let pool = sup::pool(
+        &["", "x"],
+        &[(C_PACKAGE_INTERNAL_NS, 1), (C_PROTECTED_NS, 2)],
+        &[vec![1, 1, 2]],
+        vec![Multiname::Multiname { name: 2, ns_set: 1 }],
+        &[],
+    );
+    let abc = sup::assemble(
+        &pool,
+        &[(vec![], 1, 0, 0, vec![])],
+        &[],
+        &[(0, vec![])],
+        &[],
+    );
+    let merged = merge_abcs(&[&abc], &MergeOptions::default()).unwrap();
+    let file = AbcFile::round_trip(&merged).unwrap();
+    assert_eq!(
+        file.pool.ns_sets[1].len(),
+        3,
+        "duplicates preserved, remapped"
+    );
+    assert_eq!(file.pool.ns_sets[1][0], file.pool.ns_sets[1][1]);
+    let _ = sup::ruffle_read(&merged);
+}

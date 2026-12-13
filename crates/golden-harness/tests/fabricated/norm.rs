@@ -58,7 +58,9 @@ pub fn mask_digits_before_bytes(input: &[u8], needle: &[u8], token: &[u8]) -> Ve
 #[must_use]
 pub fn norm_std(text: &str, work: &str, flex: &str, ws: &str) -> String {
     let mut out = mask_paths(text, work, flex, ws);
-    // link-report build stamps: mod="123" -> mod="<MOD>".
+    // link-report build stamps: mod="123" -> mod="<MOD>"; the reference's
+    // no-mtime sentinel mod="-1" (virtual embed units) masks likewise.
+    out = out.replace("mod=\"-1\"", "mod=\"<MOD>\"");
     let stamped = mask_digits_before_bytes(out.as_bytes(), b"mod=\"", b"mod=\"<MOD>\"");
     out = String::from_utf8(stamped).unwrap_or(out);
     // mxmlc progress: "(123 bytes)" -> "(SIZE bytes)".

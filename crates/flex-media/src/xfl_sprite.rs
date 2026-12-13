@@ -58,7 +58,22 @@ fn frame_labels<'a>(layers: &[&'a Layer]) -> Option<HashMap<usize, (&'a str, boo
     Some(labels)
 }
 
+pub use crate::xfl_scripts::FrameScript;
+
 impl<'a> Lowerer<'a> {
+    /// Frame scripts of a symbol's timeline, in frame order
+    /// (stable across layers sharing an index). Pure read of the
+    /// parsed timeline: no lowering, no gating change — scripted
+    /// symbols still gate in `symbol_sprite` until the compiler
+    /// lane consumes this data (timeline-class generation) and
+    /// the tween wall is separately addressed.
+    #[must_use]
+    pub fn symbol_frame_scripts(&self, symbol: &SymbolItem) -> Vec<FrameScript> {
+        symbol.timeline.as_ref().map_or_else(Vec::new, |timeline| {
+            crate::xfl_scripts::collect_frame_scripts(&timeline.layers)
+        })
+    }
+
     #[must_use]
     pub fn new(symbols: &'a [SymbolItem]) -> Self {
         Self {

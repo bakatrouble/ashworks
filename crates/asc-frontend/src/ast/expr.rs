@@ -21,6 +21,30 @@ impl Expr {
     }
 }
 
+/// Object-literal field key, retaining its source form: the
+/// reference converts string/numeric keys with `convert.s` but
+/// pushes identifier keys bare. Mirrors `LiteralFieldNode`'s
+/// name expression kind.
+#[derive(Clone, Debug, PartialEq)]
+pub enum ObjectKey {
+    /// `ident:` — bare identifier.
+    Ident(String),
+    /// `"str":` — string literal (unquoted text).
+    Str(String),
+    /// `42:` — numeric literal (raw text).
+    Num(String),
+}
+
+impl ObjectKey {
+    /// The key's name text.
+    #[must_use]
+    pub fn name(&self) -> &str {
+        match self {
+            ObjectKey::Ident(s) | ObjectKey::Str(s) | ObjectKey::Num(s) => s,
+        }
+    }
+}
+
 /// Expressions. Each variant names its Java counterpart.
 #[derive(Clone, Debug, PartialEq)]
 pub enum ExprKind {
@@ -72,7 +96,7 @@ pub enum ExprKind {
     /// `[a, b]`. Mirrors `LiteralArrayNode`.
     Array(Vec<Expr>),
     /// `{k: v}`. Mirrors `LiteralObjectNode` + `LiteralFieldNode`.
-    Object(Vec<(String, Expr)>),
+    Object(Vec<(ObjectKey, Expr)>),
     /// `function (…) { … }` literal. Mirrors `FunctionCommonNode` used inline.
     Function(Box<FunctionDef>),
     /// `x`, `C::m`. Mirrors `IdentifierNode` (+`QualifiedIdentifierNode`,
