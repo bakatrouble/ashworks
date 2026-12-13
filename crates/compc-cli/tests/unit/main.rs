@@ -9,5 +9,6 @@
 mod args;
 mod deps;
 mod digest;
+mod factory;
 mod order;
 mod roots;

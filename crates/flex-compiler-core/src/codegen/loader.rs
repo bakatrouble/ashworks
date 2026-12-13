@@ -520,22 +520,80 @@ fn security_wrappers() -> String {
     out
 }
 
-/// The library Sprite-root factory (`CompcPreLink.codegenRootClass`
-/// with fonts): extends `flash.display.Sprite`, implements the
-/// factory interfaces with stub bodies, registers fonts on
-/// `Event.COMPLETE`. Shape pinned byte-for-byte from the retained
-/// reference library unit (libfont probe); `info()` carries only
-/// `currentDomain` + `fonts` in this shape.
+/// The fonts-present library root source of
+/// `CompcPreLink.codegenRootClass` (`CompcPreLink.java:367-393`):
+/// `PreLink.codegenModuleFactory("flash.display.Sprite", root,
+/// null, …, fonts, …, configuration, null, swcContext, true)`
+/// (`CompcPreLink.java:376-393`, `PreLink.java:1834-1933`).
+///
+/// `fonts` is a `(family, bold, italic)` list — the port's
+/// `DefineTag` list (`PreLink.java:1572-1627`). `preloader_import`
+/// is the class Java's `getPreloaderClass` selects when root
+/// attributes are null (`PreLink.java:2110-2129`); the other null
+/// arguments of that call stay empty by the Java rule rather than
+/// by a stub.
+#[must_use]
+pub fn emit_library_root_factory(
+    root_class: &str,
+    fonts: &[(String, bool, bool)],
+    preloader_import: Option<&str>,
+    compatibility_version: Option<&str>,
+    qualified_type_selectors: bool,
+) -> String {
+    emit_loader(&LoaderData {
+        class_name: root_class.to_string(),
+        kind: LoaderKind::SpriteFactory,
+        main_class: String::new(),
+        mixins: Vec::new(),
+        locales: Vec::new(),
+        resource_bundles: Vec::new(),
+        fonts: fonts
+            .iter()
+            .map(|(family, bold, italic)| flex_mxml::r#gen::FontFaceInfo {
+                family: family.clone(),
+                bold: *bold,
+                italic: *italic,
+            })
+            .collect(),
+        frames: Vec::new(),
+        preloader: None,
+        preloader_import: preloader_import.map(str::to_string),
+        runtime_dpi_provider_import: None,
+        qualified_type_selectors,
+        is_library: true,
+        compatibility_version: compatibility_version.map(str::to_string),
+        cd_rsls: Vec::new(),
+        placeholder_rsls: Vec::new(),
+        rsls: Vec::new(),
+        defaults: super::LoaderDefaults::default(),
+    })
+}
+
+/// The library/SWC root factory of `CompcPreLink.codegenRootClass`
+/// when the compiled units carry fonts (`CompcPreLink.java:367-393`).
+/// Java calls `PreLink.codegenModuleFactory("flash.display.Sprite",
+/// rootName, null, null, null, null, null, null, null, fonts, null,
+/// null, null, null, configuration, null, swcContext, true)`
+/// (`CompcPreLink.java:376-393`), so every rule below is the matching
+/// arm of `PreLink.codegenModuleFactory` (`PreLink.java:1834-1933`)
+/// for `isLibraryCompile=true`, `hasFonts=true` and those null
+/// arguments: the arms for a top-level class, root attributes, RSLs,
+/// mixins, frames, locales and bundles are absent by that call, not
+/// stubbed out.
 #[allow(
     clippy::too_many_lines,
-    reason = "flat Sprite factory template walk mirroring the retained ref unit"
+    reason = "flat codegenModuleFactory template walk (single emission sequence)"
 )]
 fn emit_sprite_factory(data: &LoaderData) -> String {
     let mut out = String::new();
-    out.push_str("package\n{\n\n");
+    out.push_str("package\n{\n\n"); // PreLink.java:1859-1860
+    // `codegenImports` (PreLink.java:2035-2098).
+    // `codegenEventImport` (PreLink.java:2140-2151): only a library
+    // compile with fonts emits the leading Event import (no semicolon).
     if data.is_library && !data.fonts.is_empty() {
         out.push_str("import flash.events.Event\n");
     }
+    // Fixed imports (PreLink.java:2044-2058).
     out.push_str("import flash.display.LoaderInfo;\n");
     out.push_str("import flash.text.Font;\n");
     out.push_str("import flash.text.TextFormat;\n");
@@ -548,37 +606,64 @@ fn emit_sprite_factory(data: &LoaderData) -> String {
     out.push_str("import flashx.textLayout.compose.ISWFContext;\n");
     out.push_str("import mx.core.IFlexModule;\n");
     out.push_str("import mx.core.IFlexModuleFactory;\n");
+    // `codegenImportEmbeddedFontRegistry` (PreLink.java:1953-1967).
     if !data.fonts.is_empty() {
         out.push_str("import mx.core.EmbeddedFontRegistry;\n");
         out.push_str("import mx.core.Singleton;\n");
     }
     out.push_str("import mx.core.RSLData;\n");
     out.push_str("import mx.events.RSLEvent;\n");
+    // `FlexVersion` import only when the compatibility string is set
+    // (PreLink.java:2060-2063).
     if data.compatibility_version.is_some() {
         out.push_str("import mx.core.FlexVersion;\n");
     }
+    // Unqualified type selectors flip the runtime default
+    // (PreLink.java:2065-2070).
+    if !data.qualified_type_selectors {
+        out.push_str("import mx.styles.StyleManager;\n");
+        out.push_str("import mx.core.mx_internal;\n");
+    }
+    // The base argument of the call (CompcPreLink.java:376;
+    // PreLink.java:2072).
     out.push_str("import flash.display.Sprite;\n");
+    // `runtimeDPIProvider` root attribute (PreLink.java:2074-2079) —
+    // CompcPreLink passes null root attributes (CompcPreLink.java:378-384).
+    if let Some(dpi) = &data.runtime_dpi_provider_import {
+        let _ = writeln!(out, "import {dpi};");
+    }
+    // `getPreloaderClass` (PreLink.java:2081-2086, 2110-2129).
     if let Some(preloader) = &data.preloader_import {
         let _ = writeln!(out, "import {preloader};");
     }
-    out.push_str("\n[ExcludeClass]\n");
+    // `splashScreenImage` (PreLink.java:2088-2094) needs root
+    // attributes; CompcPreLink passes none (CompcPreLink.java:378-384).
+    out.push('\n'); // PreLink.java:2096
+    out.push_str("[ExcludeClass]\n"); // PreLink.java:1863
+    // PreLink.java:1864-1867 (base from CompcPreLink.java:376).
     let _ = writeln!(out, "public class {}", data.class_name);
     out.push_str("    extends flash.display.Sprite\n");
     out.push_str("    implements IFlexModuleFactory, ISWFContext\n");
     out.push_str("{\n");
+    // `codegenLinkInCrossDomainRSLItem` (PreLink.java:1936-1951) is
+    // empty: CompcPreLink passes null cdRsls (CompcPreLink.java:382).
     let _ = writeln!(out, "    public function {}()", data.class_name);
     out.push_str("    {\n");
+    // `codegenCompatibilityCall` (PreLink.java:1810-1825).
     if let Some(version) = &data.compatibility_version {
         let _ = writeln!(
             out,
             "        FlexVersion.compatibilityVersionString = \"{version}\";"
         );
     }
-    out.push_str("        super();\n");
+    out.push_str("        super();\n"); // PreLink.java:1872
+    // `codegenAddRslCompleteListener` (PreLink.java:2293-2305).
     out.push_str(
         "        this.root.loaderInfo.addEventListener(Event.COMPLETE, RSLRootCompleteListener);\n",
     );
-    out.push_str("    }\n\n");
+    out.push_str("    }\n\n"); // PreLink.java:1874
+    // `callInContext` (PreLink.java:1880-1888): no `override` because
+    // isLibraryCompile is true (CompcPreLink.java:393).
     out.push_str("    public function callInContext(fn:Function, thisArg:Object, argArray:Array, returns:Boolean=true):*\n");
     out.push_str("    {\n");
     out.push_str("        if (returns)\n");
@@ -586,11 +671,13 @@ fn emit_sprite_factory(data: &LoaderData) -> String {
     out.push_str("        else\n");
     out.push_str("           fn.apply(thisArg, argArray);\n");
     out.push_str("    }\n\n");
+    // `codegenAddPreloadedRSLStub` (PreLink.java:2600-2619).
     out.push_str("    /**\n     *  @private\n     *  Stub for RSL\n     */\n");
     out.push_str(
         "    public function addPreloadedRSL(loaderInfo:LoaderInfo, rsl:Vector.<RSLData>):void\n",
     );
     out.push_str("    {\n    }\n\n");
+    // `codegenGetRegisterImplementationStubs` (PreLink.java:2561-2589).
     out.push_str("    /**\n     *  @private\n     *  Stub for RSL\n     */\n");
     out.push_str("    public function getImplementation(interfaceName:String):Object\n");
     out.push_str("    {\n        return null;\n    }\n\n");
@@ -598,8 +685,13 @@ fn emit_sprite_factory(data: &LoaderData) -> String {
     out.push_str("    public function registerImplementation(interfaceName:String,\n");
     out.push_str("                                           impl:Object):void\n");
     out.push_str("    {\n    }\n\n");
+    // `create()` (PreLink.java:1891-1905): no `override`, and
+    // `codegenCreateApply` (PreLink.java:1988-2001) is empty for a
+    // library compile.
     out.push_str("    public function create(... params):Object\n");
     out.push_str("    {\n");
+    // `codegenGetMainClassName` with null topLevelWindowClass
+    // (PreLink.java:2003-2015; CompcPreLink.java:378).
     out.push_str("        var mainClassName:String = String(params[0])\n");
     out.push_str("        var mainClass:Class = Class(getDefinitionByName(mainClassName));\n");
     out.push_str("        if (!mainClass)\n");
@@ -607,6 +699,8 @@ fn emit_sprite_factory(data: &LoaderData) -> String {
     out.push_str("        var instance:Object = new mainClass();\n");
     out.push_str("        if (instance is IFlexModule)\n");
     out.push_str("            (IFlexModule(instance)).moduleFactory = this;\n");
+    // `codegenRegisterEmbeddedFonts` (PreLink.java:1970-1986). The
+    // closing brace has no trailing line separator in the Java template.
     if !data.fonts.is_empty() {
         out.push_str("        if (params.length == 0) {\n");
         out.push_str("            Singleton.registerClass(\"mx.core::IEmbeddedFontRegistry\",\n");
@@ -618,6 +712,12 @@ fn emit_sprite_factory(data: &LoaderData) -> String {
     }
     out.push_str("        return instance;\n");
     out.push_str("    }\n\n");
+    // `codegenEmbeddedApplicaitonAttributes` (PreLink.java:2153-2160)
+    // is empty: rootAttributeEmbedVars is null (CompcPreLink.java:381).
+    // `info()` (PreLink.java:1907-1924): no `override` for a library
+    // compile. `codegenInfo` (PreLink.java:2162-2283) holds only
+    // currentDomain (:2179) and fonts (:2265-2266), in TreeMap order
+    // (:2177), via `codegenFontList` (PreLink.java:1572-1627).
     out.push_str("    /**\n     *  @private\n     */\n");
     out.push_str("    private var _info:Object;\n\n");
     out.push_str("    public function info():Object\n");
@@ -637,6 +737,7 @@ fn emit_sprite_factory(data: &LoaderData) -> String {
     out.push_str("        }\n");
     out.push_str("        return _info;\n");
     out.push_str("    }\n\n");
+    // `codegenRSLSecurityWrapper` (PreLink.java:2525-2550).
     out.push_str("   /*\n");
     out.push_str("    *  Calls Security.allowDomain() for the SWF associated with this RSL\n");
     out.push_str("    *  @param a list of domains to trust. This parameter is passed to Security.allowDomain().\n");
@@ -655,6 +756,9 @@ fn emit_sprite_factory(data: &LoaderData) -> String {
     out.push_str("   {\n");
     out.push_str("       Security.allowInsecureDomain.apply(null, domains);\n");
     out.push_str("   }\n\n");
+    // `codegenModuleFactorySecurityWrapper` (PreLink.java:2342-2351)
+    // delegates to `codegenModuleFactorySecurityWrapperStubs`
+    // (PreLink.java:2458-2517) for a library compile with fonts.
     for prop in ["allowDomainsInNewRSLs", "allowInsecureDomainsInNewRSLs"] {
         out.push_str("    /**\n     *  @private\n     *  Stub for RSL\n     */\n");
         let _ = writeln!(out, "    public function get {prop}():Boolean");
@@ -672,6 +776,7 @@ fn emit_sprite_factory(data: &LoaderData) -> String {
     out.push_str("    /**\n     *  @private\n     *  Stub for RSL\n     *\n     */\n");
     out.push_str("    public function allowInsecureDomain(... domains):void\n");
     out.push_str("    {\n    }\n\n\n");
+    // `codegenRslCompleteListener` (PreLink.java:2316-2332).
     out.push_str("    private function RSLRootCompleteListener(event:Event):void\n");
     out.push_str("    {\n");
     out.push_str("        EmbeddedFontRegistry.registerFonts(info()[\"fonts\"], this)\n");
@@ -679,6 +784,6 @@ fn emit_sprite_factory(data: &LoaderData) -> String {
         "        this.root.removeEventListener(Event.COMPLETE, RSLRootCompleteListener);\n",
     );
     out.push_str("    }\n");
-    out.push_str("}\n\n}\n");
+    out.push_str("}\n\n}\n"); // PreLink.java:1928-1929
     out
 }

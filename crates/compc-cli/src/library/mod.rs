@@ -4,8 +4,10 @@
 //! The pipeline compiles the resolved `-include-classes`/`-include-sources`
 //! sources through the real AS3 parser, classifies their dependency sets,
 //! copies `-include-libraries` SWC scripts, generates the synthetic
-//! `_<hash>_flash_display_Sprite` root class, and writes `catalog.xml` +
-//! `library.swf` (ZIP archive or `-directory=true` tree).
+//! root class and writes `catalog.xml` + `library.swf` (ZIP archive or
+//! `-directory=true` tree). The root is the RSL Sprite class when no
+//! compiled unit carries a font, and the full `FlexModuleFactory`
+//! body when one does (`CompcPreLink.java:360-405`).
 
 use std::path::Path;
 use std::time::UNIX_EPOCH;
@@ -22,6 +24,9 @@ use crate::roots::Roots;
 
 pub mod digest;
 mod export;
+pub mod factory;
+
+pub use factory::root_source;
 
 pub(super) struct Unit {
     pub(super) script_name: String,
@@ -38,6 +43,10 @@ pub(super) struct Unit {
     pub(super) abc: Option<Vec<u8>>,
     /// User source carries a font `[Embed]` (root-variant gate input).
     pub(super) has_font_embed: bool,
+    /// Embedded font faces of the unit: `(family, bold, italic)`. They
+    /// are the port's `List<DefineTag>` that Java's root factory
+    /// emits into `info()` and `create()` (`PreLink.java:1572-1627,1843`).
+    pub(super) font_faces: Vec<(String, bool, bool)>,
 }
 
 impl Unit {
@@ -52,6 +61,7 @@ impl Unit {
             catalog_deps: None,
             abc: None,
             has_font_embed: false,
+            font_faces: Vec::new(),
         }
     }
 }
@@ -102,6 +112,7 @@ fn compile_unit(source_name: &str, path: &Path) -> Result<Unit, String> {
         catalog_deps: None,
         abc: None,
         has_font_embed: digest::fonts_present_in_source(&text),
+        font_faces: factory::font_faces(&text),
     })
 }
 
@@ -144,25 +155,11 @@ fn load_included(
                 catalog_deps: Some(deps),
                 abc: payloads.get(&script.name).cloned(),
                 has_font_embed: false,
+                font_faces: Vec::new(),
             });
         }
     }
     Ok(())
-}
-
-fn root_source(root_class: &str) -> String {
-    format!(
-        "package\n{{\n\nimport flash.display.Sprite;\nimport flash.system.Security;\n\n\
-/**\n *  @private\n */\n[ExcludeClass]\npublic class {root_class}\n    \
-extends flash.display.Sprite\n{{\n    public function {root_class}()\n    {{\n        super();\n    }}\n\n\
-   /*\n    *  Calls Security.allowDomain() for the SWF associated with this RSL\n    \
-*  @param a list of domains to trust. This parameter is passed to Security.allowDomain().\n    */\n   \
-public function allowDomainInRSL(... domains):void\n   {{\n       Security.allowDomain.apply(null, domains);\n   }}\n\n\
-   /*\n    *  Calls Security.allowInsecureDomain() for the SWF associated with this RSL\n    \
-*  @param a list of domains to trust. This parameter is passed to Security.allowInsecureDomain().\n    */\n   \
-public function allowInsecureDomainInRSL(... domains):void\n   {{\n       Security.allowInsecureDomain.apply(null, domains);\n   }}\n\
-}}\n\n}}\n"
-    )
 }
 
 fn root_class_name(units: &[Unit], config: &Config) -> String {
@@ -317,7 +314,11 @@ pub fn build(
         }
     }
     let root_class = root_class_name(&units, config);
-    let root_text = root_source(&root_class);
+    let font_faces: Vec<(String, bool, bool)> = units
+        .iter()
+        .flat_map(|unit| unit.font_faces.iter().cloned())
+        .collect();
+    let root_text = root_source(&root_class, &font_faces);
     let root_program = asc_frontend::parser::parse(&root_text)
         .map_err(|e| format!("generated root class parse: {e}"))?;
     // The root checksum varies per case: `root_text` embeds

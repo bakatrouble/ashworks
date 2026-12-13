@@ -92,7 +92,7 @@ pub use flex_init::{
     DEFAULT_ACCESSIBILITY, DEFAULT_EFFECT_TRIGGERS, DEFAULT_INHERITING_STYLES,
     DEFAULT_REMOTE_ALIASES, FlexInitData, ServicesConfig, emit_flex_init, services_block,
 };
-pub use loader::{LoaderData, LoaderKind, emit_loader};
+pub use loader::{LoaderData, LoaderKind, emit_library_root_factory, emit_loader};
 pub use scrape::{css_stem, mxml_root_local, scrape_mixins, scrape_resource_bundles};
 pub use styles::{EmbedAsset, StylesData, emit_styles};
 pub use styles_body::{EmbedClass, StyleBodyInput, StylesBody, styles_body};
