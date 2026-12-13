@@ -159,6 +159,46 @@ public function Main() {}
 }
 
 #[test]
+fn logical_operands_convert_to_expected_type() {
+    let src = "package { public class Main {
+public function f(n:int):Object {
+var c:* = (n === 1) && (n !== 2);
+return c;
+}
+public function g(n:int):Boolean {
+var c:Boolean = (n === 1) && (n !== 2);
+return c;
+}
+public function h(n:int):Object {
+var c:* = n && n;
+return c;
+}
+public function Main() {}
+} }";
+    let bytes = emit_debug(src);
+    let count = |name: &str, needle: &str| -> usize {
+        op_sequence(&bytes, name)
+            .iter()
+            .filter(|o| o.as_str() == needle)
+            .count()
+    };
+    // Untyped target: operands coerce to `*` (left + right); the
+    // post-dup test convert_b stays for the comparison operand.
+    assert_eq!(count("Main/f", "coerce_a"), 3, "two operand + store");
+    assert_eq!(count("Main/f", "ConvertB"), 1, "post-dup test convert");
+    // Boolean target: operand converts are convert_b throughout.
+    assert_eq!(count("Main/g", "coerce_a"), 0);
+    assert_eq!(
+        count("Main/g", "ConvertB"),
+        4,
+        "left + dup test + right + store"
+    );
+    // Untyped target, non-boolean operand: no post-dup convert.
+    assert_eq!(count("Main/h", "coerce_a"), 3, "two operand + store");
+    assert_eq!(count("Main/h", "ConvertB"), 0);
+}
+
+#[test]
 fn filter_first_activator_defaults_result_var() {
     let src = format!(
         "package {{ public class Main {{ {DOC_FIELD}
