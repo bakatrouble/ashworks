@@ -24,7 +24,7 @@ impl Codegen<'_> {
         if self.emit_rpc_content(lines, target, class, &defaults)? {
             return Ok(());
         }
-        if class == "mx.rpc.http.HTTPService" {
+        if class == "mx.rpc.http.mxml.HTTPService" {
             for child in defaults {
                 if let Node::Request { children } = child {
                     let (mut stmts, expr) = self.object_value(&[], children)?;

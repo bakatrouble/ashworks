@@ -238,3 +238,76 @@ fn custom_component_uses_report_every_site() {
     assert!(stderr.contains("Alpha"), "stderr was: {stderr}");
     assert!(stderr.contains("Beta"), "stderr was: {stderr}");
 }
+
+/// Tag debug dump with volatile fields masked (ProductInfo
+/// compilation_date millis, DebugId bytes) — the same fields the
+/// parity comparators canonicalize.
+fn masked_tag_dump(swf_bytes: &[u8]) -> Vec<String> {
+    let movie = swf::decompress_swf(swf_bytes).expect("decompress output.swf");
+    let movie = swf::parse_swf(&movie).expect("parse output.swf (Ruffle reader)");
+    movie
+        .tags
+        .iter()
+        .map(|tag| {
+            let mut debug = format!("{tag:?}");
+            if let Some(pos) = debug.find("compilation_date:") {
+                let after = &debug[pos + "compilation_date:".len()..];
+                let skipped = after.len() - after.trim_start().len();
+                let value_start = pos + "compilation_date:".len() + skipped;
+                let value_len = debug[value_start..]
+                    .chars()
+                    .take_while(char::is_ascii_digit)
+                    .map(char::len_utf8)
+                    .sum::<usize>();
+                debug.replace_range(value_start..value_start + value_len, "0");
+            }
+            if debug.starts_with("DebugId") {
+                debug = "DebugId".to_string();
+            }
+            debug
+        })
+        .collect()
+}
+
+#[test]
+fn repeated_embed_compiles_are_byte_identical_in_same_dir() {
+    // Contract (676482a): harvest order already reflects the L0 walk and
+    // the linker applies its deterministic chain, so repeated compiles
+    // of the embed cases in one workdir must not vary. Same-workdir x3
+    // evidence: cm-v-embedcss-00 (CSS Embed values) and cm-v-img-00
+    // (`[Embed]` vars). Tag order is compared with volatile fields
+    // masked (ProductInfo compilation_date is wall-clock millis by
+    // design). No ordering is pinned here — variance would surface as
+    // a tag-dump diff and be pinpointed then.
+    let cases_root =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../tests/fabricated/css-media/cases");
+    for (case, main) in [("cm-v-embedcss-00", "Main.css"), ("cm-v-img-00", "Main.as")] {
+        let dir = scratch(case);
+        let case_dir = cases_root.join(case);
+        for asset in ["a.png", "b.jpg", "c.gif"] {
+            std::fs::copy(case_dir.join(asset), dir.join(asset)).unwrap();
+        }
+        std::fs::copy(case_dir.join(main), dir.join(main)).unwrap();
+        let mut baseline: Option<Vec<String>> = None;
+        for run in 0..3 {
+            let out = compile(&dir, main, &[]);
+            assert!(
+                out.status.success(),
+                "{case} run {run}: exit {:?} stderr: {}",
+                out.status.code(),
+                String::from_utf8_lossy(&out.stderr)
+            );
+            let swf = std::fs::read(dir.join("output.swf")).expect("output.swf written");
+            assert!(
+                swf_tags(&swf).iter().any(|tag| tag.contains("DefineBits")),
+                "{case} run {run}: embed bitmap tags missing"
+            );
+            let dump = masked_tag_dump(&swf);
+            if let Some(expected) = &baseline {
+                assert_eq!(&dump, expected, "{case} run {run} differs from run 0");
+            } else {
+                baseline = Some(dump);
+            }
+        }
+    }
+}

@@ -165,6 +165,39 @@ pub struct PreLinkConfig {
     /// `FlexVersion.compatibilityVersionString` line value. The blessed
     /// corpus was built with `"4.16.0"`; `None` omits the line.
     pub compatibility_version: Option<String>,
+    /// Custom `preloader="…"` root attribute class (dotted), harvested
+    /// from the root unit; `None` keeps the default progress bar.
+    pub preloader: Option<String>,
+    /// Runtime-shared-library entries for the loader `cdRsls` /
+    /// `placeholderRsls` info lists (one row per URL, load order).
+    pub rsls: Vec<PreLinkRsl>,
+    /// Bare `-runtime-shared-libraries` URLs (loader `rsls` info entry;
+    /// plain `{url, size}` objects, no SWC pairing).
+    pub runtime_urls: Vec<String>,
+}
+
+/// One `-runtime-shared-library-path` URL for loader codegen
+/// (`Configuration.RslPathInfo` per-URL rows). `required` is computed
+/// at harvest time (the SWC contributed classes to the link).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PreLinkRsl {
+    /// SWC path as given on the command line / config file.
+    pub swc: String,
+    pub url: String,
+    pub policy_file_url: String,
+    /// Catalog SHA-256 digest (`None` = digest-less edge).
+    pub digest: Option<String>,
+    pub signed: bool,
+    pub required: bool,
+}
+
+/// One `RSLData(...)` constructor row in loader `info()` lists.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LoaderRsl {
+    pub url: String,
+    pub policy_file_url: String,
+    pub digest: String,
+    pub signed: bool,
 }
 
 impl Default for PreLinkConfig {
@@ -186,6 +219,9 @@ impl Default for PreLinkConfig {
             fonts: Vec::new(),
             inheriting_styles: Vec::new(),
             compatibility_version: Some("4.16.0".to_string()),
+            preloader: None,
+            rsls: Vec::new(),
+            runtime_urls: Vec::new(),
         }
     }
 }

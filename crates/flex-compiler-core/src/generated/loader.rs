@@ -43,6 +43,14 @@ pub struct LoaderData {
     /// `info()` carries no `preloader` entry).
     pub preloader_import: Option<String>,
     pub compatibility_version: Option<String>,
+    /// Required (contributing) RSL URL groups for `info()` `cdRsls`
+    /// (one inner list per SWC, load order).
+    pub cd_rsls: Vec<Vec<super::LoaderRsl>>,
+    /// Unused RSL URL groups for `info()` `placeholderRsls`.
+    pub placeholder_rsls: Vec<Vec<super::LoaderRsl>>,
+    /// Bare `-runtime-shared-libraries` URLs for the trailing `rsls`
+    /// info entry (`{url: "…", size: -1}` objects).
+    pub rsls: Vec<String>,
 }
 
 /// The SystemManager / FlexModuleFactory subclass (mirrors
@@ -88,6 +96,13 @@ pub fn emit_loader(data: &LoaderData) -> String {
     let _ = writeln!(out, "    extends {base}");
     out.push_str("    implements IFlexModuleFactory, ISWFContext\n");
     out.push_str("{\n");
+    if !data.cd_rsls.is_empty() || !data.placeholder_rsls.is_empty() {
+        // `codegenLinkInCrossDomainRSLItem`: force the link.
+        out.push_str(
+            "    // Cause the CrossDomainRSLItem class to be linked into this application.\n",
+        );
+        out.push_str("    import mx.core.CrossDomainRSLItem; CrossDomainRSLItem;\n\n");
+    }
     let _ = writeln!(out, "    public function {}()", data.class_name);
     out.push_str("    {\n");
     if let Some(version) = &data.compatibility_version {
@@ -173,6 +188,32 @@ fn emit_loader_fonts(data: &LoaderData, out: &mut String) {
     out.push_str("}\n,\n");
 }
 
+/// One `cdRsls`/`placeholderRsls` list (`codegenCdRslList`): outer
+/// `[\n`, one `[new RSLData(…), …]` group per SWC, `]\n`. Digest
+/// verification defaults on and the application domain defaults to
+/// `"default"` (the corpus configurations).
+fn emit_rsl_list(groups: &[Vec<super::LoaderRsl>], out: &mut String) {
+    out.push_str("[\n");
+    for (gi, group) in groups.iter().enumerate() {
+        out.push('[');
+        for (i, rsl) in group.iter().enumerate() {
+            if i > 0 {
+                out.push_str(",\n");
+            }
+            let _ = write!(
+                out,
+                "new RSLData(\"{}\",\n\"{}\",\n\"{}\",\n\"SHA-256\",{},true,\"default\")",
+                rsl.url, rsl.policy_file_url, rsl.digest, rsl.signed
+            );
+        }
+        out.push(']');
+        if gi + 1 < groups.len() {
+            out.push_str(",\n");
+        }
+    }
+    out.push_str("]\n");
+}
+
 /// The `info()` override: compiled locales and bundles, the main class
 /// name, mixins, `-frames.frame` entries and the preloader key.
 fn emit_loader_info(data: &LoaderData, out: &mut String) {
@@ -183,6 +224,11 @@ fn emit_loader_info(data: &LoaderData, out: &mut String) {
     out.push_str("        if (!_info)\n");
     out.push_str("        {\n");
     out.push_str("            _info = {\n");
+    if !data.cd_rsls.is_empty() || !data.placeholder_rsls.is_empty() {
+        out.push_str("            cdRsls: ");
+        emit_rsl_list(&data.cd_rsls, out);
+        out.push_str(",\n");
+    }
     let _ = writeln!(
         out,
         "            compiledLocales: [ {} ],",
@@ -201,7 +247,12 @@ fn emit_loader_info(data: &LoaderData, out: &mut String) {
     }
     let _ = writeln!(out, "            mainClassName: \"{}\",", data.main_class);
     if !data.mixins.is_empty() {
-        let comma = if data.frames.is_empty() && data.preloader.is_none() {
+        let has_rsl_groups = !data.cd_rsls.is_empty() || !data.placeholder_rsls.is_empty();
+        let comma = if data.frames.is_empty()
+            && !has_rsl_groups
+            && data.preloader.is_none()
+            && data.rsls.is_empty()
+        {
             ""
         } else {
             ","
@@ -222,11 +273,33 @@ fn emit_loader_info(data: &LoaderData, out: &mut String) {
             })
             .collect::<Vec<_>>()
             .join(", ");
-        let comma = if data.preloader.is_some() { "," } else { "" };
+        let has_rsl_groups = !data.cd_rsls.is_empty() || !data.placeholder_rsls.is_empty();
+        let comma = if has_rsl_groups || data.preloader.is_some() || !data.rsls.is_empty() {
+            ","
+        } else {
+            ""
+        };
         let _ = writeln!(out, "            frames: {{{frames}}}{comma}");
     }
+    if !data.cd_rsls.is_empty() || !data.placeholder_rsls.is_empty() {
+        out.push_str("            placeholderRsls: ");
+        emit_rsl_list(&data.placeholder_rsls, out);
+        if data.preloader.is_some() || !data.rsls.is_empty() {
+            out.push_str(",\n");
+        }
+    }
     if let Some(preloader) = &data.preloader {
-        let _ = writeln!(out, "            preloader: {preloader}");
+        let comma = if data.rsls.is_empty() { "" } else { "," };
+        let _ = writeln!(out, "            preloader: {preloader}{comma}");
+    }
+    if !data.rsls.is_empty() {
+        let entries = data
+            .rsls
+            .iter()
+            .map(|url| format!("{{url: \"{url}\", size: -1}}"))
+            .collect::<Vec<_>>()
+            .join(", ");
+        let _ = writeln!(out, "            rsls: [{entries}]\n");
     }
     out.push_str("            }\n");
     out.push_str("        }\n");
