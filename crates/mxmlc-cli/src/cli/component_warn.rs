@@ -1,9 +1,186 @@
 //! `PreLink.CompiledAsAComponent` warning (`ls-v-mx-compiled-component`).
 
-/// `PreLink.CompiledAsAComponent`: linked classes that extend an
-/// Application class (or implement `IModule`) which the main definition
-/// does not extend warn when directly referenced (here: forced via
-/// `-includes` or used as a component tag in the target).
+use std::collections::HashMap;
+use std::hash::BuildHasher;
+
+use asc_frontend::ast::{PackageItem, Program, Stmt};
+
+/// Canonical QNames of the three triggers, from the Java `StandardDefs`:
+/// `CLASS_APPLICATION` (StandardDefs.java:287), `CLASS_SPARK_APPLICATION`
+/// (StandardDefs.java:296) and `mx.modules:IModule` (the modules package at
+/// StandardDefs.java:990 plus `INTERFACE_IMODULE_NO_PACKAGE` at line 220).
+const MX_CORE_APPLICATION: &str = "mx.core:Application";
+const SPARK_APPLICATION: &str = "spark.components:Application";
+const MX_MODULES: &str = "mx.modules";
+const IMODULE: &str = "IModule";
+/// Base-chain cycle guard, mirroring `setBaseClassInfo` (ClassInfo.java:243-249).
+const CHAIN_LIMIT: usize = 64;
+
+/// Inheritance facts for one class after import/package resolution — the
+/// port's `ClassInfo`. Names are colon-form QNames, not source text.
+#[derive(Clone, Debug, Default)]
+pub struct ResolvedClass {
+    /// Resolved colon QName of the class itself.
+    pub name: String,
+    /// Candidate resolved QNames of the `extends` type. A bare name can bind
+    /// through an explicit import, any wildcard import, or the same package.
+    pub bases: Vec<String>,
+    /// Candidate resolved QNames of each `implements` type.
+    pub interfaces: Vec<String>,
+}
+
+/// `PreLink.checkForModuleOrApplication` (PreLink.java:281-305): a class is a
+/// module or application when it implements `mx.modules:IModule` or extends
+/// `mx.core:Application` / `spark.components:Application` (PreLink.java:286-291).
+/// Both queries walk the base-class chain (ClassInfo.java:217-239), so a
+/// subclass of an Application is covered too.
+#[must_use]
+pub fn is_module_or_application<S: BuildHasher>(
+    class: &ResolvedClass,
+    classes: &HashMap<String, ResolvedClass, S>,
+) -> bool {
+    chain_has(&class.name, MX_CORE_APPLICATION, classes)
+        || chain_has(&class.name, SPARK_APPLICATION, classes)
+        || chain_implements(&class.name, MX_MODULES, IMODULE, classes)
+}
+
+/// `ClassInfo.extendsClass(String)` (ClassInfo.java:217-227): self or any base
+/// up the chain equals `target`.
+fn chain_has<S: BuildHasher>(
+    name: &str,
+    target: &str,
+    classes: &HashMap<String, ResolvedClass, S>,
+) -> bool {
+    let mut cursor = name.to_string();
+    for _ in 0..CHAIN_LIMIT {
+        if cursor == target {
+            return true;
+        }
+        let Some(info) = classes.get(&cursor) else {
+            return false;
+        };
+        if info.bases.iter().any(|base| base == target) {
+            return true;
+        }
+        let Some(next) = info.bases.iter().find(|base| classes.contains_key(*base)) else {
+            return false;
+        };
+        cursor = next.clone();
+    }
+    false
+}
+
+/// `ClassInfo.implementsInterface(String, String)` (ClassInfo.java:229-239):
+/// an interface declared on the class or on any base up the chain matches.
+fn chain_implements<S: BuildHasher>(
+    name: &str,
+    namespace: &str,
+    local: &str,
+    classes: &HashMap<String, ResolvedClass, S>,
+) -> bool {
+    let mut cursor = name.to_string();
+    for _ in 0..CHAIN_LIMIT {
+        let Some(info) = classes.get(&cursor) else {
+            return false;
+        };
+        for interface in &info.interfaces {
+            let (ns, item) = flex_swc::names::split_qname(interface);
+            if ns == namespace && item == local {
+                return true;
+            }
+        }
+        let Some(next) = info.bases.iter().find(|base| classes.contains_key(*base)) else {
+            return false;
+        };
+        cursor = next.clone();
+    }
+    false
+}
+
+/// Bind a type name the way ASC binds an `extends`/`implements` name: dotted
+/// names pass through; a bare name binds to an explicit import first, then to
+/// each wildcard import, then to a same-package sibling. The candidate set is
+/// what the reference resolves through its symbol table; colon form matches
+/// `ClassInfo` QNames (`NameFormatter.toColon`).
+fn resolve_candidates(name: &str, imports: &[String], package: Option<&str>) -> Vec<String> {
+    let name = name.trim();
+    if name.is_empty() || name.contains('*') {
+        return Vec::new();
+    }
+    if name.contains('.') || name.contains(':') {
+        return vec![flex_swc::names::to_colon(name)];
+    }
+    if let Some(import) = imports
+        .iter()
+        .find(|i| !i.contains('*') && i.rsplit('.').next() == Some(name))
+    {
+        return vec![flex_swc::names::to_colon(import)];
+    }
+    let mut out: Vec<String> = imports
+        .iter()
+        .filter_map(|i| i.strip_suffix(".*"))
+        .map(|prefix| flex_swc::names::to_colon(&format!("{prefix}.{name}")))
+        .collect();
+    if let Some(package) = package.filter(|p| !p.is_empty()) {
+        out.push(flex_swc::names::to_colon(&format!("{package}.{name}")));
+    }
+    out
+}
+
+/// Build the resolved class table from every parsed source unit.
+fn resolved_classes(programs: &[Program]) -> HashMap<String, ResolvedClass> {
+    let mut classes = HashMap::new();
+    for program in programs {
+        for pkg in &program.packages {
+            let package = pkg.name.clone().unwrap_or_default();
+            let imports: Vec<String> = pkg
+                .items
+                .iter()
+                .filter_map(|item| match item {
+                    PackageItem::Import(import) => Some(import.path.clone()),
+                    PackageItem::Stmt(_) => None,
+                })
+                .collect();
+            for item in &pkg.items {
+                let PackageItem::Stmt(stmt) = item else {
+                    continue;
+                };
+                let Stmt::Class(class) = stmt.as_ref() else {
+                    continue;
+                };
+                let name = if package.is_empty() {
+                    flex_swc::names::to_colon(&class.name)
+                } else {
+                    flex_swc::names::to_colon(&format!("{package}.{}", class.name))
+                };
+                let bases = class
+                    .base
+                    .iter()
+                    .flat_map(|base| resolve_candidates(&base.base, &imports, Some(&package)))
+                    .collect();
+                let interfaces = class
+                    .interfaces
+                    .iter()
+                    .flat_map(|i| resolve_candidates(&i.base, &imports, Some(&package)))
+                    .collect();
+                classes.insert(
+                    name.clone(),
+                    ResolvedClass {
+                        name,
+                        bases,
+                        interfaces,
+                    },
+                );
+            }
+        }
+    }
+    classes
+}
+
+/// `CompiledAsAComponent` for linked classes that the main definition does
+/// not extend: either forced through `-includes` or used as a component tag
+/// in the target. The module/application decision uses resolved class facts
+/// (see [`is_module_or_application`]), never source-text substrings.
 #[must_use]
 pub(crate) fn compiled_component_warnings(
     target: &str,
@@ -34,65 +211,54 @@ pub(crate) fn compiled_component_warnings(
     let mut files: Vec<std::path::PathBuf> = Vec::new();
     collect_as_files(&root, 0, &mut files);
     files.sort();
-    let mut out = Vec::new();
+    let mut programs: Vec<Program> = Vec::new();
     for path in files {
         let Ok(text) = std::fs::read_to_string(&path) else {
             continue;
         };
-        let Ok(program) = asc_frontend::parser::parse(&text) else {
-            continue;
-        };
+        if let Ok(program) = asc_frontend::parser::parse(&text) {
+            programs.push(program);
+        }
+    }
+    let classes = resolved_classes(&programs);
+    let mut out = Vec::new();
+    for program in &programs {
         for pkg in &program.packages {
             let package = pkg.name.clone().unwrap_or_default();
             for item in &pkg.items {
-                let asc_frontend::ast::PackageItem::Stmt(stmt) = item else {
+                let PackageItem::Stmt(stmt) = item else {
                     continue;
                 };
-                let asc_frontend::ast::Stmt::Class(c) = stmt.as_ref() else {
+                let Stmt::Class(class) = stmt.as_ref() else {
                     continue;
                 };
-                if (wanted.contains(&c.name) || target_text.contains(&format!("<{}", c.name)))
-                    && c.name != main
-                    && extends_application(c, &text)
+                if (wanted.contains(&class.name)
+                    || target_text.contains(&format!("<{}", class.name)))
+                    && class.name != main
                 {
-                    let qname = if package.is_empty() {
-                        c.name.clone()
+                    let key = if package.is_empty() {
+                        flex_swc::names::to_colon(&class.name)
                     } else {
-                        format!("{package}.{}", c.name)
+                        flex_swc::names::to_colon(&format!("{package}.{}", class.name))
                     };
-                    out.push(format!(
-                        "Warning: {qname} is a module or application that is directly referenced. This will cause {qname} and all of its dependencies to be linked in with {main}. Using an interface is the recommended practice to avoid this."
-                    ));
+                    if classes
+                        .get(&key)
+                        .is_some_and(|info| is_module_or_application(info, &classes))
+                    {
+                        let qname = if package.is_empty() {
+                            class.name.clone()
+                        } else {
+                            format!("{package}.{}", class.name)
+                        };
+                        out.push(format!(
+                            "Warning: {qname} is a module or application that is directly referenced. This will cause {qname} and all of its dependencies to be linked in with {main}. Using an interface is the recommended practice to avoid this."
+                        ));
+                    }
                 }
             }
         }
     }
     out
-}
-
-/// `extends Application` (mx/spark, qualified or imported bare) or
-/// `implements IModule` on a class definition.
-fn extends_application(c: &asc_frontend::ast::ClassDef, text: &str) -> bool {
-    fn simple(s: &str) -> &str {
-        s.rsplit(['.', ':']).next().unwrap_or(s)
-    }
-    if c.interfaces.iter().any(|i| simple(&i.base) == "IModule") {
-        return true;
-    }
-    let Some(base) = &c.base else {
-        return false;
-    };
-    let qualified = base.qualified();
-    if simple(&qualified) != "Application" {
-        return false;
-    }
-    qualified == "Application"
-        && (text.contains("spark.components.Application")
-            || text.contains("mx.core.Application")
-            || text.contains("spark.components.*")
-            || text.contains("mx.core.*"))
-        || qualified == "mx.core.Application"
-        || qualified == "spark.components.Application"
 }
 
 /// Recursively collect `.as` files under `dir` (depth-capped).
