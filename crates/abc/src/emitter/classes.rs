@@ -233,6 +233,7 @@ impl super::Emitter<'_> {
             private_ns,
             chain: base_chain,
             user_ns_names: super::e4x_scope::collect_use_namespaces(&split.cinit_stmts),
+            is_mixin: c.metadata.iter().any(|m| m.id == "Mixin"),
         });
         ClassCtx {
             private_ns,

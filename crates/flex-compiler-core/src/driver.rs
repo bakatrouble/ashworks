@@ -7,9 +7,7 @@ use crate::{
     SymbolTable, Workflow,
 };
 
-/// Ready-for-linker payload. Mirrors the `List<CompilationUnit>` handed to
-/// `LinkerAPI.link(units, postLink, config)` after `PreLink` completes.
-/// Real `flex-linker` consumes `bytes` + `definitions`/`dependencies`.
+/// Ready-for-linker payload (`LinkerAPI.link` input after `PreLink`).
 #[derive(Debug)]
 pub struct LinkInput {
     pub units: Vec<CompilationUnit>,
@@ -77,9 +75,7 @@ impl<'a> Driver<'a> {
         }
     }
 
-    /// Full `CompilerAPI.compile` skeleton:
-    /// file-spec/list roots → `batch` → include/extra passes →
-    /// `PreLink` loop → extra-source loop → [`LinkInput`].
+    /// Full `CompilerAPI.compile` skeleton → [`LinkInput`].
     pub fn compile(
         &mut self,
         roots: Vec<Source>,
@@ -256,13 +252,9 @@ impl<'a> Driver<'a> {
     }
 
     /// Forward-reference placeholders for one unit (see
-    /// [`CompilationUnit::placeholders`]): non-main units' classes named
-    /// by another unit's references keep placeholder package slots in the
-    /// reference joint compile. Recomputed at `generate` time, when every
-    /// ASC unit's parse-1 census (and any already-generated unit's
-    /// generate-time census) is visible. A unit whose own census is not
-    /// filled yet (MXML-family adapters fill it during `generate`) falls
-    /// back to its `definitions` list.
+    /// [`CompilationUnit::placeholders`]): classes named by another
+    /// unit's references keep placeholder slots. Recomputed at
+    /// `generate` time from the parse-1/generate-time censuses.
     fn fill_placeholders(units: &mut [CompilationUnit], idx: usize) {
         if idx == 0 {
             return;
@@ -282,10 +274,16 @@ impl<'a> Driver<'a> {
         };
         let mut holders = Vec::new();
         for (pkg, short) in &defined {
-            let seen = units
-                .iter()
-                .enumerate()
-                .any(|(j, other)| j != idx && other.referenced_names.contains(short));
+            // Referenced by name, or recorded as a generated `[Embed]`
+            // asset class (never an identifier in the referencing
+            // program; other dependency kinds do not placeholder).
+            let seen = units.iter().enumerate().any(|(j, other)| {
+                j != idx
+                    && (other.referenced_names.contains(short)
+                        || other.embeds.iter().any(|e| {
+                            e.class_name.rsplit(['.', ':']).next() == Some(short.as_str())
+                        }))
+            });
             if seen {
                 holders.push(if pkg.is_empty() {
                     short.clone()
