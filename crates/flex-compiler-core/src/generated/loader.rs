@@ -45,6 +45,13 @@ pub struct LoaderData {
     /// `runtimeDPIProvider` root-attribute class import (Java order:
     /// after the base import, before the preloader import).
     pub runtime_dpi_provider_import: Option<String>,
+    /// `qualifiedTypeSelectors` (compatibility >= 4.0): when false,
+    /// Java imports `mx.styles.StyleManager` + `mx.core.mx_internal`
+    /// after the FlexVersion import, before the base import.
+    pub qualified_type_selectors: bool,
+    /// Library (SWC) compilation: with fonts present, Java emits a
+    /// leading `import flash.events.Event` (no semicolon).
+    pub is_library: bool,
     pub compatibility_version: Option<String>,
     /// Required (contributing) RSL URL groups for `info()` `cdRsls`
     /// (one inner list per SWC, load order).
@@ -73,6 +80,9 @@ pub fn emit_loader(data: &LoaderData) -> String {
     let base = data.kind.base();
     let mut out = String::new();
     out.push_str("package\n{\n\n");
+    if data.is_library && !data.fonts.is_empty() {
+        out.push_str("import flash.events.Event\n");
+    }
     out.push_str("import flash.display.LoaderInfo;\n");
     out.push_str("import flash.text.Font;\n");
     out.push_str("import flash.text.TextFormat;\n");
@@ -91,7 +101,15 @@ pub fn emit_loader(data: &LoaderData) -> String {
     }
     out.push_str("import mx.core.RSLData;\n");
     out.push_str("import mx.events.RSLEvent;\n");
-    out.push_str("import mx.core.FlexVersion;\n");
+    // Java emits the FlexVersion import only when a compatibility
+    // version string is set (the ctor assignment below).
+    if data.compatibility_version.is_some() {
+        out.push_str("import mx.core.FlexVersion;\n");
+    }
+    if !data.qualified_type_selectors {
+        out.push_str("import mx.styles.StyleManager;\n");
+        out.push_str("import mx.core.mx_internal;\n");
+    }
     let _ = writeln!(out, "import {base};");
     if let Some(dpi) = &data.runtime_dpi_provider_import {
         let _ = writeln!(out, "import {dpi};");

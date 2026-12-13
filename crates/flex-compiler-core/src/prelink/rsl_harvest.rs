@@ -123,6 +123,22 @@ fn harvest_loader_defaults(config: &mut PreLinkConfig, units: &[CompilationUnit]
     defaults.width = get("mxml.default.width").filter(|width| !width.trim().ends_with('%'));
 }
 
+/// `qualifiedTypeSelectors` from the compatibility version:
+/// Flex 4+ qualifies type selectors; older compat versions emit
+/// the legacy StyleManager imports instead. Unset/unparseable
+/// versions keep the qualified default.
+pub(super) fn qualified_type_selectors(config: &PreLinkConfig) -> bool {
+    let Some(version) = &config.compatibility_version else {
+        return true;
+    };
+    let major: String = version
+        .trim()
+        .chars()
+        .take_while(char::is_ascii_digit)
+        .collect();
+    major.parse::<u32>().map_or(true, |n| n >= 4)
+}
+
 /// `LoaderData` for an MXML loader root: configured preloader (or the
 /// Spark default), fonts/frames from config, RSL groups split.
 pub(super) fn mxml_loader_data(
@@ -150,6 +166,8 @@ pub(super) fn mxml_loader_data(
         preloader: Some(preloader.clone()),
         preloader_import: Some(preloader),
         runtime_dpi_provider_import: config.runtime_dpi_provider.clone(),
+        qualified_type_selectors: qualified_type_selectors(config),
+        is_library: config.is_library,
         compatibility_version: config.compatibility_version.clone(),
         cd_rsls,
         placeholder_rsls,
