@@ -202,7 +202,9 @@ pub(crate) fn covering_frame(layer: &Layer, frame_index: usize) -> Option<&flex_
     layer
         .frames
         .iter()
-        .filter(|f| f.index <= frame_index && frame_index < f.index + f.duration as usize)
+        .filter(|f| {
+            f.index <= frame_index && frame_index < f.index.saturating_add(f.duration as usize)
+        })
         .max_by_key(|f| f.index)
 }
 

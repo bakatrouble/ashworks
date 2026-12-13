@@ -187,10 +187,24 @@ impl<'a> super::Emitter<'a> {
         }
         let object_only =
             matches!(&self.cur_class, Some(cur) if cur.chain.as_slice() == ["Object"]);
-        let ticket = if object_only { 1 } else { 30 };
+        // Generated-unit kinds seed structurally (per-unit constants in
+        // the reference, verified independent of program shape): the
+        // FlexInit and Styles generated sources take `$0`, the
+        // SystemManager loader wrapper `$1`. User files keep the chain
+        // rule below.
+        let kind_ticket = |base: &str| -> Option<u32> {
+            if base.ends_with("_FlexInit-generated.as") || base.ends_with("_Styles.as") {
+                Some(0)
+            } else if base.contains("_mx_managers_SystemManager") {
+                Some(1)
+            } else {
+                None
+            }
+        };
         let name = match &self.source_name {
             Some(src) => {
                 let base = src.rsplit(['/', '\\']).next().unwrap_or(src.as_str());
+                let ticket = kind_ticket(base).unwrap_or(if object_only { 1 } else { 30 });
                 format!("{base}${ticket}")
             }
             None => String::new(),
@@ -326,6 +340,21 @@ pub(super) fn dotted_qname(
 /// Split an explicit import path (`a.b.C`) into (`a.b`, `C`).
 pub(super) fn split_import(path: &str) -> Option<(&str, &str)> {
     path.rfind('.').map(|i| (&path[..i], &path[i + 1..]))
+}
+
+/// Wildcard-import packages (`import pkg.*`) among script-level
+/// statements, in source order.
+pub(super) fn wildcard_imports(stmts: &[A::Stmt]) -> Vec<String> {
+    let mut out = Vec::new();
+    for stmt in stmts {
+        if let A::Stmt::Import(import) = stmt
+            && let Some(pkg) = import.path.strip_suffix(".*")
+            && !out.iter().any(|p| p == pkg)
+        {
+            out.push(pkg.to_string());
+        }
+    }
+    out
 }
 
 /// Explicit (non-wildcard) imports among script-level statements.

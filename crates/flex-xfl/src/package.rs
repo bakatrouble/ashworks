@@ -63,7 +63,11 @@ impl XflPackage {
             if entry.is_dir() {
                 continue;
             }
-            let name = entry.name()?.into_owned();
+            // Windows-created zips may use `\` separators; normalize
+            // to `/` so forward-slash reads (parse paths, hrefs)
+            // resolve identically to folder packages. On a name
+            // collision after normalization the later entry wins.
+            let name = entry.name()?.replace('\\', "/");
             let mut bytes = Vec::new();
             entry.read_to_end(&mut bytes)?;
             files.insert(name, bytes);
@@ -116,12 +120,29 @@ impl XflPackage {
 
     /// Read one entry's bytes (`DOMDocument.xml`, `LIBRARY/<path>.xml`, …).
     ///
+    /// Lookup is exact-case first; on a miss it falls back to a
+    /// case-insensitive (ASCII-folded) match over entry names,
+    /// identically for folder and zip backends — authored XFL
+    /// hrefs are case-exact, but rezipped/extracted packages may
+    /// differ in case (e.g. `library/` vs `LIBRARY/`). When
+    /// several entries fold-equal the requested name, the
+    /// lexicographically smallest entry name wins (exact case, when
+    /// present, always wins by the first lookup). The 53-package
+    /// corpus contains no case-fold collisions, so valid-input
+    /// behavior is unchanged.
+    ///
     /// # Errors
     /// [`XflError::MissingEntry`] when absent, I/O error otherwise.
     pub fn read(&self, name: &str) -> Result<Vec<u8>, XflError> {
         match &self.backend {
             Backend::Zip(files) => files
                 .get(name)
+                .or_else(|| {
+                    files
+                        .keys()
+                        .find(|k| k.eq_ignore_ascii_case(name))
+                        .and_then(|k| files.get(k))
+                })
                 .cloned()
                 .ok_or_else(|| XflError::MissingEntry(name.to_string())),
             Backend::Folder(root) => {
@@ -134,7 +155,11 @@ impl XflPackage {
                 }) {
                     return Err(XflError::MissingEntry(name.to_string()));
                 }
-                std::fs::read(root.join(rel)).map_err(|_| XflError::MissingEntry(name.to_string()))
+                match std::fs::read(root.join(rel)) {
+                    Ok(bytes) => Ok(bytes),
+                    Err(_) => read_folder_folded(root, rel)
+                        .ok_or_else(|| XflError::MissingEntry(name.to_string())),
+                }
             }
         }
     }
@@ -186,6 +211,41 @@ impl XflPackage {
             })
             .collect()
     }
+}
+
+/// Case-insensitive fallback descent for folder packages: per
+/// path component, exact entry wins, else the lexicographically
+/// smallest ASCII-folded-equal entry name at that level (equal
+/// to the smallest folded-equal full entry name — folded-equal
+/// paths share component boundaries). `None` on any miss.
+fn read_folder_folded(root: &Path, rel: &Path) -> Option<Vec<u8>> {
+    let mut cur = root.to_path_buf();
+    for component in rel.components() {
+        match component {
+            Component::Normal(part) => {
+                let exact = cur.join(part);
+                if exact.exists() {
+                    cur = exact;
+                    continue;
+                }
+                let want = part.to_string_lossy();
+                let mut best: Option<(String, PathBuf)> = None;
+                for entry in std::fs::read_dir(&cur).ok()? {
+                    let Ok(entry) = entry else { continue };
+                    let name = entry.file_name().to_string_lossy().into_owned();
+                    if name.eq_ignore_ascii_case(&want)
+                        && best.as_ref().is_none_or(|(seen, _)| name < *seen)
+                    {
+                        best = Some((name, entry.path()));
+                    }
+                }
+                cur = best?.1;
+            }
+            Component::CurDir => {}
+            Component::ParentDir | Component::RootDir | Component::Prefix(_) => return None,
+        }
+    }
+    std::fs::read(cur).ok()
 }
 
 fn walk_folder(root: &Path, dir: &Path, out: &mut Vec<PackageEntry>) -> Result<(), XflError> {

@@ -55,19 +55,6 @@ pub struct Lowerer<'a> {
 pub use crate::xfl_scripts::FrameScript;
 
 impl<'a> Lowerer<'a> {
-    /// Frame scripts of a symbol's timeline, in frame order
-    /// (stable across layers sharing an index). Pure read of the
-    /// parsed timeline: no lowering, no gating change — scripted
-    /// symbols gate in `symbol_sprite` unless a timeline
-    /// generator is injected (see `xfl_scripts` seam); the tween
-    /// wall is separately addressed.
-    #[must_use]
-    pub fn symbol_frame_scripts(&self, symbol: &SymbolItem) -> Vec<FrameScript> {
-        symbol.timeline.as_ref().map_or_else(Vec::new, |timeline| {
-            crate::xfl_scripts::collect_frame_scripts(&timeline.layers)
-        })
-    }
-
     #[must_use]
     pub fn new(symbols: &'a [SymbolItem]) -> Self {
         Self::new_with_resolver(symbols, None)
@@ -212,11 +199,21 @@ impl<'a> Lowerer<'a> {
         }
         let total_frames = layers
             .iter()
-            .flat_map(|l| l.frames.iter().map(|f| f.index + f.duration as usize))
+            .flat_map(|l| {
+                l.frames
+                    .iter()
+                    .map(|f| f.index.saturating_add(f.duration as usize))
+            })
             .max()
             .unwrap_or(0);
         if total_frames == 0 {
             return Some((vec![swf::Tag::ShowFrame], 1));
+        }
+        // SWF num_frames is u16 (enforced again at publish below);
+        // gate here, before the per-frame loops, so absurd
+        // authored index/duration values cannot spin them.
+        if total_frames > usize::from(u16::MAX) {
+            return None;
         }
         let labels = crate::xfl_mask::frame_labels(&layers)?;
         // Depth/clip planning (slice M mask model in
