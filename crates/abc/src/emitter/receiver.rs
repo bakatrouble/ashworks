@@ -123,11 +123,70 @@ impl super::Emitter<'_> {
                 Some((Some(t), _)) => Some(t),
                 _ => None,
             })
-            // Bare class field (implicit `this`): its declared slot
+            // Bare class member (implicit `this`): its declared value
             // type drives receiver resolution (`_v.push(…)` on a
             // `Vector.<Array>` field, `_m.moduleFactory` on an
-            // interface-typed field).
-            .or_else(|| self.member_type(id))
+            // interface-typed field, `styleManager.initProtoChainRoots()`
+            // on an inherited getter).
+            .or_else(|| self.member_value_type(id, base.span))
+    }
+
+    /// Declared value type of a bare/`this.` member: a slot/const keeps
+    /// its storage type, a getter its return type; methods carry no
+    /// value type. Same-file declarations resolve through the member
+    /// index; other members walk the current class's base chain
+    /// (nearest first, own dotted first) through the harvested
+    /// library member returns — the inherited-getter shape the
+    /// same-file index cannot see (`spark.components.Application`'s
+    /// `styleManager`, whose declared return drives the
+    /// interface-namespace operand of calls on it).
+    pub(in crate::emitter) fn member_value_type(
+        &self,
+        name: &str,
+        span: asc_frontend::lexer::Span,
+    ) -> Option<A::TypeExpression> {
+        if let Some(m) = self.own_member(name) {
+            return Self::member_decl_value_type(&m);
+        }
+        if let Some((_, m)) = self.chain_member(name) {
+            return Self::member_decl_value_type(&m);
+        }
+        self.external_cur_member_type(name, span)
+    }
+
+    /// Value type of one same-file member declaration: getter return,
+    /// else slot/const storage type; methods/setters have none.
+    fn member_decl_value_type(m: &MemberDecl) -> Option<A::TypeExpression> {
+        if m.kind == TRAIT_GETTER {
+            m.ret.clone()
+        } else if m.kind == TRAIT_METHOD {
+            None
+        } else {
+            m.ty.clone()
+        }
+    }
+
+    /// Declared return of `name` harvested for the current class's own
+    /// dotted name or any base in its chain (nearest first), as a type
+    /// expression. `None` outside a class or when no library row
+    /// declares the member.
+    pub(in crate::emitter) fn external_cur_member_type(
+        &self,
+        name: &str,
+        span: asc_frontend::lexer::Span,
+    ) -> Option<A::TypeExpression> {
+        let src = self.chain_src?;
+        let cur = self.cur_class.as_ref()?;
+        let own = qualify_pkg(&cur.pkg_uri, &cur.short);
+        if let Some(ret) = src.library_member_return(&own, name) {
+            return Some(A::TypeExpression::simple(ret, span));
+        }
+        for dotted in cur.chain.iter().rev() {
+            if let Some(ret) = src.library_member_return(dotted, name) {
+                return Some(A::TypeExpression::simple(ret, span));
+            }
+        }
+        None
     }
 
     /// Whether `name` resolves to a known type (same-file class or
