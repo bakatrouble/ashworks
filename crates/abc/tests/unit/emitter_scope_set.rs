@@ -307,9 +307,10 @@ public function Main() {}\n}\n}\n",
     );
 }
 
-/// Foreign-receiver runtime-namespace loads unfold to the
-/// `findpropstrict`+`getproperty` pair inside `[Mixin]` classes;
-/// regular classes keep the single `getlex`.
+/// Runtime-namespace loads unfold to the
+/// `findpropstrict`+`getproperty` pair inside `[Mixin]` classes and
+/// for imported (foreign) namespaces in any class; locally defined
+/// namespaces keep the single `getlex` (probe-pinned).
 #[test]
 fn mixin_ns_load_unfolds_pair() {
     let emit = |mixin: bool| -> Vec<u8> {
@@ -356,11 +357,38 @@ public function Main() {{}}\n}}\n}}\n"
     };
     let mixin_bytes = emit(true);
     assert!(has_pair(&mixin_bytes), "[Mixin] ns load unfolds to pair");
+    // Foreign (imported) namespace in a regular class: pair as well.
     let regular_bytes = emit(false);
     assert!(
-        has_single(&regular_bytes) && !has_pair(&regular_bytes),
-        "regular class keeps single getlex ns load"
+        has_pair(&regular_bytes),
+        "foreign ns load unfolds to pair in regular class"
     );
+    // Locally defined namespace in a regular class: single getlex.
+    let local_bytes = emit_debug(
+        "package {\npublic class Main {\npublic namespace ns;\nns var x:int;\n\
+public function f():int { return ns::x; }\npublic function Main() {}\n}\n}\n",
+    );
+    let file = ruffle_abc(&local_bytes);
+    let pool = &file.constant_pool;
+    let name_pos = pool
+        .strings
+        .iter()
+        .position(|b| b.as_slice() == b"ns")
+        .expect("ns string");
+    let ns_mn = pool
+        .multinames
+        .iter()
+        .position(|m| {
+            matches!(m, swf::avm2::types::Multiname::QName { name, .. } if (name.0 as usize) == name_pos + 1)
+        })
+        .expect("ns qname");
+    let mn_byte = u8::try_from(ns_mn + 1).expect("small pool");
+    let has_pair = file.method_bodies.iter().any(|b| {
+        b.code
+            .windows(4)
+            .any(|w| w == [0x5d, mn_byte, 0x66, mn_byte])
+    });
+    assert!(!has_pair, "local ns load keeps single getlex (no pair)");
 }
 
 #[test]
