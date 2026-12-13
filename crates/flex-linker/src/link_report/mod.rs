@@ -115,7 +115,8 @@ mod render;
 
 pub use compare::{REPORT_ALLOW_LIST, ReportFidelity, first_divergence};
 pub use java_order::{
-    hashset_capacity, hashset_order, hashset_order_qname, java_string_hash, qname_hash,
+    ext_java_order, hashset_capacity, hashset_order, hashset_order_qname, java_string_hash,
+    qname_hash,
 };
 pub use names::{
     fold_qname, is_reportable_dep, qualify_bare_id, report_def_name, resolve_bare_pair,

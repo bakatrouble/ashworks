@@ -1,7 +1,7 @@
 //! `java_order`: JDK8 `HashSet` iteration order for report externals.
 
 use flex_linker::hashset_capacity;
-use flex_linker::link_report::{hashset_order, java_string_hash};
+use flex_linker::link_report::{ext_java_order, hashset_order, java_string_hash};
 
 #[test]
 fn java_string_hash_matches_jdk() {
@@ -51,4 +51,49 @@ fn equal_buckets_keep_input_order() {
     assert_eq!(hashset_order(forward.clone(), 2), forward);
     let backward = vec!["BB".to_string(), "Aa".to_string()];
     assert_eq!(hashset_order(backward.clone(), 2), backward);
+}
+
+/// Seeding-chain rows (playerglobal 27.0 mods + fillers to the 743-def
+/// universe, copy capacity 1024): colliding pairs resolve by the
+/// mod-sorted seeding insertion — Timer (bucket 297) before Matrix,
+/// Proxy before GraphicsGradientFill (bucket 580), Object before
+/// LoaderContext (bucket 826).
+#[test]
+fn ext_java_order_resolves_colliding_pairs_by_seed_mods() {
+    let mut seed: Vec<(i64, Vec<String>)> = vec![
+        (1_508_976_237_609, vec!["flash.utils:Timer".to_string()]),
+        (1_508_976_237_279, vec!["flash.geom:Matrix".to_string()]),
+        (1_508_976_343_178, vec!["flash.utils:Proxy".to_string()]),
+        (
+            1_508_976_237_201,
+            vec!["flash.display:GraphicsGradientFill".to_string()],
+        ),
+        (1_508_976_343_307, vec!["Object".to_string()]),
+        (
+            1_508_976_237_271,
+            vec!["flash.system:LoaderContext".to_string()],
+        ),
+    ];
+    for i in 0..737 {
+        seed.push((1, vec![format!("filler:{i}")]));
+    }
+    let printed = vec![
+        "flash.geom:Matrix".to_string(),
+        "flash.utils:Timer".to_string(),
+        "flash.display:GraphicsGradientFill".to_string(),
+        "flash.utils:Proxy".to_string(),
+        "Object".to_string(),
+        "flash.system:LoaderContext".to_string(),
+    ];
+    assert_eq!(
+        ext_java_order(&seed, &[], &printed),
+        vec![
+            "flash.utils:Timer".to_string(),
+            "flash.geom:Matrix".to_string(),
+            "flash.utils:Proxy".to_string(),
+            "flash.display:GraphicsGradientFill".to_string(),
+            "Object".to_string(),
+            "flash.system:LoaderContext".to_string(),
+        ]
+    );
 }

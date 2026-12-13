@@ -68,6 +68,10 @@ pub(crate) struct FrameworkInputs {
     pub(crate) cache: flex_swc::SwcCache,
     pub(crate) ctx: flex_swc::SwcContext,
     pub(crate) group: flex_swc::SwcGroup,
+    /// Extern-seeding scripts `(modtime, defs)` in catalog order over
+    /// the extern locations (playerglobal/airglobal/dynamic RSLs) —
+    /// the `<ext>` dump-order seed (see `flex_linker::ext_java_order`).
+    pub(crate) extern_seed: Vec<(i64, Vec<String>)>,
 }
 
 /// `true` for the type-check-only globals (player/air), by SWC file name.
@@ -280,7 +284,25 @@ pub(crate) fn load_framework_inputs(
         })
         .collect();
     let ctx = flex_swc::SwcContext::build(&cache, &assignments);
-    Some(FrameworkInputs { cache, ctx, group })
+    let mut extern_seed: Vec<(i64, Vec<String>)> = Vec::new();
+    for loc in &extern_locations {
+        let Some(swc) = cache.get(loc) else {
+            continue;
+        };
+        let mut libs: Vec<_> = swc.catalog.libraries.iter().collect();
+        libs.sort_by(|left, right| left.0.cmp(right.0));
+        for (_, lib) in libs {
+            for script in &lib.scripts {
+                extern_seed.push((script.modtime, script.defs.clone()));
+            }
+        }
+    }
+    Some(FrameworkInputs {
+        cache,
+        ctx,
+        group,
+        extern_seed,
+    })
 }
 
 /// Seed the driver symbol table from the first-wins group handle (both
