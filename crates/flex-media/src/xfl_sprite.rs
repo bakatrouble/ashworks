@@ -41,28 +41,12 @@ pub struct Lowerer<'a> {
     /// (`DOMBitmapInstance` sources); `None` gates them exactly
     /// as before (the symbols-only default).
     pub(crate) file_resolver: Option<FileResolver<'a>>,
-}
-
-/// Frame labels by keyframe index (Flash emits one label per
-/// labeled frame; conflicting labels on different layers at the
-/// same index gate — none in the corpus).
-fn frame_labels<'a>(layers: &[&'a Layer]) -> Option<HashMap<usize, (&'a str, bool)>> {
-    let mut labels: HashMap<usize, (&'a str, bool)> = HashMap::new();
-    for layer in layers {
-        for frame in &layer.frames {
-            if let Some(name) = frame.label.as_deref() {
-                let is_anchor = frame
-                    .raw_attrs
-                    .get("labelType")
-                    .is_some_and(|t| t == "anchor");
-                match labels.insert(frame.index, (name, is_anchor)) {
-                    Some(existing) if existing != (name, is_anchor) => return None,
-                    _ => {}
-                }
-            }
-        }
-    }
-    Some(labels)
+    /// Injected timeline-class generator (see `xfl_scripts`);
+    /// `None` gates scripted symbols exactly as before.
+    pub(crate) timeline_generator: Option<crate::xfl_scripts::TimelineGenerator<'a>>,
+    /// (simple class name, sprite character id, ABC bytes)
+    /// generated during lowering.
+    pub(crate) generated_classes: Vec<(String, u16, Vec<u8>)>,
 }
 
 pub use crate::xfl_scripts::FrameScript;
@@ -71,9 +55,9 @@ impl<'a> Lowerer<'a> {
     /// Frame scripts of a symbol's timeline, in frame order
     /// (stable across layers sharing an index). Pure read of the
     /// parsed timeline: no lowering, no gating change — scripted
-    /// symbols still gate in `symbol_sprite` until the compiler
-    /// lane consumes this data (timeline-class generation) and
-    /// the tween wall is separately addressed.
+    /// symbols gate in `symbol_sprite` unless a timeline
+    /// generator is injected (see `xfl_scripts` seam); the tween
+    /// wall is separately addressed.
     #[must_use]
     pub fn symbol_frame_scripts(&self, symbol: &SymbolItem) -> Vec<FrameScript> {
         symbol.timeline.as_ref().map_or_else(Vec::new, |timeline| {
@@ -107,6 +91,8 @@ impl<'a> Lowerer<'a> {
                 .filter_map(|s| s.name.as_deref().map(|n| (n, s)))
                 .collect(),
             file_resolver,
+            timeline_generator: None,
+            generated_classes: Vec::new(),
         }
     }
 
@@ -165,11 +151,21 @@ impl<'a> Lowerer<'a> {
         if symbol.symbol_type == SymbolType::Button {
             return self.button_char_at(symbol, nesting);
         }
+        let timeline = symbol.timeline.as_ref()?;
+        // Script handling decided before lowering (and before
+        // the cycle insert): scriptless proceeds untouched;
+        // tweened gates without invoking the generator;
+        // scripted invokes it once and gates on decline.
+        let pending_class = match self.prepare_timeline_class(name, timeline) {
+            crate::xfl_scripts::TimelinePrep::Scriptless => None,
+            crate::xfl_scripts::TimelinePrep::Ready(class_name, abc) => Some((class_name, abc)),
+            crate::xfl_scripts::TimelinePrep::Gated => return None,
+        };
         if !self.in_progress.insert(name.to_string()) {
             return None;
         }
-        let timeline = symbol.timeline.as_ref()?;
-        let (tags, num_frames) = self.timeline_tags(timeline, nesting)?;
+        let allow_scripts = pending_class.is_some();
+        let (tags, num_frames) = self.timeline_tags(timeline, nesting, allow_scripts)?;
         self.in_progress.remove(name);
         let id = self.alloc()?;
         self.sprite_ids.insert(name.to_string(), id);
@@ -178,6 +174,9 @@ impl<'a> Lowerer<'a> {
             num_frames,
             tags,
         }));
+        if let Some((class_name, abc)) = pending_class {
+            self.record_timeline_class(class_name, id, abc);
+        }
         Some(id)
     }
 
@@ -191,6 +190,7 @@ impl<'a> Lowerer<'a> {
         &mut self,
         timeline: &'a Timeline,
         nesting: usize,
+        allow_scripts: bool,
     ) -> Option<(Vec<swf::Tag<'a>>, u16)> {
         let mut flat: Vec<FlatLayer<'a>> = Vec::new();
         let mut doc_counter = 0usize;
@@ -198,7 +198,10 @@ impl<'a> Lowerer<'a> {
         let layers: Vec<&Layer> = flat.iter().map(|f| f.layer).collect();
         for layer in &layers {
             for frame in &layer.frames {
-                if frame.tween_type.is_some() || frame.script.is_some() {
+                // Tweens always gate; scripts gate unless the
+                // timeline-generator seam accepted them
+                // (`allow_scripts`, symbol path only today).
+                if frame.tween_type.is_some() || (frame.script.is_some() && !allow_scripts) {
                     return None;
                 }
             }
@@ -211,7 +214,7 @@ impl<'a> Lowerer<'a> {
         if total_frames == 0 {
             return Some((vec![swf::Tag::ShowFrame], 1));
         }
-        let labels = frame_labels(&layers)?;
+        let labels = crate::xfl_mask::frame_labels(&layers)?;
         // Depth/clip planning (slice M mask model in
         // `xfl_mask`); slot keys use bottom-up positions.
         let plan = crate::xfl_mask::plan_depths(&flat, total_frames)?;

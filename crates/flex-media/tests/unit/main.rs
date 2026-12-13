@@ -28,3 +28,4 @@ mod xfl_merge;
 mod xfl_scripts;
 mod xfl_span;
 mod xfl_text;
+mod xfl_timeline;
