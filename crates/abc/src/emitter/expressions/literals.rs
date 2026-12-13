@@ -5,8 +5,8 @@ use super::super::frame::Frame;
 use super::super::{Result, err};
 use crate::constant_pool::Multiname;
 use crate::op::{
-    OP_APPLYTYPE, OP_POP, OP_PUSHBYTE, OP_PUSHDOUBLE, OP_PUSHINT, OP_PUSHNAN, OP_PUSHSHORT,
-    OP_PUSHUINT, OP_PUSHUNDEFINED,
+    OP_APPLYTYPE, OP_POP, OP_PUSHBYTE, OP_PUSHDOUBLE, OP_PUSHINT, OP_PUSHNAN, OP_PUSHNULL,
+    OP_PUSHSHORT, OP_PUSHUINT, OP_PUSHUNDEFINED,
 };
 use asc_frontend::ast as A;
 
@@ -142,7 +142,7 @@ impl super::super::Emitter<'_> {
     /// range as `pushshort` (wrapped full-`u32` LEB128 — `-300` →
     /// `pushshort 4294966996`), anything wider interns in the int pool
     /// (`pushint`).
-    fn gen_int_value(&mut self, fr: &mut Frame, v: i32) {
+    pub(super) fn gen_int_value(&mut self, fr: &mut Frame, v: i32) {
         if (-128..128).contains(&v) {
             fr.asm.u8(OP_PUSHBYTE);
             fr.asm.u8(v as u8);
@@ -161,15 +161,41 @@ impl super::super::Emitter<'_> {
 
     /// Push the *value* of a type multiname (for `applytype`/`construct`/
     /// `instanceof`): `QName` → unfolded `getlex`, `TypeName` → rebuild +
-    /// `applytype`.
+    /// `applytype`. Index 0 (`*`) folds to `pushnull` — the reference
+    /// passes `null` as the `Vector.<*>` type argument. A `Vector` QName
+    /// (the `TypeName` base `type_to_mn` interns) re-resolves through
+    /// the scope set at evaluation time, like every other type name
+    /// the reference looks up by name.
     pub(in crate::emitter) fn gen_multiname_value(
         &mut self,
         fr: &mut Frame,
         mn_idx: u32,
     ) -> Result<()> {
         if mn_idx == 0 {
-            let o = self.qname_public("Object");
-            Self::emit_getlex(fr, o);
+            fr.op0(OP_PUSHNULL, 1);
+            return Ok(());
+        }
+        if let Some(Multiname::QName { ns, name }) = self.pool.multinames.get(mn_idx as usize)
+            && self
+                .pool
+                .namespaces
+                .get(*ns as usize)
+                .is_some_and(|(kind, uri)| {
+                    *kind == crate::constant_pool::C_PACKAGE_NS
+                        && self
+                            .pool
+                            .strings
+                            .get(*uri as usize)
+                            .is_some_and(|s| s == b"__AS3__.vec")
+                })
+            && self
+                .pool
+                .strings
+                .get(*name as usize)
+                .is_some_and(|s| s == b"Vector")
+        {
+            let vec = self.vector_callee_mn();
+            Self::emit_getlex(fr, vec);
             return Ok(());
         }
         let mn = self

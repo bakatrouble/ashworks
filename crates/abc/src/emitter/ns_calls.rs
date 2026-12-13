@@ -5,7 +5,9 @@
 
 use super::Result;
 use super::frame::Frame;
-use crate::op::{OP_CALL, OP_DUP, OP_FINDPROPSTRICT, OP_GETPROPERTY, OP_KILL, OP_POP};
+use crate::op::{
+    OP_CALL, OP_CALLPROPERTY, OP_DUP, OP_FINDPROPSTRICT, OP_GETPROPERTY, OP_KILL, OP_POP,
+};
 use asc_frontend::ast as A;
 
 impl super::Emitter<'_> {
@@ -79,6 +81,28 @@ impl super::Emitter<'_> {
         let t = self.emit_qualified_bare_call(fr, q, qual, args)?;
         Self::kill_call_temp(fr, t);
         Ok(())
+    }
+
+    /// Bare `NS::name(…)` on a class-body namespace definition:
+    /// `this`-receiver `callproperty` in the definition's namespace.
+    /// `Ok(false)` when the qualifier is not a class definition.
+    pub(super) fn try_gen_class_def_bare_call(
+        &mut self,
+        fr: &mut Frame,
+        q: &A::Qualified,
+        args: &[A::Expr],
+    ) -> Result<bool> {
+        if !self.is_class_def_qualifier(fr, q) {
+            return Ok(false);
+        }
+        fr.getlocal(0);
+        for a in args {
+            self.gen_value(fr, a)?;
+        }
+        let mn = self.qualified_mn(fr, q);
+        let n = args.len() as u32;
+        fr.op2(OP_CALLPROPERTY, mn, n, -(n as i32));
+        Ok(true)
     }
 
     /// Whether `callee` is a call through a known namespace qualifier

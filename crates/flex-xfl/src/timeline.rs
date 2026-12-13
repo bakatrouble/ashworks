@@ -4,9 +4,10 @@
 //! version (`http://ns.adobe.com/xfl/2008/2008` in current exports).
 //! Every node keeps its raw attribute map.
 
+use crate::filters::{DropShadowData, FilterEntry, FilterKind};
 use crate::model::{
-    ElementKind, Frame, InstanceColor, Layer, LayerType, Matrix2d, RawAttrs, Timeline,
-    TimelineElement,
+    ElementKind, Frame, InstanceColor, Layer, LayerType, Matrix2d, RawAttrs, TextData, TextRun,
+    Timeline, TimelineElement,
 };
 use roxmltree::Node;
 
@@ -70,6 +71,7 @@ fn parse_element(node: Node) -> TimelineElement {
     let kind = element_kind(kind_name);
     let is_shape = kind == ElementKind::Shape;
     let is_group = kind == ElementKind::Group;
+    let is_text = kind == ElementKind::Text;
     let text_content = (kind == ElementKind::Text).then(|| {
         node.children()
             .filter_map(|c| c.text())
@@ -109,7 +111,9 @@ fn parse_element(node: Node) -> TimelineElement {
             .map(|c| local(c).to_string())
             .collect(),
         text_content,
+        text: is_text.then(|| parse_text(node, kind_name == "DOMDynamicText")),
         shape: is_shape.then(|| Box::new(crate::interior::parse_interior(node))),
+        filters: parse_filters(node),
         members: if is_group {
             child(node, "members").map_or_default(|members| {
                 members
@@ -121,6 +125,77 @@ fn parse_element(node: Node) -> TimelineElement {
         } else {
             Vec::new()
         },
+        raw_attrs: raw_attrs(node),
+    }
+}
+
+fn parse_filters(node: Node) -> Vec<FilterEntry> {
+    let Some(filters) = child(node, "filters") else {
+        return Vec::new();
+    };
+    filters
+        .children()
+        .filter(Node::is_element)
+        .map(|filter| {
+            let kind = if local(filter) == "DropShadowFilter" {
+                let flag = |name: &str| attr(filter, name) == Some("true");
+                FilterKind::DropShadow(DropShadowData {
+                    blur_x: parse_f64(attr(filter, "blurX")),
+                    blur_y: parse_f64(attr(filter, "blurY")),
+                    angle: parse_f64(attr(filter, "angle")),
+                    distance: parse_f64(attr(filter, "distance")),
+                    strength: parse_f64(attr(filter, "strength")),
+                    quality: parse_f64(attr(filter, "quality")),
+                    knockout: flag("knockout"),
+                    inner: flag("inner"),
+                    hide_object: flag("hideObject"),
+                    color: attr(filter, "color").map(str::to_string),
+                    alpha: parse_f64(attr(filter, "alpha")),
+                })
+            } else {
+                FilterKind::Unknown(local(filter).to_string())
+            };
+            FilterEntry {
+                kind,
+                raw_attrs: raw_attrs(filter),
+            }
+        })
+        .collect()
+}
+
+fn parse_text(node: Node, dynamic: bool) -> TextData {
+    let runs = child(node, "textRuns").map_or_default(|runs| {
+        children_named(runs, "DOMTextRun")
+            .iter()
+            .map(|run| {
+                let characters = child(*run, "characters")
+                    .and_then(|c| c.text())
+                    .unwrap_or("")
+                    .to_string();
+                let attrs_node = child(*run, "textAttrs").and_then(|attrs| {
+                    // Attributes live on the nested `DOMTextAttrs`
+                    // element in Animate exports.
+                    child(attrs, "DOMTextAttrs").or(Some(attrs))
+                });
+                let get = |name: &str| attrs_node.and_then(|a| attr(a, name));
+                TextRun {
+                    characters,
+                    face: get("face").map(str::to_string),
+                    size: parse_f64(get("size")),
+                    bitmap_size: parse_f64(get("bitmapSize")),
+                    fill_color: get("fillColor").map(str::to_string),
+                    alignment: get("alignment").map(str::to_string),
+                    line_spacing: parse_f64(get("lineSpacing")),
+                    raw_attrs: attrs_node.map_or_default(raw_attrs),
+                }
+            })
+            .collect()
+    });
+    TextData {
+        dynamic,
+        width: parse_f64(attr(node, "width")).unwrap_or(0.0),
+        height: parse_f64(attr(node, "height")).unwrap_or(0.0),
+        runs,
         raw_attrs: raw_attrs(node),
     }
 }

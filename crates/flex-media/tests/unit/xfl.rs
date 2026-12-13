@@ -6,14 +6,14 @@ use flex_xfl::{
     EdgeSegment, FillKind, FillStyleEntry, Matrix2d, ShapeEdge, ShapeInterior, StrokeStyleEntry,
 };
 
-fn solid(hex: &str) -> FillKind {
+pub(super) fn solid(hex: &str) -> FillKind {
     FillKind::Solid {
         color: Some(hex.to_string()),
         alpha: None,
     }
 }
 
-fn rect_interior() -> ShapeInterior {
+pub(super) fn rect_interior() -> ShapeInterior {
     ShapeInterior {
         matrix: Some(Matrix2d {
             tx: 2.15,
@@ -100,7 +100,7 @@ fn gradient_and_cubic_interiors_are_gated() {
     assert!(lower_shape(&interior).is_none());
 }
 
-fn shape_element(interior: ShapeInterior) -> flex_xfl::TimelineElement {
+pub(super) fn shape_element(interior: ShapeInterior) -> flex_xfl::TimelineElement {
     flex_xfl::TimelineElement {
         kind: flex_xfl::ElementKind::Shape,
         library_item_ref: None,
@@ -110,13 +110,15 @@ fn shape_element(interior: ShapeInterior) -> flex_xfl::TimelineElement {
         matrix: None,
         child_names: vec![],
         text_content: None,
+        text: None,
         shape: Some(Box::new(interior)),
+        filters: vec![],
         members: vec![],
         raw_attrs: std::collections::BTreeMap::new(),
     }
 }
 
-fn instance_element(reference: &str, matrix: Matrix2d) -> flex_xfl::TimelineElement {
+pub(super) fn instance_element(reference: &str, matrix: Matrix2d) -> flex_xfl::TimelineElement {
     flex_xfl::TimelineElement {
         kind: flex_xfl::ElementKind::SymbolInstance,
         library_item_ref: Some(reference.to_string()),
@@ -129,13 +131,15 @@ fn instance_element(reference: &str, matrix: Matrix2d) -> flex_xfl::TimelineElem
         matrix: Some(matrix),
         child_names: vec![],
         text_content: None,
+        text: None,
         shape: None,
+        filters: vec![],
         members: vec![],
         raw_attrs: std::collections::BTreeMap::new(),
     }
 }
 
-fn frame_with(
+pub(super) fn frame_with(
     elements: Vec<flex_xfl::TimelineElement>,
     index: usize,
     tween_type: Option<&str>,
@@ -151,7 +155,7 @@ fn frame_with(
     }
 }
 
-fn layer_with(
+pub(super) fn layer_with(
     name: &str,
     layer_type: flex_xfl::LayerType,
     frames: Vec<flex_xfl::Frame>,
@@ -166,7 +170,7 @@ fn layer_with(
     }
 }
 
-fn timeline_with(layers: Vec<flex_xfl::Layer>) -> flex_xfl::Timeline {
+pub(super) fn timeline_with(layers: Vec<flex_xfl::Layer>) -> flex_xfl::Timeline {
     flex_xfl::Timeline {
         name: Some("T".to_string()),
         layers,
@@ -174,7 +178,7 @@ fn timeline_with(layers: Vec<flex_xfl::Layer>) -> flex_xfl::Timeline {
     }
 }
 
-fn symbol_with(name: &str, timeline: flex_xfl::Timeline) -> flex_xfl::SymbolItem {
+pub(super) fn symbol_with(name: &str, timeline: flex_xfl::Timeline) -> flex_xfl::SymbolItem {
     flex_xfl::SymbolItem {
         name: Some(name.to_string()),
         symbol_type: flex_xfl::SymbolType::Graphic,
@@ -292,32 +296,4 @@ fn identical_shapes_dedup_across_symbols() {
         .filter(|t| matches!(t, swf::Tag::DefineShape(_)))
         .count();
     assert_eq!(shape_defs, 1);
-}
-
-#[test]
-fn gated_symbol_shapes() {
-    let masked = symbol_with(
-        "Masked",
-        timeline_with(vec![layer_with(
-            "M",
-            flex_xfl::LayerType::Mask,
-            vec![frame_with(vec![shape_element(rect_interior())], 0, None)],
-        )]),
-    );
-    let tweened = symbol_with(
-        "Tweened",
-        timeline_with(vec![layer_with(
-            "L",
-            flex_xfl::LayerType::Normal,
-            vec![frame_with(
-                vec![shape_element(rect_interior())],
-                0,
-                Some("motion"),
-            )],
-        )]),
-    );
-    let symbols = vec![masked, tweened];
-    let mut lowerer = flex_media::Lowerer::new(&symbols);
-    assert!(lowerer.symbol_sprite(&symbols[0]).is_none());
-    assert!(lowerer.symbol_sprite(&symbols[1]).is_none());
 }

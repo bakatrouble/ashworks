@@ -1,7 +1,7 @@
 //! Typed-call test conversion: `this.`/typed-local/library-interface
 //! Boolean-returning calls branch without a redundant `convertb`.
 
-use super::emitter_helpers::ruffle_abc;
+use super::emitter_helpers::{assert_subsequence, emit_f_body, op_sequence, ruffle_abc};
 use abc::{AbcFile, Emitter};
 
 /// `if (this.check())` with `check():Boolean` declared: the call result
@@ -248,61 +248,6 @@ fn class_namespace_defs_are_const_traits_with_ns_defaults() {
     );
 }
 
-/// Debug-format op sequence of method `name` (`Main/f`) in `bytes`.
-fn op_sequence(bytes: &[u8], name: &str) -> Vec<String> {
-    use swf::avm2::types::Op as Instruction;
-    let file = ruffle_abc(bytes);
-    let pool = &file.constant_pool;
-    let body = file
-        .method_bodies
-        .iter()
-        .find(|body| {
-            let idx = file.methods[body.method.0 as usize].name.0;
-            idx != 0 && String::from_utf8_lossy(&pool.strings[idx as usize - 1]) == name
-        })
-        .unwrap_or_else(|| panic!("method {name} present"));
-    let mut r = swf::avm2::read::Reader::new(&body.code);
-    let mut ops = Vec::new();
-    while let Ok(insn) = r.read_op() {
-        match insn {
-            Instruction::PushByte { value } => ops.push(format!("pushbyte {value}")),
-            Instruction::CoerceA => ops.push("coerce_a".to_string()),
-            Instruction::SetLocal { index } => ops.push(format!("setlocal {index}")),
-            Instruction::GetLocal { index } => ops.push(format!("getlocal {index}")),
-            Instruction::Kill { index } => ops.push(format!("kill {index}")),
-            Instruction::Jump { offset } => ops.push(format!("jump {offset}")),
-            Instruction::Label => ops.push("label".to_string()),
-            Instruction::Pop => ops.push("pop".to_string()),
-            Instruction::PopScope => ops.push("popscope".to_string()),
-            Instruction::ReturnValue => ops.push("returnvalue".to_string()),
-            Instruction::ReturnVoid => ops.push("returnvoid".to_string()),
-            Instruction::LookupSwitch { .. } => ops.push("lookupswitch".to_string()),
-            other => ops.push(format!("{other:?}")),
-        }
-    }
-    ops
-}
-
-/// Assert `seq` appears as a consecutive subsequence of `ops`.
-fn assert_subsequence(ops: &[String], seq: &[&str], what: &str) {
-    let found = ops
-        .windows(seq.len())
-        .any(|w| w.iter().map(String::as_str).eq(seq.iter().copied()));
-    assert!(found, "{what}: expected {seq:?} in {ops:?}");
-}
-
-/// Emit a one-method fixture and return the ABC bytes for `Main/f`.
-fn emit_f_body(body: &str) -> Vec<u8> {
-    let src = format!(
-        "package {{\npublic class Main {{\npublic function g():void {{}}\n{body}\npublic function Main() {{}}\n}}\n}}\n"
-    );
-    let prog = asc_frontend::parser::parse(&src).expect("fixture must parse");
-    let mut em = Emitter::new();
-    em.set_debug(true);
-    em.emit_program(&prog).expect("fixture must emit");
-    em.finish()
-}
-
 /// `return v` inside `try/finally`: spill (`coerce_a; setlocal`),
 /// marker 0, jump to the finally body, `label; pop; label`, reload,
 /// kill, `returnvalue` (reference finally-dispatch shape).
@@ -375,5 +320,45 @@ fn return_in_plain_try_catch_has_no_finally_dispatch() {
     assert!(
         !ops.iter().any(|o| o == "lookupswitch" || o == "coerce_a"),
         "plain try/catch must not dispatch through a finally: {ops:?}"
+    );
+}
+
+/// Explicitly imported top-level functions resolve to their declaring
+/// package at call sites (`getTimer` → `QName(Package("flash.utils"))`),
+/// matching the reference — not the current-package public shape.
+#[test]
+fn imported_top_level_function_call_resolves_declaring_package() {
+    let prog = asc_frontend::parser::parse(
+        "package {\nimport flash.utils.getTimer;\npublic class Main {\npublic function f():Number { return getTimer(); }\npublic function Main() {}\n}\n}\n",
+    )
+    .expect("fixture must parse");
+    let mut em = Emitter::new();
+    em.set_debug(true);
+    em.emit_program(&prog).expect("fixture must emit");
+    let bytes = em.finish();
+    let file = ruffle_abc(&bytes);
+    let pool = &file.constant_pool;
+    let mut found = false;
+    let mut wrong = false;
+    for raw in 1..=u32::try_from(pool.multinames.len()).unwrap_or(0) {
+        if let Some((kind, uri, local)) = super::emitter_helpers::qname_parts(
+            pool,
+            swf::avm2::types::Index(raw, std::marker::PhantomData),
+        ) && local == "getTimer"
+        {
+            if kind == "Package" && uri == "flash.utils" {
+                found = true;
+            }
+            if kind == "Package" && uri.is_empty() {
+                wrong = true;
+            }
+        }
+    }
+    assert!(found, "getTimer resolves to flash.utils: {pool:?}");
+    assert!(!wrong, "getTimer must not stay in the current package");
+    let ops = op_sequence(&bytes, "Main/f");
+    assert!(
+        ops.iter().any(|o| o.starts_with("FindPropStrict")),
+        "call searches the resolved QName: {ops:?}"
     );
 }

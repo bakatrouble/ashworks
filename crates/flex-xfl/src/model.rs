@@ -4,6 +4,7 @@
 //! lowering) needs first; every element also keeps its raw attribute
 //! map so unmodeled schema surface is preserved, never dropped.
 
+use crate::filters::FilterEntry;
 use std::collections::BTreeMap;
 
 /// Raw attribute map (local names) kept on every modeled node.
@@ -324,6 +325,33 @@ pub struct InstanceColor {
     pub raw_attrs: RawAttrs,
 }
 
+/// One text run (`DOMTextRun`): characters + `DOMTextAttrs` fields
+/// that lowering consumes; everything else stays in `raw_attrs`.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct TextRun {
+    pub characters: String,
+    pub face: Option<String>,
+    /// `size` attribute (points).
+    pub size: Option<f64>,
+    /// `bitmapSize` attribute (twips) when `size` is absent.
+    pub bitmap_size: Option<f64>,
+    pub fill_color: Option<String>,
+    pub alignment: Option<String>,
+    pub line_spacing: Option<f64>,
+    pub raw_attrs: RawAttrs,
+}
+
+/// Text element payload (`DOMStaticText` / `DOMDynamicText`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct TextData {
+    pub dynamic: bool,
+    /// Element `width`/`height` attributes (px, 0 when absent).
+    pub width: f64,
+    pub height: f64,
+    pub runs: Vec<TextRun>,
+    pub raw_attrs: RawAttrs,
+}
+
 /// One frame element (inventory-depth: kind + refs + matrix + raw).
 #[derive(Debug, Clone, PartialEq)]
 pub struct TimelineElement {
@@ -343,8 +371,12 @@ pub struct TimelineElement {
     pub child_names: Vec<String>,
     /// Direct character data for text elements.
     pub text_content: Option<String>,
+    /// Parsed text payload for text elements.
+    pub text: Option<TextData>,
     /// Typed interior for `DOMShape` elements.
     pub shape: Option<Box<ShapeInterior>>,
+    /// `<filters>` entries when present (placement filters).
+    pub filters: Vec<FilterEntry>,
     /// Nested elements for `DOMGroup` (`<members>` children, recursive).
     pub members: Vec<TimelineElement>,
     pub raw_attrs: RawAttrs,

@@ -7,7 +7,7 @@ use flex_xfl::{ElementKind, LayerType, MediaKind, SymbolType, XflPackage};
 use std::io::Write as _;
 use std::path::PathBuf;
 
-fn scratch(name: &str) -> PathBuf {
+pub(super) fn scratch(name: &str) -> PathBuf {
     let dir: PathBuf = [
         env!("CARGO_MANIFEST_DIR"),
         "..",
@@ -23,7 +23,7 @@ fn scratch(name: &str) -> PathBuf {
     dir
 }
 
-fn write_zip(dir: &std::path::Path, entries: &[(&str, &[u8])]) -> PathBuf {
+pub(super) fn write_zip(dir: &std::path::Path, entries: &[(&str, &[u8])]) -> PathBuf {
     let mut buf = Vec::new();
     {
         let mut writer = zip::ZipWriter::new(std::io::Cursor::new(&mut buf));
@@ -274,6 +274,68 @@ fn shape_interior_parses_edges() {
     // Cubic edges stay raw-preserved and undecodable in this slice.
     assert!(!shape.edges[1].decodable);
     assert!(shape.edges[1].cubics_raw.is_some());
+}
+
+const TEXT_DOC: &str = r##"<?xml version="1.0" encoding="utf-8"?>
+<DOMDocument xmlns="http://ns.adobe.com/xfl/2008/">
+ <timelines><DOMTimeline name="Main Timeline"><layers>
+  <DOMLayer name="Art"><frames>
+   <DOMFrame index="0"><elements>
+    <DOMDynamicText name="txtBreath" width="45.8" height="15.9" isSelectable="false" lineType="multiline">
+     <textRuns><DOMTextRun>
+      <characters></characters>
+      <textAttrs><DOMTextAttrs aliasText="false" bitmapSize="240" face="_sans" fillColor="#FFFFFF"/></textAttrs>
+     </DOMTextRun></textRuns>
+    </DOMDynamicText>
+    <DOMStaticText width="41" height="21.8" isSelectable="false">
+     <textRuns><DOMTextRun>
+      <characters>&#xD;save</characters>
+      <textAttrs><DOMTextAttrs alignment="center" aliasText="false" size="14" bitmapSize="280" face="TimesNewRomanPSMT" lineSpacing="-18"/></textAttrs>
+     </DOMTextRun></textRuns>
+    </DOMStaticText>
+   </elements></DOMFrame>
+  </frames></DOMLayer>
+ </layers></DOMTimeline></timelines>
+</DOMDocument>"##;
+
+fn text_doc_elements(name: &str) -> Vec<flex_xfl::TimelineElement> {
+    let dir = scratch(name);
+    let path = write_zip(&dir, &[("DOMDocument.xml", TEXT_DOC.as_bytes())]);
+    let pkg = XflPackage::open(&path).unwrap();
+    let doc = pkg.parse_document().unwrap();
+    doc.timelines[0].layers[0].frames[0].elements.clone()
+}
+
+#[test]
+fn dynamic_text_run_parses_run_attrs() {
+    let elements = text_doc_elements("text-runs-dynamic");
+    assert_eq!(elements.len(), 2);
+    let dynamic = elements[0].text.as_ref().expect("dynamic text");
+    assert!(dynamic.dynamic);
+    assert_eq!((dynamic.width, dynamic.height), (45.8, 15.9));
+    assert_eq!(dynamic.raw_attrs.get("isSelectable").unwrap(), "false");
+    assert_eq!(dynamic.raw_attrs.get("lineType").unwrap(), "multiline");
+    assert_eq!(dynamic.runs.len(), 1);
+    let run = &dynamic.runs[0];
+    assert_eq!(run.characters, "");
+    assert_eq!(run.face.as_deref(), Some("_sans"));
+    assert_eq!(run.size, None);
+    assert_eq!(run.bitmap_size, Some(240.0));
+    assert_eq!(run.fill_color.as_deref(), Some("#FFFFFF"));
+    assert_eq!(run.raw_attrs.get("aliasText").unwrap(), "false");
+}
+
+#[test]
+fn static_text_run_parses_run_attrs() {
+    let elements = text_doc_elements("text-runs-static");
+    let statik = elements[1].text.as_ref().expect("static text");
+    assert!(!statik.dynamic);
+    let run = &statik.runs[0];
+    assert_eq!(run.characters, "\rsave");
+    assert_eq!(run.face.as_deref(), Some("TimesNewRomanPSMT"));
+    assert_eq!(run.size, Some(14.0));
+    assert_eq!(run.alignment.as_deref(), Some("center"));
+    assert_eq!(run.line_spacing, Some(-18.0));
 }
 
 #[test]

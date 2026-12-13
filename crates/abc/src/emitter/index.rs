@@ -1,6 +1,6 @@
 //! Program indexing: same-file tables, base chains, script assembly and package emission.
 
-use super::decls::{class_member_decls, interface_member_decls};
+use super::decls::{class_member_decls, interface_member_decls, ns_def_default};
 use super::namespaces::{dotted_qname, explicit_imports, qualify_pkg, split_import};
 use super::{EmitStats, Result};
 use asc_frontend::ast as A;
@@ -38,8 +38,15 @@ impl super::Emitter<'_> {
                                 .entry(qname.clone())
                                 .or_insert_with(|| c.base.as_ref().map(|t| t.base.clone()));
                             self.same_file_members
-                                .entry(qname)
+                                .entry(qname.clone())
                                 .or_insert_with(|| class_member_decls(&c.members));
+                            index_class_ns_defs(
+                                &mut self.class_ns_defs,
+                                &qname,
+                                &uri,
+                                &c.name,
+                                &c.members,
+                            );
                         }
                         A::Stmt::Interface(i) => {
                             self.same_file
@@ -103,6 +110,7 @@ impl super::Emitter<'_> {
         self.same_file_iface_bases.clear();
         self.dynamic_classes.clear();
         self.namespace_values.clear();
+        self.class_ns_defs.clear();
         self.index_program(prog);
     }
 
@@ -207,5 +215,30 @@ impl super::Emitter<'_> {
             last_import_line,
             self.source_name.clone(),
         )
+    }
+}
+
+/// Index one class/interface body's namespace definitions by short
+/// name (const-shaped defaults only; non-literal initializers keep
+/// the slot fallback and never resolve statically).
+fn index_class_ns_defs(
+    table: &mut HashMap<String, HashMap<String, (u8, String)>>,
+    dotted: &str,
+    pkg_uri: &str,
+    class: &str,
+    members: &[A::Stmt],
+) {
+    let mut defs: HashMap<String, (u8, String)> = HashMap::new();
+    for m in members {
+        if let A::Stmt::NamespaceDef {
+            attrs, name, value, ..
+        } = m
+            && let Some(kv) = ns_def_default(attrs, pkg_uri, class, name, value.as_ref())
+        {
+            defs.entry(name.clone()).or_insert(kv);
+        }
+    }
+    if !defs.is_empty() {
+        table.entry(dotted.to_string()).or_insert(defs);
     }
 }
