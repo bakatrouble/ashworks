@@ -48,6 +48,7 @@ impl Frame {
                 slot_keys: std::collections::HashSet::new(),
             },
             expected_ty: None,
+            nested_logical: None,
         }
     }
 

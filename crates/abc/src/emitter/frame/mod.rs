@@ -182,6 +182,22 @@ pub(super) enum FrameKind {
     Ctor,
 }
 
+/// Unified static type of a logical (`&&`/`||`) node as an operand of
+/// another logical node in a branch-test context. Drives the reference
+/// `coerce_a` insertion at inner operands (see `gen_binary`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum LogicalTy {
+    /// Branch-test root (`gen_test_value`): in a test context, but
+    /// no nested logical operand is being generated yet.
+    Root,
+    /// Both operands statically `Boolean`.
+    Boolean,
+    /// Any other mix involving a known non-`Boolean`/`*` operand type.
+    Object,
+    /// Both operands untyped (`*`): no coercion at the inner operands.
+    Star,
+}
+
 pub(super) struct Frame {
     pub(super) asm: Asm,
     pub(super) locals: HashMap<String, u32>,
@@ -263,6 +279,10 @@ pub(super) struct Frame {
     /// conditional branches). Set/restored by assignment and operand
     /// sites via `gen_value_expected`.
     pub(super) expected_ty: Option<A::TypeExpression>,
+    /// Unified type of the logical node currently generated as an
+    /// operand of an enclosing logical node (`Root` at a branch-test
+    /// root; `None` outside `gen_test_value` contexts).
+    pub(super) nested_logical: Option<LogicalTy>,
 }
 
 /// Per-body debug state: current line plus dirty flags (`$cinit`-style

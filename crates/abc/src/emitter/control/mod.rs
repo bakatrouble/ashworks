@@ -81,7 +81,12 @@ impl super::Emitter<'_> {
         fr: &mut Frame,
         cond: &A::Expr,
     ) -> Result<()> {
-        self.gen_value(fr, cond)?;
+        // Branch-test context: nested logical operands convert to
+        // their unified type (see `gen_binary`).
+        let saved_test = fr.nested_logical.replace(super::frame::LogicalTy::Root);
+        let r = self.gen_value(fr, cond);
+        fr.nested_logical = saved_test;
+        r?;
         let statically_bool = matches!(
             self.expr_static_type(fr, cond),
             Some(ref t) if t.base == "Boolean" && t.args.is_empty()
