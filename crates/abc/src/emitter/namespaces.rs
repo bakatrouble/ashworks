@@ -187,10 +187,24 @@ impl<'a> super::Emitter<'a> {
         }
         let object_only =
             matches!(&self.cur_class, Some(cur) if cur.chain.as_slice() == ["Object"]);
-        let ticket = if object_only { 1 } else { 30 };
+        // Generated-unit kinds seed structurally (per-unit constants in
+        // the reference, verified independent of program shape): the
+        // FlexInit and Styles generated sources take `$0`, the
+        // SystemManager loader wrapper `$1`. User files keep the chain
+        // rule below.
+        let kind_ticket = |base: &str| -> Option<u32> {
+            if base.ends_with("_FlexInit-generated.as") || base.ends_with("_Styles.as") {
+                Some(0)
+            } else if base.contains("_mx_managers_SystemManager") {
+                Some(1)
+            } else {
+                None
+            }
+        };
         let name = match &self.source_name {
             Some(src) => {
                 let base = src.rsplit(['/', '\\']).next().unwrap_or(src.as_str());
+                let ticket = kind_ticket(base).unwrap_or(if object_only { 1 } else { 30 });
                 format!("{base}${ticket}")
             }
             None => String::new(),

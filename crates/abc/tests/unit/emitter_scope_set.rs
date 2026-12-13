@@ -171,15 +171,17 @@ public function Main() {}\n}\n}\n",
 
 /// File-private ticket: an Object-only class materializes the
 /// namespace before any superclass-chain loads (`$1`); deeper chains
-/// keep the `$30` size class.
+/// keep the `$30` size class. Generated-unit kinds seed before the
+/// chain rule: FlexInit/Styles sources take `$0`, the SystemManager
+/// loader wrapper `$1`.
 #[test]
 fn file_private_ticket_by_chain() {
     use abc::Emitter;
-    let emit = |src: &str| -> Vec<String> {
+    let emit = |src: &str, source: &str| -> Vec<String> {
         let prog = asc_frontend::parser::parse(src).expect("fixture must parse");
         let mut em = Emitter::new();
         em.set_debug(true);
-        em.set_source_name(Some("Main.as".to_string()));
+        em.set_source_name(Some(source.to_string()));
         em.emit_program(&prog).expect("fixture must emit");
         let file = ruffle_abc(&em.finish());
         let pool = &file.constant_pool;
@@ -194,23 +196,38 @@ fn file_private_ticket_by_chain() {
             })
             .collect()
     };
-    let plain = emit(
-        "package {\npublic class Main {\n\
+    let plain_src = "package {\npublic class Main {\n\
 public function f(o:Object):Object { return o.x; }\n\
-public function Main() {}\n}\n}\n",
-    );
+public function Main() {}\n}\n}\n";
+    let plain = emit(plain_src, "Main.as");
     assert!(
         plain.iter().any(|u| u == "Main.as$1"),
         "Object-only ticket $1: {plain:?}"
     );
-    let deep = emit(
-        "package {\nimport flash.display.Sprite;\npublic class Main extends Sprite {\n\
+    let deep_src = "package {\nimport flash.display.Sprite;\npublic class Main extends Sprite {\n\
 public function f(o:Object):Object { return o.x; }\n\
-public function Main() {}\n}\n}\n",
-    );
+public function Main() {}\n}\n}\n";
+    let deep = emit(deep_src, "Main.as");
     assert!(
         deep.iter().any(|u| u == "Main.as$30"),
         "Sprite-chain ticket $30: {deep:?}"
+    );
+    // Generated kinds win over the chain rule in both directions.
+    let flexinit = emit(plain_src, "_App_FlexInit-generated.as");
+    assert!(
+        flexinit.iter().any(|u| u == "_App_FlexInit-generated.as$0"),
+        "FlexInit ticket $0: {flexinit:?}"
+    );
+    let sm = emit(deep_src, "_App_mx_managers_SystemManager.as");
+    assert!(
+        sm.iter()
+            .any(|u| u == "_App_mx_managers_SystemManager.as$1"),
+        "SystemManager ticket $1: {sm:?}"
+    );
+    let styles = emit(deep_src, "_App_Styles.as");
+    assert!(
+        styles.iter().any(|u| u == "_App_Styles.as$0"),
+        "Styles ticket $0: {styles:?}"
     );
 }
 
