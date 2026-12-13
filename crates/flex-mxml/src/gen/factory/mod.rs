@@ -250,6 +250,9 @@ impl Codegen<'_> {
             lines.push(format!(
                 "mx.binding.BindingManager.executeBindings(this, \"{id}\", {id});"
             ));
+        } else if uses_initialized(class) {
+            // No trailing semicolon, like the reference.
+            lines.push("temp.initialized(this, null)".to_string());
         } else if Self::uses_document(class) {
             lines.push("if (!temp.document) temp.document = this;".to_string());
         }
