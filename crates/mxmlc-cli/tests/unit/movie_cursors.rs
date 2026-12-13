@@ -230,6 +230,47 @@ fn embed_unit_cursor_copies_yield_to_wanted_order() {
 }
 
 #[test]
+fn cursor_map_capacity_follows_styles_reference_set() {
+    // The Java asset map is sized by the `_Styles` source's generated
+    // embed declarations, which the port approximates with the unit's
+    // reference set. A small recorded-embed count alone undersizes the
+    // table and changes the bucket walk; the reference set restores it.
+    let dir = cursor_flexlib();
+    let preloaded =
+        flex_linker::FlexBootstrap::preloaded("Test", "_Test_mx_managers_SystemManager");
+    let drag = linked_set(&["mx.managers:DragManager"]);
+    let mut all_defs: Vec<String> = drag.iter().cloned().collect();
+    all_defs.extend((0..40).map(|i| format!("dep{i}")));
+    let drag_defs: Vec<&str> = all_defs.iter().map(String::as_str).collect();
+    let framework = vec![framework_with(&dir, "cursor.swc", &drag_defs)];
+
+    let mut styles = styles_unit_with_embeds(5);
+    styles.references = (0..40).map(|i| format!("dep{i}")).collect();
+    let units = vec![
+        flex_linker::LinkUnit::new("Test", &["Test"], flex_linker::minimal_abc_bytes(), true),
+        styles,
+    ];
+    let bytes = link_movie(link_inputs_with(
+        &units,
+        &preloaded,
+        &framework,
+        &reachable_of(&units),
+    ))
+    .expect("link");
+    assert_eq!(
+        export_assets(&bytes),
+        vec![
+            "mx.skins.cursor.BusyCursor".to_string(),
+            "mx.skins.cursor.DragLink".to_string(),
+            "mx.skins.cursor.DragReject".to_string(),
+            "mx.skins.cursor.DragMove".to_string(),
+            "mx.skins.cursor.DragCopy".to_string(),
+        ]
+    );
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
 fn preloaded_without_styles_exports_no_cursors() {
     // AS `ModuleBase` resource-module shape: preloaded factory frame
     // but no generated `_Styles` unit — no cursor assets bind.

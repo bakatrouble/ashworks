@@ -289,15 +289,16 @@ pub(crate) fn stage_movie_assets(
         .flat_map(|unit| unit.embeds.iter().cloned())
         .collect();
     if let Some(swf_bytes) = assets_swf {
-        // Java fills the unit's `Assets` map with the generated embed
-        // classes of the `_Styles` source (`EmbedUtil.java:119-127`,
-        // `StyleDef.vm:45-47`); that map's entry count sizes the table
-        // (`Assets.java:42`). The port records those same classes as the
-        // unit's embeds.
+        // Java sizes the unit's `Assets` map from the `_Styles` source's
+        // generated embed declarations (`EmbedUtil.java:119-127`,
+        // `StyleDef.vm:45-47`, `Assets.java:42`). The port's reference set
+        // is the dependency walk Java enqueues those declarations from
+        // (`CULinkable.java:42-47,124`, `DependencyWalker.java:232-243`);
+        // recorded embeds are the map's lower bound.
         let styles_embed_classes = units
             .iter()
             .filter(|unit| unit.name.contains("_Styles"))
-            .map(|unit| unit.embeds.len())
+            .map(|unit| unit.references.len().max(unit.embeds.len()))
             .max()
             .unwrap_or(0);
         let has_styles = units.iter().any(|unit| unit.name.contains("_Styles"));
