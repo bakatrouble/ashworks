@@ -58,6 +58,7 @@ pub mod xfl;
 pub use asc::{AscAdapter, seed_factory_stubs};
 pub use asc_lower::{lower_asc_program, lower_full, rewrite_program};
 pub use css::{CssAdapter, STANDARD_EXTERNS};
+pub use embed_source::top_level_swf_loader_source;
 pub use fxg::FxgAdapter;
 pub use i18n::{
     I18nAdapter, bundle_class_name, bundle_package, bundle_short_name, emit_bundle_source,

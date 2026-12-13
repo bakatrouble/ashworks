@@ -145,25 +145,44 @@ pub(super) fn special_embed_source(
     let has_symbol = asset.symbol.is_some() || asset.embed_map.iter().any(|(k, _)| k == "symbol");
     if is_flash && !has_symbol && !has_font {
         let bytes = std::fs::read(base.join(&asset.source)).ok()?;
-        let (width, height) = swf_stage_px(&bytes)?;
+        let (width, height) = swf_stage_twips(&bytes)?;
         let resolved = asset.source.replace('\\', "/");
-        return Some(format!(
-            "package {}\n{{\nimport mx.core.MovieClipLoaderAsset;\n\
-             import flash.utils.ByteArray;\n\n\
-             public class {} extends MovieClipLoaderAsset\n{{\n\
-             \tpublic function {}()\n\t{{\n\t\tsuper();\n\
-             \t\tinitialWidth={width};\n\t\tinitialHeight={height};\n\t}}\n\
-             \tprivate static var bytes:ByteArray = null;\n\n\
-             \toverride public function get movieClipData():ByteArray\n\t{{\n\
-             \t\tif (bytes == null)\n\t\t{{\n\
-             \t\t\tbytes = ByteArray( new dataClass() );\n\t\t}}\n\
-             \t\treturn bytes;\n\t}}\n\n\
-             \t[Embed(_resolvedSource='{resolved}', mimeType='application/octet-stream')]\n\
-             \tpublic var dataClass:Class;\n}}\n}}\n",
-            asset.package, short, short
+        return Some(top_level_swf_loader_source(
+            &asset.package,
+            short,
+            width,
+            height,
+            &resolved,
         ));
     }
     None
+}
+
+/// `MovieTranscoder.generateTopLevelLoaderSource` (MovieTranscoder.java:292-330).
+/// The raw stage rectangle width/height are twips; the `/20` division is
+/// emitted *in the generated ActionScript*, not precomputed in Rust.
+#[must_use]
+pub fn top_level_swf_loader_source(
+    package: &str,
+    class: &str,
+    width_twips: i32,
+    height_twips: i32,
+    resolved_source: &str,
+) -> String {
+    format!(
+        "package {package}\n{{\nimport mx.core.MovieClipLoaderAsset;\n\
+         import flash.utils.ByteArray;\n\n\
+         public class {class} extends MovieClipLoaderAsset\n{{\n\
+         \tpublic function {class}()\n\t{{\n\t\tsuper();\n\
+         \t\tinitialWidth={width_twips}/20;\n\t\tinitialHeight={height_twips}/20;\n\t}}\n\
+         \tprivate static var bytes:ByteArray = null;\n\n\
+         \toverride public function get movieClipData():ByteArray\n\t{{\n\
+         \t\tif (bytes == null)\n\t\t{{\n\
+         \t\t\tbytes = ByteArray( new dataClass() );\n\t\t}}\n\
+         \t\treturn bytes;\n\t}}\n\n\
+         \t[Embed(_resolvedSource='{resolved_source}', mimeType='application/octet-stream')]\n\
+         \tpublic var dataClass:Class;\n}}\n}}\n"
+    )
 }
 
 /// `family\tbold\titalic` records for the loader `fonts:` entry,
@@ -194,13 +213,15 @@ pub(super) fn loader_font_records(sheet: &flex_css::StyleSheet) -> Vec<String> {
         .collect()
 }
 
-/// Stage size in pixels (`MovieTranscoder.getSwfSize`: twips / 20).
-fn swf_stage_px(bytes: &[u8]) -> Option<(i32, i32)> {
+/// Raw stage rectangle width/height in twips (`Rect.getWidth()` /
+/// `Rect.getHeight()` in flash.swf.types.Rect), as used by
+/// `MovieTranscoder.generateTopLevelLoaderSource`.
+fn swf_stage_twips(bytes: &[u8]) -> Option<(i32, i32)> {
     let buf = swf::decompress_swf(bytes).ok()?;
     let movie = swf::parse_swf(&buf).ok()?;
     let size = movie.header.stage_size();
     Some((
-        (size.x_max.get() - size.x_min.get()) / 20,
-        (size.y_max.get() - size.y_min.get()) / 20,
+        size.x_max.get() - size.x_min.get(),
+        size.y_max.get() - size.y_min.get(),
     ))
 }

@@ -21,6 +21,7 @@ mod component_info;
 mod css_adapter;
 mod driver;
 mod driver_iface;
+mod embed_source_twips;
 mod flex_init_debug;
 mod fxg;
 mod gen_imports;

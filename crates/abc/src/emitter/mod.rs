@@ -10,8 +10,7 @@
 //! and Ruffle's `swf::avm2::read::Reader` (full decode incl. operands).
 //! ## Coverage
 //! Classes (incl. `extends`/`implements`, ctors, static/instance split,
-//! accessors, nested classes), interfaces (native methods, no bodies),
-//! functions (defaults, `...rest`, closures via `newfunction`), script-level
+//! accessors, nested classes), interfaces (native methods, no bodies), functions (defaults, `...rest`, closures via `newfunction`), script-level
 //! statements, all control flow (`if/while/do/for/for-in/for-each/switch/
 //! try-catch-finally/return/break/continue/throw/labels/with`), method traits
 //! (slot/const/method/getter/setter/class/function), constant pools
@@ -67,6 +66,7 @@ mod member_ns;
 mod metadata;
 mod namespaces;
 mod nested;
+mod new_ident;
 mod ns_calls;
 mod oneshot;
 mod operators;

@@ -309,44 +309,7 @@ impl super::Emitter<'_> {
     ) -> Result<()> {
         let n = args.len() as u32;
         match &callee.kind {
-            A::ExprKind::Ident(name) => {
-                // `new localClass()`: a local (register or activation
-                // slot) or slot holding a class value constructs off
-                // the loaded value, not a scope search (`new
-                // mainClass()` where `mainClass:Class`).
-                let is_value = fr.locals.contains_key(name)
-                    || fr.act_slot_map.contains_key(name)
-                    || self.own_member(name).is_some_and(|m| {
-                        m.kind != super::TRAIT_METHOD
-                            && m.kind != super::TRAIT_GETTER
-                            && m.kind != super::TRAIT_SETTER
-                    });
-                if is_value {
-                    self.gen_value(fr, callee)?;
-                    for a in args {
-                        self.gen_value(fr, a)?;
-                    }
-                    fr.op1(OP_CONSTRUCT, n, -(n as i32));
-                    return Ok(());
-                }
-                // `new C(...)`: the class resolves through imports and
-                // same-file classes to its qualified multiname (reference:
-                // `new Widget()` with `import com.rsl.Widget` emits
-                // `QName(com.rsl, Widget)` — verified byte-for-byte).
-                // Unresolvable names keep the public shape. Property
-                // lookup order (name first, like `FindProperty`).
-                let (ns_uri, short) = self.resolve_type_name(name);
-                let mn = if ns_uri.is_empty() {
-                    self.qname_public(&short)
-                } else {
-                    self.pool.qname_name_first(&ns_uri, &short)
-                };
-                fr.op1(OP_FINDPROPSTRICT, mn, 1);
-                for a in args {
-                    self.gen_value(fr, a)?;
-                }
-                fr.op2(OP_CONSTRUCTPROP, mn, n, -(n as i32));
-            }
+            A::ExprKind::Ident(name) => self.gen_new_ident(fr, callee, name, args, n)?,
             A::ExprKind::Member { base, selector } => {
                 // `new pkg.Class(…)`: a dotted class reference resolves
                 // like the identifier shape above.
