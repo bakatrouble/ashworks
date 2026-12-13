@@ -22,17 +22,17 @@ fn rounded(p: (f64, f64)) -> (i32, i32) {
     (twips(p.0), twips(p.1))
 }
 
-/// Flash straightens quads with control within 2.75 twips of
-/// the chord line (fitted on 70 paired quads; 2 residuals).
-fn straightened(from: (i32, i32), ctrl: (i32, i32), end: (i32, i32)) -> bool {
-    let vx = f64::from(end.0 - from.0);
-    let vy = f64::from(end.1 - from.1);
+/// Flash straightens quads with control within 3.66 twips of
+/// the chord line, unrounded (slice-K re-fit, 449 quads).
+fn straightened(from: (f64, f64), ctrl: (f64, f64), end: (f64, f64)) -> bool {
+    let vx = end.0 - from.0;
+    let vy = end.1 - from.1;
     let chord = (vx * vx + vy * vy).sqrt();
     if chord == 0.0 {
         return ctrl == from;
     }
-    let cross = (vx * f64::from(ctrl.1 - from.1) - vy * f64::from(ctrl.0 - from.0)).abs();
-    cross / chord <= 2.75
+    let cross = (vx * (ctrl.1 - from.1) - vy * (ctrl.0 - from.0)).abs();
+    cross / chord <= 3.66
 }
 
 pub(crate) fn parse_color(hex: &str) -> Option<(u8, u8, u8)> {
@@ -200,7 +200,7 @@ fn edge_bounds(
                     let control = transform.apply((cx, cy));
                     let end = transform.apply((x, y));
                     grow(&mut bounds, end.0, end.1);
-                    if !straightened(rounded(pen), rounded(control), rounded(end)) {
+                    if !straightened(pen, control, end) {
                         for axis in 0..2 {
                             if let Some((ex, ey)) = curve_extremum(pen, control, end, axis) {
                                 grow(&mut bounds, ex, ey);
@@ -286,7 +286,7 @@ fn emit_records(
                     let control = transform.apply((cx, cy));
                     let end = transform.apply((x, y));
                     let (from_r, ctrl_r, end_r) = (rounded(from), rounded(control), rounded(end));
-                    if straightened(from_r, ctrl_r, end_r) {
+                    if straightened(from, control, end) {
                         records.push(StraightEdge {
                             delta: rel(from_r, end_r),
                         });
