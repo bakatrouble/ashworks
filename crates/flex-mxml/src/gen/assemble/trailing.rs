@@ -4,6 +4,35 @@ use super::super::values::{StyleRule, escape_as3_string};
 use super::super::{Codegen, Emitter};
 
 impl Codegen<'_> {
+    /// `@font-face` embed carrier declarations beside `_StylesInit`:
+    /// full-params embeds use the reference's single-quoted params
+    /// and an instance var; legacy embeds keep the reduced form.
+    pub(super) fn emit_font_embeds(&self, e: &mut Emitter) {
+        for embed in &self.font_embeds {
+            let params = if embed.full_params {
+                embed
+                    .attrs
+                    .iter()
+                    .map(|(k, v)| format!("{k}='{v}'"))
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            } else {
+                embed
+                    .attrs
+                    .iter()
+                    .map(|(k, v)| format!("{k}=\"{v}\""))
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            };
+            e.push_line(&format!("    [Embed({params})]"));
+            if embed.full_params {
+                e.push_line(&format!("    private var {}:Class;", embed.prop));
+            } else {
+                e.push_line(&format!("    private static var {}:Class;", embed.prop));
+            }
+        }
+    }
+
     /// `_StylesInit` (`StyleDef.vm` shape): one `CSSSelector` +
     /// `CSSStyleDeclaration` + factory per type selector, then any
     /// `source=` style loads.
@@ -51,9 +80,9 @@ impl Codegen<'_> {
         e.push_line("        var selector:CSSSelector;");
         e.push_blank();
         super::super::scaffold::emit_style_rules(e, style_rules);
-        for embed in &self.font_embeds {
-            e.push_line(&format!("        Font.registerFont({});", embed.prop));
-        }
+        // No document-level `Font.registerFont`: the reference
+        // registers embedded fonts through the loader's
+        // `info()["fonts"]` + `EmbeddedFontRegistry`.
         for style in &self.styles {
             if let Some(source) = &style.source {
                 e.push_line(&format!(

@@ -66,6 +66,9 @@ pub(crate) struct StateSpecific {
 pub(crate) struct StyleBlock {
     pub(crate) source: Option<String>,
     pub(crate) text: String,
+    /// 1-based line of the `<fx:Style>` tag in the source document
+    /// (the block text starts on this line).
+    pub(crate) line: u32,
 }
 
 /// One supporting-function definition (`definitionIterator` entry):

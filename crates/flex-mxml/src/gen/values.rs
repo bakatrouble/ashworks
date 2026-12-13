@@ -165,79 +165,7 @@ pub(crate) struct StyleRule {
     pub(crate) declarations: Vec<(String, String)>,
 }
 
-/// One `@font-face` embed carrier (`StyleModule.addFontFaceRule`
-/// parity): the mangled var name plus ordered `[Embed]` attributes.
-pub(crate) struct FontEmbed {
-    pub(crate) prop: String,
-    pub(crate) attrs: Vec<(String, String)>,
-    /// `@font-face` family + weight/style descriptors (the loader
-    /// `info()` fonts entry groups by family).
-    pub(crate) family: String,
-    pub(crate) bold: bool,
-    pub(crate) italic: bool,
-}
-
-/// Parse one `@font-face { … }` block's descriptors into a
-/// [`FontEmbed`]. `src:` carries one source: `url(…)` → `source=`,
-/// `local(…)` → `systemFont=` (the reference stages both as embed
-/// classes and registers both in the loader `fonts:` entry).
-/// `None` without family or a recognized source.
-fn font_face_embed(decls: &str) -> Option<FontEmbed> {
-    let mut family: Option<String> = None;
-    let mut source: Option<(String, String)> = None;
-    let mut bold = false;
-    let mut italic = false;
-    let mut extras: Vec<(String, String)> = Vec::new();
-    for decl in decls.split(';') {
-        let decl = decl.trim();
-        let Some((k, v)) = decl.split_once(':') else {
-            continue;
-        };
-        let (k, v) = (k.trim(), v.trim());
-        match k {
-            "fontFamily" | "font-family" => {
-                family = Some(v.trim_matches('"').trim_matches('\'').to_string());
-            }
-            "src" => {
-                if let Some(rest) = v.strip_prefix("url(") {
-                    let url = rest.trim_end_matches(')').trim();
-                    source = Some((
-                        "source".to_string(),
-                        url.trim_matches('"').trim_matches('\'').to_string(),
-                    ));
-                } else if let Some(rest) = v.strip_prefix("local(") {
-                    let name = rest.trim_end_matches(')').trim();
-                    source = Some((
-                        "systemFont".to_string(),
-                        name.trim_matches('"').trim_matches('\'').to_string(),
-                    ));
-                }
-            }
-            "fontWeight" | "font-weight" => bold = v.eq_ignore_ascii_case("bold"),
-            "fontStyle" | "font-style" => italic = v.eq_ignore_ascii_case("italic"),
-            _ => extras.push((
-                super::style_values::dehyphenize(k),
-                v.trim_matches('"').trim_matches('\'').to_string(),
-            )),
-        }
-    }
-    let family = family?;
-    let source = source?;
-    let prop = format!(
-        "_embed__font_{family}_{}_{}",
-        if bold { "bold" } else { "medium" },
-        if italic { "italic" } else { "normal" }
-    );
-    let mut attrs = vec![("fontFamily".to_string(), family.clone()), source];
-    attrs.extend(extras);
-    Some(FontEmbed {
-        prop,
-        attrs,
-        family,
-        bold,
-        italic,
-    })
-}
+pub(crate) use super::font_embed::{FontEmbed, font_face_embed};
 
 /// Collect `@namespace PREFIX "uri";` declarations from a style block.
 /// These are authoritative for CSS prefix resolution and seed the map
@@ -269,7 +197,20 @@ pub(crate) fn style_namespaces(text: &str) -> Vec<(String, String)> {
 pub(crate) fn parse_style_rules(
     text: &str,
     prefix_ns: &[(String, String)],
+    first_line: u32,
+    embed_base: Option<&str>,
 ) -> Result<(Vec<StyleRule>, Vec<FontEmbed>), GenError> {
+    // Absolute line of each `@font-face` token in the original text
+    // (the `@namespace` stripping below shifts offsets, so lines are
+    // precomputed here in document order).
+    let font_lines: Vec<u32> = text
+        .match_indices("@font-face")
+        .map(|(pos, _)| {
+            let newlines = u32::try_from(text[..pos].matches('\n').count()).unwrap_or(u32::MAX);
+            first_line + newlines
+        })
+        .collect();
+    let mut font_line_idx = 0usize;
     // Strip `@namespace …;` statements first: they share chunks with
     // real rules (no `}` of their own) and must not swallow them.
     let mut bare = String::with_capacity(text.len());
@@ -302,7 +243,9 @@ pub(crate) fn parse_style_rules(
             }
         };
         if sel == "@font-face" {
-            if let Some(embed) = font_face_embed(decls)
+            let line = font_lines.get(font_line_idx).copied().unwrap_or(first_line);
+            font_line_idx += 1;
+            if let Some(embed) = font_face_embed(decls, line, embed_base)
                 && !font_embeds.iter().any(|e: &FontEmbed| e.prop == embed.prop)
             {
                 font_embeds.push(embed);
