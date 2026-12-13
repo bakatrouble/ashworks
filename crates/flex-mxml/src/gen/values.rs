@@ -80,6 +80,36 @@ pub(crate) fn prop_assignment(prop: &str, value: &str) -> (String, String) {
     (prop.to_string(), value_expr(value))
 }
 
+/// `@Resource(bundle='B', key='K')` → `(B, K)`. The reference lowers the
+/// annotation to a `ResourceManager.getInstance().getString` call and
+/// adds a `[ResourceBundle("B")]` metadata entry to the document class.
+pub(crate) fn resource_bundle_key(value: &str) -> Option<(String, String)> {
+    let inner = value.strip_prefix("@Resource(")?.strip_suffix(')')?;
+    let argument = |name: &str| {
+        let needle = format!("{name}=");
+        let at = inner.find(&needle)? + needle.len();
+        let rest = inner[at..].trim_start();
+        let quote = rest.chars().next()?;
+        if quote != '\'' && quote != '"' {
+            return None;
+        }
+        let end = rest[1..].find(quote)? + 1;
+        Some(rest[1..end].to_string())
+    };
+    Some((argument("bundle")?, argument("key")?))
+}
+
+/// Lower one `@Resource` property into its assignment line, import and
+/// document-level metadata entry (in that order).
+pub(crate) fn resource_assignment(prop: &str, value: &str) -> Option<(String, String, String)> {
+    let (bundle, key) = resource_bundle_key(value)?;
+    Some((
+        format!("temp.{prop} = ResourceManager.getInstance().getString(\"{bundle}\", \"{key}\");"),
+        "mx.resources.ResourceManager".to_string(),
+        format!("[ResourceBundle(\"{bundle}\")]"),
+    ))
+}
+
 /// Split an attribute value into its `{binding}` sources (usually one).
 /// Non-nested `{…}` spans only — the `flex-as3` step splitter handles
 /// the inside; spans are returned without braces, trimmed, non-empty,

@@ -39,7 +39,23 @@ pub(crate) fn emit_style_rules(e: &mut Emitter, style_rules: &[StyleRule]) {
 /// defers `_StylesInit` until a module factory is set. Root style
 /// initializers (like a root `backgroundColor`) ride in the
 /// `styleDeclaration` guard (`emitComponentStyleSettings`).
-pub(crate) fn emit_module_factory(e: &mut Emitter, class_name: &str, style_inits: &[String]) {
+/// Short call-site alias for the assembly pass (keeps its file under the
+/// line cap).
+pub(crate) fn emit_module(
+    e: &mut Emitter,
+    class_name: &str,
+    style_inits: &[String],
+    renderer: bool,
+) {
+    emit_module_factory(e, class_name, style_inits, renderer);
+}
+
+pub(crate) fn emit_module_factory(
+    e: &mut Emitter,
+    class_name: &str,
+    style_inits: &[String],
+    renderer: bool,
+) {
     e.push_blank();
     e.push_line("    /**");
     e.push_line("     * @private");
@@ -84,8 +100,10 @@ pub(crate) fn emit_module_factory(e: &mut Emitter, class_name: &str, style_inits
         e.push_blank();
         e.push_blank();
     }
-    e.push_line("        // ambient styles");
-    e.push_line(&format!("        mx_internal::_{class_name}_StylesInit();"));
+    if !renderer {
+        e.push_line("        // ambient styles");
+        e.push_line(&format!("        mx_internal::_{class_name}_StylesInit();"));
+    }
     e.push_blank();
     e.push_line("                         ");
     e.push_line("    }");

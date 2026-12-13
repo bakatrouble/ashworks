@@ -118,7 +118,6 @@ impl Codegen<'_> {
         }
         Ok(())
     }
-
     /// RPC service/operation default content (`operations` object
     /// on the service classes, `request`/`arguments` on operations).
     /// Returns whether the class was handled.
@@ -217,7 +216,6 @@ impl Codegen<'_> {
         }
         Ok(false)
     }
-
     /// One inline property value: literals inline, components via
     /// supporting-function calls, arrays as inline literals (consuming
     /// an `Array` number like the reference).
@@ -310,7 +308,6 @@ impl Codegen<'_> {
             }),
         }
     }
-
     /// Whether a binding source takes the 5-argument form (re-exported
     /// predicate over the source string).
     pub(crate) fn binding_is_simple(source: &str) -> bool {
@@ -331,5 +328,73 @@ impl Codegen<'_> {
             }
         }
         Ok(format!("[{}]", parts.join(", ")))
+    }
+}
+
+impl Codegen<'_> {
+    pub(crate) fn emit_named_into(
+        &mut self,
+        lines: &mut Vec<String>,
+        target: &str,
+        node: &Node,
+    ) -> Result<(), GenError> {
+        let Node::Component {
+            tag,
+            attributes,
+            children,
+        } = node
+        else {
+            return Ok(());
+        };
+        let _ = attributes;
+        if tag.local == "states" {
+            return Ok(());
+        }
+        if tag.local == "itemRenderer"
+            && super::super::renderers::inline_factory(self, target, children, lines)?
+        {
+            return Ok(());
+        }
+        let elements: Vec<&Node> = children
+            .iter()
+            .filter(|c| !matches!(c, Node::Text(_)))
+            .collect();
+        let text = children.iter().find_map(|c| match c {
+            Node::Text(t) if !t.trim().is_empty() => Some(t.trim().to_string()),
+            _ => None,
+        });
+        match elements.as_slice() {
+            [] => {
+                if let Some(t) = text {
+                    lines.push(format!(
+                        "{target}.{} = \"{}\";",
+                        tag.local,
+                        escape_as3_string(&t)
+                    ));
+                }
+            }
+            [single] => {
+                let expr = self.inline_value(single)?;
+                if super::super::names::is_array_prop(&tag.local) {
+                    // Array-typed properties wrap even one child (and the
+                    // materialized array consumes a number, like the
+                    // reference).
+                    let _ = self.next_num("Array");
+                    lines.push(format!("{target}.{} = [{expr}];", tag.local));
+                } else {
+                    lines.push(format!("{target}.{} = {expr};", tag.local));
+                }
+            }
+            many => {
+                // An implicit array of children consumes a number.
+                let _ = self.next_num("Array");
+                let mut parts = Vec::new();
+                for child in many {
+                    parts.push(self.inline_value(child)?);
+                }
+                lines.push(format!("{target}.{} = [{}];", tag.local, parts.join(", ")));
+            }
+        }
+        Ok(())
     }
 }
