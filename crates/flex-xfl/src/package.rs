@@ -213,39 +213,37 @@ impl XflPackage {
     }
 }
 
-/// Case-insensitive fallback descent for folder packages: per
-/// path component, exact entry wins, else the lexicographically
-/// smallest ASCII-folded-equal entry name at that level (equal
-/// to the smallest folded-equal full entry name — folded-equal
-/// paths share component boundaries). `None` on any miss.
+/// Case-insensitive fallback for folder packages: the same
+/// shared rule as the zip backend — the lexicographically
+/// smallest entry name (full relative path, `/`-joined) that is
+/// ASCII-folded-equal to the requested name. Searching the full
+/// inventory (rather than descending per component) is what
+/// makes the two backends choose identical winners when entries
+/// differ only by case at several components: a per-component
+/// exact step can descend into a different tree than the
+/// full-name smallest. `None` on any miss.
 fn read_folder_folded(root: &Path, rel: &Path) -> Option<Vec<u8>> {
-    let mut cur = root.to_path_buf();
+    let mut want = String::new();
     for component in rel.components() {
         match component {
             Component::Normal(part) => {
-                let exact = cur.join(part);
-                if exact.exists() {
-                    cur = exact;
-                    continue;
+                if !want.is_empty() {
+                    want.push('/');
                 }
-                let want = part.to_string_lossy();
-                let mut best: Option<(String, PathBuf)> = None;
-                for entry in std::fs::read_dir(&cur).ok()? {
-                    let Ok(entry) = entry else { continue };
-                    let name = entry.file_name().to_string_lossy().into_owned();
-                    if name.eq_ignore_ascii_case(&want)
-                        && best.as_ref().is_none_or(|(seen, _)| name < *seen)
-                    {
-                        best = Some((name, entry.path()));
-                    }
-                }
-                cur = best?.1;
+                want.push_str(&part.to_string_lossy());
             }
             Component::CurDir => {}
             Component::ParentDir | Component::RootDir | Component::Prefix(_) => return None,
         }
     }
-    std::fs::read(cur).ok()
+    let mut entries = Vec::new();
+    walk_folder(root, root, &mut entries).ok()?;
+    let candidate = entries
+        .iter()
+        .map(|e| e.name.as_str())
+        .filter(|name| name.eq_ignore_ascii_case(&want))
+        .min()?;
+    std::fs::read(root.join(candidate)).ok()
 }
 
 fn walk_folder(root: &Path, dir: &Path, out: &mut Vec<PackageEntry>) -> Result<(), XflError> {
