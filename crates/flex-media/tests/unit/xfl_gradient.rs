@@ -99,9 +99,8 @@ fn radial_alpha_stop_forces_version3() {
 
 #[test]
 fn focal_radial_emits_focal_fill() {
-    // lowerArm focal ratio -114/255: paired focal bytes are
-    // -112/256 and -113/256 (off by 1-2 from the ratio), so this
-    // pins the variant + standard Fixed8 conversion only.
+    // lowerArm focal ratio -114/255 -> paired byte -113/256
+    // (trunc(ratio*255) nudged away from zero; see xfl_gradient).
     let interior = plain_interior(FillKind::RadialGradient {
         spread_method: None,
         interpolation_method: None,
@@ -116,7 +115,7 @@ fn focal_radial_emits_focal_fill() {
     let swf::FillStyle::FocalGradient { focal_point, .. } = &shape.styles.fill_styles[0] else {
         panic!("expected focal gradient fill");
     };
-    assert_eq!(focal_point.to_f32(), -0.445_312_5);
+    assert_eq!(focal_point.to_f32(), -0.441_406_25);
 }
 
 #[test]
