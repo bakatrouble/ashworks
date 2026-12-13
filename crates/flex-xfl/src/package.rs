@@ -92,6 +92,41 @@ fn document_package_from_path(path: &Path) -> String {
     format!("{stem}_fla")
 }
 
+/// Per-entry and cumulative decompression caps for ZIP packages.
+/// Ingestion used to `read_to_end` every entry eagerly with no bound:
+/// a highly compressed entry could allocate gigabytes before any
+/// parsing. Corpus maxima (791 scanned zips) are 14.3 MB per entry
+/// and 44.6 MB total, so these caps leave ample headroom while
+/// rejecting ZIP bombs before the allocation.
+const MAX_ZIP_ENTRY_BYTES: u64 = 256 * 1024 * 1024;
+const MAX_ZIP_TOTAL_BYTES: u64 = 1024 * 1024 * 1024;
+
+/// Read one ZIP entry with declared- and actual-size bounds.
+fn read_zip_entry_bounded<R: std::io::Read + ?Sized>(
+    entry: &mut zip::read::ZipFile<'_, R>,
+    limit: u64,
+    name: &str,
+) -> Result<Vec<u8>, XflError> {
+    if entry.size() > limit {
+        return Err(XflError::Parse(format!(
+            "zip entry {name} declares {} bytes (limit {limit})",
+            entry.size()
+        )));
+    }
+    let mut bytes = Vec::with_capacity(usize::try_from(entry.size()).unwrap_or(0));
+    // `take(limit + 1)` also bounds a lying declared size: one extra
+    // byte is enough to detect overflow without retaining it.
+    (&mut *entry)
+        .take(limit.saturating_add(1))
+        .read_to_end(&mut bytes)?;
+    if bytes.len() as u64 > limit {
+        return Err(XflError::Parse(format!(
+            "zip entry {name} expands past {limit} bytes"
+        )));
+    }
+    Ok(bytes)
+}
+
 impl XflPackage {
     /// Open a package at `path`: a directory is a loose XFL folder,
     /// anything else is read as a zip archive (`.fla`/`.xfl`).
@@ -106,6 +141,7 @@ impl XflPackage {
         let file = std::fs::File::open(path)?;
         let mut archive = zip::ZipArchive::new(file)?;
         let mut files = BTreeMap::new();
+        let mut total = 0u64;
         for index in 0..archive.len() {
             let mut entry = archive.by_index(index)?;
             if entry.is_dir() {
@@ -118,8 +154,9 @@ impl XflPackage {
             // packages. On a name collision after normalization
             // the later entry wins.
             let name = normalize_zip_entry_name(&entry.name()?);
-            let mut bytes = Vec::new();
-            entry.read_to_end(&mut bytes)?;
+            let limit = MAX_ZIP_ENTRY_BYTES.min(MAX_ZIP_TOTAL_BYTES.saturating_sub(total));
+            let bytes = read_zip_entry_bounded(&mut entry, limit, &name)?;
+            total += bytes.len() as u64;
             files.insert(name, bytes);
         }
         Ok(Self {
