@@ -9,20 +9,29 @@ use crate::typed::{CallKind, CallSite, ClassCatalog, Lowering, VarType};
 use std::collections::HashSet;
 
 impl Resolver {
-    /// Member-call resolution for [`UseKind::MethodCall`]: true when the
-    /// call is safe (receiver type unknown, an ancestor may provide the
-    /// method, or the method is defined). False only when the receiver's
-    /// static type is known, the whole base chain is known (same-file
-    /// tables plus the shared cross-unit tables), and the method is absent
-    /// everywhere — the exact `kError_Strict_UndefinedMethod` condition.
-    /// An unknown link anywhere in the chain stays silent (conservative:
-    /// playerglobal bases and off-path types live outside this resolver).
+    /// Member resolution for [`UseKind::MethodCall`] and
+    /// [`UseKind::MemberAccess`]: true when the access is safe (receiver
+    /// type unknown, an ancestor may provide the member, or the member
+    /// is defined). False only when the receiver's static type is
+    /// known, the whole base chain is known (same-file tables plus the
+    /// shared cross-unit tables), and the member is absent everywhere —
+    /// the exact `kError_Strict_UndefinedMethod` /
+    /// undefined-property condition. An unknown link anywhere in the
+    /// chain stays silent (conservative: playerglobal bases and off-path
+    /// types live outside this resolver). `this` receivers inside
+    /// nested closures also stay silent: the reference resolves those
+    /// through the scope set, not the static type.
     pub(crate) fn method_resolves(&self, use_: &Use, classes: Option<&dyn ClassCatalog>) -> bool {
         let Some(receiver) = &use_.receiver else {
             return true;
         };
         match receiver {
             Receiver::This { scope, class_name } => {
+                if self.fn_depth(*scope) != 1 {
+                    // Nested closure (or script level): `this` resolves
+                    // through the scope set in the reference — silent.
+                    return true;
+                }
                 let pkg = self.scopes[scope.0].package.clone().unwrap_or_default();
                 let Some(info) = self
                     .packages
@@ -34,6 +43,11 @@ impl Resolver {
                     // multi-file corpus mash) or otherwise unknown: silent.
                     return true;
                 };
+                if info.is_dynamic {
+                    // `dynamic public class …`: the reference accepts
+                    // any member name silently.
+                    return true;
+                }
                 self.chain_has_or_unknown(
                     &use_.path,
                     Some(Self::link_of_item(info)),
@@ -375,22 +389,6 @@ impl Resolver {
                 _ => "Object".to_string(),
             },
             None => "Object".to_string(),
-        }
-    }
-
-    /// A scope binds `name` in any way (any [`BindingKind`]) — used to tell
-    /// "nothing is known, it may be an off-path type" (warning) from "the
-    /// name is bound to something that is definitely not a type" (error).
-    pub(crate) fn scope_has_binding(&self, scope: ScopeId, name: &str) -> bool {
-        let mut current = scope;
-        loop {
-            if self.scopes[current.0].names.contains_key(name) {
-                return true;
-            }
-            match self.scopes[current.0].parent {
-                Some(parent) => current = parent,
-                None => return false,
-            }
         }
     }
 }

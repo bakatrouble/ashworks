@@ -61,7 +61,7 @@ impl Resolver {
         let (methods, rest): (Vec<Use>, Vec<Use>) = uses.into_iter().partition(|u| {
             matches!(
                 u.kind,
-                UseKind::BareCall | UseKind::NewCall | UseKind::MethodCall
+                UseKind::BareCall | UseKind::NewCall | UseKind::MethodCall | UseKind::MemberAccess
             )
         });
         for use_ in &methods {
@@ -155,7 +155,7 @@ impl Resolver {
                 self.check_call_use(use_, catalog, classes);
                 return;
             }
-            UseKind::MethodCall => {
+            UseKind::MethodCall | UseKind::MemberAccess => {
                 if self.method_resolves(use_, classes) {
                     return;
                 }

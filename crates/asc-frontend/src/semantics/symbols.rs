@@ -120,6 +120,9 @@ pub struct ItemInfo {
     pub members: HashMap<String, Span>,
     /// `true` for namespace entries (value/config live on the side table).
     pub is_namespace: bool,
+    /// `true` for `dynamic public class …`: unknown members are silently
+    /// accepted by the reference, so strict this-member checks skip it.
+    pub is_dynamic: bool,
     pub span: Span,
 }
 

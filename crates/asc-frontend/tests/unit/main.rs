@@ -23,6 +23,7 @@ mod semantics_checks;
 mod semantics_deps;
 mod semantics_dup;
 mod semantics_resolve;
+mod semantics_this;
 mod semantics_undef;
 mod semantics_validate;
 mod type_lattice;

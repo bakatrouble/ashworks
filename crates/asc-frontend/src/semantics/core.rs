@@ -41,6 +41,15 @@ pub(crate) enum UseKind {
     /// id 1061). Receivers whose type is unknowable (dynamic values,
     /// inherited members, off-path types) stay silent.
     MethodCall,
+    /// Explicit-`this` member read/write (`this.x`, `this.x = 1`) at
+    /// direct-method depth. Mirrors
+    /// `kError_Strict_UndefinedProperty` phrasing ("Access of possibly
+    /// undefined property %s through a reference with static type %s."):
+    /// the strict member check the reference applies to typed receivers.
+    /// Nested closures and script level stay silent (the reference
+    /// resolves `this` through the scope set there), as do dynamic
+    /// classes — both guards live in `method_resolves` / collection.
+    MemberAccess,
     /// Bare-identifier call receiver (`Helper` in `Helper.run()`).
     /// Diagnostics match [`UseKind::Load`], but the reference records no
     /// dependency edge here: the receiver never triggers source discovery
@@ -109,8 +118,9 @@ pub(crate) struct Use {
     pub(crate) span: Span,
     pub(crate) scope: ScopeId,
     pub(crate) kind: UseKind,
-    /// Set for [`UseKind::MethodCall`]: the statically-known receiver.
-    /// `None` for bare calls and all other use kinds.
+    /// Set for [`UseKind::MethodCall`] and [`UseKind::MemberAccess`]:
+    /// the statically-known receiver. `None` for bare calls and all
+    /// other use kinds.
     pub(crate) receiver: Option<Receiver>,
     pub(crate) file: usize,
 }

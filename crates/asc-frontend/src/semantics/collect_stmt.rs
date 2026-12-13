@@ -161,6 +161,7 @@ impl Resolver {
                 .collect(),
             members: HashMap::new(),
             is_namespace: false,
+            is_dynamic: false,
             span: i.span,
         };
         for m in &i.members {
@@ -225,6 +226,7 @@ impl Resolver {
                     bases: Vec::new(),
                     members: HashMap::new(),
                     is_namespace: true,
+                    is_dynamic: false,
                     span: stmt_span(stmt),
                 },
             );

@@ -256,6 +256,7 @@ impl Resolver {
                         bases: Vec::new(),
                         members,
                         is_namespace: false,
+                        is_dynamic: c.attrs.iter().any(|a| a == "dynamic"),
                         span: c.span,
                     },
                 );
