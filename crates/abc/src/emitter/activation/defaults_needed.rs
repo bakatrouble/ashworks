@@ -285,6 +285,9 @@ pub(in super::super) fn act_defaults_needed(
     out.extend(super::super::act_defaults_scan::filter_default_names(
         body, declared,
     ));
+    out.extend(super::super::act_defaults_scan::flip_default_names(
+        body, declared,
+    ));
     // Function declarations get entry defaults only for value
     // references (`fn_val_refs` below): the hoisted assignment covers
     // callee loads before the decl and loads inside `try` bodies, so
