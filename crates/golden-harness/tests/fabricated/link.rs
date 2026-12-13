@@ -33,6 +33,13 @@ pub enum SizeMode {
 pub fn canon_link(text: &str, work: &str, flex: &str, ws: &str, mode: SizeMode) -> String {
     let mut out = mask_paths(&mask_gen_names(text), work, flex, ws);
     out = mask_locale_swc_owner(&out);
+    // No-mtime sentinel: the reference renders `mod="-1"` for virtual
+    // embed-font units with no backing file (probed: only the `local()`
+    // fontface embeds in css-media-cm-v-fontface-local{,-attrs}-00-ref;
+    // url-backed embeds carry real millis), while the port renders its
+    // no-file fallback `0`. Both are degenerate mtimes — `mod` is masked
+    // unconditionally elsewhere — so the sentinel masks like a stamp.
+    out = out.replace("mod=\"-1\"", "mod=\"<MOD>\"");
     out = mask_str(&out, "mod=\"", "mod=\"<MOD>\"");
     out = mask_paren_bytes(&out);
     match mode {

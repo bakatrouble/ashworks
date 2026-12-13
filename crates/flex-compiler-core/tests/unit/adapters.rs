@@ -133,8 +133,11 @@ fn mxml_adapter_generates_application_end_to_end() {
     assert_eq!(link.unit_count(), 1);
     let unit = &link.units[0];
     assert!(unit.definitions.contains(&"Main".to_string()));
+    // The unused script import hint is dropped by the generate
+    // refresh (nothing references it, so it never pulls a subtree).
     assert!(
-        unit.dependencies
+        !unit
+            .dependencies
             .contains(&"com.example.Helper".to_string())
     );
     let code = unit.generated_text.as_ref().expect("generated text");
@@ -307,8 +310,9 @@ public var trigger:MouseEvent;
     );
 }
 
-/// The MXML `generate` refresh keeps explicit script hints but adds
-/// exactly the referenced component QNames — no wildcard specs.
+/// The MXML `generate` refresh drops parse1 script-import hints
+/// nothing references (an unused import never pulls its subtree
+/// into the link) and adds exactly the referenced component QNames.
 #[test]
 fn mxml_adapter_generate_keeps_precise_component_deps() {
     let (asc, mxml, css, swc) = real_compilers();
@@ -325,10 +329,13 @@ fn mxml_adapter_generate_keeps_precise_component_deps() {
         .compile(roots, &mut symbols, &mut pre)
         .expect("compile");
     let deps = &link.units[0].dependencies;
-    // Explicit script hint retained; generated component ref added;
+    // Unreferenced import hint dropped; generated component ref added;
     // no wildcard spec survives (the fixture has none, and refresh
     // never introduces any).
-    assert!(deps.contains(&"com.example.Helper".to_string()), "{deps:?}");
+    assert!(
+        !deps.contains(&"com.example.Helper".to_string()),
+        "unused import hint dropped: {deps:?}"
+    );
     assert!(
         deps.contains(&"spark.components.Button".to_string()),
         "{deps:?}"

@@ -229,12 +229,12 @@ pub struct Emitter<'a> {
     metadata: Vec<MetaRec>,
     /// Dedup key (id + key/value text) → metadata index.
     metadata_map: HashMap<String, u32>,
-    /// Drop `Embed` entries at trait attach (mirrors Flex
-    /// `BytecodeEmitter.addMetadata` with `keepEmbedMetadata()` off —
-    /// the flex-compiler-core boundary turns this on; the pure-ASC
-    /// default keeps every annotation).
+    /// Drop `Embed` entries at trait attach (Flex `keepEmbedMetadata`
+    /// off; the pure-ASC default keeps every annotation).
     strip_embed: bool,
     bodies: Vec<Option<BodyRec>>,
+    /// Method indices in body-finish order (reference `FinishMethod` sequence).
+    body_order: Vec<u32>,
     classes: Vec<ClassRec>,
     scripts: Vec<ScriptRec>,
     /// Driver-supplied base-chain source (see [`ClassChainSource`]).

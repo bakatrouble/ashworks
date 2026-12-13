@@ -11,10 +11,10 @@ mod structured;
 use super::Result;
 use super::frame::Frame;
 use crate::op::{
-    OP_ASTYPE, OP_ASTYPELATE, OP_COERCE, OP_CONSTRUCT, OP_CONVERT_O, OP_FINDPROPSTRICT,
-    OP_GETGLOBALSCOPE, OP_GETPROPERTY, OP_GETSLOT, OP_HASNEXT, OP_INSTANCEOF, OP_ISTYPELATE,
-    OP_NEWARRAY, OP_NEWOBJECT, OP_POP, OP_PUSHFALSE, OP_PUSHNULL, OP_PUSHSTRING, OP_PUSHTRUE,
-    OP_PUSHUNDEFINED,
+    OP_ASTYPE, OP_ASTYPELATE, OP_COERCE, OP_CONSTRUCT, OP_CONVERT_O, OP_CONVERT_S,
+    OP_FINDPROPSTRICT, OP_GETGLOBALSCOPE, OP_GETPROPERTY, OP_GETSLOT, OP_HASNEXT, OP_INSTANCEOF,
+    OP_ISTYPELATE, OP_NEWARRAY, OP_NEWOBJECT, OP_POP, OP_PUSHFALSE, OP_PUSHNULL, OP_PUSHSTRING,
+    OP_PUSHTRUE, OP_PUSHUNDEFINED,
 };
 use asc_frontend::ast as A;
 
@@ -85,9 +85,24 @@ impl super::Emitter<'_> {
                 fr.op1(OP_NEWARRAY, n, 1 - n as i32);
             }
             A::ExprKind::Object(fields) => {
+                // Reference: string/numeric literal keys are converted
+                // (`convert.s`); identifier keys push bare.
                 for (k, v) in fields {
-                    let i = self.pool.string(k);
-                    fr.op1(OP_PUSHSTRING, i, 1);
+                    match k {
+                        A::ObjectKey::Ident(s) => {
+                            let i = self.pool.string(s);
+                            fr.op1(OP_PUSHSTRING, i, 1);
+                        }
+                        A::ObjectKey::Str(s) => {
+                            let i = self.pool.string(s);
+                            fr.op1(OP_PUSHSTRING, i, 1);
+                            fr.op0(OP_CONVERT_S, 0);
+                        }
+                        A::ObjectKey::Num(raw) => {
+                            self.gen_number(fr, raw)?;
+                            fr.op0(OP_CONVERT_S, 0);
+                        }
+                    }
                     self.gen_value(fr, v)?;
                 }
                 let n = fields.len() as u32;

@@ -152,5 +152,7 @@ pub fn emit_version_stamp_abc() -> Result<Vec<u8>, String> {
 mod candidates;
 
 pub mod chains;
+pub mod timeline;
 
 pub use chains::{PlayerglobalChains, playerglobal_ancestors, playerglobal_chains};
+pub use timeline::{FrameScript, emit_timeline_class};

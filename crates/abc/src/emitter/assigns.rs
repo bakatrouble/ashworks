@@ -177,15 +177,10 @@ impl super::Emitter<'_> {
         match &sel.kind {
             A::SelectorKind::Name(n) => {
                 // `this.x` stores use member multinames; other bases keep
-                // the public shape.
+                // the public shape. Inside a nested closure the reference
+                // types `this` untyped: stores take the scope-set form.
                 let mn = if matches!(base.kind, A::ExprKind::This) {
-                    match self.own_member(n) {
-                        Some(m) => self.own_mn(&m),
-                        None => match self.chain_member(n) {
-                            Some((dotted, m)) => self.inherited_mn(&dotted, &m),
-                            None => self.prop_mn(n, false),
-                        },
-                    }
+                    self.this_member_mn(n)
                 } else {
                     self.member_prop_mn(fr, base, n)
                 };

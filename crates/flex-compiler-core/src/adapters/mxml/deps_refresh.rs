@@ -1,0 +1,83 @@
+//! Per-use dependency refresh for MXML `generate`: the parse1
+//! script-import hints survive only when the generated AS3 actually
+//! references the name (the reference link never pulls an unused
+//! import's subtree); generate-added edges (resolved component
+//! classes, watcher util, styles/FlexInit frame edges) always stay.
+
+use crate::{CompilationUnit, SymbolTable};
+
+/// MXML `generate` entry: computes the generate-added keep edges
+/// (resolved component classes, watcher util, styles/FlexInit frame
+/// edges) from the generated code shape, then refreshes.
+#[allow(
+    clippy::too_many_arguments,
+    reason = "flat refresh inputs mirroring the generate call site"
+)]
+pub(super) fn refresh_mxml_dependencies(
+    unit: &mut CompilationUnit,
+    program: &asc_frontend::ast::Program,
+    source_name: &str,
+    symbols: &SymbolTable,
+    is_package_function: &dyn Fn(&str) -> bool,
+    resolved: &std::sync::Arc<std::sync::Mutex<Vec<String>>>,
+    generated_code: &str,
+    package: &str,
+    class: &str,
+    root_class: &str,
+) {
+    let mut keep_extra: Vec<String> = match resolved.lock() {
+        Ok(classes) => classes.clone(),
+        Err(_) => Vec::new(),
+    };
+    if generated_code.contains("WatcherSetupUtil") {
+        keep_extra.push(crate::generated::watcher_setup_class(package, class));
+    }
+    if generated_code.contains(&format!("[Frame(extraClass=\"_{root_class}_FlexInit\")]")) {
+        keep_extra.push(crate::generated::styles_class(root_class));
+        keep_extra.push(crate::generated::flex_init_class(root_class));
+    }
+    refresh_dependencies(
+        unit,
+        program,
+        source_name,
+        symbols,
+        &keep_extra,
+        is_package_function,
+    );
+}
+
+/// Refresh `unit` dependencies over the generated program:
+/// drops stale wildcard specs and unreferenced import hints, keeps
+/// `keep_extra` edges, adds exactly the referenced QNames.
+/// `is_package_function(qname)` mirrors the ASC analyze filter
+/// (expression-kind package functions are not link deps).
+pub(super) fn refresh_dependencies(
+    unit: &mut CompilationUnit,
+    program: &asc_frontend::ast::Program,
+    source_name: &str,
+    symbols: &SymbolTable,
+    keep_extra: &[String],
+    is_package_function: &dyn Fn(&str) -> bool,
+) {
+    let catalog = crate::resolve::SymbolCatalog::new(symbols);
+    let used_deps: Vec<_> =
+        super::super::asc_dependency_qnames(program, source_name, Some(&catalog))
+            .into_iter()
+            .filter(|dep| {
+                dep.kind != asc_frontend::semantics::DepKind::Expression
+                    || !is_package_function(&dep.qname)
+            })
+            .collect();
+    let mut keep: std::collections::HashSet<String> =
+        used_deps.iter().map(|dep| dep.qname.clone()).collect();
+    keep.extend(keep_extra.iter().cloned());
+    unit.retain_dependencies(|dep| {
+        !crate::resolve::is_wildcard_spec(dep)
+            && (keep.contains(dep)
+                || keep.contains(&dep.replace(':', "."))
+                || keep.contains(&dep.replace('.', ":")))
+    });
+    for dep in used_deps {
+        unit.add_dependency_kinded(dep.qname, dep.kind.code());
+    }
+}
