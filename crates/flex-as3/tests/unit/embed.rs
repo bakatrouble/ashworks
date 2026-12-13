@@ -47,6 +47,47 @@ fn fixture_embed_class_var_rewrite() {
 }
 
 #[test]
+fn parse1_collects_skin_class_dependency() {
+    // Java `EmbedSkinClassEvaluator`: every `[Embed(skinClass=...)]`
+    // metadata node contributes the skin class to the unit's inheritance
+    // deps, whether attached to a var or to the class itself.
+    use flex_as3::ast::{ClassDef, Member, Metadata, Program, VarDef, Visibility};
+    let skin_meta = || Metadata {
+        id: "Embed".into(),
+        args: vec![("skinClass".into(), "skins.PlainSkin".into())],
+        positional: vec![],
+    };
+    let mut program = Program {
+        classes: vec![ClassDef {
+            name: "Main".into(),
+            package: String::new(),
+            attrs: vec![],
+            super_class: None,
+            metadata: vec![skin_meta()],
+            interfaces: vec![],
+            imports: vec![],
+            members: vec![Member::Var(VarDef {
+                name: "S".into(),
+                ty: "Class".into(),
+                is_static: false,
+                vis: Visibility::Public,
+                is_const: false,
+                metadata: vec![skin_meta()],
+                initializer: None,
+                decl: String::new(),
+            })],
+            bindings: vec![],
+        }],
+    };
+    let types = types_of(&program);
+    let mut ext = EmbedExtension::new();
+    assert!(ext.parse1(&mut program, &types).is_empty());
+    // Both the var-level and class-level nodes contribute; dedup happens
+    // on `unit.add_dependency` (Java's `inheritance` is also a Set).
+    assert_eq!(ext.skin_classes, ["skins.PlainSkin", "skins.PlainSkin"]);
+}
+
+#[test]
 fn fixture_embed_string_symbol_and_bad_type() {
     use crate::fixtures::embed;
     // String-typed var with `#symbol` suffix.

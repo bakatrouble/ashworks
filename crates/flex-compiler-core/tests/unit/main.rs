@@ -38,6 +38,7 @@ mod recovery;
 mod resolve;
 mod resolve_pull;
 mod resolve_sibling;
+mod skin_embed;
 mod timeline;
 mod xfl_adapter;
 

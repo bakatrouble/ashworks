@@ -34,6 +34,7 @@ mod bindings;
 mod css;
 mod css_checks;
 mod embed;
+mod embed_skin;
 mod embed_source;
 mod external_chains;
 mod external_xml;

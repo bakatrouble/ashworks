@@ -168,6 +168,8 @@ pub(super) fn run_as3_extensions(
 /// asset class from the document), and the generated asset sources are
 /// kept for the prelink to compile.
 fn record_embeds(unit: &mut CompilationUnit, embed: &flex_as3::embed::EmbedExtension) {
+    // Sourceless skin embeds stage no asset, so record their link dep here.
+    super::embed_skin::record_skin_deps(unit, &embed.skin_classes);
     for asset in &embed.assets {
         // `systemFont` embeds stage only once the installed face
         // resolves to a file (see `embed_source::resolve_system_font`).

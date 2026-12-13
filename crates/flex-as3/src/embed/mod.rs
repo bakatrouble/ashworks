@@ -10,6 +10,7 @@ use crate::passes::{ClassInfo, Diag, Extension, Slot};
 use std::collections::HashMap;
 
 mod emit;
+mod skin;
 
 /// SWF tag family an embedded source maps to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -145,6 +146,8 @@ pub struct EmbedExtension {
     pub type_deps: Vec<String>,
     /// Class-level `[Embed]` refs (parse1).
     pub class_embeds: Vec<String>,
+    /// `[Embed(skinClass)]` inheritance deps (Java `EmbedSkinClassEvaluator`).
+    pub skin_classes: Vec<String>,
 }
 
 impl EmbedExtension {
@@ -155,6 +158,7 @@ impl EmbedExtension {
             generated: vec![],
             type_deps: vec![],
             class_embeds: vec![],
+            skin_classes: vec![],
         }
     }
 }
@@ -170,13 +174,8 @@ impl Extension for EmbedExtension {
         Slot::Embed
     }
     fn parse1(&mut self, program: &mut Program, _types: &HashMap<String, ClassInfo>) -> Vec<Diag> {
-        // `EmbedSkinClassEvaluator`: class-level `[Embed]` is transcoded
-        // in place (no var rewrite); just record it.
-        for class in &program.classes {
-            if class.metadata.iter().any(|m| m.id == "Embed") {
-                self.class_embeds.push(class.name.clone());
-            }
-        }
+        // Java `EmbedSkinClassEvaluator`: skinClass feeds inheritance deps.
+        skin::collect(program, &mut self.class_embeds, &mut self.skin_classes);
         vec![]
     }
     // Flat parse2 walk mirrors `EmbedExtension.parse2`: allow the
