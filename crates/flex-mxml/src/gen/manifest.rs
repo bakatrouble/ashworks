@@ -152,7 +152,7 @@ pub(crate) fn component_class(tag: &Tag) -> Option<String> {
                 return Some("mx.modules.Module".to_string());
             }
             if local == "HTTPService" {
-                return Some("mx.rpc.http.HTTPService".to_string());
+                return Some("mx.rpc.http.mxml.HTTPService".to_string());
             }
             if local == "RemoteObject" {
                 return Some("mx.rpc.remoting.mxml.RemoteObject".to_string());
