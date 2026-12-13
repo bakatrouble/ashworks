@@ -9,7 +9,9 @@
 #
 # Env overrides: FABRICATED_JOBS, FABRICATED_TIMEOUT_SECS, FABRICATED_STRICT,
 # FABRICATED_FILTER, FABRICATED_REPORT, MXMLC_CLI, FLEX_HOME.
-# Report: /tmp/opencode/fabricated-report.jsonl (JSON lines per case).
+# Report: /tmp/opencode/fabricated-report-<UTC stamp>-<pid>.jsonl by default
+# (a new file per run, never overwritten); --report or FABRICATED_REPORT
+# overrides it.
 set -u
 cd "$(dirname "$0")/../.."
 
@@ -17,7 +19,7 @@ JOBS="$(nproc 2>/dev/null || echo 8)"
 TIMEOUT="120"
 STRICT=""
 FILTER=""
-REPORT="/tmp/opencode/fabricated-report.jsonl"
+REPORT="/tmp/opencode/fabricated-report-$(date -u +%Y%m%dT%H%M%SZ)-$$.jsonl"
 
 while [ $# -gt 0 ]; do
   case "$1" in

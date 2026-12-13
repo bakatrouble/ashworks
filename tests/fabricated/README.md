@@ -82,7 +82,7 @@ link-report divergences and records the first differing canonical line
 in the report's `link_divergence` field (verdicts unchanged):
 
 ```sh
-jq -r 'select(.kind=="link-report" and .link_divergence!="") | "\(.id)\t\(.link_divergence)"' /tmp/opencode/fabricated-report.jsonl
+jq -r 'select(.kind=="link-report" and .link_divergence!="") | "\(.id)\t\(.link_divergence)"' /tmp/opencode/fabricated-report-<stamp>-<pid>.jsonl   # path printed by run.sh's report line; pass --report to choose it
 ```
 
 One report per multi-slice lane chunk carries: base and final commits,
