@@ -63,7 +63,11 @@ impl XflPackage {
             if entry.is_dir() {
                 continue;
             }
-            let name = entry.name()?.into_owned();
+            // Windows-created zips may use `\` separators; normalize
+            // to `/` so forward-slash reads (parse paths, hrefs)
+            // resolve identically to folder packages. On a name
+            // collision after normalization the later entry wins.
+            let name = entry.name()?.replace('\\', "/");
             let mut bytes = Vec::new();
             entry.read_to_end(&mut bytes)?;
             files.insert(name, bytes);
@@ -116,12 +120,29 @@ impl XflPackage {
 
     /// Read one entry's bytes (`DOMDocument.xml`, `LIBRARY/<path>.xml`, …).
     ///
+    /// Lookup is exact-case first; on a miss it falls back to a
+    /// case-insensitive (ASCII-folded) match over entry names,
+    /// identically for folder and zip backends — authored XFL
+    /// hrefs are case-exact, but rezipped/extracted packages may
+    /// differ in case (e.g. `library/` vs `LIBRARY/`). When
+    /// several entries fold-equal the requested name, the
+    /// lexicographically smallest entry name wins (exact case, when
+    /// present, always wins by the first lookup). The 53-package
+    /// corpus contains no case-fold collisions, so valid-input
+    /// behavior is unchanged.
+    ///
     /// # Errors
     /// [`XflError::MissingEntry`] when absent, I/O error otherwise.
     pub fn read(&self, name: &str) -> Result<Vec<u8>, XflError> {
         match &self.backend {
             Backend::Zip(files) => files
                 .get(name)
+                .or_else(|| {
+                    files
+                        .keys()
+                        .find(|k| k.eq_ignore_ascii_case(name))
+                        .and_then(|k| files.get(k))
+                })
                 .cloned()
                 .ok_or_else(|| XflError::MissingEntry(name.to_string())),
             Backend::Folder(root) => {
@@ -134,7 +155,11 @@ impl XflPackage {
                 }) {
                     return Err(XflError::MissingEntry(name.to_string()));
                 }
-                std::fs::read(root.join(rel)).map_err(|_| XflError::MissingEntry(name.to_string()))
+                match std::fs::read(root.join(rel)) {
+                    Ok(bytes) => Ok(bytes),
+                    Err(_) => read_folder_folded(root, rel)
+                        .ok_or_else(|| XflError::MissingEntry(name.to_string())),
+                }
             }
         }
     }
@@ -186,6 +211,39 @@ impl XflPackage {
             })
             .collect()
     }
+}
+
+/// Case-insensitive fallback for folder packages: the same
+/// shared rule as the zip backend — the lexicographically
+/// smallest entry name (full relative path, `/`-joined) that is
+/// ASCII-folded-equal to the requested name. Searching the full
+/// inventory (rather than descending per component) is what
+/// makes the two backends choose identical winners when entries
+/// differ only by case at several components: a per-component
+/// exact step can descend into a different tree than the
+/// full-name smallest. `None` on any miss.
+fn read_folder_folded(root: &Path, rel: &Path) -> Option<Vec<u8>> {
+    let mut want = String::new();
+    for component in rel.components() {
+        match component {
+            Component::Normal(part) => {
+                if !want.is_empty() {
+                    want.push('/');
+                }
+                want.push_str(&part.to_string_lossy());
+            }
+            Component::CurDir => {}
+            Component::ParentDir | Component::RootDir | Component::Prefix(_) => return None,
+        }
+    }
+    let mut entries = Vec::new();
+    walk_folder(root, root, &mut entries).ok()?;
+    let candidate = entries
+        .iter()
+        .map(|e| e.name.as_str())
+        .filter(|name| name.eq_ignore_ascii_case(&want))
+        .min()?;
+    std::fs::read(root.join(candidate)).ok()
 }
 
 fn walk_folder(root: &Path, dir: &Path, out: &mut Vec<PackageEntry>) -> Result<(), XflError> {

@@ -81,15 +81,25 @@ pub enum TimelineIdentity<'a> {
 /// `emit_timeline_class(class_name, frames, opts) -> Result<Vec<u8>, String>`
 /// input shape (simple-name derivation and `EmitOptions` live in
 /// the injected adapter, which owns the compiler-core edge).
+/// One stage instance slot of a document timeline: instance
+/// name + derived type qname (dotted, e.g.
+/// `flash.display.MovieClip`), empty when no type is derivable
+/// (see `Lowerer::document_instance_slots` for the rules).
+/// Mirrors the payload document variant's `InstanceSlot`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TimelineSlot {
+    pub name: String,
+    pub type_qname: String,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct TimelineRequest<'a> {
     pub identity: TimelineIdentity<'a>,
     pub frames: &'a [FrameScript],
-    /// Stage instance-slot NAMES for document timelines, in
-    /// document order (deduped, first wins); empty for symbol
-    /// timelines. Names only — slot typing/mapping to traits is
-    /// the generator's (payload variant) side.
-    pub instance_slots: &'a [String],
+    /// Stage instance slots for document timelines, in document
+    /// order (deduped by name, first wins); empty for symbol
+    /// timelines.
+    pub instance_slots: &'a [TimelineSlot],
 }
 
 /// Boxed timeline-class generator: request → ABC bytes.
@@ -134,6 +144,20 @@ pub(crate) enum TimelinePrep {
 }
 
 impl<'a> crate::xfl_sprite::Lowerer<'a> {
+    /// Frame scripts of a symbol's timeline, in frame order
+    /// (stable across layers sharing an index). Pure read of the
+    /// parsed timeline: no lowering, no gating change — scripted
+    /// symbols gate in `symbol_sprite` unless a timeline
+    /// generator is injected (see the seam above); the tween
+    /// wall is separately addressed.
+    #[must_use]
+    pub fn symbol_frame_scripts(&self, symbol: &SymbolItem) -> Vec<FrameScript> {
+        symbol
+            .timeline
+            .as_ref()
+            .map_or_else(Vec::new, |timeline| collect_frame_scripts(&timeline.layers))
+    }
+
     /// Lowerer with a timeline-class generator (see
     /// [`TimelineGenerator`]); `None` gates scripted symbols
     /// exactly as `new` does.
@@ -209,7 +233,7 @@ impl<'a> crate::xfl_sprite::Lowerer<'a> {
         &self,
         document_package: &str,
         frames: &[FrameScript],
-        instance_slots: &[String],
+        instance_slots: &[TimelineSlot],
     ) -> Option<Vec<u8>> {
         let generator = self.timeline_generator.as_ref()?;
         let request = TimelineRequest {
@@ -263,52 +287,12 @@ impl<'a> crate::xfl_sprite::Lowerer<'a> {
         let Some(document_package) = self.document_package.as_deref() else {
             return TimelinePrep::Gated;
         };
-        let slots = document_instance_slot_names(main);
+        let slots = self.document_instance_slots(main);
         match self.generate_document_class(document_package, &scripts, &slots) {
             Some(abc) => TimelinePrep::Ready(format!("{document_package}.MainTimeline"), abc),
             None => TimelinePrep::Gated,
         }
     }
-}
-
-/// Stage instance-slot names of a timeline, in document order
-/// (layers depth-first incl. folder children, frames in order,
-/// elements depth-first through group members), deduped with
-/// first occurrence winning. Names only — typing is the
-/// generator's side. Folder nesting beyond the cap truncates.
-fn document_instance_slot_names(timeline: &Timeline) -> Vec<String> {
-    fn walk_layer(layer: &Layer, out: &mut Vec<String>, nesting: usize) {
-        if nesting > MAX_NESTING_DEPTH {
-            return;
-        }
-        for frame in &layer.frames {
-            for element in &frame.elements {
-                walk_element(element, out, 0);
-            }
-        }
-        for child in &layer.children {
-            walk_layer(child, out, nesting + 1);
-        }
-    }
-    fn walk_element(element: &flex_xfl::TimelineElement, out: &mut Vec<String>, nesting: usize) {
-        if nesting > MAX_NESTING_DEPTH {
-            return;
-        }
-        if let Some(name) = element.name.as_deref()
-            && !name.is_empty()
-            && !out.iter().any(|seen| seen == name)
-        {
-            out.push(name.to_string());
-        }
-        for member in &element.members {
-            walk_element(member, out, nesting + 1);
-        }
-    }
-    let mut out = Vec::new();
-    for layer in &timeline.layers {
-        walk_layer(layer, &mut out, 0);
-    }
-    out
 }
 
 /// Frame scripts of a document's main timeline (the first

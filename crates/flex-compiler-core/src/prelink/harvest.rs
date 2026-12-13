@@ -2,6 +2,7 @@
 //! resource-bundle names, and `[AccessibilityClass]` /
 //! `[ResourceBundle]` metadata over the reachable closure.
 
+use super::rsl_harvest::loader_rsl_groups;
 use crate::CompilationUnit;
 use crate::generated::{self, LoaderData, LoaderKind, PreLinkConfig, StylesData, WatcherData};
 use std::collections::HashMap;
@@ -191,31 +192,6 @@ pub(super) fn parse_watcher_chains(text: &str) -> Option<Vec<(usize, Vec<String>
     Some(out)
 }
 
-/// `@font-face` declarations scraped from unit contexts
-/// (`mxml.fonts`: `family\\tbold\\titalic` records joined by `;`).
-pub(super) fn collected_fonts(units: &[CompilationUnit]) -> Vec<flex_mxml::r#gen::FontFaceInfo> {
-    let mut out = Vec::new();
-    for unit in units {
-        let Some(text) = unit.context.get("mxml.fonts") else {
-            continue;
-        };
-        for part in text.split(';') {
-            let mut fields = part.split('\t');
-            let (Some(family), Some(bold), Some(italic)) =
-                (fields.next(), fields.next(), fields.next())
-            else {
-                continue;
-            };
-            out.push(flex_mxml::r#gen::FontFaceInfo {
-                family: family.to_string(),
-                bold: bold == "true",
-                italic: italic == "true",
-            });
-        }
-    }
-    out
-}
-
 pub(super) fn split_dotted(dotted: &str) -> (String, String) {
     match dotted.rsplit_once('.') {
         Some((package, class)) => (package.to_string(), class.to_string()),
@@ -321,6 +297,9 @@ pub(super) fn as_factory(
             preloader: None,
             preloader_import: Some("mx.preloaders.SparkDownloadProgressBar".to_string()),
             compatibility_version: config.compatibility_version.clone(),
+            cd_rsls: loader_rsl_groups(config).0,
+            placeholder_rsls: loader_rsl_groups(config).1,
+            rsls: config.runtime_urls.clone(),
         }),
         true,
     ));
@@ -352,6 +331,9 @@ pub(super) fn css_batch(
                 preloader: None,
                 preloader_import: Some("mx.preloaders.SparkDownloadProgressBar".to_string()),
                 compatibility_version: config.compatibility_version.clone(),
+                cd_rsls: loader_rsl_groups(config).0,
+                placeholder_rsls: loader_rsl_groups(config).1,
+                rsls: config.runtime_urls.clone(),
             }),
             true,
         ));

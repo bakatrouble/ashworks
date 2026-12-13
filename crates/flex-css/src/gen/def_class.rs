@@ -6,7 +6,20 @@ use super::CodegenOptions;
 use super::defs::build_style_defs;
 use super::embeds::{collect_embeds, collect_embeds_from_sheet, collect_imports, font_face_embeds};
 use super::emit::{EmitOutput, Emitter, emit_at_embeds, emit_selector_ancestor};
-use super::ir::{AdvancedDeclIr, StyleDefIr};
+use super::ir::{AdvancedDeclIr, EmbedIr, StyleDefIr};
+
+/// Reorder collected embeds into Java `HashMap` bucket iteration order
+/// over prop names (insertion = first-seen order), mirroring
+/// `collect_imports`; the reference `_Styles` trait order is exactly
+/// this order (v16/v21 slot-order probes, incl. the resize case).
+/// Font-face embeds are appended afterwards in first-seen order (their
+/// collection order is not yet probed).
+fn bucket_order_embeds(embeds: &mut Vec<EmbedIr>) {
+    let keys: Vec<String> = embeds.iter().map(|embed| embed.prop_name.clone()).collect();
+    let order = crate::java_hash::hashmap_iteration_order(&keys);
+    let old = std::mem::take(embeds);
+    *embeds = order.into_iter().map(|index| old[index].clone()).collect();
+}
 
 /// Port of `StyleDef.vm`: `public class {class_name}` with
 /// `init(fbs:IFlexModuleFactory)`. Flex 4 (`advanced`) emits one
@@ -28,6 +41,7 @@ pub fn emit_style_def_class(
     if embeds.is_empty() {
         embeds = collect_embeds(&defs, None);
     }
+    bucket_order_embeds(&mut embeds);
     embeds.extend(font_face_embeds(sheet));
 
     let mut em = Emitter::new();

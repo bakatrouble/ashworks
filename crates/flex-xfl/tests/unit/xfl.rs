@@ -78,7 +78,7 @@ fn static_shape_scene_zip() {
     assert_eq!(frame.elements[1].raw_attrs.get("foo").unwrap(), "bar");
 }
 
-const SYMBOL_DOC: &str = r#"<?xml version="1.0" encoding="utf-8"?>
+pub(super) const SYMBOL_DOC: &str = r#"<?xml version="1.0" encoding="utf-8"?>
 <DOMDocument xmlns="http://ns.adobe.com/xfl/2008/2008" width="550" height="400">
  <symbols><Include href="LIBRARY/Star.xml"/></symbols>
  <timelines><DOMTimeline name="Main Timeline"><layers>
@@ -90,7 +90,7 @@ const SYMBOL_DOC: &str = r#"<?xml version="1.0" encoding="utf-8"?>
  </layers></DOMTimeline></timelines>
 </DOMDocument>"#;
 
-const STAR_XML: &str = r#"<?xml version="1.0" encoding="utf-8"?>
+pub(super) const STAR_XML: &str = r#"<?xml version="1.0" encoding="utf-8"?>
 <DOMSymbolItem xmlns="http://ns.adobe.com/xfl/2008/2008" name="Star" symbolType="graphic" linkageClassName="StarAsset" linkageExportForAS="true" scaleGrid="10 10 90 90">
  <timeline><DOMTimeline name="Star"><layers><DOMLayer name="s"><frames><DOMFrame index="0"><elements><DOMShape/></elements></DOMFrame></frames></DOMLayer></layers></DOMTimeline></timeline>
 </DOMSymbolItem>"#;

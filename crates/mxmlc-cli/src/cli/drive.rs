@@ -6,7 +6,7 @@ use std::process::ExitCode;
 
 use flex_compiler_core::{
     CompileConfig, CompileError, DependencyPreLink, Driver, LinkInput, NullBenchmark,
-    PreLinkConfig, SubCompiler, SwcAdapter, SymbolTable,
+    PreLinkConfig, Source, SubCompiler, SwcAdapter, SymbolTable,
 };
 
 use super::diagnostics;
@@ -73,7 +73,13 @@ pub(crate) fn run_driver(
 
     pre_driver_checks(target, text, &symbols, stderr)?;
 
-    let keep_config = keep_config_for(request, keep_generated, generated_dir.clone());
+    let keep_config = keep_config_for(
+        request,
+        keep_generated,
+        generated_dir.clone(),
+        &rsl_links,
+        &runtime_urls,
+    );
     let (asc, mxml, css, fxg, i18n) = super::adapters::configured_adapters(
         request,
         strict,
@@ -92,12 +98,7 @@ pub(crate) fn run_driver(
         None => DependencyPreLink::new(source_path),
     }
     .with_config(keep_config);
-    let root_count = roots
-        .iter()
-        .filter(|r| {
-            r.mime == flex_compiler_core::mime::AS || r.mime == flex_compiler_core::mime::MXML
-        })
-        .count();
+    let root_count = count_roots(&roots);
 
     let driver_config = CompileConfig {
         conservative: false,
@@ -148,6 +149,16 @@ pub(crate) fn run_driver(
         projector_exe,
         root_count,
     })
+}
+
+/// AS/MXML roots among the staged sources (benchmark `Files:` count).
+fn count_roots(roots: &[Source]) -> usize {
+    roots
+        .iter()
+        .filter(|r| {
+            r.mime == flex_compiler_core::mime::AS || r.mime == flex_compiler_core::mime::MXML
+        })
+        .count()
 }
 
 /// Map a driver failure to reference-shaped stderr (component-type split,
@@ -354,12 +365,29 @@ fn keep_config_for(
     request: &super::compile::CompileRequest<'_>,
     keep_generated: bool,
     generated_dir: std::path::PathBuf,
+    rsl_links: &[flex_linker::RslLink],
+    runtime_urls: &[String],
 ) -> PreLinkConfig {
     PreLinkConfig {
         keep_generated,
         generated_dir: Some(generated_dir),
         include_classes: super::swc_flags::include_class_list(&request.args.swc.includes),
         services: super::swc_flags::services_config(&request.args.swc.compiler_services),
+        // Loader `cdRsls`/`placeholderRsls` rows (required flags are
+        // marked at harvest time from unit contributions).
+        rsls: rsl_links
+            .iter()
+            .map(|link| flex_compiler_core::generated::PreLinkRsl {
+                swc: link.swc.clone(),
+                url: link.rsl_url.clone(),
+                policy_file_url: link.policy_file_url.clone(),
+                digest: link.digest.clone(),
+                signed: link.signed,
+                required: false,
+            })
+            .collect(),
+        // Bare `-runtime-shared-libraries` URLs (loader `rsls` entry).
+        runtime_urls: runtime_urls.to_vec(),
         ..PreLinkConfig::default()
     }
 }
