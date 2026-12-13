@@ -142,7 +142,11 @@ pub(crate) fn collect_slot_keys(
     slot: &str,
     out: &mut Vec<String>,
 ) {
-    out.push(slot.to_string());
+    // Groups consume no depth (measured: VigourCounter stats
+    // text places at depth 1 inside its group).
+    if element.kind != flex_xfl::ElementKind::Group {
+        out.push(slot.to_string());
+    }
     for (i, member) in element.members.iter().enumerate() {
         collect_slot_keys(member, &format!("{slot}/{i}"), out);
     }
