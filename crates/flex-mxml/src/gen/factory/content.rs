@@ -127,15 +127,10 @@ impl Codegen<'_> {
         class: &str,
         defaults: &[&Node],
     ) -> Result<bool, GenError> {
-        if class == "mx.rpc.remoting.mxml.RemoteObject" || class == "mx.rpc.soap.mxml.WebService" {
+        if let Some(op_class) = super::super::manifest::rpc_operation_class(class) {
             // `operations = {name: _Class_OperationN_c(), …}` (every
             // `<mx:method>`/`<mx:operation>` child becomes a creator,
             // numbered in build order like the reference).
-            let op_class = if class == "mx.rpc.soap.mxml.WebService" {
-                "mx.rpc.soap.mxml.Operation"
-            } else {
-                "mx.rpc.remoting.mxml.Operation"
-            };
             let mut entries = Vec::new();
             for child in defaults.iter().copied() {
                 let (Node::Operation {

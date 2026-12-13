@@ -204,15 +204,43 @@ pub(crate) fn component_class(tag: &Tag) -> Option<String> {
     }
 }
 
-/// Class of a child component tag: the framework table, else a package-form
-/// namespace (`<f:x0/>` under `fxg.views.*` → `fxg.views.x0`). Root and
-/// base-class positions stay framework-only: a single-document gen cannot
-/// prove a package-form base exists, so those keep the reference's
+/// Tag reconstructed for RPC service nodes (`Node::HttpService`,
+/// `Node::RemoteObject`, `Node::WebService`), which carry attributes but
+/// no `Tag`. The generator's `service_decl` and the driver's component
+/// model collector use the same shape, so both resolve through this
+/// manifest's `mx:` mapping.
+#[must_use]
+pub fn service_tag(local: &str, line: u32) -> Tag {
+    Tag {
+        prefix: "mx".to_string(),
+        local: local.to_string(),
+        namespace: MX.to_string(),
+        line,
+        col: 0,
+    }
+}
+
+/// Operation class of an RPC service, from the SDK's `mx-manifest.xml`
+/// (`RemoteObjectOperation`, `WebServiceOperation` lookup entries).
+/// Shared by the factory emitter and the model collector.
+#[must_use]
+pub fn rpc_operation_class(service: &str) -> Option<&'static str> {
+    match service {
+        "mx.rpc.soap.mxml.WebService" => Some("mx.rpc.soap.mxml.Operation"),
+        "mx.rpc.remoting.mxml.RemoteObject" => Some("mx.rpc.remoting.mxml.Operation"),
+        _ => None,
+    }
+}
+
 /// Resolve one component tag to its class, mirroring the generator's
 /// own lookup (object literal and `Array` fallbacks first, then the
 /// manifest plus package-form check). Shared with the driver side so
 /// table keys match the classes the generator emits.
 #[must_use]
+/// Class of a child component tag: the framework table, else a package-form
+/// namespace (`<f:x0/>` under `fxg.views.*` → `fxg.views.x0`). Root and
+/// base-class positions stay framework-only: a single-document gen cannot
+/// prove a package-form base exists, so those keep the reference's
 pub fn resolve_tag_class(tag: &Tag, check: Option<&PackageClassCheck>) -> Option<String> {
     if is_object_literal(tag) {
         return Some("Object".to_string());

@@ -76,7 +76,11 @@ impl<'a> ElementValidator<'a> {
         // phase. Duplicates track the full name (a state override is a
         // separate initializer, never a duplicate).
         let base = attr.name.split('.').next().unwrap_or(&attr.name);
-        if EVENT_ATTRS.contains(&base) {
+        // `DeclarationHandler.invoke` resolves an attribute against
+        // `type.getEvent(localPart)` before property/effect/style
+        // (`DeclarationHandler.java:81-89`): consult the harvested
+        // `[Event]` names alongside the built-in event table.
+        if EVENT_ATTRS.contains(&base) || self.info.events.contains(base) {
             return;
         }
         if let Some(prop) = self.info.properties.get(base).cloned() {

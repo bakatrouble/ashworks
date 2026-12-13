@@ -15,6 +15,7 @@ use flex_mxml::dom::Node;
 use flex_mxml::r#gen::{ComponentInfo, ComponentModel, resolve_tag_class};
 
 pub use super::mxml_class::{derive_mxml_class, derive_mxml_class_in};
+use super::mxml_service_meta::collect_views;
 use crate::resolve::{AbcCache, AbcMemberTables, component_info};
 use crate::{Source, SourcePath, SymbolTable};
 
@@ -59,6 +60,10 @@ impl ComponentModel for UnitModel {
 /// Returns positioned `Could not resolve … to a component implementation.`
 /// errors for unresolvable non-root components (the root keeps the
 /// base-class rejection). Empty means every component resolved.
+#[allow(
+    clippy::too_many_lines,
+    reason = "tags, RPC services, checks and warnings"
+)]
 pub fn collect_component_model(
     unit: &mut crate::CompilationUnit,
     source: &Source,
@@ -158,6 +163,8 @@ pub fn collect_component_model(
             });
         }
     }
+    // RPC service/operation nodes are dedicated DOM variants (`ValueInitializer.java:602-607`).
+    collect_views(doc, &tables, &cache, &mut views);
     unresolved.extend(super::mxml_halo::halo_primitive_errors(
         doc,
         &tables,
