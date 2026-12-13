@@ -73,15 +73,7 @@ pub(crate) fn run_driver(
 
     pre_driver_checks(target, text, &symbols, stderr)?;
 
-    // `-keep-generated-actionscript` (resolved config + output-relative
-    // generated dir): one config shared by the PreLink batch and the
-    // per-adapter kept-write sites.
-    let keep_config = PreLinkConfig {
-        keep_generated,
-        generated_dir: Some(generated_dir.clone()),
-        include_classes: super::swc_flags::include_class_list(&request.args.swc.includes),
-        ..PreLinkConfig::default()
-    };
+    let keep_config = keep_config_for(request, keep_generated, generated_dir.clone());
     let (asc, mxml, css, fxg, i18n) = configured_adapters(
         request,
         strict,
@@ -204,9 +196,8 @@ fn map_driver_error(
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
 ) -> ExitCode {
-    // Pre-rendered reference-shaped diagnostics (CSS / `[Embed]` / ASC
-    // syntax): the body is already exact, so it prints verbatim with the
-    // reference exit rule (exit == `Error:` count mod 256).
+    // Pre-rendered diagnostics (CSS / `[Embed]` / ASC syntax) print
+    // verbatim with the reference exit rule (`Error:` count mod 256).
     if let CompileError::ReportedDiagnostics { body, errors, .. } = error {
         // `CompilerAPI.tooManyErrors` (errorCount > 100): info line on
         // stdout after the diagnostics (mu-as-errburst).
@@ -391,4 +382,19 @@ fn check_post_diagnostics(
         ));
     }
     Ok(())
+}
+
+/// Shared PreLink/adapter kept-write config (resolved keep flag + dir).
+fn keep_config_for(
+    request: &super::compile::CompileRequest<'_>,
+    keep_generated: bool,
+    generated_dir: std::path::PathBuf,
+) -> PreLinkConfig {
+    PreLinkConfig {
+        keep_generated,
+        generated_dir: Some(generated_dir),
+        include_classes: super::swc_flags::include_class_list(&request.args.swc.includes),
+        services: super::swc_flags::services_config(&request.args.swc.compiler_services),
+        ..PreLinkConfig::default()
+    }
 }
