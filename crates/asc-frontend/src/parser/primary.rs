@@ -1,9 +1,8 @@
 //! Parser: primary productions.
 
-use super::{PResult, ParseError, Parser};
-use crate::ast::{Expr, ExprKind, FunctionDef, ObjectKey, Qualified, TypeExpression, XmlPart};
-use crate::lexer::tokenize;
-use crate::lexer::{Span, TokenKind, XmlSeg};
+use super::{PResult, Parser};
+use crate::ast::{Expr, ExprKind, FunctionDef, ObjectKey, Qualified, TypeExpression};
+use crate::lexer::{Span, TokenKind};
 
 impl Parser {
     /// An `@…` qualified name (`parseSimpleQualifiedIdentifier`, `is_attr`).
@@ -160,6 +159,18 @@ impl Parser {
             }
             TokenKind::KwSuper => {
                 self.bump();
+                // Java `parseSuperExpression` (`Parser.java:2047-2066`)
+                // routes a following `(` through `parseParenExpression`
+                // (`Parser.java:1551-1569`), not through the ordinary
+                // argument list: an empty `()` therefore reports a missing
+                // operand at `)` and skips forward before `match(RIGHTPAREN)`.
+                // Statement-position `super(...)` is handled earlier by
+                // `parse_super_stmt`, so this only affects expression
+                // position (notably XML `{…}` snippets).
+                if self.eat(&TokenKind::LParen) {
+                    let _ = self.parse_assign()?;
+                    let _ = self.expect(&TokenKind::RParen);
+                }
                 Ok(self.spanned(start, ExprKind::Super))
             }
             TokenKind::Number(_) => {
@@ -200,9 +211,13 @@ impl Parser {
             TokenKind::Xml { .. } => {
                 let t = self.bump();
                 match t.kind {
-                    TokenKind::Xml { segs, is_list } => {
+                    TokenKind::Xml {
+                        segs,
+                        is_list,
+                        no_match,
+                    } => {
                         let ts = t.span;
-                        self.finish_xml_literal(ts, segs, is_list)
+                        self.finish_xml_literal(ts, segs, is_list, no_match)
                     }
                     _ => unreachable!(),
                 }
@@ -243,53 +258,6 @@ impl Parser {
             }
             other => self.missing_primary_operand(start, &other),
         }
-    }
-
-    // ---------- E4X (XML literals) ----------
-
-    /// Convert a lexed `Xml` token into `ExprKind::Xml`, parsing each `{…}`
-    /// source with a fresh sub-parser (snippet-relative positions are a
-    /// documented spike limitation). The later pass wraps embedded
-    /// expressions in `[[ToXMLString]]`/`[[ToXMLAttrString]]` invokes.
-    pub(crate) fn finish_xml_literal(
-        &mut self,
-        ts: Span,
-        segs: Vec<XmlSeg>,
-        is_list: bool,
-    ) -> PResult<Expr> {
-        let mut parts = Vec::with_capacity(segs.len());
-        for seg in segs {
-            match seg {
-                // `Raw` (comments/CDATA/PIs) is kept verbatim: entities in
-                // CDATA must not decode.
-                XmlSeg::Text(t) | XmlSeg::Raw(t) => parts.push(XmlPart::Text(t)),
-                XmlSeg::Code(code) => {
-                    let mut e = Self::parse_snippet_expr(&code)?;
-                    e.span = ts;
-                    parts.push(XmlPart::Expr(Box::new(e)));
-                }
-            }
-        }
-        Ok(self.spanned(ts, ExprKind::Xml { parts, is_list }))
-    }
-
-    /// Parse one expression from a snippet (used for `{…}` embeddings).
-    pub(crate) fn parse_snippet_expr(code: &str) -> PResult<Expr> {
-        let toks = tokenize(code).map_err(|e| ParseError {
-            offset: e.offset,
-            line: e.line,
-            column: e.column,
-            message: e.message,
-        })?;
-        let mut sub = Parser::new(toks);
-        let e = sub.parse_expr()?;
-        if !matches!(sub.peek_kind(), TokenKind::Eof) {
-            return Err(sub.err(format!(
-                "expected end of embedded expression, found {}",
-                sub.peek_kind()
-            )));
-        }
-        Ok(e)
     }
 
     /// `(…)` / `(a, b)` groups (mirrors `ParenExpressionNode` /

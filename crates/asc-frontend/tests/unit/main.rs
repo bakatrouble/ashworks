@@ -9,6 +9,7 @@
 )]
 
 mod api;
+mod e4x_recovery;
 mod lexer;
 mod limits;
 mod parser_errors;

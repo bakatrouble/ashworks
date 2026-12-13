@@ -29,12 +29,21 @@ impl Cursor<'_> {
         }
         if c == '<' && !type_arrow && !matches!(self.prev, PrevClass::Div | PrevClass::Primary) {
             match scan_xml(self.src, start) {
-                Ok(XmlProbe::Xml(segs, is_list, end)) => {
+                Ok(XmlProbe::Xml {
+                    segs,
+                    is_list,
+                    end,
+                    no_match,
+                }) => {
                     let len = end - start;
                     self.i = end;
                     self.prev = PrevClass::Primary;
                     let tok = push_token(
-                        TokenKind::Xml { segs, is_list },
+                        TokenKind::Xml {
+                            segs,
+                            is_list,
+                            no_match,
+                        },
                         len,
                         start,
                         start_line,

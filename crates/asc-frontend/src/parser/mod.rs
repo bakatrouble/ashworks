@@ -17,6 +17,7 @@ use program::BlockKind;
 pub mod decl;
 pub mod define_parse;
 pub mod depth;
+pub mod e4x;
 pub mod expr;
 pub mod member;
 pub mod postfix;
@@ -85,6 +86,11 @@ pub(crate) struct Parser {
     /// `CONFIG::name { … }` blocks splice only when the value is truthy;
     /// undefined names are `Access of undefined property {name}.`
     pub(crate) defines: std::collections::HashMap<String, String>,
+    /// Reference `positionOfMark` (`InputBuffer.java:459-470`) after an
+    /// unterminated XML literal: `xmltext_state` never marks
+    /// (`Scanner.java:1276-1312`), so the reference anchors its later
+    /// diagnostics here instead of at Eof. Set by `finish_xml_literal`.
+    pub(crate) sticky_mark: Option<Span>,
 }
 
 impl Parser {
@@ -100,6 +106,7 @@ impl Parser {
             block_kinds: Vec::new(),
             depth: 0,
             defines: std::collections::HashMap::new(),
+            sticky_mark: None,
         }
     }
 
@@ -173,6 +180,12 @@ impl Parser {
         t
     }
 
+    /// Last token taken from the stream (used by XML snippet recovery to
+    /// find where Java's `match(RIGHTBRACE)`/`skiperror` stopped).
+    pub(crate) fn last_consumed(&self) -> Option<Token> {
+        self.toks.get(self.pos.saturating_sub(1)).cloned()
+    }
+
     /// Push a synthetic token to be peeked next (for `>`-close splitting).
     pub(crate) fn inject(&mut self, kind: TokenKind) {
         let s = self.peek().span;
@@ -189,7 +202,16 @@ impl Parser {
     }
 
     pub(crate) fn err(&self, message: impl Into<String>) -> ParseError {
-        let s = self.peek().span;
+        // After an unterminated XML literal the reference scanner stays in
+        // `xmltext_state` (which never calls `mark()`), so every later error
+        // anchored by `error(int)` uses the last `start_state` mark instead
+        // of the current position. In this port the literal spans to Eof,
+        // so a sticky mark reproduces those reference positions.
+        let s = if matches!(self.peek_kind(), TokenKind::Eof) {
+            self.sticky_mark.unwrap_or(self.peek().span)
+        } else {
+            self.peek().span
+        };
         ParseError {
             offset: s.offset,
             line: s.line,

@@ -12,15 +12,42 @@ pub enum XmlSeg {
     /// Markup kept verbatim (comments, CDATA, processing instructions,
     /// `<!…>` declarations — none of which decode entities).
     Raw(String),
-    Code(String),
+    /// A `{…}` embedded expression. `line`/`column`/`offset` are the absolute
+    /// source position of the first character *inside* the `{`, so the
+    /// parser can report snippet diagnostics at reference positions
+    /// (`Parser.java:1459-1467` parses the snippet through the shared
+    /// scanner, which keeps absolute `positionOfMark` coordinates).
+    Code {
+        text: String,
+        line: u32,
+        column: u32,
+        offset: usize,
+    },
+}
+
+/// `positionOfMark` for an unterminated literal: the first character of the
+/// last token scanned by the reference's `start_state` (`Scanner.java:431`
+/// `mark()`; `xmltext_state` at `Scanner.java:1276-1312` never marks).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct XmlMark {
+    pub offset: usize,
+    pub line: u32,
+    pub column: u32,
 }
 
 /// Outcome of probing for an XML literal at `<`.
 #[derive(Clone, Debug, PartialEq)]
 pub enum XmlProbe {
-    /// A literal: segments, whether it was a `<>…</>` list, and the byte
-    /// offset just past the closing `>` / `/>`.
-    Xml(Vec<XmlSeg>, bool, usize),
+    /// A literal: segments, whether it was a `<>…</>` list, the byte offset
+    /// just past the closing `>` / `/>`, and the `kError_Lexical_NoMatchingTag`
+    /// anchor when the reference parser would reach EOS still inside the
+    /// element (`Parser.java:1240-1244`).
+    Xml {
+        segs: Vec<XmlSeg>,
+        is_list: bool,
+        end: usize,
+        no_match: Option<XmlMark>,
+    },
     /// No valid open tag — `<` is an operator, not XML.
     NotXml,
 }
@@ -42,50 +69,81 @@ pub(crate) enum XmlOpen {
 /// `\\uXXXX` escapes decoded (mirroring the runtime `XML()` value; the one
 /// deliberate fidelity caveat is `&quot;`/`&apos;` inside attribute values,
 /// which decode in place and change quote pairing in the raw markup text).
-/// Open/close tag names are compared; a mismatch is an error (mirrors
-/// `kError_Lexical_NoMatchingTag`).
+///
+/// Tag names are *not* compared: the reference `parseXMLElement`
+/// (`Parser.java:1214-1268`) only matches token shapes (`<`, name, attrs,
+/// `>`, `</`, name, `>`) and never checks that the close name equals the
+/// open name. A mismatched close is accepted; the
+/// `kError_Lexical_NoMatchingTag` diagnostic is emitted only when the
+/// content scan reaches EOS before its `</` (`Parser.java:1240-1244`),
+/// anchored at `positionOfMark` (`InputBuffer.java:459-470`).
 ///
 /// A `<` with no valid open tag is `NotXml` (the caller falls back to `<`
-/// as an operator — this covers `new <int>[…]` and generics-ish shapes in
-/// the positions the `.<`/`new <` guards do not). Anything past a valid
-/// open tag that fails is a hard error.
+/// as an operator). Anything past a valid open tag that fails is a hard
+/// error.
 pub fn scan_xml(src: &str, start: usize) -> Result<XmlProbe, String> {
     if src.get(start..start + 1) != Some("<") {
         return Ok(XmlProbe::NotXml);
     }
     let mut out = Vec::new();
     let mut text = String::new();
+    let mut mark = start;
     let is_list = src.get(start..start + 2) == Some("<>");
     // Top-level `<!--…-->`, `<![CDATA[…]]>`, `<?…?>`, `<!…>` literals (each
     // is a complete XML value on its own).
     if !is_list && let Some((seg, end)) = scan_xml_markup_decl(src, start)? {
         out.push(seg);
-        return Ok(XmlProbe::Xml(out, false, end));
+        return Ok(XmlProbe::Xml {
+            segs: out,
+            is_list: false,
+            end,
+            no_match: None,
+        });
     }
-    let (mut pos, open_name) = if is_list {
-        (start + 2, None)
+    let mut pos = if is_list {
+        start + 2
     } else {
-        match scan_xml_open(src, start, &mut out, &mut text) {
-            Ok((p, name, self_closed)) => {
+        match scan_xml_open(src, start, &mut out, &mut text, &mut mark) {
+            Ok((p, _name, self_closed)) => {
                 if self_closed {
                     if !text.is_empty() {
                         out.push(XmlSeg::Text(std::mem::take(&mut text)));
                     }
                     decode_xml_texts(&mut out);
-                    return Ok(XmlProbe::Xml(out, false, p));
+                    return Ok(XmlProbe::Xml {
+                        segs: out,
+                        is_list: false,
+                        end: p,
+                        no_match: None,
+                    });
                 }
-                (p, name)
+                p
             }
             Err(XmlOpen::NotXml) => return Ok(XmlProbe::NotXml),
             Err(XmlOpen::Bad(msg)) => return Err(msg),
         }
     };
-    pos = scan_xml_content(src, pos, &mut out, &mut text, open_name.as_deref(), 0)?;
+    let end = scan_xml_content(src, pos, &mut out, &mut text, &mut mark, 0)?;
+    pos = end.pos;
     if !text.is_empty() {
         out.push(XmlSeg::Text(std::mem::take(&mut text)));
     }
     decode_xml_texts(&mut out);
-    Ok(XmlProbe::Xml(out, is_list, pos))
+    let (line, column) = super::xml_scan::line_col_at(src, mark);
+    Ok(XmlProbe::Xml {
+        segs: out,
+        is_list,
+        end: pos,
+        no_match: if end.closed {
+            None
+        } else {
+            Some(XmlMark {
+                offset: mark,
+                line,
+                column,
+            })
+        },
+    })
 }
 
 /// Decode entities/escapes in every text segment.

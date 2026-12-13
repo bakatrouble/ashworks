@@ -1,6 +1,6 @@
 //! Token shapes and keyword tables (mirrors `Tokens.java`).
 
-use super::xml::XmlSeg;
+use super::xml::{XmlMark, XmlSeg};
 use std::fmt;
 
 /// Byte-offset + line/column span for one token or node.
@@ -43,6 +43,9 @@ pub enum TokenKind {
     Xml {
         segs: Vec<XmlSeg>,
         is_list: bool,
+        /// `kError_Lexical_NoMatchingTag` anchor when the content scan
+        /// reached EOS inside the element (`Parser.java:1240-1244`).
+        no_match: Option<XmlMark>,
     },
     // Punctuation / operators.
     LParen,
