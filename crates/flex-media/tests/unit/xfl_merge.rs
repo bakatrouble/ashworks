@@ -2,9 +2,11 @@
 //! publish as one merged `DefineShape` at the last shape's depth.
 
 use super::xfl::{
-    frame_with, layer_with, rect_interior, shape_element, symbol_with, timeline_with,
+    frame_with, instance_element, layer_with, rect_interior, shape_element, symbol_with,
+    timeline_with,
 };
 use super::xfl_span::placements_of;
+use flex_xfl::Matrix2d;
 
 fn plain_rect(hex: &str) -> flex_xfl::ShapeInterior {
     let mut interior = rect_interior();
@@ -153,14 +155,14 @@ fn filtered_shape_blocks_merge() {
 
 #[test]
 fn breath_boundary_segments_at_new_threshold() {
-    // Slice K re-fit (unrounded perp, T=3.66): breathSymbol
-    // segment perp 3.64 paired-Line straightens; perp 3.80
+    // Slice K re-fit (unrounded perp, T=3.63): breathSymbol
+    // segment perp_u 3.62 paired-Line straightens; perp 3.80
     // paired-Quad stays curved.
     let mut interior = rect_interior();
     interior.matrix = None;
     interior.edges[0].segments = vec![
         flex_xfl::EdgeSegment::MoveTo(-58.0, 47.0),
-        flex_xfl::EdgeSegment::CurveTo(-49.0, 43.0, -33.0, 46.0),
+        flex_xfl::EdgeSegment::CurveTo(-49.2, 43.1, -33.0, 46.0),
     ];
     let shape = flex_media::lower_shape(&interior).expect("lowered");
     assert!(matches!(
@@ -176,4 +178,126 @@ fn breath_boundary_segments_at_new_threshold() {
         shape.shape[1],
         swf::ShapeRecord::CurvedEdge { .. }
     ));
+}
+
+fn clip_placements(lowerer: &flex_media::Lowerer<'_>, sprite_id: u16) -> Vec<(u16, Option<u16>)> {
+    let sprite = lowerer
+        .defs()
+        .iter()
+        .find_map(|t| match t {
+            swf::Tag::DefineSprite(sprite) if sprite.id == sprite_id => Some(sprite),
+            _ => None,
+        })
+        .expect("sprite tag");
+    sprite
+        .tags
+        .iter()
+        .filter_map(|tag| match tag {
+            swf::Tag::PlaceObject(place) => Some((place.depth, place.clip_depth)),
+            _ => None,
+        })
+        .collect()
+}
+
+fn masked_layer(name: &str, parent: i32, element: flex_xfl::TimelineElement) -> flex_xfl::Layer {
+    let mut layer = layer_with(
+        name,
+        flex_xfl::LayerType::Normal,
+        vec![frame_with(vec![element], 0, None)],
+    );
+    layer.parent_layer_index = Some(parent);
+    layer
+}
+
+#[test]
+fn mask_depths_and_clip_match_paired_pattern() {
+    // Slice M pins (Breast Belly large): mask at depth 1 with
+    // clip 4, masked instance at depth 2, outline at depth 5.
+    let inner = symbol_with(
+        "Inner",
+        timeline_with(vec![layer_with(
+            "L",
+            flex_xfl::LayerType::Normal,
+            vec![frame_with(
+                vec![shape_element(plain_rect("#FF0000"))],
+                0,
+                None,
+            )],
+        )]),
+    );
+    let outline = layer_with(
+        "Outline",
+        flex_xfl::LayerType::Normal,
+        vec![frame_with(
+            vec![shape_element(plain_rect("#000000"))],
+            0,
+            None,
+        )],
+    );
+    let mask = layer_with(
+        "Mask",
+        flex_xfl::LayerType::Mask,
+        vec![frame_with(
+            vec![shape_element(plain_rect("#00FF00"))],
+            0,
+            None,
+        )],
+    );
+    let fill = masked_layer("Fill", 1, instance_element("Inner", Matrix2d::default()));
+    let outer = symbol_with("Outer", timeline_with(vec![outline, mask, fill]));
+    let symbols = vec![inner, outer];
+    let mut lowerer = flex_media::Lowerer::new(&symbols);
+    let id = lowerer.symbol_sprite(&symbols[1]).expect("sprite");
+    assert_eq!(
+        clip_placements(&lowerer, id),
+        vec![(1, Some(4)), (2, None), (5, None)]
+    );
+    // Mask and outline shapes stay separate (never merge).
+    assert_eq!(defined_shapes(&lowerer).len(), 3);
+}
+
+#[test]
+fn two_masked_layers_stride_two_depths() {
+    // Slice M pins (Breast Chest): mask 1/clip 6, masked at
+    // depths 2 and 4, outline at 7.
+    let inner = symbol_with(
+        "Inner",
+        timeline_with(vec![layer_with(
+            "L",
+            flex_xfl::LayerType::Normal,
+            vec![frame_with(
+                vec![shape_element(plain_rect("#FF0000"))],
+                0,
+                None,
+            )],
+        )]),
+    );
+    let outline = layer_with(
+        "Outline",
+        flex_xfl::LayerType::Normal,
+        vec![frame_with(
+            vec![shape_element(plain_rect("#000000"))],
+            0,
+            None,
+        )],
+    );
+    let mask = layer_with(
+        "Mask",
+        flex_xfl::LayerType::Mask,
+        vec![frame_with(
+            vec![shape_element(plain_rect("#00FF00"))],
+            0,
+            None,
+        )],
+    );
+    let tan = masked_layer("Tan", 1, instance_element("Inner", Matrix2d::default()));
+    let skin = masked_layer("Skin", 1, instance_element("Inner", Matrix2d::default()));
+    let outer = symbol_with("Outer", timeline_with(vec![outline, mask, tan, skin]));
+    let symbols = vec![inner, outer];
+    let mut lowerer = flex_media::Lowerer::new(&symbols);
+    let id = lowerer.symbol_sprite(&symbols[1]).expect("sprite");
+    assert_eq!(
+        clip_placements(&lowerer, id),
+        vec![(1, Some(6)), (2, None), (4, None), (7, None)]
+    );
 }
