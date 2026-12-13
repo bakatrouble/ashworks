@@ -102,7 +102,10 @@ pub use names::{
     generated_name, is_loader_root, keep_name, loader_class, loader_source, maybe_keep_generated,
     sanitize, styles_class, watcher_setup_class, watcher_setup_source,
 };
-pub use scrape::{css_stem, mxml_root_local, scrape_mixins, scrape_resource_bundles};
+pub use scrape::{
+    css_stem, embed_class_import_roots, mxml_root_local, scrape_as3_imports, scrape_mixins,
+    scrape_resource_bundles,
+};
 pub use styles::{EmbedAsset, StylesData, emit_styles};
 pub use styles_body::{EmbedClass, StyleBodyInput, StylesBody, styles_body};
 pub use watcher::{WatcherData, emit_watcher_setup_util};

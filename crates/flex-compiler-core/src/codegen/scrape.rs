@@ -42,6 +42,57 @@ pub fn scrape_resource_bundles(text: &str) -> Vec<String> {
     out
 }
 
+/// Scan generated ActionScript for `import qname;` statements. A generated
+/// compilation unit's imports are the dependency roots Java records for it
+/// (`modules/compiler/src/java/flex2/compiler/as3/SyntaxTreeEvaluator.java:365-378`):
+/// seeding SWC metadata harvest with them lets a class pulled in transitively
+/// contribute its `[ResourceBundle]` name to the loader's
+/// `compiledResourceBundleNames` union
+/// (`modules/compiler/src/java/flex2/tools/PreLink.java:848-857`). Wildcard
+/// and namespace imports name no single definition and are skipped.
+#[must_use]
+pub fn scrape_as3_imports(text: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    for line in text.lines() {
+        let Some(rest) = line.trim().strip_prefix("import ") else {
+            continue;
+        };
+        let Some(name) = rest.strip_suffix(';') else {
+            continue;
+        };
+        let name = name.trim();
+        if name.is_empty() || name.ends_with(".*") || name.chars().any(char::is_whitespace) {
+            continue;
+        }
+        if !out.iter().any(|seen| seen == name) {
+            out.push(name.to_string());
+        }
+    }
+    out
+}
+
+/// Import roots of staged generated embed-class sources (FXG text wrappers
+/// among them). Those sources compile in a later batch, so their imports are
+/// absent from `root_deps(units)` when the loader's first-batch snapshot is
+/// taken; seeding the SWC `[ResourceBundle]` metadata harvest with them lets
+/// a transitively pulled class contribute its bundle name to
+/// `compiledResourceBundleNames` (`PreLink.java:848-857`,
+/// `SyntaxTreeEvaluator.java:365-378`).
+#[must_use]
+pub fn embed_class_import_roots(units: &[crate::CompilationUnit]) -> Vec<String> {
+    let mut out = Vec::new();
+    for unit in units {
+        for (_, source) in &unit.embed_classes {
+            for name in scrape_as3_imports(source) {
+                if !out.contains(&name) {
+                    out.push(name);
+                }
+            }
+        }
+    }
+    out
+}
+
 /// Scan ActionScript text for bare `[Mixin]` annotations and return the
 /// annotated class names (mirrors `SyntaxTreeEvaluator`, which records the
 /// enclosing class in `unit.mixins`).

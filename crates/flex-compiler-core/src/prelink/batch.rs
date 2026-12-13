@@ -265,7 +265,10 @@ impl DependencyPreLink {
             MainRole::Css { stem } => self.styles_text(stem, units),
             MainRole::MxmlComponent { .. } | MainRole::As { .. } => None,
         };
-        let styles_roots = harvest_roots(styles_body.as_ref(), &owned_config.include_classes);
+        // Generated embed-class imports are not in `root_deps` yet; seed
+        // them so the SWC metadata harvest sees the first-batch snapshot.
+        let mut styles_roots = harvest_roots(styles_body.as_ref(), &owned_config.include_classes);
+        styles_roots.extend(codegen::embed_class_import_roots(units));
         let mut bundle_names = collected_bundles(units, &owned_config);
         let mut mixin_hits: Vec<String> = Vec::new();
         if let Some(swc) = &self.swc {

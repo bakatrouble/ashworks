@@ -147,28 +147,40 @@ fn fxg_adapter_emits_text_wrapper_units() {
         "skeleton must depend on the wrapper: {:?}",
         unit.dependencies
     );
-    // A generated wrapper instantiates Spark RichText, whose
-    // `spark.utils.TextUtil` declares `[ResourceBundle("textLayout")]`.
-    // The owning unit must record that bundle so PreLink's union of
-    // `resourceBundleHistory` puts it in the loader's
-    // `compiledResourceBundleNames` (PreLink.java:848-857).
+    // The wrapper's imports seed the SWC `[ResourceBundle]` metadata
+    // harvest (PreLink.java:848-857): `spark.components.RichText` reaches
+    // `spark.utils.TextUtil`, whose metadata carries the bundle name. Only
+    // assert the derived roots here — the name itself comes from the SWC.
+    let roots = flex_compiler_core::codegen::scrape_as3_imports(source);
     assert!(
-        unit.resource_bundle_history
-            .iter()
-            .any(|name| name == "textLayout"),
-        "text wrapper must contribute textLayout: {:?}",
-        unit.resource_bundle_history
+        roots.iter().any(|name| name == "spark.components.RichText"),
+        "wrapper imports must seed the metadata harvest: {roots:?}"
     );
-    // No-text views emit no wrapper units and no bundle.
+    // No-text views emit no wrapper units and no roots.
     let plain = drive_fxg("fxg/views/x0.fxg", GOOD_X0).expect("plain fxg compiles");
     assert!(plain.units[0].embed_classes.is_empty());
     assert!(
         plain.units[0]
-            .resource_bundle_history
+            .embed_classes
             .iter()
-            .all(|name| name != "textLayout"),
-        "plain view must not contribute textLayout: {:?}",
-        plain.units[0].resource_bundle_history
+            .flat_map(|(_, source)| flex_compiler_core::codegen::scrape_as3_imports(source))
+            .next()
+            .is_none()
+    );
+}
+
+/// Import roots are scraped verbatim; wildcards name no single SWC
+/// definition, so they cannot seed the `[ResourceBundle]` metadata harvest.
+#[test]
+fn fxg_wrapper_import_roots_skip_wildcards() {
+    let source = "import flash.events.Event;\nimport flashx.textLayout.elements.*;\nimport mx.core.mx_internal;\nimport spark.components.RichText;\n";
+    assert_eq!(
+        flex_compiler_core::codegen::scrape_as3_imports(source),
+        vec![
+            "flash.events.Event".to_string(),
+            "mx.core.mx_internal".to_string(),
+            "spark.components.RichText".to_string(),
+        ]
     );
 }
 
