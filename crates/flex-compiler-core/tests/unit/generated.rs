@@ -3,7 +3,7 @@
 //! Covers the link-name rules and the FlexInit / loader / styles /
 //! watcher / bundle-info / resource-module emitters: every output parses.
 
-use flex_compiler_core::generated::{
+use flex_compiler_core::codegen::{
     EmbedAsset, FlexInitData, FrameInfo, LoaderData, LoaderKind, ResourceModuleData, StylesData,
     WatcherData, emit_flex_init, emit_loader, emit_resource_bundle_info, emit_resource_module,
     emit_styles, emit_watcher_setup_util, factory_class, flex_init_class, flex_init_source,
@@ -122,8 +122,8 @@ fn flex_init_services_block_emission() {
         <endpoint url=\"http://localhost:8080/messagebroker/amf\" \
         class=\"flex.messaging.endpoints.AMFEndpoint\"/></channel-definition></channels>\
         </services-config>";
-    let services = flex_compiler_core::generated::services_block(content)
-        .expect("services document transforms");
+    let services =
+        flex_compiler_core::codegen::services_block(content).expect("services document transforms");
     assert_eq!(services.channels, vec!["mx.messaging.channels.AMFChannel"]);
     let expected_xml = "<services>\n\t<service id=\"remoting-service\">\n\t\t<destination \
         id=\"MyDest\">\n\t\t\t<channels>\n\t\t\t\t<channel ref=\"my-amf\"/>\n\t\t\t</channels>\n\
@@ -150,7 +150,7 @@ fn flex_init_services_block_emission() {
         ..FlexInitData::default()
     });
     assert!(!plain.contains("ServerConfig"), "{plain}");
-    assert!(flex_compiler_core::generated::services_block("<other/>").is_none());
+    assert!(flex_compiler_core::codegen::services_block("<other/>").is_none());
 }
 
 #[test]
@@ -173,7 +173,7 @@ fn loader_emitter_parses() {
         cd_rsls: Vec::new(),
         placeholder_rsls: Vec::new(),
         rsls: Vec::new(),
-        defaults: flex_compiler_core::generated::LoaderDefaults::default(),
+        defaults: flex_compiler_core::codegen::LoaderDefaults::default(),
     });
     assert!(parses(&loader), "{loader}");
     assert!(loader.contains("frames: {\"Frame1\":\"A\"}"));
@@ -213,7 +213,7 @@ fn styles_body_legacy_gate_selects_template() {
         .into_iter()
         .collect();
     let make = |advanced: bool| {
-        flex_compiler_core::generated::styles_body(&flex_compiler_core::generated::StyleBodyInput {
+        flex_compiler_core::codegen::styles_body(&flex_compiler_core::codegen::StyleBodyInput {
             class_name: "_App_Styles",
             sheets: &sheets,
             manifest: &manifest,
@@ -365,7 +365,7 @@ fn system_manager_loader_analyzes_clean() {
         cd_rsls: Vec::new(),
         placeholder_rsls: Vec::new(),
         rsls: Vec::new(),
-        defaults: flex_compiler_core::generated::LoaderDefaults::default(),
+        defaults: flex_compiler_core::codegen::LoaderDefaults::default(),
     });
     assert!(parses(&loader), "{loader}");
     let asc = AscAdapter::new();

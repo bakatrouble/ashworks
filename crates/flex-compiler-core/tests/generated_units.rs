@@ -129,7 +129,7 @@ fn app_root_gains_flexinit_styles_and_system_manager() {
         "{names:?}"
     );
     assert!(
-        !names.contains(&flex_compiler_core::generated::BUNDLE_INFO_SOURCE),
+        !names.contains(&flex_compiler_core::codegen::BUNDLE_INFO_SOURCE),
         "loader roots fold bundles into the loader info: {names:?}"
     );
     for name in [
@@ -141,7 +141,7 @@ fn app_root_gains_flexinit_styles_and_system_manager() {
     }
     // Loader defines the loader class; FlexInit defines the mixin class.
     // (`generated_text` is the lowered-skeleton diagnostic render, not the
-    // source — content shape is covered by `generated::tests`.)
+    // source — content shape is covered by `codegen::tests`.)
     let loader = input
         .units
         .iter()
@@ -180,10 +180,10 @@ fn component_root_gains_bundle_info_and_watcher_with_bindings() {
     );
     let names = script_names(&input);
     assert!(
-        names.contains(&flex_compiler_core::generated::BUNDLE_INFO_SOURCE),
+        names.contains(&flex_compiler_core::codegen::BUNDLE_INFO_SOURCE),
         "{names:?}"
     );
-    abc_ok(&input, flex_compiler_core::generated::BUNDLE_INFO_SOURCE);
+    abc_ok(&input, flex_compiler_core::codegen::BUNDLE_INFO_SOURCE);
     assert!(
         !names.iter().any(|n| n.contains("WatcherSetupUtil")),
         "no bindings, no watcher: {names:?}"
@@ -285,7 +285,7 @@ fn frame_loader_flag_gates_loader_only() {
 #[test]
 fn frames_config_surfaces_in_loader_info() {
     let mut pre = DependencyPreLink::new(SourcePath::default()).with_config(PreLinkConfig {
-        frames: vec![flex_compiler_core::generated::FrameInfo::new(
+        frames: vec![flex_compiler_core::codegen::FrameInfo::new(
             "Second",
             vec!["Other".to_string()],
         )],
@@ -304,7 +304,7 @@ fn frames_config_surfaces_in_loader_info() {
         .iter()
         .find(|u| u.source_name == "_HelloWorld_mx_managers_SystemManager.as")
         .unwrap();
-    // Content shape (the `frames` map) is covered by `generated::tests`;
+    // Content shape (the `frames` map) is covered by `codegen::tests`;
     // here the unit must exist with real ABC.
     abc_ok(&input, "_HelloWorld_mx_managers_SystemManager.as");
     assert!(

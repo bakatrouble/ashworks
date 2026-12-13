@@ -48,7 +48,7 @@ pub const STANDARD_EXTERNS: [&str; 23] = [
 #[derive(Debug, Default)]
 pub struct CssAdapter {
     /// `-keep-generated-actionscript` config; `None` writes nothing.
-    keep_generated: Option<crate::generated::PreLinkConfig>,
+    keep_generated: Option<crate::codegen::PreLinkConfig>,
     /// `-compiler.keep-as3-metadata` names `Embed` (`BytecodeEmitter`
     /// `keepEmbed` gate) for generated units.
     keep_embed_metadata: bool,
@@ -67,7 +67,7 @@ impl CssAdapter {
     /// Adapter that also writes the kept style-module source under
     /// `-keep-generated-actionscript` (`CssCompiler` write site).
     #[must_use]
-    pub fn with_keep_generated(mut self, config: crate::generated::PreLinkConfig) -> Self {
+    pub fn with_keep_generated(mut self, config: crate::codegen::PreLinkConfig) -> Self {
         self.keep_generated = Some(config);
         self
     }
@@ -208,7 +208,7 @@ impl SubCompiler for CssAdapter {
             // `CssCompiler`: `<styleModuleName>-generated.as` flat in
             // the generated directory.
             let name = format!("{}-generated.as", file_stem(&source.name));
-            let _ = crate::generated::maybe_keep_generated(config, &name, false, &output.code);
+            let _ = crate::codegen::maybe_keep_generated(config, &name, false, &output.code);
         }
         // The generated `StyleModule` extends `ModuleBase` and drives the
         // style manager: record its framework references so the closure

@@ -1,7 +1,7 @@
 //! Generated-loader import gating (public API only): FlexVersion
 //! presence and unqualified-selectors StyleManager imports.
 
-use flex_compiler_core::generated::{
+use flex_compiler_core::codegen::{
     LoaderData, LoaderKind, LoaderRsl, PreLinkConfig, emit_loader, rsl_application_domain,
 };
 
@@ -31,7 +31,7 @@ fn loader_flex_version_import_gated_on_compat_version() {
         cd_rsls: Vec::new(),
         placeholder_rsls: Vec::new(),
         rsls: Vec::new(),
-        defaults: flex_compiler_core::generated::LoaderDefaults::default(),
+        defaults: flex_compiler_core::codegen::LoaderDefaults::default(),
     };
     let without = emit_loader(&data);
     assert!(
@@ -67,7 +67,7 @@ fn loader_unqualified_selectors_import_style_manager() {
         cd_rsls: Vec::new(),
         placeholder_rsls: Vec::new(),
         rsls: Vec::new(),
-        defaults: flex_compiler_core::generated::LoaderDefaults::default(),
+        defaults: flex_compiler_core::codegen::LoaderDefaults::default(),
     };
     let loader = emit_loader(&data);
     assert!(
@@ -107,7 +107,7 @@ fn sprite_factory_shape_matches_library_ref() {
         cd_rsls: Vec::new(),
         placeholder_rsls: Vec::new(),
         rsls: Vec::new(),
-        defaults: flex_compiler_core::generated::LoaderDefaults::default(),
+        defaults: flex_compiler_core::codegen::LoaderDefaults::default(),
     };
     let code = emit_loader(&data);
     assert!(parses(&code), "{code}");
@@ -169,7 +169,7 @@ fn loader_event_import_library_with_fonts_only() {
         cd_rsls: Vec::new(),
         placeholder_rsls: Vec::new(),
         rsls: Vec::new(),
-        defaults: flex_compiler_core::generated::LoaderDefaults::default(),
+        defaults: flex_compiler_core::codegen::LoaderDefaults::default(),
     };
     let font = flex_mxml::r#gen::FontFaceInfo {
         family: "MfFace".into(),
@@ -211,7 +211,7 @@ fn loader_emitter_with_fonts() {
         cd_rsls: Vec::new(),
         placeholder_rsls: Vec::new(),
         rsls: Vec::new(),
-        defaults: flex_compiler_core::generated::LoaderDefaults::default(),
+        defaults: flex_compiler_core::codegen::LoaderDefaults::default(),
     });
     assert!(parses(&loader), "{loader}");
     assert!(loader.contains("import mx.core.EmbeddedFontRegistry;"));
@@ -249,7 +249,7 @@ fn factory_emitter_parses_without_preloader() {
             application_domain: "default".into(),
         }]],
         rsls: vec!["http://cdn61.example.com/a.swf".into()],
-        defaults: flex_compiler_core::generated::LoaderDefaults::default(),
+        defaults: flex_compiler_core::codegen::LoaderDefaults::default(),
     });
     assert!(parses(&factory), "{factory}");
     assert!(!factory.contains("preloader:"));
@@ -313,7 +313,7 @@ fn emitted_rsldata_uses_resolved_application_domain() {
         }]],
         placeholder_rsls: Vec::new(),
         rsls: Vec::new(),
-        defaults: flex_compiler_core::generated::LoaderDefaults::default(),
+        defaults: flex_compiler_core::codegen::LoaderDefaults::default(),
     });
     assert!(parses(&loader), "{loader}");
     assert!(

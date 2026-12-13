@@ -4,7 +4,7 @@
 
 use super::rsl_harvest::{loader_rsl_groups, qualified_type_selectors};
 use crate::CompilationUnit;
-use crate::generated::{self, LoaderData, LoaderKind, PreLinkConfig, StylesData, WatcherData};
+use crate::codegen::{self, LoaderData, LoaderKind, PreLinkConfig, StylesData, WatcherData};
 use std::collections::HashMap;
 
 /// `info()` mixin list for loader units: the generated FlexInit (MXML
@@ -157,15 +157,15 @@ pub(super) fn push_watcher_unit(
     chains: Option<&Vec<(usize, Vec<String>)>>,
     batch: &mut Vec<(String, String, bool)>,
 ) {
-    let watcher = generated::watcher_setup_class(package, class);
+    let watcher = codegen::watcher_setup_class(package, class);
     let main = if package.is_empty() {
         class.to_string()
     } else {
         format!("{package}.{class}")
     };
     batch.push((
-        generated::watcher_setup_source(&watcher),
-        generated::emit_watcher_setup_util(&WatcherData {
+        codegen::watcher_setup_source(&watcher),
+        codegen::emit_watcher_setup_util(&WatcherData {
             class_name: watcher,
             main_class: main,
             chains: chains.cloned(),
@@ -274,18 +274,18 @@ pub(super) fn as_factory(
         _ => {
             if !config.locales.is_empty() && !bundle_names.is_empty() {
                 batch.push((
-                    generated::BUNDLE_INFO_SOURCE.to_string(),
-                    generated::emit_resource_bundle_info(&config.locales, bundle_names),
+                    codegen::BUNDLE_INFO_SOURCE.to_string(),
+                    codegen::emit_resource_bundle_info(&config.locales, bundle_names),
                     true,
                 ));
             }
             return;
         }
     };
-    let factory = generated::factory_class(window, "mx.core.FlexModuleFactory");
+    let factory = codegen::factory_class(window, "mx.core.FlexModuleFactory");
     batch.push((
-        generated::loader_source(&factory),
-        generated::emit_loader(&LoaderData {
+        codegen::loader_source(&factory),
+        codegen::emit_loader(&LoaderData {
             class_name: factory,
             kind: LoaderKind::ModuleFactory,
             main_class: window.to_string(),
@@ -314,16 +314,16 @@ pub(super) fn css_batch(
     config: &PreLinkConfig,
     bundle_names: &[String],
     stem: &str,
-    styles_text: Option<generated::StylesBody>,
+    styles_text: Option<codegen::StylesBody>,
     batch: &mut Vec<(String, String, bool)>,
 ) {
-    let styles = generated::styles_class(stem);
+    let styles = codegen::styles_class(stem);
     push_styles_unit(config, styles_text, stem, batch);
     if config.generate_frame_loader {
-        let factory = generated::factory_class(stem, "mx.core.FlexModuleFactory");
+        let factory = codegen::factory_class(stem, "mx.core.FlexModuleFactory");
         batch.push((
-            generated::loader_source(&factory),
-            generated::emit_loader(&LoaderData {
+            codegen::loader_source(&factory),
+            codegen::emit_loader(&LoaderData {
                 class_name: factory,
                 kind: LoaderKind::ModuleFactory,
                 main_class: stem.to_string(),
@@ -353,11 +353,11 @@ pub(super) fn css_batch(
 /// hermetic stub. Shared by MXML and stylesheet roots.
 pub(super) fn push_styles_unit(
     config: &PreLinkConfig,
-    styles_text: Option<generated::StylesBody>,
+    styles_text: Option<codegen::StylesBody>,
     class: &str,
     batch: &mut Vec<(String, String, bool)>,
 ) {
-    let styles = generated::styles_class(class);
+    let styles = codegen::styles_class(class);
     let styles_body = styles_text.map(|body| {
         for embed in body.embed_classes {
             batch.push((format!("{}.as", embed.name), embed.code, false));
@@ -365,7 +365,7 @@ pub(super) fn push_styles_unit(
         body.code
     });
     let styles_code = styles_body.unwrap_or_else(|| {
-        generated::emit_styles(&StylesData {
+        codegen::emit_styles(&StylesData {
             class_name: styles.clone(),
             embeds: Vec::new(),
             inheriting_styles: config.inheriting_styles.clone(),
@@ -377,7 +377,7 @@ pub(super) fn push_styles_unit(
 /// SWC-harvest roots: compiled-`_Styles` references plus `-includes`
 /// classes (Java `getIncludeClasses` mounts them as inventory roots).
 pub(super) fn harvest_roots(
-    body: Option<&generated::StylesBody>,
+    body: Option<&codegen::StylesBody>,
     includes: &[String],
 ) -> Vec<String> {
     let mut roots = body.map_or_else(Vec::new, |b| styles_dep_roots(&b.code));

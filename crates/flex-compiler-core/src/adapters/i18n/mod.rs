@@ -33,7 +33,7 @@ pub struct I18nAdapter {
     /// `-locale` values (default `en_US`, like the shipped config).
     pub locales: Vec<String>,
     /// `-keep-generated-actionscript` config; `None` writes nothing.
-    keep_generated: Option<crate::generated::PreLinkConfig>,
+    keep_generated: Option<crate::codegen::PreLinkConfig>,
     /// `-compiler.keep-as3-metadata` names `Embed` (`BytecodeEmitter`
     /// `keepEmbed` gate) for generated units.
     keep_embed_metadata: bool,
@@ -71,7 +71,7 @@ impl I18nAdapter {
     /// Adapter that also writes kept bundle sources under
     /// `-keep-generated-actionscript` (`I18nCompiler` write site).
     #[must_use]
-    pub fn with_keep_generated(mut self, config: crate::generated::PreLinkConfig) -> Self {
+    pub fn with_keep_generated(mut self, config: crate::codegen::PreLinkConfig) -> Self {
         self.keep_generated = Some(config);
         self
     }
@@ -316,8 +316,8 @@ impl SubCompiler for I18nAdapter {
         if let Some(config) = &self.keep_generated {
             // `FileUtils.writeClassToFile(generatedDir, packageName,
             // shortName + "_properties.as", code)`.
-            let name = crate::generated::generated_name(&package, &short, "_properties.as");
-            let _ = crate::generated::maybe_keep_generated(config, &name, false, &code);
+            let name = crate::codegen::generated_name(&package, &short, "_properties.as");
+            let _ = crate::codegen::maybe_keep_generated(config, &name, false, &code);
         }
         let program = asc_frontend::parser::parse(&code)
             .map_err(|err| fail(source, Stage::Generate, err.to_string()))?;

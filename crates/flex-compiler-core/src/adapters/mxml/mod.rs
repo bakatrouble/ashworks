@@ -16,7 +16,7 @@ pub struct MxmlAdapter {
     source_path: Option<crate::SourcePath>,
     /// `-keep-generated-actionscript` config (`ImplementationCompiler` /
     /// `InterfaceCompiler` write sites); `None` writes nothing.
-    keep_generated: Option<crate::generated::PreLinkConfig>,
+    keep_generated: Option<crate::codegen::PreLinkConfig>,
     /// `-compiler.debug`: debug names/metadata and `Debug*` ops (with
     /// generated lines mapped back to MXML lines) for generated units.
     debug: bool,
@@ -84,7 +84,7 @@ impl MxmlAdapter {
     /// Adapter that also writes kept generated sources (main +
     /// interface) under `-keep-generated-actionscript`.
     #[must_use]
-    pub fn with_keep_generated(mut self, config: crate::generated::PreLinkConfig) -> Self {
+    pub fn with_keep_generated(mut self, config: crate::codegen::PreLinkConfig) -> Self {
         self.keep_generated = Some(config);
         self
     }
@@ -103,13 +103,13 @@ impl MxmlAdapter {
         let Some(config) = &self.keep_generated else {
             return;
         };
-        let main = crate::generated::generated_name(package, class, "-generated.as");
-        let _ = crate::generated::maybe_keep_generated(config, &main, true, code);
+        let main = crate::codegen::generated_name(package, class, "-generated.as");
+        let _ = crate::codegen::maybe_keep_generated(config, &main, true, code);
         if let Ok(doc) = flex_mxml::parser::parse(text)
             && let Ok(interface) = flex_mxml::generate_interface(&doc, opts)
         {
-            let name = crate::generated::generated_name(package, class, "-interface.as");
-            let _ = crate::generated::maybe_keep_generated(config, &name, false, &interface);
+            let name = crate::codegen::generated_name(package, class, "-interface.as");
+            let _ = crate::codegen::maybe_keep_generated(config, &name, false, &interface);
         }
     }
 }
@@ -320,7 +320,7 @@ impl SubCompiler for MxmlAdapter {
             // The util is only string-referenced from the generated
             // code (`getDefinitionByName`); link it like the `[Frame]`
             // extra classes below so reachability keeps the unit.
-            unit.add_dependency(crate::generated::watcher_setup_class(&package, &class));
+            unit.add_dependency(crate::codegen::watcher_setup_class(&package, &class));
         }
         record_generated_context(unit, &generated);
         unit.generated_text = Some(generated.code.clone());
@@ -338,9 +338,9 @@ impl SubCompiler for MxmlAdapter {
             .code
             .contains(&format!("[Frame(extraClass=\"_{root_class}_FlexInit\")]"))
         {
-            unit.add_dependency(crate::generated::styles_class(&root_class));
-            unit.add_extra_class(crate::generated::styles_class(&root_class));
-            unit.add_dependency(crate::generated::flex_init_class(&root_class));
+            unit.add_dependency(crate::codegen::styles_class(&root_class));
+            unit.add_extra_class(crate::codegen::styles_class(&root_class));
+            unit.add_dependency(crate::codegen::flex_init_class(&root_class));
         }
         // Per-use refresh over the generated AS3 (see deps_refresh).
         deps_refresh::refresh_mxml_dependencies(

@@ -1,7 +1,7 @@
 //! `drive_keep_config`: PreLink/adapter kept-write config construction
 //! (extracted from `drive.rs` for the layout bound).
 
-use flex_compiler_core::generated::{DEFAULT_COMPATIBILITY_VERSION, PreLinkConfig};
+use flex_compiler_core::codegen::{DEFAULT_COMPATIBILITY_VERSION, PreLinkConfig};
 
 /// Shared PreLink/adapter kept-write config (resolved keep flag + dir).
 pub(crate) fn keep_config_for(
@@ -20,7 +20,7 @@ pub(crate) fn keep_config_for(
         // marked at harvest time from unit contributions).
         rsls: rsl_links
             .iter()
-            .map(|link| flex_compiler_core::generated::PreLinkRsl {
+            .map(|link| flex_compiler_core::codegen::PreLinkRsl {
                 swc: link.swc.clone(),
                 url: link.rsl_url.clone(),
                 policy_file_url: link.policy_file_url.clone(),

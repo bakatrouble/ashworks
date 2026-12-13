@@ -10,7 +10,7 @@
 //! [`crate::resolve`] discovery plus the generated units `postRun`
 //! contributes in Java (`FlexInit`, the SystemManager / FlexModuleFactory
 //! loader subclass, `_Styles`, `_CompiledResourceBundleInfo`,
-//! `…WatcherSetupUtil`, resource modules — see [`crate::generated`]).
+//! `…WatcherSetupUtil`, resource modules — see [`crate::codegen`]).
 //! Explicit `mixins` model the include-passes (`--includes`, messaging
 //! classes) as always-injected QNames.
 //!
@@ -22,7 +22,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use crate::generated::{self, PreLinkConfig};
+use crate::codegen::{self, PreLinkConfig};
 use crate::{
     CompilationUnit, CompilerContext, PreLink, Source, SourcePath, SymbolTable, Workflow,
     resolve::{SwcLibpath, discover_missing_sources},
@@ -150,7 +150,7 @@ impl DependencyPreLink {
                     self.embed_classes
                         .push(name.trim_end_matches(".as").to_string());
                 }
-                let _ = generated::maybe_keep_generated(&self.config, &name, renamed, &code);
+                let _ = codegen::maybe_keep_generated(&self.config, &name, renamed, &code);
                 let mut source = Source::generated(name.clone(), code.clone());
                 styles::apply_generated_debug_flags(&mut source);
                 sources.push(source);
@@ -175,7 +175,7 @@ impl DependencyPreLink {
                 if replace {
                     // Keep the saved generated source in sync with the
                     // recompiled body (first injection wrote round-1 text).
-                    let _ = generated::maybe_keep_generated(&self.config, &name, renamed, &code);
+                    let _ = codegen::maybe_keep_generated(&self.config, &name, renamed, &code);
                     if let Some(source) = sources.iter_mut().find(|source| source.name == name) {
                         source.inline_text = Some(code.clone());
                     }
@@ -331,7 +331,7 @@ impl PreLink for DependencyPreLink {
                 .extension()
                 .is_some_and(|ext| ext.eq_ignore_ascii_case("css"));
             if is_css {
-                let styles = generated::styles_class(&generated::css_stem(&unit.source_name));
+                let styles = codegen::styles_class(&codegen::css_stem(&unit.source_name));
                 if self.injected.contains(&format!("{styles}.as")) {
                     unit.add_dependency(styles);
                 }

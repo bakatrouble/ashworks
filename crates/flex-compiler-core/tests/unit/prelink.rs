@@ -7,7 +7,7 @@
 use flex_compiler_core::{
     CompilationUnit, CompileConfig, CompileError, CompilerContext, CompilerSlot, DependencyPreLink,
     Driver, NullBenchmark, PreLink, PreLinkConfig, Source, SourcePath, SubCompiler, SymbolTable,
-    Workflow, generated::FrameInfo, mime,
+    Workflow, codegen::FrameInfo, mime,
 };
 
 fn scratch_dir(name: &str) -> std::path::PathBuf {

@@ -6,7 +6,7 @@ use std::collections::HashSet;
 use super::DependencyPreLink;
 use super::batch::MainRole;
 use super::reach;
-use crate::{CompilationUnit, Source, generated};
+use crate::{CompilationUnit, Source, codegen};
 
 /// Java re-parses each SWC sheet on every PreLink pass, and
 /// `addDefaultsCssFiles` accumulates the same sheet again on each pass
@@ -79,7 +79,7 @@ impl DependencyPreLink {
         &mut self,
         class: &str,
         units: &[CompilationUnit],
-    ) -> Option<generated::StylesBody> {
+    ) -> Option<codegen::StylesBody> {
         let swc = self.swc.as_ref()?;
         let manifest = reach::manifest(swc);
         // All unit dependencies root the walk (not only the
@@ -154,8 +154,8 @@ impl DependencyPreLink {
                 }
             }
         }
-        Some(generated::styles_body(&generated::StyleBodyInput {
-            class_name: &generated::styles_class(class),
+        Some(codegen::styles_body(&codegen::StyleBodyInput {
+            class_name: &codegen::styles_class(class),
             sheets: &sheets,
             manifest: &manifest,
             reachable: &reachable,

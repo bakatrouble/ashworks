@@ -30,11 +30,11 @@ pub(super) fn refresh_mxml_dependencies(
         Err(_) => Vec::new(),
     };
     if generated_code.contains("WatcherSetupUtil") {
-        keep_extra.push(crate::generated::watcher_setup_class(package, class));
+        keep_extra.push(crate::codegen::watcher_setup_class(package, class));
     }
     if generated_code.contains(&format!("[Frame(extraClass=\"_{root_class}_FlexInit\")]")) {
-        keep_extra.push(crate::generated::styles_class(root_class));
-        keep_extra.push(crate::generated::flex_init_class(root_class));
+        keep_extra.push(crate::codegen::styles_class(root_class));
+        keep_extra.push(crate::codegen::flex_init_class(root_class));
     }
     refresh_dependencies(
         unit,

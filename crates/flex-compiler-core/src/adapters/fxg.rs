@@ -25,7 +25,7 @@ pub struct FxgAdapter {
     keep_embed_metadata: bool,
     /// `-compiler.keep-generated-actionscript` config (skeleton and
     /// `-interface.as` write sites); `None` writes nothing.
-    keep_generated: Option<crate::generated::PreLinkConfig>,
+    keep_generated: Option<crate::codegen::PreLinkConfig>,
 }
 
 impl FxgAdapter {
@@ -48,7 +48,7 @@ impl FxgAdapter {
 
     /// Set the keep-generated config (skeleton/interface write sites).
     #[must_use]
-    pub fn with_keep_generated(mut self, config: crate::generated::PreLinkConfig) -> Self {
+    pub fn with_keep_generated(mut self, config: crate::codegen::PreLinkConfig) -> Self {
         self.keep_generated = Some(config);
         self
     }
@@ -293,17 +293,16 @@ impl SubCompiler for FxgAdapter {
                 .push((wrapper.qualified_name.clone(), wrapper.source.clone()));
         }
         if let Some(config) = &self.keep_generated {
-            let main = crate::generated::generated_name(&package, &class, "-generated.as");
-            let _ = crate::generated::maybe_keep_generated(config, &main, false, &code);
+            let main = crate::codegen::generated_name(&package, &class, "-generated.as");
+            let _ = crate::codegen::maybe_keep_generated(config, &main, false, &code);
             for wrapper in &wrappers {
                 let path = format!("{}.as", wrapper.qualified_name.replace('.', "/"));
-                let _ =
-                    crate::generated::maybe_keep_generated(config, &path, false, &wrapper.source);
+                let _ = crate::codegen::maybe_keep_generated(config, &path, false, &wrapper.source);
             }
             if !wrappers.is_empty() {
-                let name = crate::generated::generated_name(&package, &class, "-interface.as");
+                let name = crate::codegen::generated_name(&package, &class, "-interface.as");
                 let interface = interface_source(&package, &class);
-                let _ = crate::generated::maybe_keep_generated(config, &name, false, &interface);
+                let _ = crate::codegen::maybe_keep_generated(config, &name, false, &interface);
             }
         }
         Ok(())

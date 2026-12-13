@@ -62,7 +62,7 @@ pub(super) fn record(unit: &mut CompilationUnit, generated: &Generated) {
         }
         unit.add_dependency(extra.name.clone());
         if extra.watcher {
-            unit.add_dependency(crate::generated::watcher_setup_class("", &extra.name));
+            unit.add_dependency(crate::codegen::watcher_setup_class("", &extra.name));
         }
         names.push(extra.name.clone());
     }

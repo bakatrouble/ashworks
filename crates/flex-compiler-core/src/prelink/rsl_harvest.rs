@@ -2,7 +2,7 @@
 //! required/placeholder split (`calculateUnusedRsls` mirror).
 
 use crate::CompilationUnit;
-use crate::generated::{self, LoaderData, LoaderKind, PreLinkConfig};
+use crate::codegen::{self, LoaderData, LoaderKind, PreLinkConfig};
 
 fn swc_basename(path: &str) -> String {
     path.rsplit(['/', '\\']).next().unwrap_or(path).to_string()
@@ -40,15 +40,12 @@ pub(super) fn mark_required_rsls(
 /// configuration order.
 pub(super) fn loader_rsl_groups(
     config: &PreLinkConfig,
-) -> (
-    Vec<Vec<generated::LoaderRsl>>,
-    Vec<Vec<generated::LoaderRsl>>,
-) {
-    let mut cd: Vec<Vec<generated::LoaderRsl>> = Vec::new();
-    let mut placeholder: Vec<Vec<generated::LoaderRsl>> = Vec::new();
-    let mut groups: Vec<(String, bool, Vec<generated::LoaderRsl>)> = Vec::new();
+) -> (Vec<Vec<codegen::LoaderRsl>>, Vec<Vec<codegen::LoaderRsl>>) {
+    let mut cd: Vec<Vec<codegen::LoaderRsl>> = Vec::new();
+    let mut placeholder: Vec<Vec<codegen::LoaderRsl>> = Vec::new();
+    let mut groups: Vec<(String, bool, Vec<codegen::LoaderRsl>)> = Vec::new();
     for rsl in &config.rsls {
-        let row = generated::LoaderRsl {
+        let row = codegen::LoaderRsl {
             url: rsl.url.clone(),
             policy_file_url: rsl.policy_file_url.clone(),
             digest: rsl.digest.clone().unwrap_or_default(),
@@ -56,7 +53,7 @@ pub(super) fn loader_rsl_groups(
             // Java `codegenRslInfoObject` looks the domain up by SWC path
             // (`PreLink.java:1503` → `getApplicationDomain(swcPath)`,
             // `RuntimeSharedLibrarySettingsConfiguration.java:189-206`).
-            application_domain: generated::rsl_application_domain(config, &rsl.swc).to_string(),
+            application_domain: codegen::rsl_application_domain(config, &rsl.swc).to_string(),
         };
         match groups.last_mut() {
             Some((swc, _, rows)) if *swc == rsl.swc => rows.push(row),

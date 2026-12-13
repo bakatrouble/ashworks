@@ -152,10 +152,10 @@ impl SubCompiler for AscAdapter {
         // populating `resourceBundleHistory` / `mixins`). The AST drops
         // metadata, so the source text is scraped directly.
         if let Ok(text) = source.load_text() {
-            for name in crate::generated::scrape_resource_bundles(&text) {
+            for name in crate::codegen::scrape_resource_bundles(&text) {
                 unit.add_resource_bundle(name);
             }
-            for name in crate::generated::scrape_mixins(&text) {
+            for name in crate::codegen::scrape_mixins(&text) {
                 unit.add_mixin(name);
             }
         }

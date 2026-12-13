@@ -17,9 +17,9 @@ pub mod abc_emit;
 pub mod adapters;
 mod api;
 mod cache;
+pub mod codegen;
 mod config;
 mod driver;
-pub mod generated;
 mod implements;
 mod placeholders;
 pub mod prelink;
@@ -36,9 +36,9 @@ pub use api::{
     SubCompiler, mime,
 };
 pub use cache::{Freshness, IncrementalCache};
+pub use codegen::PreLinkConfig;
 pub use config::{CompileConfig, CompileError};
 pub use driver::{Driver, LinkInput};
-pub use generated::PreLinkConfig;
 pub use implements::{
     fill_implements_entry_ordinals, implements_entry_ordinals, implements_interfaces,
 };

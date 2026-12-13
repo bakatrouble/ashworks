@@ -6,7 +6,7 @@
 //! after the config commit, so failures print bare `Error:` lines with
 //! exit 1.
 
-use flex_compiler_core::generated::DEFAULT_COMPATIBILITY_VERSION;
+use flex_compiler_core::codegen::DEFAULT_COMPATIBILITY_VERSION;
 
 use super::all_warnings::sibling_sources;
 

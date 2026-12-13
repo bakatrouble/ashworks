@@ -9,7 +9,7 @@ use super::harvest::{
     split_dotted,
 };
 use super::rsl_harvest::{harvest_loader_config, mxml_loader_data};
-use crate::generated::{self, FlexInitData, LoaderKind, PreLinkConfig, ResourceModuleData};
+use crate::codegen::{self, FlexInitData, LoaderKind, PreLinkConfig, ResourceModuleData};
 use crate::{CompilationUnit, Source};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -75,7 +75,7 @@ pub(super) fn find_main(
                 source
                     .load_text()
                     .ok()
-                    .and_then(|text| generated::mxml_root_local(&text))
+                    .and_then(|text| codegen::mxml_root_local(&text))
             });
         let (package, class) = unit
             .and_then(|unit| unit.context.get("mxml.class"))
@@ -146,7 +146,7 @@ pub(super) fn find_main(
             == Some(crate::mime::CSS)
         {
             return Some(MainRole::Css {
-                stem: generated::css_stem(&source.name),
+                stem: codegen::css_stem(&source.name),
             });
         }
     }
@@ -226,7 +226,7 @@ impl DependencyPreLink {
         if !config.include_resource_bundles.is_empty() {
             batch.push((
                 "GeneratedResourceModule.as".to_string(),
-                generated::emit_resource_module(&ResourceModuleData {
+                codegen::emit_resource_module(&ResourceModuleData {
                     class_name: "GeneratedResourceModule".to_string(),
                     locales: config.locales.clone(),
                     bundles: config.include_resource_bundles.clone(),
@@ -248,7 +248,7 @@ impl DependencyPreLink {
         PreLinkConfig,
         Vec<String>,
         Vec<String>,
-        Option<generated::StylesBody>,
+        Option<codegen::StylesBody>,
     ) {
         let mut owned_config = self.config.clone();
         for font in collected_fonts(units) {
@@ -305,13 +305,13 @@ fn mxml_batch(
     watcher_chains: Option<&Vec<(usize, Vec<String>)>>,
     base: &str,
     kind: LoaderKind,
-    styles_text: Option<generated::StylesBody>,
+    styles_text: Option<codegen::StylesBody>,
     extra_mixins: &[String],
     batch: &mut Vec<(String, String, bool)>,
 ) {
-    let styles = generated::styles_class(class);
+    let styles = codegen::styles_class(class);
     push_styles_unit(config, styles_text, class, batch);
-    let flex_init = generated::flex_init_class(class);
+    let flex_init = codegen::flex_init_class(class);
     // Empty config lists fall back to the SDK's application defaults.
     let or_default = |given: &[(String, String)], default: &[(&str, &str)]| {
         if given.is_empty() {
@@ -324,17 +324,14 @@ fn mxml_batch(
         }
     };
     batch.push((
-        generated::flex_init_source(class),
-        generated::emit_flex_init(&FlexInitData {
+        codegen::flex_init_source(class),
+        codegen::emit_flex_init(&FlexInitData {
             class_name: flex_init.clone(),
-            effect_triggers: or_default(
-                &config.effect_triggers,
-                generated::DEFAULT_EFFECT_TRIGGERS,
-            ),
-            remote_aliases: or_default(&config.remote_aliases, generated::DEFAULT_REMOTE_ALIASES),
+            effect_triggers: or_default(&config.effect_triggers, codegen::DEFAULT_EFFECT_TRIGGERS),
+            remote_aliases: or_default(&config.remote_aliases, codegen::DEFAULT_REMOTE_ALIASES),
             services: config.services.clone(),
             accessibility: if config.accessibility.is_empty() {
-                generated::DEFAULT_ACCESSIBILITY
+                codegen::DEFAULT_ACCESSIBILITY
                     .iter()
                     .map(|s| (*s).to_string())
                     .collect()
@@ -342,7 +339,7 @@ fn mxml_batch(
                 config.accessibility.clone()
             },
             inheriting_styles: if config.inheriting_styles.is_empty() {
-                generated::DEFAULT_INHERITING_STYLES
+                codegen::DEFAULT_INHERITING_STYLES
                     .iter()
                     .map(|s| (*s).to_string())
                     .collect()
@@ -356,11 +353,11 @@ fn mxml_batch(
         true,
     ));
     if config.generate_frame_loader {
-        let loader = generated::loader_class(class, base);
+        let loader = codegen::loader_class(class, base);
         let mixins = extend_mixins(loader_mixins(Some(&flex_init), &styles), extra_mixins);
         batch.push((
-            generated::loader_source(&loader),
-            generated::emit_loader(&mxml_loader_data(
+            codegen::loader_source(&loader),
+            codegen::emit_loader(&mxml_loader_data(
                 config,
                 class,
                 kind,
@@ -388,8 +385,8 @@ fn component_batch(
 ) {
     if !config.locales.is_empty() {
         batch.push((
-            generated::BUNDLE_INFO_SOURCE.to_string(),
-            generated::emit_resource_bundle_info(&config.locales, bundle_names),
+            codegen::BUNDLE_INFO_SOURCE.to_string(),
+            codegen::emit_resource_bundle_info(&config.locales, bundle_names),
             true,
         ));
     }

@@ -1,7 +1,7 @@
 //! Debug-only FlexInit remote-alias leak traces (Java
 //! `PreLink.codegenRemoteClassAliases`).
 
-use flex_compiler_core::generated::{FlexInitData, emit_flex_init};
+use flex_compiler_core::codegen::{FlexInitData, emit_flex_init};
 
 fn parses(code: &str) -> bool {
     asc_frontend::parser::parse(code).is_ok()
