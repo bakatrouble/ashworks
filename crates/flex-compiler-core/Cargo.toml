@@ -17,6 +17,7 @@ flex-mxml = { workspace = true }
 flex-css = { workspace = true }
 flex-media = { workspace = true }
 flex-swc = { workspace = true }
+flex-xfl = { workspace = true }
 swf = { workspace = true }
 
 [dev-dependencies]

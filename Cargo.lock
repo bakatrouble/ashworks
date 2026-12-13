@@ -798,6 +798,7 @@ dependencies = [
  "flex-media",
  "flex-mxml",
  "flex-swc",
+ "flex-xfl",
  "swf",
  "zip",
 ]

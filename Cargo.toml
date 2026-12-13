@@ -61,6 +61,7 @@ flex-media = { path = "crates/flex-media" }
 flex-mxml = { path = "crates/flex-mxml" }
 flex-swc = { path = "crates/flex-swc" }
 flex-swf = { path = "crates/flex-swf" }
+flex-xfl = { path = "crates/flex-xfl" }
 swf-inspect = { path = "crates/swf-inspect" }
 
 # Lint policy, shared by every member crate (`[lints] workspace = true`).
