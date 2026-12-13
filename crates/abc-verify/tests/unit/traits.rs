@@ -78,3 +78,12 @@ fn scanner_surfaces_duplicate_as_trait_slot_finding() {
     assert_eq!(findings.len(), 1);
     assert_eq!(findings[0].check, Check::TraitSlots);
 }
+
+#[test]
+fn reserved_slot_zero_is_not_a_duplicate() {
+    assert!(
+        trait_slot_duplicates(&script_abc(&[0, 0]))
+            .unwrap_or_default()
+            .is_empty()
+    );
+}

@@ -43,7 +43,11 @@ fn scan_traits(r: &mut Reader<'_>, label: &str, out: &mut Vec<(String, u32)>) ->
             let n = r.read_u30().map_err(|e| e.to_string())?;
             r.skip_entries(n).map_err(|e| e.to_string())?;
         }
+        // Slot id 0 means "no slot" in AVM2 and the reference compiler emits
+        // it repeatedly (verified against a Java-mxmlc SWF); it is not a
+        // allocated slot, so it cannot be a uniqueness violation.
         if let Some(id) = slot
+            && id != 0
             && !seen.insert(id)
         {
             out.push((format!("{label}#{index}"), id));
