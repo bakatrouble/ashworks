@@ -268,11 +268,8 @@ public function Main() {}
             other => panic!("expected QName: {other:?}"),
         }
     };
-    assert_eq!(qname_parts(name_mn.0), ("".to_string(), "rest".to_string()));
-    assert_eq!(
-        qname_parts(type_mn.0),
-        ("".to_string(), "Array".to_string())
-    );
+    assert_eq!(qname_parts(name_mn.0), (String::new(), "rest".to_string()));
+    assert_eq!(qname_parts(type_mn.0), (String::new(), "Array".to_string()));
 }
 
 #[test]
