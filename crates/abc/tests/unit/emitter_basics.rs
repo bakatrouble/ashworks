@@ -115,6 +115,50 @@ fn packaged_class_private_ns_uses_colon_form() {
     );
 }
 
+/// Object-literal keys: string/numeric literal keys get `convert.s`
+/// after the key push; identifier keys push bare.
+#[test]
+fn object_literal_key_convert_s() {
+    let (bytes, _) = emit_src(
+        r#"package {
+            public class Main {
+                public function f():Object { return {"k1": 1, ident: 2, 42: "n"}; }
+                public function Main() {}
+            }
+        }"#,
+    );
+    let r = ruffle_abc(&bytes);
+    let sidx = |s: &str| -> u8 {
+        let pos = r
+            .constant_pool
+            .strings
+            .iter()
+            .position(|b| b.as_slice() == s.as_bytes())
+            .expect(s);
+        u8::try_from(pos + 1).expect("pool fits one byte in fixture")
+    };
+    let code: Vec<u8> = r
+        .method_bodies
+        .iter()
+        .find(|b| b.code.windows(3).any(|w| w == [0x2c, sidx("k1"), 0x70]))
+        .expect("body with k1 convert.s")
+        .code
+        .clone();
+    assert!(
+        code.windows(3).any(|w| w == [0x24, 42, 0x70]),
+        "numeric key pushint+convert.s: {code:02x?}"
+    );
+    let ident_at = code
+        .windows(2)
+        .position(|w| w == [0x2c, sidx("ident")])
+        .expect("ident key pushstring");
+    assert_ne!(
+        code[ident_at + 2],
+        0x70,
+        "identifier key has no convert.s: {code:02x?}"
+    );
+}
+
 #[test]
 fn control_flow_and_exceptions() {
     let (bytes, stats) = emit_src(

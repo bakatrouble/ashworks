@@ -1,13 +1,12 @@
 //! Parser: primary productions.
 
 use super::{PResult, ParseError, Parser};
-use crate::ast::{Expr, ExprKind, FunctionDef, Qualified, TypeExpression, XmlPart};
+use crate::ast::{Expr, ExprKind, FunctionDef, ObjectKey, Qualified, TypeExpression, XmlPart};
 use crate::lexer::tokenize;
 use crate::lexer::{Span, TokenKind, XmlSeg};
 
 impl Parser {
-    /// An `@…` qualified name: `@name`, `@*`, `@[e]`, or `@ns::tail`.
-    /// Mirrors `parseSimpleQualifiedIdentifier` with `is_attr`.
+    /// An `@…` qualified name (`parseSimpleQualifiedIdentifier`, `is_attr`).
     pub(crate) fn parse_at_qualified(&mut self) -> PResult<Qualified> {
         if self.is_name_start() && matches!(self.peek2_kind(), TokenKind::ColonColon) {
             let start = self.span();
@@ -21,8 +20,7 @@ impl Parser {
         }
     }
 
-    /// The tail of a qualified name after `::` (or after `@`): `name`, `*`,
-    /// or `[expr]`. Mirrors `parseSimpleQualifiedIdentifier`'s tail.
+    /// Tail of a qualified name after `::`/`@`: `name`, `*`, or `[expr]`.
     pub(crate) fn parse_qualified_tail(
         &mut self,
         qualifier: Option<Expr>,
@@ -382,7 +380,9 @@ impl Parser {
         let mut fields = Vec::new();
         while !matches!(self.peek_kind(), TokenKind::RBrace | TokenKind::Eof) {
             let key = match self.bump().kind {
-                TokenKind::Ident(s) | TokenKind::Str(s) | TokenKind::Number(s) => s,
+                TokenKind::Ident(s) => ObjectKey::Ident(s),
+                TokenKind::Str(s) => ObjectKey::Str(s),
+                TokenKind::Number(s) => ObjectKey::Num(s),
                 other => {
                     return Err(self.err(format!("expected object key, found {other}")));
                 }
