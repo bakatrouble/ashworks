@@ -206,7 +206,7 @@ impl super::Emitter<'_> {
             for a in args {
                 self.gen_value(fr, a)?;
             }
-            let mn = self.selector_mn(fr, selector)?;
+            let mn = self.super_selector_mn(fr, selector)?;
             fr.op2(OP_CALLSUPER, mn, n, -(n as i32));
             return Ok(());
         }

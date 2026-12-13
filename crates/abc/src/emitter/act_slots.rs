@@ -34,6 +34,7 @@ pub(super) fn collect_act_slots(params: &[A::Param], body: &[A::Stmt]) -> Vec<Ac
                     name: b.name.clone(),
                     ty: b.ty.clone(),
                     is_fn: false,
+                    is_rest: false,
                 },
             );
         }
@@ -51,6 +52,7 @@ pub(super) fn collect_act_slots(params: &[A::Param], body: &[A::Stmt]) -> Vec<Ac
                                 name: n.clone(),
                                 ty: None,
                                 is_fn: true,
+                                is_rest: false,
                             },
                         );
                     }
@@ -80,6 +82,7 @@ pub(super) fn collect_act_slots(params: &[A::Param], body: &[A::Stmt]) -> Vec<Ac
                                     name: b.name.clone(),
                                     ty: b.ty.clone(),
                                     is_fn: false,
+                                    is_rest: false,
                                 },
                             );
                         }
@@ -96,6 +99,7 @@ pub(super) fn collect_act_slots(params: &[A::Param], body: &[A::Stmt]) -> Vec<Ac
                                     name: b.name.clone(),
                                     ty: b.ty.clone(),
                                     is_fn: false,
+                                    is_rest: false,
                                 },
                             );
                         }
@@ -134,6 +138,7 @@ pub(super) fn collect_act_slots(params: &[A::Param], body: &[A::Stmt]) -> Vec<Ac
                 name: p.name.clone(),
                 ty: p.ty.clone(),
                 is_fn: false,
+                is_rest: p.rest,
             },
         );
     }
@@ -151,6 +156,7 @@ pub(super) fn collect_act_slots(params: &[A::Param], body: &[A::Stmt]) -> Vec<Ac
                             name: n.clone(),
                             ty: None,
                             is_fn: true,
+                            is_rest: false,
                         },
                     );
                 }

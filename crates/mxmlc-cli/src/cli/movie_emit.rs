@@ -1,8 +1,5 @@
-//! Movie emit phase: link units, externs and FlexMovie settings into the
-//! output SWF bytes.
-//!
-//! Extracted from [`super::assemble::link_and_write`] along phase seams
-//! so each file stays under the layout cap; behavior is unchanged.
+//! Movie emit phase: link units, externs and FlexMovie settings into
+//! the output SWF bytes (extracted from `assemble::link_and_write`).
 
 use std::collections::HashSet;
 use std::path::Path;
@@ -15,9 +12,8 @@ use super::drive::Driven;
 use super::framework;
 use crate::movie;
 
-/// Link units from the driven input: driver units become linker units
-/// (root = the target's own source). Compiled-unit ABCs are the driver's
-/// real `generate`-phase bytes; units without bytes fall back to the stub.
+/// Link units from the driven input (root = the target's own source);
+/// ABCs are the driver's real `generate` bytes (stub fallback).
 pub(crate) fn link_units(
     driven: &Driven,
     target: &str,
@@ -63,6 +59,10 @@ fn unit_embeds(
         .iter()
         .filter(|asset| asset.mime == flex_compiler_core::mime::FXG)
         .map(|asset| {
+            // RichText wrapper classes ride `embed_classes`; the linker
+            // binds each to its text sprite.
+            let text_wrappers =
+                flex_linker::fxg_text_wrapper_names(&unit.embed_classes, &asset.class_name);
             flex_linker::EmbedAsset::new(
                 &asset.class_name,
                 flex_linker::AssetKind::Fxg {
@@ -71,6 +71,7 @@ fn unit_embeds(
                         .iter()
                         .map(|image| (image.source.clone(), image.bytes.clone()))
                         .collect(),
+                    text_wrappers,
                 },
                 asset.bytes.clone(),
             )
@@ -103,10 +104,8 @@ fn unit_embeds(
     Ok(assets)
 }
 
-/// RSL progress lines for the movie: `Required RSLs:` plus one line per
-/// used runtime URL when a loader frame exists, else the loader-less
-/// warning. Extracted from [`assemble_movie`] so the emit stays under the
-/// layout cap; behavior is unchanged.
+/// RSL progress lines for the movie (`Required RSLs:` + URLs, or the
+/// loader-less warning). Extracted from [`assemble_movie`].
 #[allow(
     clippy::too_many_arguments,
     reason = "RSL fork needs framework, links, urls, loader state and both streams; a request struct would churn every caller"
@@ -157,8 +156,7 @@ fn emit_rsl_progress(
     }
 }
 
-/// Absolute display form of the target (the reference logs per-source
-/// diagnostics against `mainUnit.getSource()`, which is absolute).
+/// Absolute display form of the target (reference diagnostic paths).
 fn absolute_target(target: &str) -> String {
     let path = Path::new(target);
     if path.is_absolute() {
@@ -169,8 +167,7 @@ fn absolute_target(target: &str) -> String {
         Err(_) => target.to_string(),
     }
 }
-/// In-set definitions (framework→unit edges resolve like Java's shared
-/// `LinkState`; the version stamp never counts as linkable surface).
+/// In-set definitions (Java shared `LinkState`; no version stamp).
 pub(crate) fn local_definitions(units: &[flex_linker::LinkUnit]) -> HashSet<String> {
     let mut local_defs: HashSet<String> = HashSet::new();
     for unit in units {
@@ -184,9 +181,8 @@ pub(crate) fn local_definitions(units: &[flex_linker::LinkUnit]) -> HashSet<Stri
     local_defs
 }
 
-/// Externs for the link: everything that survived diagnostics is either
-/// in-set, linked from a framework SWC, or an extern the SWC/player
-/// context owns — plus the closure-computed extern-linkage defs.
+/// Externs for the link: in-set/linked defs excluded; SWC/player-owned
+/// externs plus closure-computed extern-linkage defs included.
 pub(crate) fn collect_externs(
     driven: &Driven,
     framework_linked: &HashSet<String>,
@@ -224,8 +220,7 @@ pub(crate) fn collect_externs(
     externs
 }
 
-/// One movie-assembly request: everything `assemble_movie` needs beyond
-/// the already-resolved units/externs (keeps the parameter list small).
+/// One movie-assembly request (keeps the parameter list small).
 pub(crate) struct MovieRequest<'a> {
     pub units: &'a [flex_linker::LinkUnit],
     pub framework: &'a [flex_linker::FrameworkScript],

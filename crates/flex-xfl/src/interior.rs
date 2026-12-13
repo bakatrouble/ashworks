@@ -2,7 +2,8 @@
 //!
 //! Edges use Flash's compact string DSL in the `edges` attribute:
 //! `!x y` segment start (move), `[cx cy x y` quadratic curve,
-//! `|x y` line, `S<digits>` style marker (no geometry). Numbers in
+//! `|x y` / `/x y` line, `S<digits>` style marker (no geometry).
+//! Numbers in
 //! morph (`[`) segments may be `#` hex fixed-point tokens
 //! (24-bit sign-extended integer part plus hex fraction, e.g.
 //! `#FFFFE3.95` = -29 + 149/256), decoded here. Edges carrying
@@ -166,7 +167,7 @@ fn decode_edges(raw: &str) -> Option<Vec<EdgeSegment>> {
                 segments.push(EdgeSegment::CurveTo(cx, cy, x, y));
                 pen = Some((x, y));
             }
-            b'|' => {
+            b'|' | b'/' => {
                 pos += 1;
                 let x = read_number(bytes, &mut pos)?;
                 let y = read_number(bytes, &mut pos)?;

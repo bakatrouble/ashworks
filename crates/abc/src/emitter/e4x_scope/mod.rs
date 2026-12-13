@@ -11,9 +11,19 @@ use asc_frontend::ast as A;
 
 mod builtin;
 mod returns;
+mod super_mn;
 mod types;
+mod user_ns;
+
+pub(super) use user_ns::collect_use_namespaces;
 
 impl super::Emitter<'_> {
+    /// Install `body`'s `use namespace` names for scope-set
+    /// construction; returns the previous value for restore.
+    pub(super) fn enter_fn_user_ns(&mut self, body: &[A::Stmt]) -> Vec<String> {
+        std::mem::replace(&mut self.cur_fn_user_ns, collect_use_namespaces(body))
+    }
+
     /// Scope namespace set for dynamic member access inside a class
     /// (ASC `used_namespaces`): builtin, the always-open public
     /// namespace, the current package pair, the class private/protected
@@ -45,28 +55,77 @@ impl super::Emitter<'_> {
     }
 
     pub(super) fn scope_ns_ids(&mut self) -> Option<Vec<u32>> {
+        self.scope_ns_ids_inner(false)
+    }
+
+    fn scope_ns_ids_inner(&mut self, super_prot: bool) -> Option<Vec<u32>> {
         let cur = self.cur_class.as_ref()?;
         let pkg_uri = cur.pkg_uri.clone();
         let short = cur.short.clone();
         let private_ns = cur.private_ns;
         let chain = cur.chain.clone();
-        let builtin_uri = self.pool.string("http://adobe.com/AS3/2006/builtin");
-        let builtin = self.pool.namespace(C_NAMESPACE, builtin_uri);
-        let mut set = vec![builtin];
+        // Segmented order (probe-pinned): `Namespace`-kind entries
+        // (builtin + user namespaces with URI values) sorted by URI,
+        // then the public package pair, then `PackageInternal`
+        // entries (package + user class-def namespaces) sorted by
+        // URI, then privates/protected/static-protected below.
+        let mut seg1_uris: Vec<String> = vec!["http://adobe.com/AS3/2006/builtin".to_string()];
+        let mut seg3_uris: Vec<String> = vec![pkg_uri.clone()];
+        let mut seen_names: std::collections::HashSet<&str> = std::collections::HashSet::new();
+        for name in cur.user_ns_names.iter().chain(self.cur_fn_user_ns.iter()) {
+            if !seen_names.insert(name.as_str()) {
+                continue;
+            }
+            if let Some((kind, uri)) = self.class_ns_def_value(&pkg_uri, &short, name) {
+                if kind == C_NAMESPACE {
+                    seg1_uris.push(uri);
+                } else {
+                    seg3_uris.push(uri);
+                }
+            } else if let Some(uri) = self.namespace_uri_value(name) {
+                seg1_uris.push(uri);
+            }
+        }
+        seg1_uris.sort();
+        seg1_uris.dedup();
+        seg3_uris.sort();
+        seg3_uris.dedup();
+        // Interning encounter order (probe-pinned against the
+        // reference pool): file-private, then the PackageInternal
+        // segment, then the Namespace segment — assembly order below
+        // stays segmented regardless.
+        let file_priv = self.file_private_ns();
+        let seg3_ids: Vec<u32> = seg3_uris
+            .iter()
+            .map(|uri| {
+                let s = self.pool.string(uri);
+                self.pool.namespace(C_PACKAGE_INTERNAL_NS, s)
+            })
+            .collect();
+        let seg1_ids: Vec<u32> = seg1_uris
+            .iter()
+            .map(|uri| {
+                let s = self.pool.string(uri);
+                self.pool.namespace(C_NAMESPACE, s)
+            })
+            .collect();
+        let mut set: Vec<u32> = seg1_ids;
         set.push(self.pool.package_ns(""));
         if !pkg_uri.is_empty() {
             set.push(self.pool.package_ns(&pkg_uri));
         }
-        let internal_name = self.pool.string(&pkg_uri);
-        set.push(self.pool.namespace(C_PACKAGE_INTERNAL_NS, internal_name));
+        set.extend(seg3_ids);
         // The scope set carries both private namespaces from the
         // reference `used_namespaces`: the file-internal one and the
         // class's own. They are distinct pool entries (both surface as
         // `(private, 0)` after the merge).
-        let file_priv = self.file_private_ns();
         set.push(file_priv);
         set.push(private_ns);
-        let prot = self.prot_ns_of(&pkg_uri, &short);
+        let prot = if super_prot {
+            self.prot_ns_of("", "Object")
+        } else {
+            self.prot_ns_of(&pkg_uri, &short)
+        };
         set.push(prot);
         let mut uris: Vec<String> = Vec::new();
         let self_uri = if pkg_uri.is_empty() {

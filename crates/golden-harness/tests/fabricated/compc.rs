@@ -30,6 +30,7 @@ pub fn run(case: &CaseInput, ctx: &Ctx) -> Outcome {
         kind: Some(kind.to_string()),
         detail,
         swf_divergence: String::new(),
+        link_divergence: String::new(),
     };
     let Some(binary) = &ctx.compc_binary else {
         return fail("diverge", "unsupported-tool", "compc-cli not built".into());
@@ -92,6 +93,7 @@ pub fn run(case: &CaseInput, ctx: &Ctx) -> Outcome {
         kind: None,
         detail: String::new(),
         swf_divergence: String::new(),
+        link_divergence: String::new(),
     }
 }
 

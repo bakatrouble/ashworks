@@ -150,13 +150,11 @@ struct TraitRec {
     /// Slot/const default: value index (0 = absent) + kind byte.
     vindex: u32,
     vkind: u8,
-    /// Metadata-table indices (0-based) in trait order; `Some` mirrors the
-    /// reference non-null `IntList` (the `ATTR_Metadata` flag stays set).
+    /// Metadata indices (0-based) in trait order; `Some` mirrors the non-null `IntList`.
     metadata: Option<Vec<u32>>,
 }
 
-/// One metadata-table entry: name plus parallel key/value string
-/// indices (key 0 = keyless), mirroring `ByteCodeFactory.MetadataInfo`.
+/// One metadata-table entry: name plus key/value indices (key 0 = keyless).
 struct MetaRec {
     name_idx: u32,
     keys: Vec<u32>,
@@ -179,7 +177,7 @@ struct BodyRec {
     num_locals: u32,
     init_scope: u32,
     max_scope: u32,
-    /// Activation object traits (named nested functions), in declaration order.
+    /// Activation traits (named nested functions), in declaration order.
     traits: Vec<TraitRec>,
 }
 
@@ -229,8 +227,7 @@ pub struct Emitter<'a> {
     methods: Vec<MethodRec>,
     /// Metadata table in first-reference order (trait emission order).
     metadata: Vec<MetaRec>,
-    /// Dedup key (id + concatenated key/value text, mirroring
-    /// `ActionBlockEmitter.addMetadataInfo`) → metadata index.
+    /// Dedup key (id + key/value text) → metadata index.
     metadata_map: HashMap<String, u32>,
     /// Drop `Embed` entries at trait attach (mirrors Flex
     /// `BytecodeEmitter.addMetadata` with `keepEmbedMetadata()` off —
@@ -266,6 +263,8 @@ pub struct Emitter<'a> {
     /// Static context (cinit or static method): bare names resolve via
     /// scope search, never via `this`.
     cur_static: bool,
+    /// `use namespace` names of the function body under emission (nested excluded).
+    cur_fn_user_ns: Vec<String>,
     /// Script-level class/interface slots (name → script trait slot) for
     /// `is` checks via `getglobalscope; getslot`.
     script_slots: HashMap<String, u32>,
@@ -388,6 +387,8 @@ struct CurClass {
     /// Base chain, most-ancestral first, direct base included, self excluded
     /// (from [`Emitter::class_chain`]).
     chain: Vec<String>,
+    /// Class-level `use namespace` names, included in every method's scope set.
+    user_ns_names: Vec<String>,
 }
 
 /// Split a dotted qualified name into `(package_uri, short)`.

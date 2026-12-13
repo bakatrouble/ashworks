@@ -106,6 +106,12 @@ pub(crate) struct Placement<'a> {
     pub(crate) color_transform: Option<swf::ColorTransform>,
     pub(crate) name: Option<&'a str>,
     pub(crate) filters: Option<Vec<swf::Filter>>,
+    /// Mask clip depth (slice M): set on the mask shape's own
+    /// placement, clipping placements at depths (depth, clip].
+    pub(crate) clip_depth: Option<u16>,
+    /// XFL `blendMode` for spec-corroborated values (add/overlay;
+    /// see `xfl_sprite::place_element`).
+    pub(crate) blend_mode: Option<swf::BlendMode>,
 }
 
 pub(crate) fn place_tag<'a>(
@@ -114,24 +120,28 @@ pub(crate) fn place_tag<'a>(
     placement: &Placement<'a>,
     include_matrix: bool,
     include_filters: bool,
+    include_blend: bool,
 ) -> swf::Tag<'a> {
     let name = placement.name.map(swf::SwfStr::from_utf8_str);
     let filters = (include_filters && placement.filters.is_some())
         .then(|| placement.filters.clone())
         .flatten();
+    let blend_mode = (include_blend && placement.blend_mode.is_some())
+        .then_some(placement.blend_mode)
+        .flatten();
     swf::Tag::PlaceObject(Box::new(swf::PlaceObject {
-        version: u8::from(filters.is_some()) + 2,
+        version: u8::from(filters.is_some() || blend_mode.is_some()) + 2,
         action,
         depth,
         matrix: include_matrix.then_some(placement.matrix),
         color_transform: placement.color_transform,
         ratio: None,
         name,
-        clip_depth: None,
+        clip_depth: placement.clip_depth,
         class_name: None,
         filters,
         background_color: None,
-        blend_mode: None,
+        blend_mode,
         clip_actions: None,
         has_image: false,
         is_bitmap_cached: None,
@@ -212,6 +222,7 @@ pub(crate) fn emit_transition<'a>(
                 next,
                 true,
                 true,
+                true,
             )),
             Some(prev) if prev.character != next.character => {
                 // Flash omits the matrix (and filter list) on
@@ -222,6 +233,7 @@ pub(crate) fn emit_transition<'a>(
                     next,
                     prev.matrix != next.matrix,
                     prev.filters != next.filters,
+                    prev.blend_mode != next.blend_mode,
                 ));
             }
             Some(prev) if prev != next => {
@@ -231,6 +243,7 @@ pub(crate) fn emit_transition<'a>(
                     next,
                     true,
                     prev.filters != next.filters,
+                    prev.blend_mode != next.blend_mode,
                 ));
             }
             Some(_) => {}
@@ -238,59 +251,7 @@ pub(crate) fn emit_transition<'a>(
     }
 }
 
-fn union_rect(
-    a: &swf::Rectangle<swf::Twips>,
-    b: &swf::Rectangle<swf::Twips>,
-) -> swf::Rectangle<swf::Twips> {
-    let tw = |v: i32| swf::Twips::new(v);
-    swf::Rectangle {
-        x_min: tw(a.x_min.get().min(b.x_min.get())),
-        x_max: tw(a.x_max.get().max(b.x_max.get())),
-        y_min: tw(a.y_min.get().min(b.y_min.get())),
-        y_max: tw(a.y_max.get().max(b.y_max.get())),
-    }
-}
-
-/// Merge lowered shapes into one publish shape (slice J, measured
-/// on FinishesCounter totalFinishesSymbol and animtoolsV40
-/// ScrollBar_thumbIcon): the first shape's styles lead, each later
-/// shape is preceded by a new-styles marker (move to (0,0), all
-/// style slots reset to 0) carrying its full style tables, bounds
-/// are the union of the parts, and the version rises to at least
-/// 2 (DefineShape2 is the first version whose style-change
-/// records carry new styles). Caller assigns the character id.
-pub(crate) fn merge_shapes(first: swf::Shape, rest: Vec<swf::Shape>) -> swf::Shape {
-    let iter = rest.into_iter();
-    let mut merged = swf::Shape {
-        version: first.version.max(2),
-        id: 0,
-        shape_bounds: first.shape_bounds,
-        edge_bounds: first.edge_bounds,
-        flags: first.flags,
-        styles: first.styles,
-        shape: first.shape,
-    };
-    for part in iter {
-        merged.version = merged.version.max(part.version);
-        merged.shape_bounds = union_rect(&merged.shape_bounds, &part.shape_bounds);
-        merged.edge_bounds = union_rect(&merged.edge_bounds, &part.edge_bounds);
-        merged.flags |= part.flags;
-        merged.shape.push(swf::ShapeRecord::StyleChange(Box::new(
-            swf::StyleChangeData {
-                move_to: Some(swf::Point {
-                    x: swf::Twips::new(0),
-                    y: swf::Twips::new(0),
-                }),
-                fill_style_0: Some(0),
-                fill_style_1: Some(0),
-                line_style: Some(0),
-                new_styles: Some(part.styles),
-            },
-        )));
-        merged.shape.extend(part.shape);
-    }
-    merged
-}
+pub(crate) use crate::xfl_merge::merge_shapes;
 
 /// One shape held from a frame walk until the frame finishes.
 /// `reserved` = id reserved at the frame's first shape (+ defs
@@ -302,6 +263,9 @@ pub(crate) struct FrameShape {
     pub lowered: swf::Shape,
     pub payload: Vec<u8>,
     pub reserved: Option<(u16, usize)>,
+    /// Mask/masked-layer shapes never merge (slice M: paired
+    /// mask shapes stay separate DefineShapes).
+    pub no_merge: bool,
 }
 
 impl<'a> Lowerer<'a> {
@@ -340,7 +304,8 @@ impl<'a> Lowerer<'a> {
         if shapes.is_empty() {
             return Some(());
         }
-        let mergeable = shapes.len() > 1 && shapes.iter().all(|s| s.filters.is_none());
+        let mergeable =
+            shapes.len() > 1 && shapes.iter().all(|s| s.filters.is_none() && !s.no_merge);
         let reserved = shapes.first().and_then(|s| s.reserved);
         if mergeable {
             let Some(last) = shapes.last() else {
@@ -362,6 +327,8 @@ impl<'a> Lowerer<'a> {
                     color_transform: None,
                     name: None,
                     filters: None,
+                    clip_depth: None,
+                    blend_mode: None,
                 },
             );
             return Some(());
@@ -374,6 +341,7 @@ impl<'a> Lowerer<'a> {
                 lowered,
                 payload,
                 reserved,
+                no_merge: _,
             } = entry;
             let character = self.register_shape(lowered, payload, reserved)?;
             active.insert(
@@ -384,6 +352,8 @@ impl<'a> Lowerer<'a> {
                     color_transform: None,
                     name: None,
                     filters,
+                    clip_depth: None,
+                    blend_mode: None,
                 },
             );
         }

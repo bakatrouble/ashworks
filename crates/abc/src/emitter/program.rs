@@ -53,6 +53,7 @@ impl<'a> super::Emitter<'a> {
             cur_members: Vec::new(),
             cur_class: None,
             cur_static: false,
+            cur_fn_user_ns: Vec::new(),
             script_slots: HashMap::new(),
             debug: false,
             debug_ops: false,
@@ -101,9 +102,8 @@ impl<'a> super::Emitter<'a> {
         }
     }
 
-    /// Fold a constant number expression to `f64` (literals, including
-    /// hex, plus nested `+ - * / %`): mirrors the reference
-    /// `use_Number` evaluation that yields `double` defaults.
+    /// Fold a constant number expression to `f64` (literals incl. hex,
+    /// nested `+ - * / %`): mirrors reference `use_Number` double defaults.
     fn const_f64(e: &A::Expr) -> Option<f64> {
         match &e.kind {
             A::ExprKind::Number(raw) => {

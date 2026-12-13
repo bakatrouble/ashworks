@@ -38,6 +38,7 @@ impl super::Emitter<'_> {
                     name: "arguments".to_string(),
                     ty: Some(A::TypeExpression::simple("Array", span)),
                     is_fn: false,
+                    is_rest: false,
                 },
             );
         }
@@ -135,8 +136,17 @@ impl super::Emitter<'_> {
         let internal = self.pool.namespace(C_PACKAGE_INTERNAL_NS, pkg_s);
         let mut out = Vec::with_capacity(slots.len());
         for (i, s) in slots.iter().enumerate() {
-            let name = self.pool.qname(internal, &s.name);
-            let ty = if s.is_fn {
+            // The `...rest` slot is the reference's synthetic `Array`
+            // local: package-namespace name, `Array` type.
+            let name = if s.is_rest {
+                let pns = self.pool.package_ns(&pkg);
+                self.pool.qname(pns, &s.name)
+            } else {
+                self.pool.qname(internal, &s.name)
+            };
+            let ty = if s.is_rest {
+                self.qname_public("Array")
+            } else if s.is_fn {
                 self.qname_public("Function")
             } else {
                 match &s.ty {

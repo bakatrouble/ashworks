@@ -6,6 +6,7 @@
 )]
 
 mod define_dedup;
+mod emission_order;
 mod framework;
 mod inheritance;
 mod java_order;

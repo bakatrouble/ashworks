@@ -1,0 +1,125 @@
+//! Scope namespace sets: `use namespace` user namespaces enter the
+//! set (segmented, URI-sorted), and `super` member accesses on an
+//! `Object` superclass use the scope multiname with
+//! `Protected("Object")`. Probe-verified against the reference.
+
+use super::emitter_helpers::ruffle_abc;
+use abc::Emitter;
+
+fn emit_debug(src: &str) -> Vec<u8> {
+    let prog = asc_frontend::parser::parse(src).expect("fixture must parse");
+    let mut em = Emitter::new();
+    em.set_debug(true);
+    em.emit_program(&prog).expect("fixture must emit");
+    em.finish()
+}
+
+/// All ns-set entries as `(kind_name, uri)` strings.
+fn ns_set_entries(bytes: &[u8]) -> Vec<Vec<(String, String)>> {
+    use swf::avm2::types::Namespace;
+    let file = ruffle_abc(bytes);
+    let pool = &file.constant_pool;
+    let uri_of = |i: &swf::avm2::types::Index<String>| -> String {
+        let idx = i.0;
+        if idx == 0 {
+            "<null>".to_string()
+        } else {
+            String::from_utf8_lossy(&pool.strings[idx as usize - 1]).to_string()
+        }
+    };
+    let describe = |ns: &Namespace| -> (String, String) {
+        match ns {
+            Namespace::Namespace(i) => ("Namespace".into(), uri_of(i)),
+            Namespace::Package(i) => ("Package".into(), uri_of(i)),
+            Namespace::PackageInternal(i) => ("PackageInternal".into(), uri_of(i)),
+            Namespace::Protected(i) => ("Protected".into(), uri_of(i)),
+            Namespace::Explicit(i) => ("Explicit".into(), uri_of(i)),
+            Namespace::StaticProtected(i) => ("StaticProtected".into(), uri_of(i)),
+            Namespace::Private(i) => ("Private".into(), uri_of(i)),
+        }
+    };
+    pool.namespace_sets
+        .iter()
+        .filter(|set| !set.is_empty())
+        .map(|set| {
+            set.iter()
+                .map(|i| describe(&pool.namespaces[i.0 as usize - 1]))
+                .collect()
+        })
+        .collect()
+}
+
+#[test]
+fn user_namespace_enters_scope_set_sorted() {
+    let bytes = emit_debug(
+        "package {\npublic class Main {\npublic namespace NS2;\npublic namespace NS1;\n\
+public function f(o:Object):Object { use namespace NS2; use namespace NS1; return o.x; }\n\
+public function Main() {}\n}\n}\n",
+    );
+    let sets = ns_set_entries(&bytes);
+    let seg3: Vec<String> = sets
+        .iter()
+        .flatten()
+        .filter(|(kind, uri)| {
+            kind.contains("PackageInternal")
+                && (uri.is_empty() || uri == "Main/NS1" || uri == "Main/NS2")
+        })
+        .map(|(_, uri)| uri.clone())
+        .collect();
+    assert!(
+        seg3.windows(2).any(|w| w == ["", "Main/NS1"]),
+        "package-internal segment sorted with user namespaces: {sets:?}"
+    );
+    assert!(
+        seg3.windows(2).any(|w| w == ["Main/NS1", "Main/NS2"]),
+        "user namespaces URI-sorted: {sets:?}"
+    );
+}
+
+#[test]
+fn scope_set_interns_file_private_before_builtin() {
+    // Reference encounter order at first scope-set build: file-private
+    // namespace, then the PackageInternal segment, then builtin.
+    let bytes = emit_debug(
+        "package {\npublic class Main {\npublic function f(o:Object):Object { return o.x; }\n\
+public function Main() {}\n}\n}\n",
+    );
+    let file = ruffle_abc(&bytes);
+    let pool = &file.constant_pool;
+    let kinds: Vec<String> = pool.namespaces.iter().map(|ns| format!("{ns:?}")).collect();
+    let pos = |needle: &str| kinds.iter().position(|k| k.contains(needle)).unwrap();
+    let privates: Vec<usize> = kinds
+        .iter()
+        .enumerate()
+        .filter(|(_, k)| k.starts_with("Private"))
+        .map(|(i, _)| i)
+        .collect();
+    assert_eq!(privates.len(), 2, "two private entries: {kinds:?}");
+    let builtin = kinds
+        .iter()
+        .position(|k| k.starts_with("Namespace("))
+        .unwrap_or_else(|| panic!("builtin namespace present: {kinds:?}"));
+    assert!(
+        privates[1] < builtin,
+        "file-private ({}) before builtin ({builtin}): {kinds:?}",
+        privates[1]
+    );
+    let _ = pos;
+}
+
+#[test]
+fn super_call_on_object_uses_protected_object_set() {
+    let bytes = emit_debug(
+        "package {\npublic class Main {\n\
+public function f():String { return super.toString(); }\n\
+public function Main() {}\n}\n}\n",
+    );
+    let sets = ns_set_entries(&bytes);
+    assert!(
+        sets.iter().any(|set| {
+            set.iter()
+                .any(|(kind, uri)| kind.contains("Protected") && uri == "Object")
+        }),
+        "super scope set carries Protected(Object): {sets:?}"
+    );
+}
