@@ -73,7 +73,7 @@ def norm(text: str, work: str, flex: str, ws: str) -> str:
     text = text.replace("\r\n", "\n")
     text = text.replace(flex, "<FLEX_HOME>").replace(work, "<WORKDIR>")
     text = text.replace(ws, "<WORKSPACE>")
-    text = re.sub(r'mod="\d+"', 'mod="<MOD>"', text)
+    text = re.sub(r'mod="-?\d+"', 'mod="<MOD>"', text)
     text = re.sub(r"\(\d+ bytes\)", "(SIZE bytes)", text)
     lines = [ln.rstrip() for ln in text.split("\n")]
     s = "\n".join(lines)
@@ -137,7 +137,7 @@ def canon_link(text: str, work: str, flex: str, ws: str) -> str:
 
 
 def canon_catalog(text: str) -> str:
-    s = re.sub(r'mod="\d+"', 'mod="<MOD>"', text)
+    s = re.sub(r'mod="-?\d+"', 'mod="<MOD>"', text)
     s = re.sub(r'value="[0-9a-fA-F]{16,}"', 'value="<DIGEST>"', s)
     s = re.sub(r'signatureChecksum="\d+"', 'signatureChecksum="<SIG>"', s)
     lines = [ln.rstrip() for ln in s.replace("\r\n", "\n").split("\n")]
