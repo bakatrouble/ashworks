@@ -49,6 +49,16 @@ pub struct EmitOptions {
     /// emitter's `set_interface_first_dep` for the script-init
     /// interface dance.
     pub interface_first_dep: bool,
+    /// Per-source debuggable override for debug ops
+    /// (`debug && source.is_debuggable`); `None` falls back to
+    /// `debug`. Metadata `__go_to_definition_help` stays governed
+    /// by `debug` alone (Java keeps pos entries on
+    /// non-debuggable generated units).
+    pub debug_ops: Option<bool>,
+    /// Emit the `DebugFile` name verbatim (generated loader/factory
+    /// sources keep their bare TextFile name; root/sourcepath
+    /// sources get the `<dir>;;<base>` reconstruction).
+    pub debug_file_verbatim: bool,
 }
 
 /// Emit one ABC image for an already-parsed program, with the
@@ -89,7 +99,8 @@ pub fn emit_program_abc_with_opts(
     emitter.set_debug(opts.debug);
     emitter.set_interface_first_dep(opts.interface_first_dep);
     emitter.set_ns_var_kind_namespace(opts.mxml_document);
-    emitter.set_debug_ops(opts.debug);
+    emitter.set_debug_ops(opts.debug_ops.unwrap_or(opts.debug));
+    emitter.set_debug_file_verbatim(opts.debug_file_verbatim);
     emitter.set_omit_trace(!opts.debug);
     emitter.set_debug_line_map(opts.debug_line_map.clone());
     emitter.set_source_eof_line(opts.source_eof_line);
@@ -131,7 +142,8 @@ pub fn emit_program_abc_with_placeholders_opts<S: std::hash::BuildHasher>(
     emitter.set_debug(opts.debug);
     emitter.set_interface_first_dep(opts.interface_first_dep);
     emitter.set_ns_var_kind_namespace(opts.mxml_document);
-    emitter.set_debug_ops(opts.debug);
+    emitter.set_debug_ops(opts.debug_ops.unwrap_or(opts.debug));
+    emitter.set_debug_file_verbatim(opts.debug_file_verbatim);
     emitter.set_omit_trace(!opts.debug);
     emitter.set_debug_line_map(opts.debug_line_map.clone());
     emitter.set_source_eof_line(opts.source_eof_line);

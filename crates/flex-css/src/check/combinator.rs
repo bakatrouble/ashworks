@@ -12,7 +12,7 @@ use super::selector::is_pseudo_element;
 /// port-only `unsupported selector` warning for these, or stderr gains
 /// a line the reference never prints.
 pub(crate) fn check_owns_warning(part: &str) -> bool {
-    has_child_combinator(part) || !find_conditions(part).is_empty()
+    has_child_combinator(part) || !find_conditions(part, false).is_empty()
 }
 
 /// Top-level `>`, `+` or `~` combinators (outside brackets/parens/strings).
@@ -120,7 +120,7 @@ pub(crate) fn paren_condition(part: &str, colon: usize) -> Option<(String, usize
     Some((part[colon..pos].to_string(), pos))
 }
 
-pub(crate) fn find_conditions(part: &str) -> Vec<String> {
+pub(crate) fn find_conditions(part: &str, warn_bare_pseudo: bool) -> Vec<String> {
     let mut out = Vec::new();
     let bytes = part.as_bytes();
     let mut idx = 0;
@@ -136,6 +136,24 @@ pub(crate) fn find_conditions(part: &str) -> Vec<String> {
                 if let Some((condition, next)) = paren_condition(part, idx) {
                     out.push(condition);
                     idx = next;
+                } else if warn_bare_pseudo {
+                    // Legacy Flex 3 mode: bare pseudo-classes are
+                    // unsupported conditions too (advanced mode
+                    // supports them).
+                    let mut end = idx + 1;
+                    while end < bytes.len()
+                        && (bytes[end].is_ascii_alphanumeric()
+                            || bytes[end] == b'-'
+                            || bytes[end] == b'_')
+                    {
+                        end += 1;
+                    }
+                    if end > idx + 1 {
+                        out.push(part[idx..end].to_string());
+                        idx = end;
+                    } else {
+                        idx += 1;
+                    }
                 } else {
                     idx += 1;
                 }

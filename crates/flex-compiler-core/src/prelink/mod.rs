@@ -60,6 +60,11 @@ pub struct DependencyPreLink {
     /// Generated embed classes the styles bodies bind; each styles unit
     /// depends on them (bare references inside the body add no edge).
     embed_classes: Vec<String>,
+    /// Rendered SWC-stylesheet warnings from the styles harvest
+    /// (compatibility < 4.0 selector conditions), attached to the
+    /// main unit's diagnostics once by `inject_generated`.
+    styles_warnings: Vec<String>,
+    styles_warnings_attached: bool,
 }
 
 impl DependencyPreLink {
@@ -74,6 +79,8 @@ impl DependencyPreLink {
             injected_code: HashMap::new(),
             stamped: false,
             embed_classes: Vec::new(),
+            styles_warnings: Vec::new(),
+            styles_warnings_attached: false,
         }
     }
 
@@ -141,6 +148,7 @@ impl DependencyPreLink {
             return false;
         }
         let batch = self.generated_batch(&role, units);
+        self.attach_styles_warnings(&role, units);
         if batch.is_empty() {
             return false;
         }
@@ -152,7 +160,9 @@ impl DependencyPreLink {
                         .push(name.trim_end_matches(".as").to_string());
                 }
                 let _ = generated::maybe_keep_generated(&self.config, &name, renamed, &code);
-                sources.push(Source::generated(name.clone(), code.clone()));
+                let mut source = Source::generated(name.clone(), code.clone());
+                styles::apply_generated_debug_flags(&mut source);
+                sources.push(source);
                 self.injected_code.insert(name, code);
                 added = true;
             } else if name.ends_with("_Styles.as") || name.contains("_FlexInit-generated.as") {
@@ -295,7 +305,9 @@ impl PreLink for DependencyPreLink {
                 // wrappers (staged link-report evidence).
                 let name = format!("{}.as", qname.replace('.', "/"));
                 if self.injected.insert(name.clone()) {
-                    sources.push(Source::generated(name, code.clone()));
+                    let mut source = Source::generated(name, code.clone());
+                    styles::apply_generated_debug_flags(&mut source);
+                    sources.push(source);
                     added = true;
                 }
             }

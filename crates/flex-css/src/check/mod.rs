@@ -61,6 +61,21 @@ use util::{at_rule_header, strip_comments};
 /// the raw style source.
 #[must_use]
 pub fn check_stylesheet(text: &str, is_document: bool, line_offset: i32, stem: &str) -> CssCheck {
+    check_stylesheet_compat(text, is_document, line_offset, stem, false)
+}
+
+/// [`check_stylesheet`] with the compatibility selector mode:
+/// `warn_bare_pseudo` is true under compatibility < 4.0, where
+/// bare pseudo-class conditions are unsupported (legacy Flex 3
+/// selector conversion warns for every non-class condition).
+#[must_use]
+pub fn check_stylesheet_compat(
+    text: &str,
+    is_document: bool,
+    line_offset: i32,
+    stem: &str,
+    warn_bare_pseudo: bool,
+) -> CssCheck {
     let mut out = CssCheck::default();
     let cleaned = strip_comments(text);
     #[allow(
@@ -78,6 +93,7 @@ pub fn check_stylesheet(text: &str, is_document: bool, line_offset: i32, stem: &
         eof_line,
         stem,
         namespaces: &namespaces,
+        warn_bare_pseudo,
     };
     scan_top_rules(&mut out, &params);
     if line_offset != 0 {

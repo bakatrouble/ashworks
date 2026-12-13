@@ -156,7 +156,16 @@ fn build_legacy(asts: &HashMap<&str, &SelectorAst>, sheet: &StyleSheet) -> Vec<S
             let def = &mut defs[index];
             for declaration in entry.declarations {
                 let name = dehyphenize(&declaration.name);
-                let value = declaration.value.to_flex_string();
+                // Legacy props print authored values verbatim except
+                // ClassReference/embed resolution (bare class / var).
+                let value = match &declaration.value {
+                    CssValue::Function { name: fname, .. }
+                        if fname == "ClassReference" || fname == "Embed" =>
+                    {
+                        render_value(&declaration.value)
+                    }
+                    other => other.to_flex_string(),
+                };
                 if name.ends_with("Effect") && !def.effect_styles.contains(&name) {
                     def.effect_styles.push(name.clone());
                 }
@@ -190,7 +199,11 @@ fn legacy_subject(ast: &SelectorAst) -> Option<(String, bool)> {
         return Some((class.clone(), false));
     }
     if let Some(type_name) = &part.type_name {
-        return Some((type_name.clone(), true));
+        // Legacy subjects are unqualified (local name only):
+        // `qualifiedTypeSelectors=false` merges same-named types
+        // across packages into one StyleDef.
+        let local = type_name.rsplit('.').next().unwrap_or(type_name.as_str());
+        return Some((local.to_string(), true));
     }
     if part.universal {
         return Some(("global".to_string(), false));

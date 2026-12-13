@@ -268,14 +268,12 @@ pub struct Emitter<'a> {
     /// Script-level class/interface slots (name → script trait slot) for
     /// `is` checks via `getglobalscope; getslot`.
     script_slots: HashMap<String, u32>,
-    /// Keep `MethodInfo` debug names and parameter names (`true` mirrors
-    /// `-optimize=false` reference output). `false` (default) mirrors the
-    /// default release compile: names stay `0` and `HAS_PARAM_NAMES` stays
-    /// clear (same convention as `merge::MergeOptions::debug`).
+    /// Keep `MethodInfo` debug names/parameter names (`-optimize=false`).
     debug: bool,
-    /// Emit `DebugFile`/`DebugLine`/`DebugLocal` ops (the reference
-    /// `-compiler.debug` gate; plain `-optimize=false` keeps names).
+    /// Emit DebugFile/Line/Local ops (`-compiler.debug` gate).
     debug_ops: bool,
+    /// `DebugFile` verbatim bare name (generated TextFile sources).
+    debug_file_verbatim: bool,
     // Driver-marked first interface dependency (see `set_interface_first_dep`).
     interface_first_dep: bool,
     /// Drop bare `trace(...)` statement calls (mirrors the reference
