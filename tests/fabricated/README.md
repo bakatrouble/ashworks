@@ -47,12 +47,47 @@ Report schema (`--report` file, one JSON object per line): `id`, `area`,
 (first-divergence kind: `exit-code`, `diagnostics-text`,
 `diagnostics-presence`, `tag-stream`, `size`, `link-report`,
 `dump-config`, `unsupported-tool`, `crash`, `timeout`), `detail` (first
-difference, paths masked, numbers squashed).
+difference, paths masked, numbers squashed), plus the additive
+`swf_divergence` and `link_divergence` fields (exact first-difference
+texts; empty when not applicable).
 
 `tests/fabricated/known-divergences.tsv` (`id<TAB>reason`) is subtracted
 before the strict gate fails. Entries must cite reference-run evidence
 (JDK version, date, command); reference-side JVM noise is allow-listed,
 never reworded into the port.
+
+## Gates, baselines, and merging stacks
+
+```sh
+# Full gates (bash-only): layout, fmt, clippy, nextest, fabricated
+# parity, then a zero-loss check against the baseline report. Every run
+# preserves its log and report under /tmp/opencode/gates-<run-id>/ and
+# links the newest report to /tmp/opencode/fabricated-report.jsonl.
+bash scripts/gates.sh
+
+# Merge a reviewed commit only after the full gate passes on the
+# candidate merge in a scratch worktree; master advances only on success.
+bash scripts/merge-stack.sh <commit>
+```
+
+The baseline (`$FABRICATED_BASELINE`, default
+`/tmp/opencode/fabricated-baseline.jsonl`) is the report of the last
+verified master. `scripts/check-parity.py BASELINE CURRENT` fails when a
+baseline-matching case diverges or disappears, and prints gains and
+divergence-kind changes. Seed or refresh it by copying a verified report
+there. Run one candidate at a time (shared target dir).
+
+Opt-in triage: `FABRICATED_REF_DIFF=1` runs the reference compiler for
+link-report divergences and records the first differing canonical line
+in the report's `link_divergence` field (verdicts unchanged):
+
+```sh
+jq -r 'select(.kind=="link-report" and .link_divergence!="") | "\(.id)\t\(.link_divergence)"' /tmp/opencode/fabricated-report.jsonl
+```
+
+One report per multi-slice lane chunk carries: base and final commits,
+the run-specific report path, `check-parity` gains/losses/kind changes,
+and precise pins for blockers owned by other lanes.
 
 ## Adding cases
 
