@@ -263,11 +263,27 @@ fn maybe_dump_config(
     stderr: &mut dyn std::fmt::Write,
 ) -> Option<ExitCode> {
     let dump_path = parsed.dump_config.as_ref()?;
-    let dumped = config.dump_xml();
+    // The reference prints the tracked `output` value as given on the
+    // command line; runners rewrite `-output` to an absolute path, so
+    // relativize it against the workdir before dumping (the fingerprint
+    // blessed form is the relative invocation).
+    let cwd = std::env::current_dir().ok();
+    let dumped = match (&cwd, &config.output) {
+        (Some(cwd), Some(output)) => {
+            let mut dumped_config = config.clone();
+            if let Ok(rel) = std::path::Path::new(&output.value).strip_prefix(cwd)
+                && let Some(tracked) = &mut dumped_config.output
+            {
+                tracked.value = rel.to_string_lossy().into_owned();
+            }
+            dumped_config.dump_xml()
+        }
+        _ => config.dump_xml(),
+    };
     // Reference prints the dump path as given (relative `dump.xml`,
     // not the runner-rewritten absolute); relativize against the
     // workdir when inside it.
-    let shown = std::env::current_dir().ok().and_then(|cwd| {
+    let shown = cwd.and_then(|cwd| {
         dump_path
             .strip_prefix(&cwd)
             .ok()

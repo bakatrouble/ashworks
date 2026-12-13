@@ -169,6 +169,14 @@ fn mask_mod_attr(s: &str) -> String {
     let bytes = s.as_bytes();
     let mut i = 0;
     while i < bytes.len() {
+        // No-mtime sentinel for virtual (never-written) units: the
+        // reference link report renders mod="-1" where the port renders
+        // its no-file fallback 0; both are degenerate stamps.
+        if s[i..].starts_with("mod=\"-1\"") {
+            out.push_str("mod=\"<MOD>\"");
+            i += "mod=\"-1\"".len();
+            continue;
+        }
         if s[i..].starts_with("mod=\"") {
             let mut j = i + 5;
             while j < bytes.len() && bytes[j].is_ascii_digit() {

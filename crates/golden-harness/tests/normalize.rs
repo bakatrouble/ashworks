@@ -26,6 +26,11 @@ fn normalize_replaces_workspace_path() {
         normalize("mod=\"1510610797727\" size=\"1171\"", &roots),
         "mod=\"<MOD>\" size=\"1171\"\n"
     );
+    // No-mtime sentinel (virtual embed units in the reference report).
+    assert_eq!(
+        normalize("mod=\"-1\" size=\"1171\"", &roots),
+        "mod=\"<MOD>\" size=\"1171\"\n"
+    );
     assert_eq!(
         normalize("/tmp/w/out.swf (285643 bytes)", &roots),
         "<WORKDIR>/out.swf (SIZE bytes)\n"

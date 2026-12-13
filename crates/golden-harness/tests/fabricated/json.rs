@@ -260,7 +260,10 @@ pub fn canon_catalog(text: &str) -> String {
                 continue;
             };
             let raw = &stripped[..end];
-            let digits = !raw.is_empty() && raw.chars().all(|c| c.is_ascii_digit());
+            // mod="-1" is the no-mtime sentinel (virtual units); it masks
+            // like a digit stamp, mirroring the Python canon_catalog.
+            let digits = (!raw.is_empty() && raw.chars().all(|c| c.is_ascii_digit()))
+                || (attr == "mod=" && raw == "-1");
             let hexdigits = raw.len() >= 16 && raw.chars().all(|c| c.is_ascii_hexdigit());
             next.push('"');
             if if hex { hexdigits } else { digits } {
@@ -294,6 +297,8 @@ mod tests {
             sha256_hex(canon.as_bytes()),
             "28c757b9a8871c08019120a1571e99295bf297192a03b9f8d23de8afb91c2e67"
         );
+        // mod="-1" (no-mtime sentinel) masks like a digit stamp.
+        assert!(canon_catalog("<script mod=\"-1\" >\n").contains("mod=\"<MOD>\""));
     }
 
     #[test]
