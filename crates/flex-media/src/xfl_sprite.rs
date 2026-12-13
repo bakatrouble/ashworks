@@ -10,8 +10,8 @@
 //! dedup across symbols, and multi-shape frame merges (slice J:
 //! shapes active in one frame publish as one `DefineShape` at the
 //! last shape's depth). Gated (`None`): tweened/scripted frames,
-//! mask layers, components, gradients (via `crate::xfl`),
-//! static/named-face/multi-run text, bitmap/unknown elements,
+//! mask layers, components, static/named-face/multi-run text,
+//! bitmap/unknown elements,
 //! blend modes, unknown filter kinds.
 
 use crate::xfl::{lower_shape, shape_payload};

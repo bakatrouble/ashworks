@@ -58,3 +58,59 @@ fn morph_quad_decodes_and_cubics_mark_alternate() {
     assert!(!solo.edges[0].alternate);
     assert!(!solo.edges[0].decodable);
 }
+
+const GRADIENT_DOC: &str = r##"<?xml version="1.0" encoding="utf-8"?>
+<DOMDocument xmlns="http://ns.adobe.com/xfl/2008/">
+ <timelines><DOMTimeline name="Main Timeline"><layers>
+  <DOMLayer name="Art"><frames>
+   <DOMFrame index="0"><elements>
+    <DOMShape>
+     <fills>
+      <FillStyle index="1"><LinearGradient spreadMethod="reflect" interpolationMethod="linearRGB"><matrix><Matrix a="0" b="0.00787353515625" c="-0.00787353515625" d="0" tx="143.5" ty="7.55"/></matrix><GradientEntry color="#5B5D5E" ratio="0"/><GradientEntry color="#B7BABC" alpha="0.298039215686275" ratio="0.992156862745098"/></LinearGradient></FillStyle>
+      <FillStyle index="2"><RadialGradient focalPointRatio="-0.447058823529412"><matrix><Matrix a="-0.301010131835938" b="0.617156982421875" c="-0.154281616210938" d="-0.0752410888671875" tx="11.75" ty="71.6"/></matrix><GradientEntry color="#FFFFFF" ratio="0.137254901960784"/><GradientEntry color="#FFFFFF" alpha="0" ratio="0.274509803921569"/></RadialGradient></FillStyle>
+     </fills>
+     <edges><Edge fillStyle1="1" edges="!0 0|10 0"/></edges>
+    </DOMShape>
+   </elements></DOMFrame>
+  </frames></DOMLayer>
+ </layers></DOMTimeline></timelines>
+</DOMDocument>"##;
+
+#[test]
+fn gradient_fills_decode_matrix_entries_and_focal() {
+    let dir = scratch("gradient-decode");
+    let path = write_zip(&dir, &[("DOMDocument.xml", GRADIENT_DOC.as_bytes())]);
+    let pkg = XflPackage::open(&path).unwrap();
+    let doc = pkg.parse_document().unwrap();
+    let elements = &doc.timelines[0].layers[0].frames[0].elements;
+    let shape = elements[0].shape.as_ref().expect("shape");
+    assert_eq!(shape.fills.len(), 2);
+    let flex_xfl::FillKind::LinearGradient {
+        spread_method,
+        interpolation_method,
+        matrix,
+        entries,
+    } = &shape.fills[0].fill
+    else {
+        panic!("expected linear gradient");
+    };
+    assert_eq!(spread_method.as_deref(), Some("reflect"));
+    assert_eq!(interpolation_method.as_deref(), Some("linearRGB"));
+    let m = matrix.expect("matrix");
+    assert_eq!((m.b, m.tx, m.ty), (0.007_873_535_156_25, 143.5, 7.55));
+    assert_eq!(entries.len(), 2);
+    assert_eq!(entries[1].color.as_deref(), Some("#B7BABC"));
+    assert_eq!(entries[1].alpha, Some(0.298_039_215_686_275));
+    let flex_xfl::FillKind::RadialGradient {
+        focal_point_ratio,
+        entries,
+        ..
+    } = &shape.fills[1].fill
+    else {
+        panic!("expected radial gradient");
+    };
+    assert_eq!(*focal_point_ratio, Some(-0.447_058_823_529_412));
+    assert_eq!(entries.len(), 2);
+    assert_eq!(entries[0].ratio, Some(0.137_254_901_960_784));
+    assert_eq!(entries[1].alpha, Some(0.0));
+}
