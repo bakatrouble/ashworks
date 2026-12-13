@@ -14,6 +14,7 @@ mod digest_rsl;
 mod end_to_end;
 mod library_index;
 mod limits;
+mod member_data;
 mod names;
 mod reference_errors;
 mod rsl_verify;

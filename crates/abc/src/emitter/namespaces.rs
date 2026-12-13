@@ -68,8 +68,33 @@ impl<'a> super::Emitter<'a> {
         pick_dotted(cands, &self.imports.package, short)
     }
 
-    /// Bare global load multiname: explicit-import resolution to the
-    /// imported package QName, else the public fallback.
+    /// `import pkg.*` package function (no type census entry, probed):
+    /// the reference still resolves it to the declaring package.
+    pub(super) fn wildcard_package_fn(&self, name: &str) -> Option<&'static str> {
+        (name == "getDefinitionByName"
+            && self
+                .imports
+                .wildcard_packages
+                .iter()
+                .any(|p| p == "flash.utils"))
+        .then_some("flash.utils.getDefinitionByName")
+    }
+
+    /// Bare call target: wildcard/imported/uppercase names get the package
+    /// QName; other bare functions keep the public shape.
+    pub(super) fn bare_call_mn(&mut self, name: &str) -> u32 {
+        if let Some(dotted) = self.wildcard_package_fn(name) {
+            self.bare_global_mn(dotted)
+        } else if self.imports.explicit.contains_key(name)
+            || name.chars().next().is_some_and(|c| c.is_ascii_uppercase())
+        {
+            self.bare_global_mn(name)
+        } else {
+            self.qname_public(name)
+        }
+    }
+
+    /// Bare global load: explicit import → package QName, else public.
     pub(super) fn bare_global_mn(&mut self, name: &str) -> u32 {
         let (ns_uri, short) = self.resolve_type_name(name);
         if ns_uri.is_empty() {
