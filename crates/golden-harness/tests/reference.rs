@@ -13,7 +13,9 @@ use golden_harness::reference::{
 #[test]
 fn reference_parity_all_cases() {
     if std::env::var("GOLDEN_LIVE_REFERENCE").as_deref() != Ok("1") {
-        println!("SKIP: live reference compare is opt-in (GOLDEN_LIVE_REFERENCE=1); stored goldens used");
+        println!(
+            "SKIP: live reference compare is opt-in (GOLDEN_LIVE_REFERENCE=1); stored goldens used"
+        );
         return;
     }
     let Some(mxmlc) = blessed_mxmlc() else {
