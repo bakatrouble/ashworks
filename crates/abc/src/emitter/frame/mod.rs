@@ -169,6 +169,8 @@ pub(super) struct ActSlot {
     pub(super) name: String,
     pub(super) ty: Option<A::TypeExpression>,
     pub(super) is_fn: bool,
+    /// The `...rest` parameter slot (trait name/type are special).
+    pub(super) is_rest: bool,
 }
 
 /// Body role of a frame (drives store shapes that differ in constructors).

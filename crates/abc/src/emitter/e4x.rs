@@ -31,7 +31,7 @@ impl super::Emitter<'_> {
         if matches!(base.kind, A::ExprKind::Super) {
             // `super.foo`: receiver is `this`, lookup goes to the base class.
             fr.getlocal(0);
-            let mn = self.selector_mn(fr, sel)?;
+            let mn = self.super_selector_mn(fr, sel)?;
             fr.op1(OP_GETSUPER, mn, 0);
             return Ok(());
         }

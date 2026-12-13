@@ -24,6 +24,7 @@ impl super::Emitter<'_> {
         split: &SplitMembers,
     ) -> Result<u32> {
         let cinit = self.reserve_method();
+        let saved_fn_user_ns = self.enter_fn_user_ns(&split.cinit_stmts);
         // Debug region for nested functions (`{Class}/$cinit/...`, mirroring
         // the reference `$cinit` method name).
         self.regions.push(String::from("$cinit"));
@@ -79,6 +80,7 @@ impl super::Emitter<'_> {
             self.finish_frame(cinit, fr, 2 + ctx.chain_len)?;
         }
         self.regions.pop();
+        self.cur_fn_user_ns = saved_fn_user_ns;
         Ok(cinit)
     }
 
@@ -148,10 +150,8 @@ impl super::Emitter<'_> {
     }
 
     /// Build the implicit iinit when the class declares no constructor
-    /// (reference quirk: after instance members). Non-constant field
-    /// initializers run before the implicit super call, mirroring the
-    /// reference `doCtorSetup` order (`_bindingEventDispatcher` for
-    /// `[Bindable]` classes relies on this).
+    /// (reference quirk: after instance members). Non-constant field inits
+    /// run before the implicit super call (`doCtorSetup` order).
     pub(super) fn ensure_implicit_iinit(
         &mut self,
         ctx: &ClassCtx,
@@ -211,11 +211,9 @@ impl super::Emitter<'_> {
         Ok(iinit)
     }
 
-    /// Build the explicit-constructor `iinit`: non-constant field
-    /// initializers, then the implicit super call (unless the body calls
-    /// `super()` itself), then the constructor body. Constant
-    /// initializers live in the trait defaults only. Returns the method
-    /// index.
+    /// Build the explicit-constructor `iinit`: non-constant field inits,
+    /// implicit super call (unless the body calls `super()`), then the
+    /// ctor body. Constant inits live in trait defaults only.
     #[allow(
         clippy::too_many_arguments,
         reason = "iinit build threads package, class, method, namespaces, scope and field tables"
@@ -237,6 +235,7 @@ impl super::Emitter<'_> {
         dxns_seq: Option<&(A::Expr, A::FunctionDef)>,
     ) -> Result<u32> {
         let body = f.body.clone().unwrap_or_default();
+        let saved_fn_user_ns = self.enter_fn_user_ns(&body);
         let has_rest = f.sig.params.iter().any(|p| p.rest);
         let (_has_nested, uses_arguments, needs_act, own_dxns) = scan_body_flags(&body);
         // Accumulated dxns state propagates unless the ctor sets its own.
@@ -395,6 +394,7 @@ impl super::Emitter<'_> {
             flags,
             has_params,
         );
+        self.cur_fn_user_ns = saved_fn_user_ns;
         Ok(mi)
     }
 }
