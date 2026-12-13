@@ -75,7 +75,11 @@ impl super::Emitter<'_> {
         let ctx = self.open_class(pkg_uri, c, &split);
         let cinit = self.build_cinit(pkg_uri, &c.name, &ctx, &split)?;
         self.record_method(cinit, Some(""), None, &[], 0, false);
-        let (built, iinit) = self.build_members(pkg_uri, &c.name, &ctx, &split)?;
+        // Accumulated `default xml namespace` state at the ctor
+        // definition (members before it in source order).
+        let dxns_seq = super::scan::last_dxns_before_ctor(&c.members, &c.name);
+        let (built, iinit) =
+            self.build_members(pkg_uri, &c.name, &ctx, &split, dxns_seq.as_ref())?;
         let iinit = self.ensure_implicit_iinit(
             &ctx,
             pkg_uri,

@@ -2,8 +2,10 @@
 
 use asc_frontend::ast as A;
 
+mod dxns;
 mod hoisted;
 
+pub(super) use dxns::last_dxns_before_ctor;
 pub(super) use hoisted::{HoistedVar, collect_hoisted_vars};
 
 /// Scan a body for the activation triggers: any nested function, any
@@ -11,28 +13,38 @@ pub(super) use hoisted::{HoistedVar, collect_hoisted_vars};
 /// (the reference sets `NEED_ACTIVATION` exactly when `fexprs > 0`,
 /// `isWithUsed`, or `isExceptionsUsed` — `...rest` and `arguments`
 /// alone only set `NEED_REST`/`NEED_ARGUMENTS`).
-pub(super) fn scan_body_flags(stmts: &[A::Stmt]) -> (bool, bool, bool) {
+pub(super) fn scan_body_flags(stmts: &[A::Stmt]) -> (bool, bool, bool, bool) {
     let mut scan = FlagScan {
         nested: false,
         arguments: false,
         with_or_try: false,
+        dxns: false,
     };
     for s in stmts {
         scan.stmt(s, 0);
     }
     let needs_activation = scan.nested || scan.with_or_try;
-    (scan.nested, scan.arguments, needs_activation)
+    (scan.nested, scan.arguments, needs_activation, scan.dxns)
 }
 
 /// Activation-trigger scanner: records nesting and top-level `arguments`
 /// uses while walking statements and expressions.
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "four independent body-scan trigger flags"
+)]
 struct FlagScan {
     nested: bool,
     arguments: bool,
     with_or_try: bool,
+    dxns: bool,
 }
 
 impl FlagScan {
+    #[allow(
+        clippy::too_many_lines,
+        reason = "statement walker mirrors the AST container shapes"
+    )]
     fn stmt(&mut self, s: &A::Stmt, depth: u32) {
         match s {
             A::Stmt::Function(_) => {
@@ -43,10 +55,11 @@ impl FlagScan {
                     self.stmt(x, depth);
                 }
             }
-            A::Stmt::Expr(e)
-            | A::Stmt::Return(Some(e))
-            | A::Stmt::Throw(e)
-            | A::Stmt::DefaultXmlNamespace(e) => self.expr(e, depth),
+            A::Stmt::DefaultXmlNamespace(e) => {
+                self.dxns = true;
+                self.expr(e, depth);
+            }
+            A::Stmt::Expr(e) | A::Stmt::Return(Some(e)) | A::Stmt::Throw(e) => self.expr(e, depth),
             A::Stmt::Var(v) => {
                 self.binding_inits(&v.bindings, depth);
             }
