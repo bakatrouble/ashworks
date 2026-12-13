@@ -58,7 +58,49 @@ fn frame_labels<'a>(layers: &[&'a Layer]) -> Option<HashMap<usize, (&'a str, boo
     Some(labels)
 }
 
+/// One timeline frame script (XFL `Actionscript` CDATA) of a
+/// symbol, surfaced read-only for the compiler lane's
+/// timeline-class generation (see `Lowerer::symbol_frame_scripts`).
+/// `frame_index` is the 0-based DOMFrame index; the generated
+/// ABC frame method is `frame{frame_index + 1}`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FrameScript {
+    pub frame_index: u32,
+    pub source: String,
+}
+
 impl<'a> Lowerer<'a> {
+    /// Frame scripts of a symbol's timeline, in frame order
+    /// (stable across layers sharing an index). Pure read of the
+    /// parsed timeline: no lowering, no gating change — scripted
+    /// symbols still gate in `symbol_sprite` until the compiler
+    /// lane consumes this data (timeline-class generation) and
+    /// the tween wall is separately addressed.
+    #[must_use]
+    pub fn symbol_frame_scripts(&self, symbol: &SymbolItem) -> Vec<FrameScript> {
+        fn walk(layer: &Layer, out: &mut Vec<FrameScript>) {
+            for frame in &layer.frames {
+                if let Some(source) = &frame.script {
+                    out.push(FrameScript {
+                        frame_index: u32::try_from(frame.index).unwrap_or(u32::MAX),
+                        source: source.clone(),
+                    });
+                }
+            }
+            for child in &layer.children {
+                walk(child, out);
+            }
+        }
+        let mut out = Vec::new();
+        if let Some(timeline) = &symbol.timeline {
+            for layer in &timeline.layers {
+                walk(layer, &mut out);
+            }
+        }
+        out.sort_by_key(|script| script.frame_index);
+        out
+    }
+
     #[must_use]
     pub fn new(symbols: &'a [SymbolItem]) -> Self {
         Self {
