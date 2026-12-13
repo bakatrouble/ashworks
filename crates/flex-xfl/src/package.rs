@@ -250,9 +250,14 @@ impl XflPackage {
         document
             .symbol_includes
             .iter()
-            .map(|href| {
-                self.parse_symbol(href)
-                    .or_else(|_| self.parse_symbol(&format!("LIBRARY/{href}")))
+            .map(|href| match self.parse_symbol(href) {
+                // Only a missing entry retries under LIBRARY/;
+                // a genuine XML/parse error at the authored path
+                // surfaces as-is instead of being masked by a
+                // fabricated double-prefixed miss.
+                Ok(symbol) => Ok(symbol),
+                Err(XflError::MissingEntry(_)) => self.parse_symbol(&format!("LIBRARY/{href}")),
+                Err(e) => Err(e),
             })
             .collect()
     }
