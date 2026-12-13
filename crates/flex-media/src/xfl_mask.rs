@@ -22,6 +22,28 @@ pub(crate) struct FlatLayer<'a> {
     pub(crate) doc_index: usize,
 }
 
+/// Frame labels by keyframe index (Flash emits one label per
+/// labeled frame; conflicting labels on different layers at the
+/// same index gate — none in the corpus).
+pub(crate) fn frame_labels<'a>(layers: &[&'a Layer]) -> Option<HashMap<usize, (&'a str, bool)>> {
+    let mut labels: HashMap<usize, (&'a str, bool)> = HashMap::new();
+    for layer in layers {
+        for frame in &layer.frames {
+            if let Some(name) = frame.label.as_deref() {
+                let is_anchor = frame
+                    .raw_attrs
+                    .get("labelType")
+                    .is_some_and(|t| t == "anchor");
+                match labels.insert(frame.index, (name, is_anchor)) {
+                    Some(existing) if existing != (name, is_anchor) => return None,
+                    _ => {}
+                }
+            }
+        }
+    }
+    Some(labels)
+}
+
 pub(crate) fn flatten_indexed<'a>(
     layers: &'a [Layer],
     out: &mut Vec<FlatLayer<'a>>,

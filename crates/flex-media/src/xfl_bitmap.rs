@@ -23,7 +23,7 @@ pub fn lower_document<'a>(
 ) -> Option<Vec<swf::Tag<'a>>> {
     let mut lowerer = Lowerer::new(symbols);
     let main = document.timelines.first()?;
-    let (mut tags, _) = lowerer.timeline_tags(main, 0)?;
+    let (mut tags, _) = lowerer.timeline_tags(main, 0, false)?;
     let mut out = std::mem::take(&mut lowerer.defs);
     out.append(&mut tags);
     Some(out)
@@ -41,7 +41,7 @@ pub fn lower_document_with_package<'a>(
     let resolver: FileResolver<'a> = Box::new(move |name: &str| package.read(name).ok());
     let mut lowerer = Lowerer::new_with_resolver(symbols, Some(resolver));
     let main = document.timelines.first()?;
-    let (mut tags, _) = lowerer.timeline_tags(main, 0)?;
+    let (mut tags, _) = lowerer.timeline_tags(main, 0, false)?;
     let mut out = std::mem::take(&mut lowerer.defs);
     out.append(&mut tags);
     Some(out)
