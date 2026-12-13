@@ -71,15 +71,14 @@ impl AscAdapter {
         self
     }
 
-    /// Set `CONFIG::name` define values for the parse passes.
+    /// Set `CONFIG::name` define values for parsing.
     #[must_use]
     pub fn with_defines(mut self, defines: Vec<(String, String)>) -> Self {
         self.defines = defines;
         self
     }
 
-    /// `true` for expression deps the reference never records: bare
-    /// calls to SWC package-level functions (`flash.utils:getTimer`).
+    /// Expression deps the reference never records: bare SWC package functions.
     /// Java's `transferDependencies` moves only runtime-unresolved refs
     /// into `unit.expressions`; a resolved free-function call (imported
     /// or playerglobal) enters no dependency set, so the dep and its
@@ -140,6 +139,7 @@ impl SubCompiler for AscAdapter {
         // Forward-reference census for the driver's placeholder fill.
         unit.defined_classes = abc::emitter::refs::defined_classes(&program);
         unit.referenced_names = abc::emitter::refs::referenced_names(&program);
+        unit.implements_interfaces = crate::implements::implements_interfaces(&program);
         unit.class_census = abc::emitter::class_census(&program);
         let catalog = crate::resolve::SymbolCatalog::new(&*symbols);
         for dep in asc_dependency_qnames(&program, &source.name, Some(&catalog)) {
@@ -294,6 +294,7 @@ impl SubCompiler for AscAdapter {
                 debug_line_map: None,
                 source_eof_line: None,
                 interface_first_dep: false,
+                implements_entry_ordinal: unit.implements_entry_ordinal,
                 debug_ops: None,
                 debug_file_verbatim: false,
             },

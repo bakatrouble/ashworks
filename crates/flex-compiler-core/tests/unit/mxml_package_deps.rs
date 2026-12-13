@@ -22,6 +22,8 @@ fn empty_unit(name: &str) -> CompilationUnit {
         referenced_names: std::collections::HashSet::new(),
         placeholders: Vec::new(),
         interface_first_dep: false,
+        implements_interfaces: Vec::new(),
+        implements_entry_ordinal: 0,
         class_census: Vec::new(),
         external_classes: abc::emitter::ExternalClasses::default(),
         dependencies: Vec::new(),

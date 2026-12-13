@@ -99,12 +99,11 @@ pub struct CompilationUnit {
     /// joint compile leaves them as placeholder package slots (script slot
     /// `0`, runtime self-lookup), filled by the driver before `generate`.
     pub placeholders: Vec<String>,
-    /// Set by the driver at `generate` time when this unit is the first
-    /// interface-defining unit that an earlier-generated unit depends
-    /// on via an inheritance (`i`) or signature (`s`) edge (its
-    /// script-init interface dance takes the `getscopeobject` publish
-    /// shape in the reference backend). At most one unit per compile.
+    /// First interface-defining unit with an `i`/`s` edge from an earlier
+    /// unit, whose script-init takes the `getscopeobject` publish shape.
     pub interface_first_dep: bool,
+    pub implements_interfaces: Vec<String>,
+    pub implements_entry_ordinal: usize,
     /// Classes this unit defines, censused at parse time (dynamic flag,
     /// printed base, member names) for the driver's cross-unit class
     /// table (see [`Self::external_classes`]).
@@ -201,6 +200,8 @@ impl CompilationUnit {
             referenced_names: std::collections::HashSet::new(),
             placeholders: Vec::new(),
             interface_first_dep: false,
+            implements_interfaces: Vec::new(),
+            implements_entry_ordinal: 0,
             class_census: Vec::new(),
             external_classes: abc::emitter::ExternalClasses::default(),
             dependencies: Vec::new(),

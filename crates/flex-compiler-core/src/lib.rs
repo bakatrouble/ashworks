@@ -20,6 +20,7 @@ mod cache;
 mod config;
 mod driver;
 pub mod generated;
+mod implements;
 mod placeholders;
 pub mod prelink;
 pub mod resolve;
@@ -38,6 +39,9 @@ pub use cache::{Freshness, IncrementalCache};
 pub use config::{CompileConfig, CompileError};
 pub use driver::{Driver, LinkInput};
 pub use generated::PreLinkConfig;
+pub use implements::{
+    fill_implements_entry_ordinals, implements_entry_ordinals, implements_interfaces,
+};
 pub use placeholders::{placeholder_holders, record_generate_census};
 pub use prelink::DependencyPreLink;
 pub use resolve::{

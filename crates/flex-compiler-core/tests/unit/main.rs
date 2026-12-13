@@ -26,6 +26,7 @@ mod gen_imports;
 mod generated;
 mod generated_loader;
 mod i18n;
+mod implements;
 mod managed_abc;
 mod mxml_package_deps;
 mod package_function_deps;

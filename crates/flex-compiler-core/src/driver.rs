@@ -289,6 +289,7 @@ impl<'a> Driver<'a> {
         if stage == Stage::Generate {
             Self::fill_placeholders(units, unit_idx);
             Self::fill_external_classes(units, unit_idx);
+            crate::implements::fill_implements_entry_ordinals(units);
             crate::unit::mark_first_interface_dep(units, unit_idx);
         }
         let unit = &mut units[unit_idx];

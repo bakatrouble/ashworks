@@ -49,6 +49,11 @@ pub struct EmitOptions {
     /// emitter's `set_interface_first_dep` for the script-init
     /// interface dance.
     pub interface_first_dep: bool,
+    /// Ordinal of the interface defined by this unit within a multi-entry
+    /// `implements` declaration: 0 for a first/only entry, 1+ for later
+    /// entries. Driver-derived (`CompilationUnit::implements_entry_ordinal`);
+    /// the abc emitter consumes it for the script-init publish shape.
+    pub implements_entry_ordinal: usize,
     /// Per-source debuggable override for debug ops
     /// (`debug && source.is_debuggable`); `None` falls back to
     /// `debug`. Metadata `__go_to_definition_help` stays governed
