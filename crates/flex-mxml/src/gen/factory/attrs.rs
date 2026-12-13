@@ -10,6 +10,18 @@
 use crate::dom::Attribute;
 
 use super::super::names::MXML_2009;
+use super::super::values::is_binding_value;
+
+/// Whether an id-less component must be promoted to a member: it is a
+/// binding endpoint, and `_bindingsSetup` cannot see constructor locals
+/// (the reference auto-generates `_Class_TagN`). Event endpoints do NOT
+/// promote (the reference wires those through `___Class_TagN_event`).
+#[must_use]
+pub(crate) fn is_endpoint(attributes: &[Attribute]) -> bool {
+    attributes
+        .iter()
+        .any(|a| is_binding_value(&a.value) && a.name != "id" && a.name != "implements")
+}
 
 /// Drop foreign-namespace attributes (MXML 4 only; 2006 rejects them
 /// downstream instead).

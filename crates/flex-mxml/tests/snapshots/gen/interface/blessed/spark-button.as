@@ -31,7 +31,6 @@ import mx.containers.VBox;
 import mx.containers.VBox;
 import spark.components.Button;
 import mx.controls.Label;
-import mx.containers.VBox;
 
 public class ButtonTests extends mx.containers.VBox
 {

@@ -103,6 +103,7 @@ fn flex_init_emitter_parses() {
         compatibility_version: None,
         services: None,
         debug: false,
+        main_class: "HelloWorld".into(),
     });
     assert!(parses(&flex_init), "{flex_init}");
     assert!(flex_init.contains("[Mixin]"));

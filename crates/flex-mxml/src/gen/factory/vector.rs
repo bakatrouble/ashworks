@@ -27,7 +27,7 @@ impl super::super::Codegen<'_> {
         let short = format!("_{elem_short}_");
         let n = self.next_num(&short);
         let class_name = self.opts.class_name.clone();
-        let auto = id.is_none() && Self::is_endpoint(attributes);
+        let auto = id.is_none() && super::attrs::is_endpoint(attributes);
         let member = id.or_else(|| auto.then(|| format!("_{class_name}_{short}{n}")));
         let suffix = if member.is_some() { "i" } else { "c" };
         let fname = format!("_{class_name}_{short}{n}_{suffix}");

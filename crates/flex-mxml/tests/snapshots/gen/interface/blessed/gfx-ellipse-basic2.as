@@ -33,7 +33,6 @@ import spark.primitives.Graphic;
 import spark.primitives.Ellipse;
 import spark.components.fill;
 import mx.graphics.SolidColor;
-import mx.containers.Canvas;
 
 public class EllipseBasic2 extends mx.containers.Canvas
 {
@@ -47,7 +46,5 @@ public class EllipseBasic2 extends mx.containers.Canvas
 	mx_internal var _watchers : Array;
 	mx_internal var _bindingsByDestination : Object;
 	mx_internal var _bindingsBeginWithWord : Object;
-
-include "EllipseBasic2.mxml:0,0";
 
 }}

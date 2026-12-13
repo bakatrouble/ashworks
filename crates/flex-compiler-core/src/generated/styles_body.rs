@@ -89,10 +89,10 @@ pub fn styles_body(input: &StyleBodyInput<'_>) -> StylesBody {
         for rule in &sheet.rules {
             let Rule::Style(style) = rule else { continue };
             for selector in &style.selectors {
-                let Some(group) = group_of(&selector.ast, input.reachable, input.advanced) else {
+                let Some((group, key)) = group_of(&selector.ast, input.reachable, input.advanced)
+                else {
                     continue;
                 };
-                let key = selector_key(&selector.ast);
                 let slot = *index.entry(key.clone()).or_insert_with(|| {
                     blocks.push(Block {
                         key: key.clone(),
@@ -135,12 +135,32 @@ struct Block {
     declarations: Vec<Declaration>,
 }
 
-/// Group of a selector, or `None` when the closure does not reach it.
-/// Legacy mode matches subjects by local name only (the reference
-/// strips packages from defNames when `qualifiedTypeSelectors` is
-/// false), so any reachable definition with the same local name
-/// admits the subject.
-fn group_of(ast: &SelectorAst, reachable: &HashSet<String>, advanced: bool) -> Option<u8> {
+/// `(group, subject key)` of a selector, or `None` when the closure
+/// does not reach it. Legacy mode matches type subjects by local name
+/// only (the reference strips packages from defNames when
+/// `qualifiedTypeSelectors` is false), so any reachable definition
+/// with the same local name admits the subject.
+///
+/// Java's legacy `addConditionalSelector` treats a class condition on
+/// a type (`Button.emphasized`) as a *class* subject (`emphasized`):
+/// it is always kept, independent of type reachability. Its
+/// `ClassReference` skins then pull the owning component on the next
+/// PreLink round (`DefaultButtonSkin` → `Button`).
+fn group_of(
+    ast: &SelectorAst,
+    reachable: &HashSet<String>,
+    advanced: bool,
+) -> Option<(u8, String)> {
+    if !advanced && ast.parts.len() == 1 {
+        let part = &ast.parts[0];
+        if part.classes.len() == 1
+            && part.id.is_none()
+            && part.pseudo_classes.is_empty()
+            && part.type_name.is_some()
+        {
+            return Some((GROUP_CLASS, format!(".{}", part.classes[0])));
+        }
+    }
     // The subject is the right-most compound naming a type (`#id` / `.class`
     // compounds after it do not change the block's class).
     let subject = ast
@@ -149,19 +169,24 @@ fn group_of(ast: &SelectorAst, reachable: &HashSet<String>, advanced: bool) -> O
         .rev()
         .find(|part| part.type_name.is_some())
         .or_else(|| ast.parts.last())?;
-    match subject.type_name.as_deref() {
-        None => Some(GROUP_CLASS),
-        Some("global") => Some(GROUP_GLOBAL),
-        Some(name) if name.contains('.') && reachable.contains(name) => Some(GROUP_TYPE),
+    let group = match subject.type_name.as_deref() {
+        None => GROUP_CLASS,
+        Some("global") => GROUP_GLOBAL,
+        Some(name) if name.contains('.') && reachable.contains(name) => GROUP_TYPE,
         Some(name) if !advanced && name.contains('.') => {
             let local = name.rsplit('.').next().unwrap_or(name);
-            reachable
+            if reachable
                 .iter()
                 .any(|r| r.rsplit('.').next() == Some(local))
-                .then_some(GROUP_TYPE)
+            {
+                GROUP_TYPE
+            } else {
+                return None;
+            }
         }
-        Some(_) => None,
-    }
+        Some(_) => return None,
+    };
+    Some((group, selector_key(ast)))
 }
 
 /// Identity of a selector block: the compounds joined by spaces.

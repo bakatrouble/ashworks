@@ -30,7 +30,6 @@ import mx.styles.*;
 import spark.components.SkinnableContainer;
 import spark.components.SkinnableContainer;
 import spark.components.DropDownList;
-import spark.components.SkinnableContainer;
 
 public class DropDownListTests extends spark.components.SkinnableContainer
 {

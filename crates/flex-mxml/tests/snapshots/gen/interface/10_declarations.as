@@ -32,7 +32,6 @@ import spark.components.Application;
 import spark.formatters.CurrencyFormatter;
 import mx.collections.ArrayCollection;
 import spark.components.Button;
-import spark.components.Application;
 
 public class DeclarationsEdge extends spark.components.Application
 {
@@ -56,7 +55,5 @@ import Number;
 	mx_internal var _watchers : Array;
 	mx_internal var _bindingsByDestination : Object;
 	mx_internal var _bindingsBeginWithWord : Object;
-
-include "DeclarationsEdge.mxml:0,0";
 
 }}
