@@ -214,6 +214,45 @@ public function Main() {}\n}\n}\n",
     );
 }
 
+/// Bare member names inside nested closures resolve through the
+/// captured scope chain (`findpropstrict` load/store), not `this`;
+/// method-level bare access stays on `this`.
+#[test]
+fn bare_member_in_closure_uses_scope_search() {
+    let bytes = emit_debug(
+        "package {\npublic class Main {\n\
+public var fld:String;\n\
+public function f():String {\n\
+var g = function():String { fld = \"z\"; return fld; };\n\
+return g();\n\
+}\n\
+public function Main() {}\n}\n}\n",
+    );
+    let file = ruffle_abc(&bytes);
+    let pool = &file.constant_pool;
+    let fld_name = pool
+        .strings
+        .iter()
+        .position(|b| b.as_slice() == b"fld")
+        .expect("fld string");
+    let fld_mn = pool
+        .multinames
+        .iter()
+        .position(|m| {
+            matches!(m, swf::avm2::types::Multiname::QName { name, .. } if (name.0 as usize) == fld_name + 1)
+        })
+        .expect("fld qname");
+    let mn_byte = u8::try_from(fld_mn + 1).expect("small pool");
+    let closure_searches = file.method_bodies.iter().any(|b| {
+        b.code.windows(2).any(|w| w == [0x5e, mn_byte])
+            && b.code.windows(2).any(|w| w == [0x68, mn_byte])
+    });
+    assert!(
+        closure_searches,
+        "closure bare store findpropstrict+initproperty on fld qname"
+    );
+}
+
 #[test]
 fn super_call_on_object_uses_protected_object_set() {
     let bytes = emit_debug(
