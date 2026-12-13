@@ -41,6 +41,7 @@ pub mod diagnostics;
 pub mod dotted;
 pub mod drive;
 pub mod drive_keep_config;
+pub mod drive_post;
 pub mod driver;
 pub mod framework;
 pub mod help;

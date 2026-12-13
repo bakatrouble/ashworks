@@ -5,12 +5,35 @@ use super::super::Result;
 use super::super::frame::Frame;
 use crate::constant_pool::Multiname;
 use crate::op::{
-    OP_ADD, OP_APPLYTYPE, OP_CONSTRUCT, OP_DUP, OP_ESC_XELEM, OP_FINDPROPSTRICT, OP_GETPROPERTY,
-    OP_NEWFUNCTION, OP_PUSHSTRING, OP_SETPROPERTY,
+    OP_ADD, OP_APPLYTYPE, OP_CONSTRUCT, OP_DUP, OP_ESC_XELEM, OP_FINDPROPSTRICT, OP_GETGLOBALSCOPE,
+    OP_GETPROPERTY, OP_GETSLOT, OP_NEWFUNCTION, OP_PUSHSTRING, OP_SETPROPERTY,
 };
 use asc_frontend::ast as A;
 
 impl super::super::Emitter<'_> {
+    /// Enclosing-class object load (`Main` as a value, or as a member
+    /// receiver): the reference loads it through its script slot
+    /// (`getglobalscope; getslot`). Shadowed names (locals, activation
+    /// slots, captured vars) keep the ordinary load paths.
+    pub(super) fn gen_own_class_object(&mut self, fr: &mut Frame, name: &str) -> bool {
+        let Some(cur) = &self.cur_class else {
+            return false;
+        };
+        if cur.short != name
+            || fr.locals.contains_key(name)
+            || fr.act_slot_map.contains_key(name)
+            || self.captured_var(name).is_some()
+        {
+            return false;
+        }
+        let Some(&slot) = self.script_slots.get(name) else {
+            return false;
+        };
+        fr.op0(OP_GETGLOBALSCOPE, 1);
+        fr.op1(OP_GETSLOT, slot, 0);
+        true
+    }
+
     /// XML literal: class lookup, part pushes, `+` folds and construction.
     pub(super) fn gen_xml_value(
         &mut self,
@@ -173,6 +196,10 @@ impl super::super::Emitter<'_> {
             Self::act_load(fr, slot);
         } else if let Some(&r) = fr.locals.get(name) {
             fr.getlocal(r);
+        } else if self.gen_own_class_object(fr, name) {
+            // Enclosing class name as a value: the reference loads
+            // the class object through its script slot
+            // (`getglobalscope; getslot`), never a name lookup.
         } else {
             self.gen_bare_load(fr, name);
         }
