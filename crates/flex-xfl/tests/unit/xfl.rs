@@ -78,7 +78,7 @@ fn static_shape_scene_zip() {
     assert_eq!(frame.elements[1].raw_attrs.get("foo").unwrap(), "bar");
 }
 
-const SYMBOL_DOC: &str = r#"<?xml version="1.0" encoding="utf-8"?>
+pub(super) const SYMBOL_DOC: &str = r#"<?xml version="1.0" encoding="utf-8"?>
 <DOMDocument xmlns="http://ns.adobe.com/xfl/2008/2008" width="550" height="400">
  <symbols><Include href="LIBRARY/Star.xml"/></symbols>
  <timelines><DOMTimeline name="Main Timeline"><layers>
@@ -90,7 +90,7 @@ const SYMBOL_DOC: &str = r#"<?xml version="1.0" encoding="utf-8"?>
  </layers></DOMTimeline></timelines>
 </DOMDocument>"#;
 
-const STAR_XML: &str = r#"<?xml version="1.0" encoding="utf-8"?>
+pub(super) const STAR_XML: &str = r#"<?xml version="1.0" encoding="utf-8"?>
 <DOMSymbolItem xmlns="http://ns.adobe.com/xfl/2008/2008" name="Star" symbolType="graphic" linkageClassName="StarAsset" linkageExportForAS="true" scaleGrid="10 10 90 90">
  <timeline><DOMTimeline name="Star"><layers><DOMLayer name="s"><frames><DOMFrame index="0"><elements><DOMShape/></elements></DOMFrame></frames></DOMLayer></layers></DOMTimeline></timeline>
 </DOMSymbolItem>"#;
@@ -363,34 +363,4 @@ fn omitted_attributes_default_in_loose_folder() {
     assert_eq!(symbols[0].symbol_type, SymbolType::MovieClip);
     let entries = pkg.entries().unwrap();
     assert!(entries.iter().any(|e| e.name == "LIBRARY/Plain.xml"));
-}
-
-#[test]
-fn windows_zip_backslash_entries_resolve() {
-    // Windows-created zips may carry `\` separators in entry names;
-    // ingestion normalizes them to `/` so forward-slash reads and
-    // symbol resolution behave as for folder packages.
-    let dir = scratch("backslash-zip");
-    let path = write_zip(
-        &dir,
-        &[
-            ("DOMDocument.xml", SYMBOL_DOC.as_bytes()),
-            ("LIBRARY\\Star.xml", STAR_XML.as_bytes()),
-        ],
-    );
-    // The fixture must really carry a backslash entry name.
-    let raw = std::fs::read(&path).unwrap();
-    assert!(
-        raw.windows(16).any(|w| w == b"LIBRARY\\Star.xml"),
-        "fixture zip lacks backslash entry name"
-    );
-    let pkg = XflPackage::open(&path).unwrap();
-    let entries = pkg.entries().unwrap();
-    let names: Vec<&str> = entries.iter().map(|e| e.name.as_str()).collect();
-    assert!(names.contains(&"LIBRARY/Star.xml"), "entries: {names:?}");
-    assert!(pkg.read("LIBRARY/Star.xml").is_ok());
-    let doc = pkg.parse_document().unwrap();
-    let symbols = pkg.resolve_symbols(&doc).unwrap();
-    assert_eq!(symbols.len(), 1);
-    assert_eq!(symbols[0].name.as_deref(), Some("Star"));
 }

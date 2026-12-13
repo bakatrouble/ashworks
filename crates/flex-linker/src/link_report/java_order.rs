@@ -78,6 +78,157 @@ pub fn hashset_order_qname(ids: Vec<String>, universe_size: usize) -> Vec<String
     order_with(ids, universe_size, |id| spread(qname_hash(id)))
 }
 
+/// List-mode JDK8 `HashMap`/`HashSet` insertion simulation (tail-append
+/// buckets, doubling resize with order-preserving lo/hi split). No
+/// treeification: the measured ext rows fit without it (no bucket
+/// reaches the treeify threshold in a way that reorders iteration).
+struct JdkHashSet {
+    buckets: Vec<Vec<String>>,
+    cap: usize,
+    threshold: usize,
+    size: usize,
+}
+
+impl JdkHashSet {
+    fn new(cap: usize) -> Self {
+        Self {
+            buckets: vec![Vec::new(); cap],
+            cap,
+            threshold: cap * 3 / 4,
+            size: 0,
+        }
+    }
+
+    fn put(&mut self, key: &str) {
+        let hash = spread(java_string_hash(key).cast_unsigned());
+        let idx = (hash as usize) & (self.cap - 1);
+        if self.buckets[idx].iter().any(|existing| existing == key) {
+            return;
+        }
+        self.buckets[idx].push(key.to_string());
+        self.size += 1;
+        if self.size > self.threshold {
+            self.resize(self.cap * 2);
+        }
+    }
+
+    fn resize(&mut self, new_cap: usize) {
+        let old_cap = self.cap;
+        let mut new_buckets = vec![Vec::new(); new_cap];
+        for (idx, bucket) in self.buckets.iter().enumerate() {
+            for key in bucket {
+                let hash = spread(java_string_hash(key).cast_unsigned());
+                let target = if hash as usize & old_cap == 0 {
+                    idx
+                } else {
+                    idx + old_cap
+                };
+                new_buckets[target].push(key.clone());
+            }
+        }
+        self.buckets = new_buckets;
+        self.cap = new_cap;
+        self.threshold = new_cap * 3 / 4;
+    }
+
+    fn order(&self) -> Vec<String> {
+        self.buckets.iter().flatten().cloned().collect()
+    }
+}
+
+fn jdk_walk(insertion: &[String]) -> (Vec<String>, JdkHashSet) {
+    let mut map = JdkHashSet::new(16);
+    for key in insertion {
+        map.put(key);
+    }
+    let order = map.order();
+    (order, map)
+}
+
+fn table_size_for(cap: usize) -> usize {
+    let mut n = cap - 1;
+    n |= n >> 1;
+    n |= n >> 2;
+    n |= n >> 4;
+    n |= n >> 8;
+    n |= n >> 16;
+    (n + 1).min(1 << 30)
+}
+
+/// `<ext>` dump order by the reference seeding chain
+/// (`CompilerSwcContext` externs → `Configuration` externs → the
+/// `FlexMovie` copy `DependencyWalker.dump` walks), simulated stage by
+/// stage over JDK8 `HashSet` walks:
+///
+/// 1. The extern-seeding group's `def2script` index: scripts stably
+///    sorted by modtime descending, first claimant wins
+///    (`SwcGroup.updateMaps`), collected into a default `HashMap`.
+/// 2. That map's key walk inserted into the context `externs` set.
+/// 3. That walk inserted into the configuration `externs` set, then
+///    the forced (`CssCompiler.preprocess`) walk merged in.
+/// 4. The `FlexMovie` copy: a `HashSet` sized by
+///    `tableSizeFor((int)(size / 0.75) + 1)` filled in walk order.
+///
+/// `seed_scripts` are `(modtime, defs)` in SWC catalog order over the
+/// seeding group (playerglobal for the static-link default);
+/// `forced` is in `CssCompiler.preprocess` add order. Printed externs
+/// outside the seeded universe keep their input order at the tail.
+#[must_use]
+pub fn ext_java_order(
+    seed_scripts: &[(i64, Vec<String>)],
+    forced: &[String],
+    externals: &[String],
+) -> Vec<String> {
+    if seed_scripts.is_empty() {
+        return externals.to_vec();
+    }
+    // Stage 1: updateMaps winner sequence (newest first, first wins).
+    let mut order: Vec<usize> = (0..seed_scripts.len()).collect();
+    order.sort_by_key(|&i| std::cmp::Reverse(seed_scripts[i].0));
+    let mut winners: Vec<String> = Vec::new();
+    let mut seen = std::collections::HashSet::new();
+    for &i in &order {
+        for def in &seed_scripts[i].1 {
+            if seen.insert(def.clone()) {
+                winners.push(def.clone());
+            }
+        }
+    }
+    // Stages 2-3: context externs walk, then configuration externs
+    // walk with the forced set merged in.
+    let (walk1, _) = jdk_walk(&winners);
+    let (walk2, _) = jdk_walk(&walk1);
+    let (forced_walk, _) = jdk_walk(forced);
+    let mut config_map = JdkHashSet::new(16);
+    for key in &walk2 {
+        config_map.put(key);
+    }
+    for key in &forced_walk {
+        config_map.put(key);
+    }
+    let walk3 = config_map.order();
+    // Stage 4: FlexMovie copy (sized HashSet, walk3 insertion order).
+    let sized_cap = table_size_for(((walk3.len() * 4) / 3).saturating_add(1).max(16));
+    let mut copy_map = JdkHashSet::new(sized_cap);
+    for key in &walk3 {
+        copy_map.put(key);
+    }
+    let full = copy_map.order();
+    let wanted: std::collections::HashSet<&String> = externals.iter().collect();
+    let mut out: Vec<String> = full
+        .into_iter()
+        .filter(|key| wanted.contains(key))
+        .collect();
+    let placed: std::collections::HashSet<String> = out.iter().cloned().collect();
+    out.extend(
+        externals
+            .iter()
+            .filter(|key| !placed.contains(*key))
+            .cloned(),
+    );
+    out
+}
+
 fn order_with(
     ids: Vec<String>,
     universe_size: usize,
