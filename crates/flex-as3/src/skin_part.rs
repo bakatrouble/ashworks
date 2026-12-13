@@ -10,7 +10,8 @@
 //!   `ClassInfo.getSkinParts(true)` for the single-unit case) and
 //!   appends the generated AST (`genSkinPartsAST`):
 //!   a private static `_skinParts:Object` var holding the
-//!   `{name: required}` map plus a `protected override` getter
+//!   `{"name": required}` map (string-literal keys, as Java's
+//!   `literalString` does) plus a `protected override` getter
 //!   `skinParts` returning it.
 //! - Idempotent: a class that already declares `_skinParts` is left
 //!   alone (Java would regenerate, but double emission is never valid
@@ -139,13 +140,19 @@ impl Extension for SkinPartExtension {
             {
                 continue;
             }
-            // `private static var _skinParts:Object = {name: required, …}`
-            // (Java builds a `LiteralObjectNode`; the map text stays
-            // order-sensitive). The declaration is real AS3 and flows
-            // into the tree through the rewrite step.
+            // `private static var _skinParts:Object = {"name": required, …}`
+            // Java `SkinPartEvaluator.genSkinPartsAST` builds each field
+            // with `nodeFactory.literalString(key)` (SkinPartEvaluator.java:140),
+            // so the key is a string literal, not an identifier. ASC's
+            // `CodeGenerator.evaluate(LiteralFieldNode)` emits `ToString`
+            // (`convert_s`) for a literal-string key but pushes the bare
+            // name for a resolved identifier key (CodeGenerator.java:347-355).
+            // Quote the name so the emitter takes the same path; the map
+            // text stays order-sensitive. The declaration is real AS3 and
+            // flows into the tree through the rewrite step.
             let map = parts
                 .iter()
-                .map(|p| format!("{}: {}", p.name, p.required))
+                .map(|p| format!("\"{}\": {}", p.name, p.required))
                 .collect::<Vec<_>>()
                 .join(", ");
             class.members.push(Member::Var(VarDef {
