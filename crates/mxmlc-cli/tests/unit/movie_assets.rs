@@ -167,6 +167,8 @@ pub(crate) fn link_inputs_with<'a>(
         reachable,
         rsl_links: EMPTY_RSLS,
         keep_metadata: Vec::new(),
+        registration_records: &[],
+        defs_tags: Vec::new(),
     }
 }
 

@@ -33,9 +33,11 @@ pub struct XflPackage {
 /// Normalize a zip entry name to the package-relative
 /// `/`-joined form folder packages use: `\` → `/`, strip a
 /// leading drive prefix (`C:/…` → `…`), then strip leading `/`
-/// (absolute entries). UNC prefixes beyond the leading slashes
-/// (`server/share/…`) are left as-is — no package-relative root
-/// is derivable from them.
+/// (absolute entries), then collapse repeated separators
+/// (`LIBRARY//Widget.xml` → `LIBRARY/Widget.xml`, as folder
+/// packages would read them). UNC prefixes beyond the leading
+/// slashes (`server/share/…`) are left as-is — no package-relative
+/// root is derivable from them.
 fn normalize_zip_entry_name(raw: &str) -> String {
     let replaced = raw.replace('\\', "/");
     let bytes = replaced.as_bytes();
@@ -48,7 +50,12 @@ fn normalize_zip_entry_name(raw: &str) -> String {
     } else {
         &replaced[..]
     };
-    driven.trim_start_matches('/').to_string()
+    driven
+        .trim_start_matches('/')
+        .split('/')
+        .filter(|part| !part.is_empty())
+        .collect::<Vec<_>>()
+        .join("/")
 }
 
 /// Strip a trailing suffix, ASCII case-insensitively; returns

@@ -104,7 +104,7 @@ fn tag_names(bytes: &[u8]) -> (u8, u16, Vec<String>) {
     (movie.header.version(), movie.header.num_frames(), names)
 }
 
-fn link_inputs<'a>(
+pub(crate) fn link_inputs<'a>(
     units: &'a [flex_linker::LinkUnit],
     bootstrap: &'a flex_linker::FlexBootstrap,
     reachable: &'a HashSet<String>,
@@ -134,6 +134,8 @@ fn link_inputs<'a>(
         reachable,
         rsl_links: EMPTY_RSLS,
         keep_metadata: Vec::new(),
+        registration_records: &[],
+        defs_tags: Vec::new(),
     }
 }
 
