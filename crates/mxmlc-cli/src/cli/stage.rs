@@ -7,40 +7,14 @@
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use flex_compiler_core::{NamespaceManifests, Source, SourcePath, SwcLibpath, SymbolTable};
+use flex_compiler_core::{Source, SymbolTable};
 
 use super::diagnostics;
 use super::framework;
 use super::stage_roots::{build_source_path, check_package_rule, sort_theme_roots};
 use crate::staging;
 
-pub(crate) struct Staged {
-    pub(crate) extra: staging::ExtraConfig,
-    pub(crate) locales: Vec<String>,
-    pub(crate) pre_probe: Vec<String>,
-    pub(crate) roots: Vec<Source>,
-    pub(crate) theme_files: Vec<PathBuf>,
-    pub(crate) libpath: Option<SwcLibpath>,
-    pub(crate) framework_inputs: Option<framework::FrameworkInputs>,
-    pub(crate) symbols: SymbolTable,
-    pub(crate) source_path: SourcePath,
-    /// Strict `-frames.frame` entries (config + CLI merged).
-    pub(crate) frames: Vec<staging::FrameEntry>,
-    /// Dynamic RSL link entries (empty when statically linked).
-    pub(crate) rsl_links: Vec<flex_linker::RslLink>,
-    /// `true` when dynamic RSLs are configured (loader `Required RSLs:`).
-    pub(crate) rsl_configured: bool,
-    /// Bare runtime URLs printed under `Required RSLs:` with a loader.
-    pub(crate) runtime_urls: Vec<String>,
-    /// `-projector` set: derived output takes the `.exe` extension.
-    pub(crate) projector_exe: bool,
-    /// Seeded SWCs whose minimum version exceeds compatibility.
-    pub(crate) swc_version_offenders: Vec<(String, String)>,
-    /// Compatibility version string for the dependency check.
-    pub(crate) compat_version: String,
-    /// Namespace manifests for CSS qualified type-selector resolution.
-    pub(crate) manifests: NamespaceManifests,
-}
+pub(crate) use super::stage_roots::Staged;
 
 /// Stage everything the driver and linker need (early exits mirror
 /// the single-file pipeline: package rule → 1, missing theme → 2).
@@ -214,6 +188,9 @@ pub(crate) fn stage_inputs(
             &manifests,
         ));
     }
+    // `-includes` classes stage as roots before the sibling pull,
+    // so references from included units pull too.
+    staging::pull::stage_include_sources(&mut roots, &args.swc.includes, &source_path);
     // Source-path sibling pull (`SourceList` half of
     // `resolveInheritance`): unprovided syntactic references become roots.
     roots.extend(staging::pull::stage_sibling_sources(&roots, &source_path));
