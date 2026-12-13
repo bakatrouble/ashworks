@@ -153,7 +153,10 @@ fn group_element(
     element
 }
 
-fn placements_of(lowerer: &flex_media::Lowerer<'_>, sprite_id: u16) -> Vec<(u16, i32, bool)> {
+pub(super) fn placements_of(
+    lowerer: &flex_media::Lowerer<'_>,
+    sprite_id: u16,
+) -> Vec<(u16, i32, bool)> {
     let sprite = lowerer
         .defs()
         .iter()

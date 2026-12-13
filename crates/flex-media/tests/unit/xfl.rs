@@ -46,6 +46,7 @@ pub(super) fn rect_interior() -> ShapeInterior {
             edges_raw: None,
             cubics_raw: None,
             decodable: true,
+            alternate: false,
             raw_attrs: std::collections::BTreeMap::new(),
         }],
     }
@@ -98,6 +99,88 @@ fn gradient_and_cubic_interiors_are_gated() {
     interior.edges[0].segments.clear();
     interior.edges[0].cubics_raw = Some("!0 0(;1,2 3,4 5,6q0 0Q1 2q3 4);".to_string());
     assert!(lower_shape(&interior).is_none());
+}
+
+#[test]
+fn morph_quad_straightens_and_rounds_half_up() {
+    // BreathCounter morph segment: control (-56.62, 2.23) from
+    // (-42,-5) straightens to a line; fractional anchors round
+    // half-up (Java Math.round): -60.5 -> -60, 107.5 -> 108.
+    let mut interior = rect_interior();
+    interior.edges[0].segments = vec![
+        EdgeSegment::MoveTo(-42.0, -5.0),
+        EdgeSegment::CurveTo(-57.0 + 97.0 / 256.0, 2.0 + 59.0 / 256.0, -66.0, 5.0),
+        EdgeSegment::LineTo(-60.5, 107.5),
+    ];
+    let shape = lower_shape(&interior).expect("lowered");
+    assert_eq!(shape.shape.len(), 3);
+    let swf::ShapeRecord::StraightEdge { delta } = &shape.shape[1] else {
+        panic!("morph quad must straighten to a line");
+    };
+    assert_eq!((delta.dx.get(), delta.dy.get()), (-24, 10));
+    let swf::ShapeRecord::StraightEdge { delta } = &shape.shape[2] else {
+        panic!("expected line");
+    };
+    assert_eq!((delta.dx.get(), delta.dy.get()), (6, 103));
+}
+
+#[test]
+fn steep_quad_is_not_straightened() {
+    // PleasureCounter segment: perp distance 4.34 > 3.66 stays curved.
+    let mut interior = rect_interior();
+    interior.edges[0].segments = vec![
+        EdgeSegment::MoveTo(165.0, -62.0),
+        EdgeSegment::CurveTo(165.0, -42.0, 157.0, -26.0),
+    ];
+    let shape = lower_shape(&interior).expect("lowered");
+    assert!(matches!(
+        shape.shape[1],
+        swf::ShapeRecord::CurvedEdge { .. }
+    ));
+}
+
+#[test]
+fn mid_edge_moveto_emits_stylechange_move() {
+    let mut interior = rect_interior();
+    interior.matrix = None;
+    interior.edges[0].segments = vec![
+        EdgeSegment::MoveTo(0.0, 0.0),
+        EdgeSegment::LineTo(10.0, 0.0),
+        EdgeSegment::MoveTo(20.0, 5.0),
+        EdgeSegment::LineTo(30.0, 5.0),
+    ];
+    let shape = lower_shape(&interior).expect("lowered");
+    let swf::ShapeRecord::StyleChange(second) = &shape.shape[2] else {
+        panic!("expected mid-edge style change");
+    };
+    assert_eq!(
+        second.move_to.map(|p| (p.x.get(), p.y.get())),
+        Some((20, 5))
+    );
+    assert!(
+        second.fill_style_0.is_none()
+            && second.fill_style_1.is_none()
+            && second.line_style.is_none()
+    );
+}
+
+#[test]
+fn alternate_cubics_edges_are_skipped() {
+    let mut interior = rect_interior();
+    let base = shape_payload(&lower_shape(&interior).expect("lowered")).expect("payload");
+    interior.edges.push(ShapeEdge {
+        fill_style_0: 0,
+        fill_style_1: 0,
+        stroke_style: 0,
+        segments: vec![],
+        edges_raw: None,
+        cubics_raw: Some("!0 0(;1,2 3,4 5,6q0 0Q1 2q3 4);".to_string()),
+        decodable: false,
+        alternate: true,
+        raw_attrs: std::collections::BTreeMap::new(),
+    });
+    let with_alt = shape_payload(&lower_shape(&interior).expect("lowered")).expect("payload");
+    assert_eq!(with_alt, base);
 }
 
 pub(super) fn shape_element(interior: ShapeInterior) -> flex_xfl::TimelineElement {

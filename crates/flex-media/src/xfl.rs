@@ -4,16 +4,35 @@
     clippy::cast_sign_loss,
     reason = "XFL user units are small integers/halves; twips conversion rounds before casting, alpha clamped 0..1"
 )]
-//! XFL `DOMShape` lowering (phase-1 slice A): solid fills/strokes and
-//! decoded `edges`-DSL edges -> `DefineShape` records. Gradient
-//! paints, cubic (`cubics`) edges and morph-token edges are gated
-//! (`None`, interiors preserved raw in `flex-xfl`).
+//! XFL `DOMShape` lowering (slices A/I): solid fills/strokes and
+//! decoded `edges`-DSL edges (incl. `#` morph quads) ->
+//! `DefineShape` records, near-flat quads straightened. Gradient
+//! paints and cubics-only shapes gate; `cubics` edges beside an
+//! `edges` edge are the alternate outline and are skipped.
 
 use flex_xfl::{EdgeSegment, FillKind, Matrix2d, ShapeInterior};
 use std::collections::HashMap;
 
+/// Java `Math.round` (half toward +inf): -60.5 -> -60, 107.5 -> 108.
 fn twips(value: f64) -> i32 {
-    value.round() as i32
+    (value + 0.5).floor() as i32
+}
+
+fn rounded(p: (f64, f64)) -> (i32, i32) {
+    (twips(p.0), twips(p.1))
+}
+
+/// Flash straightens quads with control within 3.66 twips of
+/// the chord line, unrounded (slice-K re-fit, 449 quads).
+fn straightened(from: (f64, f64), ctrl: (f64, f64), end: (f64, f64)) -> bool {
+    let vx = end.0 - from.0;
+    let vy = end.1 - from.1;
+    let chord = (vx * vx + vy * vy).sqrt();
+    if chord == 0.0 {
+        return ctrl == from;
+    }
+    let cross = (vx * (ctrl.1 - from.1) - vy * (ctrl.0 - from.0)).abs();
+    cross / chord <= 3.66
 }
 
 pub(crate) fn parse_color(hex: &str) -> Option<(u8, u8, u8)> {
@@ -45,10 +64,10 @@ fn solid_rgba(kind: &FillKind) -> Option<swf::Color> {
     })
 }
 
-fn rel(from: (f64, f64), to: (f64, f64)) -> swf::PointDelta<swf::Twips> {
+fn rel(from: (i32, i32), to: (i32, i32)) -> swf::PointDelta<swf::Twips> {
     swf::PointDelta {
-        dx: swf::Twips::new(twips(to.0 - from.0)),
-        dy: swf::Twips::new(twips(to.1 - from.1)),
+        dx: swf::Twips::new(to.0 - from.0),
+        dy: swf::Twips::new(to.1 - from.1),
     }
 }
 
@@ -150,7 +169,6 @@ fn curve_extremum(
 }
 
 /// Edge bounds over transformed anchors plus quadratic extrema.
-/// `None` for undecodable interiors or dangling style references.
 fn edge_bounds(
     interior: &ShapeInterior,
     transform: &Transform,
@@ -158,6 +176,9 @@ fn edge_bounds(
 ) -> Option<Bounds> {
     let mut bounds: Option<Bounds> = None;
     for edge in &interior.edges {
+        if edge.alternate {
+            continue;
+        }
         if !edge.decodable || edge.segments.is_empty() {
             return None;
         }
@@ -179,9 +200,11 @@ fn edge_bounds(
                     let control = transform.apply((cx, cy));
                     let end = transform.apply((x, y));
                     grow(&mut bounds, end.0, end.1);
-                    for axis in 0..2 {
-                        if let Some((ex, ey)) = curve_extremum(pen, control, end, axis) {
-                            grow(&mut bounds, ex, ey);
+                    if !straightened(pen, control, end) {
+                        for axis in 0..2 {
+                            if let Some((ex, ey)) = curve_extremum(pen, control, end, axis) {
+                                grow(&mut bounds, ex, ey);
+                            }
                         }
                     }
                     pen = end;
@@ -216,6 +239,9 @@ fn emit_records(
     let mut pen_pos: Option<(f64, f64)> = None;
     let mut current: Option<(u32, u32, u32)> = None;
     for edge in &interior.edges {
+        if edge.alternate {
+            continue;
+        }
         let want = (
             resolve(&styles.fill_map, edge.fill_style_0)?,
             resolve(&styles.fill_map, edge.fill_style_1)?,
@@ -252,20 +278,42 @@ fn emit_records(
                 EdgeSegment::LineTo(x, y) => {
                     let end = transform.apply((x, y));
                     records.push(StraightEdge {
-                        delta: rel(from, end),
+                        delta: rel(rounded(from), rounded(end)),
                     });
                     from = end;
                 }
                 EdgeSegment::CurveTo(cx, cy, x, y) => {
                     let control = transform.apply((cx, cy));
                     let end = transform.apply((x, y));
-                    records.push(CurvedEdge {
-                        control_delta: rel(from, control),
-                        anchor_delta: rel(control, end),
-                    });
+                    let (from_r, ctrl_r, end_r) = (rounded(from), rounded(control), rounded(end));
+                    if straightened(from, control, end) {
+                        records.push(StraightEdge {
+                            delta: rel(from_r, end_r),
+                        });
+                    } else {
+                        records.push(CurvedEdge {
+                            control_delta: rel(from_r, ctrl_r),
+                            anchor_delta: rel(ctrl_r, end_r),
+                        });
+                    }
                     from = end;
                 }
-                EdgeSegment::MoveTo(_, _) => return None,
+                EdgeSegment::MoveTo(x, y) => {
+                    // Subpath restart mid-edge: StyleChange move
+                    // with no style fields (styles carry over).
+                    let start = transform.apply((x, y));
+                    records.push(StyleChange(Box::new(swf::StyleChangeData {
+                        move_to: Some(swf::Point {
+                            x: swf::Twips::new(twips(start.0)),
+                            y: swf::Twips::new(twips(start.1)),
+                        }),
+                        fill_style_0: None,
+                        fill_style_1: None,
+                        line_style: None,
+                        new_styles: None,
+                    })));
+                    from = start;
+                }
             }
         }
         pen_pos = Some(from);
@@ -273,11 +321,9 @@ fn emit_records(
     Some(records)
 }
 
-/// Lower one `DOMShape` interior to a `DefineShape` (character id 0 —
-/// the caller assigns ids). Version 4 when scaling-strokes flags are
-/// needed, else version 1 (Flash's choice). Returns `None` for
-/// interiors slice A cannot prove: gradient/non-solid paints,
-/// undecodable (cubic/morph) edges, or dangling style references.
+/// Lower one `DOMShape` interior to a `DefineShape` (id 0; caller
+/// assigns). `None` for unprovable interiors (gradients,
+/// undecodable edges, dangling style references).
 #[must_use]
 pub fn lower_shape(interior: &ShapeInterior) -> Option<swf::Shape> {
     lower_shape_impl(interior, true)
