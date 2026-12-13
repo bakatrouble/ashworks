@@ -1,7 +1,7 @@
 //! `drive_keep_config`: PreLink/adapter kept-write config construction
 //! (extracted from `drive.rs` for the layout bound).
 
-use flex_compiler_core::generated::PreLinkConfig;
+use flex_compiler_core::generated::{DEFAULT_COMPATIBILITY_VERSION, PreLinkConfig};
 
 /// Shared PreLink/adapter kept-write config (resolved keep flag + dir).
 pub(crate) fn keep_config_for(
@@ -45,16 +45,20 @@ pub(crate) fn keep_config_for(
             .collect(),
         // Bare `-runtime-shared-libraries` URLs (loader `rsls` entry).
         runtime_urls: runtime_urls.to_vec(),
-        // Effective compatibility version (mirrors `swc_version_check`
-        // defaulting): the loader's `FlexVersion` string and the
-        // payload compat gates read this field.
+        // Effective compatibility version: the loader's `FlexVersion`
+        // string and the payload compat gates read this field. Absent flag
+        // falls back to the reference code default from `MxmlConfiguration`
+        // (`major = LATEST_MAJOR_VERSION` 4, `minor = LATEST_MINOR_VERSION` 16,
+        // `revision = 0` → `"4.16.0"`), emitted by `PreLink` when the version
+        // is not `CURRENT_VERSION` (`MxmlConfiguration.java:70-75,103-106`;
+        // `PreLink.java:1810-1825`). No config file sets it.
         compatibility_version: Some(
             request
                 .args
                 .swc
                 .compiler_mxml_compatibility_version
                 .clone()
-                .unwrap_or_else(|| "4.16.0".to_string()),
+                .unwrap_or_else(|| DEFAULT_COMPATIBILITY_VERSION.to_string()),
         ),
         // Forced by the new generated-FlexInit debug field: the
         // `-compiler.debug` flag governs Java's remote-alias traces.

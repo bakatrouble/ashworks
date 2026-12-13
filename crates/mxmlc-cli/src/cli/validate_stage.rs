@@ -6,6 +6,8 @@
 //! after the config commit, so failures print bare `Error:` lines with
 //! exit 1.
 
+use flex_compiler_core::generated::DEFAULT_COMPATIBILITY_VERSION;
+
 use super::all_warnings::sibling_sources;
 
 /// AS3 semantic rejections the driver accepts (argument counts, bad
@@ -220,7 +222,7 @@ pub(crate) fn swc_version_check(
         .swc
         .compiler_mxml_compatibility_version
         .clone()
-        .unwrap_or_else(|| "4.16.0".to_string());
+        .unwrap_or_else(|| DEFAULT_COMPATIBILITY_VERSION.to_string());
     (compat.clone(), swc_version_offenders(symbols, &compat))
 }
 

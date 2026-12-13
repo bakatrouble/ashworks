@@ -114,6 +114,18 @@ impl FrameInfo {
     }
 }
 
+/// Default `compiler.mxml.compatibility-version` string written into the
+/// generated FlexInit when the flag is absent.
+///
+/// Java `MxmlConfiguration` seeds `major = LATEST_MAJOR_VERSION` (4),
+/// `minor = LATEST_MINOR_VERSION` (16), `revision = 0`, so its
+/// `getCompatibilityVersionString()` returns `"4.16.0"` and
+/// `PreLink.codegenCompatibilityCall` emits the `FlexVersion` assignment
+/// (`MxmlConfiguration.java:70-75,103-106,112-116`; `PreLink.java:1810-1825`).
+/// No `flex-config.xml` sets `<compatibility-version>`, so this is a code
+/// default, not a config value.
+pub const DEFAULT_COMPATIBILITY_VERSION: &str = "4.16.0";
+
 /// Knobs for the generated units [`crate::DependencyPreLink`] injects.
 ///
 /// Mirrors the `Configuration` / `CompilerConfiguration` slice `PreLink`
@@ -166,8 +178,9 @@ pub struct PreLinkConfig {
     pub fonts: Vec<flex_mxml::r#gen::FontFaceInfo>,
     /// Inheriting style names registered on the style manager.
     pub inheriting_styles: Vec<String>,
-    /// `FlexVersion.compatibilityVersionString` line value. The blessed
-    /// corpus was built with `"4.16.0"`; `None` omits the line.
+    /// `FlexVersion.compatibilityVersionString` line value. When the flag is
+    /// absent the reference uses [`DEFAULT_COMPATIBILITY_VERSION`] (`"4.16.0"`,
+    /// the corpus build); `None` omits the line.
     pub compatibility_version: Option<String>,
     /// Custom `preloader="…"` root attribute class (dotted), harvested
     /// from the root unit; `None` keeps the default progress bar.
@@ -280,7 +293,7 @@ impl Default for PreLinkConfig {
             accessibility: Vec::new(),
             fonts: Vec::new(),
             inheriting_styles: Vec::new(),
-            compatibility_version: Some("4.16.0".to_string()),
+            compatibility_version: Some(DEFAULT_COMPATIBILITY_VERSION.to_string()),
             preloader: None,
             runtime_dpi_provider: None,
             rsls: Vec::new(),
