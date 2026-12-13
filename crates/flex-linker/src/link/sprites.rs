@@ -181,12 +181,15 @@ pub(super) fn emit_svg_sprite<'a>(
 /// Emit an FXG asset in the reference transcoder order: each leaf shape
 /// (`DefineShape4`) and each group sprite is defined as it finishes, and the
 /// root `DefineSprite` (framecount 0, placements only) comes last. Returns
-/// the root sprite id.
+/// the root sprite id plus the character ids of the empty groups (the
+/// per-`RichText`/`TextGraphic` placeholder sprites) in group-index
+/// (document) order — the `SymbolClass` binding targets for the
+/// generated wrapper classes (`FlexFXG2SWFTranscoder.flexText`).
 pub(super) fn emit_fxg_sprite<'a>(
     tags: &mut Vec<swf::Tag<'a>>,
     next_id: &mut u16,
     build: &'a flex_media::FxgSwf,
-) -> u16 {
+) -> (u16, Vec<u16>) {
     use flex_media::FxgPiece;
     let main = &build.main;
     let mut shape_ids = vec![0u16; main.shapes.len()];
@@ -247,7 +250,17 @@ pub(super) fn emit_fxg_sprite<'a>(
         num_frames: 0,
         tags: inner,
     }));
-    sprite_id
+    // Placeholder text sprites are the groups the transcoder leaves
+    // empty (`emit_node` RichText branch); index order is document order.
+    let text_ids: Vec<u16> = main
+        .groups
+        .iter()
+        .enumerate()
+        .filter(|(_, group)| group.placements.is_empty())
+        .filter_map(|(index, _)| group_ids.get(index).copied())
+        .filter(|id| *id != 0)
+        .collect();
+    (sprite_id, text_ids)
 }
 
 /// `PlaceObject` tags for one FXG display list, resolving each target to the

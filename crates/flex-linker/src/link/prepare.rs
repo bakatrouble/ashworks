@@ -213,7 +213,7 @@ pub fn prepare_assets(
                 transcode_pbj(&a.bytes).map_err(|e| asset_err(a, e.to_string()))?;
                 PreparedAsset::Binary
             }
-            AssetKind::Fxg { images } => {
+            AssetKind::Fxg { images, .. } => {
                 let build =
                     fxg_to_swf_with_images(&a.bytes, 0, images).map_err(|m| asset_err(a, m))?;
                 PreparedAsset::Fxg { build }
