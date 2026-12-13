@@ -188,6 +188,20 @@ fn split_multi_comma_and_repeatable() {
 }
 
 #[test]
+fn dump_config_relativizes_absolute_output_against_workdir() {
+    // Runners rewrite `-output=output.swf` absolute; the dump shows
+    // the value as given (relative), so it relativizes the output.
+    let dir = scratch("dumpoutput");
+    let previous = std::env::current_dir().expect("cwd");
+    std::env::set_current_dir(&dir).expect("chdir scratch");
+    let absolute = dir.join("output.swf").to_string_lossy().into_owned();
+    let dumped = dump_config(&dir, &["-output", &absolute]);
+    std::env::set_current_dir(&previous).expect("restore cwd");
+    assert!(dumped.contains("<output>output.swf</output>"), "{dumped}");
+    assert!(!dumped.contains(&absolute), "{dumped}");
+}
+
+#[test]
 fn movie_flags_parse_into_overrides() {
     let dir = scratch("movie");
     std::fs::write(dir.join("TinyMain.as"), TINY_AS).expect("write TinyMain.as");
