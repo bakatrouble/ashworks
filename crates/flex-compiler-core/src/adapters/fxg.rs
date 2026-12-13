@@ -292,6 +292,22 @@ impl SubCompiler for FxgAdapter {
             unit.embed_classes
                 .push((wrapper.qualified_name.clone(), wrapper.source.clone()));
         }
+        // A generated RichText/TextGraphic wrapper imports Spark RichText and
+        // the Text Layout Framework. `spark.utils.TextUtil`, which those
+        // classes use, carries `[ResourceBundle("textLayout")]`
+        // (frameworks/projects/spark/src/spark/utils/TextUtil.as:44). Java
+        // unions every compilation unit's `resourceBundleHistory` into the
+        // loader's `compiledResourceBundleNames`
+        // (modules/compiler/src/java/flex2/tools/PreLink.java:848-857); that
+        // history is filled from `[ResourceBundle]` metadata as each unit
+        // compiles (modules/compiler/src/java/flex2/compiler/as3/SyntaxTreeEvaluator.java:365-378).
+        // The wrapper is staged as an embed-class of this unit and only
+        // compiles in a later batch, so record its bundle on the owning
+        // unit now: the first batch is the snapshot the generated loader
+        // bakes into `info()`.
+        if !wrappers.is_empty() {
+            unit.add_resource_bundle("textLayout".to_string());
+        }
         if let Some(config) = &self.keep_generated {
             let main = crate::codegen::generated_name(&package, &class, "-generated.as");
             let _ = crate::codegen::maybe_keep_generated(config, &main, false, &code);

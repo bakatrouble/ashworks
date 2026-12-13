@@ -147,9 +147,29 @@ fn fxg_adapter_emits_text_wrapper_units() {
         "skeleton must depend on the wrapper: {:?}",
         unit.dependencies
     );
-    // No-text views emit no wrapper units.
+    // A generated wrapper instantiates Spark RichText, whose
+    // `spark.utils.TextUtil` declares `[ResourceBundle("textLayout")]`.
+    // The owning unit must record that bundle so PreLink's union of
+    // `resourceBundleHistory` puts it in the loader's
+    // `compiledResourceBundleNames` (PreLink.java:848-857).
+    assert!(
+        unit.resource_bundle_history
+            .iter()
+            .any(|name| name == "textLayout"),
+        "text wrapper must contribute textLayout: {:?}",
+        unit.resource_bundle_history
+    );
+    // No-text views emit no wrapper units and no bundle.
     let plain = drive_fxg("fxg/views/x0.fxg", GOOD_X0).expect("plain fxg compiles");
     assert!(plain.units[0].embed_classes.is_empty());
+    assert!(
+        plain.units[0]
+            .resource_bundle_history
+            .iter()
+            .all(|name| name != "textLayout"),
+        "plain view must not contribute textLayout: {:?}",
+        plain.units[0].resource_bundle_history
+    );
 }
 
 /// The CSS cursor-block regression: without the StyleModule framework
