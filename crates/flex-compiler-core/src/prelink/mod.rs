@@ -29,8 +29,10 @@ use crate::{
 };
 
 mod batch;
+mod fonts_harvest;
 mod harvest;
 mod reach;
+mod rsl_harvest;
 mod styles;
 
 use batch::{MainRole, find_main};
@@ -231,6 +233,25 @@ impl PreLink for DependencyPreLink {
                 sources.push(resolved);
                 added = true;
             }
+        }
+        // Custom preloader class (`preloader="…"` root attribute): the
+        // generated loader imports it, so its source must be staged in
+        // the same round the loader lands (SWC preloaders resolve via
+        // the seeded catalog and need nothing here).
+        let preloader = self.config.preloader.clone().or_else(|| {
+            units
+                .iter()
+                .find_map(|unit| unit.context.get("mxml.preloader"))
+                .map(str::to_string)
+        });
+        if let Some(preloader) = preloader
+            && !self.injected.contains(&preloader)
+            && !Self::already_have(sources, &SymbolTable::default(), &preloader)
+            && let Some(resolved) = self.source_path.resolve_source(&preloader)
+        {
+            self.injected.insert(preloader);
+            sources.push(resolved);
+            added = true;
         }
         // Dependency pull: units' missing deps become new sources.
         let symbols = SymbolTable::default();

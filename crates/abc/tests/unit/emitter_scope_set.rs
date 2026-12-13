@@ -171,15 +171,17 @@ public function Main() {}\n}\n}\n",
 
 /// File-private ticket: an Object-only class materializes the
 /// namespace before any superclass-chain loads (`$1`); deeper chains
-/// keep the `$30` size class.
+/// keep the `$30` size class. Generated-unit kinds seed before the
+/// chain rule: FlexInit/Styles sources take `$0`, the SystemManager
+/// loader wrapper `$1`.
 #[test]
 fn file_private_ticket_by_chain() {
     use abc::Emitter;
-    let emit = |src: &str| -> Vec<String> {
+    let emit = |src: &str, source: &str| -> Vec<String> {
         let prog = asc_frontend::parser::parse(src).expect("fixture must parse");
         let mut em = Emitter::new();
         em.set_debug(true);
-        em.set_source_name(Some("Main.as".to_string()));
+        em.set_source_name(Some(source.to_string()));
         em.emit_program(&prog).expect("fixture must emit");
         let file = ruffle_abc(&em.finish());
         let pool = &file.constant_pool;
@@ -194,23 +196,38 @@ fn file_private_ticket_by_chain() {
             })
             .collect()
     };
-    let plain = emit(
-        "package {\npublic class Main {\n\
+    let plain_src = "package {\npublic class Main {\n\
 public function f(o:Object):Object { return o.x; }\n\
-public function Main() {}\n}\n}\n",
-    );
+public function Main() {}\n}\n}\n";
+    let plain = emit(plain_src, "Main.as");
     assert!(
         plain.iter().any(|u| u == "Main.as$1"),
         "Object-only ticket $1: {plain:?}"
     );
-    let deep = emit(
-        "package {\nimport flash.display.Sprite;\npublic class Main extends Sprite {\n\
+    let deep_src = "package {\nimport flash.display.Sprite;\npublic class Main extends Sprite {\n\
 public function f(o:Object):Object { return o.x; }\n\
-public function Main() {}\n}\n}\n",
-    );
+public function Main() {}\n}\n}\n";
+    let deep = emit(deep_src, "Main.as");
     assert!(
         deep.iter().any(|u| u == "Main.as$30"),
         "Sprite-chain ticket $30: {deep:?}"
+    );
+    // Generated kinds win over the chain rule in both directions.
+    let flexinit = emit(plain_src, "_App_FlexInit-generated.as");
+    assert!(
+        flexinit.iter().any(|u| u == "_App_FlexInit-generated.as$0"),
+        "FlexInit ticket $0: {flexinit:?}"
+    );
+    let sm = emit(deep_src, "_App_mx_managers_SystemManager.as");
+    assert!(
+        sm.iter()
+            .any(|u| u == "_App_mx_managers_SystemManager.as$1"),
+        "SystemManager ticket $1: {sm:?}"
+    );
+    let styles = emit(deep_src, "_App_Styles.as");
+    assert!(
+        styles.iter().any(|u| u == "_App_Styles.as$0"),
+        "Styles ticket $0: {styles:?}"
     );
 }
 
@@ -250,6 +267,93 @@ public function Main() {}\n}\n}\n",
     assert!(
         closure_searches,
         "closure bare store findpropstrict+initproperty on fld qname"
+    );
+}
+
+/// Wildcard-import packages join the scope set (`Package(pkg)`);
+/// explicit imports do not.
+#[test]
+fn wildcard_imports_join_scope_set() {
+    let wild = emit_debug(
+        "package {\nimport flash.utils.*;\nimport flash.system.*;\npublic class Main {\n\
+public function f(o:Object):Object { return o.x; }\n\
+public function Main() {}\n}\n}\n",
+    );
+    let sets = ns_set_entries(&wild);
+    assert!(
+        sets.iter().any(|set| {
+            set.contains(&("Package".into(), "flash.utils".into()))
+                && set.contains(&("Package".into(), "flash.system".into()))
+        }),
+        "wildcard packages in scope set: {sets:?}"
+    );
+    let expl = emit_debug(
+        "package {\nimport flash.utils.Dictionary;\npublic class Main {\n\
+public function f(o:Object):Object { return o.x; }\n\
+public function Main() {}\n}\n}\n",
+    );
+    let sets = ns_set_entries(&expl);
+    assert!(
+        !sets
+            .iter()
+            .any(|set| set.contains(&("Package".into(), "flash.utils".into()))),
+        "explicit import not in scope set: {sets:?}"
+    );
+}
+
+/// Foreign-receiver runtime-namespace loads unfold to the
+/// `findpropstrict`+`getproperty` pair inside `[Mixin]` classes;
+/// regular classes keep the single `getlex`.
+#[test]
+fn mixin_ns_load_unfolds_pair() {
+    let emit = |mixin: bool| -> Vec<u8> {
+        let attr = if mixin { "[Mixin]\n" } else { "" };
+        emit_debug(&format!(
+            "package {{\nimport mx.effects.EffectManager;\nimport mx.core.mx_internal;\n\
+{attr}public class Main {{\n\
+public static function init():void {{ EffectManager.mx_internal::registerEffectTrigger(\"a\", \"b\"); }}\n\
+public function Main() {{}}\n}}\n}}\n"
+        ))
+    };
+    let mn_of = |bytes: &[u8]| -> u32 {
+        let file = ruffle_abc(bytes);
+        let pool = &file.constant_pool;
+        let name_pos = pool
+            .strings
+            .iter()
+            .position(|b| b.as_slice() == b"mx_internal")
+            .expect("mx_internal string");
+        let idx = pool
+            .multinames
+            .iter()
+            .position(|m| {
+                matches!(m, swf::avm2::types::Multiname::QName { name, .. } if (name.0 as usize) == name_pos + 1)
+            })
+            .expect("mx_internal qname");
+        u32::try_from(idx + 1).expect("small pool")
+    };
+    let has_pair = |bytes: &[u8]| -> bool {
+        let file = ruffle_abc(bytes);
+        let mn = mn_of(bytes);
+        let byte = u8::try_from(mn).unwrap_or(0xff);
+        file.method_bodies
+            .iter()
+            .any(|b| b.code.windows(4).any(|w| w == [0x5d, byte, 0x66, byte]))
+    };
+    let has_single = |bytes: &[u8]| -> bool {
+        let file = ruffle_abc(bytes);
+        let mn = mn_of(bytes);
+        let byte = u8::try_from(mn).unwrap_or(0xff);
+        file.method_bodies
+            .iter()
+            .any(|b| b.code.windows(2).any(|w| w == [0x60, byte]))
+    };
+    let mixin_bytes = emit(true);
+    assert!(has_pair(&mixin_bytes), "[Mixin] ns load unfolds to pair");
+    let regular_bytes = emit(false);
+    assert!(
+        has_single(&regular_bytes) && !has_pair(&regular_bytes),
+        "regular class keeps single getlex ns load"
     );
 }
 

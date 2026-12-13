@@ -358,5 +358,20 @@ fn service_inside_declarations_generates() {
          </s:Application>",
     )
     .unwrap();
-    generate(&doc, &GenOptions::new("", "RpcInside")).expect("declared services must generate");
+    let out =
+        generate(&doc, &GenOptions::new("", "RpcInside")).expect("declared services must generate");
+    // The mx-namespace tag resolves to the MXML-callable subclass
+    // (`mx.rpc.http.mxml.HTTPService`, like RemoteObject/WebService),
+    // not the AS3-only `mx.rpc.http.HTTPService`.
+    assert!(
+        out.code.contains("mx.rpc.http.mxml.HTTPService"),
+        "{}",
+        out.code
+    );
+    assert!(
+        !out.code.contains("mx.rpc.http.HTTPService;")
+            && !out.code.contains(": mx.rpc.http.HTTPService\n"),
+        "{}",
+        out.code
+    );
 }
