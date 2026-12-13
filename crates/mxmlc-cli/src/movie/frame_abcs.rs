@@ -1,5 +1,6 @@
 //! Per-frame ABC export shapes: merged `frameN` blobs normally, unmerged
-//! per-script `DoABC2`s in debug mode (extracted from [`super::frames`]).
+//! per-script `DoABC2`s in debug mode or with `-compiler.optimize=false`
+//! (extracted from [`super::frames`]).
 
 use std::collections::HashSet;
 
@@ -49,7 +50,10 @@ impl FrameAbcs {
 }
 
 /// Resolve one frame's named refs into exported ABCs: merged under
-/// `frame_name` normally, unmerged per-script in debug mode.
+/// `frame_name` normally, unmerged per-script in debug mode or with
+/// `-compiler.optimize=false` (the reference PostLink merge is skipped
+/// entirely without the optimizer; the peephole gate in `merge_refs`
+/// is the only other consumer of the flag).
 pub(crate) fn frame_abcs(
     refs: Vec<(String, &[u8])>,
     debug: bool,
@@ -60,7 +64,7 @@ pub(crate) fn frame_abcs(
     if refs.is_empty() {
         return FrameAbcs::stub(frame_name);
     }
-    if debug {
+    if debug || !optimize {
         let mut refs = refs.into_iter();
         if let Some((name, first)) = refs.next() {
             return FrameAbcs {
