@@ -151,20 +151,25 @@ impl XflPackage {
 }
 
 fn walk_folder(root: &Path, dir: &Path, out: &mut Vec<PackageEntry>) -> Result<(), XflError> {
-    for entry in std::fs::read_dir(dir)? {
-        let entry = entry?;
-        let path = entry.path();
-        if path.is_dir() {
-            walk_folder(root, &path, out)?;
-        } else {
-            let name = match path.strip_prefix(root) {
-                Ok(rel) => rel.to_string_lossy().replace('\\', "/"),
-                Err(_) => path.to_string_lossy().into_owned(),
-            };
-            out.push(PackageEntry {
-                name,
-                size: entry.metadata()?.len(),
-            });
+    // Iterative (explicit stack): directory depth is bounded by
+    // PATH_MAX in practice, but the recursive form had no cap.
+    let mut stack = vec![dir.to_path_buf()];
+    while let Some(dir) = stack.pop() {
+        for entry in std::fs::read_dir(&dir)? {
+            let entry = entry?;
+            let path = entry.path();
+            if path.is_dir() {
+                stack.push(path);
+            } else {
+                let name = match path.strip_prefix(root) {
+                    Ok(rel) => rel.to_string_lossy().replace('\\', "/"),
+                    Err(_) => path.to_string_lossy().into_owned(),
+                };
+                out.push(PackageEntry {
+                    name,
+                    size: entry.metadata()?.len(),
+                });
+            }
         }
     }
     Ok(())

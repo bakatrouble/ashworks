@@ -122,9 +122,7 @@ impl super::Emitter<'_> {
         }
     }
 
-    /// Unfolded `getlex mn` (`-optimize=false` never emits `0x60`):
-    /// `findpropstrict mn` + `getproperty mn`. Net stack `+1`, same as
-    /// `getlex`, but byte-identical to the reference.
+    /// Unfolded `getlex mn`: `findpropstrict mn` + `getproperty mn` (+1 stack).
     pub(super) fn emit_getlex(fr: &mut Frame, mn: u32) {
         fr.op1(OP_FINDPROPSTRICT, mn, 1);
         fr.op1(OP_GETPROPERTY, mn, 0);
@@ -139,7 +137,10 @@ impl super::Emitter<'_> {
             self.gen_captured_load(fr, name);
         } else if let Some(m) = self.own_member(name) {
             let mn = self.own_mn(&m);
-            if m.is_static || self.cur_static {
+            // Inside nested closures bare member names resolve through
+            // the captured scope chain, not `this` (reference `getlex`
+            // after the peephole fuse).
+            if m.is_static || self.cur_static || self.fn_depth > 0 {
                 fr.op1(OP_FINDPROPSTRICT, mn, 1);
                 fr.op1(OP_GETPROPERTY, mn, 0);
             } else {
@@ -158,9 +159,7 @@ impl super::Emitter<'_> {
         }
     }
 
-    /// Store shape for a bare-name target. Callers handle locals/params
-    /// (registers) first; this covers members and globals. Bare instance
-    /// stores initialize, everything else sets.
+    /// Store shape for a bare-name target (locals handled by callers).
     pub(super) fn bare_store_shape(&mut self, name: &str) -> StoreShape {
         if self.captured_var(name).is_some() {
             let mn = self.internal_qname(name);
@@ -169,6 +168,11 @@ impl super::Emitter<'_> {
         if let Some(m) = self.own_member(name) {
             if m.is_static || self.cur_static {
                 return StoreShape::ScopeSet(self.own_mn(&m));
+            }
+            // Nested closures resolve bare member stores through the
+            // scope chain (`findpropstrict` + `initproperty`).
+            if self.fn_depth > 0 {
+                return StoreShape::ScopeInit(self.own_mn(&m));
             }
             return StoreShape::ThisInit(name.to_string());
         }
