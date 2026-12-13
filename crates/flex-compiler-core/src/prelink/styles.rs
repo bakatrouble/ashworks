@@ -16,7 +16,20 @@ impl DependencyPreLink {
     ) -> Option<generated::StylesBody> {
         let swc = self.swc.as_ref()?;
         let manifest = reach::manifest(swc);
-        let roots = reach::root_deps(units);
+        // All unit dependencies root the walk (not only the
+        // inheritance/style/expression-kinded ones `root_deps` keeps):
+        // adapter-recorded deps (CSS `ClassReference` pulls, framework
+        // module deps) carry no kind code, and excluding them starves
+        // CSS-root styles of every linked sheet's blocks.
+        let roots: Vec<String> = units
+            .iter()
+            .flat_map(|unit| {
+                unit.dependencies
+                    .iter()
+                    .cloned()
+                    .chain(unit.definitions.iter().cloned())
+            })
+            .collect();
         let reachable = reach::reachable_with_skins(swc, roots);
         // Linked libraries' `defaults.css` only; identical sheets (the same
         // library reached twice) count once.
