@@ -137,15 +137,13 @@ fn mxml_twoway_binding_reports_attribute_error_twice() {
     };
     assert_eq!(errors, 2, "{body}");
     assert_eq!(body.matches("Error:").count(), 2, "{body}");
-    let message = "Syntax error: expected a definition keyword (such as function) after attribute x, not y.";
+    let message =
+        "Syntax error: expected a definition keyword (such as function) after attribute x, not y.";
     assert_eq!(body.matches(message).count(), 2, "{body}");
     assert!(body.contains("Main.mxml(3):  Error:"), "{body}");
     assert!(body.contains("Main.mxml(4):  Error:"), "{body}");
     // The EOF-line fragment diagnostic is reported first.
-    assert!(
-        body.find("Main.mxml(4):  Error:")
-            < body.find("Main.mxml(3):  Error:")
-    );
+    assert!(body.find("Main.mxml(4):  Error:") < body.find("Main.mxml(3):  Error:"));
 }
 
 /// Bindings over document scope (Script vars, component ids) stay silent.

@@ -101,11 +101,7 @@ fn recovery_leading_star_attribute_error_anchors_after_ident() {
     // attribute. `error(int)` anchors at positionOfMark(), so the
     // `expected a definition keyword ... not k` message sits at the token
     // after `k`, not on `k` itself.
-    let cases = [
-        ("*k;", 3),
-        ("* k;", 4),
-        ("*k'x';", 3),
-    ];
+    let cases = [("*k;", 3), ("* k;", 4), ("*k'x';", 3)];
     for (src, column) in cases {
         let errors = parse_all(src).expect_err("must fail");
         assert_eq!(

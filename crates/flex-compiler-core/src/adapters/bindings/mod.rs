@@ -357,9 +357,7 @@ fn binding_syntax(
     // one diagnostic remapped to the binding line, one to the generated
     // program's EOF line. The one-way `{expr}` probe wraps in parentheses
     // and keeps the ordinary expression-parser wording.
-    if two_way
-        && let Some((attr, found)) = adjacent_ident_pair(expr)
-    {
+    if two_way && let Some((attr, found)) = adjacent_ident_pair(expr) {
         let message = format!(
             "Syntax error: expected a definition keyword (such as function) after attribute {attr}, not {found}."
         );
