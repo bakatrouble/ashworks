@@ -199,6 +199,33 @@ public function Main() {}
 }
 
 #[test]
+fn enclosing_class_is_rhs_loads_script_slot() {
+    let src = "package { public class Main {
+public function f(x:Object):Boolean { return x is Main; }
+public function g(x:Object):Boolean { return x is String; }
+public function h(x:Object):Boolean { return x is Vector.<int>; }
+public function Main() {}
+} }";
+    let bytes = emit_debug(src);
+    let f = op_sequence(&bytes, "Main/f");
+    assert!(
+        f.windows(2)
+            .any(|w| w[0] == "GetGlobalScope" && w[1] == "GetSlot { index: 1 }"),
+        "enclosing-class RHS via scope slot: {f:?}"
+    );
+    let g = op_sequence(&bytes, "Main/g");
+    assert!(
+        !g.iter().any(|o| o == "GetGlobalScope"),
+        "builtin RHS keeps the late name form: {g:?}"
+    );
+    let h = op_sequence(&bytes, "Main/h");
+    assert!(
+        h.iter().any(|o| o.starts_with("ApplyType")),
+        "parameterized RHS builds the type value: {h:?}"
+    );
+}
+
+#[test]
 fn filter_first_activator_defaults_result_var() {
     let src = format!(
         "package {{ public class Main {{ {DOC_FIELD}
