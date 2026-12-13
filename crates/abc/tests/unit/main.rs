@@ -11,6 +11,7 @@ mod constant_pool;
 mod emitter_activation;
 mod emitter_basics;
 mod emitter_debug;
+mod emitter_dxns;
 mod emitter_features;
 mod emitter_helpers;
 mod emitter_metadata;

@@ -16,12 +16,12 @@
 //! archive's scripts parse once per compile.
 
 use std::cell::RefCell;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
 use asc_frontend::typed::{ClassCatalog, ClassView, SharedTables};
 
-use super::abc_parse::{StoredClass, parse_abc_into};
+use super::abc_parse::{StoredClass, package_functions_into, parse_abc_into};
 use crate::SymbolTable;
 
 /// Class table for one source unit: parse the file, resolve it alone, and
@@ -63,6 +63,10 @@ fn parse_source_tables(location: &str) -> Option<SharedTables> {
 pub struct AbcCache {
     swc: RefCell<flex_swc::SwcCache>,
     parsed: RefCell<HashMap<String, HashMap<String, StoredClass>>>,
+    /// Package-level function QNames (dotted) per SWC location, lazily
+    /// scanned from script-init traits. Decides the free-function
+    /// expression-dep filter (see [`AbcCache::is_package_function`]).
+    package_functions: RefCell<HashMap<String, HashSet<String>>>,
     /// Source-defined sibling units (`.as` files on the source path), parsed
     /// and resolved once per compile. `None` marks an unreadable or
     /// unparseable file so it is not retried.
@@ -106,30 +110,32 @@ impl AbcCache {
         classes
     }
 
-    /// Parsed class map for one archive: every `Instance` (+ paired `Class`
-    /// statics) in every script's ABC, keyed by dotted QName. Any
-    /// unreadable step yields an empty map (callers fall back to the
-    /// strict unknown-name diagnostics).
-    fn parse_library(&self, location: &str) -> HashMap<String, StoredClass> {
-        let mut out = HashMap::new();
+    /// `library.swf` bytes for the SWC at `location` (`None` for non-SWC
+    /// locations and any unreadable step).
+    fn library_bytes(&self, location: &str) -> Option<Vec<u8>> {
         let path = Path::new(location);
         if path
             .extension()
             .and_then(|ext| ext.to_str())
             .is_none_or(|ext| !ext.eq_ignore_ascii_case("swc"))
         {
-            return out;
+            return None;
         }
-        let Ok(archive_location) = self.swc.borrow_mut().load(path) else {
-            return out;
-        };
-        let Some(bytes) = self
-            .swc
+        let archive_location = self.swc.borrow_mut().load(path).ok()?;
+        self.swc
             .borrow()
             .get(&archive_location)
             .and_then(|cached| cached.archive.library_bytes(flex_swc::LIBRARY_SWF))
             .map(Vec::from)
-        else {
+    }
+
+    /// Parsed class map for one archive: every `Instance` (+ paired `Class`
+    /// statics) in every script's ABC, keyed by dotted QName. Any
+    /// unreadable step yields an empty map (callers fall back to the
+    /// strict unknown-name diagnostics).
+    fn parse_library(&self, location: &str) -> HashMap<String, StoredClass> {
+        let mut out = HashMap::new();
+        let Some(bytes) = self.library_bytes(location) else {
             return out;
         };
         let Ok(index) = flex_swc::LibrarySwfIndex::parse(&bytes) else {
@@ -144,6 +150,57 @@ impl AbcCache {
         }
         fold_vector_specializations(&mut out);
         out
+    }
+
+    /// Package-level function QNames (dotted) declared by the SWC at
+    /// `location` (empty for non-SWC locations and any unreadable step).
+    /// Parses once; later touches reuse the set.
+    pub(crate) fn package_functions_for(&self, location: &str) -> HashSet<String> {
+        if let Some(cached) = self.package_functions.borrow().get(location) {
+            return cached.clone();
+        }
+        let mut out = HashSet::new();
+        if let Some(bytes) = self.library_bytes(location)
+            && let Ok(index) = flex_swc::LibrarySwfIndex::parse(&bytes)
+        {
+            for abc in index
+                .abc_by_script
+                .values()
+                .chain(index.unnamed_abcs.iter())
+            {
+                package_functions_into(abc, &mut out);
+            }
+        }
+        self.package_functions
+            .borrow_mut()
+            .insert(location.to_string(), out.clone());
+        out
+    }
+
+    /// `true` when `qname` (either fold) resolves through `symbols` to a
+    /// definition in an SWC whose script-init traits declare it as a
+    /// package-level function (`flash.utils.getTimer` in playerglobal).
+    /// Java records no dependency for resolved free-function calls, so
+    /// the harvest drops expression deps answering `true` here. Own-source
+    /// definitions (`.as` locations) never answer `true`: the port's
+    /// strictness on unresolved user functions diverges separately, and
+    /// dropping those edges could break link closure.
+    #[must_use]
+    pub fn is_package_function(&self, symbols: &SymbolTable, qname: &str) -> bool {
+        let dotted = qname.replace(':', ".");
+        let Some((location, canonical)) = AbcMemberTables::new(symbols, self).owner_def(&dotted)
+        else {
+            return false;
+        };
+        let path = Path::new(&location);
+        if path
+            .extension()
+            .and_then(|ext| ext.to_str())
+            .is_none_or(|ext| !ext.eq_ignore_ascii_case("swc"))
+        {
+            return false;
+        }
+        self.package_functions_for(&location).contains(&canonical)
     }
 }
 

@@ -193,7 +193,11 @@ impl super::super::Emitter<'_> {
     }
 
     /// `default xml namespace`.
-    fn gen_default_xml_ns(&mut self, fr: &mut Frame, e: &A::Expr) -> Result<()> {
+    pub(in crate::emitter) fn gen_default_xml_ns(
+        &mut self,
+        fr: &mut Frame,
+        e: &A::Expr,
+    ) -> Result<()> {
         self.gen_value(fr, e)?;
         fr.op0(OP_DXNSLATE, -1);
         Ok(())

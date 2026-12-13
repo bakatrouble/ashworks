@@ -7,7 +7,7 @@ use flex_xfl::{ElementKind, LayerType, MediaKind, SymbolType, XflPackage};
 use std::io::Write as _;
 use std::path::PathBuf;
 
-fn scratch(name: &str) -> PathBuf {
+pub(super) fn scratch(name: &str) -> PathBuf {
     let dir: PathBuf = [
         env!("CARGO_MANIFEST_DIR"),
         "..",
@@ -23,7 +23,7 @@ fn scratch(name: &str) -> PathBuf {
     dir
 }
 
-fn write_zip(dir: &std::path::Path, entries: &[(&str, &[u8])]) -> PathBuf {
+pub(super) fn write_zip(dir: &std::path::Path, entries: &[(&str, &[u8])]) -> PathBuf {
     let mut buf = Vec::new();
     {
         let mut writer = zip::ZipWriter::new(std::io::Cursor::new(&mut buf));

@@ -11,13 +11,14 @@
 //! shape-record dedup across symbols. Gated (`None`):
 //! tweened/scripted frames, mask layers, components, gradients
 //! and cubic/morph shapes (via `crate::xfl`), static/named-face/
-//! multi-run text, bitmap/unknown elements, blend modes and
-//! filters on instances.
+//! multi-run text, bitmap/unknown elements, blend modes, and
+//! unknown filter kinds (drop-shadow filters lower to
+//! PlaceObject3 in `xfl_place`).
 
 use crate::xfl::{lower_shape, shape_payload};
 use crate::xfl_place::{
-    Placement, collect_slot_keys, compose, covering_frame, cxform, emit_transition, flatten_layers,
-    swf_matrix,
+    Placement, collect_slot_keys, compose, covering_frame, cxform, element_filters,
+    emit_transition, flatten_layers, swf_matrix,
 };
 use flex_xfl::{
     DomDocument, ElementKind, Layer, Matrix2d, ShapeInterior, SymbolItem, SymbolType, Timeline,
@@ -33,6 +34,28 @@ pub struct Lowerer<'a> {
     pub(crate) in_progress: HashSet<String>,
     pub(crate) defs: Vec<swf::Tag<'a>>,
     pub(crate) symbols: HashMap<&'a str, &'a SymbolItem>,
+}
+
+/// Frame labels by keyframe index (Flash emits one label per
+/// labeled frame; conflicting labels on different layers at the
+/// same index gate — none in the corpus).
+fn frame_labels<'a>(layers: &[&'a Layer]) -> Option<HashMap<usize, (&'a str, bool)>> {
+    let mut labels: HashMap<usize, (&'a str, bool)> = HashMap::new();
+    for layer in layers {
+        for frame in &layer.frames {
+            if let Some(name) = frame.label.as_deref() {
+                let is_anchor = frame
+                    .raw_attrs
+                    .get("labelType")
+                    .is_some_and(|t| t == "anchor");
+                match labels.insert(frame.index, (name, is_anchor)) {
+                    Some(existing) if existing != (name, is_anchor) => return None,
+                    _ => {}
+                }
+            }
+        }
+    }
+    Some(labels)
 }
 
 impl<'a> Lowerer<'a> {
@@ -133,6 +156,7 @@ impl<'a> Lowerer<'a> {
         if total_frames == 0 {
             return Some((vec![swf::Tag::ShowFrame], 1));
         }
+        let labels = frame_labels(&layers)?;
         // Depth assignment: scan frames ascending, layers bottom-up;
         // each element slot gets the next depth on first sight.
         let bottom_up: Vec<&Layer> = layers.iter().rev().copied().collect();
@@ -172,7 +196,7 @@ impl<'a> Lowerer<'a> {
                     )?;
                 }
             }
-            emit_transition(&previous, &active, &mut tags);
+            emit_transition(&previous, &active, &mut tags, labels.get(&f).copied());
             tags.push(swf::Tag::ShowFrame);
             previous = active;
         }
@@ -192,11 +216,17 @@ impl<'a> Lowerer<'a> {
         depths: &HashMap<String, u16>,
         active: &mut HashMap<u16, Placement<'a>>,
     ) -> Option<()> {
-        if element.raw_attrs.contains_key("blendMode")
-            || element.child_names.iter().any(|n| n == "filters")
-        {
+        // Blend-mode placements stay gated: the one paired
+        // datapoint (BreastExpPlus overlay -> byte 13) does not
+        // match the fork blend table under either candidate
+        // spec ordering, so the encoding is unproven.
+        if element.raw_attrs.contains_key("blendMode") {
             return None;
         }
+        let filters = {
+            let list = element_filters(element)?;
+            (!list.is_empty()).then_some(list)
+        };
         let depth = *depths.get(slot)?;
         match element.kind {
             ElementKind::Shape => {
@@ -209,6 +239,7 @@ impl<'a> Lowerer<'a> {
                         matrix: swf_matrix(parent),
                         color_transform: None,
                         name: None,
+                        filters,
                     },
                 );
                 Some(())
@@ -226,6 +257,7 @@ impl<'a> Lowerer<'a> {
                         matrix: swf_matrix(&compose(parent, &own)),
                         color_transform,
                         name: element.name.as_deref(),
+                        filters,
                     },
                 );
                 Some(())
@@ -241,11 +273,17 @@ impl<'a> Lowerer<'a> {
                         matrix: swf_matrix(&compose(parent, &own)),
                         color_transform,
                         name: element.name.as_deref(),
+                        filters,
                     },
                 );
                 Some(())
             }
             ElementKind::Group => {
+                // Filters carried by a group itself (none in the
+                // corpus) have no proven placement encoding.
+                if filters.is_some() {
+                    return None;
+                }
                 let composed = compose(parent, &element.matrix.unwrap_or_default());
                 for (i, member) in element.members.iter().enumerate() {
                     self.place_element(member, &composed, &format!("{slot}/{i}"), depths, active)?;

@@ -5,7 +5,9 @@ use super::decls::ns_def_default;
 use super::frame::Frame;
 use super::functions::qualify_debug;
 use super::scan::scan_body_flags;
-use super::{METHOD_NEED_ACTIVATION, METHOD_NEED_ARGUMENTS, METHOD_NEED_REST, Result};
+use super::{
+    METHOD_NEED_ACTIVATION, METHOD_NEED_ARGUMENTS, METHOD_NEED_REST, METHOD_SET_DXNS, Result,
+};
 use crate::op::{
     OP_CONSTRUCTSUPER, OP_FINDPROPERTY, OP_INITPROPERTY, OP_RETURNVOID, OP_SETPROPERTY,
 };
@@ -89,6 +91,7 @@ impl super::Emitter<'_> {
         class: &str,
         ctx: &ClassCtx,
         split: &SplitMembers,
+        dxns_seq: Option<&(A::Expr, A::FunctionDef)>,
     ) -> Result<(Vec<BuiltMember>, u32)> {
         // Built member methods/classes, in table order, for trait assembly.
         let mut built: Vec<BuiltMember> = Vec::new();
@@ -137,6 +140,7 @@ impl super::Emitter<'_> {
                     ctx.chain_len,
                     &split.inst_vars,
                     &split.inst_nss,
+                    dxns_seq,
                 )?;
             }
         }
@@ -230,10 +234,13 @@ impl super::Emitter<'_> {
         chain_len: u32,
         inst_vars: &[(A::Attrs, bool, A::VarBinding, Vec<A::MetaData>)],
         inst_nss: &[(A::Attrs, String, Option<A::Expr>)],
+        dxns_seq: Option<&(A::Expr, A::FunctionDef)>,
     ) -> Result<u32> {
         let body = f.body.clone().unwrap_or_default();
         let has_rest = f.sig.params.iter().any(|p| p.rest);
-        let (_has_nested, uses_arguments, needs_act) = scan_body_flags(&body);
+        let (_has_nested, uses_arguments, needs_act, own_dxns) = scan_body_flags(&body);
+        // Accumulated dxns state propagates unless the ctor sets its own.
+        let dxns_seq = if own_dxns { None } else { dxns_seq };
         let mut flags = 0u8;
         if has_rest {
             flags |= METHOD_NEED_REST;
@@ -243,6 +250,9 @@ impl super::Emitter<'_> {
         }
         if needs_act {
             flags |= METHOD_NEED_ACTIVATION;
+        }
+        if own_dxns || dxns_seq.is_some() {
+            flags |= METHOD_SET_DXNS;
         }
         let scope = 3 + chain_len + u32::from(needs_act);
         // Debug region for nested functions (`{Class}/$construct/...`,
@@ -333,9 +343,8 @@ impl super::Emitter<'_> {
                     fr.op1(OP_INITPROPERTY, nm, -2);
                 }
             }
-            // Field initializers precede the implicit super call (reference
-            // `doCtorSetup` order); an explicit `super()` in the body stays
-            // in place, after the initializers that hoist before the body.
+            // Field initializers precede the implicit super call
+            // (`doCtorSetup` order); explicit `super()` stays in place.
             if !has_explicit_super {
                 // `doCtorSetup` clears then re-sets the ctor line, so the
                 // implicit super call repeats it.
@@ -344,12 +353,25 @@ impl super::Emitter<'_> {
                 self.dbg_flush(&mut fr);
                 fr.getlocal(0);
                 fr.op1(OP_CONSTRUCTSUPER, 0, -1);
+                // Accumulated dxns state lands after the implicit super.
+                if let Some((e, origin)) = dxns_seq {
+                    self.gen_dxns_seq(&mut fr, e, origin)?;
+                }
             }
             self.dbg_list_slots(&mut fr, &body);
             self.gen_hoisted_fn_decls(&mut fr, &body)?;
+            let mut dxns_emitted = !has_explicit_super;
             for s in &body {
                 if super::functions::is_named_fn_stmt(s) {
                     continue;
+                }
+                // With explicit `super()`, dxns lands just before it.
+                if !dxns_emitted
+                    && matches!(s, A::Stmt::SuperCall { .. })
+                    && let Some((e, origin)) = dxns_seq
+                {
+                    self.gen_dxns_seq(&mut fr, e, origin)?;
+                    dxns_emitted = true;
                 }
                 self.gen_stmt(&mut fr, s)?;
             }
