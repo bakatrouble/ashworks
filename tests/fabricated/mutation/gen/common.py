@@ -21,7 +21,7 @@ import subprocess
 import zlib
 from pathlib import Path
 
-ROOT = Path("/home/user/dev/flex-sdk-rs")
+ROOT = Path(__file__).resolve().parents[4]
 FLEX_HOME_DEFAULT = "/home/user/Applications/apache-flex-sdk-4.16.1-bin"
 WRAP = ROOT / "tests/coverage/mxmlc-jacoco.sh"
 

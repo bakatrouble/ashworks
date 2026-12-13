@@ -244,7 +244,7 @@ def compile_case(case_dir: Path, work: Path, flex_home: str,
         err = proc.stderr.decode(errors="replace")
     except subprocess.TimeoutExpired:
         rc, out, err = 124, "", "<TIMEOUT>\n"
-    ws = "/home/user/dev/flex-sdk-rs"
+    ws = str(Path(__file__).resolve().parents[4])
     stdout_n = norm(out, str(work), flex_home, ws)
     stderr_n = norm(err, str(work), flex_home, ws)
     # NOTE: -compiler.debug SWFs embed the absolute source path, so tag
