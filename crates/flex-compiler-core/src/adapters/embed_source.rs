@@ -8,6 +8,25 @@ use crate::unit::CompilationUnit;
 /// generic `EmbedClass.vm` carrier (also when the file is unreadable —
 /// the checker already diagnosed it).
 /// The `systemFont` family an embed declares, if any.
+/// Whether an embed asset is a PBJ (Shader) asset — mirrors the
+/// `flex-as3` embed parse2 detection (`mimeType=application/x-pbj`,
+/// or a `.pbj` source with no mimeType).
+pub(super) fn is_pbj_asset(asset: &flex_as3::embed::EmbedAsset) -> bool {
+    let mime = asset
+        .embed_map
+        .iter()
+        .find(|(k, _)| k == "mimeType")
+        .map(|(_, v)| v.as_str());
+    match mime {
+        Some(mime) => mime.eq_ignore_ascii_case("application/x-pbj"),
+        None => asset
+            .source
+            .rsplit('.')
+            .next()
+            .is_some_and(|ext| ext.eq_ignore_ascii_case("pbj")),
+    }
+}
+
 pub(super) fn system_font_family(asset: &flex_as3::embed::EmbedAsset) -> Option<&str> {
     asset
         .embed_map
