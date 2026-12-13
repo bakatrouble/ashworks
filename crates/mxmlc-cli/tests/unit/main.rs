@@ -15,6 +15,7 @@ mod cli_diagnostics;
 mod cli_flags;
 mod cli_reference;
 mod compat_wire;
+mod drive_post;
 mod keep_generated;
 mod link_external_config;
 mod link_swc;
