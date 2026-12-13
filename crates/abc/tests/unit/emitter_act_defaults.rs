@@ -6,7 +6,7 @@
 //! references not counting as reads. Probe-verified against the
 //! reference compiler.
 
-use super::emitter_helpers::op_sequence;
+use super::emitter_helpers::{op_sequence, ruffle_abc};
 use abc::Emitter;
 
 fn emit_debug(src: &str) -> Vec<u8> {
@@ -222,6 +222,56 @@ public function Main() {}
     assert!(
         h.iter().any(|o| o.starts_with("ApplyType")),
         "parameterized RHS builds the type value: {h:?}"
+    );
+}
+
+#[test]
+fn rest_param_slot_trait_is_package_array() {
+    let bytes = emit_debug(
+        "package { public class Main {
+public function f(...rest):int {
+var cap:int = 0;
+var g:Function = function():int { return cap; };
+cap += rest.length;
+return cap + g();
+}
+public function Main() {}
+} }",
+    );
+    let file = ruffle_abc(&bytes);
+    let pool = &file.constant_pool;
+    let body = file
+        .method_bodies
+        .iter()
+        .find(|b| {
+            let idx = file.methods[b.method.0 as usize].name.0;
+            idx != 0 && String::from_utf8_lossy(&pool.strings[idx as usize - 1]) == "Main/f"
+        })
+        .expect("f body present");
+    let trait_str = |raw: u32| -> String {
+        String::from_utf8_lossy(&pool.strings[raw as usize - 1]).to_string()
+    };
+    let (name_mn, type_mn) = match &body.traits[0].kind {
+        swf::avm2::types::TraitKind::Slot { type_name, .. } => (body.traits[0].name, *type_name),
+        other => panic!("rest slot is a slot trait: {other:?}"),
+    };
+    let qname_parts = |raw: u32| -> (String, String) {
+        match &pool.multinames[raw as usize - 1] {
+            swf::avm2::types::Multiname::QName { namespace, name } => {
+                let uri = match &pool.namespaces[namespace.0 as usize - 1] {
+                    swf::avm2::types::Namespace::Package(i)
+                    | swf::avm2::types::Namespace::PackageInternal(i) => trait_str(i.0),
+                    other => format!("{other:?}"),
+                };
+                (uri, trait_str(name.0))
+            }
+            other => panic!("expected QName: {other:?}"),
+        }
+    };
+    assert_eq!(qname_parts(name_mn.0), ("".to_string(), "rest".to_string()));
+    assert_eq!(
+        qname_parts(type_mn.0),
+        ("".to_string(), "Array".to_string())
     );
 }
 
