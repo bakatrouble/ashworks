@@ -48,20 +48,18 @@ pub const REFERENCE_LOCALE: &str = "C";
 /// hash makes `Object.hashCode()`-ordered iteration deterministic.
 pub const REFERENCE_JVM_ARGS: &str = "-XX:+UnlockExperimentalVMOptions -XX:hashCode=2";
 
-/// Wall-clock instant the reference JVM sees, frozen with `faketime`. Pins
-/// `System.currentTimeMillis` and `Date`, which reach the build-date tags.
-pub const REFERENCE_FAKE_TIME: &str = "2030-06-15 08:30:00";
-
 /// Shell run inside `unshare -Urm`. `$1` is the real per-run directory,
 /// `$2` the fixed virtual path it is bind-mounted at, `$3...` the reference
 /// command. The mount lives in a private mount namespace, so concurrent runs
 /// each see the same source and output path without colliding on disk.
+/// No clock is pinned: a frozen clock (faketime --freeze) makes the SDK pick
+/// airframework_rb bundles and drop classes; build dates are masked instead.
 const NS_SCRIPT: &str = r#"set -eu
 mount --make-rprivate /
 mount --bind "$1" "$2"
 cd "$2"
 shift 2
-exec faketime -m --freeze "$GOLDEN_FAKE_TIME" "$@""#;
+exec "$@""#;
 
 /// Fixed path every reference compile sees its workdir at. Identical across
 /// runs, so the `<script name=...>` path embedded in link reports is constant.
@@ -118,7 +116,6 @@ pub fn run_reference(
         // ordering is the process-level source of the variation.
         .env("LC_ALL", REFERENCE_LOCALE)
         .env("SETUP_SH_VMARGS", REFERENCE_JVM_ARGS)
-        .env("GOLDEN_FAKE_TIME", REFERENCE_FAKE_TIME)
         .output()
         .map_err(|e| format!("run unshare for blessed mxmlc {}: {e}", mxmlc.display()))?;
     Ok(ReferenceOutput {
