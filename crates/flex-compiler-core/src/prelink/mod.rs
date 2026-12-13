@@ -228,7 +228,11 @@ impl PreLink for DependencyPreLink {
         // `[Embed]` asset classes the units declare (generated sources).
         for unit in units.iter() {
             for (qname, code) in &unit.embed_classes {
-                let name = format!("{qname}.as");
+                // Generated-unit names are file paths in the
+                // reference (package dots as separators), e.g.
+                // `fxg/views/x14_Text<HASH>.as` for FXG text
+                // wrappers (staged link-report evidence).
+                let name = format!("{}.as", qname.replace('.', "/"));
                 if self.injected.insert(name.clone()) {
                     sources.push(Source::generated(name, code.clone()));
                     added = true;
