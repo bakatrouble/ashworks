@@ -120,6 +120,45 @@ public function Main() {}
 }
 
 #[test]
+fn for_each_untyped_binding_stores_coerce_a() {
+    let src = "package { public class Main {
+public function f(arr:Array):int {
+var n:int = 0;
+for each (var x in arr) { n += 1; }
+return n;
+}
+public function g(arr:Array):int {
+var n:int = 0;
+for each (var x:String in arr) { n += x.length; }
+return n;
+}
+public function h(arr:Array):int {
+var n:int = 0;
+var x;
+for each (x in arr) { n += 1; }
+return n;
+}
+public function Main() {}
+} }";
+    let bytes = emit_debug(src);
+    let after_next = |name: &str| -> Vec<String> {
+        let ops = op_sequence(&bytes, name);
+        let i = ops
+            .iter()
+            .position(|o| o == "NextValue")
+            .unwrap_or_else(|| panic!("{name} has NextValue"));
+        ops[i + 1..i + 3].to_vec()
+    };
+    assert_eq!(after_next("Main/f"), vec!["coerce_a", "setlocal 3"]);
+    assert_eq!(
+        after_next("Main/g")[0],
+        "CoerceS",
+        "typed binding coerces to type"
+    );
+    assert_eq!(after_next("Main/h"), vec!["coerce_a", "setlocal 3"]);
+}
+
+#[test]
 fn filter_first_activator_defaults_result_var() {
     let src = format!(
         "package {{ public class Main {{ {DOC_FIELD}
