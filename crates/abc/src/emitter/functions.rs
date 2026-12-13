@@ -80,7 +80,14 @@ impl super::Emitter<'_> {
         let nested_scope = init_scope + u32::from(needs_activation);
         let pending = self.prebuild_nested(&body, nested_scope)?;
         let mi = self.reserve_method();
-        let is_void = f.sig.return_type.as_ref().is_some_and(|t| t.base == "void");
+        // Fall-off-end returns `returnvoid` for void, `*`, and untyped
+        // returns alike (reference shape); typed returns must return
+        // a value on every path (the checker errors otherwise).
+        let is_void = f
+            .sig
+            .return_type
+            .as_ref()
+            .is_none_or(|t| t.base == "void" || t.is_star());
         // Param registers include `...rest` (it takes a `MethodInfo` slot).
         let mut fr = {
             let nparams = f.sig.params.len() as u32;
