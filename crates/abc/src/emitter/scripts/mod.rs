@@ -8,7 +8,7 @@ use super::{ImportScope, Result, ScriptRec, TRAIT_CLASS, TRAIT_FUNCTION, TraitRe
 use crate::constant_pool::Multiname;
 use crate::op::{
     OP_COERCE_A, OP_FINDPROPSTRICT, OP_GETPROPERTY, OP_GETSCOPEOBJECT, OP_INITPROPERTY, OP_KILL,
-    OP_NEWCLASS, OP_POP, OP_POPSCOPE, OP_PUSHNULL, OP_PUSHSCOPE, OP_RETURNVALUE, OP_RETURNVOID,
+    OP_NEWCLASS, OP_POP, OP_POPSCOPE, OP_PUSHSCOPE, OP_RETURNVALUE, OP_RETURNVOID,
 };
 use asc_frontend::ast as A;
 use std::collections::HashMap;
@@ -315,68 +315,6 @@ impl super::Emitter<'_> {
     }
 
     /// Script-level interface: trait entry plus the find-and-publish dance.
-    fn emit_script_interface(
-        &mut self,
-        i: &A::InterfaceDef,
-        pkg_uri: &str,
-        script_idx: usize,
-        frame: &mut Frame,
-        slot_id: &mut u32,
-    ) -> Result<()> {
-        let (ci, script_mn) = self.emit_interface(i, pkg_uri)?;
-        let metadata =
-            self.script_class_metadata(&i.metadata, span_offset(i.name_span.as_ref()), None);
-        // The reference publishes the second and subsequent entries of a
-        // multi-`implements` declaration through the class-style script path:
-        // an allocated slot and `getscopeobject 0` (no self `Multiname`).
-        // Ordinary interfaces keep slot 0 + `findpropstrict Multiname`.
-        let class_style = self.implements_entry_ordinal >= 1;
-        let slot = if class_style {
-            let slot = *slot_id;
-            *slot_id += 1;
-            slot
-        } else {
-            0
-        };
-        self.scripts[script_idx].traits.push(TraitRec {
-            name_idx: script_mn,
-            kind: TRAIT_CLASS,
-            method_flags: 0,
-            data1: slot,
-            data2: ci,
-            vindex: 0,
-            vkind: 0,
-            metadata,
-        });
-        self.script_slots.insert(i.name.clone(), slot);
-        // Intern the self `Multiname` at the same point as before so the
-        // ordinary-interface pool order stays byte-identical.
-        let find_mn = if class_style {
-            None
-        } else {
-            let pns = self.pool.package_ns(pkg_uri);
-            let name = self.pool.string(&i.name);
-            let set = self.pool.ns_set(&[pns]);
-            Some(
-                self.pool
-                    .multiname(Multiname::Multiname { name, ns_set: set }),
-            )
-        };
-        if let Some(ns) = &i.name_span {
-            self.dbg_set_line(frame, ns.line);
-        }
-        self.dbg_flush(frame);
-        if let Some(mn) = find_mn {
-            frame.op1(OP_FINDPROPSTRICT, mn, 1);
-        } else {
-            frame.op1(OP_GETSCOPEOBJECT, 0, 1);
-        }
-        frame.op0(OP_PUSHNULL, 1);
-        frame.op1(OP_NEWCLASS, ci, 0);
-        frame.op1(OP_INITPROPERTY, script_mn, -2);
-        Ok(())
-    }
-
     /// Script-level function: trait entry for the method.
     fn emit_script_function(
         &mut self,

@@ -1,9 +1,13 @@
 //! Script-level var/namespace items (`emit_script` helpers).
 
 use super::super::frame::Frame;
-use super::super::{Result, TRAIT_CONST, TRAIT_SLOT, TraitRec};
-use crate::constant_pool::{C_NAMESPACE, C_PACKAGE_INTERNAL_NS};
-use crate::op::{OP_INITPROPERTY, OP_PUSHUNDEFINED};
+use super::super::metadata::span_offset;
+use super::super::{Result, TRAIT_CLASS, TRAIT_CONST, TRAIT_SLOT, TraitRec};
+use crate::constant_pool::{C_NAMESPACE, C_PACKAGE_INTERNAL_NS, Multiname};
+use crate::op::{
+    OP_FINDPROPSTRICT, OP_GETSCOPEOBJECT, OP_INITPROPERTY, OP_NEWCLASS, OP_PUSHNULL,
+    OP_PUSHUNDEFINED,
+};
 use asc_frontend::ast as A;
 
 impl super::super::Emitter<'_> {
@@ -99,6 +103,68 @@ impl super::super::Emitter<'_> {
         frame.getlocal(0);
         self.gen_namespace_value(frame, ns_value)?;
         frame.op1(OP_INITPROPERTY, name, -2);
+        Ok(())
+    }
+
+    /// Script-level interface: trait plus the publish dance. The second and
+    /// subsequent entries of a multi-`implements` declaration use the
+    /// class-style path (allocated slot, `getscopeobject 0`); ordinary
+    /// interfaces keep slot 0 + `findpropstrict Multiname`.
+    pub(super) fn emit_script_interface(
+        &mut self,
+        i: &A::InterfaceDef,
+        pkg_uri: &str,
+        script_idx: usize,
+        frame: &mut Frame,
+        slot_id: &mut u32,
+    ) -> Result<()> {
+        let (ci, script_mn) = self.emit_interface(i, pkg_uri)?;
+        let metadata =
+            self.script_class_metadata(&i.metadata, span_offset(i.name_span.as_ref()), None);
+        let class_style = self.implements_entry_ordinal >= 1;
+        let slot = if class_style {
+            let slot = *slot_id;
+            *slot_id += 1;
+            slot
+        } else {
+            0
+        };
+        self.scripts[script_idx].traits.push(TraitRec {
+            name_idx: script_mn,
+            kind: TRAIT_CLASS,
+            method_flags: 0,
+            data1: slot,
+            data2: ci,
+            vindex: 0,
+            vkind: 0,
+            metadata,
+        });
+        self.script_slots.insert(i.name.clone(), slot);
+        // Intern the self `Multiname` at the same point as before so the
+        // ordinary-interface pool order stays byte-identical.
+        let find_mn = if class_style {
+            None
+        } else {
+            let pns = self.pool.package_ns(pkg_uri);
+            let name = self.pool.string(&i.name);
+            let set = self.pool.ns_set(&[pns]);
+            Some(
+                self.pool
+                    .multiname(Multiname::Multiname { name, ns_set: set }),
+            )
+        };
+        if let Some(ns) = &i.name_span {
+            self.dbg_set_line(frame, ns.line);
+        }
+        self.dbg_flush(frame);
+        if let Some(mn) = find_mn {
+            frame.op1(OP_FINDPROPSTRICT, mn, 1);
+        } else {
+            frame.op1(OP_GETSCOPEOBJECT, 0, 1);
+        }
+        frame.op0(OP_PUSHNULL, 1);
+        frame.op1(OP_NEWCLASS, ci, 0);
+        frame.op1(OP_INITPROPERTY, script_mn, -2);
         Ok(())
     }
 }

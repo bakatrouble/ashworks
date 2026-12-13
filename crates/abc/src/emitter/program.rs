@@ -1,5 +1,4 @@
 //! Driver entry points: [`Emitter`] construction, method-table helpers, one-shot emit + encode.
-
 use super::decls::{encode_traits, number_const};
 use super::pools::PoolBuilder;
 use super::{

@@ -1,18 +1,14 @@
 //! AS3 AST → ABC emitter (`asc-frontend` AST in, ABC bytes out).
-//!
 //! Mirrors the Java backend chain at small scale:
 //! `macromedia.asc.embedding.avmplus.{PackageBuilder,ClassBuilder,
 //! InstanceBuilder,FunctionBuilder,ActivationBuilder,CatchBuilder,WithBuilder}`
 //! driving `ActionBlockEmitter`, which lowers to `ByteCodeFactory`
 //! (`MethodInfo`/`TraitInfo`/`InstanceInfo`/`ClassInfo`/`ScriptInfo`) and
 //! finally `macromedia.abc.Encoder`.
-//!
 //! Entry: [`emit_program`] (or [`Emitter`] for reuse). Output is a complete
 //! ABC image (`minor 16 / major 46`) satisfying [`crate::AbcFile::decode`]
 //! and Ruffle's `swf::avm2::read::Reader` (full decode incl. operands).
-//!
 //! ## Coverage
-//!
 //! Classes (incl. `extends`/`implements`, ctors, static/instance split,
 //! accessors, nested classes), interfaces (native methods, no bodies),
 //! functions (defaults, `...rest`, closures via `newfunction`), script-level
@@ -25,9 +21,7 @@
 //! construction, `default xml namespace` via `dxnslate`), E4X ops
 //! (`getdescendants`, `esc_xelem`, `checkfilter`, `XML`/`XMLList`
 //! construction) and regex ops (literal → `RegExp` construction).
-//!
 //! ## Deliberate approximations (each documented at its site)
-//!
 //! * Slot defaults in traits are best-effort; runtime initializers are authoritative.
 //! * `max_stack` is a tracked estimate, not the `stk_sched2` recalc.
 //! * `switch` uses chained `strictequals` branches, not `lookupswitch`.
@@ -77,6 +71,7 @@ mod ns_calls;
 mod oneshot;
 mod operators;
 mod pools;
+mod private_ns;
 mod program;
 mod receiver;
 pub mod refs;
