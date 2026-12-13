@@ -91,10 +91,17 @@ impl super::Emitter<'_> {
         seg3_uris.sort();
         seg3_uris.dedup();
         // Interning encounter order (probe-pinned against the
-        // reference pool): file-private, then the PackageInternal
-        // segment, then the Namespace segment — assembly order below
-        // stays segmented regardless.
+        // reference pool): file-private, then the public package
+        // pair, then the PackageInternal segment, then the Namespace
+        // segment — assembly order below stays segmented regardless.
         let file_priv = self.file_private_ns();
+        let pkg_pair: Vec<u32> = {
+            let mut v = vec![self.pool.package_ns("")];
+            if !pkg_uri.is_empty() {
+                v.push(self.pool.package_ns(&pkg_uri));
+            }
+            v
+        };
         let seg3_ids: Vec<u32> = seg3_uris
             .iter()
             .map(|uri| {
@@ -110,10 +117,7 @@ impl super::Emitter<'_> {
             })
             .collect();
         let mut set: Vec<u32> = seg1_ids;
-        set.push(self.pool.package_ns(""));
-        if !pkg_uri.is_empty() {
-            set.push(self.pool.package_ns(&pkg_uri));
-        }
+        set.extend(pkg_pair);
         self.push_wildcard_packages(&mut set);
         set.extend(seg3_ids);
         // The scope set carries both private namespaces from the
