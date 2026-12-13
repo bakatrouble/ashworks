@@ -17,6 +17,7 @@ mod emitter_features;
 mod emitter_helpers;
 mod emitter_logical;
 mod emitter_metadata;
+mod emitter_receivers;
 mod emitter_scope_order;
 mod emitter_scope_set;
 mod emitter_shapes;
