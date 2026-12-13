@@ -53,6 +53,7 @@ pub mod header;
 pub mod interface;
 mod manifest;
 pub use manifest::{child_component_class, is_named_property_tag, resolve_tag_class};
+pub use names::color_value;
 mod model;
 mod names;
 mod scaffold;

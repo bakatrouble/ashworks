@@ -88,7 +88,8 @@ fn named_color(name: &str) -> Option<u32> {
 /// Type-directed color value for `color` / `backgroundColor` attributes:
 /// `#rrggbb` → decimal, named colors → decimal. Returns `None` for
 /// non-color values so the caller falls back to heuristic quoting.
-pub(crate) fn color_value(value: &str) -> Option<String> {
+#[must_use]
+pub fn color_value(value: &str) -> Option<String> {
     let t = value.trim();
     if let Some(hex) = t.strip_prefix('#') {
         if !hex.is_empty()

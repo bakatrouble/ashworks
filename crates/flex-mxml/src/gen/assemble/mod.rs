@@ -188,7 +188,7 @@ impl Codegen<'_> {
             e.push_blank();
             e.push_blank();
         }
-        for md in &self.metadata {
+        for md in self.swf_metadata_line().iter().chain(&self.metadata) {
             for line in md.split('\n') {
                 let trimmed = line.trim_end();
                 if trimmed.is_empty() {
