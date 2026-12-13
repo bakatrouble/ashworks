@@ -26,6 +26,7 @@ pub(crate) mod xfl_gradient;
 pub(crate) mod xfl_mask;
 pub(crate) mod xfl_merge;
 pub mod xfl_place;
+pub(crate) mod xfl_scripts;
 pub mod xfl_sprite;
 pub mod xfl_text;
 pub mod zlib;
@@ -63,7 +64,8 @@ pub use svg::{
 pub use swf_symbol::{ExtractedSymbol, SymbolSource, extract_symbol_tags};
 pub use transcoder::{TRANSCODER_ORDER, TranscoderKind};
 pub use xfl::{lower_shape, shape_payload};
-pub use xfl_sprite::{FrameScript, Lowerer, lower_document};
+pub use xfl_scripts::{FrameScript, document_frame_scripts};
+pub use xfl_sprite::{Lowerer, lower_document};
 pub use zlib::{zlib_compress, zlib_compress_best};
 
 /// Placeholder entry point for future media transcoding.
