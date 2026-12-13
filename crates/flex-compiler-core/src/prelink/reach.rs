@@ -172,6 +172,72 @@ fn skin_map(swc: &SwcLibpath) -> HashMap<String, Vec<String>> {
     map
 }
 
+/// `ClassReference` skins on legacy class subjects: bare `.class` and
+/// `Type.class` single-compound selectors. Java's legacy conditional
+/// selector path files those blocks under the bare class name, so
+/// they are emitted even before the owning component is reachable;
+/// the skins they name pull that component in on the next PreLink
+/// round (`Button.emphasized` → `DefaultButtonSkin` → `Button`).
+pub(super) fn legacy_class_subject_skins(
+    swc: &SwcLibpath,
+    locations: &HashSet<String>,
+) -> Vec<String> {
+    use flex_css::model::{CssValue, Rule};
+
+    let manifest = manifest(swc);
+    let resolve =
+        |uri: &str, name: &str| manifest.get(&(uri.to_string(), name.to_string())).cloned();
+    let mut skins = Vec::new();
+    for location in swc.locations() {
+        if !locations.contains(location.as_str()) {
+            continue;
+        }
+        let Some(cached) = swc.cache_location(location) else {
+            continue;
+        };
+        let Some(bytes) = cached.archive.entries.get("defaults.css") else {
+            continue;
+        };
+        let text = String::from_utf8_lossy(bytes).into_owned();
+        let mut sheet = flex_css::parse_stylesheet(&text);
+        flex_css::r#gen::qualify_sheet(&mut sheet, &resolve);
+        for rule in &sheet.rules {
+            let Rule::Style(style) = rule else { continue };
+            let class_subject = style.selectors.iter().any(|selector| {
+                let [part] = selector.ast.parts.as_slice() else {
+                    return false;
+                };
+                part.id.is_none() && part.pseudo_classes.is_empty() && part.classes.len() == 1
+            });
+            if !class_subject {
+                continue;
+            }
+            for decl in &style.declarations {
+                if flex_css::r#gen::dehyphenize(&decl.name) != "skinClass" {
+                    continue;
+                }
+                let CssValue::Function { name, args } = &decl.value else {
+                    continue;
+                };
+                if name != "ClassReference" {
+                    continue;
+                }
+                if let Some(skin) = args
+                    .first()
+                    .map(|arg| arg.trim().trim_matches('"').to_string())
+                    && skin != "null"
+                    && !skin.is_empty()
+                {
+                    skins.push(skin);
+                }
+            }
+        }
+    }
+    skins.sort();
+    skins.dedup();
+    skins
+}
+
 /// [`reachable`] seeded to a fixpoint through `skinClass` targets: a
 /// reached component pulls its skins, whose references pull more.
 pub(super) fn reachable_with_skins(swc: &SwcLibpath, roots: Vec<String>) -> HashSet<String> {

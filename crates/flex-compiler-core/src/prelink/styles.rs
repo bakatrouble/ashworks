@@ -1,6 +1,8 @@
 //! `_<Class>_Styles` body from the linked SWCs' `defaults.css` (StyleDef
 //! port) for the prelink batch.
 
+use std::collections::HashSet;
+
 use super::DependencyPreLink;
 use super::batch::MainRole;
 use super::reach;
@@ -77,7 +79,7 @@ impl DependencyPreLink {
         // adapter-recorded deps (CSS `ClassReference` pulls, framework
         // module deps) carry no kind code, and excluding them starves
         // CSS-root styles of every linked sheet's blocks.
-        let roots: Vec<String> = units
+        let mut roots: Vec<String> = units
             .iter()
             .flat_map(|unit| {
                 unit.dependencies
@@ -86,7 +88,22 @@ impl DependencyPreLink {
                     .chain(unit.definitions.iter().cloned())
             })
             .collect();
-        let reachable = reach::reachable_with_skins(swc, roots);
+        let advanced = super::rsl_harvest::qualified_type_selectors(&self.config);
+        let mut reachable = reach::reachable_with_skins(swc, roots.clone());
+        if !advanced {
+            // Legacy class-subject blocks (`Type.class` and `.class`) are
+            // emitted regardless of type reachability; their skins seed
+            // the next linker round even though the owning component
+            // has not been reached yet.
+            let linked: HashSet<String> = swc
+                .locations()
+                .iter()
+                .filter(|location| reach::swc_linked(swc, location.as_str(), &reachable))
+                .cloned()
+                .collect();
+            roots.extend(reach::legacy_class_subject_skins(swc, &linked));
+            reachable = reach::reachable_with_skins(swc, roots);
+        }
         // Linked libraries' `defaults.css` only; identical sheets (the same
         // library reached twice) count once.
         let mut sheets: Vec<(String, String, Vec<String>)> = Vec::new();
@@ -106,7 +123,6 @@ impl DependencyPreLink {
                 sheets.push((location.clone(), text, entries));
             }
         }
-        let advanced = super::rsl_harvest::qualified_type_selectors(&self.config);
         if !advanced {
             // Legacy selector conversion warns for every non-class
             // condition in the SWC sheets (attributed to
