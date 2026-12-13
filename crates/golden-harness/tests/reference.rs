@@ -34,6 +34,20 @@ fn reference_parity_all_cases() {
         let src = sdk_src_dir().join(case.src);
         let workdir = scratch.join(case.name);
         let live = run_reference(&mxmlc, &flex_home, &src, &workdir).expect("run blessed mxmlc");
+        // Keep the live artifacts when asked, so a refresh can be diffed
+        // against the stored goldens before anything is overwritten.
+        if let Ok(save) = std::env::var("GOLDEN_SAVE_DIR") {
+            let out = std::path::Path::new(&save).join(case.name);
+            std::fs::create_dir_all(&out).expect("create golden save dir");
+            std::fs::write(out.join("stdout.txt"), &live.stdout).expect("write stdout");
+            std::fs::write(out.join("stderr.txt"), &live.stderr).expect("write stderr");
+            if let Some(bytes) = &live.link_report {
+                std::fs::write(out.join("link-report.xml"), bytes).expect("write link-report");
+            }
+            if let Some(bytes) = &live.swf {
+                std::fs::write(out.join("output.swf"), bytes).expect("write swf");
+            }
+        }
         let roots = NormRoots {
             flex_home: flex_home.clone(),
             workdir: virtual_workdir().to_string_lossy().into_owned(),
