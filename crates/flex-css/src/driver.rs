@@ -208,6 +208,9 @@ impl<'i> AtRuleParser<'i> for SheetDriver<'_> {
                 self.sheet.rules.push(Rule::IgnoredAtRule { name, prelude });
             }
             AtPrelude::FontFace => {
+                // Java `_line` embed param = opening-brace line + 1
+                // (input sits just past `{`: 0-based loc + 2).
+                let hash_line = input.current_source_location().line + 2;
                 let mut collector = DeclCollector::default();
                 {
                     let mut body = RuleBodyParser::new(input, &mut collector);
@@ -238,7 +241,8 @@ impl<'i> AtRuleParser<'i> for SheetDriver<'_> {
                     })
                     .collect::<Vec<_>>();
                 let mut warnings = std::mem::take(&mut collector.warnings);
-                let rule = build_font_face(declarations, line, &mut warnings);
+                let mut rule = build_font_face(declarations, line, &mut warnings);
+                rule.hash_line = hash_line;
                 self.sheet.warnings.extend(warnings);
                 self.sheet.rules.push(Rule::FontFace(rule));
             }
