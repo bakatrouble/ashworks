@@ -3,6 +3,7 @@ resolver = "3"
 members = [
     "crates/abc",
     "crates/abc-transplant",
+    "crates/abc-verify",
     "crates/asc-frontend",
     "crates/flex-as3",
     "crates/flex-compiler-core",
