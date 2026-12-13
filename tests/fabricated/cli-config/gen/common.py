@@ -79,6 +79,7 @@ def norm(text: str, work: str, flex: str, ws: str) -> str:
     # stay stable.
     text = re.sub(r"\b\d+ms\b", "<N>ms", text)
     text = re.sub(r"\b\d+\.\d+ seconds\b", "<N> seconds", text)
+    text = re.sub(r"(?m)^Total time:.*$", "Total time: <T>", text)
     text = re.sub(r"Peak memory usage: .*\n", "Peak memory usage: <MEM>\n",
                   text)
     lines = [ln.rstrip() for ln in text.split("\n")
