@@ -49,6 +49,9 @@ pub struct LoaderData {
     /// Java imports `mx.styles.StyleManager` + `mx.core.mx_internal`
     /// after the FlexVersion import, before the base import.
     pub qualified_type_selectors: bool,
+    /// Library (SWC) compilation: with fonts present, Java emits a
+    /// leading `import flash.events.Event` (no semicolon).
+    pub is_library: bool,
     pub compatibility_version: Option<String>,
     /// Required (contributing) RSL URL groups for `info()` `cdRsls`
     /// (one inner list per SWC, load order).
@@ -77,6 +80,9 @@ pub fn emit_loader(data: &LoaderData) -> String {
     let base = data.kind.base();
     let mut out = String::new();
     out.push_str("package\n{\n\n");
+    if data.is_library && !data.fonts.is_empty() {
+        out.push_str("import flash.events.Event\n");
+    }
     out.push_str("import flash.display.LoaderInfo;\n");
     out.push_str("import flash.text.Font;\n");
     out.push_str("import flash.text.TextFormat;\n");

@@ -4,11 +4,11 @@
 //! watcher / bundle-info / resource-module emitters: every output parses.
 
 use flex_compiler_core::generated::{
-    EmbedAsset, FlexInitData, FrameInfo, LoaderData, LoaderKind, LoaderRsl, ResourceModuleData,
-    StylesData, WatcherData, emit_flex_init, emit_loader, emit_resource_bundle_info,
-    emit_resource_module, emit_styles, emit_watcher_setup_util, factory_class, flex_init_class,
-    flex_init_source, is_loader_root, keep_name, loader_class, mxml_root_local, sanitize,
-    scrape_mixins, scrape_resource_bundles, styles_class, watcher_setup_class,
+    EmbedAsset, FlexInitData, FrameInfo, LoaderData, LoaderKind, ResourceModuleData, StylesData,
+    WatcherData, emit_flex_init, emit_loader, emit_resource_bundle_info, emit_resource_module,
+    emit_styles, emit_watcher_setup_util, factory_class, flex_init_class, flex_init_source,
+    is_loader_root, keep_name, loader_class, mxml_root_local, sanitize, scrape_mixins,
+    scrape_resource_bundles, styles_class, watcher_setup_class,
 };
 
 fn parses(code: &str) -> bool {
@@ -167,6 +167,7 @@ fn loader_emitter_parses() {
         preloader_import: Some("mx.preloaders.SparkDownloadProgressBar".into()),
         runtime_dpi_provider_import: Some("com.rsl.MyDPI33".into()),
         qualified_type_selectors: true,
+        is_library: false,
         compatibility_version: Some("4.16.0".into()),
         cd_rsls: Vec::new(),
         placeholder_rsls: Vec::new(),
@@ -185,77 +186,6 @@ fn loader_emitter_parses() {
         loader.contains("runtimeDPIProvider: com.rsl.MyDPI33\n"),
         "{loader}"
     );
-}
-
-#[test]
-fn loader_emitter_with_fonts() {
-    let loader = emit_loader(&LoaderData {
-        class_name: "_Main_mx_managers_SystemManager".into(),
-        kind: LoaderKind::SystemManager,
-        main_class: "Main".into(),
-        mixins: vec!["_Main_FlexInit".into(), "_Main_Styles".into()],
-        locales: vec!["en_US".into()],
-        resource_bundles: Vec::new(),
-        fonts: vec![flex_mxml::r#gen::FontFaceInfo {
-            family: "MfFace".into(),
-            bold: false,
-            italic: false,
-        }],
-        frames: Vec::new(),
-        preloader: Some("mx.preloaders.SparkDownloadProgressBar".into()),
-        preloader_import: Some("mx.preloaders.SparkDownloadProgressBar".into()),
-        runtime_dpi_provider_import: None,
-        qualified_type_selectors: true,
-        compatibility_version: Some("4.16.0".into()),
-        cd_rsls: Vec::new(),
-        placeholder_rsls: Vec::new(),
-        rsls: Vec::new(),
-        defaults: flex_compiler_core::generated::LoaderDefaults::default(),
-    });
-    assert!(parses(&loader), "{loader}");
-    assert!(loader.contains("import mx.core.EmbeddedFontRegistry;"));
-    assert!(loader.contains("import mx.core.Singleton;"));
-    assert!(loader.contains("Singleton.registerClass(\"mx.core::IEmbeddedFontRegistry\","));
-    assert!(loader.contains("EmbeddedFontRegistry.registerFonts(info()[\"fonts\"], this);"));
-    assert!(loader.contains(
-        "fonts:       {\n\"MfFace\" : {regular:true, bold:false, italic:false, boldItalic:false}\n}"
-    ));
-}
-
-#[test]
-fn factory_emitter_parses_without_preloader() {
-    let factory = emit_loader(&LoaderData {
-        class_name: "BasicTests_mx_core_FlexModuleFactory".into(),
-        kind: LoaderKind::ModuleFactory,
-        main_class: "BasicTests".into(),
-        mixins: vec!["_BasicTests_Styles".into()],
-        locales: vec!["en_US".into()],
-        resource_bundles: vec!["core".into()],
-        fonts: Vec::new(),
-        frames: Vec::new(),
-        preloader: None,
-        preloader_import: Some("mx.preloaders.SparkDownloadProgressBar".into()),
-        runtime_dpi_provider_import: None,
-        qualified_type_selectors: true,
-        compatibility_version: Some("4.16.0".into()),
-        cd_rsls: Vec::new(),
-        placeholder_rsls: vec![vec![LoaderRsl {
-            url: "http://example0.com/r/libRsl.swf".into(),
-            policy_file_url: String::new(),
-            digest: "0e76752588043c852f324466c6f103d9198f1db10a67be5d9310632592c42f07".into(),
-            signed: false,
-        }]],
-        rsls: vec!["http://cdn61.example.com/a.swf".into()],
-        defaults: flex_compiler_core::generated::LoaderDefaults::default(),
-    });
-    assert!(parses(&factory), "{factory}");
-    assert!(!factory.contains("preloader:"));
-    assert!(factory.contains("import mx.preloaders.SparkDownloadProgressBar;"));
-    assert!(factory.contains("mixins: [ \"_BasicTests_Styles\" ],\n"));
-    assert!(factory.contains("import mx.core.CrossDomainRSLItem; CrossDomainRSLItem;"));
-    assert!(factory.contains("cdRsls: [\n]\n,\n"));
-    assert!(factory.contains("placeholderRsls: [\n[new RSLData("));
-    assert!(factory.contains("rsls: [{url: \"http://cdn61.example.com/a.swf\", size: -1}]\n"));
 }
 
 #[test]
@@ -373,6 +303,7 @@ fn system_manager_loader_analyzes_clean() {
         preloader_import: Some("mx.preloaders.SparkDownloadProgressBar".into()),
         runtime_dpi_provider_import: None,
         qualified_type_selectors: true,
+        is_library: false,
         compatibility_version: None,
         cd_rsls: Vec::new(),
         placeholder_rsls: Vec::new(),

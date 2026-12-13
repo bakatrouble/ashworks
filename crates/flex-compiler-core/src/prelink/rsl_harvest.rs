@@ -167,6 +167,7 @@ pub(super) fn mxml_loader_data(
         preloader_import: Some(preloader),
         runtime_dpi_provider_import: config.runtime_dpi_provider.clone(),
         qualified_type_selectors: qualified_type_selectors(config),
+        is_library: config.is_library,
         compatibility_version: config.compatibility_version.clone(),
         cd_rsls,
         placeholder_rsls,

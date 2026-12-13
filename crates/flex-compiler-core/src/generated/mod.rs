@@ -181,6 +181,10 @@ pub struct PreLinkConfig {
     /// Root-element application-default attributes surfaced as
     /// loader `info()` string entries (harvested from the root unit).
     pub loader_defaults: LoaderDefaults,
+    /// Library (SWC) compilation: the generated factory imports
+    /// `flash.events.Event` when fonts are present
+    /// (`PreLink.codegenEventImport`).
+    pub is_library: bool,
 }
 
 /// Root `Application`/`Module` attributes the reference loader
@@ -249,6 +253,7 @@ impl Default for PreLinkConfig {
             rsls: Vec::new(),
             runtime_urls: Vec::new(),
             loader_defaults: LoaderDefaults::default(),
+            is_library: false,
         }
     }
 }
