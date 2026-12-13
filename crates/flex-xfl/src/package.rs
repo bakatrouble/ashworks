@@ -25,15 +25,34 @@ enum Backend {
 /// An opened XFL package (zip archive or loose folder).
 pub struct XflPackage {
     backend: Backend,
+    /// Document package name (`<stem>_fla`) derived at open time
+    /// from the package path (see [`XflPackage::document_package_name`]).
+    document_package: String,
+}
+
+/// Derive the document package name from a package path: file
+/// basename minus a trailing `.xfl`/`.fla` suffix (case verbatim),
+/// plus `_fla` — Animate's `<stem>_fla.MainTimeline` package shape.
+fn document_package_from_path(path: &Path) -> String {
+    let base = path
+        .file_name()
+        .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
+    let stem = base
+        .strip_suffix(".xfl")
+        .or_else(|| base.strip_suffix(".fla"))
+        .unwrap_or(&base);
+    format!("{stem}_fla")
 }
 
 impl XflPackage {
     /// Open a package at `path`: a directory is a loose XFL folder,
     /// anything else is read as a zip archive (`.fla`/`.xfl`).
     pub fn open(path: &Path) -> Result<Self, XflError> {
+        let document_package = document_package_from_path(path);
         if path.is_dir() {
             return Ok(Self {
                 backend: Backend::Folder(path.to_path_buf()),
+                document_package,
             });
         }
         let file = std::fs::File::open(path)?;
@@ -51,7 +70,26 @@ impl XflPackage {
         }
         Ok(Self {
             backend: Backend::Zip(files),
+            document_package,
         })
+    }
+
+    /// Document package name (`<stem>_fla`) for the main
+    /// timeline class (`<stem>_fla.MainTimeline`), derived from
+    /// the opened package path: basename minus a trailing
+    /// `.xfl`/`.fla` suffix, case verbatim, plus `_fla`.
+    ///
+    /// Derivation is a fallback: it matches paired dumps when the
+    /// path preserves the authored `.fla` stem case (e.g.
+    /// `BreathCounter.xfl` → `BreathCounter_fla`), but an extracted
+    /// folder's case may differ from the authored stem (corpus:
+    /// `EyeMakeupV1.xfl` → rule output `EyeMakeupV1_fla`, paired
+    /// package is `eyeMakeupV1_fla`) — drivers that hold the
+    /// authored source name should prefer it as an explicit
+    /// override (see timeline-integration-spec §8.3).
+    #[must_use]
+    pub fn document_package_name(&self) -> &str {
+        &self.document_package
     }
 
     /// Inventory of every file entry, sorted by name.
@@ -151,20 +189,25 @@ impl XflPackage {
 }
 
 fn walk_folder(root: &Path, dir: &Path, out: &mut Vec<PackageEntry>) -> Result<(), XflError> {
-    for entry in std::fs::read_dir(dir)? {
-        let entry = entry?;
-        let path = entry.path();
-        if path.is_dir() {
-            walk_folder(root, &path, out)?;
-        } else {
-            let name = match path.strip_prefix(root) {
-                Ok(rel) => rel.to_string_lossy().replace('\\', "/"),
-                Err(_) => path.to_string_lossy().into_owned(),
-            };
-            out.push(PackageEntry {
-                name,
-                size: entry.metadata()?.len(),
-            });
+    // Iterative (explicit stack): directory depth is bounded by
+    // PATH_MAX in practice, but the recursive form had no cap.
+    let mut stack = vec![dir.to_path_buf()];
+    while let Some(dir) = stack.pop() {
+        for entry in std::fs::read_dir(&dir)? {
+            let entry = entry?;
+            let path = entry.path();
+            if path.is_dir() {
+                stack.push(path);
+            } else {
+                let name = match path.strip_prefix(root) {
+                    Ok(rel) => rel.to_string_lossy().replace('\\', "/"),
+                    Err(_) => path.to_string_lossy().into_owned(),
+                };
+                out.push(PackageEntry {
+                    name,
+                    size: entry.metadata()?.len(),
+                });
+            }
         }
     }
     Ok(())

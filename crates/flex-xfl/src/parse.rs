@@ -4,8 +4,8 @@
 
 use crate::error::XflError;
 use crate::model::{
-    DomDocument, FontItem, LibraryFolder, MediaItem, MediaKind, RawAttrs, Stage, SymbolItem,
-    SymbolType,
+    DomDocument, FontItem, LibraryFolder, MAX_PARSE_NESTING_DEPTH, MediaItem, MediaKind, RawAttrs,
+    Stage, SymbolItem, SymbolType,
 };
 use crate::timeline::{attr, child, children_named, local, parse_timeline, raw_attrs};
 use roxmltree::Node;
@@ -60,19 +60,24 @@ fn parse_stage(node: Node) -> Stage {
     stage
 }
 
-fn parse_folder(node: Node) -> LibraryFolder {
+fn parse_folder(node: Node, depth: usize) -> Result<LibraryFolder, XflError> {
+    if depth > MAX_PARSE_NESTING_DEPTH {
+        return Err(XflError::Parse(format!(
+            "folder nesting exceeds maximum depth {MAX_PARSE_NESTING_DEPTH}"
+        )));
+    }
     // Exports nest folders as `DOMFolderItem` (older files: `DOMFolder`).
-    LibraryFolder {
+    Ok(LibraryFolder {
         name: attr(node, "name").map(str::to_string),
         children: node
             .children()
             .filter(|child| {
                 child.is_element() && matches!(local(*child), "DOMFolder" | "DOMFolderItem")
             })
-            .map(|child| parse_folder(child))
-            .collect(),
+            .map(|child| parse_folder(child, depth + 1))
+            .collect::<Result<_, _>>()?,
         raw_attrs: raw_attrs(node),
-    }
+    })
 }
 
 fn parse_media_item(node: Node) -> MediaItem {
@@ -103,14 +108,17 @@ fn parse_font_item(node: Node) -> FontItem {
 pub fn parse_document(text: &str, entry: &str) -> Result<DomDocument, XflError> {
     let doc = parse_xml(text, entry)?;
     let root = root_element(&doc, "DOMDocument", entry)?;
-    let folders = child(root, "folders").map_or_default(|node| {
-        node.children()
-            .filter(|folder| {
-                folder.is_element() && matches!(local(*folder), "DOMFolder" | "DOMFolderItem")
-            })
-            .map(|folder| parse_folder(folder))
-            .collect()
-    });
+    let folders = child(root, "folders").map_or_else(
+        || Ok(Vec::new()),
+        |node| {
+            node.children()
+                .filter(|folder| {
+                    folder.is_element() && matches!(local(*folder), "DOMFolder" | "DOMFolderItem")
+                })
+                .map(|folder| parse_folder(folder, 0))
+                .collect()
+        },
+    )?;
     let media = child(root, "media").map_or_default(|node| {
         node.children()
             .filter(Node::is_element)
@@ -129,12 +137,15 @@ pub fn parse_document(text: &str, entry: &str) -> Result<DomDocument, XflError> 
             .filter_map(|inc| attr(*inc, "href").map(str::to_string))
             .collect()
     });
-    let timelines = child(root, "timelines").map_or_default(|node| {
-        children_named(node, "DOMTimeline")
-            .iter()
-            .map(|timeline| parse_timeline(*timeline))
-            .collect()
-    });
+    let timelines = child(root, "timelines").map_or_else(
+        || Ok(Vec::new()),
+        |node| {
+            children_named(node, "DOMTimeline")
+                .iter()
+                .map(|timeline| parse_timeline(*timeline))
+                .collect()
+        },
+    )?;
     Ok(DomDocument {
         stage: parse_stage(root),
         raw_attrs: raw_attrs(root),
@@ -182,7 +193,7 @@ pub fn parse_symbol(text: &str, entry: &str) -> Result<SymbolItem, XflError> {
         },
         linkage_attrs,
         scale_grid: attr(root, "scaleGrid").map(str::to_string),
-        timeline: child(root, "timeline").map(parse_timeline),
+        timeline: child(root, "timeline").map(parse_timeline).transpose()?,
         raw_attrs: raw_attrs(root),
     })
 }

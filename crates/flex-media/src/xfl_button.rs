@@ -6,14 +6,17 @@
 )]
 //! Button-symbol lowering for the XFL `Lowerer` (`DefineButton2`).
 
-use crate::xfl_place::{compose, cxform, flatten_layers, swf_matrix};
+use crate::xfl_place::{MAX_NESTING_DEPTH, compose, cxform, flatten_layers, swf_matrix};
 use crate::xfl_sprite::Lowerer;
 use flex_xfl::{ElementKind, Layer, Matrix2d, SymbolItem, Timeline};
 
 type ButtonRecords = Vec<(u16, swf::Matrix, Option<swf::ColorTransform>)>;
 
 impl<'a> Lowerer<'a> {
-    pub(crate) fn button_char(&mut self, symbol: &'a SymbolItem) -> Option<u16> {
+    pub(crate) fn button_char_at(&mut self, symbol: &'a SymbolItem, nesting: usize) -> Option<u16> {
+        if nesting > MAX_NESTING_DEPTH {
+            return None;
+        }
         let name = symbol.name.as_deref()?;
         if let Some(id) = self.sprite_ids.get(name) {
             return Some(*id);
@@ -22,7 +25,7 @@ impl<'a> Lowerer<'a> {
             return None;
         }
         let timeline = symbol.timeline.as_ref()?;
-        let records = self.button_records(timeline)?;
+        let records = self.button_records(timeline, nesting)?;
         self.in_progress.remove(name);
         let id = self.alloc()?;
         self.sprite_ids.insert(name.to_string(), id);
@@ -36,9 +39,13 @@ impl<'a> Lowerer<'a> {
         Some(id)
     }
 
-    fn button_records(&mut self, timeline: &'a Timeline) -> Option<Vec<swf::ButtonRecord>> {
+    fn button_records(
+        &mut self,
+        timeline: &'a Timeline,
+        nesting: usize,
+    ) -> Option<Vec<swf::ButtonRecord>> {
         let mut layers: Vec<&Layer> = Vec::new();
-        flatten_layers(&timeline.layers, &mut layers)?;
+        flatten_layers(&timeline.layers, &mut layers, 0)?;
         for layer in &layers {
             for frame in &layer.frames {
                 if frame.tween_type.is_some() || frame.script.is_some() {
@@ -55,7 +62,12 @@ impl<'a> Lowerer<'a> {
                     continue;
                 };
                 for element in &frame.elements {
-                    self.button_element_records(element, &Matrix2d::default(), &mut records)?;
+                    self.button_element_records(
+                        element,
+                        &Matrix2d::default(),
+                        &mut records,
+                        nesting,
+                    )?;
                 }
             }
             if !records.is_empty() {
@@ -124,7 +136,11 @@ impl<'a> Lowerer<'a> {
         element: &'a flex_xfl::TimelineElement,
         parent: &Matrix2d,
         out: &mut ButtonRecords,
+        nesting: usize,
     ) -> Option<()> {
+        if nesting > MAX_NESTING_DEPTH {
+            return None;
+        }
         // No corpus button element carries filters or a blend
         // mode; both stay gated here (sprite placements lower
         // drop-shadow filters since slice E).
@@ -142,7 +158,18 @@ impl<'a> Lowerer<'a> {
             ElementKind::SymbolInstance => {
                 let reference = element.library_item_ref.as_deref()?;
                 let symbol = *self.symbols.get(reference)?;
-                let character = self.symbol_sprite(symbol)?;
+                let character = self.symbol_sprite_at(symbol, nesting + 1)?;
+                let own = element.matrix.unwrap_or_default();
+                out.push((
+                    character,
+                    swf_matrix(&compose(parent, &own)),
+                    element.color.as_ref().and_then(cxform),
+                ));
+                Some(())
+            }
+            ElementKind::BitmapInstance => {
+                let reference = element.bitmap_item_ref.as_deref()?;
+                let character = self.bitmap_char(reference)?;
                 let own = element.matrix.unwrap_or_default();
                 out.push((
                     character,
@@ -166,7 +193,7 @@ impl<'a> Lowerer<'a> {
                 // rule measured on VigourCounter); members
                 // compose with the parent only.
                 for member in &element.members {
-                    self.button_element_records(member, parent, out)?;
+                    self.button_element_records(member, parent, out, nesting + 1)?;
                 }
                 Some(())
             }

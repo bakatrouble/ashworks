@@ -1,6 +1,6 @@
 //! `link::finalize`: split from `link.rs`.
 use super::types::{AssetError, LinkError};
-use flex_media::{class_embed_css_name, hashmap_iteration_order};
+use flex_media::{class_embed_css_name, hashmap_iteration_order, hashmap_iteration_order_sized};
 use std::collections::HashMap;
 
 /// `SymbolClass` link order: the reference walks
@@ -11,6 +11,39 @@ use std::collections::HashMap;
 #[must_use]
 pub fn symbol_class_order(class_names: &[String]) -> Vec<usize> {
     hashmap_iteration_order(class_names)
+}
+
+/// Per-unit `Assets` iteration order for CSS embeds (`_class_embed_css_*`
+/// class names in generated-var order), mirroring the reference
+/// composition upstream of `SymbolClass.class2tag`:
+///
+/// The reference `StyleModule`/`StyleDefList.getAtEmbeds()` propName
+/// `HashSet` walk (level 0) is already reflected in the payload's
+/// generated-var order, so it must not be applied again here (doing so
+/// double-applies the walk and reorders framework `_Styles` assets:
+/// verified against the reference probes and the `v05` case). The
+/// remaining reference levels are:
+///
+/// 1. `EmbedData.class2params` — a default-capacity `HashMap` keyed by
+///    class name, whose walk order is the `EmbedUtil.transcode` call
+///    order.
+/// 2. `Assets` — a `HashMap(4)` keyed by class name (the per-unit asset
+///    map the linker exports from).
+///
+/// The caller applies [`symbol_class_order`] afterwards for the
+/// frame-global `class2tag` walk (its capacity follows the frame's
+/// total entry count).
+#[must_use]
+pub fn css_embed_asset_order(class_names: &[String]) -> Vec<usize> {
+    fn compose(order: &[usize], step: &[usize]) -> Vec<usize> {
+        step.iter().map(|&i| order[i]).collect()
+    }
+    // Level 1: class2params HashMap (default capacity), insertion in
+    // generated-var order.
+    let level1 = hashmap_iteration_order(class_names);
+    // Level 2: Assets HashMap(4), insertion in transcode (level-1) order.
+    let level2_keys: Vec<String> = level1.iter().map(|&i| class_names[i].clone()).collect();
+    compose(&level1, &hashmap_iteration_order_sized(&level2_keys, 4))
 }
 
 /// `SymbolClass`-bound class name for an `Assets.swf` cursor/symbol

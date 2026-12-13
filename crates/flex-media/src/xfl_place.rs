@@ -12,6 +12,15 @@ use crate::xfl_sprite::Lowerer;
 use flex_xfl::{InstanceColor, Layer, LayerType, Matrix2d};
 use std::collections::HashMap;
 
+/// Maximum recursion depth for the XFL lowering walks (folder
+/// layers, group members, symbol-instance nesting, frame-script
+/// collection). Real exports nest a handful of levels; beyond
+/// this the walks gate (`None`) or truncate instead of
+/// overflowing the stack (measured pre-fix: sprite group walk
+/// and symbol chains overflowed at depth ~500-1000). Matches
+/// flex-xfl's parse cap so parsed trees always pass.
+pub(crate) const MAX_NESTING_DEPTH: usize = 128;
+
 pub(crate) fn twips(value: f64) -> i32 {
     (value * 20.0).round() as i32
 }
@@ -154,21 +163,33 @@ pub(crate) fn collect_slot_keys(
     element: &flex_xfl::TimelineElement,
     slot: &str,
     out: &mut Vec<String>,
-) {
+    nesting: usize,
+) -> Option<()> {
+    if nesting > MAX_NESTING_DEPTH {
+        return None;
+    }
     // Groups consume no depth (measured: VigourCounter stats
     // text places at depth 1 inside its group).
     if element.kind != flex_xfl::ElementKind::Group {
         out.push(slot.to_string());
     }
     for (i, member) in element.members.iter().enumerate() {
-        collect_slot_keys(member, &format!("{slot}/{i}"), out);
+        collect_slot_keys(member, &format!("{slot}/{i}"), out, nesting + 1)?;
     }
+    Some(())
 }
 
-pub(crate) fn flatten_layers<'a>(layers: &'a [Layer], out: &mut Vec<&'a Layer>) -> Option<()> {
+pub(crate) fn flatten_layers<'a>(
+    layers: &'a [Layer],
+    out: &mut Vec<&'a Layer>,
+    nesting: usize,
+) -> Option<()> {
+    if nesting > MAX_NESTING_DEPTH {
+        return None;
+    }
     for layer in layers {
         match layer.layer_type {
-            LayerType::Folder => flatten_layers(&layer.children, out)?,
+            LayerType::Folder => flatten_layers(&layer.children, out, nesting + 1)?,
             LayerType::Guide => {}
             LayerType::Mask | LayerType::Masked => return None,
             _ => out.push(layer),

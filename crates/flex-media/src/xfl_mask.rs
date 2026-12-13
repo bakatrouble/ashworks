@@ -10,7 +10,7 @@
 //! occur in the corpus; the clip shift is applied per group
 //! in doc order.
 
-use crate::xfl_place::{collect_slot_keys, covering_frame};
+use crate::xfl_place::{MAX_NESTING_DEPTH, collect_slot_keys, covering_frame};
 use flex_xfl::{Layer, LayerType};
 use std::collections::{HashMap, HashSet};
 
@@ -22,20 +22,47 @@ pub(crate) struct FlatLayer<'a> {
     pub(crate) doc_index: usize,
 }
 
+/// Frame labels by keyframe index (Flash emits one label per
+/// labeled frame; conflicting labels on different layers at the
+/// same index gate — none in the corpus).
+pub(crate) fn frame_labels<'a>(layers: &[&'a Layer]) -> Option<HashMap<usize, (&'a str, bool)>> {
+    let mut labels: HashMap<usize, (&'a str, bool)> = HashMap::new();
+    for layer in layers {
+        for frame in &layer.frames {
+            if let Some(name) = frame.label.as_deref() {
+                let is_anchor = frame
+                    .raw_attrs
+                    .get("labelType")
+                    .is_some_and(|t| t == "anchor");
+                match labels.insert(frame.index, (name, is_anchor)) {
+                    Some(existing) if existing != (name, is_anchor) => return None,
+                    _ => {}
+                }
+            }
+        }
+    }
+    Some(labels)
+}
+
 pub(crate) fn flatten_indexed<'a>(
     layers: &'a [Layer],
     out: &mut Vec<FlatLayer<'a>>,
     counter: &mut usize,
-) {
+    nesting: usize,
+) -> Option<()> {
+    if nesting > MAX_NESTING_DEPTH {
+        return None;
+    }
     for layer in layers {
         let doc_index = *counter;
         *counter += 1;
         match layer.layer_type {
-            LayerType::Folder => flatten_indexed(&layer.children, out, counter),
+            LayerType::Folder => flatten_indexed(&layer.children, out, counter, nesting + 1)?,
             LayerType::Guide => {}
             _ => out.push(FlatLayer { layer, doc_index }),
         }
     }
+    Some(())
 }
 
 /// Result of depth planning for one timeline.
@@ -71,7 +98,7 @@ fn assign_layer_depths(
     };
     for (ei, element) in frame.elements.iter().enumerate() {
         let mut slots = Vec::new();
-        collect_slot_keys(element, &format!("{li}:{ei}"), &mut slots);
+        collect_slot_keys(element, &format!("{li}:{ei}"), &mut slots, 0)?;
         for slot in slots {
             if let std::collections::hash_map::Entry::Vacant(entry) = depths.entry(slot) {
                 let depth = *next;
