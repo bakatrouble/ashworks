@@ -82,6 +82,12 @@ pub(super) fn harvest_loader_config(
             break;
         }
     }
+    for unit in units {
+        if let Some(dpi) = unit.context.get("mxml.runtimeDPIProvider") {
+            config.runtime_dpi_provider = Some(dpi.to_string());
+            break;
+        }
+    }
     harvest_loader_defaults(config, units);
     mark_required_rsls(config, units, swc);
 }
@@ -143,6 +149,7 @@ pub(super) fn mxml_loader_data(
         frames: config.frames.clone(),
         preloader: Some(preloader.clone()),
         preloader_import: Some(preloader),
+        runtime_dpi_provider_import: config.runtime_dpi_provider.clone(),
         compatibility_version: config.compatibility_version.clone(),
         cd_rsls,
         placeholder_rsls,

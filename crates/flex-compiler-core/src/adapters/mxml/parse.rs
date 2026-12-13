@@ -115,6 +115,9 @@ pub(super) fn harvest_root_attrs(
     if let Some(preloader) = mxml_root_attr(doc, "preloader") {
         unit.context.set("mxml.preloader", preloader);
     }
+    if let Some(dpi) = mxml_root_attr(doc, "runtimeDPIProvider") {
+        unit.context.set("mxml.runtimeDPIProvider", dpi);
+    }
     // Application-default `info()` entries ride loader roots only.
     if !matches!(
         crate::adapters::mxml_model::mxml_root_local(doc).as_deref(),

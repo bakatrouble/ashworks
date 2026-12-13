@@ -253,6 +253,24 @@ impl PreLink for DependencyPreLink {
             sources.push(resolved);
             added = true;
         }
+        // `runtimeDPIProvider="…"` root attribute: the generated loader
+        // imports it (after the base import, before the preloader), so
+        // its source must be staged the same way as the preloader's.
+        let dpi = self.config.runtime_dpi_provider.clone().or_else(|| {
+            units
+                .iter()
+                .find_map(|unit| unit.context.get("mxml.runtimeDPIProvider"))
+                .map(str::to_string)
+        });
+        if let Some(dpi) = dpi
+            && !self.injected.contains(&dpi)
+            && !Self::already_have(sources, &SymbolTable::default(), &dpi)
+            && let Some(resolved) = self.source_path.resolve_source(&dpi)
+        {
+            self.injected.insert(dpi);
+            sources.push(resolved);
+            added = true;
+        }
         // Dependency pull: units' missing deps become new sources.
         let symbols = SymbolTable::default();
         let fresh = discover_missing_sources(
