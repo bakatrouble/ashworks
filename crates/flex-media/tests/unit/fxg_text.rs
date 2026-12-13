@@ -4,7 +4,8 @@
 //! (keep-generated fxg-14/19/23 + crafted graphic-attr probe).
 
 use flex_media::{
-    FxgMapping, fxg_text_wrappers_with_seed, fxg_to_swf, fxg_to_swf_with_class, transcode_fxg,
+    FxgMapping, FxgPiece, FxgTarget, fxg_text_wrappers_with_seed, fxg_to_swf,
+    fxg_to_swf_with_class, transcode_fxg,
 };
 
 const FXG14: &str = "<Graphic xmlns=\"http://ns.adobe.com/fxg/2008\" version=\"2.0\" viewWidth=\"100\" viewHeight=\"100\"><RichText color=\"#112233\" fontSize=\"14\"><content><p><span>Rich </span></p><div><p><span>block</span></p></div></content></RichText></Graphic>";
@@ -160,6 +161,63 @@ fn with_class_attaches_wrappers_old_api_does_not() {
     assert_eq!(with_class.main.groups.len(), 1);
     let plain = fxg_to_swf(FXG14.as_bytes(), 1).expect("emit");
     assert!(plain.text_wrappers.is_empty());
+}
+
+#[test]
+fn richtext_emits_empty_group_placed_once_at_identity() {
+    // Slice L pin (ref fxg-14): the text sprite is frameless and
+    // tagless (frames=0, no children); the main sprite places it
+    // once at depth 1 with an identity matrix.
+    let out = fxg_to_swf_with_class(FXG14.as_bytes(), 1, &[], "fxg.views", "x14").expect("emit");
+    assert_eq!(out.main.groups.len(), 1);
+    assert!(out.main.groups[0].placements.is_empty());
+    assert_eq!(out.main.order, vec![FxgPiece::Group(0)]);
+    assert_eq!(out.main.placements.len(), 1);
+    let place = &out.main.placements[0];
+    assert_eq!(place.target, FxgTarget::Group(0));
+    assert_eq!(place.depth, 1);
+    assert_eq!((place.matrix.tx.get(), place.matrix.ty.get()), (0, 0));
+    assert_eq!(place.matrix.a.to_f32(), 1.0);
+    assert_eq!(place.matrix.d.to_f32(), 1.0);
+}
+
+#[test]
+fn richtext_xy_offset_places_group_in_twips() {
+    let view = "<Graphic xmlns=\"http://ns.adobe.com/fxg/2008\" version=\"2.0\"><RichText x=\"5\" y=\"7.5\"><content><p><span>t</span></p></content></RichText></Graphic>";
+    let out = fxg_to_swf_with_class(view.as_bytes(), 1, &[], "fxg.views", "xr").expect("emit");
+    assert_eq!(out.main.placements.len(), 1);
+    let m = &out.main.placements[0].matrix;
+    assert_eq!((m.tx.get(), m.ty.get()), (100, 150));
+}
+
+#[test]
+fn textgraphic_classifies_wrapper_and_emits_empty_group() {
+    // Slice L pin (ref fxgv1-00): TextGraphic classifies as a
+    // text wrapper (no gate) and emits the same empty group,
+    // placed after the sibling Rect shape.
+    let view = "<Graphic xmlns=\"http://ns.adobe.com/fxg/2008\" version=\"1.0\"><Rect x=\"10\" y=\"10\" width=\"40\" height=\"40\"><fill><SolidColor color=\"#FF0000\"/></fill></Rect><TextGraphic fontFamily=\"Verdana\"><content><p><span>v1 0</span></p></content></TextGraphic></Graphic>";
+    let sprite = transcode_fxg(view.as_bytes()).expect("classify");
+    assert!(
+        sprite
+            .shapes
+            .iter()
+            .any(|s| s.mapping == FxgMapping::TextWrapper),
+        "{:?}",
+        sprite.shapes
+    );
+    assert!(
+        !sprite.gates.iter().any(|g| g.element == "text"),
+        "{:?}",
+        sprite.gates
+    );
+    let out = fxg_to_swf_with_class(view.as_bytes(), 1, &[], "fxg.views", "v0").expect("emit");
+    assert_eq!(out.main.groups.len(), 1);
+    assert!(out.main.groups[0].placements.is_empty());
+    assert_eq!(out.main.placements.len(), 2);
+    assert_eq!(out.main.placements[0].target, FxgTarget::Shape(0));
+    assert_eq!(out.main.placements[0].depth, 1);
+    assert_eq!(out.main.placements[1].target, FxgTarget::Group(0));
+    assert_eq!(out.main.placements[1].depth, 2);
 }
 
 #[test]

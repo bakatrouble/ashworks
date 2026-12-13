@@ -167,11 +167,12 @@ impl super::Emitter<'_> {
         frame: &mut Frame,
         slot_id: &mut u32,
     ) -> Result<()> {
-        let (ci, script_mn) = self.emit_class(c, pkg_uri)?;
         // Placeholder (forward-referenced) classes publish in slot 0;
         // normally defined classes take the next script slot. A
         // placeholder never consumes a slot (its `var_index` was never
-        // assigned: slot `0` is the "unresolved" marker).
+        // assigned: slot `0` is the "unresolved" marker). The slot is
+        // allocated (and published for `is`-RHS slot loads) before the
+        // class bodies are built.
         let placeholder = self.placeholders.contains(&qualify_pkg(pkg_uri, &c.name));
         let slot = if placeholder {
             0
@@ -180,6 +181,10 @@ impl super::Emitter<'_> {
             *slot_id += 1;
             slot
         };
+        if !placeholder {
+            self.script_slots.insert(c.name.clone(), slot);
+        }
+        let (ci, script_mn) = self.emit_class(c, pkg_uri)?;
         let ctor_offset = super::metadata::ctor_name_offset(c);
         let metadata =
             self.script_class_metadata(&c.metadata, span_offset(c.name_span.as_ref()), ctor_offset);
@@ -193,7 +198,6 @@ impl super::Emitter<'_> {
             vkind: 0,
             metadata,
         });
-        self.script_slots.insert(c.name.clone(), slot);
         // Script-init dance: resolve the base chain (most-ancestral
         // first), opening one scope per link, resolve the direct base
         // once more, make the class, close the scopes, publish it.

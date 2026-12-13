@@ -226,6 +226,7 @@ impl super::super::Emitter<'_> {
                     name: fname.clone(),
                     ty: None,
                     is_fn: true,
+                    is_rest: false,
                 });
                 id
             };

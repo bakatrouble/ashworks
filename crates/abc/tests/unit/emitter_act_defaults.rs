@@ -6,7 +6,7 @@
 //! references not counting as reads. Probe-verified against the
 //! reference compiler.
 
-use super::emitter_helpers::op_sequence;
+use super::emitter_helpers::{op_sequence, ruffle_abc};
 use abc::Emitter;
 
 fn emit_debug(src: &str) -> Vec<u8> {
@@ -156,6 +156,120 @@ public function Main() {}
         "typed binding coerces to type"
     );
     assert_eq!(after_next("Main/h"), vec!["coerce_a", "setlocal 3"]);
+}
+
+#[test]
+fn logical_operands_convert_to_expected_type() {
+    let src = "package { public class Main {
+public function f(n:int):Object {
+var c:* = (n === 1) && (n !== 2);
+return c;
+}
+public function g(n:int):Boolean {
+var c:Boolean = (n === 1) && (n !== 2);
+return c;
+}
+public function h(n:int):Object {
+var c:* = n && n;
+return c;
+}
+public function Main() {}
+} }";
+    let bytes = emit_debug(src);
+    let count = |name: &str, needle: &str| -> usize {
+        op_sequence(&bytes, name)
+            .iter()
+            .filter(|o| o.as_str() == needle)
+            .count()
+    };
+    // Untyped target: operands coerce to `*` (left + right); the
+    // post-dup test convert_b stays for the comparison operand.
+    assert_eq!(count("Main/f", "coerce_a"), 3, "two operand + store");
+    assert_eq!(count("Main/f", "ConvertB"), 1, "post-dup test convert");
+    // Boolean target: operand converts are convert_b throughout.
+    assert_eq!(count("Main/g", "coerce_a"), 0);
+    assert_eq!(
+        count("Main/g", "ConvertB"),
+        4,
+        "left + dup test + right + store"
+    );
+    // Untyped target, non-boolean operand: no post-dup convert.
+    assert_eq!(count("Main/h", "coerce_a"), 3, "two operand + store");
+    assert_eq!(count("Main/h", "ConvertB"), 0);
+}
+
+#[test]
+fn enclosing_class_is_rhs_loads_script_slot() {
+    let src = "package { public class Main {
+public function f(x:Object):Boolean { return x is Main; }
+public function g(x:Object):Boolean { return x is String; }
+public function h(x:Object):Boolean { return x is Vector.<int>; }
+public function Main() {}
+} }";
+    let bytes = emit_debug(src);
+    let f = op_sequence(&bytes, "Main/f");
+    assert!(
+        f.windows(2)
+            .any(|w| w[0] == "GetGlobalScope" && w[1] == "GetSlot { index: 1 }"),
+        "enclosing-class RHS via scope slot: {f:?}"
+    );
+    let g = op_sequence(&bytes, "Main/g");
+    assert!(
+        !g.iter().any(|o| o == "GetGlobalScope"),
+        "builtin RHS keeps the late name form: {g:?}"
+    );
+    let h = op_sequence(&bytes, "Main/h");
+    assert!(
+        h.iter().any(|o| o.starts_with("ApplyType")),
+        "parameterized RHS builds the type value: {h:?}"
+    );
+}
+
+#[test]
+fn rest_param_slot_trait_is_package_array() {
+    let bytes = emit_debug(
+        "package { public class Main {
+public function f(...rest):int {
+var cap:int = 0;
+var g:Function = function():int { return cap; };
+cap += rest.length;
+return cap + g();
+}
+public function Main() {}
+} }",
+    );
+    let file = ruffle_abc(&bytes);
+    let pool = &file.constant_pool;
+    let body = file
+        .method_bodies
+        .iter()
+        .find(|b| {
+            let idx = file.methods[b.method.0 as usize].name.0;
+            idx != 0 && String::from_utf8_lossy(&pool.strings[idx as usize - 1]) == "Main/f"
+        })
+        .expect("f body present");
+    let trait_str = |raw: u32| -> String {
+        String::from_utf8_lossy(&pool.strings[raw as usize - 1]).to_string()
+    };
+    let (name_mn, type_mn) = match &body.traits[0].kind {
+        swf::avm2::types::TraitKind::Slot { type_name, .. } => (body.traits[0].name, *type_name),
+        other => panic!("rest slot is a slot trait: {other:?}"),
+    };
+    let qname_parts = |raw: u32| -> (String, String) {
+        match &pool.multinames[raw as usize - 1] {
+            swf::avm2::types::Multiname::QName { namespace, name } => {
+                let uri = match &pool.namespaces[namespace.0 as usize - 1] {
+                    swf::avm2::types::Namespace::Package(i)
+                    | swf::avm2::types::Namespace::PackageInternal(i) => trait_str(i.0),
+                    other => format!("{other:?}"),
+                };
+                (uri, trait_str(name.0))
+            }
+            other => panic!("expected QName: {other:?}"),
+        }
+    };
+    assert_eq!(qname_parts(name_mn.0), (String::new(), "rest".to_string()));
+    assert_eq!(qname_parts(type_mn.0), (String::new(), "Array".to_string()));
 }
 
 #[test]
