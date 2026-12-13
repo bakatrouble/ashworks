@@ -69,6 +69,33 @@ fn recovery_parses_valid_code_after_inject_lbrace() {
 }
 
 #[test]
+fn recovery_bare_identifier_before_block_is_silent() {
+    // Reference-verified (`mu-as-utf16le`): the UTF-16 BOM quirk drops the
+    // leading `p`, so `package {` reads as a bare `ackage` identifier before
+    // `{`. Java treats that as an attribute temp — no semicolon diagnostic
+    // and no re-injected brace — so the closed block produces no EOF
+    // rightbrace cascade. The only errors are the `public`-outside-package
+    // semantic error on the next line and the trailing U+FFFD lex error.
+    let src = "ackage {\npublic class CLASS {\n}\n}\n\u{fffd}";
+    let errors = parse_all(src).expect_err("must fail");
+    assert_eq!(
+        errors
+            .iter()
+            .map(|e| (e.line, e.column, e.message.as_str()))
+            .collect::<Vec<_>>(),
+        [
+            (
+                2,
+                1,
+                "The public attribute can only be used inside a package."
+            ),
+            (5, 1, "Syntax error."),
+        ],
+        "got {errors:?}"
+    );
+}
+
+#[test]
 fn recovery_matches_shebang_regex_cascade() {
     // Reference-verified (mxmlc probes): a `#!/usr/bin/env foo` line lexes
     // as `#` error, then `/usr/` hits the invalid-flag path (error at the
