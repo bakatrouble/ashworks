@@ -27,7 +27,8 @@ import generate  # noqa: E402
 FLEX_HOME = os.environ.get("FLEX_HOME", "/home/user/Applications/apache-flex-sdk-4.16.1-bin")
 
 
-def run_case(src: pathlib.Path, argv: list, main: str, work: pathlib.Path) -> dict:
+def run_case(src: pathlib.Path, argv: list, main: str, work: pathlib.Path,
+             case_id: str | None = None) -> dict:
     if work.exists():
         shutil.rmtree(work)
     shutil.copytree(src, work, ignore=shutil.ignore_patterns("fingerprint.json"))
@@ -42,7 +43,7 @@ def run_case(src: pathlib.Path, argv: list, main: str, work: pathlib.Path) -> di
                         capture_output=True, text=True, timeout=300, env=env)
     so = canon_lines(pr.stdout, str(work), flex, ws)
     se = canon_lines(pr.stderr, str(work), flex, ws)
-    tags, nbytes = swf_tags(work / "output.swf")
+    tags, nbytes = swf_tags(work / "output.swf", case_id)
     link = work / "link-report.xml"
     link_text = canon_link(link.read_text(errors="replace"),
                            str(work), flex, ws) if link.exists() else "NONE"
@@ -91,7 +92,7 @@ def main() -> int:
                 # the blessed corpus documents). Three agreeing runs win
                 # outright; otherwise take two more and keep the majority.
                 runs = [run_case(cand_root / cid, m["argv"], m["main"],
-                                 pathlib.Path(tmp) / f"{cid}-r{i}") for i in range(3)]
+                                 pathlib.Path(tmp) / f"{cid}-r{i}", cid) for i in range(3)]
 
                 def key(r: dict) -> tuple:
                     return (r["exit"], r["stdout_norm"], r["stderr_norm"],
@@ -103,7 +104,7 @@ def main() -> int:
                 best = max(groups.values(), key=len)
                 if len(best) < 3:
                     runs += [run_case(cand_root / cid, m["argv"], m["main"],
-                                      pathlib.Path(tmp) / f"{cid}-r{i}") for i in range(3, 5)]
+                                      pathlib.Path(tmp) / f"{cid}-r{i}", cid) for i in range(3, 5)]
                     groups = {}
                     for r in runs:
                         groups.setdefault(key(r), []).append(r)

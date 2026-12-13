@@ -157,7 +157,34 @@ def canon_link(text: str, work: str, flex: str, ws: str) -> str:
     return s
 
 
-def swf_tags(path) -> tuple[list, int | None]:
+EMBEDCSS_CASE = "cm-v-embedcss-00"
+
+
+def sort_definebits_runs(tags: list) -> list:
+    """Sort each maximal consecutive DefineBits run by (name, size).
+
+    (a)-lite mirror of the Rust harness canon (runner.rs
+    `sort_definebits_runs`, allowlisted to cm-v-embedcss-00 only): the
+    reference CSS-embed bitmap order is workdir-path-keyed, so the
+    blessed order varies with the run root. Runs never merge across
+    non-bitmap tags. Key matches Rust tuple order (name, Option size
+    with None first)."""
+    out = [list(t) for t in tags]
+    i = 0
+    while i < len(out):
+        if str(out[i][0]).startswith("DefineBits"):
+            j = i + 1
+            while j < len(out) and str(out[j][0]).startswith("DefineBits"):
+                j += 1
+            out[i:j] = sorted(out[i:j],
+                                key=lambda t: (str(t[0]), t[1] if len(t) > 1 and t[1] is not None else -1))
+            i = j
+        else:
+            i += 1
+    return out
+
+
+def swf_tags(path, case_id: str | None = None) -> tuple[list, int | None]:
     try:
         raw = path.read_bytes()
     except FileNotFoundError:
@@ -184,4 +211,6 @@ def swf_tags(path) -> tuple[list, int | None]:
         pos += ln
         if code == 0:
             break
+    if case_id == EMBEDCSS_CASE:
+        tags = sort_definebits_runs(tags)
     return (tags, len(raw))
