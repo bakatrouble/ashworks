@@ -2,6 +2,8 @@
 //! unscoped qualified receivers.
 
 use super::emitter_helpers::{emit_src, has_op, prop_ops, ruffle_abc};
+use abc::Emitter;
+use std::collections::HashSet;
 
 #[test]
 fn wildcard_import_resolves_package_function() {
@@ -21,6 +23,39 @@ fn wildcard_import_resolves_package_function() {
         "Package",
         "flash.utils",
         "getDefinitionByName",
+    );
+}
+
+#[test]
+fn css_embed_placeholder_self_lookup_is_qname() {
+    let name = "_class_embed_css_Test";
+    let src = format!("package {{ public class {name} {{ public function {name}() {{}} }} }}");
+    let prog = asc_frontend::parser::parse(&src).expect("fixture must parse");
+    let mut em = Emitter::new();
+    em.set_placeholders(HashSet::from([name.to_string()]));
+    em.emit_program(&prog).expect("fixture must emit");
+    let file = ruffle_abc(&em.finish());
+    let pool = &file.constant_pool;
+    let target = name.as_bytes();
+    let matches = |idx: u32| {
+        let at = usize::try_from(idx).ok().and_then(|v| v.checked_sub(1));
+        at.and_then(|i| pool.strings.get(i)).map(Vec::as_slice) == Some(target)
+    };
+    let forms: Vec<_> = pool
+        .multinames
+        .iter()
+        .filter_map(|mn| match mn {
+            swf::avm2::types::Multiname::QName { name, .. } => matches(name.0).then_some("qname"),
+            swf::avm2::types::Multiname::Multiname { name, .. } => {
+                matches(name.0).then_some("multiname")
+            }
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        forms,
+        vec!["qname"],
+        "embed asset must use QName self lookup"
     );
 }
 
