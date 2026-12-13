@@ -246,6 +246,40 @@ fn subinterface_inherited_members_use_declaring_namespace() {
     has_op(&ops, "set", "Namespace", "demo.iface:IBase", "value");
 }
 
+/// Bare/`this.` getter and bare-call receivers: the declared return
+/// of an own getter or method types the receiver, so calls on it
+/// resolve in the declaring interface's namespace (distinct member
+/// per cell so each assertion pins its own shape).
+#[test]
+fn getter_and_call_result_receivers_use_declaring_namespace() {
+    let (bytes, _stats) = emit_src(
+        r"package demo.iface {
+            public interface IBase {
+                function viaGetter():void;
+                function viaThis():void;
+                function viaCall():void;
+            }
+            public interface IMid extends IBase {}
+            public class Main {
+                private var _sm:IMid;
+                public function get sm():IMid { return _sm; }
+                public function getSM():IMid { return _sm; }
+                public function run():void {
+                    sm.viaGetter();
+                    this.sm.viaThis();
+                    getSM().viaCall();
+                }
+                public function Main() {}
+            }
+        }",
+    );
+    let file = ruffle_abc(&bytes);
+    let ops = prop_ops(&file);
+    has_op(&ops, "call", "Namespace", "demo.iface:IBase", "viaGetter");
+    has_op(&ops, "call", "Namespace", "demo.iface:IBase", "viaThis");
+    has_op(&ops, "call", "Namespace", "demo.iface:IBase", "viaCall");
+}
+
 #[test]
 fn packaged_class_member_visibility_namespaces() {
     // Explicit `public` members use Package(""); unannotated members

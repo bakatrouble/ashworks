@@ -188,3 +188,32 @@ fn windows_drive_and_absolute_zip_entries_resolve() {
         assert_eq!(symbols[0].name.as_deref(), Some("Star"), "{scratch_name}");
     }
 }
+
+#[test]
+fn malformed_symbol_xml_surfaces_parse_error_not_masked_miss() {
+    // Regression (robustness matrix V6b): a genuinely malformed
+    // symbol file at the authored href must surface its XML
+    // error from resolve_symbols, not be masked by the LIBRARY/
+    // fallback's fabricated double-prefixed missing-entry error.
+    let dir = scratch("malformed-symbol");
+    std::fs::write(dir.join("DOMDocument.xml"), SYMBOL_DOC).unwrap();
+    std::fs::create_dir_all(dir.join("LIBRARY")).unwrap();
+    std::fs::write(
+        dir.join("LIBRARY/Star.xml"),
+        "<DOMSymbolItem name=\"Star\"><timeline><layers>",
+    )
+    .unwrap();
+    let pkg = XflPackage::open(&dir).unwrap();
+    let doc = pkg.parse_document().unwrap();
+    let err = pkg
+        .resolve_symbols(&doc)
+        .expect_err("malformed symbol must error");
+    assert!(
+        matches!(err, flex_xfl::XflError::Xml { .. }),
+        "expected Xml error at authored path, got: {err}"
+    );
+    assert!(
+        !err.to_string().contains("LIBRARY/LIBRARY"),
+        "error must not be masked by fallback miss: {err}"
+    );
+}
