@@ -104,7 +104,7 @@ fn tag_names(bytes: &[u8]) -> (u8, u16, Vec<String>) {
     (movie.header.version(), movie.header.num_frames(), names)
 }
 
-fn link_inputs<'a>(
+pub(crate) fn link_inputs<'a>(
     units: &'a [flex_linker::LinkUnit],
     bootstrap: &'a flex_linker::FlexBootstrap,
     reachable: &'a HashSet<String>,
@@ -135,6 +135,7 @@ fn link_inputs<'a>(
         rsl_links: EMPTY_RSLS,
         keep_metadata: Vec::new(),
         registration_records: &[],
+        defs_tags: Vec::new(),
     }
 }
 
@@ -305,72 +306,4 @@ fn ghost_reference_still_fails_like_linker_exception() {
     ))
     .expect_err("ghost must fail");
     assert!(matches!(err, flex_linker::LinkError::UndefinedSymbol(_)));
-}
-
-/// §3: synthetic timeline registration records move onto the app
-/// frame as `SymbolClass` links + unmerged `DoAbc2`, with the
-/// document class as the id-0 root (never an extra ABC).
-#[test]
-fn timeline_registration_records_emit_links_and_root() {
-    use flex_linker::{DocumentRegistration, RegistrationRecord, SymbolRegistration};
-    let abc = flex_compiler_core::abc_emit::emit_source_abc(
-        "package { public class T { public function T() {} } }",
-    )
-    .expect("unit emits");
-    let units = vec![flex_linker::LinkUnit::new("T", &["T"], abc, true)];
-    let reachable: HashSet<String> = units.iter().map(|u| u.name.clone()).collect();
-    let bootstrap = flex_linker::FlexBootstrap::single_frame("T");
-    let records = vec![
-        RegistrationRecord::Symbol(SymbolRegistration {
-            class_name: "Widget".to_string(),
-            char_id: 101,
-            abc: vec![0x10, 0x20],
-        }),
-        RegistrationRecord::Document(DocumentRegistration {
-            class_name: "RegPkg_fla.MainTimeline".to_string(),
-            char_id: 0,
-            abc: vec![0x99, 0x88],
-        }),
-    ];
-    let inputs = MovieLinkInputs {
-        registration_records: &records,
-        ..link_inputs(&units, &bootstrap, &reachable)
-    };
-    let bytes = link_movie(inputs).expect("link");
-    let buf = swf::decompress_swf(&bytes[..]).expect("decompress");
-    let movie = swf::parse_swf(&buf).expect("parse");
-    let doabcs: Vec<String> = movie
-        .tags
-        .iter()
-        .filter_map(|tag| match tag {
-            swf::Tag::DoAbc2(d) => Some(String::from_utf8_lossy(d.name.as_bytes()).into_owned()),
-            _ => None,
-        })
-        .collect();
-    assert_eq!(doabcs, vec!["frame1", "Widget"]);
-    let links: Vec<(u16, String)> = movie
-        .tags
-        .iter()
-        .filter_map(|tag| match tag {
-            swf::Tag::SymbolClass(s) => Some(
-                s.iter()
-                    .map(|l| {
-                        (
-                            l.id,
-                            String::from_utf8_lossy(l.class_name.as_bytes()).into_owned(),
-                        )
-                    })
-                    .collect::<Vec<_>>(),
-            ),
-            _ => None,
-        })
-        .flatten()
-        .collect();
-    assert_eq!(
-        links,
-        vec![
-            (101, "Widget".to_string()),
-            (0, "RegPkg_fla.MainTimeline".to_string()),
-        ]
-    );
 }

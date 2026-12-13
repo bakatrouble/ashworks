@@ -31,6 +31,11 @@ pub struct MovieLinkInputs<'a> {
     /// Empty for every non-XFL compile — the emitter behavior is
     /// unchanged then. The payload adapter supplies the records.
     pub registration_records: &'a [flex_linker::RegistrationRecord],
+    /// Pre-staged XFL `defs()` tags (character definitions, e.g.
+    /// `DefineSprite`) for the app frame. Empty on non-XFL paths;
+    /// ids must already carry the same remap as `registration_records`.
+    /// Moved (never cloned) into the app frame's `defines`.
+    pub defs_tags: Vec<swf::Tag<'a>>,
 }
 
 /// Assemble + emit the FlexMovie (`emit_movie` order): loader frame(s),
@@ -65,6 +70,7 @@ pub fn link_movie(inputs: MovieLinkInputs<'_>) -> Result<Vec<u8>, flex_linker::L
         rsl_links,
         keep_metadata,
         registration_records,
+        defs_tags,
     } = inputs;
     let registration = flex_linker::RegistrationOutputs::from_records(registration_records);
 
@@ -101,6 +107,10 @@ pub fn link_movie(inputs: MovieLinkInputs<'_>) -> Result<Vec<u8>, flex_linker::L
     let (prepared, font_names) = flex_linker::prepare_assets(&staged_assets)?;
     let assets =
         super::frames::prepare_asset_block(&prepared, &staged_assets, &font_names, bootstrap)?;
+    let assets = super::frames::AssetBlock {
+        defs_tags,
+        ..assets
+    };
     let (mut frames, top_level_class) = super::frames::build_frames(
         bootstrap,
         app_label,
