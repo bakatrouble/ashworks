@@ -10,6 +10,7 @@
 use crate::dom::{Attribute, Node, Tag};
 
 use super::manifest::is_object_literal;
+use super::model::ComponentInfo;
 use super::names::{event_type, uses_bare_member, uses_initialized};
 use super::values::{
     extract_binding_sources, is_binding_value, prop_assignment, resource_assignment, value_expr,
@@ -154,6 +155,8 @@ impl Codegen<'_> {
         member: Option<&str>,
     ) -> Result<(Vec<String>, Vec<super::EventMethod>), GenError> {
         self.validate_element(class, line, attributes, children);
+        let info = self.component_info_for(class);
+        let info = info.as_ref();
         let mut lines = vec![format!("var temp : {class} = new {class}();")];
         let mut methods = Vec::new();
         // Attribute order in the body is properties, then events, then
@@ -170,6 +173,7 @@ impl Codegen<'_> {
             &mut props,
             &mut events,
             &mut styles,
+            info,
         );
         for attr in props {
             if attr.name == "itemRenderer"
@@ -188,7 +192,7 @@ impl Codegen<'_> {
                 }
                 lines.push(line);
             } else {
-                let (prop, expr) = prop_assignment(&attr.name, &attr.value);
+                let (prop, expr) = prop_assignment(&attr.name, &attr.value, info);
                 lines.push(format!("temp.{prop} = {expr};"));
             }
         }
@@ -208,11 +212,11 @@ impl Codegen<'_> {
                     )
                 }
             };
-            let ty = event_type(&attr.name);
-            self.import(super::names::event_import(&attr.name));
+            let ty = event_type(&attr.name, info);
+            self.import(&super::names::event_import(&attr.name, info));
             methods.push(super::EventMethod {
                 name: method.clone(),
-                event_ty: ty.to_string(),
+                event_ty: ty.clone(),
                 body: attr.value.trim().to_string(),
             });
             lines.push(format!(
@@ -232,7 +236,7 @@ impl Codegen<'_> {
         // numbering and body order follow this split.
         for child in children {
             if Self::is_named_property(child) {
-                self.emit_named_into(&mut lines, "temp", child)?;
+                self.emit_named_into(&mut lines, "temp", child, class)?;
             }
         }
         let mut defaults: Vec<&Node> = Vec::new();
@@ -244,12 +248,12 @@ impl Codegen<'_> {
         self.emit_default_content(&mut lines, "temp", class, defaults)?;
         // Id wiring.
         if let Some(id) = member {
-            if uses_initialized(class) {
+            if uses_initialized(class, info) {
                 // No trailing semicolon, like the reference.
                 lines.push(format!("temp.initialized(this, \"{id}\")"));
-            } else if !uses_bare_member(class) && class != "Array" {
+            } else if !uses_bare_member(class, info) && class != "Array" {
                 lines.push(format!("temp.id = \"{id}\";"));
-                if Self::uses_document(class) {
+                if Self::uses_document(class, info) {
                     lines.push("if (!temp.document) temp.document = this;".to_string());
                 }
             }
@@ -261,7 +265,7 @@ impl Codegen<'_> {
             // FXG graphic elements publish via `initialized` even
             // without an id (no trailing semicolon, like the reference).
             lines.push("temp.initialized(this, null)".to_string());
-        } else if Self::uses_document(class) {
+        } else if Self::uses_document(class, info) {
             lines.push("if (!temp.document) temp.document = this;".to_string());
         }
         lines.push("return temp;".to_string());
@@ -271,8 +275,8 @@ impl Codegen<'_> {
     /// Whether `temp` gets the `if (!temp.document)` line: visual
     /// element classes only (layouts, bare models, and the
     /// `initialized()` / bare-member families never do).
-    pub(crate) fn uses_document(class: &str) -> bool {
-        if uses_initialized(class) || uses_bare_member(class) {
+    pub(crate) fn uses_document(class: &str, info: Option<&ComponentInfo>) -> bool {
+        if uses_initialized(class, info) || uses_bare_member(class, info) {
             return false;
         }
         if class.starts_with("spark.layouts.") {
@@ -299,6 +303,10 @@ impl Codegen<'_> {
     /// the descriptor section order), collecting bindings and deferring
     /// state filters. Called from `fn_body`; lives here (not in
     /// `validate.rs`) to keep the validation file under the line cap.
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "attribute split threads the component view alongside the collected property/event/style sinks"
+    )]
     pub(crate) fn split_attributes<'b>(
         &mut self,
         member: Option<&str>,
@@ -307,6 +315,7 @@ impl Codegen<'_> {
         props: &mut Vec<&'b Attribute>,
         events: &mut Vec<&'b Attribute>,
         styles: &mut Vec<&'b Attribute>,
+        info: Option<&ComponentInfo>,
     ) {
         for attr in attributes {
             if attr.name == "id" || attr.name == "implements" {
@@ -333,7 +342,7 @@ impl Codegen<'_> {
             }
             if super::manifest::EVENT_ATTRS.contains(&attr.name.as_str()) {
                 events.push(attr);
-            } else if super::names::is_style_attr(&attr.name) {
+            } else if super::names::is_style_attr(&attr.name, info) {
                 styles.push(attr);
             } else {
                 props.push(attr);

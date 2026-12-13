@@ -135,7 +135,8 @@ impl Codegen<'_> {
                         continue;
                     }
                     let mut lines = Vec::new();
-                    self.emit_named_into(&mut lines, "this", child)?;
+                    let root_class = self.root_class.clone();
+                    self.emit_named_into(&mut lines, "this", child, &root_class)?;
                     named.extend(lines);
                 }
                 _ => {}
@@ -145,7 +146,8 @@ impl Codegen<'_> {
             self.root_props_push(line);
         }
         let class = self.root_class.clone();
-        let factory = super::names::uses_content_factory(&class);
+        let factory =
+            super::names::uses_content_factory(&class, self.component_info_for(&class).as_ref());
         // Pre-order: the array definition precedes the element
         // definitions, so the number is reserved up front and the
         // definition is inserted before the items built below.
@@ -309,6 +311,8 @@ impl Codegen<'_> {
     /// filters, `backgroundColor` (SWF metadata), bindings, events,
     /// styles, and plain properties.
     pub(crate) fn root_attr(&mut self, target: &str, attr: &Attribute) {
+        let info = self.component_info_for(&self.root_class);
+        let info = info.as_ref();
         if attr.name == "id" || attr.name == "implements" {
             return;
         }
@@ -357,11 +361,11 @@ impl Codegen<'_> {
                 "___{class_name}_{}{}_{}",
                 self.root_short, self.root_tag_n, attr.name
             );
-            let ty = event_type(&attr.name);
-            self.import(super::names::event_import(&attr.name));
+            let ty = event_type(&attr.name, info);
+            self.import(&super::names::event_import(&attr.name, info));
             self.pending_methods.push(super::EventMethod {
                 name: method.clone(),
-                event_ty: ty.to_string(),
+                event_ty: ty.clone(),
                 body: attr.value.trim().to_string(),
             });
             self.root_events.push(format!(
@@ -370,19 +374,19 @@ impl Codegen<'_> {
             ));
             return;
         }
-        if super::names::is_style_attr(&attr.name) || attr.name == "backgroundColor" {
-            let (prop, expr) = super::values::prop_assignment(&attr.name, &attr.value);
+        if super::names::is_style_attr(&attr.name, info) || attr.name == "backgroundColor" {
+            let (prop, expr) = super::values::prop_assignment(&attr.name, &attr.value, info);
             self.root_style_inits
                 .push(format!("{target}.{prop} = {expr};"));
             return;
         }
-        if is_color_prop(&attr.name)
+        if is_color_prop(&attr.name, info)
             && let Some(n) = color_value(&attr.value)
         {
             self.root_props_push(format!("{target}.{} = {n};", attr.name));
             return;
         }
-        let (prop, expr) = super::values::prop_assignment(&attr.name, &attr.value);
+        let (prop, expr) = super::values::prop_assignment(&attr.name, &attr.value, info);
         self.root_props_push(format!("{target}.{prop} = {expr};"));
     }
 }

@@ -4,6 +4,7 @@ use crate::dom::Attribute;
 
 use super::super::Codegen;
 use super::super::manifest::EVENT_ATTRS;
+use super::super::model::ComponentInfo;
 use super::super::names::is_style_attr;
 use super::super::values::value_expr;
 
@@ -36,10 +37,14 @@ impl Codegen<'_> {
     }
 
     /// `stylesFactory: function():void { this.x = v; }`.
-    pub(super) fn descriptor_styles(attributes: &[Attribute], indent: &str) -> Vec<String> {
+    pub(super) fn descriptor_styles(
+        attributes: &[Attribute],
+        indent: &str,
+        info: Option<&ComponentInfo>,
+    ) -> Vec<String> {
         let styles: Vec<&Attribute> = attributes
             .iter()
-            .filter(|a| is_style_attr(&a.name))
+            .filter(|a| is_style_attr(&a.name, info))
             .collect();
         if styles.is_empty() {
             return Vec::new();

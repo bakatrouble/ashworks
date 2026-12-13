@@ -95,7 +95,8 @@ impl Codegen<'_> {
                 "        result[{idx}] = new mx.binding.Binding(this,"
             ));
             let dest_prop = b.dest.rsplit('.').next().unwrap_or(&b.dest).to_string();
-            let dest_ty = binding_dest_type(&dest_prop);
+            let dest_info = self.binding_dest_info(&b.dest);
+            let dest_ty = binding_dest_type(&dest_prop, dest_info.as_ref());
             if Self::binding_is_simple(&b.source) {
                 e.push_line("            null,");
                 e.push_line("            null,");

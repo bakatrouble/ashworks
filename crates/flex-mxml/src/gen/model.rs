@@ -28,6 +28,13 @@ pub struct PropertyInfo {
     /// The declaring trait carries `[PercentProxy]` (numeric properties
     /// that accept `N%` initializers, e.g. `width`).
     pub percent_proxy: bool,
+    /// `[PercentProxy("...")]`'s positional value: the property Java swaps
+    /// to when a percentage was parsed (`TypeTable.PropertyHelper.getPercentProxy`,
+    /// `AbstractBuilder.getPercentProxy`).
+    pub percent_proxy_name: Option<String>,
+    /// `[Inspectable(format=...)]`'s `format` item. Java's
+    /// `AbstractBuilder.getIsColor(Property)` tests it for `"Color"`.
+    pub format: Option<String>,
     /// The declaring trait carries `[Bindable]` (change events exist,
     /// so data binding can watch assignments to it).
     pub bindable: bool,
@@ -89,6 +96,9 @@ pub struct ComponentInfo {
     pub methods: HashSet<String>,
     /// Style name to declared type.
     pub styles: HashMap<String, Option<String>>,
+    /// Style name to `[Style(format=...)]`'s `format` item. Java's
+    /// `AbstractBuilder.getIsColor(Style)` tests it for `"Color"`.
+    pub style_formats: HashMap<String, Option<String>>,
     /// Effect names.
     pub effects: HashSet<String>,
     /// `(name, kind)` pairs from `[Exclude]` entries.
@@ -101,6 +111,13 @@ pub struct ComponentInfo {
     /// Event names from `[Event]` class metadata (empty-handler and
     /// event-resolution checks).
     pub events: HashSet<String>,
+    /// `[Event(name,type)]`'s `type` (dotted), keyed by event name. Java
+    /// defaults to `flash.events.Event` when the item is absent
+    /// (`TypeTable.EventListHelper`; `SymbolTable.EVENT`).
+    pub event_types: HashMap<String, String>,
+    /// Any chain level carries `[IMXMLObject]` class metadata (Java
+    /// `ValueInitializer`: `hasMetadata(StandardDefs.MD_IMXMLOBJECT, true)`).
+    pub imxmlobject: bool,
     /// Class-level `[Deprecated]` metadata, nearest in the chain.
     pub deprecated: Option<DeprecatedInfo>,
     /// Any chain level carries class-level `[Bindable]`.

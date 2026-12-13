@@ -25,6 +25,7 @@
 
 use crate::SymbolTable;
 
+mod abc_meta;
 mod abc_parse;
 mod abc_tables;
 mod component_info;

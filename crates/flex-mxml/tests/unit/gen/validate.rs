@@ -25,6 +25,7 @@ impl StubModel {
                 percent_proxy: false,
                 bindable: false,
                 bindable_events: Vec::new(),
+                ..Default::default()
             },
         );
         properties.insert(
@@ -33,8 +34,10 @@ impl StubModel {
                 type_name: Some("Number".to_string()),
                 writable: true,
                 percent_proxy: true,
+                percent_proxy_name: Some("percentWidth".to_string()),
                 bindable: false,
                 bindable_events: Vec::new(),
+                ..Default::default()
             },
         );
         properties.insert(
@@ -45,6 +48,7 @@ impl StubModel {
                 percent_proxy: false,
                 bindable: false,
                 bindable_events: Vec::new(),
+                ..Default::default()
             },
         );
         properties.insert(
@@ -55,6 +59,7 @@ impl StubModel {
                 percent_proxy: false,
                 bindable: false,
                 bindable_events: Vec::new(),
+                ..Default::default()
             },
         );
         let mut styles = HashMap::new();
@@ -73,6 +78,7 @@ impl StubModel {
             events: HashSet::from(["click".to_string()]),
             deprecated: None,
             class_bindable: false,
+            ..Default::default()
         }
     }
 
@@ -247,6 +253,7 @@ fn form_item_model() -> StubModel {
             percent_proxy: false,
             bindable: false,
             bindable_events: Vec::new(),
+            ..Default::default()
         },
     );
     let mut label = StubModel::button_view();
@@ -258,6 +265,7 @@ fn form_item_model() -> StubModel {
             percent_proxy: false,
             bindable: false,
             bindable_events: Vec::new(),
+            ..Default::default()
         },
     );
     StubModel {

@@ -67,6 +67,10 @@ pub fn component_info(
 /// interface declaration visited before the implementing class (e.g.
 /// `IFlexDisplayObject.width`) must not shadow `UIComponent.width`'s
 /// `[PercentProxy]`).
+#[allow(
+    clippy::cognitive_complexity,
+    reason = "one fold per metadata kind (members, styles, effects, excludes, default, events, deprecation, flags)"
+)]
 fn merge_stored(info: &mut ComponentInfo, stored: &StoredClass) {
     for member in &stored.members {
         if member.is_method {
@@ -79,6 +83,8 @@ fn merge_stored(info: &mut ComponentInfo, stored: &StoredClass) {
                     type_name: member.type_name.clone(),
                     writable: member.writable,
                     percent_proxy: member.percent_proxy,
+                    percent_proxy_name: member.percent_proxy_name.clone(),
+                    format: member.format.clone(),
                     bindable: member.bindable,
                     bindable_events: member.bindable_events.clone(),
                 });
@@ -86,6 +92,14 @@ fn merge_stored(info: &mut ComponentInfo, stored: &StoredClass) {
             std::collections::hash_map::Entry::Occupied(mut slot) => {
                 let existing = slot.get_mut();
                 existing.percent_proxy |= member.percent_proxy;
+                if existing.percent_proxy_name.is_none() {
+                    existing
+                        .percent_proxy_name
+                        .clone_from(&member.percent_proxy_name);
+                }
+                if existing.format.is_none() {
+                    existing.format.clone_from(&member.format);
+                }
                 existing.bindable |= member.bindable;
                 for event in &member.bindable_events {
                     if !existing.bindable_events.contains(event) {
@@ -95,10 +109,13 @@ fn merge_stored(info: &mut ComponentInfo, stored: &StoredClass) {
             }
         }
     }
-    for (name, type_name) in &stored.meta.styles {
+    for (name, type_name, format) in &stored.meta.styles {
         info.styles
             .entry(name.clone())
             .or_insert_with(|| type_name.clone());
+        info.style_formats
+            .entry(name.clone())
+            .or_insert_with(|| format.clone());
     }
     for effect in &stored.meta.effects {
         info.effects.insert(effect.clone());
@@ -119,6 +136,12 @@ fn merge_stored(info: &mut ComponentInfo, stored: &StoredClass) {
     for event in &stored.meta.events {
         info.events.insert(event.clone());
     }
+    for (event, ty) in &stored.meta.event_types {
+        info.event_types
+            .entry(event.clone())
+            .or_insert_with(|| ty.clone());
+    }
+    info.imxmlobject |= stored.meta.imxmlobject;
     if info.deprecated.is_none()
         && let Some((since, replacement, message)) = &stored.meta.deprecated
     {

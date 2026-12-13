@@ -1,37 +1,25 @@
-//! Naming tables for the factory/descriptor emitters, annotated with the
-//! Java rule that decides each one and the port's data status.
+//! Naming decisions for the factory/descriptor emitters.
 //!
-//! The reference never keys these by name: it resolves every one from the
-//! backing type (`ClassInfo`/`Type` in the builder). Three groups live here:
+//! The reference resolves every one of these from the backing type
+//! (`ClassInfo`/`Type`), never from a name-keyed table. Each helper takes an
+//! `Option<&ComponentInfo>`: with a model it applies the cited Java rule to
+//! harvested metadata; without one (unit tests / spike path) it falls back
+//! to the pre-existing pinned table in [`super::names_fallback`].
 //!
-//! * **Fixed reference lists** — `is_mxml_2006`, `implicit_imports`. Java has
-//!   no type direction for these; they are copied from `StandardDefs` with
-//!   citations and are not stand-ins.
-//! * **Type-directed, backing data present** — `is_style_attr`,
-//!   `is_array_prop`, `binding_dest_type`, `uses_initialized`,
-//!   `uses_bare_member`, `uses_content_factory`. The reference rules are
-//!   `ComponentInfo` lookups (`styles`, `properties[].type_name`,
-//!   `default_property`, `ancestors`), which the port harvests in
-//!   `flex-compiler-core::resolve::component_info`. The emitters call these
-//!   helpers without a `ComponentInfo` (unit tests and the unchecked spike
-//!   path), so the entries below are the no-model defaults. Replacing them
-//!   with the model-backed lookup requires threading `GenOptions::component_model`
-//!   through the emitter call sites (several helpers are associated functions
-//!   with no `ComponentInfo` in scope). That cross-cutting refactor is not
-//!   attempted here; it must be validated against the parity baseline before
-//!   it lands (stop-the-line).
-//! * **Type-directed, backing data absent** — `event_type`/`event_import`
-//!   (need `[Event(name,type)]`'s `type`), `color_value`/`is_color_prop`
-//!   (need `[Inspectable(format="color")]` / `[Style(format="color")]`),
-//!   `percent_prop` (need `[PercentProxy]`'s proxy property name). The port
-//!   harvests none of those three fields; see each function for the exact
-//!   Java citation and the missing datum.
+//! Harvesting lives in `flex-compiler-core::resolve::{abc_parse, abc_meta,
+//! component_info}`: `[Event(name,type)]`, `[Inspectable(format)]`,
+//! `[Style(format)]`, `[PercentProxy]`, `[IMXMLObject]`, `DefaultProperty`,
+//! member types and the base/interface closure. Fixed lists (`is_mxml_2006`,
+//! `implicit_imports`, `named_color`) have no type direction.
 //!
-//! Java references: `DeclarationHandler.invoke`, `TextParser.parseValue`,
+//! Java: `DeclarationHandler.invoke`, `TextParser.parseValue`,
 //! `AbstractBuilder.getIsColor/getPercentProxy`, `BindingExpression.getDestinationTypeName`,
-//! `ValueInitializer` (`IMXMLObject` publish), `StandardDefs`, `ClassDef.vm` +
-//! `ClassDefLib.vm`.
+//! `ValueInitializer`, `StandardDefs`, `ClassDef.vm` + `ClassDefLib.vm`.
 
+use super::model::ComponentInfo;
+use super::names_fallback::{
+    no_model_binding_dest_type, no_model_event_type, no_model_style_attr, no_model_uses_initialized,
+};
 /// MXML 2009 namespace: language version 4.
 pub(crate) const MXML_2009: &str = "http://ns.adobe.com/mxml/2009";
 
@@ -44,69 +32,61 @@ pub(crate) fn is_mxml_2006(namespace: &str) -> bool {
     namespace == MXML_2006
 }
 
-/// Flex event name → handler parameter type. Java: `DeclarationHandler.invoke`
-/// (`flex2/compiler/mxml/lang/DeclarationHandler.java:81-89`) resolves an
-/// attribute to an `Event` with `type.getEvent(localPart)`, and the generated
-/// handler is typed from that event: `EventInitializer.java:141` and
-/// `EventHandler.java:57` use `event.getType().getName()` (imported at
-/// `Model.java:600`). The event's type comes from `[Event(name,type)]` class
-/// metadata; the port harvests only the name into `ComponentInfo.events`
-/// (`flex-compiler-core/src/resolve/abc_parse.rs:376-381`), not the `type`
-/// item. **Missing datum:** the `[Event]` `type` field, so the general rule
-/// cannot be applied and the stand-in stays. The `flash.events.Event`
-/// fallback is not a Java default — it is only the corpus stand-in.
-pub(crate) fn event_type(name: &str) -> &'static str {
-    match name {
-        "click" | "doubleClick" => "flash.events.MouseEvent",
-        "creationComplete" | "initialize" | "preinitialize" | "applicationComplete" => {
-            "mx.events.FlexEvent"
-        }
-        _ => "flash.events.Event",
+/// Handler parameter type for event `name`. Java: `DeclarationHandler.invoke`
+/// (`DeclarationHandler.java:81-89`) resolves `type.getEvent(localPart)` and
+/// the handler is typed from `event.getType().getName()`
+/// (`EventInitializer.java:141`, `EventHandler.java:57`, imported at
+/// `Model.java:600`). The type comes from `[Event(name,type)]` metadata,
+/// harvested into `ComponentInfo.event_types` (`TypeTable.EventListHelper`);
+/// absent `type` defaults to `flash.events.Event` (`SymbolTable.java:71`).
+pub(crate) fn event_type(name: &str, info: Option<&ComponentInfo>) -> String {
+    if let Some(info) = info
+        && let Some(ty) = info.event_types.get(name)
+    {
+        return ty.clone();
     }
+    if info.is_some() {
+        return "flash.events.Event".to_string();
+    }
+    no_model_event_type(name).to_string()
 }
 
-/// Import the event type needs beyond the implicit seed. The
-/// `flash.events.Event` fallback also gets an explicit import (the
-/// reference lists it beside the `flash.events.*` wildcard).
-pub(crate) fn event_import(name: &str) -> &'static str {
-    match event_type(name) {
-        "flash.events.MouseEvent" => "flash.events.MouseEvent",
-        "mx.events.FlexEvent" => "mx.events.FlexEvent",
-        _ => "flash.events.Event",
-    }
+/// Explicit import for the event type (Java lists it beside the
+/// `flash.events.*` wildcard; `Model.java:600`).
+pub(crate) fn event_import(name: &str, info: Option<&ComponentInfo>) -> String {
+    event_type(name, info)
 }
 
-/// Attributes emitted through `setStyle` (Spark factory bodies) or
-/// `stylesFactory` (Halo descriptors) instead of plain assignment.
+/// Whether an attribute is emitted through `setStyle` (Spark factory
+/// bodies) or `stylesFactory` (Halo descriptors) instead of plain
+/// assignment.
 ///
-/// General rule: `DeclarationHandler.invoke`
+/// Java: `DeclarationHandler.invoke`
 /// (`flex2/compiler/mxml/lang/DeclarationHandler.java:81-129`) resolves an
 /// attribute event-first, then property, then effect, then **style** via
 /// `type.getStyle(localPart)` (`StyleInitializer.java:68` emits `setStyle`).
-/// The backing data exists in the port: `ComponentInfo.styles` is harvested
-/// from `[Style(name=...)]` (`abc_parse.rs:352-357`), so the general lookup is
-/// `info.styles.contains_key(name)`. The emitter does not pass a
-/// `ComponentInfo` to this helper, so the name list below remains the
-/// no-model default; applying the general lookup needs the model-threading
-/// refactor described in the module header (not done here).
-pub(crate) fn is_style_attr(name: &str) -> bool {
-    matches!(
-        name,
-        "fontSize" | "fontFamily" | "fontLookup" | "locale" | "liveDragging"
-    )
+/// The caller has already handled events/effects; the model check therefore
+/// excludes properties too. `ComponentInfo.styles` is harvested from
+/// `[Style(name=...)]` (`abc_parse.rs`).
+pub(crate) fn is_style_attr(name: &str, info: Option<&ComponentInfo>) -> bool {
+    match info {
+        Some(info) => {
+            info.styles.contains_key(name)
+                && !info.properties.contains_key(name)
+                && !info.effects.contains(name)
+        }
+        None => no_model_style_attr(name),
+    }
 }
 
 /// Named CSS colors to `uint` values. Java: `TextParser.parseUInt`/`parseNumber`
 /// call `Descriptor.convertColorName` only when `FlagConvertColorNames` is set
 /// (`flex2/compiler/mxml/lang/TextParser.java:628-630,661-663,878`), and that
 /// flag is set by `AbstractBuilder.getIsColor` from
-/// `[Inspectable(format="color")]` (properties) or `[Style(format="color")]`
-/// (styles) (`flex2/compiler/mxml/builder/AbstractBuilder.java:511-523,688-692`,
-/// used at `:369,:649`). The port does not harvest either `format` field:
-/// `abc_parse.rs:316-318` ignores property-level `Inspectable`, and `:352-357`
-/// keeps only a `[Style]`'s name and type. **Missing datum:** the color
-/// `format`; the general rule cannot decide which properties convert, so
-/// `is_color_prop` below stays name-keyed.
+/// `[Inspectable(format="Color")]` (properties) or `[Style(format="Color")]`
+/// (styles) (`AbstractBuilder.java:511-523,688-692`, used at `:369,:649`).
+/// Both formats are harvested and consulted by `is_color_prop`; `named_color`
+/// is the fixed CSS list (`Descriptor.convertColorName`), no type direction.
 #[allow(
     clippy::unreadable_literal,
     reason = "color table reads better as plain 0xRRGGBB than with separators"
@@ -151,13 +131,26 @@ pub fn color_value(value: &str) -> Option<String> {
     named_color(&t.to_lowercase()).map(|n| n.to_string())
 }
 
-/// `true` for a color-typed property. General rule: `getIsColor(Property)`
-/// (`AbstractBuilder.java:511-523`) tests `[Inspectable(format="color")]`;
-/// for styles, `getIsColor(Style)` (`:688-692`) tests `[Style(format="color")]`.
-/// Those format fields are not harvested (see `named_color` above), so this
-/// stays a stand-in.
-pub(crate) fn is_color_prop(name: &str) -> bool {
-    matches!(name, "color" | "backgroundColor")
+/// Whether `name` is a color-typed property or style. Java:
+/// `AbstractBuilder.getIsColor(Property)` (`AbstractBuilder.java:511-523`)
+/// tests `[Inspectable(format="Color")]`; `getIsColor(Style)` (`:688-692`)
+/// tests `[Style(format="Color")]` (`StandardDefs.java:385-386`). Both
+/// formats are harvested into `ComponentInfo`.
+pub(crate) fn is_color_prop(name: &str, info: Option<&ComponentInfo>) -> bool {
+    match info {
+        Some(info) => {
+            info.properties
+                .get(name)
+                .and_then(|p| p.format.as_deref())
+                .is_some_and(|f| f == "Color")
+                || info
+                    .style_formats
+                    .get(name)
+                    .and_then(Option::as_deref)
+                    .is_some_and(|f| f == "Color")
+        }
+        None => matches!(name, "color" | "backgroundColor"),
+    }
 }
 
 /// Percentage dimensions (`width="100%"` → `percentWidth = 100.0`).
@@ -167,25 +160,32 @@ pub(crate) fn is_color_prop(name: &str) -> bool {
 /// properties with `FlagAllowPercentages` (`TextParser.java:386-427,839-841`),
 /// and `AbstractBuilder.processPropertyText` sets that flag and swaps to the
 /// proxy property via `getPercentProxy` (`AbstractBuilder.java:367-383,528-551`),
-/// whose name is `[PercentProxy]`'s value. The port harvests only a boolean
-/// `percent_proxy` (`abc_parse.rs:257`, `model.rs:29`), not the proxy property
-/// name. **Missing datum:** the `[PercentProxy]` proxy property name, so the
-/// general rule (which works for any percent-proxied numeric property) cannot
-/// be applied and this stays keyed to `width`/`height`.
-pub(crate) fn percent_prop(name: &str, value: &str) -> Option<(String, String)> {
-    if !matches!(name, "width" | "height") {
-        return None;
-    }
+/// whose name is `[PercentProxy]`'s positional value
+/// (`TypeTable.PropertyHelper.getPercentProxy`, `TypeTable.java:1212-1226`).
+/// The proxy name is harvested into `ComponentInfo.properties[].percent_proxy_name`.
+pub(crate) fn percent_prop(
+    name: &str,
+    value: &str,
+    info: Option<&ComponentInfo>,
+) -> Option<(String, String)> {
+    let target = match info {
+        Some(info) => info
+            .properties
+            .get(name)
+            .filter(|p| p.percent_proxy)
+            .and_then(|p| p.percent_proxy_name.as_deref())?
+            .to_string(),
+        None => match name {
+            "width" => "percentWidth".to_string(),
+            "height" => "percentHeight".to_string(),
+            _ => return None,
+        },
+    };
     let t = value.trim();
     let digits = t.strip_suffix('%')?;
     if digits.is_empty() || !digits.chars().all(|c| c.is_ascii_digit()) {
         return None;
     }
-    let target = if name == "width" {
-        "percentWidth"
-    } else {
-        "percentHeight"
-    };
     match digits.parse::<f64>() {
         Ok(n) => {
             let expr = if n.fract() == 0.0 {
@@ -193,7 +193,7 @@ pub(crate) fn percent_prop(name: &str, value: &str) -> Option<(String, String)> 
             } else {
                 n.to_string()
             };
-            Some((target.to_string(), expr))
+            Some((target, expr))
         }
         Err(_) => None,
     }
@@ -202,42 +202,43 @@ pub(crate) fn percent_prop(name: &str, value: &str) -> Option<(String, String)> 
 /// Classes whose id wiring is `temp.initialized(this, "id")` (no
 /// trailing semicolon) instead of `temp.id` + `document`.
 ///
-/// General rule: `ValueInitializer.generateBody`
+/// Whether id wiring is `initialized(this, id)` (no trailing semicolon)
+/// instead of `temp.id` + `document`.
+///
+/// Java: `ValueInitializer.generateBody`
 /// (`flex2/compiler/mxml/rep/init/ValueInitializer.java:602-607` and
 /// `:1007-1008`) emits `initialized(this, id)` iff
 /// `self.getType().isAssignableTo(INTERFACE_IMXMLOBJECT)` or the class has
-/// `[IMXMLObject]` metadata (`StandardDefs.java:205,357`). The port's
-/// `ComponentInfo.ancestors` holds the base/interface closure, so the
-/// assignability half is answerable; the `[IMXMLObject]` class-metadata half
-/// is not harvested. The emitter does not pass a `ComponentInfo`, so the
-/// package list below is the no-model default; switching to the general
-/// lookup needs the model-threading refactor in the module header.
-pub(crate) fn uses_initialized(class: &str) -> bool {
-    // FXG-generated graphic classes (`fxg.views.*` wrappers extend
-    // `SpriteVisualElement`/`GraphicElement`, which carry
-    // `initialized(document, id)` like `spark.primitives.*`).
-    class.starts_with("fxg.views.")
-        || class.starts_with("mx.rpc.")
-        || class.starts_with("spark.primitives.")
-        || class.starts_with("spark.formatters.")
-        || class.starts_with("spark.collections.")
-        || class.starts_with("mx.collections.")
-        || class.starts_with("mx.graphics.")
+/// `[IMXMLObject]` metadata (`StandardDefs.java:205,357`). Both halves are
+/// now harvested: `ComponentInfo.ancestors` holds the base/interface
+/// closure, `ComponentInfo.imxmlobject` the class-metadata bit.
+pub(crate) fn uses_initialized(class: &str, info: Option<&ComponentInfo>) -> bool {
+    match info {
+        Some(info) => info.imxmlobject || info.ancestors.contains("mx.core.IMXMLObject"),
+        None => no_model_uses_initialized(class),
+    }
 }
 
-/// Classes whose id wiring is member assignment + `executeBindings`
-/// only (no `temp.id`, no `document`, no `initialized`).
+/// Whether id wiring is member assignment + `executeBindings` only (no
+/// `temp.id`, no `document`, no `initialized`).
 ///
-/// Not a separate Java rule: it is the negation of the `IMXMLObject` publish
-/// above (`ValueInitializer.java:602-607`) plus the `document` assignment
-/// (`:609-627`) and visual-element checks. With a `ComponentInfo` this would
-/// be `!ancestors.contains("mx.core.IMXMLObject")` and non-visual; the emitter
-/// does not supply one, so this stays a no-model default.
-pub(crate) fn uses_bare_member(class: &str) -> bool {
-    matches!(
-        class.rsplit('.').next().unwrap_or_default(),
-        "GridColumn" | "DataGridColumn" | "Object" | "Array"
-    )
+/// Not a separate Java rule: the three publish steps are
+/// `isIUIComponentWithIdProperty`/`isIUIComponent`/`IMXMLObject` in
+/// `ValueInitializer.generateBody` (`ValueInitializer.java:511-515`,
+/// `:528-542`, `:602-607`). A model answer is therefore "none of the three
+/// applies"; the ancestors carry `mx.core.IUIComponent`/`mx.core.IMXMLObject`.
+pub(crate) fn uses_bare_member(class: &str, info: Option<&ComponentInfo>) -> bool {
+    match info {
+        Some(info) => {
+            !info.ancestors.contains("mx.core.IUIComponent")
+                && !info.ancestors.contains("mx.core.IMXMLObject")
+                && !info.imxmlobject
+        }
+        None => matches!(
+            class.rsplit('.').next().unwrap_or_default(),
+            "GridColumn" | "DataGridColumn" | "Object" | "Array"
+        ),
+    }
 }
 
 /// Classes whose default content is deferred through `mxmlContentFactory`
@@ -248,19 +249,20 @@ pub(crate) fn uses_bare_member(class: &str) -> bool {
 /// `[DefaultProperty("mxmlContentFactory")]` while `spark/components/Group.as:141`
 /// declares `[DefaultProperty("mxmlContent")]` (Java reads this through
 /// `InterfaceCompiler`/`StandardDefs.PROP_*`; the port already consumes the
-/// harvested value in `gen/validate.rs:161`). The backing datum exists as
-/// `ComponentInfo.default_property` (`model.rs:97`), but the emitter does not
-/// pass a `ComponentInfo` here, so this stays a no-model default; switching
-/// needs the model-threading refactor in the module header.
-pub(crate) fn uses_content_factory(class: &str) -> bool {
-    matches!(
-        class,
-        "spark.components.Application"
-            | "spark.components.SkinnableContainer"
-            | "spark.components.Form"
-            | "spark.components.FormItem"
-            | "mx.core.Application"
-    )
+/// harvested value in `gen/validate.rs:161`). With a model the check is the
+/// harvested `ComponentInfo.default_property`.
+pub(crate) fn uses_content_factory(class: &str, info: Option<&ComponentInfo>) -> bool {
+    match info {
+        Some(info) => info.default_property.as_deref() == Some("mxmlContentFactory"),
+        None => matches!(
+            class,
+            "spark.components.Application"
+                | "spark.components.SkinnableContainer"
+                | "spark.components.Form"
+                | "spark.components.FormItem"
+                | "mx.core.Application"
+        ),
+    }
 }
 
 /// Properties whose single-component value is still wrapped in an array.
@@ -268,15 +270,18 @@ pub(crate) fn uses_content_factory(class: &str) -> bool {
 /// General rule: `TextParser.parseValue` builds an array when the property
 /// type is `Array` (`flex2/compiler/mxml/lang/TextParser.java:437-441`;
 /// `frameworks/projects/spark/src/spark/components/FormItem.as:197-200`
-/// types `helpContent` as `Array`). The port harvests the declared property
-/// type into `ComponentInfo.properties[].type_name` (`model.rs:24,
-/// abc_parse.rs:242-250`), so the general lookup is
-/// `info.properties[name].type_name == "Array"`. The emitter passes only the
-/// property name, not the owning class's `ComponentInfo`, so this stays a
-/// no-model default; switching needs the model-threading refactor in the
-/// module header.
-pub(crate) fn is_array_prop(name: &str) -> bool {
-    matches!(name, "helpContent" | "columns" | "mxmlContent")
+/// types `helpContent` as `Array`). With a model the check is the harvested
+/// `ComponentInfo.properties[name].type_name == "Array"`.
+pub(crate) fn is_array_prop(name: &str, info: Option<&ComponentInfo>) -> bool {
+    match info {
+        Some(info) => {
+            info.properties
+                .get(name)
+                .and_then(|p| p.type_name.as_deref())
+                == Some("Array")
+        }
+        None => matches!(name, "helpContent" | "columns" | "mxmlContent"),
+    }
 }
 
 /// Destination type name for function-form bindings.
@@ -284,18 +289,24 @@ pub(crate) fn is_array_prop(name: &str) -> bool {
 /// General rule: `BindingExpression.getDestinationTypeName` returns
 /// `destination.getType().getProperty(destinationProperty).getType()` (or the
 /// style/destination type) dotted (`flex2/compiler/mxml/rep/BindingExpression.java:573-618`,
-/// used in `ClassDefLib.vm:453-489`). The backing data exists in the port:
-/// `ComponentInfo.properties[].type_name` / `styles` (`model.rs:24,91`). The
-/// caller (`gen/bindings/mod.rs:98`) has only the destination property name —
-/// not the destination model/`ComponentInfo` — so this stays a no-model
-/// default; applying the general lookup needs the model threaded and would
-/// change matching cases.
-pub(crate) fn binding_dest_type(dest_prop: &str) -> &'static str {
-    match dest_prop {
-        "digitsType" => "uint",
-        "fractionalDigits" => "int",
-        _ => "String",
+/// used in `ClassDefLib.vm:453-489`). With a model the type is the harvested
+/// property/style type; the caller resolves the destination object's
+/// `ComponentInfo` from the binding path.
+pub(crate) fn binding_dest_type(dest_prop: &str, info: Option<&ComponentInfo>) -> String {
+    if let Some(info) = info {
+        if let Some(ty) = info
+            .properties
+            .get(dest_prop)
+            .and_then(|p| p.type_name.as_deref())
+        {
+            return ty.to_string();
+        }
+        if let Some(Some(ty)) = info.styles.get(dest_prop) {
+            return ty.clone();
+        }
+        return "String".to_string();
     }
+    no_model_binding_dest_type(dest_prop).to_string()
 }
 
 /// `true` when a binding source takes the 5-argument

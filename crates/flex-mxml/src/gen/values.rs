@@ -4,6 +4,7 @@ use crate::dom::Tag;
 
 use super::GenError;
 use super::manifest::component_class;
+use super::model::ComponentInfo;
 use super::names::{color_value, is_color_prop, percent_prop};
 
 /// `{binding}` / `@{two-way}` values need the DataBinding phase.
@@ -68,11 +69,15 @@ pub(crate) fn value_expr(value: &str) -> String {
 /// overrides the reference applies without a type table:
 /// `width="100%"` → `percentWidth = 100.0`, `color="red"` → `16711680`.
 /// Returns `(property, expression)`.
-pub(crate) fn prop_assignment(prop: &str, value: &str) -> (String, String) {
-    if let Some((target, expr)) = percent_prop(prop, value) {
+pub(crate) fn prop_assignment(
+    prop: &str,
+    value: &str,
+    info: Option<&ComponentInfo>,
+) -> (String, String) {
+    if let Some((target, expr)) = percent_prop(prop, value, info) {
         return (target, expr);
     }
-    if is_color_prop(prop)
+    if is_color_prop(prop, info)
         && let Some(n) = color_value(value)
     {
         return (prop.to_string(), n);

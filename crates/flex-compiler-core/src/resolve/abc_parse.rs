@@ -11,6 +11,8 @@
 
 use std::collections::{HashMap, HashSet};
 
+use super::abc_meta::{harvest_class_meta, member_info, merge_member};
+
 pub(crate) type Pool = swf::avm2::types::ConstantPool;
 pub(crate) type Name = swf::avm2::types::Index<swf::avm2::types::Multiname>;
 pub(crate) type Text = swf::avm2::types::Index<String>;
@@ -98,6 +100,11 @@ pub(crate) struct MemberInfo {
     /// The declaring trait carries `[PercentProxy]` (numeric properties
     /// that accept `N%` initializers, e.g. `width`).
     pub percent_proxy: bool,
+    /// `[PercentProxy("...")]` positional value: the property Java swaps
+    /// to after a percentage (`TypeTable.getPercentProxy`).
+    pub percent_proxy_name: Option<String>,
+    /// `[Inspectable(format=...)]` `format` item (`AbstractBuilder.getIsColor`).
+    pub format: Option<String>,
     /// The declaring trait carries `[Bindable]`.
     pub bindable: bool,
     /// `[Bindable]` change events as `(event name, committing)` in
@@ -112,14 +119,21 @@ pub(crate) struct MemberInfo {
 #[derive(Debug, Clone, Default)]
 pub(crate) struct ClassMeta {
     pub default_property: Option<String>,
-    /// `(style name, declared type)` in pool order.
-    pub styles: Vec<(String, Option<String>)>,
+    /// `(style name, declared type, format)` in pool order. The format
+    /// is `[Style(format=...)]`'s item (`AbstractBuilder.getIsColor(Style)`).
+    pub styles: Vec<(String, Option<String>, Option<String>)>,
     /// `(excluded name, kind)` from `[Exclude]` entries.
     pub excludes: Vec<(String, String)>,
     /// Effect names from `[Effect]` entries.
     pub effects: Vec<String>,
     /// Event names from `[Event]` entries.
     pub events: Vec<String>,
+    /// `(event name, type)` from `[Event(name,type)]` entries; the type
+    /// defaults to `flash.events.Event` when the item is absent (Java
+    /// `TypeTable.EventListHelper`, `SymbolTable.EVENT`).
+    pub event_types: Vec<(String, String)>,
+    /// Carries `[IMXMLObject]` class metadata (`ValueInitializer`).
+    pub imxmlobject: bool,
     /// Class-level `[Deprecated]` (since, replacement, message).
     pub deprecated: Option<(Option<String>, Option<String>, Option<String>)>,
     /// Class-level `[Bindable]`.
@@ -221,178 +235,6 @@ pub(crate) fn package_functions_into(bytes: &[u8], out: &mut HashSet<String>) {
             {
                 out.insert(qname);
             }
-        }
-    }
-}
-
-/// Fold one trait into a [`MemberInfo`]: slot/const types, getter return
-/// and setter parameter types, method tagging, and `PercentProxy`.
-fn member_info(
-    pool: &Pool,
-    abc: &swf::avm2::types::AbcFile,
-    name: String,
-    trait_ref: &swf::avm2::types::Trait,
-) -> MemberInfo {
-    use swf::avm2::types::TraitKind;
-    let mut info = MemberInfo {
-        name,
-        ..MemberInfo::default()
-    };
-    match &trait_ref.kind {
-        TraitKind::Slot { type_name, .. } | TraitKind::Const { type_name, .. } => {
-            info.type_name = multiname_qname(pool, *type_name);
-            info.writable = matches!(trait_ref.kind, TraitKind::Slot { .. });
-        }
-        TraitKind::Getter { method, .. } => {
-            info.type_name = method_return(pool, abc, *method);
-        }
-        TraitKind::Setter { method, .. } => {
-            info.type_name = method_param(pool, abc, *method);
-            info.writable = true;
-        }
-        TraitKind::Method { .. } | TraitKind::Function { .. } | TraitKind::Class { .. } => {
-            info.is_method = true;
-        }
-    }
-    info.percent_proxy = trait_ref.metadata.iter().any(|index| {
-        abc.metadata
-            .get(index.0 as usize)
-            .and_then(|md| pool_str(pool, md.name))
-            .is_some_and(|name| name == "PercentProxy")
-    });
-    info.bindable = trait_ref.metadata.iter().any(|index| {
-        abc.metadata
-            .get(index.0 as usize)
-            .and_then(|md| pool_str(pool, md.name))
-            .is_some_and(|name| name == "Bindable")
-    });
-    info.bindable_events = super::component_info::bindable_events_of(pool, abc, trait_ref);
-    info
-}
-
-/// Merge a same-name trait into the accumulated entry (getter/setter
-/// pairs): the pair is writable, preferring the getter's type.
-fn merge_member(into: &mut MemberInfo, other: &MemberInfo) {
-    if other.writable {
-        into.writable = true;
-    }
-    if into.type_name.is_none() {
-        into.type_name.clone_from(&other.type_name);
-    }
-    if other.percent_proxy {
-        into.percent_proxy = true;
-    }
-    if other.bindable {
-        into.bindable = true;
-    }
-    for event in &other.bindable_events {
-        if !into.bindable_events.contains(event) {
-            into.bindable_events.push(event.clone());
-        }
-    }
-}
-
-/// Declared return type of a method table entry.
-fn method_return(
-    pool: &Pool,
-    abc: &swf::avm2::types::AbcFile,
-    method: swf::avm2::types::Index<swf::avm2::types::Method>,
-) -> Option<String> {
-    let entry = abc.methods.get(method.0 as usize)?;
-    multiname_qname(pool, entry.return_type)
-}
-
-/// Declared type of a method's first parameter (setter value type).
-fn method_param(
-    pool: &Pool,
-    abc: &swf::avm2::types::AbcFile,
-    method: swf::avm2::types::Index<swf::avm2::types::Method>,
-) -> Option<String> {
-    let entry = abc.methods.get(method.0 as usize)?;
-    let first = entry.params.first()?;
-    multiname_qname(pool, first.kind)
-}
-
-/// Harvest class-level MXML metadata (`DefaultProperty`, `Style`,
-/// `Exclude`, `Effect`) from one trait's metadata entries. Property-level
-/// entries (`Inspectable`, `Bindable`, …) are ignored here.
-fn harvest_class_meta(
-    pool: &Pool,
-    abc: &swf::avm2::types::AbcFile,
-    trait_ref: &swf::avm2::types::Trait,
-    meta: &mut ClassMeta,
-    class_level: bool,
-) {
-    for index in &trait_ref.metadata {
-        let Some(entry) = abc.metadata.get(index.0 as usize) else {
-            continue;
-        };
-        let name = pool_str(pool, entry.name).unwrap_or_default();
-        let item = |key: &str| {
-            entry
-                .items
-                .iter()
-                .find(|item| pool_str(pool, item.key).as_deref() == Some(key))
-                .and_then(|item| pool_str(pool, item.value))
-        };
-        // Unnamed (positional) items carry `key` index 0, which the
-        // reader surfaces as an empty name.
-        let positional: Vec<String> = entry
-            .items
-            .iter()
-            .filter(|item| pool_str(pool, item.key).is_none_or(|key| key.is_empty()))
-            .filter_map(|item| pool_str(pool, item.value))
-            .collect();
-        match name.as_str() {
-            "DefaultProperty" => {
-                if meta.default_property.is_none() {
-                    meta.default_property = item("").or_else(|| positional.first().cloned());
-                }
-            }
-            "Style" => {
-                if let Some(style) = item("name")
-                    && !meta.styles.iter().any(|(known, _)| *known == style)
-                {
-                    meta.styles.push((style, item("type")));
-                }
-            }
-            "Exclude" => {
-                if let (Some(excluded), Some(kind)) = (item("name"), item("kind"))
-                    && !meta
-                        .excludes
-                        .iter()
-                        .any(|(n, k)| n == &excluded && k == &kind)
-                {
-                    meta.excludes.push((excluded, kind));
-                }
-            }
-            "Effect" => {
-                if let Some(effect) = item("name")
-                    && !meta.effects.contains(&effect)
-                {
-                    meta.effects.push(effect);
-                }
-            }
-            "Event" => {
-                if let Some(event) = item("name")
-                    && !meta.events.contains(&event)
-                {
-                    meta.events.push(event);
-                }
-            }
-            "Deprecated" if class_level => {
-                if meta.deprecated.is_none() {
-                    meta.deprecated = Some((
-                        item("since"),
-                        item("replacement"),
-                        item("message").or_else(|| positional.first().cloned()),
-                    ));
-                }
-            }
-            "Bindable" if class_level => {
-                meta.bindable = true;
-            }
-            _ => {}
         }
     }
 }

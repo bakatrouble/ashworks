@@ -7,9 +7,8 @@ use super::super::manifest::{is_collection_class, is_object_literal};
 use super::super::names::is_simple_document_source;
 use super::super::values::escape_as3_string;
 use super::super::{Codegen, GenError};
-
 impl Codegen<'_> {
-    /// Default-content children of `target` whose class is `class`.
+    /// Default-content children of `target` with class `class`.
     #[allow(
         clippy::cognitive_complexity,
         reason = "one branch per container shape (service, collection, factory, mxmlContent), mirroring the reference content emitter"
@@ -60,7 +59,10 @@ impl Codegen<'_> {
             } else if !items.is_empty() {
                 lines.push(format!("{target} = [{}];", items.join(", ")));
             }
-        } else if super::super::names::uses_content_factory(class) {
+        } else if super::super::names::uses_content_factory(
+            class,
+            self.component_info_for(class).as_ref(),
+        ) {
             // Pre-order: reserve the number, build items, insert the
             // definition before them.
             let n = self.next_num("Array");
@@ -118,9 +120,8 @@ impl Codegen<'_> {
         }
         Ok(())
     }
-    /// RPC service/operation default content (`operations` object
-    /// on the service classes, `request`/`arguments` on operations).
-    /// Returns whether the class was handled.
+    /// RPC default content (`operations`, `request`/`arguments`);
+    /// returns whether the class was handled.
     fn emit_rpc_content(
         &mut self,
         lines: &mut Vec<String>,
@@ -216,9 +217,8 @@ impl Codegen<'_> {
         }
         Ok(false)
     }
-    /// One inline property value: literals inline, components via
-    /// supporting-function calls, arrays as inline literals (consuming
-    /// an `Array` number like the reference).
+    /// Inline property value: literals, component functions, arrays
+    /// (consuming an `Array` number like the reference).
     pub(crate) fn inline_value(&mut self, node: &Node) -> Result<String, GenError> {
         match node {
             Node::Component {
@@ -308,14 +308,12 @@ impl Codegen<'_> {
             }),
         }
     }
-    /// Whether a binding source takes the 5-argument form (re-exported
-    /// predicate over the source string).
+    /// Whether a binding source takes the 5-argument form.
     pub(crate) fn binding_is_simple(source: &str) -> bool {
         is_simple_document_source(source)
     }
 
-    /// Inline array literal for anonymous `<fx:Array>` values (consumes
-    /// an `Array` number like the reference, without a function).
+    /// Inline array literal for `<fx:Array>` (no function).
     pub(crate) fn array_literal(&mut self, children: &[Node]) -> Result<String, GenError> {
         let mut parts = Vec::new();
         for child in children {
@@ -337,7 +335,9 @@ impl Codegen<'_> {
         lines: &mut Vec<String>,
         target: &str,
         node: &Node,
+        class: &str,
     ) -> Result<(), GenError> {
+        let info = self.component_info_for(class);
         let Node::Component {
             tag,
             attributes,
@@ -375,7 +375,7 @@ impl Codegen<'_> {
             }
             [single] => {
                 let expr = self.inline_value(single)?;
-                if super::super::names::is_array_prop(&tag.local) {
+                if super::super::names::is_array_prop(&tag.local, info.as_ref()) {
                     // Array-typed properties wrap even one child (and the
                     // materialized array consumes a number, like the
                     // reference).
