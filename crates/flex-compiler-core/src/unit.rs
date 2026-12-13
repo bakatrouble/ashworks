@@ -362,6 +362,7 @@ impl SymbolTable {
     /// `SymbolTable.perCompileData.reuse()` — drop per-pass ASC caches.
     pub fn reuse(&mut self) {}
 }
+
 /// Mark `units[idx]` as the compile's first interface dependency:
 /// it defines an interface, and an already-generated unit recorded
 /// an inheritance (`i`) or signature (`s`) edge to one of its

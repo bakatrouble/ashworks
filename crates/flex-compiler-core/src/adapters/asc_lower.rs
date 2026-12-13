@@ -354,12 +354,8 @@ pub(super) fn finish_generate_with(
     for (_, _, ty) in &state.host.injected {
         unit.add_dependency(ty.clone());
     }
-    // Forward-reference census (mirrors the joint-compile name walk): the
-    // driver reads this unit's references to mark other units' classes as
-    // placeholders before their `generate` runs.
-    unit.defined_classes = abc::emitter::refs::defined_classes(program);
-    unit.referenced_names = abc::emitter::refs::referenced_names(program);
-    unit.class_census = abc::emitter::class_census(program);
+    // Forward-reference census (mirrors the joint-compile name walk).
+    crate::placeholders::record_generate_census(unit, program);
     record_bindable_dependency(unit, &state.bindable);
     // Java's ASC graph records an `IEventDispatcher` inheritance edge
     // for bindable classes whose shallow implements check fails, even

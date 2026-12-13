@@ -20,6 +20,7 @@ mod cache;
 mod config;
 mod driver;
 pub mod generated;
+mod placeholders;
 pub mod prelink;
 pub mod resolve;
 mod source;
@@ -37,6 +38,7 @@ pub use cache::{Freshness, IncrementalCache};
 pub use config::{CompileConfig, CompileError};
 pub use driver::{Driver, LinkInput};
 pub use generated::PreLinkConfig;
+pub use placeholders::{placeholder_holders, record_generate_census};
 pub use prelink::DependencyPreLink;
 pub use resolve::{
     AbcCache, AbcMemberTables, NamespaceManifests, SourceHints, SwcLibpath, SymbolCatalog,
