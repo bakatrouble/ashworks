@@ -1,5 +1,6 @@
 //! Static receiver-type resolution for member/call shapes.
 
+use super::super::TRAIT_METHOD;
 use super::super::frame::Frame;
 use asc_frontend::ast as A;
 
@@ -194,8 +195,36 @@ impl super::super::Emitter<'_> {
                         .or_else(|| self.library_method_return(&bty.base, m, span)),
                 }
             }
+            // Bare own/inherited method call (`getSM().init()`): the
+            // declared return types chained receivers. Non-method
+            // members (fields called as functions) stay unknown.
+            A::ExprKind::Ident(name)
+                if !fr.locals.contains_key(name)
+                    && !fr.act_slot_map.contains_key(name)
+                    && !fr.local_types.contains_key(name) =>
+            {
+                self.bare_call_result_type(name, span)
+            }
             _ => None,
         }
+    }
+
+    /// Declared return of a bare own/inherited method call
+    /// (`getSM().init()` chained receivers): same-file methods keep
+    /// their `ret`; non-method members (fields called as functions)
+    /// stay unknown; external members walk the base-chain harvest.
+    fn bare_call_result_type(
+        &self,
+        name: &str,
+        span: asc_frontend::lexer::Span,
+    ) -> Option<A::TypeExpression> {
+        if let Some(m) = self.own_member(name) {
+            return (m.kind == TRAIT_METHOD).then(|| m.ret.clone()).flatten();
+        }
+        if let Some((_, m)) = self.chain_member(name) {
+            return (m.kind == TRAIT_METHOD).then(|| m.ret.clone()).flatten();
+        }
+        self.external_cur_member_type(name, span)
     }
 
     /// Static type of a member-access result by receiver base type.
@@ -210,13 +239,7 @@ impl super::super::Emitter<'_> {
         if matches!(base.kind, A::ExprKind::This)
             && let A::SelectorKind::Name(n) = &selector.kind
         {
-            if let Some(m) = self.own_member(n) {
-                return m.ty;
-            }
-            if let Some((_, m)) = self.chain_member(n) {
-                return m.ty;
-            }
-            return None;
+            return self.member_value_type(n, span);
         }
         let bty = self.expr_static_type(fr, base)?;
         if bty.is_star() {
