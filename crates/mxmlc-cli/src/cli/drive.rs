@@ -125,6 +125,7 @@ pub(crate) fn run_driver(
             ));
         }
     };
+    print_unit_diagnostics(&link_input, stderr);
     check_post_diagnostics(
         pre_probe,
         &link_input,
@@ -149,6 +150,19 @@ pub(crate) fn run_driver(
         projector_exe,
         root_count,
     })
+}
+
+/// Non-fatal unit diagnostics (CSS warnings) in driver order,
+/// printed before post-driver errors (mirroring the reference,
+/// which reports warnings regardless of later errors). Printing
+/// here — not at assemble time — keeps them visible when
+/// `check_post_diagnostics` short-circuits the compile.
+fn print_unit_diagnostics(link_input: &LinkInput, stderr: &mut dyn std::fmt::Write) {
+    for unit in &link_input.units {
+        for diag in &unit.diagnostics {
+            let _ = writeln!(stderr, "{diag}");
+        }
+    }
 }
 
 /// AS/MXML roots among the staged sources (benchmark `Files:` count).
