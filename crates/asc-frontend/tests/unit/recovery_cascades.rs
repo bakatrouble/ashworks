@@ -96,6 +96,34 @@ fn recovery_bare_identifier_before_block_is_silent() {
 }
 
 #[test]
+fn recovery_leading_star_attribute_error_anchors_after_ident() {
+    // Reference-verified (`mu-as-binary`): a leading `*` is the "any type"
+    // attribute. `error(int)` anchors at positionOfMark(), so the
+    // `expected a definition keyword ... not k` message sits at the token
+    // after `k`, not on `k` itself.
+    let cases = [
+        ("*k;", 3),
+        ("* k;", 4),
+        ("*k'x';", 3),
+    ];
+    for (src, column) in cases {
+        let errors = parse_all(src).expect_err("must fail");
+        assert_eq!(
+            errors
+                .iter()
+                .map(|e| (e.line, e.column, e.message.as_str()))
+                .collect::<Vec<_>>(),
+            [(
+                1,
+                column,
+                "Syntax error: expected a definition keyword (such as function) after attribute *, not k."
+            )],
+            "source {src:?}, got {errors:?}"
+        );
+    }
+}
+
+#[test]
 fn recovery_matches_shebang_regex_cascade() {
     // Reference-verified (mxmlc probes): a `#!/usr/bin/env foo` line lexes
     // as `#` error, then `/usr/` hits the invalid-flag path (error at the

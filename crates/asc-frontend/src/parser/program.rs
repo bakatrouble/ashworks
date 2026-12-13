@@ -1,6 +1,6 @@
 //! Parser: program productions.
 
-use super::{PResult, Parser};
+use super::{PResult, ParseError, Parser};
 use crate::ast::{
     Attrs, Import, MetaData, Package, PackageItem, PragmaArg, PragmaItem, Program, Stmt,
 };
@@ -180,6 +180,15 @@ impl Parser {
                     self.check_attr(&text, t.span)?;
                     attrs.push(text);
                 }
+                // Java ASC treats a leading `*` (the "any type" token) at
+                // directive position as an attribute: `* k;` reports
+                // `expected a definition keyword ... after attribute *, not k`
+                // rather than a missing-expression error (probed on the
+                // reference compiler with binary-garbage prefixes).
+                TokenKind::Star => {
+                    self.bump();
+                    attrs.push("*".to_string());
+                }
                 TokenKind::LBracket => {
                     let start = self.span();
                     let expr = self.parse_array(start)?;
@@ -267,10 +276,28 @@ impl Parser {
                     // "expected a definition keyword (such as function) after
                     // attribute %s, not %s".
                     let attr = attrs.last().map_or("?", String::as_str);
-                    return Err(self.err(format!(
+                    let message = format!(
                         "Syntax error: expected a definition keyword (such as function) after attribute {attr}, not {}.",
                         self.peek_kind().reference_found()
-                    )));
+                    );
+                    if attr == "*" && matches!(self.peek_kind(), TokenKind::Ident(_)) {
+                        // Java's `error(int)` anchors at the mutable
+                        // `positionOfMark()` — the token after the identifier
+                        // it just consumed as a candidate attribute, not the
+                        // identifier itself (probed: `*…k'x';` reports the
+                        // `not k` message at the quote's column).
+                        let span = self
+                            .toks
+                            .get(self.pos + 1)
+                            .map_or_else(|| self.span(), |t| t.span);
+                        return Err(ParseError {
+                            offset: span.offset,
+                            line: span.line,
+                            column: span.column,
+                            message,
+                        });
+                    }
+                    return Err(self.err(message));
                 }
                 self.parse_stmt()
             }
