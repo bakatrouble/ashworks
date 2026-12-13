@@ -89,10 +89,14 @@ fn parse_ui_child(cursor: &mut Cursor, open: Open, parent: &str) -> Result<Node,
                 line,
             })
         }
-        Some(Lang::Style) => parse_leaf_text(cursor, open).map(|(attrs, text)| Node::Style {
-            attributes: attrs,
-            text,
-        }),
+        Some(Lang::Style) => {
+            let line = open.tag.line;
+            parse_leaf_text(cursor, open).map(|(attrs, text)| Node::Style {
+                attributes: attrs,
+                text,
+                line,
+            })
+        }
         Some(Lang::Metadata) => parse_leaf_text(cursor, open).map(|(attrs, text)| Node::Metadata {
             attributes: attrs,
             text,

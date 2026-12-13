@@ -120,7 +120,9 @@ pub(crate) fn dump_node(node: &Node, indent: usize, out: &mut String) {
         Node::Script {
             attributes, text, ..
         } => dump_leaf(out, "Script", attributes, text),
-        Node::Style { attributes, text } => dump_leaf(out, "Style", attributes, text),
+        Node::Style {
+            attributes, text, ..
+        } => dump_leaf(out, "Style", attributes, text),
         Node::Metadata { attributes, text } => dump_leaf(out, "Metadata", attributes, text),
         Node::Declarations { children } => {
             out.push_str("Declarations\n");

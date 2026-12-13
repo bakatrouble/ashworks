@@ -1,5 +1,6 @@
 //! Unit tests for the DOM → AS3 emitters (public API only).
 
+pub mod font_embed;
 pub mod header;
 pub mod initialized;
 pub mod package_form;

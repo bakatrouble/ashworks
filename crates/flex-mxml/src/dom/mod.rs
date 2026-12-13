@@ -98,6 +98,9 @@ pub enum Node {
     Style {
         attributes: Vec<Attribute>,
         text: String,
+        /// 1-based source line of the element's `<` (the `@font-face`
+        /// embed `_line` param counts lines forward from here).
+        line: u32,
     },
     Metadata {
         attributes: Vec<Attribute>,
