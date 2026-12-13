@@ -169,6 +169,51 @@ public function Main() {}\n}\n}\n",
     );
 }
 
+/// File-private ticket: an Object-only class materializes the
+/// namespace before any superclass-chain loads (`$1`); deeper chains
+/// keep the `$30` size class.
+#[test]
+fn file_private_ticket_by_chain() {
+    use abc::Emitter;
+    let emit = |src: &str| -> Vec<String> {
+        let prog = asc_frontend::parser::parse(src).expect("fixture must parse");
+        let mut em = Emitter::new();
+        em.set_debug(true);
+        em.set_source_name(Some("Main.as".to_string()));
+        em.emit_program(&prog).expect("fixture must emit");
+        let file = ruffle_abc(&em.finish());
+        let pool = &file.constant_pool;
+        pool.namespaces
+            .iter()
+            .filter_map(|ns| match ns {
+                swf::avm2::types::Namespace::Private(i) => Some(
+                    String::from_utf8_lossy(&pool.strings[(i.0 as usize).saturating_sub(1)])
+                        .into_owned(),
+                ),
+                _ => None,
+            })
+            .collect()
+    };
+    let plain = emit(
+        "package {\npublic class Main {\n\
+public function f(o:Object):Object { return o.x; }\n\
+public function Main() {}\n}\n}\n",
+    );
+    assert!(
+        plain.iter().any(|u| u == "Main.as$1"),
+        "Object-only ticket $1: {plain:?}"
+    );
+    let deep = emit(
+        "package {\nimport flash.display.Sprite;\npublic class Main extends Sprite {\n\
+public function f(o:Object):Object { return o.x; }\n\
+public function Main() {}\n}\n}\n",
+    );
+    assert!(
+        deep.iter().any(|u| u == "Main.as$30"),
+        "Sprite-chain ticket $30: {deep:?}"
+    );
+}
+
 #[test]
 fn super_call_on_object_uses_protected_object_set() {
     let bytes = emit_debug(
