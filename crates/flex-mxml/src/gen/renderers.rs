@@ -57,6 +57,9 @@ pub(crate) fn render(
     child_opts.renderer = true;
     let generated = super::generate(doc, &child_opts)?;
     let watcher = generated.code.contains("WatcherSetupUtil");
+    let watcher_chains = generated
+        .watcher_chains
+        .or_else(|| watcher.then(|| vec![(0, vec!["data".to_string()])]));
     // Renderer MXML bodies bind to `data`, which the reference resolves
     // through UIComponent inheritance; the frontend's resolver only sees
     // the generated class, so declare the inherited slot locally.
@@ -70,7 +73,7 @@ pub(crate) fn render(
         name: name.to_string(),
         code,
         watcher,
-        watcher_chains: generated.watcher_chains,
+        watcher_chains,
     })
 }
 
@@ -123,15 +126,32 @@ pub(crate) fn inline_factory(
     let k = codegen.next_num("InnerClass") - 1;
     let unit_name = format!("{}InnerClass{k}", opts.class_name);
     let mut unit = render(&doc, &opts, &unit_name)?;
-    let marker = format!("public function {unit_name}()");
     unit.code = unit.code.replacen(
-        &marker,
-        &format!(
-            "public var outerDocument : {};\n\n    {marker}",
-            opts.class_name
-        ),
+        "package \n{\n\n",
+        &format!("package \n{{\n\nimport {};\n", opts.class_name),
         1,
     );
+    unit.code = unit.code.replacen(
+        &format!("public class {unit_name}"),
+        &format!("[ExcludeClass]\n\npublic class {unit_name}"),
+        1,
+    );
+    let ctor = format!("    public function {unit_name}()\n    {{\n        super();\n");
+    unit.code = unit.code.replacen(
+        &ctor,
+        &format!("{ctor}\n        mx_internal::_document = this;\n\n"),
+        1,
+    );
+    let marker = format!("public function {unit_name}()");
+    if let Some(at) = unit.code.find(&marker) {
+        let jsdoc = "    /**\n     * @private\n     **/\n";
+        let insert_at = unit.code[..at].rfind(jsdoc).unwrap_or(at);
+        let declaration = format!(
+            "    [Bindable]\n\t/**\n * @private\n **/\n    public var outerDocument : {};\n\n\n",
+            opts.class_name
+        );
+        unit.code.insert_str(insert_at, &declaration);
+    }
     codegen.renderer_units.push(unit);
     codegen.imports.insert(opts.class_name.clone());
     codegen.imports.insert(unit_name.clone());
