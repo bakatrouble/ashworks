@@ -298,6 +298,9 @@ impl Extension for EmbedExtension {
                         base,
                         &ordered,
                     ));
+                    // PBJ additionalAssets sibling dep (ByteArray).
+                    self.type_deps
+                        .push(emit::to_colon(&format!("{qualified}ByteArray")));
                 } else {
                     let code = emit::emit_embed_class(&pkg, &asset_short, base, &ordered, &[]);
                     self.generated.push((qualified.clone(), code));

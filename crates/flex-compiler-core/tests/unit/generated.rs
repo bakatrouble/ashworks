@@ -189,6 +189,62 @@ fn loader_emitter_parses() {
 }
 
 #[test]
+fn styles_body_legacy_gate_selects_template() {
+    // Compatibility < 4.0 (unqualified selectors) selects the Flex 3
+    // legacy Styles body; Flex 4+ emits the advanced template.
+    use std::collections::{HashMap, HashSet};
+    let sheet_text = "@namespace s \"library://ns.adobe.com/flex/spark\";\n\
+                      s|Button { skinClass: ClassReference(\"spark.skins.spark.ButtonSkin\"); }";
+    let sheets = vec![(
+        "/x/spark.swc".to_string(),
+        sheet_text.to_string(),
+        Vec::new(),
+    )];
+    let mut manifest: HashMap<(String, String), String> = HashMap::new();
+    manifest.insert(
+        (
+            "library://ns.adobe.com/flex/spark".to_string(),
+            "Button".to_string(),
+        ),
+        "spark.components.Button".to_string(),
+    );
+    let reachable: HashSet<String> = ["spark.components.Button".to_string()]
+        .into_iter()
+        .collect();
+    let make = |advanced: bool| {
+        flex_compiler_core::generated::styles_body(&flex_compiler_core::generated::StyleBodyInput {
+            class_name: "_App_Styles",
+            sheets: &sheets,
+            manifest: &manifest,
+            reachable: &reachable,
+            advanced,
+        })
+        .code
+    };
+    let legacy = make(false);
+    assert!(
+        legacy.contains("getStyleDeclaration(\"Button\")"),
+        "{legacy}"
+    );
+    assert!(!legacy.contains("spark_components_Button"), "{legacy}");
+    assert!(
+        legacy.contains("import spark.skins.spark.ButtonSkin;"),
+        "{legacy}"
+    );
+    assert!(
+        legacy.contains("new CSSStyleDeclaration(null, styleManager)"),
+        "{legacy}"
+    );
+    assert!(!legacy.contains("CSSSelector"), "{legacy}");
+    let advanced = make(true);
+    assert!(advanced.contains("CSSSelector"), "{advanced}");
+    assert!(
+        advanced.contains("import spark.skins.spark.ButtonSkin;"),
+        "{advanced}"
+    );
+}
+
+#[test]
 fn styles_emitter_parses() {
     let styles = emit_styles(&StylesData {
         class_name: "_BasicTests_Styles".into(),

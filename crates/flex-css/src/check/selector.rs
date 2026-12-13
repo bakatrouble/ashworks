@@ -103,7 +103,12 @@ pub(crate) fn has_pseudo_element(part: &str) -> bool {
 /// Validate one style-rule selector list, pushing reference diagnostics.
 /// `rule_line` is the 1-based line of the `{` (condition warnings always
 /// report line 0: the Batik fork never numbers conditional selectors).
-pub(crate) fn check_selector(out: &mut CssCheck, selector: &str, rule_line: i32) {
+pub(crate) fn check_selector(
+    out: &mut CssCheck,
+    selector: &str,
+    rule_line: i32,
+    warn_bare_pseudo: bool,
+) {
     // Double colon: Batik expects an identifier after the first `:`.
     if has_double_colon(selector) {
         out.diags.push(CssDiag {
@@ -137,7 +142,7 @@ pub(crate) fn check_selector(out: &mut CssCheck, selector: &str, rule_line: i32)
         // Attribute conditions and pseudo-class functions are unsupported
         // conditions (reported at line 0: the fork never numbers
         // conditional selectors).
-        for condition in find_conditions(part) {
+        for condition in find_conditions(part, warn_bare_pseudo) {
             out.diags.push(CssDiag {
                 line: 0,
                 level: CheckLevel::Warning,

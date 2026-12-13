@@ -190,13 +190,15 @@ impl<'a> super::Emitter<'a> {
         // Generated-unit kinds seed structurally (per-unit constants in
         // the reference, verified independent of program shape): the
         // FlexInit and Styles generated sources take `$0`, the
-        // SystemManager loader wrapper `$1`. User files keep the chain
-        // rule below.
+        // SystemManager loader wrapper `$1`, the FlexModuleFactory
+        // generated subclass `$2`. User files keep the chain rule below.
         let kind_ticket = |base: &str| -> Option<u32> {
             if base.ends_with("_FlexInit-generated.as") || base.ends_with("_Styles.as") {
                 Some(0)
             } else if base.contains("_mx_managers_SystemManager") {
                 Some(1)
+            } else if base.contains("_mx_core_FlexModuleFactory") {
+                Some(2)
             } else {
                 None
             }

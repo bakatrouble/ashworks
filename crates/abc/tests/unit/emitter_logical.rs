@@ -3,6 +3,58 @@
 
 use super::emitter_helpers::ruffle_abc;
 
+/// Raw code bytes of method `f` in `src`.
+fn f_body_code(src: &str) -> Vec<u8> {
+    use abc::Emitter;
+    let prog = asc_frontend::parser::parse(src).expect("fixture must parse");
+    let mut em = Emitter::new();
+    em.set_debug(true);
+    em.emit_program(&prog).expect("fixture must emit");
+    let file = ruffle_abc(&em.finish());
+    let pool = &file.constant_pool;
+    let body = file
+        .method_bodies
+        .iter()
+        .find(|body| {
+            let idx = file.methods[body.method.0 as usize].name.0;
+            idx != 0 && String::from_utf8_lossy(&pool.strings[idx as usize - 1]).ends_with("/f")
+        })
+        .expect("method f present");
+    body.code.clone()
+}
+
+/// Fall-off-end epilogue: `returnvoid` for void, `*`, and untyped
+/// returns (reference shape — no `pushundefined`/`returnvalue`).
+#[test]
+fn implicit_return_epilogue_shapes() {
+    let wrap = |sig: &str| {
+        format!(
+            "package {{\npublic class Main {{\npublic function g():Object {{ return null; }}\npublic function f(){sig} {{ g(); }}\npublic function Main() {{}}\n}}\n}}\n"
+        )
+    };
+    for sig in [":*", "", ":void"] {
+        let code = f_body_code(&wrap(sig));
+        assert!(
+            code.ends_with(&[0x29, 0x47]),
+            "{sig:?} falls off with pop+returnvoid: {code:02x?}"
+        );
+        assert!(
+            !code.windows(2).any(|w| w == [0x21, 0x48]),
+            "{sig:?} has no pushundefined+returnvalue epilogue: {code:02x?}"
+        );
+    }
+    // Conditional value return, then fall-off: still returnvoid.
+    let code = f_body_code(
+        "package {\npublic class Main {\npublic function g():Object { return null; }\n\
+         public function f(c:Boolean):* { if (c) return g(); g(); }\n\
+         public function Main() {}\n}\n}\n",
+    );
+    assert!(
+        code.ends_with(&[0x29, 0x47]),
+        "cond-return fall-off returnvoid: {code:02x?}"
+    );
+}
+
 /// Op names of method `f` in `src` (relevant ops named, the rest
 /// collapsed to `other` so subsequence windows stay meaningful).
 fn f_op_names(src: &str) -> Vec<String> {
