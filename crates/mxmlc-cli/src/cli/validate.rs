@@ -72,7 +72,7 @@ pub(crate) fn validate_cli(
 /// `-rsl-domain=swc,domain,…` (Java alias of
 /// `runtime-shared-library-settings.application-domain`): each entry must
 /// name a library and one of the four domain keywords. A lone token is
-/// treated as a library path and fails to open (reference `r06`).
+/// treated as a library path and fails to open.
 fn check_rsl_domain(args: &Args) -> Option<CliError> {
     const DOMAINS: [&str; 4] = ["current", "default", "parent", "top-level"];
     for value in &args.swc.dotted.rsl_domain {

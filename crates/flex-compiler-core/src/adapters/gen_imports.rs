@@ -9,7 +9,7 @@ use crate::Source;
 /// before emission, so its bare calls resolve to the public namespace
 /// (`Package("")`), matching the reference.
 ///
-/// Evidence (v08, frame-1 ABC): the generated subclass `create` callsite
+/// In the frame-1 ABC, the generated subclass `create` callsite
 /// is `QName{public, getDefinitionByName}` in the reference but
 /// `QName{flash.utils, getDefinitionByName}` in ours, because the
 /// emitter resolves explicitly-imported names to their declaring

@@ -11,12 +11,12 @@ use super::ir::{AdvancedDeclIr, EmbedIr, StyleDefIr};
 /// Reorder collected embeds into Java `HashMap` bucket iteration order
 /// over embed CLASS names (`_class{prop}`, the `class2params` keys;
 /// insertion = first-seen order), mirroring `collect_imports`; the
-/// reference `_Styles` trait order is exactly this order (v16/v21
-/// slot-order probes, incl. the resize case). The simulation is
+/// reference `_Styles` trait order is exactly this order, including
+/// the resize case. The simulation is
 /// sized by the source sheet's total embed count
 /// (`opts.embed_total`): the reference map holds every sheet embed,
 /// so large sheets resize past cap16 and subset buckets separate
-/// (v05) where a subset-only simulation collides. Font-face embeds
+/// where a subset-only simulation collides. Font-face embeds
 /// are appended afterwards in first-seen order (their collection
 /// order is not yet probed).
 fn bucket_order_embeds(embeds: &mut Vec<EmbedIr>, embed_total: usize) {

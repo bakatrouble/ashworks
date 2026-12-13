@@ -1,7 +1,7 @@
 //! Generated: reference `-dump-config` output for the SDK default
 //! `flex-config.xml` with `-output=output.swf` (Apache Flex 4.16.1,
 //! captured from the reference compiler; sha256 of the source bytes is
-//! the `h16-dump` fingerprint `dump_sha256`). The dump renderer starts
+//! the `dump_sha256` fingerprint). The dump renderer starts
 //! from this full-variable template (Java `FileConfigurator`
 //! `formatBuffer` shape: every registered variable in sorted order)
 //! and substitutes the tracked values this port models.

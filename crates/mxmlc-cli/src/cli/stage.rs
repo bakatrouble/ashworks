@@ -292,7 +292,7 @@ pub(crate) fn stage_inputs(
             }
         }
     }
-    // Static linkage suppresses RSL progress/warnings (t08); bare URLs always runtime-load.
+    // Static linkage suppresses RSL progress/warnings; bare URLs always runtime-load.
     let rsl_configured = dynamic_rsl || !runtime_urls.is_empty();
 
     let (compat_version, swc_version_offenders) =
@@ -321,7 +321,7 @@ pub(crate) fn stage_inputs(
         runtime_urls,
         projector_exe: args.swc.dotted.projector.as_ref().is_some_and(|p| {
             // `getProjector()` resolves through the path resolver: a
-            // missing projector file is null (plain `.swf` output, z02).
+            // missing projector file is null (plain `.swf` output).
             std::path::Path::new(p).exists()
                 || std::path::Path::new(&tokens.flexlib)
                     .join("..")

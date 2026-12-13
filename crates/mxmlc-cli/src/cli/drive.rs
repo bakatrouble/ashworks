@@ -278,7 +278,7 @@ fn map_driver_error(
 }
 
 /// Pre-driver rejections: root-level character data in MXML documents
-/// and `[Managed]` classes missing their injected definitions (p47).
+/// and `[Managed]` classes missing their injected definitions.
 fn pre_driver_checks(
     target: &str,
     text: &str,

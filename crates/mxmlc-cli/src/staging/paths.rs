@@ -292,8 +292,8 @@ pub fn stage_mxml_components(
         let Some(qname) = flex_compiler_core::component_qname(&uri, &local, manifests) else {
             continue;
         };
-        // Package-form `foo.bar.*` URIs with a lowercase local (`bg01`)
-        // name file implementations (`.fxg`, transcoders) — `find_file`
+        // Package-form `foo.bar.*` URIs with a lowercase local name
+        // file implementations (`.fxg`, transcoders) — `find_file`
         // only matches compilable extensions, so those stay missing exactly
         // like the reference's `Could not resolve` path.
         if let Some(source) = source_path.resolve_source(&qname)

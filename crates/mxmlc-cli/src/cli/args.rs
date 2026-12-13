@@ -207,7 +207,7 @@ pub(crate) struct Args {
 
     /// Whether any `-load-config+=` append was used (set post-parse from raw
     /// argv; `normalize_java_flags` strips the `+`). When true, the default
-    /// config loads first (like `c04`), mirroring Java append semantics.
+    /// config loads first, mirroring Java append semantics.
     #[arg(skip)]
     pub(crate) load_config_append: bool,
 

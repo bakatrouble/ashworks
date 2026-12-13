@@ -102,7 +102,7 @@ pub(crate) fn resolve_config(
             return Err(ExitCode::from(1));
         }
         // A directory as `-load-config` is `Error: <path> (Is a directory)`
-        // with no `StartMessage` and no help suffix (reference `e08`);
+        // with no `StartMessage` and no help suffix;
         // sentinel exit 3 tells `run()` to skip both.
         if *explicit && Path::new(path).is_dir() {
             let _ = writeln!(stderr, "Error: {} (Is a directory)", absolutize(path));
@@ -131,7 +131,7 @@ pub(crate) fn resolve_config(
             Ok(None) => {}
             Err(e) => {
                 // Explicit missing files are `command line: Error: unable to
-                // open '...'` (reference `e01`); the `run()` wrapper adds
+                // open '...'`; the `run()` wrapper adds
                 // `StartMessage` + the help suffix.
                 let msg = e.to_string();
                 if msg.contains("cannot read") {

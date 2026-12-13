@@ -35,8 +35,8 @@ pub struct LinkConfig {
 impl Default for LinkConfig {
     fn default() -> Self {
         Self {
-            // Corpus mode is v14, but the spike fixture targets v10 (widely
-            // loadable, matches the old `fixture_swf_bytes` default).
+            // The spike fixture targets the widely loadable older SWF
+            // version, matching the old `fixture_swf_bytes` default.
             swf_version: 10,
             width: 550,
             height: 400,

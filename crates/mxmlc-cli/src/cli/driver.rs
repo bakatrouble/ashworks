@@ -65,7 +65,7 @@ fn parse_cli_args(
         }
         Err(e) => {
             let msg = e.render().to_string();
-            // Duplicate single-set variables (`x23`): clap reports
+            // Duplicate single-set variables: clap reports
             // `cannot be used multiple times`; reference reports
             // `must only be set once` with `StartMessage`, exit 1.
             if msg.contains("cannot be used multiple times")
@@ -147,8 +147,8 @@ fn load_driver_config(
     stderr: &mut dyn std::fmt::Write,
 ) -> Result<(FlexConfig, Vec<String>, String), ExitCode> {
     // File-spec check needs the target; but the reference loads the default
-    // config first (Loading line) even when the spec is missing (h19).
-    // Interspersed defaults (`u12`) fail during command-line parse, before
+    // config first (Loading line) even when the spec is missing.
+    // Interspersed defaults fail during command-line parse, before
     // any config file loads: no `Loading` line, `StartMessage` only.
     if parsed.file_specs.len() > 1 && is_interspersed(raw, &parsed.file_specs) {
         let _ = write!(stdout, "{}", super::help::start_message());
@@ -205,8 +205,8 @@ fn load_driver_config(
     ) {
         return result.map(|generated| (config, config_texts, generated));
     }
-    // `{locale}` library-path entries must open at config commit
-    // (reference `x13`), before the missing-target check below.
+    // `{locale}` library-path entries must open at config commit,
+    // before the missing-target check below.
     if super::locale_paths::report_locale_error(
         &config,
         &config_texts,
@@ -230,7 +230,7 @@ fn load_driver_config(
             return Err(ExitCode::from(1));
         }
         _ => {
-            // Interspersed defaults (`u12`): a flag between two file specs
+            // Interspersed defaults: a flag between two file specs
             // is `default arguments may not be interspersed`, not
             // `OnlyOneSource` (reference `CommandLineConfiguration`).
             if is_interspersed(raw, &parsed.file_specs) {
@@ -254,7 +254,7 @@ fn load_driver_config(
     Ok((config, config_texts, target))
 }
 
-/// `-dump-config` side effect (reference `h16` dumps then links).
+/// `-dump-config` side effect (dumps the config, then links).
 /// Returns `Some(code)` when the driver should stop.
 fn maybe_dump_config(
     parsed: &Args,
@@ -292,8 +292,8 @@ fn maybe_dump_config(
     let shown = shown.as_deref().unwrap_or(dump_path);
     let _ = writeln!(stdout, "Writing configuration dump to {}", shown.display());
     if std::fs::write(dump_path, &dumped).is_err() {
-        // Reference `r22`: `Error: unable to open 'sub/dump.xml'`
-        // with `StartMessage` already on stdout.
+        // `Error: unable to open 'sub/dump.xml'` with `StartMessage`
+        // already on stdout.
         let _ = write!(stdout, "{}", super::help::start_message());
         let shown_str = shown.display().to_string();
         let _ = write!(
@@ -303,7 +303,7 @@ fn maybe_dump_config(
         );
         return Some(ExitCode::from(1));
     }
-    // Fall through to compile (reference `h16` dumps then links).
+    // Fall through to compile after dumping.
     None
 }
 
@@ -347,7 +347,7 @@ pub(crate) fn run_inner(
     }
     // `ToolsConfiguration.validate` -es/-strict warning: logged before the
     // `-warnings` logger re-setup, so it prints even with
-    // `-warnings=false` (h21). The both/neither-model error lives in
+    // `-warnings=false`. The both/neither-model error lives in
     // `validate_cli` (`check_as3_es`).
     let cc = &config.compiler;
     if cc.strict.value && cc.es.value {

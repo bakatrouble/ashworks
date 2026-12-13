@@ -74,7 +74,7 @@ pub fn run(
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
 ) -> ExitCode {
-    // `+token [value]` pre-scan (`t30`/`t30b`): a bare `+name` consumes the
+    // `+token [value]` pre-scan: a bare `+name` consumes the
     // next arg as its value (leaving no file spec → MustSpecifyTarget);
     // with no next arg it is `no value provided for token` (no Loading
     // line, `StartMessage` only, exit 1).
@@ -182,7 +182,7 @@ pub(crate) fn extract_dup_var(msg: &str) -> Option<String> {
 }
 
 /// `true` when a flag appears between two file specs in `raw`
-/// (reference `InterspersedDefaults`; `u12`). `file_specs` are the parsed
+/// (`InterspersedDefaults`). `file_specs` are the parsed
 /// positionals in order; options after `--` do not count.
 pub(crate) fn is_interspersed(raw: &[String], file_specs: &[String]) -> bool {
     if file_specs.len() < 2 {

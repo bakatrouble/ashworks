@@ -10,8 +10,6 @@
 //! not available at root-naming time in the current build shape
 //! (the root source feeds the same Driver compile that produces
 //! them), and the Sprite-base factory emitter is payload-owned.
-//! Activation conditions are pinned in
-//! `/tmp/opencode/lr76/factory-digest-search2.md`.
 
 use std::collections::{HashMap, HashSet};
 use std::path::Path;

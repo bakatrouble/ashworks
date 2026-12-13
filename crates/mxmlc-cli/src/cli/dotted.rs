@@ -11,8 +11,8 @@
 //!
 //! Every boolean flag uses `require_equals`: a bare `-compiler.debug`
 //! means `true` without consuming the following file-spec as its value
-//! (reference `u12`: `mxmlc Hello.as -compiler.debug Hello.as` reports
-//! interspersed defaults, so both `Hello.as` stay positionals).
+//! (a file spec, bare `-compiler.debug`, then another file spec reports
+//! interspersed defaults, so both file specs stay positionals).
 
 use clap::Parser;
 

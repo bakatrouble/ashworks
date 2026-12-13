@@ -44,7 +44,7 @@ pub(crate) enum TwoWayDest {
     /// One-way binding (no destination watcher).
     None,
     /// `fx:Binding twoWay`: a root-only watcher on the destination
-    /// member (reference `PW("lab2")`-only shape in v28).
+    /// member (the `PW("lab2")`-only shape).
     FxRootOnly,
     /// Attribute `@{…}` two-way: a full destination-path watcher
     /// (kept ineligible in the watcher slice for now).

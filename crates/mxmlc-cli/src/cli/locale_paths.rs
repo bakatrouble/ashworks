@@ -5,7 +5,7 @@
 //! directory fails with
 //! `{config}({line}): Error: unable to open 'locale/<loc>'` anchored at
 //! the config file's `</library-path>` line (with the line as excerpt),
-//! before any missing-target check (`x13-locale-bare` shape).
+//! before any missing-target check.
 
 use std::path::Path;
 

@@ -44,9 +44,8 @@ pub fn symbol_class_emit_order(class_names: &[String]) -> Vec<usize> {
 /// The reference `StyleModule`/`StyleDefList.getAtEmbeds()` propName
 /// `HashSet` walk (level 0) is already reflected in the payload's
 /// generated-var order, so it must not be applied again here (doing so
-/// double-applies the walk and reorders framework `_Styles` assets:
-/// verified against the reference probes and the `v05` case). The
-/// remaining reference levels are:
+/// double-applies the walk and reorders framework `_Styles` assets.
+/// The remaining reference levels are:
 ///
 /// 1. `EmbedData.class2params` — a default-capacity `HashMap` keyed by
 ///    class name, whose walk order is the `EmbedUtil.transcode` call
