@@ -15,6 +15,7 @@ mod emitter_debug;
 mod emitter_dxns;
 mod emitter_features;
 mod emitter_helpers;
+mod emitter_logical;
 mod emitter_metadata;
 mod emitter_scope_order;
 mod emitter_scope_set;
