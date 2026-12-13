@@ -25,6 +25,11 @@ impl super::Emitter<'_> {
                 self.gen_member_call(fr, base, selector, args)?;
             }
             _ => {
+                if let A::ExprKind::Qualified(q) = &callee.kind
+                    && self.try_gen_class_def_bare_call(fr, q, args)?
+                {
+                    return Ok(());
+                }
                 // Bare `ns::name(…)`: holder search with a spilled
                 // receiver, `RTQName` load, then `call`.
                 if let A::ExprKind::Qualified(q) = &callee.kind
@@ -168,11 +173,12 @@ impl super::Emitter<'_> {
             }
             fr.op2(OP_CALLPROPERTY, mn, n, -(n as i32));
         } else {
-            // Uppercase callees are type conversions (`IFlexModule(x)`),
-            // which resolve to the imported/same-file QName; lowercase
-            // names are bare functions and keep the public shape
-            // (`getDefinitionByName(x)` stays `Package("")`).
-            let mn = if name.chars().next().is_some_and(|c| c.is_ascii_uppercase()) {
+            // Uppercase callees (type conversions) and explicitly
+            // imported names (`getTimer`) resolve to the declaring
+            // package QName; other bare functions keep the public shape.
+            let mn = if self.imports.explicit.contains_key(name)
+                || name.chars().next().is_some_and(|c| c.is_ascii_uppercase())
+            {
                 self.bare_global_mn(name)
             } else {
                 self.qname_public(name)
@@ -200,7 +206,7 @@ impl super::Emitter<'_> {
             for a in args {
                 self.gen_value(fr, a)?;
             }
-            let mn = self.selector_mn(selector)?;
+            let mn = self.selector_mn(fr, selector)?;
             fr.op2(OP_CALLSUPER, mn, n, -(n as i32));
             return Ok(());
         }
@@ -292,7 +298,7 @@ impl super::Emitter<'_> {
                         .flatten()
                 })
                 .unwrap_or_else(|| self.prop_mn(fname, false)),
-            _ => self.selector_mn(selector)?,
+            _ => self.selector_mn(fr, selector)?,
         };
         fr.op2(OP_CALLPROPERTY, mn, n, -(n as i32) - late);
         Ok(())
@@ -377,7 +383,7 @@ impl super::Emitter<'_> {
                     for a in args {
                         self.gen_value(fr, a)?;
                     }
-                    let mn = self.selector_mn(selector)?;
+                    let mn = self.selector_mn(fr, selector)?;
                     fr.op2(OP_CONSTRUCTPROP, mn, n, -(n as i32));
                 }
             }

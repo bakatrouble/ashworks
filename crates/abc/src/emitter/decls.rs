@@ -1,5 +1,6 @@
 //! Member-declaration tables, trait encoding and numeric-constant interning.
 
+use super::frame::Frame;
 use super::{
     Emitter, MemberDecl, TRAIT_CLASS, TRAIT_CONST, TRAIT_FUNCTION, TRAIT_GETTER, TRAIT_METHOD,
     TRAIT_SETTER, TRAIT_SLOT, TraitRec,
@@ -241,5 +242,50 @@ impl Emitter<'_> {
             vkind: C_NAMESPACE,
             metadata: None,
         })
+    }
+
+    /// `(kind, URI)` of the enclosing class's namespace definition
+    /// `short`, when `short` is a bare qualifier not shadowed by a
+    /// local/captured binding (the reference resolves `NS::name`
+    /// against the definition's namespace value statically).
+    pub(super) fn class_ns_def_for(&self, fr: &Frame, short: &str) -> Option<(u8, String)> {
+        if fr.locals.contains_key(short)
+            || fr.act_slot_map.contains_key(short)
+            || self.captured_var(short).is_some()
+        {
+            return None;
+        }
+        let cur = self.cur_class.as_ref()?;
+        self.class_ns_def_value(&cur.pkg_uri, &cur.short, short)
+    }
+
+    /// Whether `q` is a bare `NS::name` access whose qualifier is a
+    /// class-body namespace definition of the enclosing class.
+    pub(super) fn is_class_def_qualifier(&self, fr: &Frame, q: &A::Qualified) -> bool {
+        if q.computed.is_some() {
+            return false;
+        }
+        let Some(x) = &q.qualifier else {
+            return false;
+        };
+        let A::ExprKind::Ident(n) = &x.kind else {
+            return false;
+        };
+        self.class_ns_def_for(fr, n).is_some()
+    }
+
+    /// Pool namespace index for a class-def qualifier in `q`, when it
+    /// resolves to one.
+    pub(super) fn class_def_ns_idx(&mut self, fr: &Frame, q: &A::Qualified) -> Option<u32> {
+        if !self.is_class_def_qualifier(fr, q) {
+            return None;
+        }
+        let x = q.qualifier.as_ref()?;
+        let A::ExprKind::Ident(n) = &x.kind else {
+            return None;
+        };
+        let (kind, uri) = self.class_ns_def_for(fr, n)?;
+        let s = self.pool.string(&uri);
+        Some(self.pool.namespace(kind, s))
     }
 }

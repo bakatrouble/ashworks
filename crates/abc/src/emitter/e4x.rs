@@ -31,7 +31,7 @@ impl super::Emitter<'_> {
         if matches!(base.kind, A::ExprKind::Super) {
             // `super.foo`: receiver is `this`, lookup goes to the base class.
             fr.getlocal(0);
-            let mn = self.selector_mn(sel)?;
+            let mn = self.selector_mn(fr, sel)?;
             fr.op1(OP_GETSUPER, mn, 0);
             return Ok(());
         }
@@ -78,7 +78,7 @@ impl super::Emitter<'_> {
                     A::SelectorKind::Name(n) => self
                         .dynamic_prop_mn(fr, base, n)
                         .unwrap_or_else(|| self.prop_mn(n, false)),
-                    _ => self.descendant_mn(inner)?,
+                    _ => self.descendant_mn(fr, inner)?,
                 };
                 fr.op1(OP_GETDESCENDANTS, mn, 0);
             }
@@ -106,7 +106,7 @@ impl super::Emitter<'_> {
         Ok(())
     }
 
-    pub(super) fn selector_mn(&mut self, sel: &A::Selector) -> Result<u32> {
+    pub(super) fn selector_mn(&mut self, fr: &Frame, sel: &A::Selector) -> Result<u32> {
         match &sel.kind {
             A::SelectorKind::Name(n) => Ok(self.prop_mn(n, false)),
             A::SelectorKind::Computed(_) => {
@@ -114,19 +114,23 @@ impl super::Emitter<'_> {
                 let set = self.pool.ns_set(&[pns]);
                 Ok(self.pool.multiname(Multiname::MultinameL { ns_set: set }))
             }
-            A::SelectorKind::Qualified(q) => Ok(self.qualified_mn(q)),
-            A::SelectorKind::Descendants(inner) => self.descendant_mn(inner),
+            A::SelectorKind::Qualified(q) => Ok(self.qualified_mn(fr, q)),
+            A::SelectorKind::Descendants(inner) => self.descendant_mn(fr, inner),
             A::SelectorKind::Filter(_) => Ok(self.prop_mn("*", false)),
             A::SelectorKind::ApplyType(_) => Err(err("applytype is not a property")),
         }
     }
 
-    pub(super) fn qualified_mn(&mut self, q: &A::Qualified) -> u32 {
+    pub(super) fn qualified_mn(&mut self, fr: &Frame, q: &A::Qualified) -> u32 {
         let name_idx = match &q.name {
             Some(n) => self.pool.string(n),
             None => self.pool.string("*"),
         };
-        let ns = self.pool.public_ns();
+        // `NS::name` with a class-body namespace definition: QName in
+        // the definition's namespace (any receiver; no RTQName).
+        let ns = self
+            .class_def_ns_idx(fr, q)
+            .unwrap_or_else(|| self.pool.public_ns());
         self.pool.multiname(if q.computed.is_some() {
             if q.is_attr {
                 Multiname::RTQNameLA
@@ -140,17 +144,17 @@ impl super::Emitter<'_> {
         })
     }
 
-    pub(super) fn descendant_mn(&mut self, inner: &A::SelectorKind) -> Result<u32> {
+    pub(super) fn descendant_mn(&mut self, fr: &Frame, inner: &A::SelectorKind) -> Result<u32> {
         match inner {
             A::SelectorKind::Name(n) if n == "*" => Ok(self.any_name_scope_mn()),
             A::SelectorKind::Name(n) => Ok(self.prop_mn(n, false)),
-            A::SelectorKind::Qualified(q) => Ok(self.qualified_mn(q)),
+            A::SelectorKind::Qualified(q) => Ok(self.qualified_mn(fr, q)),
             A::SelectorKind::Computed(_) => {
                 let pns = self.pool.public_ns();
                 let set = self.pool.ns_set(&[pns]);
                 Ok(self.pool.multiname(Multiname::MultinameL { ns_set: set }))
             }
-            A::SelectorKind::Descendants(next) => self.descendant_mn(next),
+            A::SelectorKind::Descendants(next) => self.descendant_mn(fr, next),
             _ => Ok(self.prop_mn("*", false)),
         }
     }
@@ -282,8 +286,8 @@ impl super::Emitter<'_> {
             let mn = match (&q.name, q.qualifier.is_none()) {
                 (Some(name), true) if self.receiver_is_dynamic(fr, base, name) => self
                     .scope_set_mn(name, q.is_attr)
-                    .unwrap_or_else(|| self.qualified_mn(q)),
-                _ => self.qualified_mn(q),
+                    .unwrap_or_else(|| self.qualified_mn(fr, q)),
+                _ => self.qualified_mn(fr, q),
             };
             self.gen_value(fr, base)?;
             fr.op1(OP_GETPROPERTY, mn, 0);
@@ -300,6 +304,14 @@ impl super::Emitter<'_> {
             && let Some(mn) = self.scope_set_mn(name, q.is_attr)
         {
             Self::emit_getlex(fr, mn);
+            return Ok(());
+        }
+        // Bare `NS::x` with a class-body namespace definition: static
+        // QName load off `this` in the definition's namespace.
+        if self.is_class_def_qualifier(fr, q) {
+            let mn = self.qualified_mn(fr, q);
+            fr.getlocal(0);
+            fr.op1(OP_GETPROPERTY, mn, 0);
             return Ok(());
         }
         // Bare `ns::x` with a known namespace: namespace value, holder

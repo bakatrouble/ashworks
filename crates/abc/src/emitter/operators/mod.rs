@@ -110,7 +110,7 @@ impl super::Emitter<'_> {
                 }
                 _ => {
                     self.gen_value(fr, base)?;
-                    let mn = self.selector_mn(selector)?;
+                    let mn = self.selector_mn(fr, selector)?;
                     fr.op1(OP_DELETEPROPERTY, mn, 0);
                 }
             }
