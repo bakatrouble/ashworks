@@ -5,7 +5,10 @@
 //! `DISP_CallClosure` for a local register value and
 //! `DISP_ConstructProperty` for a dotref/lexref member
 //! (`CodeGenerator.java:854,866,1082`); the latter emits `constructprop`
-//! on the loaded `this` (`ActionBlockEmitter.java:4618`).
+//! on the loaded `this` (`ActionBlockEmitter.java:4618`). A reference to
+//! the enclosing class from a static member or class initializer is
+//! instead `is_cinit_ref` (`CodeGenerator.java:830,5049`): `LoadThis()`
+//! plus closure construct (`ActionBlockEmitter.java:4940,4540`).
 
 use super::Result;
 use super::frame::Frame;
@@ -47,6 +50,24 @@ impl super::Emitter<'_> {
         }
         if local_value || slot_value {
             self.gen_value(fr, callee)?;
+            for a in args {
+                self.gen_value(fr, a)?;
+            }
+            fr.op1(OP_CONSTRUCT, n, -(n as i32));
+            return Ok(());
+        }
+        // `is_cinit_ref` (CodeGenerator.java:830,5049): inside a static
+        // member or class initializer, the enclosing class name resolves
+        // to the class object held in `this` instead of a scope property.
+        // Java loads it with `LoadThis()` and dispatches
+        // `DISP_ConstructClosure` (CodeGenerator.java:836,839), emitting
+        // `getlocal_0; construct n` (ActionBlockEmitter.java:4940,4540).
+        if self.cur_static
+            && self.fn_depth == 0
+            && self.captured_var(name).is_none()
+            && self.cur_class.as_ref().is_some_and(|c| c.short == name)
+        {
+            fr.getlocal(0);
             for a in args {
                 self.gen_value(fr, a)?;
             }
