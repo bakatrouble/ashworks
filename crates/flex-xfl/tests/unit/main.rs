@@ -11,3 +11,4 @@ mod xfl;
 mod xfl_depth;
 mod xfl_filter;
 mod xfl_interior;
+mod xfl_package_name;
