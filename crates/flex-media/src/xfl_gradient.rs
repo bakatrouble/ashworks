@@ -92,15 +92,17 @@ fn gradient(
     })
 }
 
-/// Focal point quantization (paired pins: ratio -114/255 ->
-/// -113/256, -113/255 -> -112/256): byte = trunc(ratio*255)+1
-/// (exporter wrote ratio=(fp-1)/255). All fitting formulas
-/// agree on negative k/255 ratios (the only paired form);
-/// positive ratios are unpaired (EyeMakeup) and extrapolated
-/// by the same +1.
+/// Focal point quantization. Paired pins (animtools +
+/// EyeMakeup exports): -114/255 -> -113/256, -113/255 ->
+/// -112/256, -246/255 -> -245/256, -231/255 -> -230/256,
+/// 127/255 -> 127/256, 67/255 -> 67/256. Rule fitting all:
+/// byte = round(ratio*255), plus one step toward zero for
+/// negative ratios (the exporter wrote (fp-1)/255 for
+/// fp<0, fp/255 otherwise; round() absorbs the XFL decimal
+/// string's last-digit rounding).
 fn focal_quantized(ratio: f64) -> swf::Fixed8 {
-    let scaled = (ratio * 255.0) as i32;
-    let byte = if ratio == 0.0 { 0 } else { scaled + 1 };
+    let scaled = (ratio * 255.0).round() as i32;
+    let byte = if ratio < 0.0 { scaled + 1 } else { scaled };
     swf::Fixed8::from_f32(byte as f32 / 256.0)
 }
 
