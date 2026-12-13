@@ -90,6 +90,10 @@ fn parse_media_item(node: Node) -> MediaItem {
         kind,
         name: attr(node, "name").map(str::to_string),
         href: attr(node, "href").map(str::to_string),
+        compression_type: attr(node, "compressionType")
+            .or_else(|| attr(node, "originalCompressionType"))
+            .map(str::to_string),
+        quality: parse_f64(attr(node, "quality")),
         raw_attrs: raw_attrs(node),
     }
 }
