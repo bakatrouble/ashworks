@@ -129,12 +129,15 @@ pub struct PreLinkConfig {
 pub struct LoaderDefaults {
     pub application_dpi: Option<String>,
     pub background_color: Option<String>,
+    pub current_state: Option<String>,
     pub frame_rate: Option<String>,
     pub height: Option<String>,
+    pub layout: Option<String>,
     pub max_height: Option<String>,
     pub max_width: Option<String>,
     pub min_height: Option<String>,
     pub min_width: Option<String>,
+    pub style_name: Option<String>,
     pub width: Option<String>,
 }
 

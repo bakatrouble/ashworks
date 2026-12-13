@@ -10,10 +10,22 @@ pub(crate) fn keep_config_for(
     generated_dir: std::path::PathBuf,
     rsl_links: &[flex_linker::RslLink],
     runtime_urls: &[String],
+    frames: &[crate::staging::FrameEntry],
 ) -> PreLinkConfig {
     PreLinkConfig {
         keep_generated,
         generated_dir: Some(generated_dir),
+        // Strict `-frames.frame` entries surface in the loader `info()`
+        // map (the reference codegenModuleFactory emits `frames: {...}`).
+        frames: frames
+            .iter()
+            .map(|frame| {
+                flex_compiler_core::codegen::FrameInfo::new(
+                    frame.label.clone(),
+                    frame.classes.clone(),
+                )
+            })
+            .collect(),
         include_classes: super::swc_flags::include_class_list(&request.args.swc.includes),
         services: super::swc_flags::services_config(&request.args.swc.compiler_services),
         // Loader `cdRsls`/`placeholderRsls` rows (required flags are

@@ -128,12 +128,15 @@ pub(super) fn harvest_root_attrs(
     for name in [
         "applicationDPI",
         "backgroundColor",
+        "currentState",
         "frameRate",
         "height",
+        "layout",
         "maxHeight",
         "maxWidth",
         "minHeight",
         "minWidth",
+        "styleName",
         "width",
     ] {
         if let Some(value) = mxml_root_attr(doc, name) {

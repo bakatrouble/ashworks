@@ -115,12 +115,15 @@ fn harvest_loader_defaults(config: &mut PreLinkConfig, units: &[CompilationUnit]
             },
         )
     });
+    defaults.current_state = get("mxml.default.currentState");
     defaults.frame_rate = get("mxml.default.frameRate");
     defaults.height = get("mxml.default.height");
+    defaults.layout = get("mxml.default.layout");
     defaults.max_height = get("mxml.default.maxHeight");
     defaults.max_width = get("mxml.default.maxWidth");
     defaults.min_height = get("mxml.default.minHeight");
     defaults.min_width = get("mxml.default.minWidth");
+    defaults.style_name = get("mxml.default.styleName");
     defaults.width = get("mxml.default.width").filter(|width| !width.trim().ends_with('%'));
 }
 

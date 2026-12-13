@@ -266,13 +266,31 @@ fn emit_defaults_prefix(data: &LoaderData, out: &mut String) {
     }
 }
 
-/// `frameRate`/`height` info entries (before `mainClassName`).
+/// `frameRate`/`frames`/`height`/`layout` info entries (alphabetical
+/// order, before `mainClassName`). The `frames` map is `-frames.frame`
+/// config (root-frame labels are linker layout, owned by `flex-linker`).
 fn emit_defaults_mid(data: &LoaderData, out: &mut String) {
     if let Some(rate) = &data.defaults.frame_rate {
         let _ = writeln!(out, "            frameRate: \"{rate}\",");
     }
+    if !data.frames.is_empty() {
+        let frames = data
+            .frames
+            .iter()
+            .map(|frame| {
+                let first = frame.classes.first().cloned().unwrap_or_default();
+                format!("\"{}\":\"{}\"", frame.label, first)
+            })
+            .collect::<Vec<_>>()
+            .join(", ");
+        // `mainClassName` always follows, so a trailing comma is fixed.
+        let _ = writeln!(out, "            frames: {{{frames}}},");
+    }
     if let Some(height) = &data.defaults.height {
         let _ = writeln!(out, "            height: \"{height}\",");
+    }
+    if let Some(layout) = &data.defaults.layout {
+        let _ = writeln!(out, "            layout: \"{layout}\",");
     }
 }
 
@@ -302,13 +320,18 @@ fn emit_loader_info_tail(data: &LoaderData, out: &mut String) {
         if data.preloader.is_some()
             || !data.rsls.is_empty()
             || dpi.is_some()
+            || data.defaults.style_name.is_some()
             || data.defaults.width.is_some()
         {
             out.push_str(",\n");
         }
     }
     if let Some(preloader) = &data.preloader {
-        let comma = if data.rsls.is_empty() && dpi.is_none() && data.defaults.width.is_none() {
+        let comma = if data.rsls.is_empty()
+            && dpi.is_none()
+            && data.defaults.style_name.is_none()
+            && data.defaults.width.is_none()
+        {
             ""
         } else {
             ","
@@ -322,19 +345,27 @@ fn emit_loader_info_tail(data: &LoaderData, out: &mut String) {
             .map(|url| format!("{{url: \"{url}\", size: -1}}"))
             .collect::<Vec<_>>()
             .join(", ");
-        if dpi.is_some() || data.defaults.width.is_some() {
+        if dpi.is_some() || data.defaults.style_name.is_some() || data.defaults.width.is_some() {
             let _ = writeln!(out, "            rsls: [{entries}]\n,");
         } else {
             let _ = writeln!(out, "            rsls: [{entries}]\n");
         }
     }
     if let Some(dpi) = dpi {
-        let comma = if data.defaults.width.is_some() {
+        let comma = if data.defaults.style_name.is_some() || data.defaults.width.is_some() {
             ","
         } else {
             ""
         };
         let _ = writeln!(out, "            runtimeDPIProvider: {dpi}{comma}");
+    }
+    if let Some(style) = &data.defaults.style_name {
+        let comma = if data.defaults.width.is_some() {
+            ","
+        } else {
+            ""
+        };
+        let _ = writeln!(out, "            styleName: \"{style}\"{comma}");
     }
     if let Some(width) = &data.defaults.width {
         let _ = writeln!(out, "            width: \"{width}\"");
@@ -370,6 +401,9 @@ fn emit_loader_info(data: &LoaderData, out: &mut String) {
         );
     }
     out.push_str("            currentDomain: ApplicationDomain.currentDomain,\n");
+    if let Some(state) = &data.defaults.current_state {
+        let _ = writeln!(out, "            currentState: \"{state}\",");
+    }
     if !data.fonts.is_empty() {
         emit_loader_fonts(data, out);
     }
@@ -378,11 +412,11 @@ fn emit_loader_info(data: &LoaderData, out: &mut String) {
     emit_defaults_post_main(data, out);
     if !data.mixins.is_empty() {
         let has_rsl_groups = !data.cd_rsls.is_empty() || !data.placeholder_rsls.is_empty();
-        let comma = if data.frames.is_empty()
-            && !has_rsl_groups
+        let comma = if !has_rsl_groups
             && data.preloader.is_none()
             && data.rsls.is_empty()
             && data.runtime_dpi_provider_import.is_none()
+            && data.defaults.style_name.is_none()
             && data.defaults.width.is_none()
         {
             ""
@@ -394,29 +428,6 @@ fn emit_loader_info(data: &LoaderData, out: &mut String) {
             "            mixins: [ {} ]{comma}",
             quoted_list(&data.mixins)
         );
-    }
-    if !data.frames.is_empty() {
-        let frames = data
-            .frames
-            .iter()
-            .map(|frame| {
-                let first = frame.classes.first().cloned().unwrap_or_default();
-                format!("\"{}\":\"{}\"", frame.label, first)
-            })
-            .collect::<Vec<_>>()
-            .join(", ");
-        let has_rsl_groups = !data.cd_rsls.is_empty() || !data.placeholder_rsls.is_empty();
-        let comma = if has_rsl_groups
-            || data.preloader.is_some()
-            || !data.rsls.is_empty()
-            || data.runtime_dpi_provider_import.is_some()
-            || data.defaults.width.is_some()
-        {
-            ","
-        } else {
-            ""
-        };
-        let _ = writeln!(out, "            frames: {{{frames}}}{comma}");
     }
     emit_loader_info_tail(data, out);
     out.push_str("            }\n");

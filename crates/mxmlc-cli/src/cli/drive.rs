@@ -79,6 +79,7 @@ pub(crate) fn run_driver(
         generated_dir.clone(),
         &rsl_links,
         &runtime_urls,
+        &frames,
     );
     let (asc, mxml, css, fxg, i18n) = super::adapters::configured_adapters(
         request,
