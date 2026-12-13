@@ -52,13 +52,23 @@ pub const REFERENCE_JVM_ARGS: &str = "-XX:+UnlockExperimentalVMOptions -XX:hashC
 /// `System.currentTimeMillis` and `Date`, which reach the build-date tags.
 pub const REFERENCE_FAKE_TIME: &str = "2030-06-15 08:30:00";
 
-/// The reference `mxmlc` launched under `faketime` (libfaketime). Fails
-/// loudly when `faketime` is absent: an unpinned clock would make the
-/// reference bytes vary between runs.
-fn reference_command(mxmlc: &Path) -> Command {
-    let mut cmd = Command::new("faketime");
-    cmd.args(["-m", "--freeze", REFERENCE_FAKE_TIME]).arg(mxmlc);
-    cmd
+/// Shell run inside `unshare -Urm`. `$1` is the real per-run directory,
+/// `$2` the fixed virtual path it is bind-mounted at, `$3...` the reference
+/// command. The mount lives in a private mount namespace, so concurrent runs
+/// each see the same source and output path without colliding on disk.
+const NS_SCRIPT: &str = r#"set -eu
+mount --make-rprivate /
+mount --bind "$1" "$2"
+cd "$2"
+shift 2
+exec faketime -m --freeze "$GOLDEN_FAKE_TIME" "$@""#;
+
+/// Fixed path every reference compile sees its workdir at. Identical across
+/// runs, so the `<script name=...>` path embedded in link reports is constant.
+/// Reports are still normalized with this root (see `tests/reference.rs`).
+#[must_use]
+pub fn virtual_workdir() -> PathBuf {
+    std::env::temp_dir().join("golden-ref")
 }
 
 pub fn run_reference(
@@ -69,20 +79,34 @@ pub fn run_reference(
 ) -> Result<ReferenceOutput, String> {
     std::fs::create_dir_all(workdir)
         .map_err(|e| format!("create golden workdir {}: {e}", workdir.display()))?;
+    let real = std::fs::canonicalize(workdir)
+        .map_err(|e| format!("canonicalize golden workdir {}: {e}", workdir.display()))?;
     let base = src_file
         .file_name()
         .ok_or_else(|| format!("src has no basename: {}", src_file.display()))?;
-    std::fs::copy(src_file, workdir.join(base))
+    std::fs::copy(src_file, real.join(base))
         .map_err(|e| format!("stage golden source {}: {e}", src_file.display()))?;
-    let link = workdir.join("link-report.xml");
-    let swf = workdir.join("output.swf");
+    let virt = virtual_workdir();
+    std::fs::create_dir_all(&virt)
+        .map_err(|e| format!("create virtual workdir {}: {e}", virt.display()))?;
+    let link = real.join("link-report.xml");
+    let swf = real.join("output.swf");
     // Clean stale outputs so a failed compile cannot reuse a previous SWF.
     let _ = std::fs::remove_file(&link);
     let _ = std::fs::remove_file(&swf);
     let player_global = std::env::var("PLAYERGLOBAL_HOME")
         .unwrap_or_else(|_| format!("{flex_home}/frameworks/libs/player"));
-    let output = reference_command(mxmlc)
-        .current_dir(workdir)
+    let output = Command::new("unshare")
+        .args(["-Urm", "sh", "-c", NS_SCRIPT, "golden-ref"])
+        .arg(&real)
+        .arg(&virt)
+        .arg(mxmlc)
+        .arg(format!(
+            "-link-report={}",
+            virt.join("link-report.xml").display()
+        ))
+        .arg(format!("-output={}", virt.join("output.swf").display()))
+        .arg(base)
         .stdin(Stdio::null())
         .env("PLAYERGLOBAL_HOME", player_global)
         // Pin the reference JVM's locale and identity-hash algorithm so the
@@ -94,11 +118,9 @@ pub fn run_reference(
         // ordering is the process-level source of the variation.
         .env("LC_ALL", REFERENCE_LOCALE)
         .env("SETUP_SH_VMARGS", REFERENCE_JVM_ARGS)
-        .arg(format!("-link-report={}", link.display()))
-        .arg(format!("-output={}", swf.display()))
-        .arg(base)
+        .env("GOLDEN_FAKE_TIME", REFERENCE_FAKE_TIME)
         .output()
-        .map_err(|e| format!("run blessed mxmlc {}: {e}", mxmlc.display()))?;
+        .map_err(|e| format!("run unshare for blessed mxmlc {}: {e}", mxmlc.display()))?;
     Ok(ReferenceOutput {
         exit_code: output.status.code().unwrap_or(-1),
         stdout: output.stdout,

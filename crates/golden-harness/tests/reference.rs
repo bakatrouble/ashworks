@@ -2,7 +2,9 @@
 
 use golden_harness::corpus::{corpus, sdk_src_dir, workspace_root};
 use golden_harness::normalize::NormRoots;
-use golden_harness::reference::{blessed_mxmlc, compare_case, require_reference, run_reference};
+use golden_harness::reference::{
+    blessed_mxmlc, compare_case, require_reference, run_reference, virtual_workdir,
+};
 
 #[test]
 fn reference_parity_all_cases() {
@@ -24,7 +26,7 @@ fn reference_parity_all_cases() {
         let live = run_reference(&mxmlc, &flex_home, &src, &workdir).expect("run blessed mxmlc");
         let roots = NormRoots {
             flex_home: flex_home.clone(),
-            workdir: workdir.to_string_lossy().into_owned(),
+            workdir: virtual_workdir().to_string_lossy().into_owned(),
             workspace: workspace_root().to_string_lossy().into_owned(),
         };
         checked += 1;
@@ -40,7 +42,7 @@ fn reference_parity_all_cases() {
             run_reference(&mxmlc, &flex_home, &src, &retry_dir).expect("retry blessed mxmlc");
         let retry_roots = NormRoots {
             flex_home: flex_home.clone(),
-            workdir: retry_dir.to_string_lossy().into_owned(),
+            workdir: virtual_workdir().to_string_lossy().into_owned(),
             workspace: workspace_root().to_string_lossy().into_owned(),
         };
         let retry_problems = compare_case(&case, &retry, &retry_roots);
