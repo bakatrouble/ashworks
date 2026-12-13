@@ -30,6 +30,16 @@ impl super::Emitter<'_> {
         {
             return self.gen_qualified_call_stmt(fr, callee, args);
         }
+        // Computed member calls are closure calls with a spilled
+        // receiver: the result must be popped before the temp is killed
+        // (`CodeGenerator.java:1100-1102,1106-1107`,
+        // `ActionBlockEmitter.java:8443`).
+        if let A::ExprKind::Call { callee, args } = &e.kind
+            && Self::is_computed_member_call(fr, callee)
+            && let A::ExprKind::Member { base, selector } = &callee.kind
+        {
+            return self.gen_computed_call_stmt(fr, base, selector, args);
+        }
         // Void `++`/`--` (pre or post): no old-value juggling, no temps —
         // the incremented value stores straight back (the reference only
         // dups/temps when the value is used).

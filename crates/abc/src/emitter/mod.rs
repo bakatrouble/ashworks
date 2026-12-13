@@ -1,5 +1,4 @@
-//! AS3 AST → ABC emitter (`asc-frontend` AST in, ABC bytes out).
-//! Mirrors the Java backend chain at small scale:
+//! AS3 AST → ABC emitter (`asc-frontend` AST in, ABC bytes out). Mirrors the Java backend chain at small scale:
 //! `macromedia.asc.embedding.avmplus.{PackageBuilder,ClassBuilder,
 //! InstanceBuilder,FunctionBuilder,ActivationBuilder,CatchBuilder,WithBuilder}`
 //! driving `ActionBlockEmitter`, which lowers to `ByteCodeFactory`
@@ -49,6 +48,7 @@ mod class_chain;
 mod class_members;
 mod class_traits;
 mod classes;
+mod computed_calls;
 mod cond;
 mod control;
 mod cross_refs;

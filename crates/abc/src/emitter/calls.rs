@@ -223,6 +223,14 @@ impl super::Emitter<'_> {
             Self::kill_call_temp(fr, t);
             return Ok(());
         }
+        // `o[key](…)`: the Java backend emits a closure call with the
+        // base spilled to a temp and a runtime-name property load
+        // (`CodeGenerator.java:800-807,942-947,1010,1086-1087`).
+        if matches!(selector.kind, A::SelectorKind::Computed(_)) {
+            let t = self.emit_computed_member_call(fr, base, selector, args)?;
+            Self::kill_computed_temp(fr, t);
+            return Ok(());
+        }
         // `pkg.Type(…)` conversion call: dotted class callee resolves
         // qualified (like `new pkg.Class(…)`), not a member call.
         if let A::SelectorKind::Name(fname) = &selector.kind
