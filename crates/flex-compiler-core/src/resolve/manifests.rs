@@ -11,7 +11,7 @@ use crate::{Source, SourcePath};
 /// uri → manifest file). Only the stable `<component id class>` attributes
 /// are read; `lookupOnly` and friends are ignored (resolution only needs
 /// the mapping, not linkage roles).
-#[derive(Debug, Default)]
+#[derive(Clone, Debug, Default)]
 pub struct NamespaceManifests {
     /// `(namespace-uri, component-id)` → fully-qualified class name.
     map: HashMap<(String, String), String>,
@@ -45,6 +45,22 @@ impl NamespaceManifests {
         self.map
             .get(&(uri.to_string(), local.to_string()))
             .map(String::as_str)
+    }
+
+    /// Java `NameMappings.resolveClassName` (+ `StyleModule`'s
+    /// `getQualifiedClassName` `:`→`.` rewrite): manifest hit first;
+    /// `"*"` resolves to the local name; a package-form URI ending
+    /// `.*` concatenates. Used for CSS qualified type selectors.
+    #[must_use]
+    pub fn resolve_class_name(&self, uri: &str, local: &str) -> Option<String> {
+        if let Some(class) = self.lookup(uri, local) {
+            return Some(class.replace(':', "."));
+        }
+        if uri == "*" {
+            return Some(local.to_string());
+        }
+        uri.strip_suffix(".*")
+            .map(|package| format!("{package}.{local}"))
     }
 
     #[must_use]

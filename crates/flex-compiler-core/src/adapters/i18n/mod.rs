@@ -153,6 +153,7 @@ fn sanitize_segment(part: &str) -> String {
     out
 }
 
+mod order;
 mod props;
 
 pub use props::parse_properties;
@@ -202,8 +203,9 @@ pub fn emit_bundle_source(
         out.push_str("    {\n");
         out.push_str("        var content:Object =\n");
         out.push_str("        {\n");
-        // Java iterates a `HashMap` of the loaded properties: bucket
-        // order over first-seen keys (later duplicates overwrite).
+        // Java iterates the `Properties` entry set (modern JDKs back
+        // it with a `ConcurrentHashMap`): bucket order over first-seen
+        // keys (later duplicates overwrite in place).
         let mut deduped: Vec<(String, String)> = Vec::new();
         for (key, value) in entries {
             if let Some(slot) = deduped.iter_mut().find(|(known, _)| known == key) {
@@ -213,7 +215,7 @@ pub fn emit_bundle_source(
             }
         }
         let keys: Vec<String> = deduped.iter().map(|(key, _)| key.clone()).collect();
-        let ordered: Vec<&(String, String)> = flex_media::hashmap_iteration_order(&keys)
+        let ordered: Vec<&(String, String)> = order::chm_iteration_order(&keys)
             .into_iter()
             .map(|index| &deduped[index])
             .collect();

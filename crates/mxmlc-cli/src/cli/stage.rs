@@ -7,7 +7,7 @@
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use flex_compiler_core::{Source, SourcePath, SwcLibpath, SymbolTable};
+use flex_compiler_core::{NamespaceManifests, Source, SourcePath, SwcLibpath, SymbolTable};
 
 use super::diagnostics;
 use super::framework;
@@ -38,6 +38,8 @@ pub(crate) struct Staged {
     pub(crate) swc_version_offenders: Vec<(String, String)>,
     /// Compatibility version string for the dependency check.
     pub(crate) compat_version: String,
+    /// Namespace manifests for CSS qualified type-selector resolution.
+    pub(crate) manifests: NamespaceManifests,
 }
 
 /// Stage everything the driver and linker need (early exits mirror
@@ -353,6 +355,7 @@ pub(crate) fn stage_inputs(
         }),
         swc_version_offenders,
         compat_version,
+        manifests,
     })
 }
 
