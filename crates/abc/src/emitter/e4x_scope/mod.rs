@@ -90,26 +90,35 @@ impl super::Emitter<'_> {
         seg1_uris.dedup();
         seg3_uris.sort();
         seg3_uris.dedup();
-        let mut set: Vec<u32> = seg1_uris
+        // Interning encounter order (probe-pinned against the
+        // reference pool): file-private, then the PackageInternal
+        // segment, then the Namespace segment — assembly order below
+        // stays segmented regardless.
+        let file_priv = self.file_private_ns();
+        let seg3_ids: Vec<u32> = seg3_uris
+            .iter()
+            .map(|uri| {
+                let s = self.pool.string(uri);
+                self.pool.namespace(C_PACKAGE_INTERNAL_NS, s)
+            })
+            .collect();
+        let seg1_ids: Vec<u32> = seg1_uris
             .iter()
             .map(|uri| {
                 let s = self.pool.string(uri);
                 self.pool.namespace(C_NAMESPACE, s)
             })
             .collect();
+        let mut set: Vec<u32> = seg1_ids;
         set.push(self.pool.package_ns(""));
         if !pkg_uri.is_empty() {
             set.push(self.pool.package_ns(&pkg_uri));
         }
-        for uri in &seg3_uris {
-            let s = self.pool.string(uri);
-            set.push(self.pool.namespace(C_PACKAGE_INTERNAL_NS, s));
-        }
+        set.extend(seg3_ids);
         // The scope set carries both private namespaces from the
         // reference `used_namespaces`: the file-internal one and the
         // class's own. They are distinct pool entries (both surface as
         // `(private, 0)` after the merge).
-        let file_priv = self.file_private_ns();
         set.push(file_priv);
         set.push(private_ns);
         let prot = if super_prot {

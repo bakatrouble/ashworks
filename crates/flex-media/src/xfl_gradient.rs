@@ -92,6 +92,18 @@ fn gradient(
     })
 }
 
+/// Focal point quantization (paired pins: ratio -114/255 ->
+/// -113/256, -113/255 -> -112/256): byte = trunc(ratio*255)+1
+/// (exporter wrote ratio=(fp-1)/255). All fitting formulas
+/// agree on negative k/255 ratios (the only paired form);
+/// positive ratios are unpaired (EyeMakeup) and extrapolated
+/// by the same +1.
+fn focal_quantized(ratio: f64) -> swf::Fixed8 {
+    let scaled = (ratio * 255.0) as i32;
+    let byte = if ratio == 0.0 { 0 } else { scaled + 1 };
+    swf::Fixed8::from_f32(byte as f32 / 256.0)
+}
+
 /// Convert one XFL paint (fill or stroke) to a SWF fill style.
 /// `None` gates shapes with paints outside the modeled forms.
 #[must_use]
@@ -136,7 +148,7 @@ pub fn paint_fill(kind: &FillKind) -> Option<swf::FillStyle> {
             Some(match focal_point_ratio {
                 Some(ratio) => swf::FillStyle::FocalGradient {
                     gradient: grad,
-                    focal_point: swf::Fixed8::from_f32(*ratio as f32),
+                    focal_point: focal_quantized(*ratio),
                 },
                 None => swf::FillStyle::RadialGradient(grad),
             })

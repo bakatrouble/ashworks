@@ -1,0 +1,96 @@
+#!/usr/bin/env python3
+"""Zero-loss check between two fabricated parity reports.
+
+Usage: check-parity.py BASELINE CURRENT
+
+BASELINE is the report of the last verified master; CURRENT is the report
+under test. Fails (exit 1) when a case that `match`ed in BASELINE no longer
+matches, when a BASELINE case is missing from CURRENT, or when either report
+has duplicate ids. Gains and divergence-kind changes are printed but never
+fail: the count alone (e.g. "373/497") can hide one gain plus one loss.
+
+Run ids by `id`; reports are JSON lines with `id`/`status`/`kind` fields.
+"""
+
+import json
+import sys
+
+
+def load(path):
+    rows = {}
+    dups = []
+    with open(path, encoding="utf-8") as handle:
+        for line in handle:
+            line = line.strip()
+            if not line:
+                continue
+            row = json.loads(line)
+            cid = row["id"]
+            if cid in rows:
+                dups.append(cid)
+            rows[cid] = row
+    return rows, dups
+
+
+def show(title, ids):
+    print(f"{title}: {len(ids)}")
+    for cid in ids[:40]:
+        print(f"  {cid}")
+    if len(ids) > 40:
+        print(f"  ... and {len(ids) - 40} more")
+
+
+def main(argv):
+    if len(argv) != 3:
+        print(__doc__)
+        return 2
+    baseline, base_dups = load(argv[1])
+    current, cur_dups = load(argv[2])
+    failed = False
+    for label, dups in (("baseline", base_dups), ("current", cur_dups)):
+        if dups:
+            failed = True
+            show(f"FAIL duplicate ids in {label}", sorted(set(dups)))
+
+    losses = sorted(
+        cid
+        for cid, row in baseline.items()
+        if row.get("status") == "match"
+        and cid in current
+        and current[cid].get("status") != "match"
+    )
+    missing = sorted(cid for cid in baseline if cid not in current)
+    gains = sorted(
+        cid
+        for cid in current
+        if cid in baseline
+        and baseline[cid].get("status") != "match"
+        and current[cid].get("status") == "match"
+    )
+    kind_changes = sorted(
+        f"{cid}: {baseline[cid].get('kind', '')} -> {current[cid].get('kind', '')}"
+        for cid in current
+        if cid in baseline
+        and baseline[cid].get("status") != "match"
+        and current[cid].get("status") != "match"
+        and baseline[cid].get("kind") != current[cid].get("kind")
+    )
+    if losses:
+        failed = True
+        show("FAIL lost matches (baseline match, now diverging)", losses)
+    if missing:
+        failed = True
+        show("FAIL cases missing from current report", missing)
+    show("gains (baseline diverging, now match)", gains)
+    show("kind changes (diverging both sides)", kind_changes)
+    base_match = sum(1 for r in baseline.values() if r.get("status") == "match")
+    cur_match = sum(1 for r in current.values() if r.get("status") == "match")
+    print(
+        f"parity: baseline {base_match}/{len(baseline)} "
+        f"current {cur_match}/{len(current)}"
+    )
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

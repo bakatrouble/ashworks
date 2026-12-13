@@ -26,6 +26,11 @@ pub struct Outcome {
     /// empty when the outcome is not an SWF divergence. Purely
     /// additive in the JSONL schema (see `main.rs`).
     pub swf_divergence: String,
+    /// First differing canonical link-report line (blessed vs live),
+    /// exact (unsquashed); empty unless the outcome is a link-report
+    /// divergence measured with FABRICATED_REF_DIFF=1. Purely additive
+    /// in the JSONL schema (see `main.rs`).
+    pub link_divergence: String,
 }
 
 /// Build a `diverge` outcome for a stdout/stderr text difference:
@@ -53,6 +58,7 @@ pub fn text_outcome(case: &CaseInput, stream: &str, want: &str, live: &str) -> O
         kind: Some(kind.to_string()),
         detail: squash_detail(&detail),
         swf_divergence: String::new(),
+        link_divergence: String::new(),
     }
 }
 
