@@ -16,8 +16,7 @@ use std::collections::HashMap;
 /// layers, group members, symbol-instance nesting, frame-script
 /// collection). Real exports nest a handful of levels; beyond
 /// this the walks gate (`None`) or truncate instead of
-/// overflowing the stack (measured pre-fix: sprite group walk
-/// and symbol chains overflowed at depth ~500-1000). Matches
+/// overflowing the stack. Matches
 /// flex-xfl's parse cap so parsed trees always pass.
 pub(crate) const MAX_NESTING_DEPTH: usize = 128;
 
@@ -168,8 +167,7 @@ pub(crate) fn collect_slot_keys(
     if nesting > MAX_NESTING_DEPTH {
         return None;
     }
-    // Groups consume no depth (measured: VigourCounter stats
-    // text places at depth 1 inside its group).
+    // Groups consume no depth.
     if element.kind != flex_xfl::ElementKind::Group {
         out.push(slot.to_string());
     }
@@ -226,8 +224,7 @@ pub(crate) fn emit_transition<'a>(
             character_id: None,
         }));
     }
-    // Flash emits the frame label after removes and before
-    // placements (measured on BreastExpPlus Tan Fill/Skin Fill).
+    // Flash emits the frame label after removes and before placements.
     if let Some((name, is_anchor)) = label {
         tags.push(swf::Tag::FrameLabel(swf::FrameLabel {
             label: swf::SwfStr::from_utf8_str(name),

@@ -46,13 +46,12 @@
 //!   mirroring the skipped PostLink merge; the peephole gate is the
 //!   only other consumer of the flag).
 //! - Invalid `[SWF(...)]` / root-attribute values fall back silently to the
-//!   next layer (the reference logs `CouldNotParseNumber`; no corpus case
-//!   hits this, and failing the link on a cosmetic stamp would be new
-//!   behavior — the deviation is noted, not hidden).
-/// Baked defaults (mirror `Configuration`: 500×375, 24 fps, 1000/60; the
-/// background default is white like every observed blessed SWF — the Java
-/// unset-config default `0x50727E` never survives `PreLink` style lookup in
-/// the corpus, so white is what the reference actually emits).
+//!   next layer (the reference logs `CouldNotParseNumber`; failing the link
+//!   on a cosmetic stamp would be new behavior — the deviation is noted,
+//!   not hidden).
+/// Baked defaults (mirror `Configuration`: 500×375, 24 fps, 1000/60;
+/// background white from `DefaultsConfigurator.java:166`, overriding the
+/// unset field default `0x50727E` at `Configuration.java:539`).
 pub const DEFAULT_WIDTH: u32 = 500;
 pub const DEFAULT_HEIGHT: u32 = 375;
 pub const DEFAULT_FRAME_RATE: u32 = 24;

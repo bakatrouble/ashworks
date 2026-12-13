@@ -87,8 +87,7 @@ pub struct MediaItem {
     pub name: Option<String>,
     /// `href` as authored (relative to the package root area).
     pub href: Option<String>,
-    /// Bitmap compression (`compressionType`, else
-    /// `originalCompressionType`; corpus: all `lossless`).
+    /// Bitmap compression (`compressionType`, else `originalCompressionType`).
     pub compression_type: Option<String>,
     /// Bitmap `quality` attr as authored, when present.
     pub quality: Option<f64>,
@@ -311,8 +310,7 @@ pub struct ShapeEdge {
     pub decodable: bool,
     /// `cubics` edge in a shape that also carries an `edges`
     /// edge: the alternate (morph-end) outline representation,
-    /// not part of the published shape (measured corpus-wide:
-    /// every cubics-bearing shape has an edges edge).
+    /// not part of the published shape.
     pub alternate: bool,
     pub raw_attrs: RawAttrs,
 }
@@ -373,8 +371,8 @@ pub struct TextData {
 #[derive(Debug, Clone, PartialEq)]
 pub struct TimelineElement {
     pub kind: ElementKind,
-    /// `libraryItemRef` (newer exports) or `libraryItemName`
-    /// (measured in corpus exports) for symbol instances.
+    /// `libraryItemRef` (newer exports) or `libraryItemName` (older
+    /// exports) for symbol instances.
     pub library_item_ref: Option<String>,
     /// Instance `name` attribute (placement name at publish).
     pub name: Option<String>,

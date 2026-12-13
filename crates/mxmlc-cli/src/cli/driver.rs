@@ -266,7 +266,7 @@ fn maybe_dump_config(
     // The reference prints the tracked `output` value as given on the
     // command line; runners rewrite `-output` to an absolute path, so
     // relativize it against the workdir before dumping (the fingerprint
-    // blessed form is the relative invocation).
+    // records the relative invocation).
     let cwd = std::env::current_dir().ok();
     let dumped = match (&cwd, &config.output) {
         (Some(cwd), Some(output)) => {

@@ -184,8 +184,8 @@ pub fn mxml_root_local(text: &str) -> Option<String> {
     None
 }
 
-/// File stem sanitized like the adapters do (`BasicTests.css` →
-/// `BasicTests`), for CSS-root factory/style names.
+/// File stem sanitized like the adapters do, for CSS-root factory/style
+/// names.
 #[must_use]
 pub fn css_stem(source_name: &str) -> String {
     let normalized = source_name.replace('\\', "/");

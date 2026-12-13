@@ -5,7 +5,7 @@
 //! Java `SwcDynamicArchive.save` writes `<output>.tmp` and then renames it;
 //! a missing parent directory surfaces as an uncaught `FileNotFoundException`
 //! at `Compc.main`, which the reference reports with a full stack trace and
-//! still exits 0. The blessed corpus pins that text byte-for-byte.
+//! still exits 0.
 
 use std::path::{Path, PathBuf};
 

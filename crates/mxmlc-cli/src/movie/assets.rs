@@ -1,10 +1,8 @@
 use std::collections::{HashMap, HashSet};
 
 /// Framework `ByteArray` shader assets in reference define order (the
-/// `SwcLibrary` asset flow: each `ByteArray` rides with its
-/// `*_ShaderClass` script — the reference `ExportAssets` order for every
-/// compiling corpus case; `blessed_asset_block_parity` in `flex-linker`
-/// proves the define walk reproduces blessed bytes from this order).
+/// `SwcLibrary` asset flow: each `ByteArray` rides with its `*_ShaderClass`
+/// script, which sets the `ExportAssets` order).
 const FRAMEWORK_SHADER_CLASSES: [&str; 8] = [
     "mx.graphics.shaderClasses.LuminosityShader_ShaderClass",
     "mx.graphics.shaderClasses.SaturationShader_ShaderClass",
@@ -75,8 +73,8 @@ fn linked_def_set(framework: &[flex_linker::FrameworkScript]) -> HashSet<String>
 /// Binary-asset payloads reachable from the linked SWCs: class name →
 /// verbatim `DefineBinaryData` payload via each SWC's own `SymbolClass`
 /// (first SWC wins — mirrors the catalog winner; the reference links
-/// these same bytes). Unreadable SWCs contribute nothing (linking never
-/// fails for assets — the tag stream just stays short of blessed).
+/// these same bytes). Unreadable SWCs contribute nothing: linking never
+/// fails for assets.
 fn linked_binary_payloads(framework: &[flex_linker::FrameworkScript]) -> HashMap<String, Vec<u8>> {
     let mut payloads = HashMap::new();
     let mut seen: HashSet<&str> = HashSet::new();
@@ -150,17 +148,14 @@ pub(crate) fn wanted_binary_classes(linked: &HashSet<String>) -> Vec<String> {
 /// Wanted cursor symbols in reference export order:
 ///
 /// - `BusyCursor` for every preloaded (two-frame) app carrying a
-///   generated `_Styles` unit: all 8 two-frame blessed cases export it
-///   on frame 2 (the `_Styles` kept-block cursor embeds are the Java
-///   mechanism), none of the 20 single-frame cases do. AS
-///   `ModuleBase` roots generate no `_Styles` (resource modules) and
-///   export no cursors.
+///   generated `_Styles` unit: its kept-block cursor embeds are exported
+///   on frame 2. AS `ModuleBase` roots generate no `_Styles` (resource
+///   modules) and export no cursors.
 /// - Drag cursors when `DragManager` is linked.
 /// - `__brokenImage` is deliberately NOT staged: the reference pulls it
-///   through `ImageSkin` via the generated `_HelloWorld_Styles` unit,
-///   which our driver does not generate yet (sibling work) — staging it
-///   on a content guess would trade an honest gap for a coincidental
-///   match.
+///   through `ImageSkin` via a generated `_Styles` unit, which our driver
+///   does not generate yet — staging it on a content guess would trade an
+///   honest gap for a coincidental match.
 ///
 /// Order: the cursor embed classes are exported as `SymbolClass` tags by
 /// `SimpleMovie.exportUnitOnFrame`, which iterates the unit's `Assets`
@@ -179,7 +174,7 @@ fn wanted_cursor_symbols(
     derived: Option<Vec<String>>,
 ) -> Vec<String> {
     if bootstrap.loader_class.is_none() {
-        // Single-frame apps bind no cursors in any blessed case.
+        // Single-frame apps bind no cursors.
         return Vec::new();
     }
     if !has_styles && derived.as_ref().is_none_or(Vec::is_empty) {

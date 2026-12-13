@@ -85,8 +85,8 @@ pub struct PreLinkConfig {
     /// Inheriting style names registered on the style manager.
     pub inheriting_styles: Vec<String>,
     /// `FlexVersion.compatibilityVersionString` line value. When the flag is
-    /// absent the reference uses [`DEFAULT_COMPATIBILITY_VERSION`] (`"4.16.0"`,
-    /// the corpus build); `None` omits the line.
+    /// absent the reference uses [`DEFAULT_COMPATIBILITY_VERSION`] (`"4.16.0"`);
+    /// `None` omits the line.
     pub compatibility_version: Option<String>,
     /// Custom `preloader="…"` root attribute class (dotted), harvested
     /// from the root unit; `None` keeps the default progress bar.

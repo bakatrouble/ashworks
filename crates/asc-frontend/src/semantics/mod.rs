@@ -7,8 +7,8 @@
 //! namespace symbol tables, binds imports (exact + `.*`), and resolves every
 //! bare-identifier load, qualifier, type name, and base/interface name.
 //!
-//! Separate-compilation rules (the corpus is single files excerpted from
-//! multi-file fixtures, and player globals live off-path):
+//! Separate-compilation rules (sources are compiled one file at a time,
+//! and player globals live off-path):
 //!
 //! - Explicit and wildcard imports must resolve to a known package, a class
 //!   in one, or a known-external prefix (`flash.`, `__AS3__.`, `mx.`, …).

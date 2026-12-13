@@ -12,11 +12,10 @@ use std::path::Path;
 /// for non-target files come from `file_text` (drive-supplied disk reads).
 ///
 /// `unresolved import` chunks keep the reference `Definition … could not
-/// be found.` shape (positioned ones as blocks, like the blessed
-/// `listcollectionview-sort` tail); chunks without a position keep the old
-/// one-line shape. Returns the exact stderr body (trailing newline
-/// included) plus the count, or `None` when the message holds neither
-/// shape.
+/// be found.` shape (positioned ones as blocks); chunks without a
+/// position keep the old one-line shape. Returns the exact stderr body
+/// (trailing newline included) plus the count, or `None` when the message
+/// holds neither shape.
 /// A positioned `unresolved import` chunk (file kept: the block excerpt
 /// comes from the importing file, like every other block).
 struct PositionedImport<'a> {
@@ -189,10 +188,9 @@ pub(crate) fn render_asc_diagnostics(
         return None;
     }
     let mut ordered_blocks = order_blocks(&blocks);
-    // Positioned imports render as blocks after the ASC errors (the
-    // blessed `listcollectionview-sort` tail; flex2 logs them in the later
-    // resolveImportStatements pass); position-free ones keep the old
-    // one-per-line shape.
+    // Positioned imports render as blocks after the ASC errors (flex2
+    // logs them in the later resolveImportStatements pass); position-free
+    // ones keep the old one-per-line shape.
     let mut plain = String::new();
     for import in &imports {
         if let (Some(line), Some(column)) = (import.line, import.column) {
@@ -241,7 +239,7 @@ fn import_path(head: &str) -> Option<String> {
 }
 
 /// Reference `Definition` display: `pkg.Name` → `pkg:Name` (the flex2
-/// QName fold, as in the blessed `org.flexunit:assertThat`); wildcard and
+/// QName fold); wildcard and
 /// undotted paths pass through.
 fn definition_name(path: &str) -> String {
     if path.ends_with(".*") {

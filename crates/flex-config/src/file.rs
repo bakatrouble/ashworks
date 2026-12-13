@@ -126,7 +126,7 @@ pub(crate) struct CompilerXml {
 }
 
 /// A list wrapper accepting either repeated `<path-element>`/`<locale-element>`
-/// children (SDK style) or bare repeated text (kept for fixture brevity).
+/// children (SDK style) or bare repeated text.
 #[derive(Debug, Deserialize, Default)]
 pub(crate) struct ListXml {
     #[serde(rename = "path-element", default)]

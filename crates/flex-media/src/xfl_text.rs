@@ -7,8 +7,7 @@
 //! Text-element lowering for the XFL `Lowerer` (slice D):
 //! generic-face dynamic text -> empty device-font
 //! `DefineFont2`+`DefineEditText`. Static text, named device
-//! faces (no font file ships in corpus packages) and multi-run
-//! rich text gate precisely.
+//! faces and multi-run rich text gate precisely.
 
 use crate::xfl_sprite::Lowerer;
 
@@ -21,9 +20,8 @@ fn escape_xml(text: &str) -> String {
 /// Flash initial-text HTML for a single run, one `<p>` per
 /// paragraph (characters split on CR/LF): empty paragraphs are
 /// `<p align="…"></p>`, content paragraphs wrap a `<font>` with
-/// letterSpacing/kerning defaults. Measured on BreathCounter
-/// (empty run) and animtoolsV40 edit texts (`"\rvars"` ->
-/// `<p align="center"></p><p align="center"><font …>vars</font></p>`).
+/// letterSpacing/kerning defaults. A CR at the start of a run yields
+/// an empty centered paragraph before the text paragraph.
 fn initial_text<'a>(align: &str, run: &'a flex_xfl::TextRun) -> &'a str {
     let size = run
         .size

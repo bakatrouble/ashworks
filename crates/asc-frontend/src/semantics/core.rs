@@ -201,8 +201,7 @@ pub struct Resolver {
 /// Playerglobal / top-level builtins bound in the global scope.
 pub(crate) const BUILTINS: &[&str] = &[
     "trace",
-    // avmplus acceptance-shell globals (the from_avmplus corpus specs run
-    // on the shell, not the player).
+    // avmplus acceptance-shell globals (the shell, not the player).
     "print",
     "TEST",
     "undefined",

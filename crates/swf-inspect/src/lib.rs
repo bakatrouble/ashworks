@@ -25,8 +25,8 @@
 //! ordinal in the file).
 //!
 //! `diff` compares two SWFs semantically: header fields and tag
-//! payloads, with volatile fields canonicalized the way the
-//! known-divergences allow-list expects — `ProductInfo`
+//! payloads, with the linker's parity-allow-list fields canonicalized —
+//! `ProductInfo`
 //! build/date, `Metadata` `<dc:date>`, `DebugId`, `EnableDebugger`,
 //! and container file length/compression. It reports the first
 //! tag divergence (index, code, field, a vs b) and, per differing

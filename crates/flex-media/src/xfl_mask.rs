@@ -1,13 +1,11 @@
 //! XFL mask-layer depth planning (slice M).
 //!
-//! Pinned from paired BreastExpPlus/superbelly exports: the
-//! mask shape places at depth 1 with `clip_depth` set to the
+//! The mask shape places at depth 1 with `clip_depth` set to the
 //! last masked depth + 2 (4 for one masked layer, 6 for two);
 //! masked layers consume two depths per element slot (2, 4, …);
 //! remaining layers continue bottom-up after the clip slot.
 //! Without mask layers this reduces to the plain bottom-up
-//! sequential scan. Multiple mask groups per timeline do not
-//! occur in the corpus; the clip shift is applied per group
+//! sequential scan. The clip shift is applied per mask group
 //! in doc order.
 
 use crate::xfl_place::{MAX_NESTING_DEPTH, collect_slot_keys, covering_frame};
@@ -24,7 +22,7 @@ pub(crate) struct FlatLayer<'a> {
 
 /// Frame labels by keyframe index (Flash emits one label per
 /// labeled frame; conflicting labels on different layers at the
-/// same index gate — none in the corpus).
+/// same index gate).
 pub(crate) fn frame_labels<'a>(layers: &[&'a Layer]) -> Option<HashMap<usize, (&'a str, bool)>> {
     let mut labels: HashMap<usize, (&'a str, bool)> = HashMap::new();
     for layer in layers {

@@ -67,7 +67,7 @@ impl Transform {
         // Compose parent ∘ child on points: apply child first.
         // Approximate rotation/scale composition by folding the child's
         // translation through the parent and multiplying scales/rotations
-        // (exact for the axis-aligned fixtures; rotation+nonuniform-scale
+        // (exact for axis-aligned transforms; rotation+nonuniform-scale
         // mixes are a documented approximation).
         let (tx, ty) = self.apply(child.tx, child.ty);
         Transform {

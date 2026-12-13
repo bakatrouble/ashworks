@@ -35,8 +35,8 @@ pub struct Import {
     pub span: Span,
     /// Span of the last `.` separator in `path` (`None` for undotted
     /// paths). The reference reports a broken dotted import at the
-    /// separator (`…(25): col: 24 … import org.flexunit.assertThat;` with
-    /// the caret under the dot); this span carries that column.
+    /// separator (with the caret under the dot); this span carries that
+    /// column.
     pub last_dot: Option<Span>,
 }
 

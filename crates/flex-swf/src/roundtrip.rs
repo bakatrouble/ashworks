@@ -181,7 +181,7 @@ impl RoundTripMemory {
 
 /// Decompress, parse and re-encode SWF bytes held in memory.
 ///
-/// This is the shared core behind [`roundtrip_file`]; synthetic fixtures
+/// This is the shared core behind [`roundtrip_file`]; in-memory callers
 /// round-trip through here without touching the file system.
 pub fn roundtrip_bytes(
     original: &[u8],
@@ -330,7 +330,7 @@ fn first_difference(a: &[u8], b: &[u8]) -> Option<usize> {
         .or_else(|| (a.len() != b.len()).then(|| a.len().min(b.len())))
 }
 
-/// Minimal `Header` for synthetic fixtures (hot emit-set shaped).
+/// Minimal `Header` for in-memory emit tests.
 #[must_use]
 pub fn test_header(compression: Compression) -> Header {
     Header {

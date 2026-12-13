@@ -255,8 +255,7 @@ impl<'a> super::Emitter<'a> {
             flags |= METHOD_HAS_OPTIONAL;
         }
         let mut param_names = Vec::new();
-        // Stripped (default release) mode carries no `arg_names` (the
-        // blessed binary-SDK ABCs have the flag clear and no name strings).
+        // Stripped (default release) mode carries no `arg_names` strings.
         if has_param_names && self.debug {
             flags |= METHOD_HAS_PARAM_NAMES;
             for p in params {

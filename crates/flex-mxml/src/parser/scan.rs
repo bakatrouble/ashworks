@@ -354,7 +354,7 @@ pub(crate) fn tokenize(source: &str) -> Result<TokenizeOut, ParseError> {
     Ok((toks, language_namespace, pi_warnings))
 }
 
-/// Normalize the quick-xml ill-formed-document messages the corpus hits
+/// Normalize the quick-xml ill-formed-document messages
 /// to the Xerces wording the reference reports (`Grammar.jj` parity map
 /// in `docs/workflow/spike-mxml-gen.md` §10.3): a mismatched end tag
 /// (`expected `</A>`, but `</B>` was found`) becomes `MismatchedEnd`,

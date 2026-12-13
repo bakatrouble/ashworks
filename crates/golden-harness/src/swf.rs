@@ -1,10 +1,10 @@
-//! SWF masked-payload helper: `<dc:date>` masking plus blessed volatile
+//! SWF masked-payload helper: `<dc:date>` masking plus volatile
 //! windows.
 
 /// Replace the SDK-emitted `<dc:date>...</dc:date>` element with a fixed
 /// `<dc:date/>` marker so downstream volatile-window offsets stay stable
 /// even when the date text width changes (e.g. `Dec 1` vs `Dec 10`).
-/// Then zero every `[off, off+len)` window from the blessed spec.
+/// Then zero every `[off, off+len)` window from the spec.
 #[must_use]
 pub fn mask_swf(payload: &[u8], volatile_windows: &[(usize, usize)]) -> Vec<u8> {
     let mut out = payload.to_vec();
@@ -25,7 +25,7 @@ pub fn mask_swf(payload: &[u8], volatile_windows: &[(usize, usize)]) -> Vec<u8> 
         i += 1;
     }
     out = masked;
-    // Zero blessed volatile windows (clamped; out-of-range = mismatch later).
+    // Zero volatile windows (clamped; out-of-range = mismatch later).
     for (off, len) in volatile_windows {
         for k in *off..(*off + *len).min(out.len()) {
             out[k] = 0;

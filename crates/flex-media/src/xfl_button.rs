@@ -141,9 +141,8 @@ impl<'a> Lowerer<'a> {
         if nesting > MAX_NESTING_DEPTH {
             return None;
         }
-        // No corpus button element carries filters or a blend
-        // mode; both stay gated here (sprite placements lower
-        // drop-shadow filters since slice E).
+        // Filters and blend modes stay gated here (sprite placements
+        // lower drop-shadow filters).
         if element.raw_attrs.contains_key("blendMode") || !element.filters.is_empty() {
             return None;
         }
@@ -192,9 +191,8 @@ impl<'a> Lowerer<'a> {
                 Some(())
             }
             ElementKind::Group => {
-                // Group matrix dropped at publish (sprite-path
-                // rule measured on VigourCounter); members
-                // compose with the parent only.
+                // Group matrix dropped at publish; members compose
+                // with the parent only.
                 for member in &element.members {
                     self.button_element_records(member, parent, out, nesting + 1)?;
                 }

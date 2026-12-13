@@ -331,7 +331,7 @@ impl super::Emitter<'_> {
         };
 
         // Flags. CLASS_PROTECTED + the per-class protected namespace are
-        // always present (binary-SDK probes, corpus ~1:1 ratio).
+        // always present.
         let sealed = !c.attrs.iter().any(|a| a == "dynamic");
         let mut flags = CLASS_PROTECTED;
         if sealed {

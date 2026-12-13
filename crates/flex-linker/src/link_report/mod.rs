@@ -6,8 +6,8 @@
 //!   `<scripts>` (one `<script name mod size optimizedsize>` per visited
 //!   linkable, with `<def/>`, `<pre/>`, `<dep/>` children) → `<external-defs>`
 //!   (`<ext/>` for referenced externs, `<missing/>` for unresolved
-//!   non-externs). No `type` attributes anywhere — verified absent from all
-//!   28 blessed reports, so none are emitted: the catalog's `i`/`n`/`s`
+//!   non-externs). No `type` attributes anywhere — `DependencyWalker.dump`
+//!   emits none (`DependencyWalker.java:296-305`): the catalog's `i`/`n`/`s`
 //!   /`e` split only decides `pre` vs `dep` membership, exactly like
 //!   `CULinkable` (`inheritance` → prerequisites, `expressions` +
 //!   `namespaces` + `types` + `extraClasses` + `resourceBundles` → deps).

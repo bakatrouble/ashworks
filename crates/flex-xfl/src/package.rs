@@ -95,8 +95,7 @@ fn document_package_from_path(path: &Path) -> String {
 /// Per-entry and cumulative decompression caps for ZIP packages.
 /// Ingestion used to `read_to_end` every entry eagerly with no bound:
 /// a highly compressed entry could allocate gigabytes before any
-/// parsing. Corpus maxima (791 scanned zips) are 14.3 MB per entry
-/// and 44.6 MB total, so these caps leave ample headroom while
+/// parsing. These caps leave ample headroom for real packages while
 /// rejecting ZIP bombs before the allocation.
 const MAX_ZIP_ENTRY_BYTES: u64 = 256 * 1024 * 1024;
 const MAX_ZIP_TOTAL_BYTES: u64 = 1024 * 1024 * 1024;
@@ -173,12 +172,9 @@ impl XflPackage {
     /// stem case verbatim), plus `_fla`.
     ///
     /// Derivation is a fallback: it matches paired dumps when the
-    /// path preserves the authored `.fla` stem case (e.g.
-    /// `BreathCounter.xfl` → `BreathCounter_fla`), but an extracted
-    /// folder's case may differ from the authored stem (corpus:
-    /// `EyeMakeupV1.xfl` → rule output `EyeMakeupV1_fla`, paired
-    /// package is `eyeMakeupV1_fla`) — drivers that hold the
-    /// authored source name should prefer it as an explicit
+    /// path preserves the authored `.fla` stem case, but an extracted
+    /// folder's case may differ from the authored stem — drivers that
+    /// hold the authored source name should prefer it as an explicit
     /// override (see timeline-integration-spec §8.3).
     #[must_use]
     pub fn document_package_name(&self) -> &str {
@@ -216,9 +212,7 @@ impl XflPackage {
     /// differ in case (e.g. `library/` vs `LIBRARY/`). When
     /// several entries fold-equal the requested name, the
     /// lexicographically smallest entry name wins (exact case, when
-    /// present, always wins by the first lookup). The 53-package
-    /// corpus contains no case-fold collisions, so valid-input
-    /// behavior is unchanged.
+    /// present, always wins by the first lookup).
     ///
     /// # Errors
     /// [`XflError::MissingEntry`] when absent, I/O error otherwise.
@@ -298,7 +292,7 @@ impl XflPackage {
                 // Only a missing entry retries under LIBRARY/;
                 // a genuine XML/parse error at the authored path
                 // surfaces as-is instead of being masked by a
-                // fabricated double-prefixed miss.
+                // synthetic double-prefixed miss.
                 Ok(symbol) => Ok(symbol),
                 Err(XflError::MissingEntry(_)) => self.parse_symbol(&format!("LIBRARY/{href}")),
                 Err(e) => Err(e),

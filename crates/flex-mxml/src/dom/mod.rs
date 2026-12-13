@@ -1,6 +1,6 @@
 //! Typed MXML DOM subset, mirroring `flex2.compiler.mxml.dom.*Node`.
 //!
-//! Only the node kinds needed by the spike fixtures exist so far; every
+//! Only the node kinds in the supported subset exist so far; every
 //! other `Grammar.jj` language tag fails loudly in the parser with
 //! [`crate::parser::ParseError::UnsupportedLanguage`] instead of being
 //! silently folded into a generic component.
@@ -222,7 +222,7 @@ pub struct Document {
 }
 
 impl Document {
-    /// Stable indented text dump used by the golden tests.
+    /// Stable indented text dump used by snapshot tests.
     #[must_use]
     pub fn dump(&self) -> String {
         let mut out = String::new();

@@ -175,7 +175,7 @@ fn place_key(place: &swf::PlaceObject<'_>, child: &ChildKeyFn<'_>) -> Result<Pla
     // Java explicitly skips filters in equals; the key does too
     // (emission keeps them).
     if place.clip_actions.is_some() {
-        // No fixture carries clip actions; honest gap.
+        // Clip actions are not keyed; honest gap.
         return Err("clip actions in symbol closures are not keyed".to_string());
     }
     let target = match place.action {

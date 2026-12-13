@@ -157,13 +157,11 @@ fn sanitize(name: &str) -> String {
 /// generated loader *bytes* are still a gap — see the module docs).
 ///
 /// - CSS → style-module factory frame (`<Base>_mx_core_FlexModuleFactory`
-///   over `<Base>`, file stem as base — blessed `BasicTests`,
-///   `spark_cobalt` shapes).
+///   over `<Base>`, file stem as base).
 /// - MXML with an `Application` root → SystemManager frame
-///   (`_<App>_mx_managers_SystemManager` over `<App>` — blessed `Test`,
-///   `HelloWorld` shapes). The app class is the root unit's first
-///   definition (the driver's `mainDefinition`), falling back to the file
-///   stem.
+///   (`_<App>_mx_managers_SystemManager` over `<App>`). The app class is
+///   the root unit's first definition (the driver's `mainDefinition`),
+///   falling back to the file stem.
 /// - AS root directly extending `mx.modules.ModuleBase` → factory
 ///   frame (`<App>_mx_core_FlexModuleFactory`, Java `loaderClassBase`
 ///   path — targetless resource modules take this branch).

@@ -86,7 +86,7 @@ impl SwcArchive {
         Self::from_reader(file, path.to_string_lossy().into_owned())
     }
 
-    /// Read a `.swc` from any reader (tests build fixtures this way).
+    /// Read a `.swc` from any seekable reader.
     pub fn from_reader<R: Read + std::io::Seek>(
         reader: R,
         location: String,

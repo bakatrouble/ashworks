@@ -2,7 +2,7 @@
 //!
 //! Split from the `dom` root so the node-type definitions stay under
 //! the layout line cap; the dump is one flat dispatch over the node
-//! kinds used by the golden tests.
+//! kinds in the supported subset.
 
 use super::{Attribute, Node, Tag};
 

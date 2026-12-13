@@ -316,13 +316,12 @@ impl Resolver {
             UseKind::BareCall => {
                 if starts_uppercase(name) && !self.binds_name(use_.scope, name) {
                     // Possible off-path sibling type used as a cast
-                    // (`ListCollectionView_Sort_VO(…)`): nothing binds the
+                    // (an uppercase, unbound name): nothing binds the
                     // name, so it may be a type in a file off the source
                     // path — keep the open-world warning instead of
-                    // erroring (the blessed `listcollectionview-sort` output
-                    // proves the reference stays silent here too). A binding
-                    // that is definitely not a type (a broken import) errors
-                    // like any other call.
+                    // erroring (the reference stays silent here too). A
+                    // binding that is definitely not a type (a broken
+                    // import) errors like any other call.
                     (format!("unresolved name `{name}`"), Severity::Warning)
                 } else {
                     (

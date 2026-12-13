@@ -3,7 +3,7 @@
 //! lowerer's file resolver; the per-item compression choice
 //! publishes `DefineBitsJpeg3` or `DefineBitsLossless2`. A
 //! missing resolver/file gates as before. Paired byte
-//! reproduction is NOT claimed (corpus has no image files).
+//! reproduction is NOT claimed.
 
 use crate::xfl_place::MAX_NESTING_DEPTH;
 use crate::xfl_place::{Placement, compose, cxform, swf_matrix};
@@ -298,13 +298,11 @@ impl<'a> Lowerer<'a> {
     /// Type derivation (`type_qname`, empty = underivable):
     /// - `SymbolInstance` resolving to a known symbol: its
     ///   `linkageClassName` when set, else `flash.display.MovieClip`
-    ///   for Graphic/MovieClip symbols (pinned: BreathCounter
-    ///   `stats:MovieClip`, whose symbol has no `symbolType`
-    ///   attr → MovieClip default, no linkage); Button/
+    ///   for Graphic/MovieClip symbols (an absent `symbolType` attr and no
+    ///   linkage use that default); Button/
     ///   Component/Unknown and unresolved refs stay untyped.
     /// - `Text`: dynamic → `flash.text.TextField`, static →
-    ///   `flash.display.MovieClip` (canonical AS3 types; no
-    ///   corpus document instance exercises these rows).
+    ///   `flash.display.MovieClip` (canonical AS3 types).
     /// - Everything else (bitmap/shape/group/primitive named
     ///   elements): untyped — no paired evidence.
     pub(crate) fn document_instance_slots(&self, timeline: &Timeline) -> Vec<TimelineSlot> {

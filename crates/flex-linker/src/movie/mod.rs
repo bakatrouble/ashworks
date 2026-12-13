@@ -19,18 +19,12 @@
 //!   into frames ([`FlexFrame`]; frame 1 = loader/bootstrap, frame 2 = app);
 //!   `formatSymbolClassName` (`:` → `.`) is reused from [`crate::link`].
 //! - `PostLink.merge(..., "frame" + (i + 1))` → one merged `DoABC2` per frame
-//!   named `frameN` with `LAZY_INITIALIZE` (the blessed default for every
-//!   compiling corpus case; `optimize=false` keeps per-unit names instead —
-//!   not modelled, the optimizer is blocker 1).
+//!   named `frameN` with `LAZY_INITIALIZE` (`flex2/tools/PostLink.java:123,139`);
+//!   `optimize=false` keeps per-unit names instead — not modelled, the
+//!   optimizer is blocker 1).
 //! - `Metadata` RDF (`flash.swf.tags.Metadata`) → [`metadata_xml`] with a
 //!   caller-controlled compile date so the volatile `<dc:date>` stays
 //!   maskable (blocker 10); `ProductInfo.comilation_date` likewise.
-//!
-//! The layout is validated against `tests/blessed/cases/*/output.swf`
-//! (see `blessed_tag_sequences_match`): per-frame structure is echoed from
-//! the blessed parse, ABC payloads are stubbed ([`crate::link::minimal_abc_bytes`],
-//! ignored by the comparison), and the emitted tag-name sequence must equal
-//! the blessed one.
 
 use crate::link::format_symbol_class_name;
 
@@ -55,7 +49,7 @@ pub const DEFAULT_SCRIPT_RECURSION_LIMIT: u16 = 1000;
 /// `Configuration` default: max script run time, seconds.
 pub const DEFAULT_SCRIPT_TIME_LIMIT: u16 = 60;
 
-/// `flex-config.xml` default `-swf-version` (what the blessed SWFs use).
+/// `flex-config.xml` default `-swf-version` (`frameworks/flex-config.xml:28`).
 pub const DEFAULT_SWF_VERSION: u8 = 38;
 
 /// `SimpleMovie.NO_PASSWORD` dummy (`SDK-27210` — MD5 is long gone).
@@ -69,24 +63,24 @@ pub const NO_PASSWORD: &str = "NO-PASSWORD";
     reason = "mirrors the SimpleMovie ctor option flags (network, debug, telemetry, metadata, compress)"
 )]
 pub struct FlexMovieConfig {
-    /// SWF version (`LinkerConfiguration.getSwfVersion()`; blessed: 38).
+    /// SWF version (`LinkerConfiguration.getSwfVersion()`).
     pub swf_version: u8,
-    /// Stage width in pixels (blessed default 500; `[SWF]` metadata overrides).
+    /// Stage width in pixels (`[SWF]` metadata overrides `Configuration.defaultWidth()`).
     pub width_px: u32,
-    /// Stage height in pixels (blessed default 375).
+    /// Stage height in pixels (`Configuration.defaultHeight()`; `[SWF]` metadata overrides).
     pub height_px: u32,
-    /// Frames per second (blessed: 24).
+    /// Frames per second (`Configuration.defaultFrameRate()`).
     pub frame_rate: f32,
     /// `SetBackgroundColor` (`[SWF]` metadata or config default white).
     pub background: (u8, u8, u8),
-    /// `FileAttributes.useNetwork` (blessed: always set).
+    /// `FileAttributes.useNetwork` (set from configuration).
     pub use_network: bool,
     /// `EnableDebugger("NO-PASSWORD")` when true.
     pub debug: bool,
     /// `EnableTelemetry` (2 reserved bytes) when true; omitted when false
     /// (mirrors `TagEncoder`, which skips the disabled dummy).
     pub advanced_telemetry: bool,
-    /// Emit the `Metadata` RDF tag (blessed: always) with `HAS_METADATA`.
+    /// Emit the `Metadata` RDF tag with `HAS_METADATA`.
     pub metadata: bool,
     /// Compile date rendered into `<dc:date>`; `None` → today
     /// (`current_metadata_date`). Pass `Some` fixed text to mask volatility.
@@ -146,10 +140,10 @@ pub struct FlexSymbol {
 /// `MovieEncoder`).
 #[derive(Debug)]
 pub struct FlexFrame<'a> {
-    /// `Frame.label` (sanitized class name, e.g. `BasicTests`, or the
-    /// loader `_Test_mx_managers_SystemManager`).
+    /// `Frame.label` (sanitized class name or the loader's
+    /// `SystemManager` class).
     pub label: Option<String>,
-    /// `FrameLabel.is_anchor` (blessed echoes preserve the parsed value).
+    /// `FrameLabel.is_anchor` (preserve the parsed value).
     pub label_is_anchor: bool,
     /// Asset `Define*` tags in dependency order (`frame.getReferences()`).
     pub defines: Vec<swf::Tag<'a>>,
@@ -168,7 +162,7 @@ pub struct FlexFrame<'a> {
     /// order (`(name, payload)`): debug compiles skip the PostLink merge
     /// and export every script's ABC under its own name instead.
     pub extra_abcs: Vec<(String, Vec<u8>)>,
-    /// `DoABC2` lazy flag (blessed: always `LAZY_INITIALIZE`).
+    /// `DoABC2` lazy flag (`LAZY_INITIALIZE` for merged frame ABCs).
     pub abc_lazy: bool,
     /// `frame.symbolClass` bindings (character id → class).
     pub symbols: Vec<FlexSymbol>,
@@ -177,7 +171,7 @@ pub struct FlexFrame<'a> {
 }
 
 impl FlexFrame<'_> {
-    /// Single-frame app movie frame (blessed 1-frame shape).
+    /// Single-frame app movie frame.
     #[must_use]
     pub fn app_frame(
         label: &str,
@@ -226,8 +220,8 @@ pub fn frame_label_for_dotted(class_name: &str) -> String {
     frame_label_for_class(&format_symbol_class_name(class_name))
 }
 
-/// The exact `Metadata` RDF template from the blessed SWFs with `{date}`
-/// substituted into `<dc:date>` (487 bytes with `Dec 10, 2026`).
+/// The `Metadata` RDF template (`flash.swf.tags.Metadata`) with `{date}`
+/// substituted into `<dc:date>`.
 #[must_use]
 pub fn metadata_xml(date: &str) -> String {
     format!(

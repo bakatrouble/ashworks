@@ -148,7 +148,7 @@ fn push_frame_tags<'t>(tags: &mut Vec<swf::Tag<'t>>, frame: FlexFrame<'t>, own: 
             })
             .collect();
         // `MovieEncoder`: `topLevelClass` lands on frame 1, after the
-        // frame's own bindings (blessed 1-frame order: assets, then `0`).
+        // frame's own bindings.
         if let Some(top) = &own.top {
             links.push(swf::SymbolClassLink {
                 id: 0,

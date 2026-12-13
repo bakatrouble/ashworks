@@ -1,4 +1,4 @@
-//! Reference runner (blessed binary SDK at `$FLEX_HOME`) and the
+//! Reference runner (binary SDK at `$FLEX_HOME`) and the
 //! compare-one-case parity check.
 
 use std::fmt::Write as _;
@@ -13,7 +13,7 @@ use crate::spec::{json_bool, json_int, json_str, json_windows};
 use crate::swf::mask_swf;
 use crate::swf_diff::describe_swf_diff;
 
-/// Locate blessed `bin/mxmlc`. `None` when the binary SDK is not provisioned.
+/// Locate the reference `bin/mxmlc`. `None` when the binary SDK is not provisioned.
 #[must_use]
 pub fn blessed_mxmlc() -> Option<PathBuf> {
     let flex_home = std::env::var("FLEX_HOME").ok()?;
@@ -27,9 +27,9 @@ pub fn require_reference() -> bool {
     std::env::var("GOLDEN_REQUIRE_REFERENCE").as_deref() == Ok("1")
 }
 
-/// Compile one source file with the blessed SDK in an isolated workdir.
+/// Compile one source file with the reference SDK in an isolated workdir.
 ///
-/// Mirrors `tests/collect_blessed.sh`: copies `<src-basename>` into
+/// Copies `<src-basename>` into
 /// `workdir`, runs `mxmlc -link-report=link-report.xml -output output.swf
 /// <basename>` with `PLAYERGLOBAL_HOME` defaulting to
 /// `$FLEX_HOME/frameworks/libs/player` (see reference-build.md §7 gotcha).
@@ -79,7 +79,7 @@ pub fn run_reference(
     })
 }
 
-/// Compare one live reference run against its blessed artifacts.
+/// Compare one live reference run against its reference artifacts.
 /// Returns a list of mismatch descriptions (empty = parity).
 #[must_use]
 pub fn compare_case(case: &Case, live: &ReferenceOutput, roots: &NormRoots) -> Vec<String> {
@@ -123,7 +123,7 @@ pub fn compare_case(case: &Case, live: &ReferenceOutput, roots: &NormRoots) -> V
         std::fs::read(dir.join("link-report.xml")).ok(),
     ) {
         (Some(live_lr), Some(blessed_lr)) => {
-            // Blessed text is already normalized; re-canonicalize both sides
+            // Reference text is already normalized; re-canonicalize both sides
             // so stored artifacts stay comparable after harness changes.
             let want = canonicalize_link_report(
                 &String::from_utf8_lossy(&blessed_lr),
@@ -153,8 +153,8 @@ pub fn compare_case(case: &Case, live: &ReferenceOutput, roots: &NormRoots) -> V
     problems
 }
 
-/// Compare the live SWF against its blessed masked-payload hash (or the
-/// size-tolerance escape hatch for `swf-order-unstable` cases). On a
+/// Compare the live SWF against its reference masked-payload hash (or a
+/// size-tolerance fallback for cases whose codegen order is unstable). On a
 /// hash mismatch, append the first semantic divergence (tag index +
 /// code + field, plus ABC unit/body/method for `DoABC`) from
 /// `swf-inspect` when both byte streams are available.
@@ -167,8 +167,8 @@ fn compare_swf(
     match live_swf {
         Some(swf) => match swf_uncompressed(swf) {
             Some(payload) => {
-                // Escape hatch for bimodal-codegen cases (corpus flag
-                // swf-order-unstable): assert presence + size only.
+                // Fallback for bimodal-codegen cases: assert presence + size
+                // only.
                 if json_bool(spec, "swf_stable") == Some(false) {
                     match (json_int(spec, "swf_bytes"), swf.len()) {
                         (Some(want), got) => {

@@ -3,11 +3,10 @@
 //! Java counterparts: `flex2.tools.CommandLineConfiguration` aliases
 //! (`o`, `l`, `keep`, `rslp`, ...) and every dotted `-compiler.*`,
 //! `-metadata.*`, `-as3`/`-es`/`-warnings`, `-tools-locale`, `-projector`,
-//! `-licenses.license` spelling in `tests/fabricated/cli-config/cases.tsv`.
+//! `-licenses.license` spelling.
 //! All fields are additive (`None`/empty = absent), so layering falls
 //! through to the config; the covered subset that affects compilation is
-//! read by `stage`/`movie`, the rest is accepted-and-ignored (their
-//! trivial-`Hello.as` outputs are unchanged, matching the reference).
+//! read by `stage`/`movie`, the rest is accepted-and-ignored.
 //!
 //! Every boolean flag uses `require_equals`: a bare `-compiler.debug`
 //! means `true` without consuming the following file-spec as its value
@@ -378,7 +377,7 @@ pub(crate) struct DottedFlags {
 
     /// RSL application domain (`-rsl-domain=swc,domain,…`, Java alias for
     /// `runtime-shared-library-settings.application-domain`). Accepted and
-    /// recorded; the static-link default makes it a no-op for the corpus.
+    /// recorded; the static-link default makes it a no-op.
     #[arg(long = "rsl-domain", value_name = "swc,domain")]
     pub(crate) rsl_domain: Vec<String>,
 }

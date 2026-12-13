@@ -68,8 +68,7 @@ pub fn qualify_bare_id<S: std::hash::BuildHasher>(
 /// repaired here (report surface only — linkage still uses driver names):
 ///
 /// - CSS modules: the driver names the unit `<Base>_StyleModule` while the
-///   reference CSS compiler names it `<Base>` (`BasicTests.css` →
-///   `BasicTests`).
+///   reference CSS compiler names it `<Base>`.
 /// - Staged single-file MXML/AS: the driver derives a `tmp.…` package from
 ///   the scratch staging directory (`tmp.mxmlc_lr_parity_x_y:Foo`), while
 ///   the reference compiles the same sourceless-package unit into the
@@ -185,8 +184,8 @@ pub fn resolve_bare_pair<S: std::hash::BuildHasher>(
 /// Example: `{DownloadProgressBar, flash.system.ApplicationDomain,
 /// mx.preloaders.DownloadProgressBar}` → pres
 /// `{mx.preloaders:DownloadProgressBar}`, deps
-/// `{flash.system:ApplicationDomain}` — the reference `BasicTestsPreloader`
-/// shape modulo the method-level per-use gap (`AS3`, `Error`).
+/// `{flash.system:ApplicationDomain}` — the reference preloader shape
+/// modulo the method-level per-use gap (`AS3`, `Error`).
 pub fn split_inheritance<S: std::hash::BuildHasher>(
     deps: &[String],
     linked: &std::collections::HashSet<String, S>,

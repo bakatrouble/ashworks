@@ -10,7 +10,7 @@
 //! this pass reads and parses every `source` script up front: a broken
 //! fragment fails at the same position with the same headline. Valid
 //! fragments are common MXML practice; their bodies are a noted gap of the
-//! emitter (no fabricated case exercises one).
+//! emitter.
 
 use std::path::{Path, PathBuf};
 

@@ -2,7 +2,7 @@
 //!
 //! Covers `getColorAsString` (16 named colors + `halo*` extras),
 //! `getLengthAsString` (absolute units + size keywords), `getTimeAsString`
-//! (kept for parity, unused by the fixtures), `getListAsString`, and
+//! (kept for parity), `getListAsString`, and
 //! `getLexicalUnitAsString` (ident quoting, `Embed`/`ClassReference`/
 //! `PropertyReference` functions, `url()`).
 

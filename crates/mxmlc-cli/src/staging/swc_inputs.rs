@@ -10,7 +10,7 @@
 //!
 //! Load order is CLI entries first, then the config entries (mirroring the
 //! CLI-on-top layering); `{locale}` config entries stay owned by the locale
-//! loader. Missing entries are skipped quietly (unproven by the corpus);
+//! loader. Missing entries are skipped quietly;
 //! unreadable ones fail the compile like the reference.
 
 use std::path::{Path, PathBuf};

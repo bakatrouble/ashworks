@@ -138,9 +138,9 @@ fn quoted_attr(tag: &str, name: &str) -> Option<String> {
 }
 
 /// Map one MXML component use (`prefix:local` under namespace `uri`) to its
-/// ActionScript QName: package-form URIs concatenate (`comps:RectBasic3`
-/// under `graphics.views.comps.*` → `graphics.views.comps.RectBasic3`);
-/// otherwise the manifest table is consulted. `None` means unresolvable
+/// ActionScript QName: package-form URIs concatenate the namespace package
+/// with the local name; otherwise the manifest table is consulted.
+/// `None` means unresolvable
 /// here (the CLI keeps the reference-shaped diagnostic).
 pub fn component_qname(uri: &str, local: &str, manifests: &NamespaceManifests) -> Option<String> {
     if let Some(package) = package_of_namespace_uri(uri) {

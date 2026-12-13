@@ -101,7 +101,7 @@ pub(in super::super) fn flip_default_names(
         /// candidate set to vars declared before it.
         pre_closed: bool,
         /// Flip came from a non-initializer filter: only the next
-        /// declared var defaults (probe-verified on corpus shapes).
+        /// declared var defaults.
         mini_mode: bool,
         mini_next: bool,
     }

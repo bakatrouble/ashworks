@@ -29,11 +29,8 @@
 //!   a [`FxgGate`] with the Java rationale; sibling vector content
 //!   around them still emits.
 //!
-//! Validated structurally against the SDK `assets/*.fxg` fixtures (31
-//! files): every file parses, shape/fill census matches the source, and
-//! `BusyCursor.fxg` lowers to the same 4-shape art the reference compiled
-//! into `Assets.swf` (fill models + bounds, placements aside —
-//! tessellation differs, so no byte claim).
+//! Lowering is compared structurally, not byte-for-byte: shape/fill census
+//! and bounds match the source, but tessellation differs.
 mod attrs;
 mod bounds;
 mod classify;

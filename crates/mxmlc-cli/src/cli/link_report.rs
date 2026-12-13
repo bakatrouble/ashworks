@@ -69,7 +69,7 @@ pub(crate) fn probe_package_qualification(
 /// single-frame size (`report_externs::optimized_size`, `abc::merge_abcs`
 /// with debug stripped and peephole on), so it differs from `size` where the
 /// optimizer shrinks a script. Theme-stylesheet units are staged link inputs but never
-/// reference linkables (no `themes/` script in any blessed report), so
+/// reference linkables (`dump` emits no `themes/` script), so
 /// they are excluded here; local `pre` comes from the unit's own ABC
 /// (`InstanceInfo` extends/implements, with bare-base/import pairing as
 /// fallback) — see `docs/workflow/spike-linker.md`.

@@ -23,7 +23,7 @@ use flex_compiler_core::{
     Source, SourcePath, as_source_hints, is_external_qname, is_wildcard_spec,
 };
 
-/// Runaway guard: newly staged files per compile (the corpus pulls a handful).
+/// Runaway guard: newly staged files per compile.
 const MAX_PULLED: usize = 256;
 
 /// Stage every source-path file the roots reference but no root provides.

@@ -9,7 +9,7 @@
 //! the reference iterates a hash set, so its order is arbitrary), and
 //! the `include` line uses a stable placeholder (the reference stamps
 //! the source path plus script offsets, which never match across
-//! machines and would need golden masking).
+//! machines; callers mask it when comparing).
 
 use crate::dom::{Attribute, Document, Node, Tag};
 

@@ -5,8 +5,8 @@
 //! Approximation note: the reference populates these sets during ASC's
 //! `FlowAnalyzer`; this walker covers declaration inheritance, declared
 //! member/parameter/return types and value-position names resolvable
-//! through imports (the shapes the `link-swc` corpus exercises). Bodies are
-//! walked structurally, so local variables never qualify as dependencies.
+//! through imports. Bodies are walked structurally, so local variables
+//! never qualify as dependencies.
 
 use std::collections::HashSet;
 

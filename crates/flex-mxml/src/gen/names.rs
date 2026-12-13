@@ -309,9 +309,8 @@ pub(crate) fn binding_dest_type(dest_prop: &str, info: Option<&ComponentInfo>) -
 /// `true` when a binding source takes the 5-argument
 /// `new Binding(this, null, null, "dest", "source")` form: reference
 /// (`ClassDefLib.vm`) uses it when the source is a public property of
-/// the document, which in the corpus is always a single bare identifier
-/// (`statesDP`, `simpleDP`) — never a dotted chain like
-/// `cfFormatterDigitsType.digitsType` (those take the function form).
+/// the document (a bare identifier); dotted chains take the function
+/// form.
 pub(crate) fn is_simple_document_source(source: &str) -> bool {
     let t = source.trim();
     !t.is_empty()

@@ -4,7 +4,7 @@ use crate::FrameworkScript;
 use std::fmt::Write as _;
 
 /// Minimal XML attribute/element escaping for report ids and paths
-/// (`&`, `<`, `>`, `"`, `'`; blessed ids otherwise use only `[A-Za-z0-9_$.:]`
+/// (`&`, `<`, `>`, `"`, `'`; report ids otherwise use only `[A-Za-z0-9_$.:]`
 /// but paths and generated names must survive verbatim).
 #[must_use]
 pub fn escape_xml(s: &str) -> String {

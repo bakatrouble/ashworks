@@ -6,7 +6,7 @@
 /// member expression with null base and a `GetExpression(Identifier
 /// "trace")` selector — becomes an empty statement). Only statement
 /// position is rewritten; a `trace(...)` nested inside another expression
-/// keeps its call (no fabricated case covers that corner).
+/// keeps its call.
 pub(super) fn strip_trace_statements(program: &mut asc_frontend::ast::Program) {
     use asc_frontend::ast::{Expr, ExprKind, PackageItem, Stmt};
     fn is_bare_trace(expr: &Expr) -> bool {

@@ -4,8 +4,7 @@
 //! compiler never interprets the PixelBender bytecode — it wraps the file
 //! bytes verbatim in a `ByteArray` asset (`className + "ByteArray"`) plus a
 //! generated `Shader` subclass. At the tag level that is one
-//! `DefineBinaryData` whose payload is byte-identical to the `.pbj` file
-//! (verified: all 9 blessed shader payloads equal their `.pbj` sources).
+//! `DefineBinaryData` whose payload is byte-identical to the `.pbj` file.
 //!
 //! Validation here is the 4-byte PixelBender magic (`a5 01 00 00`,
 //! little-endian version word) plus a minimum length; anything else is

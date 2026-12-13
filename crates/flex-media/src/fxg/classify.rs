@@ -334,7 +334,7 @@ pub(crate) fn parse_f32(raw: Option<&str>, default: f32) -> f32 {
 }
 
 /// `#rgb` / `#rrggbb` (FXG `SolidColor.color`); named colors are rejected —
-/// the SDK fixtures use hex only.
+/// only the hex forms are parsed.
 #[must_use]
 pub fn parse_fxg_color(raw: &str) -> Option<(u8, u8, u8)> {
     let hex = raw.strip_prefix('#')?;

@@ -2,8 +2,8 @@
 //! assembly — the `SwcCache.export` tail (`CatalogWriter` + `Swc.save`).
 //!
 //! The catalog bytes are Java-exact (element order, attribute spacing and
-//! trailing spaces matter: the fabricated harness hashes the normalized
-//! text). Script order and per-type dependency order are the caller's job;
+//! trailing spaces matter: comparisons hash the normalized text). Script
+//! order and per-type dependency order are the caller's job;
 //! they follow the reference's `HashMap`/`HashSet` walks, not this module.
 
 use std::io::Cursor;
@@ -205,8 +205,8 @@ pub fn library_script_payloads(swf_bytes: &[u8]) -> Vec<(String, Vec<u8>)> {
 /// debugger, script limits, background, product info), then one
 /// `DoAbc2` per script, `SymbolClass` binding 0 to the generated root,
 /// `ShowFrame`/`End` — the `Swc.buildLibrary` tag plan. Payload bytes
-/// are caller-supplied minimal ABCs (the parity corpus compares entry
-/// names and the catalog only).
+/// are caller-supplied minimal ABCs (the comparison covers entry names
+/// and the catalog only).
 #[must_use]
 pub fn library_swf(script_names: &[String], root_class: &str, abc: &[u8]) -> Vec<u8> {
     let payloads: Vec<(String, Vec<u8>)> = script_names

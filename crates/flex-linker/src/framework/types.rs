@@ -201,8 +201,7 @@ pub(crate) fn script_edges(ctx: &SwcContext, def: &str) -> Option<ScriptEdges> {
     // expressions set, then namespaces, then types (each an ASC
     // `HashSet<Name>` iterated in bucket order) — the within-bucket
     // tiebreak of the final deps iteration is that insertion sequence,
-    // not catalog order (verified against the reference link report:
-    // `mx.managers:SystemManager` deps reproduce exactly).
+    // not catalog order.
     let mut deps_insertion: Vec<String> = Vec::with_capacity(deps.len());
     for group in grouped {
         let n = group.len();

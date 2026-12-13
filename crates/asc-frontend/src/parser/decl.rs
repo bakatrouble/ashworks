@@ -226,7 +226,7 @@ impl Parser {
         let ty = if self.eat(&TokenKind::Colon) {
             // A reserved word in type position is never a valid type
             // (Java `kError_Parser_keywordInsteadOfTypeExpr`). `void` is
-            // left accepted: no fabricated case covers it.
+            // left accepted.
             let found = self.peek_kind().clone();
             if !matches!(found, TokenKind::KwVoid) && found.keyword_text().is_some() {
                 let error = self.err(format!(

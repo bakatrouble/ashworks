@@ -10,12 +10,10 @@ use std::collections::{HashMap, HashSet};
 impl Resolver {
     /// `var`/`const` bindings.
     ///
-    /// `from_for_init` marks `for (var i …)` / `for (var k in …)` bindings:    /// they never warn as duplicates themselves (the corpus pins silence
-    /// for repeated `for (var i …)` loops — a known divergence: the
-    /// reference `LintEvaluator` warns on the second one, verified by a
-    /// direct reference run, but `tests/corpus.rs` requires warning-free
-    /// compile-only samples). They still bind, so a later explicit `var`
-    /// redeclare can warn.
+    /// `from_for_init` marks `for (var i …)` / `for (var k in …)` bindings:
+    /// they never warn as duplicates themselves (the Java `LintEvaluator`
+    /// warns on a repeated initializer, which this port does not mirror).
+    /// They still bind, so a later explicit `var` redeclare can warn.
     pub(crate) fn collect_var(
         &mut self,
         file: usize,

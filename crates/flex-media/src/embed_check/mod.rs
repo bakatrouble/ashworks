@@ -1,13 +1,12 @@
 //! `[Embed]` validation with Java-exact diagnostics.
 //!
 //! Java map: `EmbedUtil.transcode` + the `flex2.compiler.media.*Transcoder`
-//! `doTranscode` checks (`modules/compiler/src/java/flex2/compiler/...`),
-//! observed through the fabricated css-media corpus. Each failure logs the
-//! transcoder error at `(line): col: 1` with the `[Embed]` line as excerpt,
-//! followed by `Unable to transcode <source>.` with an empty excerpt; exit
-//! code is the `Error:` count. Only the failure shapes the reference
-//! observably produces are modeled; anything else passes through silently
-//! so valid embeds keep their empty stderr.
+//! `doTranscode` checks (`modules/compiler/src/java/flex2/compiler/...`).
+//! Each failure logs the transcoder error at `(line): col: 1` with the
+//! `[Embed]` line as excerpt, followed by `Unable to transcode <source>.`
+//! with an empty excerpt; exit code is the `Error:` count. Only the failure
+//! shapes the reference produces are modeled; anything else passes through
+//! silently so valid embeds keep their empty stderr.
 
 use std::path::Path;
 

@@ -18,9 +18,7 @@
 //! payload byte (`FileAttributes`, `ScriptLimits`, `SetBackgroundColor`,
 //! `FrameLabel`, all asset `Define*` tags, `ExportAssets`, `SymbolClass`,
 //! `DoAbc2` names/flags) — must match exactly. Any difference outside the
-//! table above is [`SwfParity::Divergent`], and the corpus harness
-//! (`mxmlc-cli/tests/swf_parity.rs`) pins the per-bucket counts, so any
-//! new difference fails the build.
+//! table above is [`SwfParity::Divergent`].
 
 use std::collections::HashSet;
 
@@ -61,7 +59,7 @@ pub const SWF_PARITY_ALLOW_LIST: &[ParityAllowEntry] = &[
     },
 ];
 
-/// Outcome of comparing one emitted SWF against its blessed reference.
+/// Outcome of comparing one emitted SWF against a reference output.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SwfParity {
     /// Raw bytes equal.
@@ -191,7 +189,7 @@ fn tag_pair_entry(
     }
 }
 
-/// Compare one emitted SWF against its blessed reference under
+/// Compare one emitted SWF against a reference under
 /// [`SWF_PARITY_ALLOW_LIST`].
 pub fn compare_swf(ours: &[u8], blessed: &[u8]) -> SwfParity {
     if ours == blessed {
@@ -247,7 +245,7 @@ pub fn compare_swf(ours: &[u8], blessed: &[u8]) -> SwfParity {
     // Byte-differing inputs that mask down to nothing still differ only
     // in allow-listed fields (e.g. dates equal today, ABCs stub-short):
     // report the entries actually exercised, defaulting to the ABC entry
-    // the corpus always exercises (every compiling case merges ABCs).
+    // (merged frame ABCs differ until the optimizer port lands).
     if applied.is_empty() {
         applied.insert("A3");
     }

@@ -6,18 +6,14 @@
 )]
 //! XFL gradient paint → SWF `FillStyle` conversion (slice M).
 //!
-//! Pinned from paired animtools/BreastExpPlus exports: the
-//! gradient matrix carries the XFL `<Matrix>` linear part as-is
+//! The gradient matrix carries the XFL `<Matrix>` linear part as-is
 //! with tx/ty converted px→twips (×20, half-up — the shape-matrix
 //! convention); stops map ratio 0..1→u8 (×255) and alpha 0..1→u8
 //! (×255, missing alpha = opaque, missing color = black, as for
-//! solids). Spread/interpolation default Pad/Rgb (all 208 paired
-//! gradient fills; reflect/repeat/linearRGB occur only in the
-//! unpaired EyeMakeup package and map by name). A radial with a
-//! `focalPointRatio` becomes a focal gradient; the paired focal
-//! point bytes do not round-trip from the XFL ratio (paired
-//! −112/−256 and −113/256 vs ratio −114/255 — off by 1–2 units),
-//! so focal shapes carry that precise residual.
+//! solids). Spread/interpolation default Pad/Rgb; reflect/repeat/
+//! linearRGB map by name. A radial with a `focalPointRatio` becomes a
+//! focal gradient; its point bytes do not round-trip exactly from the
+//! XFL ratio (off by 1–2 units), so focal shapes carry that residual.
 
 use flex_xfl::{FillKind, GradientEntry, Matrix2d};
 
@@ -92,10 +88,7 @@ fn gradient(
     })
 }
 
-/// Focal point quantization. Paired pins (animtools +
-/// EyeMakeup exports): -114/255 -> -113/256, -113/255 ->
-/// -112/256, -246/255 -> -245/256, -231/255 -> -230/256,
-/// 127/255 -> 127/256, 67/255 -> 67/256. Rule fitting all:
+/// Focal point quantization. Rule:
 /// byte = round(ratio*255), plus one step toward zero for
 /// negative ratios (the exporter wrote (fp-1)/255 for
 /// fp<0, fp/255 otherwise; round() absorbs the XFL decimal

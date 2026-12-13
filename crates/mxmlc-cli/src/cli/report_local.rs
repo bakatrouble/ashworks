@@ -84,9 +84,9 @@ pub(crate) fn build_local_scripts(
         // Real unit ABC bytes (`CompilationUnit.bytes` is the `abc_emit`
         // image, the same bytes `unit.bytes.size()` measures in Java).
         let size = unit.bytes.as_ref().map_or(0, Vec::len) as u64;
-        // Reference `CULinkable` defs (`BasicTests`, default-package
-        // `HelloWorld`); the driver sometimes qualifies what the reference
-        // leaves bare — see `report_def_name` (report surface only).
+        // Reference `CULinkable` defs; the driver sometimes qualifies what
+        // the reference leaves bare — see `report_def_name` (report surface
+        // only).
         let defs: Vec<String> = unit
             .definitions
             .iter()

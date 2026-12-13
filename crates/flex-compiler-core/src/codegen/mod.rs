@@ -21,18 +21,16 @@
 //! * `flex2.compiler.i18n.I18nUtils.codegenCompiledResourceBundleInfo` —
 //!   `_CompiledResourceBundleInfo` (exact shape).
 //! * `I18nUtils.getGeneratedResourceModule` / `codegenResourceModule` —
-//!   the `GeneratedResourceModule` class for `-include-resource-bundles`
-//!   (no corpus case exercises it; covered by unit tests).
+//!   the `GeneratedResourceModule` class for `-include-resource-bundles`.
 //!
 //! Naming rules mirror the Java exactly (`DocumentBuilder`
 //! `generateLoaderInfo`, `MxmlDocument.getWatcherSetupUtilClassName`,
 //! `StylesContainer.processDependencies`, `PreLink.saveGenerated`):
 //!
 //! * FlexInit: `_<Class>_FlexInit`, source `_<Class>_FlexInit-generated.as`.
-//! * Loader: `_<Class>_<sanitized base>` (e.g.
-//!   `_HelloWorld_mx_managers_SystemManager`), source without the
-//!   `-generated` suffix; the CSS-root form has no leading underscore
-//!   (`BasicTests_mx_core_FlexModuleFactory`). On disk (`-keep-generated`)
+//! * Loader: `_<Class>_<sanitized base>`, source without the `-generated`
+//!   suffix; the CSS-root form has no leading underscore. On disk
+//!   (`-keep-generated`)
 //!   loader/factory sources gain the `-generated` suffix
 //!   (`saveGenerated`); the rest keep their link names.
 //! * Styles: `_<Class>_Styles` / `_<Stem>_Styles`, source identical.

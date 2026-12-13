@@ -152,10 +152,10 @@ impl<'a> Lowerer<'a> {
 
     /// Lower (or fetch deduped) the `DefineButton2` for a button
     /// symbol. Button timelines carry one frame per state at indices
-    /// 0=Up, 1=Over, 2=Down, 3=HitTest (measured in corpus exports);
+    /// 0=Up, 1=Over, 2=Down, 3=HitTest;
     /// a missing Down/Hit reuses the previous state's records, and a
     /// missing Down+Hit collapses onto the Over records with combined
-    /// flags (measured on animtoolsV40 two-frame buttons).
+    /// flags.
     pub(crate) fn timeline_tags(
         &mut self,
         timeline: &'a Timeline,
@@ -258,12 +258,10 @@ impl<'a> Lowerer<'a> {
         if nesting > MAX_NESTING_DEPTH {
             return None;
         }
-        // Blend modes: Add and Overlay are spec-corroborated and
-        // paired-pinned (EyeMakeup add -> byte 8, Breast overlay
-        // -> byte 13; Flex SDK FXG BlendMode ordinal table states
-        // the SWF PlaceObject3 spec bytes: add=8, overlay=13).
-        // Other values (erase/layer/multiply in the corpus) stay
-        // gated: no paired placement pins their span semantics.
+        // Blend modes: Add and Overlay are spec-corroborated; the FXG
+        // `BlendMode` ordinal table gives the SWF `PlaceObject3` bytes
+        // (add=8, overlay=13). Other values stay gated: no placement
+        // pins their span semantics.
         let blend_mode = match element.raw_attrs.get("blendMode").map(String::as_str) {
             None => None,
             Some("add") => Some(swf::BlendMode::Add),
@@ -278,11 +276,9 @@ impl<'a> Lowerer<'a> {
             (!list.is_empty()).then_some(list)
         };
         if element.kind == ElementKind::Group {
-            // Filters carried by a group itself (none in the
-            // corpus) have no proven placement encoding. The
-            // group matrix is dropped at publish (measured on
-            // VigourCounter: members place at their own matrices
-            // composed with the parent only).
+            // Filters carried by a group itself have no proven placement
+            // encoding. The group matrix is dropped at publish: members
+            // place at their own matrices composed with the parent only.
             if filters.is_some() {
                 return None;
             }

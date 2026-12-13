@@ -80,7 +80,7 @@ impl Parser {
         // Unknown records inside the libraries/library/script subtree are
         // hard errors (like `CatalogReader.handleUnknownRecord`), tolerated
         // only for SWCs newer than the compiler's library version. Other
-        // sections stay lenient (unproven by the corpus).
+        // sections stay lenient.
         if !is_known_record(name) && !name.starts_with("feature-") {
             self.reject_unknown(name)?;
         }

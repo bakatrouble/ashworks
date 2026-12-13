@@ -8,8 +8,8 @@ use crate::{CompileError, Source};
 /// error is reported in reference order; blocks use the file-level
 /// `{path}: Error: {msg}` shape unless the variant carries a position,
 /// which renders the reference block (prolog rejection at `1:1`, EOF
-/// shapes, mismatched ends — the `list-with-mxml-binding` e2e row proves
-/// the positioned shape must not be pre-empted by the file-level one).
+/// shapes, mismatched ends): the positioned shape must not be pre-empted
+/// by the file-level one.
 pub(super) fn parse_all_mxml(
     source: &Source,
     text: &str,

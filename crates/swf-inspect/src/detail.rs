@@ -1,6 +1,6 @@
 //! Per-tag key fields for dump/diff, plus the volatile-field
-//! canonicalization shared with the known-divergences allow-list
-//! (`flex-linker` A1/A2): `Metadata` `<dc:date>`, `ProductInfo`
+//! canonicalization shared with the linker's SWF parity allow-list:
+//! `Metadata` `<dc:date>`, `ProductInfo`
 //! build/date, `DebugId`, and the `EnableDebugger` uuid/password
 //! string. Canonical payloads keep their length except where the
 //! `<dc:date>` element is replaced by a fixed marker.

@@ -199,7 +199,7 @@ impl<'a> super::Emitter<'a> {
 
     /// Keep `MethodInfo` debug names and parameter names (mirrors the
     /// `-optimize=false` reference output). Off by default: the default
-    /// release compile (and the blessed binary-SDK SWFs) carries neither.
+    /// release compile carries neither.
     pub fn set_debug(&mut self, on: bool) {
         self.debug = on;
     }

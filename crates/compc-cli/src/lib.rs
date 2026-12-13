@@ -4,8 +4,7 @@
 //!
 //! The library compile (`SwcAPI.exportSwc`) lives in [`library`]; this
 //! module only wires the phases and owns the exit-code contract. Error text
-//! is captured from the binary SDK 4.16.1 and pinned by the fabricated
-//! `link-swc` cases.
+//! mirrors the binary SDK 4.16.1 diagnostics.
 
 pub mod args;
 pub mod assets;

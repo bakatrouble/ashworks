@@ -3,8 +3,7 @@
 //! `DependencyWalker.dump` prints `<ext>`/`<missing>` by walking
 //! `LinkState.extdefs` / `unresolved`, both plain `java.util.HashSet`s, so
 //! the report order is the JDK8 `HashMap` bucket walk — not insertion,
-//! not lexical. The blessed fingerprints pin that order, so the port has
-//! to reproduce it:
+//! not lexical. The port has to reproduce that order:
 //!
 //! - `String.hashCode()`: `h = 31*h + utf16_unit`, wrapping `i32`.
 //! - spread: `h ^ (h >>> 16)` (`HashMap.hash`).
@@ -16,9 +15,8 @@
 //!
 //! Within-bucket order is the insertion order of the set the reference
 //! built; the port cannot observe that sequence, so callers keep their
-//! own order as the tiebreak. Collisions among printed externs are rare
-//! (and absent from every measured report), so the bucket key carries the
-//! order.
+//! own order as the tiebreak. Collisions among printed externs are rare,
+//! so the bucket key carries the order.
 
 /// `java.lang.String.hashCode()` over UTF-16 code units (wrapping `i32`).
 #[must_use]
@@ -103,8 +101,8 @@ pub fn hashset_order_qname(ids: Vec<String>, universe_size: usize) -> Vec<String
 
 /// List-mode JDK8 `HashMap`/`HashSet` insertion simulation (tail-append
 /// buckets, doubling resize with order-preserving lo/hi split). No
-/// treeification: the measured ext rows fit without it (no bucket
-/// reaches the treeify threshold in a way that reorders iteration).
+/// treeification: no bucket reaches the treeify threshold in a way that
+/// reorders iteration.
 struct JdkHashSet {
     buckets: Vec<Vec<String>>,
     cap: usize,

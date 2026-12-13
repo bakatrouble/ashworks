@@ -8,8 +8,7 @@ use flex_css::{CheckLevel, CssDiag};
 /// Warn for namespace-qualified type selectors the framework does not
 /// define (`StyleModule.convertTypeSelector`): `Cannot resolve namespace
 /// qualified type`. The check is name-based over the seeded symbol table
-/// (an approximation of the manifest lookup, documented in the css-media
-/// parity notes).
+/// (an approximation of the manifest lookup).
 pub(super) fn check_qualified_types(
     sheet: &flex_css::StyleSheet,
     source: &Source,

@@ -39,8 +39,8 @@ impl Resolver {
                     .and_then(|symbols| symbols.classes.get(class_name))
                     .filter(|info| info.file == use_.file)
                 else {
-                    // Overwritten by another file's same-name class (the
-                    // multi-file corpus mash) or otherwise unknown: silent.
+                    // Overwritten by another file's same-name class or
+                    // otherwise unknown: silent.
                     return true;
                 };
                 if info.is_dynamic {
@@ -147,8 +147,8 @@ impl Resolver {
     }
 
     /// Same-file chain link for `short` (class or interface), if defined in
-    /// the use's own file (the multi-file corpus mash overwrites same-name
-    /// entries across files, so only the use's file is trustworthy).
+    /// the use's own file (same-name entries across files can overwrite
+    /// each other, so only the use's file is trustworthy).
     pub(crate) fn local_link(&self, short: &str, scope: ScopeId, file: usize) -> Option<ChainLink> {
         self.find_class_in_file(short, scope, file)
             .map(Self::link_of_item)

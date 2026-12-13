@@ -11,16 +11,14 @@
 //! 1. Parse the source SWF (`Assets.swf` in practice) and resolve `symbol`
 //!    through its `ExportAssets` table (the dictionary key Java uses).
 //! 2. Walk the reference closure: `DefineSprite` → placed character ids,
-//!    `DefineShape` → bitmap-fill character ids (cursor art and the
-//!    `__brokenImage` bitmap skin are the corpus cases).
+//!    `DefineShape` → bitmap-fill character ids.
 //! 3. Emit the closure sorted by **source character id ascending**,
-//!    renumbered from `id_base`. This matches the reference define walk
-//!    byte-for-byte: the blessed cursor blocks are verbatim `Assets.swf`
-//!    art (same shape bounds/fills/records, same `PlaceObject` matrices,
-//!    only ids remapped; verified in `link.rs::blessed_asset_block_parity`).
+//!    renumbered from `id_base`. Tags are copied verbatim from the source
+//!    SWF (same shape bounds/fills/records and `PlaceObject` matrices);
+//!    only ids are remapped.
 //!
 //! Unsupported closure members (`DefineButton`, morph shapes, fonts inside
-//! a symbol) are an explicit error — none occur in the SDK fixtures.
+//! a symbol) are an explicit error.
 
 use std::collections::{BTreeSet, HashMap};
 

@@ -17,8 +17,8 @@
 //!   `new Random()` (`flex2/compiler/fxg/FlexFXG2SWFTranscoder.java:661,663`),
 //!   so reference runs disagree with each other. Negative
 //!   values render with `_` for `-` (`_Text_123`), positive ones
-//!   concatenate directly (`_Text123`). The fabricated harness
-//!   masks these names in link-report canonicalization.
+//!   concatenate directly (`_Text123`). Link-report canonicalization
+//!   masks these names.
 //! - Attribute emission order is `java.util.HashMap(4)` bucket
 //!   order over document-order insertions (see
 //!   `crate::java_hash::hashmap_iteration_order_sized`), filtered

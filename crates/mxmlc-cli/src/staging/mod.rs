@@ -12,9 +12,9 @@
 //! `<runtime-shared-library-path>` with `static-link-runtime-shared-libraries`
 //! (default true: RSL SWCs link statically like library-path entries).
 //!
-//! Single-file corpus behavior is unchanged: with an empty `-source-path`
-//! the directories are just `[target-parent]` (what the reference resolves
-//! to for the staged corpus), `{locale}` expands over the configured
+//! Single-file behavior is unchanged: with an empty `-source-path` the
+//! directories are just `[target-parent]` (the reference resolution),
+//! `{locale}` expands over the configured
 //! locales (default `en_US`), and the default Spark theme + RSL entries all
 //! resolve inside `${flexlib}`. The new capability is multi-file projects:
 //! package-form namespaces (`comps.*`), manifest-mapped components, sibling

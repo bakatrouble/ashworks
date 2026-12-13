@@ -15,10 +15,8 @@ pub fn symbol_class_order(class_names: &[String]) -> Vec<usize> {
 
 /// Emit-stage walk (`MovieEncoder` `putAll` into a fresh sized map):
 /// insertion = frame-map walk order, initial capacity
-/// `tableSizeFor((int)(size / 0.75))` — validated against every banked
-/// reference `SymbolClass` order (46/46 frames incl. the img/swf-plain
-/// divergences the single-walk sim misses). Indices into
-/// `frame_walked_names` (already in [`symbol_class_order`] order).
+/// `tableSizeFor((int)(size / 0.75))`. Indices into `frame_walked_names`
+/// (already in [`symbol_class_order`] order).
 #[must_use]
 pub fn symbol_class_emit_walk(frame_walked_names: &[String]) -> Vec<usize> {
     let initial = (frame_walked_names.len() * 4) / 3;
