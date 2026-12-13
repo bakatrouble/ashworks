@@ -152,14 +152,6 @@ fn lowerer_button_id(tags: &[swf::Tag<'_>]) -> u16 {
 
 #[test]
 fn gated_symbol_shapes() {
-    let masked = symbol_with(
-        "Masked",
-        timeline_with(vec![layer_with(
-            "M",
-            flex_xfl::LayerType::Mask,
-            vec![frame_with(vec![shape_element(rect_interior())], 0, None)],
-        )]),
-    );
     let tweened = symbol_with(
         "Tweened",
         timeline_with(vec![layer_with(
@@ -184,9 +176,8 @@ fn gated_symbol_shapes() {
         )],
     );
     text_button.symbol_type = flex_xfl::SymbolType::Button;
-    let symbols = vec![masked, tweened, text_button];
+    let symbols = vec![tweened, text_button];
     let mut lowerer = flex_media::Lowerer::new(&symbols);
     assert!(lowerer.symbol_sprite(&symbols[0]).is_none());
     assert!(lowerer.symbol_sprite(&symbols[1]).is_none());
-    assert!(lowerer.symbol_sprite(&symbols[2]).is_none());
 }

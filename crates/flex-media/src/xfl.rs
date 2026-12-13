@@ -22,7 +22,7 @@ fn rounded(p: (f64, f64)) -> (i32, i32) {
     (twips(p.0), twips(p.1))
 }
 
-/// Flash straightens quads with control within 3.66 twips of
+/// Flash straightens quads with control within 3.63 twips of
 /// the chord line, unrounded (slice-K re-fit, 449 quads).
 fn straightened(from: (f64, f64), ctrl: (f64, f64), end: (f64, f64)) -> bool {
     let vx = end.0 - from.0;
@@ -32,7 +32,7 @@ fn straightened(from: (f64, f64), ctrl: (f64, f64), end: (f64, f64)) -> bool {
         return ctrl == from;
     }
     let cross = (vx * (ctrl.1 - from.1) - vy * (ctrl.0 - from.0)).abs();
-    cross / chord <= 3.66
+    cross / chord <= 3.63
 }
 
 pub(crate) fn parse_color(hex: &str) -> Option<(u8, u8, u8)> {

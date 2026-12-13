@@ -59,6 +59,39 @@ fn morph_quad_decodes_and_cubics_mark_alternate() {
     assert!(!solo.edges[0].decodable);
 }
 
+#[test]
+fn slash_token_decodes_as_line() {
+    // BreastExpPlus Chest outline uses `/x y` line segments
+    // (paired record is a straight edge with a stroke switch).
+    let dir = scratch("slash-line");
+    let doc = r#"<?xml version="1.0" encoding="utf-8"?>
+<DOMDocument xmlns="http://ns.adobe.com/xfl/2008/">
+ <timelines><DOMTimeline name="Main Timeline"><layers>
+  <DOMLayer name="Art"><frames>
+   <DOMFrame index="0"><elements>
+    <DOMShape>
+     <edges><Edge strokeStyle="2" edges="!5462 3458/5561 4010!5561 4010/5566 4375"/></edges>
+    </DOMShape>
+   </elements></DOMFrame>
+  </frames></DOMLayer>
+ </layers></DOMTimeline></timelines>
+</DOMDocument>"#;
+    let path = write_zip(&dir, &[("DOMDocument.xml", doc.as_bytes())]);
+    let pkg = XflPackage::open(&path).unwrap();
+    let doc = pkg.parse_document().unwrap();
+    let elements = &doc.timelines[0].layers[0].frames[0].elements;
+    let shape = elements[0].shape.as_ref().expect("shape");
+    assert!(shape.edges[0].decodable);
+    assert_eq!(
+        shape.edges[0].segments,
+        vec![
+            flex_xfl::EdgeSegment::MoveTo(5462.0, 3458.0),
+            flex_xfl::EdgeSegment::LineTo(5561.0, 4010.0),
+            flex_xfl::EdgeSegment::LineTo(5566.0, 4375.0),
+        ]
+    );
+}
+
 const GRADIENT_DOC: &str = r##"<?xml version="1.0" encoding="utf-8"?>
 <DOMDocument xmlns="http://ns.adobe.com/xfl/2008/">
  <timelines><DOMTimeline name="Main Timeline"><layers>

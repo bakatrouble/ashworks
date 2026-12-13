@@ -106,6 +106,9 @@ pub(crate) struct Placement<'a> {
     pub(crate) color_transform: Option<swf::ColorTransform>,
     pub(crate) name: Option<&'a str>,
     pub(crate) filters: Option<Vec<swf::Filter>>,
+    /// Mask clip depth (slice M): set on the mask shape's own
+    /// placement, clipping placements at depths (depth, clip].
+    pub(crate) clip_depth: Option<u16>,
 }
 
 pub(crate) fn place_tag<'a>(
@@ -127,7 +130,7 @@ pub(crate) fn place_tag<'a>(
         color_transform: placement.color_transform,
         ratio: None,
         name,
-        clip_depth: None,
+        clip_depth: placement.clip_depth,
         class_name: None,
         filters,
         background_color: None,
@@ -251,14 +254,10 @@ fn union_rect(
     }
 }
 
-/// Merge lowered shapes into one publish shape (slice J, measured
-/// on FinishesCounter totalFinishesSymbol and animtoolsV40
-/// ScrollBar_thumbIcon): the first shape's styles lead, each later
-/// shape is preceded by a new-styles marker (move to (0,0), all
-/// style slots reset to 0) carrying its full style tables, bounds
-/// are the union of the parts, and the version rises to at least
-/// 2 (DefineShape2 is the first version whose style-change
-/// records carry new styles). Caller assigns the character id.
+/// Merge lowered shapes into one publish shape (slice J pins:
+/// FinishesCounter, thumbIcon): first styles lead, each later
+/// shape follows a new-styles marker (move (0,0), slots reset 0)
+/// with its full tables; bounds union; version at least 2.
 pub(crate) fn merge_shapes(first: swf::Shape, rest: Vec<swf::Shape>) -> swf::Shape {
     let iter = rest.into_iter();
     let mut merged = swf::Shape {
@@ -302,6 +301,9 @@ pub(crate) struct FrameShape {
     pub lowered: swf::Shape,
     pub payload: Vec<u8>,
     pub reserved: Option<(u16, usize)>,
+    /// Mask/masked-layer shapes never merge (slice M: paired
+    /// mask shapes stay separate DefineShapes).
+    pub no_merge: bool,
 }
 
 impl<'a> Lowerer<'a> {
@@ -340,7 +342,8 @@ impl<'a> Lowerer<'a> {
         if shapes.is_empty() {
             return Some(());
         }
-        let mergeable = shapes.len() > 1 && shapes.iter().all(|s| s.filters.is_none());
+        let mergeable =
+            shapes.len() > 1 && shapes.iter().all(|s| s.filters.is_none() && !s.no_merge);
         let reserved = shapes.first().and_then(|s| s.reserved);
         if mergeable {
             let Some(last) = shapes.last() else {
@@ -362,6 +365,7 @@ impl<'a> Lowerer<'a> {
                     color_transform: None,
                     name: None,
                     filters: None,
+                    clip_depth: None,
                 },
             );
             return Some(());
@@ -374,6 +378,7 @@ impl<'a> Lowerer<'a> {
                 lowered,
                 payload,
                 reserved,
+                no_merge: _,
             } = entry;
             let character = self.register_shape(lowered, payload, reserved)?;
             active.insert(
@@ -384,6 +389,7 @@ impl<'a> Lowerer<'a> {
                     color_transform: None,
                     name: None,
                     filters,
+                    clip_depth: None,
                 },
             );
         }
