@@ -10,7 +10,8 @@ mod unary;
 use super::frame::Frame;
 use super::{Result, err};
 use crate::op::{
-    OP_DELETEPROPERTY, OP_DUP, OP_GETSCOPEOBJECT, OP_KILL, OP_POP, OP_PUSHFALSE, OP_SETSLOT,
+    OP_DELETEPROPERTY, OP_DUP, OP_GETPROPERTY, OP_GETSCOPEOBJECT, OP_KILL, OP_POP, OP_PUSHFALSE,
+    OP_SETPROPERTY, OP_SETSLOT,
 };
 use asc_frontend::ast as A;
 
@@ -72,6 +73,9 @@ impl super::Emitter<'_> {
             fr.free_tmp(t);
             return Ok(());
         }
+        if self.gen_compound_value_object_first(fr, op, target, value)? {
+            return Ok(());
+        }
         // Compound: load, apply, store, reload.
         self.gen_target_value(fr, target)?;
         self.gen_value_expected(fr, value, Some(Self::star_ty(value)))?;
@@ -89,6 +93,72 @@ impl super::Emitter<'_> {
         self.gen_target_value(fr, target)?;
         fr.free_tmp(t);
         Ok(())
+    }
+
+    /// Object-first compound in value position (reference shape):
+    /// base twice around the load, dup the result to a temp, store,
+    /// reload the temp, kill it. Member targets and bare members.
+    /// Returns `false` when neither shape applies.
+    fn gen_compound_value_object_first(
+        &mut self,
+        fr: &mut Frame,
+        op: A::AssignOp,
+        target: &A::Expr,
+        value: &A::Expr,
+    ) -> Result<bool> {
+        // Object-first compound in value position (reference shape):
+        // base twice around the load, dup the result to a temp, store,
+        // reload the temp, kill it. Member targets and bare members.
+        if let A::ExprKind::Member { base, selector } = &target.kind
+            && let A::SelectorKind::Name(n) = &selector.kind
+            && !matches!(base.kind, A::ExprKind::Super)
+        {
+            let mn = if matches!(base.kind, A::ExprKind::This) {
+                self.this_member_mn(n)
+            } else {
+                self.member_prop_mn(fr, base, n)
+            };
+            self.gen_value(fr, base)?;
+            self.gen_value(fr, base)?;
+            fr.op1(OP_GETPROPERTY, mn, 0);
+            self.gen_value_expected(fr, value, Some(Self::star_ty(value)))?;
+            Self::emit_assign_op(fr, op);
+            fr.sd(-1);
+            fr.op0(OP_DUP, 1);
+            let t = fr.tmp();
+            fr.setlocal(t);
+            fr.op1(OP_SETPROPERTY, mn, -2);
+            fr.getlocal(t);
+            fr.asm.u8(OP_KILL);
+            fr.asm.u30(t);
+            fr.free_tmp(t);
+            return Ok(true);
+        }
+        if let A::ExprKind::Ident(name) = &target.kind
+            && !fr.locals.contains_key(name)
+            && !fr.act_slot_map.contains_key(name)
+            && !fr.is_catch_param(name)
+            && fr.with_depth == 0
+            && self.captured_var(name).is_none()
+            && (self.own_member(name).is_some() || self.chain_member(name).is_some())
+        {
+            let shape = self.bare_store_shape(name);
+            Self::store_head(fr, &shape);
+            self.gen_target_value(fr, target)?;
+            self.gen_value_expected(fr, value, Some(Self::star_ty(value)))?;
+            Self::emit_assign_op(fr, op);
+            fr.sd(-1);
+            fr.op0(OP_DUP, 1);
+            let t = fr.tmp();
+            fr.setlocal(t);
+            self.store_tail(fr, &shape);
+            fr.getlocal(t);
+            fr.asm.u8(OP_KILL);
+            fr.asm.u30(t);
+            fr.free_tmp(t);
+            return Ok(true);
+        }
+        Ok(false)
     }
 
     pub(in crate::emitter) fn gen_delete(&mut self, fr: &mut Frame, x: &A::Expr) -> Result<()> {
