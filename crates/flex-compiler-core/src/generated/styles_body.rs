@@ -199,6 +199,14 @@ fn selector_key(ast: &SelectorAst) -> String {
                 text.push('.');
                 text.push_str(class);
             }
+            // Pseudo-class conditions distinguish otherwise identical
+            // type subjects (`SkinnableTextBase:normalWithPrompt` vs
+            // `:disabledWithPrompt`); Java keeps one declaration per
+            // selector.
+            for pseudo in &part.pseudo_classes {
+                text.push(':');
+                text.push_str(pseudo);
+            }
             text
         })
         .collect::<Vec<_>>()
