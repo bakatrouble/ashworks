@@ -1,13 +1,9 @@
 //! Document entry points (`lower_document[_with_package]`) and
-//! bitmap-instance lowering for the XFL `Lowerer`: package-
-//! relative `DOMBitmapInstance` sources resolve through the
-//! lowerer's file resolver and publish as `DefineBitsLossless`
-//! (v2, premultiplied ARGB via the existing `transcode_png`
-//! machinery — the Java `LosslessImageTranscoder` path). A
-//! missing resolver or file gates exactly as before. Paired
-//! byte reproduction is NOT claimed: the corpus packages carry
-//! no image files (paired shade char is JPEG3+alpha, whose
-//! encoding remains pinned separately).
+//! bitmap-instance lowering: sources resolve through the
+//! lowerer's file resolver; the per-item compression choice
+//! publishes `DefineBitsJpeg3` or `DefineBitsLossless2`. A
+//! missing resolver/file gates as before. Paired byte
+//! reproduction is NOT claimed (corpus has no image files).
 
 use crate::xfl_place::MAX_NESTING_DEPTH;
 use crate::xfl_place::{Placement, compose, cxform, swf_matrix};
@@ -19,13 +15,11 @@ use flex_xfl::{
 };
 use std::collections::HashMap;
 
-/// Per-item bitmap encoding choice derived from a `MediaItem`'s
-/// authored compression attrs (`compressionType`, falling back to
-/// `originalCompressionType`, + `quality`). JPEG when the type
-/// indicates jpeg/jpg (case-insensitive); lossless otherwise —
-/// including absent attrs (the pre-existing default, corpus
-/// values are all `lossless`). Quality is the authored value
-/// rounded and clamped to 0..=100, defaulting to 80.
+/// Per-item bitmap encoding choice from a `MediaItem`'s
+/// compression attrs (`compressionType`, else
+/// `originalCompressionType`, + `quality`): jpeg iff the type
+/// indicates jpeg/jpg, else lossless (absent = default).
+/// Quality rounded+clamped 0..=100, default 80.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct BitmapChoice {
     pub jpeg: bool,
@@ -51,7 +45,12 @@ impl BitmapChoice {
         Self { jpeg, quality }
     }
 
-    fn register(map: &mut HashMap<String, BitmapChoice>, item: &MediaItem, overwrite: bool) {
+    fn register(
+        map: &mut HashMap<String, BitmapChoice>,
+        hrefs: &mut HashMap<String, String>,
+        item: &MediaItem,
+        overwrite: bool,
+    ) {
         if item.kind != MediaKind::Bitmap {
             return;
         }
@@ -66,6 +65,16 @@ impl BitmapChoice {
                 map.entry(key.to_string()).or_insert(choice);
             }
         }
+        // Name-form references resolve their file through href.
+        if let (Some(name), Some(href)) = (item.name.as_deref(), item.href.as_deref()) {
+            if overwrite {
+                hrefs.insert(name.to_string(), href.to_string());
+            } else {
+                hrefs
+                    .entry(name.to_string())
+                    .or_insert_with(|| href.to_string());
+            }
+        }
     }
 }
 
@@ -78,7 +87,7 @@ impl<'a> Lowerer<'a> {
     #[must_use]
     pub fn with_bitmap_media(mut self, media: &[MediaItem]) -> Self {
         for item in media {
-            BitmapChoice::register(&mut self.bitmap_media, item, true);
+            BitmapChoice::register(&mut self.bitmap_media, &mut self.bitmap_hrefs, item, true);
         }
         self
     }
@@ -98,7 +107,7 @@ impl<'a> Lowerer<'a> {
         // Register the document's own bitmap media choices
         // (explicit `with_bitmap_media` keys win).
         for item in &document.media {
-            BitmapChoice::register(&mut self.bitmap_media, item, false);
+            BitmapChoice::register(&mut self.bitmap_media, &mut self.bitmap_hrefs, item, false);
         }
         let main = document.timelines.first()?;
         let pending_class = match self.prepare_document_class(document) {
@@ -187,7 +196,10 @@ impl<'a> Lowerer<'a> {
     /// by (width, height, zlib payload). `None` gates: no resolver,
     /// missing file, or undecodable bytes.
     pub(crate) fn bitmap_char(&mut self, source: &str) -> Option<u16> {
-        let bytes = self.file_resolver.as_ref()?(source)?;
+        // Name-form references read through the item's href;
+        // href-form and unregistered sources read verbatim.
+        let file_source = self.bitmap_hrefs.get(source).map_or(source, String::as_str);
+        let bytes = self.file_resolver.as_ref()?(file_source)?;
         if let Some(choice) = self.bitmap_media.get(source).copied()
             && choice.jpeg
         {

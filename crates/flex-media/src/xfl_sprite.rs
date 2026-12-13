@@ -39,6 +39,9 @@ pub struct Lowerer<'a> {
     /// from `MediaItem` compression attrs, keyed by item
     /// name/href; absent keys default to lossless.
     pub(crate) bitmap_media: HashMap<String, crate::xfl_bitmap::BitmapChoice>,
+    /// Media item name → href for file resolution when an
+    /// instance references the item by name (`name != href`).
+    pub(crate) bitmap_hrefs: HashMap<String, String>,
     pub(crate) in_progress: HashSet<String>,
     pub(crate) defs: Vec<swf::Tag<'a>>,
     pub(crate) symbols: HashMap<&'a str, &'a SymbolItem>,
