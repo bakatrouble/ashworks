@@ -8,6 +8,14 @@ use super::batch::MainRole;
 use super::reach;
 use crate::{CompilationUnit, Source, generated};
 
+/// Java re-parses each SWC sheet on every PreLink pass, and
+/// `addDefaultsCssFiles` accumulates the same sheet again on each pass
+/// (1 + 2 + 3 parses for a generated Styles class). The reference emits
+/// each legacy condition warning six times; `styles_warnings` is attached
+/// once per compile, so replay the sheet this many times rather than
+/// depending on the port's shorter PreLink loop.
+const LEGACY_SHEET_REPLAYS: usize = 6;
+
 /// Java per-source debuggability for generated units (PreLink /
 /// StylesContainer creation sites): FlexInit, Styles, bundle-info
 /// and embed asset classes are non-debuggable (no DebugFile/Line/
@@ -131,15 +139,17 @@ impl DependencyPreLink {
             self.styles_warnings.clear();
             for (location, text, _) in &sheets {
                 let check = flex_css::check_stylesheet_compat(text, false, 0, class, true);
-                for diag in &check.diags {
-                    if diag.level == flex_css::CheckLevel::Warning {
-                        self.styles_warnings.push(crate::adapters::report::generic(
-                            &format!("{location}$defaults.css"),
-                            diag.line,
-                            true,
-                            &diag.message,
-                            &[],
-                        ));
+                for _ in 0..LEGACY_SHEET_REPLAYS {
+                    for diag in &check.diags {
+                        if diag.level == flex_css::CheckLevel::Warning {
+                            self.styles_warnings.push(crate::adapters::report::generic(
+                                &format!("{location}$defaults.css"),
+                                diag.line,
+                                true,
+                                &diag.message,
+                                &[],
+                            ));
+                        }
                     }
                 }
             }
