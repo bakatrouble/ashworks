@@ -87,6 +87,11 @@ pub struct MediaItem {
     pub name: Option<String>,
     /// `href` as authored (relative to the package root area).
     pub href: Option<String>,
+    /// Bitmap compression (`compressionType`, else
+    /// `originalCompressionType`; corpus: all `lossless`).
+    pub compression_type: Option<String>,
+    /// Bitmap `quality` attr as authored, when present.
+    pub quality: Option<f64>,
     pub raw_attrs: RawAttrs,
 }
 

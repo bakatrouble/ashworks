@@ -156,6 +156,8 @@ fn bitmap_and_sound_items_zip() {
     assert_eq!(doc.media[0].kind, MediaKind::Bitmap);
     assert_eq!(doc.media[0].name.as_deref(), Some("pic.png"));
     assert_eq!(doc.media[0].href.as_deref(), Some("pic.png"));
+    assert_eq!(doc.media[0].compression_type, None);
+    assert_eq!(doc.media[0].quality, None);
     assert_eq!(doc.media[1].kind, MediaKind::Sound);
     assert_eq!(doc.media[1].raw_attrs.get("loop").unwrap(), "true");
     let entries = pkg.entries().unwrap();
@@ -165,6 +167,37 @@ fn bitmap_and_sound_items_zip() {
     assert!(names.contains(&"bin/asset1.dat"));
     let dat0 = entries.iter().find(|e| e.name == "bin/asset0.dat").unwrap();
     assert_eq!(dat0.size, 14);
+}
+
+const COMPRESSION_DOC: &str = r#"<?xml version="1.0" encoding="utf-8"?>
+<DOMDocument xmlns="http://ns.adobe.com/xfl/2008/2008">
+ <media>
+  <DOMBitmapItem name="a.png" href="a.png" compressionType="jpeg" originalCompressionType="lossless" quality="75.6"/>
+  <DOMBitmapItem name="b.png" href="b.png" originalCompressionType="lossless" quality="50"/>
+  <DOMBitmapItem name="c.png" href="c.png" quality="not-a-number"/>
+  <DOMSoundItem name="s.wav" href="s.wav" quality="90"/>
+ </media>
+</DOMDocument>"#;
+
+#[test]
+fn bitmap_compression_attrs_typed() {
+    let dir = scratch("media-compression");
+    let path = write_zip(&dir, &[("DOMDocument.xml", COMPRESSION_DOC.as_bytes())]);
+    let pkg = XflPackage::open(&path).unwrap();
+    let doc = pkg.parse_document().unwrap();
+    assert_eq!(doc.media.len(), 4);
+    // compressionType wins over originalCompressionType.
+    assert_eq!(doc.media[0].compression_type.as_deref(), Some("jpeg"));
+    assert_eq!(doc.media[0].quality, Some(75.6));
+    // Fallback to originalCompressionType (corpus shape).
+    assert_eq!(doc.media[1].compression_type.as_deref(), Some("lossless"));
+    assert_eq!(doc.media[1].quality, Some(50.0));
+    // Absent type stays None; unparseable quality stays None.
+    assert_eq!(doc.media[2].compression_type, None);
+    assert_eq!(doc.media[2].quality, None);
+    // Typed fields populate regardless of kind.
+    assert_eq!(doc.media[3].compression_type, None);
+    assert_eq!(doc.media[3].quality, Some(90.0));
 }
 
 const DEFAULTS_DOC: &str = r#"<?xml version="1.0" encoding="utf-8"?>
