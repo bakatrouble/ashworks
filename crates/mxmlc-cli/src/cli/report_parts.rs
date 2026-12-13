@@ -205,7 +205,7 @@ fn pair_pres(
 /// types (`Object`, `Array`, `Class`, `Function`, `Vector`, plus the
 /// primitives) never appear, even for value uses (`new Object()`), while
 /// other top-level classes (`Error`, `Math`, `Date`, `QName`, `XML`) do.
-/// The bare language names `Namespace` and `undefined` are likewise
+/// The bare language names `Namespace`, `undefined` and `NaN` are likewise
 /// never edges in any position (value load, `new Namespace(...)`,
 /// type-only or parameter use — measured against the binary SDK;
 /// dotted user classes named `Namespace` keep their edge).
@@ -219,6 +219,7 @@ const IMPLICIT_TOP_LEVEL: &[&str] = &[
     "Function",
     "Namespace",
     "undefined",
+    "NaN",
     "__AS3__.vec:Vector",
     "__AS3__.vec.Vector",
 ];

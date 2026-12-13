@@ -190,6 +190,29 @@ fn windows_drive_and_absolute_zip_entries_resolve() {
 }
 
 #[test]
+fn repeated_zip_separators_normalize_to_canonical_key() {
+    // ZIP edge case: `LIBRARY//Star.xml` resolves as the canonical
+    // `LIBRARY/Star.xml`, matching folder-package reads; the raw
+    // entry name never leaks into symbol resolution.
+    let dir = scratch("double-slash-zip");
+    let path = write_zip(
+        &dir,
+        &[
+            ("DOMDocument.xml", SYMBOL_DOC.as_bytes()),
+            ("LIBRARY//Star.xml", STAR_XML.as_bytes()),
+        ],
+    );
+    let pkg = XflPackage::open(&path).unwrap();
+    let names: Vec<String> = pkg.entries().unwrap().into_iter().map(|e| e.name).collect();
+    assert!(names.contains(&"LIBRARY/Star.xml".to_string()), "{names:?}");
+    assert_eq!(pkg.read("LIBRARY/Star.xml").unwrap(), STAR_XML.as_bytes());
+    let doc = pkg.parse_document().unwrap();
+    let symbols = pkg.resolve_symbols(&doc).unwrap();
+    assert_eq!(symbols.len(), 1);
+    assert_eq!(symbols[0].name.as_deref(), Some("Star"));
+}
+
+#[test]
 fn malformed_symbol_xml_surfaces_parse_error_not_masked_miss() {
     // Regression (robustness matrix V6b): a genuinely malformed
     // symbol file at the authored href must surface its XML

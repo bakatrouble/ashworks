@@ -22,6 +22,7 @@ mod link_report;
 mod movie_blessed;
 mod movie_layout;
 mod postlink;
+mod registration;
 mod resource_bundles;
 mod rsl_entries;
 mod stub;

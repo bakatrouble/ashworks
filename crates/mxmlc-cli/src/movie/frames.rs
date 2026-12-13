@@ -189,6 +189,9 @@ pub(crate) struct AssetBlock<'a> {
     pub fonts: Vec<swf::Tag<'a>>,
     pub asset_symbols: Vec<flex_linker::movie::FlexSymbol>,
     pub asset_exports: Vec<flex_linker::movie::FlexExport>,
+    /// Pre-staged XFL `defs()` tags for the app frame (empty on
+    /// non-XFL paths).
+    pub defs_tags: Vec<swf::Tag<'a>>,
 }
 
 /// Asset block from the linked closure (`SwcLibrary` asset flow at link
@@ -271,6 +274,7 @@ pub(crate) fn prepare_asset_block<'a>(
         fonts,
         asset_symbols,
         asset_exports,
+        defs_tags: Vec::new(),
     })
 }
 
@@ -288,11 +292,16 @@ pub(crate) fn build_frames<'a>(
     extra_abcs: &[Option<FrameAbcs>],
 ) -> (Vec<flex_linker::movie::FlexFrame<'a>>, String) {
     let AssetBlock {
-        defines,
+        mut defines,
         fonts,
         asset_symbols,
         asset_exports,
+        defs_tags,
     } = assets;
+    // XFL `defs()` tags join the app frame before its ABCs (Java
+    // `MovieEncoder` references phase). Non-XFL paths pass an empty
+    // vector, so frame bytes are unchanged.
+    defines.extend(defs_tags);
     let mut frames = Vec::new();
     let top_level_class = if let Some(loader) = &bootstrap.loader_class {
         frames.push(flex_linker::movie::FlexFrame {

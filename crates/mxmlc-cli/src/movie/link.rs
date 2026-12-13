@@ -27,6 +27,15 @@ pub struct MovieLinkInputs<'a> {
     /// User `-compiler.keep-as3-metadata` names (PostLink keep-set
     /// base; linked libraries' catalog lists union onto it).
     pub keep_metadata: Vec<String>,
+    /// XFL §3 timeline registration records (from lowering).
+    /// Empty for every non-XFL compile — the emitter behavior is
+    /// unchanged then. The payload adapter supplies the records.
+    pub registration_records: &'a [flex_linker::RegistrationRecord],
+    /// Pre-staged XFL `defs()` tags (character definitions, e.g.
+    /// `DefineSprite`) for the app frame. Empty on non-XFL paths;
+    /// ids must already carry the same remap as `registration_records`.
+    /// Moved (never cloned) into the app frame's `defines`.
+    pub defs_tags: Vec<swf::Tag<'a>>,
 }
 
 /// Assemble + emit the FlexMovie (`emit_movie` order): loader frame(s),
@@ -60,7 +69,10 @@ pub fn link_movie(inputs: MovieLinkInputs<'_>) -> Result<Vec<u8>, flex_linker::L
         reachable,
         rsl_links,
         keep_metadata,
+        registration_records,
+        defs_tags,
     } = inputs;
+    let registration = flex_linker::RegistrationOutputs::from_records(registration_records);
 
     super::frames::check_link_inputs(units, framework, externs, bootstrap, extra_frames)?;
     // App-frame merge plus per-extra-frame exports (frame classes move
@@ -95,7 +107,11 @@ pub fn link_movie(inputs: MovieLinkInputs<'_>) -> Result<Vec<u8>, flex_linker::L
     let (prepared, font_names) = flex_linker::prepare_assets(&staged_assets)?;
     let assets =
         super::frames::prepare_asset_block(&prepared, &staged_assets, &font_names, bootstrap)?;
-    let (frames, top_level_class) = super::frames::build_frames(
+    let assets = super::frames::AssetBlock {
+        defs_tags,
+        ..assets
+    };
+    let (mut frames, top_level_class) = super::frames::build_frames(
         bootstrap,
         app_label,
         loader_abc,
@@ -104,6 +120,16 @@ pub fn link_movie(inputs: MovieLinkInputs<'_>) -> Result<Vec<u8>, flex_linker::L
         extra_frames,
         &extra_abcs,
     );
+    // §3: timeline symbols join the app frame's symbol bindings and
+    // unmerged DoABC tail; the document class replaces topLevelClass
+    // (its id-0 root link is appended by the emit walk).
+    if !registration.symbols.is_empty() || registration.root_class.is_some() {
+        let app_index = frames.len() - 1 - extra_frames.len();
+        let app = &mut frames[app_index];
+        app.symbols.extend(registration.symbols);
+        app.extra_abcs.extend(registration.extra_abcs);
+    }
+    let top_level_class = registration.root_class.unwrap_or(top_level_class);
 
     let spec = flex_linker::FlexMovieSpec {
         config,
