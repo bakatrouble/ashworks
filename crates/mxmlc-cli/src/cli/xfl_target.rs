@@ -1,0 +1,134 @@
+//! Timeline §3 producer seam: an XFL package target is opened, lowered and
+//! fed into the landed registration/defs consumer inputs. Non-XFL targets
+//! never enter this path, so ordinary CLI behavior is unchanged.
+
+use std::collections::{HashMap, HashSet};
+use std::path::Path;
+use std::process::ExitCode;
+
+use flex_compiler_core::abc_emit::EmitOptions;
+use flex_compiler_core::adapters::xfl;
+
+use super::compile::{CompileRequest, derived_output};
+
+/// `.xfl`/`.fla` archives and loose package directories carrying a
+/// `DOMDocument.xml` are XFL targets. Everything else keeps the reference
+/// `Unsupported file type` rejection.
+pub(crate) fn is_xfl_target(target: &str) -> bool {
+    let path = Path::new(target);
+    match path
+        .extension()
+        .and_then(|ext| ext.to_str())
+        .map(str::to_ascii_lowercase)
+        .as_deref()
+    {
+        Some("xfl" | "fla") => true,
+        _ => path.is_dir() && path.join("DOMDocument.xml").is_file(),
+    }
+}
+
+/// Open an XFL package, lower its document and hand the symbol/document
+/// registration records plus staged `DefineSprite` defs to the timeline
+/// consumer. The document ABC becomes the single app frame's primary ABC;
+/// symbol timelines stay unmerged `DoAbc2` extras.
+pub(crate) fn compile_xfl_target(
+    request: &CompileRequest<'_>,
+    stdout: &mut dyn std::fmt::Write,
+    stderr: &mut dyn std::fmt::Write,
+) -> ExitCode {
+    let target = request.target;
+    let (package, document, symbols) = match xfl::open_package(Path::new(target)) {
+        Ok(opened) => opened,
+        Err(error) => {
+            let _ = writeln!(stderr, "{target}: Error: {error}");
+            return ExitCode::from(1);
+        }
+    };
+    let opts = EmitOptions {
+        debug: request.config.compiler.debug.value,
+        keep_embed_metadata: request
+            .config
+            .compiler
+            .keep_as3_metadata
+            .value
+            .iter()
+            .any(|name| name == "Embed"),
+        ..EmitOptions::default()
+    };
+    let Some((mut tags, classes)) = xfl::lower_document(&document, &symbols, &package, &opts, None)
+    else {
+        let _ = writeln!(stderr, "{target}: Error: unsupported XFL document");
+        return ExitCode::from(1);
+    };
+    let Some((document_class, _, document_abc)) = classes.iter().find(|(_, id, _)| *id == 0) else {
+        let _ = writeln!(
+            stderr,
+            "{target}: Error: XFL document has no timeline class"
+        );
+        return ExitCode::from(1);
+    };
+
+    // Java's generated ids are not stable across packages; remap every
+    // symbol's `DefineSprite` id and its registration record identically,
+    // starting at the synthetic root id 101 (document id 0 stays fixed).
+    let mut remap = HashMap::new();
+    for (index, id) in flex_media::defined_sprite_ids(&tags)
+        .into_iter()
+        .enumerate()
+    {
+        remap.insert(id, 101 + u16::try_from(index).unwrap_or(u16::MAX));
+    }
+    for tag in &mut tags {
+        if let swf::Tag::DefineSprite(sprite) = tag
+            && let Some(new_id) = remap.get(&sprite.id)
+        {
+            sprite.id = *new_id;
+        }
+    }
+    let records = flex_media::remap_registration_records(
+        &flex_media::registration_records(&tags, &classes),
+        |id| remap.get(&id).copied().unwrap_or(id),
+    );
+
+    let units = vec![flex_linker::LinkUnit::new(
+        document_class,
+        &[document_class.as_str()],
+        document_abc.clone(),
+        true,
+    )];
+    let reachable: HashSet<String> = units
+        .iter()
+        .flat_map(|unit| unit.definitions.iter().cloned())
+        .collect();
+    let externs = HashSet::new();
+    let bootstrap = flex_linker::FlexBootstrap::single_frame(document_class);
+    let bytes =
+        match super::super::movie::link::link_movie(super::super::movie::link::MovieLinkInputs {
+            units: &units,
+            framework: &[],
+            externs: &externs,
+            bootstrap: &bootstrap,
+            extra_frames: &[],
+            config: flex_linker::FlexMovieConfig::default(),
+            debug: request.config.compiler.debug.value,
+            optimize: request.config.compiler.optimize.value,
+            reachable: &reachable,
+            rsl_links: &[],
+            keep_metadata: request.config.compiler.keep_as3_metadata.value.clone(),
+            registration_records: &records,
+            defs_tags: tags,
+        }) {
+            Ok(bytes) => bytes,
+            Err(error) => {
+                let _ = writeln!(stderr, "{target}: Error: {error}");
+                return ExitCode::from(1);
+            }
+        };
+    let output = derived_output(request);
+    if let Err(error) = std::fs::write(&output, &bytes) {
+        let _ = writeln!(stderr, "Error: cannot write '{output}': {error}");
+        return ExitCode::from(1);
+    }
+    let _ = writeln!(stdout, "{output} ({} bytes)", bytes.len());
+    ExitCode::SUCCESS
+}

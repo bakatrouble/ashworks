@@ -25,6 +25,7 @@ flex-as3 = { workspace = true }
 flex-config = { workspace = true }
 flex-compiler-core = { workspace = true }
 flex-linker = { workspace = true }
+flex-media = { workspace = true }
 flex-swc = { workspace = true }
 swf = { workspace = true }
 

@@ -34,6 +34,10 @@ pub(crate) fn compile_target(
     // it also covers the missing-spec shape); printing it here too would
     // duplicate it.
 
+    if super::xfl_target::is_xfl_target(request.target) {
+        return super::xfl_target::compile_xfl_target(request, stdout, stderr);
+    }
+
     let Some(mime) = diagnostics::mime_for_target(request.target) else {
         let _ = writeln!(stderr, "Error: Unsupported file type: {}", request.target);
         return ExitCode::from(1);
@@ -106,7 +110,7 @@ pub(crate) fn config_defines(args: &Args) -> Vec<(String, String)> {
 
 /// Output path: explicit `-output`/config wins; otherwise the target with
 /// `.exe` under `-projector`, `.swf` otherwise (`Mxmlc.getOutputFile`).
-fn derived_output(request: &CompileRequest<'_>) -> String {
+pub(crate) fn derived_output(request: &CompileRequest<'_>) -> String {
     if let Some(output) = &request.args.output {
         return output.clone();
     }
