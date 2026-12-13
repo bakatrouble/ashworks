@@ -118,8 +118,7 @@ fn reference_line_renders_path_and_excerpt() {
 }
 
 // Full-schema coverage. Each var/child below is a real Java config entry
-// (`cfgXxx` setter or `getXxxConfiguration()` getter) not pinned by the
-// original corpus table.
+// (`cfgXxx` setter or `getXxxConfiguration()` getter).
 
 #[test]
 fn full_schema_bool_var_is_validated() {

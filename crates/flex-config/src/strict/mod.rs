@@ -232,7 +232,7 @@ fn validate_single(
 }
 
 /// Item rules for named-fixed and open-list vars: `FileConfigurator.setVar`
-/// `:414-464` (MissingArgument / UnexpectedArgument) plus the corpus-pinned
+/// `:414-464` (MissingArgument / UnexpectedArgument) plus the
 /// source-path existence check (`CompilerConfiguration.java:1982-2024`).
 fn validate_items(
     text: &str,
