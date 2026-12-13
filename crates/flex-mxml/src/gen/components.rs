@@ -159,6 +159,15 @@ impl Codegen<'_> {
                     ));
                 }
             }
+            // `State.addOverride` (StatesModel.java:791,812,875): the
+            // state-specific property/style/event overrides registered by
+            // `generatePropertyOverrides` and
+            // `registerStateSpecificEventHandler` join the state's list.
+            for override_ in &self.state_overrides {
+                if override_.state() == name {
+                    overrides.push(override_.as_init());
+                }
+            }
             if overrides.is_empty() {
                 states.push(format!("new mx.states.State({{name: \"{name}\"}})"));
             } else {

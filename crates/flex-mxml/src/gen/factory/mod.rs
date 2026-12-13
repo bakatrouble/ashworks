@@ -66,7 +66,14 @@ impl Codegen<'_> {
         let short = Self::short_name(tag);
         let n = self.next_num(&short);
         let class_name = self.opts.class_name.clone();
-        let auto = id.is_none() && attrs::is_endpoint(attributes);
+        // `ComponentBuilder.java:403` calls `component.ensureDeclaration()`
+        // for a state-specific attribute so the override can target the
+        // instance by id.
+        let auto = id.is_none()
+            && (attrs::is_endpoint(attributes)
+                || attributes
+                    .iter()
+                    .any(|a| self.is_state_specific_attr(&a.name)));
         let member = id.or_else(|| auto.then(|| format!("_{class_name}_{short}{n}")));
         let suffix = if member.is_some() { "i" } else { "c" };
         let fname = format!("_{class_name}_{short}{n}_{suffix}");
@@ -166,6 +173,9 @@ impl Codegen<'_> {
         let mut props: Vec<&Attribute> = Vec::new();
         let mut events: Vec<&Attribute> = Vec::new();
         let mut styles: Vec<&Attribute> = Vec::new();
+        // `ComponentBuilder.java:389-410` routes `name.state` attributes to
+        // state overrides instead of base-instance assignments.
+        self.collect_state_overrides(member.unwrap_or("temp"), attributes, info, &mut methods);
         self.split_attributes(
             member,
             attributes,
@@ -319,6 +329,10 @@ impl Codegen<'_> {
     ) {
         for attr in attributes {
             if attr.name == "id" || attr.name == "implements" {
+                continue;
+            }
+            if self.is_state_specific_attr(&attr.name) {
+                // Registered as a state override by `collect_state_overrides`.
                 continue;
             }
             if super::manifest::is_state_filter(&attr.name) {
