@@ -10,6 +10,7 @@
     reason = "integration test: fail loudly on bugs"
 )]
 
+mod bundle_info_link;
 mod cli_basic;
 mod cli_diagnostics;
 mod cli_flags;

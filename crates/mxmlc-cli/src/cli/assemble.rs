@@ -71,6 +71,10 @@ fn extra_link_roots(driven: &Driven, args: &Args, target: &str) -> Vec<String> {
             }
         }
     }
+    // Force-link bytecode-only generated classes (PreLink.java:2667-2670).
+    extra_roots.extend(super::closure::forced_generated_roots(
+        &driven.link_input.units,
+    ));
     extra_roots
 }
 

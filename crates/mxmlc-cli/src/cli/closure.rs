@@ -246,6 +246,21 @@ pub(crate) fn resolve_framework_closure(
     })
 }
 
+/// Generated classes that Java force-adds to `configuration.getIncludes()`
+/// because no other code references them by name (`PreLink.java:2667-2670`:
+/// "Ensure that this class gets linked in … ResourceManager looks it up by
+/// name"). Return the class definition when a compiled unit actually provides
+/// it, so the assemble phase can promote it to a link root like an explicit
+/// `-includes` entry.
+pub(crate) fn forced_generated_roots(units: &[flex_compiler_core::CompilationUnit]) -> Vec<String> {
+    let def = flex_compiler_core::codegen::BUNDLE_INFO_CLASS;
+    if units.iter().any(|u| u.definitions.iter().any(|d| d == def)) {
+        vec![def.to_string()]
+    } else {
+        Vec::new()
+    }
+}
+
 /// Union a loader-frame closure into the app-frame closure (scripts by
 /// owning SWC + script name). A configuration extern the loader frame
 /// resolved is linked, so it stops being external (`LinkState.resolve`
