@@ -37,6 +37,12 @@ const WIPE_SHADER_CLASSES: [&str; 4] = [
 ];
 const CROSSFADE_SHADER_CLASS: &str = "spark.effects.CrossFade_CrossFadeShaderClass";
 
+/// Initial capacity Java gives the asset map that orders exported symbols:
+/// `flex2.compiler.Assets.add` creates `new HashMap<String, AssetInfo>(4)`
+/// (`Assets.java:42`). The JDK table starts at `tableSizeFor(4)` and grows
+/// at the 0.75 load factor over the entries inserted.
+const JAVA_ASSETS_INITIAL_CAPACITY: usize = 4;
+
 /// Cursor symbols the reference exports for preloaded/style-module frames
 /// (reference export order — the generated `_*_Styles` unit order, echoed
 /// here because that codegen is sibling work).
@@ -156,13 +162,14 @@ pub(crate) fn wanted_binary_classes(linked: &HashSet<String>) -> Vec<String> {
 ///   on a content guess would trade an honest gap for a coincidental
 ///   match.
 ///
-/// Order: the cursor embed classes are *dependencies* of the generated
-/// `_Styles` unit, enqueued by `DependencyWalker` in its `deps`
-/// `HashSet` iteration order (`CULinkable.deps`), so the visit order is
-/// the JDK8 bucket order over the generated class names at the capacity
-/// the `_Styles` dependency-set size implies (measured: 40 deps →
-/// cap64 `[Busy, Link, Reject, Move, Copy]`; 52 deps → cap128
-/// `[Link, Reject, Move, Busy, Copy]`).
+/// Order: the cursor embed classes are exported as `SymbolClass` tags by
+/// `SimpleMovie.exportUnitOnFrame`, which iterates the unit's `Assets`
+/// map (`SimpleMovie.java:267-277`). Java builds that map with an explicit
+/// initial capacity of 4 (`Assets.java:42`), and the JDK doubles its table
+/// at the 0.75 load factor over the entries inserted — here the generated
+/// `_Styles` dependency set (`CULinkable.java:42-47,124`, walked by
+/// `DependencyWalker.java:232-243`). The bucket walk is therefore the JDK8
+/// hash/spread order at `hashset_capacity_from(4, deps.len())`.
 fn wanted_cursor_symbols(
     linked: &HashSet<String>,
     bootstrap: &flex_linker::FlexBootstrap,
@@ -205,7 +212,11 @@ fn wanted_cursor_symbols(
         .iter()
         .map(|symbol| flex_linker::cursor_embed_class_name(symbol))
         .collect();
-    let ordered = flex_linker::hashset_order(names.clone(), styles_deps.max(names.len()));
+    // Java's asset map starts at the `Assets.java:42` capacity and grows
+    // over the `_Styles` dependency set, not over the five names staged
+    // here (see the order note above).
+    let capacity = flex_linker::hashset_capacity_from(JAVA_ASSETS_INITIAL_CAPACITY, styles_deps);
+    let ordered = flex_linker::hashset_order_with_capacity(names.clone(), capacity);
     ordered
         .into_iter()
         .map(|name| {
@@ -281,7 +292,7 @@ pub(crate) fn stage_movie_assets(
         .flat_map(|unit| unit.embeds.iter().cloned())
         .collect();
     if let Some(swf_bytes) = assets_swf {
-        // `_Styles` dependency-set size drives the cursor HashSet
+        // `_Styles` dependency-set size drives the cursor asset-map
         // capacity (see `wanted_cursor_symbols`).
         let styles_deps = units
             .iter()

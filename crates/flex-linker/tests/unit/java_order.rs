@@ -1,7 +1,9 @@
 //! `java_order`: JDK8 `HashSet` iteration order for report externals.
 
-use flex_linker::hashset_capacity;
-use flex_linker::link_report::{ext_java_order, hashset_order, java_string_hash};
+use flex_linker::link_report::{
+    ext_java_order, hashset_capacity, hashset_capacity_from, hashset_order,
+    hashset_order_with_capacity, java_string_hash,
+};
 
 #[test]
 fn java_string_hash_matches_jdk() {
@@ -20,6 +22,60 @@ fn capacity_follows_hashmap_growth() {
     assert_eq!(hashset_capacity(13), 32);
     assert_eq!(hashset_capacity(467), 1024);
     assert_eq!(hashset_capacity(769), 2048);
+}
+
+/// A collection created with an explicit initial capacity keeps that table
+/// until its own 0.75 threshold is crossed (the Java asset map at
+/// `Assets.java:42` starts at 4, not the default 16).
+#[test]
+fn capacity_from_explicit_initial_capacity() {
+    assert_eq!(hashset_capacity_from(4, 0), 4);
+    assert_eq!(hashset_capacity_from(4, 3), 4);
+    assert_eq!(hashset_capacity_from(4, 4), 8);
+    assert_eq!(hashset_capacity_from(4, 12), 16);
+    assert_eq!(hashset_capacity_from(4, 13), 32);
+    assert_eq!(hashset_capacity_from(4, 24), 32);
+    assert_eq!(hashset_capacity_from(4, 25), 64);
+    // The default-capacity helper is the initial-capacity-16 case.
+    assert_eq!(hashset_capacity_from(16, 13), hashset_capacity(13));
+}
+
+/// Explicit-capacity bucket walk: the same keys land in different buckets
+/// as the table doubles, and equal buckets keep the caller's order.
+#[test]
+fn explicit_capacity_bucket_walk() {
+    let ids = vec![
+        "mx.skins.cursor.DragMove".to_string(),
+        "mx.skins.cursor.DragCopy".to_string(),
+        "mx.skins.cursor.DragLink".to_string(),
+        "mx.skins.cursor.DragReject".to_string(),
+        "mx.skins.cursor.BusyCursor".to_string(),
+    ];
+    assert_eq!(
+        hashset_order_with_capacity(ids.clone(), 16),
+        vec![
+            "mx.skins.cursor.BusyCursor",
+            "mx.skins.cursor.DragMove",
+            "mx.skins.cursor.DragCopy",
+            "mx.skins.cursor.DragReject",
+            "mx.skins.cursor.DragLink",
+        ]
+    );
+    assert_eq!(
+        hashset_order_with_capacity(ids, 128),
+        vec![
+            "mx.skins.cursor.DragMove",
+            "mx.skins.cursor.DragCopy",
+            "mx.skins.cursor.DragLink",
+            "mx.skins.cursor.BusyCursor",
+            "mx.skins.cursor.DragReject",
+        ]
+    );
+    let collision = vec!["Aa".to_string(), "BB".to_string()];
+    assert_eq!(
+        hashset_order_with_capacity(collision.clone(), 64),
+        collision
+    );
 }
 
 /// The measured reference order for the smallest blessed case

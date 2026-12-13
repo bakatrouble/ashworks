@@ -6,8 +6,9 @@ use super::movie_assets::{
 };
 use mxmlc_cli::movie::link::link_movie;
 
-/// `_Test_Styles` unit whose dependency set has `n` entries (drives
-/// the cursor HashSet capacity in staging).
+/// `_Test_Styles` unit whose dependency set has `n` entries. Its size
+/// drives the asset-map capacity used to order the staged cursor symbols
+/// (`Assets.java:42`, `SimpleMovie.java:267-277`).
 fn styles_unit_with_deps(n: usize) -> flex_linker::LinkUnit {
     let mut unit = flex_linker::LinkUnit::new(
         "_Test_Styles.as",
@@ -62,10 +63,9 @@ fn wanted_cursors_follow_the_frame_shape() {
         export_assets(&bytes),
         vec!["mx.skins.cursor.BusyCursor".to_string()]
     );
-    // DragManager linked (spark-hello-world) adds the drag cursors.
-    // Order is the `_Styles` deps HashSet bucket order: a 52-dep
-    // `_Styles` unit (cap128, like spark-hello-world's 52) yields
-    // [Link, Reject, Move, Busy, Copy].
+    // DragManager linked adds the drag cursors. With a dependency set
+    // large enough to grow the Java asset map past cap64, the bucket walk
+    // moves BusyCursor after the first three drag cursors.
     let drag = linked_set(&["mx.managers:DragManager"]);
     let mut all_defs: Vec<String> = drag.iter().cloned().collect();
     all_defs.extend((0..52).map(|i| format!("dep{i}")));
@@ -138,8 +138,8 @@ fn cursor_flexlib() -> std::path::PathBuf {
 fn embed_unit_cursor_copies_yield_to_wanted_order() {
     // The generated `_class_embed_css_…` units register their symbols
     // as unit embeds (compile order); staging must still emit each
-    // cursor once, at its wanted (bucket) position — a 40-dep
-    // `_Styles` (cap64) yields [Busy, Link, Reject, Move, Copy].
+    // cursor once, at its wanted (bucket) position — at the smaller
+    // asset-map capacity BusyCursor precedes the drag cursors.
     let dir = cursor_flexlib();
     let swf_bytes = std::fs::read(
         dir.join("projects")

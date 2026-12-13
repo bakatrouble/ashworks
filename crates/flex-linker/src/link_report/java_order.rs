@@ -54,6 +54,29 @@ pub fn hashset_order(ids: Vec<String>, universe_size: usize) -> Vec<String> {
     })
 }
 
+/// JDK8 `HashMap` table capacity after inserting `size` entries into a map
+/// created with an explicit `initial_capacity`: the table starts at
+/// `tableSizeFor(initialCapacity)` and doubles once `size` exceeds the
+/// 0.75 load-factor threshold. Used where Java constructs the collection
+/// with an explicit capacity rather than the default 16.
+#[must_use]
+pub fn hashset_capacity_from(initial_capacity: usize, size: usize) -> usize {
+    let mut cap = table_size_for(initial_capacity.max(1));
+    while size > (cap / 4) * 3 {
+        cap *= 2;
+    }
+    cap
+}
+
+/// Reorder `ids` into JDK8 `HashSet` bucket order at an explicitly computed
+/// table `capacity`. Stable: equal buckets keep the caller's order.
+#[must_use]
+pub fn hashset_order_with_capacity(ids: Vec<String>, capacity: usize) -> Vec<String> {
+    order_at_capacity(ids, capacity.max(1), |id| {
+        spread(java_string_hash(id).cast_unsigned())
+    })
+}
+
 /// `flex2.compiler.util.QName.hashCode()`: `namespaceURI.hashCode() ^
 /// localPart.hashCode()` (bare `Name` hashes as its local part). The
 /// ASC category sets `CULinkable` drains (`expressions`, `namespaces`,
@@ -235,6 +258,10 @@ fn order_with(
     bucket_of: impl Fn(&str) -> u32,
 ) -> Vec<String> {
     let cap = hashset_capacity(universe_size.max(ids.len()));
+    order_at_capacity(ids, cap, bucket_of)
+}
+
+fn order_at_capacity(ids: Vec<String>, cap: usize, bucket_of: impl Fn(&str) -> u32) -> Vec<String> {
     let mask = u32::try_from(cap - 1).unwrap_or(u32::MAX);
     let mut keyed: Vec<(u32, String)> = ids
         .into_iter()
