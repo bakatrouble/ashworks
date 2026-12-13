@@ -8,5 +8,6 @@
 
 mod args;
 mod deps;
+mod digest;
 mod order;
 mod roots;
