@@ -213,10 +213,8 @@ fn record_embeds(unit: &mut CompilationUnit, embed: &flex_as3::embed::EmbedExten
     }
 }
 
-/// Record the `[Bindable]` machinery's link dependency: generated
-/// wrappers reference `mx.events.PropertyChangeEvent`, which the
-/// reference joint compile pulls from the framework library when
-/// any class carries bindable codegen (mirrors `record_embeds`).
+/// Record the `[Bindable]` machinery's link dependency
+/// (`mx.events.PropertyChangeEvent`, mirrors `record_embeds`).
 fn record_bindable_dependency(
     unit: &mut CompilationUnit,
     bindable: &flex_as3::binding::BindableExtension,
@@ -386,6 +384,8 @@ pub(super) fn finish_generate_with(
     strip_embed_classes(&mut patched, program, unit);
     super::gen_imports::strip_system_manager_function_imports(source, &mut patched);
     opts.interface_first_dep = unit.interface_first_dep;
+    opts.debug_ops = Some(opts.debug && source.is_debuggable);
+    opts.debug_file_verbatim = source.debug_file_verbatim;
     let bytes = crate::abc_emit::emit_program_abc_with_placeholders_opts(
         &patched,
         placeholders,

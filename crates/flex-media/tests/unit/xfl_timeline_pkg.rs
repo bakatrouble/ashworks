@@ -143,3 +143,83 @@ fn symbol_decline_gates_without_panic() {
     assert_eq!(calls[1].0, "Symbol:Widget");
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn untyped_bitmap_group_shape_slots_reach_generator() {
+    // Writer-side pin of the untyped-slot contract (no paired
+    // corpus evidence exists for these kinds — slotcensus):
+    // named BitmapInstance/Group/Shape placements reach the
+    // generator with empty type_qname, document order,
+    // first-wins dedup; the payload variant accepts untyped
+    // slots (empty = untyped) and the document class records.
+    const PNG_2X2: &[u8] = &[
+        137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 2, 0, 0, 0, 2, 8, 6,
+        0, 0, 0, 114, 182, 13, 36, 0, 0, 0, 19, 73, 68, 65, 84, 120, 156, 99, 248, 207, 192, 240,
+        31, 12, 129, 52, 8, 52, 0, 0, 73, 73, 9, 120, 40, 160, 219, 119, 0, 0, 0, 0, 73, 69, 78,
+        68, 174, 66, 96, 130,
+    ];
+    let dir = std::env::temp_dir()
+        .join(format!("flex-media-doc-timeline-{}", std::process::id()))
+        .join("SlotPkg.xfl");
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("pic.png"), PNG_2X2).unwrap();
+    let group_shape = RECT_SHAPE.replace(r#"name="{name}""#, "");
+    let layer = |name: &str, inner: &str| {
+        format!(
+            r#"<DOMLayer name="{name}"><frames><DOMFrame index="0" duration="1"><elements>{inner}</elements></DOMFrame></frames></DOMLayer>"#
+        )
+    };
+    let doc_xml = format!(
+        r#"<?xml version="1.0" encoding="utf-8"?>
+<DOMDocument xmlns="http://ns.adobe.com/xfl/2008/2008">
+ <media><DOMBitmapItem name="pic.png" href="pic.png" originalCompressionType="lossless" quality="50"/></media>
+ <timelines><DOMTimeline name="Main Timeline"><layers>
+ {} {} {} {}
+ </layers></DOMTimeline></timelines>
+</DOMDocument>"#,
+        layer(
+            "L1",
+            r#"<DOMBitmapInstance libraryItemName="pic.png" name="bitmapName"/>"#
+        ),
+        layer(
+            "L2",
+            &format!(r#"<DOMGroup name="groupName"><members>{group_shape}</members></DOMGroup>"#)
+        ),
+        layer("L3", &RECT_SHAPE.replace("{name}", "shapeName")),
+        layer("L4", &RECT_SHAPE.replace("{name}", "shapeName")),
+    );
+    // Script on the first layer's frame (document is scripted).
+    let doc_xml = doc_xml.replace(
+        "</elements></DOMFrame>",
+        "</elements><Actionscript><script><![CDATA[stop();]]></script></Actionscript></DOMFrame>",
+    );
+    std::fs::write(dir.join("DOMDocument.xml"), doc_xml).unwrap();
+    let package = flex_xfl::XflPackage::open(&dir).unwrap();
+    let doc = package.parse_document().unwrap();
+    let calls: Calls = Rc::new(RefCell::new(Vec::new()));
+    let (tags, classes) = flex_media::lower_document_with_package_and_generator(
+        &doc,
+        &[],
+        &package,
+        recording_generator(calls.clone(), false),
+    )
+    .expect("lowered");
+    assert!(!tags.is_empty());
+    let calls = calls.borrow();
+    assert_eq!(calls.len(), 1, "document prepared exactly once");
+    assert_eq!(calls[0].0, "Document:SlotPkg_fla");
+    assert_eq!(
+        calls[0].2,
+        vec![
+            ("bitmapName".to_string(), String::new()),
+            ("groupName".to_string(), String::new()),
+            ("shapeName".to_string(), String::new()),
+        ]
+    );
+    assert_eq!(
+        classes,
+        vec![("SlotPkg_fla.MainTimeline".to_string(), 0, b"DOC".to_vec())]
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}

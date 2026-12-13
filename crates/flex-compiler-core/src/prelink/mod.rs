@@ -160,7 +160,9 @@ impl DependencyPreLink {
                         .push(name.trim_end_matches(".as").to_string());
                 }
                 let _ = generated::maybe_keep_generated(&self.config, &name, renamed, &code);
-                sources.push(Source::generated(name.clone(), code.clone()));
+                let mut source = Source::generated(name.clone(), code.clone());
+                styles::apply_generated_debug_flags(&mut source);
+                sources.push(source);
                 self.injected_code.insert(name, code);
                 added = true;
             } else if name.ends_with("_Styles.as") || name.contains("_FlexInit-generated.as") {
@@ -303,7 +305,9 @@ impl PreLink for DependencyPreLink {
                 // wrappers (staged link-report evidence).
                 let name = format!("{}.as", qname.replace('.', "/"));
                 if self.injected.insert(name.clone()) {
-                    sources.push(Source::generated(name, code.clone()));
+                    let mut source = Source::generated(name, code.clone());
+                    styles::apply_generated_debug_flags(&mut source);
+                    sources.push(source);
                     added = true;
                 }
             }
