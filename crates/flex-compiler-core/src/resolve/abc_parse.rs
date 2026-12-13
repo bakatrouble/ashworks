@@ -9,7 +9,7 @@
 //! properties). Anything unparseable or nameless is skipped (callers fall
 //! back to conservative silence).
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 pub(crate) type Pool = swf::avm2::types::ConstantPool;
 pub(crate) type Name = swf::avm2::types::Index<swf::avm2::types::Multiname>;
@@ -192,6 +192,35 @@ pub(crate) fn parse_abc_into(bytes: &[u8], out: &mut HashMap<String, StoredClass
                 continue;
             };
             harvest_class_meta(pool, &abc, trait_ref, &mut stored.meta, true);
+        }
+    }
+}
+
+/// Collect package-level function QNames (dotted) from one ABC image:
+/// script-init traits of kind `Method`/`Function` (top-level functions
+/// such as `flash.utils.getTimer` — playerglobal emits them as method
+/// traits, verified against the `flash/utils/describeType` script).
+/// Class traits live on instances, not scripts, so they never appear
+/// here. Java records no dependency for resolved free-function calls
+/// (`transferDependencies` moves only runtime-unresolved refs into
+/// `unit.expressions`), so the harvest filters expression deps that
+/// resolve to these names.
+pub(crate) fn package_functions_into(bytes: &[u8], out: &mut HashSet<String>) {
+    use swf::avm2::read::Reader;
+    use swf::avm2::types::TraitKind;
+    let Ok(abc) = Reader::new(bytes).read() else {
+        return;
+    };
+    let pool = &abc.constant_pool;
+    for script in &abc.scripts {
+        for trait_ref in &script.traits {
+            if matches!(
+                trait_ref.kind,
+                TraitKind::Method { .. } | TraitKind::Function { .. }
+            ) && let Some(qname) = multiname_qname(pool, trait_ref.name)
+            {
+                out.insert(qname);
+            }
         }
     }
 }

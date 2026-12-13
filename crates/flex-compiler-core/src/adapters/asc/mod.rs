@@ -77,6 +77,22 @@ impl AscAdapter {
         self.defines = defines;
         self
     }
+
+    /// `true` for expression deps the reference never records: bare
+    /// calls to SWC package-level functions (`flash.utils:getTimer`).
+    /// Java's `transferDependencies` moves only runtime-unresolved refs
+    /// into `unit.expressions`; a resolved free-function call (imported
+    /// or playerglobal) enters no dependency set, so the dep and its
+    /// `ext` entry must not be harvested. Class-valued expression deps
+    /// are unaffected.
+    fn is_package_function_dep(
+        &self,
+        dep: &asc_frontend::semantics::Dependency,
+        symbols: &crate::SymbolTable,
+    ) -> bool {
+        dep.kind == asc_frontend::semantics::DepKind::Expression
+            && self.abc.is_package_function(symbols, &dep.qname)
+    }
 }
 
 impl SubCompiler for AscAdapter {
@@ -127,7 +143,9 @@ impl SubCompiler for AscAdapter {
         unit.class_census = abc::emitter::class_census(&program);
         let catalog = crate::resolve::SymbolCatalog::new(&*symbols);
         for dep in asc_dependency_qnames(&program, &source.name, Some(&catalog)) {
-            unit.add_dependency_kinded(dep.qname, dep.kind.code());
+            if !self.is_package_function_dep(&dep, symbols) {
+                unit.add_dependency_kinded(dep.qname, dep.kind.code());
+            }
         }
         // `[ResourceBundle("…")]` / `[Mixin]` metadata feed the PreLink
         // resource-bundle and mixin lists (mirrors `SyntaxTreeEvaluator`
@@ -193,7 +211,9 @@ impl SubCompiler for AscAdapter {
         // here even though analysis stays per-unit.
         let catalog = crate::resolve::SymbolCatalog::new(&*symbols);
         for dep in resolver.referenced_definitions(Some(&catalog)) {
-            if !crate::resolve::is_wildcard_spec(&dep.qname) {
+            if !crate::resolve::is_wildcard_spec(&dep.qname)
+                && !self.is_package_function_dep(&dep, symbols)
+            {
                 unit.add_dependency_kinded(dep.qname, dep.kind.code());
             }
         }
