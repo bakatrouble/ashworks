@@ -70,6 +70,51 @@ fn iinit_builds_at_ctor_declaration_position() {
     );
 }
 
+/// Packaged classes: private and protected namespace URIs share the
+/// single colon-qualified string (`pkg:Class`), never the dotted form.
+#[test]
+fn packaged_class_private_ns_uses_colon_form() {
+    let (bytes, _) = emit_src(
+        r"package com.acme {
+            public class Pkg {
+                private var x:int;
+                protected var y:int;
+                public function Pkg() {}
+            }
+        }",
+    );
+    let r = ruffle_abc(&bytes);
+    let pool = &r.constant_pool;
+    let uri_of = |i: &swf::avm2::types::Index<String>| -> String {
+        String::from_utf8_lossy(&pool.strings[(i.0 as usize).saturating_sub(1)]).into_owned()
+    };
+    let entries: Vec<(String, String)> = pool
+        .namespaces
+        .iter()
+        .filter_map(|ns| match ns {
+            swf::avm2::types::Namespace::Private(i) => Some(("Private".into(), uri_of(i))),
+            swf::avm2::types::Namespace::Protected(i) => Some(("Protected".into(), uri_of(i))),
+            _ => None,
+        })
+        .collect();
+    assert!(
+        entries
+            .iter()
+            .any(|e| e == &("Private".into(), "com.acme:Pkg".into())),
+        "private ns colon form: {entries:?}"
+    );
+    assert!(
+        entries
+            .iter()
+            .any(|e| e == &("Protected".into(), "com.acme:Pkg".into())),
+        "protected ns colon form: {entries:?}"
+    );
+    assert!(
+        !entries.iter().any(|(_, u)| u == "com.acme.Pkg"),
+        "no dotted namespace URI: {entries:?}"
+    );
+}
+
 #[test]
 fn control_flow_and_exceptions() {
     let (bytes, stats) = emit_src(
