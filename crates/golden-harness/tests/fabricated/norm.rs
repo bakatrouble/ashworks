@@ -245,10 +245,7 @@ fn mask_text_run(text: &str) -> String {
     while let Some(at) = rest.find("_Text") {
         let after = &rest[at + "_Text".len()..];
         let digit_start = after.strip_prefix('_').unwrap_or(after);
-        let digits_len = digit_start
-            .bytes()
-            .take_while(|b| b.is_ascii_digit())
-            .count();
+        let digits_len = digit_start.bytes().take_while(u8::is_ascii_digit).count();
         let end = rest.len() - digit_start.len() + digits_len;
         if digits_len >= 6 && is_text_boundary(rest[end..].chars().next()) {
             res.push_str(&rest[..at]);
