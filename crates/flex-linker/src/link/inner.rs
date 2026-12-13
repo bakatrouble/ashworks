@@ -1,6 +1,6 @@
 //! `link::inner`: split from `link.rs`.
 use super::emit::emit_asset_tags;
-use super::finalize::{finalize_asset_tags, symbol_class_order};
+use super::finalize::{finalize_asset_tags, symbol_class_emit_order};
 use super::prepare::{PreparedAsset, prepare_assets};
 use super::topo::{topo_order, unresolved_symbols_with_framework};
 use super::types::{
@@ -169,7 +169,7 @@ fn emit_symbol_class<'t>(
     export_ids: &[(u16, Option<usize>)],
     root: &'t str,
 ) {
-    let order = symbol_class_order(symbol_names);
+    let order = symbol_class_emit_order(symbol_names);
     let links: Vec<swf::SymbolClassLink<'_>> = order
         .iter()
         .map(|&slot| {
