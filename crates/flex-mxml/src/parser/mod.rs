@@ -83,7 +83,8 @@ pub enum ParseError {
     },
     /// Child element inside a leaf-text element (Style/Script/…): the
     /// reference grammar names the preceding character data as the
-    /// token the child may not follow (`mu-mxml-style-open`).
+    /// token the child may not follow (`flex2/compiler/mxml/InterfaceCompiler.java:2358`,
+    /// `InvalidToken`).
     #[error("Parse error: '<{qualified}>' is not allowed to follow '{parent}'.")]
     UnexpectedElementAt {
         qualified: String,

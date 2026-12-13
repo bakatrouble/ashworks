@@ -74,13 +74,13 @@ pub fn collect_component_model(
     let tables = AbcMemberTables::new(symbols, &cache);
     let mut views = HashMap::new();
     let mut unresolved = Vec::new();
-    // `DocumentInfo.UnableToResolveLanguageVersion`: when no root prefix
-    // mapping names a known MXML language URI (2009/2006/FXG 2008), the
-    // reference logs this file-level error in `setRootNode`. The builder
-    // then also fails the root when it cannot resolve (probed `e03`:
-    // wrong-only namespace → language error + root error), but per-use-site
-    // child errors never follow (`mu-mxml-bad-ns`: bogus `fx` next to a
-    // resolvable spark root → language error only).
+    // `DocumentInfo.UnableToResolveLanguageVersion`
+    // (`flex2/compiler/mxml/rep/DocumentInfo.java:93-94,514`): when no root
+    // prefix mapping names a known MXML language URI (2009/2006/FXG 2008),
+    // the reference logs this file-level error in `setRootNode`. The builder
+    // then also fails the root when it cannot resolve, but per-use-site
+    // child errors never follow: a bogus prefix next to a resolvable root
+    // yields the language error only.
     let language_missing = doc.language_namespace.is_none();
     if language_missing {
         unresolved.push(flex_mxml::r#gen::ValidationError {

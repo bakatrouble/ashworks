@@ -138,7 +138,7 @@ fn parse_asc_with(
     for (offset, line, column, message) in &errors {
         // Diagnostics inside included text render in the reference
         // generated-code form with the included file's coordinates
-        // (`mu-as-include-bad`).
+        // (`flex2/compiler/util/LocalLogger.java:571`, `checkPath`).
         if let Some((file, file_line, file_col)) = include_origin(&segments, &expanded, *offset) {
             blocks.push(format!(
                 "{path}\n\nError: {message} [Generated code (use -keep to save): Path: {file}, Line: {file_line}, Column: {file_col}]\n"

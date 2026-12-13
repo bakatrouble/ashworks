@@ -12,9 +12,10 @@
 //!
 //! The port's driver previously emitted locals-then-framework, which
 //! diverges from the reference frame ABC order on every preloaded
-//! compile (measured on `v08-primitives`: reference frame-2 instance
-//! order is the traverse visit order, locals interleaved by
-//! dependency). This module reproduces the walker over the unified
+//! compile: reference frame order is the traverse visit order
+//! (`flex2/linker/DependencyWalker.java:133`), with frame classes built
+//! from main def + bundles + extras (`flex2/linker/FlexMovie.java:115`).
+//! This module reproduces the walker over the unified
 //! local+framework graph; `pi`/`di` iteration uses the JDK8
 //! `HashSet<String>` bucket walk ([`crate::hashset_order`]) with the
 //! `CULinkable` category insertion sequence as the within-bucket

@@ -216,7 +216,7 @@ impl Parser {
         // statement parse meets `)`/`]` expecting an identifier (probed:
         // `co)unt;`, `a.b)unt;`, `ns::co)unt;`, `arr[0])unt;`, `[1,2])unt;`
         // vs `foo())unt;`, `1)unt;`, `x = co)unt;` — the last two contexts
-        // keep the semicolon wording). `mu-as-inject-rparen` shape.
+        // keep the semicolon wording).
         if reference_like(&e)
             && matches!(self.peek_kind(), TokenKind::RParen | TokenKind::RBracket)
             && !self.peek().newline_before
@@ -228,7 +228,8 @@ impl Parser {
         Ok(Stmt::Expr(e))
     }
 
-    /// `try` without catch/finally recovery (`as3-z-trynaked-00`):
+    /// `try` without catch/finally recovery (Java `parseTryStatement`,
+    /// `macromedia/asc/parser/Parser.java:4083`):
     /// record the catch/finally error, parse the following statement
     /// as try-block content, and let a terminating `;` raise the
     /// rightbrace error the reference cascades. Non-recovery parses

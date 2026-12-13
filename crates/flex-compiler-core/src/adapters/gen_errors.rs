@@ -2,7 +2,8 @@
 //! pass over the generated class reports diagnostics remapped to MXML
 //! source lines (`{path}({line}):  Error: {msg}` + excerpt, no column),
 //! e.g. a nested `<![CDATA[` opener inside a Script body surfaces at
-//! the Script body's MXML line (`mu-mxml-cdata-open`).
+//! the Script body's MXML line via the generated-code locator suffix
+//! (`flex2/compiler/util/LocalLogger.java:571`, `checkPath`).
 
 use flex_mxml::dom::Node;
 

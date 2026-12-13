@@ -7,8 +7,8 @@
 //! Group-opacity rasterization: Java's Batik/SWF transcoder renders
 //! an `opacity < 1` group to an offscreen ARGB bitmap at the group
 //! bounding box and fills a rect shape with it — dropping the group
-//! alpha entirely (ref `cm-v-svg-06`: fully opaque pixels, no
-//! placement CXForm; edges hard, no AA in the GraphicContext raster).
+//! alpha entirely (the pixels are fully opaque, with no placement CXForm;
+//! edges are hard, with no AA in the GraphicContext raster).
 //! This slice rasterizes only what tiny-skia reproduces
 //! byte-identically (probed): axis-aligned device-space geometry
 //! with solid fills/strokes (dashes included). Gradients (Batik

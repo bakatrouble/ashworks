@@ -73,7 +73,7 @@ pub fn output_tmp_unwritable(args: &CompcArgs) -> bool {
 }
 
 /// Exact `java.io.FileNotFoundException` trace the reference prints when the
-/// SWC temp file cannot be opened (blessed in `ls-c-c-bad-output-00`).
+/// SWC temp file cannot be opened (`flex2/compiler/swc/SwcDynamicArchive.java:143`).
 pub fn emit_bad_output(args: &CompcArgs, stderr: &mut dyn std::fmt::Write) {
     let tmp = args
         .output

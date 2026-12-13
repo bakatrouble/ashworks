@@ -122,8 +122,7 @@ pub(crate) fn render_asc_diagnostics(
     // Positioned diagnostics with their source position: the driver joins
     // strict-method errors before type-table errors, but the reference
     // logs both in ASC traversal (source) order within a file, so they
-    // re-sort by position per file below (`Type was not found` at col 7
-    // precedes the `new` call error at col 28, as3-i-undef-class-00).
+    // re-sort by position per file below.
     let mut blocks: Vec<(String, u32, u32, String)> = Vec::new();
     let mut imports: Vec<PositionedImport> = Vec::new();
     for (index, piece) in message.split("; ").enumerate() {

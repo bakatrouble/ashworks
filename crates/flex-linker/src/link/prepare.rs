@@ -116,8 +116,9 @@ fn prepare_font_asset(
     let t = transcode_font(&a.bytes, &opts, &ascii).map_err(|m| asset_err(a, m))?;
     // `embedAsCFF` only passes through when the face actually carries a
     // `CFF ` table: Java's `FontTranscoder` always requests
-    // `stagDefineFont3`, so a TrueType-glyph face embeds as DefineFont3
-    // even with `embedAsCFF="true"` (measured on `cm-v-font-cff-00`).
+    // `stagDefineFont3` (`flex2/compiler/media/FontTranscoder.java:255`),
+    // so a TrueType-glyph face embeds as DefineFont3 even with
+    // `embedAsCFF="true"`.
     if *define_font4_passthrough && let Some(cff) = t.cff {
         return Ok(PreparedAsset::Font4 {
             set_is_bold: t.set.is_bold,

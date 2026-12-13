@@ -14,8 +14,8 @@
 //! - The `_Text<digits>` class suffix is **not a hash**:
 //!   `createUniqueName(className + "_Text")` appends
 //!   `java.util.Random.nextInt()` from a static unseeded
-//!   `new Random()` — reference runs disagree with each other
-//!   (measured: 1519164894 then 1738199514 for fxg-14). Negative
+//!   `new Random()` (`flex2/compiler/fxg/FlexFXG2SWFTranscoder.java:661,663`),
+//!   so reference runs disagree with each other. Negative
 //!   values render with `_` for `-` (`_Text_123`), positive ones
 //!   concatenate directly (`_Text123`). The fabricated harness
 //!   masks these names in link-report canonicalization.
@@ -46,7 +46,7 @@ pub struct FxgTextWrapper {
     /// Generated unit (source-file) name: the qualified name
     /// with package dots as path separators plus `.as`
     /// (`fxg/views/x14_Text<HASH>.as`, the reference unit
-    /// naming in link reports; fxg-14/19/23 staged evidence).
+    /// naming in link reports).
     pub unit_name: String,
     pub source: String,
 }

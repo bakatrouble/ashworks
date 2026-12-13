@@ -250,7 +250,8 @@ pub(crate) fn tokenize(source: &str) -> Result<TokenizeOut, ParseError> {
     // closes themselves (`expect_close`), and leaf-text elements
     // (Style/Script) must surface child elements as tokens so the
     // grammar can reject them with the reference InvalidToken wording
-    // instead of a scanner mismatch (`mu-mxml-style-open`).
+    // (`flex2/compiler/mxml/InterfaceCompiler.java:2358`)
+    // instead of a scanner mismatch.
     reader.config_mut().check_end_names = false;
 
     // Namespace scope stack; each entry maps prefix ("" = default) to URI.

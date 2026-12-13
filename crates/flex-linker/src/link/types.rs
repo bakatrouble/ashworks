@@ -127,9 +127,10 @@ pub struct EmbedAsset {
     pub kind: AssetKind,
     /// Raw source bytes (file on disk / SWC-symlinked / in-memory).
     pub bytes: Vec<u8>,
-    /// Whether the asset gets an `ExportAssets` entry. The reference exports
-    /// FXG views and CSS-side embeds, but not application `[Embed]` variables
-    /// (measured on `cm-v-img-00`); those clear this flag.
+    /// Whether the asset gets an `ExportAssets` entry. The reference adds
+    /// the entry only when the tag carries a name
+    /// (`flex2/linker/SimpleMovie.java:283`), so FXG views and CSS-side
+    /// embeds export but application `[Embed]` variables clear this flag.
     pub exported: bool,
 }
 

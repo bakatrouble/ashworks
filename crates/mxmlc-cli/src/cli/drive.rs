@@ -189,8 +189,9 @@ fn map_driver_error(
     // Pre-rendered diagnostics (CSS / `[Embed]` / ASC syntax) print
     // verbatim with the reference exit rule (`Error:` count mod 256).
     if let CompileError::ReportedDiagnostics { body, errors, .. } = error {
-        // `CompilerAPI.tooManyErrors` (errorCount > 100): info line on
-        // stdout after the diagnostics (mu-as-errburst).
+        // `CompilerAPI.tooManyErrors` (errorCount > 100,
+        // `flex2/compiler/CompilerAPI.java:4851`): info line on
+        // stdout after the diagnostics.
         if *errors > 100 {
             let _ = writeln!(stdout, "Encountered too many errors!");
         }

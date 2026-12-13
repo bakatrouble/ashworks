@@ -1,4 +1,5 @@
-//! `PreLink.CompiledAsAComponent` warning (`ls-v-mx-compiled-component`).
+//! `PreLink.CompiledAsAComponent` warning
+//! (`flex2/tools/PreLink.java:2787`; logged at line 299).
 
 use std::collections::HashMap;
 use std::hash::BuildHasher;

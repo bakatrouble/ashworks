@@ -75,8 +75,9 @@ pub struct CompilerSection {
     pub debug: Tracked<bool>,
     pub advanced_telemetry: Tracked<bool>,
     pub show_actionscript_warnings: Tracked<bool>,
-    /// `compiler.show-binding-warnings` (default true; `BindableExtension`
-    /// warnings in `as3-v-metadata-00` / `as3-w-doccomments-00`).
+    /// `compiler.show-binding-warnings` (default true:
+    /// `flex2/compiler/common/CompilerConfiguration.java:1610`; gates the
+    /// `BindableFirstPassEvaluator` warnings).
     pub show_binding_warnings: Tracked<bool>,
     /// `compiler.show-deprecation-warnings` (field default false).
     pub show_deprecation_warnings: Tracked<bool>,

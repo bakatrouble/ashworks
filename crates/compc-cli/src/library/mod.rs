@@ -317,11 +317,10 @@ pub fn build(
         .map_err(|e| format!("generated root class parse: {e}"))?;
     // The root checksum varies per case: `root_text` embeds
     // `root_class`, which is derived from the compiled unit
-    // checksums. A fixed pin only holds for a few cases (e.g.
-    // ls-c-c-classes-00 = 1498774417; ls-c-c-file-00 =
-    // 2916514475). The value is written into the catalog
-    // signatureChecksum (verified equal to the release output),
-    // so no constant assert is valid here.
+    // checksums, so a fixed pin is not valid here. The value is
+    // written into the catalog signatureChecksum
+    // (`flex2/compiler/swc/catalog/CatalogWriter.java:196`),
+    // matching the release output.
     let root_checksum = flex_as3::signature::asc::checksum(&root_program, &root_text);
     let mut root_unit = Unit::empty(&root_class);
     root_unit.defs = vec![root_class.clone()];

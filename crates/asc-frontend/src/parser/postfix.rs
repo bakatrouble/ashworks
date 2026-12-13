@@ -91,9 +91,10 @@ impl Parser {
             TokenKind::PlusPlus | TokenKind::MinusMinus => {
                 let is_inc = matches!(self.peek_kind(), TokenKind::PlusPlus);
                 self.bump();
-                // Prefix `++`/`--` applies to a reference: the reference
-                // expects an identifier-ish operand here (the
-                // `mu-lx-html-close` shape: `--` then `>`).
+                // Prefix `++`/`--` applies to a reference: the operand is
+                // parsed as a unary expression, so an identifier-ish operand
+                // is expected here (`macromedia/asc/parser/Parser.java:2790`,
+                // `parseUnaryExpression`).
                 if !matches!(
                     self.peek_kind(),
                     TokenKind::Ident(_) | TokenKind::KwThis | TokenKind::KwSuper
