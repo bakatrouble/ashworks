@@ -36,6 +36,28 @@ pub struct Lowerer<'a> {
     pub(crate) symbols: HashMap<&'a str, &'a SymbolItem>,
 }
 
+/// Frame labels by keyframe index (Flash emits one label per
+/// labeled frame; conflicting labels on different layers at the
+/// same index gate — none in the corpus).
+fn frame_labels<'a>(layers: &[&'a Layer]) -> Option<HashMap<usize, (&'a str, bool)>> {
+    let mut labels: HashMap<usize, (&'a str, bool)> = HashMap::new();
+    for layer in layers {
+        for frame in &layer.frames {
+            if let Some(name) = frame.label.as_deref() {
+                let is_anchor = frame
+                    .raw_attrs
+                    .get("labelType")
+                    .is_some_and(|t| t == "anchor");
+                match labels.insert(frame.index, (name, is_anchor)) {
+                    Some(existing) if existing != (name, is_anchor) => return None,
+                    _ => {}
+                }
+            }
+        }
+    }
+    Some(labels)
+}
+
 impl<'a> Lowerer<'a> {
     #[must_use]
     pub fn new(symbols: &'a [SymbolItem]) -> Self {
@@ -134,6 +156,7 @@ impl<'a> Lowerer<'a> {
         if total_frames == 0 {
             return Some((vec![swf::Tag::ShowFrame], 1));
         }
+        let labels = frame_labels(&layers)?;
         // Depth assignment: scan frames ascending, layers bottom-up;
         // each element slot gets the next depth on first sight.
         let bottom_up: Vec<&Layer> = layers.iter().rev().copied().collect();
@@ -173,7 +196,7 @@ impl<'a> Lowerer<'a> {
                     )?;
                 }
             }
-            emit_transition(&previous, &active, &mut tags);
+            emit_transition(&previous, &active, &mut tags, labels.get(&f).copied());
             tags.push(swf::Tag::ShowFrame);
             previous = active;
         }
