@@ -15,20 +15,15 @@ use super::compile::CompileRequest;
 use super::drive::Driven;
 use super::link_report;
 
-/// Linker units for the driven compile. Non-fatal unit diagnostics (CSS
-/// warnings) print to stderr in driver order and never affect the exit
-/// code; a failed `[Embed]` staging is reported as a compile error (`None`).
+/// Linker units for the driven compile. (Non-fatal unit diagnostics
+/// already printed in `drive` before post-driver checks.) A failed
+/// `[Embed]` staging is reported as a compile error (`None`).
 fn linker_units(
     driven: &Driven,
     target: &str,
     mime: &str,
     stderr: &mut dyn std::fmt::Write,
 ) -> Option<Vec<flex_linker::LinkUnit>> {
-    for unit in &driven.link_input.units {
-        for diag in &unit.diagnostics {
-            let _ = writeln!(stderr, "{diag}");
-        }
-    }
     match super::movie_emit::link_units(driven, target, mime) {
         Ok(units) => Some(units),
         Err(message) => {
