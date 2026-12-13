@@ -4,10 +4,11 @@
 //! version (`http://ns.adobe.com/xfl/2008/2008` in current exports).
 //! Every node keeps its raw attribute map.
 
+use crate::error::XflError;
 use crate::filters::{DropShadowData, FilterEntry, FilterKind};
 use crate::model::{
-    ElementKind, Frame, InstanceColor, Layer, LayerType, Matrix2d, RawAttrs, TextData, TextRun,
-    Timeline, TimelineElement,
+    ElementKind, Frame, InstanceColor, Layer, LayerType, MAX_PARSE_NESTING_DEPTH, Matrix2d,
+    RawAttrs, TextData, TextRun, Timeline, TimelineElement,
 };
 use roxmltree::Node;
 
@@ -66,7 +67,12 @@ fn element_kind(name: &str) -> ElementKind {
     }
 }
 
-fn parse_element(node: Node) -> TimelineElement {
+fn parse_element(node: Node, depth: usize) -> Result<TimelineElement, XflError> {
+    if depth > MAX_PARSE_NESTING_DEPTH {
+        return Err(XflError::Parse(format!(
+            "element nesting exceeds maximum depth {MAX_PARSE_NESTING_DEPTH}"
+        )));
+    }
     let kind_name = local(node);
     let kind = element_kind(kind_name);
     let is_shape = kind == ElementKind::Shape;
@@ -96,7 +102,7 @@ fn parse_element(node: Node) -> TimelineElement {
                 raw_attrs: raw_attrs(c),
             }
         });
-    TimelineElement {
+    Ok(TimelineElement {
         kind,
         library_item_ref: attr(node, "libraryItemRef")
             .or_else(|| attr(node, "libraryItemName"))
@@ -115,18 +121,21 @@ fn parse_element(node: Node) -> TimelineElement {
         shape: is_shape.then(|| Box::new(crate::interior::parse_interior(node))),
         filters: parse_filters(node),
         members: if is_group {
-            child(node, "members").map_or_default(|members| {
-                members
-                    .children()
-                    .filter(Node::is_element)
-                    .map(parse_element)
-                    .collect()
-            })
+            child(node, "members").map_or_else(
+                || Ok(Vec::new()),
+                |members| {
+                    members
+                        .children()
+                        .filter(Node::is_element)
+                        .map(|child| parse_element(child, depth + 1))
+                        .collect()
+                },
+            )?
         } else {
             Vec::new()
         },
         raw_attrs: raw_attrs(node),
-    }
+    })
 }
 
 fn parse_filters(node: Node) -> Vec<FilterEntry> {
@@ -200,20 +209,23 @@ fn parse_text(node: Node, dynamic: bool) -> TextData {
     }
 }
 
-fn parse_frame(node: Node, position: usize) -> Frame {
+fn parse_frame(node: Node, position: usize) -> Result<Frame, XflError> {
     let index = attr(node, "index")
         .and_then(|v| v.trim().parse().ok())
         .unwrap_or(position);
     let duration = attr(node, "duration")
         .and_then(|v| v.trim().parse().ok())
         .unwrap_or(1);
-    let elements = child(node, "elements").map_or_default(|els| {
-        els.children()
-            .filter(Node::is_element)
-            .map(parse_element)
-            .collect()
-    });
-    Frame {
+    let elements = child(node, "elements").map_or_else(
+        || Ok(Vec::new()),
+        |els| {
+            els.children()
+                .filter(Node::is_element)
+                .map(|child| parse_element(child, 0))
+                .collect()
+        },
+    )?;
+    Ok(Frame {
         index,
         duration,
         tween_type: attr(node, "tweenType").map(str::to_string),
@@ -233,51 +245,65 @@ fn parse_frame(node: Node, position: usize) -> Frame {
         }),
         elements,
         raw_attrs: raw_attrs(node),
-    }
+    })
 }
 
-fn parse_layer(node: Node) -> Layer {
-    let children = child(node, "layers").map_or_default(|layers| {
-        children_named(layers, "DOMLayer")
-            .iter()
-            .map(|child| parse_layer(*child))
-            .collect()
-    });
-    let frames = child(node, "frames").map_or_default(|frames| {
-        children_named(frames, "DOMFrame")
-            .iter()
-            .enumerate()
-            .map(|(i, frame)| parse_frame(*frame, i))
-            .collect()
-    });
-    Layer {
+fn parse_layer(node: Node, depth: usize) -> Result<Layer, XflError> {
+    if depth > MAX_PARSE_NESTING_DEPTH {
+        return Err(XflError::Parse(format!(
+            "layer nesting exceeds maximum depth {MAX_PARSE_NESTING_DEPTH}"
+        )));
+    }
+    let children = child(node, "layers").map_or_else(
+        || Ok(Vec::new()),
+        |layers| {
+            children_named(layers, "DOMLayer")
+                .iter()
+                .map(|child| parse_layer(*child, depth + 1))
+                .collect()
+        },
+    )?;
+    let frames = child(node, "frames").map_or_else(
+        || Ok(Vec::new()),
+        |frames| {
+            children_named(frames, "DOMFrame")
+                .iter()
+                .enumerate()
+                .map(|(i, frame)| parse_frame(*frame, i))
+                .collect()
+        },
+    )?;
+    Ok(Layer {
         name: attr(node, "name").map(str::to_string),
         layer_type: LayerType::from_attr(attr(node, "layerType")),
         parent_layer_index: attr(node, "parentLayerIndex").and_then(|v| v.trim().parse().ok()),
         frames,
         children,
         raw_attrs: raw_attrs(node),
-    }
+    })
 }
 
 /// Parse one timeline node. Symbol items wrap the timeline as
 /// `<timeline><DOMTimeline>…` while documents hold `DOMTimeline`
 /// directly under `<timelines>`; both shapes are accepted.
-pub(crate) fn parse_timeline(node: Node) -> Timeline {
+pub(crate) fn parse_timeline(node: Node) -> Result<Timeline, XflError> {
     let node = if local(node) == "timeline" {
         child(node, "DOMTimeline").unwrap_or(node)
     } else {
         node
     };
-    let layers = child(node, "layers").map_or_default(|layers| {
-        children_named(layers, "DOMLayer")
-            .iter()
-            .map(|child| parse_layer(*child))
-            .collect()
-    });
-    Timeline {
+    let layers = child(node, "layers").map_or_else(
+        || Ok(Vec::new()),
+        |layers| {
+            children_named(layers, "DOMLayer")
+                .iter()
+                .map(|child| parse_layer(*child, 0))
+                .collect()
+        },
+    )?;
+    Ok(Timeline {
         name: attr(node, "name").map(str::to_string),
         layers,
         raw_attrs: raw_attrs(node),
-    }
+    })
 }

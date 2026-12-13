@@ -8,5 +8,6 @@
 
 mod corpus;
 mod xfl;
+mod xfl_depth;
 mod xfl_filter;
 mod xfl_interior;
