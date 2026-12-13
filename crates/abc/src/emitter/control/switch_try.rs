@@ -19,8 +19,13 @@ impl super::super::Emitter<'_> {
                 let mut first = true;
                 for b in &v.bindings {
                     if first {
-                        if let Some(ty) = &b.ty {
-                            self.convert_to_type(fr, ty);
+                        // Untyped iteration vars coerce `*` (the
+                        // reference stores `coerce_a` after
+                        // `nextvalue`/`nextname`), typed ones coerce
+                        // to their type.
+                        match &b.ty {
+                            Some(ty) => self.convert_to_type(fr, ty),
+                            None => fr.op0(OP_COERCE_A, 0),
                         }
                         if let Some(slot) = fr.act_slot_map.get(&b.name).copied() {
                             fr.op1(OP_SETSLOT, slot, -2);
@@ -49,11 +54,20 @@ impl super::super::Emitter<'_> {
             }
             A::ForInBinding::Expr(e) => {
                 // `for each (domains in …)` into an already-declared
-                // typed local coerces the iterated value to its type.
-                if let A::ExprKind::Ident(name) = &e.kind
-                    && let Some(ty) = fr.local_types.get(name).cloned()
-                {
-                    self.convert_to_type(fr, &ty);
+                // local coerces the iterated value: to its type, or
+                // `*` when untyped/`*` (star types are not recorded
+                // in `local_types`). Activation-slot targets store
+                // straight to the slot (scope pushed by the caller).
+                if let A::ExprKind::Ident(name) = &e.kind {
+                    if let Some(ty) = fr.local_types.get(name).cloned() {
+                        self.convert_to_type(fr, &ty);
+                    } else if fr.locals.contains_key(name) || fr.act_slot_map.contains_key(name) {
+                        fr.op0(OP_COERCE_A, 0);
+                    }
+                    if let Some(&slot) = fr.act_slot_map.get(name) {
+                        fr.op1(OP_SETSLOT, slot, -2);
+                        return Ok(());
+                    }
                 }
                 self.gen_store_void(fr, e)?;
             }
@@ -115,7 +129,10 @@ impl super::super::Emitter<'_> {
                 .bindings
                 .first()
                 .and_then(|b| fr.act_slot_map.get(&b.name).copied()),
-            A::ForInBinding::Expr(_) => None,
+            A::ForInBinding::Expr(e) => match &e.kind {
+                A::ExprKind::Ident(name) => fr.act_slot_map.get(name).copied(),
+                _ => None,
+            },
         };
         if first_slot.is_some() {
             fr.op1(OP_GETSCOPEOBJECT, fr.act_depth, 1);
