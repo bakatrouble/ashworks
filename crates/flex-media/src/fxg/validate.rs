@@ -8,7 +8,9 @@ use super::scan::Validator;
 
 /// One FXG validation failure: 1-based position plus the localized
 /// `FXGException` message (the adapter prefixes `FXG parse exception: `).
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// Display is the message alone, matching the adapter's formatting.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+#[error("{message}")]
 pub struct FxgError {
     pub line: u32,
     pub col: u32,
