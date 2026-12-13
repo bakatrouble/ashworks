@@ -297,6 +297,11 @@ pub struct ShapeEdge {
     pub edges_raw: Option<String>,
     pub cubics_raw: Option<String>,
     pub decodable: bool,
+    /// `cubics` edge in a shape that also carries an `edges`
+    /// edge: the alternate (morph-end) outline representation,
+    /// not part of the published shape (measured corpus-wide:
+    /// every cubics-bearing shape has an edges edge).
+    pub alternate: bool,
     pub raw_attrs: RawAttrs,
 }
 
