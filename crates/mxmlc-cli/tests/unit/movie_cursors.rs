@@ -49,8 +49,8 @@ fn wanted_cursors_follow_the_frame_shape() {
     .expect("link");
     assert!(export_assets(&bytes).is_empty());
     // Two-frame apps export BusyCursor (all 8 two-frame blessed cases).
-    // DragManager linked (spark-hello-world) adds the drag cursors in
-    // reference export order around BusyCursor.
+    // DragManager linked adds the drag cursors in reference export
+    // order around BusyCursor.
     let dir = cursor_flexlib();
     let preloaded =
         flex_linker::FlexBootstrap::preloaded("Test", "_Test_mx_managers_SystemManager");

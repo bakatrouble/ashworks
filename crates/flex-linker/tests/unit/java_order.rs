@@ -78,9 +78,8 @@ fn explicit_capacity_bucket_walk() {
     );
 }
 
-/// The measured reference order for the smallest blessed case
-/// (`as3-v-accessors-00`: `flash.display:Sprite`, `AS3`, `Object`) is the
-/// bucket walk at capacity 1024 (playerglobal 10.2 = 467 extern defs), not
+/// The measured reference order for the smallest blessed case is the
+/// bucket walk at the full external-def universe's table capacity, not
 /// insertion or lexical order.
 #[test]
 fn externals_follow_reference_bucket_walk() {

@@ -298,7 +298,7 @@ pub(crate) fn stage_movie_assets(
         // `StyleDef.vm:45-47`); that map's entry count sizes the table
         // (`Assets.java:42`). The port records those same classes as the
         // unit's embeds.
-        let styles_deps = units
+        let styles_embed_classes = units
             .iter()
             .filter(|unit| unit.name.contains("_Styles"))
             .map(|unit| unit.embeds.len())
@@ -314,7 +314,13 @@ pub(crate) fn stage_movie_assets(
         // and splice the wanted copies in at the first copy's slot
         // (relative order against other unit embeds is preserved).
         let dedup_embed_copies = derived.as_ref().is_some_and(|symbols| !symbols.is_empty());
-        let wanted = wanted_cursor_symbols(&linked, bootstrap, styles_deps, has_styles, derived);
+        let wanted = wanted_cursor_symbols(
+            &linked,
+            bootstrap,
+            styles_embed_classes,
+            has_styles,
+            derived,
+        );
         let mut wanted_assets: Vec<flex_linker::EmbedAsset> = Vec::with_capacity(wanted.len());
         for symbol in &wanted {
             let class_name = flex_linker::cursor_embed_class_name(symbol);
