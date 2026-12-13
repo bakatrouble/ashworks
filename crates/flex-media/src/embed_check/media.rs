@@ -37,17 +37,11 @@ pub(crate) fn check_movie(
             checker.unable(source);
             return;
         }
-        if !swf_has_font(&bytes) {
-            let weight = if is_bold(checker.arg("fontWeight")) {
-                "bold"
-            } else {
-                "normal"
-            };
-            let style = if is_italic(checker.arg("fontStyle")) {
-                "italic"
-            } else {
-                "regular"
-            };
+        let bold = is_bold(checker.arg("fontWeight"));
+        let italic = is_italic(checker.arg("fontStyle"));
+        if !swf_has_font(&bytes, &font_name, bold, italic) {
+            let weight = if bold { "bold" } else { "normal" };
+            let style = if italic { "italic" } else { "regular" };
             let col = checker.col;
             checker.fail(
                 format!("font '{font_name}' with {weight} weight and {style} style not found"),
@@ -304,23 +298,45 @@ pub(crate) fn swf_has_symbol(bytes: &[u8], want: &str) -> bool {
     false
 }
 
-/// Whether the SWF dictionary defines a font (any `DefineFont` tag).
-pub(crate) fn swf_has_font(bytes: &[u8]) -> bool {
+/// Whether the SWF dictionary defines the requested font face.
+///
+/// Mirrors the reference lookup behind `MissingFontFace`:
+/// `MovieTranscoder.extractDefineFont` calls `dict.getFontFace(fontName, bold,
+/// italic)` and throws when it returns null
+/// (`modules/compiler/src/java/flex2/compiler/media/MovieTranscoder.java:230-242`).
+/// `Dictionary.getFontFace` looks up the key built by `makeFontKey`
+/// (`modules/swfutils/src/java/flash/swf/Dictionary.java:153-164`):
+/// `name + "_bold_"/"_normal_" + "_italic"/"_regular"`. Faces are registered
+/// as each font tag is decoded (`Dictionary.addFontFace`, `Dictionary.java:157-160`;
+/// `TagDecoder.java:865, 894, 2128`), so a tag defines `fontName` only when its
+/// own name and bold/italic flags produce the same key.
+pub(crate) fn swf_has_font(bytes: &[u8], font_name: &str, bold: bool, italic: bool) -> bool {
     let Ok(buf) = swf::decompress_swf(bytes) else {
         return false;
     };
     let Ok(movie) = swf::parse_swf(&buf) else {
         return false;
     };
-    // The corpus SWFs carry no fonts at all; any `DefineFont` tag counts
-    // as a defined face (name matching is tag-stage work).
-    for tag in &movie.tags {
-        if matches!(
-            tag,
-            swf::Tag::DefineFont(_) | swf::Tag::DefineFont2(_) | swf::Tag::DefineFont4(_)
-        ) {
-            return true;
+    movie.tags.iter().any(|tag| match tag {
+        // DefineFont2/3: name and flags live in the tag; the reader maps the
+        // SWF flag byte to IS_BOLD/IS_ITALIC (TagDecoder.java:788-793, 864-865).
+        swf::Tag::DefineFont2(font) => {
+            font.name.as_bytes() == font_name.as_bytes()
+                && font.flags.contains(swf::FontFlag::IS_BOLD) == bold
+                && font.flags.contains(swf::FontFlag::IS_ITALIC) == italic
         }
-    }
-    false
+        // DefineFont4 (CFF/embedAsCFF): name and flags live in the tag
+        // (TagDecoder.java:869-895).
+        swf::Tag::DefineFont4(font) => {
+            font.name.as_bytes() == font_name.as_bytes()
+                && font.is_bold == bold
+                && font.is_italic == italic
+        }
+        // Plain DefineFont1 is registered before its DefineFontInfo is read,
+        // so at registration time getFontName() is null and the flags are
+        // false (DefineFont1.java:73-100; TagDecoder.java:1958-1972, 2106-2128).
+        // Java string concatenation makes that key the literal "null_normal_regular".
+        swf::Tag::DefineFont(_) => font_name == "null" && !bold && !italic,
+        _ => false,
+    })
 }
