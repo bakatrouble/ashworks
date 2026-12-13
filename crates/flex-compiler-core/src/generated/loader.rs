@@ -11,6 +11,10 @@ pub enum LoaderKind {
     SystemManager,
     /// Module / CSS roots: `extends mx.core.FlexModuleFactory`.
     ModuleFactory,
+    /// Library (SWC) roots with fonts: `extends flash.display.Sprite`
+    /// with its own create/callInContext stubs
+    /// (`CompcPreLink.codegenRootClass` shape).
+    SpriteFactory,
 }
 
 impl LoaderKind {
@@ -18,6 +22,7 @@ impl LoaderKind {
         match self {
             LoaderKind::SystemManager => "mx.managers.SystemManager",
             LoaderKind::ModuleFactory => "mx.core.FlexModuleFactory",
+            LoaderKind::SpriteFactory => "flash.display.Sprite",
         }
     }
 }
@@ -76,7 +81,14 @@ pub struct LoaderData {
 /// `frames` map only carries `-frames.frame` entries (root-frame
 /// labels are linker layout, owned by `flex-linker`).
 #[must_use]
+#[allow(
+    clippy::too_many_lines,
+    reason = "flat codegenModuleFactory template walk (single emission sequence)"
+)]
 pub fn emit_loader(data: &LoaderData) -> String {
+    if data.kind == LoaderKind::SpriteFactory {
+        return emit_sprite_factory(data);
+    }
     let base = data.kind.base();
     let mut out = String::new();
     out.push_str("package\n{\n\n");
@@ -502,5 +514,168 @@ fn security_wrappers() -> String {
     out.push_str("            }\n");
     out.push_str("        }\n");
     out.push_str("    }\n\n");
+    out
+}
+
+/// The library Sprite-root factory (`CompcPreLink.codegenRootClass`
+/// with fonts): extends `flash.display.Sprite`, implements the
+/// factory interfaces with stub bodies, registers fonts on
+/// `Event.COMPLETE`. Shape pinned byte-for-byte from the retained
+/// reference library unit (libfont probe); `info()` carries only
+/// `currentDomain` + `fonts` in this shape.
+#[allow(
+    clippy::too_many_lines,
+    reason = "flat Sprite factory template walk mirroring the retained ref unit"
+)]
+fn emit_sprite_factory(data: &LoaderData) -> String {
+    let mut out = String::new();
+    out.push_str("package\n{\n\n");
+    if data.is_library && !data.fonts.is_empty() {
+        out.push_str("import flash.events.Event\n");
+    }
+    out.push_str("import flash.display.LoaderInfo;\n");
+    out.push_str("import flash.text.Font;\n");
+    out.push_str("import flash.text.TextFormat;\n");
+    out.push_str("import flash.text.engine.TextBlock;\n");
+    out.push_str("import flash.text.engine.TextLine;\n");
+    out.push_str("import flash.system.ApplicationDomain;\n");
+    out.push_str("import flash.system.Security\n");
+    out.push_str("import flash.utils.Dictionary;\n");
+    out.push_str("import flash.utils.getDefinitionByName;\n");
+    out.push_str("import flashx.textLayout.compose.ISWFContext;\n");
+    out.push_str("import mx.core.IFlexModule;\n");
+    out.push_str("import mx.core.IFlexModuleFactory;\n");
+    if !data.fonts.is_empty() {
+        out.push_str("import mx.core.EmbeddedFontRegistry;\n");
+        out.push_str("import mx.core.Singleton;\n");
+    }
+    out.push_str("import mx.core.RSLData;\n");
+    out.push_str("import mx.events.RSLEvent;\n");
+    if data.compatibility_version.is_some() {
+        out.push_str("import mx.core.FlexVersion;\n");
+    }
+    out.push_str("import flash.display.Sprite;\n");
+    if let Some(preloader) = &data.preloader_import {
+        let _ = writeln!(out, "import {preloader};");
+    }
+    out.push_str("\n[ExcludeClass]\n");
+    let _ = writeln!(out, "public class {}", data.class_name);
+    out.push_str("    extends flash.display.Sprite\n");
+    out.push_str("    implements IFlexModuleFactory, ISWFContext\n");
+    out.push_str("{\n");
+    let _ = writeln!(out, "    public function {}()", data.class_name);
+    out.push_str("    {\n");
+    if let Some(version) = &data.compatibility_version {
+        let _ = writeln!(
+            out,
+            "        FlexVersion.compatibilityVersionString = \"{version}\";"
+        );
+    }
+    out.push_str("        super();\n");
+    out.push_str(
+        "        this.root.loaderInfo.addEventListener(Event.COMPLETE, RSLRootCompleteListener);\n",
+    );
+    out.push_str("    }\n\n");
+    out.push_str("    public function callInContext(fn:Function, thisArg:Object, argArray:Array, returns:Boolean=true):*\n");
+    out.push_str("    {\n");
+    out.push_str("        if (returns)\n");
+    out.push_str("           return fn.apply(thisArg, argArray);\n");
+    out.push_str("        else\n");
+    out.push_str("           fn.apply(thisArg, argArray);\n");
+    out.push_str("    }\n\n");
+    out.push_str("    /**\n     *  @private\n     *  Stub for RSL\n     */\n");
+    out.push_str(
+        "    public function addPreloadedRSL(loaderInfo:LoaderInfo, rsl:Vector.<RSLData>):void\n",
+    );
+    out.push_str("    {\n    }\n\n");
+    out.push_str("    /**\n     *  @private\n     *  Stub for RSL\n     */\n");
+    out.push_str("    public function getImplementation(interfaceName:String):Object\n");
+    out.push_str("    {\n        return null;\n    }\n\n");
+    out.push_str("    /**\n     *  @private\n     *  Stub for RSL\n     */\n");
+    out.push_str("    public function registerImplementation(interfaceName:String,\n");
+    out.push_str("                                           impl:Object):void\n");
+    out.push_str("    {\n    }\n\n");
+    out.push_str("    public function create(... params):Object\n");
+    out.push_str("    {\n");
+    out.push_str("        var mainClassName:String = String(params[0])\n");
+    out.push_str("        var mainClass:Class = Class(getDefinitionByName(mainClassName));\n");
+    out.push_str("        if (!mainClass)\n");
+    out.push_str("            return null;\n\n");
+    out.push_str("        var instance:Object = new mainClass();\n");
+    out.push_str("        if (instance is IFlexModule)\n");
+    out.push_str("            (IFlexModule(instance)).moduleFactory = this;\n");
+    if !data.fonts.is_empty() {
+        out.push_str("        if (params.length == 0) {\n");
+        out.push_str("            Singleton.registerClass(\"mx.core::IEmbeddedFontRegistry\",\n");
+        out.push_str(
+            "                Class(getDefinitionByName(\"mx.core::EmbeddedFontRegistry\")));\n",
+        );
+        out.push_str("            EmbeddedFontRegistry.registerFonts(info()[\"fonts\"], this);\n");
+        out.push('}');
+    }
+    out.push_str("        return instance;\n");
+    out.push_str("    }\n\n");
+    out.push_str("    /**\n     *  @private\n     */\n");
+    out.push_str("    private var _info:Object;\n\n");
+    out.push_str("    public function info():Object\n");
+    out.push_str("    {\n");
+    out.push_str("        if (!_info)\n");
+    out.push_str("        {\n");
+    out.push_str("            _info = {\n");
+    out.push_str("            currentDomain: ApplicationDomain.currentDomain");
+    if !data.fonts.is_empty() {
+        out.push_str(",\n");
+        // The library shape's fonts entry is last (no trailing comma).
+        let mut fonts_block = String::new();
+        emit_loader_fonts(data, &mut fonts_block);
+        out.push_str(fonts_block.strip_suffix(",\n").unwrap_or(&fonts_block));
+    }
+    out.push_str("\n            }\n");
+    out.push_str("        }\n");
+    out.push_str("        return _info;\n");
+    out.push_str("    }\n\n");
+    out.push_str("   /*\n");
+    out.push_str("    *  Calls Security.allowDomain() for the SWF associated with this RSL\n");
+    out.push_str("    *  @param a list of domains to trust. This parameter is passed to Security.allowDomain().\n");
+    out.push_str("    */\n");
+    out.push_str("   public function allowDomainInRSL(... domains):void\n");
+    out.push_str("   {\n");
+    out.push_str("       Security.allowDomain.apply(null, domains);\n");
+    out.push_str("   }\n\n");
+    out.push_str("   /*\n");
+    out.push_str(
+        "    *  Calls Security.allowInsecureDomain() for the SWF associated with this RSL\n",
+    );
+    out.push_str("    *  @param a list of domains to trust. This parameter is passed to Security.allowInsecureDomain().\n");
+    out.push_str("    */\n");
+    out.push_str("   public function allowInsecureDomainInRSL(... domains):void\n");
+    out.push_str("   {\n");
+    out.push_str("       Security.allowInsecureDomain.apply(null, domains);\n");
+    out.push_str("   }\n\n");
+    for prop in ["allowDomainsInNewRSLs", "allowInsecureDomainsInNewRSLs"] {
+        out.push_str("    /**\n     *  @private\n     *  Stub for RSL\n     */\n");
+        let _ = writeln!(out, "    public function get {prop}():Boolean");
+        out.push_str("    {\n        return false;\n    }\n\n");
+        out.push_str("    /**\n     *  @private\n     *  Stub for RSL\n     */\n");
+        let _ = writeln!(out, "    public function set {prop}(value:Boolean):void");
+        out.push_str("    {\n    }\n\n");
+    }
+    out.push_str("    /**\n     *  @private\n     *  Stub for RSL\n     */\n");
+    out.push_str("    public function get preloadedRSLs():Dictionary\n");
+    out.push_str("    {\n        return null;\n    }\n\n");
+    out.push_str("    /**\n     *  @private\n     *  Stub for RSL\n     */\n");
+    out.push_str("    public function allowDomain(... domains):void\n");
+    out.push_str("    {\n    }\n\n");
+    out.push_str("    /**\n     *  @private\n     *  Stub for RSL\n     *\n     */\n");
+    out.push_str("    public function allowInsecureDomain(... domains):void\n");
+    out.push_str("    {\n    }\n\n\n");
+    out.push_str("    private function RSLRootCompleteListener(event:Event):void\n");
+    out.push_str("    {\n");
+    out.push_str("        EmbeddedFontRegistry.registerFonts(info()[\"fonts\"], this)\n");
+    out.push_str(
+        "        this.root.removeEventListener(Event.COMPLETE, RSLRootCompleteListener);\n",
+    );
+    out.push_str("    }\n");
+    out.push_str("}\n\n}\n");
     out
 }
