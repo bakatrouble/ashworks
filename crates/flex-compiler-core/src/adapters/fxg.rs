@@ -23,6 +23,9 @@ pub struct FxgAdapter {
     /// `-compiler.keep-as3-metadata` names `Embed` (`BytecodeEmitter`
     /// `keepEmbed` gate) for generated units.
     keep_embed_metadata: bool,
+    /// `-compiler.keep-generated-actionscript` config (skeleton and
+    /// `-interface.as` write sites); `None` writes nothing.
+    keep_generated: Option<crate::generated::PreLinkConfig>,
 }
 
 impl FxgAdapter {
@@ -39,7 +42,15 @@ impl FxgAdapter {
         FxgAdapter {
             source_path: Some(source_path),
             keep_embed_metadata: false,
+            keep_generated: None,
         }
+    }
+
+    /// Set the keep-generated config (skeleton/interface write sites).
+    #[must_use]
+    pub fn with_keep_generated(mut self, config: crate::generated::PreLinkConfig) -> Self {
+        self.keep_generated = Some(config);
+        self
     }
 
     /// Set the `Embed` keep gate for generated-unit emission.
@@ -270,7 +281,32 @@ impl SubCompiler for FxgAdapter {
                 keep_embed_metadata: self.keep_embed_metadata,
                 ..Default::default()
             },
-        )
+        )?;
+        // Text wrappers (`FlexFXG2SWFTranscoder` AS generation, ported
+        // in flex-media): compile each generated wrapper class as an
+        // additional unit beside the skeleton, and keep the skeleton +
+        // `-interface.as` stubs next to it like the reference sites.
+        let wrappers = flex_media::fxg_text_wrappers(text.as_bytes(), &package, &class);
+        for wrapper in &wrappers {
+            unit.add_dependency(wrapper.qualified_name.clone());
+            unit.embed_classes
+                .push((wrapper.qualified_name.clone(), wrapper.source.clone()));
+        }
+        if let Some(config) = &self.keep_generated {
+            let main = crate::generated::generated_name(&package, &class, "-generated.as");
+            let _ = crate::generated::maybe_keep_generated(config, &main, false, &code);
+            for wrapper in &wrappers {
+                let path = format!("{}.as", wrapper.qualified_name.replace('.', "/"));
+                let _ =
+                    crate::generated::maybe_keep_generated(config, &path, false, &wrapper.source);
+            }
+            if !wrappers.is_empty() {
+                let name = crate::generated::generated_name(&package, &class, "-interface.as");
+                let interface = interface_source(&package, &class);
+                let _ = crate::generated::maybe_keep_generated(config, &name, false, &interface);
+            }
+        }
+        Ok(())
     }
 
     fn postprocess(&self, source: &Source, unit: &mut CompilationUnit) -> Result<(), CompileError> {
@@ -283,6 +319,19 @@ impl SubCompiler for FxgAdapter {
         }
         Ok(())
     }
+}
+
+/// The `-interface.as` stub for a text-bearing view: the reference
+/// `InterfaceDef` skeleton with the fixed ATE `_temp*` carrier vars.
+fn interface_source(package: &str, class: &str) -> String {
+    let package_decl = if package.is_empty() {
+        "package \n{\n\n".to_string()
+    } else {
+        format!("package {package}\n{{\n\n")
+    };
+    format!(
+        "{package_decl}import flashx.textLayout.elements.*;\nimport flashx.textLayout.formats.TextLayoutFormat;\nimport spark.components.RichText;\nimport spark.core.SpriteVisualElement;\n\npublic class {class} extends SpriteVisualElement\n{{\n    public function {class}()\n    {{\n        super();\n    }}\n\n    private static var _temp0:ParagraphElement;\n    private static var _temp1:SpanElement;\n    private static var _temp2:RichText;\n    private static var _temp3:DivElement;\n    private static var _temp4:InlineGraphicElement;\n    private static var _temp5:LinkElement;\n    private static var _temp6:TabElement;\n    private static var _temp7:TCYElement;\n    private static var _temp8:TextLayoutFormat;\n}}\n}}\n"
+    )
 }
 
 /// First `name="value"` attribute in the document (the `Graphic` root
