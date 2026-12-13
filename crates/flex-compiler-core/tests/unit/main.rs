@@ -23,6 +23,7 @@ mod driver_iface;
 mod fxg;
 mod gen_imports;
 mod generated;
+mod generated_loader;
 mod i18n;
 mod managed_abc;
 mod mxml_package_deps;

@@ -166,6 +166,7 @@ fn loader_emitter_parses() {
         preloader: Some("mx.preloaders.SparkDownloadProgressBar".into()),
         preloader_import: Some("mx.preloaders.SparkDownloadProgressBar".into()),
         runtime_dpi_provider_import: Some("com.rsl.MyDPI33".into()),
+        qualified_type_selectors: true,
         compatibility_version: Some("4.16.0".into()),
         cd_rsls: Vec::new(),
         placeholder_rsls: Vec::new(),
@@ -187,39 +188,6 @@ fn loader_emitter_parses() {
 }
 
 #[test]
-fn loader_flex_version_import_gated_on_compat_version() {
-    // Java emits `import mx.core.FlexVersion;` only when a
-    // compatibility version string is set.
-    let mut data = LoaderData {
-        class_name: "_Main_mx_managers_SystemManager".into(),
-        kind: LoaderKind::SystemManager,
-        main_class: "Main".into(),
-        mixins: Vec::new(),
-        locales: vec!["en_US".into()],
-        resource_bundles: Vec::new(),
-        fonts: Vec::new(),
-        frames: Vec::new(),
-        preloader: Some("mx.preloaders.SparkDownloadProgressBar".into()),
-        preloader_import: Some("mx.preloaders.SparkDownloadProgressBar".into()),
-        runtime_dpi_provider_import: None,
-        compatibility_version: None,
-        cd_rsls: Vec::new(),
-        placeholder_rsls: Vec::new(),
-        rsls: Vec::new(),
-        defaults: flex_compiler_core::generated::LoaderDefaults::default(),
-    };
-    let without = emit_loader(&data);
-    assert!(
-        !without.contains("import mx.core.FlexVersion;"),
-        "{without}"
-    );
-    data.compatibility_version = Some("3.0.0".into());
-    let with = emit_loader(&data);
-    assert!(with.contains("import mx.core.FlexVersion;\n"), "{with}");
-    assert!(parses(&with), "{with}");
-}
-
-#[test]
 fn loader_emitter_with_fonts() {
     let loader = emit_loader(&LoaderData {
         class_name: "_Main_mx_managers_SystemManager".into(),
@@ -237,6 +205,7 @@ fn loader_emitter_with_fonts() {
         preloader: Some("mx.preloaders.SparkDownloadProgressBar".into()),
         preloader_import: Some("mx.preloaders.SparkDownloadProgressBar".into()),
         runtime_dpi_provider_import: None,
+        qualified_type_selectors: true,
         compatibility_version: Some("4.16.0".into()),
         cd_rsls: Vec::new(),
         placeholder_rsls: Vec::new(),
@@ -267,6 +236,7 @@ fn factory_emitter_parses_without_preloader() {
         preloader: None,
         preloader_import: Some("mx.preloaders.SparkDownloadProgressBar".into()),
         runtime_dpi_provider_import: None,
+        qualified_type_selectors: true,
         compatibility_version: Some("4.16.0".into()),
         cd_rsls: Vec::new(),
         placeholder_rsls: vec![vec![LoaderRsl {
@@ -362,10 +332,8 @@ fn resource_module_emitter_parses() {
     assert!(module.contains("en_US$core_properties"));
 }
 
-/// Stub framework definitions for the loader template's bare
-/// inherited references (`addEventListener`, the `allow*` getters,
-/// `ISWFContext`), mirroring the SWC catalog production provisions
-/// (same shape as `tests/generated_units.rs`).
+/// Stub framework definitions for the loader template's bare inherited
+/// references, mirroring the SWC catalog production provisions.
 fn loader_stub_symbols() -> flex_compiler_core::SymbolTable {
     const STUBS: &str = "mx.events.EventDispatcher|EventDispatcher.as|package mx.events{public class EventDispatcher{public function addEventListener(t:String,l:Function,u:Boolean=false,p:int=0,w:Boolean=true):void{}}}\nmx.core.FlexModuleFactory|FlexModuleFactory.as|package mx.core{import mx.events.EventDispatcher;public class FlexModuleFactory extends EventDispatcher{public function get allowDomainsInNewRSLs():Boolean{return true;}public function get allowInsecureDomainsInNewRSLs():Boolean{return true;}}}\nmx.managers.SystemManager|SystemManager.as|package mx.managers{import mx.core.FlexModuleFactory;public class SystemManager extends FlexModuleFactory{}}\nflashx.textLayout.compose.ISWFContext|ISWFContext.as|package flashx.textLayout.compose{public interface ISWFContext{function callInContext(fn:Function,thisArg:Object,argArray:Array,returns:Boolean=true):*;}}";
     let dir = std::env::temp_dir().join(format!("flex-gen-stubs-{}", std::process::id()));
@@ -404,6 +372,7 @@ fn system_manager_loader_analyzes_clean() {
         preloader: Some("mx.preloaders.SparkDownloadProgressBar".into()),
         preloader_import: Some("mx.preloaders.SparkDownloadProgressBar".into()),
         runtime_dpi_provider_import: None,
+        qualified_type_selectors: true,
         compatibility_version: None,
         cd_rsls: Vec::new(),
         placeholder_rsls: Vec::new(),

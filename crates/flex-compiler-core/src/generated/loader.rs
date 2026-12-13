@@ -45,6 +45,10 @@ pub struct LoaderData {
     /// `runtimeDPIProvider` root-attribute class import (Java order:
     /// after the base import, before the preloader import).
     pub runtime_dpi_provider_import: Option<String>,
+    /// `qualifiedTypeSelectors` (compatibility >= 4.0): when false,
+    /// Java imports `mx.styles.StyleManager` + `mx.core.mx_internal`
+    /// after the FlexVersion import, before the base import.
+    pub qualified_type_selectors: bool,
     pub compatibility_version: Option<String>,
     /// Required (contributing) RSL URL groups for `info()` `cdRsls`
     /// (one inner list per SWC, load order).
@@ -95,6 +99,10 @@ pub fn emit_loader(data: &LoaderData) -> String {
     // version string is set (the ctor assignment below).
     if data.compatibility_version.is_some() {
         out.push_str("import mx.core.FlexVersion;\n");
+    }
+    if !data.qualified_type_selectors {
+        out.push_str("import mx.styles.StyleManager;\n");
+        out.push_str("import mx.core.mx_internal;\n");
     }
     let _ = writeln!(out, "import {base};");
     if let Some(dpi) = &data.runtime_dpi_provider_import {

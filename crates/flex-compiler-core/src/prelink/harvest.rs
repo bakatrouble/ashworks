@@ -2,7 +2,7 @@
 //! resource-bundle names, and `[AccessibilityClass]` /
 //! `[ResourceBundle]` metadata over the reachable closure.
 
-use super::rsl_harvest::loader_rsl_groups;
+use super::rsl_harvest::{loader_rsl_groups, qualified_type_selectors};
 use crate::CompilationUnit;
 use crate::generated::{self, LoaderData, LoaderKind, PreLinkConfig, StylesData, WatcherData};
 use std::collections::HashMap;
@@ -297,6 +297,7 @@ pub(super) fn as_factory(
             preloader: None,
             preloader_import: Some("mx.preloaders.SparkDownloadProgressBar".to_string()),
             runtime_dpi_provider_import: None,
+            qualified_type_selectors: qualified_type_selectors(config),
             compatibility_version: config.compatibility_version.clone(),
             cd_rsls: loader_rsl_groups(config).0,
             placeholder_rsls: loader_rsl_groups(config).1,
@@ -333,6 +334,7 @@ pub(super) fn css_batch(
                 preloader: None,
                 preloader_import: Some("mx.preloaders.SparkDownloadProgressBar".to_string()),
                 runtime_dpi_provider_import: None,
+                qualified_type_selectors: qualified_type_selectors(config),
                 compatibility_version: config.compatibility_version.clone(),
                 cd_rsls: loader_rsl_groups(config).0,
                 placeholder_rsls: loader_rsl_groups(config).1,
