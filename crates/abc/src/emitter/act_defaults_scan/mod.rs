@@ -19,7 +19,9 @@ pub(super) fn try_default_names(body: &[A::Stmt], declared: &HashSet<String>) ->
             A::ExprKind::Ident(n) => {
                 out.insert(n.clone());
             }
-            A::ExprKind::Array(items) | A::ExprKind::Paren(items) => {
+            A::ExprKind::Array(items)
+            | A::ExprKind::Paren(items)
+            | A::ExprKind::Vector { items, .. } => {
                 for x in items {
                     refs_expr(x, out);
                 }
@@ -50,7 +52,39 @@ pub(super) fn try_default_names(body: &[A::Stmt], declared: &HashSet<String>) ->
                 refs_expr(left, out);
                 refs_expr(right, out);
             }
-            A::ExprKind::Unary { operand, .. } => refs_expr(operand, out),
+            A::ExprKind::Unary { operand, .. }
+            | A::ExprKind::Delete(operand)
+            | A::ExprKind::Void(operand) => refs_expr(operand, out),
+            A::ExprKind::Conditional {
+                cond,
+                then_branch,
+                else_branch,
+            } => {
+                refs_expr(cond, out);
+                refs_expr(then_branch, out);
+                refs_expr(else_branch, out);
+            }
+            A::ExprKind::As { value, .. }
+            | A::ExprKind::Is { value, .. }
+            | A::ExprKind::InstanceOf { value, .. } => refs_expr(value, out),
+            A::ExprKind::Box(x)
+            | A::ExprKind::ToObject(x)
+            | A::ExprKind::Coerce { expr: x, .. } => refs_expr(x, out),
+            A::ExprKind::Xml { parts, .. } => {
+                for p in parts {
+                    if let A::XmlPart::Expr(x) = p {
+                        refs_expr(x, out);
+                    }
+                }
+            }
+            A::ExprKind::Qualified(q) => {
+                if let Some(x) = &q.qualifier {
+                    refs_expr(x, out);
+                }
+                if let Some(k) = &q.computed {
+                    refs_expr(k, out);
+                }
+            }
             _ => {}
         }
     }
@@ -87,7 +121,7 @@ pub(super) fn try_default_names(body: &[A::Stmt], declared: &HashSet<String>) ->
                         }
                     }
                 }
-                A::Stmt::Expr(e) => {
+                A::Stmt::Expr(e) | A::Stmt::Return(Some(e)) | A::Stmt::Throw(e) => {
                     if collect {
                         refs_expr(e, out);
                     }
@@ -104,11 +138,72 @@ pub(super) fn try_default_names(body: &[A::Stmt], declared: &HashSet<String>) ->
                 }
                 A::Stmt::While { body, .. }
                 | A::Stmt::DoWhile { body, .. }
-                | A::Stmt::With { body, .. } => {
+                | A::Stmt::With { body, .. }
+                | A::Stmt::Labeled { body, .. } => {
                     refs_stmts(std::slice::from_ref(body), out, declared, collect);
+                }
+                A::Stmt::For { body, .. } | A::Stmt::ForIn { body, .. } => {
+                    if collect {
+                        refs_headers(s, out, declared);
+                    }
+                    refs_stmts(std::slice::from_ref(body), out, declared, collect);
+                }
+                A::Stmt::Switch { .. } if collect => {
+                    refs_headers(s, out, declared);
                 }
                 _ => {}
             }
+        }
+    }
+    /// Header/case expressions of `for`/`for-in`/`switch` statements
+    /// (only reached when collecting, i.e. inside a try region).
+    fn refs_headers(s: &A::Stmt, out: &mut HashSet<String>, declared: &HashSet<String>) {
+        match s {
+            A::Stmt::For {
+                init, cond, step, ..
+            } => {
+                if let Some(A::ForInit::Var(v)) = init {
+                    for b in &v.bindings {
+                        if let Some(e) = &b.init {
+                            refs_expr(e, out);
+                        }
+                    }
+                }
+                if let Some(A::ForInit::Expr(e)) = init {
+                    refs_expr(e, out);
+                }
+                if let Some(c) = cond {
+                    refs_expr(c, out);
+                }
+                if let Some(s) = step {
+                    refs_expr(s, out);
+                }
+            }
+            A::Stmt::ForIn {
+                binding, target, ..
+            } => {
+                match binding {
+                    A::ForInBinding::Var(v) => {
+                        for b in &v.bindings {
+                            if let Some(e) = &b.init {
+                                refs_expr(e, out);
+                            }
+                        }
+                    }
+                    A::ForInBinding::Expr(e) => refs_expr(e, out),
+                }
+                refs_expr(target, out);
+            }
+            A::Stmt::Switch { scrutinee, cases } => {
+                refs_expr(scrutinee, out);
+                for c in cases {
+                    if let Some(v) = &c.value {
+                        refs_expr(v, out);
+                    }
+                    refs_stmts(&c.body, out, declared, true);
+                }
+            }
+            _ => {}
         }
     }
     let mut out = HashSet::new();
