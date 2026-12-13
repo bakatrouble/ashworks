@@ -34,3 +34,4 @@ mod resolve;
 mod resolve_pull;
 mod resolve_sibling;
 mod timeline;
+mod xfl_adapter;
