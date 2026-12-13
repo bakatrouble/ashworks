@@ -19,6 +19,7 @@ mod component_info;
 mod css_adapter;
 mod driver;
 mod fxg;
+mod gen_imports;
 mod generated;
 mod i18n;
 mod managed_abc;

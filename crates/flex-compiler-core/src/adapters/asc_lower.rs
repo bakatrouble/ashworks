@@ -380,6 +380,7 @@ pub(super) fn finish_generate_with(
     rewrite_program(&mut patched, &lowered, &flex_as3::plans_of(&state))
         .map_err(|message| fail(source, Stage::Generate, message))?;
     strip_embed_classes(&mut patched, program, unit);
+    super::gen_imports::strip_system_manager_function_imports(source, &mut patched);
     let bytes = crate::abc_emit::emit_program_abc_with_placeholders_opts(
         &patched,
         placeholders,
