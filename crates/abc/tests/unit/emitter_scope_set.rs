@@ -307,10 +307,9 @@ public function Main() {}\n}\n}\n",
     );
 }
 
-/// Runtime-namespace loads unfold to the
-/// `findpropstrict`+`getproperty` pair inside `[Mixin]` classes and
-/// for imported (foreign) namespaces in any class; locally defined
-/// namespaces keep the single `getlex` (probe-pinned).
+/// Runtime-namespace loads unfold to the `findpropstrict`+`getproperty`
+/// pair inside `[Mixin]` classes and for imported (foreign) namespaces
+/// in any class; locally defined namespaces keep the single `getlex`.
 #[test]
 fn mixin_ns_load_unfolds_pair() {
     let emit = |mixin: bool| -> Vec<u8> {
@@ -346,14 +345,6 @@ public function Main() {{}}\n}}\n}}\n"
         file.method_bodies
             .iter()
             .any(|b| b.code.windows(4).any(|w| w == [0x5d, byte, 0x66, byte]))
-    };
-    let has_single = |bytes: &[u8]| -> bool {
-        let file = ruffle_abc(bytes);
-        let mn = mn_of(bytes);
-        let byte = u8::try_from(mn).unwrap_or(0xff);
-        file.method_bodies
-            .iter()
-            .any(|b| b.code.windows(2).any(|w| w == [0x60, byte]))
     };
     let mixin_bytes = emit(true);
     assert!(has_pair(&mixin_bytes), "[Mixin] ns load unfolds to pair");
