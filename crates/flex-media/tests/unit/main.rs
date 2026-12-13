@@ -19,6 +19,7 @@ mod svg;
 mod swf_symbol;
 mod transcoder;
 mod xfl;
+mod xfl_bitmap;
 mod xfl_button;
 mod xfl_filter;
 mod xfl_gradient;

@@ -25,15 +25,24 @@ use flex_xfl::{
 };
 use std::collections::{HashMap, HashSet};
 
+/// Package-relative file resolver for bitmap instances:
+/// source name → file bytes (`None` = missing, gates).
+pub type FileResolver<'a> = Box<dyn Fn(&str) -> Option<Vec<u8>> + 'a>;
+
 /// payload, sprite dedup by symbol name.
 pub struct Lowerer<'a> {
     pub(crate) next_id: u16,
     pub(crate) shape_ids: HashMap<Vec<u8>, u16>,
     pub(crate) font_ids: HashMap<String, u16>,
     pub(crate) sprite_ids: HashMap<String, u16>,
+    pub(crate) bitmap_ids: HashMap<(u16, u16, Vec<u8>), u16>,
     pub(crate) in_progress: HashSet<String>,
     pub(crate) defs: Vec<swf::Tag<'a>>,
     pub(crate) symbols: HashMap<&'a str, &'a SymbolItem>,
+    /// Package-relative file resolver for bitmap instances
+    /// (`DOMBitmapInstance` sources); `None` gates them exactly
+    /// as before (the symbols-only default).
+    pub(crate) file_resolver: Option<FileResolver<'a>>,
 }
 
 /// Frame labels by keyframe index (Flash emits one label per
@@ -76,17 +85,30 @@ impl<'a> Lowerer<'a> {
 
     #[must_use]
     pub fn new(symbols: &'a [SymbolItem]) -> Self {
+        Self::new_with_resolver(symbols, None)
+    }
+
+    /// Lowerer with a package-relative file resolver for bitmap
+    /// instances (`DOMBitmapInstance` sources resolve through it;
+    /// `None` or a miss gates those symbols exactly as before).
+    #[must_use]
+    pub fn new_with_resolver(
+        symbols: &'a [SymbolItem],
+        file_resolver: Option<FileResolver<'a>>,
+    ) -> Self {
         Self {
             next_id: 1,
             shape_ids: HashMap::new(),
             font_ids: HashMap::new(),
             sprite_ids: HashMap::new(),
+            bitmap_ids: HashMap::new(),
             in_progress: HashSet::new(),
             defs: Vec::new(),
             symbols: symbols
                 .iter()
                 .filter_map(|s| s.name.as_deref().map(|n| (n, s)))
                 .collect(),
+            file_resolver,
         }
     }
 
@@ -153,7 +175,10 @@ impl<'a> Lowerer<'a> {
     /// a missing Down/Hit reuses the previous state's records, and a
     /// missing Down+Hit collapses onto the Over records with combined
     /// flags (measured on animtoolsV40 two-frame buttons).
-    fn timeline_tags(&mut self, timeline: &'a Timeline) -> Option<(Vec<swf::Tag<'a>>, u16)> {
+    pub(crate) fn timeline_tags(
+        &mut self,
+        timeline: &'a Timeline,
+    ) -> Option<(Vec<swf::Tag<'a>>, u16)> {
         let mut flat: Vec<FlatLayer<'a>> = Vec::new();
         let mut doc_counter = 0usize;
         flatten_indexed(&timeline.layers, &mut flat, &mut doc_counter);
@@ -319,6 +344,9 @@ impl<'a> Lowerer<'a> {
                     },
                 );
                 Some(())
+            }
+            ElementKind::BitmapInstance => {
+                self.place_bitmap_element(element, parent, depth, active, filters)
             }
             ElementKind::Text => {
                 let character = self.text_char(element)?;

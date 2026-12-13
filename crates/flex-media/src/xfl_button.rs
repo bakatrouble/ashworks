@@ -151,6 +151,17 @@ impl<'a> Lowerer<'a> {
                 ));
                 Some(())
             }
+            ElementKind::BitmapInstance => {
+                let reference = element.bitmap_item_ref.as_deref()?;
+                let character = self.bitmap_char(reference)?;
+                let own = element.matrix.unwrap_or_default();
+                out.push((
+                    character,
+                    swf_matrix(&compose(parent, &own)),
+                    element.color.as_ref().and_then(cxform),
+                ));
+                Some(())
+            }
             ElementKind::Text => {
                 let character = self.text_char(element)?;
                 let own = element.matrix.unwrap_or_default();
