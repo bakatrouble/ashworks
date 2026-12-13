@@ -235,19 +235,22 @@ fn mask_gen_run(text: &str, marker: &str) -> String {
 }
 
 fn mask_text_run(text: &str) -> String {
-    // `<view>_Text[_]<digits>` FXG text classes.
+    // `<view>_Text[_]<digits>` FXG text classes. Mirrors the Python
+    // bless-side rule exactly (css-media `mask_gen_names` `_Text`
+    // alternative, as in golden-harness `normalize.rs`): optional single
+    // `_`, at least six digits, terminator in `["'.:\s,)]` — EOS and `]`
+    // never terminate, `\r` does (via `\s`).
     let mut res = String::with_capacity(text.len());
     let mut rest = text;
     while let Some(at) = rest.find("_Text") {
         let after = &rest[at + "_Text".len()..];
-        let digits: String = after
-            .chars()
-            .skip_while(|c| *c == '_')
-            .take_while(char::is_ascii_digit)
-            .collect();
-        let skipped = after.len() - after.trim_start_matches('_').len();
-        let end = at + "_Text".len() + skipped + digits.len();
-        if digits.len() >= 6 && is_name_boundary(rest[end..].chars().next()) {
+        let digit_start = after.strip_prefix('_').unwrap_or(after);
+        let digits_len = digit_start
+            .bytes()
+            .take_while(|b| b.is_ascii_digit())
+            .count();
+        let end = rest.len() - digit_start.len() + digits_len;
+        if digits_len >= 6 && is_text_boundary(rest[end..].chars().next()) {
             res.push_str(&rest[..at]);
             res.push_str("_Text<HASH>");
             rest = &rest[end..];
@@ -258,6 +261,15 @@ fn mask_text_run(text: &str) -> String {
     }
     res.push_str(rest);
     res
+}
+
+fn is_text_boundary(next: Option<char>) -> bool {
+    // Python lookahead set ["'.:\s,)] with \s = ASCII whitespace; the
+    // `.as["']` alternative is subsumed by '.'. EOS never matches.
+    matches!(
+        next,
+        Some('"' | '\'' | '.' | ':' | ',' | ')' | ' ' | '\t' | '\n' | '\r' | '\u{b}' | '\u{c}')
+    )
 }
 
 fn is_name_boundary(next: Option<char>) -> bool {
@@ -325,4 +337,41 @@ pub fn squash_detail(text: &str) -> String {
         out.truncate(cut);
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::mask_text_run;
+
+    /// Parity vectors against the Python bless-side `_Text` rule
+    /// (css-media `mask_gen_names`): identical outputs required.
+    #[test]
+    fn mask_text_run_matches_python_bless_rule() {
+        let cases: &[(&str, &str)] = &[
+            // Draws mask at quote/dot/comma/CR terminators.
+            ("x14_Text906181468\"", "x14_Text<HASH>\""),
+            (
+                "fxg.views:x14_Text_628801229\"",
+                "fxg.views:x14_Text<HASH>\"",
+            ),
+            ("v0_Text41855605\"", "v0_Text<HASH>\""),
+            (
+                "fxg/views/x14_Text_1493542420.as\"",
+                "fxg/views/x14_Text<HASH>.as\"",
+            ),
+            ("_Text1234567,", "_Text<HASH>,"),
+            ("_Text1234567\rx", "_Text<HASH>\rx"),
+            ("_Text1234567.x", "_Text<HASH>.x"),
+            // Short draws, `]`/EOS boundaries and double underscores
+            // stay unmasked (Python lookahead requires a terminator char
+            // from ["'.:\s,)] after at most one `_`).
+            ("v0_Text41855\"", "v0_Text41855\""),
+            ("_Text1234567]", "_Text1234567]"),
+            ("_Text1234567", "_Text1234567"),
+            ("_Text__1234567\"", "_Text__1234567\""),
+        ];
+        for (raw, want) in cases {
+            assert_eq!(mask_text_run(raw), *want, "{raw}");
+        }
+    }
 }
