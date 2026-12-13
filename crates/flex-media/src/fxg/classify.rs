@@ -11,6 +11,9 @@ pub enum FxgMapping {
     Shape,
     Definition,
     Reference,
+    /// RichText/TextGraphic: lowers through a generated AS3
+    /// wrapper class (`super::text`), never inline shapes.
+    TextWrapper,
     Gated,
 }
 
@@ -169,8 +172,18 @@ fn classify_node(
         | "RadialGradientStroke"
         | "GradientEntry"
         | "BitmapFill" => {}
-        "RichText" | "TextGraphic" | "p" | "div" | "span" | "link" | "br" | "img" | "tab"
-        | "tcy" => {
+        "RichText" | "TextGraphic" => {
+            sprite.shapes.push(FxgShape {
+                kind: "text",
+                mapping: FxgMapping::TextWrapper,
+                fill: None,
+                stroke: None,
+                note: Some(
+                    "generated RichText wrapper class (fxg::text); SWF keeps an empty sprite",
+                ),
+            });
+        }
+        "p" | "div" | "span" | "link" | "br" | "img" | "tab" | "tcy" => {
             sprite.shapes.push(FxgShape {
                 kind: "text",
                 mapping: FxgMapping::Gated,

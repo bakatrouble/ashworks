@@ -9,6 +9,7 @@
 mod font;
 mod fxg;
 mod fxg_emit;
+mod fxg_text;
 mod image;
 mod java_hash;
 mod mp3;
