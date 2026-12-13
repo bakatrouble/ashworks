@@ -141,6 +141,7 @@ fn apply_bindable(
                 }
             } else {
                 tree::rename_binding(target, &acc.name, &acc.backing_name)?;
+                tree::move_var_metadata_to_getter(target, &acc.backing_name, &acc.name)?;
             }
         }
     }

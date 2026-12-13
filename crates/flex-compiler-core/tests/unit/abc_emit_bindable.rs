@@ -96,6 +96,53 @@ fn user_managed_bindable_event_is_retained_at_unit_level() {
     );
 }
 
+/// Wrapped-var metadata shaping (mu-as-deprecated): the var's
+/// `[Inspectable]` patches onto the generated getter beside the
+/// synthesized `[Bindable]`, leaving the backing slot bare.
+#[test]
+fn wrapped_var_metadata_moves_to_generated_getter() {
+    let bytes = compile_bytes(
+        "package { [Bindable] public class T { [Inspectable(defaultValue=\"x\")] public var name:String; public function T() {} } }",
+    );
+    let mut on_getter = meta_names_for(&bytes, "name");
+    on_getter.sort();
+    assert_eq!(
+        on_getter,
+        vec!["Bindable".to_string(), "Inspectable".to_string()],
+        "getter carries both synthesized Bindable and moved Inspectable"
+    );
+    // No other trait (in particular not the backing slot) carries
+    // Inspectable.
+    let abc = abc::structured::decode_abc(&bytes).expect("structured decode");
+    let text = |idx: u32| {
+        abc.pool
+            .strings
+            .get(idx as usize)
+            .map_or_else(String::new, |b| String::from_utf8_lossy(b).into_owned())
+    };
+    let name_of = |mn: u32| match abc.pool.multinames.get(mn as usize) {
+        Some(abc::Multiname::QName { name, .. } | abc::Multiname::QNameA { name, .. }) => {
+            text(*name)
+        }
+        _ => String::new(),
+    };
+    for traits in [&abc.instances[0].traits, &abc.classes[0].traits] {
+        for t in traits {
+            let metas: Vec<String> = match &t.metadata {
+                Some(list) => list
+                    .iter()
+                    .map(|&i| text(abc.metadata[i as usize].name))
+                    .collect(),
+                None => Vec::new(),
+            };
+            if metas.iter().any(|m| m == "Inspectable") {
+                assert_eq!(name_of(t.name), "name", "Inspectable only on getter");
+                assert_eq!(t.tag(), 2, "Inspectable on the getter trait (tag 2)");
+            }
+        }
+    }
+}
+
 #[test]
 fn class_level_bindable_event_is_retained_on_script_trait() {
     // Class-level `[Bindable(event="change")]` (CB probe shape):
