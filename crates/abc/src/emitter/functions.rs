@@ -60,6 +60,7 @@ impl super::Emitter<'_> {
             );
             return Ok(mi);
         }
+        let saved_fn_user_ns = self.enter_fn_user_ns(&body);
         // Anonymous ordinal for the activation `anonymous$<n>` debug slot
         // (assigned in encounter order, before nested pre-builds).
         let anon_id = if f.name.is_none() {
@@ -173,6 +174,7 @@ impl super::Emitter<'_> {
         );
         let scope = fr.init_scope;
         self.finish_frame(mi, fr, scope)?;
+        self.cur_fn_user_ns = saved_fn_user_ns;
         Ok(mi)
     }
 
