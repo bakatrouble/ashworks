@@ -388,6 +388,17 @@ fn keep_config_for(
             .collect(),
         // Bare `-runtime-shared-libraries` URLs (loader `rsls` entry).
         runtime_urls: runtime_urls.to_vec(),
+        // Effective compatibility version (mirrors `swc_version_check`
+        // defaulting): the loader's `FlexVersion` string and the
+        // payload compat gates read this field.
+        compatibility_version: Some(
+            request
+                .args
+                .swc
+                .compiler_mxml_compatibility_version
+                .clone()
+                .unwrap_or_else(|| "4.16.0".to_string()),
+        ),
         ..PreLinkConfig::default()
     }
 }
