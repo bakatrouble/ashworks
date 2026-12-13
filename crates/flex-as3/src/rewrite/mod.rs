@@ -76,10 +76,13 @@ pub fn apply(
 /// Bindable accessor renames onto the real tree: generated
 /// getter/setter decls are already inserted, so wrapped vars rename
 /// to their backings and user setters rename to theirs (kept, body
-/// intact). User-written `[Bindable]` never reaches ABC on the
-/// original traits — only the synthesized form on generated
-/// accessors does — and a class gaining the dispatcher
-/// implementation also gains the interface + imports Java adds.
+/// intact). Bare user-written `[Bindable]` is consumed (only the
+/// synthesized form on generated accessors reaches ABC), while
+/// user-managed `[Bindable(event="…")]` — member or class level —
+/// is retained verbatim on the original traits: the reference keeps
+/// it at unit level and strips it only at PostLink. A class gaining
+/// the dispatcher implementation also gains the interface + imports
+/// Java adds.
 fn apply_bindable(
     program: &mut A::Program,
     bindable: Option<&crate::binding::BindableExtension>,
@@ -94,7 +97,14 @@ fn apply_bindable(
         let target = find_class_mut(program, class_name).ok_or_else(|| {
             RewriteError(format!("class {class_name} not found for Bindable rewrite"))
         })?;
-        target.metadata.retain(|m| m.id != "Bindable");
+        // Class-level [Bindable(event="…")] is retained (whole class
+        // user-managed, no codegen); only bare class-level is consumed.
+        target.metadata.retain(|m| {
+            m.id != "Bindable"
+                || m.items
+                    .iter()
+                    .any(|item| item.key.as_deref() == Some("event"))
+        });
         if info.needs_iedispatcher
             && !target
                 .interfaces
@@ -109,24 +119,9 @@ fn apply_bindable(
         }
         for acc in &info.accessors {
             if acc.user_managed {
-                if acc.is_getter_setter {
-                    tree::strip_bindable(
-                        target,
-                        &tree::MemberKey::Getter(acc.name.clone()),
-                        &acc.name,
-                    );
-                    tree::strip_bindable(
-                        target,
-                        &tree::MemberKey::Setter(acc.name.clone()),
-                        &acc.name,
-                    );
-                } else {
-                    tree::strip_bindable(
-                        target,
-                        &tree::MemberKey::Var(acc.name.clone()),
-                        &acc.name,
-                    );
-                }
+                // [Bindable(event="…")] on the member itself: retained
+                // verbatim at unit level (one deduped metadata info
+                // shared by every such trait); PostLink strips it.
                 continue;
             }
             if acc.is_getter_setter {
