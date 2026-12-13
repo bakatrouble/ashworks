@@ -154,5 +154,5 @@ mod candidates;
 pub mod chains;
 pub mod timeline;
 
-pub use chains::{PlayerglobalChains, playerglobal_ancestors, playerglobal_chains};
+pub use chains::{PlayerglobalChains, note_flexlib, playerglobal_ancestors, playerglobal_chains};
 pub use timeline::{FrameScript, emit_timeline_class};

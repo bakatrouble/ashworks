@@ -212,6 +212,14 @@ pub fn playerglobal_chains() -> Option<&'static PlayerglobalChains> {
     CHAINS.get_or_init(load_playerglobal_chains).as_ref()
 }
 
+/// Record the CLI-resolved flexlib (`frameworks` dir) as an additional
+/// chain-harvest root, consulted after the `FLEX_HOME` /
+/// `PLAYERGLOBAL_HOME` env roots (see `candidates::note_flexlib`).
+/// Call before the first emit; later calls are ignored.
+pub fn note_flexlib(frameworks_dir: &Path) {
+    super::candidates::note_flexlib(frameworks_dir);
+}
+
 /// Superclass chain of a playerglobal class (dotted, most-ancestral first,
 /// the class included); empty when the SDK chains are unavailable or the
 /// class is unknown. The link report uses it to tell base-class ancestors
