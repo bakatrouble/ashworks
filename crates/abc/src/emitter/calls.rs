@@ -176,13 +176,7 @@ impl super::Emitter<'_> {
             // Uppercase callees (type conversions) and explicitly
             // imported names (`getTimer`) resolve to the declaring
             // package QName; other bare functions keep the public shape.
-            let mn = if self.imports.explicit.contains_key(name)
-                || name.chars().next().is_some_and(|c| c.is_ascii_uppercase())
-            {
-                self.bare_global_mn(name)
-            } else {
-                self.qname_public(name)
-            };
+            let mn = self.bare_call_mn(name);
             fr.op1(OP_FINDPROPSTRICT, mn, 1);
             for a in args {
                 self.gen_value(fr, a)?;
@@ -287,9 +281,18 @@ impl super::Emitter<'_> {
                 .or_else(|| self.builtin_method_mn(fr, base, fname))
                 .or_else(|| self.dynamic_prop_mn(fr, base, fname))
                 .or_else(|| {
-                    Self::receiver_is_index_access(base)
-                        .then(|| self.scope_set_mn(fname, false))
-                        .flatten()
+                    // A qualified member load whose namespace is not in
+                    // scope (`mx_internal::_bindings`, without
+                    // `use namespace mx_internal`) has no static type
+                    // here; the reference resolves calls on it over the
+                    // class scope set (probed: `concat` becomes a
+                    // Multiname over the binding scope set, not a public
+                    // QName). Typed-with-use receivers keep the builtin
+                    // form decided above.
+                    (self.unscoped_qualified_receiver(fr, base)
+                        || Self::receiver_is_index_access(base))
+                    .then(|| self.scope_set_mn(fname, false))
+                    .flatten()
                 })
                 .unwrap_or_else(|| self.prop_mn(fname, false)),
             _ => self.selector_mn(fr, selector)?,
