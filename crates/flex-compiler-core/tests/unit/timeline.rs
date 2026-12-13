@@ -4,7 +4,9 @@
 //! `stop()`/`shineTimer()` statements and the two top-level function
 //! declarations, frame-94 script `gotoAndStop(1)`.
 
-use flex_compiler_core::abc_emit::{EmitOptions, FrameScript, emit_timeline_class};
+use flex_compiler_core::abc_emit::{
+    EmitOptions, FrameScript, InstanceSlot, emit_document_timeline_class, emit_timeline_class,
+};
 
 const FRAME0: &str = "import flash.events.Event;\n\
 import flash.events.TimerEvent;\n\
@@ -242,6 +244,99 @@ fn timeline_class_shape_matches_paired_sparkle() {
         .map(|(_, r)| r.as_str())
         .collect();
     assert_eq!(int_args, vec!["0", "94"], "frame indices: {iinit:?}");
+}
+
+const FRAME0_DOC: &str = "var modSettingsLoader:Class;\n\
+function helper():void {}\n\
+var breathInv:int = 0;\n\
+breathInv++;\n";
+
+#[test]
+fn document_timeline_class_shape_matches_breath_counter() {
+    let bytes = emit_document_timeline_class(
+        "BreathCounter_fla",
+        &[FrameScript {
+            frame_index: 0,
+            source: FRAME0_DOC,
+        }],
+        &[InstanceSlot {
+            name: "stats",
+            type_qname: "flash.display.MovieClip",
+        }],
+        &EmitOptions::default(),
+    )
+    .expect("document timeline ABC");
+    let abc = abc::structured::decode_abc(&bytes).expect("structured decode");
+    let d = Decoded { abc };
+    assert_eq!(d.abc.instances.len(), 1);
+    let inst = &d.abc.instances[0];
+    // Qualified identity: Package("BreathCounter_fla"):"MainTimeline"
+    // extends MovieClip, protected = "BreathCounter_fla:MainTimeline".
+    assert_eq!(
+        d.multiname(inst.name),
+        "QName{kind:22,BreathCounter_fla:MainTimeline}",
+        "class name"
+    );
+    assert_eq!(
+        d.multiname(inst.super_name),
+        "QName{kind:22,flash.display:MovieClip}",
+        "superclass"
+    );
+    assert!(inst.has_protected_ns, "protected ns present");
+    let (pkind, puri) = d.abc.pool.namespaces[inst.protected_ns as usize];
+    assert_eq!(pkind, abc::constant_pool::C_PROTECTED_NS);
+    assert_eq!(d.text(puri), "BreathCounter_fla:MainTimeline");
+
+    // Trait order: instance slot first, then script vars/functions
+    // interleaved in declaration order (Package("")), frame method
+    // in PackageInternal(document_package).
+    let names: Vec<String> = inst.traits.iter().map(|t| d.multiname(t.name)).collect();
+    assert_eq!(
+        names,
+        vec![
+            "QName{kind:22,:stats}",
+            "QName{kind:22,:modSettingsLoader}",
+            "QName{kind:22,:helper}",
+            "QName{kind:22,:breathInv}",
+            "QName{kind:23,BreathCounter_fla:frame1}",
+        ],
+        "trait order/namespaces"
+    );
+    // Slot types come from the declarations / instance-slot mapping.
+    assert_eq!(
+        d.multiname(inst.traits[0].type_or_target),
+        "QName{kind:22,flash.display:MovieClip}",
+        "stats slot type"
+    );
+    assert_eq!(
+        d.multiname(inst.traits[3].type_or_target),
+        "QName{kind:22,:int}",
+        "breathInv slot type"
+    );
+
+    // frame1 body: the `breathInv` initializer became an assignment.
+    let frame1 = &inst.traits[4];
+    let ops = d.ops(frame1.type_or_target);
+    assert!(
+        ops.iter()
+            .any(|(op, r)| (*op == 0x61 || *op == 0x68) && r.contains("breathInv")),
+        "frame1 breathInv assignment: {ops:?}"
+    );
+
+    // iinit registers addFrameScript(0, frame1).
+    let iinit = d.ops(inst.init_method);
+    assert!(
+        iinit
+            .iter()
+            .any(|(op, r)| *op == 0x46 && r.contains("addFrameScript")),
+        "addFrameScript call: {iinit:?}"
+    );
+    let int_args: Vec<&str> = iinit
+        .iter()
+        .filter(|(op, _)| *op == 0x24)
+        .map(|(_, r)| r.as_str())
+        .collect();
+    assert_eq!(int_args, vec!["0"], "frame indices: {iinit:?}");
 }
 
 #[test]
