@@ -42,6 +42,16 @@ pub struct LoaderData {
     /// class resolves — the default even for CSS factories, whose
     /// `info()` carries no `preloader` entry).
     pub preloader_import: Option<String>,
+    /// `runtimeDPIProvider` root-attribute class import (Java order:
+    /// after the base import, before the preloader import).
+    pub runtime_dpi_provider_import: Option<String>,
+    /// `qualifiedTypeSelectors` (compatibility >= 4.0): when false,
+    /// Java imports `mx.styles.StyleManager` + `mx.core.mx_internal`
+    /// after the FlexVersion import, before the base import.
+    pub qualified_type_selectors: bool,
+    /// Library (SWC) compilation: with fonts present, Java emits a
+    /// leading `import flash.events.Event` (no semicolon).
+    pub is_library: bool,
     pub compatibility_version: Option<String>,
     /// Required (contributing) RSL URL groups for `info()` `cdRsls`
     /// (one inner list per SWC, load order).
@@ -70,6 +80,9 @@ pub fn emit_loader(data: &LoaderData) -> String {
     let base = data.kind.base();
     let mut out = String::new();
     out.push_str("package\n{\n\n");
+    if data.is_library && !data.fonts.is_empty() {
+        out.push_str("import flash.events.Event\n");
+    }
     out.push_str("import flash.display.LoaderInfo;\n");
     out.push_str("import flash.text.Font;\n");
     out.push_str("import flash.text.TextFormat;\n");
@@ -88,8 +101,19 @@ pub fn emit_loader(data: &LoaderData) -> String {
     }
     out.push_str("import mx.core.RSLData;\n");
     out.push_str("import mx.events.RSLEvent;\n");
-    out.push_str("import mx.core.FlexVersion;\n");
+    // Java emits the FlexVersion import only when a compatibility
+    // version string is set (the ctor assignment below).
+    if data.compatibility_version.is_some() {
+        out.push_str("import mx.core.FlexVersion;\n");
+    }
+    if !data.qualified_type_selectors {
+        out.push_str("import mx.styles.StyleManager;\n");
+        out.push_str("import mx.core.mx_internal;\n");
+    }
     let _ = writeln!(out, "import {base};");
+    if let Some(dpi) = &data.runtime_dpi_provider_import {
+        let _ = writeln!(out, "import {dpi};");
+    }
     if let Some(preloader) = &data.preloader_import {
         let _ = writeln!(out, "import {preloader};");
     }
@@ -253,17 +277,23 @@ fn emit_defaults_post_main(data: &LoaderData, out: &mut String) {
 }
 
 /// Trailing `info()` entries: `placeholderRsls`, `preloader`, bare
-/// `rsls`, and the `width` application default (alphabetical tail).
+/// `rsls`, `runtimeDPIProvider`, and the `width` application default
+/// (alphabetical tail).
 fn emit_loader_info_tail(data: &LoaderData, out: &mut String) {
+    let dpi = data.runtime_dpi_provider_import.as_deref();
     if !data.cd_rsls.is_empty() || !data.placeholder_rsls.is_empty() {
         out.push_str("            placeholderRsls: ");
         emit_rsl_list(&data.placeholder_rsls, out);
-        if data.preloader.is_some() || !data.rsls.is_empty() || data.defaults.width.is_some() {
+        if data.preloader.is_some()
+            || !data.rsls.is_empty()
+            || dpi.is_some()
+            || data.defaults.width.is_some()
+        {
             out.push_str(",\n");
         }
     }
     if let Some(preloader) = &data.preloader {
-        let comma = if data.rsls.is_empty() && data.defaults.width.is_none() {
+        let comma = if data.rsls.is_empty() && dpi.is_none() && data.defaults.width.is_none() {
             ""
         } else {
             ","
@@ -277,11 +307,19 @@ fn emit_loader_info_tail(data: &LoaderData, out: &mut String) {
             .map(|url| format!("{{url: \"{url}\", size: -1}}"))
             .collect::<Vec<_>>()
             .join(", ");
-        if data.defaults.width.is_some() {
+        if dpi.is_some() || data.defaults.width.is_some() {
             let _ = writeln!(out, "            rsls: [{entries}]\n,");
         } else {
             let _ = writeln!(out, "            rsls: [{entries}]\n");
         }
+    }
+    if let Some(dpi) = dpi {
+        let comma = if data.defaults.width.is_some() {
+            ","
+        } else {
+            ""
+        };
+        let _ = writeln!(out, "            runtimeDPIProvider: {dpi}{comma}");
     }
     if let Some(width) = &data.defaults.width {
         let _ = writeln!(out, "            width: \"{width}\"");
@@ -329,6 +367,7 @@ fn emit_loader_info(data: &LoaderData, out: &mut String) {
             && !has_rsl_groups
             && data.preloader.is_none()
             && data.rsls.is_empty()
+            && data.runtime_dpi_provider_import.is_none()
             && data.defaults.width.is_none()
         {
             ""
@@ -355,6 +394,7 @@ fn emit_loader_info(data: &LoaderData, out: &mut String) {
         let comma = if has_rsl_groups
             || data.preloader.is_some()
             || !data.rsls.is_empty()
+            || data.runtime_dpi_provider_import.is_some()
             || data.defaults.width.is_some()
         {
             ","

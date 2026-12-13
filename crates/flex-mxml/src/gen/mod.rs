@@ -49,6 +49,7 @@ mod document;
 mod emitter;
 mod exprs;
 mod factory;
+mod font_embed;
 pub mod header;
 pub mod interface;
 mod manifest;
@@ -221,6 +222,10 @@ pub struct GenOptions {
     /// Component type table for attribute validation (`None` keeps the
     /// unchecked spike behavior: every attribute lowers blindly).
     pub component_model: Option<std::sync::Arc<dyn model::ComponentModel>>,
+    /// Absolute path of the MXML document for `@font-face` embed
+    /// params (`_file`/`_resolvedSource` + the mangled-name hash).
+    /// `None` keeps the legacy reduced embed params.
+    pub embed_base: Option<String>,
 }
 
 impl GenOptions {
@@ -233,7 +238,16 @@ impl GenOptions {
             timestamp: None,
             package_classes: None,
             component_model: None,
+            embed_base: None,
         }
+    }
+
+    /// Set the absolute document path used for `@font-face` embed
+    /// params and the embed-name hash suffix.
+    #[must_use]
+    pub fn with_embed_base(mut self, path: &str) -> Self {
+        self.embed_base = Some(path.to_string());
+        self
     }
 
     /// Let package-form child tags resolve through `check`.

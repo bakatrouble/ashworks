@@ -60,18 +60,9 @@ impl Codegen<'_> {
         }
         let after_bindings = !self.bindings.is_empty();
         if visual {
-            // `@font-face` carriers declare beside `_StylesInit`.
-            for embed in &self.font_embeds {
-                let params = embed
-                    .attrs
-                    .iter()
-                    .map(|(k, v)| format!("{k}=\"{v}\""))
-                    .collect::<Vec<_>>()
-                    .join(", ");
-                e.push_line(&format!("    [Embed({params})]"));
-                e.push_line(&format!("    private static var {}:Class;", embed.prop));
-            }
             self.emit_styles_init(&mut e, &class_name, &style_rules, after_bindings);
+            // `@font-face` carriers declare after `_StylesInit`.
+            self.emit_font_embeds(&mut e);
         }
         if !self.bindings.is_empty() {
             emit_binding_vars(&mut e);
@@ -106,16 +97,18 @@ impl Codegen<'_> {
             if style.text.trim().is_empty() {
                 continue;
             }
-            let (rules, embeds) = parse_style_rules(&style.text, &self.prefix_ns)?;
+            let (rules, embeds) = parse_style_rules(
+                &style.text,
+                &self.prefix_ns,
+                style.line,
+                self.opts.embed_base.as_deref(),
+            )?;
             style_rules.extend(rules);
             for embed in embeds {
                 if !self.font_embeds.iter().any(|e| e.prop == embed.prop) {
                     self.font_embeds.push(embed);
                 }
             }
-        }
-        if !self.font_embeds.is_empty() {
-            self.import("flash.text.Font");
         }
         Ok(style_rules)
     }

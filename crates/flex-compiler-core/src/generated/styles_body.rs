@@ -61,8 +61,27 @@ pub fn styles_body(input: &StyleBodyInput<'_>) -> StylesBody {
     let mut blocks: Vec<Block> = Vec::new();
     let mut index: HashMap<String, usize> = HashMap::new();
     let mut embed_classes: Vec<EmbedClass> = Vec::new();
+    // Total `Embed(…)` declarations across the source sheets: the
+    // reference's embed map is built over every sheet embed (large
+    // sheets resize past cap16), so the bucket simulation sizes by
+    // this total, not by the emitted subset.
+    let mut embed_total: usize = 0;
     for (origin, text, _entries) in input.sheets {
         let mut sheet = flex_css::parse_stylesheet(text);
+        for rule in &sheet.rules {
+            if let Rule::Style(style) = rule {
+                embed_total += style
+                    .declarations
+                    .iter()
+                    .filter(|decl| {
+                        matches!(
+                            &decl.value,
+                            CssValue::Function { name, .. } if name == "Embed"
+                        )
+                    })
+                    .count();
+            }
+        }
         flex_css::r#gen::qualify_sheet(&mut sheet, &resolve);
         for rule in &sheet.rules {
             let Rule::Style(style) = rule else { continue };
@@ -97,6 +116,7 @@ pub fn styles_body(input: &StyleBodyInput<'_>) -> StylesBody {
         advanced: true,
         allow_duplicate_default_style_declarations: false,
         module_name: input.class_name.to_string(),
+        embed_total,
     };
     StylesBody {
         code: emit_style_def_class(input.class_name, &sheet, &opts).code,

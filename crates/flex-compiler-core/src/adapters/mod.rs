@@ -52,6 +52,7 @@ pub mod report;
 mod source_text;
 mod states_checks;
 mod swc;
+pub mod xfl;
 
 pub use asc::{AscAdapter, seed_factory_stubs};
 pub use asc_lower::{lower_asc_program, lower_full, rewrite_program};

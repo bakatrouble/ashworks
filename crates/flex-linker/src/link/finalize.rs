@@ -13,6 +13,30 @@ pub fn symbol_class_order(class_names: &[String]) -> Vec<usize> {
     hashmap_iteration_order(class_names)
 }
 
+/// Emit-stage walk (`MovieEncoder` `putAll` into a fresh sized map):
+/// insertion = frame-map walk order, initial capacity
+/// `tableSizeFor((int)(size / 0.75))` — validated against every banked
+/// reference `SymbolClass` order (46/46 frames incl. the img/swf-plain
+/// divergences the single-walk sim misses). Indices into
+/// `frame_walked_names` (already in [`symbol_class_order`] order).
+#[must_use]
+pub fn symbol_class_emit_walk(frame_walked_names: &[String]) -> Vec<usize> {
+    let initial = (frame_walked_names.len() * 4) / 3;
+    hashmap_iteration_order_sized(frame_walked_names, initial.max(1))
+}
+
+/// Full `SymbolClass` emission order from asset-order class names:
+/// frame `class2tag` walk, then the emit-stage `putAll` walk.
+#[must_use]
+pub fn symbol_class_emit_order(class_names: &[String]) -> Vec<usize> {
+    let frame = symbol_class_order(class_names);
+    let walked: Vec<String> = frame.iter().map(|&i| class_names[i].clone()).collect();
+    symbol_class_emit_walk(&walked)
+        .into_iter()
+        .map(|i| frame[i])
+        .collect()
+}
+
 /// Per-unit `Assets` iteration order for CSS embeds (`_class_embed_css_*`
 /// class names in generated-var order), mirroring the reference
 /// composition upstream of `SymbolClass.class2tag`:

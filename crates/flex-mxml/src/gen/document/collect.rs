@@ -115,9 +115,14 @@ impl Codegen<'_> {
             match child {
                 Node::Script { text, .. } => self.scripts.push(text.clone()),
                 Node::Metadata { text, .. } => self.metadata.push(text.clone()),
-                Node::Style { attributes, text } => self.styles.push(StyleBlock {
+                Node::Style {
+                    attributes,
+                    text,
+                    line,
+                } => self.styles.push(StyleBlock {
                     source: attr_value(attributes, "source"),
                     text: text.clone(),
+                    line: *line,
                 }),
                 Node::Application { children, .. }
                 | Node::Component { children, .. }

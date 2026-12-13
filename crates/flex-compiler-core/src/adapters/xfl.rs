@@ -1,0 +1,100 @@
+//! XFL timeline adapter (timeline-integration-spec §4/§8): opens
+//! packages, injects the payload timeline generator into
+//! flex-media's `Lowerer`, and hands document tags +
+//! `timeline_classes()` to linker staging.
+//!
+//! Decision (spec §9): flex-compiler-core depends on flex-xfl
+//! DIRECTLY (workspace edge, acyclic — flex-xfl depends only on
+//! roxmltree/zip/thiserror), not via flex-media re-exports.
+//! flex-media owns the lowering seam (`TimelineGenerator`
+//! injection, `Lowerer::timeline_classes()`); its writer-side
+//! request shape (§8.3 `TimelineIdentity::Document` carrying
+//! `<pkg>_fla`, `TimelineRequest.instance_slots`) and document
+//! invocation site (§8.4 `lower_document_with_package_and_generator`)
+//! have landed, so this adapter is the §4 owner layer: package
+//! opening (step 1), the generator closure (step 2), and the
+//! `(tags, timeline_classes)` hand-off (step 3, pre-staging).
+//! Registering those triples as `SymbolClass`/`DoAbc2` tags
+//! (§3 staging + id remap) remains linker/compc wiring.
+
+use std::path::Path;
+
+use flex_media::{FileResolver, Lowerer, TimelineClasses, TimelineGenerator, TimelineIdentity};
+
+use crate::abc_emit::{EmitOptions, InstanceSlot};
+
+pub use flex_xfl::{DomDocument, SymbolItem, XflError, XflPackage};
+
+/// The payload timeline generator for flex-media's seam (spec
+/// §4 step 2): symbol identities reduce to their simple class
+/// name (`emit_timeline_class`), document identities dispatch to
+/// the qualified variant (`emit_document_timeline_class`) with
+/// the request's instance slots; generation errors decline
+/// (`None`), gating exactly as a scriptless timeline gates.
+pub fn timeline_generator(opts: EmitOptions) -> TimelineGenerator<'static> {
+    Box::new(move |request| {
+        let frames: Vec<crate::abc_emit::FrameScript<'_>> = request
+            .frames
+            .iter()
+            .map(|frame| crate::abc_emit::FrameScript {
+                frame_index: frame.frame_index,
+                source: &frame.source,
+            })
+            .collect();
+        match request.identity {
+            TimelineIdentity::Symbol(full) => {
+                let simple = full.rsplit('/').next().unwrap_or(full);
+                crate::abc_emit::emit_timeline_class(simple, &frames, &opts).ok()
+            }
+            TimelineIdentity::Document(package) => {
+                let slots: Vec<InstanceSlot<'_>> = request
+                    .instance_slots
+                    .iter()
+                    .map(|slot| InstanceSlot {
+                        name: &slot.name,
+                        type_qname: &slot.type_qname,
+                    })
+                    .collect();
+                crate::abc_emit::emit_document_timeline_class(package, &frames, &slots, &opts).ok()
+            }
+        }
+    })
+}
+
+/// Open an XFL package and parse its document + symbols (spec
+/// §4 step 1).
+///
+/// # Errors
+/// Propagates the underlying `flex_xfl` open/parse failures.
+pub fn open_package(path: &Path) -> Result<(XflPackage, DomDocument, Vec<SymbolItem>), XflError> {
+    let package = XflPackage::open(path)?;
+    let document = package.parse_document()?;
+    let symbols = package.resolve_symbols(&document)?;
+    Ok((package, document, symbols))
+}
+
+/// Lower a document (with its package resolver) through a
+/// `Lowerer` carrying the payload timeline generator (spec §4
+/// steps 1–3). `document_package` overrides the package-derived
+/// `<pkg>_fla` name when the extracted path's case differs from
+/// the authored stem (§8.3). Returns the document tags plus the
+/// generated timeline classes; scripted documents gate (`None`,
+/// generator declined) exactly as the resolver-only path.
+#[must_use]
+pub fn lower_document<'a>(
+    document: &'a DomDocument,
+    symbols: &'a [SymbolItem],
+    package: &'a XflPackage,
+    opts: &EmitOptions,
+    document_package: Option<&str>,
+) -> Option<(Vec<swf::Tag<'a>>, TimelineClasses)> {
+    let resolver: FileResolver<'a> = Box::new(move |name: &str| package.read(name).ok());
+    let package_name = document_package
+        .unwrap_or_else(|| package.document_package_name())
+        .to_string();
+    let mut lowerer = Lowerer::new_with_resolver(symbols, Some(resolver))
+        .with_timeline_generator(timeline_generator(opts.clone()))
+        .with_document_package(package_name);
+    let tags = lowerer.document_tags(document)?;
+    Some((tags, lowerer.timeline_classes().to_vec()))
+}

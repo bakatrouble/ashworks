@@ -181,8 +181,8 @@ fn compile_payloads(
     units: &mut [Unit],
 ) {
     use flex_compiler_core::{
-        AscAdapter, CompileConfig, DependencyPreLink, Driver, NullBenchmark, Source, SourcePath,
-        SubCompiler, SwcLibpath, SymbolTable,
+        AscAdapter, CompileConfig, DependencyPreLink, Driver, NullBenchmark, PreLinkConfig, Source,
+        SourcePath, SubCompiler, SwcLibpath, SymbolTable,
     };
     let libs = Path::new(&config.flexlib).join("libs");
     let player_dir = libs.join("player").join(&config.target_player);
@@ -225,7 +225,12 @@ fn compile_payloads(
         flex_compiler_core::mime::AS,
         root_text.to_string(),
     ));
-    let mut pre_link = DependencyPreLink::new(source_path).with_swc(libpath);
+    let mut pre_link = DependencyPreLink::new(source_path)
+        .with_swc(libpath)
+        .with_config(PreLinkConfig {
+            is_library: true,
+            ..Default::default()
+        });
     let Ok(input) = driver.compile(sources, &mut symbols, &mut pre_link) else {
         return;
     };

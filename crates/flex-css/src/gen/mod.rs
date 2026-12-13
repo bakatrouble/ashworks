@@ -38,6 +38,7 @@ mod def_class;
 mod defs;
 mod embeds;
 mod emit;
+mod font_embeds;
 mod font_hash;
 mod ir;
 mod library;

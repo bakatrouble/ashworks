@@ -168,6 +168,10 @@ pub struct PreLinkConfig {
     /// Custom `preloader="…"` root attribute class (dotted), harvested
     /// from the root unit; `None` keeps the default progress bar.
     pub preloader: Option<String>,
+    /// `runtimeDPIProvider="…"` root attribute class (dotted), harvested
+    /// from the root unit; its generated-loader import records the dep
+    /// edge to the provider class.
+    pub runtime_dpi_provider: Option<String>,
     /// Runtime-shared-library entries for the loader `cdRsls` /
     /// `placeholderRsls` info lists (one row per URL, load order).
     pub rsls: Vec<PreLinkRsl>,
@@ -177,6 +181,10 @@ pub struct PreLinkConfig {
     /// Root-element application-default attributes surfaced as
     /// loader `info()` string entries (harvested from the root unit).
     pub loader_defaults: LoaderDefaults,
+    /// Library (SWC) compilation: the generated factory imports
+    /// `flash.events.Event` when fonts are present
+    /// (`PreLink.codegenEventImport`).
+    pub is_library: bool,
 }
 
 /// Root `Application`/`Module` attributes the reference loader
@@ -241,9 +249,11 @@ impl Default for PreLinkConfig {
             inheriting_styles: Vec::new(),
             compatibility_version: Some("4.16.0".to_string()),
             preloader: None,
+            runtime_dpi_provider: None,
             rsls: Vec::new(),
             runtime_urls: Vec::new(),
             loader_defaults: LoaderDefaults::default(),
+            is_library: false,
         }
     }
 }
