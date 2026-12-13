@@ -16,6 +16,7 @@ mod adapters_include;
 mod adapters_rewrites;
 mod builder_checks;
 mod component_info;
+mod css_adapter;
 mod driver;
 mod fxg;
 mod generated;

@@ -170,6 +170,20 @@ pub(crate) struct SwcFlags {
     pub(crate) dotted: super::dotted::DottedFlags,
 }
 
+/// First readable `-compiler.services` document, transformed for the
+/// FlexInit services block (`None` when no file reads or parses).
+pub(crate) fn services_config(
+    values: &[String],
+) -> Option<flex_compiler_core::generated::ServicesConfig> {
+    values
+        .iter()
+        .flat_map(|value| value.split(','))
+        .map(str::trim)
+        .filter(|piece| !piece.is_empty())
+        .find_map(|piece| std::fs::read_to_string(piece).ok())
+        .and_then(|content| flex_compiler_core::generated::services_block(&content))
+}
+
 /// `-includes` pieces: comma-split, trimmed, non-empty (forced link
 /// roots and PreLink harvest roots alike).
 pub(crate) fn include_class_list(includes: &[String]) -> Vec<String> {

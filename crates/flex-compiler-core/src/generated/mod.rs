@@ -90,7 +90,7 @@ pub use bundles::{
 };
 pub use flex_init::{
     DEFAULT_ACCESSIBILITY, DEFAULT_EFFECT_TRIGGERS, DEFAULT_INHERITING_STYLES,
-    DEFAULT_REMOTE_ALIASES, FlexInitData, emit_flex_init,
+    DEFAULT_REMOTE_ALIASES, FlexInitData, ServicesConfig, emit_flex_init, services_block,
 };
 pub use loader::{LoaderData, LoaderKind, emit_loader};
 pub use scrape::{css_stem, mxml_root_local, scrape_mixins, scrape_resource_bundles};
@@ -152,6 +152,9 @@ pub struct PreLinkConfig {
     pub effect_triggers: Vec<(String, String)>,
     /// `[RemoteClass]` aliases: `(class, alias)` pairs.
     pub remote_aliases: Vec<(String, String)>,
+    /// Transformed `-compiler.services` document for the FlexInit
+    /// services block; `None` when no services file was readable.
+    pub services: Option<ServicesConfig>,
     /// Accessibility implementation classes (`accessible=true`).
     pub accessibility: Vec<String>,
     /// `@font-face` declarations collected from units (loader `info()`
@@ -178,6 +181,7 @@ impl Default for PreLinkConfig {
             extra_resource_bundles: Vec::new(),
             effect_triggers: Vec::new(),
             remote_aliases: Vec::new(),
+            services: None,
             accessibility: Vec::new(),
             fonts: Vec::new(),
             inheriting_styles: Vec::new(),

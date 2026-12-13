@@ -329,6 +329,7 @@ fn mxml_batch(
                 generated::DEFAULT_EFFECT_TRIGGERS,
             ),
             remote_aliases: or_default(&config.remote_aliases, generated::DEFAULT_REMOTE_ALIASES),
+            services: config.services.clone(),
             accessibility: if config.accessibility.is_empty() {
                 generated::DEFAULT_ACCESSIBILITY
                     .iter()

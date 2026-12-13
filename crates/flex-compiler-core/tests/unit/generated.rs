@@ -101,6 +101,7 @@ fn flex_init_emitter_parses() {
         accessibility: vec!["mx.accessibility.UIComponentAccProps".into()],
         inheriting_styles: vec!["color".into(), "kerning".into()],
         compatibility_version: None,
+        services: None,
         debug: false,
     });
     assert!(parses(&flex_init), "{flex_init}");
@@ -108,6 +109,47 @@ fn flex_init_emitter_parses() {
     assert!(flex_init.contains("registerEffectTrigger"));
     assert!(flex_init.contains("registerClassAlias"));
     assert!(flex_init.contains("enableAccessibility"));
+}
+
+#[test]
+fn flex_init_services_block_emission() {
+    let content = "<services-config><services><service id=\"remoting-service\" \
+        class=\"flex.messaging.services.RemotingService\"><destination id=\"MyDest\">\
+        <channels><channel ref=\"my-amf\"/></channels>\
+        <properties><source>MyClass</source></properties></destination></service></services>\
+        <channels><channel-definition id=\"my-amf\" class=\"mx.messaging.channels.AMFChannel\">\
+        <endpoint url=\"http://localhost:8080/messagebroker/amf\" \
+        class=\"flex.messaging.endpoints.AMFEndpoint\"/></channel-definition></channels>\
+        </services-config>";
+    let services = flex_compiler_core::generated::services_block(content)
+        .expect("services document transforms");
+    assert_eq!(services.channels, vec!["mx.messaging.channels.AMFChannel"]);
+    let expected_xml = "<services>\n\t<service id=\"remoting-service\">\n\t\t<destination \
+        id=\"MyDest\">\n\t\t\t<channels>\n\t\t\t\t<channel ref=\"my-amf\"/>\n\t\t\t</channels>\n\
+        \t\t</destination>\n\t</service>\n\t<channels>\n\t\t<channel id=\"my-amf\" \
+        type=\"mx.messaging.channels.AMFChannel\">\n\t\t\t<endpoint \
+        uri=\"http://localhost:8080/messagebroker/amf\"/>\n\t\t\t<properties>\n\t\t\t</properties>\n\
+        \t\t</channel>\n\t</channels>\n</services>";
+    assert_eq!(services.xml, expected_xml);
+    let flex_init = emit_flex_init(&FlexInitData {
+        class_name: "_HelloWorld_FlexInit".into(),
+        services: Some(services),
+        ..FlexInitData::default()
+    });
+    assert!(parses(&flex_init), "{flex_init}");
+    assert!(flex_init.contains("import mx.messaging.config.ServerConfig;"));
+    assert!(flex_init.contains("import mx.messaging.channels.AMFChannel;"));
+    assert!(flex_init.contains("ServerConfig.xml ="));
+    assert!(
+        flex_init.contains("private static var mx_messaging_channels_AMFChannel_ref:AMFChannel;")
+    );
+    // Absent services: no block at all (v08 shape).
+    let plain = emit_flex_init(&FlexInitData {
+        class_name: "_HelloWorld_FlexInit".into(),
+        ..FlexInitData::default()
+    });
+    assert!(!plain.contains("ServerConfig"), "{plain}");
+    assert!(flex_compiler_core::generated::services_block("<other/>").is_none());
 }
 
 #[test]
