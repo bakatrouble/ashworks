@@ -4,6 +4,7 @@
 //! version (`http://ns.adobe.com/xfl/2008/2008` in current exports).
 //! Every node keeps its raw attribute map.
 
+use crate::filters::{DropShadowData, FilterEntry, FilterKind};
 use crate::model::{
     ElementKind, Frame, InstanceColor, Layer, LayerType, Matrix2d, RawAttrs, TextData, TextRun,
     Timeline, TimelineElement,
@@ -112,6 +113,7 @@ fn parse_element(node: Node) -> TimelineElement {
         text_content,
         text: is_text.then(|| parse_text(node, kind_name == "DOMDynamicText")),
         shape: is_shape.then(|| Box::new(crate::interior::parse_interior(node))),
+        filters: parse_filters(node),
         members: if is_group {
             child(node, "members").map_or_default(|members| {
                 members
@@ -125,6 +127,40 @@ fn parse_element(node: Node) -> TimelineElement {
         },
         raw_attrs: raw_attrs(node),
     }
+}
+
+fn parse_filters(node: Node) -> Vec<FilterEntry> {
+    let Some(filters) = child(node, "filters") else {
+        return Vec::new();
+    };
+    filters
+        .children()
+        .filter(Node::is_element)
+        .map(|filter| {
+            let kind = if local(filter) == "DropShadowFilter" {
+                let flag = |name: &str| attr(filter, name) == Some("true");
+                FilterKind::DropShadow(DropShadowData {
+                    blur_x: parse_f64(attr(filter, "blurX")),
+                    blur_y: parse_f64(attr(filter, "blurY")),
+                    angle: parse_f64(attr(filter, "angle")),
+                    distance: parse_f64(attr(filter, "distance")),
+                    strength: parse_f64(attr(filter, "strength")),
+                    quality: parse_f64(attr(filter, "quality")),
+                    knockout: flag("knockout"),
+                    inner: flag("inner"),
+                    hide_object: flag("hideObject"),
+                    color: attr(filter, "color").map(str::to_string),
+                    alpha: parse_f64(attr(filter, "alpha")),
+                })
+            } else {
+                FilterKind::Unknown(local(filter).to_string())
+            };
+            FilterEntry {
+                kind,
+                raw_attrs: raw_attrs(filter),
+            }
+        })
+        .collect()
 }
 
 fn parse_text(node: Node, dynamic: bool) -> TextData {

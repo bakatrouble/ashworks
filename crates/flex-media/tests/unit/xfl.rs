@@ -112,6 +112,7 @@ pub(super) fn shape_element(interior: ShapeInterior) -> flex_xfl::TimelineElemen
         text_content: None,
         text: None,
         shape: Some(Box::new(interior)),
+        filters: vec![],
         members: vec![],
         raw_attrs: std::collections::BTreeMap::new(),
     }
@@ -132,6 +133,7 @@ pub(super) fn instance_element(reference: &str, matrix: Matrix2d) -> flex_xfl::T
         text_content: None,
         text: None,
         shape: None,
+        filters: vec![],
         members: vec![],
         raw_attrs: std::collections::BTreeMap::new(),
     }
