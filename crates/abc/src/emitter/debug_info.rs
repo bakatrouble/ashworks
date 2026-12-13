@@ -26,6 +26,13 @@ impl super::Emitter<'_> {
         self.debug_ops = on;
     }
 
+    /// Verbatim `DebugFile` name (bare generated TextFile sources:
+    /// loader/factory units keep their bare filename instead of the
+    /// `<dir>;;<base>` reconstruction).
+    pub fn set_debug_file_verbatim(&mut self, on: bool) {
+        self.debug_file_verbatim = on;
+    }
+
     /// Generated-line → original-line map (MXML units; `None` = identity).
     pub fn set_debug_line_map(&mut self, map: Option<Vec<Option<u32>>>) {
         self.line_map = map;
@@ -225,7 +232,14 @@ impl super::Emitter<'_> {
 
     fn debug_file_idx(&mut self) -> u32 {
         if self.debug_file.is_none() {
-            self.debug_file = Some(build_debug_file_name(self.source_name.as_deref()));
+            let name = if self.debug_file_verbatim {
+                self.source_name.as_deref().map_or_else(String::new, |src| {
+                    src.rsplit(['/', '\\']).next().unwrap_or(src).to_string()
+                })
+            } else {
+                build_debug_file_name(self.source_name.as_deref())
+            };
+            self.debug_file = Some(name);
         }
         let name = self.debug_file.clone().unwrap_or_default();
         self.pool.string(&name)
