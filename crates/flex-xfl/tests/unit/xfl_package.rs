@@ -92,3 +92,62 @@ fn case_insensitive_ambiguity_smallest_wins_exact_first() {
         "folded miss picks lexicographically smallest (LIBRARY/Star.xml)"
     );
 }
+
+#[test]
+fn case_collision_parity_dir_and_zip_backends() {
+    // Entries differing only by case at several components, as
+    // BOTH a dir package and a zip. Both backends must choose
+    // the same winner per request: exact case wins; on a
+    // folded miss the lexicographically smallest full entry
+    // name wins (LIBRARY/Glitter/Sparkle.xml < library/...).
+    // Regression: per-component folder descent used to pick the
+    // other tree for mixed-case requests (divergent winners).
+    let root = scratch("case-parity");
+    let content_a = STAR_XML.replace("name=\"Star\"", "name=\"SparkleA\"");
+    let content_b = STAR_XML.replace("name=\"Star\"", "name=\"SparkleB\"");
+
+    let dir_pkg = root.join("dir/Pkg.xfl");
+    std::fs::create_dir_all(dir_pkg.join("LIBRARY/Glitter")).unwrap();
+    std::fs::create_dir_all(dir_pkg.join("library/glitter")).unwrap();
+    std::fs::write(dir_pkg.join("DOMDocument.xml"), SYMBOL_DOC).unwrap();
+    std::fs::write(dir_pkg.join("LIBRARY/Glitter/Sparkle.xml"), &content_a).unwrap();
+    std::fs::write(dir_pkg.join("library/glitter/sparkle.xml"), &content_b).unwrap();
+
+    let zip_dir = root.join("zip");
+    std::fs::create_dir_all(&zip_dir).unwrap();
+    let written = write_zip(
+        &zip_dir,
+        &[
+            ("DOMDocument.xml", SYMBOL_DOC.as_bytes()),
+            ("LIBRARY/Glitter/Sparkle.xml", content_a.as_bytes()),
+            ("library/glitter/sparkle.xml", content_b.as_bytes()),
+        ],
+    );
+    let zip_pkg = zip_dir.join("Pkg.xfl");
+    std::fs::rename(&written, &zip_pkg).unwrap();
+
+    let dir = XflPackage::open(&dir_pkg).unwrap();
+    let zip = XflPackage::open(&zip_pkg).unwrap();
+    for (request, winner) in [
+        ("LIBRARY/Glitter/Sparkle.xml", "SparkleA"),
+        ("library/glitter/sparkle.xml", "SparkleB"),
+        ("library/Glitter/Sparkle.xml", "SparkleA"),
+        ("LIBRARY/glitter/sparkle.xml", "SparkleA"),
+        ("LiBrArY/gLiTtEr/SpArKlE.xMl", "SparkleA"),
+    ] {
+        for (label, pkg) in [("dir", &dir), ("zip", &zip)] {
+            let bytes = pkg.read(request).unwrap();
+            let text = String::from_utf8(bytes).unwrap();
+            assert!(
+                text.contains(&format!("name=\"{winner}\"")),
+                "{label} read({request}) must pick {winner}"
+            );
+            let parsed = pkg.parse_symbol(request).unwrap();
+            assert_eq!(
+                parsed.name.as_deref(),
+                Some(winner),
+                "{label} parse {request}"
+            );
+        }
+    }
+}
