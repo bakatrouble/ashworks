@@ -173,7 +173,7 @@ public function Main() {}\n}\n}\n",
 /// namespace before any superclass-chain loads (`$1`); deeper chains
 /// keep the `$30` size class. Generated-unit kinds seed before the
 /// chain rule: FlexInit/Styles sources take `$0`, the SystemManager
-/// loader wrapper `$1`.
+/// loader wrapper `$1`, the FlexModuleFactory subclass `$2`.
 #[test]
 fn file_private_ticket_by_chain() {
     use abc::Emitter;
@@ -228,6 +228,12 @@ public function Main() {}\n}\n}\n";
     assert!(
         styles.iter().any(|u| u == "_App_Styles.as$0"),
         "Styles ticket $0: {styles:?}"
+    );
+    let fm = emit(deep_src, "Main_mx_core_FlexModuleFactory.as");
+    assert!(
+        fm.iter()
+            .any(|u| u == "Main_mx_core_FlexModuleFactory.as$2"),
+        "FlexModuleFactory ticket $2: {fm:?}"
     );
 }
 
