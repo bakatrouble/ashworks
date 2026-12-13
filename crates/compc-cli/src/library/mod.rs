@@ -20,6 +20,7 @@ use crate::deps;
 use crate::order::{self, UnitDefs};
 use crate::roots::Roots;
 
+pub mod digest;
 mod export;
 
 pub(super) struct Unit {
@@ -35,6 +36,8 @@ pub(super) struct Unit {
     /// Compiled ABC payload (`None` until the Driver pass or SWC
     /// extraction fills it; export falls back to a minimal ABC).
     pub(super) abc: Option<Vec<u8>>,
+    /// User source carries a font `[Embed]` (root-variant gate input).
+    pub(super) has_font_embed: bool,
 }
 
 impl Unit {
@@ -48,6 +51,7 @@ impl Unit {
             deps: [Vec::new(), Vec::new(), Vec::new(), Vec::new()],
             catalog_deps: None,
             abc: None,
+            has_font_embed: false,
         }
     }
 }
@@ -97,6 +101,7 @@ fn compile_unit(source_name: &str, path: &Path) -> Result<Unit, String> {
         deps: [inheritance, types, namespaces, expressions],
         catalog_deps: None,
         abc: None,
+        has_font_embed: digest::fonts_present_in_source(&text),
     })
 }
 
@@ -138,6 +143,7 @@ fn load_included(
                 deps: [Vec::new(), Vec::new(), Vec::new(), Vec::new()],
                 catalog_deps: Some(deps),
                 abc: payloads.get(&script.name).cloned(),
+                has_font_embed: false,
             });
         }
     }
@@ -159,12 +165,42 @@ public function allowInsecureDomainInRSL(... domains):void\n   {{\n       Securi
     )
 }
 
-fn root_class_name(units: &[Unit]) -> String {
+fn root_class_name(units: &[Unit], config: &Config) -> String {
     let mut checksums: Vec<i64> = units.iter().filter_map(|u| u.checksum).collect();
     checksums.sort_unstable();
     let joined: String = checksums.iter().map(i64::to_string).collect();
-    let digest = compute_sha256_hex(joined.as_bytes());
-    format!("_{digest}_flash_display_Sprite")
+    let sprite = format!(
+        "_{}_flash_display_Sprite",
+        compute_sha256_hex(joined.as_bytes())
+    );
+    if !digest::FACTORY_ROOT_ENABLED || !units.iter().any(|u| u.has_font_embed) {
+        return sprite;
+    }
+    // Gated-off activation path (see `digest` module docs): closure
+    // digest over flexlib + already-loaded unit catalogs.
+    let mut catalogs = digest::load_flexlib_catalogs(&config.flexlib);
+    catalogs.extend(units.iter().map(unit_catalog_script));
+    let seeds: Vec<String> = units.iter().flat_map(|u| u.defs.iter().cloned()).collect();
+    let closure = digest::closure_digest(&seeds, &catalogs);
+    digest::select_root_name(sprite, &closure, true)
+}
+
+fn unit_catalog_script(unit: &Unit) -> flex_swc::CatalogScript {
+    let deps = unit.catalog_deps.clone().unwrap_or_else(|| {
+        let kinds = ["i", "s", "n", "e"];
+        unit.deps
+            .iter()
+            .zip(kinds)
+            .flat_map(|(ids, kind)| ids.iter().map(move |id| (id.clone(), kind.to_string())))
+            .collect()
+    });
+    flex_swc::CatalogScript {
+        name: unit.script_name.clone(),
+        modtime: unit.modtime,
+        signature_checksum: unit.checksum,
+        defs: unit.defs.clone(),
+        deps,
+    }
 }
 
 /// Compile the root sources (plus the generated root class) through
@@ -275,7 +311,7 @@ pub fn build(
             metadata.push(name.clone());
         }
     }
-    let root_class = root_class_name(&units);
+    let root_class = root_class_name(&units, config);
     let root_text = root_source(&root_class);
     let root_program = asc_frontend::parser::parse(&root_text)
         .map_err(|e| format!("generated root class parse: {e}"))?;
