@@ -31,7 +31,6 @@ import spark.components.Application;
 import spark.components.Application;
 import spark.components.Button;
 import spark.components.Label;
-import spark.components.Application;
 
 public class AppShell extends spark.components.Application
 {
@@ -47,7 +46,5 @@ public class AppShell extends spark.components.Application
 	mx_internal var _watchers : Array;
 	mx_internal var _bindingsByDestination : Object;
 	mx_internal var _bindingsBeginWithWord : Object;
-
-include "AppShell.mxml:0,0";
 
 }}

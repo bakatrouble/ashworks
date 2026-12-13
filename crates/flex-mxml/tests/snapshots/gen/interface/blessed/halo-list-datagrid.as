@@ -34,7 +34,6 @@ import mx.controls.DataGrid;
 import mx.controls.columns;
 import mx.controls.dataGridClasses.DataGridColumn;
 import mx.controls.dataGridClasses.DataGridColumn;
-import mx.containers.VBox;
 
 public class ListAndDataGridTests extends mx.containers.VBox
 {

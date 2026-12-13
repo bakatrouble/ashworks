@@ -30,7 +30,6 @@ import mx.styles.*;
 import spark.components.Application;
 import spark.components.Application;
 import spark.components.Label;
-import spark.components.Application;
 
 public class HelloWorld extends spark.components.Application
 {

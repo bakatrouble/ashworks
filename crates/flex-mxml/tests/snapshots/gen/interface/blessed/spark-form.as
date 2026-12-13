@@ -46,7 +46,6 @@ import spark.components.FormItem;
 import spark.components.TextInput;
 import spark.components.helpContent;
 import spark.components.Label;
-import spark.components.SkinnableContainer;
 
 public class FormTests extends spark.components.SkinnableContainer
 {

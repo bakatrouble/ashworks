@@ -12,7 +12,7 @@ use crate::dom::{Attribute, Node, Tag};
 use super::manifest::is_object_literal;
 use super::names::{event_type, uses_bare_member, uses_initialized};
 use super::values::{
-    escape_as3_string, extract_binding_sources, is_binding_value, prop_assignment, value_expr,
+    extract_binding_sources, is_binding_value, prop_assignment, resource_assignment, value_expr,
 };
 use super::{Codegen, GenError};
 
@@ -65,7 +65,7 @@ impl Codegen<'_> {
         let short = Self::short_name(tag);
         let n = self.next_num(&short);
         let class_name = self.opts.class_name.clone();
-        let auto = id.is_none() && Self::is_endpoint(attributes);
+        let auto = id.is_none() && attrs::is_endpoint(attributes);
         let member = id.or_else(|| auto.then(|| format!("_{class_name}_{short}{n}")));
         let suffix = if member.is_some() { "i" } else { "c" };
         let fname = format!("_{class_name}_{short}{n}_{suffix}");
@@ -133,17 +133,6 @@ impl Codegen<'_> {
         Ok(format!("{fname}()"))
     }
 
-    /// Whether an id-less component must be promoted to a member: it is
-    /// a binding endpoint, and `_bindingsSetup` cannot see constructor
-    /// locals (the reference auto-generates `_Class_TagN`). Event
-    /// endpoints do NOT promote (the reference wires those through
-    /// `___Class_TagN_event` methods on locals).
-    fn is_endpoint(attributes: &[Attribute]) -> bool {
-        attributes
-            .iter()
-            .any(|a| is_binding_value(&a.value) && a.name != "id" && a.name != "implements")
-    }
-
     /// One factory-function body (indent added at assembly).
     #[allow(
         clippy::too_many_arguments,
@@ -151,6 +140,7 @@ impl Codegen<'_> {
     )]
     #[allow(
         clippy::cognitive_complexity,
+        clippy::too_many_lines,
         reason = "mirrors the reference property/event/style/named/default/id ordering; splitting would obscure the emission order"
     )]
     pub(crate) fn fn_body(
@@ -182,8 +172,25 @@ impl Codegen<'_> {
             &mut styles,
         );
         for attr in props {
-            let (prop, expr) = prop_assignment(&attr.name, &attr.value);
-            lines.push(format!("temp.{prop} = {expr};"));
+            if attr.name == "itemRenderer"
+                && !is_binding_value(&attr.value)
+                && let Some(expr) = super::renderers::named_factory(self, &attr.value)?
+            {
+                lines.push(format!("temp.itemRenderer = {expr};"));
+                continue;
+            }
+            if let Some((line, import, metadata)) = resource_assignment(&attr.name, &attr.value) {
+                self.import(&import);
+                if !self.metadata.contains(&metadata) {
+                    // Java emits resource-bundle metadata ahead of the
+                    // Frame companion entries in ClassDef.vm.
+                    self.metadata.insert(0, metadata);
+                }
+                lines.push(line);
+            } else {
+                let (prop, expr) = prop_assignment(&attr.name, &attr.value);
+                lines.push(format!("temp.{prop} = {expr};"));
+            }
         }
         for attr in events {
             // Empty handlers warn (checked in flex-compiler-core) and are
@@ -284,68 +291,6 @@ impl Codegen<'_> {
             Node::Component { tag, .. } => super::manifest::is_named_property_tag(tag),
             _ => false,
         }
-    }
-
-    /// Assign one named property onto `target` inside a factory body.
-    pub(crate) fn emit_named_into(
-        &mut self,
-        lines: &mut Vec<String>,
-        target: &str,
-        node: &Node,
-    ) -> Result<(), GenError> {
-        let Node::Component {
-            tag,
-            attributes,
-            children,
-        } = node
-        else {
-            return Ok(());
-        };
-        let _ = attributes;
-        if tag.local == "states" {
-            return Ok(());
-        }
-        let elements: Vec<&Node> = children
-            .iter()
-            .filter(|c| !matches!(c, Node::Text(_)))
-            .collect();
-        let text = children.iter().find_map(|c| match c {
-            Node::Text(t) if !t.trim().is_empty() => Some(t.trim().to_string()),
-            _ => None,
-        });
-        match elements.as_slice() {
-            [] => {
-                if let Some(t) = text {
-                    lines.push(format!(
-                        "{target}.{} = \"{}\";",
-                        tag.local,
-                        escape_as3_string(&t)
-                    ));
-                }
-            }
-            [single] => {
-                let expr = self.inline_value(single)?;
-                if super::names::is_array_prop(&tag.local) {
-                    // Array-typed properties wrap even one child (and the
-                    // materialized array consumes a number, like the
-                    // reference).
-                    let _ = self.next_num("Array");
-                    lines.push(format!("{target}.{} = [{expr}];", tag.local));
-                } else {
-                    lines.push(format!("{target}.{} = {expr};", tag.local));
-                }
-            }
-            many => {
-                // An implicit array of children consumes a number.
-                let _ = self.next_num("Array");
-                let mut parts = Vec::new();
-                for child in many {
-                    parts.push(self.inline_value(child)?);
-                }
-                lines.push(format!("{target}.{} = [{}];", tag.local, parts.join(", ")));
-            }
-        }
-        Ok(())
     }
 }
 

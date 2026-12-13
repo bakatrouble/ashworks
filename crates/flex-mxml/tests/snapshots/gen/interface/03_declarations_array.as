@@ -29,7 +29,6 @@ import mx.filters.*;
 import mx.styles.*;
 import spark.components.Application;
 import spark.components.Application;
-import spark.components.Application;
 
 public class DeclarationsArray extends spark.components.Application
 {
@@ -41,7 +40,5 @@ public class DeclarationsArray extends spark.components.Application
 	mx_internal var _watchers : Array;
 	mx_internal var _bindingsByDestination : Object;
 	mx_internal var _bindingsBeginWithWord : Object;
-
-include "DeclarationsArray.mxml:0,0";
 
 }}

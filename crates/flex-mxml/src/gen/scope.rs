@@ -184,6 +184,8 @@ pub(crate) struct Codegen<'a> {
     /// Accumulated attribute/initializer validation diagnostics, drained
     /// by [`generate`](super::generate) into `GenError::Validation`.
     pub(crate) validation_errors: Vec<super::model::ValidationError>,
+    /// Companion classes generated for `itemRenderer` values.
+    pub(crate) renderer_units: Vec<super::renderers::GeneratedUnit>,
 }
 
 impl<'a> Codegen<'a> {
@@ -227,6 +229,7 @@ impl<'a> Codegen<'a> {
             )],
             states_declared: false,
             validation_errors: Vec::new(),
+            renderer_units: Vec::new(),
         }
     }
 

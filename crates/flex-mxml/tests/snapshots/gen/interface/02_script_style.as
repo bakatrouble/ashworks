@@ -30,7 +30,6 @@ import mx.styles.*;
 import spark.components.Application;
 import spark.components.Application;
 import spark.components.Button;
-import spark.components.Application;
 
 public class ScriptStyle extends spark.components.Application
 {

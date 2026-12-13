@@ -42,6 +42,9 @@ pub(crate) fn keep_config_for(
                 .clone()
                 .unwrap_or_else(|| "4.16.0".to_string()),
         ),
+        // Forced by the new generated-FlexInit debug field: the
+        // `-compiler.debug` flag governs Java's remote-alias traces.
+        debug: request.config.compiler.debug.value,
         ..PreLinkConfig::default()
     }
 }
