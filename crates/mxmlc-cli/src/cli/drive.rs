@@ -126,7 +126,7 @@ pub(crate) fn run_driver(
         }
     };
     print_unit_diagnostics(&link_input, stderr);
-    check_post_diagnostics(
+    super::drive_post::check_post_diagnostics(
         pre_probe,
         &link_input,
         target,
@@ -298,78 +298,6 @@ fn pre_driver_checks(
     {
         let _ = write!(stderr, "{body}");
         return Err(ExitCode::from(count));
-    }
-    Ok(())
-}
-
-/// Post-driver diagnostics (reference exit == `Error:` line count):
-/// the pre-probe lines plus one error per unsatisfied unit dependency.
-fn check_post_diagnostics(
-    pre_probe: Vec<String>,
-    link_input: &LinkInput,
-    target: &str,
-    symbols: &SymbolTable,
-    offenders: &[(String, String)],
-    compat_version: &str,
-    stderr: &mut dyn std::fmt::Write,
-) -> Result<(), ExitCode> {
-    let mut errors: Vec<String> = Vec::new();
-    errors.extend(pre_probe);
-    // `Versions` dependency check: a depended-on definition whose SWC
-    // minimum-supported-version exceeds the compatibility version errors
-    // once per (dependency, SWC) pair.
-    if !offenders.is_empty() {
-        let display = super::asc_blocks::display_path(target);
-        let mut seen: std::collections::HashSet<String> = std::collections::HashSet::new();
-        for unit in &link_input.units {
-            for dep in &unit.dependencies {
-                let dotted = dep.replace(':', ".");
-                let colon = dep.replace('.', ":");
-                let loc = symbols
-                    .lookup(dep)
-                    .or_else(|| symbols.lookup(&dotted))
-                    .or_else(|| symbols.lookup(&colon));
-                let Some(loc) = loc else {
-                    continue;
-                };
-                let Some((_, min)) = offenders.iter().find(|(l, _)| l == loc) else {
-                    continue;
-                };
-                let shown_loc = super::asc_blocks::display_path(loc);
-                let message = format!(
-                    "{display}: Error: The dependency {dotted} from {shown_loc} has a minimum supported version of {min}, which is higher than the compatibility version, {compat_version}."
-                );
-                if seen.insert(message.clone()) {
-                    errors.push(message);
-                }
-            }
-        }
-    }
-    for unit in &link_input.units {
-        // Import-like deps of this unit, for bare base-class resolution
-        // (`import flash.display.*` + `extends MovieClip`, the basicLoader
-        // shape: the reference qualifies through the wildcard import).
-        let imports: Vec<&str> = unit
-            .dependencies
-            .iter()
-            .map(String::as_str)
-            .filter(|dep| dep.contains('.') || dep.contains(':'))
-            .collect();
-        for dep in &unit.dependencies {
-            if !framework::dep_satisfied(dep, &imports, symbols, &link_input.units) {
-                errors.push(format!(
-                    "{target}: Error: Definition {dep} could not be found."
-                ));
-            }
-        }
-    }
-    if !errors.is_empty() {
-        for error in &errors {
-            let _ = writeln!(stderr, "{error}");
-        }
-        return Err(ExitCode::from(
-            u8::try_from(errors.len() % 256).unwrap_or(u8::MAX),
-        ));
     }
     Ok(())
 }
