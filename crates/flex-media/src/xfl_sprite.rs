@@ -34,6 +34,11 @@ pub struct Lowerer<'a> {
     pub(crate) font_ids: HashMap<String, u16>,
     pub(crate) sprite_ids: HashMap<String, u16>,
     pub(crate) bitmap_ids: HashMap<(u16, u16, Vec<u8>), u16>,
+    pub(crate) jpeg_ids: HashMap<(u16, u16, Vec<u8>, Vec<u8>), u16>,
+    /// Per-item bitmap encoding choice (`jpeg` vs lossless)
+    /// from `MediaItem` compression attrs, keyed by item
+    /// name/href; absent keys default to lossless.
+    pub(crate) bitmap_media: HashMap<String, crate::xfl_bitmap::BitmapChoice>,
     pub(crate) in_progress: HashSet<String>,
     pub(crate) defs: Vec<swf::Tag<'a>>,
     pub(crate) symbols: HashMap<&'a str, &'a SymbolItem>,
@@ -55,38 +60,6 @@ pub struct Lowerer<'a> {
 pub use crate::xfl_scripts::FrameScript;
 
 impl<'a> Lowerer<'a> {
-    #[must_use]
-    pub fn new(symbols: &'a [SymbolItem]) -> Self {
-        Self::new_with_resolver(symbols, None)
-    }
-
-    /// Lowerer with a package-relative file resolver for bitmap
-    /// instances (`DOMBitmapInstance` sources resolve through it;
-    /// `None` or a miss gates those symbols exactly as before).
-    #[must_use]
-    pub fn new_with_resolver(
-        symbols: &'a [SymbolItem],
-        file_resolver: Option<FileResolver<'a>>,
-    ) -> Self {
-        Self {
-            next_id: 1,
-            shape_ids: HashMap::new(),
-            font_ids: HashMap::new(),
-            sprite_ids: HashMap::new(),
-            bitmap_ids: HashMap::new(),
-            in_progress: HashSet::new(),
-            defs: Vec::new(),
-            symbols: symbols
-                .iter()
-                .filter_map(|s| s.name.as_deref().map(|n| (n, s)))
-                .collect(),
-            file_resolver,
-            timeline_generator: None,
-            document_package: None,
-            generated_classes: Vec::new(),
-        }
-    }
-
     /// Definition tags allocated so far, in id order.
     #[must_use]
     pub fn defs(&self) -> &[swf::Tag<'a>] {

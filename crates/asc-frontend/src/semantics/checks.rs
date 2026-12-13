@@ -23,7 +23,7 @@
 use super::core::Resolver;
 use super::core::{Use, UseKind};
 use super::symbols::{BindingKind, Diagnostic, ScopeId, Severity};
-use super::util::{position_trailer, starts_uppercase};
+use super::util::{position_trailer, print_ty, starts_uppercase};
 use crate::ast::{Expr, ExprKind, FunctionDef, Stmt, TypeExpression};
 use crate::lexer::Span;
 
@@ -267,19 +267,6 @@ fn printed_ty(ty: Option<&TypeExpression>) -> String {
     ty.map_or_else(|| "*".to_string(), print_ty)
 }
 
-fn print_ty(ty: &TypeExpression) -> String {
-    let mut out = ty.base.clone();
-    if !ty.args.is_empty() {
-        use std::fmt::Write as _;
-        let args: Vec<String> = ty.args.iter().map(print_ty).collect();
-        let _ = write!(out, ".<{}>", args.join(","));
-    }
-    if ty.nullable {
-        out.push('?');
-    }
-    out
-}
-
 impl Resolver {
     /// Phrase one unresolved use as a diagnostic, mirroring the
     /// reference's strict-method / undefined-property / unknown-type /
@@ -327,7 +314,7 @@ impl Resolver {
                 Severity::Error,
             ),
             UseKind::BareCall => {
-                if starts_uppercase(name) && !self.scope_has_binding(use_.scope, name) {
+                if starts_uppercase(name) && !self.binds_name(use_.scope, name) {
                     // Possible off-path sibling type used as a cast
                     // (`ListCollectionView_Sort_VO(…)`): nothing binds the
                     // name, so it may be a type in a file off the source
@@ -356,7 +343,7 @@ impl Resolver {
             // a name that resolves to a known interface is handled in
             // `check_use`, where the binding is visible.
             UseKind::NewCall => {
-                if starts_uppercase(name) && !self.scope_has_binding(use_.scope, name) {
+                if starts_uppercase(name) && !self.binds_name(use_.scope, name) {
                     if self.strict {
                         (
                             format!(
@@ -381,6 +368,16 @@ impl Resolver {
             UseKind::MethodCall => (
                 format!(
                     "Call to a possibly undefined method {name} through a reference with static type {}.{}",
+                    self.receiver_type_name(use_),
+                    position_trailer(&use_.span),
+                ),
+                Severity::Error,
+            ),
+            // Explicit-`this` member read/write (`kError_Strict_UndefinedProperty`):
+            // same receiver rules as the method-call phrasing above.
+            UseKind::MemberAccess => (
+                format!(
+                    "Access of possibly undefined property {name} through a reference with static type {}.{}",
                     self.receiver_type_name(use_),
                     position_trailer(&use_.span),
                 ),

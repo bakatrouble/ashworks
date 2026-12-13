@@ -168,7 +168,10 @@ impl<'a> Lowerer<'a> {
                 Some(())
             }
             ElementKind::BitmapInstance => {
-                let reference = element.bitmap_item_ref.as_deref()?;
+                let reference = element
+                    .bitmap_item_ref
+                    .as_deref()
+                    .or(element.library_item_ref.as_deref())?;
                 let character = self.bitmap_char(reference)?;
                 let own = element.matrix.unwrap_or_default();
                 out.push((
