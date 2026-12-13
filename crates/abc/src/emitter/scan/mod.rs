@@ -130,7 +130,14 @@ impl FlagScan {
                 catches,
                 finally,
             } => {
-                self.with_or_try = true;
+                // The reference activates for `try` only when handlers
+                // do work: a `finally` (even empty) or any catch whose
+                // body holds a statement (an `Empty` counts; nested
+                // empty blocks do not). Empty-catch-only tries stay in
+                // register mode (probe-verified).
+                if finally.is_some() || catches.iter().any(|c| !stmt_is_empty(&c.body)) {
+                    self.with_or_try = true;
+                }
                 self.stmt(body, depth);
                 for c in catches {
                     self.stmt(&c.body, depth);
@@ -280,5 +287,17 @@ impl FlagScan {
             }
             _ => {}
         }
+    }
+}
+
+/// Whether a statement carries no handler work for the try-activation
+/// trigger: only (nested) empty blocks qualify. An `Empty` statement
+/// (`;`, or a stripped bare `trace(...)`) still counts as a statement
+/// in the reference and activates — probe-verified (`catch {}` and
+/// `catch { {} }` stay register-mode; `catch { ; }` activates).
+fn stmt_is_empty(s: &A::Stmt) -> bool {
+    match s {
+        A::Stmt::Block(ss) => ss.iter().all(stmt_is_empty),
+        _ => false,
     }
 }
