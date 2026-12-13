@@ -39,6 +39,7 @@ mod external_chains;
 mod external_xml;
 mod fxg;
 mod gen_errors;
+mod gen_imports;
 mod i18n;
 mod mxml;
 mod mxml_builder_checks;
