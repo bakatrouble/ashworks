@@ -30,6 +30,27 @@ pub struct XflPackage {
     document_package: String,
 }
 
+/// Normalize a zip entry name to the package-relative
+/// `/`-joined form folder packages use: `\` → `/`, strip a
+/// leading drive prefix (`C:/…` → `…`), then strip leading `/`
+/// (absolute entries). UNC prefixes beyond the leading slashes
+/// (`server/share/…`) are left as-is — no package-relative root
+/// is derivable from them.
+fn normalize_zip_entry_name(raw: &str) -> String {
+    let replaced = raw.replace('\\', "/");
+    let bytes = replaced.as_bytes();
+    let driven = if bytes.len() >= 3
+        && bytes[0].is_ascii_alphabetic()
+        && bytes[1] == b':'
+        && bytes[2] == b'/'
+    {
+        &replaced[3..]
+    } else {
+        &replaced[..]
+    };
+    driven.trim_start_matches('/').to_string()
+}
+
 /// Derive the document package name from a package path: file
 /// basename minus a trailing `.xfl`/`.fla` suffix (case verbatim),
 /// plus `_fla` — Animate's `<stem>_fla.MainTimeline` package shape.
@@ -63,11 +84,13 @@ impl XflPackage {
             if entry.is_dir() {
                 continue;
             }
-            // Windows-created zips may use `\` separators; normalize
-            // to `/` so forward-slash reads (parse paths, hrefs)
-            // resolve identically to folder packages. On a name
-            // collision after normalization the later entry wins.
-            let name = entry.name()?.replace('\\', "/");
+            // Windows-created zips may use `\` separators and
+            // absolute/drive-prefixed names (`C:\…`, `/…`); normalize
+            // to package-relative `/` names so forward-slash reads
+            // (parse paths, hrefs) resolve identically to folder
+            // packages. On a name collision after normalization
+            // the later entry wins.
+            let name = normalize_zip_entry_name(&entry.name()?);
             let mut bytes = Vec::new();
             entry.read_to_end(&mut bytes)?;
             files.insert(name, bytes);
