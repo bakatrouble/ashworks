@@ -1272,6 +1272,7 @@ dependencies = [
  "flex-compiler-core",
  "flex-config",
  "flex-linker",
+ "flex-media",
  "flex-swc",
  "swf",
  "zip",

@@ -65,6 +65,7 @@ pub mod text_warnings;
 pub mod unit_embeds;
 pub mod validate;
 pub mod validate_stage;
+pub(crate) mod xfl_target;
 
 use std::process::ExitCode;
 
