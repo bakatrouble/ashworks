@@ -116,3 +116,77 @@ fn reference_line_renders_path_and_excerpt() {
         "/w/bad.xml(2): Error: unknown configuration variable 'bogus'\n\n<flex-config><bogus>true</bogus></flex-config>\n"
     );
 }
+
+// Full-schema coverage. Each var/child below is a real Java config entry
+// (`cfgXxx` setter or `getXxxConfiguration()` getter) not pinned by the
+// original corpus table.
+
+#[test]
+fn full_schema_bool_var_is_validated() {
+    let err = validate_text("<?xml version=\"1.0\"?>\n<flex-config><compiler><headless-server>maybe</headless-server></compiler></flex-config>\n").unwrap_err();
+    assert_eq!(
+        err.body,
+        "configuration variable 'compiler.headless-server' requires 'true' or 'false', got 'maybe'"
+    );
+}
+
+#[test]
+fn full_schema_child_config_and_single_string_are_accepted() {
+    validate_text("<?xml version=\"1.0\"?>\n<flex-config><compiler><fonts><advanced-anti-aliasing>false</advanced-anti-aliasing></fonts><actionscript-file-encoding>utf8</actionscript-file-encoding></compiler></flex-config>\n")
+        .expect("schema child config and string var must pass");
+}
+
+#[test]
+fn long_type_mismatch_is_reported() {
+    let err = validate_text("<?xml version=\"1.0\"?>\n<flex-config><benchmark-time-filter>abc</benchmark-time-filter></flex-config>\n").unwrap_err();
+    assert_eq!(
+        err.body,
+        "configuration variable 'benchmark-time-filter' requires a long, got 'abc'"
+    );
+}
+
+#[test]
+fn java_decode_accepts_hex_integer() {
+    validate_text("<?xml version=\"1.0\"?>\n<flex-config><default-background-color>0xFFFFFF</default-background-color></flex-config>\n")
+        .expect("Integer.decode accepts 0x-prefixed hex");
+}
+
+#[test]
+fn missing_named_argument_is_reported() {
+    let err = validate_text("<?xml version=\"1.0\"?>\n<flex-config><default-size><width>800</width><foo>600</foo></default-size></flex-config>\n").unwrap_err();
+    assert_eq!(
+        err.body,
+        "configuration variable 'default-size' requires a value for 'height'"
+    );
+}
+
+#[test]
+fn duplicate_named_argument_is_reported() {
+    let err = validate_text("<?xml version=\"1.0\"?>\n<flex-config><default-size><width>800</width><width>600</width></default-size></flex-config>\n").unwrap_err();
+    assert_eq!(
+        err.body,
+        "configuration variable 'default-size' expected 'height', got 'width'"
+    );
+}
+
+#[test]
+fn open_list_item_names_are_checked_before_path_resolution() {
+    let err = validate_text("<?xml version=\"1.0\"?>\n<flex-config><compiler><source-path><bogus>nosuchdir</bogus></source-path></compiler></flex-config>\n").unwrap_err();
+    assert_eq!(
+        err.body,
+        "configuration variable 'compiler.source-path' expected 'path-element', got 'bogus'"
+    );
+}
+
+#[test]
+fn rsl_path_alternating_names_are_accepted() {
+    validate_text("<?xml version=\"1.0\"?>\n<flex-config><runtime-shared-library-path><path-element>a.swc</path-element><rsl-url>b.swf</rsl-url></runtime-shared-library-path></flex-config>\n")
+        .expect("path-element/rsl-url is the Java getArgName sequence");
+}
+
+#[test]
+fn hidden_schema_var_is_accepted() {
+    // `file-specs` is hidden from `-dump-config` but `isValidVar` holds.
+    validate_text("<?xml version=\"1.0\"?>\n<flex-config><file-specs><path-element>Hello.as</path-element></file-specs></flex-config>\n")
+        .expect("hidden Java vars are still valid config vars");
+}
