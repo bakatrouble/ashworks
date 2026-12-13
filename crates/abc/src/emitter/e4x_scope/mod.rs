@@ -114,6 +114,7 @@ impl super::Emitter<'_> {
         if !pkg_uri.is_empty() {
             set.push(self.pool.package_ns(&pkg_uri));
         }
+        self.push_wildcard_packages(&mut set);
         set.extend(seg3_ids);
         // The scope set carries both private namespaces from the
         // reference `used_namespaces`: the file-internal one and the
@@ -153,6 +154,18 @@ impl super::Emitter<'_> {
             set.push(self.pool.namespace(C_STATIC_PROTECTED_NS, s));
         }
         Some(set)
+    }
+
+    /// Wildcard-import packages join the scope set (reference
+    /// `getScopeList` membership; explicit imports do not).
+    fn push_wildcard_packages(&mut self, set: &mut Vec<u32>) {
+        let wildcards = self.imports.wildcard_packages.clone();
+        for wpkg in &wildcards {
+            let id = self.pool.package_ns(wpkg);
+            if !set.contains(&id) {
+                set.push(id);
+            }
+        }
     }
 
     /// Scope-set multiname (`Multiname`, or `MultinameA` for attributes)

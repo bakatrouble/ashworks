@@ -267,7 +267,7 @@ impl Codegen<'_> {
         if class.starts_with("spark.layouts.") {
             return false;
         }
-        if class == "mx.rpc.http.HTTPService" {
+        if class == "mx.rpc.http.mxml.HTTPService" {
             return false;
         }
         true

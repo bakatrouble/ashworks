@@ -45,7 +45,7 @@ import mx.core.IPropertyChangeNotifier;
 import mx.core.UIComponentDescriptor;
 import mx.core.mx_internal;
 import mx.filters.*;
-import mx.rpc.http.HTTPService;
+import mx.rpc.http.mxml.HTTPService;
 import mx.styles.*;
 
 
@@ -81,7 +81,7 @@ public class ServiceBinding
 	/**
  * @private
  **/
-    public var svc : mx.rpc.http.HTTPService;
+    public var svc : mx.rpc.http.mxml.HTTPService;
 
 
 
@@ -219,9 +219,9 @@ new mx.core.UIComponentDescriptor({
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _ServiceBinding_HTTPService1_i() : mx.rpc.http.HTTPService
+private function _ServiceBinding_HTTPService1_i() : mx.rpc.http.mxml.HTTPService
 {
-	var temp : mx.rpc.http.HTTPService = new mx.rpc.http.HTTPService();
+	var temp : mx.rpc.http.mxml.HTTPService = new mx.rpc.http.mxml.HTTPService();
 	temp.url = "http://example.com/data";
 	temp.request = {q: "flex", page: 1};
 	temp.initialized(this, "svc")
