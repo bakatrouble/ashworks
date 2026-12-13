@@ -106,12 +106,26 @@ pub(crate) fn check_post_diagnostics(
         }
     }
     if !errors.is_empty() {
-        for error in &errors {
-            let _ = writeln!(stderr, "{error}");
-        }
+        let _ = write!(stderr, "{}", render_post_diagnostic_blocks(&errors));
         return Err(ExitCode::from(
             u8::try_from(errors.len() % 256).unwrap_or(u8::MAX),
         ));
     }
     Ok(())
+}
+
+/// Reference `DependencyWalker` diagnostics are separate blocks: each
+/// `Error:` line is followed by a blank line, exactly like the ASC
+/// diagnostics rendered by `asc_blocks`. Keeping them in one single-newline
+/// run collapses the blocks when the harness canonicalizes diagnostics, so
+/// render the trailing blank line here. Message text and error count are
+/// untouched — only block separation changes.
+#[must_use]
+pub fn render_post_diagnostic_blocks(errors: &[String]) -> String {
+    let mut out = String::new();
+    for error in errors {
+        out.push_str(error);
+        out.push_str("\n\n");
+    }
+    out
 }
