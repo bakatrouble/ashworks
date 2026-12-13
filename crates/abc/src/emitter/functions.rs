@@ -4,7 +4,7 @@ use super::frame::Frame;
 use super::scan::scan_body_flags;
 use super::{
     BodyRec, ExcRec, METHOD_NATIVE, METHOD_NEED_ACTIVATION, METHOD_NEED_ARGUMENTS,
-    METHOD_NEED_REST, Result,
+    METHOD_NEED_REST, METHOD_SET_DXNS, Result,
 };
 use crate::op::{
     OP_DUP, OP_NEWACTIVATION, OP_PUSHSCOPE, OP_PUSHUNDEFINED, OP_RETURNVALUE, OP_RETURNVOID,
@@ -34,7 +34,7 @@ impl super::Emitter<'_> {
         // Activation: nested functions, `with`, or `try` only
         // (`...rest`/`arguments` alone set NEED_REST/NEED_ARGUMENTS).
         let has_rest = f.sig.params.iter().any(|p| p.rest);
-        let (_has_nested, uses_arguments, needs_activation) = scan_body_flags(&body);
+        let (_has_nested, uses_arguments, needs_activation, has_dxns) = scan_body_flags(&body);
         let mut flags = 0u8;
         if has_rest {
             flags |= METHOD_NEED_REST;
@@ -44,6 +44,9 @@ impl super::Emitter<'_> {
         }
         if needs_activation {
             flags |= METHOD_NEED_ACTIVATION;
+        }
+        if has_dxns {
+            flags |= METHOD_SET_DXNS;
         }
         if native {
             let mi = self.reserve_method();

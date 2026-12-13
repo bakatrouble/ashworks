@@ -1,9 +1,10 @@
 //! Member-declaration tables, trait encoding and numeric-constant interning.
 
 use super::frame::Frame;
+use super::scan::scan_body_flags;
 use super::{
-    Emitter, MemberDecl, TRAIT_CLASS, TRAIT_CONST, TRAIT_FUNCTION, TRAIT_GETTER, TRAIT_METHOD,
-    TRAIT_SETTER, TRAIT_SLOT, TraitRec,
+    Emitter, MemberDecl, Result, TRAIT_CLASS, TRAIT_CONST, TRAIT_FUNCTION, TRAIT_GETTER,
+    TRAIT_METHOD, TRAIT_SETTER, TRAIT_SLOT, TraitRec,
 };
 use crate::constant_pool::{C_NAMESPACE, C_PACKAGE_INTERNAL_NS};
 use crate::reader::Writer;
@@ -287,5 +288,65 @@ impl Emitter<'_> {
         let (kind, uri) = self.class_ns_def_for(fr, n)?;
         let s = self.pool.string(&uri);
         Some(self.pool.namespace(kind, s))
+    }
+
+    /// Originating-method register maps for a propagated dxns
+    /// sequence: the reference re-emits the directive expression in
+    /// the ctor with the defining method's allocation (a param reads
+    /// as its origin register), so rebuild that map with the same
+    /// steps `emit_function` uses.
+    fn dxns_origin_maps(
+        f: &A::FunctionDef,
+    ) -> (
+        std::collections::HashMap<String, u32>,
+        std::collections::HashMap<String, u32>,
+        std::collections::HashMap<String, A::TypeExpression>,
+    ) {
+        let body = f.body.clone().unwrap_or_default();
+        let has_rest = f.sig.params.iter().any(|p| p.rest);
+        let (_nested, uses_arguments, needs_act, _dxns) = scan_body_flags(&body);
+        let mut fr = Frame::new(f.sig.params.len() as u32, false);
+        for (i, p) in f.sig.params.iter().enumerate() {
+            fr.bind_param(i as u32, &p.name);
+            if let Some(ty) = &p.ty
+                && !ty.is_star()
+            {
+                fr.local_types.insert(p.name.clone(), ty.clone());
+            }
+        }
+        let has_arguments = uses_arguments && !has_rest;
+        if has_arguments {
+            fr.next_local += 1;
+            if !needs_act {
+                fr.locals
+                    .insert("arguments".to_string(), f.sig.params.len() as u32 + 1);
+            }
+        }
+        if needs_act {
+            Self::setup_act_slots(&mut fr, &f.sig.params, &body, has_arguments);
+        } else {
+            let hoisted = super::scan::collect_hoisted_vars(&body);
+            Self::declare_hoisted(&mut fr, &hoisted);
+        }
+        (fr.locals, fr.act_slot_map, fr.local_types)
+    }
+
+    /// Emit a propagated dxns sequence under the origin method's
+    /// register maps, then restore the ctor frame's maps.
+    pub(super) fn gen_dxns_seq(
+        &mut self,
+        fr: &mut Frame,
+        e: &A::Expr,
+        origin: &A::FunctionDef,
+    ) -> Result<()> {
+        let (locals, act_map, local_types) = Self::dxns_origin_maps(origin);
+        let saved_locals = std::mem::replace(&mut fr.locals, locals);
+        let saved_act = std::mem::replace(&mut fr.act_slot_map, act_map);
+        let saved_types = std::mem::replace(&mut fr.local_types, local_types);
+        let r = self.gen_default_xml_ns(fr, e);
+        fr.locals = saved_locals;
+        fr.act_slot_map = saved_act;
+        fr.local_types = saved_types;
+        r
     }
 }
