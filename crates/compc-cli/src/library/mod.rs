@@ -315,11 +315,14 @@ pub fn build(
     let root_text = root_source(&root_class);
     let root_program = asc_frontend::parser::parse(&root_text)
         .map_err(|e| format!("generated root class parse: {e}"))?;
+    // The root checksum varies per case: `root_text` embeds
+    // `root_class`, which is derived from the compiled unit
+    // checksums. A fixed pin only holds for a few cases (e.g.
+    // ls-c-c-classes-00 = 1498774417; ls-c-c-file-00 =
+    // 2916514475). The value is written into the catalog
+    // signatureChecksum (verified equal to the release output),
+    // so no constant assert is valid here.
     let root_checksum = flex_as3::signature::asc::checksum(&root_program, &root_text);
-    debug_assert_eq!(
-        root_checksum, 1_498_774_417,
-        "generated Sprite root checksum"
-    );
     let mut root_unit = Unit::empty(&root_class);
     root_unit.defs = vec![root_class.clone()];
     root_unit.inheritance = vec!["flash.display:Sprite".to_string()];

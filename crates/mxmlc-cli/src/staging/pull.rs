@@ -58,6 +58,31 @@ pub fn stage_sibling_sources(roots: &[Source], source_path: &SourcePath) -> Vec<
     pulled
 }
 
+/// Stage `-includes` classes as compilation roots (Java
+/// `getIncludeClasses`): resolve each comma piece against the
+/// source path and append hits not already staged. Unresolvable
+/// pieces (framework classes) stage nothing.
+pub fn stage_include_sources(
+    roots: &mut Vec<Source>,
+    includes: &[String],
+    source_path: &SourcePath,
+) {
+    let mut known: HashSet<String> = roots.iter().map(canonical_key).collect();
+    for value in includes {
+        for piece in value.split(',') {
+            let piece = piece.trim();
+            if piece.is_empty() {
+                continue;
+            }
+            if let Some(source) = source_path.resolve_source(piece)
+                && known.insert(canonical_key(&source))
+            {
+                roots.push(source);
+            }
+        }
+    }
+}
+
 /// Only real on-disk sources participate (generated/inline units have no
 /// file context; resolving their references against the compile's working
 /// directory would stage unrelated files).
