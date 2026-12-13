@@ -1,12 +1,12 @@
 //! Assignment statements and member stores in void and value mode.
 
-use super::frame::Frame;
+use super::frame::{Frame, FrameKind};
 use super::{Result, err};
 use crate::constant_pool::Multiname;
 use crate::op::{
     OP_ADD, OP_BITAND, OP_BITOR, OP_BITXOR, OP_DIVIDE, OP_DUP, OP_FINDPROPERTY, OP_GETPROPERTY,
-    OP_GETSCOPEOBJECT, OP_GETSLOT, OP_LSHIFT, OP_MODULO, OP_MULTIPLY, OP_POP, OP_RSHIFT,
-    OP_SETPROPERTY, OP_SETSLOT, OP_SETSUPER, OP_SUBTRACT, OP_URSHIFT,
+    OP_GETSCOPEOBJECT, OP_GETSLOT, OP_INITPROPERTY, OP_LSHIFT, OP_MODULO, OP_MULTIPLY, OP_POP,
+    OP_RSHIFT, OP_SETPROPERTY, OP_SETSLOT, OP_SETSUPER, OP_SUBTRACT, OP_URSHIFT,
 };
 use asc_frontend::ast as A;
 
@@ -88,7 +88,17 @@ impl super::Emitter<'_> {
             self.gen_value_expected(fr, value, Some(Self::star_ty(value)))?;
             Self::emit_assign_op(fr, op);
             fr.sd(-1);
-            fr.op1(OP_SETPROPERTY, mn, -2);
+            // `CodeGenerator.evaluate(SetExpressionNode)` (CodeGenerator.java:1265)
+            // sets `is_constinit` for `is_ctor && node.isThis()`; the selector's
+            // this-flag survives compound assignment, so a constructor store to
+            // a `this` member initializes even when the member is inherited
+            // (`ActionBlockEmitter.SetProperty` -> `OP_initproperty`, lines 3305-3307).
+            let store = if matches!(base.kind, A::ExprKind::This) && fr.kind == FrameKind::Ctor {
+                OP_INITPROPERTY
+            } else {
+                OP_SETPROPERTY
+            };
+            fr.op1(store, mn, -2);
         } else {
             // Member/qualified compound targets keep the value-context
             // spill path, then pop the reloaded copy.

@@ -181,3 +181,63 @@ fn boolean_library_static_test_has_no_convertb() {
     }
     assert_eq!(convertb, 1, "a non-Boolean library member still converts");
 }
+
+fn store_counts(code: &[u8]) -> (usize, usize) {
+    let mut r = swf::avm2::read::Reader::new(code);
+    let (mut init, mut set) = (0, 0);
+    while let Ok(op) = r.read_op() {
+        match op {
+            Instruction::InitProperty { .. } => init += 1,
+            Instruction::SetProperty { .. } => set += 1,
+            _ => {}
+        }
+    }
+    (init, set)
+}
+
+fn named_code(bytes: &[u8], suffix: &str) -> Vec<u8> {
+    let file = ruffle_abc(bytes);
+    let pool = &file.constant_pool;
+    let body = file
+        .method_bodies
+        .iter()
+        .find(|body| {
+            let idx = file.methods[body.method.0 as usize].name.0;
+            idx != 0 && String::from_utf8_lossy(&pool.strings[idx as usize - 1]).ends_with(suffix)
+        })
+        .expect("method body present");
+    body.code.clone()
+}
+
+/// A compound assignment to an inherited `this` member initializes in a
+/// constructor and sets in a method. The this-flag on the assignment's
+/// selector survives the compound form, so CodeGenerator.java:1265's
+/// `is_ctor && node.isThis()` still holds; `SetProperty` then selects
+/// `OP_initproperty` (ActionBlockEmitter.java:3305-3307).
+#[test]
+fn compound_this_inherited_store_initializes_in_ctor_only() {
+    let stub = LibraryStub {
+        capability_type: "Boolean",
+    };
+    let src = "package {\nimport lib.Base;\npublic class Main extends lib.Base {\npublic function Main() { super(); this.field += 1.0; }\npublic function f():void { this.field += 2.0; }\n}\n}\n";
+    let bytes = emit_with(&stub, src);
+    assert_eq!(store_counts(&ctor_code(&bytes)), (1, 0));
+    assert_eq!(store_counts(&named_code(&bytes, "/f")), (0, 1));
+}
+
+/// Value-position compound assignment obeys the same constructor rule:
+/// the spilled result is stored back with `initproperty`, while a method
+/// still uses `setproperty`.
+#[test]
+fn compound_this_inherited_value_store_initializes_in_ctor() {
+    let stub = LibraryStub {
+        capability_type: "Boolean",
+    };
+    let src = "package {\nimport lib.Base;\npublic class Main extends lib.Base {\npublic var out:Number;\npublic function Main() { super(); out = (this.field += 1.0); }\npublic function f():void { out = (this.field += 2.0); }\n}\n}\n";
+    let bytes = emit_with(&stub, src);
+    // The ctor initializes both the compound result and the bare `out`
+    // member; in the method the `this` compound sets while bare `out`
+    // still initializes via its instance scope.
+    assert_eq!(store_counts(&ctor_code(&bytes)), (2, 0));
+    assert_eq!(store_counts(&named_code(&bytes, "/f")), (1, 1));
+}

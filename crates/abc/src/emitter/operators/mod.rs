@@ -7,11 +7,11 @@ mod binary;
 mod incr;
 mod unary;
 
-use super::frame::Frame;
+use super::frame::{Frame, FrameKind};
 use super::{Result, err};
 use crate::op::{
-    OP_DELETEPROPERTY, OP_DUP, OP_GETPROPERTY, OP_GETSCOPEOBJECT, OP_KILL, OP_POP, OP_PUSHFALSE,
-    OP_SETPROPERTY, OP_SETSLOT,
+    OP_DELETEPROPERTY, OP_DUP, OP_GETPROPERTY, OP_GETSCOPEOBJECT, OP_INITPROPERTY, OP_KILL, OP_POP,
+    OP_PUSHFALSE, OP_SETPROPERTY, OP_SETSLOT,
 };
 use asc_frontend::ast as A;
 
@@ -127,7 +127,15 @@ impl super::Emitter<'_> {
             fr.op0(OP_DUP, 1);
             let t = fr.tmp();
             fr.setlocal(t);
-            fr.op1(OP_SETPROPERTY, mn, -2);
+            // Same `is_ctor && node.isThis()` const-init rule as statement
+            // position (CodeGenerator.java:1265): value-position compound
+            // stores to a `this` member initialize in a constructor.
+            let store = if matches!(base.kind, A::ExprKind::This) && fr.kind == FrameKind::Ctor {
+                OP_INITPROPERTY
+            } else {
+                OP_SETPROPERTY
+            };
+            fr.op1(store, mn, -2);
             fr.getlocal(t);
             fr.asm.u8(OP_KILL);
             fr.asm.u30(t);
