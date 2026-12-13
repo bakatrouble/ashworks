@@ -59,10 +59,8 @@ impl Codegen<'_> {
             } else if !items.is_empty() {
                 lines.push(format!("{target} = [{}];", items.join(", ")));
             }
-        } else if super::super::names::uses_content_factory(
-            class,
-            self.component_info_for(class).as_ref(),
-        ) {
+        } else if super::super::names::uses_content_factory(self.component_info_for(class).as_ref())
+        {
             // Pre-order: reserve the number, build items, insert the
             // definition before them.
             let n = self.next_num("Array");

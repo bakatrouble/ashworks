@@ -1,0 +1,196 @@
+//! Synthetic `ComponentInfo` for the AS3 golden snapshots.
+
+use flex_mxml::r#gen::{ComponentInfo, ComponentModel, PropertyInfo};
+
+const ATTR_NAMES: &[&str] = &[
+    "available",
+    "backgroundColor",
+    "baseline",
+    "change",
+    "className",
+    "click",
+    "club",
+    "code",
+    "color",
+    "country",
+    "creationComplete",
+    "currencyISOCode",
+    "currencySymbol",
+    "data",
+    "dataField",
+    "dataProvider",
+    "decimalSeparator",
+    "description",
+    "destination",
+    "digitsType",
+    "dragEnabled",
+    "dragMoveEnabled",
+    "dropEnabled",
+    "encoding",
+    "errorText",
+    "excludeFrom",
+    "firstName",
+    "fontFamily",
+    "fontLookup",
+    "fontSize",
+    "fractionalDigits",
+    "groupingPattern",
+    "groupingSeparator",
+    "headerText",
+    "height",
+    "id",
+    "includeIn",
+    "initialize",
+    "keywords",
+    "label",
+    "labelField",
+    "lastName",
+    "layout",
+    "left",
+    "liveDragging",
+    "locale",
+    "maximum",
+    "method",
+    "minimum",
+    "moduleLoader.url",
+    "msg.text",
+    "name",
+    "negativeCurrencyFormat",
+    "number",
+    "position",
+    "propertyName",
+    "requireSelection",
+    "required",
+    "restrict",
+    "retries",
+    "right",
+    "selectedIndex",
+    "selectedItem",
+    "sequenceLabel",
+    "snapInterval",
+    "source",
+    "target",
+    "testID",
+    "testLabel.text",
+    "testSWF",
+    "text",
+    "timeout",
+    "title",
+    "trailingZeros",
+    "url",
+    "useGrouping",
+    "value",
+    "valueExpression",
+    "verbose",
+    "version",
+    "visible",
+    "waitEvent",
+    "waitTarget",
+    "width",
+    "widthInChars",
+    "x",
+    "y",
+];
+
+/// Synthetic type table for the golden snapshots. It supplies the same
+/// metadata the SWC harvest supplies in a real compile: `[Event(name,type)]`,
+/// `[Style(format)]`, `[Inspectable(format)]`, `[PercentProxy]`,
+/// `[DefaultProperty]`, `Array` property types and the IMXMLObject /
+/// IUIComponent ancestor bits. Java citations for each rule are in
+/// `flex-mxml/src/gen/names.rs`.
+#[derive(Debug)]
+pub struct GoldenModel;
+
+impl ComponentModel for GoldenModel {
+    fn class_exists(&self, _qname: &str) -> bool {
+        true
+    }
+
+    fn component_info(&self, qname: &str) -> Option<ComponentInfo> {
+        let mut info = ComponentInfo::default();
+        // Event handler parameter types (`TypeTable.EventListHelper`).
+        for (name, ty) in [
+            ("click", "flash.events.MouseEvent"),
+            ("creationComplete", "mx.events.FlexEvent"),
+            ("initialize", "mx.events.FlexEvent"),
+        ] {
+            info.event_types.insert(name.into(), ty.into());
+        }
+        // Style names and color formats (`AbstractBuilder.getIsColor`).
+        for name in [
+            "fontFamily",
+            "fontSize",
+            "fontLookup",
+            "locale",
+            "liveDragging",
+        ] {
+            info.styles.insert(name.into(), Some("String".into()));
+        }
+        for name in ["color", "backgroundColor"] {
+            info.style_formats.insert(name.into(), Some("Color".into()));
+        }
+        // Percent proxies and Array-typed properties.
+        for (name, proxy) in [("width", "percentWidth"), ("height", "percentHeight")] {
+            info.properties.insert(
+                name.into(),
+                PropertyInfo {
+                    type_name: Some("Number".into()),
+                    writable: true,
+                    percent_proxy: true,
+                    percent_proxy_name: Some(proxy.into()),
+                    ..Default::default()
+                },
+            );
+        }
+        for name in ["mxmlContent", "columns", "helpContent", "source"] {
+            info.properties.insert(
+                name.into(),
+                PropertyInfo {
+                    type_name: Some("Array".into()),
+                    writable: true,
+                    ..Default::default()
+                },
+            );
+        }
+        for (name, ty) in [("digitsType", "uint"), ("fractionalDigits", "int")] {
+            info.properties.insert(
+                name.into(),
+                PropertyInfo {
+                    type_name: Some(ty.into()),
+                    writable: true,
+                    ..Default::default()
+                },
+            );
+        }
+        // Names that must not trip unknown-attribute validation.
+        for name in ATTR_NAMES {
+            info.methods.insert((*name).into());
+        }
+        let short = qname.rsplit('.').next().unwrap_or(qname);
+        let imxml = qname.starts_with("fxg.views.")
+            || qname.starts_with("mx.rpc.")
+            || qname.starts_with("spark.primitives.")
+            || qname.starts_with("spark.formatters.")
+            || qname.starts_with("spark.collections.")
+            || qname.starts_with("mx.collections.")
+            || qname.starts_with("mx.graphics.");
+        if imxml {
+            info.ancestors.insert("mx.core.IMXMLObject".into());
+        }
+        if !matches!(short, "GridColumn" | "DataGridColumn" | "Object" | "Array") {
+            info.ancestors.insert("mx.core.IUIComponent".into());
+        }
+        info.default_property = Some(
+            if qname.contains("Application")
+                || qname.contains("SkinnableContainer")
+                || matches!(short, "Form" | "FormItem")
+            {
+                "mxmlContentFactory"
+            } else {
+                "mxmlContent"
+            }
+            .into(),
+        );
+        Some(info)
+    }
+}

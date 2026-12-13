@@ -24,6 +24,10 @@ use std::path::PathBuf;
 
 use flex_mxml::{GenOptions, parse_and_generate};
 
+mod gen_support;
+
+use self::gen_support::GoldenModel;
+
 fn manifest_dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
 }
@@ -121,7 +125,9 @@ fn class_name_for(src: &str) -> String {
 const TEST_TIMESTAMP: &str = "1970.01.01 00:00:00 UTC";
 
 fn test_opts(package: &str, class: &str) -> GenOptions {
-    GenOptions::new(package, class).with_timestamp(TEST_TIMESTAMP)
+    let mut opts = GenOptions::new(package, class).with_timestamp(TEST_TIMESTAMP);
+    opts.component_model = Some(std::sync::Arc::new(GoldenModel));
+    opts
 }
 
 fn check_snapshot(source: &str, opts: &GenOptions, snap: &PathBuf, label: &str) {

@@ -261,8 +261,7 @@ impl<'a> ElementValidator<'a> {
         else {
             return;
         };
-        if expected == "Array" || super::names::uses_content_factory(&self.class, Some(&self.info))
-        {
+        if expected == "Array" || super::names::uses_content_factory(Some(&self.info)) {
             return;
         }
         if components.len() > 1 {

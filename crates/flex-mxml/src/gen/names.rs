@@ -3,8 +3,8 @@
 //! The reference resolves every one of these from the backing type
 //! (`ClassInfo`/`Type`), never from a name-keyed table. Each helper takes an
 //! `Option<&ComponentInfo>`: with a model it applies the cited Java rule to
-//! harvested metadata; without one (unit tests / spike path) it falls back
-//! to the pre-existing pinned table in [`super::names_fallback`].
+//! harvested metadata; without one it uses the Java default for "no type
+//! information" — never a name-keyed guess.
 //!
 //! Harvesting lives in `flex-compiler-core::resolve::{abc_parse, abc_meta,
 //! component_info}`: `[Event(name,type)]`, `[Inspectable(format)]`,
@@ -13,21 +13,17 @@
 //! `implicit_imports`, `named_color`) have no type direction.
 //!
 //! Java: `DeclarationHandler.invoke`, `TextParser.parseValue`,
-//! `AbstractBuilder.getIsColor/getPercentProxy`, `BindingExpression.getDestinationTypeName`,
-//! `ValueInitializer`, `StandardDefs`, `ClassDef.vm` + `ClassDefLib.vm`.
+//! `AbstractBuilder.getIsColor/getPercentProxy`, `BindingExpression`,
+//! `ValueInitializer`, `StandardDefs`, `ClassDef.vm`, `ClassDefLib.vm`.
 
 use super::model::ComponentInfo;
-use super::names_fallback::{
-    no_model_binding_dest_type, no_model_event_type, no_model_style_attr, no_model_uses_initialized,
-};
 /// MXML 2009 namespace: language version 4.
 pub(crate) const MXML_2009: &str = "http://ns.adobe.com/mxml/2009";
 
-/// MXML 2006 namespace: implicit imports carry `flash.filters.*`.
+/// MXML 2006 namespace: imports carry `flash.filters.*`.
 pub(crate) const MXML_2006: &str = "http://www.adobe.com/2006/mxml";
 
-/// True for the MXML 2006 namespace (`mx:`-root documents like
-/// `ant-test-app`).
+/// True for the MXML 2006 namespace (`mx:`-root documents).
 pub(crate) fn is_mxml_2006(namespace: &str) -> bool {
     namespace == MXML_2006
 }
@@ -45,14 +41,14 @@ pub(crate) fn event_type(name: &str, info: Option<&ComponentInfo>) -> String {
     {
         return ty.clone();
     }
-    if info.is_some() {
-        return "flash.events.Event".to_string();
-    }
-    no_model_event_type(name).to_string()
+    // Java `SymbolTable.EVENT` is the default for an `[Event]` whose
+    // `type` item is absent (`TypeTable.java:848-866`); with no type
+    // table there is no event to resolve, so use the same default for
+    // every name (no name-keyed branch).
+    "flash.events.Event".to_string()
 }
 
-/// Explicit import for the event type (Java lists it beside the
-/// `flash.events.*` wildcard; `Model.java:600`).
+/// Explicit import for the event type (`Model.java:600`).
 pub(crate) fn event_import(name: &str, info: Option<&ComponentInfo>) -> String {
     event_type(name, info)
 }
@@ -75,7 +71,10 @@ pub(crate) fn is_style_attr(name: &str, info: Option<&ComponentInfo>) -> bool {
                 && !info.properties.contains_key(name)
                 && !info.effects.contains(name)
         }
-        None => no_model_style_attr(name),
+        // Without a type table `type.getStyle(name)` cannot resolve:
+        // `DeclarationHandler.java:108-112` only emits a style when the
+        // lookup succeeds, so no name is a style here.
+        None => false,
     }
 }
 
@@ -149,7 +148,10 @@ pub(crate) fn is_color_prop(name: &str, info: Option<&ComponentInfo>) -> bool {
                     .and_then(Option::as_deref)
                     .is_some_and(|f| f == "Color")
         }
-        None => matches!(name, "color" | "backgroundColor"),
+        // `[Inspectable(format)]`/`[Style(format)]` live on the type
+        // (`AbstractBuilder.java:511-523,688-692`); without one nothing is
+        // known to be a color.
+        None => false,
     }
 }
 
@@ -168,19 +170,15 @@ pub(crate) fn percent_prop(
     value: &str,
     info: Option<&ComponentInfo>,
 ) -> Option<(String, String)> {
-    let target = match info {
-        Some(info) => info
-            .properties
-            .get(name)
-            .filter(|p| p.percent_proxy)
-            .and_then(|p| p.percent_proxy_name.as_deref())?
-            .to_string(),
-        None => match name {
-            "width" => "percentWidth".to_string(),
-            "height" => "percentHeight".to_string(),
-            _ => return None,
-        },
-    };
+    // `getPercentProxy` is metadata-driven (`AbstractBuilder.java:528-551`):
+    // without a type table no property is known to accept percentages.
+    let info = info?;
+    let target = info
+        .properties
+        .get(name)
+        .filter(|p| p.percent_proxy)
+        .and_then(|p| p.percent_proxy_name.as_deref())?
+        .to_string();
     let t = value.trim();
     let digits = t.strip_suffix('%')?;
     if digits.is_empty() || !digits.chars().all(|c| c.is_ascii_digit()) {
@@ -199,9 +197,6 @@ pub(crate) fn percent_prop(
     }
 }
 
-/// Classes whose id wiring is `temp.initialized(this, "id")` (no
-/// trailing semicolon) instead of `temp.id` + `document`.
-///
 /// Whether id wiring is `initialized(this, id)` (no trailing semicolon)
 /// instead of `temp.id` + `document`.
 ///
@@ -212,10 +207,13 @@ pub(crate) fn percent_prop(
 /// `[IMXMLObject]` metadata (`StandardDefs.java:205,357`). Both halves are
 /// now harvested: `ComponentInfo.ancestors` holds the base/interface
 /// closure, `ComponentInfo.imxmlobject` the class-metadata bit.
-pub(crate) fn uses_initialized(class: &str, info: Option<&ComponentInfo>) -> bool {
+pub(crate) fn uses_initialized(info: Option<&ComponentInfo>) -> bool {
     match info {
         Some(info) => info.imxmlobject || info.ancestors.contains("mx.core.IMXMLObject"),
-        None => no_model_uses_initialized(class),
+        // `ValueInitializer.java:602-607`: publish only for a known
+        // IMXMLObject assignability or metadata hit; neither is available
+        // without a type table.
+        None => false,
     }
 }
 
@@ -227,17 +225,17 @@ pub(crate) fn uses_initialized(class: &str, info: Option<&ComponentInfo>) -> boo
 /// `ValueInitializer.generateBody` (`ValueInitializer.java:511-515`,
 /// `:528-542`, `:602-607`). A model answer is therefore "none of the three
 /// applies"; the ancestors carry `mx.core.IUIComponent`/`mx.core.IMXMLObject`.
-pub(crate) fn uses_bare_member(class: &str, info: Option<&ComponentInfo>) -> bool {
+pub(crate) fn uses_bare_member(info: Option<&ComponentInfo>) -> bool {
     match info {
         Some(info) => {
             !info.ancestors.contains("mx.core.IUIComponent")
                 && !info.ancestors.contains("mx.core.IMXMLObject")
                 && !info.imxmlobject
         }
-        None => matches!(
-            class.rsplit('.').next().unwrap_or_default(),
-            "GridColumn" | "DataGridColumn" | "Object" | "Array"
-        ),
+        // Without a type table none of the publish steps
+        // (`ValueInitializer.java:511-515,528-542,602-607`) can be
+        // decided, so do not suppress any of them.
+        None => false,
     }
 }
 
@@ -251,17 +249,12 @@ pub(crate) fn uses_bare_member(class: &str, info: Option<&ComponentInfo>) -> boo
 /// `InterfaceCompiler`/`StandardDefs.PROP_*`; the port already consumes the
 /// harvested value in `gen/validate.rs:161`). With a model the check is the
 /// harvested `ComponentInfo.default_property`.
-pub(crate) fn uses_content_factory(class: &str, info: Option<&ComponentInfo>) -> bool {
+pub(crate) fn uses_content_factory(info: Option<&ComponentInfo>) -> bool {
     match info {
         Some(info) => info.default_property.as_deref() == Some("mxmlContentFactory"),
-        None => matches!(
-            class,
-            "spark.components.Application"
-                | "spark.components.SkinnableContainer"
-                | "spark.components.Form"
-                | "spark.components.FormItem"
-                | "mx.core.Application"
-        ),
+        // `[DefaultProperty]` is read from the type (`SkinnableContainer.as:231`,
+        // `Group.as:141`); without it the default is not a deferred factory.
+        None => false,
     }
 }
 
@@ -280,7 +273,9 @@ pub(crate) fn is_array_prop(name: &str, info: Option<&ComponentInfo>) -> bool {
                 .and_then(|p| p.type_name.as_deref())
                 == Some("Array")
         }
-        None => matches!(name, "helpContent" | "columns" | "mxmlContent"),
+        // The `Array` decision is the property's declared type
+        // (`TextParser.java:437-441`); without it the value is singular.
+        None => false,
     }
 }
 
@@ -306,11 +301,13 @@ pub(crate) fn binding_dest_type(dest_prop: &str, info: Option<&ComponentInfo>) -
         }
         return "String".to_string();
     }
-    no_model_binding_dest_type(dest_prop).to_string()
+    // Java's general no-type result (`BindingExpression.java:611`,
+    // `SymbolTable.java:56`).
+    "*".to_string()
 }
 
 /// `true` when a binding source takes the 5-argument
-/// `new Binding(this, null, null, "dest", "source")` form: the reference
+/// `new Binding(this, null, null, "dest", "source")` form: reference
 /// (`ClassDefLib.vm`) uses it when the source is a public property of
 /// the document, which in the corpus is always a single bare identifier
 /// (`statesDP`, `simpleDP`) — never a dotted chain like

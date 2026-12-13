@@ -248,10 +248,10 @@ impl Codegen<'_> {
         self.emit_default_content(&mut lines, "temp", class, defaults)?;
         // Id wiring.
         if let Some(id) = member {
-            if uses_initialized(class, info) {
+            if uses_initialized(info) {
                 // No trailing semicolon, like the reference.
                 lines.push(format!("temp.initialized(this, \"{id}\")"));
-            } else if !uses_bare_member(class, info) && class != "Array" {
+            } else if !uses_bare_member(info) && class != "Array" {
                 lines.push(format!("temp.id = \"{id}\";"));
                 if Self::uses_document(class, info) {
                     lines.push("if (!temp.document) temp.document = this;".to_string());
@@ -276,7 +276,7 @@ impl Codegen<'_> {
     /// element classes only (layouts, bare models, and the
     /// `initialized()` / bare-member families never do).
     pub(crate) fn uses_document(class: &str, info: Option<&ComponentInfo>) -> bool {
-        if uses_initialized(class, info) || uses_bare_member(class, info) {
+        if uses_initialized(info) || uses_bare_member(info) {
             return false;
         }
         if class.starts_with("spark.layouts.") {

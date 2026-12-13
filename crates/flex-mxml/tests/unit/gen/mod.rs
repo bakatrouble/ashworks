@@ -3,11 +3,14 @@
 pub mod font_embed;
 pub mod header;
 pub mod initialized;
+mod label_model;
 pub mod package_form;
 pub mod validate;
 
 use flex_mxml::r#gen::{GenError, LineMapping};
 use flex_mxml::{GenOptions, generate, parse};
+
+use self::label_model::LabelModel;
 
 #[test]
 fn paren_text_is_property_only_events_listen() {
@@ -24,9 +27,9 @@ fn paren_text_is_property_only_events_listen() {
          </s:Application>",
     )
     .unwrap();
-    let code = generate(&doc, &GenOptions::new("", "ParenText"))
-        .unwrap()
-        .code;
+    let mut opts = GenOptions::new("", "ParenText");
+    opts.component_model = Some(std::sync::Arc::new(LabelModel));
+    let code = generate(&doc, &opts).unwrap().code;
     assert!(
         code.contains("temp.text = \"(ex. 123 Main Street)\";"),
         "paren string must be a property assignment:\n{code}"

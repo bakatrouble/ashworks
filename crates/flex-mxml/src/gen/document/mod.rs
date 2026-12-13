@@ -146,8 +146,7 @@ impl Codegen<'_> {
             self.root_props_push(line);
         }
         let class = self.root_class.clone();
-        let factory =
-            super::names::uses_content_factory(&class, self.component_info_for(&class).as_ref());
+        let factory = super::names::uses_content_factory(self.component_info_for(&class).as_ref());
         // Pre-order: the array definition precedes the element
         // definitions, so the number is reserved up front and the
         // definition is inserted before the items built below.
