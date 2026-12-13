@@ -5,6 +5,56 @@ use flex_linker::link::{
     swc_binary_asset_map,
 };
 use std::collections::HashSet;
+
+fn doabc_names(bytes: &[u8]) -> Vec<String> {
+    let buf = swf::decompress_swf(bytes).expect("decompress");
+    let movie = swf::parse_swf(&buf).expect("parse");
+    movie
+        .tags
+        .iter()
+        .filter_map(|t| match t {
+            swf::Tag::DoAbc2(d) => Some(d.name.to_string_lossy(swf::UTF_8)),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn flex_movie_abc_names_follow_frame_index() {
+    // Java names each merged frame ABC `"frame" + (i + 1)`
+    // (`flex2/tools/PostLink.java:123`), independent of the frame label.
+    let main = LinkUnit::new("Main", &["Main"], minimal_abc_bytes(), true);
+    let single = link_flex_movie(
+        &[main],
+        &flex_config(),
+        None,
+        &HashSet::new(),
+        None,
+        &[],
+        &FlexBootstrap::single_frame("Main"),
+    )
+    .expect("single-frame link");
+    assert_eq!(doabc_names(&single), vec!["frame1"]);
+
+    let mut loader = LinkUnit::new("Loader", &["Loader"], minimal_abc_bytes(), false);
+    let mut app = LinkUnit::new("Main", &["Main"], minimal_abc_bytes(), true);
+    app.inherits.push("Loader".to_string());
+    loader.references.push("Main".to_string());
+    let preloaded = link_flex_movie(
+        &[loader, app],
+        &flex_config(),
+        None,
+        &HashSet::new(),
+        None,
+        &[],
+        &FlexBootstrap::preloaded("Main", "Loader"),
+    )
+    .expect("preloaded link");
+    // Frame 1 is the loader (`frame1`), frame 2 the app (`frame2`); the
+    // labels `Loader`/`Main` do not enter the name.
+    assert_eq!(doabc_names(&preloaded), vec!["frame1", "frame2"]);
+}
+
 #[test]
 fn flex_movie_single_frame_matches_blessed_order() {
     // basicLoader shape: one frame, blue stage, no assets.

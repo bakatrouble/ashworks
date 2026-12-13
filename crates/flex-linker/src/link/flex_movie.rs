@@ -58,11 +58,13 @@ impl FlexBootstrap {
 ///
 /// Frame plan (mirrors `FlexMovie.prelink` + `MovieEncoder` order):
 /// single frame (`loader_class == None`) → `FrameLabel(app)`, asset
-/// `Define*`s, `ExportAssets?`, fonts, one `DoABC2("frame1",
+/// `Define*`s, `ExportAssets?`, fonts, one `DoABC2(frame_abc_name(0),
 /// LAZY_INITIALIZE)`, `SymbolClass(assets + 0 => app)`; preloaded →
-/// frame 1 `FrameLabel(loader)` + `DoABC2("frame1")` + `SymbolClass(0 =>
-/// loader)`, frame 2 `FrameLabel(app)` + assets + `DoABC2("frame2")` +
-/// `SymbolClass(assets)`.
+/// frame 1 `FrameLabel(loader)` + `DoABC2(frame_abc_name(0))` +
+/// `SymbolClass(0 => loader)`, frame 2 `FrameLabel(app)` + assets +
+/// `DoABC2(frame_abc_name(1))` + `SymbolClass(assets)`. The name is the
+/// frame index, not the label: Java names the merged ABC `"frame" +
+/// (i + 1)` in `PostLink.run(Movie)`.
 ///
 /// ABC payloads are per-frame stubs ([`minimal_abc_bytes`]): the real
 /// PostLink merge is blocker-1 work. Loader/app classes resolve like
@@ -70,6 +72,15 @@ impl FlexBootstrap {
 /// Frames for the bootstrap: loader frame + app frame (preloaded) or a
 /// single app frame, with PostLink-merge placeholder ABCs (blocker 1 owns
 /// the real ABC merge).
+///
+/// `frameN` is derived from the frame's index, never from its label:
+/// `flex2/tools/PostLink.java:123`, `merge(f.doABCs, ..., "frame" + (i + 1))`
+/// in `PostLink.run(Movie)`. The Rust postlink pass uses the same rule
+/// (`crate::postlink::merge_frame`).
+fn frame_abc_name(index: usize) -> String {
+    format!("frame{}", index + 1)
+}
+
 fn movie_frames<'a>(
     bootstrap: &FlexBootstrap,
     defines: Vec<swf::Tag<'a>>,
@@ -83,7 +94,9 @@ fn movie_frames<'a>(
         .unwrap_or_else(|| frame_label_for_dotted(&bootstrap.app_class));
     // PostLink-merge placeholder (blocker 1 owns the real ABC merge).
     let stub = || minimal_abc_bytes();
-    match &bootstrap.loader_class {
+    // `abc_name` is filled by position below, as Java names it while
+    // walking `movie.frames` rather than off the frame's label.
+    let (mut frames, top) = match &bootstrap.loader_class {
         Some(loader) => (
             vec![
                 FlexFrame {
@@ -92,7 +105,7 @@ fn movie_frames<'a>(
                     defines: Vec::new(),
                     exports: Vec::new(),
                     fonts: Vec::new(),
-                    abc_name: "frame1".to_string(),
+                    abc_name: String::new(),
                     abc_data: stub(),
                     extra_abcs: Vec::new(),
                     abc_lazy: true,
@@ -105,7 +118,7 @@ fn movie_frames<'a>(
                     defines,
                     exports,
                     fonts,
-                    abc_name: "frame2".to_string(),
+                    abc_name: String::new(),
                     abc_data: stub(),
                     extra_abcs: Vec::new(),
                     abc_lazy: true,
@@ -122,7 +135,7 @@ fn movie_frames<'a>(
                 defines,
                 exports,
                 fonts,
-                abc_name: "frame1".to_string(),
+                abc_name: String::new(),
                 abc_data: stub(),
                 extra_abcs: Vec::new(),
                 abc_lazy: true,
@@ -131,7 +144,11 @@ fn movie_frames<'a>(
             }],
             format_symbol_class_name(&bootstrap.app_class),
         ),
+    };
+    for (index, frame) in frames.iter_mut().enumerate() {
+        frame.abc_name = frame_abc_name(index);
     }
+    (frames, top)
 }
 
 pub fn link_flex_movie<S: std::hash::BuildHasher>(
@@ -161,15 +178,15 @@ pub fn link_flex_movie<S: std::hash::BuildHasher>(
 
     let (prepared, font_names) = prepare_assets(assets)?;
 
-    let frame_tag = if bootstrap.loader_class.is_some() {
-        "frame2"
-    } else {
-        "frame1"
-    };
+    // Assets are staged on the app frame: index 1 with a loader frame,
+    // index 0 for a single-frame movie (same `frameN` rule as the ABC
+    // names above; this string is only error context).
+    let asset_frame_index = usize::from(bootstrap.loader_class.is_some());
+    let frame_tag = frame_abc_name(asset_frame_index);
     // Asset Define* tags in MovieEncoder order (shared with single-frame),
     // then the content-dedup walk: identical art shared across symbols is
     // defined once (the cursor-sprite case from `Assets.swf`).
-    let asset_tags = build_asset_tags(&prepared, assets, &font_names, frame_tag)?;
+    let asset_tags = build_asset_tags(&prepared, assets, &font_names, &frame_tag)?;
 
     // Bindings → SymbolClass links in the reference `HashMap` walk order
     // and ExportAssets entries in asset (insertion) order (named
