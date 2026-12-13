@@ -202,13 +202,24 @@ impl Parser {
         Ok((attrs, metadata))
     }
 
-    /// User-namespace qualifiers (`ruffle function f()`, `ns var x`): an
-    /// identifier directly before a definition keyword is an attribute,
-    /// mirroring `Parser.parseAttributes` accepting namespace names.
+    /// User-namespace qualifiers: an identifier before a definition keyword
+    /// (`ns var x`) or before another identifier (`ns.name x`) is an
+    /// attribute. Mirrors `Parser.parseAnnotatedDirectiveOrStatement`
+    /// (`Parser.java:4269-4375`): a lone identifier is `isAttribute()`, and
+    /// `parseAttributeList()` (`:5005-5058`) swallows following identifiers.
+    /// A line break before the next token is ASI (`lookaheadSemicolon(mode)`,
+    /// `:4304`): the identifier is then a standalone expression statement.
     pub(crate) fn parse_qualifier_attrs(&mut self, attrs: &mut Attrs) {
         loop {
+            let next_is_ident = matches!(self.peek2_kind(), TokenKind::Ident(_));
+            // ASI: a newline before the following identifier ends this
+            // statement instead of making it a user-namespace qualifier.
+            let no_line_break = self
+                .toks
+                .get(self.pos + 1)
+                .is_none_or(|t| !t.newline_before);
             let is_qual = matches!(self.peek_kind(), TokenKind::Ident(_))
-                && matches!(
+                && (matches!(
                     self.peek2_kind(),
                     TokenKind::KwClass
                         | TokenKind::KwFunction
@@ -216,9 +227,15 @@ impl Parser {
                         | TokenKind::KwConst
                         | TokenKind::KwNamespace
                         | TokenKind::KwInterface
-                );
+                ) || (next_is_ident && no_line_break));
             if !is_qual {
                 break;
+            }
+            // Java captures `directiveString` (the token right after the
+            // first attribute) *before* `parseAttributeList()` consumes it;
+            // that is the second identifier for a user-namespace qualifier.
+            if attrs.is_empty() && next_is_ident && self.user_ns_directive.is_none() {
+                self.user_ns_directive = Some(self.peek2_kind().reference_found());
             }
             let t = self.bump();
             if let TokenKind::Ident(s) = t.kind {
@@ -228,7 +245,15 @@ impl Parser {
     }
 
     pub(crate) fn parse_stmt_or_decl(&mut self) -> PResult<Stmt> {
+        self.user_ns_directive = None;
         let (mut attrs, metadata) = self.parse_attrs()?;
+        // Java captures `directiveString` as the token right after the
+        // first attribute (`Parser.java:4293`). When parse_attrs() already
+        // consumed one (a keyword attribute), that token is the current
+        // lookahead before qualifier parsing.
+        if !attrs.is_empty() {
+            self.user_ns_directive = Some(self.peek_kind().reference_found());
+        }
         // `config namespace NAME` — `config` is a contextual attribute on the
         // same production (mirrors `parseNamespaceDefinition`'s
         // `first.hasAttribute("config")` check).
@@ -274,11 +299,19 @@ impl Parser {
                 if !attrs.is_empty() {
                     // Mirrors `kError_Parser_ExpectingAnnotatableDirectiveAfterAttributes`:
                     // "expected a definition keyword (such as function) after
-                    // attribute %s, not %s".
-                    let attr = attrs.last().map_or("?", String::as_str);
+                    // attribute %s, not %s". For a user-namespace attribute
+                    // list (`x y = ...`), Java reports the *first* attribute
+                    // and the `directiveString` captured before the list was
+                    // consumed (`Parser.java:4342`, `:4370`).
+                    let (attr, not) = match self.user_ns_directive.take() {
+                        Some(directive) => (attrs.first().map_or("?", String::as_str), directive),
+                        None => (
+                            attrs.last().map_or("?", String::as_str),
+                            self.peek_kind().reference_found(),
+                        ),
+                    };
                     let message = format!(
-                        "Syntax error: expected a definition keyword (such as function) after attribute {attr}, not {}.",
-                        self.peek_kind().reference_found()
+                        "Syntax error: expected a definition keyword (such as function) after attribute {attr}, not {not}."
                     );
                     if attr == "*" && matches!(self.peek_kind(), TokenKind::Ident(_)) {
                         // `Parser.java:4370` calls the attribute error with

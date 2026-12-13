@@ -2,8 +2,8 @@
 use super::types::{AssetError, AssetKind, EmbedAsset, LinkError};
 use flex_media::{
     FontOptions, SymbolSource, define_sound_data, extract_symbol_tags, fxg_to_swf_with_images,
-    probe_mp3, svg_to_swf, transcode_font, transcode_jpeg, transcode_lossless_compressed,
-    transcode_pbj, transcode_png,
+    probe_mp3, svg_to_swf_with_fonts, transcode_font, transcode_jpeg,
+    transcode_lossless_compressed, transcode_pbj, transcode_png,
 };
 
 /// MIME → SWF tag-family hint via `flex-media` (spike wiring for
@@ -205,8 +205,17 @@ pub fn prepare_assets(
             }
             AssetKind::Svg => {
                 // Shape ids are assigned at emission; parse once here and
-                // renumber there (see the emit pass).
-                let build = svg_to_swf(&a.bytes, 0, 0).map_err(|m| asset_err(a, m))?;
+                // renumber there (see the emit pass). Batik's
+                // SpriteGraphics2D resolves fonts from the AWT system
+                // database (`SpriteTranscoder.getDefaultFontFamily`) and
+                // vectorizes text via `AbstractGraphics2D.drawStringAsShape`
+                // (`modules/swfutils/src/java/flash/graphics/g2d/
+                // AbstractGraphics2D.java:117-126`): every SVG `<text>`
+                // becomes a filled DefineShape, never a bare sprite. usvg's
+                // default NoFonts resolver drops text subtrees, so wire the
+                // system font database the same way.
+                let build = svg_to_swf_with_fonts(&a.bytes, 0, 0, &[], true)
+                    .map_err(|m| asset_err(a, m))?;
                 PreparedAsset::Svg { build }
             }
             AssetKind::Pbj => {

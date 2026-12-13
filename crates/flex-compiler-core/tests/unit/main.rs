@@ -39,3 +39,5 @@ mod resolve_pull;
 mod resolve_sibling;
 mod timeline;
 mod xfl_adapter;
+
+mod binding_twoway_syntax;

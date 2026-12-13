@@ -29,3 +29,5 @@ mod semantics_undef;
 mod semantics_validate;
 mod type_lattice;
 mod typed;
+
+mod user_namespace_attrs;

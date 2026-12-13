@@ -35,3 +35,5 @@ mod xfl_span;
 mod xfl_text;
 mod xfl_timeline;
 mod xfl_timeline_pkg;
+
+mod svg_text_font;

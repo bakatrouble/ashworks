@@ -46,7 +46,14 @@ pub fn validate_mxml_bindings(
     let last_line = u32::try_from(text.lines().count()).unwrap_or(u32::MAX);
     let syntax: Vec<Vec<(u32, String)>> = bindings
         .iter()
-        .map(|binding| binding_syntax(&normalized_expr(&binding.expr), binding.line, last_line))
+        .map(|binding| {
+            binding_syntax(
+                &normalized_expr(&binding.expr),
+                binding.line,
+                last_line,
+                binding.two_way,
+            )
+        })
         .collect();
     let path = display_path(source);
     let lines: Vec<&str> = text.lines().collect();

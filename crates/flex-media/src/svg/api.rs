@@ -83,18 +83,21 @@ fn svg_tree_with_fonts(xml: &[u8], fonts: &[Vec<u8>], system_fonts: bool) -> Res
     for f in fonts {
         db.load_font_data(f.clone());
     }
-    // Default the UA font family to the first embedded face so bare
-    // `<text>` (no font-family) resolves without system fonts; with no
-    // embedded faces the default resolves through the system database.
+    // Batik's UA default font family is "Arial"
+    // (`SpriteTranscoder.java:467`), used for bare `<text>` with no
+    // font-family. usvg defaults to "Times New Roman", which renders
+    // different glyph outlines, so mirror the Java UA default. An embedded
+    // face still wins (the per-Embed font path).
     let mut options = usvg::Options::default();
-    if let Some(family) = db
-        .faces()
-        .next()
-        .and_then(|face| face.families.first().map(|f| f.0.clone()))
-        && !fonts.is_empty()
-    {
-        options.font_family = family;
-    }
+    let family = if fonts.is_empty() {
+        "Arial".to_string()
+    } else {
+        db.faces()
+            .next()
+            .and_then(|face| face.families.first().map(|f| f.0.clone()))
+            .unwrap_or_else(|| "Arial".to_string())
+    };
+    options.font_family = family;
     let resolver = usvg::FontdbResolver::new(move || db);
     let resolvers = usvg::Resolvers {
         font: &resolver,

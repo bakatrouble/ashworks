@@ -82,6 +82,12 @@ pub(crate) struct Parser {
     pub(crate) block_kinds: Vec<BlockKind>,
     /// Live recursion depth for `enter_depth` guards (see `recover.rs`).
     depth: u32,
+    /// `directiveString` from `Parser.parseAnnotatedDirectiveOrStatement`
+    /// (`Parser.java:4293`): the token text right after a user-namespace
+    /// attribute, captured before `parseAttributeList()` consumes it and
+    /// used by `kError_Parser_ExpectingAnnotatableDirectiveAfterAttributes`
+    /// (`:4370`). Set by the user-namespace path in `parse_qualifier_attrs`.
+    pub(crate) user_ns_directive: Option<String>,
     /// `CONFIG::name` define values (`-define`), name → value text.
     /// `CONFIG::name { … }` blocks splice only when the value is truthy;
     /// undefined names are `Access of undefined property {name}.`
@@ -105,6 +111,7 @@ impl Parser {
             stall_at: None,
             block_kinds: Vec::new(),
             depth: 0,
+            user_ns_directive: None,
             defines: std::collections::HashMap::new(),
             sticky_mark: None,
         }
