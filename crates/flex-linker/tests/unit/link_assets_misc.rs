@@ -1,7 +1,8 @@
 //! Sprite/sound/binary asset tests.
 use crate::link_common::{link_one_asset, sdk_asset};
 use flex_linker::link::{
-    AssetKind, EmbedAsset, LinkConfig, LinkUnit, link_with_assets, minimal_abc_bytes,
+    AssetKind, EmbedAsset, LinkConfig, LinkUnit, css_embed_asset_order, link_with_assets,
+    minimal_abc_bytes, symbol_class_order,
 };
 use std::collections::HashSet;
 #[test]
@@ -239,4 +240,98 @@ fn mixed_assets_share_one_symbolclass() {
     let mut sorted: Vec<u16> = got.iter().map(|(_, id)| *id).collect();
     sorted.sort_unstable();
     assert_eq!(sorted, vec![0, 1, 2, 3, 4]);
+}
+
+fn probe_names(row: &[&str]) -> Vec<String> {
+    row.iter().map(std::string::ToString::to_string).collect()
+}
+
+/// Per-unit Assets order (level 0 -> class2params -> Assets(4)).
+fn probe_assets_order(row: &[&str]) -> Vec<String> {
+    css_embed_asset_order(&probe_names(row))
+        .into_iter()
+        .map(|i| row[i].to_string())
+        .collect()
+}
+
+/// Full chain: Assets order feeds the frame `class2tag` walk; pad with
+/// distinct non-embed frame entries to the probe totals.
+fn probe_frame_order(row: &[&str], total: usize) -> Vec<String> {
+    let mut keys = probe_assets_order(row);
+    let embeds = keys.len();
+    while keys.len() < total {
+        keys.push(format!("pad_{}", keys.len()));
+    }
+    let mut out = Vec::new();
+    for i in symbol_class_order(&keys) {
+        if i < embeds {
+            out.push(keys[i].clone());
+        }
+    }
+    out
+}
+
+/// Reference CSS-embed probe rows (Java mxmlc, fixed workdir): class
+/// names in declaration order, per-unit `Assets` order, and the final
+/// frame `SymbolClass` relative order (frame totals 12/12/13 entries,
+/// so the last row resizes `class2tag` 16 -> 32).
+#[test]
+fn css_embed_order_matches_reference_probes() {
+    let orig = [
+        "_class_embed_css_a_png_1520076121_655746790",
+        "_class_embed_css_b_jpg_1520993938_650895667",
+        "_class_embed_css_c_gif_1521914358_644991495",
+    ];
+    let ren = [
+        "_class_embed_css_x_png_1541317104_694819345",
+        "_class_embed_css_y_jpg_1542234921_687866902",
+        "_class_embed_css_z_gif_1543155341_683018506",
+    ];
+    let four = [
+        orig[0],
+        orig[1],
+        orig[2],
+        "_class_embed_css_d_png_1522846684_640134237",
+    ];
+    assert_eq!(
+        probe_assets_order(&orig),
+        probe_names(&[orig[0], orig[2], orig[1]])
+    );
+    assert_eq!(
+        probe_assets_order(&ren),
+        probe_names(&[ren[1], ren[0], ren[2]])
+    );
+    assert_eq!(
+        probe_assets_order(&four),
+        probe_names(&[four[0], four[2], four[3], four[1]])
+    );
+    assert_eq!(
+        probe_frame_order(&orig, 12),
+        probe_names(&[orig[2], orig[0], orig[1]])
+    );
+    assert_eq!(
+        probe_frame_order(&ren, 12),
+        probe_names(&[ren[1], ren[0], ren[2]])
+    );
+    assert_eq!(
+        probe_frame_order(&four, 13),
+        probe_names(&[four[3], four[1], four[2], four[0]])
+    );
+    // Declaration permutations do not change the reference order.
+    for perm in [
+        [orig[2], orig[1], orig[0]],
+        [orig[1], orig[2], orig[0]],
+        [orig[2], orig[0], orig[1]],
+    ] {
+        assert_eq!(
+            probe_frame_order(&perm, 12),
+            probe_names(&[orig[2], orig[0], orig[1]])
+        );
+    }
+    for perm in [[ren[2], ren[1], ren[0]], [ren[1], ren[2], ren[0]]] {
+        assert_eq!(
+            probe_frame_order(&perm, 12),
+            probe_names(&[ren[1], ren[0], ren[2]])
+        );
+    }
 }

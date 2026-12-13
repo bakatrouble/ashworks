@@ -44,7 +44,8 @@ mod types;
 pub use collect::{CollectError, EmbedSpec, collect_embed_assets, fxg_text_wrapper_names};
 pub use emit::{emit_asset_tags, link_with_assets, link_with_framework};
 pub use finalize::{
-    cursor_embed_class_name, finalize_asset_tags, swc_binary_asset_map, symbol_class_order,
+    css_embed_asset_order, cursor_embed_class_name, finalize_asset_tags, swc_binary_asset_map,
+    symbol_class_order,
 };
 pub use flex_movie::{FlexBootstrap, link_flex_movie};
 pub use prepare::{PreparedAsset, asset_tag_hint, prepare_assets};

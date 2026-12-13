@@ -169,6 +169,90 @@ public function Main() {}\n}\n}\n",
     );
 }
 
+/// File-private ticket: an Object-only class materializes the
+/// namespace before any superclass-chain loads (`$1`); deeper chains
+/// keep the `$30` size class.
+#[test]
+fn file_private_ticket_by_chain() {
+    use abc::Emitter;
+    let emit = |src: &str| -> Vec<String> {
+        let prog = asc_frontend::parser::parse(src).expect("fixture must parse");
+        let mut em = Emitter::new();
+        em.set_debug(true);
+        em.set_source_name(Some("Main.as".to_string()));
+        em.emit_program(&prog).expect("fixture must emit");
+        let file = ruffle_abc(&em.finish());
+        let pool = &file.constant_pool;
+        pool.namespaces
+            .iter()
+            .filter_map(|ns| match ns {
+                swf::avm2::types::Namespace::Private(i) => Some(
+                    String::from_utf8_lossy(&pool.strings[(i.0 as usize).saturating_sub(1)])
+                        .into_owned(),
+                ),
+                _ => None,
+            })
+            .collect()
+    };
+    let plain = emit(
+        "package {\npublic class Main {\n\
+public function f(o:Object):Object { return o.x; }\n\
+public function Main() {}\n}\n}\n",
+    );
+    assert!(
+        plain.iter().any(|u| u == "Main.as$1"),
+        "Object-only ticket $1: {plain:?}"
+    );
+    let deep = emit(
+        "package {\nimport flash.display.Sprite;\npublic class Main extends Sprite {\n\
+public function f(o:Object):Object { return o.x; }\n\
+public function Main() {}\n}\n}\n",
+    );
+    assert!(
+        deep.iter().any(|u| u == "Main.as$30"),
+        "Sprite-chain ticket $30: {deep:?}"
+    );
+}
+
+/// Bare member names inside nested closures resolve through the
+/// captured scope chain (`findpropstrict` load/store), not `this`;
+/// method-level bare access stays on `this`.
+#[test]
+fn bare_member_in_closure_uses_scope_search() {
+    let bytes = emit_debug(
+        "package {\npublic class Main {\n\
+public var fld:String;\n\
+public function f():String {\n\
+var g = function():String { fld = \"z\"; return fld; };\n\
+return g();\n\
+}\n\
+public function Main() {}\n}\n}\n",
+    );
+    let file = ruffle_abc(&bytes);
+    let pool = &file.constant_pool;
+    let fld_name = pool
+        .strings
+        .iter()
+        .position(|b| b.as_slice() == b"fld")
+        .expect("fld string");
+    let fld_mn = pool
+        .multinames
+        .iter()
+        .position(|m| {
+            matches!(m, swf::avm2::types::Multiname::QName { name, .. } if (name.0 as usize) == fld_name + 1)
+        })
+        .expect("fld qname");
+    let mn_byte = u8::try_from(fld_mn + 1).expect("small pool");
+    let closure_searches = file.method_bodies.iter().any(|b| {
+        b.code.windows(2).any(|w| w == [0x5e, mn_byte])
+            && b.code.windows(2).any(|w| w == [0x68, mn_byte])
+    });
+    assert!(
+        closure_searches,
+        "closure bare store findpropstrict+initproperty on fld qname"
+    );
+}
+
 #[test]
 fn super_call_on_object_uses_protected_object_set() {
     let bytes = emit_debug(
