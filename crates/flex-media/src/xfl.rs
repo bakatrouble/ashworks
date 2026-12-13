@@ -4,13 +4,13 @@
     clippy::cast_sign_loss,
     reason = "XFL user units are small integers/halves; twips conversion rounds before casting, alpha clamped 0..1"
 )]
-//! XFL `DOMShape` lowering (slices A/I): solid fills/strokes and
-//! decoded `edges`-DSL edges (incl. `#` morph quads) ->
-//! `DefineShape` records, near-flat quads straightened. Gradient
-//! paints and cubics-only shapes gate; `cubics` edges beside an
-//! `edges` edge are the alternate outline and are skipped.
+//! XFL `DOMShape` lowering (slices A/I/K/M): solid/gradient
+//! fills+strokes (`xfl_gradient`) and decoded `edges`-DSL edges
+//! (incl. `#` morph quads) -> `DefineShape` records, near-flat
+//! quads straightened. Cubics-only shapes gate; `cubics` edges
+//! beside an `edges` edge are the alternate outline, skipped.
 
-use flex_xfl::{EdgeSegment, FillKind, Matrix2d, ShapeInterior};
+use flex_xfl::{EdgeSegment, Matrix2d, ShapeInterior};
 use std::collections::HashMap;
 
 /// Java `Math.round` (half toward +inf): -60.5 -> -60, 107.5 -> 108.
@@ -22,7 +22,7 @@ fn rounded(p: (f64, f64)) -> (i32, i32) {
     (twips(p.0), twips(p.1))
 }
 
-/// Flash straightens quads with control within 3.66 twips of
+/// Flash straightens quads with control within 3.63 twips of
 /// the chord line, unrounded (slice-K re-fit, 449 quads).
 fn straightened(from: (f64, f64), ctrl: (f64, f64), end: (f64, f64)) -> bool {
     let vx = end.0 - from.0;
@@ -32,7 +32,7 @@ fn straightened(from: (f64, f64), ctrl: (f64, f64), end: (f64, f64)) -> bool {
         return ctrl == from;
     }
     let cross = (vx * (ctrl.1 - from.1) - vy * (ctrl.0 - from.0)).abs();
-    cross / chord <= 3.66
+    cross / chord <= 3.63
 }
 
 pub(crate) fn parse_color(hex: &str) -> Option<(u8, u8, u8)> {
@@ -45,23 +45,6 @@ pub(crate) fn parse_color(hex: &str) -> Option<(u8, u8, u8)> {
         u8::from_str_radix(&hex[2..4], 16).ok()?,
         u8::from_str_radix(&hex[4..6], 16).ok()?,
     ))
-}
-
-fn solid_rgba(kind: &FillKind) -> Option<swf::Color> {
-    let FillKind::Solid { color, alpha } = kind else {
-        return None;
-    };
-    let (red, green, blue) = match color {
-        Some(hex) => parse_color(hex)?,
-        None => (0, 0, 0),
-    };
-    let alpha = alpha.map_or(255, |a| (a.clamp(0.0, 1.0) * 255.0).round() as u8);
-    Some(swf::Color {
-        r: red,
-        g: green,
-        b: blue,
-        a: alpha,
-    })
 }
 
 fn rel(from: (i32, i32), to: (i32, i32)) -> swf::PointDelta<swf::Twips> {
@@ -91,13 +74,17 @@ struct StyleSets {
     fill_map: HashMap<u16, u32>,
     line_map: HashMap<u16, u32>,
     max_width_twips: f64,
+    has_alpha: bool,
 }
 
 fn build_styles(interior: &ShapeInterior) -> Option<StyleSets> {
     let mut fill_map: HashMap<u16, u32> = HashMap::new();
     let mut fill_styles = Vec::new();
+    let mut has_alpha = false;
     for (pos, entry) in interior.fills.iter().enumerate() {
-        fill_styles.push(swf::FillStyle::Color(solid_rgba(&entry.fill)?));
+        let fill = crate::xfl_gradient::paint_fill(&entry.fill)?;
+        has_alpha |= crate::xfl_gradient::fill_has_alpha(&fill);
+        fill_styles.push(fill);
         fill_map.insert(entry.index, (pos + 1) as u32);
     }
     let mut line_map: HashMap<u16, u32> = HashMap::new();
@@ -108,10 +95,12 @@ fn build_styles(interior: &ShapeInterior) -> Option<StyleSets> {
         // already twips — the one mixed-unit pair in the schema.
         let width = (entry.weight.unwrap_or(1.0) * 20.0).round();
         max_width_twips = max_width_twips.max(width);
+        let paint = crate::xfl_gradient::paint_fill(&entry.paint)?;
+        has_alpha |= crate::xfl_gradient::fill_has_alpha(&paint);
         line_styles.push(
             swf::LineStyle::new()
                 .with_width(swf::Twips::new(width as i32))
-                .with_fill_style(swf::FillStyle::Color(solid_rgba(&entry.paint)?)),
+                .with_fill_style(paint),
         );
         line_map.insert(entry.index, (pos + 1) as u32);
     }
@@ -121,6 +110,7 @@ fn build_styles(interior: &ShapeInterior) -> Option<StyleSets> {
         fill_map,
         line_map,
         max_width_twips,
+        has_alpha,
     })
 }
 
@@ -254,14 +244,15 @@ fn emit_records(
         let style_change = current != Some(want);
         if style_change || pen_pos != Some(start) {
             let changed = |i: usize| match current {
-                None => true,
+                None => slot(want, i) != 0,
                 Some(c) => slot(c, i) != slot(want, i),
             };
-            let emit = |i: usize| {
-                (style_change && changed(i) && slot(want, i) > 0).then_some(slot(want, i))
-            };
+            let emit = |i: usize| (style_change && changed(i)).then_some(slot(want, i));
+            // Continuous edge runs switch styles move-less,
+            // clearing slots with explicit 0 (paired skins).
+            let continuous = pen_pos == Some(start);
             records.push(StyleChange(Box::new(swf::StyleChangeData {
-                move_to: Some(swf::Point {
+                move_to: (!continuous).then_some(swf::Point {
                     x: swf::Twips::new(twips(start.0)),
                     y: swf::Twips::new(twips(start.1)),
                 }),
@@ -322,8 +313,8 @@ fn emit_records(
 }
 
 /// Lower one `DOMShape` interior to a `DefineShape` (id 0; caller
-/// assigns). `None` for unprovable interiors (gradients,
-/// undecodable edges, dangling style references).
+/// assigns). `None` for unprovable interiors (undecodable edges,
+/// dangling style references, unmodeled paints).
 #[must_use]
 pub fn lower_shape(interior: &ShapeInterior) -> Option<swf::Shape> {
     lower_shape_impl(interior, true)
@@ -366,7 +357,13 @@ fn lower_shape_impl(interior: &ShapeInterior, bake_matrix: bool) -> Option<swf::
     } else {
         swf::ShapeFlag::empty()
     };
-    let version = if flags.is_empty() { 1 } else { 4 };
+    let version = if !flags.is_empty() {
+        4
+    } else if styles.has_alpha {
+        3
+    } else {
+        1
+    };
     Some(swf::Shape {
         version,
         id: 0,

@@ -10,14 +10,15 @@
 //! dedup across symbols, and multi-shape frame merges (slice J:
 //! shapes active in one frame publish as one `DefineShape` at the
 //! last shape's depth). Gated (`None`): tweened/scripted frames,
-//! mask layers, components, gradients (via `crate::xfl`),
-//! static/named-face/multi-run text, bitmap/unknown elements,
+//! mask layers, components, static/named-face/multi-run text,
+//! bitmap/unknown elements,
 //! blend modes, unknown filter kinds.
 
 use crate::xfl::{lower_shape, shape_payload};
+use crate::xfl_mask::{FlatLayer, flatten_indexed};
 use crate::xfl_place::{
-    FrameShape, Placement, collect_slot_keys, compose, covering_frame, cxform, element_filters,
-    emit_transition, flatten_layers, swf_matrix,
+    FrameShape, Placement, compose, covering_frame, cxform, element_filters, emit_transition,
+    swf_matrix,
 };
 use flex_xfl::{
     DomDocument, ElementKind, Layer, Matrix2d, ShapeInterior, SymbolItem, SymbolType, Timeline,
@@ -138,8 +139,10 @@ impl<'a> Lowerer<'a> {
     /// missing Down+Hit collapses onto the Over records with combined
     /// flags (measured on animtoolsV40 two-frame buttons).
     fn timeline_tags(&mut self, timeline: &'a Timeline) -> Option<(Vec<swf::Tag<'a>>, u16)> {
-        let mut layers: Vec<&Layer> = Vec::new();
-        flatten_layers(&timeline.layers, &mut layers)?;
+        let mut flat: Vec<FlatLayer<'a>> = Vec::new();
+        let mut doc_counter = 0usize;
+        flatten_indexed(&timeline.layers, &mut flat, &mut doc_counter);
+        let layers: Vec<&Layer> = flat.iter().map(|f| f.layer).collect();
         for layer in &layers {
             for frame in &layer.frames {
                 if frame.tween_type.is_some() || frame.script.is_some() {
@@ -156,48 +159,41 @@ impl<'a> Lowerer<'a> {
             return Some((vec![swf::Tag::ShowFrame], 1));
         }
         let labels = frame_labels(&layers)?;
-        // Depth assignment: scan frames ascending, layers bottom-up;
-        // each element slot gets the next depth on first sight.
-        let bottom_up: Vec<&Layer> = layers.iter().rev().copied().collect();
-        let mut depths: HashMap<String, u16> = HashMap::new();
-        for f in 0..total_frames {
-            for (li, layer) in bottom_up.iter().enumerate() {
-                let Some(frame) = covering_frame(layer, f) else {
-                    continue;
-                };
-                for (ei, element) in frame.elements.iter().enumerate() {
-                    let mut slots = Vec::new();
-                    collect_slot_keys(element, &format!("{li}:{ei}"), &mut slots);
-                    for slot in slots {
-                        if !depths.contains_key(&slot) {
-                            let depth = u16::try_from(depths.len() + 1).ok()?;
-                            depths.insert(slot, depth);
-                        }
-                    }
-                }
-            }
-        }
+        // Depth/clip planning (slice M mask model in
+        // `xfl_mask`); slot keys use bottom-up positions.
+        let plan = crate::xfl_mask::plan_depths(&flat, total_frames)?;
+        let bottom_up = &plan.bottom_up;
+        let depths = &plan.depths;
+        let mask_clips = &plan.mask_clips;
         let mut tags = Vec::new();
         let mut previous: HashMap<u16, Placement<'a>> = HashMap::new();
         for f in 0..total_frames {
             let mut active: HashMap<u16, Placement<'a>> = HashMap::new();
             let mut frame_shapes: Vec<FrameShape> = Vec::new();
-            for (li, layer) in bottom_up.iter().enumerate() {
+            for (li, &fi) in bottom_up.iter().enumerate() {
+                let layer = flat[fi].layer;
                 let Some(frame) = covering_frame(layer, f) else {
                     continue;
                 };
+                let merge_ok = !plan.no_merge.contains(&fi);
                 for (ei, element) in frame.elements.iter().enumerate() {
                     self.place_element(
                         element,
                         &Matrix2d::default(),
                         &format!("{li}:{ei}"),
-                        &depths,
+                        depths,
                         &mut active,
                         &mut frame_shapes,
+                        merge_ok,
                     )?;
                 }
             }
             self.finish_frame_shapes(&mut frame_shapes, &mut active)?;
+            for (depth, clip) in mask_clips {
+                if let Some(p) = active.get_mut(depth) {
+                    p.clip_depth = Some(*clip);
+                }
+            }
             emit_transition(&previous, &active, &mut tags, labels.get(&f).copied());
             tags.push(swf::Tag::ShowFrame);
             previous = active;
@@ -218,6 +214,7 @@ impl<'a> Lowerer<'a> {
         depths: &HashMap<String, u16>,
         active: &mut HashMap<u16, Placement<'a>>,
         frame_shapes: &mut Vec<FrameShape>,
+        merge_ok: bool,
     ) -> Option<()> {
         // Blend-mode placements stay gated: the one paired
         // datapoint (BreastExpPlus overlay -> byte 13) does not
@@ -247,6 +244,7 @@ impl<'a> Lowerer<'a> {
                     depths,
                     active,
                     frame_shapes,
+                    merge_ok,
                 )?;
             }
             return Some(());
@@ -275,6 +273,7 @@ impl<'a> Lowerer<'a> {
                     lowered,
                     payload,
                     reserved,
+                    no_merge: !merge_ok,
                 });
                 Some(())
             }
@@ -292,6 +291,7 @@ impl<'a> Lowerer<'a> {
                         color_transform,
                         name: element.name.as_deref(),
                         filters,
+                        clip_depth: None,
                     },
                 );
                 Some(())
@@ -308,6 +308,7 @@ impl<'a> Lowerer<'a> {
                         color_transform,
                         name: element.name.as_deref(),
                         filters,
+                        clip_depth: None,
                     },
                 );
                 Some(())

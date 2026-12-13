@@ -126,7 +126,7 @@ fn morph_quad_straightens_and_rounds_half_up() {
 
 #[test]
 fn steep_quad_is_not_straightened() {
-    // PleasureCounter segment: perp distance 4.34 > 3.66 stays curved.
+    // PleasureCounter segment: perp distance 4.34 > 3.63 stays curved.
     let mut interior = rect_interior();
     interior.edges[0].segments = vec![
         EdgeSegment::MoveTo(165.0, -62.0),

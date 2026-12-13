@@ -22,6 +22,9 @@
 //! (default 120), `FABRICATED_FILTER` (comma-separated area names or id
 //! substrings), `FABRICATED_REPORT` (report path override), `MXMLC_CLI`
 //! (binary path override), `FLEX_HOME` (reference SDK root).
+//! `FABRICATED_REF_DIFF=1` additionally records the first differing
+//! canonical link-report line (against a reference run) in the additive
+//! `link_divergence` report field; verdicts are unchanged.
 
 #![allow(
     clippy::unwrap_used,
@@ -36,6 +39,7 @@ mod json;
 mod link;
 mod norm;
 mod outcome;
+mod refdiff;
 mod runner;
 mod stage;
 mod tags;
@@ -53,16 +57,29 @@ const DEFAULT_REPORT: &str = "/tmp/opencode/fabricated-report.jsonl";
 
 /// Resolve the port binary: `MXMLC_CLI`, else the workspace release build,
 /// else the debug build.
+/// Candidate target dirs, `CARGO_TARGET_DIR` first (candidate worktrees
+/// share the main checkout's target dir), then the workspace-local one.
+fn target_dirs(root: &std::path::Path) -> Vec<PathBuf> {
+    let mut dirs = Vec::new();
+    if let Ok(dir) = std::env::var("CARGO_TARGET_DIR") {
+        dirs.push(PathBuf::from(dir));
+    }
+    dirs.push(root.join("target"));
+    dirs
+}
+
 fn find_binary(root: &std::path::Path) -> PathBuf {
     if let Ok(path) = std::env::var("MXMLC_CLI") {
         let cand = PathBuf::from(&path);
         assert!(cand.is_file(), "MXMLC_CLI={path} is not a file");
         return cand;
     }
-    for profile in ["release", "debug"] {
-        let cand = root.join("target").join(profile).join("mxmlc-cli");
-        if cand.is_file() {
-            return cand;
+    for dir in target_dirs(root) {
+        for profile in ["release", "debug"] {
+            let cand = dir.join(profile).join("mxmlc-cli");
+            if cand.is_file() {
+                return cand;
+            }
         }
     }
     panic!(
@@ -79,10 +96,12 @@ fn find_compc_binary(root: &std::path::Path) -> Option<PathBuf> {
         assert!(cand.is_file(), "COMPC_CLI={path} is not a file");
         return Some(cand);
     }
-    for profile in ["release", "debug"] {
-        let cand = root.join("target").join(profile).join("compc-cli");
-        if cand.is_file() {
-            return Some(cand);
+    for dir in target_dirs(root) {
+        for profile in ["release", "debug"] {
+            let cand = dir.join(profile).join("compc-cli");
+            if cand.is_file() {
+                return Some(cand);
+            }
         }
     }
     None
@@ -240,13 +259,14 @@ fn write_report_line(report: &mut String, outcome: &Outcome) {
     let kind = outcome.kind.as_deref().unwrap_or("");
     let _ = writeln!(
         report,
-        "{{\"id\":\"{}\",\"area\":\"{}\",\"status\":\"{}\",\"kind\":\"{}\",\"detail\":\"{}\",\"swf_divergence\":\"{}\"}}",
+        "{{\"id\":\"{}\",\"area\":\"{}\",\"status\":\"{}\",\"kind\":\"{}\",\"detail\":\"{}\",\"swf_divergence\":\"{}\",\"link_divergence\":\"{}\"}}",
         json_escape(&outcome.id),
         json_escape(&outcome.area),
         outcome.status,
         json_escape(kind),
         json_escape(&outcome.detail),
         json_escape(&outcome.swf_divergence),
+        json_escape(&outcome.link_divergence),
     );
 }
 

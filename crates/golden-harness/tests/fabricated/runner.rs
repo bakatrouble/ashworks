@@ -17,10 +17,9 @@ use std::time::Duration;
 
 use super::areas::CaseInput;
 use super::exec::run_with_timeout;
-use super::link::{SizeMode, canon_link};
 use super::norm::{mask_gen_names, norm_std, sort_diag_blocks, squash_detail};
 use super::outcome::{Outcome, crash_detail, short, text_outcome};
-use super::stage::{build_argv, dump_path, find_output, link_path, stage};
+use super::stage::{build_argv, dump_path, find_output, stage};
 use super::tags::{TagSeq, parse_tags};
 
 /// Runtime knobs (env-driven, also set by `tests/fabricated/run.sh`).
@@ -43,6 +42,7 @@ pub fn run_case(case: &CaseInput, ctx: &Ctx) -> Outcome {
         kind: Some(kind.to_string()),
         detail,
         swf_divergence: String::new(),
+        link_divergence: String::new(),
     };
     if case.cmd.first().is_some_and(|t| t == "compc") {
         if ctx.compc_binary.is_none() {
@@ -125,7 +125,7 @@ pub fn run_case(case: &CaseInput, ctx: &Ctx) -> Outcome {
         return problem;
     }
 
-    if let Some(problem) = compare_link(case, &argv, &work, &work_str, flex, ws) {
+    if let Some(problem) = super::refdiff::compare_link(case, &argv, &work, ctx) {
         return problem;
     }
 
@@ -136,6 +136,7 @@ pub fn run_case(case: &CaseInput, ctx: &Ctx) -> Outcome {
         kind: None,
         detail: String::new(),
         swf_divergence: String::new(),
+        link_divergence: String::new(),
     }
 }
 
@@ -157,6 +158,7 @@ fn compare_dump(
             kind: Some("dump-config".to_string()),
             detail,
             swf_divergence: String::new(),
+            link_divergence: String::new(),
         })
     };
     let dump = dump_path(argv, work);
@@ -171,57 +173,6 @@ fn compare_dump(
                 rejected(format!(
                     "dump sha: blessed {}, live {got}",
                     short(want_dump)
-                ))
-            }
-        }
-    }
-}
-
-/// Compare the normalized link-report digest.
-fn compare_link(
-    case: &CaseInput,
-    argv: &[String],
-    work: &Path,
-    work_str: &str,
-    flex: &str,
-    ws: &str,
-) -> Option<Outcome> {
-    let rejected = |detail: &str| {
-        Some(Outcome {
-            id: case.id.clone(),
-            area: case.area.to_string(),
-            status: "diverge",
-            kind: Some("link-report".to_string()),
-            detail: detail.to_string(),
-            swf_divergence: String::new(),
-        })
-    };
-    let report = link_path(argv, work);
-    let live_link = report
-        .as_ref()
-        .and_then(|p| std::fs::read_to_string(p).ok())
-        .map(|text| {
-            let mode = if case.debug_sizes_on_volatile && case.swf_volatile {
-                SizeMode::Debug
-            } else {
-                case.size_mode
-            };
-            golden_harness::sha256::sha256_hex(
-                canon_link(&text, work_str, flex, ws, mode).as_bytes(),
-            )
-        });
-    match (&case.link_sha, live_link) {
-        (None, None) => None,
-        (None, Some(_)) => rejected("unexpected link-report"),
-        (Some(_), None) => rejected("link-report missing, blessed has one"),
-        (Some(want), Some(got)) => {
-            if got.as_str() == want.as_str() {
-                None
-            } else {
-                rejected(&format!(
-                    "link sha: blessed {}, live {}",
-                    short(want),
-                    short(&got)
                 ))
             }
         }
@@ -254,6 +205,7 @@ fn compare_tags(
             kind: Some(kind.to_string()),
             detail: squash_detail(&detail),
             swf_divergence,
+            link_divergence: String::new(),
         })
     };
     let expected_empty = case.tags.is_empty();
@@ -308,6 +260,7 @@ fn compare_tag_list(
             kind: Some(kind.to_string()),
             detail: squash_detail(&detail),
             swf_divergence,
+            link_divergence: String::new(),
         })
     };
     if expected_kind && is_special(&case.tags[0].0) {
