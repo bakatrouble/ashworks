@@ -298,6 +298,12 @@ impl Extension for EmbedExtension {
                         base,
                         &ordered,
                     ));
+                    // `PBJTranscoder` registers the ByteArray
+                    // subclass as an additionalAssets sibling of
+                    // the Shader asset: the embedding unit gains
+                    // a dep on it too (CompilerAPI batch wiring).
+                    self.type_deps
+                        .push(emit::to_colon(&format!("{qualified}ByteArray")));
                 } else {
                     let code = emit::emit_embed_class(&pkg, &asset_short, base, &ordered, &[]);
                     self.generated.push((qualified.clone(), code));

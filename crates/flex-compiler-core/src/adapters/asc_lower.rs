@@ -163,6 +163,25 @@ pub(super) fn run_as3_extensions(
     }
 }
 
+/// Whether an embed asset is a PBJ (Shader) asset — mirrors the
+/// `flex-as3` embed parse2 detection (`mimeType=application/x-pbj`,
+/// or a `.pbj` source with no mimeType).
+fn is_pbj_asset(asset: &flex_as3::embed::EmbedAsset) -> bool {
+    let mime = asset
+        .embed_map
+        .iter()
+        .find(|(k, _)| k == "mimeType")
+        .map(|(_, v)| v.as_str());
+    match mime {
+        Some(mime) => mime.eq_ignore_ascii_case("application/x-pbj"),
+        None => asset
+            .source
+            .rsplit('.')
+            .next()
+            .is_some_and(|ext| ext.eq_ignore_ascii_case("pbj")),
+    }
+}
+
 /// Record the `[Embed]` extension's outputs on the unit: each embed's
 /// synthetic class is a dependency (the reference links the generated
 /// asset class from the document), and the generated asset sources are
@@ -183,6 +202,13 @@ fn record_embeds(unit: &mut CompilationUnit, embed: &flex_as3::embed::EmbedExten
             continue;
         }
         unit.add_dependency(asset.asset_class.clone());
+        // PBJ additionalAssets sibling: the ByteArray subclass
+        // produced in the same transcode is also a dependency of
+        // the embedding unit (Shader+ByteArray pair only; nested
+        // Movie data classes do not propagate an edge upward).
+        if is_pbj_asset(asset) {
+            unit.add_dependency(format!("{}ByteArray", asset.asset_class));
+        }
         unit.embeds.push(crate::UnitEmbed {
             class_name: asset.asset_class.clone(),
             args: asset.embed_map.clone(),
