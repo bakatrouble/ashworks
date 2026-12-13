@@ -26,6 +26,9 @@ pub struct StyleBodyInput<'a> {
     pub manifest: &'a HashMap<(String, String), String>,
     /// Dotted qualified class names the closure reaches.
     pub reachable: &'a HashSet<String>,
+    /// Flex 4 advanced template vs Flex 3 legacy template
+    /// (compatibility >= 4.0 qualifies type selectors).
+    pub advanced: bool,
 }
 
 /// Block group: `global` first, class-only selectors next, type selectors last.
@@ -61,13 +64,32 @@ pub fn styles_body(input: &StyleBodyInput<'_>) -> StylesBody {
     let mut blocks: Vec<Block> = Vec::new();
     let mut index: HashMap<String, usize> = HashMap::new();
     let mut embed_classes: Vec<EmbedClass> = Vec::new();
+    // Total `Embed(…)` declarations across the source sheets: the
+    // reference's embed map is built over every sheet embed (large
+    // sheets resize past cap16), so the bucket simulation sizes by
+    // this total, not by the emitted subset.
+    let mut embed_total: usize = 0;
     for (origin, text, _entries) in input.sheets {
         let mut sheet = flex_css::parse_stylesheet(text);
+        for rule in &sheet.rules {
+            if let Rule::Style(style) = rule {
+                embed_total += style
+                    .declarations
+                    .iter()
+                    .filter(|decl| {
+                        matches!(
+                            &decl.value,
+                            CssValue::Function { name, .. } if name == "Embed"
+                        )
+                    })
+                    .count();
+            }
+        }
         flex_css::r#gen::qualify_sheet(&mut sheet, &resolve);
         for rule in &sheet.rules {
             let Rule::Style(style) = rule else { continue };
             for selector in &style.selectors {
-                let Some(group) = group_of(&selector.ast, input.reachable) else {
+                let Some(group) = group_of(&selector.ast, input.reachable, input.advanced) else {
                     continue;
                 };
                 let key = selector_key(&selector.ast);
@@ -94,9 +116,10 @@ pub fn styles_body(input: &StyleBodyInput<'_>) -> StylesBody {
         warnings: Vec::new(),
     };
     let opts = CodegenOptions {
-        advanced: true,
+        advanced: input.advanced,
         allow_duplicate_default_style_declarations: false,
         module_name: input.class_name.to_string(),
+        embed_total,
     };
     StylesBody {
         code: emit_style_def_class(input.class_name, &sheet, &opts).code,
@@ -113,7 +136,11 @@ struct Block {
 }
 
 /// Group of a selector, or `None` when the closure does not reach it.
-fn group_of(ast: &SelectorAst, reachable: &HashSet<String>) -> Option<u8> {
+/// Legacy mode matches subjects by local name only (the reference
+/// strips packages from defNames when `qualifiedTypeSelectors` is
+/// false), so any reachable definition with the same local name
+/// admits the subject.
+fn group_of(ast: &SelectorAst, reachable: &HashSet<String>, advanced: bool) -> Option<u8> {
     // The subject is the right-most compound naming a type (`#id` / `.class`
     // compounds after it do not change the block's class).
     let subject = ast
@@ -126,6 +153,13 @@ fn group_of(ast: &SelectorAst, reachable: &HashSet<String>) -> Option<u8> {
         None => Some(GROUP_CLASS),
         Some("global") => Some(GROUP_GLOBAL),
         Some(name) if name.contains('.') && reachable.contains(name) => Some(GROUP_TYPE),
+        Some(name) if !advanced && name.contains('.') => {
+            let local = name.rsplit('.').next().unwrap_or(name);
+            reachable
+                .iter()
+                .any(|r| r.rsplit('.').next() == Some(local))
+                .then_some(GROUP_TYPE)
+        }
         Some(_) => None,
     }
 }

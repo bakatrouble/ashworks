@@ -60,6 +60,11 @@ pub struct DependencyPreLink {
     /// Generated embed classes the styles bodies bind; each styles unit
     /// depends on them (bare references inside the body add no edge).
     embed_classes: Vec<String>,
+    /// Rendered SWC-stylesheet warnings from the styles harvest
+    /// (compatibility < 4.0 selector conditions), attached to the
+    /// main unit's diagnostics once by `inject_generated`.
+    styles_warnings: Vec<String>,
+    styles_warnings_attached: bool,
 }
 
 impl DependencyPreLink {
@@ -74,6 +79,8 @@ impl DependencyPreLink {
             injected_code: HashMap::new(),
             stamped: false,
             embed_classes: Vec::new(),
+            styles_warnings: Vec::new(),
+            styles_warnings_attached: false,
         }
     }
 
@@ -141,6 +148,7 @@ impl DependencyPreLink {
             return false;
         }
         let batch = self.generated_batch(&role, units);
+        self.attach_styles_warnings(&role, units);
         if batch.is_empty() {
             return false;
         }

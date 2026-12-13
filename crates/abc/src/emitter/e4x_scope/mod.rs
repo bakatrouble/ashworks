@@ -18,6 +18,41 @@ mod user_ns;
 pub(super) use user_ns::collect_use_namespaces;
 
 impl super::Emitter<'_> {
+    /// Private-namespace QName for `OwnClass.member` accesses on the
+    /// enclosing class itself (the reference resolves the member in
+    /// the class's private namespace); `None` otherwise.
+    pub(in crate::emitter) fn own_class_private_mn(
+        &mut self,
+        fr: &Frame,
+        base: &A::Expr,
+        name: &str,
+    ) -> Option<u32> {
+        let base = match &base.kind {
+            A::ExprKind::Paren(items) if items.len() == 1 => &items[0],
+            _ => base,
+        };
+        let A::ExprKind::Ident(id) = &base.kind else {
+            return None;
+        };
+        let cur = self.cur_class.as_ref()?;
+        if cur.short != *id
+            || fr.locals.contains_key(id)
+            || fr.act_slot_map.contains_key(id)
+            || self.captured_var(id).is_some()
+        {
+            return None;
+        }
+        let decl = self.own_member(name)?;
+        if !decl.attrs.iter().any(|a| a == "private") {
+            return None;
+        }
+        let n = self.pool.string(name);
+        Some(self.pool.multiname(Multiname::QName {
+            ns: cur.private_ns,
+            name: n,
+        }))
+    }
+
     /// Install `body`'s `use namespace` names for scope-set
     /// construction; returns the previous value for restore.
     pub(super) fn enter_fn_user_ns(&mut self, body: &[A::Stmt]) -> Vec<String> {
@@ -91,10 +126,17 @@ impl super::Emitter<'_> {
         seg3_uris.sort();
         seg3_uris.dedup();
         // Interning encounter order (probe-pinned against the
-        // reference pool): file-private, then the PackageInternal
-        // segment, then the Namespace segment — assembly order below
-        // stays segmented regardless.
+        // reference pool): file-private, then the public package
+        // pair, then the PackageInternal segment, then the Namespace
+        // segment — assembly order below stays segmented regardless.
         let file_priv = self.file_private_ns();
+        let pkg_pair: Vec<u32> = {
+            let mut v = vec![self.pool.package_ns("")];
+            if !pkg_uri.is_empty() {
+                v.push(self.pool.package_ns(&pkg_uri));
+            }
+            v
+        };
         let seg3_ids: Vec<u32> = seg3_uris
             .iter()
             .map(|uri| {
@@ -110,10 +152,7 @@ impl super::Emitter<'_> {
             })
             .collect();
         let mut set: Vec<u32> = seg1_ids;
-        set.push(self.pool.package_ns(""));
-        if !pkg_uri.is_empty() {
-            set.push(self.pool.package_ns(&pkg_uri));
-        }
+        set.extend(pkg_pair);
         self.push_wildcard_packages(&mut set);
         set.extend(seg3_ids);
         // The scope set carries both private namespaces from the

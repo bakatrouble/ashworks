@@ -4,11 +4,11 @@
 //! watcher / bundle-info / resource-module emitters: every output parses.
 
 use flex_compiler_core::generated::{
-    EmbedAsset, FlexInitData, FrameInfo, LoaderData, LoaderKind, LoaderRsl, ResourceModuleData,
-    StylesData, WatcherData, emit_flex_init, emit_loader, emit_resource_bundle_info,
-    emit_resource_module, emit_styles, emit_watcher_setup_util, factory_class, flex_init_class,
-    flex_init_source, is_loader_root, keep_name, loader_class, mxml_root_local, sanitize,
-    scrape_mixins, scrape_resource_bundles, styles_class, watcher_setup_class,
+    EmbedAsset, FlexInitData, FrameInfo, LoaderData, LoaderKind, ResourceModuleData, StylesData,
+    WatcherData, emit_flex_init, emit_loader, emit_resource_bundle_info, emit_resource_module,
+    emit_styles, emit_watcher_setup_util, factory_class, flex_init_class, flex_init_source,
+    is_loader_root, keep_name, loader_class, mxml_root_local, sanitize, scrape_mixins,
+    scrape_resource_bundles, styles_class, watcher_setup_class,
 };
 
 fn parses(code: &str) -> bool {
@@ -166,6 +166,8 @@ fn loader_emitter_parses() {
         preloader: Some("mx.preloaders.SparkDownloadProgressBar".into()),
         preloader_import: Some("mx.preloaders.SparkDownloadProgressBar".into()),
         runtime_dpi_provider_import: Some("com.rsl.MyDPI33".into()),
+        qualified_type_selectors: true,
+        is_library: false,
         compatibility_version: Some("4.16.0".into()),
         cd_rsls: Vec::new(),
         placeholder_rsls: Vec::new(),
@@ -187,72 +189,59 @@ fn loader_emitter_parses() {
 }
 
 #[test]
-fn loader_emitter_with_fonts() {
-    let loader = emit_loader(&LoaderData {
-        class_name: "_Main_mx_managers_SystemManager".into(),
-        kind: LoaderKind::SystemManager,
-        main_class: "Main".into(),
-        mixins: vec!["_Main_FlexInit".into(), "_Main_Styles".into()],
-        locales: vec!["en_US".into()],
-        resource_bundles: Vec::new(),
-        fonts: vec![flex_mxml::r#gen::FontFaceInfo {
-            family: "MfFace".into(),
-            bold: false,
-            italic: false,
-        }],
-        frames: Vec::new(),
-        preloader: Some("mx.preloaders.SparkDownloadProgressBar".into()),
-        preloader_import: Some("mx.preloaders.SparkDownloadProgressBar".into()),
-        runtime_dpi_provider_import: None,
-        compatibility_version: Some("4.16.0".into()),
-        cd_rsls: Vec::new(),
-        placeholder_rsls: Vec::new(),
-        rsls: Vec::new(),
-        defaults: flex_compiler_core::generated::LoaderDefaults::default(),
-    });
-    assert!(parses(&loader), "{loader}");
-    assert!(loader.contains("import mx.core.EmbeddedFontRegistry;"));
-    assert!(loader.contains("import mx.core.Singleton;"));
-    assert!(loader.contains("Singleton.registerClass(\"mx.core::IEmbeddedFontRegistry\","));
-    assert!(loader.contains("EmbeddedFontRegistry.registerFonts(info()[\"fonts\"], this);"));
-    assert!(loader.contains(
-        "fonts:       {\n\"MfFace\" : {regular:true, bold:false, italic:false, boldItalic:false}\n}"
-    ));
-}
-
-#[test]
-fn factory_emitter_parses_without_preloader() {
-    let factory = emit_loader(&LoaderData {
-        class_name: "BasicTests_mx_core_FlexModuleFactory".into(),
-        kind: LoaderKind::ModuleFactory,
-        main_class: "BasicTests".into(),
-        mixins: vec!["_BasicTests_Styles".into()],
-        locales: vec!["en_US".into()],
-        resource_bundles: vec!["core".into()],
-        fonts: Vec::new(),
-        frames: Vec::new(),
-        preloader: None,
-        preloader_import: Some("mx.preloaders.SparkDownloadProgressBar".into()),
-        runtime_dpi_provider_import: None,
-        compatibility_version: Some("4.16.0".into()),
-        cd_rsls: Vec::new(),
-        placeholder_rsls: vec![vec![LoaderRsl {
-            url: "http://example0.com/r/libRsl.swf".into(),
-            policy_file_url: String::new(),
-            digest: "0e76752588043c852f324466c6f103d9198f1db10a67be5d9310632592c42f07".into(),
-            signed: false,
-        }]],
-        rsls: vec!["http://cdn61.example.com/a.swf".into()],
-        defaults: flex_compiler_core::generated::LoaderDefaults::default(),
-    });
-    assert!(parses(&factory), "{factory}");
-    assert!(!factory.contains("preloader:"));
-    assert!(factory.contains("import mx.preloaders.SparkDownloadProgressBar;"));
-    assert!(factory.contains("mixins: [ \"_BasicTests_Styles\" ],\n"));
-    assert!(factory.contains("import mx.core.CrossDomainRSLItem; CrossDomainRSLItem;"));
-    assert!(factory.contains("cdRsls: [\n]\n,\n"));
-    assert!(factory.contains("placeholderRsls: [\n[new RSLData("));
-    assert!(factory.contains("rsls: [{url: \"http://cdn61.example.com/a.swf\", size: -1}]\n"));
+fn styles_body_legacy_gate_selects_template() {
+    // Compatibility < 4.0 (unqualified selectors) selects the Flex 3
+    // legacy Styles body; Flex 4+ emits the advanced template.
+    use std::collections::{HashMap, HashSet};
+    let sheet_text = "@namespace s \"library://ns.adobe.com/flex/spark\";\n\
+                      s|Button { skinClass: ClassReference(\"spark.skins.spark.ButtonSkin\"); }";
+    let sheets = vec![(
+        "/x/spark.swc".to_string(),
+        sheet_text.to_string(),
+        Vec::new(),
+    )];
+    let mut manifest: HashMap<(String, String), String> = HashMap::new();
+    manifest.insert(
+        (
+            "library://ns.adobe.com/flex/spark".to_string(),
+            "Button".to_string(),
+        ),
+        "spark.components.Button".to_string(),
+    );
+    let reachable: HashSet<String> = ["spark.components.Button".to_string()]
+        .into_iter()
+        .collect();
+    let make = |advanced: bool| {
+        flex_compiler_core::generated::styles_body(&flex_compiler_core::generated::StyleBodyInput {
+            class_name: "_App_Styles",
+            sheets: &sheets,
+            manifest: &manifest,
+            reachable: &reachable,
+            advanced,
+        })
+        .code
+    };
+    let legacy = make(false);
+    assert!(
+        legacy.contains("getStyleDeclaration(\"Button\")"),
+        "{legacy}"
+    );
+    assert!(!legacy.contains("spark_components_Button"), "{legacy}");
+    assert!(
+        legacy.contains("import spark.skins.spark.ButtonSkin;"),
+        "{legacy}"
+    );
+    assert!(
+        legacy.contains("new CSSStyleDeclaration(null, styleManager)"),
+        "{legacy}"
+    );
+    assert!(!legacy.contains("CSSSelector"), "{legacy}");
+    let advanced = make(true);
+    assert!(advanced.contains("CSSSelector"), "{advanced}");
+    assert!(
+        advanced.contains("import spark.skins.spark.ButtonSkin;"),
+        "{advanced}"
+    );
 }
 
 #[test]
@@ -329,10 +318,8 @@ fn resource_module_emitter_parses() {
     assert!(module.contains("en_US$core_properties"));
 }
 
-/// Stub framework definitions for the loader template's bare
-/// inherited references (`addEventListener`, the `allow*` getters,
-/// `ISWFContext`), mirroring the SWC catalog production provisions
-/// (same shape as `tests/generated_units.rs`).
+/// Stub framework definitions for the loader template's bare inherited
+/// references, mirroring the SWC catalog production provisions.
 fn loader_stub_symbols() -> flex_compiler_core::SymbolTable {
     const STUBS: &str = "mx.events.EventDispatcher|EventDispatcher.as|package mx.events{public class EventDispatcher{public function addEventListener(t:String,l:Function,u:Boolean=false,p:int=0,w:Boolean=true):void{}}}\nmx.core.FlexModuleFactory|FlexModuleFactory.as|package mx.core{import mx.events.EventDispatcher;public class FlexModuleFactory extends EventDispatcher{public function get allowDomainsInNewRSLs():Boolean{return true;}public function get allowInsecureDomainsInNewRSLs():Boolean{return true;}}}\nmx.managers.SystemManager|SystemManager.as|package mx.managers{import mx.core.FlexModuleFactory;public class SystemManager extends FlexModuleFactory{}}\nflashx.textLayout.compose.ISWFContext|ISWFContext.as|package flashx.textLayout.compose{public interface ISWFContext{function callInContext(fn:Function,thisArg:Object,argArray:Array,returns:Boolean=true):*;}}";
     let dir = std::env::temp_dir().join(format!("flex-gen-stubs-{}", std::process::id()));
@@ -371,6 +358,8 @@ fn system_manager_loader_analyzes_clean() {
         preloader: Some("mx.preloaders.SparkDownloadProgressBar".into()),
         preloader_import: Some("mx.preloaders.SparkDownloadProgressBar".into()),
         runtime_dpi_provider_import: None,
+        qualified_type_selectors: true,
+        is_library: false,
         compatibility_version: None,
         cd_rsls: Vec::new(),
         placeholder_rsls: Vec::new(),

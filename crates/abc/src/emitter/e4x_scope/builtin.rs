@@ -267,6 +267,11 @@ impl super::super::Emitter<'_> {
         base: &A::Expr,
         name: &str,
     ) -> u32 {
+        // Own-class receiver (`Main.x` / `(Main).x` inside `Main`): a
+        // private member resolves in the class's private namespace.
+        if let Some(mn) = self.own_class_private_mn(fr, base, name) {
+            return mn;
+        }
         self.interface_member_mn(fr, base, name)
             .or_else(|| self.dynamic_prop_mn(fr, base, name))
             .unwrap_or_else(|| self.prop_mn(name, false))

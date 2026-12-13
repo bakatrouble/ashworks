@@ -183,6 +183,10 @@ fn record_embeds(unit: &mut CompilationUnit, embed: &flex_as3::embed::EmbedExten
             continue;
         }
         unit.add_dependency(asset.asset_class.clone());
+        // PBJ additionalAssets sibling (ByteArray) dep.
+        if super::embed_source::is_pbj_asset(asset) {
+            unit.add_dependency(format!("{}ByteArray", asset.asset_class));
+        }
         unit.embeds.push(crate::UnitEmbed {
             class_name: asset.asset_class.clone(),
             args: asset.embed_map.clone(),
