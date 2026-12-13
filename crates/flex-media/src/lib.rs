@@ -71,7 +71,7 @@ pub use xfl_bitmap::{
 };
 pub use xfl_scripts::{
     FrameScript, TimelineClasses, TimelineGenerator, TimelineIdentity, TimelineRequest,
-    document_frame_scripts,
+    TimelineSlot, document_frame_scripts,
 };
 pub use xfl_sprite::{FileResolver, Lowerer};
 pub use zlib::{zlib_compress, zlib_compress_best};
