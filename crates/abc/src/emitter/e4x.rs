@@ -222,12 +222,15 @@ impl super::Emitter<'_> {
 
     /// Push a namespace value for an `ns::name` access: `getlex <ns>`
     /// coerced to `Namespace` (the reference qualified-access prefix).
-    /// In `[Mixin]` classes and script-init the namespace load unfolds
-    /// to the `findpropstrict`+`getproperty` pair (reference LONG form
-    /// for foreign-receiver runtime-namespace accesses).
+    /// In `[Mixin]` classes, script-init, and for imported (foreign)
+    /// namespaces the namespace load unfolds to the
+    /// `findpropstrict`+`getproperty` pair (reference LONG form for
+    /// runtime-namespace accesses); locally defined namespaces keep
+    /// the single `getlex`.
     pub(super) fn emit_ns_value(&mut self, fr: &mut Frame, name: &str) {
         let mn = self.ns_qualifier_mn(name);
-        let long_form = self.cur_class.as_ref().is_none_or(|c| c.is_mixin);
+        let long_form = self.cur_class.as_ref().is_none_or(|c| c.is_mixin)
+            || self.imports.explicit.contains_key(name);
         if long_form {
             fr.op1(OP_FINDPROPSTRICT, mn, 1);
             fr.op1(OP_GETPROPERTY, mn, 0);
