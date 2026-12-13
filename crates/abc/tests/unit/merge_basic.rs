@@ -358,3 +358,38 @@ fn private_namespaces_survive_per_occurrence() {
     assert_eq!(file.pool.multinames[2], Multiname::QName { ns: 2, name: 1 });
     assert_eq!(file.pool.multinames[3], Multiname::QName { ns: 3, name: 1 });
 }
+
+/// Ns-set elements pre-intern in source-index order (reference merge
+/// emits namespaces in first-source order), while the merged set
+/// keeps the stored element order.
+#[test]
+fn nsset_elements_preinterned_in_source_index_order() {
+    use abc::constant_pool::C_PACKAGE_NS;
+    let pool = sup::pool(
+        &["a", "b", "c"],
+        &[(C_PACKAGE_NS, 1), (C_PACKAGE_NS, 2), (C_PACKAGE_NS, 3)],
+        &[vec![3, 1, 2]],
+        vec![Multiname::Multiname { name: 1, ns_set: 1 }],
+        &[],
+    );
+    let abc = sup::assemble(
+        &pool,
+        &[(vec![], 1, 0, 0, vec![])],
+        &[],
+        &[(0, vec![])],
+        &[],
+    );
+    let merged = merge_abcs(&[&abc], &MergeOptions::default()).unwrap();
+    let file = AbcFile::round_trip(&merged).unwrap();
+    assert_eq!(
+        file.pool.namespaces,
+        vec![
+            (0, 0),
+            (C_PACKAGE_NS, 1),
+            (C_PACKAGE_NS, 2),
+            (C_PACKAGE_NS, 3)
+        ]
+    );
+    assert_eq!(file.pool.ns_sets[1], vec![3, 1, 2]);
+    let _ = sup::ruffle_read(&merged);
+}

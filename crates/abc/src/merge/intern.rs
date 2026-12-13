@@ -109,6 +109,11 @@ impl<'a> Merger<'a> {
             .get(index as usize)
             .cloned()
             .ok_or_else(|| MergeError::BadIndex(format!("nsset {index} out of range")))?;
+        // Pre-intern in source-index order; merged set keeps stored order.
+        let sorted: std::collections::BTreeSet<u32> = set.iter().copied().collect();
+        sorted
+            .iter()
+            .try_for_each(|&ns| self.intern_ns_ref(file, ns).map(|_| ()))?;
         let mut out = Vec::with_capacity(set.len());
         for ns in set {
             out.push(self.intern_ns_ref(file, ns)?);
@@ -275,9 +280,7 @@ impl<'a> Merger<'a> {
                     self.intern_value(file, value, kind)?;
                 }
                 if self.debug && method.flags & super::METHOD_HAS_PARAM_NAMES != 0 {
-                    // NB: Java writes `returnType` here (not the param
-                    // name) — mirrored exactly; unobservable in practice
-                    // since debug-stripped inputs never carry the flag.
+                    // NB: Java writes `returnType` here — mirrored exactly.
                     self.intern_string_ref(file, self.files[file].methods[m].return_type)?;
                 }
             }
@@ -384,9 +387,6 @@ impl<'a> Merger<'a> {
         Ok(())
     }
 
-    /// Reference-order intern pass (mirrors `PostLink.merge` section
-    /// loops: methods of every file, metadata, instances, classes,
-    /// scripts, bodies).
     pub(crate) fn intern_all(&mut self) -> Result<(), MergeError> {
         self.intern_methods()?;
         self.intern_metadata()?;

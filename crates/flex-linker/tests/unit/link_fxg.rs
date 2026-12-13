@@ -214,7 +214,11 @@ fn fxg_text_wrapper_binds_to_the_empty_text_sprite() {
         [(text_sprite_id, "fxg.views.x14_Text123".to_string(), 0)]
     );
     assert_eq!(bindings.len(), 1, "only the main asset binding");
-    assert_eq!(exports.len(), 1, "only the main asset export");
+    assert_eq!(
+        exports,
+        [(text_sprite_id, "x14_Text123".to_string())],
+        "main graphic sprite stays unexported; the named text sprite exports"
+    );
 }
 
 #[test]
