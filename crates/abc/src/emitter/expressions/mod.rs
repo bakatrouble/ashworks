@@ -12,8 +12,9 @@ use super::Result;
 use super::frame::Frame;
 use crate::op::{
     OP_ASTYPE, OP_ASTYPELATE, OP_COERCE, OP_CONSTRUCT, OP_CONVERT_O, OP_FINDPROPSTRICT,
-    OP_GETPROPERTY, OP_HASNEXT, OP_INSTANCEOF, OP_ISTYPELATE, OP_NEWARRAY, OP_NEWOBJECT, OP_POP,
-    OP_PUSHFALSE, OP_PUSHNULL, OP_PUSHSTRING, OP_PUSHTRUE, OP_PUSHUNDEFINED,
+    OP_GETGLOBALSCOPE, OP_GETPROPERTY, OP_GETSLOT, OP_HASNEXT, OP_INSTANCEOF, OP_ISTYPELATE,
+    OP_NEWARRAY, OP_NEWOBJECT, OP_POP, OP_PUSHFALSE, OP_PUSHNULL, OP_PUSHSTRING, OP_PUSHTRUE,
+    OP_PUSHUNDEFINED,
 };
 use asc_frontend::ast as A;
 
@@ -146,10 +147,13 @@ impl super::Emitter<'_> {
                 // the type resolves like a property (name-first), then
                 // `astypelate`. Parameterized types keep the static
                 // `TypeName` shape (approximation); `*`/missing types keep
-                // the value.
+                // the value. The enclosing class itself resolves through
+                // its script slot (`getglobalscope; getslot`).
                 self.gen_value(fr, value)?;
                 if ty.args.is_empty() {
-                    if let Some(mn) = self.late_type_mn(ty) {
+                    if self.gen_enclosing_class_rhs(fr, ty) {
+                        fr.op0(OP_ASTYPELATE, -1);
+                    } else if let Some(mn) = self.late_type_mn(ty) {
                         fr.op1(OP_FINDPROPSTRICT, mn, 1);
                         fr.op1(OP_GETPROPERTY, mn, 0);
                         fr.op0(OP_ASTYPELATE, -1);
@@ -164,17 +168,46 @@ impl super::Emitter<'_> {
             A::ExprKind::Is { value, ty } => self.gen_is_check(fr, value, ty)?,
             A::ExprKind::InstanceOf { value, ty } => {
                 self.gen_value(fr, value)?;
-                let mn = self.type_to_mn(ty);
-                self.gen_multiname_value(fr, mn)?;
+                if !self.gen_enclosing_class_rhs(fr, ty) {
+                    let mn = self.type_to_mn(ty);
+                    self.gen_multiname_value(fr, mn)?;
+                }
                 fr.op0(OP_INSTANCEOF, -1);
             }
         }
         Ok(())
     }
 
+    /// Enclosing-class type RHS (`x is Main` inside `Main`): the
+    /// reference loads the class through its script slot
+    /// (`getglobalscope; getslot`) instead of a name lookup.
+    /// Returns whether the slot form was emitted.
+    fn gen_enclosing_class_rhs(&mut self, fr: &mut Frame, ty: &A::TypeExpression) -> bool {
+        if !ty.args.is_empty() || ty.is_star() {
+            return false;
+        }
+        let Some(cur) = &self.cur_class else {
+            return false;
+        };
+        if ty.base != cur.short
+            || fr.locals.contains_key(&ty.base)
+            || fr.act_slot_map.contains_key(&ty.base)
+            || self.captured_var(&ty.base).is_some()
+        {
+            return false;
+        }
+        let Some(&slot) = self.script_slots.get(&ty.base) else {
+            return false;
+        };
+        fr.op0(OP_GETGLOBALSCOPE, 1);
+        fr.op1(OP_GETSLOT, slot, 0);
+        true
+    }
+
     /// `is` check in the late form (`BINARY_IsLateOp`): the type resolves
     /// like a property (name-first), then `istypelate`. A missing type
-    /// (`*`/unresolvable) pushes `false`.
+    /// (`*`/unresolvable) pushes `false`. Parameterized types build the
+    /// type value (e.g. `Vector.<int>` applytype) and check late.
     fn gen_is_check(
         &mut self,
         fr: &mut Frame,
@@ -182,7 +215,18 @@ impl super::Emitter<'_> {
         ty: &A::TypeExpression,
     ) -> Result<()> {
         self.gen_value(fr, value)?;
-        if let Some(mn) = self.late_type_mn(ty) {
+        if self.gen_enclosing_class_rhs(fr, ty) {
+            fr.op0(OP_ISTYPELATE, -1);
+        } else if !ty.args.is_empty() {
+            let mn = self.type_to_mn(ty);
+            if mn != 0 {
+                self.gen_multiname_value(fr, mn)?;
+                fr.op0(OP_ISTYPELATE, -1);
+            } else {
+                fr.op0(OP_POP, -1);
+                fr.op0(OP_PUSHFALSE, 1);
+            }
+        } else if let Some(mn) = self.late_type_mn(ty) {
             fr.op1(OP_FINDPROPSTRICT, mn, 1);
             fr.op1(OP_GETPROPERTY, mn, 0);
             fr.op0(OP_ISTYPELATE, -1);

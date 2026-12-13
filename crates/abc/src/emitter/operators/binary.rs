@@ -28,6 +28,64 @@ impl super::super::Emitter<'_> {
         }
     }
 
+    /// Whether `e` statically yields `Boolean` (comparisons, logicals,
+    /// `!`, `is`/`instanceof`, boolean literals and locals): the
+    /// reference emits the post-`dup` test `convert_b` only for such
+    /// left operands (or when the expected type is `Boolean`).
+    fn static_is_bool(fr: &Frame, e: &A::Expr) -> bool {
+        match &e.kind {
+            A::ExprKind::Paren(items) if items.len() == 1 => Self::static_is_bool(fr, &items[0]),
+            A::ExprKind::Binary { op, .. } => matches!(
+                op,
+                A::BinOp::EqEq
+                    | A::BinOp::EqEqEq
+                    | A::BinOp::BangEq
+                    | A::BinOp::BangEqEq
+                    | A::BinOp::Lt
+                    | A::BinOp::LtEq
+                    | A::BinOp::Gt
+                    | A::BinOp::GtEq
+                    | A::BinOp::In
+                    | A::BinOp::And
+                    | A::BinOp::Or
+            ),
+            A::ExprKind::Unary {
+                op: A::UnOp::Not, ..
+            }
+            | A::ExprKind::InstanceOf { .. }
+            | A::ExprKind::Is { .. }
+            | A::ExprKind::Bool(_) => true,
+            A::ExprKind::Ident(name) => fr
+                .local_types
+                .get(name)
+                .is_some_and(|t| t.base == "Boolean"),
+            _ => false,
+        }
+    }
+
+    /// Operand conversion for `&&`/`||`: to the carried expected type
+    /// (`*` → `coerce_a`, `Object` → `coerce`, `Boolean` → `convert_b`),
+    /// or `convert_b` with no expectation (test contexts). Nested
+    /// logical operands already converted (bool-yielding skip).
+    fn convert_logical_operand(&mut self, fr: &mut Frame, e: &A::Expr) {
+        if Self::is_bool_yielding(e) {
+            return;
+        }
+        match &fr.expected_ty.clone() {
+            Some(ty) => self.convert_to_type(fr, ty),
+            None => fr.op0(OP_CONVERT_B, 0),
+        }
+    }
+
+    /// Whether the post-`dup` test `convert_b` is emitted.
+    fn dup_convert_needed(fr: &Frame, left: &A::Expr) -> bool {
+        Self::static_is_bool(fr, left)
+            || match &fr.expected_ty {
+                Some(ty) => ty.base == "Boolean",
+                None => true,
+            }
+    }
+
     pub(in crate::emitter) fn gen_binary(
         &mut self,
         fr: &mut Frame,
@@ -38,35 +96,31 @@ impl super::super::Emitter<'_> {
         match op {
             A::BinOp::And => {
                 self.gen_value(fr, left)?;
-                if !Self::is_bool_yielding(left) {
+                self.convert_logical_operand(fr, left);
+                fr.op0(OP_DUP, 1);
+                if Self::dup_convert_needed(fr, left) {
                     fr.op0(OP_CONVERT_B, 0);
                 }
-                fr.op0(OP_DUP, 1);
-                fr.op0(OP_CONVERT_B, 0);
                 let l_end = fr.asm.label();
                 fr.br(OP_IFFALSE, l_end);
                 fr.op0(OP_POP, -1);
                 self.gen_value(fr, right)?;
-                if !Self::is_bool_yielding(right) {
-                    fr.op0(OP_CONVERT_B, 0);
-                }
+                self.convert_logical_operand(fr, right);
                 fr.asm.bind(l_end);
                 return Ok(());
             }
             A::BinOp::Or => {
                 self.gen_value(fr, left)?;
-                if !Self::is_bool_yielding(left) {
+                self.convert_logical_operand(fr, left);
+                fr.op0(OP_DUP, 1);
+                if Self::dup_convert_needed(fr, left) {
                     fr.op0(OP_CONVERT_B, 0);
                 }
-                fr.op0(OP_DUP, 1);
-                fr.op0(OP_CONVERT_B, 0);
                 let l_end = fr.asm.label();
                 fr.br(OP_IFTRUE, l_end);
                 fr.op0(OP_POP, -1);
                 self.gen_value(fr, right)?;
-                if !Self::is_bool_yielding(right) {
-                    fr.op0(OP_CONVERT_B, 0);
-                }
+                self.convert_logical_operand(fr, right);
                 fr.asm.bind(l_end);
                 return Ok(());
             }
