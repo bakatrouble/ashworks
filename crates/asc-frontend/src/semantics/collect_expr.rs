@@ -67,6 +67,9 @@ impl Resolver {
             ExprKind::Member { base, selector } => {
                 self.note_qualified_chain(file, scope, expr);
                 self.note_this_member_access(file, scope, base, selector);
+                if let ExprKind::Ident(_) = &base.kind {
+                    self.note_member_base(file, base.span);
+                }
                 self.collect_expr(file, scope, base);
                 self.collect_selector(file, scope, selector);
             }
@@ -193,12 +196,9 @@ impl Resolver {
         }
     }
 
-    /// Find class/interface member info for a simple name **defined in the
-    /// same file** as the use. Cross-file same-name classes overwrite each
-    /// other in the package table (the corpus resolves 38 files together),
-    /// so only the use's own file is trustworthy — which is also exactly
-    /// the single-file driver reality (`add_source` runs once per
-    /// compile). Same package first, then any package.
+    /// Find class/interface member info for a simple name defined in the
+    /// use's own file (cross-file same-name classes overwrite each other).
+    /// Same package first, then any package.
     pub(crate) fn find_class_in_file(
         &self,
         name: &str,

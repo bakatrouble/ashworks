@@ -144,6 +144,72 @@ fn staged_sibling_package_head_resolves_via_catalog() {
 }
 
 #[test]
+fn known_package_used_as_value_is_an_error() {
+    // Reference `kError_IllegalPackageReference` (id 1182, "Package cannot
+    // be used as a value: %s." — `ConstantEvaluator.java:1329-1331`, id and
+    // text in `ErrorConstants.java:169,374`) fires on top of the usual
+    // `kError_UndefinedProperty` when a bare known-package name sits in a
+    // value position with no slot. A dotted qualifier head stays silent:
+    // Java folds it into a qualified identifier
+    // (`NodeFactory.java:1328-1387`).
+    struct PkgCatalog(HashSet<String>);
+    impl DefinitionCatalog for PkgCatalog {
+        fn has_definition(&self, qname: &str) -> bool {
+            self.0.contains(qname)
+        }
+        fn has_package(&self, package: &str) -> bool {
+            let prefix = format!("{package}.");
+            self.0.iter().any(|q| q.starts_with(&prefix))
+        }
+    }
+    let mut staged = HashSet::new();
+    staged.insert("helpers.Util".to_string());
+    let catalog = PkgCatalog(staged);
+    let resolve = |src: &str| {
+        let program = parse(src).expect("fixture parses");
+        let mut resolver = Resolver::new();
+        resolver.add_source("Main.as", &program);
+        resolver.finish_with_catalog(Some(&catalog), None)
+    };
+
+    let value = resolve(
+        r"
+        package {
+            public class T {
+                public function run():void {
+                    var x = helpers;
+                }
+            }
+        }
+        ",
+    );
+    let errors: Vec<_> = value.errors().collect();
+    assert_eq!(errors.len(), 2, "errors: {errors:?}");
+    assert_eq!(errors[0].message, "Access of undefined property helpers.");
+    assert_eq!(
+        errors[1].message,
+        "Package cannot be used as a value: helpers."
+    );
+
+    let qualifier = resolve(
+        r"
+        package {
+            public class T {
+                public function run():void {
+                    helpers.Util.run();
+                }
+            }
+        }
+        ",
+    );
+    assert!(
+        qualifier.errors().next().is_none(),
+        "errors: {:?}",
+        qualifier.errors().collect::<Vec<_>>()
+    );
+}
+
+#[test]
 fn unknown_type_open_world_warns_closed_world_errors() {
     // No catalog (open world): unknown type/`new` names warn only — an
     // off-path sibling may define them. With a driver catalog (closed

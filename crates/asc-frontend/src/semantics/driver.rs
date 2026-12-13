@@ -189,19 +189,18 @@ impl Resolver {
         if self.resolve_for_call(use_.scope, &use_.path, catalog) {
             return;
         }
-        // A bare name matching a known package (`helpers` in
-        // `helpers.Util.run(…)`, recorded as a plain load of the head):
-        // silent when the driver catalog knows the package (staged
-        // siblings, SWC seeds) or when it is a well-known external
-        // package head (`mx` in `preloader:
-        // mx.preloaders.SparkDownloadProgressBar`, emitted by
-        // `PreLink.codegenModuleFactory` and mirrored by the generated
-        // loader; the hermetic generated-unit tests run with an empty
-        // symbol table, so no catalog seed can answer there — the same
-        // rule the dotted branch applies via `is_external`, extended to
-        // the recorded head). Gap: a bare package used as a value
-        // (`var x = helpers;`) is quieted too — no fabricated case
-        // covers it, and qualifier heads are the only observed shape.
+        // A bare known-package name used as a value is an error
+        // (`kError_IllegalPackageReference`); a dotted qualifier head stays
+        // silent. `package_value_is_error` carries the Java citations.
+        if self.package_value_is_error(use_, catalog) {
+            return;
+        }
+        // A known package head (`helpers` in `helpers.Util.run(…)`) stays
+        // silent, as does a well-known external package head (`mx` in
+        // `preloader:mx.preloaders.SparkDownloadProgressBar`, emitted by
+        // `PreLink.codegenModuleFactory`; no catalog seed exists in the
+        // hermetic generated-unit tests). The dotted `is_external` rule is
+        // extended to the recorded head.
         if catalog.is_some_and(|c| c.has_package(&use_.path))
             || (matches!(use_.kind, UseKind::Load | UseKind::CallBase)
                 && is_external_head(&use_.path))

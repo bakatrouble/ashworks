@@ -2,7 +2,7 @@
 
 use super::core::{Resolver, Use, UseKind};
 use super::deps::DefinitionCatalog;
-use super::symbols::{Binding, BindingKind, Scope, ScopeId, ScopeKind};
+use super::symbols::{Binding, BindingKind, Diagnostic, Scope, ScopeId, ScopeKind, Severity};
 use super::util::{after_dot, package_has};
 use crate::ast::{AssignOp, Expr, ExprKind, Selector, SelectorKind, TypeExpression};
 use crate::lexer::Span;
@@ -298,5 +298,43 @@ impl Resolver {
                 None => return false,
             }
         }
+    }
+
+    /// Mark a bare identifier used as the base of a member expression (the
+    /// head of a dotted reference such as `helpers.Util.run()`). Java folds
+    /// that head into a qualified identifier (`NodeFactory.java:1328-1387`),
+    /// so it is never evaluated as a standalone value.
+    pub(crate) fn note_member_base(&mut self, file: usize, span: Span) {
+        self.member_bases.insert((file, span.offset));
+    }
+
+    /// Report a bare known-package name used as a value (not a dotted
+    /// qualifier head). Java sets `selector.is_package` for a bare identifier
+    /// in `compound_names` (`NodeFactory.java:1398-1406`), then
+    /// `ConstantEvaluator.java:1329-1331` reports
+    /// `kError_IllegalPackageReference` (1182, "Package cannot be used as a
+    /// value: %s." — `ErrorConstants.java:169,374`) when it has no slot. The
+    /// `unresolved` call supplies the preceding undefined-property error,
+    /// mirroring `ConstantEvaluator.java:1318-1324`.
+    pub(crate) fn package_value_is_error(
+        &mut self,
+        use_: &Use,
+        catalog: Option<&dyn DefinitionCatalog>,
+    ) -> bool {
+        if use_.kind != UseKind::Load
+            || self.member_bases.contains(&(use_.file, use_.span.offset))
+            || !(self.packages.contains_key(&use_.path)
+                || catalog.is_some_and(|c| c.has_package(&use_.path)))
+        {
+            return false;
+        }
+        self.unresolved(use_, &use_.path);
+        self.diagnostics.push(Diagnostic {
+            path: self.files[use_.file].clone(),
+            message: format!("Package cannot be used as a value: {}.", use_.path),
+            span: use_.span,
+            severity: Severity::Error,
+        });
+        true
     }
 }

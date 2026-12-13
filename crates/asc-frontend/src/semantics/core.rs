@@ -190,6 +190,12 @@ pub struct Resolver {
     /// cannot tell an off-path sibling type from a truly unknown one,
     /// so type uses stay open-world warnings.
     pub(crate) closed_world: bool,
+    /// Spans of bare identifiers used as the base of a member expression
+    /// (`(file, offset)`). Java folds a dotted qualifier head into a
+    /// qualified identifier (`NodeFactory.java:1328-1387`), so it is never a
+    /// standalone package value; only bare package *values* reach
+    /// `ConstantEvaluator`'s `kError_IllegalPackageReference` check.
+    pub(crate) member_bases: HashSet<(usize, usize)>,
 }
 
 /// Playerglobal / top-level builtins bound in the global scope.
@@ -335,6 +341,7 @@ impl Resolver {
             implicit_globals: HashSet::new(),
             strict: false,
             closed_world: false,
+            member_bases: HashSet::new(),
         }
     }
 
