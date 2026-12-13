@@ -81,3 +81,32 @@ fn zip_and_folder_suffixes() {
         "BreathCounter_fla"
     );
 }
+
+#[test]
+fn derivation_edge_shapes() {
+    // Archive-file `.zip` suffix strips (then package suffix).
+    assert_eq!(zip_package("Foo.zip").document_package_name(), "Foo_fla");
+    assert_eq!(
+        zip_package("Foo.xfl.zip").document_package_name(),
+        "Foo_fla"
+    );
+    // Suffix matching is case-insensitive; stem case verbatim.
+    assert_eq!(folder_package("Foo.XFL").document_package_name(), "Foo_fla");
+    assert_eq!(zip_package("Bar.FLA").document_package_name(), "Bar_fla");
+    // Dots in intermediate directory names do not leak into the stem.
+    let nested = scratch("pkgname").join("my.dirs/Foo.xfl");
+    std::fs::create_dir_all(&nested).unwrap();
+    assert_eq!(
+        XflPackage::open(&nested).unwrap().document_package_name(),
+        "Foo_fla"
+    );
+    // Trailing slash on a folder path still yields the basename.
+    let trail = scratch("pkgname").join("Trail.xfl");
+    let _ = std::fs::remove_dir_all(&trail);
+    std::fs::create_dir_all(&trail).unwrap();
+    let slashed = std::path::PathBuf::from(format!("{}/", trail.display()));
+    assert_eq!(
+        XflPackage::open(&slashed).unwrap().document_package_name(),
+        "Trail_fla"
+    );
+}

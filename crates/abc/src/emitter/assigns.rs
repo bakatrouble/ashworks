@@ -4,9 +4,9 @@ use super::frame::Frame;
 use super::{Result, err};
 use crate::constant_pool::Multiname;
 use crate::op::{
-    OP_ADD, OP_BITAND, OP_BITOR, OP_BITXOR, OP_DIVIDE, OP_DUP, OP_FINDPROPERTY, OP_GETSCOPEOBJECT,
-    OP_GETSLOT, OP_LSHIFT, OP_MODULO, OP_MULTIPLY, OP_POP, OP_RSHIFT, OP_SETPROPERTY, OP_SETSLOT,
-    OP_SETSUPER, OP_SUBTRACT, OP_URSHIFT,
+    OP_ADD, OP_BITAND, OP_BITOR, OP_BITXOR, OP_DIVIDE, OP_DUP, OP_FINDPROPERTY, OP_GETPROPERTY,
+    OP_GETSCOPEOBJECT, OP_GETSLOT, OP_LSHIFT, OP_MODULO, OP_MULTIPLY, OP_POP, OP_RSHIFT,
+    OP_SETPROPERTY, OP_SETSLOT, OP_SETSUPER, OP_SUBTRACT, OP_URSHIFT,
 };
 use asc_frontend::ast as A;
 
@@ -71,6 +71,24 @@ impl super::Emitter<'_> {
                 fr.sd(-1);
                 self.store_tail(fr, &shape);
             }
+        } else if let A::ExprKind::Member { base, selector } = &target.kind
+            && let A::SelectorKind::Name(n) = &selector.kind
+            && !matches!(base.kind, A::ExprKind::Super)
+        {
+            // Object-first member compound (reference shape): the base
+            // is evaluated twice around the load; no value spill.
+            let mn = if matches!(base.kind, A::ExprKind::This) {
+                self.this_member_mn(n)
+            } else {
+                self.member_prop_mn(fr, base, n)
+            };
+            self.gen_value(fr, base)?;
+            self.gen_value(fr, base)?;
+            fr.op1(OP_GETPROPERTY, mn, 0);
+            self.gen_value_expected(fr, value, Some(Self::star_ty(value)))?;
+            Self::emit_assign_op(fr, op);
+            fr.sd(-1);
+            fr.op1(OP_SETPROPERTY, mn, -2);
         } else {
             // Member/qualified compound targets keep the value-context
             // spill path, then pop the reloaded copy.

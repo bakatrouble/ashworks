@@ -55,6 +55,7 @@ impl DepKind {
             | UseKind::NewCall
             | UseKind::CallBase
             | UseKind::MethodCall
+            | UseKind::MemberAccess
             | UseKind::QualifiedLoad => DepKind::Expression,
         }
     }
@@ -150,7 +151,10 @@ impl Resolver {
         use_: &Use,
         catalog: Option<&dyn DefinitionCatalog>,
     ) -> Option<(String, DepKind)> {
-        if use_.kind == UseKind::MethodCall {
+        if matches!(use_.kind, UseKind::MethodCall | UseKind::MemberAccess) {
+            // Receiver-typed accesses: the bare member name must not
+            // resolve as a package/scope definition (a field named like
+            // an imported class would mint a junk expression edge).
             return None;
         }
         if use_.kind == UseKind::CallBase {
@@ -364,6 +368,10 @@ impl Resolver {
     pub fn unbound_bare_names(&self) -> Vec<String> {
         let mut out = Vec::new();
         for use_ in &self.uses {
+            if use_.kind == UseKind::MemberAccess {
+                // `this.x` names a member, never a sibling source file.
+                continue;
+            }
             if use_.path.contains('.') || use_.path.contains(':') {
                 continue;
             }

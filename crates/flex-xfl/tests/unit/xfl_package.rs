@@ -151,3 +151,40 @@ fn case_collision_parity_dir_and_zip_backends() {
         }
     }
 }
+
+#[test]
+fn windows_drive_and_absolute_zip_entries_resolve() {
+    // Drive-prefixed (backslash and forward) and absolute entry
+    // names normalize to package-relative form at ingestion, so
+    // inventory, reads, and symbol resolution match the plain
+    // folder package shape.
+    for (scratch_name, doc_name, lib_name) in [
+        (
+            "drive-backslash",
+            "C:\\DOMDocument.xml",
+            "C:\\LIBRARY\\Star.xml",
+        ),
+        ("drive-forward", "C:/DOMDocument.xml", "C:/LIBRARY/Star.xml"),
+        ("absolute", "/DOMDocument.xml", "/LIBRARY/Star.xml"),
+    ] {
+        let dir = scratch(scratch_name);
+        let path = write_zip(
+            &dir,
+            &[
+                (doc_name, SYMBOL_DOC.as_bytes()),
+                (lib_name, STAR_XML.as_bytes()),
+            ],
+        );
+        let pkg = XflPackage::open(&path).unwrap();
+        let entries = pkg.entries().unwrap();
+        let names: Vec<&str> = entries.iter().map(|e| e.name.as_str()).collect();
+        assert!(
+            names.contains(&"DOMDocument.xml") && names.contains(&"LIBRARY/Star.xml"),
+            "{scratch_name}: entries {names:?}"
+        );
+        let doc = pkg.parse_document().unwrap();
+        let symbols = pkg.resolve_symbols(&doc).unwrap();
+        assert_eq!(symbols.len(), 1, "{scratch_name}");
+        assert_eq!(symbols[0].name.as_deref(), Some("Star"), "{scratch_name}");
+    }
+}

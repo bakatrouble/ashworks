@@ -30,17 +30,58 @@ pub struct XflPackage {
     document_package: String,
 }
 
+/// Normalize a zip entry name to the package-relative
+/// `/`-joined form folder packages use: `\` → `/`, strip a
+/// leading drive prefix (`C:/…` → `…`), then strip leading `/`
+/// (absolute entries). UNC prefixes beyond the leading slashes
+/// (`server/share/…`) are left as-is — no package-relative root
+/// is derivable from them.
+fn normalize_zip_entry_name(raw: &str) -> String {
+    let replaced = raw.replace('\\', "/");
+    let bytes = replaced.as_bytes();
+    let driven = if bytes.len() >= 3
+        && bytes[0].is_ascii_alphabetic()
+        && bytes[1] == b':'
+        && bytes[2] == b'/'
+    {
+        &replaced[3..]
+    } else {
+        &replaced[..]
+    };
+    driven.trim_start_matches('/').to_string()
+}
+
+/// Strip a trailing suffix, ASCII case-insensitively; returns
+/// `name` unchanged when the suffix is absent.
+fn strip_suffix_ci<'a>(name: &'a str, suffix: &str) -> &'a str {
+    if name.len() >= suffix.len() && name[name.len() - suffix.len()..].eq_ignore_ascii_case(suffix)
+    {
+        &name[..name.len() - suffix.len()]
+    } else {
+        name
+    }
+}
+
 /// Derive the document package name from a package path: file
-/// basename minus a trailing `.xfl`/`.fla` suffix (case verbatim),
-/// plus `_fla` — Animate's `<stem>_fla.MainTimeline` package shape.
+/// basename minus a trailing `.zip` archive suffix (archive
+/// files only), then minus a trailing `.xfl`/`.fla` suffix
+/// (suffix matching case-insensitive, stem case verbatim),
+/// plus `_fla` — Animate's `<stem>_fla.MainTimeline` shape.
 fn document_package_from_path(path: &Path) -> String {
     let base = path
         .file_name()
         .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
-    let stem = base
-        .strip_suffix(".xfl")
-        .or_else(|| base.strip_suffix(".fla"))
-        .unwrap_or(&base);
+    let unstripped_zip = if path.is_dir() {
+        &base[..]
+    } else {
+        strip_suffix_ci(&base, ".zip")
+    };
+    let stem = strip_suffix_ci(unstripped_zip, ".xfl");
+    let stem = if stem.len() == unstripped_zip.len() {
+        strip_suffix_ci(stem, ".fla")
+    } else {
+        stem
+    };
     format!("{stem}_fla")
 }
 
@@ -63,11 +104,13 @@ impl XflPackage {
             if entry.is_dir() {
                 continue;
             }
-            // Windows-created zips may use `\` separators; normalize
-            // to `/` so forward-slash reads (parse paths, hrefs)
-            // resolve identically to folder packages. On a name
-            // collision after normalization the later entry wins.
-            let name = entry.name()?.replace('\\', "/");
+            // Windows-created zips may use `\` separators and
+            // absolute/drive-prefixed names (`C:\…`, `/…`); normalize
+            // to package-relative `/` names so forward-slash reads
+            // (parse paths, hrefs) resolve identically to folder
+            // packages. On a name collision after normalization
+            // the later entry wins.
+            let name = normalize_zip_entry_name(&entry.name()?);
             let mut bytes = Vec::new();
             entry.read_to_end(&mut bytes)?;
             files.insert(name, bytes);
@@ -81,7 +124,9 @@ impl XflPackage {
     /// Document package name (`<stem>_fla`) for the main
     /// timeline class (`<stem>_fla.MainTimeline`), derived from
     /// the opened package path: basename minus a trailing
-    /// `.xfl`/`.fla` suffix, case verbatim, plus `_fla`.
+    /// `.zip` archive suffix (archive files only) and a trailing
+    /// `.xfl`/`.fla` suffix (suffix match case-insensitive,
+    /// stem case verbatim), plus `_fla`.
     ///
     /// Derivation is a fallback: it matches paired dumps when the
     /// path preserves the authored `.fla` stem case (e.g.

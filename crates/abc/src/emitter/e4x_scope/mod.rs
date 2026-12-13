@@ -135,7 +135,9 @@ impl super::Emitter<'_> {
             format!("{pkg_uri}:{short}")
         };
         uris.push(self_uri);
-        for ancestor in &chain {
+        // `chain` is most-ancestral first; the reference interns the
+        // segment self-first, then nearest ancestor outward.
+        for ancestor in chain.iter().rev() {
             if ancestor == "Object" {
                 continue;
             }
@@ -147,7 +149,10 @@ impl super::Emitter<'_> {
             };
             uris.push(uri);
         }
-        uris.sort();
+        // No sort: the reference interns this segment in hierarchy
+        // order ([self, superclass, …]) — probe-pinned on the
+        // generated SystemManager unit, whose ref pool order is
+        // mx.managers:SystemManager before the flash.display chain.
         uris.dedup();
         for uri in uris {
             let s = self.pool.string(&uri);

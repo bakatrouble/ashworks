@@ -1,10 +1,10 @@
 //! Semantics: Scope machinery: push, bind, narrow, look up.
 
-use super::core::Resolver;
+use super::core::{Resolver, Use, UseKind};
 use super::deps::DefinitionCatalog;
 use super::symbols::{Binding, BindingKind, Scope, ScopeId, ScopeKind};
-use super::util::package_has;
-use crate::ast::{Expr, ExprKind, TypeExpression};
+use super::util::{after_dot, package_has};
+use crate::ast::{AssignOp, Expr, ExprKind, Selector, SelectorKind, TypeExpression};
 use crate::lexer::Span;
 use crate::type_lattice::is_any;
 use std::collections::HashMap;
@@ -218,6 +218,73 @@ impl Resolver {
 }
 
 impl Resolver {
+    /// Record a [`UseKind::MemberAccess`] for an explicit-`this` member
+    /// read/write (`this.x`): the reference strict-checks the member
+    /// against the enclosing class (`Access of possibly undefined
+    /// property …`). Nested closures resolve `this` through the scope
+    /// set instead, so only direct-method depth (exactly one enclosing
+    /// function scope) records a use. Call callees never reach here
+    /// (`collect_call_callee` records `MethodCall`); assignment targets
+    /// do, via `collect_assign_target`.
+    pub(crate) fn note_this_member_access(
+        &mut self,
+        file: usize,
+        scope: ScopeId,
+        base: &Expr,
+        selector: &Selector,
+    ) {
+        if matches!(base.kind, ExprKind::This)
+            && let SelectorKind::Name(name) = &selector.kind
+            && self.fn_depth(scope) == 1
+            && let Some(receiver) = self.receiver_static(scope, base)
+        {
+            self.uses.push(Use {
+                path: name.clone(),
+                span: after_dot(selector.span),
+                scope,
+                kind: UseKind::MemberAccess,
+                receiver: Some(receiver),
+                file,
+            });
+        }
+    }
+
+    /// Second strict check for compound `this.x op= …` targets: the
+    /// reference evaluates the target as a load and a store, reporting
+    /// unknown members twice. Plain `=` (store only) and `++`/`--`
+    /// (single report) stay at one use, recorded by the `Member` arm.
+    pub(crate) fn note_compound_this_member(
+        &mut self,
+        file: usize,
+        scope: ScopeId,
+        op: AssignOp,
+        target: &Expr,
+    ) {
+        if op == AssignOp::Eq {
+            return;
+        }
+        if let ExprKind::Member { base, selector } = &target.kind {
+            self.note_this_member_access(file, scope, base, selector);
+        }
+    }
+
+    /// Number of enclosing function scopes of `scope` (1 = directly in a
+    /// method body, 2+ = inside a nested closure, 0 = script level).
+    /// Blocks and `with`/filter scopes introduce no function scope.
+    pub(crate) fn fn_depth(&self, mut scope: ScopeId) -> usize {
+        let mut depth = 0;
+        loop {
+            let current = &self.scopes[scope.0];
+            if current.kind == ScopeKind::Function {
+                depth += 1;
+            }
+            match current.parent {
+                Some(parent) => scope = parent,
+                None => return depth,
+            }
+        }
+    }
+
     /// `true` when a scope binding (any enclosing scope, no wildcard or
     /// `with` open-world rule) names `name`.
     pub(crate) fn binds_name(&self, mut scope: ScopeId, name: &str) -> bool {
