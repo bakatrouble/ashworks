@@ -23,6 +23,7 @@ mod movie_cursors;
 mod movie_link;
 mod movie_meta;
 mod movie_metadata;
+mod movie_seeds;
 mod staging_config;
 mod staging_paths;
 mod staging_pull;
