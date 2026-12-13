@@ -22,11 +22,16 @@
 //!
 //! - `ASSETS_SWF_SOURCE_HASH = 298482229` — the bless machine's
 //!   `VirtualFile(LocalFile).hashCode()`, i.e. `getName().hashCode()`, of the
-//!   resolved `Assets.swf`. Machine-specific in principle (canonical absolute
-//!   path), but the value is pinned by the checked-in goldens, so the port
-//!   reproduces it as a constant. Verified: with this constant, the attribute
-//!   hashes below reproduce all five blessed `_class_embed_css_*` names
-//!   byte-exact (see `blessed_css_names_match`).
+//!   resolved `Assets.swf`: the `"_" + transcoderSource.hashCode()` segment
+//!   appended for CSS embeds at `AtEmbed.java:210-213`. The value is
+//!   machine-specific (the Java hashCode of that machine's absolute canonical
+//!   path) and cannot be derived in this repo. It is kept only as the default
+//!   input to the name generator; parity ignores it, because the comparator
+//!   masks this name segment by pattern
+//!   (`golden_harness::normalize::mask_assets_swf_source_hash`). Verified:
+//!   with this constant, the attribute hashes below reproduce all five
+//!   blessed `_class_embed_css_*` names byte-exact (see
+//!   `blessed_css_names_match`).
 //! - `Embed("Assets.swf", symbol)` attribute maps at hash time are
 //!   `{source: <resolved>, symbol: <symbol>, original: "Assets.swf",
 //!   _resolvedSource: <resolved>}` (see `AtEmbed.tokenizeAndResolveSource`);
@@ -76,9 +81,11 @@ pub fn create_mangled_name(base: &str, hash: i32) -> String {
     format!("{scrubbed}_{}", java_abs(hash))
 }
 
-/// The bless-pinned `VirtualFile.hashCode()` of the resolved `Assets.swf`
-/// (see module docs). The only machine-specific input to the CSS embed
-/// names, pinned here so goldens reproduce.
+/// Default resolved-source hash for [`class_embed_css_name`]: the bless
+/// machine's `VirtualFile.hashCode()` of `Assets.swf` (see module docs).
+/// Machine-specific — the Java hashCode of that machine's absolute canonical
+/// path — and not derivable here. It is **not used for parity**: the comparator
+/// masks this segment of the generated name by pattern, ignoring its digits.
 pub const ASSETS_SWF_SOURCE_HASH: i32 = 298_482_229;
 
 /// Full generated class name for a CSS

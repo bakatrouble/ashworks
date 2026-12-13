@@ -51,6 +51,12 @@ pub const ALLOWED_DIFFS: &[(&str, &str)] = &[
         "LINE-ENDINGS",
         "CRLF normalized to LF; trailing whitespace per line stripped",
     ),
+    (
+        "ASSETS-SWF-SOURCE-HASH",
+        "`_class_embed_css_Assets_swf_<digits>_` source-hash segment masked to \
+         <HASH>; the digits are the Java hashCode of the bless machine's \
+         absolute canonical path to Assets.swf and cannot be derived here",
+    ),
 ];
 
 /// Extra path roots to normalize, beyond FLEX_HOME/workspace/workdir.
@@ -79,6 +85,9 @@ pub fn normalize(text: &str, roots: &NormRoots) -> String {
     out = mask_mod_attr(&out);
     // mxmlc progress: "Hello.swf (265767 bytes)" -> "Hello.swf (SIZE bytes)"
     out = mask_byte_count(&out);
+    // CSS Embed("Assets.swf") class names: mask the machine-specific
+    // source-path hash, leaving the symbol and its deterministic attrs hash.
+    out = mask_assets_swf_source_hash(&out);
     // Per-line trailing whitespace; single trailing newline.
     let mut lines: Vec<&str> = Vec::new();
     for line in out.split('\n') {
@@ -228,6 +237,38 @@ fn mask_byte_count(s: &str) -> String {
         out.push(bytes[i] as char);
         i += 1;
     }
+    out
+}
+
+/// Mask only the source-path hash segment of CSS `Embed("Assets.swf")`
+/// class names: `_class_embed_css_Assets_swf_<digits>_<symbol>_<hash>` becomes
+/// `_class_embed_css_Assets_swf_<HASH>_<symbol>_<hash>`. The symbol and the
+/// trailing deterministic attribute hash stay byte-exact.
+///
+/// The segment comes from `AtEmbed.java:210-213` (`mxml/rep/AtEmbed.java`),
+/// where `createResolved` appends `"_" + transcoderSource.hashCode()` to the
+/// source value for the `"_embed_css_"` prefix; `EmbedEvaluator` then prepends
+/// `"_class"`. That hashCode is of the resolved absolute path on the bless
+/// machine, so it is machine-specific and not derivable in this repo.
+#[must_use]
+pub fn mask_assets_swf_source_hash(s: &str) -> String {
+    const PREFIX: &str = "_class_embed_css_Assets_swf_";
+    let mut out = String::with_capacity(s.len());
+    let mut rest = s;
+    while let Some(at) = rest.find(PREFIX) {
+        let after = &rest[at + PREFIX.len()..];
+        let digits = after.bytes().take_while(u8::is_ascii_digit).count();
+        if digits == 0 || after.as_bytes().get(digits) != Some(&b'_') {
+            out.push_str(&rest[..at + PREFIX.len()]);
+            rest = &rest[at + PREFIX.len()..];
+            continue;
+        }
+        out.push_str(&rest[..at]);
+        out.push_str(PREFIX);
+        out.push_str("<HASH>");
+        rest = &rest[at + PREFIX.len() + digits..];
+    }
+    out.push_str(rest);
     out
 }
 
