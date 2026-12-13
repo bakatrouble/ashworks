@@ -73,6 +73,28 @@ pub fn hashmap_iteration_order(keys: &[String]) -> Vec<usize> {
     order
 }
 
+/// Indices into `keys` in JDK8 `HashMap` iteration order when the
+/// map actually holds `total` entries (only `keys` are being
+/// ordered): the final capacity is sized by `total` (the reference
+/// builds its embed map over the whole sheet, then emits a filtered
+/// subset — at true capacity the subset's buckets separate where
+/// the subset-only simulation collides). Bucket = `spread(hash) &
+/// (final_cap - 1)`; within a bucket, insertion order (stable).
+#[must_use]
+pub fn hashmap_iteration_order_sized(keys: &[String], total: usize) -> Vec<usize> {
+    fn spread(h: i32) -> u32 {
+        let h = h.cast_unsigned();
+        h ^ (h >> 16)
+    }
+    let mut cap: usize = 16;
+    while total > cap * 3 / 4 {
+        cap *= 2;
+    }
+    let mut order: Vec<usize> = (0..keys.len()).collect();
+    order.sort_by_key(|&i| (spread(java_string_hash(&keys[i])) as usize) & (cap - 1));
+    order
+}
+
 /// `Math.abs(int)` semantics: `i32::MIN` maps to itself.
 #[must_use]
 pub fn java_abs(hash: i32) -> i32 {

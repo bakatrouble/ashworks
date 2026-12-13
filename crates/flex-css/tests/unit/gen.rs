@@ -10,6 +10,7 @@ fn advanced_opts() -> CodegenOptions {
         advanced: true,
         allow_duplicate_default_style_declarations: false,
         module_name: "TestModule".to_string(),
+        embed_total: 0,
     }
 }
 
@@ -18,6 +19,7 @@ fn legacy_opts() -> CodegenOptions {
         advanced: false,
         allow_duplicate_default_style_declarations: false,
         module_name: "TestModule".to_string(),
+        embed_total: 0,
     }
 }
 
