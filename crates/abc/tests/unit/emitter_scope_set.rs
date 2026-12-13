@@ -108,6 +108,32 @@ public function Main() {}\n}\n}\n",
 }
 
 #[test]
+/// ASC `makeNamespaceSet` uses a `TreeSet`: stored ns_sets are
+/// ascending namespace index, deduped.
+#[test]
+fn ns_sets_stored_ascending_by_index() {
+    let bytes = emit_debug(
+        "package {\npublic class Main {\n\
+public function f(o:Object):Object { return o.x; }\n\
+public function Main() {}\n}\n}\n",
+    );
+    let file = ruffle_abc(&bytes);
+    let mut checked = 0;
+    for set in &file.constant_pool.namespace_sets {
+        if set.len() < 2 {
+            continue;
+        }
+        checked += 1;
+        let raw: Vec<u32> = set.iter().map(|i| i.0).collect();
+        let mut sorted = raw.clone();
+        sorted.sort_unstable();
+        sorted.dedup();
+        assert_eq!(raw, sorted, "ns_set stored ascending deduped");
+    }
+    assert!(checked > 0, "fixture builds a multi-element scope set");
+}
+
+#[test]
 fn super_call_on_object_uses_protected_object_set() {
     let bytes = emit_debug(
         "package {\npublic class Main {\n\
