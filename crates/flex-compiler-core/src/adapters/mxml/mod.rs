@@ -23,6 +23,8 @@ pub struct MxmlAdapter {
     /// `-compiler.keep-as3-metadata` names `Embed` (`BytecodeEmitter`
     /// `keepEmbed` gate) for generated units.
     keep_embed_metadata: bool,
+    /// ABC cache: package-function dep filter (see ASC adapter).
+    abc: crate::resolve::AbcCache,
 }
 
 mod parse;
@@ -49,6 +51,7 @@ impl MxmlAdapter {
             keep_generated: None,
             debug: false,
             keep_embed_metadata: false,
+            abc: crate::resolve::AbcCache::new(),
         }
     }
 
@@ -337,7 +340,11 @@ impl SubCompiler for MxmlAdapter {
         // wildcard import (`flash.accessibility.*`).
         let catalog = crate::resolve::SymbolCatalog::new(symbols);
         for dep in asc_dependency_qnames(&program, &source.name, Some(&catalog)) {
-            unit.add_dependency_kinded(dep.qname, dep.kind.code());
+            if dep.kind != asc_frontend::semantics::DepKind::Expression
+                || !self.abc.is_package_function(symbols, &dep.qname)
+            {
+                unit.add_dependency_kinded(dep.qname, dep.kind.code());
+            }
         }
         finish_generate_with(
             source,
