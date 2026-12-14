@@ -69,6 +69,53 @@ pub fn superclass_map_from_library_swf(swf_bytes: &[u8]) -> HashMap<String, Stri
     map
 }
 
+/// Dotted names of the dynamic (unsealed) classes in one
+/// `library.swf` image: an instance without the sealed flag
+/// accepts dynamic properties (`ActionBlockEmitter.java:738-739`
+/// sets `CLASS_FLAG_sealed` exactly when the class is not dynamic),
+/// so member accesses on such receivers resolve over the scope
+/// namespace set instead of a public QName. Interfaces are sealed
+/// and never land here. Undecodable payloads yield an empty set.
+#[must_use]
+pub fn dynamic_classes_from_library_swf(swf_bytes: &[u8]) -> HashSet<String> {
+    let mut set = HashSet::new();
+    let Ok(dec) = flex_swf::limits::decompress_swf_checked(swf_bytes) else {
+        return set;
+    };
+    let Ok(movie) = swf::parse_swf(&dec) else {
+        return set;
+    };
+    for tag in &movie.tags {
+        let data: &[u8] = match tag {
+            swf::Tag::DoAbc2(body) => body.data,
+            swf::Tag::DoAbc(bytes) => bytes,
+            _ => continue,
+        };
+        let Ok(abc) = flex_swf::limits::read_abc_checked(data) else {
+            continue;
+        };
+        let pool = &abc.constant_pool;
+        for inst in &abc.instances {
+            if inst.is_sealed {
+                continue;
+            }
+            if let Some(name) = dotted_multiname(pool, inst.name) {
+                set.insert(name);
+            }
+        }
+    }
+    set
+}
+
+/// [`dynamic_classes_from_library_swf`] over a `.swc` file path.
+pub fn dynamic_classes_from_swc(path: &Path) -> Result<HashSet<String>, ChainsError> {
+    let archive = crate::SwcArchive::open(path).map_err(|err| ChainsError::Io(err.to_string()))?;
+    let bytes = archive
+        .library_bytes(crate::LIBRARY_SWF)
+        .ok_or_else(|| ChainsError::Archive(format!("{}: no library.swf", path.display())))?;
+    Ok(dynamic_classes_from_library_swf(bytes))
+}
+
 /// [`superclass_map_from_library_swf`] over a `.swc` file path.
 ///
 /// Missing files, missing `library.swf` entries and undecodable payloads

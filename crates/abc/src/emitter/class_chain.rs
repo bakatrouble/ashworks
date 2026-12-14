@@ -65,4 +65,12 @@ pub trait ClassChainSource {
     fn library_member_info(&self, _dotted: &str, _member: &str) -> Option<(String, String, u8)> {
         None
     }
+    /// Whether `dotted` names a compiled-library class declared
+    /// `dynamic` (its ABC instance carries no sealed flag:
+    /// `ActionBlockEmitter.java:738-739`). Member accesses for
+    /// undeclared names on such receivers resolve over the scope
+    /// namespace set. Defaults to `false`.
+    fn is_library_dynamic(&self, _dotted: &str) -> bool {
+        false
+    }
 }

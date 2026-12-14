@@ -35,8 +35,9 @@ pub use chains::{
     ChainsError, accessibility_map_from_library_swf, ancestor_chain,
     class_metadata_map_from_library_swf, class_metadata_map_from_swc,
     class_metadata_presence_from_library_swf, class_metadata_presence_from_swc, dotted_super,
-    merge_superclass_maps, mixin_classes_from_library_swf, mixin_classes_from_swc,
-    resource_bundle_map_from_library_swf, superclass_map_from_library_swf, superclass_map_from_swc,
+    dynamic_classes_from_library_swf, dynamic_classes_from_swc, merge_superclass_maps,
+    mixin_classes_from_library_swf, mixin_classes_from_swc, resource_bundle_map_from_library_swf,
+    superclass_map_from_library_swf, superclass_map_from_swc,
 };
 pub use context::{ContextError, DefHit, FileRef, Linkage, MappingConflict, SwcContext};
 pub use digest::{

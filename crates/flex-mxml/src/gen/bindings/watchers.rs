@@ -18,8 +18,8 @@ impl super::super::Codegen<'_> {
     /// the root base class's property metadata decides, so inherited
     /// getters with a declared `[Bindable("…")]` event watch that
     /// declared event). Deeper segments resolve their change events
-    /// through the component model (`Object`-typed stub roots —
-    /// Model/Object declarations — stay `propertyChange`).
+    /// through the component model (`Object`-typed roots and
+    /// `ObjectProxy`/`fx:Model` graphs stay `propertyChange`).
     /// XML roots take one `XMLWatcher` segment (`name@xml`) after the
     /// root; deeper segments are re-evaluated by the value closure.
     /// Bare script roots need a `[Bindable]` var. `fx:Binding` two-way
@@ -183,6 +183,25 @@ impl super::super::Codegen<'_> {
             return Some((
                 vec![("propertyChange".to_string(), true)],
                 Some("Object".to_string()),
+            ));
+        }
+        // `mx.utils.ObjectProxy` receivers (the `fx:Model` graph
+        // type): Java `findEvents` marks the segment part of the
+        // anonymous object graph and takes the class-level
+        // `[Bindable("propertyChange")]` events for every segment
+        // (`DataBindingFirstPassEvaluator.java:877-904`, subclass
+        // branch `:898-901`); deeper segments stay ObjectProxy.
+        if ty == "mx.utils.ObjectProxy"
+            || self
+                .opts
+                .component_model
+                .as_ref()
+                .and_then(|model| model.component_info(ty))
+                .is_some_and(|info| info.ancestors.contains("mx.utils.ObjectProxy"))
+        {
+            return Some((
+                vec![("propertyChange".to_string(), true)],
+                Some(ty.to_string()),
             ));
         }
         let model = self.opts.component_model.as_ref()?;

@@ -2,8 +2,8 @@
 
 use flex_swc::{
     ancestor_chain, class_effect_triggers_from_swc, class_inheriting_styles_from_swc,
-    effect_trigger_from_items, inheriting_style_from_items, merge_superclass_maps,
-    superclass_map_from_swc,
+    dynamic_classes_from_swc, effect_trigger_from_items, inheriting_style_from_items,
+    merge_superclass_maps, superclass_map_from_swc,
 };
 use std::collections::HashMap;
 
@@ -204,6 +204,29 @@ fn framework_mixin_classes_match_source_census() {
     .collect();
     let actual: std::collections::HashSet<&str> = classes.iter().map(String::as_str).collect();
     assert_eq!(actual, expected);
+}
+
+#[test]
+fn framework_dynamic_classes_are_unsealed_only() {
+    // `mx.utils.ObjectProxy` is declared `dynamic` (no sealed flag);
+    // sealed framework classes like `mx.core.UIComponent` never
+    // appear in the dynamic harvest.
+    let flex_home = std::env::var("FLEX_HOME")
+        .unwrap_or_else(|_| "/home/user/Applications/apache-flex-sdk-4.16.1-bin".to_string());
+    let swc = std::path::PathBuf::from(flex_home).join("frameworks/libs/framework.swc");
+    if !swc.is_file() {
+        eprintln!("SKIP framework_dynamic_classes_are_unsealed_only: framework.swc missing");
+        return;
+    }
+    let dynamic = dynamic_classes_from_swc(&swc).expect("framework.swc must decode");
+    assert!(
+        dynamic.contains("mx.utils.ObjectProxy"),
+        "ObjectProxy must harvest as dynamic: {dynamic:?}"
+    );
+    assert!(
+        !dynamic.contains("mx.core.UIComponent"),
+        "sealed UIComponent must not harvest as dynamic"
+    );
 }
 
 #[test]

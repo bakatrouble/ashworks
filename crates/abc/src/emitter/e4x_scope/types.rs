@@ -332,7 +332,9 @@ impl super::super::Emitter<'_> {
     /// multiname) rather than to a declared trait: `XML`/`XMLList` and
     /// plain `Object` receivers always; `*` (untyped) receivers always;
     /// `dynamic`-class receivers when the member is not declared on
-    /// the class (same-file or other-unit chain).
+    /// the class (same-file, other-unit, or compiled-library chain —
+    /// an unbound dotref emits `SetProperty` over the used namespace
+    /// set, `CodeGenerator.java:1276-1311`).
     pub(in crate::emitter) fn receiver_is_dynamic(
         &self,
         fr: &Frame,
@@ -356,10 +358,16 @@ impl super::super::Emitter<'_> {
                 };
                 let is_dynamic = self.dynamic_classes.contains(&dotted)
                     || self.ext_classes.dynamic.contains(&dotted)
-                    || self.ext_classes.dynamic.contains(&short);
+                    || self.ext_classes.dynamic.contains(&short)
+                    || self
+                        .chain_src
+                        .is_some_and(|src| src.is_library_dynamic(&dotted));
                 is_dynamic
                     && !self.class_has_member(&dotted, name)
                     && !self.class_has_member(&short, name)
+                    && self
+                        .chain_src
+                        .is_none_or(|src| src.library_member_info(&dotted, name).is_none())
             }
         }
     }

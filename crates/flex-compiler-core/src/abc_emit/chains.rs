@@ -31,6 +31,9 @@ pub struct PlayerglobalChains {
     /// Package-level function QNames declared by library script-init
     /// traits (dotted, e.g. `flash.utils.getTimer`).
     package_functions: std::collections::HashSet<String>,
+    /// Dotted names of dynamic (unsealed) library classes, for
+    /// scope-set multiname resolution on their receivers.
+    dynamic: std::collections::HashSet<String>,
 }
 
 impl PlayerglobalChains {
@@ -45,6 +48,7 @@ impl PlayerglobalChains {
             member_info: HashMap::new(),
             implements: HashMap::new(),
             package_functions: std::collections::HashSet::new(),
+            dynamic: std::collections::HashSet::new(),
         }
     }
 
@@ -112,6 +116,14 @@ impl PlayerglobalChains {
         self
     }
 
+    /// Attach dynamic (unsealed) library class names (tests, custom
+    /// toolchains).
+    #[must_use]
+    pub fn with_dynamic(mut self, dynamic: std::collections::HashSet<String>) -> Self {
+        self.dynamic = dynamic;
+        self
+    }
+
     /// Empty map (same-file fallback only, like no chain source at all).
     #[must_use]
     pub fn empty() -> Self {
@@ -127,6 +139,7 @@ impl PlayerglobalChains {
         let (member_returns, implements) =
             flex_swc::member_data_from_swc(path).map_err(|err| err.to_string())?;
         let member_info = flex_swc::member_info_from_swc(path).map_err(|err| err.to_string())?;
+        let dynamic = flex_swc::dynamic_classes_from_swc(path).map_err(|err| err.to_string())?;
         // Package-level functions (script-init traits) for wildcard
         // import resolution in the emitter.
         let mut package_functions = std::collections::HashSet::new();
@@ -154,6 +167,7 @@ impl PlayerglobalChains {
             member_info,
             implements,
             package_functions,
+            dynamic,
         })
     }
 
@@ -264,6 +278,9 @@ impl abc::emitter::ClassChainSource for PlayerglobalChains {
         out.dedup();
         out
     }
+    fn is_library_dynamic(&self, dotted: &str) -> bool {
+        self.dynamic.contains(dotted)
+    }
     fn library_package_function_candidates(&self, short: &str) -> Vec<String> {
         let mut out: Vec<String> = self
             .package_functions
@@ -321,6 +338,7 @@ fn load_playerglobal_chains() -> Option<PlayerglobalChains> {
     let mut member_info: flex_swc::MemberInfoMap = HashMap::new();
     let mut implements: HashMap<String, Vec<String>> = HashMap::new();
     let mut package_functions: std::collections::HashSet<String> = std::collections::HashSet::new();
+    let mut dynamic: std::collections::HashSet<String> = std::collections::HashSet::new();
     let mut candidates = playerglobal_candidates();
     // Framework libraries carry the Flex superclass chains the reference
     // script-init dances walk (`mx.managers.SystemManager` ancestry is
@@ -335,6 +353,7 @@ fn load_playerglobal_chains() -> Option<PlayerglobalChains> {
             flex_swc::merge_member_info_maps(&mut member_info, chains.member_info);
             flex_swc::merge_implements_maps(&mut implements, chains.implements);
             package_functions.extend(chains.package_functions);
+            dynamic.extend(chains.dynamic);
         }
     }
     if merged.is_empty() && interfaces.is_empty() {
@@ -346,7 +365,8 @@ fn load_playerglobal_chains() -> Option<PlayerglobalChains> {
                 .with_interfaces(interfaces)
                 .with_member_data(member_returns, implements)
                 .with_member_info(member_info)
-                .with_package_functions(package_functions),
+                .with_package_functions(package_functions)
+                .with_dynamic(dynamic),
         )
     }
 }

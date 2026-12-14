@@ -96,6 +96,32 @@ fn model_duplicate_children_become_array_after_singles() {
 }
 
 #[test]
+fn model_root_binding_watches_every_segment_as_property_change() {
+    // `{m1.name}` on an `mx.utils.ObjectProxy` root: Java
+    // `findEvents` takes the class-level `[Bindable("propertyChange")]`
+    // for each segment on the anonymous object graph
+    // (`DataBindingFirstPassEvaluator.java:877-904`).
+    let source = format!(
+        "{HEAD}<fx:Model id='m1'><data><name>bob</name></data></fx:Model>\
+         </fx:Declarations><s:Label id='l1' text='{{m1.name}}'/></s:Application>"
+    );
+    let doc = parse(&source).unwrap();
+    let generated = generate(&doc, &GenOptions::new("", "Main")).unwrap();
+    let chains = generated
+        .watcher_chains
+        .expect("model binding must keep the full watcher chain");
+    let encoded: Vec<String> = chains.iter().flat_map(|(_, segs)| segs.clone()).collect();
+    assert!(
+        encoded.iter().any(|s| s.starts_with("m1@propertyChange")),
+        "root segment: {encoded:?}"
+    );
+    assert!(
+        encoded.iter().any(|s| s.starts_with("name@propertyChange")),
+        "model data segment: {encoded:?}"
+    );
+}
+
+#[test]
 fn external_model_fragment_is_an_anonymous_root() {
     // `SyntaxAnalyzer.parseExternalXML` parses the `source=`
     // payload via `parseAnonymousObject`.
