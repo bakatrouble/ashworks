@@ -1,0 +1,6 @@
+{
+ "id": "e103-operation-in-remoteobject",
+ "main": "Main.mxml",
+ "extra_args": [],
+ "note": "MxmlScanner RemoteObject lex state: operation downgraded to generic element"
+}

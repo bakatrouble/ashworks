@@ -85,6 +85,24 @@ pub fn collect_component_model(
     // then also fails the root when it cannot resolve, but per-use-site
     // child errors never follow: a bogus prefix next to a resolvable root
     // yields the language error only.
+    // `InterfaceCompiler.checkMxmlNamespace` (`InterfaceCompiler.java:667-678`,
+    // `WrongMXMLNamespace`): a root in the MXML 1/2 macromedia namespaces
+    // is rejected outright in `parseMXML`, before the language-version
+    // check below ever runs.
+    if let Some(root) = root_tag(doc)
+        && matches!(
+            root.namespace.as_str(),
+            "http://www.macromedia.com/2003/mxml" | "http://www.macromedia.com/2005/mxml"
+        )
+    {
+        return vec![flex_mxml::r#gen::ValidationError {
+            line: 0,
+            message: format!(
+                "unsupported MXML namespace found ('{}'). Please use the MXML namespace 'http://ns.adobe.com/mxml/2009' for MXML 2 source code.",
+                root.namespace
+            ),
+        }];
+    }
     let language_missing = doc.language_namespace.is_none();
     if language_missing {
         unresolved.push(flex_mxml::r#gen::ValidationError {
@@ -261,9 +279,9 @@ pub(crate) fn children_of(node: &Node) -> &[Node] {
         | Node::Xml { children, .. }
         | Node::XmlList { children, .. }
         | Node::Vector { children, .. }
-        | Node::Library { children }
+        | Node::Library { children, .. }
         | Node::Definition { children, .. }
-        | Node::Private { children }
+        | Node::Private { children, .. }
         | Node::DesignLayer { children, .. }
         | Node::Reparent { children, .. }
         | Node::InlineComponent { children, .. }

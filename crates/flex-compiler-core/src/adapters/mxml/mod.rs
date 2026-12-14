@@ -108,7 +108,8 @@ impl SubCompiler for MxmlAdapter {
         source
             .load_text()
             .map(|_| ())
-            .map_err(|message| fail(source, Stage::Preprocess, message))
+            .map_err(|message| fail(source, Stage::Preprocess, message))?;
+        parse::check_component_name(source)
     }
 
     fn parse1(

@@ -208,6 +208,21 @@ fn trailing_text_is_content_in_trailing_section() {
 }
 
 #[test]
+fn wrong_mxml_namespace_root_rejected() {
+    // `checkMxmlNamespace` (`InterfaceCompiler.java:667-678`): a root in
+    // the MXML 1 macromedia namespace is rejected file-level, before
+    // base-class resolution (`WrongMXMLNamespace`, catalog :438).
+    let doc = parse("<s:Application xmlns:s=\"http://www.macromedia.com/2003/mxml\"/>")
+        .expect("generic root parses");
+    let err = flex_mxml::generate(&doc, &flex_mxml::GenOptions::new("", "Main")).unwrap_err();
+    assert_eq!(
+        err.to_string(),
+        "unsupported MXML namespace found ('http://www.macromedia.com/2003/mxml'). \
+         Please use the MXML namespace 'http://ns.adobe.com/mxml/2009' for MXML 2 source code."
+    );
+}
+
+#[test]
 fn binding_in_declarations_reports_builder_rule() {
     // `DocumentBuilder.java:767` (`LanguageNodeInDeclarationError`,
     // `compiler_en.properties:203`): the grammar admits `parseBinding`

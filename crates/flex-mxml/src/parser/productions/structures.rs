@@ -54,7 +54,10 @@ pub(super) fn parse_library(cursor: &mut Cursor, open: &Open) -> Result<Node, Pa
         }
     }
     cursor.expect_close(&qual)?;
-    Ok(Node::Library { children })
+    Ok(Node::Library {
+        children,
+        line: open.tag.line,
+    })
 }
 
 /// `parseDefinition` (`Grammar.jj:974-987`): optional single
@@ -115,6 +118,7 @@ pub(super) fn parse_definition(cursor: &mut Cursor, open: Open) -> Result<Node, 
     Ok(Node::Definition {
         attributes: attrs,
         children,
+        line: open.tag.line,
     })
 }
 
@@ -149,7 +153,10 @@ pub(super) fn parse_private(cursor: &mut Cursor, open: &Open) -> Result<Node, Pa
         }
     }
     cursor.expect_close(&qual)?;
-    Ok(Node::Private { children })
+    Ok(Node::Private {
+        children,
+        line: open.tag.line,
+    })
 }
 
 /// `parseDesignLayer`: layer attributes plus UI children.
@@ -298,6 +305,7 @@ pub(super) fn parse_inline_component(cursor: &mut Cursor, open: Open) -> Result<
     Ok(Node::InlineComponent {
         attributes: attrs,
         children,
+        line: open.tag.line,
     })
 }
 

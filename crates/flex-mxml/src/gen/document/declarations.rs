@@ -132,7 +132,7 @@ impl Codegen<'_> {
                 children,
                 line,
             } => self.service_decl("WebService", attributes, children, *line, chain),
-            Node::Binding { attributes } => {
+            Node::Binding { attributes, .. } => {
                 let source = super::super::values::strip_braces(
                     &attr_value(attributes, "source").unwrap_or_default(),
                 );

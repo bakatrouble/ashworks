@@ -154,7 +154,7 @@ pub(crate) fn dump_node(node: &Node, indent: usize, out: &mut String) {
             dump_leaf_attrs_text(out, attributes, text);
             out.push_str(")\n");
         }
-        Node::Binding { attributes } => {
+        Node::Binding { attributes, .. } => {
             dump_container(out, "Binding", attributes);
         }
         Node::HttpService {
@@ -232,18 +232,19 @@ pub(crate) fn dump_node(node: &Node, indent: usize, out: &mut String) {
             dump_container(out, "Vector", attributes);
             dump_kids(children, indent, out);
         }
-        Node::Library { children } => {
+        Node::Library { children, .. } => {
             out.push_str("Library\n");
             dump_kids(children, indent, out);
         }
         Node::Definition {
             attributes,
             children,
+            ..
         } => {
             dump_container(out, "Definition", attributes);
             dump_kids(children, indent, out);
         }
-        Node::Private { children } => {
+        Node::Private { children, .. } => {
             out.push_str("Private\n");
             dump_kids(children, indent, out);
         }
@@ -265,6 +266,7 @@ pub(crate) fn dump_node(node: &Node, indent: usize, out: &mut String) {
         Node::InlineComponent {
             attributes,
             children,
+            ..
         } => {
             dump_container(out, "InlineComponent", attributes);
             dump_kids(children, indent, out);

@@ -1,0 +1,6 @@
+{
+ "id": "e107-reparent-no-target",
+ "main": "Main.mxml",
+ "extra_args": [],
+ "note": "SyntaxAnalyzer ReparentMustHaveTarget"
+}

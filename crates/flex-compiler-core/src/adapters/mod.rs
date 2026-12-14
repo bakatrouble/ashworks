@@ -50,6 +50,7 @@ mod mxml_model;
 mod mxml_script_src;
 mod mxml_service_meta;
 mod mxml_styles;
+mod mxml_syntax_checks;
 pub mod report;
 mod source_text;
 mod states_checks;

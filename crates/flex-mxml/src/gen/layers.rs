@@ -256,9 +256,9 @@ fn collect_orphans(node: &Node, chain: &[LayerInfo], out: &mut Vec<Vec<LayerInfo
         | Node::Xml { children, .. }
         | Node::XmlList { children, .. }
         | Node::Vector { children, .. }
-        | Node::Library { children }
+        | Node::Library { children, .. }
         | Node::Definition { children, .. }
-        | Node::Private { children }
+        | Node::Private { children, .. }
         | Node::InlineComponent { children, .. }
         | Node::RemoteObject { children, .. }
         | Node::WebService { children, .. }

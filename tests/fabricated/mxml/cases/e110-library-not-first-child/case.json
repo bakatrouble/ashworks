@@ -1,0 +1,6 @@
+{
+ "id": "e110-library-not-first-child",
+ "main": "Main.mxml",
+ "extra_args": [],
+ "note": "SyntaxAnalyzer LibraryMustBeFirstChildOfDocumentError"
+}

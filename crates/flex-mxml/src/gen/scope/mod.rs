@@ -331,4 +331,4 @@ impl<'a> Codegen<'a> {
     }
 }
 
-pub(crate) use ident::is_valid_identifier;
+pub use ident::is_valid_identifier;

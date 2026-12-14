@@ -1,0 +1,14 @@
+{
+ "command": [
+  "mxmlc",
+  "-link-report=link-report.xml",
+  "-output=output.swf",
+  "Main.mxml"
+ ],
+ "exit": 1,
+ "stdout": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n",
+ "stderr": "<WORKDIR>/Main.mxml(1): Error: Could not resolve <mx:method> to a component implementation.\n\n<s:Application xmlns:s=\"library://ns.adobe.com/flex/spark\" xmlns:fx=\"http://ns.adobe.com/mxml/2009\" xmlns:mx=\"library://ns.adobe.com/flex/mx\" ><fx:Declarations><mx:HTTPService id=\"h\"><mx:method name=\"m\"/></mx:HTTPService></fx:Declarations></s:Application>\n",
+ "swf_tags": [],
+ "swf_abc_sha256": [],
+ "link_report_sha256": "NONE"
+}

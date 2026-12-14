@@ -241,7 +241,7 @@ impl Codegen<'_> {
                         states: self.sibling_states(attributes),
                     });
                 }
-                Node::Binding { attributes } => {
+                Node::Binding { attributes, .. } => {
                     let source = super::super::values::strip_braces(
                         &super::super::exprs::attr_value(attributes, "source").unwrap_or_default(),
                     );

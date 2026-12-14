@@ -211,6 +211,18 @@ pub(super) fn generate_error(
         flex_mxml::r#gen::GenError::Validation { errors } => {
             super::super::mxml_model::render_validation_errors(source, text, &errors)
         }
+        // `WrongMXMLNamespace` is logged file-level in `parseMXML`
+        // (`InterfaceCompiler.java:667-678` via `ThreadLocalToolkit.log`).
+        ref wrong @ flex_mxml::r#gen::GenError::WrongMxmlNamespace { .. } => {
+            CompileError::ReportedDiagnostics {
+                source: source.name.clone(),
+                body: super::super::report::file_error(
+                    &embed::display_path(source),
+                    &wrong.to_string(),
+                ),
+                errors: 1,
+            }
+        }
         err => {
             // Xerces `ContentIllegalInProlog` is carried as a structured
             // variant, so the CLI need not match its rendered text.
@@ -244,5 +256,33 @@ pub(super) fn generate_error(
                 None => super::super::fail(source, Stage::Generate, err.to_string()),
             }
         }
+    }
+}
+
+/// `InterfaceCompiler.preprocess` (`InterfaceCompiler.java:223-232`):
+/// the file stem must be a legal AS class name.
+pub(super) fn check_component_name(source: &Source) -> Result<(), CompileError> {
+    let short = short_name(&source.name);
+    if !flex_mxml::r#gen::is_valid_identifier(&short) {
+        return Err(CompileError::ReportedDiagnostics {
+            source: source.name.clone(),
+            body: super::super::report::file_error(
+                &embed::display_path(source),
+                &format!(
+                    "Invalid component name '{short}': component name must be legal ActionScript class name."
+                ),
+            ),
+            errors: 1,
+        });
+    }
+    Ok(())
+}
+
+/// `Source.getShortName`: the file basename minus its last extension.
+fn short_name(name: &str) -> String {
+    let base = name.rsplit(['/', '\\']).next().unwrap_or(name);
+    match base.rfind('.') {
+        Some(0) | None => base.to_string(),
+        Some(index) => base[..index].to_string(),
     }
 }

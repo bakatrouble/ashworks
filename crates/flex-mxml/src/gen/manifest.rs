@@ -3,6 +3,8 @@
 use crate::dom::Tag;
 use crate::r#gen::PackageClassCheck;
 
+use super::GenError;
+
 pub use super::event_attrs::EVENT_ATTRS;
 
 const MXML_2009: &str = "http://ns.adobe.com/mxml/2009";
@@ -99,6 +101,20 @@ const MX_EFFECTS: &[&str] = &[
     "WipeUp",
     "Zoom",
 ];
+
+/// `checkMxmlNamespace` (`InterfaceCompiler.java:667-678`): macromedia
+/// namespaces are rejected before base-class resolution.
+pub(crate) fn check_root_namespace(tag: &crate::dom::Tag) -> Result<(), GenError> {
+    if matches!(
+        tag.namespace.as_str(),
+        "http://www.macromedia.com/2003/mxml" | "http://www.macromedia.com/2005/mxml"
+    ) {
+        return Err(GenError::WrongMxmlNamespace {
+            namespace: tag.namespace.clone(),
+        });
+    }
+    Ok(())
+}
 
 #[allow(clippy::too_many_lines, reason = "manifest lookup table by namespace")]
 pub(crate) fn component_class(tag: &Tag) -> Option<String> {

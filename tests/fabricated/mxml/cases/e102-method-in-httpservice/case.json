@@ -1,0 +1,6 @@
+{
+ "id": "e102-method-in-httpservice",
+ "main": "Main.mxml",
+ "extra_args": [],
+ "note": "MxmlScanner HTTPService lex state: method downgraded to generic element"
+}

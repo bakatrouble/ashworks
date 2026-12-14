@@ -3,7 +3,7 @@
 use crate::dom::{Attribute, Document, Node};
 
 use super::exprs::attr_value;
-use super::manifest::component_class;
+use super::manifest::{check_root_namespace, component_class};
 use super::{Codegen, GenError};
 
 mod collect;
@@ -28,6 +28,9 @@ impl Codegen<'_> {
                 production: "parseApplication",
             });
         };
+        // `checkMxmlNamespace` (`InterfaceCompiler.java:667-678`) runs
+        // in `parseMXML` before any base-class resolution.
+        check_root_namespace(tag)?;
         let super_class = component_class(tag).ok_or_else(|| GenError::BaseClassNotFound {
             class_name: self.opts.class_name.clone(),
             // The reference prints the bare local name (`'UnitTester'`,
@@ -294,7 +297,7 @@ impl Codegen<'_> {
                         states: self.sibling_states(attributes),
                     });
                 }
-                Node::Binding { attributes } => {
+                Node::Binding { attributes, .. } => {
                     let source = super::values::strip_braces(
                         &attr_value(attributes, "source").unwrap_or_default(),
                     );

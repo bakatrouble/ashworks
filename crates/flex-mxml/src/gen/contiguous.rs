@@ -66,9 +66,9 @@ fn node_children(node: &Node) -> &[Node] {
         | Node::Xml { children, .. }
         | Node::XmlList { children, .. }
         | Node::Vector { children, .. }
-        | Node::Library { children }
+        | Node::Library { children, .. }
         | Node::Definition { children, .. }
-        | Node::Private { children }
+        | Node::Private { children, .. }
         | Node::DesignLayer { children, .. }
         | Node::Reparent { children, .. }
         | Node::InlineComponent { children, .. } => children,

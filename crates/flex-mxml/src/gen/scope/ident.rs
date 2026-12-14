@@ -6,7 +6,7 @@
 /// back to `is_alphabetic` / `is_alphanumeric` (the Java
 /// `isJavaIdentifierStart` / `isJavaIdentifierPart` approximation).
 #[must_use]
-pub(crate) fn is_valid_identifier(id: &str) -> bool {
+pub fn is_valid_identifier(id: &str) -> bool {
     let mut chars = id.chars();
     let Some(first) = chars.next() else {
         return false;

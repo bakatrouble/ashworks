@@ -1,0 +1,6 @@
+{
+ "id": "e111-private-not-last-child",
+ "main": "Main.mxml",
+ "extra_args": [],
+ "note": "SyntaxAnalyzer PrivateMustBeLastChildOfDocumentError"
+}

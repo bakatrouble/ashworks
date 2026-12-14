@@ -59,6 +59,7 @@ mod layers;
 pub(crate) use layers::{FlatChild, LayerInfo, flatten};
 mod event_attrs;
 mod manifest;
+pub use scope::is_valid_identifier;
 
 pub use event_attrs::EVENT_ATTRS;
 pub use manifest::{
@@ -114,15 +115,16 @@ pub enum GenError {
     /// the spike only knows the built-in table in [`component_class`].
     #[error("cannot resolve component type for <{qualified}>")]
     UnresolvedType { qualified: String },
-    /// The root tag names a base class the compiler cannot locate.
-    /// Mirrors `InterfaceCompiler.BaseClassNotFound`
-    /// (`mxml.InterfaceCompiler.BaseClassNotFound` in
-    /// `compiler_en.properties`): `InterfaceCompiler.parse2` calls
-    /// `getClassInfo(docInfo.getQualifiedSuperClassName())`, and when that
-    /// is null it logs `BaseClassNotFound(qualifiedClassName,
-    /// qualifiedSuperClassName)`. `class_name` is the component class
-    /// (from the file stem, like `DocumentInfo`), `base_class_name` the
-    /// unresolved root tag's local name.
+    /// Root in an MXML 1/2 macromedia namespace (`checkMxmlNamespace`,
+    /// `InterfaceCompiler.java:667-678`; catalog :438).
+    #[error(
+        "unsupported MXML namespace found ('{namespace}'). Please use the MXML namespace 'http://ns.adobe.com/mxml/2009' for MXML 2 source code."
+    )]
+    WrongMxmlNamespace { namespace: String },
+    /// Unlocatable root base class (`InterfaceCompiler.BaseClassNotFound`):
+    /// `parse2` logs it when `getClassInfo(superClass)` is null;
+    /// `class_name` is the file-stem component class, `base_class_name`
+    /// the root tag's bare local name.
     #[error(
         "Unable to locate specified base class '{base_class_name}' for component class '{class_name}'."
     )]

@@ -120,8 +120,8 @@ impl<'a> InterfaceGen<'a> {
             | Node::Array { children, .. }
             | Node::Request { children }
             | Node::Anonymous { children, .. }
-            | Node::Library { children }
-            | Node::Private { children }
+            | Node::Library { children, .. }
+            | Node::Private { children, .. }
             | Node::HttpService { children, .. } => {
                 for child in children {
                     self.visit_child(child)?;
@@ -163,6 +163,7 @@ impl<'a> InterfaceGen<'a> {
             | Node::Definition {
                 attributes,
                 children,
+                ..
             }
             | Node::RemoteObject {
                 attributes,

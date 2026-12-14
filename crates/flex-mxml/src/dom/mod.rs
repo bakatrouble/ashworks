@@ -129,6 +129,7 @@ pub enum Node {
     },
     Binding {
         attributes: Vec<Attribute>,
+        line: u32,
     },
     HttpService {
         attributes: Vec<Attribute>,
@@ -183,13 +184,16 @@ pub enum Node {
     },
     Library {
         children: Vec<Node>,
+        line: u32,
     },
     Definition {
         attributes: Vec<Attribute>,
         children: Vec<Node>,
+        line: u32,
     },
     Private {
         children: Vec<Node>,
+        line: u32,
     },
     DesignLayer {
         attributes: Vec<Attribute>,
@@ -204,6 +208,7 @@ pub enum Node {
     InlineComponent {
         attributes: Vec<Attribute>,
         children: Vec<Node>,
+        line: u32,
     },
     Request {
         children: Vec<Node>,

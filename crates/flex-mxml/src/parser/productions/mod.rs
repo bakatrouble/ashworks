@@ -277,7 +277,10 @@ fn parse_binding(cursor: &mut Cursor, open: Open) -> Result<Node, ParseError> {
         None => return Err(ParseError::UnexpectedEnd),
     }
     cursor.expect_close(&qual)?;
-    Ok(Node::Binding { attributes: attrs })
+    Ok(Node::Binding {
+        attributes: attrs,
+        line: open.tag.line,
+    })
 }
 
 /// `parseAnonymousObject`: generic elements as key/value maps, recursively.

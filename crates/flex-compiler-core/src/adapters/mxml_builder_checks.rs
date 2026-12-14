@@ -23,6 +23,7 @@ pub fn builder_errors(
 ) -> (Vec<ValidationError>, Vec<(u32, String)>) {
     let mut out = Vec::new();
     let mut warnings = Vec::new();
+    super::mxml_syntax_checks::check_root_positions(doc, &mut out);
     let mut gathered = super::states_checks::Gathered::default();
     let root_info = super::mxml_model::root_tag(doc)
         .and_then(|tag| class_info(tag, tables, cache, check, views))
@@ -104,22 +105,7 @@ fn walk(
                 }
             }
         }
-        Node::Reparent {
-            attributes, line, ..
-        } => {
-            super::states_checks::gather_filters(attributes, *line, gathered);
-            if let Some(target) = super::states_checks::attr_value(attributes, "target") {
-                let include = super::states_checks::parse_string_list(
-                    super::states_checks::attr_value(attributes, "includeIn"),
-                );
-                let exclude = super::states_checks::parse_string_list(
-                    super::states_checks::attr_value(attributes, "excludeFrom"),
-                );
-                gathered
-                    .reparents
-                    .push((target.to_string(), (include, exclude, *line)));
-            }
-        }
+        node if super::mxml_syntax_checks::check_syntax_node(node, out, gathered) => {}
         Node::Vector {
             attributes,
             children,

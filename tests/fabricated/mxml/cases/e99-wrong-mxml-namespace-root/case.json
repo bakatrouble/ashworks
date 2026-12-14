@@ -1,0 +1,6 @@
+{
+ "id": "e99-wrong-mxml-namespace-root",
+ "main": "Main.mxml",
+ "extra_args": [],
+ "note": "InterfaceCompiler WrongMXMLNamespace: root in MXML 1 macromedia namespace"
+}
