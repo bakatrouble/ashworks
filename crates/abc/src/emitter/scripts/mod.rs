@@ -255,7 +255,7 @@ impl super::Emitter<'_> {
         // Generated CSS embed asset classes are forward-referenced, but the
         // reference publishes them with a plain QName self lookup: the
         // Multiname-over-package-set form would add a singleton ns-set and
-        // a second multiname (probed: embed asset unit 417B vs 412B).
+        // a second multiname to the pool.
         let embed_css_asset = c.name.starts_with("_class_embed_css_");
         let slot = if placeholder {
             0
