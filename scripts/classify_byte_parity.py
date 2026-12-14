@@ -25,6 +25,12 @@ Usage:
   scripts/classify_byte_parity.py --src --dry-run
   scripts/classify_byte_parity.py --src --workers 8 --out ~/tmp/src-parity-maintenance.jsonl
 
+Production verdicts can be masked by scripts/parity-allowlist.jsonl: a sidecar
+entry names (file, name, body hash) plus a Java file:line citation, and
+self-invalidates when the function body changes. Run
+`python3 scripts/parity_allowlist.py --check` to validate it independently;
+stale or invalid entries make both commands exit non-zero.
+
 Jev verdicts are review leads, not proof: parity_only marks code that needs
 human confirmation before change, not a ban on changing it. Use --dry-run
 (no API calls) to inspect the deterministic signals first.
@@ -41,6 +47,12 @@ import sys
 import time
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from parity_allowlist import (  # noqa: E402
+    DEFAULT_PATH as ALLOWLIST_DEFAULT,
+    load as load_allowlist,
+    mask_map as allowlist_mask,
+    validate as validate_allowlist,
+)
 from test_quality import FN_RE, ROOT, brace_span, test_functions  # noqa: E402
 
 DEFAULT_CACHE = ROOT / "target" / "jev-byte-parity-cache.jsonl"
@@ -295,7 +307,7 @@ def jev_choice(snippet, scope="test", retries=3):
     return None, None, f"jev retryable failure persisted: {last}"
 
 
-def classify(row, index, by_name, cache, cache_path):
+def classify(row, index, by_name, cache, cache_path, mask=None):
     scope = row.get("scope", "test")
     fn = find_fn(index, by_name, row["file"], row["line"], row["name"])
     sig = signals(fn.get("snippet", "") if fn else "", scope)
@@ -318,10 +330,13 @@ def classify(row, index, by_name, cache, cache_path):
                     "kind": kind, "hash": body_hash, "qver": qver,
                     "verdict": verdict, "confidence": confidence,
                 }, sort_keys=True) + "\n")
+    entry = (mask or {}).get((row["file"], body_hash)) if scope == "src" else None
     return {
         "scope": scope, "file": row["file"], "line": row["line"], "name": row["name"],
         "hash": body_hash, "verdict": verdict, "confidence": confidence,
         "signals": sig, "reasons": row.get("reasons", []),
+        "allowlisted": bool(entry),
+        "allowlist_citation": entry["citation"] if entry else None,
         "error": error,
     }
 
@@ -337,6 +352,8 @@ def main(argv=None):
     parser.add_argument("--workers", type=int, default=8)
     parser.add_argument("--limit", type=int, default=None)
     parser.add_argument("--cache", type=pathlib.Path, default=DEFAULT_CACHE)
+    parser.add_argument("--allowlist", type=pathlib.Path, default=ALLOWLIST_DEFAULT,
+                        help="sidecar allow-list for verified Java-parity functions (src only)")
     parser.add_argument("--out", type=pathlib.Path, help="write JSONL results here")
     args = parser.parse_args(argv)
     modes = [bool(args.all or args.report), args.src, args.src_all]
@@ -368,8 +385,15 @@ def main(argv=None):
     cache_path = args.cache
     cache_path.parent.mkdir(parents=True, exist_ok=True)
     cache = load_cache(cache_path)
+    mask, statuses, parse_errors = {}, [], []
+    if scope == "src" and args.allowlist:
+        entries, parse_errors = load_allowlist(args.allowlist)
+        statuses = validate_allowlist(entries, all_src(min_lines=1, hint_only=False))
+        mask = allowlist_mask(statuses)
     with concurrent.futures.ThreadPoolExecutor(max_workers=args.workers) as pool:
-        results = list(pool.map(lambda r: classify(r, index, by_name, cache, cache_path), rows))
+        results = list(pool.map(
+            lambda r: classify(r, index, by_name, cache, cache_path, mask), rows,
+        ))
 
     counts = {}
     errors = 0
@@ -378,18 +402,30 @@ def main(argv=None):
         counts[key] = counts.get(key, 0) + 1
         if row["error"]:
             errors += 1
+    masked = sum(1 for row in results if row["allowlisted"])
+    stale = [row for row in statuses if row["status"] == "stale"]
+    invalid = [row for row in statuses if row["status"] == "invalid"]
+    for row in stale + invalid:
+        entry = row["entry"]
+        print(f"allowlist {row['status']}: {entry.get('file')}:{entry.get('name')} — {row['message']}",
+              file=sys.stderr)
+    errors += len(stale) + len(invalid) + len(parse_errors)
     if args.out:
         args.out.parent.mkdir(parents=True, exist_ok=True)
         with args.out.open("w", encoding="utf-8") as handle:
             for row in results:
                 handle.write(json.dumps(row, sort_keys=True) + "\n")
     if scope == "src":
-        flagged = counts.get("parity_only", 0) + counts.get("parity_mixed", 0)
+        flagged = sum(
+            1 for row in results
+            if not row["allowlisted"] and row["verdict"] in ("parity_only", "parity_mixed")
+        )
     else:
         flagged = counts.get("byte_parity", 0) + counts.get("mixed", 0)
     print(json.dumps({
         "total": len(results), "verdicts": counts, "errors": errors,
-        "flagged": flagged,
+        "flagged": flagged, "masked": masked,
+        "allowlist_stale": len(stale), "allowlist_invalid": len(invalid),
     }, sort_keys=True))
     return 0 if not errors else 1
 
