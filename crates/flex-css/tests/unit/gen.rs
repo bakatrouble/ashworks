@@ -213,6 +213,9 @@ fn style_def_class_advanced_shape() {
          @media (a: \"b\") { Button { color: blue; } }",
     );
     let out = emit_style_def_class("ButtonStyle", &sheet, &advanced_opts());
+    // StyleDef.vm renders two leading blank lines (template CRLF +
+    // license comment); definition-help `pos` offsets count them.
+    assert!(out.code.starts_with("\n\npackage "), "{:?}", &out.code[..20.min(out.code.len())]);
     assert!(out.code.contains("public class ButtonStyle"));
     assert!(out.code.contains("style.defaultFactory = function():void"));
     assert!(out.code.contains("this.color = 0xff0000;"));

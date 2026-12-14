@@ -15,6 +15,9 @@ pub(crate) fn emit_embed_class(
     embed_props: &[(String, String)],
 ) -> String {
     let mut out = String::new();
+    // EmbedClass.vm starts with a CRLF + license comment block, which
+    // renders as two leading blank lines before `package`.
+    out.push_str("\n\n");
     if package.is_empty() {
         // `EmbedClass.vm` omits the `package` keyword for the default
         // package, relying on ASC's generated-source grammar; our parser

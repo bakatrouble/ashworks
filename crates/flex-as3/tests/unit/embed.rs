@@ -28,6 +28,9 @@ fn fixture_embed_class_var_rewrite() {
     assert_eq!(var.initializer.as_deref(), Some("App_icon"));
     // Generated source follows EmbedClass.vm shape.
     let code = ext.generated[0].1.clone();
+    // EmbedClass.vm renders two leading blank lines (template CRLF +
+    // license comment); definition-help `pos` offsets count them.
+    assert!(code.starts_with("\n\npackage"), "{code:?}");
     assert!(
         code.contains("[Embed(source=\"assets/icon.png\")]"),
         "{code}"

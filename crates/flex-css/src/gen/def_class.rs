@@ -57,6 +57,10 @@ pub fn emit_style_def_class(
     embeds.extend(font_face_embeds(sheet));
 
     let mut em = Emitter::new();
+    // StyleDef.vm starts with a CRLF + license comment block, which
+    // renders as two leading blank lines before `package`.
+    em.blank();
+    em.blank();
     em.line("package ");
     em.line("{");
     em.blank();

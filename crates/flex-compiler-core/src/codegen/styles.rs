@@ -28,7 +28,8 @@ pub struct StylesData {
 #[must_use]
 pub fn emit_styles(data: &StylesData) -> String {
     let mut out = String::new();
-    out.push_str("package \n{\n\n");
+    // StyleDef.vm renders two leading blank lines before `package`.
+    out.push_str("\n\npackage \n{\n\n");
     out.push_str("import mx.core.IFlexModuleFactory;\n");
     out.push_str("import mx.core.mx_internal;\n");
     out.push_str("import mx.styles.CSSCondition;\n");

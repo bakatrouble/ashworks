@@ -346,10 +346,11 @@ fn embed_value(
 
 /// Source of one generated embed class: an unbound `SpriteAsset` subclass
 /// carrying the resolved `[Embed(…)]` metadata (the SWC symbol binds at
-/// link time).
+/// link time). The two leading blank lines mirror `EmbedClass.vm`,
+/// whose CRLF + license-comment header renders before `package`.
 fn embed_class_source(class: &str, embed_args: &[String]) -> String {
     let attrs = embed_args.join(", ");
     format!(
-        "package \n{{\n\nimport mx.core.SpriteAsset;\n\n[ExcludeClass]\n[Embed({attrs})]\n\npublic class {class} extends mx.core.SpriteAsset \n{{\n    public function {class}() \n    {{ \n\t    super(); \n    }}\n\n}}\n\n}}\n"
+        "\n\npackage \n{{\n\nimport mx.core.SpriteAsset;\n\n[ExcludeClass]\n[Embed({attrs})]\n\npublic class {class} extends mx.core.SpriteAsset \n{{\n    public function {class}() \n    {{ \n\t    super(); \n    }}\n\n}}\n\n}}\n"
     )
 }
