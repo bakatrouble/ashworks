@@ -18,8 +18,13 @@ Run ids by `id`; reports are JSON lines with `id`/`status`/`kind` fields.
 
 Ids listed in `tests/fabricated/known-divergences.tsv` are subtracted
 before the loss/gain/kind-change checks (mirroring golden-harness, which
-subtracts them before its strict gate) and reported separately. The
-parity counts stay honest: allow-listed cases never count as matches.
+subtracts them before its strict gate) and reported separately.
+Deliberate mismatches count as passes in the printed parity headline
+(user decision, 2026-12-14): an allow-listed case counts toward the
+match total regardless of its raw status. Raw report statuses are
+unchanged and loss/gain detection still runs on raw statuses after
+subtraction, so the flip can never mask a real regression; only
+lead/user-authorized tsv entries flip counts (lanes never edit the tsv).
 """
 
 import json
@@ -140,8 +145,16 @@ def main(argv):
         "known-diverging, allow-listed (subtracted from checks above)",
         exceptions,
     )
-    base_match = sum(1 for r in baseline.values() if r.get("status") == "match")
-    cur_match = sum(1 for r in current.values() if r.get("status") == "match")
+    base_match = sum(
+        1
+        for cid, r in baseline.items()
+        if r.get("status") == "match" or cid in allowlist
+    )
+    cur_match = sum(
+        1
+        for cid, r in current.items()
+        if r.get("status") == "match" or cid in allowlist
+    )
     print(
         f"parity: baseline {base_match}/{len(baseline)} "
         f"current {cur_match}/{len(current)}"
