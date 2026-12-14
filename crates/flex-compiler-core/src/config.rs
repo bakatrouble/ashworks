@@ -14,6 +14,10 @@ pub struct CompileConfig {
     /// >0 enables phase `mark`s; >4 enables per-source marks (as in Java).
     pub benchmark_details: u8,
     pub max_errors: usize,
+    /// `CompilerConfiguration.factor()` (`:1312-1317`, hidden
+    /// `compiler.memory-usage-factor`, default 1000): divides source sizes
+    /// in `CompilerAPI.calculateBudget` (`:1050-1062`).
+    pub factor: u32,
 }
 
 impl Default for CompileConfig {
@@ -23,6 +27,7 @@ impl Default for CompileConfig {
             strict: false,
             benchmark_details: 0,
             max_errors: 100,
+            factor: 1000,
         }
     }
 }

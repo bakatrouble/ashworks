@@ -184,6 +184,28 @@ impl Source {
         s
     }
 
+    /// Backing size in bytes, mirroring `flex2.compiler.Source.size()`
+    /// (`Source.java:380-383`, `return file.size()`). Inline text stands in
+    /// for the virtual file; on-disk sources use their metadata; sources
+    /// with no backing bytes (synthetic units) report zero.
+    #[must_use]
+    pub fn size(&self) -> u64 {
+        if let Some(text) = &self.inline_text {
+            return text.len() as u64;
+        }
+        for path in self
+            .file_path
+            .iter()
+            .map(PathBuf::as_path)
+            .chain(std::iter::once(Path::new(&self.name)))
+        {
+            if let Ok(meta) = std::fs::metadata(path) {
+                return meta.len();
+            }
+        }
+        0
+    }
+
     /// Load compilable text: inline first, then `file_path`, then `name`
     /// as a path (roots created with `Source::new`/`root` carry the path
     /// in `name`). Mirrors `Source.getInputStream`/`getText` resolution.

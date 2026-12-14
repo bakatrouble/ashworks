@@ -1,6 +1,6 @@
 //! Driver contracts: slots, stages, and the sub-compiler / pre-link / benchmark seams.
 
-use crate::{CompilationUnit, CompileError, Source, SymbolTable};
+use crate::{CompilationUnit, CompileConfig, CompileError, Source, SymbolTable};
 /// MIME types dispatched by `WebTierAPI.getCompilers`, in array order.
 /// First `is_supported` match wins in [`Driver::compiler_for`], mirroring
 /// `CompilerAPI.getCompiler`.
@@ -136,6 +136,32 @@ impl PreLink for NoPreLink {
         false
     }
     fn post_run(&mut self, _units: &mut Vec<CompilationUnit>) {}
+}
+
+/// Compile inputs handed to a pre-compile extension. The fields are the
+/// Rust equivalents of the argument list of `IPreCompileExtension.run`
+/// (`flex2/compiler/CompilerAPI.java:1433-1436`,
+/// `flex2/compiler/extensions/IPreCompileExtension.java:39-43`): the
+/// source list extensions may grow, the symbol table, configuration,
+/// sub-compilers, and the pre-link hook. Inputs the port does not model
+/// (file spec, source path, resource containers, SWC context, license
+/// map) have no counterpart here.
+pub struct PreCompileInputs<'a> {
+    pub sources: &'a mut Vec<Source>,
+    pub symbols: &'a mut SymbolTable,
+    pub config: &'a CompileConfig,
+    pub compilers: &'a [&'a dyn SubCompiler],
+    pub pre_link: &'a mut dyn PreLink,
+}
+
+/// Pre-compile extension hook. Java discovers these from the JAR manifest
+/// via `ExtensionManager.getPreCompileExtensions(...)` and runs every one
+/// at the top of `CompilerAPI.compile` before the first batch
+/// (`CompilerAPI.java:1431-1437`); here they are registered explicitly on
+/// the driver. `&self` mirrors a Java object reference — extensions mutate
+/// the inputs, not themselves.
+pub trait PreCompileExtension {
+    fn run(&self, inputs: &mut PreCompileInputs<'_>);
 }
 
 /// Timing hook. Mirrors `flex2.compiler.util.Benchmark`

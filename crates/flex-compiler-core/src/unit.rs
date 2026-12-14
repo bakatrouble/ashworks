@@ -159,7 +159,10 @@ pub struct UnitImage {
 }
 
 impl CompilationUnit {
-    pub(super) fn for_source(source: &Source) -> Self {
+    /// Fresh unit for `source`, mirroring Java's `new CompilationUnit(s)`.
+    /// Public so driver-scheduling tests can build synthetic workflows.
+    #[must_use]
+    pub fn for_source(source: &Source) -> Self {
         CompilationUnit {
             source_name: source.name.clone(),
             resolve_state: crate::UnitResolveState::default(),

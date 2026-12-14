@@ -1,13 +1,14 @@
 //! The `CompilerAPI.compile` driver: scheduling, dispatch, and link handoff.
 
 mod bundles;
+pub mod next_source;
 mod resolve;
 
 use std::collections::HashSet;
 
 use crate::{
-    Benchmark, CompilationUnit, CompileConfig, CompileError, PreLink, Source, Stage, SubCompiler,
-    SymbolTable, Workflow,
+    Benchmark, CompilationUnit, CompileConfig, CompileError, PreCompileExtension, PreCompileInputs,
+    PreLink, Source, Stage, SubCompiler, SymbolTable, Workflow,
 };
 
 /// Ready-for-linker payload (`LinkerAPI.link` input after `PreLink`).
@@ -28,6 +29,9 @@ pub struct Driver<'a> {
     pub config: CompileConfig,
     pub compilers: Vec<&'a dyn SubCompiler>,
     pub benchmark: &'a mut dyn Benchmark,
+    /// `IPreCompileExtension` instances run before the first batch
+    /// (`CompilerAPI.java:1431-1437`).
+    pub extensions: Vec<&'a dyn PreCompileExtension>,
     pub errors: Vec<CompileError>,
     stop_requested: bool,
 }
@@ -38,10 +42,23 @@ impl<'a> Driver<'a> {
         compilers: Vec<&'a dyn SubCompiler>,
         benchmark: &'a mut dyn Benchmark,
     ) -> Self {
+        Self::with_extensions(config, compilers, benchmark, Vec::new())
+    }
+
+    /// Registers pre-compile extensions that `CompilerAPI.compile` runs on
+    /// the compile inputs before the first batch.
+    #[must_use]
+    pub fn with_extensions(
+        config: CompileConfig,
+        compilers: Vec<&'a dyn SubCompiler>,
+        benchmark: &'a mut dyn Benchmark,
+        extensions: Vec<&'a dyn PreCompileExtension>,
+    ) -> Self {
         Driver {
             config,
             compilers,
             benchmark,
+            extensions,
             errors: Vec::new(),
             stop_requested: false,
         }
@@ -87,6 +104,23 @@ impl<'a> Driver<'a> {
     ) -> Result<LinkInput, CompileError> {
         let mut sources = roots;
         let mut units: Vec<CompilationUnit> = Vec::new();
+
+        // `CompilerAPI.java:1431-1437`: gather the pre-compile extensions
+        // and run each on the compile inputs before anything else. They
+        // may grow `sources` (the Java `List<Source> sources` argument).
+        {
+            let mut inputs = PreCompileInputs {
+                sources: &mut sources,
+                symbols,
+                config: &self.config,
+                compilers: &self.compilers,
+                pre_link,
+            };
+            for extension in &self.extensions {
+                extension.run(&mut inputs);
+            }
+        }
+
         let initial_sources: Vec<String> = sources.iter().map(|s| s.name.clone()).collect();
         pre_link.set_initial_sources(&initial_sources);
         self.mark("Start");
@@ -220,9 +254,11 @@ impl<'a> Driver<'a> {
     }
 
     /// `batch2` (default): dependency-driven — each ready source advances
-    /// one stage per visit, releasing syntax trees early. Spike scheduler:
-    /// round-robin over pending units until all `DONE` (topological order
-    /// deferred to `flex-linker`'s `DependencyWalker` port).
+    /// one stage per visit, releasing syntax trees early. The ready set is
+    /// `CompilerAPI.nextSource`'s 11 preference passes with the
+    /// `maxBudget = 100` memory budget (`CompilerAPI.java:604-1046`);
+    /// targets execute in forward order, as Java's `batch2` does after
+    /// `nextSource` fills `bits`.
     fn batch2(
         &mut self,
         sources: &[Source],
@@ -231,19 +267,23 @@ impl<'a> Driver<'a> {
         pre_link: &mut dyn PreLink,
     ) -> Result<(), CompileError> {
         loop {
-            let mut progressed = false;
-            for s in sources {
+            let targets = next_source::select_targets(sources, units, self.config.factor);
+            if targets.is_empty() {
+                break;
+            }
+            for src_idx in targets {
                 if self.failed() {
                     return Err(CompileError::TooManyErrors {
                         count: self.errors.len(),
                     });
                 }
+                let s = &sources[src_idx];
+                // Pair source→unit by name, as Java does via
+                // `s.getCompilationUnit()` (`CompilerAPI.java:634`): PreLink
+                // may evict units (`units.retain`), so list positions of the
+                // two collections can diverge.
                 let idx = Self::unit_idx(units, &s.name);
-                if units[idx].workflow.is_done() {
-                    continue;
-                }
                 let Some(next) = units[idx].workflow.next_pending() else {
-                    units[idx].workflow.mark_done();
                     continue;
                 };
                 self.run_stage(next, s, units, idx, symbols, pre_link)?;
@@ -256,10 +296,6 @@ impl<'a> Driver<'a> {
                     }
                     _ => {}
                 }
-                progressed = true;
-            }
-            if !progressed {
-                break;
             }
         }
         self.mark_done(units);

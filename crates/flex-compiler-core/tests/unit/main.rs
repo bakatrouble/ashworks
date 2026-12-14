@@ -23,6 +23,7 @@ mod catalog_defs;
 mod component_info;
 mod css_adapter;
 mod driver;
+mod driver_api;
 mod driver_bundles;
 mod driver_iface;
 mod embed_source_twips;

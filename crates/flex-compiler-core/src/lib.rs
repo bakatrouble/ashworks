@@ -34,12 +34,13 @@ pub use adapters::{
     seed_factory_stubs,
 };
 pub use api::{
-    Benchmark, CompilerSlot, NoPreLink, NullBenchmark, PreLink, RecordingBenchmark, Stage,
-    SubCompiler, mime,
+    Benchmark, CompilerSlot, NoPreLink, NullBenchmark, PreCompileExtension, PreCompileInputs,
+    PreLink, RecordingBenchmark, Stage, SubCompiler, mime,
 };
 pub use cache::{Freshness, IncrementalCache};
 pub use codegen::PreLinkConfig;
 pub use config::{CompileConfig, CompileError, SubCompilerFailureKind};
+pub use driver::next_source::{MAX_BUDGET, calculate_budget, select_targets};
 pub use driver::{Driver, LinkInput};
 pub use implements::{
     fill_implements_entry_ordinals, implements_entry_ordinals, implements_interfaces,
