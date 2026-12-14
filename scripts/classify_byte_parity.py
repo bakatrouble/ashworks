@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Classify unit tests that pin byte-level parity with the Java reference.
+"""Classify code that pins byte-level parity with the Java reference.
 
 Companion to scripts/test_quality.py. That audit deliberately flags exact
 string assertions as verbose/excessive, but in this repo exact bytes are
@@ -7,18 +7,23 @@ often the behaviour under test (SWF tag streams, ABC encodings, digests,
 generated Java source). This script asks jev which flagged tests actually
 pin byte parity, so a slimming pass knows what must stay byte-exact.
 
-Input is either the JSONL report from test_quality.py (default) or --all
-for every active unit test. Each (test, question version) judgment is
-cached by the test body hash in target/jev-byte-parity-cache.jsonl.
+The same question applies to PRODUCTION code (--src): functions that
+hardcode byte counts, hex streams, digests, corpus case ids or reference
+encodings are the other place parity can be silently broken or carved out.
+--src prefilters on deterministic signals; --src-all scores every function
+at or above --min-lines. Each (function, question version) judgment is
+cached by body hash in target/jev-byte-parity-cache.jsonl.
 
 Usage:
   scripts/classify_byte_parity.py --dry-run --report ~/tmp/testquality-full.jsonl
   scripts/classify_byte_parity.py --report ~/tmp/testquality-full.jsonl --limit 20
   scripts/classify_byte_parity.py --all --workers 8 --out ~/tmp/byte-parity.jsonl
+  scripts/classify_byte_parity.py --src --dry-run
+  scripts/classify_byte_parity.py --src --workers 8 --out ~/tmp/src-byte-parity.jsonl
 
-Jev verdicts are review leads, not proof: a byte_parity verdict means the
-test needs human confirmation before slimming, not that a change is banned.
-Use --dry-run (no API calls) to inspect the deterministic signals first.
+Jev verdicts are review leads, not proof: byte_parity marks code that needs
+human confirmation before change, not a ban on changing it. Use --dry-run
+(no API calls) to inspect the deterministic signals first.
 """
 
 import argparse
@@ -32,11 +37,14 @@ import sys
 import time
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from test_quality import ROOT, test_functions  # noqa: E402
+from test_quality import FN_RE, ROOT, brace_span, test_functions  # noqa: E402
 
 DEFAULT_CACHE = ROOT / "target" / "jev-byte-parity-cache.jsonl"
-QUESTION_VERSION = "byte-parity-v1"
-QUESTION = (
+QUESTIONS = {
+    "test": "byte-parity-v1",
+    "src": "byte-parity-src-v1",
+}
+QUESTION_TEST = (
     "Does this Rust unit test pin byte-level parity with a Java compiler "
     "reference? Choose byte_parity when the exact bytes, byte counts, hex "
     "digests, ABC/SWF tag encodings, or byte-for-byte generated source ARE "
@@ -45,11 +53,30 @@ QUESTION = (
     "way to assert a semantic result. Choose mixed when both are pinned. "
     "Choose none when there is no byte-level assertion."
 )
+QUESTION_SRC = (
+    "Does this Rust PRODUCTION function pin byte-level parity with a Java "
+    "compiler reference? Choose byte_parity when it hardcodes or derives "
+    "exact bytes, byte counts/sizes, hex digests, ABC/SWF tag encodings, "
+    "byte-for-byte generated source, or a corpus-case-specific value, so "
+    "that changing it changes reference-identical output. Choose "
+    "incidental when a literal is only a label, default or readable name. "
+    "Choose mixed when both byte fidelity and general semantics matter. "
+    "Choose none when it has no byte-parity behaviour."
+)
+QUESTIONS_TEXT = {"test": QUESTION_TEST, "src": QUESTION_SRC}
 OPTIONS = {
-    "byte_parity": "Exact bytes/encoding/source text are the behaviour under test",
-    "incidental": "Exact string is incidental to a semantic behaviour",
-    "mixed": "Both byte parity and semantic behaviour are pinned",
-    "none": "No byte-level assertion at all",
+    "test": {
+        "byte_parity": "Exact bytes/encoding/source text are the behaviour under test",
+        "incidental": "Exact string is incidental to a semantic behaviour",
+        "mixed": "Both byte parity and semantic behaviour are pinned",
+        "none": "No byte-level assertion at all",
+    },
+    "src": {
+        "byte_parity": "Function hardcodes/derives exact reference bytes, counts or encodings",
+        "incidental": "Literal is only a label/default/name, not parity behaviour",
+        "mixed": "Both byte fidelity and general semantics are pinned",
+        "none": "No byte-parity behaviour in this function",
+    },
 }
 
 BYTE_WORDS = (
@@ -60,30 +87,45 @@ BYTE_WORDS = (
 BYTE_RE = re.compile(r"\b0x[0-9a-fA-F]{2,}\b|\b[0-9a-fA-F]{16,}\b")
 BYTE_LIT_RE = re.compile(r'b"|Vec<u8>|as_bytes\(|\.to_le_bytes\(|\.to_be_bytes\(')
 LONG_STR_RE = re.compile(r'"[^"\n]{30,}"')
+CASE_ID_RE = re.compile(
+    r"\b(?:cm-[a-z0-9-]+|mu-as-[a-z0-9-]+|as3-[a-z]-[a-z0-9-]+|"
+    r"[vqut]\d{2}-[a-z0-9-]+|x\d+\.fxg|ls-c[a-z0-9-]*)", re.IGNORECASE,
+)
+MAGIC_COUNT_RE = re.compile(
+    r"\b(?:size|len|length|count|capacity|width|height|version|bytes?|swf_version|tag)\b"
+    r"\s*(?:==|=|:)\s*(?:0x[0-9a-fA-F]+|\d{2,})"
+)
 
 
-def signals(snippet):
+def signals(snippet, scope="test"):
     low = snippet.lower()
-    return {
+    hexes = len(BYTE_RE.findall(snippet))
+    byte_lits = len(BYTE_LIT_RE.findall(snippet))
+    out = {
         "byte_words": sorted({w for w in BYTE_WORDS if re.search(r"\b" + re.escape(w) + r"\b", low)}),
-        "hex_or_digest_literals": len(BYTE_RE.findall(snippet)),
-        "byte_literals": len(BYTE_LIT_RE.findall(snippet)),
+        "hex_or_digest_literals": hexes,
+        "byte_literals": byte_lits,
         "exact_long_strings": len(LONG_STR_RE.findall(snippet)),
-        "deterministic_hint": (
-            len(BYTE_RE.findall(snippet)) > 0
-            or len(BYTE_LIT_RE.findall(snippet)) > 0
-        ),
+        "deterministic_hint": hexes > 0 or byte_lits > 0,
     }
+    if scope == "src":
+        out["case_ids"] = len(CASE_ID_RE.findall(snippet))
+        out["hardcoded_counts"] = len(MAGIC_COUNT_RE.findall(snippet))
+        out["src_hint"] = bool(
+            out["deterministic_hint"] or out["case_ids"] or out["hardcoded_counts"]
+        )
+    return out
 
 
-def snippet_index(paths):
+def snippet_index(paths, scope="test", min_lines=1):
     out = {}
     by_name = {}
     for rel in sorted(set(paths)):
         path = ROOT / rel
         if not path.is_file():
             continue
-        for fn in test_functions(path):
+        fns = source_functions(path, min_lines) if scope == "src" else test_functions(path)
+        for fn in fns:
             out[(fn["file"], fn["line"], fn["name"])] = fn
             by_name.setdefault((fn["file"], fn["name"]), []).append(fn)
     return out, by_name
@@ -98,6 +140,43 @@ def find_fn(index, by_name, file, line, name):
     if not candidates:
         return None
     return min(candidates, key=lambda c: abs(c["line"] - line))
+
+
+def source_functions(path, min_lines=1):
+    """Enumerate production `fn` bodies (methods included) with brace spans."""
+    lines = path.read_text(encoding="utf-8", errors="ignore").splitlines(keepends=True)
+    out = []
+    i = 0
+    while i < len(lines):
+        m = FN_RE.match(lines[i])
+        if not m:
+            i += 1
+            continue
+        end = brace_span(lines, i)
+        body = "".join(lines[i:end + 1])
+        if len(lines[i:end + 1]) >= min_lines:
+            out.append({
+                "file": str(path.relative_to(ROOT)), "line": i + 1, "name": m.group(1),
+                "lines": end - i + 1, "body": body, "snippet": body[:3500],
+            })
+        i = end + 1
+    return out
+
+
+def all_src(min_lines=8, hint_only=True):
+    rows = []
+    for path in sorted((ROOT / "crates").glob("*/src/**/*.rs")):
+        for fn in source_functions(path, min_lines):
+            sig = signals(fn["snippet"], scope="src")
+            if hint_only and not sig["src_hint"]:
+                continue
+            rows.append({
+                "file": fn["file"], "line": fn["line"], "name": fn["name"],
+                "hash": hashlib.sha256(fn["body"].encode()).hexdigest(),
+                "reasons": ["src-signal" if hint_only else "src-all"],
+                "scope": "src",
+            })
+    return rows
 
 
 def load_report(path):
@@ -141,10 +220,11 @@ def load_cache(path):
     return cache
 
 
-def jev_choice(snippet, retries=3):
-    state = f"RUST UNIT TEST ({snippet[:3500]}):\n{snippet[:3500]}"
-    cmd = ["jev", "choice", "-q", QUESTION, "-s", "-"]
-    for key, desc in OPTIONS.items():
+def jev_choice(snippet, scope="test", retries=3):
+    label = "PRODUCTION FUNCTION" if scope == "src" else "UNIT TEST"
+    state = f"RUST {label} ({snippet[:3500]}):\n{snippet[:3500]}"
+    cmd = ["jev", "choice", "-q", QUESTIONS_TEXT[scope], "-s", "-"]
+    for key, desc in OPTIONS[scope].items():
         cmd += ["-o", f"{key}={desc}"]
     last = None
     for attempt in range(retries):
@@ -167,27 +247,30 @@ def jev_choice(snippet, retries=3):
 
 
 def classify(row, index, by_name, cache, cache_path):
+    scope = row.get("scope", "test")
     fn = find_fn(index, by_name, row["file"], row["line"], row["name"])
-    sig = signals(fn.get("snippet", "") if fn else "")
+    sig = signals(fn.get("snippet", "") if fn else "", scope)
     body_hash = hashlib.sha256(fn["body"].encode()).hexdigest() if fn else row.get("hash")
-    key = ("choice", body_hash, QUESTION_VERSION)
+    qver = QUESTIONS[scope]
+    kind = "choice" if scope == "test" else "choice-src"
+    key = (kind, body_hash, qver)
     hit = cache.get(key)
     if hit:
         verdict, confidence, error = hit.get("verdict"), hit.get("confidence"), hit.get("error")
     else:
         snippet = fn.get("snippet", "") if fn else ""
         if not snippet:
-            verdict, confidence, error = None, None, "test body not found in source"
+            verdict, confidence, error = None, None, f"{scope} body not found in source"
         else:
-            verdict, confidence, error = jev_choice(snippet)
+            verdict, confidence, error = jev_choice(snippet, scope)
         if not error:
             with cache_path.open("a", encoding="utf-8") as handle:
                 handle.write(json.dumps({
-                    "kind": "choice", "hash": body_hash, "qver": QUESTION_VERSION,
+                    "kind": kind, "hash": body_hash, "qver": qver,
                     "verdict": verdict, "confidence": confidence,
                 }, sort_keys=True) + "\n")
     return {
-        "file": row["file"], "line": row["line"], "name": row["name"],
+        "scope": scope, "file": row["file"], "line": row["line"], "name": row["name"],
         "hash": body_hash, "verdict": verdict, "confidence": confidence,
         "signals": sig, "reasons": row.get("reasons", []),
         "error": error,
@@ -198,26 +281,38 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--report", type=pathlib.Path, help="JSONL from scripts/test_quality.py")
     parser.add_argument("--all", action="store_true", help="classify every active unit test")
+    parser.add_argument("--src", action="store_true", help="production functions with byte-parity signals")
+    parser.add_argument("--src-all", action="store_true", help="all production functions >= --min-lines")
+    parser.add_argument("--min-lines", type=int, default=8, help="--src-all minimum function length")
     parser.add_argument("--dry-run", action="store_true", help="signals only, no jev calls")
     parser.add_argument("--workers", type=int, default=8)
     parser.add_argument("--limit", type=int, default=None)
     parser.add_argument("--cache", type=pathlib.Path, default=DEFAULT_CACHE)
     parser.add_argument("--out", type=pathlib.Path, help="write JSONL results here")
     args = parser.parse_args(argv)
-    if not args.all and not args.report:
-        parser.error("give --report or --all")
+    modes = [bool(args.all or args.report), args.src, args.src_all]
+    if sum(modes) != 1:
+        parser.error("give exactly one of --report/--all, --src, --src-all")
 
-    rows = all_tests() if args.all else load_report(args.report)
+    scope = "src" if (args.src or args.src_all) else "test"
+    if args.src or args.src_all:
+        rows = all_src(args.min_lines if args.src_all else 1, hint_only=args.src)
+    else:
+        rows = all_tests() if args.all else load_report(args.report)
+        for row in rows:
+            row["scope"] = "test"
     if args.limit is not None:
         rows = rows[:args.limit]
-    index, by_name = snippet_index([r["file"] for r in rows])
+    index, by_name = snippet_index(
+        [r["file"] for r in rows], scope, args.min_lines if args.src_all else 1,
+    )
     if args.dry_run:
         for row in rows:
             fn = find_fn(index, by_name, row["file"], row["line"], row["name"])
             print(json.dumps({
-                "file": row["file"], "name": row["name"],
+                "scope": scope, "file": row["file"], "name": row["name"],
                 "found": bool(fn),
-                "signals": signals(fn.get("snippet", "") if fn else ""),
+                "signals": signals(fn.get("snippet", "") if fn else "", scope),
             }, sort_keys=True))
         return 0
 
