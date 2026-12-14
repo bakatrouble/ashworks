@@ -102,7 +102,9 @@ pub struct ImportIr {
 /// One subject bucket: the `StyleDef` equivalent.
 #[derive(Clone, Debug)]
 pub struct StyleDefIr {
-    /// Right-most type name, or `"global"` for the universal bucket.
+    /// First-seen rightmost selector value (`"*"` for the universal
+    /// bucket, `"global"` only when a `global` selector created it —
+    /// Java `StyleDef.subject`, `StyleModule.java:535-560`).
     pub subject: String,
     /// Flex 3 only: whether the subject came from a type selector.
     pub is_type_selector: bool,

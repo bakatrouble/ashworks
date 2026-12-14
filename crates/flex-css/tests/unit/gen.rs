@@ -38,7 +38,9 @@ fn type_names() {
     let sheet = parse_stylesheet("* { color: red; }");
     let defs = build_style_defs(&sheet, true);
     assert_eq!(defs.len(), 1);
-    assert_eq!(defs[0].subject, "global");
+    // Java `StyleDef` subject keeps the first-seen value `"*"`; only the
+    // bucket key folds to `"global"` (`StyleModule.java:547-560`).
+    assert_eq!(defs[0].subject, "*");
     assert_eq!(defs[0].type_name(), "global");
 }
 
@@ -69,6 +71,42 @@ fn advanced_grouping_and_media_merge() {
         .unwrap();
     assert_eq!(chained.chain.len(), 2);
     assert_eq!(chained.chain[0].value, "Panel");
+}
+
+/// Java `StyleModule.addAdvancedSelectorToStyleDef`
+/// (`StyleModule.java:535-560`): the bucket key maps a `"*"` subject to
+/// `"global"`, but the `StyleDef` keeps the first-seen subject value
+/// (`"*"` for class/id/universal selectors, `"global"` only when a
+/// `global` selector created the bucket). `StyleModule.vm:275-279`
+/// emits the `stylesRoot` reset only when that subject is `"global"`.
+#[test]
+fn advanced_global_bucket_subject_is_first_seen() {
+    let sheet = parse_stylesheet(
+        ".c { color: red; }\nButton { color: blue; }\nglobal { color: green; }",
+    );
+    let defs = build_style_defs(&sheet, true);
+    assert_eq!(defs.len(), 2, "{defs:?}");
+    assert_eq!(defs[0].subject, "*");
+    assert_eq!(defs[1].subject, "Button");
+    let texts: Vec<&str> = defs[0]
+        .declarations
+        .iter()
+        .map(|decl| decl.selector_text.as_str())
+        .collect();
+    assert_eq!(texts, vec![".c", "global"]);
+    let out = emit_style_module(&sheet, &advanced_opts(), None);
+    assert!(
+        !out.code.contains("unloadGlobal = true;"),
+        "{}",
+        out.code
+    );
+
+    let sheet = parse_stylesheet("global { color: green; }\n.c { color: red; }");
+    let defs = build_style_defs(&sheet, true);
+    assert_eq!(defs.len(), 1, "{defs:?}");
+    assert_eq!(defs[0].subject, "global");
+    let out = emit_style_module(&sheet, &advanced_opts(), None);
+    assert_eq!(out.code.matches("unloadGlobal = true;").count(), 1);
 }
 
 #[test]

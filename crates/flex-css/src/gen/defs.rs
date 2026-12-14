@@ -48,18 +48,62 @@ pub fn build_style_defs(sheet: &StyleSheet, advanced: bool) -> Vec<StyleDefIr> {
 }
 
 fn build_advanced(asts: &HashMap<&str, &SelectorAst>, sheet: &StyleSheet) -> Vec<StyleDefIr> {
-    let mut defs = Vec::new();
+    // Java bucketing (`StyleModule.addAdvancedSelectorToStyleDef`,
+    // StyleModule.java:535-560): the bucket key is the rightmost
+    // selector value with `"*"` folded to `"global"`, while the
+    // `StyleDef` subject keeps the first-seen value (`"*"` for
+    // class/id/pseudo/universal selectors, `"global"` only when a
+    // `global` selector created the bucket). `StyleModule.vm:275-279`
+    // gates the `stylesRoot` reset on that subject.
+    struct Row<'a> {
+        key: String,
+        value: String,
+        entry: crate::SubjectEntry<'a>,
+    }
+    let mut rows: Vec<Row<'_>> = Vec::new();
     for group in group_by_subject(sheet) {
-        let subject = if group.subject.is_empty() {
-            "global".to_string()
-        } else {
-            group.subject.clone()
+        for entry in group.entries {
+            let Some(ast) = asts.get(entry.selector) else {
+                continue;
+            };
+            let value = ast
+                .parts
+                .last()
+                .and_then(|part| part.type_name.clone())
+                .unwrap_or_else(|| "*".to_string());
+            let key = if value == "*" {
+                "global".to_string()
+            } else {
+                value.clone()
+            };
+            rows.push(Row { key, value, entry });
+        }
+    }
+    rows.sort_by_key(|row| row.entry.index);
+    let mut defs: Vec<StyleDefIr> = Vec::new();
+    let mut keys: Vec<String> = Vec::new();
+    for row in rows {
+        let bucket = match keys.iter().position(|key| *key == row.key) {
+            Some(index) => index,
+            None => {
+                keys.push(row.key);
+                defs.push(StyleDefIr {
+                    subject: row.value,
+                    is_type_selector: false,
+                    advanced: true,
+                    declarations: Vec::new(),
+                    styles: Vec::new(),
+                    effect_styles: Vec::new(),
+                });
+                defs.len() - 1
+            }
         };
+        let entry = &row.entry;
         // Merge entries sharing (selector, media) into one declaration with
         // several blocks, mirroring `addAdvancedDeclaration`'s
         // `getDeclarationBlock(selector, mediaList)` merge.
-        let mut declarations: Vec<AdvancedDeclIr> = Vec::new();
-        for entry in group.entries {
+        let declarations = &mut defs[bucket].declarations;
+        {
             let Some(ast) = asts.get(entry.selector) else {
                 continue;
             };
@@ -110,14 +154,6 @@ fn build_advanced(asts: &HashMap<&str, &SelectorAst>, sheet: &StyleSheet) -> Vec
                 );
             }
         }
-        defs.push(StyleDefIr {
-            subject,
-            is_type_selector: false,
-            advanced: true,
-            declarations,
-            styles: Vec::new(),
-            effect_styles: Vec::new(),
-        });
     }
     defs
 }

@@ -140,6 +140,10 @@ pub struct SubjectEntry<'a> {
     /// Media queries when the rule lives inside `@media`, else `None`.
     /// Mirrors `StyleDeclarationBlock.mediaList`.
     pub media: Option<&'a [String]>,
+    /// Sheet-wide source order (selector occurrences in rule order);
+    /// lets advanced grouping re-interleave buckets Java merges by key
+    /// (`StyleModule.addAdvancedSelectorToStyleDef`).
+    pub index: usize,
 }
 
 /// Reorganize a parsed sheet by selector subject, mirroring
@@ -149,12 +153,18 @@ pub struct SubjectEntry<'a> {
 #[must_use]
 pub fn group_by_subject(sheet: &StyleSheet) -> Vec<SubjectGroup<'_>> {
     let mut groups: Vec<SubjectGroup<'_>> = Vec::new();
+    let mut index = 0usize;
     for rule in &sheet.rules {
         match rule {
-            Rule::Style(style) => push_rule(&mut groups, style, None),
+            Rule::Style(style) => push_rule(&mut groups, style, None, &mut index),
             Rule::Media(media) => {
                 for style in &media.rules {
-                    push_rule(&mut groups, style, Some(media.queries.as_slice()));
+                    push_rule(
+                        &mut groups,
+                        style,
+                        Some(media.queries.as_slice()),
+                        &mut index,
+                    );
                 }
             }
             Rule::FontFace(_) | Rule::Import(_) | Rule::IgnoredAtRule { .. } => {}
@@ -167,6 +177,7 @@ fn push_rule<'a>(
     groups: &mut Vec<SubjectGroup<'a>>,
     rule: &'a StyleRule,
     media: Option<&'a [String]>,
+    next_index: &mut usize,
 ) {
     for selector in &rule.selectors {
         let subject = selector
@@ -191,6 +202,8 @@ fn push_rule<'a>(
             selector: selector.raw.as_str(),
             declarations: rule.declarations.as_slice(),
             media,
+            index: *next_index,
         });
+        *next_index += 1;
     }
 }

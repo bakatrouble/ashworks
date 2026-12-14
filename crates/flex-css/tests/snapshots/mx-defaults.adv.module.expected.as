@@ -1266,11 +1266,6 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
         keys.push("fontWeight");
 
 
-
-        styleManager.stylesRoot = null;
-        styleManager.initProtoChainRoots();
-        unloadGlobal = true;
-
         selector = null;
         conditions = null;
         conditions = null;
