@@ -10,7 +10,7 @@ use crate::inflate::swf_uncompressed;
 use crate::normalize::{NormRoots, canonicalize_link_report, normalize};
 use crate::sha256::sha256_hex;
 use crate::spec::{json_bool, json_int, json_str, json_windows};
-use crate::swf::mask_swf;
+use crate::swf::{mask_embed_css_hash_digits, mask_swf};
 use crate::swf_diff::describe_swf_diff;
 
 /// Locate the reference `bin/mxmlc`. `None` when the binary SDK is not provisioned.
@@ -243,15 +243,34 @@ fn compare_swf(
                 match json_str(spec, "swf_masked_sha256") {
                     Some(want) if want == got_hash => {}
                     Some(want) => {
-                        let mut problem = format!(
-                            "swf masked-payload sha256 mismatch: blessed {want} live {got_hash}"
-                        );
-                        if let Some(blessed_bytes) = blessed_swf
-                            && let Some(desc) = describe_swf_diff(swf, blessed_bytes)
-                        {
-                            let _ = write!(problem, "; swf-inspect: {desc}");
+                        // Both-sides fallback for the one Java-dictated
+                        // SWF segment the stored hash cannot absorb:
+                        // `_embed_css_` mangled-name hash digits over
+                        // absolute resolved paths (EMBED-MANGLED-HASH).
+                        // Zero them on the already-masked payloads of
+                        // both sides (length-preserving); equality
+                        // afterwards means the mismatch was solely
+                        // those digits. Anything else still pushes.
+                        let embed_only =
+                            blessed_swf
+                                .and_then(swf_uncompressed)
+                                .is_some_and(|blessed_payload| {
+                                    mask_embed_css_hash_digits(&mask_swf(
+                                        &blessed_payload,
+                                        &windows,
+                                    )) == mask_embed_css_hash_digits(&masked)
+                                });
+                        if !embed_only {
+                            let mut problem = format!(
+                                "swf masked-payload sha256 mismatch: blessed {want} live {got_hash}"
+                            );
+                            if let Some(blessed_bytes) = blessed_swf
+                                && let Some(desc) = describe_swf_diff(swf, blessed_bytes)
+                            {
+                                let _ = write!(problem, "; swf-inspect: {desc}");
+                            }
+                            problems.push(problem);
                         }
-                        problems.push(problem);
                     }
                     None => problems.push("swf: live produced output.swf, none blessed".into()),
                 }

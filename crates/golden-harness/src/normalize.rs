@@ -18,10 +18,14 @@ pub const ALLOWED_DIFFS: &[(&str, &str)] = &[
     ),
     (
         "LINK-DEP-ORDER",
-        "link-report `<dep/>` lines sorted within each maximal consecutive run, \
-         and whole `<script>...</script>` blocks sorted by text; the reference \
-         emits both orders nondeterministically across JVM runs \
-         (identity-hash iteration), so order is not significant",
+        "link-report `<def/>` / `<pre/>` / `<dep/>` / `<ext/>` / `<missing/>` \
+         lines sorted within each maximal consecutive same-kind run, and whole \
+         `<script>...</script>` blocks sorted by text; `DependencyWalker.dump` \
+         emits every kind by iterating hash-backed collections \
+         (DependencyWalker.java:307, DependencyWalker.java:311, \
+         DependencyWalker.java:315, DependencyWalker.java:326, \
+         DependencyWalker.java:334), so run order is not significant; line \
+         content stays exact",
     ),
     (
         "FXG-TEXT-HASH",
@@ -32,6 +36,20 @@ pub const ALLOWED_DIFFS: &[(&str, &str)] = &[
          (FlexFXG2SWFTranscoder.createUniqueName) — run-varying by \
          construction, mirrored by the port. Scoped to the literal _Text \
          token: deterministic embed/font content hashes stay sensitive",
+    ),
+    (
+        "EMBED-MANGLED-HASH",
+        "trailing `_<digits>` segment (at least six digits) of `_embed_css_` \
+         carrier names masked to _<HASH> in link-report names, with \
+         size/optimizedsize masked on script blocks containing <HASH> (the \
+         FXG-TEXT-HASH knock-on). `AtEmbed.createMangledName` appends \
+         '_' + Math.abs(hash) (AtEmbed.java:395) over attrs.hashCode() xor the \
+         resolved file hashCode (AtEmbed.java:358, AtEmbed.java:369) — absolute \
+         resolved paths, bless-machine-specific by construction. Scoped to the \
+         literal `_embed_css_` carrier and the final segment only: the \
+         source/symbol stem and every non-embed name stay byte-exact. In SWF \
+         payloads the same segment is zeroed length-preservingly on both sides \
+         of the reference compare (see `swf::mask_embed_css_hash_digits`)",
     ),
     (
         "STDOUT-SIZE",
@@ -104,48 +122,28 @@ pub fn normalize(text: &str, roots: &NormRoots) -> String {
 }
 
 /// Canonicalize a link-report for comparison: [`normalize`], FXG
-/// text-wrapper hash masking ([`mask_fxg_text_hashes`] +
-/// [`mask_script_sizes`]), then sorting of each maximal run of consecutive
-/// `<dep ... />` lines, then sorting of whole `<script>...</script>` blocks
-/// by text.
+/// text-wrapper and `_embed_css_` mangled-hash masking
+/// ([`mask_fxg_text_hashes`] / [`crate::parity_mask`], then
+/// [`mask_script_sizes`] for the digit-count knock-on), then sorting
+/// of each maximal run of consecutive same-kind element lines
+/// (`<def>`/`<pre>`/`<dep>`/`<ext>`/`<missing>`), then sorting of
+/// whole `<script>...</script>` blocks by text.
 ///
-/// The reference emits both `<dep>` order and `<script>` block order
-/// nondeterministically across JVM runs (bless-time multi-compile showed
-/// run-to-run reorderings with byte-identical content — identity-hash
-/// iteration inside the compiler), so byte order is insignificant; sorting
-/// makes the golden deterministic. Only whole-line elements of the exact
-/// shape `<optional-ws><dep ... />` participate in dep-sorting, and only
-/// non-nested `<script>...</script>` spans in block-sorting — anything else
-/// breaks the run / stays in place.
+/// The reference emits every element kind's order and `<script>`
+/// block order nondeterministically across JVM runs (bless-time
+/// multi-compile showed run-to-run reorderings with byte-identical
+/// content — hash-backed iteration inside the compiler, see
+/// `LINK-DEP-ORDER`), so byte order is insignificant; sorting makes
+/// the golden deterministic. Only whole-line elements of the exact
+/// shape `<optional-ws><kind ... />` participate in run-sorting, and
+/// only non-nested `<script>...</script>` spans in block-sorting —
+/// anything else breaks the run / stays in place.
 #[must_use]
 pub fn canonicalize_link_report(text: &str, roots: &NormRoots) -> String {
     let normalized = normalize(text, roots);
-    sort_script_blocks(&sort_dep_runs(&mask_script_sizes(&mask_fxg_text_hashes(
-        &normalized,
-    ))))
-}
-
-fn sort_dep_runs(text: &str) -> String {
-    let mut out: Vec<String> = Vec::new();
-    let mut run: Vec<String> = Vec::new();
-    let is_dep = |line: &str| {
-        let t = line.trim_start();
-        t.starts_with("<dep ") && t.trim_end().ends_with("/>")
-    };
-    let flush = |run: &mut Vec<String>, out: &mut Vec<String>| {
-        run.sort();
-        out.append(run);
-    };
-    for line in text.split('\n') {
-        if is_dep(line) {
-            run.push(line.to_string());
-        } else {
-            flush(&mut run, &mut out);
-            out.push(line.to_string());
-        }
-    }
-    flush(&mut run, &mut out);
-    out.join("\n")
+    sort_script_blocks(&crate::parity_mask::sort_element_runs(&mask_script_sizes(
+        &crate::parity_mask::mask_embed_css_trailing_hash(&mask_fxg_text_hashes(&normalized)),
+    )))
 }
 
 /// Sort whole `<script>...</script>` spans (non-nested) by text, splicing

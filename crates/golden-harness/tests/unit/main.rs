@@ -2,3 +2,4 @@
 
 mod abc_canon;
 mod assets_swf_hash;
+mod parity_mask;

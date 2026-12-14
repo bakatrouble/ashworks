@@ -38,6 +38,7 @@ pub(crate) mod abc_ops;
 pub mod corpus;
 pub mod inflate;
 pub mod normalize;
+pub(crate) mod parity_mask;
 pub mod reference;
 pub mod sha256;
 pub mod spec;
