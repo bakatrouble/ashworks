@@ -365,7 +365,16 @@ impl SubCompiler for MxmlAdapter {
                 debug_line_map: self
                     .debug
                     .then(|| super::gen_errors::debug_line_map(&text, &generated)),
-                mxml_document: true,
+                // AST-built document units only: `-keep-generated-
+                // actionscript` forces AST generation off
+                // (`CompilerConfiguration.java:1067-1071`), and the
+                // document then compiles from its generated text
+                // (`ImplementationCompiler.java:200-225`), taking the
+                // plain-.as namespace-variable kind.
+                mxml_document: !self
+                    .keep_generated
+                    .as_ref()
+                    .is_some_and(|config| config.keep_generated),
                 keep_embed_metadata: self.keep_embed_metadata,
                 ..Default::default()
             },

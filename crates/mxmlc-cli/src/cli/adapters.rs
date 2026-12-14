@@ -27,6 +27,7 @@ pub(crate) fn configured_adapters(
         .with_defines(defines.to_vec());
     asc.debug = request.config.compiler.debug.value;
     asc.keep_embed_metadata = keep_embed;
+    asc.keep_generated_actionscript = keep_config.keep_generated;
     let mxml = MxmlAdapter::with_source_path(source_path.clone())
         .with_keep_generated(keep_config.clone())
         .with_debug(request.config.compiler.debug.value)

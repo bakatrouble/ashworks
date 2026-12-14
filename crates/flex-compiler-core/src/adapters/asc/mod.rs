@@ -38,6 +38,12 @@ pub struct AscAdapter {
     /// `-compiler.keep-as3-metadata` names `Embed`
     /// (`BytecodeEmitter`'s `keepEmbed` gate; reference default off).
     pub keep_embed_metadata: bool,
+    /// `-compiler.keep-generated-actionscript`: forces AST generation
+    /// off (`CompilerConfiguration.java:1067-1071`), so synthetic
+    /// MXML-document units compile from generated text and their
+    /// namespace-variable loads take the plain kind (see the
+    /// `mxml_document` gate in `generate`).
+    pub keep_generated_actionscript: bool,
     /// `-define=CONFIG::name,value` pairs: `CONFIG::name { … }` blocks
     /// splice only when truthy, undefined names error at parse.
     pub defines: Vec<(String, String)>,
@@ -55,6 +61,7 @@ impl Default for AscAdapter {
             omit_trace_statements: true,
             debug: false,
             keep_embed_metadata: false,
+            keep_generated_actionscript: false,
             defines: Vec::new(),
             abc: crate::resolve::AbcCache::new(),
         }
@@ -297,8 +304,14 @@ impl SubCompiler for AscAdapter {
                 // `mxml.extra_document`) are MxmlCompiler documents in
                 // Java, so their namespace-variable loads take the
                 // MXML-document kind; plain .as / PreLink units keep
-                // the package kind.
-                mxml_document: unit.context.get("mxml.extra_document").is_some(),
+                // the package kind. `-keep-generated-actionscript`
+                // forces AST generation off
+                // (`CompilerConfiguration.java:1067-1071`;
+                // `ImplementationCompiler.java:200-225`), and renderer
+                // documents then compile from generated text like
+                // plain .as units.
+                mxml_document: unit.context.get("mxml.extra_document").is_some()
+                    && !self.keep_generated_actionscript,
                 debug_line_map: None,
                 source_eof_line: None,
                 interface_first_dep: false,

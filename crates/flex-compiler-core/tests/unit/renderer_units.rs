@@ -15,7 +15,7 @@
 
 use flex_compiler_core::{
     AscAdapter, CompileConfig, CssAdapter, DependencyPreLink, Driver, LinkInput, MxmlAdapter,
-    NullBenchmark, Source, SourcePath, SubCompiler, SwcAdapter, SymbolTable, mime,
+    NullBenchmark, PreLinkConfig, Source, SourcePath, SubCompiler, SwcAdapter, SymbolTable, mime,
 };
 
 fn scratch_dir(name: &str) -> std::path::PathBuf {
@@ -43,6 +43,17 @@ const REND_LABEL: &str = r#"<?xml version="1.0" encoding="utf-8"?>
 /// Compile `Main.mxml` (plus `extra_files` in the same directory)
 /// through the real adapters + PreLink batch.
 fn compile_main(dir_name: &str, main_src: &str, extra_files: &[(&str, &str)]) -> LinkInput {
+    compile_main_keep(dir_name, main_src, extra_files, false)
+}
+
+/// [`compile_main`] with an explicit `-keep-generated-actionscript`
+/// configuration on the MXML adapter and the PreLink batch.
+fn compile_main_keep(
+    dir_name: &str,
+    main_src: &str,
+    extra_files: &[(&str, &str)],
+    keep_generated: bool,
+) -> LinkInput {
     let dir = scratch_dir(dir_name);
     let main = dir.join("Main.mxml");
     std::fs::write(&main, main_src).expect("write Main.mxml");
@@ -53,8 +64,16 @@ fn compile_main(dir_name: &str, main_src: &str, extra_files: &[(&str, &str)]) ->
         directories: vec![dir.to_string_lossy().into_owned()],
         allow_overlap: false,
     };
-    let (asc, css, swc) = (AscAdapter::new(), CssAdapter::new(), SwcAdapter::new());
-    let mxml = MxmlAdapter::with_source_path(source_path.clone());
+    let mut asc = AscAdapter::new();
+    asc.keep_generated_actionscript = keep_generated;
+    let (css, swc) = (CssAdapter::new(), SwcAdapter::new());
+    let keep_config = PreLinkConfig {
+        keep_generated,
+        generated_dir: Some(dir.join("generated")),
+        ..PreLinkConfig::default()
+    };
+    let mxml = MxmlAdapter::with_source_path(source_path.clone())
+        .with_keep_generated(keep_config.clone());
     let mut bench = NullBenchmark;
     let mut driver = Driver::new(
         CompileConfig::default(),
@@ -62,7 +81,7 @@ fn compile_main(dir_name: &str, main_src: &str, extra_files: &[(&str, &str)]) ->
         &mut bench,
     );
     let mut symbols = SymbolTable::default();
-    let mut pre = DependencyPreLink::new(source_path);
+    let mut pre = DependencyPreLink::new(source_path).with_config(keep_config);
     let roots = vec![Source::file(&main, mime::MXML)];
     let link = driver
         .compile(roots, &mut symbols, &mut pre)
@@ -221,5 +240,51 @@ fn inline_renderer_makes_host_a_placeholder() {
     assert_eq!(
         script_class_slot(inner.bytes.as_ref().expect("inline ABC"), "MainInnerClass0"),
         0
+    );
+}
+
+/// `-keep-generated-actionscript` forces AST generation off in the
+/// reference (`CompilerConfiguration.java:1067-1071` ->
+/// `ImplementationCompiler.java:200-225`): the generated document
+/// class is then compiled from its generated *text*, so its
+/// `mx_internal` namespace-variable loads take the plain-.as
+/// `Package(pkg)` kind, not the AST-built `Namespace(pkg)` kind.
+/// The same gate covers synthetic renderer companion units
+/// (`InterfaceCompiler` branches on the same flag).
+#[test]
+fn keep_generated_document_uses_package_ns_kind() {
+    let link = compile_main_keep(
+        "keepgen_ns_kind",
+        MAIN_NAMED_RENDERER,
+        &[("Rend.mxml", REND_LABEL)],
+        true,
+    );
+    let main = link
+        .units
+        .iter()
+        .find(|u| u.source_name.ends_with("Main.mxml"))
+        .expect("Main unit");
+    let kinds = mx_internal_ns_kinds(main.bytes.as_ref().expect("Main ABC"));
+    assert!(
+        kinds.contains(&abc::constant_pool::C_PACKAGE_NS),
+        "kept-generated document must use the Package kind, got {kinds:?}"
+    );
+    assert!(
+        !kinds.contains(&abc::constant_pool::C_NAMESPACE),
+        "no Namespace-kind mx_internal load may remain, got {kinds:?}"
+    );
+    let rend = link
+        .units
+        .iter()
+        .find(|u| u.source_name == "Rend-generated.as")
+        .expect("synthetic Rend unit");
+    let kinds = mx_internal_ns_kinds(rend.bytes.as_ref().expect("Rend ABC"));
+    assert!(
+        kinds.contains(&abc::constant_pool::C_PACKAGE_NS),
+        "kept-generated renderer must use the Package kind, got {kinds:?}"
+    );
+    assert!(
+        !kinds.contains(&abc::constant_pool::C_NAMESPACE),
+        "no Namespace-kind mx_internal load may remain, got {kinds:?}"
     );
 }

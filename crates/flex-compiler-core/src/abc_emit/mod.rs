@@ -36,14 +36,19 @@ pub struct EmitOptions {
     /// `-compiler.keep-as3-metadata` names `Embed`: keep `[Embed]`
     /// trait metadata instead of stripping it.
     pub keep_embed_metadata: bool,
-    /// MXML-generated document class: namespace-variable loads use
+    /// AST-built MXML document class: namespace-variable loads use
     /// `Namespace(pkg)`-kind QNames (see the emitter knob), and
     /// synthesized go-to-definition entries record position 0 (the
     /// reference builds these units as ASTs by default —
     /// `generateAbstractSyntaxTree` defaults true,
     /// `CompilerConfiguration.java:3132`; `ImplementationCompiler`
-    /// `generateImplementationAST`, `ImplementationCompiler.java:200-221`
+    /// `generateImplementationAST`, `ImplementationCompiler.java:198-219`
     /// — whose `NodeFactory` definitions carry position 0).
+    /// `-keep-generated-actionscript` forces AST generation off
+    /// (`CompilerConfiguration.java:1063-1072`); callers then leave
+    /// this `false` and the unit compiles from generated text
+    /// (`ImplementationCompiler.java:222-225`), taking the plain-.as
+    /// `Package(pkg)` kind like a parsed source unit.
     pub mxml_document: bool,
     /// Generated-line → original-line map for `DebugLine`/`DebugLocal`
     /// (MXML units; `None` = identity).
