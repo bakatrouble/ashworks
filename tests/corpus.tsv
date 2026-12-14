@@ -43,7 +43,7 @@ halo-list-datagrid	1	mxml	frameworks/tests/basicTests/halo/views/ListAndDataGrid
 fxg-fxg2	2	fxg	frameworks/tests/basicTests/fxg/views/fxg2.fxg	
 fxg-bg01	2	fxg	frameworks/tests/basicTests/fxg/views/bg01.fxg	
 fxg-compile-tests	2	mxml	frameworks/tests/basicTests/fxg/views/FXGCompileTests.mxml	pkg:fxg/views,swf-order-unstable
-fxg2-compile-tests	2	mxml	frameworks/tests/basicTests/fxg/views/FXG2CompileTests.mxml	
+fxg2-compile-tests	2	mxml	frameworks/tests/basicTests/fxg/views/FXG2CompileTests.mxml	pkg:fxg/views,swf-order-unstable
 gfx-rect-basic3	2	mxml	frameworks/tests/basicTests/graphics/views/comps/RectBasic3.mxml	
 gfx-ellipse-basic2	2	mxml	frameworks/tests/basicTests/graphics/views/comps/EllipseBasic2.mxml	
 gfx-textgraphic-basic1	2	mxml	frameworks/tests/basicTests/graphics/views/comps/TextGraphicBasic1.mxml	

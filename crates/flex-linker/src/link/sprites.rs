@@ -189,7 +189,7 @@ pub(super) fn emit_fxg_sprite<'a>(
     tags: &mut Vec<swf::Tag<'a>>,
     next_id: &mut u16,
     build: &'a flex_media::FxgSwf,
-) -> (u16, Vec<u16>) {
+) -> (u16, Vec<u16>, Vec<u16>) {
     use flex_media::FxgPiece;
     let main = &build.main;
     let mut shape_ids = vec![0u16; main.shapes.len()];
@@ -260,7 +260,8 @@ pub(super) fn emit_fxg_sprite<'a>(
         .filter_map(|(index, _)| group_ids.get(index).copied())
         .filter(|id| *id != 0)
         .collect();
-    (sprite_id, text_ids)
+    let all_group_ids: Vec<u16> = group_ids.into_iter().filter(|id| *id != 0).collect();
+    (sprite_id, text_ids, all_group_ids)
 }
 
 /// `PlaceObject` tags for one FXG display list, resolving each target to the
@@ -292,23 +293,21 @@ fn fxg_place_tags<'a>(
                 color_transform,
                 ratio: None,
                 name: None,
-                clip_depth: None,
+                // FXG mask placements carry clipDepth and ALPHA-mask
+                // cacheAsBitmap (`FXG2SWFTranscoder.java:582-611`).
+                clip_depth: place.clip_depth,
                 class_name: None,
                 filters: None,
                 background_color: None,
-                // Java `FXG2SWFTranscoder.placeObject` sets the PO3 blend
-                // byte whenever the graphic context carries a blend mode
-                // (`FXG2SWFTranscoder.java:641-655`); the context mode is
-                // NORMAL for every AUTO-resolved node (default AUTO,
-                // `GraphicContentNode.java:100`; AUTO->NORMAL for leaves
-                // `FXG2SWFTranscoder.java:358-359`, for groups at alpha
-                // 0/1 `:428-431`). Explicit non-AUTO modes and the Flex
-                // PixelBender shader path stay unimplemented (documented
-                // residue; the emit carries no blend attribute yet).
-                blend_mode: Some(swf::BlendMode::Normal),
+                // Java `FXG2SWFTranscoder.placeObject` writes the
+                // `BlendMode.ordinal()` into PO3 whenever the graphic
+                // context carries a mode (`:641-655`, `:1213-1216`).
+                // AUTO resolves to NORMAL (leaves `:358-359`; groups
+                // `:428-438`) in the FXG emit layer.
+                blend_mode: place.blend_mode,
                 clip_actions: None,
                 has_image: false,
-                is_bitmap_cached: None,
+                is_bitmap_cached: place.is_bitmap_cached,
                 is_visible: None,
                 amf_data: None,
             }))

@@ -248,6 +248,10 @@ pub enum AssetKind {
     Fxg {
         images: Vec<(String, Vec<u8>)>,
         text_wrappers: Vec<String>,
+        /// Advanced-graphics generated class names in definition order
+        /// (Java `FXGSymbolClass.addAdditionalSymbolClass` for mask/
+        /// blend nodes); bound to group sprites by emit order.
+        advanced_classes: Vec<String>,
     },
     /// `MovieTranscoder` symbol extraction (`Embed(source="Assets.swf",
     /// symbol="...")`): verbatim closure copy of one exported symbol from

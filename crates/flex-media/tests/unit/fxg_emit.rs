@@ -322,6 +322,39 @@ fn invisible_rect_loses_paint_and_rides_alpha_zero() {
 }
 
 #[test]
+fn mask_placement_carries_clip_depth_and_alpha_cache_flag() {
+    // Java FXG2SWFTranscoder.mask (FXG2SWFTranscoder.java:582-611):
+    // clipDepth = po3.depth + 1 for a leaf mask; ALPHA mask sets
+    // cacheAsBitmap(true) on that placement.
+    let view = "<Graphic xmlns=\"http://ns.adobe.com/fxg/2008\" version=\"2.0\"><Rect x=\"0\" height=\"30\" width=\"30\" maskType=\"alpha\"><mask><Group><Ellipse height=\"30\" width=\"30\"><fill><SolidColor color=\"#000\"/></fill></Ellipse></Group></mask><fill><SolidColor color=\"#333\"/></fill></Rect></Graphic>";
+    let out = fxg_to_swf(view.as_bytes(), 1).expect("emit");
+    let mask_place = out
+        .main
+        .placements
+        .iter()
+        .find(|p| p.clip_depth.is_some())
+        .expect("mask art is placed with a clip depth");
+    assert_eq!(mask_place.clip_depth, Some(2));
+    assert_eq!(mask_place.is_bitmap_cached, Some(true));
+}
+
+#[test]
+fn blend_mode_mapping_follows_java_enum_ordinal() {
+    // Java FXG2SWFTranscoder.createBlendMode = BlendMode.ordinal()
+    // (FXG2SWFTranscoder.java:1213-1216); AUTO at leaf -> NORMAL
+    // (:358-359). Enum order: NORMAL0=0, NORMAL=1, ..., DIFFERENCE=7.
+    let view = "<Graphic xmlns=\"http://ns.adobe.com/fxg/2008\" version=\"2.0\"><Group blendMode=\"difference\"><Ellipse width=\"30\" height=\"30\"><fill><SolidColor color=\"#CCC\"/></fill></Ellipse></Group></Graphic>";
+    let out = fxg_to_swf(view.as_bytes(), 1).expect("emit");
+    // The blend rides the placement of the group sprite in its parent,
+    // not the children inside the group (Java placeObject(groupSprite,
+    // context), FXG2SWFTranscoder.java:443-454).
+    assert_eq!(
+        out.main.placements[0].blend_mode,
+        Some(swf::BlendMode::Difference)
+    );
+}
+
+#[test]
 fn mask_children_are_placed_like_plain_children() {
     // `cm-v-fxg-05`: the mask's shape is a plain child of the group (no clip
     // layer in the reference output).

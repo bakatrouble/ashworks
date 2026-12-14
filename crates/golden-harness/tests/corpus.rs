@@ -98,14 +98,14 @@ fn corpus_flags_parse() {
         .collect();
     assert_eq!(
         unstable,
-        vec!["spark-form", "fxg-compile-tests"],
+        vec!["spark-form", "fxg-compile-tests", "fxg2-compile-tests"],
         "unexpected unstable flags: {unstable:?}"
     );
-    // Package-form staging is spec-driven: only fxg-compile-tests stages
-    // .fxg siblings (into fxg/views/, its xmlns:local package layout).
+    // Package-form staging is spec-driven: the two FXG view cases stage
+    // .fxg siblings (into fxg/views/, their xmlns:local package layout).
     for case in &cases {
         let dirs = case.pkg_sibling_dirs();
-        if case.name == "fxg-compile-tests" {
+        if case.name == "fxg-compile-tests" || case.name == "fxg2-compile-tests" {
             assert_eq!(dirs, vec!["fxg/views"], "pkg dirs for {}", case.name);
         } else {
             assert!(

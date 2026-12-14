@@ -4,7 +4,7 @@
 //! (keep-generated fxg-14/19/23 + crafted graphic-attr probe).
 
 use flex_media::{
-    FxgMapping, FxgPiece, FxgTarget, fxg_text_wrappers_with_seed, fxg_to_swf,
+    AdvancedKind, FxgMapping, FxgPiece, FxgTarget, fxg_text_wrappers_with_seed, fxg_to_swf,
     fxg_to_swf_with_class, transcode_fxg,
 };
 
@@ -148,6 +148,29 @@ fn classify_marks_text_as_wrapper_not_gate() {
 }
 
 #[test]
+fn advanced_mask_classes_generate_for_luminosity_masks() {
+    // Java FlexFXG2SWFTranscoder.mask (`:239-287`) generates a
+    // `<class>_Mask<draw>` ShaderFilter class and (via
+    // graphicContentNode `:298-318`) a `<class>_Maskee<draw>` class.
+    let view = "<Graphic xmlns=\"http://ns.adobe.com/fxg/2008\" version=\"2.0\"><Group maskType=\"luminosity\"><mask><Group><Ellipse width=\"30\" height=\"30\"><fill><SolidColor color=\"#FF0000\"/></fill></Ellipse></Group></mask><Rect width=\"30\" height=\"30\"><fill><SolidColor color=\"#333333\"/></fill></Rect></Group></Graphic>";
+    let out = fxg_to_swf_with_class(view.as_bytes(), 1, &[], "fxg.views", "xl").expect("emit");
+    let maskee = out
+        .advanced_classes
+        .iter()
+        .find(|c| c.kind == AdvancedKind::Maskee)
+        .expect("maskee class");
+    let mask = out
+        .advanced_classes
+        .iter()
+        .find(|c| c.kind == AdvancedKind::Mask)
+        .expect("mask class");
+    assert!(maskee.qualified_name.starts_with("fxg.views.xl_Maskee"));
+    assert!(maskee.source.contains("this.mask = this.getChildAt"));
+    assert!(mask.qualified_name.starts_with("fxg.views.xl_Mask"));
+    assert!(mask.source.contains("LuminosityMaskShader"));
+}
+
+#[test]
 fn with_class_attaches_wrappers_old_api_does_not() {
     let with_class =
         fxg_to_swf_with_class(FXG14.as_bytes(), 1, &[], "fxg.views", "x14").expect("emit");
@@ -224,9 +247,51 @@ fn textgraphic_classifies_wrapper_and_emits_empty_group() {
 }
 
 #[test]
+fn link_format_properties_generate_tlf_element_after_content() {
+    // Java DivNode.addTextProperty (DivNode.java:84-143) treats
+    // <linkNormalFormat>/<linkHoverFormat>/<linkActiveFormat> as
+    // complex properties; generateProperties (FlexFXG2SWFTranscoder.java:
+    // 936-968) emits a TextLayoutFormat var and assigns
+    // `<var>.link*Format` after mxmlChildren is set.
+    let view = "<Graphic xmlns=\"http://ns.adobe.com/fxg/2008\" version=\"2.0\"><RichText><content><div><linkNormalFormat color=\"#0000CC\" textDecoration=\"none\"/><p><span>FXG</span></p></div></content></RichText></Graphic>";
+    let s = only_wrapper(view, "xf").source;
+    assert_order(
+        &s,
+        &[
+            "var tlfElement:TextLayoutFormat = new TextLayoutFormat();",
+            "tlfElement.color = \"#0000CC\";",
+            "tlfElement.textDecoration = \"none\";",
+            "divElement1.linkNormalFormat = tlfElement;",
+            "divElement1.mxmlChildren = divContent1;",
+        ],
+    );
+    // The complex-property element is not pushed as a child.
+    assert!(!s.contains("divContent1.push(tlfElement)"), "{s}");
+}
+
+#[test]
+fn whitespace_text_nodes_between_children_are_preserved() {
+    // Java CDATA nodes carry the source whitespace (FXG2SWFTranscoder
+    // generateTextVariable:842-847 pushes formatString(text)). The
+    // reference keep-generated output pins the literal newlines.
+    let view = "<Graphic xmlns=\"http://ns.adobe.com/fxg/2008\" version=\"2.0\"><RichText><content><p><span>A</span> B</p></content></RichText></Graphic>";
+    let s = only_wrapper(view, "xw").source;
+    assert!(s.contains("spanContent.push(\"A\")"), "{s}");
+    assert!(s.contains("paragraphContent.push(\" B\")"), "{s}");
+}
+
+#[test]
 fn img_and_blendmode_roots_gate_generation() {
     let img_view = "<Graphic xmlns=\"http://ns.adobe.com/fxg/2008\" version=\"2.0\"><RichText><content><p><span><img source=\"a.png\"/></span></p></content></RichText></Graphic>";
     assert!(fxg_text_wrappers_with_seed(img_view.as_bytes(), "fxg.views", "xi", 42).is_empty());
-    let blend_view = "<Graphic xmlns=\"http://ns.adobe.com/fxg/2008\" version=\"2.0\"><RichText blendMode=\"multiply\"><content><p><span>t</span></p></content></RichText></Graphic>";
+    // PixelBender blend on the root gates text AS generation (Java
+    // hasAdvancedGraphics, FlexFXG2SWFTranscoder.java:350-366):
+    // colorDodge is advanced; multiply is a plain SWF PO3 blend byte.
+    let blend_view = "<Graphic xmlns=\"http://ns.adobe.com/fxg/2008\" version=\"2.0\"><RichText blendMode=\"colorDodge\"><content><p><span>t</span></p></content></RichText></Graphic>";
     assert!(fxg_text_wrappers_with_seed(blend_view.as_bytes(), "fxg.views", "xb", 42).is_empty());
+    let simple_blend = "<Graphic xmlns=\"http://ns.adobe.com/fxg/2008\" version=\"2.0\"><RichText blendMode=\"difference\"><content><p><span>t</span></p></content></RichText></Graphic>";
+    let wrapper = only_wrapper(simple_blend, "xd");
+    // Ordinary blends do not gate generation; the PO3 byte (not AS3)
+    // carries the mode (FlexFXG2SWFTranscoder.java:575,641-655).
+    assert!(wrapper.source.contains("textElement.content = textContent"), "{}", wrapper.source);
 }

@@ -1,1 +1,0 @@
-<WORKDIR>/FXG2CompileTests.mxml: Error: Could not resolve <local:fxg2> to a component implementation.

@@ -15,6 +15,7 @@ fn fxg_view_emits_define_shape4_then_frameless_sprite() {
         AssetKind::Fxg {
             images: Vec::new(),
             text_wrappers: Vec::new(),
+            advanced_classes: Vec::new(),
         },
         VIEW_X0.as_bytes().to_vec(),
     )];
@@ -60,6 +61,7 @@ fn fxg_group_view_emits_shapes_group_sprite_then_root() {
         AssetKind::Fxg {
             images: Vec::new(),
             text_wrappers: Vec::new(),
+            advanced_classes: Vec::new(),
         },
         GROUP_VIEW.as_bytes().to_vec(),
     )];
@@ -122,6 +124,7 @@ fn fxg_bitmap_fill_defines_bits_before_its_shape() {
         AssetKind::Fxg {
             images,
             text_wrappers: Vec::new(),
+            advanced_classes: Vec::new(),
         },
         BITMAP_VIEW.as_bytes().to_vec(),
     )];
@@ -177,6 +180,7 @@ fn fxg_text_wrapper_binds_to_the_empty_text_sprite() {
         AssetKind::Fxg {
             images: Vec::new(),
             text_wrappers: vec!["fxg.views.x14_Text123".to_string()],
+            advanced_classes: Vec::new(),
         },
         TEXT_VIEW.as_bytes().to_vec(),
     )];
@@ -245,6 +249,7 @@ fn fxg_without_wrappers_records_no_extra_symbols() {
         AssetKind::Fxg {
             images: Vec::new(),
             text_wrappers: Vec::new(),
+            advanced_classes: Vec::new(),
         },
         VIEW_X0.as_bytes().to_vec(),
     )];

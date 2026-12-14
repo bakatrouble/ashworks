@@ -99,6 +99,10 @@ fn unit_embeds(
                         .map(|image| (image.source.clone(), image.bytes.clone()))
                         .collect(),
                     text_wrappers,
+                    advanced_classes: flex_linker::fxg_advanced_class_names(
+                        &embed_pairs,
+                        &asset.class_name,
+                    ),
                 },
                 asset.bytes.clone(),
             )

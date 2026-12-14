@@ -44,6 +44,21 @@ def norm(text, work, flex, ws):
     # FXG text-wrapper draws (Java unseeded Random suffixes): mask like
     # golden-harness normalize::mask_fxg_text_hashes (css-media common.py).
     text = re.sub(r"(_Text_?)\d{6,}(?=\.as[\"\x27]|[\"\x27.:\s,)])", "_Text<HASH>", text)
+    # FXG advanced-graphics class draws: Java createUniqueName
+    # (FlexFXG2SWFTranscoder.java:661-669) appends a fresh unseeded
+    # Random.nextInt() to the generated class base. Mask every such
+    # suffix in fxg.views-qualified generated names (Maskee/Mask/
+    # blend-shader classes), preserving the base and the '_' sign
+    # spelling, so 5-agreeing-runs concordance is reachable.
+    text = re.sub(r"(fxg\.views:[A-Za-z][A-Za-z0-9_]*(?:Maskee|Mask)_?)(-?\d{3,})(?=[\"\x27.:\s,)<])", r"\1<DRAW>", text)
+    text = re.sub(r"(fxg/views/[A-Za-z][A-Za-z0-9_]*(?:Maskee|Mask)_?)(-?\d{3,})(?=\.as)", r"\1<DRAW>", text)
+    # Bare blend-shader class (fxg2 + draw): the view class name is
+    # the simple class in the fxg.views package; mask trailing draws
+    # on fxg.views-qualified names without a known marker when the
+    # digits are at least three and the base ends in a letter.
+    text = re.sub(r"(fxg\.views:[A-Za-z][A-Za-z0-9_]*?)(_<HASH>|)(_?\d{3,})(?=[\"\x27.:\s,)<])", r"\1<DRAW>", text)
+    text = re.sub(r"(fxg/views/[A-Za-z][A-Za-z0-9_]*?)(\d{3,})(?=\.as)", r"\1<DRAW>", text)
+    text = text.replace("_<DRAW>", "<DRAW>")
     lines = [ln.rstrip() for ln in text.split("\n")]
     s = "\n".join(lines)
     while s.endswith("\n\n"):
@@ -53,7 +68,7 @@ def norm(text, work, flex, ws):
     return s
 def _mask_block(m):
     blk = m.group(0)
-    if "<HASH>" in blk:
+    if "<HASH>" in blk or "<DRAW>" in blk:
         blk = re.sub("\\s(size|optimizedsize)=\"\\d+\"", " \\1=\"<SIZE>\"", blk)
     return blk
 def canon(text, work, flex, ws):
@@ -212,7 +227,7 @@ def norm(text, work, flex, ws):
 
 def _mask_block(m):
     blk = m.group(0)
-    if "<HASH>" in blk:
+    if "<HASH>" in blk or "<DRAW>" in blk:
         blk = re.sub(r'\s(size|optimizedsize)="\d+"', r' \1="<SIZE>"', blk)
     return blk
 

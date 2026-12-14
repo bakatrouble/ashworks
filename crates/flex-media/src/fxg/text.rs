@@ -36,6 +36,20 @@
 use super::textgen::generate_rich_text_body;
 use std::time::{SystemTime, UNIX_EPOCH};
 
+/// Java advanced-graphics symbol-class family
+/// (`FlexFXG2SWFTranscoder.advancedGraphics`, `:368-452`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AdvancedKind {
+    /// `<class>_Maskee<draw>`: the masked node's sprite (`:382-386`).
+    Maskee,
+    /// `<class>_Mask<draw>`: a luminosity mask sprite (`:243-283`).
+    Mask,
+    /// PixelBender blend shader class (`<class><draw>`, extends Shape,
+    /// `this.blendShader = new HueShader()`), advancedGraphics
+    /// `:311-315`, generateBlendModeImport/Shader `:457-493`.
+    Blend,
+}
+
 /// One generated text wrapper class: simple class name
 /// (`x14_Text1519164894`-shaped), qualified name, generated
 /// unit name, and AS3 source.
@@ -134,7 +148,16 @@ fn collect_text_roots<'a>(node: &'a TextTree, out: &mut Vec<&'a TextTree>) {
 /// graphics on the root (blendMode attr, `filters`/`mask`
 /// children), or a contained generation gate in the body.
 fn generate_wrapper(node: &TextTree, package: &str, class_name: &str) -> Option<String> {
-    if node.attrs.iter().any(|(k, _)| k == "blendMode") {
+    // Java `flexText` only shells to advanced graphics for PixelBender
+    // blends (`hasAdvancedGraphics`, FlexFXG2SWFTranscoder.java:350-366);
+    // ordinary blend modes ride the text sprite's PO3 placement instead
+    // and keep the generated wrapper unchanged.
+    if super::blend::is_pixel_bender(
+        node.attrs
+            .iter()
+            .find(|(k, _)| k == "blendMode")
+            .map(|(_, v)| v.as_str()),
+    ) {
         return None;
     }
     if node.children.iter().any(|c| match c {

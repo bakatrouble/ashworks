@@ -45,6 +45,25 @@ pub enum CollectError {
 /// classes; the linker binds them to their text sprites in this order
 /// (`FlexFXG2SWFTranscoder.flexText` additional symbol classes).
 #[must_use]
+pub fn fxg_advanced_class_names(embed_classes: &[(String, String)], class_name: &str) -> Vec<String> {
+    embed_classes
+        .iter()
+        .map(|(qname, _)| qname.clone())
+        .filter(|qname| {
+            let simple = class_name.rsplit('.').next().unwrap_or(class_name);
+            qname.contains(simple)
+                && (qname.contains("_Maskee")
+                    || qname.contains("_Mask")
+                    // Blend shader classes are named `<class><draw>`
+                    // (no marker), so any qualified name with the
+                    // view short name that is not a text wrapper.
+                    || (qname.contains(simple)
+                        && !qname.contains("_Text")
+                        && qname.rsplit('.').next() != Some(simple)))
+        })
+        .collect()
+}
+
 pub fn fxg_text_wrapper_names(embed_classes: &[(String, String)], class_name: &str) -> Vec<String> {
     let prefix = format!("{class_name}_Text");
     embed_classes
@@ -268,6 +287,7 @@ fn embed_kind(
         "text/fxg" => AssetKind::Fxg {
             images: Vec::new(),
             text_wrappers: Vec::new(),
+            advanced_classes: Vec::new(),
         },
         "text/xml" | "application/octet-stream" => AssetKind::Binary,
         _ => {

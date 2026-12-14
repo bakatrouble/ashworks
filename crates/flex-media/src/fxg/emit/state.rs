@@ -113,6 +113,26 @@ impl Stage {
         alpha: f32,
         color_transform: Option<swf::ColorTransform>,
     ) {
+        self.push_full(target, t, alpha, color_transform, None, None, None);
+    }
+
+    /// Full placement: blend/clip/cache flags ride the same PO3 as the
+    /// Java transcoder's `placeObject` (blend) and `mask` (clip depth,
+    /// alpha-mask cache) writes.
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "placement fields mirror the PO3 flag set (depth, matrix, cxform, blend, clip, cache)"
+    )]
+    pub(super) fn push_full(
+        &mut self,
+        target: FxgTarget,
+        t: &Transform,
+        alpha: f32,
+        color_transform: Option<swf::ColorTransform>,
+        blend_mode: Option<swf::BlendMode>,
+        clip_depth: Option<u16>,
+        is_bitmap_cached: Option<bool>,
+    ) {
         self.depth += 1;
         self.placements.push(FxgPlacement {
             depth: self.depth,
@@ -126,6 +146,9 @@ impl Stage {
                 None => (alpha < 1.0).then_some(alpha),
             },
             color_transform,
+            blend_mode,
+            clip_depth,
+            is_bitmap_cached,
             target,
         });
     }

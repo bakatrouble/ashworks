@@ -3,6 +3,7 @@
     reason = "SWF twips from user-space units; canvas-bounded so the i32 cast cannot overflow"
 )]
 
+use super::super::blend::{blend_mode, needs_pixel_bender};
 use super::super::bounds::{edge_bounds, shape_bounds};
 use super::super::classify::{FxgGate, parse_f32};
 use super::super::lower::{LowerMode, lower_records};
@@ -68,8 +69,10 @@ fn emit_leaf(
     node: &FxgNode,
     parent: &Transform,
     parent_alpha: f32,
+    defs: &HashMap<String, Vec<FxgNode>>,
     cx: &mut FxgCx,
     stage: &mut Stage,
+    nest: u8,
 ) -> Result<(), String> {
     let local = Transform::from_attrs(&node.attrs);
     let t = parent.then(&local);
@@ -140,6 +143,26 @@ fn emit_leaf(
         });
         (node, None, bitmap)
     };
+    // Java `graphicContentNode` processes a leaf mask before emitting the
+    // leaf itself (`FXG2SWFTranscoder.java:366-389`); the mask art lands in
+    // the parent stage and its last placement clips the leaf's depths.
+    if let Some(mask) = node.children.iter().find(|c| c.name == "mask") {
+        let before = stage.placements.len();
+        for m in &mask.children {
+            emit_node(m, parent, parent_alpha, defs, cx, stage, nest + 1)?;
+        }
+        // The mask's art is usually wrapped in a Group (Java
+        // `FXG2SWFTranscoder.mask`:537-576 lowers it as a group sprite);
+        // in the flat emit that group's placements are the last one or
+        // more entries in this stage.
+        let placed = stage.placements.len() - before;
+        if placed > 0 && let Some(last) = stage.placements.get_mut(before + placed - 1) {
+            last.clip_depth = Some(last.depth + 1);
+            if node.attr("maskType") == Some("alpha") {
+                last.is_bitmap_cached = Some(true);
+            }
+        }
+    }
     let segs = geometry_for(geometry_node)?;
     let mode = match geometry_node.name.as_str() {
         "Ellipse" => LowerMode::Ellipse,
@@ -161,7 +184,18 @@ fn emit_leaf(
     cx.order.push(FxgPiece::Shape(index));
     cx.shape_id += 1;
     let color_transform = leaf_color_transform(node, parent_alpha, invisible);
-    stage.push_cx(FxgTarget::Shape(index), &t, parent_alpha, color_transform);
+    // Java `graphicContentNode` maps AUTO→NORMAL for non-group nodes
+    // (`FXG2SWFTranscoder.java:358-359`) and `placeObject` writes the
+    // ordinal into the PO3 blend byte (`:641-655`).
+    stage.push_full(
+        FxgTarget::Shape(index),
+        &t,
+        parent_alpha,
+        color_transform,
+        blend_mode(node, false),
+        None,
+        None,
+    );
     Ok(())
 }
 
@@ -248,8 +282,28 @@ pub(super) fn emit_node(
             let alpha = parent_alpha * parse_f32(node.attr("alpha"), 1.0);
             let identity = Transform::default();
             let mut inner = Stage::default();
+            // Java `group` processes the mask first (FXG2SWFTranscoder.java
+            // :457-504) so depth order is mask, then children; the mask's
+            // clip depth covers every child that follows (`:586-592`).
+            // The `<mask>` element itself is not a display-list node —
+            // its contained art is.
+            let mut mask_placements = 0usize;
             for child in &node.children {
+                if child.name == "mask" {
+                    for m in &child.children {
+                        emit_node(m, &identity, 1.0, defs, cx, &mut inner, nest + 1)?;
+                        mask_placements += 1;
+                    }
+                    continue;
+                }
                 emit_node(child, &identity, 1.0, defs, cx, &mut inner, nest + 1)?;
+            }
+            let total_placements = inner.placements.len() as u16;
+            if mask_placements > 0 && let Some(last) = inner.placements.get_mut(mask_placements - 1) {
+                last.clip_depth = Some(last.depth + total_placements);
+                if node.attr("maskType") == Some("alpha") {
+                    last.is_bitmap_cached = Some(true);
+                }
             }
             if !inner.placements.is_empty() {
                 let index = cx.groups.len();
@@ -259,23 +313,27 @@ pub(super) fn emit_node(
                 cx.order.push(FxgPiece::Group(index));
                 // Java `graphicContentNode`: invisible groups ride an
                 // alpha-0 color transform on their placement.
-                if node.attr("visible") == Some("false") {
-                    stage.push_cx(
-                        FxgTarget::Group(index),
-                        &t,
-                        alpha,
-                        Some(swf::ColorTransform {
-                            a_multiply: swf::Fixed8::from_f32(0.0),
-                            ..swf::ColorTransform::IDENTITY
-                        }),
-                    );
-                } else {
-                    stage.push(FxgTarget::Group(index), &t, alpha);
-                }
+                let cxform = (node.attr("visible") == Some("false")).then_some(swf::ColorTransform {
+                    a_multiply: swf::Fixed8::from_f32(0.0),
+                    ..swf::ColorTransform::IDENTITY
+                });
+                // Java `FlexFXG2SWFTranscoder.group` (= base group then
+                // advancedGraphics): PixelBender blends set cacheAsBitmap
+                // on the wrapper sprite's placement (`:331-338`, `:424-429`).
+                let cached = needs_pixel_bender(node).then_some(true);
+                stage.push_full(
+                    FxgTarget::Group(index),
+                    &t,
+                    alpha,
+                    cxform,
+                    blend_mode(node, true),
+                    None,
+                    cached,
+                );
             }
         }
         "Path" | "Rect" | "Ellipse" | "Line" | "BitmapImage" | "BitmapGraphic" => {
-            emit_leaf(node, parent, parent_alpha, cx, stage)?;
+            emit_leaf(node, parent, parent_alpha, defs, cx, stage, nest)?;
         }
         // Lowered separately into FxgSwf.definitions; skip inline.
         "Definition"
@@ -301,7 +359,15 @@ pub(super) fn emit_node(
             let index = cx.groups.len();
             cx.groups.push(FxgGroup::default());
             cx.order.push(FxgPiece::Group(index));
-            stage.push(FxgTarget::Group(index), &t, parent_alpha);
+            stage.push_full(
+                FxgTarget::Group(index),
+                &t,
+                parent_alpha,
+                None,
+                blend_mode(node, false),
+                None,
+                None,
+            );
         }
         "filters" => {
             cx.gates.push(FxgGate {

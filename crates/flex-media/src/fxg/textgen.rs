@@ -326,12 +326,21 @@ fn generate_node(
         }
     }
     generate_attributes(node, kind, info, buf);
-    // `generateProperties` (link formats) is not ported: any
-    // element child outside <content> on the root gates.
+    // Complex link-format child properties (link*Format) are assigned
+    // BEFORE content for non-RichText nodes (Java generateTextVariable
+    // :799-802), after content for RichText (:919-922). The reference
+    // keep-generated output pins `divElement1.linkNormalFormat` before
+    // `divElement1.mxmlChildren`.
+    if !is_root || node.name != "RichText" {
+        generate_properties(node, &info, vars, buf);
+    }
+    // Other element children outside <content> on the root remain
+    // unsupported (complex link formats are handled above).
     if is_root {
         for child in &node.children {
             if let TextChild::Elem(child_node) = child
                 && child_node.name != "content"
+                && link_property(child_node).is_none()
             {
                 return None;
             }
@@ -358,6 +367,10 @@ fn generate_node(
                     buf.push_str(&format!("        {content}.push(new BreakElement());\r\n"));
                     continue;
                 }
+                if link_property(child_node).is_some() {
+                    // Complex property nodes are not display-list children.
+                    continue;
+                }
                 let child_kind = kind_of(&child_node.name)?;
                 let child_info = vars.set_var(child_kind);
                 let content = info.content_var.as_ref()?;
@@ -375,7 +388,47 @@ fn generate_node(
             info.element_var, children_var, content
         ));
     }
+    generate_properties(node, &info, vars, buf);
     Some(())
+}
+
+/// Emit Java `generateProperties` (FlexFXG2SWFTranscoder.java:936-968):
+/// complex child property nodes (`link*Format` TextLayoutFormat) get a
+/// fresh `tlfElement` var (Variables TEXT_LAYOUT_FORMAT, :1228-1231)
+/// and are assigned on the parent; the root RichText case prefixes
+/// `.textFlow` (`:949-958`).
+fn generate_properties(node: &TextTree, info: &VarInfo, vars: &mut Vars, buf: &mut String) {
+    for child in &node.children {
+        let TextChild::Elem(prop) = child else { continue };
+        let Some(property) = link_property(prop) else { continue };
+        let _ = vars.set_var(VarKind::RichText);
+        buf.push_str("        var tlfElement:TextLayoutFormat = new TextLayoutFormat();\r\n");
+        for (name, value) in &prop.attrs {
+            if classify_attr(VarKind::Span, name) == AttrAction::DirectQuoted {
+                buf.push_str(&format!("        tlfElement.{name} = \"{value}\";\r\n"));
+            }
+        }
+        let target = if node.name == "RichText" {
+            format!("{}.textFlow", info.element_var)
+        } else {
+            info.element_var.clone()
+        };
+        buf.push_str(&format!("        {target}.{property} = tlfElement;\r\n"));
+    }
+}
+
+/// Java DOM complex-property child names: `linkNormalFormat`,
+/// `linkHoverFormat`, `linkActiveFormat` (FXGConstants.java:93-95,
+/// DivNode.java:84-143, RichTextNode.java:556-604). Their child
+/// node is a `TextLayoutFormat` (VarKind::RichText marker stands in
+/// for the dedicated TLF variable kind).
+fn link_property(node: &TextTree) -> Option<&'static str> {
+    match node.name.as_str() {
+        "linkNormalFormat" => Some("linkNormalFormat"),
+        "linkHoverFormat" => Some("linkHoverFormat"),
+        "linkActiveFormat" => Some("linkActiveFormat"),
+        _ => None,
+    }
 }
 
 /// Java `generateRichText` function buffer (the `createText()`

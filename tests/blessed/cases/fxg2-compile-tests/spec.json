@@ -5,17 +5,20 @@
   "src": "frameworks/tests/basicTests/fxg/views/FXG2CompileTests.mxml",
   "src_sha256": "59556e8fe93d09c807f4ff6ffb099b037b1e0caf6b87af5a5055957d51d9d125",
   "src_bytes": 1017,
-  "blessed_exit": 1,
-  "stdout_normalized_sha256": "6edd988acc413bf2b1976cdd48b1152a316a3c23197e4596dd1cbae60ea690f1",
-  "stderr_normalized_sha256": "76778356449049aad21a149725e29ab9acff0711507a6b26b8db346a17888443",
-  "link_report_normalized_sha256": null,
-  "swf_bytes": null,
-  "swf_uncompressed_bytes": null,
-  "swf_stable": true,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "405d91f30a23712c0b7bd40f77f9406ef48fac7a4c0f89b1cb3fb637b225b6fb",
+  "swf_bytes": 396620,
+  "swf_uncompressed_bytes": 843859,
+  "swf_stable": false,
   "swf_masked_sha256": null,
   "swf_volatile_windows": null,
-  "bless_attempts": 5,
-  "bless_flake_runs": [],
+  "bless_attempts": 7,
+  "bless_flake_runs": [
+    4,
+    5
+  ],
   "flex_version": "Version 4.16.1 build 20171115",
-  "notes": ""
+  "notes": "swf-order-unstable: reference SWF bytes are bimodal (rare codegen flake); golden on exit/stdout/stderr/link-report + swf size"
 }
