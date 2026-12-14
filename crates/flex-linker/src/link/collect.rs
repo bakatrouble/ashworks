@@ -67,6 +67,7 @@ pub fn fxg_advanced_class_names(
         .collect()
 }
 
+#[must_use]
 pub fn fxg_text_wrapper_names(embed_classes: &[(String, String)], class_name: &str) -> Vec<String> {
     let prefix = format!("{class_name}_Text");
     embed_classes
