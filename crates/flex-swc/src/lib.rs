@@ -28,7 +28,8 @@ pub use asi::{BadCrc, validate_extra};
 pub use cache::{CacheError, CachedSwc, SwcCache};
 pub use catalog::{
     COMPILER_LIB_VERSION, CatalogError, apply_version_backfills, compare_lib_versions,
-    is_newer_lib_version, lib_version_older_than, parse_catalog_xml, parse_catalog_xml_strict,
+    compare_versions, is_newer_lib_version, is_newer_lib_version_with_compare_major,
+    lib_version_older_than, parse_catalog_xml, parse_catalog_xml_strict,
 };
 pub use chains::{
     ChainsError, accessibility_map_from_library_swf, ancestor_chain,

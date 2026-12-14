@@ -111,9 +111,11 @@ fn version_1_1_top_level_digests_attach_to_library_swf() {
 
 #[test]
 fn version_compare_is_numeric() {
+    // Java parses versions as `double` (VersionInfo.java:206-253), so
+    // "1.10" is 1.1 and compares *less* than "1.2" — not dotted-numeric.
     assert_eq!(
         compare_lib_versions("1.10", "1.2"),
-        std::cmp::Ordering::Greater
+        std::cmp::Ordering::Less
     );
     assert_eq!(compare_lib_versions("1.0", "1.2"), std::cmp::Ordering::Less);
     assert_eq!(
