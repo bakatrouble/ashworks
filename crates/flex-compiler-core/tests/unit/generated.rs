@@ -308,3 +308,26 @@ fn watcher_chain_emitter_parses() {
     assert!(watcher.contains("watchers[0].addChild(watchers[1]);"));
     assert!(watcher.contains("{change: true, textChanged: true}"));
 }
+
+#[test]
+fn services_harvest_roots_cover_flexinit_imports() {
+    // The generated FlexInit is in the reference inventory before the
+    // loader lists are computed (`PreLink.java:888-889,1014,848-857`),
+    // so its services imports seed the SWC metadata harvest: the
+    // ServerConfig import plus every configured channel class.
+    let content = "<services-config><services><service id=\"s\">\
+        <destination id=\"d\"><channels><channel ref=\"c\"/></channels>\
+        </destination></service></services><channels>\
+        <channel-definition id=\"c\" class=\"mx.messaging.channels.AMFChannel\">\
+        <endpoint url=\"http://localhost:8080/amf\"/></channel-definition>\
+        </channels></services-config>";
+    let services =
+        flex_compiler_core::codegen::services_block(content).expect("services document transforms");
+    assert_eq!(
+        flex_compiler_core::codegen::services_harvest_roots(&services),
+        [
+            "mx.messaging.config.ServerConfig",
+            "mx.messaging.channels.AMFChannel",
+        ]
+    );
+}

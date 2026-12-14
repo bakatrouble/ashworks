@@ -13,6 +13,20 @@ pub struct ServicesConfig {
     pub channels: Vec<String>,
 }
 
+/// Harvest roots the generated FlexInit services block contributes:
+/// `mx.messaging.config.ServerConfig` plus every configured channel
+/// class — exactly the imports `services_imports` emits into the
+/// FlexInit source (`PreLink.java:888-889` `getImports()`; the
+/// FlexInit unit is in the reference inventory before
+/// `processInitClass`/`processResourceBundleNames` union its
+/// closure's `[Mixin]`/`[ResourceBundle]` metadata, `:1014,848-857`).
+#[must_use]
+pub fn services_harvest_roots(services: &ServicesConfig) -> Vec<String> {
+    let mut roots = vec!["mx.messaging.config.ServerConfig".to_string()];
+    roots.extend(services.channels.iter().cloned());
+    roots
+}
+
 /// Services imports after the effect-trigger imports (Java
 /// `servicesDependencies.getImports()` position).
 pub(super) fn services_imports(out: &mut String, services: Option<&ServicesConfig>) {

@@ -1,7 +1,7 @@
 //! Program indexing: same-file tables, base chains, script assembly and package emission.
 
 use super::decls::{class_member_decls, interface_member_decls, ns_def_default};
-use super::imports_scan::{explicit_imports, split_import, wildcard_imports};
+use super::imports_scan::{bare_imports, explicit_imports, split_import, wildcard_imports};
 use super::namespaces::{dotted_qname, qualify_pkg};
 use super::{EmitStats, Result};
 use asc_frontend::ast as A;
@@ -82,8 +82,9 @@ impl super::Emitter<'_> {
         if !prog.statements.is_empty() {
             let stmts = prog.statements.clone();
             let explicit = explicit_imports(&stmts);
+            let bare = bare_imports(&stmts);
             let wildcards = wildcard_imports(&stmts);
-            self.emit_script("", &stmts, explicit, wildcards, None, None, None)?;
+            self.emit_script("", &stmts, explicit, bare, wildcards, None, None, None)?;
         }
         self.chain_src = None;
         self.regions.clear();
@@ -214,6 +215,7 @@ impl super::Emitter<'_> {
         let uri = pkg.name.clone().unwrap_or_default();
         let mut items: Vec<A::Stmt> = Vec::new();
         let mut explicit = HashMap::new();
+        let mut bare: std::collections::HashSet<String> = std::collections::HashSet::new();
         let mut wildcards: Vec<String> = Vec::new();
         let mut last_import_line: Option<u32> = None;
         for item in &pkg.items {
@@ -228,6 +230,8 @@ impl super::Emitter<'_> {
                         explicit
                             .entry(last.to_string())
                             .or_insert_with(|| import.path.clone());
+                    } else {
+                        bare.insert(import.path.clone());
                     }
                 }
                 A::PackageItem::Stmt(s) => items.push((**s).clone()),
@@ -237,6 +241,7 @@ impl super::Emitter<'_> {
             &uri,
             &items,
             explicit,
+            bare,
             wildcards,
             last_import_line,
             self.source_name.clone(),

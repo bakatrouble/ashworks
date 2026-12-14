@@ -10,6 +10,10 @@ use asc_frontend::ast as A;
 pub(crate) struct ImportScope {
     pub(crate) package: String,
     pub(crate) explicit: HashMap<String, String>,
+    /// Undotted imports (`import Bar;`): explicit resolution skips
+    /// them (same-package), but they still name class definitions for
+    /// the constant-initializer cinit drop.
+    pub(crate) bare_imports: std::collections::HashSet<String>,
     /// Wildcard-import packages (`import pkg.*`): join every scope set.
     pub(crate) wildcard_packages: Vec<String>,
 }

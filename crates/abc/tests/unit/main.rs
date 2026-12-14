@@ -11,6 +11,7 @@ mod constant_pool;
 mod emitter_act_defaults;
 mod emitter_activation;
 mod emitter_basics;
+mod emitter_cinit_class_ref;
 mod emitter_cinit_construct;
 mod emitter_computed_call;
 mod emitter_constructprop;

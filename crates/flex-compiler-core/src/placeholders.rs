@@ -32,10 +32,16 @@
 //!
 //! A class reaches the reference before its definition is in scope 0 —
 //! `varIndex < 0`, placeholder — when its source is staged *after* the
-//! referencing unit: plain `.as` dependencies, config-only root attributes
-//! (`preloader=`, `runtimeDPIProvider=`), and late `[Embed]` asset
-//! registrations. `text/xml` embeds are the exception: the reference
-//! defines those normally.
+//! referencing unit: plain `.as` dependencies, the `preloader=` root
+//! attribute, and late `[Embed]` asset registrations. `text/xml`
+//! embeds are the exception: the reference defines those normally.
+//! The `runtimeDPIProvider=` attribute is not late-staged: the
+//! reference publishes that class normally (allocated slot,
+//! `getscopeobject 0`) — `DocumentBuilder` only validates its name
+//! (`DocumentBuilder.java:1147-1156`) and `PreLink` imports it into
+//! the generated loader like any other dependency
+//! (`PreLink.java:2074-2078`), unlike `preloader=`, which the
+//! document records for the loader round (`DocumentBuilder.java:1132-1143`).
 
 use asc_frontend::ast::Program;
 
@@ -58,17 +64,17 @@ pub fn record_generate_census(unit: &mut CompilationUnit, program: &Program) {
 /// that unit already references them). ASC then resolves them as forward
 /// references: `slot.declaredBy != cx.scope(0)`, `varIndex < 0`
 /// (`CodeGenerator.java:1322-1325`), taking the `FindProperty` path at
-/// `CodeGenerator.java:1328-1336`.
+/// `CodeGenerator.java:1328-1336`. Only `preloader=` qualifies: the
+/// `runtimeDPIProvider=` class publishes normally in the reference
+/// (allocated slot), so it must not be treated as a forward reference.
 fn late_staged_reference(other: &CompilationUnit, short: &str) -> bool {
-    ["mxml.preloader", "mxml.runtimeDPIProvider"]
-        .iter()
-        .any(|key| {
-            other
-                .context
-                .get(key)
-                .and_then(|value| value.rsplit(['.', ':']).next())
-                == Some(short)
-        })
+    ["mxml.preloader"].iter().any(|key| {
+        other
+            .context
+            .get(key)
+            .and_then(|value| value.rsplit(['.', ':']).next())
+            == Some(short)
+    })
 }
 
 /// True when the class is produced by the MXML or FXG compiler's own

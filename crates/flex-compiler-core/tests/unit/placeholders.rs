@@ -90,14 +90,19 @@ fn mxml_preloader_context_marks_placeholder() {
 }
 
 #[test]
-fn runtime_dpi_context_marks_placeholder() {
-    // The runtimeDPIProvider attribute has the same late-staged shape as
-    // the preloader attribute.
+fn runtime_dpi_context_is_not_a_placeholder() {
+    // Unlike `preloader=` (recorded on the document for the loader
+    // round, `DocumentBuilder.java:1132-1143`), the
+    // `runtimeDPIProvider=` attribute only validates the class name
+    // (`DocumentBuilder.java:1147-1156`); the reference publishes that
+    // class normally (allocated slot, `getscopeobject 0`) even though
+    // the generated loader imports and references it
+    // (`PreLink.java:2074-2078,2235-2239`).
     let mut app = unit(&[]);
     app.context
         .set("mxml.runtimeDPIProvider", "com.rsl.MyDPI33");
     let units = vec![app, unit(&[("com.rsl", "MyDPI33")])];
-    assert_eq!(placeholder_holders(&units, 1), ["com.rsl.MyDPI33"]);
+    assert!(placeholder_holders(&units, 1).is_empty());
 }
 
 #[test]

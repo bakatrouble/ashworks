@@ -300,6 +300,43 @@ impl Driver<'_> {
         self.mark("resolveType");
     }
 
+    /// `CompilerAPI.resolveExpression`: promote value-position
+    /// MultiNames recorded at analyze2 (`As3Compiler.java:611`
+    /// `rt_unresolved` transfer). Java removes every MultiName from
+    /// the set whether or not it resolved — the unresolved residue
+    /// carries false positives (`CompilerAPI.java:3768-3778`) — and
+    /// records resolved QNames as expression (kind `e`) deps
+    /// (`:3740-3783`).
+    pub(super) fn resolve_expressions(
+        &mut self,
+        units: &mut [CompilationUnit],
+        symbols: &mut SymbolTable,
+    ) {
+        for unit in units.iter_mut() {
+            if unit.resolve_state.expressions.is_empty() {
+                continue;
+            }
+            let pending = std::mem::take(&mut unit.resolve_state.expressions);
+            let mut qnames: Vec<String> = Vec::new();
+            for multi_name in &pending {
+                if let MultiNameResolution::Resolved(qname) =
+                    resolve_multi_name(multi_name, symbols)
+                {
+                    unit.resolve_state
+                        .expression_history
+                        .push((multi_name.clone(), qname.clone()));
+                    qnames.push(qname);
+                }
+            }
+            // Unresolved/ambiguous MultiNames drop with the set
+            // (Java `iterator.remove()` on every entry, :3775-3778).
+            for qname in qnames {
+                unit.add_dependency_kinded(qname, "e");
+            }
+        }
+        self.mark("resolveExpression");
+    }
+
     /// `CompilerAPI.resolveImportStatements`: drop recorded import packages /
     /// definitions the merged catalog cannot see (`hasPackage` `:3692`,
     /// `hasDefinition` `:3702` over source path + SWC; port:

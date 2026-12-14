@@ -251,15 +251,19 @@ impl SubCompiler for AscAdapter {
         }
         // Unresolved MultiNames for the driver resolve phases, at the
         // Java transfer points: analyze1 namespaces
-        // (`As3Compiler.java:544`), analyze2 types + namespaces
-        // (`:606-608`) and, under strict only, the import statements
-        // (`:611-616`).
+        // (`As3Compiler.java:544`), analyze2 types + namespaces +
+        // runtime expressions (`:606-611`) and, under strict only, the
+        // import statements (`:611-616`).
         {
             use asc_frontend::semantics::DepKind;
             match pass {
                 1 => harvest_multi_names(&resolver, unit, &[DepKind::Namespace]),
                 2 => {
-                    harvest_multi_names(&resolver, unit, &[DepKind::Signature, DepKind::Namespace]);
+                    harvest_multi_names(
+                        &resolver,
+                        unit,
+                        &[DepKind::Signature, DepKind::Namespace, DepKind::Expression],
+                    );
                     if self.strict {
                         let (packages, definitions) = resolver.import_statements();
                         for package in packages {

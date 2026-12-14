@@ -78,7 +78,7 @@ pub(super) fn harvest_multi_names(
             DepKind::Inheritance => unit.resolve_state.add_inheritance(name),
             DepKind::Namespace => unit.resolve_state.add_namespace(name),
             DepKind::Signature => unit.resolve_state.add_type(name),
-            DepKind::Expression => {}
+            DepKind::Expression => unit.resolve_state.add_expression(name),
         }
     }
 }

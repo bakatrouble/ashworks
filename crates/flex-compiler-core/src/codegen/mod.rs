@@ -95,6 +95,7 @@ pub use config::{
 pub use flex_init::{
     DEFAULT_ACCESSIBILITY, DEFAULT_EFFECT_TRIGGERS, DEFAULT_INHERITING_STYLES,
     DEFAULT_REMOTE_ALIASES, FlexInitData, ServicesConfig, emit_flex_init, services_block,
+    services_harvest_roots,
 };
 pub use loader::{LoaderData, LoaderKind, emit_library_root_factory, emit_loader};
 pub use names::{

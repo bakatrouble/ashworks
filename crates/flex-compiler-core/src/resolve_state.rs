@@ -65,10 +65,14 @@ pub struct UnitResolveState {
     pub namespaces: Vec<MultiName>,
     /// Unresolved type-position names (`unit.types`).
     pub types: Vec<MultiName>,
+    /// Unresolved value-position names (`unit.expressions`,
+    /// `CompilationUnit.java:181-183`).
+    pub expressions: Vec<MultiName>,
     /// MultiName → QName promotions, per category (`*History` maps).
     pub inheritance_history: Vec<(MultiName, String)>,
     pub namespace_history: Vec<(MultiName, String)>,
     pub type_history: Vec<(MultiName, String)>,
+    pub expression_history: Vec<(MultiName, String)>,
     /// Wildcard-import packages awaiting the strict prune
     /// (`unit.importPackageStatements`, `CompilationUnit.java:189`).
     pub import_packages: Vec<String>,
@@ -104,6 +108,12 @@ impl UnitResolveState {
     /// Record an unresolved type name (analyze2 transfer).
     pub fn add_type(&mut self, name: MultiName) {
         add_unique(&mut self.types, &self.type_history, name);
+    }
+
+    /// Record an unresolved value-position name (analyze2 transfer of
+    /// the runtime-unresolved set, `As3Compiler.java:611`).
+    pub fn add_expression(&mut self, name: MultiName) {
+        add_unique(&mut self.expressions, &self.expression_history, name);
     }
 
     /// Record a wildcard-import package once (strict transfer).

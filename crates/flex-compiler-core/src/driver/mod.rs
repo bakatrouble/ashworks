@@ -208,7 +208,10 @@ impl<'a> Driver<'a> {
             match stage {
                 Stage::Parse1 => self.resolve_inheritance(sources, units, symbols),
                 Stage::Analyze1 => self.resolve_namespace(units, symbols),
-                Stage::Analyze2 => self.resolve_type(units, symbols),
+                Stage::Analyze2 => {
+                    self.resolve_type(units, symbols);
+                    self.resolve_expressions(units, symbols);
+                }
                 _ => {}
             }
         }
@@ -247,7 +250,10 @@ impl<'a> Driver<'a> {
                 match next {
                     Stage::Parse1 => self.resolve_inheritance(sources, units, symbols),
                     Stage::Analyze1 => self.resolve_namespace(units, symbols),
-                    Stage::Analyze2 => self.resolve_type(units, symbols),
+                    Stage::Analyze2 => {
+                        self.resolve_type(units, symbols);
+                        self.resolve_expressions(units, symbols);
+                    }
                     _ => {}
                 }
                 progressed = true;

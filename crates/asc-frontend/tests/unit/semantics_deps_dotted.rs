@@ -114,3 +114,48 @@ fn dotted_static_call_receiver_boundary() {
         "dotted value load edges: {value:?}"
     );
 }
+
+/// Value-position loads enter the unresolved-expression harvest
+/// (`As3Compiler.java:611` `rt_unresolved` → `unit.expressions`):
+/// a dotted value load yields a (`com.rsl`, `MyDPI33`) MultiName of
+/// kind Expression so the driver can promote it once the definition
+/// is staged, even when the catalog could not resolve it at analyze
+/// time. Bound heads (locals) record nothing.
+#[test]
+fn dotted_value_load_harvests_expression_multiname() {
+    let program = parse(
+        r"
+            package {
+                public class Loader {
+                    public var info:Object = { dpi: com.rsl.MyDPI33 };
+                }
+            }
+        ",
+    )
+    .expect("fixture parses");
+    let mut resolver = Resolver::new();
+    resolver.add_source("test.as", &program);
+    let uses = resolver.multi_name_uses();
+    assert!(
+        uses.iter().any(|u| u.kind == DepKind::Expression
+            && u.local == "MyDPI33"
+            && u.namespaces == ["com.rsl"]),
+        "{uses:?}"
+    );
+    let bound = parse(
+        r"
+            package {
+                public class Loader {
+                    public function f(com:Object):Object {
+                        return com.rsl.MyDPI33;
+                    }
+                }
+            }
+        ",
+    )
+    .expect("fixture parses");
+    let mut resolver = Resolver::new();
+    resolver.add_source("test.as", &bound);
+    let uses = resolver.multi_name_uses();
+    assert!(!uses.iter().any(|u| u.local == "MyDPI33"), "{uses:?}");
+}

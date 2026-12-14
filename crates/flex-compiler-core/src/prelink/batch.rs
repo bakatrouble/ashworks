@@ -128,6 +128,18 @@ impl DependencyPreLink {
         // them so the SWC metadata harvest sees the first-batch snapshot.
         let mut styles_roots = harvest_roots(styles_body.as_ref(), &owned_config.include_classes);
         styles_roots.extend(codegen::embed_class_import_roots(units));
+        // The generated FlexInit is in the reference inventory before
+        // `processInitClass`/`processResourceBundleNames` run
+        // (`PreLink.java:1014,848-857`), and its services block imports
+        // `mx.messaging.config.ServerConfig` plus every configured
+        // channel class (`PreLink.java:888-889` `getImports()`), so
+        // those units' `[Mixin]`/`[ResourceBundle]` metadata lands in
+        // the loader lists. The port generates FlexInit in this same
+        // batch, after the harvest snapshot — seed its services
+        // imports the same way `styles_dep_roots` seeds `_Styles`.
+        if let Some(services) = &owned_config.services {
+            styles_roots.extend(codegen::services_harvest_roots(services));
+        }
         let mut bundle_names = collected_bundles(units, &owned_config);
         let mut mixin_hits: Vec<String> = Vec::new();
         let mut flex_init_harvest = FlexInitHarvest::default();

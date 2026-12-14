@@ -75,7 +75,21 @@ impl super::Emitter<'_> {
         // Method table order: cinit, statics, explicit-ctor iinit, instance
         // members, implicit iinit last. Each body is built and recorded in
         // turn (pool: body multinames precede the record's strings).
-        let split = Self::split_class_members(c);
+        let mut split = Self::split_class_members(c);
+        // Constant-initializer class references drop out of `$cinit`:
+        // a bare class-body statement naming a class (`CrossDomainRSLItem;`
+        // in the reference loader template, PreLink.java:1946-1947) is a
+        // constant initializer whose value the script trait provides —
+        // the reference backend removes it
+        // (`CodeGenerator.removeConstantInitializers`,
+        // `CodeGenerator.java:5080-5105`) and emits no code. Member
+        // accesses (`Bar.counter;`) and bare static-var references are
+        // not class slots and stay.
+        let class_refs = self.class_ref_names(c);
+        split.cinit_stmts.retain(|stmt| {
+            !matches!(stmt, A::Stmt::Expr(expr)
+                if matches!(&expr.kind, A::ExprKind::Ident(name) if class_refs.contains(name)))
+        });
         let ctx = self.open_class(pkg_uri, c, &split);
         let cinit = self.build_cinit(pkg_uri, &c.name, &ctx, &split)?;
         self.record_method(cinit, Some(""), None, &[], 0, false);

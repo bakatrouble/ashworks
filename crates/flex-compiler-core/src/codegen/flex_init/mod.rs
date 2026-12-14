@@ -4,7 +4,7 @@ use std::fmt::Write as _;
 
 mod services;
 
-pub use services::{ServicesConfig, services_block};
+pub use services::{ServicesConfig, services_block, services_harvest_roots};
 use services::{services_imports, services_refs, services_xml_init};
 
 /// `EffectManager` triggers every application's `_FlexInit` registers

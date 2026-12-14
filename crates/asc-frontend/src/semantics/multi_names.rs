@@ -38,11 +38,13 @@ pub struct MultiNameUse {
 }
 
 impl Resolver {
-    /// Every base/qualifier/use-directive/type use that is not bound
-    /// in-file, with its candidate namespaces — the port's analogue of
-    /// the ASC unresolved sets `transferDependencies` consumes
-    /// (`As3Compiler.java:1155-1208`) and of `InheritanceEvaluator`'s
-    /// import-list candidates (`InheritanceEvaluator.java:380-414`).
+    /// Every base/qualifier/use-directive/type/value-load use that is
+    /// not bound in-file, with its candidate namespaces — the port's
+    /// analogue of the ASC unresolved sets `transferDependencies`
+    /// consumes (`As3Compiler.java:1155-1208`, including the
+    /// `rt_unresolved` → `unit.expressions` transfer at `:611`) and of
+    /// `InheritanceEvaluator`'s import-list candidates
+    /// (`InheritanceEvaluator.java:380-414`).
     /// Deduped by `(kind, namespaces, local)`, first occurrence wins
     /// (Java's sets dedup by the same key).
     #[must_use]
@@ -56,6 +58,8 @@ impl Resolver {
                     | UseKind::NamespaceQualifier
                     | UseKind::UseDirective
                     | UseKind::Type
+                    | UseKind::Load
+                    | UseKind::QualifiedLoad
             ) {
                 continue;
             }
