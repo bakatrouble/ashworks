@@ -7,6 +7,7 @@
 )]
 
 mod embed_font_face;
+mod embed_resolve;
 mod font;
 mod font_predicates;
 mod fxg;

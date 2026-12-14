@@ -243,12 +243,116 @@ pub struct SourceList {
     pub sources: Vec<Source>,
 }
 
-/// Search-path resolver for dependencies. Mirrors `SourcePath`
-/// (directories + overlap warnings + optional application cache).
-#[derive(Clone, Debug, Default)]
+/// Search-path resolver for dependencies. Mirrors `flex2.compiler.SourcePath`
+/// plus its `SourcePathBase` caches (`SourcePathBase.java:354-360`):
+/// resolved `sources`, definition `hits`/`misses`, and the `dirs`
+/// directory-existence map keyed by full path with [`SourcePath::NO_DIR`]
+/// for known-missing parents. The caches sit behind `Arc<Mutex<…>>` so
+/// the `Clone` the adapters make shares one cache set, like the single
+/// Java instance.
+#[derive(Clone, Debug)]
 pub struct SourcePath {
     pub directories: Vec<String>,
     pub allow_overlap: bool,
+    /// Extension search driven by MIME type, in order
+    /// (`SourcePathBase.findFile` `:444-464`). Defaults to
+    /// `WebTierAPI.getSourcePathMimeTypes()` (`WebTierAPI.java:346-349`):
+    /// `{AS, MXML, FXG}`.
+    pub mime_types: Vec<String>,
+    pub(crate) sources: std::sync::Arc<std::sync::Mutex<std::collections::HashMap<String, Source>>>,
+    pub(crate) hits: std::sync::Arc<std::sync::Mutex<std::collections::HashSet<String>>>,
+    pub(crate) misses: std::sync::Arc<std::sync::Mutex<std::collections::HashSet<String>>>,
+    pub(crate) dirs: std::sync::Arc<std::sync::Mutex<std::collections::HashMap<String, String>>>,
+}
+
+impl Default for SourcePath {
+    fn default() -> Self {
+        SourcePath {
+            directories: Vec::new(),
+            allow_overlap: false,
+            mime_types: Self::default_mime_types(),
+            sources: std::sync::Arc::default(),
+            hits: std::sync::Arc::default(),
+            misses: std::sync::Arc::default(),
+            dirs: std::sync::Arc::default(),
+        }
+    }
+}
+
+impl SourcePath {
+    /// `SourcePathBase.NO_DIR` (`SourcePath.java:275`): the `dirs` cache
+    /// sentinel for a known-missing directory.
+    pub const NO_DIR: &str = "";
+
+    /// `WebTierAPI.getSourcePathMimeTypes()` (`WebTierAPI.java:346-349`).
+    #[must_use]
+    pub fn default_mime_types() -> Vec<String> {
+        vec![
+            mime::AS.to_string(),
+            mime::MXML.to_string(),
+            mime::FXG.to_string(),
+        ]
+    }
+
+    /// `SourcePath(String[] mimeTypes, boolean allowSourcePathOverlap)`
+    /// (`SourcePath.java:55-59`) — mime types first, directories added
+    /// later via [`SourcePath::add_directories`].
+    #[must_use]
+    pub fn new(mime_types: Vec<String>, allow_overlap: bool) -> Self {
+        SourcePath {
+            allow_overlap,
+            mime_types,
+            ..Self::default()
+        }
+    }
+
+    /// Directories + overlap flag with the default mime types
+    /// (`SourcePath(String[], boolean)` at `SourcePath.java:55-59` plus
+    /// `addPathElements`); the constructor the CLI/test literals use.
+    #[must_use]
+    pub fn from_directories(directories: Vec<String>, allow_overlap: bool) -> Self {
+        SourcePath {
+            directories,
+            allow_overlap,
+            ..Self::default()
+        }
+    }
+
+    /// Directories + overlap flag + explicit mime types.
+    #[must_use]
+    pub fn from_parts(
+        directories: Vec<String>,
+        allow_overlap: bool,
+        mime_types: Vec<String>,
+    ) -> Self {
+        SourcePath {
+            directories,
+            allow_overlap,
+            mime_types,
+            ..Self::default()
+        }
+    }
+
+    /// Append directories verbatim (the `addPathElements` half of the
+    /// Java constructor, minus the overlap bookkeeping the CLI staging
+    /// layer owns).
+    pub fn add_directories(&mut self, directories: Vec<String>) {
+        self.directories.extend(directories);
+    }
+
+    /// `SourcePathBase.clearCache()` (`SourcePath.java:570-575`): clears
+    /// `hits`/`misses`/`dirs` (the `sources` map survives, as in Java).
+    pub fn clear_cache(&self) {
+        if let Ok(mut hits) = self.hits.lock() {
+            hits.clear();
+        }
+        if let Ok(mut misses) = self.misses.lock() {
+            misses.clear();
+        }
+        if let Ok(mut dirs) = self.dirs.lock() {
+            dirs.clear();
+        }
+    }
 }
 
 /// Abstract source provider so `SourceList`, `SourcePath`, SWC catalogs,

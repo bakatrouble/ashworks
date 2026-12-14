@@ -60,10 +60,7 @@ fn compile_main_keep(
     for (name, text) in extra_files {
         std::fs::write(dir.join(name), text).expect("write extra file");
     }
-    let source_path = SourcePath {
-        directories: vec![dir.to_string_lossy().into_owned()],
-        allow_overlap: false,
-    };
+    let source_path = SourcePath::from_directories(vec![dir.to_string_lossy().into_owned()], false);
     let mut asc = AscAdapter::new();
     asc.keep_generated_actionscript = keep_generated;
     let (css, swc) = (CssAdapter::new(), SwcAdapter::new());

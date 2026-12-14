@@ -31,7 +31,12 @@ use crate::{CompilationUnit, SourcePath};
 pub(super) fn renderer_source(source_path: Option<SourcePath>) -> Option<RendererSource> {
     source_path.map(|path| {
         RendererSource::new(move |qname: &str| {
+            // Probe site: the more-than-one error is a miss, like the
+            // per-directory catch in `SourcePath.hasDefinition`
+            // (`SourcePath.java:207-209`).
             path.find_file(qname)
+                .ok()
+                .flatten()
                 .and_then(|file| std::fs::read_to_string(file).ok())
         })
     })

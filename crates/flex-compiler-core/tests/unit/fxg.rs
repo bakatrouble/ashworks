@@ -234,11 +234,11 @@ fn source_path_discovers_fxg_views() {
     ));
     std::fs::create_dir_all(dir.join("fxg/views")).expect("temp dir");
     std::fs::write(dir.join("fxg/views/x0.fxg"), GOOD_X0).expect("temp fxg");
-    let path = flex_compiler_core::SourcePath {
-        directories: vec![dir.to_string_lossy().into_owned()],
-        allow_overlap: false,
-    };
-    let found = path.find_file("fxg.views.x0");
+    let path = flex_compiler_core::SourcePath::from_directories(
+        vec![dir.to_string_lossy().into_owned()],
+        false,
+    );
+    let found = path.find_file("fxg.views.x0").expect("no duplicate");
     assert_eq!(found, Some(dir.join("fxg/views/x0.fxg")));
     let source = path.resolve_source("fxg.views.x0").expect("resolves");
     assert_eq!(source.mime, mime::FXG);

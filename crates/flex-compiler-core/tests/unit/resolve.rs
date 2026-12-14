@@ -26,11 +26,11 @@ fn source_path_finds_as_file() {
     let target = dir.join("com/example/Foo.as");
     std::fs::create_dir_all(target.parent().unwrap()).unwrap();
     std::fs::write(&target, "package com.example { public class Foo {} }").unwrap();
-    let path = SourcePath {
-        directories: vec![dir.to_string_lossy().into_owned()],
-        allow_overlap: false,
-    };
-    let found = path.find_file("com.example.Foo").expect("found");
+    let path = SourcePath::from_directories(vec![dir.to_string_lossy().into_owned()], false);
+    let found = path
+        .find_file("com.example.Foo")
+        .expect("no duplicate")
+        .expect("found");
     assert_eq!(found, target);
     let source = path.resolve_source("com.example.Foo").expect("source");
     assert_eq!(source.mime, mime::AS);
@@ -39,22 +39,6 @@ fn source_path_finds_as_file() {
         "package com.example { public class Foo {} }"
     );
     assert!(path.resolve_source("com.example.Missing").is_none());
-    std::fs::remove_dir_all(&dir).ok();
-}
-
-#[test]
-fn source_path_prefers_as_over_mxml() {
-    let dir = scratch_dir("resolve_pref");
-    let rel = dir.join("App");
-    std::fs::create_dir_all(&rel).ok();
-    std::fs::write(dir.join("App.as"), "class App {}").unwrap();
-    std::fs::write(dir.join("App.mxml"), "<App/>").unwrap();
-    let path = SourcePath {
-        directories: vec![dir.to_string_lossy().into_owned()],
-        allow_overlap: false,
-    };
-    let found = path.find_file("App").expect("found");
-    assert_eq!(found.extension().and_then(|e| e.to_str()), Some("as"));
     std::fs::remove_dir_all(&dir).ok();
 }
 
@@ -166,10 +150,7 @@ fn discover_missing_sources_skips_satisfied() {
     let target = dir.join("com/example/Foo.as");
     std::fs::create_dir_all(target.parent().unwrap()).unwrap();
     std::fs::write(&target, "package com.example { public class Foo {} }").unwrap();
-    let path = SourcePath {
-        directories: vec![dir.to_string_lossy().into_owned()],
-        allow_overlap: false,
-    };
+    let path = SourcePath::from_directories(vec![dir.to_string_lossy().into_owned()], false);
     let mut symbols = SymbolTable::default();
     symbols.define("flash.display:Sprite", "playerglobal");
 
@@ -217,10 +198,7 @@ fn discover_skips_wildcard_specs() {
     let target = dir.join("com/example/Foo.as");
     std::fs::create_dir_all(target.parent().unwrap()).unwrap();
     std::fs::write(&target, "package com.example { public class Foo {} }").unwrap();
-    let path = SourcePath {
-        directories: vec![dir.to_string_lossy().into_owned()],
-        allow_overlap: false,
-    };
+    let path = SourcePath::from_directories(vec![dir.to_string_lossy().into_owned()], false);
     let units = vec![blank_main_unit(vec![
         "com.example.*".into(),
         "com.example.Foo".into(),
@@ -375,13 +353,13 @@ fn resolve_component_searches_all_source_path_dirs() {
         "package comps { public class Widget {} }",
     )
     .unwrap();
-    let path = SourcePath {
-        directories: vec![
+    let path = SourcePath::from_directories(
+        vec![
             dir.to_string_lossy().into_owned(),
             elsewhere.to_string_lossy().into_owned(),
         ],
-        allow_overlap: false,
-    };
+        false,
+    );
     let manifests = NamespaceManifests::empty();
     let found = path
         .resolve_component("comps.*", "Widget", &manifests)

@@ -23,6 +23,8 @@ use font::check_font;
 use media::{check_image, check_movie, check_sound, check_svg};
 use transcode::{mime_for_extension, transcoder_for};
 
+pub use transcode::EmbedResolveContext;
+
 /// One scraped `[Embed]` block: 1-based position plus ordered params.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct EmbedMeta {
@@ -94,6 +96,18 @@ impl Checker<'_> {
 /// resolution (dot or colon form). `base_dir` anchors relative sources.
 pub fn check_embed(
     base_dir: &Path,
+    meta: &EmbedMeta,
+    known_classes: &dyn Fn(&str) -> bool,
+) -> Vec<EmbedDiag> {
+    let ctx = EmbedResolveContext::new(base_dir);
+    check_embed_with_context(&ctx, meta, known_classes)
+}
+
+/// Validate one `[Embed]` block under an explicit resolve context
+/// (path root / source-path dirs / resolved-paths cache, mirroring the
+/// `AtEmbed.resolveSource` chain inputs).
+pub fn check_embed_with_context(
+    ctx: &EmbedResolveContext<'_>,
     meta: &EmbedMeta,
     known_classes: &dyn Fn(&str) -> bool,
 ) -> Vec<EmbedDiag> {
@@ -182,15 +196,15 @@ pub fn check_embed(
     // Transcoder-specific checks (`doTranscode` order).
     let kind = transcoder.class;
     if kind.ends_with("FontTranscoder") {
-        check_font(base_dir, &source, &mut checker);
+        check_font(ctx, &source, &mut checker);
     } else if kind.ends_with("MovieTranscoder") {
-        check_movie(base_dir, &source, symbol.as_deref(), &mut checker);
+        check_movie(ctx, &source, symbol.as_deref(), &mut checker);
     } else if kind.ends_with("SoundTranscoder") {
-        check_sound(base_dir, &source, &mut checker);
+        check_sound(ctx, &source, &mut checker);
     } else if kind.ends_with("LosslessImageTranscoder") || kind.ends_with("JPEGTranscoder") {
-        check_image(base_dir, &source, &mut checker);
+        check_image(ctx, &source, &mut checker);
     } else if kind.ends_with("SVGTranscoder") {
-        check_svg(base_dir, &source, &mut checker);
+        check_svg(ctx, &source, &mut checker);
     }
     checker.diags
 }

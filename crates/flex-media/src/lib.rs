@@ -34,9 +34,9 @@ pub mod xfl_text;
 pub mod zlib;
 
 pub use embed_check::{
-    EmbedDiag, EmbedMeta, FONT_FACE_BOLD, FONT_FACE_ITALIC, FONT_FACE_PLAIN, check_embed,
-    font_face_is_bold, font_face_is_italic, font_face_style, is_bold, is_bold_font_face_rule,
-    is_italic, is_italic_font_face_rule,
+    EmbedDiag, EmbedMeta, EmbedResolveContext, FONT_FACE_BOLD, FONT_FACE_ITALIC, FONT_FACE_PLAIN,
+    check_embed, check_embed_with_context, font_face_is_bold, font_face_is_italic, font_face_style,
+    is_bold, is_bold_font_face_rule, is_italic, is_italic_font_face_rule,
 };
 pub use font::{
     FontGlyphSet, FontLicense, FontOptions, FontTranscode, GlyphOutline, SWF_EM_SQUARE, Segment,

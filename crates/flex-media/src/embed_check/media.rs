@@ -4,17 +4,18 @@ use std::path::Path;
 
 use super::Checker;
 use super::font::{is_bold, is_italic};
-use super::transcode::{absolutize, resolve_source};
+use super::transcode::{EmbedResolveContext, absolutize, resolve_embed, resolve_source};
 
 /// `MovieTranscoder.doTranscode` order: resolve → symbol/font checks →
 /// scale-grid corners.
 pub(crate) fn check_movie(
-    base_dir: &Path,
+    ctx: &EmbedResolveContext<'_>,
     source: &str,
     symbol: Option<&str>,
     checker: &mut Checker<'_>,
 ) {
-    let Some(_resolved) = resolve_source(base_dir, source) else {
+    let base_dir = ctx.base_dir;
+    let Some(resolved) = resolve_embed(ctx, source, checker.arg("_resolvedSource")) else {
         let col = checker.col;
         checker.fail(
             format!("unable to resolve '{source}' for transcoding"),
@@ -24,7 +25,8 @@ pub(crate) fn check_movie(
         checker.unable(source);
         return;
     };
-    let bytes = super::transcode::read_source_bytes(base_dir, source).unwrap_or_default();
+    let bytes =
+        super::transcode::read_resolved_bytes(base_dir, source, &resolved).unwrap_or_default();
     // Symbol / font extraction through the SWF dictionary.
     if let Some(font_name) = checker.arg("fontName").map(str::to_string) {
         if symbol.is_some() {
@@ -102,8 +104,9 @@ pub(crate) fn check_movie(
 }
 
 /// `SoundTranscoder`: resolve then recognize MP3 bytes.
-pub(crate) fn check_sound(base_dir: &Path, source: &str, checker: &mut Checker<'_>) {
-    let Some(_resolved) = resolve_source(base_dir, source) else {
+pub(crate) fn check_sound(ctx: &EmbedResolveContext<'_>, source: &str, checker: &mut Checker<'_>) {
+    let base_dir = ctx.base_dir;
+    let Some(resolved) = resolve_embed(ctx, source, checker.arg("_resolvedSource")) else {
         let col = checker.col;
         checker.fail(
             format!("unable to resolve '{source}' for transcoding"),
@@ -113,7 +116,8 @@ pub(crate) fn check_sound(base_dir: &Path, source: &str, checker: &mut Checker<'
         checker.unable(source);
         return;
     };
-    let bytes = super::transcode::read_source_bytes(base_dir, source).unwrap_or_default();
+    let bytes =
+        super::transcode::read_resolved_bytes(base_dir, source, &resolved).unwrap_or_default();
     let recognized = bytes.len() >= 5 && nanomp3::detect(&bytes);
     if !recognized {
         let col = checker.col;
@@ -127,8 +131,9 @@ pub(crate) fn check_sound(base_dir: &Path, source: &str, checker: &mut Checker<'
 }
 
 /// Image transcoders: resolve, decode, then scale-grid corners.
-pub(crate) fn check_image(base_dir: &Path, source: &str, checker: &mut Checker<'_>) {
-    let Some(resolved) = resolve_source(base_dir, source) else {
+pub(crate) fn check_image(ctx: &EmbedResolveContext<'_>, source: &str, checker: &mut Checker<'_>) {
+    let base_dir = ctx.base_dir;
+    let Some(resolved) = resolve_embed(ctx, source, checker.arg("_resolvedSource")) else {
         let col = checker.col;
         checker.fail(
             format!("unable to resolve '{source}' for transcoding"),
@@ -138,7 +143,8 @@ pub(crate) fn check_image(base_dir: &Path, source: &str, checker: &mut Checker<'
         checker.unable(source);
         return;
     };
-    let bytes = super::transcode::read_source_bytes(base_dir, source).unwrap_or_default();
+    let bytes =
+        super::transcode::read_resolved_bytes(base_dir, source, &resolved).unwrap_or_default();
     let decoded = image::load_from_memory(&bytes).is_ok();
     if !decoded {
         // A truncated JPEG (no SOS segment) makes the JDK decoder print
@@ -176,8 +182,9 @@ pub(crate) fn check_image(base_dir: &Path, source: &str, checker: &mut Checker<'
 
 /// SVG: resolve, then require every `<image>` file reference to resolve
 /// (Batik throws a null-CSS-engine NPE otherwise).
-pub(crate) fn check_svg(base_dir: &Path, source: &str, checker: &mut Checker<'_>) {
-    let Some(_resolved) = resolve_source(base_dir, source) else {
+pub(crate) fn check_svg(ctx: &EmbedResolveContext<'_>, source: &str, checker: &mut Checker<'_>) {
+    let base_dir = ctx.base_dir;
+    let Some(resolved) = resolve_embed(ctx, source, checker.arg("_resolvedSource")) else {
         let col = checker.col;
         checker.fail(
             format!("unable to resolve '{source}' for transcoding"),
@@ -187,7 +194,8 @@ pub(crate) fn check_svg(base_dir: &Path, source: &str, checker: &mut Checker<'_>
         checker.unable(source);
         return;
     };
-    let bytes = super::transcode::read_source_bytes(base_dir, source).unwrap_or_default();
+    let bytes =
+        super::transcode::read_resolved_bytes(base_dir, source, &resolved).unwrap_or_default();
     let text = String::from_utf8_lossy(&bytes);
     if svg_has_missing_image(&text, base_dir) {
         // Batik dies with a helpful-NPE inside `getCSSEngine()` when an

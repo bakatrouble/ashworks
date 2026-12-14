@@ -213,10 +213,7 @@ fn compile_payloads(
             libpath.seed_symbols(&mut symbols);
         }
     }
-    let source_path = SourcePath {
-        directories: args.source_path.clone(),
-        allow_overlap: false,
-    };
+    let source_path = SourcePath::from_directories(args.source_path.clone(), false);
     // compc `compiler.debug` defaults on (`DefaultsConfigurator
     // .loadCompcDefaults:81`): Debug* ops, debug names, go-to metadata.
     let mut asc = AscAdapter::new();

@@ -15,10 +15,7 @@ fn scratch_dir(name: &str) -> std::path::PathBuf {
 }
 
 fn source_path(dir: &std::path::Path) -> SourcePath {
-    SourcePath {
-        directories: vec![dir.to_string_lossy().into_owned()],
-        allow_overlap: false,
-    }
+    SourcePath::from_directories(vec![dir.to_string_lossy().into_owned()], false)
 }
 
 fn root(dir: &std::path::Path, name: &str) -> Source {

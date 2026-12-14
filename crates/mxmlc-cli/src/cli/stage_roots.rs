@@ -145,16 +145,16 @@ pub(crate) fn build_source_path(
         );
     let mut cli_paths: Vec<String> = args.source_path.clone();
     cli_paths.extend(args.swc.compiler_source_path.clone());
-    SourcePath {
-        directories: staging::paths::source_path_dirs(
+    SourcePath::from_directories(
+        staging::paths::source_path_dirs(
             &parent,
             &cli_paths,
             &extra.source_path,
             &tokens.flexlib,
             locales,
         ),
-        allow_overlap: false,
-    }
+        false,
+    )
 }
 
 /// Sort staged theme files: `.css` files compile as extra roots, `.swc`

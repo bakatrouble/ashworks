@@ -32,34 +32,8 @@ pub fn qname_to_relpath(qname: &str) -> PathBuf {
     PathBuf::from(dotted.replace('.', "/"))
 }
 
-impl SourcePath {
-    /// First file under any search directory matching `qname` with a
-    /// compilable extension (`.as` preferred, then `.mxml`, then `.fxg` —
-    /// the reference resolves FXG views through the source path too).
-    /// Mirrors `SourcePath.findSource` (minus overlap warnings + app-cache).
-    #[must_use]
-    pub fn find_file(&self, qname: &str) -> Option<PathBuf> {
-        let rel = qname_to_relpath(qname);
-        for dir in &self.directories {
-            for ext in ["as", "mxml", "fxg"] {
-                let candidate = Path::new(dir).join(&rel).with_extension(ext);
-                if candidate.is_file() {
-                    return Some(candidate);
-                }
-            }
-        }
-        None
-    }
-
-    /// Resolve a QName dependency to a compilable [`Source`], if a matching
-    /// file exists on the source path.
-    #[must_use]
-    pub fn resolve_source(&self, qname: &str) -> Option<Source> {
-        let path = self.find_file(qname)?;
-        let mime = mime_for_path(&path)?;
-        Some(Source::file(path, mime))
-    }
-}
+// `SourcePath` file search (`findFile` overloads, `hasPackage`,
+// `hasDefinition`, caches) lives in `super::sourcepath`.
 
 /// SWC libpath: loaded archives + first-SWC-wins definition index.
 ///

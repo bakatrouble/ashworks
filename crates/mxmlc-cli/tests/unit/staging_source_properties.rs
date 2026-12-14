@@ -32,16 +32,16 @@ fn source_path_properties_direct_children_only() {
     std::fs::write(second.join("Second.properties"), "key=second\n").unwrap();
 
     let missing = base.join("does-not-exist");
-    let source_path = SourcePath {
-        directories: vec![
+    let source_path = SourcePath::from_directories(
+        vec![
             first.to_string_lossy().into_owned(),
             missing.to_string_lossy().into_owned(),
             second.to_string_lossy().into_owned(),
             // Duplicate entry: staged paths are de-duplicated.
             first.to_string_lossy().into_owned(),
         ],
-        allow_overlap: false,
-    };
+        false,
+    );
 
     let staged = env::stage_source_path_properties(&source_path);
     std::fs::remove_dir_all(&base).ok();
@@ -69,13 +69,13 @@ fn source_path_properties_empty_and_missing_dirs() {
     std::fs::create_dir_all(&base).unwrap();
     std::fs::write(base.join("note.txt"), "not a bundle").unwrap();
 
-    let source_path = SourcePath {
-        directories: vec![
+    let source_path = SourcePath::from_directories(
+        vec![
             base.to_string_lossy().into_owned(),
             base.join("missing").to_string_lossy().into_owned(),
         ],
-        allow_overlap: false,
-    };
+        false,
+    );
     let staged = env::stage_source_path_properties(&source_path);
     std::fs::remove_dir_all(&base).ok();
     assert!(staged.is_empty(), "{staged:?}");

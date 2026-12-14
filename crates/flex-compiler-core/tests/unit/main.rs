@@ -54,6 +54,7 @@ mod resolve_phases_harness;
 mod resolve_pull;
 mod resolve_sibling;
 mod skin_embed;
+mod sourcepath;
 mod styles_block_order;
 mod styles_replay;
 mod tickets;

@@ -88,10 +88,10 @@ fn dependency_prelink_injects_source_path_hit() {
         &mut bench,
     );
     let mut symbols = SymbolTable::default();
-    let mut pre = DependencyPreLink::new(SourcePath {
-        directories: vec![dir.to_string_lossy().into_owned()],
-        allow_overlap: false,
-    });
+    let mut pre = DependencyPreLink::new(SourcePath::from_directories(
+        vec![dir.to_string_lossy().into_owned()],
+        false,
+    ));
     let roots = vec![Source::inline("Main.as", mime::AS, "public class Main {}")];
     let link = driver
         .compile(roots, &mut symbols, &mut pre)

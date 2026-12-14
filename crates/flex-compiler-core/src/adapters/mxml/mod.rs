@@ -225,7 +225,9 @@ impl SubCompiler for MxmlAdapter {
             let sink = std::sync::Arc::clone(&resolved);
             opts = opts.with_package_classes(flex_mxml::r#gen::PackageClassCheck::new(
                 move |qname: &str| {
-                    let found = source_path.find_file(qname).is_some();
+                    // Probe site: duplicate components read as "not
+                    // found" (the `hasDefinition` catch, `SourcePath.java:207-209`).
+                    let found = matches!(source_path.find_file(qname), Ok(Some(_)));
                     if found && let Ok(mut classes) = sink.lock() {
                         classes.push(qname.to_string());
                     }

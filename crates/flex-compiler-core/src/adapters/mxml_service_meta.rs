@@ -124,7 +124,9 @@ fn renderer_root_tags(
 /// Named renderer source document via the source path (the same
 /// provider the generator's renderer lowering uses).
 fn named_document(source_path: Option<&SourcePath>, name: &str) -> Option<Document> {
-    let file = source_path?.find_file(name)?;
+    // Probe site: duplicate components read as a miss (the
+    // `hasDefinition` catch, `SourcePath.java:207-209`).
+    let file = source_path?.find_file(name).ok()??;
     let text = std::fs::read_to_string(file).ok()?;
     flex_mxml::parser::parse(&text).ok()
 }

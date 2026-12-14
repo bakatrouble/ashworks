@@ -1,9 +1,7 @@
 //! Font-asset validation (`FontTranscoder` order).
 
-use std::path::Path;
-
 use super::Checker;
-use super::transcode::{absolutize, resolve_source};
+use super::transcode::{EmbedResolveContext, absolutize, read_resolved_bytes, resolve_embed};
 
 /// `java.io.EOFException` stack trace Batik prints for a truncated sfnt
 /// table directory (`Font.read` ← `TableDirectory.<init>`), verbatim.
@@ -212,7 +210,8 @@ pub(crate) fn check_unicode_range(spec: &str) -> Option<String> {
 
 /// `FontTranscoder.doTranscode` order: params → resolve → alias → ranges →
 /// font bytes.
-pub(crate) fn check_font(base_dir: &Path, source: &str, checker: &mut Checker<'_>) {
+pub(crate) fn check_font(ctx: &EmbedResolveContext<'_>, source: &str, checker: &mut Checker<'_>) {
+    let base_dir = ctx.base_dir;
     if checker.arg("source").is_some()
         && (checker.arg("systemFont").is_some() || checker.arg("sourceList").is_some())
     {
@@ -225,7 +224,7 @@ pub(crate) fn check_font(base_dir: &Path, source: &str, checker: &mut Checker<'_
         checker.unable(source);
         return;
     }
-    let Some(resolved) = resolve_source(base_dir, source) else {
+    let Some(resolved) = resolve_embed(ctx, source, checker.arg("_resolvedSource")) else {
         let col = checker.col;
         checker.fail(
             format!("unable to resolve '{source}' for transcoding"),
@@ -257,7 +256,7 @@ pub(crate) fn check_font(base_dir: &Path, source: &str, checker: &mut Checker<'_
         checker.unable(source);
         return;
     }
-    let bytes = super::transcode::read_source_bytes(base_dir, source).unwrap_or_default();
+    let bytes = read_resolved_bytes(base_dir, source, &resolved).unwrap_or_default();
     if ttf_parser::Face::parse(&bytes, 0).is_err() {
         // Batik's `Font.read` dies with EOFException while reading the
         // table directory of a truncated sfnt; `Trace.error` prints the

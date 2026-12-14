@@ -56,10 +56,7 @@ fn package_form_view_becomes_a_unit_dependency() {
         "<s:Application xmlns:s=\"library://ns.adobe.com/flex/spark\" xmlns:f=\"fxg.views.*\"><f:x0/></s:Application>",
     )
     .expect("temp mxml");
-    let source_path = SourcePath {
-        directories: vec![dir.to_string_lossy().into_owned()],
-        allow_overlap: false,
-    };
+    let source_path = SourcePath::from_directories(vec![dir.to_string_lossy().into_owned()], false);
     let adapter = MxmlAdapter::with_source_path(source_path);
     let mut unit = empty_unit("Main.mxml");
     let mut symbols = flex_compiler_core::SymbolTable::default();

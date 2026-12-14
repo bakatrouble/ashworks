@@ -29,10 +29,7 @@ fn compile_roots(dir_name: &str, files: &[(&str, &str, &str)]) -> LinkInput {
         };
         roots.push(Source::file(&path, mime));
     }
-    let source_path = SourcePath {
-        directories: vec![dir.to_string_lossy().into_owned()],
-        allow_overlap: false,
-    };
+    let source_path = SourcePath::from_directories(vec![dir.to_string_lossy().into_owned()], false);
     let (asc, css, swc) = (AscAdapter::new(), CssAdapter::new(), SwcAdapter::new());
     let mxml = MxmlAdapter::with_source_path(source_path.clone());
     let mut bench = NullBenchmark;

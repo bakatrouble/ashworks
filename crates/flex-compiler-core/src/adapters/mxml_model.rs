@@ -70,7 +70,8 @@ pub fn collect_component_model(
 ) -> Vec<flex_mxml::r#gen::ValidationError> {
     let check = source_path.map(|path| {
         let path = path.clone();
-        flex_mxml::r#gen::PackageClassCheck::new(move |qname: &str| path.find_file(qname).is_some())
+        let probe = move |qname: &str| matches!(path.find_file(qname), Ok(Some(_))); // duplicates are misses (`hasDefinition` catch, `SourcePath.java:207-209`)
+        flex_mxml::r#gen::PackageClassCheck::new(probe)
     });
     let cache = AbcCache::new();
     let tables = AbcMemberTables::new(symbols, &cache);
