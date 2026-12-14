@@ -68,7 +68,10 @@ impl<'a> ElementValidator<'a> {
         {
             return;
         }
-        if is_binding_value(&attr.value) {
+        // Scoped `@Clear()` → `AtClear` any type (TextParser.java:1035-1038).
+        if is_binding_value(&attr.value)
+            || (analyze_scoped_name(&attr.name).is_some() && attr.value.trim() == "@Clear()")
+        {
             return;
         }
         // State-qualified attributes (`click.b`, `alpha.a`) validate

@@ -112,6 +112,14 @@ impl Codegen<'_> {
                         continue;
                     }
                     if self.is_state_filtered(tag, attributes, children) {
+                        // `isStyle` when the parent property is a
+                        // style (`constructAddItems`,
+                        // StatesModel.java:843-848).
+                        let parent_is_style = property_name.as_deref().is_some_and(|p| {
+                            self.component_info_for(class)
+                                .as_ref()
+                                .is_some_and(|i| i.styles.contains_key(p))
+                        });
                         self.emit_filtered(
                             tag,
                             attributes,
@@ -119,6 +127,7 @@ impl Codegen<'_> {
                             destination.map(str::to_string),
                             property_name.clone(),
                             &preceding,
+                            parent_is_style,
                         )?;
                         preceding.push(super::super::ContentSibling {
                             id: attr_value(attributes, "id").unwrap_or_default(),

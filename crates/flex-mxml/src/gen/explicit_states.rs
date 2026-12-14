@@ -172,6 +172,10 @@ impl Codegen<'_> {
                     // owning model as destination
                     // (`registerStateSpecificNode`, StatesModel.java:
                     // 216-267; `constructAddItems`, ibid.:838-873).
+                    // `isStyle` when the parent property is a style
+                    // (`constructAddItems`, StatesModel.java:843-848).
+                    let parent_is_style =
+                        info.as_ref().is_some_and(|i| i.styles.contains_key(prop));
                     self.emit_filtered(
                         tag,
                         attributes,
@@ -179,6 +183,7 @@ impl Codegen<'_> {
                         member.map(str::to_string),
                         Some(prop.to_string()),
                         &preceding,
+                        parent_is_style,
                     )?;
                     preceding.push(ContentSibling {
                         id: attr_value(attributes, "id").unwrap_or_default(),

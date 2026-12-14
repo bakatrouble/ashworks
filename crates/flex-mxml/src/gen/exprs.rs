@@ -2,7 +2,7 @@
 
 use crate::dom::{Attribute, Node, PrimitiveKind};
 
-use super::manifest::is_component_ns;
+use super::manifest::{EVENT_ATTRS, is_component_ns};
 use super::values::{escape_as3_string, is_binding_value, value_expr};
 use super::{Codegen, GenError};
 
@@ -165,20 +165,32 @@ impl Codegen<'_> {
     }
 }
 
+/// One pre-scanned `<s:State>` declaration.
+#[derive(Debug, Clone)]
+pub(crate) struct StateDecl {
+    pub(crate) name: String,
+    /// Rendered "other" property initializers in document order
+    /// (`StatesModel.State.generateDefinitionBody`,
+    /// StatesModel.java:1194-1211): every attribute except `name`,
+    /// `stateGroups`, `overrides`, `id`, and event attributes
+    /// (event initializers are a separate iterator, ibid.:1316-1319).
+    pub(crate) props: Vec<(String, String)>,
+    /// `stateGroups=` memberships (`InterfaceCompiler.java:1618-1624`
+    /// via `TextParser.parseStringList`).
+    pub(crate) groups: Vec<String>,
+}
+
 /// Pre-scan `<s:states>` property elements for their `State` names, in
 /// document order. Runs before the emit walk so `includeIn` and
 /// `excludeFrom` resolve even when `<s:states>` comes after the
-/// filtered children. Each entry also carries the state's `basedOn`
-/// value when declared (`StatesModel.State.generateDefinitionBody`,
-/// StatesModel.java:1194-1211).
-pub(crate) fn declared_states(children: &[Node]) -> Vec<(String, Option<String>)> {
-    fn push_new(
-        states: &mut Vec<(String, Option<String>)>,
-        name: String,
-        based_on: Option<String>,
-    ) {
-        if !states.iter().any(|(n, _)| n == &name) {
-            states.push((name, based_on));
+/// filtered children. Each entry also carries the state's other
+/// property initializers (`basedOn`, …) and `stateGroups` memberships
+/// (`StatesModel.State.generateDefinitionBody`,
+/// StatesModel.java:1194-1227).
+pub(crate) fn declared_states(children: &[Node]) -> Vec<StateDecl> {
+    fn push_new(states: &mut Vec<StateDecl>, decl: StateDecl) {
+        if !states.iter().any(|d| d.name == decl.name) {
+            states.push(decl);
         }
     }
     let mut names = Vec::new();
@@ -190,8 +202,31 @@ pub(crate) fn declared_states(children: &[Node]) -> Vec<(String, Option<String>)
                 for state in children {
                     if let Node::State { attributes, .. } = state {
                         let name = attr_value(attributes, "name").unwrap_or_default();
-                        let based_on = attr_value(attributes, "basedOn");
-                        push_new(&mut names, name, based_on);
+                        let props = attributes
+                            .iter()
+                            .filter(|a| {
+                                !matches!(
+                                    a.name.as_str(),
+                                    "name" | "stateGroups" | "overrides" | "id"
+                                ) && !EVENT_ATTRS.contains(&a.name.as_str())
+                                    && !a.name.contains('.')
+                            })
+                            .map(|a| (a.name.clone(), value_expr(&a.value)))
+                            .collect();
+                        let groups = attr_value(attributes, "stateGroups").map_or_default(|v| {
+                            v.split(',')
+                                .map(|s| s.trim().to_string())
+                                .filter(|s| !s.is_empty())
+                                .collect()
+                        });
+                        push_new(
+                            &mut names,
+                            StateDecl {
+                                name,
+                                props,
+                                groups,
+                            },
+                        );
                     }
                 }
             }
@@ -216,8 +251,8 @@ pub(crate) fn declared_states(children: &[Node]) -> Vec<(String, Option<String>)
             | Node::Private { children }
             | Node::DesignLayer { children, .. }
             | Node::InlineComponent { children, .. } => {
-                for (name, based_on) in declared_states(children) {
-                    push_new(&mut names, name, based_on);
+                for decl in declared_states(children) {
+                    push_new(&mut names, decl);
                 }
             }
             _ => {}

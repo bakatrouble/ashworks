@@ -2,7 +2,9 @@
 
 use crate::dom::{Attribute, Node};
 
-use super::super::{Codegen, GenError};
+use super::super::names::{color_value, event_type, is_color_prop};
+use super::super::values::{extract_binding_sources, is_binding_value};
+use super::super::{Codegen, GenError, PendingBinding};
 
 impl Codegen<'_> {
     /// Root property lines collected here so declarations (sorted by id)
@@ -44,7 +46,11 @@ impl Codegen<'_> {
         children: &[Node],
         root_line: u32,
     ) -> Result<(), GenError> {
+        self.collect_root_state_overrides(attributes);
         for attr in attributes {
+            if self.is_state_specific_attr(&attr.name) {
+                continue;
+            }
             self.root_attr("this", attr);
         }
         // Declarations become supporting functions (sorted by id).
@@ -60,5 +66,96 @@ impl Codegen<'_> {
         let owned: Vec<Node> = children.to_vec();
         self.descriptor_lines = self.descriptor_declaration(&class, &attrs, &owned, root_line)?;
         Ok(())
+    }
+
+    /// One root attribute onto `target` (shared by both paths): state
+    /// filters, `backgroundColor` (SWF metadata), bindings, events,
+    /// styles, and plain properties.
+    pub(crate) fn root_attr(&mut self, target: &str, attr: &Attribute) {
+        let info = self.component_info_for(&self.root_class);
+        let info = info.as_ref();
+        if attr.name == "id" || attr.name == "implements" {
+            return;
+        }
+        if super::super::manifest::is_state_filter(&attr.name) {
+            self.comment(&format!(
+                "state filter {}=\"{}\" deferred (StatesGenerator phase)",
+                attr.name, attr.value
+            ));
+            return;
+        }
+        // Companion pseudo-attributes are consumed by Java
+        // `processStateAttributes` (AbstractBuilder.java:440-506),
+        // never assigned to the root either.
+        if super::super::manifest::is_state_companion(&attr.name) {
+            return;
+        }
+        if self.record_swf_attr(attr) {
+            return;
+        }
+        if is_binding_value(&attr.value) {
+            if let Some(source) = super::super::values::compose_binding_source(&attr.value) {
+                self.bindings.push(PendingBinding {
+                    source,
+                    dest: format!("{target}.{}", attr.name),
+                    explicit_setter: false,
+                    two_way: super::super::TwoWayDest::None,
+                });
+                return;
+            }
+            for (source, tw) in extract_binding_sources(&attr.value) {
+                self.bindings.push(PendingBinding {
+                    source,
+                    dest: format!("{target}.{}", attr.name),
+                    explicit_setter: false,
+                    two_way: if tw {
+                        super::super::TwoWayDest::AttrPath
+                    } else {
+                        super::super::TwoWayDest::None
+                    },
+                });
+            }
+            return;
+        }
+        if super::super::manifest::EVENT_ATTRS.contains(&attr.name.as_str()) {
+            // Empty handlers warn (checked in flex-compiler-core) and are
+            // not wired, matching ASC's behavior.
+            if attr.value.trim().is_empty() {
+                return;
+            }
+            let class_name = self.opts.class_name.clone();
+            let method = format!(
+                "___{class_name}_{}{}_{}",
+                self.root_short, self.root_tag_n, attr.name
+            );
+            let ty = event_type(&attr.name, info);
+            self.import(&super::super::names::event_import(&attr.name, info));
+            self.pending_methods.push(super::super::EventMethod {
+                name: method.clone(),
+                event_ty: ty.clone(),
+                body: attr.value.trim().to_string(),
+            });
+            self.root_events.push(format!(
+                "{target}.addEventListener(\"{}\", {method});",
+                attr.name
+            ));
+            return;
+        }
+        if super::super::names::is_style_attr(&attr.name, info) || attr.name == "backgroundColor" {
+            let (prop, expr) =
+                super::super::values::prop_assignment(&attr.name, &attr.value, info, self.is_fxg);
+            self.root_style_inits
+                .push(format!("{target}.{prop} = {expr};"));
+            return;
+        }
+        if is_color_prop(&attr.name, info)
+            && let Some(n) = color_value(&attr.value)
+        {
+            self.root_props_push(format!("{target}.{} = {n};", attr.name));
+            return;
+        }
+        let (prop, expr) =
+            super::super::values::prop_assignment(&attr.name, &attr.value, info, self.is_fxg);
+        self.root_props_push(format!("{target}.{prop} = {expr};"));
     }
 }

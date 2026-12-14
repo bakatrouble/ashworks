@@ -25,21 +25,65 @@ pub(crate) struct StateSpecific {
     pub(crate) position: String,
     /// `AddItems.relativeTo` sibling ids (StatesModel.java:1444-1452).
     pub(crate) relative_to: Vec<String>,
+    /// `itemDestructionPolicy="auto"` marks the model transient
+    /// (`AbstractBuilder.processStateAttributes`,
+    /// AbstractBuilder.java:476-484) -> `destructionPolicy: "auto"`
+    /// (StatesModel.java:1470-1477).
+    pub(crate) transient: bool,
+    /// `itemCreationPolicy="immediate"` registers early init
+    /// (AbstractBuilder.java:468-474) -> `{symbol}_factory.getInstance()`
+    /// (StatesGenerator.java:255-281).
+    pub(crate) early_init: bool,
+    /// `AddItems.isStyle`: the parent property is a style
+    /// (`constructAddItems`, StatesModel.java:843-848,1488-1495).
+    pub(crate) is_style: bool,
+}
+
+/// `expandStateList` (StatesModel.java:612-631): group names expand to
+/// their members, anything else passes through, de-duplicated.
+pub(crate) fn expand_state_list(
+    groups: &[(String, Vec<String>)],
+    states: &[String],
+) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for state in states {
+        match groups.iter().find(|(g, _)| g == state) {
+            Some((_, members)) => {
+                for member in members {
+                    if !out.contains(member) {
+                        out.push(member.clone());
+                    }
+                }
+            }
+            None => {
+                if !out.contains(state) {
+                    out.push(state.clone());
+                }
+            }
+        }
+    }
+    out
 }
 
 impl StateSpecific {
     /// States this child is added in: the include list when non-empty,
     /// else every declared state minus the exclude list
-    /// (`consolidateStateNames`, StatesModel.java:582-586).
-    pub(crate) fn targets(&self, state_names: &[String]) -> Vec<String> {
+    /// (`consolidateStateNames`/`inverseOf`, StatesModel.java:582-586,
+    /// 926-939), group-expanded both ways.
+    pub(crate) fn targets(
+        &self,
+        state_names: &[String],
+        groups: &[(String, Vec<String>)],
+    ) -> Vec<String> {
         if self.includes.is_empty() {
+            let excluded = expand_state_list(groups, &self.excludes);
             state_names
                 .iter()
-                .filter(|s| !self.excludes.contains(s))
+                .filter(|s| !excluded.contains(s))
                 .cloned()
                 .collect()
         } else {
-            self.includes.clone()
+            expand_state_list(groups, &self.includes)
         }
     }
 }

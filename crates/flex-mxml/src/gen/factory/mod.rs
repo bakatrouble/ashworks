@@ -189,7 +189,12 @@ impl Codegen<'_> {
         let mut styles: Vec<&Attribute> = Vec::new();
         // `ComponentBuilder.java:389-410` routes `name.state` attributes to
         // state overrides instead of base-instance assignments.
-        self.collect_state_overrides(member.unwrap_or("temp"), attributes, info, &mut methods);
+        self.collect_state_overrides(
+            Some(member.unwrap_or("temp")),
+            attributes,
+            info,
+            &mut methods,
+        );
         self.split_attributes(
             class,
             member,

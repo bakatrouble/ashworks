@@ -106,6 +106,7 @@ impl Codegen<'_> {
                             member.map(str::to_string),
                             None,
                             &preceding,
+                            false,
                         )?;
                         preceding.push(ContentSibling {
                             id: attr_value(attributes, "id").unwrap_or_default(),

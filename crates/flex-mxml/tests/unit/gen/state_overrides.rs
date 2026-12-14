@@ -41,6 +41,24 @@ impl ComponentModel for OverrideModel {
     }
 }
 
+/// Like [`generated`] but with a caller-supplied `<s:states>` block and
+/// optional caller-supplied root attributes.
+#[allow(
+    clippy::unwrap_used,
+    reason = "test helper: parse/generate must succeed for synthetic input"
+)]
+fn generated_states(states: &str, root_attrs: &str, body: &str, class: &str) -> String {
+    let doc = parse(&format!(
+        "<s:Application xmlns:s=\"library://ns.adobe.com/flex/spark\"{root_attrs}>\
+         <s:states>{states}</s:states>{body}\
+         </s:Application>"
+    ))
+    .unwrap();
+    let mut opts = GenOptions::new("", class);
+    opts.component_model = Some(Arc::new(OverrideModel));
+    generate(&doc, &opts).unwrap().code
+}
+
 #[allow(
     clippy::unwrap_used,
     reason = "test helper: parse/generate must succeed for synthetic input"
@@ -119,6 +137,155 @@ fn scoped_name_outside_declared_states_stays_a_property() {
     assert!(
         code.contains("temp.width.z = 7;"),
         "plain assignment:\n{code}"
+    );
+}
+
+#[test]
+fn state_groups_field_expansion_and_extra_props() {
+    // `getGroupsForState` / stateGroups field (StatesModel.java:977-992,
+    // 1213-1227); group expansion in `generatePropertyOverrides`
+    // (StatesModel.java:769) and `consolidateStateNames` (ibid.:582-586);
+    // "other" State initializers (ibid.:1194-1211).
+    let code = generated_states(
+        "<s:State name=\"a\" stateGroups=\"grp\" custom=\"v\"/>\
+         <s:State name=\"b\" stateGroups=\"grp\" basedOn=\"a\"/>\
+         <s:State name=\"c\"/>",
+        "",
+        "<s:Button id=\"b1\" width.grp=\"80\"/><s:Button id=\"b2\" includeIn=\"grp\"/>",
+        "Grouped",
+    );
+    assert!(
+        code.contains("stateGroups: [\"grp\"]"),
+        "stateGroups field missing:\n{code}"
+    );
+    // `width.grp` expands to one SetProperty per member state.
+    let hits = code
+        .matches(
+            "new mx.states.SetProperty().initializeFromObject({target: \"b1\", \
+                  name: \"width\", value: 80})",
+        )
+        .count();
+    assert_eq!(hits, 2, "group-expanded overrides:\n{code}");
+    // `includeIn='grp'` AddItems lands in a and b only: the shared
+    // factory is wired once per targeted state.
+    let factory_hits = code
+        .matches("itemsFactory: _Grouped_Button2_factory")
+        .count();
+    assert_eq!(factory_hits, 2, "group includeIn:\n{code}");
+    // Extra State property initializers ride between name and
+    // stateGroups (StatesModel.java:1194-1227).
+    assert!(code.contains("custom: \"v\""), "extra prop:\n{code}");
+    assert!(code.contains("basedOn: \"a\""), "basedOn:\n{code}");
+}
+
+#[test]
+fn base_value_data_bound_and_root_target_omission() {
+    // `isBaseValueDataBound` when the base property carries a binding
+    // (StatesModel.java:1659-1672; Model.java:392-399) and no `target`
+    // when the context is the document root (StatesModel.java:1674-1677).
+    let code = generated_states(
+        "<s:State name=\"a\"/><s:State name=\"b\"/>",
+        " width.a=\"80\"",
+        "<s:Button id=\"b1\" width=\"{count}\" width.b=\"90\"/>",
+        "BoundBase",
+    );
+    assert!(
+        code.contains(
+            "new mx.states.SetProperty().initializeFromObject({isBaseValueDataBound: true, \
+             target: \"b1\", name: \"width\", value: 90})"
+        ),
+        "isBaseValueDataBound missing:\n{code}"
+    );
+    assert!(
+        code.contains(
+            "new mx.states.SetProperty().initializeFromObject({name: \"width\", value: 80})"
+        ),
+        "root target omission:\n{code}"
+    );
+}
+
+#[test]
+fn clear_directive_omits_value_and_handler() {
+    // `@Clear()` (StatesModel.java:1650, 1845): SetProperty drops the
+    // value field; SetEventHandler drops handlerFunction (the base
+    // handler removal stays via originalHandlerFunction).
+    let code = generated(
+        "<s:Button id=\"b1\" color.a=\"@Clear()\" click=\"go(event)\" click.b=\"@Clear()\"/>",
+        "Cleared",
+    );
+    assert!(
+        code.contains(
+            "new mx.states.SetStyle().initializeFromObject({target: \"b1\", name: \"color\"})"
+        ),
+        "clear style override:\n{code}"
+    );
+    assert!(
+        code.contains(
+            "new mx.states.SetEventHandler().initializeFromObject({target: \"b1\", \
+             name: \"click\", originalHandlerFunction: __b1_click})"
+        ),
+        "clear event override:\n{code}"
+    );
+    assert!(
+        !code.contains("handlerFunction: __b1_click_b"),
+        "clear must not wire a handler:\n{code}"
+    );
+}
+
+#[test]
+fn bound_state_value_gets_declaration_and_binding_init() {
+    // `postProcessBindingInstance` (StatesModel.java:880-920): a bound
+    // state value becomes a declared override instance whose `value`
+    // the binding drives; the generated value is `undefined`
+    // (ibid.:1750-1755) behind the declaration cast (ibid.:1782-1792),
+    // and `genBindingInitializersAST` executes its bindings after the
+    // states array (StatesGenerator.java:197-233).
+    let code = generated("<s:Button id=\"b1\" width.b=\"{count}\"/>", "BoundState");
+    assert!(
+        code.contains(
+            "_BoundState_SetProperty1 = mx.states.SetProperty(new \
+             mx.states.SetProperty().initializeFromObject({target: \"b1\", name: \"width\", \
+             value: undefined}))"
+        ),
+        "declaration-cast override:\n{code}"
+    );
+    assert!(
+        code.contains(
+            "mx.binding.BindingManager.executeBindings(this, \
+             \"_BoundState_SetProperty1\", _BoundState_SetProperty1);"
+        ),
+        "binding initializer:\n{code}"
+    );
+    assert!(
+        code.contains("public var _BoundState_SetProperty1 : mx.states.SetProperty;"),
+        "declaration member:\n{code}"
+    );
+    assert!(
+        code.contains("\"_BoundState_SetProperty1.value\""),
+        "binding destination:\n{code}"
+    );
+}
+
+#[test]
+fn transient_and_immediate_additems_fields() {
+    // `itemDestructionPolicy="auto"` marks the model transient
+    // (AbstractBuilder.java:476-484) -> `destructionPolicy: "auto"`
+    // leads the AddItems object (StatesModel.java:1470-1477);
+    // `itemCreationPolicy="immediate"` registers early init
+    // (AbstractBuilder.java:468-474) -> `{symbol}_factory.getInstance()`
+    // after the states array (StatesGenerator.java:255-281).
+    let code = generated(
+        "<s:Button id=\"b2\" includeIn=\"b\" itemDestructionPolicy=\"auto\" \
+         itemCreationPolicy=\"immediate\"/>",
+        "Transient",
+    );
+    assert!(
+        code.contains("destructionPolicy: \"auto\", itemsFactory:"),
+        "destructionPolicy entry:\n{code}"
+    );
+    assert!(
+        code.contains("_Transient_Button1_factory.getInstance();"),
+        "immediate init:\n{code}"
     );
 }
 

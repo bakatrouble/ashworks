@@ -51,6 +51,7 @@ impl Codegen<'_> {
         destination: Option<String>,
         property_name: Option<String>,
         preceding: &[ContentSibling],
+        is_style: bool,
     ) -> Result<(), GenError> {
         let plain: Vec<Attribute> = attributes
             .iter()
@@ -91,6 +92,13 @@ impl Codegen<'_> {
         } else {
             "after".to_string()
         };
+        // Companion pseudo-attributes (`processStateAttributes`,
+        // AbstractBuilder.java:466-484): `"auto"` destruction marks
+        // the model transient, `"immediate"` creation registers
+        // early init; both leave `plain` via the companion strip.
+        let transient = attr_value(attributes, "itemDestructionPolicy").as_deref() == Some("auto");
+        let early_init =
+            attr_value(attributes, "itemCreationPolicy").as_deref() == Some("immediate");
         self.state_specifics.push(StateSpecific {
             symbol,
             func,
@@ -100,6 +108,9 @@ impl Codegen<'_> {
             property_name,
             position,
             relative_to,
+            transient,
+            early_init,
+            is_style,
         });
         Ok(())
     }
@@ -151,6 +162,101 @@ impl Codegen<'_> {
             }
         }
         Ok(())
+    }
+
+    /// One `AddItems` override object. Field order follows
+    /// `AddItemsOverride.generateDefinitionBody`
+    /// (StatesModel.java:1470-1569): destructionPolicy, itemsFactory,
+    /// isStyle, destination, propertyName, position, relativeTo.
+    fn add_items_init(spec: &StateSpecific) -> String {
+        let mut fields = Vec::new();
+        if spec.transient {
+            fields.push("destructionPolicy: \"auto\"".to_string());
+        }
+        fields.push(format!("itemsFactory: {}_factory", spec.symbol));
+        if spec.is_style {
+            fields.push("isStyle: true".to_string());
+        }
+        let destination = spec
+            .destination
+            .as_ref()
+            .map_or_else(|| "null".to_string(), |d| format!("\"{d}\""));
+        fields.push(format!("destination: {destination}"));
+        if let Some(property) = &spec.property_name {
+            fields.push(format!("propertyName: \"{property}\""));
+        }
+        fields.push(format!("position: \"{}\"", spec.position));
+        if spec.position == "after" && !spec.relative_to.is_empty() {
+            let siblings = spec
+                .relative_to
+                .iter()
+                .map(|id| format!("\"{id}\""))
+                .collect::<Vec<_>>()
+                .join(", ");
+            fields.push(format!("relativeTo: [{siblings}]"));
+        }
+        format!(
+            "new mx.states.AddItems().initializeFromObject({{{}}})",
+            fields.join(", ")
+        )
+    }
+
+    /// One `new State({…})` entry (`genStates`,
+    /// StatesGenerator.java:287-308; `State.generateDefinitionBody`,
+    /// StatesModel.java:1180-1259): name, other property initializers,
+    /// stateGroups, then overrides (AddItems first, StatesModel.java:
+    /// 1108-1113). Declared bound overrides queue into `binding_decls`.
+    fn state_object_line(&self, name: &str, binding_decls: &mut Vec<String>) -> String {
+        let mut overrides = Vec::new();
+        for spec in self.state_specifics.iter().rev() {
+            if !spec
+                .targets(&self.state_names, &self.state_groups)
+                .iter()
+                .any(|s| s == name)
+            {
+                continue;
+            }
+            overrides.push(Self::add_items_init(spec));
+        }
+        // `State.addOverride` (StatesModel.java:791,812,875): the
+        // state-specific property/style/event overrides registered by
+        // `generatePropertyOverrides` and
+        // `registerStateSpecificEventHandler` join the state's list.
+        for override_ in &self.state_overrides {
+            if override_.state() == name {
+                if let Some(decl) = override_.declaration() {
+                    binding_decls.push(decl.to_string());
+                }
+                overrides.push(override_.as_init());
+            }
+        }
+        // Other property initializers (e.g. `basedOn`) precede the
+        // `stateGroups` field (StatesModel.java:1194-1227); the
+        // `overrides` array is always written, empty included.
+        let mut parts: Vec<String> = Vec::new();
+        if let Some(props) = self.state_props.get(name) {
+            for (prop, value) in props {
+                parts.push(format!("{prop}: {value}"));
+            }
+        }
+        let groups = self.groups_for_state(name);
+        if !groups.is_empty() {
+            let list = groups
+                .iter()
+                .map(|g| format!("\"{g}\""))
+                .collect::<Vec<_>>()
+                .join(", ");
+            parts.push(format!("stateGroups: [{list}]"));
+        }
+        let extra = if parts.is_empty() {
+            String::new()
+        } else {
+            format!(", {}", parts.join(", "))
+        };
+        format!(
+            "new State({{name: \"{name}\"{extra}, overrides: [{}]}})",
+            overrides.join(", ")
+        )
     }
 
     /// Shared factories + the `states` array + `currentState`, emitted
@@ -205,68 +311,35 @@ impl Codegen<'_> {
             ));
         }
         let mut states = Vec::new();
+        // Declared override instances queued for binding execution,
+        // in `genStates` order (StatesGenerator.java:287-308 ->
+        // `genBindingInitializersAST`, ibid.:197-233).
+        let mut binding_decls: Vec<String> = Vec::new();
         for name in self.state_names.clone() {
-            let mut overrides = Vec::new();
             // `State.addOverride` inserts each `AddItems` at index 0
             // (StatesModel.java:1108-1111), so a state's AddItems
-            // overrides lead the list in reverse registration order.
-            // Field order follows `AddItemsOverride.generateDefinitionBody`
-            // (StatesModel.java:1479-1568).
-            for spec in self.state_specifics.iter().rev() {
-                if !spec.targets(&self.state_names).contains(&name) {
-                    continue;
-                }
-                let mut fields = vec![format!("itemsFactory: {}_factory", spec.symbol)];
-                let destination = spec
-                    .destination
-                    .as_ref()
-                    .map_or_else(|| "null".to_string(), |d| format!("\"{d}\""));
-                fields.push(format!("destination: {destination}"));
-                if let Some(property) = &spec.property_name {
-                    fields.push(format!("propertyName: \"{property}\""));
-                }
-                fields.push(format!("position: \"{}\"", spec.position));
-                if spec.position == "after" && !spec.relative_to.is_empty() {
-                    let siblings = spec
-                        .relative_to
-                        .iter()
-                        .map(|id| format!("\"{id}\""))
-                        .collect::<Vec<_>>()
-                        .join(", ");
-                    fields.push(format!("relativeTo: [{siblings}]"));
-                }
-                overrides.push(format!(
-                    "new mx.states.AddItems().initializeFromObject({{{}}})",
-                    fields.join(", ")
-                ));
-            }
-            // `State.addOverride` (StatesModel.java:791,812,875): the
-            // state-specific property/style/event overrides registered by
-            // `generatePropertyOverrides` and
-            // `registerStateSpecificEventHandler` join the state's list.
-            for override_ in &self.state_overrides {
-                if override_.state() == name {
-                    overrides.push(override_.as_init());
-                }
-            }
-            // Java `State.generateDefinitionBody` (StatesModel.java:
-            // 1194-1211) emits the State model's other property
-            // initializers (e.g. `basedOn`) between `name` and
-            // `overrides`, then always writes `overrides: [...]` —
-            // empty list included — with the imported short `State`
-            // name (StatesModel.java:1122-1153).
-            let based_on = self
-                .state_based_on
-                .get(&name)
-                .map_or_else(String::new, |b| format!(", basedOn: \"{b}\""));
-            states.push(format!(
-                "new State({{name: \"{name}\"{based_on}, overrides: [{}]}})",
-                overrides.join(", ")
-            ));
+            // overrides lead its list in reverse registration order
+            // (see `state_object_line`).
+            states.push(self.state_object_line(&name, &mut binding_decls));
         }
         // `StatesGenerator.genStates` (`StatesGenerator.java:293`) emits
         // `states = [...]` with no `this.` prefix.
         lines.push(format!("states = [{}];", states.join(", ")));
+        // `genBindingInitializersAST` (StatesGenerator.java:197-233)
+        // runs next in `getStatesASTInitializers` (ibid.:96-110).
+        for decl in binding_decls {
+            lines.push(format!(
+                "mx.binding.BindingManager.executeBindings(this, \"{decl}\", {decl});"
+            ));
+        }
+        // `genImmediateInitsAST` (StatesGenerator.java:255-281) closes
+        // the sequence: `itemCreationPolicy="immediate"` nodes
+        // instantiate up front (AbstractBuilder.java:468-474).
+        for spec in &self.state_specifics {
+            if spec.early_init {
+                lines.push(format!("{}_factory.getInstance();", spec.symbol));
+            }
+        }
         self.states_lines = lines;
     }
 }
