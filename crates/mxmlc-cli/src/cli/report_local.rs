@@ -99,6 +99,10 @@ pub(crate) fn build_local_scripts(
             &defs,
             &unit.dependencies,
         );
+        // `CULinkable` unions the resolved bundle definitions into
+        // the deps (`CULinkable.java:47`, filled by
+        // `CompilerAPI.checkResourceBundles`).
+        script.deps.extend(unit.resource_bundles.iter().cloned());
         // Reference `Optimizer.optimize(bytes).size()`: re-encode the
         // script with debug info and every metadata entry stripped plus
         // the PostLink peephole — exactly the single-input frame merge,

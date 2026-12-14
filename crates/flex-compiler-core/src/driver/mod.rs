@@ -1,5 +1,7 @@
 //! The `CompilerAPI.compile` driver: scheduling, dispatch, and link handoff.
 
+mod bundles;
+
 use std::collections::HashSet;
 
 use crate::{
@@ -107,6 +109,7 @@ impl<'a> Driver<'a> {
             }
         }
         pre_link.post_run(&mut units);
+        bundles::check_resource_bundles(&mut units);
 
         // `getExtraSources` loop: loader/licensing classes discovered from
         // unit metadata. Spike models one quiet fixpoint iteration.

@@ -150,10 +150,12 @@ impl super::super::Emitter<'_> {
                     return self.member_result_type(fr, base, selector, span);
                 };
                 // `this.method(…)` (incl. synthesized dispatchers like
-                // `hasEventListener():Boolean`): the declared return
-                // type of the own/inherited method. `expr_static_type`
-                // has no `this` type, so this shapes the result type
-                // (no redundant `convertb` on Boolean tests).
+                // `hasEventListener():Boolean`): the declared return of
+                // the own/inherited method (`expr_static_type` has no
+                // `this` type); library-base methods resolve through
+                // the harvested chain returns like bare calls — boolean
+                // coercion fires only when the actual type is not
+                // already Boolean (`CodeGenerator.java:4261-4266`).
                 if matches!(base.kind, A::ExprKind::This) {
                     if let Some(own) = self.own_member(m) {
                         return own.ret.clone();
@@ -161,7 +163,7 @@ impl super::super::Emitter<'_> {
                     if let Some((_, inherited)) = self.chain_member(m) {
                         return inherited.ret.clone();
                     }
-                    return None;
+                    return self.external_cur_member_type(m, span);
                 }
                 let bty = self.static_call_receiver_type(fr, base)?;
                 if let Some(rt) = Self::builtin_method_return(&bty, m) {

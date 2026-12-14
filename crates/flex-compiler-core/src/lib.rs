@@ -26,6 +26,7 @@ pub mod prelink;
 pub mod resolve;
 mod source;
 mod unit;
+mod workflow;
 
 pub use adapters::{
     AscAdapter, CssAdapter, FxgAdapter, I18nAdapter, MxmlAdapter, STANDARD_EXTERNS, SwcAdapter,
@@ -51,9 +52,8 @@ pub use resolve::{
     is_wildcard_spec, mime_for_path, package_of_namespace_uri,
 };
 pub use source::{Source, SourceList, SourcePath, SourceResolver, decode_source_text};
-pub use unit::{
-    CompilationUnit, CompilerContext, SymbolTable, UnitAsset, UnitEmbed, UnitImage, Workflow,
-};
+pub use unit::{CompilationUnit, CompilerContext, SymbolTable, UnitAsset, UnitEmbed, UnitImage};
+pub use workflow::Workflow;
 
 /// Crate identifier, mirroring the Java package family it ports.
 pub const CRATE_NAME: &str = "flex-compiler-core";
