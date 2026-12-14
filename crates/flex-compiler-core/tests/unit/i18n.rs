@@ -43,7 +43,10 @@ fn properties_classref_and_embed_classify_like_propertytext() {
         PropValue::ClassRef(Some("mx.controls.Button".to_string()))
     );
     assert_eq!(parsed.entries[1].value, PropValue::ClassRef(None));
-    assert_eq!(parsed.entries[2].value, PropValue::Text("plain".to_string()));
+    assert_eq!(
+        parsed.entries[2].value,
+        PropValue::Text("plain".to_string())
+    );
     let code = emit_bundle_source_typed(
         "",
         "core",

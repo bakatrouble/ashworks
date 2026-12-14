@@ -105,10 +105,7 @@ pub fn parse_properties_detailed(text: &str, flex2_compatible: bool) -> ParsedPr
         }
         match load_property(&logical, flex2_compatible, &mut out.diags) {
             LoadOutcome::Entry(key, value) => {
-                if let Some(slot) = raw_entries
-                    .iter_mut()
-                    .find(|(known, _, _)| known == &key)
-                {
+                if let Some(slot) = raw_entries.iter_mut().find(|(known, _, _)| known == &key) {
                     slot.1 = value;
                     slot.2 = line_number;
                 } else {
@@ -160,7 +157,9 @@ fn classify(raw: &str, line: u32, diags: &mut Vec<PropDiag>) -> PropValue {
     if let Some(rest) = raw.strip_prefix(CLASS_REFERENCE) {
         // `value.substring(CLASS_REFERENCE.length(), value.length() - 1).trim()`:
         // the last character is dropped whether or not it is `)`.
-        let param_src = rest.strip_suffix(rest.chars().last().unwrap_or(' ')).unwrap_or(rest);
+        let param_src = rest
+            .strip_suffix(rest.chars().last().unwrap_or(' '))
+            .unwrap_or(rest);
         let parameter = param_src.trim_matches(|c: char| c <= ' ');
         if parameter.is_empty() {
             // Java `parameter.charAt(0)` throws; no entry classification
@@ -222,13 +221,13 @@ fn physical_lines(text: &str) -> Vec<String> {
 }
 
 /// `OrderedProperties.loadProperty` (`:445-507`).
-fn load_property(
-    prop: &str,
-    flex2: bool,
-    diags: &mut Vec<PropDiag>,
-) -> LoadOutcome {
+fn load_property(prop: &str, flex2: bool, diags: &mut Vec<PropDiag>) -> LoadOutcome {
     let chars: Vec<char> = prop.chars().collect();
-    let terminators: &[char] = if flex2 { &['='] } else { &['=', ':', ' ', '\t'] };
+    let terminators: &[char] = if flex2 {
+        &['=']
+    } else {
+        &['=', ':', ' ', '\t']
+    };
     let mut i = 0usize;
     while i < chars.len() {
         let c = chars[i];
@@ -301,12 +300,7 @@ fn remove_bad_chars(
     result
 }
 
-fn strip_bad(
-    prop_line: &str,
-    string: &str,
-    bad: &str,
-    diags: &mut Vec<PropDiag>,
-) -> String {
+fn strip_bad(prop_line: &str, string: &str, bad: &str, diags: &mut Vec<PropDiag>) -> String {
     let bytes: Vec<char> = string.chars().collect();
     let bad_chars: Vec<char> = bad.chars().collect();
     let find = |from: usize, hay: &[char]| -> Option<usize> {
@@ -370,9 +364,7 @@ fn unescape(string: &str, diags: &mut Vec<PropDiag>) -> Option<String> {
                 let d = units[i];
                 i += 1;
                 let v = match char::from_u32(u32::from(d)) {
-                    Some(ch) if ch.is_ascii_hexdigit() => {
-                        ch.to_digit(16).unwrap_or(0)
-                    }
+                    Some(ch) if ch.is_ascii_hexdigit() => ch.to_digit(16).unwrap_or(0),
                     _ => {
                         diags.push(PropDiag::MalformedEncoding(string.to_string()));
                         continue;

@@ -514,9 +514,7 @@ fn embed_source_resolves(source: &Source, src: &str) -> bool {
         .file_path
         .as_deref()
         .unwrap_or(std::path::Path::new(&source.name));
-    base.parent()
-        .is_some_and(|dir| dir.join(target).exists())
-        || target.exists()
+    base.parent().is_some_and(|dir| dir.join(target).exists()) || target.exists()
 }
 
 impl SubCompiler for I18nAdapter {

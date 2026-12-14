@@ -55,11 +55,7 @@ fn single_double_equivalent_want(single: &[&str], double: &[&str], want: &str) {
     assert_eq!(single_out, double_out);
     // Reference exits 1 for the unreadable target (one `Error:` line).
     assert_eq!(single_out.0, 1);
-    assert!(
-        single_out.2.contains(want),
-        "stderr was: {}",
-        single_out.2
-    );
+    assert!(single_out.2.contains(want), "stderr was: {}", single_out.2);
 }
 
 #[test]
