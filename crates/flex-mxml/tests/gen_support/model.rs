@@ -204,6 +204,18 @@ impl ComponentModel for GoldenModel {
             info.ancestors
                 .insert("mx.core.IDeferredInstantiationUIComponent".into());
             info.ancestors.insert("mx.core.IFlexModule".into());
+            // `UIComponent` implements `IAdvancedStyleClient`, which
+            // extends `IStyleClient`, which extends
+            // `ISimpleStyleClient` (`IAdvancedStyleClient.as:32`,
+            // `IStyleClient.as:42`).
+            info.ancestors
+                .insert("mx.styles.ISimpleStyleClient".into());
+        }
+        // Halo containers implement `mx.core.IContainer`
+        // (`mx.containers.Container`); the harvest supplies the
+        // interface closure through the base chain.
+        if qname == "mx.core.Application" || qname.starts_with("mx.containers.") {
+            info.ancestors.insert("mx.core.IContainer".into());
         }
         // `[Frame(factoryClass="mx.managers.SystemManager")]` on both
         // Application classes (`Application.as:169`, spark

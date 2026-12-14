@@ -20,9 +20,29 @@ impl Codegen<'_> {
         let class_name = self.opts.class_name.clone();
 
         let style_rules = self.prepare_styles();
+        // `MxmlDocument.getIsFlexApplication` (MxmlDocument.java:
+        // 743-748): main document that is a container
+        // (`StandardDefs.isContainer`, StandardDefs.java:762-766) or
+        // — only at version >= 4 — a simple-style component
+        // (`isSimpleStyleComponent`, :825-829). Without a harvested
+        // component view the container/simple-style facts are
+        // unknown and the main-document approximation stands.
+        let flex_application = match &root_info {
+            Some(info) => {
+                let has = |name: &str| {
+                    info.ancestors.contains(name) || self.root_class == name
+                };
+                let is_container =
+                    has("mx.core.IContainer") || has("mx.core.Repeater");
+                let is_simple_style = has("mx.styles.ISimpleStyleClient");
+                self.opts.main_document
+                    && (is_container || (!self.is_2006 && is_simple_style))
+            }
+            None => self.opts.main_document,
+        };
         let styles_init = self::trailing::needs_styles_init(
             !style_rules.is_empty(),
-            self.opts.main_document,
+            flex_application,
             &self.metadata,
         );
         self.prepare_bindings(&class_name);

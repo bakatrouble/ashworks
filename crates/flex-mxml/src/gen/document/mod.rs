@@ -34,7 +34,15 @@ impl Codegen<'_> {
             // never the `prefix:Name` or namespace form).
             base_class_name: tag.local.clone(),
         })?;
-        self.is_2006 = tag.namespace == super::names::MXML_2006;
+        // Document version comes from the declared language
+        // namespace, not the root tag namespace
+        // (`MxmlScanner.startPrefixMapping` + `getLanguageVersion`,
+        // MxmlScanner.java:575-593,947-959): a 2006 `fx:` binding
+        // makes even a Spark-namespaced root a version-3 document.
+        self.is_2006 = match &doc.language_namespace {
+            Some(ns) => ns == super::names::MXML_2006,
+            None => tag.namespace == super::names::MXML_2006,
+        };
         self.is_fxg = tag.namespace == super::names::FXG_2008;
         self.import(&super_class);
         self.super_class = Some(super_class.clone());
@@ -223,7 +231,15 @@ impl Codegen<'_> {
             self.root_props_push(line);
         }
         let class = self.root_class.clone();
-        let factory = super::names::uses_content_factory(self.component_info_for(&class).as_ref());
+        // Version < 4 roots route default-property children to
+        // `nestedDeclaration` instead of the default property
+        // (`DocumentBuilder.defaultPropertyElement`,
+        // DocumentBuilder.java:646-664): children are instantiated
+        // directly in the constructor, with no deferred factory and
+        // no `ArrayN` number consumed.
+        let direct_content = self.is_2006;
+        let factory = !direct_content
+            && super::names::uses_content_factory(self.component_info_for(&class).as_ref());
         // Pre-order: the array definition precedes the element
         // definitions, so the number is reserved up front and the
         // definition is inserted before the items built below.
@@ -355,6 +371,13 @@ impl Codegen<'_> {
             // An empty content array materializes nothing (the reserved
             // number stays unused); state-filtered children built during
             // the walk keep their own definitions.
+        } else if direct_content {
+            // Version < 4 (`nestedDeclaration` routing): instantiate
+            // each default-content child directly in the constructor
+            // properties section, in document order.
+            for call in &content {
+                self.root_props_push(format!("{call};"));
+            }
         } else if !content.is_empty() {
             self.root_props_push(format!("this.mxmlContent = [{}];", content.join(", ")));
         }

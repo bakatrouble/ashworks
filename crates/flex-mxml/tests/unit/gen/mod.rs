@@ -10,6 +10,7 @@ pub mod composed_binding;
 pub mod event_braces;
 pub mod font_embed;
 pub mod halo_states;
+pub mod language_version;
 pub mod header;
 pub mod initialized;
 mod label_model;
