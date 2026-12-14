@@ -1,12 +1,16 @@
 //! `_<Main>_Styles` body from the linked stylesheets (`StylesContainer` /
 //! `StyleDef.vm` port).
 //!
-//! Inputs are the `defaults.css` texts of the linked SWCs (link order). Each
-//! sheet's type selectors are qualified through the SWC manifests, then only
-//! the selector blocks the closure reaches are kept: class-only selectors and
-//! `global` always, type selectors when their class is reachable. Blocks
-//! follow the reference order (`global`, class selectors, type selectors;
-//! stylesheet order within each group), and each block's properties follow
+//! Inputs are the `defaults.css` texts of the linked SWCs (link order, the
+//! caller's unit-encounter order). Sheets parse in the reference order (the
+//! `HashSet<VirtualFile>` bucket walk of `PreLink.locateStyleDefaults`, see
+//! `styles_order`). Each sheet's type selectors are qualified through the
+//! SWC manifests, then only the selector blocks the closure reaches are
+//! kept: class-only selectors and `global` always, type selectors when
+//! their class is reachable. Advanced blocks follow Java `StyleDef` bucket
+//! order (subject-bucket first encounter, then selector first encounter;
+//! class-only selectors share the `global` bucket); legacy blocks keep
+//! the `(global, class, type)` grouping. Each block's properties follow
 //! Java `HashMap` iteration order over the property names.
 
 use std::collections::{HashMap, HashSet};
@@ -36,7 +40,7 @@ pub struct StyleBodyInput<'a> {
     pub advanced: bool,
 }
 
-/// Block group: `global` first, class-only selectors next, type selectors last.
+/// Legacy-mode block group: `global` first, class-only next, type last.
 const GROUP_GLOBAL: u8 = 0;
 const GROUP_CLASS: u8 = 1;
 const GROUP_TYPE: u8 = 2;
@@ -74,7 +78,9 @@ pub fn styles_body(input: &StyleBodyInput<'_>) -> StylesBody {
     // sheets resize past cap16), so the bucket simulation sizes by
     // this total, not by the emitted subset.
     let mut embed_total: usize = 0;
-    for (origin, text, _entries, replays) in input.sheets {
+    let origins: Vec<String> = input.sheets.iter().map(|sheet| sheet.0.clone()).collect();
+    for &sheet_index in &super::styles_order::sheet_parse_order(&origins) {
+        let (origin, text, _entries, replays) = &input.sheets[sheet_index];
         let mut sheet = flex_css::parse_stylesheet(text);
         // Embed total counts each logical sheet once (the reference embed
         // map keys by property name, so re-parses add no new entries).
@@ -106,10 +112,13 @@ pub fn styles_body(input: &StyleBodyInput<'_>) -> StylesBody {
                     else {
                         continue;
                     };
+                    let bucket = super::styles_order::bucket_key(&selector.ast);
                     let slot = *index.entry(key.clone()).or_insert_with(|| {
                         blocks.push(Block {
                             key: key.clone(),
                             group,
+                            bucket,
+                            rank: 0,
                             ast: selector.ast.clone(),
                             declarations: Vec::new(),
                         });
@@ -123,7 +132,19 @@ pub fn styles_body(input: &StyleBodyInput<'_>) -> StylesBody {
             }
         }
     }
-    blocks.sort_by_key(|block| block.group);
+    if input.advanced {
+        // Java `LinkedHashMap` subject-bucket order (`StyleModule.java:85`,
+        // `StylesContainer.java:205`): buckets in first-encounter order,
+        // selectors within a bucket in first-encounter order (stable sort).
+        let mut ranks: HashMap<String, usize> = HashMap::new();
+        for block in &mut blocks {
+            let next = ranks.len();
+            block.rank = *ranks.entry(block.bucket.clone()).or_insert(next);
+        }
+        blocks.sort_by_key(|block| block.rank);
+    } else {
+        blocks.sort_by_key(|block| block.group);
+    }
     let sheet = StyleSheet {
         namespaces: Vec::new(),
         rules: blocks.into_iter().map(block_rule).collect(),
@@ -145,6 +166,10 @@ pub fn styles_body(input: &StyleBodyInput<'_>) -> StylesBody {
 struct Block {
     key: String,
     group: u8,
+    /// Advanced-mode Java subject bucket (`styles_order::bucket_key`).
+    bucket: String,
+    /// Advanced-mode bucket rank by first encounter (assigned post-merge).
+    rank: usize,
     ast: SelectorAst,
     declarations: Vec<Declaration>,
 }

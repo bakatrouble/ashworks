@@ -81,6 +81,7 @@ mod names;
 mod scrape;
 mod styles;
 mod styles_body;
+mod styles_order;
 mod watcher;
 
 pub use bundles::{

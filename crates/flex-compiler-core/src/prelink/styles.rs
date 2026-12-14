@@ -187,6 +187,29 @@ impl DependencyPreLink {
                 }
             }
         }
+        // Java `PreLink.locateStyleDefaults` iterates the compiled units
+        // in source order (`flex2/tools/PreLink.java:317-342`), so the
+        // `HashSet<VirtualFile>` insertion order `styles_body`
+        // simulates is the order SWC owners are first encountered
+        // through the units' dependencies (root base class first);
+        // libraries reached only transitively keep libpath order.
+        let mut encounter: Vec<String> = Vec::new();
+        for unit in units {
+            for dep in unit.dependencies.iter().chain(unit.definitions.iter()) {
+                if let Some(owner) = swc.lookup_def(dep) {
+                    let location = owner.swc_location.clone();
+                    if !encounter.contains(&location) {
+                        encounter.push(location);
+                    }
+                }
+            }
+        }
+        sheets.sort_by_key(|(location, ..)| {
+            encounter
+                .iter()
+                .position(|seen| seen == location)
+                .unwrap_or(usize::MAX)
+        });
         Some(codegen::styles_body(&codegen::StyleBodyInput {
             class_name: &codegen::styles_class(class),
             sheets: &sheets,
