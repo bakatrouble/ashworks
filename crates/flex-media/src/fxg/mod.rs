@@ -46,6 +46,7 @@ mod scan;
 pub mod symbol;
 mod text;
 mod textgen;
+mod textprops;
 mod tree;
 mod validate;
 mod vocab;

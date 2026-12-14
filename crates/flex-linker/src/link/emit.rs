@@ -71,16 +71,16 @@ pub fn link_with_framework<S: std::hash::BuildHasher>(
 )]
 /// Mutable emission sinks shared by one asset's tag writers (tag
 /// stream plus binding/export/grid/license side tables and next id).
-struct EmitSinks<'x, 'a> {
+pub(super) struct EmitSinks<'x, 'a> {
     tags: &'x mut Vec<swf::Tag<'a>>,
     bindings: &'x mut Vec<(u16, Option<usize>)>,
-    exports: &'x mut Vec<(u16, String)>,
+    pub(super) exports: &'x mut Vec<(u16, String)>,
     grids: &'x mut Vec<(u16, swf::Rectangle<swf::Twips>)>,
     licenses: &'x mut Vec<(u16, swf::Tag<'a>)>,
     /// Additional `SymbolClass` bindings beyond the one-per-asset main
     /// entries: `(temporary sprite id, qualified class name, asset
     /// index)` for FXG text wrappers (`addAdditionalSymbolClass`).
-    extra_symbols: &'x mut Vec<(u16, String, usize)>,
+    pub(super) extra_symbols: &'x mut Vec<(u16, String, usize)>,
     next_id: &'x mut u16,
 }
 
@@ -347,34 +347,16 @@ pub fn emit_asset_tags<'a>(
             PreparedAsset::Fxg { build } => {
                 let (id, text_ids, group_ids) = emit_fxg_sprite(sinks.tags, sinks.next_id, build);
                 sinks.bindings.push((id, Some(asset_index)));
-                // Main graphic sprite is unnamed in the reference (no
-                // export); text placeholders are named (`createDefineSprite`
-                // className + random draw — simple name rides, masked).
-                if let AssetKind::Fxg {
-                    text_wrappers,
-                    advanced_classes,
-                    ..
-                } = &assets[asset_index].kind
-                {
-                    for (name, text_id) in text_wrappers.iter().zip(text_ids.iter()) {
-                        sinks
-                            .extra_symbols
-                            .push((*text_id, name.clone(), asset_index));
-                        let simple = name.rsplit('.').next().unwrap_or(name.as_str());
-                        sinks.exports.push((*text_id, simple.to_string()));
-                    }
-                    // Advanced-graphics classes bind to group sprites in
-                    // document order (`FXGSymbolClass.addAdditionalSymbolClass`,
-                    // FlexFXG2SWFTranscoder.java:368-452).
-                    for (name, class) in advanced_classes.iter().zip(build.advanced_classes.iter())
-                    {
-                        if let Some(group_id) = group_ids.get(class.group_index) {
-                            sinks
-                                .extra_symbols
-                                .push((*group_id, name.clone(), asset_index));
-                        }
-                    }
-                }
+                // Text wrappers and advanced-graphics generated classes
+                // bind to their sprites (see `fxg_symbols`).
+                super::fxg_symbols::bind_generated_symbols(
+                    &mut sinks,
+                    &assets[asset_index].kind,
+                    build,
+                    &text_ids,
+                    &group_ids,
+                    asset_index,
+                );
             }
             PreparedAsset::SwfSymbol {
                 source,

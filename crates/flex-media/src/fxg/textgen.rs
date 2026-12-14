@@ -6,12 +6,13 @@
 //! `createText()` body for one text element. See `super::text`.
 
 use super::text::{TextChild, TextTree, format_string};
+use super::textprops::{flatten_content, generate_properties, kind_of, link_property};
 use crate::java_hash::hashmap_iteration_order_sized;
 use std::collections::HashMap;
 
 /// ATE element kinds the generator instantiates.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-enum VarKind {
+pub(super) enum VarKind {
     RichText,
     Paragraph,
     Span,
@@ -83,20 +84,20 @@ impl VarKind {
 
 /// Java `Variables`: per-kind counters, incremented per `setVar`.
 #[derive(Debug, Default)]
-struct Vars {
-    counts: HashMap<VarKind, usize>,
+pub(super) struct Vars {
+    pub(super) counts: HashMap<VarKind, usize>,
 }
 
-struct VarInfo {
-    element_var: String,
-    content_var: Option<String>,
-    children_var: Option<&'static str>,
-    class: &'static str,
-    declared: bool,
+pub(super) struct VarInfo {
+    pub(super) element_var: String,
+    pub(super) content_var: Option<String>,
+    pub(super) children_var: Option<&'static str>,
+    pub(super) class: &'static str,
+    pub(super) declared: bool,
 }
 
 impl Vars {
-    fn set_var(&mut self, kind: VarKind) -> VarInfo {
+    pub(super) fn set_var(&mut self, kind: VarKind) -> VarInfo {
         let (class, elem_base, content_base, children_var, reusable) = kind.info();
         let count = self.counts.entry(kind).or_insert(0);
         *count += 1;
@@ -179,7 +180,7 @@ const BLOCK_FORMAT: &[&str] = &[
 ];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum AttrAction {
+pub(super) enum AttrAction {
     DirectQuoted,
     DirectUnquoted,
     Style,
@@ -190,7 +191,7 @@ fn in_any(attr: &str, lists: &[&[&str]]) -> bool {
     lists.iter().any(|list| list.contains(&attr))
 }
 
-fn classify_attr(kind: VarKind, attr: &str) -> AttrAction {
+pub(super) fn classify_attr(kind: VarKind, attr: &str) -> AttrAction {
     match kind {
         VarKind::RichText => {
             // Measured on the reference: graphic properties assign
@@ -270,34 +271,6 @@ fn generate_attributes(node: &TextTree, kind: VarKind, info: &VarInfo, buf: &mut
     }
 }
 
-fn kind_of(name: &str) -> Option<VarKind> {
-    match name {
-        "p" => Some(VarKind::Paragraph),
-        "div" => Some(VarKind::Div),
-        "span" => Some(VarKind::Span),
-        "a" => Some(VarKind::Link),
-        "tab" => Some(VarKind::Tab),
-        "tcy" => Some(VarKind::Tcy),
-        _ => None,
-    }
-}
-
-/// Flatten `<content>` wrappers out of a child list.
-fn flatten_content<'a>(children: &'a [TextChild], out: &mut Vec<&'a TextChild>) {
-    for child in children {
-        match child {
-            TextChild::Elem(node) if node.name == "content" => {
-                flatten_content(&node.children, out);
-            }
-            other => out.push(other),
-        }
-    }
-}
-
-/// Java `generateTextVariable` with the caller's `setVar` result
-/// already taken (Java increments exactly once per node).
-/// Returns `None` for the contained gates: `img` embed
-/// generation, `link*Format` properties on the root, and unknown
 /// or nested-richtext content elements.
 fn generate_node(
     node: &TextTree,
@@ -390,49 +363,6 @@ fn generate_node(
     }
     generate_properties(node, &info, vars, buf);
     Some(())
-}
-
-/// Emit Java `generateProperties` (FlexFXG2SWFTranscoder.java:936-968):
-/// complex child property nodes (`link*Format` TextLayoutFormat) get a
-/// fresh `tlfElement` var (Variables TEXT_LAYOUT_FORMAT, :1228-1231)
-/// and are assigned on the parent; the root RichText case prefixes
-/// `.textFlow` (`:949-958`).
-fn generate_properties(node: &TextTree, info: &VarInfo, vars: &mut Vars, buf: &mut String) {
-    for child in &node.children {
-        let TextChild::Elem(prop) = child else {
-            continue;
-        };
-        let Some(property) = link_property(prop) else {
-            continue;
-        };
-        let _ = vars.set_var(VarKind::RichText);
-        buf.push_str("        var tlfElement:TextLayoutFormat = new TextLayoutFormat();\r\n");
-        for (name, value) in &prop.attrs {
-            if classify_attr(VarKind::Span, name) == AttrAction::DirectQuoted {
-                buf.push_str(&format!("        tlfElement.{name} = \"{value}\";\r\n"));
-            }
-        }
-        let target = if node.name == "RichText" {
-            format!("{}.textFlow", info.element_var)
-        } else {
-            info.element_var.clone()
-        };
-        buf.push_str(&format!("        {target}.{property} = tlfElement;\r\n"));
-    }
-}
-
-/// Java DOM complex-property child names: `linkNormalFormat`,
-/// `linkHoverFormat`, `linkActiveFormat` (FXGConstants.java:93-95,
-/// DivNode.java:84-143, RichTextNode.java:556-604). Their child
-/// node is a `TextLayoutFormat` (VarKind::RichText marker stands in
-/// for the dedicated TLF variable kind).
-fn link_property(node: &TextTree) -> Option<&'static str> {
-    match node.name.as_str() {
-        "linkNormalFormat" => Some("linkNormalFormat"),
-        "linkHoverFormat" => Some("linkHoverFormat"),
-        "linkActiveFormat" => Some("linkActiveFormat"),
-        _ => None,
-    }
 }
 
 /// Java `generateRichText` function buffer (the `createText()`

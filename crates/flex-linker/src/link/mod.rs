@@ -34,6 +34,7 @@ mod console;
 mod emit;
 mod finalize;
 mod flex_movie;
+mod fxg_symbols;
 mod inner;
 mod prepare;
 mod rsl;
