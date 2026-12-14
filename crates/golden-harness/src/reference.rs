@@ -10,7 +10,9 @@ use crate::inflate::swf_uncompressed;
 use crate::normalize::{NormRoots, canonicalize_link_report, normalize};
 use crate::sha256::sha256_hex;
 use crate::spec::{json_bool, json_int, json_str, json_windows};
-use crate::swf::{mask_embed_css_hash_digits, mask_swf, masked_tag_payloads, tag_payloads};
+use crate::swf::{
+    mask_embed_css_hash_digits, mask_swf, masked_swf_digest, masked_tag_payloads, tag_payloads,
+};
 use crate::swf_diff::describe_swf_diff;
 
 /// Locate the reference `bin/mxmlc`. `None` when the binary SDK is not provisioned.
@@ -201,8 +203,57 @@ pub fn compare_case(case: &Case, live: &ReferenceOutput, roots: &NormRoots) -> V
     problems
 }
 
-/// Compare the live SWF against its reference masked-payload hash (or a
-/// size-tolerance fallback for cases whose codegen order is unstable). On a
+/// Verdict for a `swf_stable=false` case (bimodal codegen, no stored
+/// masked hash): both-sides masked-body digest equality plus
+/// masked-length equality, never raw compressed size. Measured Java
+/// variance on the one such case (40 runs per mode, binary SDK
+/// 4.16.1): ProductInfo compile date (`SimpleMovie.java:175`,
+/// `System.currentTimeMillis()`), `<dc:date>` text
+/// (`MetadataConfiguration.java:121`), and DoABC renumbering under
+/// hash-order iteration (30,633 differing bytes at identical
+/// decompressed length, identical canonical ABC hash; either the
+/// `LC_ALL=C` or the `hashCode=2` pin in [`run_reference`] removes
+/// the second shape entirely). [`masked_swf_digest`] masks exactly
+/// those fields tag-aware; any other content change — including a
+/// same-size one — diverges, as it does on the stable path, which
+/// likewise never compares compressed size.
+#[must_use]
+pub fn swf_stable_problems(live_swf: &[u8], blessed_swf: Option<&[u8]>, spec: &str) -> Vec<String> {
+    let mut problems = Vec::new();
+    let digest_ok = match (blessed_swf, masked_swf_digest(live_swf)) {
+        (Some(blessed), Some(live_digest)) => {
+            masked_swf_digest(blessed).is_some_and(|d| d == live_digest)
+        }
+        _ => false,
+    };
+    if !digest_ok {
+        let mut problem = "swf masked-body digest mismatch (swf_stable=false)".to_string();
+        if let Some(blessed) = blessed_swf
+            && let Some(desc) = describe_swf_diff(live_swf, blessed)
+        {
+            let _ = write!(problem, "; swf-inspect: {desc}");
+        }
+        problems.push(problem);
+    }
+    let body: Option<Vec<u8>> = if live_swf.starts_with(b"CWS") {
+        swf_uncompressed(live_swf)
+    } else if live_swf.starts_with(b"FWS") {
+        live_swf.get(8..).map(<[u8]>::to_vec)
+    } else {
+        None
+    };
+    let masked_len = body.as_deref().map(|b| mask_swf(b, &[]).len());
+    match json_int(spec, "swf_uncompressed_bytes") {
+        Some(want) if usize::try_from(want).ok() == masked_len => {}
+        other => problems.push(format!(
+            "swf masked size: blessed {other:?}, live {masked_len:?}"
+        )),
+    }
+    problems
+}
+
+/// Compare the live SWF against its reference masked-payload hash (or,
+/// for `swf_stable=false` cases, [`swf_stable_problems`]). On a
 /// hash mismatch, append the first semantic divergence (tag index +
 /// code + field, plus ABC unit/body/method for `DoABC`) from
 /// `swf-inspect` when both byte streams are available.
@@ -216,26 +267,8 @@ fn compare_swf(
         Some(swf) => {
             match swf_uncompressed(swf) {
                 Some(payload) => {
-                    // Fallback for bimodal-codegen cases: assert presence + size
-                    // only.
                     if json_bool(spec, "swf_stable") == Some(false) {
-                        match (json_int(spec, "swf_bytes"), swf.len()) {
-                            (Some(want), got) => {
-                                let Ok(want) = usize::try_from(want) else {
-                                    problems.push("swf: blessed size missing".into());
-                                    return;
-                                };
-                                let tol = (want / 100).max(64);
-                                let lo = want.saturating_sub(tol);
-                                let hi = want.saturating_add(tol);
-                                if got < lo || got > hi {
-                                    problems.push(format!(
-                                    "swf size out of tolerance: blessed {want} ± {tol}, live {got}"
-                                ));
-                                }
-                            }
-                            _ => problems.push("swf: blessed size missing".into()),
-                        }
+                        problems.extend(swf_stable_problems(swf, blessed_swf, spec));
                         return;
                     }
                     let windows = json_windows(spec, "swf_volatile_windows");
