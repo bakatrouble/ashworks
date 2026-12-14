@@ -32,6 +32,11 @@ plus the AS3 samples, using the JaCoCo agent and CLI.
   and Markdown tables. PEP 723 style (`uv run --script` ready, no extra
   dependencies), under 400 lines.
 - `baseline.csv` — the checked-in machine-readable per-package rollup.
+- `coverage_toolkit.py` + `toolkit/` — reachability-guided coverage
+  toolkit: shared keep/reject runner, branch/cost-ranked gap reports,
+  deterministic mutations, bytecode trigger inventories, pairwise option
+  matrices, and closure refresh with evidenced exclusions. See
+  `docs/workflow/coverage-toolkit.md`.
 
 ## Usage
 
