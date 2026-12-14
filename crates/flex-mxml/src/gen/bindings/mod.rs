@@ -11,11 +11,14 @@
 use super::names::binding_dest_type;
 use super::{Codegen, Emitter};
 
+use style_dest::{binding_dest_is_style, emit_binding_dest};
+
 /// Change events (and result type) resolved for one chain segment.
 type SegEvents = (Vec<(String, bool)>, Option<String>);
 
 mod member_call;
 mod sim;
+mod style_dest;
 mod watchers;
 
 impl Codegen<'_> {
@@ -97,9 +100,23 @@ impl Codegen<'_> {
             let dest_prop = b.dest.rsplit('.').next().unwrap_or(&b.dest).to_string();
             let dest_info = self.binding_dest_info(&b.dest);
             let dest_ty = binding_dest_type(&dest_prop, dest_info.as_ref());
+            // Style destinations never take the simple-chain `null`
+            // destination (`BindingExpression.isStyle` excludes them
+            // from `isSimpleChain`,
+            // `flex2/compiler/mxml/rep/BindingExpression.java:686-699`);
+            // `generateDestinationFunction` emits
+            // `root.setStyle(style, _sourceFunctionReturnValue)`
+            // instead (`ImplementationGenerator.java:1513-1519`).
+            let style_dest = binding_dest_is_style(&dest_prop, dest_info.as_ref())
+                .then(|| {
+                    b.dest
+                        .rsplit_once('.')
+                        .map(|(root, name)| (root.to_owned(), name.to_owned()))
+                })
+                .flatten();
             if Self::binding_is_simple(&b.source) {
                 e.push_line("            null,");
-                e.push_line("            null,");
+                emit_binding_dest(e, style_dest.as_ref(), &dest_ty);
                 e.push_line(&format!("            \"{}\"", b.dest));
                 e.push_line(&format!("            , \"{}\");", b.source));
             } else {
@@ -117,7 +134,7 @@ impl Codegen<'_> {
                     e.push_line(&format!("                return ({});", b.source));
                 }
                 e.push_line("            },");
-                e.push_line("            null,");
+                emit_binding_dest(e, style_dest.as_ref(), &dest_ty);
                 e.push_line(&format!("            \"{}\"", b.dest));
                 e.push_line("            );");
             }

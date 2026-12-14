@@ -2,6 +2,7 @@
 
 pub mod binding_exprs;
 pub mod binding_exprs_states;
+pub mod binding_style_dest;
 pub mod builder_dispatch;
 pub mod builder_root;
 mod builder_stub;
