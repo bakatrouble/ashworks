@@ -121,7 +121,9 @@ fn synthetic_static_var_slot_uses_carried_ctor_line() {
     let mut slots: Vec<(String, u32)> = Vec::new();
     while let Ok(op) = reader.read_op() {
         if let Op::Debug {
-            register_name, extra, ..
+            register_name,
+            extra,
+            ..
         } = op
         {
             let at = usize::try_from(register_name.0).expect("pool fits");
@@ -134,7 +136,10 @@ fn synthetic_static_var_slot_uses_carried_ctor_line() {
             slots.push((name, extra));
         }
     }
-    assert_eq!(slots, vec![("_synth".to_string(), 30), ("_real".to_string(), 50)]);
+    assert_eq!(
+        slots,
+        vec![("_synth".to_string(), 30), ("_real".to_string(), 50)]
+    );
 }
 
 #[test]
