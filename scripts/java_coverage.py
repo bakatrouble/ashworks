@@ -6,7 +6,9 @@ Pipeline:
 
 1. Java inventory: every method-sized unit in the SDK compiler/asc trees
    (`apache-flex-sdk-4.16.1-src/modules/{compiler,asc}`), with file, class,
-   name, line span, and a capped snippet (brace-balanced extraction).
+   name, line span, and a capped snippet. Uses tree-sitter when importable
+   (`uv run --with tree-sitter --with tree-sitter-java python3
+   scripts/java_coverage.py`), else a brace-balanced heuristic fallback.
 2. Port inventory: Rust functions under `crates/*/src/` with snippets.
 3. Retrieval of candidate counterparts per Java unit:
    - citation graph: `File.java:<line>` citations in Rust comments map to
@@ -57,7 +59,7 @@ OPTIONS = {
     "missing": "Port lacks this behaviour (Java behaviour absent in the port snippet)",
     "not_applicable": "Java plumbing/accessor/config boilerplate with no behavioural counterpart needed in the port",
 }
-PAIR_VERSION = "v2"
+PAIR_VERSION = "v3"
 MAX_JAVA_CHARS = 1200
 MAX_PORT_CHARS = 1200
 
@@ -113,7 +115,73 @@ def brace_span(lines, start_idx):
     return len(lines) - 1
 
 
+def java_inventory_ts(sdk_root):
+    """Tree-sitter inventory when `tree_sitter_java` is importable.
+
+    Run with `uv run --with tree-sitter --with tree-sitter-java python3
+    scripts/java_coverage.py` or an interpreter that has the packages
+    installed; returns None (heuristic fallback) otherwise.
+    """
+    try:
+        import tree_sitter
+        import tree_sitter_java
+    except ImportError:
+        return None
+    parser = tree_sitter.Parser(tree_sitter.Language(tree_sitter_java.language()))
+    units = []
+    by_file = {}
+    for module in JAVA_MODULES:
+        base = sdk_root / module
+        if not base.exists():
+            continue
+        for path in sorted(base.rglob("*.java")):
+            rel = str(path.relative_to(ROOT)) if path.is_relative_to(ROOT) else str(path)
+            data = path.read_bytes()
+            lines = data.decode("utf-8", errors="ignore").splitlines()
+            file_units = []
+
+            def src(node):
+                return node.text.decode("utf-8", errors="ignore") if node is not None else ""
+
+            def walk(node, class_stack):
+                if node.type in ("class_declaration", "interface_declaration",
+                                 "enum_declaration", "record_declaration"):
+                    class_stack = class_stack + [src(node.child_by_field_name("name"))]
+                if node.type in ("method_declaration", "constructor_declaration"):
+                    name_node = node.child_by_field_name("name")
+                    if name_node is not None:
+                        start = node.start_point[0] + 1
+                        end = node.end_point[0] + 1
+                        text = "\n".join(lines[start - 1:end])
+                        if len(text) > MAX_JAVA_CHARS:
+                            text = text[:800] + "\n...[snip]...\n" + text[-400:]
+                        unit = {
+                            "id": f"{rel}::{'.'.join(class_stack) or path.stem}.{src(name_node)}@{start}",
+                            "file": rel,
+                            "basename": path.name,
+                            "module": module,
+                            "class": class_stack[-1] if class_stack else path.stem,
+                            "method": src(name_node),
+                            "start": start,
+                            "end": end,
+                            "snippet": text,
+                        }
+                        file_units.append(unit)
+                        units.append(unit)
+                for child in node.children:
+                    walk(child, class_stack)
+
+            walk(parser.parse(data).root_node, [])
+            by_file[path.name] = by_file.get(path.name, []) + file_units
+    return units, by_file
+
+
 def java_inventory(sdk_root):
+    ts = java_inventory_ts(sdk_root)
+    if ts is not None:
+        print("java inventory: tree-sitter", file=sys.stderr)
+        return ts
+    print("java inventory: heuristic (tree-sitter unavailable)", file=sys.stderr)
     units = []
     by_file = {}
     for module in JAVA_MODULES:
@@ -264,12 +332,12 @@ def retrieve(java_units, java_by_basename, rust_by_name, rust_by_file):
     pairs = {}
     ambiguous = 0
 
-    def add_pair(java, rust, via, key=None):
+    def add_pair(java, rust, via, key=None, rust2=None):
         if key is None:
             key = (java["id"], rust["file"], rust["name"], rust["line"])
         if key not in pairs:
             score = overlap(java["snippet"], rust["snippet"])
-            pairs[key] = {"java": java, "rust": rust, "via": via, "overlap": score}
+            pairs[key] = {"java": java, "rust": rust, "rust2": rust2, "via": via, "overlap": score}
 
     # Citation graph.
     for path in sorted((ROOT / "crates").rglob("*.rs")):
@@ -284,27 +352,51 @@ def retrieve(java_units, java_by_basename, rust_by_name, rust_by_file):
                     continue
                 if len({u["file"] for u in candidates}) > 1:
                     ambiguous += 1
-                    candidates.sort(key=lambda u: (MODULE_PREFERENCE.index(u["module"]) if u["module"] in MODULE_PREFERENCE else 9, u["file"]))
+                    # Disambiguate duplicate basenames by vocabulary overlap
+                    # between the citing window and each candidate file's
+                    # best-matching method; module preference breaks ties.
+                    window_text = "".join(lines[max(0, idx - 10): idx + 11])
+                    files = sorted({u["file"] for u in candidates})
+                    def file_score(f):
+                        best = max(overlap(u["snippet"], window_text) for u in candidates if u["file"] == f)
+                        pref = next((i for i, m in enumerate(MODULE_PREFERENCE) if f"/{m}/" in f), 9)
+                        return (-best, pref, f)
+                    best_file = min(files, key=file_score)
+                    candidates = [u for u in candidates if u["file"] == best_file]
                 java = enclosing_java_method(candidates, int(lineno), int(lineend) if lineend else None)
                 if java is None:
                     continue
                 fn_name = enclosing_rust_fn(lines, idx)
                 if fn_name:
-                    # Candidates: the window around the citation line, plus
-                    # every fn in the citing file ranked by identifier
-                    # overlap with the Java snippet. Best-region wins —
-                    # doc-comment citations often sit far from the impl.
+                    # Candidates: the window around the citation line, every
+                    # fn in the citing file, and sliding windows over the
+                    # file — all ranked by identifier overlap with the Java
+                    # snippet. Best region wins (doc-comment citations often
+                    # sit far from the impl); the runner-up region from a
+                    # different fn/window rides along as rust2 so split
+                    # implementations are judged on both halves.
                     lo = max(0, idx - 25)
                     snippet = "".join(lines[lo : idx + 26])[:MAX_PORT_CHARS]
-                    window = {"name": fn_name, "file": rel, "line": idx + 1, "snippet": snippet}
-                    best = (overlap(java["snippet"], snippet), window)
-                    for cand in rust_by_file.get(rel, []):
-                        score = overlap(java["snippet"], cand["snippet"])
-                        if score > best[0]:
-                            best = (score, cand)
-                    rust = best[1]
+                    cands = [{"name": fn_name, "file": rel, "line": idx + 1, "snippet": snippet}]
+                    cands.extend(rust_by_file.get(rel, []))
+                    for wstart in range(0, max(1, len(lines) - 50), 12):
+                        wname = enclosing_rust_fn(lines, wstart) or "window"
+                        cands.append({
+                            "name": wname, "file": rel, "line": wstart + 1,
+                            "snippet": "".join(lines[wstart : wstart + 51])[:MAX_PORT_CHARS],
+                        })
+                    scored = [(overlap(java["snippet"], c["snippet"]), n, c) for n, c in enumerate(cands)]
+                    scored.sort(key=lambda t: (-t[0], t[1]))
+                    rust = scored[0][2]
+                    rust2 = None
+                    for score, _, cand in scored[1:]:
+                        if score < 2:
+                            break
+                        if (cand["name"], cand["line"] // 30) != (rust["name"], rust["line"] // 30):
+                            rust2 = cand
+                            break
                     bucket = (java["id"], rel, rust["name"], rust["line"] // 30)
-                    add_pair(java, rust, "citation", key=bucket)
+                    add_pair(java, rust, "citation", key=bucket, rust2=rust2)
 
     # Name twins: skip constructors (method == class) and generic names with
     # many Rust definitions; rank the rest by identifier overlap with the
@@ -354,14 +446,23 @@ def jev_classify(state):
 
 def pair_state(pair):
     java, rust = pair["java"], pair["rust"]
-    return (
+    state = (
         f"JAVA (reference, {java['file']} {java['class']}.{java['method']}):\n{java['snippet']}\n\n"
         f"PORT (Rust, {rust['file']}:{rust['line']} fn {rust['name']}):\n{rust['snippet']}"
     )
+    rust2 = pair.get("rust2")
+    if rust2:
+        state += (
+            f"\n\nPORT (additional region of the same behaviour, "
+            f"{rust2['file']}:{rust2['line']} fn {rust2['name']}):\n{rust2['snippet']}"
+        )
+    return state
 
 
 def pair_key(pair):
     raw = PAIR_VERSION + "\0" + pair["java"]["snippet"] + "\0" + pair["rust"]["snippet"]
+    if pair.get("rust2"):
+        raw += "\0" + pair["rust2"]["snippet"]
     return hashlib.sha256(raw.encode()).hexdigest()
 
 
@@ -442,7 +543,11 @@ def main(argv=None):
 
     paired_rust = {(p["rust"]["file"], p["rust"]["line"], p["rust"]["name"]) for p in selected}
     unpaired_rust = [
-        {"file": f["file"], "line": f["line"], "name": f["name"]}
+        {
+            "file": f["file"], "line": f["line"], "name": f["name"],
+            "trivial": f["snippet"].count("\n") <= 2
+            or re.match(r'(get|set|is|has)_', f["name"]) is not None,
+        }
         for f in all_rust_fns
         if (f["file"], f["line"], f["name"]) not in paired_rust
     ]
@@ -461,7 +566,9 @@ def main(argv=None):
     print(f"java methods with a retrieved counterpart: {report['paired_methods']}/{report['total_methods']}")
     for gap in report["gaps"][:25]:
         print(f"GAP {gap['choice']} conf={gap['confidence']} {gap['java']} <- {gap['rust']}")
-    print(f"unpaired rust fns (no Java counterpart retrieved): {len(unpaired_rust)}")
+    trivial = sum(1 for u in unpaired_rust if u["trivial"])
+    print(f"unpaired rust fns (no Java counterpart retrieved): {len(unpaired_rust)} "
+          f"({trivial} trivial accessors/short fns, {len(unpaired_rust) - trivial} substantive)")
     return 1 if errors else 0
 
 
@@ -473,6 +580,8 @@ def public_pair(pair):
         "rust": f"{rust['file']}:{rust['line']} fn={rust['name']}",
         "via": pair["via"],
         "overlap": pair.get("overlap", 0),
+        "rust2": (f"{pair['rust2']['file']}:{pair['rust2']['line']} fn={pair['rust2']['name']}"
+                  if pair.get("rust2") else None),
     }
 
 
