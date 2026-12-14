@@ -243,6 +243,44 @@ fn inline_renderer_makes_host_a_placeholder() {
     );
 }
 
+/// Under `-keep-generated-actionscript` the generated directory
+/// is set (`ToolsConfiguration.java:240-265`), and the MXML
+/// styles source is named inside it
+/// (`StylesContainer.java:753-775`); without the flag the styles
+/// source keeps its bare name. The name surfaces verbatim in the
+/// link report script inventory.
+#[test]
+fn keep_generated_styles_unit_uses_generated_dir_name() {
+    let kept = compile_main_keep(
+        "keepgen_styles_name",
+        MAIN_NAMED_RENDERER,
+        &[("Rend.mxml", REND_LABEL)],
+        true,
+    );
+    let styles = kept
+        .units
+        .iter()
+        .find(|u| u.source_name.ends_with("_Main_Styles.as"))
+        .expect("styles unit");
+    assert!(
+        styles.source_name.contains("generated"),
+        "kept styles unit must be named in the generated dir: {}",
+        styles.source_name
+    );
+    let plain = compile_main_keep(
+        "nokeep_styles_name",
+        MAIN_NAMED_RENDERER,
+        &[("Rend.mxml", REND_LABEL)],
+        false,
+    );
+    let styles = plain
+        .units
+        .iter()
+        .find(|u| u.source_name.ends_with("_Main_Styles.as"))
+        .expect("styles unit");
+    assert_eq!(styles.source_name, "_Main_Styles.as");
+}
+
 /// `-keep-generated-actionscript` forces AST generation off in the
 /// reference (`CompilerConfiguration.java:1067-1071` ->
 /// `ImplementationCompiler.java:200-225`): the generated document

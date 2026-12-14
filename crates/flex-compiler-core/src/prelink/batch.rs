@@ -179,7 +179,7 @@ fn mxml_batch(
     batch: &mut GeneratedBatch,
 ) {
     let styles = codegen::styles_class(class);
-    push_styles_unit(config, styles_text, class, batch);
+    push_styles_unit(config, styles_text, class, true, batch);
     let flex_init = codegen::flex_init_class(class);
     // Empty config lists fall back to the harvested closure, then to
     // the SDK's application defaults (hermetic/no-SWC compiles).
