@@ -109,6 +109,40 @@ fn advanced_global_bucket_subject_is_first_seen() {
     assert_eq!(out.code.matches("unloadGlobal = true;").count(), 1);
 }
 
+/// Java `StyleDef.addAdvancedDeclaration` (`StyleDef.java:189-210`):
+/// a later null-media declaration clobbers same-named properties in
+/// every earlier block of the same selector (media blocks included);
+/// a later media declaration never clobbers earlier blocks.
+#[test]
+fn advanced_null_media_clobbers_earlier_blocks() {
+    let sheet = parse_stylesheet(
+        "@media (a: 1) { Button { color: red; fontSize: 9px; } }\n\
+         Button { color: blue; }",
+    );
+    let defs = build_style_defs(&sheet, true);
+    let button = defs.iter().find(|def| def.subject == "Button").unwrap();
+    let decl = &button.declarations[0];
+    assert_eq!(decl.blocks.len(), 2);
+    let media = &decl.blocks[0];
+    assert!(media.media.is_some());
+    let color = media.props.iter().find(|p| p.name == "color").unwrap();
+    assert_eq!(color.value, "0x0000ff");
+    assert!(media.props.iter().any(|p| p.name == "fontSize"));
+
+    let sheet = parse_stylesheet(
+        "Button { color: blue; }\n@media (a: 1) { Button { color: red; } }",
+    );
+    let defs = build_style_defs(&sheet, true);
+    let button = defs.iter().find(|def| def.subject == "Button").unwrap();
+    let decl = &button.declarations[0];
+    let plain = &decl.blocks[0];
+    assert!(plain.media.is_none());
+    assert_eq!(
+        plain.props.iter().find(|p| p.name == "color").unwrap().value,
+        "0x0000ff"
+    );
+}
+
 #[test]
 fn conditions_and_effects() {
     let sheet = parse_stylesheet(

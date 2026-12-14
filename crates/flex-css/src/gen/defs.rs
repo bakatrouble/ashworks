@@ -153,6 +153,28 @@ fn build_advanced(asts: &HashMap<&str, &SelectorAst>, sheet: &StyleSheet) -> Vec
                     declaration.line,
                 );
             }
+            // Java `StyleDef.addAdvancedDeclaration`
+            // (StyleDef.java:189-210): a null-media declaration clobbers
+            // same-named properties in every other existing block of
+            // this selector, so later blocks win in earlier ones too.
+            if media.is_none() {
+                let updates: Vec<(String, String, u32)> = declarations[index].blocks[block_index]
+                    .props
+                    .iter()
+                    .map(|prop| (prop.name.clone(), prop.value.clone(), prop.line))
+                    .collect();
+                for (other_pos, other) in declarations[index].blocks.iter_mut().enumerate() {
+                    if other_pos == block_index {
+                        continue;
+                    }
+                    for (name, value, line) in &updates {
+                        if let Some(prop) = other.props.iter_mut().find(|p| &p.name == name) {
+                            prop.value = value.clone();
+                            prop.line = *line;
+                        }
+                    }
+                }
+            }
         }
     }
     defs
