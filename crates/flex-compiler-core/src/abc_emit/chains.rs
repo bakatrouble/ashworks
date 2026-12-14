@@ -28,6 +28,9 @@ pub struct PlayerglobalChains {
     member_info: flex_swc::MemberInfoMap,
     /// Implemented interfaces per library class (dotted names).
     implements: HashMap<String, Vec<String>>,
+    /// Package-level function QNames declared by library script-init
+    /// traits (dotted, e.g. `flash.utils.getTimer`).
+    package_functions: std::collections::HashSet<String>,
 }
 
 impl PlayerglobalChains {
@@ -41,7 +44,18 @@ impl PlayerglobalChains {
             member_returns: HashMap::new(),
             member_info: HashMap::new(),
             implements: HashMap::new(),
+            package_functions: std::collections::HashSet::new(),
         }
+    }
+
+    /// Attach package-level function QNames (tests, custom toolchains).
+    #[must_use]
+    pub fn with_package_functions(
+        mut self,
+        functions: std::collections::HashSet<String>,
+    ) -> Self {
+        self.package_functions = functions;
+        self
     }
 
     /// Attach namespace-definition values (tests, custom toolchains).
@@ -116,6 +130,20 @@ impl PlayerglobalChains {
         let (member_returns, implements) =
             flex_swc::member_data_from_swc(path).map_err(|err| err.to_string())?;
         let member_info = flex_swc::member_info_from_swc(path).map_err(|err| err.to_string())?;
+        // Package-level functions (script-init traits) for wildcard
+        // import resolution in the emitter.
+        let mut package_functions = std::collections::HashSet::new();
+        if let Ok(bytes) = std::fs::read(path)
+            && let Ok(index) = flex_swc::LibrarySwfIndex::parse(&bytes)
+        {
+            for abc in index
+                .abc_by_script
+                .values()
+                .chain(index.unnamed_abcs.iter())
+            {
+                crate::resolve::package_functions_into(abc, &mut package_functions);
+            }
+        }
         Ok(Self {
             supers,
             namespaces,
@@ -123,6 +151,7 @@ impl PlayerglobalChains {
             member_returns,
             member_info,
             implements,
+            package_functions,
         })
     }
 
@@ -233,6 +262,17 @@ impl abc::emitter::ClassChainSource for PlayerglobalChains {
         out.dedup();
         out
     }
+    fn library_package_function_candidates(&self, short: &str) -> Vec<String> {
+        let mut out: Vec<String> = self
+            .package_functions
+            .iter()
+            .filter(|d| d.rsplit('.').next() == Some(short))
+            .cloned()
+            .collect();
+        out.sort();
+        out.dedup();
+        out
+    }
 }
 
 /// Process-wide playerglobal chains: every `playerglobal.swc` found under
@@ -278,6 +318,8 @@ fn load_playerglobal_chains() -> Option<PlayerglobalChains> {
     let mut member_returns: HashMap<String, HashMap<String, String>> = HashMap::new();
     let mut member_info: flex_swc::MemberInfoMap = HashMap::new();
     let mut implements: HashMap<String, Vec<String>> = HashMap::new();
+    let mut package_functions: std::collections::HashSet<String> =
+        std::collections::HashSet::new();
     let mut candidates = playerglobal_candidates();
     // Framework libraries carry the Flex superclass chains the reference
     // script-init dances walk (`mx.managers.SystemManager` ancestry is
@@ -291,6 +333,7 @@ fn load_playerglobal_chains() -> Option<PlayerglobalChains> {
             flex_swc::merge_member_return_maps(&mut member_returns, chains.member_returns);
             flex_swc::merge_member_info_maps(&mut member_info, chains.member_info);
             flex_swc::merge_implements_maps(&mut implements, chains.implements);
+            package_functions.extend(chains.package_functions);
         }
     }
     if merged.is_empty() && interfaces.is_empty() {
@@ -301,7 +344,8 @@ fn load_playerglobal_chains() -> Option<PlayerglobalChains> {
                 .with_namespaces(namespaces)
                 .with_interfaces(interfaces)
                 .with_member_data(member_returns, implements)
-                .with_member_info(member_info),
+                .with_member_info(member_info)
+                .with_package_functions(package_functions),
         )
     }
 }

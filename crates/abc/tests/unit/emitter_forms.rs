@@ -5,9 +5,26 @@ use super::emitter_helpers::{emit_src, has_op, prop_ops, ruffle_abc};
 use abc::Emitter;
 use std::collections::HashSet;
 
+/// Library census stub: `flash.utils.getDefinitionByName` is a
+/// package-level function (script-init trait in playerglobal).
+struct FlashUtilsStub;
+
+impl abc::emitter::ClassChainSource for FlashUtilsStub {
+    fn chain_for(&self, _package: &str, _class: &str) -> Option<Vec<String>> {
+        None
+    }
+    fn library_package_function_candidates(&self, short: &str) -> Vec<String> {
+        if short == "getDefinitionByName" {
+            vec!["flash.utils.getDefinitionByName".to_string()]
+        } else {
+            Vec::new()
+        }
+    }
+}
+
 #[test]
 fn wildcard_import_resolves_package_function() {
-    let (bytes, _stats) = emit_src(
+    let prog = asc_frontend::parser::parse(
         r"package {
             import flash.utils.*;
             public class Main {
@@ -15,7 +32,15 @@ fn wildcard_import_resolves_package_function() {
                 public function Main() {}
             }
         }",
-    );
+    )
+    .expect("fixture must parse");
+    let mut em = Emitter::new();
+    em.emit_program_with(
+        &prog,
+        Some(&FlashUtilsStub as &dyn abc::emitter::ClassChainSource),
+    )
+    .expect("fixture must emit");
+    let bytes = em.finish();
     let ops = prop_ops(&ruffle_abc(&bytes));
     has_op(
         &ops,

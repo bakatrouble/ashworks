@@ -205,7 +205,6 @@ impl SubCompiler for MxmlAdapter {
         // (possibly empty) so the PreLink main-role pass never falls
         // back to the root tag's local name.
         {
-            use flex_mxml::r#gen::ComponentModel as _;
             let root_class = match &doc.root {
                 flex_mxml::dom::Node::Application { tag, .. } => {
                     flex_mxml::r#gen::resolve_tag_class(tag, None)

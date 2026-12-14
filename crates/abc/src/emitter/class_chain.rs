@@ -41,6 +41,17 @@ pub trait ClassChainSource {
     fn library_type_candidates(&self, _short: &str) -> Vec<String> {
         Vec::new()
     }
+    /// Compiled-library package-level functions whose short name is
+    /// `short` (dotted names, e.g. `flash.utils.getTimer` — script-init
+    /// traits in the library ABCs). Defaults to empty. The emitter
+    /// resolves bare calls through wildcard imports against this
+    /// census (Java `FlowAnalyzer.processImports` evaluates the
+    /// imported package's definitions into the import frame,
+    /// `FlowAnalyzer.java:2547-2575`; `evaluate(ImportNode)` inherits
+    /// their slots, `:5569-5580`).
+    fn library_package_function_candidates(&self, _short: &str) -> Vec<String> {
+        Vec::new()
+    }
     /// Declared return-type base name of library interface member
     /// `member` on `dotted` (walking base interfaces), when harvested.
     /// Defaults to `None`.

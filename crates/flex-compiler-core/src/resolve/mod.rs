@@ -33,6 +33,7 @@ mod hints;
 mod manifests;
 mod sources;
 
+pub(crate) use abc_parse::package_functions_into;
 pub use abc_tables::{AbcCache, AbcMemberTables};
 pub use component_info::component_info;
 pub use hints::{SourceHints, as_source_hints};

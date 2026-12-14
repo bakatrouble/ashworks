@@ -68,23 +68,37 @@ impl<'a> super::Emitter<'a> {
         pick_dotted(cands, &self.imports.package, short)
     }
 
-    /// `import pkg.*` package function (no type census entry, probed):
-    /// the reference still resolves it to the declaring package.
-    pub(super) fn wildcard_package_fn(&self, name: &str) -> Option<&'static str> {
-        (name == "getDefinitionByName"
-            && self
-                .imports
-                .wildcard_packages
+    /// `import pkg.*` package function: the reference evaluates the
+    /// imported package's definitions into the import frame
+    /// (`FlowAnalyzer.processImports`, `FlowAnalyzer.java:2547-2575`),
+    /// so a bare call resolves to any package-level function the
+    /// wildcard-imported packages declare — resolved from the
+    /// library package-function census, never from a per-function
+    /// name table. The first wildcard package (in import order)
+    /// declaring `name` wins.
+    pub(super) fn wildcard_package_fn(&self, name: &str) -> Option<String> {
+        let mut cands: Vec<String> = Vec::new();
+        if let Some(src) = self.chain_src {
+            cands.extend(src.library_package_function_candidates(name));
+        }
+        cands.sort();
+        cands.dedup();
+        for pkg in &self.imports.wildcard_packages {
+            if let Some(cand) = cands
                 .iter()
-                .any(|p| p == "flash.utils"))
-        .then_some("flash.utils.getDefinitionByName")
+                .find(|d| split_pkg_short(d).0 == *pkg)
+            {
+                return Some(cand.clone());
+            }
+        }
+        None
     }
 
     /// Bare call target: wildcard/imported/uppercase names get the package
     /// QName; other bare functions keep the public shape.
     pub(super) fn bare_call_mn(&mut self, name: &str) -> u32 {
         if let Some(dotted) = self.wildcard_package_fn(name) {
-            self.bare_global_mn(dotted)
+            self.bare_global_mn(&dotted)
         } else if self.imports.explicit.contains_key(name)
             || name.chars().next().is_some_and(|c| c.is_ascii_uppercase())
         {

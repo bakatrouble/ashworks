@@ -35,6 +35,7 @@ mod emitter_switch;
 mod emitter_trailing;
 mod emitter_typed;
 mod emitter_vector;
+mod emitter_wildcard_fn;
 mod merge_basic;
 mod merge_peephole;
 mod merge_real;
