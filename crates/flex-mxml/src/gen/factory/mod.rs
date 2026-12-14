@@ -11,7 +11,7 @@ use crate::dom::{Attribute, Node, Tag};
 
 use super::manifest::is_object_literal;
 use super::model::ComponentInfo;
-use super::names::{event_type, uses_bare_member, uses_initialized};
+use super::names::{event_type, uses_initialized};
 use super::values::{is_binding_value, prop_assignment, resource_assignment, style_value_expr};
 use super::{Codegen, GenError};
 
@@ -286,11 +286,14 @@ impl Codegen<'_> {
             if uses_initialized(info) {
                 // No trailing semicolon, like the reference.
                 lines.push(format!("temp.initialized(this, \"{id}\")"));
-            } else if !uses_bare_member(info)
-                && class != "Array"
-                && !class.starts_with("mx.states.")
-            {
-                lines.push(format!("temp.id = \"{id}\";"));
+            } else {
+                // Java tests id and document independently
+                // (`ValueInitializer.java:511-542`): the id line needs
+                // `IDeferredInstantiationUIComponent`, the document
+                // line needs `IUIComponent`.
+                if Self::publishes_id(class, info) {
+                    lines.push(format!("temp.id = \"{id}\";"));
+                }
                 if Self::uses_document(class, info) {
                     lines.push("if (!temp.document) temp.document = this;".to_string());
                 }
@@ -310,26 +313,40 @@ impl Codegen<'_> {
         Ok((lines, methods))
     }
 
-    /// Whether `temp` gets the `if (!temp.document)` line: visual
-    /// element classes only (layouts, bare models, and the
-    /// `initialized()` / bare-member families never do).
+    /// Whether `temp` gets the `temp.id = …` line: Java
+    /// `ValueInitializer.generateBody` (`ValueInitializer.java:511-515`)
+    /// emits it iff `standardDefs.isIUIComponentWithIdProperty(selfType)`
+    /// — assignability to `mx.core.IDeferredInstantiationUIComponent`
+    /// (`StandardDefs.java:908-918`). The `mx.states.*` overrides
+    /// (`OverrideBase`, never `UIComponent`), layouts, services, and
+    /// collections all fail that test by ancestry. Without a type
+    /// table the pre-existing unknown-class shape (publish) is kept.
+    pub(crate) fn publishes_id(class: &str, info: Option<&ComponentInfo>) -> bool {
+        match info {
+            Some(info) => super::names::is_assignable_to(
+                class,
+                Some(info),
+                "mx.core.IDeferredInstantiationUIComponent",
+            ),
+            None => true,
+        }
+    }
+
+    /// Whether `temp` gets the `if (!temp.document)` line: Java emits
+    /// it inside the `isIUIComponent(selfType)` block
+    /// (`ValueInitializer.java:528-542`). The `initialized()` family
+    /// (`IMXMLObject` assignability/metadata) publishes through
+    /// `initialized(...)` instead and never takes the document line,
+    /// matching the port's existing split. Without a type table the
+    /// pre-existing unknown-class shape (document line) is kept.
     pub(crate) fn uses_document(class: &str, info: Option<&ComponentInfo>) -> bool {
-        // `mx.states.*` overrides extend `OverrideBase`, never
-        // `UIComponent`: `ValueInitializer.java:511-542` publishes no id
-        // and no document for them.
-        if class.starts_with("mx.states.") {
-            return false;
+        match info {
+            Some(info) => {
+                super::names::is_assignable_to(class, Some(info), "mx.core.IUIComponent")
+                    && !uses_initialized(Some(info))
+            }
+            None => true,
         }
-        if uses_initialized(info) || uses_bare_member(info) {
-            return false;
-        }
-        if class.starts_with("spark.layouts.") {
-            return false;
-        }
-        if class == "mx.rpc.http.mxml.HTTPService" {
-            return false;
-        }
-        true
     }
 
     /// True for property elements (`<s:layout>`, `<s:helpContent>`, …):

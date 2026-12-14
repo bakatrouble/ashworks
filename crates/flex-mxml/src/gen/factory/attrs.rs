@@ -69,7 +69,7 @@ impl Codegen<'_> {
     )]
     pub(crate) fn split_attributes<'b>(
         &mut self,
-        class: &str,
+        _class: &str,
         member: Option<&str>,
         attributes: &'b [Attribute],
         lines: &mut Vec<String>,
@@ -120,10 +120,8 @@ impl Codegen<'_> {
             // table: e.g. `mx.states.SetEventHandler` declares
             // `[Event(name="handler", type="Object")]`
             // (SetEventHandler.as:48).
-            let declared_event = class == "mx.states.SetEventHandler" && attr.name == "handler";
             if super::super::manifest::EVENT_ATTRS.contains(&attr.name.as_str())
                 || info.is_some_and(|i| i.events.contains(&attr.name))
-                || declared_event
             {
                 events.push(attr);
             } else if super::super::names::is_style_attr(&attr.name, info) {

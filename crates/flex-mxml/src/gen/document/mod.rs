@@ -40,7 +40,8 @@ impl Codegen<'_> {
         self.super_class = Some(super_class.clone());
         self.root_class.clone_from(&super_class);
         self.halo = super_class.starts_with("mx.");
-        let visual = is_visual_root(&super_class);
+        let root_info = self.component_info_for(&super_class);
+        let visual = is_visual_root(&super_class, root_info.as_ref());
         self.root_short.clone_from(&tag.local);
         self.root_tag_n = self.next_num(&tag.local);
 

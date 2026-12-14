@@ -21,10 +21,20 @@ impl Codegen<'_> {
         // `backgroundColor`/`frameRate` ride `[SWF]` metadata on any
         // root (Canvas probe); `height`/`width` join it only on
         // Application roots — elsewhere they stay plain assignments.
-        let is_application = matches!(
-            self.super_class.as_deref(),
-            Some("mx.core.Application" | "spark.components.Application")
-        );
+        // Java `DocumentBuilder` ("Only do the percent logic for
+        // Application nodes", `DocumentBuilder.java:1040-1045`) tests
+        // `StandardDefs.isApplication` (`StandardDefs.java:709-714`):
+        // assignability to `mx.core.Application` or
+        // `spark.components.Application`.
+        let is_application = self.super_class.as_deref().is_some_and(|class| {
+            let info = self.component_info_for(class);
+            super::super::names::is_assignable_to(class, info.as_ref(), "mx.core.Application")
+                || super::super::names::is_assignable_to(
+                    class,
+                    info.as_ref(),
+                    "spark.components.Application",
+                )
+        });
         if !is_application && matches!(attr.name.as_str(), "height" | "width") {
             return false;
         }
@@ -152,28 +162,43 @@ impl Codegen<'_> {
     }
 }
 
-/// AS3 classes that are never display objects, so the `ClassDef.vm`
-/// display-object branches (`_document` wiring, `moduleFactory` override,
-/// `initialize()` override, `_StylesInit`) do not apply — the `.vm`
-/// `non-UIComponent` placeholder path instead (plain constructor only).
-pub(crate) fn is_visual_root(class: &str) -> bool {
-    if class == "mx.rpc.http.mxml.HTTPService" {
-        return false;
+/// Whether the root takes the `ClassDef.vm` display-object branch
+/// (`#if ($doc.isIUIComponent)`, `ClassDef.vm:124`) instead of the
+/// non-UIComponent placeholder path: Java `MxmlDocument.getIsIUIComponent`
+/// (`MxmlDocument.java:734`) → `StandardDefs.isIUIComponent`
+/// (`StandardDefs.java:789-794`), assignability to
+/// `mx.core.IUIComponent`. Services, collections and formatters fail
+/// that test by ancestry (an `HTTPService` subclass resolves the same
+/// way). Without a type table the pre-existing unknown-class shape
+/// (visual branch) is kept.
+pub(crate) fn is_visual_root(
+    class: &str,
+    info: Option<&super::super::model::ComponentInfo>,
+) -> bool {
+    match info {
+        Some(info) => {
+            super::super::names::is_assignable_to(class, Some(info), "mx.core.IUIComponent")
+        }
+        None => true,
     }
-    if class.starts_with("spark.collections.")
-        || class.starts_with("mx.collections.")
-        || class.starts_with("spark.formatters.")
-    {
-        return false;
-    }
-    true
 }
 
-/// `ClassDef.vm` `isIFlexModule` branch. The reference emits the
-/// `moduleFactory` override for applications, modules, and plain
-/// containers alike (verified against `mxmlc -keep-generated-actionscript`
-/// for `Application`, `Module`, and `Group` roots), so every visual root
-/// takes the branch; only the non-visual placeholder path skips it.
-pub(crate) fn is_flex_module_root(class: &str) -> bool {
-    is_visual_root(class)
+/// `ClassDef.vm` `isIFlexModule` branch (`ClassDef.vm:164`): Java
+/// `StandardDefs.isIFlexModule` (`StandardDefs.java:780-785`),
+/// assignability to `mx.core.IFlexModule` — which `mx.core.UIComponent`
+/// itself implements (`UIComponent.as:1437`), so the reference emits
+/// the `moduleFactory` override for applications, modules, and plain
+/// containers alike (verified against `mxmlc
+/// -keep-generated-actionscript` for `Application`, `Module`, and
+/// `Group` roots); only the non-visual placeholder path skips it.
+pub(crate) fn is_flex_module_root(
+    class: &str,
+    info: Option<&super::super::model::ComponentInfo>,
+) -> bool {
+    match info {
+        Some(info) => {
+            super::super::names::is_assignable_to(class, Some(info), "mx.core.IFlexModule")
+        }
+        None => true,
+    }
 }

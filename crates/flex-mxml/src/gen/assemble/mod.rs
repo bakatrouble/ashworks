@@ -14,8 +14,9 @@ const INDENT: &str = "        ";
 
 impl Codegen<'_> {
     pub(crate) fn assemble(mut self) -> Generated {
-        let visual = is_visual_root(&self.root_class);
-        let module = visual && is_flex_module_root(&self.root_class);
+        let root_info = self.component_info_for(&self.root_class);
+        let visual = is_visual_root(&self.root_class, root_info.as_ref());
+        let module = visual && is_flex_module_root(&self.root_class, root_info.as_ref());
         let class_name = self.opts.class_name.clone();
 
         let style_rules = self.prepare_styles();
@@ -294,11 +295,19 @@ impl Codegen<'_> {
             e.push_line("        }");
             e.push_blank();
             e.push_blank();
-        } else if self.root_class == "mx.core.Application" {
-            // Unexplained reference quirk: the lone `mx.core.Application`
-            // root closes with 4 blanks where every other root (Spark or
-            // Halo, with or without events) uses 12. Pinned from
-            // `mxmlc -keep` output, not from the templates.
+        } else if self.is_2006 {
+            // Version-gated states declaration: `MxmlDocument.
+            // getStatesDeclaration` (`MxmlDocument.java:1023-1027`)
+            // returns an empty fragment list below version 4, so a
+            // 2006 document's constructor closes with only the
+            // `emitInitialBindingExecutions` macro blanks (4). At
+            // version >= 4, `StatesGenerator.
+            // getStatesInitializerFragments` (`StatesGenerator.java:
+            // 75-90`) additionally emits four `"\n"` separator
+            // fragments (8 blank lines through the `ClassDef.vm`
+            // foreach), for 12 total. Verified against `mxmlc -keep`
+            // output for `mx:Application`/`mx:VBox` (2006, 4 blanks)
+            // vs `s:Application`/`s:Group` (2009, 12 blanks).
             for _ in 0..4 {
                 e.push_blank();
             }
@@ -342,7 +351,10 @@ impl Codegen<'_> {
     /// emitted for visual roots (like `emitInitializerSupportDefs`).
     fn emit_support_defs(&mut self, e: &mut Emitter) {
         use super::document::is_visual_root;
-        if self.support.is_empty() && self.decl_defs.is_empty() && !is_visual_root(&self.root_class)
+        let root_info = self.component_info_for(&self.root_class);
+        if self.support.is_empty()
+            && self.decl_defs.is_empty()
+            && !is_visual_root(&self.root_class, root_info.as_ref())
         {
             return;
         }

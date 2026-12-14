@@ -32,7 +32,14 @@ impl Codegen<'_> {
         if self.emit_rpc_content(lines, target, class, &defaults)? {
             return Ok(());
         }
-        if class == "mx.rpc.http.mxml.HTTPService" {
+        // A `<mx:request>` default child is the `request` property
+        // element (`mx.rpc.http.mxml.HTTPService.request`): the parser
+        // keys the node by the property it names, so the assignment
+        // follows the node kind, not the owning class name.
+        if defaults
+            .iter()
+            .any(|child| matches!(child, Node::Request { .. }))
+        {
             for child in defaults {
                 if let Node::Request { children } = child {
                     let (mut stmts, expr) = self.object_value(&[], children)?;

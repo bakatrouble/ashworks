@@ -177,8 +177,17 @@ impl ComponentModel for GoldenModel {
         if imxml {
             info.ancestors.insert("mx.core.IMXMLObject".into());
         }
-        if !matches!(short, "GridColumn" | "DataGridColumn" | "Object" | "Array") {
+        // `mx.core.UIComponent` implements `IUIComponent`,
+        // `IDeferredInstantiationUIComponent`, and `IFlexModule`
+        // (`UIComponent.as:1436-1437`); layouts extend
+        // `EventDispatcher`, never `UIComponent`.
+        if !matches!(short, "GridColumn" | "DataGridColumn" | "Object" | "Array")
+            && !qname.starts_with("spark.layouts.")
+        {
             info.ancestors.insert("mx.core.IUIComponent".into());
+            info.ancestors
+                .insert("mx.core.IDeferredInstantiationUIComponent".into());
+            info.ancestors.insert("mx.core.IFlexModule".into());
         }
         info.default_property = Some(
             if qname.contains("Application")

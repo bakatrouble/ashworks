@@ -41,14 +41,21 @@ pub(crate) fn event_type(name: &str, info: Option<&ComponentInfo>) -> String {
     {
         return ty.clone();
     }
-    // `mx.states.SetEventHandler` declares
-    // `[Event(name="handler", type="Object")]` (SetEventHandler.as:48).
-    if name == "handler" {
-        return "Object".to_string();
-    }
-    // Java `SymbolTable.EVENT` is the default for an `[Event]` whose
-    // `type` item is absent (`TypeTable.java:848-866`).
+    // No `[Event]` row for this name on the type: Java
+    // `SymbolTable.EVENT` is the default for an `[Event]` whose `type`
+    // item is absent (`TypeTable.java:848-866`). Per-class declarations
+    // such as `mx.states.SetEventHandler`'s
+    // `[Event(name="handler", type="Object")]` (`SetEventHandler.as:48`)
+    // arrive through the harvested `event_types` table above — there is
+    // no per-name override.
     "flash.events.Event".to_string()
+}
+
+/// Java assignability (`TypeTable.isAssignableTo`/`isSubclassOf`,
+/// `TypeTable.java:684-695`): identity, or an ancestor/interface in the
+/// harvested closure. Without a type table only identity is known.
+pub(crate) fn is_assignable_to(class: &str, info: Option<&ComponentInfo>, target: &str) -> bool {
+    class == target || info.is_some_and(|info| info.ancestors.contains(target))
 }
 
 /// Explicit import for the event type (`Model.java:600`).
@@ -216,25 +223,6 @@ pub(crate) fn uses_initialized(info: Option<&ComponentInfo>) -> bool {
         // `ValueInitializer.java:602-607`: publish only for a known
         // IMXMLObject assignability or metadata hit; neither is available
         // without a type table.
-        None => false,
-    }
-}
-
-/// Whether id wiring is member assignment + `executeBindings` only (no
-/// `temp.id`, no `document`, no `initialized`).
-///
-/// Not a separate Java rule: the three publish steps are
-/// `isIUIComponentWithIdProperty`/`isIUIComponent`/`IMXMLObject` in
-/// `ValueInitializer.generateBody` (`ValueInitializer.java:511-515`,
-/// `:528-542`, `:602-607`). A model answer is therefore "none of the three
-/// applies"; the ancestors carry `mx.core.IUIComponent`/`mx.core.IMXMLObject`.
-pub(crate) fn uses_bare_member(info: Option<&ComponentInfo>) -> bool {
-    match info {
-        Some(info) => {
-            !info.ancestors.contains("mx.core.IUIComponent")
-                && !info.ancestors.contains("mx.core.IMXMLObject")
-                && !info.imxmlobject
-        }
         None => false,
     }
 }
