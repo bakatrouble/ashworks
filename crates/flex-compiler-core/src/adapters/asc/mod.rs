@@ -3,12 +3,15 @@
 mod class_file;
 mod include;
 mod strip_trace;
+mod symbols;
 
 pub(crate) use class_file::check_class_filename;
 pub(crate) use include::{IncludeSegment, expand_includes, expand_includes_mapped};
+pub use symbols::seed_factory_stubs;
+use symbols::{augmented_symbols, collect_stmt_def, pkg_name_opt};
 
 use super::asc_lower::{as3_phase, finish_generate_with, lower_asc_program, run_as3_extensions};
-use super::{asc_dependency_qnames, dotted, fail, parse_asc_with};
+use super::{asc_dependency_qnames, fail, parse_asc_with};
 use crate::{CompilationUnit, CompileError, CompilerSlot, Source, Stage, SubCompiler};
 use strip_trace::strip_trace_statements;
 
@@ -316,90 +319,4 @@ impl SubCompiler for AscAdapter {
         }
         Ok(())
     }
-}
-
-fn pkg_name_opt(package: &str) -> Option<&str> {
-    if package.is_empty() {
-        None
-    } else {
-        Some(package)
-    }
-}
-
-/// Record top-level definitions from one statement. Dependencies are NOT
-/// collected here — they come from per-use resolution
-/// ([`asc_dependency_qnames`]), so unused imports and bare base names never
-/// become link roots.
-///
-/// Namespaces join the class/interface entries: `use namespace nsA`
-/// resolves through the same definition catalog (`resolveInheritance`
-/// registers every top-level definition, and the reference pulls a
-/// namespace file off the source path exactly like a class file).
-fn collect_stmt_def(
-    package: Option<&str>,
-    stmt: &asc_frontend::ast::Stmt,
-    unit: &mut CompilationUnit,
-) {
-    use asc_frontend::ast::Stmt;
-    let name = match stmt {
-        Stmt::Class(class) => Some(class.name.clone()),
-        Stmt::Interface(iface) => Some(iface.name.clone()),
-        Stmt::NamespaceDef { name, .. } => Some(name.clone()),
-        _ => None,
-    };
-    if let Some(name) = name {
-        let qname = match package {
-            Some(pkg) => dotted(pkg, &name),
-            None => name,
-        };
-        unit.add_definition(qname);
-    }
-}
-
-/// Clone of `symbols` with minimal stub definitions for the
-/// generated factory template's bare framework references
-/// (`mx.events.EventDispatcher.addEventListener`, the
-/// `FlexModuleFactory.allow*` getters through the SystemManager
-/// chain, `ISWFContext`) filled in only where the catalog lacks
-/// them; `None` when already complete (full SWC catalogs take the
-/// unmodified path). Stub sources are written to a scratch dir on
-/// demand — the same provisioning shape as the hermetic
-/// generated-unit tests.
-fn augmented_symbols(symbols: &crate::SymbolTable) -> Option<crate::SymbolTable> {
-    let mut augmented = crate::SymbolTable {
-        definitions: symbols.definitions.clone(),
-    };
-    seed_factory_stubs(&mut augmented).then_some(augmented)
-}
-
-/// Register minimal stub definitions for the generated factory
-/// template's bare framework references (`addEventListener` and
-/// the `allow*` getters through the SystemManager chain, plus
-/// `ISWFContext`) into `symbols`, only where absent (stub sources
-/// are written to a scratch dir for the member tables). Returns
-/// whether anything was seeded; full SWC catalogs are untouched.
-pub fn seed_factory_stubs(symbols: &mut crate::SymbolTable) -> bool {
-    const STUBS: &str = "mx.events.EventDispatcher|EventDispatcher.as|package mx.events{public class EventDispatcher{public function addEventListener(t:String,l:Function,u:Boolean=false,p:int=0,w:Boolean=true):void{}}}\nmx.core.FlexModuleFactory|FlexModuleFactory.as|package mx.core{import mx.events.EventDispatcher;public class FlexModuleFactory extends EventDispatcher{public function get allowDomainsInNewRSLs():Boolean{return true;}public function get allowInsecureDomainsInNewRSLs():Boolean{return true;}}}\nmx.managers.SystemManager|SystemManager.as|package mx.managers{import mx.core.FlexModuleFactory;public class SystemManager extends FlexModuleFactory{}}\nflashx.textLayout.compose.ISWFContext|ISWFContext.as|package flashx.textLayout.compose{public interface ISWFContext{function callInContext(fn:Function,thisArg:Object,argArray:Array,returns:Boolean=true):*;}}";
-    let mut needed: Vec<(&str, &str, &str)> = Vec::new();
-    for line in STUBS.lines() {
-        let mut parts = line.splitn(3, '|');
-        if let (Some(qname), Some(file), Some(text)) = (parts.next(), parts.next(), parts.next())
-            && symbols.lookup(qname).is_none()
-        {
-            needed.push((qname, file, text));
-        }
-    }
-    if needed.is_empty() {
-        return false;
-    }
-    let dir = std::env::temp_dir().join(format!("flex-gen-stubs-{}", std::process::id()));
-    let _ = std::fs::create_dir_all(&dir);
-    let mut seeded = false;
-    for (qname, file, text) in needed {
-        let path = dir.join(file);
-        if std::fs::write(&path, text).is_ok() {
-            seeded |= symbols.define(qname, &path.to_string_lossy());
-        }
-    }
-    seeded
 }

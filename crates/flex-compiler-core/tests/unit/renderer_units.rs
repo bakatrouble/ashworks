@@ -85,7 +85,11 @@ fn mx_internal_ns_kinds(bytes: &[u8]) -> Vec<u8> {
             .get(*name as usize)
             .map_or_default(Vec::as_slice);
         if name == b"mx_internal" {
-            kinds.push(pool.namespaces.get(*ns as usize).map_or(0, |(kind, _)| *kind));
+            kinds.push(
+                pool.namespaces
+                    .get(*ns as usize)
+                    .map_or(0, |(kind, _)| *kind),
+            );
         }
     }
     kinds
@@ -215,10 +219,7 @@ fn inline_renderer_makes_host_a_placeholder() {
         "inline companion must not be flagged early-generated"
     );
     assert_eq!(
-        script_class_slot(
-            inner.bytes.as_ref().expect("inline ABC"),
-            "MainInnerClass0"
-        ),
+        script_class_slot(inner.bytes.as_ref().expect("inline ABC"), "MainInnerClass0"),
         0
     );
 }
