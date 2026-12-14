@@ -63,6 +63,7 @@ impl<'a> super::Emitter<'a> {
             source_eof_line: None,
             anon_counter: 0,
             file_private_ns: None,
+            file_private_ticket: None,
             ext_classes: super::ExternalClasses::default(),
         }
     }

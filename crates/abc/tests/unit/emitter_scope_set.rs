@@ -169,19 +169,19 @@ public function Main() {}\n}\n}\n",
     );
 }
 
-/// File-private ticket: an Object-only class materializes the
-/// namespace before any superclass-chain loads (`$1`); deeper chains
-/// keep the `$30` size class. Generated-unit kinds seed before the
-/// chain rule: FlexInit/Styles sources take `$0`, the SystemManager
-/// loader wrapper `$1`, the FlexModuleFactory subclass `$2`.
+/// File-private ticket: the driver-supplied ticket is used
+/// verbatim in the `<basename>$<ticket>` namespace name, whatever
+/// the class chain or generated-unit kind; standalone emission
+/// without a ticket keeps the counter-initial `$0`.
 #[test]
-fn file_private_ticket_by_chain() {
+fn file_private_ticket_verbatim() {
     use abc::Emitter;
-    let emit = |src: &str, source: &str| -> Vec<String> {
+    let emit = |src: &str, source: &str, ticket: Option<u32>| -> Vec<String> {
         let prog = asc_frontend::parser::parse(src).expect("fixture must parse");
         let mut em = Emitter::new();
         em.set_debug(true);
         em.set_source_name(Some(source.to_string()));
+        em.set_file_private_ticket(ticket);
         em.emit_program(&prog).expect("fixture must emit");
         let file = ruffle_abc(&em.finish());
         let pool = &file.constant_pool;
@@ -199,41 +199,36 @@ fn file_private_ticket_by_chain() {
     let plain_src = "package {\npublic class Main {\n\
 public function f(o:Object):Object { return o.x; }\n\
 public function Main() {}\n}\n}\n";
-    let plain = emit(plain_src, "Main.as");
+    let plain = emit(plain_src, "Main.as", Some(0));
     assert!(
-        plain.iter().any(|u| u == "Main.as$1"),
-        "Object-only ticket $1: {plain:?}"
+        plain.iter().any(|u| u == "Main.as$0"),
+        "verbatim ticket $0: {plain:?}"
     );
     let deep_src = "package {\nimport flash.display.Sprite;\npublic class Main extends Sprite {\n\
 public function f(o:Object):Object { return o.x; }\n\
 public function Main() {}\n}\n}\n";
-    let deep = emit(deep_src, "Main.as");
+    let deep = emit(deep_src, "Main.as", Some(29));
     assert!(
-        deep.iter().any(|u| u == "Main.as$30"),
-        "Sprite-chain ticket $30: {deep:?}"
+        deep.iter().any(|u| u == "Main.as$29"),
+        "verbatim ticket $29 on a deep chain: {deep:?}"
     );
-    // Generated kinds win over the chain rule in both directions.
-    let flexinit = emit(plain_src, "_App_FlexInit-generated.as");
+    // No chain/kind fitting: the same ticket rides any source name.
+    let flexinit = emit(plain_src, "_App_FlexInit-generated.as", Some(7));
     assert!(
-        flexinit.iter().any(|u| u == "_App_FlexInit-generated.as$0"),
-        "FlexInit ticket $0: {flexinit:?}"
+        flexinit.iter().any(|u| u == "_App_FlexInit-generated.as$7"),
+        "FlexInit source with verbatim $7: {flexinit:?}"
     );
-    let sm = emit(deep_src, "_App_mx_managers_SystemManager.as");
+    let sm = emit(deep_src, "_App_mx_managers_SystemManager.as", Some(1));
     assert!(
         sm.iter()
             .any(|u| u == "_App_mx_managers_SystemManager.as$1"),
-        "SystemManager ticket $1: {sm:?}"
+        "SystemManager source with verbatim $1: {sm:?}"
     );
-    let styles = emit(deep_src, "_App_Styles.as");
+    // Standalone emission (no driver ticket) keeps the initial $0.
+    let unticketed = emit(deep_src, "Main.as", None);
     assert!(
-        styles.iter().any(|u| u == "_App_Styles.as$0"),
-        "Styles ticket $0: {styles:?}"
-    );
-    let fm = emit(deep_src, "Main_mx_core_FlexModuleFactory.as");
-    assert!(
-        fm.iter()
-            .any(|u| u == "Main_mx_core_FlexModuleFactory.as$2"),
-        "FlexModuleFactory ticket $2: {fm:?}"
+        unticketed.iter().any(|u| u == "Main.as$0"),
+        "no ticket defaults to $0: {unticketed:?}"
     );
 }
 

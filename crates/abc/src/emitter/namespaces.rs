@@ -197,6 +197,15 @@ impl<'a> super::Emitter<'a> {
         self.source_name = name;
     }
 
+    /// Exact file-private namespace ticket for this unit, minted by
+    /// the driver's batch simulation (`Context.statics.ticket_count`
+    /// at the unit's `analyze1` execution in the reference). Used
+    /// verbatim in the `<basename>$<ticket>` namespace name; `None`
+    /// (standalone emission) keeps the counter-initial `0`.
+    pub fn set_file_private_ticket(&mut self, ticket: Option<u32>) {
+        self.file_private_ticket = ticket;
+    }
+
     /// Keep `MethodInfo` debug names and parameter names (mirrors the
     /// `-optimize=false` reference output). Off by default: the default
     /// release compile carries neither.
