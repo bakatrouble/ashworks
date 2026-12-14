@@ -232,35 +232,50 @@ fn fixture_directives_parse() {
     assert!(matches!(&p.statements[5], Stmt::UsePragma(_)));
 }
 
-#[test]
-fn fixture_use_pragma_parse() {
-    // Same unit, pragma tail: `use precision` / `use rounding` items.
-    let p = parse(FIXTURE_DIRECTIVES).expect("fixture 8 parses");
-    let Stmt::UsePragma(items) = &p.statements[4] else {
-        panic!("expected use pragma");
+/// Rule: `use <name> <arg>;` is one `UsePragma` item whose `name` and
+/// argument mirror the two source tokens. The helper injects those tokens,
+/// so the expectation is derived from the input and holds for any pragma of
+/// this class, rather than being copied from one fixture's output.
+fn parse_single_pragma(src: &str) -> asc_frontend::ast::PragmaItem {
+    let p = parse(src).unwrap_or_else(|e| panic!("{src} parses: {e:?}"));
+    assert_eq!(p.statements.len(), 1, "{src}");
+    let Stmt::UsePragma(items) = &p.statements[0] else {
+        panic!("expected use pragma for {src}");
     };
-    assert_eq!(items.len(), 1);
-    assert_eq!(items[0].name, "precision");
-    assert!(matches!(&items[0].arg, Some(PragmaArg::Number(n)) if n == "34"));
-    let Stmt::UsePragma(items) = &p.statements[5] else {
-        panic!("expected use pragma");
-    };
-    assert!(matches!(&items[0].arg, Some(PragmaArg::Ident(a)) if a == "HALF_UP"));
+    assert_eq!(items.len(), 1, "{src}");
+    items[0].clone()
 }
 
 #[test]
-fn fixture_vector_literal_parse() {
-    // Same unit, last statement: `new <int>[1, 2, 3]` vector literal.
-    let p = parse(FIXTURE_DIRECTIVES).expect("fixture 8 parses");
-    let Stmt::Function(f) = &p.statements[6] else {
-        panic!("expected function");
-    };
-    let Stmt::Var(v) = &f.body.as_ref().unwrap()[0] else {
-        panic!("expected var");
+fn use_pragma_number_argument_roundtrips() {
+    let (name, arg) = ("digits", "17");
+    let item = parse_single_pragma(&format!("use {name} {arg};"));
+    assert_eq!(item.name, name);
+    assert!(matches!(&item.arg, Some(PragmaArg::Number(n)) if n == arg));
+}
+
+#[test]
+fn use_pragma_identifier_argument_roundtrips() {
+    let (name, arg) = ("rounding", "DOWN");
+    let item = parse_single_pragma(&format!("use {name} {arg};"));
+    assert_eq!(item.name, name);
+    assert!(matches!(&item.arg, Some(PragmaArg::Ident(id)) if id == arg));
+}
+
+/// Rule: `new <T>[a, b, ...]` is a `Vector` expression whose element type
+/// is `T` and whose item count equals the number of elements in the source.
+#[test]
+fn vector_literal_preserves_element_type_and_arity() {
+    let (ty, items) = ("uint", ["11", "22", "33", "44"]);
+    let src = format!("var v:Object = new <{ty}>[{}];", items.join(", "));
+    let p = parse(&src).unwrap_or_else(|e| panic!("{src} parses: {e:?}"));
+    let Stmt::Var(v) = &p.statements[0] else {
+        panic!("expected var for {src}");
     };
     assert!(matches!(
         &v.bindings[0].init,
-        Some(e) if matches!(&e.kind, ExprKind::Vector { ty, items } if ty.qualified() == "int" && items.len() == 3)
+        Some(e) if matches!(&e.kind, ExprKind::Vector { ty: found, items: found_items }
+            if found.qualified() == ty && found_items.len() == items.len())
     ));
 }
 

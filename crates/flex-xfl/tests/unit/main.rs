@@ -7,6 +7,7 @@
 )]
 
 mod corpus;
+mod text_run;
 mod xfl;
 mod xfl_depth;
 mod xfl_filter;
