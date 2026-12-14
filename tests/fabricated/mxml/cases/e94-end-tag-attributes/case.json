@@ -1,0 +1,6 @@
+{
+ "id": "e94-end-tag-attributes",
+ "main": "Main.mxml",
+ "extra_args": [],
+ "note": "Xerces scanner: ETagUnterminated (attributes on end tag)"
+}

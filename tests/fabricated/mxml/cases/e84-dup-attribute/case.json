@@ -1,0 +1,6 @@
+{
+ "id": "e84-dup-attribute",
+ "main": "Main.mxml",
+ "extra_args": [],
+ "note": "Xerces scanner: duplicate attribute"
+}

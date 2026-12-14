@@ -1,0 +1,6 @@
+{
+ "id": "e81-declarations-binding",
+ "main": "Main.mxml",
+ "extra_args": [],
+ "note": "DocumentBuilder LanguageNodeInDeclarationError: Binding under Declarations"
+}

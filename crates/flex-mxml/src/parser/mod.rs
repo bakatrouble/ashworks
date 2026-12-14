@@ -9,8 +9,13 @@
 
 mod checks;
 mod cursor;
+mod lexstate;
 mod productions;
+mod refs;
 mod scan;
+mod scan_fault;
+mod tagcheck;
+mod tokenize;
 
 pub use checks::xml_problem;
 
@@ -19,7 +24,8 @@ pub(crate) use productions::{parse_anonymous_object, parse_application_component
 use std::collections::HashSet;
 
 use crate::dom::{Attribute, Document, Node, Tag};
-use scan::{Lang, tokenize};
+use scan::Lang;
+use tokenize::tokenize;
 
 /// One scanner token: an element boundary or character data (the Java
 /// `CDATA` token covers both `Text` and `CData` events).
@@ -37,7 +43,9 @@ pub(crate) enum Tok {
         /// 1-based source column of the `<`.
         col: u32,
     },
-    Text(String),
+    /// Character data: decoded text plus the 1-based (line, column) of
+    /// its first source character (the Java CDATA token's begin position).
+    Text(String, u32, u32),
 }
 
 /// Parse failure. Byte offsets are not tracked (tokens are pre-collected);
@@ -78,14 +86,28 @@ pub enum ParseError {
         /// Xerces locator column (end-tag name start, just past `</`).
         col: u32,
     },
-    #[error("unexpected text in {context}")]
-    UnexpectedText { context: &'static str },
-    #[error("Parse error: '{qualified}' is not allowed to follow '{parent}'.")]
-    UnexpectedElement {
-        qualified: String,
-        /// Qualified name of the enclosing production/tag, for the
-        /// reference `is not allowed to follow` message.
+    /// JavaCC `ParseException` remapped by `InterfaceCompiler.parseMXML`
+    /// (`InterfaceCompiler.java:556-582`) to `InvalidToken`
+    /// (`compiler_en.properties:449`): `child`/`parent` are the following
+    /// and previous token images (`<Tag>`, `</Tag>`, character data, or
+    /// `''` at stream start), positioned at the following token.
+    #[error("Parse error: '{child}' is not allowed to follow '{parent}'.")]
+    InvalidToken {
         parent: String,
+        child: String,
+        line: u32,
+        col: u32,
+    },
+    /// Xerces scanner fatal (`ScannerError` in `MxmlScanner.java:598-644`
+    /// of `InterfaceCompiler`): the localized message plus the SAX
+    /// locator position. `colon` selects the `CompilerMessage` log shape
+    /// (`col: N:`) over the `logError(path, line, col, msg)` shape.
+    #[error("{message}")]
+    ScannerError {
+        message: String,
+        line: u32,
+        col: u32,
+        colon: bool,
     },
     /// Child element inside a leaf-text element (Style/Script/…): the
     /// reference grammar names the preceding character data as the
@@ -101,15 +123,33 @@ pub enum ParseError {
         /// 1-based column of the child element.
         col: u32,
     },
-    #[error("unsupported language element <{element}> ({production} not in spike subset)")]
-    UnsupportedLanguage {
-        element: String,
-        production: &'static str,
-    },
-    #[error("document root must be a component, found <{found}>")]
-    RootMustBeComponent { found: String },
+    /// Trailing element markup (`MarkupNotRecognizedInMisc` remapped to
+    /// `InvalidMarkupAfterRootElement`, `InterfaceCompiler.java:617-623`).
     #[error("The markup in the document following the root element must be well-formed.")]
-    TrailingContent,
+    TrailingContent {
+        /// 1-based line of the trailing element's name.
+        line: u32,
+        /// 1-based column just past its `<`.
+        col: u32,
+    },
+    /// Trailing character data (`ContentIllegalInTrailingMisc`).
+    #[error("Content is not allowed in trailing section.")]
+    TrailingText {
+        /// 1-based line of the trailing character data.
+        line: u32,
+        /// 1-based column of its first character.
+        col: u32,
+    },
+    /// `<fx:Binding>` under `<fx:Declarations>`: admitted by
+    /// `parseDeclarations`/`parseFacelessComponent` (`Grammar.jj:311-332`,
+    /// `389-407`), rejected by the builder
+    /// (`DocumentBuilder.java:767`, `LanguageNodeInDeclarationError`).
+    #[error("'{image}' must be a child of the root tag.")]
+    BindingInDeclarations {
+        /// Token image of the binding element (`<fx:Binding>`).
+        image: String,
+        line: u32,
+    },
     /// `<fx:Vector>` without its required `type` attribute
     /// (`mxml.InterfaceCompiler.VectorTypeRequired`).
     #[error("'type' is a required attribute for the Vector tag.")]
@@ -194,13 +234,83 @@ fn empty_document_error(source: &str) -> ParseError {
     ParseError::EmptyDocument { line, col }
 }
 
+/// Xerces fatal at EOF inside open elements (`PrematureEOF` family):
+/// the SAX scanner reports `XML document structures must start and end
+/// within the same entity.` at the EOF locator position before the
+/// grammar ever runs, so a token stream that simply runs out maps here.
+fn eof_structures_error(source: &str) -> ParseError {
+    let (line, col) = checks::position_after(source, source.len());
+    ParseError::ScannerError {
+        message: "XML document structures must start and end within the same entity.".to_string(),
+        line,
+        col,
+        colon: false,
+    }
+}
+
+fn map_unexpected_end(error: ParseError, source: &str) -> ParseError {
+    if error == ParseError::UnexpectedEnd {
+        eof_structures_error(source)
+    } else {
+        error
+    }
+}
+
+/// `parseApplication` expects a START_ELEMENT root: a language tag there
+/// is the JavaCC `InvalidToken` following the empty stream-start token.
+/// Its position is the SAX locator just past the root start tag (the
+/// first token's begin position, `MxmlScanner.assignTokenPosition`).
+fn root_language_error(open: &Open, source: &str) -> ParseError {
+    let bytes = source.as_bytes();
+    let mut i = bytes.iter().position(|&b| b == b'<').unwrap_or(0);
+    let mut quote: Option<u8> = None;
+    while i < bytes.len() {
+        match quote {
+            Some(q) if bytes[i] == q => quote = None,
+            Some(_) => {}
+            None if bytes[i] == b'"' || bytes[i] == b'\'' => quote = Some(bytes[i]),
+            None if bytes[i] == b'>' => break,
+            None => {}
+        }
+        i += 1;
+    }
+    let (line, col) = checks::position_after(source, (i + 1).min(source.len()));
+    ParseError::InvalidToken {
+        parent: String::new(),
+        child: format!("<{}>", open.tag.qualified()),
+        line,
+        col,
+    }
+}
+
+/// Trailing markup after the root element: an element is
+/// `InvalidMarkupAfterRootElement` at its name, character data is
+/// `ContentIllegalInTrailingMisc` at its first character.
+fn trailing_error(cursor: &Cursor) -> Option<ParseError> {
+    match cursor.peek() {
+        Some(Tok::Open { tag, .. }) => Some(ParseError::TrailingContent {
+            line: tag.line,
+            col: tag.col.saturating_add(1),
+        }),
+        Some(Tok::Text(_, line, col)) => Some(ParseError::TrailingText {
+            line: *line,
+            col: *col,
+        }),
+        Some(Tok::Close { line, col, .. }) => Some(ParseError::TrailingContent {
+            line: *line,
+            col: col.saturating_add(1),
+        }),
+        None => None,
+    }
+}
+
 /// Entry point: `parseApplication` — one root component + EOF.
 ///
 /// Leading character data is rejected as a prolog violation, mirroring
 /// the reference (`Content is not allowed in prolog`).
 pub fn parse(source: &str) -> Result<Document, ParseError> {
     let (toks, language_namespace, pi_warnings) = tokenize(source)?;
-    if matches!(toks.first(), Some(Tok::Text(_))) {
+    if matches!(toks.first(), Some(Tok::Text(..))) {
         return Err(ParseError::PrologContent);
     }
     let mut cursor = Cursor {
@@ -214,13 +324,12 @@ pub fn parse(source: &str) -> Result<Document, ParseError> {
         return Err(empty_document_error(source));
     };
     if open.lang.is_some() {
-        return Err(ParseError::RootMustBeComponent {
-            found: open.tag.qualified(),
-        });
+        return Err(root_language_error(&open, source));
     }
-    let root = parse_application_component(&mut cursor, open)?;
-    if cursor.peek().is_some() {
-        return Err(ParseError::TrailingContent);
+    let root = parse_application_component(&mut cursor, open)
+        .map_err(|error| map_unexpected_end(error, source))?;
+    if let Some(error) = trailing_error(&cursor) {
+        return Err(error);
     }
     Ok(Document {
         root,
@@ -240,7 +349,7 @@ pub fn parse_all(source: &str) -> Result<Document, Vec<ParseError>> {
         Ok(triple) => triple,
         Err(error) => return Err(vec![error]),
     };
-    if matches!(toks.first(), Some(Tok::Text(_))) {
+    if matches!(toks.first(), Some(Tok::Text(..))) {
         return Err(vec![ParseError::PrologContent]);
     }
     let mut cursor = Cursor {
@@ -254,14 +363,12 @@ pub fn parse_all(source: &str) -> Result<Document, Vec<ParseError>> {
         return Err(vec![empty_document_error(source)]);
     };
     if open.lang.is_some() {
-        return Err(vec![ParseError::RootMustBeComponent {
-            found: open.tag.qualified(),
-        }]);
+        return Err(vec![root_language_error(&open, source)]);
     }
     match parse_application_component(&mut cursor, open) {
         Ok(root) => {
-            if cursor.peek().is_some() {
-                cursor.errors.push(ParseError::TrailingContent);
+            if let Some(error) = trailing_error(&cursor) {
+                cursor.errors.push(error);
             }
             if cursor.errors.is_empty() {
                 Ok(Document {
@@ -275,7 +382,11 @@ pub fn parse_all(source: &str) -> Result<Document, Vec<ParseError>> {
         }
         Err(fatal) => {
             cursor.errors.push(fatal);
-            Err(cursor.errors)
+            Err(cursor
+                .errors
+                .into_iter()
+                .map(|error| map_unexpected_end(error, source))
+                .collect())
         }
     }
 }
@@ -286,7 +397,7 @@ pub fn parse_all(source: &str) -> Result<Document, Vec<ParseError>> {
 /// payload). The root keeps its tag, attributes, and children.
 pub fn parse_xml_fragment(source: &str) -> Result<Node, ParseError> {
     let (toks, _, _) = tokenize(source)?;
-    if matches!(toks.first(), Some(Tok::Text(_))) {
+    if matches!(toks.first(), Some(Tok::Text(..))) {
         return Err(ParseError::PrologContent);
     }
     let mut cursor = Cursor {
@@ -299,5 +410,6 @@ pub fn parse_xml_fragment(source: &str) -> Result<Node, ParseError> {
     let Some(open) = cursor.next_open() else {
         return Err(empty_document_error(source));
     };
-    parse_anonymous_object(&mut cursor, open)
+    parse_anonymous_object(&mut cursor, open, String::new())
+        .map_err(|error| map_unexpected_end(error, source))
 }

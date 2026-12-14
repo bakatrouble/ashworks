@@ -61,6 +61,8 @@ pub(super) fn parse_all_mxml(
                         ParseError::ConflictingLanguageNamespace { line, col, .. }
                         | ParseError::InlineSecondRoot { line, col, .. }
                         | ParseError::EmptyDocument { line, col }
+                        | ParseError::InvalidToken { line, col, .. }
+                        | ParseError::TrailingText { line, col }
                         | ParseError::UnexpectedElementAt { line, col, .. } => super::super::report::asc_block(
                             &path,
                             *line,
@@ -75,8 +77,45 @@ pub(super) fn parse_all_mxml(
                         | ParseError::ClassNameSpecifiedMoreThanOnce { line }
                         | ParseError::DefinitionNameRequired { line }
                         | ParseError::VectorTypeRequired { line }
+                        | ParseError::BindingInDeclarations { line, .. }
                         | ParseError::StateNameRequired { line } => {
                             super::super::report::generic(&path, i32::try_from(*line).unwrap_or(i32::MAX), false, &message, &lines)
+                        }
+                        // Trailing element markup after the root element
+                        // (`InvalidMarkupAfterRootElement`, logged as a
+                        // CompilerMessage with the col:-colon shape).
+                        ParseError::TrailingContent { line, col } => {
+                            super::super::report::embed_block(
+                                &path,
+                                *line,
+                                Some(*col),
+                                &message,
+                                excerpt(*line),
+                            )
+                        }
+                        // Xerces scanner fatals: the SAX locator position
+                        // rides the error; `colon` selects the
+                        // CompilerMessage log shape over logError's.
+                        ParseError::ScannerError {
+                            line, col, colon, ..
+                        } => {
+                            if *colon {
+                                super::super::report::embed_block(
+                                    &path,
+                                    *line,
+                                    Some(*col),
+                                    &message,
+                                    excerpt(*line),
+                                )
+                            } else {
+                                super::super::report::asc_block(
+                                    &path,
+                                    *line,
+                                    *col,
+                                    &message,
+                                    excerpt(*line),
+                                )
+                            }
                         }
                         _ => format!("{path}: Error: {error}\n"),
                     }

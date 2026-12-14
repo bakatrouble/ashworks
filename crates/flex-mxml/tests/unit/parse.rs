@@ -15,17 +15,16 @@ const FX: &str = "xmlns:fx=\"http://ns.adobe.com/mxml/2009\"";
 const MX: &str = "xmlns:mx=\"library://ns.adobe.com/flex/mx\"";
 
 #[test]
-fn unexpected_element_names_parent() {
-    // `<mx:request>` is only valid inside a service: the error names the
-    // offending child and the enclosing tag, like the reference.
-    let err = parse(&format!(
+fn stray_request_tag_is_generic_component() {
+    // `MxmlScanner.findElementType` (`MxmlScanner.java:285-296`): in the
+    // Flex2 lex state `<mx:request>` downgrades to START_ELEMENT, so the
+    // parser accepts it as a generic component (the builder then reports
+    // it cannot resolve `<mx:request>`, downstream of the parser).
+    let doc = parse(&format!(
         "<s:Application {SPARK} {MX}><s:Button><mx:request/></s:Button></s:Application>"
     ))
-    .unwrap_err();
-    assert_eq!(
-        err.to_string(),
-        "Parse error: 'mx:request' is not allowed to follow 's:Button'."
-    );
+    .expect("stray request tag parses as a generic component");
+    assert!(doc.dump().contains("mx:request"), "{}", doc.dump());
 }
 
 #[test]
@@ -47,7 +46,7 @@ fn mismatched_end_tag_matches_xerces() {
 #[test]
 fn trailing_content_matches_reference() {
     let err = parse(&format!("<s:A {SPARK}/><s:B {SPARK}/>")).unwrap_err();
-    assert_eq!(err, ParseError::TrailingContent);
+    assert!(matches!(err, ParseError::TrailingContent { .. }), "{err:?}");
     assert_eq!(
         err.to_string(),
         "The markup in the document following the root element must be well-formed."
@@ -56,9 +55,9 @@ fn trailing_content_matches_reference() {
 
 #[test]
 fn binding_in_declarations_rejected() {
-    // The reference rejects `<fx:Binding>` under `Declarations`
-    // (`must be a child of the root tag`); ours reports the
-    // `InvalidToken` shape with the same child and parent.
+    // The grammar admits `parseBinding` under `Declarations`
+    // (`Grammar.jj:311-332`, `399`); `DocumentBuilder.java:767` rejects
+    // it there with `LanguageNodeInDeclarationError`.
     let err = parse(&format!(
         "<s:Application {SPARK} {FX}><fx:Declarations>\
          <fx:Binding source=\"a\" destination=\"b\"/></fx:Declarations></s:Application>"
@@ -66,7 +65,7 @@ fn binding_in_declarations_rejected() {
     .unwrap_err();
     assert_eq!(
         err.to_string(),
-        "Parse error: 'fx:Binding' is not allowed to follow 'fx:Declarations'."
+        "'<fx:Binding>' must be a child of the root tag."
     );
 }
 

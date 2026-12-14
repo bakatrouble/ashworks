@@ -1,0 +1,6 @@
+{
+ "id": "e90-cdata-before-root",
+ "main": "Main.mxml",
+ "extra_args": [],
+ "note": "Xerces scanner: MarkupNotRecognizedInProlog (CDATA before root)"
+}

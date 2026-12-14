@@ -1,0 +1,6 @@
+{
+ "id": "e80-root-language-tag",
+ "main": "Main.mxml",
+ "extra_args": [],
+ "note": "Grammar.jj parseApplication: language-tag root (InvalidToken after empty token)"
+}

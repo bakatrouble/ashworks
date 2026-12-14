@@ -1,0 +1,280 @@
+//! `MxmlScanner` port: SAX event stream → classified tokens.
+
+use std::collections::HashMap;
+
+use quick_xml::events::Event;
+use quick_xml::{Reader, XmlVersion};
+
+use super::lexstate::LexState;
+use super::scan::{push_text, split_attributes, split_qualified};
+use super::{ParseError, Tok};
+
+/// `tokenize` output: tokens, language namespace, PI payloads.
+pub(crate) type TokenizeOut = (Vec<Tok>, Option<String>, Vec<String>);
+
+pub(crate) fn tokenize(source: &str) -> Result<TokenizeOut, ParseError> {
+    if let Some(error) = super::checks::leading_xml_pi_error(source) {
+        return Err(error);
+    }
+    let mut reader = Reader::from_str(source);
+    reader.config_mut().trim_text(false);
+    // End-name checking stays off: the productions detect mismatched
+    // closes themselves (`expect_close`), and leaf-text elements
+    // (Style/Script) must surface child elements as tokens so the
+    // grammar can reject them with the reference InvalidToken wording
+    // (`flex2/compiler/mxml/InterfaceCompiler.java:2358`)
+    // instead of a scanner mismatch.
+    reader.config_mut().check_end_names = false;
+
+    // Namespace scope stack; each entry maps prefix ("" = default) to URI.
+    let mut scopes: Vec<HashMap<String, String>> = vec![HashMap::new()];
+    // First language namespace seen (`MxmlScanner.languageNamespace`).
+    let mut language_namespace: Option<String> = None;
+
+    let mut toks = Vec::new();
+    let mut pi_warnings: Vec<String> = Vec::new();
+    let mut buf = Vec::new();
+    let mut lex_state = LexState::Flex2;
+    let mut depth: usize = 0;
+    let mut seen_open = false;
+    let mut prev_end: usize = 0;
+    loop {
+        match reader.read_event_into(&mut buf) {
+            Ok(Event::Start(e)) => {
+                let (prefix, local) = split_qualified(e.name().as_ref());
+                let end = usize::try_from(reader.buffer_position()).unwrap_or(usize::MAX);
+                let tag_start = super::lexstate::find_tag_start(source, prev_end, end);
+                if let Some(error) = super::tagcheck::scan_start_tag(
+                    source,
+                    tag_start,
+                    &super::lexstate::bound_prefixes(&scopes),
+                ) {
+                    return Err(error);
+                }
+                let (attrs, xmlns) = split_attributes(&e)?;
+                let mut tok = super::checks::register_open(
+                    &mut scopes,
+                    &mut language_namespace,
+                    source,
+                    end,
+                    &prefix,
+                    &local,
+                    attrs,
+                    &xmlns,
+                    true,
+                )?;
+                super::lexstate::apply_open_state(&mut lex_state, &mut tok);
+                toks.push(tok);
+                depth += 1;
+                seen_open = true;
+            }
+            Ok(Event::Empty(e)) => {
+                let (prefix, local) = split_qualified(e.name().as_ref());
+                let end = usize::try_from(reader.buffer_position()).unwrap_or(usize::MAX);
+                let tag_start = super::lexstate::find_tag_start(source, prev_end, end);
+                if let Some(error) = super::tagcheck::scan_start_tag(
+                    source,
+                    tag_start,
+                    &super::lexstate::bound_prefixes(&scopes),
+                ) {
+                    return Err(error);
+                }
+                let (attrs, extra) = split_attributes(&e)?;
+                let qualified = if prefix.is_empty() {
+                    local.clone()
+                } else {
+                    format!("{prefix}:{local}")
+                };
+                let mut tok = super::checks::register_open(
+                    &mut scopes,
+                    &mut language_namespace,
+                    source,
+                    end,
+                    &prefix,
+                    &local,
+                    attrs,
+                    &extra,
+                    false,
+                )?;
+                let base = super::lexstate::apply_open_state(&mut lex_state, &mut tok);
+                super::lexstate::apply_close_state(&mut lex_state, base);
+                toks.push(tok);
+                seen_open = true;
+                let (line, col) = super::checks::tag_position(source, end);
+                toks.push(Tok::Close {
+                    qualified,
+                    line,
+                    col,
+                });
+            }
+            Ok(Event::End(e)) => {
+                let qualified = e.name().as_ref().to_owned();
+                let end = usize::try_from(reader.buffer_position()).unwrap_or(usize::MAX);
+                if let Some(error) = super::scan_fault::end_tag_error(source, prev_end, end) {
+                    return Err(error);
+                }
+                let (line, col) = super::checks::tag_position(source, end);
+                let (eprefix, elocal) = split_qualified(&qualified);
+                let ens = scopes
+                    .iter()
+                    .rev()
+                    .find_map(|s| s.get(&eprefix))
+                    .cloned()
+                    .unwrap_or_default();
+                super::lexstate::apply_close_state(
+                    &mut lex_state,
+                    super::scan::classify(&ens, &elocal),
+                );
+                depth = depth.saturating_sub(1);
+                scopes.pop();
+                toks.push(Tok::Close {
+                    qualified,
+                    line,
+                    col,
+                });
+            }
+            Ok(Event::Text(e)) => {
+                let end = usize::try_from(reader.buffer_position()).unwrap_or(usize::MAX);
+                let start = end.saturating_sub(e.as_ref().len());
+                if depth > 0
+                    && let Some(error) = super::refs::scan_text_region(source, start, end, false)
+                {
+                    return Err(error);
+                }
+                let (line, col) = super::checks::position_after(source, start);
+                push_text(
+                    &mut toks,
+                    e.xml_content(XmlVersion::Implicit1_0).into_owned(),
+                    line,
+                    col,
+                );
+            }
+            Ok(Event::CData(e)) => {
+                let end = usize::try_from(reader.buffer_position()).unwrap_or(usize::MAX);
+                let content_start = end.saturating_sub(e.as_ref().len() + 3);
+                if depth == 0 {
+                    // CDATA markup in Misc: before the root it is
+                    // `MarkupNotRecognizedInProlog`, after the root the
+                    // misc scanner expects a comment (`XMLDocument-
+                    // ScannerMMImpl.java:1270-1287` trailing section).
+                    let message = if seen_open {
+                        "Comment must start with \"<!--\".".to_string()
+                    } else {
+                        "The markup in the document preceding the root element must be well-formed."
+                            .to_string()
+                    };
+                    let offset = content_start.saturating_sub(7);
+                    let (line, col) = super::checks::position_after(source, offset);
+                    return Err(ParseError::ScannerError {
+                        message,
+                        line,
+                        col,
+                        colon: false,
+                    });
+                }
+                if let Some(error) =
+                    super::refs::scan_invalid_chars(source, content_start, end.saturating_sub(3))
+                {
+                    return Err(error);
+                }
+                // The CDATA token begins at its `<` (`<![CDATA[`).
+                let (line, col) =
+                    super::checks::position_after(source, content_start.saturating_sub(9));
+                push_text(
+                    &mut toks,
+                    e.xml_content(XmlVersion::Implicit1_0).into_owned(),
+                    line,
+                    col,
+                );
+            }
+            Ok(Event::PI(e)) => {
+                let end = usize::try_from(reader.buffer_position()).unwrap_or(usize::MAX);
+                if let Some(error) = super::scan_fault::xml_pi_error(source, prev_end, end) {
+                    return Err(error);
+                }
+                // `MxmlScanner.processingInstruction`: warn + ignore
+                // (the `<?xml …?>` declaration arrives as `Event::Decl`).
+                pi_warnings.push(e.content().trim_start().to_string());
+            }
+            Ok(Event::Comment(e)) => {
+                let end = usize::try_from(reader.buffer_position()).unwrap_or(usize::MAX);
+                let content_start = end.saturating_sub(e.as_ref().len() + 7);
+                let content_end = end.saturating_sub(3);
+                if let Some(rel) = source
+                    .get(content_start + 4..content_end)
+                    .and_then(|s| s.find("--"))
+                {
+                    let offset = content_start + 4 + rel + 2;
+                    let (line, col) = super::checks::position_after(source, offset);
+                    return Err(ParseError::ScannerError {
+                        message: "The string \"--\" is not permitted within comments.".to_string(),
+                        line,
+                        col,
+                        colon: false,
+                    });
+                }
+            }
+            Ok(Event::Decl(_)) => {
+                // `<?xml …?>` outside offset 0 arrives as a Decl event
+                // too: the reserved-target rule applies identically
+                // (the offset-0 declaration is allowed through).
+                let end = usize::try_from(reader.buffer_position()).unwrap_or(usize::MAX);
+                if super::lexstate::find_tag_start(source, prev_end, end) > 0
+                    && let Some(error) = super::scan_fault::xml_pi_error(source, prev_end, end)
+                {
+                    return Err(error);
+                }
+            }
+            Ok(Event::DocType(_)) => {}
+            Ok(Event::GeneralRef(e)) => {
+                let end = usize::try_from(reader.buffer_position()).unwrap_or(usize::MAX);
+                let name = e.into_inner().into_owned();
+                let start = end.saturating_sub(name.len() + 2);
+                // quick-xml delivers everything between `&` and `;` as
+                // one general reference — including names with spaces
+                // (`& b;`) and invalid character references (`&#xZZ;`):
+                // the Xerces reference rules arbitrate all of them.
+                if let Err(error) = super::refs::parse_reference(source, start) {
+                    return Err(error);
+                }
+                let text = match name.as_str() {
+                    "amp" => "&".to_string(),
+                    "lt" => "<".to_string(),
+                    "gt" => ">".to_string(),
+                    "quot" => "\"".to_string(),
+                    "apos" => "'".to_string(),
+                    _ => {
+                        // A validated character reference (`#…`).
+                        let rest = name.strip_prefix('#').unwrap_or_default();
+                        let (radix, digits) = match rest.strip_prefix('x') {
+                            Some(hex) => (16, hex),
+                            None => (10, rest),
+                        };
+                        u32::from_str_radix(digits, radix)
+                            .ok()
+                            .and_then(char::from_u32)
+                            .map_or_else(String::new, |c| c.to_string())
+                    }
+                };
+                let (line, col) = super::checks::position_after(source, start);
+                push_text(&mut toks, text, line, col);
+            }
+            Ok(Event::Eof) => break,
+            Err(e) => {
+                let end = usize::try_from(reader.buffer_position()).unwrap_or(usize::MAX);
+                return Err(super::scan_fault::normalize_xml_error(
+                    e.to_string(),
+                    source,
+                    end,
+                    prev_end,
+                    depth,
+                    seen_open,
+                    &super::lexstate::bound_prefixes(&scopes),
+                ));
+            }
+        }
+        prev_end = usize::try_from(reader.buffer_position()).unwrap_or(prev_end);
+        buf.clear();
+    }
+    Ok((toks, language_namespace, pi_warnings))
+}

@@ -7,10 +7,39 @@ use crate::dom::{Attribute, Node, PrimitiveKind};
 mod services;
 mod structures;
 
-use services::{parse_array_child, parse_model, parse_vector, parse_xml_like};
+use services::{
+    parse_arguments, parse_array_child, parse_http_service, parse_model, parse_vector,
+    parse_xml_like,
+};
+
+/// JavaCC `InvalidToken` at the following token (`InterfaceCompiler.java:578`).
+pub(super) fn invalid_token(parent: String, child: String, line: u32, col: u32) -> ParseError {
+    ParseError::InvalidToken {
+        parent,
+        child,
+        line,
+        col,
+    }
+}
+
+/// `(qualified, lang, line, col)` of the open token at the cursor.
+pub(super) fn peek_open(cursor: &Cursor) -> Option<(String, Option<Lang>, u32, u32)> {
+    match cursor.peek() {
+        Some(Tok::Open { tag, lang, .. }) => Some((tag.qualified(), *lang, tag.line, tag.col)),
+        _ => None,
+    }
+}
+
+/// The JavaCC previous-token image after consuming character data.
+pub(super) fn text_token(cursor: &Cursor) -> Option<(String, u32, u32)> {
+    match cursor.toks.get(cursor.pos) {
+        Some(Tok::Text(text, line, col)) => Some((text.clone(), *line, *col)),
+        _ => None,
+    }
+}
 use structures::{
-    ServiceKind, parse_definition, parse_design_layer, parse_http_service, parse_inline_component,
-    parse_library, parse_private, parse_reparent, parse_service,
+    ServiceKind, parse_definition, parse_design_layer, parse_inline_component, parse_library,
+    parse_private, parse_reparent, parse_service,
 };
 
 /// `parseApplicationComponent`: the document root.
@@ -20,20 +49,26 @@ pub(crate) fn parse_application_component(
 ) -> Result<Node, ParseError> {
     let qual = open.tag.qualified();
     let mut children = Vec::new();
+    let mut prev = format!("<{qual}>");
     loop {
         match cursor.peek() {
             None => return Err(ParseError::UnexpectedEnd),
             Some(Tok::Close { .. }) => break,
-            Some(Tok::Text(_)) => {
-                if let Some(Tok::Text(t)) = cursor.toks.get(cursor.pos).cloned() {
+            Some(Tok::Text(..)) => {
+                if let Some(Tok::Text(t, ..)) = cursor.toks.get(cursor.pos).cloned() {
                     cursor.pos += 1;
+                    prev = t.clone();
                     children.push(Node::Text(t));
                 }
             }
             Some(Tok::Open { .. }) => {
-                if let Some(node) = cursor.next_child(|c, o| parse_ui_child(c, o, &qual))? {
+                let child_qual = peek_open(cursor).map_or_else(String::new, |(q, ..)| q);
+                if let Some(node) =
+                    cursor.next_child(|c, o| parse_ui_child(c, o, prev.clone(), true))?
+                {
                     children.push(node);
                 }
+                prev = format!("</{child_qual}>");
             }
         }
     }
@@ -49,20 +84,26 @@ pub(crate) fn parse_application_component(
 fn parse_ui_component(cursor: &mut Cursor, open: Open) -> Result<Node, ParseError> {
     let qual = open.tag.qualified();
     let mut children = Vec::new();
+    let mut prev = format!("<{qual}>");
     loop {
         match cursor.peek() {
             None => return Err(ParseError::UnexpectedEnd),
             Some(Tok::Close { .. }) => break,
-            Some(Tok::Text(_)) => {
-                if let Some(Tok::Text(t)) = cursor.toks.get(cursor.pos).cloned() {
+            Some(Tok::Text(..)) => {
+                if let Some(Tok::Text(t, ..)) = cursor.toks.get(cursor.pos).cloned() {
                     cursor.pos += 1;
+                    prev = t.clone();
                     children.push(Node::Text(t));
                 }
             }
             Some(Tok::Open { .. }) => {
-                if let Some(node) = cursor.next_child(|c, o| parse_ui_child(c, o, &qual))? {
+                let child_qual = peek_open(cursor).map_or_else(String::new, |(q, ..)| q);
+                if let Some(node) =
+                    cursor.next_child(|c, o| parse_ui_child(c, o, prev.clone(), false))?
+                {
                     children.push(node);
                 }
+                prev = format!("</{child_qual}>");
             }
         }
     }
@@ -77,8 +118,15 @@ fn parse_ui_component(cursor: &mut Cursor, open: Open) -> Result<Node, ParseErro
 /// One child in a `parseApplicationComponent` / `parseUIComponent` /
 /// `parseState` position: CDATA, language tags, declarations, services,
 /// faceless values, or a nested UI component.
-fn parse_ui_child(cursor: &mut Cursor, open: Open, parent: &str) -> Result<Node, ParseError> {
+fn parse_ui_child(
+    cursor: &mut Cursor,
+    open: Open,
+    parent_prev: String,
+    allow_service: bool,
+) -> Result<Node, ParseError> {
     let qual = open.tag.qualified();
+    let (line, col) = (open.tag.line, open.tag.col);
+    let invalid = |parent_prev: String| invalid_token(parent_prev, format!("<{qual}>"), line, col);
     match open.lang {
         None => parse_ui_component(cursor, open),
         Some(Lang::Script) => {
@@ -122,16 +170,30 @@ fn parse_ui_child(cursor: &mut Cursor, open: Open, parent: &str) -> Result<Node,
         Some(Lang::DesignLayer) => parse_design_layer(cursor, open),
         Some(Lang::Reparent) => parse_reparent(cursor, open),
         Some(Lang::InlineComponent) => parse_inline_component(cursor, open),
-        Some(Lang::RemoteObject) => parse_service(cursor, open, ServiceKind::RemoteObject),
-        Some(Lang::WebService) => parse_service(cursor, open, ServiceKind::WebService),
-        Some(Lang::Operation) => parse_service(cursor, open, ServiceKind::Operation),
-        Some(Lang::Method) => parse_service(cursor, open, ServiceKind::Method),
-        Some(Lang::Arguments) => parse_service(cursor, open, ServiceKind::Arguments),
-        Some(Lang::HttpService) => parse_http_service(cursor, open),
-        Some(Lang::Request) => Err(ParseError::UnexpectedElement {
-            qualified: qual,
-            parent: parent.to_string(),
-        }),
+        Some(Lang::RemoteObject) if allow_service => {
+            parse_service(cursor, open, ServiceKind::RemoteObject)
+        }
+        Some(Lang::WebService) if allow_service => {
+            parse_service(cursor, open, ServiceKind::WebService)
+        }
+        Some(Lang::Operation) if allow_service => {
+            parse_service(cursor, open, ServiceKind::Operation)
+        }
+        Some(Lang::Method) if allow_service => parse_service(cursor, open, ServiceKind::Method),
+        Some(Lang::Arguments) if allow_service => parse_arguments(cursor, open),
+        Some(Lang::HttpService) if allow_service => parse_http_service(cursor, open),
+        // Service productions are not UI-component children
+        // (`parseUIComponent`, `Grammar.jj:251-273`); `<mx:request>`
+        // reaches here only inside a service lex state nested in UI.
+        Some(
+            Lang::RemoteObject
+            | Lang::WebService
+            | Lang::Operation
+            | Lang::Method
+            | Lang::Arguments
+            | Lang::HttpService
+            | Lang::Request,
+        ) => Err(invalid(parent_prev)),
     }
 }
 
@@ -139,29 +201,48 @@ fn parse_ui_child(cursor: &mut Cursor, open: Open, parent: &str) -> Result<Node,
 fn parse_declarations(cursor: &mut Cursor, open: &Open) -> Result<Node, ParseError> {
     let qual = open.tag.qualified();
     let mut children = Vec::new();
+    let mut prev = format!("<{qual}>");
     loop {
         match cursor.peek() {
             None => return Err(ParseError::UnexpectedEnd),
             Some(Tok::Close { .. }) => break,
-            Some(Tok::Text(_)) => {
-                return Err(ParseError::UnexpectedText {
-                    context: "parseDeclarations",
-                });
+            Some(Tok::Text(..)) => {
+                let (text, line, col) = text_token(cursor).unwrap_or_default();
+                return Err(invalid_token(prev, text, line, col));
             }
             Some(Tok::Open { .. }) => {
-                if let Some(node) = cursor.next_child(|c, o| {
-                    // The reference rejects `<fx:Binding>` under
-                    // `Declarations` (`must be a child of the root tag`).
-                    if o.lang == Some(Lang::Binding) {
-                        return Err(ParseError::UnexpectedElement {
-                            qualified: o.tag.qualified(),
-                            parent: qual.clone(),
-                        });
-                    }
-                    parse_ui_child(c, o, &qual)
-                })? {
+                let Some((child_qual, child_lang, child_line, child_col)) = peek_open(cursor)
+                else {
+                    return Err(ParseError::UnexpectedEnd);
+                };
+                // `parseDeclarations` (`Grammar.jj:311-332`) admits no
+                // language components (Script/Style/Metadata).
+                if matches!(
+                    child_lang,
+                    Some(Lang::Script | Lang::Style | Lang::Metadata)
+                ) {
+                    return Err(invalid_token(
+                        prev,
+                        format!("<{child_qual}>"),
+                        child_line,
+                        child_col,
+                    ));
+                }
+                // The grammar admits `parseBinding` here
+                // (`parseFacelessComponent`, `Grammar.jj:399`); the
+                // builder rejects it (`DocumentBuilder.java:767`).
+                if child_lang == Some(Lang::Binding) {
+                    return Err(ParseError::BindingInDeclarations {
+                        image: format!("<{child_qual}>"),
+                        line: child_line,
+                    });
+                }
+                if let Some(node) =
+                    cursor.next_child(|c, o| parse_ui_child(c, o, prev.clone(), true))?
+                {
                     children.push(node);
                 }
+                prev = format!("</{child_qual}>");
             }
         }
     }
@@ -180,20 +261,38 @@ fn parse_state(cursor: &mut Cursor, open: Open) -> Result<Node, ParseError> {
     }
     let attrs = open.attrs;
     let mut children = Vec::new();
+    let mut prev = format!("<{qual}>");
     loop {
         match cursor.peek() {
             None => return Err(ParseError::UnexpectedEnd),
             Some(Tok::Close { .. }) => break,
-            Some(Tok::Text(_)) => {
-                if let Some(Tok::Text(t)) = cursor.toks.get(cursor.pos).cloned() {
-                    cursor.pos += 1;
-                    children.push(Node::Text(t));
-                }
+            Some(Tok::Text(..)) => {
+                // `parseState` (`Grammar.jj:409-429`) admits no CDATA.
+                let (text, tline, tcol) = text_token(cursor).unwrap_or_default();
+                return Err(invalid_token(prev, text, tline, tcol));
             }
             Some(Tok::Open { .. }) => {
-                if let Some(node) = cursor.next_child(|c, o| parse_ui_child(c, o, &qual))? {
+                let Some((child_qual, child_lang, child_line, child_col)) = peek_open(cursor)
+                else {
+                    return Err(ParseError::UnexpectedEnd);
+                };
+                if matches!(
+                    child_lang,
+                    Some(Lang::Script | Lang::Style | Lang::Metadata)
+                ) {
+                    return Err(invalid_token(
+                        prev,
+                        format!("<{child_qual}>"),
+                        child_line,
+                        child_col,
+                    ));
+                }
+                if let Some(node) =
+                    cursor.next_child(|c, o| parse_ui_child(c, o, prev.clone(), false))?
+                {
                     children.push(node);
                 }
+                prev = format!("</{child_qual}>");
             }
         }
     }
@@ -210,20 +309,27 @@ fn parse_array(cursor: &mut Cursor, open: Open) -> Result<Node, ParseError> {
     let qual = open.tag.qualified();
     let attrs = open.attrs;
     let mut children = Vec::new();
+    let mut prev = format!("<{qual}>");
     loop {
         match cursor.peek() {
             None => return Err(ParseError::UnexpectedEnd),
             Some(Tok::Close { .. }) => break,
-            Some(Tok::Text(_)) => {
-                if let Some(Tok::Text(t)) = cursor.toks.get(cursor.pos).cloned() {
+            Some(Tok::Text(..)) => {
+                if let Some(Tok::Text(t, ..)) = cursor.toks.get(cursor.pos).cloned() {
                     cursor.pos += 1;
+                    prev = t.clone();
                     children.push(Node::Text(t));
                 }
             }
             Some(Tok::Open { .. }) => {
-                if let Some(node) = cursor.next_child(parse_array_child)? {
+                let child_qual = peek_open(cursor).map_or_else(String::new, |(q, ..)| q);
+                let parent_prev = prev.clone();
+                if let Some(node) =
+                    cursor.next_child(|c, o| parse_array_child(c, o, &parent_prev))?
+                {
                     children.push(node);
                 }
+                prev = format!("</{child_qual}>");
             }
         }
     }
@@ -247,8 +353,8 @@ fn parse_leaf_text(
         match cursor.peek() {
             None => return Err(ParseError::UnexpectedEnd),
             Some(Tok::Close { .. }) => break,
-            Some(Tok::Text(_)) => {
-                if let Some(Tok::Text(t)) = cursor.toks.get(cursor.pos).cloned() {
+            Some(Tok::Text(..)) => {
+                if let Some(Tok::Text(t, ..)) = cursor.toks.get(cursor.pos).cloned() {
                     cursor.pos += 1;
                     text.push_str(&t);
                 }
@@ -257,9 +363,16 @@ fn parse_leaf_text(
                 let Some(child) = cursor.next_open() else {
                     return Err(ParseError::UnexpectedEnd);
                 };
+                // Previous JavaCC token: the accumulated character data,
+                // or the leaf's own start tag when no text preceded.
+                let parent = if text.is_empty() {
+                    format!("<{qual}>")
+                } else {
+                    text.clone()
+                };
                 return Err(ParseError::UnexpectedElementAt {
                     qualified: child.tag.qualified(),
-                    parent: text.clone(),
+                    parent,
                     line: child.tag.line,
                     col: child.tag.col,
                 });
@@ -290,19 +403,20 @@ fn parse_binding(cursor: &mut Cursor, open: Open) -> Result<Node, ParseError> {
     let attrs = open.attrs;
     match cursor.peek() {
         Some(Tok::Close { .. }) => {}
-        Some(Tok::Text(_)) => {
-            return Err(ParseError::UnexpectedText {
-                context: "parseBinding",
-            });
+        Some(Tok::Text(..)) => {
+            let (text, tline, tcol) = text_token(cursor).unwrap_or_default();
+            return Err(invalid_token(format!("<{qual}>"), text, tline, tcol));
         }
         Some(Tok::Open { .. }) => {
             let Some(child) = cursor.next_open() else {
                 return Err(ParseError::UnexpectedEnd);
             };
-            return Err(ParseError::UnexpectedElement {
-                qualified: child.tag.qualified(),
-                parent: qual.clone(),
-            });
+            return Err(invalid_token(
+                format!("<{qual}>"),
+                format!("<{}>", child.tag.qualified()),
+                child.tag.line,
+                child.tag.col,
+            ));
         }
         None => return Err(ParseError::UnexpectedEnd),
     }
@@ -311,29 +425,45 @@ fn parse_binding(cursor: &mut Cursor, open: Open) -> Result<Node, ParseError> {
 }
 
 /// `parseAnonymousObject`: generic elements as key/value maps, recursively.
-pub(crate) fn parse_anonymous_object(cursor: &mut Cursor, open: Open) -> Result<Node, ParseError> {
+/// `parent_prev` is the JavaCC previous-token image in the enclosing
+/// production, named when this element is a language tag (only generic
+/// START_ELEMENT tokens are admitted here, `Grammar.jj:564-583`).
+pub(crate) fn parse_anonymous_object(
+    cursor: &mut Cursor,
+    open: Open,
+    parent_prev: String,
+) -> Result<Node, ParseError> {
     let qual = open.tag.qualified();
-    if let Some(lang) = open.lang {
-        return Err(ParseError::UnsupportedLanguage {
-            element: qual,
-            production: lang.production(),
-        });
+    if open.lang.is_some() {
+        return Err(invalid_token(
+            parent_prev,
+            format!("<{qual}>"),
+            open.tag.line,
+            open.tag.col,
+        ));
     }
     let mut children = Vec::new();
+    let mut prev = format!("<{qual}>");
     loop {
         match cursor.peek() {
             None => return Err(ParseError::UnexpectedEnd),
             Some(Tok::Close { .. }) => break,
-            Some(Tok::Text(_)) => {
-                if let Some(Tok::Text(t)) = cursor.toks.get(cursor.pos).cloned() {
+            Some(Tok::Text(..)) => {
+                if let Some(Tok::Text(t, ..)) = cursor.toks.get(cursor.pos).cloned() {
                     cursor.pos += 1;
+                    prev = t.clone();
                     children.push(Node::Text(t));
                 }
             }
             Some(Tok::Open { .. }) => {
-                if let Some(node) = cursor.next_child(parse_anonymous_object)? {
+                let child_qual = peek_open(cursor).map_or_else(String::new, |(q, ..)| q);
+                let parent_prev = prev.clone();
+                if let Some(node) =
+                    cursor.next_child(|c, o| parse_anonymous_object(c, o, parent_prev))?
+                {
                     children.push(node);
                 }
+                prev = format!("</{child_qual}>");
             }
         }
     }

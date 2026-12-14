@@ -107,7 +107,7 @@ fn skip_subtree(cursor: &mut Cursor) {
                 }
                 depth -= 1;
             }
-            Tok::Text(_) => {
+            Tok::Text(..) => {
                 cursor.pos += 1;
             }
         }

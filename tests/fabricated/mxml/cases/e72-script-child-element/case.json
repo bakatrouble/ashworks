@@ -1,0 +1,6 @@
+{
+ "id": "e72-script-child-element",
+ "main": "Main.mxml",
+ "extra_args": [],
+ "note": "Grammar.jj parseScript: element child after START_SCRIPT (InvalidToken)"
+}

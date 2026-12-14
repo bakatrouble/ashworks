@@ -1,9 +1,6 @@
 //! Scanner: `MxmlScanner` port (SAX events classified by `findElementType`).
 
-use std::collections::HashMap;
-
-use quick_xml::events::{BytesStart, Event};
-use quick_xml::{Reader, XmlVersion};
+use quick_xml::events::BytesStart;
 
 use super::{ParseError, Tok};
 use crate::dom::Attribute;
@@ -79,46 +76,6 @@ pub(crate) enum Lang {
     Request,
 }
 
-impl Lang {
-    /// The `Grammar.jj` production behind this tag, for error messages and
-    /// the coverage table in `docs/workflow/spike-mxml.md`.
-    pub(crate) fn production(self) -> &'static str {
-        match self {
-            Lang::Script => "parseScript",
-            Lang::Style => "parseStyle",
-            Lang::Metadata => "parseMetaData",
-            Lang::Declarations => "parseDeclarations",
-            Lang::DesignLayer => "parseDesignLayer",
-            Lang::Library => "parseLibrary",
-            Lang::Private => "parsePrivate",
-            Lang::Definition => "parseDefinition",
-            Lang::Reparent => "parseReparent",
-            Lang::InlineComponent => "parseInlineComponent",
-            Lang::Model => "parseModel",
-            Lang::Xml => "parseXML",
-            Lang::XmlList => "parseXMLList",
-            Lang::Array => "parseArray",
-            Lang::Vector => "parseVector",
-            Lang::Binding => "parseBinding",
-            Lang::Str => "parseString",
-            Lang::Num => "parseNumber",
-            Lang::Int => "parseInt",
-            Lang::UInt => "parseUInt",
-            Lang::Bool => "parseBoolean",
-            Lang::Class => "parseClass",
-            Lang::Func => "parseFunction",
-            Lang::State => "parseState",
-            Lang::HttpService => "parseHTTPService",
-            Lang::RemoteObject => "parseRemoteObject",
-            Lang::WebService => "parseWebService",
-            Lang::Method => "parseMethod",
-            Lang::Arguments => "parseArguments",
-            Lang::Operation => "parseOperation",
-            Lang::Request => "parseRequest",
-        }
-    }
-}
-
 /// `Parser.findElementType` port: (namespace URI, local name) → language
 /// tag or generic component (`START_ELEMENT`).
 pub(crate) fn classify(namespace: &str, local: &str) -> Option<Lang> {
@@ -191,7 +148,7 @@ fn lang_by_local_name(local: &str) -> Option<Lang> {
 }
 
 /// Split `prefix:local` (or bare `local`) off a qualified element name.
-fn split_qualified(name: &str) -> (String, String) {
+pub(super) fn split_qualified(name: &str) -> (String, String) {
     match name.split_once(':') {
         Some((prefix, local)) => (prefix.to_string(), local.to_string()),
         None => (String::new(), name.to_string()),
@@ -208,7 +165,7 @@ type SplitAttrs = (Vec<Attribute>, Vec<(String, String)>);
 /// Split one open tag's attributes into plain [`Attribute`]s and ordered
 /// `xmlns` declarations (shared by the `Start` and `Empty` arms; order
 /// matters for the language-namespace conflict check).
-fn split_attributes(e: &BytesStart<'_>) -> Result<SplitAttrs, ParseError> {
+pub(super) fn split_attributes(e: &BytesStart<'_>) -> Result<SplitAttrs, ParseError> {
     let mut attrs = Vec::new();
     let mut xmlns: Vec<(String, String)> = Vec::new();
     for a in e.attributes() {
@@ -231,160 +188,8 @@ fn split_attributes(e: &BytesStart<'_>) -> Result<SplitAttrs, ParseError> {
 
 /// Character data becomes a `Text` token unless it is whitespace-only
 /// (shared by the `Text`, `CData`, and `GeneralRef` arms).
-fn push_text(toks: &mut Vec<Tok>, text: String) {
+pub(super) fn push_text(toks: &mut Vec<Tok>, text: String, line: u32, col: u32) {
     if !text.trim().is_empty() {
-        toks.push(Tok::Text(text));
+        toks.push(Tok::Text(text, line, col));
     }
-}
-
-/// `tokenize` output: tokens, language namespace, PI payloads.
-pub(crate) type TokenizeOut = (Vec<Tok>, Option<String>, Vec<String>);
-
-pub(crate) fn tokenize(source: &str) -> Result<TokenizeOut, ParseError> {
-    if let Some(error) = super::checks::leading_xml_pi_error(source) {
-        return Err(error);
-    }
-    let mut reader = Reader::from_str(source);
-    reader.config_mut().trim_text(false);
-    // End-name checking stays off: the productions detect mismatched
-    // closes themselves (`expect_close`), and leaf-text elements
-    // (Style/Script) must surface child elements as tokens so the
-    // grammar can reject them with the reference InvalidToken wording
-    // (`flex2/compiler/mxml/InterfaceCompiler.java:2358`)
-    // instead of a scanner mismatch.
-    reader.config_mut().check_end_names = false;
-
-    // Namespace scope stack; each entry maps prefix ("" = default) to URI.
-    let mut scopes: Vec<HashMap<String, String>> = vec![HashMap::new()];
-    // First language namespace seen (`MxmlScanner.languageNamespace`).
-    let mut language_namespace: Option<String> = None;
-
-    let mut toks = Vec::new();
-    let mut pi_warnings: Vec<String> = Vec::new();
-    let mut buf = Vec::new();
-    loop {
-        match reader.read_event_into(&mut buf) {
-            Ok(Event::Start(e)) => {
-                let (prefix, local) = split_qualified(e.name().as_ref());
-                let end = usize::try_from(reader.buffer_position()).unwrap_or(usize::MAX);
-                let (attrs, xmlns) = split_attributes(&e)?;
-                toks.push(super::checks::register_open(
-                    &mut scopes,
-                    &mut language_namespace,
-                    source,
-                    end,
-                    &prefix,
-                    &local,
-                    attrs,
-                    &xmlns,
-                    true,
-                )?);
-            }
-            Ok(Event::Empty(e)) => {
-                let (prefix, local) = split_qualified(e.name().as_ref());
-                let end = usize::try_from(reader.buffer_position()).unwrap_or(usize::MAX);
-                let (attrs, extra) = split_attributes(&e)?;
-                let qualified = if prefix.is_empty() {
-                    local.clone()
-                } else {
-                    format!("{prefix}:{local}")
-                };
-                toks.push(super::checks::register_open(
-                    &mut scopes,
-                    &mut language_namespace,
-                    source,
-                    end,
-                    &prefix,
-                    &local,
-                    attrs,
-                    &extra,
-                    false,
-                )?);
-                let (line, col) = super::checks::tag_position(source, end);
-                toks.push(Tok::Close {
-                    qualified,
-                    line,
-                    col,
-                });
-            }
-            Ok(Event::End(e)) => {
-                let qualified = e.name().as_ref().to_owned();
-                let end = usize::try_from(reader.buffer_position()).unwrap_or(usize::MAX);
-                let (line, col) = super::checks::tag_position(source, end);
-                scopes.pop();
-                toks.push(Tok::Close {
-                    qualified,
-                    line,
-                    col,
-                });
-            }
-            Ok(Event::Text(e)) => {
-                push_text(
-                    &mut toks,
-                    e.xml_content(XmlVersion::Implicit1_0).into_owned(),
-                );
-            }
-            Ok(Event::CData(e)) => {
-                push_text(
-                    &mut toks,
-                    e.xml_content(XmlVersion::Implicit1_0).into_owned(),
-                );
-            }
-            Ok(Event::PI(e)) => {
-                // `MxmlScanner.processingInstruction`: warn + ignore
-                // (the `<?xml …?>` declaration arrives as `Event::Decl`).
-                pi_warnings.push(e.content().trim_start().to_string());
-            }
-            Ok(Event::Comment(_) | Event::Decl(_) | Event::DocType(_)) => {}
-            Ok(Event::GeneralRef(e)) => {
-                let raw = e.into_inner().into_owned();
-                let text = quick_xml::escape::unescape(&raw)
-                    .map_err(|e| ParseError::Xml(e.to_string()))?
-                    .into_owned();
-                push_text(&mut toks, text);
-            }
-            Ok(Event::Eof) => break,
-            Err(e) => {
-                let end = usize::try_from(reader.buffer_position()).unwrap_or(usize::MAX);
-                return Err(normalize_xml_error(e.to_string(), source, end));
-            }
-        }
-        buf.clear();
-    }
-    Ok((toks, language_namespace, pi_warnings))
-}
-
-/// Normalize the quick-xml ill-formed-document messages
-/// to the Xerces wording the reference reports (`Grammar.jj` parity map
-/// in `docs/workflow/spike-mxml-gen.md` §10.3): a mismatched end tag
-/// (`expected `</A>`, but `</B>` was found`) becomes `MismatchedEnd`,
-/// which renders the reference's localized (single-quoted)
-/// `The element type 'A' must be terminated by the matching end-tag
-/// '</A>'.` Anything else stays a passthrough `Xml` error.
-fn normalize_xml_error(message: String, source: &str, end: usize) -> ParseError {
-    if let Some((expected, found)) = mismatched_tags(&message) {
-        // Xerces locates the error at the end-tag name (just past `</`
-        // of the offending tag, the last `<` before the error offset).
-        let (line, col) = super::checks::tag_position(source, end);
-        return ParseError::MismatchedEnd {
-            expected,
-            found,
-            line,
-            col: col.saturating_add(2),
-        };
-    }
-    ParseError::Xml(message)
-}
-
-/// Extract `(expected, found)` qualified tag names from a quick-xml
-/// `expected `</A>`, but `</B>` was found` message.
-fn mismatched_tags(message: &str) -> Option<(String, String)> {
-    let rest = message.split("expected `</").nth(1)?;
-    let (expected, rest) = rest.split_once(">`")?;
-    let rest = rest.split("but `</").nth(1)?;
-    let (found, _) = rest.split_once(">`")?;
-    if expected.is_empty() || found.is_empty() {
-        return None;
-    }
-    Some((expected.to_string(), found.to_string()))
 }

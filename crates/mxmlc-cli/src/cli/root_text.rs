@@ -39,8 +39,9 @@ fn block(path: &str, lines: &[&str], line: u32) -> String {
     )
 }
 
-/// Locate the root open tag: `(local name, index just past its `>`)`.
-fn find_root(scan: &Scan<'_>) -> Option<(String, usize)> {
+/// Locate the root open tag: `(local name, index just past its `>`,
+/// self-closing)`.
+fn find_root(scan: &Scan<'_>) -> Option<(String, usize, bool)> {
     let mut i = 0usize;
     loop {
         let lt = scan.find_from(i, "<")?;
@@ -84,7 +85,8 @@ fn find_root(scan: &Scan<'_>) -> Option<(String, usize)> {
             j += 1;
         }
         let local = name.rsplit(':').next().unwrap_or(&name).to_string();
-        return Some((local, (j + 1).min(scan.chars.len())));
+        let self_closing = j > lt + 1 && scan.chars[j - 1] == '/';
+        return Some((local, (j + 1).min(scan.chars.len()), self_closing));
     }
 }
 
@@ -113,7 +115,7 @@ fn tag_end(scan: &Scan<'_>, i: usize) -> usize {
 pub(crate) fn root_text_errors(target: &str, text: &str) -> Vec<String> {
     let chars: Vec<char> = text.chars().collect();
     let scan = Scan { chars: &chars };
-    let Some((local, mut i)) = find_root(&scan) else {
+    let Some((local, mut i, self_closing)) = find_root(&scan) else {
         return Vec::new();
     };
     if local != "Application" {
@@ -122,7 +124,9 @@ pub(crate) fn root_text_errors(target: &str, text: &str) -> Vec<String> {
     let lines: Vec<&str> = text.lines().collect();
     let path = super::asc_blocks::display_path(target);
     let mut out = Vec::new();
-    let mut depth: i32 = 1;
+    // A self-closing root has no content: trailing character data is
+    // the parser's trailing-section diagnostic, not a root-text error.
+    let mut depth: i32 = if self_closing { 0 } else { 1 };
     while i < scan.chars.len() && depth > 0 {
         if scan.starts(i, "<!--") {
             let Some(end) = scan.find_from(i, "-->") else {

@@ -1,0 +1,6 @@
+{
+ "id": "e95-trailing-text-after-root",
+ "main": "Main.mxml",
+ "extra_args": [],
+ "note": "Xerces scanner: ContentIllegalInTrailingMisc"
+}

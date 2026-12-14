@@ -1,0 +1,6 @@
+{
+ "id": "e78-array-script-child",
+ "main": "Main.mxml",
+ "extra_args": [],
+ "note": "Grammar.jj parseArray: Script child (InvalidToken)"
+}

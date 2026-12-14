@@ -101,6 +101,16 @@ const MX_EFFECTS: &[&str] = &[
 #[allow(clippy::too_many_lines, reason = "manifest lookup table by namespace")]
 pub(crate) fn component_class(tag: &Tag) -> Option<String> {
     let local = tag.local.as_str();
+    // The Flex-1 service sub-tags have no manifest lookup entries of
+    // their own (`mx-manifest.xml` carries only the `*Operation`
+    // lookupOnly classes): as generic components (the scanner's
+    // Flex2-state downgrade, `MxmlScanner.java:285-296`) they are
+    // unresolvable, never `mx.controls.<local>`.
+    if matches!(tag.namespace.as_str(), SPARK | MX | HALO | MXML_2006)
+        && matches!(local, "operation" | "method" | "arguments" | "request")
+    {
+        return None;
+    }
     match tag.namespace.as_str() {
         SPARK => {
             // A few spark-namespace tags reuse mx classes
@@ -296,7 +306,12 @@ pub fn resolve_tag_class(tag: &Tag, check: Option<&PackageClassCheck>) -> Option
 /// uses it to skip property elements when resolving component tags.
 #[must_use]
 pub fn is_named_property_tag(tag: &Tag) -> bool {
-    tag.local.starts_with(|c: char| c.is_ascii_lowercase()) && is_component_ns(tag)
+    tag.local.starts_with(|c: char| c.is_ascii_lowercase())
+        && is_component_ns(tag)
+        // The Flex-1 service sub-tags are never property elements: no
+        // parent type declares them, and as downgraded generic
+        // elements they resolve (and fail) as components.
+        && !matches!(tag.local.as_str(), "operation" | "method" | "arguments" | "request")
 }
 
 /// `Unable to locate specified base class` rejection.

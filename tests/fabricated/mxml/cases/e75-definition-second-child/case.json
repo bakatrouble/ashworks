@@ -1,0 +1,6 @@
+{
+ "id": "e75-definition-second-child",
+ "main": "Main.mxml",
+ "extra_args": [],
+ "note": "Grammar.jj parseDefinition: second child (InvalidToken after first end tag)"
+}

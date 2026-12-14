@@ -1,0 +1,6 @@
+{
+ "id": "e83-method-in-webservice",
+ "main": "Main.mxml",
+ "extra_args": [],
+ "note": "MxmlScanner WebService lex state: method downgraded to generic element"
+}

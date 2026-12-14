@@ -1,0 +1,6 @@
+{
+ "id": "e97-charref-invalid-zero",
+ "main": "Main.mxml",
+ "extra_args": [],
+ "note": "Xerces scanner: character reference is an invalid XML character"
+}

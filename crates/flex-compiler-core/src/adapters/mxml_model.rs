@@ -291,14 +291,31 @@ fn component_tags(doc: &flex_mxml::dom::Document) -> Vec<(flex_mxml::dom::Tag, b
         match node {
             Node::State { line, .. } => out.push((state_tag(*line), false)),
             Node::Application { tag, .. } | Node::Component { tag, .. }
-                if !tag.local.starts_with(|c: char| c.is_ascii_lowercase()) =>
+                if !tag.local.starts_with(|c: char| c.is_ascii_lowercase())
+                    || matches!(
+                        tag.local.as_str(),
+                        "operation" | "method" | "arguments" | "request"
+                    ) =>
             {
                 out.push((tag.clone(), root));
             }
             _ => {}
         }
         if matches!(node, Node::Application { .. } | Node::Component { .. })
-            || matches!(node, Node::Declarations { .. } | Node::State { .. })
+            || matches!(
+                node,
+                Node::Declarations { .. }
+                    | Node::State { .. }
+                    // Generic elements downgraded inside a service lex
+                    // state are ordinary components to the builder
+                    // (`<mx:method>` in a WebService resolves and fails
+                    // like any other component tag).
+                    | Node::WebService { .. }
+                    | Node::RemoteObject { .. }
+                    | Node::HttpService { .. }
+                    | Node::Operation { .. }
+                    | Node::Method { .. }
+            )
         {
             for child in children_of(node) {
                 walk(child, false, out);

@@ -1,0 +1,6 @@
+{
+ "id": "e92-pi-inside-content",
+ "main": "Main.mxml",
+ "extra_args": [],
+ "note": "InterfaceCompiler WhitespaceBeforePI: xml PI inside content"
+}

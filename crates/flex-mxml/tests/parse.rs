@@ -123,7 +123,7 @@ fn trailing_content_errors() {
          <s:B xmlns:s=\"library://ns.adobe.com/flex/spark\"/>",
     )
     .unwrap_err();
-    assert_eq!(err, ParseError::TrailingContent);
+    assert!(matches!(err, ParseError::TrailingContent { .. }), "{err:?}");
 }
 
 #[test]
@@ -146,8 +146,10 @@ fn vector_element_parses() {
 #[test]
 fn language_root_errors() {
     let err = parse("<fx:Array xmlns:fx=\"http://ns.adobe.com/mxml/2009\"/>").unwrap_err();
+    // `parseApplication` expects START_ELEMENT (`Grammar.jj:213-223`):
+    // a language-tag root is InvalidToken after the empty token.
     assert_eq!(
         err.to_string(),
-        "document root must be a component, found <fx:Array>"
+        "Parse error: '<fx:Array>' is not allowed to follow ''."
     );
 }

@@ -2,6 +2,7 @@
 
 mod document_checks;
 mod r#gen;
+mod grammar_errors;
 mod parse;
 mod prolog_kind;
 mod skin;
