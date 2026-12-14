@@ -1,11 +1,8 @@
 //! Generated loader/watcher/bundle/resource emitters (split from `generated`).
 
 use flex_compiler_core::codegen::{
-    EmbedAsset, FlexInitData, FrameInfo, LoaderData, LoaderKind, ResourceModuleData, StylesData,
-    WatcherData, emit_flex_init, emit_loader, emit_resource_bundle_info, emit_resource_module,
-    emit_styles, emit_watcher_setup_util, factory_class, flex_init_class, flex_init_source,
-    is_loader_root, keep_name, loader_class, mxml_root_local, sanitize, scrape_mixins,
-    scrape_resource_bundles, styles_class, watcher_setup_class,
+    LoaderData, LoaderKind, ResourceModuleData, WatcherData, emit_loader,
+    emit_resource_bundle_info, emit_resource_module, emit_watcher_setup_util,
 };
 
 fn parses(code: &str) -> bool {
