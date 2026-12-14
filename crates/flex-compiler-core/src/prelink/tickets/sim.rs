@@ -22,7 +22,7 @@ pub(super) enum NodeKind {
 /// playerglobal builtin (gates pass, never appended), or unresolved
 /// (skipped by every check and append pool, mirroring Java `null`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum Dep {
+pub enum Dep {
     Unresolved,
     Player,
     Node(usize),
@@ -40,7 +40,7 @@ impl Dep {
 /// One simulation node (application unit, SWC script wrapper,
 /// playerglobal script, or a binding pseudo-unit).
 #[derive(Debug)]
-pub(super) struct TicketNode {
+pub struct TicketNode {
     pub(super) name: String,
     pub(super) kind: NodeKind,
     /// Watcher companion identity from the generation event
@@ -52,17 +52,17 @@ pub(super) struct TicketNode {
     pub(super) watcher: bool,
     pub(super) defs: Vec<String>,
     /// Dependency edges per category slot (`i`/`n`/`s`/`e`).
-    pub(super) deps: [Vec<Dep>; 4],
+    pub deps: [Vec<Dep>; 4],
     /// Raw `(name, kind-codes)` edges as recorded, for the generated
     /// companion hooks (watcher matching, deferred seeds).
     pub(super) raw_deps: Vec<(String, String)>,
-    pub(super) stage: u8,
-    pub(super) typeinfo: bool,
+    pub stage: u8,
+    pub typeinfo: bool,
     pub(super) appended: bool,
-    pub(super) check_mask: u64,
-    pub(super) deep_mask: u64,
-    pub(super) ticket: Option<u32>,
-    pub(super) internal: bool,
+    pub check_mask: u64,
+    pub deep_mask: u64,
+    pub ticket: Option<u32>,
+    pub internal: bool,
     pub(super) size: u32,
 }
 
@@ -134,14 +134,14 @@ pub(super) fn bit(slot: usize, stage: u8) -> u64 {
 /// `generate` (second iteration only), embed classes at CSS
 /// `generate`, resource bundles at the root's `analyze2`.
 #[derive(Debug)]
-pub(super) struct TicketSim {
-    pub(super) nodes: Vec<TicketNode>,
-    pub(super) sources: Vec<usize>,
-    pub(super) counter: u32,
-    pub(super) phase: u8,
+pub struct TicketSim {
+    pub nodes: Vec<TicketNode>,
+    pub sources: Vec<usize>,
+    pub counter: u32,
+    pub phase: u8,
     pub(super) deferred: HashSet<usize>,
     pub(super) hosts_with_watcher: Vec<usize>,
-    pub(super) watcher_nodes: Vec<usize>,
+    pub watcher_nodes: Vec<usize>,
     pub(super) embed_nodes: Vec<usize>,
     pub(super) bundle_nodes: Vec<usize>,
     pub(super) pseudo_nodes: Vec<usize>,
@@ -149,7 +149,7 @@ pub(super) struct TicketSim {
 }
 
 impl TicketSim {
-    pub(super) fn append(&mut self, node: usize) -> bool {
+    pub fn append(&mut self, node: usize) -> bool {
         if node >= self.nodes.len() || self.nodes[node].appended {
             return false;
         }
@@ -250,7 +250,7 @@ impl TicketSim {
     }
 
     /// One `batch2` segment: waves to fixpoint.
-    pub(super) fn batch2(&mut self) {
+    pub fn batch2(&mut self) {
         let mut waves = 0_usize;
         while let Some(targets) = self.next_source() {
             waves += 1;

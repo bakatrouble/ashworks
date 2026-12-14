@@ -19,8 +19,10 @@
 
 mod check;
 mod deferred;
-mod graph;
-mod sim;
+#[doc(hidden)]
+pub mod graph;
+#[doc(hidden)]
+pub mod sim;
 
 use std::cell::RefCell;
 use std::collections::HashSet;

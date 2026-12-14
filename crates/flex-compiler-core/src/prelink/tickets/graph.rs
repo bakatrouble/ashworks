@@ -20,11 +20,11 @@ type ScriptData = (Vec<String>, Vec<(String, String)>);
 /// Catalog half of the graph (scripts, player defs, component
 /// class names), loaded once and cached by the caller.
 #[derive(Debug)]
-pub(super) struct Catalog {
-    pub(super) swc_scripts: Vec<ScriptData>,
-    pub(super) player_scripts: Vec<ScriptData>,
-    pub(super) player_defs: HashSet<String>,
-    pub(super) components: HashSet<String>,
+pub struct Catalog {
+    pub swc_scripts: Vec<ScriptData>,
+    pub player_scripts: Vec<ScriptData>,
+    pub player_defs: HashSet<String>,
+    pub components: HashSet<String>,
 }
 
 impl Catalog {
@@ -98,13 +98,13 @@ fn slot_of(cat: char) -> Option<usize> {
 
 /// A built simulation graph plus its phase seed lists.
 #[derive(Debug)]
-pub(super) struct Graph {
-    pub(super) sim: TicketSim,
-    pub(super) roots: Vec<usize>,
+pub struct Graph {
+    pub sim: TicketSim,
+    pub roots: Vec<usize>,
     pub(super) extra: Vec<usize>,
     pub(super) postrun: Vec<usize>,
     pub(super) builtin_nodes: Vec<usize>,
-    pub(super) app_node_of_unit: Vec<Option<usize>>,
+    pub app_node_of_unit: Vec<Option<usize>>,
 }
 
 #[allow(
@@ -112,7 +112,7 @@ pub(super) struct Graph {
     clippy::cognitive_complexity,
     reason = "single graph-assembly pass mirroring the offline simulator setup; splitting would scatter the resolver/wiring state"
 )]
-pub(super) fn build_graph(
+pub fn build_graph(
     units: &[CompilationUnit],
     catalog: &Catalog,
     initial_sources: &[String],
@@ -330,7 +330,3 @@ pub(super) fn build_graph(
         app_node_of_unit,
     }
 }
-
-#[cfg(test)]
-#[path = "graph_tests.rs"]
-mod tests;

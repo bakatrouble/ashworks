@@ -30,7 +30,8 @@ mod reach;
 mod rsl_harvest;
 mod styles;
 mod styles_unit;
-mod tickets;
+#[doc(hidden)]
+pub mod tickets;
 mod wave_graph;
 pub mod wave_order;
 

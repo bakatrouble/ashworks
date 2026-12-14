@@ -14,13 +14,9 @@ fn renderer_unit(label_attr: &str) -> flex_mxml::r#gen::GeneratedUnit {
          <s:ItemRenderer><s:Label {label_attr}/></s:ItemRenderer>\
          </fx:Component></s:itemRenderer></s:List></s:Application>"
     );
-    let doc = parse(&src).expect("renderer document parses");
-    let generated = generate(&doc, &GenOptions::new("", "Host")).expect("document generates");
-    generated
-        .extra_units
-        .into_iter()
-        .next()
-        .expect("inline renderer companion unit")
+    let doc = parse(&src).unwrap();
+    let generated = generate(&doc, &GenOptions::new("", "Host")).unwrap();
+    generated.extra_units.into_iter().next().unwrap()
 }
 
 #[test]

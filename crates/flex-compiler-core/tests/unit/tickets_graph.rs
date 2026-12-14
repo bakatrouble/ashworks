@@ -1,7 +1,9 @@
 //! Graph-construction identity tests (see `graph::tests`).
 
-use super::*;
-use crate::Workflow;
+use flex_compiler_core::prelink::tickets::graph::{Catalog, build_graph};
+use flex_compiler_core::prelink::tickets::sim::Dep;
+use flex_compiler_core::{CompilationUnit, GeneratedKind, Workflow};
+use std::collections::HashSet;
 
 fn unit(name: &str, kind: GeneratedKind, defs: &[&str], deps: &[&str]) -> CompilationUnit {
     let mut unit = CompilationUnit {

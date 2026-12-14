@@ -51,6 +51,7 @@ mod skin_embed;
 mod styles_block_order;
 mod styles_replay;
 mod tickets;
+mod tickets_graph;
 mod timeline;
 mod watcher_dep;
 mod watcher_identity;
