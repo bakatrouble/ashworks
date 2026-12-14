@@ -17,30 +17,67 @@ use super::{Emitter, EventMethod};
 /// `NamespaceValue` never carries the package flag and therefore
 /// emits as a plain `ConstantNamespace`
 /// (`ActionBlockEmitter.java:583-605`).
+fn emit_selector_chain(e: &mut Emitter, chain: &[flex_css::r#gen::SelectorNodeIr]) {
+    // `generateSelectorAncestor` (:2350-2435): ancestors first;
+    // typeless nodes reset `conditions = null`, conditioned
+    // nodes build `[]` + pushes.
+    for node in chain {
+        if node.conditions.is_empty() {
+            e.push_line("        conditions = null;");
+        } else {
+            e.push_line("        conditions = [];");
+            for (kind, value) in &node.conditions {
+                e.push_line(&format!(
+                    "        condition = new \"mx.styles\"::CSSCondition(\"{kind}\", \"{value}\");"
+                ));
+                e.push_line("        conditions.push(condition);");
+            }
+        }
+        e.push_line(&format!(
+            "        selector = new \"mx.styles\"::CSSSelector(\"{}\", conditions, selector);",
+            node.value
+        ));
+    }
+}
+
+fn emit_style_factory(e: &mut Emitter, rule: &StyleRule) {
+    // `generateIfNullStyleFactory` (:1833-1872) runs only when
+    // the declaration has properties (`StyleDeclaration.
+    // hasProperties`, any non-empty block); properties iterate
+    // the block `HashMap` in bucket order.
+    if rule.blocks.iter().any(|block| !block.props.is_empty()) {
+        e.push_line("        if (style.factory == null)");
+        e.push_line("        {");
+        e.push_line("            style.factory = function():void");
+        e.push_line("            {");
+        for block in &rule.blocks {
+            let indent = if block.media.is_some() {
+                e.push_line(&format!(
+                    "                if (styleManager.acceptMediaList(\"{}\"))",
+                    block.media.as_deref().unwrap_or_default()
+                ));
+                e.push_line("                {");
+                "                    "
+            } else {
+                "                "
+            };
+            for prop in flex_css::r#gen::hashmap_ordered_props(&block.props) {
+                e.push_line(&format!("{indent}this.{} = {};", prop.name, prop.value));
+            }
+            if block.media.is_some() {
+                e.push_line("                }");
+            }
+        }
+        e.push_line("            };");
+        e.push_line("        }");
+    }
+}
+
 pub(crate) fn emit_style_rules(e: &mut Emitter, style_rules: &[StyleRule]) {
     for rule in style_rules {
         e.push_line("        selector = null;");
         e.push_line("        conditions = null;");
-        // `generateSelectorAncestor` (:2350-2435): ancestors first;
-        // typeless nodes reset `conditions = null`, conditioned
-        // nodes build `[]` + pushes.
-        for node in &rule.chain {
-            if node.conditions.is_empty() {
-                e.push_line("        conditions = null;");
-            } else {
-                e.push_line("        conditions = [];");
-                for (kind, value) in &node.conditions {
-                    e.push_line(&format!(
-                        "        condition = new \"mx.styles\"::CSSCondition(\"{kind}\", \"{value}\");"
-                    ));
-                    e.push_line("        conditions.push(condition);");
-                }
-            }
-            e.push_line(&format!(
-                "        selector = new \"mx.styles\"::CSSSelector(\"{}\", conditions, selector);",
-                node.value
-            ));
-        }
+        emit_selector_chain(e, &rule.chain);
         e.push_line(&format!("        // {}", rule.selector_text));
         e.push_line(&format!(
             "        style = styleManager.getStyleDeclaration(\"{}\");",
@@ -52,36 +89,7 @@ pub(crate) fn emit_style_rules(e: &mut Emitter, style_rules: &[StyleRule]) {
             "            style = new \"mx.styles\"::CSSStyleDeclaration(selector, styleManager);",
         );
         e.push_line("        }");
-        // `generateIfNullStyleFactory` (:1833-1872) runs only when
-        // the declaration has properties (`StyleDeclaration.
-        // hasProperties`, any non-empty block); properties iterate
-        // the block `HashMap` in bucket order.
-        if rule.blocks.iter().any(|block| !block.props.is_empty()) {
-            e.push_line("        if (style.factory == null)");
-            e.push_line("        {");
-            e.push_line("            style.factory = function():void");
-            e.push_line("            {");
-            for block in &rule.blocks {
-                let indent = if block.media.is_some() {
-                    e.push_line(&format!(
-                        "                if (styleManager.acceptMediaList(\"{}\"))",
-                        block.media.as_deref().unwrap_or_default()
-                    ));
-                    e.push_line("                {");
-                    "                    "
-                } else {
-                    "                "
-                };
-                for prop in flex_css::r#gen::hashmap_ordered_props(&block.props) {
-                    e.push_line(&format!("{indent}this.{} = {};", prop.name, prop.value));
-                }
-                if block.media.is_some() {
-                    e.push_line("                }");
-                }
-            }
-            e.push_line("            };");
-            e.push_line("        }");
-        }
+        emit_style_factory(e, rule);
         // Effect styles (`generateEffectsInitializer` +
         // `generateIfNullEffectsAndPushes`, :1566/:1650-1710).
         if rule.blocks.iter().any(|block| !block.effects.is_empty()) {

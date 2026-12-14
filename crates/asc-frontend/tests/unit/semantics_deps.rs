@@ -253,10 +253,7 @@ fn class_event_metadata_type_is_expression_dep_only_when_qualified() {
         r#"package { import flash.events.Event; [Event(name="ready", type="Event")] public class T {} }"#,
         Some(&catalog),
     );
-    assert!(
-        !bare.iter().any(|d| d.qname.contains("Event")),
-        "{bare:?}"
-    );
+    assert!(!bare.iter().any(|d| d.qname.contains("Event")), "{bare:?}");
     let member = referenced(
         r#"package { public class T { [Event(name="ready", type="flash.events.Event")] public var x:int; } }"#,
         Some(&catalog),

@@ -271,10 +271,10 @@ fn render_lexical_token(token: &str) -> String {
         .map_or(0, |(index, c)| index + c.len_utf8());
     if numeric_len > 0 && token[..numeric_len].chars().any(|c| c.is_ascii_digit()) {
         let (number, unit) = token.split_at(numeric_len);
-        if let Ok(value) = number.parse::<i32>() {
-            if unit.is_empty() {
-                return value.to_string();
-            }
+        if let Ok(value) = number.parse::<i32>()
+            && unit.is_empty()
+        {
+            return value.to_string();
         }
         if let Ok(value) = number.parse::<f32>() {
             let mut rendered = format!("{value}");

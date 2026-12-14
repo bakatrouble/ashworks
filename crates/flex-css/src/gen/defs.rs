@@ -6,8 +6,7 @@ use crate::group_by_subject;
 use crate::model::{CssValue, Rule, StyleSheet};
 use crate::selector::SelectorAst;
 
-use super::ir::{AdvancedDeclIr, DeclBlockIr, SelectorNodeIr, StyleDefIr, StylePropIr, dehyphenize};
-use super::media_list::escape_media_list;
+use super::ir::{DeclBlockIr, SelectorNodeIr, StyleDefIr, StylePropIr, dehyphenize};
 
 /// Build one [`StyleDefIr`] per subject bucket from a parsed sheet.
 ///
@@ -39,143 +38,10 @@ pub fn build_style_defs(sheet: &StyleSheet, advanced: bool) -> Vec<StyleDefIr> {
     }
 
     if advanced {
-        build_advanced(&asts, sheet)
+        super::defs_advanced::build_advanced(&asts, sheet)
     } else {
         build_legacy(&asts, sheet)
     }
-}
-
-fn build_advanced(asts: &HashMap<&str, &SelectorAst>, sheet: &StyleSheet) -> Vec<StyleDefIr> {
-    // Java bucketing (`StyleModule.addAdvancedSelectorToStyleDef`,
-    // StyleModule.java:535-560): the bucket key is the rightmost
-    // selector value with `"*"` folded to `"global"`, while the
-    // `StyleDef` subject keeps the first-seen value (`"*"` for
-    // class/id/pseudo/universal selectors, `"global"` only when a
-    // `global` selector created the bucket). `StyleModule.vm:275-279`
-    // gates the `stylesRoot` reset on that subject.
-    struct Row<'a> {
-        key: String,
-        value: String,
-        entry: crate::SubjectEntry<'a>,
-    }
-    let mut rows: Vec<Row<'_>> = Vec::new();
-    for group in group_by_subject(sheet) {
-        for entry in group.entries {
-            let Some(ast) = asts.get(entry.selector) else {
-                continue;
-            };
-            let value = ast
-                .parts
-                .last()
-                .and_then(|part| part.type_name.clone())
-                .unwrap_or_else(|| "*".to_string());
-            let key = if value == "*" {
-                "global".to_string()
-            } else {
-                value.clone()
-            };
-            rows.push(Row { key, value, entry });
-        }
-    }
-    rows.sort_by_key(|row| row.entry.index);
-    let mut defs: Vec<StyleDefIr> = Vec::new();
-    let mut keys: Vec<String> = Vec::new();
-    for row in rows {
-        let bucket = match keys.iter().position(|key| *key == row.key) {
-            Some(index) => index,
-            None => {
-                keys.push(row.key);
-                defs.push(StyleDefIr {
-                    subject: row.value,
-                    is_type_selector: false,
-                    advanced: true,
-                    declarations: Vec::new(),
-                    styles: Vec::new(),
-                    effect_styles: Vec::new(),
-                });
-                defs.len() - 1
-            }
-        };
-        let entry = &row.entry;
-        // Merge entries sharing (selector, media) into one declaration with
-        // several blocks, mirroring `addAdvancedDeclaration`'s
-        // `getDeclarationBlock(selector, mediaList)` merge.
-        let declarations = &mut defs[bucket].declarations;
-        {
-            let Some(ast) = asts.get(entry.selector) else {
-                continue;
-            };
-            let media = entry.media.map(escape_media_list);
-            let selector_text = selector_string(ast);
-            // Find or create the declaration for this selector text; blocks
-            // with different media lists stay separate.
-            let index = if let Some(index) = declarations
-                .iter()
-                .position(|decl| decl.selector_text == selector_text)
-            {
-                index
-            } else {
-                declarations.push(AdvancedDeclIr {
-                    selector_text: selector_text.clone(),
-                    chain: chain_from_ast(ast),
-                    blocks: Vec::new(),
-                });
-                declarations.len() - 1
-            };
-            // Java `StyleDeclaration.getDeclarationBlock`
-            // (StyleDeclaration.java:207-232): a non-null media list
-            // always creates a new block; only null-media blocks
-            // merge into the cached block for the selector.
-            let block_index = match &media {
-                Some(_) => None,
-                None => declarations[index]
-                    .blocks
-                    .iter()
-                    .position(|block| block.media.is_none()),
-            };
-            let block_index = if let Some(block_index) = block_index {
-                block_index
-            } else {
-                declarations[index].blocks.push(DeclBlockIr {
-                    media: media.clone(),
-                    ..DeclBlockIr::default()
-                });
-                declarations[index].blocks.len() - 1
-            };
-            let block = &mut declarations[index].blocks[block_index];
-            for declaration in entry.declarations {
-                push_prop(
-                    block,
-                    declaration.name.as_str(),
-                    &declaration.value,
-                    declaration.line,
-                );
-            }
-            // Java `StyleDef.addAdvancedDeclaration`
-            // (StyleDef.java:189-210): a null-media declaration clobbers
-            // same-named properties in every other existing block of
-            // this selector, so later blocks win in earlier ones too.
-            if media.is_none() {
-                let updates: Vec<(String, String, u32)> = declarations[index].blocks[block_index]
-                    .props
-                    .iter()
-                    .map(|prop| (prop.name.clone(), prop.value.clone(), prop.line))
-                    .collect();
-                for (other_pos, other) in declarations[index].blocks.iter_mut().enumerate() {
-                    if other_pos == block_index {
-                        continue;
-                    }
-                    for (name, value, line) in &updates {
-                        if let Some(prop) = other.props.iter_mut().find(|p| &p.name == name) {
-                            prop.value = value.clone();
-                            prop.line = *line;
-                        }
-                    }
-                }
-            }
-        }
-    }
-    defs
 }
 
 fn build_legacy(asts: &HashMap<&str, &SelectorAst>, sheet: &StyleSheet) -> Vec<StyleDefIr> {
@@ -270,7 +136,7 @@ fn legacy_subject(ast: &SelectorAst) -> Option<(String, bool)> {
     None
 }
 
-fn chain_from_ast(ast: &SelectorAst) -> Vec<SelectorNodeIr> {
+pub(super) fn chain_from_ast(ast: &SelectorAst) -> Vec<SelectorNodeIr> {
     ast.parts
         .iter()
         .map(|part| {
@@ -298,7 +164,7 @@ fn chain_from_ast(ast: &SelectorAst) -> Vec<SelectorNodeIr> {
 
 /// `StyleSelector.toString`: ancestor chain joined by spaces, each node its
 /// value plus `.class` / `#id` / `:pseudo` conditions.
-fn selector_string(ast: &SelectorAst) -> String {
+pub(super) fn selector_string(ast: &SelectorAst) -> String {
     use std::fmt::Write as _;
     chain_from_ast(ast)
         .iter()
@@ -387,7 +253,7 @@ fn embed_var_name(args: &[String]) -> Option<String> {
     crate::java_hash::embed_css_var_name(&refs, &resolved)
 }
 
-fn push_prop(block: &mut DeclBlockIr, name: &str, value: &CssValue, line: u32) {
+pub(super) fn push_prop(block: &mut DeclBlockIr, name: &str, value: &CssValue, line: u32) {
     let prop_name = dehyphenize(name);
     let rendered = render_value(value);
     // Java `processPropertyDescriptor` (StyleDef.java:566-569)

@@ -143,19 +143,9 @@ impl Resolver {
         }
     }
 
-    #[allow(
-        clippy::too_many_lines,
-        reason = "single-pass class collection mirroring the reference scope walk"
-    )]
-    pub(crate) fn collect_class(&mut self, file: usize, scope: ScopeId, c: &ClassDef) {
-        let target = self.hoist_scope(scope);
-        self.check_dup_class(file, target, &c.name, c.name_span.unwrap_or(c.span));
-        self.bind(
-            target,
-            &c.name,
-            BindingKind::Class,
-            c.name_span.unwrap_or(c.span),
-        );
+    /// Class-level `[Event(type="...")]` deps (extracted from
+    /// `collect_class` for complexity).
+    fn collect_event_metadata(&mut self, file: usize, scope: ScopeId, c: &ClassDef) {
         self.collect_def_namespaces(file, scope, &c.attrs, c.span);
         // Java `SyntaxTreeEvaluator.processEventMetaData`
         // (SyntaxTreeEvaluator.java:488-495): a class-level
@@ -182,6 +172,22 @@ impl Resolver {
                 });
             }
         }
+    }
+
+    #[allow(
+        clippy::too_many_lines,
+        reason = "single-pass class collection mirroring the reference scope walk"
+    )]
+    pub(crate) fn collect_class(&mut self, file: usize, scope: ScopeId, c: &ClassDef) {
+        let target = self.hoist_scope(scope);
+        self.check_dup_class(file, target, &c.name, c.name_span.unwrap_or(c.span));
+        self.bind(
+            target,
+            &c.name,
+            BindingKind::Class,
+            c.name_span.unwrap_or(c.span),
+        );
+        self.collect_event_metadata(file, scope, c);
         self.enclosing.push(ClassCtx {
             name: c.name.clone(),
         });

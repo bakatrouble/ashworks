@@ -33,6 +33,7 @@
 
 mod def_class;
 mod defs;
+mod defs_advanced;
 mod embeds;
 mod emit;
 mod font_embeds;

@@ -5,7 +5,7 @@ use super::header;
 use super::names::implicit_imports;
 use super::scaffold::{emit_binding_vars, emit_initialize};
 use super::values::{StyleRule, parse_style_rules, style_namespaces};
-use super::{Codegen, Emitter, GenError, Generated};
+use super::{Codegen, Emitter, Generated};
 
 mod trailing;
 
@@ -13,12 +13,12 @@ mod trailing;
 const INDENT: &str = "        ";
 
 impl Codegen<'_> {
-    pub(crate) fn assemble(mut self) -> Result<Generated, GenError> {
+    pub(crate) fn assemble(mut self) -> Generated {
         let visual = is_visual_root(&self.root_class);
         let module = visual && is_flex_module_root(&self.root_class);
         let class_name = self.opts.class_name.clone();
 
-        let style_rules = self.prepare_styles()?;
+        let style_rules = self.prepare_styles();
         let styles_init = self::trailing::needs_styles_init(
             !style_rules.is_empty(),
             self.opts.main_document,
@@ -83,19 +83,19 @@ impl Codegen<'_> {
         e.push_line("}");
         let (code, line_map) = e.finish();
         let watcher_chains = self.simple_watcher_chains();
-        Ok(Generated {
+        Generated {
             code,
             line_map,
             watcher_chains,
             fonts: self.collected_fonts(),
             extra_units: std::mem::take(&mut self.renderer_units),
             class_refs: std::mem::take(&mut self.class_refs),
-        })
+        }
     }
 
     /// CSS `@namespace` prefixes are authoritative; returns the parsed
     /// inline style rules (also collecting `@font-face` embeds).
-    fn prepare_styles(&mut self) -> Result<Vec<StyleRule>, GenError> {
+    fn prepare_styles(&mut self) -> Vec<StyleRule> {
         for style in &self.styles {
             for (p, u) in style_namespaces(&style.text) {
                 if let Some(slot) = self.prefix_ns.iter_mut().find(|(q, _)| q == &p) {
@@ -115,7 +115,7 @@ impl Codegen<'_> {
                 &self.prefix_ns,
                 style.line,
                 self.opts.embed_base.as_deref(),
-            )?;
+            );
             style_rules.extend(rules);
             for embed in embeds {
                 if !self.font_embeds.iter().any(|e| e.prop == embed.prop) {
@@ -123,7 +123,7 @@ impl Codegen<'_> {
                 }
             }
         }
-        Ok(style_rules)
+        style_rules
     }
 
     /// Data bindings: only the `IBindingClient` interface import here.

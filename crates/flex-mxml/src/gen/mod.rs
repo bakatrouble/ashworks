@@ -372,5 +372,5 @@ pub fn generate(doc: &Document, opts: &GenOptions) -> Result<Generated, GenError
             errors: std::mem::take(&mut r#gen.validation_errors),
         });
     }
-    r#gen.assemble()
+    Ok(r#gen.assemble())
 }

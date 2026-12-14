@@ -104,5 +104,8 @@ fn css_style_module_private_ns_names_generated_file() {
         has(b"Main-generated.as$"),
         "private ns should name the generated file"
     );
-    assert!(!has(b"Main.css$"), "private ns must not name the css source");
+    assert!(
+        !has(b"Main.css$"),
+        "private ns must not name the css source"
+    );
 }

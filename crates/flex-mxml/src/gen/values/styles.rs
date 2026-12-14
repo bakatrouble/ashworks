@@ -53,7 +53,7 @@ pub(crate) fn parse_style_rules(
     prefix_ns: &[(String, String)],
     first_line: u32,
     embed_base: Option<&str>,
-) -> Result<(Vec<StyleRule>, Vec<FontEmbed>), super::super::GenError> {
+) -> (Vec<StyleRule>, Vec<FontEmbed>) {
     let font_embeds = collect_font_embeds(text, first_line, embed_base);
     let mut sheet = flex_css::parse_stylesheet(text);
     // Document prefixes the sheet did not declare seed resolution
@@ -93,7 +93,7 @@ pub(crate) fn parse_style_rules(
             });
         }
     }
-    Ok((rules, font_embeds))
+    (rules, font_embeds)
 }
 
 /// `@font-face` embed extraction over the raw style text (document

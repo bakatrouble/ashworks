@@ -64,8 +64,7 @@ fn styles_init_emits_selector_chains_in_subject_bucket_order() {
             .unwrap_or_else(|| panic!("missing {needle}:\n{code}"))
     };
     let button = pos("getStyleDeclaration(\"spark.components.Button\")");
-    let descendant =
-        pos("getStyleDeclaration(\"spark.components.Panel spark.components.Button\")");
+    let descendant = pos("getStyleDeclaration(\"spark.components.Panel spark.components.Button\")");
     let clazz = pos("getStyleDeclaration(\".mxmlClass\")");
     assert!(
         button < descendant && descendant < clazz,
