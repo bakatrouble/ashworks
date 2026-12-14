@@ -163,29 +163,7 @@ impl DependencyPreLink {
             }
         }
         if !advanced {
-            // Legacy selector conversion warns for every non-class
-            // condition in the SWC sheets (attributed to
-            // `<swc>$defaults.css(0)`); the checker runs over the
-            // same linked sheets the body is built from.
-            self.styles_warnings.clear();
-            // Warnings replay covers the SWC sheets only (theme sheets
-            // attribute to their own files, harvested with the compile).
-            for (location, text, _, _) in &sheets[..swc_sheet_count] {
-                let check = flex_css::check_stylesheet_compat(text, false, 0, class, true);
-                for _ in 0..LEGACY_SHEET_REPLAYS {
-                    for diag in &check.diags {
-                        if diag.level == flex_css::CheckLevel::Warning {
-                            self.styles_warnings.push(crate::adapters::report::generic(
-                                &format!("{location}$defaults.css"),
-                                diag.line,
-                                true,
-                                &diag.message,
-                                &[],
-                            ));
-                        }
-                    }
-                }
-            }
+            legacy_styles_warnings(&mut self.styles_warnings, &sheets, swc_sheet_count, class);
         }
         // Java `PreLink.locateStyleDefaults` iterates the compiled units
         // in source order (`flex2/tools/PreLink.java:317-342`), so the
@@ -217,5 +195,38 @@ impl DependencyPreLink {
             reachable: &reachable,
             advanced,
         }))
+    }
+}
+
+/// Legacy-mode selector-conversion warnings over the SWC sheets
+/// (attributed to `<swc>$defaults.css(0)`), replayed per pass.
+fn legacy_styles_warnings(
+    warnings: &mut Vec<String>,
+    sheets: &[(String, String, Vec<String>, usize)],
+    swc_sheet_count: usize,
+    class: &str,
+) {
+    // Legacy selector conversion warns for every non-class
+    // condition in the SWC sheets (attributed to
+    // `<swc>$defaults.css(0)`); the checker runs over the
+    // same linked sheets the body is built from.
+    warnings.clear();
+    // Warnings replay covers the SWC sheets only (theme sheets
+    // attribute to their own files, harvested with the compile).
+    for (location, text, _, _) in &sheets[..swc_sheet_count] {
+        let check = flex_css::check_stylesheet_compat(text, false, 0, class, true);
+        for _ in 0..LEGACY_SHEET_REPLAYS {
+            for diag in &check.diags {
+                if diag.level == flex_css::CheckLevel::Warning {
+                    warnings.push(crate::adapters::report::generic(
+                        &format!("{location}$defaults.css"),
+                        diag.line,
+                        true,
+                        &diag.message,
+                        &[],
+                    ));
+                }
+            }
+        }
     }
 }

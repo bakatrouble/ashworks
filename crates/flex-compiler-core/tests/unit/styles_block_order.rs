@@ -46,7 +46,7 @@ fn reachable() -> HashSet<String> {
     .collect()
 }
 
-fn body(sheets: &[(String, String, Vec<String>)], advanced: bool) -> String {
+fn body(sheets: &[(String, String, Vec<String>, usize)], advanced: bool) -> String {
     flex_compiler_core::codegen::styles_body(&flex_compiler_core::codegen::StyleBodyInput {
         class_name: "_App_Styles",
         sheets,
@@ -63,8 +63,8 @@ fn at(code: &str, selector: &str) -> usize {
         .unwrap_or_else(|| panic!("selector {selector} missing:\n{code}"))
 }
 
-fn sheet(origin: &str, text: &str) -> (String, String, Vec<String>) {
-    (origin.to_string(), text.to_string(), Vec::new())
+fn sheet(origin: &str, text: &str) -> (String, String, Vec<String>, usize) {
+    (origin.to_string(), text.to_string(), Vec::new(), 1)
 }
 
 const FRAMEWORK_SHEET: &str = "@namespace mx \"library://ns.adobe.com/flex/mx\";\n\
