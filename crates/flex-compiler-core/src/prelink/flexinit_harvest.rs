@@ -90,6 +90,31 @@ pub fn inheriting_style_order(units: &[Vec<(String, bool)>]) -> Vec<String> {
         .collect()
 }
 
+/// Outer `HashSet` iteration order for accessibility implementations
+/// (`PreLink.processInitClass`, `flex2/tools/PreLink.java:1018-1028,1629-1645`):
+/// each unit's impls walk its own `HashSet`
+/// (`CompilationUnit.addAccessibilityClass`, `CompilationUnit.java:529-549`)
+/// into the outer default `HashSet` in unit (inventory) order, and
+/// `codegenAccessibilityList` emits that walk — so within a bucket,
+/// first-insertion (unit) order wins, not name order. `units` holds
+/// each unit's impls in declaration/def order (deduped by the caller).
+#[must_use]
+pub fn accessibility_order(units: &[Vec<String>]) -> Vec<String> {
+    let mut insertion: Vec<String> = Vec::new();
+    for unit in units {
+        let walk = flex_media::hashmap_iteration_order(unit);
+        for &i in &walk {
+            if !insertion.contains(&unit[i]) {
+                insertion.push(unit[i].clone());
+            }
+        }
+    }
+    flex_media::hashmap_iteration_order(&insertion)
+        .into_iter()
+        .map(|i| insertion[i].clone())
+        .collect()
+}
+
 /// Harvest effects and inheriting styles over the reachable SWC
 /// closure in Java `sources` append order (see module docs).
 /// `initial_sources` are the driver input source names (the batch2

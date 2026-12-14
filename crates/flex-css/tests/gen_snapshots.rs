@@ -38,7 +38,6 @@ fn opts(advanced: bool) -> CodegenOptions {
         advanced,
         allow_duplicate_default_style_declarations: false,
         module_name: "GeneratedStyleModule".to_string(),
-        embed_total: 0,
     }
 }
 

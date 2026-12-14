@@ -76,31 +76,10 @@ pub fn styles_body(input: &StyleBodyInput<'_>) -> StylesBody {
     let mut blocks: Vec<Block> = Vec::new();
     let mut index: HashMap<String, usize> = HashMap::new();
     let mut embed_classes: Vec<EmbedClass> = Vec::new();
-    // Total `Embed(…)` declarations across the source sheets: the
-    // reference's embed map is built over every sheet embed (large
-    // sheets resize past cap16), so the bucket simulation sizes by
-    // this total, not by the emitted subset.
-    let mut embed_total: usize = 0;
     let origins: Vec<String> = input.sheets.iter().map(|sheet| sheet.0.clone()).collect();
     for &sheet_index in &super::styles_order::sheet_parse_order(&origins) {
         let (origin, text, _entries, replays) = &input.sheets[sheet_index];
         let mut sheet = flex_css::parse_stylesheet(text);
-        // Embed total counts each logical sheet once (the reference embed
-        // map keys by property name, so re-parses add no new entries).
-        for rule in &sheet.rules {
-            if let Rule::Style(style) = rule {
-                embed_total += style
-                    .declarations
-                    .iter()
-                    .filter(|decl| {
-                        matches!(
-                            &decl.value,
-                            CssValue::Function { name, .. } if name == "Embed"
-                        )
-                    })
-                    .count();
-            }
-        }
         flex_css::r#gen::qualify_sheet(&mut sheet, &resolve);
         // Java re-parses the sheet on every PreLink pass into the same
         // persistent StyleDef (`StylesContainer.loadDefaultStyles`):
@@ -157,7 +136,6 @@ pub fn styles_body(input: &StyleBodyInput<'_>) -> StylesBody {
         advanced: input.advanced,
         allow_duplicate_default_style_declarations: false,
         module_name: input.class_name.to_string(),
-        embed_total,
     };
     StylesBody {
         code: emit_style_def_class(input.class_name, &sheet, &opts).code,

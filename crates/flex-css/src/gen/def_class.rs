@@ -8,27 +8,21 @@ use super::embeds::{collect_embeds, collect_embeds_from_sheet, collect_imports, 
 use super::emit::{EmitOutput, Emitter, emit_at_embeds, emit_selector_ancestor};
 use super::ir::{AdvancedDeclIr, EmbedIr, StyleDefIr, hashmap_ordered_props};
 
-/// Reorder collected embeds into Java `HashMap` bucket iteration order
-/// over embed CLASS names (`_class{prop}`, the `class2params` keys;
-/// insertion = first-seen order), mirroring `collect_imports`; the
-/// reference `_Styles` trait order is exactly this order, including
-/// the resize case. The simulation is
-/// sized by the source sheet's total embed count
-/// (`opts.embed_total`): the reference map holds every sheet embed,
-/// so large sheets resize past cap16 and subset buckets separate
-/// where a subset-only simulation collides. Font-face embeds
-/// are appended afterwards in first-seen order (their collection
-/// order is not yet probed).
-fn bucket_order_embeds(embeds: &mut Vec<EmbedIr>, embed_total: usize) {
-    let keys: Vec<String> = embeds
-        .iter()
-        .map(|embed| format!("_class{}", embed.prop_name))
-        .collect();
-    let order = if embed_total > keys.len() {
-        crate::java_hash::hashmap_iteration_order_sized(&keys, embed_total)
-    } else {
-        crate::java_hash::hashmap_iteration_order(&keys)
-    };
+/// Reorder collected embeds into the reference `HashSet<AtEmbed>`
+/// iteration order (`StyleDefList.getAtEmbeds()` creates a plain
+/// `new HashSet<AtEmbed>()`, `StylesContainer.java:985-993`, and
+/// `StyleDef.vm:45-48` declares one static var per entry in that
+/// walk order, which fixes the `_Styles` class-trait/slot order).
+/// `AtEmbed.hashCode()` is `propName.hashCode()`
+/// (`AtEmbed.java:93-96`), so the walk is the JDK8 bucket order over
+/// prop names at the default capacity (resizing only past the
+/// 0.75 load factor over the emitted embeds themselves, insertion
+/// = first-seen order), mirroring `collect_imports`. Font-face
+/// embeds are appended afterwards in first-seen order (their
+/// collection order is not yet probed).
+fn bucket_order_embeds(embeds: &mut Vec<EmbedIr>) {
+    let keys: Vec<String> = embeds.iter().map(|embed| embed.prop_name.clone()).collect();
+    let order = crate::java_hash::hashmap_iteration_order(&keys);
     let old = std::mem::take(embeds);
     *embeds = order.into_iter().map(|index| old[index].clone()).collect();
 }
@@ -53,7 +47,7 @@ pub fn emit_style_def_class(
     if embeds.is_empty() {
         embeds = collect_embeds(&defs, None);
     }
-    bucket_order_embeds(&mut embeds, opts.embed_total);
+    bucket_order_embeds(&mut embeds);
     embeds.extend(font_face_embeds(sheet));
 
     let mut em = Emitter::new();

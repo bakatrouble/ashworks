@@ -1,45 +1,22 @@
-//! StyleDef embed emission order: Java HashMap bucket order over
-//! prop names in the generated `_Styles` class (v16/v21 probes).
+//! StyleDef embed emission order: Java `HashSet<AtEmbed>` bucket
+//! order over prop names in the generated `_Styles` class.
 
 use flex_css::r#gen::{CodegenOptions, collect_embeds_from_sheet, emit_style_def_class};
 use flex_css::parse_stylesheet;
-
-#[test]
-fn sized_bucket_order_separates_subset_collision_at_sheet_capacity() {
-    // `k0`/`k70` collide in bucket 5 at cap16 (subset simulation
-    // keeps insertion order) but separate at cap64; sizing by the
-    // sheet total (40) flips the walk order (v05 mechanism).
-    let keys = vec!["k0".to_string(), "k70".to_string()];
-    assert_eq!(
-        flex_css::java_hash::hashmap_iteration_order(&keys),
-        vec![0, 1]
-    );
-    assert_eq!(
-        flex_css::java_hash::hashmap_iteration_order_sized(&keys, 40),
-        vec![1, 0]
-    );
-    // Sizing by the subset itself agrees with the plain simulation
-    // on this pair (cap16 both ways).
-    assert_eq!(
-        flex_css::java_hash::hashmap_iteration_order_sized(&keys, 2),
-        vec![0, 1]
-    );
-}
 
 fn advanced_opts() -> CodegenOptions {
     CodegenOptions {
         advanced: true,
         allow_duplicate_default_style_declarations: false,
         module_name: "TestModule".to_string(),
-        embed_total: 0,
     }
 }
 
 #[test]
 fn style_def_class_bucket_orders_resolved_embeds() {
     // Pre-resolved embeds (the `_Styles` production shape): the emitted
-    // embed vars follow Java HashMap bucket order over prop names, not
-    // declaration order (v16/v21 trait-order probes).
+    // embed vars follow Java `HashSet<AtEmbed>` bucket order over prop
+    // names, not declaration order.
     let sheet = parse_stylesheet(
         "Button { icon: Embed(source=\"a.png\", _resolvedSource=\"/x/a.png\"); }\n\
          ToggleButton { icon: Embed(source=\"b.jpg\", _resolvedSource=\"/x/b.jpg\"); }\n\
@@ -58,12 +35,29 @@ fn style_def_class_bucket_orders_resolved_embeds() {
     let collected = collect_embeds_from_sheet(&sheet, None);
     assert_eq!(collected.len(), 12, "{collected:?}");
     let keys: Vec<String> = collected.iter().map(|e| e.prop_name.clone()).collect();
-    let class_keys: Vec<String> = keys.iter().map(|k| format!("_class{k}")).collect();
-    let expected: Vec<String> = flex_css::java_hash::hashmap_iteration_order(&class_keys)
+    // `StyleDefList.getAtEmbeds()` (`StylesContainer.java:985-993`) is a
+    // plain `HashSet<AtEmbed>` and `AtEmbed.hashCode()` is the prop-name
+    // hash (`AtEmbed.java:93-96`): the walk keys on prop names at the
+    // default capacity, not on `_class{prop}` carrier names and not
+    // sized by the unfiltered sheet total.
+    let expected: Vec<String> = flex_css::java_hash::hashmap_iteration_order(&keys)
         .into_iter()
         .map(|i| keys[i].clone())
         .collect();
+    let class_expected: Vec<String> = flex_css::java_hash::hashmap_iteration_order(
+        &keys
+            .iter()
+            .map(|k| format!("_class{k}"))
+            .collect::<Vec<_>>(),
+    )
+    .into_iter()
+    .map(|i| keys[i].clone())
+    .collect();
     assert_ne!(expected, keys, "probe names must reorder: {keys:?}");
+    assert_ne!(
+        expected, class_expected,
+        "probe names must separate prop-name from carrier-name order: {keys:?}"
+    );
     let out = emit_style_def_class("ButtonStyle", &sheet, &advanced_opts());
     let emitted: Vec<String> = out
         .code

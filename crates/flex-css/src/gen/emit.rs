@@ -26,10 +26,6 @@ pub struct CodegenOptions {
     pub advanced: bool,
     pub allow_duplicate_default_style_declarations: bool,
     pub module_name: String,
-    /// Total `[Embed]` entries in the source sheet(s) the emitted
-    /// subset was filtered from (`0` = unknown, size the bucket
-    /// simulation by the subset itself).
-    pub embed_total: usize,
 }
 
 impl Default for CodegenOptions {
@@ -38,7 +34,6 @@ impl Default for CodegenOptions {
             advanced: true,
             allow_duplicate_default_style_declarations: false,
             module_name: "GeneratedStyleModule".to_string(),
-            embed_total: 0,
         }
     }
 }

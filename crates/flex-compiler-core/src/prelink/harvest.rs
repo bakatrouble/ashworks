@@ -58,8 +58,9 @@ pub(super) fn collected_bundles(units: &[CompilationUnit], config: &PreLinkConfi
     names
 }
 
-/// `[AccessibilityClass]` implementations (Java `HashSet` iteration
-/// order), `[ResourceBundle]` names, `[Mixin]`-carrying class names
+/// `[AccessibilityClass]` implementations (Java outer `HashSet`
+/// iteration order over per-unit insertion in inventory order),
+/// `[ResourceBundle]` names, `[Mixin]`-carrying class names
 /// (sorted), and `[RemoteClass]` `(class, alias)` pairs (Java
 /// `TreeMap` order by class) over the SWC closure the units'
 /// references reach — mirrors `processInitClass` collecting all four
@@ -73,6 +74,7 @@ pub(super) fn harvested_metadata(
     swc: &crate::resolve::SwcLibpath,
     units: &[CompilationUnit],
     extra_roots: &[String],
+    initial_sources: &[String],
 ) -> HarvestedMetadata {
     let mut accessibility: std::collections::HashMap<String, String> = HashMap::default();
     let mut bundles: std::collections::HashMap<String, String> = HashMap::default();
@@ -121,18 +123,12 @@ pub(super) fn harvested_metadata(
         .filter(|name| !name.contains('$'))
         .collect();
     let reachable = super::reach::reachable_with_skins(swc, roots);
-    let mut defs: Vec<String> = reachable.into_iter().collect();
+    let mut defs: Vec<String> = reachable.iter().cloned().collect();
     defs.sort();
-    let mut impls: Vec<String> = Vec::new();
     let mut bundle_names: Vec<String> = Vec::new();
     let mut mixin_hits: Vec<String> = Vec::new();
     let mut aliases: Vec<(String, String)> = Vec::new();
     for def in &defs {
-        if let Some(value) = accessibility.get(def)
-            && !impls.contains(value)
-        {
-            impls.push(value.clone());
-        }
         if let Some(value) = bundles.get(def)
             && !bundle_names.contains(value)
         {
@@ -145,10 +141,28 @@ pub(super) fn harvested_metadata(
             aliases.push((def.clone(), alias.clone()));
         }
     }
-    let ordered = flex_media::hashmap_iteration_order(&impls)
-        .into_iter()
-        .map(|index| impls[index].clone())
+    // Accessibility impls feed the outer `HashSet` per unit in
+    // inventory (`sources` append) order (`PreLink.java:989-1028`),
+    // not sorted-def order: within a bucket the first-inserted impl
+    // wins the walk (`PreLink.java:1629-1645`). Per-unit impl lists
+    // (def order, deduped) come from the same `unit_groups` inventory
+    // the inheriting-style harvest uses.
+    let groups = super::wave_graph::unit_groups(swc, units, initial_sources, &reachable);
+    let acc_units: Vec<Vec<String>> = groups
+        .iter()
+        .map(|group| {
+            let mut impls: Vec<String> = Vec::new();
+            for def in group {
+                if let Some(value) = accessibility.get(def)
+                    && !impls.contains(value)
+                {
+                    impls.push(value.clone());
+                }
+            }
+            impls
+        })
         .collect();
+    let ordered = super::flexinit_harvest::accessibility_order(&acc_units);
     (ordered, bundle_names, mixin_hits, aliases)
 }
 

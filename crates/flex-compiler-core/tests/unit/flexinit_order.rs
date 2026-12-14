@@ -10,7 +10,7 @@
 //! byte on these inputs; the Rust simulation must reproduce them
 //! exactly, including the >12-entry resize cases.
 
-use flex_compiler_core::prelink::flexinit_harvest::inheriting_style_order;
+use flex_compiler_core::prelink::flexinit_harvest::{accessibility_order, inheriting_style_order};
 use flex_compiler_core::prelink::wave_order::{WaveDep, WaveUnit, wave_append_order};
 
 fn dep(target: usize) -> WaveDep {
@@ -273,4 +273,30 @@ fn styles_v4_matches_jdk() {
         .collect();
     let expected: Vec<String> = EXPECTED_V4.iter().map(ToString::to_string).collect();
     assert_eq!(inheriting_style_order(&units), expected);
+}
+
+/// Accessibility impls: `pkg46.Impl46` and `p0.Acc0` share bucket 4
+/// at the default capacity (16), so the outer `HashSet` walk keeps
+/// first-insertion (unit) order within the bucket
+/// (`PreLink.java:1018-1028,1629-1645`). Feeding sorted-def order
+/// (`p0.Acc0` first) would flip the pair; unit order must win.
+#[test]
+fn accessibility_order_keeps_unit_insertion_within_bucket() {
+    let units: Vec<Vec<String>> = vec![
+        vec!["pkg46.Impl46".to_string()],
+        vec!["p0.Acc0".to_string()],
+    ];
+    assert_eq!(
+        accessibility_order(&units),
+        vec!["pkg46.Impl46".to_string(), "p0.Acc0".to_string()]
+    );
+    // Reversed unit order reverses the bucket walk correspondingly.
+    let units: Vec<Vec<String>> = vec![
+        vec!["p0.Acc0".to_string()],
+        vec!["pkg46.Impl46".to_string()],
+    ];
+    assert_eq!(
+        accessibility_order(&units),
+        vec!["p0.Acc0".to_string(), "pkg46.Impl46".to_string()]
+    );
 }
