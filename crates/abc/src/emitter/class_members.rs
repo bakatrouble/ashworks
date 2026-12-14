@@ -218,14 +218,25 @@ impl super::Emitter<'_> {
 
     /// Current debug region path (`Owner/outer/inner`): the non-empty
     /// region stack joined with `/`. Empty at the top level of a
-    /// default-package script.
+    /// default-package script. A class/interface segment already
+    /// carries its package as `{pkg}:{Class}` (the reference
+    /// `Context.debugName` form), so the script-level package segment
+    /// below it is dropped instead of duplicated (`pkg/pkg:Class`).
     pub(super) fn region_path(&self) -> String {
-        self.regions
+        let mut segs: Vec<&str> = self
+            .regions
             .iter()
+            .map(String::as_str)
             .filter(|s| !s.is_empty())
-            .cloned()
-            .collect::<Vec<_>>()
-            .join("/")
+            .collect();
+        if segs.len() > 1
+            && segs[1].len() > segs[0].len() + 1
+            && segs[1].starts_with(segs[0])
+            && segs[1].as_bytes().get(segs[0].len()) == Some(&b':')
+        {
+            segs.remove(0);
+        }
+        segs.join("/")
     }
 
     /// Reserve, build and record one class member method; returns the method

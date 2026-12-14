@@ -58,6 +58,7 @@ impl<'a> super::Emitter<'a> {
             debug: false,
             debug_ops: false,
             debug_file_verbatim: false,
+            debug_relative_path: None,
             interface_first_dep: false,
             implements_entry_ordinal: 0,
             omit_trace: true,

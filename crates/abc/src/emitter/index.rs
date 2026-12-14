@@ -84,7 +84,7 @@ impl super::Emitter<'_> {
             let stmts = prog.statements.clone();
             let explicit = explicit_imports(&stmts);
             let wildcards = wildcard_imports(&stmts);
-            self.emit_script("", &stmts, explicit, wildcards, None, None)?;
+            self.emit_script("", &stmts, explicit, wildcards, None, None, None)?;
         }
         self.chain_src = None;
         self.regions.clear();
@@ -241,6 +241,7 @@ impl super::Emitter<'_> {
             wildcards,
             last_import_line,
             self.source_name.clone(),
+            Some(pkg.span.line),
         )
     }
 }

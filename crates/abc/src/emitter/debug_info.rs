@@ -36,6 +36,14 @@ impl super::Emitter<'_> {
         self.debug_file_verbatim = on;
     }
 
+    /// Source-relative directory of the unit (`com/dir`, `""` for flat
+    /// files): the reference `BytecodeEmitter.DebugFile` splice
+    /// (`source.getRelativePath()`) that turns the absolutized file
+    /// path into `<dir>;<rel>;<base>`.
+    pub fn set_debug_relative_path(&mut self, rel: Option<String>) {
+        self.debug_relative_path = rel;
+    }
+
     /// Generated-line → original-line map (MXML units; `None` = identity).
     pub fn set_debug_line_map(&mut self, map: Option<Vec<Option<u32>>>) {
         self.line_map = map.map(std::sync::Arc::new);
@@ -250,7 +258,10 @@ impl super::Emitter<'_> {
                     src.rsplit(['/', '\\']).next().unwrap_or(src).to_string()
                 })
             } else {
-                build_debug_file_name(self.source_name.as_deref())
+                build_debug_file_name(
+                    self.source_name.as_deref(),
+                    self.debug_relative_path.as_deref(),
+                )
             };
             self.debug_file = Some(name);
         }
@@ -259,11 +270,13 @@ impl super::Emitter<'_> {
     }
 }
 
-/// `DebugFile` operand: the flat reconstruction `<dir>;;<base>` of the
-/// absolutized source path (mirrors Flex `BytecodeEmitter.DebugFile` for
-/// root/flat files; sourcepath-nested files would need the path root,
-/// which the emitter does not know).
-fn build_debug_file_name(src: Option<&str>) -> String {
+/// `DebugFile` operand: the absolutized source path reshaped the way
+/// Flex `BytecodeEmitter.DebugFile` does — flat files become
+/// `<dir>;;<base>`, while a sourcepath-relative directory (`rel`,
+/// `source.getRelativePath()`) is spliced in as `<dir>;<rel>;<base>`
+/// (the last `rel` occurrence at or before the final separator is
+/// `;`-delimited; `BytecodeEmitter.java:146-174`).
+fn build_debug_file_name(src: Option<&str>, relative_path: Option<&str>) -> String {
     let Some(src) = src else {
         return String::new();
     };
@@ -281,6 +294,19 @@ fn build_debug_file_name(src: Option<&str>) -> String {
         .filter(|part| !matches!(part, std::path::Component::CurDir))
         .collect();
     let s = abs.to_string_lossy();
+    if let Some(rel) = relative_path.filter(|rel| !rel.is_empty()) {
+        let upto = s.rfind('/').unwrap_or(s.len());
+        if let Some(index) = s[..upto].rfind(rel)
+            && index > 0
+        {
+            return format!(
+                "{};{};{}",
+                &s[..index - 1],
+                rel,
+                &s[index + rel.len() + 1..]
+            );
+        }
+    }
     match s.rfind('/') {
         Some(i) => format!("{};;{}", &s[..i], &s[i + 1..]),
         None => s.into_owned(),

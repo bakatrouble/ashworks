@@ -2,7 +2,7 @@
 
 use super::decls::method_trait_flags;
 use super::functions::{nested_key, qualify_debug};
-use super::namespaces::qualify_pkg;
+use super::namespaces::qual_colon;
 use super::{
     BodyRec, CLASS_INTERFACE, CLASS_SEALED, ClassRec, NS_KIND_NAMESPACE, Result, TRAIT_GETTER,
     TRAIT_METHOD, TRAIT_SETTER, TraitRec,
@@ -47,7 +47,9 @@ impl super::Emitter<'_> {
         iface: &A::InterfaceDef,
         pkg_uri: &str,
     ) -> Result<(u32, u32)> {
-        let dotted = qualify_pkg(pkg_uri, &iface.name);
+        // Region segment is the interface's debug name (`{pkg}:{Iface}`),
+        // like the class region (see `classes.rs`).
+        let dotted = qual_colon(pkg_uri, &iface.name);
         self.regions.push(dotted.clone());
 
         // cinit: a bare `returnvoid` (no prologue, empty frame).
@@ -74,7 +76,7 @@ impl super::Emitter<'_> {
 
         // Members (declarations only) in source order.
         let members = Self::collect_interface_members(iface);
-        let built = self.build_interface_members(iface, &members);
+        let built = self.build_interface_members(iface, pkg_uri, &members);
         // Native iinit after the members (bodiless, flags clear like the
         // member declarations).
         let iinit = self.reserve_method();
@@ -182,8 +184,12 @@ impl super::Emitter<'_> {
     fn build_interface_members(
         &mut self,
         iface: &A::InterfaceDef,
+        pkg_uri: &str,
         members: &[MemberParts],
     ) -> Vec<BuiltMember> {
+        // Interface members record under the interface's own namespace
+        // (`{pkg}:{Iface}`): `{region}/{pkg}:{Iface}:{member}`.
+        let member_ns = qual_colon(pkg_uri, &iface.name);
         let mut built = Vec::new();
         for (attrs, name, sig, is_get, is_set, metas, name_span) in members {
             let mi = self.reserve_method();
@@ -191,7 +197,7 @@ impl super::Emitter<'_> {
             let region = self.region_path();
             let dbg = qualify_debug(
                 &region,
-                self.member_ns_part(attrs, Some(&iface.name)).as_deref(),
+                self.member_ns_part(attrs, Some(&member_ns)).as_deref(),
                 &fname,
                 *is_get,
                 *is_set,

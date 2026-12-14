@@ -229,6 +229,54 @@ fn debug_lines_flush_at_flushing_ops_mid_expression() {
     );
 }
 
+/// Packaged debug names follow `Context.debugName`: class members
+/// record as `{pkg}:{Class}/{member}` (the package is the namespace
+/// part, not a `/`-segment), interface members as
+/// `{pkg}:{Iface}/{pkg}:{Iface}:{member}`, and the `DebugFile`
+/// operand splices the source-relative directory as
+/// `<dir>;{rel};<base>` (`BytecodeEmitter.DebugFile`).
+#[test]
+fn packaged_debug_names_and_debugfile_splice() {
+    let src = "package pkg {\n\
+        public interface IFace { function m():void; }\n\
+        public class Widget implements IFace {\n\
+            public function Widget() {}\n\
+            public function m():void {}\n\
+            private function helper(x:int):int { return x; }\n\
+        }\n\
+        public function topFn(a:int):int { return a; }\n\
+    }";
+    let prog = asc_frontend::parser::parse(src).expect("fixture must parse");
+    let mut em = Emitter::new();
+    em.set_debug(true);
+    em.set_debug_ops(true);
+    em.set_source_name(Some("/work/pkg/Widget.as".to_string()));
+    em.set_debug_relative_path(Some("pkg".to_string()));
+    em.emit_program(&prog).expect("fixture must emit");
+    let bytes = em.finish();
+    let file = AbcFile::decode(&bytes).expect("fixture decodes");
+    let strings: Vec<String> = file
+        .pool
+        .strings
+        .iter()
+        .skip(1)
+        .map(|b| String::from_utf8_lossy(b).into_owned())
+        .collect();
+    for want in [
+        "pkg:Widget/Widget",
+        "pkg:Widget/m",
+        "pkg:Widget/private:helper",
+        "pkg:IFace/pkg:IFace:m",
+        "pkg:topFn",
+        "/work;pkg;Widget.as",
+    ] {
+        assert!(
+            strings.iter().any(|s| s == want),
+            "debug string {want} missing: {strings:?}"
+        );
+    }
+}
+
 /// Emit every `~/tmp/flex-samples/as3` sample and re-parse with the
 /// Ruffle reader. Skips (green) when the directory is absent so other
 /// machines stay green.

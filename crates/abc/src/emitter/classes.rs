@@ -1,7 +1,7 @@
 //! Class emission: member splitting, cinit/iinit builds and the class-record phase.
 
 use super::decls::class_member_decls;
-use super::namespaces::{qual_colon, qualify_pkg};
+use super::namespaces::qual_colon;
 use super::{CLASS_FINAL, CLASS_PROTECTED, CLASS_SEALED, ClassRec, CurClass, MemberDecl, Result};
 use crate::constant_pool::C_PRIVATE_NS;
 use asc_frontend::ast as A;
@@ -219,8 +219,10 @@ impl super::Emitter<'_> {
         } else {
             full_chain[..full_chain.len() - 1].to_vec()
         };
-        // Debug region for member methods (`{Class}/{member}`).
-        self.regions.push(qualify_pkg(pkg_uri, &c.name));
+        // Debug region for member methods: the class's own debug name
+        // (`{pkg}:{Class}`, `Context.debugName` with the package as the
+        // namespace part), so members record as `{pkg}:{Class}/{member}`.
+        self.regions.push(qual_colon(pkg_uri, &c.name));
         // Member context for this/bare resolution (save/restore for nested
         // classes).
         let saved_members = std::mem::take(&mut self.cur_members);

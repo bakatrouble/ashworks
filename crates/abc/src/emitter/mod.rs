@@ -271,6 +271,10 @@ pub struct Emitter<'a> {
     debug_ops: bool,
     /// `DebugFile` verbatim bare name (generated TextFile sources).
     debug_file_verbatim: bool,
+    /// Source-relative directory (`com/dir`) for the
+    /// `<dir>;<rel>;<base>` DebugFile reconstruction; `""` for flat
+    /// files, `None` keeps the flat reconstruction.
+    debug_relative_path: Option<String>,
     // Driver-marked first interface dependency (see `set_interface_first_dep`).
     interface_first_dep: bool,
     /// Driver-supplied ordinal of this unit's interface in a multi-`implements`

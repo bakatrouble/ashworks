@@ -16,6 +16,10 @@ use std::collections::HashMap;
 mod items;
 
 impl super::Emitter<'_> {
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "script emission context (package, items, imports, source) threads through every arm"
+    )]
     pub(super) fn emit_script(
         &mut self,
         uri: &str,
@@ -24,6 +28,7 @@ impl super::Emitter<'_> {
         wildcard_packages: Vec<String>,
         last_import_line: Option<u32>,
         source_name: Option<String>,
+        package_line: Option<u32>,
     ) -> Result<()> {
         self.imports = ImportScope {
             package: uri.to_string(),
@@ -96,6 +101,19 @@ impl super::Emitter<'_> {
         if let Some(line) = last_import.filter(|_| !dance_trailing) {
             self.dbg_set_line(&mut frame, line);
             frame.dbg.file_dirty = true;
+        } else if self.line_map.is_none()
+            && let Some(pkg_line) = package_line
+        {
+            // No imports: the reference resets the debug position to
+            // the package statement at `$init` end (trailing
+            // `debugline <package line>`; class scripts also re-dirty
+            // the file so `debugfile` repeats, interface/function
+            // scripts do not). MXML units (line-mapped) keep their
+            // mapped trailing flush instead.
+            self.dbg_set_line(&mut frame, pkg_line);
+            if items.iter().any(|s| matches!(s, A::Stmt::Class(_))) {
+                frame.dbg.file_dirty = true;
+            }
         }
 
         let init = self.reserve_method();
@@ -368,9 +386,11 @@ impl super::Emitter<'_> {
         // No `$init` ops for a script function, but the position sticks
         // (the next positioned item overrides it before flushing).
         self.dbg_set_line(frame, f.span.line);
-        let region = self.region_path();
         let func_name = f.name.clone().unwrap_or_default();
-        let dbg = qualify_debug(&region, None, &func_name, f.is_getter, f.is_setter);
+        // Top-level debug name is `Context.debugName("", name, [pkg])`:
+        // `{pkg}:{name}` in a package, bare `{name}` in the default
+        // package (the `ns:` slot of `qualify_debug` with no region).
+        let dbg = qualify_debug("", Some(pkg_uri), &func_name, f.is_getter, f.is_setter);
         let mi = self.emit_function(f, Some(&dbg), 1, false)?;
         let ns = self.pool.package_ns(pkg_uri);
         let name = self.pool.qname(ns, &func_name);
