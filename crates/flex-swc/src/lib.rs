@@ -18,6 +18,7 @@ pub mod group;
 pub mod harvest;
 pub mod library;
 pub mod member_data;
+pub mod metadata_entries;
 pub mod names;
 pub mod types;
 pub mod write;
@@ -53,6 +54,11 @@ pub use member_data::{
     ImplementsMap, LibraryMember, MemberInfoMap, MemberReturns, member_data_from_library_swf,
     member_data_from_swc, member_info_from_library_swf, member_info_from_swc,
     merge_implements_maps, merge_member_info_maps, merge_member_return_maps,
+};
+pub use metadata_entries::{
+    class_effect_triggers_from_library_swf, class_effect_triggers_from_swc,
+    class_inheriting_styles_from_library_swf, class_inheriting_styles_from_swc,
+    effect_trigger_from_items, inheriting_style_from_items,
 };
 pub use types::{
     DEFAULT_AS3_METADATA, Digest, SwcCatalog, SwcComponent, SwcDependency, SwcFeatures,

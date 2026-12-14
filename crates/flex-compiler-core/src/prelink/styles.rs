@@ -4,7 +4,7 @@
 use std::collections::HashSet;
 
 use super::DependencyPreLink;
-use super::batch::MainRole;
+use super::main_role::MainRole;
 use super::reach;
 use crate::{CompilationUnit, Source, codegen};
 

@@ -1,6 +1,10 @@
 //! Inheritance chains from compiled SWC libraries (see `chains`).
 
-use flex_swc::{ancestor_chain, merge_superclass_maps, superclass_map_from_swc};
+use flex_swc::{
+    ancestor_chain, class_effect_triggers_from_swc, class_inheriting_styles_from_swc,
+    effect_trigger_from_items, inheriting_style_from_items, merge_superclass_maps,
+    superclass_map_from_swc,
+};
 use std::collections::HashMap;
 
 #[test]
@@ -29,6 +33,111 @@ fn synthetic_chain_orders_ancestors_first() {
             "flash.display.Sprite".to_string(),
         ],
         "most-ancestral-first, direct base included",
+    );
+}
+
+fn items(pairs: &[(&str, &str)]) -> Vec<(Option<String>, Option<String>)> {
+    pairs
+        .iter()
+        .map(|(key, value)| {
+            (
+                (!key.is_empty()).then(|| key.to_string()),
+                Some(value.to_string()),
+            )
+        })
+        .collect()
+}
+
+#[test]
+fn effect_trigger_items_follow_java_meta_data_rules() {
+    // SyntaxTreeEvaluator.processEffectTriggerMetaData: trigger from the
+    // `name` item else the first positional item, event from `event`
+    // else empty.
+    assert_eq!(
+        effect_trigger_from_items(&items(&[
+            ("name", "resizeEndEffect"),
+            ("event", "resizeEnd")
+        ])),
+        Some(("resizeEndEffect".to_string(), "resizeEnd".to_string())),
+    );
+    assert_eq!(
+        effect_trigger_from_items(&items(&[("", "completeEffect"), ("event", "complete")])),
+        Some(("completeEffect".to_string(), "complete".to_string())),
+    );
+    assert_eq!(
+        effect_trigger_from_items(&items(&[("name", "showEffect")])),
+        Some(("showEffect".to_string(), String::new())),
+    );
+    assert_eq!(effect_trigger_from_items(&[]), None);
+}
+
+#[test]
+fn inheriting_style_items_require_inherit_yes() {
+    // StyleEvaluator.processStyle + Styles.isInherit: only
+    // inherit="yes" entries register as inheriting styles.
+    assert_eq!(
+        inheriting_style_from_items(&items(&[("name", "color"), ("inherit", "yes")])),
+        Some("color".to_string()),
+    );
+    assert_eq!(
+        inheriting_style_from_items(&items(&[("name", "borderAlpha"), ("inherit", "no")])),
+        None,
+    );
+    assert_eq!(
+        inheriting_style_from_items(&items(&[("name", "color")])),
+        None,
+    );
+    assert_eq!(
+        inheriting_style_from_items(&items(&[("inherit", "yes")])),
+        None,
+    );
+}
+
+#[test]
+fn mx_swc_effect_and_style_metadata_match_framework_sources() {
+    // Panel.as [Effect] resize triggers + inheriting
+    // footerColors/headerColors; Application.as includes
+    // ModalTransparencyStyles.as (modalTransparency* on the class);
+    // Button.as declares textSelectedColor inheriting. ProgressBar.as
+    // carries completeEffect.
+    let flex_home = std::env::var("FLEX_HOME").unwrap_or_default();
+    let swc = std::path::PathBuf::from(&flex_home).join("frameworks/libs/mx.swc");
+    if flex_home.is_empty() || !swc.is_file() {
+        eprintln!("SKIP mx_swc_effect_and_style_metadata_match_framework_sources: mx.swc missing");
+        return;
+    }
+    let triggers = class_effect_triggers_from_swc(&swc).expect("mx.swc must decode");
+    for expected in [
+        ("mx.containers.Panel", "resizeEndEffect", "resizeEnd"),
+        ("mx.containers.Panel", "resizeStartEffect", "resizeStart"),
+        ("mx.controls.ProgressBar", "completeEffect", "complete"),
+    ] {
+        assert!(
+            triggers.iter().any(|entry| {
+                entry.0 == expected.0 && entry.1 == expected.1 && entry.2 == expected.2
+            }),
+            "missing effect trigger {expected:?}",
+        );
+    }
+    let styles = class_inheriting_styles_from_swc(&swc).expect("mx.swc must decode");
+    for expected in [
+        ("mx.containers.Panel", "footerColors"),
+        ("mx.containers.Panel", "headerColors"),
+        ("mx.core.Application", "modalTransparency"),
+        ("mx.controls.Button", "textSelectedColor"),
+    ] {
+        assert!(
+            styles
+                .iter()
+                .any(|entry| entry.0 == expected.0 && entry.1 == expected.1),
+            "missing inheriting style {expected:?}",
+        );
+    }
+    assert!(
+        !styles
+            .iter()
+            .any(|entry| entry.0 == "mx.containers.Panel" && entry.1 == "cornerRadius"),
+        "non-inheriting Panel styles must not register",
     );
 }
 

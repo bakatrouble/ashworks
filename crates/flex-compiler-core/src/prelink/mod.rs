@@ -30,14 +30,16 @@ use crate::{
 
 mod batch;
 mod extra_units;
+mod flexinit_harvest;
 mod fonts_harvest;
 mod harvest;
 mod helpers;
+mod main_role;
 mod reach;
 mod rsl_harvest;
 mod styles;
 
-use batch::{MainRole, find_main};
+use main_role::{MainRole, find_main};
 /// Dependency-driven pre-link: injects missing sources, then stamps.
 ///
 /// Construct with the project [`SourcePath`] (+ optional [`SwcLibpath`]) and

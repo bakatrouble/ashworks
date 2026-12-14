@@ -2,156 +2,16 @@
 
 use super::DependencyPreLink;
 use super::extra_units;
+use super::flexinit_harvest::{FlexInitHarvest, harvested_flex_init};
 use super::fonts_harvest::collected_fonts;
 use super::harvest::{
-    as_factory, as_window, collected_bundles, css_batch, extend_mixins, harvest_roots,
-    harvested_metadata, loader_mixins, parse_watcher_chains, push_styles_unit, push_watcher_unit,
-    split_dotted,
+    as_factory, collected_bundles, css_batch, extend_mixins, harvest_roots, harvested_metadata,
+    loader_mixins, push_styles_unit, push_watcher_unit,
 };
+use super::main_role::MainRole;
 use super::rsl_harvest::{harvest_loader_config, mxml_loader_data};
+use crate::CompilationUnit;
 use crate::codegen::{self, FlexInitData, LoaderKind, PreLinkConfig, ResourceModuleData};
-use crate::{CompilationUnit, Source};
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(super) enum MainRole {
-    /// `<Application>` root: FlexInit + Styles + SystemManager subclass
-    /// (+ watcher setup with bindings).
-    MxmlApp {
-        package: String,
-        class: String,
-        bindings: bool,
-        watcher_chains: Option<Vec<(usize, Vec<String>)>>,
-    },
-    /// `<Module>` root: FlexInit + Styles + FlexModuleFactory subclass
-    /// (+ watcher setup with bindings).
-    MxmlModule {
-        package: String,
-        class: String,
-        bindings: bool,
-        watcher_chains: Option<Vec<(usize, Vec<String>)>>,
-    },
-    /// Any other MXML root: bundle info (+ watcher setup with bindings).
-    MxmlComponent {
-        package: String,
-        class: String,
-        bindings: bool,
-        watcher_chains: Option<Vec<(usize, Vec<String>)>>,
-    },
-    /// Stylesheet root: Styles + FlexModuleFactory subclass.
-    Css { stem: String },
-    /// ActionScript root: a FlexModuleFactory loader when the root's
-    /// direct base knows a loader (`window` set), else nothing.
-    As { window: Option<String> },
-}
-
-/// Locate the main unit: the `main_source` pin when set, else the first
-/// preferred non-generated source (MXML loader root, then any MXML,
-/// then CSS, then AS). Generated (`PreLink`-owned) sources never qualify.
-pub(super) fn find_main(
-    sources: &[Source],
-    units: &[CompilationUnit],
-    pin: Option<&str>,
-    roots: &[String],
-) -> Option<MainRole> {
-    let unit_for = |name: &str| units.iter().find(|unit| unit.source_name == name);
-    let is_generated = |source: &Source| source.owner == "PreLink";
-    let mut candidates: Vec<&Source> = sources.iter().filter(|s| !is_generated(s)).collect();
-    if let Some(pin) = pin {
-        candidates.sort_by_key(|s| i32::from(s.name != pin));
-    }
-    let mut first_component: Option<MainRole> = None;
-    // Pass 1: MXML roots (loader roots win immediately, in source order).
-    for source in &candidates {
-        if crate::resolve::mime_for_path(std::path::Path::new(&source.name))
-            != Some(crate::mime::MXML)
-        {
-            continue;
-        }
-        let unit = unit_for(&source.name);
-        let root_local = unit
-            .and_then(|unit| unit.context.get("mxml.root_local"))
-            .map(str::to_string)
-            .or_else(|| {
-                source
-                    .load_text()
-                    .ok()
-                    .and_then(|text| codegen::mxml_root_local(&text))
-            });
-        let (package, class) = unit
-            .and_then(|unit| unit.context.get("mxml.class"))
-            .map_or_else(
-                || {
-                    let (package, class) =
-                        crate::adapters::derive_mxml_class_in(&source.name, roots);
-                    let dotted = if package.is_empty() {
-                        class.clone()
-                    } else {
-                        format!("{package}.{class}")
-                    };
-                    split_dotted(&dotted)
-                },
-                split_dotted,
-            );
-        let bindings = unit
-            .and_then(|unit| unit.context.get("mxml.has_bindings"))
-            .is_some_and(|flag| flag == "true");
-        let watcher_chains = unit
-            .and_then(|unit| unit.context.get("mxml.watcher_chains"))
-            .and_then(parse_watcher_chains);
-        match root_local.as_deref() {
-            Some("Application") => {
-                return Some(MainRole::MxmlApp {
-                    package,
-                    class,
-                    bindings,
-                    watcher_chains,
-                });
-            }
-            Some("Module") => {
-                return Some(MainRole::MxmlModule {
-                    package,
-                    class,
-                    bindings,
-                    watcher_chains,
-                });
-            }
-            _ => {
-                if first_component.is_none() {
-                    first_component = Some(MainRole::MxmlComponent {
-                        package,
-                        class,
-                        bindings,
-                        watcher_chains,
-                    });
-                }
-            }
-        }
-    }
-    if let Some(role) = first_component {
-        return Some(role);
-    }
-    // Pass 2: AS roots (an `.as` root is always the target).
-    for source in &candidates {
-        if crate::resolve::mime_for_path(std::path::Path::new(&source.name))
-            == Some(crate::mime::AS)
-        {
-            return Some(MainRole::As {
-                window: as_window(unit_for(&source.name)),
-            });
-        }
-    }
-    // Pass 3: CSS roots (target stylesheets stage first).
-    for source in &candidates {
-        if crate::resolve::mime_for_path(std::path::Path::new(&source.name))
-            == Some(crate::mime::CSS)
-        {
-            return Some(MainRole::Css {
-                stem: codegen::css_stem(&source.name),
-            });
-        }
-    }
-    None
-}
 
 impl DependencyPreLink {
     /// The `(link-name, code, save-generated-rename?)` batch for a role.
@@ -160,7 +20,7 @@ impl DependencyPreLink {
         role: &MainRole,
         units: &[CompilationUnit],
     ) -> Vec<(String, String, bool)> {
-        let (owned_config, bundle_names, mixin_hits, styles_body) =
+        let (owned_config, bundle_names, mixin_hits, styles_body, flex_init_harvest) =
             self.harvest_inputs(role, units);
         let config = &owned_config;
         let mut batch: Vec<(String, String, bool)> = Vec::new();
@@ -181,6 +41,7 @@ impl DependencyPreLink {
                 LoaderKind::SystemManager,
                 styles_body,
                 &mixin_hits,
+                &flex_init_harvest,
                 &mut batch,
             ),
             MainRole::MxmlModule {
@@ -199,6 +60,7 @@ impl DependencyPreLink {
                 LoaderKind::ModuleFactory,
                 styles_body,
                 &mixin_hits,
+                &flex_init_harvest,
                 &mut batch,
             ),
             MainRole::MxmlComponent {
@@ -239,7 +101,8 @@ impl DependencyPreLink {
 
     /// Harvest inputs for one batch: owned config, sorted bundle
     /// names, round-1 `[Mixin]` hits (loader source injects once, so
-    /// the first batch's hits are the effective snapshot), styles body.
+    /// the first batch's hits are the effective snapshot), styles body,
+    /// and (loader roots only) the FlexInit effect/style harvest.
     fn harvest_inputs(
         &mut self,
         role: &MainRole,
@@ -249,6 +112,7 @@ impl DependencyPreLink {
         Vec<String>,
         Vec<String>,
         Option<codegen::StylesBody>,
+        FlexInitHarvest,
     ) {
         let mut owned_config = self.config.clone();
         for font in collected_fonts(units) {
@@ -271,6 +135,7 @@ impl DependencyPreLink {
         styles_roots.extend(codegen::embed_class_import_roots(units));
         let mut bundle_names = collected_bundles(units, &owned_config);
         let mut mixin_hits: Vec<String> = Vec::new();
+        let mut flex_init_harvest = FlexInitHarvest::default();
         if let Some(swc) = &self.swc {
             let (accessibility, harvested_bundles, hits, aliases) =
                 harvested_metadata(swc, units, &styles_roots);
@@ -288,8 +153,21 @@ impl DependencyPreLink {
             }
             bundle_names.sort();
             bundle_names.dedup();
+            // FlexInit harvest (Java `processInitClass` union) runs only
+            // for loader roots — the only roles whose main unit carries a
+            // `FlexInit` extra class (`PreLink.java:1046-1063`); CSS/AS/
+            // component batches never consult it.
+            if matches!(role, MainRole::MxmlApp { .. } | MainRole::MxmlModule { .. }) {
+                flex_init_harvest = harvested_flex_init(swc, units, &styles_roots);
+            }
         }
-        (owned_config, bundle_names, mixin_hits, styles_body)
+        (
+            owned_config,
+            bundle_names,
+            mixin_hits,
+            styles_body,
+            flex_init_harvest,
+        )
     }
 }
 
@@ -310,12 +188,14 @@ fn mxml_batch(
     kind: LoaderKind,
     styles_text: Option<codegen::StylesBody>,
     extra_mixins: &[String],
+    flex_init_harvest: &FlexInitHarvest,
     batch: &mut Vec<(String, String, bool)>,
 ) {
     let styles = codegen::styles_class(class);
     push_styles_unit(config, styles_text, class, batch);
     let flex_init = codegen::flex_init_class(class);
-    // Empty config lists fall back to the SDK's application defaults.
+    // Empty config lists fall back to the harvested closure, then to
+    // the SDK's application defaults (hermetic/no-SWC compiles).
     let or_default = |given: &[(String, String)], default: &[(&str, &str)]| {
         if given.is_empty() {
             default
@@ -326,11 +206,28 @@ fn mxml_batch(
             given.to_vec()
         }
     };
+    let effect_triggers =
+        if config.effect_triggers.is_empty() && !flex_init_harvest.effect_triggers.is_empty() {
+            flex_init_harvest.effect_triggers.clone()
+        } else {
+            or_default(&config.effect_triggers, codegen::DEFAULT_EFFECT_TRIGGERS)
+        };
+    let inheriting_styles =
+        if config.inheriting_styles.is_empty() && !flex_init_harvest.inheriting_styles.is_empty() {
+            flex_init_harvest.inheriting_styles.clone()
+        } else if config.inheriting_styles.is_empty() {
+            codegen::DEFAULT_INHERITING_STYLES
+                .iter()
+                .map(|s| (*s).to_string())
+                .collect()
+        } else {
+            config.inheriting_styles.clone()
+        };
     batch.push((
         codegen::flex_init_source(class),
         codegen::emit_flex_init(&FlexInitData {
             class_name: flex_init.clone(),
-            effect_triggers: or_default(&config.effect_triggers, codegen::DEFAULT_EFFECT_TRIGGERS),
+            effect_triggers,
             remote_aliases: or_default(&config.remote_aliases, codegen::DEFAULT_REMOTE_ALIASES),
             services: config.services.clone(),
             accessibility: if config.accessibility.is_empty() {
@@ -341,14 +238,7 @@ fn mxml_batch(
             } else {
                 config.accessibility.clone()
             },
-            inheriting_styles: if config.inheriting_styles.is_empty() {
-                codegen::DEFAULT_INHERITING_STYLES
-                    .iter()
-                    .map(|s| (*s).to_string())
-                    .collect()
-            } else {
-                config.inheriting_styles.clone()
-            },
+            inheriting_styles,
             compatibility_version: None,
             debug: config.debug,
             main_class: class.to_string(),

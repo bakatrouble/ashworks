@@ -103,7 +103,7 @@ type MetadataItems = [(Option<String>, Option<String>)];
 /// ([`class_metadata_map_from_library_swf`]) and the presence reader
 /// ([`class_metadata_presence_from_library_swf`]); bare metadata such as
 /// `[Mixin]` carries no items and is invisible to the value map.
-fn for_each_class_metadata(
+pub(crate) fn for_each_class_metadata(
     swf_bytes: &[u8],
     metadata_name: &str,
     visit: &mut dyn FnMut(&str, &MetadataItems),
