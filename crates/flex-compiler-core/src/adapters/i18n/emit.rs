@@ -11,6 +11,7 @@ use super::{bundle_class_name, order};
 /// below `' '` become `\x<N>X` with the decimal code.
 #[must_use]
 pub fn escape_as_string(value: &str) -> String {
+    use std::fmt::Write as _;
     let mut out = String::with_capacity(value.len());
     let mut chars = value.chars().peekable();
     while let Some(c) = chars.next() {
@@ -29,7 +30,7 @@ pub fn escape_as_string(value: &str) -> String {
             '\r' => out.push_str("\\r"),
             '\n' => out.push_str("\\n"),
             c if (c as u32) < 0x20 => {
-                out.push_str(&format!("\\x{}X", c as u32));
+                let _ = write!(out, "\\x{}X", c as u32);
             }
             _ => out.push(c),
         }
@@ -67,7 +68,7 @@ pub fn emit_bundle_source_typed(
             }
         }
     }
-    out.push_str("\n");
+    out.push('\n');
     for (locale, entries) in per_locale {
         let class_name = bundle_class_name(locale, short);
         out.push_str("[ExcludeClass]\n\n");

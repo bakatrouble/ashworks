@@ -97,7 +97,7 @@ pub fn parse_properties_detailed(text: &str, flex2_compatible: bool) -> ParsedPr
             if idx >= physical.len() {
                 break;
             }
-            current = physical[idx].clone();
+            current.clone_from(&physical[idx]);
             idx += 1;
             line_number += 1;
             let ns = first_non_ws(&current);
