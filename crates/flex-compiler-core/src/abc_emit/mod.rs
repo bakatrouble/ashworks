@@ -64,6 +64,10 @@ pub struct EmitOptions {
     /// sources keep their bare TextFile name; root/sourcepath
     /// sources get the `<dir>;;<base>` reconstruction).
     pub debug_file_verbatim: bool,
+    /// `Source.getRelativePath()` slice for the `DebugFile`
+    /// reconstruction (`<dir>;<rel>;<base>` for sourcepath-nested
+    /// files; `None`/`""` keeps the flat form).
+    pub debug_relative_path: Option<String>,
 }
 
 /// Emit one ABC image for an already-parsed program, with the
@@ -107,6 +111,7 @@ pub fn emit_program_abc_with_opts(
     emitter.set_ns_var_kind_namespace(opts.mxml_document);
     emitter.set_debug_ops(opts.debug_ops.unwrap_or(opts.debug));
     emitter.set_debug_file_verbatim(opts.debug_file_verbatim);
+    emitter.set_debug_relative_path(opts.debug_relative_path.clone());
     emitter.set_omit_trace(!opts.debug);
     emitter.set_debug_line_map(opts.debug_line_map.clone());
     emitter.set_source_eof_line(opts.source_eof_line);
@@ -151,6 +156,7 @@ pub fn emit_program_abc_with_placeholders_opts<S: std::hash::BuildHasher>(
     emitter.set_ns_var_kind_namespace(opts.mxml_document);
     emitter.set_debug_ops(opts.debug_ops.unwrap_or(opts.debug));
     emitter.set_debug_file_verbatim(opts.debug_file_verbatim);
+    emitter.set_debug_relative_path(opts.debug_relative_path.clone());
     emitter.set_omit_trace(!opts.debug);
     emitter.set_debug_line_map(opts.debug_line_map.clone());
     emitter.set_source_eof_line(opts.source_eof_line);

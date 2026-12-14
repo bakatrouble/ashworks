@@ -305,6 +305,7 @@ impl SubCompiler for AscAdapter {
                 implements_entry_ordinal: unit.implements_entry_ordinal,
                 debug_ops: None,
                 debug_file_verbatim: false,
+                debug_relative_path: None,
             },
         )
     }

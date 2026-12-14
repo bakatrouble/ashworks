@@ -265,6 +265,7 @@ pub(super) fn finish_generate_with(
     opts.interface_first_dep = unit.interface_first_dep;
     opts.debug_ops = Some(opts.debug && source.is_debuggable);
     opts.debug_file_verbatim = source.debug_file_verbatim;
+    opts.debug_relative_path.clone_from(&source.relative_path);
     opts.implements_entry_ordinal = unit.implements_entry_ordinal;
     let bytes = crate::abc_emit::emit_program_abc_with_placeholders_opts(
         &patched,

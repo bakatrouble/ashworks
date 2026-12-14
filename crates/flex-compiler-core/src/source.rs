@@ -26,6 +26,10 @@ pub struct Source {
     /// `DebugFile` keeps the bare source name verbatim (generated
     /// loader/factory TextFile sources; root sources reconstruct).
     pub debug_file_verbatim: bool,
+    /// SourcePath directory relative to the path root (`com/dir`;
+    /// `""` for flat files): Java `Source.getRelativePath()`, read by
+    /// `BytecodeEmitter.DebugFile`. `None` for root/list/inline units.
+    pub relative_path: Option<String>,
     /// Inline source text for tests / generated units. When `Some`, adapters
     /// compile from memory instead of touching the filesystem.
     pub inline_text: Option<String>,
@@ -50,6 +54,7 @@ impl Source {
             is_root: false,
             is_debuggable: true,
             debug_file_verbatim: false,
+            relative_path: None,
             inline_text: None,
             file_path: None,
         }
