@@ -104,7 +104,13 @@ impl Codegen<'_> {
             }
             if !top {
                 for attr in attributes {
-                    if is_binding_value(&attr.value) {
+                    // Events resolve before the binding check
+                    // (`DeclarationHandler.java:81-89`; event text skips
+                    // binding detection, `AbstractBuilder.java:616-621`),
+                    // so handler bodies containing `{…}` never become
+                    // binding sources here. The predicate mirrors
+                    // `build_event_methods` below.
+                    if is_binding_value(&attr.value) && !EVENT_ATTRS.contains(&attr.name.as_str()) {
                         if let Some(source) = super::values::compose_binding_source(&attr.value) {
                             self.bindings.push(super::PendingBinding {
                                 source,

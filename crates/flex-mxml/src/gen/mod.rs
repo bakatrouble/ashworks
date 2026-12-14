@@ -57,8 +57,8 @@ pub mod header;
 pub mod interface;
 mod manifest;
 pub use manifest::{
-    child_component_class, is_named_property_tag, resolve_tag_class, rpc_operation_class,
-    service_tag,
+    EVENT_ATTRS, child_component_class, is_named_property_tag, resolve_tag_class,
+    rpc_operation_class, service_tag,
 };
 mod model_lookup;
 pub use names::{binding_dest_type, color_value, is_assignable_to, is_subclass_of};

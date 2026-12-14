@@ -197,9 +197,8 @@ pub(crate) fn tag_end(text: &str, open: usize) -> Option<usize> {
     None
 }
 
-/// Blank the `<fx:Script>`, `<fx:Style>`, `<fx:Metadata>` regions (and XML
-/// comments/PIs) with spaces, preserving offsets and line numbers, so the
-/// binding scan sees only markup and plain text.
+/// Blank Script/Style/Metadata regions (and XML comments/PIs) with spaces,
+/// preserving offsets and lines, so the scan sees only markup/text.
 pub(crate) fn blanked_for_bindings(text: &str) -> String {
     let mut buf = text.as_bytes().to_vec();
     // Only ASCII bytes are overwritten (newlines kept), so UTF-8 validity
@@ -268,12 +267,13 @@ pub(crate) fn blanked_for_bindings(text: &str) -> String {
             i += 1;
         }
     }
+    // Event values are ActionScript, not bindings (`AbstractBuilder.java:616-621`).
+    super::event_blank::blank_event_values(&mut buf);
     String::from_utf8(buf).unwrap_or_else(|_| text.to_string())
 }
 
 /// Every `{expr}` / `@{expr}` in markup and plain text, in file order
-/// (escaped `\{` is literal text, not a binding). Boundary-checked:
-/// byte offsets that land inside a multi-byte sequence skip ahead.
+/// (escaped `\{` is literal; offsets inside multi-byte sequences skip).
 pub(crate) fn scrape_bindings(text: &str) -> Vec<Binding> {
     let masked = blanked_for_bindings(text);
     let renderer_regions = item_renderer_regions(&masked);

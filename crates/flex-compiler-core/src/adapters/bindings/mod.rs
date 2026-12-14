@@ -13,6 +13,7 @@
 //! the cascade at the document end (the generated program's EOF
 //! fragment), matching the reference's fragment remapping.
 
+mod event_blank;
 mod scrape;
 mod syntax;
 mod text;

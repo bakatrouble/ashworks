@@ -20,9 +20,15 @@ use super::super::values::{extract_binding_sources, is_binding_value};
 /// promote (the reference wires those through `___Class_TagN_event`).
 #[must_use]
 pub(crate) fn is_endpoint(attributes: &[Attribute]) -> bool {
-    attributes
-        .iter()
-        .any(|a| is_binding_value(&a.value) && a.name != "id" && a.name != "implements")
+    attributes.iter().any(|a| {
+        // Event attributes are never binding endpoints (`processEventText`
+        // skips the binding check: `AbstractBuilder.java:616-621`), even
+        // when the handler body contains `{…}`.
+        is_binding_value(&a.value)
+            && !super::super::manifest::EVENT_ATTRS.contains(&a.name.as_str())
+            && a.name != "id"
+            && a.name != "implements"
+    })
 }
 
 /// Drop foreign-namespace attributes (MXML 4 only; 2006 rejects them
@@ -101,6 +107,21 @@ impl Codegen<'_> {
             if super::super::manifest::is_state_companion(&attr.name) {
                 continue;
             }
+            // `DeclarationHandler.invoke` (DeclarationHandler.java:81-89)
+            // resolves an attribute against `type.getEvent(localPart)`
+            // before property/style/effect. The `[Event]` names harvested
+            // from SWC metadata (`ComponentInfo.events`) are part of that
+            // table: e.g. `mx.states.SetEventHandler` declares
+            // `[Event(name="handler", type="Object")]`
+            // (SetEventHandler.as:48). Event text never reaches the
+            // binding check (`AbstractBuilder.java:616-621`): handler
+            // bodies are ActionScript, braces included.
+            if super::super::manifest::EVENT_ATTRS.contains(&attr.name.as_str())
+                || info.is_some_and(|i| i.events.contains(&attr.name))
+            {
+                events.push(attr);
+                continue;
+            }
             if is_binding_value(&attr.value) {
                 let root = member.unwrap_or("temp");
                 let dest_root = if root == "temp" { "temp" } else { root };
@@ -113,18 +134,7 @@ impl Codegen<'_> {
                 }
                 continue;
             }
-            // `DeclarationHandler.invoke` (DeclarationHandler.java:81-89)
-            // resolves an attribute against `type.getEvent(localPart)`
-            // before property/style/effect. The `[Event]` names harvested
-            // from SWC metadata (`ComponentInfo.events`) are part of that
-            // table: e.g. `mx.states.SetEventHandler` declares
-            // `[Event(name="handler", type="Object")]`
-            // (SetEventHandler.as:48).
-            if super::super::manifest::EVENT_ATTRS.contains(&attr.name.as_str())
-                || info.is_some_and(|i| i.events.contains(&attr.name))
-            {
-                events.push(attr);
-            } else if super::super::names::is_style_attr(&attr.name, info) {
+            if super::super::names::is_style_attr(&attr.name, info) {
                 styles.push(attr);
             } else {
                 props.push(attr);

@@ -312,7 +312,7 @@ fn package_form_class(uri: &str, local: &str) -> Option<String> {
 /// Common Flex event names seen on MXML tags. Membership here is the
 /// `type.getEvent(localPart)` stand-in: only these become
 /// `addEventListener`. Everything else is a property assignment.
-pub(crate) const EVENT_ATTRS: &[&str] = &[
+pub const EVENT_ATTRS: &[&str] = &[
     "click",
     "doubleClick",
     "change",

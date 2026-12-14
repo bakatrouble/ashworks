@@ -97,30 +97,10 @@ impl Codegen<'_> {
         if self.record_swf_attr(attr, line) {
             return;
         }
-        if is_binding_value(&attr.value) {
-            if let Some(source) = super::super::values::compose_binding_source(&attr.value) {
-                self.bindings.push(PendingBinding {
-                    source,
-                    dest: format!("{target}.{}", attr.name),
-                    explicit_setter: false,
-                    two_way: super::super::TwoWayDest::None,
-                });
-                return;
-            }
-            for (source, tw) in extract_binding_sources(&attr.value) {
-                self.bindings.push(PendingBinding {
-                    source,
-                    dest: format!("{target}.{}", attr.name),
-                    explicit_setter: false,
-                    two_way: if tw {
-                        super::super::TwoWayDest::AttrPath
-                    } else {
-                        super::super::TwoWayDest::None
-                    },
-                });
-            }
-            return;
-        }
+        // Events resolve before the binding check
+        // (`DeclarationHandler.java:81-89`); event text is ActionScript
+        // and skips binding detection (`AbstractBuilder.java:616-621`),
+        // so a handler body containing `{…}` stays a handler.
         if super::super::manifest::EVENT_ATTRS.contains(&attr.name.as_str()) {
             // Empty handlers warn (checked in flex-compiler-core) and are
             // not wired, matching ASC's behavior.
@@ -143,6 +123,30 @@ impl Codegen<'_> {
                 "{target}.addEventListener(\"{}\", {method});",
                 attr.name
             ));
+            return;
+        }
+        if is_binding_value(&attr.value) {
+            if let Some(source) = super::super::values::compose_binding_source(&attr.value) {
+                self.bindings.push(PendingBinding {
+                    source,
+                    dest: format!("{target}.{}", attr.name),
+                    explicit_setter: false,
+                    two_way: super::super::TwoWayDest::None,
+                });
+                return;
+            }
+            for (source, tw) in extract_binding_sources(&attr.value) {
+                self.bindings.push(PendingBinding {
+                    source,
+                    dest: format!("{target}.{}", attr.name),
+                    explicit_setter: false,
+                    two_way: if tw {
+                        super::super::TwoWayDest::AttrPath
+                    } else {
+                        super::super::TwoWayDest::None
+                    },
+                });
+            }
             return;
         }
         if super::super::names::is_style_attr(&attr.name, info) || attr.name == "backgroundColor" {
