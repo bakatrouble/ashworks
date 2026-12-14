@@ -62,19 +62,104 @@ pub fn qualify_bare_id<S: std::hash::BuildHasher>(
     }
 }
 
+/// Java-compatible identifier folding used by the driver's class-name
+/// derivation: a path segment that is not a valid AS3 identifier becomes
+/// `_` (driver side: `adapters/mxml_class.rs::sanitize_ident`). The driver
+/// applies it to every directory component when it derives a dotted
+/// package from an absolute source path, so the same folding is needed
+/// here to recognize that case.
+fn sanitize_segment(part: &str) -> String {
+    let mut out = String::with_capacity(part.len());
+    for (index, ch) in part.chars().enumerate() {
+        if ch.is_ascii_alphanumeric() || ch == '_' {
+            if index == 0 && ch.is_ascii_digit() {
+                out.push('_');
+            }
+            out.push(ch);
+        } else if out.is_empty() || !out.ends_with('_') {
+            out.push('_');
+        }
+    }
+    out
+}
+
+/// `true` when `source_name` is absolute (POSIX `/…` or Windows `C:\…`).
+///
+/// Java's `Source.getName()` is relative for a source found on a source
+/// path, so an absolute name is the staging artifact case: the file was
+/// not reached through any source-path root.
+fn is_absolute_source(source_name: &str) -> bool {
+    let normalized = source_name.replace('\\', "/");
+    normalized.starts_with('/')
+        || normalized.split('/').next().is_some_and(|head| {
+            head.len() == 2
+                && head.starts_with(|c: char| c.is_ascii_alphabetic())
+                && head.ends_with(':')
+        })
+}
+
+/// `true` when `package` is the driver's absolute-path fallback for
+/// `source_name` rather than a declared/source-path-relative package.
+///
+/// Java derives a source's def package from its path *relative to its
+/// source root* (`NameFormatter.qNameFromSource`,
+/// `flex2/compiler/util/NameFormatter.java:227-232`: `rel.replace('/', '.')`
+/// plus `:` and the class short name). The application's parent is added
+/// as a source root only when it is not already under one
+/// (`SourcePath.addApplicationParentToSourcePath`,
+/// `flex2/compiler/SourcePath.java:277-288`), so an absolute target outside
+/// every source path — e.g. a single staged file — is relativized to its
+/// own parent and lands in the default package. The driver's fallback, in
+/// contrast, derives the package from the whole absolute path
+/// (`adapters/mxml_class.rs::derive_mxml_class_in` with no matching root).
+///
+/// A *relative* name is already relative to a configured root (e.g.
+/// `-source-path=.`), so its directory path is a genuine Java package
+/// (`fxg.views:x0`) and must never be stripped. Only an absolute source
+/// whose package equals its full directory path is the fallback artifact:
+/// detected for ANY directory name, with no path-literal carve-out.
+fn is_source_path_fallback(package: &str, source_name: &str) -> bool {
+    if package.is_empty() || !is_absolute_source(source_name) {
+        return false;
+    }
+    let normalized = source_name.replace('\\', "/");
+    let mut dirs: Vec<&str> = normalized.split('/').collect();
+    dirs.pop(); // the trailing file name
+    let derived = dirs
+        .into_iter()
+        .filter(|part| !part.is_empty())
+        .map(sanitize_segment)
+        .collect::<Vec<_>>()
+        .join(".");
+    package
+        .split(['.', ':'])
+        .map(sanitize_segment)
+        .collect::<Vec<_>>()
+        .join(".")
+        == derived
+}
+
 /// Report-visible definition name for one compiled unit.
 ///
-/// Two driver namings diverge from the reference `CULinkable` defs, both
-/// repaired here (report surface only — linkage still uses driver names):
+/// The linker takes each `<def id>` from `CULinkable.getDefinitions()`,
+/// i.e. `unit.topLevelDefinitions.getStringSet()`
+/// (`flex2/linker/CULinkable.java:41,75-78`), whose entries are `QName`s.
+/// `QName.toString()` prints a default-namespace def as its bare local
+/// part and a packaged one as `namespace:localPart`
+/// (`flex2/compiler/util/QName.java:140-157`); the report surface is
+/// repaired here (linkage still uses driver names) where the driver's
+/// dotted recording diverges from that presentation:
 ///
 /// - CSS modules: the driver names the unit `<Base>_StyleModule` while the
 ///   reference CSS compiler names it `<Base>`.
-/// - Staged single-file MXML/AS: the driver derives a `tmp.…` package from
-///   the scratch staging directory (`tmp.mxmlc_lr_parity_x_y:Foo`), while
-///   the reference compiles the same sourceless-package unit into the
-///   default package (`Foo`). The package is stripped only when it is a
-///   `tmp` staging artifact AND the simple name matches the source file
-///   stem (a real declared package is never touched).
+/// - Absolute-path fallback: the driver derives a package from the whole
+///   staging path (e.g. `tmp.stage_x.Foo`), while the reference relativizes
+///   to the source root and compiles the unit into the default package
+///   (`Foo`). The package is stripped only for an absolute source name
+///   whose package equals its full directory path AND whose simple name
+///   matches the source stem (`NameFormatter.classNameFromSource`,
+///   `flex2/compiler/util/NameFormatter.java:192-207`) — a real declared
+///   or source-path-relative package (e.g. `fxg.views:x0`) is never touched.
 #[must_use]
 pub fn report_def_name(source_name: &str, def: &str) -> String {
     let stem = source_name
@@ -98,19 +183,15 @@ pub fn report_def_name(source_name: &str, def: &str) -> String {
             .strip_suffix(simple)
             .unwrap_or("")
             .trim_end_matches(['.', ':']);
-        let root = package.split(['.', ':']).next().unwrap_or("");
-        if root == "tmp" {
+        if is_source_path_fallback(package, source_name) {
             return stem.to_string();
         }
     }
     // Packaged classes print in the reference `pkg:Name` form (`fxg.views:x0`,
-    // `mx.core:Foo`); the driver keeps `pkg.Name`.
-    match def.rsplit_once('.') {
-        Some((package, name)) if !def.contains(':') && !package.is_empty() => {
-            format!("{package}:{name}")
-        }
-        _ => def.to_string(),
-    }
+    // `mx.core:Foo`); the driver keeps `pkg.Name`. `fold_qname` is the
+    // `QName.toString()` presentation: fold the last `.` to `:`, leave
+    // already-colon and bare ids alone.
+    fold_qname(def)
 }
 
 /// Resolve one bare id against qualified driver candidates, returning the

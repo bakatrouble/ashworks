@@ -321,3 +321,77 @@ fn report_def_name_repairs_css_and_staging_packages() {
     assert_eq!(report_def_name("/work/BasicTests.css", "Other"), "Other");
     assert_eq!(report_def_name("Main.as", "Main"), "Main");
 }
+
+/// Java derives a source's def package from the path *relative to its
+/// source root* (`NameFormatter.qNameFromSource`,
+/// `.../flex2/compiler/util/NameFormatter.java:227-232`), and the
+/// application's parent is always added as a source root
+/// (`SourcePath.addApplicationParentToSourcePath`,
+/// `.../flex2/compiler/SourcePath.java:277-288`). So a driver def whose
+/// package is the source file's *whole* directory path is the
+/// absolute-path fallback, which the reference compiles in the default
+/// package (`QName.toString`, `.../flex2/compiler/util/QName.java:140-145`)
+/// and prints as a bare class name. This holds for ANY root, not just
+/// `tmp` — these are the synthetic fail-before/pass-after cases.
+#[test]
+fn report_def_name_strips_full_source_path_package_for_any_root() {
+    assert_eq!(
+        report_def_name("/scratch/run-7/Widget.mxml", "scratch.run_7.Widget"),
+        "Widget"
+    );
+    assert_eq!(
+        report_def_name(
+            "/var/build/classes/comp/App.mxml",
+            "var.build.classes.comp.App"
+        ),
+        "App"
+    );
+    assert_eq!(
+        report_def_name("/opt/stage/pkg/Main.as", "opt.stage.pkg.Main"),
+        "Main"
+    );
+}
+
+/// Same rule with Windows separators: the driver normalizes `\` to `/`
+/// before deriving the package, so the comparison must too.
+#[test]
+fn report_def_name_strips_full_source_path_with_windows_separators() {
+    assert_eq!(
+        report_def_name(r"C:\stage\run1\App.mxml", "C_.stage.run1.App"),
+        "App"
+    );
+}
+
+/// Guard: a relative source name is already relative to a configured
+/// source root (`-source-path=.`), so its directory path is a genuine
+/// Java package (`fxg.views:x0`) and is never stripped — only absolute
+/// staging paths trigger the fallback rule.
+#[test]
+fn report_def_name_keeps_relative_source_path_package() {
+    assert_eq!(
+        report_def_name("fxg/views/x0.fxg", "fxg.views.x0"),
+        "fxg.views:x0"
+    );
+    assert_eq!(
+        report_def_name("./fxg/views/x0.fxg", "fxg.views.x0"),
+        "fxg.views:x0"
+    );
+}
+
+/// Guard: a def whose package is only part of the source directory path
+/// is a real declared package, not the absolute-path fallback. It must
+/// keep folding to `pkg:Name` (and never be stripped).
+#[test]
+fn report_def_name_keeps_declared_package_that_is_not_full_source_path() {
+    assert_eq!(
+        report_def_name("/home/user/proj/src/main/App.as", "main.App"),
+        "main:App"
+    );
+    assert_eq!(report_def_name("/src/comps/W.mxml", "comps.W"), "comps:W");
+    // Bare ids and `$` resource-bundle ids pass through unchanged.
+    assert_eq!(report_def_name("Main.as", "Main"), "Main");
+    assert_eq!(
+        report_def_name("/work/x.mxml", "en_US$core_properties"),
+        "en_US$core_properties"
+    );
+}
