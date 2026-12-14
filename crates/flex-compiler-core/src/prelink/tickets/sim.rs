@@ -40,6 +40,10 @@ impl Dep {
 /// One simulation node (application unit, SWC script wrapper,
 /// playerglobal script, or a binding pseudo-unit).
 #[derive(Debug)]
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "simulation node flags mirror the reference phase state"
+)]
 pub struct TicketNode {
     pub(super) name: String,
     pub(super) kind: NodeKind,
