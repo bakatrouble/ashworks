@@ -134,7 +134,7 @@ def java_inventory(sdk_root):
                 head = lines[i]
                 j = i
                 found_open = False
-                while j < min(len(lines), i + 6):
+                while j < min(len(lines), i + 40):
                     if "{" in lines[j]:
                         found_open = True
                         break
@@ -153,7 +153,10 @@ def java_inventory(sdk_root):
                     i += 1
                     continue
                 end = brace_span(lines, j)
-                snippet = "\n".join(lines[i : end + 1])[:MAX_JAVA_CHARS]
+                text = "\n".join(lines[i : end + 1])
+                if len(text) > MAX_JAVA_CHARS:
+                    text = text[:800] + "\n...[snip]...\n" + text[-400:]
+                snippet = text
                 unit = {
                     "id": f"{rel}::{class_name}.{m.group(1)}@{i + 1}",
                     "file": rel,
@@ -203,9 +206,12 @@ def enclosing_java_method(file_units, line_no):
     for unit in file_units:
         if unit["start"] <= line_no <= unit["end"]:
             return unit
-    # Fall back to the nearest preceding method in the same file.
+    # Fall back to the nearest preceding method only within a small gap
+    # (brace-span miscounts); far citations are unassigned, not mispaired.
     preceding = [u for u in file_units if u["start"] <= line_no]
-    return preceding[-1] if preceding else None
+    if preceding and line_no - preceding[-1]["end"] <= 80:
+        return preceding[-1]
+    return None
 
 
 def enclosing_rust_fn(lines, idx):
@@ -216,14 +222,41 @@ def enclosing_rust_fn(lines, idx):
     return None
 
 
+STOP_TOKENS = {
+    "return", "public", "private", "protected", "static", "final", "void",
+    "int", "string", "null", "true", "false", "this", "super", "new",
+    "else", "while", "for", "class", "the", "and", "with", "param",
+}
+
+
+def tokens(text):
+    words = re.findall(r'[A-Za-z][A-Za-z0-9]*', text)
+    out = set()
+    for w in words:
+        for part in re.findall(r'[a-z]+|[A-Z][a-z]*|\d+', re.sub(r'([a-z0-9])([A-Z])', r'\1_\2', w)):
+            token = part.lower()
+            if len(token) >= 3 and token not in STOP_TOKENS:
+                out.add(token)
+    return out
+
+
+def overlap(java_snippet, rust_snippet):
+    a, b = tokens(java_snippet), tokens(rust_snippet)
+    if not a or not b:
+        return 0
+    return len(a & b)
+
+
 def retrieve(java_units, java_by_basename, rust_by_name):
     pairs = {}
     ambiguous = 0
 
-    def add_pair(java, rust, via):
-        key = (java["id"], rust["file"], rust["name"], rust["line"])
+    def add_pair(java, rust, via, key=None):
+        if key is None:
+            key = (java["id"], rust["file"], rust["name"], rust["line"])
         if key not in pairs:
-            pairs[key] = {"java": java, "rust": rust, "via": via}
+            score = overlap(java["snippet"], rust["snippet"])
+            pairs[key] = {"java": java, "rust": rust, "via": via, "overlap": score}
 
     # Citation graph.
     for path in sorted((ROOT / "crates").rglob("*.rs")):
@@ -243,14 +276,20 @@ def retrieve(java_units, java_by_basename, rust_by_name):
                 if java is None:
                     continue
                 fn_name = enclosing_rust_fn(lines, idx)
-                if fn_name and fn_name in rust_by_name:
-                    for rust in rust_by_name[fn_name]:
-                        if rust["file"] == rel and abs(rust["line"] - idx) <= 120:
-                            add_pair(java, rust, "citation")
-                            break
+                if fn_name:
+                    # Pair against the window around the citation line, not the
+                    # whole enclosing fn: the cited behaviour usually lives
+                    # near the citation, and whole-fn snippets from large
+                    # generators drown the signal.
+                    lo = max(0, idx - 25)
+                    snippet = "".join(lines[lo : idx + 26])[:MAX_PORT_CHARS]
+                    rust = {"name": fn_name, "file": rel, "line": idx + 1, "snippet": snippet}
+                    bucket = (java["id"], rel, fn_name, idx // 30)
+                    add_pair(java, rust, "citation", key=bucket)
 
     # Name twins: skip constructors (method == class) and generic names with
-    # many Rust definitions — those pairs are noise, not counterparts.
+    # many Rust definitions; rank the rest by identifier overlap with the
+    # Java snippet and drop twins that share no vocabulary with it.
     for java in java_units:
         if java["method"] == java["class"]:
             continue
@@ -260,7 +299,11 @@ def retrieve(java_units, java_by_basename, rust_by_name):
         candidates = rust_by_name.get(snake, [])
         if not candidates or len(candidates) > 4:
             continue
-        for rust in candidates[:2]:
+        ranked = sorted(candidates, key=lambda r: -overlap(java["snippet"], r["snippet"]))
+        kept = [r for r in ranked if overlap(java["snippet"], r["snippet"]) >= 2][:2]
+        if not kept and ranked and overlap(java["snippet"], ranked[0]["snippet"]) >= 1 and len(snake) >= 9:
+            kept = ranked[:1]
+        for rust in kept:
             add_pair(java, rust, "name")
     return list(pairs.values()), ambiguous
 
@@ -331,7 +374,7 @@ def main(argv=None):
     print("building Rust inventory...", file=sys.stderr)
     _, rust_by_name = rust_inventory()
     pairs, ambiguous = retrieve(java_units, java_by_basename, rust_by_name)
-    pairs.sort(key=lambda p: (p["via"] != "citation", p["java"]["file"], p["java"]["start"], p["rust"]["file"]))
+    pairs.sort(key=lambda p: (p["via"] != "citation", -p["overlap"], p["java"]["file"], p["java"]["start"], p["rust"]["file"]))
     print(f"java methods: {len(java_units)}; pairs: {len(pairs)} "
           f"(citation-ambiguous basenames: {ambiguous})", file=sys.stderr)
 
@@ -403,6 +446,7 @@ def public_pair(pair):
         "java_file": java["file"],
         "rust": f"{rust['file']}:{rust['line']} fn={rust['name']}",
         "via": pair["via"],
+        "overlap": pair.get("overlap", 0),
     }
 
 
