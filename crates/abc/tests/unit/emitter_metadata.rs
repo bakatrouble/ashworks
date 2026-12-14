@@ -302,6 +302,34 @@ fn debug_mode_synthesizes_go_to_help_entries() {
     assert_eq!(pool_str(&abc, ctor_go.values[0]), ctor_pos.to_string());
 }
 
+/// AST-generated units (Java MXML documents under the default
+/// `generateAbstractSyntaxTree`, `CompilerConfiguration.java:3132`)
+/// carry definition position 0, so every synthesized go-to entry
+/// records `pos="0"` and dedups to one shared entry per kind.
+#[test]
+fn go_to_pos_zero_for_ast_generated_units() {
+    let src =
+        "package {\npublic class C {\npublic var x:int;\npublic function C() {}\n}\n}";
+    let prog = parse(src).expect("fixture must parse");
+    let mut em = Emitter::new();
+    em.set_debug(true);
+    em.set_go_to_pos_zero(true);
+    em.emit_program(&prog).expect("fixture must emit");
+    let abc = decode_abc(&em.finish()).expect("decode");
+    let go: Vec<&abc::structured::Metadata> = abc
+        .metadata
+        .iter()
+        .filter(|m| {
+            let n = pool_str(&abc, m.name);
+            n == "__go_to_definition_help" || n == "__go_to_ctor_definition_help"
+        })
+        .collect();
+    assert_eq!(go.len(), 2, "expected one deduped entry per kind: {go:?}");
+    for m in go {
+        assert_eq!(pool_str(&abc, m.values[0]), "0");
+    }
+}
+
 #[test]
 fn debug_mode_without_ctor_has_no_ctor_help() {
     let src = "package { public class C { public var x:int; } }";

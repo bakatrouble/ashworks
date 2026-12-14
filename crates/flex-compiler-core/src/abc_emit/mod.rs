@@ -37,7 +37,13 @@ pub struct EmitOptions {
     /// trait metadata instead of stripping it.
     pub keep_embed_metadata: bool,
     /// MXML-generated document class: namespace-variable loads use
-    /// `Namespace(pkg)`-kind QNames (see the emitter knob).
+    /// `Namespace(pkg)`-kind QNames (see the emitter knob), and
+    /// synthesized go-to-definition entries record position 0 (the
+    /// reference builds these units as ASTs by default —
+    /// `generateAbstractSyntaxTree` defaults true,
+    /// `CompilerConfiguration.java:3132`; `ImplementationCompiler`
+    /// `generateImplementationAST`, `ImplementationCompiler.java:200-221`
+    /// — whose `NodeFactory` definitions carry position 0).
     pub mxml_document: bool,
     /// Generated-line → original-line map for `DebugLine`/`DebugLocal`
     /// (MXML units; `None` = identity).
@@ -109,6 +115,7 @@ pub fn emit_program_abc_with_opts(
     emitter.set_interface_first_dep(opts.interface_first_dep);
     emitter.set_implements_entry_ordinal(opts.implements_entry_ordinal);
     emitter.set_ns_var_kind_namespace(opts.mxml_document);
+    emitter.set_go_to_pos_zero(opts.mxml_document);
     emitter.set_debug_ops(opts.debug_ops.unwrap_or(opts.debug));
     emitter.set_debug_file_verbatim(opts.debug_file_verbatim);
     emitter.set_debug_relative_path(opts.debug_relative_path.clone());
@@ -154,6 +161,7 @@ pub fn emit_program_abc_with_placeholders_opts<S: std::hash::BuildHasher>(
     emitter.set_interface_first_dep(opts.interface_first_dep);
     emitter.set_implements_entry_ordinal(opts.implements_entry_ordinal);
     emitter.set_ns_var_kind_namespace(opts.mxml_document);
+    emitter.set_go_to_pos_zero(opts.mxml_document);
     emitter.set_debug_ops(opts.debug_ops.unwrap_or(opts.debug));
     emitter.set_debug_file_verbatim(opts.debug_file_verbatim);
     emitter.set_debug_relative_path(opts.debug_relative_path.clone());

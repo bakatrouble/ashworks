@@ -269,6 +269,9 @@ pub struct Emitter<'a> {
     debug: bool,
     /// Emit DebugFile/Line/Local ops (`-compiler.debug` gate).
     debug_ops: bool,
+    /// Go-to-definition entries record position 0 (AST-generated
+    /// units; see [`Emitter::set_go_to_pos_zero`]).
+    go_to_pos_zero: bool,
     /// `DebugFile` verbatim bare name (generated TextFile sources).
     debug_file_verbatim: bool,
     /// Source-relative directory (`com/dir`) for the

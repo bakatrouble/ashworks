@@ -14,7 +14,8 @@
 //!   entries are synthesized only in debug mode (the reference
 //!   `MetaDataEvaluator(debug, …)` gate), with the definition's name
 //!   offset as `pos` (no `file=` item: the emitter has no separate
-//!   optimize knob).
+//!   optimize knob). AST-generated units
+//!   ([`Emitter::set_go_to_pos_zero`]) record position 0 instead.
 
 use super::MetaRec;
 use asc_frontend::ast as A;
@@ -70,7 +71,9 @@ impl super::Emitter<'_> {
         name_offset: Option<usize>,
     ) -> Option<Vec<u32>> {
         let synth: Vec<A::MetaData> = match (self.debug, name_offset) {
-            (true, Some(pos)) => vec![go_to_meta("__go_to_definition_help", pos)],
+            (true, Some(pos)) => {
+                vec![go_to_meta("__go_to_definition_help", self.go_to_pos(pos))]
+            }
             _ => Vec::new(),
         };
         self.trait_metadata(user, &synth)
@@ -88,10 +91,16 @@ impl super::Emitter<'_> {
         let mut synth = Vec::new();
         if self.debug {
             if let Some(pos) = ctor_offset {
-                synth.push(go_to_meta("__go_to_ctor_definition_help", pos));
+                synth.push(go_to_meta(
+                    "__go_to_ctor_definition_help",
+                    self.go_to_pos(pos),
+                ));
             }
             if let Some(pos) = name_offset {
-                synth.push(go_to_meta("__go_to_definition_help", pos));
+                synth.push(go_to_meta(
+                    "__go_to_definition_help",
+                    self.go_to_pos(pos),
+                ));
             }
         }
         self.trait_metadata(user, &synth)
@@ -132,6 +141,39 @@ impl super::Emitter<'_> {
     /// Metadata-table entry count (stats/diagnostics).
     pub(super) fn metadata_count(&self) -> usize {
         self.metadata.len()
+    }
+
+    /// Synthesized go-to entries record definition position 0 (the
+    /// reference AST-generated unit: `Node` positions default to 0,
+    /// `Node.java:345-353`, and `MetaDataEvaluator` reads `def.pos()`,
+    /// `MetaDataEvaluator.java:863-868`).
+    pub fn set_go_to_pos_zero(&mut self, on: bool) {
+        self.go_to_pos_zero = on;
+    }
+
+    /// Definition position for a synthesized go-to entry.
+    fn go_to_pos(&self, pos: usize) -> usize {
+        if self.go_to_pos_zero {
+            0
+        } else {
+            pos
+        }
+    }
+}
+
+/// Metadata table encode (mirrors `ByteCodeFactory.MetadataInfo`:
+/// name, count, keys, values).
+pub(super) fn encode_metadata(w: &mut crate::reader::Writer, metadata: &[super::MetaRec]) {
+    w.write_u30(metadata.len() as u32);
+    for m in metadata {
+        w.write_u30(m.name_idx);
+        w.write_u30(m.keys.len() as u32);
+        for k in &m.keys {
+            w.write_u30(*k);
+        }
+        for v in &m.values {
+            w.write_u30(*v);
+        }
     }
 }
 
