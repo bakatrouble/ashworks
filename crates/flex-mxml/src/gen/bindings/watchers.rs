@@ -359,9 +359,15 @@ pub(super) fn is_builtin_call_path(path: &str) -> bool {
 }
 
 /// Parse a bare-identifier call `name(args…)`: the callee path and
-/// its top-level comma-split arguments (empty for `name()`).
+/// its top-level comma-split arguments (empty for `name()`). The
+/// callee must be one plain identifier: a composed source such as
+/// `"Go " + (who)` starts with a parenthesized span but is an
+/// additive expression, not a call, and must not consume a
+/// `FunctionReturnWatcher` id (`DataBindingFirstPassEvaluator`
+/// walks the parsed AST, where the top node distinguishes the two).
 pub(super) fn parse_call(source: &str) -> Option<(String, Vec<String>)> {
-    parse_call_full(source).filter(|(path, _)| !path.contains('.'))
+    parse_call_full(source)
+        .filter(|(path, _)| !path.contains('.') && super::super::scope::is_valid_identifier(path))
 }
 
 /// Parse any dotted-path call `path(args…)`: callee path string

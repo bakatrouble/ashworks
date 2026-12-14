@@ -108,6 +108,14 @@ impl Codegen<'_> {
         }
         self.state_names = declared.into_iter().map(|d| d.name).collect();
         self.states_declared = !self.state_names.is_empty();
+        // `StatesModel.setInitialState` (StatesModel.java:139-150)
+        // defaults `currentState` to the first state only when the
+        // root does not already carry the property (attribute or
+        // property element).
+        self.root_has_current_state = attributes.iter().any(|a| a.name == "currentState")
+            || children.iter().any(|child| {
+                matches!(child, Node::Component { tag, .. } if tag.local == "currentState" && Self::is_named_property(child))
+            });
         // Class-level first (scripts/metadata hoisted from anywhere,
         // styles recorded for `_StylesInit`).
         self.collect_specials(children);

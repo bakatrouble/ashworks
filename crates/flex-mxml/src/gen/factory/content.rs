@@ -90,6 +90,12 @@ impl Codegen<'_> {
             let mark = self.support.len();
             let mut sub_items: Vec<String> = Vec::new();
             let mut preceding: Vec<ContentSibling> = Vec::new();
+            // Default content was declared (the synthetic `Array`
+            // model exists) even if every entry below is filtered
+            // out.
+            let had_elements = defaults
+                .iter()
+                .any(|c| !matches!(c.node, Node::Text(_) | Node::State { .. }));
             for fc in defaults {
                 match fc.node {
                     Node::Text(t) if !t.trim().is_empty() => {
@@ -158,8 +164,13 @@ impl Codegen<'_> {
                     }
                 }
             }
-            if sub_items.is_empty() {
-                // No default content: no factory.
+            if sub_items.is_empty() && !had_elements {
+                // No default content: no factory. (All-filtered
+                // content still materializes the empty-array factory:
+                // the synthetic array model exists whenever the
+                // default-property nodes are non-empty,
+                // `ComponentBuilder.java:445-447` +
+                // `OkCoerceToArray` at `AbstractBuilder.java:949-955`.)
             } else {
                 self.support.insert(
                     mark,

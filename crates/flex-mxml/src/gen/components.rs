@@ -301,9 +301,13 @@ impl Codegen<'_> {
         self.import("mx.states.AddItems");
         self.import("mx.core.DeferredInstanceFromFunction");
         let mut lines = Vec::new();
-        // `StatesModel.java:140-148` initializes `currentState` only for
-        // `info.getVersion() >= 4` (MXML 2009+).
-        if !self.is_2006 {
+        // `StatesModel.setInitialState` (StatesModel.java:139-150)
+        // initializes `currentState` to the first state only for
+        // `info.getVersion() >= 4` (MXML 2009+) and only when the
+        // root does not already carry the property — an explicit
+        // `currentState` attribute/element is emitted once with the
+        // root properties instead.
+        if !self.is_2006 && !self.root_has_current_state {
             lines.push(format!("this.currentState = \"{}\";", self.state_names[0]));
         }
         // `genSharedFactoriesAST` (StatesGenerator.java:138-179):

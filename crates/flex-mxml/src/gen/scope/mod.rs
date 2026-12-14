@@ -190,6 +190,11 @@ pub(crate) struct Codegen<'a> {
     /// then do `includeIn`/`excludeFrom` take the factory path (a filter
     /// without a states block keeps the old deferral comment).
     pub(crate) states_declared: bool,
+    /// Whether the root already carries a `currentState` property
+    /// (attribute or property element): `StatesModel.setInitialState`
+    /// (StatesModel.java:139-150) defaults it to the first state only
+    /// when absent.
+    pub(crate) root_has_current_state: bool,
     /// Accumulated attribute/initializer validation diagnostics, drained
     /// by [`generate`](super::generate) into `GenError::Validation`.
     pub(crate) validation_errors: Vec<super::model::ValidationError>,
@@ -244,6 +249,7 @@ impl<'a> Codegen<'a> {
                 "http://www.w3.org/XML/1998/namespace".to_string(),
             )],
             states_declared: false,
+            root_has_current_state: false,
             validation_errors: Vec::new(),
             renderer_units: Vec::new(),
             class_refs: Vec::new(),

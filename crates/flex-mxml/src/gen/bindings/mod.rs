@@ -283,11 +283,22 @@ impl Codegen<'_> {
     }
 
     /// `<Class>_bindingExprs`: direct destination assignments, mirroring
-    /// the reference's initial-execution function. Emitted when any
-    /// binding expression has a null destination (the reference
-    /// `hasBindingTags` test): `fx:Binding` tags contribute their
-    /// forward (and two-way reverse) lines; attribute two-ways
-    /// contribute only their reverse line.
+    /// the reference's initial-execution function
+    /// (`ImplementationGenerator.generateBindingExprsFunction`,
+    /// ImplementationGenerator.java:779-828). The body opens with
+    /// `var destination;` (:784-787) and then emits
+    /// `destinationProperty = sourceExpression` for exactly the
+    /// binding expressions whose destination model is null
+    /// (:799-813): `fx:Binding` tags (`DocumentBuilder.java:337-339`
+    /// never sets a destination model; their two-way reverses are
+    /// likewise model-less, :362-367) contribute forward (and
+    /// reverse) lines, attribute bindings set a destination model
+    /// (`AbstractBuilder.java:561-563`) and contribute nothing, and
+    /// attribute two-way counterparts are model-less
+    /// (`MxmlDocument.java:897-902`) so only their reverse line
+    /// appears. The function itself is generated only when such a
+    /// binding exists (`MxmlDocument.hasBindingTags`,
+    /// MxmlDocument.java:928-942).
     pub(crate) fn emit_binding_exprs(&mut self, e: &mut Emitter) {
         let class_name = self.opts.class_name.clone();
         e.push_blank();
@@ -295,13 +306,13 @@ impl Codegen<'_> {
             "    private function _{class_name}_bindingExprs():void"
         ));
         e.push_line("    {");
-        // Java `generateBindingExprsFunction` seeds the body with an
-        // untyped `var destination;`
-        // (`ImplementationGenerator.java:778-785`); ASC materializes it
-        // as the prologue local even though no statement assigns it.
+        // `generateBindingExprsFunction` seeds the body with an
+        // untyped `var destination;` (`ImplementationGenerator.java:
+        // 778-785`); ASC materializes it as the prologue local even
+        // though no statement assigns it.
         e.push_line("        var destination;");
         for b in &self.bindings {
-            if self.has_binding_tags {
+            if b.explicit_setter {
                 e.push_line(&format!("        {} = {};", b.dest, b.source));
                 if b.two_way == super::TwoWayDest::FxRootOnly {
                     e.push_line(&format!("        {} = {};", b.source, b.dest));

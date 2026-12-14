@@ -1,10 +1,12 @@
 //! Unit tests for the DOM → AS3 emitters (public API only).
 
 pub mod binding_exprs;
+pub mod binding_exprs_states;
 pub mod builder_dispatch;
 pub mod builder_root;
 mod builder_stub;
 pub mod class_tables;
+pub mod composed_binding;
 pub mod event_braces;
 pub mod font_embed;
 pub mod halo_states;

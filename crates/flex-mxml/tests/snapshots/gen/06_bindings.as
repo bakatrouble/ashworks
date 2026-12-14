@@ -350,10 +350,6 @@ private function _Bindings_Label5_i() : spark.components.Label
     {
         var destination;
         echo.text = nameInput.text;
-        msg.text = nameInput.text;
-        city.text = users[0];
-        totalLabel.text = total();
-        xmllabel.text = config.@label;
     }
     /**
      * @private

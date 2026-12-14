@@ -243,15 +243,20 @@ pub(crate) fn extract_binding_sources(value: &str) -> Vec<(String, bool)> {
     out
 }
 
-/// Composed source for an attribute value carrying several `{…}`
-/// spans (none two-way): the reference builds one binding whose
-/// source joins spans and literal runs with `+` (`TextParser`):
-/// `(a) + " " + (b)`. `None` keeps the per-span collection for
-/// single-span values, two-way spans, and literals containing
-/// backslash escapes.
+/// Composed source for an attribute value carrying `{…}` spans
+/// (none two-way) joined with literal runs: the reference builds
+/// one binding whose source joins spans and literal runs with `+`
+/// (`TextParser.parseBindingExpression`, TextParser.java:317-378):
+/// `(a) + " " + (b)`, and for a single span with literal text
+/// `"Go " + (who)`. A whitespace-only lead or tail is dropped
+/// (TextParser.java:324-330, 368-374); an empty span becomes `''`
+/// (:338-342). `None` keeps the per-span collection for a bare
+/// single span (no literal text), two-way spans, and literals
+/// containing backslash escapes.
 pub(crate) fn compose_binding_source(value: &str) -> Option<String> {
     let mut parts: Vec<String> = Vec::new();
     let mut exprs = 0usize;
+    let mut has_literal = false;
     let mut rest = value;
     while let Some(l) = find_nth_unescaped(b'{', 1, rest) {
         if rest[..l].ends_with('@') {
@@ -263,24 +268,40 @@ pub(crate) fn compose_binding_source(value: &str) -> Option<String> {
         }
         let r = find_closing_token(b'{', b'}', rest, l)?;
         let src = rest[l + 1..r].trim();
-        if src.is_empty() {
-            return None;
-        }
         exprs += 1;
-        if !literal.is_empty() {
+        if exprs == 1 {
+            // Lead run: dropped when whitespace-only.
+            if !literal.trim().is_empty() {
+                parts.push(format!("\"{}\"", escape_as3_string(literal)));
+                has_literal = true;
+            }
+        } else if !literal.is_empty() {
+            // Middle run between spans: appended unconditionally.
             parts.push(format!("\"{}\"", escape_as3_string(literal)));
+            has_literal = true;
         }
-        parts.push(format!("({src})"));
+        parts.push(if src.is_empty() {
+            "('')".to_string()
+        } else {
+            format!("({src})")
+        });
         rest = &rest[r + 1..];
     }
-    if exprs < 2 {
+    if exprs == 0 {
         return None;
     }
     if !rest.is_empty() {
         if rest.contains('\\') {
             return None;
         }
-        parts.push(format!("\"{}\"", escape_as3_string(rest)));
+        // Tail run: dropped when whitespace-only.
+        if !rest.trim().is_empty() {
+            parts.push(format!("\"{}\"", escape_as3_string(rest)));
+            has_literal = true;
+        }
+    }
+    if exprs < 2 && !has_literal {
+        return None;
     }
     Some(parts.join(" + "))
 }
