@@ -40,6 +40,7 @@ fn unit(
         mxml_known_defs: Vec::new(),
         generated_kind: kind,
         file_private_ticket: None,
+        resolve_state: Default::default(),
     };
     for dep in dependencies {
         unit.add_dependency_kinded((*dep).to_string(), "e");

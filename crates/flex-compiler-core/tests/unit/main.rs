@@ -46,6 +46,8 @@ mod recovery;
 mod renderer_units;
 mod resolve;
 mod resolve_phases;
+mod resolve_phases_chain;
+mod resolve_phases_harness;
 mod resolve_pull;
 mod resolve_sibling;
 mod skin_embed;
