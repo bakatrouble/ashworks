@@ -75,8 +75,8 @@ AREA_PREFIXES = (
 )
 AREA_FILES = {
     "flex2.tools.": {"PostLink.java"},
-    "flex2.linker.": {"DependencyWalker.java"},
-    "macromedia.abc.": {"Optimizer.java"},
+    "flex2.linker.": {"DependencyWalker.java", "FlexMovie.java", "LinkerAPI.java", "SimpleMovie.java"},
+    "macromedia.abc.": {"Optimizer.java", "Decoder.java", "Encoder.java", "ConstantPool.java"},
     "flex2.compiler.as3.": {"As3Compiler.java", "MetaDataEvaluator.java"},
     "flex2.compiler.abc.": {"AbcCompiler.java"},
     "macromedia.asc.embedding.": {"ConfigVar.java"},

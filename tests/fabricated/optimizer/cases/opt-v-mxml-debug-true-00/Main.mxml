@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<s:Application xmlns:fx="http://ns.adobe.com/mxml/2009" xmlns:s="library://ns.adobe.com/flex/spark" xmlns:mx="library://ns.adobe.com/flex/mx">
- <fx:Script><![CDATA[
-   public function calc(a:int):int { var s:int = 0; for (var i:int = 0; i < a; i++) { s += i; } return s; }
- ]]></fx:Script>
- <s:Button id="b" label="Hi" click="calc(3)"/>
-</s:Application>

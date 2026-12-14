@@ -1,9 +1,9 @@
 # Fabricated parity corpus
 
 Area inputs the reference never ships: small generated programs that cover
-Java compiler lines the blessed corpus misses. Seven areas (`as3`,
-`cli-config`, `css-media`, `link-swc`, `mutation`, `mxml`, `i18n`, `theme`), 577 cases
-total. Reference fingerprints are read-only; the port is measured against
+Java compiler lines the blessed corpus misses. Nine areas (`as3`,
+`cli-config`, `css-media`, `link-swc`, `mutation`, `mxml`, `i18n`, `theme`,
+`optimizer`), 580 cases total. Reference fingerprints are read-only; the port is measured against
 them. Details per area: `docs/workflow/fabricated-<area>.md`; latest
 headline: `docs/workflow/fabricated-parity.md`.
 
@@ -36,7 +36,7 @@ Environment overrides: `FABRICATED_JOBS`, `FABRICATED_TIMEOUT_SECS`,
 
 ```sh
 # Re-verify reference fingerprints (needs the binary SDK + Java 8; never
-# ant-builds, never writes ports). One per area, or all eight:
+# ant-builds, never writes ports). One per area, or all nine:
 for a in as3 cli-config css-media link-swc mutation mxml i18n theme optimizer; do
   tests/fabricated/$a/rebless.sh --check
 done

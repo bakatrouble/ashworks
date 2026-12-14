@@ -59,7 +59,7 @@
  "link_report_sha256": "b8c28afe0d702a1c5e8e1f22748d871e23d0d481ccb5655b0f17e7861baaa9ac",
  "swf_volatile": false,
  "bless_runs": 2,
- "coverage_new_lines": 2,
+ "coverage_new_lines": 3,
  "coverage_new_branches": 0,
  "forced_diagnostic": false
 }

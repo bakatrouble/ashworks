@@ -1,9 +1,8 @@
 {
- "id": "opt-r2-dbg-ns-on-00",
+ "id": "opt-r4-include-on-00",
  "command": [
   "mxmlc",
   "-optimize=true",
-  "-debug=true",
   "Main.as"
  ],
  "exit": 0,
@@ -19,14 +18,6 @@
   [
    "EnableDebugger",
    488
-  ],
-  [
-   "Tag64",
-   14
-  ],
-  [
-   "Tag63",
-   16
   ],
   [
    "Tag65",
@@ -46,7 +37,7 @@
   ],
   [
    "DoABC",
-   542
+   295
   ],
   [
    "DebugID",
@@ -62,13 +53,13 @@
   ]
  ],
  "swf_abc_sha256": [
-  "af605ea8dbb613371e8d4704cd83f545b0158514f701156e55866dcb90923641"
+  "4e6b3a6b9185ffed5997e4c0caeb9bd8dc6ae5baa4ecb162d0cb6b8886d22ec4"
  ],
- "swf_bytes": 780,
- "link_report_sha256": "54e202e2458e0ffba5d735a5d74bc1a76c3b761f864df75a39fe67f5b71c2570",
+ "swf_bytes": 582,
+ "link_report_sha256": "68ec27dda8bd21c130dd7a65c929a5a247577ea5302d171e62c2af365691a3b0",
  "swf_volatile": false,
  "bless_runs": 2,
- "coverage_new_lines": 1,
- "coverage_new_branches": 0,
+ "coverage_new_lines": 13,
+ "coverage_new_branches": 3,
  "forced_diagnostic": false
 }

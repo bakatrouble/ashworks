@@ -27,6 +27,8 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from common import canon_lines, canon_link, swf_abc_sha256, swf_tags  # noqa: E402
 import generate  # noqa: E402
 import generate2  # noqa: E402
+import generate3  # noqa: E402
+import generate4  # noqa: E402
 
 FLEX_HOME = os.environ.get("FLEX_HOME", "/home/user/Applications/apache-flex-sdk-4.16.1-bin")
 
@@ -132,6 +134,8 @@ def main() -> int:
         cand_root = pathlib.Path(regen) / "candidates"
         generate.emit(cand_root)
         generate2.emit(cand_root)
+        generate3.emit(cand_root)
+        generate4.emit(cand_root)
         manifest_path = cand_root / "manifest.json"
         manifest = {c["id"]: c for c in json.loads(manifest_path.read_text())}
         with tempfile.TemporaryDirectory(prefix="rebless-optimizer-") as tmp:
@@ -156,7 +160,12 @@ def main() -> int:
                             check_new["swf_abc_sha256"] = None
                             check_old["swf_abc_sha256"] = None
                         if check_new != check_old:
-                            print(f"MISMATCH {cid}")
+                            diff = [k for k in set(check_new) | set(check_old)
+                                    if check_new.get(k) != check_old.get(k)]
+                            print(f"MISMATCH {cid} fields={sorted(diff)}")
+                            for k in sorted(diff):
+                                print(f"  {k}: old={str(check_old.get(k))[:220]!r} "
+                                      f"new={str(check_new.get(k))[:220]!r}")
                             bad += 1
                         else:
                             print(f"ok {cid}")
