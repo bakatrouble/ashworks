@@ -209,22 +209,15 @@ pub(crate) fn percent_prop(
         .filter(|p| p.percent_proxy)
         .and_then(|p| p.percent_proxy_name.as_deref())?
         .to_string();
-    let t = value.trim();
-    let digits = t.strip_suffix('%')?;
-    if digits.is_empty() || !digits.chars().all(|c| c.is_ascii_digit()) {
-        return None;
-    }
-    match digits.parse::<f64>() {
-        Ok(n) => {
-            let expr = if n.fract() == 0.0 {
-                format!("{n:.1}")
-            } else {
-                n.to_string()
-            };
-            Some((target, expr))
-        }
-        Err(_) => None,
-    }
+    // `TextParser.parsePercentage` shape (unsigned digits with an
+    // optional fractional part) via the shared `values` port.
+    let n = super::values::parse_percentage(value)?;
+    let expr = if n.fract() == 0.0 {
+        format!("{n:.1}")
+    } else {
+        n.to_string()
+    };
+    Some((target, expr))
 }
 
 /// Whether id wiring is `initialized(this, id)` (no trailing semicolon)

@@ -6,26 +6,162 @@
 
 use crate::dom::{Attribute, Node};
 
-use super::super::names::color_value;
-
+use super::super::builder_dispatch::ROOT_BINDING_MESSAGE;
 use super::super::exprs::attr_value;
+use super::super::model::ValidationError;
+use super::super::values::{
+    ParsedValue, is_binding_value, parse_boolean, parse_class_name, parse_number, parse_percentage,
+    parse_uint,
+};
 use super::super::{Codegen, StyleBlock};
 
 impl Codegen<'_> {
-    /// Record a root `[SWF]`-metadata attribute (`backgroundColor` /
-    /// `frameRate` / `height` / `width` / `widthPercent`), first wins
-    /// per key. Returns `true` when the attribute is fully consumed
-    /// by the metadata (no ctor assignment): `frameRate` always,
-    /// percentage widths via `widthPercent`.
-    pub(super) fn record_swf_attr(&mut self, attr: &Attribute) -> bool {
-        // `backgroundColor`/`frameRate` ride `[SWF]` metadata on any
-        // root (Canvas probe); `height`/`width` join it only on
-        // Application roots — elsewhere they stay plain assignments.
-        // Java `DocumentBuilder` ("Only do the percent logic for
-        // Application nodes", `DocumentBuilder.java:1040-1045`) tests
-        // `StandardDefs.isApplication` (`StandardDefs.java:709-714`):
-        // assignability to `mx.core.Application` or
-        // `spark.components.Application`.
+    fn swf_error(&mut self, line: u32, message: String) {
+        self.validation_errors
+            .push(ValidationError { line, message });
+    }
+
+    fn record_swf_part(&mut self, key: &str, value: &str) {
+        let part = format!("{key}='{value}'");
+        if !self.swf_parts.iter().any(|p| p.starts_with(key)) {
+            self.swf_parts.push(part);
+        }
+    }
+
+    /// `DocumentBuilder.parseRootAttributes` (DocumentBuilder.java:
+    /// 944-1180) via `RootAttributeParser` (:1185-1233): root
+    /// `[SWF]`/special attributes are parsed by type (uint, color,
+    /// boolean, number-or-percentage) with positioned errors, the
+    /// normalized values land in the `TreeMap` varmap, and bindings
+    /// are rejected. Returns `true` when fully consumed (special
+    /// attributes, and percentage dimensions whose attribute Java
+    /// removes from the node, :1063-1075/:1092-1106).
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one arm per parseRootAttributes special, mirroring the reference"
+    )]
+    pub(super) fn record_swf_attr(&mut self, attr: &Attribute, line: u32) -> bool {
+        let name = attr.name.as_str();
+        let value = &attr.value;
+        let binding = is_binding_value(value);
+        let uint_error = |this: &mut Self, ty: &str, text: &str| {
+            this.swf_error(
+                line,
+                format!(
+                    "Initializer for '{ty}': cannot parse value of type uint from text '{text}'."
+                ),
+            );
+        };
+        match name {
+            "backgroundColor" => {
+                // Ordinary root attribute too (:972-984): records the
+                // parsed color but stays assigned below.
+                if binding {
+                    self.swf_error(line, ROOT_BINDING_MESSAGE.to_string());
+                } else if let Some(parsed) = parse_uint(value, true).map(|n| n.to_string()) {
+                    self.record_swf_part(name, &parsed);
+                } else {
+                    uint_error(self, name, value);
+                }
+                false
+            }
+            "frameRate" | "scriptRecursionLimit" | "scriptTimeLimit" => {
+                if binding {
+                    self.swf_error(line, ROOT_BINDING_MESSAGE.to_string());
+                } else if let Some(parsed) = parse_uint(value, false).map(|n| n.to_string()) {
+                    self.record_swf_part(name, &parsed);
+                } else {
+                    uint_error(self, name, value);
+                }
+                true
+            }
+            "useDirectBlit" | "useGPU" => {
+                if binding {
+                    self.swf_error(line, ROOT_BINDING_MESSAGE.to_string());
+                } else if let Some(parsed) = parse_boolean(value) {
+                    self.record_swf_part(name, if parsed { "true" } else { "false" });
+                } else {
+                    self.swf_error(
+                        line,
+                        format!("Initializer for '{name}': cannot parse value of type Boolean from text '{value}'."),
+                    );
+                }
+                true
+            }
+            "pageTitle" => {
+                self.record_swf_part(name, value);
+                true
+            }
+            "usePreloader" => {
+                if binding {
+                    self.swf_error(line, ROOT_BINDING_MESSAGE.to_string());
+                } else if parse_boolean(value).is_none() {
+                    self.swf_error(
+                        line,
+                        format!("Initializer for '{name}': cannot parse value of type Boolean from text '{value}'."),
+                    );
+                }
+                true
+            }
+            "preloader" => {
+                if parse_class_name(value).is_none() {
+                    self.swf_error(
+                        line,
+                        format!(
+                            "Invalid class name '{value}' specified for 'preloader' attribute."
+                        ),
+                    );
+                }
+                true
+            }
+            "runtimeDPIProvider" => {
+                if parse_class_name(value).is_none() {
+                    self.swf_error(
+                        line,
+                        format!("Invalid class name '{value}' specified for 'runtimeDPIProvider' attribute."),
+                    );
+                }
+                true
+            }
+            "splashScreenImage" => {
+                // `generateLoaderInfo` arm (DocumentBuilder.java:
+                // 1295-1318): @Embed values defer to loader embed
+                // handling; plain values must be class names.
+                let trimmed = value.trim();
+                if !trimmed.starts_with("@Embed(") && parse_class_name(value).is_none() {
+                    self.swf_error(
+                        line,
+                        format!("Invalid class name '{value}' specified for 'splashScreenImage' attribute."),
+                    );
+                }
+                true
+            }
+            "theme" => {
+                self.swf_error(line, "Please set your theme in the compiler configuration options; the 'theme' attribute is no longer supported in MXML documents.".to_string());
+                true
+            }
+            "rsl" => {
+                self.swf_error(line, "Please specify runtime shared libraries in the compiler configuration options; the 'rsl' attribute is no longer supported in MXML documents.".to_string());
+                true
+            }
+            "lib" => {
+                self.swf_error(line, "Please specify libraries through the compiler configuration options; the 'lib' attribute is no longer supported in MXML documents.".to_string());
+                true
+            }
+            "width" | "height" => self.root_dimension(attr, line),
+            _ => false,
+        }
+    }
+
+    /// Application-only width/height (`isApplication`,
+    /// StandardDefs.java:709-714; percent removal :1040-1110).
+    #[allow(
+        clippy::cast_possible_truncation,
+        reason = "Java Double.intValue() truncates toward zero for SWF dimensions"
+    )]
+    fn root_dimension(&mut self, attr: &Attribute, line: u32) -> bool {
+        let name = attr.name.as_str();
+        let value = &attr.value;
         let is_application = self.super_class.as_deref().is_some_and(|class| {
             let info = self.component_info_for(class);
             super::super::names::is_assignable_to(class, info.as_ref(), "mx.core.Application")
@@ -35,43 +171,59 @@ impl Codegen<'_> {
                     "spark.components.Application",
                 )
         });
-        if !is_application && matches!(attr.name.as_str(), "height" | "width") {
+        if !is_application {
             return false;
         }
-        let part = match attr.name.as_str() {
-            "backgroundColor" => color_value(&attr.value).map(|n| format!("backgroundColor='{n}'")),
-            "frameRate" => Some(format!("frameRate='{}'", attr.value)),
-            "height" => Some(format!("height='{}'", attr.value)),
-            "width" if attr.value.trim().ends_with('%') => {
-                Some(format!("widthPercent='{}'", attr.value))
+        if is_binding_value(value) {
+            self.swf_error(line, ROOT_BINDING_MESSAGE.to_string());
+            return false;
+        }
+        if value.contains('%') {
+            if parse_percentage(value).is_some() {
+                let rendered = if value.ends_with('%') {
+                    value.clone()
+                } else {
+                    format!("{value}%")
+                };
+                self.record_swf_part(&format!("{name}Percent"), &rendered);
+                return true;
             }
-            "width" => Some(format!("width='{}'", attr.value)),
+            self.swf_error(
+                line,
+                format!("Initializer for '{name}': invalid percentage expression: {value}."),
+            );
+            return false;
+        }
+        let parsed_int = match parse_number(value, false) {
+            Some(ParsedValue::Double(n)) => Some(n as i64),
+            Some(ParsedValue::Int(n)) => Some(i64::from(n)),
             _ => None,
         };
-        let Some(part) = part else { return false };
-        let key = part.split('=').next().unwrap_or_default();
-        if !self.swf_parts.iter().any(|p| p.starts_with(key)) {
-            self.swf_parts.push(part);
+        if let Some(parsed) = parsed_int {
+            self.record_swf_part(name, &format!("{parsed}"));
+        } else {
+            self.swf_error(
+                line,
+                format!("Initializer for '{name}': cannot parse value of type Number from text '{value}'."),
+            );
         }
-        matches!(attr.name.as_str(), "frameRate")
-            || (attr.name == "width" && attr.value.trim().ends_with('%'))
+        false
     }
 
-    /// The single `[SWF(...)]` metadata line for the recorded root
-    /// attrs, in reference order (backgroundColor, frameRate, height,
-    /// width/widthPercent); `None` when no SWF attrs were authored.
+    /// The single `[SWF(...)]` metadata line (`buildSwfMetadata`,
+    /// DocumentBuilder.java:914-939 over the `TreeMap` varmap:
+    /// keys in natural order); `None` when no SWF attrs were authored.
     pub(crate) fn swf_metadata_line(&self) -> Option<String> {
         if self.swf_parts.is_empty() {
             return None;
         }
-        let rank = |part: &str| match part.split('=').next().unwrap_or_default() {
-            "backgroundColor" => 0,
-            "frameRate" => 1,
-            "height" => 2,
-            _ => 3,
-        };
         let mut parts: Vec<&str> = self.swf_parts.iter().map(String::as_str).collect();
-        parts.sort_by_key(|part| rank(part));
+        parts.sort_by(|a, b| {
+            a.split('=')
+                .next()
+                .unwrap_or_default()
+                .cmp(b.split('=').next().unwrap_or_default())
+        });
         Some(format!("[SWF( {})]", parts.join(", ")))
     }
 

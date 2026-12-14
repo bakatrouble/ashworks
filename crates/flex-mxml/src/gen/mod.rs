@@ -42,6 +42,8 @@ use crate::parser::ParseError;
 
 mod assemble;
 mod bindings;
+pub(crate) mod builder_dispatch;
+pub(crate) mod builder_state;
 mod components;
 mod contiguous;
 mod descriptor;
@@ -68,6 +70,7 @@ mod scope;
 mod states;
 mod style_values;
 mod validate;
+mod validate_text;
 mod values;
 
 pub use values::{is_binding_expression, is_two_way_binding_expression, parse_string_list};

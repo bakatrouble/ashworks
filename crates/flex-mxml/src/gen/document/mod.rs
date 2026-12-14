@@ -44,28 +44,25 @@ impl Codegen<'_> {
         self.root_short.clone_from(&tag.local);
         self.root_tag_n = self.next_num(&tag.local);
 
-        // Compiler-generated class metadata: `[Frame]` companions when
-        // the superclass carries `[Frame(factoryClass=…)]` — Java
-        // `DocumentBuilder.generateLoaderInfo`
-        // (`DocumentBuilder.java:1253-1273`) reads it through
-        // `TypeTable.getLoaderClass` (`TypeTable.java:654-664`) and
-        // names the generated loader `_<Class>_<factoryClass sanitized>`
-        // (`replace(':', '.')`, then non-alphanumerics to `_`).
-        if let Some(factory) = root_info
+        // `DocumentBuilder.checkInvalidRootAttributes`
+        // (DocumentBuilder.java:1354-1376, called first in `analyze`).
+        self.validation_errors
+            .extend(super::builder_state::root_invalid_attr_errors(
+                attributes, tag.line,
+            ));
+
+        // `rootPostProcess`/`generateLoaderInfo` (:1242-1273): user
+        // `[Frame]` metadata suppresses generation (`FlexInit` fallback);
+        // emitted ahead of collected metadata (`02_script_style`).
+        let frame_factory = root_info
             .as_ref()
-            .and_then(|info| info.frame_factory_class.as_deref())
-        {
-            let class = self.opts.class_name.clone();
-            let sanitized: String = factory
-                .replace(':', ".")
-                .chars()
-                .map(|c| if c.is_ascii_alphanumeric() { c } else { '_' })
-                .collect();
-            self.metadata
-                .push(format!("[Frame(extraClass=\"_{class}_FlexInit\")]"));
-            self.metadata
-                .push(format!("[Frame(factoryClass=\"_{class}_{sanitized}\")]"));
-        }
+            .and_then(|info| info.frame_factory_class.as_deref());
+        self.metadata
+            .extend(super::builder_state::frame_metadata_lines(
+                super::builder_dispatch::subtree_has_frame_metadata(&doc.root),
+                frame_factory,
+                &self.opts.class_name,
+            ));
 
         // `implements="A, B"` on the root (createDocumentInfo reads it).
         for attr in attributes {
@@ -127,7 +124,7 @@ impl Codegen<'_> {
         if self.halo {
             self.emit_halo_root(attributes, children, tag.line)?;
         } else {
-            self.emit_spark_root(attributes, children)?;
+            self.emit_spark_root(attributes, children, tag.line)?;
         }
         // State factories + the `states` array come last: they reference
         // every state-specific child, which may appear anywhere above.
@@ -148,6 +145,7 @@ impl Codegen<'_> {
         &mut self,
         attributes: &[Attribute],
         children: &[Node],
+        root_line: u32,
     ) -> Result<(), GenError> {
         for child in children {
             if let Node::Declarations { children } = child {
@@ -161,7 +159,7 @@ impl Codegen<'_> {
             if self.is_state_specific_attr(&attr.name) {
                 continue;
             }
-            self.root_attr("this", attr);
+            self.root_attr("this", attr, root_line);
         }
         // Named property values first (the builder buffers default
         // content last), then default content: both numbering and

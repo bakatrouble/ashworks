@@ -166,7 +166,9 @@ pub(crate) struct Codegen<'a> {
     pub(crate) state_props: std::collections::BTreeMap<String, Vec<(String, String)>>,
     /// State-group name -> member state names, in first-appearance
     /// order (`DocumentInfo.addStateGroup`, DocumentInfo.java:310-322;
-    /// expanded by `StatesModel.expandState`, StatesModel.java:591-606).
+    /// expanded by `StatesModel.expandState`, StatesModel.java:591-606);
+    /// group names also satisfy `StatesModel.validateState`
+    /// (StatesModel.java:120-126) for scoped attributes.
     pub(crate) state_groups: Vec<(String, Vec<String>)>,
     /// State-filtered visual children, in document order.
     pub(crate) state_specifics: Vec<StateSpecific>,

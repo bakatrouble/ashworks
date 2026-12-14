@@ -145,7 +145,11 @@ impl Codegen<'_> {
                     // special attributes (`ComponentBuilder.
                     // isSpecialAttribute`, ComponentBuilder.java:
                     // 855-862), so they fail attribute resolution
-                    // like any unknown attribute.
+                    // like any unknown attribute; scoped names are
+                    // the 2009-only syntax (`ComponentAttributeHandler.
+                    // invoke`, ComponentBuilder.java:408-412), checked
+                    // here because descriptor children never reach the
+                    // factory `validate_element` walk.
                     if self.is_2006 && self.opts.component_model.is_some() {
                         for attr in attributes {
                             if is_state_filter(&attr.name) {
@@ -155,6 +159,14 @@ impl Codegen<'_> {
                                         &attr.name,
                                         &self.prefix_ns,
                                         &child_class,
+                                    ),
+                                });
+                            } else if attr.name.contains('.') {
+                                self.validation_errors.push(ValidationError {
+                                    line: tag.line,
+                                    message: format!(
+                                        "State-specific property syntax '{}' is unsupported for MXML language versions earlier than 2009.",
+                                        attr.name
                                     ),
                                 });
                             }

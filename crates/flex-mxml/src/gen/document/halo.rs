@@ -51,7 +51,7 @@ impl Codegen<'_> {
             if self.is_state_specific_attr(&attr.name) {
                 continue;
             }
-            self.root_attr("this", attr);
+            self.root_attr("this", attr, root_line);
         }
         // Declarations become supporting functions (sorted by id).
         for child in children {
@@ -68,10 +68,10 @@ impl Codegen<'_> {
         Ok(())
     }
 
-    /// One root attribute onto `target` (shared by both paths): state
-    /// filters, `backgroundColor` (SWF metadata), bindings, events,
-    /// styles, and plain properties.
-    pub(crate) fn root_attr(&mut self, target: &str, attr: &Attribute) {
+    /// One root attribute onto `target` (shared by both paths):
+    /// `parseRootAttributes` specials (DocumentBuilder.java:944-1180),
+    /// state overrides (FLEX-79), bindings, events, styles, properties.
+    pub(crate) fn root_attr(&mut self, target: &str, attr: &Attribute, line: u32) {
         let info = self.component_info_for(&self.root_class);
         let info = info.as_ref();
         if attr.name == "id" || attr.name == "implements" {
@@ -90,7 +90,11 @@ impl Codegen<'_> {
         if super::super::manifest::is_state_companion(&attr.name) {
             return;
         }
-        if self.record_swf_attr(attr) {
+        // `ComponentAttributeHandler.invoke` scoped-name checks
+        // (ComponentBuilder.java:385-422); declared state overrides are
+        // collected by `collect_root_state_overrides` above.
+        self.check_root_scoped_attr(attr, line, info);
+        if self.record_swf_attr(attr, line) {
             return;
         }
         if is_binding_value(&attr.value) {

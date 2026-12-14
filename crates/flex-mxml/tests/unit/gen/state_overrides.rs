@@ -126,17 +126,24 @@ fn scoped_event_becomes_seteventhandler_override() {
 }
 
 #[test]
-fn scoped_name_outside_declared_states_stays_a_property() {
+fn scoped_name_outside_declared_states_is_rejected() {
     // Java `ComponentBuilder.java:394` validates the state before
-    // registering an override; an unknown state is not state-specific.
-    let code = generated("<s:Button id=\"b1\" width.z=\"7\"/>", "UnknownState");
-    assert!(
-        !code.contains("SetProperty"),
-        "unknown state override:\n{code}"
-    );
-    assert!(
-        code.contains("temp.width.z = 7;"),
-        "plain assignment:\n{code}"
+    // dispatching the base name: an undeclared state logs
+    // `StateResolutionError` (`MxmlDocument.java:1088-1096`) and the
+    // attribute is never dispatched (`InvalidStateSpecificValue`
+    // family, `compiler_en.properties:328`).
+    let doc = parse(
+        "<s:Application xmlns:s=\"library://ns.adobe.com/flex/spark\">\
+         <s:states><s:State name=\"a\"/><s:State name=\"b\"/></s:states>\
+         <s:Button id=\"b1\" width.z=\"7\"/></s:Application>",
+    )
+    .unwrap();
+    let mut opts = GenOptions::new("", "UnknownState");
+    opts.component_model = Some(Arc::new(OverrideModel));
+    let err = generate(&doc, &opts).unwrap_err();
+    assert_eq!(
+        err.to_string(),
+        "State 'z' was referenced without being declared."
     );
 }
 

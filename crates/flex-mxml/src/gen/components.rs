@@ -53,6 +53,20 @@ impl Codegen<'_> {
         preceding: &[ContentSibling],
         is_style: bool,
     ) -> Result<(), GenError> {
+        // `processStateAttributes` runs on the original node before
+        // the filtered child is rebuilt without its filters
+        // (AbstractBuilder.java:440-506 via
+        // `ComponentBuilder.processSpecialAttributes`).
+        if !self.is_2006 {
+            self.validation_errors
+                .extend(super::builder_state::state_attr_errors(
+                    attributes,
+                    tag.line,
+                    &self.state_names,
+                    &self.state_groups,
+                    true,
+                ));
+        }
         let plain: Vec<Attribute> = attributes
             .iter()
             .filter(|a| !is_state_filter(&a.name) && !is_state_companion(&a.name))

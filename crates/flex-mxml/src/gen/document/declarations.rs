@@ -13,6 +13,7 @@ impl Codegen<'_> {
         reason = "one match arm per declaration kind, mirroring the reference declaration switch"
     )]
     pub(crate) fn build_declaration(&mut self, node: &Node) -> Result<(), GenError> {
+        self.check_declaration_state_attrs(node);
         match node {
             Node::Component {
                 tag,
