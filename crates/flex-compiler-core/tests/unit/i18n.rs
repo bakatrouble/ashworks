@@ -83,11 +83,13 @@ fn properties_empty_key_and_bom() {
 }
 
 #[test]
-fn escape_matches_stringutils_formatstring() {
+fn escape_preserves_observable_string_values() {
     assert_eq!(escape_as_string("a\tb\x0Cc\u{0008}d"), "a\\tb\\fc\\bd");
-    assert_eq!(escape_as_string("x\u{0001}y"), "x\\x1Xy");
-    // Backslash before `u` stays single (Java formatString quirk).
-    assert_eq!(escape_as_string("\\u0041"), "\\u0041");
+    // Java formatString emits `\x<N>X` and a lone backslash before
+    // `u`; both change the value in the generated AS (`x1X`, `A`).
+    // Intentional deviation: preserve the original property value.
+    assert_eq!(escape_as_string("x\u{0001}y"), "x\\u0001y");
+    assert_eq!(escape_as_string("\\u0041"), "\\\\u0041");
 }
 
 #[test]

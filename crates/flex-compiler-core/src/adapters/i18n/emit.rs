@@ -3,26 +3,29 @@
 use super::props::{PropEntry, PropValue};
 use super::{bundle_class_name, order};
 
-/// Escape a value for an AS3 double-quoted string literal: port of
-/// `I18nCompiler.escape` (`I18nCompiler.java:480-485`), i.e.
+/// Escape a value for an AS3 double-quoted string literal.
+///
+/// This follows `I18nCompiler.escape` (`I18nCompiler.java:480-485`) /
 /// `StringUtils.formatString` (`flash/util/StringUtils.java:437-490`)
-/// with the outer quotes stripped back off. A backslash directly
-/// before `u` stays single (Java quirk); other control characters
-/// below `' '` become `\x<N>X` with the decimal code.
+/// for the named escapes, but intentionally **preserves observable
+/// string values** where that Java helper does not (user decision,
+/// 2026-12-14):
+///
+/// * A literal backslash is always doubled, including before `u`.
+///   Java leaves it single there, so the ASC scanner would decode
+///   `\u0041` in the generated source as `A`. The property value is
+///   the six-character `\u0041` and must stay that way.
+/// * Control characters without a named escape are emitted as
+///   `\uXXXX`, not Java's `\x<N>X` (which ASC reads as literal text,
+///   e.g. `x1X`). The named `\b`/`\f`/`\v` escapes are kept because
+///   the ASC scanner resolves them (`InputBuffer.java:618-631`).
 #[must_use]
 pub fn escape_as_string(value: &str) -> String {
     use std::fmt::Write as _;
     let mut out = String::with_capacity(value.len());
-    let mut chars = value.chars().peekable();
-    while let Some(c) = chars.next() {
+    for c in value.chars() {
         match c {
-            '\\' => {
-                if chars.peek() == Some(&'u') {
-                    out.push('\\');
-                } else {
-                    out.push_str("\\\\");
-                }
-            }
+            '\\' => out.push_str("\\\\"),
             '"' => out.push_str("\\\""),
             '\u{0008}' => out.push_str("\\b"),
             '\t' => out.push_str("\\t"),
@@ -30,7 +33,7 @@ pub fn escape_as_string(value: &str) -> String {
             '\r' => out.push_str("\\r"),
             '\n' => out.push_str("\\n"),
             c if (c as u32) < 0x20 => {
-                let _ = write!(out, "\\x{}X", c as u32);
+                let _ = write!(out, "\\u{:04X}", c as u32);
             }
             _ => out.push(c),
         }

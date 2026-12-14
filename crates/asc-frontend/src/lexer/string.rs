@@ -37,6 +37,12 @@ impl Cursor<'_> {
             if b == b'\\' {
                 let nx = *self.bytes.get(self.i + 1).unwrap_or(&b'\\');
                 let (pushed, adv) = match nx {
+                    // Java `InputBuffer.copyReplaceStringEscapes`
+                    // (`modules/asc/src/java/macromedia/asc/parser/
+                    // InputBuffer.java:618-631`) also resolves b/f/v.
+                    b'b' => ('\u{0008}', 2),
+                    b'f' => ('\u{000C}', 2),
+                    b'v' => ('\u{000B}', 2),
                     b'n' => ('\n', 2),
                     b't' => ('\t', 2),
                     b'r' => ('\r', 2),

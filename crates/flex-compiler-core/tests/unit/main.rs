@@ -39,6 +39,7 @@ mod generated;
 mod generated_loader;
 mod generated_loaders;
 mod i18n;
+mod i18n_escaping;
 mod implements;
 mod inline_bindings;
 mod managed_abc;
