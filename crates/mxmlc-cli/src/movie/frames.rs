@@ -163,20 +163,24 @@ pub(crate) fn merge_frame_abcs(
                 refs.push(node_ref(node));
             }
         }
-        let mut out = frame_abcs(refs, debug, optimize, "frame1", &keep_metadata);
+        let mut out = frame_abcs(
+            refs,
+            debug,
+            optimize,
+            &flex_linker::frame_abc_name(0),
+            &keep_metadata,
+        );
         if let Some(rsl) = rsl_abc {
             out.data = flex_linker::append_pool_strings(&out.data, rsl);
         }
         out
     });
-    let app_name = if loader_class.is_some() {
-        "frame2"
-    } else {
-        "frame1"
-    };
+    // App frame index: 1 with a loader frame ahead of it, else 0
+    // (`flex2/tools/PostLink.java:123` naming rule).
+    let app_name = flex_linker::frame_abc_name(usize::from(loader_class.is_some()));
     (
         loader_out,
-        frame_abcs(app_refs, debug, optimize, app_name, &keep_metadata),
+        frame_abcs(app_refs, debug, optimize, &app_name, &keep_metadata),
         extra_out,
     )
 }
@@ -229,17 +233,17 @@ pub(crate) fn prepare_asset_block<'a>(
     for (id, _name, asset_index) in &extra_symbols {
         bindings.push((*id, Some(*asset_index)));
     }
+    // Assets stage on the app frame: index 1 with a loader frame, else 0
+    // (same `flex2/tools/PostLink.java:123` rule; error context only).
+    let asset_frame_tag =
+        flex_linker::frame_abc_name(usize::from(bootstrap.loader_class.is_some()));
     let (defines, fonts) = flex_linker::finalize_asset_tags(
         &temp_tags,
         &mut bindings,
         &mut export_list,
         grids,
         licenses,
-        if bootstrap.loader_class.is_some() {
-            "frame2"
-        } else {
-            "frame1"
-        },
+        &asset_frame_tag,
     )?;
     // Exports are name-keyed (`Frame.exportDefs`): staged-twice symbols export once.
     let mut seen_exports: HashSet<String> = HashSet::new();

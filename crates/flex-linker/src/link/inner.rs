@@ -260,7 +260,10 @@ pub(super) fn link_inner<S: std::hash::BuildHasher>(
     }
 
     // --- asset Define* tags (temp ids, asset order) → dedup → final ---
-    let asset_tags = build_asset_tags(&prepared, assets, &font_names, "frame1")?;
+    // Single-frame movie: assets stage on frame index 0 (`frame1` by the
+    // `flex2/tools/PostLink.java:123` naming rule).
+    let asset_frame_tag = crate::movie::frame_abc_name(0);
+    let asset_tags = build_asset_tags(&prepared, assets, &font_names, &asset_frame_tag)?;
     for tag in asset_tags.defines {
         tags.push(tag);
     }

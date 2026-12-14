@@ -49,7 +49,9 @@ pub const DEFAULT_SCRIPT_RECURSION_LIMIT: u16 = 1000;
 /// `Configuration` default: max script run time, seconds.
 pub const DEFAULT_SCRIPT_TIME_LIMIT: u16 = 60;
 
-/// `flex-config.xml` default `-swf-version` (`frameworks/flex-config.xml:28`).
+/// `flex-config.xml` default `-swf-version` (`frameworks/flex-config.xml:28`):
+/// the shipped config overrides the `DefaultsConfigurator.java:125` /
+/// `Configuration.java:1829` fallback `14`.
 pub const DEFAULT_SWF_VERSION: u8 = 38;
 
 /// `SimpleMovie.NO_PASSWORD` dummy (`SDK-27210` — MD5 is long gone).
@@ -104,10 +106,13 @@ impl Default for FlexMovieConfig {
     fn default() -> Self {
         Self {
             swf_version: DEFAULT_SWF_VERSION,
-            width_px: 500,
-            height_px: 375,
-            frame_rate: 24.0,
-            background: (0xFF, 0xFF, 0xFF),
+            // Shipped defaults (`DefaultsConfigurator.java:165-170`; field
+            // defaults `Configuration.java:565,657-658` agree) — same rule as
+            // `LinkConfig::default` (`crate::link::DEFAULT_STAGE_*`).
+            width_px: crate::link::DEFAULT_STAGE_WIDTH,
+            height_px: crate::link::DEFAULT_STAGE_HEIGHT,
+            frame_rate: crate::link::DEFAULT_FRAME_RATE,
+            background: crate::link::DEFAULT_BACKGROUND,
             use_network: true,
             debug: false,
             advanced_telemetry: false,
@@ -205,7 +210,8 @@ pub struct FlexMovieSpec<'a> {
     pub frames: Vec<FlexFrame<'a>>,
 }
 
-/// `frameInfo.label = className.replaceAll("[^A-Za-z0-9]", "_")`.
+/// `frameInfo.label = className.replaceAll("[^A-Za-z0-9]", "_")`
+/// (`flex2/linker/FlexMovie.java:135`, in `buildFrames`).
 #[must_use]
 pub fn frame_label_for_class(class_name: &str) -> String {
     class_name
@@ -218,6 +224,14 @@ pub fn frame_label_for_class(class_name: &str) -> String {
 #[must_use]
 pub fn frame_label_for_dotted(class_name: &str) -> String {
     frame_label_for_class(&format_symbol_class_name(class_name))
+}
+
+/// Merged per-frame ABC name: `"frame" + (i + 1)` for 0-based frame index
+/// `i` (`flex2/tools/PostLink.java:123`, `merge(f.doABCs, ..., "frame" +
+/// (i + 1))` in `PostLink.run(Movie)`).
+#[must_use]
+pub fn frame_abc_name(index: usize) -> String {
+    format!("frame{}", index + 1)
 }
 
 /// The `Metadata` RDF template (`flash.swf.tags.Metadata`) with `{date}`

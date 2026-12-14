@@ -33,16 +33,25 @@ pub struct LinkConfig {
 }
 
 /// `modules/compiler/src/java/flex2/compiler/common/DefaultsConfigurator.java:169`
-/// — first `default-size` argument: default stage width in pixels.
+/// — first `default-size` argument: default stage width in pixels (field
+/// default `Configuration.java:657` agrees).
 pub const DEFAULT_STAGE_WIDTH: u32 = 500;
 
 /// `modules/compiler/src/java/flex2/compiler/common/DefaultsConfigurator.java:170`
-/// — second `default-size` argument: default stage height in pixels.
+/// — second `default-size` argument: default stage height in pixels (field
+/// default `Configuration.java:658` agrees).
 pub const DEFAULT_STAGE_HEIGHT: u32 = 375;
 
 /// `modules/compiler/src/java/flex2/compiler/common/DefaultsConfigurator.java:165`
-/// — `set(cfgbuf, "default-frame-rate", "24")`.
+/// — `set(cfgbuf, "default-frame-rate", "24")` (field default
+/// `Configuration.java:565` agrees).
 pub const DEFAULT_FRAME_RATE: f32 = 24.0;
+
+/// `modules/compiler/src/java/flex2/compiler/common/DefaultsConfigurator.java:166`
+/// — `set(cfgbuf, "default-background-color", "0xFFFFFF")`; this overrides
+/// the unset field default `0x50727E` (`Configuration.java:539`), so the
+/// shipped background is white (`SimpleMovie.java:111`).
+pub const DEFAULT_BACKGROUND: (u8, u8, u8) = (0xFF, 0xFF, 0xFF);
 
 impl Default for LinkConfig {
     fn default() -> Self {
@@ -54,11 +63,20 @@ impl Default for LinkConfig {
             width: DEFAULT_STAGE_WIDTH,
             height: DEFAULT_STAGE_HEIGHT,
             frame_rate: DEFAULT_FRAME_RATE,
-            background: (0xFF, 0xFF, 0xFF),
+            background: DEFAULT_BACKGROUND,
             root_class: "Main".to_string(),
             debug: false,
-            use_network: false,
-            lazy_init: false,
+            // `DefaultsConfigurator.java:155-156` puts `use-network` in the
+            // "true" list (and `frameworks/flex-config.xml:436` repeats it);
+            // the raw `Configuration.java:1158` field default `false` is
+            // overridden before `SimpleMovie.java:125` reads it.
+            use_network: true,
+            // `DefaultsConfigurator.java:144` puts `lazy-init` in the same
+            // "true" list (`:156`); `flex-config.xml` does not override it,
+            // so the shipped default is true (`SimpleMovie.java:178` reads
+            // `configuration.lazyInit()`), not the `Configuration.java:887`
+            // field default `false`.
+            lazy_init: true,
             compress: true,
             product_build: 20_171_115,
             metadata_xml: None,

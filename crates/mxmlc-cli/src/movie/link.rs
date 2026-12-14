@@ -97,7 +97,8 @@ pub fn link_movie(inputs: MovieLinkInputs<'_>) -> Result<Vec<u8>, flex_linker::L
     // The loader frame carries the claimed SystemManager closure (plus
     // the generated loader unit, RSL list included in its code); the
     // bare RSL stub remains only for loader-less fallback shapes.
-    let loader_abc = loader_merged.unwrap_or_else(|| super::frame_abcs::FrameAbcs::stub("frame1"));
+    let loader_abc = loader_merged
+        .unwrap_or_else(|| super::frame_abcs::FrameAbcs::stub(&flex_linker::frame_abc_name(0)));
 
     // Asset block from the linked closure (`SwcLibrary` asset flow at link
     // fidelity — see `stage_movie_assets`): the staged assets and the

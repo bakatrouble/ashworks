@@ -137,7 +137,7 @@ fn merge_frame(
             first_pos: doabc[0].0,
             drop: doabc.iter().map(|(pos, _)| *pos).skip(1).collect(),
             flags,
-            name: format!("frame{}", frame_idx + 1),
+            name: crate::movie::frame_abc_name(frame_idx),
             data: merged_data,
         })
     } else {

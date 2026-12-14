@@ -52,7 +52,7 @@ pub use movie::{
     DEFAULT_SCRIPT_RECURSION_LIMIT, DEFAULT_SCRIPT_TIME_LIMIT, DEFAULT_SWF_VERSION,
     FLEX_BUILD_NUMBER, FLEX_MAJOR_VERSION, FLEX_MINOR_VERSION, FLEX_PRODUCT_EDITION,
     FLEX_PRODUCT_ID, FlexExport, FlexFrame, FlexMovieConfig, FlexMovieSpec, FlexSymbol,
-    NO_PASSWORD, current_metadata_date, current_product_date, debug_id, emit_movie,
+    NO_PASSWORD, current_metadata_date, current_product_date, debug_id, emit_movie, frame_abc_name,
     frame_label_for_class, frame_label_for_dotted, metadata_xml,
 };
 pub use postlink::AbcMergePostLink;

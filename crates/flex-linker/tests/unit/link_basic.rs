@@ -37,12 +37,22 @@ fn stub_link_produces_loadable_swf() {
 
 #[test]
 fn default_config_uses_sdk_defaults() {
-    // `frameworks/flex-config.xml:28`, `DefaultsConfigurator.java:165,169-171`.
+    // Rule-derived literals (not the port's own constants): the shipped
+    // mxmlc defaults are `flex-config.xml:28` (`<swf-version>38`, overriding
+    // the `DefaultsConfigurator.java:125` / `Configuration.java:1829`
+    // fallback `14`), `DefaultsConfigurator.java:169-170` + field defaults
+    // `Configuration.java:657-658` (500x375), `:165` + `Configuration.java:565`
+    // (24 fps), `:166` white background (overriding `Configuration.java:539`
+    // `0x50727E`), and the `:144,155-156` "true" list (`lazy-init`,
+    // `use-network`; also `flex-config.xml:436`).
     let config = LinkConfig::default();
-    assert_eq!(config.swf_version, flex_linker::DEFAULT_SWF_VERSION);
-    assert_eq!(config.width, flex_linker::link::DEFAULT_STAGE_WIDTH);
-    assert_eq!(config.height, flex_linker::link::DEFAULT_STAGE_HEIGHT);
-    assert_eq!(config.frame_rate, flex_linker::link::DEFAULT_FRAME_RATE);
+    assert_eq!(config.swf_version, 38);
+    assert_eq!(config.width, 500);
+    assert_eq!(config.height, 375);
+    assert_eq!(config.frame_rate, 24.0);
+    assert_eq!(config.background, (0xFF, 0xFF, 0xFF));
+    assert!(config.use_network);
+    assert!(config.lazy_init);
 }
 
 #[test]

@@ -8,7 +8,7 @@ use super::types::{
     minimal_abc_bytes,
 };
 use crate::movie::{
-    FlexExport, FlexFrame, FlexMovieConfig, FlexMovieSpec, FlexSymbol, emit_movie,
+    FlexExport, FlexFrame, FlexMovieConfig, FlexMovieSpec, FlexSymbol, emit_movie, frame_abc_name,
     frame_label_for_dotted,
 };
 use std::collections::HashSet;
@@ -73,14 +73,9 @@ impl FlexBootstrap {
 /// single app frame, with PostLink-merge placeholder ABCs (blocker 1 owns
 /// the real ABC merge).
 ///
-/// `frameN` is derived from the frame's index, never from its label:
-/// `flex2/tools/PostLink.java:123`, `merge(f.doABCs, ..., "frame" + (i + 1))`
-/// in `PostLink.run(Movie)`. The Rust postlink pass uses the same rule
-/// (`crate::postlink::merge_frame`).
-fn frame_abc_name(index: usize) -> String {
-    format!("frame{}", index + 1)
-}
-
+/// `frameN` is derived from the frame's index, never from its label
+/// ([`crate::movie::frame_abc_name`]; `flex2/tools/PostLink.java:123`). The
+/// Rust postlink pass uses the same rule (`crate::postlink::merge_frame`).
 fn movie_frames<'a>(
     bootstrap: &FlexBootstrap,
     defines: Vec<swf::Tag<'a>>,

@@ -1,7 +1,7 @@
 //! Movie layout order tests.
 use flex_linker::link::minimal_abc_bytes;
 use flex_linker::movie::{
-    FlexExport, FlexFrame, FlexMovieConfig, FlexMovieSpec, FlexSymbol, emit_movie,
+    FlexExport, FlexFrame, FlexMovieConfig, FlexMovieSpec, FlexSymbol, emit_movie, frame_abc_name,
     frame_label_for_class, frame_label_for_dotted, metadata_xml,
 };
 
@@ -34,6 +34,30 @@ fn metadata_template_places_date_in_dc_date_element() {
             .unwrap_or_else(|| panic!("template element {element} missing after offset {at}"));
         at += found + element.len();
     }
+}
+
+#[test]
+fn frame_abc_name_is_one_based_frame_index() {
+    // `flex2/tools/PostLink.java:123`: `merge(f.doABCs, ..., "frame" + (i + 1))`
+    // over `movie.frames` — the merged ABC name derives from the 0-based
+    // frame index, never from the frame label or a case name.
+    assert_eq!(frame_abc_name(0), "frame1");
+    assert_eq!(frame_abc_name(1), "frame2");
+    assert_eq!(frame_abc_name(2), "frame3");
+    assert_eq!(frame_abc_name(9), "frame10");
+}
+
+#[test]
+fn flex_movie_config_default_uses_sdk_defaults() {
+    // Same shipped-default rule as `LinkConfig::default` (see
+    // `link_basic::default_config_uses_sdk_defaults`).
+    let config = FlexMovieConfig::default();
+    assert_eq!(config.swf_version, 38);
+    assert_eq!(config.width_px, 500);
+    assert_eq!(config.height_px, 375);
+    assert_eq!(config.frame_rate, 24.0);
+    assert_eq!(config.background, (0xFF, 0xFF, 0xFF));
+    assert!(config.use_network);
 }
 
 #[test]

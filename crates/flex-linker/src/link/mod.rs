@@ -58,7 +58,7 @@ pub use rsl::{
 pub use topo::{link, unresolved_symbols, unresolved_symbols_with_framework};
 pub use traverse::{EmitNode, emission_order};
 pub use types::{
-    AssetError, AssetKind, DEFAULT_FRAME_RATE, DEFAULT_STAGE_HEIGHT, DEFAULT_STAGE_WIDTH,
-    EmbedAsset, LinkConfig, LinkError, LinkUnit, NoopPostLink, PostLink, format_symbol_class_name,
-    minimal_abc_bytes,
+    AssetError, AssetKind, DEFAULT_BACKGROUND, DEFAULT_FRAME_RATE, DEFAULT_STAGE_HEIGHT,
+    DEFAULT_STAGE_WIDTH, EmbedAsset, LinkConfig, LinkError, LinkUnit, NoopPostLink, PostLink,
+    format_symbol_class_name, minimal_abc_bytes,
 };

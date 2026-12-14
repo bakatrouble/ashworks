@@ -98,8 +98,8 @@ pub(crate) fn unit_abc_name(unit: &flex_linker::LinkUnit) -> String {
 }
 
 /// Merge each extra frame's claimed scripts (`None` = nothing new).
-/// `frame_base` is the 1-based number of the first extra frame (for the
-/// merged `frameN` names).
+/// `frame_base` is the 1-based number of the first extra frame, so its
+/// 0-based index for [`flex_linker::frame_abc_name`] is `frame_base - 1`.
 pub(crate) fn merge_extra_frames(
     framework: &[FrameworkScript],
     claimed: &[Vec<usize>],
@@ -126,7 +126,7 @@ pub(crate) fn merge_extra_frames(
                 refs,
                 debug,
                 optimize,
-                &format!("frame{}", frame_base + index),
+                &flex_linker::frame_abc_name(frame_base + index - 1),
                 keep_metadata,
             )));
         }
