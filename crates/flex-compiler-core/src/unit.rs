@@ -24,9 +24,11 @@ pub struct CompilationUnit {
     /// Identifier-like names this unit references (forward-reference
     /// census; metadata strings are not included).
     pub referenced_names: std::collections::HashSet<String>,
-    /// Non-main unit classes some other unit references: the reference
-    /// joint compile leaves them as placeholder package slots (script slot
-    /// `0`, runtime self-lookup), filled by the driver before `generate`.
+    /// Classes the reference joint compile leaves as placeholder
+    /// package slots (script slot `0`, runtime self-lookup): filled
+    /// by the driver before `generate` (forward references), and by
+    /// the MXML adapter during `generate` for a document host with
+    /// inline-component companions.
     pub placeholders: Vec<String>,
     /// First interface-defining unit with an `i`/`s` edge from an earlier
     /// unit, whose script-init takes the `getscopeobject` publish shape.
@@ -333,5 +335,39 @@ pub(crate) fn mark_first_interface_dep(units: &mut [CompilationUnit], idx: usize
     });
     if hit {
         units[idx].interface_first_dep = true;
+    }
+}
+
+/// Flag synthetic MXML renderer units for generate: the PreLink
+/// batch injects companion renderer classes as `{name}-generated.as`
+/// sources recorded on their host unit (`mxml.extra_unit.<name>`,
+/// see `renderer_units::record`), but in Java they are
+/// `MxmlCompiler` units (inline/named renderer documents compiled
+/// through `ImplementationCompiler`, not plain `.as` sources), so
+/// their namespace-variable loads take the MXML-document kind
+/// (see `EmitOptions::mxml_document`). File-backed (named) renderer
+/// units also carry `mxml.extra_early` (recorded on the host): a
+/// real MXML unit in Java, generated during host analysis, so the
+/// class keeps its allocated script slot (see
+/// `placeholders::early_generated_class`).
+pub(crate) fn fill_extra_unit_context(units: &mut [CompilationUnit], idx: usize) {
+    let Some(stem) = units[idx].source_name.strip_suffix("-generated.as") else {
+        return;
+    };
+    let key = format!("mxml.extra_unit.{stem}");
+    let early_key = format!("mxml.extra_early.{stem}");
+    let (mut is_extra, mut is_early) = (false, false);
+    for (j, other) in units.iter().enumerate() {
+        if j == idx {
+            continue;
+        }
+        is_extra |= other.context.get(&key).is_some();
+        is_early |= other.context.get(&early_key).is_some();
+    }
+    if is_extra {
+        units[idx].context.set("mxml.extra_document", "true");
+    }
+    if is_early {
+        units[idx].context.set("mxml.extra_early", "true");
     }
 }

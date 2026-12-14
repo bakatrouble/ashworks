@@ -82,8 +82,20 @@ fn late_staged_reference(other: &CompilationUnit, short: &str) -> bool {
 /// Plain `.as` sources are staged as ordinary dependencies and compiled
 /// after the main source, so a program reference to them keeps Java's
 /// `varIndex < 0` placeholder path.
+///
+/// A named-renderer companion unit (`{Class}-generated.as`, compiled
+/// from the host's generated AS instead of its own `.mxml` unit) is
+/// the same case: in Java it is a real MXML unit staged at
+/// `resolveInheritance` (`CompilerAPI.java:278`), so the driver flags
+/// it `mxml.extra_early` before generate. Inline `<fx:Component>`
+/// companions are *not* early: `InterfaceCompiler` adds them as
+/// generated sources of the host (`InterfaceCompiler.java:1473`),
+/// and their `outerDocument` host reference forward-registers the
+/// host instead (see `renderer_units::record`).
 fn early_generated_class(unit: &CompilationUnit) -> bool {
-    unit.context.get("fxg.class").is_some() || unit.context.get("mxml.class").is_some()
+    unit.context.get("fxg.class").is_some()
+        || unit.context.get("mxml.class").is_some()
+        || unit.context.get("mxml.extra_early").is_some()
 }
 
 /// Placeholder holders for `units[idx]`: defined classes that some other

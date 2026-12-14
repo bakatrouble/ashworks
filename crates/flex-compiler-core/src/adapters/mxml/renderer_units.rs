@@ -49,6 +49,36 @@ pub(super) fn record(unit: &mut CompilationUnit, generated: &Generated) {
             format!("mxml.extra_unit.{}", extra.name),
             extra.code.clone(),
         );
+        if extra.inline {
+            // Java `InterfaceCompiler.createInlineComponentUnit`
+            // (`InterfaceCompiler.java:1272-1473`) adds the inline
+            // unit as a generated source of the host unit, and the
+            // inline document's `outerDocument` var is typed by the
+            // host class (`DocumentNode.inlineDocumentNode`
+            // `:81-84`, `DocumentInfo.java:80-84`): ASC registers the
+            // host name as a forward-referenced placeholder slot
+            // before the host's own script publishes
+            // (`CodeGenerator.java:1322-1336`), so the host document
+            // class keeps script slot `0` (runtime self-lookup)
+            // instead of an allocated slot. Record it on the host
+            // unit before its ABC emission below.
+            if let Some(host) = host_dotted(unit)
+                && !unit.placeholders.contains(&host)
+            {
+                unit.placeholders.push(host);
+            }
+        } else {
+            // A named renderer is backed by a real `.mxml` file unit
+            // in Java, generated during the host's analysis
+            // (`CompilerAPI.resolveInheritance` staging), so ASC has
+            // its class in scope 0 before the host body emits: an
+            // allocated slot, never a placeholder. The synthetic
+            // companion unit carries no `mxml.class` context of its
+            // own, so record the early-generated fact on the host
+            // for the driver's census fill.
+            unit.context
+                .set(format!("mxml.extra_early.{}", extra.name), "true");
+        }
         if extra.watcher {
             let encoded = extra.watcher_chains.as_ref().map_or_default(|chains| {
                 chains
@@ -78,4 +108,12 @@ pub(super) fn record(unit: &mut CompilationUnit, generated: &Generated) {
         names.push(extra.name.clone());
     }
     unit.context.set("mxml.extra_units", names.join(","));
+}
+
+/// The host unit's document class as a placeholder key (dotted
+/// `pkg.Class`, bare name for the default package), from the
+/// `mxml.class` context recorded at parse1 (`"{package}.{class}"`).
+fn host_dotted(unit: &CompilationUnit) -> Option<String> {
+    let raw = unit.context.get("mxml.class")?;
+    Some(raw.strip_prefix('.').unwrap_or(raw).to_string())
 }

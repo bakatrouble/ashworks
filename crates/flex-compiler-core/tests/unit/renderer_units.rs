@@ -7,11 +7,15 @@
 //! companion source. Its namespace-variable loads therefore take the
 //! MXML-document kind (`Namespace(pkg)` QNames, mirroring
 //! `EmitOptions::mxml_document` for real document units), not the
-//! plain-.as package kind.
+//! plain-.as package kind, and its class keeps an allocated script
+//! slot. An inline `<fx:Component>` companion is the opposite
+//! staging: `InterfaceCompiler` adds it as a generated source of the
+//! host with the host-typed `outerDocument` var, so both the inline
+//! class and its host document class publish through slot `0`.
 
 use flex_compiler_core::{
-    AscAdapter, CompileConfig, CssAdapter, DependencyPreLink, Driver, MxmlAdapter, NullBenchmark,
-    Source, SourcePath, SubCompiler, SwcAdapter, SymbolTable, mime,
+    AscAdapter, CompileConfig, CssAdapter, DependencyPreLink, Driver, LinkInput, MxmlAdapter,
+    NullBenchmark, Source, SourcePath, SubCompiler, SwcAdapter, SymbolTable, mime,
 };
 
 fn scratch_dir(name: &str) -> std::path::PathBuf {
@@ -26,8 +30,46 @@ const MAIN_NAMED_RENDERER: &str = r#"<?xml version="1.0" encoding="utf-8"?>
     <mx:List id='list2' itemRenderer='Rend'/>
 </s:Application>"#;
 
+const MAIN_INLINE_RENDERER: &str = r#"<?xml version="1.0" encoding="utf-8"?>
+<s:Application xmlns:fx="http://ns.adobe.com/mxml/2009" xmlns:s="library://ns.adobe.com/flex/spark" xmlns:mx="library://ns.adobe.com/flex/mx">
+    <s:List id='list1'>
+        <s:itemRenderer><fx:Component><s:ItemRenderer><s:Label text='{data}'/></s:ItemRenderer></fx:Component></s:itemRenderer>
+    </s:List>
+</s:Application>"#;
+
 const REND_LABEL: &str = r#"<?xml version="1.0" encoding="utf-8"?>
 <mx:Label xmlns:mx="library://ns.adobe.com/flex/mx" xmlns:fx="http://ns.adobe.com/mxml/2009" text='{data}'/>"#;
+
+/// Compile `Main.mxml` (plus `extra_files` in the same directory)
+/// through the real adapters + PreLink batch.
+fn compile_main(dir_name: &str, main_src: &str, extra_files: &[(&str, &str)]) -> LinkInput {
+    let dir = scratch_dir(dir_name);
+    let main = dir.join("Main.mxml");
+    std::fs::write(&main, main_src).expect("write Main.mxml");
+    for (name, text) in extra_files {
+        std::fs::write(dir.join(name), text).expect("write extra file");
+    }
+    let source_path = SourcePath {
+        directories: vec![dir.to_string_lossy().into_owned()],
+        allow_overlap: false,
+    };
+    let (asc, css, swc) = (AscAdapter::new(), CssAdapter::new(), SwcAdapter::new());
+    let mxml = MxmlAdapter::with_source_path(source_path.clone());
+    let mut bench = NullBenchmark;
+    let mut driver = Driver::new(
+        CompileConfig::default(),
+        vec![&asc as &dyn SubCompiler, &mxml, &swc, &css],
+        &mut bench,
+    );
+    let mut symbols = SymbolTable::default();
+    let mut pre = DependencyPreLink::new(source_path);
+    let roots = vec![Source::file(&main, mime::MXML)];
+    let link = driver
+        .compile(roots, &mut symbols, &mut pre)
+        .expect("compile");
+    std::fs::remove_dir_all(&dir).ok();
+    link
+}
 
 /// Namespace kinds of every QName multiname named `mx_internal` in `bytes`.
 fn mx_internal_ns_kinds(bytes: &[u8]) -> Vec<u8> {
@@ -41,8 +83,7 @@ fn mx_internal_ns_kinds(bytes: &[u8]) -> Vec<u8> {
         let name = pool
             .strings
             .get(*name as usize)
-            .map(Vec::as_slice)
-            .unwrap_or_default();
+            .map_or_default(Vec::as_slice);
         if name == b"mx_internal" {
             kinds.push(pool.namespaces.get(*ns as usize).map_or(0, |(kind, _)| *kind));
         }
@@ -50,35 +91,42 @@ fn mx_internal_ns_kinds(bytes: &[u8]) -> Vec<u8> {
     kinds
 }
 
+/// Script-trait slot id of the class trait naming `class_name` in `bytes`.
+fn script_class_slot(bytes: &[u8], class_name: &str) -> u32 {
+    let abc = abc::structured::decode_abc(bytes).expect("decode ABC");
+    let pool = &abc.pool;
+    let name_of = |idx: u32| {
+        pool.strings
+            .get(idx as usize)
+            .map_or_default(|s| String::from_utf8_lossy(s).into_owned())
+    };
+    for script in &abc.scripts {
+        for tr in &script.traits {
+            if tr.kind & 0x0f != 4 {
+                continue;
+            }
+            let abc::constant_pool::Multiname::QName { name, .. } = pool
+                .multinames
+                .get(tr.name as usize)
+                .expect("trait multiname")
+            else {
+                continue;
+            };
+            if name_of(*name) == class_name {
+                return tr.slot_or_disp;
+            }
+        }
+    }
+    panic!("no script class trait for {class_name}");
+}
+
 #[test]
 fn named_renderer_unit_uses_mxml_document_ns_kind() {
-    let dir = scratch_dir("named_renderer_ns_kind");
-    let main = dir.join("Main.mxml");
-    std::fs::write(&main, MAIN_NAMED_RENDERER).expect("write Main.mxml");
-    std::fs::write(dir.join("Rend.mxml"), REND_LABEL).expect("write Rend.mxml");
-    let source_path = SourcePath {
-        directories: vec![dir.to_string_lossy().into_owned()],
-        allow_overlap: false,
-    };
-    let (asc, css, swc) = (AscAdapter::new(), CssAdapter::new(), SwcAdapter::new());
-    let mxml = MxmlAdapter::with_source_path(source_path.clone());
-    let mut bench = NullBenchmark;
-    let mut driver = Driver::new(
-        CompileConfig::default(),
-        vec![
-            &asc as &dyn SubCompiler,
-            &mxml,
-            &swc,
-            &css,
-        ],
-        &mut bench,
+    let link = compile_main(
+        "named_renderer_ns_kind",
+        MAIN_NAMED_RENDERER,
+        &[("Rend.mxml", REND_LABEL)],
     );
-    let mut symbols = SymbolTable::default();
-    let mut pre = DependencyPreLink::new(source_path);
-    let roots = vec![Source::file(&main, mime::MXML)];
-    let link = driver
-        .compile(roots, &mut symbols, &mut pre)
-        .expect("compile");
     let rend = link
         .units
         .iter()
@@ -91,12 +139,86 @@ fn named_renderer_unit_uses_mxml_document_ns_kind() {
     );
     let kinds = mx_internal_ns_kinds(rend.bytes.as_ref().expect("Rend ABC"));
     assert!(
-        kinds.iter().any(|k| *k == abc::constant_pool::C_NAMESPACE),
+        kinds.contains(&abc::constant_pool::C_NAMESPACE),
         "mx_internal loads must use the Namespace kind, got ns kinds {kinds:?}"
     );
     assert!(
         !kinds.contains(&abc::constant_pool::C_PACKAGE_NS),
         "no Package-kind mx_internal load may remain, got {kinds:?}"
     );
-    std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn named_renderer_keeps_allocated_slot_and_host_stays_normal() {
+    let link = compile_main(
+        "named_renderer_slot",
+        MAIN_NAMED_RENDERER,
+        &[("Rend.mxml", REND_LABEL)],
+    );
+    let rend = link
+        .units
+        .iter()
+        .find(|u| u.source_name == "Rend-generated.as")
+        .expect("synthetic Rend unit");
+    assert_eq!(
+        rend.context.get("mxml.extra_early"),
+        Some("true"),
+        "file-backed renderer unit must be flagged early-generated"
+    );
+    assert_eq!(
+        script_class_slot(rend.bytes.as_ref().expect("Rend ABC"), "Rend"),
+        1,
+        "named renderer class keeps its allocated script slot"
+    );
+    let main = link
+        .units
+        .iter()
+        .find(|u| u.source_name.ends_with("Main.mxml"))
+        .expect("Main unit");
+    assert!(
+        !main.placeholders.contains(&"Main".to_string()),
+        "named-only host must not become a placeholder: {:?}",
+        main.placeholders
+    );
+    assert_eq!(
+        script_class_slot(main.bytes.as_ref().expect("Main ABC"), "Main"),
+        1
+    );
+}
+
+#[test]
+fn inline_renderer_makes_host_a_placeholder() {
+    let link = compile_main("inline_renderer_slot", MAIN_INLINE_RENDERER, &[]);
+    let main = link
+        .units
+        .iter()
+        .find(|u| u.source_name.ends_with("Main.mxml"))
+        .expect("Main unit");
+    assert!(
+        main.placeholders.contains(&"Main".to_string()),
+        "inline companion must forward-register the host class: {:?}",
+        main.placeholders
+    );
+    assert_eq!(
+        script_class_slot(main.bytes.as_ref().expect("Main ABC"), "Main"),
+        0,
+        "host with an inline component publishes through slot 0"
+    );
+    let inner = link
+        .units
+        .iter()
+        .find(|u| u.source_name == "MainInnerClass0-generated.as")
+        .expect("synthetic inline unit");
+    assert_eq!(
+        inner.context.get("mxml.extra_early"),
+        None,
+        "inline companion must not be flagged early-generated"
+    );
+    assert_eq!(
+        script_class_slot(
+            inner.bytes.as_ref().expect("inline ABC"),
+            "MainInnerClass0"
+        ),
+        0
+    );
 }

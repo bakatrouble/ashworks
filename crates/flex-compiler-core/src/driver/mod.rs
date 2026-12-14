@@ -268,28 +268,6 @@ impl<'a> Driver<'a> {
         units[idx].placeholders = holders;
     }
 
-    /// Flag synthetic MXML renderer units for generate: the PreLink
-    /// batch injects companion renderer classes as `{name}-generated.as`
-    /// sources recorded on their host unit (`mxml.extra_unit.<name>`,
-    /// see `renderer_units::record`), but in Java they are
-    /// `MxmlCompiler` units (inline/named renderer documents compiled
-    /// through `ImplementationCompiler`, not plain `.as` sources), so
-    /// their namespace-variable loads take the MXML-document kind
-    /// (see `EmitOptions::mxml_document`).
-    fn fill_extra_unit_context(units: &mut [CompilationUnit], idx: usize) {
-        let Some(stem) = units[idx].source_name.strip_suffix("-generated.as") else {
-            return;
-        };
-        let key = format!("mxml.extra_unit.{stem}");
-        let is_extra = units
-            .iter()
-            .enumerate()
-            .any(|(j, other)| j != idx && other.context.get(&key).is_some());
-        if is_extra {
-            units[idx].context.set("mxml.extra_document", "true");
-        }
-    }
-
     /// Cross-unit class table for one unit (every unit's census merged).
     fn fill_external_classes(units: &mut [CompilationUnit], idx: usize) {
         let rows: Vec<_> = units
@@ -314,7 +292,7 @@ impl<'a> Driver<'a> {
                 mime: source.mime.clone(),
             })?;
         if stage == Stage::Generate {
-            Self::fill_extra_unit_context(units, unit_idx);
+            crate::unit::fill_extra_unit_context(units, unit_idx);
             Self::fill_placeholders(units, unit_idx);
             Self::fill_external_classes(units, unit_idx);
             crate::implements::fill_implements_entry_ordinals(units);

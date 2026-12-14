@@ -13,6 +13,11 @@ pub struct GeneratedUnit {
     /// The unit carries bindings, so it needs a watcher-setup companion.
     pub watcher: bool,
     pub watcher_chains: Option<Vec<(usize, Vec<String>)>>,
+    /// Inline `<fx:Component>` companion (Java
+    /// `InterfaceCompiler.createInlineComponentUnit`): the generated
+    /// class references its host document (`outerDocument`), unlike a
+    /// named renderer backed by a real `.mxml` file unit.
+    pub inline: bool,
 }
 
 /// Build the synthetic document for an inline `<fx:Component>` used as a
@@ -71,6 +76,7 @@ pub(crate) fn render(
         code,
         watcher,
         watcher_chains,
+        inline: false,
     })
 }
 
@@ -123,6 +129,7 @@ pub(crate) fn inline_factory(
     let k = codegen.next_num("InnerClass") - 1;
     let unit_name = format!("{}InnerClass{k}", opts.class_name);
     let mut unit = render(&doc, &opts, &unit_name)?;
+    unit.inline = true;
     unit.code = unit.code.replacen(
         "package \n{\n\n",
         &format!("package \n{{\n\nimport {};\n", opts.class_name),

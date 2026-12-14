@@ -125,6 +125,32 @@ fn plain_as3_program_reference_stays_a_placeholder() {
 }
 
 #[test]
+fn file_backed_renderer_companion_is_not_a_placeholder() {
+    // A named-renderer companion unit is a real `.mxml` unit in Java
+    // (generated during host analysis), materialized by the port as a
+    // synthetic `{Class}-generated.as` unit. The driver flags it
+    // `mxml.extra_early`, so a host reference keeps its allocated
+    // slot instead of the placeholder path a plain `.as` dependency
+    // (see `plain_as3_program_reference_stays_a_placeholder`) takes.
+    let mut app = unit(&[]);
+    app.referenced_names.insert("Rend".to_string());
+    let mut rend = unit(&[("", "Rend")]);
+    rend.context.set("mxml.extra_early", "true");
+    let units = vec![app, rend];
+    assert!(placeholder_holders(&units, 1).is_empty());
+}
+
+#[test]
+fn unflagged_companion_reference_stays_a_placeholder() {
+    // Same shape without the early flag (an inline-companion unit):
+    // the host reference forward-registers the class, placeholder.
+    let mut app = unit(&[]);
+    app.referenced_names.insert("Rend".to_string());
+    let units = vec![app, unit(&[("", "Rend")])];
+    assert_eq!(placeholder_holders(&units, 1), ["Rend"]);
+}
+
+#[test]
 fn unrelated_units_do_not_mark_placeholder() {
     let app = unit(&[]);
     let units = vec![app, unit(&[("com.rsl", "MyFactory")])];
