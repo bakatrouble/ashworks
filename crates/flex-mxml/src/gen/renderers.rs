@@ -118,16 +118,22 @@ pub(crate) fn named_factory(
     Ok(Some(format!("{fname}()")))
 }
 
-/// Emit the `ClassFactory` function for an inline `fx:Component` renderer.
-/// Returns `true` when the named-property assignment was handled here.
-pub(crate) fn inline_factory(
+/// Emit the `ClassFactory` function for an inline `fx:Component`
+/// property value and return its call expression. Java wraps every
+/// inline-component rvalue in a `ClassFactory`
+/// (`InlineComponentBuilder.analyze` -> `factoryFromClass`,
+/// `InlineComponentBuilder.java:50-54`,
+/// `AbstractBuilder.java:1112-1163`), whatever property holds it —
+/// `itemRenderer`, `itemEditor`, descriptor properties alike; the
+/// inner class itself is minted in document order by
+/// `createInlineComponentUnit` (`InterfaceCompiler.java:1418-1473`).
+/// `None` when `children` is not a single inline component.
+pub(crate) fn inline_factory_expr(
     codegen: &mut Codegen<'_>,
-    target: &str,
     children: &[Node],
-    lines: &mut Vec<String>,
-) -> Result<bool, GenError> {
+) -> Result<Option<String>, GenError> {
     let Some(doc) = inline_document(children) else {
-        return Ok(false);
+        return Ok(None);
     };
     let opts = codegen.opts.clone();
     let k = codegen.next_num("InnerClass") - 1;
@@ -175,6 +181,22 @@ pub(crate) fn inline_factory(
             "return temp;".into(),
         ],
     }));
-    lines.push(format!("{target}.itemRenderer = {fname}();"));
+    Ok(Some(format!("{fname}()")))
+}
+
+/// Push `{target}.{prop} = <inline ClassFactory call>;` when the named
+/// property value is an inline `fx:Component`. Returns `true` when the
+/// assignment was handled here.
+pub(crate) fn inline_factory_assignment(
+    codegen: &mut Codegen<'_>,
+    target: &str,
+    prop: &str,
+    children: &[Node],
+    lines: &mut Vec<String>,
+) -> Result<bool, GenError> {
+    let Some(expr) = inline_factory_expr(codegen, children)? else {
+        return Ok(false);
+    };
+    lines.push(format!("{target}.{prop} = {expr};"));
     Ok(true)
 }

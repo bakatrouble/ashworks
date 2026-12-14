@@ -98,6 +98,7 @@ const MX_EFFECTS: &[&str] = &[
     "Zoom",
 ];
 
+#[allow(clippy::too_many_lines, reason = "manifest lookup table by namespace")]
 pub(crate) fn component_class(tag: &Tag) -> Option<String> {
     let local = tag.local.as_str();
     match tag.namespace.as_str() {
@@ -143,6 +144,12 @@ pub(crate) fn component_class(tag: &Tag) -> Option<String> {
                 }
                 // `spark-manifest.xml` lookup entry (item renderer base).
                 "ItemRenderer" => "spark.components.supportClasses.ItemRenderer".to_string(),
+                // `spark-manifest.xml:301-304`: MX renderer tags map to `mx.controls.*Classes`.
+                "MXItemRenderer" => "mx.controls.listClasses.MXItemRenderer".to_string(),
+                "MXTreeItemRenderer" => "mx.controls.treeClasses.MXTreeItemRenderer".to_string(),
+                "MXDataGridItemRenderer" => {
+                    "mx.controls.dataGridClasses.MXDataGridItemRenderer".to_string()
+                }
                 // `spark-manifest.xml`: `<component id="Skin"
                 // className="spark.components.supportClasses:Skin">`. The
                 // catch-all would mis-resolve it to a nonexistent

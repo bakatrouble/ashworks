@@ -34,6 +34,10 @@ const ATTR_NAMES: &[&str] = &[
     "fontLookup",
     "fontSize",
     "fractionalDigits",
+    // `spark.layouts.HorizontalLayout` layout properties
+    // (`PanelControlBarTests.mxml`); the real harvest sees them on
+    // the layout class.
+    "gap",
     "groupingPattern",
     "groupingSeparator",
     "headerText",
@@ -57,6 +61,10 @@ const ATTR_NAMES: &[&str] = &[
     "name",
     "negativeCurrencyFormat",
     "number",
+    "paddingBottom",
+    "paddingLeft",
+    "paddingRight",
+    "paddingTop",
     "position",
     "propertyName",
     "requireSelection",

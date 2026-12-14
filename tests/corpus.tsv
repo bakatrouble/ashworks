@@ -56,3 +56,5 @@ promises-basic	3	as	frameworks/projects/apache/tests/promises/cases/PromisesBasi
 promises-suite	3	as	frameworks/projects/apache/tests/promises/PromisesTestSuite.as	
 hierarchicalcollectionviewcursor-tests	3	as	frameworks/tests/unitTests/mx/collections/HierarchicalCollectionViewCursor_FLEX_34119_Tests.as	
 list-with-mxml-binding	3	mxml	frameworks/projects/spark/tests/spark/components/_ListWithMXMLBinding.mxml	
+spark-buttonbar	1	mxml	frameworks/tests/basicTests/spark/views/ButtonBarTests.mxml	
+spark-panelcontrolbar	1	mxml	frameworks/tests/basicTests/spark/views/PanelControlBarTests.mxml	

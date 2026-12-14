@@ -14,6 +14,7 @@ pub mod font_embed;
 pub mod halo_states;
 pub mod header;
 pub mod initialized;
+pub mod inline_factory;
 mod label_model;
 pub mod language_version;
 mod model_decl;

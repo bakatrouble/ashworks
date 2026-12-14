@@ -351,6 +351,17 @@ impl Codegen<'_> {
                 })
             }
             [single] => {
+                // Descriptor properties holding an inline
+                // `fx:Component` carry the `ClassFactory` call, like
+                // factory-path properties (`InlineComponentBuilder.java:
+                // 50-54`); previously these degraded to `null`.
+                if let Some(expr) = super::renderers::inline_factory_expr(self, children)? {
+                    if super::names::is_array_prop(local, info.as_ref()) {
+                        let _ = self.next_num("Array");
+                        return Ok(format!("[{expr}]"));
+                    }
+                    return Ok(expr);
+                }
                 let expr = self.descriptor_prop_value(single.node, class, &single.chain)?;
                 if super::names::is_array_prop(local, info.as_ref()) {
                     let _ = self.next_num("Array");

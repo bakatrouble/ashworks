@@ -1,0 +1,26 @@
+{
+  "name": "spark-panelcontrolbar",
+  "tier": 1,
+  "kind": "mxml",
+  "src": "frameworks/tests/basicTests/spark/views/PanelControlBarTests.mxml",
+  "src_sha256": "f4d64be003f3f9d06e302e59f0e4f37097cc40902016fe7af547b18ecc06e67f",
+  "src_bytes": 1988,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "c1d71fddfbd589c5722b120bd902f5f197081ece584f0ba829f31054483ad7b2",
+  "swf_bytes": 451759,
+  "swf_uncompressed_bytes": 967104,
+  "swf_stable": true,
+  "swf_masked_sha256": "cf28585070880c4e4f7c4b2077865a98a6aa17e43905766e17218717672624cb",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

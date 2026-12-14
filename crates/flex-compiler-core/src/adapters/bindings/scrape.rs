@@ -1,6 +1,8 @@
 //! Text scraping for MXML binding validation: Script bodies, `{expr}`
 //! bindings and `id` attributes.
 
+use super::regions::inline_component_regions;
+
 /// One `{...}` / `@{...}` binding: the raw expression plus its 1-based
 /// MXML line (excerpt is re-read from the source lines on render).
 pub(crate) struct Binding {
@@ -13,68 +15,14 @@ pub(crate) struct Binding {
     /// `*ItemRenderer`: the generated class extends the renderer and
     /// inherits its `data` property.
     pub(crate) in_item_renderer: bool,
-}
-
-/// Byte ranges of inline `<fx:Component>` / `<mx:Component>` bodies
-/// whose root element local name ends with `ItemRenderer`.
-fn item_renderer_regions(masked: &str) -> Vec<(usize, usize)> {
-    let mut regions = Vec::new();
-    for prefix in ["fx", "mx"] {
-        let open = format!("<{prefix}:Component");
-        let close = format!("</{prefix}:Component");
-        let mut search = 0usize;
-        while let Some(rel) = masked[search..].find(&open) {
-            let start = search + rel;
-            let Some(tag_stop) = tag_end(masked, start) else {
-                break;
-            };
-            // Root element local name: first tag after the open tag.
-            let mut i = tag_stop;
-            while i < masked.len() && masked.as_bytes()[i].is_ascii_whitespace() {
-                i += 1;
-            }
-            let mut is_renderer = false;
-            if masked[i..].starts_with('<') {
-                let name_start = i + 1;
-                let mut j = name_start;
-                while j < masked.len()
-                    && (masked.as_bytes()[j].is_ascii_alphanumeric()
-                        || matches!(masked.as_bytes()[j], b'_' | b'-' | b'.' | b':'))
-                {
-                    j += 1;
-                }
-                let name = &masked[name_start..j];
-                let local = name.rsplit(':').next().unwrap_or(name);
-                is_renderer = local.ends_with("ItemRenderer");
-            }
-            // Matching close (nested inline components counted).
-            let mut depth = 1i32;
-            let mut scan = tag_stop;
-            let mut end = masked.len();
-            while scan < masked.len() {
-                if masked[scan..].starts_with(&close) {
-                    depth -= 1;
-                    if depth == 0 {
-                        end = masked[scan..]
-                            .find('>')
-                            .map_or(masked.len(), |at| scan + at + 1);
-                        break;
-                    }
-                    scan += close.len();
-                } else if masked[scan..].starts_with(&open) {
-                    depth += 1;
-                    scan += open.len();
-                } else {
-                    scan += 1;
-                }
-            }
-            if is_renderer {
-                regions.push((start, end));
-            }
-            search = tag_stop;
-        }
-    }
-    regions
+    /// Index into the document's inline-component regions (see
+    /// `regions::inline_component_regions`) containing this binding, when the
+    /// binding sits inside an `<fx:Component>` body. Inline bodies are
+    /// separate compilation units in the reference
+    /// (`InterfaceCompiler.createInlineComponentUnit`,
+    /// `InterfaceCompiler.java:1418-1473`), so their bindings resolve
+    /// against the inline document's own scope, never the host's.
+    pub(crate) inline_region: Option<usize>,
 }
 
 /// Inline bodies of `<fx:Script>` / `<mx:Script>` blocks (CDATA unwrapped),
@@ -276,7 +224,7 @@ pub(crate) fn blanked_for_bindings(text: &str) -> String {
 /// (escaped `\{` is literal; offsets inside multi-byte sequences skip).
 pub(crate) fn scrape_bindings(text: &str) -> Vec<Binding> {
     let masked = blanked_for_bindings(text);
-    let renderer_regions = item_renderer_regions(&masked);
+    let regions = inline_component_regions(&masked);
     let bytes = masked.as_bytes();
     let mut out = Vec::new();
     let mut i = 0;
@@ -300,9 +248,10 @@ pub(crate) fn scrape_bindings(text: &str) -> Vec<Binding> {
                     expr: expr.to_string(),
                     line,
                     two_way: i > 0 && bytes[i - 1] == b'@',
-                    in_item_renderer: renderer_regions
+                    in_item_renderer: regions
                         .iter()
-                        .any(|&(start, end)| i >= start && i < end),
+                        .any(|r| r.is_item_renderer && i >= r.start && i < r.end),
+                    inline_region: regions.iter().position(|r| i >= r.start && i < r.end),
                 });
             }
             i = close + 1;

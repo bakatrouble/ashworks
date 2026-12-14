@@ -14,6 +14,8 @@
 //! fragment), matching the reference's fragment remapping.
 
 mod event_blank;
+mod inner;
+mod regions;
 mod scrape;
 mod syntax;
 mod text;
@@ -82,34 +84,16 @@ pub fn validate_mxml_bindings(
         };
         script_programs.push(program);
     }
-    let declared = script_declared_names(&script_programs);
-    let ids = scrape_ids(text);
-    let mut id_decls = String::new();
-    for id in &ids {
-        if !declared.iter().any(|d| d == id) {
-            use std::fmt::Write as _;
-            // No `public`: the fragment parses standalone only without
-            // it (top-level `public` needs a package in current ASC).
-            let _ = writeln!(id_decls, "var {id}:*;");
-        }
-    }
-    let id_program = if id_decls.is_empty() {
-        None
-    } else {
-        asc_frontend::parser::parse(&id_decls).ok()
-    };
-    // Script statements shared by every binding scope (document scope is
-    // one file scope: scripts, id declarations and the wrapper merge into
-    // a single program per binding, so names resolve across them).
-    let mut scope_statements = Vec::new();
-    for program in &script_programs {
-        scope_statements.extend(program.statements.clone());
-    }
-    if let Some(program) = &id_program {
-        scope_statements.extend(program.statements.clone());
-    }
+    let scope_statements = host_scope_statements(text, &script_programs);
+    let inner_scopes = inner::inner_scopes(text, &scope_statements);
     let mut resolver = asc_frontend::semantics::Resolver::new();
-    let wrapper_for = collect_wrappers(&bindings, &scope_statements, &syntax, &mut resolver);
+    let wrapper_for = inner::collect_wrappers(
+        &bindings,
+        &scope_statements,
+        &inner_scopes,
+        &syntax,
+        &mut resolver,
+    );
     let catalog = crate::resolve::SymbolCatalog::new(symbols);
     let resolution = resolver.finish_with_catalog(Some(&catalog), None);
     // Binding warnings ride `unit.diagnostics` (printed by the CLI,
@@ -163,42 +147,34 @@ pub fn validate_mxml_bindings(
     })
 }
 
-/// Build one resolver wrapper per syntactically clean binding, plus
-/// the ASC syntax diagnostics for the broken ones.
-fn collect_wrappers(
-    bindings: &[Binding],
-    scope_statements: &[Stmt],
-    syntax: &[Vec<(u32, String)>],
-    resolver: &mut asc_frontend::semantics::Resolver,
-) -> Vec<Option<usize>> {
-    let mut wrapper_for: Vec<Option<usize>> = Vec::new();
-    for (index, binding) in bindings.iter().enumerate() {
-        let expr = normalized_expr(&binding.expr);
-        if expr.is_empty() || !syntax[index].is_empty() {
-            wrapper_for.push(None);
-            continue;
-        }
-        let wrapper = format!(
-            "package __B {{\npublic class __W {{\nfunction __b():void {{\nvar __v:* = ({expr});\n}}\n}}\n}}"
-        );
-        match asc_frontend::parser::parse(&wrapper) {
-            Ok(mut program) => {
-                // An inline `*ItemRenderer` component inherits `data`
-                // from the renderer base class (the wrapper class has
-                // no base, so declare it in the binding scope).
-                if binding.in_item_renderer
-                    && let Ok(decl) = asc_frontend::parser::parse("var data:*;")
-                {
-                    program.statements.extend(decl.statements);
-                }
-                program.statements.extend(scope_statements.iter().cloned());
-                resolver.add_source(&wrapper_path(index), &program);
-                wrapper_for.push(Some(index));
-            }
-            Err(_) => wrapper_for.push(None),
+/// Script statements shared by every binding scope (document scope is
+/// one file scope: scripts, id declarations and the wrapper merge into
+/// a single program per binding, so names resolve across them).
+fn host_scope_statements(text: &str, script_programs: &[asc_frontend::ast::Program]) -> Vec<Stmt> {
+    let declared = script_declared_names(script_programs);
+    let ids = scrape_ids(text);
+    let mut id_decls = String::new();
+    for id in &ids {
+        if !declared.iter().any(|d| d == id) {
+            use std::fmt::Write as _;
+            // No `public`: the fragment parses standalone only without
+            // it (top-level `public` needs a package in current ASC).
+            let _ = writeln!(id_decls, "var {id}:*;");
         }
     }
-    wrapper_for
+    let id_program = if id_decls.is_empty() {
+        None
+    } else {
+        asc_frontend::parser::parse(&id_decls).ok()
+    };
+    let mut scope_statements = Vec::new();
+    for program in script_programs {
+        scope_statements.extend(program.statements.clone());
+    }
+    if let Some(program) = &id_program {
+        scope_statements.extend(program.statements.clone());
+    }
+    scope_statements
 }
 
 /// Bail-out with textual warnings: bracket-access and fx:Binding

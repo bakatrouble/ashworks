@@ -333,9 +333,12 @@ impl Codegen<'_> {
         if tag.local == "states" {
             return Ok(());
         }
-        if tag.local == "itemRenderer"
-            && super::super::renderers::inline_factory(self, target, children, lines)?
-        {
+        // Any inline `fx:Component` property value is wrapped in a
+        // `ClassFactory` (`InlineComponentBuilder.java:50-54`), not
+        // just `itemRenderer` (`itemEditor` included).
+        if super::super::renderers::inline_factory_assignment(
+            self, target, &tag.local, children, lines,
+        )? {
             return Ok(());
         }
         // DesignLayer children splice into the named element too

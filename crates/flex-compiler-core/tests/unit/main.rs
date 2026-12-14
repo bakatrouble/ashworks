@@ -39,6 +39,7 @@ mod generated_loader;
 mod generated_loaders;
 mod i18n;
 mod implements;
+mod inline_bindings;
 mod managed_abc;
 mod metadata_deps;
 mod model_source;

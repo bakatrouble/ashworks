@@ -1,0 +1,127 @@
+//! Inline-component scope construction and resolver wrapper building
+//! for binding validation (split from `mod.rs` for the layout cap).
+
+use asc_frontend::ast::Stmt;
+
+use super::regions::inline_component_regions;
+use super::scrape::{Binding, blanked_for_bindings, scrape_ids, script_bodies};
+use super::{normalized_expr, script_declared_names, wrapper_path};
+
+/// Per-region inner scopes for every inline `<fx:Component>` body.
+/// Inline bodies are separate units in the reference
+/// (`InterfaceCompiler.createInlineComponentUnit`,
+/// `InterfaceCompiler.java:1418-1473`): their bindings resolve
+/// against the inline document's own scripts/ids (plus the
+/// `outerDocument` host var `DocumentInfo.java:80-84` declares),
+/// never the host document's members — an unqualified host `id` or
+/// script var inside an inline body is `Access of undefined
+/// property` there, in either declaration order. Regions whose
+/// inner scope is unknowable (broken/external inner script) come
+/// back `None` and fall back to the host scope at the call site.
+/// Host Script *imports* stay in the inner resolution environment
+/// (the catalog-backed external-wildcard fallback that lets
+/// renderer-base members such as `treeListData` resolve in item
+/// renderers), but host member declarations do not.
+pub(super) fn inner_scopes(text: &str, scope_statements: &[Stmt]) -> Vec<Option<Vec<Stmt>>> {
+    let regions = inline_component_regions(&blanked_for_bindings(text));
+    let host_imports: Vec<Stmt> = scope_statements
+        .iter()
+        .filter(|stmt| matches!(stmt, Stmt::Import(_)))
+        .cloned()
+        .collect();
+    regions
+        .iter()
+        .map(|region| {
+            inline_scope(text, region.start, region.end).map(|mut scope| {
+                let mut merged = host_imports.clone();
+                merged.append(&mut scope);
+                merged
+            })
+        })
+        .collect()
+}
+
+/// Scope statements for one inline-component region: its own Script
+/// bodies plus its own `id`s. `None` when the inner scope is
+/// unknowable (external inner script, or an inner Script body that
+/// does not parse), so the caller falls back to the host scope.
+pub(super) fn inline_scope(text: &str, start: usize, end: usize) -> Option<Vec<Stmt>> {
+    let slice = text.get(start..end)?;
+    let (bodies, externals) = script_bodies(slice);
+    if !externals.is_empty() {
+        return None;
+    }
+    let mut programs = Vec::new();
+    for body in &bodies {
+        programs.push(asc_frontend::parser::parse_script_body(body).ok()?);
+    }
+    let declared = script_declared_names(&programs);
+    let mut id_decls = String::new();
+    for id in scrape_ids(slice) {
+        if !declared.iter().any(|d| d == &id) {
+            use std::fmt::Write as _;
+            let _ = writeln!(id_decls, "var {id}:*;");
+        }
+    }
+    let mut statements = Vec::new();
+    for program in &programs {
+        statements.extend(program.statements.clone());
+    }
+    if !id_decls.is_empty() {
+        statements.extend(asc_frontend::parser::parse(&id_decls).ok()?.statements);
+    }
+    Some(statements)
+}
+
+/// Build one resolver wrapper per syntactically clean binding, plus
+/// the ASC syntax diagnostics for the broken ones.
+pub(super) fn collect_wrappers(
+    bindings: &[Binding],
+    scope_statements: &[Stmt],
+    inner_scopes: &[Option<Vec<Stmt>>],
+    syntax: &[Vec<(u32, String)>],
+    resolver: &mut asc_frontend::semantics::Resolver,
+) -> Vec<Option<usize>> {
+    let mut wrapper_for: Vec<Option<usize>> = Vec::new();
+    for (index, binding) in bindings.iter().enumerate() {
+        let expr = normalized_expr(&binding.expr);
+        if expr.is_empty() || !syntax[index].is_empty() {
+            wrapper_for.push(None);
+            continue;
+        }
+        let wrapper = format!(
+            "package __B {{\npublic class __W {{\nfunction __b():void {{\nvar __v:* = ({expr});\n}}\n}}\n}}"
+        );
+        match asc_frontend::parser::parse(&wrapper) {
+            Ok(mut program) => {
+                // An inline `*ItemRenderer` component inherits `data`
+                // from the renderer base class (the wrapper class has
+                // no base, so declare it in the binding scope).
+                if binding.in_item_renderer
+                    && let Ok(decl) = asc_frontend::parser::parse("var data:*;")
+                {
+                    program.statements.extend(decl.statements);
+                }
+                // Every inline document declares an `outerDocument`
+                // var typed by the host class (`DocumentInfo.java:
+                // 80-84`), so explicit `outerDocument.x` binding
+                // sources resolve inside inline bodies.
+                if binding.inline_region.is_some()
+                    && let Ok(decl) = asc_frontend::parser::parse("var outerDocument:*;")
+                {
+                    program.statements.extend(decl.statements);
+                }
+                let scope: &[Stmt] = binding
+                    .inline_region
+                    .and_then(|region| inner_scopes.get(region))
+                    .and_then(|scope| scope.as_deref())
+                    .unwrap_or(scope_statements);
+                program.statements.extend(scope.iter().cloned());
+                resolver.add_source(&wrapper_path(index), &program);
+                wrapper_for.push(Some(index));
+            }
+            Err(_) => wrapper_for.push(None),
+        }
+    }
+    wrapper_for
+}
