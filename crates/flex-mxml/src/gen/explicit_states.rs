@@ -26,7 +26,7 @@ use crate::dom::Node;
 
 use super::exprs::attr_value;
 use super::manifest::state_tag;
-use super::{Codegen, ContentSibling, GenError, content_sibling_id};
+use super::{Codegen, ContentSibling, FlatChild, GenError, content_sibling_id};
 
 /// Legacy override elements accepted inside a `<State>` (the same whitelist
 /// `Components.reject_nested_states` uses, plus `Reparent`).
@@ -89,7 +89,7 @@ impl Codegen<'_> {
                 continue;
             };
             let tag = state_tag(*line);
-            let call = self.support_component(&tag, attributes, children, None)?;
+            let call = self.support_component(&tag, attributes, children, None, &[])?;
             self.explicit_states.get_or_insert_with(Vec::new).push(call);
         }
         Ok(())
@@ -140,7 +140,7 @@ impl Codegen<'_> {
         lines: &mut Vec<String>,
         target: &str,
         class: &str,
-        defaults: Vec<&Node>,
+        defaults: Vec<FlatChild<'_>>,
         member: Option<&str>,
     ) -> Result<(), GenError> {
         let info = self.component_info_for(class);
@@ -156,9 +156,9 @@ impl Codegen<'_> {
         // exists) even if every entry below is filtered out.
         let had_elements = defaults
             .iter()
-            .any(|c| !matches!(c, Node::Text(_) | Node::State { .. }));
-        for child in defaults {
-            match child {
+            .any(|c| !matches!(c.node, Node::Text(_) | Node::State { .. }));
+        for fc in defaults {
+            match fc.node {
                 Node::Text(t) if !t.trim().is_empty() => texts.push(t.trim().to_string()),
                 Node::Text(_) | Node::State { .. } => {}
                 Node::Component {
@@ -183,6 +183,7 @@ impl Codegen<'_> {
                         Some(prop.to_string()),
                         &preceding,
                         parent_is_style,
+                        &fc.chain,
                     )?;
                     preceding.push(ContentSibling {
                         id: attr_value(attributes, "id").unwrap_or_default(),
@@ -215,8 +216,8 @@ impl Codegen<'_> {
                     });
                 }
                 _ => {
-                    let call = self.inline_value(child)?;
-                    if let Node::Component { attributes, .. } = child
+                    let call = self.inline_value(fc.node, &fc.chain)?;
+                    if let Node::Component { attributes, .. } = fc.node
                         && let Some(id) = content_sibling_id(attributes, &call)
                     {
                         preceding.push(ContentSibling {

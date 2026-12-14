@@ -3,7 +3,7 @@
 use crate::dom::Node;
 
 use super::super::exprs::attr_value;
-use super::super::{Codegen, GenError, PendingBinding};
+use super::super::{Codegen, GenError, LayerInfo, PendingBinding};
 
 impl Codegen<'_> {
     /// Build one declaration: a supporting function plus a sorted
@@ -12,7 +12,11 @@ impl Codegen<'_> {
         clippy::too_many_lines,
         reason = "one match arm per declaration kind, mirroring the reference declaration switch"
     )]
-    pub(crate) fn build_declaration(&mut self, node: &Node) -> Result<(), GenError> {
+    pub(crate) fn build_declaration(
+        &mut self,
+        node: &Node,
+        chain: &[LayerInfo],
+    ) -> Result<(), GenError> {
         self.check_declaration_state_attrs(node);
         match node {
             Node::Component {
@@ -22,7 +26,7 @@ impl Codegen<'_> {
             } => {
                 let id = attr_value(attributes, "id");
                 let mark = self.support.len();
-                let call = self.support_component(tag, attributes, children, id.clone())?;
+                let call = self.support_component(tag, attributes, children, id.clone(), chain)?;
                 let fname = call.strip_suffix("()").unwrap_or(&call).to_string();
                 let key = id.unwrap_or(fname);
                 self.decl_calls.insert(key.clone(), format!("{call};"));
@@ -44,7 +48,7 @@ impl Codegen<'_> {
                     col: 0,
                 };
                 let mark = self.support.len();
-                let call = self.support_component(&tag, attributes, children, id.clone())?;
+                let call = self.support_component(&tag, attributes, children, id.clone(), chain)?;
                 let fname = call.strip_suffix("()").unwrap_or(&call).to_string();
                 let key = id.unwrap_or(fname);
                 self.decl_calls.insert(key.clone(), format!("{call};"));
@@ -66,7 +70,7 @@ impl Codegen<'_> {
                     col: 0,
                 };
                 let mark = self.support.len();
-                let call = self.support_component(&tag, attributes, children, id.clone())?;
+                let call = self.support_component(&tag, attributes, children, id.clone(), chain)?;
                 let fname = call.strip_suffix("()").unwrap_or(&call).to_string();
                 let key = id.unwrap_or(fname);
                 self.decl_calls.insert(key.clone(), format!("{call};"));
@@ -114,17 +118,17 @@ impl Codegen<'_> {
                 attributes,
                 children,
                 line,
-            } => self.service_decl("HTTPService", attributes, children, *line),
+            } => self.service_decl("HTTPService", attributes, children, *line, chain),
             Node::RemoteObject {
                 attributes,
                 children,
                 line,
-            } => self.service_decl("RemoteObject", attributes, children, *line),
+            } => self.service_decl("RemoteObject", attributes, children, *line, chain),
             Node::WebService {
                 attributes,
                 children,
                 line,
-            } => self.service_decl("WebService", attributes, children, *line),
+            } => self.service_decl("WebService", attributes, children, *line, chain),
             Node::Binding { attributes } => {
                 let source = super::super::values::strip_braces(
                     &attr_value(attributes, "source").unwrap_or_default(),
@@ -213,6 +217,7 @@ impl Codegen<'_> {
         attributes: &[crate::dom::Attribute],
         children: &[Node],
         line: u32,
+        chain: &[LayerInfo],
     ) -> Result<(), GenError> {
         let id = attr_value(attributes, "id");
         let Some(key) = id.clone() else {
@@ -226,7 +231,7 @@ impl Codegen<'_> {
             col: 0,
         };
         let mark = self.support.len();
-        let call = self.support_component(&tag, attributes, children, id)?;
+        let call = self.support_component(&tag, attributes, children, id, chain)?;
         self.decl_calls.insert(key.clone(), format!("{call};"));
         let built: Vec<super::super::SupportEntry> = self.support.drain(mark..).collect();
         self.decl_defs.entry(key).or_default().extend(built);

@@ -40,7 +40,6 @@ pub(crate) struct PendingBinding {
     /// Two-way destination watcher shape, when the binding is two-way.
     pub(crate) two_way: TwoWayDest,
 }
-
 /// How a two-way binding's destination side is watched.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum TwoWayDest {
@@ -174,6 +173,8 @@ pub(crate) struct Codegen<'a> {
     pub(crate) state_specifics: Vec<StateSpecific>,
     /// Deferred `fx:Reparent` queue + id'd creator functions (`StatesModel` reparentNodes).
     pub(crate) reparents: super::reparent::ReparentState,
+    /// DesignLayer models, creator defs, and init lines (registration order).
+    pub(crate) layers: super::layers::LayerState,
     /// State-specific property/style/event overrides, in document order.
     pub(crate) state_overrides: Vec<StateOverride>,
     /// Present when `<states>` used MXML 2006 explicit overrides; holds
@@ -233,6 +234,7 @@ impl<'a> Codegen<'a> {
             state_groups: Vec::new(),
             state_specifics: Vec::new(),
             reparents: super::reparent::ReparentState::default(),
+            layers: super::layers::LayerState::default(),
             state_overrides: Vec::new(),
             explicit_states: None,
             styles: Vec::new(),

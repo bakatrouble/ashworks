@@ -11,7 +11,7 @@ use crate::dom::{Attribute, Node, Tag};
 
 use super::exprs::attr_value;
 use super::manifest::{is_state_companion, is_state_filter};
-use super::{Codegen, ContentSibling, GenError, StateSpecific};
+use super::{Codegen, ContentSibling, GenError, LayerInfo, StateSpecific};
 
 impl Codegen<'_> {
     /// True when a visual child takes the state-filter factory path.
@@ -52,6 +52,7 @@ impl Codegen<'_> {
         property_name: Option<String>,
         preceding: &[ContentSibling],
         is_style: bool,
+        chain: &[LayerInfo],
     ) -> Result<(), GenError> {
         // `processStateAttributes` runs on the original node before
         // the filtered child is rebuilt without its filters
@@ -73,7 +74,7 @@ impl Codegen<'_> {
             .cloned()
             .collect();
         let id = attr_value(&plain, "id");
-        let call = self.support_component(tag, &plain, children, id)?;
+        let call = self.support_component(tag, &plain, children, id, chain)?;
         let func = call.strip_suffix("()").unwrap_or(&call).to_string();
         let symbol = func
             .strip_suffix("_i")

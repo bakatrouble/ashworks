@@ -9,6 +9,7 @@
 
 use crate::dom::{Attribute, Node, Tag};
 
+use super::LayerInfo;
 use super::manifest::is_object_literal;
 use super::model::ComponentInfo;
 use super::names::{event_type, uses_initialized};
@@ -19,6 +20,7 @@ mod attrs;
 mod content;
 mod rpc_content;
 mod vector;
+mod wiring;
 
 impl Codegen<'_> {
     /// Short type name for `TagN` numbering (`Button`, `Array`, `Object`).
@@ -45,9 +47,14 @@ impl Codegen<'_> {
         attributes: &[Attribute],
         children: &[Node],
         id: Option<String>,
+        chain: &[LayerInfo],
     ) -> Result<String, GenError> {
         if tag.local == "Vector" {
-            return self.support_vector(tag, attributes, children, id);
+            let call = self.support_vector(tag, attributes, children, id)?;
+            // `analyze(LayeredNode)` still resolves the layer parent
+            // (`ComponentBuilder.java:103-107,209-252`).
+            let _ = self.ensure_layers(chain)?;
+            return Ok(call);
         }
         // `ComponentBuilder.qualifiedAttribute` (MXML 4): attributes
         // qualified in a namespace that is neither the language nor the
@@ -76,8 +83,8 @@ impl Codegen<'_> {
         // (and bindable) so `AddItems.destination` can name it: a
         // component with a state-filtered default-content child is
         // promoted to a member even without an `id`.
-        let filtered_child = children.iter().any(|c| {
-            matches!(c, Node::Component { tag, attributes, children: kids }
+        let filtered_child = super::flatten(children).iter().any(|c| {
+            matches!(c.node, Node::Component { tag, attributes, children: kids }
                 if self.is_state_filtered(tag, attributes, kids))
         });
         let explicit_id = id.clone();
@@ -135,6 +142,11 @@ impl Codegen<'_> {
                 ));
             }
             lines.push("return temp;".to_string());
+            // Layer models materialize after children are built
+            // (`analyze(LayeredNode)`, ComponentBuilder.java:103-107);
+            // `Object`/`Array` values take no designLayer line (not
+            // `IVisualElement`, ValueInitializer.java:526-528).
+            let _ = self.ensure_layers(chain)?;
             (lines, Vec::new())
         } else {
             self.fn_body(
@@ -145,6 +157,7 @@ impl Codegen<'_> {
                 attributes,
                 children,
                 member.as_deref(),
+                chain,
             )?
         };
         match &mut self.support[slot] {
@@ -181,6 +194,7 @@ impl Codegen<'_> {
         attributes: &[Attribute],
         children: &[Node],
         member: Option<&str>,
+        chain: &[LayerInfo],
     ) -> Result<(Vec<String>, Vec<super::EventMethod>), GenError> {
         self.validate_element(class, line, attributes, children);
         let info = self.component_info_for(class);
@@ -280,47 +294,21 @@ impl Codegen<'_> {
         }
         // Named property values in MXML order first (the builder
         // buffers default content last), then default content: both
-        // numbering and body order follow this split.
-        for child in children {
-            if Self::is_named_property(child) {
-                self.emit_named_into(&mut lines, "temp", child, class)?;
+        // numbering and body order follow this split. DesignLayer
+        // children splice into this list (`SyntaxAnalyzer.traverse`,
+        // SyntaxAnalyzer.java:497-518) with their layer chain.
+        let flat = super::flatten(children);
+        for fc in &flat {
+            if Self::is_named_property(fc.node) {
+                self.emit_named_into(&mut lines, "temp", fc.node, class)?;
             }
         }
-        let mut defaults: Vec<&Node> = Vec::new();
-        for child in children {
-            if !Self::is_named_property(child) {
-                defaults.push(child);
-            }
-        }
+        let defaults: Vec<super::FlatChild<'_>> = flat
+            .into_iter()
+            .filter(|fc| !Self::is_named_property(fc.node))
+            .collect();
         self.emit_default_content(&mut lines, "temp", class, defaults, member)?;
-        // Id wiring.
-        if let Some(id) = member {
-            if uses_initialized(info) {
-                // No trailing semicolon, like the reference.
-                lines.push(format!("temp.initialized(this, \"{id}\")"));
-            } else {
-                // Java tests id and document independently
-                // (`ValueInitializer.java:511-542`): the id line needs
-                // `IDeferredInstantiationUIComponent`, the document
-                // line needs `IUIComponent`.
-                if Self::publishes_id(class, info) {
-                    lines.push(format!("temp.id = \"{id}\";"));
-                }
-                if Self::uses_document(class, info) {
-                    lines.push("if (!temp.document) temp.document = this;".to_string());
-                }
-            }
-            lines.push(format!("{id} = temp;"));
-            lines.push(format!(
-                "mx.binding.BindingManager.executeBindings(this, \"{id}\", {id});"
-            ));
-        } else if class.starts_with("fxg.views.") {
-            // FXG graphic elements publish via `initialized` even
-            // without an id (no trailing semicolon, like the reference).
-            lines.push("temp.initialized(this, null)".to_string());
-        } else if Self::uses_document(class, info) {
-            lines.push("if (!temp.document) temp.document = this;".to_string());
-        }
+        self.emit_id_wiring(&mut lines, class, info, member, chain)?;
         lines.push("return temp;".to_string());
         Ok((lines, methods))
     }
@@ -356,6 +344,20 @@ impl Codegen<'_> {
             Some(info) => {
                 super::names::is_assignable_to(class, Some(info), "mx.core.IUIComponent")
                     && !uses_initialized(Some(info))
+            }
+            None => true,
+        }
+    }
+
+    /// Whether a layered value takes the `designLayer` assignment:
+    /// Java gates it on `IVisualElement` assignability
+    /// (`ValueInitializer.java:526,897`; `StandardDefs.
+    /// INTERFACE_IVISUALELEMENT`, StandardDefs.java:216). Without a
+    /// type table the pre-existing unknown-class shape is kept.
+    pub(crate) fn is_visual_element(class: &str, info: Option<&ComponentInfo>) -> bool {
+        match info {
+            Some(info) => {
+                super::names::is_assignable_to(class, Some(info), "mx.core.IVisualElement")
             }
             None => true,
         }

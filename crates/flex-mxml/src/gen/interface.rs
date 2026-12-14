@@ -164,10 +164,6 @@ impl<'a> InterfaceGen<'a> {
                 attributes,
                 children,
             }
-            | Node::DesignLayer {
-                attributes,
-                children,
-            }
             | Node::RemoteObject {
                 attributes,
                 children,
@@ -192,6 +188,22 @@ impl<'a> InterfaceGen<'a> {
             } => {
                 if let Some(id) = attr_value(attributes, "id") {
                     self.members.push((id, "Object".to_string()));
+                }
+                for child in children {
+                    self.visit_child(child)?;
+                }
+                Ok(())
+            }
+            // Id'd design layers are `mx.core.DesignLayer` members
+            // (`InterfaceCompiler` layer registration,
+            // InterfaceCompiler.java:1117-1141).
+            Node::DesignLayer {
+                attributes,
+                children,
+            } => {
+                if let Some(id) = attr_value(attributes, "id") {
+                    self.import("mx.core.DesignLayer");
+                    self.members.push((id, "mx.core.DesignLayer".to_string()));
                 }
                 for child in children {
                     self.visit_child(child)?;

@@ -55,6 +55,8 @@ mod factory;
 mod font_embed;
 pub mod header;
 pub mod interface;
+mod layers;
+pub(crate) use layers::{FlatChild, LayerInfo, flatten};
 mod manifest;
 pub use manifest::{
     EVENT_ATTRS, child_component_class, is_named_property_tag, resolve_tag_class,

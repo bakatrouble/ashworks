@@ -35,13 +35,13 @@ impl super::super::Codegen<'_> {
             self.declare(name, &ty, auto, false, tag.line)?;
         }
         let mut values: Vec<String> = Vec::new();
-        for child in children {
-            match child {
+        for fc in super::super::flatten(children) {
+            match fc.node {
                 Node::Text(t) if t.trim().is_empty() => {}
                 Node::Text(t) => {
                     values.push(format!("\"{}\"", escape_as3_string(t.trim())));
                 }
-                _ => values.push(self.inline_value(child)?),
+                _ => values.push(self.inline_value(fc.node, &fc.chain)?),
             }
         }
         let mut lines: Vec<String> = Vec::new();

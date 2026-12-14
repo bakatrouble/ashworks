@@ -131,6 +131,9 @@ impl Codegen<'_> {
         // (`MxmlDocument.postProcessStates`, MxmlDocument.java:956-964)
         // before the states array renders their AddItems overrides.
         self.process_reparents();
+        // Orphan layers materialize last (`postProcessDesignLayers`,
+        // DocumentBuilder.java:196-199,571-585).
+        self.process_orphan_layers(&doc.root)?;
         // State factories + the `states` array come last: they reference
         // every state-specific child, which may appear anywhere above.
         self.finish_states();
@@ -152,10 +155,10 @@ impl Codegen<'_> {
         children: &[Node],
         root_line: u32,
     ) -> Result<(), GenError> {
-        for child in children {
-            if let Node::Declarations { children } = child {
-                for decl in children {
-                    self.build_declaration(decl)?;
+        for fc in super::flatten(children) {
+            if let Node::Declarations { children } = fc.node {
+                for decl in super::flatten(children) {
+                    self.build_declaration(decl.node, &decl.chain)?;
                 }
             }
         }
@@ -170,7 +173,8 @@ impl Codegen<'_> {
         // content last), then default content: both numbering and
         // definition order follow this split.
         let mut named: Vec<String> = Vec::new();
-        for child in children {
+        for fc in super::flatten(children) {
+            let child = fc.node;
             match child {
                 Node::Component { .. } if Self::is_named_property(child) => {
                     if let Node::Component {
@@ -226,7 +230,8 @@ impl Codegen<'_> {
         // Default-content siblings built so far, for `AddItems`
         // relative placement of root-level filtered children.
         let mut preceding: Vec<super::ContentSibling> = Vec::new();
-        for child in children {
+        for fc in super::flatten(children) {
+            let child = fc.node;
             match child {
                 Node::Declarations { .. }
                 | Node::Script { .. }
@@ -292,7 +297,7 @@ impl Codegen<'_> {
                 } => {
                     if self.is_state_filtered(tag, attributes, children) {
                         self.emit_filtered(
-                            tag, attributes, children, None, None, &preceding, false,
+                            tag, attributes, children, None, None, &preceding, false, &fc.chain,
                         )?;
                         preceding.push(super::ContentSibling {
                             id: attr_value(attributes, "id").unwrap_or_default(),
@@ -300,7 +305,7 @@ impl Codegen<'_> {
                             states: self.sibling_states(attributes),
                         });
                     } else {
-                        let call = self.inline_value(child)?;
+                        let call = self.inline_value(child, &fc.chain)?;
                         if let Some(id) = super::content_sibling_id(attributes, &call) {
                             preceding.push(super::ContentSibling {
                                 id,
@@ -313,7 +318,7 @@ impl Codegen<'_> {
                 }
                 _ => {
                     if !matches!(child, Node::Text(_)) {
-                        content.push(self.inline_value(child)?);
+                        content.push(self.inline_value(child, &fc.chain)?);
                     }
                 }
             }

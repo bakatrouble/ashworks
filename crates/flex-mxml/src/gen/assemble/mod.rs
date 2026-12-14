@@ -238,6 +238,9 @@ impl Codegen<'_> {
             e.push_blank();
         }
         e.push_line("        // layer initializers");
+        for line in &self.layers.init_lines {
+            e.push_line(&format!("        {line}"));
+        }
         e.push_blank();
         e.push_line("       ");
         e.push_line("        // properties");
@@ -322,6 +325,7 @@ impl Codegen<'_> {
         let root_info = self.component_info_for(&self.root_class);
         if self.support.is_empty()
             && self.decl_defs.is_empty()
+            && self.layers.defs.is_empty()
             && !is_visual_root(&self.root_class, root_info.as_ref())
         {
             return;
@@ -336,6 +340,11 @@ impl Codegen<'_> {
             "    //  supporting function definitions for properties, events, styles, effects",
         );
         let mut entries: Vec<super::SupportEntry> = Vec::new();
+        // DesignLayer creators lead the support stream (their
+        // declarations register ahead of ordinary sub-definitions;
+        // `generateDesignLayerInitializers`,
+        // ImplementationGenerator.java:2176-2188).
+        entries.extend(self.layers.defs.iter().cloned());
         for defs_in in self.decl_defs.values() {
             entries.extend(defs_in.iter().cloned());
         }

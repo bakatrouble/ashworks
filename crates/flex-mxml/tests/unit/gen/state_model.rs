@@ -282,6 +282,111 @@ fn reparent_after_persistent_sibling_uses_relative_to() {
 }
 
 #[test]
+fn design_layer_flattens_children_and_assigns() {
+    // `SyntaxAnalyzer.traverse` splices DesignLayer children into
+    // the grandparent's default content (SyntaxAnalyzer.java:
+    // 497-518); each layered child assigns `designLayer` to its
+    // nearest persisted layer and nested layers register through
+    // `addLayer` (`ValueInitializer.java:519-530,872-894`), with the
+    // layer creators called eagerly in the constructor
+    // (`generateDesignLayerInitializers`,
+    // ImplementationGenerator.java:2176-2188).
+    let code = generated(
+        "<s:Application xmlns:fx=\"http://ns.adobe.com/mxml/2009\" \
+         xmlns:s=\"library://ns.adobe.com/flex/spark\">\
+         <s:Group id=\"box\">\
+         <fx:DesignLayer id=\"layerA\">\
+         <s:Button id=\"inner\" label=\"x\"/>\
+         <fx:DesignLayer id=\"layerB\"><s:Label id=\"deep\" text=\"t\"/></fx:DesignLayer>\
+         </fx:DesignLayer>\
+         <s:Button id=\"outer\" label=\"y\"/>\
+         </s:Group></s:Application>",
+        "Layers",
+    );
+    assert!(
+        code.contains(
+            "temp.mxmlContent = [_Layers_Button1_i(), _Layers_Label1_i(), _Layers_Button2_i()];"
+        ),
+        "layered children must flatten into the group content:\n{code}"
+    );
+    assert!(
+        code.contains("_Layers_DesignLayer1_i();") && code.contains("_Layers_DesignLayer2_i();"),
+        "layer initializers missing from constructor:\n{code}"
+    );
+    assert!(
+        code.contains("layerA.addLayer(temp);"),
+        "nested layer must register with its parent layer:\n{code}"
+    );
+    assert!(
+        code.contains("temp.designLayer = layerA;") && code.contains("temp.designLayer = layerB;"),
+        "layered children must assign their design layer:\n{code}"
+    );
+    assert!(
+        code.contains("layerA : mx.core.DesignLayer")
+            && code.contains("layerB : mx.core.DesignLayer"),
+        "layer members must be declared as DesignLayer:\n{code}"
+    );
+    assert!(
+        !code.contains("[null]"),
+        "design layer leaked into content as null:\n{code}"
+    );
+    let layer_def = code.find("_Layers_DesignLayer1_i() : mx.core.DesignLayer");
+    let group_def = code.find("_Layers_Group1_i() : spark.components.Group");
+    assert!(
+        layer_def.is_some() && group_def.is_some_and(|g| layer_def.unwrap() < g),
+        "layer creators must lead the support stream:\n{code}"
+    );
+}
+
+#[test]
+fn orphan_design_layer_materializes() {
+    // An id'd layer with no children is an orphan declaration
+    // (`SyntaxAnalyzer.java:513-517`) materialized after the root
+    // build (`DocumentBuilder.postProcessDesignLayers`,
+    // DocumentBuilder.java:571-585).
+    let code = generated(
+        "<s:Application xmlns:fx=\"http://ns.adobe.com/mxml/2009\" \
+         xmlns:s=\"library://ns.adobe.com/flex/spark\">\
+         <s:Group id=\"box\"><fx:DesignLayer id=\"orphan\"/></s:Group>\
+         </s:Application>",
+        "Orphan",
+    );
+    assert!(
+        code.contains("_Orphan_DesignLayer1_i() : mx.core.DesignLayer")
+            && code.contains("_Orphan_DesignLayer1_i();"),
+        "orphan layer creator/initializer missing:\n{code}"
+    );
+    assert!(
+        code.contains("orphan : mx.core.DesignLayer"),
+        "orphan layer member not declared:\n{code}"
+    );
+}
+
+#[test]
+fn unpersisted_design_layer_is_transparent() {
+    // A layer with no attributes (or only default alpha/visible and
+    // no id) is optimized away: children flatten without any
+    // designLayer assignment (`ComponentBuilder.processLayerParent`,
+    // ComponentBuilder.java:209-252).
+    let code = generated(
+        "<s:Application xmlns:fx=\"http://ns.adobe.com/mxml/2009\" \
+         xmlns:s=\"library://ns.adobe.com/flex/spark\">\
+         <s:Group id=\"box\">\
+         <fx:DesignLayer><s:Button id=\"b\" label=\"x\"/></fx:DesignLayer>\
+         </s:Group></s:Application>",
+        "PlainLayer",
+    );
+    assert!(
+        code.contains("temp.mxmlContent = [_PlainLayer_Button1_i()];"),
+        "child must flatten into group content:\n{code}"
+    );
+    assert!(
+        !code.contains(".designLayer") && !code.contains("DesignLayer1_i"),
+        "unpersisted layer must not materialize:\n{code}"
+    );
+}
+
+#[test]
 fn implicit_arrays_consume_array_numbers_in_build_order() {
     // Every implicit array property value is a Java `Array` model
     // (`AbstractBuilder.java:949-955` OkCoerceToArray) whose

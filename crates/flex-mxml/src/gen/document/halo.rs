@@ -54,10 +54,10 @@ impl Codegen<'_> {
             self.root_attr("this", attr, root_line);
         }
         // Declarations become supporting functions (sorted by id).
-        for child in children {
-            if let Node::Declarations { children } = child {
-                for decl in children {
-                    self.build_declaration(decl)?;
+        for fc in super::super::flatten(children) {
+            if let Node::Declarations { children } = fc.node {
+                for decl in super::super::flatten(children) {
+                    self.build_declaration(decl.node, &decl.chain)?;
                 }
             }
         }

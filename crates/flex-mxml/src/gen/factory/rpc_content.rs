@@ -4,7 +4,7 @@ use crate::dom::Node;
 
 use super::super::exprs::attr_value;
 use super::super::values::escape_as3_string;
-use super::super::{Codegen, GenError};
+use super::super::{Codegen, FlatChild, GenError};
 
 impl Codegen<'_> {
     /// RPC default content (`operations`, `request`/`arguments`);
@@ -14,14 +14,14 @@ impl Codegen<'_> {
         lines: &mut Vec<String>,
         target: &str,
         class: &str,
-        defaults: &[&Node],
+        defaults: &[FlatChild<'_>],
     ) -> Result<bool, GenError> {
         if let Some(op_class) = super::super::manifest::rpc_operation_class(class) {
             // `operations = {name: _Class_OperationN_c(), …}` (every
             // `<mx:method>`/`<mx:operation>` child becomes a creator,
             // numbered in build order like the reference).
             let mut entries = Vec::new();
-            for child in defaults.iter().copied() {
+            for child in defaults.iter().map(|fc| fc.node) {
                 let (Node::Operation {
                     attributes: attrs,
                     children: kids,
@@ -48,7 +48,7 @@ impl Codegen<'_> {
                         body: Vec::new(),
                     }));
                 let (body, methods) =
-                    self.fn_body(op_class, "Operation", n, 0, attrs, kids, None)?;
+                    self.fn_body(op_class, "Operation", n, 0, attrs, kids, None, &[])?;
                 match &mut self.support[slot] {
                     super::super::SupportEntry::Def(def) => def.body = body,
                     super::super::SupportEntry::Method(_) => {
@@ -68,7 +68,7 @@ impl Codegen<'_> {
             return Ok(true);
         }
         if class == "mx.rpc.soap.mxml.Operation" {
-            for child in defaults.iter().copied() {
+            for child in defaults.iter().map(|fc| fc.node) {
                 if let Node::Request { children } = child {
                     let (mut stmts, expr) = self.object_value(&[], children)?;
                     lines.append(&mut stmts);
@@ -78,7 +78,7 @@ impl Codegen<'_> {
             return Ok(true);
         }
         if class == "mx.rpc.remoting.mxml.Operation" {
-            for child in defaults.iter().copied() {
+            for child in defaults.iter().map(|fc| fc.node) {
                 if let Node::Arguments { children, .. } = child {
                     let (mut stmts, expr) = self.object_value(&[], children)?;
                     lines.append(&mut stmts);

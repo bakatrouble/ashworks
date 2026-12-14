@@ -59,12 +59,16 @@ impl Codegen<'_> {
                     || is_component_ns(tag)
                         && tag.local.starts_with(|c: char| c.is_ascii_lowercase())))
         };
+        // DesignLayer children splice into this list with their
+        // layer chain (`SyntaxAnalyzer.traverse`,
+        // SyntaxAnalyzer.java:497-518).
+        let flat = super::super::flatten(children);
         let mut promoted: std::collections::HashSet<usize> = std::collections::HashSet::new();
         if halo_container {
-            let candidates: Vec<usize> = children
+            let candidates: Vec<usize> = flat
                 .iter()
                 .enumerate()
-                .filter(|(_, c)| is_candidate(c))
+                .filter(|(_, fc)| is_candidate(fc.node))
                 .map(|(i, _)| i)
                 .collect();
             for (pos, &idx) in candidates.iter().enumerate() {
@@ -72,7 +76,7 @@ impl Codegen<'_> {
                     tag,
                     attributes,
                     children: kids,
-                } = &children[idx]
+                } = flat[idx].node
                 else {
                     continue;
                 };
@@ -84,7 +88,7 @@ impl Codegen<'_> {
                         tag: ptag,
                         attributes: pattrs,
                         children: pkids,
-                    } = &children[prev]
+                    } = flat[prev].node
                     else {
                         continue;
                     };
@@ -98,7 +102,8 @@ impl Codegen<'_> {
         let mut child_descs: Vec<Vec<String>> = Vec::new();
         let mut default_items: Vec<String> = Vec::new();
         let mut preceding: Vec<super::super::ContentSibling> = Vec::new();
-        for (idx, child) in children.iter().enumerate() {
+        for (idx, fc) in flat.iter().enumerate() {
+            let child = fc.node;
             match child {
                 Node::Component { .. } if Self::is_named_property(child) => {}
                 Node::Component {
@@ -128,6 +133,7 @@ impl Codegen<'_> {
                             property_name.clone(),
                             &preceding,
                             parent_is_style,
+                            &fc.chain,
                         )?;
                         preceding.push(super::super::ContentSibling {
                             id: attr_value(attributes, "id").unwrap_or_default(),
@@ -185,6 +191,7 @@ impl Codegen<'_> {
                             false,
                             tag.line,
                             promoted.contains(&idx),
+                            &fc.chain,
                         )?;
                         desc.extend(entries);
                         desc.push(format!("{sub}}})"));
@@ -195,7 +202,7 @@ impl Codegen<'_> {
                             states: Vec::new(),
                         });
                     } else {
-                        let call = self.descriptor_prop_value(child, class)?;
+                        let call = self.descriptor_prop_value(child, class, &fc.chain)?;
                         if let Some(sid) = super::super::content_sibling_id(attributes, &call) {
                             preceding.push(super::super::ContentSibling {
                                 id: sid,
