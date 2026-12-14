@@ -72,8 +72,8 @@ fn compile_main_keep(
         generated_dir: Some(dir.join("generated")),
         ..PreLinkConfig::default()
     };
-    let mxml = MxmlAdapter::with_source_path(source_path.clone())
-        .with_keep_generated(keep_config.clone());
+    let mxml =
+        MxmlAdapter::with_source_path(source_path.clone()).with_keep_generated(keep_config.clone());
     let mut bench = NullBenchmark;
     let mut driver = Driver::new(
         CompileConfig::default(),
@@ -81,6 +81,22 @@ fn compile_main_keep(
         &mut bench,
     );
     let mut symbols = SymbolTable::default();
+    // Census stub: Application carries the [Frame] factory metadata the
+    // loader-role decision harvests (mirrors the framework SWC row).
+    let app_stub = dir.join("Application.as");
+    std::fs::write(
+        &app_stub,
+        "package spark.components { [Frame(factoryClass=\"mx.managers.SystemManager\")] public class Application extends SkinnableContainer {} }",
+    )
+    .expect("write Application stub");
+    symbols.define("spark.components.Application", &app_stub.to_string_lossy());
+    // Presence-only definitions so the now-active component model does
+    // not reject the documents' other framework tags as unresolved.
+    for qname in "mx.controls.List mx.controls.Label spark.components.List spark.components.Label spark.components.Button spark.components.SkinnableContainer"
+        .split_whitespace()
+    {
+        symbols.define(qname, "framework.swc");
+    }
     let mut pre = DependencyPreLink::new(source_path).with_config(keep_config);
     let roots = vec![Source::file(&main, mime::MXML)];
     let link = driver

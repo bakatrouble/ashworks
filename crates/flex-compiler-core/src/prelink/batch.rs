@@ -6,10 +6,11 @@ use super::flexinit_harvest::{FlexInitHarvest, harvested_flex_init};
 use super::fonts_harvest::collected_fonts;
 use super::harvest::{
     as_factory, collected_bundles, css_batch, extend_mixins, harvest_roots, harvested_metadata,
-    loader_mixins, push_styles_unit, push_watcher_unit,
+    loader_mixins, push_watcher_unit,
 };
 use super::main_role::MainRole;
 use super::rsl_harvest::{harvest_loader_config, mxml_loader_data};
+use super::styles_unit::push_styles_unit;
 use crate::CompilationUnit;
 use crate::GeneratedKind;
 use crate::codegen::{self, FlexInitData, LoaderKind, PreLinkConfig, ResourceModuleData};
