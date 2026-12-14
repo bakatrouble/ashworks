@@ -3,7 +3,7 @@
     reason = "SWF shape fields: guarded u16 dims, ratios clamped to 0..1, twips canvas-bounded; the casts cannot overflow"
 )]
 use super::emit::{swf_color, swf_gradient};
-use super::gradient::{linear_is_degenerate, linear_matrix, radial_geometry};
+use super::gradient::{linear_matrix, radial_geometry};
 use usvg::Paint;
 
 /// Map an SVG paint to an SWF fill style with SVG semantics:
@@ -18,11 +18,13 @@ pub(super) fn swf_fill_from_paint(paint: &Paint, opacity: f32) -> Option<swf::Fi
             c.red, c.green, c.blue, opacity,
         ))),
         Paint::LinearGradient(g) => {
-            if linear_is_degenerate(g) {
-                // SVG: a zero-length gradient renders as the last
-                // stop's color (x1==x2 && y1==y2, or a singular
-                // gradientTransform). Java's FillStyleBuilder only
-                // special-cases a single stop (`:110-113`).
+            let matrix = linear_matrix(g);
+            if matrix.a.get() == 0 && matrix.b.get() == 0 {
+                // Only when the SWF fixed16 matrix cannot express any
+                // extent (both gradient-axis bits round to zero) does
+                // SVG's zero-length rule apply: solid last stop. A
+                // small but representable span (0.5 px -> 20 bits)
+                // stays a gradient.
                 let stop = g.stops().last()?;
                 let c = stop.color();
                 return Some(swf::FillStyle::Color(swf_color(
@@ -35,7 +37,7 @@ pub(super) fn swf_fill_from_paint(paint: &Paint, opacity: f32) -> Option<swf::Fi
             Some(swf::FillStyle::LinearGradient(swf_gradient(
                 g.stops(),
                 opacity,
-                linear_matrix(g),
+                matrix,
             )))
         }
         Paint::RadialGradient(g) => {

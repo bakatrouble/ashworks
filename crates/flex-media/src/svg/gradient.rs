@@ -28,15 +28,6 @@ fn twips(v: f32) -> swf::Twips {
     swf::Twips::new((f64::from(v) * 20.0).round_ties_even() as i32)
 }
 
-/// True when the transformed linear vector has no extent: SVG renders
-/// such a gradient as a solid fill of the last stop color.
-pub(crate) fn linear_is_degenerate(g: &usvg::LinearGradient) -> bool {
-    let t = g.transform();
-    let dx = t.sx * (g.x2() - g.x1()) + t.kx * (g.y2() - g.y1());
-    let dy = t.ky * (g.x2() - g.x1()) + t.sy * (g.y2() - g.y1());
-    (dx * 20.0 / 32768.0).abs() < 0.0005 && (dy * 20.0 / 32768.0).abs() < 0.0005
-}
-
 /// Linear gradient matrix. Both endpoints and the perpendicular
 /// direction are carried through the full affine gradient transform,
 /// so nonuniform scale and shear survive. Gradient x=-16384 maps to
@@ -87,23 +78,23 @@ pub(crate) fn radial_geometry(gradient: &usvg::RadialGradient) -> RadialGeometry
         tx: twips(center.0),
         ty: twips(center.1),
     };
-    let horizontal_focus_offset = transform.sx * (gradient.fx() - gradient.cx())
-        + transform.kx * (gradient.fy() - gradient.cy());
-    let vertical_focus_offset = transform.ky * (gradient.fx() - gradient.cx())
-        + transform.sy * (gradient.fy() - gradient.cy());
-    let distance = horizontal_focus_offset.hypot(vertical_focus_offset);
-    if distance <= 1e-6 || radius <= 1e-6 {
+    // Rotate the *gradient space* by the raw focus direction before
+    // the affine map M is applied: M2 = M . R(angle). Post-multiplication
+    // (not left-multiplication) keeps the x-axis pointing toward the
+    // SVG focus, including under nonuniform scale/shear; the ellipse
+    // itself is unchanged because the circle is rotated before L.
+    let focus_horizontal = gradient.fx() - gradient.cx();
+    let focus_vertical = gradient.fy() - gradient.cy();
+    let distance = focus_horizontal.hypot(focus_vertical);
+    if distance <= 1e-9 || radius <= 1e-9 {
         return RadialGeometry {
             matrix,
             focal_point: None,
         };
     }
-    // Rotate the gradient matrix so the focal direction aligns with
-    // SWF's focal x-axis, then express the focus as a fraction of
-    // the ellipse radius in that direction.
     let (cosine, sine) = (
-        f64::from(horizontal_focus_offset / distance),
-        f64::from(vertical_focus_offset / distance),
+        f64::from(focus_horizontal / distance),
+        f64::from(focus_vertical / distance),
     );
     let (scale_x, skew_y, skew_x, scale_y) = (
         f64::from(matrix.a.get()) / 65536.0,
@@ -111,19 +102,18 @@ pub(crate) fn radial_geometry(gradient: &usvg::RadialGradient) -> RadialGeometry
         f64::from(matrix.c.get()) / 65536.0,
         f64::from(matrix.d.get()) / 65536.0,
     );
-    // R(-angle) · M, with R rows (cos, sin), (-sin, cos).
-    let rotated_a = cosine * scale_x + sine * skew_y;
-    let rotated_b = -sine * scale_x + cosine * skew_y;
-    let rotated_c = cosine * skew_x + sine * scale_y;
-    let rotated_d = -sine * skew_x + cosine * scale_y;
+    let rotated_a = scale_x * cosine + skew_x * sine;
+    let rotated_b = skew_y * cosine + scale_y * sine;
+    let rotated_c = -scale_x * sine + skew_x * cosine;
+    let rotated_d = -skew_y * sine + scale_y * cosine;
     matrix.a = fixed(rotated_a as f32);
     matrix.b = fixed(rotated_b as f32);
     matrix.c = fixed(rotated_c as f32);
     matrix.d = fixed(rotated_d as f32);
-    // Radius of the transformed ellipse along the (now x) focus
-    // direction: |M₁ · (1,0)| in twips.
-    let radius_dir = (rotated_a.hypot(rotated_b) * 16384.0) as f32;
-    let focal = (f64::from(distance) * 20.0 / f64::from(radius_dir)).clamp(-0.996, 0.996) as f32;
+    // In gradient space the focus is |d|/r of the radius; the
+    // affine map carries both by the same factor, so this ratio is
+    // independent of L.
+    let focal = (f64::from(distance / radius)).clamp(-0.996, 0.996) as f32;
     RadialGeometry {
         matrix,
         focal_point: Some(focal),
