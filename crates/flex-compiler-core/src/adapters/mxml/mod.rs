@@ -27,6 +27,11 @@ pub struct MxmlAdapter {
     /// `-compiler.keep-as3-metadata` names `Embed` (`BytecodeEmitter`
     /// `keepEmbed` gate) for generated units.
     keep_embed_metadata: bool,
+    /// `-compiler.strict` (reference default on): generated-unit
+    /// member references take scope-set operands when off (see
+    /// `abc::Emitter::set_strict`), like plain-AS units delegating
+    /// to `As3Compiler` under the same configuration.
+    strict: bool,
     /// ABC cache: package-function dep filter (see ASC adapter).
     abc: crate::resolve::AbcCache,
     /// Compile target name (`MxmlDocument.getIsMain()`).
@@ -343,6 +348,7 @@ impl SubCompiler for MxmlAdapter {
             &program,
             &generated.code,
             crate::abc_emit::EmitOptions {
+                strict: self.strict,
                 debug: self.debug,
                 // `MetaDataEvaluator(debug, !optimize)`
                 // (`As3Compiler.java:678-679`).

@@ -128,122 +128,6 @@ impl super::Emitter<'_> {
         fr.op1(OP_GETPROPERTY, mn, 0);
     }
 
-    /// Load a resolved bare name (locals handled by callers): own members
-    /// (`this`/scope), inherited (scope search), else unfolded `getlex`.
-    pub(super) fn gen_bare_load(&mut self, fr: &mut Frame, name: &str) {
-        if self.captured_var(name).is_some() {
-            // Captured lexical reference: single `getlex` on the
-            // package-internal name (found on an enclosing activation).
-            self.gen_captured_load(fr, name);
-        } else if let Some(m) = self.own_member(name) {
-            let mn = self.own_mn(&m);
-            // Inside nested closures bare member names resolve through
-            // the captured scope chain, not `this` (reference `getlex`
-            // after the peephole fuse).
-            if m.is_static || self.cur_static || self.fn_depth > 0 {
-                fr.op1(OP_FINDPROPSTRICT, mn, 1);
-                fr.op1(OP_GETPROPERTY, mn, 0);
-            } else {
-                fr.getlocal(0);
-                fr.op1(OP_GETPROPERTY, mn, 0);
-            }
-        } else if let Some((dotted, m)) = self.chain_member(name) {
-            let mn = self.inherited_mn(&dotted, &m);
-            fr.op1(OP_FINDPROPSTRICT, mn, 1);
-            fr.op1(OP_GETPROPERTY, mn, 0);
-        } else {
-            // Explicit-import resolution (`FlexVersion` loads as
-            // `QName(mx.core, FlexVersion)`, not the public fallback).
-            let qn = self.bare_global_mn(name);
-            Self::emit_getlex(fr, qn);
-        }
-    }
-
-    /// Store shape for a bare-name target (locals handled by callers).
-    pub(super) fn bare_store_shape(&mut self, name: &str) -> StoreShape {
-        if self.captured_var(name).is_some() {
-            let mn = self.internal_qname(name);
-            return StoreShape::ScopeSetStrict(mn);
-        }
-        if let Some(m) = self.own_member(name) {
-            if m.is_static || self.cur_static {
-                return StoreShape::ScopeSet(self.own_mn(&m));
-            }
-            // Nested closures resolve bare member stores through the
-            // scope chain (`findpropstrict` + `initproperty`).
-            if self.fn_depth > 0 {
-                return StoreShape::ScopeInit(self.own_mn(&m));
-            }
-            return StoreShape::ThisInit(name.to_string());
-        }
-        if let Some((dotted, m)) = self.chain_member(name) {
-            let mn = self.inherited_mn(&dotted, &m);
-            if m.is_static || self.cur_static {
-                return StoreShape::ScopeSet(mn);
-            }
-            return StoreShape::ScopeInit(mn);
-        }
-        self.external_store_shape(name)
-            .unwrap_or_else(|| StoreShape::ScopeSet(self.qname_public(name)))
-    }
-
-    /// Emit the object/scope preamble for a store shape; the caller emits
-    /// the value next, then [`Emitter::store_tail`].
-    pub(super) fn store_head(fr: &mut Frame, shape: &StoreShape) {
-        match shape {
-            StoreShape::ThisInit(_) | StoreShape::ThisSet(_) => {
-                fr.getlocal(0);
-            }
-            StoreShape::ScopeInit(mn) | StoreShape::ScopeSet(mn) => {
-                fr.op1(OP_FINDPROPERTY, *mn, 1);
-            }
-            StoreShape::ScopeSetStrict(mn) => {
-                // `OP_FINDPROPERTY` is byte 0x5e (the `findpropstrict`
-                // opcode; the constants are swapped in `op.rs`).
-                fr.op1(OP_FINDPROPERTY, *mn, 1);
-            }
-        }
-    }
-
-    /// Multiname for a `this.name` store: own member, else inherited
-    /// member, else the public name. Inside a nested closure `this`
-    /// is untyped in the reference: the scope-set form wins.
-    pub(super) fn this_member_mn(&mut self, name: &str) -> u32 {
-        if self.fn_depth > 0
-            && let Some(mn) = self.scope_set_mn(name, false)
-        {
-            return mn;
-        }
-        match self.own_member(name) {
-            Some(m) => self.own_mn(&m),
-            None => match self.chain_member(name) {
-                Some((dotted, m)) => self.inherited_mn(&dotted, &m),
-                None => self.prop_mn(name, false),
-            },
-        }
-    }
-
-    /// Emit the store op for a shape (value on top, object below),
-    /// interning member multinames now (after the value's entries).
-    pub(super) fn store_tail(&mut self, fr: &mut Frame, shape: &StoreShape) {
-        match shape {
-            StoreShape::ThisInit(name) => {
-                let mn = self.this_member_mn(name);
-                fr.op1(OP_INITPROPERTY, mn, -2);
-            }
-            StoreShape::ThisSet(name) => {
-                let mn = self.this_member_mn(name);
-                fr.op1(OP_SETPROPERTY, mn, -2);
-            }
-            StoreShape::ScopeInit(mn) => {
-                fr.op1(OP_INITPROPERTY, *mn, -2);
-            }
-            StoreShape::ScopeSet(mn) | StoreShape::ScopeSetStrict(mn) => {
-                fr.op1(OP_SETPROPERTY, *mn, -2);
-            }
-        }
-    }
-
     /// Convert the stack top for a store into a typed local (no-op for
     /// untyped/dynamic locals and unknown names).
     pub(super) fn convert_local(&mut self, fr: &mut Frame, name: &str) {
@@ -330,7 +214,11 @@ impl super::Emitter<'_> {
                 if matches!(base.kind, A::ExprKind::Super) {
                     fr.getlocal(0);
                     self.gen_rhs(fr, target, value, keep)?;
-                    let mn = self.selector_mn(fr, selector)?;
+                    let mn = if self.strict {
+                        self.selector_mn(fr, selector)?
+                    } else {
+                        self.super_selector_mn(fr, selector)?
+                    };
                     fr.op1(OP_SETSUPER, mn, -2);
                     return Ok(());
                 }

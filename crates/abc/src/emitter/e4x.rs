@@ -45,6 +45,8 @@ impl super::Emitter<'_> {
                     let mn = if self.fn_depth > 0 {
                         self.scope_set_mn(n, false)
                             .unwrap_or_else(|| self.prop_mn(n, false))
+                    } else if let Some(mn) = self.nostrict_scope_mn(n) {
+                        mn
                     } else {
                         match self.own_member(n) {
                             Some(m) => self.own_mn(&m),
@@ -60,6 +62,10 @@ impl super::Emitter<'_> {
                     self.gen_value(fr, base)?;
                     let mn = if n == "*" {
                         self.any_name_scope_mn()
+                    } else if let Some(mn) = self.nostrict_scope_mn(n) {
+                        // Non-strict: other-receiver loads stay
+                        // unresolved over the enclosing class scope set.
+                        mn
                     } else {
                         self.own_class_private_mn(fr, base, n)
                             .or_else(|| self.interface_member_mn(fr, base, n))
@@ -84,7 +90,8 @@ impl super::Emitter<'_> {
                 let mn = match &**inner {
                     A::SelectorKind::Name(n) if n == "*" => self.any_name_scope_mn(),
                     A::SelectorKind::Name(n) => self
-                        .dynamic_prop_mn(fr, base, n)
+                        .nostrict_scope_mn(n)
+                        .or_else(|| self.dynamic_prop_mn(fr, base, n))
                         .unwrap_or_else(|| self.prop_mn(n, false)),
                     _ => self.descendant_mn(fr, inner)?,
                 };

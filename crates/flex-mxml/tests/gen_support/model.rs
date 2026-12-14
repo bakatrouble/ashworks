@@ -208,8 +208,7 @@ impl ComponentModel for GoldenModel {
             // extends `IStyleClient`, which extends
             // `ISimpleStyleClient` (`IAdvancedStyleClient.as:32`,
             // `IStyleClient.as:42`).
-            info.ancestors
-                .insert("mx.styles.ISimpleStyleClient".into());
+            info.ancestors.insert("mx.styles.ISimpleStyleClient".into());
         }
         // Halo containers implement `mx.core.IContainer`
         // (`mx.containers.Container`); the harvest supplies the

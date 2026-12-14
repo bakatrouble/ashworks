@@ -219,6 +219,7 @@ fn compile_payloads(
     let mut asc = AscAdapter::new();
     asc.debug = config.debug;
     asc.optimize = config.optimize;
+    asc.strict = config.strict;
     let mut bench = NullBenchmark;
     let mut driver = Driver::new(
         CompileConfig::default(),

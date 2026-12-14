@@ -266,6 +266,19 @@ impl<'a> super::Emitter<'a> {
         self.omit_trace = on;
     }
 
+    /// Strict member resolution (`-compiler.strict`, default on).
+    /// With strict off, member references stay unresolved (the
+    /// expression slot-inheritance gates at
+    /// `As3Compiler.java:660-663` / `CompilerAPI.java:335-339` do
+    /// not promote them), so member loads/stores/calls and the
+    /// script-init doubled base resolution resolve names over the
+    /// scope `used_namespaces` set (`CodeGenerator.java` `GetProperty`
+    /// / `SetProperty` with `used_namespaces_sets.back()`) instead
+    /// of the declared-trait `QName`.
+    pub fn set_strict(&mut self, on: bool) {
+        self.strict = on;
+    }
+
     /// Register forward-referenced classes (dotted `pkg.Class`, from
     /// [`super::namespaces::qualify_pkg`]): their script traits carry slot
     /// `0` with a self-lookup dance (see `placeholders`).

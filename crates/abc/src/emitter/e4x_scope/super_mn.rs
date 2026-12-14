@@ -41,6 +41,24 @@ impl super::super::Emitter<'_> {
         sel: &A::Selector,
     ) -> super::Result<u32> {
         match &sel.kind {
+            // Non-strict: every named `super` access resolves over
+            // the scope set with the direct superclass's protected
+            // namespace entry (probe-verified); strict keeps the
+            // Object-superclass-only scope shape below.
+            A::SelectorKind::Name(name) if !self.strict => {
+                let ids = self.super_scope_ns_ids();
+                match ids {
+                    Some(ids) => {
+                        let set = self.pool.ns_set(&ids);
+                        let n = self.pool.string(name);
+                        Ok(self.pool.multiname(Multiname::Multiname {
+                            name: n,
+                            ns_set: set,
+                        }))
+                    }
+                    None => self.selector_mn(fr, sel),
+                }
+            }
             A::SelectorKind::Name(name) if self.direct_super_is_object() => {
                 let ids = self.scope_ns_ids_inner(true);
                 match ids {

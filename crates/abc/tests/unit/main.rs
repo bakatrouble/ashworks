@@ -29,6 +29,7 @@ mod emitter_literal_ns;
 mod emitter_logical;
 mod emitter_metadata;
 mod emitter_metadata_goto_file;
+mod emitter_nostrict;
 mod emitter_receivers;
 mod emitter_scope_order;
 mod emitter_scope_set;

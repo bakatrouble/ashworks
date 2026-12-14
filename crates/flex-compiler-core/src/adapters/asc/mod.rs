@@ -63,7 +63,7 @@ pub struct AscAdapter {
 impl Default for AscAdapter {
     fn default() -> Self {
         AscAdapter {
-            strict: false,
+            strict: true,
             omit_trace_statements: true,
             debug: false,
             optimize: true,
@@ -348,6 +348,7 @@ impl SubCompiler for AscAdapter {
             &program,
             &text,
             crate::abc_emit::EmitOptions {
+                strict: self.strict,
                 debug: self.debug,
                 // `MetaDataEvaluator(debug, !optimize)`
                 // (`As3Compiler.java:678-679`).

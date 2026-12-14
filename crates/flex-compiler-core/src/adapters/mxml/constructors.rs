@@ -11,6 +11,7 @@ impl Default for MxmlAdapter {
             // Effective reference default on (`frameworks/flex-config.xml:117`).
             optimize: true,
             keep_embed_metadata: false,
+            strict: true,
             abc: crate::resolve::AbcCache::new(),
             main_source: None,
         }
@@ -32,6 +33,7 @@ impl MxmlAdapter {
             debug: false,
             optimize: true,
             keep_embed_metadata: false,
+            strict: true,
             abc: crate::resolve::AbcCache::new(),
             main_source: None,
         }
@@ -51,6 +53,12 @@ impl MxmlAdapter {
     #[must_use]
     pub fn with_optimize(mut self, optimize: bool) -> Self {
         self.optimize = optimize;
+        self
+    }
+    /// Set `-compiler.strict` for generated-unit emission.
+    #[must_use]
+    pub fn with_strict(mut self, strict: bool) -> Self {
+        self.strict = strict;
         self
     }
     /// Set the `Embed` keep gate for generated-unit emission.

@@ -359,8 +359,24 @@ impl super::Emitter<'_> {
             frame.dbg.file_dirty = true;
         }
         self.dbg_flush(frame);
-        frame.op1(OP_FINDPROPSTRICT, base_mn, 1);
-        frame.op1(OP_GETPROPERTY, base_mn, 0);
+        // Non-strict: the doubled re-evaluation leaves the base name
+        // unresolved over the package definition's scope set
+        // (`CodeGenerator.java:4390-4393` pushes
+        // `node.pkgdef.used_namespaces` for the class evaluation);
+        // the first resolution above keeps its resolved `QName`.
+        let second_mn = if self.strict {
+            base_mn
+        } else {
+            let printed = c.base.as_ref().map_or("Object", |t| t.base.as_str());
+            let short = printed
+                .rsplit(['.', ':'])
+                .next()
+                .filter(|s| !s.is_empty())
+                .unwrap_or("Object");
+            self.package_scope_mn(pkg_uri, short)
+        };
+        frame.op1(OP_FINDPROPSTRICT, second_mn, 1);
+        frame.op1(OP_GETPROPERTY, second_mn, 0);
         frame.op1(OP_NEWCLASS, ci, 0);
         for _ in 0..=links.len() {
             frame.op0(OP_POPSCOPE, 0);

@@ -70,6 +70,7 @@ fn catalog_mod_stamps_disk_and_generated_sources() {
         keep_as3_metadata: Vec::new(),
         debug: true,
         optimize: true,
+        strict: true,
         texts: Vec::new(),
     };
     let roots = Roots {

@@ -267,6 +267,11 @@ impl super::super::Emitter<'_> {
         base: &A::Expr,
         name: &str,
     ) -> u32 {
+        // Non-strict: other-receiver stores stay unresolved over
+        // the enclosing class scope set.
+        if let Some(mn) = self.nostrict_scope_mn(name) {
+            return mn;
+        }
         // Own-class receiver (`Main.x` / `(Main).x` inside `Main`): a
         // private member resolves in the class's private namespace.
         if let Some(mn) = self.own_class_private_mn(fr, base, name) {

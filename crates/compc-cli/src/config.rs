@@ -28,6 +28,8 @@ pub struct Config {
     /// `frameworks/flex-config.xml:117`); gates the go-to-definition
     /// `file=` item via `!optimize` (`As3Compiler.java:678-679`).
     pub optimize: bool,
+    /// `-compiler.strict` (reference default on).
+    pub strict: bool,
     /// Raw config layer texts (uncovered sections are scanned by the
     /// pipeline exactly like `mxmlc-cli`'s staging does).
     pub texts: Vec<String>,
@@ -128,6 +130,7 @@ pub fn resolve(
         keep_as3_metadata: config.compiler.keep_as3_metadata.value,
         debug,
         optimize: config.compiler.optimize.value,
+        strict: config.compiler.strict.value,
         texts,
     })
 }

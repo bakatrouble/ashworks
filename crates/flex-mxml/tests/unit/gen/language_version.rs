@@ -84,7 +84,9 @@ fn version3_root_content_is_direct_and_styleless() {
 fn version4_root_content_defers_and_initializes_styles() {
     let code = generate_with_fx_ns("http://ns.adobe.com/mxml/2009");
     assert!(
-        code.contains("this.mxmlContentFactory = new mx.core.DeferredInstanceFromFunction(_Main_Array1_c);"),
+        code.contains(
+            "this.mxmlContentFactory = new mx.core.DeferredInstanceFromFunction(_Main_Array1_c);"
+        ),
         "version >= 4 root defers content through the factory:\n{code}"
     );
     assert!(

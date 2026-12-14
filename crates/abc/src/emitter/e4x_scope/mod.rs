@@ -11,6 +11,7 @@ use asc_frontend::ast as A;
 
 mod builtin;
 mod dynamic;
+mod nostrict;
 mod returns;
 mod super_mn;
 mod types;
@@ -94,6 +95,15 @@ impl super::Emitter<'_> {
         self.scope_ns_ids_inner(false)
     }
 
+    /// Scope-set ids with the protected entry taken from the direct
+    /// superclass (the `super` variant): for an `Object` direct
+    /// superclass this is the `Protected("Object")` set the strict
+    /// Object-super shape already uses; under `-strict=false` every
+    /// named `super` access takes this set (probe-verified).
+    pub(super) fn super_scope_ns_ids(&mut self) -> Option<Vec<u32>> {
+        self.scope_ns_ids_inner(true)
+    }
+
     fn scope_ns_ids_inner(&mut self, super_prot: bool) -> Option<Vec<u32>> {
         let cur = self.cur_class.as_ref()?;
         let pkg_uri = cur.pkg_uri.clone();
@@ -163,7 +173,21 @@ impl super::Emitter<'_> {
         set.push(file_priv);
         set.push(private_ns);
         let prot = if super_prot {
-            self.prot_ns_of("", "Object")
+            // Direct-superclass protected namespace (`chain` is
+            // most-ancestral first, direct base last); an `Object`
+            // direct base yields `Protected("Object")`.
+            match chain.last() {
+                Some(dotted) => {
+                    let (pkg, cls) = match dotted.rfind('.') {
+                        Some(i) => (&dotted[..i], &dotted[i + 1..]),
+                        None => ("", dotted.as_str()),
+                    };
+                    let pkg = pkg.to_string();
+                    let cls = cls.to_string();
+                    self.prot_ns_of(&pkg, &cls)
+                }
+                None => self.prot_ns_of("", "Object"),
+            }
         } else {
             self.prot_ns_of(&pkg_uri, &short)
         };

@@ -29,14 +29,10 @@ impl Codegen<'_> {
         // unknown and the main-document approximation stands.
         let flex_application = match &root_info {
             Some(info) => {
-                let has = |name: &str| {
-                    info.ancestors.contains(name) || self.root_class == name
-                };
-                let is_container =
-                    has("mx.core.IContainer") || has("mx.core.Repeater");
+                let has = |name: &str| info.ancestors.contains(name) || self.root_class == name;
+                let is_container = has("mx.core.IContainer") || has("mx.core.Repeater");
                 let is_simple_style = has("mx.styles.ISimpleStyleClient");
-                self.opts.main_document
-                    && (is_container || (!self.is_2006 && is_simple_style))
+                self.opts.main_document && (is_container || (!self.is_2006 && is_simple_style))
             }
             None => self.opts.main_document,
         };

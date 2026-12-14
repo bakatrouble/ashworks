@@ -198,7 +198,11 @@ impl super::Emitter<'_> {
         if matches!(base.kind, A::ExprKind::Super) {
             fr.getlocal(0);
             fr.getlocal(val_reg);
-            let mn = self.selector_mn(fr, sel)?;
+            let mn = if self.strict {
+                self.selector_mn(fr, sel)?
+            } else {
+                self.super_selector_mn(fr, sel)?
+            };
             fr.op1(OP_SETSUPER, mn, -2);
             return Ok(());
         }

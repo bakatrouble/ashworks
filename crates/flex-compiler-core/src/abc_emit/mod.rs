@@ -24,12 +24,17 @@ use asc_frontend::ast::Program;
 /// slice `BytecodeEmitter` reads (`debug` for `Debug*` info and the
 /// `MetaDataEvaluator` go-to-definition entries;
 /// `keep-as3-metadata` naming `Embed` for the `keepEmbed` gate).
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 #[allow(
     clippy::struct_excessive_bools,
     reason = "independent BytecodeEmitter knobs mirroring As3Configuration flags; interface_first_dep is consumed by the emitter setter pending the bigsink script-init slice"
 )]
 pub struct EmitOptions {
+    /// `-compiler.strict` (reference default on): with strict off,
+    /// member references stay unresolved and take scope-set
+    /// `Multiname` operands in the emitter (see
+    /// `abc::Emitter::set_strict`); manual `Default` keeps `true`.
+    pub strict: bool,
     /// `-compiler.debug`: keep method/parameter debug names and
     /// synthesize `__go_to_definition_help` metadata entries.
     pub debug: bool,
@@ -100,6 +105,28 @@ pub struct EmitOptions {
     pub embed_css_asset: bool,
 }
 
+impl Default for EmitOptions {
+    fn default() -> Self {
+        Self {
+            strict: true,
+            debug: false,
+            keep_embed_metadata: false,
+            mxml_document: false,
+            debug_line_map: None,
+            source_eof_line: None,
+            interface_first_dep: false,
+            implements_entry_ordinal: 0,
+            debug_ops: None,
+            go_to_file: false,
+            debug_file_verbatim: false,
+            debug_relative_path: None,
+            file_private_ticket: None,
+            emit_source_name: None,
+            embed_css_asset: false,
+        }
+    }
+}
+
 /// Emit one ABC image for an already-parsed program, with the
 /// process-wide playerglobal chains when they resolve.
 pub fn emit_program_abc(program: &Program) -> Result<Vec<u8>, String> {
@@ -134,6 +161,7 @@ pub fn emit_program_abc_with_opts(
     opts: &EmitOptions,
 ) -> Result<Vec<u8>, String> {
     let mut emitter = abc::Emitter::new();
+    emitter.set_strict(opts.strict);
     emitter.set_strip_embed_metadata(!opts.keep_embed_metadata);
     emitter.set_debug(opts.debug);
     emitter.set_interface_first_dep(opts.interface_first_dep);
@@ -183,6 +211,7 @@ pub fn emit_program_abc_with_placeholders_opts<S: std::hash::BuildHasher>(
 ) -> Result<Vec<u8>, String> {
     let chains = playerglobal_chains();
     let mut emitter = abc::Emitter::new();
+    emitter.set_strict(opts.strict);
     emitter.set_strip_embed_metadata(!opts.keep_embed_metadata);
     emitter.set_debug(opts.debug);
     emitter.set_interface_first_dep(opts.interface_first_dep);

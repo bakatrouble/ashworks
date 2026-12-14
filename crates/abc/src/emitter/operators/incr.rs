@@ -190,14 +190,18 @@ impl super::super::Emitter<'_> {
                 if self.captured_var(name).is_some() {
                     Obj::Scope(self.internal_qname(name))
                 } else if let Some(m) = self.own_member(name) {
-                    let mn = self.own_mn(&m);
+                    let mn = self
+                        .nostrict_scope_mn(name)
+                        .unwrap_or_else(|| self.own_mn(&m));
                     if m.is_static || self.cur_static {
                         Obj::Scope(mn)
                     } else {
                         Obj::This(mn)
                     }
                 } else if let Some((dotted, m)) = self.chain_member(name) {
-                    let mn = self.inherited_mn(&dotted, &m);
+                    let mn = self
+                        .nostrict_scope_mn(name)
+                        .unwrap_or_else(|| self.inherited_mn(&dotted, &m));
                     Obj::Scope(mn)
                 } else {
                     Obj::Scope(self.qname_public(name))

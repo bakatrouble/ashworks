@@ -52,6 +52,7 @@ fn build_catalog(tag: &str, files: &[(&str, &str, &str, &str)]) -> String {
         keep_as3_metadata: Vec::new(),
         debug: true,
         optimize: true,
+        strict: true,
         texts: Vec::new(),
     };
     let roots = Roots {

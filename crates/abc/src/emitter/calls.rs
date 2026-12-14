@@ -288,7 +288,8 @@ impl super::Emitter<'_> {
                     .unwrap_or_else(|| self.prop_mn(fname, false))
             }
             A::SelectorKind::Name(fname) => self
-                .interface_member_mn(fr, base, fname)
+                .nostrict_scope_mn(fname)
+                .or_else(|| self.interface_member_mn(fr, base, fname))
                 .or_else(|| self.builtin_method_mn(fr, base, fname))
                 .or_else(|| self.dynamic_prop_mn(fr, base, fname))
                 .or_else(|| {
