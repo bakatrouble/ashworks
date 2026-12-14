@@ -113,3 +113,15 @@ fn mini_catalog_serves_views_and_assignability() {
     ));
     assert!(part_type_ok("Card", "SomeOffPath", &catalog));
 }
+
+#[test]
+fn skin_part_host_check_is_subclass_not_notype() {
+    // Java `HostComponentExtension` tests skin parts with
+    // `isSubclassOf` (`HostComponentExtension.java:337`), whose NOTYPE
+    // arm is false (`As3Class.java:410-420`): a `*` host type never
+    // satisfies the check, unlike plain assignability to NOTYPE.
+    let program = lowered();
+    let catalog = MiniCatalog::new(&program);
+    assert!(!part_type_ok("Card", "*", &catalog));
+    assert!(part_type_ok("Card", "Object", &catalog));
+}

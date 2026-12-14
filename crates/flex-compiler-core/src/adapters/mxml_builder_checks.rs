@@ -7,7 +7,7 @@
 use std::collections::HashMap;
 
 use flex_mxml::dom::{Attribute, Document, Node, Tag};
-use flex_mxml::r#gen::{ComponentInfo, PackageClassCheck, ValidationError};
+use flex_mxml::r#gen::{ComponentInfo, PackageClassCheck, ValidationError, is_assignable_to};
 
 use super::mxml_model::{children_of, class_info};
 use super::states_checks::{Gathered, attr_value};
@@ -305,7 +305,9 @@ fn check_vector(
             | Node::Component { tag, .. }
             | Node::Anonymous { tag, .. } => match ctx.info(tag) {
                 Some((class, info)) => {
-                    let ok = class == elem || info.ancestors.contains(elem);
+                    // Java `TypeTable.isAssignableTo` (`TypeTable.java:
+                    // 716-784`): identity/ancestors, NOTYPE always true.
+                    let ok = is_assignable_to(&class, Some(&info), elem);
                     if ok {
                         false
                     } else {
@@ -330,7 +332,7 @@ fn check_vector(
                     _ => None,
                 });
                 match inner.and_then(|tag| ctx.info(tag)) {
-                    Some((class, info)) => !(class == elem || info.ancestors.contains(elem)),
+                    Some((class, info)) => !is_assignable_to(&class, Some(&info), elem),
                     None => continue,
                 }
             }

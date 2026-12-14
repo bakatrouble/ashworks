@@ -59,7 +59,7 @@ pub use manifest::{
     service_tag,
 };
 mod model_lookup;
-pub use names::color_value;
+pub use names::{binding_dest_type, color_value, is_assignable_to, is_subclass_of};
 mod model;
 mod names;
 mod renderers;

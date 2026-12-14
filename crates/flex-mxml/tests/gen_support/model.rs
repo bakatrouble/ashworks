@@ -152,7 +152,15 @@ impl ComponentModel for GoldenModel {
                 },
             );
         }
-        for (name, ty) in [("digitsType", "uint"), ("fractionalDigits", "int")] {
+        // `text` is `String` on every text-bearing component the harvest
+        // sees (`spark/components/supportClasses/TextBase.as:527`
+        // `set text(value:String)`); `BindingExpression.
+        // getDestinationTypeName` reads it from the property type.
+        for (name, ty) in [
+            ("digitsType", "uint"),
+            ("fractionalDigits", "int"),
+            ("text", "String"),
+        ] {
             info.properties.insert(
                 name.into(),
                 PropertyInfo {

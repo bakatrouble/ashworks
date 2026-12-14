@@ -97,31 +97,14 @@ pub fn is_wildcard_spec(qname: &str) -> bool {
     qname.ends_with(".*") || qname.ends_with(":*") || qname == "*"
 }
 
-/// Top-level player globals needing no link (subset consulted by
-/// [`program_dependencies`]; full resolution lives in `asc-frontend`).
+/// `true` when `name` needs no link: Java `Context.isBuiltin`
+/// (`Context.java:1333-1336`) consults the full `statics.builtins` map
+/// (`Context.java:1048-1327`). The one canonical definition lives in
+/// `asc-frontend` (`type_lattice::is_builtin`, the same map the lattice
+/// consults) so the two crates cannot drift into subsets again.
 #[must_use]
 pub fn is_builtin(name: &str) -> bool {
-    matches!(
-        name,
-        "*" | "void"
-            | "String"
-            | "int"
-            | "uint"
-            | "Number"
-            | "Boolean"
-            | "Array"
-            | "Object"
-            | "Function"
-            | "Class"
-            | "RegExp"
-            | "XML"
-            | "XMLList"
-            | "Namespace"
-            | "QName"
-            | "Date"
-            | "Error"
-            | "Math"
-    )
+    asc_frontend::type_lattice::is_builtin(name)
 }
 
 /// Dotted normal form (`:` → `.`).

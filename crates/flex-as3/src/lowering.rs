@@ -14,14 +14,13 @@
 //! implements [`ClassCatalog`](asc_frontend::typed::ClassCatalog) over
 //! the lowered program, giving SkinPart (inherited parts),
 //! HostComponent (`WrongSkinPartType` via
-//! [`is_assignable`](asc_frontend::type_lattice::is_assignable)) and
+//! [`is_subclass_of`](asc_frontend::type_lattice::is_subclass_of)) and
 //! Embed (asset-base compat) a real hierarchy without touching SWC or
 //! driver tables.
 
 use std::collections::HashMap;
 
 use asc_frontend::ast as A;
-use asc_frontend::type_lattice::is_assignable;
 use asc_frontend::typed::{ClassCatalog, ClassView};
 
 use crate::ast::{ClassDef, GetterDef, Member, MethodDef, Program, SetterDef, VarDef};
@@ -374,7 +373,10 @@ impl ClassCatalog for MiniCatalog<'_> {
 }
 
 /// Assignability check for skin-part types through any catalog
-/// (conservative: unknown sides are dynamic, like the reference).
+/// (conservative: unknown sides are dynamic, like the reference). Java
+/// `HostComponentExtension` uses `isSubclassOf` here
+/// (`HostComponentExtension.java:337`), so NOTYPE (`*`) never satisfies
+/// the check (`As3Class.java:410-420`).
 pub fn part_type_ok(part_ty: &str, host_ty: &str, catalog: &dyn ClassCatalog) -> bool {
     struct Adapter<'b> {
         catalog: &'b dyn ClassCatalog,
@@ -383,10 +385,16 @@ pub fn part_type_ok(part_ty: &str, host_ty: &str, catalog: &dyn ClassCatalog) ->
         fn base_of(&self, qname: &str) -> Option<String> {
             self.catalog.class_view(qname).and_then(|v| v.base)
         }
+        fn interfaces_of(&self, qname: &str) -> Vec<String> {
+            // Java recurses through `getInterfaceNames()` (`As3Class.java:450-481`).
+            self.catalog
+                .class_view(qname)
+                .map_or_else(Vec::new, |v| v.interfaces)
+        }
         fn is_known(&self, qname: &str) -> bool {
             self.catalog.class_view(qname).is_some()
         }
     }
     let adapter = Adapter { catalog };
-    is_assignable(part_ty, host_ty, &adapter)
+    asc_frontend::type_lattice::is_subclass_of(part_ty, host_ty, &adapter)
 }

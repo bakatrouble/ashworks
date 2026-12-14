@@ -76,6 +76,35 @@ fn wildcard_specs_detected() {
 }
 
 #[test]
+fn builtin_set_is_the_full_java_statics_map() {
+    // Java `Context.isBuiltin` (`Context.java:1333-1336`) consults the
+    // whole `statics.builtins` map populated at `:1048-1327`: every core
+    // type stored there is a builtin; playerglobal-only globals (`Date`,
+    // `Error`, `Math`) are not in that map.
+    for name in [
+        "*", "void", "Null", "Boolean", "String", "Class", "Function", "int", "uint", "Number",
+        "double", "decimal", "Array", "Object", "RegExp", "XML", "XMLList", "Vector",
+    ] {
+        assert!(is_builtin(name), "{name} must be a builtin");
+    }
+    for name in ["Date", "Error", "Math", "Widget", "mx.controls.Button"] {
+        assert!(!is_builtin(name), "{name} must not be a builtin");
+    }
+}
+
+#[test]
+fn es4_numeric_member_types_need_no_dependency() {
+    // `double`/`decimal` member types are builtins (`Context.java:1228-1251`),
+    // so they contribute no signature dependency, like `int`.
+    let mut class = ClassDef::new("Nums");
+    class.members = vec![var("d", "double"), var("m", "decimal")];
+    let deps = program_dependencies(&Program {
+        classes: vec![class],
+    });
+    assert!(deps.is_empty(), "{deps:?}");
+}
+
+#[test]
 fn program_deps_are_per_use_with_kinds() {
     let deps = program_dependencies(&program());
     // Superclass + interface resolve through explicit imports (i);

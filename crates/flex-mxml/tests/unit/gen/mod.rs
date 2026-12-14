@@ -12,6 +12,7 @@ pub mod state_model;
 pub mod state_overrides;
 pub mod style_decl_ns;
 pub mod typed_refs;
+pub mod typereflect;
 pub mod validate;
 mod watcher_identity;
 mod watcher_root_events;

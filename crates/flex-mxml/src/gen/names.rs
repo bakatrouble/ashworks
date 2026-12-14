@@ -28,34 +28,55 @@ pub(crate) fn is_mxml_2006(namespace: &str) -> bool {
     namespace == MXML_2006
 }
 
-/// Handler parameter type for event `name`. Java: `DeclarationHandler.invoke`
-/// (`DeclarationHandler.java:81-89`) resolves `type.getEvent(localPart)` and
-/// the handler is typed from `event.getType().getName()`
-/// (`EventInitializer.java:141`, `EventHandler.java:57`, imported at
-/// `Model.java:600`). The type comes from `[Event(name,type)]` metadata,
-/// harvested into `ComponentInfo.event_types` (`TypeTable.EventListHelper`);
-/// absent `type` defaults to `flash.events.Event` (`SymbolTable.java:71`).
+/// Handler parameter type for event `name` (`DeclarationHandler.java:81-89`,
+/// `EventHandler.java:57`): from `[Event(name,type)]` harvested into
+/// `event_types`; absent `type` defaults to `flash.events.Event`
+/// (`SymbolTable.java:71`, `TypeTable.java:848-866`).
 pub(crate) fn event_type(name: &str, info: Option<&ComponentInfo>) -> String {
     if let Some(info) = info
         && let Some(ty) = info.event_types.get(name)
     {
         return ty.clone();
     }
-    // No `[Event]` row for this name on the type: Java
-    // `SymbolTable.EVENT` is the default for an `[Event]` whose `type`
-    // item is absent (`TypeTable.java:848-866`). Per-class declarations
-    // such as `mx.states.SetEventHandler`'s
-    // `[Event(name="handler", type="Object")]` (`SetEventHandler.as:48`)
-    // arrive through the harvested `event_types` table above — there is
-    // no per-name override.
+    // Per-class `[Event(...)]` rows (e.g. `SetEventHandler.as:48`) arrive
+    // through `event_types` above — no per-name override.
     "flash.events.Event".to_string()
 }
 
-/// Java assignability (`TypeTable.isAssignableTo`/`isSubclassOf`,
-/// `TypeTable.java:684-695`): identity, or an ancestor/interface in the
-/// harvested closure. Without a type table only identity is known.
-pub(crate) fn is_assignable_to(class: &str, info: Option<&ComponentInfo>, target: &str) -> bool {
-    class == target || info.is_some_and(|info| info.ancestors.contains(target))
+/// Java assignability (`TypeTable.java:716-784`; `As3Class.java:436-484`):
+/// identity, NOTYPE (`*`, `SymbolTable.java:56`) always-true
+/// (`TypeTable.java:742`), or an ancestor/interface in the harvested
+/// closure. The `Repeater` arm makes Java's non-assignability memo
+/// (`TypeTable.java:737-740,777-781`) explicit: only `mx.core.Repeater`
+/// (`StandardDefs.java:271`, colon form normalized to dotted) and its
+/// subclasses pass. Without a type table only identity/NOTYPE are known.
+#[must_use]
+pub fn is_assignable_to(class: &str, info: Option<&ComponentInfo>, target: &str) -> bool {
+    let target = target.trim();
+    if target == "*" {
+        return true;
+    }
+    let dotted = target.replace(':', ".");
+    if dotted == "mx.core.Repeater"
+        && class.replace(':', ".") != dotted
+        && !info.is_some_and(|info| info.ancestors.contains(&dotted))
+    {
+        return false;
+    }
+    class == target
+        || class.replace(':', ".") == dotted
+        || info
+            .is_some_and(|info| info.ancestors.contains(target) || info.ancestors.contains(&dotted))
+}
+
+/// Java subclass test (`TypeTable.java:684-714`; `As3Class.java:410-420`):
+/// unlike assignability, NOTYPE (`*`) is never a supertype.
+#[must_use]
+pub fn is_subclass_of(class: &str, info: Option<&ComponentInfo>, target: &str) -> bool {
+    if target.trim() == "*" {
+        return false;
+    }
+    is_assignable_to(class, info, target)
 }
 
 /// Explicit import for the event type (`Model.java:600`).
@@ -140,11 +161,9 @@ pub fn color_value(value: &str) -> Option<String> {
     named_color(&t.to_lowercase()).map(|n| n.to_string())
 }
 
-/// Whether `name` is a color-typed property or style. Java:
-/// `AbstractBuilder.getIsColor(Property)` (`AbstractBuilder.java:511-523`)
-/// tests `[Inspectable(format="Color")]`; `getIsColor(Style)` (`:688-692`)
-/// tests `[Style(format="Color")]` (`StandardDefs.java:385-386`). Both
-/// formats are harvested into `ComponentInfo`.
+/// Whether `name` is a color-typed property or style: Java
+/// `getIsColor` tests `[Inspectable(format="Color")]` /
+/// `[Style(format="Color")]` (`AbstractBuilder.java:511-523,688-692`).
 pub(crate) fn is_color_prop(name: &str, info: Option<&ComponentInfo>) -> bool {
     match info {
         Some(info) => {
@@ -214,9 +233,9 @@ pub(crate) fn percent_prop(
 /// (`flex2/compiler/mxml/rep/init/ValueInitializer.java:602-607` and
 /// `:1007-1008`) emits `initialized(this, id)` iff
 /// `self.getType().isAssignableTo(INTERFACE_IMXMLOBJECT)` or the class has
-/// `[IMXMLObject]` metadata (`StandardDefs.java:205,357`). Both halves are
-/// now harvested: `ComponentInfo.ancestors` holds the base/interface
-/// closure, `ComponentInfo.imxmlobject` the class-metadata bit.
+/// `[IMXMLObject]` metadata (`StandardDefs.java:205,357`; metadata half:
+/// `TypeTable.hasMetadata(name, true)`, `TypeTable.java:596-603`). Both
+/// halves are harvested (`ancestors`; `imxmlobject` unions the chain).
 pub(crate) fn uses_initialized(info: Option<&ComponentInfo>) -> bool {
     match info {
         Some(info) => info.imxmlobject || info.ancestors.contains("mx.core.IMXMLObject"),
@@ -275,7 +294,8 @@ pub(crate) fn is_array_prop(name: &str, info: Option<&ComponentInfo>) -> bool {
 /// used in `ClassDefLib.vm:453-489`). With a model the type is the harvested
 /// property/style type; the caller resolves the destination object's
 /// `ComponentInfo` from the binding path.
-pub(crate) fn binding_dest_type(dest_prop: &str, info: Option<&ComponentInfo>) -> String {
+#[must_use]
+pub fn binding_dest_type(dest_prop: &str, info: Option<&ComponentInfo>) -> String {
     if let Some(info) = info {
         if let Some(ty) = info
             .properties
@@ -287,10 +307,10 @@ pub(crate) fn binding_dest_type(dest_prop: &str, info: Option<&ComponentInfo>) -
         if let Some(Some(ty)) = info.styles.get(dest_prop) {
             return ty.clone();
         }
-        return "String".to_string();
+        // Untyped/absent: Java leaves `type` null → NOTYPE
+        // (`BindingExpression.java:611-618`) — never a `String` guess.
     }
-    // Java's general no-type result (`BindingExpression.java:611`,
-    // `SymbolTable.java:56`).
+    // Java's general no-type result (`BindingExpression.java:611`).
     "*".to_string()
 }
 
@@ -307,14 +327,9 @@ pub(crate) fn is_simple_document_source(source: &str) -> bool {
         && t.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_' || c == '$')
 }
 
-/// Unconditional import seed per MXML version. This is a genuine fixed list
-/// in Java, not a stand-in: `StandardDefs.implicitImports`
-/// (`flex2/compiler/mxml/lang/StandardDefs.java:429-449`) provides the
-/// `flash.*` wildcards (including `flash.filters.*`), and
-/// `getStandardMxmlImports()` (`:554-575`) provides the `mx.*` seed added by
-/// `InterfaceCompiler.java:765`. For MXML ≥ 4 the reference drops
-/// `flash.filters.*` and adds `mx.filters.*` (SDK-16946); the 2006 list keeps
-/// `flash.filters.*`. No type direction is involved.
+/// Unconditional import seed per MXML version — a genuine fixed list in
+/// Java (`StandardDefs.java:429-449,554-575`; `InterfaceCompiler.java:765`).
+/// MXML ≥ 4 swaps `flash.filters.*` for `mx.filters.*`; no type direction.
 pub(crate) fn implicit_imports(is_2006: bool) -> &'static [&'static str] {
     if is_2006 {
         IMPLICIT_IMPORTS_2006
