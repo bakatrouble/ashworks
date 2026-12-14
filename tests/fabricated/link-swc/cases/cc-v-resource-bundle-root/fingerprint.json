@@ -1,0 +1,33 @@
+{
+ "id": "cc-v-resource-bundle-root",
+ "tool": "compc",
+ "command": [
+  "compc",
+  "-source-path=.",
+  "-include-classes=com.acme.Foo",
+  "-include-resource-bundles=bundles",
+  "-output=out.swc"
+ ],
+ "exit": 0,
+ "stdout_norm": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n<WORKDIR>/out.swc (SIZE bytes)\n",
+ "stderr_norm": "",
+ "stdout_norm_sha256": "931310b59b739d45decc76b52587358ea19f09cc4c33bd79041262e56b1ea11c",
+ "stderr_norm_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+ "swc_entries": [
+  {
+   "name": "catalog.xml",
+   "size": 2153
+  },
+  {
+   "name": "library.swf",
+   "size": 2331
+  },
+  {
+   "name": "locale/en_US/bundles.properties",
+   "size": 12
+  }
+ ],
+ "catalog_sha256": "55113f91d1cafb5e5496cdaada746c8565992a11b5fdbb57208cf996e0fe3f85",
+ "swc_bytes": 3471,
+ "swc_volatile": true
+}

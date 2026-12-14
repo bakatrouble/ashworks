@@ -52,3 +52,16 @@ ls-v-rsl-00	mxmlc -compiler.external-library-path+=libs/libRsl.swc -runtime-shar
 ls-v-swfmeta-00	mxmlc SwfMetaApp.as	cases/ls-v-swfmeta-00/fingerprint.json	2
 ls-v-swfmeta2-00	mxmlc SwfMetaApp.as	cases/ls-v-swfmeta2-00/fingerprint.json	11
 ls-v-swfmeta2-01	mxmlc SwfMetaApp.as	cases/ls-v-swfmeta2-01/fingerprint.json	6
+cc-v-no-inputs	compc -output=out.swc	cases/cc-v-no-inputs/fingerprint.json	3
+cc-v-benchmark	compc -source-path=. -include-classes=com.acme.Foo -output=out.swc -benchmark=true	cases/cc-v-benchmark/fingerprint.json	10
+cc-v-inherit-only	compc -source-path=. -include-classes=com.acme.Bar -include-inheritance-dependencies-only=true -output=out.swc	cases/cc-v-inherit-only/fingerprint.json	1
+cc-v-dup-include-file	compc -source-path=. -include-classes=com.acme.Foo -include-file=greeting,a.txt -include-file=greeting,b.txt -output=out.swc	cases/cc-v-dup-include-file/fingerprint.json	2
+cc-v-dup-stylesheet	compc -source-path=. -include-classes=com.acme.Foo -include-stylesheet=skin,a.css -include-stylesheet=skin,b.css -output=out.swc	cases/cc-v-dup-stylesheet/fingerprint.json	7
+cc-v-directory-nonempty	compc -source-path=. -include-classes=com.acme.Foo -directory=true -output=existing	cases/cc-v-directory-nonempty/fingerprint.json	4
+cc-v-directory-not-dir	compc -source-path=. -include-classes=com.acme.Foo -directory=true -output=out.swc	cases/cc-v-directory-not-dir/fingerprint.json	1
+cc-v-root-obsolete	compc -source-path=. -include-classes=com.acme.Foo -root=. -output=out.swc	cases/cc-v-root-obsolete/fingerprint.json	2
+cc-v-compute-digest-off	compc -source-path=. -include-classes=com.acme.Foo -compute-digest=false -output=out.swc	cases/cc-v-compute-digest-off/fingerprint.json	2
+cc-v-inherit-only-no-classes	compc -include-inheritance-dependencies-only=true -include-file=greeting,a.txt -output=out.swc	cases/cc-v-inherit-only-no-classes/fingerprint.json	1
+cc-v-resource-bundle-root	compc -source-path=. -include-classes=com.acme.Foo -include-resource-bundles=bundles -output=out.swc	cases/cc-v-resource-bundle-root/fingerprint.json	6
+cc-v-keep-generated	compc -source-path=. -include-classes=com.acme.Foo -compiler.keep-generated-actionscript=true -output=out.swc	cases/cc-v-keep-generated/fingerprint.json	1
+cc-v-incremental-seed	compc -source-path=. -include-classes=com.acme.Foo -incremental=true -output=out.swc	cases/cc-v-incremental-seed/fingerprint.json	45

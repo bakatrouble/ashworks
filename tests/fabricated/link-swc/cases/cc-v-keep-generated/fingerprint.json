@@ -1,0 +1,29 @@
+{
+ "id": "cc-v-keep-generated",
+ "tool": "compc",
+ "command": [
+  "compc",
+  "-source-path=.",
+  "-include-classes=com.acme.Foo",
+  "-compiler.keep-generated-actionscript=true",
+  "-output=out.swc"
+ ],
+ "exit": 0,
+ "stdout_norm": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n<WORKDIR>/out.swc (SIZE bytes)\n",
+ "stderr_norm": "",
+ "stdout_norm_sha256": "931310b59b739d45decc76b52587358ea19f09cc4c33bd79041262e56b1ea11c",
+ "stderr_norm_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+ "swc_entries": [
+  {
+   "name": "catalog.xml",
+   "size": 1202
+  },
+  {
+   "name": "library.swf",
+   "size": 1139
+  }
+ ],
+ "catalog_sha256": "8b316caf8566985538753c016db2d352a90a225beee1adf9ba6e877404b51138",
+ "swc_bytes": 1927,
+ "swc_volatile": true
+}

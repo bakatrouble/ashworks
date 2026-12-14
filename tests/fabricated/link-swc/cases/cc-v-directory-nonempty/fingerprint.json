@@ -1,0 +1,25 @@
+{
+ "id": "cc-v-directory-nonempty",
+ "tool": "compc",
+ "command": [
+  "compc",
+  "-source-path=.",
+  "-include-classes=com.acme.Foo",
+  "-directory=true",
+  "-output=existing"
+ ],
+ "exit": 1,
+ "stdout_norm": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\nApache Flex compc (Component Compiler)\nVersion 4.16.1 build 20171115\nCopyright 2017 The Apache Software Foundation.\n",
+ "stderr_norm": "command line: Error: directory 'existing' is not empty\"\n\nUse 'compc -help' for information about using the command line.\n",
+ "stdout_norm_sha256": "1f7ec600d3dc5b27fd42301414bde320a7d9d033b02795556e36b1d24ef44e35",
+ "stderr_norm_sha256": "904019d43d8bf71510c42e31440be0ad83e3cec67fca5f6ab39b188874a19dbf",
+ "swc_entries": [
+  {
+   "name": "file.txt",
+   "size": 2
+  }
+ ],
+ "catalog_sha256": null,
+ "swc_bytes": 2,
+ "swc_volatile": true
+}
