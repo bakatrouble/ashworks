@@ -58,7 +58,6 @@ public class FormTests
     implements mx.binding.IBindingClient
 {
 
-    [Inspectable]
 /**
  * @private
  **/

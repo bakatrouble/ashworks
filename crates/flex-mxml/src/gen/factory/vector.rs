@@ -17,6 +17,7 @@ impl super::super::Codegen<'_> {
         attributes: &[Attribute],
         children: &[Node],
         id: Option<String>,
+        state_filtered: bool,
     ) -> Result<String, GenError> {
         let elem_ty = super::super::exprs::attr_value(attributes, "type")
             .unwrap_or_else(|| "Object".to_string());
@@ -32,7 +33,9 @@ impl super::super::Codegen<'_> {
         let suffix = if member.is_some() { "i" } else { "c" };
         let fname = format!("_{class_name}_{short}{n}_{suffix}");
         if let Some(name) = &member {
-            self.declare(name, &ty, auto, false, tag.line)?;
+            // Filtered vector elements are state-ensured models
+            // (`StatesModel.java:227-231`); see factory/mod.rs.
+            self.declare(name, &ty, auto, auto && state_filtered, tag.line)?;
         }
         let mut values: Vec<String> = Vec::new();
         for fc in super::super::flatten(children) {

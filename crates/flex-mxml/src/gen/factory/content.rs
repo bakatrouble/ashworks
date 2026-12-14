@@ -214,7 +214,7 @@ impl Codegen<'_> {
                 if is_object_literal(tag) {
                     let id = attr_value(attributes, "id");
                     if id.is_some() {
-                        return self.support_component(tag, attributes, children, id, chain);
+                        return self.support_component(tag, attributes, children, id, false, chain);
                     }
                     // Every `fx:Object` node consumes a number (like the
                     // reference, whose 24 inline objects number the two
@@ -224,7 +224,7 @@ impl Codegen<'_> {
                     return Ok(lit);
                 }
                 let id = attr_value(attributes, "id");
-                self.support_component(tag, attributes, children, id, chain)
+                self.support_component(tag, attributes, children, id, false, chain)
             }
             Node::Array {
                 attributes,
@@ -239,7 +239,7 @@ impl Codegen<'_> {
                         line: 0,
                         col: 0,
                     };
-                    return self.support_component(&tag, attributes, children, id, chain);
+                    return self.support_component(&tag, attributes, children, id, false, chain);
                 }
                 let _ = self.next_num("Array");
                 self.array_literal(children)

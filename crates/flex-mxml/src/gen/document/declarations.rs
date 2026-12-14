@@ -26,7 +26,8 @@ impl Codegen<'_> {
             } => {
                 let id = attr_value(attributes, "id");
                 let mark = self.support.len();
-                let call = self.support_component(tag, attributes, children, id.clone(), chain)?;
+                let call =
+                    self.support_component(tag, attributes, children, id.clone(), false, chain)?;
                 let fname = call.strip_suffix("()").unwrap_or(&call).to_string();
                 let key = id.unwrap_or(fname);
                 self.decl_calls.insert(key.clone(), format!("{call};"));
@@ -48,7 +49,8 @@ impl Codegen<'_> {
                     col: 0,
                 };
                 let mark = self.support.len();
-                let call = self.support_component(&tag, attributes, children, id.clone(), chain)?;
+                let call =
+                    self.support_component(&tag, attributes, children, id.clone(), false, chain)?;
                 let fname = call.strip_suffix("()").unwrap_or(&call).to_string();
                 let key = id.unwrap_or(fname);
                 self.decl_calls.insert(key.clone(), format!("{call};"));
@@ -70,7 +72,8 @@ impl Codegen<'_> {
                     col: 0,
                 };
                 let mark = self.support.len();
-                let call = self.support_component(&tag, attributes, children, id.clone(), chain)?;
+                let call =
+                    self.support_component(&tag, attributes, children, id.clone(), false, chain)?;
                 let fname = call.strip_suffix("()").unwrap_or(&call).to_string();
                 let key = id.unwrap_or(fname);
                 self.decl_calls.insert(key.clone(), format!("{call};"));
@@ -231,7 +234,7 @@ impl Codegen<'_> {
             col: 0,
         };
         let mark = self.support.len();
-        let call = self.support_component(&tag, attributes, children, id, chain)?;
+        let call = self.support_component(&tag, attributes, children, id, false, chain)?;
         self.decl_calls.insert(key.clone(), format!("{call};"));
         let built: Vec<super::super::SupportEntry> = self.support.drain(mark..).collect();
         self.decl_defs.entry(key).or_default().extend(built);

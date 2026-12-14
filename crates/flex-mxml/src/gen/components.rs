@@ -74,7 +74,7 @@ impl Codegen<'_> {
             .cloned()
             .collect();
         let id = attr_value(&plain, "id");
-        let call = self.support_component(tag, &plain, children, id, chain)?;
+        let call = self.support_component(tag, &plain, children, id, true, chain)?;
         let func = call.strip_suffix("()").unwrap_or(&call).to_string();
         let symbol = func
             .strip_suffix("_i")
