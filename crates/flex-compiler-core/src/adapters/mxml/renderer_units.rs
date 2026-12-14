@@ -60,10 +60,21 @@ pub(super) fn record(unit: &mut CompilationUnit, generated: &Generated) {
             unit.context
                 .set(format!("mxml.extra_watcher.{}", extra.name), encoded);
         }
-        unit.add_dependency(extra.name.clone());
-        if extra.watcher {
-            unit.add_dependency(crate::codegen::watcher_setup_class("", &extra.name));
-        }
+        // The extra class is referenced as a value in the generated
+        // host code (`temp.generator = X`), a runtime-unresolved
+        // reference the reference transfers to `unit.expressions`
+        // (`As3Compiler.java:609`); record it expression-kind so the
+        // linker's category insertion order matches.
+        unit.add_dependency_kinded(extra.name.clone(), "e");
+        // The extra unit's own watcher edge is recorded on the extra
+        // unit itself when it compiles (its generated code references
+        // `_XWatcherSetupUtil` by name), mirroring the reference:
+        // `CompilerAPI.addGeneratedSources` adds the watcher
+        // `MultiName` to the *host* unit's expressions
+        // (`CompilerAPI.java:3507-3539`), and for an inline/named
+        // renderer that host is the renderer's own compilation
+        // unit, not the enclosing document — the document unit only
+        // depends on the renderer class itself.
         names.push(extra.name.clone());
     }
     unit.context.set("mxml.extra_units", names.join(","));

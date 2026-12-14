@@ -1,0 +1,68 @@
+//! Watcher-setup dependency recording (public API only): a unit
+//! whose generated code loads its own `_XWatcherSetupUtil` by name
+//! gains an expression dep on that watcher class; other units (and
+//! other watcher names) gain nothing.
+
+use flex_compiler_core::{CompilationUnit, CompilerContext, Workflow, codegen};
+
+fn unit(name: &str, definitions: &[&str]) -> CompilationUnit {
+    CompilationUnit {
+        source_name: name.into(),
+        workflow: Workflow::default(),
+        context: CompilerContext::default(),
+        bytes: None,
+        definitions: definitions.iter().map(|d| (*d).to_string()).collect(),
+        defined_classes: Vec::new(),
+        referenced_names: std::collections::HashSet::new(),
+        placeholders: Vec::new(),
+        interface_first_dep: false,
+        implements_interfaces: Vec::new(),
+        implements_entry_ordinal: 0,
+        class_census: Vec::new(),
+        external_classes: abc::emitter::ExternalClasses::default(),
+        dependencies: Vec::new(),
+        dependency_kinds: Vec::new(),
+        generated_text: None,
+        diagnostics: vec![],
+        mixins: Vec::new(),
+        extra_classes: Vec::new(),
+        resource_bundle_history: Vec::new(),
+        assets: Vec::new(),
+        embeds: Vec::new(),
+        embed_classes: Vec::new(),
+        mxml_components: Vec::new(),
+        mxml_known_defs: Vec::new(),
+    }
+}
+
+#[test]
+fn own_watcher_reference_records_expression_dep() {
+    // Inline-renderer shape: the extra unit defines
+    // `MainInnerClass0` and its generated code loads
+    // `_MainInnerClass0WatcherSetupUtil` by name.
+    let mut unit = unit("MainInnerClass0-generated.as", &["MainInnerClass0"]);
+    let text = "var watcherSetupUtilClass:Object = \
+                getDefinitionByName(\"_MainInnerClass0WatcherSetupUtil\");";
+    codegen::record_watcher_dependency(&mut unit, text);
+    assert_eq!(unit.dependencies, ["_MainInnerClass0WatcherSetupUtil"]);
+    assert_eq!(unit.dependency_kinds, ["e"]);
+}
+
+#[test]
+fn other_watcher_reference_records_nothing() {
+    // A different document's watcher name is not this unit's own
+    // generated dep (the host-attribution rule: each watcher edge
+    // lives on the unit defining its host class).
+    let mut unit = unit("Main-generated.as", &["Main"]);
+    let text = "var c:Object = getDefinitionByName(\"_MyRendererWatcherSetupUtil\");";
+    codegen::record_watcher_dependency(&mut unit, text);
+    assert!(unit.dependencies.is_empty(), "{:?}", unit.dependencies);
+}
+
+#[test]
+fn packaged_class_watcher_name_is_sanitized() {
+    let mut unit = unit("Foo.as", &["com.example.Foo"]);
+    let text = "var c:Object = getDefinitionByName(\"_com_example_FooWatcherSetupUtil\");";
+    codegen::record_watcher_dependency(&mut unit, text);
+    assert_eq!(unit.dependencies, ["_com_example_FooWatcherSetupUtil"]);
+}

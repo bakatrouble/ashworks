@@ -98,7 +98,7 @@ pub use loader::{LoaderData, LoaderKind, emit_library_root_factory, emit_loader}
 pub use names::{
     BUNDLE_INFO_CLASS, BUNDLE_INFO_SOURCE, factory_class, flex_init_class, flex_init_source,
     generated_name, is_loader_root, keep_name, loader_class, loader_source, maybe_keep_generated,
-    sanitize, styles_class, watcher_setup_class, watcher_setup_source,
+    record_watcher_dependency, sanitize, styles_class, watcher_setup_class, watcher_setup_source,
 };
 pub use scrape::{
     css_stem, embed_class_import_roots, mxml_root_local, scrape_as3_imports, scrape_mixins,

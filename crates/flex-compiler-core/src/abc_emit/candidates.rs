@@ -105,7 +105,11 @@ pub(super) fn playerglobal_candidates() -> Vec<PathBuf> {
 }
 
 /// Framework `.swc` paths under the libs directory holding playerglobal
-/// (`frameworks/libs/*.swc`), sorted for determinism.
+/// (`frameworks/libs/*.swc` plus `frameworks/libs/mx/*.swc` — the
+/// reference config's `<library-path>` lists both `libs` and `libs/mx`
+/// (`frameworks/flex-config.xml:80-85`), and the mx halo classes
+/// (`mx.core:Application`, `mx.containers:*`, …) live only in
+/// `libs/mx/mx.swc`), sorted for determinism.
 pub(super) fn framework_lib_candidates() -> Vec<PathBuf> {
     if std::env::var("FLEX_NO_CHAINS").is_ok() {
         return Vec::new();
@@ -126,6 +130,10 @@ pub(super) fn framework_lib_candidates() -> Vec<PathBuf> {
     if let Some(flexlib) = noted_root() {
         dirs.push(flexlib.join("libs"));
     }
+    // `libs/mx` sibling scan (see the doc comment): same `.swc` filter,
+    // appended after each libs dir's own entries in sorted order below.
+    let mx_dirs: Vec<PathBuf> = dirs.iter().map(|dir| dir.join("mx")).collect();
+    dirs.extend(mx_dirs);
     let mut out = Vec::new();
     for dir in dirs {
         if let Ok(entries) = std::fs::read_dir(&dir) {

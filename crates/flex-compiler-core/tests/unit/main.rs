@@ -41,6 +41,7 @@ mod resolve_pull;
 mod resolve_sibling;
 mod skin_embed;
 mod timeline;
+mod watcher_dep;
 mod xfl_adapter;
 
 mod binding_twoway_syntax;

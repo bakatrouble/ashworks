@@ -80,6 +80,34 @@ pub fn watcher_setup_source(class: &str) -> String {
     format!("{class}.as")
 }
 
+/// Record the unit's own watcher-setup dependency when its generated
+/// code references the watcher by name. Mirrors the reference:
+/// `DataBindingExtension.generateWatcherSetupUtilClasses` generates
+/// `_XWatcherSetupUtil` for a bindable host class `X`
+/// (`DataBindingExtension.java:966-988`), the generated host code
+/// loads it via `getDefinitionByName("_XWatcherSetupUtil")`
+/// (`ImplementationGenerator.java:3095-3105`), and
+/// `CompilerAPI.addGeneratedSources` adds the watcher `MultiName`
+/// to the *host* unit's expressions (`CompilerAPI.java:3497-3532`),
+/// which `resolveMultiName` then promotes to a `QName` expression
+/// dep (`CompilerAPI.java:3740-3780`). The host is the unit defining
+/// `X` — for a generated renderer AS unit, that unit itself, not
+/// the enclosing MXML document.
+pub fn record_watcher_dependency(unit: &mut crate::CompilationUnit, text: &str) {
+    for def in unit.definitions.clone() {
+        let (package, class) = match def.rsplit_once('.') {
+            Some((pkg, cls)) => (pkg, cls),
+            None => ("", def.as_str()),
+        };
+        let watcher = watcher_setup_class(package, class);
+        let double_quoted = format!("getDefinitionByName(\"{watcher}\")");
+        let single_quoted = format!("getDefinitionByName('{watcher}')");
+        if text.contains(&double_quoted) || text.contains(&single_quoted) {
+            unit.add_dependency_kinded(watcher, "e");
+        }
+    }
+}
+
 /// `_CompiledResourceBundleInfo` (mirrors `I18nUtils`).
 pub const BUNDLE_INFO_CLASS: &str = "_CompiledResourceBundleInfo";
 /// `_CompiledResourceBundleInfo-generated.as`.

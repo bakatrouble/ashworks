@@ -164,8 +164,8 @@ pub(super) fn run_as3_extensions(
 }
 
 /// Record the `[Embed]` extension's outputs on the unit: each embed's
-/// synthetic class is a dependency (the reference links the generated
-/// asset class from the document), and the generated asset sources are
+/// synthetic class is an expression dependency (`EmbedEvaluator.java:175`
+/// adds it to `unit.expressions`), and the generated asset sources are
 /// kept for the prelink to compile.
 fn record_embeds(unit: &mut CompilationUnit, embed: &flex_as3::embed::EmbedExtension) {
     // Sourceless skin embeds stage no asset, so record their link dep here.
@@ -177,14 +177,14 @@ fn record_embeds(unit: &mut CompilationUnit, embed: &flex_as3::embed::EmbedExten
             let Some(path) = super::embed_source::resolve_system_font(asset) else {
                 continue;
             };
-            unit.add_dependency(asset.asset_class.clone());
+            unit.add_dependency_kinded(asset.asset_class.clone(), "e");
             unit.embeds.push(crate::UnitEmbed {
                 class_name: asset.asset_class.clone(),
                 args: super::embed_source::system_font_args(asset, &path),
             });
             continue;
         }
-        unit.add_dependency(asset.asset_class.clone());
+        unit.add_dependency_kinded(asset.asset_class.clone(), "e");
         // PBJ additionalAssets sibling (ByteArray) dep.
         if super::embed_source::is_pbj_asset(asset) {
             unit.add_dependency(format!("{}ByteArray", asset.asset_class));
@@ -359,6 +359,7 @@ pub(super) fn finish_generate_with(
     // Forward-reference census (mirrors the joint-compile name walk).
     crate::placeholders::record_generate_census(unit, program);
     record_bindable_dependency(unit, &state.bindable);
+    crate::codegen::record_watcher_dependency(unit, program_text);
     // Java's ASC graph records an `IEventDispatcher` inheritance edge
     // for bindable classes whose shallow implements check fails, even
     // when reflection already sees it flattened and no trait is

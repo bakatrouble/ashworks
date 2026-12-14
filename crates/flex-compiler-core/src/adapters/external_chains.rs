@@ -162,15 +162,21 @@ fn external_skin_part_map() -> Option<&'static SkinPartMap> {
 
 fn external_swc_candidates() -> Vec<PathBuf> {
     // Every top-level library SWC (spark classes live in `spark.swc`,
-    // mx core in `framework.swc`/`core.swc`) plus playerglobal.
+    // mx core in `framework.swc`/`core.swc`) plus the `libs/mx` scan
+    // the reference config's `<library-path>` also lists
+    // (`frameworks/flex-config.xml:80-85`; halo classes such as
+    // `mx.core:Application` live only in `libs/mx/mx.swc`, so without
+    // it superclass walks stop at the mx boundary) plus playerglobal.
     let mut out = Vec::new();
     if let Ok(home) = std::env::var("FLEX_HOME") {
         let libs = PathBuf::from(home).join("frameworks/libs");
-        if let Ok(entries) = std::fs::read_dir(&libs) {
-            for entry in entries.flatten() {
-                let path = entry.path();
-                if path.extension().is_some_and(|e| e == "swc") {
-                    out.push(path);
+        for dir in [libs.clone(), libs.join("mx")] {
+            if let Ok(entries) = std::fs::read_dir(&dir) {
+                for entry in entries.flatten() {
+                    let path = entry.path();
+                    if path.extension().is_some_and(|e| e == "swc") {
+                        out.push(path);
+                    }
                 }
             }
         }
