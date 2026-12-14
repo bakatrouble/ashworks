@@ -69,7 +69,7 @@ fn empty_catalog() -> Catalog {
 fn watcher_identity_is_kind_not_name() {
     let units = vec![
         unit(
-            "Main.as",
+            "Main.mxml",
             GeneratedKind::None,
             &["Main"],
             &["_MainWatcherSetupUtil", "_FakeWatcherSetupUtil"],
@@ -87,7 +87,7 @@ fn watcher_identity_is_kind_not_name() {
             &[],
         ),
     ];
-    let mut graph = build_graph(&units, &empty_catalog(), &["Main.as".into()]);
+    let mut graph = build_graph(&units, &empty_catalog(), &["Main.mxml".into()]);
     let sim = &graph.sim;
     let watcher = graph.app_node_of_unit[1].expect("innocent node");
     let fake = graph.app_node_of_unit[2].expect("fake node");
@@ -103,28 +103,16 @@ fn watcher_identity_is_kind_not_name() {
         "edge to watcher-named plain unit resolves: {expr_deps:?}"
     );
     // Two-phase run mirroring `mod.rs`: phase-1 host generate
-    // fails on the watcher circularity, hosts reset, phase-2
-    // generate appends the watcher companion; the fake unit
-    // arrives via normal dep appends. Both mint tickets.
+    // fails on the watcher circularity, `unitsReset` resets every
+    // not-yet-generated unit, phase-2 generate appends the watcher
+    // companion; the fake unit arrives via normal dep appends.
+    // Both mint tickets.
     for &root in &graph.roots {
         graph.sim.append(root);
     }
     graph.sim.batch2();
     graph.sim.phase = 2;
-    graph.sim.counter = 0;
-    for &node in &graph.sim.sources.clone() {
-        if !graph.sim.nodes[node].internal {
-            graph.sim.nodes[node].check_mask = 0;
-            graph.sim.nodes[node].deep_mask = 0;
-        }
-    }
-    let host = graph.app_node_of_unit[0].expect("host node");
-    let nd = &mut graph.sim.nodes[host];
-    nd.stage = 0;
-    nd.typeinfo = false;
-    nd.ticket = None;
-    nd.check_mask = 0;
-    nd.deep_mask = 0;
+    graph.sim.units_reset();
     graph.sim.batch2();
     assert!(
         graph.sim.nodes[watcher].ticket.is_some(),
@@ -335,4 +323,73 @@ fn generated_append_sets_are_kind_not_name() {
             plain.source_name
         );
     }
+}
+
+/// Deferred library units mint in iteration 2 ahead of the watcher
+/// (Java `batch`/`unitsReset` rule, synthetic numbers only): the
+/// host's first `generate` fails on the watcher circularity, so
+/// `reuse`+`unitsReset` (CompilerAPI.java:1298,1758) reset it; the
+/// deferred SWC units, first compiled in iteration 2 with cached
+/// typeInfo cleared (`removeTypeInfo`, CompilationUnit.java:
+/// 379-397), run FlowAnalyzer at `analyze1` (AbcCompiler.java:
+/// 288-318) and mint $1-$4 after the host's $0, so the watcher
+/// companion appended at the second generate mints $5 — not $1.
+#[test]
+fn deferred_library_units_mint_before_watcher() {
+    let mut host = unit(
+        "Main.mxml",
+        GeneratedKind::None,
+        &["Main"],
+        &["_MainWatcherSetupUtil"],
+    );
+    for def in ["lib.Dep0", "lib.Dep1", "lib.Dep2", "IWatcherSetupUtil2"] {
+        host.add_dependency_kinded(def.to_string(), "e");
+    }
+    let mut watcher = unit(
+        "_MainWatcherSetupUtil.as",
+        GeneratedKind::WatcherSetup,
+        &["_MainWatcherSetupUtil"],
+        &[],
+    );
+    watcher.add_dependency_kinded("IWatcherSetupUtil2".to_string(), "i");
+    let units = vec![host, watcher];
+    let catalog = Catalog {
+        swc_scripts: ["lib.Dep0", "lib.Dep1", "lib.Dep2", "IWatcherSetupUtil2"]
+            .iter()
+            .map(|def| (vec![(*def).to_string()], Vec::new()))
+            .collect(),
+        player_scripts: Vec::new(),
+        player_defs: HashSet::new(),
+        components: HashSet::new(),
+    };
+    let mut graph = build_graph(&units, &catalog, &["Main.mxml".into()]);
+    for &root in &graph.roots {
+        graph.sim.append(root);
+    }
+    graph.sim.batch2();
+    graph.sim.phase = 2;
+    graph.sim.units_reset();
+    graph.sim.batch2();
+
+    let host_node = graph.app_node_of_unit[0].expect("host node");
+    let watcher_node = graph.app_node_of_unit[1].expect("watcher node");
+    assert_eq!(graph.sim.nodes[host_node].ticket, Some(0), "host first");
+    let mut lib_tickets: Vec<u32> = graph.sim.nodes[host_node].deps[3]
+        .iter()
+        .filter_map(|dep| match dep {
+            Dep::Node(index) => graph.sim.nodes[*index].ticket,
+            Dep::Unresolved | Dep::Player => None,
+        })
+        .collect();
+    lib_tickets.sort_unstable();
+    assert_eq!(
+        lib_tickets,
+        vec![1, 2, 3, 4],
+        "four deferred library units mint ahead of the watcher"
+    );
+    assert_eq!(
+        graph.sim.nodes[watcher_node].ticket,
+        Some(5),
+        "watcher mints after host + deferred library units"
+    );
 }

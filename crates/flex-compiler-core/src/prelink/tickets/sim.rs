@@ -64,6 +64,15 @@ pub struct TicketNode {
     pub(super) raw_deps: Vec<(String, String)>,
     pub stage: u8,
     pub typeinfo: bool,
+    /// Cached-typeInfo flag (`CompilationUnit.hasTypeInfo`): true for
+    /// SWC/playerglobal units copied from the library cache
+    /// (`Source.copyCompilationUnit`, Source.java:823-829) and for any
+    /// unit that reached `Done` (`setState(Done)`,
+    /// CompilationUnit.java:463-467); false for application units and
+    /// for library units first compiled in a later batch iteration
+    /// (their `unitsReset` cleared it via `removeTypeInfo`,
+    /// CompilationUnit.java:379-397). Gates `analyze1` minting.
+    pub cached_typeinfo: bool,
     pub(super) appended: bool,
     pub check_mask: u64,
     pub deep_mask: u64,
@@ -100,6 +109,7 @@ impl TicketNode {
             raw_deps,
             stage: 0,
             typeinfo: false,
+            cached_typeinfo: matches!(kind, NodeKind::Swc | NodeKind::Player),
             appended: false,
             check_mask: 0,
             deep_mask: 0,
@@ -238,14 +248,18 @@ impl TicketSim {
                 }
             }
             A1 => {
-                // Library units (SWC scripts, playerglobal) carry
-                // typeInfo and never run ASC analysis in Java
-                // (`As3Compiler.analyze1` returns at once when
-                // `unit.hasTypeInfo`, As3Compiler.java:507-510), so
-                // the FlowAnalyzer file-private mint
-                // (`Context.java:190-203`) never fires for them and
-                // they consume no ticket.
-                if !library && self.nodes[node].ticket.is_none() {
+                // The FlowAnalyzer file-private mint
+                // (`FlowAnalyzer.java:2652` via `Context.java:190-203`)
+                // fires at `analyze1` only when the unit has no cached
+                // typeInfo: `As3Compiler.analyze1` returns at once when
+                // `unit.hasTypeInfo` (As3Compiler.java:507-510), and
+                // `AbcCompiler.analyze1` likewise (AbcCompiler.java:
+                // 288-296). Library units copied from the SWC cache
+                // therefore never mint, but library units first
+                // compiled in a later batch iteration (the deferred
+                // set, typeInfo cleared by `unitsReset`) mint here and
+                // consume counter values in that iteration.
+                if !self.nodes[node].cached_typeinfo && self.nodes[node].ticket.is_none() {
                     self.nodes[node].ticket = Some(self.counter);
                     self.counter += 1;
                 }
@@ -265,6 +279,15 @@ impl TicketSim {
             }
             GEN => {
                 self.on_generate(node);
+                // `markDone` sets `Done` when bytecode is available
+                // (CompilerAPI.java:4415-4419), and `setState(Done)`
+                // sets `hasTypeInfo = typeInfo != null`
+                // (CompilationUnit.java:463-467). The first-iteration
+                // host generate fails on the watcher circularity and
+                // produces no bytecode, so it never reaches `Done`.
+                if !(self.phase == 1 && self.hosts_with_watcher.contains(&node)) {
+                    self.nodes[node].cached_typeinfo = true;
+                }
                 self.resolve_deps(node, b"e");
             }
             POST => self.resolve_deps(node, b"e"),
@@ -302,6 +325,36 @@ impl TicketSim {
         }
     }
 
+    /// `reuse()` + `unitsReset` between B1 iterations
+    /// (`CompilerAPI.java:1298,1758-1777`): the shared ticket counter
+    /// resets, every non-internal unit that has not generated yet
+    /// (no bytecode, `Source.isCompiled` Source.java:301-304) is
+    /// reset — workflow, typeInfo and ticket cleared
+    /// (`CompilationUnit.reset`, CompilationUnit.java:379-397) — and
+    /// generated units keep their state with check bits cleared.
+    /// Internal (playerglobal) units are untouched. The first host
+    /// generate fails on the watcher circularity, so the host is
+    /// among the reset units here.
+    pub fn units_reset(&mut self) {
+        self.counter = 0;
+        for &node in &self.sources.clone() {
+            if self.nodes[node].internal {
+                continue;
+            }
+            self.nodes[node].check_mask = 0;
+            self.nodes[node].deep_mask = 0;
+            // Hosts with a watcher companion are never compiled by
+            // the first generate (it fails on the circularity), even
+            // when the simulated host reached the generate stage.
+            if self.nodes[node].stage < GEN || self.hosts_with_watcher.contains(&node) {
+                self.nodes[node].stage = 0;
+                self.nodes[node].typeinfo = false;
+                self.nodes[node].cached_typeinfo = false;
+                self.nodes[node].ticket = None;
+            }
+        }
+    }
+
     /// `batch`: `batch2` + `reuse` (counter reset), resetting
     /// not-yet-generated units while any remain.
     pub(super) fn batch(&mut self) {
@@ -327,6 +380,7 @@ impl TicketSim {
                 if !self.nodes[node].internal && self.nodes[node].stage < GEN {
                     self.nodes[node].stage = 0;
                     self.nodes[node].typeinfo = false;
+                    self.nodes[node].cached_typeinfo = false;
                     self.nodes[node].ticket = None;
                 }
             }

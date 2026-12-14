@@ -5,10 +5,11 @@
 //!
 //! * B1 runs two `batch2` iterations when a document host carries
 //!   bindings — the first host `generate` fails on the watcher
-//!   circularity (`DataBindingExtension` generates the watcher
-//!   companion after codegen), `unitsReset`+`reuse` reset the
-//!   hosts, and the second iteration assigns final tickets with
-//!   the deferred closure appended late.
+//!   circularity (no bytecode, so not compiled), `unitsReset`+
+//!   `reuse` reset every not-yet-generated unit, and the second
+//!   iteration assigns final tickets: deferred units (typeInfo
+//!   cleared) mint ahead of the watcher companion appended at the
+//!   host's second generate.
 //! * The PreLink segment appends `_Styles` units first.
 //! * The postRun segment appends FlexInit, then the loader
 //!   subclass (SystemManager/FlexModuleFactory), each its own
@@ -84,21 +85,15 @@ impl DependencyPreLink {
             sim.phase = 1;
             sim.batch2();
             sim.phase = 2;
-            sim.counter = 0;
-            for &node in &sim.sources.clone() {
-                if !sim.nodes[node].internal {
-                    sim.nodes[node].check_mask = 0;
-                    sim.nodes[node].deep_mask = 0;
-                }
-            }
-            for &host in &sim.hosts_with_watcher.clone() {
-                let nd = &mut sim.nodes[host];
-                nd.stage = 0;
-                nd.typeinfo = false;
-                nd.ticket = None;
-                nd.check_mask = 0;
-                nd.deep_mask = 0;
-            }
+            // Iteration-1 abort at the host generate: the host's
+            // `generate` fails on the watcher circularity (no
+            // bytecode), so `unitsReset`+`reuse`
+            // (CompilerAPI.java:1298,1758) reset every unit that has
+            // not generated — the host included — and the second
+            // iteration assigns final tickets as the deferred units
+            // (typeInfo cleared) mint ahead of the watcher companion
+            // appended at the host's second generate.
+            sim.units_reset();
             sim.batch2();
             sim.counter = 0;
             // PreLink segment: Styles appended first (mints $0 in

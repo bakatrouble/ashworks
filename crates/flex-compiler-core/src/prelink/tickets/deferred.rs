@@ -38,6 +38,35 @@ fn explicit_imports(text: &str) -> HashSet<String> {
     imports
 }
 
+/// Library units reachable from library seeds through library
+/// units only: Java first compiles these in iteration 2 (cached
+/// typeInfo cleared by `unitsReset`, so they mint). Library deps
+/// of deferred application units compile in iteration 1 — the
+/// application unit's own first iteration resolves them — and keep
+/// cache typeInfo, so they never mint.
+fn lib_seed_closure(nodes: &[TicketNode], seeds: &HashSet<usize>) -> HashSet<usize> {
+    let mut lib_mint: HashSet<usize> = HashSet::new();
+    let mut stack: Vec<usize> = seeds
+        .iter()
+        .copied()
+        .filter(|&seed| matches!(nodes[seed].kind, NodeKind::Swc | NodeKind::Player))
+        .collect();
+    while let Some(node) = stack.pop() {
+        if !lib_mint.insert(node) {
+            continue;
+        }
+        for slot_deps in &nodes[node].deps {
+            for dep in slot_deps {
+                let Dep::Node(target) = dep else { continue };
+                if matches!(nodes[*target].kind, NodeKind::Swc | NodeKind::Player) {
+                    stack.push(*target);
+                }
+            }
+        }
+    }
+    lib_mint
+}
+
 #[allow(
     clippy::too_many_arguments,
     clippy::too_many_lines,
@@ -54,7 +83,7 @@ pub(super) fn compute_deferred(
     extra: &[usize],
     postrun: &[usize],
     watcher_nodes: &[usize],
-) -> (HashSet<usize>, Vec<usize>) {
+) -> (HashSet<usize>, Vec<usize>, HashSet<usize>) {
     // Watcher-companion defs (kind-carrying units, see `graph`):
     // host edges to them are not dep edges in iteration 1.
     let watcher_defs: HashSet<String> = watcher_nodes
@@ -146,6 +175,9 @@ pub(super) fn compute_deferred(
             .first()
             .is_none_or(|def| !catalog.components.contains(def))
     });
+    // Library units Java first compiles in iteration 2 (cached
+    // typeInfo cleared, so they mint): see `lib_seed_closure`.
+    let lib_mint = lib_seed_closure(nodes, &seeds);
     let reach = |exclude_host_se: bool| -> HashSet<usize> {
         let mut seen: HashSet<usize> = HashSet::new();
         let mut stack: Vec<usize> = roots
@@ -198,5 +230,5 @@ pub(super) fn compute_deferred(
             }
         }
     }
-    (deferred, hosts_with_watcher)
+    (deferred, hosts_with_watcher, lib_mint)
 }

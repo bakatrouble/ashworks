@@ -309,7 +309,7 @@ pub fn build_graph(
         }
     }
 
-    let (deferred, hosts_with_watcher) = super::deferred::compute_deferred(
+    let (deferred, hosts_with_watcher, lib_mint) = super::deferred::compute_deferred(
         &nodes,
         &resolver,
         catalog,
@@ -321,6 +321,17 @@ pub fn build_graph(
         &postrun,
         &watcher_nodes,
     );
+
+    // Library units first compiled in the second B1 iteration have
+    // no SWC-cache typeInfo (`unitsReset` cleared it via
+    // `removeTypeInfo`, CompilationUnit.java:387): their `analyze1`
+    // runs FlowAnalyzer and mints (AbcCompiler.java:288-318), unlike
+    // library units compiled in the first iteration.
+    for &mint_node in &lib_mint {
+        if deferred.contains(&mint_node) {
+            nodes[mint_node].cached_typeinfo = false;
+        }
+    }
 
     Graph {
         sim: TicketSim {
