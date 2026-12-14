@@ -31,11 +31,12 @@ use asc_frontend::ast as A;
 /// Marker pushed by normal completion.
 const MARKER_NORMAL: u8 = 255;
 
-/// Stack depth at a handler entry. The reference's `max_stack` for these
-/// shapes is one above the exception-plus-scope peak, so the entry counts
-/// two slots; the body and the marker reset the estimate explicitly.
-fn handler_entry(fr: &mut Frame) {
-    fr.cur_depth = 2;
+/// Stack depth at a handler entry: the try body's end depth plus the
+/// exception the handler receives (`stack(1); // ex received on stack:`,
+/// `ActionBlockEmitter.java:4178` in `Catch`, relative to the tracked
+/// depth at the jump over the preceding clause).
+fn handler_entry(fr: &mut Frame, entry_depth: i32) {
+    fr.cur_depth = entry_depth;
 }
 
 /// `pushscope`, counted toward `max_scope` (the reference keeps the scope
@@ -146,7 +147,7 @@ impl super::super::Emitter<'_> {
             let hl = fr.asm.label();
             fr.jump(l_after);
             fr.asm.bind(hl);
-            handler_entry(fr);
+            handler_entry(fr, body_end_depth + 1);
             let temp = fr.tmp();
             open_catch_scope(fr, activation, base + exc_index(i), temp);
             if let Some(p) = param {
@@ -210,7 +211,7 @@ impl super::super::Emitter<'_> {
         fr.jump(l_finally_body);
         let hl_default = fr.asm.label();
         fr.asm.bind(hl_default);
-        handler_entry(fr);
+        handler_entry(fr, fr.cur_depth + 1);
         let scope_temp = fr.tmp();
         open_catch_scope(fr, activation, base + exc_index(clause_count), scope_temp);
         scope_push(fr);

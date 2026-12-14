@@ -275,3 +275,36 @@ fn control_flow_and_exceptions() {
     );
     let _ = stats;
 }
+
+#[test]
+fn catch_handler_entry_depth_is_try_end_plus_exception() {
+    // Java rule (`ActionBlockEmitter.java:4178`, `Catch`): the handler
+    // tracker depth is the try body's end depth plus one (`stack(1); //
+    // ex received on stack:`). Here the try body is balanced (ends at
+    // depth 0) and peaks at 2, so the handler prologue peaks at
+    // 1 (exception) +1 (this) -1 (pushscope) +1 (newcatch) +1 (dup) = 3,
+    // and that peak is the body's `max_stack`. A flat entry depth of 2
+    // would record 4.
+    let (bytes, _) = emit_src(
+        r"package {
+            public class S {
+                public var w:Number;
+                public function S() {
+                    try { this.w = 1; } catch (e:Error) { this.w = 2; }
+                }
+            }
+        }",
+    );
+    let r = ruffle_abc(&bytes);
+    let with_exc: Vec<_> = r
+        .method_bodies
+        .iter()
+        .filter(|b| !b.exceptions.is_empty())
+        .collect();
+    assert_eq!(with_exc.len(), 1, "exactly one body has exceptions");
+    assert_eq!(with_exc[0].exceptions.len(), 1, "one catch clause");
+    assert_eq!(
+        with_exc[0].max_stack, 3,
+        "handler entry is try-end depth + the received exception"
+    );
+}
