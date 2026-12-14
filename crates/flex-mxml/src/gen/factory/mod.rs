@@ -80,11 +80,18 @@ impl Codegen<'_> {
             matches!(c, Node::Component { tag, attributes, children: kids }
                 if self.is_state_filtered(tag, attributes, kids))
         });
+        let explicit_id = id.clone();
         let auto =
             id.is_none() && (attrs::is_endpoint(attributes) || scoped_attr || filtered_child);
         let member = id.or_else(|| auto.then(|| format!("_{class_name}_{short}{n}")));
         let suffix = if member.is_some() { "i" } else { "c" };
         let fname = format!("_{class_name}_{short}{n}_{suffix}");
+        // `processReparents` resolves a reparent target through the
+        // declaration map (StatesModel.java:663-668): remember the
+        // creator behind each explicit id.
+        if let Some(id) = &explicit_id {
+            self.record_factory(id, &fname);
+        }
         if let Some(name) = &member {
             let inspectable = class == "Object";
             self.declare(name, &class, auto, inspectable, tag.line)?;

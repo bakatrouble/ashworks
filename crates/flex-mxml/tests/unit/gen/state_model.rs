@@ -213,6 +213,75 @@ fn root_filtered_children_use_shared_factories_and_reverse_additems() {
 }
 
 #[test]
+fn reparent_moves_target_via_additems_and_leaves_content() {
+    // `fx:Reparent` inside the destination group: the reparent entry
+    // is filtered from the destination's content array
+    // (`Array.getElementInitializerIterator`, Array.java:113-122),
+    // the target gains a deferred `AddItems` override in the
+    // reparent's states (`processReparentNode` /
+    // `constructAddItems`, StatesModel.java:275-342,838-873), and a
+    // group whose only child is state-filtered to another state
+    // still assigns the empty content array (the synthetic `Array`
+    // model exists, `OkCoerceToArray`, AbstractBuilder.java:949-955).
+    let code = generated(
+        "<s:Application xmlns:fx=\"http://ns.adobe.com/mxml/2009\" \
+         xmlns:s=\"library://ns.adobe.com/flex/spark\">\
+         <s:states><s:State name=\"a\"/><s:State name=\"b\" basedOn=\"a\"/></s:states>\
+         <s:Group id=\"g1\"><s:Button id=\"moving\" label=\"m\" includeIn=\"a\"/></s:Group>\
+         <s:Group id=\"g2\" includeIn=\"b\">\
+         <fx:Reparent target=\"moving\" includeIn=\"b\"/></s:Group>\
+         </s:Application>",
+        "ReparentCase",
+    );
+    assert!(
+        code.contains("temp.mxmlContent = [];"),
+        "empty content array assignment missing:\n{code}"
+    );
+    assert!(
+        !code.contains("[null]"),
+        "reparent leaked into a content array as null:\n{code}"
+    );
+    let reparent = code
+        .find(
+            "{itemsFactory: _ReparentCase_Button1_factory, destination: \"g2\", \
+             propertyName: \"mxmlContent\", position: \"first\"}",
+        )
+        .expect("reparent AddItems wiring");
+    let own = code
+        .find("_ReparentCase_Group2_factory, destination: null")
+        .expect("g2 own AddItems");
+    assert!(
+        reparent < own,
+        "reparent override must lead the state's AddItems list \
+         (deferred registration, StatesModel.java:1108-1111):\n{code}"
+    );
+}
+
+#[test]
+fn reparent_after_persistent_sibling_uses_relative_to() {
+    // `buildRelativeSiblingList` (StatesModel.java:702-742) stops at
+    // the first persistent preceding sibling in the destination:
+    // the reparent lands `after` it instead of `first`.
+    let code = generated(
+        "<s:Application xmlns:fx=\"http://ns.adobe.com/mxml/2009\" \
+         xmlns:s=\"library://ns.adobe.com/flex/spark\">\
+         <s:states><s:State name=\"a\"/><s:State name=\"b\" basedOn=\"a\"/></s:states>\
+         <s:Group id=\"g1\"><s:Button id=\"moving\" label=\"m\" includeIn=\"a\"/></s:Group>\
+         <s:Group id=\"g2\" includeIn=\"b\"><s:Button id=\"anchor\" label=\"x\"/>\
+         <fx:Reparent target=\"moving\" includeIn=\"b\"/></s:Group>\
+         </s:Application>",
+        "ReparentAfter",
+    );
+    assert!(
+        code.contains(
+            "{itemsFactory: _ReparentAfter_Button1_factory, destination: \"g2\", \
+             propertyName: \"mxmlContent\", position: \"after\", relativeTo: [\"anchor\"]}"
+        ),
+        "relative reparent AddItems missing:\n{code}"
+    );
+}
+
+#[test]
 fn implicit_arrays_consume_array_numbers_in_build_order() {
     // Every implicit array property value is a Java `Array` model
     // (`AbstractBuilder.java:949-955` OkCoerceToArray) whose

@@ -65,26 +65,40 @@ pub(crate) fn expand_state_list(
     out
 }
 
+/// States a filtered node is added in: the include list when
+/// non-empty, else every declared state minus the exclude list
+/// (`consolidateStateNames`/`inverseOf`, StatesModel.java:582-586,
+/// 926-939), group-expanded both ways.
+#[allow(
+    clippy::similar_names,
+    reason = "include/exclude lists are the Java consolidated-state inputs"
+)]
+pub(crate) fn target_states(
+    state_names: &[String],
+    groups: &[(String, Vec<String>)],
+    includes: &[String],
+    excludes: &[String],
+) -> Vec<String> {
+    if includes.is_empty() {
+        let excluded = expand_state_list(groups, excludes);
+        state_names
+            .iter()
+            .filter(|s| !excluded.contains(s))
+            .cloned()
+            .collect()
+    } else {
+        expand_state_list(groups, includes)
+    }
+}
+
 impl StateSpecific {
-    /// States this child is added in: the include list when non-empty,
-    /// else every declared state minus the exclude list
-    /// (`consolidateStateNames`/`inverseOf`, StatesModel.java:582-586,
-    /// 926-939), group-expanded both ways.
+    /// States this child is added in (see [`target_states`]).
     pub(crate) fn targets(
         &self,
         state_names: &[String],
         groups: &[(String, Vec<String>)],
     ) -> Vec<String> {
-        if self.includes.is_empty() {
-            let excluded = expand_state_list(groups, &self.excludes);
-            state_names
-                .iter()
-                .filter(|s| !excluded.contains(s))
-                .cloned()
-                .collect()
-        } else {
-            expand_state_list(groups, &self.includes)
-        }
+        target_states(state_names, groups, &self.includes, &self.excludes)
     }
 }
 
@@ -97,6 +111,11 @@ pub(crate) struct ContentSibling {
     /// skips without reading the id.
     pub(crate) id: String,
     pub(crate) state_specific: bool,
+    /// Expanded states the sibling is added in (empty for persistent
+    /// siblings); the reparent relative-placement walk intersects
+    /// these with the target's states (`buildRelativeSiblingList`,
+    /// StatesModel.java:702-742).
+    pub(crate) states: Vec<String>,
 }
 
 /// Model id of a just-built default-content child: its explicit `id`

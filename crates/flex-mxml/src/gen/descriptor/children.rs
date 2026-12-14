@@ -132,6 +132,7 @@ impl Codegen<'_> {
                         preceding.push(super::super::ContentSibling {
                             id: attr_value(attributes, "id").unwrap_or_default(),
                             state_specific: true,
+                            states: self.sibling_states(attributes),
                         });
                         continue;
                     }
@@ -191,6 +192,7 @@ impl Codegen<'_> {
                         preceding.push(super::super::ContentSibling {
                             id: sibling_id.unwrap_or_default(),
                             state_specific: false,
+                            states: Vec::new(),
                         });
                     } else {
                         let call = self.descriptor_prop_value(child, class)?;
@@ -198,10 +200,39 @@ impl Codegen<'_> {
                             preceding.push(super::super::ContentSibling {
                                 id: sid,
                                 state_specific: false,
+                                states: Vec::new(),
                             });
                         }
                         default_items.push(call);
                     }
+                }
+                Node::Reparent {
+                    attributes, line, ..
+                } => {
+                    // Filtered from descriptor content like any array
+                    // element (`Array.java:113-122`); queue the
+                    // deferred `AddItems` override resolved after the
+                    // walk (`processReparents`, StatesModel.java:
+                    // 653-681) with this node's destination/property
+                    // context.
+                    let parent_is_style = property_name.as_deref().is_some_and(|p| {
+                        self.component_info_for(class)
+                            .as_ref()
+                            .is_some_and(|i| i.styles.contains_key(p))
+                    });
+                    self.queue_reparent(
+                        attributes,
+                        *line,
+                        destination.map(str::to_string),
+                        property_name.clone(),
+                        &preceding,
+                        parent_is_style,
+                    );
+                    preceding.push(super::super::ContentSibling {
+                        id: attr_value(attributes, "target").unwrap_or_default(),
+                        state_specific: true,
+                        states: self.sibling_states(attributes),
+                    });
                 }
                 Node::Binding { attributes } => {
                     let source = super::super::values::strip_braces(

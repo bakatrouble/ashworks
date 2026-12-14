@@ -152,6 +152,11 @@ impl Codegen<'_> {
         let mut items: Vec<String> = Vec::new();
         let mut texts: Vec<String> = Vec::new();
         let mut preceding: Vec<ContentSibling> = Vec::new();
+        // Default content was declared (the synthetic `Array` model
+        // exists) even if every entry below is filtered out.
+        let had_elements = defaults
+            .iter()
+            .any(|c| !matches!(c, Node::Text(_) | Node::State { .. }));
         for child in defaults {
             match child {
                 Node::Text(t) if !t.trim().is_empty() => texts.push(t.trim().to_string()),
@@ -182,6 +187,31 @@ impl Codegen<'_> {
                     preceding.push(ContentSibling {
                         id: attr_value(attributes, "id").unwrap_or_default(),
                         state_specific: true,
+                        states: self.sibling_states(attributes),
+                    });
+                }
+                Node::Reparent {
+                    attributes, line, ..
+                } => {
+                    // Reparent entries leave the content array
+                    // (`Array.getElementInitializerIterator`,
+                    // Array.java:113-122) and queue an `AddItems`
+                    // override resolved after the walk
+                    // (`processReparents`, StatesModel.java:653-681).
+                    let parent_is_style =
+                        info.as_ref().is_some_and(|i| i.styles.contains_key(prop));
+                    self.queue_reparent(
+                        attributes,
+                        *line,
+                        member.map(str::to_string),
+                        Some(prop.to_string()),
+                        &preceding,
+                        parent_is_style,
+                    );
+                    preceding.push(ContentSibling {
+                        id: attr_value(attributes, "target").unwrap_or_default(),
+                        state_specific: true,
+                        states: self.sibling_states(attributes),
                     });
                 }
                 _ => {
@@ -192,6 +222,7 @@ impl Codegen<'_> {
                         preceding.push(ContentSibling {
                             id,
                             state_specific: false,
+                            states: Vec::new(),
                         });
                     }
                     items.push(call);
@@ -229,6 +260,18 @@ impl Codegen<'_> {
             } else {
                 lines.push(format!("{target}.{prop} = {};", items[0]));
             }
+        } else if texts.is_empty()
+            && had_elements
+            && (prop == "mxmlContent" || super::names::is_array_prop(prop, info.as_ref()))
+        {
+            // The synthetic `Array` model exists (default content was
+            // declared) even when every entry is state-specific or a
+            // reparent the array filter drops, so the empty array is
+            // still assigned (`OkCoerceToArray`,
+            // AbstractBuilder.java:949-955; `Array` number consumed
+            // like the non-empty wrap above).
+            let _ = self.next_num("Array");
+            lines.push(format!("{target}.{prop} = [];"));
         }
         Ok(())
     }

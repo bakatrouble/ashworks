@@ -127,6 +127,10 @@ impl Codegen<'_> {
         } else {
             self.emit_spark_root(attributes, children, tag.line)?;
         }
+        // Deferred reparents resolve against the finished document
+        // (`MxmlDocument.postProcessStates`, MxmlDocument.java:956-964)
+        // before the states array renders their AddItems overrides.
+        self.process_reparents();
         // State factories + the `states` array come last: they reference
         // every state-specific child, which may appear anywhere above.
         self.finish_states();
@@ -243,8 +247,24 @@ impl Codegen<'_> {
                 | Node::Operation { .. }
                 | Node::Method { .. }
                 | Node::Arguments { .. }
-                | Node::Reparent { .. }
                 | Node::InlineComponent { .. } => {}
+                Node::Reparent {
+                    attributes, line, ..
+                } => {
+                    // Root-level reparent (`DocumentBuilder.java:685-689`
+                    // analyzes it like a nested declaration): filtered
+                    // from the content array (`Array.java:113-122`),
+                    // queued for the deferred `AddItems` pass with the
+                    // document root as context (destination and
+                    // propertyName both null, as for root filtered
+                    // children).
+                    self.queue_reparent(attributes, *line, None, None, &preceding, false);
+                    preceding.push(super::ContentSibling {
+                        id: attr_value(attributes, "target").unwrap_or_default(),
+                        state_specific: true,
+                        states: self.sibling_states(attributes),
+                    });
+                }
                 Node::Binding { attributes } => {
                     let source = super::values::strip_braces(
                         &attr_value(attributes, "source").unwrap_or_default(),
@@ -277,6 +297,7 @@ impl Codegen<'_> {
                         preceding.push(super::ContentSibling {
                             id: attr_value(attributes, "id").unwrap_or_default(),
                             state_specific: true,
+                            states: self.sibling_states(attributes),
                         });
                     } else {
                         let call = self.inline_value(child)?;
@@ -284,6 +305,7 @@ impl Codegen<'_> {
                             preceding.push(super::ContentSibling {
                                 id,
                                 state_specific: false,
+                                states: Vec::new(),
                             });
                         }
                         content.push(call);

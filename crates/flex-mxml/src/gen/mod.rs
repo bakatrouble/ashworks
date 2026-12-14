@@ -65,6 +65,7 @@ pub use names::{binding_dest_type, color_value, is_assignable_to, is_subclass_of
 mod model;
 mod names;
 mod renderers;
+mod reparent;
 mod scaffold;
 mod scope;
 mod states;
