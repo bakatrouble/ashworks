@@ -2,7 +2,9 @@
 
 use flex_compiler_core::prelink::tickets::graph::{Catalog, build_graph};
 use flex_compiler_core::prelink::tickets::sim::Dep;
-use flex_compiler_core::{CompilationUnit, CompilerContext, GeneratedKind, Workflow};
+use flex_compiler_core::{
+    CompilationUnit, CompilerContext, GeneratedKind, UnitResolveState, Workflow,
+};
 use std::collections::HashSet;
 
 fn unit(
@@ -40,7 +42,7 @@ fn unit(
         mxml_known_defs: Vec::new(),
         generated_kind: kind,
         file_private_ticket: None,
-        resolve_state: Default::default(),
+        resolve_state: UnitResolveState::default(),
     };
     for dep in dependencies {
         unit.add_dependency_kinded((*dep).to_string(), "e");

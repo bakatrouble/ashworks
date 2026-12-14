@@ -3,8 +3,8 @@
 //! drives the real `AscAdapter` harvest.
 
 use flex_compiler_core::{
-    AscAdapter, Benchmark, CompilationUnit, CompileConfig, CompileError, CompilerSlot, Driver,
-    MultiName, NoPreLink, NullBenchmark, Source, SubCompiler, SymbolTable, mime,
+    Benchmark, CompilationUnit, CompileConfig, CompileError, CompilerSlot, Driver, MultiName,
+    NoPreLink, NullBenchmark, Source, SubCompiler, SymbolTable, mime,
 };
 
 /// Fake sub-compiler standing in for the ASC adapter's transfer points.

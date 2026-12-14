@@ -11,13 +11,7 @@
 //! namespaces, analyze2 types/namespaces/imports); one end-to-end test
 //! drives the real `AscAdapter` harvest.
 
-use super::resolve_phases_harness::{
-    PhaseFake, compile_one, compile_sources, dep_kinds, multi, seeded_symbols,
-};
-use flex_compiler_core::{
-    AscAdapter, Benchmark, CompilationUnit, CompileConfig, CompileError, CompilerSlot, Driver,
-    MultiName, NoPreLink, NullBenchmark, Source, SubCompiler, SymbolTable, mime,
-};
+use super::resolve_phases_harness::{PhaseFake, compile_one, dep_kinds, multi, seeded_symbols};
 #[test]
 fn resolve_phases_promote_multinames_to_kinded_dependencies() {
     let base = multi(&["foo"], "Base");
