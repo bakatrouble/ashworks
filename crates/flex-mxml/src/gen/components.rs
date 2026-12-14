@@ -15,6 +15,11 @@ use super::{Codegen, ContentSibling, GenError, StateSpecific};
 
 impl Codegen<'_> {
     /// True when a visual child takes the state-filter factory path.
+    /// Pre-Flex-4 documents (MXML 2006) never qualify:
+    /// `ComponentBuilder.isSpecialAttribute` (ComponentBuilder.java:
+    /// 849-877) makes only `id` special below version 4, so
+    /// `includeIn`/`excludeFrom` resolve as ordinary component
+    /// attributes (and fail there).
     pub(crate) fn is_state_filtered(
         &self,
         tag: &Tag,
@@ -22,7 +27,8 @@ impl Codegen<'_> {
         children: &[Node],
     ) -> bool {
         let _ = (tag, children);
-        self.states_declared
+        !self.is_2006
+            && self.states_declared
             && attributes
                 .iter()
                 .any(|a| is_state_filter(&a.name) && !a.value.trim().is_empty())
@@ -164,6 +170,15 @@ impl Codegen<'_> {
         if self.explicit_states.is_some() {
             // The state factories are constructor properties, emitted
             // with the other root properties by the descriptor path.
+            return;
+        }
+        if self.is_2006 {
+            // Version < 4 documents get no states declaration at all
+            // (`MxmlDocument.getStatesDeclaration`,
+            // MxmlDocument.java:1023-1027; the AST twin gates
+            // identically (ImplementationGenerator.java:1369-1379)).
+            // The 2006 explicit-override
+            // syntax above is the only states emission.
             return;
         }
         self.import("mx.states.State");

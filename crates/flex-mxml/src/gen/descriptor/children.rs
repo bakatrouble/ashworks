@@ -1,0 +1,213 @@
+//! Descriptor children walk (split from `mod.rs` for the 400-line
+//! cap): default content / visual children of one descriptor node,
+//! including state-filtered child registration.
+
+use crate::dom::Node;
+
+use super::super::exprs::attr_value;
+use super::super::manifest::{child_component_class, is_component_ns, is_state_filter};
+use super::super::model::{ValidationError, unknown_attribute_message};
+use super::super::{Codegen, GenError};
+
+impl Codegen<'_> {
+    /// Default content and visual children (Halo containers nest
+    /// descriptors; other components take the default property).
+    ///
+    /// State-filtered children are excluded from the descriptor
+    /// (`setDescriptorInit(false)`, StatesModel.java:247;
+    /// `DescriptorGenerator.java:182`) but still wired through the
+    /// shared states model (`registerStateSpecificNode` /
+    /// `constructAddItems`, StatesModel.java:178-268, 838-873): a
+    /// MovieClip (halo container) parent carries no `propertyName`
+    /// (only array/vector contexts do, ibid.:216-222), while a
+    /// default-property parent names its property. The nearest
+    /// preceding persistent sibling of each filtered child is
+    /// force-declared (`buildRelativeSiblingList`, ibid.:702-742).
+    #[allow(
+        clippy::cognitive_complexity,
+        clippy::too_many_lines,
+        reason = "one branch per child shape (filtered, descriptor, default property, Binding), mirroring the reference content walk"
+    )]
+    pub(super) fn build_descriptor_children(
+        &mut self,
+        class: &str,
+        children: &[Node],
+        indent: &str,
+        destination: Option<&str>,
+    ) -> Result<(Vec<Vec<String>>, Vec<String>), GenError> {
+        let halo_container = class.starts_with("mx.containers.") || class == "mx.core.Application";
+        // Default-property name for non-MovieClip parents (the
+        // array-context `parentProperty`, StatesModel.java:216-222).
+        let property_name = if halo_container {
+            None
+        } else {
+            let info = self.component_info_for(class);
+            Some(
+                info.as_ref()
+                    .and_then(|i| i.default_property.as_deref())
+                    .or_else(|| super::super::explicit_states::framework_default_property(class))
+                    .unwrap_or("mxmlContent")
+                    .to_string(),
+            )
+        };
+        // Child indices a filtered sibling's relative placement will
+        // name: walk backwards to the first persistent sibling
+        // (`buildRelativeSiblingList` stops there).
+        let is_candidate = |child: &Node| {
+            matches!(child, Node::Component { tag, .. }
+                if !(Self::is_named_property(child)
+                    || is_component_ns(tag)
+                        && tag.local.starts_with(|c: char| c.is_ascii_lowercase())))
+        };
+        let mut promoted: std::collections::HashSet<usize> = std::collections::HashSet::new();
+        if halo_container {
+            let candidates: Vec<usize> = children
+                .iter()
+                .enumerate()
+                .filter(|(_, c)| is_candidate(c))
+                .map(|(i, _)| i)
+                .collect();
+            for (pos, &idx) in candidates.iter().enumerate() {
+                let Node::Component {
+                    tag,
+                    attributes,
+                    children: kids,
+                } = &children[idx]
+                else {
+                    continue;
+                };
+                if !self.is_state_filtered(tag, attributes, kids) {
+                    continue;
+                }
+                for &prev in candidates[..pos].iter().rev() {
+                    let Node::Component {
+                        tag: ptag,
+                        attributes: pattrs,
+                        children: pkids,
+                    } = &children[prev]
+                    else {
+                        continue;
+                    };
+                    if !self.is_state_filtered(ptag, pattrs, pkids) {
+                        promoted.insert(prev);
+                        break;
+                    }
+                }
+            }
+        }
+        let mut child_descs: Vec<Vec<String>> = Vec::new();
+        let mut default_items: Vec<String> = Vec::new();
+        let mut preceding: Vec<super::super::ContentSibling> = Vec::new();
+        for (idx, child) in children.iter().enumerate() {
+            match child {
+                Node::Component { .. } if Self::is_named_property(child) => {}
+                Node::Component {
+                    tag,
+                    attributes,
+                    children,
+                } => {
+                    if is_component_ns(tag)
+                        && tag.local.starts_with(|c: char| c.is_ascii_lowercase())
+                    {
+                        continue;
+                    }
+                    if self.is_state_filtered(tag, attributes, children) {
+                        self.emit_filtered(
+                            tag,
+                            attributes,
+                            children,
+                            destination.map(str::to_string),
+                            property_name.clone(),
+                            &preceding,
+                        )?;
+                        preceding.push(super::super::ContentSibling {
+                            id: attr_value(attributes, "id").unwrap_or_default(),
+                            state_specific: true,
+                        });
+                        continue;
+                    }
+                    let child_class =
+                        child_component_class(tag, self.opts.package_classes.as_ref()).ok_or_else(
+                            || GenError::UnresolvedType {
+                                qualified: tag.qualified(),
+                            },
+                        )?;
+                    // MXML 2006 (version < 4): state filters are not
+                    // special attributes (`ComponentBuilder.
+                    // isSpecialAttribute`, ComponentBuilder.java:
+                    // 855-862), so they fail attribute resolution
+                    // like any unknown attribute.
+                    if self.is_2006 && self.opts.component_model.is_some() {
+                        for attr in attributes {
+                            if is_state_filter(&attr.name) {
+                                self.validation_errors.push(ValidationError {
+                                    line: tag.line,
+                                    message: unknown_attribute_message(
+                                        &attr.name,
+                                        &self.prefix_ns,
+                                        &child_class,
+                                    ),
+                                });
+                            }
+                        }
+                    }
+                    self.import(&child_class);
+                    if halo_container {
+                        let sub = format!("{indent}    ");
+                        let mut desc = vec![format!("{sub}new mx.core.UIComponentDescriptor({{")];
+                        let (entries, sibling_id) = self.descriptor_entries(
+                            &child_class,
+                            attributes,
+                            children,
+                            &format!("{sub}  "),
+                            false,
+                            tag.line,
+                            promoted.contains(&idx),
+                        )?;
+                        desc.extend(entries);
+                        desc.push(format!("{sub}}})"));
+                        child_descs.push(desc);
+                        preceding.push(super::super::ContentSibling {
+                            id: sibling_id.unwrap_or_default(),
+                            state_specific: false,
+                        });
+                    } else {
+                        let call = self.descriptor_prop_value(child, class)?;
+                        if let Some(sid) = super::super::content_sibling_id(attributes, &call) {
+                            preceding.push(super::super::ContentSibling {
+                                id: sid,
+                                state_specific: false,
+                            });
+                        }
+                        default_items.push(call);
+                    }
+                }
+                Node::Binding { attributes } => {
+                    let source = super::super::values::strip_braces(
+                        &super::super::exprs::attr_value(attributes, "source").unwrap_or_default(),
+                    );
+                    let dest = super::super::exprs::attr_value(attributes, "destination")
+                        .unwrap_or_default();
+                    if !source.is_empty() && !dest.is_empty() {
+                        self.has_binding_tags = true;
+                        self.bindings.push(super::super::PendingBinding {
+                            source,
+                            dest,
+                            explicit_setter: true,
+                            two_way: if super::super::exprs::attr_value(attributes, "twoWay")
+                                .as_deref()
+                                == Some("true")
+                            {
+                                super::super::TwoWayDest::FxRootOnly
+                            } else {
+                                super::super::TwoWayDest::None
+                            },
+                        });
+                    }
+                }
+                _ => {}
+            }
+        }
+        Ok((child_descs, default_items))
+    }
+}
