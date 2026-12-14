@@ -4,8 +4,8 @@ use super::frame::Frame;
 use super::{Result, err};
 use crate::constant_pool::Multiname;
 use crate::op::{
-    OP_APPLYTYPE, OP_COERCE, OP_CONSTRUCTPROP, OP_FINDPROPSTRICT, OP_GETDESCENDANTS, OP_GETLEX,
-    OP_GETPROPERTY, OP_GETSUPER, OP_POP,
+    OP_APPLYTYPE, OP_COERCE, OP_FINDPROPSTRICT, OP_GETDESCENDANTS, OP_GETLEX, OP_GETPROPERTY,
+    OP_GETSUPER, OP_POP,
 };
 use asc_frontend::ast as A;
 

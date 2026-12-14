@@ -209,3 +209,11 @@ impl PoolBuilder {
         }
     }
 }
+
+/// Split a dotted qualified name into `(package_uri, short)`.
+pub(crate) fn split_dotted(dotted: &str) -> (&str, &str) {
+    match dotted.rfind('.') {
+        Some(i) => (&dotted[..i], &dotted[i + 1..]),
+        None => ("", dotted),
+    }
+}

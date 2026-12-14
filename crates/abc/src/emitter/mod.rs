@@ -71,6 +71,7 @@ mod new_ident;
 mod ns_calls;
 mod oneshot;
 mod operators;
+pub(super) use pools::split_dotted;
 mod pools;
 mod private_ns;
 mod program;
@@ -390,12 +391,4 @@ struct CurClass {
     /// `[Mixin]` class: foreign-receiver runtime-namespace accesses
     /// take the LONG form (namespace load as a find/get pair).
     is_mixin: bool,
-}
-
-/// Split a dotted qualified name into `(package_uri, short)`.
-fn split_dotted(dotted: &str) -> (&str, &str) {
-    match dotted.rfind('.') {
-        Some(i) => (&dotted[..i], &dotted[i + 1..]),
-        None => ("", dotted),
-    }
 }

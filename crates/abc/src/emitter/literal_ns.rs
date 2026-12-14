@@ -24,9 +24,8 @@ impl super::Emitter<'_> {
             return None;
         }
         let name = q.name.as_deref()?;
-        let uri = match q.qualifier.as_deref().map(|x| &x.kind) {
-            Some(A::ExprKind::Str(s)) => s,
-            _ => return None,
+        let Some(A::ExprKind::Str(uri)) = q.qualifier.as_deref().map(|x| &x.kind) else {
+            return None;
         };
         if q.is_attr {
             let n = self.pool.string(name);
