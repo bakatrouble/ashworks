@@ -196,7 +196,7 @@ impl SubCompiler for MxmlAdapter {
             &text,
             &doc,
             symbols,
-            self.source_path.clone(),
+            self.source_path.as_ref(),
         );
         if !unresolved.is_empty() {
             return Err(mxml_model::render_validation_errors(

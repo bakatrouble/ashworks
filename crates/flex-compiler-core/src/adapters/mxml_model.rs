@@ -15,7 +15,7 @@ use flex_mxml::dom::Node;
 use flex_mxml::r#gen::{ComponentInfo, ComponentModel, resolve_tag_class};
 
 pub use super::mxml_class::{derive_mxml_class, derive_mxml_class_in};
-use super::mxml_service_meta::collect_views;
+use super::mxml_service_meta::{collect_renderer_views, collect_views};
 use crate::resolve::{AbcCache, AbcMemberTables, component_info};
 use crate::{Source, SourcePath, SymbolTable};
 
@@ -53,13 +53,9 @@ impl ComponentModel for UnitModel {
 }
 
 /// Build the per-document component table into the unit: resolve every
-/// component tag (root included) through the generator's own lookup,
-/// harvest merged views for framework classes, and snapshot known
-/// definitions for the existence check.
-///
-/// Returns positioned `Could not resolve … to a component implementation.`
-/// errors for unresolvable non-root components (the root keeps the
-/// base-class rejection). Empty means every component resolved.
+/// component tag (root included), harvest merged views, snapshot known
+/// definitions. Returns `Could not resolve …` errors for unresolvable
+/// non-root components (empty means every component resolved).
 #[allow(
     clippy::too_many_lines,
     reason = "tags, RPC services, checks and warnings"
@@ -70,9 +66,10 @@ pub fn collect_component_model(
     text: &str,
     doc: &flex_mxml::dom::Document,
     symbols: &SymbolTable,
-    source_path: Option<SourcePath>,
+    source_path: Option<&SourcePath>,
 ) -> Vec<flex_mxml::r#gen::ValidationError> {
     let check = source_path.map(|path| {
+        let path = path.clone();
         flex_mxml::r#gen::PackageClassCheck::new(move |qname: &str| path.find_file(qname).is_some())
     });
     let cache = AbcCache::new();
@@ -104,9 +101,7 @@ pub fn collect_component_model(
             });
         }
     }
-    // When the root itself does not resolve, the reference builder
-    // never gets going (single base-class rejection downstream), so
-    // per-use-site child errors are suppressed entirely.
+    // Unresolved root: per-use-site child errors suppressed entirely.
     let root_unresolved =
         root_tag(doc).is_some_and(|tag| resolve_tag_class(tag, check.as_ref()).is_none());
     let suppress_children = root_unresolved || language_missing;
@@ -165,6 +160,15 @@ pub fn collect_component_model(
     }
     // RPC service/operation nodes are dedicated DOM variants (`ValueInitializer.java:602-607`).
     collect_views(doc, &tables, &cache, &mut views);
+    // Renderer companion roots (`collect_renderer_views`).
+    collect_renderer_views(
+        doc,
+        &tables,
+        &cache,
+        check.as_ref(),
+        source_path,
+        &mut views,
+    );
     unresolved.extend(super::mxml_halo::halo_primitive_errors(
         doc,
         &tables,
@@ -178,9 +182,7 @@ pub fn collect_component_model(
     let class_of =
         |tag: &flex_mxml::dom::Tag| class_info(tag, &tables, &cache, check.as_ref(), &views);
     unresolved.extend(flex_mxml::r#gen::document_contiguity(doc, &class_of));
-    // Builder warnings (`EventHandlerEmpty`, class deprecations) ride
-    // `unit.diagnostics` like CSS warnings: rendered now, printed by
-    // the CLI in driver order, never affecting the exit code.
+    // Builder warnings ride `unit.diagnostics` (never affect exit).
     let path = super::embed::display_path(source);
     let lines: Vec<&str> = text.lines().collect();
     for (line, message) in builder_warnings {

@@ -10,6 +10,7 @@ pub mod state_overrides;
 pub mod style_decl_ns;
 pub mod typed_refs;
 pub mod validate;
+mod watcher_root_events;
 
 use flex_mxml::r#gen::{GenError, LineMapping};
 use flex_mxml::{GenOptions, generate, parse};

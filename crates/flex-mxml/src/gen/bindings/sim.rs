@@ -72,7 +72,8 @@ impl Codegen<'_> {
                 super::super::TwoWayDest::FxRootOnly => {
                     let root = b.dest.split('.').next().unwrap_or("");
                     let id = sim.root(root);
-                    out.push((bid, vec![format!("{root}@propertyChange:{id}")]));
+                    let ev = self.root_ev(root);
+                    out.push((bid, vec![format!("{root}@{ev}:{id}")]));
                     bid += 1;
                 }
                 super::super::TwoWayDest::AttrPath => attr_reverses.push(i),
@@ -163,7 +164,8 @@ impl Codegen<'_> {
                     }
                     for ident in bare_identifiers(expr) {
                         let rid = sim.root(&ident);
-                        deps.push((bid, vec![format!("{ident}@propertyChange:{rid}")]));
+                        let ev = self.root_ev(&ident);
+                        deps.push((bid, vec![format!("{ident}@{ev}:{rid}")]));
                     }
                     if is_bare_literal(expr) {
                         sim.fresh();
@@ -236,7 +238,8 @@ impl Codegen<'_> {
                 annotated.push(format!("{}:{ae_id}", encoded[pos]));
                 for ident in bare_identifiers(expr) {
                     let rid = sim.root(&ident);
-                    deps.push((bid, vec![format!("{ident}@propertyChange:{rid}")]));
+                    let ev = self.root_ev(&ident);
+                    deps.push((bid, vec![format!("{ident}@{ev}:{rid}")]));
                 }
                 if is_bare_literal(expr) {
                     sim.fresh();

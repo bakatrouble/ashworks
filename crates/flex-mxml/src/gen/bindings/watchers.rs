@@ -10,10 +10,16 @@ impl super::super::Codegen<'_> {
     /// (`WatcherSetupUtil.vm` `writePropertyWatcher` shape), optionally
     /// with one trailing `[index]` segment (`writeArrayElementWatcher`;
     /// dot/bracket/paren-free index expressions only, matching the
-    /// context encoding). The root segment always watches the document
-    /// `[Bindable]` `propertyChange`; deeper segments resolve their
-    /// change events through the component model (`Object`-typed stub
-    /// roots — Model/Object declarations — stay `propertyChange`).
+    /// context encoding). Root-segment change events resolve through
+    /// [`Self::root_seg_events`] (Java `findEvents`/`addBindables`/
+    /// `getEventName` on the document class: a script `[Bindable]`
+    /// var contributes its declared event or the `propertyChange`
+    /// default; declared members keep `propertyChange`; otherwise
+    /// the root base class's property metadata decides, so inherited
+    /// getters with a declared `[Bindable("…")]` event watch that
+    /// declared event). Deeper segments resolve their change events
+    /// through the component model (`Object`-typed stub roots —
+    /// Model/Object declarations — stay `propertyChange`).
     /// XML roots take one `XMLWatcher` segment (`name@xml`) after the
     /// root; deeper segments are re-evaluated by the value closure.
     /// Bare script roots need a `[Bindable]` var. `fx:Binding` two-way
@@ -45,7 +51,8 @@ impl super::super::Codegen<'_> {
                     if !self.members.contains_key(root) && !self.script_has_bindable_var(root) {
                         return None;
                     }
-                    chains.push((bid, vec![format!("{root}@propertyChange")]));
+                    let ev = self.root_ev(root);
+                    chains.push((bid, vec![format!("{root}@{ev}")]));
                     bid += 1;
                 }
                 super::super::TwoWayDest::AttrPath => attr_reverses.push(i),
@@ -139,46 +146,28 @@ impl super::super::Codegen<'_> {
             // `PropertyWatcher`, then one `XMLWatcher` for the first
             // child segment; deeper segments (and any `[index]`) are
             // re-evaluated by the binding's value closure.
+            let ev = self.root_ev(root);
             if segs.len() == 1 {
-                return Some(vec![format!("{root}@propertyChange")]);
+                return Some(vec![format!("{root}@{ev}")]);
             }
             let seg = &segs[1];
             if !super::super::scope::is_valid_identifier(seg) {
                 return None;
             }
-            return Some(vec![format!("{root}@propertyChange"), format!("{seg}@xml")]);
+            return Some(vec![format!("{root}@{ev}"), format!("{seg}@xml")]);
         }
         let mut encoded: Vec<String> = Vec::with_capacity(segs.len());
         let mut cur_ty: Option<String> = None;
         for (i, seg) in segs.iter().enumerate() {
             if i == 0 {
-                match self.members.get(seg) {
-                    Some(m) => {
-                        cur_ty = Some(m.ty.clone());
-                    }
-                    None => {
-                        if segs.len() > 1 || !self.script_has_bindable_var(seg) {
-                            return None;
-                        }
-                    }
-                }
-                encoded.push(format!("{seg}@propertyChange"));
+                let (events, ty) = self.root_seg_events(seg)?;
+                cur_ty = ty;
+                encoded.push(format!("{seg}@{}", encode_events(&events)));
                 continue;
             }
             let ty = cur_ty.as_deref()?;
             let (events, next_ty) = self.seg_events(ty, seg)?;
-            let ev = events
-                .iter()
-                .map(|(name, committing)| {
-                    if *committing {
-                        name.clone()
-                    } else {
-                        format!("!{name}")
-                    }
-                })
-                .collect::<Vec<_>>()
-                .join(",");
-            encoded.push(format!("{seg}@{ev}"));
+            encoded.push(format!("{seg}@{}", encode_events(&events)));
             cur_ty = next_ty;
         }
         if let Some(expr) = index {
@@ -203,6 +192,67 @@ impl super::super::Codegen<'_> {
         }
         Some((prop.bindable_events, prop.type_name))
     }
+
+    /// Change events for a root segment (Java
+    /// `DataBindingFirstPassEvaluator.findEvents` with the document
+    /// class as watched class, lines 873-986: variable metadata
+    /// first — a `[Bindable]` script var contributes its
+    /// `getEventName` event (lines 178-198) or the
+    /// `propertyChange` default (`addBindables`, lines 125-164) —
+    /// then, when the name is only an inherited property of the
+    /// root base class, that property's getter/setter `[Bindable]`
+    /// events from the component model. Declared members are
+    /// document variables whose generated declaration carries a
+    /// bare `[Bindable]`, so they keep the default. `None` keeps
+    /// the segment outside the watcher slice, as before.
+    pub(super) fn root_seg_events(&self, name: &str) -> Option<SegEvents> {
+        if let Some(events) = self.script_bindable_events(name) {
+            return Some((events, None));
+        }
+        if let Some(member) = self.members.get(name) {
+            return Some((
+                vec![("propertyChange".to_string(), true)],
+                Some(member.ty.clone()),
+            ));
+        }
+        let info = self.component_info_for(&self.root_class)?;
+        let prop = info.properties.get(name)?;
+        if !prop.bindable_events.is_empty() {
+            return Some((prop.bindable_events.clone(), prop.type_name.clone()));
+        }
+        if prop.bindable || info.class_bindable {
+            return Some((
+                vec![("propertyChange".to_string(), true)],
+                prop.type_name.clone(),
+            ));
+        }
+        None
+    }
+
+    /// Encoded root events, defaulting to `propertyChange` where
+    /// the shape is already known eligible without a root lookup
+    /// (XML roots, two-way reverses, index-expression roots).
+    pub(super) fn root_ev(&self, name: &str) -> String {
+        self.root_seg_events(name).map_or_else(
+            || "propertyChange".to_string(),
+            |(events, _)| encode_events(&events),
+        )
+    }
+}
+
+/// Segment events encoded as `ev1,!ev2` (`!` = non-committing).
+pub(super) fn encode_events(events: &[(String, bool)]) -> String {
+    events
+        .iter()
+        .map(|(name, committing)| {
+            if *committing {
+                name.clone()
+            } else {
+                format!("!{name}")
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(",")
 }
 
 /// Split a compound source on top-level `+` (paren/bracket/string

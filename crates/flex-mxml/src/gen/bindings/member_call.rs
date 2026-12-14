@@ -2,7 +2,7 @@
 //! watcher creations in order, written-prefix encoding.
 
 use super::super::Codegen;
-use super::watchers::parse_call_full;
+use super::watchers::{encode_events, parse_call_full};
 
 impl Codegen<'_> {
     /// Walk a member-call base path: every element creates its
@@ -33,7 +33,8 @@ impl Codegen<'_> {
                                 || self.script_has_bindable_var(name);
                             if written {
                                 cur_ty = self.members.get(name).map(|m| m.ty.clone());
-                                chain.push(format!("{name}@propertyChange"));
+                                let ev = self.root_ev(name);
+                                chain.push(format!("{name}@{ev}"));
                                 Some(chain.len() - 1)
                             } else {
                                 suppressed = true;
@@ -43,17 +44,7 @@ impl Codegen<'_> {
                             && let Some((events, next_ty)) =
                                 cur_ty.as_deref().and_then(|ty| self.seg_events(ty, name))
                         {
-                            let ev = events
-                                .iter()
-                                .map(|(n, committing)| {
-                                    if *committing {
-                                        n.clone()
-                                    } else {
-                                        format!("!{n}")
-                                    }
-                                })
-                                .collect::<Vec<_>>()
-                                .join(",");
+                            let ev = encode_events(&events);
                             chain.push(format!("{name}@{ev}"));
                             cur_ty = next_ty;
                             Some(chain.len() - 1)
