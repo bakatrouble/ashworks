@@ -10,10 +10,16 @@ has duplicate ids. Gains and divergence-kind changes are printed but never
 fail: the count alone (e.g. "373/497") can hide one gain plus one loss.
 
 Run ids by `id`; reports are JSON lines with `id`/`status`/`kind` fields.
+
+Ids listed in `tests/fabricated/known-divergences.tsv` are subtracted
+before the loss/gain/kind-change checks (mirroring golden-harness, which
+subtracts them before its strict gate) and reported separately. The
+parity counts stay honest: allow-listed cases never count as matches.
 """
 
 import json
 import sys
+from pathlib import Path
 
 
 def load(path):
@@ -30,6 +36,31 @@ def load(path):
                 dups.append(cid)
             rows[cid] = row
     return rows, dups
+
+
+def load_allowlist():
+    """Ids in tests/fabricated/known-divergences.tsv (`id<TAB>reason`).
+
+    First line is the header; `#` comments and blank lines are ignored.
+    A missing file yields an empty allow-list.
+    """
+    path = (
+        Path(__file__).resolve().parent.parent
+        / "tests"
+        / "fabricated"
+        / "known-divergences.tsv"
+    )
+    ids = set()
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return ids
+    for line in lines[1:]:
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        ids.add(line.split("\t", 1)[0].strip())
+    return ids
 
 
 def show(title, ids):
@@ -52,12 +83,20 @@ def main(argv):
             failed = True
             show(f"FAIL duplicate ids in {label}", sorted(set(dups)))
 
+    allowlist = load_allowlist()
+    exceptions = sorted(
+        cid
+        for cid in allowlist
+        if (cid in baseline and baseline[cid].get("status") != "match")
+        or (cid in current and current[cid].get("status") != "match")
+    )
     losses = sorted(
         cid
         for cid, row in baseline.items()
         if row.get("status") == "match"
         and cid in current
         and current[cid].get("status") != "match"
+        and cid not in allowlist
     )
     missing = sorted(cid for cid in baseline if cid not in current)
     gains = sorted(
@@ -66,6 +105,7 @@ def main(argv):
         if cid in baseline
         and baseline[cid].get("status") != "match"
         and current[cid].get("status") == "match"
+        and cid not in allowlist
     )
     kind_changes = sorted(
         f"{cid}: {baseline[cid].get('kind', '')} -> {current[cid].get('kind', '')}"
@@ -74,6 +114,7 @@ def main(argv):
         and baseline[cid].get("status") != "match"
         and current[cid].get("status") != "match"
         and baseline[cid].get("kind") != current[cid].get("kind")
+        and cid not in allowlist
     )
     if losses:
         failed = True
@@ -83,6 +124,10 @@ def main(argv):
         show("FAIL cases missing from current report", missing)
     show("gains (baseline diverging, now match)", gains)
     show("kind changes (diverging both sides)", kind_changes)
+    show(
+        "known-diverging, allow-listed (subtracted from checks above)",
+        exceptions,
+    )
     base_match = sum(1 for r in baseline.values() if r.get("status") == "match")
     cur_match = sum(1 for r in current.values() if r.get("status") == "match")
     print(
