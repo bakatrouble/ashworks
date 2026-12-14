@@ -152,10 +152,9 @@ pub(crate) fn wanted_binary_classes(linked: &HashSet<String>) -> Vec<String> {
 ///   on frame 2. AS `ModuleBase` roots generate no `_Styles` (resource
 ///   modules) and export no cursors.
 /// - Drag cursors when `DragManager` is linked.
-/// - `__brokenImage` is deliberately NOT staged: the reference pulls it
-///   through `ImageSkin` via a generated `_Styles` unit, which our driver
-///   does not generate yet — staging it on a content guess would trade an
-///   honest gap for a coincidental match.
+/// - Any named `Assets.swf` symbol whose generated embed class is in the
+///   link closure is exported by the same rule (`SimpleMovie.java:267-283`);
+///   no symbol is excluded by its literal name.
 ///
 /// Order: the cursor embed classes are exported as `SymbolClass` tags by
 /// `SimpleMovie.exportUnitOnFrame`, which iterates the unit's `Assets`
@@ -224,10 +223,11 @@ fn wanted_cursor_symbols(
         .collect()
 }
 
-/// `Assets.swf` symbols whose generated `_class_embed_css_…` unit the
-/// link carries (the `_Styles` kept-block embeds), excluding the
-/// deliberately-unstaged `__brokenImage`. `None` when no generated
-/// units are present (hermetic fixtures) — the legacy enumeration in
+/// `Assets.swf` named symbols whose generated `_class_embed_css_…` unit the
+/// link carries (the `_Styles` kept-block embeds). Inclusion follows the
+/// link closure (`SimpleMovie.java:267-283`, `EmbedUtil.java:119-127`),
+/// never a literal symbol name. `None` when no generated units are present
+/// (hermetic fixtures) — the legacy enumeration in
 /// [`wanted_cursor_symbols`] applies then.
 fn derived_cursor_symbols(
     units: &[flex_linker::LinkUnit],
@@ -248,9 +248,11 @@ fn derived_cursor_symbols(
         if let swf::Tag::ExportAssets(exports) = tag {
             for export in exports {
                 let symbol = export.name.to_string_lossy(swf::UTF_8);
-                if symbol == "__brokenImage" {
-                    continue;
-                }
+                // Java exports every asset whose DefineTag carries a name
+                // (`SimpleMovie.java:267-283`; the name is set from
+                // ExportAssets at `TagDecoder.java:491-492`). Whether a
+                // symbol is staged is decided by the compiled link closure
+                // (`EmbedUtil.java:119-127`), never by the literal name.
                 let class_name = flex_linker::cursor_embed_class_name(&symbol);
                 if defs.contains(&class_name) {
                     symbols.push(symbol);

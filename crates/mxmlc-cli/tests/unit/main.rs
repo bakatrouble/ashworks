@@ -29,6 +29,7 @@ mod movie_metadata;
 mod movie_seeds;
 mod movie_timeline;
 mod staging_config;
+mod staging_locale_rules;
 mod staging_paths;
 mod staging_pull;
 mod staging_source_properties;

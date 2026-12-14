@@ -61,9 +61,10 @@ pub(crate) fn dep_satisfied(
 /// [`flex_swc::SwcGroup`] handle.
 ///
 /// Mirrors the `CompilerSwcContext.load` slice the linker needs:
-/// `library-path` SWCs link, player/air globals are type-check-only
-/// (extern). RSL SWCs link statically (`static-link-runtime-shared-libraries`
-/// defaults to true in `flex-config.xml`), so they keep `Library` linkage.
+/// `library-path` SWCs link; `external-library-path` globals (player/air)
+/// are type-check-only (extern). RSL SWCs link statically
+/// (`static-link-runtime-shared-libraries` defaults to true in
+/// `flex-config.xml`), so they keep `Library` linkage.
 pub(crate) struct FrameworkInputs {
     pub(crate) cache: flex_swc::SwcCache,
     pub(crate) ctx: flex_swc::SwcContext,
@@ -72,16 +73,6 @@ pub(crate) struct FrameworkInputs {
     /// the extern locations (playerglobal/airglobal/dynamic RSLs) —
     /// the `<ext>` dump-order seed (see `flex_linker::ext_java_order`).
     pub(crate) extern_seed: Vec<(i64, Vec<String>)>,
-}
-
-/// `true` for the type-check-only globals (player/air), by SWC file name.
-fn is_extern_swc(location: &str) -> bool {
-    let file = location
-        .rsplit(['/', '\\'])
-        .next()
-        .unwrap_or(location)
-        .to_ascii_lowercase();
-    file.contains("playerglobal") || file.contains("airglobal")
 }
 
 /// Parse CLI `-runtime-shared-library-path` values (`swc,rsl-url[,failover…]`)
@@ -198,7 +189,7 @@ pub(crate) fn rsl_swc_paths(entries: &[staging::RslEntry], flexlib: &str) -> Vec
 /// Dynamic RSL SWCs (`extern_swcs`, from `getRslExcludedLibraries`) enter
 /// with `External` linkage: type-check-only, never linked (the runtime
 /// loads them instead). Everything else links with `Library` linkage;
-/// player/air globals are always extern.
+/// player/air globals from `external-library-path` are always extern.
 ///
 /// Missing/unreadable lib dirs are not fatal (hermetic runs): `None` keeps
 /// the old placeholder-only link. Symbol seeding walks the first-wins
@@ -242,7 +233,8 @@ pub(crate) fn load_framework_inputs(
             }
             return;
         }
-        // Locale dirs (`locale/<loc>`) skip AIR-only bundle SWCs.
+        // Locale dirs (`locale/<loc>`) load every SWC on the library path
+        // (CompilerSwcContext.java:89-94) — no filename-based exclusion.
         if is_locale_dir(extra) {
             load_locale_dir(&mut cache, extra, &mut locations);
             return;
@@ -275,7 +267,10 @@ pub(crate) fn load_framework_inputs(
     let assignments: Vec<(String, flex_swc::Linkage)> = locations
         .iter()
         .map(|loc| {
-            let linkage = if is_extern_swc(loc) || extern_locations.contains(loc) {
+            // Extern linkage comes from the config's `external-library-path`
+            // (flex-config.xml:63-65) and dynamic RSL exclusions, tracked in
+            // `extern_locations` — never from the SWC's file name.
+            let linkage = if extern_locations.contains(loc) {
                 flex_swc::Linkage::External
             } else {
                 flex_swc::Linkage::Library
@@ -343,7 +338,7 @@ pub(crate) fn seed_framework_symbols(
     }
 }
 
-/// A `locale/<loc>` library directory (its SWCs skip AIR-only bundles).
+/// A `locale/<loc>` library directory.
 fn is_locale_dir(dir: &Path) -> bool {
     dir.is_dir()
         && dir
@@ -352,7 +347,7 @@ fn is_locale_dir(dir: &Path) -> bool {
             .is_some_and(|name| name == "locale")
 }
 
-/// Load the non-AIR SWCs of one locale directory, one level, sorted.
+/// Load every SWC of one locale directory, one level, sorted.
 fn load_locale_dir(cache: &mut flex_swc::SwcCache, dir: &Path, locations: &mut Vec<String>) {
     let Ok(entries) = std::fs::read_dir(dir) else {
         return;
@@ -364,7 +359,7 @@ fn load_locale_dir(cache: &mut flex_swc::SwcCache, dir: &Path, locations: &mut V
             .extension()
             .and_then(|ext| ext.to_str())
             .is_some_and(|ext| ext.eq_ignore_ascii_case("swc"));
-        if !is_swc || crate::staging::locale::is_air_only_swc(&path) {
+        if !is_swc {
             continue;
         }
         if let Ok(locs) = cache.load_path(&path) {
