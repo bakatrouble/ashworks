@@ -308,8 +308,7 @@ fn debug_mode_synthesizes_go_to_help_entries() {
 /// records `pos="0"` and dedups to one shared entry per kind.
 #[test]
 fn go_to_pos_zero_for_ast_generated_units() {
-    let src =
-        "package {\npublic class C {\npublic var x:int;\npublic function C() {}\n}\n}";
+    let src = "package {\npublic class C {\npublic var x:int;\npublic function C() {}\n}\n}";
     let prog = parse(src).expect("fixture must parse");
     let mut em = Emitter::new();
     em.set_debug(true);

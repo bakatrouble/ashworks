@@ -226,9 +226,9 @@ impl super::Emitter<'_> {
     pub(super) fn region_path(&self) -> String {
         let mut out = String::new();
         for seg in self.regions.iter().filter(|s| !s.is_empty()) {
-            if out.is_empty() {
-                out.clone_from(seg);
-            } else if seg.starts_with(out.as_str()) && seg[out.len()..].starts_with(':') {
+            if out.is_empty()
+                || (seg.starts_with(out.as_str()) && seg[out.len()..].starts_with(':'))
+            {
                 out.clone_from(seg);
             } else {
                 out.push('/');

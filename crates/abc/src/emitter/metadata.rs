@@ -97,10 +97,7 @@ impl super::Emitter<'_> {
                 ));
             }
             if let Some(pos) = name_offset {
-                synth.push(go_to_meta(
-                    "__go_to_definition_help",
-                    self.go_to_pos(pos),
-                ));
+                synth.push(go_to_meta("__go_to_definition_help", self.go_to_pos(pos)));
             }
         }
         self.trait_metadata(user, &synth)
@@ -153,11 +150,7 @@ impl super::Emitter<'_> {
 
     /// Definition position for a synthesized go-to entry.
     fn go_to_pos(&self, pos: usize) -> usize {
-        if self.go_to_pos_zero {
-            0
-        } else {
-            pos
-        }
+        if self.go_to_pos_zero { 0 } else { pos }
     }
 }
 

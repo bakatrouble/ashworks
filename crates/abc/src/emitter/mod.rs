@@ -37,6 +37,10 @@
     reason = "ABC u30 pool indices, register slots and opcode operands are bounded by the AVM2 encoding"
 )]
 mod act_defaults_scan;
+mod scope_types;
+
+pub(super) use scope_types::{CurClass, ImportScope, MemberDecl, StoreShape};
+
 pub mod act_slots;
 mod activation;
 mod assigns;
@@ -345,58 +349,4 @@ pub struct Emitter<'a> {
     /// [`Emitter::set_external_classes`]): dynamic flags, member names
     /// and bases for dynamic-receiver resolution across files.
     ext_classes: ExternalClasses,
-}
-
-/// Import + same-file scope for qualifying otherwise-public names
-/// (explicit imports, dotted annotations, same-file classes).
-#[derive(Clone, Default, Debug)]
-struct ImportScope {
-    package: String,
-    explicit: HashMap<String, String>,
-    /// Wildcard-import packages (`import pkg.*`): join every scope set.
-    wildcard_packages: Vec<String>,
-}
-
-/// A class/interface member for name resolution (own or same-file).
-/// `ty` carries the declared type of slot/const members (for typed
-/// increments); methods and classes leave it `None`. `ret` carries a
-/// method/getter declared return type (call-result typing).
-#[derive(Clone, Debug)]
-struct MemberDecl {
-    name: String,
-    attrs: Vec<String>,
-    is_static: bool,
-    kind: u8,
-    ty: Option<A::TypeExpression>,
-    ret: Option<A::TypeExpression>,
-}
-
-/// Object-first store shapes: instance bare stores initialize; explicit-`this`
-/// and scope stores set. `This*` shapes intern their multiname at store time.
-#[derive(Clone, Debug)]
-enum StoreShape {
-    ThisInit(String),
-    ThisSet(String),
-    /// Inherited instance member by bare name: `findproperty` then
-    /// `initproperty` (the reference initializes inherited bare stores too).
-    ScopeInit(u32),
-    ScopeSet(u32),
-    ScopeSetStrict(u32),
-}
-
-/// Class under emission, for member resolution and debug regions.
-#[derive(Clone, Debug)]
-struct CurClass {
-    /// Short name (`Class`).
-    short: String,
-    pkg_uri: String,
-    private_ns: u32,
-    /// Base chain, most-ancestral first, direct base included, self excluded
-    /// (from [`Emitter::class_chain`]).
-    chain: Vec<String>,
-    /// Class-level `use namespace` names, included in every method's scope set.
-    user_ns_names: Vec<String>,
-    /// `[Mixin]` class: foreign-receiver runtime-namespace accesses
-    /// take the LONG form (namespace load as a find/get pair).
-    is_mixin: bool,
 }
