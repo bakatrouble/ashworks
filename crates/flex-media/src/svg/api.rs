@@ -4,6 +4,7 @@
 )]
 use super::classify::walk_group;
 use super::emit::{EmitCx, SvgSwfSprite, emit_group};
+use super::refs::{check_transcode_refs, strip_empty_mask_refs};
 use std::borrow::Cow;
 use std::io::Read as _;
 use usvg::Tree;
@@ -63,6 +64,7 @@ pub fn svg_to_swf_with_fonts(
 ) -> Result<SvgSwfSprite, String> {
     let xml = maybe_decompress(bytes)?;
     let tree = svg_tree_with_fonts(&xml, fonts, system_fonts)?;
+    check_transcode_refs(&xml, &tree)?;
     let mut out = SvgSwfSprite {
         width_twips: (tree.size().width() * 20.0).round() as i32,
         height_twips: (tree.size().height() * 20.0).round() as i32,
@@ -118,7 +120,8 @@ fn svg_tree_with_fonts(xml: &[u8], fonts: &[Vec<u8>], system_fonts: bool) -> Res
         font: &resolver,
         ..usvg::Resolvers::default()
     };
-    Tree::from_data(xml, &options, &resolvers).map_err(|e| e.to_string())
+    let stripped = strip_empty_mask_refs(xml);
+    Tree::from_data(&stripped, &options, &resolvers).map_err(|e| e.to_string())
 }
 
 /// Largest gradient stop list a SWF fill carries (Flash authoring limit;
@@ -239,8 +242,13 @@ pub struct SvgSprite {
 /// callers map `shapes` onto `DefineShape3` emission later.
 pub fn transcode_svg(bytes: &[u8]) -> Result<SvgSprite, String> {
     let xml = maybe_decompress(bytes)?;
-    let tree = Tree::from_data(&xml, &usvg::Options::default(), &usvg::Resolvers::default())
-        .map_err(|e| e.to_string())?;
+    let stripped = strip_empty_mask_refs(&xml);
+    let tree = Tree::from_data(
+        &stripped,
+        &usvg::Options::default(),
+        &usvg::Resolvers::default(),
+    )
+    .map_err(|e| e.to_string())?;
     let size = tree.size();
     let mut sprite = SvgSprite {
         width: size.width(),

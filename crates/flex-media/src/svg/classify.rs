@@ -7,29 +7,25 @@ pub(crate) fn walk_group(group: &Group, sprite: &mut SvgSprite) {
         // PlaceObject CXForm, which is where Batik's GraphicContext alpha
         // ended up. Recorded as a gate only when combined with blend modes.
     }
-    if group.blend_mode() != usvg::BlendMode::Normal {
-        gate(
-            sprite,
-            group.id(),
-            "group",
-            "non-normal blend-mode has no DefineShape equivalent \
-             (Flex FXG path shells to AS3 for exotic blends instead)",
-        );
-    }
+    // Blend modes are not gated: Java ignores them on the
+    // `SpriteGraphics2D.defineShape` path (no composite/blend is ever
+    // consulted, `SpriteGraphics2D.java:145-191`), and emission
+    // ignores them identically (probed parity).
     if group.clip_path().is_some() {
-        // Supported: clip geometry lowers to `DefineShape`s placed with
-        // `clipDepth` (see `emit_group`). No gate.
+        // Not gated: Java ignores vector clips (`defineShape` never
+        // consults `GraphicContext.clip`); content emits unclipped.
+        // The clip only applies inside opacity-group rasterization.
     }
     if group.mask().is_some() {
-        // Geometry-only approximation: the mask subtree lowers to clip
-        // shapes (`clipDepth`), but mask luminance/alpha is ignored — Batik
-        // rasterized the mask, which needs a rasterizer (out of scope).
+        // Java fails the whole transcode for a rendered mask
+        // (`Invalid image layout`); the emission paths reproduce
+        // that as an error. Classification keeps its gate as the
+        // prototype signal.
         gate(
             sprite,
             group.id(),
             "mask",
-            "mask lowered as geometry clip only; luminance/alpha fidelity \
-             needs rasterization (same gap as the FXG mask AS3 fallback)",
+            "rendered mask fails the transcode in Java (Invalid image layout)",
         );
     }
     if !group.filters().is_empty() {
@@ -39,14 +35,6 @@ pub(crate) fn walk_group(group: &Group, sprite: &mut SvgSprite) {
             "filter",
             "fe* filters are raster effects; parse layer cannot \
              express them as DefineShape (needs resvg/tiny-skia raster)",
-        );
-    }
-    if group.opacity().get() < 1.0 && group.blend_mode() != usvg::BlendMode::Normal {
-        gate(
-            sprite,
-            group.id(),
-            "group",
-            "opacity+blend combo: gate, see blend-mode entry",
         );
     }
     for node in group.children() {

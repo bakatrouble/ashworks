@@ -108,37 +108,6 @@ fn clip_lowes_to_clip_layer_pattern_lowered_filter_stays_gated() {
 }
 
 #[test]
-fn clip_path_emits_clip_depth() {
-    const CLIPPED: &str = r#"<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100">
-  <defs><clipPath id="cp"><rect x="10" y="10" width="30" height="20"/></clipPath></defs>
-  <g clip-path="url(#cp)"><rect x="0" y="0" width="100" height="100" fill="red"/></g>
-</svg>"#;
-    let build = svg_to_swf(CLIPPED.as_bytes(), 1, 1).expect("emit");
-    assert!(build.gates.is_empty(), "gates: {:?}", build.gates);
-    // 1 clip shape + 1 content shape, clip placement carries clipDepth.
-    assert_eq!(build.shapes.len(), 2);
-    assert_eq!(build.placements.len(), 2);
-    assert_eq!(build.placements[0].clip_depth, Some(2));
-    assert_eq!(build.placements[1].clip_depth, None);
-}
-
-#[test]
-fn mask_emits_geometry_clip_with_fidelity_gate() {
-    const MASKED: &str = r#"<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100">
-  <defs><mask id="m"><rect x="10" y="10" width="30" height="20" fill="white"/></mask></defs>
-  <g mask="url(#m)"><rect x="0" y="0" width="100" height="100" fill="red"/></g>
-</svg>"#;
-    let build = svg_to_swf(MASKED.as_bytes(), 1, 1).expect("emit");
-    assert!(
-        build.gates.iter().any(|g| g.element == "mask"),
-        "mask fidelity gate must stay: {:?}",
-        build.gates
-    );
-    assert_eq!(build.shapes.len(), 2);
-    assert_eq!(build.placements[0].clip_depth, Some(2));
-}
-
-#[test]
 fn gradient_stroke_lowes_to_gradient_line_style() {
     const GSTROKE: &str = r#"<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100">
   <defs><linearGradient id="lg"><stop offset="0" stop-color="white"/><stop offset="1" stop-color="black"/></linearGradient></defs>

@@ -25,11 +25,16 @@ mod classify;
 mod emit;
 mod paint;
 mod raster;
+mod raster_collect;
+mod refs;
+mod refscan;
 mod shape;
 
+pub(crate) use api::maybe_decompress;
 pub use api::{
     FillMap, Gate, MAX_SWF_GRADIENT_RECORDS, MappedShape, NodeMapping, SVG_FLATTEN_TOLERANCE_PX,
     SegmentCounts, StrokeMap, SvgSprite, svg_to_swf_with_fonts, transcode_svg,
     transcode_svg_with_fonts, transcode_svg_with_system_fonts,
 };
 pub use emit::{SvgPlacement, SvgRaster, SvgSwfSprite, svg_to_swf};
+pub(crate) use refscan::{ClipMaskKind, clip_mask_refs, defined_ids, mask_definition_nonempty};

@@ -13,6 +13,7 @@ use std::path::Path;
 mod font;
 mod font_loop;
 mod media;
+mod svg_check;
 mod transcode;
 
 pub use font::{

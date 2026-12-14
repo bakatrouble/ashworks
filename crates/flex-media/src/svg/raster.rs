@@ -11,13 +11,15 @@
 //! edges are hard, with no AA in the GraphicContext raster).
 //! This slice rasterizes only what tiny-skia reproduces
 //! byte-identically (probed): axis-aligned device-space geometry
-//! with solid fills/strokes (dashes included). Gradients (Batik
-//! samples at pixel origins, tiny-skia at centers), curves and
-//! diagonals (Pisces vs tiny-skia scanline inclusion), patterns,
-//! clips, masks, images, text, and nested opacity keep the vector
-//! lowering.
+//! with solid fills/strokes (dashes included) and axis-aligned
+//! clipPaths (the clip set on the buffered-image graphics applies
+//! inside the offscreen raster, `GraphicContext.java:308-324`).
+//! Gradients (Batik samples at pixel origins, tiny-skia at
+//! centers), curves and diagonals (Pisces vs tiny-skia scanline
+//! inclusion), patterns, masks, images, text, and nested opacity
+//! keep the vector lowering.
 
-use usvg::{Group, Node, Paint};
+use usvg::Group;
 
 /// Rasterized opacity group ready for lossless2 wrapping.
 pub(crate) struct RasterizedGroup {
@@ -30,137 +32,11 @@ pub(crate) struct RasterizedGroup {
     pub origin_y: i32,
 }
 
-struct Entry<'a> {
-    path: &'a usvg::Path,
-    fill: Option<tiny_skia::Shader<'static>>,
-    stroke: Option<(tiny_skia::Color, usvg::Stroke)>,
-}
-
-fn solid_color(color: usvg::Color, opacity: f32) -> tiny_skia::Color {
-    let alpha = (opacity.clamp(0.0, 1.0) * 255.0).round() as u8;
-    tiny_skia::Color::from_rgba8(color.red, color.green, color.blue, alpha)
-}
-
 fn usvg_transform(t: usvg::Transform) -> tiny_skia::Transform {
     tiny_skia::Transform::from_row(t.sx, t.ky, t.kx, t.sy, t.tx, t.ty)
 }
 
-fn fill_shader(paint: &Paint, opacity: f32) -> Option<tiny_skia::Shader<'static>> {
-    match paint {
-        Paint::Color(color) => Some(tiny_skia::Shader::SolidColor(solid_color(*color, opacity))),
-        // Gradients sample at pixel origins in Batik's rasterizer
-        // (tiny-skia samples at centers) — never byte-identical.
-        Paint::LinearGradient(_) | Paint::RadialGradient(_) | Paint::Pattern(_) => None,
-    }
-}
-
-/// Device-space axis-aligned segments only: tiny-skia and Pisces
-/// scanline inclusion agree on rectilinear edges but differ on
-/// curves/diagonals (probed: circle, 45° rect). Curves are excluded
-/// outright; lines must be horizontal/vertical after the absolute
-/// transform (epsilon for float-exact 90° rotations).
-fn device_axis_aligned(path: &usvg::Path) -> bool {
-    let t = path.abs_transform();
-    let map = |p: tiny_skia_path::Point| {
-        (
-            t.sx * p.x + t.kx * p.y + t.tx,
-            t.ky * p.x + t.sy * p.y + t.ty,
-        )
-    };
-    let axis =
-        |a: (f32, f32), b: (f32, f32)| (a.0 - b.0).abs() <= 1e-4 || (a.1 - b.1).abs() <= 1e-4;
-    let (mut cur, mut start) = ((0.0, 0.0), (0.0, 0.0));
-    for seg in path.data().segments() {
-        match seg {
-            tiny_skia_path::PathSegment::MoveTo(p) => {
-                cur = map(p);
-                start = cur;
-            }
-            tiny_skia_path::PathSegment::LineTo(p) => {
-                let next = map(p);
-                if !axis(cur, next) {
-                    return false;
-                }
-                cur = next;
-            }
-            tiny_skia_path::PathSegment::QuadTo(_, _)
-            | tiny_skia_path::PathSegment::CubicTo(_, _, _) => {
-                return false;
-            }
-            tiny_skia_path::PathSegment::Close => {
-                if !axis(cur, start) {
-                    return false;
-                }
-                cur = start;
-            }
-        }
-    }
-    true
-}
-
-fn path_entry(path: &usvg::Path) -> Option<Entry<'_>> {
-    if !device_axis_aligned(path) {
-        return None;
-    }
-    let fill = match path.fill() {
-        Some(fill) => Some(fill_shader(fill.paint(), fill.opacity().get())?),
-        None => None,
-    };
-    let stroke = match path.stroke() {
-        Some(stroke) => {
-            let Paint::Color(color) = stroke.paint() else {
-                return None;
-            };
-            // Round caps/joins and miter-clips introduce curve or
-            // diagonal boundary pixels where rasterizers disagree.
-            if !matches!(
-                stroke.linecap(),
-                usvg::LineCap::Butt | usvg::LineCap::Square
-            ) || !matches!(
-                stroke.linejoin(),
-                usvg::LineJoin::Miter | usvg::LineJoin::Bevel
-            ) {
-                return None;
-            }
-            Some((solid_color(*color, stroke.opacity().get()), stroke.clone()))
-        }
-        None => None,
-    };
-    if fill.is_none() && stroke.is_none() {
-        return None;
-    }
-    Some(Entry { path, fill, stroke })
-}
-
-/// Collect renderable entries under `group`, or `None` outside this
-/// slice. The top group's own opacity is the trigger Java drops;
-/// nested groups must be plain (opacity 1, no clip/mask).
-fn collect<'a>(group: &'a Group, top: bool, out: &mut Vec<Entry<'a>>) -> bool {
-    if group.clip_path().is_some() || group.mask().is_some() {
-        return false;
-    }
-    if !top && group.opacity().get() < 1.0 {
-        return false;
-    }
-    for child in group.children() {
-        match child {
-            Node::Group(inner) => {
-                if !collect(inner, false, out) {
-                    return false;
-                }
-            }
-            Node::Path(path) => match path_entry(path) {
-                Some(entry) => out.push(entry),
-                // Fill-less and stroke-less paths render nothing.
-                None if path.fill().is_none() && path.stroke().is_none() => {}
-                None => return false,
-            },
-            Node::Image(_) | Node::Text(_) => return false,
-        }
-    }
-    true
-}
-
+use super::raster_collect::{Entry, clip_bounds, collect};
 fn convert_path(path: &usvg::Path) -> Option<tiny_skia::Path> {
     let mut builder = tiny_skia::PathBuilder::new();
     for segment in path.data().segments() {
@@ -247,7 +123,8 @@ fn tiny_stroke(stroke: &usvg::Stroke) -> tiny_skia::Stroke {
 /// (SWF lossless2 order), or `None` outside this slice.
 pub(crate) fn rasterize_opacity_group(group: &Group) -> Option<RasterizedGroup> {
     let mut entries = Vec::new();
-    if !collect(group, true, &mut entries) || entries.is_empty() {
+    let mut clips: Vec<&usvg::Path> = Vec::new();
+    if !collect(group, true, &mut entries, &mut clips) || entries.is_empty() {
         return None;
     }
     let mut bounds = (
@@ -262,6 +139,9 @@ pub(crate) fn rasterize_opacity_group(group: &Group) -> Option<RasterizedGroup> 
         bounds.1 = bounds.1.min(b.1);
         bounds.2 = bounds.2.max(b.2);
         bounds.3 = bounds.3.max(b.3);
+    }
+    if !clips.is_empty() {
+        bounds = intersect_clip_bounds(bounds, &clips)?;
     }
     if !bounds.0.is_finite() || !bounds.2.is_finite() {
         return None;
@@ -312,6 +192,9 @@ pub(crate) fn rasterize_opacity_group(group: &Group) -> Option<RasterizedGroup> 
             pixmap.stroke_path(&built, &paint, &ts, transform, None);
         }
     }
+    if !clips.is_empty() {
+        apply_clips(&mut pixmap, &clips, width, height, shift)?;
+    }
     // tiny-skia pixels are premultiplied RGBA; SWF lossless2 wants
     // premultiplied ARGB (transparent pixels stay all-zero).
     let mut argb = Vec::with_capacity(pixmap.data().len());
@@ -329,4 +212,75 @@ pub(crate) fn rasterize_opacity_group(group: &Group) -> Option<RasterizedGroup> 
         origin_x,
         origin_y,
     })
+}
+
+/// Intersect content bounds with the clip area (Java
+/// `GraphicContext.clip` Area bounds): union of clip-path bounds
+/// clipped by the content extent.
+fn intersect_clip_bounds(
+    bounds: (f32, f32, f32, f32),
+    clips: &[&usvg::Path],
+) -> Option<(f32, f32, f32, f32)> {
+    let mut cb = (
+        f32::INFINITY,
+        f32::INFINITY,
+        f32::NEG_INFINITY,
+        f32::NEG_INFINITY,
+    );
+    for clip in clips {
+        let b = clip_bounds(clip)?;
+        cb.0 = cb.0.min(b.0);
+        cb.1 = cb.1.min(b.1);
+        cb.2 = cb.2.max(b.2);
+        cb.3 = cb.3.max(b.3);
+    }
+    Some((
+        bounds.0.max(cb.0),
+        bounds.1.max(cb.1),
+        bounds.2.min(cb.2),
+        bounds.3.min(cb.3),
+    ))
+}
+
+/// Zero every pixel outside the clip area (hard edges, like the
+/// offscreen clip): rasterize clip geometry into its own pixmap
+/// and clear uncovered pixels.
+fn apply_clips(
+    pixmap: &mut tiny_skia::Pixmap,
+    clips: &[&usvg::Path],
+    width: u16,
+    height: u16,
+    shift: tiny_skia::Transform,
+) -> Option<()> {
+    let mut clip_pixmap = tiny_skia::Pixmap::new(u32::from(width), u32::from(height))?;
+    let white = tiny_skia::Paint {
+        shader: tiny_skia::Shader::SolidColor(tiny_skia::Color::WHITE),
+        anti_alias: false,
+        ..tiny_skia::Paint::default()
+    };
+    for clip in clips {
+        let built = convert_path(clip)?;
+        let abs = usvg_transform(clip.abs_transform());
+        let transform = abs.post_concat(shift);
+        let rule = match clip
+            .fill()
+            .map_or(usvg::FillRule::NonZero, usvg::Fill::rule)
+        {
+            usvg::FillRule::EvenOdd => tiny_skia::FillRule::EvenOdd,
+            usvg::FillRule::NonZero => tiny_skia::FillRule::Winding,
+        };
+        clip_pixmap.fill_path(&built, &white, rule, transform, None);
+    }
+    for (px, cx) in pixmap
+        .data_mut()
+        .as_chunks_mut::<4>()
+        .0
+        .iter_mut()
+        .zip(clip_pixmap.data().as_chunks::<4>().0)
+    {
+        if cx[3] == 0 {
+            px.copy_from_slice(&[0, 0, 0, 0]);
+        }
+    }
+    Some(())
 }

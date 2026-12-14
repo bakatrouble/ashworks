@@ -116,13 +116,11 @@ pub(crate) fn emit_node(node: &Node, opacity: f32, cx: &mut EmitCx, out: &mut Sv
 }
 
 /// Which paint a lowered shape carries (Java: one `DefineShape` per
-/// `fill`/`stroke` call; clip layers get a dummy fill).
+/// `fill`/`stroke` call).
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum LowerMode {
     Fill,
     Stroke,
-    /// Clip-path/mask geometry: paint ignored, dummy solid fill.
-    ClipFill,
 }
 
 /// Lower one `usvg` path to a `DefineShape3` body for one paint mode.
@@ -156,12 +154,6 @@ fn path_to_shape_mode(p: &usvg::Path, shape_id: u16, mode: LowerMode) -> Option<
         lower.lower_seg(&seg);
     }
     lower.finish(shape_id)
-}
-
-/// Geometry-only lowering for clip-path/mask layers: paint is ignored (clip
-/// layers are never rendered) and a dummy solid fill stands in.
-pub(crate) fn clip_shape_for(p: &usvg::Path, shape_id: u16) -> Option<swf::Shape> {
-    path_to_shape_mode(p, shape_id, LowerMode::ClipFill)
 }
 
 /// Per-segment lowering cursor for [`path_to_shape_mode`].
@@ -201,7 +193,7 @@ impl PathLower<'_> {
         // fill-style-0 slot (`setCurrentFillStyle0`), never style 1.
         let (fill_0, line) = match self.mode {
             LowerMode::Stroke => (None, Some(1)),
-            LowerMode::Fill | LowerMode::ClipFill => (self.select_fill0.then_some(1), None),
+            LowerMode::Fill => (self.select_fill0.then_some(1), None),
         };
         self.records.push(swf::ShapeRecord::StyleChange(Box::new(
             swf::StyleChangeData {
@@ -300,15 +292,6 @@ impl PathLower<'_> {
             y_max: swf::Twips::new(y1 + grow),
         };
         let (fill_style, line_styles): (Option<swf::FillStyle>, Vec<swf::LineStyle>) = match mode {
-            LowerMode::ClipFill => (
-                Some(swf::FillStyle::Color(swf::Color {
-                    r: 255,
-                    g: 255,
-                    b: 255,
-                    a: 255,
-                })),
-                Vec::new(),
-            ),
             LowerMode::Fill => (
                 path.fill()
                     .and_then(|f| swf_fill_from_paint(f.paint(), f.opacity().get())),

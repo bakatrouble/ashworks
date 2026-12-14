@@ -1,10 +1,8 @@
 //! Image / movie / sound / SVG validation (`doTranscode` order).
 
-use std::path::Path;
-
 use super::Checker;
 use super::font::{is_bold, is_italic};
-use super::transcode::{EmbedResolveContext, absolutize, resolve_embed, resolve_source};
+use super::transcode::{EmbedResolveContext, absolutize, resolve_embed};
 
 /// `MovieTranscoder.doTranscode` order: resolve → symbol/font checks →
 /// scale-grid corners.
@@ -196,20 +194,17 @@ pub(crate) fn check_svg(ctx: &EmbedResolveContext<'_>, source: &str, checker: &m
     };
     let bytes =
         super::transcode::read_resolved_bytes(base_dir, source, &resolved).unwrap_or_default();
-    let text = String::from_utf8_lossy(&bytes);
-    if svg_has_missing_image(&text, base_dir) {
-        // Batik dies with a helpful-NPE inside `getCSSEngine()` when an
-        // `<image>` href cannot be loaded (`imgDocument` null); the
-        // transcoder wraps that JVM message verbatim.
+    // Java surfaces the first fault in document order (bridge build
+    // before paint): unresolved clip/mask references, missing images,
+    // and rendered masks compete by source position.
+    let decompressed =
+        crate::svg::maybe_decompress(&bytes).unwrap_or(std::borrow::Cow::Borrowed(&bytes[..]));
+    let text = String::from_utf8_lossy(&decompressed);
+    let abs = super::transcode::absolutize(base_dir, &resolved);
+    if let Some(message) = super::svg_check::svg_fault_message(&decompressed, &text, base_dir, &abs)
+    {
         let col = checker.col;
-        checker.fail(
-            "exception during transcoding: Cannot invoke \
-             \"org.apache.flex.forks.batik.dom.svg.SVGOMDocument.getCSSEngine()\" \
-             because \"imgDocument\" is null"
-                .to_string(),
-            false,
-            Some(col),
-        );
+        checker.fail(message, false, Some(col));
         checker.unable(source);
     }
 }
@@ -285,34 +280,6 @@ fn jpeg_premature_end(bytes: &[u8]) -> bool {
         }
     }
     true
-}
-
-/// True when an `<image>` element references a file that does not resolve.
-pub(crate) fn svg_has_missing_image(svg: &str, base_dir: &Path) -> bool {
-    let mut search = svg;
-    while let Some(at) = search.find("<image") {
-        search = &search[at..];
-        let end = search.find('>').map_or(search.len(), |e| e + 1);
-        let tag = &search[..end];
-        for key in ["href=\"", "href='", "xlink:href=\"", "xlink:href='"] {
-            let mut rest = tag;
-            while let Some(h) = rest.find(key) {
-                let quote = key.as_bytes()[key.len() - 1];
-                let after = &rest[h + key.len()..];
-                let value: String = after.chars().take_while(|&c| c as u8 != quote).collect();
-                if !value.is_empty()
-                    && !value.starts_with('#')
-                    && !value.starts_with("data:")
-                    && resolve_source(base_dir, &value).is_none()
-                {
-                    return true;
-                }
-                rest = after;
-            }
-        }
-        search = &search[end..];
-    }
-    false
 }
 
 /// Export dictionary scan for a symbol name (Java `Dictionary.getTag`).

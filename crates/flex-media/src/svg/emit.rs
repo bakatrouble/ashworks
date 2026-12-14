@@ -4,8 +4,9 @@
     reason = "SWF color/matrix fields from clamped ratios and user-space units; canvas-bounded so the u8/i32 casts cannot overflow"
 )]
 use super::api::{Gate, MAX_SWF_GRADIENT_RECORDS, has_text_elements, maybe_decompress};
-use super::shape::{clip_shape_for, emit_node};
-use usvg::{Group, Node, Tree};
+use super::refs::check_transcode_refs;
+use super::shape::emit_node;
+use usvg::{Group, Tree};
 
 /// One raster payload referenced by an emitted sprite, in walk order.
 #[derive(Debug, Clone)]
@@ -31,8 +32,9 @@ pub struct SvgPlacement {
     pub matrix: swf::Matrix,
     /// Group opacity product (< 1.0 → `PlaceObject` CXForm alpha).
     pub alpha: Option<f32>,
-    /// Clip layer: this placement clips depths `(depth+1)..=clip_depth`
-    /// (from `clipPath` or mask-geometry lowering).
+    /// Clip layer: this placement clips depths `(depth+1)..=clip_depth`.
+    /// SVG emission never sets it (Java ignores vector clips); retained
+    /// for the linker placement passthrough.
     pub clip_depth: Option<u16>,
 }
 
@@ -61,8 +63,14 @@ pub fn svg_to_swf(
     raster_id_base: u16,
 ) -> Result<SvgSwfSprite, String> {
     let xml = maybe_decompress(bytes)?;
-    let tree = Tree::from_data(&xml, &usvg::Options::default(), &usvg::Resolvers::default())
-        .map_err(|e| e.to_string())?;
+    let stripped = super::refs::strip_empty_mask_refs(&xml);
+    let tree = Tree::from_data(
+        &stripped,
+        &usvg::Options::default(),
+        &usvg::Resolvers::default(),
+    )
+    .map_err(|e| e.to_string())?;
+    check_transcode_refs(&xml, &tree)?;
     let mut out = SvgSwfSprite {
         width_twips: (tree.size().width() * 20.0).round() as i32,
         height_twips: (tree.size().height() * 20.0).round() as i32,
@@ -183,37 +191,41 @@ pub(crate) fn swf_gradient(stops: &[usvg::Stop], opacity: f32) -> swf::Gradient 
 }
 
 pub(crate) fn emit_group(group: &Group, opacity: f32, cx: &mut EmitCx, out: &mut SvgSwfSprite) {
+    // Cloned-graphics depth semantics (probe-verified): Batik paints
+    // opacity and clipPath groups on a cloned `SpriteGraphics2D`
+    // (`create()`), whose depth counter restarts at 1 because the clone
+    // constructor (`SpriteGraphics2D.java:95-100`) does not copy
+    // `depth`; the main counter is untouched by clone-drawn
+    // placements. Plain groups share the main counter.
+    let cloned = group.opacity().get() < 1.0 || group.clip_path().is_some();
+    let saved_depth = cx.depth;
+    if cloned {
+        cx.depth = 1;
+    }
     // Java parity (Batik `GraphicContext` offscreen path): a group
     // with its own `opacity < 1` rasterizes to a bitmap-fill shape
     // and the group alpha is dropped (no placement CXForm). Only
     // the contained solid-fill slice in `super::raster` qualifies;
-    // everything else keeps the vector lowering below.
+    // everything else keeps the vector lowering below. A clipPath on
+    // the group applies inside the offscreen raster (the clip is set
+    // on the buffered-image graphics, `GraphicContext.java:308-324`),
+    // but vector shapes ignore it: `defineShape`
+    // (`SpriteGraphics2D.java:145-191`) never consults the clip.
     if group.opacity().get() < 1.0 && emit_opacity_raster(group, cx, out) {
+        if cloned {
+            cx.depth = saved_depth;
+        }
         return;
     }
     let child_opacity = opacity * group.opacity().get();
-    // `clipPath` and SVG masks both lower to SWF clip layers: the clip
-    // geometry emits first (depths below), then the clipped content; each
-    // clip placement carries `clipDepth` = the max content depth (SWF clips
-    // depths `(self+1)..=clipDepth`). Batik painted the same geometry
-    // through its `GraphicContext` clip — only mask luminance/alpha has no
-    // SWF equivalent (kept as a fidelity gate).
-    if let Some(clip) = group.clip_path() {
-        emit_clipped(clip.root(), group, child_opacity, cx, out);
-        return;
-    }
-    if let Some(mask) = group.mask() {
-        out.gates.push(Gate {
-            id: group.id().to_string(),
-            element: "mask",
-            reason: "mask lowered as geometry clip only; luminance/alpha \
-             fidelity needs rasterization (same gap as the FXG mask AS3 fallback)",
-        });
-        emit_clipped(mask.root(), group, child_opacity, cx, out);
-        return;
-    }
+    // Masks never reach here: a non-empty mask fails the transcode
+    // before emission (see `super::api`), matching Java's exit-2
+    // `Invalid image layout`. An empty mask is ignored by both.
     for node in group.children() {
         emit_node(node, child_opacity, cx, out);
+    }
+    if cloned {
+        cx.depth = saved_depth;
     }
 }
 
@@ -258,52 +270,4 @@ fn emit_opacity_raster(group: &Group, cx: &mut EmitCx, out: &mut SvgSwfSprite) -
     cx.shape_id += 1;
     cx.depth += 1;
     true
-}
-
-/// Emit clip geometry, then the group's content, wiring `clipDepth` on the
-/// clip placements (clip block = placements before the content block).
-fn emit_clipped(
-    clip_root: &Group,
-    group: &Group,
-    opacity: f32,
-    cx: &mut EmitCx,
-    out: &mut SvgSwfSprite,
-) {
-    let clip_start = out.placements.len();
-    emit_clip_children(clip_root, cx, out);
-    let content_start = out.placements.len();
-    for node in group.children() {
-        emit_node(node, opacity, cx, out);
-    }
-    if out.placements.len() > content_start {
-        let max_depth = cx.depth.saturating_sub(1);
-        for place in &mut out.placements[clip_start..content_start] {
-            place.clip_depth = Some(max_depth);
-        }
-    }
-}
-
-/// Lower clip-path/mask geometry to shapes (paint ignored — clip layers
-/// are never rendered — with a dummy solid fill so the records exist).
-fn emit_clip_children(clip: &Group, cx: &mut EmitCx, out: &mut SvgSwfSprite) {
-    for node in clip.children() {
-        match node {
-            Node::Group(g) => emit_clip_children(g, cx, out),
-            Node::Path(p) => {
-                if let Some(shape) = clip_shape_for(p, cx.shape_id) {
-                    out.shapes.push(shape);
-                    out.placements.push(SvgPlacement {
-                        shape_id: cx.shape_id,
-                        depth: cx.depth,
-                        matrix: usvg_to_swf_matrix(p.abs_transform()),
-                        alpha: None,
-                        clip_depth: None,
-                    });
-                    cx.shape_id += 1;
-                    cx.depth += 1;
-                }
-            }
-            _ => {}
-        }
-    }
 }
