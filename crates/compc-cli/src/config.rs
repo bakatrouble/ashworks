@@ -19,6 +19,11 @@ pub struct Config {
     pub library_path: Vec<String>,
     /// `-compiler.keep-as3-metadata` (union of config/CLI layers).
     pub keep_as3_metadata: Vec<String>,
+    /// `-compiler.debug` as the reference resolves it for compc: the
+    /// tool default is on (`DefaultsConfigurator.loadCompcDefaults:81`
+    /// sets `compiler.debug=true` below the file/CLI layers), unlike
+    /// mxmlc's `false`.
+    pub debug: bool,
     /// Raw config layer texts (uncovered sections are scanned by the
     /// pipeline exactly like `mxmlc-cli`'s staging does).
     pub texts: Vec<String>,
@@ -87,6 +92,7 @@ pub fn resolve(
     }
     let cli_locales = args.cli_locales();
     let overrides = flex_config::CliOverrides {
+        debug: args.debug,
         target_player: args.target_player.clone(),
         locale: (!cli_locales.is_empty()).then_some(cli_locales),
         library_path: (!args.library_path.is_empty()).then(|| args.library_path.clone()),
@@ -102,12 +108,21 @@ pub fn resolve(
             return Err(e.to_string());
         }
     };
+    // compc's baked-in default for `compiler.debug` is on
+    // (`DefaultsConfigurator.loadCompcDefaults:78-85`); the shared
+    // resolver bakes the mxmlc default (`false`, `Source::Defaults`),
+    // so an unset layer resolves to true here.
+    let debug = match config.compiler.debug.source {
+        flex_config::Source::Defaults => true,
+        _ => config.compiler.debug.value,
+    };
     Ok(Config {
         flexlib: tokens.flexlib.clone(),
         target_player: config.target_player.value,
         locales: config.compiler.locale.value,
         library_path: config.compiler.library_path.value,
         keep_as3_metadata: config.compiler.keep_as3_metadata.value,
+        debug,
         texts,
     })
 }

@@ -69,16 +69,11 @@ pub fn root_source(root_class: &str, fonts: &[(String, bool, bool)]) -> String {
 }
 
 fn rsl_root_source(root_class: &str) -> String {
+    // Byte-exact `CompcPreLink.codegenRSLRootClass` pieces
+    // (`CompcPreLink.java:445-472` + `PreLink.codegenRSLSecurityWrapper`
+    // `:2525-2550`): the go-to-definition `pos` metadata in the root
+    // ABC is a byte offset into this text, so indentation matters.
     format!(
-        "package\n{{\n\nimport flash.display.Sprite;\nimport flash.system.Security;\n\n\
-/**\n *  @private\n */\n[ExcludeClass]\npublic class {root_class}\n    \
-extends flash.display.Sprite\n{{\n    public function {root_class}()\n    {{\n        super();\n    }}\n\n\
-    /*\n    *  Calls Security.allowDomain() for the SWF associated with this RSL\n    \
-*  @param a list of domains to trust. This parameter is passed to Security.allowDomain().\n    */\n   \
-public function allowDomainInRSL(... domains):void\n   {{\n       Security.allowDomain.apply(null, domains);\n   }}\n\n\
-    /*\n    *  Calls Security.allowInsecureDomain() for the SWF associated with this RSL\n    \
-*  @param a list of domains to trust. This parameter is passed to Security.allowInsecureDomain().\n    */\n   \
-public function allowInsecureDomainInRSL(... domains):void\n   {{\n       Security.allowInsecureDomain.apply(null, domains);\n   }}\n\
-}}\n\n}}\n"
+        "package\n{{\n\nimport flash.display.Sprite;\nimport flash.system.Security;\n\n/**\n *  @private\n */\n[ExcludeClass]\npublic class {root_class}\n    extends flash.display.Sprite\n{{\n    public function {root_class}()\n    {{\n        super();\n    }}\n\n   /*\n    *  Calls Security.allowDomain() for the SWF associated with this RSL\n    *  @param a list of domains to trust. This parameter is passed to Security.allowDomain().\n    */\n   public function allowDomainInRSL(... domains):void\n   {{\n       Security.allowDomain.apply(null, domains);\n   }}\n\n   /*\n    *  Calls Security.allowInsecureDomain() for the SWF associated with this RSL\n    *  @param a list of domains to trust. This parameter is passed to Security.allowInsecureDomain().\n    */\n   public function allowInsecureDomainInRSL(... domains):void\n   {{\n       Security.allowInsecureDomain.apply(null, domains);\n   }}\n}}\n\n}}\n"
     )
 }

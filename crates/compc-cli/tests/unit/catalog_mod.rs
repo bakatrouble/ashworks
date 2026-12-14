@@ -68,6 +68,7 @@ fn catalog_mod_stamps_disk_and_generated_sources() {
         locales: Vec::new(),
         library_path: Vec::new(),
         keep_as3_metadata: Vec::new(),
+        debug: true,
         texts: Vec::new(),
     };
     let roots = Roots {

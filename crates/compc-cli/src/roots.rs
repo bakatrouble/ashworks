@@ -118,6 +118,15 @@ fn source_dirs(args: &CompcArgs) -> Vec<PathBuf> {
     dirs
 }
 
+/// Directory part of a sourcepath-relative name (`com/dir/Helper` →
+/// `com/dir`, flat names → `""`): Java `Source.getRelativePath()`.
+#[must_use]
+pub fn relative_dir(source_name: &str) -> String {
+    source_name
+        .rsplit_once('/')
+        .map_or_else(String::new, |(dir, _)| dir.to_string())
+}
+
 fn slash_path(qname: &str) -> String {
     qname.replace('.', "/")
 }

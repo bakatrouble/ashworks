@@ -8,6 +8,7 @@
 
 mod args;
 mod catalog_mod;
+mod debug_default;
 mod deps;
 mod digest;
 mod factory;

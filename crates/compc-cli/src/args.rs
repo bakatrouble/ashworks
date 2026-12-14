@@ -44,6 +44,9 @@ pub struct CompcArgs {
     pub keep_as3_metadata: Vec<String>,
     /// `-compute-digest` (catalog `<digests>`; the reference default is on).
     pub compute_digest: Option<bool>,
+    /// `-compiler.debug` (compc default on: `DefaultsConfigurator
+    /// .loadCompcDefaults`); `None` leaves the config layers to decide.
+    pub debug: Option<bool>,
     pub flexlib: Option<String>,
     pub configname: Option<String>,
     pub load_config: Vec<String>,
@@ -187,6 +190,7 @@ impl CompcArgs {
                     }
                 }
                 "compute-digest" => args.compute_digest = Some(boolean(name, v)?),
+                "debug" | "compiler.debug" => args.debug = Some(boolean(name, v)?),
                 "flexlib" => args.flexlib = v.map(str::to_string),
                 "configname" => args.configname = v.map(str::to_string),
                 "load-config" => {
@@ -197,7 +201,7 @@ impl CompcArgs {
                 "version" => args.version = true,
                 "help" => args.help = true,
                 // Compiler flags accepted but not used by the covered cases.
-                "debug" | "benchmark" | "strict" | "verbose-stacktraces" => {}
+                "benchmark" | "strict" | "verbose-stacktraces" => {}
                 _ => {
                     return Err(ParseError::new(&format!(
                         "command line: Error: unknown configuration variable '{name}'"

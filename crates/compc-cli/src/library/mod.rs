@@ -237,7 +237,10 @@ fn compile_payloads(
         directories: args.source_path.clone(),
         allow_overlap: false,
     };
-    let asc = AscAdapter::new();
+    // compc `compiler.debug` defaults on (`DefaultsConfigurator
+    // .loadCompcDefaults:81`): Debug* ops, debug names, go-to metadata.
+    let mut asc = AscAdapter::new();
+    asc.debug = config.debug;
     let mut bench = NullBenchmark;
     let mut driver = Driver::new(
         CompileConfig::default(),
@@ -247,13 +250,21 @@ fn compile_payloads(
     let mut sources: Vec<Source> = roots
         .sources
         .iter()
-        .map(|root| Source::file(root.path.clone(), flex_compiler_core::mime::AS))
+        .map(|root| {
+            let mut source = Source::file(root.path.clone(), flex_compiler_core::mime::AS);
+            source.relative_path = Some(crate::roots::relative_dir(&root.source_name));
+            source
+        })
         .collect();
-    sources.push(Source::inline(
+    // Generated root TextFile source is non-debuggable in Java
+    // (`CompcPreLink.java:396-401`): no Debug* ops, names/metadata stay.
+    let mut root_source = Source::inline(
         format!("{root_class}.as"),
         flex_compiler_core::mime::AS,
         root_text.to_string(),
-    ));
+    );
+    root_source.is_debuggable = false;
+    sources.push(root_source);
     let mut pre_link = DependencyPreLink::new(source_path)
         .with_swc(libpath)
         .with_config(PreLinkConfig {
