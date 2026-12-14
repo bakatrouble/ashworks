@@ -1,0 +1,6 @@
+{
+  "id": "enc-fonts2",
+  "tool": "javac-probe",
+  "helper": "FontEncProbe.java",
+  "note": "Direct TagEncoder.visit probes for the still-missed DefineFont1/2/3, DefineFontInfo/2, DefineFontName and wide/narrow kerning-record paths"
+}

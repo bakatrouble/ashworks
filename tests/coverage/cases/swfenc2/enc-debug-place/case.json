@@ -1,0 +1,6 @@
+{
+  "id": "enc-debug-place",
+  "tool": "javac-probe",
+  "helper": "EncDebugProbe.java",
+  "note": "Direct TagEncoder probes for debug-encoder adjust paths (buttons, DoAction, DoInitAction, PlaceObject3 clip actions), PlaceObject3 field flags, SoundStreamBlock/JPEGTables/Protect generic tags, and the long-header branch"
+}
