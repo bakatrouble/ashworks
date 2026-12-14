@@ -1,0 +1,9 @@
+{
+ "id": "swftag-metadata-probe",
+ "tool": "javac-probe",
+ "helper": "MetaProbe.java",
+ "tool_args": [
+  "actions.swf"
+ ],
+ "note": "MovieMetaData.walkActions/collectActions over DoAction bytecode"
+}

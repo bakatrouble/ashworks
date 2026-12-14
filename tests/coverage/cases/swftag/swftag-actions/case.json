@@ -1,0 +1,6 @@
+{
+ "id": "swftag-actions",
+ "main": "Main.as",
+ "extra_args": [],
+ "note": "DoAction/Push/Trace bytecode decoded via Symbol embed"
+}

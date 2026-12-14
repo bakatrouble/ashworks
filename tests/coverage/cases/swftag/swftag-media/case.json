@@ -1,0 +1,6 @@
+{
+ "id": "swftag-media",
+ "main": "Main.as",
+ "extra_args": [],
+ "note": "DefineBitsLossless/JPEG2/JPEG3/Sound/ButtonSound decoding"
+}

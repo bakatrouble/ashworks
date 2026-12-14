@@ -1,0 +1,6 @@
+{
+ "id": "swftag-metadata",
+ "main": "Main.as",
+ "extra_args": [],
+ "note": "ProductInfo/Metadata/FrameLabel/ScalingGrid decoding"
+}
