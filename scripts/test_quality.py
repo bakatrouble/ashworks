@@ -69,6 +69,32 @@ DUP_OPTIONS = {
 }
 
 
+def char_literal_end(line, start):
+    """Index of the closing quote of a Rust char literal at `start`, else None.
+
+    A single quote in a signature is usually a lifetime (`&'a`, `<'static>`),
+    not a char literal. Treating it as an opening quote swallows the whole
+    function body and every following function until another quote appears.
+    """
+    if start + 1 >= len(line):
+        return None
+    i = start + 1
+    if line[i] == "\\":
+        i += 1
+        if i >= len(line):
+            return None
+        if line[i] == "u" and i + 1 < len(line) and line[i + 1] == "{":
+            close = line.find("}", i + 2)
+            if close < 0:
+                return None
+            i = close + 1
+        else:
+            i += 1
+    else:
+        i += 1
+    return i if i < len(line) and line[i] == "'" else None
+
+
 def brace_span(lines, start):
     depth = 0
     opened = False
@@ -95,8 +121,12 @@ def brace_span(lines, start):
                 j += 1
             elif ch == "/" and nxt == "/":
                 break
-            elif ch in "\"'":
+            elif ch == '"':
                 in_str = ch
+            elif ch == "'":
+                end_quote = char_literal_end(line, j)
+                if end_quote is not None:
+                    j = end_quote
             elif ch == "{":
                 depth += 1
                 opened = True

@@ -46,7 +46,7 @@ from test_quality import FN_RE, ROOT, brace_span, test_functions  # noqa: E402
 DEFAULT_CACHE = ROOT / "target" / "jev-byte-parity-cache.jsonl"
 QUESTIONS = {
     "test": "byte-parity-v1",
-    "src": "parity-maintenance-src-v1",
+    "src": "parity-maintenance-src-v2",
 }
 QUESTION_TEST = (
     "Does this Rust unit test pin byte-level parity with a Java compiler "
@@ -118,7 +118,10 @@ PARITY_PATTERNS = {
     ),
     "order": re.compile(
         r"\bbinary_search\b|\.rev\(\)|\.insert\(0\s*,|\.enumerate\(\)"
-        r"|\bOrdering\b|\bOrd\b|\bEq\b|\bHash\b"
+        r"|\bOrdering\b|\bOrd\b|\bEq\b|\bHash\b|\border(?:ing|ed)?\b"
+    ),
+    "java_hash_math": re.compile(
+        r"wrapping_mul\(\s*31\s*\)|encode_utf16\(\)|>>\s*16\)|\^\s*\(h\s*>>"
     ),
     "java_ref": re.compile(
         r"\bjava\b|\bJDK\b|\breference\b|\bparity\b|byte[- ]for[- ]byte"
@@ -141,8 +144,11 @@ def signals(snippet, scope="test"):
     if scope == "src":
         out["case_ids"] = len(CASE_ID_RE.findall(snippet))
         out["hardcoded_counts"] = len(MAGIC_COUNT_RE.findall(snippet))
+        # "in order to" is ordinary prose, not ordering machinery.
+        order_text = re.sub(r"\bin order to\b", " ", snippet, flags=re.IGNORECASE)
         out["parity_machinery"] = sorted(
-            name for name, pat in PARITY_PATTERNS.items() if pat.search(snippet)
+            name for name, pat in PARITY_PATTERNS.items()
+            if pat.search(order_text if name == "order" else snippet)
         )
         out["src_hint"] = bool(
             out["deterministic_hint"] or out["case_ids"] or out["hardcoded_counts"]
@@ -187,11 +193,20 @@ def source_functions(path, min_lines=1):
             i += 1
             continue
         end = brace_span(lines, i)
-        body = "".join(lines[i:end + 1])
-        if len(lines[i:end + 1]) >= min_lines:
+        body_lines = lines[i:end + 1]
+        if len(body_lines) >= min_lines:
+            # Doc comments and attributes immediately above the signature are
+            # part of the review context: they often carry the Java citation.
+            context = []
+            j = i - 1
+            while j >= 0 and lines[j].lstrip().startswith(("///", "//!", "#[")):
+                context.append(lines[j])
+                j -= 1
+            context.reverse()
             out.append({
                 "file": str(path.relative_to(ROOT)), "line": i + 1, "name": m.group(1),
-                "lines": end - i + 1, "body": body, "snippet": body[:3500],
+                "lines": len(body_lines), "body": "".join(body_lines),
+                "snippet": "".join(context + body_lines)[:3500],
             })
         i = end + 1
     return out
