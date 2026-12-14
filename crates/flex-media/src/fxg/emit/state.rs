@@ -84,7 +84,7 @@ impl FxgCx {
 }
 
 /// `@Embed('a.png')` (or `@Embed(source='a.png')`) → `a.png`.
-pub(super) fn embed_key(source: &str) -> Option<String> {
+pub(crate) fn embed_key(source: &str) -> Option<String> {
     let inner = source.trim().strip_prefix("@Embed(")?.strip_suffix(')')?;
     let inner = inner.rsplit_once('=').map_or(inner, |(_, value)| value);
     let key = inner.trim().trim_matches(['\'', '"']);

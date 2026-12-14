@@ -1,11 +1,9 @@
-//! Font-asset validation (`FontTranscoder` order).
-
-use super::Checker;
-use super::transcode::{EmbedResolveContext, absolutize, read_resolved_bytes, resolve_embed};
+//! Font predicates and Batik failure-shape helpers; the location loop
+//! lives in `super::font_loop`.
 
 /// `java.io.EOFException` stack trace Batik prints for a truncated sfnt
 /// table directory (`Font.read` ← `TableDirectory.<init>`), verbatim.
-const BATIK_FONT_EOF_TRACE: &str = "\
+pub(crate) const BATIK_FONT_EOF_TRACE: &str = "\
 java.io.EOFException
 \tat java.base/java.io.RandomAccessFile.readFully(RandomAccessFile.java:503)
 \tat java.base/java.io.RandomAccessFile.readInt(RandomAccessFile.java:923)
@@ -43,7 +41,7 @@ java.io.EOFException
 
 /// True when `bytes` end inside the sfnt table directory (12-byte header
 /// present, but fewer than `16 * numTables` directory bytes follow).
-fn is_truncated_sfnt_directory(bytes: &[u8]) -> bool {
+pub(crate) fn is_truncated_sfnt_directory(bytes: &[u8]) -> bool {
     if bytes.len() < 12 {
         return false;
     }
@@ -206,74 +204,4 @@ pub(crate) fn check_unicode_range(spec: &str) -> Option<String> {
         }
     }
     None
-}
-
-/// `FontTranscoder.doTranscode` order: params → resolve → alias → ranges →
-/// font bytes.
-pub(crate) fn check_font(ctx: &EmbedResolveContext<'_>, source: &str, checker: &mut Checker<'_>) {
-    let base_dir = ctx.base_dir;
-    if checker.arg("source").is_some()
-        && (checker.arg("systemFont").is_some() || checker.arg("sourceList").is_some())
-    {
-        let col = checker.col;
-        checker.fail(
-            "font transcoding requires you to specify 'fontName' and one of 'source', 'systemFont', or 'sourceList'".to_string(),
-            false,
-            Some(col),
-        );
-        checker.unable(source);
-        return;
-    }
-    let Some(resolved) = resolve_embed(ctx, source, checker.arg("_resolvedSource")) else {
-        let col = checker.col;
-        checker.fail(
-            format!("unable to resolve '{source}' for transcoding"),
-            false,
-            Some(col),
-        );
-        checker.unable(source);
-        return;
-    };
-    let alias = checker
-        .arg("fontName")
-        .or_else(|| checker.arg("fontFamily"))
-        .map(str::to_string);
-    let Some(alias) = alias else {
-        let col = checker.col;
-        checker.fail(
-            "font transcoding requires you to specify 'fontName' and one of 'source', 'systemFont', or 'sourceList'".to_string(),
-            false,
-            Some(col),
-        );
-        checker.unable(source);
-        return;
-    };
-    if let Some(ranges) = checker.arg("unicodeRange").map(str::to_string)
-        && let Some(bad) = check_unicode_range(&ranges)
-    {
-        let col = checker.col;
-        checker.fail(format!("invalid Unicode range '{bad}'"), false, Some(col));
-        checker.unable(source);
-        return;
-    }
-    let bytes = read_resolved_bytes(base_dir, source, &resolved).unwrap_or_default();
-    if ttf_parser::Face::parse(&bytes, 0).is_err() {
-        // Batik's `Font.read` dies with EOFException while reading the
-        // table directory of a truncated sfnt; `Trace.error` prints the
-        // raw stack trace before the transcoding error block.
-        if is_truncated_sfnt_directory(&bytes) {
-            checker.prefix = Some(BATIK_FONT_EOF_TRACE.to_string());
-        }
-        checker.fail(
-            format!(
-                "exception during transcoding: Unexpected exception encountered while reading font file '{}'",
-                absolutize(base_dir, &resolved)
-            ),
-            false,
-            None,
-        );
-        let col = checker.col;
-        checker.fail(format!("unable to build font '{alias}'"), false, Some(col));
-        checker.unable(source);
-    }
 }

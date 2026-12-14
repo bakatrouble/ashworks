@@ -6,6 +6,7 @@
     reason = "integration test: fail loudly on bugs"
 )]
 
+mod embed_dispatch;
 mod embed_font_face;
 mod embed_resolve;
 mod font;

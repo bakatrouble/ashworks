@@ -178,3 +178,136 @@ fn skin_class_embed_generates_skin_subclass_source() {
     };
     assert_eq!(var.initializer.as_deref(), Some("Main_S"));
 }
+
+#[test]
+#[allow(
+    clippy::too_many_lines,
+    reason = "synthetic member-kind matrix in one fixture"
+)]
+fn skin_flags_distinguish_getters_from_functions_and_vars() {
+    // Java `SkinTranscoder.generateSource` (`SkinTranscoder.java:92-99`):
+    // `borderMetrics`/`measuredWidth`/`measuredHeight` are judged by
+    // `definesGetter(name, true)`, `move`/`setActualSize` by
+    // `definesFunction(name, true)` (`ClassInfo.java:87-109`,
+    // `Info.java:158-198`). A var, setter, or getter of the same name
+    // must not satisfy the other kind.
+    use flex_as3::ast::{
+        ClassDef, GetterDef, Member, Metadata, MethodDef, Program, SetterDef, VarDef, Visibility,
+    };
+    let meta = Metadata {
+        id: "Embed".into(),
+        args: vec![("skinClass".into(), "skins.PlainSkin".into())],
+        positional: vec![],
+    };
+    let var_member = |name: &str| {
+        Member::Var(VarDef {
+            name: name.into(),
+            ty: "Object".into(),
+            is_static: false,
+            vis: Visibility::Public,
+            is_const: false,
+            metadata: vec![],
+            initializer: None,
+            decl: String::new(),
+        })
+    };
+    let getter_member = |name: &str| {
+        Member::Getter(GetterDef {
+            name: name.into(),
+            ty: "Number".into(),
+            is_static: false,
+            vis: Visibility::Public,
+            metadata: vec![],
+            decl: String::new(),
+        })
+    };
+    let mut program = Program {
+        classes: vec![
+            ClassDef {
+                name: "Main".into(),
+                package: String::new(),
+                attrs: vec![],
+                super_class: None,
+                metadata: vec![],
+                interfaces: vec![],
+                imports: vec![],
+                members: vec![Member::Var(VarDef {
+                    name: "S".into(),
+                    ty: "Class".into(),
+                    is_static: false,
+                    vis: Visibility::Public,
+                    is_const: false,
+                    metadata: vec![meta],
+                    initializer: None,
+                    decl: String::new(),
+                })],
+                bindings: vec![],
+            },
+            ClassDef {
+                name: "PlainSkin".into(),
+                package: "skins".into(),
+                attrs: vec![],
+                super_class: Some("Sprite".into()),
+                metadata: vec![],
+                interfaces: vec![],
+                imports: vec![],
+                members: vec![
+                    // Var named borderMetrics: not a getter → still needs.
+                    var_member("borderMetrics"),
+                    // Getter measuredWidth: satisfies → no generation.
+                    getter_member("measuredWidth"),
+                    // Setter measuredHeight: not a getter → still needs.
+                    Member::Setter(SetterDef {
+                        name: "measuredHeight".into(),
+                        ty: "Number".into(),
+                        is_static: false,
+                        vis: Visibility::Public,
+                        metadata: vec![],
+                        decl: String::new(),
+                    }),
+                    // Function move: satisfies → no generation.
+                    Member::Method(MethodDef {
+                        name: "move".into(),
+                        body_summary: String::new(),
+                        is_static: false,
+                        generated: false,
+                        decl: String::new(),
+                    }),
+                    // Getter setActualSize: not a function → still needs.
+                    getter_member("setActualSize"),
+                ],
+                bindings: vec![],
+            },
+        ],
+    };
+    let types = flex_as3::lowering::build_class_infos(&program);
+    let mut ext = EmbedExtension::new();
+    assert!(ext.parse2(&mut program, &types).is_empty());
+    let (_, code) = ext.generated.first().expect("generated skin subclass");
+    // needsBorderMetrics (var does not count).
+    assert!(
+        code.contains("public function get borderMetrics():EdgeMetrics"),
+        "{code}"
+    );
+    // measuredWidth getter exists → no accessor/cache generated.
+    assert!(
+        !code.contains("get measuredWidth"),
+        "getter must satisfy: {code}"
+    );
+    assert!(!code.contains("_measuredWidth = width;"), "{code}");
+    // measuredHeight setter does not count → accessor generated.
+    assert!(
+        code.contains("public function get measuredHeight():Number"),
+        "{code}"
+    );
+    // move function exists → no move generated.
+    assert!(
+        !code.contains("public function move(x:Number, y:Number):void"),
+        "{code}"
+    );
+    // setActualSize getter does not count as function → generated.
+    assert!(
+        code.contains("public function setActualSize(newWidth:Number, newHeight:Number):void"),
+        "{code}"
+    );
+}

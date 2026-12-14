@@ -42,6 +42,7 @@ pub(crate) fn transcoder_for(mime: &str) -> Option<Transcoder> {
         "application/x-font-truetype"
         | "application/x-font-opentype"
         | "application/x-font"
+        | "application/x-font-truetype-collection"
         | "application/x-font-ttc"
         | "application/x-dfont" => Transcoder {
             class: "flex2.compiler.media.FontTranscoder",
@@ -93,6 +94,15 @@ pub(crate) fn transcoder_for(mime: &str) -> Option<Transcoder> {
             class: "flex2.compiler.media.DataTranscoder",
             attrs: &[],
         },
+        "text/fxg" => Transcoder {
+            class: "flex2.compiler.fxg.FlexFXG2SWFTranscoder",
+            attrs: &[
+                "scaleGridTop",
+                "scaleGridLeft",
+                "scaleGridBottom",
+                "scaleGridRight",
+            ],
+        },
         "skin" => Transcoder {
             class: "flex2.compiler.media.SkinTranscoder",
             attrs: &["skinClass"],
@@ -100,25 +110,6 @@ pub(crate) fn transcoder_for(mime: &str) -> Option<Transcoder> {
         _ => return None,
     };
     Some(t)
-}
-
-/// File extension to MIME type (`MimeMappings.findMimeType`).
-pub(crate) fn mime_for_extension(ext: &str) -> Option<&'static str> {
-    match ext.to_ascii_lowercase().as_str() {
-        "jpg" | "jpeg" => Some("image/jpeg"),
-        "png" => Some("image/png"),
-        "gif" => Some("image/gif"),
-        "mp3" => Some("audio/mpeg"),
-        "svg" => Some("image/svg"),
-        "swf" => Some("application/x-shockwave-flash"),
-        "xml" => Some("text/xml"),
-        "ttf" => Some("application/x-font-truetype"),
-        "ttc" => Some("application/x-font-ttc"),
-        "otf" => Some("application/x-font-opentype"),
-        "dfont" => Some("application/x-dfont"),
-        "pbj" => Some("application/x-pbj"),
-        _ => None,
-    }
 }
 
 /// Resolve `source` against `base_dir` for reading. SWC archive sources

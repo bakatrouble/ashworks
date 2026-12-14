@@ -4,7 +4,7 @@
 )]
 
 mod node;
-mod state;
+pub(crate) mod state;
 mod transform;
 
 use super::classify::FxgGate;
