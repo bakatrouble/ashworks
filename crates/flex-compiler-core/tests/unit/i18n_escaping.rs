@@ -19,7 +19,7 @@ fn expr_strings(expr: &Expr, out: &mut Vec<String>) {
             }
         }
         ExprKind::Box(e) | ExprKind::Coerce { expr: e, .. } | ExprKind::ToObject(e) => {
-            expr_strings(e, out)
+            expr_strings(e, out);
         }
         _ => {}
     }
@@ -67,7 +67,7 @@ fn generated_values(values: &[&str]) -> Vec<String> {
             key: format!("k{i}"),
             value: PropValue::Text((*value).to_string()),
             raw: (*value).to_string(),
-            line: (i + 1) as u32,
+            line: u32::try_from(i + 1).unwrap_or(u32::MAX),
         })
         .collect();
     let code =
@@ -87,7 +87,7 @@ fn generated_values(values: &[&str]) -> Vec<String> {
 
 fn assert_values(got: Vec<String>, want: &[&str]) {
     let mut got = got;
-    let mut want: Vec<String> = want.iter().map(|s| s.to_string()).collect();
+    let mut want: Vec<String> = want.iter().map(ToString::to_string).collect();
     got.sort();
     want.sort();
     assert_eq!(got, want);
