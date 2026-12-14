@@ -1,0 +1,443 @@
+#!/usr/bin/env python3
+"""Cross-reference the Java reference sources against the Rust port and
+classify, per Java method, whether the port carries the behaviour.
+
+Pipeline:
+
+1. Java inventory: every method-sized unit in the SDK compiler/asc trees
+   (`apache-flex-sdk-4.16.1-src/modules/{compiler,asc}`), with file, class,
+   name, line span, and a capped snippet (brace-balanced extraction).
+2. Port inventory: Rust functions under `crates/*/src/` with snippets.
+3. Retrieval of candidate counterparts per Java unit:
+   - citation graph: `File.java:<line>` citations in Rust comments map to
+     the enclosing Java method and the citing Rust function;
+   - name twins: Java method name converted to snake_case equals a Rust
+     function name (capped per method).
+4. `jev choice` classification per pair: faithful / partial / missing,
+   with probabilities. Results cache by (java snippet, port snippet) hash
+   in `target/jev-coverage-cache.jsonl`; re-runs only pay for new pairs.
+
+Output is a coverage report (per Java file: methods, paired, classified
+faithful/partial/missing) plus a gap list. Jev verdicts are review leads,
+not proof: retrieval scope and snippet caps affect them, so verify top
+gaps against the sources before filing work.
+
+Exit 0 normally; 1 if any jev call still errors after retries; 2 on local
+usage errors. `--dry-run` lists pairs without jev calls; `--limit N`
+classifies only the first N pairs.
+
+Examples:
+  scripts/java_coverage.py --dry-run
+  scripts/java_coverage.py --limit 24 --workers 8 --out ~/tmp/coverage.json
+  scripts/java_coverage.py --workers 8
+"""
+
+import argparse
+import concurrent.futures
+import hashlib
+import json
+import pathlib
+import re
+import subprocess
+import sys
+import time
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+DEFAULT_SDK = ROOT / "apache-flex-sdk-4.16.1-src" / "modules"
+DEFAULT_CACHE = ROOT / "target" / "jev-coverage-cache.jsonl"
+SKIP_DIRS = {"target", "node_modules", ".git", "apache-flex-sdk-4.16.1-src"}
+SKIP_FILES = {"crates/golden-harness/src/normalize.rs"}
+JAVA_MODULES = ("compiler", "asc")
+MODULE_PREFERENCE = ("asc", "compiler")
+
+QUESTION = "Does the Rust port snippet implement the behaviour of the Java code shown?"
+OPTIONS = {
+    "faithful": "Port implements the Java behaviour faithfully (mechanism equivalent)",
+    "partial": "Port implements it partially or by a different mechanism with observable differences",
+    "missing": "Port lacks this behaviour (Java behaviour absent in the port snippet)",
+}
+MAX_JAVA_CHARS = 1200
+MAX_PORT_CHARS = 1200
+
+JAVA_DECL_RE = re.compile(
+    r'^\s*(?:(?:public|private|protected|static|final|abstract|synchronized|native|strictfp)\s+)*'
+    r'(?:<[^>]+>\s+)?'
+    r'(?:[\w\[\]<>,.?]+\s+)?'
+    r'([A-Za-z_]\w*)\s*\('
+)
+JAVA_KEYWORDS = {"if", "for", "while", "switch", "catch", "synchronized", "return", "new", "throw", "assert", "super", "this"}
+CITATION_RE = re.compile(r'([A-Z][A-Za-z0-9_]*\.java):(\d+)')
+RUST_FN_RE = re.compile(r'^\s*(?:pub(?:\([^)]*\))?\s+)?(?:const\s+|async\s+)?fn\s+(\w+)')
+
+
+def brace_span(lines, start_idx):
+    """Line index where the brace block opening at/after start_idx closes."""
+    depth = 0
+    opened = False
+    in_str = None
+    in_block_comment = False
+    i = start_idx
+    while i < len(lines):
+        line = lines[i]
+        j = 0
+        while j < len(line):
+            ch = line[j]
+            nxt = line[j + 1] if j + 1 < len(line) else ""
+            if in_block_comment:
+                if ch == "*" and nxt == "/":
+                    in_block_comment = False
+                    j += 1
+            elif in_str:
+                if ch == "\\":
+                    j += 1
+                elif ch == in_str:
+                    in_str = None
+            elif ch == "/" and nxt == "*":
+                in_block_comment = True
+                j += 1
+            elif ch == "/" and nxt == "/":
+                break
+            elif ch in "\"'":
+                in_str = ch
+            elif ch == "{":
+                depth += 1
+                opened = True
+            elif ch == "}":
+                depth -= 1
+                if opened and depth == 0:
+                    return i
+            j += 1
+        i += 1
+    return len(lines) - 1
+
+
+def java_inventory(sdk_root):
+    units = []
+    by_file = {}
+    for module in JAVA_MODULES:
+        base = sdk_root / module
+        if not base.exists():
+            continue
+        for path in sorted(base.rglob("*.java")):
+            rel = str(path.relative_to(ROOT)) if path.is_relative_to(ROOT) else str(path)
+            lines = path.read_text(encoding="utf-8", errors="ignore").splitlines()
+            class_name = path.stem
+            file_units = []
+            i = 0
+            while i < len(lines):
+                m = JAVA_DECL_RE.match(lines[i])
+                if not m or m.group(1) in JAVA_KEYWORDS:
+                    i += 1
+                    continue
+                # Declaration must reach '(' ... ')' then '{' within a few lines,
+                # and must not end with ';' first (abstract/interface decl).
+                head = lines[i]
+                j = i
+                found_open = False
+                while j < min(len(lines), i + 6):
+                    if "{" in lines[j]:
+                        found_open = True
+                        break
+                    if ";" in lines[j]:
+                        break
+                    j += 1
+                if not found_open:
+                    i += 1
+                    continue
+                # Require a modifier or return type before the name (skip calls):
+                if "=" in lines[i][: lines[i].find("(")]:
+                    i += 1
+                    continue
+                prefix = lines[i][: m.start(1)].strip()
+                if not prefix and not lines[i].lstrip().startswith(class_name):
+                    i += 1
+                    continue
+                end = brace_span(lines, j)
+                snippet = "\n".join(lines[i : end + 1])[:MAX_JAVA_CHARS]
+                unit = {
+                    "id": f"{rel}::{class_name}.{m.group(1)}@{i + 1}",
+                    "file": rel,
+                    "basename": path.name,
+                    "module": module,
+                    "class": class_name,
+                    "method": m.group(1),
+                    "start": i + 1,
+                    "end": end + 1,
+                    "snippet": snippet,
+                }
+                file_units.append(unit)
+                units.append(unit)
+                i = end + 1
+            by_file[path.name] = by_file.get(path.name, []) + file_units
+    return units, by_file
+
+
+def to_snake(name):
+    step = re.sub(r'(.)([A-Z][a-z]+)', r'\1_\2', name)
+    step = re.sub(r'([a-z0-9])([A-Z])', r'\1_\2', step)
+    return step.lower()
+
+
+def rust_inventory():
+    fns = []
+    by_name = {}
+    for path in sorted((ROOT / "crates").rglob("*.rs")):
+        rel = str(path.relative_to(ROOT))
+        if SKIP_DIRS.intersection(path.relative_to(ROOT).parts) or rel in SKIP_FILES:
+            continue
+        if "src" not in path.relative_to(ROOT).parts:
+            continue
+        lines = path.read_text(encoding="utf-8", errors="ignore").splitlines(keepends=True)
+        for idx, line in enumerate(lines):
+            m = RUST_FN_RE.match(line)
+            if not m:
+                continue
+            snippet = "".join(lines[idx : idx + 45])[:MAX_PORT_CHARS]
+            fn = {"name": m.group(1), "file": rel, "line": idx + 1, "snippet": snippet}
+            fns.append(fn)
+            by_name.setdefault(m.group(1), []).append(fn)
+    return fns, by_name
+
+
+def enclosing_java_method(file_units, line_no):
+    for unit in file_units:
+        if unit["start"] <= line_no <= unit["end"]:
+            return unit
+    # Fall back to the nearest preceding method in the same file.
+    preceding = [u for u in file_units if u["start"] <= line_no]
+    return preceding[-1] if preceding else None
+
+
+def enclosing_rust_fn(lines, idx):
+    for i in range(idx, max(-1, idx - 120), -1):
+        m = RUST_FN_RE.match(lines[i])
+        if m:
+            return m.group(1)
+    return None
+
+
+def retrieve(java_units, java_by_basename, rust_by_name):
+    pairs = {}
+    ambiguous = 0
+
+    def add_pair(java, rust, via):
+        key = (java["id"], rust["file"], rust["name"], rust["line"])
+        if key not in pairs:
+            pairs[key] = {"java": java, "rust": rust, "via": via}
+
+    # Citation graph.
+    for path in sorted((ROOT / "crates").rglob("*.rs")):
+        rel = str(path.relative_to(ROOT))
+        if "src" not in path.relative_to(ROOT).parts or rel in SKIP_FILES:
+            continue
+        lines = path.read_text(encoding="utf-8", errors="ignore").splitlines(keepends=True)
+        for idx, line in enumerate(lines):
+            for basename, lineno in CITATION_RE.findall(line):
+                candidates = java_by_basename.get(basename, [])
+                if not candidates:
+                    continue
+                if len({u["file"] for u in candidates}) > 1:
+                    ambiguous += 1
+                    candidates.sort(key=lambda u: (MODULE_PREFERENCE.index(u["module"]) if u["module"] in MODULE_PREFERENCE else 9, u["file"]))
+                java = enclosing_java_method(candidates, int(lineno))
+                if java is None:
+                    continue
+                fn_name = enclosing_rust_fn(lines, idx)
+                if fn_name and fn_name in rust_by_name:
+                    for rust in rust_by_name[fn_name]:
+                        if rust["file"] == rel and abs(rust["line"] - idx) <= 120:
+                            add_pair(java, rust, "citation")
+                            break
+
+    # Name twins: skip constructors (method == class) and generic names with
+    # many Rust definitions — those pairs are noise, not counterparts.
+    for java in java_units:
+        if java["method"] == java["class"]:
+            continue
+        snake = to_snake(java["method"])
+        if len(snake) < 6:
+            continue
+        candidates = rust_by_name.get(snake, [])
+        if not candidates or len(candidates) > 4:
+            continue
+        for rust in candidates[:2]:
+            add_pair(java, rust, "name")
+    return list(pairs.values()), ambiguous
+
+
+def jev_classify(state):
+    """Return (choice, confidence, probabilities, error)."""
+    cmd = ["jev", "choice", "-q", QUESTION, "-s", state]
+    for key, desc in OPTIONS.items():
+        cmd += ["-o", f"{key}={desc}"]
+    last = None
+    for attempt in range(3):
+        try:
+            proc = subprocess.run(cmd, capture_output=True, text=True, timeout=180)
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            return None, None, None, f"jev invocation failed: {exc}"
+        if proc.returncode == 0:
+            try:
+                answer = json.loads(proc.stdout)["answers"]["answer"]
+                return answer["choice"], answer.get("confidence"), answer.get("probabilities", {}), None
+            except (ValueError, KeyError, TypeError) as exc:
+                return None, None, None, f"unparsable jev output: {exc}"
+        last = (proc.returncode, proc.stderr.strip()[-300:])
+        if proc.returncode == 4 and attempt < 2:
+            time.sleep(2 * (attempt + 1))
+            continue
+        return None, None, None, f"jev exit {proc.returncode}: {proc.stderr.strip()[-300:]}"
+    return None, None, None, f"jev retryable failure persisted: {last}"
+
+
+def pair_state(pair):
+    java, rust = pair["java"], pair["rust"]
+    return (
+        f"JAVA (reference, {java['file']} {java['class']}.{java['method']}):\n{java['snippet']}\n\n"
+        f"PORT (Rust, {rust['file']}:{rust['line']} fn {rust['name']}):\n{rust['snippet']}"
+    )
+
+
+def pair_key(pair):
+    raw = pair["java"]["snippet"] + "\0" + pair["rust"]["snippet"]
+    return hashlib.sha256(raw.encode()).hexdigest()
+
+
+def load_cache(cache_path):
+    cache = {}
+    if cache_path.exists():
+        for line in cache_path.read_text(encoding="utf-8").splitlines():
+            try:
+                row = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            cache[row.get("key")] = row
+    return cache
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--sdk", type=pathlib.Path, default=DEFAULT_SDK)
+    parser.add_argument("--dry-run", action="store_true", help="list pairs, make no jev calls")
+    parser.add_argument("--limit", type=int, default=None)
+    parser.add_argument("--workers", type=int, default=8)
+    parser.add_argument("--cache", type=pathlib.Path, default=DEFAULT_CACHE)
+    parser.add_argument("--out", type=pathlib.Path, default=None, help="JSON report path")
+    parser.add_argument("--min-confidence", type=float, default=0.0, help="only report gaps at/above this confidence")
+    args = parser.parse_args(argv)
+
+    print("building Java inventory...", file=sys.stderr)
+    java_units, java_by_basename = java_inventory(args.sdk)
+    print("building Rust inventory...", file=sys.stderr)
+    _, rust_by_name = rust_inventory()
+    pairs, ambiguous = retrieve(java_units, java_by_basename, rust_by_name)
+    pairs.sort(key=lambda p: (p["via"] != "citation", p["java"]["file"], p["java"]["start"], p["rust"]["file"]))
+    print(f"java methods: {len(java_units)}; pairs: {len(pairs)} "
+          f"(citation-ambiguous basenames: {ambiguous})", file=sys.stderr)
+
+    selected = pairs if args.limit is None else pairs[: args.limit]
+    if args.dry_run:
+        for pair in selected:
+            print(f"{pair['java']['file']}::{pair['java']['class']}.{pair['java']['method']} "
+                  f"<- {pair['rust']['file']}:{pair['rust']['line']} fn={pair['rust']['name']} via={pair['via']}")
+        return 0
+
+    cache = load_cache(args.cache)
+    results = []
+    todo = []
+    for pair in selected:
+        key = pair_key(pair)
+        hit = cache.get(key)
+        if hit is not None:
+            results.append({**public_pair(pair), "key": key, "choice": hit.get("choice"),
+                            "confidence": hit.get("confidence"), "probabilities": hit.get("probabilities", {}), "cached": True})
+        else:
+            todo.append((key, pair))
+
+    errors = 0
+    new_rows = []
+    if todo:
+        print(f"classifying {len(todo)} pairs via jev ({args.workers} workers)...", file=sys.stderr)
+        with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, args.workers)) as pool:
+            futures = {pool.submit(jev_classify, pair_state(pair)): (key, pair) for key, pair in todo}
+            for future in concurrent.futures.as_completed(futures):
+                key, pair = futures[future]
+                choice, confidence, probabilities, error = future.result()
+                if error is not None:
+                    errors += 1
+                    print(f"error {pair['java']['id']}: {error}", file=sys.stderr)
+                    results.append({**public_pair(pair), "key": key, "choice": "error", "error": error})
+                    continue
+                row = {**public_pair(pair), "key": key, "choice": choice,
+                       "confidence": confidence, "probabilities": probabilities}
+                results.append(row)
+                new_rows.append(row)
+    if new_rows:
+        args.cache.parent.mkdir(parents=True, exist_ok=True)
+        with args.cache.open("a", encoding="utf-8") as fh:
+            for row in new_rows:
+                fh.write(json.dumps(row, sort_keys=True) + "\n")
+
+    report = build_report(java_units, results, args.min_confidence)
+    if args.out:
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        args.out.write_text(json.dumps(report, indent=1, sort_keys=True), encoding="utf-8")
+
+    counts = {}
+    for row in results:
+        counts[row["choice"]] = counts.get(row["choice"], 0) + 1
+    print(f"classified: {len(results)} ({sum(r.get('cached', False) for r in results)} cached, {errors} errors)")
+    for choice in ("faithful", "partial", "missing", "error"):
+        if counts.get(choice):
+            print(f"  {choice}: {counts[choice]}")
+    print(f"java methods with a retrieved counterpart: {report['paired_methods']}/{report['total_methods']}")
+    for gap in report["gaps"][:25]:
+        print(f"GAP {gap['choice']} conf={gap['confidence']} {gap['java']} <- {gap['rust']}")
+    return 1 if errors else 0
+
+
+def public_pair(pair):
+    java, rust = pair["java"], pair["rust"]
+    return {
+        "java": f"{java['file']}::{java['class']}.{java['method']}@{java['start']}",
+        "java_file": java["file"],
+        "rust": f"{rust['file']}:{rust['line']} fn={rust['name']}",
+        "via": pair["via"],
+    }
+
+
+def build_report(java_units, results, min_confidence):
+    paired_ids = {r["java"] for r in results}
+    by_file = {}
+    for unit in java_units:
+        entry = by_file.setdefault(unit["file"], {"total": 0, "paired": 0, "faithful": 0, "partial": 0, "missing": 0})
+        entry["total"] += 1
+    for unit in java_units:
+        pass
+    files_of = {f"{u['file']}::{u['class']}.{u['method']}@{u['start']}": u["file"] for u in java_units}
+    for row in results:
+        entry = by_file.get(row["java_file"])
+        if entry is None:
+            continue
+        if row["choice"] in ("faithful", "partial", "missing"):
+            entry[row["choice"]] = entry.get(row["choice"], 0) + 1
+    for java_id, file in files_of.items():
+        if java_id in paired_ids:
+            by_file[file]["paired"] += 1
+    gaps = [
+        {"java": r["java"], "rust": r["rust"], "choice": r["choice"], "confidence": r.get("confidence")}
+        for r in results
+        if r["choice"] in ("partial", "missing") and (r.get("confidence") or 0) >= min_confidence
+    ]
+    gaps.sort(key=lambda g: (g["choice"] != "missing", -(g["confidence"] or 0)))
+    return {
+        "total_methods": len(java_units),
+        "paired_methods": sum(1 for u in java_units if f"{u['file']}::{u['class']}.{u['method']}@{u['start']}" in paired_ids),
+        "by_file": by_file,
+        "gaps": gaps,
+        "results": results,
+    }
+
+
+if __name__ == "__main__":
+    sys.exit(main())
