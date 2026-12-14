@@ -3,6 +3,58 @@
 
 use flex_compiler_core::codegen::{DEFAULT_COMPATIBILITY_VERSION, PreLinkConfig};
 
+/// Every catalog def (colon form) of each
+/// `-compiler.include-libraries` SWC (CLI and config-file entries;
+/// unreadable entries stay silent here — existence was already
+/// validated at config commit). Mirrors the include-group script map
+/// (`CompilerSwcContext.java:105-114`).
+pub(crate) fn include_library_defs(request: &super::compile::CompileRequest<'_>) -> Vec<String> {
+    let mut pieces: Vec<String> = request
+        .args
+        .swc
+        .compiler_include_libraries
+        .iter()
+        .flat_map(|value| value.split(',').map(str::to_string))
+        .collect();
+    pieces.extend(crate::staging::swc_inputs::config_include_entries(
+        request.config_texts,
+        &request.tokens.flexlib,
+    ));
+    let mut defs = Vec::new();
+    for piece in &pieces {
+        let piece = piece.trim();
+        if piece.is_empty() {
+            continue;
+        }
+        let resolved = crate::staging::paths::resolve_entry(piece, &request.tokens.flexlib);
+        let Ok(archive) = flex_swc::SwcArchive::open(std::path::Path::new(&resolved)) else {
+            continue;
+        };
+        let Ok(catalog) = archive.parse_catalog() else {
+            continue;
+        };
+        for library in catalog.libraries.values() {
+            for script in &library.scripts {
+                defs.extend(script.defs.iter().cloned());
+            }
+        }
+    }
+    defs
+}
+
+/// Forced root defs (`CompilerSwcContext.load:105-114`): `-includes`
+/// class names plus every catalog def of each
+/// `-compiler.include-libraries` SWC, dotted for the PreLink harvest.
+fn include_root_classes(request: &super::compile::CompileRequest<'_>) -> Vec<String> {
+    let mut classes = super::swc_flags::include_class_list(&request.args.swc.includes);
+    classes.extend(
+        include_library_defs(request)
+            .into_iter()
+            .map(|def| def.replace(':', ".")),
+    );
+    classes
+}
+
 /// Shared PreLink/adapter kept-write config (resolved keep flag + dir).
 pub(crate) fn keep_config_for(
     request: &super::compile::CompileRequest<'_>,
@@ -40,7 +92,7 @@ pub(crate) fn keep_config_for(
                 )
             })
             .collect(),
-        include_classes: super::swc_flags::include_class_list(&request.args.swc.includes),
+        include_classes: include_root_classes(request),
         services: super::swc_flags::services_config(&request.args.swc.compiler_services),
         // Loader `cdRsls`/`placeholderRsls` rows (required flags are
         // marked at harvest time from unit contributions).

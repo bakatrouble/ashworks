@@ -44,7 +44,13 @@ pub(crate) fn stage_inputs(
     // Blocker-7 extras (source-path, namespaces, themes, RSLs) layered
     // in file order like sequential `FileConfigurator.load` passes.
     let text_refs: Vec<&str> = config_texts.iter().map(String::as_str).collect();
-    let extra = staging::config::parse_extra_config(&text_refs);
+    let extra = staging::config::parse_extra_config_files(
+        &text_refs
+            .iter()
+            .zip(request.config_paths.iter())
+            .map(|(text, path)| (*text, Some(path.as_str())))
+            .collect::<Vec<_>>(),
+    );
     // Effective locales: CLI `-locale` wins, else config `<locale>`.
     let locales = config.compiler.locale.value.clone();
     // Compat option errors surface before any compile work (exit 1).

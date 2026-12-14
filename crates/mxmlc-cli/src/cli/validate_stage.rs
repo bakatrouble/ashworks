@@ -118,6 +118,16 @@ fn services_destination_without_channels(content: &str) -> Option<String> {
 
 /// First `<tag>value</tag>` bodies in `text` (attributes tolerated).
 pub(crate) fn find_tag_values(text: &str, tag: &str) -> Vec<String> {
+    // XML comments never reach the SAX handler: strip them so usage
+    // examples inside `<!-- … -->` blocks (the SDK `flex-config.xml`
+    // documents every var in comments) are not mistaken for values.
+    let stripped;
+    let text = if text.contains("<!--") {
+        stripped = strip_xml_comments(text);
+        &stripped
+    } else {
+        text
+    };
     let mut out = Vec::new();
     let mut rest = text;
     let open = format!("<{tag}");
@@ -137,6 +147,22 @@ pub(crate) fn find_tag_values(text: &str, tag: &str) -> Vec<String> {
         }
         rest = &rest[start + end_rel + close.len()..];
     }
+    out
+}
+
+/// Remove `<!-- … -->` spans (an unterminated comment drops the rest,
+/// like a SAX parser hitting EOF inside one).
+fn strip_xml_comments(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(at) = rest.find("<!--") {
+        out.push_str(&rest[..at]);
+        let Some(end_rel) = rest[at + 4..].find("-->") else {
+            return out;
+        };
+        rest = &rest[at + 4 + end_rel + 3..];
+    }
+    out.push_str(rest);
     out
 }
 

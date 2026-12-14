@@ -9,7 +9,6 @@
 //! and no suffix.
 
 use super::args::Args;
-use super::validate_stage::find_tag_values;
 
 /// Rendered stderr body (without trailing newline or help suffix).
 /// `source` is `command line`, or empty for the sourceless `Error:` shape.
@@ -109,71 +108,7 @@ fn absolute(path: &str) -> String {
     )
 }
 
-/// `-compiler.mxml.compatibility-version`, `-compiler.minimum-supported-`
-/// `version`, `-compiler.mxml.minimum-supported-version` (CLI) and
-/// `<minimum-supported-version>` (config files): `BadVersion` when the
-/// dotted form is unknown or malformed.
-fn check_versions(args: &Args, config_texts: &[String]) -> Option<CliError> {
-    let bad = |value: &str| CliError {
-        source: String::new(),
-        body: format!("Invalid version specified, '{value}'"),
-    };
-    if let Some(v) = &args.swc.compiler_mxml_compatibility_version
-        && !is_compat_version(v)
-    {
-        return Some(bad(v));
-    }
-    if let Some(v) = &args.swc.dotted.compiler_minimum_supported_version
-        && !is_minimum_version(v)
-    {
-        return Some(bad(v));
-    }
-    if let Some(v) = &args.swc.dotted.compiler_mxml_minimum_supported_version
-        && !is_minimum_version(v)
-    {
-        return Some(bad(v));
-    }
-    for text in config_texts {
-        for value in find_tag_values(text, "minimum-supported-version") {
-            if !is_minimum_version(&value) {
-                return Some(bad(&value));
-            }
-        }
-    }
-    None
-}
-
-/// Dotted `N.N.N` with major in `[earliest, latest]`, minors non-negative.
-fn check_version(value: &str, earliest_major: i32, latest_major: i32) -> bool {
-    let parts: Vec<&str> = value.split('.').collect();
-    if parts.is_empty() {
-        return false;
-    }
-    for (i, part) in parts.iter().enumerate() {
-        if part.is_empty() {
-            return false;
-        }
-        let Ok(num) = part.parse::<i32>() else {
-            return false;
-        };
-        if i == 0 {
-            if num < earliest_major || num > latest_major {
-                return false;
-            }
-        } else if num < 0 {
-            return false;
-        }
-    }
-    true
-}
-
-fn is_compat_version(value: &str) -> bool {
-    check_version(value, 3, 4)
-}
-
-fn is_minimum_version(value: &str) -> bool {
-    check_version(value, 2, 4)
-}
+use super::validate_versions::check_versions;
 
 /// `-as3=false -es=false` (effective values after layering): the reference
 /// requires at least one object model.

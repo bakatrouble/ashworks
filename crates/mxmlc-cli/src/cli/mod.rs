@@ -69,6 +69,7 @@ pub mod text_warnings;
 pub mod unit_embeds;
 pub mod validate;
 pub mod validate_stage;
+mod validate_versions;
 pub(crate) mod xfl_target;
 
 use std::process::ExitCode;
@@ -78,26 +79,17 @@ pub fn run(
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
 ) -> ExitCode {
-    // `+token [value]` pre-scan: a bare `+name` consumes the
-    // next arg as its value (leaving no file spec → MustSpecifyTarget);
-    // with no next arg it is `no value provided for token` (no Loading
-    // line, `StartMessage` only, exit 1).
-    if let Some(pos) = raw.iter().position(|a| {
-        a.starts_with('+')
-            && !a.starts_with("++")
-            && !a.contains('=')
-            && a.len() > 1
-            && a[1..]
-                .chars()
-                .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
-    }) {
-        let name = raw[pos][1..].to_string();
-        if name == "flexlib" || name == "configname" {
-            // Fall through to normal parsing (handled via normalize).
-        } else if pos + 1 >= raw.len()
-            || raw[pos + 1].starts_with('-')
-            || raw[pos + 1].starts_with('+')
-        {
+    // `+token [value]` pre-scan (`CommandLineConfigurator` START mode
+    // `+`/`++` branch, `CommandLineConfigurator.java:104-140`): token
+    // definitions are buffer substitutions, never file specs. Forms:
+    // `+name=value` / `++name=value` (dropped, recorded), and bare
+    // `+name value` (next arg consumed as the value; no consumable
+    // next arg is `no value provided for token`, no Loading line,
+    // `StartMessage` only, exit 1). `flexlib`/`configname` keep their
+    // existing normalize paths.
+    let (filtered, custom_tokens) = match extract_plus_tokens(raw) {
+        Ok(pair) => pair,
+        Err(name) => {
             let _ = write!(stdout, "{}", help::start_message());
             let _ = write!(
                 stderr,
@@ -105,20 +97,95 @@ pub fn run(
                 help::HELP_SUFFIX
             );
             return ExitCode::from(1);
+        }
+    };
+    let had_bare = filtered.len() != raw.len()
+        && raw.iter().any(|a| {
+            a.starts_with('+')
+                && !a.starts_with("++")
+                && !a.contains('=')
+                && a.len() > 1
+                && a[1..]
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+        });
+    driver::run_inner(&filtered, stdout, stderr, !had_bare, &custom_tokens)
+}
+
+/// Split `+name[=value]` / `++name[=value]` token definitions out of
+/// the raw argv (before `--`). Returns the filtered argv plus the
+/// `(name, value)` tokens in argv order; `Err(name)` for a bare token
+/// with no consumable value (the reference `InsufficientArgs` shape).
+/// `flexlib`/`configname` stay in the argv for their normalize paths.
+type PlusTokens = (Vec<String>, Vec<(String, String)>);
+
+fn extract_plus_tokens(raw: &[String]) -> Result<PlusTokens, String> {
+    let mut filtered: Vec<String> = Vec::with_capacity(raw.len());
+    let mut tokens: Vec<(String, String)> = Vec::new();
+    let mut i = 0;
+    while i < raw.len() {
+        let arg = &raw[i];
+        if arg == "--" {
+            filtered.extend(raw[i..].iter().cloned());
+            break;
+        }
+        let Some((name, value)) = parse_plus_token(arg) else {
+            filtered.push(arg.clone());
+            i += 1;
+            continue;
+        };
+        if name == "flexlib" || name == "configname" {
+            filtered.push(arg.clone());
+            i += 1;
+            continue;
+        }
+        if let Some(value) = value {
+            tokens.push((name, value));
         } else {
-            // Consume the value: drop both `+name` and its value from the
-            // argv seen by clap (the token itself is inert for our subset).
-            let mut filtered: Vec<String> = Vec::with_capacity(raw.len());
-            for (i, arg) in raw.iter().enumerate() {
-                if i == pos || i == pos + 1 {
-                    continue;
-                }
-                filtered.push(arg.clone());
+            // Bare `+name`: the next arg is consumed as the token value
+            // even when it looks like a target (`InsufficientArgs` when
+            // nothing consumable follows).
+            let Some(next) = raw
+                .get(i + 1)
+                .filter(|a| !a.starts_with('-') && !a.starts_with('+'))
+            else {
+                return Err(name);
+            };
+            tokens.push((name, next.clone()));
+            i += 1;
+        }
+        i += 1;
+    }
+    Ok((filtered, tokens))
+}
+
+/// Parse one `+name[=value]` / `++name[=value]` argv word; `None` when
+/// it is not a token definition (`CommandLineConfigurator.java:104-140`:
+/// one or two leading `+`, then a name, optional `=value`).
+fn parse_plus_token(arg: &str) -> Option<(String, Option<String>)> {
+    let rest = arg.strip_prefix("++").or_else(|| arg.strip_prefix('+'))?;
+    if rest.is_empty() {
+        return None;
+    }
+    match rest.find('=') {
+        Some(eq) => {
+            let name = &rest[..eq];
+            if name.is_empty() {
+                return None;
             }
-            return driver::run_inner(&filtered, stdout, stderr, false);
+            Some((name.to_string(), Some(rest[eq + 1..].to_string())))
+        }
+        None => {
+            if rest
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+            {
+                Some((rest.to_string(), None))
+            } else {
+                None
+            }
         }
     }
-    driver::run_inner(raw, stdout, stderr, true)
 }
 
 /// Pull the unknown flag name out of a clap error (`--foo` → `foo`).

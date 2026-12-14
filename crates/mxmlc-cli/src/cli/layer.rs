@@ -24,7 +24,7 @@ use super::args::Args;
 /// `--flexlib` already names the frameworks directory itself. Configname
 /// defaults to `"flex"` (mirrors the `flexlib`/`configname` peek in
 /// `Mxmlc.processConfiguration`).
-pub(crate) fn token_context(args: &Args) -> TokenContext {
+pub(crate) fn token_context(args: &Args, custom_tokens: &[(String, String)]) -> TokenContext {
     let home = std::env::var("FLEX_HOME").ok();
     let flexlib = flex_config::compat::resolve_flexlib(args.flexlib.as_deref(), home.as_deref());
     // Feed the resolved flexlib to the emitter chain harvest (script-init
@@ -35,7 +35,7 @@ pub(crate) fn token_context(args: &Args) -> TokenContext {
         .configname
         .clone()
         .unwrap_or_else(flex_config::compat::default_configname);
-    TokenContext::new(flexlib, configname)
+    TokenContext::new(flexlib, configname).with_custom_tokens(custom_tokens.to_vec())
 }
 
 /// Load one config file; missing *explicit* `--load-config` files are an
@@ -115,7 +115,8 @@ pub(crate) fn resolve_config(
                 // root, bad values and bad counts fail here with the
                 // reference `{path}({line}): Error:` shape (sentinel 4:
                 // `StartMessage` on stdout, no help suffix).
-                if let Err(strict) = flex_config::strict::validate_text(&text) {
+                let config_dir = Path::new(path).parent();
+                if let Err(strict) = flex_config::strict::validate_file(&text, config_dir, tokens) {
                     for loaded_path in &loaded {
                         let _ = writeln!(
                             stdout,

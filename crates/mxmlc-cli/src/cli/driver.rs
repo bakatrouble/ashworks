@@ -145,7 +145,7 @@ fn load_driver_config(
     raw: &[String],
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
-) -> Result<(FlexConfig, Vec<String>, String), ExitCode> {
+) -> Result<(FlexConfig, Vec<String>, Vec<String>, String), ExitCode> {
     // File-spec check needs the target; but the reference loads the default
     // config first (Loading line) even when the spec is missing.
     // Interspersed defaults fail during command-line parse, before
@@ -203,7 +203,7 @@ fn load_driver_config(
         &config.compiler.locale.value,
         stderr,
     ) {
-        return result.map(|generated| (config, config_texts, generated));
+        return result.map(|generated| (config, config_texts, loaded.clone(), generated));
     }
     // `{locale}` library-path entries must open at config commit,
     // before the missing-target check below.
@@ -251,7 +251,7 @@ fn load_driver_config(
             return Err(ExitCode::from(1));
         }
     };
-    Ok((config, config_texts, target))
+    Ok((config, config_texts, loaded, target))
 }
 
 /// `-dump-config` side effect (dumps the config, then links).
@@ -314,6 +314,7 @@ pub(crate) fn run_inner(
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
     check_raw_append: bool,
+    custom_tokens: &[(String, String)],
 ) -> ExitCode {
     let append = check_raw_append && raw.iter().any(|a| a.contains("load-config+="));
     let args = normalize_java_flags(raw);
@@ -324,8 +325,8 @@ pub(crate) fn run_inner(
     if let Some(code) = early_exit(&parsed, raw, stdout) {
         return code;
     }
-    let tokens = token_context(&parsed);
-    let (config, config_texts, target) =
+    let tokens = token_context(&parsed, custom_tokens);
+    let (config, config_texts, config_paths, target) =
         match load_driver_config(&parsed, &tokens, raw, stdout, stderr) {
             Ok(loaded) => loaded,
             Err(code) => return code,
@@ -374,6 +375,7 @@ pub(crate) fn run_inner(
             tokens: &tokens,
             args: &parsed,
             config_texts: &config_texts,
+            config_paths: &config_paths,
             link_report: parsed.link_report.as_deref(),
         },
         stdout,

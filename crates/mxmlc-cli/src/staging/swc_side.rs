@@ -130,8 +130,26 @@ pub(crate) fn load_swc_side(
         libpath.seed_symbols(symbols);
         // Player globals for member resolution (extern visibility, never
         // linked): without the target player's definitions, inherited
-        // player members have no resolvable base.
-        seed_player_symbols(libpath, symbols, tokens, player_version(args, config));
+        // player members have no resolvable base. The reference only
+        // puts playerglobal on the external path when a loaded config
+        // declares it (the default `flex-config.xml` does; an explicit
+        // `-load-config` chain replacing the defaults without declaring
+        // it leaves `Object` undefined), so the unconditional seed is
+        // skipped exactly in that replaced-defaults case.
+        let replaced_defaults = !args.load_config.is_empty() && !args.load_config_append();
+        let declares_playerglobal =
+            library_inputs
+                .iter()
+                .chain(extern_inputs.iter())
+                .any(|input| {
+                    input
+                        .path
+                        .file_name()
+                        .is_some_and(|name| name == "playerglobal.swc")
+                });
+        if !replaced_defaults || declares_playerglobal {
+            seed_player_symbols(libpath, symbols, tokens, player_version(args, config));
+        }
     }
     let extern_symbols = swc_inputs::collect_extern_symbols(args, config_texts);
     let displays: Vec<(String, String)> = library_inputs

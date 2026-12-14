@@ -1,0 +1,10 @@
+{
+ "id": "g36-bench-filter-file",
+ "main": "Hello.as",
+ "extra_args": [
+  "-load-config=/home/user/Applications/apache-flex-sdk-4.16.1-bin/frameworks/flex-config.xml",
+  "-load-config=mini.xml"
+ ],
+ "note": "valid long top-level var from file",
+ "bare": false
+}

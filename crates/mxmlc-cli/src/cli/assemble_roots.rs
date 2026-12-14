@@ -2,14 +2,22 @@
 //! layout cap): `-frames.frame` classes, `[Frame]` extra classes, generated
 //! loader classes (`CompilationUnit.loaderClass`) and `-includes`.
 
-use super::args::Args;
 use super::drive::Driven;
 
 /// Forced link roots: `-frames.frame` classes (frame export), the `[Frame]`
 /// extra classes of the compiled units, and `-includes` (mxmlc spelling of
 /// compc `-include-classes`, like Java's `getIncludeClasses`), colon-folded
 /// like the catalog defs.
-pub(crate) fn extra_link_roots(driven: &Driven, args: &Args, target: &str) -> Vec<String> {
+#[allow(
+    clippy::cognitive_complexity,
+    reason = "forced root inventory mirrors the sequential link-root stages; splitting would scatter one call site"
+)]
+pub(crate) fn extra_link_roots(
+    driven: &Driven,
+    request: &super::compile::CompileRequest<'_>,
+) -> Vec<String> {
+    let args = request.args;
+    let target = request.target;
     let mut extra_roots: Vec<String> = Vec::new();
     for frame in &driven.frames {
         extra_roots.extend(frame.classes.iter().cloned());
@@ -43,6 +51,14 @@ pub(crate) fn extra_link_roots(driven: &Driven, args: &Args, target: &str) -> Ve
                     extra_roots.push(colon);
                 }
             }
+        }
+    }
+    // `-compiler.include-libraries`: every catalog def of the named
+    // SWCs is a forced root (`CompilerSwcContext.load:105-114` adds the
+    // include group's script map to `includes`).
+    for def in super::drive_keep_config::include_library_defs(request) {
+        if !extra_roots.contains(&def) {
+            extra_roots.push(def);
         }
     }
     // A stylesheet main boots through its generated module factory

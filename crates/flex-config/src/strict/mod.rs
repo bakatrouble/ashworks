@@ -38,11 +38,34 @@ mod schema;
 mod support;
 
 pub use support::StrictError;
-use support::{Kind, decode, expand_locale, is_child_config, lookup};
+use support::{Kind, is_child_config, lookup};
+
+use crate::TokenContext;
+
+/// Walker context: the config file's own directory (relative
+/// source-path entries resolve beside it, `FileConfigurator.getFilePath`
+/// `FileConfigurator.java:168-179`) and the buffer token table
+/// (`ConfigurationBuffer.processValues` `${…}` expansion).
+struct Ctx<'a> {
+    dir: Option<&'a Path>,
+    tokens: &'a TokenContext,
+}
 
 /// Validate one config file's text. `Ok` means the reference accepts the
 /// structure (values still flow through the lenient model).
 pub fn validate_text(text: &str) -> Result<(), StrictError> {
+    validate_file(text, None, &TokenContext::new("", ""))
+}
+
+/// [`validate_text`] with the file's directory (for config-relative
+/// `source-path` resolution) and the live token table (custom
+/// `+name=value` tokens included) for `${…}` substitution checks.
+pub fn validate_file(
+    text: &str,
+    dir: Option<&Path>,
+    tokens: &TokenContext,
+) -> Result<(), StrictError> {
+    let ctx = Ctx { dir, tokens };
     if text.trim().is_empty() {
         return Err(StrictError {
             line: None,
@@ -64,7 +87,7 @@ pub fn validate_text(text: &str) -> Result<(), StrictError> {
             format!("unexpected element '{}', expected 'flex-config'", root.name),
         ));
     }
-    check_children(text, &root, "")
+    check_children(text, &root, "", &ctx)
 }
 
 /// Walk a container's children in document order, mirroring the SAX stack's
@@ -72,7 +95,7 @@ pub fn validate_text(text: &str) -> Result<(), StrictError> {
 /// `UnexpectedCDATA` at *that element's* line
 /// (`FileConfigurator.java:220-225`). Unprefixed whitespace is trimmed away by
 /// `Handler.characters:467-470`, so only non-blank text is pending.
-fn check_children(text: &str, node: &Node, base: &str) -> Result<(), StrictError> {
+fn check_children(text: &str, node: &Node, base: &str, ctx: &Ctx) -> Result<(), StrictError> {
     let mut pending_text = false;
     for child in &node.children {
         match child {
@@ -84,7 +107,7 @@ fn check_children(text: &str, node: &Node, base: &str) -> Result<(), StrictError
                         "unexpected CDATA".to_string(),
                     ));
                 }
-                check_element(text, elem, base)?;
+                check_element(text, elem, base, ctx)?;
             }
             Child::Text(t) => {
                 if !t.trim().is_empty() {
@@ -99,18 +122,18 @@ fn check_children(text: &str, node: &Node, base: &str) -> Result<(), StrictError
 /// A child config (`FileConfigurator.java:274-298`): recurse with the dotted
 /// base. `isChildConfig` does **not** unalias (`ConfigurationBuffer.java:620`),
 /// unlike `isValidVar`, so the raw dotted name is kept here.
-fn check_container(text: &str, node: &Node, base: &str) -> Result<(), StrictError> {
-    check_children(text, node, base)
+fn check_container(text: &str, node: &Node, base: &str, ctx: &Ctx) -> Result<(), StrictError> {
+    check_children(text, node, base, ctx)
 }
 
-fn check_element(text: &str, node: &Node, base: &str) -> Result<(), StrictError> {
+fn check_element(text: &str, node: &Node, base: &str, ctx: &Ctx) -> Result<(), StrictError> {
     let fullname = if base.is_empty() {
         node.name.clone()
     } else {
         format!("{base}.{}", node.name)
     };
     if is_child_config(&fullname) {
-        return check_container(text, node, &fullname);
+        return check_container(text, node, &fullname, ctx);
     }
     // `lookup` models `isValidVar`/`getInfo`: it unaliases before the schema
     // lookup (Java `ConfigurationBuffer.java:1064,613,594`). On a miss the
@@ -123,7 +146,7 @@ fn check_element(text: &str, node: &Node, base: &str) -> Result<(), StrictError>
             format!("unknown configuration variable '{fullname}'"),
         ));
     };
-    validate_var(text, node, canonical, count, names, types)
+    validate_var(text, node, canonical, count, names, types, ctx)
 }
 
 fn validate_var(
@@ -136,6 +159,7 @@ fn validate_var(
     count: i32,
     names: &[&str],
     types: &[&str],
+    ctx: &Ctx,
 ) -> Result<(), StrictError> {
     // `FileConfigurator.startElement:256-272`: the `append` attribute is
     // read (namespace "") and validated when the var is first seen, before
@@ -210,6 +234,7 @@ fn validate_var(
         // the single text value is decoded to the setter's type.
         let kind = Kind::from_schema(types.first().copied().unwrap_or("Str"));
         validate_single(text, node.line, fullname, kind, trimmed)?;
+        check_tokens(text, node.line, fullname, trimmed, ctx)?;
         return Ok(());
     }
     // `FileConfigurator.setVar:408-466` assembles args (by name or by
@@ -217,7 +242,7 @@ fn validate_var(
     // then checks the fixed argument count at :144-151. Keep that order:
     // a wrong item name is MissingArgument/UnexpectedArgument, not an
     // argument-count error.
-    validate_items(text, fullname, count, &items, names)?;
+    validate_items(text, fullname, count, &items, names, ctx)?;
     if count > 1 && items.len() != usize::try_from(count).unwrap_or(usize::MAX) {
         return Err(StrictError::at(
             text,
@@ -228,166 +253,14 @@ fn validate_var(
             ),
         ));
     }
-    Ok(())
-}
-
-fn validate_single(
-    text: &str,
-    line: u32,
-    fullname: &str,
-    kind: Kind,
-    value: &str,
-) -> Result<(), StrictError> {
-    match kind {
-        Kind::Bool => {
-            if value != "true" && value != "false" {
-                return Err(StrictError::at(
-                    text,
-                    line,
-                    format!(
-                        "configuration variable '{fullname}' requires 'true' or 'false', got '{value}'"
-                    ),
-                ));
-            }
-        }
-        Kind::Int => {
-            if decode(value).and_then(|v| i32::try_from(v).ok()).is_none() {
-                return Err(StrictError::at(
-                    text,
-                    line,
-                    format!(
-                        "configuration variable '{fullname}' requires an integer, got '{value}'"
-                    ),
-                ));
-            }
-        }
-        Kind::Long => {
-            if decode(value).and_then(|v| i64::try_from(v).ok()).is_none() {
-                return Err(StrictError::at(
-                    text,
-                    line,
-                    format!("configuration variable '{fullname}' requires a long, got '{value}'"),
-                ));
-            }
-        }
-        Kind::Str => {}
+    for (_, value, line) in &items {
+        check_tokens(text, *line, fullname, value, ctx)?;
     }
     Ok(())
 }
 
-/// Item rules for named-fixed and open-list vars: `FileConfigurator.setVar`
-/// `:414-464` (MissingArgument / UnexpectedArgument) plus the
-/// source-path existence check (`CompilerConfiguration.java:1982-2024`).
-fn validate_items(
-    text: &str,
-    fullname: &str,
-    count: i32,
-    items: &[(&str, String, u32)],
-    names: &[&str],
-) -> Result<(), StrictError> {
-    if names.is_empty() {
-        return Ok(());
-    }
-    // `ConfigurationInfo.getArgName` :108-121: names past the table reuse the
-    // last name. For fixed vars (`FileConfigurator.java:414-448`) a duplicate
-    // item name disables by-name matching; for open lists (`:450-464`) names
-    // are checked positionally.
-    let expected = |idx: usize| -> &str { names[idx.min(names.len() - 1)] };
-    let mut duplicate = false;
-    for i in 0..items.len() {
-        for j in 0..i {
-            if items[i].0 == items[j].0 {
-                duplicate = true;
-            }
-        }
-    }
-    // `FileConfigurator.setVar` :414: `byName = (varArgCount > 1)`; open
-    // lists (-1) are always checked positionally.
-    let by_name = count > 1 && !duplicate;
-    // `FileConfigurator.setVar` :435-448: fixed named vars require every
-    // expected argument to be present.
-    if by_name {
-        for idx in 0..items.len() {
-            let want = expected(idx);
-            if !items.iter().any(|item| item.0 == want) {
-                return Err(StrictError::at(
-                    text,
-                    items[0].2,
-                    format!("configuration variable '{fullname}' requires a value for '{want}'"),
-                ));
-            }
-        }
-        return Ok(());
-    }
-    // `FileConfigurator.setVar` :450-464: positional name check.
-    for (idx, (got, _, line)) in items.iter().enumerate() {
-        let want = expected(idx);
-        if *got != want {
-            return Err(StrictError::at(
-                text,
-                *line,
-                format!("configuration variable '{fullname}' expected '{want}', got '{got}'"),
-            ));
-        }
-    }
-    // Path resolution is a commit-time setter check
-    // (`CompilerConfiguration.cfgSourcePath:1983-2024`), after `setVar`.
-    // `fullname` is canonical, so the `sp` alias reaches it too.
-    if fullname == "compiler.source-path" {
-        check_source_paths(text, items)?;
-    }
-    Ok(())
-}
-
-/// `CompilerConfiguration.cfgSourcePath:1983-2024`: `expandTokens` (the
-/// `{locale}` arm at `:263-303`) followed by `checkNewSourcePathElements`
-/// (`:2004-2024`). Tokens the CLI path resolver expands before the setter
-/// (`${flexlib}`, `{playerglobalHome}`, `{targetPlayerMajorVersion}`, …)
-/// cannot be resolved from one file's text; those path elements are skipped.
-/// The hermetic locale list is `en_US` (`FlexConfig::defaults()`).
-fn check_source_paths(text: &str, items: &[(&str, String, u32)]) -> Result<(), StrictError> {
-    const LOCALES: &[&str] = &["en_US"];
-    for (_, value, line) in items {
-        for expanded in expand_locale(value, LOCALES) {
-            if expanded.contains('$') || expanded.contains('{') || expanded.contains('}') {
-                continue;
-            }
-            let path = Path::new(&expanded);
-            if !path.exists() {
-                // `ConfigurationPathResolver.getVirtualFile` throws, wrapped
-                // by `addPathElementToListAsVirtualFile:320-337` as
-                // `CannotOpen` ("unable to open '…'", en.properties:50).
-                return Err(StrictError::at(
-                    text,
-                    *line,
-                    format!("unable to open '{expanded}'"),
-                ));
-            }
-            if !path.is_dir() {
-                // `checkNewSourcePathElements:2004-2024` -> `NotDirectory`
-                // ("'…' is not a directory", en.properties:41).
-                return Err(StrictError::at(
-                    text,
-                    *line,
-                    format!("'{expanded}' is not a directory"),
-                ));
-            }
-        }
-    }
-    Ok(())
-}
-
-fn item_text(elem: &Node) -> String {
-    let mut out = String::new();
-    for child in &elem.children {
-        if let Child::Text(t) = child {
-            out.push_str(t);
-        }
-    }
-    out.trim().to_string()
-}
-
-// ---------------------------------------------------------------------------
+mod values;
+use values::{check_tokens, item_text, validate_items, validate_single};
 
 mod scan;
 

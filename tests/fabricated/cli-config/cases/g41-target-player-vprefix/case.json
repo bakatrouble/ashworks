@@ -1,0 +1,10 @@
+{
+ "id": "g41-target-player-vprefix",
+ "main": "Hello.as",
+ "extra_args": [
+  "-load-config=/home/user/Applications/apache-flex-sdk-4.16.1-bin/frameworks/flex-config.xml",
+  "-load-config=mini.xml"
+ ],
+ "note": "v-prefixed target-player",
+ "bare": false
+}

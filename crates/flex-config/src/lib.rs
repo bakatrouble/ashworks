@@ -110,6 +110,10 @@ pub struct FlexConfig {
 pub struct TokenContext {
     pub flexlib: String,
     pub configname: String,
+    /// Custom `+name=value` command-line tokens
+    /// (`CommandLineConfigurator` START mode, `setToken`): user-defined
+    /// `${name}` substitutions layered over the built-ins.
+    pub custom_tokens: Vec<(String, String)>,
 }
 
 impl TokenContext {
@@ -117,6 +121,39 @@ impl TokenContext {
         Self {
             flexlib: flexlib.into(),
             configname: configname.into(),
+            custom_tokens: Vec::new(),
+        }
+    }
+
+    /// Attach custom `+name=value` tokens (later definitions win, like
+    /// repeated `setToken` calls on the Java buffer).
+    #[must_use]
+    pub fn with_custom_tokens(mut self, custom: Vec<(String, String)>) -> Self {
+        self.custom_tokens = custom;
+        self
+    }
+
+    /// Token value lookup mirroring `ConfigurationBuffer.getToken`
+    /// (`ConfigurationBuffer.java:274-289`): buffer tokens first
+    /// (`flexlib`/`configname`/custom), then the `System.getProperty`
+    /// fallback — modeled here by the well-known properties the JVM
+    /// always sets. `None` means the reference throws `UNKNOWN_TOKEN`.
+    #[must_use]
+    pub fn token_value(&self, token: &str) -> Option<String> {
+        match token {
+            "flexlib" => Some(self.flexlib.clone()),
+            "configname" => Some(self.configname.clone()),
+            _ => {
+                if let Some((_, value)) = self
+                    .custom_tokens
+                    .iter()
+                    .rev()
+                    .find(|(name, _)| name == token)
+                {
+                    return Some(value.clone());
+                }
+                system_property(token).map(str::to_string)
+            }
         }
     }
 
@@ -297,13 +334,42 @@ impl FlexConfig {
     }
 }
 
-/// Expand `${flexlib}` / `${configname}` tokens (the two tokens the spike
-/// resolves; `{locale}`-style single-brace tokens stay verbatim — see
-/// deviations doc).
+/// Well-known JVM system properties for the `System.getProperty`
+/// token fallback (`ConfigurationBuffer.getToken`). Values are stable
+/// stand-ins: only presence matters (unknown-name errors), except
+/// `file.separator`/`path.separator` which are path-shaped on Linux.
+#[must_use]
+pub fn system_property(token: &str) -> Option<&'static str> {
+    match token {
+        "java.home" | "java.version" | "os.name" | "os.version" | "os.arch" | "user.dir"
+        | "user.name" | "user.home" | "java.io.tmpdir" => Some(""),
+        "file.separator" => Some("/"),
+        "path.separator" => Some(":"),
+        "line.separator" => Some("\n"),
+        _ => None,
+    }
+}
+
+/// Expand `${…}` tokens iteratively (mirrors the substitute loop in
+/// `ConfigurationBuffer.processValues:200-266`): built-in and custom
+/// tokens resolve; unknown tokens and unclosed sequences stay verbatim
+/// here (the strict walker rejects them with the reference errors
+/// before this model runs). `{…}` single-brace tokens stay verbatim.
 #[must_use]
 pub fn expand_tokens(text: &str, tokens: &TokenContext) -> String {
-    text.replace("${flexlib}", &tokens.flexlib)
-        .replace("${configname}", &tokens.configname)
+    let mut out = text.to_string();
+    for _ in 0..100 {
+        let Some(open) = out.find("${") else { break };
+        let Some(close_rel) = out[open + 2..].find('}') else {
+            break;
+        };
+        let close = open + 2 + close_rel;
+        let Some(value) = tokens.token_value(&out[open + 2..close]) else {
+            break;
+        };
+        out.replace_range(open..=close, &value);
+    }
+    out
 }
 
 // ---------------------------------------------------------------------------

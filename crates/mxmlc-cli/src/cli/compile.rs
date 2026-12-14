@@ -22,6 +22,9 @@ pub(crate) struct CompileRequest<'a> {
     pub(crate) tokens: &'a TokenContext,
     pub(crate) args: &'a Args,
     pub(crate) config_texts: &'a [String],
+    /// Loaded config paths, parallel to `config_texts` (relative
+    /// `source-path` entries in a file resolve beside that file).
+    pub(crate) config_paths: &'a [String],
     pub(crate) link_report: Option<&'a Path>,
 }
 

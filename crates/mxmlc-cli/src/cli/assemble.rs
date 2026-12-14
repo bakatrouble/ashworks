@@ -119,7 +119,7 @@ pub(crate) fn link_and_write(
     };
     let local_defs = super::movie_emit::local_definitions(&units);
     let forced_externs = css_forced_externs(mime);
-    let extra_roots = super::assemble_roots::extra_link_roots(driven, args, target);
+    let extra_roots = super::assemble_roots::extra_link_roots(driven, request);
     // Reachable units only (reference `DependencyWalker.traverse`): the
     // closure, the frame export and the link report all hang off this set.
     let (reachable, resolution) = match resolve_with_bundles(
