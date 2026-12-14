@@ -90,6 +90,7 @@ pub use self::oneshot::{emit_program, emit_program_with, emit_program_with_place
 mod scan;
 mod scripts;
 mod statements;
+mod sticky_arguments;
 mod stores;
 mod stores_bare;
 
@@ -378,4 +379,11 @@ pub struct Emitter<'a> {
     /// [`Emitter::set_external_classes`]): dynamic flags, member names
     /// and bases for dynamic-receiver resolution across files.
     ext_classes: ExternalClasses,
+    /// AST-built MXML document generation (driver-set from the
+    /// `mxml_document` emission knob): the shared-NodeFactory
+    /// `arguments` stickiness applies (see `sticky_arguments`).
+    programmatic_generation: bool,
+    /// Per-function `NEED_ARGUMENTS` verdicts precomputed by the
+    /// stickiness pre-pass, keyed by clone-stable span identity.
+    sticky_arguments: HashMap<(usize, u32, u32, String, bool, bool), bool>,
 }

@@ -195,6 +195,11 @@ impl FlagScan {
                 self.selector_exprs(selector, depth);
             }
             A::ExprKind::Qualified(q) => {
+                // `ns::arguments`: the qualified-identifier factory
+                // flags `arguments` by name (`NodeFactory.java:1816-1819`).
+                if depth == 0 && q.name.as_deref() == Some("arguments") {
+                    self.arguments = true;
+                }
                 if let Some(x) = &q.qualifier {
                     self.expr(x, depth);
                 }
@@ -247,8 +252,20 @@ impl FlagScan {
 
     fn selector_exprs(&mut self, sel: &A::Selector, depth: u32) {
         match &sel.kind {
+            // A selector named `arguments` (`temp.arguments = …`) is
+            // an identifier node to the reference factory and flags
+            // the enclosing function (`NodeFactory.java:900-903,915-918`),
+            // exactly like a bare `arguments` value.
+            A::SelectorKind::Name(name) => {
+                if depth == 0 && name == "arguments" {
+                    self.arguments = true;
+                }
+            }
             A::SelectorKind::Computed(e) => self.expr(e, depth),
             A::SelectorKind::Qualified(q) => {
+                if depth == 0 && q.name.as_deref() == Some("arguments") {
+                    self.arguments = true;
+                }
                 if let Some(x) = &q.qualifier {
                     self.expr(x, depth);
                 }
@@ -265,14 +282,22 @@ impl FlagScan {
                     self.expr(e, depth + 1);
                 }
             }
-            A::SelectorKind::ApplyType(_) | A::SelectorKind::Name(_) => {}
+            A::SelectorKind::ApplyType(_) => {}
         }
     }
 
     fn selector_inner(&mut self, sel: &A::SelectorKind, depth: u32) {
         match sel {
+            A::SelectorKind::Name(name) => {
+                if depth == 0 && name == "arguments" {
+                    self.arguments = true;
+                }
+            }
             A::SelectorKind::Computed(e) => self.expr(e, depth),
             A::SelectorKind::Qualified(q) => {
+                if depth == 0 && q.name.as_deref() == Some("arguments") {
+                    self.arguments = true;
+                }
                 if let Some(x) = &q.qualifier {
                     self.expr(x, depth);
                 }
@@ -287,7 +312,7 @@ impl FlagScan {
                     self.expr(e, depth + 1);
                 }
             }
-            _ => {}
+            A::SelectorKind::ApplyType(_) => {}
         }
     }
 }

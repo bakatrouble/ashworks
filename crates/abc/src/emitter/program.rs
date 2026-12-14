@@ -69,6 +69,8 @@ impl<'a> super::Emitter<'a> {
             file_private_ns: None,
             file_private_ticket: None,
             ext_classes: super::ExternalClasses::default(),
+            programmatic_generation: false,
+            sticky_arguments: HashMap::new(),
         }
     }
 
@@ -288,6 +290,7 @@ impl<'a> super::Emitter<'a> {
     ) -> Result<EmitStats> {
         self.chain_src = chains;
         self.collect_same_file(prog);
+        self.compute_sticky_arguments(prog);
         let stats = self.emit_indexed(prog)?;
         self.chain_src = None;
         Ok(stats)

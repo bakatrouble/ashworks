@@ -35,6 +35,7 @@ mod emitter_scope_order;
 mod emitter_scope_set;
 mod emitter_shape_ops;
 mod emitter_shapes;
+mod emitter_sticky_arguments;
 mod emitter_switch;
 mod emitter_trailing;
 mod emitter_typed;

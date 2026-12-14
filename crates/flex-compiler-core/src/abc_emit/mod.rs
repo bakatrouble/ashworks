@@ -42,7 +42,10 @@ pub struct EmitOptions {
     /// trait metadata instead of stripping it.
     pub keep_embed_metadata: bool,
     /// AST-built MXML document class: namespace-variable loads use
-    /// `Namespace(pkg)`-kind QNames (see the emitter knob), and
+    /// `Namespace(pkg)`-kind QNames (see the emitter knob), the
+    /// shared-`NodeFactory` `arguments` stickiness of programmatic
+    /// generation applies (see the emitter's sticky-arguments
+    /// pre-pass), and
     /// synthesized go-to-definition entries record position 0 (the
     /// reference builds these units as ASTs by default —
     /// `generateAbstractSyntaxTree` defaults true,
@@ -168,6 +171,7 @@ pub fn emit_program_abc_with_opts(
     emitter.set_implements_entry_ordinal(opts.implements_entry_ordinal);
     emitter.set_ns_var_kind_namespace(opts.mxml_document);
     emitter.set_go_to_pos_zero(opts.mxml_document);
+    emitter.set_programmatic_generation(opts.mxml_document);
     emitter.set_go_to_file(opts.go_to_file);
     emitter.set_debug_ops(opts.debug_ops.unwrap_or(opts.debug));
     emitter.set_debug_file_verbatim(opts.debug_file_verbatim);
@@ -218,6 +222,7 @@ pub fn emit_program_abc_with_placeholders_opts<S: std::hash::BuildHasher>(
     emitter.set_implements_entry_ordinal(opts.implements_entry_ordinal);
     emitter.set_ns_var_kind_namespace(opts.mxml_document);
     emitter.set_go_to_pos_zero(opts.mxml_document);
+    emitter.set_programmatic_generation(opts.mxml_document);
     emitter.set_go_to_file(opts.go_to_file);
     emitter.set_debug_ops(opts.debug_ops.unwrap_or(opts.debug));
     emitter.set_debug_file_verbatim(opts.debug_file_verbatim);

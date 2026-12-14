@@ -34,7 +34,8 @@ impl super::Emitter<'_> {
         // Activation: nested functions, `with`, or `try` only
         // (`...rest`/`arguments` alone set NEED_REST/NEED_ARGUMENTS).
         let has_rest = f.sig.params.iter().any(|p| p.rest);
-        let (_has_nested, uses_arguments, needs_activation, has_dxns) = scan_body_flags(&body);
+        let (_has_nested, scan_arguments, needs_activation, has_dxns) = scan_body_flags(&body);
+        let uses_arguments = scan_arguments || self.sticky_flag(f);
         let mut flags = 0u8;
         if has_rest {
             flags |= METHOD_NEED_REST;

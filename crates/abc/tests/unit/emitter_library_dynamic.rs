@@ -52,11 +52,13 @@ fn member_kinds(bytes: &[u8]) -> Vec<(String, &'static str)> {
         .filter_map(|mn| match mn {
             Multiname::QName { name, .. } => {
                 let name = local(*name);
-                matches!(name.as_str(), "extra" | "known").then_some((name, "QName"))
+                matches!(name.as_str(), "extra" | "known" | "send" | "other")
+                    .then_some((name, "QName"))
             }
             Multiname::Multiname { name, .. } => {
                 let name = local(*name);
-                matches!(name.as_str(), "extra" | "known").then_some((name, "Multiname"))
+                matches!(name.as_str(), "extra" | "known" | "send" | "other")
+                    .then_some((name, "Multiname"))
             }
             _ => None,
         })
@@ -87,5 +89,37 @@ fn library_dynamic_undeclared_member_uses_scope_set_multiname() {
     assert!(
         !kinds.iter().any(|(n, k)| n == "known" && *k == "Multiname"),
         "declared member must not become a scope-set multiname: {kinds:?}"
+    );
+}
+
+#[test]
+fn dynamic_chain_result_is_star_and_resolves_dynamically() {
+    // `temp.extra.send()`: the unbound `extra` access on the
+    // dynamic receiver has type `*` in the reference (no slot ->
+    // `cx.noType()`, `ReferenceValue.java:155-164`), so the chained
+    // `send` call and `other` load resolve over the scope set too
+    // instead of falling back to public QNames.
+    let bytes = emit(
+        "package {\nimport lib.Dyn;\npublic class Main {\n\
+         public function f():Object {\n\
+         var temp:Dyn = new Dyn();\n\
+         temp.extra.send();\n\
+         return temp.extra.other;\n\
+         }\npublic function Main() {}\n}\n}\n",
+    );
+    let kinds = member_kinds(&bytes);
+    assert!(
+        kinds.iter().any(|(n, k)| n == "send" && *k == "Multiname"),
+        "chained call on an unbound dynamic access must use the \
+         scope-set multiname, got {kinds:?}"
+    );
+    assert!(
+        !kinds.iter().any(|(n, k)| n == "send" && *k == "QName"),
+        "chained call must not fall back to the public QName: {kinds:?}"
+    );
+    assert!(
+        kinds.iter().any(|(n, k)| n == "other" && *k == "Multiname"),
+        "chained load on an unbound dynamic access must use the \
+         scope-set multiname, got {kinds:?}"
     );
 }

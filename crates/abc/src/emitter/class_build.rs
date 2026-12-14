@@ -189,7 +189,8 @@ impl super::Emitter<'_> {
         let body = f.body.clone().unwrap_or_default();
         let saved_fn_user_ns = self.enter_fn_user_ns(&body);
         let has_rest = f.sig.params.iter().any(|p| p.rest);
-        let (_has_nested, uses_arguments, needs_act, own_dxns) = scan_body_flags(&body);
+        let (_has_nested, scan_arguments, needs_act, own_dxns) = scan_body_flags(&body);
+        let uses_arguments = scan_arguments || self.sticky_flag(f);
         // Accumulated dxns state propagates unless the ctor sets its own.
         let dxns_seq = if own_dxns { None } else { dxns_seq };
         let mut flags = 0u8;

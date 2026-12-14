@@ -194,7 +194,14 @@ impl super::super::Emitter<'_> {
                     }
                     _ => self
                         .known_method_return(&bty.base, m)
-                        .or_else(|| self.library_method_return(&bty.base, m, span)),
+                        .or_else(|| self.library_method_return(&bty.base, m, span))
+                        .or_else(|| {
+                            // Undeclared call on a dynamic receiver:
+                            // unbound result type `*`, as for member
+                            // loads (`ReferenceValue.java:155-164`).
+                            self.receiver_is_dynamic(fr, base, m)
+                                .then(|| A::TypeExpression::simple("*".to_string(), span))
+                        }),
                 }
             }
             // Bare own/inherited method call (`getSM().init()`): the
@@ -276,7 +283,16 @@ impl super::super::Emitter<'_> {
                 }
                 _ => self
                     .known_member_type(&bty.base, n)
-                    .or_else(|| self.library_member_type(&bty.base, n, span)),
+                    .or_else(|| self.library_member_type(&bty.base, n, span))
+                    .or_else(|| {
+                        // Unbound access on a dynamic receiver: the
+                        // reference types the result `*` (no slot ->
+                        // `cx.noType()`, `ReferenceValue.java:155-164`),
+                        // so a chained access (`ws.getPrice.send()`)
+                        // resolves dynamically too.
+                        self.receiver_is_dynamic(fr, base, n)
+                            .then(|| A::TypeExpression::simple("*".to_string(), span))
+                    }),
             },
             A::SelectorKind::Computed(_) => match bty.base.as_str() {
                 "XML" | "XMLList" => simple("XML"),

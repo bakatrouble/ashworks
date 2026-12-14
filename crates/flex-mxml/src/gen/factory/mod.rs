@@ -242,6 +242,10 @@ impl Codegen<'_> {
             &mut styles,
             info,
         );
+        // DesignLayer splicing is pure; the flattened view feeds both
+        // the property-phase RPC `operations` assignment below and
+        // the named/default split further down.
+        let flat = super::flatten(children);
         for attr in props {
             if attr.name == "itemRenderer"
                 && !is_binding_value(&attr.value)
@@ -263,6 +267,11 @@ impl Codegen<'_> {
                 lines.push(format!("temp.{prop} = {expr};"));
             }
         }
+        // RPC service `operations` is a registered property, not
+        // default content: it emits with the properties, before
+        // event wiring (`RemoteObjectBuilder.java:71-74`,
+        // `WebServiceBuilder.java:69-70`).
+        self.emit_rpc_operations(&mut lines, "temp", class, &flat)?;
         for attr in events {
             // Empty handlers warn (checked in flex-compiler-core) and are
             // not wired, matching ASC's behavior.
@@ -313,7 +322,6 @@ impl Codegen<'_> {
         // numbering and body order follow this split. DesignLayer
         // children splice into this list (`SyntaxAnalyzer.traverse`,
         // SyntaxAnalyzer.java:497-518) with their layer chain.
-        let flat = super::flatten(children);
         for fc in &flat {
             if Self::is_named_property(fc.node) {
                 self.emit_named_into(&mut lines, "temp", fc.node, class)?;

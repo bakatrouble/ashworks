@@ -296,6 +296,7 @@ impl Emitter<'_> {
     /// as its origin register), so rebuild that map with the same
     /// steps `emit_function` uses.
     fn dxns_origin_maps(
+        &self,
         f: &A::FunctionDef,
     ) -> (
         std::collections::HashMap<String, u32>,
@@ -304,7 +305,8 @@ impl Emitter<'_> {
     ) {
         let body = f.body.clone().unwrap_or_default();
         let has_rest = f.sig.params.iter().any(|p| p.rest);
-        let (_nested, uses_arguments, needs_act, _dxns) = scan_body_flags(&body);
+        let (_nested, scan_arguments, needs_act, _dxns) = scan_body_flags(&body);
+        let uses_arguments = scan_arguments || self.sticky_flag(f);
         // Scratch register-map frame only (no ops escape): plain frame.
         let mut fr = Frame::new(f.sig.params.len() as u32, false);
         for (i, p) in f.sig.params.iter().enumerate() {
@@ -340,7 +342,7 @@ impl Emitter<'_> {
         e: &A::Expr,
         origin: &A::FunctionDef,
     ) -> Result<()> {
-        let (locals, act_map, local_types) = Self::dxns_origin_maps(origin);
+        let (locals, act_map, local_types) = self.dxns_origin_maps(origin);
         let saved_locals = std::mem::replace(&mut fr.locals, locals);
         let saved_act = std::mem::replace(&mut fr.act_slot_map, act_map);
         let saved_types = std::mem::replace(&mut fr.local_types, local_types);

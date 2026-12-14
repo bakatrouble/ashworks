@@ -18,6 +18,7 @@ pub mod language_version;
 mod model_decl;
 pub mod package_form;
 pub mod reparent_layers;
+pub mod rpc_services;
 mod skin_state;
 pub mod state_model;
 pub mod state_overrides;
