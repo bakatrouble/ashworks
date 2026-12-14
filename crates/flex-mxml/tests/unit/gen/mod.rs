@@ -1,5 +1,6 @@
 //! Unit tests for the DOM → AS3 emitters (public API only).
 
+pub mod binding_array_dest;
 pub mod binding_exprs;
 pub mod binding_exprs_states;
 pub mod binding_style_dest;

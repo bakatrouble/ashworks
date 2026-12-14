@@ -31,6 +31,7 @@ mod emitter_metadata;
 mod emitter_metadata_goto_file;
 mod emitter_nostrict;
 mod emitter_receivers;
+mod emitter_return_conditional;
 mod emitter_scope_order;
 mod emitter_scope_set;
 mod emitter_shape_ops;

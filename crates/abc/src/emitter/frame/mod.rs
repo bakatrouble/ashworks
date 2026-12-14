@@ -229,6 +229,13 @@ pub(super) struct Frame {
     /// (`initproperty`) in a constructor and set in ordinary methods.
     pub(super) kind: FrameKind,
     pub(super) is_void: bool,
+    /// Declared return type of the enclosing function (`None` outside
+    /// `build_function` frames): a top-level ternary in `return`
+    /// position converts its branches to this type (Java
+    /// `ReturnStatementNode` coerces to `return_type`,
+    /// `ConstantEvaluator.java:2562`, pushing the coercion into each
+    /// conditional branch, `Context.java:682-700`).
+    pub(super) return_ty: Option<A::TypeExpression>,
     /// Whether this frame emitted the `getlocal0;pushscope` prologue
     /// (nested closures do not — they run on the captured scope).
     pub(super) has_prologue: bool,

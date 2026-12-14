@@ -27,6 +27,17 @@ impl super::super::Emitter<'_> {
         }
     }
 
+    /// Whether `e` is a conditional under single-element
+    /// parenthesizations (the shapes the reference checker sees
+    /// through when pushing a coercion into the branches).
+    fn is_conditional_top(e: &A::Expr) -> bool {
+        match &e.kind {
+            A::ExprKind::Conditional { .. } => true,
+            A::ExprKind::Paren(items) if items.len() == 1 => Self::is_conditional_top(&items[0]),
+            _ => false,
+        }
+    }
+
     /// `return` (value or void). Inside a `try/finally` (or its
     /// handlers) the reference spills the value to a temp and
     /// dispatches through every crossed finally before returning
@@ -36,7 +47,24 @@ impl super::super::Emitter<'_> {
         if fr.finally_stack.is_empty() {
             match v {
                 Some(e) => {
-                    self.gen_value(fr, e)?;
+                    // Java `ReturnStatementNode.evaluate` coerces the
+                    // return expression to the declared return type
+                    // (`ConstantEvaluator.java:2562`); for a conditional
+                    // that coercion is pushed into each branch
+                    // (`Context.java:682-700`), so a top-level ternary
+                    // takes the return type as its expected type.
+                    let expected = match &fr.return_ty {
+                        Some(t)
+                            if !t.is_star() && t.base != "void" && Self::is_conditional_top(e) =>
+                        {
+                            Some(t.clone())
+                        }
+                        _ => None,
+                    };
+                    match expected {
+                        Some(ty) => self.gen_value_expected(fr, e, Some(ty))?,
+                        None => self.gen_value(fr, e)?,
+                    }
                     fr.op0(OP_RETURNVALUE, -1);
                 }
                 None => fr.op0(OP_RETURNVOID, 0),

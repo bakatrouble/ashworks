@@ -95,6 +95,7 @@ impl super::Emitter<'_> {
             self.new_frame(nparams, is_void)
         };
         fr.needs_activation = needs_activation;
+        fr.return_ty.clone_from(&f.sig.return_type);
         // Activation adds a scope to the entry depth (the reference counts
         // it in `init_scope`, not just `max_scope`).
         fr.init_scope = nested_scope;

@@ -18,6 +18,7 @@ type SegEvents = (Vec<(String, bool)>, Option<String>);
 
 mod member_call;
 mod sim;
+mod source_fn;
 mod style_dest;
 mod watchers;
 
@@ -114,29 +115,21 @@ impl Codegen<'_> {
                         .map(|(root, name)| (root.to_owned(), name.to_owned()))
                 })
                 .flatten();
-            if Self::binding_is_simple(&b.source) {
+            // Java passes `null` for the source function only for a
+            // public document property whose destination is not
+            // `Array` (`ImplementationGenerator.java:588-598`); the
+            // bare-identifier test is the port's stand-in.
+            if Self::binding_is_simple(&b.source) && dest_ty != "Array" {
                 e.push_line("            null,");
                 emit_binding_dest(e, style_dest.as_ref(), &dest_ty);
                 e.push_line(&format!("            \"{}\"", b.dest));
                 e.push_line(&format!("            , \"{}\");", b.source));
             } else {
-                if dest_ty == "String" {
-                    e.push_line(&format!("            function():{dest_ty}"));
-                    e.push_line("            {");
-                    e.push_line(&format!("                var result:* = ({});", b.source));
-                    e.push_line(
-                        "                return (result == undefined ? null : String(result));",
-                    );
-                } else {
-                    e.push_line(&format!("            function():{dest_ty}"));
-                    e.push_line("            {");
-                    e.push_blank();
-                    e.push_line(&format!("                return ({});", b.source));
-                }
+                Self::emit_binding_source_fn(e, &dest_ty, &b.source);
                 e.push_line("            },");
                 emit_binding_dest(e, style_dest.as_ref(), &dest_ty);
                 e.push_line(&format!("            \"{}\"", b.dest));
-                e.push_line("            );");
+                Self::emit_binding_close(e, self.is_public_source(&b.source), &b.source);
             }
             e.push_blank();
             if b.two_way == super::TwoWayDest::AttrPath {

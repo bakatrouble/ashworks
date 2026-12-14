@@ -31,6 +31,7 @@ impl Frame {
             act_traits: Vec::new(),
             kind: FrameKind::Method,
             is_void,
+            return_ty: None,
             has_prologue: true,
             break_stack: Vec::new(),
             continue_stack: Vec::new(),
