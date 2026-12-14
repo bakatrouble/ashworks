@@ -108,7 +108,7 @@ public class StatesFull
         var _factory1:mx.core.DeferredInstanceFromFunction = new mx.core.DeferredInstanceFromFunction(function():* {
             return _StatesFull_Button3_i();
         });
-        this.states = [new mx.states.State({name: "home", overrides: [new mx.states.AddItems().initializeFromObject({itemsFactory: _factory1, destination: null, position: "first"})]}), new mx.states.State({name: "detail", overrides: [new mx.states.AddItems().initializeFromObject({itemsFactory: _factory0, destination: null, position: "first"})]}), new mx.states.State({name: "edit", overrides: [new mx.states.AddItems().initializeFromObject({itemsFactory: _factory0, destination: null, position: "first"}), new mx.states.AddItems().initializeFromObject({itemsFactory: _factory1, destination: null, position: "first"})]})];
+        states = [new State({name: "home", overrides: [new mx.states.AddItems().initializeFromObject({itemsFactory: _factory1, destination: null, position: "first"})]}), new State({name: "detail", overrides: [new mx.states.AddItems().initializeFromObject({itemsFactory: _factory0, destination: null, position: "first"})]}), new State({name: "edit", overrides: [new mx.states.AddItems().initializeFromObject({itemsFactory: _factory0, destination: null, position: "first"}), new mx.states.AddItems().initializeFromObject({itemsFactory: _factory1, destination: null, position: "first"})]})];
 
 
 

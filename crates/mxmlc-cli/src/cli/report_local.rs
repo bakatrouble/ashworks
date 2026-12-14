@@ -1,7 +1,7 @@
 //! Local link-report scripts: the compiled units the report lists, with
 //! locale bundle names taken from the SWC catalog.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 /// Local scripts plus their unit ABCs (index-aligned) for inheritance
 /// recovery: version stamps fold into ProductInfo/Metadata, theme
@@ -21,10 +21,12 @@ pub(crate) fn build_local_scripts(
     Vec<flex_linker::ReportScript>,
     Vec<Option<Vec<u8>>>,
     Vec<Vec<String>>,
+    Vec<Vec<String>>,
 ) {
     let mut scripts = Vec::new();
     let mut local_abcs: Vec<Option<Vec<u8>>> = Vec::new();
     let mut local_kinds: Vec<Vec<String>> = Vec::new();
+    let mut local_chain_bases: Vec<Vec<String>> = Vec::new();
     for unit in &input.units {
         if flex_linker::is_version_stamp(&unit.source_name, &unit.definitions) {
             continue; // folded into ProductInfo/Metadata, never linked
@@ -114,9 +116,31 @@ pub(crate) fn build_local_scripts(
         // below once framework scripts are built.
         local_abcs.push(unit.bytes.clone());
         local_kinds.push(unit.dependency_kinds.clone());
+        // Cross-unit base chains (same-compilation classes staged as
+        // separate units) whose names the emitter interns for scope
+        // pushes; they are not per-use dependency edges in Java.
+        let bases: &HashMap<String, Option<String>> = &unit.external_classes.bases;
+        let mut chain = Vec::new();
+        let mut seen: HashSet<String> = HashSet::new();
+        // Only forward-referenced (placeholder) classes get their scope
+        // chain spliced by the emitter; walk their bases, not every
+        // externally-censed class (which would mask real per-use edges).
+        for placeholder in &unit.placeholders {
+            let dotted = placeholder.replace(':', ".");
+            let mut cur = bases.get(&dotted).cloned().flatten();
+            for _ in 0..64 {
+                let Some(name) = cur else { break };
+                if !seen.insert(name.clone()) {
+                    break;
+                }
+                chain.push(name.clone());
+                cur = bases.get(&name.replace(':', ".")).cloned().flatten();
+            }
+        }
+        local_chain_bases.push(chain);
         scripts.push(script);
     }
-    (scripts, local_abcs, local_kinds)
+    (scripts, local_abcs, local_kinds, local_chain_bases)
 }
 
 /// The SWC `<file>` entry for a locale `.properties` unit
@@ -157,4 +181,27 @@ pub(crate) fn resolve_framework_script(
             .filter(|id| flex_linker::is_link_id(id))
             .collect();
     }
+}
+
+/// Ancestor names of placeholder classes' emitted scope chains. A
+/// generated subclass' scope pushes intern library base names that are
+/// not per-use link edges (the reference records only the `pre`).
+pub(crate) fn chain_ancestors(chain_bases: &[String]) -> HashSet<String> {
+    use abc::emitter::ClassChainSource;
+    let mut out = HashSet::new();
+    for base in chain_bases {
+        out.insert(base.clone());
+        out.insert(base.replace(':', "."));
+        let mut dotted = base.replace(':', ".");
+        if !dotted.contains('.')
+            && let Some(c) = flex_compiler_core::abc_emit::playerglobal_chains()
+                .and_then(|chains| chains.library_type_candidates(&dotted).into_iter().next())
+        {
+            dotted = c;
+        }
+        out.extend(flex_compiler_core::abc_emit::playerglobal_ancestors(
+            &dotted,
+        ));
+    }
+    out
 }

@@ -176,14 +176,34 @@ impl super::Emitter<'_> {
         tail.reverse();
         // Splice compiled-library ancestors ahead of the same-file tail
         // (the tail starts with the external base, like the ancestors end).
-        if let (Some(external), Some(src)) = (terminal_external, self.chain_src)
-            && let Some(mut ancestors) = src.chain_from_base(&external)
-        {
-            // The tail starts with the external base, like the
-            // ancestors end; splice once (a mismatched answer keeps
-            // the same-file fallback instead of doubling the base).
-            if ancestors.last().is_some_and(|last| *last == external) {
-                ancestors.pop();
+        if let (Some(external), Some(src)) = (terminal_external, self.chain_src) {
+            // A same-compilation class compiled in another unit (e.g. a
+            // generated skin subclass extending a user skin) is in the
+            // driver's census, not this unit's same-file index. Follow its
+            // printed base(s) until the chain reaches a compiled-library
+            // class, then expand — mirroring the reference joint compile's
+            // full `pushStaticScopesHelper` scope chain.
+            let mut ext = external.clone();
+            let mut seen_ext: HashSet<String> = HashSet::new();
+            seen_ext.insert(ext.clone());
+            while let Some(Some(base)) = self.ext_classes.bases.get(&ext.replace(':', ".")) {
+                if !seen_ext.insert(base.clone()) {
+                    break;
+                }
+                ext.clone_from(base);
+            }
+            if !ext.contains(['.', ':'])
+                && let Some(candidate) = src.library_type_candidates(&ext).into_iter().next()
+            {
+                ext = candidate;
+            }
+            if let Some(mut ancestors) = src.chain_from_base(&ext) {
+                // Only drop the last ancestor when the tail begins with
+                // the same base (the direct-external case); a cross-unit
+                // chain's tail starts at the subclass, so keep it.
+                if ext == external && ancestors.last().is_some_and(|last| *last == ext) {
+                    ancestors.pop();
+                }
                 ancestors.extend(tail);
                 return ancestors;
             }

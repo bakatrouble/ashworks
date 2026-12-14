@@ -30,7 +30,8 @@ pub(crate) fn configured_adapters(
     let mxml = MxmlAdapter::with_source_path(source_path.clone())
         .with_keep_generated(keep_config.clone())
         .with_debug(request.config.compiler.debug.value)
-        .with_keep_embed_metadata(keep_embed);
+        .with_keep_embed_metadata(keep_embed)
+        .with_main_source(request.target.to_string());
     let css = CssAdapter::new()
         .with_keep_generated(keep_config.clone())
         .with_keep_embed_metadata(keep_embed)

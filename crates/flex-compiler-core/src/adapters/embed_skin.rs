@@ -7,6 +7,9 @@ use crate::CompilationUnit;
 /// no asset of its own.
 pub(super) fn record_skin_deps(unit: &mut CompilationUnit, skins: &[String]) {
     for skin in skins {
-        unit.add_dependency(skin.clone());
+        // Java `EmbedSkinClassEvaluator.java:60` adds the skin class to the
+        // unit's `inheritance` set, so it is a `pre` edge (and drives the
+        // reference's class emission order), not a plain dependency.
+        unit.add_dependency_kinded(skin.clone(), "i");
     }
 }

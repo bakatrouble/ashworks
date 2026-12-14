@@ -160,7 +160,7 @@ impl super::Emitter<'_> {
         self.cap_scopes.pop();
         // No dead epilogue after a terminal `return`/`throw` (the reference
         // never emits one).
-        if !matches!(body.last(), Some(A::Stmt::Return(_) | A::Stmt::Throw(_))) {
+        if !body.last().is_some_and(super::flow::terminates) {
             // The closing-brace line flushes before the synthetic return.
             if let Some(close) = &f.close_span {
                 self.dbg_set_line(&mut fr, close.line);

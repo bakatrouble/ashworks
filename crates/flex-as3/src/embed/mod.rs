@@ -183,8 +183,9 @@ impl Extension for EmbedExtension {
     // per metadata shape across helpers.
     #[allow(clippy::too_many_lines, reason = "flat parse2 walk, see above")]
     #[allow(clippy::cognitive_complexity, reason = "flat parse2 walk, see above")]
-    fn parse2(&mut self, program: &mut Program, _types: &HashMap<String, ClassInfo>) -> Vec<Diag> {
+    fn parse2(&mut self, program: &mut Program, types: &HashMap<String, ClassInfo>) -> Vec<Diag> {
         let mut diags = vec![];
+        let chains = skin::class_chains(program);
         for class in &mut program.classes {
             let pkg = class.package.clone();
             let ref_name = class.name.clone();
@@ -238,10 +239,8 @@ impl Extension for EmbedExtension {
                     }
                 }
                 let Some(src) = source else {
-                    // `systemFont` embeds record an asset with an empty
-                    // source marker; the driver resolves the installed
-                    // face to a file (`JREFontManager` path) and stages
-                    // it like a `source=` font embed.
+                    // `systemFont`: the driver resolves the installed face
+                    // to a file (`JREFontManager`) and stages it like `source=`.
                     if embed_map.iter().any(|(k, _)| k == "systemFont") {
                         let (code, asset) =
                             emit::system_font_asset(&pkg, &qualified, &asset_short, &embed_map);
@@ -254,8 +253,12 @@ impl Extension for EmbedExtension {
                         }
                         continue;
                     }
-                    // No `source`: decoupled embeds (`skinClass` etc.)
-                    // still set the initializer, but stage no asset.
+                    // `SkinTranscoder.java:66-77`: stage the generated skin subclass.
+                    if let Some((_, skin)) = embed_map.iter().find(|(k, _)| k == "skinClass") {
+                        let code = skin::generate(&pkg, &asset_short, skin, &chains, types);
+                        self.generated.push((qualified.clone(), code));
+                    }
+                    // Sourceless embeds still set the initializer, no asset.
                     if emit::apply_source_less_initializer(v, &embed_map, &asset_short) {
                         continue;
                     }
@@ -342,15 +345,12 @@ impl Extension for EmbedExtension {
                 .classes
                 .iter()
                 .find(|c| {
-                    format!(
-                        "{}{}",
-                        if c.package.is_empty() {
-                            String::new()
-                        } else {
-                            format!("{}.", c.package)
-                        },
-                        c.name
-                    ) == asset.asset_class
+                    let full = if c.package.is_empty() {
+                        c.name.clone()
+                    } else {
+                        format!("{}.{}", c.package, c.name)
+                    };
+                    full == asset.asset_class
                 })
                 .and_then(|c| c.super_class.as_deref());
             if let Err(need) = check_compat(asset.kind, base) {

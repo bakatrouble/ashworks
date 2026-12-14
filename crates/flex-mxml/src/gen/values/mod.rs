@@ -98,15 +98,57 @@ fn is_bare_ref_attr(name: &str, info: Option<&ComponentInfo>) -> bool {
     from_prop || from_style
 }
 
+/// Java `TextParser.acceptsClassRef` (`TextParser.java:478-480`): a value of
+/// type `Class`, `mx.core.IFactory` or `mx.core.IDeferredInstance` (Java
+/// `StandardDefs.isInstanceGenerator`, `StandardDefs.java:863-866`) parses as
+/// a class name, which `AbstractBuilder.className` (`AbstractBuilder.java:
+/// 265-278`) emits as a bare identifier after importing it.
+pub(crate) fn accepts_class_ref(ty: Option<&str>) -> bool {
+    matches!(
+        ty,
+        Some(
+            "Class"
+                | "mx.core.IFactory"
+                | "mx.core.IDeferredInstance"
+                | "mx.core.ITransientDeferredInstance"
+        )
+    )
+}
+
+/// `TextParser.parseClassName` accepts a plain dotted identifier. Values
+/// that are quoted strings, numbers or expressions stay on the string path.
+fn is_class_name_text(value: &str) -> bool {
+    let value = value.trim();
+    !value.is_empty()
+        && value.split('.').all(|part| {
+            !part.is_empty()
+                && part
+                    .chars()
+                    .next()
+                    .is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
+                && part
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '$')
+        })
+}
+
 /// Style rvalue for one `setStyle` argument: bare for
-/// `Class`/`Function`-typed styles (see [`is_bare_ref_attr`]),
-/// otherwise the plain literal rendering.
+/// `Class`/`Function`-typed styles (see [`is_bare_ref_attr`]), otherwise
+/// the plain literal rendering. Class-ref-typed (`skinClass`) values go
+/// through the `TextParser.parseClassName` guard: only a plain dotted
+/// identifier is emitted bare (trimmed), quoted/expression values stay
+/// on the literal path.
 pub(crate) fn style_value_expr(name: &str, value: &str, info: Option<&ComponentInfo>) -> String {
     if is_bare_ref_attr(name, info) && !value.trim().is_empty() {
-        value.to_string()
-    } else {
-        value_expr(value)
+        let ty = info
+            .and_then(|info| info.styles.get(name))
+            .and_then(Option::as_deref);
+        if accepts_class_ref(ty) && !is_class_name_text(value) {
+            return value_expr(value);
+        }
+        return value.trim().to_string();
     }
+    value_expr(value)
 }
 
 /// One property assignment target + rvalue, with the type-directed

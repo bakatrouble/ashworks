@@ -38,3 +38,74 @@ pub(super) fn collect(
         }
     }
 }
+
+/// Java `SkinTranscoder.doTranscode`/`generateSource`
+/// (`SkinTranscoder.java:66-77,87-108`) for `[Embed(skinClass)]`: look up
+/// the base skin class info and render `SkinClass.vm` with the flags the
+/// reference derives from `TypeAnalyzer.analyzeClass`. The emitter itself
+/// lives in `flex-mxml` (the hand-rolled `SkinClass.vm` port).
+pub(super) fn generate(
+    package: &str,
+    class_name: &str,
+    skin_class: &str,
+    chains: &[(String, Option<String>)],
+    types: &std::collections::HashMap<String, crate::passes::ClassInfo>,
+) -> String {
+    let short = skin_class.rsplit('.').next().unwrap_or(skin_class);
+    let info = types.get(short);
+    let implements = |name: &str| info.is_some_and(|info| info.implements(name));
+    let defines = |name: &str| info.is_some_and(|info| info.defines_method(name));
+    // `flexMovieClipOrSprite`: `extendsClass(FlexMovieClip|FlexSprite)`
+    // (SkinTranscoder.java:100-103). Walk the in-program superclass chain.
+    let flex_sprite = {
+        let mut current = info.and_then(|_| {
+            chains
+                .iter()
+                .find(|(name, _)| name == short)
+                .and_then(|(_, base)| base.clone())
+        });
+        let mut seen = 0;
+        let mut found = false;
+        while let Some(base) = current {
+            seen += 1;
+            if seen > 64 {
+                break;
+            }
+            let base_short = base.rsplit('.').next().unwrap_or(&base);
+            if matches!(base_short, "FlexMovieClip" | "FlexSprite") {
+                found = true;
+                break;
+            }
+            current = chains
+                .iter()
+                .find(|(name, _)| *name == base || *name == base_short)
+                .and_then(|(_, sup)| sup.clone());
+        }
+        found
+    };
+    let flags = flex_mxml::skin::SkinFlags {
+        package: package.to_string(),
+        class_name: class_name.to_string(),
+        base_class: skin_class.to_string(),
+        needs_name: !flex_sprite,
+        needs_to_string: !flex_sprite,
+        needs_measured_width: !defines("measuredWidth"),
+        needs_measured_height: !defines("measuredHeight"),
+        needs_iborder: !implements("mx.core.IBorder"),
+        needs_border_metrics: !defines("borderMetrics"),
+        needs_iflexdisplayobject: !implements("mx.core.IFlexDisplayObject"),
+        needs_move: !defines("move"),
+        needs_set_actual_size: !defines("setActualSize"),
+    };
+    flex_mxml::skin::generate_skin(&flags)
+}
+
+/// Immutable `(class, superclass)` census captured before the mutable
+/// parse2 walk so skin subclasses can resolve their base chain.
+pub(super) fn class_chains(program: &Program) -> Vec<(String, Option<String>)> {
+    program
+        .classes
+        .iter()
+        .map(|c| (c.name.clone(), c.super_class.clone()))
+        .collect()
+}

@@ -117,3 +117,61 @@ fn fixture_embed_string_symbol_and_bad_type() {
 }
 
 // ---- Style ----
+
+#[test]
+fn skin_class_embed_generates_skin_subclass_source() {
+    // Java `SkinTranscoder.doTranscode`/`generateSource`
+    // (SkinTranscoder.java:66-77,87-108): a `skinClass` embed stages a
+    // generated subclass of the skin, with the interface implementations.
+    use flex_as3::ast::{ClassDef, Member, Metadata, Program, VarDef, Visibility};
+    let meta = Metadata {
+        id: "Embed".into(),
+        args: vec![("skinClass".into(), "skins.PlainSkin".into())],
+        positional: vec![],
+    };
+    let mut program = Program {
+        classes: vec![ClassDef {
+            name: "Main".into(),
+            package: String::new(),
+            attrs: vec![],
+            super_class: None,
+            metadata: vec![],
+            interfaces: vec![],
+            imports: vec![],
+            members: vec![Member::Var(VarDef {
+                name: "S".into(),
+                ty: "Class".into(),
+                is_static: false,
+                vis: Visibility::Public,
+                is_const: false,
+                metadata: vec![meta],
+                initializer: None,
+                decl: String::new(),
+            })],
+            bindings: vec![],
+        }],
+    };
+    let types = types_of(&program);
+    let mut ext = EmbedExtension::new();
+    assert!(ext.parse2(&mut program, &types).is_empty());
+    assert!(ext.assets.is_empty(), "a skinClass embed stages no asset");
+    let (qname, code) = ext.generated.first().expect("generated skin subclass");
+    assert_eq!(qname, "Main_S");
+    for fragment in [
+        "public class Main_S extends skins.PlainSkin",
+        "implements IBorder, IFlexAsset, IFlexDisplayObject",
+        "createUniqueName(this)",
+        "_measuredWidth = width;",
+        "public function get borderMetrics():EdgeMetrics",
+        "public function move(x:Number, y:Number):void",
+        "public function setActualSize(newWidth:Number, newHeight:Number):void",
+        "displayObjectToString(this)",
+    ] {
+        assert!(code.contains(fragment), "missing {fragment} in {code}");
+    }
+    let var = match &program.classes[0].members[0] {
+        Member::Var(v) => v,
+        m => panic!("expected var, got {m:?}"),
+    };
+    assert_eq!(var.initializer.as_deref(), Some("Main_S"));
+}

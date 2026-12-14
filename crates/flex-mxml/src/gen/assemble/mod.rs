@@ -19,6 +19,11 @@ impl Codegen<'_> {
         let class_name = self.opts.class_name.clone();
 
         let style_rules = self.prepare_styles()?;
+        let styles_init = self::trailing::needs_styles_init(
+            !style_rules.is_empty(),
+            self.opts.main_document,
+            &self.metadata,
+        );
         self.prepare_bindings(&class_name);
         self.prepare_state_interfaces();
         // Unconditional `ClassDef` import seed; MXML 2006 seeds
@@ -48,7 +53,7 @@ impl Codegen<'_> {
         self.emit_descriptor(&mut e);
         self.emit_constructor(&mut e, &class_name, visual);
         if module {
-            self.emit_module_factory(&mut e, &class_name);
+            self.emit_module_factory(&mut e, &class_name, styles_init);
         }
         if visual {
             emit_initialize(&mut e, self.halo && !self.opts.renderer);
@@ -60,7 +65,13 @@ impl Codegen<'_> {
         }
         let after_bindings = !self.bindings.is_empty();
         if visual {
-            self.emit_styles_init(&mut e, &class_name, &style_rules, after_bindings);
+            self.emit_styles_init(
+                &mut e,
+                &class_name,
+                &style_rules,
+                after_bindings,
+                styles_init,
+            );
             // `@font-face` carriers declare after `_StylesInit`.
             self.emit_font_embeds(&mut e);
         }
@@ -78,6 +89,7 @@ impl Codegen<'_> {
             watcher_chains,
             fonts: self.collected_fonts(),
             extra_units: std::mem::take(&mut self.renderer_units),
+            class_refs: std::mem::take(&mut self.class_refs),
         })
     }
 
@@ -209,23 +221,7 @@ impl Codegen<'_> {
         }
         e.push_line("{");
         e.push_blank();
-        for (name, info) in &self.members {
-            if info.inspectable {
-                e.push_line("    [Inspectable]");
-            }
-            if info.auto {
-                e.push_line("/**");
-                e.push_line(" * @private");
-                e.push_line(" **/");
-            } else {
-                e.push_line("    [Bindable]");
-                e.push_line("\t/**");
-                e.push_line(" * @private");
-                e.push_line(" **/");
-            }
-            e.embed_text_compile_only(&format!("    public var {name} : {};", info.ty), 0);
-            e.push_blank();
-        }
+        self::trailing::emit_members(e, &self.members);
     }
 
     /// `_documentDescriptor_` for Halo roots: 3 blanks, then the

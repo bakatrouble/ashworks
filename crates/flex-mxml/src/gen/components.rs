@@ -177,16 +177,17 @@ impl Codegen<'_> {
                     overrides.push(override_.as_init());
                 }
             }
-            if overrides.is_empty() {
-                states.push(format!("new mx.states.State({{name: \"{name}\"}})"));
-            } else {
-                states.push(format!(
-                    "new mx.states.State({{name: \"{name}\", overrides: [{}]}})",
-                    overrides.join(", ")
-                ));
-            }
+            // Java `StatesModel.State.getDefinitionBody` (`StatesModel.java:
+            // 1122-1153`) always writes `overrides: [...]` — empty list
+            // included — and uses the imported short `State` name.
+            states.push(format!(
+                "new State({{name: \"{name}\", overrides: [{}]}})",
+                overrides.join(", ")
+            ));
         }
-        lines.push(format!("this.states = [{}];", states.join(", ")));
+        // `StatesGenerator.genStates` (`StatesGenerator.java:293`) emits
+        // `states = [...]` with no `this.` prefix.
+        lines.push(format!("states = [{}];", states.join(", ")));
         self.states_lines = lines;
     }
 }

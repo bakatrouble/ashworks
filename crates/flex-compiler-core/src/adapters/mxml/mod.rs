@@ -25,6 +25,8 @@ pub struct MxmlAdapter {
     keep_embed_metadata: bool,
     /// ABC cache: package-function dep filter (see ASC adapter).
     abc: crate::resolve::AbcCache,
+    /// Compile target name (`MxmlDocument.getIsMain()`).
+    main_source: Option<String>,
 }
 
 mod deps_refresh;
@@ -44,7 +46,6 @@ impl MxmlAdapter {
     pub fn new() -> Self {
         MxmlAdapter::default()
     }
-
     /// Adapter that resolves package-form component tags through the
     /// driver's source path (`.as`, `.mxml`, `.fxg` implementations).
     #[must_use]
@@ -55,9 +56,9 @@ impl MxmlAdapter {
             debug: false,
             keep_embed_metadata: false,
             abc: crate::resolve::AbcCache::new(),
+            main_source: None,
         }
     }
-
     /// `(package, class)` for `source_name`, relativized to the
     /// source-path roots when present (`DocumentInfo` semantics).
     fn derive(&self, source_name: &str) -> (String, String) {
@@ -67,20 +68,23 @@ impl MxmlAdapter {
         }
     }
 
-    /// Set `-compiler.debug` for the generated-unit emission.
+    /// Set the compile target name for `getIsMain()` gating.
+    #[must_use]
+    pub fn with_main_source(mut self, source: String) -> Self {
+        self.main_source = Some(source);
+        self
+    }
     #[must_use]
     pub fn with_debug(mut self, debug: bool) -> Self {
         self.debug = debug;
         self
     }
-
     /// Set the `Embed` keep gate for generated-unit emission.
     #[must_use]
     pub fn with_keep_embed_metadata(mut self, keep: bool) -> Self {
         self.keep_embed_metadata = keep;
         self
     }
-
     /// Adapter that also writes kept generated sources (main +
     /// interface) under `-keep-generated-actionscript`.
     #[must_use]
@@ -88,7 +92,6 @@ impl MxmlAdapter {
         self.keep_generated = Some(config);
         self
     }
-
     /// Write the kept implementation + interface sources for one MXML
     /// unit (`ImplementationCompiler` / `InterfaceCompiler` write
     /// sites), when `-keep-generated-actionscript` is on.
@@ -113,7 +116,6 @@ impl MxmlAdapter {
         }
     }
 }
-
 impl SubCompiler for MxmlAdapter {
     fn name(&self) -> &'static str {
         "mxml"
@@ -273,6 +275,13 @@ impl SubCompiler for MxmlAdapter {
             ));
         }
         opts.renderer_source = renderer_units::renderer_source(self.source_path.clone());
+        if self
+            .main_source
+            .as_deref()
+            .is_some_and(|m| m != source.name)
+        {
+            opts = opts.with_secondary_document();
+        }
         let generated = match flex_mxml::r#gen::parse_and_generate(&text, &opts) {
             Ok(generated) => generated,
             Err(flex_mxml::r#gen::GenError::Validation { errors }) => {
@@ -369,6 +378,11 @@ impl SubCompiler for MxmlAdapter {
             &class,
             &root_class,
         );
+        // `AbstractBuilder.java:265` / `TextParser.java:447-451`: class-ref
+        // style values import their class; keep the dep after the refresh.
+        for class in &generated.class_refs {
+            unit.add_dependency(class.clone());
+        }
         renderer_units::record(unit, &generated);
         finish_generate_with(
             source,

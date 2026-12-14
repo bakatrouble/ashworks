@@ -143,6 +143,11 @@ pub(crate) fn component_class(tag: &Tag) -> Option<String> {
                 }
                 // `spark-manifest.xml` lookup entry (item renderer base).
                 "ItemRenderer" => "spark.components.supportClasses.ItemRenderer".to_string(),
+                // `spark-manifest.xml`: `<component id="Skin"
+                // className="spark.components.supportClasses:Skin">`. The
+                // catch-all would mis-resolve it to a nonexistent
+                // `spark.components.Skin`.
+                "Skin" => "spark.components.supportClasses.Skin".to_string(),
                 // grid classes live one package deeper
                 "GridColumn" => "spark.components.gridClasses.GridColumn".to_string(),
                 _ => format!("spark.components.{local}"),

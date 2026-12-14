@@ -198,16 +198,17 @@ fn record_embeds(unit: &mut CompilationUnit, embed: &flex_as3::embed::EmbedExten
         if super::embed_source::is_unresolved_system_font(embed, qname) {
             continue;
         }
+        // Java links each generated subclass from the referencing unit
+        // (SkinTranscoder.java:77 → `EmbedExtension` dep), so the host
+        // depends on the synthetic class even without a staged asset.
+        unit.add_dependency(qname.clone());
         if !unit.embed_classes.iter().any(|(name, _)| name == qname) {
-            // Default-package asset classes come out as a bare `{` block;
-            // the source needs the `package` keyword to declare the class.
+            // Bare `{` default-package classes need the `package` keyword.
             let code = match code.strip_prefix('{') {
                 Some(rest) => format!("package {{{rest}"),
                 None => code.clone(),
             };
-            // Transcoders that bake file content into the generated
-            // source (`XMLTranscoder`, `MovieTranscoder` whole-SWF)
-            // replace the generic carrier here, beside the file.
+            // Whole-SWF/XML transcoders bake content into the carrier here.
             let code = super::embed_source::special_embed_source(unit, embed, qname, &code)
                 .unwrap_or(code);
             unit.embed_classes.push((qname.clone(), code));

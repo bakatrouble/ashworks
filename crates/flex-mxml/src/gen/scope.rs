@@ -20,6 +20,8 @@ pub(crate) struct MemberInfo {
     pub(crate) auto: bool,
     /// `fx:Object` members carry `[Inspectable]` in the reference.
     pub(crate) inspectable: bool,
+    /// `bindabilityEnsured`: auto instance targeted by a state override gets `[Bindable]`.
+    pub(crate) bindable: bool,
 }
 
 /// One collected data binding: an attribute `{…}` span or an `fx:Binding`
@@ -185,6 +187,8 @@ pub(crate) struct Codegen<'a> {
     pub(crate) validation_errors: Vec<super::model::ValidationError>,
     /// Companion classes generated for `itemRenderer` values.
     pub(crate) renderer_units: Vec<super::renderers::GeneratedUnit>,
+    /// Bare class names written for class-ref-typed values (see `Generated`).
+    pub(crate) class_refs: Vec<String>,
 }
 
 impl<'a> Codegen<'a> {
@@ -231,9 +235,9 @@ impl<'a> Codegen<'a> {
             states_declared: false,
             validation_errors: Vec::new(),
             renderer_units: Vec::new(),
+            class_refs: Vec::new(),
         }
     }
-
     pub(crate) fn fresh_local(&mut self) -> String {
         let n = self.tmp;
         self.tmp += 1;
@@ -248,14 +252,12 @@ impl<'a> Codegen<'a> {
         *slot += 1;
         *slot
     }
-
     /// Factory closure variable for a state-filtered child
     /// (`_factoryN:DeferredInstanceFromFunction`).
     pub(crate) fn fresh_factory(&mut self) -> String {
         let local = self.fresh_local();
         local.replace("loc", "factory")
     }
-
     pub(crate) fn import(&mut self, class: &str) {
         if class.contains('.') {
             self.imports.insert(class.to_string());
@@ -299,10 +301,10 @@ impl<'a> Codegen<'a> {
             ty: ty.to_string(),
             auto,
             inspectable,
+            bindable: false,
         });
         Ok(())
     }
-
     /// `@font-face` declarations for the loader `info()` fonts entry.
     pub(crate) fn collected_fonts(&self) -> Vec<super::FontFaceInfo> {
         self.font_embeds
@@ -314,7 +316,6 @@ impl<'a> Codegen<'a> {
             })
             .collect()
     }
-
     pub(crate) fn stmt(&mut self, line: String) {
         self.body.push(line);
     }

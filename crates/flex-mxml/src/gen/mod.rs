@@ -266,6 +266,9 @@ pub struct GenOptions {
     /// Companion renderer class: suppress ambient style-init scaffolding
     /// (the reference renderer classes don't emit it).
     pub renderer: bool,
+    /// The document is the compile target (`MxmlDocument.getIsMain()`),
+    /// which gates `_StylesInit` for Flex applications.
+    pub main_document: bool,
 }
 
 impl GenOptions {
@@ -281,7 +284,15 @@ impl GenOptions {
             embed_base: None,
             renderer_source: None,
             renderer: false,
+            main_document: true,
         }
+    }
+
+    /// Mark a secondary MXML document (not the compile target).
+    #[must_use]
+    pub fn with_secondary_document(mut self) -> Self {
+        self.main_document = false;
+        self
     }
 
     /// Set the absolute document path used for `@font-face` embed
@@ -339,6 +350,10 @@ pub struct Generated {
     /// Additional generated component classes (inline `fx:Component`
     /// renderers and source-path renderer MXML documents).
     pub extra_units: Vec<GeneratedUnit>,
+    /// Bare class names written for class-ref-typed values (e.g. a
+    /// `skinClass` style). Java `AbstractBuilder.className` imports these,
+    /// so the driver records them as link dependencies.
+    pub class_refs: Vec<String>,
 }
 
 /// Parse MXML and generate AS3 in one step (test convenience).

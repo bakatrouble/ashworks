@@ -46,8 +46,9 @@ pub(crate) fn emit_module(
     class_name: &str,
     style_inits: &[String],
     renderer: bool,
+    styles_init: bool,
 ) {
-    emit_module_factory(e, class_name, style_inits, renderer);
+    emit_module_factory(e, class_name, style_inits, renderer, styles_init);
 }
 
 pub(crate) fn emit_module_factory(
@@ -55,6 +56,7 @@ pub(crate) fn emit_module_factory(
     class_name: &str,
     style_inits: &[String],
     renderer: bool,
+    styles_init: bool,
 ) {
     e.push_blank();
     e.push_line("    /**");
@@ -100,7 +102,10 @@ pub(crate) fn emit_module_factory(
         e.push_blank();
         e.push_blank();
     }
-    if !renderer {
+    // `ClassDefLib.vm:145,179`: the ambient call is guarded by the same
+    // `styleDefs.size() > 0 || isFlexApplication` condition that emits the
+    // function (`ClassDefLib.vm:587`).
+    if styles_init && !renderer {
         e.push_line("        // ambient styles");
         e.push_line(&format!("        mx_internal::_{class_name}_StylesInit();"));
     }

@@ -33,7 +33,14 @@ pub(crate) fn link_units(
             Ok(flex_linker::LinkUnit {
                 name: unit.source_name.clone(),
                 definitions: unit.definitions.clone(),
-                inherits: Vec::new(),
+                // Java `CompilationUnit.inheritance` → `CULinkable` `pre`.
+                inherits: unit
+                    .dependencies
+                    .iter()
+                    .zip(unit.dependency_kinds.iter())
+                    .filter(|(_, kinds)| kinds.contains('i'))
+                    .map(|(dep, _)| dep.clone())
+                    .collect(),
                 references: unit.dependencies.clone(),
                 dep_kinds: unit.dependency_kinds.clone(),
                 abc: unit

@@ -100,6 +100,7 @@ pub(crate) fn resolve_local_script(
     ctx: Option<&flex_swc::SwcContext>,
     debug: bool,
     as3: bool,
+    chain_bases: &[String],
 ) {
     let raw_pres = std::mem::take(&mut script.pres);
     let raw_deps = std::mem::take(&mut script.deps);
@@ -117,7 +118,7 @@ pub(crate) fn resolve_local_script(
         ctx,
     };
     let (pres, deps) = pair_pres(&driver_raw, abc, &qualify, dep_kinds);
-    let deps = enrich_deps(&script.defs, &pres, deps, abc, &qualify, debug);
+    let deps = enrich_deps(&script.defs, &pres, deps, abc, &qualify, debug, chain_bases);
     // Every AS3-mode reference script carries the implicit `AS3` edge;
     // ES3 mode (`-as3=false`, measured against the binary SDK) records
     // none — the namespace set ASC builds simply lacks it, for local
@@ -292,24 +293,23 @@ fn enrich_deps(
     abc: Option<&[u8]>,
     qualify: &Qualify<'_>,
     debug: bool,
+    chain_bases: &[String],
 ) -> Vec<String> {
     let mut covered: HashSet<String> = pres.iter().cloned().collect();
     // Implicit top-level names are never per-use edges, however they
     // arrived (driver imports or ABC newcomers); `getDefinitionByName`
     // likewise in SystemManager subclasses (measured reference behavior).
     let sm_subclass = pres.iter().any(|pre| is_loader_base(pre));
-    requires.retain(|dep| {
-        let folded = flex_linker::fold_qname(dep);
-        !is_implicit_dep(&folded, sm_subclass, debug)
-    });
+    requires.retain(|dep| !is_implicit_dep(&flex_linker::fold_qname(dep), sm_subclass, debug));
     covered.extend(requires.iter().cloned());
     // Emitter-spliced base ancestors are not per-use edges (only the `pre`).
-    let ancestors: HashSet<String> = pres
+    let mut ancestors: HashSet<String> = pres
         .iter()
         .flat_map(|pre| {
             flex_compiler_core::abc_emit::playerglobal_ancestors(&pre.replace(':', "."))
         })
         .collect();
+    ancestors.extend(super::report_local::chain_ancestors(chain_bases));
     // A script never depends on itself or re-states its prerequisites:
     // seed both (every fold) so per-use newcomers below cannot re-add
     // them under a different spelling.

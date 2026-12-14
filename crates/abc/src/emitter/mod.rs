@@ -36,7 +36,6 @@
     clippy::cast_precision_loss,
     reason = "ABC u30 pool indices, register slots and opcode operands are bounded by the AVM2 encoding"
 )]
-
 mod act_defaults_scan;
 pub mod act_slots;
 mod activation;
@@ -58,6 +57,7 @@ mod dotted_names;
 mod e4x;
 mod e4x_scope;
 mod expressions;
+mod flow;
 mod frame;
 mod functions;
 mod index;
