@@ -17,6 +17,7 @@ mod emitter_constructprop;
 mod emitter_debug;
 mod emitter_dxns;
 mod emitter_features;
+mod emitter_field_init_closures;
 mod emitter_forms;
 mod emitter_helpers;
 mod emitter_implements_ordinal;
