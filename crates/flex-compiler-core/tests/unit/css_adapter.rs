@@ -53,6 +53,20 @@ fn css_adapter_names_module_by_stem_and_qualifies_selectors() {
     // (the linker link-report normalizes it to `<Base>`); renaming the
     // definition itself flips linker reachability for theme units.
     assert!(unit.definitions.contains(&"Main_StyleModule".to_string()));
+    // The generated class's bases are inheritance edges of the CSS
+    // unit (`Source.transferInheritance`, CssCompiler.java:349).
+    for base in ["mx.modules.ModuleBase", "mx.styles.IStyleModule"] {
+        let index = unit
+            .dependencies
+            .iter()
+            .position(|dep| dep == base)
+            .unwrap_or_else(|| panic!("missing dep {base}: {:?}", unit.dependencies));
+        assert!(
+            unit.dependency_kinds[index].contains('i'),
+            "{base} kinds: {:?}",
+            unit.dependency_kinds[index]
+        );
+    }
     let bytes = unit.bytes.as_ref().expect("ABC bytes");
     abc::AbcFile::round_trip(bytes).expect("ABC round-trips");
     std::fs::remove_dir_all(&dir).ok();

@@ -164,6 +164,29 @@ impl SubCompiler for CssAdapter {
                 .push(format!("{}: {}", warning.line, warning.message));
         }
         super::css_checks::check_qualified_types(&sheet, source, &text, symbols, unit);
+        // The generated `StyleModule` extends `ModuleBase` and drives
+        // the style manager: record its framework references at
+        // parse1 (Java transfers the delegate unit's metadata,
+        // inheritance and definitions in `CssCompiler.parse1`,
+        // CssCompiler.java:346-349 — the ticket simulation reads the
+        // kinds at this unit's generate, before `generate` runs).
+        // Player-namespace imports need no edge (extern);
+        // `mx_internal` is a namespace, but the reference records
+        // the edge (it resolves through the SWC catalog's
+        // `mx.core:mx_internal` def).
+        for dep in ["mx.modules.ModuleBase", "mx.styles.IStyleModule"] {
+            unit.add_dependency_kinded(dep.to_string(), "i");
+        }
+        for dep in [
+            "mx.styles.CSSStyleDeclaration",
+            "mx.styles.StyleManager",
+            "mx.styles.IStyleManager2",
+            "mx.core.mx_internal",
+            "mx.styles.CSSCondition",
+            "mx.styles.CSSSelector",
+        ] {
+            unit.add_dependency(dep.to_string());
+        }
         Ok(())
     }
 
@@ -210,27 +233,9 @@ impl SubCompiler for CssAdapter {
             let name = format!("{}-generated.as", file_stem(&source.name));
             let _ = crate::codegen::maybe_keep_generated(config, &name, false, &output.code);
         }
-        // The generated `StyleModule` extends `ModuleBase` and drives the
-        // style manager: record its framework references so the closure
-        // walk links the factory movie (cursor block, shader binaries)
-        // exactly like the reference's style-module link. Player-namespace
-        // imports need no edge (extern); `mx_internal` is a namespace, but
-        // the reference records the edge (it resolves through the SWC
-        // catalog's `mx.core:mx_internal` def), so it is added here.
-        for dep in [
-            "mx.modules.ModuleBase",
-            "mx.styles.IStyleModule",
-            "mx.styles.CSSStyleDeclaration",
-            "mx.styles.StyleManager",
-            "mx.styles.IStyleManager2",
-            "mx.core.mx_internal",
-        ] {
-            unit.add_dependency(dep.to_string());
-        }
-        if opts.advanced {
-            unit.add_dependency("mx.styles.CSSCondition".to_string());
-            unit.add_dependency("mx.styles.CSSSelector".to_string());
-        }
+        // Framework references of the generated `StyleModule` are
+        // recorded at parse1 (see there), matching the delegate
+        // unit's parse1 census.
         // `@font-face` embeds feed the loader `fonts:` entry (Java
         // `processInitClass` collects every unit's DefineFonts, url
         // and system-font alike).
