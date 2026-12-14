@@ -7,6 +7,8 @@
 
 use std::collections::HashSet;
 
+use crate::GeneratedKind;
+
 /// Node categories: application units split by suffix, SWC wrapper
 /// units, and playerglobal units (internal: never reset by `reuse`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -47,13 +49,13 @@ impl Dep {
 pub struct TicketNode {
     pub(super) name: String,
     pub(super) kind: NodeKind,
-    /// Watcher companion identity from the generation event
-    /// (`GeneratedKind::WatcherSetup` on the source unit;
-    /// `DataBindingExtension.java:153-160` generates the companion
-    /// at host generate time): dependency appends skip these nodes
-    /// and the host `generate` hook appends them instead. Never
-    /// derived from the source name.
-    pub(super) watcher: bool,
+    /// Creation-site role copied from the unit's `Source`
+    /// (`GeneratedKind`), used to place the node in the Java PreLink /
+    /// postRun / CSS-embed append segments. Never derived from `name`:
+    /// Java stamps the identity when it constructs each generated
+    /// `Source` (`StylesContainer.java:693-696`, `PreLink.java:
+    /// 1064-1074,1236-1244,2655-2665`, `EmbedEvaluator.java:430-437`).
+    pub(super) generated_kind: GeneratedKind,
     pub(super) defs: Vec<String>,
     /// Dependency edges per category slot (`i`/`n`/`s`/`e`).
     pub deps: [Vec<Dep>; 4],
@@ -71,19 +73,28 @@ pub struct TicketNode {
 }
 
 impl TicketNode {
+    /// Watcher companion identity from the generation event
+    /// (`GeneratedKind::WatcherSetup` on the source unit;
+    /// `DataBindingExtension.java:153-160` generates the companion
+    /// at host generate time): dependency appends skip these nodes
+    /// and the host `generate` hook appends them instead.
+    pub(super) fn is_watcher(&self) -> bool {
+        self.generated_kind == GeneratedKind::WatcherSetup
+    }
+
     pub(super) fn new(
         name: String,
         kind: NodeKind,
+        generated_kind: GeneratedKind,
         defs: Vec<String>,
         raw_deps: Vec<(String, String)>,
         internal: bool,
         size: u32,
-        watcher: bool,
     ) -> Self {
         Self {
             name,
             kind,
-            watcher,
+            generated_kind,
             defs,
             deps: Default::default(),
             raw_deps,
@@ -146,7 +157,8 @@ pub struct TicketSim {
     pub(super) deferred: HashSet<usize>,
     pub(super) hosts_with_watcher: Vec<usize>,
     pub watcher_nodes: Vec<usize>,
-    pub(super) embed_nodes: Vec<usize>,
+    /// CSS embed-carrier nodes (creation-site `GeneratedKind::CssEmbedAsset`).
+    pub embed_nodes: Vec<usize>,
     pub(super) bundle_nodes: Vec<usize>,
     pub(super) pseudo_nodes: Vec<usize>,
     pub(super) closure_defs: HashSet<String>,
@@ -166,7 +178,7 @@ impl TicketSim {
         for &cat in cats {
             for dep in self.nodes[node].deps[slot(cat)].clone() {
                 let Some(target) = dep.node() else { continue };
-                if self.nodes[target].watcher {
+                if self.nodes[target].is_watcher() {
                     continue;
                 }
                 if self.phase == 1 && self.deferred.contains(&target) {

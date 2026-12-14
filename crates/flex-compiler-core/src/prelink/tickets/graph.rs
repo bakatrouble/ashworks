@@ -101,8 +101,12 @@ fn slot_of(cat: char) -> Option<usize> {
 pub struct Graph {
     pub sim: TicketSim,
     pub roots: Vec<usize>,
-    pub(super) extra: Vec<usize>,
-    pub(super) postrun: Vec<usize>,
+    /// Styles nodes appended in the PreLink segment (creation-site
+    /// `GeneratedKind::Styles`, `StylesContainer.java:696`).
+    pub extra: Vec<usize>,
+    /// FlexInit, loader and bundle-info nodes appended in the postRun
+    /// segment (`PreLink.java:137-147`).
+    pub postrun: Vec<usize>,
     pub(super) builtin_nodes: Vec<usize>,
     pub app_node_of_unit: Vec<Option<usize>>,
 }
@@ -145,11 +149,11 @@ pub fn build_graph(
         nodes.push(TicketNode::new(
             unit.source_name.clone(),
             app_kind(&unit.source_name),
+            unit.generated_kind,
             defs,
             raw_deps,
             false,
             1000,
-            unit.generated_kind == GeneratedKind::WatcherSetup,
         ));
     }
     let app_count = nodes.len();
@@ -158,11 +162,11 @@ pub fn build_graph(
         nodes.push(TicketNode::new(
             name,
             NodeKind::Swc,
+            GeneratedKind::None,
             defs.clone(),
             deps.clone(),
             false,
             0,
-            false,
         ));
     }
     let player_start = nodes.len();
@@ -171,11 +175,11 @@ pub fn build_graph(
         nodes.push(TicketNode::new(
             name,
             NodeKind::Player,
+            GeneratedKind::None,
             defs.clone(),
             deps.clone(),
             true,
             0,
-            false,
         ));
     }
     // Resolver: app defs first, then SWC, then player (first wins).
@@ -191,7 +195,7 @@ pub fn build_graph(
     // adds the companion as a generated source, not a dep edge).
     let watcher_defs: HashSet<String> = nodes[..app_count]
         .iter()
-        .filter(|node| node.watcher)
+        .filter(|node| node.is_watcher())
         .flat_map(|node| node.defs.iter().cloned())
         .collect();
     let resolve_in = |resolver: &HashMap<String, Dep>, name: &str| -> Dep {
@@ -229,17 +233,20 @@ pub fn build_graph(
         nodes.push(TicketNode::new(
             format!("pseudo-binding{i}"),
             NodeKind::As,
+            GeneratedKind::None,
             Vec::new(),
             Vec::new(),
             false,
             0,
-            false,
         ));
     }
 
-    let watcher_nodes: Vec<usize> = (0..app_count).filter(|&i| nodes[i].watcher).collect();
+    let watcher_nodes: Vec<usize> = (0..app_count).filter(|&i| nodes[i].is_watcher()).collect();
+    // CSS embed carriers are identified by their creation-site kind
+    // (`EmbedEvaluator.java:430-437`), not by a `_class_embed_` name:
+    // the carrier class name is a codegen detail of `_embed_css_` vars.
     let embed_nodes: Vec<usize> = (0..app_count)
-        .filter(|&i| nodes[i].name.contains("_class_embed_"))
+        .filter(|&i| nodes[i].generated_kind == GeneratedKind::CssEmbedAsset)
         .collect();
     let bundle_nodes: Vec<usize> = (0..app_count)
         .filter(|&i| nodes[i].kind == NodeKind::Props)
@@ -264,19 +271,25 @@ pub fn build_graph(
         .filter_map(|name| player_by_def.get(*name).copied())
         .collect();
 
+    // Append segments follow the Java source-construction sites, in the
+    // `PreLink.java:136-147` order: `_Styles` (`StylesContainer.java:696`)
+    // in the PreLink segment, then FlexInit (`PreLink.java:1071`), the
+    // loader subclass (`PreLink.java:1243`), and bundle-info
+    // (`PreLink.java:2661`) in postRun. Each group keeps unit order.
     let extra: Vec<usize> = (0..app_count)
-        .filter(|&i| nodes[i].name.ends_with("_Styles.as"))
+        .filter(|&i| nodes[i].generated_kind == GeneratedKind::Styles)
         .collect();
     let mut postrun: Vec<usize> = (0..app_count)
-        .filter(|&i| nodes[i].name.ends_with("_FlexInit-generated.as"))
+        .filter(|&i| nodes[i].generated_kind == GeneratedKind::FlexInit)
         .collect();
     postrun.extend((0..app_count).filter(|&i| {
-        nodes[i].name.contains("_mx_managers_SystemManager")
-            || nodes[i].name.contains("_mx_core_FlexModuleFactory")
+        matches!(
+            nodes[i].generated_kind,
+            GeneratedKind::SystemManagerLoader | GeneratedKind::ModuleFactoryLoader
+        )
     }));
-    postrun.extend(
-        (0..app_count).filter(|&i| nodes[i].name == "_CompiledResourceBundleInfo-generated.as"),
-    );
+    postrun
+        .extend((0..app_count).filter(|&i| nodes[i].generated_kind == GeneratedKind::BundleInfo));
 
     // Closure defs reachable from the roots (bundle append gate).
     let mut closure_defs: HashSet<String> = HashSet::new();

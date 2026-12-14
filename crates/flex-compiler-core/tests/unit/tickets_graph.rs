@@ -166,3 +166,120 @@ fn framework_stamp_skip_is_kind_not_name() {
         "name alone never skips a plain unit"
     );
 }
+
+/// The three generated-unit append sets of the ticket simulation come
+/// from the creation-site [`GeneratedKind`], never from a source-name
+/// suffix. Java stamps that identity where it builds each `Source`:
+/// `_X_Styles` (`StylesContainer.java:693-696`), `_X_FlexInit`
+/// (`PreLink.java:1064-1074`), the SystemManager/FlexModuleFactory
+/// subclass (`PreLink.java:1236-1244`), `_CompiledResourceBundleInfo`
+/// (`PreLink.java:2655-2665`) and the CSS embed carrier
+/// (`EmbedEvaluator.java:430-437`). The segments themselves run in
+/// `PreLink.java:136-147` (Styles first, then FlexInit, then the loader,
+/// then bundle-info).
+///
+/// Half the units below carry a generated-looking name but no kind;
+/// the other half carry a kind under an innocuous name. Before the
+/// fix the name half is classified and the kind half is not.
+#[test]
+fn generated_append_sets_are_kind_not_name() {
+    let units = vec![
+        // Creation-site kinds under innocuous names.
+        unit(
+            "plain_styles.as",
+            GeneratedKind::Styles,
+            &["PlainStyles"],
+            &[],
+        ),
+        unit(
+            "plain_init.as",
+            GeneratedKind::FlexInit,
+            &["PlainInit"],
+            &[],
+        ),
+        unit(
+            "plain_loader.as",
+            GeneratedKind::SystemManagerLoader,
+            &["PlainLoader"],
+            &[],
+        ),
+        unit(
+            "plain_factory.as",
+            GeneratedKind::ModuleFactoryLoader,
+            &["PlainFactory"],
+            &[],
+        ),
+        unit(
+            "plain_bundle.as",
+            GeneratedKind::BundleInfo,
+            &["PlainBundle"],
+            &[],
+        ),
+        unit(
+            "plain_embed.as",
+            GeneratedKind::CssEmbedAsset,
+            &["PlainEmbed"],
+            &[],
+        ),
+        // Plain units wearing the old name patterns.
+        unit("_Fake_Styles.as", GeneratedKind::None, &["FakeStyles"], &[]),
+        unit(
+            "_Fake_FlexInit-generated.as",
+            GeneratedKind::None,
+            &["FakeInit"],
+            &[],
+        ),
+        unit(
+            "_Fake_mx_managers_SystemManager.as",
+            GeneratedKind::None,
+            &["FakeLoader"],
+            &[],
+        ),
+        unit(
+            "_Fake_mx_core_FlexModuleFactory.as",
+            GeneratedKind::None,
+            &["FakeFactory"],
+            &[],
+        ),
+        unit(
+            "_CompiledResourceBundleInfo-generated.as",
+            GeneratedKind::None,
+            &["FakeBundle"],
+            &[],
+        ),
+        unit(
+            "_class_embed_css_Fake.as",
+            GeneratedKind::None,
+            &["FakeEmbed"],
+            &[],
+        ),
+    ];
+    let graph = build_graph(&units, &empty_catalog(), &[]);
+    let at = |index: usize| graph.app_node_of_unit[index].expect("app node");
+
+    assert_eq!(graph.extra, vec![at(0)], "Styles kind, not _Styles.as name");
+    assert_eq!(
+        graph.postrun,
+        vec![at(1), at(2), at(3), at(4)],
+        "FlexInit -> loader -> bundle order by kind"
+    );
+    assert_eq!(
+        graph.sim.embed_nodes,
+        vec![at(5)],
+        "CSS embed kind, not _class_embed_ name"
+    );
+    let generated: Vec<usize> = graph
+        .extra
+        .iter()
+        .chain(graph.postrun.iter())
+        .chain(graph.sim.embed_nodes.iter())
+        .copied()
+        .collect();
+    for (index, plain) in units.iter().enumerate().skip(6) {
+        assert!(
+            !generated.contains(&at(index)),
+            "{} must stay an ordinary unit: its name is not a kind",
+            plain.source_name
+        );
+    }
+}
