@@ -15,7 +15,8 @@ import zlib
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "gen_shared"))
-from abc_canon import NotSwfError, swf_doabc_sha256 as _swf_doabc_sha256  # noqa: E402
+from abc_canon import NotSwfError, doabc_sha256  # noqa: E402
+from abc_canon import swf_doabc_sha256 as _swf_doabc_sha256  # noqa: E402
 
 
 def swf_abc_sha256(path: Path) -> list:
@@ -172,6 +173,86 @@ def canon_catalog(text: str) -> str:
     s = re.sub(r'signatureChecksum="\d+"', 'signatureChecksum="<SIG>"', s)
     lines = [ln.rstrip() for ln in s.replace("\r\n", "\n").split("\n")]
     return "\n".join(lines) + "\n"
+
+
+def _mask_dc_date(payload: bytes) -> bytes:
+    """`<dc:date>...</dc:date>` -> `<dc:date/>` in one payload (mirrors
+    Rust `mask_swf` applied per tag payload)."""
+    open_, close = b"<dc:date>", b"</dc:date>"
+    out = bytearray()
+    i = 0
+    while i < len(payload):
+        if payload[i:i + len(open_)] == open_:
+            j = payload.find(close, i + len(open_))
+            if j >= 0:
+                out += b"<dc:date/>"
+                i = j + len(close)
+                continue
+        out.append(payload[i])
+        i += 1
+    return bytes(out)
+
+
+def masked_swf_digest(data: bytes) -> str | None:
+    """Masked decompressed-content digest of one SWF (SWC-MASKED-BODY).
+
+    Byte-for-byte mirror of Rust `golden_harness::swf::masked_swf_digest`:
+    tags split on the raw decompressed body, `<dc:date>` masked per
+    payload, then per tag `u16le code || u32le len || normalized` fed to
+    SHA-256 where normalized is: DoABC (82) -> canonical ABC hash bytes,
+    ProductInfo (41) -> compilation-date last 8 bytes zeroed,
+    EnableDebugger2 (64) -> reserved first 2 bytes zeroed, else the
+    dc-masked payload verbatim. None when unparseable."""
+    if data[:3] == b"CWS":
+        try:
+            body = zlib.decompress(data[8:])
+        except zlib.error:
+            return None
+    elif data[:3] == b"FWS":
+        body = data[8:]
+    else:
+        return None
+    if not body:
+        return None
+    pos = 1 + (((body[0] >> 3) * 4 + 7) // 8) + 4
+    h = hashlib.sha256()
+    while pos + 2 <= len(body):
+        hdr = int.from_bytes(body[pos:pos + 2], "little")
+        pos += 2
+        code, ln = hdr >> 6, hdr & 0x3F
+        if ln == 0x3F:
+            if pos + 4 > len(body):
+                return None
+            ln = int.from_bytes(body[pos:pos + 4], "little")
+            pos += 4
+        payload = body[pos:pos + ln]
+        if len(payload) != ln:
+            return None
+        masked = _mask_dc_date(payload)
+        if code == 82:
+            try:
+                norm = doabc_sha256(masked).encode()
+            except Exception:
+                return None
+        elif code == 41:
+            b = bytearray(masked)
+            if len(b) >= 8:
+                b[-8:] = b"\x00" * 8
+            norm = bytes(b)
+        elif code == 64:
+            b = bytearray(masked)
+            if len(b) >= 2:
+                b[:2] = b"\x00\x00"
+            norm = bytes(b)
+        else:
+            norm = masked
+        h.update(struct.pack("<H", code))
+        h.update(struct.pack("<I", len(norm)))
+        h.update(norm)
+        pos += ln
+        if code == 0:
+            break
+    return h.hexdigest()
 
 
 def swf_tags(path: Path) -> tuple[list, int | None]:

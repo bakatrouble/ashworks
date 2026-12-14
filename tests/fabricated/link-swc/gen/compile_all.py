@@ -18,7 +18,8 @@ import zipfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from common import (FLEX_HOME, JACOCO_AGENT, JAVA_COV, REPO, canon_catalog,  # noqa: E402
-                    canon_lines, canon_link, swf_abc_sha256, swf_tags)
+                    canon_lines, canon_link, masked_swf_digest, swf_abc_sha256,
+                    swf_tags)
 
 MWRAP = REPO / "tests" / "coverage" / "mxmlc-jacoco.sh"
 CWRAP = pathlib.Path(__file__).resolve().parent / "compc-jacoco.sh"
@@ -50,6 +51,29 @@ def swc_info(out: pathlib.Path) -> tuple[list, str | None, int | None]:
         return ([{"name": "BadZip", "size": len(raw)}], None, len(raw))
     sha = hashlib.sha256(canon_catalog(cat).encode()).hexdigest() if cat else None
     return (entries, sha, len(raw))
+
+
+def swc_masked_digests(out: pathlib.Path) -> dict:
+    """Masked decompressed-body digests (SWC-MASKED-BODY) per `.swf`
+    entry of a compc output (directory tree or packaged archive).
+    Unparseable entries are omitted (comparator falls back to size)."""
+    digests = {}
+    if out.is_dir():
+        for p in sorted(out.rglob("*.swf")):
+            d = masked_swf_digest(p.read_bytes())
+            if d:
+                digests[str(p.relative_to(out)).replace("\\", "/")] = d
+        return digests
+    try:
+        zin = zipfile.ZipFile(out)
+    except (zipfile.BadZipFile, FileNotFoundError):
+        return {}
+    for n in zin.namelist():
+        if n.endswith(".swf"):
+            d = masked_swf_digest(zin.read(n))
+            if d:
+                digests[n] = d
+    return digests
 
 
 def one(cid: str, cand: dict, cand_dir: pathlib.Path, work_root: pathlib.Path,

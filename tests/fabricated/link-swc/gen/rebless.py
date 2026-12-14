@@ -24,7 +24,7 @@ import tempfile
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from common import FLEX_HOME  # noqa: E402
 from common import canon_catalog, canon_lines, canon_link, swf_abc_sha256, swf_tags  # noqa: E402
-from compile_all import swc_info  # noqa: E402
+from compile_all import swc_info, swc_masked_digests  # noqa: E402
 import generate  # noqa: E402
 
 
@@ -84,11 +84,13 @@ def run_case_compc(src: pathlib.Path, argv: list, out_name: str,
     so = canon_lines(pr.stdout, str(work), flex, ws)
     se = canon_lines(pr.stderr, str(work), flex, ws)
     entries, sha, total = swc_info(work / out_name)
+    digests = swc_masked_digests(work / out_name)
     return {"command": ["compc", *argv], "exit": pr.returncode,
             "stdout_norm": so, "stderr_norm": se,
             "stdout_norm_sha256": hashlib.sha256(so.encode()).hexdigest(),
             "stderr_norm_sha256": hashlib.sha256(se.encode()).hexdigest(),
             "swc_entries": entries, "swc_bytes": total,
+            "swf_masked_sha256": digests,
             "swc_volatile": False, "catalog_sha256": sha}
 
 
@@ -110,7 +112,12 @@ def bless_one(cid: str, k: dict, manifest: dict, tmp: pathlib.Path,
             tmp / f"{cid}-r{i}") for i in range(3)]
         key = lambda r: (r["exit"], r["stdout_norm"],
                          r["stderr_norm"], r["catalog_sha256"])
-        vol_key = lambda r: r["swc_entries"]
+        # SWC-MASKED-BODY: entries carrying a masked digest are judged
+        # by the digest, not the compressed size (deflate/timestamp
+        # jitter), so masked entries do not flip `swc_volatile`.
+        vol_key = lambda r: [(e["name"],
+                              r["swf_masked_sha256"].get(e["name"], e["size"]))
+                             for e in r["swc_entries"]]
     else:
         norep = bool(m.get("opts", {}).get("noreport"))
         runs = [run_case_mxmlc(

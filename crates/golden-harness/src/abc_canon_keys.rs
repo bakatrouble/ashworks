@@ -70,11 +70,19 @@ impl Abc {
         }
     }
 
-    /// String-pool entry key (raw bytes), index 0 = empty string.
+    /// String-pool entry key, index 0 = empty string. Reconstructed
+    /// debug-file names (`BytecodeEmitter.java:146-174`) have their
+    /// machine-specific directory segment masked to `<WORKDIR>` so a
+    /// `-debug=true` unit compares by basename and relative path, not
+    /// by the temp workdir that compiled it (`ABC-DEBUG-PATH`); every
+    /// other string keys on its raw bytes.
     #[must_use]
     pub(crate) fn key_string(&self, i: u32) -> Vec<u8> {
         match self.strings.get(i as usize) {
-            Some(v) => enc1(b's', |e| e.bs(v)),
+            Some(v) => {
+                let masked = crate::parity_mask::normalize_debug_path_bytes(v);
+                enc1(b's', |e| e.bs(&masked))
+            }
             None => oob(b's', i),
         }
     }

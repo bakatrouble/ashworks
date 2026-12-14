@@ -38,6 +38,7 @@ mod compc;
 mod exec;
 mod json;
 mod link;
+mod mask_fallback;
 mod norm;
 mod outcome;
 mod refdiff;

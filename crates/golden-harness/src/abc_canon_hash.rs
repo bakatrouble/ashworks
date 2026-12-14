@@ -227,14 +227,53 @@ pub fn doabc_sha256(payload: &[u8]) -> Result<String, String> {
     Ok(Canon::new(Abc::parse(&payload[nul + 1..])?)?.hash(flags, &payload[4..nul]))
 }
 
-/// Canonical SHA-256 of every DoABC (tag 82) payload of a SWF, in tag
-/// order. Supports `CWS` (harness inflate) and `FWS` bodies, mirroring
-/// the fabricated tag walk.
+/// Debug-path shape of one DoABC payload for the fabricated
+/// comparator's stale-hash bridge (`ABC-DEBUG-PATH`): when the unit's
+/// string pool holds at least one reconstructed debug-file name
+/// (`BytecodeEmitter.java:146-174`) and every such name shares one
+/// directory prefix, returns `(directory byte length, entry count)`.
+/// `None` for unparseable payloads, no such strings, or mixed dirs.
+#[must_use]
+pub fn doabc_debug_path_shape(payload: &[u8]) -> Option<(usize, usize)> {
+    if payload.len() < 4 {
+        return None;
+    }
+    let nul = payload[4..].iter().position(|&b| b == 0)? + 4;
+    let abc = Abc::parse(payload.get(nul + 1..)?).ok()?;
+    let mut dir: Option<&[u8]> = None;
+    let mut entries = 0usize;
+    for entry in abc.strings.iter().skip(1) {
+        let Ok(text) = std::str::from_utf8(entry) else {
+            continue;
+        };
+        let Some((d, _suffix)) = crate::parity_mask::debug_path_split(text) else {
+            continue;
+        };
+        if entry.len() >= 128 {
+            // The size-delta arithmetic assumes one-byte u30 lengths.
+            return None;
+        }
+        match dir {
+            None => dir = Some(d.as_bytes()),
+            Some(prev) if prev == d.as_bytes() => {}
+            Some(_) => return None,
+        }
+        entries += 1;
+    }
+    let dir = dir?;
+    Some((dir.len(), entries))
+}
+
+/// Raw DoABC (tag 82) payloads of a SWF, in tag order (same walk and
+/// errors as [`swf_doabc_sha256`], without hashing).
 ///
 /// # Errors
-/// Returns `Err` for non-SWF input, a truncated tag stream, or any
-/// DoABC payload that fails [`doabc_sha256`].
-pub fn swf_doabc_sha256(swf: &[u8]) -> Result<Vec<String>, String> {
+/// Returns `Err` for non-SWF input or a truncated tag stream.
+pub fn swf_doabc_payloads(swf: &[u8]) -> Result<Vec<Vec<u8>>, String> {
+    doabc_payloads_from_body(&swf_body(swf)?)
+}
+
+fn swf_body(swf: &[u8]) -> Result<Vec<u8>, String> {
     if swf.len() < 8 {
         return Err("not a CWS/FWS SWF".to_string());
     }
@@ -248,6 +287,55 @@ pub fn swf_doabc_sha256(swf: &[u8]) -> Result<Vec<String>, String> {
     if body.is_empty() {
         return Err("empty SWF body".to_string());
     }
+    Ok(body)
+}
+
+fn doabc_payloads_from_body(body: &[u8]) -> Result<Vec<Vec<u8>>, String> {
+    let mut payloads = Vec::new();
+    let nbits = u32::from(body[0] >> 3);
+    let rect_bytes = (5 + 4 * nbits).div_ceil(8) as usize;
+    let mut pos = rect_bytes + 4;
+    while pos + 2 <= body.len() {
+        let hdr = u16::from_le_bytes([body[pos], body[pos + 1]]);
+        pos += 2;
+        let code = u32::from(hdr >> 6);
+        let mut length = u64::from(hdr & 0x3f);
+        if length == 0x3f {
+            if pos + 4 > body.len() {
+                return Err("truncated tag header".to_string());
+            }
+            length = u64::from(u32::from_le_bytes([
+                body[pos],
+                body[pos + 1],
+                body[pos + 2],
+                body[pos + 3],
+            ]));
+            pos += 4;
+        }
+        let length = usize::try_from(length).map_err(|_| "tag length overflow".to_string())?;
+        if pos + length > body.len() {
+            return Err("truncated tag".to_string());
+        }
+        if code == 82 {
+            payloads.push(body[pos..pos + length].to_vec());
+        }
+        pos += length;
+        if code == 0 {
+            break;
+        }
+    }
+    Ok(payloads)
+}
+
+/// Canonical SHA-256 of every DoABC (tag 82) payload of a SWF, in tag
+/// order. Supports `CWS` (harness inflate) and `FWS` bodies, mirroring
+/// the fabricated tag walk.
+///
+/// # Errors
+/// Returns `Err` for non-SWF input, a truncated tag stream, or any
+/// DoABC payload that fails [`doabc_sha256`].
+pub fn swf_doabc_sha256(swf: &[u8]) -> Result<Vec<String>, String> {
+    let body = swf_body(swf)?;
     let nbits = u32::from(body[0] >> 3);
     let rect_bytes = (5 + 4 * nbits).div_ceil(8) as usize;
     let mut pos = rect_bytes + 4;

@@ -70,6 +70,18 @@ pub const ALLOWED_DIFFS: &[(&str, &str)] = &[
         "CRLF normalized to LF; trailing whitespace per line stripped",
     ),
     (
+        "ABC-DEBUG-PATH",
+        "ABC debug-file names in `BytecodeEmitter` reconstruction form (`<dir>;;<file>` BytecodeEmitter.java:158-162; `<dir>;<relative>;<file>` :166-174): directory replaced with <WORKDIR> in the canonical ABC hash (`parity_mask`); dir is the compiling temp workdir. Basename/relative segments exact; plain paths untouched. Fabricated compare accepts a stale pre-mask hash only on one shared directory with a fitting size delta (`abc_cmp`)",
+    ),
+    (
+        "SVG-SHAPE-SCALE",
+        "DefineShape3 SVG glyph outlines (Batik/AWT, SVGTranscoder.java) at host-font scale equal fixture-scale iff topology/kinds/fill-line match and coordinates differ by one uniform scale + translation (`shape_cmp`/`sprite_cmp`). Fabricated size compare (no stored shape bytes) excuses only live shapes in that class (single solid fill, no strokes, axis-aligned, >=2 subpaths, one PlaceObject2)",
+    ),
+    (
+        "SWC-MASKED-BODY",
+        "SWC `.swf` entries with a stored masked digest compare by decompressed masked-body hash instead of compressed size (`swf::masked_swf_digest`): ProductInfo date, EnableDebugger2 reserved u16 and `<dc:date>` masked tag-aware, DoABC by canonical hash (pool-order-free, debug paths masked). Absent digest keeps size equality",
+    ),
+    (
         "ASSETS-SWF-SOURCE-HASH",
         "`_class_embed_css_Assets_swf_<digits>_` source-hash segment masked to \
          <HASH>; the digits are the Java hashCode of the bless machine's \
@@ -240,14 +252,10 @@ fn mask_byte_count(s: &str) -> String {
 
 /// Mask only the source-path hash segment of CSS `Embed("Assets.swf")`
 /// class names: `_class_embed_css_Assets_swf_<digits>_<symbol>_<hash>` becomes
-/// `_class_embed_css_Assets_swf_<HASH>_<symbol>_<hash>`. The symbol and the
-/// trailing deterministic attribute hash stay byte-exact.
-///
-/// The segment comes from `AtEmbed.java:210-213` (`mxml/rep/AtEmbed.java`),
-/// where `createResolved` appends `"_" + transcoderSource.hashCode()` to the
-/// source value for the `"_embed_css_"` prefix; `EmbedEvaluator` then prepends
-/// `"_class"`. That hashCode is of the resolved absolute path on the bless
-/// machine, so it is machine-specific and not derivable in this repo.
+/// `_class_embed_css_Assets_swf_<HASH>_<symbol>_<hash>` (symbol and trailing
+/// attribute hash stay exact). The segment is `AtEmbed.java:210-213`
+/// `createResolved`'s `"_" + transcoderSource.hashCode()` over the bless
+/// machine's resolved absolute path, so it is not derivable here.
 #[must_use]
 pub fn mask_assets_swf_source_hash(s: &str) -> String {
     const PREFIX: &str = "_class_embed_css_Assets_swf_";

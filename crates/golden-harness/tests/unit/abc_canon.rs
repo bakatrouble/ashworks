@@ -33,6 +33,24 @@ const CHANGED: &str = "00000000746573740010002e00000000040568616c6c6f05776f726c6
 const OPCODE: &str = "00000000746573740010002e00000000040568656c6c6f05776f726c64016d02160101020701010101000103000000010000010001010101042c012a470000";
 /// Same shape, body `max_stack` 1 -> 2.
 const STACK: &str = "00000000746573740010002e00000000040568656c6c6f05776f726c64016d02160101020701010101000103000000010000010002010101042c0129470000";
+/// BASE with the first pool string replaced by an absolute debug-path
+/// `;;` form (`dir;;App.mxml`, BytecodeEmitter.java:158-162).
+const PATH_A: &str = "00000000746573740010002e0000000004122f746d702f6161613b3b4170702e6d786d6c05776f726c64016d02160101020701010101000103000000010000010001010101042c0129470000";
+/// Same, longer different directory, same basename.
+const PATH_B: &str = "00000000746573740010002e0000000004152f746d702f626262622d783b3b4170702e6d786d6c05776f726c64016d02160101020701010101000103000000010000010001010101042c0129470000";
+/// Same directory as PATH_A, different basename.
+const PATH_OTHER: &str = "00000000746573740010002e0000000004142f746d702f6161613b3b4f746865722e6d786d6c05776f726c64016d02160101020701010101000103000000010000010001010101042c0129470000";
+/// Plain absolute path string (no `;` reconstruction). Its hash under the
+/// pre-mask twin is the literal below; the mask must leave it untouched.
+const PLAIN_ABS: &str = "00000000746573740010002e0000000004112f746d702f6161612f4170702e6d786d6c05776f726c64016d02160101020701010101000103000000010000010001010101042c0129470000";
+const PLAIN_ABS_SHA256: &str = "684f3b4e2086eed9a6edebe19f74c620536f1db81513f6daabb321cfbb70e4ee";
+/// `dir;relative;file` reconstruction (BytecodeEmitter.java:171).
+const REL_PATH: &str = "00000000746573740010002e0000000004202f746d702f6161613b6d782f636f6e74726f6c733b44617461477269642e617305776f726c64016d02160101020701010101000103000000010000010001010101042c0129470000";
+/// Same relative path and basename, different directory.
+const REL_PATH_ALT_DIR: &str = "00000000746573740010002e00000000041f2f746d702f7a7a3b6d782f636f6e74726f6c733b44617461477269642e617305776f726c64016d02160101020701010101000103000000010000010001010101042c0129470000";
+/// Same directory and relative path as REL_PATH, different basename.
+const REL_PATH_OTHER: &str = "00000000746573740010002e00000000041c2f746d702f6161613b6d782f636f6e74726f6c733b4c6973742e617305776f726c64016d02160101020701010101000103000000010000010001010101042c0129470000";
+
 /// Duplicate `hello` string-pool entry (multiplicity must count).
 const DUP: &str = "00000000746573740010002e00000000050568656c6c6f0568656c6c6f05776f726c64016d02160201020701020101000104000000010000010001010101042c0229470000";
 
@@ -73,6 +91,29 @@ fn max_stack_change_hashes_differ() {
     let base = doabc_sha256(&unhex(BASE)).expect("base vector parses");
     let stack = doabc_sha256(&unhex(STACK)).expect("stack vector parses");
     assert_ne!(base, stack);
+}
+
+#[test]
+fn debug_path_dirs_hash_equal_basenames_stay_sensitive() {
+    let hash = |hex: &str| doabc_sha256(&unhex(hex)).expect("vector parses");
+    // Only the workdir directory differs: the `;;` reconstruction suffix
+    // (basename) is identical, so the canonical hashes must agree.
+    assert_eq!(hash(PATH_A), hash(PATH_B), ";; dir must mask");
+    assert_eq!(
+        hash(REL_PATH),
+        hash(REL_PATH_ALT_DIR),
+        ";rel;file dir must mask"
+    );
+    // Negative: same directory, different basename must still diverge.
+    assert_ne!(hash(PATH_A), hash(PATH_OTHER), "basename must stay exact");
+    assert_ne!(
+        hash(REL_PATH),
+        hash(REL_PATH_OTHER),
+        "relative-form basename must stay exact"
+    );
+    // Negative: a plain absolute path (no reconstruction) is content and
+    // keeps its pre-mask hash byte-for-byte.
+    assert_eq!(hash(PLAIN_ABS), PLAIN_ABS_SHA256);
 }
 
 #[test]

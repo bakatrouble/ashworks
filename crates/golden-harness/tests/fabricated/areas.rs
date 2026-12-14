@@ -17,7 +17,7 @@ use std::path::{Path, PathBuf};
 
 use super::json::{
     json_bool, json_has_key, json_int, json_opt_string, json_string, json_string_array,
-    json_swc_entries, json_tag_array,
+    json_string_map, json_swc_entries, json_tag_array,
 };
 use super::link::SizeMode;
 use super::tags::TagTable;
@@ -165,6 +165,9 @@ pub struct CaseInput {
     pub swc_volatile: bool,
     /// Normalized `catalog.xml` SHA-256.
     pub catalog_sha: Option<String>,
+    /// Masked decompressed-body digest per SWF entry (`SWC-MASKED-BODY`);
+    /// empty when the fingerprint predates the field (size compare).
+    pub swc_masked: std::collections::BTreeMap<String, String>,
     pub inject_lr_output: bool,
     pub size_mode: SizeMode,
     pub debug_sizes_on_volatile: bool,
@@ -240,6 +243,7 @@ pub fn load_area(root: &Path, area: &Area) -> Vec<CaseInput> {
             swc_entries: json_swc_entries(&text),
             swc_volatile: json_bool(&text, "swc_volatile").unwrap_or(false),
             catalog_sha: json_opt_string(&text, "catalog_sha256"),
+            swc_masked: json_string_map(&text, "swf_masked_sha256"),
             debug_sizes_on_volatile: area.debug_sizes_on_volatile,
         });
     }

@@ -76,6 +76,13 @@ impl ParsedSwc {
     }
 }
 
+/// Raw bytes of one entry of a `.swc` archive on disk; `None` when the
+/// archive is unreadable or the entry is absent.
+#[must_use]
+pub fn swc_entry_bytes(path: &Path, name: &str) -> Option<Vec<u8>> {
+    SwcArchive::open(path).ok()?.entries.remove(name)
+}
+
 /// Read and parse a SWC file.
 pub fn parse_swc_file(path: &Path) -> Result<ParsedSwc, Error> {
     let bytes = fs::read(path)?;

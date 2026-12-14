@@ -1,8 +1,11 @@
 //! Java-parity comparator masks for the reference (golden) compare:
-//! link-report element-run ordering and the `_embed_css_` mangled-name
-//! trailing hash. Both rules are documented in
-//! [`crate::normalize::ALLOWED_DIFFS`] (`LINK-DEP-ORDER`,
-//! `EMBED-MANGLED-HASH`); anything they do not cover stays byte-exact.
+//! link-report element-run ordering, the `_embed_css_` mangled-name
+//! trailing hash, and ABC debug-file path reconstruction. All rules are
+//! documented in [`crate::normalize::ALLOWED_DIFFS`] (`LINK-DEP-ORDER`,
+//! `EMBED-MANGLED-HASH`, `ABC-DEBUG-PATH`); anything they do not cover
+//! stays byte-exact.
+
+use std::borrow::Cow;
 
 /// Element kinds whose link-report lines `DependencyWalker.dump`
 /// emits by iterating hash-backed collections: `<def>`/`<pre>`/`<dep>`
@@ -106,6 +109,103 @@ fn trailing_hash_segment(token: &str) -> Option<usize> {
         Some(cut)
     } else {
         None
+    }
+}
+
+/// Split an ABC string in `BytecodeEmitter` debug-file reconstruction
+/// form into `(directory, suffix)` at the first `;`, where the suffix
+/// keeps the `;;file` / `;relative;file` shape verbatim. Returns `None`
+/// for anything outside the reconstructed shapes:
+///
+/// - `BytecodeEmitter.java:146-174` (verified in the SDK sources)
+///   rebuilds debug file names only for source-path / source-list /
+///   resource-container / root owners. With an empty relative path it
+///   splices `;;` before the basename (`:158-162`):
+///   `<dir>;;<basename>`. With a relative path such as `mx/controls` it
+///   splices `;<relative>;<basename>` after the prefix preceding the
+///   relative path (`:166-172`). `-debug=true` is what makes
+///   `DebugFile` operands (and therefore these strings) appear at all
+///   (`:133-136` debuggable gate).
+/// - The directory segment must be an absolute path (`/…` or a drive
+///   `C:/…` / `C:\…` prefix), the basename segment must be non-empty
+///   with no separator, and every middle segment must be a non-empty
+///   relative path fragment not starting with a separator. Plain
+///   absolute paths (no `;`), relative names, URLs and ordinary text
+///   with semicolons never match, so they stay byte-exact.
+#[must_use]
+pub(crate) fn debug_path_split(s: &str) -> Option<(&str, &str)> {
+    let cut = s.find(';')?;
+    let (dir, rest) = s.split_at(cut);
+    if !is_absolute_dir(dir) {
+        return None;
+    }
+    let suffix = &rest[1..];
+    if let Some(basename) = suffix.strip_prefix(';') {
+        // `;;file` form: exactly one basename segment follows.
+        if !basename.is_empty()
+            && !basename.contains(';')
+            && !basename.contains('/')
+            && !basename.contains('\\')
+        {
+            return Some((dir, suffix));
+        }
+        return None;
+    }
+    // `;relative;file` form: at least one relative segment, then basename.
+    let segments: Vec<&str> = suffix.split(';').collect();
+    if segments.len() < 2 {
+        return None;
+    }
+    let (basename, middle) = segments.split_last()?;
+    if basename.is_empty() || basename.contains('/') || basename.contains('\\') {
+        return None;
+    }
+    for seg in middle {
+        if seg.is_empty()
+            || seg.starts_with('/')
+            || seg.starts_with('\\')
+            || seg.chars().any(|c| c.is_whitespace() || c == ';')
+        {
+            return None;
+        }
+    }
+    Some((dir, suffix))
+}
+
+fn is_absolute_dir(dir: &str) -> bool {
+    if dir.len() > 1 && dir.starts_with('/') {
+        return true;
+    }
+    // Windows drive prefix, e.g. `C:/work` or `C:\work`.
+    let b = dir.as_bytes();
+    b.len() >= 3 && b[0].is_ascii_alphabetic() && b[1] == b':' && (b[2] == b'/' || b[2] == b'\\')
+}
+
+/// Normalize one reconstructed debug-file string: the directory segment
+/// (a temp workdir on whichever machine compiled) becomes `<WORKDIR>`;
+/// the reconstructed suffix — relative segments and basename — is kept
+/// verbatim, so different basenames or relative paths still diverge.
+/// Non-matching strings are returned unchanged.
+#[must_use]
+pub(crate) fn normalize_debug_path(s: &str) -> Cow<'_, str> {
+    match debug_path_split(s) {
+        Some((_, suffix)) => Cow::Owned(format!("<WORKDIR>;{suffix}")),
+        None => Cow::Borrowed(s),
+    }
+}
+
+/// Byte form of [`normalize_debug_path`] for ABC string-pool entries:
+/// valid UTF-8 in reconstruction shape is masked; anything else (binary
+/// or modified-UTF-8 strings, plain paths, relative names) is copied
+/// through unchanged. The Python bless twin mirrors this exactly.
+#[must_use]
+pub(crate) fn normalize_debug_path_bytes(bytes: &[u8]) -> Cow<'_, [u8]> {
+    let Ok(s) = std::str::from_utf8(bytes) else {
+        return Cow::Borrowed(bytes);
+    };
+    match normalize_debug_path(s) {
+        Cow::Owned(masked) => Cow::Owned(masked.into_bytes()),
+        Cow::Borrowed(_) => Cow::Borrowed(bytes),
     }
 }
 

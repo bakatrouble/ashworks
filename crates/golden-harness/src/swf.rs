@@ -80,3 +80,148 @@ pub fn mask_embed_css_hash_digits(payload: &[u8]) -> Vec<u8> {
 fn find_subslice(hay: &[u8], needle: &[u8]) -> Option<usize> {
     hay.windows(needle.len()).position(|w| w == needle)
 }
+
+/// Tag-stream payloads of a decompressed SWF body, in order.
+#[must_use]
+pub fn tag_payloads(body: &[u8]) -> Option<Vec<(u16, Vec<u8>)>> {
+    if body.is_empty() {
+        return None;
+    }
+    let nbits = usize::from(body[0] >> 3);
+    let mut pos = (5 + 4 * nbits).div_ceil(8) + 4;
+    let mut out = Vec::new();
+    while pos + 2 <= body.len() {
+        let hdr = u16::from_le_bytes([body[pos], body[pos + 1]]);
+        pos += 2;
+        let code = hdr >> 6;
+        let mut len = usize::from(hdr & 0x3f);
+        if len == 0x3f {
+            if pos + 4 > body.len() {
+                return None;
+            }
+            len = u32::from_le_bytes([body[pos], body[pos + 1], body[pos + 2], body[pos + 3]])
+                as usize;
+            pos += 4;
+        }
+        out.push((code, body.get(pos..pos + len)?.to_vec()));
+        pos += len;
+        if code == 0 {
+            break;
+        }
+    }
+    Some(out)
+}
+
+/// Masked per-tag payloads of a decompressed SWF body: split on the
+/// RAW body first (whole-body `mask_swf` replacement would shift every
+/// later offset), then apply the `<dc:date>` mask per payload and zero
+/// the volatile windows (absolute offsets in the masked body) that fall
+/// inside each tag. Returns `(code, masked payload)` in tag order.
+#[must_use]
+pub fn masked_tag_payloads(body: &[u8], windows: &[(usize, usize)]) -> Option<Vec<(u16, Vec<u8>)>> {
+    if body.is_empty() {
+        return None;
+    }
+    let nbits = usize::from(body[0] >> 3);
+    let mut pos = (5 + 4 * nbits).div_ceil(8) + 4;
+    let mut masked_pos = pos;
+    let mut out = Vec::new();
+    while pos + 2 <= body.len() {
+        let hdr = u16::from_le_bytes([body[pos], body[pos + 1]]);
+        pos += 2;
+        let code = hdr >> 6;
+        let mut len = usize::from(hdr & 0x3f);
+        let mut hdr_len = 2usize;
+        if len == 0x3f {
+            if pos + 4 > body.len() {
+                return None;
+            }
+            len = u32::from_le_bytes([body[pos], body[pos + 1], body[pos + 2], body[pos + 3]])
+                as usize;
+            pos += 4;
+            hdr_len = 6;
+        }
+        let raw = body.get(pos..pos + len)?;
+        let mut masked = mask_swf(raw, &[]);
+        let start = masked_pos + hdr_len;
+        for &(off, wlen) in windows {
+            let lo = off.max(start);
+            let hi = (off + wlen).min(start + masked.len());
+            if lo < hi {
+                masked[lo - start..hi - start].fill(0);
+            }
+        }
+        masked_pos = start + masked.len();
+        out.push((code, masked));
+        pos += len;
+        if code == 0 {
+            break;
+        }
+    }
+    Some(out)
+}
+
+/// Masked decompressed-content digest of one SWF (`SWC-MASKED-BODY`):
+/// SHA-256 over, per tag in order, `u16le code || u32le len ||
+/// normalized payload`, where normalization is tag-aware and narrow:
+/// DoABC (82) → its canonical ABC hash (pool-order-insensitive and
+/// debug-path masked, `ABC-DEBUG-PATH`); ProductInfo (41) → last 8
+/// bytes (compilation-date `u64`, fork `read_product_info` layout:
+/// u32,u32,u8,u8,u64,u64) zeroed; EnableDebugger2 (64) → first 2 bytes
+/// (reserved `u16`, `EnableDebugger.java:48` `reserved` field; Java
+/// writes `0x1975`, the vendored fork writes 0 — known fork defect,
+/// masked here, fork untouched) zeroed; every other payload gets the
+/// `<dc:date>` mask only. `None` when the SWF does not decompress/parse
+/// or a DoABC fails the canonical parse. The Python bless recorder in
+/// `tests/fabricated/link-swc/gen/common.py` mirrors this byte-for-byte.
+#[must_use]
+pub fn masked_swf_digest(swf: &[u8]) -> Option<String> {
+    let body: Vec<u8> = if swf.starts_with(b"FWS") {
+        swf.get(8..)?.to_vec()
+    } else if swf.starts_with(b"CWS") {
+        crate::inflate::swf_uncompressed(swf)?
+    } else {
+        return None;
+    };
+    let tags = masked_tag_payloads(&body, &[])?;
+    let mut buf = Vec::new();
+    for (code, masked) in &tags {
+        let norm: Vec<u8> = match code {
+            82 => crate::abc_canon::doabc_sha256(masked).ok()?.into_bytes(),
+            41 => {
+                let mut payload = masked.clone();
+                if payload.len() >= 8 {
+                    let at = payload.len() - 8;
+                    payload[at..].fill(0);
+                }
+                payload
+            }
+            64 => {
+                let mut payload = masked.clone();
+                if payload.len() >= 2 {
+                    payload[..2].fill(0);
+                }
+                payload
+            }
+            _ => masked.clone(),
+        };
+        buf.extend(code.to_le_bytes());
+        buf.extend(u32::try_from(norm.len()).ok()?.to_le_bytes());
+        buf.extend(norm);
+    }
+    Some(crate::sha256::sha256_hex(&buf))
+}
+
+/// Payload of tag `index` in a (possibly zlib-compressed) SWF,
+/// matching the fabricated runner's tag indexing.
+#[must_use]
+pub fn swf_tag_payload_at(swf: &[u8], index: usize) -> Option<Vec<u8>> {
+    let body: Vec<u8> = if swf.starts_with(b"FWS") {
+        swf.get(8..)?.to_vec()
+    } else if swf.starts_with(b"CWS") {
+        crate::inflate::swf_uncompressed(swf)?
+    } else {
+        return None;
+    };
+    tag_payloads(&body)?.into_iter().nth(index).map(|(_, p)| p)
+}

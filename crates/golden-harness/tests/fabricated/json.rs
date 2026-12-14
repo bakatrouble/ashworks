@@ -143,6 +143,43 @@ pub fn json_swc_entries(text: &str) -> Vec<(String, Option<u64>)> {
     out
 }
 
+/// Extract `"key": {"name": "hex", ...}` (flat string map, e.g.
+/// `swf_masked_sha256`); empty map when the key is absent.
+#[must_use]
+pub fn json_string_map(text: &str, key: &str) -> std::collections::BTreeMap<String, String> {
+    let mut out = std::collections::BTreeMap::new();
+    let Some(rest) = after_key(text, key) else {
+        return out;
+    };
+    let Some(open) = rest.find('{') else {
+        return out;
+    };
+    let mut tail = &rest[open + 1..];
+    loop {
+        tail = tail.trim_start();
+        if tail.starts_with('}') || tail.is_empty() {
+            break;
+        }
+        if tail.starts_with(',') {
+            tail = &tail[1..];
+            continue;
+        }
+        let Some((name, next)) = parse_json_string(tail) else {
+            break;
+        };
+        let next = next.trim_start();
+        let Some(after_colon) = next.strip_prefix(':') else {
+            break;
+        };
+        let Some((value, next)) = parse_json_string(after_colon) else {
+            break;
+        };
+        out.insert(name, value);
+        tail = next;
+    }
+    out
+}
+
 /// Parse one `["Name", 12]` / `["Name"]` entry, advancing `tail` past it.
 /// Returns `None` when the array is exhausted or malformed.
 fn take_tag_entry(tail: &mut &str) -> Option<(String, Option<u64>)> {

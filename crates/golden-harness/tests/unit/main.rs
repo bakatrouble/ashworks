@@ -3,3 +3,5 @@
 mod abc_canon;
 mod assets_swf_hash;
 mod parity_mask;
+mod shape_cmp;
+mod swc_digest;

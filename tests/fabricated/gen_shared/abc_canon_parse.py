@@ -98,6 +98,46 @@ class Enc:
         return bytes(self.b)
 
 
+def _normalize_debug_path(raw: bytes) -> bytes:
+    # Mirror of Rust `parity_mask::normalize_debug_path_bytes`
+    # (ABC-DEBUG-PATH): BytecodeEmitter.java:146-174 reconstruction
+    # forms `<dir>;;<file>` / `<dir>;<relative>;<file>` with an absolute
+    # directory segment have the directory replaced by <WORKDIR>; the
+    # suffix (relative segments + basename) is kept verbatim. Anything
+    # else (including non-UTF-8 and plain absolute paths) is unchanged.
+    try:
+        s = raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return raw
+    cut = s.find(";")
+    if cut < 0:
+        return raw
+    dir_seg, suffix = s[:cut], s[cut + 1:]
+    is_abs = (len(dir_seg) > 1 and dir_seg.startswith("/")) or (
+        len(dir_seg) >= 3
+        and dir_seg[0].isascii() and dir_seg[0].isalpha()
+        and dir_seg[1] == ":"
+        and dir_seg[2] in "/\\"
+    )
+    if not is_abs:
+        return raw
+    if suffix.startswith(";"):
+        basename = suffix[1:]
+        if basename and ";" not in basename and "/" not in basename and "\\" not in basename:
+            return ("<WORKDIR>;" + suffix).encode("utf-8")
+        return raw
+    parts = suffix.split(";")
+    if len(parts) < 2:
+        return raw
+    basename, middle = parts[-1], parts[:-1]
+    if not basename or "/" in basename or "\\" in basename:
+        return raw
+    for seg in middle:
+        if not seg or seg[0] in "/\\" or any(c.isspace() or c == ";" for c in seg):
+            return raw
+    return ("<WORKDIR>;" + suffix).encode("utf-8")
+
+
 def _oob(tag: bytes, idx: int) -> bytes:
     e = Enc()
     e.t(0x3F)
@@ -289,7 +329,7 @@ class Abc:
 
     def key_string(self, i: int) -> bytes:
         if i < len(self.strings):
-            e = Enc(); e.t(0x73); e.bs(self.strings[i]); return e.done()
+            e = Enc(); e.t(0x73); e.bs(_normalize_debug_path(self.strings[i])); return e.done()
         return _oob(b"s", i)
 
     def key_ns(self, i: int) -> bytes:

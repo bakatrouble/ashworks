@@ -10,7 +10,7 @@ use crate::inflate::swf_uncompressed;
 use crate::normalize::{NormRoots, canonicalize_link_report, normalize};
 use crate::sha256::sha256_hex;
 use crate::spec::{json_bool, json_int, json_str, json_windows};
-use crate::swf::{mask_embed_css_hash_digits, mask_swf};
+use crate::swf::{mask_embed_css_hash_digits, mask_swf, masked_tag_payloads, tag_payloads};
 use crate::swf_diff::describe_swf_diff;
 
 /// Locate the reference `bin/mxmlc`. `None` when the binary SDK is not provisioned.
@@ -213,82 +213,144 @@ fn compare_swf(
     problems: &mut Vec<String>,
 ) {
     match live_swf {
-        Some(swf) => match swf_uncompressed(swf) {
-            Some(payload) => {
-                // Fallback for bimodal-codegen cases: assert presence + size
-                // only.
-                if json_bool(spec, "swf_stable") == Some(false) {
-                    match (json_int(spec, "swf_bytes"), swf.len()) {
-                        (Some(want), got) => {
-                            let Ok(want) = usize::try_from(want) else {
-                                problems.push("swf: blessed size missing".into());
-                                return;
-                            };
-                            let tol = (want / 100).max(64);
-                            let lo = want.saturating_sub(tol);
-                            let hi = want.saturating_add(tol);
-                            if got < lo || got > hi {
-                                problems.push(format!(
+        Some(swf) => {
+            match swf_uncompressed(swf) {
+                Some(payload) => {
+                    // Fallback for bimodal-codegen cases: assert presence + size
+                    // only.
+                    if json_bool(spec, "swf_stable") == Some(false) {
+                        match (json_int(spec, "swf_bytes"), swf.len()) {
+                            (Some(want), got) => {
+                                let Ok(want) = usize::try_from(want) else {
+                                    problems.push("swf: blessed size missing".into());
+                                    return;
+                                };
+                                let tol = (want / 100).max(64);
+                                let lo = want.saturating_sub(tol);
+                                let hi = want.saturating_add(tol);
+                                if got < lo || got > hi {
+                                    problems.push(format!(
                                     "swf size out of tolerance: blessed {want} ± {tol}, live {got}"
                                 ));
+                                }
                             }
+                            _ => problems.push("swf: blessed size missing".into()),
                         }
-                        _ => problems.push("swf: blessed size missing".into()),
+                        return;
                     }
-                    return;
-                }
-                let windows = json_windows(spec, "swf_volatile_windows");
-                let masked = mask_swf(&payload, &windows);
-                let got_hash = sha256_hex(&masked);
-                match json_str(spec, "swf_masked_sha256") {
-                    Some(want) if want == got_hash => {}
-                    Some(want) => {
-                        // Both-sides fallback for the one Java-dictated
-                        // SWF segment the stored hash cannot absorb:
-                        // `_embed_css_` mangled-name hash digits over
-                        // absolute resolved paths (EMBED-MANGLED-HASH).
-                        // Zero them on the already-masked payloads of
-                        // both sides (length-preserving); equality
-                        // afterwards means the mismatch was solely
-                        // those digits. Anything else still pushes.
-                        let embed_only =
-                            blessed_swf
-                                .and_then(swf_uncompressed)
-                                .is_some_and(|blessed_payload| {
+                    let windows = json_windows(spec, "swf_volatile_windows");
+                    let masked = mask_swf(&payload, &windows);
+                    let got_hash = sha256_hex(&masked);
+                    let mut fallback_accepted = false;
+                    match json_str(spec, "swf_masked_sha256") {
+                        Some(want) if want == got_hash => {}
+                        Some(want) => {
+                            // Both-sides fallback for the one Java-dictated
+                            // SWF segment the stored hash cannot absorb:
+                            // `_embed_css_` mangled-name hash digits over
+                            // absolute resolved paths (EMBED-MANGLED-HASH).
+                            // Zero them on the already-masked payloads of
+                            // both sides (length-preserving); equality
+                            // afterwards means the mismatch was solely
+                            // those digits. Anything else still pushes.
+                            let embed_only = blessed_swf.and_then(swf_uncompressed).is_some_and(
+                                |blessed_payload| {
                                     mask_embed_css_hash_digits(&mask_swf(
                                         &blessed_payload,
                                         &windows,
                                     )) == mask_embed_css_hash_digits(&masked)
-                                });
-                        if !embed_only {
-                            let mut problem = format!(
-                                "swf masked-payload sha256 mismatch: blessed {want} live {got_hash}"
+                                },
                             );
-                            if let Some(blessed_bytes) = blessed_swf
-                                && let Some(desc) = describe_swf_diff(swf, blessed_bytes)
-                            {
-                                let _ = write!(problem, "; swf-inspect: {desc}");
+                            // Both-sides structural fallback for the two
+                            // comparator masks the stored hash cannot absorb:
+                            // ABC debug-file paths (ABC-DEBUG-PATH, canonical
+                            // hashes now mask the workdir directory on both
+                            // sides) and host-font SVG glyph scale
+                            // (SVG-SHAPE-SCALE, shape/sprite equivalence
+                            // modulo one uniform scale). Every tag pair must
+                            // pass; anything else still pushes below.
+                            let structural_only = blessed_swf
+                                .and_then(swf_uncompressed)
+                                .is_some_and(|blessed_payload| {
+                                    masked_payloads_equivalent(&blessed_payload, &payload, &windows)
+                                });
+                            fallback_accepted = embed_only || structural_only;
+                            if !fallback_accepted {
+                                let mut problem = format!(
+                                    "swf masked-payload sha256 mismatch: blessed {want} live {got_hash}"
+                                );
+                                if let Some(blessed_bytes) = blessed_swf
+                                    && let Some(desc) = describe_swf_diff(swf, blessed_bytes)
+                                {
+                                    let _ = write!(problem, "; swf-inspect: {desc}");
+                                }
+                                problems.push(problem);
                             }
-                            problems.push(problem);
                         }
+                        None => problems.push("swf: live produced output.swf, none blessed".into()),
                     }
-                    None => problems.push("swf: live produced output.swf, none blessed".into()),
+                    match json_int(spec, "swf_uncompressed_bytes") {
+                        Some(want) if usize::try_from(want).ok() == Some(masked.len()) => {}
+                        // A fallback-accepted mismatch changes payload length
+                        // by construction (path lengths / coordinate widths).
+                        _ if fallback_accepted => {}
+                        other => problems.push(format!(
+                            "swf masked size: blessed {:?}, live {}",
+                            other,
+                            masked.len()
+                        )),
+                    }
                 }
-                match json_int(spec, "swf_uncompressed_bytes") {
-                    Some(want) if usize::try_from(want).ok() == Some(masked.len()) => {}
-                    other => problems.push(format!(
-                        "swf masked size: blessed {:?}, live {}",
-                        other,
-                        masked.len()
-                    )),
-                }
+                None => problems.push("swf: live output is not a CWS SWF".into()),
             }
-            None => problems.push("swf: live output is not a CWS SWF".into()),
-        },
+        }
         None => {
             if json_str(spec, "swf_masked_sha256").is_some() {
                 problems.push("swf: blessed has output.swf, live produced none".into());
             }
         }
     }
+}
+
+/// Tag-by-tag equivalence of two raw SWF payloads under the structural
+/// comparator masks: identical tag codes, and per tag either masked
+/// payload equality (dc-date + volatile windows), canonical ABC
+/// equality on the raw payloads (debug paths masked, `ABC-DEBUG-PATH`),
+/// DefineShape3 equivalence modulo one uniform coordinate scale, or
+/// DefineSprite equivalence modulo placement scale (`SVG-SHAPE-SCALE`).
+/// Any other differing tag fails the pair. Tags are split on the raw
+/// bodies first: whole-body masking shifts later offsets.
+fn masked_payloads_equivalent(blessed: &[u8], live: &[u8], windows: &[(usize, usize)]) -> bool {
+    let (Some(a), Some(b)) = (
+        masked_tag_payloads(blessed, windows),
+        masked_tag_payloads(live, windows),
+    ) else {
+        return false;
+    };
+    let (Some(raw_a), Some(raw_b)) = (tag_payloads(blessed), tag_payloads(live)) else {
+        return false;
+    };
+    a.len() == b.len()
+        && raw_a.len() == a.len()
+        && a.iter()
+            .zip(b.iter())
+            .zip(raw_a.iter().zip(raw_b.iter()))
+            .all(|(((ca, pa), (cb, pb)), ((_, ra), (_, rb)))| {
+                ca == cb
+                    && (pa == pb
+                        || match ca {
+                            82 => {
+                                matches!(
+                                    (
+                                        crate::abc_canon::doabc_sha256(ra),
+                                        crate::abc_canon::doabc_sha256(rb)
+                                    ),
+                                    (Ok(x), Ok(y)) if x == y
+                                )
+                            }
+                            32 => crate::shape_cmp::define_shape3_equivalent_modulo_scale(ra, rb),
+                            39 => crate::sprite_cmp::define_sprite_equivalent_modulo_scale(ra, rb),
+                            _ => false,
+                        })
+            })
 }

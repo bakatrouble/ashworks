@@ -321,30 +321,65 @@ pub(crate) fn compare_tag_list(
         {
             return Some(problem);
         }
-        for (at, (want, got)) in want_tags.iter().zip(&got_tags).enumerate() {
-            if hashes.is_some() && want.0 == "DoABC" {
-                continue;
-            }
-            if let (Some(want_size), Some(got_size)) = (want.1, got.1) {
-                if want_size == got_size {
-                    continue;
-                }
-                let swf_divergence = live_tag_divergence(
-                    live_bytes,
-                    at,
-                    &format!("field=length blessed_size={want_size}"),
-                );
-                return fail(
-                    "size",
-                    format!(
-                        "tag sizes differ at [{at}] {} in [{}]; swf-inspect: {swf_divergence}",
-                        want.0,
-                        join_names(&want_names)
-                    ),
-                    swf_divergence,
-                );
-            }
+        if let Some(problem) = tag_size_divergence(
+            case,
+            &want_tags,
+            &got_tags,
+            live_bytes,
+            hashes.is_some(),
+            &want_names,
+        ) {
+            return Some(problem);
         }
+    }
+    None
+}
+
+/// Per-tag size comparison (DoABC by hash above when hashes present).
+/// `SVG-SHAPE-SCALE` size mismatches inside the shape-guard structural
+/// class are excused via `mask_fallback::shape_size_excused`; every
+/// other size difference is a hard `size` divergence.
+fn tag_size_divergence(
+    case: &CaseInput,
+    want_tags: &[(String, Option<u64>)],
+    got_tags: &[(String, Option<u64>)],
+    live_bytes: Option<&[u8]>,
+    hashes_present: bool,
+    want_names: &[&str],
+) -> Option<Outcome> {
+    for (at, (want, got)) in want_tags.iter().zip(got_tags.iter()).enumerate() {
+        if hashes_present && want.0 == "DoABC" {
+            continue;
+        }
+        let (Some(want_size), Some(got_size)) = (want.1, got.1) else {
+            continue;
+        };
+        if want_size == got_size {
+            continue;
+        }
+        if super::mask_fallback::shape_size_excused(
+            &want.0, at, live_bytes, want_size, got_size, want_tags,
+        ) {
+            continue;
+        }
+        let swf_divergence = live_tag_divergence(
+            live_bytes,
+            at,
+            &format!("field=length blessed_size={want_size}"),
+        );
+        return Some(Outcome {
+            id: case.id.clone(),
+            area: case.area.to_string(),
+            status: "diverge",
+            kind: Some("size".to_string()),
+            detail: squash_detail(&format!(
+                "tag sizes differ at [{at}] {} in [{}]; swf-inspect: {swf_divergence}",
+                want.0,
+                join_names(want_names)
+            )),
+            swf_divergence,
+            link_divergence: String::new(),
+        });
     }
     None
 }
