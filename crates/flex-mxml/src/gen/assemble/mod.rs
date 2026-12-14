@@ -4,7 +4,7 @@ use super::document::{is_flex_module_root, is_visual_root};
 use super::header;
 use super::names::implicit_imports;
 use super::scaffold::{emit_binding_vars, emit_initialize};
-use super::values::{StyleRule, parse_style_rules, style_namespaces};
+// (style-rule preparation lives in trailing.rs)
 use super::{Codegen, Emitter, Generated};
 
 mod trailing;
