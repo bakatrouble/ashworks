@@ -141,7 +141,7 @@ fn spark_library_and_basic_tests_media() {
     assert!(basic.warnings.is_empty(), "{:?}", basic.warnings);
     let advanced = emit_style_module(&basic, &opts(true), None);
     assert!(advanced.code.contains(
-        "if (styleManager.acceptMediaList(\"(os-platform: \\\"Android\\\"), (application-dpi: 160)\")"
+        "if (styleManager.acceptMediaList(\"(os-platform:\\\"Android\\\") and (application-dpi:160)\")"
     ));
     check("basic-tests.adv.module.expected.as", &advanced.code);
 

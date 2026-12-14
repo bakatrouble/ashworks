@@ -39,6 +39,7 @@ mod font_embeds;
 mod font_hash;
 mod ir;
 mod library;
+mod media_list;
 mod module;
 mod subjects;
 
@@ -51,8 +52,9 @@ pub use embeds::{
 pub use emit::{CodegenOptions, EmitOutput, LineMapping};
 pub use ir::{
     AdvancedDeclIr, DeclBlockIr, EmbedIr, ImportIr, SelectorNodeIr, StyleDefIr, StylePropIr,
-    create_type_name, dehyphenize, escape_media_list,
+    create_type_name, dehyphenize,
 };
 pub use library::{emit_font_face_rules, emit_style_library};
+pub use media_list::escape_media_list;
 pub use module::emit_style_module;
 pub use subjects::qualify_sheet;

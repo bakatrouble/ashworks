@@ -244,6 +244,41 @@ fn font_family_value_is_ident_chain_string() {
     );
 }
 
+/// Batik media rendering (`Parser.parseMediaQuery` :591-657,
+/// `CSSSACMediaQuery.toString`, `CSSSACMediaExpression`): `only`
+/// dropped, `not` kept, expressions joined with ` and `, feature
+/// values rendered as lexical chains (dimensions via Java float
+/// formatting, strings double-quoted). Port segments arrive
+/// `and`-split; the renderer rejoins before splitting queries.
+#[test]
+fn media_list_rendering_matches_batik() {
+    use flex_css::r#gen::escape_media_list;
+    let cases: Vec<(Vec<&str>, &str)> = vec![
+        (vec!["(os-platform: \"WIN\")"], r#"(os-platform:\"WIN\")"#),
+        (
+            vec!["screen", "(min-width: 100px)"],
+            "screen and (min-width:100.0px)",
+        ),
+        (
+            vec!["only screen", "(color)"],
+            "screen and (color)",
+        ),
+        (
+            vec!["not screen", "(resolution: 2dppx)"],
+            "not screen and (resolution:2.0dppx)",
+        ),
+        (
+            vec!["(a: 1), (b: \"x\")"],
+            r#"(a:1), (b:\"x\")"#,
+        ),
+        (vec!["(min-width:100px) and (max-width: 200px)"], "(min-width:100.0px) and (max-width:200.0px)"),
+    ];
+    for (segments, want) in cases {
+        let owned: Vec<String> = segments.iter().map(|s| s.to_string()).collect();
+        assert_eq!(escape_media_list(&owned), want, "{segments:?}");
+    }
+}
+
 #[test]
 fn conditions_and_effects() {
     let sheet = parse_stylesheet(
@@ -290,7 +325,7 @@ fn style_module_advanced_shape() {
     assert!(out.code.contains("selectorString = \"Button.bold\";"));
     assert!(
         out.code
-            .contains("if (styleManager.acceptMediaList(\"(os-platform: \\\"WIN\\\")\"))")
+            .contains("if (styleManager.acceptMediaList(\"(os-platform:\\\"WIN\\\")\"))")
     );
     assert!(
         out.code

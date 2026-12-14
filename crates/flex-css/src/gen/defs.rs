@@ -6,10 +6,8 @@ use crate::group_by_subject;
 use crate::model::{CssValue, Rule, StyleSheet};
 use crate::selector::SelectorAst;
 
-use super::ir::{
-    AdvancedDeclIr, DeclBlockIr, SelectorNodeIr, StyleDefIr, StylePropIr, dehyphenize,
-    escape_media_list,
-};
+use super::ir::{AdvancedDeclIr, DeclBlockIr, SelectorNodeIr, StyleDefIr, StylePropIr, dehyphenize};
+use super::media_list::escape_media_list;
 
 /// Build one [`StyleDefIr`] per subject bucket from a parsed sheet.
 ///

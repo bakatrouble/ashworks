@@ -25,17 +25,6 @@ pub fn dehyphenize(name: &str) -> String {
     out
 }
 
-/// `MediaList.toEscapedString`: comma-joined queries with `"` escaped for
-/// ActionScript source.
-#[must_use]
-pub fn escape_media_list(queries: &[String]) -> String {
-    queries.join(", ").replace('"', "\\\"")
-}
-
-// ---------------------------------------------------------------------------
-// IR
-// ---------------------------------------------------------------------------
-
 /// One dehyphenized `name: value;` property (`StyleProperty` parity).
 #[derive(Clone, Debug)]
 pub struct StylePropIr {
