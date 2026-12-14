@@ -159,8 +159,7 @@ pub struct UnitImage {
 }
 
 impl CompilationUnit {
-    /// Fresh unit for `source`, mirroring Java's `new CompilationUnit(s)`.
-    /// Public so driver-scheduling tests can build synthetic workflows.
+    /// Fresh unit for `source` (Java `new CompilationUnit(s)`); public for tests.
     #[must_use]
     pub fn for_source(source: &Source) -> Self {
         CompilationUnit {
@@ -359,10 +358,8 @@ pub(crate) fn mark_first_interface_dep(units: &mut [CompilationUnit], idx: usize
 }
 
 /// Flag synthetic MXML renderer units for generate (see
-/// `renderer_units::record` for the Java staging): document-kind
-/// namespace loads, the early-generated allocated-slot fact for
-/// file-backed renderers (`placeholders::early_generated_class`),
-/// and the Java source identity copied from the host context.
+/// `renderer_units::record`): document-kind loads, the early-generated
+/// slot fact (`placeholders::early_generated_class`), and host source identity.
 pub(crate) fn fill_extra_unit_context(units: &mut [CompilationUnit], idx: usize) {
     let Some(stem) = units[idx].source_name.strip_suffix("-generated.as") else {
         return;
