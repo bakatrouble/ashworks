@@ -1,6 +1,6 @@
 //! Semantics: Collection: expressions, selectors, types.
 
-use super::core::{Receiver, Resolver, Use, UseKind, is_external_head};
+use super::core::{Receiver, Resolver, Use, UseKind};
 use super::symbols::{BindingKind, Diagnostic, ItemInfo, ScopeId, ScopeKind, Severity};
 use super::util::{after_dot, classes_and_interfaces};
 use crate::ast::{Expr, ExprKind, Selector, SelectorKind, Stmt, TypeExpression, XmlPart};
@@ -134,7 +134,7 @@ impl Resolver {
                         receiver: None,
                         file,
                     });
-                } else {
+                } else if !self.note_static_call_receiver(file, scope, base) {
                     self.collect_expr(file, scope, base);
                 }
                 let method = match &selector.kind {
@@ -294,9 +294,14 @@ impl Resolver {
         }
     }
 
-    /// Dotted name of a plain identifier chain whose head is a well-known
-    /// external package and is not a local binding
-    /// (`spark.skins.spark.ApplicationSkin`). `None` for anything else.
+    /// Dotted name of a plain identifier chain whose head is not a
+    /// local binding (`com.rsl.MyFactory`, `spark.skins.spark.Skin`).
+    /// ASC folds such a chain into a qualified identifier when the
+    /// compound name is known (`NodeFactory.java:1328-1384`); the
+    /// dependency query then keeps only chains naming a known
+    /// definition (catalog/package table), so unknown chains record
+    /// nothing (`As3Compiler.java:606-609` transfers runtime-resolved
+    /// names to `unit.expressions`). `None` for anything else.
     pub(crate) fn qualified_chain(&self, scope: ScopeId, expr: &Expr) -> Option<String> {
         let mut parts = Vec::new();
         let mut current = expr;
@@ -310,7 +315,7 @@ impl Resolver {
                     current = base;
                 }
                 ExprKind::Ident(head) => {
-                    if !is_external_head(head) || self.binds_name(scope, head) {
+                    if self.binds_name(scope, head) {
                         return None;
                     }
                     parts.push(head.clone());
