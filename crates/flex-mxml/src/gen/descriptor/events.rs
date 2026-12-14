@@ -6,7 +6,7 @@ use super::super::Codegen;
 use super::super::manifest::EVENT_ATTRS;
 use super::super::model::ComponentInfo;
 use super::super::names::is_style_attr;
-use super::super::values::value_expr;
+use super::super::values::style_value_expr;
 
 impl Codegen<'_> {
     /// `events: { click: "__id_click" }` (render only; methods are
@@ -58,7 +58,7 @@ impl Codegen<'_> {
             lines.push(format!(
                 "{inner}this.{} = {};",
                 attr.name,
-                value_expr(&attr.value)
+                style_value_expr(&attr.name, &attr.value, info)
             ));
         }
         lines.push(format!("{indent}}}"));

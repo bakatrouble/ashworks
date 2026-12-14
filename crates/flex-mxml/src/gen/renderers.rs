@@ -60,15 +60,12 @@ pub(crate) fn render(
     let watcher_chains = generated
         .watcher_chains
         .or_else(|| watcher.then(|| vec![(0, vec!["data".to_string()])]));
-    // Renderer MXML bodies bind to `data`, which the reference resolves
-    // through UIComponent inheritance; the frontend's resolver only sees
-    // the generated class, so declare the inherited slot locally.
-    let marker = format!("public function {name}()");
-    let code = generated.code.replacen(
-        &marker,
-        &format!("public var data:Object;\n\n    {marker}"),
-        1,
-    );
+    // Renderer MXML bodies bind to `data` by *name* (the generated
+    // `Binding`/`PropertyWatcher` sources are the string `"data"`),
+    // and the reference declares no local `data` slot: it is the
+    // inherited `IDataRenderer.data` slot of the renderer base
+    // (already a trait of the base class in the merged ABC).
+    let code = generated.code;
     Ok(GeneratedUnit {
         name: name.to_string(),
         code,

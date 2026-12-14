@@ -76,6 +76,43 @@ pub(crate) fn value_expr(value: &str) -> String {
     }
 }
 
+/// Whether the property/style `name` is declared `Class`- or
+/// `Function`-typed in the component view. Java's `formatExpr`
+/// (`ValueInitializer.java:1582-1596` for `classType`,
+/// `:1598-1608` for `functionType`) emits those values bare — a
+/// member expression / parsed function reference — never as a
+/// string literal, unlike `String`/`Object` targets (`:1548-1567`).
+/// The lvalue type comes from the property
+/// (`StaticPropertyInitializer.java:44-46`) or the style
+/// (`StyleInitializer.java:56-58`).
+fn is_bare_ref_attr(name: &str, info: Option<&ComponentInfo>) -> bool {
+    let Some(info) = info else {
+        return false;
+    };
+    let from_prop = info
+        .properties
+        .get(name)
+        .and_then(|p| p.type_name.as_deref())
+        .is_some_and(|t| matches!(t, "Class" | "Function"));
+    let from_style = info
+        .styles
+        .get(name)
+        .and_then(Option::as_deref)
+        .is_some_and(|t| matches!(t, "Class" | "Function"));
+    from_prop || from_style
+}
+
+/// Style rvalue for one `setStyle` argument: bare for
+/// `Class`/`Function`-typed styles (see [`is_bare_ref_attr`]),
+/// otherwise the plain literal rendering.
+pub(crate) fn style_value_expr(name: &str, value: &str, info: Option<&ComponentInfo>) -> String {
+    if is_bare_ref_attr(name, info) && !value.trim().is_empty() {
+        value.to_string()
+    } else {
+        value_expr(value)
+    }
+}
+
 /// One property assignment target + rvalue, with the type-directed
 /// overrides the reference applies without a type table:
 /// `width="100%"` → `percentWidth = 100.0`, `color="red"` → `16711680`.
@@ -92,6 +129,12 @@ pub(crate) fn prop_assignment(
         && let Some(n) = color_value(value)
     {
         return (prop.to_string(), n);
+    }
+    // `Class`/`Function`-typed targets take the value as a bare
+    // member/function reference (`ValueInitializer.java:1582-1608`),
+    // not a string literal.
+    if is_bare_ref_attr(prop, info) && !value.trim().is_empty() {
+        return (prop.to_string(), value.to_string());
     }
     (prop.to_string(), value_expr(value))
 }

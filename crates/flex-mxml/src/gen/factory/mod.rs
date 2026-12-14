@@ -13,7 +13,8 @@ use super::manifest::is_object_literal;
 use super::model::ComponentInfo;
 use super::names::{event_type, uses_bare_member, uses_initialized};
 use super::values::{
-    extract_binding_sources, is_binding_value, prop_assignment, resource_assignment, value_expr,
+    extract_binding_sources, is_binding_value, prop_assignment, resource_assignment,
+    style_value_expr,
 };
 use super::{Codegen, GenError};
 
@@ -239,7 +240,7 @@ impl Codegen<'_> {
             lines.push(format!(
                 "temp.setStyle(\"{}\", {});",
                 attr.name,
-                value_expr(&attr.value)
+                style_value_expr(&attr.name, &attr.value, info)
             ));
         }
         // Named property values in MXML order first (the builder
