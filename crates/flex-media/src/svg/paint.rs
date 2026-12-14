@@ -50,17 +50,34 @@ pub(super) fn swf_fill_from_paint(
 /// ride a fully transparent line style at the stroke width (the
 /// `BasicStroke` width rounded with `Math.rint`). Dashed strokes fall
 /// back to solid (Java parity: the SWF `LineStyle` has no dash array).
-pub(super) fn line_style_for(stroke: &usvg::Stroke) -> swf::LineStyle {
-    let color = match stroke.paint() {
-        Paint::Color(c) => swf_color(c.red, c.green, c.blue, stroke.opacity().get()),
-        _ => swf::Color {
+pub(super) fn line_style_for(stroke: &usvg::Stroke, width: f32, height: f32) -> swf::LineStyle {
+    let fill = match stroke.paint() {
+        Paint::Color(c) => {
+            swf::FillStyle::Color(swf_color(c.red, c.green, c.blue, stroke.opacity().get()))
+        }
+        // Gradient strokes are authored paint: keep them visible as
+        // a LineStyle2 fill (DefineShape4). Java drops non-Color
+        // strokes, which makes the stroke invisible — a defect.
+        Paint::LinearGradient(_) | Paint::RadialGradient(_) => {
+            swf_fill_from_paint(stroke.paint(), stroke.opacity().get(), width, height).unwrap_or(
+                swf::FillStyle::Color(swf::Color {
+                    r: 0,
+                    g: 0,
+                    b: 0,
+                    a: 0,
+                }),
+            )
+        }
+        // Pattern tiling has no SWF stroke representation; keep the
+        // Java-compatible transparent fallback.
+        Paint::Pattern(_) => swf::FillStyle::Color(swf::Color {
             r: 0,
             g: 0,
             b: 0,
             a: 0,
-        },
+        }),
     };
     swf::LineStyle::new()
         .with_width(swf::Twips::new((stroke.width().get() * 20.0).round() as i32))
-        .with_fill_style(swf::FillStyle::Color(color))
+        .with_fill_style(fill)
 }

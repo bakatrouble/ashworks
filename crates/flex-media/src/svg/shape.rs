@@ -309,8 +309,21 @@ impl PathLower<'_> {
             ),
             LowerMode::Stroke => (
                 None,
-                path.stroke().map(line_style_for).into_iter().collect(),
+                path.stroke()
+                    .map(|st| line_style_for(st, width, height))
+                    .into_iter()
+                    .collect(),
             ),
+        };
+        // Complex (gradient) line styles require DefineShape4;
+        // Java's transparent-stroke workaround kept everything at 3.
+        let version = if line_styles
+            .iter()
+            .any(|ls| !matches!(ls.fill_style(), swf::FillStyle::Color(_)))
+        {
+            4
+        } else {
+            3
         };
         let mut flags = swf::ShapeFlag::empty();
         if path
@@ -322,7 +335,7 @@ impl PathLower<'_> {
         // Styles ride the shape header (Java `ShapeEncoder` writes the
         // style table there; the first record only selects indices).
         Some(swf::Shape {
-            version: 3,
+            version,
             id: shape_id,
             shape_bounds: rect,
             edge_bounds: rect,

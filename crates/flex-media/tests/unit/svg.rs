@@ -108,7 +108,7 @@ fn clip_lowes_to_clip_layer_pattern_lowered_filter_stays_gated() {
 }
 
 #[test]
-fn gradient_stroke_lows_to_transparent_line_style() {
+fn gradient_stroke_keeps_visible_gradient_line_style() {
     const GSTROKE: &str = r#"<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100">
   <defs><linearGradient id="lg"><stop offset="0" stop-color="white"/><stop offset="1" stop-color="black"/></linearGradient></defs>
   <path d="M10 10 L90 90" fill="none" stroke="url(#lg)" stroke-width="4"/>
@@ -122,16 +122,16 @@ fn gradient_stroke_lows_to_transparent_line_style() {
     let styles = &shape.styles;
     assert!(styles.fill_styles.is_empty());
     assert_eq!(styles.line_styles.len(), 1);
-    // Java `LineStyleBuilder.build` sets a color only for Color paints;
-    // a gradient stroke keeps the default color 0 (transparent).
-    assert_eq!(
-        styles.line_styles[0].fill_style(),
-        &swf::FillStyle::Color(swf::Color {
-            r: 0,
-            g: 0,
-            b: 0,
-            a: 0
-        })
+    // Authored gradient strokes stay visible as a DefineShape4
+    // complex line style (Java drops non-Color strokes).
+    assert_eq!(shape.version, 4);
+    assert!(
+        matches!(
+            styles.line_styles[0].fill_style(),
+            swf::FillStyle::LinearGradient(_)
+        ),
+        "gradient stroke must remain: {:?}",
+        styles.line_styles[0].fill_style()
     );
 }
 
