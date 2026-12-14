@@ -53,6 +53,7 @@ mod styles_replay;
 mod tickets;
 mod timeline;
 mod watcher_dep;
+mod watcher_identity;
 mod xfl_adapter;
 
 mod binding_twoway_syntax;
