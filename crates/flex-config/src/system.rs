@@ -53,8 +53,8 @@ fn system_property_with(token: &str, getenv: impl Fn(&str) -> Option<String>) ->
         "os.arch" => Some(os_arch()),
         "os.version" => os_version(),
         "java.io.tmpdir" => getenv("TMPDIR").or_else(|| Some("/tmp".to_string())),
-        "file.separator" => Some(std::path::MAIN_SEPARATOR.to_string()),
-        "path.separator" => Some(std::path::MAIN_SEPARATOR.to_string()),
+        "file.separator" => Some(if cfg!(windows) { "\\" } else { "/" }.to_string()),
+        "path.separator" => Some(if cfg!(windows) { ";" } else { ":" }.to_string()),
         "line.separator" => Some(String::from(if cfg!(windows) { "\r\n" } else { "\n" })),
         _ => None,
     }
@@ -66,9 +66,8 @@ fn d_property(options: &str, token: &str) -> Option<String> {
     let prefix = format!("-D{token}=");
     options
         .split_whitespace()
-        .filter_map(|arg| arg.strip_prefix(&prefix))
-        .last()
-        .map(str::to_string)
+        .rfind(|arg| arg.starts_with(&prefix))
+        .map(|arg| arg[prefix.len()..].to_string())
 }
 
 /// `java.home` is the JRE under `JAVA_HOME` on a JDK install, or the
