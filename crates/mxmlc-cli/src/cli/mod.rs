@@ -60,6 +60,7 @@ pub mod report_pres;
 pub mod resource_module;
 mod root_class;
 pub mod root_text;
+pub mod source_path_check;
 pub mod stage;
 pub mod stage_roots;
 pub mod swc_flags;

@@ -43,17 +43,17 @@ fn compile(dir: &Path, file: &str, extra: &[&str]) -> (u8, String, String) {
 }
 
 fn single_double_equivalent(single: &[&str], double: &[&str]) {
-    single_double_equivalent_want(single, double, "cannot read 'Missing.as'");
-}
-
-fn single_double_equivalent_want(single: &[&str], double: &[&str], want: &str) {
-    // Both spellings parse identically: same exit and same stderr, proving
-    // the single-dash spelling was accepted (rewritten) rather than
-    // rejected as an unknown flag.
+    // Both spellings parse identically (exit 1, same stderr), proving the
+    // single-dash spelling was rewritten, not rejected as unknown. The
+    // source-path pair fails at config commit (`CannotOpen` on `d`).
+    let want = if single.iter().any(|a| a.contains("source-path=")) {
+        "unable to open 'd'"
+    } else {
+        "cannot read 'Missing.as'"
+    };
     let single_out = run_to_string(single);
     let double_out = run_to_string(double);
     assert_eq!(single_out, double_out);
-    // Reference exits 1 for the unreadable target (one `Error:` line).
     assert_eq!(single_out.0, 1);
     assert!(single_out.2.contains(want), "stderr was: {}", single_out.2);
 }
@@ -61,13 +61,9 @@ fn single_double_equivalent_want(single: &[&str], double: &[&str], want: &str) {
 #[test]
 fn single_dash_staging_flags_rewritten() {
     // Blocker-7 flags accept the Java single-dash spelling.
-    // A missing source-path directory fails config commit first
-    // (`CannotOpen`, measured against the binary SDK:
-    // `-source-path=d Missing.as` -> `unable to open 'd'`).
-    single_double_equivalent_want(
+    single_double_equivalent(
         &["-source-path=d", "Missing.as"],
         &["--source-path=d", "Missing.as"],
-        "unable to open 'd'",
     );
     single_double_equivalent(
         &["-locale=en_US", "Missing.as"],
