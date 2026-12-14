@@ -86,6 +86,8 @@ impl<'a> Driver<'a> {
     ) -> Result<LinkInput, CompileError> {
         let mut sources = roots;
         let mut units: Vec<CompilationUnit> = Vec::new();
+        let initial_sources: Vec<String> = sources.iter().map(|s| s.name.clone()).collect();
+        pre_link.set_initial_sources(&initial_sources);
         self.mark("Start");
         self.batch(&mut sources, &mut units, symbols)?;
         self.mark("batch");

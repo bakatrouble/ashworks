@@ -116,6 +116,10 @@ pub trait PreLink {
     /// Returns `true` if more sources were injected (run again).
     fn run(&mut self, sources: &mut Vec<Source>, units: &mut Vec<CompilationUnit>) -> bool;
     fn post_run(&mut self, units: &mut Vec<CompilationUnit>);
+    /// Records the driver input source names (the initial `sources`
+    /// of `CompilerAPI.compile`, `flex2/compiler/CompilerAPI.java:1483-1508`)
+    /// before the first batch; default no-op.
+    fn set_initial_sources(&mut self, _sources: &[String]) {}
 }
 
 /// No-op pre-link used when no `PreLink` is configured.

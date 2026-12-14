@@ -24,6 +24,8 @@ mod driver_bundles;
 mod driver_iface;
 mod embed_source_twips;
 mod flex_init_debug;
+mod flexinit_order;
+mod flexinit_order_big;
 mod fxg;
 mod gen_imports;
 mod generated;

@@ -113,7 +113,7 @@ pub(super) fn reachable(swc: &SwcLibpath, roots: impl Iterator<Item = String>) -
 /// The reference walker reaches skins through style declarations, so a
 /// component's skin (and everything it references, e.g. `Label` under
 /// `ButtonSkin`) joins the closure.
-fn skin_map(swc: &SwcLibpath) -> HashMap<String, Vec<String>> {
+pub(super) fn skin_map(swc: &SwcLibpath) -> HashMap<String, Vec<String>> {
     use flex_css::model::{CssValue, Rule};
     let manifest = manifest(swc);
     let resolve =

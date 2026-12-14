@@ -79,6 +79,38 @@ pub fn class_inheriting_styles_from_library_swf(swf_bytes: &[u8]) -> Vec<(String
 /// `(class, trigger, event)` rows of [`class_effect_triggers_from_library_swf`].
 pub type EffectTriggerEntry = (String, String, String);
 
+/// The `(name, inheriting)` pair of one `[Style]` entry (Java
+/// `StyleEvaluator.processStyle` + `Styles.isInherit`): the `name`
+/// item when present, inheriting iff `inherit="yes"`. Entries
+/// without a `name` item yield `None` (the evaluator errors and
+/// registers nothing usable under a null key).
+#[must_use]
+pub fn style_from_items(items: &[(Option<String>, Option<String>)]) -> Option<(String, bool)> {
+    let named = |want: &str| {
+        items
+            .iter()
+            .find(|(key, _)| key.as_deref() == Some(want))
+            .and_then(|(_, value)| value.clone())
+    };
+    let name = named("name")?;
+    Some((name, named("inherit").as_deref() == Some("yes")))
+}
+
+/// `(class, style name, inheriting)` for every `[Style]` entry in one
+/// `library.swf` image, in ABC encounter order — the full per-class
+/// declaration sequence Java's `Styles.addStyle` consumes
+/// (`StyleEvaluator.java:86-98`), inheriting and non-inheriting alike.
+#[must_use]
+pub fn class_styles_from_library_swf(swf_bytes: &[u8]) -> Vec<(String, String, bool)> {
+    let mut out = Vec::new();
+    for_each_class_metadata(swf_bytes, "Style", &mut |class, items| {
+        if let Some((name, inheriting)) = style_from_items(items) {
+            out.push((class.to_string(), name, inheriting));
+        }
+    });
+    out
+}
+
 fn entries_from_swc(
     path: &Path,
     read: fn(&[u8]) -> Vec<EffectTriggerEntry>,
@@ -93,6 +125,15 @@ fn entries_from_swc(
 /// [`class_effect_triggers_from_library_swf`] over a `.swc` file path.
 pub fn class_effect_triggers_from_swc(path: &Path) -> Result<Vec<EffectTriggerEntry>, ChainsError> {
     entries_from_swc(path, class_effect_triggers_from_library_swf)
+}
+
+/// [`class_styles_from_library_swf`] over a `.swc` path.
+pub fn class_styles_from_swc(path: &Path) -> Result<Vec<(String, String, bool)>, ChainsError> {
+    let archive = crate::SwcArchive::open(path).map_err(|err| ChainsError::Io(err.to_string()))?;
+    let bytes = archive
+        .library_bytes(crate::LIBRARY_SWF)
+        .ok_or_else(|| ChainsError::Archive(format!("{}: no library.swf", path.display())))?;
+    Ok(class_styles_from_library_swf(bytes))
 }
 
 /// [`class_inheriting_styles_from_library_swf`] over a `.swc` path.

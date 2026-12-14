@@ -158,7 +158,8 @@ impl DependencyPreLink {
             // `FlexInit` extra class (`PreLink.java:1046-1063`); CSS/AS/
             // component batches never consult it.
             if matches!(role, MainRole::MxmlApp { .. } | MainRole::MxmlModule { .. }) {
-                flex_init_harvest = harvested_flex_init(swc, units, &styles_roots);
+                flex_init_harvest =
+                    harvested_flex_init(swc, units, &styles_roots, &self.initial_sources.clone());
             }
         }
         (

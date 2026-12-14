@@ -60,7 +60,8 @@ pub use member_data::{
 pub use metadata_entries::{
     class_effect_triggers_from_library_swf, class_effect_triggers_from_swc,
     class_inheriting_styles_from_library_swf, class_inheriting_styles_from_swc,
-    effect_trigger_from_items, inheriting_style_from_items,
+    class_styles_from_library_swf, class_styles_from_swc, effect_trigger_from_items,
+    inheriting_style_from_items, style_from_items,
 };
 pub use types::{
     DEFAULT_AS3_METADATA, Digest, SwcCatalog, SwcComponent, SwcDependency, SwcFeatures,

@@ -30,7 +30,7 @@ use crate::{
 
 mod batch;
 mod extra_units;
-mod flexinit_harvest;
+pub mod flexinit_harvest;
 mod fonts_harvest;
 mod harvest;
 mod helpers;
@@ -38,6 +38,8 @@ mod main_role;
 mod reach;
 mod rsl_harvest;
 mod styles;
+mod wave_graph;
+pub mod wave_order;
 
 use main_role::{MainRole, find_main};
 /// Dependency-driven pre-link: injects missing sources, then stamps.
@@ -69,6 +71,7 @@ pub struct DependencyPreLink {
     /// main unit's diagnostics once by `inject_generated`.
     styles_warnings: Vec<String>,
     styles_warnings_attached: bool,
+    initial_sources: Vec<String>,
 }
 
 impl DependencyPreLink {
@@ -85,6 +88,7 @@ impl DependencyPreLink {
             embed_classes: Vec::new(),
             styles_warnings: Vec::new(),
             styles_warnings_attached: false,
+            initial_sources: Vec::new(),
         }
     }
 
@@ -218,6 +222,9 @@ fn style_blocks(code: &str) -> HashSet<String> {
 }
 
 impl PreLink for DependencyPreLink {
+    fn set_initial_sources(&mut self, sources: &[String]) {
+        self.initial_sources = sources.to_vec();
+    }
     /// Inject mixin roots + dependencies discovered from finished units.
     /// Returns `true` when new sources arrived (driver re-batches).
     fn run(&mut self, sources: &mut Vec<Source>, units: &mut Vec<CompilationUnit>) -> bool {
