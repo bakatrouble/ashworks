@@ -271,6 +271,75 @@ fn cursor_map_capacity_follows_styles_reference_set() {
 }
 
 #[test]
+fn named_swf_symbol_exports_without_a_name_carveout() {
+    // Java exports every `Assets.swf` symbol embed whose DefineTag carries a
+    // name (`SimpleMovie.java:267-283`; TagDecoder.java:491-492 sets the
+    // name from ExportAssets). Whether the class is staged is decided by the
+    // compiled link closure (`StyleDef.vm:45-47`, `EmbedUtil.java:119-127`),
+    // never by the symbol's literal name. A plain named symbol must follow
+    // the same rule as a cursor.
+    let dir = asset_flexlib(&[]);
+    let assets_dir = dir.join("projects").join("framework").join("assets");
+    std::fs::create_dir_all(&assets_dir).expect("create assets dir");
+    let symbols: [(&str, u16); 2] = [("mx.skins.cursor.BusyCursor", 1), ("__brokenImage", 2)];
+    let mut tags = Vec::new();
+    let mut exports = Vec::new();
+    for (symbol, id) in symbols {
+        let mut shape = id.to_le_bytes().to_vec();
+        shape.extend_from_slice(&[0x00, 0x00, 0x00, 0x00, 0x00]);
+        tags.push(swf_tag(2, &shape));
+        exports.push((id, symbol));
+    }
+    let count = u16::try_from(exports.len()).expect("tiny fixture");
+    let mut export_body = count.to_le_bytes().to_vec();
+    for (id, symbol) in exports {
+        export_body.extend_from_slice(&id.to_le_bytes());
+        export_body.extend_from_slice(symbol.as_bytes());
+        export_body.push(0);
+    }
+    tags.push(swf_tag(56, &export_body));
+    std::fs::write(assets_dir.join("Assets.swf"), tiny_swf(&tags)).expect("write Assets.swf");
+    write_asset_swc(&dir, "cursor.swc", &[]);
+
+    let class_names: Vec<String> = symbols
+        .iter()
+        .map(|(symbol, _)| flex_linker::cursor_embed_class_name(symbol))
+        .collect();
+    let class_refs: Vec<&str> = class_names.iter().map(String::as_str).collect();
+    let mut styles = flex_linker::LinkUnit::new(
+        "_Test_Styles.as",
+        &class_refs,
+        flex_linker::minimal_abc_bytes(),
+        false,
+    );
+    styles.definitions = class_names.clone();
+    let units = vec![
+        flex_linker::LinkUnit::new("Test", &["Test"], flex_linker::minimal_abc_bytes(), true),
+        styles,
+    ];
+    let preloaded =
+        flex_linker::FlexBootstrap::preloaded("Test", "_Test_mx_managers_SystemManager");
+    let framework = vec![framework_with(&dir, "cursor.swc", &[])];
+    let bytes = link_movie(link_inputs_with(
+        &units,
+        &preloaded,
+        &framework,
+        &reachable_of(&units),
+    ))
+    .expect("link");
+    let exported = export_assets(&bytes);
+    assert!(
+        exported.contains(&"mx.skins.cursor.BusyCursor".to_string()),
+        "named cursor still exports: {exported:?}"
+    );
+    assert!(
+        exported.contains(&"__brokenImage".to_string()),
+        "any named SWF symbol in the closure exports: {exported:?}"
+    );
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
 fn preloaded_without_styles_exports_no_cursors() {
     // AS `ModuleBase` resource-module shape: preloaded factory frame
     // but no generated `_Styles` unit — no cursor assets bind.
