@@ -10,14 +10,48 @@ pub(super) fn is_child_config(fullname: &str) -> bool {
         .any(|(name, _)| *name == fullname)
 }
 
-/// `ConfigurationBuffer.isValidVar`/`getVarArgCount`/`getVarArgName`
-/// (`ConfigurationBuffer.java:613-634`, `:600-611`). Returns
-/// `(arg_count, arg_names, arg_types)`.
-pub(super) fn lookup(fullname: &str) -> Option<(i32, &[&str], &[&str])> {
+/// The buffer's alias map: `Configuration.getAliases`
+/// (`Configuration.java:200-217`, installed on the mxmlc buffer at
+/// `Mxmlc.java:106`). `ConfigurationBuffer.unalias` (`ConfigurationBuffer.java:1064`)
+/// resolves an alias to its canonical var before every schema lookup
+/// (`isValidVar`:613, `getInfo`:594, `getVarArgCount`:630,
+/// `getVarArgName`:600-611, `setVar`:136).
+pub(super) const ALIASES: &[(&str, &str)] = &[
+    ("l", "compiler.library-path"),
+    ("el", "compiler.external-library-path"),
+    ("sp", "compiler.source-path"),
+    ("rsl", "runtime-shared-libraries"),
+    ("keep", "compiler.keep-generated-actionscript"),
+    ("o", "output"),
+    ("rslp", "runtime-shared-library-path"),
+    ("static-rsls", "static-link-runtime-shared-libraries"),
+    (
+        "rsl-domain",
+        "runtime-shared-library-settings.application-domain",
+    ),
+];
+
+/// `ConfigurationBuffer.unalias` (`ConfigurationBuffer.java:1064`): a single
+/// map lookup, no recursion. A name that is not an alias is its own canonical
+/// name.
+pub(super) fn unalias(name: &str) -> &str {
+    ALIASES
+        .iter()
+        .find(|(alias, _)| *alias == name)
+        .map_or(name, |(_, var)| *var)
+}
+
+/// `ConfigurationBuffer.isValidVar`/`getInfo`/`getVarArgCount`/`getVarArgName`
+/// (`ConfigurationBuffer.java:613-634`, `:600-611`). Unaliases first, then
+/// looks up the reflective schema. Returns
+/// `(canonical_name, arg_count, arg_names, arg_types)`; the canonical name is
+/// what Java passes into `ConfigurationValue`/`IncorrectArgumentCount`.
+pub(super) fn lookup(name: &str) -> Option<(&str, i32, &[&str], &[&str])> {
+    let canonical = unalias(name);
     schema::SCHEMA
         .iter()
-        .find(|(name, _, _, _)| *name == fullname)
-        .map(|(_, count, names, types)| (*count, *names, *types))
+        .find(|(var, _, _, _)| *var == canonical)
+        .map(|(var, count, names, types)| (*var, *count, *names, *types))
 }
 
 /// One strict rejection: reference `{path}({line}): Error: {body}` shape.
@@ -103,4 +137,19 @@ pub(super) fn decode(value: &str) -> Option<i128> {
     }
     let magnitude = i128::from_str_radix(digits, radix).ok()?;
     Some(if negative { -magnitude } else { magnitude })
+}
+
+/// Expand the `{locale}` path token for each configured locale
+/// (`CompilerConfiguration.expandLocaleToken:263-303`, reached from
+/// `cfgSourcePath:1989` and `:1996`). A path with no token yields itself.
+/// The strict walker sees one file at a time, so the hermetic default locale
+/// is the `en_US` pinned by `FlexConfig::defaults()` / shipped flex-config.xml.
+pub(super) fn expand_locale(path: &str, locales: &[&str]) -> Vec<String> {
+    if !path.contains("{locale}") {
+        return vec![path.to_string()];
+    }
+    locales
+        .iter()
+        .map(|locale| path.replace("{locale}", locale))
+        .collect()
 }

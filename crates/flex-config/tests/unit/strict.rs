@@ -189,3 +189,89 @@ fn hidden_schema_var_is_accepted() {
     validate_text("<?xml version=\"1.0\"?>\n<flex-config><file-specs><path-element>Hello.as</path-element></file-specs></flex-config>\n")
         .expect("hidden Java vars are still valid config vars");
 }
+
+// ---------------------------------------------------------------------------
+// FLEX-84: ConfigurationBuffer error fidelity. Each case below is synthetic
+// and fails against the pre-port walker.
+
+#[test]
+fn alias_unaliases_before_var_lookup() {
+    // `ConfigurationBuffer.unalias:1064` with `Configuration.getAliases:206`
+    // (`l` -> `compiler.library-path`) and `:210`
+    // (`keep` -> `compiler.keep-generated-actionscript`).
+    validate_text("<?xml version=\"1.0\"?>\n<flex-config><l><path-element>libs</path-element></l></flex-config>\n")
+        .expect("root-level alias resolves via unalias");
+    let err =
+        validate_text("<?xml version=\"1.0\"?>\n<flex-config><keep>maybe</keep></flex-config>\n")
+            .unwrap_err();
+    assert_eq!(
+        err.body,
+        "configuration variable 'compiler.keep-generated-actionscript' requires 'true' or 'false', got 'maybe'"
+    );
+}
+
+#[test]
+fn nested_alias_is_not_a_root_alias() {
+    // `ConfigurationBuffer.unalias:1064` is a single map lookup; `name()`
+    // (`FileConfigurator.java:320-326`) builds `compiler.l`, which is not a key.
+    let err = validate_text(
+        "<?xml version=\"1.0\"?>\n<flex-config><compiler><l><path-element>x</path-element></l></compiler></flex-config>\n",
+    )
+    .unwrap_err();
+    assert_eq!(err.body, "unknown configuration variable 'compiler.l'");
+}
+
+#[test]
+fn wrong_item_name_is_missing_argument_before_count_check() {
+    // `FileConfigurator.setVar:435-448` (MissingArgument) precedes
+    // `ConfigurationBuffer.setVar:144-151` (IncorrectArgumentCount).
+    let err = validate_text(
+        "<?xml version=\"1.0\"?>\n<flex-config><default-size><foo>800</foo></default-size></flex-config>\n",
+    )
+    .unwrap_err();
+    assert_eq!(
+        err.body,
+        "configuration variable 'default-size' requires a value for 'width'"
+    );
+}
+
+#[test]
+fn duplicate_names_disable_by_name_before_count_check() {
+    // `FileConfigurator.setVar:414-432`: a duplicate item name clears
+    // `byName`; `:450-464` then checks names positionally, reusing the last
+    // `ConfigurationInfo.getArgName:113-115` for index 2.
+    let err = validate_text("<?xml version=\"1.0\"?>\n<flex-config><default-size><width>800</width><height>600</height><width>700</width></default-size></flex-config>\n").unwrap_err();
+    assert_eq!(
+        err.body,
+        "configuration variable 'default-size' expected 'height', got 'width'"
+    );
+}
+
+#[test]
+fn bad_append_value_reports_bad_append_value() {
+    // `FileConfigurator.startElement:256-272`; message from
+    // `ConfigurationException_en.properties:40`.
+    let err = validate_text("<?xml version=\"1.0\"?>\n<flex-config><compiler><debug append=\"yes\">true</debug></compiler></flex-config>\n").unwrap_err();
+    assert_eq!(err.body, "'append' value must be 'true' or 'false'");
+    assert_eq!(err.line, Some(2));
+    validate_text("<?xml version=\"1.0\"?>\n<flex-config><compiler><debug append=\"TRUE\">true</debug></compiler></flex-config>\n")
+        .expect("Boolean.valueOf is case-insensitive");
+}
+
+#[test]
+fn stray_text_before_child_reports_child_line() {
+    // `FileConfigurator.startElement:220-225`: locator points at the newly
+    // opened element, not the enclosing container.
+    let err = validate_text("<?xml version=\"1.0\"?>\n<flex-config><compiler>\n  stray\n  <debug>true</debug>\n</compiler></flex-config>\n").unwrap_err();
+    assert_eq!(err.body, "unexpected CDATA");
+    assert_eq!(err.line, Some(4));
+}
+
+#[test]
+fn source_path_locale_token_expands_before_path_check() {
+    // `CompilerConfiguration.cfgSourcePath:1989,1996` ->
+    // `expandLocaleToken:263-303`: `nosuch/{locale}` becomes `nosuch/en_US`
+    // (the hermetic default locale) before `checkNewSourcePathElements`.
+    let err = validate_text("<?xml version=\"1.0\"?>\n<flex-config><compiler><source-path><path-element>nosuch/{locale}</path-element></source-path></compiler></flex-config>\n").unwrap_err();
+    assert_eq!(err.body, "unable to open 'nosuch/en_US'");
+}
