@@ -89,7 +89,7 @@ impl<'a> Driver<'a> {
         let initial_sources: Vec<String> = sources.iter().map(|s| s.name.clone()).collect();
         pre_link.set_initial_sources(&initial_sources);
         self.mark("Start");
-        self.batch(&mut sources, &mut units, symbols)?;
+        self.batch(&mut sources, &mut units, symbols, pre_link)?;
         self.mark("batch");
 
         // `getMessagingClasses` / `getIncludeClasses` / `getIncludeResources`:
@@ -103,7 +103,7 @@ impl<'a> Driver<'a> {
             let more = pre_link.run(&mut sources, &mut units);
             self.mark("PreLinkTime");
             self.ensure_fresh_units(&sources, &mut units)?;
-            self.batch(&mut sources, &mut units, symbols)?;
+            self.batch(&mut sources, &mut units, symbols, pre_link)?;
             self.mark("batch");
             rounds += 1;
             if !more || rounds > 8 {
@@ -129,12 +129,13 @@ impl<'a> Driver<'a> {
         sources: &mut [Source],
         units: &mut Vec<CompilationUnit>,
         symbols: &mut SymbolTable,
+        pre_link: &mut dyn PreLink,
     ) -> Result<(), CompileError> {
         self.ensure_fresh_units(sources, units)?;
         if self.config.conservative {
-            self.batch1(sources, units, symbols)
+            self.batch1(sources, units, symbols, pre_link)
         } else {
-            self.batch2(sources, units, symbols)
+            self.batch2(sources, units, symbols, pre_link)
         }
     }
 
@@ -186,6 +187,7 @@ impl<'a> Driver<'a> {
         sources: &[Source],
         units: &mut [CompilationUnit],
         symbols: &mut SymbolTable,
+        pre_link: &mut dyn PreLink,
     ) -> Result<(), CompileError> {
         for stage in Workflow::ORDER {
             for s in sources {
@@ -200,7 +202,7 @@ impl<'a> Driver<'a> {
                 if units[idx].workflow.has(stage) {
                     continue;
                 }
-                self.run_stage(stage, s, units, idx, symbols)?;
+                self.run_stage(stage, s, units, idx, symbols, pre_link)?;
             }
             match stage {
                 Stage::Parse1 => self.resolve_inheritance(sources, units, symbols),
@@ -222,6 +224,7 @@ impl<'a> Driver<'a> {
         sources: &[Source],
         units: &mut [CompilationUnit],
         symbols: &mut SymbolTable,
+        pre_link: &mut dyn PreLink,
     ) -> Result<(), CompileError> {
         loop {
             let mut progressed = false;
@@ -239,7 +242,7 @@ impl<'a> Driver<'a> {
                     units[idx].workflow.mark_done();
                     continue;
                 };
-                self.run_stage(next, s, units, idx, symbols)?;
+                self.run_stage(next, s, units, idx, symbols, pre_link)?;
                 match next {
                     Stage::Parse1 => self.resolve_inheritance(sources, units, symbols),
                     Stage::Analyze1 => self.resolve_namespace(sources, symbols),
@@ -284,6 +287,7 @@ impl<'a> Driver<'a> {
         units: &mut [CompilationUnit],
         unit_idx: usize,
         symbols: &mut SymbolTable,
+        pre_link: &mut dyn PreLink,
     ) -> Result<(), CompileError> {
         let compiler = self
             .compiler_for(source)
@@ -297,6 +301,7 @@ impl<'a> Driver<'a> {
             Self::fill_external_classes(units, unit_idx);
             crate::implements::fill_implements_entry_ordinals(units);
             crate::unit::mark_first_interface_dep(units, unit_idx);
+            pre_link.assign_file_private_tickets(units, unit_idx);
         }
         let unit = &mut units[unit_idx];
         let step = |unit: &mut CompilationUnit, symbols: &mut SymbolTable| match stage {

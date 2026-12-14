@@ -95,6 +95,13 @@ pub struct CompilationUnit {
     /// Definition names known at `parse1` (SWC seeds), for the component
     /// existence half of validation.
     pub mxml_known_defs: Vec<String>,
+    /// Exact file-private namespace ticket for this unit (the
+    /// reference `Context.statics.ticket_count` value at the unit's
+    /// `analyze1` execution), assigned by the PreLink ticket
+    /// simulation before `generate` and handed to the emitter
+    /// verbatim. `None` when no simulation ran (hermetic/no-SWC
+    /// compiles keep the emitter's counter-initial naming).
+    pub file_private_ticket: Option<u32>,
 }
 
 /// One `[Embed]` asset a unit declares: the synthetic class its variable is
@@ -155,6 +162,7 @@ impl CompilationUnit {
             embed_classes: Vec::new(),
             mxml_components: Vec::new(),
             mxml_known_defs: Vec::new(),
+            file_private_ticket: None,
         }
     }
 

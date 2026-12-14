@@ -74,6 +74,10 @@ pub struct EmitOptions {
     /// reconstruction (`<dir>;<rel>;<base>` for sourcepath-nested
     /// files; `None`/`""` keeps the flat form).
     pub debug_relative_path: Option<String>,
+    /// Exact file-private namespace ticket for the unit being
+    /// emitted (`CompilationUnit::file_private_ticket`), used
+    /// verbatim in its `<basename>$<ticket>` private namespace name.
+    pub file_private_ticket: Option<u32>,
 }
 
 /// Emit one ABC image for an already-parsed program, with the
@@ -122,6 +126,7 @@ pub fn emit_program_abc_with_opts(
     emitter.set_omit_trace(!opts.debug);
     emitter.set_debug_line_map(opts.debug_line_map.clone());
     emitter.set_source_eof_line(opts.source_eof_line);
+    emitter.set_file_private_ticket(opts.file_private_ticket);
     emitter
         .emit_program_with(program, chains)
         .map_err(|err| err.to_string())?;
@@ -170,6 +175,7 @@ pub fn emit_program_abc_with_placeholders_opts<S: std::hash::BuildHasher>(
     emitter.set_source_eof_line(opts.source_eof_line);
     emitter.set_placeholders(placeholders);
     emitter.set_source_name(source_name.map(str::to_string));
+    emitter.set_file_private_ticket(opts.file_private_ticket);
     emitter.set_external_classes(external_classes.clone());
     emitter
         .emit_program_with(

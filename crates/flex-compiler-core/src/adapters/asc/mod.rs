@@ -306,6 +306,7 @@ impl SubCompiler for AscAdapter {
                 debug_ops: None,
                 debug_file_verbatim: false,
                 debug_relative_path: None,
+                file_private_ticket: None,
             },
         )
     }

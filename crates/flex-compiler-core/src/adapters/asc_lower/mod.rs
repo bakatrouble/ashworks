@@ -263,6 +263,7 @@ pub(super) fn finish_generate_with(
     strip_embed_classes(&mut patched, program, unit);
     super::gen_imports::strip_system_manager_function_imports(source, &mut patched);
     opts.interface_first_dep = unit.interface_first_dep;
+    opts.file_private_ticket = unit.file_private_ticket;
     opts.debug_ops = Some(opts.debug && source.is_debuggable);
     opts.debug_file_verbatim = source.debug_file_verbatim;
     opts.debug_relative_path.clone_from(&source.relative_path);

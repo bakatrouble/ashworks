@@ -120,6 +120,12 @@ pub trait PreLink {
     /// of `CompilerAPI.compile`, `flex2/compiler/CompilerAPI.java:1483-1508`)
     /// before the first batch; default no-op.
     fn set_initial_sources(&mut self, _sources: &[String]) {}
+    /// Assign the exact file-private namespace ticket for
+    /// `units[idx]` before its `generate` stage (the reference mints
+    /// it at the unit's `analyze1` execution; the port assigns at
+    /// generate, where emission reads it). Default no-op: hermetic
+    /// compiles without a catalog keep the emitter's default naming.
+    fn assign_file_private_tickets(&mut self, _units: &mut [CompilationUnit], _idx: usize) {}
 }
 
 /// No-op pre-link used when no `PreLink` is configured.
