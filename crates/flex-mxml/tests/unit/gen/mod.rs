@@ -11,6 +11,7 @@ pub mod halo_states;
 pub mod header;
 pub mod initialized;
 mod label_model;
+mod model_decl;
 pub mod package_form;
 mod skin_state;
 pub mod state_model;

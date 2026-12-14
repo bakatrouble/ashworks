@@ -14,11 +14,11 @@ mod scan;
 
 pub use checks::xml_problem;
 
-pub(crate) use productions::parse_application_component;
+pub(crate) use productions::{parse_anonymous_object, parse_application_component};
 
 use std::collections::HashSet;
 
-use crate::dom::{Attribute, Document, Tag};
+use crate::dom::{Attribute, Document, Node, Tag};
 use scan::{Lang, tokenize};
 
 /// One scanner token: an element boundary or character data (the Java
@@ -278,4 +278,26 @@ pub fn parse_all(source: &str) -> Result<Document, Vec<ParseError>> {
             Err(cursor.errors)
         }
     }
+}
+
+/// External-XML entry point (`SyntaxAnalyzer.parseExternalXML`,
+/// `parseAnonymousObject`): parse one anonymous-object root element
+/// from a standalone XML file (the `fx:Model`/`fx:XML` `source=`
+/// payload). The root keeps its tag, attributes, and children.
+pub fn parse_xml_fragment(source: &str) -> Result<Node, ParseError> {
+    let (toks, _, _) = tokenize(source)?;
+    if matches!(toks.first(), Some(Tok::Text(_))) {
+        return Err(ParseError::PrologContent);
+    }
+    let mut cursor = Cursor {
+        toks,
+        pos: 0,
+        recover: false,
+        errors: Vec::new(),
+        inner_class_names: HashSet::new(),
+    };
+    let Some(open) = cursor.next_open() else {
+        return Err(empty_document_error(source));
+    };
+    parse_anonymous_object(&mut cursor, open)
 }

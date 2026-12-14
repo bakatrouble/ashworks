@@ -243,7 +243,22 @@ impl SubCompiler for MxmlAdapter {
         {
             opts = opts.with_secondary_document();
         }
-        let generated = match flex_mxml::r#gen::parse_and_generate(&text, &opts) {
+        // Parse once so external `<fx:Model source="…">` payloads
+        // can substitute their roots before codegen (the reference
+        // loads them at analysis time, `SyntaxAnalyzer.analyze
+        // (ModelNode)`); generation then runs over the same DOM.
+        let mut doc = match flex_mxml::parser::parse(&text) {
+            Ok(doc) => doc,
+            Err(err) => {
+                return Err(parse::generate_error(
+                    source,
+                    &text,
+                    flex_mxml::r#gen::GenError::Parse(err),
+                ));
+            }
+        };
+        super::external_xml::substitute_model_sources(source, &mut doc);
+        let generated = match flex_mxml::r#gen::generate(&doc, &opts) {
             Ok(generated) => generated,
             Err(err) => return Err(parse::generate_error(source, &text, err)),
         };

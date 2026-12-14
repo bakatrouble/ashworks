@@ -164,19 +164,22 @@ impl Codegen<'_> {
                 }
                 Ok(())
             }
-            Node::Model { attributes, .. }
-            | Node::Operation { attributes, .. }
+            Node::Model {
+                attributes,
+                children,
+            } => self.model_decl(attributes, children),
+            Node::Operation { attributes, .. }
             | Node::Method { attributes, .. }
             | Node::Arguments { attributes, .. }
             | Node::Definition { attributes, .. }
             | Node::Reparent { attributes, .. }
             | Node::DesignLayer { attributes, .. } => {
                 // Faceless declarations with an `id` need a member so
-                // bindings (`{m1.name}`, `{xdoc.a.b}`) resolve in the
-                // generated AS3; the value is a stub — the reference
-                // materializes real `Model`/`Vector` objects, but the
-                // port only needs a compilable declaration here
-                // (tag sizes still diverge downstream, owned elsewhere).
+                // bindings (`{xdoc.a.b}`) resolve in the generated
+                // AS3; the value is a stub — the reference
+                // materializes real objects, but the port only needs
+                // a compilable declaration here (tag sizes still
+                // diverge downstream, owned elsewhere).
                 let Some(id) = attr_value(attributes, "id") else {
                     return Ok(());
                 };
@@ -227,27 +230,6 @@ impl Codegen<'_> {
         self.decl_calls.insert(key.clone(), format!("{call};"));
         let built: Vec<super::super::SupportEntry> = self.support.drain(mark..).collect();
         self.decl_defs.entry(key).or_default().extend(built);
-        Ok(())
-    }
-
-    /// Object-stub declaration for faceless declarations whose
-    /// reference initializers the port does not materialize yet.
-    fn stub_object_decl(&mut self, id: &str) -> Result<(), GenError> {
-        self.declare(id, "Object", false, false, 0)?;
-        let n = self.next_num("Object");
-        let class_name = self.opts.class_name.clone();
-        let fname = format!("_{class_name}_Object{n}_i");
-        self.support
-            .push(super::super::SupportEntry::Def(super::super::SupportDef {
-                name: fname.clone(),
-                ret: "Object".to_string(),
-                body: vec![format!("{id} = new Object();"), "return null;".to_string()],
-            }));
-        self.decl_calls
-            .insert(id.to_string(), format!("{fname}();"));
-        if let Some(def) = self.support.pop() {
-            self.decl_defs.entry(id.to_string()).or_default().push(def);
-        }
         Ok(())
     }
 

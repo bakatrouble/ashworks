@@ -9,6 +9,7 @@ use super::{Codegen, GenError};
 mod collect;
 mod declarations;
 mod halo;
+mod model_decl;
 
 pub(crate) use collect::{is_flex_module_root, is_visual_root};
 

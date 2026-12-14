@@ -311,7 +311,7 @@ fn parse_binding(cursor: &mut Cursor, open: Open) -> Result<Node, ParseError> {
 }
 
 /// `parseAnonymousObject`: generic elements as key/value maps, recursively.
-fn parse_anonymous_object(cursor: &mut Cursor, open: Open) -> Result<Node, ParseError> {
+pub(crate) fn parse_anonymous_object(cursor: &mut Cursor, open: Open) -> Result<Node, ParseError> {
     let qual = open.tag.qualified();
     if let Some(lang) = open.lang {
         return Err(ParseError::UnsupportedLanguage {

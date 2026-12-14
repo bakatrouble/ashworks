@@ -128,13 +128,25 @@ impl<'a> InterfaceGen<'a> {
                 }
                 Ok(())
             }
-            // Id'd faceless declarations are `Object` members; traversal
-            // continues into their children.
+            // `fx:Model` members are `mx.utils.ObjectProxy`
+            // (`ModelBuilder.java:56-66`); traversal continues into
+            // the model data children.
             Node::Model {
                 attributes,
                 children,
+            } => {
+                if let Some(id) = attr_value(attributes, "id") {
+                    self.import("mx.utils.ObjectProxy");
+                    self.members.push((id, "mx.utils.ObjectProxy".to_string()));
+                }
+                for child in children {
+                    self.visit_child(child)?;
+                }
+                Ok(())
             }
-            | Node::Xml {
+            // Id'd faceless declarations are `Object` members; traversal
+            // continues into their children.
+            Node::Xml {
                 attributes,
                 children,
                 ..

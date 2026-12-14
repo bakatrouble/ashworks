@@ -40,6 +40,7 @@ mod i18n;
 mod implements;
 mod managed_abc;
 mod metadata_deps;
+mod model_source;
 mod mxml_package_deps;
 mod package_function_deps;
 mod placeholders;
