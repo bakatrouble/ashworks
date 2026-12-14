@@ -45,26 +45,27 @@ pub(crate) fn build_local_scripts(
         let display_name = if let Some(file) = bundle_file {
             // Locale bundle: the SWC `<file>` entry that owns the `.properties`.
             format!("{}${}", file.swc_location, file.file_path)
-        } else {
-            let path = std::path::Path::new(&unit.source_name);
-            if path.is_absolute() {
-                unit.source_name.clone()
-            } else if let Ok(cwd) = std::env::current_dir() {
-                let abs = cwd.join(path);
-                if abs.is_file() {
-                    // Drop `.` segments the source-path join leaves
-                    // (`/cwd/./fxg/x.fxg` → `/cwd/fxg/x.fxg`).
-                    abs.components()
-                        .filter(|part| !matches!(part, std::path::Component::CurDir))
-                        .collect::<std::path::PathBuf>()
-                        .to_string_lossy()
-                        .into_owned()
-                } else {
-                    unit.source_name.clone()
-                }
+        } else if let Some(extra) = unit.context.get("mxml.extra_source") {
+            // Synthetic MXML renderer companion: the reference unit's
+            // `Source.getName()` is the inline `host$Class` TextFile
+            // name (`InterfaceCompiler.java:1436-1439`) or the real
+            // `.mxml` path for a named renderer. Absolutize the host
+            // (file) part exactly like a file source; the `$Class`
+            // tail is not a path segment.
+            let tail = unit
+                .source_name
+                .strip_suffix("-generated.as")
+                .map_or_else(String::new, |stem| format!("${stem}"));
+            let (head, tail) = if !tail.is_empty()
+                && let Some(host) = extra.strip_suffix(&tail)
+            {
+                (host.to_string(), tail)
             } else {
-                unit.source_name.clone()
-            }
+                (extra.to_string(), String::new())
+            };
+            format!("{}{}", absolutize_display(&head), tail)
+        } else {
+            absolutize_display(&unit.source_name)
         };
         // `Source.getLastModified()` for file sources; staged/generated
         // names that never hit the filesystem fall back to 0 (harnesses
@@ -141,6 +142,30 @@ pub(crate) fn build_local_scripts(
         scripts.push(script);
     }
     (scripts, local_abcs, local_kinds, local_chain_bases)
+}
+
+/// Reference `CULinkable.getName()` display form for a file source:
+/// absolute sources verbatim; relative sources absolutized against
+/// the cwd when the file exists there (dropping `.` segments the
+/// source-path join leaves, `/cwd/./fxg/x.fxg` → `/cwd/fxg/x.fxg`);
+/// generated names with no file on disk keep their bare form.
+fn absolutize_display(source_name: &str) -> String {
+    let path = std::path::Path::new(source_name);
+    if path.is_absolute() {
+        return source_name.to_string();
+    }
+    if let Ok(cwd) = std::env::current_dir() {
+        let abs = cwd.join(path);
+        if abs.is_file() {
+            return abs
+                .components()
+                .filter(|part| !matches!(part, std::path::Component::CurDir))
+                .collect::<std::path::PathBuf>()
+                .to_string_lossy()
+                .into_owned();
+        }
+    }
+    source_name.to_string()
 }
 
 /// The SWC `<file>` entry for a locale `.properties` unit

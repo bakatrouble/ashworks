@@ -48,6 +48,7 @@ mod prelink;
 mod prelink_codegen;
 mod prelink_generated;
 mod recovery;
+mod renderer_origin;
 mod renderer_units;
 mod resolve;
 mod resolve_phases;

@@ -238,7 +238,14 @@ impl TicketSim {
                 }
             }
             A1 => {
-                if self.nodes[node].ticket.is_none() {
+                // Library units (SWC scripts, playerglobal) carry
+                // typeInfo and never run ASC analysis in Java
+                // (`As3Compiler.analyze1` returns at once when
+                // `unit.hasTypeInfo`, As3Compiler.java:507-510), so
+                // the FlowAnalyzer file-private mint
+                // (`Context.java:190-203`) never fires for them and
+                // they consume no ticket.
+                if !library && self.nodes[node].ticket.is_none() {
                     self.nodes[node].ticket = Some(self.counter);
                     self.counter += 1;
                 }

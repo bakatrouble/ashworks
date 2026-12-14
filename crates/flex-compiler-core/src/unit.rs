@@ -355,34 +355,44 @@ pub(crate) fn mark_first_interface_dep(units: &mut [CompilationUnit], idx: usize
     }
 }
 
-/// Flag synthetic MXML renderer units for generate: the PreLink
-/// batch injects companion renderer classes as `{name}-generated.as`
-/// sources recorded on their host unit (`mxml.extra_unit.<name>`,
-/// see `renderer_units::record`), but in Java they are
-/// `MxmlCompiler` units (inline/named renderer documents compiled
-/// through `ImplementationCompiler`, not plain `.as` sources), so
-/// their namespace-variable loads take the MXML-document kind
-/// (see `EmitOptions::mxml_document`). File-backed (named) renderer
-/// units also carry `mxml.extra_early` (recorded on the host): a
-/// real MXML unit in Java, generated during host analysis, so the
-/// class keeps its allocated script slot (see
-/// `placeholders::early_generated_class`).
+/// Flag synthetic MXML renderer units for generate (see
+/// `renderer_units::record` for the Java staging): document-kind
+/// namespace loads, the early-generated allocated-slot fact for
+/// file-backed renderers (`placeholders::early_generated_class`),
+/// and the Java source identity copied from the host context.
 pub(crate) fn fill_extra_unit_context(units: &mut [CompilationUnit], idx: usize) {
     let Some(stem) = units[idx].source_name.strip_suffix("-generated.as") else {
         return;
     };
     let key = format!("mxml.extra_unit.{stem}");
     let early_key = format!("mxml.extra_early.{stem}");
+    let source_key = format!("mxml.extra_source.{stem}");
+    let emit_key = format!("mxml.extra_emit_source.{stem}");
     let (mut is_extra, mut is_early) = (false, false);
+    let mut found: [Option<String>; 2] = [None, None];
     for (j, other) in units.iter().enumerate() {
         if j == idx {
             continue;
         }
         is_extra |= other.context.get(&key).is_some();
         is_early |= other.context.get(&early_key).is_some();
+        for (slot, src_key) in found.iter_mut().zip([&source_key, &emit_key]) {
+            if let Some(value) = other.context.get(src_key) {
+                *slot = Some(value.to_string());
+            }
+        }
     }
     if is_extra {
         units[idx].context.set("mxml.extra_document", "true");
+        // Java source identity (see `renderer_units::record`).
+        for (name, value) in ["mxml.extra_source", "mxml.extra_emit_source"]
+            .into_iter()
+            .zip(found)
+        {
+            if let Some(value) = value {
+                units[idx].context.set(name, value);
+            }
+        }
     }
     if is_early {
         units[idx].context.set("mxml.extra_early", "true");

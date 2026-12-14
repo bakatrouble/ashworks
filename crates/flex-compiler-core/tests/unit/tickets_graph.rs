@@ -136,6 +136,59 @@ fn watcher_identity_is_kind_not_name() {
     );
 }
 
+/// Library units (SWC scripts, playerglobal) carry typeInfo and
+/// never run ASC analysis in Java (`As3Compiler.analyze1` returns
+/// at once when `unit.hasTypeInfo`, As3Compiler.java:507-510), so
+/// they consume no file-private ticket: an application unit whose
+/// inheritance dep resolves to SWC/player wrappers still mints $0,
+/// and the wrappers themselves never mint.
+#[test]
+fn library_wrappers_consume_no_ticket() {
+    let mut host = unit("Main.as", GeneratedKind::None, &["Main"], &[]);
+    host.add_dependency_kinded("mx.core.Foo".to_string(), "i");
+    let units = vec![host];
+    let catalog = Catalog {
+        swc_scripts: vec![(vec!["mx.core.Foo".to_string()], Vec::new())],
+        player_scripts: vec![(vec!["flash.display.Bar".to_string()], Vec::new())],
+        player_defs: HashSet::new(),
+        components: HashSet::new(),
+    };
+    let mut graph = build_graph(&units, &catalog, &["Main.as".into()]);
+    let host = graph.app_node_of_unit[0].expect("host node");
+    // Graph construction order (`graph.rs`): app units, then SWC
+    // scripts, then playerglobal scripts — so with one app unit and
+    // one script of each kind, the wrappers sit right after the host
+    // (the SWC node is also the host's resolved `i` dep target).
+    let swc = graph.sim.nodes[host].deps[0]
+        .iter()
+        .find_map(|dep| match dep {
+            Dep::Node(index) => Some(*index),
+            Dep::Unresolved | Dep::Player => None,
+        })
+        .expect("host i-dep resolves to the SWC wrapper");
+    let player = swc + 1;
+    // Wrappers execute (and would mint) ahead of the gated host.
+    graph.sim.append(swc);
+    graph.sim.append(player);
+    for &root in &graph.roots {
+        graph.sim.append(root);
+    }
+    graph.sim.batch2();
+    assert_eq!(
+        graph.sim.nodes[host].ticket,
+        Some(0),
+        "host mints first: library wrappers consume no ticket"
+    );
+    assert_eq!(
+        graph.sim.nodes[swc].ticket, None,
+        "SWC wrapper never mints (hasTypeInfo analyze1 early-return)"
+    );
+    assert_eq!(
+        graph.sim.nodes[player].ticket, None,
+        "playerglobal wrapper never mints"
+    );
+}
+
 /// The version-stamp pseudo-unit is skipped by its creation-site
 /// kind (`GeneratedKind::FrameworkVersion`), not its name: a
 /// kind-carrying unit under a plain name gets no graph node,

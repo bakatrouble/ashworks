@@ -374,7 +374,12 @@ impl SubCompiler for AscAdapter {
                 debug_file_verbatim: false,
                 debug_relative_path: None,
                 file_private_ticket: None,
-                emit_source_name: None,
+                // Renderer companions: Java document origin (see
+                // `renderer_units::record`).
+                emit_source_name: unit
+                    .context
+                    .get("mxml.extra_emit_source")
+                    .map(str::to_string),
                 embed_css_asset: false,
             },
         )

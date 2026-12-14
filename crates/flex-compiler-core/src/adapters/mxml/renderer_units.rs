@@ -44,7 +44,24 @@ pub(super) fn renderer_source(source_path: Option<SourcePath>) -> Option<Rendere
 
 /// Persist the generated companion classes on the unit context for the
 /// PreLink batch and record their link edges (including watchers).
-pub(super) fn record(unit: &mut CompilationUnit, generated: &Generated) {
+///
+/// Also records each companion's Java source identity: the inline
+/// unit's `Source` is a `TextFile` named `hostSource$Class`
+/// (`InterfaceCompiler.java:1436-1439`, same shape for definitions at
+/// `:1523-1526`), while a named renderer is a real `.mxml` file unit
+/// (`ImplementationCompiler.java:266-280` returns the original MXML
+/// unit, whose `Source` is the `.mxml` file). The synthetic
+/// `{Class}-generated.as` batch name is only the port's compile
+/// handle; the recorded identity drives the link-report script name
+/// (`CULinkable.getName()`, `CULinkable.java:50-53`) and the emitter
+/// source name (the AST origin is the document source, so the
+/// file-private namespace basename and debugfile name derive from
+/// the host/real `.mxml` name, not the generated name).
+pub(super) fn record(
+    unit: &mut CompilationUnit,
+    generated: &Generated,
+    source_path: Option<&SourcePath>,
+) {
     if generated.extra_units.is_empty() {
         return;
     }
@@ -55,6 +72,15 @@ pub(super) fn record(unit: &mut CompilationUnit, generated: &Generated) {
             extra.code.clone(),
         );
         if extra.inline {
+            let host_source = unit.source_name.clone();
+            unit.context.set(
+                format!("mxml.extra_source.{}", extra.name),
+                format!("{host_source}${}", extra.name),
+            );
+            unit.context.set(
+                format!("mxml.extra_emit_source.{}", extra.name),
+                host_source,
+            );
             // Java `InterfaceCompiler.createInlineComponentUnit`
             // (`InterfaceCompiler.java:1272-1473`) adds the inline
             // unit as a generated source of the host unit, and the
@@ -83,6 +109,18 @@ pub(super) fn record(unit: &mut CompilationUnit, generated: &Generated) {
             // for the driver's census fill.
             unit.context
                 .set(format!("mxml.extra_early.{}", extra.name), "true");
+            // The real `.mxml` file behind the named renderer (the
+            // same probe the generated text was read through): its
+            // path is the companion unit's Java source identity.
+            if let Some(path) =
+                source_path.and_then(|path| path.find_file(&extra.name).ok().flatten())
+            {
+                let real = path.to_string_lossy().into_owned();
+                unit.context
+                    .set(format!("mxml.extra_source.{}", extra.name), real.clone());
+                unit.context
+                    .set(format!("mxml.extra_emit_source.{}", extra.name), real);
+            }
         }
         if extra.watcher {
             let encoded = extra.watcher_chains.as_ref().map_or_default(|chains| {

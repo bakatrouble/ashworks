@@ -345,7 +345,7 @@ impl SubCompiler for MxmlAdapter {
         for class in &generated.class_refs {
             unit.add_dependency(class.clone());
         }
-        renderer_units::record(unit, &generated);
+        renderer_units::record(unit, &generated, self.source_path.as_ref());
         finish_generate_with(
             source,
             unit,
