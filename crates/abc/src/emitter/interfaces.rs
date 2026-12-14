@@ -249,4 +249,63 @@ impl super::Emitter<'_> {
         self.fn_depth -= 1;
         Ok(pending)
     }
+
+    /// Pre-build an iinit's nested functions in emission order: field
+    /// initializers first (the reference evaluates instance initializers
+    /// inside ctor generation before the ctor body,
+    /// `CodeGenerator.java:3922-3940`), then the ctor body. Anonymous
+    /// closures share the `None` pending key, so the pending table must
+    /// follow codegen encounter order or a body closure's method is
+    /// bound to a field initializer's `newfunction` (and vice versa).
+    /// Field initializers evaluate before the ctor's `this` scope is
+    /// pushed (`CodeGenerator.java:3733-3736`: "Must run property
+    /// initializers before this, or activation scope is pushed"), so
+    /// their nested closures sit one scope shallower than body ones.
+    pub(super) fn prebuild_iinit_nested(
+        &mut self,
+        inst_vars: &[(A::Attrs, bool, A::VarBinding, Vec<A::MetaData>)],
+        inst_nss: &[(A::Attrs, String, Option<A::Expr>)],
+        body: &[A::Stmt],
+        scope: u32,
+    ) -> Result<Vec<(Option<String>, u32, bool)>> {
+        let init_stmts: Vec<A::Stmt> = inst_vars
+            .iter()
+            .filter_map(|(_, _, b, _)| match &b.init {
+                Some(e) if !Self::is_const_literal(e) => Some(A::Stmt::Expr(e.clone())),
+                _ => None,
+            })
+            .chain(
+                inst_nss
+                    .iter()
+                    .filter_map(|(_, _, v)| v.clone().map(A::Stmt::Expr)),
+            )
+            .collect();
+        let field_scope = scope.saturating_sub(1);
+        let mut pending = self.prebuild_nested(&init_stmts, field_scope)?;
+        pending.extend(self.prebuild_nested(body, scope)?);
+        Ok(pending)
+    }
+
+    /// Pre-build a cinit's nested functions in emission order: the
+    /// cinit statements first, then static field initializers.
+    pub(super) fn prebuild_cinit_nested(
+        &mut self,
+        stmts: &[A::Stmt],
+        static_vars: &[(A::Attrs, bool, A::VarBinding, Vec<A::MetaData>)],
+        static_nss: &[(A::Attrs, String, Option<A::Expr>)],
+        scope: u32,
+    ) -> Result<Vec<(Option<String>, u32, bool)>> {
+        let mut pending = self.prebuild_nested(stmts, scope)?;
+        let init_stmts: Vec<A::Stmt> = static_vars
+            .iter()
+            .filter_map(|(_, _, b, _)| b.init.clone().map(A::Stmt::Expr))
+            .chain(
+                static_nss
+                    .iter()
+                    .filter_map(|(_, _, v)| v.clone().map(A::Stmt::Expr)),
+            )
+            .collect();
+        pending.extend(self.prebuild_nested(&init_stmts, scope)?);
+        Ok(pending)
+    }
 }

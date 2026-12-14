@@ -32,7 +32,12 @@ impl super::Emitter<'_> {
             // Static context: bare names resolve via scope search.
             self.cur_static = true;
             // Nested first (indices precede the cinit's own).
-            fr.pending = self.prebuild_nested(&split.cinit_stmts, fr.init_scope)?;
+            fr.pending = self.prebuild_cinit_nested(
+                &split.cinit_stmts,
+                &split.static_vars,
+                &split.static_nss,
+                fr.init_scope,
+            )?;
             let hoisted = super::scan::collect_hoisted_vars(&split.cinit_stmts);
             Self::declare_hoisted(&mut fr, &hoisted);
             // `$cinit` suppresses file/line ops; `DebugLocal`s still emit.
@@ -219,14 +224,11 @@ impl super::Emitter<'_> {
     }
 
     /// Explicit iinit: non-constant field inits, implicit super, ctor body; constants in defaults.
-    #[allow(
-        clippy::too_many_arguments,
-        reason = "iinit build threads package, class, method, namespaces, scope and field tables"
-    )]
+    #[allow(clippy::too_many_arguments, reason = "iinit build context threading")]
     #[allow(
         clippy::too_many_lines,
         clippy::cognitive_complexity,
-        reason = "constructor entry sequence mirrors the reference doCtorSetup order"
+        reason = "mirrors doCtorSetup order"
     )]
     pub(super) fn build_iinit(
         &mut self,
@@ -263,8 +265,7 @@ impl super::Emitter<'_> {
         self.regions.push(String::from("$construct"));
         let declared = Self::declared_names(&f.sig.params, &body);
         self.cap_scopes.push(declared.clone());
-        // Nested first (indices precede the iinit's own).
-        let pending = self.prebuild_nested(&body, scope)?;
+        let pending = self.prebuild_iinit_nested(inst_vars, inst_nss, &body, scope)?;
         let mi = self.reserve_method();
         {
             let mut fr = Frame::new(f.sig.params.len() as u32, true);
@@ -280,7 +281,6 @@ impl super::Emitter<'_> {
                     fr.local_types.insert(p.name.clone(), ty.clone());
                 }
             }
-            // Hoisted locals precede temps; bare defaults before `constructsuper`.
             let hoisted = super::scan::collect_hoisted_vars(&body);
             let has_arguments = uses_arguments && !has_rest;
             if has_arguments {
