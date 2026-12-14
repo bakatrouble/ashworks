@@ -2,6 +2,9 @@
 //! chain (`a.b.C`) to its dotted name when it resolves as a class
 //! reference (`new pkg.Class(…)`, `pkg.Type(…)` conversion calls).
 
+use super::frame::Frame;
+use crate::constant_pool::Multiname;
+use crate::op::{OP_FINDPROPSTRICT, OP_GETPROPERTY};
 use asc_frontend::ast as A;
 
 impl super::Emitter<'_> {
@@ -74,6 +77,39 @@ impl super::Emitter<'_> {
             return None;
         }
         self.dotted_ok(&segments)
+    }
+
+    /// Load a dotted base (`pkg.Class`) of an apply-type expression
+    /// (`pkg.Class.<T>` in value, call or `new` position): the
+    /// reference emits `findpropstrict` on the qualified name, then
+    /// `getproperty` on the singleton-namespace multiname, before the
+    /// type arguments (`CodeGenerator.java:512-518` emits the find for
+    /// a global apply-type member, `:1619-1621` the get;
+    /// `SelectorNode.java:56` leaves the apply-type selector
+    /// unqualified, so the get stays a multiname while the find, whose
+    /// reference is qualified, folds to a `QName` —
+    /// `ActionBlockEmitter.java:3141-3150,3734-3743`). The differing
+    /// operands keep the pair unfolded (no `getlex` fusion).
+    /// Returns `false` when `base` is not a dotted class reference.
+    pub(super) fn gen_dotted_apply_type_base(&mut self, fr: &mut Frame, base: &A::Expr) -> bool {
+        let Some(dotted) = self.dotted_class_name(fr, base) else {
+            return false;
+        };
+        let (ns_uri, short) = self.resolve_type_name(&dotted);
+        let find_mn = if ns_uri.is_empty() {
+            self.qname_public(&short)
+        } else {
+            self.pool.qname_name_first(&ns_uri, &short)
+        };
+        fr.op1(OP_FINDPROPSTRICT, find_mn, 1);
+        let name = self.pool.string(&short);
+        let pns = self.pool.package_ns(&ns_uri);
+        let set = self.pool.ns_set(&[pns]);
+        let get_mn = self
+            .pool
+            .multiname(Multiname::Multiname { name, ns_set: set });
+        fr.op1(OP_GETPROPERTY, get_mn, 0);
+        true
     }
 
     /// Whether joined `segments` resolve as a dotted class name: an

@@ -85,6 +85,12 @@ impl super::Emitter<'_> {
             Self::emit_getlex(fr, mn);
             return Ok(());
         }
+        // Dotted base (`__AS3__.vec.Vector.<T>`): find+get pair, not
+        // the single folded load a plain dotted value takes (see
+        // `gen_dotted_apply_type_base`).
+        if self.gen_dotted_apply_type_base(fr, base) {
+            return Ok(());
+        }
         self.gen_value(fr, base)
     }
 

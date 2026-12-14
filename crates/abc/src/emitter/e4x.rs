@@ -78,7 +78,9 @@ impl super::Emitter<'_> {
                 {
                     let mn = self.vector_callee_mn();
                     Self::emit_getlex(fr, mn);
-                } else {
+                } else if !self.gen_dotted_apply_type_base(fr, base) {
+                    // Dotted base: find+get pair (see
+                    // `gen_dotted_apply_type_base`).
                     self.gen_value(fr, base)?;
                 }
                 for t in types {
