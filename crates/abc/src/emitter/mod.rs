@@ -243,6 +243,9 @@ pub struct Emitter<'a> {
     body_order: Vec<u32>,
     classes: Vec<ClassRec>,
     scripts: Vec<ScriptRec>,
+    /// Script-trait metadata jobs flushed at `$init` finish (see
+    /// [`metadata::PendingScriptMetadata`]).
+    pending_script_metadata: Vec<metadata::PendingScriptMetadata>,
     /// Driver-supplied base-chain source (see [`ClassChainSource`]).
     chain_src: Option<&'a dyn ClassChainSource>,
     /// Same-file classes/interfaces: short name → list of package uris.

@@ -2,7 +2,7 @@
 
 use super::super::frame::Frame;
 use super::super::metadata::span_offset;
-use super::super::{Result, TRAIT_CLASS, TRAIT_CONST, TRAIT_SLOT, TraitRec};
+use super::super::{Result, TRAIT_CLASS, TRAIT_CONST, TRAIT_SLOT, TraitRec, split_dotted};
 use crate::constant_pool::{C_NAMESPACE, C_PACKAGE_INTERNAL_NS, Multiname};
 use crate::op::{
     OP_FINDPROPSTRICT, OP_GETSCOPEOBJECT, OP_INITPROPERTY, OP_NEWCLASS, OP_PUSHNULL,
@@ -11,6 +11,49 @@ use crate::op::{
 use asc_frontend::ast as A;
 
 impl super::super::Emitter<'_> {
+    /// Pre-intern chain links (name-first) plus the direct base so the
+    /// self-`Multiname` interns in reference pool order; placeholder
+    /// classes intern their self lookup first.
+    pub(super) fn preintern_chain(
+        &mut self,
+        c: &A::ClassDef,
+        pkg_uri: &str,
+        links: &[&str],
+        placeholder: bool,
+        embed_css_asset: bool,
+    ) -> (Vec<u32>, u32) {
+        // Pre-intern the links (name-first, like the reference property
+        // lookup) plus the base (dedups with the class-record super, so
+        // its interning order never moves) so the self `Multiname`
+        // interns after them (reference pool order).
+        let mut chain_mns = Vec::new();
+        // A forward-referenced (placeholder) class looks itself up by name,
+        // so its self `Multiname` interns before the ancestor links (the
+        // reference pool order: base, self, ancestors). Other classes keep
+        // links first.
+        if placeholder {
+            let pns = self.pool.package_ns(pkg_uri);
+            if embed_css_asset {
+                let _ = self.pool.qname(pns, &c.name);
+            } else {
+                let set = self.pool.ns_set(&[pns]);
+                let name = self.pool.string(&c.name);
+                let _ = self
+                    .pool
+                    .multiname(Multiname::Multiname { name, ns_set: set });
+            }
+        }
+        for link in links {
+            let (pkg, short) = split_dotted(link);
+            chain_mns.push(self.pool.qname_name_first(pkg, short));
+        }
+        let base_mn = match &c.base {
+            Some(t) => self.type_to_mn(t),
+            None => self.qname_public("Object"),
+        };
+        (chain_mns, base_mn)
+    }
+
     /// Script-level `var`: slot/const trait plus the runtime initializer.
     pub(super) fn emit_script_var(
         &mut self,
@@ -29,7 +72,8 @@ impl super::super::Emitter<'_> {
                 .as_ref()
                 .and_then(|e| self.const_value(e))
                 .unwrap_or((0, 0));
-            let metadata = self.member_metadata(&v.metadata, Some(b.span.offset));
+            let trait_idx = self.scripts[script_idx].traits.len();
+            self.defer_member_metadata(script_idx, trait_idx, &v.metadata, Some(b.span.offset));
             self.scripts[script_idx].traits.push(TraitRec {
                 name_idx: name,
                 kind: if v.is_const { TRAIT_CONST } else { TRAIT_SLOT },
@@ -38,7 +82,7 @@ impl super::super::Emitter<'_> {
                 data2: ty,
                 vindex,
                 vkind,
-                metadata,
+                metadata: None,
             });
             *slot_id += 1;
             // Runtime initializer: `global.name = init`.
@@ -119,8 +163,14 @@ impl super::super::Emitter<'_> {
         slot_id: &mut u32,
     ) -> Result<()> {
         let (ci, script_mn) = self.emit_interface(i, pkg_uri)?;
-        let metadata =
-            self.script_class_metadata(&i.metadata, span_offset(i.name_span.as_ref()), None);
+        let trait_idx = self.scripts[script_idx].traits.len();
+        self.defer_script_class_metadata(
+            script_idx,
+            trait_idx,
+            &i.metadata,
+            span_offset(i.name_span.as_ref()),
+            None,
+        );
         let class_style = self.implements_entry_ordinal >= 1;
         let slot = if class_style {
             let slot = *slot_id;
@@ -137,7 +187,7 @@ impl super::super::Emitter<'_> {
             data2: ci,
             vindex: 0,
             vkind: 0,
-            metadata,
+            metadata: None,
         });
         self.script_slots.insert(i.name.clone(), slot);
         // Intern the self `Multiname` at the same point as before so the

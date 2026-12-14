@@ -29,7 +29,13 @@ impl super::super::Emitter<'_> {
         let mi = self.emit_function(f, Some(&dbg), 1, false)?;
         let ns = self.pool.package_ns(pkg_uri);
         let name = self.pool.qname(ns, &func_name);
-        let metadata = self.member_metadata(&f.metadata, span_offset(f.name_span.as_ref()));
+        let trait_idx = self.scripts[script_idx].traits.len();
+        self.defer_member_metadata(
+            script_idx,
+            trait_idx,
+            &f.metadata,
+            span_offset(f.name_span.as_ref()),
+        );
         self.scripts[script_idx].traits.push(TraitRec {
             name_idx: name,
             kind: TRAIT_FUNCTION,
@@ -38,7 +44,7 @@ impl super::super::Emitter<'_> {
             data2: mi,
             vindex: 0,
             vkind: 0,
-            metadata,
+            metadata: None,
         });
         *slot_id += 1;
         Ok(())

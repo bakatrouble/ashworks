@@ -22,6 +22,27 @@
 use super::MetaRec;
 use asc_frontend::ast as A;
 
+/// Script-trait metadata deferred to program finish. The reference
+/// `ActionBlockEmitter.FinishProgram` (`ActionBlockEmitter.java:2837`)
+/// emits every script trait — and mints its metadata strings — only
+/// after the `$init` body (`CodeGenerator.java:4070` calls it after
+/// `FinishMethod`), so script metadata interns after the `$init`
+/// class-publish dances, not at each definition site.
+pub(super) enum PendingScriptMetadataKind {
+    /// `script_class_metadata` shape (class/interface script traits).
+    Class { ctor_offset: Option<usize> },
+    /// `member_metadata` shape (script var/function traits).
+    Member,
+}
+
+pub(super) struct PendingScriptMetadata {
+    pub(super) script_idx: usize,
+    pub(super) trait_idx: usize,
+    pub(super) user: Vec<A::MetaData>,
+    pub(super) name_offset: Option<usize>,
+    pub(super) kind: PendingScriptMetadataKind,
+}
+
 /// Synthesized IDE help entry (`pos` = name-token offset; a leading
 /// `file=` item first when [`Emitter::set_go_to_file`] is on,
 /// mirroring `makePositionMetadata`, `MetaDataEvaluator.java:859-869`).
@@ -125,6 +146,75 @@ impl super::Emitter<'_> {
             }
         }
         self.trait_metadata(user, &synth)
+    }
+
+    /// Queue one script trait's class-shaped metadata for the
+    /// `FinishProgram` flush (see `PendingScriptMetadata`); the trait
+    /// record rides along with `metadata: None` until then.
+    pub(super) fn defer_script_class_metadata(
+        &mut self,
+        script_idx: usize,
+        trait_idx: usize,
+        user: &[A::MetaData],
+        name_offset: Option<usize>,
+        ctor_offset: Option<usize>,
+    ) {
+        self.pending_script_metadata.push(PendingScriptMetadata {
+            script_idx,
+            trait_idx,
+            user: user.to_vec(),
+            name_offset,
+            kind: PendingScriptMetadataKind::Class { ctor_offset },
+        });
+    }
+
+    /// Queue one script trait's member-shaped metadata for the
+    /// `FinishProgram` flush (see `PendingScriptMetadata`).
+    pub(super) fn defer_member_metadata(
+        &mut self,
+        script_idx: usize,
+        trait_idx: usize,
+        user: &[A::MetaData],
+        name_offset: Option<usize>,
+    ) {
+        self.pending_script_metadata.push(PendingScriptMetadata {
+            script_idx,
+            trait_idx,
+            user: user.to_vec(),
+            name_offset,
+            kind: PendingScriptMetadataKind::Member,
+        });
+    }
+
+    /// Mint every queued script trait's metadata (the reference
+    /// `FinishProgram` point: after the `$init` body and its
+    /// `FinishMethod`, `CodeGenerator.java:4070`).
+    pub(super) fn flush_pending_script_metadata(&mut self) {
+        let pending = std::mem::take(&mut self.pending_script_metadata);
+        if pending.is_empty() {
+            return;
+        }
+        let mut resolved: Vec<(usize, usize, Option<Vec<u32>>)> = Vec::with_capacity(pending.len());
+        for job in pending {
+            let metadata = match job.kind {
+                PendingScriptMetadataKind::Class { ctor_offset } => {
+                    self.script_class_metadata(&job.user, job.name_offset, ctor_offset)
+                }
+                PendingScriptMetadataKind::Member => {
+                    self.member_metadata(&job.user, job.name_offset)
+                }
+            };
+            resolved.push((job.script_idx, job.trait_idx, metadata));
+        }
+        for (script_idx, trait_idx, metadata) in resolved {
+            if let Some(trait_rec) = self
+                .scripts
+                .get_mut(script_idx)
+                .and_then(|script| script.traits.get_mut(trait_idx))
+            {
+                trait_rec.metadata = metadata;
+            }
+        }
     }
 
     /// Intern one entry (or reuse the deduped one), mirroring

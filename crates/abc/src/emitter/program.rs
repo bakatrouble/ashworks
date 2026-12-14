@@ -28,6 +28,7 @@ impl<'a> super::Emitter<'a> {
             body_order: Vec::new(),
             classes: Vec::new(),
             scripts: Vec::new(),
+            pending_script_metadata: Vec::new(),
             chain_src: None,
             same_file: HashMap::new(),
             same_file_bases: HashMap::new(),

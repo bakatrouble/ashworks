@@ -3,7 +3,7 @@
 use super::frame::Frame;
 use super::metadata::span_offset;
 use super::namespaces::qualify_pkg;
-use super::{ImportScope, Result, ScriptRec, TRAIT_CLASS, TraitRec, split_dotted};
+use super::{ImportScope, Result, ScriptRec, TRAIT_CLASS, TraitRec};
 use crate::constant_pool::Multiname;
 use crate::op::{
     OP_COERCE_A, OP_FINDPROPSTRICT, OP_GETPROPERTY, OP_GETSCOPEOBJECT, OP_INITPROPERTY, OP_KILL,
@@ -145,6 +145,9 @@ impl super::Emitter<'_> {
             frame.op0(OP_RETURNVOID, 0);
         }
         self.finish_frame(init, frame, 1)?;
+        // `FinishProgram`: every script trait's metadata mints now,
+        // after the `$init` body (ActionBlockEmitter.java:2837).
+        self.flush_pending_script_metadata();
         self.imports = ImportScope::default();
         Ok(())
     }
@@ -194,49 +197,6 @@ impl super::Emitter<'_> {
         }
     }
 
-    /// Pre-intern chain links (name-first) plus the direct base so the
-    /// self-`Multiname` interns in reference pool order; placeholder
-    /// classes intern their self lookup first.
-    fn preintern_chain(
-        &mut self,
-        c: &A::ClassDef,
-        pkg_uri: &str,
-        links: &[&str],
-        placeholder: bool,
-        embed_css_asset: bool,
-    ) -> (Vec<u32>, u32) {
-        // Pre-intern the links (name-first, like the reference property
-        // lookup) plus the base (dedups with the class-record super, so
-        // its interning order never moves) so the self `Multiname`
-        // interns after them (reference pool order).
-        let mut chain_mns = Vec::new();
-        // A forward-referenced (placeholder) class looks itself up by name,
-        // so its self `Multiname` interns before the ancestor links (the
-        // reference pool order: base, self, ancestors). Other classes keep
-        // links first.
-        if placeholder {
-            let pns = self.pool.package_ns(pkg_uri);
-            if embed_css_asset {
-                let _ = self.pool.qname(pns, &c.name);
-            } else {
-                let set = self.pool.ns_set(&[pns]);
-                let name = self.pool.string(&c.name);
-                let _ = self
-                    .pool
-                    .multiname(Multiname::Multiname { name, ns_set: set });
-            }
-        }
-        for link in links {
-            let (pkg, short) = split_dotted(link);
-            chain_mns.push(self.pool.qname_name_first(pkg, short));
-        }
-        let base_mn = match &c.base {
-            Some(t) => self.type_to_mn(t),
-            None => self.qname_public("Object"),
-        };
-        (chain_mns, base_mn)
-    }
-
     /// Script-level class: trait entry plus the script-init dance (base
     /// chain scopes, `newclass`, publish).
     fn emit_script_class(
@@ -272,8 +232,16 @@ impl super::Emitter<'_> {
         }
         let (ci, script_mn) = self.emit_class(c, pkg_uri)?;
         let ctor_offset = super::metadata::ctor_name_offset(c);
-        let metadata =
-            self.script_class_metadata(&c.metadata, span_offset(c.name_span.as_ref()), ctor_offset);
+        // Script-trait metadata mints at `FinishProgram` (after this
+        // script's `$init` dance), not here — queue it for the flush.
+        let trait_idx = self.scripts[script_idx].traits.len();
+        self.defer_script_class_metadata(
+            script_idx,
+            trait_idx,
+            &c.metadata,
+            span_offset(c.name_span.as_ref()),
+            ctor_offset,
+        );
         self.scripts[script_idx].traits.push(TraitRec {
             name_idx: script_mn,
             kind: TRAIT_CLASS,
@@ -282,7 +250,7 @@ impl super::Emitter<'_> {
             data2: ci,
             vindex: 0,
             vkind: 0,
-            metadata,
+            metadata: None,
         });
         // Script-init dance: resolve the base chain (most-ancestral
         // first), opening one scope per link, resolve the direct base

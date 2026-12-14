@@ -34,6 +34,7 @@ mod emitter_receivers;
 mod emitter_return_conditional;
 mod emitter_scope_order;
 mod emitter_scope_set;
+mod emitter_script_metadata_order;
 mod emitter_shape_ops;
 mod emitter_shapes;
 mod emitter_sticky_arguments;
