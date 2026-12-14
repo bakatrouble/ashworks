@@ -290,7 +290,12 @@ impl SubCompiler for AscAdapter {
             crate::abc_emit::EmitOptions {
                 debug: self.debug,
                 keep_embed_metadata: self.keep_embed_metadata,
-                mxml_document: false,
+                // Synthetic MXML renderer units (driver-flagged
+                // `mxml.extra_document`) are MxmlCompiler documents in
+                // Java, so their namespace-variable loads take the
+                // MXML-document kind; plain .as / PreLink units keep
+                // the package kind.
+                mxml_document: unit.context.get("mxml.extra_document").is_some(),
                 debug_line_map: None,
                 source_eof_line: None,
                 interface_first_dep: false,

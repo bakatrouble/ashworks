@@ -38,6 +38,7 @@ mod package_function_deps;
 mod placeholders;
 mod prelink;
 mod recovery;
+mod renderer_units;
 mod resolve;
 mod resolve_pull;
 mod resolve_sibling;
