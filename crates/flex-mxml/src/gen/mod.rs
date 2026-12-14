@@ -344,6 +344,15 @@ pub struct Generated {
     /// path (optionally with one trailing `[index]` segment) the
     /// template shape covers; `None` keeps the skeleton util.
     pub watcher_chains: Option<Vec<(usize, Vec<String>)>>,
+    /// The document carries data bindings, so Java's
+    /// `DataBindingExtension` generates the `_WatcherSetupUtil`
+    /// companion at host generate time
+    /// (`DataBindingExtension.java:153-160`: generated when the
+    /// binding-info list is non-empty, added via
+    /// `CompilationUnit.addGeneratedSources`). Identity signal for
+    /// watcher presence; consumers must not re-derive it from the
+    /// generated text.
+    pub has_bindings: bool,
     /// `@font-face` declarations collected from style blocks (loader
     /// `info()` fonts entry, `PreLink` DefineFont list parity).
     pub fonts: Vec<FontFaceInfo>,

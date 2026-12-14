@@ -26,7 +26,7 @@ use std::cell::RefCell;
 use std::collections::HashSet;
 
 use super::DependencyPreLink;
-use crate::CompilationUnit;
+use crate::{CompilationUnit, GeneratedKind};
 use graph::{Catalog, build_graph};
 
 thread_local! {
@@ -65,7 +65,7 @@ impl DependencyPreLink {
         };
         if units
             .get(idx)
-            .is_none_or(|unit| unit.source_name == "_framework_version")
+            .is_none_or(|unit| unit.generated_kind == GeneratedKind::FrameworkVersion)
         {
             return;
         }

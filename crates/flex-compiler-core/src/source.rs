@@ -51,6 +51,12 @@ pub enum GeneratedKind {
     /// Other PreLink-generated unit (companion renderers, resource
     /// module): defaults preserved.
     OtherGenerated,
+    /// Synthetic `_framework_version` stamp unit appended by the
+    /// port's `DependencyPreLink::post_run` (linker input; Java
+    /// `PreLink.postRun` appends no such unit — the port mints it so
+    /// the linker can stamp the framework version). No-source
+    /// pseudo-unit: ticket assignment skips it by kind.
+    FrameworkVersion,
 }
 
 /// One input file being compiled. Mirrors `flex2.compiler.Source`
@@ -172,7 +178,8 @@ impl Source {
             GeneratedKind::None
             | GeneratedKind::WatcherSetup
             | GeneratedKind::EmbedAsset
-            | GeneratedKind::OtherGenerated => {}
+            | GeneratedKind::OtherGenerated
+            | GeneratedKind::FrameworkVersion => {}
         }
         s
     }

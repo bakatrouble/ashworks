@@ -21,6 +21,7 @@ pub(super) fn refresh_mxml_dependencies(
     is_package_function: &dyn Fn(&str) -> bool,
     resolved: &std::sync::Arc<std::sync::Mutex<Vec<String>>>,
     generated_code: &str,
+    has_bindings: bool,
     package: &str,
     class: &str,
     root_class: &str,
@@ -29,7 +30,9 @@ pub(super) fn refresh_mxml_dependencies(
         Ok(classes) => classes.clone(),
         Err(_) => Vec::new(),
     };
-    if generated_code.contains("WatcherSetupUtil") {
+    // Watcher keep-edge from the generation event
+    // (`DataBindingExtension.java:153-160`), not the emitted text.
+    if has_bindings {
         keep_extra.push(crate::codegen::watcher_setup_class(package, class));
     }
     if generated_code.contains(&format!("[Frame(extraClass=\"_{root_class}_FlexInit\")]")) {

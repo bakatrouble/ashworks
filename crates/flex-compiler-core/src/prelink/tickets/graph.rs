@@ -8,7 +8,7 @@ use std::collections::{HashMap, HashSet};
 
 use super::super::wave_graph::catalog_scripts;
 use super::sim::{Dep, NodeKind, TicketNode, TicketSim, has_ext};
-use crate::CompilationUnit;
+use crate::{CompilationUnit, GeneratedKind};
 
 fn dotted(name: &str) -> String {
     name.replace(':', ".")
@@ -121,7 +121,7 @@ pub(super) fn build_graph(
     let mut app_node_of_unit: Vec<Option<usize>> = Vec::with_capacity(units.len());
     let mut app_by_name: HashMap<String, usize> = HashMap::new();
     for unit in units {
-        if unit.source_name == "_framework_version" {
+        if unit.generated_kind == GeneratedKind::FrameworkVersion {
             app_node_of_unit.push(None);
             continue;
         }
@@ -149,6 +149,7 @@ pub(super) fn build_graph(
             raw_deps,
             false,
             1000,
+            unit.generated_kind == GeneratedKind::WatcherSetup,
         ));
     }
     let app_count = nodes.len();
@@ -161,6 +162,7 @@ pub(super) fn build_graph(
             deps.clone(),
             false,
             0,
+            false,
         ));
     }
     let player_start = nodes.len();
@@ -173,6 +175,7 @@ pub(super) fn build_graph(
             deps.clone(),
             true,
             0,
+            false,
         ));
     }
     // Resolver: app defs first, then SWC, then player (first wins).
@@ -182,9 +185,18 @@ pub(super) fn build_graph(
             resolver.entry(def.clone()).or_insert(Dep::Node(index));
         }
     }
+    // Watcher-companion definitions (kind-carrying app units only):
+    // edges to them stay unresolved in the dep pools; the host
+    // `generate` hook appends them (`DataBindingExtension.java:153-160`
+    // adds the companion as a generated source, not a dep edge).
+    let watcher_defs: HashSet<String> = nodes[..app_count]
+        .iter()
+        .filter(|node| node.watcher)
+        .flat_map(|node| node.defs.iter().cloned())
+        .collect();
     let resolve_in = |resolver: &HashMap<String, Dep>, name: &str| -> Dep {
         let key = dotted(name);
-        if key.ends_with("WatcherSetupUtil") {
+        if watcher_defs.contains(&key) {
             return Dep::Unresolved;
         }
         if let Some(dep) = resolver.get(&key) {
@@ -221,11 +233,12 @@ pub(super) fn build_graph(
             Vec::new(),
             false,
             0,
+            false,
         ));
     }
 
     let watcher_nodes: Vec<usize> = (0..app_count)
-        .filter(|&i| nodes[i].name.ends_with("WatcherSetupUtil.as"))
+        .filter(|&i| nodes[i].watcher)
         .collect();
     let embed_nodes: Vec<usize> = (0..app_count)
         .filter(|&i| nodes[i].name.contains("_class_embed_"))

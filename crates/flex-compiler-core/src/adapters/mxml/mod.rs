@@ -290,12 +290,12 @@ impl SubCompiler for MxmlAdapter {
         // The generated AS3 feeds the same ASC → ABC path: parse it and emit
         // real ABC (like `MxmlCompiler` delegating to `As3Compiler`).
         let program = super::gen_errors::parse_generated(source, &text, &generated)?;
-        // Binding signal for the PreLink watcher-setup unit: our MXML
-        // emitter materializes `…WatcherSetupUtil` references (static
-        // `_watcherSetupUtil` + `getDefinitionByName("…WatcherSetupUtil")`)
-        // exactly when the document has bindings — the same condition
-        // `DataBindingExtension` uses to generate the util class.
-        if generated.code.contains("WatcherSetupUtil") {
+        // Binding signal for the PreLink watcher-setup unit: the
+        // generation event itself (`DataBindingExtension.java:153-160`
+        // generates the util when the binding-info list is non-empty),
+        // carried on `Generated::has_bindings` — never re-derived from
+        // the emitted text.
+        if generated.has_bindings {
             unit.context.set("mxml.has_bindings", "true");
             // The util is only string-referenced from the generated
             // code (`getDefinitionByName`); link it like the `[Frame]`
@@ -345,6 +345,7 @@ impl SubCompiler for MxmlAdapter {
             &|qname| self.abc.is_package_function(symbols, qname),
             &resolved,
             &generated.code,
+            generated.has_bindings,
             &package,
             &class,
             &root_class,

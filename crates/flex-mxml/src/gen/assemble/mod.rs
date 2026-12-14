@@ -88,6 +88,7 @@ impl Codegen<'_> {
             code,
             line_map,
             watcher_chains,
+            has_bindings: !self.bindings.is_empty(),
             fonts: self.collected_fonts(),
             extra_units: std::mem::take(&mut self.renderer_units),
             class_refs: std::mem::take(&mut self.class_refs),

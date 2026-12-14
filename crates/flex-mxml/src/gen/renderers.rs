@@ -61,7 +61,11 @@ pub(crate) fn render(
     child_opts.package.clear();
     child_opts.renderer = true;
     let generated = super::generate(doc, &child_opts)?;
-    let watcher = generated.code.contains("WatcherSetupUtil");
+    // Watcher presence is the generation event (bindings collected
+    // during codegen; `DataBindingExtension.java:153-160` generates
+    // the companion when the binding-info list is non-empty), not a
+    // substring of the emitted text.
+    let watcher = generated.has_bindings;
     let watcher_chains = generated
         .watcher_chains
         .or_else(|| watcher.then(|| vec![(0, vec!["data".to_string()])]));

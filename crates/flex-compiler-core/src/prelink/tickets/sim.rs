@@ -43,6 +43,13 @@ impl Dep {
 pub(super) struct TicketNode {
     pub(super) name: String,
     pub(super) kind: NodeKind,
+    /// Watcher companion identity from the generation event
+    /// (`GeneratedKind::WatcherSetup` on the source unit;
+    /// `DataBindingExtension.java:153-160` generates the companion
+    /// at host generate time): dependency appends skip these nodes
+    /// and the host `generate` hook appends them instead. Never
+    /// derived from the source name.
+    pub(super) watcher: bool,
     pub(super) defs: Vec<String>,
     /// Dependency edges per category slot (`i`/`n`/`s`/`e`).
     pub(super) deps: [Vec<Dep>; 4],
@@ -67,10 +74,12 @@ impl TicketNode {
         raw_deps: Vec<(String, String)>,
         internal: bool,
         size: u32,
+        watcher: bool,
     ) -> Self {
         Self {
             name,
             kind,
+            watcher,
             defs,
             deps: Default::default(),
             raw_deps,
@@ -153,7 +162,7 @@ impl TicketSim {
         for &cat in cats {
             for dep in self.nodes[node].deps[slot(cat)].clone() {
                 let Some(target) = dep.node() else { continue };
-                if self.nodes[target].name.ends_with("WatcherSetupUtil.as") {
+                if self.nodes[target].watcher {
                     continue;
                 }
                 if self.phase == 1 && self.deferred.contains(&target) {

@@ -55,9 +55,15 @@ pub(super) fn compute_deferred(
     postrun: &[usize],
     watcher_nodes: &[usize],
 ) -> (HashSet<usize>, Vec<usize>) {
+    // Watcher-companion defs (kind-carrying units, see `graph`):
+    // host edges to them are not dep edges in iteration 1.
+    let watcher_defs: HashSet<String> = watcher_nodes
+        .iter()
+        .flat_map(|&watcher| nodes[watcher].defs.iter().cloned())
+        .collect();
     let resolve = |name: &str| -> Dep {
         let key = dotted(name);
-        if key.ends_with("WatcherSetupUtil") {
+        if watcher_defs.contains(&key) {
             return Dep::Unresolved;
         }
         if let Some(dep) = resolver.get(&key) {
