@@ -284,31 +284,7 @@ impl SubCompiler for MxmlAdapter {
         }
         let generated = match flex_mxml::r#gen::parse_and_generate(&text, &opts) {
             Ok(generated) => generated,
-            Err(flex_mxml::r#gen::GenError::Validation { errors }) => {
-                return Err(mxml_model::render_validation_errors(source, &text, &errors));
-            }
-            Err(err) => {
-                // Positioned single-diagnostic gen errors render like
-                // validation errors (`{path}(line): Error: …` + excerpt);
-                // the rest keep the stage-failure shape.
-                let positioned = match &err {
-                    flex_mxml::r#gen::GenError::InvalidIdentifier { line, .. }
-                    | flex_mxml::r#gen::GenError::IdentifierUsedMoreThanOnce { line, .. }
-                    | flex_mxml::r#gen::GenError::IdentifierMatchesClassName { line, .. }
-                    | flex_mxml::r#gen::GenError::InvalidOverrideDeclaration { line }
-                    | flex_mxml::r#gen::GenError::NestedDeclaration { line, .. } => {
-                        Some(flex_mxml::r#gen::ValidationError {
-                            line: *line,
-                            message: err.to_string(),
-                        })
-                    }
-                    _ => None,
-                };
-                return Err(match positioned {
-                    Some(error) => mxml_model::render_validation_errors(source, &text, &[error]),
-                    None => fail(source, Stage::Generate, err.to_string()),
-                });
-            }
+            Err(err) => return Err(parse::generate_error(source, &text, err)),
         };
         self.write_kept(&package, &class, &text, &opts, &generated.code);
         if let Ok(classes) = resolved.lock() {

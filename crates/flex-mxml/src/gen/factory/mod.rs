@@ -12,10 +12,7 @@ use crate::dom::{Attribute, Node, Tag};
 use super::manifest::is_object_literal;
 use super::model::ComponentInfo;
 use super::names::{event_type, uses_bare_member, uses_initialized};
-use super::values::{
-    extract_binding_sources, is_binding_value, prop_assignment, resource_assignment,
-    style_value_expr,
-};
+use super::values::{is_binding_value, prop_assignment, resource_assignment, style_value_expr};
 use super::{Codegen, GenError};
 
 mod attrs;
@@ -335,77 +332,6 @@ impl Codegen<'_> {
         match node {
             Node::Component { tag, .. } => super::manifest::is_named_property_tag(tag),
             _ => false,
-        }
-    }
-}
-
-impl Codegen<'_> {
-    /// Split attributes into properties, events, and styles (mirroring
-    /// the descriptor section order), collecting bindings and deferring
-    /// state filters. Called from `fn_body`; lives here (not in
-    /// `validate.rs`) to keep the validation file under the line cap.
-    #[allow(
-        clippy::too_many_arguments,
-        reason = "attribute split threads the component view alongside the collected property/event/style sinks"
-    )]
-    pub(crate) fn split_attributes<'b>(
-        &mut self,
-        class: &str,
-        member: Option<&str>,
-        attributes: &'b [Attribute],
-        lines: &mut Vec<String>,
-        props: &mut Vec<&'b Attribute>,
-        events: &mut Vec<&'b Attribute>,
-        styles: &mut Vec<&'b Attribute>,
-        info: Option<&ComponentInfo>,
-    ) {
-        for attr in attributes {
-            if attr.name == "id" || attr.name == "implements" {
-                continue;
-            }
-            if self.is_state_specific_attr(&attr.name) {
-                // Registered as a state override by `collect_state_overrides`.
-                continue;
-            }
-            if super::manifest::is_state_filter(&attr.name) {
-                lines.push(format!(
-                    "// state filter {}=\"{}\" deferred (StatesGenerator phase)",
-                    attr.name, attr.value
-                ));
-                continue;
-            }
-            if is_binding_value(&attr.value) {
-                let root = member.unwrap_or("temp");
-                let dest_root = if root == "temp" { "temp" } else { root };
-                if let Some(source) = super::values::compose_binding_source(&attr.value) {
-                    self.push_attr_binding(source, format!("{dest_root}.{}", attr.name), false);
-                    continue;
-                }
-                for (source, tw) in extract_binding_sources(&attr.value) {
-                    self.push_attr_binding(source, format!("{dest_root}.{}", attr.name), tw);
-                }
-                continue;
-            }
-            // `DeclarationHandler.invoke` (DeclarationHandler.java:81-89)
-            // resolves an attribute against `type.getEvent(localPart)`
-            // before property/style/effect. The `[Event]` names harvested
-            // from SWC metadata (`ComponentInfo.events`) are part of that
-            // table: e.g. `mx.states.SetEventHandler` declares
-            // `[Event(name="handler", type="Object")]`
-            // (SetEventHandler.as:48).
-            // `mx.states.SetEventHandler` declares
-            // `[Event(name="handler", type="Object")]` (SetEventHandler.as:48).
-            let declared_event = class == "mx.states.SetEventHandler" && attr.name == "handler";
-            if super::manifest::EVENT_ATTRS.contains(&attr.name.as_str())
-                || info.is_some_and(|i| i.events.contains(&attr.name))
-                || declared_event
-            {
-                events.push(attr);
-            } else if super::names::is_style_attr(&attr.name, info) {
-                styles.push(attr);
-            } else {
-                props.push(attr);
-            }
         }
     }
 }
