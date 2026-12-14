@@ -53,13 +53,111 @@ fn is_truncated_sfnt_directory(bytes: &[u8]) -> bool {
     bytes.len() < 12 + num_tables * 16
 }
 
-/// Java `FontTranscoder.isBold` / `isItalic` (trimmed, lowercase prefix).
-pub(crate) fn is_bold(value: Option<&str>) -> bool {
-    value.is_some_and(|v| v.trim().to_ascii_lowercase().starts_with("bold"))
+/// Java `flash.fonts.FontFace` style bits (`FontFace.java:34-36`).
+pub const FONT_FACE_PLAIN: i32 = 0;
+/// Java `FontFace.BOLD` bit (`FontFace.java:35`).
+pub const FONT_FACE_BOLD: i32 = 1;
+/// Java `FontFace.ITALIC` bit (`FontFace.java:36`).
+pub const FONT_FACE_ITALIC: i32 = 2;
+
+/// Java `value.trim().toLowerCase()` (`FontTranscoder.java:431,459`).
+fn normalized(value: &str) -> String {
+    value.trim().to_ascii_lowercase()
 }
 
-pub(crate) fn is_italic(value: Option<&str>) -> bool {
-    value.is_some_and(|v| v.trim().to_ascii_lowercase().starts_with("italic"))
+/// Bold core shared by both Java statics: `startsWith("bold")`, else
+/// `Integer.parseInt` >= 700 (`FontTranscoder.java:432-447`,
+/// `FontFaceRule.java:358-373`). Rust's `i32` parse matches Java's
+/// `parseInt` here: optional sign, digits only, overflow fails.
+fn bold_normalized(value: &str) -> bool {
+    value.starts_with("bold") || value.parse::<i32>().is_ok_and(|w| w >= 700)
+}
+
+/// Italic core shared by both Java statics: equals `italic` or
+/// `oblique` (`FontTranscoder.java:460`, `FontFaceRule.java:330`) —
+/// a prefix such as `italic2` does not count.
+fn italic_normalized(value: &str) -> bool {
+    value == "italic" || value == "oblique"
+}
+
+/// Java `FontTranscoder.isBold` (`FontTranscoder.java:425-451`): the
+/// caller behind `MovieTranscoder.extractDefineFont`
+/// (`MovieTranscoder.java:93`) and `FontTranscoder.getFontStyle`
+/// (`FontTranscoder.java:416`). No quote stripping.
+#[must_use]
+pub fn is_bold(value: Option<&str>) -> bool {
+    value.is_some_and(|v| bold_normalized(&normalized(v)))
+}
+
+/// Java `FontTranscoder.isItalic` (`FontTranscoder.java:453-465`).
+/// No quote stripping.
+#[must_use]
+pub fn is_italic(value: Option<&str>) -> bool {
+    value.is_some_and(|v| italic_normalized(&normalized(v)))
+}
+
+/// Java `FontFaceRule` quote handling: after trim/lowercase, strip one
+/// leading `"`, then one trailing `"` when present
+/// (`FontFaceRule.java:323-329, 350-356`).
+fn font_face_normalized(value: &str) -> String {
+    let mut text = normalized(value);
+    if text.starts_with('"') {
+        text = text[1..].to_string();
+        if text.ends_with('"') {
+            text.pop();
+        }
+    }
+    text
+}
+
+/// Java `FontFaceRule.isBold(String)` static (`FontFaceRule.java:344-377`).
+#[must_use]
+pub fn is_bold_font_face_rule(value: Option<&str>) -> bool {
+    value.is_some_and(|v| bold_normalized(&font_face_normalized(v)))
+}
+
+/// Java `FontFaceRule.isItalic(String)` static (`FontFaceRule.java:317-335`).
+#[must_use]
+pub fn is_italic_font_face_rule(value: Option<&str>) -> bool {
+    value.is_some_and(|v| italic_normalized(&font_face_normalized(v)))
+}
+
+/// First comma token, Java `StringTokenizer` first element
+/// (`FontFaceRule.java:270-273, 281-284`).
+fn first_token(value: &str) -> &str {
+    value.split(',').next().unwrap_or(value)
+}
+
+/// Java `FontFaceRule.getFontStyle` bitfield (`FontFaceRule.java:248-292`):
+/// starts at `FontFace.PLAIN`; the first comma token of the style
+/// descriptor adds `ITALIC`, of the weight descriptor adds `BOLD`,
+/// each judged by the `FontFaceRule` statics above.
+#[must_use]
+pub fn font_face_style(weight: Option<&str>, style: Option<&str>) -> i32 {
+    let mut bits = FONT_FACE_PLAIN;
+    if let Some(style) = style
+        && is_italic_font_face_rule(Some(first_token(style)))
+    {
+        bits += FONT_FACE_ITALIC;
+    }
+    if let Some(weight) = weight
+        && is_bold_font_face_rule(Some(first_token(weight)))
+    {
+        bits += FONT_FACE_BOLD;
+    }
+    bits
+}
+
+/// Java `FontFaceRule.isBold()` instance overload (`FontFaceRule.java:294-300`).
+#[must_use]
+pub fn font_face_is_bold(style: i32) -> bool {
+    style == FONT_FACE_BOLD || style == FONT_FACE_BOLD + FONT_FACE_ITALIC
+}
+
+/// Java `FontFaceRule.isItalic()` instance overload (`FontFaceRule.java:302-308`).
+#[must_use]
+pub fn font_face_is_italic(style: i32) -> bool {
+    style == FONT_FACE_ITALIC || style == FONT_FACE_BOLD + FONT_FACE_ITALIC
 }
 
 /// Validate a unicode range spec the way `FontManager.getUnicodeRanges`

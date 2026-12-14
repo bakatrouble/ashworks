@@ -8,6 +8,7 @@
 
 mod embed_font_face;
 mod font;
+mod font_predicates;
 mod fxg;
 mod fxg_emit;
 mod fxg_text;

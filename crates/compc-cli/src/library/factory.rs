@@ -35,8 +35,15 @@ pub fn font_faces(text: &str) -> Vec<(String, bool, bool)> {
                         .and_then(|stem| stem.to_str())
                         .map(str::to_string)
                 })?;
-            let bold = args.iter().any(|(k, v)| k == "fontWeight" && v == "bold");
-            let italic = args.iter().any(|(k, v)| k == "fontStyle" && v == "italic");
+            // `FontTranscoder.getFontStyle` statics
+            // (`FontTranscoder.java:425-465`): `bold` prefix or int
+            // weight >= 700; equals `italic`/`oblique`.
+            let bold = args
+                .iter()
+                .any(|(k, v)| k == "fontWeight" && flex_media::is_bold(Some(v.as_str())));
+            let italic = args
+                .iter()
+                .any(|(k, v)| k == "fontStyle" && flex_media::is_italic(Some(v.as_str())));
             Some((family, bold, italic))
         })
         .collect()

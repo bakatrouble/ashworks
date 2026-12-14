@@ -22,8 +22,9 @@ pub(super) fn collected_fonts(units: &[CompilationUnit]) -> Vec<flex_mxml::r#gen
             if let Some(family) = arg("fontName").or_else(|| arg("fontFamily")) {
                 out.push(flex_mxml::r#gen::FontFaceInfo {
                     family: family.to_string(),
-                    bold: arg("fontWeight") == Some("bold"),
-                    italic: arg("fontStyle") == Some("italic"),
+                    // `FontTranscoder` statics (`FontTranscoder.java:425-465`).
+                    bold: flex_media::is_bold(arg("fontWeight")),
+                    italic: flex_media::is_italic(arg("fontStyle")),
                 });
             }
         }

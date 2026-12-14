@@ -14,6 +14,11 @@ mod font;
 mod media;
 mod transcode;
 
+pub use font::{
+    FONT_FACE_BOLD, FONT_FACE_ITALIC, FONT_FACE_PLAIN, font_face_is_bold, font_face_is_italic,
+    font_face_style, is_bold, is_bold_font_face_rule, is_italic, is_italic_font_face_rule,
+};
+
 use font::check_font;
 use media::{check_image, check_movie, check_sound, check_svg};
 use transcode::{mime_for_extension, transcoder_for};

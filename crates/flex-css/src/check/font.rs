@@ -1,6 +1,7 @@
 //! `@font-face` validation.
 
 use super::{CheckLevel, CssCheck, CssDiag};
+use crate::atrules::{font_face_rule_is_bold, font_face_rule_is_italic};
 
 /// Descriptor names that count as an `@font-face` source.
 pub(crate) fn is_font_source(name: &str, value: &str) -> bool {
@@ -35,9 +36,9 @@ pub(crate) fn check_font_face(
             if src_decl.is_none() {
                 src_decl = Some((*line, value.as_str()));
             }
-        } else if name.eq_ignore_ascii_case("fontWeight") && value.eq_ignore_ascii_case("bold") {
+        } else if name.eq_ignore_ascii_case("fontWeight") && font_face_rule_is_bold(value) {
             bold = true;
-        } else if name.eq_ignore_ascii_case("fontStyle") && value.eq_ignore_ascii_case("italic") {
+        } else if name.eq_ignore_ascii_case("fontStyle") && font_face_rule_is_italic(value) {
             italic = true;
         }
     }

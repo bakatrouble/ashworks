@@ -200,6 +200,88 @@ fn define_font4_name_and_flags_gate_the_face() {
 }
 
 #[test]
+fn numeric_weight_700_and_900_match_bold_face() {
+    // `FontTranscoder.isBold` (FontTranscoder.java:425-451): a weight
+    // parsing as an int >= 700 is bold; the `bold` prefix also counts
+    // (`boldish` included), anything else falls through to parseInt.
+    let dir = Dir::new();
+    let bold = dir.swf(
+        "num-bold.swf",
+        &[font2("Arial", true, false), swf::Tag::ShowFrame],
+    );
+    for weight in ["700", "900", "+700", "boldish", "BOLD", " bold "] {
+        assert!(
+            messages(&dir, &bold, "Arial", Some(weight), None).is_empty(),
+            "{weight:?} must match the bold face"
+        );
+    }
+    // 699, overflow (Java parseInt throws) and -700 are not bold.
+    let plain = dir.swf(
+        "num-plain.swf",
+        &[font2("Arial", false, false), swf::Tag::ShowFrame],
+    );
+    for weight in ["699", "-700", "999999999999999999999"] {
+        assert!(
+            messages(&dir, &plain, "Arial", Some(weight), None).is_empty(),
+            "{weight:?} must match the plain face"
+        );
+        assert!(
+            messages(&dir, &bold, "Arial", Some(weight), None)
+                .iter()
+                .any(|m| m == &missing("Arial", "normal", "regular")),
+            "{weight:?} must not match the bold face"
+        );
+    }
+}
+
+#[test]
+fn oblique_matches_italic_but_italic_prefix_does_not() {
+    // `FontTranscoder.isItalic` (FontTranscoder.java:453-465): equals
+    // "italic" or "oblique" after trim/lowercase — prefix is not enough.
+    let dir = Dir::new();
+    let italic = dir.swf(
+        "oblique.swf",
+        &[font2("Arial", false, true), swf::Tag::ShowFrame],
+    );
+    for style in ["oblique", "OBLIQUE", " oblique ", "italic"] {
+        assert!(
+            messages(&dir, &italic, "Arial", None, Some(style)).is_empty(),
+            "{style:?} must match the italic face"
+        );
+    }
+    for style in ["italic2", "italics", "oblique2", "oblique-10deg"] {
+        assert!(
+            messages(&dir, &italic, "Arial", None, Some(style))
+                .iter()
+                .any(|m| m == &missing("Arial", "normal", "regular")),
+            "{style:?} must not match the italic face"
+        );
+    }
+}
+
+#[test]
+fn quoted_values_do_not_match_on_transcoder_path() {
+    // `FontTranscoder` predicates do not strip quotes (only the
+    // `FontFaceRule` statics do): `"bold"`/`"italic"` are neither a
+    // `bold` prefix nor parseable, nor equal to italic/oblique.
+    let dir = Dir::new();
+    let both = dir.swf(
+        "quoted.swf",
+        &[font2("Arial", true, true), swf::Tag::ShowFrame],
+    );
+    assert!(
+        messages(&dir, &both, "Arial", Some("\"bold\""), Some("\"italic\""))
+            .iter()
+            .any(|m| m == &missing("Arial", "normal", "regular"))
+    );
+    assert!(
+        messages(&dir, &both, "Arial", Some("\"700\""), Some("\"oblique\""))
+            .iter()
+            .any(|m| m == &missing("Arial", "normal", "regular"))
+    );
+}
+
+#[test]
 fn plain_define_font1_keys_as_the_null_face() {
     // DefineFont1 is registered with a null name before its DefineFontInfo
     // is read, so `makeFontKey` yields the literal "null_normal_regular"

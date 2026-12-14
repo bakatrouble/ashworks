@@ -42,18 +42,20 @@ pub(super) fn system_font_family(asset: &flex_as3::embed::EmbedAsset) -> Option<
 pub(super) fn resolve_system_font(asset: &flex_as3::embed::EmbedAsset) -> Option<String> {
     let family = system_font_family(asset)?;
     let short = asset.asset_class.rsplit('.').next().unwrap_or("");
+    // `FontTranscoder.getFontStyle` statics (`FontTranscoder.java:425-465`):
+    // `bold` prefix or int weight >= 700; equals `italic`/`oblique`.
     let bold = asset
         .embed_map
         .iter()
         .find(|(k, _)| k == "fontWeight")
-        .is_some_and(|(_, v)| v.eq_ignore_ascii_case("bold"))
+        .is_some_and(|(_, v)| flex_media::is_bold(Some(v.as_str())))
         || short.ends_with("_bold_italic")
         || short.ends_with("_bold_normal");
     let italic = asset
         .embed_map
         .iter()
         .find(|(k, _)| k == "fontStyle")
-        .is_some_and(|(_, v)| v.eq_ignore_ascii_case("italic"))
+        .is_some_and(|(_, v)| flex_media::is_italic(Some(v.as_str())))
         || short.ends_with("_italic");
     flex_media::find_system_font(family, bold, italic)?.path
 }
