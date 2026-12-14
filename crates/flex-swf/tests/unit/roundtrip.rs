@@ -6,10 +6,11 @@ use flex_swf::roundtrip::{
     RoundTripOptions, collect_swf_files, encode, roundtrip_bytes, roundtrip_corpus, test_header,
 };
 use swf::{
-    AudioCompression, BitmapFormat, Color, Compression, DefineBinaryData, DefineBitsJpeg3,
-    DefineBitsLossless, DoAbc2, DoAbc2Flag, FileAttributes, Fixed8, Font, Font4, FontFlag,
-    FontInfo, FontInfoFlag, FontV1, Header, Language, ProductInfo, Rectangle, Sound, SoundFormat,
-    SoundStreamHead, SwfStr, SymbolClassLink, Tag, Twips,
+    AudioCompression, BitmapFormat, BlendMode, Color, Compression, DefineBinaryData,
+    DefineBitsJpeg3, DefineBitsLossless, DoAbc2, DoAbc2Flag, FileAttributes, Fixed8, Font, Font4,
+    FontFlag, FontInfo, FontInfoFlag, FontV1, Header, Language, Matrix, PlaceObject,
+    PlaceObjectAction, ProductInfo, Rectangle, Sound, SoundFormat, SoundStreamHead, Sprite, SwfStr,
+    SymbolClassLink, Tag, Twips,
 };
 
 /// Minimal ABC payload (opaque to the SWF layer): minor + major version.
@@ -286,6 +287,65 @@ fn corpus_collect_and_report_over_fixture_dir() {
     assert!(names.contains("FileAttributes") && names.contains("ShowFrame"));
 
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// PlaceObject3 blend byte, Java-faithful (FXG `BlendMode.java:70,75`
+/// NORMAL0 ordinal 0 / NORMAL ordinal 1; `FXG2SWFTranscoder.java:1213-1216`
+/// writes the ordinal; `TagDecoder.java:1461-1464` /
+/// `TagEncoder.java:2105-2108` preserve the raw byte): `Normal` emits
+/// 0x01 and `Normal0` emits 0x00, each with flags2 HasBlendMode (0x02),
+/// and both round-trip distinctly.
+#[test]
+fn place_object3_blend_byte_matches_java_ordinal() {
+    fn sprite_with_blend(blend: BlendMode) -> Vec<Tag<'static>> {
+        vec![Tag::DefineSprite(Sprite {
+            id: 2,
+            num_frames: 0,
+            tags: vec![Tag::PlaceObject(Box::new(PlaceObject {
+                version: 3,
+                action: PlaceObjectAction::Place(1),
+                depth: 1,
+                matrix: Some(Matrix::default()),
+                color_transform: None,
+                ratio: None,
+                name: None,
+                clip_depth: None,
+                class_name: None,
+                filters: None,
+                background_color: None,
+                blend_mode: Some(blend),
+                clip_actions: None,
+                has_image: false,
+                is_bitmap_cached: None,
+                is_visible: None,
+                amf_data: None,
+            }))],
+        })]
+    }
+    fn first_place_payload(swf_bytes: &[u8]) -> Vec<u8> {
+        let raw = flex_swf::raw::RawSwf::parse(swf_bytes).unwrap();
+        let sprite = raw
+            .tags()
+            .find(|t| t.code == 39)
+            .expect("DefineSprite present");
+        let pay = sprite.payload;
+        // Sprite header (id + frame count), then the PlaceObject3 subtag.
+        let word = u16::from_le_bytes([pay[4], pay[5]]);
+        assert_eq!(word >> 6, 70, "subtag is PlaceObject3");
+        let len = usize::from(word & 0x3f);
+        pay[6..6 + len].to_vec()
+    }
+    for (blend, want_byte) in [(BlendMode::Normal, 0x01u8), (BlendMode::Normal0, 0x00u8)] {
+        assert_eq!(blend as u8, want_byte);
+        let tags = sprite_with_blend(blend);
+        let original = encode(&test_header(Compression::None), &tags).unwrap();
+        let payload = first_place_payload(&original);
+        assert_eq!(payload[0], 0x06, "flags: HasMatrix|HasCharacter");
+        assert_eq!(payload[1], 0x02, "flags2: HasBlendMode");
+        assert_eq!(*payload.last().unwrap(), want_byte, "{blend:?} blend byte");
+        let mem = roundtrip_bytes(&original, &RoundTripOptions::default()).unwrap();
+        assert_eq!(mem.reencoded, original, "{blend:?} round-trips distinctly");
+    }
 }
 
 /// Minimal `Header` shape check: the unit file drives the same constructor
