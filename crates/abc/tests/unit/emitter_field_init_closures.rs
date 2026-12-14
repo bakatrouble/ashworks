@@ -93,7 +93,7 @@ fn ctor_newfunctions(file: &RuffleAbc) -> Vec<u32> {
 
 /// Method index of the closure whose body pushes `literal`.
 fn closure_method(file: &RuffleAbc, literal: &str) -> u32 {
-    (0..file.methods.len() as u32)
+    (0..u32::try_from(file.methods.len()).unwrap())
         .find(|&m| body_strings(file, m).iter().any(|s| s == literal))
         .unwrap_or_else(|| panic!("closure returning {literal:?} was emitted"))
 }
