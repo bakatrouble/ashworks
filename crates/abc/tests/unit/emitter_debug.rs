@@ -343,3 +343,46 @@ fn corpus_emit_ruffle() {
     );
     assert!(ok >= 30, "expected most samples to emit, got {ok}");
 }
+
+/// Java `Context.debugName` (`Context.java:1610-1646`) over the
+/// namespace ids from `FlowAnalyzer.computeNamespaces`
+/// (`FlowAnalyzer.java:3080-3178`): private -> `private:`,
+/// protected -> `protected:`, internal/default -> package-uri `:`,
+/// public -> no part (public namespace name is empty).
+#[test]
+fn debug_method_names_carry_access_namespace_part() {
+    let src = "package p { public class C { \
+        protected function prot():void {} \
+        public function pub():void {} \
+        internal function intern():void {} \
+        private function priv():void {} \
+        function deflt():void {} \
+        protected function get pg():int { return 1; } \
+        } }";
+    let prog = asc_frontend::parser::parse(src).expect("fixture must parse");
+    let mut em = Emitter::new();
+    em.set_debug(true);
+    em.emit_program(&prog).expect("fixture must emit");
+    let bytes = em.finish();
+    let file = AbcFile::decode(&bytes).expect("fixture decodes");
+    let strings: Vec<String> = file
+        .pool
+        .strings
+        .iter()
+        .skip(1)
+        .map(|b| String::from_utf8_lossy(b).into_owned())
+        .collect();
+    for want in [
+        "p:C/protected:prot",
+        "p:C/pub",
+        "p:C/p:intern",
+        "p:C/private:priv",
+        "p:C/p:deflt",
+        "p:C/protected:pg/get",
+    ] {
+        assert!(
+            strings.iter().any(|s| s == want),
+            "debug name {want} missing: {strings:?}"
+        );
+    }
+}

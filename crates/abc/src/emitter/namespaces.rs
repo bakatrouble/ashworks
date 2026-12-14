@@ -253,10 +253,14 @@ impl<'a> super::Emitter<'a> {
         self.placeholders = names.into_iter().collect();
     }
 
-    /// Debug `ns:` part for a member method: `private` members record as
-    /// `{region}/private:{name}`; a user namespace member as
-    /// `{region}/{ns}:{name}`; interface members as `{region}/{iface}:{name}`;
-    /// everything else has none.
+    /// Debug `ns:` part for a member method, mirroring
+    /// `FlowAnalyzer.computeNamespaces` (`FlowAnalyzer.java:3080-3178`)
+    /// feeding `Context.debugName` (`Context.java:1610-1646`):
+    /// private -> `private:`, protected -> `protected:`, a user
+    /// namespace member -> `{ns}:`, internal/default -> the package
+    /// URI (empty in the default package, hence no part), public ->
+    /// none (the public namespace name is empty). Interface members
+    /// record as `{region}/{iface}:{name}`.
     pub(super) fn member_ns_part(&self, attrs: &[String], iface: Option<&str>) -> Option<String> {
         if let Some(name) = iface {
             return Some(name.to_string());
@@ -264,7 +268,17 @@ impl<'a> super::Emitter<'a> {
         if attrs.iter().any(|a| a == "private") {
             return Some("private".to_string());
         }
-        self.user_ns_attr(attrs)
+        if attrs.iter().any(|a| a == "protected") {
+            return Some("protected".to_string());
+        }
+        if let Some(ns) = self.user_ns_attr(attrs) {
+            return Some(ns);
+        }
+        if attrs.iter().any(|a| a == "public") {
+            return None;
+        }
+        let pkg = self.cur_class.as_ref().map_or("", |c| c.pkg_uri.as_str());
+        (!pkg.is_empty()).then(|| pkg.to_string())
     }
 }
 

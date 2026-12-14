@@ -76,7 +76,7 @@ impl super::Emitter<'_> {
 
         // Members (declarations only) in source order.
         let members = Self::collect_interface_members(iface);
-        let built = self.build_interface_members(iface, pkg_uri, &members);
+        let built = self.build_interface_members(iface, pkg_uri, &members, &dotted);
         // Native iinit after the members (bodiless, flags clear like the
         // member declarations).
         let iinit = self.reserve_method();
@@ -183,13 +183,13 @@ impl super::Emitter<'_> {
     /// leaves their flags clear, unlike `native` class members).
     fn build_interface_members(
         &mut self,
-        iface: &A::InterfaceDef,
-        pkg_uri: &str,
+        _iface: &A::InterfaceDef,
+        _pkg_uri: &str,
         members: &[MemberParts],
+        iface_ns: &str,
     ) -> Vec<BuiltMember> {
         // Interface members record under the interface's own namespace
         // (`{pkg}:{Iface}`): `{region}/{pkg}:{Iface}:{member}`.
-        let member_ns = qual_colon(pkg_uri, &iface.name);
         let mut built = Vec::new();
         for (attrs, name, sig, is_get, is_set, metas, name_span) in members {
             let mi = self.reserve_method();
@@ -197,7 +197,7 @@ impl super::Emitter<'_> {
             let region = self.region_path();
             let dbg = qualify_debug(
                 &region,
-                self.member_ns_part(attrs, Some(&member_ns)).as_deref(),
+                self.member_ns_part(attrs, Some(iface_ns)).as_deref(),
                 &fname,
                 *is_get,
                 *is_set,
