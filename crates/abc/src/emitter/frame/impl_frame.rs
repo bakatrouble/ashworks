@@ -48,6 +48,7 @@ impl Frame {
                 ops_on: false,
                 line_map: None,
                 slot_keys: std::collections::HashSet::new(),
+                carried: None,
             },
             expected_ty: None,
             nested_logical: None,

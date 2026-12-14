@@ -39,8 +39,9 @@ impl super::Emitter<'_> {
             )?;
             let hoisted = super::scan::collect_hoisted_vars(&split.cinit_stmts);
             Self::declare_hoisted(&mut fr, &hoisted);
-            // `$cinit` suppresses file/line ops; `DebugLocal`s still emit.
-            self.dbg_begin(&mut fr, 0, true);
+            // `$cinit` suppresses file/line ops; entry line is the
+            // ctor's carried line for synthetic slots (see debug_info).
+            self.dbg_begin(&mut fr, split.ctor.as_ref().map_or(0, |f| f.span.line), true);
             Self::prologue(&mut fr, true);
             self.emit_hoisted_defaults(&mut fr, &hoisted);
             self.dbg_list_slots(&mut fr, &split.cinit_stmts);

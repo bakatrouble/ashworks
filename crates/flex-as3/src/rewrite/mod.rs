@@ -371,6 +371,7 @@ fn parse_member_decls(decls: &[String]) -> Result<Vec<A::Stmt>, RewriteError> {
             A::PackageItem::Import(_) => {}
         }
     }
+    tree::zero_synthetic_lines(&mut out);
     if out.is_empty() {
         return Err(RewriteError("empty decls".into()));
     }

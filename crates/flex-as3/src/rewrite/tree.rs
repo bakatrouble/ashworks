@@ -1,4 +1,10 @@
 //! Real-tree mutation helpers (member keys, renames, drops, initializers).
+//!
+//! Synthetic (`NodeFactory`-generated in the reference) members carry
+//! position 0: their declaration/binding spans get line 0 here so the
+//! ABC emitter's `setPosition` ignores them (`pos > 0` gate) and
+//! `DebugLocal` extras take the carried line instead of wrapper-parse
+//! lines.
 
 use super::RewriteError;
 use crate::ast::MethodDef;
@@ -300,4 +306,26 @@ pub(crate) fn set_initializer(
     Err(RewriteError(format!(
         "binding {name} not found for initializer"
     )))
+}
+
+/// Zero the line of synthetic member declaration/binding spans
+/// (reference `NodeFactory` nodes sit at position 0).
+pub(crate) fn zero_synthetic_lines(members: &mut [A::Stmt]) {
+    for m in members {
+        match m {
+            A::Stmt::Var(v) => {
+                v.span.line = 0;
+                for b in &mut v.bindings {
+                    b.span.line = 0;
+                }
+            }
+            A::Stmt::Function(f) => {
+                f.span.line = 0;
+                if let Some(s) = &mut f.name_span {
+                    s.line = 0;
+                }
+            }
+            _ => {}
+        }
+    }
 }

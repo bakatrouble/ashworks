@@ -276,6 +276,10 @@ pub struct Emitter<'a> {
     /// Go-to-definition entries record position 0 (AST-generated
     /// units; see [`Emitter::set_go_to_pos_zero`]).
     go_to_pos_zero: bool,
+    /// Carried mapped debug line (`debug_linenum` in the reference:
+    /// updates only on real positions, persists across bodies;
+    /// synthetic pos-0 slots take it as their extra).
+    dbg_carried_line: Option<u32>,
     /// `DebugFile` verbatim bare name (generated TextFile sources).
     debug_file_verbatim: bool,
     /// Source-relative directory (`com/dir`) for the

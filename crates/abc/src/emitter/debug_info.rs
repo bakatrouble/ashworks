@@ -56,6 +56,9 @@ impl super::Emitter<'_> {
         let mut fr = Frame::new(nparams, is_void);
         fr.dbg.ops_on = self.debug_ops;
         fr.dbg.line_map.clone_from(&self.line_map);
+        // `StartMethod` does not reset `debug_linenum`: the carried
+        // line persists across bodies (`ActionBlockEmitter.java:965-970`).
+        fr.dbg.carried = self.dbg_carried_line;
         fr
     }
 
@@ -87,6 +90,12 @@ impl super::Emitter<'_> {
         if fr.dbg.line != line {
             fr.dbg.line = line;
             fr.dbg.dirty = true;
+            // Real positions advance the carried `debug_linenum`
+            // (pos-0 synthetic positions are ignored above, mirroring
+            // `ActionBlockEmitter.setPosition:8480-8486`).
+            if let Some(mapped) = self.dbg_map_line(line as u32) {
+                fr.dbg.carried = Some(mapped);
+            }
         }
     }
 
@@ -96,6 +105,7 @@ impl super::Emitter<'_> {
         if self.debug_ops {
             fr.dbg.line = -1;
             fr.dbg.dirty = false;
+            fr.dbg.carried = None;
         }
     }
 
@@ -158,11 +168,21 @@ impl super::Emitter<'_> {
     }
 
     /// `DebugSlot` (no flush): `0xef`, kind `DI_LOCAL`, name, slot, line.
+    /// The extra is the carried `debug_linenum` at definition time
+    /// (`ActionBlockEmitter.java:923-929`): a synthetic (pos 0)
+    /// binding has no line of its own and takes the carried line;
+    /// a real binding's own mapped line is what `setPosition` just
+    /// carried in, so both paths agree there.
     pub(super) fn dbg_slot(&mut self, fr: &mut Frame, name: &str, slot: u32, line: u32) {
         if !self.debug_ops {
             return;
         }
-        let Some(line) = self.dbg_map_line(line) else {
+        let resolved = if line == 0 {
+            fr.dbg.carried
+        } else {
+            self.dbg_map_line(line)
+        };
+        let Some(line) = resolved else {
             return;
         };
         if line == 0 {

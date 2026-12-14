@@ -229,6 +229,9 @@ impl super::Emitter<'_> {
         mut fr: Frame,
         init_scope: u32,
     ) -> Result<()> {
+        // `debug_linenum` persists across bodies (`StartMethod`
+        // resets only the dirty flag): hand the carried line back.
+        self.dbg_carried_line = fr.dbg.carried;
         // Resolve exception ranges against final label positions first
         // (patching branch offsets never moves code afterwards).
         let mut exceptions = Vec::with_capacity(fr.exceptions.len());

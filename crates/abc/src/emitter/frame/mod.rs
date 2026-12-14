@@ -309,4 +309,9 @@ pub(super) struct DbgState {
     pub(super) line_map: Option<std::sync::Arc<Vec<Option<u32>>>>,
     /// Binding span offsets already emitted as `DebugLocal` ops.
     pub(super) slot_keys: std::collections::HashSet<usize>,
+    /// Carried mapped line (`debug_linenum`): seeded from the
+    /// emitter at frame creation, updated by `setPosition` on real
+    /// positions, written back at frame finish. Synthetic (pos 0)
+    /// slots take it as their `DebugLocal` extra.
+    pub(super) carried: Option<u32>,
 }
