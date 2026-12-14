@@ -199,6 +199,7 @@ private function _Style_Label1_i() : spark.components.Label
 
         selector = null;
         conditions = null;
+        conditions = null;
         selector = new "mx.styles"::CSSSelector("spark.components.Button", conditions, selector);
         // spark.components.Button
         style = styleManager.getStyleDeclaration("spark.components.Button");
@@ -216,6 +217,7 @@ private function _Style_Label1_i() : spark.components.Label
         }
 
         selector = null;
+        conditions = null;
         conditions = null;
         selector = new "mx.styles"::CSSSelector("spark.components.Label", conditions, selector);
         // spark.components.Label

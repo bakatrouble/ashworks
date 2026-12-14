@@ -33,3 +33,62 @@ fn module_factory_style_declaration_uses_literal_qualifier() {
          (plain-Namespace) constructor form:\n{code}"
     );
 }
+
+/// `_StylesInit` mirrors `ImplementationGenerator.generateStylesInitFunction`
+/// (`ImplementationGenerator.java:2799-2938`): StyleDefs in subject-bucket
+/// order (descendant declarations file under their rightmost subject),
+/// per declaration `selector = null; conditions = null;` then the
+/// ancestor chain (`conditions = null` per typeless node, `[]` + pushes
+/// per conditioned node), `getStyleDeclaration("<qualified text>")`,
+/// and a `this.<prop> = <value>` factory.
+#[test]
+fn styles_init_emits_selector_chains_in_subject_bucket_order() {
+    let doc = parse(
+        "<s:Application xmlns:fx=\"http://ns.adobe.com/mxml/2009\" \
+         xmlns:s=\"library://ns.adobe.com/flex/spark\">\
+         <fx:Style>\
+         @namespace s \"library://ns.adobe.com/flex/spark\";\
+         s|Button { color: #123456; font-size: 13px; }\
+         .mxmlClass { background-color: white; }\
+         s|Panel s|Button { font-weight: bold; }\
+         </fx:Style>\
+         <s:Button label=\"Hi\"/>\
+         </s:Application>",
+    )
+    .unwrap();
+    let code = generate(&doc, &GenOptions::new("", "Main"))
+        .expect("fx:Style must generate")
+        .code;
+    let pos = |needle: &str| {
+        code.find(needle)
+            .unwrap_or_else(|| panic!("missing {needle}:\n{code}"))
+    };
+    let button = pos("getStyleDeclaration(\"spark.components.Button\")");
+    let descendant =
+        pos("getStyleDeclaration(\"spark.components.Panel spark.components.Button\")");
+    let clazz = pos("getStyleDeclaration(\".mxmlClass\")");
+    assert!(
+        button < descendant && descendant < clazz,
+        "bucket order Button < Panel-Button descendant < class:\n{code}"
+    );
+    assert!(
+        code.contains("conditions = null;\n        conditions = null;"),
+        "typeless node resets conditions:\n{code}"
+    );
+    assert!(
+        code.contains(
+            "selector = new \"mx.styles\"::CSSSelector(\"spark.components.Panel\", conditions, selector);"
+        ),
+        "descendant ancestor node:\n{code}"
+    );
+    assert!(
+        code.contains("new \"mx.styles\"::CSSCondition(\"class\", \"mxmlClass\")"),
+        "class condition:\n{code}"
+    );
+    assert!(
+        code.contains("selector = new \"mx.styles\"::CSSSelector(\"\", conditions, selector);"),
+        "conditional node value:\n{code}"
+    );
+    assert!(code.contains("this.color = 0x123456;"), "{code}");
+    assert!(code.contains("this.fontWeight = \"bold\";"), "{code}");
+}

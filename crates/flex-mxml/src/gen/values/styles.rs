@@ -1,17 +1,20 @@
-//! `fx:Style` rule parsing (split from `values` for the layout cap).
+//! `fx:Style` rule parsing (`StylesContainer.processStyleSheet`
+//! parity for inline style blocks).
 
 use crate::dom::Tag;
 
-use super::super::GenError;
 use super::super::font_embed::{FontEmbed, font_face_embed};
 use super::super::manifest::component_class;
 
-/// One `selector { prop: value; … }` rule with the selector resolved to
-/// the dotted form `CSSSelector` takes (`s|Button` →
-//  `spark.components.Button`, via the document's prefix map).
+/// One advanced style declaration for `_StylesInit`
+/// (`ImplementationGenerator.generateStylesInitFunction`,
+/// ImplementationGenerator.java:2799-2938): the ancestor chain
+/// (outermost first), the qualified selector text, and the
+/// declaration blocks (media list, properties, effect styles).
 pub(crate) struct StyleRule {
-    pub(crate) selector: String,
-    pub(crate) declarations: Vec<(String, String)>,
+    pub(crate) chain: Vec<flex_css::r#gen::SelectorNodeIr>,
+    pub(crate) selector_text: String,
+    pub(crate) blocks: Vec<flex_css::r#gen::DeclBlockIr>,
 }
 
 /// Collect `@namespace PREFIX "uri";` declarations from a style block.
@@ -37,19 +40,65 @@ pub(crate) fn style_namespaces(text: &str) -> Vec<(String, String)> {
     out
 }
 
-/// Parse `selector { k: v; … }` rules out of an inline style block.
-/// `@namespace` lines are consumed, not parsed as rules. Anything the
-/// subset cannot resolve (a `prefix|Type` whose prefix is bound neither
-/// in CSS nor on any document element) fails loudly — never guessed.
+/// Parse `fx:Style` content into `_StylesInit` rules plus
+/// `@font-face` embeds. Rules go through the `flex-css` pipeline
+/// Java shares with stylesheet compilation (`StyleModule.extractStyles`
+/// subject bucketing, `StyleDef` advanced declarations); type
+/// selectors qualify through the document/SWC component tables
+/// (`NameMappings.resolveClassName` parity for the built-in
+/// manifests). `@font-face` embeds keep the text-scan extraction
+/// (line attribution against the document text).
 pub(crate) fn parse_style_rules(
     text: &str,
     prefix_ns: &[(String, String)],
     first_line: u32,
     embed_base: Option<&str>,
-) -> Result<(Vec<StyleRule>, Vec<FontEmbed>), GenError> {
-    // Absolute line of each `@font-face` token in the original text
-    // (the `@namespace` stripping below shifts offsets, so lines are
-    // precomputed here in document order).
+) -> Result<(Vec<StyleRule>, Vec<FontEmbed>), super::super::GenError> {
+    let font_embeds = collect_font_embeds(text, first_line, embed_base);
+    let mut sheet = flex_css::parse_stylesheet(text);
+    // Document prefixes the sheet did not declare seed resolution
+    // (gen-level fallback; the driver rejects undeclared prefixes
+    // before generation, matching the reference pipeline).
+    for (prefix, uri) in prefix_ns {
+        if !sheet
+            .namespaces
+            .iter()
+            .any(|decl| decl.prefix.as_deref() == Some(prefix.as_str()))
+        {
+            sheet.namespaces.push(flex_css::model::NamespaceDecl {
+                prefix: Some(prefix.clone()),
+                uri: uri.clone(),
+                line: 0,
+            });
+        }
+    }
+    let resolve = |uri: &str, name: &str| {
+        component_class(&Tag {
+            prefix: String::new(),
+            local: name.to_string(),
+            namespace: uri.to_string(),
+            line: 0,
+            col: 0,
+        })
+    };
+    flex_css::r#gen::qualify_sheet(&mut sheet, &resolve);
+    let defs = flex_css::r#gen::build_style_defs(&sheet, true);
+    let mut rules = Vec::new();
+    for def in &defs {
+        for decl in &def.declarations {
+            rules.push(StyleRule {
+                chain: decl.chain.clone(),
+                selector_text: decl.selector_text.clone(),
+                blocks: decl.blocks.clone(),
+            });
+        }
+    }
+    Ok((rules, font_embeds))
+}
+
+/// `@font-face` embed extraction over the raw style text (document
+/// line attribution preserved from the original text scan).
+fn collect_font_embeds(text: &str, first_line: u32, embed_base: Option<&str>) -> Vec<FontEmbed> {
     let font_lines: Vec<u32> = text
         .match_indices("@font-face")
         .map(|(pos, _)| {
@@ -73,95 +122,22 @@ pub(crate) fn parse_style_rules(
         }
     }
     bare.push_str(rest);
-    let mut rules = Vec::new();
     let mut font_embeds = Vec::new();
     for chunk in bare.split('}') {
         let chunk = chunk.trim();
-        if chunk.is_empty() {
+        let Some((sel, decls)) = chunk.split_once('{') else {
             continue;
-        }
-        let (sel, decls) = match chunk.split_once('{') {
-            Some((s, d)) => (s.trim(), d.trim()),
-            None => {
-                return Err(GenError::Unsupported {
-                    element: chunk.to_string(),
-                    production: "parseStyle",
-                });
-            }
         };
-        if sel == "@font-face" {
-            let line = font_lines.get(font_line_idx).copied().unwrap_or(first_line);
-            font_line_idx += 1;
-            if let Some(embed) = font_face_embed(decls, line, embed_base)
-                && !font_embeds.iter().any(|e: &FontEmbed| e.prop == embed.prop)
-            {
-                font_embeds.push(embed);
-            }
+        if sel.trim() != "@font-face" {
             continue;
         }
-        if sel.is_empty() {
-            continue;
+        let line = font_lines.get(font_line_idx).copied().unwrap_or(first_line);
+        font_line_idx += 1;
+        if let Some(embed) = font_face_embed(decls.trim(), line, embed_base)
+            && !font_embeds.iter().any(|e: &FontEmbed| e.prop == embed.prop)
+        {
+            font_embeds.push(embed);
         }
-        let selector = resolve_style_selector(sel, prefix_ns)?;
-        let mut declarations = Vec::new();
-        for decl in decls.split(';') {
-            let decl = decl.trim();
-            if decl.is_empty() {
-                continue;
-            }
-            match decl.split_once(':') {
-                Some((k, v)) => {
-                    declarations.push((
-                        super::super::style_values::dehyphenize(k.trim()),
-                        super::super::style_values::style_value_expr(v.trim()),
-                    ));
-                }
-                None => {
-                    return Err(GenError::Unsupported {
-                        element: decl.to_string(),
-                        production: "parseStyle",
-                    });
-                }
-            }
-        }
-        rules.push(StyleRule {
-            selector,
-            declarations,
-        });
     }
-    Ok((rules, font_embeds))
-}
-
-/// `s|Button` → dotted component class via the prefix map (`s` bound on
-/// any document element or by `@namespace`); class/global selectors
-/// (`…`, `*`, bare `Button`) pass through for `CSSSelector` to interpret.
-fn resolve_style_selector(sel: &str, prefix_ns: &[(String, String)]) -> Result<String, GenError> {
-    let sel = sel.trim();
-    if let Some((prefix, local)) = sel.split_once('|') {
-        let uri = prefix_ns
-            .iter()
-            .find(|(p, _)| p == prefix)
-            .map_or_default(|(_, u)| u.clone());
-        if uri.is_empty() {
-            return Err(GenError::Unsupported {
-                element: sel.to_string(),
-                production: "parseStyle",
-            });
-        }
-        let tag = Tag {
-            prefix: prefix.to_string(),
-            local: local.trim().to_string(),
-            namespace: uri,
-            line: 0,
-            col: 0,
-        };
-        if let Some(class) = component_class(&tag) {
-            return Ok(class);
-        }
-        return Err(GenError::Unsupported {
-            element: sel.to_string(),
-            production: "parseStyle",
-        });
-    }
-    Ok(sel.to_string())
+    font_embeds
 }

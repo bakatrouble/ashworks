@@ -187,6 +187,7 @@ private function _ScriptStyle_Button1_i() : spark.components.Button
 
         selector = null;
         conditions = null;
+        conditions = null;
         selector = new "mx.styles"::CSSSelector("spark.components.Button", conditions, selector);
         // spark.components.Button
         style = styleManager.getStyleDeclaration("spark.components.Button");
