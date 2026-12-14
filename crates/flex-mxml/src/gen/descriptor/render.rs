@@ -35,6 +35,7 @@ impl Codegen<'_> {
                 || EVENT_ATTRS.contains(&attr.name.as_str())
                 || is_style_attr(&attr.name, info)
                 || super::super::manifest::is_state_filter(&attr.name)
+                || super::super::manifest::is_state_companion(&attr.name)
             {
                 continue;
             }

@@ -354,6 +354,16 @@ pub(crate) fn is_state_filter(name: &str) -> bool {
     matches!(name, "includeIn" | "excludeFrom")
 }
 
+/// State-companion pseudo-attributes of a state-specific node. Java
+/// `AbstractBuilder.processStateAttributes` (AbstractBuilder.java:
+/// 440-506) consumes both alongside `includeIn`/`excludeFrom`:
+/// `itemCreationPolicy="immediate"` registers an early-init node and
+/// `itemDestructionPolicy="auto"` marks the model transient; neither
+/// is ever emitted as a property assignment.
+pub(crate) fn is_state_companion(name: &str) -> bool {
+    matches!(name, "itemCreationPolicy" | "itemDestructionPolicy")
+}
+
 /// `TextParser.isScopedName` / `analyzeScopedName` (TextParser.java:1133,1141):
 /// a `name.state` attribute is state-specific when it splits into exactly
 /// two non-empty parts. `ComponentBuilder.ComponentAttributeHandler.invoke`

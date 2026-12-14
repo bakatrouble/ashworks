@@ -93,6 +93,14 @@ impl Codegen<'_> {
                 ));
                 continue;
             }
+            // `AbstractBuilder.processStateAttributes`
+            // (AbstractBuilder.java:440-506) consumes the companion
+            // pseudo-attributes (`"auto"` marks the model transient,
+            // `"immediate"` registers early init); they never reach
+            // the property split.
+            if super::super::manifest::is_state_companion(&attr.name) {
+                continue;
+            }
             if is_binding_value(&attr.value) {
                 let root = member.unwrap_or("temp");
                 let dest_root = if root == "temp" { "temp" } else { root };

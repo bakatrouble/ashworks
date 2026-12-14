@@ -10,7 +10,7 @@
 use crate::dom::{Attribute, Node, Tag};
 
 use super::exprs::attr_value;
-use super::manifest::is_state_filter;
+use super::manifest::{is_state_companion, is_state_filter};
 use super::{Codegen, GenError, StateSpecific};
 
 impl Codegen<'_> {
@@ -38,7 +38,7 @@ impl Codegen<'_> {
     ) -> Result<(), GenError> {
         let plain: Vec<Attribute> = attributes
             .iter()
-            .filter(|a| !is_state_filter(&a.name))
+            .filter(|a| !is_state_filter(&a.name) && !is_state_companion(&a.name))
             .cloned()
             .collect();
         let id = attr_value(&plain, "id");

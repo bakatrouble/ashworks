@@ -12,7 +12,7 @@
 use std::collections::HashSet;
 use std::fmt::Write as _;
 
-use super::manifest::{EVENT_ATTRS, is_state_filter};
+use super::manifest::{EVENT_ATTRS, is_state_companion, is_state_filter};
 use super::model::{ComponentInfo, ComponentModel, ValidationError};
 use super::values::is_binding_value;
 use crate::dom::{Attribute, Node, Tag};
@@ -315,15 +315,6 @@ impl<'a> ElementValidator<'a> {
         };
         info.ancestors.contains(expected)
     }
-}
-
-/// `true` for the state-companion attributes the reference validates
-/// outside the type table (`itemCreationPolicy and itemDestructionPolicy
-/// attributes must accompany either the includeIn or excludeFrom
-/// attribute` — verified by direct reference runs; the accompaniment rule
-/// itself belongs to the states phase).
-fn is_state_companion(name: &str) -> bool {
-    matches!(name, "itemCreationPolicy" | "itemDestructionPolicy")
 }
 
 /// `true` for well-formed percent literals (`50%`, `-12.5%`).

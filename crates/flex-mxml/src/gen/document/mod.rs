@@ -331,6 +331,12 @@ impl Codegen<'_> {
             ));
             return;
         }
+        // Companion pseudo-attributes are consumed by Java
+        // `processStateAttributes` (AbstractBuilder.java:440-506),
+        // never assigned to the root either.
+        if super::manifest::is_state_companion(&attr.name) {
+            return;
+        }
         if self.record_swf_attr(attr) {
             return;
         }

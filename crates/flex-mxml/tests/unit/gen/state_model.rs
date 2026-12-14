@@ -41,3 +41,31 @@ fn state_based_on_is_emitted_after_name() {
         "plain state shape changed:\n{code}"
     );
 }
+
+#[test]
+fn state_companion_attrs_are_consumed_not_emitted() {
+    // `AbstractBuilder.processStateAttributes` (AbstractBuilder.java:
+    // 440-506) consumes `itemCreationPolicy`/`itemDestructionPolicy`
+    // as compiler pseudo-attributes of a state-specific node; neither
+    // is ever a property assignment on the instance.
+    let code = generated(
+        "<s:Application xmlns:s=\"library://ns.adobe.com/flex/spark\">\
+         <s:states><s:State name=\"a\"/><s:State name=\"b\"/></s:states>\
+         <s:Button id=\"b1\" label=\"x\" includeIn=\"b\" \
+         itemDestructionPolicy=\"never\" itemCreationPolicy=\"deferred\"/>\
+         </s:Application>",
+        "Companions",
+    );
+    assert!(
+        !code.contains(".itemDestructionPolicy"),
+        "destruction policy emitted as property:\n{code}"
+    );
+    assert!(
+        !code.contains(".itemCreationPolicy"),
+        "creation policy emitted as property:\n{code}"
+    );
+    assert!(
+        code.contains("temp.label = \"x\";"),
+        "plain property lost:\n{code}"
+    );
+}
