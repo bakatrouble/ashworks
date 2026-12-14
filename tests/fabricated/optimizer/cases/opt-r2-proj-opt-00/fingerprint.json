@@ -1,0 +1,28 @@
+{
+ "id": "opt-r2-proj-opt-00",
+ "command": [
+  "mxmlc",
+  "-projector=avmplus.exe",
+  "-optimize=true",
+  "Main.as"
+ ],
+ "exit": 0,
+ "stdout_norm": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n<WORKDIR>/output.swf (SIZE bytes)\n",
+ "stderr_norm": "",
+ "stdout_norm_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+ "stderr_norm_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+ "swf_tags": [
+  [
+   "Raw",
+   292
+  ]
+ ],
+ "swf_abc_sha256": [],
+ "swf_bytes": 292,
+ "link_report_sha256": null,
+ "swf_volatile": false,
+ "bless_runs": 2,
+ "coverage_new_lines": 80,
+ "coverage_new_branches": 26,
+ "forced_diagnostic": false
+}

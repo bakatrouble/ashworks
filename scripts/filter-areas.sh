@@ -8,7 +8,7 @@
 # mxml/as3 generation, the CLIs, the harness itself) or any unmapped
 # crate forces FULL — a conservative fallback, since a core change can
 # flip cases in every area. Areas print in canonical AREAS order
-# (as3 cli-config css-media link-swc mutation mxml i18n theme), comma-joined.
+# (as3 cli-config css-media link-swc mutation mxml i18n theme optimizer), comma-joined.
 set -u
 cd "$1" || exit 1
 BASE="$(git merge-base HEAD master 2>/dev/null)" || { echo FULL; exit 0; }
@@ -31,7 +31,7 @@ for crate in $CHANGED; do
 done
 
 OUT=""
-for a in as3 cli-config css-media link-swc mutation mxml i18n theme; do
+for a in as3 cli-config css-media link-swc mutation mxml i18n theme optimizer; do
     case " $AREAS " in *" $a "*)
         if [ -z "$OUT" ]; then OUT="$a"; else OUT="$OUT,$a"; fi ;;
     esac

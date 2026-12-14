@@ -1,0 +1,65 @@
+{
+ "kept": [
+  {
+   "id": "opt-v-flag-debug-true-00",
+   "new_lines": 15,
+   "new_branches": 3
+  },
+  {
+   "id": "opt-v-flag-debug-false-00",
+   "new_lines": 3,
+   "new_branches": 0
+  },
+  {
+   "id": "opt-v-mxml-debug-true-00",
+   "new_lines": 1,
+   "new_branches": 0
+  },
+  {
+   "id": "opt-v-link-plain-00",
+   "new_lines": 1,
+   "new_branches": 0
+  },
+  {
+   "id": "opt-v-link-frame-00",
+   "new_lines": 1,
+   "new_branches": 0
+  },
+  {
+   "id": "opt-v-bundle-00",
+   "new_lines": 1,
+   "new_branches": 0
+  },
+  {
+   "id": "opt-r2-proj-opt-00",
+   "new_lines": 80,
+   "new_branches": 26
+  },
+  {
+   "id": "opt-r2-meta-version-00",
+   "new_lines": 1,
+   "new_branches": 0
+  },
+  {
+   "id": "opt-r2-meta-bindable-00",
+   "new_lines": 2,
+   "new_branches": 0
+  },
+  {
+   "id": "opt-r2-dbg-ns-on-00",
+   "new_lines": 1,
+   "new_branches": 0
+  }
+ ],
+ "new_lines": 106,
+ "new_branches": 29,
+ "prefixes": [
+  "flex2.tools.",
+  "flex2.linker.",
+  "macromedia.abc.",
+  "flex2.compiler.as3.",
+  "flex2.compiler.abc.",
+  "macromedia.asc.embedding.",
+  "macromedia.asc.parser."
+ ]
+}

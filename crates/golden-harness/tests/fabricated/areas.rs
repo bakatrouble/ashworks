@@ -1,7 +1,7 @@
 //! Fabricated-corpus area indexes and fingerprint loading.
 //!
 //! One entry per area in `tests/fabricated/<area>` (as3, cli-config,
-//! css-media, link-swc, mutation, mxml, i18n, theme). Index TSVs differ slightly per area
+//! css-media, link-swc, mutation, mxml, i18n, theme, optimizer). Index TSVs differ slightly per area
 //! (`cases.tsv` at the area root, except cli-config and mxml which keep it
 //! at `cases/cases.tsv`); fingerprint files are `fingerprint.json`, except
 //! cli-config and mxml which use `expect.json` with `stdout`/`stderr` keys.
@@ -50,8 +50,8 @@ pub struct Area {
     pub debug_sizes_on_volatile: bool,
 }
 
-/// All eight fabricated areas.
-pub const AREAS: [Area; 8] = [
+/// All nine fabricated areas.
+pub const AREAS: [Area; 9] = [
     Area {
         name: "as3",
         index: "tests/fabricated/as3/cases.tsv",
@@ -140,6 +140,18 @@ pub const AREAS: [Area; 8] = [
         name: "theme",
         index: "tests/fabricated/theme/cases.tsv",
         base: "tests/fabricated/theme",
+        stdout_key: "stdout_norm",
+        stderr_key: "stderr_norm",
+        table: TagTable::Css,
+        inject_lr_output: true,
+        size_mode: SizeMode::HashScripts,
+        cli_names_flag: false,
+        debug_sizes_on_volatile: false,
+    },
+    Area {
+        name: "optimizer",
+        index: "tests/fabricated/optimizer/cases.tsv",
+        base: "tests/fabricated/optimizer",
         stdout_key: "stdout_norm",
         stderr_key: "stderr_norm",
         table: TagTable::Css,

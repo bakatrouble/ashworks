@@ -1,0 +1,11 @@
+id	command	fingerprint	cover_lines
+opt-r2-dbg-ns-on-00	mxmlc -optimize=true -debug=true Main.as	cases/opt-r2-dbg-ns-on-00/fingerprint.json	1
+opt-r2-meta-bindable-00	mxmlc -optimize=true Main.as	cases/opt-r2-meta-bindable-00/fingerprint.json	2
+opt-r2-meta-version-00	mxmlc -optimize=true -keep-as3-metadata+=Version Main.as	cases/opt-r2-meta-version-00/fingerprint.json	1
+opt-r2-proj-opt-00	mxmlc -projector=avmplus.exe -optimize=true Main.as	cases/opt-r2-proj-opt-00/fingerprint.json	80
+opt-v-bundle-00	mxmlc -locale=en_US -source-path=locale/{locale} -optimize=true Main.mxml	cases/opt-v-bundle-00/fingerprint.json	1
+opt-v-flag-debug-false-00	mxmlc -optimize=false -debug=true Main.as	cases/opt-v-flag-debug-false-00/fingerprint.json	3
+opt-v-flag-debug-true-00	mxmlc -optimize=true -debug=true Main.as	cases/opt-v-flag-debug-true-00/fingerprint.json	15
+opt-v-link-frame-00	mxmlc -optimize=true -frames.frame=extra,Base Main.as	cases/opt-v-link-frame-00/fingerprint.json	1
+opt-v-link-plain-00	mxmlc -optimize=true Main.as	cases/opt-v-link-plain-00/fingerprint.json	1
+opt-v-mxml-debug-true-00	mxmlc -optimize=true -debug=true Main.mxml	cases/opt-v-mxml-debug-true-00/fingerprint.json	1

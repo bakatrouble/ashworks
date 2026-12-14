@@ -37,7 +37,7 @@ Environment overrides: `FABRICATED_JOBS`, `FABRICATED_TIMEOUT_SECS`,
 ```sh
 # Re-verify reference fingerprints (needs the binary SDK + Java 8; never
 # ant-builds, never writes ports). One per area, or all eight:
-for a in as3 cli-config css-media link-swc mutation mxml i18n theme; do
+for a in as3 cli-config css-media link-swc mutation mxml i18n theme optimizer; do
   tests/fabricated/$a/rebless.sh --check
 done
 ```
