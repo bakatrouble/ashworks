@@ -227,3 +227,15 @@ fn unit_kind_propagates_from_source_through_driver() {
         .expect("compile");
     assert_eq!(link.units[0].generated_kind, GeneratedKind::Styles);
 }
+
+#[test]
+fn frame_factory_class_is_not_an_extra_class() {
+    // Java `SyntaxTreeEvaluator.processFrameMetaData`
+    // (`SyntaxTreeEvaluator.java:571-582`): `factoryClass` sets
+    // `unit.loaderClass`, only `extraClass` joins `extraClasses`.
+    let mut unit = blank_unit("App.as");
+    unit.record_frame_metadata(
+        "[Frame(factoryClass=\"mx.managers.SystemManager\", extraClass=\"mx.core.FlexInit\")] public class App {}",
+    );
+    assert_eq!(unit.extra_classes, ["mx.core.FlexInit"]);
+}

@@ -100,6 +100,18 @@ pub struct LinkUnit {
     /// `_Styles`), seeded into the frame traverse right after the main
     /// def + resource bundles. Empty for ordinary units.
     pub extra_classes: Vec<String>,
+    /// `CompilationUnit.loaderClass` (`CompilationUnit.java:119`, set from
+    /// `[Frame(factoryClass=…)]` by `SyntaxTreeEvaluator.java:574-577`):
+    /// the generated loader subclass this unit boots through. Java's
+    /// `FlexMovie.buildFrames` recurses through it before building the
+    /// unit's own frame (`FlexMovie.java:130-133`); the port's generated
+    /// loader is named in the `mxml.frame_factory` context.
+    pub loader_class: Option<String>,
+    /// `CompilationUnit.resourceBundles` (`CULinkable.java:47` unions them
+    /// into each script's deps; `FlexMovie.java:137` seeds them into the
+    /// frame's `frameClasses`): resolved bundle definitions this unit
+    /// depends on.
+    pub resource_bundles: Vec<String>,
 }
 
 impl LinkUnit {
@@ -118,6 +130,8 @@ impl LinkUnit {
             is_root,
             embeds: Vec::new(),
             extra_classes: Vec::new(),
+            loader_class: None,
+            resource_bundles: Vec::new(),
         }
     }
 }

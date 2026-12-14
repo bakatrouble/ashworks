@@ -33,51 +33,6 @@ fn linker_units(
     }
 }
 
-/// Forced link roots: `-frames.frame` classes (frame export), the `[Frame]`
-/// extra classes of the compiled units, and `-includes` (mxmlc spelling of
-/// compc `-include-classes`, like Java's `getIncludeClasses`), colon-folded
-/// like the catalog defs.
-fn extra_link_roots(driven: &Driven, args: &Args, target: &str) -> Vec<String> {
-    let mut extra_roots: Vec<String> = Vec::new();
-    for frame in &driven.frames {
-        extra_roots.extend(frame.classes.iter().cloned());
-    }
-    for unit in &driven.link_input.units {
-        for class in &unit.extra_classes {
-            if !extra_roots.contains(class) {
-                extra_roots.push(class.clone());
-            }
-        }
-    }
-    for value in &args.swc.includes {
-        for piece in value.split(',') {
-            let piece = piece.trim();
-            if !piece.is_empty() {
-                let colon = flex_swc::names::to_colon(piece);
-                if !extra_roots.contains(&colon) {
-                    extra_roots.push(colon);
-                }
-            }
-        }
-    }
-    // A stylesheet main boots through its generated module factory
-    // (`FlexBootstrap::preloaded`), which no other unit references.
-    if target.to_ascii_lowercase().ends_with(".css") {
-        for unit in &driven.link_input.units {
-            for def in &unit.definitions {
-                if def.ends_with("_mx_core_FlexModuleFactory") && !extra_roots.contains(def) {
-                    extra_roots.push(def.clone());
-                }
-            }
-        }
-    }
-    // Force-link bytecode-only generated classes (PreLink.java:2667-2670).
-    extra_roots.extend(super::closure::forced_generated_roots(
-        &driven.link_input.units,
-    ));
-    extra_roots
-}
-
 /// Reachability and the framework closure, iterated to a fixed point over
 /// locale bundles: a linked script's `[ResourceBundle]` edge roots the
 /// compiled `.properties` unit that provides it, so the set is recomputed
@@ -164,7 +119,7 @@ pub(crate) fn link_and_write(
     };
     let local_defs = super::movie_emit::local_definitions(&units);
     let forced_externs = css_forced_externs(mime);
-    let extra_roots = extra_link_roots(driven, args, target);
+    let extra_roots = super::assemble_roots::extra_link_roots(driven, args, target);
     // Reachable units only (reference `DependencyWalker.traverse`): the
     // closure, the frame export and the link report all hang off this set.
     let (reachable, resolution) = match resolve_with_bundles(

@@ -1,9 +1,9 @@
 //! Movie emit phase: link units, externs and FlexMovie settings into
 //! the output SWF bytes (extracted from `assemble::link_and_write`).
 
+use super::movie_progress::{absolute_target, emit_rsl_progress};
 use super::root_class::root_class_of;
 use std::collections::HashSet;
-use std::path::Path;
 use std::process::ExitCode;
 
 use flex_config::FlexConfig;
@@ -51,6 +51,20 @@ pub(crate) fn link_units(
                 is_root: unit.source_name == root_name,
                 embeds: unit_embeds(unit)?,
                 extra_classes: unit.extra_classes.clone(),
+                // `CompilationUnit.loaderClass` (`CompilationUnit.java:119`,
+                // `SyntaxTreeEvaluator.java:574-577`): the port records it in
+                // the `mxml.frame_factory` context at parse time
+                // (`adapters/mxml/frame_factory.rs:35`).
+                loader_class: unit
+                    .context
+                    .get("frame.loader_class")
+                    .or_else(|| unit.context.get("mxml.frame_factory"))
+                    .filter(|class| !class.is_empty())
+                    .map(str::to_string),
+                // `CULinkable.java:47` unions the resolved bundle defs into
+                // each script's deps; `FlexMovie.java:137` seeds them on the
+                // frame. Carried here so both consumers can use them.
+                resource_bundles: unit.resource_bundles.clone(),
             })
         })
         .collect()
@@ -112,69 +126,6 @@ fn unit_embeds(
     Ok(assets)
 }
 
-/// RSL progress lines for the movie (`Required RSLs:` + URLs, or the
-/// loader-less warning). Extracted from [`assemble_movie`].
-#[allow(
-    clippy::too_many_arguments,
-    reason = "RSL fork needs framework, links, urls, loader state and both streams; a request struct would churn every caller"
-)]
-fn emit_rsl_progress(
-    framework: &[flex_linker::FrameworkScript],
-    rsl_links: &[flex_linker::RslLink],
-    runtime_urls: &[String],
-    has_loader: bool,
-    target: &str,
-    stdout: &mut dyn std::fmt::Write,
-    stderr: &mut dyn std::fmt::Write,
-) {
-    if !has_loader {
-        let display = absolute_target(target);
-        let _ = writeln!(
-            stderr,
-            "{display}: Warning: {}",
-            crate::staging::validate::MISSING_FACTORY_CLASS_WARNING
-        );
-        return;
-    }
-    let _ = writeln!(stdout, "Required RSLs:");
-    let contributing: std::collections::HashSet<&str> = framework
-        .iter()
-        .map(|script| {
-            std::path::Path::new(&script.swc_location)
-                .file_name()
-                .and_then(|name| name.to_str())
-                .unwrap_or(&script.swc_location)
-        })
-        .collect();
-    let used: Vec<flex_linker::RslLink> = rsl_links
-        .iter()
-        .filter(|link| {
-            std::path::Path::new(&link.swc)
-                .file_name()
-                .and_then(|name| name.to_str())
-                .is_some_and(|base| contributing.contains(base))
-        })
-        .cloned()
-        .collect();
-    for line in crate::staging::validate::required_rsl_lines(&used) {
-        let _ = writeln!(stdout, "{line}");
-    }
-    for url in runtime_urls {
-        let _ = writeln!(stdout, "    {url}");
-    }
-}
-
-/// Absolute display form of the target (reference diagnostic paths).
-fn absolute_target(target: &str) -> String {
-    let path = Path::new(target);
-    if path.is_absolute() {
-        return target.to_string();
-    }
-    match std::env::current_dir() {
-        Ok(cwd) => cwd.join(path).to_string_lossy().into_owned(),
-        Err(_) => target.to_string(),
-    }
-}
 /// In-set definitions (Java shared `LinkState`; no version stamp).
 pub(crate) fn local_definitions(units: &[flex_linker::LinkUnit]) -> HashSet<String> {
     let mut local_defs: HashSet<String> = HashSet::new();

@@ -30,6 +30,7 @@
 //! re-parsing through `flex-swf` (`roundtrip_bytes`).
 
 mod collect;
+mod console;
 mod emit;
 mod finalize;
 mod flex_movie;
@@ -42,6 +43,7 @@ mod traverse;
 mod types;
 
 pub use collect::{CollectError, EmbedSpec, collect_embed_assets, fxg_text_wrapper_names};
+pub use console::link_console;
 pub use emit::{emit_asset_tags, link_with_assets, link_with_framework};
 pub use finalize::{
     css_embed_asset_order, cursor_embed_class_name, finalize_asset_tags, swc_binary_asset_map,
@@ -53,7 +55,7 @@ pub use rsl::{
     RslLink, append_pool_strings, render_rsls_xml, rsl_abc_bytes, rsl_links_for,
     splice_rsls_into_report,
 };
-pub use topo::{link, link_console, unresolved_symbols, unresolved_symbols_with_framework};
+pub use topo::{link, unresolved_symbols, unresolved_symbols_with_framework};
 pub use traverse::{EmitNode, emission_order};
 pub use types::{
     AssetError, AssetKind, DEFAULT_FRAME_RATE, DEFAULT_STAGE_HEIGHT, DEFAULT_STAGE_WIDTH,

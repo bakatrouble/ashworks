@@ -152,6 +152,8 @@ fn framework_scripts_emit_real_abcs_prereq_first() {
         is_root: false,
         embeds: Vec::new(),
         extra_classes: Vec::new(),
+        loader_class: None,
+        resource_bundles: Vec::new(),
     });
     let config = LinkConfig {
         metadata_xml: Some("<rdf/>".to_string()),

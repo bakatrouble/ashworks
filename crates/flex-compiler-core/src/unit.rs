@@ -267,17 +267,18 @@ impl CompilationUnit {
             let tail = &rest[at..];
             let end = tail.find(']').unwrap_or(tail.len());
             let body = &tail[..end];
-            for key in ["extraClass", "factoryClass"] {
-                let needle = format!("{key}=\"");
-                if let Some(start) = body.find(&needle) {
-                    let value = &body[start + needle.len()..];
-                    if let Some(close) = value.find('"') {
-                        let class = value[..close].to_string();
-                        if !class.is_empty() {
-                            self.add_extra_class(class);
-                        }
-                    }
-                }
+            // `SyntaxTreeEvaluator.processFrameMetaData`
+            // (`SyntaxTreeEvaluator.java:571-582`): `extraClass` joins
+            // `unit.extraClasses`, while `factoryClass` sets `unit.loaderClass`
+            // (`:574-577`) — a separate field that must not be seeded as an
+            // extra frame class. The port carries `loaderClass` in the
+            // `frame.loader_class` context (distinct from the `mxml.frame_factory`
+            // base recorded by `adapters/mxml/frame_factory.rs:35`).
+            if let Some(class) = frame_metadata_value(body, "extraClass") {
+                self.add_extra_class(class);
+            }
+            if let Some(class) = frame_metadata_value(body, "factoryClass") {
+                self.context.set("frame.loader_class", class);
             }
             rest = &tail[end.min(tail.len())..];
         }
@@ -289,6 +290,15 @@ impl CompilationUnit {
             self.resource_bundle_history.push(name);
         }
     }
+}
+
+/// One `[Frame(…)]` attribute value, e.g. `extraClass` or `factoryClass`.
+fn frame_metadata_value(body: &str, key: &str) -> Option<String> {
+    let needle = format!("{key}=\"");
+    let start = body.find(&needle)? + needle.len();
+    let close = body[start..].find('"')?;
+    let value = &body[start..start + close];
+    (!value.is_empty()).then(|| value.to_string())
 }
 
 /// Attribute bag passed between phases. Mirrors
