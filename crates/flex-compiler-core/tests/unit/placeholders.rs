@@ -36,6 +36,7 @@ fn unit(defs: &[(&str, &str)]) -> CompilationUnit {
         embed_classes: Vec::new(),
         mxml_components: Vec::new(),
         mxml_known_defs: Vec::new(),
+        file_private_ticket: None,
     }
 }
 

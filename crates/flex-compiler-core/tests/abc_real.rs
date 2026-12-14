@@ -175,6 +175,7 @@ fn samples_emit_ruffle_clean_abc_through_adapters() {
             embed_classes: Vec::new(),
             mxml_components: Vec::new(),
             mxml_known_defs: Vec::new(),
+            file_private_ticket: None,
         };
         // The 4 `.mxml` samples use custom component tags (`<UnitTester>`)
         // that `flex-mxml` codegen cannot resolve yet (sibling gap: no
