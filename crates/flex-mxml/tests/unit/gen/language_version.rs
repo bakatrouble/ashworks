@@ -37,8 +37,10 @@ impl ComponentModel for ApplicationModel {
         if q != "spark.components.Application" {
             return None;
         }
-        let mut info = ComponentInfo::default();
-        info.default_property = Some("mxmlContentFactory".to_string());
+        let mut info = ComponentInfo {
+            default_property: Some("mxmlContentFactory".to_string()),
+            ..Default::default()
+        };
         info.ancestors
             .insert("mx.styles.ISimpleStyleClient".to_string());
         info.ancestors.insert("mx.core.IUIComponent".to_string());

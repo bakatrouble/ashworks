@@ -104,6 +104,34 @@ impl super::Emitter<'_> {
         self.scope_ns_ids_inner(true)
     }
 
+    /// Protected-namespace entry for a scope set: the enclosing
+    /// class's own, or — `super_prot` — the direct superclass's
+    /// (`chain` is most-ancestral first, direct base last; an
+    /// `Object` direct base yields `Protected("Object")`).
+    fn scope_prot_ns(
+        &mut self,
+        super_prot: bool,
+        pkg_uri: &str,
+        short: &str,
+        chain: &[String],
+    ) -> u32 {
+        if !super_prot {
+            return self.prot_ns_of(pkg_uri, short);
+        }
+        match chain.last() {
+            Some(dotted) => {
+                let (pkg, cls) = match dotted.rfind('.') {
+                    Some(i) => (&dotted[..i], &dotted[i + 1..]),
+                    None => ("", dotted.as_str()),
+                };
+                let pkg = pkg.to_string();
+                let cls = cls.to_string();
+                self.prot_ns_of(&pkg, &cls)
+            }
+            None => self.prot_ns_of("", "Object"),
+        }
+    }
+
     fn scope_ns_ids_inner(&mut self, super_prot: bool) -> Option<Vec<u32>> {
         let cur = self.cur_class.as_ref()?;
         let pkg_uri = cur.pkg_uri.clone();
@@ -172,25 +200,7 @@ impl super::Emitter<'_> {
         // `(private, 0)` after the merge).
         set.push(file_priv);
         set.push(private_ns);
-        let prot = if super_prot {
-            // Direct-superclass protected namespace (`chain` is
-            // most-ancestral first, direct base last); an `Object`
-            // direct base yields `Protected("Object")`.
-            match chain.last() {
-                Some(dotted) => {
-                    let (pkg, cls) = match dotted.rfind('.') {
-                        Some(i) => (&dotted[..i], &dotted[i + 1..]),
-                        None => ("", dotted.as_str()),
-                    };
-                    let pkg = pkg.to_string();
-                    let cls = cls.to_string();
-                    self.prot_ns_of(&pkg, &cls)
-                }
-                None => self.prot_ns_of("", "Object"),
-            }
-        } else {
-            self.prot_ns_of(&pkg_uri, &short)
-        };
+        let prot = self.scope_prot_ns(super_prot, &pkg_uri, &short, &chain);
         set.push(prot);
         let mut uris: Vec<String> = Vec::new();
         let self_uri = if pkg_uri.is_empty() {

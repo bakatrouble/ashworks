@@ -42,9 +42,10 @@ impl ComponentModel for PanelModel {
         if q != "spark.components.Panel" {
             return None;
         }
-        let mut info = ComponentInfo::default();
-        info.default_property = Some("mxmlContentFactory".to_string());
-        Some(info)
+        Some(ComponentInfo {
+            default_property: Some("mxmlContentFactory".to_string()),
+            ..Default::default()
+        })
     }
 }
 

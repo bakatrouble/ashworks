@@ -38,41 +38,12 @@ impl super::Emitter<'_> {
         match &sel.kind {
             A::SelectorKind::Name(n) => {
                 if matches!(base.kind, A::ExprKind::This) {
-                    // `this.x`: member multinames (own, else inherited, else
-                    // public fallback) read straight off `this`. Inside a
-                    // nested closure the reference types `this` untyped:
-                    // every load takes the scope-set form instead.
-                    let mn = if self.fn_depth > 0 {
-                        self.scope_set_mn(n, false)
-                            .unwrap_or_else(|| self.prop_mn(n, false))
-                    } else if let Some(mn) = self.nostrict_scope_mn(n) {
-                        mn
-                    } else {
-                        match self.own_member(n) {
-                            Some(m) => self.own_mn(&m),
-                            None => match self.chain_member(n) {
-                                Some((dotted, m)) => self.inherited_mn(&dotted, &m),
-                                None => self.prop_mn(n, false),
-                            },
-                        }
-                    };
+                    let mn = self.this_load_mn(n);
                     fr.getlocal(0);
                     fr.op1(OP_GETPROPERTY, mn, 0);
                 } else {
                     self.gen_value(fr, base)?;
-                    let mn = if n == "*" {
-                        self.any_name_scope_mn()
-                    } else if let Some(mn) = self.nostrict_scope_mn(n) {
-                        // Non-strict: other-receiver loads stay
-                        // unresolved over the enclosing class scope set.
-                        mn
-                    } else {
-                        self.own_class_private_mn(fr, base, n)
-                            .or_else(|| self.interface_member_mn(fr, base, n))
-                            .or_else(|| self.builtin_method_mn(fr, base, n))
-                            .or_else(|| self.dynamic_prop_mn(fr, base, n))
-                            .unwrap_or_else(|| self.prop_mn(n, false))
-                    };
+                    let mn = self.other_load_mn(fr, base, n);
                     fr.op1(OP_GETPROPERTY, mn, 0);
                 }
             }
@@ -119,6 +90,47 @@ impl super::Emitter<'_> {
             }
         }
         Ok(())
+    }
+
+    /// `this.x` load multiname: member multinames (own, else
+    /// inherited, else public fallback). Inside a nested closure
+    /// the reference types `this` untyped, and under
+    /// `-strict=false` every name stays unresolved: both take the
+    /// scope-set form.
+    fn this_load_mn(&mut self, n: &str) -> u32 {
+        if self.fn_depth > 0 {
+            return self
+                .scope_set_mn(n, false)
+                .unwrap_or_else(|| self.prop_mn(n, false));
+        }
+        if let Some(mn) = self.nostrict_scope_mn(n) {
+            return mn;
+        }
+        match self.own_member(n) {
+            Some(m) => self.own_mn(&m),
+            None => match self.chain_member(n) {
+                Some((dotted, m)) => self.inherited_mn(&dotted, &m),
+                None => self.prop_mn(n, false),
+            },
+        }
+    }
+
+    /// Other-receiver `.x` load multiname (receiver already
+    /// evaluated): private/own-class, interface, builtin and
+    /// dynamic shapes, else the public QName; non-strict stays
+    /// unresolved over the enclosing class scope set.
+    fn other_load_mn(&mut self, fr: &Frame, base: &A::Expr, n: &str) -> u32 {
+        if n == "*" {
+            return self.any_name_scope_mn();
+        }
+        if let Some(mn) = self.nostrict_scope_mn(n) {
+            return mn;
+        }
+        self.own_class_private_mn(fr, base, n)
+            .or_else(|| self.interface_member_mn(fr, base, n))
+            .or_else(|| self.builtin_method_mn(fr, base, n))
+            .or_else(|| self.dynamic_prop_mn(fr, base, n))
+            .unwrap_or_else(|| self.prop_mn(n, false))
     }
 
     pub(super) fn selector_mn(&mut self, fr: &Frame, sel: &A::Selector) -> Result<u32> {

@@ -10,6 +10,10 @@
 /// AS3 through the ASC adapter, exactly like `MxmlCompiler` delegating to
 /// `As3Compiler` post-codegen.
 #[derive(Debug)]
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "debug/optimize/keep-embed/strict are independent compiler-configuration toggles, not a state machine"
+)]
 pub struct MxmlAdapter {
     /// Source path used to answer package-form child tags (`<f:x0/>` under
     /// `fxg.views.*`); `None` keeps those tags unresolvable.

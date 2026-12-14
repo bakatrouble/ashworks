@@ -49,12 +49,12 @@ fn emit(strict: bool) -> Vec<u8> {
 fn has_scope_multiname(bytes: &[u8], name: &str) -> bool {
     let file = ruffle_abc(bytes);
     let pool = &file.constant_pool;
-    let name_idx = pool
+    let name_pos = pool
         .strings
         .iter()
         .position(|b| b.as_slice() == name.as_bytes())
-        .expect("name string") as u32
-        + 1;
+        .expect("name string");
+    let name_idx = u32::try_from(name_pos + 1).expect("small pool");
     pool.multinames
         .iter()
         .any(|m| matches!(m, Multiname::Multiname { name: n, .. } if n.0 == name_idx))
