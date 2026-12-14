@@ -367,8 +367,8 @@ fn enrich_deps(
     requires
 }
 
-/// Top-level primitive value types (signature/coercion-only in the pool).
-const PRIMITIVE_VALUE_TYPES: &[&str] = &["String", "int", "uint", "Number", "Boolean"];
+/// Top-level names with no pool-newcomer edge: primitives are signature/coercion-only in the pool; `XML`/`XMLList` literals construct without a source reference (explicit uses arrive via the driver census).
+const PRIMITIVE_VALUE_TYPES: &[&str] = &["String", "int", "uint", "Number", "Boolean", "XML", "XMLList"];
 
 /// Qualify one bare per-use name: import scope, linked set, package
 /// index, then the player-context fallback (top-level builtins like

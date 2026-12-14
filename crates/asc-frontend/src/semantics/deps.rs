@@ -242,6 +242,15 @@ impl Resolver {
                             .candidate_known(&candidate, catalog)
                             .then_some(candidate);
                     }
+                    // Explicit `XML`/`XMLList` references enter the
+                    // reference unresolved sets (`As3Compiler.java:
+                    // 606-609`); XML literals never reference the
+                    // name, so they record nothing. Other builtins
+                    // stay edge-free here (the report pass re-derives
+                    // the implicit ones it keeps).
+                    BindingKind::Builtin if matches!(name, "XML" | "XMLList") => {
+                        return Some(name.to_string());
+                    }
                     _ => return None,
                 }
             }

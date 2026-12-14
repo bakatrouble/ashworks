@@ -267,6 +267,47 @@ fn class_event_metadata_type_is_expression_dep_only_when_qualified() {
     );
 }
 
+/// Explicit `XML`/`XMLList` references (type annotations, `new`)
+/// are recorded unresolved references in Java (`unit.types` /
+/// `unit.expressions` via `As3Compiler.java:606-609`), while XML
+/// literals are constants that record nothing. Measured against the
+/// reference linker report (literal-only units carry no `XML` dep).
+#[test]
+fn explicit_xml_refs_are_deps_xml_literals_are_not() {
+    let literal = referenced(
+        "package { public class T { public function f():void { var x:* = <a>hit</a>; } } }",
+        None,
+    );
+    assert!(
+        !literal.iter().any(|d| d.qname == "XML"),
+        "literal: {literal:?}"
+    );
+    let typed = referenced(
+        "package { public class T { public function f(x:XML):XMLList { return null; } } }",
+        None,
+    );
+    assert!(
+        typed
+            .iter()
+            .any(|d| d.qname == "XML" && d.kind == DepKind::Signature),
+        "typed: {typed:?}"
+    );
+    assert!(
+        typed
+            .iter()
+            .any(|d| d.qname == "XMLList" && d.kind == DepKind::Signature),
+        "typed: {typed:?}"
+    );
+    let constructed = referenced(
+        "package { public class T { public function f():void { var x:XML = new XML('<a/>'); } } }",
+        None,
+    );
+    assert!(
+        constructed.iter().any(|d| d.qname == "XML"),
+        "constructed: {constructed:?}"
+    );
+}
+
 #[test]
 fn dep_kind_codes_match_swc_catalog_types() {
     assert_eq!(DepKind::Inheritance.code(), "i");
