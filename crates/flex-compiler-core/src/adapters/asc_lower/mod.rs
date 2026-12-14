@@ -272,7 +272,7 @@ pub(super) fn finish_generate_with(
         &patched,
         placeholders,
         &opts,
-        Some(&source.name),
+        Some(opts.emit_source_name.as_deref().unwrap_or(&source.name)),
         &external_classes,
     )
     .map_err(|message| fail(source, Stage::Generate, message))?;

@@ -57,3 +57,38 @@ fn css_adapter_names_module_by_stem_and_qualifies_selectors() {
     abc::AbcFile::round_trip(bytes).expect("ABC round-trips");
     std::fs::remove_dir_all(&dir).ok();
 }
+
+/// The delegate ASC unit compiles the generated
+/// `<stem>-generated.as` TextFile (`CssCompiler.java:471-527`), so
+/// the file-private namespace in the ABC pool is named after that
+/// file (`Context.getFileInternalNamespaceName`,
+/// `Context.java:196-203`), not the `.css` source — a 10-byte
+/// unoptimized-size difference the optimizer strips
+/// (`DependencyWalker.dump`, `DependencyWalker.java:296-304`).
+#[test]
+fn css_style_module_private_ns_names_generated_file() {
+    let css = CssAdapter::new();
+    let mut bench = NullBenchmark;
+    let mut driver = Driver::new(
+        CompileConfig::default(),
+        vec![&css as &dyn SubCompiler],
+        &mut bench,
+    );
+    let mut symbols = SymbolTable::default();
+    let mut pre = NoPreLink;
+    let roots = vec![Source::inline(
+        "Main.css",
+        mime::CSS,
+        "global { color: red; }",
+    )];
+    let link = driver
+        .compile(roots, &mut symbols, &mut pre)
+        .expect("compile");
+    let bytes = link.units[0].bytes.as_ref().expect("ABC bytes");
+    let has = |needle: &[u8]| bytes.windows(needle.len()).any(|w| w == needle);
+    assert!(
+        has(b"Main-generated.as$"),
+        "private ns should name the generated file"
+    );
+    assert!(!has(b"Main.css$"), "private ns must not name the css source");
+}

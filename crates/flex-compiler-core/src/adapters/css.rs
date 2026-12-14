@@ -250,6 +250,11 @@ impl SubCompiler for CssAdapter {
             &output.code,
             crate::abc_emit::EmitOptions {
                 keep_embed_metadata: self.keep_embed_metadata,
+                // Java compiles the generated `<stem>-generated.as`
+                // TextFile through the ASC delegate
+                // (`CssCompiler.java:306-338,471-527`): its basename
+                // names the file-private namespace in the ABC pool.
+                emit_source_name: Some(format!("{}-generated.as", file_stem(&source.name))),
                 ..Default::default()
             },
         )

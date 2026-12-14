@@ -78,6 +78,12 @@ pub struct EmitOptions {
     /// emitted (`CompilationUnit::file_private_ticket`), used
     /// verbatim in its `<basename>$<ticket>` private namespace name.
     pub file_private_ticket: Option<u32>,
+    /// Emitter source name overriding the unit source (CSS
+    /// StyleModule: the delegate ASC unit compiles the generated
+    /// `<stem>-generated.as` TextFile, `CssCompiler.java:471-527`,
+    /// so the file-private namespace — and, under `-debug`, the
+    /// `DebugFile` name — carry that basename).
+    pub emit_source_name: Option<String>,
 }
 
 /// Emit one ABC image for an already-parsed program, with the
