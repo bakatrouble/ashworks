@@ -168,6 +168,12 @@ impl SubCompiler for AscAdapter {
             for name in crate::codegen::scrape_mixins(&text) {
                 unit.add_mixin(name);
             }
+            // `[Event(type=…)]` / `[ArrayElementType(…)]` /
+            // `[InstanceType(…)]` type names are expression deps
+            // (`SyntaxTreeEvaluator.java:356-366,462-472,488-495`).
+            for name in crate::codegen::scrape_metadata_type_deps(&text) {
+                unit.add_dependency_kinded(name, "e");
+            }
         }
         unit.context
             .set("asc.classes", unit.definitions.len().to_string());

@@ -36,6 +36,14 @@ pub(super) fn refresh_mxml_dependencies(
         keep_extra.push(crate::codegen::styles_class(root_class));
         keep_extra.push(crate::codegen::flex_init_class(root_class));
     }
+    // `[Event(type=…)]` metadata embedded from `<fx:Metadata>`
+    // names expression deps in the generated AS analysis
+    // (`SyntaxTreeEvaluator.java:488-495`); the refresh below
+    // would otherwise drop them as unreferenced by the AST walk.
+    for dep in crate::codegen::scrape_metadata_type_deps(generated_code) {
+        unit.add_dependency_kinded(dep.clone(), "e");
+        keep_extra.push(dep);
+    }
     refresh_dependencies(
         unit,
         program,

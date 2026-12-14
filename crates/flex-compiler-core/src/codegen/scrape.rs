@@ -42,6 +42,102 @@ pub fn scrape_resource_bundles(text: &str) -> Vec<String> {
     out
 }
 
+/// Scan ActionScript text for type-name metadata dependencies:
+/// class-level `[Event(... type="...")]` (`processEventMetaData`,
+/// `SyntaxTreeEvaluator.java:488-495`) and member-level
+/// `[ArrayElementType("...")]` / `[InstanceType("...")]`
+/// (`SyntaxTreeEvaluator.java:356-366,462-472`), each of which
+/// adds the named type to `unit.expressions`. A `[Event]` without
+/// a `type` item records nothing. Duplicates are dropped, order
+/// of first appearance is kept.
+#[must_use]
+pub fn scrape_metadata_type_deps(text: &str) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    let mut rest = text;
+    while let Some(open) = rest.find('[') {
+        let after = rest[open + 1..].trim_start();
+        let id_len = after
+            .find(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))
+            .unwrap_or(after.len());
+        let id = &after[..id_len];
+        let kind = match id {
+            "Event" => 0,
+            "ArrayElementType" | "InstanceType" => 1,
+            _ => {
+                rest = &rest[open + 1..];
+                continue;
+            }
+        };
+        let Some(args) = after[id_len..].trim_start().strip_prefix('(') else {
+            rest = &rest[open + 1..];
+            continue;
+        };
+        let Some((inside, tail)) = take_paren_args(args) else {
+            break;
+        };
+        let ty = if kind == 0 {
+            metadata_type_value(inside)
+        } else {
+            first_quoted(inside)
+        };
+        if let Some(ty) = ty
+            && !ty.is_empty()
+            && !out.iter().any(|seen| seen == &ty)
+        {
+            out.push(ty);
+        }
+        rest = tail;
+    }
+    out
+}
+
+/// `(args, tail)` of a parenthesized list, honoring quoted strings.
+fn take_paren_args(args: &str) -> Option<(&str, &str)> {
+    let mut quote: Option<char> = None;
+    let mut depth = 0usize;
+    for (i, c) in args.char_indices() {
+        match quote {
+            Some(q) => {
+                if c == q {
+                    quote = None;
+                }
+            }
+            None if c == '"' || c == '\'' => quote = Some(c),
+            None if c == '(' => depth += 1,
+            None if c == ')' => {
+                if depth == 0 {
+                    return Some((&args[..i], &args[i + 1..]));
+                }
+                depth -= 1;
+            }
+            _ => {}
+        }
+    }
+    None
+}
+
+/// First quoted string literal in `s`.
+fn first_quoted(s: &str) -> Option<String> {
+    let start = s.find(['"', '\''])?;
+    let q = s[start..].chars().next()?;
+    let body = &s[start + 1..];
+    body.find(q).map(|end| body[..end].to_string())
+}
+
+/// The `type = "..."` item value of an `[Event(...)]` argument list.
+fn metadata_type_value(args: &str) -> Option<String> {
+    let mut rest = args;
+    while let Some(at) = rest.find("type") {
+        let after = rest[at + "type".len()..].trim_start();
+        let Some(eq) = after.strip_prefix('=') else {
+            rest = &rest[at + "type".len()..];
+            continue;
+        };
+        return first_quoted(eq.trim_start());
+    }
+    None
+}
+
 /// Scan generated ActionScript for `import qname;` statements. A generated
 /// compilation unit's imports are the dependency roots Java records for it
 /// (`modules/compiler/src/java/flex2/compiler/as3/SyntaxTreeEvaluator.java:365-378`):

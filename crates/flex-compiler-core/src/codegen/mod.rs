@@ -103,8 +103,8 @@ pub use names::{
     watcher_setup_class, watcher_setup_source,
 };
 pub use scrape::{
-    css_stem, embed_class_import_roots, mxml_root_local, scrape_as3_imports, scrape_mixins,
-    scrape_resource_bundles,
+    css_stem, embed_class_import_roots, mxml_root_local, scrape_as3_imports,
+    scrape_metadata_type_deps, scrape_mixins, scrape_resource_bundles,
 };
 pub use styles::{EmbedAsset, StylesData, emit_styles};
 pub use styles_body::{EmbedClass, StyleBodyInput, StylesBody, styles_body};
