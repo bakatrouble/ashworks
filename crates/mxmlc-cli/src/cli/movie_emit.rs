@@ -1,6 +1,7 @@
 //! Movie emit phase: link units, externs and FlexMovie settings into
 //! the output SWF bytes (extracted from `assemble::link_and_write`).
 
+use super::root_class::root_class_of;
 use std::collections::HashSet;
 use std::path::Path;
 use std::process::ExitCode;
@@ -248,23 +249,6 @@ pub(crate) struct MovieRequest<'a> {
     pub runtime_urls: &'a [String],
     /// Units reachable from the link roots (frame export + report filter).
     pub reachable: &'a HashSet<String>,
-}
-
-/// Root class for bootstrap inference: the root unit's first definition,
-/// else the target file stem.
-fn root_class_of(units: &[flex_linker::LinkUnit], target: &str) -> String {
-    units
-        .iter()
-        .find(|unit| unit.is_root)
-        .and_then(|unit| unit.definitions.first())
-        .cloned()
-        .unwrap_or_else(|| {
-            Path::new(target)
-                .file_stem()
-                .and_then(|stem| stem.to_str())
-                .unwrap_or("Main")
-                .to_string()
-        })
 }
 
 /// Assemble the FlexMovie: settings (`[SWF(...)]` source metadata > CLI

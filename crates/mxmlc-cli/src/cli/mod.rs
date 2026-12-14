@@ -56,6 +56,7 @@ pub mod report_local;
 pub mod report_parts;
 pub mod report_pres;
 pub mod resource_module;
+mod root_class;
 pub mod root_text;
 pub mod stage;
 pub mod stage_roots;

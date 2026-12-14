@@ -1,9 +1,8 @@
 //! Program indexing: same-file tables, base chains, script assembly and package emission.
 
 use super::decls::{class_member_decls, interface_member_decls, ns_def_default};
-use super::namespaces::{
-    dotted_qname, explicit_imports, qualify_pkg, split_import, wildcard_imports,
-};
+use super::imports_scan::{explicit_imports, split_import, wildcard_imports};
+use super::namespaces::{dotted_qname, qualify_pkg};
 use super::{EmitStats, Result};
 use asc_frontend::ast as A;
 use std::collections::{HashMap, HashSet};

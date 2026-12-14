@@ -65,6 +65,7 @@ mod flow;
 mod frame;
 mod functions;
 mod iinit_build;
+mod imports_scan;
 mod index;
 mod interfaces;
 mod literal_ns;
