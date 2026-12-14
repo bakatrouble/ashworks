@@ -54,11 +54,9 @@ pub use classify::{
     FxgFill, FxgGate, FxgMapping, FxgShape, FxgSprite, FxgStroke, parse_fxg_color, transcode_fxg,
 };
 pub use emit::{
-    FxgAdvancedClass, FxgBitmap, FxgGroup, FxgPiece, FxgPlacement, FxgSwf, FxgSwfSprite,
-    FxgTarget, fxg_to_swf, fxg_to_swf_with_class, fxg_to_swf_with_images,
+    FxgAdvancedClass, FxgBitmap, FxgGroup, FxgPiece, FxgPlacement, FxgSwf, FxgSwfSprite, FxgTarget,
+    fxg_to_swf, fxg_to_swf_with_class, fxg_to_swf_with_images,
 };
 pub use symbol::{FlexResourceResolver, FxgSymbolClass, transcode_fxg_symbol_class};
-pub use text::{
-    AdvancedKind, FxgTextWrapper, fxg_text_wrappers, fxg_text_wrappers_with_seed,
-};
+pub use text::{AdvancedKind, FxgTextWrapper, fxg_text_wrappers, fxg_text_wrappers_with_seed};
 pub use validate::{FxgError, FxgValidation, FxgWarning, validate_fxg};

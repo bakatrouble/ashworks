@@ -293,5 +293,9 @@ fn img_and_blendmode_roots_gate_generation() {
     let wrapper = only_wrapper(simple_blend, "xd");
     // Ordinary blends do not gate generation; the PO3 byte (not AS3)
     // carries the mode (FlexFXG2SWFTranscoder.java:575,641-655).
-    assert!(wrapper.source.contains("textElement.content = textContent"), "{}", wrapper.source);
+    assert!(
+        wrapper.source.contains("textElement.content = textContent"),
+        "{}",
+        wrapper.source
+    );
 }

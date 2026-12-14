@@ -156,7 +156,9 @@ fn emit_leaf(
         // in the flat emit that group's placements are the last one or
         // more entries in this stage.
         let placed = stage.placements.len() - before;
-        if placed > 0 && let Some(last) = stage.placements.get_mut(before + placed - 1) {
+        if placed > 0
+            && let Some(last) = stage.placements.get_mut(before + placed - 1)
+        {
             last.clip_depth = Some(last.depth + 1);
             if node.attr("maskType") == Some("alpha") {
                 last.is_bitmap_cached = Some(true);
@@ -299,7 +301,9 @@ pub(super) fn emit_node(
                 emit_node(child, &identity, 1.0, defs, cx, &mut inner, nest + 1)?;
             }
             let total_placements = inner.placements.len() as u16;
-            if mask_placements > 0 && let Some(last) = inner.placements.get_mut(mask_placements - 1) {
+            if mask_placements > 0
+                && let Some(last) = inner.placements.get_mut(mask_placements - 1)
+            {
                 last.clip_depth = Some(last.depth + total_placements);
                 if node.attr("maskType") == Some("alpha") {
                     last.is_bitmap_cached = Some(true);
@@ -313,10 +317,11 @@ pub(super) fn emit_node(
                 cx.order.push(FxgPiece::Group(index));
                 // Java `graphicContentNode`: invisible groups ride an
                 // alpha-0 color transform on their placement.
-                let cxform = (node.attr("visible") == Some("false")).then_some(swf::ColorTransform {
-                    a_multiply: swf::Fixed8::from_f32(0.0),
-                    ..swf::ColorTransform::IDENTITY
-                });
+                let cxform =
+                    (node.attr("visible") == Some("false")).then_some(swf::ColorTransform {
+                        a_multiply: swf::Fixed8::from_f32(0.0),
+                        ..swf::ColorTransform::IDENTITY
+                    });
                 // Java `FlexFXG2SWFTranscoder.group` (= base group then
                 // advancedGraphics): PixelBender blends set cacheAsBitmap
                 // on the wrapper sprite's placement (`:331-338`, `:424-429`).

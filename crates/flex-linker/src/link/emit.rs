@@ -345,8 +345,7 @@ pub fn emit_asset_tags<'a>(
                 sinks.exports.push((id, export_name(None)));
             }
             PreparedAsset::Fxg { build } => {
-                let (id, text_ids, group_ids) =
-                    emit_fxg_sprite(sinks.tags, sinks.next_id, build);
+                let (id, text_ids, group_ids) = emit_fxg_sprite(sinks.tags, sinks.next_id, build);
                 sinks.bindings.push((id, Some(asset_index)));
                 // Main graphic sprite is unnamed in the reference (no
                 // export); text placeholders are named (`createDefineSprite`
@@ -367,7 +366,8 @@ pub fn emit_asset_tags<'a>(
                     // Advanced-graphics classes bind to group sprites in
                     // document order (`FXGSymbolClass.addAdditionalSymbolClass`,
                     // FlexFXG2SWFTranscoder.java:368-452).
-                    for (name, class) in advanced_classes.iter().zip(build.advanced_classes.iter()) {
+                    for (name, class) in advanced_classes.iter().zip(build.advanced_classes.iter())
+                    {
                         if let Some(group_id) = group_ids.get(class.group_index) {
                             sinks
                                 .extra_symbols

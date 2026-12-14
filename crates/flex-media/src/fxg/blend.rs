@@ -70,6 +70,15 @@ pub(super) fn needs_pixel_bender(node: &FxgNode) -> bool {
 pub(super) fn is_pixel_bender(attr: Option<&str>) -> bool {
     matches!(
         attr.map(str::to_lowercase).as_deref(),
-        Some("colordodge" | "colorburn" | "exclusion" | "softlight" | "hue" | "saturation" | "color" | "luminosity")
+        Some(
+            "colordodge"
+                | "colorburn"
+                | "exclusion"
+                | "softlight"
+                | "hue"
+                | "saturation"
+                | "color"
+                | "luminosity"
+        )
     )
 }

@@ -43,8 +43,7 @@ mod traverse;
 mod types;
 
 pub use collect::{
-    CollectError, EmbedSpec, collect_embed_assets, fxg_advanced_class_names,
-    fxg_text_wrapper_names,
+    CollectError, EmbedSpec, collect_embed_assets, fxg_advanced_class_names, fxg_text_wrapper_names,
 };
 pub use console::link_console;
 pub use emit::{emit_asset_tags, link_with_assets, link_with_framework};

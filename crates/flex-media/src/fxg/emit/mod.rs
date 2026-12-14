@@ -165,7 +165,9 @@ fn advanced_classes(
     use super::blend::is_pixel_bender;
     use super::text::{AdvancedKind, JavaRandom, create_unique_name};
     use super::tree::parse_fxg_tree;
-    let Ok(root) = parse_fxg_tree(bytes) else { return Vec::new() };
+    let Ok(root) = parse_fxg_tree(bytes) else {
+        return Vec::new();
+    };
     let mut out = Vec::new();
     let mut rng = JavaRandom::new(0xA5A5_5A5A);
     let mut group_index = 0usize;
@@ -187,8 +189,10 @@ fn advanced_classes(
         if matches!(node.name.as_str(), "Group" | "RichText" | "TextGraphic") {
             *group_index += 1;
         }
-        let advanced = matches!(node.name.as_str(), "Group" | "Rect" | "Ellipse" | "Path" | "Line" | "RichText" | "TextGraphic")
-            && matches!(node.attr("maskType"), Some("alpha" | "luminosity"));
+        let advanced = matches!(
+            node.name.as_str(),
+            "Group" | "Rect" | "Ellipse" | "Path" | "Line" | "RichText" | "TextGraphic"
+        ) && matches!(node.attr("maskType"), Some("alpha" | "luminosity"));
         if is_pixel_bender(node.attr("blendMode")) {
             // FlexFXG2SWFTranscoder.graphicContentNode sends non-text
             // nodes with PixelBender blends to advancedGraphics with
@@ -261,7 +265,14 @@ fn advanced_classes(
         }
     }
     for child in &root.children {
-        walk(child, &mut group_index, &mut out, &mut rng, package, class_name);
+        walk(
+            child,
+            &mut group_index,
+            &mut out,
+            &mut rng,
+            package,
+            class_name,
+        );
     }
     // Luminosity masks get the ShaderFilter class bound to the mask
     // sprite (FlexFXG2SWFTranscoder.java:239-283); alpha masks only get

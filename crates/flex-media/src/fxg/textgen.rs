@@ -399,8 +399,12 @@ fn generate_node(
 /// `.textFlow` (`:949-958`).
 fn generate_properties(node: &TextTree, info: &VarInfo, vars: &mut Vars, buf: &mut String) {
     for child in &node.children {
-        let TextChild::Elem(prop) = child else { continue };
-        let Some(property) = link_property(prop) else { continue };
+        let TextChild::Elem(prop) = child else {
+            continue;
+        };
+        let Some(property) = link_property(prop) else {
+            continue;
+        };
         let _ = vars.set_var(VarKind::RichText);
         buf.push_str("        var tlfElement:TextLayoutFormat = new TextLayoutFormat();\r\n");
         for (name, value) in &prop.attrs {

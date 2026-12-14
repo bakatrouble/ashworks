@@ -291,15 +291,9 @@ impl SubCompiler for FxgAdapter {
         // PixelBender blends): Java `advancedGraphics` registers each
         // generated class as an additional symbol class beside the
         // view (FlexFXG2SWFTranscoder.java:368-452).
-        let advanced = flex_media::fxg_to_swf_with_class(
-            text.as_bytes(),
-            1,
-            &[],
-            &package,
-            &class,
-        )
-        .map(|swf| swf.advanced_classes)
-        .unwrap_or_default();
+        let advanced = flex_media::fxg_to_swf_with_class(text.as_bytes(), 1, &[], &package, &class)
+            .map(|swf| swf.advanced_classes)
+            .unwrap_or_default();
         for extra in &advanced {
             unit.add_dependency(extra.qualified_name.clone());
             unit.embed_classes.push(crate::UnitEmbedClass {

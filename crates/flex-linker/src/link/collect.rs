@@ -45,7 +45,10 @@ pub enum CollectError {
 /// classes; the linker binds them to their text sprites in this order
 /// (`FlexFXG2SWFTranscoder.flexText` additional symbol classes).
 #[must_use]
-pub fn fxg_advanced_class_names(embed_classes: &[(String, String)], class_name: &str) -> Vec<String> {
+pub fn fxg_advanced_class_names(
+    embed_classes: &[(String, String)],
+    class_name: &str,
+) -> Vec<String> {
     embed_classes
         .iter()
         .map(|(qname, _)| qname.clone())

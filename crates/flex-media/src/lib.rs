@@ -46,12 +46,12 @@ pub use font::{
     range_charset, to_swf_font, transcode_font, ttc_face_count,
 };
 pub use fxg::{
-    FlexResourceResolver, FxgBitmap, FxgError, FxgFill, FxgGate, FxgGroup, FxgMapping, FxgPiece,
-    AdvancedKind, FxgAdvancedClass, FxgPlacement, FxgShape, FxgSprite, FxgStroke, FxgSwf,
-    FxgSwfSprite, FxgSymbolClass, FxgTarget,
-    FxgTextWrapper, FxgValidation, FxgWarning, fxg_text_wrappers, fxg_text_wrappers_with_seed,
-    fxg_to_swf, fxg_to_swf_with_class, fxg_to_swf_with_images, parse_fxg_color, transcode_fxg,
-    transcode_fxg_symbol_class, validate_fxg,
+    AdvancedKind, FlexResourceResolver, FxgAdvancedClass, FxgBitmap, FxgError, FxgFill, FxgGate,
+    FxgGroup, FxgMapping, FxgPiece, FxgPlacement, FxgShape, FxgSprite, FxgStroke, FxgSwf,
+    FxgSwfSprite, FxgSymbolClass, FxgTarget, FxgTextWrapper, FxgValidation, FxgWarning,
+    fxg_text_wrappers, fxg_text_wrappers_with_seed, fxg_to_swf, fxg_to_swf_with_class,
+    fxg_to_swf_with_images, parse_fxg_color, transcode_fxg, transcode_fxg_symbol_class,
+    validate_fxg,
 };
 pub use image::{
     ImageError, Jpeg3Asset, JpegAsset, LosslessAsset, Scale9Grid, bitmap_fill_shape,
