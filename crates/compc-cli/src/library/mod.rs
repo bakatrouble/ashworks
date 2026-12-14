@@ -11,7 +11,6 @@
 
 use std::path::Path;
 
-use asc_frontend::ast as A;
 use flex_swc::{CatalogFile, SwcArchive, compute_sha256_hex};
 
 use crate::args::CompcArgs;
@@ -21,6 +20,7 @@ use crate::deps;
 use crate::order::{self, UnitDefs};
 use crate::roots::Roots;
 
+pub(crate) mod defs;
 pub mod digest;
 pub(crate) mod export;
 pub mod factory;
@@ -65,26 +65,6 @@ impl Unit {
     }
 }
 
-fn class_defs(program: &A::Program) -> Vec<String> {
-    let Some(pkg) = program.packages.first() else {
-        return Vec::new();
-    };
-    let prefix = pkg.name.as_deref().unwrap_or("");
-    let mut out = Vec::new();
-    for item in &pkg.items {
-        if let A::PackageItem::Stmt(stmt) = item
-            && let A::Stmt::Class(class) = stmt.as_ref()
-        {
-            out.push(if prefix.is_empty() {
-                class.name.clone()
-            } else {
-                format!("{prefix}:{}", class.name)
-            });
-        }
-    }
-    out
-}
-
 fn compile_unit(source_name: &str, path: &Path) -> Result<Unit, String> {
     let text = std::fs::read_to_string(path)
         .map_err(|e| format!("could not read '{}': {e}", path.display()))?;
@@ -95,7 +75,7 @@ fn compile_unit(source_name: &str, path: &Path) -> Result<Unit, String> {
     let checksum = flex_as3::signature::asc::checksum(&program, &text);
     Ok(Unit {
         script_name: source_name.to_string(),
-        defs: class_defs(&program),
+        defs: defs::top_level_defs(&program),
         inheritance: inheritance.clone(),
         checksum: Some(i64::from(checksum)),
         modtime: export::file_modtime(path),

@@ -20,19 +20,35 @@ pub(super) fn pkg_name_opt(package: &str) -> Option<&str> {
 /// resolves through the same definition catalog (`resolveInheritance`
 /// registers every top-level definition, and the reference pulls a
 /// namespace file off the source path exactly like a class file).
+///
+/// The recorded kinds mirror `As3Compiler.transferDefinitions`
+/// (`As3Compiler.java:1051-1096`): classes/interfaces, named
+/// functions, each `var`/`const` binding, and namespaces become
+/// top-level definitions of the unit.
 pub(super) fn collect_stmt_def(
     package: Option<&str>,
     stmt: &asc_frontend::ast::Stmt,
     unit: &mut CompilationUnit,
 ) {
     use asc_frontend::ast::Stmt;
-    let name = match stmt {
-        Stmt::Class(class) => Some(class.name.clone()),
-        Stmt::Interface(iface) => Some(iface.name.clone()),
-        Stmt::NamespaceDef { name, .. } => Some(name.clone()),
-        _ => None,
-    };
-    if let Some(name) = name {
+    let mut names: Vec<String> = Vec::new();
+    match stmt {
+        Stmt::Class(class) => names.push(class.name.clone()),
+        Stmt::Interface(iface) => names.push(iface.name.clone()),
+        Stmt::NamespaceDef { name, .. } => names.push(name.clone()),
+        Stmt::Function(func) => {
+            if let Some(name) = &func.name {
+                names.push(name.clone());
+            }
+        }
+        Stmt::Var(var) => {
+            for binding in &var.bindings {
+                names.push(binding.name.clone());
+            }
+        }
+        _ => {}
+    }
+    for name in names {
         let qname = match package {
             Some(pkg) => dotted(pkg, &name),
             None => name,
