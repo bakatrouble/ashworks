@@ -9,6 +9,7 @@
 
 mod checks;
 mod cursor;
+mod diag;
 mod lexstate;
 mod productions;
 mod refs;
@@ -220,90 +221,6 @@ pub(crate) struct Open {
     pub(crate) attrs: Vec<Attribute>,
 }
 
-/// Diagnostic for a document with no root element token: inputs of at
-/// most three bytes report premature EOF at `1:1`; longer inputs
-/// (prolog-only decl, whitespace padding) report the empty-token
-/// InvalidToken at the EOF position (reference-probed boundary).
-fn empty_document_error(source: &str) -> ParseError {
-    if source.len() <= 3 {
-        return ParseError::PrematureEndOfFile;
-    }
-    let line = u32::try_from(source.matches('\n').count()).unwrap_or(u32::MAX) + 1;
-    let last_line_len = source.rsplit('\n').next().map_or(0, str::len);
-    let col = u32::try_from(last_line_len).unwrap_or(u32::MAX) + 1;
-    ParseError::EmptyDocument { line, col }
-}
-
-/// Xerces fatal at EOF inside open elements (`PrematureEOF` family):
-/// the SAX scanner reports `XML document structures must start and end
-/// within the same entity.` at the EOF locator position before the
-/// grammar ever runs, so a token stream that simply runs out maps here.
-fn eof_structures_error(source: &str) -> ParseError {
-    let (line, col) = checks::position_after(source, source.len());
-    ParseError::ScannerError {
-        message: "XML document structures must start and end within the same entity.".to_string(),
-        line,
-        col,
-        colon: false,
-    }
-}
-
-fn map_unexpected_end(error: ParseError, source: &str) -> ParseError {
-    if error == ParseError::UnexpectedEnd {
-        eof_structures_error(source)
-    } else {
-        error
-    }
-}
-
-/// `parseApplication` expects a START_ELEMENT root: a language tag there
-/// is the JavaCC `InvalidToken` following the empty stream-start token.
-/// Its position is the SAX locator just past the root start tag (the
-/// first token's begin position, `MxmlScanner.assignTokenPosition`).
-fn root_language_error(open: &Open, source: &str) -> ParseError {
-    let bytes = source.as_bytes();
-    let mut i = bytes.iter().position(|&b| b == b'<').unwrap_or(0);
-    let mut quote: Option<u8> = None;
-    while i < bytes.len() {
-        match quote {
-            Some(q) if bytes[i] == q => quote = None,
-            Some(_) => {}
-            None if bytes[i] == b'"' || bytes[i] == b'\'' => quote = Some(bytes[i]),
-            None if bytes[i] == b'>' => break,
-            None => {}
-        }
-        i += 1;
-    }
-    let (line, col) = checks::position_after(source, (i + 1).min(source.len()));
-    ParseError::InvalidToken {
-        parent: String::new(),
-        child: format!("<{}>", open.tag.qualified()),
-        line,
-        col,
-    }
-}
-
-/// Trailing markup after the root element: an element is
-/// `InvalidMarkupAfterRootElement` at its name, character data is
-/// `ContentIllegalInTrailingMisc` at its first character.
-fn trailing_error(cursor: &Cursor) -> Option<ParseError> {
-    match cursor.peek() {
-        Some(Tok::Open { tag, .. }) => Some(ParseError::TrailingContent {
-            line: tag.line,
-            col: tag.col.saturating_add(1),
-        }),
-        Some(Tok::Text(_, line, col)) => Some(ParseError::TrailingText {
-            line: *line,
-            col: *col,
-        }),
-        Some(Tok::Close { line, col, .. }) => Some(ParseError::TrailingContent {
-            line: *line,
-            col: col.saturating_add(1),
-        }),
-        None => None,
-    }
-}
-
 /// Entry point: `parseApplication` — one root component + EOF.
 ///
 /// Leading character data is rejected as a prolog violation, mirroring
@@ -321,14 +238,14 @@ pub fn parse(source: &str) -> Result<Document, ParseError> {
         inner_class_names: HashSet::new(),
     };
     let Some(open) = cursor.next_open() else {
-        return Err(empty_document_error(source));
+        return Err(diag::empty_document_error(source));
     };
     if open.lang.is_some() {
-        return Err(root_language_error(&open, source));
+        return Err(diag::root_language_error(&open, source));
     }
     let root = parse_application_component(&mut cursor, open)
-        .map_err(|error| map_unexpected_end(error, source))?;
-    if let Some(error) = trailing_error(&cursor) {
+        .map_err(|error| diag::map_unexpected_end(error, source))?;
+    if let Some(error) = diag::trailing_error(&cursor) {
         return Err(error);
     }
     Ok(Document {
@@ -360,14 +277,14 @@ pub fn parse_all(source: &str) -> Result<Document, Vec<ParseError>> {
         inner_class_names: HashSet::new(),
     };
     let Some(open) = cursor.next_open() else {
-        return Err(vec![empty_document_error(source)]);
+        return Err(vec![diag::empty_document_error(source)]);
     };
     if open.lang.is_some() {
-        return Err(vec![root_language_error(&open, source)]);
+        return Err(vec![diag::root_language_error(&open, source)]);
     }
     match parse_application_component(&mut cursor, open) {
         Ok(root) => {
-            if let Some(error) = trailing_error(&cursor) {
+            if let Some(error) = diag::trailing_error(&cursor) {
                 cursor.errors.push(error);
             }
             if cursor.errors.is_empty() {
@@ -385,7 +302,7 @@ pub fn parse_all(source: &str) -> Result<Document, Vec<ParseError>> {
             Err(cursor
                 .errors
                 .into_iter()
-                .map(|error| map_unexpected_end(error, source))
+                .map(|error| diag::map_unexpected_end(error, source))
                 .collect())
         }
     }
@@ -408,8 +325,8 @@ pub fn parse_xml_fragment(source: &str) -> Result<Node, ParseError> {
         inner_class_names: HashSet::new(),
     };
     let Some(open) = cursor.next_open() else {
-        return Err(empty_document_error(source));
+        return Err(diag::empty_document_error(source));
     };
     parse_anonymous_object(&mut cursor, open, String::new())
-        .map_err(|error| map_unexpected_end(error, source))
+        .map_err(|error| diag::map_unexpected_end(error, source))
 }

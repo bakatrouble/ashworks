@@ -120,10 +120,7 @@ pub(super) fn normalize_xml_error(
     }
     let lt = find_tag_start(source, region_start, scan_end);
     if source.as_bytes().get(lt) == Some(&b'<')
-        && !matches!(
-            source.as_bytes().get(lt + 1),
-            Some(b'/') | Some(b'!') | Some(b'?')
-        )
+        && !matches!(source.as_bytes().get(lt + 1), Some(b'/' | b'!' | b'?'))
         && let Some(error) = scan_start_tag(source, lt, bound)
     {
         return error;

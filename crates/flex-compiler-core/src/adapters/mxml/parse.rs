@@ -40,15 +40,23 @@ pub(super) fn parse_all_mxml(
                                 "{path}(1): col: 1 Error: Content is not allowed in prolog.\n\n{first}\n^\n"
                             )
                         }
-                        ParseError::WhitespaceBeforePi { line, col } => {
-                            super::super::report::embed_block(
-                                &path,
-                                *line,
-                                Some(*col),
-                                &message,
-                                excerpt(*line),
-                            )
-                        }
+                        // CompilerMessage log shape (`col: N:`): the
+                        // reserved-PI remap, trailing markup after the
+                        // root element, and colon-flagged scanner fatals.
+                        ParseError::WhitespaceBeforePi { line, col }
+                        | ParseError::TrailingContent { line, col }
+                        | ParseError::ScannerError {
+                            line,
+                            col,
+                            colon: true,
+                            ..
+                        } => super::super::report::embed_block(
+                            &path,
+                            *line,
+                            Some(*col),
+                            &message,
+                            excerpt(*line),
+                        ),
                         ParseError::MismatchedEnd { line, col, .. } if *line > 0 => {
                             super::super::report::asc_block(
                                 &path,
@@ -63,7 +71,15 @@ pub(super) fn parse_all_mxml(
                         | ParseError::EmptyDocument { line, col }
                         | ParseError::InvalidToken { line, col, .. }
                         | ParseError::TrailingText { line, col }
-                        | ParseError::UnexpectedElementAt { line, col, .. } => super::super::report::asc_block(
+                        | ParseError::UnexpectedElementAt { line, col, .. }
+                        // Xerces scanner fatals on the logError shape:
+                        // the SAX locator position rides the error.
+                        | ParseError::ScannerError {
+                            line,
+                            col,
+                            colon: false,
+                            ..
+                        } => super::super::report::asc_block(
                             &path,
                             *line,
                             *col,
@@ -80,42 +96,6 @@ pub(super) fn parse_all_mxml(
                         | ParseError::BindingInDeclarations { line, .. }
                         | ParseError::StateNameRequired { line } => {
                             super::super::report::generic(&path, i32::try_from(*line).unwrap_or(i32::MAX), false, &message, &lines)
-                        }
-                        // Trailing element markup after the root element
-                        // (`InvalidMarkupAfterRootElement`, logged as a
-                        // CompilerMessage with the col:-colon shape).
-                        ParseError::TrailingContent { line, col } => {
-                            super::super::report::embed_block(
-                                &path,
-                                *line,
-                                Some(*col),
-                                &message,
-                                excerpt(*line),
-                            )
-                        }
-                        // Xerces scanner fatals: the SAX locator position
-                        // rides the error; `colon` selects the
-                        // CompilerMessage log shape over logError's.
-                        ParseError::ScannerError {
-                            line, col, colon, ..
-                        } => {
-                            if *colon {
-                                super::super::report::embed_block(
-                                    &path,
-                                    *line,
-                                    Some(*col),
-                                    &message,
-                                    excerpt(*line),
-                                )
-                            } else {
-                                super::super::report::asc_block(
-                                    &path,
-                                    *line,
-                                    *col,
-                                    &message,
-                                    excerpt(*line),
-                                )
-                            }
                         }
                         _ => format!("{path}: Error: {error}\n"),
                     }

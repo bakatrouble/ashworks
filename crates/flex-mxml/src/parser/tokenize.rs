@@ -12,6 +12,10 @@ use super::{ParseError, Tok};
 /// `tokenize` output: tokens, language namespace, PI payloads.
 pub(crate) type TokenizeOut = (Vec<Tok>, Option<String>, Vec<String>);
 
+#[allow(
+    clippy::too_many_lines,
+    reason = "one match arm per SAX event kind, mirroring MxmlScanner's handler methods"
+)]
 pub(crate) fn tokenize(source: &str) -> Result<TokenizeOut, ParseError> {
     if let Some(error) = super::checks::leading_xml_pi_error(source) {
         return Err(error);
@@ -234,9 +238,7 @@ pub(crate) fn tokenize(source: &str) -> Result<TokenizeOut, ParseError> {
                 // one general reference — including names with spaces
                 // (`& b;`) and invalid character references (`&#xZZ;`):
                 // the Xerces reference rules arbitrate all of them.
-                if let Err(error) = super::refs::parse_reference(source, start) {
-                    return Err(error);
-                }
+                super::refs::parse_reference(source, start)?;
                 let text = match name.as_str() {
                     "amp" => "&".to_string(),
                     "lt" => "<".to_string(),

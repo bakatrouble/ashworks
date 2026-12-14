@@ -132,7 +132,7 @@ pub(super) fn parse_private(cursor: &mut Cursor, open: &Open) -> Result<Node, Pa
                 if let Some(Tok::Text(t, ..)) = cursor.toks.get(cursor.pos).cloned() {
                     cursor.pos += 1;
                     if !t.trim().is_empty() {
-                        prev = t.clone();
+                        prev.clone_from(&t);
                         children.push(Node::Text(t));
                     }
                 }
@@ -165,7 +165,7 @@ pub(super) fn parse_design_layer(cursor: &mut Cursor, open: Open) -> Result<Node
             Some(Tok::Text(..)) => {
                 if let Some(Tok::Text(t, ..)) = cursor.toks.get(cursor.pos).cloned() {
                     cursor.pos += 1;
-                    prev = t.clone();
+                    prev.clone_from(&t);
                     children.push(Node::Text(t));
                 }
             }

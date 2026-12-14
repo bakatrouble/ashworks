@@ -126,7 +126,7 @@ pub(crate) fn root_text_errors(target: &str, text: &str) -> Vec<String> {
     let mut out = Vec::new();
     // A self-closing root has no content: trailing character data is
     // the parser's trailing-section diagnostic, not a root-text error.
-    let mut depth: i32 = if self_closing { 0 } else { 1 };
+    let mut depth: i32 = i32::from(!self_closing);
     while i < scan.chars.len() && depth > 0 {
         if scan.starts(i, "<!--") {
             let Some(end) = scan.find_from(i, "-->") else {

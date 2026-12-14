@@ -3,6 +3,7 @@
 mod document_checks;
 mod r#gen;
 mod grammar_errors;
+mod grammar_scan;
 mod parse;
 mod prolog_kind;
 mod skin;

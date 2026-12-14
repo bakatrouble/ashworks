@@ -7,11 +7,9 @@
 
 use super::super::scan::Lang;
 use super::super::{Cursor, Open, ParseError, Tok};
+use super::groups::{parse_array, parse_state};
 use super::structures::{parse_design_layer, parse_reparent};
-use super::{
-    invalid_token, parse_anonymous_object, parse_array, parse_primitive, parse_state, peek_open,
-    text_token,
-};
+use super::{invalid_token, parse_anonymous_object, parse_primitive, peek_open, text_token};
 use crate::dom::{Node, PrimitiveKind};
 
 /// `parseArray` children (`Grammar.jj:497-522`): CDATA, design layers,
@@ -61,7 +59,7 @@ pub(super) fn parse_model(cursor: &mut Cursor, open: Open) -> Result<Node, Parse
             Some(Tok::Text(..)) => {
                 if let Some(Tok::Text(t, ..)) = cursor.toks.get(cursor.pos).cloned() {
                     cursor.pos += 1;
-                    prev = t.clone();
+                    prev.clone_from(&t);
                     children.push(Node::Text(t));
                 }
             }
@@ -112,7 +110,7 @@ pub(super) fn parse_xml_like(
             Some(Tok::Text(..)) => {
                 if let Some(Tok::Text(t, ..)) = cursor.toks.get(cursor.pos).cloned() {
                     cursor.pos += 1;
-                    prev = t.clone();
+                    prev.clone_from(&t);
                     children.push(Node::Text(t));
                 }
             }
@@ -167,7 +165,7 @@ pub(super) fn parse_vector(cursor: &mut Cursor, open: Open) -> Result<Node, Pars
             Some(Tok::Text(..)) => {
                 if let Some(Tok::Text(t, ..)) = cursor.toks.get(cursor.pos).cloned() {
                     cursor.pos += 1;
-                    prev = t.clone();
+                    prev.clone_from(&t);
                     children.push(Node::Text(t));
                 }
             }
@@ -205,7 +203,7 @@ pub(super) fn parse_arguments(cursor: &mut Cursor, open: Open) -> Result<Node, P
             Some(Tok::Text(..)) => {
                 if let Some(Tok::Text(t, ..)) = cursor.toks.get(cursor.pos).cloned() {
                     cursor.pos += 1;
-                    prev = t.clone();
+                    prev.clone_from(&t);
                     children.push(Node::Text(t));
                 }
             }
@@ -291,7 +289,7 @@ pub(super) fn parse_request(cursor: &mut Cursor, open: &Open) -> Result<Node, Pa
             Some(Tok::Text(..)) => {
                 if let Some(Tok::Text(t, ..)) = cursor.toks.get(cursor.pos).cloned() {
                     cursor.pos += 1;
-                    prev = t.clone();
+                    prev.clone_from(&t);
                     children.push(Node::Text(t));
                 }
             }

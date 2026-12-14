@@ -12,8 +12,9 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 use flex_mxml::dom::Node;
-use flex_mxml::r#gen::{ComponentInfo, ComponentModel, resolve_tag_class, state_tag};
+use flex_mxml::r#gen::{ComponentInfo, ComponentModel, resolve_tag_class};
 
+use super::mxml::component_tags::component_tags;
 pub use super::mxml_class::{derive_mxml_class, derive_mxml_class_in};
 use super::mxml_service_meta::{collect_renderer_views, collect_views};
 use crate::resolve::{AbcCache, AbcMemberTables, component_info};
@@ -280,51 +281,6 @@ pub(crate) fn root_tag(doc: &flex_mxml::dom::Document) -> Option<&flex_mxml::dom
         | Node::Anonymous { tag, .. } => Some(tag),
         _ => None,
     }
-}
-
-/// Every component element tag in the document (root included), with a
-/// flag for the document root. Lowercase elements are initializers, not
-/// components. `State` nodes contribute their own tag plus their
-/// children (`ComponentBuilder.analyze(StateNode)`, ComponentBuilder.java:153-164).
-fn component_tags(doc: &flex_mxml::dom::Document) -> Vec<(flex_mxml::dom::Tag, bool)> {
-    fn walk(node: &Node, root: bool, out: &mut Vec<(flex_mxml::dom::Tag, bool)>) {
-        match node {
-            Node::State { line, .. } => out.push((state_tag(*line), false)),
-            Node::Application { tag, .. } | Node::Component { tag, .. }
-                if !tag.local.starts_with(|c: char| c.is_ascii_lowercase())
-                    || matches!(
-                        tag.local.as_str(),
-                        "operation" | "method" | "arguments" | "request"
-                    ) =>
-            {
-                out.push((tag.clone(), root));
-            }
-            _ => {}
-        }
-        if matches!(node, Node::Application { .. } | Node::Component { .. })
-            || matches!(
-                node,
-                Node::Declarations { .. }
-                    | Node::State { .. }
-                    // Generic elements downgraded inside a service lex
-                    // state are ordinary components to the builder
-                    // (`<mx:method>` in a WebService resolves and fails
-                    // like any other component tag).
-                    | Node::WebService { .. }
-                    | Node::RemoteObject { .. }
-                    | Node::HttpService { .. }
-                    | Node::Operation { .. }
-                    | Node::Method { .. }
-            )
-        {
-            for child in children_of(node) {
-                walk(child, false, out);
-            }
-        }
-    }
-    let mut out = Vec::new();
-    walk(&doc.root, true, &mut out);
-    out
 }
 
 /// Render positioned validation diagnostics as the reference does:

@@ -42,6 +42,7 @@ pub struct MxmlAdapter {
     main_source: Option<String>,
 }
 
+pub(super) mod component_tags;
 mod constructors;
 mod deps_refresh;
 mod frame_factory;

@@ -57,10 +57,13 @@ pub mod header;
 pub mod interface;
 mod layers;
 pub(crate) use layers::{FlatChild, LayerInfo, flatten};
+mod event_attrs;
 mod manifest;
+
+pub use event_attrs::EVENT_ATTRS;
 pub use manifest::{
-    EVENT_ATTRS, child_component_class, is_named_property_tag, resolve_tag_class,
-    rpc_operation_class, service_tag, state_tag,
+    child_component_class, is_named_property_tag, resolve_tag_class, rpc_operation_class,
+    service_tag, state_tag,
 };
 mod model_lookup;
 pub use names::{binding_dest_type, color_value, is_assignable_to, is_subclass_of};
