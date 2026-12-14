@@ -197,20 +197,20 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
 
         style.mx_internal::setLocalStyle('backgroundColor', 0xffffff);
         keys.push("backgroundColor");
-        style.mx_internal::setLocalStyle('borderSkin', mx.skins.spark.BorderSkin);
-        keys.push("borderSkin");
-        style.mx_internal::setLocalStyle('borderStyle', "solid");
-        keys.push("borderStyle");
         style.mx_internal::setLocalStyle('paddingBottom', -1);
         keys.push("paddingBottom");
-        style.mx_internal::setLocalStyle('paddingLeft', -1);
-        keys.push("paddingLeft");
         style.mx_internal::setLocalStyle('paddingRight', -1);
         keys.push("paddingRight");
         style.mx_internal::setLocalStyle('paddingTop', -1);
         keys.push("paddingTop");
+        style.mx_internal::setLocalStyle('borderSkin', mx.skins.spark.BorderSkin);
+        keys.push("borderSkin");
+        style.mx_internal::setLocalStyle('borderStyle', "solid");
+        keys.push("borderStyle");
         style.mx_internal::setLocalStyle('verticalGap', -1);
         keys.push("verticalGap");
+        style.mx_internal::setLocalStyle('paddingLeft', -1);
+        keys.push("paddingLeft");
 
 
         selector = null;
@@ -234,36 +234,36 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
+        style.mx_internal::setLocalStyle('upSkin', null);
+        keys.push("upSkin");
+        style.mx_internal::setLocalStyle('textAlign', "start");
+        keys.push("textAlign");
+        style.mx_internal::setLocalStyle('paddingRight', 5);
+        keys.push("paddingRight");
+        style.mx_internal::setLocalStyle('skin', mx.skins.spark.AccordionHeaderSkin);
+        keys.push("skin");
         style.mx_internal::setLocalStyle('disabledSkin', null);
         keys.push("disabledSkin");
+        style.mx_internal::setLocalStyle('selectedOverSkin', null);
+        keys.push("selectedOverSkin");
+        style.mx_internal::setLocalStyle('selectedDisabledSkin', null);
+        keys.push("selectedDisabledSkin");
         style.mx_internal::setLocalStyle('downSkin', null);
         keys.push("downSkin");
         style.mx_internal::setLocalStyle('horizontalGap', 2);
         keys.push("horizontalGap");
-        style.mx_internal::setLocalStyle('overSkin', null);
-        keys.push("overSkin");
-        style.mx_internal::setLocalStyle('paddingLeft', 5);
-        keys.push("paddingLeft");
-        style.mx_internal::setLocalStyle('paddingRight', 5);
-        keys.push("paddingRight");
         style.mx_internal::setLocalStyle('paddingBottom', 0);
         keys.push("paddingBottom");
-        style.mx_internal::setLocalStyle('paddingTop', 0);
-        keys.push("paddingTop");
-        style.mx_internal::setLocalStyle('selectedDisabledSkin', null);
-        keys.push("selectedDisabledSkin");
         style.mx_internal::setLocalStyle('selectedDownSkin', null);
         keys.push("selectedDownSkin");
-        style.mx_internal::setLocalStyle('selectedOverSkin', null);
-        keys.push("selectedOverSkin");
+        style.mx_internal::setLocalStyle('overSkin', null);
+        keys.push("overSkin");
         style.mx_internal::setLocalStyle('selectedUpSkin', null);
         keys.push("selectedUpSkin");
-        style.mx_internal::setLocalStyle('skin', mx.skins.spark.AccordionHeaderSkin);
-        keys.push("skin");
-        style.mx_internal::setLocalStyle('textAlign', "start");
-        keys.push("textAlign");
-        style.mx_internal::setLocalStyle('upSkin', null);
-        keys.push("upSkin");
+        style.mx_internal::setLocalStyle('paddingTop', 0);
+        keys.push("paddingTop");
+        style.mx_internal::setLocalStyle('paddingLeft', 5);
+        keys.push("paddingLeft");
 
 
         selector = null;
@@ -289,12 +289,12 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
 
         style.mx_internal::setLocalStyle('paddingBottom', 10);
         keys.push("paddingBottom");
-        style.mx_internal::setLocalStyle('paddingLeft', 10);
-        keys.push("paddingLeft");
         style.mx_internal::setLocalStyle('paddingRight', 10);
         keys.push("paddingRight");
         style.mx_internal::setLocalStyle('paddingTop', 2);
         keys.push("paddingTop");
+        style.mx_internal::setLocalStyle('paddingLeft', 10);
+        keys.push("paddingLeft");
 
 
         selector = null;
@@ -320,16 +320,16 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
 
         style.mx_internal::setLocalStyle('backgroundColor', 0xffffff);
         keys.push("backgroundColor");
-        style.mx_internal::setLocalStyle('horizontalAlign', "center");
-        keys.push("horizontalAlign");
         style.mx_internal::setLocalStyle('paddingBottom', 24);
         keys.push("paddingBottom");
-        style.mx_internal::setLocalStyle('paddingLeft', 24);
-        keys.push("paddingLeft");
+        style.mx_internal::setLocalStyle('horizontalAlign', "center");
+        keys.push("horizontalAlign");
         style.mx_internal::setLocalStyle('paddingRight', 24);
         keys.push("paddingRight");
         style.mx_internal::setLocalStyle('paddingTop', 24);
         keys.push("paddingTop");
+        style.mx_internal::setLocalStyle('paddingLeft', 24);
+        keys.push("paddingLeft");
 
 
         selector = null;
@@ -353,22 +353,22 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
-        style.mx_internal::setLocalStyle('borderSkin', mx.skins.halo.HaloBorder);
-        keys.push("borderSkin");
-        style.mx_internal::setLocalStyle('cornerRadius', 5);
-        keys.push("cornerRadius");
-        style.mx_internal::setLocalStyle('fillAlphas', [0, 0]);
-        keys.push("fillAlphas");
-        style.mx_internal::setLocalStyle('fillColors', [0xffffff, 0xffffff]);
-        keys.push("fillColors");
         style.mx_internal::setLocalStyle('paddingBottom', 4);
         keys.push("paddingBottom");
-        style.mx_internal::setLocalStyle('paddingLeft', 8);
-        keys.push("paddingLeft");
         style.mx_internal::setLocalStyle('paddingRight', 8);
         keys.push("paddingRight");
+        style.mx_internal::setLocalStyle('fillColors', [0xffffff, 0xffffff]);
+        keys.push("fillColors");
         style.mx_internal::setLocalStyle('paddingTop', 5);
         keys.push("paddingTop");
+        style.mx_internal::setLocalStyle('borderSkin', mx.skins.halo.HaloBorder);
+        keys.push("borderSkin");
+        style.mx_internal::setLocalStyle('fillAlphas', [0, 0]);
+        keys.push("fillAlphas");
+        style.mx_internal::setLocalStyle('paddingLeft', 8);
+        keys.push("paddingLeft");
+        style.mx_internal::setLocalStyle('cornerRadius', 5);
+        keys.push("cornerRadius");
 
 
         selector = null;
@@ -394,20 +394,20 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
 
         style.mx_internal::setLocalStyle('horizontalGap', 2);
         keys.push("horizontalGap");
-        style.mx_internal::setLocalStyle('labelVerticalOffset', 1);
-        keys.push("labelVerticalOffset");
-        style.mx_internal::setLocalStyle('paddingLeft', 6);
-        keys.push("paddingLeft");
-        style.mx_internal::setLocalStyle('paddingRight', 6);
-        keys.push("paddingRight");
         style.mx_internal::setLocalStyle('textAlign', "center");
         keys.push("textAlign");
+        style.mx_internal::setLocalStyle('paddingRight', 6);
+        keys.push("paddingRight");
         style.mx_internal::setLocalStyle('skin', mx.skins.spark.ButtonSkin);
         keys.push("skin");
-        style.mx_internal::setLocalStyle('emphasizedSkin', mx.skins.spark.DefaultButtonSkin);
-        keys.push("emphasizedSkin");
+        style.mx_internal::setLocalStyle('labelVerticalOffset', 1);
+        keys.push("labelVerticalOffset");
         style.mx_internal::setLocalStyle('verticalGap', 2);
         keys.push("verticalGap");
+        style.mx_internal::setLocalStyle('paddingLeft', 6);
+        keys.push("paddingLeft");
+        style.mx_internal::setLocalStyle('emphasizedSkin', mx.skins.spark.DefaultButtonSkin);
+        keys.push("emphasizedSkin");
 
 
         selector = null;
@@ -431,18 +431,18 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
-        style.mx_internal::setLocalStyle('firstButtonStyleName', "buttonBarFirstButtonStyle");
-        keys.push("firstButtonStyleName");
-        style.mx_internal::setLocalStyle('horizontalAlign', "center");
-        keys.push("horizontalAlign");
-        style.mx_internal::setLocalStyle('horizontalGap', -1);
-        keys.push("horizontalGap");
-        style.mx_internal::setLocalStyle('lastButtonStyleName', "buttonBarLastButtonStyle");
-        keys.push("lastButtonStyleName");
-        style.mx_internal::setLocalStyle('textAlign', "center");
-        keys.push("textAlign");
         style.mx_internal::setLocalStyle('verticalAlign', "middle");
         keys.push("verticalAlign");
+        style.mx_internal::setLocalStyle('horizontalGap', -1);
+        keys.push("horizontalGap");
+        style.mx_internal::setLocalStyle('firstButtonStyleName', "buttonBarFirstButtonStyle");
+        keys.push("firstButtonStyleName");
+        style.mx_internal::setLocalStyle('textAlign', "center");
+        keys.push("textAlign");
+        style.mx_internal::setLocalStyle('horizontalAlign', "center");
+        keys.push("horizontalAlign");
+        style.mx_internal::setLocalStyle('lastButtonStyleName', "buttonBarLastButtonStyle");
+        keys.push("lastButtonStyleName");
         style.mx_internal::setLocalStyle('verticalGap', 0);
         keys.push("verticalGap");
 
@@ -526,26 +526,26 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
-        style.mx_internal::setLocalStyle('disabledSkin', null);
-        keys.push("disabledSkin");
         style.mx_internal::setLocalStyle('downSkin', null);
         keys.push("downSkin");
+        style.mx_internal::setLocalStyle('upSkin', null);
+        keys.push("upSkin");
         style.mx_internal::setLocalStyle('horizontalGap', 1);
         keys.push("horizontalGap");
-        style.mx_internal::setLocalStyle('overSkin', null);
-        keys.push("overSkin");
-        style.mx_internal::setLocalStyle('selectedDisabledSkin', null);
-        keys.push("selectedDisabledSkin");
         style.mx_internal::setLocalStyle('selectedDownSkin', null);
         keys.push("selectedDownSkin");
-        style.mx_internal::setLocalStyle('selectedOverSkin', null);
-        keys.push("selectedOverSkin");
+        style.mx_internal::setLocalStyle('overSkin', null);
+        keys.push("overSkin");
         style.mx_internal::setLocalStyle('selectedUpSkin', null);
         keys.push("selectedUpSkin");
         style.mx_internal::setLocalStyle('skin', mx.skins.spark.ButtonBarMiddleButtonSkin);
         keys.push("skin");
-        style.mx_internal::setLocalStyle('upSkin', null);
-        keys.push("upSkin");
+        style.mx_internal::setLocalStyle('disabledSkin', null);
+        keys.push("disabledSkin");
+        style.mx_internal::setLocalStyle('selectedOverSkin', null);
+        keys.push("selectedOverSkin");
+        style.mx_internal::setLocalStyle('selectedDisabledSkin', null);
+        keys.push("selectedDisabledSkin");
 
 
         selector = null;
@@ -573,18 +573,18 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
         keys.push("horizontalGap");
         style.mx_internal::setLocalStyle('paddingBottom', 10);
         keys.push("paddingBottom");
-        style.mx_internal::setLocalStyle('paddingLeft', 6);
-        keys.push("paddingLeft");
-        style.mx_internal::setLocalStyle('paddingRight', 6);
-        keys.push("paddingRight");
-        style.mx_internal::setLocalStyle('paddingTop', 6);
-        keys.push("paddingTop");
         style.mx_internal::setLocalStyle('textAlign', "center");
         keys.push("textAlign");
         style.mx_internal::setLocalStyle('todayColor', 0x818181);
         keys.push("todayColor");
+        style.mx_internal::setLocalStyle('paddingRight', 6);
+        keys.push("paddingRight");
+        style.mx_internal::setLocalStyle('paddingTop', 6);
+        keys.push("paddingTop");
         style.mx_internal::setLocalStyle('verticalGap', 6);
         keys.push("verticalGap");
+        style.mx_internal::setLocalStyle('paddingLeft', 6);
+        keys.push("paddingLeft");
 
 
         selector = null;
@@ -608,58 +608,58 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
-        style.mx_internal::setLocalStyle('disabledIcon', null);
-        keys.push("disabledIcon");
-        style.mx_internal::setLocalStyle('disabledSkin', null);
-        keys.push("disabledSkin");
-        style.mx_internal::setLocalStyle('downIcon', null);
-        keys.push("downIcon");
-        style.mx_internal::setLocalStyle('downSkin', null);
-        keys.push("downSkin");
-        style.mx_internal::setLocalStyle('fontWeight', "normal");
-        keys.push("fontWeight");
-        style.mx_internal::setLocalStyle('horizontalGap', 3);
-        keys.push("horizontalGap");
-        style.mx_internal::setLocalStyle('icon', mx.skins.spark.CheckBoxSkin);
-        keys.push("icon");
-        style.mx_internal::setLocalStyle('labelVerticalOffset', 1);
-        keys.push("labelVerticalOffset");
-        style.mx_internal::setLocalStyle('overIcon', null);
-        keys.push("overIcon");
-        style.mx_internal::setLocalStyle('overSkin', null);
-        keys.push("overSkin");
-        style.mx_internal::setLocalStyle('paddingBottom', -1);
-        keys.push("paddingBottom");
-        style.mx_internal::setLocalStyle('paddingLeft', 0);
-        keys.push("paddingLeft");
-        style.mx_internal::setLocalStyle('paddingRight', 0);
-        keys.push("paddingRight");
-        style.mx_internal::setLocalStyle('paddingTop', -1);
-        keys.push("paddingTop");
-        style.mx_internal::setLocalStyle('selectedDisabledIcon', null);
-        keys.push("selectedDisabledIcon");
-        style.mx_internal::setLocalStyle('selectedDisabledSkin', null);
-        keys.push("selectedDisabledSkin");
-        style.mx_internal::setLocalStyle('selectedDownIcon', null);
-        keys.push("selectedDownIcon");
-        style.mx_internal::setLocalStyle('selectedDownSkin', null);
-        keys.push("selectedDownSkin");
-        style.mx_internal::setLocalStyle('selectedOverIcon', null);
-        keys.push("selectedOverIcon");
-        style.mx_internal::setLocalStyle('selectedOverSkin', null);
-        keys.push("selectedOverSkin");
-        style.mx_internal::setLocalStyle('selectedUpIcon', null);
-        keys.push("selectedUpIcon");
-        style.mx_internal::setLocalStyle('selectedUpSkin', null);
-        keys.push("selectedUpSkin");
-        style.mx_internal::setLocalStyle('skin', null);
-        keys.push("skin");
-        style.mx_internal::setLocalStyle('textAlign', "start");
-        keys.push("textAlign");
-        style.mx_internal::setLocalStyle('upIcon', null);
-        keys.push("upIcon");
         style.mx_internal::setLocalStyle('upSkin', null);
         keys.push("upSkin");
+        style.mx_internal::setLocalStyle('paddingRight', 0);
+        keys.push("paddingRight");
+        style.mx_internal::setLocalStyle('upIcon', null);
+        keys.push("upIcon");
+        style.mx_internal::setLocalStyle('icon', mx.skins.spark.CheckBoxSkin);
+        keys.push("icon");
+        style.mx_internal::setLocalStyle('skin', null);
+        keys.push("skin");
+        style.mx_internal::setLocalStyle('paddingBottom', -1);
+        keys.push("paddingBottom");
+        style.mx_internal::setLocalStyle('paddingTop', -1);
+        keys.push("paddingTop");
+        style.mx_internal::setLocalStyle('labelVerticalOffset', 1);
+        keys.push("labelVerticalOffset");
+        style.mx_internal::setLocalStyle('fontWeight', "normal");
+        keys.push("fontWeight");
+        style.mx_internal::setLocalStyle('textAlign', "start");
+        keys.push("textAlign");
+        style.mx_internal::setLocalStyle('selectedUpIcon', null);
+        keys.push("selectedUpIcon");
+        style.mx_internal::setLocalStyle('overIcon', null);
+        keys.push("overIcon");
+        style.mx_internal::setLocalStyle('selectedOverIcon', null);
+        keys.push("selectedOverIcon");
+        style.mx_internal::setLocalStyle('disabledSkin', null);
+        keys.push("disabledSkin");
+        style.mx_internal::setLocalStyle('selectedDisabledIcon', null);
+        keys.push("selectedDisabledIcon");
+        style.mx_internal::setLocalStyle('selectedOverSkin', null);
+        keys.push("selectedOverSkin");
+        style.mx_internal::setLocalStyle('selectedDisabledSkin', null);
+        keys.push("selectedDisabledSkin");
+        style.mx_internal::setLocalStyle('downSkin', null);
+        keys.push("downSkin");
+        style.mx_internal::setLocalStyle('downIcon', null);
+        keys.push("downIcon");
+        style.mx_internal::setLocalStyle('horizontalGap', 3);
+        keys.push("horizontalGap");
+        style.mx_internal::setLocalStyle('selectedDownSkin', null);
+        keys.push("selectedDownSkin");
+        style.mx_internal::setLocalStyle('overSkin', null);
+        keys.push("overSkin");
+        style.mx_internal::setLocalStyle('selectedUpSkin', null);
+        keys.push("selectedUpSkin");
+        style.mx_internal::setLocalStyle('disabledIcon', null);
+        keys.push("disabledIcon");
+        style.mx_internal::setLocalStyle('paddingLeft', 0);
+        keys.push("paddingLeft");
+        style.mx_internal::setLocalStyle('selectedDownIcon', null);
+        keys.push("selectedDownIcon");
 
 
         selector = null;
@@ -683,12 +683,12 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
-        style.mx_internal::setLocalStyle('fontSize', 11);
-        keys.push("fontSize");
         style.mx_internal::setLocalStyle('skin', mx.skins.spark.ColorPickerSkin);
         keys.push("skin");
         style.mx_internal::setLocalStyle('swatchBorderSize', 0);
         keys.push("swatchBorderSize");
+        style.mx_internal::setLocalStyle('fontSize', 11);
+        keys.push("fontSize");
         style.mx_internal::setLocalStyle('verticalGap', 0);
         keys.push("verticalGap");
 
@@ -739,24 +739,24 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
-        style.mx_internal::setLocalStyle('arrowButtonWidth', 18);
-        keys.push("arrowButtonWidth");
-        style.mx_internal::setLocalStyle('dropdownStyleName', "comboDropdown");
-        keys.push("dropdownStyleName");
+        style.mx_internal::setLocalStyle('paddingBottom', -2);
+        keys.push("paddingBottom");
         style.mx_internal::setLocalStyle('editableSkin', mx.skins.spark.EditableComboBoxSkin);
         keys.push("editableSkin");
         style.mx_internal::setLocalStyle('leading', 0);
         keys.push("leading");
-        style.mx_internal::setLocalStyle('paddingBottom', -2);
-        keys.push("paddingBottom");
-        style.mx_internal::setLocalStyle('paddingLeft', 5);
-        keys.push("paddingLeft");
         style.mx_internal::setLocalStyle('paddingRight', 5);
         keys.push("paddingRight");
-        style.mx_internal::setLocalStyle('paddingTop', -1);
-        keys.push("paddingTop");
         style.mx_internal::setLocalStyle('skin', mx.skins.spark.ComboBoxSkin);
         keys.push("skin");
+        style.mx_internal::setLocalStyle('paddingTop', -1);
+        keys.push("paddingTop");
+        style.mx_internal::setLocalStyle('arrowButtonWidth', 18);
+        keys.push("arrowButtonWidth");
+        style.mx_internal::setLocalStyle('dropdownStyleName', "comboDropdown");
+        keys.push("dropdownStyleName");
+        style.mx_internal::setLocalStyle('paddingLeft', 5);
+        keys.push("paddingLeft");
 
 
         selector = null;
@@ -782,14 +782,14 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
-        style.mx_internal::setLocalStyle('fontWeight', "normal");
-        keys.push("fontWeight");
         style.mx_internal::setLocalStyle('leading', 0);
         keys.push("leading");
-        style.mx_internal::setLocalStyle('paddingLeft', 5);
-        keys.push("paddingLeft");
         style.mx_internal::setLocalStyle('paddingRight', 5);
         keys.push("paddingRight");
+        style.mx_internal::setLocalStyle('paddingLeft', 5);
+        keys.push("paddingLeft");
+        style.mx_internal::setLocalStyle('fontWeight', "normal");
+        keys.push("fontWeight");
 
 
         selector = null;
@@ -842,20 +842,20 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
-        style.mx_internal::setLocalStyle('borderStyle', "none");
-        keys.push("borderStyle");
-        style.mx_internal::setLocalStyle('disabledOverlayAlpha', 0);
-        keys.push("disabledOverlayAlpha");
-        style.mx_internal::setLocalStyle('paddingBottom', 11);
-        keys.push("paddingBottom");
-        style.mx_internal::setLocalStyle('paddingLeft', 11);
-        keys.push("paddingLeft");
-        style.mx_internal::setLocalStyle('paddingRight', 11);
-        keys.push("paddingRight");
-        style.mx_internal::setLocalStyle('paddingTop', 11);
-        keys.push("paddingTop");
         style.mx_internal::setLocalStyle('verticalAlign', "middle");
         keys.push("verticalAlign");
+        style.mx_internal::setLocalStyle('paddingBottom', 11);
+        keys.push("paddingBottom");
+        style.mx_internal::setLocalStyle('paddingRight', 11);
+        keys.push("paddingRight");
+        style.mx_internal::setLocalStyle('disabledOverlayAlpha', 0);
+        keys.push("disabledOverlayAlpha");
+        style.mx_internal::setLocalStyle('paddingTop', 11);
+        keys.push("paddingTop");
+        style.mx_internal::setLocalStyle('borderStyle', "none");
+        keys.push("borderStyle");
+        style.mx_internal::setLocalStyle('paddingLeft', 11);
+        keys.push("paddingLeft");
 
 
         selector = null;
@@ -879,24 +879,24 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
-        style.mx_internal::setLocalStyle('alternatingItemColors', [0xeff3fa, 0xffffff]);
-        keys.push("alternatingItemColors");
-        style.mx_internal::setLocalStyle('columnDropIndicatorSkin', mx.skins.halo.DataGridColumnDropIndicator);
-        keys.push("columnDropIndicatorSkin");
-        style.mx_internal::setLocalStyle('columnResizeSkin', mx.skins.halo.DataGridColumnResizeSkin);
-        keys.push("columnResizeSkin");
         style.mx_internal::setLocalStyle('headerDragProxyStyleName', "headerDragProxyStyle");
         keys.push("headerDragProxyStyleName");
-        style.mx_internal::setLocalStyle('headerBackgroundSkin', mx.skins.spark.DataGridHeaderBackgroundSkin);
-        keys.push("headerBackgroundSkin");
-        style.mx_internal::setLocalStyle('headerSeparatorSkin', mx.skins.spark.DataGridHeaderSeparatorSkin);
-        keys.push("headerSeparatorSkin");
+        style.mx_internal::setLocalStyle('alternatingItemColors', [0xeff3fa, 0xffffff]);
+        keys.push("alternatingItemColors");
         style.mx_internal::setLocalStyle('sortArrowSkin', mx.skins.spark.DataGridSortArrow);
         keys.push("sortArrowSkin");
-        style.mx_internal::setLocalStyle('stretchCursor', Embed(source = "Assets.swf", symbol = "cursorStretch"));
-        keys.push("stretchCursor");
         style.mx_internal::setLocalStyle('verticalGridLineColor', 0x696969);
         keys.push("verticalGridLineColor");
+        style.mx_internal::setLocalStyle('columnDropIndicatorSkin', mx.skins.halo.DataGridColumnDropIndicator);
+        keys.push("columnDropIndicatorSkin");
+        style.mx_internal::setLocalStyle('headerSeparatorSkin', mx.skins.spark.DataGridHeaderSeparatorSkin);
+        keys.push("headerSeparatorSkin");
+        style.mx_internal::setLocalStyle('stretchCursor', Embed(source = "Assets.swf", symbol = "cursorStretch"));
+        keys.push("stretchCursor");
+        style.mx_internal::setLocalStyle('columnResizeSkin', mx.skins.halo.DataGridColumnResizeSkin);
+        keys.push("columnResizeSkin");
+        style.mx_internal::setLocalStyle('headerBackgroundSkin', mx.skins.spark.DataGridHeaderBackgroundSkin);
+        keys.push("headerBackgroundSkin");
 
 
         selector = null;
@@ -945,28 +945,28 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
-        style.mx_internal::setLocalStyle('borderSkin', mx.skins.spark.BorderSkin);
-        keys.push("borderSkin");
-        style.mx_internal::setLocalStyle('cornerRadius', 0);
-        keys.push("cornerRadius");
-        style.mx_internal::setLocalStyle('nextMonthSkin', mx.skins.spark.DateChooserNextMonthSkin);
-        keys.push("nextMonthSkin");
-        style.mx_internal::setLocalStyle('nextYearSkin', mx.skins.spark.DateChooserNextYearSkin);
-        keys.push("nextYearSkin");
-        style.mx_internal::setLocalStyle('prevMonthSkin', mx.skins.spark.DateChooserPrevMonthSkin);
-        keys.push("prevMonthSkin");
-        style.mx_internal::setLocalStyle('prevYearSkin', mx.skins.spark.DateChooserPrevYearSkin);
-        keys.push("prevYearSkin");
-        style.mx_internal::setLocalStyle('rollOverIndicatorSkin', mx.skins.spark.DateChooserRollOverIndicatorSkin);
-        keys.push("rollOverIndicatorSkin");
-        style.mx_internal::setLocalStyle('selectionIndicatorSkin', mx.skins.spark.DateChooserSelectionIndicatorSkin);
-        keys.push("selectionIndicatorSkin");
-        style.mx_internal::setLocalStyle('todayIndicatorSkin', mx.skins.spark.DateChooserTodayIndicatorSkin);
-        keys.push("todayIndicatorSkin");
-        style.mx_internal::setLocalStyle('todayColor', 0xc6d0db);
-        keys.push("todayColor");
         style.mx_internal::setLocalStyle('todayStyleName', "todayStyle");
         keys.push("todayStyleName");
+        style.mx_internal::setLocalStyle('prevMonthSkin', mx.skins.spark.DateChooserPrevMonthSkin);
+        keys.push("prevMonthSkin");
+        style.mx_internal::setLocalStyle('todayIndicatorSkin', mx.skins.spark.DateChooserTodayIndicatorSkin);
+        keys.push("todayIndicatorSkin");
+        style.mx_internal::setLocalStyle('rollOverIndicatorSkin', mx.skins.spark.DateChooserRollOverIndicatorSkin);
+        keys.push("rollOverIndicatorSkin");
+        style.mx_internal::setLocalStyle('todayColor', 0xc6d0db);
+        keys.push("todayColor");
+        style.mx_internal::setLocalStyle('prevYearSkin', mx.skins.spark.DateChooserPrevYearSkin);
+        keys.push("prevYearSkin");
+        style.mx_internal::setLocalStyle('borderSkin', mx.skins.spark.BorderSkin);
+        keys.push("borderSkin");
+        style.mx_internal::setLocalStyle('nextMonthSkin', mx.skins.spark.DateChooserNextMonthSkin);
+        keys.push("nextMonthSkin");
+        style.mx_internal::setLocalStyle('selectionIndicatorSkin', mx.skins.spark.DateChooserSelectionIndicatorSkin);
+        keys.push("selectionIndicatorSkin");
+        style.mx_internal::setLocalStyle('nextYearSkin', mx.skins.spark.DateChooserNextYearSkin);
+        keys.push("nextYearSkin");
+        style.mx_internal::setLocalStyle('cornerRadius', 0);
+        keys.push("cornerRadius");
         style.mx_internal::setLocalStyle('weekDayStyleName', "weekDayStyle");
         keys.push("weekDayStyleName");
 
@@ -992,18 +992,18 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
-        style.mx_internal::setLocalStyle('cornerRadius', 0);
-        keys.push("cornerRadius");
+        style.mx_internal::setLocalStyle('downSkin', Embed(source = "assets/CalendarIcon.png"));
+        keys.push("downSkin");
+        style.mx_internal::setLocalStyle('upSkin', Embed(source = "assets/CalendarIcon.png"));
+        keys.push("upSkin");
+        style.mx_internal::setLocalStyle('overSkin', Embed(source = "assets/CalendarIcon.png"));
+        keys.push("overSkin");
         style.mx_internal::setLocalStyle('dateChooserStyleName', "dateFieldPopup");
         keys.push("dateChooserStyleName");
         style.mx_internal::setLocalStyle('disabledSkin', Embed(source = "assets/CalendarIcon.png"));
         keys.push("disabledSkin");
-        style.mx_internal::setLocalStyle('downSkin', Embed(source = "assets/CalendarIcon.png"));
-        keys.push("downSkin");
-        style.mx_internal::setLocalStyle('overSkin', Embed(source = "assets/CalendarIcon.png"));
-        keys.push("overSkin");
-        style.mx_internal::setLocalStyle('upSkin', Embed(source = "assets/CalendarIcon.png"));
-        keys.push("upSkin");
+        style.mx_internal::setLocalStyle('cornerRadius', 0);
+        keys.push("cornerRadius");
 
 
         selector = null;
@@ -1029,10 +1029,10 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
-        style.mx_internal::setLocalStyle('backgroundColor', 0xffffff);
-        keys.push("backgroundColor");
         style.mx_internal::setLocalStyle('borderThickness', 1);
         keys.push("borderThickness");
+        style.mx_internal::setLocalStyle('backgroundColor', 0xffffff);
+        keys.push("backgroundColor");
         style.mx_internal::setLocalStyle('dropShadowVisible', true);
         keys.push("dropShadowVisible");
 
@@ -1062,24 +1062,24 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
 
         style.mx_internal::setLocalStyle('borderColor', 0xce2929);
         keys.push("borderColor");
-        style.mx_internal::setLocalStyle('borderStyle', "errorTipRight");
-        keys.push("borderStyle");
-        style.mx_internal::setLocalStyle('color', 0xffffff);
-        keys.push("color");
-        style.mx_internal::setLocalStyle('fontSize', 10);
-        keys.push("fontSize");
-        style.mx_internal::setLocalStyle('fontWeight', "bold");
-        keys.push("fontWeight");
-        style.mx_internal::setLocalStyle('shadowColor', 0x000000);
-        keys.push("shadowColor");
         style.mx_internal::setLocalStyle('paddingBottom', 4);
         keys.push("paddingBottom");
-        style.mx_internal::setLocalStyle('paddingLeft', 4);
-        keys.push("paddingLeft");
+        style.mx_internal::setLocalStyle('color', 0xffffff);
+        keys.push("color");
         style.mx_internal::setLocalStyle('paddingRight', 4);
         keys.push("paddingRight");
+        style.mx_internal::setLocalStyle('fontSize', 10);
+        keys.push("fontSize");
         style.mx_internal::setLocalStyle('paddingTop', 4);
         keys.push("paddingTop");
+        style.mx_internal::setLocalStyle('borderStyle', "errorTipRight");
+        keys.push("borderStyle");
+        style.mx_internal::setLocalStyle('shadowColor', 0x000000);
+        keys.push("shadowColor");
+        style.mx_internal::setLocalStyle('paddingLeft', 4);
+        keys.push("paddingLeft");
+        style.mx_internal::setLocalStyle('fontWeight', "bold");
+        keys.push("fontWeight");
 
 
         selector = null;
@@ -1132,24 +1132,24 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
-        style.mx_internal::setLocalStyle('backgroundColor', 0xffffff);
-        keys.push("backgroundColor");
-        style.mx_internal::setLocalStyle('borderCapColor', 0x919999);
-        keys.push("borderCapColor");
-        style.mx_internal::setLocalStyle('borderColor', 0xd5dddd);
-        keys.push("borderColor");
-        style.mx_internal::setLocalStyle('borderStyle', "inset");
-        keys.push("borderStyle");
-        style.mx_internal::setLocalStyle('buttonColor', 0x6f7777);
-        keys.push("buttonColor");
         style.mx_internal::setLocalStyle('highlightColor', 0xc4cccc);
         keys.push("highlightColor");
-        style.mx_internal::setLocalStyle('paddingLeft', 5);
-        keys.push("paddingLeft");
-        style.mx_internal::setLocalStyle('paddingRight', 5);
-        keys.push("paddingRight");
+        style.mx_internal::setLocalStyle('backgroundColor', 0xffffff);
+        keys.push("backgroundColor");
+        style.mx_internal::setLocalStyle('borderColor', 0xd5dddd);
+        keys.push("borderColor");
+        style.mx_internal::setLocalStyle('borderCapColor', 0x919999);
+        keys.push("borderCapColor");
+        style.mx_internal::setLocalStyle('buttonColor', 0x6f7777);
+        keys.push("buttonColor");
         style.mx_internal::setLocalStyle('shadowCapColor', 0xd5dddd);
         keys.push("shadowCapColor");
+        style.mx_internal::setLocalStyle('paddingRight', 5);
+        keys.push("paddingRight");
+        style.mx_internal::setLocalStyle('borderStyle', "inset");
+        keys.push("borderStyle");
+        style.mx_internal::setLocalStyle('paddingLeft', 5);
+        keys.push("paddingLeft");
         style.mx_internal::setLocalStyle('shadowColor', 0xd5dddd);
         keys.push("shadowColor");
 
@@ -1206,10 +1206,10 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
-        style.mx_internal::setLocalStyle('fontWeight', "bold");
-        keys.push("fontWeight");
         style.mx_internal::setLocalStyle('textAlign', "center");
         keys.push("textAlign");
+        style.mx_internal::setLocalStyle('fontWeight', "bold");
+        keys.push("fontWeight");
 
 
         selector = null;
@@ -1287,24 +1287,24 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
-        style.mx_internal::setLocalStyle('dividerAffordance', 6);
-        keys.push("dividerAffordance");
         style.mx_internal::setLocalStyle('dividerAlpha', 0.75);
         keys.push("dividerAlpha");
-        style.mx_internal::setLocalStyle('dividerColor', 0x6f7777);
-        keys.push("dividerColor");
-        style.mx_internal::setLocalStyle('dividerSkin', Embed(source = "Assets.swf", symbol = "mx.skins.BoxDividerSkin"));
-        keys.push("dividerSkin");
         style.mx_internal::setLocalStyle('dividerThickness', 3);
         keys.push("dividerThickness");
-        style.mx_internal::setLocalStyle('horizontalDividerCursor', Embed(source = "Assets.swf", symbol = "mx.skins.cursor.HBoxDivider"));
-        keys.push("horizontalDividerCursor");
         style.mx_internal::setLocalStyle('horizontalGap', 10);
         keys.push("horizontalGap");
+        style.mx_internal::setLocalStyle('dividerSkin', Embed(source = "Assets.swf", symbol = "mx.skins.BoxDividerSkin"));
+        keys.push("dividerSkin");
+        style.mx_internal::setLocalStyle('dividerAffordance', 6);
+        keys.push("dividerAffordance");
         style.mx_internal::setLocalStyle('verticalDividerCursor', Embed(source = "Assets.swf", symbol = "mx.skins.cursor.VBoxDivider"));
         keys.push("verticalDividerCursor");
         style.mx_internal::setLocalStyle('verticalGap', 10);
         keys.push("verticalGap");
+        style.mx_internal::setLocalStyle('horizontalDividerCursor', Embed(source = "Assets.swf", symbol = "mx.skins.cursor.HBoxDivider"));
+        keys.push("horizontalDividerCursor");
+        style.mx_internal::setLocalStyle('dividerColor', 0x6f7777);
+        keys.push("dividerColor");
 
 
         selector = null;
@@ -1328,16 +1328,16 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
-        style.mx_internal::setLocalStyle('copyCursor', Embed(source = "Assets.swf", symbol = "mx.skins.cursor.DragCopy"));
-        keys.push("copyCursor");
-        style.mx_internal::setLocalStyle('defaultDragImageSkin', mx.skins.halo.DefaultDragImage);
-        keys.push("defaultDragImageSkin");
         style.mx_internal::setLocalStyle('linkCursor', Embed(source = "Assets.swf", symbol = "mx.skins.cursor.DragLink"));
         keys.push("linkCursor");
-        style.mx_internal::setLocalStyle('moveCursor', Embed(source = "Assets.swf", symbol = "mx.skins.cursor.DragMove"));
-        keys.push("moveCursor");
         style.mx_internal::setLocalStyle('rejectCursor', Embed(source = "Assets.swf", symbol = "mx.skins.cursor.DragReject"));
         keys.push("rejectCursor");
+        style.mx_internal::setLocalStyle('copyCursor', Embed(source = "Assets.swf", symbol = "mx.skins.cursor.DragCopy"));
+        keys.push("copyCursor");
+        style.mx_internal::setLocalStyle('moveCursor', Embed(source = "Assets.swf", symbol = "mx.skins.cursor.DragMove"));
+        keys.push("moveCursor");
+        style.mx_internal::setLocalStyle('defaultDragImageSkin', mx.skins.halo.DefaultDragImage);
+        keys.push("defaultDragImageSkin");
 
 
         selector = null;
@@ -1363,14 +1363,14 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
 
         style.mx_internal::setLocalStyle('paddingBottom', 16);
         keys.push("paddingBottom");
-        style.mx_internal::setLocalStyle('paddingLeft', 16);
-        keys.push("paddingLeft");
         style.mx_internal::setLocalStyle('paddingRight', 16);
         keys.push("paddingRight");
         style.mx_internal::setLocalStyle('paddingTop', 16);
         keys.push("paddingTop");
         style.mx_internal::setLocalStyle('verticalGap', 6);
         keys.push("verticalGap");
+        style.mx_internal::setLocalStyle('paddingLeft', 16);
+        keys.push("paddingLeft");
 
 
         selector = null;
@@ -1471,24 +1471,24 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
-        style.mx_internal::setLocalStyle('dividerAffordance', 6);
-        keys.push("dividerAffordance");
         style.mx_internal::setLocalStyle('dividerAlpha', 0.75);
         keys.push("dividerAlpha");
-        style.mx_internal::setLocalStyle('dividerColor', 0x6f7777);
-        keys.push("dividerColor");
-        style.mx_internal::setLocalStyle('dividerSkin', Embed(source = "Assets.swf", symbol = "mx.skins.BoxDividerSkin"));
-        keys.push("dividerSkin");
         style.mx_internal::setLocalStyle('dividerThickness', 3);
         keys.push("dividerThickness");
-        style.mx_internal::setLocalStyle('horizontalDividerCursor', Embed(source = "Assets.swf", symbol = "mx.skins.cursor.HBoxDivider"));
-        keys.push("horizontalDividerCursor");
         style.mx_internal::setLocalStyle('horizontalGap', 10);
         keys.push("horizontalGap");
+        style.mx_internal::setLocalStyle('dividerSkin', Embed(source = "Assets.swf", symbol = "mx.skins.BoxDividerSkin"));
+        keys.push("dividerSkin");
+        style.mx_internal::setLocalStyle('dividerAffordance', 6);
+        keys.push("dividerAffordance");
         style.mx_internal::setLocalStyle('verticalDividerCursor', Embed(source = "Assets.swf", symbol = "mx.skins.cursor.VBoxDivider"));
         keys.push("verticalDividerCursor");
         style.mx_internal::setLocalStyle('verticalGap', 10);
         keys.push("verticalGap");
+        style.mx_internal::setLocalStyle('horizontalDividerCursor', Embed(source = "Assets.swf", symbol = "mx.skins.cursor.HBoxDivider"));
+        keys.push("horizontalDividerCursor");
+        style.mx_internal::setLocalStyle('dividerColor', 0x6f7777);
+        keys.push("dividerColor");
 
 
         selector = null;
@@ -1537,10 +1537,10 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
-        style.mx_internal::setLocalStyle('strokeColor', 0xc4cccc);
-        keys.push("strokeColor");
         style.mx_internal::setLocalStyle('strokeWidth', 2);
         keys.push("strokeWidth");
+        style.mx_internal::setLocalStyle('strokeColor', 0xc4cccc);
+        keys.push("strokeColor");
 
 
         selector = null;
@@ -1616,28 +1616,28 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
-        style.mx_internal::setLocalStyle('disabledSkin', null);
-        keys.push("disabledSkin");
         style.mx_internal::setLocalStyle('downSkin', null);
         keys.push("downSkin");
-        style.mx_internal::setLocalStyle('overSkin', null);
-        keys.push("overSkin");
-        style.mx_internal::setLocalStyle('paddingLeft', 7);
-        keys.push("paddingLeft");
-        style.mx_internal::setLocalStyle('paddingRight', 7);
-        keys.push("paddingRight");
-        style.mx_internal::setLocalStyle('selectedDisabledSkin', null);
-        keys.push("selectedDisabledSkin");
+        style.mx_internal::setLocalStyle('upSkin', null);
+        keys.push("upSkin");
         style.mx_internal::setLocalStyle('selectedDownSkin', null);
         keys.push("selectedDownSkin");
-        style.mx_internal::setLocalStyle('selectedOverSkin', null);
-        keys.push("selectedOverSkin");
+        style.mx_internal::setLocalStyle('paddingRight', 7);
+        keys.push("paddingRight");
+        style.mx_internal::setLocalStyle('overSkin', null);
+        keys.push("overSkin");
         style.mx_internal::setLocalStyle('selectedUpSkin', null);
         keys.push("selectedUpSkin");
         style.mx_internal::setLocalStyle('skin', mx.skins.spark.LinkButtonSkin);
         keys.push("skin");
-        style.mx_internal::setLocalStyle('upSkin', null);
-        keys.push("upSkin");
+        style.mx_internal::setLocalStyle('disabledSkin', null);
+        keys.push("disabledSkin");
+        style.mx_internal::setLocalStyle('selectedOverSkin', null);
+        keys.push("selectedOverSkin");
+        style.mx_internal::setLocalStyle('selectedDisabledSkin', null);
+        keys.push("selectedDisabledSkin");
+        style.mx_internal::setLocalStyle('paddingLeft', 7);
+        keys.push("paddingLeft");
 
 
         selector = null;
@@ -1665,12 +1665,12 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
 
         style.mx_internal::setLocalStyle('paddingBottom', 2);
         keys.push("paddingBottom");
-        style.mx_internal::setLocalStyle('paddingLeft', 2);
-        keys.push("paddingLeft");
         style.mx_internal::setLocalStyle('paddingRight', 2);
         keys.push("paddingRight");
         style.mx_internal::setLocalStyle('paddingTop', 2);
         keys.push("paddingTop");
+        style.mx_internal::setLocalStyle('paddingLeft', 2);
+        keys.push("paddingLeft");
 
 
         selector = null;
@@ -1694,26 +1694,26 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
-        style.mx_internal::setLocalStyle('horizontalGap', 8);
-        keys.push("horizontalGap");
-        style.mx_internal::setLocalStyle('linkButtonStyleName', "linkButtonStyle");
-        keys.push("linkButtonStyleName");
-        style.mx_internal::setLocalStyle('paddingBottom', 2);
-        keys.push("paddingBottom");
-        style.mx_internal::setLocalStyle('paddingLeft', 2);
-        keys.push("paddingLeft");
-        style.mx_internal::setLocalStyle('paddingRight', 2);
-        keys.push("paddingRight");
-        style.mx_internal::setLocalStyle('paddingTop', 2);
-        keys.push("paddingTop");
         style.mx_internal::setLocalStyle('separatorColor', 0xc4cccc);
         keys.push("separatorColor");
-        style.mx_internal::setLocalStyle('separatorSkin', mx.skins.halo.LinkSeparator);
-        keys.push("separatorSkin");
+        style.mx_internal::setLocalStyle('horizontalGap', 8);
+        keys.push("horizontalGap");
+        style.mx_internal::setLocalStyle('paddingBottom', 2);
+        keys.push("paddingBottom");
         style.mx_internal::setLocalStyle('separatorWidth', 1);
         keys.push("separatorWidth");
+        style.mx_internal::setLocalStyle('paddingRight', 2);
+        keys.push("paddingRight");
+        style.mx_internal::setLocalStyle('separatorSkin', mx.skins.halo.LinkSeparator);
+        keys.push("separatorSkin");
+        style.mx_internal::setLocalStyle('linkButtonStyleName', "linkButtonStyle");
+        keys.push("linkButtonStyleName");
+        style.mx_internal::setLocalStyle('paddingTop', 2);
+        keys.push("paddingTop");
         style.mx_internal::setLocalStyle('verticalGap', 8);
         keys.push("verticalGap");
+        style.mx_internal::setLocalStyle('paddingLeft', 2);
+        keys.push("paddingLeft");
 
 
         selector = null;
@@ -1737,20 +1737,20 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
-        style.mx_internal::setLocalStyle('borderStyle', "solid");
-        keys.push("borderStyle");
         style.mx_internal::setLocalStyle('_creationPolicy', "auto");
         keys.push("_creationPolicy");
-        style.mx_internal::setLocalStyle('dropIndicatorSkin', mx.skins.halo.ListDropIndicator);
-        keys.push("dropIndicatorSkin");
         style.mx_internal::setLocalStyle('paddingBottom', 2);
         keys.push("paddingBottom");
-        style.mx_internal::setLocalStyle('paddingLeft', 2);
-        keys.push("paddingLeft");
         style.mx_internal::setLocalStyle('paddingRight', 0);
         keys.push("paddingRight");
+        style.mx_internal::setLocalStyle('dropIndicatorSkin', mx.skins.halo.ListDropIndicator);
+        keys.push("dropIndicatorSkin");
         style.mx_internal::setLocalStyle('paddingTop', 2);
         keys.push("paddingTop");
+        style.mx_internal::setLocalStyle('borderStyle', "solid");
+        keys.push("borderStyle");
+        style.mx_internal::setLocalStyle('paddingLeft', 2);
+        keys.push("paddingLeft");
 
 
         selector = null;
@@ -1774,40 +1774,40 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
-        style.mx_internal::setLocalStyle('borderStyle', "menuBorder");
-        keys.push("borderStyle");
-        style.mx_internal::setLocalStyle('branchDisabledIcon', mx.skins.spark.MenuArrowDisabled);
-        keys.push("branchDisabledIcon");
-        style.mx_internal::setLocalStyle('branchIcon', mx.skins.spark.MenuArrow);
-        keys.push("branchIcon");
-        style.mx_internal::setLocalStyle('checkDisabledIcon', mx.skins.spark.MenuCheckDisabled);
-        keys.push("checkDisabledIcon");
-        style.mx_internal::setLocalStyle('checkIcon', mx.skins.spark.MenuCheck);
-        keys.push("checkIcon");
+        style.mx_internal::setLocalStyle('verticalAlign', "middle");
+        keys.push("verticalAlign");
+        style.mx_internal::setLocalStyle('paddingRight', 0);
+        keys.push("paddingRight");
         style.mx_internal::setLocalStyle('dropIndicatorSkin', mx.skins.halo.ListDropIndicator);
         keys.push("dropIndicatorSkin");
-        style.mx_internal::setLocalStyle('horizontalGap', 6);
-        keys.push("horizontalGap");
+        style.mx_internal::setLocalStyle('separatorSkin', mx.skins.spark.MenuSeparatorSkin);
+        keys.push("separatorSkin");
         style.mx_internal::setLocalStyle('leftIconGap', 18);
         keys.push("leftIconGap");
         style.mx_internal::setLocalStyle('rightIconGap', 15);
         keys.push("rightIconGap");
-        style.mx_internal::setLocalStyle('paddingBottom', 1);
-        keys.push("paddingBottom");
-        style.mx_internal::setLocalStyle('paddingLeft', 1);
-        keys.push("paddingLeft");
-        style.mx_internal::setLocalStyle('paddingRight', 0);
-        keys.push("paddingRight");
-        style.mx_internal::setLocalStyle('paddingTop', 1);
-        keys.push("paddingTop");
         style.mx_internal::setLocalStyle('radioDisabledIcon', mx.skins.spark.MenuRadioDisabled);
         keys.push("radioDisabledIcon");
+        style.mx_internal::setLocalStyle('horizontalGap', 6);
+        keys.push("horizontalGap");
         style.mx_internal::setLocalStyle('radioIcon', mx.skins.spark.MenuRadio);
         keys.push("radioIcon");
-        style.mx_internal::setLocalStyle('separatorSkin', mx.skins.spark.MenuSeparatorSkin);
-        keys.push("separatorSkin");
-        style.mx_internal::setLocalStyle('verticalAlign', "middle");
-        keys.push("verticalAlign");
+        style.mx_internal::setLocalStyle('branchDisabledIcon', mx.skins.spark.MenuArrowDisabled);
+        keys.push("branchDisabledIcon");
+        style.mx_internal::setLocalStyle('paddingBottom', 1);
+        keys.push("paddingBottom");
+        style.mx_internal::setLocalStyle('branchIcon', mx.skins.spark.MenuArrow);
+        keys.push("branchIcon");
+        style.mx_internal::setLocalStyle('checkDisabledIcon', mx.skins.spark.MenuCheckDisabled);
+        keys.push("checkDisabledIcon");
+        style.mx_internal::setLocalStyle('paddingTop', 1);
+        keys.push("paddingTop");
+        style.mx_internal::setLocalStyle('borderStyle', "menuBorder");
+        keys.push("borderStyle");
+        style.mx_internal::setLocalStyle('checkIcon', mx.skins.spark.MenuCheck);
+        keys.push("checkIcon");
+        style.mx_internal::setLocalStyle('paddingLeft', 1);
+        keys.push("paddingLeft");
 
 
         selector = null;
@@ -1833,10 +1833,10 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
-        style.mx_internal::setLocalStyle('fontWeight', "normal");
-        keys.push("fontWeight");
         style.mx_internal::setLocalStyle('textAlign', "start");
         keys.push("textAlign");
+        style.mx_internal::setLocalStyle('fontWeight', "normal");
+        keys.push("fontWeight");
 
 
         selector = null;
@@ -1912,10 +1912,10 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
-        style.mx_internal::setLocalStyle('downArrowSkin', mx.skins.spark.StepperDecrButtonSkin);
-        keys.push("downArrowSkin");
         style.mx_internal::setLocalStyle('focusRoundedCorners', "tr br");
         keys.push("focusRoundedCorners");
+        style.mx_internal::setLocalStyle('downArrowSkin', mx.skins.spark.StepperDecrButtonSkin);
+        keys.push("downArrowSkin");
         style.mx_internal::setLocalStyle('upArrowSkin', mx.skins.spark.StepperIncrButtonSkin);
         keys.push("upArrowSkin");
 
@@ -1943,34 +1943,34 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
 
         style.mx_internal::setLocalStyle('backgroundColor', 0xffffff);
         keys.push("backgroundColor");
-        style.mx_internal::setLocalStyle('borderAlpha', 0.5);
-        keys.push("borderAlpha");
         style.mx_internal::setLocalStyle('borderColor', 0);
         keys.push("borderColor");
+        style.mx_internal::setLocalStyle('paddingRight', 0);
+        keys.push("paddingRight");
+        style.mx_internal::setLocalStyle('borderAlpha', 0.5);
+        keys.push("borderAlpha");
+        style.mx_internal::setLocalStyle('resizeEndEffect', "Dissolve");
+        keys.push("resizeEndEffect");
+        style.mx_internal::setLocalStyle('statusStyleName', "windowStatus");
+        keys.push("statusStyleName");
         style.mx_internal::setLocalStyle('borderSkin', mx.skins.spark.PanelBorderSkin);
         keys.push("borderSkin");
-        style.mx_internal::setLocalStyle('borderStyle', "default");
-        keys.push("borderStyle");
         style.mx_internal::setLocalStyle('cornerRadius', 0);
         keys.push("cornerRadius");
         style.mx_internal::setLocalStyle('paddingBottom', 0);
         keys.push("paddingBottom");
-        style.mx_internal::setLocalStyle('paddingLeft', 0);
-        keys.push("paddingLeft");
-        style.mx_internal::setLocalStyle('paddingRight', 0);
-        keys.push("paddingRight");
-        style.mx_internal::setLocalStyle('paddingTop', 0);
-        keys.push("paddingTop");
-        style.mx_internal::setLocalStyle('resizeEndEffect', "Dissolve");
-        keys.push("resizeEndEffect");
-        style.mx_internal::setLocalStyle('resizeStartEffect', "Dissolve");
-        keys.push("resizeStartEffect");
-        style.mx_internal::setLocalStyle('statusStyleName', "windowStatus");
-        keys.push("statusStyleName");
         style.mx_internal::setLocalStyle('titleBackgroundSkin', mx.core.UIComponent);
         keys.push("titleBackgroundSkin");
+        style.mx_internal::setLocalStyle('paddingTop', 0);
+        keys.push("paddingTop");
+        style.mx_internal::setLocalStyle('borderStyle', "default");
+        keys.push("borderStyle");
+        style.mx_internal::setLocalStyle('paddingLeft', 0);
+        keys.push("paddingLeft");
         style.mx_internal::setLocalStyle('titleStyleName', "windowStyles");
         keys.push("titleStyleName");
+        style.mx_internal::setLocalStyle('resizeStartEffect', "Dissolve");
+        keys.push("resizeStartEffect");
 
         addedEffects = new Array();
         effects = style.mx_internal::effects;
@@ -2006,18 +2006,18 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
+        style.mx_internal::setLocalStyle('popUpIcon', mx.skins.halo.PopUpIcon);
+        keys.push("popUpIcon");
+        style.mx_internal::setLocalStyle('paddingRight', 3);
+        keys.push("paddingRight");
+        style.mx_internal::setLocalStyle('skin', mx.skins.spark.PopUpButtonSkin);
+        keys.push("skin");
         style.mx_internal::setLocalStyle('arrowButtonWidth', 18);
         keys.push("arrowButtonWidth");
         style.mx_internal::setLocalStyle('paddingLeft', 3);
         keys.push("paddingLeft");
-        style.mx_internal::setLocalStyle('paddingRight', 3);
-        keys.push("paddingRight");
-        style.mx_internal::setLocalStyle('popUpIcon', mx.skins.halo.PopUpIcon);
-        keys.push("popUpIcon");
         style.mx_internal::setLocalStyle('popUpGap', 0);
         keys.push("popUpGap");
-        style.mx_internal::setLocalStyle('skin', mx.skins.spark.PopUpButtonSkin);
-        keys.push("skin");
 
 
         selector = null;
@@ -2041,10 +2041,10 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
-        style.mx_internal::setLocalStyle('popUpStyleName', "popUpMenu");
-        keys.push("popUpStyleName");
         style.mx_internal::setLocalStyle('popUpIcon', mx.skins.halo.PopUpMenuIcon);
         keys.push("popUpIcon");
+        style.mx_internal::setLocalStyle('popUpStyleName', "popUpMenu");
+        keys.push("popUpStyleName");
 
 
         selector = null;
@@ -2068,24 +2068,24 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
-        style.mx_internal::setLocalStyle('alternatingItemColors', [0xffffff, 0xffffff]);
-        keys.push("alternatingItemColors");
-        style.mx_internal::setLocalStyle('borderColor', 0);
-        keys.push("borderColor");
-        style.mx_internal::setLocalStyle('headerSeparatorSkin', mx.skins.halo.DataGridHeaderSeparator);
-        keys.push("headerSeparatorSkin");
-        style.mx_internal::setLocalStyle('headerStyleName', "dataGridStyles");
-        keys.push("headerStyleName");
         style.mx_internal::setLocalStyle('horizontalGridLineColor', 0);
         keys.push("horizontalGridLineColor");
-        style.mx_internal::setLocalStyle('horizontalGridLines', true);
-        keys.push("horizontalGridLines");
+        style.mx_internal::setLocalStyle('borderColor', 0);
+        keys.push("borderColor");
+        style.mx_internal::setLocalStyle('alternatingItemColors', [0xffffff, 0xffffff]);
+        keys.push("alternatingItemColors");
         style.mx_internal::setLocalStyle('sortArrowSkin', mx.skins.spark.DataGridSortArrow);
         keys.push("sortArrowSkin");
-        style.mx_internal::setLocalStyle('stretchCursor', Embed(source = "Assets.swf", symbol = "cursorStretch"));
-        keys.push("stretchCursor");
         style.mx_internal::setLocalStyle('verticalGridLineColor', 0x000000);
         keys.push("verticalGridLineColor");
+        style.mx_internal::setLocalStyle('headerStyleName', "dataGridStyles");
+        keys.push("headerStyleName");
+        style.mx_internal::setLocalStyle('horizontalGridLines', true);
+        keys.push("horizontalGridLines");
+        style.mx_internal::setLocalStyle('headerSeparatorSkin', mx.skins.halo.DataGridHeaderSeparator);
+        keys.push("headerSeparatorSkin");
+        style.mx_internal::setLocalStyle('stretchCursor', Embed(source = "Assets.swf", symbol = "cursorStretch"));
+        keys.push("stretchCursor");
 
 
         selector = null;
@@ -2109,20 +2109,20 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
-        style.mx_internal::setLocalStyle('barSkin', mx.skins.spark.ProgressBarSkin);
-        keys.push("barSkin");
-        style.mx_internal::setLocalStyle('fontWeight', "bold");
-        keys.push("fontWeight");
-        style.mx_internal::setLocalStyle('indeterminateMoveInterval', 14);
-        keys.push("indeterminateMoveInterval");
         style.mx_internal::setLocalStyle('indeterminateSkin', mx.skins.spark.ProgressIndeterminateSkin);
         keys.push("indeterminateSkin");
+        style.mx_internal::setLocalStyle('barSkin', mx.skins.spark.ProgressBarSkin);
+        keys.push("barSkin");
         style.mx_internal::setLocalStyle('leading', 0);
         keys.push("leading");
-        style.mx_internal::setLocalStyle('maskSkin', mx.skins.spark.ProgressMaskSkin);
-        keys.push("maskSkin");
         style.mx_internal::setLocalStyle('trackSkin', mx.skins.spark.ProgressBarTrackSkin);
         keys.push("trackSkin");
+        style.mx_internal::setLocalStyle('indeterminateMoveInterval', 14);
+        keys.push("indeterminateMoveInterval");
+        style.mx_internal::setLocalStyle('maskSkin', mx.skins.spark.ProgressMaskSkin);
+        keys.push("maskSkin");
+        style.mx_internal::setLocalStyle('fontWeight', "bold");
+        keys.push("fontWeight");
 
 
         selector = null;
@@ -2146,58 +2146,58 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
-        style.mx_internal::setLocalStyle('disabledIcon', null);
-        keys.push("disabledIcon");
-        style.mx_internal::setLocalStyle('disabledSkin', null);
-        keys.push("disabledSkin");
-        style.mx_internal::setLocalStyle('downIcon', null);
-        keys.push("downIcon");
-        style.mx_internal::setLocalStyle('downSkin', null);
-        keys.push("downSkin");
-        style.mx_internal::setLocalStyle('fontWeight', "normal");
-        keys.push("fontWeight");
-        style.mx_internal::setLocalStyle('horizontalGap', 3);
-        keys.push("horizontalGap");
-        style.mx_internal::setLocalStyle('icon', mx.skins.spark.RadioButtonSkin);
-        keys.push("icon");
-        style.mx_internal::setLocalStyle('labelVerticalOffset', 1);
-        keys.push("labelVerticalOffset");
-        style.mx_internal::setLocalStyle('overIcon', null);
-        keys.push("overIcon");
-        style.mx_internal::setLocalStyle('overSkin', null);
-        keys.push("overSkin");
-        style.mx_internal::setLocalStyle('paddingBottom', -1);
-        keys.push("paddingBottom");
-        style.mx_internal::setLocalStyle('paddingLeft', 0);
-        keys.push("paddingLeft");
-        style.mx_internal::setLocalStyle('paddingRight', 0);
-        keys.push("paddingRight");
-        style.mx_internal::setLocalStyle('paddingTop', -1);
-        keys.push("paddingTop");
-        style.mx_internal::setLocalStyle('selectedDisabledIcon', null);
-        keys.push("selectedDisabledIcon");
-        style.mx_internal::setLocalStyle('selectedDisabledSkin', null);
-        keys.push("selectedDisabledSkin");
-        style.mx_internal::setLocalStyle('selectedDownIcon', null);
-        keys.push("selectedDownIcon");
-        style.mx_internal::setLocalStyle('selectedDownSkin', null);
-        keys.push("selectedDownSkin");
-        style.mx_internal::setLocalStyle('selectedOverIcon', null);
-        keys.push("selectedOverIcon");
-        style.mx_internal::setLocalStyle('selectedOverSkin', null);
-        keys.push("selectedOverSkin");
-        style.mx_internal::setLocalStyle('selectedUpIcon', null);
-        keys.push("selectedUpIcon");
-        style.mx_internal::setLocalStyle('selectedUpSkin', null);
-        keys.push("selectedUpSkin");
-        style.mx_internal::setLocalStyle('skin', null);
-        keys.push("skin");
-        style.mx_internal::setLocalStyle('textAlign', "start");
-        keys.push("textAlign");
-        style.mx_internal::setLocalStyle('upIcon', null);
-        keys.push("upIcon");
         style.mx_internal::setLocalStyle('upSkin', null);
         keys.push("upSkin");
+        style.mx_internal::setLocalStyle('paddingRight', 0);
+        keys.push("paddingRight");
+        style.mx_internal::setLocalStyle('upIcon', null);
+        keys.push("upIcon");
+        style.mx_internal::setLocalStyle('icon', mx.skins.spark.RadioButtonSkin);
+        keys.push("icon");
+        style.mx_internal::setLocalStyle('skin', null);
+        keys.push("skin");
+        style.mx_internal::setLocalStyle('paddingBottom', -1);
+        keys.push("paddingBottom");
+        style.mx_internal::setLocalStyle('paddingTop', -1);
+        keys.push("paddingTop");
+        style.mx_internal::setLocalStyle('labelVerticalOffset', 1);
+        keys.push("labelVerticalOffset");
+        style.mx_internal::setLocalStyle('fontWeight', "normal");
+        keys.push("fontWeight");
+        style.mx_internal::setLocalStyle('textAlign', "start");
+        keys.push("textAlign");
+        style.mx_internal::setLocalStyle('selectedUpIcon', null);
+        keys.push("selectedUpIcon");
+        style.mx_internal::setLocalStyle('overIcon', null);
+        keys.push("overIcon");
+        style.mx_internal::setLocalStyle('selectedOverIcon', null);
+        keys.push("selectedOverIcon");
+        style.mx_internal::setLocalStyle('disabledSkin', null);
+        keys.push("disabledSkin");
+        style.mx_internal::setLocalStyle('selectedDisabledIcon', null);
+        keys.push("selectedDisabledIcon");
+        style.mx_internal::setLocalStyle('selectedOverSkin', null);
+        keys.push("selectedOverSkin");
+        style.mx_internal::setLocalStyle('selectedDisabledSkin', null);
+        keys.push("selectedDisabledSkin");
+        style.mx_internal::setLocalStyle('downSkin', null);
+        keys.push("downSkin");
+        style.mx_internal::setLocalStyle('downIcon', null);
+        keys.push("downIcon");
+        style.mx_internal::setLocalStyle('horizontalGap', 3);
+        keys.push("horizontalGap");
+        style.mx_internal::setLocalStyle('selectedDownSkin', null);
+        keys.push("selectedDownSkin");
+        style.mx_internal::setLocalStyle('overSkin', null);
+        keys.push("overSkin");
+        style.mx_internal::setLocalStyle('selectedUpSkin', null);
+        keys.push("selectedUpSkin");
+        style.mx_internal::setLocalStyle('disabledIcon', null);
+        keys.push("disabledIcon");
+        style.mx_internal::setLocalStyle('paddingLeft', 0);
+        keys.push("paddingLeft");
+        style.mx_internal::setLocalStyle('selectedDownIcon', null);
+        keys.push("selectedDownIcon");
 
 
         selector = null;
@@ -2271,12 +2271,12 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
-        style.mx_internal::setLocalStyle('borderStyle', "solid");
-        keys.push("borderStyle");
         style.mx_internal::setLocalStyle('horizontalScrollBarStyleName', "textAreaHScrollBarStyle");
         keys.push("horizontalScrollBarStyleName");
         style.mx_internal::setLocalStyle('verticalScrollBarStyleName', "textAreaVScrollBarStyle");
         keys.push("verticalScrollBarStyleName");
+        style.mx_internal::setLocalStyle('borderStyle', "solid");
+        keys.push("borderStyle");
 
 
         selector = null;
@@ -2300,24 +2300,24 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
-        style.mx_internal::setLocalStyle('downArrowSkin', mx.skins.spark.ScrollBarDownButtonSkin);
-        keys.push("downArrowSkin");
-        style.mx_internal::setLocalStyle('paddingBottom', 0);
-        keys.push("paddingBottom");
-        style.mx_internal::setLocalStyle('paddingLeft', 0);
-        keys.push("paddingLeft");
-        style.mx_internal::setLocalStyle('paddingRight', 0);
-        keys.push("paddingRight");
-        style.mx_internal::setLocalStyle('paddingTop', 0);
-        keys.push("paddingTop");
-        style.mx_internal::setLocalStyle('thumbOffset', 0);
-        keys.push("thumbOffset");
         style.mx_internal::setLocalStyle('thumbSkin', mx.skins.spark.ScrollBarThumbSkin);
         keys.push("thumbSkin");
+        style.mx_internal::setLocalStyle('paddingBottom', 0);
+        keys.push("paddingBottom");
+        style.mx_internal::setLocalStyle('thumbOffset', 0);
+        keys.push("thumbOffset");
+        style.mx_internal::setLocalStyle('paddingRight', 0);
+        keys.push("paddingRight");
         style.mx_internal::setLocalStyle('trackSkin', mx.skins.spark.ScrollBarTrackSkin);
         keys.push("trackSkin");
+        style.mx_internal::setLocalStyle('downArrowSkin', mx.skins.spark.ScrollBarDownButtonSkin);
+        keys.push("downArrowSkin");
         style.mx_internal::setLocalStyle('upArrowSkin', mx.skins.spark.ScrollBarUpButtonSkin);
         keys.push("upArrowSkin");
+        style.mx_internal::setLocalStyle('paddingTop', 0);
+        keys.push("paddingTop");
+        style.mx_internal::setLocalStyle('paddingLeft', 0);
+        keys.push("paddingLeft");
 
 
         selector = null;
@@ -2341,10 +2341,10 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
-        style.mx_internal::setLocalStyle('borderSkin', mx.skins.spark.BorderSkin);
-        keys.push("borderSkin");
         style.mx_internal::setLocalStyle('focusRoundedCorners', " ");
         keys.push("focusRoundedCorners");
+        style.mx_internal::setLocalStyle('borderSkin', mx.skins.spark.BorderSkin);
+        keys.push("borderSkin");
 
 
         selector = null;
@@ -2368,30 +2368,30 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
-        style.mx_internal::setLocalStyle('dataTipOffset', 16);
-        keys.push("dataTipOffset");
-        style.mx_internal::setLocalStyle('dataTipPrecision', 2);
-        keys.push("dataTipPrecision");
+        style.mx_internal::setLocalStyle('thumbSkin', mx.skins.spark.SliderThumbSkin);
+        keys.push("thumbSkin");
         style.mx_internal::setLocalStyle('labelOffset', -10);
         keys.push("labelOffset");
         style.mx_internal::setLocalStyle('showTrackHighlight', false);
         keys.push("showTrackHighlight");
-        style.mx_internal::setLocalStyle('slideDuration', 300);
-        keys.push("slideDuration");
-        style.mx_internal::setLocalStyle('thumbOffset', 0);
-        keys.push("thumbOffset");
-        style.mx_internal::setLocalStyle('thumbSkin', mx.skins.spark.SliderThumbSkin);
-        keys.push("thumbSkin");
-        style.mx_internal::setLocalStyle('tickColor', 0x6f7777);
-        keys.push("tickColor");
         style.mx_internal::setLocalStyle('tickOffset', -6);
         keys.push("tickOffset");
         style.mx_internal::setLocalStyle('tickThickness', 1);
         keys.push("tickThickness");
+        style.mx_internal::setLocalStyle('thumbOffset', 0);
+        keys.push("thumbOffset");
         style.mx_internal::setLocalStyle('trackHighlightSkin', mx.skins.spark.SliderTrackHighlightSkin);
         keys.push("trackHighlightSkin");
+        style.mx_internal::setLocalStyle('tickColor', 0x6f7777);
+        keys.push("tickColor");
         style.mx_internal::setLocalStyle('trackSkin', mx.skins.spark.SliderTrackSkin);
         keys.push("trackSkin");
+        style.mx_internal::setLocalStyle('dataTipPrecision', 2);
+        keys.push("dataTipPrecision");
+        style.mx_internal::setLocalStyle('slideDuration', 300);
+        keys.push("slideDuration");
+        style.mx_internal::setLocalStyle('dataTipOffset', 16);
+        keys.push("dataTipOffset");
 
 
         selector = null;
@@ -2415,54 +2415,54 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
+        style.mx_internal::setLocalStyle('previewHeight', 22);
+        keys.push("previewHeight");
         style.mx_internal::setLocalStyle('backgroundColor', 0xe5e6e7);
         keys.push("backgroundColor");
         style.mx_internal::setLocalStyle('borderColor', 0xa5a9ae);
         keys.push("borderColor");
+        style.mx_internal::setLocalStyle('paddingRight', 5);
+        keys.push("paddingRight");
+        style.mx_internal::setLocalStyle('swatchBorderSize', 1);
+        keys.push("swatchBorderSize");
         style.mx_internal::setLocalStyle('columnCount', 20);
         keys.push("columnCount");
-        style.mx_internal::setLocalStyle('fontSize', 11);
-        keys.push("fontSize");
+        style.mx_internal::setLocalStyle('swatchHighlightSize', 1);
+        keys.push("swatchHighlightSize");
+        style.mx_internal::setLocalStyle('textFieldWidth', 72);
+        keys.push("textFieldWidth");
+        style.mx_internal::setLocalStyle('verticalGap', 0);
+        keys.push("verticalGap");
+        style.mx_internal::setLocalStyle('swatchGridBackgroundColor', 0x000000);
+        keys.push("swatchGridBackgroundColor");
+        style.mx_internal::setLocalStyle('swatchBorderColor', 0x000000);
+        keys.push("swatchBorderColor");
+        style.mx_internal::setLocalStyle('previewWidth', 45);
+        keys.push("previewWidth");
+        style.mx_internal::setLocalStyle('swatchHeight', 12);
+        keys.push("swatchHeight");
         style.mx_internal::setLocalStyle('highlightColor', 0xffffff);
         keys.push("highlightColor");
         style.mx_internal::setLocalStyle('horizontalGap', 0);
         keys.push("horizontalGap");
         style.mx_internal::setLocalStyle('paddingBottom', 5);
         keys.push("paddingBottom");
-        style.mx_internal::setLocalStyle('paddingLeft', 5);
-        keys.push("paddingLeft");
-        style.mx_internal::setLocalStyle('paddingRight', 5);
-        keys.push("paddingRight");
-        style.mx_internal::setLocalStyle('paddingTop', 4);
-        keys.push("paddingTop");
-        style.mx_internal::setLocalStyle('previewHeight', 22);
-        keys.push("previewHeight");
-        style.mx_internal::setLocalStyle('previewWidth', 45);
-        keys.push("previewWidth");
-        style.mx_internal::setLocalStyle('shadowColor', 0x4d555e);
-        keys.push("shadowColor");
-        style.mx_internal::setLocalStyle('swatchBorderColor', 0x000000);
-        keys.push("swatchBorderColor");
-        style.mx_internal::setLocalStyle('swatchBorderSize', 1);
-        keys.push("swatchBorderSize");
-        style.mx_internal::setLocalStyle('swatchGridBackgroundColor', 0x000000);
-        keys.push("swatchGridBackgroundColor");
-        style.mx_internal::setLocalStyle('swatchGridBorderSize', 0);
-        keys.push("swatchGridBorderSize");
-        style.mx_internal::setLocalStyle('swatchHeight', 12);
-        keys.push("swatchHeight");
-        style.mx_internal::setLocalStyle('swatchHighlightColor', 0xffffff);
-        keys.push("swatchHighlightColor");
-        style.mx_internal::setLocalStyle('swatchHighlightSize', 1);
-        keys.push("swatchHighlightSize");
-        style.mx_internal::setLocalStyle('swatchWidth', 12);
-        keys.push("swatchWidth");
         style.mx_internal::setLocalStyle('textFieldStyleName', "swatchPanelTextField");
         keys.push("textFieldStyleName");
-        style.mx_internal::setLocalStyle('textFieldWidth', 72);
-        keys.push("textFieldWidth");
-        style.mx_internal::setLocalStyle('verticalGap', 0);
-        keys.push("verticalGap");
+        style.mx_internal::setLocalStyle('swatchGridBorderSize', 0);
+        keys.push("swatchGridBorderSize");
+        style.mx_internal::setLocalStyle('swatchWidth', 12);
+        keys.push("swatchWidth");
+        style.mx_internal::setLocalStyle('fontSize', 11);
+        keys.push("fontSize");
+        style.mx_internal::setLocalStyle('paddingTop', 4);
+        keys.push("paddingTop");
+        style.mx_internal::setLocalStyle('swatchHighlightColor', 0xffffff);
+        keys.push("swatchHighlightColor");
+        style.mx_internal::setLocalStyle('paddingLeft', 5);
+        keys.push("paddingLeft");
+        style.mx_internal::setLocalStyle('shadowColor', 0x4d555e);
+        keys.push("shadowColor");
 
 
         selector = null;
@@ -2513,28 +2513,28 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
-        style.mx_internal::setLocalStyle('disabledSkin', null);
-        keys.push("disabledSkin");
         style.mx_internal::setLocalStyle('downSkin', null);
         keys.push("downSkin");
-        style.mx_internal::setLocalStyle('overSkin', null);
-        keys.push("overSkin");
+        style.mx_internal::setLocalStyle('upSkin', null);
+        keys.push("upSkin");
         style.mx_internal::setLocalStyle('paddingBottom', 1);
         keys.push("paddingBottom");
-        style.mx_internal::setLocalStyle('paddingTop', 1);
-        keys.push("paddingTop");
-        style.mx_internal::setLocalStyle('selectedDisabledSkin', null);
-        keys.push("selectedDisabledSkin");
         style.mx_internal::setLocalStyle('selectedDownSkin', null);
         keys.push("selectedDownSkin");
-        style.mx_internal::setLocalStyle('selectedOverSkin', null);
-        keys.push("selectedOverSkin");
+        style.mx_internal::setLocalStyle('overSkin', null);
+        keys.push("overSkin");
         style.mx_internal::setLocalStyle('selectedUpSkin', null);
         keys.push("selectedUpSkin");
         style.mx_internal::setLocalStyle('skin', mx.skins.spark.TabSkin);
         keys.push("skin");
-        style.mx_internal::setLocalStyle('upSkin', null);
-        keys.push("upSkin");
+        style.mx_internal::setLocalStyle('disabledSkin', null);
+        keys.push("disabledSkin");
+        style.mx_internal::setLocalStyle('selectedOverSkin', null);
+        keys.push("selectedOverSkin");
+        style.mx_internal::setLocalStyle('paddingTop', 1);
+        keys.push("paddingTop");
+        style.mx_internal::setLocalStyle('selectedDisabledSkin', null);
+        keys.push("selectedDisabledSkin");
 
 
         selector = null;
@@ -2558,14 +2558,14 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
-        style.mx_internal::setLocalStyle('horizontalAlign', "left");
-        keys.push("horizontalAlign");
+        style.mx_internal::setLocalStyle('verticalAlign', "top");
+        keys.push("verticalAlign");
         style.mx_internal::setLocalStyle('horizontalGap', -1);
         keys.push("horizontalGap");
         style.mx_internal::setLocalStyle('textAlign', "center");
         keys.push("textAlign");
-        style.mx_internal::setLocalStyle('verticalAlign', "top");
-        keys.push("verticalAlign");
+        style.mx_internal::setLocalStyle('horizontalAlign', "left");
+        keys.push("horizontalAlign");
         style.mx_internal::setLocalStyle('verticalGap', -1);
         keys.push("verticalGap");
 
@@ -2595,16 +2595,16 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
         keys.push("backgroundColor");
         style.mx_internal::setLocalStyle('borderColor', 0x696969);
         keys.push("borderColor");
-        style.mx_internal::setLocalStyle('borderStyle', "solid");
-        keys.push("borderStyle");
-        style.mx_internal::setLocalStyle('horizontalAlign', "left");
-        keys.push("horizontalAlign");
         style.mx_internal::setLocalStyle('horizontalGap', -1);
         keys.push("horizontalGap");
+        style.mx_internal::setLocalStyle('horizontalAlign', "left");
+        keys.push("horizontalAlign");
         style.mx_internal::setLocalStyle('paddingTop', 10);
         keys.push("paddingTop");
         style.mx_internal::setLocalStyle('tabOffset', 0);
         keys.push("tabOffset");
+        style.mx_internal::setLocalStyle('borderStyle', "solid");
+        keys.push("borderStyle");
 
 
         selector = null;
@@ -2678,14 +2678,14 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
-        style.mx_internal::setLocalStyle('borderSkin', mx.skins.spark.TextInputBorderSkin);
-        keys.push("borderSkin");
-        style.mx_internal::setLocalStyle('paddingTop', 2);
-        keys.push("paddingTop");
-        style.mx_internal::setLocalStyle('paddingLeft', 2);
-        keys.push("paddingLeft");
         style.mx_internal::setLocalStyle('paddingRight', 2);
         keys.push("paddingRight");
+        style.mx_internal::setLocalStyle('paddingTop', 2);
+        keys.push("paddingTop");
+        style.mx_internal::setLocalStyle('borderSkin', mx.skins.spark.TextInputBorderSkin);
+        keys.push("borderSkin");
+        style.mx_internal::setLocalStyle('paddingLeft', 2);
+        keys.push("paddingLeft");
 
 
         selector = null;
@@ -2709,14 +2709,14 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
-        style.mx_internal::setLocalStyle('paddingLeft', 2);
-        keys.push("paddingLeft");
-        style.mx_internal::setLocalStyle('paddingRight', 2);
-        keys.push("paddingRight");
-        style.mx_internal::setLocalStyle('textAlign', "center");
-        keys.push("textAlign");
         style.mx_internal::setLocalStyle('verticalAlign', "middle");
         keys.push("verticalAlign");
+        style.mx_internal::setLocalStyle('textAlign', "center");
+        keys.push("textAlign");
+        style.mx_internal::setLocalStyle('paddingRight', 2);
+        keys.push("paddingRight");
+        style.mx_internal::setLocalStyle('paddingLeft', 2);
+        keys.push("paddingLeft");
 
 
         selector = null;
@@ -2744,20 +2744,20 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
         keys.push("backgroundColor");
         style.mx_internal::setLocalStyle('closeButtonDisabledSkin', Embed(source = "Assets.swf", symbol = "CloseButtonDisabled"));
         keys.push("closeButtonDisabledSkin");
-        style.mx_internal::setLocalStyle('closeButtonDownSkin', Embed(source = "Assets.swf", symbol = "CloseButtonDown"));
-        keys.push("closeButtonDownSkin");
-        style.mx_internal::setLocalStyle('closeButtonOverSkin', Embed(source = "Assets.swf", symbol = "CloseButtonOver"));
-        keys.push("closeButtonOverSkin");
-        style.mx_internal::setLocalStyle('closeButtonUpSkin', Embed(source = "Assets.swf", symbol = "CloseButtonUp"));
-        keys.push("closeButtonUpSkin");
         style.mx_internal::setLocalStyle('paddingBottom', 4);
         keys.push("paddingBottom");
-        style.mx_internal::setLocalStyle('paddingLeft', 4);
-        keys.push("paddingLeft");
         style.mx_internal::setLocalStyle('paddingRight', 4);
         keys.push("paddingRight");
+        style.mx_internal::setLocalStyle('closeButtonUpSkin', Embed(source = "Assets.swf", symbol = "CloseButtonUp"));
+        keys.push("closeButtonUpSkin");
+        style.mx_internal::setLocalStyle('closeButtonOverSkin', Embed(source = "Assets.swf", symbol = "CloseButtonOver"));
+        keys.push("closeButtonOverSkin");
         style.mx_internal::setLocalStyle('paddingTop', 4);
         keys.push("paddingTop");
+        style.mx_internal::setLocalStyle('paddingLeft', 4);
+        keys.push("paddingLeft");
+        style.mx_internal::setLocalStyle('closeButtonDownSkin', Embed(source = "Assets.swf", symbol = "CloseButtonDown"));
+        keys.push("closeButtonDownSkin");
 
 
         selector = null;
@@ -2781,22 +2781,22 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
-        style.mx_internal::setLocalStyle('defaultLeafIcon', Embed(source = "Assets.swf", symbol = "TreeNodeIcon"));
-        keys.push("defaultLeafIcon");
-        style.mx_internal::setLocalStyle('disclosureClosedIcon', Embed(source = "Assets.swf", symbol = "TreeDisclosureClosed"));
-        keys.push("disclosureClosedIcon");
-        style.mx_internal::setLocalStyle('disclosureOpenIcon', Embed(source = "Assets.swf", symbol = "TreeDisclosureOpen"));
-        keys.push("disclosureOpenIcon");
         style.mx_internal::setLocalStyle('folderClosedIcon', Embed(source = "Assets.swf", symbol = "TreeFolderClosed"));
         keys.push("folderClosedIcon");
-        style.mx_internal::setLocalStyle('folderOpenIcon', Embed(source = "Assets.swf", symbol = "TreeFolderOpen"));
-        keys.push("folderOpenIcon");
-        style.mx_internal::setLocalStyle('paddingLeft', 2);
-        keys.push("paddingLeft");
-        style.mx_internal::setLocalStyle('paddingRight', 0);
-        keys.push("paddingRight");
         style.mx_internal::setLocalStyle('verticalAlign', "middle");
         keys.push("verticalAlign");
+        style.mx_internal::setLocalStyle('disclosureOpenIcon', Embed(source = "Assets.swf", symbol = "TreeDisclosureOpen"));
+        keys.push("disclosureOpenIcon");
+        style.mx_internal::setLocalStyle('paddingRight', 0);
+        keys.push("paddingRight");
+        style.mx_internal::setLocalStyle('folderOpenIcon', Embed(source = "Assets.swf", symbol = "TreeFolderOpen"));
+        keys.push("folderOpenIcon");
+        style.mx_internal::setLocalStyle('defaultLeafIcon', Embed(source = "Assets.swf", symbol = "TreeNodeIcon"));
+        keys.push("defaultLeafIcon");
+        style.mx_internal::setLocalStyle('paddingLeft', 2);
+        keys.push("paddingLeft");
+        style.mx_internal::setLocalStyle('disclosureClosedIcon', Embed(source = "Assets.swf", symbol = "TreeDisclosureClosed"));
+        keys.push("disclosureClosedIcon");
 
 
         selector = null;
@@ -2820,24 +2820,24 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
-        style.mx_internal::setLocalStyle('dividerAffordance', 6);
-        keys.push("dividerAffordance");
         style.mx_internal::setLocalStyle('dividerAlpha', 0.75);
         keys.push("dividerAlpha");
-        style.mx_internal::setLocalStyle('dividerColor', 0x6f7777);
-        keys.push("dividerColor");
-        style.mx_internal::setLocalStyle('dividerSkin', Embed(source = "Assets.swf", symbol = "mx.skins.BoxDividerSkin"));
-        keys.push("dividerSkin");
         style.mx_internal::setLocalStyle('dividerThickness', 3);
         keys.push("dividerThickness");
-        style.mx_internal::setLocalStyle('horizontalDividerCursor', Embed(source = "Assets.swf", symbol = "mx.skins.cursor.HBoxDivider"));
-        keys.push("horizontalDividerCursor");
         style.mx_internal::setLocalStyle('horizontalGap', 10);
         keys.push("horizontalGap");
+        style.mx_internal::setLocalStyle('dividerSkin', Embed(source = "Assets.swf", symbol = "mx.skins.BoxDividerSkin"));
+        keys.push("dividerSkin");
+        style.mx_internal::setLocalStyle('dividerAffordance', 6);
+        keys.push("dividerAffordance");
         style.mx_internal::setLocalStyle('verticalDividerCursor', Embed(source = "Assets.swf", symbol = "mx.skins.cursor.VBoxDivider"));
         keys.push("verticalDividerCursor");
         style.mx_internal::setLocalStyle('verticalGap', 10);
         keys.push("verticalGap");
+        style.mx_internal::setLocalStyle('horizontalDividerCursor', Embed(source = "Assets.swf", symbol = "mx.skins.cursor.HBoxDivider"));
+        keys.push("horizontalDividerCursor");
+        style.mx_internal::setLocalStyle('dividerColor', 0x6f7777);
+        keys.push("dividerColor");
 
 
         selector = null;
@@ -2861,12 +2861,12 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
+        style.mx_internal::setLocalStyle('layoutDirection', "ltr");
+        keys.push("layoutDirection");
         style.mx_internal::setLocalStyle('borderSkin', mx.skins.spark.BorderSkin);
         keys.push("borderSkin");
         style.mx_internal::setLocalStyle('borderStyle', "none");
         keys.push("borderStyle");
-        style.mx_internal::setLocalStyle('layoutDirection', "ltr");
-        keys.push("layoutDirection");
 
 
         selector = null;
@@ -2890,10 +2890,10 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
-        style.mx_internal::setLocalStyle('strokeColor', 0xc4cccc);
-        keys.push("strokeColor");
         style.mx_internal::setLocalStyle('strokeWidth', 2);
         keys.push("strokeWidth");
+        style.mx_internal::setLocalStyle('strokeColor', 0xc4cccc);
+        keys.push("strokeColor");
 
 
         selector = null;

@@ -143,6 +143,80 @@ fn advanced_null_media_clobbers_earlier_blocks() {
     );
 }
 
+/// Java block properties live in a `HashMap`
+/// (`StyleDeclarationBlock.java:60-65`, load factor 0.75, capacity
+/// 16 doubling): the template emits them in bucket order, not source
+/// order. Expected sequences computed with the JDK8 spread model
+/// (resize at the 13th put for the 14-property sheet).
+#[test]
+fn property_emission_follows_java_hashmap_order() {
+    let sheet = parse_stylesheet(
+        "Button { font-size: 12px; padding-top: 3; opacity: 0.75; color: red; \
+         font-family: Verdana; enabled: true; visible: false; corner-radius: 4; \
+         background-alpha: 0.5; }",
+    );
+    let out = emit_style_module(&sheet, &advanced_opts(), None);
+    let order: Vec<&str> = out
+        .code
+        .lines()
+        .filter_map(|line| {
+            let line = line.trim();
+            line.strip_prefix("style.mx_internal::setLocalStyle('")
+                .and_then(|rest| rest.split('\'').next())
+        })
+        .collect();
+    assert_eq!(
+        order,
+        vec![
+            "fontFamily",
+            "visible",
+            "color",
+            "fontSize",
+            "backgroundAlpha",
+            "paddingTop",
+            "opacity",
+            "enabled",
+            "cornerRadius"
+        ]
+    );
+
+    let sheet = parse_stylesheet(
+        "Button { color: red; background-color: blue; border-color: green; \
+         border-thickness: 2; font-size: 12px; font-family: Verdana; \
+         font-weight: bold; padding-top: 1; padding-left: 2; margin-top: 3; \
+         margin-left: 4; opacity: 0.5; visible: true; enabled: false; }",
+    );
+    let out = emit_style_module(&sheet, &advanced_opts(), None);
+    let order: Vec<&str> = out
+        .code
+        .lines()
+        .filter_map(|line| {
+            let line = line.trim();
+            line.strip_prefix("style.mx_internal::setLocalStyle('")
+                .and_then(|rest| rest.split('\'').next())
+        })
+        .collect();
+    assert_eq!(
+        order,
+        vec![
+            "backgroundColor",
+            "borderColor",
+            "visible",
+            "color",
+            "enabled",
+            "marginLeft",
+            "borderThickness",
+            "fontFamily",
+            "fontSize",
+            "paddingTop",
+            "opacity",
+            "paddingLeft",
+            "fontWeight",
+            "marginTop"
+        ]
+    );
+}
+
 #[test]
 fn conditions_and_effects() {
     let sheet = parse_stylesheet(

@@ -6,7 +6,7 @@ use super::CodegenOptions;
 use super::defs::build_style_defs;
 use super::embeds::{collect_embeds, collect_embeds_from_sheet, collect_imports, font_face_embeds};
 use super::emit::{EmitOutput, Emitter, emit_at_embeds, emit_selector_ancestor};
-use super::ir::{AdvancedDeclIr, EmbedIr, StyleDefIr};
+use super::ir::{AdvancedDeclIr, EmbedIr, StyleDefIr, hashmap_ordered_props};
 
 /// Reorder collected embeds into Java `HashMap` bucket iteration order
 /// over embed CLASS names (`_class{prop}`, the `class2params` keys;
@@ -162,7 +162,7 @@ fn emit_advanced_decl(em: &mut Emitter, decl: &AdvancedDeclIr, allow_dup: bool) 
             ));
             em.line("              {");
         }
-        for prop in &block.props {
+        for prop in hashmap_ordered_props(&block.props) {
             em.line(&format!(
                 "                this.{} = {};",
                 prop.name, prop.value
@@ -264,7 +264,7 @@ fn emit_style_def_legacy_body(em: &mut Emitter, defs: &[StyleDefIr], allow_dup: 
         em.line("        {");
         em.line("            style.defaultFactory = function():void");
         em.line("            {");
-        for prop in &def.styles {
+        for prop in hashmap_ordered_props(&def.styles) {
             em.line(&format!(
                 "                this.{} = {};",
                 prop.name, prop.value

@@ -172,12 +172,12 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
 
         style.mx_internal::setLocalStyle('backgroundColor', 0xffffff);
         keys.push("backgroundColor");
+        style.mx_internal::setLocalStyle('skinClass', spark.skins.spark.BorderContainerSkin);
+        keys.push("skinClass");
         style.mx_internal::setLocalStyle('borderStyle', "solid");
         keys.push("borderStyle");
         style.mx_internal::setLocalStyle('cornerRadius', 0);
         keys.push("cornerRadius");
-        style.mx_internal::setLocalStyle('skinClass', spark.skins.spark.BorderContainerSkin);
-        keys.push("skinClass");
 
 
         selector = null;
@@ -278,10 +278,10 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
-        style.mx_internal::setLocalStyle('skinClass', spark.skins.spark.BusyIndicatorSkin);
-        keys.push("skinClass");
         style.mx_internal::setLocalStyle('rotationInterval', 30);
         keys.push("rotationInterval");
+        style.mx_internal::setLocalStyle('skinClass', spark.skins.spark.BusyIndicatorSkin);
+        keys.push("skinClass");
 
 
         selector = null;
@@ -305,18 +305,18 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
-        style.mx_internal::setLocalStyle('backgroundColor', 0xffffff);
-        keys.push("backgroundColor");
         style.mx_internal::setLocalStyle('contentBackgroundAppearance', "flat");
         keys.push("contentBackgroundAppearance");
+        style.mx_internal::setLocalStyle('borderThickness', 1);
+        keys.push("borderThickness");
+        style.mx_internal::setLocalStyle('backgroundColor', 0xffffff);
+        keys.push("backgroundColor");
+        style.mx_internal::setLocalStyle('borderColor', 0x3d3d3d);
+        keys.push("borderColor");
         style.mx_internal::setLocalStyle('contentBackgroundColor', 0xffffff);
         keys.push("contentBackgroundColor");
         style.mx_internal::setLocalStyle('skinClass', spark.skins.spark.CalloutSkin);
         keys.push("skinClass");
-        style.mx_internal::setLocalStyle('borderColor', 0x3d3d3d);
-        keys.push("borderColor");
-        style.mx_internal::setLocalStyle('borderThickness', 1);
-        keys.push("borderThickness");
 
 
         selector = null;
@@ -342,10 +342,10 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
 
         style.mx_internal::setLocalStyle('gap', 5);
         keys.push("gap");
-        style.mx_internal::setLocalStyle('labelPlacement', "right");
-        keys.push("labelPlacement");
         style.mx_internal::setLocalStyle('skinClass', spark.skins.spark.CheckBoxSkin);
         keys.push("skinClass");
+        style.mx_internal::setLocalStyle('labelPlacement', "right");
+        keys.push("labelPlacement");
 
 
         selector = null;
@@ -371,14 +371,14 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
 
         style.mx_internal::setLocalStyle('paddingBottom', 3);
         keys.push("paddingBottom");
-        style.mx_internal::setLocalStyle('paddingLeft', 3);
-        keys.push("paddingLeft");
         style.mx_internal::setLocalStyle('paddingRight', 3);
         keys.push("paddingRight");
-        style.mx_internal::setLocalStyle('paddingTop', 5);
-        keys.push("paddingTop");
         style.mx_internal::setLocalStyle('skinClass', spark.skins.spark.ComboBoxSkin);
         keys.push("skinClass");
+        style.mx_internal::setLocalStyle('paddingTop', 5);
+        keys.push("paddingTop");
+        style.mx_internal::setLocalStyle('paddingLeft', 3);
+        keys.push("paddingLeft");
 
 
         selector = null;
@@ -402,10 +402,10 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
-        style.mx_internal::setLocalStyle('dragIndicatorClass', spark.components.gridClasses.DataGridDragProxy);
-        keys.push("dragIndicatorClass");
         style.mx_internal::setLocalStyle('dropIndicatorSkin', spark.skins.spark.ListDropIndicator);
         keys.push("dropIndicatorSkin");
+        style.mx_internal::setLocalStyle('dragIndicatorClass', spark.components.gridClasses.DataGridDragProxy);
+        keys.push("dragIndicatorClass");
         style.mx_internal::setLocalStyle('skinClass', spark.skins.spark.DataGridSkin);
         keys.push("skinClass");
         style.mx_internal::setLocalStyle('stretchCursor', Embed(source = "Assets.swf", symbol = "cursorStretch"));
@@ -485,10 +485,10 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
 
         style.mx_internal::setLocalStyle('fontSize', 15);
         keys.push("fontSize");
-        style.mx_internal::setLocalStyle('fontWeight', "bold");
-        keys.push("fontWeight");
         style.mx_internal::setLocalStyle('skinClass', spark.skins.spark.FormHeadingSkin);
         keys.push("skinClass");
+        style.mx_internal::setLocalStyle('fontWeight', "bold");
+        keys.push("fontWeight");
 
 
         selector = null;
@@ -512,10 +512,10 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
-        style.mx_internal::setLocalStyle('errorIndicatorSource', Embed(source = "assets/ErrorIndicator.png"));
-        keys.push("errorIndicatorSource");
         style.mx_internal::setLocalStyle('requiredIndicatorSource', Embed(source = "assets/RequiredIndicator.png"));
         keys.push("requiredIndicatorSource");
+        style.mx_internal::setLocalStyle('errorIndicatorSource', Embed(source = "assets/ErrorIndicator.png"));
+        keys.push("errorIndicatorSource");
         style.mx_internal::setLocalStyle('skinClass', spark.skins.spark.FormItemSkin);
         keys.push("skinClass");
 
@@ -616,14 +616,14 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
-        style.mx_internal::setLocalStyle('skinClass', spark.skins.spark.ImageSkin);
-        keys.push("skinClass");
-        style.mx_internal::setLocalStyle('enableLoadingState', false);
-        keys.push("enableLoadingState");
         style.mx_internal::setLocalStyle('showErrorSkin', false);
         keys.push("showErrorSkin");
+        style.mx_internal::setLocalStyle('enableLoadingState', false);
+        keys.push("enableLoadingState");
         style.mx_internal::setLocalStyle('smoothingQuality', "default");
         keys.push("smoothingQuality");
+        style.mx_internal::setLocalStyle('skinClass', spark.skins.spark.ImageSkin);
+        keys.push("skinClass");
 
 
         selector = null;
@@ -647,12 +647,12 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
+        style.mx_internal::setLocalStyle('dropIndicatorSkin', spark.skins.spark.ListDropIndicator);
+        keys.push("dropIndicatorSkin");
         style.mx_internal::setLocalStyle('skinClass', spark.skins.spark.ListSkin);
         keys.push("skinClass");
         style.mx_internal::setLocalStyle('dragIndicatorClass', spark.components.supportClasses.ListItemDragProxy);
         keys.push("dragIndicatorClass");
-        style.mx_internal::setLocalStyle('dropIndicatorSkin', spark.skins.spark.ListDropIndicator);
-        keys.push("dropIndicatorSkin");
 
 
         selector = null;
@@ -1092,14 +1092,14 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
 
         style.mx_internal::setLocalStyle('paddingBottom', 3);
         keys.push("paddingBottom");
-        style.mx_internal::setLocalStyle('paddingLeft', 3);
-        keys.push("paddingLeft");
         style.mx_internal::setLocalStyle('paddingRight', 3);
         keys.push("paddingRight");
-        style.mx_internal::setLocalStyle('paddingTop', 5);
-        keys.push("paddingTop");
         style.mx_internal::setLocalStyle('skinClass', spark.skins.spark.TextAreaSkin);
         keys.push("skinClass");
+        style.mx_internal::setLocalStyle('paddingTop', 5);
+        keys.push("paddingTop");
+        style.mx_internal::setLocalStyle('paddingLeft', 3);
+        keys.push("paddingLeft");
 
 
         selector = null;
@@ -1125,14 +1125,14 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
 
         style.mx_internal::setLocalStyle('paddingBottom', 3);
         keys.push("paddingBottom");
-        style.mx_internal::setLocalStyle('paddingLeft', 3);
-        keys.push("paddingLeft");
         style.mx_internal::setLocalStyle('paddingRight', 3);
         keys.push("paddingRight");
-        style.mx_internal::setLocalStyle('paddingTop', 5);
-        keys.push("paddingTop");
         style.mx_internal::setLocalStyle('skinClass', spark.skins.spark.TextInputSkin);
         keys.push("skinClass");
+        style.mx_internal::setLocalStyle('paddingTop', 5);
+        keys.push("paddingTop");
+        style.mx_internal::setLocalStyle('paddingLeft', 3);
+        keys.push("paddingLeft");
 
 
         selector = null;
@@ -1231,10 +1231,10 @@ public class GeneratedStyleModule extends ModuleBase implements IStyleModule
             overrideMap[selectorString] = keys;
         }
 
-        style.mx_internal::setLocalStyle('layoutDirection', "ltr");
-        keys.push("layoutDirection");
         style.mx_internal::setLocalStyle('skinClass', spark.skins.spark.VideoPlayerSkin);
         keys.push("skinClass");
+        style.mx_internal::setLocalStyle('layoutDirection', "ltr");
+        keys.push("layoutDirection");
 
 
         selector = null;

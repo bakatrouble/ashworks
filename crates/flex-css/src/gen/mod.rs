@@ -17,9 +17,6 @@
 //!
 //! Deliberate deviations from `mxmlc` output:
 //!
-//! - Property order is first-seen insertion order; Java iterates a `HashMap`
-//!   (`StyleDeclarationBlock.properties`), so repeated compiles of the same
-//!   input can order properties differently there. Ours is deterministic.
 //! - `@Embed` attribute order follows the CSS argument order; Java iterates a
 //!   `HashMap` (unspecified).
 //! - `AtEmbed` prop names are positional (`_embed_css_{n}` in first-seen
