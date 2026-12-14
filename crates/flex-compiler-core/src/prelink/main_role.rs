@@ -7,21 +7,18 @@ use crate::{CompilationUnit, Source};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) enum MainRole {
-    /// `<Application>` root: FlexInit + Styles + SystemManager subclass
-    /// (+ watcher setup with bindings).
-    MxmlApp {
+    /// Loader root: the superclass carries `[Frame(factoryClass=…)]`
+    /// (`TypeTable.getLoaderClass`, `TypeTable.java:654-664`), recorded
+    /// at parse time as `mxml.frame_factory`. FlexInit + Styles +
+    /// a loader subclass extending that factory class (+ watcher
+    /// setup with bindings).
+    MxmlLoader {
         package: String,
         class: String,
         bindings: bool,
         watcher_chains: Option<Vec<(usize, Vec<String>)>>,
-    },
-    /// `<Module>` root: FlexInit + Styles + FlexModuleFactory subclass
-    /// (+ watcher setup with bindings).
-    MxmlModule {
-        package: String,
-        class: String,
-        bindings: bool,
-        watcher_chains: Option<Vec<(usize, Vec<String>)>>,
+        /// The `[Frame(factoryClass)]` value naming the loader base.
+        factory_class: String,
     },
     /// Any other MXML root: bundle info (+ watcher setup with bindings).
     MxmlComponent {
@@ -61,15 +58,13 @@ pub(super) fn find_main(
             continue;
         }
         let unit = unit_for(&source.name);
-        let root_local = unit
-            .and_then(|unit| unit.context.get("mxml.root_local"))
+        // Loader roots are decided by the superclass's harvested
+        // `[Frame(factoryClass=…)]` value (recorded at parse time),
+        // never by the root tag's local name.
+        let factory_class = unit
+            .and_then(|unit| unit.context.get("mxml.frame_factory"))
             .map(str::to_string)
-            .or_else(|| {
-                source
-                    .load_text()
-                    .ok()
-                    .and_then(|text| codegen::mxml_root_local(&text))
-            });
+            .filter(|value| !value.is_empty());
         let (package, class) = unit
             .and_then(|unit| unit.context.get("mxml.class"))
             .map_or_else(
@@ -91,24 +86,17 @@ pub(super) fn find_main(
         let watcher_chains = unit
             .and_then(|unit| unit.context.get("mxml.watcher_chains"))
             .and_then(parse_watcher_chains);
-        match root_local.as_deref() {
-            Some("Application") => {
-                return Some(MainRole::MxmlApp {
+        match factory_class {
+            Some(factory_class) => {
+                return Some(MainRole::MxmlLoader {
                     package,
                     class,
                     bindings,
                     watcher_chains,
+                    factory_class,
                 });
             }
-            Some("Module") => {
-                return Some(MainRole::MxmlModule {
-                    package,
-                    class,
-                    bindings,
-                    watcher_chains,
-                });
-            }
-            _ => {
+            None => {
                 if first_component.is_none() {
                     first_component = Some(MainRole::MxmlComponent {
                         package,

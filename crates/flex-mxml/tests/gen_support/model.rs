@@ -189,6 +189,15 @@ impl ComponentModel for GoldenModel {
                 .insert("mx.core.IDeferredInstantiationUIComponent".into());
             info.ancestors.insert("mx.core.IFlexModule".into());
         }
+        // `[Frame(factoryClass="mx.managers.SystemManager")]` on both
+        // Application classes (`Application.as:169`, spark
+        // `Application.as:159`) — the harvested census row.
+        if matches!(
+            qname,
+            "mx.core.Application" | "spark.components.Application"
+        ) {
+            info.frame_factory_class = Some("mx.managers.SystemManager".to_string());
+        }
         info.default_property = Some(
             if qname.contains("Application")
                 || qname.contains("SkinnableContainer")

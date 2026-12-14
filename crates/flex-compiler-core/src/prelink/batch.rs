@@ -30,11 +30,12 @@ impl DependencyPreLink {
         let config = &owned_config;
         let mut batch: GeneratedBatch = Vec::new();
         match role {
-            MainRole::MxmlApp {
+            MainRole::MxmlLoader {
                 package,
                 class,
                 bindings,
                 watcher_chains,
+                factory_class,
             } => mxml_batch(
                 config,
                 &bundle_names,
@@ -42,27 +43,8 @@ impl DependencyPreLink {
                 class,
                 *bindings,
                 watcher_chains.as_ref(),
-                "mx.managers.SystemManager",
-                LoaderKind::SystemManager,
-                styles_body,
-                &mixin_hits,
-                &flex_init_harvest,
-                &mut batch,
-            ),
-            MainRole::MxmlModule {
-                package,
-                class,
-                bindings,
-                watcher_chains,
-            } => mxml_batch(
-                config,
-                &bundle_names,
-                package,
-                class,
-                *bindings,
-                watcher_chains.as_ref(),
-                "mx.core.FlexModuleFactory",
-                LoaderKind::ModuleFactory,
+                factory_class,
+                LoaderKind::Named(factory_class.clone()),
                 styles_body,
                 &mixin_hits,
                 &flex_init_harvest,
@@ -129,9 +111,7 @@ impl DependencyPreLink {
         harvest_loader_config(&mut owned_config, units, self.swc.as_ref());
         // Seed harvest roots with the compiled-`_Styles` references (`styles_dep_roots`).
         let styles_body = match role {
-            MainRole::MxmlApp { class, .. } | MainRole::MxmlModule { class, .. } => {
-                self.styles_text(class, units)
-            }
+            MainRole::MxmlLoader { class, .. } => self.styles_text(class, units),
             MainRole::Css { stem } => self.styles_text(stem, units),
             MainRole::MxmlComponent { .. } | MainRole::As { .. } => None,
         };
@@ -163,7 +143,7 @@ impl DependencyPreLink {
             // for loader roots — the only roles whose main unit carries a
             // `FlexInit` extra class (`PreLink.java:1046-1063`); CSS/AS/
             // component batches never consult it.
-            if matches!(role, MainRole::MxmlApp { .. } | MainRole::MxmlModule { .. }) {
+            if matches!(role, MainRole::MxmlLoader { .. }) {
                 flex_init_harvest =
                     harvested_flex_init(swc, units, &styles_roots, &self.initial_sources.clone());
             }

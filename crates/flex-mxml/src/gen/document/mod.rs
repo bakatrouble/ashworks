@@ -45,15 +45,27 @@ impl Codegen<'_> {
         self.root_short.clone_from(&tag.local);
         self.root_tag_n = self.next_num(&tag.local);
 
-        // Compiler-generated class metadata: `[Frame]` companions for
-        // applications, `[SWF]` for a root `backgroundColor`.
-        if super_class == "mx.core.Application" || super_class == "spark.components.Application" {
+        // Compiler-generated class metadata: `[Frame]` companions when
+        // the superclass carries `[Frame(factoryClass=…)]` — Java
+        // `DocumentBuilder.generateLoaderInfo`
+        // (`DocumentBuilder.java:1253-1273`) reads it through
+        // `TypeTable.getLoaderClass` (`TypeTable.java:654-664`) and
+        // names the generated loader `_<Class>_<factoryClass sanitized>`
+        // (`replace(':', '.')`, then non-alphanumerics to `_`).
+        if let Some(factory) = root_info
+            .as_ref()
+            .and_then(|info| info.frame_factory_class.as_deref())
+        {
             let class = self.opts.class_name.clone();
+            let sanitized: String = factory
+                .replace(':', ".")
+                .chars()
+                .map(|c| if c.is_ascii_alphanumeric() { c } else { '_' })
+                .collect();
             self.metadata
                 .push(format!("[Frame(extraClass=\"_{class}_FlexInit\")]"));
-            self.metadata.push(format!(
-                "[Frame(factoryClass=\"_{class}_mx_managers_SystemManager\")]"
-            ));
+            self.metadata
+                .push(format!("[Frame(factoryClass=\"_{class}_{sanitized}\")]"));
         }
 
         // `implements="A, B"` on the root (createDocumentInfo reads it).

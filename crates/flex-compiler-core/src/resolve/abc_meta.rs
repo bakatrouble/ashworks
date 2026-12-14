@@ -211,6 +211,13 @@ pub(crate) fn harvest_class_meta(
             "IMXMLObject" => {
                 meta.imxmlobject = true;
             }
+            "Frame" => {
+                // Java `TypeTable.getLoaderClass` reads the first
+                // `[Frame]` entry's `factoryClass` item.
+                if meta.frame_factory_class.is_none() {
+                    meta.frame_factory_class = item("factoryClass");
+                }
+            }
             "Deprecated" if class_level => {
                 if meta.deprecated.is_none() {
                     meta.deprecated = Some((

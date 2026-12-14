@@ -138,6 +138,9 @@ pub(crate) struct ClassMeta {
     pub deprecated: Option<(Option<String>, Option<String>, Option<String>)>,
     /// Class-level `[Bindable]`.
     pub bindable: bool,
+    /// `[Frame(factoryClass="…")]` value (Java
+    /// `TypeTable.getLoaderClass`).
+    pub frame_factory_class: Option<String>,
 }
 
 /// One ABC class: typed members plus direct base/interfaces (dotted) and

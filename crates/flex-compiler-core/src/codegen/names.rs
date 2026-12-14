@@ -13,12 +13,38 @@ pub fn sanitize(name: &str) -> String {
         .collect()
 }
 
-/// Whether an MXML root tag local name marks a loader-aware root
-/// (`Application` / `Module`). Approximation of the Java rule (superclass
-/// `[Frame(factoryClass)]` metadata via the type table).
+/// Whether a superclass view marks a loader-aware root: Java
+/// `DocumentBuilder.generateLoaderInfo` (`DocumentBuilder.java:
+/// 1253-1273`) generates the loader iff
+/// `document.getSuperClass().getLoaderClass() != null`, and
+/// `TypeTable.getLoaderClass` (`TypeTable.java:654-664`) reads the
+/// inherited `[Frame(factoryClass=…)]` metadata
+/// (`mx.core.Application`/`spark.components.Application` name
+/// `mx.managers.SystemManager`; modules name
+/// `mx.core.FlexModuleFactory`). The harvested census row
+/// (`ComponentInfo.frame_factory_class`) carries the value; without a
+/// type table no loader root is known.
 #[must_use]
-pub fn is_loader_root(local: &str) -> bool {
-    local == "Application" || local == "Module"
+pub fn is_loader_root(info: Option<&flex_mxml::r#gen::ComponentInfo>) -> bool {
+    info.is_some_and(|info| info.frame_factory_class.is_some())
+}
+
+/// The `factoryClass` item of the first `[Frame(…)]` metadata entry in
+/// ActionScript source text, if any (Java `TypeTable.getLoaderClass`
+/// reads the first entry's `factoryClass`). Source-text fallback for
+/// classes with no SWC census row (e.g. a same-compilation `.as`
+/// definition carrying its own `[Frame]`).
+#[must_use]
+pub fn scrape_frame_factory_class(text: &str) -> Option<String> {
+    let at = text.find("[Frame(")?;
+    let tail = &text[at..];
+    let end = tail.find(']').unwrap_or(tail.len());
+    let body = &tail[..end];
+    let needle = "factoryClass=\"";
+    let start = body.find(needle)? + needle.len();
+    let value = &body[start..];
+    let close = value.find('"')?;
+    (!value[..close].is_empty()).then(|| value[..close].to_string())
 }
 
 /// `_<Class>_FlexInit` (no package prefix — mirrors `DocumentBuilder`).

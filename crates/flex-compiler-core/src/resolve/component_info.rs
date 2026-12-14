@@ -154,6 +154,11 @@ fn merge_stored(info: &mut ComponentInfo, stored: &StoredClass) {
     if stored.meta.bindable {
         info.class_bindable = true;
     }
+    // `[Frame(factoryClass)]` nearest in the chain wins (Java
+    // `TypeTable.getLoaderClass` metadata lookup inherits).
+    if info.frame_factory_class.is_none() {
+        info.frame_factory_class.clone_from(&stored.meta.frame_factory_class);
+    }
 }
 
 /// `[Bindable]` change events of one trait, deduplicated in encounter

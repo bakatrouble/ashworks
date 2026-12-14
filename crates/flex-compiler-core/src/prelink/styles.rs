@@ -51,9 +51,9 @@ impl DependencyPreLink {
         self.styles_warnings_attached = true;
         let warnings = std::mem::take(&mut self.styles_warnings);
         let class = match role {
-            MainRole::MxmlApp { class, .. }
-            | MainRole::MxmlModule { class, .. }
-            | MainRole::MxmlComponent { class, .. } => class.clone(),
+            MainRole::MxmlLoader { class, .. } | MainRole::MxmlComponent { class, .. } => {
+                class.clone()
+            }
             MainRole::Css { stem } => stem.clone(),
             MainRole::As { window } => window.clone().unwrap_or_default(),
         };

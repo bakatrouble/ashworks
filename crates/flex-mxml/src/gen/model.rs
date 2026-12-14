@@ -122,6 +122,14 @@ pub struct ComponentInfo {
     pub deprecated: Option<DeprecatedInfo>,
     /// Any chain level carries class-level `[Bindable]`.
     pub class_bindable: bool,
+    /// Nearest `[Frame(factoryClass="…")]` value in the chain, if any.
+    /// Java `TypeTable.getLoaderClass` (`TypeTable.java:654-664`) reads
+    /// it (inherited) to decide loader generation
+    /// (`DocumentBuilder.generateLoaderInfo`, `DocumentBuilder.java:
+    /// 1253-1273`); `mx.core.Application`/`spark.components.Application`
+    /// name `mx.managers.SystemManager`, modules name
+    /// `mx.core.FlexModuleFactory`.
+    pub frame_factory_class: Option<String>,
 }
 
 impl ComponentInfo {

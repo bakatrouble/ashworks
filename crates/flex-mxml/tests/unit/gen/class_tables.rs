@@ -15,6 +15,8 @@ struct TableModel {
     ancestors: Vec<(&'static str, Vec<&'static str>)>,
     /// qname → `(event name, type)` `[Event]` rows.
     events: Vec<(&'static str, Vec<(&'static str, &'static str)>)>,
+    /// qname → `[Frame(factoryClass)]` value the census reports.
+    frame_factory: Vec<(&'static str, &'static str)>,
 }
 
 impl ComponentModel for TableModel {
@@ -40,6 +42,10 @@ impl ComponentModel for TableModel {
                 info.event_types
                     .insert((*name).to_string(), (*ty).to_string());
             }
+        }
+        if let Some((_, factory)) = self.frame_factory.iter().find(|(q, _)| *q == qname) {
+            known = true;
+            info.frame_factory_class = Some((*factory).to_string());
         }
         known.then_some(info)
     }
@@ -196,6 +202,41 @@ fn swf_percent_follows_application_ancestry() {
     assert!(
         code.contains("widthPercent='100%'"),
         "Application ancestry must route percent width to [SWF]:\n{code}"
+    );
+}
+
+/// `[Frame]` companions follow the harvested
+/// `[Frame(factoryClass=…)]` value (`TypeTable.getLoaderClass`),
+/// sanitized into the loader class name — a renamed factory on an
+/// Application root wins, and an Application root whose census row
+/// carries no factory metadata emits neither companion.
+#[test]
+fn frame_companions_follow_harvested_factory_class() {
+    let doc = parse(
+        "<s:Application xmlns:s=\"library://ns.adobe.com/flex/spark\"/>",
+    )
+    .unwrap();
+    let model = TableModel {
+        frame_factory: vec![(
+            "spark.components.Application",
+            "com.example.BootManager",
+        )],
+        ..Default::default()
+    };
+    let code = generate(&doc, &opts(model, "Framed"))
+        .unwrap_or_else(|err| panic!("generate must succeed: {err}"))
+        .code;
+    assert!(
+        code.contains("[Frame(factoryClass=\"_Framed_com_example_BootManager\")]"),
+        "companions must name the harvested factory class:\n{code}"
+    );
+
+    let code = generate(&doc, &opts(TableModel::default(), "Unframed"))
+        .unwrap_or_else(|err| panic!("generate must succeed: {err}"))
+        .code;
+    assert!(
+        !code.contains("[Frame(factoryClass="),
+        "no factory metadata must emit no factory companion:\n{code}"
     );
 }
 

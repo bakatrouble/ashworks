@@ -164,7 +164,15 @@ fn run_is_quiet_without_source_path_hits() {
 fn unit_for(name: &str, role: &str, class: &str, bindings: bool) -> CompilationUnit {
     let mut context = CompilerContext::default();
     if role == "mxml" {
-        context.set("mxml.root_local", class);
+        // Hand-built units bypass parse1; record the harvested
+        // `[Frame(factoryClass)]` value the census would report for
+        // the framework loader classes.
+        let factory = match class {
+            "Application" => "mx.managers.SystemManager",
+            "Module" => "mx.core.FlexModuleFactory",
+            _ => "",
+        };
+        context.set("mxml.frame_factory", factory);
         context.set("mxml.class", class);
         if bindings {
             context.set("mxml.has_bindings", "true");
@@ -225,6 +233,29 @@ fn find_main_prefers_loader_roots() {
         ]
     );
     assert!(names.iter().all(|n| !n.contains("VBox")), "{names:?}");
+}
+
+/// A renamed factory class from `[Frame(factoryClass)]` metadata wins
+/// over the root tag name: a `VBox`-named root whose superclass
+/// census row names `com.example.MyFactory` generates that loader.
+#[test]
+fn find_main_loader_follows_frame_factory_metadata() {
+    let mut sources = vec![Source::inline(
+        "Renamed.mxml",
+        mime::MXML,
+        "<mx:VBox/>",
+    )];
+    let mut unit = unit_for("Renamed.mxml", "mxml", "VBox", false);
+    unit.context
+        .set("mxml.frame_factory", "com.example.MyFactory");
+    let mut units = vec![unit];
+    let mut pre = DependencyPreLink::new(SourcePath::default());
+    assert!(pre.run(&mut sources, &mut units));
+    let names: Vec<&str> = sources[1..].iter().map(|s| s.name.as_str()).collect();
+    assert!(
+        names.iter().any(|n| n.contains("com_example_MyFactory")),
+        "loader must extend the metadata factory class: {names:?}"
+    );
 }
 
 #[test]

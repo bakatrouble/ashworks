@@ -84,9 +84,26 @@ fn root_local_skips_prolog_and_comments() {
     let vbox = "<mx:VBox xmlns:mx=\"http://www.adobe.com/2006/mxml\"></mx:VBox>";
     assert_eq!(mxml_root_local(vbox).as_deref(), Some("VBox"));
     assert!(mxml_root_local("").is_none());
-    assert!(is_loader_root("Application"));
-    assert!(is_loader_root("Module"));
-    assert!(!is_loader_root("VBox"));
+}
+
+/// Loader-root detection follows the harvested
+/// `[Frame(factoryClass=…)]` census value (`TypeTable.getLoaderClass`,
+/// `TypeTable.java:654-664`), never the root tag's local name: a
+/// renamed superclass carrying the metadata is a loader root, and a
+/// plain `Application`-named view without it is not.
+#[test]
+fn loader_root_follows_frame_factory_metadata() {
+    let mut app = flex_mxml::r#gen::ComponentInfo::default();
+    app.frame_factory_class = Some("mx.managers.SystemManager".to_string());
+    assert!(is_loader_root(Some(&app)));
+
+    let mut module = flex_mxml::r#gen::ComponentInfo::default();
+    module.frame_factory_class = Some("mx.core.FlexModuleFactory".to_string());
+    assert!(is_loader_root(Some(&module)));
+
+    let plain = flex_mxml::r#gen::ComponentInfo::default();
+    assert!(!is_loader_root(Some(&plain)));
+    assert!(!is_loader_root(None));
 }
 
 #[test]

@@ -4,7 +4,7 @@ use super::FrameInfo;
 use std::fmt::Write as _;
 
 /// Which loader base the factory emitter targets.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum LoaderKind {
     /// Application roots: `extends mx.managers.SystemManager`.
     SystemManager,
@@ -14,14 +14,19 @@ pub enum LoaderKind {
     /// with its own create/callInContext stubs
     /// (`CompcPreLink.codegenRootClass` shape).
     SpriteFactory,
+    /// A factory class named by `[Frame(factoryClass=…)]` metadata
+    /// (Java `TypeTable.getLoaderClass`): the loader extends it
+    /// verbatim.
+    Named(String),
 }
 
 impl LoaderKind {
-    fn base(self) -> &'static str {
+    fn base(&self) -> std::borrow::Cow<'_, str> {
         match self {
-            LoaderKind::SystemManager => "mx.managers.SystemManager",
-            LoaderKind::ModuleFactory => "mx.core.FlexModuleFactory",
-            LoaderKind::SpriteFactory => "flash.display.Sprite",
+            LoaderKind::SystemManager => "mx.managers.SystemManager".into(),
+            LoaderKind::ModuleFactory => "mx.core.FlexModuleFactory".into(),
+            LoaderKind::SpriteFactory => "flash.display.Sprite".into(),
+            LoaderKind::Named(name) => name.as_str().into(),
         }
     }
 }
