@@ -1,0 +1,9 @@
+{
+  "id": "pp-bind-array",
+  "tool": "mxmlc",
+  "main": "BindProbe.mxml",
+  "extra_args": [
+    "-keep-generated-actionscript=true"
+  ],
+  "note": "Array index + binary/call bindings enter EvaluationWatcher -> PrefixedPrettyPrinter -> PrettyPrinter"
+}

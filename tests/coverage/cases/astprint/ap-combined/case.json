@@ -1,0 +1,15 @@
+{
+  "id": "ap-combined",
+  "tool": "abcdump",
+  "main": "Expr.as",
+  "extra_args": [
+    "-b",
+    "-c",
+    "Expr",
+    "-m",
+    "ops",
+    "-l",
+    "1-50"
+  ],
+  "note": "all filters at once: class/method/line gates in print/println/printOpcode"
+}

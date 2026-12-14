@@ -1,0 +1,9 @@
+{
+  "id": "np-literals",
+  "tool": "asc",
+  "main": "Literals.as",
+  "extra_args": [
+    "-p"
+  ],
+  "note": "string/number/regex/XML/E4X literal nodes in NodePrinter"
+}

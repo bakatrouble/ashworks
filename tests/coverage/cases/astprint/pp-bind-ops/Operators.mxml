@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<s:Application xmlns:fx="http://ns.adobe.com/mxml/2009"
+               xmlns:s="library://ns.adobe.com/flex/spark">
+  <fx:Script><![CDATA[
+    [Bindable] public var items:Array = [1,2,3,4,5,6,7,8];
+    [Bindable] public var a:int = 5;
+    [Bindable] public var b:int = 3;
+    [Bindable] public var s:String = "x";
+    public function at(i:int):int { return items[i]; }
+  ]]></fx:Script>
+  <s:VGroup>
+    <s:Label text="{items[a+b]}"/>
+    <s:Label text="{items[a-b]}"/>
+    <s:Label text="{items[a*b]}"/>
+    <s:Label text="{items[a/b]}"/>
+    <s:Label text="{items[a%b]}"/>
+    <s:Label text="{items[a&amp;b]}"/>
+    <s:Label text="{items[a|b]}"/>
+    <s:Label text="{items[a^b]}"/>
+    <s:Label text="{items[a&lt;&lt;b]}"/>
+    <s:Label text="{items[a&gt;&gt;b]}"/>
+    <s:Label text="{items[a&gt;&gt;&gt;b]}"/>
+    <s:Label text="{items[a==b]}"/>
+    <s:Label text="{items[a!=b]}"/>
+    <s:Label text="{items[a===b]}"/>
+    <s:Label text="{items[a!==b]}"/>
+    <s:Label text="{items[a&lt;b]}"/>
+    <s:Label text="{items[a&lt;=b]}"/>
+    <s:Label text="{items[a&gt;b]}"/>
+    <s:Label text="{items[a&gt;=b]}"/>
+    <s:Label text="{items[a&amp;&amp;b]}"/>
+    <s:Label text="{items[a||b]}"/>
+    <s:Label text="{items[at(a+b)]}"/>
+    <s:Label text="{items[s.length]}"/>
+    <s:Label text="{items[-a]}"/>
+  </s:VGroup>
+</s:Application>

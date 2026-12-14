@@ -1,0 +1,11 @@
+{
+  "id": "ap-lines",
+  "tool": "abcdump",
+  "main": "Flow.as",
+  "extra_args": [
+    "-b",
+    "-l",
+    "1-40"
+  ],
+  "note": "-l line range: currentLine filter inside printOpcode"
+}

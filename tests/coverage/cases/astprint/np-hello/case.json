@@ -1,0 +1,12 @@
+{
+  "id": "np-hello",
+  "tool": "asc",
+  "main": "Hello.as",
+  "extra_args": [
+    "-p",
+    "-d",
+    "-md",
+    "-warnings"
+  ],
+  "note": "basic class; asc -p enters NodePrinter.evaluate for program/class/function/return nodes"
+}

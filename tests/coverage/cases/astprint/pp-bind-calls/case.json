@@ -1,0 +1,9 @@
+{
+  "id": "pp-bind-calls",
+  "tool": "mxmlc",
+  "main": "BindCalls.mxml",
+  "extra_args": [
+    "-keep-generated-actionscript=true"
+  ],
+  "note": "function call bindings: CallExpression/ArgumentList/Identifier evaluate overrides"
+}

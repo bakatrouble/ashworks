@@ -1,0 +1,10 @@
+{
+  "id": "sd-asm",
+  "tool": "swfdump",
+  "main": "Flow.as",
+  "extra_args": [
+    "-asm",
+    "-showoffset"
+  ],
+  "note": "swfdump -asm disassembly listing path"
+}

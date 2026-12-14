@@ -1,0 +1,9 @@
+{
+  "id": "np-flow",
+  "tool": "asc",
+  "main": "Flow.as",
+  "extra_args": [
+    "-p"
+  ],
+  "note": "all control-flow statement nodes: if/for/while/do/for-in/for-each/switch/labels/try"
+}
