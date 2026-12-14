@@ -14,6 +14,7 @@ const GOOD_X0: &str = "<Graphic xmlns=\"http://ns.adobe.com/fxg/2008\" version=\
 fn empty_unit(name: &str) -> CompilationUnit {
     CompilationUnit {
         source_name: name.to_string(),
+        resolve_state: flex_compiler_core::UnitResolveState::default(),
         workflow: Workflow::default(),
         context: CompilerContext::default(),
         bytes: None,

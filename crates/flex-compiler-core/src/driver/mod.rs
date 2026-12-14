@@ -1,6 +1,7 @@
 //! The `CompilerAPI.compile` driver: scheduling, dispatch, and link handoff.
 
 mod bundles;
+mod resolve;
 
 use std::collections::HashSet;
 
@@ -206,7 +207,7 @@ impl<'a> Driver<'a> {
             }
             match stage {
                 Stage::Parse1 => self.resolve_inheritance(sources, units, symbols),
-                Stage::Analyze1 => self.resolve_namespace(sources, symbols),
+                Stage::Analyze1 => self.resolve_namespace(units, symbols),
                 Stage::Analyze2 => self.resolve_type(units, symbols),
                 _ => {}
             }
@@ -245,7 +246,7 @@ impl<'a> Driver<'a> {
                 self.run_stage(next, s, units, idx, symbols, pre_link)?;
                 match next {
                     Stage::Parse1 => self.resolve_inheritance(sources, units, symbols),
-                    Stage::Analyze1 => self.resolve_namespace(sources, symbols),
+                    Stage::Analyze1 => self.resolve_namespace(units, symbols),
                     Stage::Analyze2 => self.resolve_type(units, symbols),
                     _ => {}
                 }
@@ -337,37 +338,6 @@ impl<'a> Driver<'a> {
         };
         self.errors.push(wrapped.clone());
         wrapped
-    }
-
-    fn resolve_inheritance(
-        &mut self,
-        _sources: &[Source],
-        units: &mut [CompilationUnit],
-        symbols: &mut SymbolTable,
-    ) {
-        // Java: `resolveInheritance` walks parse1 output to find base
-        // classes, pulls them via SourceList/SourcePath/SWC, and extends
-        // the inheritance graph. Spike: register definitions + stubs.
-        for u in units {
-            for def in u.definitions.clone() {
-                symbols.define(&def, &u.source_name);
-            }
-        }
-        crate::adapters::seed_factory_stubs(symbols);
-        self.mark("resolveInheritance");
-    }
-
-    fn resolve_namespace(&mut self, _sources: &[Source], _symbols: &mut SymbolTable) {
-        // Java: `resolveNamespace` after analyze1 (use-namespace wiring).
-        self.mark("resolveNamespace");
-    }
-
-    fn resolve_type(&mut self, _units: &mut [CompilationUnit], _symbols: &mut SymbolTable) {
-        // Java: `resolveType` (+ strict imports/expressions) after analyze2.
-        if self.config.strict {
-            self.mark("resolveImportStatements");
-        }
-        self.mark("resolveType");
     }
 
     fn mark_done(&mut self, units: &mut [CompilationUnit]) {

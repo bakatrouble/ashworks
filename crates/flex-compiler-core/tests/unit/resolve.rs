@@ -129,6 +129,7 @@ fn swc_libpath_seeds_symbols_and_lookup() {
 fn blank_main_unit(dependencies: Vec<String>) -> CompilationUnit {
     CompilationUnit {
         source_name: "Main.as".into(),
+        resolve_state: flex_compiler_core::UnitResolveState::default(),
         workflow: Workflow::default(),
         context: CompilerContext::default(),
         bytes: None,

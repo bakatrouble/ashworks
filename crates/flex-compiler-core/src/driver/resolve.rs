@@ -1,0 +1,322 @@
+//! Driver resolve phases: `resolveInheritance`, `resolveNamespace`,
+//! `resolveType` (+ strict `resolveImportStatements`).
+//!
+//! Per-phase decomposition — Java work vs where the port does it:
+//!
+//! * `resolveInheritance` (`CompilerAPI.java:3127-3175`): register every
+//!   unit's top-level definitions in the symbol table (Java: the parse1
+//!   wrapper, `CompilerAPI.java:2884`; port: here, called after each
+//!   unit's parse1 in batch2 `:463` and after the parse1 sweep in
+//!   batch1 `:278`), then promote each unresolved MultiName in
+//!   `unit.inheritance` via `resolveMultiName` (`:3155`), record the
+//!   tail source (`:3159`), add the vertex/edge to igraph+dgraph
+//!   (`:3161-3162`), file the history (`:3164`), and swap MultiName for
+//!   QName (`:3165-3172`). Port: adapters record the MultiNames at
+//!   parse1 (ASC: the `InheritanceEvaluator` analogue,
+//!   `As3Compiler.java:418-424`); the promoted QName joins
+//!   `unit.dependencies` with kind `i`, which is how the port keeps
+//!   igraph/dgraph membership (linker + PreLink wave replay read the
+//!   kind codes).
+//! * `resolveNamespace` (`CompilerAPI.java:3177-3225`): identical shape
+//!   over `unit.namespaces`, dgraph-only edge (`:3212`). Port: ASC
+//!   analyze1 records the MultiNames (`As3Compiler.java:544` transfer);
+//!   kind `n`.
+//! * `resolveType` (`CompilerAPI.java:3561-3660`): first the `types`
+//!   loop (`:3582-3607`, dgraph-only `:3596`), then a namespaces retry
+//!   loop (`:3633-3658`) under the `resolveType` workflow bit
+//!   (`:3615-3621`; port idempotence comes from MultiName removal +
+//!   history, so repeated sweeps retry only what is still unresolved).
+//!   Port: ASC analyze2 records types+namespaces
+//!   (`As3Compiler.java:606-608`); kind `s`, then `n` again. Strict mode
+//!   then runs `resolveImportStatements` (`CompilerAPI.java:3669-3708`,
+//!   call gates `:329-332` / `:508-511`): prune import packages /
+//!   definitions with no source-path or SWC answer. Port visibility is
+//!   the merged `SymbolCatalog` over the symbol table (SWC seeds + unit
+//!   definitions), so an unstaged source-path package prunes here even
+//!   though Java would keep it — the pruned lists are diagnostic state
+//!   only (their Java consumer is ASC's analyze3 verify,
+//!   `As3Compiler.java:665-669`, which the port's resolver performs at
+//!   analyze time), so nothing observable follows from the difference.
+//! * `resolveMultiName` (`CompilerAPI.java:3878-3960`): cache hit
+//!   (`:3882-3889`), per-candidate `findSourceByQName` (`:3896`),
+//!   ambiguity → null (`:3936-3951`), `registerMultiName` +
+//!   `registerQName` (`:3955-3956`). The `findDefinition` pull
+//!   (`:3899-3914`, via `:3230-3276`: sourceList → sourcePath →
+//!   resources → SWC, appending the found source) has no driver seam in
+//!   the port — `CompileConfig` carries no source path — and stays
+//!   where the port already pulls: PreLink `discover_missing_sources`
+//!   (`resolve/sources.rs:210`, driven from `prelink/mod.rs:281`) plus
+//!   CLI staging hints. Ambiguity is recorded in
+//!   `UnitResolveState.ambiguous` and the MultiName stays unresolved
+//!   (Java logs `AmbiguousMultiname` and returns null, `:3938-3951`);
+//!   the port does not double-report or abort, because the adapter
+//!   harvest already resolved the name innermost-first against the
+//!   verified catalog (`asc-frontend` `deps.rs:277-288`).
+//!
+//! Non-ASC adapters (MXML/CSS/FXG) record already-qualified QName
+//! dependencies during parse1/analyze (the port's model collection
+//! resolves against the manifest/SWC catalog directly, where Java's
+//! MXML parse1 transfers DocumentInfo MultiNames,
+//! `InterfaceCompiler.java:284`), so their resolve sets stay empty and
+//! these phases are correct no-ops for their units.
+
+use asc_frontend::semantics::DefinitionCatalog as _;
+
+use crate::resolve::SymbolCatalog;
+use crate::{CompilationUnit, Driver, MultiName, Source, SymbolTable};
+
+/// Outcome of one `resolveMultiName` promotion
+/// (`CompilerAPI.java:3878-3960`).
+enum MultiNameResolution {
+    /// The QName the MultiName promoted to.
+    Resolved(String),
+    /// No candidate namespace named a known definition.
+    Unresolved,
+    /// Two distinct candidate QNames claimed the name
+    /// (`AmbiguousMultiname`, `CompilerAPI.java:3936-3951`).
+    Ambiguous(String, String),
+}
+
+/// `CompilerAPI.resolveMultiName` (`CompilerAPI.java:3878-3960`):
+/// promote a MultiName (candidate namespace URIs + local part) to a
+/// QName against the symbol table, caching the result.
+fn resolve_multi_name(
+    multi_name: &MultiName,
+    symbol_table: &mut SymbolTable,
+) -> MultiNameResolution {
+    // `symbolTable.isMultiNameResolved(multiName)` cache hit (:3882-3889).
+    if let Some(qname) = symbol_table.is_multi_name_resolved(multi_name) {
+        return MultiNameResolution::Resolved(qname);
+    }
+    let mut found: Option<(String, String)> = None;
+    for namespace_uri in &multi_name.namespaces {
+        // `symbolTable.findSourceByQName(namespaceURI[j], localPart)` (:3896).
+        // The `findDefinition` fallback pull (:3899-3914) lives in the
+        // port's PreLink/staging layer (see module docs).
+        let Some(source) = symbol_table.find_source_by_qname(namespace_uri, &multi_name.local)
+        else {
+            continue;
+        };
+        let qname = multi_name.candidate_qname(namespace_uri);
+        match &found {
+            None => found = Some((qname, source)),
+            // A second distinct QName is ambiguous (:3926-3932): Java
+            // logs `AmbiguousMultiname` and returns null (:3936-3951).
+            Some((first, _)) if *first != qname => {
+                return MultiNameResolution::Ambiguous(first.clone(), qname);
+            }
+            Some(_) => {}
+        }
+    }
+    match found {
+        Some((qname, source)) => {
+            // `symbolTable.registerMultiName(multiName, qName)` +
+            // `registerQName(qName, source)` (:3955-3956).
+            symbol_table.register_multi_name(multi_name, &qname);
+            symbol_table.register_qname(&qname, &source);
+            MultiNameResolution::Resolved(qname)
+        }
+        None => MultiNameResolution::Unresolved,
+    }
+}
+
+impl Driver<'_> {
+    /// `CompilerAPI.resolveInheritance` (`CompilerAPI.java:3127-3175`):
+    /// register top-level definitions, then promote each unit's
+    /// unresolved inheritance MultiNames to QName dependency edges.
+    pub(super) fn resolve_inheritance(
+        &mut self,
+        _sources: &[Source],
+        units: &mut [CompilationUnit],
+        symbols: &mut SymbolTable,
+    ) {
+        // `symbolTable.registerQNames(u.topLevelDefinitions, ...)`
+        // (`CompilerAPI.java:2884`, in the parse1 wrapper).
+        for unit in units.iter() {
+            for definition in &unit.definitions {
+                symbols.define(definition, &unit.source_name);
+            }
+        }
+        // Port provisioning (thin configs only): minimal stubs for the
+        // generated factory's bare framework references; see
+        // `adapters/asc/symbols.rs` `seed_factory_stubs`.
+        crate::adapters::seed_factory_stubs(symbols);
+        for unit in units.iter_mut() {
+            if unit.resolve_state.inheritance.is_empty() {
+                continue;
+            }
+            let pending = std::mem::take(&mut unit.resolve_state.inheritance);
+            let mut remaining: Vec<MultiName> = Vec::new();
+            let mut qnames: Vec<String> = Vec::new();
+            for multi_name in &pending {
+                match resolve_multi_name(multi_name, symbols) {
+                    MultiNameResolution::Resolved(qname) => {
+                        // Tail source + vertex/edge (:3159-3162): the
+                        // port's edge is the kinded dependency below.
+                        unit.resolve_state
+                            .inheritance_history
+                            .push((multi_name.clone(), qname.clone()));
+                        qnames.push(qname);
+                    }
+                    MultiNameResolution::Ambiguous(first, second) => {
+                        unit.resolve_state
+                            .ambiguous
+                            .push((multi_name.clone(), first, second));
+                        remaining.push(multi_name.clone());
+                    }
+                    MultiNameResolution::Unresolved => remaining.push(multi_name.clone()),
+                }
+            }
+            unit.resolve_state.inheritance = remaining;
+            // `u.inheritance.addAll(qNames)` after removing the
+            // MultiNames (:3165-3172); kind `i` keeps igraph membership.
+            for qname in qnames {
+                unit.add_dependency_kinded(qname, "i");
+            }
+        }
+        self.mark("resolveInheritance");
+    }
+
+    /// `CompilerAPI.resolveNamespace` (`CompilerAPI.java:3177-3225`):
+    /// promote each unit's unresolved namespace MultiNames (use-namespace
+    /// directives and `ns::` qualifiers) after analyze1.
+    pub(super) fn resolve_namespace(
+        &mut self,
+        units: &mut [CompilationUnit],
+        symbols: &mut SymbolTable,
+    ) {
+        for unit in units.iter_mut() {
+            if unit.resolve_state.namespaces.is_empty() {
+                continue;
+            }
+            let pending = std::mem::take(&mut unit.resolve_state.namespaces);
+            let mut remaining: Vec<MultiName> = Vec::new();
+            let mut qnames: Vec<String> = Vec::new();
+            for multi_name in &pending {
+                match resolve_multi_name(multi_name, symbols) {
+                    MultiNameResolution::Resolved(qname) => {
+                        // Tail source + dgraph-only edge (:3209-3212).
+                        unit.resolve_state
+                            .namespace_history
+                            .push((multi_name.clone(), qname.clone()));
+                        qnames.push(qname);
+                    }
+                    MultiNameResolution::Ambiguous(first, second) => {
+                        unit.resolve_state
+                            .ambiguous
+                            .push((multi_name.clone(), first, second));
+                        remaining.push(multi_name.clone());
+                    }
+                    MultiNameResolution::Unresolved => remaining.push(multi_name.clone()),
+                }
+            }
+            unit.resolve_state.namespaces = remaining;
+            // `u.namespaces.addAll(qNames)` (:3214-3222); kind `n`.
+            for qname in qnames {
+                unit.add_dependency_kinded(qname, "n");
+            }
+        }
+        self.mark("resolveNamespace");
+    }
+
+    /// `CompilerAPI.resolveType` (`CompilerAPI.java:3561-3660`): promote
+    /// type MultiNames, then retry namespace MultiNames, after analyze2.
+    pub(super) fn resolve_type(
+        &mut self,
+        units: &mut [CompilationUnit],
+        symbols: &mut SymbolTable,
+    ) {
+        // First loop: `u.types` MultiNames (:3582-3607).
+        for unit in units.iter_mut() {
+            if unit.resolve_state.types.is_empty() {
+                continue;
+            }
+            let pending = std::mem::take(&mut unit.resolve_state.types);
+            let mut remaining: Vec<MultiName> = Vec::new();
+            let mut qnames: Vec<String> = Vec::new();
+            for multi_name in &pending {
+                match resolve_multi_name(multi_name, symbols) {
+                    MultiNameResolution::Resolved(qname) => {
+                        // Tail source + dgraph-only edge (:3593-3596).
+                        unit.resolve_state
+                            .type_history
+                            .push((multi_name.clone(), qname.clone()));
+                        qnames.push(qname);
+                    }
+                    MultiNameResolution::Ambiguous(first, second) => {
+                        unit.resolve_state
+                            .ambiguous
+                            .push((multi_name.clone(), first, second));
+                        remaining.push(multi_name.clone());
+                    }
+                    MultiNameResolution::Unresolved => remaining.push(multi_name.clone()),
+                }
+            }
+            unit.resolve_state.types = remaining;
+            // `u.types.addAll(qNames)` (:3598-3606); kind `s`.
+            for qname in qnames {
+                unit.add_dependency_kinded(qname, "s");
+            }
+        }
+        // Second loop: namespace retry (:3610-3659). Java guards it with
+        // the `resolveType` workflow bit (:3615-3621); the port's
+        // removal + history above makes re-runs idempotent instead.
+        for unit in units.iter_mut() {
+            if unit.resolve_state.namespaces.is_empty() {
+                continue;
+            }
+            let pending = std::mem::take(&mut unit.resolve_state.namespaces);
+            let mut remaining: Vec<MultiName> = Vec::new();
+            let mut qnames: Vec<String> = Vec::new();
+            for multi_name in &pending {
+                match resolve_multi_name(multi_name, symbols) {
+                    MultiNameResolution::Resolved(qname) => {
+                        unit.resolve_state
+                            .namespace_history
+                            .push((multi_name.clone(), qname.clone()));
+                        qnames.push(qname);
+                    }
+                    MultiNameResolution::Ambiguous(first, second) => {
+                        unit.resolve_state
+                            .ambiguous
+                            .push((multi_name.clone(), first, second));
+                        remaining.push(multi_name.clone());
+                    }
+                    MultiNameResolution::Unresolved => remaining.push(multi_name.clone()),
+                }
+            }
+            unit.resolve_state.namespaces = remaining;
+            for qname in qnames {
+                unit.add_dependency_kinded(qname, "n");
+            }
+        }
+        // Strict-only import prune (call gates `CompilerAPI.java:329-332`
+        // and `:508-511`).
+        if self.config.strict {
+            self.resolve_import_statements(units, symbols);
+        }
+        self.mark("resolveType");
+    }
+
+    /// `CompilerAPI.resolveImportStatements`
+    /// (`CompilerAPI.java:3669-3708`): drop recorded import packages /
+    /// definitions the merged catalog cannot see (`hasPackage` `:3692`,
+    /// `hasDefinition` `:3702` over source path + SWC; port:
+    /// `SymbolCatalog` over the symbol table). Runs only under strict.
+    pub(super) fn resolve_import_statements(
+        &mut self,
+        units: &mut [CompilationUnit],
+        symbols: &mut SymbolTable,
+    ) {
+        let catalog = SymbolCatalog::new(symbols);
+        for unit in units.iter_mut() {
+            unit.resolve_state
+                .import_packages
+                .retain(|package| catalog.has_package(package));
+            unit.resolve_state
+                .import_definitions
+                .retain(|definition| catalog.has_definition(definition));
+        }
+        self.mark("resolveImportStatements");
+    }
+}

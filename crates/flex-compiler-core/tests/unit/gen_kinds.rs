@@ -13,6 +13,7 @@ use flex_compiler_core::{
 fn blank_unit(name: &str) -> CompilationUnit {
     let mut unit = CompilationUnit {
         source_name: name.into(),
+        resolve_state: flex_compiler_core::UnitResolveState::default(),
         workflow: Workflow::default(),
         context: CompilerContext::default(),
         bytes: None,

@@ -8,7 +8,7 @@ mod symbols;
 pub(crate) use class_file::check_class_filename;
 pub(crate) use include::{IncludeSegment, expand_includes, expand_includes_mapped};
 pub use symbols::seed_factory_stubs;
-use symbols::{augmented_symbols, collect_stmt_def, pkg_name_opt};
+use symbols::{augmented_symbols, collect_stmt_def, harvest_multi_names, pkg_name_opt};
 
 use super::asc_lower::{as3_phase, finish_generate_with, lower_asc_program, run_as3_extensions};
 use super::{asc_dependency_qnames, fail, parse_asc_with};
@@ -157,6 +157,16 @@ impl SubCompiler for AscAdapter {
                 unit.add_dependency_kinded(dep.qname, dep.kind.code());
             }
         }
+        // Unresolved inheritance MultiNames for the driver's
+        // `resolveInheritance` phase (parse1 transfer,
+        // `As3Compiler.java:418-424`; promotion at
+        // `CompilerAPI.java:3127-3175`).
+        {
+            use asc_frontend::semantics::DepKind;
+            let mut harvest = asc_frontend::semantics::Resolver::new();
+            harvest.add_source(&source.name, &program);
+            harvest_multi_names(&harvest, unit, &[DepKind::Inheritance]);
+        }
         // `[ResourceBundle("…")]` / `[Mixin]` metadata feed the PreLink
         // resource-bundle and mixin lists (mirrors `SyntaxTreeEvaluator`
         // populating `resourceBundleHistory` / `mixins`). The AST drops
@@ -231,6 +241,30 @@ impl SubCompiler for AscAdapter {
                 && !self.is_package_function_dep(&dep, symbols)
             {
                 unit.add_dependency_kinded(dep.qname, dep.kind.code());
+            }
+        }
+        // Unresolved MultiNames for the driver resolve phases, at the
+        // Java transfer points: analyze1 namespaces
+        // (`As3Compiler.java:544`), analyze2 types + namespaces
+        // (`:606-608`) and, under strict only, the import statements
+        // (`:611-616`).
+        {
+            use asc_frontend::semantics::DepKind;
+            match pass {
+                1 => harvest_multi_names(&resolver, unit, &[DepKind::Namespace]),
+                2 => {
+                    harvest_multi_names(&resolver, unit, &[DepKind::Signature, DepKind::Namespace]);
+                    if self.strict {
+                        let (packages, definitions) = resolver.import_statements();
+                        for package in packages {
+                            unit.resolve_state.add_import_package(package);
+                        }
+                        for definition in definitions {
+                            unit.resolve_state.add_import_definition(definition);
+                        }
+                    }
+                }
+                _ => {}
             }
         }
         // The error check sees the same world as dependency collection:

@@ -45,6 +45,7 @@ mod prelink_generated;
 mod recovery;
 mod renderer_units;
 mod resolve;
+mod resolve_phases;
 mod resolve_pull;
 mod resolve_sibling;
 mod skin_embed;

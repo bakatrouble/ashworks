@@ -355,6 +355,7 @@ impl PreLink for DependencyPreLink {
             crate::abc_emit::emit_version_stamp_abc().expect("fixed stamp source must emit ABC");
         units.push(CompilationUnit {
             source_name: "_framework_version".into(),
+            resolve_state: crate::UnitResolveState::default(),
             workflow: {
                 let mut workflow = Workflow::default();
                 workflow.mark_done();

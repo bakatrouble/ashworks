@@ -8,6 +8,7 @@ use flex_compiler_core::{
 fn unit(name: &str, defined: &[&str], interfaces: &[String]) -> CompilationUnit {
     CompilationUnit {
         source_name: name.into(),
+        resolve_state: flex_compiler_core::UnitResolveState::default(),
         workflow: Workflow::default(),
         context: CompilerContext::default(),
         bytes: None,

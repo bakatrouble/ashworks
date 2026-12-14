@@ -128,6 +128,7 @@ fn run_is_quiet_without_source_path_hits() {
     let mut sources = vec![Source::inline("Main.as", mime::AS, "x")];
     let mut units = vec![CompilationUnit {
         source_name: "Main.as".into(),
+        resolve_state: flex_compiler_core::UnitResolveState::default(),
         workflow: Workflow::default(),
         context: CompilerContext::default(),
         bytes: None,
@@ -180,6 +181,7 @@ pub(super) fn unit_for(name: &str, role: &str, class: &str, bindings: bool) -> C
     }
     CompilationUnit {
         source_name: name.into(),
+        resolve_state: flex_compiler_core::UnitResolveState::default(),
         workflow: Workflow::default(),
         context,
         bytes: None,

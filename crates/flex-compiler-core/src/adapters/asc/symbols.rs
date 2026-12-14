@@ -1,7 +1,7 @@
 //! ASC adapter symbol helpers (split from `asc` for the line cap).
 
 use super::super::dotted;
-use crate::CompilationUnit;
+use crate::{CompilationUnit, MultiName};
 
 pub(super) fn pkg_name_opt(package: &str) -> Option<&str> {
     if package.is_empty() {
@@ -57,6 +57,34 @@ pub(super) fn collect_stmt_def(
     }
 }
 
+/// Record unresolved MultiNames of the given categories on the unit —
+/// the port's `transferDependencies` harvest
+/// (`As3Compiler.java:1155-1208`): parse1 inheritance
+/// (`InheritanceEvaluator` input, `As3Compiler.java:418-424`), analyze1
+/// namespaces (`As3Compiler.java:544`), analyze2 types + namespaces
+/// (`As3Compiler.java:606-608`). The driver's resolve phases promote
+/// them (`CompilerAPI.java:3127-3175`, `:3177-3225`, `:3561-3660`);
+/// history-skip/dedup live in [`crate::UnitResolveState`].
+pub(super) fn harvest_multi_names(
+    resolver: &asc_frontend::semantics::Resolver,
+    unit: &mut CompilationUnit,
+    kinds: &[asc_frontend::semantics::DepKind],
+) {
+    use asc_frontend::semantics::DepKind;
+    for use_ in resolver.multi_name_uses() {
+        if !kinds.contains(&use_.kind) {
+            continue;
+        }
+        let name = MultiName::new(use_.namespaces, use_.local);
+        match use_.kind {
+            DepKind::Inheritance => unit.resolve_state.add_inheritance(name),
+            DepKind::Namespace => unit.resolve_state.add_namespace(name),
+            DepKind::Signature => unit.resolve_state.add_type(name),
+            DepKind::Expression => {}
+        }
+    }
+}
+
 /// Clone of `symbols` with minimal stub definitions for the
 /// generated factory template's bare framework references
 /// (`mx.events.EventDispatcher.addEventListener`, the
@@ -69,6 +97,7 @@ pub(super) fn collect_stmt_def(
 pub(super) fn augmented_symbols(symbols: &crate::SymbolTable) -> Option<crate::SymbolTable> {
     let mut augmented = crate::SymbolTable {
         definitions: symbols.definitions.clone(),
+        multi_names: symbols.multi_names.clone(),
     };
     seed_factory_stubs(&mut augmented).then_some(augmented)
 }

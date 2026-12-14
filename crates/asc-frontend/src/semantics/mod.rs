@@ -37,6 +37,7 @@ pub mod core;
 pub mod deps;
 pub mod driver;
 pub mod flow_checks;
+pub mod multi_names;
 pub mod scope;
 pub mod symbols;
 pub mod util;
@@ -44,6 +45,7 @@ pub mod validate;
 
 pub use core::Resolver;
 pub use deps::{DefinitionCatalog, DepKind, Dependency};
+pub use multi_names::MultiNameUse;
 pub use symbols::{
     Binding, BindingKind, Diagnostic, ItemInfo, PackageSymbols, Resolution, ScopeId, ScopeKind,
     Severity,

@@ -24,6 +24,7 @@ mod implements;
 mod placeholders;
 pub mod prelink;
 pub mod resolve;
+mod resolve_state;
 mod source;
 mod unit;
 mod workflow;
@@ -51,6 +52,7 @@ pub use resolve::{
     expand_locale_token, expand_path_element, expand_path_list, is_external_qname,
     is_wildcard_spec, mime_for_path, package_of_namespace_uri,
 };
+pub use resolve_state::{MultiName, UnitResolveState};
 pub use source::{
     GeneratedKind, Source, SourceList, SourcePath, SourceResolver, decode_source_text,
 };

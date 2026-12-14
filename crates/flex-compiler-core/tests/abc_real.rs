@@ -150,6 +150,7 @@ fn samples_emit_ruffle_clean_abc_through_adapters() {
         let adapter: &dyn SubCompiler = if is_mxml { &mxml } else { &asc };
         let mut unit = flex_compiler_core::CompilationUnit {
             source_name: name.to_string(),
+            resolve_state: flex_compiler_core::UnitResolveState::default(),
             workflow: flex_compiler_core::Workflow::default(),
             context: flex_compiler_core::CompilerContext::default(),
             bytes: None,

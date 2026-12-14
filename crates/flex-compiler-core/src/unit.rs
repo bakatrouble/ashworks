@@ -2,6 +2,11 @@
 
 use std::collections::HashMap;
 
+use crate::resolve_state::UnitResolveState;
+
+// `SymbolTable` lives in `resolve_state.rs` (with its MultiName cache);
+// re-exported here so `crate::unit::SymbolTable` keeps its path.
+pub use crate::resolve_state::SymbolTable;
 use crate::{GeneratedKind, Source, Workflow};
 
 /// Per-unit compiler state. Mirrors `flex2.compiler.CompilationUnit`:
@@ -46,6 +51,12 @@ pub struct CompilationUnit {
     pub external_classes: abc::emitter::ExternalClasses,
     /// QName dependencies discovered by resolve steps.
     pub dependencies: Vec<String>,
+    /// Unresolved MultiName sets + histories the driver's resolve phases
+    /// own (see `resolve_state.rs`; Java's `inheritance`/`namespaces`/
+    /// `types` sets and `*History` maps, `CompilationUnit.java:176-195`).
+    /// Adapters populate them at the `As3Compiler` transfer points; empty
+    /// for adapters that record already-qualified QName dependencies.
+    pub resolve_state: UnitResolveState,
     /// Catalog category codes per entry of [`Self::dependencies`]
     /// (parallel; a set string over `i`/`n`/`s`/`e`, `""` when
     /// unclassified) — the `CompilationUnit` dependency sets
@@ -151,6 +162,7 @@ impl CompilationUnit {
     pub(super) fn for_source(source: &Source) -> Self {
         CompilationUnit {
             source_name: source.name.clone(),
+            resolve_state: crate::UnitResolveState::default(),
             workflow: Workflow::default(),
             context: CompilerContext::default(),
             bytes: None,
@@ -296,34 +308,6 @@ impl CompilerContext {
     pub fn get(&self, key: &str) -> Option<&str> {
         self.attributes.get(key).map(String::as_str)
     }
-}
-
-/// QName → defining-source registry. Mirrors `flex2.compiler.SymbolTable`
-/// (class/style lookup + per-compile ASC data reuse slot).
-#[derive(Debug, Default)]
-pub struct SymbolTable {
-    pub definitions: HashMap<String, String>,
-}
-
-impl SymbolTable {
-    /// Register a top-level definition; `false` on duplicate (redefinition).
-    pub fn define(&mut self, qname: &str, source: &str) -> bool {
-        use std::collections::hash_map::Entry;
-        match self.definitions.entry(qname.to_string()) {
-            Entry::Vacant(e) => {
-                e.insert(source.to_string());
-                true
-            }
-            Entry::Occupied(_) => false,
-        }
-    }
-
-    pub fn lookup(&self, qname: &str) -> Option<&str> {
-        self.definitions.get(qname).map(String::as_str)
-    }
-
-    /// `SymbolTable.perCompileData.reuse()` — drop per-pass ASC caches.
-    pub fn reuse(&mut self) {}
 }
 
 /// Mark `units[idx]` as the compile's first interface dependency:
