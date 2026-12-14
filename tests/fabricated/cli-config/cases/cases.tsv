@@ -150,3 +150,6 @@ g36-bench-filter-file	mxmlc -link-report=link-report.xml -output=output.swf -loa
 g41-target-player-vprefix	mxmlc -link-report=link-report.xml -output=output.swf -load-config=/home/user/Applications/apache-flex-sdk-4.16.1-bin/frameworks/flex-config.xml -load-config=mini.xml Hello.as	g41-target-player-vprefix/expect.json	2	0
 g55-sourcepath-config-relative	mxmlc -link-report=link-report.xml -output=output.swf -load-config=/home/user/Applications/apache-flex-sdk-4.16.1-bin/frameworks/flex-config.xml -load-config=cfg/mini.xml Hello.as	g55-sourcepath-config-relative/expect.json	16	5
 g74-include-libraries-real-swc	mxmlc -link-report=link-report.xml -output=output.swf -compiler.include-libraries=libs/libA.swc Hello.as	g74-include-libraries-real-swc/expect.json	15	2
+g95-renamed-globals-external	mxmlc -link-report=link-report.xml -output=output.swf -load-config=mini.xml Hello.as	g95-renamed-globals-external/expect.json	0	0
+g96-nonglobal-external	mxmlc -link-report=link-report.xml -output=output.swf -load-config=mini.xml Hello.as	g96-nonglobal-external/expect.json	0	0
+g97-fake-playerglobal-name	mxmlc -link-report=link-report.xml -output=output.swf -load-config=mini.xml Hello.as	g97-fake-playerglobal-name/expect.json	0	0

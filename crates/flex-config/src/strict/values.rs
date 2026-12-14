@@ -21,11 +21,11 @@ pub(super) fn check_tokens(
     var: &str,
     value: &str,
     ctx: &Ctx,
-) -> Result<(), StrictError> {
+) -> Result<String, StrictError> {
     let mut cur = value.to_string();
     for _ in 0..100 {
         let Some(open) = cur.find("${") else {
-            return Ok(());
+            return Ok(cur);
         };
         let Some(close_rel) = cur[open + 2..].find('}') else {
             return Err(StrictError::at(
@@ -109,7 +109,6 @@ pub(super) fn validate_items(
     count: i32,
     items: &[(&str, String, u32)],
     names: &[&str],
-    ctx: &Ctx,
 ) -> Result<(), StrictError> {
     if names.is_empty() {
         return Ok(());
@@ -157,11 +156,9 @@ pub(super) fn validate_items(
         }
     }
     // Path resolution is a commit-time setter check
-    // (`CompilerConfiguration.cfgSourcePath:1983-2024`), after `setVar`.
-    // `fullname` is canonical, so the `sp` alias reaches it too.
-    if fullname == "compiler.source-path" {
-        check_source_paths(text, items, ctx)?;
-    }
+    // (`CompilerConfiguration.cfgSourcePath:1983-2024`), after token
+    // expansion; the caller runs it with expanded items. `fullname` is
+    // canonical, so the `sp` alias reaches it too.
     Ok(())
 }
 

@@ -300,6 +300,31 @@ pub(crate) fn stage_inputs(
     if let Some(inputs) = &framework_inputs {
         framework::seed_symbols_from_group(&mut symbols, &inputs.group);
     }
+    // Config-driven globals: a config-declared external-library entry is
+    // what supplies `Object`. When a replacement config declares externs
+    // but none of them defines `Object`, the reference ASC rejects the
+    // first AS class. CLI-only append forms and hermetic fixtures keep
+    // the documented permissive deviation.
+    let extern_declared = staging::swc_inputs::has_config_external_library_declaration(
+        config_texts,
+        &tokens.flexlib,
+        args.target_player
+            .as_deref()
+            .unwrap_or(&config.target_player.value),
+    );
+    // A replacement `-load-config` chain owns the extern set completely;
+    // the append form (`+=`) keeps the default config's globals, as does
+    // an empty CLI config list (hermetic fixture runs).
+    let replacement_config = !args.load_config.is_empty() && !args.load_config_append();
+    if mime == flex_compiler_core::mime::AS
+        && extern_declared
+        && replacement_config
+        && let Some(diagnostic) =
+            super::validate_stage::missing_base_class_diagnostic(target, text, &symbols)
+    {
+        let _ = writeln!(stderr, "{diagnostic}");
+        return Err(ExitCode::from(1));
+    }
 
     // Bare `-runtime-shared-libraries` URLs (always runtime-loaded).
     let mut runtime_urls: Vec<String> = Vec::new();

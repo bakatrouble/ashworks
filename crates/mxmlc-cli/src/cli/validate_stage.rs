@@ -6,6 +6,7 @@
 //! after the config commit, so failures print bare `Error:` lines with
 //! exit 1.
 
+use asc_frontend::semantics::validate::{CheckDiagnostic, DiagKind};
 use flex_compiler_core::codegen::DEFAULT_COMPATIBILITY_VERSION;
 
 use super::all_warnings::sibling_sources;
@@ -16,6 +17,33 @@ use super::all_warnings::sibling_sources;
 /// `MetaDataEvaluator` parity). Runs over the target plus its sibling `.as`
 /// sources with the real parser; unknown bases and off-path names stay
 /// silent. Returns reference-shaped blocks for the post-driver check.
+/// `kError_UnknownBaseClass` (`asc/src/java/macromedia/asc/embedding/
+/// ErrorConstants.java:238`): an AS class needs the `Object` definition
+/// that the layered external-library path supplies. When no config/CLI
+/// entry declared it, the symbol table has no `Object` and the reference
+/// fails at the first class. This is config-driven visibility, not a
+/// parser check, so it runs after SWC staging.
+#[must_use]
+pub(crate) fn missing_base_class_diagnostic(
+    target: &str,
+    text: &str,
+    symbols: &flex_compiler_core::SymbolTable,
+) -> Option<String> {
+    if symbols.lookup("Object").is_some() {
+        return None;
+    }
+    let (path, _) = sibling_sources(target, text).into_iter().next()?;
+    let diagnostic = CheckDiagnostic {
+        path,
+        line: 1,
+        col: 1,
+        body: "The definition of base class Object was not found.".to_string(),
+        excerpt: text.lines().next().unwrap_or("").to_string(),
+        kind: DiagKind::Error,
+    };
+    Some(diagnostic.to_reference_line())
+}
+
 #[must_use]
 pub(crate) fn as3_semantic_probe(target: &str, text: &str) -> Vec<String> {
     let refs = sibling_sources(target, text);

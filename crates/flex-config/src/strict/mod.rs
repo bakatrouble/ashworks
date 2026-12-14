@@ -230,11 +230,14 @@ fn validate_var(
         ));
     }
     if count == 1 {
-        // `ConfigurationBuffer.buildArgList:913-1035` (via `setVar:145`):
-        // the single text value is decoded to the setter's type.
+        // `ConfigurationBuffer.buildArgList:913-1035` calls
+        // `processValues:200-266` first: `${…}` substitution happens
+        // before the decoded type check, so `${rate}` with `+rate=30`
+        // is a valid integer and `${rate}` with a bad value reports
+        // the decoded value, not the token spelling.
+        let expanded = check_tokens(text, node.line, fullname, trimmed, ctx)?;
         let kind = Kind::from_schema(types.first().copied().unwrap_or("Str"));
-        validate_single(text, node.line, fullname, kind, trimmed)?;
-        check_tokens(text, node.line, fullname, trimmed, ctx)?;
+        validate_single(text, node.line, fullname, kind, &expanded)?;
         return Ok(());
     }
     // `FileConfigurator.setVar:408-466` assembles args (by name or by
@@ -242,7 +245,7 @@ fn validate_var(
     // then checks the fixed argument count at :144-151. Keep that order:
     // a wrong item name is MissingArgument/UnexpectedArgument, not an
     // argument-count error.
-    validate_items(text, fullname, count, &items, names, ctx)?;
+    validate_items(text, fullname, count, &items, names)?;
     if count > 1 && items.len() != usize::try_from(count).unwrap_or(usize::MAX) {
         return Err(StrictError::at(
             text,
@@ -253,14 +256,25 @@ fn validate_var(
             ),
         ));
     }
-    for (_, value, line) in &items {
-        check_tokens(text, *line, fullname, value, ctx)?;
+    // Commit-time `processValues` expands each argument before the
+    // setter runs; relative source-path entries are then resolved
+    // against the config file's directory (`getFilePath:168-179`).
+    let mut expanded_items: Vec<(&str, String, u32)> = Vec::with_capacity(items.len());
+    for (name, value, line) in &items {
+        expanded_items.push((
+            name,
+            check_tokens(text, *line, fullname, value, ctx)?,
+            *line,
+        ));
+    }
+    if fullname == "compiler.source-path" {
+        check_source_paths(text, &expanded_items, ctx)?;
     }
     Ok(())
 }
 
 mod values;
-use values::{check_tokens, item_text, validate_items, validate_single};
+use values::{check_source_paths, check_tokens, item_text, validate_items, validate_single};
 
 mod scan;
 

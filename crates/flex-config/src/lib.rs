@@ -152,7 +152,7 @@ impl TokenContext {
                 {
                     return Some(value.clone());
                 }
-                system_property(token).map(str::to_string)
+                system_property(token)
             }
         }
     }
@@ -334,22 +334,6 @@ impl FlexConfig {
     }
 }
 
-/// Well-known JVM system properties for the `System.getProperty`
-/// token fallback (`ConfigurationBuffer.getToken`). Values are stable
-/// stand-ins: only presence matters (unknown-name errors), except
-/// `file.separator`/`path.separator` which are path-shaped on Linux.
-#[must_use]
-pub fn system_property(token: &str) -> Option<&'static str> {
-    match token {
-        "java.home" | "java.version" | "os.name" | "os.version" | "os.arch" | "user.dir"
-        | "user.name" | "user.home" | "java.io.tmpdir" => Some(""),
-        "file.separator" => Some("/"),
-        "path.separator" => Some(":"),
-        "line.separator" => Some("\n"),
-        _ => None,
-    }
-}
-
 /// Expand `${…}` tokens iteratively (mirrors the substitute loop in
 /// `ConfigurationBuffer.processValues:200-266`): built-in and custom
 /// tokens resolve; unknown tokens and unclosed sequences stay verbatim
@@ -371,6 +355,9 @@ pub fn expand_tokens(text: &str, tokens: &TokenContext) -> String {
     }
     out
 }
+
+mod system;
+pub use system::system_property;
 
 // ---------------------------------------------------------------------------
 /// Placeholder entry point kept from the Phase 0 skeleton.

@@ -189,3 +189,26 @@ fn token_context_default_config_path() {
         "/sdk/frameworks/flex-config.xml"
     );
 }
+
+#[test]
+fn system_property_tokens_carry_real_values() {
+    use flex_config::{TokenContext, expand_tokens, system_property};
+
+    let cwd = std::env::current_dir()
+        .expect("cwd")
+        .to_string_lossy()
+        .into_owned();
+    assert_eq!(system_property("user.dir").as_deref(), Some(cwd.as_str()));
+    let home = std::env::var("HOME").expect("HOME on this host");
+    assert_eq!(system_property("user.home").as_deref(), Some(home.as_str()));
+    assert!(
+        system_property("java.home").is_some_and(|value| !value.is_empty()),
+        "java.home must be a usable path, not a presence marker"
+    );
+    let ctx = TokenContext::new("/sdk/frameworks", "flex");
+    assert_eq!(ctx.token_value("user.dir").as_deref(), Some(cwd.as_str()));
+    assert_eq!(
+        expand_tokens("${user.dir}/Hello.as", &ctx),
+        format!("{cwd}/Hello.as")
+    );
+}

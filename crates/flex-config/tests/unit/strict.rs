@@ -275,3 +275,55 @@ fn source_path_locale_token_expands_before_path_check() {
     let err = validate_text("<?xml version=\"1.0\"?>\n<flex-config><compiler><source-path><path-element>nosuch/{locale}</path-element></source-path></compiler></flex-config>\n").unwrap_err();
     assert_eq!(err.body, "unable to open 'nosuch/en_US'");
 }
+
+#[test]
+fn token_expanded_numeric_value_is_validated_after_substitution() {
+    use flex_config::{TokenContext, strict::validate_file};
+
+    let ok = TokenContext::new("/sdk/frameworks", "flex")
+        .with_custom_tokens(vec![("rate".to_string(), "30".to_string())]);
+    validate_file(
+        "<?xml version=\"1.0\"?>\n<flex-config><default-frame-rate>${rate}</default-frame-rate></flex-config>\n",
+        None,
+        &ok,
+    )
+    .expect("the token expands to a valid integer before type checking");
+
+    let bad = TokenContext::new("/sdk/frameworks", "flex")
+        .with_custom_tokens(vec![("rate".to_string(), "abc".to_string())]);
+    let err = validate_file(
+        "<?xml version=\"1.0\"?>\n<flex-config><default-frame-rate>${rate}</default-frame-rate></flex-config>\n",
+        None,
+        &bad,
+    )
+    .unwrap_err();
+    assert_eq!(
+        err.body,
+        "configuration variable 'default-frame-rate' requires an integer, got 'abc'"
+    );
+}
+
+#[test]
+fn token_expanded_source_path_resolves_beside_config_file() {
+    use flex_config::{TokenContext, strict::validate_file};
+
+    let root = std::env::temp_dir().join("flex-config-token-path-test");
+    let cfg = root.join("cfg");
+    let src = cfg.join("src");
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(&src).expect("fixture dir");
+    let ctx = TokenContext::new("/sdk/frameworks", "flex")
+        .with_custom_tokens(vec![("base".to_string(), "src".to_string())]);
+    let xml = "<?xml version=\"1.0\"?>\n<flex-config><compiler><source-path><path-element>${base}</path-element></source-path></compiler></flex-config>\n";
+    validate_file(xml, Some(&cfg), &ctx).expect("cfg/src exists, cwd/src does not");
+    // A different token value must be resolved beside cfg too, not in cwd.
+    let missing = TokenContext::new("/sdk/frameworks", "flex")
+        .with_custom_tokens(vec![("base".to_string(), "absent".to_string())]);
+    let err = validate_file(xml, Some(&cfg), &missing).unwrap_err();
+    assert!(
+        err.body.contains("unable to open 'absent'"),
+        "unexpected: {}",
+        err.body
+    );
+    let _ = std::fs::remove_dir_all(&root);
+}

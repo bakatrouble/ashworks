@@ -25,31 +25,15 @@ fn player_version<'a>(args: &'a Args, config: &'a FlexConfig) -> &'a str {
         .unwrap_or(&config.target_player.value)
 }
 
-/// Seed the target player's globals (`libs/player/{version}/playerglobal.swc`)
-/// into the driver symbol table, mirroring the reference `CompilerSwcContext`
-/// (extern linkage: type-check visible, never linked). Member tables resolve
-/// inherited player members off these definitions; without them every
-/// cross-file member check misfires. Missing/unreadable player trees are
-/// not fatal (hermetic runs).
-fn seed_player_symbols(
-    libpath: &mut flex_compiler_core::SwcLibpath,
-    symbols: &mut SymbolTable,
-    tokens: &TokenContext,
-    version: &str,
-) {
-    // The emitter's superclass chains prefer this player version.
-    flex_compiler_core::abc_emit::note_target_player(version);
-    let swc = Path::new(&tokens.flexlib)
-        .join("libs")
-        .join("player")
-        .join(version)
-        .join("playerglobal.swc");
-    if !swc.is_file() {
-        return;
-    }
-    if libpath.load_one(&swc).is_ok() {
-        libpath.seed_symbols(symbols);
-    }
+/// The emitter's superclass chains prefer the effective target player
+/// version (`abc_emit::note_target_player`). Which globals are visible to
+/// the compiler is decided solely by the resolved external-library
+/// entries below (`Configuration.getAllExcludedLibraries` →
+/// `CompilerSwcContext.load` rslPath): there is no file-name check and no
+/// implicit playerglobal seed. A config that omits its external library
+/// path leaves `Object` undefined, exactly like the reference.
+fn note_player_version(args: &Args, config: &FlexConfig) {
+    flex_compiler_core::abc_emit::note_target_player(player_version(args, config));
 }
 
 /// Loaded SWC side: the driver libpath plus library-linkage and
@@ -126,31 +110,29 @@ pub(crate) fn load_swc_side(
     // `OldVersion` version warning (exit 0); then the partial-externs gate.
     let (mut link_libraries, link_externs) =
         swc_inputs::load_library_inputs(&mut libpath, &library_inputs, &extern_inputs, stderr)?;
+    // Seed the definitions of exactly the SWCs declared by the layered
+    // config/CLI paths (extern group in `CompilerSwcContext.load`). No
+    // implicit playerglobal seed, no filename test: a renamed custom
+    // external SWC supplies its own definitions, and a config without
+    // any external path leaves `Object` undefined.
     if let Some(libpath) = libpath.as_mut() {
-        libpath.seed_symbols(symbols);
-        // Player globals for member resolution (extern visibility, never
-        // linked): without the target player's definitions, inherited
-        // player members have no resolvable base. The reference only
-        // puts playerglobal on the external path when a loaded config
-        // declares it (the default `flex-config.xml` does; an explicit
-        // `-load-config` chain replacing the defaults without declaring
-        // it leaves `Object` undefined), so the unconditional seed is
-        // skipped exactly in that replaced-defaults case.
-        let replaced_defaults = !args.load_config.is_empty() && !args.load_config_append();
-        let declares_playerglobal =
-            library_inputs
-                .iter()
-                .chain(extern_inputs.iter())
-                .any(|input| {
-                    input
-                        .path
-                        .file_name()
-                        .is_some_and(|name| name == "playerglobal.swc")
-                });
-        if !replaced_defaults || declares_playerglobal {
-            seed_player_symbols(libpath, symbols, tokens, player_version(args, config));
+        if extern_inputs.is_empty() {
+            // Hermetic fallback (documented deviation): no config/CLI
+            // external path was declared, so the SDK player globals are
+            // derived from `flexlib` + target player. The decision is
+            // the *absence of declarations*, never a user file name.
+            let version = player_version(args, config);
+            let swc = Path::new(&tokens.flexlib)
+                .join("libs/player")
+                .join(version)
+                .join("playerglobal.swc");
+            if swc.is_file() {
+                let _ = libpath.load_one(&swc);
+            }
         }
+        libpath.seed_symbols(symbols);
     }
+    note_player_version(args, config);
     let extern_symbols = swc_inputs::collect_extern_symbols(args, config_texts);
     let displays: Vec<(String, String)> = library_inputs
         .iter()

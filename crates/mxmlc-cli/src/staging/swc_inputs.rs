@@ -202,6 +202,19 @@ pub fn config_external_entries(
     out
 }
 
+/// Whether the layered config/CLI declares any external-library path
+/// (`Configuration.getAllExcludedLibraries`). Used to distinguish a
+/// hermetic run with no declarations (baked-in fallback) from a config
+/// that deliberately supplies its own globals.
+#[must_use]
+pub(crate) fn has_config_external_library_declaration(
+    config_texts: &[String],
+    flexlib: &str,
+    player: &str,
+) -> bool {
+    !config_external_entries(config_texts, flexlib, player).is_empty()
+}
+
 /// Load library-path inputs into the driver libpath: seeds symbols and
 /// collects link-side paths plus the extern-linkage ones. Failures are
 /// reference-shaped (`Error: unable to load SWC {base}: {cause}`, exit 1);
