@@ -21,6 +21,7 @@ mod pbj;
 mod stub;
 mod svg;
 mod svg_clip_mask;
+mod svg_gradient;
 mod svg_pattern;
 mod swf_symbol;
 mod transcoder;

@@ -3,13 +3,24 @@
     reason = "SWF shape fields: guarded u16 dims, ratios clamped to 0..1, twips canvas-bounded; the casts cannot overflow"
 )]
 use super::emit::{swf_color, swf_gradient};
+use super::gradient::{linear_matrix, radial_matrix};
 use usvg::Paint;
 
-/// Shared paint mapping: `usvg` fill paint → SWF `FillStyle` (`None` for
-/// pattern paint: Batik's `PatternPaint` matches no branch in
-/// `FillStyleBuilder.build` (`FillStyleBuilder.java:60-181`), so Java
-/// emits the shape with no fill style rather than tiling).
-pub(super) fn swf_fill_from_paint(paint: &Paint, opacity: f32) -> Option<swf::FillStyle> {
+/// Java `FillStyleBuilder.build(paint, bounds, transform)`
+/// (`FillStyleBuilder.java:60-181`):
+/// - `Color` → solid fill;
+/// - linear/radial paints → gradient fill with the Java matrix;
+/// - `PatternPaint` has no branch → no fill style (see pattern lane).
+///
+/// `width`/`height` are the *shape geometry* bounds in px — Java
+/// passes `shape.getBounds2D()` (`ShapeWithStyleBuilder.java:48-49`)
+/// into `FillStyleBuilder.build`.
+pub(super) fn swf_fill_from_paint(
+    paint: &Paint,
+    opacity: f32,
+    width: f32,
+    height: f32,
+) -> Option<swf::FillStyle> {
     match paint {
         Paint::Color(c) => Some(swf::FillStyle::Color(swf_color(
             c.red, c.green, c.blue, opacity,
@@ -17,45 +28,39 @@ pub(super) fn swf_fill_from_paint(paint: &Paint, opacity: f32) -> Option<swf::Fi
         Paint::LinearGradient(g) => Some(swf::FillStyle::LinearGradient(swf_gradient(
             g.stops(),
             opacity,
+            linear_matrix(g, width, height),
         ))),
         Paint::RadialGradient(g) => {
-            let dx = (g.fx() - g.cx()).abs();
-            let dy = (g.fy() - g.cy()).abs();
-            if dx > 0.01 || dy > 0.01 {
-                Some(swf::FillStyle::FocalGradient {
-                    gradient: swf_gradient(g.stops(), opacity),
-                    focal_point: swf::Fixed8::from_f32(0.0),
-                })
-            } else {
-                Some(swf::FillStyle::RadialGradient(swf_gradient(
-                    g.stops(),
-                    opacity,
-                )))
-            }
+            // Flash has no focal point: Java always emits a radial
+            // gradient (`FillStyleBuilder.java:132-159`, focal code
+            // commented out at :136-138) regardless of fx/fy.
+            Some(swf::FillStyle::RadialGradient(swf_gradient(
+                g.stops(),
+                opacity,
+                radial_matrix(g, width, height),
+            )))
         }
         Paint::Pattern(_) => None,
     }
 }
 
-/// SWF `LineStyle` for a `usvg` stroke. Pattern paint keeps the Java
-/// default: `LineStyleBuilder.build` (`LineStyleBuilder.java:41-52`)
-/// sets a color only for `Color` paints, so a pattern stroke rides a
-/// fully transparent linestyle at the stroke width. Dashed strokes
-/// fall back to solid (Java parity: the SWF `LineStyle` has no dash
-/// array and Batik's builder dropped them).
-pub(super) fn line_style_for(stroke: &usvg::Stroke) -> Option<swf::LineStyle> {
-    let fill = match stroke.paint() {
-        Paint::Pattern(_) => swf::FillStyle::Color(swf::Color {
+/// SWF `LineStyle` for a `usvg` stroke, mirroring Java
+/// `LineStyleBuilder.build` (`LineStyleBuilder.java:41-52`): a color is
+/// set only when the paint is a `Color`, so gradients and patterns both
+/// ride a fully transparent line style at the stroke width (the
+/// `BasicStroke` width rounded with `Math.rint`). Dashed strokes fall
+/// back to solid (Java parity: the SWF `LineStyle` has no dash array).
+pub(super) fn line_style_for(stroke: &usvg::Stroke) -> swf::LineStyle {
+    let color = match stroke.paint() {
+        Paint::Color(c) => swf_color(c.red, c.green, c.blue, stroke.opacity().get()),
+        _ => swf::Color {
             r: 0,
             g: 0,
             b: 0,
             a: 0,
-        }),
-        paint => swf_fill_from_paint(paint, stroke.opacity().get())?,
+        },
     };
-    Some(
-        swf::LineStyle::new()
-            .with_width(swf::Twips::new((stroke.width().get() * 20.0).round() as i32))
-            .with_fill_style(fill),
-    )
+    swf::LineStyle::new()
+        .with_width(swf::Twips::new((stroke.width().get() * 20.0).round() as i32))
+        .with_fill_style(swf::FillStyle::Color(color))
 }

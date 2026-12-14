@@ -137,9 +137,15 @@ fn path_to_shape_mode(p: &usvg::Path, shape_id: u16, mode: LowerMode) -> Option<
     // Geometry is lowered in *local* path units; placement carries the
     // absolute transform (mirrors one DefineShape + PlaceObject2 per
     // SpriteGraphics2D shape).
+    // Java passes the shape's geometry bounds (no stroke expansion)
+    // to `FillStyleBuilder.build` (`ShapeWithStyleBuilder.java:48-49`).
+    let box_ = p.bounding_box();
+    let (width, height) = box_.map_or((0.0, 0.0), |b| (b.width(), b.height()));
     let mut lower = PathLower {
         path: p,
         mode,
+        width,
+        height,
         // Java selects a fill style only when one was built
         // (`ShapeWithStyleBuilder.java:68-72`): pattern fills build
         // none, so the style-change records select nothing.
@@ -160,6 +166,8 @@ fn path_to_shape_mode(p: &usvg::Path, shape_id: u16, mode: LowerMode) -> Option<
 struct PathLower<'a> {
     path: &'a usvg::Path,
     mode: LowerMode,
+    width: f32,
+    height: f32,
     select_fill0: bool,
     records: Vec<swf::ShapeRecord>,
     bounds: Option<(i32, i32, i32, i32)>,
@@ -272,6 +280,8 @@ impl PathLower<'_> {
         let PathLower {
             path,
             mode,
+            width,
+            height,
             records,
             bounds,
             ..
@@ -294,12 +304,12 @@ impl PathLower<'_> {
         let (fill_style, line_styles): (Option<swf::FillStyle>, Vec<swf::LineStyle>) = match mode {
             LowerMode::Fill => (
                 path.fill()
-                    .and_then(|f| swf_fill_from_paint(f.paint(), f.opacity().get())),
+                    .and_then(|f| swf_fill_from_paint(f.paint(), f.opacity().get(), width, height)),
                 Vec::new(),
             ),
             LowerMode::Stroke => (
                 None,
-                path.stroke().and_then(line_style_for).into_iter().collect(),
+                path.stroke().map(line_style_for).into_iter().collect(),
             ),
         };
         let mut flags = swf::ShapeFlag::empty();

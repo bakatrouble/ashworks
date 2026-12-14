@@ -161,7 +161,11 @@ pub(crate) fn swf_color(r: u8, g: u8, b: u8, opacity: f32) -> swf::Color {
     }
 }
 
-pub(crate) fn swf_gradient(stops: &[usvg::Stop], opacity: f32) -> swf::Gradient {
+pub(crate) fn swf_gradient(
+    stops: &[usvg::Stop],
+    opacity: f32,
+    matrix: swf::Matrix,
+) -> swf::Gradient {
     let records = stops
         .iter()
         .take(MAX_SWF_GRADIENT_RECORDS)
@@ -173,17 +177,8 @@ pub(crate) fn swf_gradient(stops: &[usvg::Stop], opacity: f32) -> swf::Gradient 
             }
         })
         .collect();
-    // Gradient-space matrix is the gradient's own transform scaled to
-    // twips; objectBoundingBox was already resolved to user units by usvg.
     swf::Gradient {
-        matrix: swf::Matrix {
-            a: swf::Fixed16::from_f32(20.0),
-            b: swf::Fixed16::ZERO,
-            c: swf::Fixed16::ZERO,
-            d: swf::Fixed16::from_f32(20.0),
-            tx: swf::Twips::ZERO,
-            ty: swf::Twips::ZERO,
-        },
+        matrix,
         spread: swf::GradientSpread::Pad,
         interpolation: swf::GradientInterpolation::Rgb,
         records,
