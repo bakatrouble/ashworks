@@ -76,32 +76,30 @@ fn position(ops: &[String], want: &str) -> usize {
         .unwrap_or_else(|| panic!("{want} in {ops:?}"))
 }
 
-/// Non-constant field initializers run before the implicit super call in
-/// the synthetic (no explicit constructor) iinit, matching the reference
+/// Non-constant field initializers hoist before the implicit super call
+/// in both iinit shapes — the synthetic constructor (no explicit ctor)
+/// and an explicit ctor without `super()` — matching the reference
 /// `doCtorSetup` order (the `[Bindable]` `_bindingEventDispatcher`
-/// initializer relies on this).
+/// initializer relies on this). Both spellings pin the same order, so
+/// they share one parameterized test.
 #[test]
-fn implicit_iinit_field_init_precedes_super() {
-    let ops = iinit_op_names(
-        "package {\npublic class Main {\nprivate var f:Object = new Object();\npublic function getF():Object { return f; }\n}\n}\n",
-    );
-    assert!(
-        position(&ops, "InitProperty(f)") < position(&ops, "ConstructSuper"),
-        "field init must precede constructsuper in implicit iinit: {ops:?}"
-    );
-}
-
-/// Same order for an explicit constructor without `super()`: field
-/// initializers hoist before the implicit super call, body follows.
-#[test]
-fn explicit_iinit_field_init_precedes_implicit_super() {
-    let ops = iinit_op_names(
-        "package {\npublic class Main {\nprivate var f:Object = new Object();\npublic function Main() { out = f; }\npublic var out:Object;\n}\n}\n",
-    );
-    assert!(
-        position(&ops, "InitProperty(f)") < position(&ops, "ConstructSuper"),
-        "field init must precede constructsuper in explicit iinit: {ops:?}"
-    );
+fn iinit_field_init_precedes_super() {
+    for (ctor, src) in [
+        (
+            "implicit iinit",
+            "package {\npublic class Main {\nprivate var f:Object = new Object();\npublic function getF():Object { return f; }\n}\n}\n",
+        ),
+        (
+            "explicit iinit",
+            "package {\npublic class Main {\nprivate var f:Object = new Object();\npublic function Main() { out = f; }\npublic var out:Object;\n}\n}\n",
+        ),
+    ] {
+        let ops = iinit_op_names(src);
+        assert!(
+            position(&ops, "InitProperty(f)") < position(&ops, "ConstructSuper"),
+            "field init must precede constructsuper in {ctor}: {ops:?}"
+        );
+    }
 }
 
 /// A dotted conversion call (`flash.events.IEventDispatcher(this)`, the
