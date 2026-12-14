@@ -357,7 +357,7 @@ pub fn expand_tokens(text: &str, tokens: &TokenContext) -> String {
 }
 
 mod system;
-pub use system::system_property;
+pub use system::{system_property, system_property_from_options};
 
 // ---------------------------------------------------------------------------
 /// Placeholder entry point kept from the Phase 0 skeleton.

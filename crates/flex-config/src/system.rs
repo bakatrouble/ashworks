@@ -21,6 +21,14 @@ pub fn system_property(token: &str) -> Option<String> {
     system_property_with(token, |name| std::env::var(name).ok())
 }
 
+/// Resolve a `-Dname=value` definition from a JVM options string
+/// (`JAVA_TOOL_OPTIONS` and friends). Public so integration tests can
+/// cover override semantics without mutating process environment.
+#[must_use]
+pub fn system_property_from_options(options: &str, token: &str) -> Option<String> {
+    d_property(options, token)
+}
+
 /// Injectable form of [`system_property`] for behavior tests (no global
 /// env mutation, which would race parallel tests).
 fn system_property_with(token: &str, getenv: impl Fn(&str) -> Option<String>) -> Option<String> {
@@ -136,63 +144,4 @@ fn os_version() -> Option<String> {
         .ok()
         .map(|text| text.trim().to_string())
         .filter(|text| !text.is_empty())
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn d_property_uses_exact_name_and_last_definition_wins() {
-        let opts = "-Xmx384m -Duser.home=/wrong -Duser.home=/right -Dhomeish=/nope";
-        assert_eq!(d_property(opts, "user.home").as_deref(), Some("/right"));
-        assert_eq!(d_property(opts, "home"), None);
-    }
-
-    #[test]
-    fn jvm_options_override_derived_properties() {
-        let options = "-Duser.home=/injected/home -Duser.dir=/injected/dir";
-        let env = |name: &str| match name {
-            "JAVA_TOOL_OPTIONS" => Some(options.to_string()),
-            "HOME" => Some("/derived/home".to_string()),
-            _ => None,
-        };
-        assert_eq!(
-            system_property_with("user.home", env).as_deref(),
-            Some("/injected/home")
-        );
-        assert_eq!(
-            system_property_with("user.dir", env).as_deref(),
-            Some("/injected/dir")
-        );
-        // With no `-D` override it is the real process working
-        // directory, never an empty presence marker.
-        let none = |_: &str| None::<String>;
-        let dir = system_property_with("user.dir", none).expect("user.dir");
-        assert_eq!(dir, std::env::current_dir().unwrap().to_string_lossy());
-    }
-
-    #[test]
-    fn derived_values_are_substantive_not_presence_markers() {
-        let env = |name: &str| match name {
-            "HOME" => Some("/home/tester".to_string()),
-            "USER" => Some("tester".to_string()),
-            "JAVA_HOME" => Some("/opt/jdk".to_string()),
-            "PATH" => None,
-            _ => None,
-        };
-        for name in ["user.home", "user.name", "java.home", "os.name", "os.arch"] {
-            let value =
-                system_property_with(name, env).unwrap_or_else(|| panic!("{name} must resolve"));
-            assert!(!value.is_empty(), "{name} must not be an empty marker");
-        }
-        assert_eq!(
-            system_property_with("user.home", env).as_deref(),
-            Some("/home/tester")
-        );
-        assert_eq!(
-            system_property_with("user.name", env).as_deref(),
-            Some("tester")
-        );
-    }
 }

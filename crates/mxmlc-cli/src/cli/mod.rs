@@ -63,6 +63,7 @@ pub mod root_text;
 pub mod source_path_check;
 pub mod stage;
 pub mod stage_roots;
+pub(crate) mod stage_rsl;
 pub mod swc_flags;
 pub mod text_scan;
 pub mod text_warnings;
