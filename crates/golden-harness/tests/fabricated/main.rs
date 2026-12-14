@@ -32,6 +32,7 @@
     reason = "integration test: fail loudly on bugs"
 )]
 
+mod abc_cmp;
 mod areas;
 mod compc;
 mod exec;

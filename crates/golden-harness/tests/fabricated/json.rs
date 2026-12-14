@@ -29,6 +29,14 @@ pub fn json_opt_string(text: &str, key: &str) -> Option<String> {
     if val == "NONE" { None } else { Some(val) }
 }
 
+/// Whether `"key":` appears in a fingerprint (presence distinguishes an
+/// absent optional field from a present-but-empty one, e.g.
+/// `"swf_abc_sha256": []` vs no field at all).
+#[must_use]
+pub fn json_has_key(text: &str, key: &str) -> bool {
+    after_key(text, key).is_some()
+}
+
 /// Extract `"key": <int>`.
 #[must_use]
 pub fn json_int(text: &str, key: &str) -> Option<i64> {

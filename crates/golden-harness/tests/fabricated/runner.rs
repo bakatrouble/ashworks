@@ -4,7 +4,8 @@
 //! `rebless.sh`: copy everything except the fingerprint files), runs our
 //! `mxmlc-cli` with the reference command line, and compares the compact
 //! fingerprint: exit code, normalized stdout/stderr, SWF tag-name sequence
-//! with per-tag sizes, and the normalized link-report digest.
+//! with per-tag sizes (DoABC tags by canonical ABC hash when the
+//! fingerprint carries `swf_abc_sha256`), and the link-report digest.
 
 #![allow(
     clippy::unwrap_used,
@@ -15,6 +16,7 @@
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
+use super::abc_cmp::{compare_doabc_hashes, join_names, live_tag_divergence};
 use super::areas::CaseInput;
 use super::exec::run_with_timeout;
 use super::norm::{mask_gen_names, norm_std, sort_diag_blocks, squash_detail};
@@ -179,19 +181,6 @@ fn compare_dump(
     }
 }
 
-/// First-divergence text for a fingerprint tag mismatch: the
-/// blessed (fingerprint) side plus the live tag at the same index
-/// described by `swf-inspect`. Fingerprints store no blessed SWF
-/// bytes, so no two-sided semantic diff is possible here — the
-/// library path (`compare_case`) runs that where both streams
-/// exist. Exact values live here; `detail` gets a squashed copy.
-fn live_tag_divergence(live_bytes: Option<&[u8]>, at: usize, fallback: &str) -> String {
-    match live_bytes.and_then(|b| golden_harness::swf_diff::describe_live_tag(b, at)) {
-        Some(live) => format!("tag[{at}] {fallback}; live {live}"),
-        None => format!("tag[{at}] {fallback}"),
-    }
-}
-
 fn compare_tags(
     case: &CaseInput,
     live: Option<&TagSeq>,
@@ -246,7 +235,7 @@ fn compare_tags(
 
 /// Tag-name then tag-size comparison for a parsed live tag list
 /// (extracted from `compare_tags` to keep that function readable).
-fn compare_tag_list(
+pub(crate) fn compare_tag_list(
     case: &CaseInput,
     actual: &[(String, u64)],
     expected_kind: bool,
@@ -321,31 +310,40 @@ fn compare_tag_list(
         );
     }
     if !names_only {
-        let want_sizes: Vec<u64> = want_tags.iter().filter_map(|(_, s)| *s).collect();
-        let got_sizes: Vec<u64> = got_tags.iter().filter_map(|(_, s)| *s).collect();
-        if want_sizes != got_sizes {
-            let at = want_sizes
-                .iter()
-                .zip(got_sizes.iter())
-                .position(|(w, g)| w != g)
-                .unwrap_or(0);
-            let name = want_names.get(at).copied().unwrap_or("?");
-            let want_size = want_sizes
-                .get(at)
-                .map_or_else(|| "?".to_owned(), std::string::ToString::to_string);
-            let swf_divergence = live_tag_divergence(
-                live_bytes,
-                at,
-                &format!("field=length blessed_size={want_size}"),
-            );
-            return fail(
-                "size",
-                format!(
-                    "tag sizes differ at [{at}] {name} in [{}]; swf-inspect: {swf_divergence}",
-                    join_names(&want_names)
-                ),
-                swf_divergence,
-            );
+        // Tier A: with `swf_abc_sha256` present, DoABC tags compare by
+        // canonical content hash (renumbering-invariant); a size
+        // mismatch alone no longer diverges. Absent field: DoABC falls
+        // back to the size compare. Names-only/volatile skips both.
+        let hashes = case.swf_abc_sha256.as_deref();
+        if let Some(expected) = hashes
+            && let Some(problem) =
+                compare_doabc_hashes(case, expected, &want_tags, &got_tags, live_bytes)
+        {
+            return Some(problem);
+        }
+        for (at, (want, got)) in want_tags.iter().zip(&got_tags).enumerate() {
+            if hashes.is_some() && want.0 == "DoABC" {
+                continue;
+            }
+            if let (Some(want_size), Some(got_size)) = (want.1, got.1) {
+                if want_size == got_size {
+                    continue;
+                }
+                let swf_divergence = live_tag_divergence(
+                    live_bytes,
+                    at,
+                    &format!("field=length blessed_size={want_size}"),
+                );
+                return fail(
+                    "size",
+                    format!(
+                        "tag sizes differ at [{at}] {} in [{}]; swf-inspect: {swf_divergence}",
+                        want.0,
+                        join_names(&want_names)
+                    ),
+                    swf_divergence,
+                );
+            }
         }
     }
     None
@@ -353,13 +351,4 @@ fn compare_tag_list(
 
 fn is_special(name: &str) -> bool {
     matches!(name, "NotSWF" | "Raw" | "BadZlib" | "ParseError")
-}
-
-fn join_names(names: &[&str]) -> String {
-    const LIMIT: usize = 8;
-    let mut out: Vec<&str> = names.iter().take(LIMIT).copied().collect();
-    if names.len() > LIMIT {
-        out.push("…");
-    }
-    out.join(",")
 }

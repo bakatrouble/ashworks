@@ -152,11 +152,11 @@
   ],
   [
    "DoABC",
-   502920
+   502918
   ],
   [
    "DebugID",
-   633
+   632
   ],
   [
    "ShowFrame",
@@ -167,7 +167,11 @@
    0
   ]
  ],
- "swf_bytes": 284665,
+ "swf_abc_sha256": [
+  "76234f3788109dee25a4a732af3fbaba70a293fa571e3bd88a1212ccfec9df1a",
+  "2d810a86a250dfe7bdb98f86cae10690b85da31b44eab2856cc5bca231a35d3c"
+ ],
+ "swf_bytes": 284664,
  "link_report_sha256": "6a070e47a92ff24cf778ae7108a5068339870a2d01d418edc73c5d5f28594827",
  "swf_volatile": true,
  "bless_runs": 3,

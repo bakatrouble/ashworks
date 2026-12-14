@@ -14,5 +14,6 @@
  "coverage_new_lines": 6,
  "coverage_new_branches": 1,
  "aim": "swap a source line: token-stream resync",
- "seed": "inline-A1"
+ "seed": "inline-A1",
+ "swf_abc_sha256": []
 }

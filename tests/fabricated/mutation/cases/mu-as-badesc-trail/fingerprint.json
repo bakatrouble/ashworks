@@ -14,5 +14,6 @@
  "coverage_new_lines": 60,
  "coverage_new_branches": 14,
  "aim": "bad string escape '\\\\nc\\\\\";': lexer escape error",
- "seed": "inline-A1"
+ "seed": "inline-A1",
+ "swf_abc_sha256": []
 }

@@ -11,6 +11,7 @@
  "stdout": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\nLoading configuration file <WORKDIR>/half.xml\nApache Flex Compiler (mxmlc)\nVersion 4.16.1 build 20171115\nCopyright 2017 The Apache Software Foundation.\n",
  "stderr": "<WORKDIR>/half.xml(2): Error: configuration variable 'default-size' expected 2 argument(s), got 1\n\n<flex-config><default-size><width>800</width></default-size></flex-config>\n",
  "swf_tags": [],
+ "swf_abc_sha256": [],
  "link_report_sha256": "NONE",
  "dump_sha256": "NONE"
 }

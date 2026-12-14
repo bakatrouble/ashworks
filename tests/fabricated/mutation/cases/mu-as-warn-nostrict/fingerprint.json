@@ -56,5 +56,8 @@
  "coverage_new_lines": 7,
  "coverage_new_branches": 1,
  "aim": "untyped var under -strict=false: strict-off path",
- "seed": "inline-A2"
+ "seed": "inline-A2",
+ "swf_abc_sha256": [
+  "9acdfdf3f79c75f04450b1f5ad84f59b1f51f53ef444883b486959cf216739fb"
+ ]
 }

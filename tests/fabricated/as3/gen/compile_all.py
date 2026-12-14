@@ -20,6 +20,35 @@ import zlib
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from common import main_class_name  # noqa: E402
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "gen_shared"))
+from abc_canon import NotSwfError, swf_doabc_sha256 as _swf_doabc_sha256  # noqa: E402
+
+
+def swf_abc_sha256(path: pathlib.Path) -> list:
+    """Canonical ABC hashes of a SWF's DoABC tags (Tier A); [] when the
+    file is missing/not a SWF. Bad ABCs raise (fail the bless loudly)."""
+    try:
+        return _swf_doabc_sha256(path.read_bytes())
+    except (NotSwfError, FileNotFoundError):
+        return []
+
+
+def mask_gen_names(s: str) -> str:
+    """Mask run-varying generated-class identity hashes (mirrors the
+    css-media generator and the Rust harness `mask_gen_names` exactly):
+    font embeds, CSS `Embed()` classes, FXG text classes."""
+    def _gen(m: re.Match) -> str:
+        return m.group(1).rstrip("_") + "_<HASH>"
+
+    s = re.sub(r"(__embed__font_[A-Za-z0-9_]*?)_?\d{6,}(?=\.as[\"']|[\"'.:\s,)])",
+                _gen, s)
+    s = re.sub(r"(_Text_?)\d{6,}(?=\.as[\"']|[\"'.:\s,)])",
+                lambda m: m.group(1).rstrip("_") + "<HASH>", s)
+    s = re.sub(r"(_class_embed_[A-Za-z0-9_]*?)((?:_?\d{6,})+)(?=\.as[\"']|[\"'.:\s,)])",
+                lambda m: m.group(1).rstrip("_") + "_<HASH>", s)
+    return s
+
+
 FLEX_HOME = os.environ.get("FLEX_HOME", "/home/user/Applications/apache-flex-sdk-4.16.1-bin")
 REPO = pathlib.Path(__file__).resolve().parents[4]
 WRAP = REPO / "tests" / "coverage" / "mxmlc-jacoco.sh"
@@ -62,7 +91,7 @@ def canon_lines(text: str, work: str, flex: str, ws: str) -> str:
     """norm() plus order-canonicalization: diagnostics that span files
     (e.g. circular inheritance, one error per file) are emitted in JVM
     hash order, so sort when every block is an error header."""
-    s = norm(text, work, flex, ws)
+    s = mask_gen_names(norm(text, work, flex, ws))
     blocks = [b for b in s.split("\n\n") if b.strip()]
     def is_diag(b: str) -> bool:
         first = b.split("\n", 1)[0]
@@ -81,7 +110,7 @@ def mask_locale_swc_owner(text: str) -> str:
 
 
 def canon(text: str, work: str, flex: str, ws: str, mask_sizes: bool = False) -> str:
-    s = mask_locale_swc_owner(norm(text, work, flex, ws))
+    s = mask_locale_swc_owner(mask_gen_names(norm(text, work, flex, ws)))
     if mask_sizes:
         # -debug builds embed volatile bytes that shift ABC size attributes.
         s = re.sub(r'size="\d+"', 'size="<SIZE>"', s)
@@ -176,6 +205,7 @@ def one(cid: str, cand_dir: pathlib.Path, work_root: pathlib.Path,
     so_n = canon_lines(so, str(work), FLEX_HOME, ws)
     se_n = canon_lines(se, str(work), FLEX_HOME, ws)
     tags, nbytes = swf_tags(work / "output.swf")
+    hashes = swf_abc_sha256(work / "output.swf")
     link = work / "link-report.xml"
     volatile = "-debug=true" in flags[cid]
     if link.exists():
@@ -184,7 +214,8 @@ def one(cid: str, cand_dir: pathlib.Path, work_root: pathlib.Path,
     else:
         lsha = None
     return {"id": cid, "command": cmd[2:], "exit": rc, "stdout_norm": so_n,
-            "stderr_norm": se_n, "swf_tags": tags, "swf_bytes": nbytes,
+            "stderr_norm": se_n, "swf_tags": tags, "swf_abc_sha256": hashes,
+            "swf_bytes": nbytes,
             "link_report_sha256": lsha,
             "stdout_norm_sha256": hashlib.sha256(so_n.encode()).hexdigest(),
             "stderr_norm_sha256": hashlib.sha256(se_n.encode()).hexdigest()}
@@ -238,6 +269,7 @@ def main() -> int:
             except Exception as ex:  # keep going; record failure
                 fps.append({"id": cid, "command": [], "exit": 125, "stdout_norm": "",
                             "stderr_norm": f"harness error: {ex}\n", "swf_tags": [],
+                            "swf_abc_sha256": [],
                             "swf_bytes": None, "link_report_sha256": None,
                             "stdout_norm_sha256": "", "stderr_norm_sha256": ""})
             print(f"compiled {len(fps)}/{len(manifest)}", flush=True)

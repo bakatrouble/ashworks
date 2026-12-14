@@ -159,7 +159,11 @@
    0
   ]
  ],
- "swf_bytes": 283288,
+ "swf_abc_sha256": [
+  "a474a260546fb2a1b304f62ac2931789ce98e955c0ebaa5c2ea2b7efbf3a9a6f",
+  "3baf71f85df3dae390c5297643faeb6ee3057347a0bb796c57f68e00c5bf33d4"
+ ],
+ "swf_bytes": 283287,
  "link_report_sha256": "c1c5cc96f6f3bf6ed1f13bbc9f461900f64ab8777441808b801bea67fb019b05",
  "swf_volatile": true,
  "bless_runs": 3,

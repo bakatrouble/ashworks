@@ -56,5 +56,8 @@
  "coverage_new_lines": 95,
  "coverage_new_branches": 12,
  "aim": "valid rich seed, deprecation warnings on",
- "seed": "inline-A2"
+ "seed": "inline-A2",
+ "swf_abc_sha256": [
+  "fec40ce215ff6ca6f538029ce9de83427fef9cb2a4305ddde12d6c004855f7d0"
+ ]
 }

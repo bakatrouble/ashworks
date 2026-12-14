@@ -149,15 +149,15 @@
   ],
   [
    "ExportAssets",
-   585
+   583
   ],
   [
    "DoABC",
-   921021
+   921019
   ],
   [
    "DebugID",
-   628
+   627
   ],
   [
    "ShowFrame",
@@ -168,7 +168,11 @@
    0
   ]
  ],
- "swf_bytes": 480307,
+ "swf_abc_sha256": [
+  "042da5086b010874526f3a28ee33f6ad26599a89d702efe0262fcb64f3eb1095",
+  "3a5f874c1cd43710b144a6021d6ff9fed3c2aa7a14cd70ef77ea20d2693a5de1"
+ ],
+ "swf_bytes": 480300,
  "link_report_sha256": "8cc678738b523ebf03c8aefdc0b5e343e7c27e86054c22d0fc45e86c906924d6",
  "swf_volatile": true,
  "bless_runs": 3,

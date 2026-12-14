@@ -56,5 +56,8 @@
  "coverage_new_lines": 221,
  "coverage_new_branches": 80,
  "aim": "mega doc comments: emit() all tags",
- "seed": "doc-mega"
+ "seed": "doc-mega",
+ "swf_abc_sha256": [
+  "7bca8f75c9f5db257d5e3069b4eb4d3026477a14803bba8d89075872bc1312c6"
+ ]
 }

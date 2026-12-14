@@ -55,5 +55,8 @@
  "coverage_new_lines": 206,
  "coverage_new_branches": 49,
  "aim": "lint gym: warning-gated node overloads",
- "seed": "lint-gym"
+ "seed": "lint-gym",
+ "swf_abc_sha256": [
+  "a9b2a67736e610091a4011bedf5733bd565c00a5b629d31bf2adaa347763ca7f"
+ ]
 }

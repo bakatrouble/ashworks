@@ -19,12 +19,12 @@
   },
   {
    "name": "library.swf",
-   "size": 1170
+   "size": 1171
   }
  ],
- "swc_bytes": 2375,
+ "swc_bytes": 2376,
  "catalog_sha256": "c8cc1e69fa1c16a16cac27b982f57a7563c53286ac38ae963bd3e3f1969c0a6e",
- "swc_volatile": true,
+ "swc_volatile": false,
  "bless_runs": 3,
  "coverage_new_lines": 48,
  "coverage_new_branches": 8,

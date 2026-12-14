@@ -9,5 +9,6 @@
  "stdout": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n",
  "stderr": "<WORKDIR>/Main.mxml(3): Error: 'spark.components.Button' is not assignable to the default property, 'text', of type 'String'.\n\n    <s:Label id='l1'><s:Button label='x'/></s:Label>\n",
  "swf_tags": [],
+ "swf_abc_sha256": [],
  "link_report_sha256": "NONE"
 }

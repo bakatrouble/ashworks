@@ -56,5 +56,8 @@
  "coverage_new_lines": 7,
  "coverage_new_branches": 2,
  "aim": "doc emit helpers: indexed types, escapes",
- "seed": "doc-vector"
+ "seed": "doc-vector",
+ "swf_abc_sha256": [
+  "72af82f19874af38c15836f44c79e070d20fe3cd741445f0780538d9f1c71a12"
+ ]
 }

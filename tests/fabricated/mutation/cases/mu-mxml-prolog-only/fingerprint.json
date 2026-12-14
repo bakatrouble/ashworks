@@ -14,5 +14,6 @@
  "coverage_new_lines": 68,
  "coverage_new_branches": 16,
  "aim": "MXML prolog-only: degenerate input",
- "seed": "none"
+ "seed": "none",
+ "swf_abc_sha256": []
 }

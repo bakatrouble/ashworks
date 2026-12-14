@@ -14,5 +14,6 @@
  "coverage_new_lines": 5,
  "coverage_new_branches": 1,
  "aim": "Script source= with error: script-source path",
- "seed": "inline-M1"
+ "seed": "inline-M1",
+ "swf_abc_sha256": []
 }

@@ -29,6 +29,12 @@
 //! compared with its reference; failures beyond the allow-list fail the
 //! test.
 
+pub mod abc_canon;
+pub(crate) mod abc_canon_encode;
+pub(crate) mod abc_canon_hash;
+pub(crate) mod abc_canon_keys;
+pub(crate) mod abc_canon_parse;
+pub(crate) mod abc_ops;
 pub mod corpus;
 pub mod inflate;
 pub mod normalize;

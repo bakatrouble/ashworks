@@ -58,5 +58,8 @@
  "link_report_sha256": "5697cca55d127ce2face8b8354e88d004ed810252a5deede10b3737fc04988ae",
  "coverage_new_lines": 26,
  "coverage_new_branches": 4,
- "forced_diagnostic": false
+ "forced_diagnostic": false,
+ "swf_abc_sha256": [
+  "e96ba47f5b60143ed25615905f3a7404c7e099a7380987876acac0e892f02e51"
+ ]
 }

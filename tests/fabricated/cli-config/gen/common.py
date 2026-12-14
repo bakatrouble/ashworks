@@ -21,7 +21,37 @@ import shutil
 import struct
 import subprocess
 import zlib
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "gen_shared"))
+from abc_canon import NotSwfError, swf_doabc_sha256 as _swf_doabc_sha256  # noqa: E402
+
+
+def swf_abc_sha256(path: Path) -> list:
+    """Canonical ABC hashes of a SWF's DoABC tags (Tier A); [] when the
+    file is missing/not a SWF. Bad ABCs raise (fail the bless loudly)."""
+    try:
+        return _swf_doabc_sha256(path.read_bytes())
+    except (NotSwfError, FileNotFoundError):
+        return []
+
+
+def mask_gen_names(s: str) -> str:
+    """Mask run-varying generated-class identity hashes (mirrors the
+    css-media generator and the Rust harness `mask_gen_names` exactly):
+    font embeds, CSS `Embed()` classes, FXG text classes."""
+    def _gen(m: re.Match) -> str:
+        return m.group(1).rstrip("_") + "_<HASH>"
+
+    s = re.sub(r"(__embed__font_[A-Za-z0-9_]*?)_?\d{6,}(?=\.as[\"']|[\"'.:\s,)])",
+                _gen, s)
+    s = re.sub(r"(_Text_?)\d{6,}(?=\.as[\"']|[\"'.:\s,)])",
+                lambda m: m.group(1).rstrip("_") + "<HASH>", s)
+    s = re.sub(r"(_class_embed_[A-Za-z0-9_]*?)((?:_?\d{6,})+)(?=\.as[\"']|[\"'.:\s,)])",
+                lambda m: m.group(1).rstrip("_") + "_<HASH>", s)
+    return s
+
 
 HELLO_AS = """package {
 public class Hello {
@@ -121,7 +151,7 @@ def canon_link_report(text: str, work: str, flex: str, ws: str,
         out.extend(run)
         run.clear()
 
-    for line in norm(text, work, flex, ws).split("\n"):
+    for line in mask_gen_names(norm(text, work, flex, ws)).split("\n"):
         if is_dep(line):
             run.append(line)
         else:
@@ -246,8 +276,8 @@ def compile_case(case_dir: Path, work: Path, flex_home: str,
     except subprocess.TimeoutExpired:
         rc, out, err = 124, "", "<TIMEOUT>\n"
     ws = str(Path(__file__).resolve().parents[4])
-    stdout_n = norm(out, str(work), flex_home, ws)
-    stderr_n = norm(err, str(work), flex_home, ws)
+    stdout_n = mask_gen_names(norm(out, str(work), flex_home, ws))
+    stderr_n = mask_gen_names(norm(err, str(work), flex_home, ws))
     # NOTE: -compiler.debug SWFs embed the absolute source path, so tag
     # payload sizes (and link-report size attributes) depend on the workdir
     # path length. Every repo entry point (greedy.py, rebless.sh) therefore
@@ -277,11 +307,14 @@ def compile_case(case_dir: Path, work: Path, flex_home: str,
         # -output into a subdir, or a .swc name that still holds a SWF.
         cands = sorted(work.rglob("*.swf")) + sorted(work.glob("*.swc"))
     tags: list[list] = []
+    hashes: list = []
     if cands:
         try:
             tags = swf_tags(cands[0])
         except Exception as exc:  # keep fingerprinting even on odd bytes
             tags = [["ParseError", type(exc).__name__]]
+        else:
+            hashes = swf_abc_sha256(cands[0])
         if keep_names:
             tags = [[t[0]] for t in tags]
     dump_sha = "NONE"
@@ -292,4 +325,5 @@ def compile_case(case_dir: Path, work: Path, flex_home: str,
                  str(work), flex_home, ws).encode()).hexdigest()
     return {"command": default_command(meta), "exit": rc,
             "stdout": stdout_n, "stderr": stderr_n, "swf_tags": tags,
+            "swf_abc_sha256": hashes,
             "link_report_sha256": lr_sha, "dump_sha256": dump_sha}

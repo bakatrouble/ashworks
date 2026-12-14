@@ -18,8 +18,38 @@ import re
 import shutil
 import struct
 import subprocess
+import sys
 import zlib
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "gen_shared"))
+from abc_canon import NotSwfError, swf_doabc_sha256 as _swf_doabc_sha256  # noqa: E402
+
+
+def swf_abc_sha256(path: Path) -> list:
+    """Canonical ABC hashes of a SWF's DoABC tags (Tier A); [] when the
+    file is missing/not a SWF. Bad ABCs raise (fail the bless loudly)."""
+    try:
+        return _swf_doabc_sha256(path.read_bytes())
+    except (NotSwfError, FileNotFoundError):
+        return []
+
+
+def mask_gen_names(s: str) -> str:
+    """Mask run-varying generated-class identity hashes (mirrors the
+    css-media generator and the Rust harness `mask_gen_names` exactly):
+    font embeds, CSS `Embed()` classes, FXG text classes."""
+    def _gen(m: re.Match) -> str:
+        return m.group(1).rstrip("_") + "_<HASH>"
+
+    s = re.sub(r"(__embed__font_[A-Za-z0-9_]*?)_?\d{6,}(?=\.as[\"']|[\"'.:\s,)])",
+                _gen, s)
+    s = re.sub(r"(_Text_?)\d{6,}(?=\.as[\"']|[\"'.:\s,)])",
+                lambda m: m.group(1).rstrip("_") + "<HASH>", s)
+    s = re.sub(r"(_class_embed_[A-Za-z0-9_]*?)((?:_?\d{6,})+)(?=\.as[\"']|[\"'.:\s,)])",
+                lambda m: m.group(1).rstrip("_") + "_<HASH>", s)
+    return s
+
 
 ROOT = Path(__file__).resolve().parents[4]
 FLEX_HOME_DEFAULT = "/home/user/Applications/apache-flex-sdk-4.16.1-bin"
@@ -89,7 +119,7 @@ def canon_link_report(text: str, work: str, flex: str, ws: str) -> str:
         out.extend(run)
         run.clear()
 
-    for line in norm(text, work, flex, ws).split("\n"):
+    for line in mask_gen_names(norm(text, work, flex, ws)).split("\n"):
         if is_dep(line):
             run.append(line)
         else:
@@ -182,8 +212,8 @@ def run_compile(work: Path, meta: dict, flex_home: str, timeout_s: int,
     except subprocess.TimeoutExpired:
         rc, out, err = 124, "", "<TIMEOUT>\n"
     ws = str(ROOT)
-    stdout_n = norm(out, str(work), flex_home, ws)
-    stderr_n = norm(err, str(work), flex_home, ws)
+    stdout_n = mask_gen_names(norm(out, str(work), flex_home, ws))
+    stderr_n = mask_gen_names(norm(err, str(work), flex_home, ws))
     lr = work / "link-report.xml"
     if lr.exists():
         canon = canon_link_report(lr.read_text(errors="replace"),
@@ -193,13 +223,17 @@ def run_compile(work: Path, meta: dict, flex_home: str, timeout_s: int,
         lr_sha = "NONE"
     swf = work / "output.swf"
     tags: list[list] = []
+    hashes: list = []
     if swf.exists():
         try:
             tags = swf_tags(swf)
         except Exception as exc:
             tags = [["ParseError", 0, type(exc).__name__]]
+        else:
+            hashes = swf_abc_sha256(swf)
     return {"exit": rc, "stdout": stdout_n, "stderr": stderr_n,
-            "swf_tags": tags, "link_report_sha256": lr_sha}
+            "swf_tags": tags, "swf_abc_sha256": hashes,
+            "link_report_sha256": lr_sha}
 
 
 A1 = """package {

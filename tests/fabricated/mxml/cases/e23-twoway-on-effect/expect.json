@@ -9,5 +9,6 @@
  "stdout": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n",
  "stderr": "<WORKDIR>/Main.mxml(6): Error: Initializer for 'showEffect': two-way data binding expression not allowed here.\n\n    <s:Button id='b1' label='x' showEffect='@{f}'/>\n",
  "swf_tags": [],
+ "swf_abc_sha256": [],
  "link_report_sha256": "NONE"
 }

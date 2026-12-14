@@ -14,5 +14,6 @@
  "coverage_new_lines": 4,
  "coverage_new_branches": 0,
  "aim": "unterminated regex: regex lexer error",
- "seed": "inline-A2"
+ "seed": "inline-A2",
+ "swf_abc_sha256": []
 }

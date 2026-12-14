@@ -14,5 +14,6 @@
  "coverage_new_lines": 103,
  "coverage_new_branches": 19,
  "aim": "error inside include: path display",
- "seed": "inline-A1"
+ "seed": "inline-A1",
+ "swf_abc_sha256": []
 }

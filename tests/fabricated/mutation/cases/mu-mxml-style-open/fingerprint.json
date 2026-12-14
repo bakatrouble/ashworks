@@ -14,5 +14,6 @@
  "coverage_new_lines": 11,
  "coverage_new_branches": 3,
  "aim": "unclosed Style block: style recovery",
- "seed": "inline-M1"
+ "seed": "inline-M1",
+ "swf_abc_sha256": []
 }

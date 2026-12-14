@@ -10,8 +10,38 @@ import os
 import random as _random
 import re
 import struct
+import sys
 import zlib
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "gen_shared"))
+from abc_canon import NotSwfError, swf_doabc_sha256 as _swf_doabc_sha256  # noqa: E402
+
+
+def swf_abc_sha256(path: Path) -> list:
+    """Canonical ABC hashes of a SWF's DoABC tags (Tier A); [] when the
+    file is missing/not a SWF. Bad ABCs raise (fail the bless loudly)."""
+    try:
+        return _swf_doabc_sha256(path.read_bytes())
+    except (NotSwfError, FileNotFoundError):
+        return []
+
+
+def mask_gen_names(s: str) -> str:
+    """Mask run-varying generated-class identity hashes (mirrors the
+    css-media generator and the Rust harness `mask_gen_names` exactly):
+    font embeds, CSS `Embed()` classes, FXG text classes."""
+    def _gen(m: re.Match) -> str:
+        return m.group(1).rstrip("_") + "_<HASH>"
+
+    s = re.sub(r"(__embed__font_[A-Za-z0-9_]*?)_?\d{6,}(?=\.as[\"']|[\"'.:\s,)])",
+                _gen, s)
+    s = re.sub(r"(_Text_?)\d{6,}(?=\.as[\"']|[\"'.:\s,)])",
+                lambda m: m.group(1).rstrip("_") + "<HASH>", s)
+    s = re.sub(r"(_class_embed_[A-Za-z0-9_]*?)((?:_?\d{6,})+)(?=\.as[\"']|[\"'.:\s,)])",
+                lambda m: m.group(1).rstrip("_") + "_<HASH>", s)
+    return s
+
 
 SEED = 20261211
 
@@ -85,7 +115,7 @@ def norm(text: str, work: str, flex: str, ws: str) -> str:
 
 
 def canon_lines(text: str, work: str, flex: str, ws: str) -> str:
-    s = norm(text, work, flex, ws)
+    s = mask_gen_names(norm(text, work, flex, ws))
     # -benchmark prints run-varying perf counters; mask them (same class of
     # canonicalization as mod= masking: volatile numbers, zero signal).
     s = re.sub(r"\d+ms\b", "<N>ms", s)
@@ -111,7 +141,7 @@ def mask_locale_swc_owner(text: str) -> str:
 
 
 def canon_link(text: str, work: str, flex: str, ws: str) -> str:
-    s = mask_locale_swc_owner(norm(text, work, flex, ws))
+    s = mask_locale_swc_owner(mask_gen_names(norm(text, work, flex, ws)))
     out, run = [], []
     for line in s.split("\n"):
         t = line.lstrip()

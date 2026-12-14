@@ -55,5 +55,8 @@
  "coverage_new_lines": 2,
  "coverage_new_branches": 1,
  "aim": "CRLF doc file: emit line map",
- "seed": "doc-mega"
+ "seed": "doc-mega",
+ "swf_abc_sha256": [
+  "dc486534b5be1d1e0975f5c74dce29253ed8f0a411c844c9d86f7d395747e16a"
+ ]
 }

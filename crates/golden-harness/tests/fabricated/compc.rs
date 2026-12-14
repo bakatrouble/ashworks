@@ -128,6 +128,12 @@ fn compare_swc(case: &CaseInput, argv: &[String], work: &Path) -> Option<(String
             ),
         ));
     }
+    // Tier A note: SWC entry sizes are zip-entry sizes, not tag sizes, and
+    // every non-empty compc case is `swc_volatile` (sizes jitter between
+    // reference runs and are ignored here), so no ABC verdict is judged
+    // by raw size on this path. Hashing the inner library.swf would add
+    // strictness on volatile cases (run-varying gen-name/debug strings
+    // live inside the ABC), not excuse a size — deliberately not applied.
     if !case.swc_volatile {
         for ((name, want_size), (_, live_size)) in want.iter().zip(&live_entries) {
             if want_size != live_size {

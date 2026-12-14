@@ -14,5 +14,6 @@
  "coverage_new_lines": 2,
  "coverage_new_branches": 0,
  "aim": "250-deep unbalanced groups: nesting recovery",
- "seed": "synthetic"
+ "seed": "synthetic",
+ "swf_abc_sha256": []
 }

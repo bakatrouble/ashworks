@@ -9,6 +9,7 @@
  "stdout": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\nApache Flex Compiler (mxmlc)\nVersion 4.16.1 build 20171115\nCopyright 2017 The Apache Software Foundation.\n",
  "stderr": "Error: only one source is allowed in the filespec\n\nUse 'mxmlc -help' for information about using the command line.\n",
  "swf_tags": [],
+ "swf_abc_sha256": [],
  "link_report_sha256": "NONE",
  "dump_sha256": "NONE"
 }

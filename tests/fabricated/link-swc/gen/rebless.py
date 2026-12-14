@@ -23,7 +23,7 @@ import tempfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from common import FLEX_HOME  # noqa: E402
-from common import canon_catalog, canon_lines, canon_link, swf_tags  # noqa: E402
+from common import canon_catalog, canon_lines, canon_link, swf_abc_sha256, swf_tags  # noqa: E402
 from compile_all import swc_info  # noqa: E402
 import generate  # noqa: E402
 
@@ -47,6 +47,7 @@ def run_case_mxmlc(src: pathlib.Path, argv: list, main: str,
     so = canon_lines(pr.stdout, str(work), flex, ws)
     se = canon_lines(pr.stderr, str(work), flex, ws)
     tags, nbytes = swf_tags(work / "output.swf")
+    hashes = swf_abc_sha256(work / "output.swf")
     link = work / "link-report.xml"
     if link.exists():
         link_text = canon_link(link.read_text(errors="replace"),
@@ -58,7 +59,7 @@ def run_case_mxmlc(src: pathlib.Path, argv: list, main: str,
             "stdout_norm": so, "stderr_norm": se,
             "stdout_norm_sha256": hashlib.sha256(so.encode()).hexdigest(),
             "stderr_norm_sha256": hashlib.sha256(se.encode()).hexdigest(),
-            "swf_tags": tags, "swf_bytes": nbytes,
+            "swf_tags": tags, "swf_abc_sha256": hashes, "swf_bytes": nbytes,
             "swf_volatile": False, "link_report_sha256": lsha}
 
 
@@ -176,6 +177,8 @@ def bless_one(cid: str, k: dict, manifest: dict, tmp: pathlib.Path,
             if names_only:
                 check_new["swf_tags"] = [[t[0], 0] for t in check_new["swf_tags"]]
                 check_old["swf_tags"] = [[t[0], 0] for t in check_old["swf_tags"]]
+                check_new["swf_abc_sha256"] = None
+                check_old["swf_abc_sha256"] = None
         if check_new != check_old:
             print(f"MISMATCH {cid}", flush=True)
             return 1

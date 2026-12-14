@@ -10,6 +10,7 @@
  "stdout": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n",
  "stderr": "flex.messaging.config.ConfigurationException: Destination 'MyDest' must specify at least one channel.\nError: Cannot invoke \"java.util.List.iterator()\" because the return value of \"flex2.compiler.config.ServicesDependenciesWrapper.getChannelClasses()\" is null\n",
  "swf_tags": [],
+ "swf_abc_sha256": [],
  "link_report_sha256": "NONE",
  "dump_sha256": "NONE"
 }

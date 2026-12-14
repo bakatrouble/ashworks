@@ -155,6 +155,10 @@
    0
   ]
  ],
+ "swf_abc_sha256": [
+  "1e2be50acaffba47b1fde6a34da737aa1b5bb23ff4008258dedd36d7c39d0624",
+  "305f3b53e732396182b2b53af775df198cae2a03ad7a179af34de2a59ab16da8"
+ ],
  "swf_bytes": 152447,
  "link_report_sha256": "ffe5599d04550c92b7d8ac0e122fd48edabca661128377abe07f06442096cdbf",
  "swf_volatile": true,

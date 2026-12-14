@@ -21,7 +21,7 @@ import sys
 import tempfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from common import canon_lines, canon_link, swf_tags  # noqa: E402
+from common import canon_lines, canon_link, swf_abc_sha256, swf_tags  # noqa: E402
 import generate  # noqa: E402
 
 FLEX_HOME = os.environ.get("FLEX_HOME", "/home/user/Applications/apache-flex-sdk-4.16.1-bin")
@@ -44,6 +44,7 @@ def run_case(src: pathlib.Path, argv: list, main: str, work: pathlib.Path,
     so = canon_lines(pr.stdout, str(work), flex, ws)
     se = canon_lines(pr.stderr, str(work), flex, ws)
     tags, nbytes = swf_tags(work / "output.swf", case_id)
+    hashes = swf_abc_sha256(work / "output.swf")
     link = work / "link-report.xml"
     link_text = canon_link(link.read_text(errors="replace"),
                            str(work), flex, ws) if link.exists() else "NONE"
@@ -57,7 +58,7 @@ def run_case(src: pathlib.Path, argv: list, main: str, work: pathlib.Path,
             "stdout_norm": so, "stderr_norm": se,
             "stdout_norm_sha256": hashlib.sha256(so.encode()).hexdigest(),
             "stderr_norm_sha256": hashlib.sha256(se.encode()).hexdigest(),
-            "swf_tags": tags, "swf_bytes": nbytes,
+            "swf_tags": tags, "swf_abc_sha256": hashes, "swf_bytes": nbytes,
             "swf_volatile": False, "link_report_sha256": lsha,
             "link_hashy": hashy}
 
@@ -133,6 +134,8 @@ def main() -> int:
                     if names_only:
                         check_new["swf_tags"] = [[t[0], 0] for t in check_new["swf_tags"]]
                         check_old["swf_tags"] = [[t[0], 0] for t in check_old["swf_tags"]]
+                        check_new["swf_abc_sha256"] = None
+                        check_old["swf_abc_sha256"] = None
                     if check_new != check_old:
                         print(f"MISMATCH {cid}")
                         bad += 1

@@ -16,7 +16,7 @@ import sys
 import tempfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from compile_all import canon, canon_lines, swf_tags  # noqa: E402
+from compile_all import canon, canon_lines, swf_abc_sha256, swf_tags  # noqa: E402
 from common import main_class_name  # noqa: E402
 
 FLEX_HOME = os.environ.get("FLEX_HOME", "/home/user/Applications/apache-flex-sdk-4.16.1-bin")
@@ -51,6 +51,7 @@ def run_case(root: pathlib.Path, cid: str, argv: list[str], work: pathlib.Path) 
     so = canon_lines(pr.stdout, str(work), flex, ws)
     se = canon_lines(pr.stderr, str(work), flex, ws)
     tags, nbytes = swf_tags(work / "output.swf")
+    hashes = swf_abc_sha256(work / "output.swf")
     link = work / "link-report.xml"
     volatile = "-debug=true" in argv
     lsha = (hashlib.sha256(canon(link.read_text(errors="replace"), str(work), flex, ws,
@@ -60,7 +61,8 @@ def run_case(root: pathlib.Path, cid: str, argv: list[str], work: pathlib.Path) 
             "stdout_norm": so, "stderr_norm": se,
             "stdout_norm_sha256": hashlib.sha256(so.encode()).hexdigest(),
             "stderr_norm_sha256": hashlib.sha256(se.encode()).hexdigest(),
-            "swf_tags": tags, "swf_bytes": nbytes, "link_report_sha256": lsha}
+            "swf_tags": tags, "swf_abc_sha256": hashes, "swf_bytes": nbytes,
+            "link_report_sha256": lsha}
 
 
 def main() -> int:
@@ -83,7 +85,7 @@ def main() -> int:
             merged.update({k: got[k] for k in (
                 "command", "exit", "stdout_norm", "stderr_norm",
                 "stdout_norm_sha256", "stderr_norm_sha256",
-                "swf_tags", "swf_bytes", "link_report_sha256")})
+                "swf_tags", "swf_abc_sha256", "swf_bytes", "link_report_sha256")})
             if args.check:
                 check_old, check_new = dict(old), dict(merged)
                 # Reference SWF bytes carry a volatile field (observed: 2 bytes
@@ -95,9 +97,9 @@ def main() -> int:
                 if old.get("swf_volatile"):
                     # -debug builds embed more volatile bytes in DoABC payloads:
                     # compare tag names only, ignore sizes/bytes.
-                    check_old = dict(check_old,
+                    check_old = dict(check_old, swf_abc_sha256=None,
                                      swf_tags=[[t[0], 0] for t in check_old["swf_tags"]])
-                    check_new = dict(check_new,
+                    check_new = dict(check_new, swf_abc_sha256=None,
                                      swf_tags=[[t[0], 0] for t in check_new["swf_tags"]])
                 if check_new != check_old:
                     print(f"MISMATCH {row['id']}")

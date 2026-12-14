@@ -55,5 +55,8 @@
  "coverage_new_lines": 4,
  "coverage_new_branches": 0,
  "aim": "multibyte char before error line: column mapping",
- "seed": "inline-A1"
+ "seed": "inline-A1",
+ "swf_abc_sha256": [
+  "bff4b97a202003ca42bb339db262ad6a3fa7ebbadbe9db2fcaf7a5be0caecb59"
+ ]
 }

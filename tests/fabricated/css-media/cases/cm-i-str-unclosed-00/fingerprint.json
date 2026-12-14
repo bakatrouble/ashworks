@@ -10,6 +10,7 @@
  "stdout_norm_sha256": "6edd988acc413bf2b1976cdd48b1152a316a3c23197e4596dd1cbae60ea690f1",
  "stderr_norm_sha256": "35f3ddb9d579f62a5f863e347ed3459df6e7b6d854d358a0df4466cf75a63ee5",
  "swf_tags": [],
+ "swf_abc_sha256": [],
  "swf_bytes": null,
  "link_report_sha256": null,
  "swf_volatile": false,

@@ -47,7 +47,9 @@ for tag in ("a", "b", "c"):
     meta = json.loads((case_dir / "case.json").read_text(encoding="utf-8"))
     fp["command"] = default_command(meta)
     # command is stable by construction; compare the rest
-    key = json.dumps({k: v for k, v in fp.items() if k != "command"}, sort_keys=True)
+    # swf_abc_sha256 excluded from the majority key: names-only/debug
+    # cases carry run-varying ABC path/gen-name strings by design.
+    key = json.dumps({k: v for k, v in fp.items() if k not in ("command", "swf_abc_sha256")}, sort_keys=True)
     fps.append((key, fp))
     # early exit on two agreeing runs
     keys = [k for k, _ in fps]

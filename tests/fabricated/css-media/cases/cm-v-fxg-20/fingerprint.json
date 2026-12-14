@@ -157,7 +157,7 @@
   ],
   [
    "ExportAssets",
-   553
+   554
   ],
   [
    "DoABC",
@@ -176,7 +176,11 @@
    0
   ]
  ],
- "swf_bytes": 263245,
+ "swf_abc_sha256": [
+  "a474a260546fb2a1b304f62ac2931789ce98e955c0ebaa5c2ea2b7efbf3a9a6f",
+  "70e174cbf7c19556437a09de607f28b968ffc1654fb66d2e1a7304446ba9b6fb"
+ ],
+ "swf_bytes": 263248,
  "link_report_sha256": "bc96c50015c42222c4f476487e53d1f4f738553562963056264717316edab3af",
  "swf_volatile": true,
  "bless_runs": 3,

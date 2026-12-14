@@ -18,7 +18,7 @@ import zipfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from common import (FLEX_HOME, JACOCO_AGENT, JAVA_COV, REPO, canon_catalog,  # noqa: E402
-                    canon_lines, canon_link, swf_tags)
+                    canon_lines, canon_link, swf_abc_sha256, swf_tags)
 
 MWRAP = REPO / "tests" / "coverage" / "mxmlc-jacoco.sh"
 CWRAP = pathlib.Path(__file__).resolve().parent / "compc-jacoco.sh"
@@ -101,7 +101,8 @@ def one(cid: str, cand: dict, cand_dir: pathlib.Path, work_root: pathlib.Path,
                                              str(work), FLEX_HOME, ws).encode()).hexdigest()
         else:
             lsha = None
-        fp.update({"swf_tags": tags, "swf_bytes": nbytes,
+        fp.update({"swf_tags": tags, "swf_abc_sha256": swf_abc_sha256(work / "output.swf"),
+                   "swf_bytes": nbytes,
                    "link_report_sha256": lsha})
     return fp
 
@@ -134,7 +135,7 @@ def main() -> int:
                 fps.append({"id": cid, "tool": by_id[cid]["tool"],
                             "command": [], "exit": 125, "stdout_norm": "",
                             "stderr_norm": f"harness error: {ex}\n",
-                            "swf_tags": [], "swf_bytes": None,
+                            "swf_tags": [], "swf_abc_sha256": [], "swf_bytes": None,
                             "link_report_sha256": None,
                             "swc_entries": [], "catalog_sha256": None,
                             "swc_bytes": None,

@@ -159,9 +159,13 @@
    0
   ]
  ],
- "link_report_sha256": "1a31056e2eda7fa100b7e6ab32526404753121c82f729af25300025438bfa526",
+ "link_report_sha256": "e256216286887ca02131f45ea43e73429eef7a2e5efecab028c5639b43293992",
  "coverage_new_lines": 1,
  "coverage_new_branches": 0,
  "aim": "xml:space attribute: builtin attr",
- "seed": "inline-M1"
+ "seed": "inline-M1",
+ "swf_abc_sha256": [
+  "a474a260546fb2a1b304f62ac2931789ce98e955c0ebaa5c2ea2b7efbf3a9a6f",
+  "65a1ef3bd45a0758045c180d7509d9d66380c7d2f80945ea4dad22c0ee96b795"
+ ]
 }

@@ -14,5 +14,6 @@
  "coverage_new_lines": 3,
  "coverage_new_branches": 0,
  "aim": "UTF-16 file with BOM: charset-detection error path",
- "seed": "inline-A1"
+ "seed": "inline-A1",
+ "swf_abc_sha256": []
 }

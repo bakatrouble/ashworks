@@ -14,5 +14,6 @@
  "coverage_new_lines": 2,
  "coverage_new_branches": 0,
  "aim": "CDATA at app level",
- "seed": "inline-M1"
+ "seed": "inline-M1",
+ "swf_abc_sha256": []
 }

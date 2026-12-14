@@ -14,5 +14,6 @@
  "coverage_new_lines": 51,
  "coverage_new_branches": 11,
  "aim": "state-specific bad binding: extras map path",
- "seed": "inline-M1-states"
+ "seed": "inline-M1-states",
+ "swf_abc_sha256": []
 }

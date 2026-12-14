@@ -20,10 +20,10 @@
   },
   {
    "name": "library.swf",
-   "size": 1203
+   "size": 1200
   }
  ],
- "swc_bytes": 2006,
+ "swc_bytes": 2005,
  "catalog_sha256": "700c3911086d3e4d123474fdfc1fd401529df016e3a5fdab3de16fbefa80ba8c",
  "swc_volatile": true,
  "bless_runs": 3,

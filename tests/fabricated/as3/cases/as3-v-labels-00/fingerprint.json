@@ -53,10 +53,13 @@
    0
   ]
  ],
- "swf_bytes": 624,
+ "swf_bytes": 623,
  "swf_volatile": false,
  "link_report_sha256": "85bf0548211d2d1c19ba2c6448e02ec8049f7819633cf8c83237d50751bbb2c2",
  "coverage_new_lines": 103,
  "coverage_new_branches": 28,
- "forced_diagnostic": false
+ "forced_diagnostic": false,
+ "swf_abc_sha256": [
+  "33e0e87872a680909577ad1e05587827dbba1956b1484d1060e3d9c15cfd84f5"
+ ]
 }

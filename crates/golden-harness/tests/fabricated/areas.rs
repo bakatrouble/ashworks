@@ -16,8 +16,8 @@
 use std::path::{Path, PathBuf};
 
 use super::json::{
-    json_bool, json_int, json_opt_string, json_string, json_string_array, json_swc_entries,
-    json_tag_array,
+    json_bool, json_has_key, json_int, json_opt_string, json_string, json_string_array,
+    json_swc_entries, json_tag_array,
 };
 use super::link::SizeMode;
 use super::tags::TagTable;
@@ -149,6 +149,10 @@ pub struct CaseInput {
     /// Expected tag entries: `(name, size)`; `size == None` marks the
     /// names-only volatile entries.
     pub tags: Vec<(String, Option<u64>)>,
+    /// Canonical ABC SHA-256 per DoABC tag, in tag order (Tier A).
+    /// `None` = fingerprint predates the field (size-compare fallback);
+    /// `Some(vec)` = hash-compare DoABC tags (size ignored for them).
+    pub swf_abc_sha256: Option<Vec<String>>,
     /// Reference-declared volatility: tag sizes jitter run to run.
     pub swf_volatile: bool,
     /// cli-config `case.json` `tags == "names"`.
@@ -226,6 +230,8 @@ pub fn load_area(root: &Path, area: &Area) -> Vec<CaseInput> {
             link_sha: json_opt_string(&text, "link_report_sha256"),
             dump_sha: json_opt_string(&text, "dump_sha256"),
             tags: json_tag_array(&text),
+            swf_abc_sha256: json_has_key(&text, "swf_abc_sha256")
+                .then(|| json_string_array(&text, "swf_abc_sha256")),
             swf_volatile: json_bool(&text, "swf_volatile").unwrap_or(false),
             names_only,
             table: area.table,

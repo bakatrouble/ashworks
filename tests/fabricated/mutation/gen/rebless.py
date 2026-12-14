@@ -64,7 +64,7 @@ def main() -> int:
             "stderr_norm": fp["stderr"],
             "stdout_norm_sha256": hashlib.sha256(fp["stdout"].encode()).hexdigest(),
             "stderr_norm_sha256": hashlib.sha256(fp["stderr"].encode()).hexdigest(),
-            "swf_tags": fp["swf_tags"],
+            "swf_tags": fp["swf_tags"], "swf_abc_sha256": fp["swf_abc_sha256"],
             "link_report_sha256": fp["link_report_sha256"],
         })
         if fresh == saved:

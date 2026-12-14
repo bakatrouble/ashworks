@@ -9,5 +9,6 @@
  "stdout": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n",
  "stderr": "<WORKDIR>/Main.mxml(4): Error: Elements of this Vector must be assignable to 'int'.\n\n        <fx:Vector type='int' id='v'><fx:String>a</fx:String><fx:String>b</fx:String></fx:Vector>\n\n<WORKDIR>/Main.mxml(4): Error: Elements of this Vector must be assignable to 'int'.\n\n        <fx:Vector type='int' id='v'><fx:String>a</fx:String><fx:String>b</fx:String></fx:Vector>\n",
  "swf_tags": [],
+ "swf_abc_sha256": [],
  "link_report_sha256": "NONE"
 }
