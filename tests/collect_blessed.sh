@@ -41,6 +41,9 @@ def norm(text, work, flex, ws):
     text = text.replace(flex, "<FLEX_HOME>").replace(work, "<WORKDIR>").replace(ws, "<WORKSPACE>")
     text = re.sub(r"mod=\"\d+\"", "mod=\"<MOD>\"", text)
     text = re.sub(r"\(\d+ bytes\)", "(SIZE bytes)", text)
+    # FXG text-wrapper draws (Java unseeded Random suffixes): mask like
+    # golden-harness normalize::mask_fxg_text_hashes (css-media common.py).
+    text = re.sub(r"(_Text_?)\d{6,}(?=\.as[\"\x27]|[\"\x27.:\s,)])", "_Text<HASH>", text)
     lines = [ln.rstrip() for ln in text.split("\n")]
     s = "\n".join(lines)
     while s.endswith("\n\n"):
@@ -48,7 +51,13 @@ def norm(text, work, flex, ws):
     if s and not s.endswith("\n"):
         s += "\n"
     return s
+def _mask_block(m):
+    blk = m.group(0)
+    if "<HASH>" in blk:
+        blk = re.sub("\\s(size|optimizedsize)=\"\\d+\"", " \\1=\"<SIZE>\"", blk)
+    return blk
 def canon(text, work, flex, ws):
+    s = re.sub(r"<script\b.*?</script>", _mask_block, norm(text, work, flex, ws), flags=re.S)
     out, run = [], []
     def is_dep(line):
         t = line.lstrip()
@@ -57,7 +66,7 @@ def canon(text, work, flex, ws):
         run.sort()
         out.extend(run)
         run.clear()
-    for line in norm(text, work, flex, ws).split("\n"):
+    for line in s.split("\n"):
         if is_dep(line):
             run.append(line)
         else:
@@ -121,6 +130,27 @@ while IFS=$'\t' read -r name tier kind src flags; do
          "$case_dir"/flake-*.xml
   mkdir -p "$w"
   cp "$src_file" "$w/$base"
+  # Package-form multi-file staging (corpus.tsv pkg:<dir> flags): copy
+  # every .fxg sibling of the source into <dir> under the workdir so
+  # package-form tags (xmlns:local="fxg.views.*") resolve from the
+  # workdir source path, exactly as in the SDK tree layout.
+  case ",$flags," in
+    *,pkg:*)
+      oldifs="$IFS"; IFS=','
+      for flag in $flags; do
+        case "$flag" in
+          pkg:*)
+            pkgdir="${flag#pkg:}"
+            mkdir -p "$w/$pkgdir"
+            for sib in "$SRC_ROOT/$(dirname "$src")"/*.fxg; do
+              [ -f "$sib" ] && cp "$sib" "$w/$pkgdir/"
+            done
+            ;;
+        esac
+      done
+      IFS="$oldifs"
+      ;;
+  esac
   # Up to 12 attempts; stop once 5 runs agree after canonicalization.
   AGREE=""
   ATTEMPTS=0
@@ -169,6 +199,9 @@ def norm(text, work, flex, ws):
     text = text.replace(flex, "<FLEX_HOME>").replace(work, "<WORKDIR>").replace(ws, "<WORKSPACE>")
     text = re.sub(r'mod="\d+"', 'mod="<MOD>"', text)
     text = re.sub(r"\(\d+ bytes\)", "(SIZE bytes)", text)
+    # FXG text-wrapper draws (Java unseeded Random suffixes): mask like
+    # golden-harness normalize::mask_fxg_text_hashes (css-media common.py).
+    text = re.sub(r"(_Text_?)\d{6,}(?=\.as[\"']|[\"'.:\s,)])", "_Text<HASH>", text)
     lines = [ln.rstrip() for ln in text.split("\n")]
     s = "\n".join(lines)
     while s.endswith("\n\n"):
@@ -177,8 +210,15 @@ def norm(text, work, flex, ws):
         s += "\n"
     return s
 
+def _mask_block(m):
+    blk = m.group(0)
+    if "<HASH>" in blk:
+        blk = re.sub(r'\s(size|optimizedsize)="\d+"', r' \1="<SIZE>"', blk)
+    return blk
+
 def canon_link_report(text, work, flex, ws):
     """norm() + sort dep-runs + sort <script> blocks (order is JVM-noise)."""
+    s = re.sub(r"<script\b.*?</script>", _mask_block, norm(text, work, flex, ws), flags=re.S)
     out, run = [], []
     def is_dep(line):
         t = line.lstrip()
@@ -187,7 +227,7 @@ def canon_link_report(text, work, flex, ws):
         run.sort()
         out.extend(run)
         run.clear()
-    for line in norm(text, work, flex, ws).split("\n"):
+    for line in s.split("\n"):
         if is_dep(line):
             run.append(line)
         else:

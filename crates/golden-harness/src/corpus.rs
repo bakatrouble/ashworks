@@ -17,8 +17,21 @@ pub struct Case {
     pub kind: &'static str,
     /// Path relative to the SDK source checkout.
     pub src: &'static str,
-    /// Optional comma-separated flags (currently: `swf-order-unstable`).
+    /// Optional comma-separated flags (`swf-order-unstable`, `pkg:<dir>`).
     pub flags: &'static str,
+}
+
+impl Case {
+    /// Package-form staging dirs from `pkg:<dir>` flags (see
+    /// `tests/corpus.tsv`): every `.fxg` sibling of the case source is
+    /// staged into each dir under the compile workdir.
+    #[must_use]
+    pub fn pkg_sibling_dirs(&self) -> Vec<&'static str> {
+        self.flags
+            .split(',')
+            .filter_map(|flag| flag.strip_prefix("pkg:"))
+            .collect()
+    }
 }
 
 /// Raw manifest text; `tests/corpus.tsv` is authoritative.

@@ -1,4 +1,5 @@
 //! `link::finalize`: split from `link.rs`.
+use super::prepare::PreparedAsset;
 use super::types::{AssetError, LinkError};
 use flex_media::{class_embed_css_name, hashmap_iteration_order, hashmap_iteration_order_sized};
 use std::collections::HashMap;
@@ -145,6 +146,22 @@ pub fn swc_binary_asset_map(
     Ok(out)
 }
 
+/// Temp ids of FXG-origin bindings (binding asset index selects a
+/// [`PreparedAsset::Fxg`]), for the dedup exemption in [`dedup_defines`]
+/// callers pass to [`finalize_asset_tags`].
+#[must_use]
+pub fn fxg_top_ids(bindings: &[(u16, Option<usize>)], prepared: &[PreparedAsset]) -> Vec<u16> {
+    bindings
+        .iter()
+        .filter_map(|(id, index)| {
+            let fxg = index
+                .and_then(|i| prepared.get(i))
+                .is_some_and(|asset| matches!(asset, PreparedAsset::Fxg { .. }));
+            fxg.then_some(*id)
+        })
+        .collect()
+}
+
 /// Finalize temp asset tags: content-dedup walk ([`crate::define_dedup`]),
 /// id rewrite, grid/license placement.
 ///
@@ -164,6 +181,7 @@ pub fn finalize_asset_tags<'a>(
     exports: &mut [(u16, String)],
     grids: Vec<(u16, swf::Rectangle<swf::Twips>)>,
     licenses: Vec<(u16, swf::Tag<'a>)>,
+    exempt_tops: &[u16],
     frame: &str,
 ) -> Result<(Vec<swf::Tag<'a>>, Vec<swf::Tag<'a>>), LinkError> {
     let frame_err = |message: String| {
@@ -174,7 +192,7 @@ pub fn finalize_asset_tags<'a>(
     };
     let tops: Vec<u16> = bindings.iter().map(|(id, _)| *id).collect();
     let (final_tags, temp2final) =
-        crate::define_dedup::dedup_defines(temp_tags, &tops).map_err(frame_err)?;
+        crate::define_dedup::dedup_defines(temp_tags, &tops, exempt_tops).map_err(frame_err)?;
     for (id, _) in bindings.iter_mut() {
         *id = *temp2final
             .get(id)

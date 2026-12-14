@@ -3,6 +3,10 @@
 # flags (optional, comma-separated): swf-order-unstable — reference SWF bytes
 #   are bimodal for this case (rare codegen flake); bless/compare SWF by
 #   presence+size only, everything else exact.
+#   pkg:<dir> — package-form multi-file staging: copy every .fxg sibling
+#   from the source file's SDK directory into <dir> under the workdir
+#   (the mxmlc source-path package layout, e.g. xmlns:local="fxg.views.*"
+#   resolves from fxg/views/*.fxg beside the staged root).
 # Consumed by tests/golden.rs (include_str!) and tests/collect_blessed.sh.
 # Tiers/kinds follow docs/workflow/inventory-corpus.md §8.
 # kind: mxml | as | css | fxg | xml | ant-xml | mxml-config
@@ -38,7 +42,7 @@ halo-button	1	mxml	frameworks/tests/basicTests/halo/views/ButtonTests.mxml
 halo-list-datagrid	1	mxml	frameworks/tests/basicTests/halo/views/ListAndDataGridTests.mxml	
 fxg-fxg2	2	fxg	frameworks/tests/basicTests/fxg/views/fxg2.fxg	
 fxg-bg01	2	fxg	frameworks/tests/basicTests/fxg/views/bg01.fxg	
-fxg-compile-tests	2	mxml	frameworks/tests/basicTests/fxg/views/FXGCompileTests.mxml	
+fxg-compile-tests	2	mxml	frameworks/tests/basicTests/fxg/views/FXGCompileTests.mxml	pkg:fxg/views,swf-order-unstable
 fxg2-compile-tests	2	mxml	frameworks/tests/basicTests/fxg/views/FXG2CompileTests.mxml	
 gfx-rect-basic3	2	mxml	frameworks/tests/basicTests/graphics/views/comps/RectBasic3.mxml	
 gfx-ellipse-basic2	2	mxml	frameworks/tests/basicTests/graphics/views/comps/EllipseBasic2.mxml	

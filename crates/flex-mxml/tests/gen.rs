@@ -22,6 +22,7 @@ use std::env;
 use std::fs;
 use std::path::PathBuf;
 
+use flex_mxml::r#gen::PackageClassCheck;
 use flex_mxml::{GenOptions, parse_and_generate};
 
 mod gen_support;
@@ -72,8 +73,8 @@ fn sdk_src_dir() -> PathBuf {
     }
 }
 
-/// One `tests/corpus.tsv` row: (name, kind, sdk-relative src).
-fn corpus_rows() -> Vec<(String, String, String)> {
+/// One `tests/corpus.tsv` row: (name, kind, sdk-relative src, flags).
+fn corpus_rows() -> Vec<(String, String, String, String)> {
     let tsv = fs::read_to_string(workspace_root().join("tests").join("corpus.tsv")).unwrap();
     let mut rows = Vec::new();
     for line in tsv.lines() {
@@ -87,9 +88,36 @@ fn corpus_rows() -> Vec<(String, String, String)> {
             cols[0].to_string(),
             cols[2].to_string(),
             cols[3].to_string(),
+            cols.get(4).copied().unwrap_or("").to_string(),
         ));
     }
     rows
+}
+
+/// Package-class resolvability for `pkg:<dir>` corpus flags (`None`
+/// without one): class `<pkg>.<Simple>` is provided iff `<Simple>.fxg`
+/// sits beside the case source in the SDK tree — the same siblings
+/// `tests/collect_blessed.sh` stages into the package dir.
+fn package_check(src: &str, flags: &str) -> Option<PackageClassCheck> {
+    let mut pkgs: Vec<(String, PathBuf)> = Vec::new();
+    let src_dir = sdk_src_dir().join(src).parent()?.to_path_buf();
+    for flag in flags.split(',') {
+        if let Some(dir) = flag.strip_prefix("pkg:") {
+            pkgs.push((dir.replace('/', "."), src_dir.clone()));
+        }
+    }
+    if pkgs.is_empty() {
+        return None;
+    }
+    Some(PackageClassCheck::new(move |class: &str| {
+        pkgs.iter().any(|(pkg, dir)| {
+            class
+                .strip_prefix(&format!("{pkg}."))
+                .is_some_and(|simple| {
+                    !simple.contains('.') && dir.join(format!("{simple}.fxg")).is_file()
+                })
+        })
+    }))
 }
 
 /// `blessed_exit` from `tests/blessed/cases/<name>/spec.json` (scan for
@@ -173,13 +201,16 @@ fn blessed_corpus_goldens() {
     let bless = env::var("BLESS").is_ok();
     let mut ok = Vec::new();
     let mut err = Vec::new();
-    for (name, kind, src) in corpus_rows() {
+    for (name, kind, src, flags) in corpus_rows() {
         if kind != "mxml" {
             continue;
         }
         let path = sdk_src_dir().join(&src);
         let source = fs::read_to_string(&path).unwrap_or_else(|_| panic!("missing {src}"));
-        let opts = test_opts("", &class_name_for(&src));
+        let mut opts = test_opts("", &class_name_for(&src));
+        if let Some(check) = package_check(&src, &flags) {
+            opts = opts.with_package_classes(check);
+        }
         match parse_and_generate(&source, &opts) {
             Ok(g) => {
                 ok.push(name.clone());
@@ -230,7 +261,7 @@ fn blessed_corpus_goldens() {
 #[test]
 fn blessed_rejections_are_negative() {
     let mut failures = Vec::new();
-    for (name, _kind, src) in corpus_rows() {
+    for (name, _kind, src, flags) in corpus_rows() {
         if blessed_exit(&name) == 0 {
             continue;
         }
@@ -240,7 +271,10 @@ fn blessed_rejections_are_negative() {
         let Ok(source) = fs::read_to_string(&path) else {
             continue;
         };
-        let opts = test_opts("", &class_name_for(&src));
+        let mut opts = test_opts("", &class_name_for(&src));
+        if let Some(check) = package_check(&src, &flags) {
+            opts = opts.with_package_classes(check);
+        }
         if parse_and_generate(&source, &opts).is_ok() {
             failures.push(name);
         }

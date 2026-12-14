@@ -19,6 +19,7 @@ use std::env;
 use std::fs;
 use std::path::PathBuf;
 
+use flex_mxml::r#gen::PackageClassCheck;
 use flex_mxml::{GenOptions, generate_interface, parse};
 
 fn manifest_dir() -> PathBuf {
@@ -67,7 +68,7 @@ fn sdk_src_dir() -> PathBuf {
     }
 }
 
-fn corpus_rows() -> Vec<(String, String, String)> {
+fn corpus_rows() -> Vec<(String, String, String, String)> {
     let tsv = fs::read_to_string(workspace_root().join("tests").join("corpus.tsv")).unwrap();
     let mut rows = Vec::new();
     for line in tsv.lines() {
@@ -81,9 +82,35 @@ fn corpus_rows() -> Vec<(String, String, String)> {
             cols[0].to_string(),
             cols[2].to_string(),
             cols[3].to_string(),
+            cols.get(4).copied().unwrap_or("").to_string(),
         ));
     }
     rows
+}
+
+/// Package-class resolvability for `pkg:<dir>` corpus flags (`None`
+/// without one): class `<pkg>.<Simple>` is provided iff `<Simple>.fxg`
+/// sits beside the case source in the SDK tree (mirrors `gen.rs`).
+fn package_check(src: &str, flags: &str) -> Option<PackageClassCheck> {
+    let mut pkgs: Vec<(String, PathBuf)> = Vec::new();
+    let src_dir = sdk_src_dir().join(src).parent()?.to_path_buf();
+    for flag in flags.split(',') {
+        if let Some(dir) = flag.strip_prefix("pkg:") {
+            pkgs.push((dir.replace('/', "."), src_dir.clone()));
+        }
+    }
+    if pkgs.is_empty() {
+        return None;
+    }
+    Some(PackageClassCheck::new(move |class: &str| {
+        pkgs.iter().any(|(pkg, dir)| {
+            class
+                .strip_prefix(&format!("{pkg}."))
+                .is_some_and(|simple| {
+                    !simple.contains('.') && dir.join(format!("{simple}.fxg")).is_file()
+                })
+        })
+    }))
 }
 
 fn blessed_exit(name: &str) -> i32 {
@@ -151,13 +178,16 @@ fn fixture_interfaces() {
 
 #[test]
 fn blessed_corpus_interfaces() {
-    for (name, kind, src) in corpus_rows() {
+    for (name, kind, src, flags) in corpus_rows() {
         if kind != "mxml" {
             continue;
         }
         let path = sdk_src_dir().join(&src);
         let source = fs::read_to_string(&path).unwrap_or_else(|_| panic!("missing {src}"));
-        let opts = GenOptions::new("", &class_name_for(&src));
+        let mut opts = GenOptions::new("", &class_name_for(&src));
+        if let Some(check) = package_check(&src, &flags) {
+            opts = opts.with_package_classes(check);
+        }
         let Ok(doc) = parse(&source) else {
             assert!(
                 blessed_exit(&name) != 0,

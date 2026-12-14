@@ -98,9 +98,23 @@ fn corpus_flags_parse() {
         .collect();
     assert_eq!(
         unstable,
-        vec!["spark-form"],
+        vec!["spark-form", "fxg-compile-tests"],
         "unexpected unstable flags: {unstable:?}"
     );
+    // Package-form staging is spec-driven: only fxg-compile-tests stages
+    // .fxg siblings (into fxg/views/, its xmlns:local package layout).
+    for case in &cases {
+        let dirs = case.pkg_sibling_dirs();
+        if case.name == "fxg-compile-tests" {
+            assert_eq!(dirs, vec!["fxg/views"], "pkg dirs for {}", case.name);
+        } else {
+            assert!(
+                dirs.is_empty(),
+                "unexpected pkg dirs for {}: {dirs:?}",
+                case.name
+            );
+        }
+    }
 }
 
 #[test]

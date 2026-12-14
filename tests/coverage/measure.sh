@@ -142,6 +142,25 @@ if [ -n "$CORPUS_FILE" ]; then
     [ -f "$SDK_SRC/$src" ] || { echo "MISS corpus $name ($src)" >&2; continue; }
     rm -rf "$WORK/corpus-$name"; mkdir -p "$WORK/corpus-$name"
     cp "$SDK_SRC/$src" "$WORK/corpus-$name/"
+    # Package-form multi-file staging (corpus.tsv pkg:<dir> flags), same
+    # rule as tests/collect_blessed.sh.
+    case ",$flags," in
+      *,pkg:*)
+        oldifs="$IFS"; IFS=','
+        for flag in $flags; do
+          case "$flag" in
+            pkg:*)
+              pkgdir="${flag#pkg:}"
+              mkdir -p "$WORK/corpus-$name/$pkgdir"
+              for sib in "$SDK_SRC/$(dirname "$src")"/*.fxg; do
+                [ -f "$sib" ] && cp "$sib" "$WORK/corpus-$name/$pkgdir/"
+              done
+              ;;
+          esac
+        done
+        IFS="$oldifs"
+        ;;
+    esac
     run_mxmlc "corpus-$name" "$(basename "$src")"
     count=$((count + 1))
   done <"$CORPUS_FILE"

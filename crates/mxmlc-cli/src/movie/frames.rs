@@ -237,12 +237,14 @@ pub(crate) fn prepare_asset_block<'a>(
     // (same `flex2/tools/PostLink.java:123` rule; error context only).
     let asset_frame_tag =
         flex_linker::frame_abc_name(usize::from(bootstrap.loader_class.is_some()));
+    let exempt_tops = flex_linker::fxg_top_ids(&bindings, prepared);
     let (defines, fonts) = flex_linker::finalize_asset_tags(
         &temp_tags,
         &mut bindings,
         &mut export_list,
         grids,
         licenses,
+        &exempt_tops,
         &asset_frame_tag,
     )?;
     // Exports are name-keyed (`Frame.exportDefs`): staged-twice symbols export once.

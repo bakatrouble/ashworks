@@ -35,11 +35,20 @@ use walk::{define_subtree, key_subtree, tag_id};
 ///
 /// `temp_tags`: every asset define tag with unique temp ids (any base).
 /// `tops`: per-asset top-tag temp ids in asset (insertion) order.
+/// `exempt_tops`: top-tag temp ids whose whole subtrees bypass the
+/// content map (fresh final id per tag, never shared). Compiler-
+/// generated FXG art takes this path: in the reference the FXG unit
+/// asset's defines enter the movie outside `MovieEncoder.define`
+/// (`FXGCompiler.java:888-907` registers the transcoded `DefineSprite`
+/// as a unit asset; `FlexFXG2SWFTranscoder.java:121-134`), so
+/// content-identical shapes/sprites repeat per occurrence instead of
+/// collapsing (e.g. `bg01.fxg`'s repeated ellipse triples).
 /// Returns the final tags (id order = emission order) plus the temp→final
 /// map for `ExportAssets`/`SymbolClass`/`DefineScalingGrid` rewriting.
 pub fn dedup_defines<'t, 'a>(
     temp_tags: &'t [swf::Tag<'a>],
     tops: &[u16],
+    exempt_tops: &[u16],
 ) -> Result<(Vec<swf::Tag<'a>>, HashMap<u16, u16>), String> {
     let lookup: HashMap<u16, &swf::Tag<'a>> = temp_tags
         .iter()
@@ -56,6 +65,7 @@ pub fn dedup_defines<'t, 'a>(
     let mut key2final: HashMap<CanonKey, u16> = HashMap::new();
     let mut temp2final: HashMap<u16, u16> = HashMap::new();
     let mut templates: Vec<u16> = Vec::new(); // final id → temp id
+    let exempt = walk::exempt_closure(&lookup, exempt_tops);
     for &top in tops {
         define_subtree(
             top,
@@ -64,6 +74,7 @@ pub fn dedup_defines<'t, 'a>(
             &mut key2final,
             &mut temp2final,
             &mut templates,
+            &exempt,
         )?;
     }
     // Emit in final-id order with references rewritten to final ids.

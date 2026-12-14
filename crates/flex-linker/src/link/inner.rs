@@ -1,6 +1,6 @@
 //! `link::inner`: split from `link.rs`.
 use super::emit::emit_asset_tags;
-use super::finalize::{finalize_asset_tags, symbol_class_emit_order};
+use super::finalize::{finalize_asset_tags, fxg_top_ids, symbol_class_emit_order};
 use super::prepare::{PreparedAsset, prepare_assets};
 use super::topo::{topo_order, unresolved_symbols_with_framework};
 use super::types::{
@@ -64,12 +64,14 @@ pub(super) fn build_asset_tags<'p>(
         symbol_names.push(format_symbol_class_name(&name));
         export_ids.push((id, Some(asset_index)));
     }
+    let exempt_tops = fxg_top_ids(&export_ids, prepared);
     let (defines, fonts) = finalize_asset_tags(
         &temp_tags,
         &mut export_ids,
         &mut export_list,
         grids,
         licenses,
+        &exempt_tops,
         frame_tag,
     )?;
     // Exports form a name-keyed map in the reference (`Frame.exportDefs`):
