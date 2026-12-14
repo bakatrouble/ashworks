@@ -15,6 +15,9 @@ pub struct ExtraFile {
     /// Zip/catalog path (`GREETING`, `com/ico/icon.png`).
     pub name: String,
     pub bytes: Vec<u8>,
+    /// Origin file mtime (epoch millis) for the catalog `<file mod>`
+    /// (`CatalogWriter.java:263`, `LocalFile.java:129-132`).
+    pub modtime: i64,
 }
 
 /// `-include-file=zipName,sourcePath` entries plus icons referenced by
@@ -27,7 +30,8 @@ pub fn collect(args: &CompcArgs, roots: &Roots) -> Result<Vec<ExtraFile>, String
         };
         let bytes = std::fs::read(source.trim())
             .map_err(|e| format!("could not read include-file '{source}': {e}"))?;
-        push(&mut out, name.trim(), bytes);
+        let modtime = crate::library::export::file_modtime(Path::new(source.trim()));
+        push(&mut out, name.trim(), bytes, modtime);
     }
     for root in &roots.sources {
         let Ok(text) = std::fs::read_to_string(&root.path) else {
@@ -42,8 +46,10 @@ pub fn collect(args: &CompcArgs, roots: &Roots) -> Result<Vec<ExtraFile>, String
             if out.iter().any(|entry| entry.name == name) {
                 continue;
             }
-            if let Ok(bytes) = std::fs::read(base.join(&icon)) {
-                push(&mut out, &name, bytes);
+            let icon_path = base.join(&icon);
+            if let Ok(bytes) = std::fs::read(&icon_path) {
+                let modtime = crate::library::export::file_modtime(&icon_path);
+                push(&mut out, &name, bytes, modtime);
             }
         }
     }
@@ -51,13 +57,14 @@ pub fn collect(args: &CompcArgs, roots: &Roots) -> Result<Vec<ExtraFile>, String
     Ok(out)
 }
 
-fn push(out: &mut Vec<ExtraFile>, name: &str, bytes: Vec<u8>) {
+fn push(out: &mut Vec<ExtraFile>, name: &str, bytes: Vec<u8>, modtime: i64) {
     if name.is_empty() || name == "catalog.xml" || name == "library.swf" {
         return;
     }
     out.push(ExtraFile {
         name: name.to_string(),
         bytes,
+        modtime,
     });
 }
 

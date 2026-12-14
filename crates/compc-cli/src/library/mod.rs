@@ -10,7 +10,6 @@
 //! body when one does (`CompcPreLink.java:360-405`).
 
 use std::path::Path;
-use std::time::UNIX_EPOCH;
 
 use asc_frontend::ast as A;
 use flex_swc::{CatalogFile, SwcArchive, compute_sha256_hex};
@@ -23,7 +22,7 @@ use crate::order::{self, UnitDefs};
 use crate::roots::Roots;
 
 pub mod digest;
-mod export;
+pub(crate) mod export;
 pub mod factory;
 
 pub use factory::root_source;
@@ -66,14 +65,6 @@ impl Unit {
     }
 }
 
-fn modtime(path: &Path) -> i64 {
-    std::fs::metadata(path)
-        .and_then(|m| m.modified())
-        .ok()
-        .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
-        .map_or(0, |d| i64::try_from(d.as_millis()).unwrap_or(i64::MAX))
-}
-
 fn class_defs(program: &A::Program) -> Vec<String> {
     let Some(pkg) = program.packages.first() else {
         return Vec::new();
@@ -107,7 +98,7 @@ fn compile_unit(source_name: &str, path: &Path) -> Result<Unit, String> {
         defs: class_defs(&program),
         inheritance: inheritance.clone(),
         checksum: Some(i64::from(checksum)),
-        modtime: modtime(path),
+        modtime: export::file_modtime(path),
         deps: [inheritance, types, namespaces, expressions],
         catalog_deps: None,
         abc: None,
@@ -332,6 +323,9 @@ pub fn build(
     root_unit.defs = vec![root_class.clone()];
     root_unit.inheritance = vec!["flash.display:Sprite".to_string()];
     root_unit.checksum = Some(i64::from(root_checksum));
+    // Generated root source: Java's `TextFile` stamps it at construction
+    // (`TextFile.java:30-33` via `CompcPreLink.java:396-401`).
+    root_unit.modtime = export::generated_modtime();
     root_unit.deps = [
         vec!["flash.display:Sprite".to_string()],
         Vec::new(),
@@ -358,7 +352,7 @@ pub fn build(
         .iter()
         .map(|e| CatalogFile {
             path: e.name.clone(),
-            modtime: 0,
+            modtime: e.modtime,
         })
         .collect();
     let script_payloads: Vec<(String, Vec<u8>)> = scripts

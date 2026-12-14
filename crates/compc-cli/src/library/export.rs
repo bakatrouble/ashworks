@@ -14,6 +14,28 @@ use crate::assets::ExtraFile;
 use crate::order;
 use crate::roots::Roots;
 
+fn millis_since_epoch(time: std::time::SystemTime) -> i64 {
+    time.duration_since(std::time::UNIX_EPOCH)
+        .ok()
+        .map_or(0, |d| i64::try_from(d.as_millis()).unwrap_or(i64::MAX))
+}
+
+/// On-disk origin mtime in epoch millis (`LocalFile.java:129-132`);
+/// `0` when the file cannot be stat'ed.
+pub(crate) fn file_modtime(path: &Path) -> i64 {
+    std::fs::metadata(path)
+        .and_then(|m| m.modified())
+        .map_or(0, millis_since_epoch)
+}
+
+/// Stamp for generated (in-memory) sources: `TextFile`'s four-arg
+/// constructor uses `System.currentTimeMillis()` (`io/TextFile.java:30-33`),
+/// which is what `CompcPreLink` gives the generated root class
+/// (`CompcPreLink.java:396-401`).
+pub(crate) fn generated_modtime() -> i64 {
+    millis_since_epoch(std::time::SystemTime::now())
+}
+
 pub(super) fn external_def_count(flexlib: &str, player: &str) -> usize {
     const FALLBACK: usize = 257;
     let path = Path::new(flexlib)

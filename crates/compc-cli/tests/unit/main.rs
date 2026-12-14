@@ -7,6 +7,7 @@
 )]
 
 mod args;
+mod catalog_mod;
 mod deps;
 mod digest;
 mod factory;
