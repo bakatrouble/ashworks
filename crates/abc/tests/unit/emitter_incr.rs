@@ -41,28 +41,43 @@ fn count_exact(ops: &[String], name: &str) -> usize {
 }
 
 /// `[Bindable] public var count:int` lowered to a getter/setter pair:
-/// void postfix `count++` takes the int overload.
+/// void postfix `count++` takes the int overload. Bare and `this.`-
+/// qualified receivers hit the same getter-backed member shape, so both
+/// spellings share one parameterized test (each keeps both opcode pins).
 #[test]
 fn getter_int_member_void_postinc_uses_increment_i() {
-    let ops = ops_of(
-        "package {\npublic class Main {\n\
-         private var _count:int = 3;\n\
-         public function get count():int { return _count; }\n\
-         public function set count(v:int):void { _count = v; }\n\
-         public function f():void { count++; }\n\
-         public function Main() {}\n}\n}\n",
-        "Main/f",
-    );
-    assert_eq!(
-        count_exact(&ops, "IncrementI"),
-        1,
-        "getter-int void postfix must emit increment_i: {ops:?}"
-    );
-    assert_eq!(
-        count_exact(&ops, "Increment"),
-        0,
-        "getter-int void postfix must not emit generic increment: {ops:?}"
-    );
+    for (receiver, src) in [
+        (
+            "bare",
+            "package {\npublic class Main {\n\
+             private var _count:int = 3;\n\
+             public function get count():int { return _count; }\n\
+             public function set count(v:int):void { _count = v; }\n\
+             public function f():void { count++; }\n\
+             public function Main() {}\n}\n}\n",
+        ),
+        (
+            "this-qualified",
+            "package {\npublic class Main {\n\
+             private var _count:int = 3;\n\
+             public function get count():int { return _count; }\n\
+             public function set count(v:int):void { _count = v; }\n\
+             public function f():void { this.count++; }\n\
+             public function Main() {}\n}\n}\n",
+        ),
+    ] {
+        let ops = ops_of(src, "Main/f");
+        assert_eq!(
+            count_exact(&ops, "IncrementI"),
+            1,
+            "{receiver} getter-int void postfix must emit increment_i: {ops:?}"
+        );
+        assert_eq!(
+            count_exact(&ops, "Increment"),
+            0,
+            "{receiver} getter-int void postfix must not emit generic increment: {ops:?}"
+        );
+    }
 }
 
 /// Prefix (value) and postfix-value decrement on the same
@@ -119,27 +134,6 @@ fn getter_int_member_prefix_and_postdec_use_i_opcodes() {
         0,
         "int postfix old value needs no Number conversion: {postdec:?}"
     );
-}
-
-/// Explicit `this.member` on a getter-backed `int` takes the `_i`
-/// overload too.
-#[test]
-fn this_getter_int_member_uses_increment_i() {
-    let ops = ops_of(
-        "package {\npublic class Main {\n\
-         private var _count:int = 3;\n\
-         public function get count():int { return _count; }\n\
-         public function set count(v:int):void { _count = v; }\n\
-         public function f():void { this.count++; }\n\
-         public function Main() {}\n}\n}\n",
-        "Main/f",
-    );
-    assert_eq!(
-        count_exact(&ops, "IncrementI"),
-        1,
-        "this.getter-int must emit increment_i: {ops:?}"
-    );
-    assert_eq!(count_exact(&ops, "Increment"), 0, "{ops:?}");
 }
 
 /// Plain `int` slot members (bare and `this.`): the int overload,
