@@ -69,6 +69,17 @@ pub(crate) fn member_info(
             "Inspectable" if info.format.is_none() => {
                 info.format = item("format");
             }
+            "InstanceType" if info.instance_type.is_none() => {
+                // Java reads the sole positional item and converts it
+                // with `NameFormatter.toColon` (TypeTable.java:1079-1086);
+                // the port keeps the dotted form its tables use.
+                info.instance_type = md
+                    .items
+                    .iter()
+                    .find(|item| pool_str(pool, item.key).is_none_or(|k| k.is_empty()))
+                    .and_then(|item| pool_str(pool, item.value))
+                    .map(|value| value.replace(':', "."));
+            }
             _ => {}
         }
     }
@@ -100,6 +111,9 @@ pub(crate) fn merge_member(into: &mut MemberInfo, other: &MemberInfo) {
     }
     if into.format.is_none() {
         into.format.clone_from(&other.format);
+    }
+    if into.instance_type.is_none() {
+        into.instance_type.clone_from(&other.instance_type);
     }
     if other.bindable {
         into.bindable = true;

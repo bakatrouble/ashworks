@@ -236,6 +236,22 @@ pub fn service_tag(local: &str, line: u32) -> Tag {
     }
 }
 
+/// Tag reconstructed for a `State` node (`Node::State` carries attributes
+/// but no `Tag`). The generator's explicit-state collector and the
+/// driver's component-model collector use the same shape, so both
+/// resolve through the manifest's `mx:` mapping to `mx.states.State`
+/// (`mx-manifest.xml:153`, `spark-manifest.xml:224`).
+#[must_use]
+pub fn state_tag(line: u32) -> Tag {
+    Tag {
+        prefix: "mx".to_string(),
+        local: "State".to_string(),
+        namespace: MXML_2006.to_string(),
+        line,
+        col: 0,
+    }
+}
+
 /// Operation class of an RPC service, from the SDK's `mx-manifest.xml`
 /// (`RemoteObjectOperation`, `WebServiceOperation` lookup entries).
 /// Shared by the factory emitter and the model collector.

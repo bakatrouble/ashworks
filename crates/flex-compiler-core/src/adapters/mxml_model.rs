@@ -12,7 +12,7 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 use flex_mxml::dom::Node;
-use flex_mxml::r#gen::{ComponentInfo, ComponentModel, resolve_tag_class};
+use flex_mxml::r#gen::{ComponentInfo, ComponentModel, resolve_tag_class, state_tag};
 
 pub use super::mxml_class::{derive_mxml_class, derive_mxml_class_in};
 use super::mxml_service_meta::{collect_renderer_views, collect_views};
@@ -283,27 +283,26 @@ pub(crate) fn root_tag(doc: &flex_mxml::dom::Document) -> Option<&flex_mxml::dom
 }
 
 /// Every component element tag in the document (root included), with a
-/// flag for the document root (which keeps the base-class rejection).
-/// Lowercase elements (`<s:label>`, `<fx:prop1>`) are initializers or
-/// object keys, never components; anonymous object-literal nodes are not
-/// components either.
+/// flag for the document root. Lowercase elements are initializers, not
+/// components. `State` nodes contribute their own tag plus their
+/// children (`ComponentBuilder.analyze(StateNode)`, ComponentBuilder.java:153-164).
 fn component_tags(doc: &flex_mxml::dom::Document) -> Vec<(flex_mxml::dom::Tag, bool)> {
     fn walk(node: &Node, root: bool, out: &mut Vec<(flex_mxml::dom::Tag, bool)>) {
         match node {
-            Node::Application { tag, children, .. } | Node::Component { tag, children, .. } => {
-                if !tag.local.starts_with(|c: char| c.is_ascii_lowercase()) {
-                    out.push((tag.clone(), root));
-                }
-                for child in children {
-                    walk(child, false, out);
-                }
-            }
-            Node::Declarations { children } => {
-                for child in children {
-                    walk(child, false, out);
-                }
+            Node::State { line, .. } => out.push((state_tag(*line), false)),
+            Node::Application { tag, .. } | Node::Component { tag, .. }
+                if !tag.local.starts_with(|c: char| c.is_ascii_lowercase()) =>
+            {
+                out.push((tag.clone(), root));
             }
             _ => {}
+        }
+        if matches!(node, Node::Application { .. } | Node::Component { .. })
+            || matches!(node, Node::Declarations { .. } | Node::State { .. })
+        {
+            for child in children_of(node) {
+                walk(child, false, out);
+            }
         }
     }
     let mut out = Vec::new();

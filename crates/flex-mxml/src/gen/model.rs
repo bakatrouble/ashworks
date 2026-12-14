@@ -35,6 +35,11 @@ pub struct PropertyInfo {
     /// `[Inspectable(format=...)]`'s `format` item. Java's
     /// `AbstractBuilder.getIsColor(Property)` tests it for `"Color"`.
     pub format: Option<String>,
+    /// `[InstanceType("...")]` positional value, dotted. Java
+    /// `PropertyHelper.getInstanceType` (`TypeTable.java:1073-1092`)
+    /// defaults it to `Object`; `Property.getLValueType` (ibid.:1015)
+    /// substitutes it for `IDeferredInstance`-typed properties.
+    pub instance_type: Option<String>,
     /// The declaring trait carries `[Bindable]` (change events exist,
     /// so data binding can watch assignments to it).
     pub bindable: bool,

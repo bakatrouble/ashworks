@@ -10,6 +10,29 @@ use super::validate::{ElementValidator, text_content};
 use super::values::{TextFlags, accepts_class_ref, is_binding_value, parse_typed_value};
 use crate::dom::{Node, Tag};
 
+/// Java `Property.getLValueType` (`TypeTable.java:1007-1021`): an
+/// `IDeferredInstance`/`ITransientDeferredInstance`-typed property
+/// (type equality only, `StandardDefs.java:844-849`) takes rvalues as
+/// instances of its `[InstanceType]` (default `Object`,
+/// `TypeTable.java:1089-1092`), which the generated factory wraps
+/// (`ValueInitializer.java:203-213`). Every other property is its
+/// own lvalue type.
+fn lvalue_type(prop: &super::model::PropertyInfo) -> Option<String> {
+    let ty = prop.type_name.as_deref()?;
+    if matches!(
+        ty,
+        "mx.core.IDeferredInstance" | "mx.core.ITransientDeferredInstance"
+    ) {
+        Some(
+            prop.instance_type
+                .clone()
+                .unwrap_or_else(|| "Object".to_string()),
+        )
+    } else {
+        Some(ty.to_string())
+    }
+}
+
 impl ElementValidator<'_> {
     /// `processPropertyText` usage + parse checks
     /// (AbstractBuilder.java:356-390, :1305-1338): single-initializer is
@@ -192,7 +215,7 @@ impl ElementValidator<'_> {
                 );
                 return;
             }
-            if let Some(expected) = prop.type_name.clone() {
+            if let Some(expected) = lvalue_type(&prop) {
                 self.check_rvalues(&name, &expected, tag, children);
             }
             return;
@@ -321,12 +344,7 @@ impl ElementValidator<'_> {
         let Some(default) = self.info.default_property.clone() else {
             return;
         };
-        let Some(expected) = self
-            .info
-            .properties
-            .get(&default)
-            .and_then(|prop| prop.type_name.clone())
-        else {
+        let Some(expected) = self.info.properties.get(&default).and_then(lvalue_type) else {
             return;
         };
         if expected == "Array" || super::names::uses_content_factory(Some(&self.info)) {

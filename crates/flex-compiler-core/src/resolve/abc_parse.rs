@@ -105,6 +105,9 @@ pub(crate) struct MemberInfo {
     pub percent_proxy_name: Option<String>,
     /// `[Inspectable(format=...)]` `format` item (`AbstractBuilder.getIsColor`).
     pub format: Option<String>,
+    /// `[InstanceType("...")]` positional value, dotted
+    /// (`TypeTable.PropertyHelper.getInstanceType`, TypeTable.java:1079-1095).
+    pub instance_type: Option<String>,
     /// The declaring trait carries `[Bindable]`.
     pub bindable: bool,
     /// `[Bindable]` change events as `(event name, committing)` in

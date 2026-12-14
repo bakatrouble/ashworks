@@ -85,6 +85,7 @@ fn merge_stored(info: &mut ComponentInfo, stored: &StoredClass) {
                     percent_proxy: member.percent_proxy,
                     percent_proxy_name: member.percent_proxy_name.clone(),
                     format: member.format.clone(),
+                    instance_type: member.instance_type.clone(),
                     bindable: member.bindable,
                     bindable_events: member.bindable_events.clone(),
                 });
@@ -99,6 +100,9 @@ fn merge_stored(info: &mut ComponentInfo, stored: &StoredClass) {
                 }
                 if existing.format.is_none() {
                     existing.format.clone_from(&member.format);
+                }
+                if existing.instance_type.is_none() {
+                    existing.instance_type.clone_from(&member.instance_type);
                 }
                 existing.bindable |= member.bindable;
                 for event in &member.bindable_events {

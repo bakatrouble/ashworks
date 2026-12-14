@@ -22,10 +22,10 @@
 //! * `SetEventHandler.as:48` declares `[Event(name="handler",
 //!   type="Object")]`, so `handler=` is an event initializer.
 
-use crate::dom::{Node, Tag};
+use crate::dom::Node;
 
 use super::exprs::attr_value;
-use super::names::MXML_2006;
+use super::manifest::state_tag;
 use super::{Codegen, ContentSibling, GenError, content_sibling_id};
 
 /// Legacy override elements accepted inside a `<State>` (the same whitelist
@@ -88,13 +88,7 @@ impl Codegen<'_> {
             else {
                 continue;
             };
-            let tag = Tag {
-                prefix: "mx".to_string(),
-                local: "State".to_string(),
-                namespace: MXML_2006.to_string(),
-                line: *line,
-                col: 0,
-            };
+            let tag = state_tag(*line);
             let call = self.support_component(&tag, attributes, children, None)?;
             self.explicit_states.get_or_insert_with(Vec::new).push(call);
         }

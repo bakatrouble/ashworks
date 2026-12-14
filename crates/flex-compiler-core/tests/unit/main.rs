@@ -57,6 +57,7 @@ mod resolve_pull;
 mod resolve_sibling;
 mod skin_embed;
 mod sourcepath;
+mod state_override_views;
 mod styles_block_order;
 mod styles_replay;
 mod tickets;
