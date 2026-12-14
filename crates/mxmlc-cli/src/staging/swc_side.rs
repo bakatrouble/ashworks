@@ -116,11 +116,15 @@ pub(crate) fn load_swc_side(
     // external SWC supplies its own definitions, and a config without
     // any external path leaves `Object` undefined.
     if let Some(libpath) = libpath.as_mut() {
-        if extern_inputs.is_empty() {
-            // Hermetic fallback (documented deviation): no config/CLI
-            // external path was declared, so the SDK player globals are
-            // derived from `flexlib` + target player. The decision is
-            // the *absence of declarations*, never a user file name.
+        // SDK default config / hermetic fallback: when no replacement
+        // config owns the extern set, the player globals come from the
+        // SDK layout derived from `flexlib` + target player. A
+        // replacement config with declared externs supplies its own
+        // globals, so no fallback is added (that is the case the
+        // filename heuristic used to mask). The decision is config
+        // provenance, never a user-supplied file name.
+        let replacement_config = !args.load_config.is_empty() && !args.load_config_append();
+        if !replacement_config || extern_inputs.is_empty() {
             let version = player_version(args, config);
             let swc = Path::new(&tokens.flexlib)
                 .join("libs/player")
