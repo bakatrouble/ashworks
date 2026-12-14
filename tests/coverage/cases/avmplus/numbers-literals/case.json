@@ -1,0 +1,6 @@
+{
+  "id": "numbers-literals",
+  "main": "Numbers.as",
+  "extra_args": [],
+  "note": "AS3 integer/uint/double/hex/exponent/large literals to drive ActionBlockEmitter.getValueOfNumberLiteral, getDoubleValueOrInt, PushNumber and ConstantEvaluator number paths"
+}

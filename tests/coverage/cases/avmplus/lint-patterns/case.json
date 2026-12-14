@@ -1,0 +1,6 @@
+{
+  "id": "lint-patterns",
+  "main": "LintPatterns.as",
+  "extra_args": [],
+  "note": "AS3 patterns that trigger ASC lint diagnostics (assignment in condition, switch fallthrough, unreachable return, loose equality) driving macromedia.asc.embedding.LintEvaluator branches"
+}
