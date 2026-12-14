@@ -187,12 +187,12 @@ private function _ScriptStyle_Button1_i() : spark.components.Button
 
         selector = null;
         conditions = null;
-        selector = new CSSSelector("spark.components.Button", conditions, selector);
+        selector = new "mx.styles"::CSSSelector("spark.components.Button", conditions, selector);
         // spark.components.Button
         style = styleManager.getStyleDeclaration("spark.components.Button");
         if (!style)
         {
-            style = new CSSStyleDeclaration(selector, styleManager);
+            style = new "mx.styles"::CSSStyleDeclaration(selector, styleManager);
         }
         if (style.factory == null)
         {

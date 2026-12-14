@@ -199,12 +199,12 @@ private function _Style_Label1_i() : spark.components.Label
 
         selector = null;
         conditions = null;
-        selector = new CSSSelector("spark.components.Button", conditions, selector);
+        selector = new "mx.styles"::CSSSelector("spark.components.Button", conditions, selector);
         // spark.components.Button
         style = styleManager.getStyleDeclaration("spark.components.Button");
         if (!style)
         {
-            style = new CSSStyleDeclaration(selector, styleManager);
+            style = new "mx.styles"::CSSStyleDeclaration(selector, styleManager);
         }
         if (style.factory == null)
         {
@@ -217,12 +217,12 @@ private function _Style_Label1_i() : spark.components.Label
 
         selector = null;
         conditions = null;
-        selector = new CSSSelector("spark.components.Label", conditions, selector);
+        selector = new "mx.styles"::CSSSelector("spark.components.Label", conditions, selector);
         // spark.components.Label
         style = styleManager.getStyleDeclaration("spark.components.Label");
         if (!style)
         {
-            style = new CSSStyleDeclaration(selector, styleManager);
+            style = new "mx.styles"::CSSStyleDeclaration(selector, styleManager);
         }
         if (style.factory == null)
         {

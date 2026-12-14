@@ -5,12 +5,22 @@ use super::{Emitter, EventMethod};
 
 /// `_StylesInit` rule bodies (`StyleDef.vm` shape): one
 /// `CSSSelector` + `CSSStyleDeclaration` + factory per type selector.
+/// The two constructor identifiers are string-qualified
+/// (`"mx.styles"::CSSSelector`): Java's
+/// `ImplementationGenerator.generateIfNullStyleDeclaration`
+/// (`ImplementationGenerator.java:1740,1779`) and
+/// `generateSelectorAncestor` (`:2376,2413`) build them via
+/// `AbstractSyntaxTreeUtil.generateResolvedIdentifier`
+/// (`AbstractSyntaxTreeUtil.java:922-937`), whose hand-made
+/// `NamespaceValue` never carries the package flag and therefore
+/// emits as a plain `ConstantNamespace`
+/// (`ActionBlockEmitter.java:583-605`).
 pub(crate) fn emit_style_rules(e: &mut Emitter, style_rules: &[StyleRule]) {
     for rule in style_rules {
         e.push_line("        selector = null;");
         e.push_line("        conditions = null;");
         e.push_line(&format!(
-            "        selector = new CSSSelector(\"{}\", conditions, selector);",
+            "        selector = new \"mx.styles\"::CSSSelector(\"{}\", conditions, selector);",
             rule.selector
         ));
         e.push_line(&format!("        // {}", rule.selector));
@@ -20,7 +30,9 @@ pub(crate) fn emit_style_rules(e: &mut Emitter, style_rules: &[StyleRule]) {
         ));
         e.push_line("        if (!style)");
         e.push_line("        {");
-        e.push_line("            style = new CSSStyleDeclaration(selector, styleManager);");
+        e.push_line(
+            "            style = new \"mx.styles\"::CSSStyleDeclaration(selector, styleManager);",
+        );
         e.push_line("        }");
         e.push_line("        if (style.factory == null)");
         e.push_line("        {");
@@ -88,8 +100,12 @@ pub(crate) fn emit_module_factory(
         e.push_line("        //  initialize component styles");
         e.push_line("        if (!this.styleDeclaration)");
         e.push_line("        {");
+        // String-qualified for the plain-`Namespace` kind: Java's
+        // `generateStyleDeclarationIfStatement`
+        // (`ImplementationGenerator.java:2685-2686`) constructs via
+        // `generateResolvedIdentifier` (see `emit_style_rules`).
         e.push_line(
-            "            this.styleDeclaration = new CSSStyleDeclaration(null, styleManager);",
+            "            this.styleDeclaration = new \"mx.styles\"::CSSStyleDeclaration(null, styleManager);",
         );
         e.push_line("        }");
         e.push_blank();

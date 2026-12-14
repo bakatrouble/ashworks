@@ -62,6 +62,7 @@ mod frame;
 mod functions;
 mod index;
 mod interfaces;
+mod literal_ns;
 mod member_ns;
 mod metadata;
 mod namespaces;

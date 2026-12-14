@@ -1,6 +1,6 @@
 //! Constant-pool builder: dedup tables with 1-based indices, matching the ABC file layout.
 
-use crate::constant_pool::{C_PACKAGE_NS, ConstantPool, Multiname};
+use crate::constant_pool::{C_NAMESPACE, C_PACKAGE_NS, ConstantPool, Multiname};
 use std::collections::HashMap;
 
 // ---------------------------------------------------------------------------
@@ -165,6 +165,18 @@ impl PoolBuilder {
         let n = self.string(name);
         let pns = self.package_ns(uri);
         self.multiname(Multiname::QName { ns: pns, name: n })
+    }
+
+    /// Plain-`Namespace(uri)` QName with the same name-first interning
+    /// order as [`PoolBuilder::qname_name_first`]: the reference emits
+    /// this kind for a hand-built `NamespaceValue` whose package flag
+    /// was never set (`ActionBlockEmitter.addNamespace` default
+    /// branch, `ActionBlockEmitter.java:583-605`).
+    pub(super) fn qname_plain_ns_name_first(&mut self, uri: &str, name: &str) -> u32 {
+        let n = self.string(name);
+        let s = self.string(uri);
+        let ns = self.namespace(C_NAMESPACE, s);
+        self.multiname(Multiname::QName { ns, name: n })
     }
 
     pub(super) fn qname_public(&mut self, name: &str) -> u32 {

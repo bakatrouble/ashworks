@@ -141,7 +141,7 @@ new mx.core.UIComponentDescriptor({
         //  initialize component styles
         if (!this.styleDeclaration)
         {
-            this.styleDeclaration = new CSSStyleDeclaration(null, styleManager);
+            this.styleDeclaration = new "mx.styles"::CSSStyleDeclaration(null, styleManager);
         }
 
         this.styleDeclaration.defaultFactory = function():void

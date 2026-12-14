@@ -23,6 +23,7 @@ mod emitter_helpers;
 mod emitter_implements_ordinal;
 mod emitter_incr;
 mod emitter_library_members;
+mod emitter_literal_ns;
 mod emitter_logical;
 mod emitter_metadata;
 mod emitter_receivers;

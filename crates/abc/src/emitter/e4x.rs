@@ -130,6 +130,9 @@ impl super::Emitter<'_> {
     }
 
     pub(super) fn qualified_mn(&mut self, fr: &Frame, q: &A::Qualified) -> u32 {
+        if let Some(mn) = self.literal_ns_qname(q) {
+            return mn;
+        }
         let name_idx = match &q.name {
             Some(n) => self.pool.string(n),
             None => self.pool.string("*"),
@@ -326,6 +329,12 @@ impl super::Emitter<'_> {
             Self::emit_getlex(fr, mn);
             return Ok(());
         }
+        // Bare string-literal-qualified load: static
+        // plain-`Namespace(uri)` QName (`FlowAnalyzer.java:323-327`).
+        if let Some(mn) = self.literal_ns_qname(q) {
+            Self::emit_getlex(fr, mn);
+            return Ok(());
+        }
         // Bare `NS::x` with a class-body namespace definition: static
         // QName load off `this` in the definition's namespace.
         if self.is_class_def_qualifier(fr, q) {
@@ -370,25 +379,6 @@ impl super::Emitter<'_> {
         let name = q.name.clone().unwrap_or_else(|| "*".to_string());
         let mn = self.prop_mn(&name, q.is_attr);
         Self::emit_getlex(fr, mn);
-        Ok(())
-    }
-
-    pub(super) fn gen_namespace_value(
-        &mut self,
-        fr: &mut Frame,
-        value: Option<&A::Expr>,
-    ) -> Result<()> {
-        let qn = self.qname_public("Namespace");
-        fr.op1(OP_FINDPROPSTRICT, qn, 1);
-        match value {
-            Some(e) => {
-                self.gen_value(fr, e)?;
-                fr.op2(OP_CONSTRUCTPROP, qn, 1, -1);
-            }
-            None => {
-                fr.op2(OP_CONSTRUCTPROP, qn, 0, 0);
-            }
-        }
         Ok(())
     }
 }

@@ -25,6 +25,9 @@ impl super::Emitter<'_> {
                 self.gen_member_call(fr, base, selector, args)?;
             }
             _ => {
+                if self.try_gen_literal_call(fr, callee, args)? {
+                    return Ok(());
+                }
                 if let A::ExprKind::Qualified(q) = &callee.kind
                     && self.try_gen_class_def_bare_call(fr, q, args)?
                 {
@@ -353,6 +356,15 @@ impl super::Emitter<'_> {
                     }
                     let mn = self.selector_mn(fr, selector)?;
                     fr.op2(OP_CONSTRUCTPROP, mn, n, -(n as i32));
+                }
+            }
+            A::ExprKind::Qualified(_) => {
+                if !self.try_gen_literal_new(fr, callee, args)? {
+                    self.gen_value(fr, callee)?;
+                    for a in args {
+                        self.gen_value(fr, a)?;
+                    }
+                    fr.op1(OP_CONSTRUCT, n, -(n as i32));
                 }
             }
             _ => {
