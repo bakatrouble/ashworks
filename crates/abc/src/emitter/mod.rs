@@ -69,6 +69,7 @@ mod imports_scan;
 mod index;
 mod interfaces;
 mod literal_ns;
+mod member_load;
 mod member_ns;
 mod metadata;
 mod namespaces;

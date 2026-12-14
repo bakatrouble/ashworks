@@ -95,43 +95,6 @@ impl super::Emitter<'_> {
         self.scope_ns_ids_inner(false)
     }
 
-    /// Scope-set ids with the protected entry taken from the direct
-    /// superclass (the `super` variant): for an `Object` direct
-    /// superclass this is the `Protected("Object")` set the strict
-    /// Object-super shape already uses; under `-strict=false` every
-    /// named `super` access takes this set (probe-verified).
-    pub(super) fn super_scope_ns_ids(&mut self) -> Option<Vec<u32>> {
-        self.scope_ns_ids_inner(true)
-    }
-
-    /// Protected-namespace entry for a scope set: the enclosing
-    /// class's own, or — `super_prot` — the direct superclass's
-    /// (`chain` is most-ancestral first, direct base last; an
-    /// `Object` direct base yields `Protected("Object")`).
-    fn scope_prot_ns(
-        &mut self,
-        super_prot: bool,
-        pkg_uri: &str,
-        short: &str,
-        chain: &[String],
-    ) -> u32 {
-        if !super_prot {
-            return self.prot_ns_of(pkg_uri, short);
-        }
-        match chain.last() {
-            Some(dotted) => {
-                let (pkg, cls) = match dotted.rfind('.') {
-                    Some(i) => (&dotted[..i], &dotted[i + 1..]),
-                    None => ("", dotted.as_str()),
-                };
-                let pkg = pkg.to_string();
-                let cls = cls.to_string();
-                self.prot_ns_of(&pkg, &cls)
-            }
-            None => self.prot_ns_of("", "Object"),
-        }
-    }
-
     fn scope_ns_ids_inner(&mut self, super_prot: bool) -> Option<Vec<u32>> {
         let cur = self.cur_class.as_ref()?;
         let pkg_uri = cur.pkg_uri.clone();
