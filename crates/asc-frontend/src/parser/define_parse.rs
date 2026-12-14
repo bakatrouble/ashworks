@@ -5,6 +5,7 @@
 use super::program::BlockKind;
 use super::{PResult, ParseError, Parser, Program, depth};
 use crate::ast::Stmt;
+use crate::diag::AscCode;
 use crate::lexer::{TokenKind, tokenize, tokenize_all};
 
 /// [`super::parse`] with `CONFIG::name` define values (`-define` pairs as
@@ -15,6 +16,7 @@ pub fn parse_with_defines(src: &str, defines: &[(String, String)]) -> PResult<Pr
         line: e.line,
         column: e.column,
         message: e.message,
+        code: e.code,
     })?;
     let mut p = Parser::new(tokens);
     for (name, value) in defines {
@@ -35,6 +37,7 @@ pub fn parse_script_body(src: &str) -> PResult<Program> {
         line: e.line,
         column: e.column,
         message: e.message,
+        code: e.code,
     })?;
     let mut p = Parser::new(tokens);
     p.push_block(BlockKind::Class);
@@ -56,6 +59,7 @@ pub fn parse_all_with_defines(
             line: e.line,
             column: e.column,
             message: e.message,
+            code: e.code,
         })
         .collect();
     let mut p = Parser::new(tokens);
@@ -78,16 +82,15 @@ pub fn parse_all_with_defines(
     // (probes: `private v'ar<newline>` reports only the string error plus
     // missing braces, while `private v'ar';` with no lex error reports the
     // attribute error). Drop that one diagnostic; everything else is kept.
+    // The two diagnostics are identified by their ASC codes
+    // (`ErrorConstants.java:281`, `:296-297`), never by message text.
     parser_errors.retain(|pe| {
-        !(pe.message.starts_with(
-            "Syntax error: expected a definition keyword (such as function) after attribute",
-        ) && lex.iter().any(|le| {
-            le.line == pe.line
-                && le.column > pe.column
-                && le
-                    .message
-                    .contains("must be terminated before the line break")
-        }))
+        !(pe.code == AscCode::ExpectDefinitionKeywordAfterAttributes
+            && lex.iter().any(|le| {
+                le.line == pe.line
+                    && le.column > pe.column
+                    && le.code == AscCode::LineTerminatorInStringLiteral
+            }))
     });
     let mut errors = lex;
     errors.extend(parser_errors);
@@ -141,6 +144,7 @@ impl Parser {
                 line: name_span.line,
                 column: name_span.column,
                 message: format!("Access of undefined property {name}."),
+                code: AscCode::Uncoded,
             }),
         }
     }

@@ -5,6 +5,7 @@ use super::deps::DefinitionCatalog;
 use super::symbols::{Binding, BindingKind, Diagnostic, Scope, ScopeId, ScopeKind, Severity};
 use super::util::{after_dot, package_has};
 use crate::ast::{AssignOp, Expr, ExprKind, Selector, SelectorKind, TypeExpression};
+use crate::diag::AscCode;
 use crate::lexer::Span;
 use crate::type_lattice::is_any;
 use std::collections::HashMap;
@@ -317,6 +318,7 @@ impl Resolver {
             message: format!("Package cannot be used as a value: {}.", use_.path),
             span: use_.span,
             severity: Severity::Error,
+            code: AscCode::Uncoded,
         });
         true
     }

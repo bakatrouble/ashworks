@@ -6,7 +6,7 @@ use std::process::ExitCode;
 
 use flex_compiler_core::{
     CompileConfig, CompileError, DependencyPreLink, Driver, LinkInput, NullBenchmark, Source,
-    SubCompiler, SwcAdapter, SymbolTable,
+    SubCompiler, SubCompilerFailureKind, SwcAdapter, SymbolTable,
 };
 
 use super::diagnostics;
@@ -229,12 +229,16 @@ fn map_driver_error(
         let _ = writeln!(stderr, "{}", site_errors.join("\n\n"));
         return ExitCode::from(u8::try_from(site_errors.len() % 256).unwrap_or(u8::MAX));
     }
-    // `quick-xml` prolog rejection, reference-shaped (with the
-    // offending first line and caret, as the reference prints).
-    if message
-        .to_lowercase()
-        .contains("content is not allowed in prolog")
-    {
+    // Xerces `ContentIllegalInProlog` (`XMLDocumentScannerMMImpl.java:879`),
+    // carried as a structured sub-compiler failure kind. The offending first
+    // line and caret are rendered exactly as the reference prints them.
+    if matches!(
+        error,
+        CompileError::SubCompilerFailed {
+            kind: SubCompilerFailureKind::PrologRejected,
+            ..
+        }
+    ) {
         let first = text.lines().next().unwrap_or("");
         let _ = writeln!(
             stderr,

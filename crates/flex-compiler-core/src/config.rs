@@ -27,6 +27,18 @@ impl Default for CompileConfig {
     }
 }
 
+/// Structured reason a sub-compiler failed. The CLI picks a recovery path
+/// from this, never from a substring of the rendered message.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum SubCompilerFailureKind {
+    #[default]
+    Other,
+    /// Xerces fatal error `ContentIllegalInProlog`
+    /// (`XMLDocumentScannerMMImpl.java:879`), surfaced to the Flex scanner
+    /// at `MxmlScanner.java:852-859`.
+    PrologRejected,
+}
+
 /// Driver failure modes.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CompileError {
@@ -38,6 +50,7 @@ pub enum CompileError {
         stage: Stage,
         source: String,
         message: String,
+        kind: SubCompilerFailureKind,
     },
     TooManyErrors {
         count: usize,
@@ -68,6 +81,7 @@ impl std::fmt::Display for CompileError {
                 stage,
                 source,
                 message,
+                ..
             } => {
                 write!(f, "{stage:?} failed for {source}: {message}")
             }

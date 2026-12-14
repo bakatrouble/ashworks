@@ -1,30 +1,15 @@
-//! Semantics: Reference-shaped diagnostics for declarations, assignments,
-//! and accessors (mirrors `FlowAnalyzer` / `ConstantEvaluator` checks that
-//! the resolver now covers).
+//! Semantics: reference-shaped declaration/assignment/accessor diagnostics
+//! (mirrors `FlowAnalyzer` / `ConstantEvaluator` checks).
 //!
-//! Covered, with the exact reference text and position:
-//!
-//! * `var` redeclared in one scope → `Warning: Duplicate variable
-//!   definition.` at the repeated name.
-//! * parameter redeclared in one signature → `Warning: More than one
-//!   argument named 'x' specified.  References to that argument will always
-//!   resolve to the last one.` at the repeated name.
-//! * function redeclared with the same accessor kind → `Error: Duplicate
-//!   function definition.` at the repeated name (getter/setter pairs are
-//!   one property, not duplicates).
-//! * assignment to a `const` binding → `Error: Illegal assignment to a
-//!   variable specified as constant.` at the target.
-//! * top-level `=` in an `if`/`while`/`do-while`/`for` condition →
-//!   `Warning: Assignment within conditional.  Did you mean == instead of
-//!   =?` at the assignment.
-//! * getter return type vs setter value type mismatch → `Error: Accessor
-//!   types must match.` at each mismatching type annotation.
+//! Covered: `Duplicate variable definition.`, `More than one argument named
+//! 'x' specified.…`, duplicate function, const/conditional assignment, etc.
 
 use super::core::Resolver;
 use super::core::{Use, UseKind};
 use super::symbols::{BindingKind, Diagnostic, ScopeId, Severity};
 use super::util::{position_trailer, print_ty, starts_uppercase};
 use crate::ast::{Expr, ExprKind, FunctionDef, Stmt, TypeExpression};
+use crate::diag::AscCode;
 use crate::lexer::Span;
 
 impl Resolver {
@@ -35,6 +20,7 @@ impl Resolver {
             message: "Duplicate variable definition.".to_string(),
             span,
             severity: Severity::Warning,
+            code: AscCode::DuplicateVariableDef,
         });
     }
 
@@ -70,6 +56,7 @@ impl Resolver {
             message: format!("variable '{name}' has no type declaration."),
             span,
             severity: Severity::Warning,
+            code: AscCode::NoTypeDecl,
         });
     }
 
@@ -83,6 +70,7 @@ impl Resolver {
             message: format!("parameter '{name}' has no type declaration."),
             span,
             severity: Severity::Warning,
+            code: AscCode::NoTypeDecl,
         });
     }
 
@@ -99,6 +87,7 @@ impl Resolver {
                 ),
                 span,
                 severity: Severity::Warning,
+                code: AscCode::DuplicateArgumentNames,
             });
         }
     }
@@ -128,6 +117,7 @@ impl Resolver {
                     message: "Duplicate function definition.".to_string(),
                     span: name_span,
                     severity: Severity::Error,
+                    code: AscCode::Uncoded,
                 });
             }
         } else {
@@ -153,6 +143,7 @@ impl Resolver {
                 message: "Illegal assignment to a variable specified as constant.".to_string(),
                 span,
                 severity: Severity::Error,
+                code: AscCode::Uncoded,
             });
         }
     }
@@ -171,6 +162,7 @@ impl Resolver {
                             .to_string(),
                         span: probe.span,
                         severity: Severity::Warning,
+                        code: AscCode::AssignmentWithinConditional,
                     });
                     let _ = scope;
                     return;
@@ -218,6 +210,7 @@ impl Resolver {
                     message: "Accessor types must match.".to_string(),
                     span: get_span,
                     severity: Severity::Error,
+                    code: AscCode::Uncoded,
                 });
                 let set_span = setter
                     .sig
@@ -230,6 +223,7 @@ impl Resolver {
                     message: "Accessor types must match.".to_string(),
                     span: set_span,
                     severity: Severity::Error,
+                    code: AscCode::Uncoded,
                 });
             }
         }
@@ -389,11 +383,17 @@ impl Resolver {
                 Severity::Error,
             ),
         };
+        // `kError_UnfoundProperty` (1120, `ErrorConstants.java:113`) from the
+        // use kind, never from the message rendered above.
+        let unfound =
+            matches!(use_.kind, UseKind::Load | UseKind::CallBase) && !starts_uppercase(name);
+        let code = AscCode::unfound_property(unfound);
         self.diagnostics.push(Diagnostic {
             path: self.files[use_.file].clone(),
             message,
             span: use_.span,
             severity,
+            code,
         });
     }
 }

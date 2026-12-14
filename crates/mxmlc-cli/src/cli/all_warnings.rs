@@ -18,7 +18,10 @@ pub(crate) fn as3_all_warnings(
                 resolver.add_source(path, &program);
                 let resolution = resolver.finish();
                 for diag in resolution.warnings() {
-                    if !is_lint_warning(&diag.message) {
+                    // The `LintEvaluator` family is identified by the ASC
+                    // code stamped at emission (`WarningConstants.java:559`,
+                    // `:475`, `:85`, `:487`), never by the rendered text.
+                    if !diag.code.is_lint() {
                         continue;
                     }
                     let excerpt = body
@@ -74,20 +77,6 @@ pub(crate) fn as3_all_warnings(
     ));
     entries.sort_by(|a, b| (&a.0, a.1, a.2).cmp(&(&b.0, b.1, b.2)));
     entries.into_iter().map(|e| e.3).collect()
-}
-
-/// `-compiler.include-libraries` entries must open (reference
-/// `ConfigurationIOError` at commit): first missing piece wins.
-#[must_use]
-/// Lint-family warning texts (the only resolver warnings the reference
-/// prints from `LintEvaluator`; `unresolved name/type/qualifier` are the
-/// open-world suspects and stay silent).
-fn is_lint_warning(message: &str) -> bool {
-    message == "Duplicate variable definition."
-        || message.starts_with("More than one argument named ")
-        || message.starts_with("Assignment within conditional.")
-        || message.starts_with("variable '")
-        || message.starts_with("parameter '")
 }
 
 /// The target plus every `.as` file next to it, in stable order.

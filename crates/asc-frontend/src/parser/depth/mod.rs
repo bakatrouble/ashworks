@@ -7,6 +7,7 @@ use crate::ast::{
     Expr, ExprKind, FunctionDef, InterfaceMember, SelectorKind, Stmt, TypeExpression, VarDef,
     XmlPart,
 };
+use crate::diag::AscCode;
 use crate::lexer::Span;
 
 /// One node on the iterative depth-walk stack.
@@ -24,6 +25,7 @@ fn too_deep(span: Span) -> ParseError {
         line: span.line,
         column: span.column,
         message: "Syntax error: input nested too deeply.".to_string(),
+        code: AscCode::Uncoded,
     }
 }
 

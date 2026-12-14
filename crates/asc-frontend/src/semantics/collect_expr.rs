@@ -4,6 +4,7 @@ use super::core::{Receiver, Resolver, Use, UseKind, is_external_head};
 use super::symbols::{BindingKind, Diagnostic, ItemInfo, ScopeId, ScopeKind, Severity};
 use super::util::{after_dot, classes_and_interfaces};
 use crate::ast::{Expr, ExprKind, Selector, SelectorKind, Stmt, TypeExpression, XmlPart};
+use crate::diag::AscCode;
 
 impl Resolver {
     pub(crate) fn collect_expr(&mut self, file: usize, scope: ScopeId, expr: &Expr) {
@@ -106,11 +107,9 @@ impl Resolver {
         }
     }
 
-    /// Call-callee collection: the usage analysis behind the strict-method
-    /// errors. Bare `f(args)` records a [`UseKind::BareCall`]; member
-    /// `recv.m(args)` records a [`UseKind::MethodCall`] with the
-    /// statically-known receiver (when there is one). Every other callee
-    /// shape collects as a plain expression.
+    /// Call-callee collection: the usage analysis behind strict-method errors.
+    /// Bare `f(args)` records a [`UseKind::BareCall`]; `recv.m(args)` records a
+    /// [`UseKind::MethodCall`] with a known receiver; other shapes collect plainly.
     pub(crate) fn collect_call_callee(&mut self, file: usize, scope: ScopeId, callee: &Expr) {
         match &callee.kind {
             ExprKind::Ident(name) => {
@@ -270,14 +269,13 @@ impl Resolver {
         ) {
             self.collect_expr(file, scope, target);
         } else {
-            // `8 >>>= 1`: the target is not a reference (Java
-            // `kError_AssignmentToNonRefVar`: "Cannot assign to a
-            // non-reference value.").
+            // `8 >>>= 1`: non-reference target (`kError_AssignmentToNonRefVar`).
             self.diagnostics.push(Diagnostic {
                 path: self.files[file].clone(),
                 message: "Cannot assign to a non-reference value.".to_string(),
                 span: target.span,
                 severity: Severity::Error,
+                code: AscCode::Uncoded,
             });
             self.collect_expr(file, scope, target);
         }

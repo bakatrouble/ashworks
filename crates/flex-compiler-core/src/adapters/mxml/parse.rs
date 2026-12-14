@@ -32,9 +32,10 @@ pub(super) fn parse_all_mxml(
                     use flex_mxml::parser::ParseError;
                     let message = error.to_string();
                     match error {
-                        ParseError::Xml(msg)
-                            if msg.to_lowercase().contains("content is not allowed in prolog") =>
-                        {
+                        // Xerces `ContentIllegalInProlog` carries this as a
+                        // structured error key, not as a substring to match
+                        // (`XMLDocumentScannerMMImpl.java:879`).
+                        ParseError::PrologContent => {
                             format!(
                                 "{path}(1): col: 1 Error: Content is not allowed in prolog.\n\n{first}\n^\n"
                             )
@@ -192,6 +193,12 @@ pub(super) fn generate_error(
             super::super::mxml_model::render_validation_errors(source, text, &errors)
         }
         err => {
+            // Xerces `ContentIllegalInProlog` is carried as a structured
+            // variant, so the CLI need not match its rendered text.
+            let prolog = matches!(
+                &err,
+                flex_mxml::r#gen::GenError::Parse(flex_mxml::parser::ParseError::PrologContent)
+            );
             let positioned = match &err {
                 flex_mxml::r#gen::GenError::InvalidIdentifier { line, .. }
                 | flex_mxml::r#gen::GenError::IdentifierUsedMoreThanOnce { line, .. }
@@ -209,6 +216,12 @@ pub(super) fn generate_error(
                 Some(error) => {
                     super::super::mxml_model::render_validation_errors(source, text, &[error])
                 }
+                None if prolog => super::super::fail_kind(
+                    source,
+                    Stage::Generate,
+                    err.to_string(),
+                    crate::SubCompilerFailureKind::PrologRejected,
+                ),
                 None => super::super::fail(source, Stage::Generate, err.to_string()),
             }
         }

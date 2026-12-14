@@ -1,6 +1,7 @@
 //! Regex-vs-division lookback and regex scanning (mirrors `Scanner.slash_state`).
 
 use super::token::{LexError, TokenKind, is_ident_part};
+use crate::diag::AscCode;
 
 /// What the previous significant token was, driving the two contextual
 /// lexing decisions (mirrors `Scanner`'s `lookback` + parser state together):
@@ -92,6 +93,7 @@ pub(crate) fn scan_regex(
             line,
             column,
             message: "Syntax error.".to_string(),
+            code: AscCode::Uncoded,
         },
         resume,
     };

@@ -39,7 +39,7 @@ pub use api::{
 };
 pub use cache::{Freshness, IncrementalCache};
 pub use codegen::PreLinkConfig;
-pub use config::{CompileConfig, CompileError};
+pub use config::{CompileConfig, CompileError, SubCompilerFailureKind};
 pub use driver::{Driver, LinkInput};
 pub use implements::{
     fill_implements_entry_ordinals, implements_entry_ordinals, implements_interfaces,

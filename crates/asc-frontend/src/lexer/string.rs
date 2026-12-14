@@ -10,6 +10,7 @@
 use super::cursor::Cursor;
 use super::regex::classify;
 use super::token::{TokenKind, lex_error, push_token, sat_u32};
+use crate::diag::AscCode;
 
 impl Cursor<'_> {
     /// Scans a quoted string literal.
@@ -87,14 +88,18 @@ impl Cursor<'_> {
                             start_line,
                             start_col,
                             "Syntax error: A string literal must be terminated before the line break.",
-                        ));
+                        )
+                        .with_code(AscCode::LineTerminatorInStringLiteral));
                     }
-                    self.deferred.push(lex_error(
-                        start,
-                        start_line,
-                        start_col,
-                        "Syntax error: A string literal must be terminated before the line break.",
-                    ));
+                    self.deferred.push(
+                        lex_error(
+                            start,
+                            start_line,
+                            start_col,
+                            "Syntax error: A string literal must be terminated before the line break.",
+                        )
+                        .with_code(AscCode::LineTerminatorInStringLiteral),
+                    );
                     self.skip_to_quote_or_eof();
                     let kind = TokenKind::Str(text);
                     self.prev = classify(&kind);

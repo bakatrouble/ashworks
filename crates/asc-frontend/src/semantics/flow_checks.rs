@@ -6,6 +6,7 @@ use super::core::Resolver;
 use super::symbols::{BindingKind, Diagnostic, ScopeId, ScopeKind, Severity};
 use super::util::position_trailer;
 use crate::ast::{Expr, ExprKind, FunctionDef, Stmt, TypeExpression};
+use crate::diag::AscCode;
 use crate::lexer::Span;
 
 impl Resolver {
@@ -49,6 +50,7 @@ impl Resolver {
                 ),
                 span: name_span,
                 severity: Severity::Error,
+                code: AscCode::Uncoded,
             });
         }
     }
@@ -80,6 +82,7 @@ impl Resolver {
             ),
             span: name_span,
             severity: Severity::Error,
+            code: AscCode::Uncoded,
         });
         if over_class {
             for _ in 0..2 {
@@ -91,6 +94,7 @@ impl Resolver {
                     ),
                     span: name_span,
                     severity: Severity::Error,
+                    code: AscCode::Uncoded,
                 });
             }
         }
@@ -122,6 +126,7 @@ impl Resolver {
                 ),
                 span,
                 severity: Severity::Error,
+                code: AscCode::Uncoded,
             });
         }
     }
@@ -155,6 +160,7 @@ impl Resolver {
                 message: format!("Incompatible override.{}", position_trailer(&name_span)),
                 span: name_span,
                 severity: Severity::Error,
+                code: AscCode::Uncoded,
             });
         }
         self.diagnostics.push(Diagnostic {
@@ -162,6 +168,7 @@ impl Resolver {
             message: "Duplicate function definition.".to_string(),
             span: name_span,
             severity: Severity::Error,
+            code: AscCode::Uncoded,
         });
     }
 
@@ -213,6 +220,7 @@ impl Resolver {
             message,
             span,
             severity: Severity::Error,
+            code: AscCode::Uncoded,
         });
     }
 
@@ -233,6 +241,7 @@ impl Resolver {
             message: format!("Return value must be undefined.{}", position_trailer(&end)),
             span: end,
             severity: Severity::Error,
+            code: AscCode::Uncoded,
         });
     }
 
@@ -261,6 +270,7 @@ impl Resolver {
             ),
             span: close,
             severity: Severity::Error,
+            code: AscCode::Uncoded,
         });
     }
 
@@ -304,6 +314,7 @@ impl Resolver {
                 ),
                 span: init.span,
                 severity: Severity::Error,
+                code: AscCode::Uncoded,
             });
         }
     }

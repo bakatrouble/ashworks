@@ -5,6 +5,7 @@ use super::deps::{DefinitionCatalog, normalize_qname};
 use super::symbols::{Diagnostic, Resolution, ScopeId, ScopeKind, Severity};
 use super::util::{package_has, position_trailer};
 use crate::ast::Program;
+use crate::diag::AscCode;
 use crate::typed::ClassCatalog;
 use std::collections::HashSet;
 
@@ -114,6 +115,7 @@ impl Resolver {
                 message,
                 span: import.span,
                 severity: Severity::Error,
+                code: AscCode::Uncoded,
             });
         }
     }
@@ -235,11 +237,9 @@ impl Resolver {
         catalog: Option<&dyn DefinitionCatalog>,
         classes: Option<&dyn ClassCatalog>,
     ) {
-        // Instantiating a known interface is a strict error even
-        // though an unbound UpperCamel `new` target stays a
-        // warning (`kError_InterfacesCannotBeInstantiated`). A
-        // class with the same name wins (constructing it is
-        // fine); otherwise any visible interface fires.
+        // Instantiating a known interface is strict even though an unbound
+        // UpperCamel `new` target stays a warning. A same-named class wins;
+        // otherwise any visible interface fires.
         if use_.kind == UseKind::NewCall {
             let binds_class = matches!(
                 self.binding_scope_of(use_.scope, &use_.path),
@@ -261,6 +261,7 @@ impl Resolver {
                     message: "Interfaces cannot be instantiated with the new operator.".to_string(),
                     span: use_.span,
                     severity: super::symbols::Severity::Error,
+                    code: AscCode::Uncoded,
                 });
                 return;
             }

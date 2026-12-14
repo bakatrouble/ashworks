@@ -4,6 +4,7 @@ use super::{PResult, ParseError, Parser};
 use crate::ast::{
     Attrs, Import, MetaData, Package, PackageItem, PragmaArg, PragmaItem, Program, Stmt,
 };
+use crate::diag::AscCode;
 use crate::lexer::{Span, TokenKind};
 
 /// Enclosing-block kind for attribute validation (mirrors Java's
@@ -147,6 +148,7 @@ impl Parser {
                 line: span.line,
                 column: span.column,
                 message: message.to_string(),
+                code: AscCode::Uncoded,
             };
             if !self.recover {
                 return Err(error);
@@ -329,9 +331,12 @@ impl Parser {
                             line: span.line,
                             column: span.column,
                             message,
+                            code: AscCode::ExpectDefinitionKeywordAfterAttributes,
                         });
                     }
-                    return Err(self.err(message));
+                    return Err(
+                        self.err_coded(message, AscCode::ExpectDefinitionKeywordAfterAttributes)
+                    );
                 }
                 self.parse_stmt()
             }

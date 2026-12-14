@@ -2,6 +2,7 @@
 
 use super::cursor::Cursor;
 use super::token::{LexError, Token, TokenKind};
+use crate::diag::AscCode;
 
 /// Maximum tokens in one unit (each token is ≥1 source byte, so this also
 /// bounds the token vector at ~4M entries for any in-memory source).
@@ -36,6 +37,7 @@ fn at(tok: &Token, message: &str) -> LexError {
         line: tok.span.line,
         column: tok.span.column,
         message: message.to_string(),
+        code: AscCode::Uncoded,
     }
 }
 

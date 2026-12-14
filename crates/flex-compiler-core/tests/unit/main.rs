@@ -26,6 +26,7 @@ mod driver;
 mod driver_bundles;
 mod driver_iface;
 mod embed_source_twips;
+mod error_kind;
 mod flex_init_debug;
 mod flexinit_order;
 mod flexinit_order_big;

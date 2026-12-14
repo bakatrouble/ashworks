@@ -14,6 +14,7 @@
 
 use super::{PResult, ParseError, Parser};
 use crate::ast::{Expr, ExprKind, XmlPart};
+use crate::diag::AscCode;
 use crate::lexer::token::sat_u32;
 use crate::lexer::tokenize_all;
 use crate::lexer::{Span, TokenKind, XmlMark, XmlSeg};
@@ -74,6 +75,7 @@ impl Parser {
                 line,
                 column,
                 message: "Syntax error: XML does not have matching begin and end tags.".to_string(),
+                code: AscCode::Uncoded,
             });
         }
         let xml = self.spanned(ts, ExprKind::Xml { parts, is_list });
@@ -142,6 +144,7 @@ impl Parser {
                         line: e.line,
                         column: e.column,
                         message: e.message,
+                        code: e.code,
                     },
                     base_line,
                     base_col,
@@ -178,6 +181,7 @@ impl Parser {
                 e.column
             },
             message: e.message.clone(),
+            code: e.code,
         }
     }
 

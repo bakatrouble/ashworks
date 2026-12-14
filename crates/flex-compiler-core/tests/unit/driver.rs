@@ -53,6 +53,7 @@ impl FakeCompiler {
                 stage,
                 source: name.to_string(),
                 message: "injected failure".into(),
+                kind: flex_compiler_core::SubCompilerFailureKind::Other,
             });
         }
         Ok(())

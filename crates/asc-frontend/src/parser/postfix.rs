@@ -2,6 +2,7 @@
 
 use super::{PResult, ParseError, Parser};
 use crate::ast::{Expr, ExprKind, Selector, SelectorKind, UnOp};
+use crate::diag::AscCode;
 use crate::lexer::{Span, TokenKind};
 
 impl Parser {
@@ -302,6 +303,7 @@ impl Parser {
                             line: at.line,
                             column: at.column,
                             message: format!("Access of undefined property {name}."),
+                            code: AscCode::Uncoded,
                         });
                     };
                     let s = e.span;

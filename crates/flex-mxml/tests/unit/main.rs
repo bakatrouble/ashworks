@@ -3,5 +3,6 @@
 mod document_checks;
 mod r#gen;
 mod parse;
+mod prolog_kind;
 mod skin;
 mod stub;

@@ -26,7 +26,7 @@
 //!   UTF-8-text-as-payload shortcut is gone, so the linker's
 //!   `minimal_abc_bytes` empty-fallback never fires for driver output.
 
-use crate::{CompileError, Source, Stage};
+use crate::{CompileError, Source, Stage, SubCompilerFailureKind};
 
 mod asc;
 mod asc_lower;
@@ -70,10 +70,20 @@ pub use mxml_model::{derive_mxml_class, derive_mxml_class_in, mxml_root_local, s
 pub use swc::{SwcAdapter, load_bytes};
 
 fn fail(source: &Source, stage: Stage, message: String) -> CompileError {
+    fail_kind(source, stage, message, SubCompilerFailureKind::Other)
+}
+
+fn fail_kind(
+    source: &Source,
+    stage: Stage,
+    message: String,
+    kind: SubCompilerFailureKind,
+) -> CompileError {
     CompileError::SubCompilerFailed {
         stage,
         source: source.name.clone(),
         message,
+        kind,
     }
 }
 /// Parse ActionScript text or map the failure onto `stage`.

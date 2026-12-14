@@ -329,11 +329,14 @@ impl<'a> Driver<'a> {
 
     fn wrap_error(&mut self, e: CompileError, stage: Stage, source: &Source) -> CompileError {
         let wrapped = match e {
-            CompileError::SubCompilerFailed { message, .. } => CompileError::SubCompilerFailed {
-                stage,
-                source: source.name.clone(),
-                message,
-            },
+            CompileError::SubCompilerFailed { message, kind, .. } => {
+                CompileError::SubCompilerFailed {
+                    stage,
+                    source: source.name.clone(),
+                    message,
+                    kind,
+                }
+            }
             other => other,
         };
         self.errors.push(wrapped.clone());

@@ -46,6 +46,12 @@ pub(crate) enum Tok {
 pub enum ParseError {
     #[error("XML error: {0}")]
     Xml(String),
+    /// Xerces fatal error `ContentIllegalInProlog`
+    /// (`XMLDocumentScannerMMImpl.java:879`), surfaced by the Flex scanner as
+    /// `ScannerError` (`MxmlScanner.java:852-859`). Carried as a variant so
+    /// recovery picks the positioned `1:1` block without reading the text.
+    #[error("XML error: content is not allowed in prolog")]
+    PrologContent,
     #[error("unexpected end of input")]
     UnexpectedEnd,
     /// No root element before EOF (`'' is not allowed to follow ''` at
@@ -195,9 +201,7 @@ fn empty_document_error(source: &str) -> ParseError {
 pub fn parse(source: &str) -> Result<Document, ParseError> {
     let (toks, language_namespace, pi_warnings) = tokenize(source)?;
     if matches!(toks.first(), Some(Tok::Text(_))) {
-        return Err(ParseError::Xml(
-            "content is not allowed in prolog".to_string(),
-        ));
+        return Err(ParseError::PrologContent);
     }
     let mut cursor = Cursor {
         toks,
@@ -237,9 +241,7 @@ pub fn parse_all(source: &str) -> Result<Document, Vec<ParseError>> {
         Err(error) => return Err(vec![error]),
     };
     if matches!(toks.first(), Some(Tok::Text(_))) {
-        return Err(vec![ParseError::Xml(
-            "content is not allowed in prolog".to_string(),
-        )]);
+        return Err(vec![ParseError::PrologContent]);
     }
     let mut cursor = Cursor {
         toks,

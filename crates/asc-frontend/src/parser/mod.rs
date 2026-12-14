@@ -11,6 +11,7 @@
 //! and E4X XML literals with entity decoding and tag matching.
 
 use crate::ast::{Expr, ExprKind, FunctionSig, Program};
+use crate::diag::AscCode;
 use crate::lexer::{Span, Token, TokenKind};
 use program::BlockKind;
 
@@ -37,6 +38,9 @@ pub struct ParseError {
     pub line: u32,
     pub column: u32,
     pub message: String,
+    /// ASC code stamped at the failing production, so recovery decisions
+    /// never have to parse `message`.
+    pub code: AscCode,
 }
 
 pub(crate) type PResult<T> = Result<T, ParseError>;
@@ -209,6 +213,10 @@ impl Parser {
     }
 
     pub(crate) fn err(&self, message: impl Into<String>) -> ParseError {
+        self.err_coded(message, AscCode::Uncoded)
+    }
+
+    pub(crate) fn err_coded(&self, message: impl Into<String>, code: AscCode) -> ParseError {
         // After an unterminated XML literal the reference scanner stays in
         // `xmltext_state` (which never calls `mark()`), so every later error
         // anchored by `error(int)` uses the last `start_state` mark instead
@@ -224,6 +232,7 @@ impl Parser {
             line: s.line,
             column: s.column,
             message: message.into(),
+            code,
         }
     }
 

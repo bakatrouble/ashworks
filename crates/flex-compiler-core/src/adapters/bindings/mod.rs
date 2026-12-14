@@ -19,6 +19,7 @@ mod text;
 mod warnings;
 
 use asc_frontend::ast::{PackageItem, Stmt};
+use asc_frontend::diag::AscCode;
 use scrape::{Binding, scrape_bindings, scrape_ids, script_bodies};
 use syntax::binding_syntax;
 
@@ -126,7 +127,9 @@ pub fn validate_mxml_bindings(
     // binding (file order) so the blocks match the reference sequence.
     let mut per_binding: Vec<Vec<&str>> = vec![Vec::new(); bindings.len()];
     for diag in resolution.errors() {
-        if !diag.message.starts_with("Access of undefined property ") {
+        // `kError_UnfoundProperty` (1120, `ErrorConstants.java:113/318`),
+        // carried on the diagnostic by the resolver emission site.
+        if diag.code != AscCode::UnfoundProperty {
             continue;
         }
         if let Some(index) = wrapper_index(&diag.path)

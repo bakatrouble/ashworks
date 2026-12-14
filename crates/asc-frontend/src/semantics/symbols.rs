@@ -1,5 +1,6 @@
 //! Semantics: Symbol tables and diagnostics.
 
+use crate::diag::AscCode;
 use crate::lexer::Span;
 use std::collections::HashMap;
 
@@ -18,6 +19,9 @@ pub struct Diagnostic {
     pub message: String,
     pub span: Span,
     pub severity: Severity,
+    /// ASC code stamped at the emission site. Which warning family a
+    /// diagnostic belongs to is decided by this code, never by `message`.
+    pub code: AscCode,
 }
 
 impl Diagnostic {

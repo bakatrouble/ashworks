@@ -19,6 +19,7 @@ use super::deps::DefinitionCatalog;
 use super::symbols::{Diagnostic, ScopeId, Severity};
 use super::util::is_keyword_attr;
 use crate::ast::{ExprKind, Qualified};
+use crate::diag::AscCode;
 use crate::lexer::Span;
 
 /// Availability of the access-namespace stacks at a definition site,
@@ -142,6 +143,7 @@ impl Resolver {
             message: message.to_string(),
             span,
             severity: Severity::Error,
+            code: AscCode::Uncoded,
         });
     }
 
