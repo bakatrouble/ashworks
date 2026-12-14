@@ -97,42 +97,70 @@ impl Codegen<'_> {
         }
     }
 
-    /// `parsePrimitive` leaves → AS3 literals (`TextGen` equivalent for
-    /// the subset: real codegen routes these through expression builders;
-    /// the literal forms are identical).
+    /// `parsePrimitive` leaves → AS3 literals: the typed
+    /// `TextParser.parseValue` dispatch (`PrimitiveBuilder.java:214-230`
+    /// — flags are CDATA-only there, desc is the type name) rendered
+    /// through `ValueInitializer.formatExpr`; failures log the same
+    /// diagnostics and fall back to the legacy literal so emission
+    /// stays total. Empty text keeps the legacy default (Java splits
+    /// `<fx:int/>` InitializerRequired from `<fx:int></fx:int>`
+    /// InvalidTextForType, and the DOM keeps no text-node presence).
     pub(crate) fn primitive_expr(
         &mut self,
         kind: PrimitiveKind,
         text: &str,
         attributes: &[Attribute],
+        line: u32,
     ) -> String {
         let _ = attributes;
         let t = text.trim();
-        match kind {
-            PrimitiveKind::String => format!("\"{}\"", escape_as3_string(t)),
-            PrimitiveKind::Number | PrimitiveKind::Int | PrimitiveKind::UInt => {
-                if t.is_empty() {
-                    "0".to_string()
-                } else {
-                    t.to_string()
+        let ty = primitive_type(kind);
+        match super::values::parse_typed_value(t, ty, super::values::TextFlags::default()) {
+            Ok(parsed) => {
+                // Class-typed values name a class (`ImportGenerator`
+                // picks the import up during DOM processing in Java;
+                // here, directly).
+                if let super::values::ParsedValue::Bare(s) = &parsed
+                    && s.contains('.')
+                {
+                    self.import(s);
+                }
+                parsed.format_for(ty)
+            }
+            Err(diags) => {
+                if !t.is_empty() {
+                    for diag in &diags {
+                        self.validation_errors.push(super::model::ValidationError {
+                            line,
+                            message: diag.message(ty),
+                        });
+                    }
+                }
+                match kind {
+                    PrimitiveKind::String => format!("\"{}\"", escape_as3_string(t)),
+                    PrimitiveKind::Number | PrimitiveKind::Int | PrimitiveKind::UInt => {
+                        if t.is_empty() {
+                            "0".to_string()
+                        } else {
+                            t.to_string()
+                        }
+                    }
+                    PrimitiveKind::Boolean => {
+                        if t.is_empty() {
+                            "false".to_string()
+                        } else {
+                            t.to_string()
+                        }
+                    }
+                    PrimitiveKind::Class => {
+                        if t.contains('.') {
+                            self.import(t);
+                        }
+                        t.to_string()
+                    }
+                    PrimitiveKind::Function => t.to_string(),
                 }
             }
-            PrimitiveKind::Boolean => {
-                if t.is_empty() {
-                    "false".to_string()
-                } else {
-                    t.to_string()
-                }
-            }
-            // Class-typed values name a class (`ImportGenerator` picks the
-            // import up during DOM processing in Java; here, directly).
-            PrimitiveKind::Class => {
-                if t.contains('.') {
-                    self.import(t);
-                }
-                t.to_string()
-            }
-            PrimitiveKind::Function => t.to_string(),
         }
     }
 }

@@ -123,6 +123,9 @@ pub enum Node {
         kind: PrimitiveKind,
         attributes: Vec<Attribute>,
         text: String,
+        /// 1-based source line of the element's `<` (the builder's
+        /// diagnostic line, `PrimitiveBuilder.java:214-230`).
+        line: u32,
     },
     Binding {
         attributes: Vec<Attribute>,

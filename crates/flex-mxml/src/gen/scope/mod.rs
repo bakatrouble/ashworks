@@ -109,6 +109,9 @@ pub(crate) struct Codegen<'a> {
     pub(crate) swf_parts: Vec<String>,
     /// MXML 2006 (`mx:`-root) documents seed different imports.
     pub(crate) is_2006: bool,
+    /// FXG 2008 documents (`AbstractBuilder.java:102-107` ignore
+    /// flags in `TextValueParser.parseValue`).
+    pub(crate) is_fxg: bool,
     /// Halo (`mx:` root classes) take the descriptor path; Spark roots
     /// take the factory path.
     pub(crate) halo: bool,
@@ -198,6 +201,7 @@ impl<'a> Codegen<'a> {
             metadata: Vec::new(),
             swf_parts: Vec::new(),
             is_2006: false,
+            is_fxg: false,
             halo: false,
             scripts: Vec::new(),
             body: Vec::new(),

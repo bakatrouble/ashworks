@@ -110,7 +110,7 @@ impl Codegen<'_> {
                 });
             } else {
                 let style = is_style_attr(base, info);
-                let (name, value) = prop_assignment(base, &attr.value, info);
+                let (name, value) = prop_assignment(base, &attr.value, info, self.is_fxg);
                 self.import(if style {
                     "mx.states.SetStyle"
                 } else {

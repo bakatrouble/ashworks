@@ -19,9 +19,10 @@
 use super::model::ComponentInfo;
 /// MXML 2009 namespace: language version 4.
 pub(crate) const MXML_2009: &str = "http://ns.adobe.com/mxml/2009";
-
 /// MXML 2006 namespace: imports carry `flash.filters.*`.
 pub(crate) const MXML_2006: &str = "http://www.adobe.com/2006/mxml";
+/// FXG 2008 namespace (`MXMLNamespaces.java:30`); `AbstractBuilder.java:102-107` ignore flags.
+pub(crate) const FXG_2008: &str = "http://ns.adobe.com/fxg/2008";
 
 /// True for the MXML 2006 namespace (`mx:`-root documents).
 pub(crate) fn is_mxml_2006(namespace: &str) -> bool {

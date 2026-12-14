@@ -11,6 +11,7 @@ mod skin_state;
 pub mod state_model;
 pub mod state_overrides;
 pub mod style_decl_ns;
+pub mod text_parser;
 pub mod typed_refs;
 pub mod typereflect;
 pub mod validate;
@@ -91,7 +92,10 @@ fn value_rendering_quotes_strings_keeps_numbers() {
     for line in [
         "temp.width = 800;",
         "temp.ratio = 1.5;",
-        "temp.hex = 0x000000;",
+        // `0x000000` parses through `Integer.decode`
+        // (`TextParser.java:626-647`) and renders as the canonical
+        // `Integer.toString` form.
+        "temp.hex = 0;",
         "temp.flag = true;",
         "temp.code = \"00\";",
         "temp.label = \"OK\";",

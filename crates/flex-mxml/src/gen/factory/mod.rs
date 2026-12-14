@@ -217,7 +217,7 @@ impl Codegen<'_> {
                 }
                 lines.push(line);
             } else {
-                let (prop, expr) = prop_assignment(&attr.name, &attr.value, info);
+                let (prop, expr) = prop_assignment(&attr.name, &attr.value, info, self.is_fxg);
                 lines.push(format!("temp.{prop} = {expr};"));
             }
         }
@@ -257,7 +257,7 @@ impl Codegen<'_> {
             let ty = info
                 .and_then(|info| info.styles.get(&attr.name))
                 .and_then(|ty| ty.as_deref());
-            let expr = style_value_expr(&attr.name, &attr.value, info);
+            let expr = style_value_expr(&attr.name, &attr.value, info, self.is_fxg);
             if super::values::accepts_class_ref(ty) && expr == attr.value.trim() {
                 self.imports.insert(expr.clone());
                 if !self.class_refs.contains(&expr) {

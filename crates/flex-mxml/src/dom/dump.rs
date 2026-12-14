@@ -147,6 +147,7 @@ pub(crate) fn dump_node(node: &Node, indent: usize, out: &mut String) {
             kind,
             attributes,
             text,
+            ..
         } => {
             out.push_str(kind.as_str());
             out.push('(');

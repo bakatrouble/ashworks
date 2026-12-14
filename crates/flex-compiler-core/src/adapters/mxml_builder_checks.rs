@@ -268,18 +268,18 @@ fn at_function_params(value: &str) -> &str {
     rest.split(')').next().unwrap_or(rest)
 }
 
-/// `TextParser.isBindingExpression`: an unescaped `{` with a matching `}`.
+/// `TextParser.isBindingExpression` (`TextParser.java:931-946`, the
+/// port in `flex-mxml::gen`): the first unescaped `{` with its
+/// matching unescaped `}` (`StringUtils.findClosingToken` nesting).
 fn is_binding_expression(value: &str) -> bool {
-    let Some(open) = value.find('{') else {
-        return false;
-    };
-    value[open..].contains('}')
+    flex_mxml::r#gen::is_binding_expression(value)
 }
 
-/// Whole-value two-way binding (`@{expr}`).
+/// `TextParser.isTwoWayBindingExpression` (`TextParser.java:955-976`):
+/// the first unescaped `{` immediately after the first unescaped
+/// `@`, with its matching `}`.
 fn is_two_way_binding(value: &str) -> bool {
-    let trimmed = value.trim();
-    trimmed.starts_with("@{") && trimmed.contains('}')
+    flex_mxml::r#gen::is_two_way_binding_expression(value)
 }
 
 /// `VectorBuilder.ElementNodeHandler`: every element child must be

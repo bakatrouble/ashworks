@@ -365,11 +365,12 @@ pub(crate) fn is_state_companion(name: &str) -> bool {
 }
 
 /// `TextParser.isScopedName` / `analyzeScopedName` (TextParser.java:1133,1141):
-/// a `name.state` attribute is state-specific when it splits into exactly
-/// two non-empty parts. `ComponentBuilder.ComponentAttributeHandler.invoke`
+/// a `name.state` attribute is state-specific when Java's
+/// `String.split("\\.")` (trailing empty segments discarded) yields
+/// exactly two parts — empty leading/interior segments survive
+/// (`gen::values::text_parser`). `ComponentBuilder.ComponentAttributeHandler.invoke`
 /// (ComponentBuilder.java:387-410) validates the state and routes the base
 /// name through `DeclarationHandler.invoke` (DeclarationHandler.java:81-129).
 pub(crate) fn analyze_scoped_name(name: &str) -> Option<(&str, &str)> {
-    let (base, state) = name.split_once('.')?;
-    (!base.is_empty() && !state.is_empty() && !state.contains('.')).then_some((base, state))
+    super::values::analyze_scoped_name(name)
 }

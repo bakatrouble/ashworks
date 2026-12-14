@@ -35,17 +35,12 @@ pub(crate) fn attr_value<'a>(attributes: &'a [Attribute], name: &str) -> Option<
         .map(|a| a.value.as_str())
 }
 
-/// `TextParser.parseStringList`: comma-separated, trimmed, no empties.
+/// `TextParser.parseStringList` (`TextParser.java:746-815`, the port
+/// in `flex-mxml::gen`): quote/bracket-aware comma split; empty
+/// elements (and a lone empty element for empty text) survive,
+/// exactly as the Java loop emits them.
 pub(crate) fn parse_string_list(value: Option<&str>) -> Vec<String> {
-    let Some(value) = value else {
-        return Vec::new();
-    };
-    value
-        .split(',')
-        .map(str::trim)
-        .filter(|part| !part.is_empty())
-        .map(str::to_string)
-        .collect()
+    flex_mxml::r#gen::parse_string_list(value)
 }
 
 pub(crate) fn gather_filters(attributes: &[Attribute], line: u32, gathered: &mut Gathered) {

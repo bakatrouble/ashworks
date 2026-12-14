@@ -18,6 +18,7 @@ mod adapters;
 mod adapters_include;
 mod adapters_rewrites;
 mod builder_checks;
+mod builder_textparser;
 mod catalog_defs;
 mod component_info;
 mod css_adapter;

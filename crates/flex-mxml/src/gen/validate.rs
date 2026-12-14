@@ -12,9 +12,9 @@
 use std::collections::HashSet;
 use std::fmt::Write as _;
 
-use super::manifest::{EVENT_ATTRS, is_state_companion, is_state_filter};
+use super::manifest::{EVENT_ATTRS, analyze_scoped_name, is_state_companion, is_state_filter};
 use super::model::{ComponentInfo, ComponentModel, ValidationError};
-use super::values::is_binding_value;
+use super::values::{TextFlags, accepts_class_ref, is_binding_value, parse_typed_value};
 use crate::dom::{Attribute, Node, Tag};
 
 /// Per-element initializer ledger plus the class view: attribute, named
@@ -74,8 +74,12 @@ impl<'a> ElementValidator<'a> {
         // State-qualified attributes (`click.b`, `alpha.a`) validate
         // against the base name; the state half belongs to the states
         // phase. Duplicates track the full name (a state override is a
-        // separate initializer, never a duplicate).
-        let base = attr.name.split('.').next().unwrap_or(&attr.name);
+        // separate initializer, never a duplicate). The base comes
+        // from `TextParser.analyzeScopedName` (TextParser.java:1141):
+        // names it rejects (`a.b.c`, `a.`) validate under their full
+        // name, as in `SyntaxAnalyzer.checkForExtraAttributes`
+        // (SyntaxAnalyzer.java:543-549).
+        let base = analyze_scoped_name(&attr.name).map_or(attr.name.as_str(), |(b, _)| b);
         // `DeclarationHandler.invoke` resolves an attribute against
         // `type.getEvent(localPart)` before property/effect/style
         // (`DeclarationHandler.java:81-89`): consult the harvested
@@ -103,6 +107,7 @@ impl<'a> ElementValidator<'a> {
                 );
                 return;
             }
+            self.check_style_value(base, attr.value.trim());
             self.styles.insert(attr.name.clone());
             return;
         }
@@ -115,16 +120,26 @@ impl<'a> ElementValidator<'a> {
     }
 
     /// Value-directed checks for a resolved writable-or-not property.
+    /// The value check is the `TextParser.parseValue` typed dispatch
+    /// (`TextParser.java:386-473`): `@Embed` needs a String-assignable
+    /// or class-ref lvalue (`TextParser.java:1007-1017`), percentages
+    /// are numeric-only through `[PercentProxy]`
+    /// (`TextParser.java:404-421`), and every parse failure logs its
+    /// `TextValueParser.error` diagnostic
+    /// (`AbstractBuilder.java:286-338`).
     fn check_prop_value(&mut self, name: &str, prop: &super::model::PropertyInfo, value: &str) {
         if !prop.writable {
             self.err(self.line, format!("Property '{name}' is read-only."));
             return;
         }
         if value.starts_with("@Embed(") {
-            if prop.type_name.as_deref() == Some("Number") {
+            if let Some(ty) = prop.type_name.as_deref()
+                && ty != "String"
+                && !accepts_class_ref(Some(ty))
+            {
                 self.err(
                     self.line,
-                    format!("Initializer for '{name}': @Embed may not be used with type Number."),
+                    format!("Initializer for '{name}': @Embed may not be used with type {ty}."),
                 );
             }
             return;
@@ -132,25 +147,50 @@ impl<'a> ElementValidator<'a> {
         if value.starts_with("@Resource(") {
             return;
         }
-        if value.contains('%') {
-            if !valid_percent(value) {
+        let Some(ty) = prop.type_name.as_deref() else {
+            return;
+        };
+        let flags = TextFlags {
+            convert_color_names: prop.format.as_deref() == Some("Color"),
+            allow_percentages: prop.percent_proxy && prop.percent_proxy_name.is_some(),
+            ..Default::default()
+        };
+        if let Err(diags) = parse_typed_value(value, ty, flags) {
+            for diag in &diags {
+                self.err(self.line, diag.message(name));
+            }
+        }
+    }
+
+    /// `TextParser.parseValue` for a style lvalue
+    /// (`AbstractBuilder.java:632-651`): same dispatch, color flag
+    /// from `[Style(format)]`, percentages never allowed (no
+    /// `FlagAllowPercentages` in `processStyleText`).
+    fn check_style_value(&mut self, name: &str, value: &str) {
+        let Some(ty) = self.info.styles.get(name).cloned().flatten() else {
+            return;
+        };
+        if value.starts_with("@Embed(") {
+            if ty != "String" && !accepts_class_ref(Some(&ty)) {
                 self.err(
                     self.line,
-                    format!("Initializer for '{name}': invalid percentage expression: {value}."),
-                );
-            } else if !prop.percent_proxy {
-                self.err(
-                    self.line,
-                    format!("Initializer for '{name}': percentages are not allowed here."),
+                    format!("Initializer for '{name}': @Embed may not be used with type {ty}."),
                 );
             }
             return;
         }
-        if prop.type_name.as_deref() == Some("Number") && value.parse::<f64>().is_err() {
-            self.err(
-                self.line,
-                format!("Initializer for '{name}': cannot parse value of type Number from text '{value}'."),
-            );
+        if value.starts_with("@Resource(") {
+            return;
+        }
+        let flags = TextFlags {
+            convert_color_names: self.info.style_formats.get(name).and_then(Option::as_deref)
+                == Some("Color"),
+            ..Default::default()
+        };
+        if let Err(diags) = parse_typed_value(value, &ty, flags) {
+            for diag in &diags {
+                self.err(self.line, diag.message(name));
+            }
         }
     }
 
@@ -315,27 +355,6 @@ impl<'a> ElementValidator<'a> {
         };
         info.ancestors.contains(expected)
     }
-}
-
-/// `true` for well-formed percent literals (`50%`, `-12.5%`).
-fn valid_percent(value: &str) -> bool {
-    let body = value.strip_suffix('%').unwrap_or(value);
-    if body.is_empty() || value.chars().filter(|c| *c == '%').count() != 1 {
-        return false;
-    }
-    let digits = body.strip_prefix('-').unwrap_or(body);
-    if digits.is_empty() {
-        return false;
-    }
-    let mut dot = 0;
-    for c in digits.chars() {
-        if c == '.' {
-            dot += 1;
-        } else if !c.is_ascii_digit() {
-            return false;
-        }
-    }
-    dot <= 1 && digits != "."
 }
 
 impl super::Codegen<'_> {

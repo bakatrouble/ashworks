@@ -7,7 +7,6 @@ use super::manifest::component_class;
 use super::names::{color_value, event_type, is_color_prop};
 use super::values::{extract_binding_sources, is_binding_value};
 use super::{Codegen, GenError, PendingBinding};
-
 mod collect;
 mod declarations;
 mod halo;
@@ -36,6 +35,7 @@ impl Codegen<'_> {
             base_class_name: tag.local.clone(),
         })?;
         self.is_2006 = tag.namespace == super::names::MXML_2006;
+        self.is_fxg = tag.namespace == super::names::FXG_2008;
         self.import(&super_class);
         self.super_class = Some(super_class.clone());
         self.root_class.clone_from(&super_class);
@@ -381,7 +381,8 @@ impl Codegen<'_> {
             return;
         }
         if super::names::is_style_attr(&attr.name, info) || attr.name == "backgroundColor" {
-            let (prop, expr) = super::values::prop_assignment(&attr.name, &attr.value, info);
+            let (prop, expr) =
+                super::values::prop_assignment(&attr.name, &attr.value, info, self.is_fxg);
             self.root_style_inits
                 .push(format!("{target}.{prop} = {expr};"));
             return;
@@ -392,7 +393,8 @@ impl Codegen<'_> {
             self.root_props_push(format!("{target}.{} = {n};", attr.name));
             return;
         }
-        let (prop, expr) = super::values::prop_assignment(&attr.name, &attr.value, info);
+        let (prop, expr) =
+            super::values::prop_assignment(&attr.name, &attr.value, info, self.is_fxg);
         self.root_props_push(format!("{target}.{prop} = {expr};"));
     }
 }

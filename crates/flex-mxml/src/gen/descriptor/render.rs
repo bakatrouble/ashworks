@@ -26,6 +26,7 @@ impl Codegen<'_> {
         indent: &str,
         top: bool,
         info: Option<&ComponentInfo>,
+        fxg: bool,
     ) -> Vec<String> {
         let mut props: Vec<String> = Vec::new();
         for attr in attributes {
@@ -42,7 +43,7 @@ impl Codegen<'_> {
             if top && !is_top_prop(&attr.name) {
                 continue;
             }
-            let (prop, expr) = prop_assignment(&attr.name, &attr.value, info);
+            let (prop, expr) = prop_assignment(&attr.name, &attr.value, info, fxg);
             props.push(format!("{prop}: {expr}"));
         }
         props.extend(named.iter().cloned());

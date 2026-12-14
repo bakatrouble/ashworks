@@ -209,7 +209,8 @@ impl Codegen<'_> {
                 kind,
                 attributes,
                 text,
-            } => Ok(self.primitive_expr(*kind, text, attributes)),
+                line,
+            } => Ok(self.primitive_expr(*kind, text, attributes, *line)),
             Node::Text(t) => Ok(format!("\"{}\"", escape_as3_string(t.trim()))),
             Node::Binding { .. } => Err(GenError::Unsupported {
                 element: "Binding".to_string(),

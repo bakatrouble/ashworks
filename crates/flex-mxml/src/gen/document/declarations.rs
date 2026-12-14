@@ -77,13 +77,14 @@ impl Codegen<'_> {
                 kind,
                 attributes,
                 text,
+                line,
             } => {
                 let Some(id) = attr_value(attributes, "id") else {
                     return Ok(());
                 };
                 let class = super::super::exprs::primitive_type(*kind);
                 self.import(class);
-                let expr = self.primitive_expr(*kind, text, attributes);
+                let expr = self.primitive_expr(*kind, text, attributes, *line);
                 // `PrimitiveBuilder` marks every primitive inspectable.
                 self.declare(&id, class, false, true, 0)?;
                 let n = self.next_num(class);

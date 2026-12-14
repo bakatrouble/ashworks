@@ -70,6 +70,8 @@ mod style_values;
 mod validate;
 mod values;
 
+pub use values::{is_binding_expression, is_two_way_binding_expression, parse_string_list};
+
 pub use contiguous::document_contiguity;
 pub(crate) use emitter::Emitter;
 pub use emitter::LineMapping;

@@ -3,38 +3,21 @@
 use super::model::ComponentInfo;
 use super::names::{color_value, is_color_prop, percent_prop};
 
-/// `{binding}` / `@{two-way}` values need the DataBinding phase.
-pub(crate) fn is_binding_value(value: &str) -> bool {
-    value.contains('{') && value.contains('}')
-}
+mod text_parser;
 
-/// Bare (unquoted) value test: booleans/null, and plain decimal numbers
-/// without a leading zero (`number="00"` on `fx:Object` stays a string —
-/// it would corrupt to `0` otherwise) or a trailing dot
-/// (`sequenceLabel="1."` is a `String`-typed property in the reference,
-/// which quotes it; a trailing dot never means a bare number here).
-fn is_bare_value(value: &str) -> bool {
-    match value {
-        "true" | "false" | "null" | "undefined" => return true,
-        _ => {}
-    }
-    if let Some(hex) = value
-        .strip_prefix("0x")
-        .or_else(|| value.strip_prefix("0X"))
-    {
-        return u32::from_str_radix(hex, 16).is_ok();
-    }
-    if value.starts_with('-') {
-        return value.parse::<f64>().is_ok();
-    }
-    if value.len() > 1 && value.starts_with('0') && !value.starts_with("0.") {
-        return false;
-    }
-    if value.ends_with('.') {
-        return false;
-    }
-    // `f64::from_str` also accepts "inf"/"NaN"/"1e3" — all fine bare.
-    value.parse::<f64>().is_ok()
+pub(crate) use text_parser::{
+    ParsedValue, TextFlags, analyze_scoped_name, find_closing_token, find_nth_unescaped,
+    java_double_to_string, parse_typed_value,
+};
+pub use text_parser::{is_binding_expression, is_two_way_binding_expression, parse_string_list};
+
+/// `{binding}` / `@{two-way}` values need the DataBinding phase:
+/// `TextParser.isBindingExpression` (`TextParser.java:931-946`) —
+/// an unescaped `{` with its matching unescaped `}` (nested pairs
+/// counted by `StringUtils.findClosingToken`,
+/// `StringUtils.java:250-271`).
+pub(crate) fn is_binding_value(value: &str) -> bool {
+    is_binding_expression(value)
 }
 
 pub(crate) fn escape_as3_string(s: &str) -> String {
@@ -52,23 +35,18 @@ pub(crate) fn escape_as3_string(s: &str) -> String {
     out
 }
 
-/// Render one MXML attribute value as an AS3 rvalue.
+/// Render one MXML attribute value as an AS3 rvalue (untyped:
+/// `TextParser.parseObject` (`TextParser.java:486-509`) — Boolean,
+/// then Array, then Number (`parseInt`/`parseNumber`, leading-zero
+/// rejection at `TextParser.java:611-719`), else the raw text as a
+/// string; `#RRGGBB` reads as a hex integer through
+/// `Integer.decode`).
 pub(crate) fn value_expr(value: &str) -> String {
-    // `TextParser.parseObject` (TextParser.java:486-509) tries
-    // `parseNumber` for Object-typed values; `parseInt`/`parseUInt`
-    // (TextParser.java:626-642) feed `Integer.decode`/`Long.decode`, which
-    // accept a `#` hex prefix. A bare `#RRGGBB` is therefore a numeric
-    // literal, not a string, even on an Object-typed property such as
-    // `mx.states.SetStyle.value`.
-    if value.trim().starts_with('#')
-        && let Some(n) = super::names::color_value(value)
-    {
-        return n;
-    }
-    if is_bare_value(value) {
-        value.to_string()
-    } else {
-        format!("\"{}\"", escape_as3_string(value))
+    match parse_typed_value(value, "*", TextFlags::default()) {
+        Ok(parsed) => parsed.format_for("*"),
+        // `parseObject` always yields a value (its fallthrough is
+        // the raw text), so this only guards future dispatch edits.
+        Err(_) => format!("\"{}\"", escape_as3_string(value)),
     }
 }
 
@@ -115,37 +93,71 @@ pub(crate) fn accepts_class_ref(ty: Option<&str>) -> bool {
     )
 }
 
-/// `TextParser.parseClassName` accepts a plain dotted identifier. Values
-/// that are quoted strings, numbers or expressions stay on the string path.
-fn is_class_name_text(value: &str) -> bool {
-    let value = value.trim();
-    !value.is_empty()
-        && value.split('.').all(|part| {
-            !part.is_empty()
-                && part
-                    .chars()
-                    .next()
-                    .is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
-                && part
-                    .chars()
-                    .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '$')
-        })
+/// Lvalue type for `name`: the property type wins over the style
+/// type (`DeclarationHandler.java:81-129` resolves property before
+/// style). `None` when the model does not harvest a type.
+fn resolved_value_type(name: &str, info: Option<&ComponentInfo>) -> Option<String> {
+    let info = info?;
+    if let Some(prop) = info.properties.get(name) {
+        return prop.type_name.clone();
+    }
+    info.styles.get(name).cloned().flatten()
 }
 
-/// Style rvalue for one `setStyle` argument: bare for
-/// `Class`/`Function`-typed styles (see [`is_bare_ref_attr`]), otherwise
-/// the plain literal rendering. Class-ref-typed (`skinClass`) values go
-/// through the `TextParser.parseClassName` guard: only a plain dotted
-/// identifier is emitted bare (trimmed), quoted/expression values stay
-/// on the literal path.
-pub(crate) fn style_value_expr(name: &str, value: &str, info: Option<&ComponentInfo>) -> String {
+/// Run `TextParser.parseValue` (`TextParser.java:386-473`) for one
+/// typed lvalue and render the rvalue (`ValueInitializer.formatExpr`,
+/// `ValueInitializer.java:1513-1643`). `None` on a parse error: the
+/// compile fails on the diagnostic (`gen::validate`) and emission
+/// falls back to the untyped rendering.
+fn dispatch_render(
+    name: &str,
+    value: &str,
+    ty: &str,
+    info: Option<&ComponentInfo>,
+    fxg: bool,
+) -> Option<(Option<String>, String)> {
+    let (percent_name, allow_pct) = match info.and_then(|i| i.properties.get(name)) {
+        Some(prop) if prop.percent_proxy => (
+            prop.percent_proxy_name.clone(),
+            prop.percent_proxy_name.is_some(),
+        ),
+        _ => (None, false),
+    };
+    let flags = TextFlags {
+        convert_color_names: is_color_prop(name, info),
+        allow_percentages: allow_pct,
+        fxg_document: fxg,
+        ..Default::default()
+    };
+    match parse_typed_value(value, ty, flags) {
+        // `AbstractBuilder.processPropertyText` swaps to the
+        // `[PercentProxy]` property (`AbstractBuilder.java:380-383`).
+        Ok(ParsedValue::Percentage(f)) => Some((percent_name, java_double_to_string(f))),
+        Ok(parsed) => Some((None, parsed.format_for(ty))),
+        Err(_) => None,
+    }
+}
+
+/// Style rvalue for one `setStyle` argument: the typed dispatch
+/// (`AbstractBuilder.processStyleText`, `AbstractBuilder.java:632-651`)
+/// — bare for `Class`/`Function`-typed styles (see
+/// [`is_bare_ref_attr`]), quoted literals otherwise. Types the
+/// harvest does not carry keep the legacy bare-ref heuristic.
+pub(crate) fn style_value_expr(
+    name: &str,
+    value: &str,
+    info: Option<&ComponentInfo>,
+    fxg: bool,
+) -> String {
+    if let Some(ty) = info
+        .and_then(|info| info.styles.get(name))
+        .cloned()
+        .flatten()
+        && let Some((_, expr)) = dispatch_render(name, value, &ty, info, fxg)
+    {
+        return expr;
+    }
     if is_bare_ref_attr(name, info) && !value.trim().is_empty() {
-        let ty = info
-            .and_then(|info| info.styles.get(name))
-            .and_then(Option::as_deref);
-        if accepts_class_ref(ty) && !is_class_name_text(value) {
-            return value_expr(value);
-        }
         return value.trim().to_string();
     }
     value_expr(value)
@@ -159,6 +171,7 @@ pub(crate) fn prop_assignment(
     prop: &str,
     value: &str,
     info: Option<&ComponentInfo>,
+    fxg: bool,
 ) -> (String, String) {
     if let Some((target, expr)) = percent_prop(prop, value, info) {
         return (target, expr);
@@ -168,11 +181,10 @@ pub(crate) fn prop_assignment(
     {
         return (prop.to_string(), n);
     }
-    // `Class`/`Function`-typed targets take the value as a bare
-    // member/function reference (`ValueInitializer.java:1582-1608`),
-    // not a string literal.
-    if is_bare_ref_attr(prop, info) && !value.trim().is_empty() {
-        return (prop.to_string(), value.to_string());
+    if let Some(ty) = resolved_value_type(prop, info)
+        && let Some((target, expr)) = dispatch_render(prop, value, &ty, info, fxg)
+    {
+        return (target.unwrap_or_else(|| prop.to_string()), expr);
     }
     (prop.to_string(), value_expr(value))
 }
@@ -208,25 +220,24 @@ pub(crate) fn resource_assignment(prop: &str, value: &str) -> Option<(String, St
 }
 
 /// Split an attribute value into its `{binding}` sources (usually one).
-/// Non-nested `{…}` spans only — the `flex-as3` step splitter handles
-/// the inside; spans are returned without braces, trimmed, non-empty,
-/// each flagged when the span is two-way (`@{…}`).
+/// Spans are the unescaped `{` … matching `}` pairs of
+/// `TextParser.parseBindingExpression` (`TextParser.java:254-379`,
+/// `StringUtils.findClosingToken` nesting counts), returned without
+/// braces, trimmed, non-empty, each flagged when the span is
+/// two-way (`@{…}`).
 pub(crate) fn extract_binding_sources(value: &str) -> Vec<(String, bool)> {
     let mut out = Vec::new();
     let mut rest = value;
-    while let Some(l) = rest.find('{') {
+    while let Some(l) = find_nth_unescaped(b'{', 1, rest) {
         let two_way = rest[..l].ends_with('@');
-        let after = &rest[l + 1..];
-        match after.find('}') {
-            Some(r) => {
-                let src = after[..r].trim();
-                if !src.is_empty() {
-                    out.push((src.to_string(), two_way));
-                }
-                rest = &after[r + 1..];
-            }
-            None => break,
+        let Some(r) = find_closing_token(b'{', b'}', rest, l) else {
+            break;
+        };
+        let src = rest[l + 1..r].trim();
+        if !src.is_empty() {
+            out.push((src.to_string(), two_way));
         }
+        rest = &rest[r + 1..];
     }
     out
 }
@@ -241,7 +252,7 @@ pub(crate) fn compose_binding_source(value: &str) -> Option<String> {
     let mut parts: Vec<String> = Vec::new();
     let mut exprs = 0usize;
     let mut rest = value;
-    while let Some(l) = rest.find('{') {
+    while let Some(l) = find_nth_unescaped(b'{', 1, rest) {
         if rest[..l].ends_with('@') {
             return None;
         }
@@ -249,9 +260,8 @@ pub(crate) fn compose_binding_source(value: &str) -> Option<String> {
         if literal.contains('\\') {
             return None;
         }
-        let after = &rest[l + 1..];
-        let r = after.find('}')?;
-        let src = after[..r].trim();
+        let r = find_closing_token(b'{', b'}', rest, l)?;
+        let src = rest[l + 1..r].trim();
         if src.is_empty() {
             return None;
         }
@@ -260,7 +270,7 @@ pub(crate) fn compose_binding_source(value: &str) -> Option<String> {
             parts.push(format!("\"{}\"", escape_as3_string(literal)));
         }
         parts.push(format!("({src})"));
-        rest = &after[r + 1..];
+        rest = &rest[r + 1..];
     }
     if exprs < 2 {
         return None;

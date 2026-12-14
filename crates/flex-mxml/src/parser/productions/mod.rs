@@ -275,10 +275,12 @@ fn parse_primitive(
     open: Open,
     kind: PrimitiveKind,
 ) -> Result<Node, ParseError> {
+    let line = open.tag.line;
     parse_leaf_text(cursor, open).map(|(attributes, text)| Node::Primitive {
         kind,
         attributes,
         text,
+        line,
     })
 }
 

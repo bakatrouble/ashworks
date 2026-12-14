@@ -117,14 +117,18 @@ impl ComponentModel for GoldenModel {
             info.event_types.insert(name.into(), ty.into());
         }
         // Style names and color formats (`AbstractBuilder.getIsColor`).
-        for name in [
-            "fontFamily",
-            "fontSize",
-            "fontLookup",
-            "locale",
-            "liveDragging",
+        // Declared types follow the `[Style]` metadata (asdoc style
+        // tables): `fontSize` is `Number`, `liveDragging` is
+        // `Boolean`, the rest `String` — the typed
+        // `TextParser.parseValue` dispatch consumes them.
+        for (name, ty) in [
+            ("fontFamily", "String"),
+            ("fontSize", "Number"),
+            ("fontLookup", "String"),
+            ("locale", "String"),
+            ("liveDragging", "Boolean"),
         ] {
-            info.styles.insert(name.into(), Some("String".into()));
+            info.styles.insert(name.into(), Some(ty.into()));
         }
         for name in ["color", "backgroundColor"] {
             info.style_formats.insert(name.into(), Some("Color".into()));
@@ -156,10 +160,14 @@ impl ComponentModel for GoldenModel {
         // sees (`spark/components/supportClasses/TextBase.as:527`
         // `set text(value:String)`); `BindingExpression.
         // getDestinationTypeName` reads it from the property type.
+        // `FormItem.sequenceLabel` is String-typed
+        // (`FormItem.as:321`): `sequenceLabel="1."` stays a quoted
+        // string, never the number `1.0`.
         for (name, ty) in [
             ("digitsType", "uint"),
             ("fractionalDigits", "int"),
             ("text", "String"),
+            ("sequenceLabel", "String"),
         ] {
             info.properties.insert(
                 name.into(),

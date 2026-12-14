@@ -65,18 +65,13 @@ impl Codegen<'_> {
             .or_else(|| func.strip_suffix("_c"))
             .unwrap_or(&func)
             .to_string();
-        let includes = attr_value(attributes, "includeIn").map_or_default(|v| {
-            v.split(',')
-                .map(|s| s.trim().to_string())
-                .filter(|s| !s.is_empty())
-                .collect::<Vec<_>>()
-        });
-        let excludes = attr_value(attributes, "excludeFrom").map_or_default(|v| {
-            v.split(',')
-                .map(|s| s.trim().to_string())
-                .filter(|s| !s.is_empty())
-                .collect::<Vec<_>>()
-        });
+        // `TextParser.parseStringList` (`AbstractBuilder.java:460-461`
+        // feeds `registerStateSpecificNode`): quote/bracket-aware,
+        // empty elements survive.
+        let includes = attr_value(attributes, "includeIn")
+            .map_or_default(|v| super::values::parse_string_list(Some(&v)));
+        let excludes = attr_value(attributes, "excludeFrom")
+            .map_or_default(|v| super::values::parse_string_list(Some(&v)));
         // `buildRelativeSiblingList` (StatesModel.java:702-742) walks
         // preceding siblings backwards. It runs before this model's
         // states are set (StatesModel.java:209 vs 246), so `hasState`

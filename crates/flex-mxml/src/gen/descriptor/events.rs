@@ -41,6 +41,7 @@ impl Codegen<'_> {
         attributes: &[Attribute],
         indent: &str,
         info: Option<&ComponentInfo>,
+        fxg: bool,
     ) -> Vec<String> {
         let styles: Vec<&Attribute> = attributes
             .iter()
@@ -58,7 +59,7 @@ impl Codegen<'_> {
             lines.push(format!(
                 "{inner}this.{} = {};",
                 attr.name,
-                style_value_expr(&attr.name, &attr.value, info)
+                style_value_expr(&attr.name, &attr.value, info, fxg)
             ));
         }
         lines.push(format!("{indent}}}"));
