@@ -1,0 +1,6 @@
+{
+  "id": "type-expressions",
+  "main": "TypeExpr.as",
+  "extra_args": [],
+  "note": "Templatized/qualified type expressions, is/as, Vector of Vector and new-subexpression chains driving Parser.parseTemplatizedTypeExpression/parseTypeExpression/parseFullNewSubexpression and FlowAnalyzer ApplyTypeExprNode"
+}

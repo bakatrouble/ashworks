@@ -1,0 +1,6 @@
+{
+  "id": "include-directive",
+  "main": "IncludeMain.as",
+  "extra_args": [],
+  "note": "AS3 #include and in-class include directives driving Parser.parseIncludeDirective and FlowAnalyzer IncludeDirectiveNode"
+}

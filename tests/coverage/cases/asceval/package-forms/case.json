@@ -1,0 +1,6 @@
+{
+  "id": "package-forms",
+  "main": "Main.as",
+  "extra_args": [],
+  "note": "Named package definitions, package-level functions/vars and qualified names driving Parser.parsePackageDefinition/parseQualifiedIdentifier and FlowAnalyzer PackageDefinitionNode/PackageNameNode"
+}

@@ -1,0 +1,6 @@
+{
+  "id": "xml-names",
+  "main": "XmlNames.as",
+  "extra_args": [],
+  "note": "Namespaced XML literals, attribute expressions and descendant queries driving Parser.parseXMLName/parseXMLAttribute and FlowAnalyzer E4X paths"
+}

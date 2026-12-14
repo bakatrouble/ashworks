@@ -1,0 +1,6 @@
+{
+  "id": "inheritance",
+  "main": "Inheritance.as",
+  "extra_args": [],
+  "note": "Class/interface inheritance, overrides, super calls and namespace-qualified slots driving FlowAnalyzer inheritSlots/computeNamespaces/processInterfacePublicMethods/getFullNameForInheritedSlot/sortClassDefinitions"
+}

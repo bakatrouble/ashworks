@@ -1,0 +1,8 @@
+{
+  "id": "lint-calls",
+  "main": "LintCalls.as",
+  "extra_args": [
+    "-warnings=true"
+  ],
+  "note": "Deprecated/dynamic call forms (new Boolean/Number/XML, Array casts, Date methods, return-in-constructor) driving LintEvaluator.evaluateGenericCallExpression/checkDeprecatedSlot"
+}

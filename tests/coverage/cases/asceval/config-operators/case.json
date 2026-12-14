@@ -1,0 +1,12 @@
+{
+  "id": "config-operators",
+  "main": "ConfigOps.as",
+  "extra_args": [
+    "-define=CFG::I,4",
+    "-define=CFG::B,true",
+    "-define=CFG::S,\"on\"",
+    "-define=CFG::N,3.5",
+    "-define=CFG::U,4294967295"
+  ],
+  "note": "Every compile-time operator on CONFIG values driving ConfigurationEvaluator.evaluate/compare/lessthan/toBoolean/toNumber/toInt/toUInt/toString/isNumericType"
+}

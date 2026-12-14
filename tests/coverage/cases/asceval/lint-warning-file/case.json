@@ -1,0 +1,8 @@
+{
+  "id": "lint-warning-file",
+  "main": "LintWarn.as",
+  "extra_args": [
+    "-warnings=true"
+  ],
+  "note": "EnabledWarnings.xml in the staged workdir plus lint-emitting AS3 driving LintEvaluator.parseEnabledWarningsFile/initialize and warning branches"
+}
