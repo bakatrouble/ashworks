@@ -59,7 +59,7 @@ OPTIONS = {
     "missing": "Port lacks this behaviour (Java behaviour absent in the port snippet)",
     "not_applicable": "Java plumbing/accessor/config boilerplate with no behavioural counterpart needed in the port",
 }
-PAIR_VERSION = "v3"
+PAIR_VERSION = "v4"
 MAX_JAVA_CHARS = 1200
 MAX_PORT_CHARS = 1200
 
@@ -72,6 +72,25 @@ JAVA_DECL_RE = re.compile(
 JAVA_KEYWORDS = {"if", "for", "while", "switch", "catch", "synchronized", "return", "new", "throw", "assert", "super", "this"}
 CITATION_RE = re.compile(r'([A-Z][A-Za-z0-9_]*\.java):(\d+)(?:-(\d+))?')
 RUST_FN_RE = re.compile(r'^\s*(?:pub(?:\([^)]*\))?\s+)?(?:const\s+|async\s+)?fn\s+(\w+)')
+
+
+def count_java_arity(snippet):
+    try:
+        inner = snippet[snippet.index("(") + 1:snippet.rindex(")")]
+    except ValueError:
+        return 0
+    inner = inner.strip()
+    return inner.count(",") + 1 if inner else 0
+
+
+def rust_arity(head):
+    """Parameter count of a Rust fn signature head (self excluded)."""
+    try:
+        inner = head[head.index("(") + 1:head.rindex(")")]
+    except ValueError:
+        return 0
+    parts = [p.strip() for p in inner.split(",") if p.strip()]
+    return sum(1 for p in parts if p != "self" and not p.startswith("&self") and not p.startswith("&mut self"))
 
 
 def brace_span(lines, start_idx):
@@ -148,10 +167,22 @@ def java_inventory_ts(sdk_root):
                                  "enum_declaration", "record_declaration"):
                     class_stack = class_stack + [src(node.child_by_field_name("name"))]
                 if node.type in ("method_declaration", "constructor_declaration"):
+                    # Skip abstract/interface declarations (no body block):
+                    # their implementations live on implementor classes.
+                    if not any(c.type == "block" for c in node.children):
+                        return
                     name_node = node.child_by_field_name("name")
                     if name_node is not None:
                         start = node.start_point[0] + 1
                         end = node.end_point[0] + 1
+                        params_node = node.child_by_field_name("parameters")
+                        def _named(c):
+                            v = getattr(c, "is_named")
+                            return v() if callable(v) else v
+                        arity = (
+                            sum(1 for c in params_node.children if _named(c))
+                            if params_node is not None else 0
+                        )
                         text = "\n".join(lines[start - 1:end])
                         if len(text) > MAX_JAVA_CHARS:
                             text = text[:800] + "\n...[snip]...\n" + text[-400:]
@@ -165,6 +196,8 @@ def java_inventory_ts(sdk_root):
                             "start": start,
                             "end": end,
                             "snippet": text,
+                            "arity": arity,
+                            "trivial": (end - start) <= 2,
                         }
                         file_units.append(unit)
                         units.append(unit)
@@ -237,6 +270,8 @@ def java_inventory(sdk_root):
                     "start": i + 1,
                     "end": end + 1,
                     "snippet": snippet,
+                    "arity": count_java_arity(snippet),
+                    "trivial": (end - i) <= 2,
                 }
                 file_units.append(unit)
                 units.append(unit)
@@ -266,8 +301,19 @@ def rust_inventory():
             m = RUST_FN_RE.match(line)
             if not m:
                 continue
+            head = "".join(lines[idx : idx + 6])
+            # Skip trait declarations (signature ends ';' before any body)
+            # and empty-body stubs (`fn x() {}` / next line `}`) — pairing
+            # against them is pure noise.
+            brace_at = head.find("{")
+            semi_at = head.find(";")
+            if semi_at != -1 and (brace_at == -1 or semi_at < brace_at):
+                continue
+            if "{}" in head or (idx + 1 < len(lines) and lines[idx + 1].strip() == "}"):
+                continue
             snippet = "".join(lines[idx : idx + 45])[:MAX_PORT_CHARS]
-            fn = {"name": m.group(1), "file": rel, "line": idx + 1, "snippet": snippet}
+            fn = {"name": m.group(1), "file": rel, "line": idx + 1, "snippet": snippet,
+                  "arity": rust_arity(head)}
             fns.append(fn)
             by_name.setdefault(m.group(1), []).append(fn)
             by_file.setdefault(rel, []).append(fn)
@@ -310,8 +356,13 @@ STOP_TOKENS = {
 }
 
 
+def strip_comments(text):
+    text = re.sub(r'/\*.*?\*/', ' ', text, flags=re.S)
+    return re.sub(r'//[^\n]*', '', text)
+
+
 def tokens(text):
-    words = re.findall(r'[A-Za-z][A-Za-z0-9]*', text)
+    words = re.findall(r'[A-Za-z][A-Za-z0-9]*', strip_comments(text))
     out = set()
     for w in words:
         for part in re.findall(r'[a-z]+|[A-Z][a-z]*|\d+', re.sub(r'([a-z0-9])([A-Z])', r'\1_\2', w)):
@@ -364,7 +415,7 @@ def retrieve(java_units, java_by_basename, rust_by_name, rust_by_file):
                     best_file = min(files, key=file_score)
                     candidates = [u for u in candidates if u["file"] == best_file]
                 java = enclosing_java_method(candidates, int(lineno), int(lineend) if lineend else None)
-                if java is None:
+                if java is None or java.get("trivial"):
                     continue
                 fn_name = enclosing_rust_fn(lines, idx)
                 if fn_name:
@@ -375,12 +426,23 @@ def retrieve(java_units, java_by_basename, rust_by_name, rust_by_file):
                     # sit far from the impl); the runner-up region from a
                     # different fn/window rides along as rust2 so split
                     # implementations are judged on both halves.
-                    lo = max(0, idx - 25)
-                    snippet = "".join(lines[lo : idx + 26])[:MAX_PORT_CHARS]
-                    cands = [{"name": fn_name, "file": rel, "line": idx + 1, "snippet": snippet}]
+                    lo, hi = max(0, idx - 25), idx + 26
+                    if lines[idx].lstrip().startswith(("//", "*")):
+                        # Citation inside a doc comment: snap forward to the
+                        # fn the comment documents.
+                        for j in range(idx, min(len(lines), idx + 16)):
+                            m2 = RUST_FN_RE.match(lines[j])
+                            if m2:
+                                fn_name = m2.group(1)
+                                lo, hi = j, j + 51
+                                break
+                    snippet = "".join(lines[lo:hi])[:MAX_PORT_CHARS]
+                    cands = [{"name": fn_name, "file": rel, "line": lo + 1, "snippet": snippet}]
                     cands.extend(rust_by_file.get(rel, []))
                     for wstart in range(0, max(1, len(lines) - 50), 12):
-                        wname = enclosing_rust_fn(lines, wstart) or "window"
+                        wname = enclosing_rust_fn(lines, wstart)
+                        if wname is None:
+                            continue
                         cands.append({
                             "name": wname, "file": rel, "line": wstart + 1,
                             "snippet": "".join(lines[wstart : wstart + 51])[:MAX_PORT_CHARS],
@@ -398,11 +460,20 @@ def retrieve(java_units, java_by_basename, rust_by_name, rust_by_file):
                     bucket = (java["id"], rel, rust["name"], rust["line"] // 30)
                     add_pair(java, rust, "citation", key=bucket, rust2=rust2)
 
-    # Name twins: skip constructors (method == class) and generic names with
-    # many Rust definitions; rank the rest by identifier overlap with the
-    # Java snippet and drop twins that share no vocabulary with it.
+    # Name twins: skip constructors (method == class), trivial bodies, and
+    # generic names with many Rust definitions; rank by arity closeness,
+    # learned crate preference (from citation pairs), then overlap.
+    from collections import Counter
+    pref = {}
+    for pair in pairs.values():
+        if pair["via"] != "citation":
+            continue
+        jdir = pair["java"]["file"].rsplit("/", 1)[0]
+        crate = pair["rust"]["file"].split("/")[1] if "/" in pair["rust"]["file"] else ""
+        pref.setdefault(jdir, Counter())[crate] += 1
+    pref_crate = {d: c.most_common(1)[0][0] for d, c in pref.items() if c}
     for java in java_units:
-        if java["method"] == java["class"]:
+        if java["method"] == java["class"] or java.get("trivial"):
             continue
         snake = to_snake(java["method"])
         if len(snake) < 6:
@@ -410,13 +481,35 @@ def retrieve(java_units, java_by_basename, rust_by_name, rust_by_file):
         candidates = rust_by_name.get(snake, [])
         if not candidates or len(candidates) > 4:
             continue
-        ranked = sorted(candidates, key=lambda r: -overlap(java["snippet"], r["snippet"]))
+        jdir = java["file"].rsplit("/", 1)[0]
+        wanted = pref_crate.get(jdir)
+        def rank(r, java=java, wanted=wanted):
+            crate = r["file"].split("/")[1] if "/" in r["file"] else ""
+            return (abs(java.get("arity", 0) - r.get("arity", 0)),
+                    0 if crate == wanted else 1,
+                    -overlap(java["snippet"], r["snippet"]))
+        ranked = sorted(candidates, key=rank)
         kept = [r for r in ranked if overlap(java["snippet"], r["snippet"]) >= 2][:2]
         if not kept and ranked and overlap(java["snippet"], ranked[0]["snippet"]) >= 1 and len(snake) >= 9:
             kept = ranked[:1]
         for rust in kept:
             add_pair(java, rust, "name")
-    return list(pairs.values()), ambiguous
+
+    # Magnet budget: cap pairs per Rust fn and per Java method (keep the
+    # highest-overlap, citation-first pairs) so hub fns don't attract
+    # unrelated Java methods via shared vocabulary.
+    ordered = sorted(pairs.values(), key=lambda p: (p["via"] != "citation", -p["overlap"]))
+    kept_pairs = []
+    by_rust, by_java = {}, {}
+    for pair in ordered:
+        rk = (pair["rust"]["file"], pair["rust"]["line"], pair["rust"]["name"])
+        jk = pair["java"]["id"]
+        if by_rust.get(rk, 0) >= 3 or by_java.get(jk, 0) >= 3:
+            continue
+        by_rust[rk] = by_rust.get(rk, 0) + 1
+        by_java[jk] = by_java.get(jk, 0) + 1
+        kept_pairs.append(pair)
+    return kept_pairs, ambiguous
 
 
 def jev_classify(state):
