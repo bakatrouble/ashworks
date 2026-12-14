@@ -10,6 +10,7 @@ use super::super::lower::{LowerMode, lower_records};
 use super::super::paint::{SwfPaint, bitmap_image_fill, paint_for};
 use super::super::path::geometry_for;
 use super::super::tree::FxgNode;
+use super::helpers::{emit_group_mask, emit_leaf_mask, emit_text_node};
 use super::state::{FxgCx, Stage, embed_key};
 use super::transform::Transform;
 use super::{FxgGroup, FxgPiece, FxgTarget};
@@ -143,28 +144,7 @@ fn emit_leaf(
         });
         (node, None, bitmap)
     };
-    // Java `graphicContentNode` processes a leaf mask before emitting the
-    // leaf itself (`FXG2SWFTranscoder.java:366-389`); the mask art lands in
-    // the parent stage and its last placement clips the leaf's depths.
-    if let Some(mask) = node.children.iter().find(|c| c.name == "mask") {
-        let before = stage.placements.len();
-        for m in &mask.children {
-            emit_node(m, parent, parent_alpha, defs, cx, stage, nest + 1)?;
-        }
-        // The mask's art is usually wrapped in a Group (Java
-        // `FXG2SWFTranscoder.mask`:537-576 lowers it as a group sprite);
-        // in the flat emit that group's placements are the last one or
-        // more entries in this stage.
-        let placed = stage.placements.len() - before;
-        if placed > 0
-            && let Some(last) = stage.placements.get_mut(before + placed - 1)
-        {
-            last.clip_depth = Some(last.depth + 1);
-            if node.attr("maskType") == Some("alpha") {
-                last.is_bitmap_cached = Some(true);
-            }
-        }
-    }
+    emit_leaf_mask(node, parent, parent_alpha, defs, cx, stage, nest)?;
     let segs = geometry_for(geometry_node)?;
     let mode = match geometry_node.name.as_str() {
         "Ellipse" => LowerMode::Ellipse,
@@ -189,7 +169,7 @@ fn emit_leaf(
     // Java `graphicContentNode` maps AUTO→NORMAL for non-group nodes
     // (`FXG2SWFTranscoder.java:358-359`) and `placeObject` writes the
     // ordinal into the PO3 blend byte (`:641-655`).
-    stage.push_full(
+    stage.push(
         FxgTarget::Shape(index),
         &t,
         parent_alpha,
@@ -277,34 +257,16 @@ pub(super) fn emit_node(
     match node.name.as_str() {
         "Group" => {
             // Reference layout: a group is its own frameless DefineSprite.
-            // Children place relative to the group origin; the group's
-            // transform and alpha ride on its placement in the parent.
             let local = Transform::from_attrs(&node.attrs);
             let t = parent.then(&local);
             let alpha = parent_alpha * parse_f32(node.attr("alpha"), 1.0);
-            let identity = Transform::default();
             let mut inner = Stage::default();
-            // Java `group` processes the mask first (FXG2SWFTranscoder.java
-            // :457-504) so depth order is mask, then children; the mask's
-            // clip depth covers every child that follows (`:586-592`).
-            // The `<mask>` element itself is not a display-list node —
-            // its contained art is.
-            let mut mask_placements = 0usize;
-            for child in &node.children {
-                if child.name == "mask" {
-                    for m in &child.children {
-                        emit_node(m, &identity, 1.0, defs, cx, &mut inner, nest + 1)?;
-                        mask_placements += 1;
-                    }
-                    continue;
-                }
-                emit_node(child, &identity, 1.0, defs, cx, &mut inner, nest + 1)?;
-            }
-            let total_placements = inner.placements.len() as u16;
+            let mask_placements = emit_group_mask(node, defs, cx, &mut inner, nest)?;
+            let total = inner.placements.len() as u16;
             if mask_placements > 0
                 && let Some(last) = inner.placements.get_mut(mask_placements - 1)
             {
-                last.clip_depth = Some(last.depth + total_placements);
+                last.clip_depth = Some(last.depth + total);
                 if node.attr("maskType") == Some("alpha") {
                     last.is_bitmap_cached = Some(true);
                 }
@@ -326,7 +288,7 @@ pub(super) fn emit_node(
                 // advancedGraphics): PixelBender blends set cacheAsBitmap
                 // on the wrapper sprite's placement (`:331-338`, `:424-429`).
                 let cached = needs_pixel_bender(node).then_some(true);
-                stage.push_full(
+                stage.push(
                     FxgTarget::Group(index),
                     &t,
                     alpha,
@@ -355,25 +317,7 @@ pub(super) fn emit_node(
         | "RadialGradientStroke"
         | "GradientEntry"
         | "BitmapFill" => {}
-        "RichText" | "TextGraphic" => {
-            // Reference: text content lowers through a generated AS3 wrapper
-            // (FlexFXG2SWFTranscoder), so the SWF keeps only an empty
-            // frameless sprite for the element, placed like any other piece.
-            let local = Transform::from_attrs(&node.attrs);
-            let t = parent.then(&local);
-            let index = cx.groups.len();
-            cx.groups.push(FxgGroup::default());
-            cx.order.push(FxgPiece::Group(index));
-            stage.push_full(
-                FxgTarget::Group(index),
-                &t,
-                parent_alpha,
-                None,
-                blend_mode(node, false),
-                None,
-                None,
-            );
-        }
+        "RichText" | "TextGraphic" => emit_text_node(node, parent, parent_alpha, cx, stage)?,
         "filters" => {
             cx.gates.push(FxgGate {
                 element: "filters",

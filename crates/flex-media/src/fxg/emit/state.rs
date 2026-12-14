@@ -99,23 +99,6 @@ pub(super) struct Stage {
 }
 
 impl Stage {
-    pub(super) fn push(&mut self, target: FxgTarget, t: &Transform, alpha: f32) {
-        self.push_cx(target, t, alpha, None);
-    }
-
-    /// Push with an explicit placement color transform (leaf
-    /// `<colorTransform>` / `alpha`); the alpha field stays unset so
-    /// the linker does not double-apply the tint.
-    pub(super) fn push_cx(
-        &mut self,
-        target: FxgTarget,
-        t: &Transform,
-        alpha: f32,
-        color_transform: Option<swf::ColorTransform>,
-    ) {
-        self.push_full(target, t, alpha, color_transform, None, None, None);
-    }
-
     /// Full placement: blend/clip/cache flags ride the same PO3 as the
     /// Java transcoder's `placeObject` (blend) and `mask` (clip depth,
     /// alpha-mask cache) writes.
@@ -123,7 +106,7 @@ impl Stage {
         clippy::too_many_arguments,
         reason = "placement fields mirror the PO3 flag set (depth, matrix, cxform, blend, clip, cache)"
     )]
-    pub(super) fn push_full(
+    pub(super) fn push(
         &mut self,
         target: FxgTarget,
         t: &Transform,

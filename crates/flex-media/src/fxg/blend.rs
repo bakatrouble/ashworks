@@ -28,7 +28,7 @@ pub(super) fn blend_mode(node: &FxgNode, group: bool) -> Option<swf::BlendMode> 
     let name = match raw {
         "auto" if group => {
             let alpha = node.attr("alpha").and_then(|v| v.parse::<f32>().ok());
-            if matches!(alpha, Some(0.0) | Some(1.0)) || node.attr("mobile") == Some("true") {
+            if matches!(alpha, Some(0.0 | 1.0)) || node.attr("mobile") == Some("true") {
                 "normal"
             } else {
                 "layer"

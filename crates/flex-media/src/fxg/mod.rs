@@ -31,6 +31,7 @@
 //!
 //! Lowering is compared structurally, not byte-for-byte: shape/fill census
 //! and bounds match the source, but tessellation differs.
+mod advanced;
 mod attrs;
 mod blend;
 mod bounds;
@@ -51,12 +52,13 @@ mod tree;
 mod validate;
 mod vocab;
 
+pub use advanced::FxgAdvancedClass;
 pub use classify::{
     FxgFill, FxgGate, FxgMapping, FxgShape, FxgSprite, FxgStroke, parse_fxg_color, transcode_fxg,
 };
 pub use emit::{
-    FxgAdvancedClass, FxgBitmap, FxgGroup, FxgPiece, FxgPlacement, FxgSwf, FxgSwfSprite, FxgTarget,
-    fxg_to_swf, fxg_to_swf_with_class, fxg_to_swf_with_images,
+    FxgBitmap, FxgGroup, FxgPiece, FxgPlacement, FxgSwf, FxgSwfSprite, FxgTarget, fxg_to_swf,
+    fxg_to_swf_with_class, fxg_to_swf_with_images,
 };
 pub use symbol::{FlexResourceResolver, FxgSymbolClass, transcode_fxg_symbol_class};
 pub use text::{AdvancedKind, FxgTextWrapper, fxg_text_wrappers, fxg_text_wrappers_with_seed};

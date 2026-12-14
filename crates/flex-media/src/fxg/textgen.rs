@@ -305,19 +305,10 @@ fn generate_node(
     // keep-generated output pins `divElement1.linkNormalFormat` before
     // `divElement1.mxmlChildren`.
     if !is_root || node.name != "RichText" {
-        generate_properties(node, &info, vars, buf);
+        generate_properties(node, info, vars, buf);
     }
-    // Other element children outside <content> on the root remain
-    // unsupported (complex link formats are handled above).
-    if is_root {
-        for child in &node.children {
-            if let TextChild::Elem(child_node) = child
-                && child_node.name != "content"
-                && link_property(child_node).is_none()
-            {
-                return None;
-            }
-        }
+    if is_root && root_children_gate(node) {
+        return None;
     }
     let mut flat: Vec<&TextChild> = Vec::new();
     flatten_content(&node.children, &mut flat);
@@ -361,8 +352,16 @@ fn generate_node(
             info.element_var, children_var, content
         ));
     }
-    generate_properties(node, &info, vars, buf);
+    generate_properties(node, info, vars, buf);
     Some(())
+}
+
+/// Root-only gate: element children outside `<content>` (except
+/// link-format complex properties) are not supported by the port.
+fn root_children_gate(node: &TextTree) -> bool {
+    node.children.iter().any(|child| {
+        matches!(child, TextChild::Elem(e) if e.name != "content" && link_property(e).is_none())
+    })
 }
 
 /// Java `generateRichText` function buffer (the `createText()`

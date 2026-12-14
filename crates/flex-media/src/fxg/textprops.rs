@@ -5,6 +5,7 @@
 
 use super::text::{TextChild, TextTree};
 use super::textgen::{AttrAction, VarInfo, VarKind, Vars, classify_attr};
+use std::fmt::Write as _;
 
 pub(super) fn kind_of(name: &str) -> Option<VarKind> {
     match name {
@@ -57,7 +58,7 @@ pub(super) fn generate_properties(
         buf.push_str("        var tlfElement:TextLayoutFormat = new TextLayoutFormat();\r\n");
         for (name, value) in &prop.attrs {
             if classify_attr(VarKind::Span, name) == AttrAction::DirectQuoted {
-                buf.push_str(&format!("        tlfElement.{name} = \"{value}\";\r\n"));
+                let _ = write!(buf, "        tlfElement.{name} = \"{value}\";\r\n");
             }
         }
         let target = if node.name == "RichText" {
@@ -65,7 +66,7 @@ pub(super) fn generate_properties(
         } else {
             info.element_var.clone()
         };
-        buf.push_str(&format!("        {target}.{property} = tlfElement;\r\n"));
+        let _ = write!(buf, "        {target}.{property} = tlfElement;\r\n");
     }
 }
 
