@@ -43,7 +43,7 @@ esac
 cd "$1" || exit 1
 WT="$PWD"
 export CARGO_TARGET_DIR="$2"
-mkdir -p "$3"
+mkdir -p "$2" "$3"
 L="$3"
 : > "$L/rc.txt"
 stage() {
