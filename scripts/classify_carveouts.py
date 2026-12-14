@@ -53,6 +53,9 @@ import time
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DEFAULT_CACHE = ROOT / "target" / "jev-carveout-cache.jsonl"
 SKIP_DIRS = {"target", "node_modules", ".git", "apache-flex-sdk-4.16.1-src"}
+# Comparator normalization (masking volatile stamps/sizes in blessed-vs-live
+# text) matches literals by design; it is not production emission behaviour.
+SKIP_FILES = {"crates/golden-harness/src/normalize.rs"}
 
 QUESTION = (
     "In this Rust code snippet, is there a carve-out: behaviour branched or "
@@ -87,6 +90,8 @@ def rust_files(include_tests, include_generated):
         for path in sorted(base.rglob("*.rs")):
             rel = path.relative_to(ROOT)
             if SKIP_DIRS.intersection(rel.parts):
+                continue
+            if str(rel) in SKIP_FILES:
                 continue
             if not include_generated and path.name.endswith(".generated.rs"):
                 continue
