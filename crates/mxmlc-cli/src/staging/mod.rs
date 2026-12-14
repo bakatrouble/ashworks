@@ -100,4 +100,5 @@ pub mod paths;
 pub mod pull;
 pub mod swc_inputs;
 pub mod swc_side;
+pub mod theme_sheets;
 pub mod validate;

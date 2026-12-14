@@ -43,6 +43,7 @@ mod resolve;
 mod resolve_pull;
 mod resolve_sibling;
 mod skin_embed;
+mod styles_replay;
 mod timeline;
 mod watcher_dep;
 mod xfl_adapter;

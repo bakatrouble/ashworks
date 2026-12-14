@@ -39,6 +39,10 @@ pub(crate) struct Driven {
 /// Run the driver over the staged roots and the post-driver check.
 /// Reference exit on diagnostics mirrors the rule: exit == number of
 /// `Error:` lines.
+#[allow(
+    clippy::too_many_lines,
+    reason = "driver phase sequence (stage → adapters → compile → post-checks) is one linear pipeline"
+)]
 pub(crate) fn run_driver(
     staged: Staged,
     request: &super::compile::CompileRequest<'_>,
@@ -80,6 +84,7 @@ pub(crate) fn run_driver(
         &rsl_links,
         &runtime_urls,
         &frames,
+        &theme_files,
     );
     let (asc, mxml, css, fxg, i18n) = super::adapters::configured_adapters(
         request,

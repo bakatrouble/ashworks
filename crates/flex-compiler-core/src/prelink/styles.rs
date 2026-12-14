@@ -16,6 +16,22 @@ use crate::{CompilationUnit, Source, codegen};
 /// depending on the port's shorter PreLink loop.
 const LEGACY_SHEET_REPLAYS: usize = 6;
 
+/// Cumulative parses of one SWC `defaults.css` sheet in the generated
+/// styles source. Java `PreLink.processMainUnit` (`PreLink.java:394-405,429`)
+/// re-locates style defaults and re-runs `loadDefaultStyles` per pass;
+/// `addDefaultsCssFiles` prepends the located set each pass
+/// (`CompilerConfiguration.java:2212-2218`), so the list holds 1 copy on
+/// pass 1 and 2 on pass 2. The source regenerated on pass 2 therefore
+/// carries 1 + 2 = 3 parses of each SWC sheet: properties overwrite in
+/// the map, `*Effect` pushes append per parse (`StyleDef.java:566-578`).
+const SWC_SHEET_REPLAYS: usize = 3;
+
+/// Theme sheets sit in a fixed list (`addThemeCssFiles`,
+/// `CompilerConfiguration.java:2266-2269`) parsed once per pass by
+/// `StylesContainer.loadDefaultStyles` (`StylesContainer.java:812-822`),
+/// so the pass-2 regeneration carries 1 + 1 = 2 parses.
+const THEME_SHEET_REPLAYS: usize = 2;
+
 /// Java per-source debuggability for generated units (PreLink /
 /// StylesContainer creation sites): FlexInit, Styles, bundle-info
 /// and embed asset classes are non-debuggable (no DebugFile/Line/
@@ -114,7 +130,7 @@ impl DependencyPreLink {
         }
         // Linked libraries' `defaults.css` only; identical sheets (the same
         // library reached twice) count once.
-        let mut sheets: Vec<(String, String, Vec<String>)> = Vec::new();
+        let mut sheets: Vec<(String, String, Vec<String>, usize)> = Vec::new();
         for location in swc.locations() {
             if !reach::swc_linked(swc, location, &reachable) {
                 continue;
@@ -126,9 +142,24 @@ impl DependencyPreLink {
                 continue;
             };
             let text = String::from_utf8_lossy(bytes).into_owned();
-            if !sheets.iter().any(|(_, existing, _)| existing == &text) {
+            if !sheets.iter().any(|(_, existing, _, _)| existing == &text) {
                 let entries = cached.archive.entries.keys().cloned().collect();
-                sheets.push((location.clone(), text, entries));
+                sheets.push((location.clone(), text, entries, SWC_SHEET_REPLAYS));
+            }
+        }
+        let swc_sheet_count = sheets.len();
+        // Theme sheets load after the SWC defaults so they override them
+        // (`StylesContainer.loadDefaultStyles`, StylesContainer.java:812-822;
+        // fed from the configured `<theme>` files — `Mxmlc.java:186`
+        // `addThemeCssFiles`, populated by `CompilerSwcContext.load`).
+        for (origin, text) in &self.config.theme_sheets {
+            if !sheets.iter().any(|(_, existing, _, _)| existing == text) {
+                sheets.push((
+                    origin.clone(),
+                    text.clone(),
+                    Vec::new(),
+                    THEME_SHEET_REPLAYS,
+                ));
             }
         }
         if !advanced {
@@ -137,7 +168,9 @@ impl DependencyPreLink {
             // `<swc>$defaults.css(0)`); the checker runs over the
             // same linked sheets the body is built from.
             self.styles_warnings.clear();
-            for (location, text, _) in &sheets {
+            // Warnings replay covers the SWC sheets only (theme sheets
+            // attribute to their own files, harvested with the compile).
+            for (location, text, _, _) in &sheets[..swc_sheet_count] {
                 let check = flex_css::check_stylesheet_compat(text, false, 0, class, true);
                 for _ in 0..LEGACY_SHEET_REPLAYS {
                     for diag in &check.diags {

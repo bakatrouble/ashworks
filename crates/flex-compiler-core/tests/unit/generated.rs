@@ -200,6 +200,7 @@ fn styles_body_legacy_gate_selects_template() {
         "/x/spark.swc".to_string(),
         sheet_text.to_string(),
         Vec::new(),
+        1,
     )];
     let mut manifest: HashMap<(String, String), String> = HashMap::new();
     manifest.insert(

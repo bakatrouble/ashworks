@@ -118,6 +118,13 @@ pub struct PreLinkConfig {
     /// `-compiler.debug`: Java emits remote-alias leak traces in
     /// FlexInit only for debuggable compiles.
     pub debug: bool,
+    /// Theme stylesheet texts `(origin, css)` from the configured
+    /// `<theme>` files (`CompilerConfiguration.getThemeFiles` →
+    /// `CompilerSwcContext.getThemeStyleSheets` →
+    /// `StylesContainer.loadDefaultStyles` theme pass). `.css` theme
+    /// files contribute themselves; theme SWCs contribute every `.css`
+    /// entry (origin `<swc>$<entry>`).
+    pub theme_sheets: Vec<(String, String)>,
 }
 
 /// Root `Application`/`Module` attributes the reference loader
@@ -211,6 +218,7 @@ impl Default for PreLinkConfig {
             loader_defaults: LoaderDefaults::default(),
             is_library: false,
             debug: false,
+            theme_sheets: Vec::new(),
         }
     }
 }

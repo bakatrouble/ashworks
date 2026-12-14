@@ -11,7 +11,21 @@ pub(crate) fn keep_config_for(
     rsl_links: &[flex_linker::RslLink],
     runtime_urls: &[String],
     frames: &[crate::staging::FrameEntry],
+    theme_files: &[std::path::PathBuf],
 ) -> PreLinkConfig {
+    // Effective compatibility version (see the field comment below).
+    let compatibility_version = request
+        .args
+        .swc
+        .compiler_mxml_compatibility_version
+        .clone()
+        .unwrap_or_else(|| DEFAULT_COMPATIBILITY_VERSION.to_string());
+    // Theme sheets for the `_Styles` body (Java `Mxmlc.java:186`
+    // `addThemeCssFiles` → `StylesContainer.loadDefaultStyles`).
+    let theme_sheets = crate::staging::theme_sheets::theme_sheet_texts(
+        theme_files,
+        Some(compatibility_version.as_str()),
+    );
     PreLinkConfig {
         keep_generated,
         generated_dir: Some(generated_dir),
@@ -64,14 +78,8 @@ pub(crate) fn keep_config_for(
         // `revision = 0` → `"4.16.0"`), emitted by `PreLink` when the version
         // is not `CURRENT_VERSION` (`MxmlConfiguration.java:70-75,103-106`;
         // `PreLink.java:1810-1825`). No config file sets it.
-        compatibility_version: Some(
-            request
-                .args
-                .swc
-                .compiler_mxml_compatibility_version
-                .clone()
-                .unwrap_or_else(|| DEFAULT_COMPATIBILITY_VERSION.to_string()),
-        ),
+        compatibility_version: Some(compatibility_version),
+        theme_sheets,
         // Forced by the new generated-FlexInit debug field: the
         // `-compiler.debug` flag governs Java's remote-alias traces.
         debug: request.config.compiler.debug.value,

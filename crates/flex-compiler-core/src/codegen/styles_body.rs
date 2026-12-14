@@ -19,9 +19,14 @@ use flex_css::selector::SelectorAst;
 pub struct StyleBodyInput<'a> {
     /// Qualified class name of the styles unit (`_Main_Styles`).
     pub class_name: &'a str,
-    /// `(swc location, defaults.css text, archive entry names)` per linked
-    /// SWC, in link order.
-    pub sheets: &'a [(String, String, Vec<String>)],
+    /// `(origin, css text, archive entry names, replays)` per sheet, in
+    /// load order (SWC `defaults.css` sheets, then theme sheets). `replays`
+    /// is the cumulative number of times the reference's PreLink passes
+    /// parse the sheet by the pass that last regenerates the styles
+    /// source: SWC sheets accumulate in the defaults list (1 + 2 parses,
+    /// `CompilerConfiguration.addDefaultsCssFiles` prepends per pass),
+    /// theme sheets parse once per pass (1 + 1).
+    pub sheets: &'a [(String, String, Vec<String>, usize)],
     /// `(namespace uri, local name)` → dotted qualified class.
     pub manifest: &'a HashMap<(String, String), String>,
     /// Dotted qualified class names the closure reaches.
@@ -69,8 +74,10 @@ pub fn styles_body(input: &StyleBodyInput<'_>) -> StylesBody {
     // sheets resize past cap16), so the bucket simulation sizes by
     // this total, not by the emitted subset.
     let mut embed_total: usize = 0;
-    for (origin, text, _entries) in input.sheets {
+    for (origin, text, _entries, replays) in input.sheets {
         let mut sheet = flex_css::parse_stylesheet(text);
+        // Embed total counts each logical sheet once (the reference embed
+        // map keys by property name, so re-parses add no new entries).
         for rule in &sheet.rules {
             if let Rule::Style(style) = rule {
                 embed_total += style
@@ -86,25 +93,32 @@ pub fn styles_body(input: &StyleBodyInput<'_>) -> StylesBody {
             }
         }
         flex_css::r#gen::qualify_sheet(&mut sheet, &resolve);
-        for rule in &sheet.rules {
-            let Rule::Style(style) = rule else { continue };
-            for selector in &style.selectors {
-                let Some((group, key)) = group_of(&selector.ast, input.reachable, input.advanced)
-                else {
-                    continue;
-                };
-                let slot = *index.entry(key.clone()).or_insert_with(|| {
-                    blocks.push(Block {
-                        key: key.clone(),
-                        group,
-                        ast: selector.ast.clone(),
-                        declarations: Vec::new(),
+        // Java re-parses the sheet on every PreLink pass into the same
+        // persistent StyleDef (`StylesContainer.loadDefaultStyles`):
+        // properties overwrite in the map, effect styles append (see
+        // `merge_declaration`), so replay the merge `replays` times.
+        for _ in 0..(*replays).max(1) {
+            for rule in &sheet.rules {
+                let Rule::Style(style) = rule else { continue };
+                for selector in &style.selectors {
+                    let Some((group, key)) =
+                        group_of(&selector.ast, input.reachable, input.advanced)
+                    else {
+                        continue;
+                    };
+                    let slot = *index.entry(key.clone()).or_insert_with(|| {
+                        blocks.push(Block {
+                            key: key.clone(),
+                            group,
+                            ast: selector.ast.clone(),
+                            declarations: Vec::new(),
+                        });
+                        blocks.len() - 1
                     });
-                    blocks.len() - 1
-                });
-                for decl in &style.declarations {
-                    let decl = embed_value(decl, origin, input.sheets, &mut embed_classes);
-                    merge_declaration(&mut blocks[slot].declarations, &decl);
+                    for decl in &style.declarations {
+                        let decl = embed_value(decl, origin, input.sheets, &mut embed_classes);
+                        merge_declaration(&mut blocks[slot].declarations, &decl);
+                    }
                 }
             }
         }
@@ -222,7 +236,7 @@ fn selector_key(ast: &SelectorAst) -> String {
 fn embed_value(
     decl: &Declaration,
     origin: &str,
-    sheets: &[(String, String, Vec<String>)],
+    sheets: &[(String, String, Vec<String>, usize)],
     classes: &mut Vec<EmbedClass>,
 ) -> Declaration {
     let mut out = decl.clone();
@@ -252,17 +266,26 @@ fn embed_value(
             // `framework.swc$Assets.swf`).
             let own_contains = sheets
                 .iter()
-                .any(|(o, _, entries)| o == origin && entries.iter().any(|e| e == &source));
+                .any(|(o, _, entries, _)| o == origin && entries.iter().any(|e| e == &source));
             let resolved_origin = if own_contains {
                 origin
             } else {
                 sheets
                     .iter()
-                    .find(|(_, _, entries)| entries.iter().any(|e| e == &source))
-                    .map_or(origin, |(o, _, _)| o.as_str())
+                    .find(|(_, _, entries, _)| entries.iter().any(|e| e == &source))
+                    .map_or(origin, |(o, _, _, _)| o.as_str())
             };
             let resolved = format!("{resolved_origin}${source}");
-            let file = format!("{origin}$defaults.css");
+            // SWC sheets attribute embeds to `<swc>$defaults.css`; theme
+            // file sheets (origin already a `.css` path/entry) keep theirs.
+            let file = if std::path::Path::new(origin)
+                .extension()
+                .is_some_and(|e| e.eq_ignore_ascii_case("css"))
+            {
+                origin.to_string()
+            } else {
+                format!("{origin}$defaults.css")
+            };
             let line = decl.line.to_string();
             let embed_args = [
                 format!("symbol=\"{symbol}\""),
@@ -303,9 +326,16 @@ fn embed_class_source(class: &str, embed_args: &[String]) -> String {
     )
 }
 
-/// Later declarations of the same property replace earlier ones.
+/// Later declarations of the same property replace earlier ones in the
+/// properties map (Java `StyleDef.java:575-578`), but `*Effect` styles
+/// append per occurrence with no dedup (lines 566-569): the reference
+/// re-parses sheets every PreLink pass, so effect pushes repeat.
 fn merge_declaration(declarations: &mut Vec<Declaration>, decl: &Declaration) {
     let name = flex_css::r#gen::dehyphenize(&decl.name);
+    if name.ends_with("Effect") {
+        declarations.push(decl.clone());
+        return;
+    }
     match declarations
         .iter_mut()
         .find(|existing| flex_css::r#gen::dehyphenize(&existing.name) == name)
@@ -316,17 +346,33 @@ fn merge_declaration(declarations: &mut Vec<Declaration>, decl: &Declaration) {
 }
 
 /// Turn one block into a style rule, declarations in `HashMap` order.
+///
+/// The Java properties map holds unique names (first-insertion order), so
+/// the bucket simulation runs over unique names only; duplicate effect
+/// declarations round-robin in that order, preserving both the map order
+/// (first occurrence) and the effect-list append order (per replay).
 fn block_rule(block: Block) -> Rule {
-    let names: Vec<String> = block
-        .declarations
-        .iter()
-        .map(|decl| flex_css::r#gen::dehyphenize(&decl.name))
-        .collect();
-    let order = flex_media::hashmap_iteration_order(&names);
-    let declarations = order
-        .into_iter()
-        .map(|i| block.declarations[i].clone())
-        .collect();
+    let mut unique: Vec<String> = Vec::new();
+    let mut by_name: Vec<Vec<usize>> = Vec::new();
+    for (i, decl) in block.declarations.iter().enumerate() {
+        let name = flex_css::r#gen::dehyphenize(&decl.name);
+        if let Some(slot) = unique.iter().position(|u| *u == name) {
+            by_name[slot].push(i);
+        } else {
+            unique.push(name);
+            by_name.push(vec![i]);
+        }
+    }
+    let order = flex_media::hashmap_iteration_order(&unique);
+    let rounds = by_name.iter().map(Vec::len).max().unwrap_or(0);
+    let mut declarations = Vec::with_capacity(block.declarations.len());
+    for round in 0..rounds {
+        for &slot in &order {
+            if let Some(&i) = by_name[slot].get(round) {
+                declarations.push(block.declarations[i].clone());
+            }
+        }
+    }
     Rule::Style(StyleRule {
         selectors: vec![StyledSelector {
             raw: block.key,
