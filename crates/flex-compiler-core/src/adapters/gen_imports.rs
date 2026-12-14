@@ -2,7 +2,7 @@
 
 use asc_frontend::ast::{PackageItem, Program};
 
-use crate::Source;
+use crate::{GeneratedKind, Source};
 
 /// Drop top-level *function* imports (`flash.utils.getDefinitionByName`)
 /// from the generated `mx.managers.SystemManager` loader subclass unit
@@ -23,8 +23,13 @@ use crate::Source;
 /// Namespace imports (`mx.core.mx_internal`) and type imports are
 /// kept: only import paths whose last segment starts lowercase (the
 /// function-import shape in the generated templates) are removed.
+///
+/// Scoped by creation-site kind: only the unit the PreLink loader
+/// generator created as the `mx.managers.SystemManager` subclass
+/// (`PreLink.java:1243`, `processLoaderClass`) is stripped — never
+/// matched by source name.
 pub(super) fn strip_system_manager_function_imports(source: &Source, program: &mut Program) {
-    if source.owner != "PreLink" || !source.name.contains("_mx_managers_SystemManager") {
+    if source.generated_kind != GeneratedKind::SystemManagerLoader {
         return;
     }
     for pkg in &mut program.packages {

@@ -2,8 +2,10 @@
 //! resource-bundle names, and `[AccessibilityClass]` /
 //! `[ResourceBundle]` metadata over the reachable closure.
 
+use super::batch::GeneratedBatch;
 use super::rsl_harvest::{loader_rsl_groups, qualified_type_selectors};
 use crate::CompilationUnit;
+use crate::GeneratedKind;
 use crate::codegen::{self, LoaderData, LoaderKind, PreLinkConfig, StylesData, WatcherData};
 use std::collections::HashMap;
 
@@ -155,7 +157,7 @@ pub(super) fn push_watcher_unit(
     package: &str,
     class: &str,
     chains: Option<&Vec<(usize, Vec<String>)>>,
-    batch: &mut Vec<(String, String, bool)>,
+    batch: &mut GeneratedBatch,
 ) {
     let watcher = codegen::watcher_setup_class(package, class);
     let main = if package.is_empty() {
@@ -171,6 +173,7 @@ pub(super) fn push_watcher_unit(
             chains: chains.cloned(),
         }),
         false,
+        GeneratedKind::WatcherSetup,
     ));
 }
 
@@ -199,15 +202,7 @@ pub(super) fn split_dotted(dotted: &str) -> (String, String) {
     }
 }
 
-/// Reference QNames of a generated `_Styles` body, as extra harvest
-/// roots. Java's inventory at `processResourceBundleNames` time already
-/// includes the compiled `_Styles` unit (`StylesContainer` generates it
-/// during analyze, before `PreLink` runs), so its references pull the
-/// SWC units whose `[ResourceBundle]` histories land in the loader list
-/// (HaloFocusRect → … → UIComponent → skins/core + EffectManager). The
-/// port generates the styles body in the same batch as the loader, so
-/// its references seed the harvest directly. Unparseable bodies (the
-/// hermetic stub always parses) yield no roots.
+/// Reference QNames of a generated `_Styles` body, as extra harvest roots. Java's inventory at `processResourceBundleNames` time already includes the compiled `_Styles` unit (`StylesContainer` generates it during analyze, before `PreLink` runs), so its references pull the SWC units whose `[ResourceBundle]` histories land in the loader list (HaloFocusRect → … → UIComponent → skins/core + EffectManager). The port generates the styles body in the same batch as the loader, so its references seed the harvest directly. Unparseable bodies (the hermetic stub always parses) yield no roots.
 pub(super) fn styles_dep_roots(code: &str) -> Vec<String> {
     let mut roots: Vec<String> = Vec::new();
     if let Ok(program) = asc_frontend::parser::parse(code) {
@@ -267,7 +262,7 @@ pub(super) fn as_factory(
     config: &PreLinkConfig,
     bundle_names: &[String],
     window: Option<&str>,
-    batch: &mut Vec<(String, String, bool)>,
+    batch: &mut GeneratedBatch,
 ) {
     let window = match window {
         Some(window) if config.generate_frame_loader => window,
@@ -277,6 +272,7 @@ pub(super) fn as_factory(
                     codegen::BUNDLE_INFO_SOURCE.to_string(),
                     codegen::emit_resource_bundle_info(&config.locales, bundle_names),
                     true,
+                    GeneratedKind::BundleInfo,
                 ));
             }
             return;
@@ -306,6 +302,7 @@ pub(super) fn as_factory(
             defaults: config.loader_defaults.clone(),
         }),
         true,
+        GeneratedKind::ModuleFactoryLoader,
     ));
 }
 
@@ -315,7 +312,7 @@ pub(super) fn css_batch(
     bundle_names: &[String],
     stem: &str,
     styles_text: Option<codegen::StylesBody>,
-    batch: &mut Vec<(String, String, bool)>,
+    batch: &mut GeneratedBatch,
 ) {
     let styles = codegen::styles_class(stem);
     push_styles_unit(config, styles_text, stem, batch);
@@ -344,6 +341,7 @@ pub(super) fn css_batch(
                 defaults: config.loader_defaults.clone(),
             }),
             true,
+            GeneratedKind::ModuleFactoryLoader,
         ));
     }
 }
@@ -355,12 +353,18 @@ pub(super) fn push_styles_unit(
     config: &PreLinkConfig,
     styles_text: Option<codegen::StylesBody>,
     class: &str,
-    batch: &mut Vec<(String, String, bool)>,
+    batch: &mut GeneratedBatch,
 ) {
     let styles = codegen::styles_class(class);
     let styles_body = styles_text.map(|body| {
         for embed in body.embed_classes {
-            batch.push((format!("{}.as", embed.name), embed.code, false));
+            let entry = (
+                format!("{}.as", embed.name),
+                embed.code,
+                false,
+                GeneratedKind::CssEmbedAsset,
+            );
+            batch.push(entry);
         }
         body.code
     });
@@ -371,7 +375,12 @@ pub(super) fn push_styles_unit(
             inheriting_styles: config.inheriting_styles.clone(),
         })
     });
-    batch.push((format!("{styles}.as"), styles_code, false));
+    batch.push((
+        format!("{styles}.as"),
+        styles_code,
+        false,
+        GeneratedKind::Styles,
+    ));
 }
 
 /// SWC-harvest roots: compiled-`_Styles` references plus `-includes`

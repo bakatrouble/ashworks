@@ -1,7 +1,7 @@
 //! Record extension outputs on the compilation unit (split from
 //! `asc_lower` for the line cap).
 
-use crate::CompilationUnit;
+use crate::{CompilationUnit, GeneratedKind, UnitEmbedClass};
 
 use super::{class_qnames, qualified};
 
@@ -44,7 +44,7 @@ pub(super) fn record_embeds(unit: &mut CompilationUnit, embed: &flex_as3::embed:
         // (SkinTranscoder.java:77 → `EmbedExtension` dep), so the host
         // depends on the synthetic class even without a staged asset.
         unit.add_dependency(qname.clone());
-        if !unit.embed_classes.iter().any(|(name, _)| name == qname) {
+        if !unit.embed_classes.iter().any(|c| &c.qname == qname) {
             // Bare `{` default-package classes need the `package` keyword.
             let code = match code.strip_prefix('{') {
                 Some(rest) => format!("package {{{rest}"),
@@ -53,7 +53,27 @@ pub(super) fn record_embeds(unit: &mut CompilationUnit, embed: &flex_as3::embed:
             // Whole-SWF/XML transcoders bake content into the carrier here.
             let code = super::super::embed_source::special_embed_source(unit, embed, qname, &code)
                 .unwrap_or(code);
-            unit.embed_classes.push((qname.clone(), code));
+            // Creation-site role from the resolved asset (CSS/font
+            // carriers vs plain assets); generated siblings without
+            // an asset row (skin subclasses, PBJ ByteArray) are plain.
+            let kind = embed
+                .assets
+                .iter()
+                .find(|asset| &asset.asset_class == qname)
+                .map_or(GeneratedKind::EmbedAsset, |asset| {
+                    if asset.css_embed {
+                        GeneratedKind::CssEmbedAsset
+                    } else if asset.font_embed {
+                        GeneratedKind::FontEmbedAsset
+                    } else {
+                        GeneratedKind::EmbedAsset
+                    }
+                });
+            unit.embed_classes.push(UnitEmbedClass {
+                qname: qname.clone(),
+                code,
+                kind,
+            });
         }
     }
 }
@@ -112,7 +132,7 @@ pub(super) fn strip_embed_classes(
     let generated: std::collections::HashSet<&str> = unit
         .embed_classes
         .iter()
-        .map(|(qname, _)| qname.as_str())
+        .map(|c| c.qname.as_str())
         .collect();
     let user: std::collections::HashSet<String> = class_qnames(original).into_iter().collect();
     let strip = |qname: &str| generated.contains(qname) && !user.contains(qname);

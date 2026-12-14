@@ -328,6 +328,12 @@ pub struct Emitter<'a> {
     /// self-`Multiname` lookup instead of `getscopeobject 0`. The driver
     /// registers every class first type-referenced by an earlier unit.
     placeholders: HashSet<String>,
+    /// This unit is a generated CSS embed asset carrier (driver-set
+    /// from the source's creation-site kind, see
+    /// [`Emitter::set_embed_css_asset`]): a placeholder class in
+    /// such a unit publishes via a plain QName self-lookup instead
+    /// of the Multiname-over-package-set form.
+    embed_css_asset: bool,
     /// Declared names (with types) of enclosing function frames, outermost
     /// first, for captured-variable resolution in nested closures.
     cap_scopes: Vec<Vec<(String, Option<A::TypeExpression>, bool)>>,

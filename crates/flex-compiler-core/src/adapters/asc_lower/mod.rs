@@ -266,6 +266,7 @@ pub(super) fn finish_generate_with(
     opts.file_private_ticket = unit.file_private_ticket;
     opts.debug_ops = Some(opts.debug && source.is_debuggable);
     opts.debug_file_verbatim = source.debug_file_verbatim;
+    opts.embed_css_asset = source.generated_kind == crate::GeneratedKind::CssEmbedAsset;
     opts.debug_relative_path.clone_from(&source.relative_path);
     opts.implements_entry_ordinal = unit.implements_entry_ordinal;
     let bytes = crate::abc_emit::emit_program_abc_with_placeholders_opts(

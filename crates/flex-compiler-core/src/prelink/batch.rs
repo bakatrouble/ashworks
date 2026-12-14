@@ -11,7 +11,12 @@ use super::harvest::{
 use super::main_role::MainRole;
 use super::rsl_harvest::{harvest_loader_config, mxml_loader_data};
 use crate::CompilationUnit;
+use crate::GeneratedKind;
 use crate::codegen::{self, FlexInitData, LoaderKind, PreLinkConfig, ResourceModuleData};
+
+/// One generated batch entry: `(source name, code, save-generated
+/// rename?, creation-site kind)`.
+pub(super) type GeneratedBatch = Vec<(String, String, bool, GeneratedKind)>;
 
 impl DependencyPreLink {
     /// The `(link-name, code, save-generated-rename?)` batch for a role.
@@ -19,11 +24,11 @@ impl DependencyPreLink {
         &mut self,
         role: &MainRole,
         units: &[CompilationUnit],
-    ) -> Vec<(String, String, bool)> {
+    ) -> GeneratedBatch {
         let (owned_config, bundle_names, mixin_hits, styles_body, flex_init_harvest) =
             self.harvest_inputs(role, units);
         let config = &owned_config;
-        let mut batch: Vec<(String, String, bool)> = Vec::new();
+        let mut batch: GeneratedBatch = Vec::new();
         match role {
             MainRole::MxmlApp {
                 package,
@@ -94,6 +99,7 @@ impl DependencyPreLink {
                     bundles: config.include_resource_bundles.clone(),
                 }),
                 false,
+                GeneratedKind::OtherGenerated,
             ));
         }
         batch
@@ -190,7 +196,7 @@ fn mxml_batch(
     styles_text: Option<codegen::StylesBody>,
     extra_mixins: &[String],
     flex_init_harvest: &FlexInitHarvest,
-    batch: &mut Vec<(String, String, bool)>,
+    batch: &mut GeneratedBatch,
 ) {
     let styles = codegen::styles_class(class);
     push_styles_unit(config, styles_text, class, batch);
@@ -245,10 +251,18 @@ fn mxml_batch(
             main_class: class.to_string(),
         }),
         true,
+        GeneratedKind::FlexInit,
     ));
     if config.generate_frame_loader {
         let loader = codegen::loader_class(class, base);
         let mixins = extend_mixins(loader_mixins(Some(&flex_init), &styles), extra_mixins);
+        let loader_kind = match kind {
+            LoaderKind::SystemManager => GeneratedKind::SystemManagerLoader,
+            LoaderKind::ModuleFactory => GeneratedKind::ModuleFactoryLoader,
+            // Unreachable from the MXML batch callers (app/module only);
+            // kept verbatim-free like the pre-kind name rules.
+            LoaderKind::SpriteFactory => GeneratedKind::OtherGenerated,
+        };
         batch.push((
             codegen::loader_source(&loader),
             codegen::emit_loader(&mxml_loader_data(
@@ -260,6 +274,7 @@ fn mxml_batch(
                 bundle_names,
             )),
             true,
+            loader_kind,
         ));
     }
     if bindings {
@@ -275,13 +290,14 @@ fn component_batch(
     class: &str,
     bindings: bool,
     watcher_chains: Option<&Vec<(usize, Vec<String>)>>,
-    batch: &mut Vec<(String, String, bool)>,
+    batch: &mut GeneratedBatch,
 ) {
     if !config.locales.is_empty() {
         batch.push((
             codegen::BUNDLE_INFO_SOURCE.to_string(),
             codegen::emit_resource_bundle_info(&config.locales, bundle_names),
             true,
+            GeneratedKind::BundleInfo,
         ));
     }
     if bindings {

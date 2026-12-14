@@ -56,6 +56,7 @@ impl<'a> super::Emitter<'a> {
             regions: Vec::new(),
             fn_depth: 0,
             placeholders: HashSet::new(),
+            embed_css_asset: false,
             cap_scopes: Vec::new(),
             dynamic_classes: HashSet::new(),
             source_name: None,

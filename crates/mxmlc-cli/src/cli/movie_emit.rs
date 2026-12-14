@@ -68,8 +68,13 @@ fn unit_embeds(
         .map(|asset| {
             // RichText wrapper classes ride `embed_classes`; the linker
             // binds each to its text sprite.
+            let embed_pairs: Vec<(String, String)> = unit
+                .embed_classes
+                .iter()
+                .map(|c| (c.qname.clone(), c.code.clone()))
+                .collect();
             let text_wrappers =
-                flex_linker::fxg_text_wrapper_names(&unit.embed_classes, &asset.class_name);
+                flex_linker::fxg_text_wrapper_names(&embed_pairs, &asset.class_name);
             flex_linker::EmbedAsset::new(
                 &asset.class_name,
                 flex_linker::AssetKind::Fxg {

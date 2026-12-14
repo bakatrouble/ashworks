@@ -262,6 +262,15 @@ impl<'a> super::Emitter<'a> {
         self.placeholders = names.into_iter().collect();
     }
 
+    /// Mark this unit as a generated CSS embed asset carrier (the
+    /// driver sets it from the source's creation-site kind): its
+    /// placeholder class publishes with a plain QName self-lookup
+    /// instead of the Multiname-over-package-set form the other
+    /// placeholder classes use.
+    pub fn set_embed_css_asset(&mut self, on: bool) {
+        self.embed_css_asset = on;
+    }
+
     /// Debug `ns:` part for a member method, mirroring
     /// `FlowAnalyzer.computeNamespaces` (`FlowAnalyzer.java:3080-3178`)
     /// feeding `Context.debugName` (`Context.java:1610-1646`):

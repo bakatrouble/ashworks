@@ -4,7 +4,8 @@
 //! reference frame-1 ABC (v08 `create` callsite evidence).
 
 use flex_compiler_core::{
-    AscAdapter, CompileConfig, Driver, NoPreLink, NullBenchmark, Source, SubCompiler, SymbolTable,
+    AscAdapter, CompileConfig, Driver, GeneratedKind, NoPreLink, NullBenchmark, Source,
+    SubCompiler, SymbolTable,
 };
 
 const CODE: &str = "package { \
@@ -57,11 +58,27 @@ fn get_definition_by_name_ns_uris(bytes: &[u8]) -> Vec<String> {
 
 #[test]
 fn system_manager_generated_unit_falls_back_to_public_package() {
+    let bytes = compile_root(Source::generated_with_kind(
+        "_Main_mx_managers_SystemManager.as",
+        CODE,
+        GeneratedKind::SystemManagerLoader,
+    ));
+    assert_eq!(get_definition_by_name_ns_uris(&bytes), vec![String::new()]);
+}
+
+#[test]
+fn system_manager_name_alone_does_not_strip_imports() {
+    // Fail-before shape: a unit merely named like the loader (kind
+    // says otherwise) keeps its declaring-package resolution; the
+    // strip keys on the creation-site kind, not the source name.
     let bytes = compile_root(Source::generated(
         "_Main_mx_managers_SystemManager.as",
         CODE,
     ));
-    assert_eq!(get_definition_by_name_ns_uris(&bytes), vec![String::new()]);
+    assert_eq!(
+        get_definition_by_name_ns_uris(&bytes),
+        vec!["flash.utils".to_string()]
+    );
 }
 
 #[test]

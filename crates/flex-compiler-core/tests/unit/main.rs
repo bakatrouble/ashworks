@@ -29,6 +29,7 @@ mod flexinit_order;
 mod flexinit_order_big;
 mod fxg;
 mod gen_imports;
+mod gen_kinds;
 mod generated;
 mod generated_loader;
 mod i18n;

@@ -289,8 +289,11 @@ impl SubCompiler for FxgAdapter {
         let wrappers = flex_media::fxg_text_wrappers(text.as_bytes(), &package, &class);
         for wrapper in &wrappers {
             unit.add_dependency(wrapper.qualified_name.clone());
-            unit.embed_classes
-                .push((wrapper.qualified_name.clone(), wrapper.source.clone()));
+            unit.embed_classes.push(crate::UnitEmbedClass {
+                qname: wrapper.qualified_name.clone(),
+                code: wrapper.source.clone(),
+                kind: crate::GeneratedKind::EmbedAsset,
+            });
         }
         if let Some(config) = &self.keep_generated {
             let main = crate::codegen::generated_name(&package, &class, "-generated.as");

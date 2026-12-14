@@ -4,6 +4,55 @@ use std::path::{Path, PathBuf};
 
 use crate::mime;
 
+/// Creation-site role of a generated unit, mirroring the Java sites
+/// that construct its `Source` (`flex2.compiler.Source` ctor overloads:
+/// the 7-arg ctor with explicit `isDebuggable`, and the
+/// `(file, original, shortName, …)` ctor used for loader classes,
+/// which hardcodes debuggable and leaves the owner null so
+/// `BytecodeEmitter.DebugFile` keeps the bare TextFile name).
+/// Set only where the unit is created (PreLink batch / embed
+/// generators); consumers branch on this, never on the source name.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum GeneratedKind {
+    /// Hand-written or otherwise unclassified source.
+    #[default]
+    None,
+    /// `_X_FlexInit` mixin (`PreLink.java:1071`, debuggable=false).
+    FlexInit,
+    /// `_X_Styles` (`StylesContainer.java:696` `createSource`, false).
+    Styles,
+    /// `_CompiledResourceBundleInfo` (`PreLink.java:2661`, false).
+    BundleInfo,
+    /// `mx.managers.SystemManager` loader subclass
+    /// (`PreLink.java:1243` + `Source.java:64-68`: debuggable, owner
+    /// null ⇒ verbatim `DebugFile` name).
+    SystemManagerLoader,
+    /// `mx.core.FlexModuleFactory` factory subclass (same
+    /// `PreLink.java:1243` site, AS/CSS/module flavor).
+    ModuleFactoryLoader,
+    /// `_XWatcherSetupUtil` (`DataBindingExtension.java:195-201`
+    /// creates it non-debuggable in Java; the port keeps its
+    /// debuggable default, preserved from the pre-kind name rules).
+    WatcherSetup,
+    /// Plain `[Embed]`/transcoder asset class
+    /// (`EmbedEvaluator.java:432` creates asset sources; the port
+    /// keeps the debuggable default for plain assets, preserved).
+    EmbedAsset,
+    /// CSS embed carrier (`_class_embed_css_…`): created by the
+    /// styles-body embed generator and by `EmbedExtension` for
+    /// `_embed_css_` vars (Java `StylesContainer.java:696` /
+    /// `EmbedEvaluator.java:432`, non-debuggable). Its placeholder
+    /// self-lookup is a plain QName (probed blessed shape).
+    CssEmbedAsset,
+    /// `@font-face` embed asset (`_embed__font_…` vars; Java
+    /// `StyleModule.java:846` naming, non-debuggable via
+    /// `EmbedEvaluator.java:432`).
+    FontEmbedAsset,
+    /// Other PreLink-generated unit (companion renderers, resource
+    /// module): defaults preserved.
+    OtherGenerated,
+}
+
 /// One input file being compiled. Mirrors `flex2.compiler.Source`
 /// (identity: file + path root + QName; flags: internal/root/debuggable).
 #[derive(Debug, Clone)]
@@ -23,6 +72,9 @@ pub struct Source {
     pub is_internal: bool,
     pub is_root: bool,
     pub is_debuggable: bool,
+    /// Creation-site role for generated units (see [`GeneratedKind`]);
+    /// [`GeneratedKind::None`] for ordinary sources.
+    pub generated_kind: GeneratedKind,
     /// `DebugFile` keeps the bare source name verbatim (generated
     /// loader/factory TextFile sources; root sources reconstruct).
     pub debug_file_verbatim: bool,
@@ -53,6 +105,7 @@ impl Source {
             is_internal: false,
             is_root: false,
             is_debuggable: true,
+            generated_kind: GeneratedKind::None,
             debug_file_verbatim: false,
             relative_path: None,
             inline_text: None,
@@ -91,8 +144,36 @@ impl Source {
     /// Owner `PreLink` marks it as generated so main-unit detection skips
     /// it; content is inline ActionScript compiled by the ASC adapter.
     pub fn generated(name: impl Into<String>, text: impl Into<String>) -> Self {
+        Self::generated_with_kind(name, text, GeneratedKind::OtherGenerated)
+    }
+
+    /// A generated unit with its creation-site [`GeneratedKind`]: the
+    /// kind carries the debuggability flags Java sets at the creation
+    /// site (non-debuggable: FlexInit/Styles/BundleInfo/CSS+font embed
+    /// assets; verbatim DebugFile: loader/factory subclasses), so no
+    /// consumer matches on the source name.
+    pub fn generated_with_kind(
+        name: impl Into<String>,
+        text: impl Into<String>,
+        kind: GeneratedKind,
+    ) -> Self {
         let mut s = Self::new(name, mime::AS, "PreLink", 0);
         s.inline_text = Some(text.into());
+        s.generated_kind = kind;
+        match kind {
+            GeneratedKind::FlexInit
+            | GeneratedKind::Styles
+            | GeneratedKind::BundleInfo
+            | GeneratedKind::CssEmbedAsset
+            | GeneratedKind::FontEmbedAsset => s.is_debuggable = false,
+            GeneratedKind::SystemManagerLoader | GeneratedKind::ModuleFactoryLoader => {
+                s.debug_file_verbatim = true;
+            }
+            GeneratedKind::None
+            | GeneratedKind::WatcherSetup
+            | GeneratedKind::EmbedAsset
+            | GeneratedKind::OtherGenerated => {}
+        }
         s
     }
 

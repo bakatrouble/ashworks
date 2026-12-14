@@ -134,6 +134,13 @@ pub struct EmbedAsset {
     pub kind: DefineKind,
     /// Ordered `[Embed]` params (insertion order, like Java's map).
     pub embed_map: Vec<(String, String)>,
+    /// CSS-carrier embed: the declaring var is a generated
+    /// `_embed_css_…` var (Java `AtEmbed`/styles naming), so the
+    /// asset class is the `_class_embed_css_…` carrier.
+    pub css_embed: bool,
+    /// `@font-face` embed: the declaring var is a generated
+    /// `_embed__font_…` var (Java `StyleModule.java:846` naming).
+    pub font_embed: bool,
 }
 
 /// Java `EmbedExtension` (+`EmbedEvaluator`, `EmbedSkinClassEvaluator`).
@@ -200,7 +207,9 @@ impl Extension for EmbedExtension {
                     continue;
                 }
                 // `_embed_css_` vars share the `_class` name.
-                let asset_short = if v.name.starts_with("_embed_css_") {
+                let css_embed = v.name.starts_with("_embed_css_");
+                let font_embed = v.name.starts_with("_embed__font_");
+                let asset_short = if css_embed {
                     format!("_class{}", v.name)
                 } else {
                     format!("{ref_name}_{}", v.name)
@@ -314,6 +323,8 @@ impl Extension for EmbedExtension {
                     symbol,
                     kind,
                     embed_map: ordered,
+                    css_embed,
+                    font_embed,
                 });
                 // `generateClassInitializer` / `generateStringInitializer`.
                 if v.ty == "Class" {

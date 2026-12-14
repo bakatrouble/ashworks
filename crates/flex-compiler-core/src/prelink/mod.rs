@@ -1,16 +1,8 @@
 //! Real `PreLink` step: dependency-driven source injection + version stamp.
 //!
-//! Java sources: `flex2.compiler.PreLink` (interface), `flex2.tools.PreLink`
-//! (`run` returning whether new sources arrived, `postRun` emitting
-//! synthetic link-in units), driven by `CompilerAPI.compile`'s
-//! `count < 1000` loop, fed by `getMessagingClasses` / `getIncludeClasses` /
-//! `getIncludeResources`.
+//! Java sources: `flex2.compiler.PreLink` (interface), `flex2.tools.PreLink` (`run` returning whether new sources arrived, `postRun` emitting synthetic link-in units), driven by `CompilerAPI.compile`'s `count < 1000` loop, fed by `getMessagingClasses` / `getIncludeClasses` / `getIncludeResources`.
 //!
-//! [`DependencyPreLink`] covers the dependency-injection core over
-//! [`crate::resolve`] discovery plus the generated `postRun` units
-//! (FlexInit, loader subclass, `_Styles`, bundle info, watcher).
-//! Explicit `mixins` model the include-passes (`--includes`, messaging
-//! classes) as always-injected QNames.
+//! [`DependencyPreLink`] covers the dependency-injection core over [`crate::resolve`] discovery plus the generated `postRun` units (FlexInit, loader subclass, `_Styles`, bundle info, watcher). Explicit `mixins` model the include-passes (`--includes`, messaging classes) as always-injected QNames.
 //!
 //! Gaps (linker-crate work, noted not hidden): RSL/FRM wiring, font
 //! snapshot embedding, style-dependency loop, license-map classes,
@@ -22,7 +14,8 @@ use std::collections::{HashMap, HashSet};
 
 use crate::codegen::{self, PreLinkConfig};
 use crate::{
-    CompilationUnit, CompilerContext, PreLink, Source, SourcePath, SymbolTable, Workflow,
+    CompilationUnit, CompilerContext, GeneratedKind, PreLink, Source, SourcePath, SymbolTable,
+    Workflow,
     resolve::{SwcLibpath, discover_missing_sources},
 };
 
@@ -148,31 +141,29 @@ impl DependencyPreLink {
             return false;
         }
         let mut added = false;
-        for (name, code, renamed) in batch {
+        for (name, code, renamed, kind) in batch {
             if self.injected.insert(name.clone()) {
-                if name.starts_with("_class_embed_css_") {
+                if kind == GeneratedKind::CssEmbedAsset {
                     self.embed_classes
                         .push(name.trim_end_matches(".as").to_string());
                 }
                 let _ = codegen::maybe_keep_generated(&self.config, &name, renamed, &code);
-                let mut source = Source::generated(name.clone(), code.clone());
-                styles::apply_generated_debug_flags(&mut source);
-                sources.push(source);
+                sources.push(Source::generated_with_kind(
+                    name.clone(),
+                    code.clone(),
+                    kind,
+                ));
                 self.injected_code.insert(name, code);
                 added = true;
-            } else if name.ends_with("_Styles.as") || name.contains("_FlexInit-generated.as") {
-                // Recomputed styles bodies and FlexInit converge to a
-                // fixed point as reachability grows (embed-class units
-                // such as FXG text wrappers compile in later rounds):
-                // replace the injected unit when the new body only gains
-                // selector blocks / accessibility implementations
-                // (monotonic, so this fires a bounded number of times),
-                // then recompile it.
+            } else if matches!(kind, GeneratedKind::Styles | GeneratedKind::FlexInit) {
+                // Recomputed styles/FlexInit bodies converge monotonically
+                // (selector blocks / accessibility impls only gain): replace
+                // the injected unit when the new body only gains, recompile.
                 let replace = match self.injected_code.get(&name) {
                     Some(old) => {
                         old != &code
-                            && generated_growth_key(&name, old)
-                                .is_subset(&generated_growth_key(&name, &code))
+                            && generated_growth_key(kind, old)
+                                .is_subset(&generated_growth_key(kind, &code))
                     }
                     None => false,
                 };
@@ -194,9 +185,10 @@ impl DependencyPreLink {
 }
 
 /// Fixed-point growth key: `_Styles` selector headers / FlexInit
-/// accessibility calls (both monotone as reachability grows).
-fn generated_growth_key(name: &str, code: &str) -> HashSet<String> {
-    if name.ends_with("_Styles.as") {
+/// accessibility calls (both monotone as reachability grows),
+/// dispatched on the creation-site kind, not the source name.
+fn generated_growth_key(kind: GeneratedKind, code: &str) -> HashSet<String> {
+    if kind == GeneratedKind::Styles {
         style_blocks(code)
     } else {
         code.lines()
@@ -300,16 +292,18 @@ impl PreLink for DependencyPreLink {
         }
         // `[Embed]` asset classes the units declare (generated sources).
         for unit in units.iter() {
-            for (qname, code) in &unit.embed_classes {
+            for embed_class in &unit.embed_classes {
                 // Generated-unit names are file paths in the
                 // reference (package dots as separators), e.g.
                 // `fxg/views/x14_Text<HASH>.as` for FXG text
                 // wrappers (staged link-report evidence).
-                let name = format!("{}.as", qname.replace('.', "/"));
+                let name = format!("{}.as", embed_class.qname.replace('.', "/"));
                 if self.injected.insert(name.clone()) {
-                    let mut source = Source::generated(name, code.clone());
-                    styles::apply_generated_debug_flags(&mut source);
-                    sources.push(source);
+                    sources.push(Source::generated_with_kind(
+                        name,
+                        embed_class.code.clone(),
+                        embed_class.kind,
+                    ));
                     added = true;
                 }
             }
@@ -328,7 +322,7 @@ impl PreLink for DependencyPreLink {
     /// the generated `_version` / mixin units `postRun` appends.
     fn post_run(&mut self, units: &mut Vec<CompilationUnit>) {
         for unit in units.iter_mut() {
-            if unit.source_name.ends_with("_Styles.as") {
+            if unit.generated_kind == GeneratedKind::Styles {
                 for class in &self.embed_classes {
                     unit.add_dependency(class.clone());
                 }
@@ -393,6 +387,7 @@ impl PreLink for DependencyPreLink {
             embed_classes: Vec::new(),
             mxml_components: Vec::new(),
             mxml_known_defs: Vec::new(),
+            generated_kind: GeneratedKind::None,
             file_private_ticket: None,
         });
     }

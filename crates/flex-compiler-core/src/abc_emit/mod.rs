@@ -84,6 +84,10 @@ pub struct EmitOptions {
     /// so the file-private namespace — and, under `-debug`, the
     /// `DebugFile` name — carry that basename).
     pub emit_source_name: Option<String>,
+    /// This unit is a generated CSS embed asset carrier (source
+    /// creation-site kind): its placeholder class publishes via a
+    /// plain QName self-lookup (see `Emitter::set_embed_css_asset`).
+    pub embed_css_asset: bool,
 }
 
 /// Emit one ABC image for an already-parsed program, with the
@@ -133,6 +137,7 @@ pub fn emit_program_abc_with_opts(
     emitter.set_debug_line_map(opts.debug_line_map.clone());
     emitter.set_source_eof_line(opts.source_eof_line);
     emitter.set_file_private_ticket(opts.file_private_ticket);
+    emitter.set_embed_css_asset(opts.embed_css_asset);
     emitter
         .emit_program_with(program, chains)
         .map_err(|err| err.to_string())?;
@@ -182,6 +187,7 @@ pub fn emit_program_abc_with_placeholders_opts<S: std::hash::BuildHasher>(
     emitter.set_placeholders(placeholders);
     emitter.set_source_name(source_name.map(str::to_string));
     emitter.set_file_private_ticket(opts.file_private_ticket);
+    emitter.set_embed_css_asset(opts.embed_css_asset);
     emitter.set_external_classes(external_classes.clone());
     emitter
         .emit_program_with(

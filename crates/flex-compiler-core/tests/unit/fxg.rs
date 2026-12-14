@@ -136,7 +136,8 @@ fn fxg_adapter_emits_text_wrapper_units() {
     let input = drive_fxg("fxg/views/x9.fxg", RICH_TEXT_X9).expect("rich text fxg compiles");
     let unit = &input.units[0];
     assert_eq!(unit.embed_classes.len(), 1, "{:?}", unit.embed_classes);
-    let (qname, source) = &unit.embed_classes[0];
+    let embed_class = &unit.embed_classes[0];
+    let (qname, source) = (&embed_class.qname, &embed_class.code);
     assert!(
         qname.starts_with("fxg.views.x9_Text"),
         "wrapper qname: {qname}"
@@ -163,7 +164,7 @@ fn fxg_adapter_emits_text_wrapper_units() {
         plain.units[0]
             .embed_classes
             .iter()
-            .flat_map(|(_, source)| flex_compiler_core::codegen::scrape_as3_imports(source))
+            .flat_map(|c| flex_compiler_core::codegen::scrape_as3_imports(&c.code))
             .next()
             .is_none()
     );

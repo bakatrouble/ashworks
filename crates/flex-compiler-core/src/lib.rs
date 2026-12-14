@@ -51,8 +51,12 @@ pub use resolve::{
     expand_locale_token, expand_path_element, expand_path_list, is_external_qname,
     is_wildcard_spec, mime_for_path, package_of_namespace_uri,
 };
-pub use source::{Source, SourceList, SourcePath, SourceResolver, decode_source_text};
-pub use unit::{CompilationUnit, CompilerContext, SymbolTable, UnitAsset, UnitEmbed, UnitImage};
+pub use source::{
+    GeneratedKind, Source, SourceList, SourcePath, SourceResolver, decode_source_text,
+};
+pub use unit::{
+    CompilationUnit, CompilerContext, SymbolTable, UnitAsset, UnitEmbed, UnitEmbedClass, UnitImage,
+};
 pub use workflow::Workflow;
 
 /// Crate identifier, mirroring the Java package family it ports.

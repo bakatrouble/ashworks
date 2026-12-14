@@ -6,7 +6,7 @@ use std::collections::HashSet;
 use super::DependencyPreLink;
 use super::main_role::MainRole;
 use super::reach;
-use crate::{CompilationUnit, Source, codegen};
+use crate::{CompilationUnit, codegen};
 
 /// Java re-parses each SWC sheet on every PreLink pass, and
 /// `addDefaultsCssFiles` accumulates the same sheet again on each pass
@@ -32,27 +32,10 @@ const SWC_SHEET_REPLAYS: usize = 3;
 /// so the pass-2 regeneration carries 1 + 1 = 2 parses.
 const THEME_SHEET_REPLAYS: usize = 2;
 
-/// Java per-source debuggability for generated units (PreLink /
-/// StylesContainer creation sites): FlexInit, Styles, bundle-info
-/// and embed asset classes are non-debuggable (no DebugFile/Line/
-/// Local ops); loader/factory sources inherit the main unit's
-/// flag and keep their bare TextFile name verbatim. Everything
-/// else (watcher setup, resource modules) keeps the defaults.
-pub(super) fn apply_generated_debug_flags(source: &mut Source) {
-    let name = source.name.as_str();
-    if name.contains("_FlexInit")
-        || name.ends_with("_Styles.as")
-        || name.contains("_CompiledResourceBundleInfo")
-        || name.contains("_class_embed_css_")
-        || name.contains("__embed__font_")
-    {
-        source.is_debuggable = false;
-    } else if name.contains("_mx_managers_SystemManager.as")
-        || name.contains("_mx_core_FlexModuleFactory.as")
-    {
-        source.debug_file_verbatim = true;
-    }
-}
+// Per-source debuggability for generated units is set at creation
+// from the Java creation sites (`Source::generated_with_kind`, see
+// `GeneratedKind`): FlexInit/Styles/bundle-info/CSS+font embed
+// assets non-debuggable, loader/factory sources verbatim DebugFile.
 
 impl DependencyPreLink {
     /// Attach the SWC-sheet warnings harvested by `styles_text` to

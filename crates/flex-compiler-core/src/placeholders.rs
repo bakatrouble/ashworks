@@ -143,8 +143,8 @@ pub fn placeholder_holders(units: &[CompilationUnit], idx: usize) -> Vec<String>
                     // Sourceless `[Embed(skinClass)]` generated subclasses
                     // ride `embed_classes` with no `UnitEmbed` asset row;
                     // their defining unit still sees them as forward refs.
-                    || other.embed_classes.iter().any(|(name, _)| {
-                        name.rsplit(['.', ':']).next() == Some(short.as_str())
+                    || other.embed_classes.iter().any(|c| {
+                        c.qname.rsplit(['.', ':']).next() == Some(short.as_str())
                             // `XMLTranscoder` classes are normal (slot-1)
                             // definitions, not forward references.
                             && !other.embeds.iter().any(|e| {

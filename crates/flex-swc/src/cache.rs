@@ -213,6 +213,11 @@ impl SwcCache {
     }
 }
 
+/// Directory-scan filter: Java `SwcCache.getSwcs`
+/// (`SwcCache.java:66,219-220`) skips `*-generated.swc` by filename
+/// suffix (`GENSWC_EXTENSION`) — the name IS the reference
+/// mechanism here (no creation-site kind exists for on-disk SWCs),
+/// so this stays name-based by design.
 fn is_cacheable_swc(p: &Path) -> bool {
     p.is_file()
         && p.extension().is_some_and(|x| x == "swc")

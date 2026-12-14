@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 
-use crate::{Source, Workflow};
+use crate::{GeneratedKind, Source, Workflow};
 
 /// Per-unit compiler state. Mirrors `flex2.compiler.CompilationUnit`:
 /// one `Source` + syntax tree placeholder + [`CompilerContext`] +
@@ -84,9 +84,9 @@ pub struct CompilationUnit {
     /// `[Embed]` assets the unit declares (flex-as3 `EmbedAsset`), in source
     /// order; the linker transcodes them into the movie.
     pub embeds: Vec<UnitEmbed>,
-    /// Generated embed asset classes `(qualified name, source)` the driver
-    /// compiles as extra units.
-    pub embed_classes: Vec<(String, String)>,
+    /// Generated embed asset classes the driver compiles as extra
+    /// units, each with its creation-site [`GeneratedKind`].
+    pub embed_classes: Vec<UnitEmbedClass>,
     /// MXML component table for attribute validation: `(class qname,
     /// merged component view)` for every component tag in this document,
     /// built in `parse1` when SWC definitions are seeded. Empty keeps the
@@ -95,6 +95,10 @@ pub struct CompilationUnit {
     /// Definition names known at `parse1` (SWC seeds), for the component
     /// existence half of validation.
     pub mxml_known_defs: Vec<String>,
+    /// Creation-site role copied from the unit's `Source`
+    /// ([`GeneratedKind`]): post-compile consumers (version check,
+    /// styles dep wiring) branch on this, never on `source_name`.
+    pub generated_kind: GeneratedKind,
     /// Exact file-private namespace ticket for this unit (the
     /// reference `Context.statics.ticket_count` value at the unit's
     /// `analyze1` execution), assigned by the PreLink ticket
@@ -102,6 +106,16 @@ pub struct CompilationUnit {
     /// verbatim. `None` when no simulation ran (hermetic/no-SWC
     /// compiles keep the emitter's counter-initial naming).
     pub file_private_ticket: Option<u32>,
+}
+
+/// One generated embed asset class source (`EmbedEvaluator` carrier):
+/// qualified class name, inline AS3 source, and the creation-site
+/// role the prelink stamps on the compiled unit's `Source`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UnitEmbedClass {
+    pub qname: String,
+    pub code: String,
+    pub kind: GeneratedKind,
 }
 
 /// One `[Embed]` asset a unit declares: the synthetic class its variable is
@@ -162,6 +176,7 @@ impl CompilationUnit {
             embed_classes: Vec::new(),
             mxml_components: Vec::new(),
             mxml_known_defs: Vec::new(),
+            generated_kind: source.generated_kind,
             file_private_ticket: None,
         }
     }

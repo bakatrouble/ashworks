@@ -26,13 +26,12 @@ fn wildcard_import_resolves_package_function() {
     );
 }
 
-#[test]
-fn css_embed_placeholder_self_lookup_is_qname() {
-    let name = "_class_embed_css_Test";
+fn placeholder_self_lookup_forms(name: &str, embed_css: bool) -> Vec<&'static str> {
     let src = format!("package {{ public class {name} {{ public function {name}() {{}} }} }}");
     let prog = asc_frontend::parser::parse(&src).expect("fixture must parse");
     let mut em = Emitter::new();
     em.set_placeholders(HashSet::from([name.to_string()]));
+    em.set_embed_css_asset(embed_css);
     em.emit_program(&prog).expect("fixture must emit");
     let file = ruffle_abc(&em.finish());
     let pool = &file.constant_pool;
@@ -52,10 +51,30 @@ fn css_embed_placeholder_self_lookup_is_qname() {
             _ => None,
         })
         .collect();
+    forms
+}
+
+#[test]
+fn css_embed_placeholder_self_lookup_is_qname() {
+    // Driven by the driver-set embed-CSS flag (creation-site kind),
+    // not by the class name: a plainly named carrier with the flag
+    // still publishes via QName.
     assert_eq!(
-        forms,
+        placeholder_self_lookup_forms("CarrierTest", true),
         vec!["qname"],
         "embed asset must use QName self lookup"
+    );
+}
+
+#[test]
+fn embed_css_name_alone_does_not_select_qname() {
+    // Fail-before shape: a `_class_embed_css_`-named class without
+    // the creation-site flag keeps the Multiname self lookup (the
+    // QName entry is the class trait name, present in both shapes).
+    let forms = placeholder_self_lookup_forms("_class_embed_css_Test", false);
+    assert!(
+        forms.contains(&"multiname"),
+        "name alone must not select the QName-only form: {forms:?}"
     );
 }
 

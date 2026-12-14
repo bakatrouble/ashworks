@@ -159,6 +159,8 @@ pub(crate) fn system_font_asset(
         symbol: None,
         kind,
         embed_map: embed_map.to_vec(),
+        css_embed: false,
+        font_embed: false,
     };
     (code, asset)
 }
