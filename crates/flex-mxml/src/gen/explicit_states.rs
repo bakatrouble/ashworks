@@ -220,6 +220,12 @@ impl Codegen<'_> {
                 || items.len() != 1
                 || super::names::is_array_prop(prop, info.as_ref())
             {
+                // `OkCoerceToArray` (AbstractBuilder.java:949-955):
+                // the synthetic `Array` model consumes an `ArrayN`
+                // number (`MxmlDocument.ensureId`, MxmlDocument.java:
+                // 807-835) whether or not a creator function is
+                // materialized for it.
+                let _ = self.next_num("Array");
                 lines.push(format!("{target}.{prop} = [{}];", items.join(", ")));
             } else {
                 lines.push(format!("{target}.{prop} = {};", items[0]));

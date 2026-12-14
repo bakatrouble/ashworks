@@ -97,7 +97,7 @@ public class StatesFull
 
        
         // properties
-        this.mxmlContentFactory = new mx.core.DeferredInstanceFromFunction(_StatesFull_Array1_c);
+        this.mxmlContentFactory = new mx.core.DeferredInstanceFromFunction(_StatesFull_Array2_c);
 
 
         // events
@@ -163,7 +163,7 @@ public class StatesFull
 
 
     //  supporting function definitions for properties, events, styles, effects
-private function _StatesFull_Array1_c() : Array
+private function _StatesFull_Array2_c() : Array
 {
 	var temp : Array = [_StatesFull_Button1_i()];
 	return temp;

@@ -138,9 +138,30 @@ impl Codegen<'_> {
         for child in children {
             match child {
                 Node::Component { .. } if Self::is_named_property(child) => {
-                    if let Node::Component { tag, .. } = child
+                    if let Node::Component {
+                        tag,
+                        children: states_children,
+                        ..
+                    } = child
                         && tag.local == "states"
                     {
+                        // The `states` property value is built as a
+                        // synthetic `Array` model like any other
+                        // implicit array (`OkCoerceToArray`,
+                        // AbstractBuilder.java:949-955), consuming one
+                        // `ArrayN` number (`MxmlDocument.ensureId`,
+                        // MxmlDocument.java:807-835) even though
+                        // `StatesGenerator` renders the array directly.
+                        // The explicit-override (2006) path builds
+                        // states as ordinary components instead and
+                        // is left untouched.
+                        if self.explicit_states.is_none()
+                            && states_children
+                                .iter()
+                                .any(|c| matches!(c, Node::State { .. }))
+                        {
+                            let _ = self.next_num("Array");
+                        }
                         continue;
                     }
                     let mut lines = Vec::new();
