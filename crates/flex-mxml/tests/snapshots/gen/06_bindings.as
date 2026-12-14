@@ -348,6 +348,7 @@ private function _Bindings_Label5_i() : spark.components.Label
 
     private function _Bindings_bindingExprs():void
     {
+        var destination;
         echo.text = nameInput.text;
         msg.text = nameInput.text;
         city.text = users[0];

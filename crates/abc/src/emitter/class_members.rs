@@ -194,8 +194,13 @@ impl super::Emitter<'_> {
 
     /// Call target for a bare `name(...)`: the multiname plus whether to
     /// use the `this`-call shape. Own instance methods (in instance
-    /// context) and inherited methods call via `this`; statics and
-    /// globals resolve via scope search. `None` for non-method globals.
+    /// context, directly in the method body) and inherited methods call
+    /// via `this`; statics, globals and nested closures resolve via
+    /// scope search. Inside a nested function the instance scope is no
+    /// longer the enclosing scope, so the reference emits
+    /// `findpropstrict` + `callproperty` instead of loading `this`
+    /// (`CodeGenerator.java:534-544`, the `LoadThis` guard in
+    /// `MemberExpression` evaluation). `None` for non-method globals.
     pub(super) fn bare_call_target(&mut self, name: &str) -> Option<(u32, bool)> {
         if let Some(m) = self.own_member(name) {
             if !matches!(m.kind, TRAIT_METHOD | TRAIT_GETTER | TRAIT_SETTER) {
@@ -203,7 +208,7 @@ impl super::Emitter<'_> {
                 return Some((mn, false));
             }
             let mn = self.own_mn(&m);
-            return Some((mn, !self.cur_static && !m.is_static));
+            return Some((mn, !self.cur_static && !m.is_static && self.fn_depth == 0));
         }
         if let Some((dotted, m)) = self.chain_member(name) {
             if !matches!(m.kind, TRAIT_METHOD | TRAIT_GETTER | TRAIT_SETTER) {
@@ -211,7 +216,7 @@ impl super::Emitter<'_> {
                 return Some((mn, false));
             }
             let mn = self.inherited_mn(&dotted, &m);
-            return Some((mn, !self.cur_static && !m.is_static));
+            return Some((mn, !self.cur_static && !m.is_static && self.fn_depth == 0));
         }
         None
     }

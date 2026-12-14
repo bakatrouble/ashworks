@@ -295,6 +295,11 @@ impl Codegen<'_> {
             "    private function _{class_name}_bindingExprs():void"
         ));
         e.push_line("    {");
+        // Java `generateBindingExprsFunction` seeds the body with an
+        // untyped `var destination;`
+        // (`ImplementationGenerator.java:778-785`); ASC materializes it
+        // as the prologue local even though no statement assigns it.
+        e.push_line("        var destination;");
         for b in &self.bindings {
             if self.has_binding_tags {
                 e.push_line(&format!("        {} = {};", b.dest, b.source));

@@ -1,5 +1,6 @@
 //! Unit tests for the DOM → AS3 emitters (public API only).
 
+pub mod binding_exprs;
 pub mod builder_dispatch;
 pub mod builder_root;
 mod builder_stub;

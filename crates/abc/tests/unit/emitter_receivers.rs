@@ -1,7 +1,7 @@
 //! Receiver static typing: inherited/external member receivers
 //! resolve through the base-chain harvest (GA operand shapes).
 
-use super::emitter_helpers::{has_op, prop_ops, ruffle_abc};
+use super::emitter_helpers::{has_op, prop_ops, qname_parts, ruffle_abc};
 use abc::{AbcFile, Emitter};
 
 /// Inherited external getter receiver (`styleManager`-shaped): the
@@ -128,5 +128,74 @@ fn this_library_base_boolean_call_test_has_no_convertb() {
         convertb_count("Main/runStr"),
         1,
         "inherited String this-call test keeps convertb"
+    );
+}
+
+/// Bare call to an own instance method: directly in the method body
+/// the receiver is `this` (`LoadThis`, `CodeGenerator.java:534-544`),
+/// but inside a nested closure the instance scope is no longer the
+/// enclosing scope (`base_index == scope_depth - 1` fails), so the
+/// reference scope-searches (`findpropstrict` + `callproperty`)
+/// instead of loading the closure's own `this`.
+#[test]
+fn bare_instance_call_in_nested_closure_scope_searches() {
+    use swf::avm2::types::Op as Instruction;
+    let prog = asc_frontend::parser::parse(
+        "package {\npublic class Main {\n\
+         public function helper():String { return \"x\"; }\n\
+         public function run():String {\n\
+         var inner:Function = function():String { return helper(); };\n\
+         return helper() + inner();\n\
+         }\n\
+         public function Main() {}\n\
+         }\n}\n",
+    )
+    .expect("fixture must parse");
+    let mut em = Emitter::new();
+    em.set_debug(true);
+    em.emit_program(&prog).expect("fixture must emit");
+    let bytes = em.finish();
+    AbcFile::round_trip(&bytes).expect("AbcFile must round-trip emitted ABC");
+    let file = ruffle_abc(&bytes);
+    // Preceding-op kind for every `callproperty helper` in every body:
+    // "this" (getlocal 0) vs "scope" (findpropstrict on the same name).
+    let mut receivers = Vec::new();
+    for body in &file.method_bodies {
+        let mut r = swf::avm2::read::Reader::new(&body.code);
+        let mut prev: Option<Instruction> = None;
+        while let Ok(insn) = r.read_op() {
+            if let Instruction::CallProperty { index, .. } = &insn
+                && qname_parts(&file.constant_pool, *index).is_some_and(|(_, _, n)| n == "helper")
+            {
+                receivers.push(match &prev {
+                    Some(Instruction::GetLocal { index: 0 }) => "this",
+                    Some(Instruction::FindPropStrict { index: prev_idx }) => {
+                        assert_eq!(
+                            qname_parts(&file.constant_pool, *prev_idx)
+                                .map(|(_, _, n)| n)
+                                .as_deref(),
+                            Some("helper"),
+                            "scope receiver must search the callee name"
+                        );
+                        "scope"
+                    }
+                    other => panic!("unexpected receiver op before callproperty helper: {other:?}"),
+                });
+            }
+            prev = Some(insn);
+        }
+    }
+    assert!(
+        receivers.contains(&"this"),
+        "direct bare call must keep the this receiver: {receivers:?}"
+    );
+    assert!(
+        receivers.contains(&"scope"),
+        "nested-closure bare call must scope-search: {receivers:?}"
+    );
+    assert_eq!(
+        receivers.len(),
+        2,
+        "exactly the direct and the closure helper calls: {receivers:?}"
     );
 }
