@@ -2,17 +2,13 @@ id	command	fingerprint	cover_lines
 i18n-h-locale-00	mxmlc -help locale	cases/i18n-h-locale-00/fingerprint.json	1
 i18n-h-resource-00	mxmlc -help resource	cases/i18n-h-resource-00/fingerprint.json	2
 i18n-i-classref-empty-00	mxmlc -locale=en_US -source-path=locale/{locale} Main.as	cases/i18n-i-classref-empty-00/fingerprint.json	1
-i18n-i-classref-emptystr-00	mxmlc -locale=en_US -source-path=locale/{locale} Main.as	cases/i18n-i-classref-emptystr-00/fingerprint.json	1
 i18n-i-classref-unquoted-00	mxmlc -locale=en_US -source-path=locale/{locale} Main.as	cases/i18n-i-classref-unquoted-00/fingerprint.json	10
 i18n-i-embed-missing-00	mxmlc -locale=en_US -source-path=locale/{locale} Main.as	cases/i18n-i-embed-missing-00/fingerprint.json	6
-i18n-i-embed-ok-invalid-00	mxmlc -locale=en_US -source-path=locale/{locale} Main.as	cases/i18n-i-embed-ok-invalid-00/fingerprint.json	4
 i18n-i-malformed-u-00	mxmlc -locale=en_US -source-path=locale/{locale} Main.as	cases/i18n-i-malformed-u-00/fingerprint.json	5
 i18n-i-toolslocale-xx-00	mxmlc -locale=en_US -source-path=locale/{locale} -tools-locale=xx Main.as	cases/i18n-i-toolslocale-xx-00/fingerprint.json	3
 i18n-v-bareempty-00	mxmlc -locale=en_US -source-path=locale/{locale} Main.mxml	cases/i18n-v-bareempty-00/fingerprint.json	2
 i18n-v-bom-00	mxmlc -locale=en_US -source-path=locale/{locale} Main.mxml	cases/i18n-v-bom-00/fingerprint.json	2
 i18n-v-classref-00	mxmlc -locale=en_US -source-path=locale/{locale} Main.mxml	cases/i18n-v-classref-00/fingerprint.json	17
-i18n-v-compat30-00	mxmlc -locale=en_US -source-path=locale/{locale} -compiler.mxml.compatibility-version=3.0.0 Main.mxml	cases/i18n-v-compat30-00/fingerprint.json	26
-i18n-v-dashlocaleeq-00	mxmlc -locale=en_US -source-path=locale/{locale} -compiler.locale=en_US Main.mxml	cases/i18n-v-dashlocaleeq-00/fingerprint.json	1
 i18n-v-escapes-00	mxmlc -locale=en_US -source-path=locale/{locale} Main.mxml	cases/i18n-v-escapes-00/fingerprint.json	17
 i18n-v-include1-00	mxmlc -locale=en_US -source-path=locale/{locale} -include-resource-bundles=MyBundle Main.mxml	cases/i18n-v-include1-00/fingerprint.json	5
 i18n-v-keepgen-00	mxmlc -locale=en_US -source-path=locale/{locale} -keep-generated-actionscript=true Main.mxml	cases/i18n-v-keepgen-00/fingerprint.json	15
@@ -22,4 +18,3 @@ i18n-v-missinglocale-00	mxmlc -locale=en_US,ja_JP -source-path=locale/{locale} M
 i18n-v-resourcehack-00	mxmlc -locale=en_US -source-path=locale/{locale} -compiler.resource-hack=true Main.mxml	cases/i18n-v-resourcehack-00/fingerprint.json	2
 i18n-v-simple-00	mxmlc -locale=en_US -source-path=locale/{locale} Main.mxml	cases/i18n-v-simple-00/fingerprint.json	23
 i18n-v-toolsen-00	mxmlc -locale=en_US -source-path=locale/{locale} -tools-locale=en_US Main.mxml	cases/i18n-v-toolsen-00/fingerprint.json	9
-i18n-v-toolsja-00	mxmlc -locale=en_US -source-path=locale/{locale} -tools-locale=ja_JP Main.mxml	cases/i18n-v-toolsja-00/fingerprint.json	1

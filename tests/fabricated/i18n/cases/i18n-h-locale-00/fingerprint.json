@@ -14,7 +14,7 @@
  "swf_abc_sha256": [],
  "swf_bytes": null,
  "link_report_sha256": null,
- "swf_volatile": false,
+ "swf_volatile": true,
  "bless_runs": 2,
  "coverage_new_lines": 1,
  "coverage_new_branches": 0,

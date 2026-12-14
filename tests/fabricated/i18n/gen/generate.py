@@ -134,7 +134,8 @@ def valid():
     add("resmodule", ({"locale/en_US/MyBundle.properties": "greeting=Hello\nfarewell=Bye\n"},
                       None,
                       ["-include-resource-bundles=MyBundle", "-locale=en_US",
-                       "-source-path=locale/{locale}", "-output=output.swf"]))
+                       "-source-path=locale/{locale}", "-output=output.swf",
+                       "-link-report=link-report.xml"]))
     add("resmodulebad", ({"locale/en_US/MyBundle.properties": "greeting=Hello\n"},
                          None,
                          ["-include-resource-bundles=Nope", "-locale=en_US",
