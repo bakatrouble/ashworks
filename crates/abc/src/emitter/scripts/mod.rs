@@ -102,14 +102,19 @@ impl super::Emitter<'_> {
             self.dbg_set_line(&mut frame, line);
             frame.dbg.file_dirty = true;
         } else if self.line_map.is_none()
+            && !self.debug_file_verbatim
             && let Some(pkg_line) = package_line
         {
             // No imports: the reference resets the debug position to
             // the package statement at `$init` end (trailing
             // `debugline <package line>`; class scripts also re-dirty
             // the file so `debugfile` repeats, interface/function
-            // scripts do not). MXML units (line-mapped) keep their
-            // mapped trailing flush instead.
+            // scripts do not). MXML units (line-mapped) and verbatim
+            // generated TextFile units (loader/factory sources, whose
+            // `DebugFile` name stays bare) keep their pending
+            // dance-trailing position instead: at `ProgramNode` end
+            // the closing `Return` flushes the pending position as-is
+            // (`CodeGenerator.java:4055-4067`).
             self.dbg_set_line(&mut frame, pkg_line);
             if items.iter().any(|s| matches!(s, A::Stmt::Class(_))) {
                 frame.dbg.file_dirty = true;
