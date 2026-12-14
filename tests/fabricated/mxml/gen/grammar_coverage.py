@@ -56,7 +56,7 @@ TOUCHED_FILES = {
 
 def is_new_case(case_id: str) -> bool:
     match = re.match(r"e(\d+)-", case_id)
-    return bool(match) and 72 <= int(match.group(1)) <= 113
+    return bool(match) and 72 <= int(match.group(1)) <= 114
 
 
 def run_job(job: dict, work: Path) -> str:
