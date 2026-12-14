@@ -23,6 +23,16 @@
 # (default nproc). With several lanes running at once, cap each lane
 # (e.g. FABRICATED_JOBS=8 for 4 lanes on 32 threads) — uncapped lanes
 # oversubscribe the box ~4x and every gate gets slower, not faster.
+#
+# Tiered fabricated runs: scripts/filter-areas.sh derives an area
+# filter from the diff vs master (leaf crates -> their areas; any core
+# crate -> FULL). The effective filter is recorded as filter=<areas>
+# or filter=full in rc.txt. --confirm-only recomputes the derivation
+# on the worktree HEAD and rejects a lane that ran filtered when the
+# diff touches core; subset reports are parity-checked with
+# check-parity.py --subset. FABRICATED_FILTER set explicitly in the
+# environment overrides derivation for the run stage (dev loops);
+# confirm-only then only accepts it when it matches the derivation.
 set -u
 MODE="full"
 LANE_GATE=""
@@ -44,8 +54,18 @@ stage() {
     echo "$name=$rc elapsed=$((SECONDS-start))s" >> "$L/rc.txt"
     return $rc
 }
+# Tiered-filter derivation (see header). Explicit FABRICATED_FILTER wins.
+DERIVED="$(scripts/filter-areas.sh "$WT" 2>/dev/null || echo FULL)"
+if [ -n "${FABRICATED_FILTER:-}" ]; then
+    EFFECTIVE_FILTER="$FABRICATED_FILTER"
+elif [ "$DERIVED" != "FULL" ]; then
+    EFFECTIVE_FILTER="$DERIVED"
+else
+    EFFECTIVE_FILTER=""
+fi
 finish() {
     echo "head=$(git rev-parse HEAD)" >> "$L/rc.txt"
+    echo "filter=${EFFECTIVE_FILTER:-full}" >> "$L/rc.txt"
     echo DONE >> "$L/rc.txt"
 }
 # Reflink-copied targets keep test binaries built at the old checkout path
@@ -79,11 +99,26 @@ if [ "$MODE" = "confirm" ]; then
     for s in clippy nextest doc build run; do
         echo "$s=skipped-lane elapsed=0s" >> "$L/rc.txt"
     done
+    # Tier check: recompute the derivation on this HEAD. A lane that ran
+    # FULL is always acceptable; a filtered lane is acceptable only when
+    # the derivation itself is that filter (leaf-only diff). Old lane
+    # gates without a filter= line predate tiering and ran FULL.
+    LANE_FILTER="$(sed -n 's/^filter=//p' "$LANE_RC" 2>/dev/null | tail -1)"
+    SUBSET=""
+    if [ -z "$LANE_FILTER" ] || [ "$LANE_FILTER" = "full" ]; then
+        :
+    elif [ "$DERIVED" = "FULL" ]; then
+        echo "confirm: lane ran filtered ($LANE_FILTER) but diff derivation is FULL (core crates touched)" >> "$L/rc.txt"; FAIL=1
+    elif [ "$LANE_FILTER" != "$DERIVED" ]; then
+        echo "confirm: lane filter $LANE_FILTER != derived $DERIVED for this diff" >> "$L/rc.txt"; FAIL=1
+    else
+        SUBSET="--subset"
+    fi
     if [ ! -f "$LANE_GATE/report.jsonl" ]; then
         echo "confirm: no lane report at $LANE_GATE/report.jsonl" >> "$L/rc.txt"; FAIL=1
     else
         BASE="${PARITY_BASELINE:-$HOME/tmp/gates/v08t/report.jsonl}"
-        if python3 scripts/check-parity.py "$BASE" "$LANE_GATE/report.jsonl" > "$L/parity.log" 2>&1; then
+        if python3 scripts/check-parity.py $SUBSET "$BASE" "$LANE_GATE/report.jsonl" > "$L/parity.log" 2>&1; then
             echo "parity=0 elapsed=0s" >> "$L/rc.txt"
         else
             echo "parity=1 elapsed=0s" >> "$L/rc.txt"; FAIL=1
@@ -99,7 +134,11 @@ stage nextest cargo nextest run --workspace --no-fail-fast -E 'not test(=fabrica
 stage doc cargo test --workspace --doc
 if [ "$MODE" != "skip-fab" ]; then
     stage build cargo build --release -p mxmlc-cli -p compc-cli
-    stage run env MXMLC_CLI="$2/release/mxmlc-cli" tests/fabricated/run.sh --jobs "${FABRICATED_JOBS:-$(nproc 2>/dev/null || echo 8)}" --report "$L/report.jsonl"
+    if [ -n "$EFFECTIVE_FILTER" ]; then
+        stage run env MXMLC_CLI="$2/release/mxmlc-cli" tests/fabricated/run.sh --jobs "${FABRICATED_JOBS:-$(nproc 2>/dev/null || echo 8)}" --filter "$EFFECTIVE_FILTER" --report "$L/report.jsonl"
+    else
+        stage run env MXMLC_CLI="$2/release/mxmlc-cli" tests/fabricated/run.sh --jobs "${FABRICATED_JOBS:-$(nproc 2>/dev/null || echo 8)}" --report "$L/report.jsonl"
+    fi
 else
     echo "build=skipped elapsed=0s" >> "$L/rc.txt"
     echo "run=skipped elapsed=0s" >> "$L/rc.txt"
