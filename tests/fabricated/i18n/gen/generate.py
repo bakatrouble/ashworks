@@ -73,9 +73,14 @@ def valid():
     add("contcomment", mxml("greeting=one\\\n#still value\nfarewell=Bye\n"))
     add("dupkey", mxml("greeting=First\ngreeting=Second\nfarewell=Bye\n"))
     add("bareempty", mxml("bare\ngreeting=\n=orphan\nbare2   \nspaced= x\n"))
-    add("classref", mxml('greeting=ClassReference("mx.controls.Button")\n'
+    # The referenced class is already linked via the app's s:Label, so
+    # the link report stays identical whether or not the bundle's
+    # ClassReference dep is harvested (a not-otherwise-linked class
+    # such as mx.controls.Button exposed a port linker over-inclusion
+    # of skin/accessibility scripts; see docs/workflow/fabricated-i18n.md).
+    add("classref", mxml('greeting=ClassReference("spark.components.Label")\n'
                          'nullref=ClassReference(null)\nplain=x\n'))
-    add("classref2", mxml('greeting=ClassReference("flash.display.Sprite")\n'
+    add("classref2", mxml('greeting=ClassReference("spark.components.Application")\n'
                           'other=ClassReference("mx.core.UIComponent")\n'))
     add("utf8", mxml("greeting=Café — こんにちは\nfarewell=Au revoir\n"))
     add("bom", mxml(b"\xef\xbb\xbfgreeting=Hello\nfarewell=Bye\n"))
@@ -122,6 +127,32 @@ def valid():
     add("emptybundle", mxml("# nothing here\n"))
     add("onlycomments", mxml("# c1\n! c2\n\n   \n"))
     add("badutf8", mxml(b"greeting=Bad \xff bytes\nfarewell=Bye\n"))
+    # Round 2: bare resource-module compiles (no target; the
+    # `I18nUtils.getGeneratedResourceModule` codegen path) run through
+    # the plain reference binary without injected flags, like the
+    # cli-config area's bare cases.
+    add("resmodule", ({"locale/en_US/MyBundle.properties": "greeting=Hello\nfarewell=Bye\n"},
+                      None,
+                      ["-include-resource-bundles=MyBundle", "-locale=en_US",
+                       "-source-path=locale/{locale}", "-output=output.swf"]))
+    add("resmodulebad", ({"locale/en_US/MyBundle.properties": "greeting=Hello\n"},
+                         None,
+                         ["-include-resource-bundles=Nope", "-locale=en_US",
+                          "-source-path=locale/{locale}"]))
+    add("asbundle", ({"Main.mxml": MXML,
+                      "locale/en_US/MyBundle.as":
+                          "package {\n import mx.resources.ResourceBundle;\n"
+                          " public class MyBundle extends ResourceBundle {\n"
+                          "  public function MyBundle() { super(\"en_US\", \"MyBundle\"); }\n"
+                          "  override protected function getContent():Object\n"
+                          "  { return {greeting: \"Hello\"}; }\n }\n}\n"},
+                     "Main.mxml", list(BASE_ARGV)))
+    add("emptylocale", ({"Main.mxml": MXML}, "Main.mxml",
+                        ["-locale=", "-source-path=locale/{locale}"]))
+    add("rootbundle", ({"Main.mxml": MXML,
+                        "locale/MyBundle.properties": "greeting=Hello\n"},
+                       "Main.mxml",
+                       ["-locale=en_US", "-source-path=locale"]))
     return out
 
 

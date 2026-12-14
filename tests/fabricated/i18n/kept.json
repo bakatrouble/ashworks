@@ -76,6 +76,11 @@
    "new_branches": 1
   },
   {
+   "id": "i18n-v-resmodule-00",
+   "new_lines": 50,
+   "new_branches": 4
+  },
+  {
    "id": "i18n-i-classref-unquoted-00",
    "new_lines": 10,
    "new_branches": 0
@@ -121,8 +126,8 @@
    "new_branches": 0
   }
  ],
- "new_lines": 159,
- "new_branches": 20,
+ "new_lines": 209,
+ "new_branches": 24,
  "prefixes": [
   "flex2.compiler.i18n.",
   "flex2.compiler.util.",

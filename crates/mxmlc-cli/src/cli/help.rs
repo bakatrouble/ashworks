@@ -46,6 +46,7 @@ pub const HELP_LIST: &str = include_str!("help_topics/h05-help-list.txt");
 const TOPICS: &[(&[&str], &str)] = &[
     (&["debug"], include_str!("help_topics/debug.txt")),
     (&["locale"], include_str!("help_topics/locale.txt")),
+    (&["resource"], include_str!("help_topics/resource.txt")),
     (
         &["locale", "warnings"],
         include_str!("help_topics/locale+warnings.txt"),

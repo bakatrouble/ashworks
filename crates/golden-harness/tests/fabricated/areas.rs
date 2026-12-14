@@ -1,7 +1,7 @@
 //! Fabricated-corpus area indexes and fingerprint loading.
 //!
 //! One entry per area in `tests/fabricated/<area>` (as3, cli-config,
-//! css-media, link-swc, mutation, mxml). Index TSVs differ slightly per area
+//! css-media, link-swc, mutation, mxml, i18n). Index TSVs differ slightly per area
 //! (`cases.tsv` at the area root, except cli-config and mxml which keep it
 //! at `cases/cases.tsv`); fingerprint files are `fingerprint.json`, except
 //! cli-config and mxml which use `expect.json` with `stdout`/`stderr` keys.
@@ -50,8 +50,8 @@ pub struct Area {
     pub debug_sizes_on_volatile: bool,
 }
 
-/// All six fabricated areas.
-pub const AREAS: [Area; 6] = [
+/// All seven fabricated areas.
+pub const AREAS: [Area; 7] = [
     Area {
         name: "as3",
         index: "tests/fabricated/as3/cases.tsv",
@@ -121,6 +121,18 @@ pub const AREAS: [Area; 6] = [
         table: TagTable::Mxml,
         inject_lr_output: false,
         size_mode: SizeMode::Keep,
+        cli_names_flag: false,
+        debug_sizes_on_volatile: false,
+    },
+    Area {
+        name: "i18n",
+        index: "tests/fabricated/i18n/cases.tsv",
+        base: "tests/fabricated/i18n",
+        stdout_key: "stdout_norm",
+        stderr_key: "stderr_norm",
+        table: TagTable::Css,
+        inject_lr_output: true,
+        size_mode: SizeMode::HashScripts,
         cli_names_flag: false,
         debug_sizes_on_volatile: false,
     },

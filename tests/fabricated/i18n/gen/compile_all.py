@@ -36,9 +36,11 @@ def one(cid: str, cand_dir: pathlib.Path, work_root: pathlib.Path,
     if exe.exists():
         exe.unlink()
     tail = [*argv, main] if main else list(argv)
-    cmd = ["bash", str(WRAP), str(exe),
-           f"-link-report={work}/link-report.xml",
-           f"-output={work}/output.swf", *tail]
+    # Bare candidates (resource-module compiles) supply their own I/O
+    # flags, like the cli-config area's bare cases: no injection.
+    inject = ([f"-link-report={work}/link-report.xml",
+               f"-output={work}/output.swf"] if main else [])
+    cmd = ["bash", str(WRAP), str(exe), *inject, *tail]
     env = dict(os.environ, FLEX_HOME=FLEX_HOME,
                PLAYERGLOBAL_HOME=FLEX_HOME + "/frameworks/libs/player",
                JAVA_COV=JAVA_COV, JACOCO_AGENT=JACOCO_AGENT)

@@ -572,11 +572,46 @@ impl SubCompiler for I18nAdapter {
 
     fn analyze(
         &self,
-        _source: &Source,
-        _pass: u8,
-        _unit: &mut CompilationUnit,
-        _symbols: &mut crate::SymbolTable,
+        source: &Source,
+        pass: u8,
+        unit: &mut CompilationUnit,
+        symbols: &mut crate::SymbolTable,
     ) -> Result<(), CompileError> {
+        // Java `I18nCompiler.analyze2` transfers the ASC unit's
+        // dependencies (`I18nCompiler.java:506-522`): harvest the
+        // generated bundle program's referenced definitions the same
+        // way `AscAdapter.analyze` does, so `ClassReference` imports
+        // and the `ResourceBundle` superclass reach the link graph.
+        if pass == 1 {
+            let text = source
+                .load_text()
+                .map_err(|message| fail(source, Stage::Analyze1, message))?;
+            let parsed = props::parse_properties_detailed(&text, self.flex2_compatible);
+            let short = bundle_short_name(&source.name);
+            let package = bundle_package(&source.name);
+            let per_locale: Vec<(String, Vec<PropEntry>)> = self
+                .locales
+                .iter()
+                .map(|locale| (locale.clone(), parsed.entries.clone()))
+                .collect();
+            let code = emit_bundle_source_typed(
+                &package,
+                &short,
+                &per_locale,
+                self.resource_hack,
+                self.flex2_compatible,
+            );
+            if let Ok(program) = asc_frontend::parser::parse(&code) {
+                let catalog = crate::resolve::SymbolCatalog::new(symbols);
+                let mut resolver = asc_frontend::semantics::Resolver::new();
+                resolver.add_source(&source.name, &program);
+                for dep in resolver.referenced_definitions(Some(&catalog)) {
+                    if !crate::resolve::is_wildcard_spec(&dep.qname) {
+                        unit.add_dependency_kinded(dep.qname, dep.kind.code());
+                    }
+                }
+            }
+        }
         Ok(())
     }
 

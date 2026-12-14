@@ -37,8 +37,9 @@ def run_case(src, argv, main, work, case_id=None):
     ws = str(pathlib.Path(__file__).resolve().parents[4])
     flex = FLEX_HOME
     tail = [*argv, main] if main else list(argv)
-    cmd = [f"{flex}/bin/mxmlc", f"-link-report={work}/link-report.xml",
-           f"-output={work}/output.swf", *tail]
+    inject = ([f"-link-report={work}/link-report.xml",
+               f"-output={work}/output.swf"] if main else [])
+    cmd = [f"{flex}/bin/mxmlc", *inject, *tail]
     env = dict(os.environ, FLEX_HOME=flex,
                PLAYERGLOBAL_HOME=flex + "/frameworks/libs/player")
     env.pop("DISPLAY", None)
@@ -98,8 +99,11 @@ def bless_one(cid, k, cand_root, manifest, tmp):
         best = max(groups.values(), key=len)
     got = best[0]
     agree = len(best) == len(runs)
+    # Bare resource-module compiles embed a per-run
+    # `GeneratedResourceModule<digits>` temp class (cli-config r07
+    # precedent): tag sizes jitter, compare names only.
     volatile = (not all(tags_equal(r["swf_tags"], got["swf_tags"])
-                        for r in runs)) or got["link_hashy"]
+                        for r in runs)) or got["link_hashy"] or m["main"] is None
     new = {"id": cid, **{kk: vv for kk, vv in got.items()
                          if kk not in ("swf_volatile", "link_hashy")},
            "swf_volatile": volatile,
