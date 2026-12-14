@@ -1,0 +1,7 @@
+{
+  "id": "mg-skin",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [],
+  "note": "skinClass attribute resolved to a sibling custom MySkin.mxml, custom namespace component reference"
+}

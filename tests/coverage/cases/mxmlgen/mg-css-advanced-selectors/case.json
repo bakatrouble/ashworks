@@ -1,0 +1,7 @@
+{
+  "id": "mg-css-advanced-selectors",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [],
+  "note": "advanced CSS selectors (descendant/class/pseudo/media) drive StyleDef declarations and selector ancestors"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "mg-root-attrs",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [],
+  "note": "DocumentBuilder.parseRootAttributes: frameRate/recursion/time limits, color, directBlit/GPU, pageTitle, percent width/height, preloader, runtimeDPIProvider"
+}

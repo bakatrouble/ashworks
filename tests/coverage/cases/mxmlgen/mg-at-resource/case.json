@@ -1,0 +1,13 @@
+{
+  "id": "mg-at-resource",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [
+    "-locale",
+    "en_US",
+    "-source-path",
+    "locale/en_US",
+    "--"
+  ],
+  "note": "@Resource string references and locale resource bundle initializers"
+}

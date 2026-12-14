@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<s:Application xmlns:fx="http://ns.adobe.com/mxml/2009" xmlns:s="library://ns.adobe.com/flex/spark" xmlns:mx="library://ns.adobe.com/flex/mx">
+    <fx:Declarations>
+                <fx:Boolean id='flag'>true</fx:Boolean>
+                <fx:int id='num'>42</fx:int>
+                <fx:uint id='unum'>7</fx:uint>
+                <fx:Number id='fnum'>3.5</fx:Number>
+                <fx:String id='str'>text</fx:String>
+                <fx:Class id='cls'>spark.components.Button</fx:Class>
+                <fx:Array id='arr'><fx:String>a</fx:String><fx:int>1</fx:int></fx:Array>
+                <fx:Object id='obj'><fx:prop1>va</fx:prop1><fx:prop2>2</fx:prop2></fx:Object>
+                <fx:Vector type='String' id='vec' fixed='false'><fx:String>e1</fx:String><fx:String>e2</fx:String></fx:Vector>
+                <fx:Vector type='int' id='vec2' fixed='true'><fx:int>1</fx:int><fx:int>2</fx:int></fx:Vector>
+            </fx:Declarations>
+    <s:Button id='b1' label='{arr[0]}'/>
+</s:Application>

@@ -1,0 +1,7 @@
+{
+  "id": "mg-effects",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [],
+  "note": "showEffect/hideEffect style-effect bindings, s:Fade and mx:Glow effect declarations"
+}

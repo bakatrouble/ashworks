@@ -1,0 +1,7 @@
+{
+  "id": "mg-function-prim",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [],
+  "note": "function-valued attribute initializers and primitive value formatting"
+}

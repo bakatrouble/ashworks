@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<s:Application xmlns:fx="http://ns.adobe.com/mxml/2009" xmlns:s="library://ns.adobe.com/flex/spark" xmlns:mx="library://ns.adobe.com/flex/mx">
+    <fx:Script><![CDATA[
+                protected function go(e:*):void {}
+            ]]></fx:Script>
+    <s:states><s:State name='a'/><s:State name='b' basedOn='a'/></s:states>
+    <s:Button id='b1' label='go' click='go(event)' click.b='go(event)' alpha.a='0.5'/>
+    <s:Rect id='r1' width='50%' height='50' includeIn='b'/>
+</s:Application>

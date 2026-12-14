@@ -1,0 +1,7 @@
+{
+  "id": "mg-effect-inline",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [],
+  "note": "inline effect definitions and effectEnd handlers drive EffectInitializer.generateAssignExpr and registerEffects"
+}

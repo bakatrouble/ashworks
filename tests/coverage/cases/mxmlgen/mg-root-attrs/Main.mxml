@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<mx:Application xmlns:mx="http://www.adobe.com/2006/mxml"
+  frameRate="24" scriptRecursionLimit="1000" scriptTimeLimit="60"
+  backgroundColor="#ffffff" useDirectBlit="true" useGPU="false"
+  pageTitle="Probe" width="100%" height="100%" usePreLoader="true"
+  preloader="mx.preloaders.SparkDownloadProgressBar"
+  runtimeDPIProvider="mx.core.RuntimeDPIProvider"
+  styleName="plain" layout="absolute">
+  <mx:Script><![CDATA[
+    protected function onInit(e:*):void {}
+    protected function onComplete(e:*):void {}
+  ]]></mx:Script>
+  <mx:Button id="b" label="x"/>
+</mx:Application>

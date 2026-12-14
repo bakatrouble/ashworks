@@ -1,0 +1,7 @@
+{
+  "id": "mg-text-inits",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [],
+  "note": "text initializers for fx:Array/fx:Vector drive TextParser.parseArray + processTextInitializer paths"
+}

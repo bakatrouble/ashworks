@@ -1,0 +1,7 @@
+{
+  "id": "mg-inline-repeater",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [],
+  "note": "inline component definition containing mx:Repeater: ValueInitializer.generateDefinitionBody repeater branch + generateChildDescriptorVariable"
+}

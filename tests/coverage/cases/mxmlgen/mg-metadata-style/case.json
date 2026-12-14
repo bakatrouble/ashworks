@@ -1,0 +1,7 @@
+{
+  "id": "mg-metadata-style",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [],
+  "note": "fx:Metadata + fx:Style @namespace, style rules, ArrayList/String declarations, Script with Bindable vars"
+}

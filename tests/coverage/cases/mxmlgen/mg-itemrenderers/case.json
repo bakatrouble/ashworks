@@ -1,0 +1,7 @@
+{
+  "id": "mg-itemrenderers",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [],
+  "note": "fx:Component inline component under s:itemRenderer, mx itemRenderer class reference"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "mg-deprecated",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [],
+  "note": "deprecated properties and enumerations drive checkDeprecation/checkEnumeration in AbstractBuilder"
+}

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<s:Application xmlns:fx="http://ns.adobe.com/mxml/2009" xmlns:s="library://ns.adobe.com/flex/spark" xmlns:mx="library://ns.adobe.com/flex/mx">
+    <fx:Script><![CDATA[
+            import mx.events.FlexEvent;
+            [Bindable] public var greeting:String = 'hello';
+            [Bindable] public var count:int = 3;
+            [Bindable] public var items:Array = ['a', 'b', 'c'];
+            public function shout():String { return greeting.toUpperCase(); }
+            protected function onClick(event:MouseEvent):void { count++; }
+        ]]></fx:Script>
+    <s:states>
+                <s:State name='normal'/>
+                <s:State name='wide' basedOn='normal'/>
+            </s:states>
+    <s:transitions>
+                <s:Transition fromState='normal' toState='wide'>
+                    <s:Parallel><s:Resize target='{box}' duration='200'/></s:Parallel>
+                </s:Transition>
+                <s:Transition fromState='*' toState='*' autoReverse='true'>
+                    <s:Sequence><s:Fade target='{box}' duration='100'/></s:Sequence>
+                </s:Transition>
+            </s:transitions>
+    <s:Group id='box'>
+                <s:Button id='b1' label='one' width.normal='80' width.wide='200' color.wide='#ff0000'/>
+                <s:Button id='b2' label='two' includeIn='wide' itemDestructionPolicy='never'/>
+                <s:Label id='lab' text='t' excludeFrom='wide'/>
+            </s:Group>
+</s:Application>
