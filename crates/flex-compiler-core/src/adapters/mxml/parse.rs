@@ -143,6 +143,27 @@ pub(super) fn harvest_root_attrs(
             unit.context.set(format!("mxml.default.{name}"), value);
         }
     }
+    // Class-valued `splashScreenImage` (the `codegenImports` arm,
+    // `PreLink.java:2088-2094`): only a plain class name takes the
+    // import/info-class arm; an `@Embed(…)` value takes the embed-var
+    // arm (`:2153-2160`) instead and is not recorded here.
+    if let Some(splash) = mxml_root_attr(doc, "splashScreenImage")
+        && is_plain_class_name(&splash)
+    {
+        unit.context.set("mxml.splashScreenImage", splash);
+    }
+}
+
+/// True for a plain dotted/colon class name (no embed expression,
+/// binding, or whitespace).
+fn is_plain_class_name(value: &str) -> bool {
+    let mut chars = value.chars();
+    chars
+        .next()
+        .is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
+        && value
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | ':'))
 }
 
 /// Absolute lexical path of a file-backed source (the reference's

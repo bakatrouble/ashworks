@@ -121,7 +121,17 @@ impl DependencyPreLink {
             let Some(cached) = swc.cache_location(location) else {
                 continue;
             };
-            let Some(bytes) = cached.archive.entries.get("defaults.css") else {
+            // `PreLink.locateStyleDefaults` (flex2/tools/PreLink.java:307-348):
+            // prefer the version-suffixed sheet when a compatibility
+            // string exists, falling back to `defaults.css`.
+            let entry_names: Vec<String> = cached.archive.entries.keys().cloned().collect();
+            let Some(entry) = codegen::select_defaults_css(
+                &entry_names,
+                self.config.compatibility_version.as_deref(),
+            ) else {
+                continue;
+            };
+            let Some(bytes) = cached.archive.entries.get(&entry) else {
                 continue;
             };
             let text = String::from_utf8_lossy(bytes).into_owned();

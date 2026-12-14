@@ -26,8 +26,14 @@ impl DependencyPreLink {
         role: &MainRole,
         units: &[CompilationUnit],
     ) -> GeneratedBatch {
-        let (owned_config, bundle_names, mixin_hits, styles_body, flex_init_harvest) =
-            self.harvest_inputs(role, units);
+        let (
+            owned_config,
+            bundle_names,
+            mixin_hits,
+            styles_body,
+            flex_init_harvest,
+            external_bundles,
+        ) = self.harvest_inputs(role, units);
         let config = &owned_config;
         let mut batch: GeneratedBatch = Vec::new();
         match role {
@@ -49,6 +55,7 @@ impl DependencyPreLink {
                 styles_body,
                 &mixin_hits,
                 &flex_init_harvest,
+                &external_bundles,
                 &mut batch,
             ),
             MainRole::MxmlComponent {
@@ -102,6 +109,7 @@ impl DependencyPreLink {
         Vec<String>,
         Option<codegen::StylesBody>,
         FlexInitHarvest,
+        Vec<String>,
     ) {
         let mut owned_config = self.config.clone();
         for font in collected_fonts(units) {
@@ -149,12 +157,18 @@ impl DependencyPreLink {
                     harvested_flex_init(swc, units, &styles_roots, &self.initial_sources.clone());
             }
         }
+        // External bundle set (`PreLink.processResourceBundleNames`
+        // external arm, PreLink.java:848-865): the FlexInit metadata
+        // input, computed over this batch's unit inventory.
+        let external_bundles =
+            super::rsl_harvest::external_resource_bundles(units, &owned_config.externs);
         (
             owned_config,
             bundle_names,
             mixin_hits,
             styles_body,
             flex_init_harvest,
+            external_bundles,
         )
     }
 }
@@ -177,6 +191,7 @@ fn mxml_batch(
     styles_text: Option<codegen::StylesBody>,
     extra_mixins: &[String],
     flex_init_harvest: &FlexInitHarvest,
+    external_bundles: &[String],
     batch: &mut GeneratedBatch,
 ) {
     let styles = codegen::styles_class(class);
@@ -230,6 +245,7 @@ fn mxml_batch(
             compatibility_version: None,
             debug: config.debug,
             main_class: class.to_string(),
+            external_resource_bundles: external_bundles.to_vec(),
         }),
         true,
         GeneratedKind::FlexInit,

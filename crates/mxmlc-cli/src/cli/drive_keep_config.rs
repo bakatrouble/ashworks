@@ -79,6 +79,23 @@ pub(crate) fn keep_config_for(
         // is not `CURRENT_VERSION` (`MxmlConfiguration.java:70-75,103-106`;
         // `PreLink.java:1810-1825`). No config file sets it.
         compatibility_version: Some(compatibility_version),
+        // `-compiler.preloader` (`PreLink.getPreloaderClass` arm 2,
+        // `flex2/tools/PreLink.java:2116-2122`): the loader resolves it
+        // when no root-attribute preloader wins.
+        compiler_preloader: request.args.swc.dotted.compiler_preloader.clone(),
+        // `-externs` class names (`PreLink.processResourceBundleNames`
+        // external arm, `flex2/tools/PreLink.java:848-865`): fold the
+        // comma-separated values like `collect_extern_symbols`.
+        externs: request
+            .args
+            .swc
+            .externs
+            .iter()
+            .flat_map(|value| value.split(','))
+            .map(str::trim)
+            .filter(|piece| !piece.is_empty())
+            .map(str::to_string)
+            .collect(),
         theme_sheets,
         // Forced by the new generated-FlexInit debug field: the
         // `-compiler.debug` flag governs Java's remote-alias traces.

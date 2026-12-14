@@ -143,8 +143,8 @@ pub(super) fn emit_sprite_factory(data: &LoaderData) -> String {
     }
     out.push_str("import mx.core.RSLData;\n");
     out.push_str("import mx.events.RSLEvent;\n");
-    // `FlexVersion` import only when the compatibility string is set
-    // (PreLink.java:2060-2063).
+    // `FlexVersion` import when the compatibility string is set, even
+    // at the current version (PreLink.java:2060-2063).
     if data.compatibility_version.is_some() {
         out.push_str("import mx.core.FlexVersion;\n");
     }
@@ -166,8 +166,12 @@ pub(super) fn emit_sprite_factory(data: &LoaderData) -> String {
     if let Some(preloader) = &data.preloader_import {
         let _ = writeln!(out, "import {preloader};");
     }
-    // `splashScreenImage` (PreLink.java:2088-2094) needs root
-    // attributes; CompcPreLink passes none (CompcPreLink.java:378-384).
+    // `splashScreenImage` class import (PreLink.java:2088-2094);
+    // CompcPreLink passes null root attributes
+    // (CompcPreLink.java:378-384), so the field is `None` there.
+    if let Some(splash) = &data.splash_screen_image {
+        let _ = writeln!(out, "import {splash};");
+    }
     out.push('\n'); // PreLink.java:2096
     out.push_str("[ExcludeClass]\n"); // PreLink.java:1863
     // PreLink.java:1864-1867 (base from CompcPreLink.java:376).
@@ -179,18 +183,24 @@ pub(super) fn emit_sprite_factory(data: &LoaderData) -> String {
     // empty: CompcPreLink passes null cdRsls (CompcPreLink.java:382).
     let _ = writeln!(out, "    public function {}()", data.class_name);
     out.push_str("    {\n");
-    // `codegenCompatibilityCall` (PreLink.java:1810-1825).
-    if let Some(version) = &data.compatibility_version {
+    // `codegenCompatibilityCall` (PreLink.java:1810-1825): empty for an
+    // unset or current compatibility version.
+    if let Some(version) =
+        crate::codegen::compatibility_assignment(data.compatibility_version.as_deref())
+    {
         let _ = writeln!(
             out,
             "        FlexVersion.compatibilityVersionString = \"{version}\";"
         );
     }
     out.push_str("        super();\n"); // PreLink.java:1872
-    // `codegenAddRslCompleteListener` (PreLink.java:2293-2305).
-    out.push_str(
-        "        this.root.loaderInfo.addEventListener(Event.COMPLETE, RSLRootCompleteListener);\n",
-    );
+    // `codegenAddRslCompleteListener` (PreLink.java:2293-2305): only a
+    // library compile with fonts registers the listener.
+    if data.is_library && !data.fonts.is_empty() {
+        out.push_str(
+            "        this.root.loaderInfo.addEventListener(Event.COMPLETE, RSLRootCompleteListener);\n",
+        );
+    }
     out.push_str("    }\n\n"); // PreLink.java:1874
     // `callInContext` (PreLink.java:1880-1888): no `override` because
     // isLibraryCompile is true (CompcPreLink.java:393).
@@ -306,14 +316,17 @@ pub(super) fn emit_sprite_factory(data: &LoaderData) -> String {
     out.push_str("    /**\n     *  @private\n     *  Stub for RSL\n     *\n     */\n");
     out.push_str("    public function allowInsecureDomain(... domains):void\n");
     out.push_str("    {\n    }\n\n\n");
-    // `codegenRslCompleteListener` (PreLink.java:2316-2332).
-    out.push_str("    private function RSLRootCompleteListener(event:Event):void\n");
-    out.push_str("    {\n");
-    out.push_str("        EmbeddedFontRegistry.registerFonts(info()[\"fonts\"], this)\n");
-    out.push_str(
-        "        this.root.removeEventListener(Event.COMPLETE, RSLRootCompleteListener);\n",
-    );
-    out.push_str("    }\n");
+    // `codegenRslCompleteListener` (PreLink.java:2316-2332): the same
+    // library-with-fonts gate as the registration above.
+    if data.is_library && !data.fonts.is_empty() {
+        out.push_str("    private function RSLRootCompleteListener(event:Event):void\n");
+        out.push_str("    {\n");
+        out.push_str("        EmbeddedFontRegistry.registerFonts(info()[\"fonts\"], this)\n");
+        out.push_str(
+            "        this.root.removeEventListener(Event.COMPLETE, RSLRootCompleteListener);\n",
+        );
+        out.push_str("    }\n");
+    }
     out.push_str("}\n\n}\n"); // PreLink.java:1928-1929
     out
 }

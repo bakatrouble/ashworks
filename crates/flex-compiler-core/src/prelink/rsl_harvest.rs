@@ -1,5 +1,6 @@
 //! Loader-config harvests: custom preloader class, RSL
-//! required/placeholder split (`calculateUnusedRsls` mirror).
+//! required/placeholder split (`calculateUnusedRsls` mirror), and the
+//! external resource-bundle set (`processResourceBundleNames`).
 
 use crate::CompilationUnit;
 use crate::codegen::{self, LoaderData, LoaderKind, PreLinkConfig};
@@ -89,6 +90,12 @@ pub(super) fn harvest_loader_config(
             break;
         }
     }
+    for unit in units {
+        if let Some(splash) = unit.context.get("mxml.splashScreenImage") {
+            config.splash_screen_image = Some(splash.to_string());
+            break;
+        }
+    }
     harvest_loader_defaults(config, units);
     mark_required_rsls(config, units, swc);
 }
@@ -143,8 +150,48 @@ pub(super) fn qualified_type_selectors(config: &PreLinkConfig) -> bool {
     major.parse::<u32>().map_or(true, |n| n >= 4)
 }
 
-/// `LoaderData` for an MXML loader root: configured preloader (or the
-/// Spark default), fonts/frames from config, RSL groups split.
+/// Configured `-compiler.preloader` class for staging (the
+/// `getPreloaderClass` config arm, `flex2/tools/PreLink.java:2116-2122`):
+/// trimmed, with an empty value selecting no class.
+pub(super) fn configured_preloader_class(config: &PreLinkConfig) -> Option<String> {
+    config
+        .compiler_preloader
+        .as_deref()
+        .map(str::trim)
+        .filter(|trimmed| !trimmed.is_empty())
+        .map(str::to_string)
+}
+
+/// External resource bundle names (`PreLink.processResourceBundleNames`,
+/// `flex2/tools/PreLink.java:848-865`): bundles referenced by units whose
+/// first top-level definition is configured as an extern (Java compares
+/// the colon-form `QName.toString()` against `configuration.getExterns()`;
+/// both sides are normalized to dotted form here). Sorted set order,
+/// matching the Java `TreeSet`.
+#[must_use]
+pub fn external_resource_bundles(units: &[CompilationUnit], externs: &[String]) -> Vec<String> {
+    use std::collections::BTreeSet;
+    let normalize = |name: &str| name.replace(':', ".");
+    let extern_set: BTreeSet<String> = externs.iter().map(|name| normalize(name)).collect();
+    let mut names: BTreeSet<String> = BTreeSet::new();
+    for unit in units {
+        if unit.resource_bundle_history.is_empty() {
+            continue;
+        }
+        let Some(first) = unit.definitions.first() else {
+            continue;
+        };
+        if extern_set.contains(&normalize(first)) {
+            names.extend(unit.resource_bundle_history.iter().cloned());
+        }
+    }
+    names.into_iter().collect()
+}
+
+/// `LoaderData` for an MXML loader root: preloader class per
+/// `PreLink.getPreloaderClass` (`flex2/tools/PreLink.java:2110-2129` —
+/// root attribute, then configured preloader, then the version
+/// default), fonts/frames from config, RSL groups split.
 pub(super) fn mxml_loader_data(
     config: &PreLinkConfig,
     class: &str,
@@ -154,10 +201,11 @@ pub(super) fn mxml_loader_data(
     bundle_names: &[String],
 ) -> LoaderData {
     let (cd_rsls, placeholder_rsls) = loader_rsl_groups(config);
-    let preloader = config
-        .preloader
-        .clone()
-        .unwrap_or_else(|| "mx.preloaders.SparkDownloadProgressBar".to_string());
+    let preloader = codegen::get_preloader_class(
+        config.preloader.as_deref(),
+        config.compiler_preloader.as_deref(),
+        config.compatibility_version.as_deref(),
+    );
     LoaderData {
         class_name: loader.to_string(),
         kind,
@@ -167,9 +215,10 @@ pub(super) fn mxml_loader_data(
         resource_bundles: bundle_names.to_vec(),
         fonts: config.fonts.clone(),
         frames: config.frames.clone(),
-        preloader: Some(preloader.clone()),
-        preloader_import: Some(preloader),
+        preloader: preloader.clone(),
+        preloader_import: preloader,
         runtime_dpi_provider_import: config.runtime_dpi_provider.clone(),
+        splash_screen_image: config.splash_screen_image.clone(),
         qualified_type_selectors: qualified_type_selectors(config),
         is_library: config.is_library,
         compatibility_version: config.compatibility_version.clone(),

@@ -36,6 +36,7 @@ mod wave_graph;
 pub mod wave_order;
 
 use main_role::{MainRole, find_main};
+pub use rsl_harvest::external_resource_bundles;
 /// Dependency-driven pre-link: injects missing sources, then stamps.
 ///
 /// Construct with the project [`SourcePath`] (+ optional [`SwcLibpath`]) and
@@ -248,6 +249,9 @@ impl PreLink for DependencyPreLink {
                 .find_map(|unit| unit.context.get("mxml.preloader"))
                 .map(str::to_string)
         });
+        // Configured `-compiler.preloader` (PreLink.java:2116-2122)
+        // stages the same way when no root attribute wins.
+        let preloader = preloader.or_else(|| rsl_harvest::configured_preloader_class(&self.config));
         if let Some(preloader) = preloader
             && !self.injected.contains(&preloader)
             && !helpers::already_have(sources, &SymbolTable::default(), &preloader)
@@ -329,9 +333,8 @@ impl PreLink for DependencyPreLink {
                     unit.add_dependency(class.clone());
                 }
             }
-            // A stylesheet main's unit depends on its own `_<Stem>_Styles`
-            // body (reference `Main.css` dep edge). Only the generated styles
-            // unit of this stem counts, so framework stylesheets stay out.
+            // A stylesheet main depends on its own `_<Stem>_Styles` body
+            // (reference `Main.css` dep edge); framework stylesheets stay out.
             let is_css = std::path::Path::new(&unit.source_name)
                 .extension()
                 .is_some_and(|ext| ext.eq_ignore_ascii_case("css"));

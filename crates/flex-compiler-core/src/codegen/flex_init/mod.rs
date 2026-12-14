@@ -141,6 +141,11 @@ pub struct FlexInitData {
     /// Main definition name (`Configuration.getMainDefinition()`) used
     /// in the debug-only remote-alias leak trace argument array.
     pub main_class: String,
+    /// External resource bundle names (`PreLink.processResourceBundleNames`
+    /// external arm, `flex2/tools/PreLink.java:848-865`), emitted sorted
+    /// as `[ResourceBundle("…")]` metadata before `[Mixin]`
+    /// (`codegenResourceBundleMetadata`/`codegenFlexInit`, `:2017-2032,891`).
+    pub external_resource_bundles: Vec<String>,
 }
 
 /// The `_<Main>_FlexInit` mixin class (mirrors
@@ -180,6 +185,18 @@ pub fn emit_flex_init(data: &FlexInitData) -> String {
         out.push_str("import mx.effects.EffectManager;\nimport mx.core.mx_internal;\n");
     }
     services_imports(&mut out, data.services.as_ref());
+    // `codegenResourceBundleMetadata(externalResourceBundleNames)`
+    // (PreLink.java:891,2017-2032): sorted `[ResourceBundle]` lines.
+    let mut externals: Vec<&str> = data
+        .external_resource_bundles
+        .iter()
+        .map(String::as_str)
+        .collect();
+    externals.sort_unstable();
+    externals.dedup();
+    for bundle in externals {
+        let _ = writeln!(out, "[ResourceBundle(\"{bundle}\")]");
+    }
     out.push_str("\n[Mixin]\n");
     let _ = writeln!(out, "public class {}", data.class_name);
     out.push_str("{\n");

@@ -82,6 +82,7 @@ fn system_manager_loader_analyzes_clean() {
         preloader: Some("mx.preloaders.SparkDownloadProgressBar".into()),
         preloader_import: Some("mx.preloaders.SparkDownloadProgressBar".into()),
         runtime_dpi_provider_import: None,
+        splash_screen_image: None,
         qualified_type_selectors: true,
         is_library: false,
         compatibility_version: None,

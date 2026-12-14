@@ -54,6 +54,10 @@ pub struct LoaderData {
     /// `runtimeDPIProvider` root-attribute class import (Java order:
     /// after the base import, before the preloader import).
     pub runtime_dpi_provider_import: Option<String>,
+    /// Class-valued `splashScreenImage` root-attribute import (Java
+    /// order: after the preloader import,
+    /// `PreLink.codegenImports`, `PreLink.java:2088-2094`).
+    pub splash_screen_image: Option<String>,
     /// `qualifiedTypeSelectors` (compatibility >= 4.0): when false,
     /// Java imports `mx.styles.StyleManager` + `mx.core.mx_internal`
     /// after the FlexVersion import, before the base import.
@@ -122,8 +126,9 @@ pub fn emit_loader(data: &LoaderData) -> String {
     }
     out.push_str("import mx.core.RSLData;\n");
     out.push_str("import mx.events.RSLEvent;\n");
-    // Java emits the FlexVersion import only when a compatibility
-    // version string is set (the ctor assignment below).
+    // Java emits the FlexVersion import when a compatibility version
+    // string is set, even at the current version where the ctor
+    // assignment is empty (PreLink.java:2060-2063,1810-1825).
     if data.compatibility_version.is_some() {
         out.push_str("import mx.core.FlexVersion;\n");
     }
@@ -137,6 +142,10 @@ pub fn emit_loader(data: &LoaderData) -> String {
     }
     if let Some(preloader) = &data.preloader_import {
         let _ = writeln!(out, "import {preloader};");
+    }
+    // `splashScreenImage` class import (PreLink.java:2088-2094).
+    if let Some(splash) = &data.splash_screen_image {
+        let _ = writeln!(out, "import {splash};");
     }
     out.push_str("\n[ExcludeClass]\n");
     let _ = writeln!(out, "public class {}", data.class_name);
@@ -152,7 +161,9 @@ pub fn emit_loader(data: &LoaderData) -> String {
     }
     let _ = writeln!(out, "    public function {}()", data.class_name);
     out.push_str("    {\n");
-    if let Some(version) = &data.compatibility_version {
+    // `codegenCompatibilityCall` (PreLink.java:1810-1825): empty for an
+    // unset or current compatibility version.
+    if let Some(version) = super::compatibility_assignment(data.compatibility_version.as_deref()) {
         let _ = writeln!(
             out,
             "        FlexVersion.compatibilityVersionString = \"{version}\";"
@@ -242,6 +253,7 @@ pub fn emit_library_root_factory(
         preloader: None,
         preloader_import: preloader_import.map(str::to_string),
         runtime_dpi_provider_import: None,
+        splash_screen_image: None,
         qualified_type_selectors,
         is_library: true,
         compatibility_version: compatibility_version.map(str::to_string),

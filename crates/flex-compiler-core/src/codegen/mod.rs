@@ -88,8 +88,9 @@ pub use bundles::{
     ResourceModuleData, emit_resource_bundle_info, emit_resource_module, keep_generated_sources,
 };
 pub use config::{
-    DEFAULT_COMPATIBILITY_VERSION, FrameInfo, LoaderDefaults, LoaderRsl, PreLinkConfig, PreLinkRsl,
-    rsl_application_domain,
+    CURRENT_COMPATIBILITY_VERSION, DEFAULT_COMPATIBILITY_VERSION, FrameInfo, LoaderDefaults,
+    LoaderRsl, PreLinkConfig, PreLinkRsl, compatibility_assignment, get_preloader_class,
+    rsl_application_domain, select_defaults_css,
 };
 pub use flex_init::{
     DEFAULT_ACCESSIBILITY, DEFAULT_EFFECT_TRIGGERS, DEFAULT_INHERITING_STYLES,

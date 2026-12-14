@@ -291,8 +291,16 @@ pub(super) fn as_factory(
             fonts: config.fonts.clone(),
             frames: config.frames.clone(),
             preloader: None,
-            preloader_import: Some("mx.preloaders.SparkDownloadProgressBar".to_string()),
+            // Null root attributes: `getPreloaderClass`
+            // (PreLink.java:2110-2129) resolves the configured
+            // preloader or the compatibility-version default.
+            preloader_import: codegen::get_preloader_class(
+                None,
+                config.compiler_preloader.as_deref(),
+                config.compatibility_version.as_deref(),
+            ),
             runtime_dpi_provider_import: None,
+            splash_screen_image: None,
             qualified_type_selectors: qualified_type_selectors(config),
             is_library: config.is_library,
             compatibility_version: config.compatibility_version.clone(),
@@ -330,8 +338,15 @@ pub(super) fn css_batch(
                 fonts: config.fonts.clone(),
                 frames: config.frames.clone(),
                 preloader: None,
-                preloader_import: Some("mx.preloaders.SparkDownloadProgressBar".to_string()),
+                // Null root attributes: `getPreloaderClass`
+                // (PreLink.java:2110-2129) resolves as above.
+                preloader_import: codegen::get_preloader_class(
+                    None,
+                    config.compiler_preloader.as_deref(),
+                    config.compatibility_version.as_deref(),
+                ),
                 runtime_dpi_provider_import: None,
+                splash_screen_image: None,
                 qualified_type_selectors: qualified_type_selectors(config),
                 is_library: config.is_library,
                 compatibility_version: config.compatibility_version.clone(),

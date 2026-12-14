@@ -120,8 +120,10 @@ fn emit_defaults_post_main(data: &LoaderData, out: &mut String) {
 }
 
 /// Trailing `info()` entries: `placeholderRsls`, `preloader`, bare
-/// `rsls`, `runtimeDPIProvider`, and the `width` application default
-/// (alphabetical tail).
+/// `rsls`, `runtimeDPIProvider`, `splashScreenImage`, and the `width`
+/// application default (alphabetical tail). `splashScreenImage` rides
+/// as an unquoted class value (`PreLink.codegenInfo`,
+/// `PreLink.java:2221-2222`).
 fn emit_loader_info_tail(data: &LoaderData, out: &mut String) {
     let dpi = data.runtime_dpi_provider_import.as_deref();
     if !data.cd_rsls.is_empty() || !data.placeholder_rsls.is_empty() {
@@ -130,6 +132,7 @@ fn emit_loader_info_tail(data: &LoaderData, out: &mut String) {
         if data.preloader.is_some()
             || !data.rsls.is_empty()
             || dpi.is_some()
+            || data.splash_screen_image.is_some()
             || data.defaults.style_name.is_some()
             || data.defaults.width.is_some()
         {
@@ -139,6 +142,7 @@ fn emit_loader_info_tail(data: &LoaderData, out: &mut String) {
     if let Some(preloader) = &data.preloader {
         let comma = if data.rsls.is_empty()
             && dpi.is_none()
+            && data.splash_screen_image.is_none()
             && data.defaults.style_name.is_none()
             && data.defaults.width.is_none()
         {
@@ -155,19 +159,34 @@ fn emit_loader_info_tail(data: &LoaderData, out: &mut String) {
             .map(|url| format!("{{url: \"{url}\", size: -1}}"))
             .collect::<Vec<_>>()
             .join(", ");
-        if dpi.is_some() || data.defaults.style_name.is_some() || data.defaults.width.is_some() {
+        if dpi.is_some()
+            || data.splash_screen_image.is_some()
+            || data.defaults.style_name.is_some()
+            || data.defaults.width.is_some()
+        {
             let _ = writeln!(out, "            rsls: [{entries}]\n,");
         } else {
             let _ = writeln!(out, "            rsls: [{entries}]\n");
         }
     }
     if let Some(dpi) = dpi {
-        let comma = if data.defaults.style_name.is_some() || data.defaults.width.is_some() {
+        let comma = if data.splash_screen_image.is_some()
+            || data.defaults.style_name.is_some()
+            || data.defaults.width.is_some()
+        {
             ","
         } else {
             ""
         };
         let _ = writeln!(out, "            runtimeDPIProvider: {dpi}{comma}");
+    }
+    if let Some(splash) = &data.splash_screen_image {
+        let comma = if data.defaults.style_name.is_some() || data.defaults.width.is_some() {
+            ","
+        } else {
+            ""
+        };
+        let _ = writeln!(out, "            splashScreenImage: {splash}{comma}");
     }
     if let Some(style) = &data.defaults.style_name {
         let comma = if data.defaults.width.is_some() {
@@ -226,6 +245,7 @@ pub(super) fn emit_loader_info(data: &LoaderData, out: &mut String) {
             && data.preloader.is_none()
             && data.rsls.is_empty()
             && data.runtime_dpi_provider_import.is_none()
+            && data.splash_screen_image.is_none()
             && data.defaults.style_name.is_none()
             && data.defaults.width.is_none()
         {

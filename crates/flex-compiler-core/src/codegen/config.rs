@@ -25,12 +25,106 @@ impl FrameInfo {
 ///
 /// Java `MxmlConfiguration` seeds `major = LATEST_MAJOR_VERSION` (4),
 /// `minor = LATEST_MINOR_VERSION` (16), `revision = 0`, so its
-/// `getCompatibilityVersionString()` returns `"4.16.0"` and
-/// `PreLink.codegenCompatibilityCall` emits the `FlexVersion` assignment
-/// (`MxmlConfiguration.java:70-75,103-106,112-116`; `PreLink.java:1810-1825`).
-/// No `flex-config.xml` sets `<compatibility-version>`, so this is a code
-/// default, not a config value.
+/// `getCompatibilityVersionString()` returns `"4.16.0"`
+/// (`common/MxmlConfiguration.java:70-75,103-106`). That triple is not
+/// `CURRENT_VERSION` (4.16.1, `:49,68`), so `codegenCompatibilityCall`
+/// emits the assignment for a default compile
+/// (`flex2/tools/PreLink.java:1810-1825`); the null string and the
+/// current-version arms are the two omissions (see
+/// [`compatibility_assignment`]). No `flex-config.xml` sets
+/// `<compatibility-version>`, so this is a code default, not a config
+/// value.
 pub const DEFAULT_COMPATIBILITY_VERSION: &str = "4.16.0";
+
+/// `MxmlConfiguration.CURRENT_VERSION` triple (`VERSION_4_16_1`,
+/// `common/MxmlConfiguration.java:49,68`): `codegenCompatibilityCall`
+/// emits no assignment at this version.
+pub const CURRENT_COMPATIBILITY_VERSION: &str = "4.16.1";
+
+/// Parse a `major.minor.revision` compatibility string into its triple
+/// (missing components are zero, mirroring `cfgCompatibilityVersion`,
+/// `common/MxmlConfiguration.java:132-179`). `None` input and
+/// unparseable components yield `None`.
+fn version_triple(version: Option<&str>) -> Option<(u32, u32, u32)> {
+    let version = version?;
+    let mut parts = [0u32; 3];
+    for (slot, part) in parts.iter_mut().zip(version.split('.')) {
+        *slot = part.trim().parse().ok()?;
+    }
+    Some((parts[0], parts[1], parts[2]))
+}
+
+/// `PreLink.codegenCompatibilityCall` (`flex2/tools/PreLink.java:1810-1825`):
+/// the `FlexVersion.compatibilityVersionString` assignment is empty
+/// when the compatibility string is null (unset `0.0.0`,
+/// `common/MxmlConfiguration.java:103-106`) or when the version int
+/// equals `CURRENT_VERSION` (`:112-116,1815-1818`). Returns the version
+/// string to assign, or `None` for the empty call. The import arm is
+/// separate (`PreLink.java:2060-2063`): it follows the string alone.
+#[must_use]
+pub fn compatibility_assignment(version: Option<&str>) -> Option<&str> {
+    let version = version?;
+    if version_triple(Some(version)) == Some((4, 16, 1)) {
+        return None;
+    }
+    Some(version)
+}
+
+/// `PreLink.getPreloaderClass` (`flex2/tools/PreLink.java:2110-2129`):
+/// the root-attribute `preloader` wins verbatim; otherwise the
+/// configured `-compiler.preloader` (trimmed; empty yields no class);
+/// otherwise the version default — `mx.preloaders.DownloadProgressBar`
+/// below `VERSION_4_0` (`common/MxmlConfiguration.java:64`), else
+/// `mx.preloaders.SparkDownloadProgressBar`. An unset version reads as
+/// the current version (`common/MxmlConfiguration.java:112-116`).
+#[must_use]
+pub fn get_preloader_class(
+    root_preloader: Option<&str>,
+    configured_preloader: Option<&str>,
+    compatibility_version: Option<&str>,
+) -> Option<String> {
+    if let Some(root) = root_preloader {
+        return Some(root.to_string());
+    }
+    if let Some(configured) = configured_preloader {
+        let trimmed = configured.trim();
+        return if trimmed.is_empty() {
+            None
+        } else {
+            Some(trimmed.to_string())
+        };
+    }
+    let below_four = version_triple(compatibility_version).is_some_and(|(major, _, _)| major < 4);
+    Some(
+        if below_four {
+            "mx.preloaders.DownloadProgressBar"
+        } else {
+            "mx.preloaders.SparkDownloadProgressBar"
+        }
+        .to_string(),
+    )
+}
+
+/// `PreLink.locateStyleDefaults` entry pick
+/// (`flex2/tools/PreLink.java:307-348`): when a compatibility string
+/// exists, the version-suffixed `defaults-<version>.css` entry wins;
+/// the plain `defaults.css` is the fallback (`:312-337`).
+#[must_use]
+pub fn select_defaults_css(
+    entries: &[String],
+    compatibility_version: Option<&str>,
+) -> Option<String> {
+    if let Some(version) = compatibility_version {
+        let versioned = format!("defaults-{version}.css");
+        if entries.iter().any(|entry| entry == &versioned) {
+            return Some(versioned);
+        }
+    }
+    entries
+        .iter()
+        .find(|entry| entry.as_str() == "defaults.css")
+        .cloned()
+}
 
 /// Knobs for the generated units [`crate::DependencyPreLink`] injects.
 ///
@@ -86,11 +180,30 @@ pub struct PreLinkConfig {
     pub inheriting_styles: Vec<String>,
     /// `FlexVersion.compatibilityVersionString` line value. When the flag is
     /// absent the reference uses [`DEFAULT_COMPATIBILITY_VERSION`] (`"4.16.0"`);
-    /// `None` omits the line.
+    /// `None` omits the line, and [`CURRENT_COMPATIBILITY_VERSION`]
+    /// omits the assignment but keeps the import
+    /// (`PreLink.codegenCompatibilityCall`, `flex2/tools/PreLink.java:1810-1825,2060-2063`).
     pub compatibility_version: Option<String>,
     /// Custom `preloader="…"` root attribute class (dotted), harvested
-    /// from the root unit; `None` keeps the default progress bar.
+    /// from the root unit; wins over [`Self::compiler_preloader`]
+    /// (`PreLink.getPreloaderClass`, `flex2/tools/PreLink.java:2110-2114`).
     pub preloader: Option<String>,
+    /// Configured `-compiler.preloader` class (dotted), trimmed by
+    /// [`get_preloader_class`]; an explicitly empty value selects no
+    /// preloader class (`flex2/tools/PreLink.java:2116-2122`).
+    pub compiler_preloader: Option<String>,
+    /// Class-valued `splashScreenImage="…"` root attribute (dotted),
+    /// harvested from the root unit: the generated loader imports it
+    /// (`PreLink.codegenImports`, `flex2/tools/PreLink.java:2088-2094`)
+    /// and carries it in `info()` (`:2221-2222`). Embed-valued splash
+    /// attributes take the embed-var arm instead and are not harvested
+    /// here.
+    pub splash_screen_image: Option<String>,
+    /// `-externs` class names (dotted) whose units' resource bundles
+    /// become the FlexInit external set
+    /// (`PreLink.processResourceBundleNames`,
+    /// `flex2/tools/PreLink.java:848-865`).
+    pub externs: Vec<String>,
     /// `runtimeDPIProvider="…"` root attribute class (dotted), harvested
     /// from the root unit; its generated-loader import records the dep
     /// edge to the provider class.
@@ -211,6 +324,9 @@ impl Default for PreLinkConfig {
             inheriting_styles: Vec::new(),
             compatibility_version: Some(DEFAULT_COMPATIBILITY_VERSION.to_string()),
             preloader: None,
+            compiler_preloader: None,
+            splash_screen_image: None,
+            externs: Vec::new(),
             runtime_dpi_provider: None,
             rsls: Vec::new(),
             rsl_application_domains: Vec::new(),
