@@ -2,16 +2,21 @@
 
 use flex_compiler_core::prelink::tickets::graph::{Catalog, build_graph};
 use flex_compiler_core::prelink::tickets::sim::Dep;
-use flex_compiler_core::{CompilationUnit, GeneratedKind, Workflow};
+use flex_compiler_core::{CompilationUnit, CompilerContext, GeneratedKind, Workflow};
 use std::collections::HashSet;
 
-fn unit(name: &str, kind: GeneratedKind, defs: &[&str], deps: &[&str]) -> CompilationUnit {
+fn unit(
+    name: &str,
+    kind: GeneratedKind,
+    defined: &[&str],
+    dependencies: &[&str],
+) -> CompilationUnit {
     let mut unit = CompilationUnit {
         source_name: name.into(),
         workflow: Workflow::default(),
-        context: Default::default(),
+        context: CompilerContext::default(),
         bytes: None,
-        definitions: defs.iter().map(|def| (*def).to_string()).collect(),
+        definitions: defined.iter().map(|def| (*def).to_string()).collect(),
         defined_classes: Vec::new(),
         referenced_names: std::collections::HashSet::new(),
         placeholders: Vec::new(),
@@ -36,7 +41,7 @@ fn unit(name: &str, kind: GeneratedKind, defs: &[&str], deps: &[&str]) -> Compil
         generated_kind: kind,
         file_private_ticket: None,
     };
-    for dep in deps {
+    for dep in dependencies {
         unit.add_dependency_kinded((*dep).to_string(), "e");
     }
     unit
