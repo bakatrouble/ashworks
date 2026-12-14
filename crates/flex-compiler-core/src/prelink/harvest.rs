@@ -6,7 +6,7 @@ use super::batch::GeneratedBatch;
 use super::rsl_harvest::{loader_rsl_groups, qualified_type_selectors};
 use crate::CompilationUnit;
 use crate::GeneratedKind;
-use crate::codegen::{self, LoaderData, LoaderKind, PreLinkConfig, StylesData, WatcherData};
+use crate::codegen::{self, LoaderData, LoaderKind, PreLinkConfig, WatcherData};
 use std::collections::HashMap;
 
 /// `info()` mixin list for loader units: the generated FlexInit (MXML
