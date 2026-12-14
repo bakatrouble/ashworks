@@ -17,7 +17,7 @@ fn pool_strings(bytes: &[u8]) -> Vec<String> {
         .collect()
 }
 
-fn meta_table(bytes: &[u8]) -> Vec<(String, Vec<String>, Vec<String>)> {
+pub(super) fn meta_table(bytes: &[u8]) -> Vec<(String, Vec<String>, Vec<String>)> {
     let abc = abc::structured::decode_abc(bytes).expect("structured decode");
     let text = |idx: u32| {
         abc.pool
@@ -250,7 +250,7 @@ fn getter_setter_pair_binds_getter_event() {
 }
 
 /// Compile one inline AS3 source through a caller-configured ASC adapter.
-fn compile_with_adapter(asc: &AscAdapter, source: &str) -> Vec<u8> {
+pub(super) fn compile_with_adapter(asc: &AscAdapter, source: &str) -> Vec<u8> {
     let mxml = MxmlAdapter::new();
     let css = CssAdapter::new();
     let swc = SwcAdapter::new();

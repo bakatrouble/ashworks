@@ -25,7 +25,7 @@ use strip_trace::strip_trace_statements;
 #[derive(Debug)]
 #[allow(
     clippy::struct_excessive_bools,
-    reason = "strict/omit-trace/debug/keep-embed are independent compiler-configuration toggles, not a state machine"
+    reason = "strict/omit-trace/debug/optimize/keep-embed are independent compiler-configuration toggles, not a state machine"
 )]
 pub struct AscAdapter {
     /// `compiler.strict` (`-strict`, default true): undefined calls become
@@ -35,6 +35,12 @@ pub struct AscAdapter {
     pub omit_trace_statements: bool,
     /// Mirror of `compiler.debug` (reference mxmlc default off).
     pub debug: bool,
+    /// Mirror of `compiler.optimize` (effective default on:
+    /// `frameworks/flex-config.xml:117` sets `<optimize>true</optimize>`
+    /// over the `CompilerConfiguration.java:1463` field default).
+    /// Gates the go-to-definition `file=` item via `!optimize`
+    /// (`As3Compiler.java:678-679`).
+    pub optimize: bool,
     /// `-compiler.keep-as3-metadata` names `Embed`
     /// (`BytecodeEmitter`'s `keepEmbed` gate; reference default off).
     pub keep_embed_metadata: bool,
@@ -60,6 +66,7 @@ impl Default for AscAdapter {
             strict: false,
             omit_trace_statements: true,
             debug: false,
+            optimize: true,
             keep_embed_metadata: false,
             keep_generated_actionscript: false,
             defines: Vec::new(),
@@ -338,6 +345,9 @@ impl SubCompiler for AscAdapter {
             &text,
             crate::abc_emit::EmitOptions {
                 debug: self.debug,
+                // `MetaDataEvaluator(debug, !optimize)`
+                // (`As3Compiler.java:678-679`).
+                go_to_file: !self.optimize,
                 keep_embed_metadata: self.keep_embed_metadata,
                 // Synthetic MXML renderer units (driver-flagged
                 // `mxml.extra_document`) are MxmlCompiler documents in

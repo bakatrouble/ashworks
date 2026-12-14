@@ -223,7 +223,7 @@ pub struct EmitStats {
 
 #[allow(
     clippy::struct_excessive_bools,
-    reason = "static context, debug names, trace omission and Embed stripping are four orthogonal mode toggles, not a state machine"
+    reason = "static context, debug names, go-to-definition position/file flags, trace omission and Embed stripping are orthogonal mode toggles, not a state machine"
 )]
 pub struct Emitter<'a> {
     pool: PoolBuilder,
@@ -278,6 +278,9 @@ pub struct Emitter<'a> {
     /// Go-to-definition entries record position 0 (AST-generated
     /// units; see [`Emitter::set_go_to_pos_zero`]).
     go_to_pos_zero: bool,
+    /// Synthesized go-to-definition entries carry a leading `file=`
+    /// item (`addGoToDefinitionHelpFile`, `MetaDataEvaluator.java:35,859-864`).
+    go_to_file: bool,
     /// Carried mapped debug line (`debug_linenum` in the reference:
     /// updates only on real positions, persists across bodies;
     /// synthetic pos-0 slots take it as their extra).

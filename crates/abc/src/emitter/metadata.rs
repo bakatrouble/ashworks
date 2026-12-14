@@ -12,22 +12,37 @@
 //!   whole file; pool strings intern name, then per item key, value.
 //! - `__go_to_definition_help` / `__go_to_ctor_definition_help`
 //!   entries are synthesized only in debug mode (the reference
-//!   `MetaDataEvaluator(debug, …)` gate), with the definition's name
-//!   offset as `pos` (no `file=` item: the emitter has no separate
-//!   optimize knob). AST-generated units
+//!   `MetaDataEvaluator(debug, …)` position gate), with the
+//!   definition's name offset as `pos`. Behind
+//!   [`Emitter::set_go_to_file`] (`addGoToDefinitionHelpFile`) a
+//!   leading `file=` item carries the error origin first
+//!   (`MetaDataEvaluator.java:859-864`). AST-generated units
 //!   ([`Emitter::set_go_to_pos_zero`]) record position 0 instead.
 
 use super::MetaRec;
 use asc_frontend::ast as A;
 
-/// Synthesized IDE help entry (`pos` = name-token offset).
-fn go_to_meta(id: &str, pos: usize) -> A::MetaData {
+/// Synthesized IDE help entry (`pos` = name-token offset; a leading
+/// `file=` item first when [`Emitter::set_go_to_file`] is on,
+/// mirroring `makePositionMetadata`, `MetaDataEvaluator.java:859-869`).
+fn go_to_meta(em: &super::Emitter<'_>, id: &str, pos: usize) -> A::MetaData {
+    let mut items = Vec::with_capacity(2);
+    if em.go_to_file {
+        items.push(A::MetaItem {
+            key: Some("file".to_string()),
+            // `cx.getErrorOrigin()`: the parser origin, `""` when
+            // none was recorded (`Context.java:472-475`); the Rust
+            // equivalent is the driver-supplied source name.
+            value: em.source_name.clone().unwrap_or_default(),
+        });
+    }
+    items.push(A::MetaItem {
+        key: Some("pos".to_string()),
+        value: pos.to_string(),
+    });
     A::MetaData {
         id: id.to_string(),
-        items: vec![A::MetaItem {
-            key: Some("pos".to_string()),
-            value: pos.to_string(),
-        }],
+        items,
         span: asc_frontend::lexer::Span::default(),
     }
 }
@@ -72,7 +87,11 @@ impl super::Emitter<'_> {
     ) -> Option<Vec<u32>> {
         let synth: Vec<A::MetaData> = match (self.debug, name_offset) {
             (true, Some(pos)) => {
-                vec![go_to_meta("__go_to_definition_help", self.go_to_pos(pos))]
+                vec![go_to_meta(
+                    self,
+                    "__go_to_definition_help",
+                    self.go_to_pos(pos),
+                )]
             }
             _ => Vec::new(),
         };
@@ -92,12 +111,17 @@ impl super::Emitter<'_> {
         if self.debug {
             if let Some(pos) = ctor_offset {
                 synth.push(go_to_meta(
+                    self,
                     "__go_to_ctor_definition_help",
                     self.go_to_pos(pos),
                 ));
             }
             if let Some(pos) = name_offset {
-                synth.push(go_to_meta("__go_to_definition_help", self.go_to_pos(pos)));
+                synth.push(go_to_meta(
+                    self,
+                    "__go_to_definition_help",
+                    self.go_to_pos(pos),
+                ));
             }
         }
         self.trait_metadata(user, &synth)
@@ -146,6 +170,19 @@ impl super::Emitter<'_> {
     /// `MetaDataEvaluator.java:863-868`).
     pub fn set_go_to_pos_zero(&mut self, on: bool) {
         self.go_to_pos_zero = on;
+    }
+
+    /// Synthesized go-to entries carry a leading `file=` item with
+    /// the error origin (the reference `addGoToDefinitionHelpFile`
+    /// flag, `MetaDataEvaluator.java:35,46-50,859-864`). The Flex
+    /// driver passes `!optimize` (`As3Compiler.java:678-679`) and
+    /// the pure-ASC driver passes its debug flag
+    /// (`Compiler.java:233`); entries are still synthesized only
+    /// behind the position gate (`self.debug`, the reference
+    /// `addGoToDefinitionHelpPosition` checks at
+    /// `MetaDataEvaluator.java:606,684,810,833`).
+    pub fn set_go_to_file(&mut self, on: bool) {
+        self.go_to_file = on;
     }
 
     /// Definition position for a synthesized go-to entry.

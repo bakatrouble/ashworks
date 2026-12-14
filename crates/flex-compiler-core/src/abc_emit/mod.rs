@@ -71,6 +71,11 @@ pub struct EmitOptions {
     /// by `debug` alone (Java keeps pos entries on
     /// non-debuggable generated units).
     pub debug_ops: Option<bool>,
+    /// Synthesized go-to-definition entries carry a leading `file=`
+    /// item (the reference `addGoToDefinitionHelpFile` flag,
+    /// `MetaDataEvaluator.java:35,859-864`); the Flex driver passes
+    /// `!optimize` (`As3Compiler.java:678-679`).
+    pub go_to_file: bool,
     /// Emit the `DebugFile` name verbatim (generated loader/factory
     /// sources keep their bare TextFile name; root/sourcepath
     /// sources get the `<dir>;;<base>` reconstruction).
@@ -135,6 +140,7 @@ pub fn emit_program_abc_with_opts(
     emitter.set_implements_entry_ordinal(opts.implements_entry_ordinal);
     emitter.set_ns_var_kind_namespace(opts.mxml_document);
     emitter.set_go_to_pos_zero(opts.mxml_document);
+    emitter.set_go_to_file(opts.go_to_file);
     emitter.set_debug_ops(opts.debug_ops.unwrap_or(opts.debug));
     emitter.set_debug_file_verbatim(opts.debug_file_verbatim);
     emitter.set_debug_relative_path(opts.debug_relative_path.clone());
@@ -183,6 +189,7 @@ pub fn emit_program_abc_with_placeholders_opts<S: std::hash::BuildHasher>(
     emitter.set_implements_entry_ordinal(opts.implements_entry_ordinal);
     emitter.set_ns_var_kind_namespace(opts.mxml_document);
     emitter.set_go_to_pos_zero(opts.mxml_document);
+    emitter.set_go_to_file(opts.go_to_file);
     emitter.set_debug_ops(opts.debug_ops.unwrap_or(opts.debug));
     emitter.set_debug_file_verbatim(opts.debug_file_verbatim);
     emitter.set_debug_relative_path(opts.debug_relative_path.clone());

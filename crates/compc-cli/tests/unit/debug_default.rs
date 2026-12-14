@@ -101,6 +101,7 @@ fn helper_payload(tag: &str, debug: bool) -> Vec<u8> {
         library_path: Vec::new(),
         keep_as3_metadata: Vec::new(),
         debug,
+        optimize: true,
         texts: Vec::new(),
     };
     let roots = Roots {

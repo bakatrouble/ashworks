@@ -13,7 +13,7 @@ fn decoded(src: &str) -> (Vec<u8>, Abc) {
     (bytes, abc)
 }
 
-fn pool_str(abc: &Abc, idx: u32) -> String {
+pub(super) fn pool_str(abc: &Abc, idx: u32) -> String {
     abc.pool
         .strings
         .get(idx as usize)
@@ -29,7 +29,7 @@ fn trait_name_str(abc: &Abc, t: &Trait) -> String {
     }
 }
 
-fn find_trait<'a>(abc: &'a Abc, traits: &'a [Trait], name: &str) -> &'a Trait {
+pub(super) fn find_trait<'a>(abc: &'a Abc, traits: &'a [Trait], name: &str) -> &'a Trait {
     traits
         .iter()
         .find(|t| trait_name_str(abc, t) == name)

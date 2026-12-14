@@ -9,7 +9,7 @@
 /// Analyze phases are no-ops here: MXML analysis runs over the *generated*
 /// AS3 through the ASC adapter, exactly like `MxmlCompiler` delegating to
 /// `As3Compiler` post-codegen.
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub struct MxmlAdapter {
     /// Source path used to answer package-form child tags (`<f:x0/>` under
     /// `fxg.views.*`); `None` keeps those tags unresolvable.
@@ -20,6 +20,10 @@ pub struct MxmlAdapter {
     /// `-compiler.debug`: debug names/metadata and `Debug*` ops (with
     /// generated lines mapped back to MXML lines) for generated units.
     debug: bool,
+    /// `-compiler.optimize` (effective default on,
+    /// `frameworks/flex-config.xml:117`): gates the go-to-definition
+    /// `file=` item via `!optimize` (`As3Compiler.java:678-679`).
+    optimize: bool,
     /// `-compiler.keep-as3-metadata` names `Embed` (`BytecodeEmitter`
     /// `keepEmbed` gate) for generated units.
     keep_embed_metadata: bool,
@@ -29,6 +33,7 @@ pub struct MxmlAdapter {
     main_source: Option<String>,
 }
 
+mod constructors;
 mod deps_refresh;
 mod frame_factory;
 mod parse;
@@ -43,23 +48,6 @@ use crate::{CompilationUnit, CompileError, CompilerSlot, Source, Stage, SubCompi
 use parse::parse_all_mxml;
 
 impl MxmlAdapter {
-    #[must_use]
-    pub fn new() -> Self {
-        MxmlAdapter::default()
-    }
-    /// Adapter that resolves package-form component tags through the
-    /// driver's source path (`.as`, `.mxml`, `.fxg` implementations).
-    #[must_use]
-    pub fn with_source_path(source_path: crate::SourcePath) -> Self {
-        MxmlAdapter {
-            source_path: Some(source_path),
-            keep_generated: None,
-            debug: false,
-            keep_embed_metadata: false,
-            abc: crate::resolve::AbcCache::new(),
-            main_source: None,
-        }
-    }
     /// `(package, class)` for `source_name`, relativized to the
     /// source-path roots when present (`DocumentInfo` semantics).
     fn derive(&self, source_name: &str) -> (String, String) {
@@ -69,30 +57,6 @@ impl MxmlAdapter {
         }
     }
 
-    /// Set the compile target name for `getIsMain()` gating.
-    #[must_use]
-    pub fn with_main_source(mut self, source: String) -> Self {
-        self.main_source = Some(source);
-        self
-    }
-    #[must_use]
-    pub fn with_debug(mut self, debug: bool) -> Self {
-        self.debug = debug;
-        self
-    }
-    /// Set the `Embed` keep gate for generated-unit emission.
-    #[must_use]
-    pub fn with_keep_embed_metadata(mut self, keep: bool) -> Self {
-        self.keep_embed_metadata = keep;
-        self
-    }
-    /// Adapter that also writes kept generated sources (main +
-    /// interface) under `-keep-generated-actionscript`.
-    #[must_use]
-    pub fn with_keep_generated(mut self, config: crate::codegen::PreLinkConfig) -> Self {
-        self.keep_generated = Some(config);
-        self
-    }
     /// Write the kept implementation + interface sources for one MXML
     /// unit (`ImplementationCompiler` / `InterfaceCompiler` write
     /// sites), when `-keep-generated-actionscript` is on.
@@ -363,6 +327,9 @@ impl SubCompiler for MxmlAdapter {
             &generated.code,
             crate::abc_emit::EmitOptions {
                 debug: self.debug,
+                // `MetaDataEvaluator(debug, !optimize)`
+                // (`As3Compiler.java:678-679`).
+                go_to_file: !self.optimize,
                 debug_line_map: self
                     .debug
                     .then(|| super::gen_errors::debug_line_map(&text, &generated)),

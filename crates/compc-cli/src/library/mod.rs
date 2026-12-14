@@ -221,6 +221,7 @@ fn compile_payloads(
     // .loadCompcDefaults:81`): Debug* ops, debug names, go-to metadata.
     let mut asc = AscAdapter::new();
     asc.debug = config.debug;
+    asc.optimize = config.optimize;
     let mut bench = NullBenchmark;
     let mut driver = Driver::new(
         CompileConfig::default(),

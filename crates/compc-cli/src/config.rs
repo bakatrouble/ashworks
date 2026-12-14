@@ -24,6 +24,10 @@ pub struct Config {
     /// sets `compiler.debug=true` below the file/CLI layers), unlike
     /// mxmlc's `false`.
     pub debug: bool,
+    /// `-compiler.optimize` (effective default on,
+    /// `frameworks/flex-config.xml:117`); gates the go-to-definition
+    /// `file=` item via `!optimize` (`As3Compiler.java:678-679`).
+    pub optimize: bool,
     /// Raw config layer texts (uncovered sections are scanned by the
     /// pipeline exactly like `mxmlc-cli`'s staging does).
     pub texts: Vec<String>,
@@ -123,6 +127,7 @@ pub fn resolve(
         library_path: config.compiler.library_path.value,
         keep_as3_metadata: config.compiler.keep_as3_metadata.value,
         debug,
+        optimize: config.compiler.optimize.value,
         texts,
     })
 }

@@ -46,6 +46,8 @@ pub(crate) fn compile_xfl_target(
     };
     let opts = EmitOptions {
         debug: request.config.compiler.debug.value,
+        // `MetaDataEvaluator(debug, !optimize)` (`As3Compiler.java:678-679`).
+        go_to_file: !request.config.compiler.optimize.value,
         keep_embed_metadata: request
             .config
             .compiler

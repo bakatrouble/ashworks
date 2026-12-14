@@ -43,6 +43,7 @@ impl<'a> super::Emitter<'a> {
             debug: false,
             debug_ops: false,
             go_to_pos_zero: false,
+            go_to_file: false,
             dbg_carried_line: None,
             debug_file_verbatim: false,
             debug_relative_path: None,
