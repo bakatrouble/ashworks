@@ -124,11 +124,20 @@ impl Codegen<'_> {
         if self.state_names.is_empty() {
             return;
         }
+        if self.explicit_states.is_some() {
+            // The state factories are constructor properties, emitted
+            // with the other root properties by the descriptor path.
+            return;
+        }
         self.import("mx.states.State");
         self.import("mx.states.AddItems");
         self.import("mx.core.DeferredInstanceFromFunction");
         let mut lines = Vec::new();
-        lines.push(format!("this.currentState = \"{}\";", self.state_names[0]));
+        // `StatesModel.java:140-148` initializes `currentState` only for
+        // `info.getVersion() >= 4` (MXML 2009+).
+        if !self.is_2006 {
+            lines.push(format!("this.currentState = \"{}\";", self.state_names[0]));
+        }
         for (factory, call, stmts) in std::mem::take(&mut self.factory_bodies) {
             lines.push(format!(
                 "var {factory}:mx.core.DeferredInstanceFromFunction = new mx.core.DeferredInstanceFromFunction(function():* {{"

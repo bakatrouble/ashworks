@@ -108,6 +108,8 @@ pub(crate) fn component_class(tag: &Tag) -> Option<String> {
                 "Parallel" => Some("mx.effects.Parallel"),
                 "Sequence" => Some("mx.effects.Sequence"),
                 "Transition" => Some("mx.states.Transition"),
+                // `spark-manifest.xml:224` maps `s:State` to `mx.states.State`.
+                "State" => Some("mx.states.State"),
                 _ => None,
             } {
                 return Some(class.to_string());
@@ -167,6 +169,15 @@ pub(crate) fn component_class(tag: &Tag) -> Option<String> {
             if let Some(class) = match local {
                 "Transition" => Some("mx.states.Transition"),
                 "Stroke" => Some("mx.graphics.Stroke"),
+                // `mx-manifest.xml:30,33,132,140,141,143,153` maps the
+                // legacy explicit-state tags to the `mx.states` package.
+                "AddChild" => Some("mx.states.AddChild"),
+                "AddItems" => Some("mx.states.AddItems"),
+                "RemoveChild" => Some("mx.states.RemoveChild"),
+                "SetEventHandler" => Some("mx.states.SetEventHandler"),
+                "SetProperty" => Some("mx.states.SetProperty"),
+                "SetStyle" => Some("mx.states.SetStyle"),
+                "State" => Some("mx.states.State"),
                 _ => None,
             } {
                 return Some(class.to_string());

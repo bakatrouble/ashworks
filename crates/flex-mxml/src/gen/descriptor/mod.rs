@@ -111,6 +111,23 @@ impl Codegen<'_> {
         }
         // Build phases (numbering + support stream) first.
         let mut props = self.build_named_props(children, class)?;
+        if top && self.explicit_states.is_some() {
+            // `StatesGenerator` emits the state array in the constructor's
+            // `// properties` section, ahead of transitions; both are
+            // root properties rather than descriptor `propertiesFactory`
+            // entries for the MXML 2006 explicit-override syntax.
+            let states = self.explicit_states.clone().unwrap_or_default();
+            self.body
+                .push(format!("this.states = [{}];", states.join(", ")));
+            props.retain(|prop| {
+                if let Some(value) = prop.strip_prefix("transitions: ") {
+                    self.body.push(format!("this.transitions = {value};"));
+                    false
+                } else {
+                    true
+                }
+            });
+        }
         self.flush_pending_methods();
         let (child_descs, default_items) =
             self.build_descriptor_children(class, attributes, children, indent, top)?;

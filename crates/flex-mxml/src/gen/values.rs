@@ -58,6 +58,17 @@ pub(crate) fn escape_as3_string(s: &str) -> String {
 
 /// Render one MXML attribute value as an AS3 rvalue.
 pub(crate) fn value_expr(value: &str) -> String {
+    // `TextParser.parseObject` (TextParser.java:486-509) tries
+    // `parseNumber` for Object-typed values; `parseInt`/`parseUInt`
+    // (TextParser.java:626-642) feed `Integer.decode`/`Long.decode`, which
+    // accept a `#` hex prefix. A bare `#RRGGBB` is therefore a numeric
+    // literal, not a string, even on an Object-typed property such as
+    // `mx.states.SetStyle.value`.
+    if value.trim().starts_with('#')
+        && let Some(n) = super::names::color_value(value)
+    {
+        return n;
+    }
     if is_bare_value(value) {
         value.to_string()
     } else {

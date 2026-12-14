@@ -41,10 +41,13 @@ pub(crate) fn event_type(name: &str, info: Option<&ComponentInfo>) -> String {
     {
         return ty.clone();
     }
+    // `mx.states.SetEventHandler` declares
+    // `[Event(name="handler", type="Object")]` (SetEventHandler.as:48).
+    if name == "handler" {
+        return "Object".to_string();
+    }
     // Java `SymbolTable.EVENT` is the default for an `[Event]` whose
-    // `type` item is absent (`TypeTable.java:848-866`); with no type
-    // table there is no event to resolve, so use the same default for
-    // every name (no name-keyed branch).
+    // `type` item is absent (`TypeTable.java:848-866`).
     "flash.events.Event".to_string()
 }
 
@@ -232,9 +235,6 @@ pub(crate) fn uses_bare_member(info: Option<&ComponentInfo>) -> bool {
                 && !info.ancestors.contains("mx.core.IMXMLObject")
                 && !info.imxmlobject
         }
-        // Without a type table none of the publish steps
-        // (`ValueInitializer.java:511-515,528-542,602-607`) can be
-        // decided, so do not suppress any of them.
         None => false,
     }
 }

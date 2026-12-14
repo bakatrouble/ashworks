@@ -96,25 +96,7 @@ impl Codegen<'_> {
                 ));
             }
         } else {
-            let mut items: Vec<String> = Vec::new();
-            let mut texts: Vec<String> = Vec::new();
-            for child in defaults {
-                match child {
-                    Node::Text(t) if !t.trim().is_empty() => texts.push(t.trim().to_string()),
-                    Node::Text(_) | Node::State { .. } => {}
-                    _ => items.push(self.inline_value(child)?),
-                }
-            }
-            if !texts.is_empty() && items.is_empty() {
-                lines.push(format!(
-                    "{target}.text = \"{}\";",
-                    escape_as3_string(&texts.join(" "))
-                ));
-                return Ok(());
-            }
-            if !items.is_empty() {
-                lines.push(format!("{target}.mxmlContent = [{}];", items.join(", ")));
-            }
+            self.emit_default_property_content(lines, target, class, defaults)?;
         }
         Ok(())
     }

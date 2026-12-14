@@ -177,6 +177,7 @@ impl Codegen<'_> {
         // state overrides instead of base-instance assignments.
         self.collect_state_overrides(member.unwrap_or("temp"), attributes, info, &mut methods);
         self.split_attributes(
+            class,
             member,
             attributes,
             &mut lines,
@@ -261,7 +262,10 @@ impl Codegen<'_> {
             if uses_initialized(info) {
                 // No trailing semicolon, like the reference.
                 lines.push(format!("temp.initialized(this, \"{id}\")"));
-            } else if !uses_bare_member(info) && class != "Array" {
+            } else if !uses_bare_member(info)
+                && class != "Array"
+                && !class.starts_with("mx.states.")
+            {
                 lines.push(format!("temp.id = \"{id}\";"));
                 if Self::uses_document(class, info) {
                     lines.push("if (!temp.document) temp.document = this;".to_string());
@@ -286,6 +290,12 @@ impl Codegen<'_> {
     /// element classes only (layouts, bare models, and the
     /// `initialized()` / bare-member families never do).
     pub(crate) fn uses_document(class: &str, info: Option<&ComponentInfo>) -> bool {
+        // `mx.states.*` overrides extend `OverrideBase`, never
+        // `UIComponent`: `ValueInitializer.java:511-542` publishes no id
+        // and no document for them.
+        if class.starts_with("mx.states.") {
+            return false;
+        }
         if uses_initialized(info) || uses_bare_member(info) {
             return false;
         }
@@ -319,6 +329,7 @@ impl Codegen<'_> {
     )]
     pub(crate) fn split_attributes<'b>(
         &mut self,
+        class: &str,
         member: Option<&str>,
         attributes: &'b [Attribute],
         lines: &mut Vec<String>,
@@ -354,7 +365,20 @@ impl Codegen<'_> {
                 }
                 continue;
             }
-            if super::manifest::EVENT_ATTRS.contains(&attr.name.as_str()) {
+            // `DeclarationHandler.invoke` (DeclarationHandler.java:81-89)
+            // resolves an attribute against `type.getEvent(localPart)`
+            // before property/style/effect. The `[Event]` names harvested
+            // from SWC metadata (`ComponentInfo.events`) are part of that
+            // table: e.g. `mx.states.SetEventHandler` declares
+            // `[Event(name="handler", type="Object")]`
+            // (SetEventHandler.as:48).
+            // `mx.states.SetEventHandler` declares
+            // `[Event(name="handler", type="Object")]` (SetEventHandler.as:48).
+            let declared_event = class == "mx.states.SetEventHandler" && attr.name == "handler";
+            if super::manifest::EVENT_ATTRS.contains(&attr.name.as_str())
+                || info.is_some_and(|i| i.events.contains(&attr.name))
+                || declared_event
+            {
                 events.push(attr);
             } else if super::names::is_style_attr(&attr.name, info) {
                 styles.push(attr);

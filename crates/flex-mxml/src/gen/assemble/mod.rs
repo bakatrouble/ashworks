@@ -140,32 +140,26 @@ impl Codegen<'_> {
         }
     }
 
-    /// State imports, the `IStateClient2` interface, and the `[States]`
-    /// metadata (the `states` array itself is emitted by
-    /// [`Codegen::finish_states`]).
+    /// State imports, `IStateClient2`, and `[States]` metadata.
     fn prepare_state_interfaces(&mut self) {
         if self.state_names.is_empty() {
             return;
         }
         self.import("mx.states.State");
-        self.import("mx.states.AddItems");
-        self.import("mx.core.DeferredInstanceFromFunction");
-        self.import("mx.core.IStateClient2");
-        if !self.interfaces.iter().any(|i| i == "mx.core.IStateClient2") {
-            self.interfaces.push("mx.core.IStateClient2".to_string());
+        // `StatesModel.java:109-113`: MXML 2009+ implements
+        // `IStateClient2` and uses `AddItems`; MXML 2006 does neither.
+        if !self.is_2006 {
+            self.import("mx.states.AddItems");
+            self.import("mx.core.IStateClient2");
+            if !self.interfaces.iter().any(|i| i == "mx.core.IStateClient2") {
+                self.interfaces.push("mx.core.IStateClient2".to_string());
+            }
         }
-        self.metadata.push(format!(
-            "[States({})]",
-            self.state_names
-                .iter()
-                .map(|s| format!("\"{s}\""))
-                .collect::<Vec<_>>()
-                .join(", ")
-        ));
+        self.metadata
+            .push(super::explicit_states::states_metadata(&self.state_names));
     }
 
-    /// Package block, imports, metadata, class declaration, and members
-    /// (`ClassDef.vm` header shape, incl. its literal whitespace).
+    /// Package block, imports, metadata, class and members (`ClassDef.vm`).
     fn emit_package_head(&self, e: &mut Emitter, class_name: &str) {
         if self.opts.package.is_empty() {
             e.push_line("package ");
@@ -234,9 +228,8 @@ impl Codegen<'_> {
         }
     }
 
-    /// `_documentDescriptor_` for Halo roots (after members, before the
-    /// constructor): 4 blanks after the last member (or after `{`
-    /// with no members), then 1 blank before the constructor.
+    /// `_documentDescriptor_` for Halo roots: 3 blanks, then the
+    /// descriptor lines, then 1 blank before the constructor.
     fn emit_descriptor(&self, e: &mut Emitter) {
         if !self.halo || self.opts.renderer {
             for _ in 0..4 {

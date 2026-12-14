@@ -83,6 +83,10 @@ impl Codegen<'_> {
         // Nested `State` content is a reference rejection (legacy
         // overrides syntax); fail loudly instead of commenting.
         Self::reject_nested_states(children)?;
+        // MXML 2006 `<mx:State>` overrides are component declarations:
+        // build them before the root walk so their factories precede the
+        // transitions in the support stream.
+        self.collect_explicit_states(children)?;
         // Services at the document root belong in `<Declarations>`
         // (`DocumentBuilder.DocumentChildNodeHandler.languageNode` logs
         // `NestedDeclaration` for MXML 2009+ service nodes).

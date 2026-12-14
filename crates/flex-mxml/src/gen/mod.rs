@@ -47,6 +47,7 @@ mod contiguous;
 mod descriptor;
 mod document;
 mod emitter;
+mod explicit_states;
 mod exprs;
 mod factory;
 mod font_embed;
