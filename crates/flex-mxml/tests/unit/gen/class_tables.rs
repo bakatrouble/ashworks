@@ -212,15 +212,9 @@ fn swf_percent_follows_application_ancestry() {
 /// carries no factory metadata emits neither companion.
 #[test]
 fn frame_companions_follow_harvested_factory_class() {
-    let doc = parse(
-        "<s:Application xmlns:s=\"library://ns.adobe.com/flex/spark\"/>",
-    )
-    .unwrap();
+    let doc = parse("<s:Application xmlns:s=\"library://ns.adobe.com/flex/spark\"/>").unwrap();
     let model = TableModel {
-        frame_factory: vec![(
-            "spark.components.Application",
-            "com.example.BootManager",
-        )],
+        frame_factory: vec![("spark.components.Application", "com.example.BootManager")],
         ..Default::default()
     };
     let code = generate(&doc, &opts(model, "Framed"))

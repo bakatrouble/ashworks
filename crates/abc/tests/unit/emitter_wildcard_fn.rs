@@ -55,7 +55,8 @@ fn renamed_package_function_resolves_through_wildcard_import() {
     );
     assert!(
         qnames(&bytes)
-            .iter().any(|d| d == "com.example.computeThing"),
+            .iter()
+            .any(|d| d == "com.example.computeThing"),
         "bare call must resolve to the census package function: {:?}",
         qnames(&bytes)
     );
@@ -68,7 +69,8 @@ fn census_flash_utils_function_still_resolves() {
     );
     assert!(
         qnames(&bytes)
-            .iter().any(|d| d == "flash.utils.getDefinitionByName"),
+            .iter()
+            .any(|d| d == "flash.utils.getDefinitionByName"),
         "flash.utils census function must resolve: {:?}",
         qnames(&bytes)
     );
@@ -81,7 +83,8 @@ fn wildcard_of_other_package_does_not_resolve() {
     );
     assert!(
         !qnames(&bytes)
-            .iter().any(|d| d == "com.example.computeThing"),
+            .iter()
+            .any(|d| d == "com.example.computeThing"),
         "unrelated wildcard must not resolve com.example: {:?}",
         qnames(&bytes)
     );

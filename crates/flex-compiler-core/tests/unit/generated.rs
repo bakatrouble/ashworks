@@ -93,12 +93,16 @@ fn root_local_skips_prolog_and_comments() {
 /// plain `Application`-named view without it is not.
 #[test]
 fn loader_root_follows_frame_factory_metadata() {
-    let mut app = flex_mxml::r#gen::ComponentInfo::default();
-    app.frame_factory_class = Some("mx.managers.SystemManager".to_string());
+    let app = flex_mxml::r#gen::ComponentInfo {
+        frame_factory_class: Some("mx.managers.SystemManager".to_string()),
+        ..Default::default()
+    };
     assert!(is_loader_root(Some(&app)));
 
-    let mut module = flex_mxml::r#gen::ComponentInfo::default();
-    module.frame_factory_class = Some("mx.core.FlexModuleFactory".to_string());
+    let module = flex_mxml::r#gen::ComponentInfo {
+        frame_factory_class: Some("mx.core.FlexModuleFactory".to_string()),
+        ..Default::default()
+    };
     assert!(is_loader_root(Some(&module)));
 
     let plain = flex_mxml::r#gen::ComponentInfo::default();

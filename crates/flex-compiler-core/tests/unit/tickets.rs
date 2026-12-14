@@ -51,8 +51,7 @@ fn stub_symbols() -> SymbolTable {
             symbols.define(qname, &path.to_string_lossy());
         }
     }
-    for qname in "spark.components.Label spark.components.Button".split_whitespace()
-    {
+    for qname in "spark.components.Label spark.components.Button".split_whitespace() {
         symbols.define(qname, "framework.swc");
     }
     symbols

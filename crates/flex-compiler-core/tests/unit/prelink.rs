@@ -240,11 +240,7 @@ fn find_main_prefers_loader_roots() {
 /// census row names `com.example.MyFactory` generates that loader.
 #[test]
 fn find_main_loader_follows_frame_factory_metadata() {
-    let mut sources = vec![Source::inline(
-        "Renamed.mxml",
-        mime::MXML,
-        "<mx:VBox/>",
-    )];
+    let mut sources = vec![Source::inline("Renamed.mxml", mime::MXML, "<mx:VBox/>")];
     let mut unit = unit_for("Renamed.mxml", "mxml", "VBox", false);
     unit.context
         .set("mxml.frame_factory", "com.example.MyFactory");

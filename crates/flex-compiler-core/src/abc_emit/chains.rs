@@ -50,10 +50,7 @@ impl PlayerglobalChains {
 
     /// Attach package-level function QNames (tests, custom toolchains).
     #[must_use]
-    pub fn with_package_functions(
-        mut self,
-        functions: std::collections::HashSet<String>,
-    ) -> Self {
+    pub fn with_package_functions(mut self, functions: std::collections::HashSet<String>) -> Self {
         self.package_functions = functions;
         self
     }
@@ -133,13 +130,11 @@ impl PlayerglobalChains {
         // Package-level functions (script-init traits) for wildcard
         // import resolution in the emitter.
         let mut package_functions = std::collections::HashSet::new();
-        let library = flex_swc::SwcArchive::open(path)
-            .ok()
-            .and_then(|archive| {
-                archive
-                    .library_bytes(flex_swc::LIBRARY_SWF)
-                    .map(<[u8]>::to_vec)
-            });
+        let library = flex_swc::SwcArchive::open(path).ok().and_then(|archive| {
+            archive
+                .library_bytes(flex_swc::LIBRARY_SWF)
+                .map(<[u8]>::to_vec)
+        });
         if let Some(bytes) = library
             && let Ok(index) = flex_swc::LibrarySwfIndex::parse(&bytes)
         {
@@ -325,8 +320,7 @@ fn load_playerglobal_chains() -> Option<PlayerglobalChains> {
     let mut member_returns: HashMap<String, HashMap<String, String>> = HashMap::new();
     let mut member_info: flex_swc::MemberInfoMap = HashMap::new();
     let mut implements: HashMap<String, Vec<String>> = HashMap::new();
-    let mut package_functions: std::collections::HashSet<String> =
-        std::collections::HashSet::new();
+    let mut package_functions: std::collections::HashSet<String> = std::collections::HashSet::new();
     let mut candidates = playerglobal_candidates();
     // Framework libraries carry the Flex superclass chains the reference
     // script-init dances walk (`mx.managers.SystemManager` ancestry is

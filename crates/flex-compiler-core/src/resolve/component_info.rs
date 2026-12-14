@@ -157,7 +157,8 @@ fn merge_stored(info: &mut ComponentInfo, stored: &StoredClass) {
     // `[Frame(factoryClass)]` nearest in the chain wins (Java
     // `TypeTable.getLoaderClass` metadata lookup inherits).
     if info.frame_factory_class.is_none() {
-        info.frame_factory_class.clone_from(&stored.meta.frame_factory_class);
+        info.frame_factory_class
+            .clone_from(&stored.meta.frame_factory_class);
     }
 }
 

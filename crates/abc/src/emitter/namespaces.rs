@@ -84,10 +84,7 @@ impl<'a> super::Emitter<'a> {
         cands.sort();
         cands.dedup();
         for pkg in &self.imports.wildcard_packages {
-            if let Some(cand) = cands
-                .iter()
-                .find(|d| split_pkg_short(d).0 == *pkg)
-            {
+            if let Some(cand) = cands.iter().find(|d| split_pkg_short(d).0 == *pkg) {
                 return Some(cand.clone());
             }
         }
