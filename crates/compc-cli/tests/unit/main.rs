@@ -11,6 +11,7 @@ mod catalog_mod;
 mod catalog_roots;
 mod debug_default;
 mod deps;
+mod deps_roots;
 mod digest;
 mod factory;
 mod order;
