@@ -144,6 +144,60 @@ public class Baz { public var foo:Foo; }
     ("cc-i-bad-bundle", {"com/acme/Foo.as": FOO},
      ["-source-path=.", "-include-classes=com.acme.Foo",
       "-include-resource-bundles=Nope", "-output=out.swc"], "out.swc"),
+    # Round 3: ranked reachable SWC/linker methods (Swc.buildLibrary,
+    # SwcAPI.exportSwc, CatalogWriter, SwcDynamicArchive, inheritance
+    # dependencies, CompilerAPI.validateCompilationUnits).
+    ("cc-v2-buildlib-multi", {"com/acme/Foo.as": FOO, "com/acme/Bar.as": BAR,
+                              "data.txt": "payload\n"},
+     ["-source-path=.", "-include-classes=com.acme.Foo,com.acme.Bar",
+      "-include-file=payload,data.txt", "-compute-digest=true",
+      "-output=out.swc"], "out.swc"),
+    ("cc-v2-catalog-components", {"com/acme/Foo.as": FOO,
+                                  "ns-manifest.xml": MANIFEST,
+                                  "data.txt": "payload\n"},
+     ["-source-path=.", "-compiler.namespaces.namespace+=http://acme.example.com/ns,ns-manifest.xml",
+      "-include-namespaces+=http://acme.example.com/ns",
+      "-include-file=payload,data.txt", "-compute-digest=true",
+      "-output=out.swc"], "out.swc"),
+    ("cc-v2-dynamic-archive", {"com/acme/Foo.as": FOO, "data.txt": "payload\n",
+                               "skin.css": CSS, "bundles.properties": BUNDLE},
+     ["-source-path=.", "-include-classes=com.acme.Foo",
+      "-include-file=payload,data.txt", "-include-stylesheet=skin,skin.css",
+      "-include-resource-bundles=bundles", "-compute-digest=true",
+      "-output=out.swc"], "out.swc"),
+    ("cc-v2-directory-archive", {"com/acme/Foo.as": FOO, "data.txt": "payload\n"},
+     ["-source-path=.", "-include-classes=com.acme.Foo",
+      "-include-file=payload,data.txt", "-directory=true",
+      "-output=exploded"], "exploded"),
+    ("cc-v2-inherit-deps", {"com/acme/Base.as": """package com.acme {
+public class Base { public function Base() {} }
+}
+""",
+                            "com/acme/Sub.as": """package com.acme {
+public class Sub extends Base { public function Sub() { super(); } }
+}
+"""},
+     ["-source-path=.", "-include-classes=com.acme.Sub",
+      "-include-inheritance-dependencies-only=true", "-output=out.swc"], "out.swc"),
+    ("cc-v2-type-error", {"com/acme/Bad.as": """package com.acme {
+public class Bad { public function f():void { var x:int = "nope"; } }
+}
+"""},
+     ["-source-path=.", "-include-classes=com.acme.Bad", "-output=out.swc"], "out.swc"),
+    ("cc-v2-duplicate-def", {"com/acme/Foo.as": FOO, "other/Foo.as": FOO},
+     ["-source-path=.", "-include-classes=com.acme.Foo",
+      "-source-path=other", "-output=out.swc"], "out.swc"),
+    ("cc-v2-icons", {"com/ico/Iconed.as": """package com.ico {
+[IconFile("icon.png")]
+public class Iconed { public function Iconed() {} }
+}
+""", "icon.png": (ASSETS / "icon.png").read_bytes()},
+     ["-source-path=.", "-include-classes=com.ico.Iconed",
+      "-output=out.swc"], "out.swc"),
+    ("cc-v2-rsl-link", {"com/acme/Foo.as": FOO},
+     ["-source-path=.", "-include-classes=com.acme.Foo",
+      "-runtime-shared-library-path=libA.swc,http://example.com/libA.swf",
+      "-output=out.swc"], "out.swc"),
 ]
 
 # Incremental: the real compc writes both the SWC and its .cache; freezing
@@ -163,7 +217,7 @@ def emit(out: pathlib.Path) -> int:
         for rel, value in files.items():
             p = d / rel
             p.parent.mkdir(parents=True, exist_ok=True)
-            p.write_bytes(value.encode())
+            p.write_bytes(value if isinstance(value, bytes) else value.encode())
         (d / "libA.swc").write_bytes(liba)
         manifest.append({"id": cid, "tool": "compc", "argv": argv,
                          "main": None, "opts": {"out": outname}})

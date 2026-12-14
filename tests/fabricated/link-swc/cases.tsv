@@ -65,3 +65,6 @@ cc-v-inherit-only-no-classes	compc -include-inheritance-dependencies-only=true -
 cc-v-resource-bundle-root	compc -source-path=. -include-classes=com.acme.Foo -include-resource-bundles=bundles -output=out.swc	cases/cc-v-resource-bundle-root/fingerprint.json	6
 cc-v-keep-generated	compc -source-path=. -include-classes=com.acme.Foo -compiler.keep-generated-actionscript=true -output=out.swc	cases/cc-v-keep-generated/fingerprint.json	1
 cc-v-incremental-seed	compc -source-path=. -include-classes=com.acme.Foo -incremental=true -output=out.swc	cases/cc-v-incremental-seed/fingerprint.json	45
+cc-v2-dynamic-archive	compc -source-path=. -include-classes=com.acme.Foo -include-file=payload,data.txt -include-stylesheet=skin,skin.css -include-resource-bundles=bundles -compute-digest=true -output=out.swc	cases/cc-v2-dynamic-archive/fingerprint.json	3
+cc-v2-directory-archive	compc -source-path=. -include-classes=com.acme.Foo -include-file=payload,data.txt -directory=true -output=exploded	cases/cc-v2-directory-archive/fingerprint.json	3
+cc-v2-type-error	compc -source-path=. -include-classes=com.acme.Bad -output=out.swc	cases/cc-v2-type-error/fingerprint.json	5

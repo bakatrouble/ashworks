@@ -1,0 +1,19 @@
+{
+ "id": "cc-v2-type-error",
+ "tool": "compc",
+ "command": [
+  "compc",
+  "-source-path=.",
+  "-include-classes=com.acme.Bad",
+  "-output=out.swc"
+ ],
+ "exit": 1,
+ "stdout_norm": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n",
+ "stderr_norm": "<WORKDIR>/com/acme/Bad.as(2): col: 59 Error: Implicit coercion of a value of type String to an unrelated type int.\n\npublic class Bad { public function f():void { var x:int = \"nope\"; } }\n                                                          ^\n",
+ "stdout_norm_sha256": "6edd988acc413bf2b1976cdd48b1152a316a3c23197e4596dd1cbae60ea690f1",
+ "stderr_norm_sha256": "dc2f91c27352024a7099a18238157973ef0f629e58f2a03b42a055d41aef6ddf",
+ "swc_entries": [],
+ "catalog_sha256": null,
+ "swc_bytes": null,
+ "swc_volatile": true
+}

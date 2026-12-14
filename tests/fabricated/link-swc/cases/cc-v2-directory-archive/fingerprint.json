@@ -1,0 +1,34 @@
+{
+ "id": "cc-v2-directory-archive",
+ "tool": "compc",
+ "command": [
+  "compc",
+  "-source-path=.",
+  "-include-classes=com.acme.Foo",
+  "-include-file=payload,data.txt",
+  "-directory=true",
+  "-output=exploded"
+ ],
+ "exit": 0,
+ "stdout_norm": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n",
+ "stderr_norm": "",
+ "stdout_norm_sha256": "6edd988acc413bf2b1976cdd48b1152a316a3c23197e4596dd1cbae60ea690f1",
+ "stderr_norm_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+ "swc_entries": [
+  {
+   "name": "catalog.xml",
+   "size": 1250
+  },
+  {
+   "name": "library.swf",
+   "size": 1144
+  },
+  {
+   "name": "payload",
+   "size": 8
+  }
+ ],
+ "catalog_sha256": "f314e3eeb662d69390a4dc556f14a67783ab2315e1edeb368e957394ad81f53b",
+ "swc_bytes": 2402,
+ "swc_volatile": true
+}
