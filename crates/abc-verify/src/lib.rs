@@ -8,9 +8,29 @@
 
 use std::fmt;
 use std::path::Path;
+use std::path::PathBuf;
 
 use abc::VerifyError as AbcVerifyError;
+use clap::Parser;
 use swf_inspect::{ParsedSwf, parse_bytes, parse_file};
+
+/// `abc-verify` command line: one or more SWF files to scan.
+///
+/// The tool defines no options: every token is a file path, including
+/// hyphen-leading ones (the pre-clap parser collected argv verbatim), so
+/// the positional accepts hyphen values and help/version stay disabled.
+#[derive(Debug, Parser)]
+#[command(
+    name = "abc-verify",
+    disable_help_flag = true,
+    disable_version_flag = true,
+    arg_required_else_help = false
+)]
+pub struct Args {
+    /// SWF files to verify.
+    #[arg(value_name = "file.swf", required = true, allow_hyphen_values = true)]
+    pub files: Vec<PathBuf>,
+}
 
 mod traits;
 

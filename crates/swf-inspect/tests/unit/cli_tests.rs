@@ -1,6 +1,7 @@
 //! CLI exit codes (0 equal/ok, 1 different, 2 error) and output.
 
-use swf_inspect::cli::run;
+use swf_inspect::cli::{ParseFailure, parse_args, run};
+use swf_inspect::dump::AbcSection;
 
 use crate::fixture::{Variant, manual_swf, rich_swf, temp_path};
 
@@ -104,5 +105,95 @@ fn malformed_and_usage_exit_2() {
     let (code, _, _) = run_cli(&["diff", &good_s]);
     assert_eq!(code, 2, "diff needs two files");
     let _ = std::fs::remove_file(&bad);
+    let _ = std::fs::remove_file(&good);
+}
+
+#[test]
+fn parse_dump_leaf_flags_symbolic_wins() {
+    let owned: Vec<String> = ["dump", "x.swf", "--abc-symbolic", "--abc", "--json"]
+        .iter()
+        .map(|s| (*s).to_string())
+        .collect();
+    let swf_inspect::cli::ParsedCommand::Dump(leaf) = parse_args(&owned).expect("dump parse")
+    else {
+        panic!("expected dump command");
+    };
+    assert_eq!(leaf.files, ["x.swf"]);
+    assert_eq!(leaf.options.abc, AbcSection::Symbolic);
+    assert!(leaf.options.json);
+    assert!(!leaf.options.tags);
+    assert!(!leaf.help);
+}
+
+#[test]
+fn parse_diff_accepts_shared_leaf_flags() {
+    let owned: Vec<String> = ["diff", "a.swf", "b.swf", "--json", "--tags"]
+        .iter()
+        .map(|s| (*s).to_string())
+        .collect();
+    let swf_inspect::cli::ParsedCommand::Diff(leaf) = parse_args(&owned).expect("diff parse")
+    else {
+        panic!("expected diff command");
+    };
+    assert_eq!(leaf.files, ["a.swf", "b.swf"]);
+    assert!(leaf.options.json);
+    assert!(leaf.options.tags);
+}
+
+#[test]
+fn parse_swc_dump_and_unknowns() {
+    let owned: Vec<String> = ["swc", "dump", "x.swc"]
+        .iter()
+        .map(|s| (*s).to_string())
+        .collect();
+    let swf_inspect::cli::ParsedCommand::SwcDump(leaf) =
+        parse_args(&owned).expect("swc dump parse")
+    else {
+        panic!("expected swc dump command");
+    };
+    assert_eq!(leaf.files, ["x.swc"]);
+
+    let bad: Vec<String> = ["dump", "x.swf", "--bogus"]
+        .iter()
+        .map(|s| (*s).to_string())
+        .collect();
+    assert_eq!(
+        parse_args(&bad),
+        Err(ParseFailure::UnknownOption("--bogus".to_string()))
+    );
+
+    let unknown: Vec<String> = ["frobnicate"].iter().map(|s| (*s).to_string()).collect();
+    assert_eq!(
+        parse_args(&unknown),
+        Err(ParseFailure::UnknownCommand {
+            name: "frobnicate".to_string(),
+            swc: false,
+        })
+    );
+    let unknown_swc: Vec<String> = ["swc", "frobnicate"]
+        .iter()
+        .map(|s| (*s).to_string())
+        .collect();
+    assert_eq!(
+        parse_args(&unknown_swc),
+        Err(ParseFailure::UnknownCommand {
+            name: "frobnicate".to_string(),
+            swc: true,
+        })
+    );
+    assert_eq!(parse_args(&[]), Err(ParseFailure::Empty));
+}
+
+#[test]
+fn repeated_boolean_flags_accepted() {
+    let good = temp_path("cli-repeat.swf");
+    std::fs::write(&good, rich_swf(&Variant::default())).unwrap();
+    let good_s = good.to_string_lossy().into_owned();
+    let (code, out, err) = run_cli(&["dump", &good_s, "--json", "--json"]);
+    assert_eq!(code, 0, "repeated --json: {err}");
+    assert!(out.contains("\"tag_count\""), "{out}");
+    let (code, out, _) = run_cli(&["dump", "-h", "-h"]);
+    assert_eq!(code, 0);
+    assert!(out.contains("swf-inspect diff"), "{out}");
     let _ = std::fs::remove_file(&good);
 }

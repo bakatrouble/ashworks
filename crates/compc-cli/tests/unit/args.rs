@@ -51,3 +51,89 @@ fn unknown_variable_is_an_error() {
     assert!(error.line.contains("unknown configuration variable 'nope'"));
     assert!(error.line.contains("Use 'compc -help'"));
 }
+
+#[test]
+fn space_form_bool_never_consumes_next_token() {
+    // Java `CommandLineConfigurator` booleans take no space-separated
+    // value (`CommandLineConfigurator.java:219-223`): `-debug false`
+    // sets debug true and `false` is a bare token (ignored by compc).
+    let parsed = parse(&["-debug", "false", "-directory", "-output=o.swc"]);
+    assert_eq!(parsed.debug, Some(true));
+    assert!(parsed.directory);
+    assert_eq!(parsed.output.as_deref(), Some("o.swc"));
+}
+
+#[test]
+fn duplicate_scalar_is_single_set_error() {
+    // Java `ConfigurationBuffer.storeValue`
+    // (`ConfigurationBuffer.java:304-307`): a non-multiple variable set
+    // twice from the command line is `IllegalMultipleSet`.
+    let owned: Vec<String> = vec!["-output=a.swc".to_string(), "-output=b.swc".to_string()];
+    let error = CompcArgs::parse(&owned).expect_err("duplicate output");
+    assert!(
+        error
+            .line
+            .contains("configuration variable 'output' must only be set once"),
+        "line: {}",
+        error.line
+    );
+    assert!(error.line.contains("Use 'compc -help'"));
+}
+
+#[test]
+fn short_aliases_parse() {
+    // Java aliases (`CompcConfiguration.java:56-61`): `ic`/`if`/`is`.
+    let parsed = parse(&[
+        "-ic=com.acme.Foo",
+        "-if=GREETING,data/greeting.txt",
+        "-is=com",
+        "-output=o.swc",
+    ]);
+    assert_eq!(parsed.include_classes, ["com.acme.Foo"]);
+    assert_eq!(parsed.include_files, ["GREETING,data/greeting.txt"]);
+    assert_eq!(parsed.include_sources, ["com"]);
+}
+
+#[test]
+fn missing_scalar_value_is_argument_count_error() {
+    // Java `IncorrectArgumentCount`
+    // (`ConfigurationException_en.properties:25`, thrown at
+    // `CommandLineConfigurator.java:295`).
+    let owned: Vec<String> = vec!["-output".to_string()];
+    let error = CompcArgs::parse(&owned).expect_err("missing value");
+    assert!(
+        error
+            .line
+            .contains("configuration variable 'output' expected 1 argument(s), got 0"),
+        "line: {}",
+        error.line
+    );
+}
+
+#[test]
+fn invalid_bool_value_message_preserved() {
+    let owned: Vec<String> = vec!["-debug=maybe".to_string()];
+    let error = CompcArgs::parse(&owned).expect_err("invalid bool");
+    assert!(
+        error
+            .line
+            .contains("invalid value 'maybe' for configuration variable 'debug'"),
+        "line: {}",
+        error.line
+    );
+}
+
+#[test]
+fn short_o_forms_parse() {
+    let parsed = parse(&["-o=o.swc"]);
+    assert_eq!(parsed.output.as_deref(), Some("o.swc"));
+    let parsed = parse(&["-o", "o2.swc"]);
+    assert_eq!(parsed.output.as_deref(), Some("o2.swc"));
+}
+
+#[test]
+fn space_form_scalars_still_parse() {
+    let parsed = parse(&["-output", "o.swc", "-include-classes", "com.acme.Foo"]);
+    assert_eq!(parsed.output.as_deref(), Some("o.swc"));
+    assert_eq!(parsed.include_classes, ["com.acme.Foo"]);
+}

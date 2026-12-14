@@ -7,9 +7,13 @@
 use std::path::Path;
 
 use crate::diff::diff_files;
-use crate::dump::{AbcSection, DumpOptions, render};
+use crate::dump::render;
 use crate::model::parse_bytes;
 use crate::swc::{diff_parsed_swcs, diff_swc_files, parse_swc_bytes, parse_swc_file};
+
+pub mod args;
+
+pub use args::{LeafArgs, ParseFailure, ParsedCommand, parse_args};
 
 /// Usage text (stdout for `--help`, stderr for usage errors).
 pub const USAGE: &str = "\
@@ -48,39 +52,6 @@ Usage:
   swf-inspect --help
 ";
 
-struct FlagSet {
-    positionals: Vec<String>,
-    dump: DumpOptions,
-    help: bool,
-}
-
-fn parse_flags(args: &[String]) -> Result<FlagSet, String> {
-    let mut flags = FlagSet {
-        positionals: Vec::new(),
-        dump: DumpOptions::default(),
-        help: false,
-    };
-    for arg in args {
-        match arg.as_str() {
-            "--tags" => flags.dump.tags = true,
-            // Symbolic wins over summary regardless of flag order.
-            "--abc" => {
-                if flags.dump.abc != AbcSection::Symbolic {
-                    flags.dump.abc = AbcSection::Summary;
-                }
-            }
-            "--abc-symbolic" => flags.dump.abc = AbcSection::Symbolic,
-            "--json" => flags.dump.json = true,
-            "--help" | "-h" => flags.help = true,
-            other if other.starts_with('-') => {
-                return Err(format!("unknown option: {other}"));
-            }
-            other => flags.positionals.push(other.to_owned()),
-        }
-    }
-    Ok(flags)
-}
-
 fn write_out(out: &mut dyn std::fmt::Write, text: &str) {
     let _ = out.write_str(text);
 }
@@ -91,45 +62,47 @@ fn write_err(err: &mut dyn std::fmt::Write, text: &str) {
 
 /// Run the tool over `args` (without argv[0]). Returns the exit code.
 pub fn run(args: &[String], out: &mut dyn std::fmt::Write, err: &mut dyn std::fmt::Write) -> u8 {
-    let Some((command, rest)) = args.split_first() else {
-        write_err(err, USAGE);
-        return 2;
-    };
-    match command.as_str() {
-        "--help" | "-h" => {
-            write_out(out, USAGE);
-            0
-        }
-        "dump" => run_dump(rest, out, err),
-        "diff" => run_diff(rest, out, err),
-        "swc" => run_swc(rest, out, err),
-        other => {
-            let _ = writeln!(err, "swf-inspect: unknown command: {other}");
+    match parse_args(args) {
+        Err(ParseFailure::Empty) => {
             write_err(err, USAGE);
             2
         }
+        Err(ParseFailure::Help) => {
+            write_out(out, USAGE);
+            0
+        }
+        Err(ParseFailure::UnknownCommand { name, swc }) => {
+            if swc {
+                let _ = writeln!(err, "swf-inspect swc: unknown command: {name}");
+            } else {
+                let _ = writeln!(err, "swf-inspect: unknown command: {name}");
+            }
+            write_err(err, USAGE);
+            2
+        }
+        Err(ParseFailure::UnknownOption(option)) => {
+            let _ = writeln!(err, "{}: unknown option: {option}", args::leaf_prefix(args));
+            write_err(err, USAGE);
+            2
+        }
+        Ok(ParsedCommand::Dump(leaf)) => run_dump(&leaf, out, err),
+        Ok(ParsedCommand::Diff(leaf)) => run_diff(&leaf, out, err),
+        Ok(ParsedCommand::SwcDump(leaf)) => run_swc_dump(&leaf, out, err),
+        Ok(ParsedCommand::SwcDiff(leaf)) => run_swc_diff(&leaf, out, err),
     }
 }
 
-fn run_dump(args: &[String], out: &mut dyn std::fmt::Write, err: &mut dyn std::fmt::Write) -> u8 {
-    let flags = match parse_flags(args) {
-        Ok(f) => f,
-        Err(msg) => {
-            let _ = writeln!(err, "swf-inspect dump: {msg}");
-            write_err(err, USAGE);
-            return 2;
-        }
-    };
+fn run_dump(flags: &LeafArgs, out: &mut dyn std::fmt::Write, err: &mut dyn std::fmt::Write) -> u8 {
     if flags.help {
         write_out(out, USAGE);
         return 0;
     }
-    if flags.positionals.len() != 1 {
+    if flags.files.len() != 1 {
         let _ = writeln!(err, "swf-inspect dump: expected exactly one <file.swf>");
         write_err(err, USAGE);
         return 2;
     }
-    let path = &flags.positionals[0];
+    let path = &flags.files[0];
     let bytes = match std::fs::read(path) {
         Ok(bytes) => bytes,
         Err(e) => {
@@ -140,7 +113,7 @@ fn run_dump(args: &[String], out: &mut dyn std::fmt::Write, err: &mut dyn std::f
     if looks_like_swc(&bytes, path) {
         return match parse_swc_bytes(&bytes, path) {
             Ok(swc) => {
-                write_out(out, &swc_dump_text(&swc, flags.dump.json));
+                write_out(out, &swc_dump_text(&swc, flags.options.json));
                 0
             }
             Err(e) => {
@@ -151,8 +124,7 @@ fn run_dump(args: &[String], out: &mut dyn std::fmt::Write, err: &mut dyn std::f
     }
     match parse_bytes(&bytes) {
         Ok(swf) => {
-            let options = flags.dump;
-            write_out(out, &render(&swf, path, options));
+            write_out(out, &render(&swf, path, flags.options));
             0
         }
         Err(e) => {
@@ -176,31 +148,23 @@ fn swc_dump_text(swc: &crate::swc::ParsedSwc, json: bool) -> String {
     }
 }
 
-fn run_diff(args: &[String], out: &mut dyn std::fmt::Write, err: &mut dyn std::fmt::Write) -> u8 {
-    let flags = match parse_flags(args) {
-        Ok(f) => f,
-        Err(msg) => {
-            let _ = writeln!(err, "swf-inspect diff: {msg}");
-            write_err(err, USAGE);
-            return 2;
-        }
-    };
+fn run_diff(flags: &LeafArgs, out: &mut dyn std::fmt::Write, err: &mut dyn std::fmt::Write) -> u8 {
     if flags.help {
         write_out(out, USAGE);
         return 0;
     }
-    if flags.positionals.len() != 2 {
+    if flags.files.len() != 2 {
         let _ = writeln!(err, "swf-inspect diff: expected <a.swf> <b.swf>");
         write_err(err, USAGE);
         return 2;
     }
-    let (path_a, path_b) = (&flags.positionals[0], &flags.positionals[1]);
-    if let Some(code) = run_diff_auto(path_a, path_b, flags.dump.json, out, err) {
+    let (path_a, path_b) = (&flags.files[0], &flags.files[1]);
+    if let Some(code) = run_diff_auto(path_a, path_b, flags.options.json, out, err) {
         return code;
     }
     match diff_files(Path::new(path_a), Path::new(path_b)) {
         Ok(report) => {
-            if flags.dump.json {
+            if flags.options.json {
                 write_out(out, &crate::diff_render::render_json(&report));
             } else {
                 write_out(out, &crate::diff_render::render_text(&report));
@@ -263,52 +227,24 @@ fn run_diff_auto(
     Some(u8::from(!report.equal))
 }
 
-fn run_swc(args: &[String], out: &mut dyn std::fmt::Write, err: &mut dyn std::fmt::Write) -> u8 {
-    let Some((command, rest)) = args.split_first() else {
-        write_err(err, USAGE);
-        return 2;
-    };
-    match command.as_str() {
-        "--help" | "-h" => {
-            write_out(out, USAGE);
-            0
-        }
-        "dump" => run_swc_dump(rest, out, err),
-        "diff" => run_swc_diff(rest, out, err),
-        other => {
-            let _ = writeln!(err, "swf-inspect swc: unknown command: {other}");
-            write_err(err, USAGE);
-            2
-        }
-    }
-}
-
 fn run_swc_dump(
-    args: &[String],
+    flags: &LeafArgs,
     out: &mut dyn std::fmt::Write,
     err: &mut dyn std::fmt::Write,
 ) -> u8 {
-    let flags = match parse_flags(args) {
-        Ok(f) => f,
-        Err(msg) => {
-            let _ = writeln!(err, "swf-inspect swc dump: {msg}");
-            write_err(err, USAGE);
-            return 2;
-        }
-    };
     if flags.help {
         write_out(out, USAGE);
         return 0;
     }
-    if flags.positionals.len() != 1 {
+    if flags.files.len() != 1 {
         let _ = writeln!(err, "swf-inspect swc dump: expected exactly one <file.swc>");
         write_err(err, USAGE);
         return 2;
     }
-    let path = &flags.positionals[0];
+    let path = &flags.files[0];
     match parse_swc_file(Path::new(path)) {
         Ok(swc) => {
-            write_out(out, &swc_dump_text(&swc, flags.dump.json));
+            write_out(out, &swc_dump_text(&swc, flags.options.json));
             0
         }
         Err(e) => {
@@ -319,31 +255,23 @@ fn run_swc_dump(
 }
 
 fn run_swc_diff(
-    args: &[String],
+    flags: &LeafArgs,
     out: &mut dyn std::fmt::Write,
     err: &mut dyn std::fmt::Write,
 ) -> u8 {
-    let flags = match parse_flags(args) {
-        Ok(f) => f,
-        Err(msg) => {
-            let _ = writeln!(err, "swf-inspect swc diff: {msg}");
-            write_err(err, USAGE);
-            return 2;
-        }
-    };
     if flags.help {
         write_out(out, USAGE);
         return 0;
     }
-    if flags.positionals.len() != 2 {
+    if flags.files.len() != 2 {
         let _ = writeln!(err, "swf-inspect swc diff: expected <a.swc> <b.swc>");
         write_err(err, USAGE);
         return 2;
     }
-    let (path_a, path_b) = (&flags.positionals[0], &flags.positionals[1]);
+    let (path_a, path_b) = (&flags.files[0], &flags.files[1]);
     match diff_swc_files(Path::new(path_a), Path::new(path_b)) {
         Ok(report) => {
-            if flags.dump.json {
+            if flags.options.json {
                 write_out(out, &crate::swc_json::render_diff_json(&report));
             } else {
                 write_out(out, &crate::swc_render::render_diff_text(&report));

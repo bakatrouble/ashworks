@@ -19,6 +19,7 @@ path = "tests/unit/main.rs"
 
 [dependencies]
 asc-frontend = { workspace = true }
+clap = { workspace = true, features = ["derive"] }
 flex-as3 = { workspace = true }
 flex-compiler-core = { workspace = true }
 flex-config = { workspace = true }

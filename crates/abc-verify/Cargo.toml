@@ -15,6 +15,7 @@ path = "src/main.rs"
 
 [dependencies]
 abc = { workspace = true }
+clap = { workspace = true, features = ["derive"] }
 swf-inspect = { workspace = true }
 
 [[test]]

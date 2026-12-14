@@ -49,6 +49,7 @@ name = "abc-verify"
 version = "0.1.0"
 dependencies = [
  "abc",
+ "clap",
  "swf-inspect",
 ]
 
@@ -449,6 +450,7 @@ name = "compc-cli"
 version = "0.1.0"
 dependencies = [
  "asc-frontend",
+ "clap",
  "flex-as3",
  "flex-compiler-core",
  "flex-config",
@@ -2085,6 +2087,7 @@ name = "swf-inspect"
 version = "0.1.0"
 dependencies = [
  "abc",
+ "clap",
  "flex-swc",
  "flex-swf",
  "swf",

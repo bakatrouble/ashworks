@@ -9,6 +9,13 @@
 //! Path-valued lists are kept verbatim (relative paths resolve against the
 //! invocation directory, as in Java). `-include-file` and namespace entries
 //! carry a comma pair, so they are *not* split at parse time.
+//!
+//! Parsing itself is `clap` derive (see the `clap_args` module):
+//! single-dash Java spellings are rewritten first (as in `mxmlc-cli`),
+//! and clap failures are mapped back to the reference-shaped
+//! `ParseError` line. Boolean flags use `require_equals`, mirroring the
+//! reference rule that a boolean never consumes a space-separated value
+//! (`CommandLineConfigurator.java:219-223`).
 
 /// Parsed `compc` invocation.
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
@@ -25,7 +32,7 @@ pub struct CompcArgs {
     pub include_resource_bundles: Vec<String>,
     /// `-include-file` (`zipName,sourcePath` pairs, raw).
     pub include_files: Vec<String>,
-    /// `-compiler.include-libraries` (SWC paths, linked into the output).
+    /// `-compiler.include-libraries` (SWCs linked into the output).
     pub include_libraries: Vec<String>,
     /// `-compiler.external-library-path` (SWCs resolved but not linked).
     pub external_library_path: Vec<String>,
@@ -69,18 +76,8 @@ impl ParseError {
     }
 }
 
-fn boolean(name: &str, value: Option<&str>) -> Result<bool, ParseError> {
-    match value {
-        None | Some("true") => Ok(true),
-        Some("false") => Ok(false),
-        Some(other) => Err(ParseError::new(&format!(
-            "command line: Error: invalid value '{other}' for configuration variable '{name}'"
-        ))),
-    }
-}
-
 /// Append a comma-list variable's pieces, trimming blanks.
-fn push_list(target: &mut Vec<String>, value: &str) {
+pub(crate) fn push_list(target: &mut Vec<String>, value: &str) {
     for piece in value.split(',') {
         let piece = piece.trim();
         if !piece.is_empty() {
@@ -91,126 +88,14 @@ fn push_list(target: &mut Vec<String>, value: &str) {
 
 impl CompcArgs {
     /// Parse argv (without the program name).
-    #[allow(
-        clippy::cognitive_complexity,
-        clippy::too_many_lines,
-        reason = "one match arm per reference configuration variable; a table would obscure the CLI names"
-    )]
     pub fn parse(raw: &[String]) -> Result<Self, ParseError> {
-        let mut args = Self::default();
-        let mut i = 0;
-        while i < raw.len() {
-            let arg = &raw[i];
-            if !arg.starts_with('-') && !arg.starts_with('+') {
-                // compc has no file-spec argument; a bare token is ignored
-                // by the reference configuration scan.
-                i += 1;
-                continue;
-            }
-            let trimmed = arg.trim_start_matches(['-', '+']);
-            let (mut name, inline) = match trimmed.split_once('=') {
-                Some((name, value)) => (name, Some(value.to_string())),
-                None => (trimmed, None),
-            };
-            // `+=` is the list-append spelling; the append flag itself is
-            // irrelevant here because every list variable accumulates.
-            name = name.trim_end_matches('+');
-            let mut value = inline;
-            // A value-less *non-boolean* option consumes the next token, as
-            // the reference `CommandLineConfigurator` does.
-            if value.is_none() && i + 1 < raw.len() && !raw[i + 1].starts_with(['-', '+']) {
-                value = Some(raw[i + 1].clone());
-                i += 1;
-            }
-            let v = value.as_deref();
-            match name {
-                "output" | "o" => args.output = v.map(str::to_string),
-                "directory" => args.directory = boolean(name, v)?,
-                "include-classes" => {
-                    if let Some(v) = v {
-                        push_list(&mut args.include_classes, v);
-                    }
-                }
-                "include-sources" => {
-                    if let Some(v) = v {
-                        push_list(&mut args.include_sources, v);
-                    }
-                }
-                "include-namespaces" => {
-                    if let Some(v) = v {
-                        push_list(&mut args.include_namespaces, v);
-                    }
-                }
-                "include-resource-bundles" => {
-                    if let Some(v) = v {
-                        push_list(&mut args.include_resource_bundles, v);
-                    }
-                }
-                "include-file" => {
-                    if let Some(v) = v {
-                        args.include_files.push(v.to_string());
-                    }
-                }
-                "include-libraries" | "compiler.include-libraries" => {
-                    if let Some(v) = v {
-                        push_list(&mut args.include_libraries, v);
-                    }
-                }
-                "compiler.external-library-path" | "external-library-path" => {
-                    if let Some(v) = v {
-                        push_list(&mut args.external_library_path, v);
-                    }
-                }
-                "compiler.library-path" | "library-path" => {
-                    if let Some(v) = v {
-                        push_list(&mut args.library_path, v);
-                    }
-                }
-                "compiler.namespaces.namespace" | "namespace" => {
-                    if let Some(v) = v {
-                        args.namespaces.push(v.to_string());
-                    }
-                }
-                "source-path" | "compiler.source-path" => {
-                    if let Some(v) = v {
-                        push_list(&mut args.source_path, v);
-                    }
-                }
-                "link-report" => args.link_report = v.map(str::to_string),
-                "size-report" => args.size_report = v.map(str::to_string),
-                "target-player" => args.target_player = v.map(str::to_string),
-                "locale" | "compiler.locale" => {
-                    if let Some(v) = v {
-                        push_list(&mut args.locale, v);
-                    }
-                }
-                "keep-as3-metadata" | "compiler.keep-as3-metadata" => {
-                    if let Some(v) = v {
-                        push_list(&mut args.keep_as3_metadata, v);
-                    }
-                }
-                "compute-digest" => args.compute_digest = Some(boolean(name, v)?),
-                "debug" | "compiler.debug" => args.debug = Some(boolean(name, v)?),
-                "flexlib" => args.flexlib = v.map(str::to_string),
-                "configname" => args.configname = v.map(str::to_string),
-                "load-config" => {
-                    if let Some(v) = v {
-                        args.load_config.push(v.to_string());
-                    }
-                }
-                "version" => args.version = true,
-                "help" => args.help = true,
-                // Compiler flags accepted but not used by the covered cases.
-                "benchmark" | "strict" | "verbose-stacktraces" => {}
-                _ => {
-                    return Err(ParseError::new(&format!(
-                        "command line: Error: unknown configuration variable '{name}'"
-                    )));
-                }
-            }
-            i += 1;
-        }
-        Ok(args)
+        use clap::Parser as _;
+
+        let argv = std::iter::once("compc-cli".to_string())
+            .chain(crate::clap_args::normalize_java_flags(raw));
+        crate::clap_args::ClapArgs::try_parse_from(argv)
+            .map(crate::clap_args::ClapArgs::into_compc)
+            .map_err(|error| parse_error(&error))
     }
 
     /// Expanded `-locale` values (CLI wins over the config default).
@@ -222,4 +107,117 @@ impl CompcArgs {
         }
         out
     }
+}
+
+/// Map a clap failure to the reference-shaped [`ParseError`] line.
+fn parse_error(error: &clap::Error) -> ParseError {
+    let msg = error.render().to_string();
+    // Duplicate single-set variable: clap reports "cannot be used
+    // multiple times"; the reference reports `IllegalMultipleSet`
+    // (`ConfigurationBuffer.java:304-307`).
+    if msg.contains("cannot be used multiple times")
+        && let Some(var) = extract_dup_var(&msg)
+    {
+        return ParseError::new(&format!(
+            "command line: Error: configuration variable '{var}' must only be set once"
+        ));
+    }
+    // Fixed-count variable without its value: `IncorrectArgumentCount`
+    // (`ConfigurationException_en.properties:25`).
+    if msg.contains("a value is required for")
+        && let Some(var) = extract_required_var(&msg)
+    {
+        return ParseError::new(&format!(
+            "command line: Error: configuration variable '{var}' expected 1 argument(s), got 0"
+        ));
+    }
+    // Boolean with a non-`true`/`false` value.
+    if msg.contains("invalid value")
+        && let Some((value, var)) = extract_invalid_value(&msg)
+    {
+        return ParseError::new(&format!(
+            "command line: Error: invalid value '{value}' for configuration variable '{var}'"
+        ));
+    }
+    let var = extract_unknown_var(&msg).unwrap_or_else(|| "?".to_string());
+    ParseError::new(&format!(
+        "command line: Error: unknown configuration variable '{var}'"
+    ))
+}
+
+/// Quoted span after `marker` in a clap error rendering.
+fn quoted_after(msg: &str, marker: &str) -> Option<String> {
+    let at = msg.find(marker)?;
+    let rest = &msg[at..];
+    let open = rest.find('\'')?;
+    let after = &rest[open + 1..];
+    let close = after.find('\'')?;
+    Some(after[..close].to_string())
+}
+
+/// Bare flag name from a rendered `--flag <value>` / `--flag[=<value>]`.
+fn bare_var(spec: &str) -> String {
+    let mut name = spec.trim_start_matches('-').to_string();
+    if let Some(at) = name.find([' ', '[', '=']) {
+        name.truncate(at);
+    }
+    name
+}
+
+/// Pull the unknown flag name out of a clap error (`--foo` → `foo`).
+fn extract_unknown_var(msg: &str) -> Option<String> {
+    for line in msg.lines() {
+        if line.contains("unexpected argument")
+            && let Some(spec) = quoted_after(line, "unexpected argument")
+        {
+            let name = bare_var(&spec);
+            if !name.is_empty() && name != "compc-cli" {
+                return Some(name);
+            }
+        }
+    }
+    None
+}
+
+/// Pull the duplicated flag name from clap's `cannot be used multiple
+/// times` (`--compiler.debug[=<bool>]` → `compiler.debug`; the quoted
+/// flag precedes the marker text in the rendering).
+fn extract_dup_var(msg: &str) -> Option<String> {
+    for line in msg.lines() {
+        if !line.contains("cannot be used multiple times") {
+            continue;
+        }
+        if let Some(open) = line.find('\'')
+            && let Some(close) = line[open + 1..].find('\'')
+        {
+            let name = bare_var(&line[open + 1..open + 1 + close]);
+            if !name.is_empty() {
+                return Some(name);
+            }
+        }
+        for token in line.split_whitespace() {
+            let clean = token.trim_matches(|c| c == '\'' || c == '`');
+            if clean.starts_with("--") {
+                return Some(bare_var(clean));
+            }
+        }
+    }
+    None
+}
+
+/// Pull the flag name from `a value is required for '--output <filename>'`.
+fn extract_required_var(msg: &str) -> Option<String> {
+    quoted_after(msg, "a value is required for").map(|spec| bare_var(&spec))
+}
+
+/// Pull `(value, flag)` from `invalid value 'maybe' for '--debug <bool>'`.
+fn extract_invalid_value(msg: &str) -> Option<(String, String)> {
+    for line in msg.lines() {
+        if line.contains("invalid value") {
+            let value = quoted_after(line, "invalid value")?;
+            let var = quoted_after(line, "for").map(|spec| bare_var(&spec))?;
+            return Some((value, var));
+        }
+    }
+    None
 }
