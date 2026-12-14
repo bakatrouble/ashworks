@@ -1,27 +1,31 @@
 #!/usr/bin/env python3
-"""Classify code that pins byte-level parity with the Java reference.
+"""Classify Java-parity-maintenance code (tests and production).
 
-Companion to scripts/test_quality.py. That audit deliberately flags exact
-string assertions as verbose/excessive, but in this repo exact bytes are
-often the behaviour under test (SWF tag streams, ABC encodings, digests,
-generated Java source). This script asks jev which flagged tests actually
-pin byte parity, so a slimming pass knows what must stay byte-exact.
+Companion to scripts/test_quality.py. That audit flags exact-string
+assertions as verbose/excessive, but in this repo exact bytes are often the
+behaviour under test (SWF tag streams, ABC encodings, digests, generated
+Java source). --report/--all asks jev which flagged TESTS pin byte parity.
 
-The same question applies to PRODUCTION code (--src): functions that
-hardcode byte counts, hex streams, digests, corpus case ids or reference
-encodings are the other place parity can be silently broken or carved out.
+--src/--src-all asks a different question of PRODUCTION functions: does the
+function exist mainly to match the Java reference rather than to implement
+an independent feature? The target is parity-maintenance machinery —
+sorting to Java's order, tie-breaking, hashing/digests, canonical forms,
+stable iteration order, name/order derivation and byte encodings — not just
+byte literals. Such code looks arbitrary in isolation and is easy to "clean
+up" into behaviour-changing code, so it is flagged for review.
+
 --src prefilters on deterministic signals; --src-all scores every function
-at or above --min-lines. Each (function, question version) judgment is
-cached by body hash in target/jev-byte-parity-cache.jsonl.
+at or above --min-lines. Judgments cache by body hash and question version
+in target/jev-byte-parity-cache.jsonl.
 
 Usage:
   scripts/classify_byte_parity.py --dry-run --report ~/tmp/testquality-full.jsonl
   scripts/classify_byte_parity.py --report ~/tmp/testquality-full.jsonl --limit 20
   scripts/classify_byte_parity.py --all --workers 8 --out ~/tmp/byte-parity.jsonl
   scripts/classify_byte_parity.py --src --dry-run
-  scripts/classify_byte_parity.py --src --workers 8 --out ~/tmp/src-byte-parity.jsonl
+  scripts/classify_byte_parity.py --src --workers 8 --out ~/tmp/src-parity-maintenance.jsonl
 
-Jev verdicts are review leads, not proof: byte_parity marks code that needs
+Jev verdicts are review leads, not proof: parity_only marks code that needs
 human confirmation before change, not a ban on changing it. Use --dry-run
 (no API calls) to inspect the deterministic signals first.
 """
@@ -42,7 +46,7 @@ from test_quality import FN_RE, ROOT, brace_span, test_functions  # noqa: E402
 DEFAULT_CACHE = ROOT / "target" / "jev-byte-parity-cache.jsonl"
 QUESTIONS = {
     "test": "byte-parity-v1",
-    "src": "byte-parity-src-v1",
+    "src": "parity-maintenance-src-v1",
 }
 QUESTION_TEST = (
     "Does this Rust unit test pin byte-level parity with a Java compiler "
@@ -54,14 +58,16 @@ QUESTION_TEST = (
     "Choose none when there is no byte-level assertion."
 )
 QUESTION_SRC = (
-    "Does this Rust PRODUCTION function pin byte-level parity with a Java "
-    "compiler reference? Choose byte_parity when it hardcodes or derives "
-    "exact bytes, byte counts/sizes, hex digests, ABC/SWF tag encodings, "
-    "byte-for-byte generated source, or a corpus-case-specific value, so "
-    "that changing it changes reference-identical output. Choose "
-    "incidental when a literal is only a label, default or readable name. "
-    "Choose mixed when both byte fidelity and general semantics matter. "
-    "Choose none when it has no byte-parity behaviour."
+    "Does this Rust PRODUCTION function exist mainly to reproduce the Java "
+    "compiler reference's exact behaviour, rather than to implement an "
+    "independent feature? Choose parity_only when its sorting order, tie-"
+    "breaking, hash/digest, canonical form, stable iteration order, name or "
+    "byte encoding is dictated by Java and removing or 'simplifying' it "
+    "would only break equality with the Java compiler. Choose parity_mixed "
+    "when it has a real functional purpose but that ordering/hashing/"
+    "encoding is shaped by Java parity. Choose semantic when it is ordinary "
+    "implementation logic and any literal is incidental. Choose none when "
+    "neither applies."
 )
 QUESTIONS_TEXT = {"test": QUESTION_TEST, "src": QUESTION_SRC}
 OPTIONS = {
@@ -72,10 +78,10 @@ OPTIONS = {
         "none": "No byte-level assertion at all",
     },
     "src": {
-        "byte_parity": "Function hardcodes/derives exact reference bytes, counts or encodings",
-        "incidental": "Literal is only a label/default/name, not parity behaviour",
-        "mixed": "Both byte fidelity and general semantics are pinned",
-        "none": "No byte-parity behaviour in this function",
+        "parity_only": "Exists solely to match Java ordering/hashing/canonical form/encoding",
+        "parity_mixed": "Has a functional purpose, but Java parity shapes its order/hash/encoding",
+        "semantic": "Ordinary implementation; parity is not its purpose",
+        "none": "No Java-parity behaviour in this function",
     },
 }
 
@@ -95,6 +101,30 @@ MAGIC_COUNT_RE = re.compile(
     r"\b(?:size|len|length|count|capacity|width|height|version|bytes?|swf_version|tag)\b"
     r"\s*(?:==|=|:)\s*(?:0x[0-9a-fA-F]+|\d{2,})"
 )
+# Machinery that often exists only to reproduce Java's exact behaviour:
+# its shape looks arbitrary without the reference implementation.
+PARITY_PATTERNS = {
+    "sort": re.compile(
+        r"\.sort(?:_unstable)?(?:_by|_by_key)?\b|\bsort(?:_by|_by_key)?\s*\("
+        r"|\bbinary_search_by\b|\.cmp\(|\btotal_cmp\b|\bReverse\("
+    ),
+    "hash": re.compile(
+        r"\bhash(?:er|ing|code|_code)?\b|DefaultHasher|java_hash|fnv|xxhash"
+        r"|\bcrc\d*|\bsha\d*|\bmd5\b|\bdigest\b|write_[ui](?:8|16|32|64)\("
+    ),
+    "canonical": re.compile(
+        r"\bcanonical\w*|\bcanon\w*|\bnormaliz\w*|\bdedup\w*|\bstable\w*"
+        r"|\bfingerprint\w*"
+    ),
+    "order": re.compile(
+        r"\bbinary_search\b|\.rev\(\)|\.insert\(0\s*,|\.enumerate\(\)"
+        r"|\bOrdering\b|\bOrd\b|\bEq\b|\bHash\b"
+    ),
+    "java_ref": re.compile(
+        r"\bjava\b|\bJDK\b|\breference\b|\bparity\b|byte[- ]for[- ]byte"
+        r"|reference[- ]order|emission[- ]order", re.IGNORECASE,
+    ),
+}
 
 
 def signals(snippet, scope="test"):
@@ -111,8 +141,12 @@ def signals(snippet, scope="test"):
     if scope == "src":
         out["case_ids"] = len(CASE_ID_RE.findall(snippet))
         out["hardcoded_counts"] = len(MAGIC_COUNT_RE.findall(snippet))
+        out["parity_machinery"] = sorted(
+            name for name, pat in PARITY_PATTERNS.items() if pat.search(snippet)
+        )
         out["src_hint"] = bool(
             out["deterministic_hint"] or out["case_ids"] or out["hardcoded_counts"]
+            or out["parity_machinery"]
         )
     return out
 
@@ -334,9 +368,13 @@ def main(argv=None):
         with args.out.open("w", encoding="utf-8") as handle:
             for row in results:
                 handle.write(json.dumps(row, sort_keys=True) + "\n")
+    if scope == "src":
+        flagged = counts.get("parity_only", 0) + counts.get("parity_mixed", 0)
+    else:
+        flagged = counts.get("byte_parity", 0) + counts.get("mixed", 0)
     print(json.dumps({
         "total": len(results), "verdicts": counts, "errors": errors,
-        "byte_parity_flagged": counts.get("byte_parity", 0) + counts.get("mixed", 0),
+        "flagged": flagged,
     }, sort_keys=True))
     return 0 if not errors else 1
 
