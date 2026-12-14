@@ -55,7 +55,9 @@ OPTIONS = {
     "faithful": "Port implements the Java behaviour faithfully (mechanism equivalent)",
     "partial": "Port implements it partially or by a different mechanism with observable differences",
     "missing": "Port lacks this behaviour (Java behaviour absent in the port snippet)",
+    "not_applicable": "Java plumbing/accessor/config boilerplate with no behavioural counterpart needed in the port",
 }
+PAIR_VERSION = "v2"
 MAX_JAVA_CHARS = 1200
 MAX_PORT_CHARS = 1200
 
@@ -66,7 +68,7 @@ JAVA_DECL_RE = re.compile(
     r'([A-Za-z_]\w*)\s*\('
 )
 JAVA_KEYWORDS = {"if", "for", "while", "switch", "catch", "synchronized", "return", "new", "throw", "assert", "super", "this"}
-CITATION_RE = re.compile(r'([A-Z][A-Za-z0-9_]*\.java):(\d+)')
+CITATION_RE = re.compile(r'([A-Z][A-Za-z0-9_]*\.java):(\d+)(?:-(\d+))?')
 RUST_FN_RE = re.compile(r'^\s*(?:pub(?:\([^)]*\))?\s+)?(?:const\s+|async\s+)?fn\s+(\w+)')
 
 
@@ -184,6 +186,7 @@ def to_snake(name):
 def rust_inventory():
     fns = []
     by_name = {}
+    by_file = {}
     for path in sorted((ROOT / "crates").rglob("*.rs")):
         rel = str(path.relative_to(ROOT))
         if SKIP_DIRS.intersection(path.relative_to(ROOT).parts) or rel in SKIP_FILES:
@@ -199,10 +202,20 @@ def rust_inventory():
             fn = {"name": m.group(1), "file": rel, "line": idx + 1, "snippet": snippet}
             fns.append(fn)
             by_name.setdefault(m.group(1), []).append(fn)
-    return fns, by_name
+            by_file.setdefault(rel, []).append(fn)
+    return fns, by_name, by_file
 
 
-def enclosing_java_method(file_units, line_no):
+def enclosing_java_method(file_units, line_no, line_end=None):
+    if line_end is not None and line_end > line_no:
+        # Citation range: pick the method with maximal span overlap.
+        best, best_overlap = None, 0
+        for unit in file_units:
+            overlap_lines = min(unit["end"], line_end) - max(unit["start"], line_no) + 1
+            if overlap_lines > best_overlap:
+                best, best_overlap = unit, overlap_lines
+        if best is not None:
+            return best
     for unit in file_units:
         if unit["start"] <= line_no <= unit["end"]:
             return unit
@@ -247,7 +260,7 @@ def overlap(java_snippet, rust_snippet):
     return len(a & b)
 
 
-def retrieve(java_units, java_by_basename, rust_by_name):
+def retrieve(java_units, java_by_basename, rust_by_name, rust_by_file):
     pairs = {}
     ambiguous = 0
 
@@ -265,26 +278,32 @@ def retrieve(java_units, java_by_basename, rust_by_name):
             continue
         lines = path.read_text(encoding="utf-8", errors="ignore").splitlines(keepends=True)
         for idx, line in enumerate(lines):
-            for basename, lineno in CITATION_RE.findall(line):
+            for basename, lineno, lineend in CITATION_RE.findall(line):
                 candidates = java_by_basename.get(basename, [])
                 if not candidates:
                     continue
                 if len({u["file"] for u in candidates}) > 1:
                     ambiguous += 1
                     candidates.sort(key=lambda u: (MODULE_PREFERENCE.index(u["module"]) if u["module"] in MODULE_PREFERENCE else 9, u["file"]))
-                java = enclosing_java_method(candidates, int(lineno))
+                java = enclosing_java_method(candidates, int(lineno), int(lineend) if lineend else None)
                 if java is None:
                     continue
                 fn_name = enclosing_rust_fn(lines, idx)
                 if fn_name:
-                    # Pair against the window around the citation line, not the
-                    # whole enclosing fn: the cited behaviour usually lives
-                    # near the citation, and whole-fn snippets from large
-                    # generators drown the signal.
+                    # Candidates: the window around the citation line, plus
+                    # every fn in the citing file ranked by identifier
+                    # overlap with the Java snippet. Best-region wins —
+                    # doc-comment citations often sit far from the impl.
                     lo = max(0, idx - 25)
                     snippet = "".join(lines[lo : idx + 26])[:MAX_PORT_CHARS]
-                    rust = {"name": fn_name, "file": rel, "line": idx + 1, "snippet": snippet}
-                    bucket = (java["id"], rel, fn_name, idx // 30)
+                    window = {"name": fn_name, "file": rel, "line": idx + 1, "snippet": snippet}
+                    best = (overlap(java["snippet"], snippet), window)
+                    for cand in rust_by_file.get(rel, []):
+                        score = overlap(java["snippet"], cand["snippet"])
+                        if score > best[0]:
+                            best = (score, cand)
+                    rust = best[1]
+                    bucket = (java["id"], rel, rust["name"], rust["line"] // 30)
                     add_pair(java, rust, "citation", key=bucket)
 
     # Name twins: skip constructors (method == class) and generic names with
@@ -342,7 +361,7 @@ def pair_state(pair):
 
 
 def pair_key(pair):
-    raw = pair["java"]["snippet"] + "\0" + pair["rust"]["snippet"]
+    raw = PAIR_VERSION + "\0" + pair["java"]["snippet"] + "\0" + pair["rust"]["snippet"]
     return hashlib.sha256(raw.encode()).hexdigest()
 
 
@@ -372,8 +391,8 @@ def main(argv=None):
     print("building Java inventory...", file=sys.stderr)
     java_units, java_by_basename = java_inventory(args.sdk)
     print("building Rust inventory...", file=sys.stderr)
-    _, rust_by_name = rust_inventory()
-    pairs, ambiguous = retrieve(java_units, java_by_basename, rust_by_name)
+    all_rust_fns, rust_by_name, rust_by_file = rust_inventory()
+    pairs, ambiguous = retrieve(java_units, java_by_basename, rust_by_name, rust_by_file)
     pairs.sort(key=lambda p: (p["via"] != "citation", -p["overlap"], p["java"]["file"], p["java"]["start"], p["rust"]["file"]))
     print(f"java methods: {len(java_units)}; pairs: {len(pairs)} "
           f"(citation-ambiguous basenames: {ambiguous})", file=sys.stderr)
@@ -421,7 +440,13 @@ def main(argv=None):
             for row in new_rows:
                 fh.write(json.dumps(row, sort_keys=True) + "\n")
 
-    report = build_report(java_units, results, args.min_confidence)
+    paired_rust = {(p["rust"]["file"], p["rust"]["line"], p["rust"]["name"]) for p in selected}
+    unpaired_rust = [
+        {"file": f["file"], "line": f["line"], "name": f["name"]}
+        for f in all_rust_fns
+        if (f["file"], f["line"], f["name"]) not in paired_rust
+    ]
+    report = build_report(java_units, results, args.min_confidence, unpaired_rust)
     if args.out:
         args.out.parent.mkdir(parents=True, exist_ok=True)
         args.out.write_text(json.dumps(report, indent=1, sort_keys=True), encoding="utf-8")
@@ -430,12 +455,13 @@ def main(argv=None):
     for row in results:
         counts[row["choice"]] = counts.get(row["choice"], 0) + 1
     print(f"classified: {len(results)} ({sum(r.get('cached', False) for r in results)} cached, {errors} errors)")
-    for choice in ("faithful", "partial", "missing", "error"):
+    for choice in ("faithful", "partial", "missing", "not_applicable", "error"):
         if counts.get(choice):
             print(f"  {choice}: {counts[choice]}")
     print(f"java methods with a retrieved counterpart: {report['paired_methods']}/{report['total_methods']}")
     for gap in report["gaps"][:25]:
         print(f"GAP {gap['choice']} conf={gap['confidence']} {gap['java']} <- {gap['rust']}")
+    print(f"unpaired rust fns (no Java counterpart retrieved): {len(unpaired_rust)}")
     return 1 if errors else 0
 
 
@@ -450,11 +476,11 @@ def public_pair(pair):
     }
 
 
-def build_report(java_units, results, min_confidence):
+def build_report(java_units, results, min_confidence, unpaired_rust=()):
     paired_ids = {r["java"] for r in results}
     by_file = {}
     for unit in java_units:
-        entry = by_file.setdefault(unit["file"], {"total": 0, "paired": 0, "faithful": 0, "partial": 0, "missing": 0})
+        entry = by_file.setdefault(unit["file"], {"total": 0, "paired": 0, "faithful": 0, "partial": 0, "missing": 0, "not_applicable": 0})
         entry["total"] += 1
     for unit in java_units:
         pass
@@ -463,7 +489,7 @@ def build_report(java_units, results, min_confidence):
         entry = by_file.get(row["java_file"])
         if entry is None:
             continue
-        if row["choice"] in ("faithful", "partial", "missing"):
+        if row["choice"] in ("faithful", "partial", "missing", "not_applicable"):
             entry[row["choice"]] = entry.get(row["choice"], 0) + 1
     for java_id, file in files_of.items():
         if java_id in paired_ids:
@@ -480,6 +506,7 @@ def build_report(java_units, results, min_confidence):
         "by_file": by_file,
         "gaps": gaps,
         "results": results,
+        "unpaired_rust": list(unpaired_rust),
     }
 
 
