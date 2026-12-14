@@ -1,0 +1,7 @@
+{
+ "id": "swfx-actions",
+ "tool": "swfx-encode",
+ "swf": "actions-rich.swf",
+ "extra_args": ["-encode"],
+ "note": "flash.swf.tools.SwfxPrinter -encode on the rich DoAction SWF: the stock decode -> TagEncoder re-encode -> decode -> print tool path"
+}
