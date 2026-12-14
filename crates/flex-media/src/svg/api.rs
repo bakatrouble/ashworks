@@ -178,9 +178,23 @@ pub struct SegmentCounts {
 /// Fill classification for one path.
 #[derive(Debug, Clone, PartialEq)]
 pub enum FillMap {
-    Solid { r: u8, g: u8, b: u8, opacity: f32 },
-    LinearGradient { stops: usize, opacity: f32 },
-    RadialGradient { stops: usize, opacity: f32 },
+    Solid {
+        r: u8,
+        g: u8,
+        b: u8,
+        opacity: f32,
+    },
+    LinearGradient {
+        stops: usize,
+        opacity: f32,
+    },
+    RadialGradient {
+        stops: usize,
+        opacity: f32,
+    },
+    /// Pattern paint: Java emits the shape with no fill style
+    /// (`FillStyleBuilder.java:60-181` has no `PatternPaint` branch).
+    Pattern,
 }
 
 /// Stroke classification for one path.

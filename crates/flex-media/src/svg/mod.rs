@@ -23,6 +23,7 @@
 mod api;
 mod classify;
 mod emit;
+mod paint;
 mod raster;
 mod shape;
 

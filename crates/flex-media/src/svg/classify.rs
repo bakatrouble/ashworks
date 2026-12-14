@@ -87,14 +87,11 @@ fn walk_path(p: &usvg::Path, sprite: &mut SvgSprite) {
         shape.note = Some("even-odd winding needs care in SWF fill-style 0/1 setup");
     }
     if let Some(Paint::Pattern(_)) = p.fill().map(usvg::Fill::paint) {
-        shape.mapping = NodeMapping::Gated;
-        gate(
-            sprite,
-            p.id(),
-            "pattern fill",
-            "SWF FillStyle has no pattern tiling; \
-             Batik TexturePaint path never reached DefineShape either",
-        );
+        // Java emits the shape with no fill style: Batik's
+        // `PatternPaint` matches no branch in `FillStyleBuilder.build`
+        // (`FillStyleBuilder.java:60-181`), so the shape still lands,
+        // fill-less. Not a gate.
+        shape.note = Some("pattern paint: no fill style (Java PatternPaint fallthrough)");
     }
     if shape.fill.is_none() && shape.stroke.is_none() {
         // Invisible paint: nothing to emit, keep the record.
@@ -207,13 +204,7 @@ fn map_fill(fill: &usvg::Fill) -> FillMap {
             stops: g.stops().len(),
             opacity,
         },
-        // Pattern is gated by the caller; still return a placeholder.
-        Paint::Pattern(_) => FillMap::Solid {
-            r: 0,
-            g: 0,
-            b: 0,
-            opacity,
-        },
+        Paint::Pattern(_) => FillMap::Pattern,
     }
 }
 
@@ -221,6 +212,11 @@ fn map_stroke(stroke: &usvg::Stroke) -> StrokeMap {
     StrokeMap {
         width_px: stroke.width().get(),
         dashed: stroke.dasharray().is_some(),
-        gradient: !matches!(stroke.paint(), Paint::Color(_)),
+        // Pattern strokes are not gradients: Java lowers them to the
+        // default transparent linestyle (`LineStyleBuilder.java:41-52`).
+        gradient: matches!(
+            stroke.paint(),
+            Paint::LinearGradient(_) | Paint::RadialGradient(_)
+        ),
     }
 }

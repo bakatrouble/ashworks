@@ -4,9 +4,9 @@
 )]
 use super::api::SVG_FLATTEN_TOLERANCE_PX;
 use super::emit::{
-    EmitCx, SvgPlacement, SvgRaster, SvgSwfSprite, emit_group, flatten_cubic_px, swf_color,
-    swf_gradient, usvg_to_swf_matrix,
+    EmitCx, SvgPlacement, SvgRaster, SvgSwfSprite, emit_group, flatten_cubic_px, usvg_to_swf_matrix,
 };
+use super::paint::{line_style_for, swf_fill_from_paint};
 use usvg::{Node, Paint};
 
 pub(crate) fn emit_node(node: &Node, opacity: f32, cx: &mut EmitCx, out: &mut SvgSwfSprite) {
@@ -18,23 +18,23 @@ pub(crate) fn emit_node(node: &Node, opacity: f32, cx: &mut EmitCx, out: &mut Sv
             // a path with both paints lands as two shapes/placements.
             let matrix = usvg_to_swf_matrix(p.abs_transform());
             let alpha = if opacity < 1.0 { Some(opacity) } else { None };
-            let gated = matches!(p.fill().map(usvg::Fill::paint), Some(Paint::Pattern(_)))
-                || p.stroke()
-                    .is_some_and(|st| matches!(st.paint(), Paint::Pattern(_)));
-            if !gated {
-                for mode in [LowerMode::Fill, LowerMode::Stroke] {
-                    if let Some(shape) = path_to_shape_mode(p, cx.shape_id, mode) {
-                        out.shapes.push(shape);
-                        out.placements.push(SvgPlacement {
-                            shape_id: cx.shape_id,
-                            depth: cx.depth,
-                            matrix,
-                            alpha,
-                            clip_depth: None,
-                        });
-                        cx.shape_id += 1;
-                        cx.depth += 1;
-                    }
+            // Pattern paints lower degenerately like Java rather than
+            // dropping the node: a pattern fill emits a shape with no
+            // fill style (`FillStyleBuilder.java:60-181` has no
+            // `PatternPaint` branch) and a pattern stroke emits the
+            // default transparent line style (`LineStyleBuilder.java:41-52`).
+            for mode in [LowerMode::Fill, LowerMode::Stroke] {
+                if let Some(shape) = path_to_shape_mode(p, cx.shape_id, mode) {
+                    out.shapes.push(shape);
+                    out.placements.push(SvgPlacement {
+                        shape_id: cx.shape_id,
+                        depth: cx.depth,
+                        matrix,
+                        alpha,
+                        clip_depth: None,
+                    });
+                    cx.shape_id += 1;
+                    cx.depth += 1;
                 }
             }
         }
@@ -126,8 +126,10 @@ enum LowerMode {
 }
 
 /// Lower one `usvg` path to a `DefineShape3` body for one paint mode.
-/// `None` when the path lacks that paint (pattern paints are gated by
-/// the caller, which drops the whole node like the old combined path).
+/// `None` when the path lacks that paint. Pattern paints still emit:
+/// the fill shape carries no fill style and the stroke shape carries
+/// the default transparent line style (Java fallthrough rules cited
+/// at [`swf_fill_from_paint`] / [`line_style_for`]).
 fn path_to_shape_mode(p: &usvg::Path, shape_id: u16, mode: LowerMode) -> Option<swf::Shape> {
     match mode {
         LowerMode::Fill if p.fill().is_none() => return None,
@@ -140,6 +142,11 @@ fn path_to_shape_mode(p: &usvg::Path, shape_id: u16, mode: LowerMode) -> Option<
     let mut lower = PathLower {
         path: p,
         mode,
+        // Java selects a fill style only when one was built
+        // (`ShapeWithStyleBuilder.java:68-72`): pattern fills build
+        // none, so the style-change records select nothing.
+        select_fill0: !(mode == LowerMode::Fill
+            && matches!(p.fill().map(usvg::Fill::paint), Some(Paint::Pattern(_)))),
         records: Vec::new(),
         bounds: None,
         pen: (0.0, 0.0),
@@ -157,52 +164,11 @@ pub(crate) fn clip_shape_for(p: &usvg::Path, shape_id: u16) -> Option<swf::Shape
     path_to_shape_mode(p, shape_id, LowerMode::ClipFill)
 }
 
-/// Shared paint mapping: `usvg` fill paint → SWF `FillStyle` (`None` for
-/// pattern tiling, which SWF cannot express).
-fn swf_fill_from_paint(paint: &Paint, opacity: f32) -> Option<swf::FillStyle> {
-    match paint {
-        Paint::Color(c) => Some(swf::FillStyle::Color(swf_color(
-            c.red, c.green, c.blue, opacity,
-        ))),
-        Paint::LinearGradient(g) => Some(swf::FillStyle::LinearGradient(swf_gradient(
-            g.stops(),
-            opacity,
-        ))),
-        Paint::RadialGradient(g) => {
-            let dx = (g.fx() - g.cx()).abs();
-            let dy = (g.fy() - g.cy()).abs();
-            if dx > 0.01 || dy > 0.01 {
-                Some(swf::FillStyle::FocalGradient {
-                    gradient: swf_gradient(g.stops(), opacity),
-                    focal_point: swf::Fixed8::from_f32(0.0),
-                })
-            } else {
-                Some(swf::FillStyle::RadialGradient(swf_gradient(
-                    g.stops(),
-                    opacity,
-                )))
-            }
-        }
-        Paint::Pattern(_) => None,
-    }
-}
-
-/// SWF `LineStyle` for a `usvg` stroke (`None` for pattern-on-stroke).
-/// Dashed strokes fall back to solid (Java parity: the SWF `LineStyle`
-/// has no dash array and Batik's builder dropped them).
-fn line_style_for(stroke: &usvg::Stroke) -> Option<swf::LineStyle> {
-    let fill = swf_fill_from_paint(stroke.paint(), stroke.opacity().get())?;
-    Some(
-        swf::LineStyle::new()
-            .with_width(swf::Twips::new((stroke.width().get() * 20.0).round() as i32))
-            .with_fill_style(fill),
-    )
-}
-
 /// Per-segment lowering cursor for [`path_to_shape_mode`].
 struct PathLower<'a> {
     path: &'a usvg::Path,
     mode: LowerMode,
+    select_fill0: bool,
     records: Vec<swf::ShapeRecord>,
     bounds: Option<(i32, i32, i32, i32)>,
     pen: (f32, f32),
@@ -235,7 +201,7 @@ impl PathLower<'_> {
         // fill-style-0 slot (`setCurrentFillStyle0`), never style 1.
         let (fill_0, line) = match self.mode {
             LowerMode::Stroke => (None, Some(1)),
-            LowerMode::Fill | LowerMode::ClipFill => (Some(1), None),
+            LowerMode::Fill | LowerMode::ClipFill => (self.select_fill0.then_some(1), None),
         };
         self.records.push(swf::ShapeRecord::StyleChange(Box::new(
             swf::StyleChangeData {

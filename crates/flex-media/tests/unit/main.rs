@@ -20,6 +20,7 @@ mod mp3;
 mod pbj;
 mod stub;
 mod svg;
+mod svg_pattern;
 mod swf_symbol;
 mod transcoder;
 mod xfl;

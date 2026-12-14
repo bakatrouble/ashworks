@@ -95,13 +95,14 @@ fn gradients_transforms_and_cubics() {
 }
 
 #[test]
-fn clip_lowes_to_clip_layer_pattern_and_filter_stay_gated() {
+fn clip_lowes_to_clip_layer_pattern_lowered_filter_stays_gated() {
     let s = transcode_svg(GATED.as_bytes()).expect("parse");
     let kinds: Vec<_> = s.gates.iter().map(|g| g.element).collect();
-    // clipPath now lowers (no gate); pattern fill and fe* filters stay
-    // gated (tiling/raster need a rasterizer, out of scope).
+    // clipPath lowers (no gate); pattern fill lowers to a no-fill shape
+    // (Java `PatternPaint` has no `FillStyleBuilder` branch); fe* filters
+    // stay gated at classification (raster effects, out of scope).
     assert!(!kinds.contains(&"clipPath"), "gates: {:?}", s.gates);
-    assert!(kinds.contains(&"pattern fill"), "gates: {:?}", s.gates);
+    assert!(!kinds.contains(&"pattern fill"), "gates: {:?}", s.gates);
     // script/animate are dropped by usvg preprocessing (static pipeline,
     // same as Batik with onload disabled); they must not crash parsing.
 }
