@@ -1,0 +1,15 @@
+{
+  "id": "swcpack-basic",
+  "tool": "compc",
+  "note": "include-classes library compile: catalog.xml + catalog writer, digest, SWC zip writer, SwcAPI export, Swc/Digest/Versions",
+  "assets": [
+    "mylib"
+  ],
+  "args": [
+    "-source-path=.",
+    "-output=mylib.swc",
+    "-include-classes",
+    "mylib.MyLibClass",
+    "mylib.AnotherClass"
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "id": "swcpack-readlib",
+  "tool": "compc",
+  "note": "already-compiled SWC input via -library-path: Swc library parse, CatalogReader, ZipFile, SwcCache, getDigest/getFeatures/getVersions",
+  "assets": [
+    "input.swc",
+    "UseLib.as"
+  ],
+  "args": [
+    "-source-path=.",
+    "-library-path=input.swc",
+    "-output=readlib.swc",
+    "-include-classes",
+    "UseLib"
+  ]
+}

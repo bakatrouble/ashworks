@@ -1,0 +1,18 @@
+{
+  "id": "swcpack-components",
+  "tool": "compc",
+  "note": "manifest.xml namespace components: SwcAPI.setupNamespaceComponents, SwcComponent, catalog writeComponents, addIcons",
+  "assets": [
+    "mylib",
+    "manifest.xml"
+  ],
+  "args": [
+    "-source-path=.",
+    "-namespace",
+    "http://mylib.example",
+    "manifest.xml",
+    "-output=comp.swc",
+    "-include-namespaces",
+    "http://mylib.example"
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "id": "swfx-handlers",
+  "tool": "javac-probe",
+  "note": "direct SwfxParser SAX handler methods (open + close) for swf/ProductInfo/FileAttributes/EnableTelemetry/ScriptLimits/SetBackgroundColor/ShowFrame/FrameLabel/ExportAssets/ImportAssets/JPEGTables",
+  "helper": "SwfxHandlerProbe.java",
+  "tool_args": []
+}

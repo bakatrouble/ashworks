@@ -1,0 +1,20 @@
+{
+  "id": "swcpack-digest",
+  "tool": "compc",
+  "note": "-compute-digest/-verify-digests with namespace components: RSL digest data written to catalog.xml",
+  "assets": [
+    "mylib",
+    "manifest.xml"
+  ],
+  "args": [
+    "-source-path=.",
+    "-namespace",
+    "http://mylib.example",
+    "manifest.xml",
+    "-output=digest.swc",
+    "-compute-digest",
+    "-verify-digests",
+    "-include-namespaces",
+    "http://mylib.example"
+  ]
+}
