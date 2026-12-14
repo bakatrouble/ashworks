@@ -75,7 +75,12 @@ impl Codegen<'_> {
         // State names are pre-scanned (not collected mid-walk) so
         // `includeIn`/`excludeFrom` on earlier siblings resolve even when
         // `<s:states>` comes later in document order.
-        self.state_names = super::exprs::declared_state_names(children);
+        let declared = super::exprs::declared_states(children);
+        self.state_based_on = declared
+            .iter()
+            .filter_map(|(name, based_on)| based_on.clone().map(|b| (name.clone(), b)))
+            .collect();
+        self.state_names = declared.into_iter().map(|(name, _)| name).collect();
         self.states_declared = !self.state_names.is_empty();
         // Class-level first (scripts/metadata hoisted from anywhere,
         // styles recorded for `_StylesInit`).

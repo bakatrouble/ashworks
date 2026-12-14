@@ -163,6 +163,10 @@ pub(crate) struct Codegen<'a> {
     pub(crate) has_binding_tags: bool,
     /// `<s:states>` names in document order.
     pub(crate) state_names: Vec<String>,
+    /// `basedOn` values by state name, from the pre-scan
+    /// (`StatesModel.State.generateDefinitionBody`,
+    /// StatesModel.java:1194-1211).
+    pub(crate) state_based_on: std::collections::BTreeMap<String, String>,
     /// State-filtered visual children, in document order.
     pub(crate) state_specifics: Vec<StateSpecific>,
     /// State-specific property/style/event overrides, in document order.
@@ -222,6 +226,7 @@ impl<'a> Codegen<'a> {
             xml_roots: BTreeSet::new(),
             has_binding_tags: false,
             state_names: Vec::new(),
+            state_based_on: std::collections::BTreeMap::new(),
             state_specifics: Vec::new(),
             state_overrides: Vec::new(),
             explicit_states: None,

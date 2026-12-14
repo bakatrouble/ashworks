@@ -177,11 +177,18 @@ impl Codegen<'_> {
                     overrides.push(override_.as_init());
                 }
             }
-            // Java `StatesModel.State.getDefinitionBody` (`StatesModel.java:
-            // 1122-1153`) always writes `overrides: [...]` — empty list
-            // included — and uses the imported short `State` name.
+            // Java `State.generateDefinitionBody` (StatesModel.java:
+            // 1194-1211) emits the State model's other property
+            // initializers (e.g. `basedOn`) between `name` and
+            // `overrides`, then always writes `overrides: [...]` —
+            // empty list included — with the imported short `State`
+            // name (StatesModel.java:1122-1153).
+            let based_on = self
+                .state_based_on
+                .get(&name)
+                .map_or_else(String::new, |b| format!(", basedOn: \"{b}\""));
             states.push(format!(
-                "new State({{name: \"{name}\", overrides: [{}]}})",
+                "new State({{name: \"{name}\"{based_on}, overrides: [{}]}})",
                 overrides.join(", ")
             ));
         }

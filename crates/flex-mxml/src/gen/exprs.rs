@@ -140,8 +140,19 @@ impl Codegen<'_> {
 /// Pre-scan `<s:states>` property elements for their `State` names, in
 /// document order. Runs before the emit walk so `includeIn` and
 /// `excludeFrom` resolve even when `<s:states>` comes after the
-/// filtered children.
-pub(crate) fn declared_state_names(children: &[Node]) -> Vec<String> {
+/// filtered children. Each entry also carries the state's `basedOn`
+/// value when declared (`StatesModel.State.generateDefinitionBody`,
+/// StatesModel.java:1194-1211).
+pub(crate) fn declared_states(children: &[Node]) -> Vec<(String, Option<String>)> {
+    fn push_new(
+        states: &mut Vec<(String, Option<String>)>,
+        name: String,
+        based_on: Option<String>,
+    ) {
+        if !states.iter().any(|(n, _)| n == &name) {
+            states.push((name, based_on));
+        }
+    }
     let mut names = Vec::new();
     for child in children {
         match child {
@@ -151,9 +162,8 @@ pub(crate) fn declared_state_names(children: &[Node]) -> Vec<String> {
                 for state in children {
                     if let Node::State { attributes, .. } = state {
                         let name = attr_value(attributes, "name").unwrap_or_default();
-                        if !names.contains(&name) {
-                            names.push(name);
-                        }
+                        let based_on = attr_value(attributes, "basedOn");
+                        push_new(&mut names, name, based_on);
                     }
                 }
             }
@@ -178,10 +188,8 @@ pub(crate) fn declared_state_names(children: &[Node]) -> Vec<String> {
             | Node::Private { children }
             | Node::DesignLayer { children, .. }
             | Node::InlineComponent { children, .. } => {
-                for name in declared_state_names(children) {
-                    if !names.contains(&name) {
-                        names.push(name);
-                    }
+                for (name, based_on) in declared_states(children) {
+                    push_new(&mut names, name, based_on);
                 }
             }
             _ => {}

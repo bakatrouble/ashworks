@@ -6,6 +6,7 @@ pub mod initialized;
 mod label_model;
 pub mod package_form;
 mod skin_state;
+pub mod state_model;
 pub mod state_overrides;
 pub mod style_decl_ns;
 pub mod typed_refs;
