@@ -96,7 +96,7 @@ fn resolve_with_bundles(
     forced_externs: &HashSet<String>,
     stderr: &mut dyn std::fmt::Write,
 ) -> Result<(HashSet<String>, super::closure::FrameworkResolution), ExitCode> {
-    let mut rb_roots: Vec<String> = Vec::new();
+    let mut rb_roots: Vec<String> = super::closure::user_bundle_roots(driven);
     loop {
         let mut roots = extra_roots.to_vec();
         roots.extend(rb_roots.iter().cloned());

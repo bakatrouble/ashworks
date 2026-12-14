@@ -131,6 +131,26 @@ impl super::Emitter<'_> {
             .or_else(|| self.member_value_type(id, base.span))
     }
 
+    /// Receiver type of a static call `Class.method(…)`: the class name
+    /// itself when it names a known type and no local/slot/member type was
+    /// recorded for it. The reference resolves such calls through the
+    /// declared return of the static method (e.g.
+    /// `ResourceManager.getInstance():IResourceManager`, framework
+    /// `ResourceManager.as:96`), so the receiver type must be seeded here.
+    pub(in crate::emitter) fn static_call_receiver_type(
+        &self,
+        fr: &Frame,
+        base: &A::Expr,
+    ) -> Option<A::TypeExpression> {
+        self.expr_static_type(fr, base)
+            .or_else(|| match &base.kind {
+                A::ExprKind::Ident(n) if self.is_known_type_name(n) => {
+                    Some(A::TypeExpression::simple(n.clone(), base.span))
+                }
+                _ => None,
+            })
+    }
+
     /// Declared value type of a bare/`this.` member: a slot/const keeps
     /// its storage type, a getter its return type; methods carry no
     /// value type. Same-file declarations resolve through the member

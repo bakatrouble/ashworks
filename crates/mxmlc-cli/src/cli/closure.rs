@@ -285,6 +285,32 @@ fn merge_loader_closure(
     }
 }
 
+/// Link roots for user-defined resource bundles. `CompilerAPI.processResourceBundles`
+/// resolves every name in a compilation unit's `resourceBundleHistory` and
+/// adds a dependency edge to the compiled `.properties` unit providing it
+/// (`CompilerAPI.java:4261-4290`); seed the bundle fixed point from those
+/// names so a bundle named only by an MXML `@Resource` directive (absent
+/// from every framework script's `[ResourceBundle]` edge) still gets linked.
+/// A generated locale bundle unit provides `en_US$B_properties` but never
+/// consumes a bundle, so it is skipped to avoid self-rooting.
+pub(crate) fn user_bundle_roots(driven: &super::drive::Driven) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for unit in &driven.link_input.units {
+        if !unit.definitions.is_empty() && unit.definitions.iter().all(|name| name.contains('$')) {
+            continue;
+        }
+        for name in &unit.resource_bundle_history {
+            for locale in &driven.locales {
+                let id = flex_linker::resource_bundle_id(locale, name);
+                if !out.contains(&id) {
+                    out.push(id);
+                }
+            }
+        }
+    }
+    out
+}
+
 /// Resolved framework closure plus the report inputs hanging off it.
 /// Locale resource-bundle units (`en_US$<bundle>_properties`) that linked
 /// framework scripts name through their `[ResourceBundle]` edges and that a

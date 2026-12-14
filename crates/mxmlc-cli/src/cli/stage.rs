@@ -231,6 +231,16 @@ pub(crate) fn stage_inputs(
             roots.push(source);
         }
     }
+    // Workdir `.properties` bundles on `-source-path` (Java
+    // `CompilerAPI.findResourceBundle`, `CompilerAPI.java:3278-3310`):
+    // a bundle named by `@Resource` is resolved through `sourcePath`, so
+    // the file must be a compilation root to reach the `I18n` slot.
+    for bundle in staging::env::stage_source_path_properties(&source_path) {
+        let source = Source::file(&bundle, flex_compiler_core::mime::PROPERTIES);
+        if !roots.iter().any(|root| root.name == source.name) {
+            roots.push(source);
+        }
+    }
 
     let (libpath, link_libraries, link_externs) = staging::swc_side::load_swc_side(
         target,

@@ -324,6 +324,20 @@ impl SubCompiler for MxmlAdapter {
         }
         record_generated_context(unit, &generated);
         unit.generated_text = Some(generated.code.clone());
+        // `@Resource` directives lower to `[ResourceBundle("B")]` metadata on
+        // the generated document class (`ImplementationGenerator.generateAtResources`,
+        // `ImplementationGenerator.java:558-566`; `ClassDef.vm:50-53`). The
+        // ASC analyzer records each such name in `unit.resourceBundleHistory`
+        // (`SyntaxTreeEvaluator.processResourceBundle`,
+        // `SyntaxTreeEvaluator.java:367-379`), which PreLink unions into the
+        // loader's `compiledResourceBundleNames`
+        // (`PreLink.processResourceBundleNames`, `PreLink.java:848-857`).
+        // The MXML generate phase feeds ASC directly for ABC emission, so
+        // scrape the generated source here as the ASC adapter does for plain
+        // sources (`adapters/asc/mod.rs:150-161`).
+        for name in crate::codegen::scrape_resource_bundles(&generated.code) {
+            unit.add_resource_bundle(name);
+        }
         unit.record_frame_metadata(&generated.code);
         // Application roots (their generated `[Frame(extraClass=_X_FlexInit)]`
         // marks them) reference their `_X_Styles` class from the document,

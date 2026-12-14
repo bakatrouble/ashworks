@@ -163,7 +163,7 @@ impl super::super::Emitter<'_> {
                     }
                     return None;
                 }
-                let bty = self.expr_static_type(fr, base)?;
+                let bty = self.static_call_receiver_type(fr, base)?;
                 if let Some(rt) = Self::builtin_method_return(&bty, m) {
                     return Some(match rt {
                         "Vector" => A::TypeExpression {
