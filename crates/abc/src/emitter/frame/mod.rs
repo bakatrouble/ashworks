@@ -25,7 +25,7 @@ pub(super) struct Patch {
 }
 
 pub(super) struct Asm {
-    pub(super) buf: Vec<u8>,
+    buf: crate::reader::Writer,
     pub(super) labels: Vec<Option<usize>>,
     pub(super) patches: Vec<Patch>,
     /// Buffer length right after the most recent `0x09` label byte (the
@@ -37,7 +37,7 @@ pub(super) struct Asm {
 impl Asm {
     pub(super) fn new() -> Self {
         Self {
-            buf: Vec::new(),
+            buf: crate::reader::Writer::new(),
             labels: Vec::new(),
             patches: Vec::new(),
             last_label_pos: None,
@@ -61,7 +61,7 @@ impl Asm {
     /// itself: branch offsets in the reference land on the `0x09`.
     pub(super) fn bind_emit(&mut self, l: Label) {
         if self.last_label_pos != Some(self.buf.len()) {
-            self.buf.push(crate::op::OP_LABEL);
+            self.buf.write_u8(crate::op::OP_LABEL);
             self.last_label_pos = Some(self.buf.len());
         }
         let pos = self.buf.len();
@@ -73,32 +73,12 @@ impl Asm {
     }
 
     pub(super) fn u8(&mut self, v: u8) {
-        self.buf.push(v);
+        self.buf.write_u8(v);
     }
 
     /// Minimal LEB128 (mirrors `Writer::write_u30`).
     pub(super) fn u30(&mut self, v: u32) {
-        if v < 128 {
-            self.buf.push(v as u8);
-        } else if v < 16_384 {
-            self.buf.push((v as u8 & 0x7f) | 0x80);
-            self.buf.push((v >> 7) as u8 & 0x7f);
-        } else if v < 2_097_152 {
-            self.buf.push((v as u8 & 0x7f) | 0x80);
-            self.buf.push(((v >> 7) as u8 & 0x7f) | 0x80);
-            self.buf.push((v >> 14) as u8 & 0x7f);
-        } else if v < 268_435_456 {
-            self.buf.push((v as u8 & 0x7f) | 0x80);
-            self.buf.push(((v >> 7) as u8 & 0x7f) | 0x80);
-            self.buf.push(((v >> 14) as u8 & 0x7f) | 0x80);
-            self.buf.push((v >> 21) as u8 & 0x7f);
-        } else {
-            self.buf.push((v as u8 & 0x7f) | 0x80);
-            self.buf.push(((v >> 7) as u8 & 0x7f) | 0x80);
-            self.buf.push(((v >> 14) as u8 & 0x7f) | 0x80);
-            self.buf.push(((v >> 21) as u8 & 0x7f) | 0x80);
-            self.buf.push((v >> 28) as u8 & 0x0f);
-        }
+        self.buf.write_u30(v);
     }
 
     /// Branch with a label; the caller adjusts the simulated stack depth
@@ -106,7 +86,7 @@ impl Asm {
     pub(super) fn branch(&mut self, op: u8, label: Label) {
         self.u8(op);
         let pos = self.buf.len();
-        self.buf.extend_from_slice(&[0, 0, 0]);
+        self.buf.write_s24(0);
         self.patches.push(Patch {
             pos,
             label,
@@ -131,7 +111,7 @@ impl Asm {
 
     fn switch_slot(&mut self, label: Label, base: usize) {
         let pos = self.buf.len();
-        self.buf.extend_from_slice(&[0, 0, 0]);
+        self.buf.write_s24(0);
         self.patches.push(Patch { pos, label, base });
     }
 
@@ -143,12 +123,12 @@ impl Asm {
             if !(-(1 << 23)..(1 << 23)).contains(&off) {
                 return Err(err("branch offset out of s24 range"));
             }
-            let b = (off as i32).to_le_bytes();
-            self.buf[p.pos] = b[0];
-            self.buf[p.pos + 1] = b[1];
-            self.buf[p.pos + 2] = b[2];
+            // Java `BytecodeBuffer2.updateOffset` writes the rebased
+            // branch displacement with `writeS24(pos, v)` in place
+            // (`Encoder.java:3033`, `:3059`).
+            self.buf.write_s24_at(p.pos, off as i32);
         }
-        Ok(self.buf)
+        Ok(self.buf.into_inner())
     }
 }
 

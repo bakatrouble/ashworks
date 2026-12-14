@@ -262,7 +262,7 @@ fn decode_bodies(r: &mut Reader<'_>, minor: u16) -> Result<Vec<Body>, MergeError
         let scope_depth = r.read_u30()?;
         let max_scope = r.read_u30()?;
         let code_len = r.read_u30()? as usize;
-        let code = r.read_bytes(code_len)?.to_vec();
+        let code = r.read_bytes_owned(code_len)?;
         let ex_count = r.read_u30()?;
         let mut exceptions = Vec::with_capacity(ex_count.min(64) as usize);
         for _ in 0..ex_count {

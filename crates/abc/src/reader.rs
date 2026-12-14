@@ -160,6 +160,13 @@ impl<'a> Reader<'a> {
         self.take(n)
     }
 
+    /// Owned copy of the next `n` bytes, cursor advanced by `n`
+    /// (mirrors Java `readBytes`, `BytecodeBuffer.java:284`). For
+    /// callers that retain the bytes beyond the input slice.
+    pub fn read_bytes_owned(&mut self, n: usize) -> Result<Vec<u8>, Error> {
+        Ok(self.take(n)?.to_vec())
+    }
+
     pub fn skip(&mut self, n: usize) -> Result<(), Error> {
         self.take(n).map(|_| ())
     }
@@ -197,8 +204,40 @@ impl Writer {
         self.buf
     }
 
+    /// Bytes written so far (mirrors Java `size()`).
+    #[must_use]
+    pub fn len(&self) -> usize {
+        self.buf.len()
+    }
+
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.buf.is_empty()
+    }
+
+    /// The written bytes (mirrors the Java backing array up to `size()`).
+    #[must_use]
+    pub fn as_slice(&self) -> &[u8] {
+        &self.buf
+    }
+
     pub fn write_u8(&mut self, v: u8) {
         self.buf.push(v);
+    }
+
+    /// Overwrite the byte at `pos` in place (mirrors Java
+    /// `writeU8(pos, v)`, `BytecodeBuffer.java:105` — no resize, length
+    /// unchanged; `Encoder.setOpcodeAt`, `Encoder.java:840`). Bounds:
+    /// Java indexes its backing array and throws
+    /// `ArrayIndexOutOfBoundsException` past the end; here `Vec`
+    /// indexing panics. (Java's bound is spare capacity, which this
+    /// `Vec`-backed writer does not expose.)
+    ///
+    /// # Panics
+    ///
+    /// Panics when `pos >= len()` (see above).
+    pub fn write_u8_at(&mut self, pos: usize, v: u8) {
+        self.buf[pos] = v;
     }
 
     pub fn write_u16(&mut self, v: u16) {
@@ -240,6 +279,22 @@ impl Writer {
         self.buf.push(((u >> 16) & 0xff) as u8);
     }
 
+    /// Overwrite the 3-byte field at `pos` in place with the low 24
+    /// bits of `v` (mirrors Java `writeS24(pos, v)`,
+    /// `BytecodeBuffer.java:122`; `BytecodeBuffer2.updateOffset`,
+    /// `Encoder.java:3033` and `:3059`). Bounds as in
+    /// [`Writer::write_u8_at`].
+    ///
+    /// # Panics
+    ///
+    /// Panics when `pos + 2 >= len()`.
+    pub fn write_s24_at(&mut self, pos: usize, v: i32) {
+        let u = v.cast_unsigned() & 0x00ff_ffff;
+        self.buf[pos] = (u & 0xff) as u8;
+        self.buf[pos + 1] = ((u >> 8) & 0xff) as u8;
+        self.buf[pos + 2] = ((u >> 16) & 0xff) as u8;
+    }
+
     /// Mirrors Java `writeU32((long) intValue)`: non-negative values use the
     /// minimal form, negatives always take the 5-byte form (all 32 bits).
     pub fn write_int(&mut self, v: i32) {
@@ -252,6 +307,27 @@ impl Writer {
 
     pub fn write_bytes(&mut self, b: &[u8]) {
         self.buf.extend_from_slice(b);
+    }
+
+    /// Append `src[start..end]` (inclusive start, exclusive end;
+    /// mirrors Java `writeBytes(b, start, end)`,
+    /// `BytecodeBuffer.java:195` — `Encoder.endOpcodes`/
+    /// `endExceptions`, `Encoder.java:567`/`:602`, and
+    /// `ByteArrayPool.writeTo`, `BytecodeBuffer.java:452`). When
+    /// `end <= start` the Java loop appends nothing; indexing past
+    /// `src` otherwise panics like Java's array access.
+    ///
+    /// # Panics
+    ///
+    /// Panics when `start < end` and `end > src.len()`.
+    ///
+    /// Note: cannot append a range of `self` (the immutable borrow
+    /// of `src` conflicts); copy the source slice first if needed.
+    /// No Java caller in this port appends a buffer into itself.
+    pub fn write_bytes_range(&mut self, src: &[u8], start: usize, end: usize) {
+        if start < end {
+            self.buf.extend_from_slice(&src[start..end]);
+        }
     }
 }
 
