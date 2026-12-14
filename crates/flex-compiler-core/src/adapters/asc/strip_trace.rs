@@ -80,7 +80,7 @@ pub(super) fn strip_trace_statements(program: &mut asc_frontend::ast::Program) {
             Stmt::Expr(_)
             | Stmt::Empty
             | Stmt::Var(_)
-            | Stmt::Return(_)
+            | Stmt::Return { .. }
             | Stmt::Break { .. }
             | Stmt::Continue { .. }
             | Stmt::Throw(_)

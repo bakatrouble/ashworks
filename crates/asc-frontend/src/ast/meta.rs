@@ -11,6 +11,7 @@
 
 use super::expr::{Expr, ExprKind};
 use super::member::SelectorKind;
+use crate::lexer::Span;
 
 /// One metadata argument: `key=value` (`Some(key)`) or a bare
 /// keyless value (`None`, pool key index 0 in ABC).
@@ -21,11 +22,23 @@ pub struct MetaItem {
 }
 
 /// One `[...]` annotation (`id` plus its arguments in source order).
-#[derive(Clone, Debug, PartialEq, Eq)]
+/// `span` is the bracket token position (the `AttributeListNode`
+/// position the reference debug position carries for a definition);
+/// equality ignores it (synthetic entries derive no source position).
+#[derive(Clone, Debug)]
 pub struct MetaData {
     pub id: String,
     pub items: Vec<MetaItem>,
+    pub span: Span,
 }
+
+impl PartialEq for MetaData {
+    fn eq(&self, other: &Self) -> bool {
+        self.id == other.id && self.items == other.items
+    }
+}
+
+impl Eq for MetaData {}
 
 impl MetaData {
     /// Derive metadata from a parsed `[...]` array literal (the shape
@@ -46,6 +59,7 @@ impl MetaData {
             ExprKind::Ident(name) => Some(Self {
                 id: name.clone(),
                 items: Vec::new(),
+                span: expr.span,
             }),
             ExprKind::Call { callee, args } => {
                 let id = name_of(callee)?;
@@ -53,7 +67,11 @@ impl MetaData {
                 for arg in args {
                     items.push(item_of(arg)?);
                 }
-                Some(Self { id, items })
+                Some(Self {
+                    id,
+                    items,
+                    span: expr.span,
+                })
             }
             _ => None,
         }

@@ -1,7 +1,6 @@
 //! Interface emission: bodiless declarations, native iinits and interface records.
 
 use super::decls::method_trait_flags;
-use super::frame::Frame;
 use super::functions::{nested_key, qualify_debug};
 use super::namespaces::qualify_pkg;
 use super::{
@@ -54,7 +53,7 @@ impl super::Emitter<'_> {
         // cinit: a bare `returnvoid` (no prologue, empty frame).
         let cinit = self.reserve_method();
         {
-            let mut fr = Frame::new(0, true);
+            let mut fr = self.new_frame(0, true);
             fr.op0(OP_RETURNVOID, 0);
             let code = fr.asm.finish()?;
             self.set_body(

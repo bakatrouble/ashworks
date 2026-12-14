@@ -59,7 +59,9 @@ impl FlagScan {
                 self.dxns = true;
                 self.expr(e, depth);
             }
-            A::Stmt::Expr(e) | A::Stmt::Return(Some(e)) | A::Stmt::Throw(e) => self.expr(e, depth),
+            A::Stmt::Expr(e) | A::Stmt::Return { expr: Some(e), .. } | A::Stmt::Throw(e) => {
+                self.expr(e, depth)
+            }
             A::Stmt::Var(v) => {
                 self.binding_inits(&v.bindings, depth);
             }

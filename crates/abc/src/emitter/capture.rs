@@ -35,7 +35,7 @@ fn cap_stmts(
                 }
             }
             A::Stmt::Expr(e)
-            | A::Stmt::Return(Some(e))
+            | A::Stmt::Return { expr: Some(e), .. }
             | A::Stmt::Throw(e)
             | A::Stmt::DefaultXmlNamespace(e) => cap_expr(e, declared, shadow, out),
             A::Stmt::If {

@@ -131,7 +131,7 @@ pub(super) fn try_default_names(body: &[A::Stmt], declared: &HashSet<String>) ->
                         }
                     }
                 }
-                A::Stmt::Expr(e) | A::Stmt::Return(Some(e)) | A::Stmt::Throw(e) => {
+                A::Stmt::Expr(e) | A::Stmt::Return { expr: Some(e), .. } | A::Stmt::Throw(e) => {
                     if collect {
                         refs_expr(e, out);
                     }

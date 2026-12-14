@@ -280,7 +280,10 @@ fn push_stmt<'a>(stack: &mut Stack<'a>, s: &'a Stmt, d: u32) {
                 push!(S(x));
             }
         }
-        Stmt::Expr(e) | Stmt::Return(Some(e)) | Stmt::Throw(e) | Stmt::DefaultXmlNamespace(e) => {
+        Stmt::Expr(e)
+        | Stmt::Return { expr: Some(e), .. }
+        | Stmt::Throw(e)
+        | Stmt::DefaultXmlNamespace(e) => {
             push!(E(e));
         }
         Stmt::Var(vd) => push_vardef(stack, vd, d),
@@ -347,7 +350,7 @@ fn push_stmt<'a>(stack: &mut Stack<'a>, s: &'a Stmt, d: u32) {
             }
         }
         Stmt::Empty
-        | Stmt::Return(None)
+        | Stmt::Return { expr: None, .. }
         | Stmt::Break { .. }
         | Stmt::Continue { .. }
         | Stmt::Import(_)

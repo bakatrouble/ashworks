@@ -52,7 +52,7 @@ impl super::Emitter<'_> {
     /// never emits the dead `jump 0`).
     fn stmt_diverges(s: &A::Stmt) -> bool {
         match s {
-            A::Stmt::Return(_)
+            A::Stmt::Return { .. }
             | A::Stmt::Throw(_)
             | A::Stmt::Break { .. }
             | A::Stmt::Continue { .. } => true,

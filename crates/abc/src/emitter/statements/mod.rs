@@ -112,7 +112,12 @@ impl super::Emitter<'_> {
     pub(super) fn gen_stmt(&mut self, fr: &mut Frame, stmt: &A::Stmt) -> Result<()> {
         // Debug position for this statement: a var statement's slots land
         // before its line flush (single-statement contexts missed by the
-        // list passes); every other statement flushes at entry.
+        // list passes). The line flush itself defers to the first
+        // flushing op (`Frame::dbg_before_op`): the reference flushes
+        // inside its op emitters, so a statement starting with a
+        // non-flushing op (`pushstring`) carries its `DebugLine` to the
+        // next flushing op — except while the file is still dirty, where
+        // the entry flush owns the `DebugFile`+`DebugLine` pair.
         if self.debug {
             if let A::Stmt::Var(v) = stmt {
                 for b in &v.bindings {
@@ -121,7 +126,9 @@ impl super::Emitter<'_> {
             }
             if let Some(line) = super::debug_info::stmt_line(stmt) {
                 self.dbg_set_line(fr, line);
-                self.dbg_flush(fr);
+                if fr.dbg.file_dirty {
+                    self.dbg_flush(fr);
+                }
             }
         }
         match stmt {
@@ -139,7 +146,7 @@ impl super::Emitter<'_> {
             | A::Stmt::ForIn { .. }
             | A::Stmt::Switch { .. }
             | A::Stmt::Try { .. } => self.gen_control_stmt(fr, stmt),
-            A::Stmt::Return(_)
+            A::Stmt::Return { .. }
             | A::Stmt::Break { .. }
             | A::Stmt::Continue { .. }
             | A::Stmt::Throw(_)

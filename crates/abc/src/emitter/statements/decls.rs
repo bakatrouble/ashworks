@@ -122,11 +122,13 @@ impl super::super::Emitter<'_> {
         }
         match t.base.as_str() {
             "int" => {
+                fr.dbg_before_op(OP_PUSHBYTE);
                 fr.asm.u8(OP_PUSHBYTE);
                 fr.asm.u8(0);
                 fr.sd(1);
             }
             "uint" => {
+                fr.dbg_before_op(OP_PUSHBYTE);
                 fr.asm.u8(OP_PUSHBYTE);
                 fr.asm.u8(0);
                 fr.sd(1);

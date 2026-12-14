@@ -65,8 +65,14 @@ pub enum Stmt {
         catches: Vec<Catch>,
         finally: Option<Box<Stmt>>,
     },
-    /// `return [v];`. Mirrors `ReturnStatementNode`.
-    Return(Option<Expr>),
+    /// `return [v];`. Mirrors `ReturnStatementNode`. `span` is the
+    /// `return` keyword position: the reference debug position for a
+    /// bare return (`checkFeature(ReturnStatementNode)` sets it before
+    /// the flushing `Return` op).
+    Return {
+        expr: Option<Expr>,
+        span: Span,
+    },
     /// `break [label];` / `continue [label];`.
     /// Mirrors `BreakStatementNode` / `ContinueStatementNode`. `span` is
     /// the keyword-end position the reference caret points at

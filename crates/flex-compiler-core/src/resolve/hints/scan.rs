@@ -104,7 +104,7 @@ pub(super) fn scan_stmt(stmt: &Stmt, hints: &mut SourceHints) {
                 }
             }
         }
-        Stmt::Return(expr) => {
+        Stmt::Return { expr, .. } => {
             if let Some(expr) = expr {
                 scan_expr(expr, hints);
             }

@@ -305,6 +305,7 @@ impl Emitter<'_> {
         let body = f.body.clone().unwrap_or_default();
         let has_rest = f.sig.params.iter().any(|p| p.rest);
         let (_nested, uses_arguments, needs_act, _dxns) = scan_body_flags(&body);
+        // Scratch register-map frame only (no ops escape): plain frame.
         let mut fr = Frame::new(f.sig.params.len() as u32, false);
         for (i, p) in f.sig.params.iter().enumerate() {
             fr.bind_param(i as u32, &p.name);

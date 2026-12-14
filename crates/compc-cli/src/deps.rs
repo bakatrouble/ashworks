@@ -198,7 +198,11 @@ fn walk_expr(expr: &A::Expr, imports: &[String], package: Option<&str>, out: &mu
 
 fn walk_stmt(stmt: &A::Stmt, imports: &[String], package: Option<&str>, out: &mut Vec<Dependency>) {
     match stmt {
-        A::Stmt::Expr(expr) | A::Stmt::Return(Some(expr)) | A::Stmt::Throw(expr) => {
+        A::Stmt::Expr(expr)
+        | A::Stmt::Return {
+            expr: Some(expr), ..
+        }
+        | A::Stmt::Throw(expr) => {
             walk_expr(expr, imports, package, out);
         }
         A::Stmt::SuperCall { args, .. } => {

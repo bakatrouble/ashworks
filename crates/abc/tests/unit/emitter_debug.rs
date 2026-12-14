@@ -126,6 +126,109 @@ fn debug_mode_keeps_names() {
     }
 }
 
+/// Debug-line placement follows the reference per-node position model:
+/// every node evaluation sets the position (`CodeGenerator.checkFeature`
+/// → `Emitter.setPosition`, `CodeGenerator.java:4964-4974`), and the
+/// emitter flushes it only before ops whose `ActionBlockEmitter`
+/// method calls `flushDebugInfo` — `NewArray` (:5208), `FindProperty`
+/// (:3803), `HasNext` (:6106), `Return`, `LoadRegister`.
+/// String pushes never flush (`PushString`, :5880), so a flush can land
+/// mid-expression: before `newarray` for a multi-line object field, at
+/// the for-in back-edge `hasnext2`, before a bare `returnvoid`, and after
+/// the `"x"` push of an `in` condition (before its `getlocal` RHS load).
+#[test]
+fn debug_lines_flush_at_flushing_ops_mid_expression() {
+    use swf::avm2::types::Op;
+    let lines = [
+        "package {",                                                 // 1
+        "  public class C {",                                        // 2
+        "    private var _info:Object;",                             // 3
+        "    private var sinkCount:int;",                            // 4
+        "    public function info():Object",                         // 5
+        "    {",                                                     // 6
+        "      if (!_info)",                                         // 7
+        "      {",                                                   // 8
+        "        _info = {",                                         // 9
+        "          a: [ \"x\" ],",                                   // 10
+        "          b: flash.system.ApplicationDomain.currentDomain", // 11
+        "        };",                                                // 12
+        "      }",                                                   // 13
+        "      return _info;",                                       // 14
+        "    }",                                                     // 15
+        "    public function loop(m:Object):void",                   // 16
+        "    {",                                                     // 17
+        "      for (var k:Object in m)",                             // 18
+        "        sinkCount = 1;",                                    // 19
+        "    }",                                                     // 20
+        "    public function h(o:Object):void",                      // 21
+        "    {",                                                     // 22
+        "      if (!o)",                                             // 23
+        "        return;",                                           // 24
+        "      if (\"x\" in o)",                                     // 25
+        "        sinkCount = 2;",                                    // 26
+        "    }",                                                     // 27
+        "  }",                                                       // 28
+        "}",                                                         // 29
+    ];
+    let src = lines.join("\n");
+    let prog = asc_frontend::parser::parse(&src).expect("fixture must parse");
+    let mut em = Emitter::new();
+    em.set_debug(true);
+    em.set_debug_ops(true);
+    em.emit_program(&prog).expect("fixture must emit");
+    let bytes = em.finish();
+    AbcFile::round_trip(&bytes).expect("AbcFile must round-trip debug ABC");
+    let abc = ruffle_abc(&bytes);
+    let bodies: Vec<Vec<Op>> = abc
+        .method_bodies
+        .iter()
+        .map(|b| {
+            let mut reader = swf::avm2::read::Reader::new(&b.code);
+            let mut ops = Vec::new();
+            while let Ok(op) = reader.read_op() {
+                ops.push(op);
+            }
+            ops
+        })
+        .collect();
+    let has_pair = |line: u32, f: fn(&Op) -> bool| {
+        bodies.iter().any(|ops| {
+            ops.windows(2)
+                .any(|w| matches!(w[0], Op::DebugLine { line_num } if line_num == line) && f(&w[1]))
+        })
+    };
+    assert!(
+        has_pair(10, |op| matches!(op, Op::NewArray { .. })),
+        "expected DebugLine 10 immediately before newarray (object field a)"
+    );
+    assert!(
+        has_pair(11, |op| matches!(
+            op,
+            Op::FindPropStrict { .. } | Op::GetLex { .. } | Op::GetProperty { .. }
+        )),
+        "expected DebugLine 11 immediately before the field-b value load"
+    );
+    assert!(
+        has_pair(18, |op| matches!(op, Op::HasNext2 { .. })),
+        "expected DebugLine 18 (for line) immediately before hasnext2 back-edge"
+    );
+    assert!(
+        has_pair(24, |op| matches!(op, Op::ReturnVoid)),
+        "expected DebugLine 24 (bare return line) immediately before returnvoid"
+    );
+    let in_ordered = bodies.iter().any(|ops| {
+        ops.windows(3).any(|w| {
+            matches!(&w[0], Op::PushString { .. })
+                && matches!(w[1], Op::DebugLine { line_num: 25 })
+                && matches!(w[2], Op::GetLocal { .. })
+        })
+    });
+    assert!(
+        in_ordered,
+        "expected pushstring, DebugLine 25, getlocal order for the `in` condition"
+    );
+}
+
 /// Emit every `~/tmp/flex-samples/as3` sample and re-parse with the
 /// Ruffle reader. Skips (green) when the directory is absent so other
 /// machines stay green.

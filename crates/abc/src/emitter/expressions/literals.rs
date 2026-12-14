@@ -144,12 +144,14 @@ impl super::super::Emitter<'_> {
     /// (`pushint`).
     pub(super) fn gen_int_value(&mut self, fr: &mut Frame, v: i32) {
         if (-128..128).contains(&v) {
+            fr.dbg_before_op(OP_PUSHBYTE);
             fr.asm.u8(OP_PUSHBYTE);
             fr.asm.u8(v as u8);
             fr.sd(1);
             return;
         }
         if (-32_768..32_768).contains(&v) {
+            fr.dbg_before_op(OP_PUSHSHORT);
             fr.asm.u8(OP_PUSHSHORT);
             fr.asm.u30(v as u32);
             fr.sd(1);

@@ -27,6 +27,7 @@ fn go_to_meta(id: &str, pos: usize) -> A::MetaData {
             key: Some("pos".to_string()),
             value: pos.to_string(),
         }],
+        span: asc_frontend::lexer::Span::default(),
     }
 }
 

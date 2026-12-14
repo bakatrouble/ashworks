@@ -322,8 +322,9 @@ pub struct Emitter<'a> {
     /// namespace is named `<basename>$<ticket>` after it.
     source_name: Option<String>,
     /// Generated-line → original-line map for `DebugLine`/`DebugLocal`
-    /// extras (MXML units; `None` = identity, pure-AS3 units).
-    line_map: Option<Vec<Option<u32>>>,
+    /// extras (MXML units; `None` = identity, pure-AS3 units). Shared
+    /// with each body frame so frame-level flushes can map lines.
+    line_map: Option<std::sync::Arc<Vec<Option<u32>>>>,
     /// Cached reconstructed `DebugFile` name (built lazily at first flush).
     debug_file: Option<String>,
     /// 1-based line past the last source line (implicit-`iinit` position).

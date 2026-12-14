@@ -287,12 +287,22 @@ pub(super) struct Frame {
 
 /// Per-body debug state: current line plus dirty flags (`$cinit`-style
 /// methods suppress file/line ops but still emit `DebugLocal`s).
+/// `ops_on`/`line_map` mirror the emitter's `-compiler.debug` gate and
+/// generated→original line map so the frame can flush a pending
+/// `DebugLine` before a flushing op without emitter context (the
+/// reference `ActionBlockEmitter.flushDebugInfo` runs inside its op
+/// emitters; the `DebugFile` half still goes through the emitter's
+/// explicit flush sites, which own the pool).
 #[derive(Clone, Debug)]
 pub(super) struct DbgState {
     pub(super) line: i32,
     pub(super) dirty: bool,
     pub(super) file_dirty: bool,
     pub(super) suppress: bool,
+    /// `-compiler.debug` gate (`Emitter.debug_ops` at frame creation).
+    pub(super) ops_on: bool,
+    /// Generated-line → original-line map (shared with the emitter).
+    pub(super) line_map: Option<std::sync::Arc<Vec<Option<u32>>>>,
     /// Binding span offsets already emitted as `DebugLocal` ops.
     pub(super) slot_keys: std::collections::HashSet<usize>,
 }

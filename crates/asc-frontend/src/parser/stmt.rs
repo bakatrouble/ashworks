@@ -37,6 +37,7 @@ impl Parser {
             TokenKind::KwSwitch => self.parse_switch(),
             TokenKind::KwTry => self.parse_try(),
             TokenKind::KwReturn => {
+                let start = self.peek().span;
                 self.bump();
                 let v = if matches!(
                     self.peek_kind(),
@@ -48,7 +49,10 @@ impl Parser {
                     Some(self.parse_expr()?)
                 };
                 self.expect_terminator()?;
-                Ok(Stmt::Return(v))
+                Ok(Stmt::Return {
+                    expr: v,
+                    span: keyword_end(start, "return"),
+                })
             }
             TokenKind::KwBreak => {
                 let start = self.peek().span;

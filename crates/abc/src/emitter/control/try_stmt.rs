@@ -23,8 +23,8 @@
 use super::super::frame::{FinallyCtx, Frame};
 use super::super::{PendingExc, Result};
 use crate::op::{
-    OP_COERCE_A, OP_DUP, OP_KILL, OP_NEWCATCH, OP_POP, OP_POPSCOPE, OP_PUSHBYTE, OP_PUSHSCOPE,
-    OP_SETSLOT, OP_SWAP, OP_THROW,
+    OP_COERCE_A, OP_DUP, OP_KILL, OP_LOOKUPSWITCH, OP_NEWCATCH, OP_POP, OP_POPSCOPE, OP_PUSHBYTE,
+    OP_PUSHSCOPE, OP_SETSLOT, OP_SWAP, OP_THROW,
 };
 use asc_frontend::ast as A;
 
@@ -69,6 +69,7 @@ fn open_catch_scope(fr: &mut Frame, activation: Option<u32>, index: u32, temp: u
 }
 
 fn push_marker(fr: &mut Frame, marker: u8) {
+    fr.dbg_before_op(OP_PUSHBYTE);
     fr.asm.u8(OP_PUSHBYTE);
     fr.asm.u8(marker);
     fr.sd(1);
@@ -263,6 +264,7 @@ impl super::super::Emitter<'_> {
             .finally_stack
             .last()
             .map_or_else(Vec::new, |c| c.cases.clone());
+        fr.dbg_before_op(OP_LOOKUPSWITCH);
         fr.asm.lookupswitch(l_end, &cases);
         fr.sd(-1);
         fr.asm.bind(l_end);

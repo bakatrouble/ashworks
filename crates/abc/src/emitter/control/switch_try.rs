@@ -5,8 +5,8 @@ use super::super::Result;
 use super::super::frame::{Frame, Label};
 use crate::op::{
     OP_COERCE_A, OP_GETSCOPEOBJECT, OP_HASNEXT2, OP_IFFALSE, OP_IFSTRICTNE, OP_IFTRUE, OP_KILL,
-    OP_NEXTNAME, OP_NEXTVALUE, OP_POP, OP_PUSHBYTE, OP_PUSHFALSE, OP_PUSHSHORT, OP_PUSHUNDEFINED,
-    OP_SETSLOT,
+    OP_LOOKUPSWITCH, OP_NEXTNAME, OP_NEXTVALUE, OP_POP, OP_PUSHBYTE, OP_PUSHFALSE, OP_PUSHSHORT,
+    OP_PUSHUNDEFINED, OP_SETSLOT,
 };
 use asc_frontend::ast as A;
 
@@ -109,6 +109,7 @@ impl super::super::Emitter<'_> {
         // Temps: index first, object second (reference slot order).
         let idx = fr.tmp();
         let obj = fr.tmp();
+        fr.dbg_before_op(OP_PUSHBYTE);
         fr.asm.u8(OP_PUSHBYTE);
         fr.asm.u8(0);
         fr.sd(1);
@@ -147,6 +148,14 @@ impl super::super::Emitter<'_> {
         fr.break_stack.pop();
         fr.continue_stack.pop();
         fr.asm.bind(l_test);
+        // Back-edge position: the desugared `HasNextNode` carries the
+        // for statement's position (`CodeGenerator.evaluate(HasNextNode)`
+        // :4185, `HasNext` flushes at `ActionBlockEmitter.java:6106`).
+        let for_line = match binding {
+            A::ForInBinding::Var(v) => v.bindings.first().map_or(v.span.line, |b| b.span.line),
+            A::ForInBinding::Expr(e) => e.span.line,
+        };
+        self.dbg_set_line(fr, for_line);
         fr.op2(OP_HASNEXT2, obj, idx, 1);
         fr.br(OP_IFTRUE, l_body);
         fr.asm.bind(l_end);
@@ -222,6 +231,7 @@ impl super::super::Emitter<'_> {
             if let Some(v) = cases.get(i).and_then(|c| c.value.as_ref()) {
                 self.gen_value(fr, v)?;
                 fr.getlocal(tmp);
+                fr.dbg_before_op(OP_IFSTRICTNE);
                 fr.asm.branch(OP_IFSTRICTNE, next);
                 fr.sd(-2);
             } else {
@@ -240,6 +250,7 @@ impl super::super::Emitter<'_> {
         fr.free_tmp(tmp);
 
         // SwitchTable: the index selects a case body; no match goes to default.
+        fr.dbg_before_op(OP_LOOKUPSWITCH);
         fr.asm.lookupswitch(case_labels[default_at], &case_labels);
         fr.sd(-1);
         fr.asm.bind(l_end);

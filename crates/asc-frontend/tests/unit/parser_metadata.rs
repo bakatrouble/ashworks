@@ -45,10 +45,12 @@ public var x:int;
             MetaData {
                 id: "A1".to_string(),
                 items: vec![],
+                span: asc_frontend::lexer::Span::default(),
             },
             MetaData {
                 id: "A2".to_string(),
                 items: vec![item(Some("k"), "v")],
+                span: asc_frontend::lexer::Span::default(),
             },
         ]
     );

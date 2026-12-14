@@ -124,9 +124,9 @@ pub(in super::super) fn use_before_decl_names(
             A::Stmt::Var(v) => v.span.offset,
             A::Stmt::Function(f) => f.span.offset,
             A::Stmt::Expr(e) => e.span.offset,
-            A::Stmt::Return(Some(e)) | A::Stmt::Throw(e) | A::Stmt::DefaultXmlNamespace(e) => {
-                e.span.offset
-            }
+            A::Stmt::Return { expr: Some(e), .. }
+            | A::Stmt::Throw(e)
+            | A::Stmt::DefaultXmlNamespace(e) => e.span.offset,
             A::Stmt::If { cond, .. } => cond.span.offset,
             A::Stmt::While { cond, .. } => cond.span.offset,
             A::Stmt::DoWhile { cond, .. } => cond.span.offset,
@@ -278,7 +278,7 @@ pub(in super::super) fn use_before_decl_names(
             }
             A::Stmt::Labeled { body, .. } => walk_stmt(body, declared, init, out),
             A::Stmt::Expr(e)
-            | A::Stmt::Return(Some(e))
+            | A::Stmt::Return { expr: Some(e), .. }
             | A::Stmt::Throw(e)
             | A::Stmt::DefaultXmlNamespace(e) => walk_expr(e, declared, init, out),
             A::Stmt::SuperCall { args, .. } => {

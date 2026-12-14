@@ -313,7 +313,7 @@ impl Resolver {
 /// (a closure's return is not the outer function's).
 fn returns_value(stmt: &Stmt) -> bool {
     match stmt {
-        Stmt::Return(Some(_)) => true,
+        Stmt::Return { expr: Some(_), .. } => true,
         // A nested closure's return is not the outer function's; anything
         // else without a value (bare `return`, other statements) is not one.
         Stmt::Block(stmts) => stmts.iter().any(returns_value),

@@ -2,7 +2,6 @@
 
 use super::classes::{BuiltMember, ClassCtx, ClassMember, SplitMembers};
 use super::decls::ns_def_default;
-use super::frame::Frame;
 use super::functions::qualify_debug;
 use super::scan::scan_body_flags;
 use super::{
@@ -27,7 +26,7 @@ impl super::Emitter<'_> {
         // Debug region for nested functions (`{Class}/$cinit/...`).
         self.regions.push(String::from("$cinit"));
         {
-            let mut fr = Frame::new(0, true);
+            let mut fr = self.new_frame(0, true);
             fr.init_scope = 2 + ctx.chain_len;
             // Static context: bare names resolve via scope search.
             self.cur_static = true;
@@ -177,7 +176,7 @@ impl super::Emitter<'_> {
         if iinit == u32::MAX {
             let mi = self.reserve_method();
             {
-                let mut fr = Frame::new(0, true);
+                let mut fr = self.new_frame(0, true);
                 fr.init_scope = 3 + ctx.chain_len;
                 // Synthetic ctor sits at EOF line: one flush before `returnvoid`.
                 self.dbg_begin(&mut fr, 0, false);
@@ -268,7 +267,7 @@ impl super::Emitter<'_> {
         let pending = self.prebuild_iinit_nested(inst_vars, inst_nss, &body, scope)?;
         let mi = self.reserve_method();
         {
-            let mut fr = Frame::new(f.sig.params.len() as u32, true);
+            let mut fr = self.new_frame(f.sig.params.len() as u32, true);
             fr.needs_activation = needs_act;
             fr.kind = super::frame::FrameKind::Ctor;
             fr.init_scope = scope;

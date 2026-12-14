@@ -15,7 +15,7 @@ impl super::super::Emitter<'_> {
     /// calls, `with` scopes and `default xml namespace`.
     pub(super) fn gen_jump_stmt(&mut self, fr: &mut Frame, stmt: &A::Stmt) -> Result<()> {
         match stmt {
-            A::Stmt::Return(v) => self.gen_return(fr, v.as_ref()),
+            A::Stmt::Return { expr: v, .. } => self.gen_return(fr, v.as_ref()),
             A::Stmt::Break { label, .. } => Self::gen_break(fr, label.as_deref()),
             A::Stmt::Continue { label, .. } => Self::gen_continue(fr, label.as_deref()),
             A::Stmt::Throw(e) => self.gen_throw(fr, e),

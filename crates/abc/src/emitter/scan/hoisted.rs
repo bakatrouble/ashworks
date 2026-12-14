@@ -221,7 +221,7 @@ pub(in crate::emitter) fn collect_hoisted_vars(stmts: &[A::Stmt]) -> Vec<Hoisted
                 *leaked = false;
             }
             A::Stmt::Expr(e)
-            | A::Stmt::Return(Some(e))
+            | A::Stmt::Return { expr: Some(e), .. }
             | A::Stmt::Throw(e)
             | A::Stmt::DefaultXmlNamespace(e) => {
                 if contains_branch(e) {

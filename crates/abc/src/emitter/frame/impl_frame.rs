@@ -2,8 +2,8 @@
 
 use super::{Asm, DbgState, Frame, FrameKind, Label};
 use crate::op::{
-    OP_GETLOCAL, OP_GETLOCAL0, OP_GETLOCAL1, OP_GETLOCAL2, OP_GETLOCAL3, OP_JUMP, OP_SETLOCAL,
-    OP_SETLOCAL0, OP_SETLOCAL1, OP_SETLOCAL2, OP_SETLOCAL3,
+    OP_DEBUGLINE, OP_GETLOCAL, OP_GETLOCAL0, OP_GETLOCAL1, OP_GETLOCAL2, OP_GETLOCAL3, OP_JUMP,
+    OP_SETLOCAL, OP_SETLOCAL0, OP_SETLOCAL1, OP_SETLOCAL2, OP_SETLOCAL3,
 };
 use std::collections::HashMap;
 
@@ -45,6 +45,8 @@ impl Frame {
                 dirty: false,
                 file_dirty: true,
                 suppress: false,
+                ops_on: false,
+                line_map: None,
                 slot_keys: std::collections::HashSet::new(),
             },
             expected_ty: None,
@@ -63,18 +65,48 @@ impl Frame {
         }
     }
 
+    /// Flush a pending `DebugLine` before a flushing op (the reference
+    /// `ActionBlockEmitter` op emitters call `flushDebugInfo` first;
+    /// `PushString`/`Jump`/`Kill`/`Label`/`NextName` do not). Only the
+    /// line half runs here: while the file is still dirty the emitter's
+    /// explicit flush sites own the `DebugFile`+`DebugLine` pair (they
+    /// intern the filename), so the pending line stays for them.
+    pub(in crate::emitter) fn dbg_before_op(&mut self, op: u8) {
+        if !self.dbg.ops_on
+            || self.dbg.suppress
+            || !self.dbg.dirty
+            || self.dbg.line < 1
+            || self.dbg.file_dirty
+            || !flushing_op(op)
+        {
+            return;
+        }
+        self.dbg.dirty = false;
+        let line = match &self.dbg.line_map {
+            None => Some(self.dbg.line as u32),
+            Some(map) => map.get(self.dbg.line as usize).copied().flatten(),
+        };
+        if let Some(line) = line.filter(|&l| l > 0) {
+            self.asm.u8(OP_DEBUGLINE);
+            self.asm.u30(line);
+        }
+    }
+
     pub(in crate::emitter) fn op0(&mut self, op: u8, delta: i32) {
+        self.dbg_before_op(op);
         self.asm.u8(op);
         self.sd(delta);
     }
 
     pub(in crate::emitter) fn op1(&mut self, op: u8, v: u32, delta: i32) {
+        self.dbg_before_op(op);
         self.asm.u8(op);
         self.asm.u30(v);
         self.sd(delta);
     }
 
     pub(in crate::emitter) fn op2(&mut self, op: u8, a: u32, b: u32, delta: i32) {
+        self.dbg_before_op(op);
         self.asm.u8(op);
         self.asm.u30(a);
         self.asm.u30(b);
@@ -88,6 +120,7 @@ impl Frame {
 
     /// Conditional branch (pops the condition).
     pub(in crate::emitter) fn br(&mut self, op: u8, l: Label) {
+        self.dbg_before_op(op);
         self.asm.branch(op, l);
         self.sd(-1);
     }
@@ -174,4 +207,45 @@ impl Frame {
     pub(in crate::emitter) fn pop_scope_extra(&mut self, n: u32) {
         self.cur_scope_extra = self.cur_scope_extra.saturating_sub(n);
     }
+}
+
+/// Whether the reference emitter flushes pending debug info before
+/// this opcode (`ActionBlockEmitter.flushDebugInfo` call sites: every
+/// `ActionBlockEmitter` op method except `PushString`, `PushByte`-raw
+/// `Jump`/`Kill`/`Label` byte writers and the `nextname`/`nextvalue`
+/// direct writes). `PushNumber` flushes before its byte/short/int/
+/// uint/double/nan forms; `InvokeBinary`/`InvokeUnary`/`InvokeClosure`
+/// cover the arithmetic, unary and call families.
+fn flushing_op(op: u8) -> bool {
+    matches!(op,
+        0x03 // throw
+        | 0x04 | 0x05 // get/set super
+        | 0x06 | 0x07 // dxns / dxnslate
+        | 0x0c..=0x1a // conditional branches (If)
+        | 0x1b // lookupswitch (SwitchTable)
+        | 0x1c | 0x1d // pushwith / popscope
+        | 0x1f // hasnext (InvokeUnary HasMoreNames)
+        | 0x20 | 0x21 // pushnull / pushundefined
+        | 0x24 | 0x25 | 0x26 | 0x27 | 0x28 // pushbyte/short/true/false/nan (PushNumber/PushBoolean)
+        | 0x29 | 0x2a | 0x2b // pop / dup / swap
+        | 0x2d | 0x2e | 0x2f // pushint / pushuint / pushdouble
+        | 0x30 | 0x31 | 0x32 | 0x33 // pushscope / pushnamespace / hasnext2 / pushdecimal
+        | 0x40..=0x4f // newfunction + call family + returns + construct-super/prop
+        | 0x53 // applytype
+        | 0x55..=0x5b // newobject/newarray/newactivation/newclass/getdescendants/newcatch/deldescendants
+        | 0x5d | 0x5e // findpropstrict / findproperty
+        | 0x60..=0x68 // getlex/setproperty/get-setlocal/globalscope/scopeobject/getproperty/getouterscope/initproperty
+        | 0x6a // deleteproperty
+        | 0x6c..=0x6f // get/set(slot|globalslot) (Load/StoreVar/Global)
+        | 0x70 // convert_s (ToString)
+        | 0x73..=0x77 // convert_i/u/d/b/o (ToInt/ToUint/ToDouble/ToBoolean/ToObject)
+        | 0x7a // convert_m_p (ToDecimal)
+        | 0x80..=0x89 // coerce family + astype/astypelate (CheckType/InvokeBinary)
+        | 0x8f // negate_p
+        | 0x90..=0x97 // negate/inc/dec/typeof/not/bitnot (InvokeUnary)
+        | 0x9c..=0x9f // inc/dec _p forms
+        | 0xa0..=0xb9 // binary ops incl instanceof/istype/in (InvokeBinary)
+        | 0xc0..=0xc4 // inc/dec/negate _i forms
+        | 0xd0..=0xd7 // getlocal0-3 / setlocal0-3
+    )
 }

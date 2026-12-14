@@ -34,6 +34,12 @@ impl super::Emitter<'_> {
         if self.omit_trace && super::statements::is_bare_trace_call(e) {
             return Ok(());
         }
+        // Per-node debug position (`CodeGenerator.checkFeature` sets the
+        // position for every node evaluation, `CodeGenerator.java:4964`):
+        // mark dirty here; the flush lands before the next flushing op
+        // in the frame (`Frame::dbg_before_op`), never before a bare
+        // `pushstring`.
+        self.dbg_set_line(fr, e.span.line);
         match &e.kind {
             A::ExprKind::Null => fr.op0(OP_PUSHNULL, 1),
             A::ExprKind::Bool(true) => fr.op0(OP_PUSHTRUE, 1),

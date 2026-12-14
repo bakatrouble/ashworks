@@ -286,6 +286,7 @@ impl super::Emitter<'_> {
         let src = fr.tmp();
         let elem = fr.tmp();
         let elem_scope = fr.tmp();
+        fr.dbg_before_op(OP_PUSHBYTE);
         fr.asm.u8(OP_PUSHBYTE);
         fr.asm.u8(0);
         fr.sd(1);

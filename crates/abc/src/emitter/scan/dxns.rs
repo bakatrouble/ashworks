@@ -72,7 +72,9 @@ impl DxnsScan {
                 });
             }
             A::Stmt::Block(ss) => self.body(ss),
-            A::Stmt::Expr(e) | A::Stmt::Return(Some(e)) | A::Stmt::Throw(e) => self.expr(e),
+            A::Stmt::Expr(e) | A::Stmt::Return { expr: Some(e), .. } | A::Stmt::Throw(e) => {
+                self.expr(e)
+            }
             A::Stmt::Var(v) => {
                 for b in &v.bindings {
                     if let Some(e) = &b.init {

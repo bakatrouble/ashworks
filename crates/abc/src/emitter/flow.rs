@@ -7,7 +7,7 @@ use asc_frontend::ast as A;
 #[must_use]
 pub(super) fn terminates(s: &A::Stmt) -> bool {
     match s {
-        A::Stmt::Return(_) | A::Stmt::Throw(_) => true,
+        A::Stmt::Return { .. } | A::Stmt::Throw(_) => true,
         A::Stmt::Block(v) => v.last().is_some_and(terminates),
         A::Stmt::If {
             then_branch: t,

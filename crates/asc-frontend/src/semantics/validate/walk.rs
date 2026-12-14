@@ -219,7 +219,7 @@ impl Walker<'_, '_> {
                     self.stmt(package, f);
                 }
             }
-            Stmt::Return(e) => {
+            Stmt::Return { expr: e, .. } => {
                 if let Some(e) = e {
                     self.expr(package, e);
                 }

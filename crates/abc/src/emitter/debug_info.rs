@@ -1,11 +1,14 @@
 //! Debug info (`-compiler.debug`): `DebugFile`/`DebugLine`/`DebugLocal`
 //! ops, mirroring the reference `ActionBlockEmitter` dirty model:
-//! `setPosition` marks the line dirty only when it changes, `flushDebugInfo`
-//! (called at statement entry here, at every emitter op in Java) emits
-//! `DebugFile` (once per file-dirty) + `DebugLine` and clears the flag, and
-//! `DebugSlot` writes eagerly with the current line as its extra — so a
-//! var declaration's slot lands before the `DebugLine` flush of its init
-//! ops, and methods without a prologue flush start with their slots.
+//! `setPosition` marks the line dirty only when it changes (called for
+//! every node evaluation in Java via `checkFeature`), and
+//! `flushDebugInfo` runs inside the Java op emitters — here the frame
+//! flushes the line half before flushing ops mid-body, while the
+//! file-dirty first flush stays at the emitter's explicit sites (they
+//! own the filename pool entry). `DebugSlot` writes eagerly with the
+//! current line as its extra — so a var declaration's slot lands
+//! before the `DebugLine` flush of its init ops, and methods without a
+//! prologue flush start with their slots.
 //! MXML units map generated lines through `line_map`: an unmapped line
 //! flush emits nothing and keeps the file-dirty flag pending, so the
 //! `DebugFile` lands together with the first mapped `DebugLine` (the
@@ -35,7 +38,17 @@ impl super::Emitter<'_> {
 
     /// Generated-line → original-line map (MXML units; `None` = identity).
     pub fn set_debug_line_map(&mut self, map: Option<Vec<Option<u32>>>) {
-        self.line_map = map;
+        self.line_map = map.map(std::sync::Arc::new);
+    }
+
+    /// A body frame carrying this emitter's debug gate + line map, so
+    /// frame-level flushing-op flushes (`Frame::dbg_before_op`) agree
+    /// with the emitter-side flush sites.
+    pub(super) fn new_frame(&self, nparams: u32, is_void: bool) -> Frame {
+        let mut fr = Frame::new(nparams, is_void);
+        fr.dbg.ops_on = self.debug_ops;
+        fr.dbg.line_map = self.line_map.clone();
+        fr
     }
 
     /// 1-based line past the last source line (implicit-`iinit` position).
@@ -280,22 +293,19 @@ pub(super) fn stmt_line(stmt: &A::Stmt) -> Option<u32> {
     let line = match stmt {
         A::Stmt::Block(_)
         | A::Stmt::Empty
-        | A::Stmt::Return(None)
         | A::Stmt::Import(_)
         | A::Stmt::Include(_)
         | A::Stmt::UseNamespace { .. }
         | A::Stmt::UsePragma(_)
         | A::Stmt::BinaryDef(_)
         | A::Stmt::Error(_) => None,
-        A::Stmt::Expr(e)
-        | A::Stmt::Throw(e)
-        | A::Stmt::Return(Some(e))
-        | A::Stmt::DefaultXmlNamespace(e) => Some(e.span.line),
+        A::Stmt::Expr(e) | A::Stmt::Throw(e) | A::Stmt::DefaultXmlNamespace(e) => Some(e.span.line),
         A::Stmt::Var(v) => Some(v.bindings.first().map_or(v.span.line, |b| b.span.line)),
         A::Stmt::Function(f) => Some(f.name_span.map_or(f.span.line, |s| s.line)),
         A::Stmt::Class(c) => Some(c.name_span.map_or(c.span.line, |s| s.line)),
         A::Stmt::Interface(i) => Some(i.name_span.map_or(i.span.line, |s| s.line)),
         A::Stmt::NamespaceDef { span, .. }
+        | A::Stmt::Return { span, .. }
         | A::Stmt::Break { span, .. }
         | A::Stmt::Continue { span, .. }
         | A::Stmt::SuperCall { span, .. } => Some(span.line),

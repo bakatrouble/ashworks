@@ -193,7 +193,7 @@ pub(in super::super) fn flip_default_names(
             A::Stmt::Expr(e)
             | A::Stmt::Throw(e)
             | A::Stmt::DefaultXmlNamespace(e)
-            | A::Stmt::Return(Some(e))
+            | A::Stmt::Return { expr: Some(e), .. }
             | A::Stmt::NamespaceDef { value: Some(e), .. } => {
                 scan_expr(e, depth, st);
             }

@@ -117,6 +117,7 @@ impl super::Emitter<'_> {
     ) -> super::Result<()> {
         self.gen_value(fr, cmp.left)?;
         self.gen_value(fr, cmp.right)?;
+        fr.dbg_before_op(cmp.op);
         fr.asm.branch(cmp.op, target);
         fr.sd(-2);
         Ok(())

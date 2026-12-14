@@ -47,7 +47,7 @@ impl super::Emitter<'_> {
         self.regions.push(uri.to_string());
         self.script_slots.clear();
         self.cur_static = false;
-        let mut frame = Frame::new(0, true);
+        let mut frame = self.new_frame(0, true);
         frame.init_scope = 1;
         // `$init` starts cleared (no flush at the prologue); its first
         // positioned item flushes file/line before its dance ops.
@@ -89,7 +89,11 @@ impl super::Emitter<'_> {
                 _ => None,
             })
         });
-        if let Some(line) = last_import {
+        // Identity-mapped units with a pending dance-trailing position
+        // (see `emit_script_class`) keep it: the trailing flush below
+        // emits that line alone, no re-dirtied file.
+        let dance_trailing = self.line_map.is_none() && frame.dbg.dirty && !frame.dbg.file_dirty;
+        if let Some(line) = last_import.filter(|_| !dance_trailing) {
             self.dbg_set_line(&mut frame, line);
             frame.dbg.file_dirty = true;
         }
@@ -303,6 +307,16 @@ impl super::Emitter<'_> {
         frame.op1(OP_GETPROPERTY, base_mn, 0);
         frame.op0(OP_PUSHSCOPE, -1);
         frame.push_scope_extra(1);
+        // The doubled resolution re-evaluates the inheritance node
+        // (`CodeGenerator.evaluate(ClassDefinitionNode)` baseclass at
+        // :4363-4372): its position (the `extends` line) flushes with a
+        // fresh `DebugFile` (re-origin at class evaluation entry,
+        // :4322) before the second `findpropstrict`/`getproperty` pair.
+        if let Some(base) = &c.base {
+            self.dbg_set_line(frame, base.span.line);
+            frame.dbg.file_dirty = true;
+        }
+        self.dbg_flush(frame);
         frame.op1(OP_FINDPROPSTRICT, base_mn, 1);
         frame.op1(OP_GETPROPERTY, base_mn, 0);
         frame.op1(OP_NEWCLASS, ci, 0);
@@ -311,6 +325,17 @@ impl super::Emitter<'_> {
             frame.pop_scope_extra(1);
         }
         frame.op1(OP_INITPROPERTY, script_mn, -2);
+        // Trailing position for identity-mapped (pure-AS3/TextFile)
+        // units: the definition's attribute position (its first
+        // metadata bracket, else the class keyword) is the last node
+        // position evaluated in `$init`, flushing as a lone `DebugLine`
+        // at the closing return (`ProgramNode` end,
+        // `CodeGenerator.java:4055-4070`). Mapped (MXML) units keep the
+        // last-import trailing flush in `emit_script`.
+        if self.line_map.is_none() {
+            let line = c.metadata.first().map_or(c.span.line, |m| m.span.line);
+            self.dbg_set_line(frame, line);
+        }
         Ok(())
     }
 

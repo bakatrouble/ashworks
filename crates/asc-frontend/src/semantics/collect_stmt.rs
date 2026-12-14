@@ -305,7 +305,7 @@ impl Resolver {
             } => {
                 self.collect_try(file, scope, body, catches, finally.as_deref());
             }
-            Stmt::Return(e) => {
+            Stmt::Return { expr: e, .. } => {
                 if let Some(e) = e {
                     self.collect_expr(file, scope, e);
                     self.check_return_value(file, e);

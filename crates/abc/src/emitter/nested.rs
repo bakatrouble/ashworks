@@ -37,7 +37,7 @@ fn collect_stmt(s: &A::Stmt, out: &mut Vec<(A::FunctionDef, bool)>, depth: u32) 
             }
         }
         A::Stmt::Expr(e)
-        | A::Stmt::Return(Some(e))
+        | A::Stmt::Return { expr: Some(e), .. }
         | A::Stmt::Throw(e)
         | A::Stmt::DefaultXmlNamespace(e)
         | A::Stmt::NamespaceDef { value: Some(e), .. } => {

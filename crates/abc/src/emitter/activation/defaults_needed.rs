@@ -176,7 +176,7 @@ pub(in super::super) fn act_defaults_needed(
                         }
                     }
                 }
-                A::Stmt::Expr(e) | A::Stmt::Return(Some(e)) | A::Stmt::Throw(e) => {
+                A::Stmt::Expr(e) | A::Stmt::Return { expr: Some(e), .. } | A::Stmt::Throw(e) => {
                     collect_fn_value_refs_expr(e, fn_decls, out, false);
                 }
                 A::Stmt::Block(ss) => collect_fn_value_refs_stmts(ss, fn_decls, out),

@@ -92,7 +92,7 @@ fn stmt(s: &A::Stmt, out: &mut HashSet<String>) {
         // arguments, so nothing inside it is a reference.
         A::Stmt::Expr(e) if super::statements::is_bare_trace_call(e) => {}
         A::Stmt::Expr(e)
-        | A::Stmt::Return(Some(e))
+        | A::Stmt::Return { expr: Some(e), .. }
         | A::Stmt::Throw(e)
         | A::Stmt::DefaultXmlNamespace(e)
         | A::Stmt::NamespaceDef { value: Some(e), .. } => {

@@ -91,7 +91,7 @@ impl super::Emitter<'_> {
         // Param registers include `...rest` (it takes a `MethodInfo` slot).
         let mut fr = {
             let nparams = f.sig.params.len() as u32;
-            Frame::new(nparams, is_void)
+            self.new_frame(nparams, is_void)
         };
         fr.needs_activation = needs_activation;
         // Activation adds a scope to the entry depth (the reference counts
