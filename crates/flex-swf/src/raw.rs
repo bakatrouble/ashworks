@@ -74,6 +74,16 @@ pub const TAG_DO_ABC: u16 = 72;
 /// Tag code of a `DoABC2` tag (u32 flags + NUL-terminated name + ABC).
 pub const TAG_DO_ABC2: u16 = 82;
 
+/// Tag codes Java's `TagEncoder.isLongHeader` always writes with a long
+/// header, whatever the payload length: `stagDefineBits` 6,
+/// `stagDefineBitsLossless` 20, `stagDefineBitsJPEG2` 21,
+/// `stagDefineBitsJPEG3` 35 and `stagDefineBitsLossless2` 36
+/// (`flash/swf/TagEncoder.java:284-292`, codes at
+/// `flash/swf/TagValues.java:34,54,55,76,77`), plus `stagSoundStreamBlock`
+/// 19 (`TagEncoder.java:294-297`, `TagValues.java:51`). This is the Java
+/// writer's byte rule; raw passthrough applies it when re-emitting tags.
+const JAVA_ALWAYS_LONG_TAGS: [u16; 6] = [6, 20, 21, 35, 36, 19];
+
 /// One borrowed tag in a decompressed tag stream.
 #[derive(Clone, Copy, Debug)]
 pub struct TagRef<'a> {
@@ -298,7 +308,8 @@ pub struct TagOut<'a> {
     /// Numeric tag code (must fit the 10-bit code field).
     pub code: u16,
     /// Header form to write. `Short` with a payload of 0x3f bytes
-    /// or more is promoted to `Long` (unrepresentable short).
+    /// or more is promoted to `Long` (unrepresentable short); the Java
+    /// `isLongHeader` codes ([`JAVA_ALWAYS_LONG_TAGS`]) are always long.
     pub form: HeaderForm,
     /// Verbatim payload bytes.
     pub payload: Cow<'a, [u8]>,
@@ -328,7 +339,8 @@ impl<'a> TagOut<'a> {
 
 /// Assemble a complete SWF from `header` and raw `tags`: each
 /// tag's header form is written as given (subject to the short→long
-/// promotion documented on [`TagOut`]), the `End` terminator is
+/// promotion and the Java `isLongHeader` rule documented on [`TagOut`]),
+/// the `End` terminator is
 /// appended, and the `swf` crate writes the header line and
 /// compresses per `header.compression`. Payloads are emitted
 /// verbatim.
@@ -343,7 +355,10 @@ pub fn assemble(header: &Header, tags: &[TagOut<'_>]) -> Result<Vec<u8>, Error> 
         }
         let len = u32::try_from(tag.payload.len())
             .map_err(|_| message("tag payload exceeds u32 length"))?;
-        if tag.form.is_long() || tag.payload.len() >= 0x3f {
+        // Java `TagEncoder.encodeTagHeader`: long when `isLongHeader(tag)`
+        // or length >= 63 (`TagEncoder.java:270,317-328`).
+        let forced_long = JAVA_ALWAYS_LONG_TAGS.contains(&tag.code);
+        if forced_long || tag.form.is_long() || tag.payload.len() >= 0x3f {
             let word = (tag.code << 6) | 0x3f;
             stream.extend_from_slice(&word.to_le_bytes());
             stream.extend_from_slice(&len.to_le_bytes());

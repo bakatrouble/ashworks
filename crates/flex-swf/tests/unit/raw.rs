@@ -118,3 +118,39 @@ fn assemble_rejects_oversized_tag_code() {
     let tags = vec![TagOut::borrowed(0x0400, HeaderForm::Short, &[])];
     assert!(assemble(&header, &tags).is_err());
 }
+
+/// Java `TagEncoder.isLongHeader` (`flash/swf/TagEncoder.java:280-315`)
+/// forces the long tag header for the DefineBits family and
+/// `stagSoundStreamBlock`, whatever the payload size: the image codes are
+/// `stagDefineBits` 6, `stagDefineBitsLossless` 20, `stagDefineBitsJPEG2`
+/// 21, `stagDefineBitsJPEG3` 35, `stagDefineBitsLossless2` 36
+/// (`TagValues.java:34,54,55,76,77`) and sound-stream-block is 19
+/// (`TagValues.java:51`). `raw::assemble` is this port's tag writer, so it
+/// must apply the rule even when the caller asked for a short header;
+/// every other tag keeps its requested short form.
+#[test]
+fn assemble_forces_java_long_header_for_image_and_sound_tags() {
+    let header = test_header(Compression::None);
+    for code in [6u16, 20, 21, 35, 36, 19] {
+        let tags = vec![TagOut::borrowed(code, HeaderForm::Short, &[0x7f])];
+        let bytes = assemble(&header, &tags).unwrap();
+        let sw = RawSwf::parse(&bytes).unwrap();
+        assert_eq!(sw.len(), 1, "code {code} tag count");
+        assert_eq!(sw.tags[0].form, HeaderForm::Long, "code {code} header form");
+        assert_eq!(sw.tag(0).payload, [0x7f], "code {code} payload");
+        // Long header on the wire: code<<6 | 0x3f, then a u32 length.
+        let word = u16::from_le_bytes([sw.data[0], sw.data[1]]);
+        assert_eq!(word, (code << 6) | 0x3f, "code {code} header word");
+        let len = u32::from_le_bytes([sw.data[2], sw.data[3], sw.data[4], sw.data[5]]);
+        assert_eq!(len, 1, "code {code} long length");
+    }
+    // A normal tag asked short stays short (the Java `default` branch).
+    let tags = vec![TagOut::borrowed(1, HeaderForm::Short, &[0x7f])];
+    let bytes = assemble(&header, &tags).unwrap();
+    let sw = RawSwf::parse(&bytes).unwrap();
+    assert_eq!(
+        sw.tags[0].form,
+        HeaderForm::Short,
+        "non-image tag stays short"
+    );
+}
