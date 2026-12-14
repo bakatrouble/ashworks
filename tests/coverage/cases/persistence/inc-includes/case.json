@@ -1,0 +1,21 @@
+{
+  "id": "inc-includes",
+  "note": "real SWC via -include-libraries: included-class sources, SWC def signatures and asset persistence",
+  "bare": false,
+  "passes": [
+    {
+      "main": "UseWidget.as",
+      "args": [
+        "-incremental=true",
+        "-include-libraries=libs/libRsl.swc"
+      ]
+    },
+    {
+      "main": "UseWidget.as",
+      "args": [
+        "-incremental=true",
+        "-include-libraries=libs/libRsl.swc"
+      ]
+    }
+  ]
+}

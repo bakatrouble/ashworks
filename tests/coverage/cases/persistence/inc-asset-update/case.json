@@ -1,0 +1,22 @@
+{
+  "id": "inc-asset-update",
+  "note": "embedded asset touched on second pass: asset-is-updated branch in validateCompilationUnits and readAssets",
+  "bare": false,
+  "passes": [
+    {
+      "main": "WithEmbed.as",
+      "args": [
+        "-incremental=true"
+      ]
+    },
+    {
+      "main": "WithEmbed.as",
+      "args": [
+        "-incremental=true"
+      ],
+      "touch": [
+        "assets/dot.png"
+      ]
+    }
+  ]
+}

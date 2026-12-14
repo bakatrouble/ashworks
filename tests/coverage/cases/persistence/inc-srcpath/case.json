@@ -1,0 +1,21 @@
+{
+  "id": "inc-srcpath",
+  "note": "multi-source via -source-path: getVirtualFileList/fileSetFromPaths and SourcePath persistence",
+  "bare": false,
+  "passes": [
+    {
+      "main": "src/Hello.as",
+      "args": [
+        "-incremental=true",
+        "-source-path=src"
+      ]
+    },
+    {
+      "main": "src/Hello.as",
+      "args": [
+        "-incremental=true",
+        "-source-path=src"
+      ]
+    }
+  ]
+}

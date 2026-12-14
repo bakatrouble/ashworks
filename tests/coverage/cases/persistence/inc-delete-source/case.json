@@ -1,0 +1,27 @@
+{
+  "id": "inc-delete-source",
+  "note": "cached source deleted on disk: SourceNoLongerExists/deleted-QName branch in validateCompilationUnits",
+  "bare": false,
+  "passes": [
+    {
+      "main": "src/Hello.as",
+      "args": [
+        "-incremental=true",
+        "-source-path=src"
+      ]
+    },
+    {
+      "main": "src/Hello.as",
+      "args": [
+        "-incremental=true",
+        "-source-path=src"
+      ],
+      "write": {
+        "src/Hello.as": "package {\n  public class Hello { public function hello():String { return \"hi\"; } }\n}\n"
+      },
+      "delete": [
+        "src/util/Util.as"
+      ]
+    }
+  ]
+}

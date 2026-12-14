@@ -1,0 +1,21 @@
+{
+  "id": "inc-libpath",
+  "note": "real SWC on -library-path across both passes: SwcChecksums, file/signature checksum persistence, reportShadowedSwcSources",
+  "bare": false,
+  "passes": [
+    {
+      "main": "UseWidget.as",
+      "args": [
+        "-incremental=true",
+        "-library-path=libs"
+      ]
+    },
+    {
+      "main": "UseWidget.as",
+      "args": [
+        "-incremental=true",
+        "-library-path=libs"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "id": "inc-bundle-metadata",
+  "note": "[ResourceBundle] metadata with -use-resource-bundle-metadata: getExtraSources resource-bundle branch and resolveResourceBundleName",
+  "bare": false,
+  "passes": [
+    {
+      "main": "Hello.as",
+      "args": [
+        "-incremental=true",
+        "-use-resource-bundle-metadata=true",
+        "-locale=en_US"
+      ]
+    },
+    {
+      "main": "Hello.as",
+      "args": [
+        "-incremental=true",
+        "-use-resource-bundle-metadata=true",
+        "-locale=en_US"
+      ]
+    }
+  ]
+}

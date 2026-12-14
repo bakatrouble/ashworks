@@ -1,0 +1,22 @@
+{
+  "id": "inc-corrupt-cache",
+  "note": "truncated cache file: IOException path in CompilerAPI.loadCompilationUnits, then full recompile",
+  "bare": false,
+  "passes": [
+    {
+      "main": "Hello.as",
+      "args": [
+        "-incremental=true"
+      ]
+    },
+    {
+      "main": "Hello.as",
+      "args": [
+        "-incremental=true"
+      ],
+      "truncate": [
+        "output.swf.cache"
+      ]
+    }
+  ]
+}

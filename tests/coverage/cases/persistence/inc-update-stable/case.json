@@ -1,0 +1,22 @@
+{
+  "id": "inc-update-stable",
+  "note": "comment-only edit after cache load: computeSignatureChecksum and updatedWithStableSignature branch in validateCompilationUnits",
+  "bare": false,
+  "passes": [
+    {
+      "main": "Hello.as",
+      "args": [
+        "-incremental=true"
+      ]
+    },
+    {
+      "main": "Hello.as",
+      "args": [
+        "-incremental=true"
+      ],
+      "write": {
+        "Hello.as": "package {\n  // signature-stable edit: comment only\n  public class Hello {\n    public function hello():String { return \"hi\"; }\n  }\n}\n"
+      }
+    }
+  ]
+}

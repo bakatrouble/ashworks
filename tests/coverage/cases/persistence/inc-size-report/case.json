@@ -1,0 +1,21 @@
+{
+  "id": "inc-size-report",
+  "note": "-size-report=true on both passes: CompilerAPI.generateSizeReport and TagEncoderReporter",
+  "bare": false,
+  "passes": [
+    {
+      "main": "Hello.as",
+      "args": [
+        "-incremental=true",
+        "-size-report=true"
+      ]
+    },
+    {
+      "main": "Hello.as",
+      "args": [
+        "-incremental=true",
+        "-size-report=true"
+      ]
+    }
+  ]
+}

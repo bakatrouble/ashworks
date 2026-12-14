@@ -1,0 +1,13 @@
+{
+  "id": "plain-size-report",
+  "note": "size report without incremental cache: generateSizeReport, port rejects -size-report",
+  "bare": false,
+  "passes": [
+    {
+      "main": "Hello.as",
+      "args": [
+        "-size-report=true"
+      ]
+    }
+  ]
+}

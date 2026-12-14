@@ -1,0 +1,14 @@
+{
+  "id": "plain-bundle-metadata",
+  "note": "isolate -use-resource-bundle-metadata=true without -incremental",
+  "bare": false,
+  "passes": [
+    {
+      "main": "Hello.as",
+      "args": [
+        "-use-resource-bundle-metadata=true",
+        "-locale=en_US"
+      ]
+    }
+  ]
+}

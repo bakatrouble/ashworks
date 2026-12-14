@@ -1,0 +1,23 @@
+{
+  "id": "inc-shadow",
+  "note": "source-path class shadows a definition in the SWC: reportShadowedSwcSources on both passes",
+  "bare": false,
+  "passes": [
+    {
+      "main": "UseWidget.as",
+      "args": [
+        "-incremental=true",
+        "-source-path=src",
+        "-library-path=libs"
+      ]
+    },
+    {
+      "main": "UseWidget.as",
+      "args": [
+        "-incremental=true",
+        "-source-path=src",
+        "-library-path=libs"
+      ]
+    }
+  ]
+}

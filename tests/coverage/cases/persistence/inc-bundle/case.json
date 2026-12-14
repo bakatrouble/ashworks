@@ -1,0 +1,25 @@
+{
+  "id": "inc-bundle",
+  "note": "resource bundle on both passes: PersistenceStore.readResourceBundlePath/writeResourceBundlePath and CompilerAPI.findResourceBundle/getIncludeResources",
+  "bare": false,
+  "passes": [
+    {
+      "main": "src/Hello.as",
+      "args": [
+        "-incremental=true",
+        "-source-path=src",
+        "-locale=en_US",
+        "-include-resource-bundles=strings"
+      ]
+    },
+    {
+      "main": "src/Hello.as",
+      "args": [
+        "-incremental=true",
+        "-source-path=src",
+        "-locale=en_US",
+        "-include-resource-bundles=strings"
+      ]
+    }
+  ]
+}

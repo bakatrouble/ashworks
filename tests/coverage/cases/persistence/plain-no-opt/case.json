@@ -1,0 +1,13 @@
+{
+  "id": "plain-no-opt",
+  "note": "isolate -disable-incremental-optimizations=true without -incremental",
+  "bare": false,
+  "passes": [
+    {
+      "main": "Hello.as",
+      "args": [
+        "-disable-incremental-optimizations=true"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "id": "inc-embed-asset",
+  "note": "[Embed] PNG asset across two passes: PersistenceStore.writeAssets/readAssets and AssetUpdated validation",
+  "bare": false,
+  "passes": [
+    {
+      "main": "WithEmbed.as",
+      "args": [
+        "-incremental=true"
+      ]
+    },
+    {
+      "main": "WithEmbed.as",
+      "args": [
+        "-incremental=true"
+      ]
+    }
+  ]
+}

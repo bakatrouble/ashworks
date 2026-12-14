@@ -1,0 +1,21 @@
+{
+  "id": "inc-conservative",
+  "note": "hidden -compiler.conservative=true: batch() selects batch1 instead of batch2",
+  "bare": false,
+  "passes": [
+    {
+      "main": "Hello.as",
+      "args": [
+        "-incremental=true",
+        "-compiler.conservative=true"
+      ]
+    },
+    {
+      "main": "Hello.as",
+      "args": [
+        "-incremental=true",
+        "-compiler.conservative=true"
+      ]
+    }
+  ]
+}
