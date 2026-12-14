@@ -10,6 +10,7 @@ use crate::op::{
 use asc_frontend::ast as A;
 
 mod builtin;
+mod dynamic;
 mod returns;
 mod super_mn;
 mod types;

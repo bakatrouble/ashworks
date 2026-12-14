@@ -14,7 +14,8 @@
 
 use std::path::Path;
 
-use crate::chains::{ChainsError, for_each_class_metadata};
+use crate::chains::ChainsError;
+use crate::metadata_maps::for_each_class_metadata;
 
 /// One `[Effect]` entry's `(trigger, event)` pair (Java
 /// `processEffectTriggerMetaData`: trigger from the `name` item else the

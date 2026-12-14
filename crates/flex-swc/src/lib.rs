@@ -19,6 +19,7 @@ pub mod harvest;
 pub mod library;
 pub mod member_data;
 pub mod metadata_entries;
+pub mod metadata_maps;
 pub mod names;
 pub mod types;
 pub mod write;
@@ -32,12 +33,9 @@ pub use catalog::{
     lib_version_older_than, parse_catalog_xml, parse_catalog_xml_strict,
 };
 pub use chains::{
-    ChainsError, accessibility_map_from_library_swf, ancestor_chain,
-    class_metadata_map_from_library_swf, class_metadata_map_from_swc,
-    class_metadata_presence_from_library_swf, class_metadata_presence_from_swc, dotted_super,
-    dynamic_classes_from_library_swf, dynamic_classes_from_swc, merge_superclass_maps,
-    mixin_classes_from_library_swf, mixin_classes_from_swc, resource_bundle_map_from_library_swf,
-    superclass_map_from_library_swf, superclass_map_from_swc,
+    ChainsError, ancestor_chain, dotted_super, dynamic_classes_from_library_swf,
+    dynamic_classes_from_swc, merge_superclass_maps, superclass_map_from_library_swf,
+    superclass_map_from_swc,
 };
 pub use context::{ContextError, DefHit, FileRef, Linkage, MappingConflict, SwcContext};
 pub use digest::{
@@ -64,6 +62,12 @@ pub use metadata_entries::{
     class_inheriting_styles_from_library_swf, class_inheriting_styles_from_swc,
     class_styles_from_library_swf, class_styles_from_swc, effect_trigger_from_items,
     inheriting_style_from_items, style_from_items,
+};
+pub use metadata_maps::{
+    accessibility_map_from_library_swf, class_metadata_map_from_library_swf,
+    class_metadata_map_from_swc, class_metadata_presence_from_library_swf,
+    class_metadata_presence_from_swc, mixin_classes_from_library_swf, mixin_classes_from_swc,
+    resource_bundle_map_from_library_swf,
 };
 pub use types::{
     DEFAULT_AS3_METADATA, Digest, SwcCatalog, SwcComponent, SwcDependency, SwcFeatures,
