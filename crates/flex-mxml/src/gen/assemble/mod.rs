@@ -94,39 +94,6 @@ impl Codegen<'_> {
         }
     }
 
-    /// CSS `@namespace` prefixes are authoritative; returns the parsed
-    /// inline style rules (also collecting `@font-face` embeds).
-    fn prepare_styles(&mut self) -> Vec<StyleRule> {
-        for style in &self.styles {
-            for (p, u) in style_namespaces(&style.text) {
-                if let Some(slot) = self.prefix_ns.iter_mut().find(|(q, _)| q == &p) {
-                    slot.1 = u;
-                } else {
-                    self.prefix_ns.push((p, u));
-                }
-            }
-        }
-        let mut style_rules = Vec::new();
-        for style in &self.styles {
-            if style.text.trim().is_empty() {
-                continue;
-            }
-            let (rules, embeds) = parse_style_rules(
-                &style.text,
-                &self.prefix_ns,
-                style.line,
-                self.opts.embed_base.as_deref(),
-            );
-            style_rules.extend(rules);
-            for embed in embeds {
-                if !self.font_embeds.iter().any(|e| e.prop == embed.prop) {
-                    self.font_embeds.push(embed);
-                }
-            }
-        }
-        style_rules
-    }
-
     /// Data bindings: only the `IBindingClient` interface import here.
     fn prepare_bindings(&mut self, _class_name: &str) {
         if self.bindings.is_empty() {

@@ -48,6 +48,12 @@ fn blank_unit(name: &str) -> CompilationUnit {
 fn mxml_unit(name: &str, root_local: &str, bindings: bool) -> CompilationUnit {
     let mut unit = blank_unit(name);
     unit.context.set("mxml.root_local", root_local);
+    // Loader roots are decided by the harvested [Frame(factoryClass)]
+    // metadata (as parse1 records it for Application roots).
+    if root_local == "Application" {
+        unit.context
+            .set("mxml.frame_factory", "mx.managers.SystemManager");
+    }
     if bindings {
         unit.context.set("mxml.has_bindings", "true");
     }

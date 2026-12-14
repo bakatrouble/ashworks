@@ -1,6 +1,6 @@
 //! Trailing class-body sections: `_StylesInit` and raw `Script` text.
 
-use super::super::values::{StyleRule, escape_as3_string};
+use super::super::values::{StyleRule, escape_as3_string, parse_style_rules, style_namespaces};
 use super::super::{Codegen, Emitter};
 
 impl Codegen<'_> {
@@ -182,5 +182,40 @@ impl super::super::Codegen<'_> {
         {
             info.bindable = true;
         }
+    }
+}
+
+impl Codegen<'_> {
+    /// CSS `@namespace` prefixes are authoritative; returns the parsed
+    /// inline style rules (also collecting `@font-face` embeds).
+    pub(super) fn prepare_styles(&mut self) -> Vec<StyleRule> {
+        for style in &self.styles {
+            for (p, u) in style_namespaces(&style.text) {
+                if let Some(slot) = self.prefix_ns.iter_mut().find(|(q, _)| q == &p) {
+                    slot.1 = u;
+                } else {
+                    self.prefix_ns.push((p, u));
+                }
+            }
+        }
+        let mut style_rules = Vec::new();
+        for style in &self.styles {
+            if style.text.trim().is_empty() {
+                continue;
+            }
+            let (rules, embeds) = parse_style_rules(
+                &style.text,
+                &self.prefix_ns,
+                style.line,
+                self.opts.embed_base.as_deref(),
+            );
+            style_rules.extend(rules);
+            for embed in embeds {
+                if !self.font_embeds.iter().any(|e| e.prop == embed.prop) {
+                    self.font_embeds.push(embed);
+                }
+            }
+        }
+        style_rules
     }
 }

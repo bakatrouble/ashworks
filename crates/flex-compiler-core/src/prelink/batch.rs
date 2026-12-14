@@ -236,9 +236,15 @@ fn mxml_batch(
     if config.generate_frame_loader {
         let loader = codegen::loader_class(class, base);
         let mixins = extend_mixins(loader_mixins(Some(&flex_init), &styles), extra_mixins);
-        let loader_kind = match kind {
+        let loader_kind = match &kind {
             LoaderKind::SystemManager => GeneratedKind::SystemManagerLoader,
             LoaderKind::ModuleFactory => GeneratedKind::ModuleFactoryLoader,
+            // [Frame(factoryClass)] loaders: the SystemManager factory
+            // stamps as such; any other named factory is a module factory.
+            LoaderKind::Named(name) if name == "mx.managers.SystemManager" => {
+                GeneratedKind::SystemManagerLoader
+            }
+            LoaderKind::Named(_) => GeneratedKind::ModuleFactoryLoader,
             // Unreachable from the MXML batch callers (app/module only);
             // kept verbatim-free like the pre-kind name rules.
             LoaderKind::SpriteFactory => GeneratedKind::OtherGenerated,
