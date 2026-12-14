@@ -1,286 +1,122 @@
-#!/usr/bin/env python3
-# /// script
-# requires-python = ">=3.11"
-# ///
-"""JaCoCo delta for the Grammar.jj error-parity cases (FLEX-30).
-
-Methodology mirrors `tests/coverage/measure.sh` (blessed corpus staging)
-and `tests/fabricated/mxml/gen/greedy.py` (per-case agent runs + XML
-line/branch unions): every case compiles under the JaCoCo agent via
-`tests/coverage/mxmlc-jacoco.sh` against the binary SDK, execs merge
-into a before-union (blessed corpus + as3/mutation/mxml fabricated
-cases as they stood before e72-e98) and an after-union (before + the
-new Grammar.jj error cases), and per-package LINE/BRANCH counters for
-`flex2.compiler.mxml*` / `macromedia.asc.parser` are diffed. Xerces
-patch scanner packages are reported as a supplementary line.
-
-Usage: python3 grammar_coverage.py [--work DIR] [--jobs N]
-Writes <work>/summary.json (package deltas, per-case new lines/branches
-for the new cases, uncovered lines in the touched Java files).
-Standard library only.
-"""
-
-from __future__ import annotations
-
-import argparse
-import concurrent.futures
-import json
-import os
-import re
-import shutil
-import subprocess
-import sys
-import xml.etree.ElementTree as ET
-from pathlib import Path
-
-ROOT = Path(__file__).resolve().parents[4]
-FLEX_HOME = "/home/user/Applications/apache-flex-sdk-4.16.1-bin"
-SDK_SRC = ROOT / "apache-flex-sdk-4.16.1-src"
-JACOCO_HOME = Path.home() / "tmp/coverage/jacoco-0.8.16"
-JAVA_COV = "/usr/lib/jvm/java-8-openjdk/jre/bin/java"
-WRAP = ROOT / "tests/coverage/mxmlc-jacoco.sh"
-NEW_PREFIXES = tuple(f"e{n}" for n in range(72, 114))
-IN_SCOPE = ("flex2/compiler/mxml", "macromedia/asc/parser")
-TOUCHED_FILES = {
-    "flex2/compiler/mxml": [
-        "InterfaceCompiler.java",
-        "Parser.java",
-        "dom/MxmlScanner.java",
-        "dom/ScannerError.java",
-        "analyzer/SyntaxAnalyzer.java",
-        "builder/DocumentBuilder.java",
-        "builder/ModelBuilder.java",
-    ],
-}
-
-
-def is_new_case(case_id: str) -> bool:
-    match = re.match(r"e(\d+)-", case_id)
-    return bool(match) and 72 <= int(match.group(1)) <= 114
-
-
-def run_job(job: dict, work: Path) -> str:
-    tag = job["tag"]
-    dest = work / "execs" / f"{tag}.exec"
-    if dest.exists() and dest.stat().st_size > 0:
-        return tag
-    stage = work / "stage" / tag
-    if stage.exists():
-        shutil.rmtree(stage)
-    stage.mkdir(parents=True)
-    if job["kind"] == "blessed":
-        shutil.copy(job["src"], stage / Path(job["src"]).name)
-        args = ["-link-report=link-report.xml", "-output=output.swf", Path(job["src"]).name]
-    else:
-        for item in Path(job["dir"]).iterdir():
-            if item.is_file() and item.name not in {"expect.json", "fingerprint.json"}:
-                shutil.copy(item, stage / item.name)
-        args = job["command"][1:]
-    env = dict(os.environ)
-    env.update(
-        {
-            "FLEX_HOME": FLEX_HOME,
-            "PLAYERGLOBAL_HOME": FLEX_HOME + "/frameworks/libs/player",
-            "JACOCO_AGENT": str(JACOCO_HOME / "lib/jacocoagent.jar"),
-            "JAVA_COV": JAVA_COV,
-        }
-    )
-    env.pop("DISPLAY", None)
-    try:
-        subprocess.run(
-            ["bash", str(WRAP), str(dest), *args],
-            cwd=stage,
-            env=env,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            timeout=240,
-            check=False,
-        )
-    except subprocess.TimeoutExpired:
-        print(f"TIMEOUT {tag}")
-    return tag
-
-
-def discover_jobs() -> tuple[list[dict], list[dict]]:
-    before: list[dict] = []
-    new: list[dict] = []
-    corpus = ROOT / "tests/corpus.tsv"
-    for line in corpus.read_text().splitlines():
-        if not line.strip() or line.startswith("#"):
-            continue
-        cols = line.split("\t")
-        if len(cols) < 3:
-            continue
-        name, _tier, _kind, src = cols[0], cols[1], cols[2], cols[3] if len(cols) > 3 else ""
-        src_path = SDK_SRC / src
-        if src and src_path.is_file():
-            before.append({"tag": f"blessed-{name}", "kind": "blessed", "src": str(src_path)})
-    for area, fname in [("mxml", "expect.json"), ("as3", "fingerprint.json"), ("mutation", "fingerprint.json")]:
-        cases_dir = ROOT / "tests/fabricated" / area / "cases"
-        for case_dir in sorted(p for p in cases_dir.iterdir() if p.is_dir()):
-            fp = case_dir / fname
-            if not fp.is_file():
-                continue
-            data = json.loads(fp.read_text())
-            command = data.get("command") or []
-            if not command:
-                continue
-            job = {"tag": f"{area}-{case_dir.name}", "kind": "case", "dir": str(case_dir), "command": command}
-            if area == "mxml" and is_new_case(case_dir.name):
-                new.append(job)
-            else:
-                before.append(job)
-    return before, new
-
-
-def merge_and_report(execs: list[Path], name: str, work: Path) -> Path:
-    cli = str(JACOCO_HOME / "lib/jacococli.jar")
-    merged = work / f"{name}.exec"
-    if not merged.exists():
-        subprocess.run(
-            [JAVA_COV, "-jar", cli, "merge", *[str(e) for e in execs], "--destfile", str(merged)],
-            check=True,
-            capture_output=True,
-            timeout=600,
-        )
-    xml = work / f"{name}.xml"
-    if not xml.exists():
-        cmd = [
-            JAVA_COV, "-jar", cli, "report", str(merged),
-            "--classfiles", f"{FLEX_HOME}/lib/mxmlc.jar",
-            "--classfiles", f"{FLEX_HOME}/lib/asc.jar",
-            "--classfiles", f"{FLEX_HOME}/lib/external/xercesPatch.jar",
-            "--sourcefiles", str(SDK_SRC / "modules/compiler/src/java"),
-            "--sourcefiles", str(SDK_SRC / "modules/asc/src/java"),
-            "--sourcefiles", str(SDK_SRC / "modules/thirdparty/xerces-patch/src/java"),
-            "--xml", str(xml),
-        ]
-        subprocess.run(cmd, check=True, capture_output=True, timeout=600)
-    return xml
-
-
-def package_counters(xml_path: Path) -> dict[str, dict[str, tuple[int, int]]]:
-    tree = ET.parse(xml_path)
-    out: dict[str, dict[str, tuple[int, int]]] = {}
-    for pkg in tree.getroot().iter("package"):
-        name = pkg.get("name", "").replace("/", ".")
-        for counter in pkg.iter("counter"):
-            if counter.get("type") in {"LINE", "BRANCH"}:
-                out.setdefault(name, {})[counter.get("type")] = (
-                    int(counter.get("covered", "0")),
-                    int(counter.get("missed", "0")),
-                )
-    return out
-
-
-def covered_items(xml_path: Path, missed_items: bool = False) -> set[tuple[str, str, int, str]]:
-    tree = ET.parse(xml_path)
-    items: set[tuple[str, str, int, str]] = set()
-    for pkg in tree.getroot().iter("package"):
-        name = pkg.get("name", "").replace("/", ".")
-        if not any(name.replace(".", "/").startswith(p) for p in IN_SCOPE):
-            continue
-        for sf in pkg.iter("sourcefile"):
-            fname = sf.get("name", "")
-            for line in sf.iter("line"):
-                nr = int(line.get("nr", "0"))
-                if int(line.get("ci", "0")) > 0:
-                    items.add((name, fname, nr, "line"))
-                if int(line.get("cb", "0")) > 0:
-                    items.add((name, fname, nr, "branch"))
-    return items
-
-
-def uncovered_lines(xml_path: Path) -> dict[str, list[int]]:
-    tree = ET.parse(xml_path)
-    out: dict[str, list[int]] = {}
-    for pkg in tree.getroot().iter("package"):
-        name = pkg.get("name", "").replace("/", ".")
-        for sf in pkg.iter("sourcefile"):
-            fname = sf.get("name", "")
-            key = f"{name}/{fname}"
-            for line in sf.iter("line"):
-                if int(line.get("mi", "0")) > 0:
-                    out.setdefault(key, []).append(int(line.get("nr", "0")))
-    return out
-
-
-def main() -> int:
-    ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--work", default="/home/user/tmp/cov-gramerrors")
-    ap.add_argument("--jobs", type=int, default=8)
-    args = ap.parse_args()
-    work = Path(args.work)
-    (work / "execs").mkdir(parents=True, exist_ok=True)
-    (work / "stage").mkdir(parents=True, exist_ok=True)
-    before_jobs, new_jobs = discover_jobs()
-    print(f"before jobs={len(before_jobs)} new jobs={len(new_jobs)}", flush=True)
-    all_jobs = before_jobs + new_jobs
-    with concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs) as pool:
-        for i, _tag in enumerate(pool.map(lambda j: run_job(j, work), all_jobs)):
-            if (i + 1) % 50 == 0:
-                print(f"  ran {i + 1}/{len(all_jobs)}", flush=True)
-    before_execs = [work / "execs" / f"{j['tag']}.exec" for j in before_jobs]
-    before_execs = [e for e in before_execs if e.exists()]
-    new_execs = [work / "execs" / f"{j['tag']}.exec" for j in new_jobs]
-    new_execs = [e for e in new_execs if e.exists()]
-    print(f"execs before={len(before_execs)} new={len(new_execs)}", flush=True)
-    before_xml = merge_and_report(before_execs, "before", work)
-    after_xml = merge_and_report(before_execs + new_execs, "after", work)
-    before_pkgs = package_counters(before_xml)
-    after_pkgs = package_counters(after_xml)
-    summary: dict = {"packages": {}, "new_cases": {}}
-    for name in sorted(set(before_pkgs) | set(after_pkgs)):
-        if not (name.startswith("flex2.compiler.mxml") or name == "macromedia.asc.parser" or name.startswith("org.apache.xerces")):
-            continue
-        summary["packages"][name] = {}
-        for kind in ["LINE", "BRANCH"]:
-            b_cov, b_miss = before_pkgs.get(name, {}).get(kind, (0, 0))
-            a_cov, a_miss = after_pkgs.get(name, {}).get(kind, (0, 0))
-            summary["packages"][name][kind] = {
-                "before_covered": b_cov,
-                "before_missed": b_miss,
-                "after_covered": a_cov,
-                "after_missed": a_miss,
-                "delta_covered": a_cov - b_cov,
-            }
-    before_items = covered_items(before_xml)
-    cli = str(JACOCO_HOME / "lib/jacococli.jar")
-    for job in new_jobs:
-        case_id = job["tag"].removeprefix("mxml-")
-        exec_path = work / "execs" / f"{job['tag']}.exec"
-        xml_path = work / f"case-{job['tag']}.xml"
-        if not xml_path.exists() and exec_path.exists():
-            subprocess.run(
-                [JAVA_COV, "-jar", cli, "report", str(exec_path),
-                 "--classfiles", f"{FLEX_HOME}/lib/mxmlc.jar",
-                 "--classfiles", f"{FLEX_HOME}/lib/asc.jar",
-                 "--sourcefiles", str(SDK_SRC / "modules/compiler/src/java"),
-                 "--sourcefiles", str(SDK_SRC / "modules/asc/src/java"),
-                 "--xml", str(xml_path)],
-                capture_output=True,
-                timeout=300,
-                check=False,
-            )
-        items = covered_items(xml_path) if xml_path.exists() else set()
-        fresh = items - before_items
-        summary["new_cases"][case_id] = {
-            "new_lines": sum(1 for it in fresh if it[3] == "line"),
-            "new_branches": sum(1 for it in fresh if it[3] == "branch"),
-        }
-    summary["uncovered_before"] = {
-        k: v for k, v in uncovered_lines(before_xml).items()
-        if any(k.startswith(p + "/") and Path(k).name in files for p, files in TOUCHED_FILES.items())
-    }
-    (work / "summary.json").write_text(json.dumps(summary, indent=1, sort_keys=True))
-    for name, kinds in summary["packages"].items():
-        for kind, vals in kinds.items():
-            if vals["delta_covered"] or vals["before_covered"]:
-                print(f"{name} {kind}: {vals['before_covered']} -> {vals['after_covered']} (delta {vals['delta_covered']:+d})")
-    print(json.dumps(summary["new_cases"], indent=1, sort_keys=True))
-    print(f"summary: {work / 'summary.json'}")
-    return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main())
+id	command	expect	new_lines	new_branches
+e01-unclosed-tag	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e01-unclosed-tag/expect.json	2	0
+e03-wrong-ns	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e03-wrong-ns/expect.json	6	0
+e04-bad-id	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e04-bad-id/expect.json	9	1
+e05-dup-id	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e05-dup-id/expect.json	6	0
+e06-unknown-tag	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e06-unknown-tag/expect.json	1	0
+e08-unknown-attr	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e08-unknown-attr/expect.json	13	3
+e09-readonly-prop	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e09-readonly-prop/expect.json	12	1
+e11-bad-number	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e11-bad-number/expect.json	17	2
+e12-bad-percent	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e12-bad-percent/expect.json	7	0
+e13-two-xml-roots	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e13-two-xml-roots/expect.json	128	27
+e14-empty-xml	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e14-empty-xml/expect.json	2	1
+e15-vector-no-type	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e15-vector-no-type/expect.json	87	12
+e16-vector-bad-child	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e16-vector-bad-child/expect.json	91	20
+e17-vector-fixed-binding	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e17-vector-fixed-binding/expect.json	7	3
+e18-state-no-name	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e18-state-no-name/expect.json	50	11
+e19-unknown-state-ref	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e19-unknown-state-ref/expect.json	43	16
+e20-multiple-initializers	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e20-multiple-initializers/expect.json	8	1
+e21-bad-binding-expr	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e21-bad-binding-expr/expect.json	6	1
+e23-twoway-on-effect	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e23-twoway-on-effect/expect.json	60	9
+e24-at-unknown-fn	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e24-at-unknown-fn/expect.json	16	5
+e25-at-clear	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e25-at-clear/expect.json	9	0
+e26-embed-missing	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e26-embed-missing/expect.json	47	10
+e27-embed-bad-mime	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e27-embed-bad-mime/expect.json	1	0
+e29-dup-style-init	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e29-dup-style-init/expect.json	17	2
+e29b-dup-effect-init	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e29b-dup-effect-init/expect.json	29	5
+e30x-state-children	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e30x-state-children/expect.json	95	20
+e31-inline-bad-root	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e31-inline-bad-root/expect.json	91	21
+e32-classname-bad	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e32-classname-bad/expect.json	97	9
+e32b-classname-dup	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e32b-classname-dup/expect.json	6	1
+e33-pi-lead-space	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e33-pi-lead-space/expect.json	6	0
+e35-empty-handler	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e35-empty-handler/expect.json	2	0
+e38-single-rvalue	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e38-single-rvalue/expect.json	12	1
+e39-resource-missing-args	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e39-resource-missing-args/expect.json	15	4
+e40-definition-dup	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e40-definition-dup/expect.json	74	13
+e42-qualified-attr	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e42-qualified-attr/expect.json	15	4
+e43-conflicting-reparent	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e43-conflicting-reparent/expect.json	8	0
+e45-default-prop-mismatch	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e45-default-prop-mismatch/expect.json	8	0
+e46-percent-proxy	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e46-percent-proxy/expect.json	6	0
+e47-invalid-reparent-state	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e47-invalid-reparent-state/expect.json	6	0
+e49-wrong-lang-ns	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e49-wrong-lang-ns/expect.json	2	1
+e50-xml-source-broken	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e50-xml-source-broken/expect.json	14	4
+e52-rpc-outside-decl	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e52-rpc-outside-decl/expect.json	8	0
+e54-dual-lang-ns	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e54-dual-lang-ns/expect.json	7	0
+e56-undefined-bindings	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e56-undefined-bindings/expect.json	2	0
+e57-binding-in-includein	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e57-binding-in-includein/expect.json	5	0
+e58-two-default-children	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e58-two-default-children/expect.json	8	1
+e59-excluded-style	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e59-excluded-style/expect.json	8	0
+e61-vector-multi-bad	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e61-vector-multi-bad/expect.json	1	0
+e65-primitive-in-halo	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e65-primitive-in-halo/expect.json	10	2
+e66-missing-external-xml	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e66-missing-external-xml/expect.json	7	1
+e68-embed-on-number	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e68-embed-on-number/expect.json	7	0
+e70-dup-width-children	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e70-dup-width-children/expect.json	4	0
+e71-xml-source-dir	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e71-xml-source-dir/expect.json	7	0
+v03-meta-style-decl	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	v03-meta-style-decl/expect.json	304	37
+v04-states-full	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	v04-states-full/expect.json	431	110
+v05-mx-states-overrides	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	v05-mx-states-overrides/expect.json	17	8
+v06-bindings-shapes	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	v06-bindings-shapes/expect.json	328	61
+v08-primitives	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	v08-primitives/expect.json	302	44
+v09-xml-xmllist	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	v09-xml-xmllist/expect.json	84	13
+v10-model	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	v10-model/expect.json	122	36
+v11-rpc	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	v11-rpc/expect.json	347	38
+v12-library-definition	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	v12-library-definition/expect.json	85	8
+v13-skin	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	v13-skin/expect.json	24	1
+v14-itemrenderers	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	v14-itemrenderers/expect.json	66	10
+v16-class-function-attrs	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	v16-class-function-attrs/expect.json	14	3
+v19-reparent-layer	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	v19-reparent-layer/expect.json	148	25
+v20-effects	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	v20-effects/expect.json	14	2
+v21-mx-containers	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	v21-mx-containers/expect.json	1	1
+v23-at-resource	mxmlc -link-report=link-report.xml -output=output.swf -locale en_US -source-path locale/en_US -- Main.mxml	v23-at-resource/expect.json	41	2
+v26-array-reparent	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	v26-array-reparent/expect.json	130	40
+v27-fxarray-mixed	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	v27-fxarray-mixed/expect.json	2	0
+v28-fx-binding	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	v28-fx-binding/expect.json	60	12
+v29-rpc-args	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	v29-rpc-args/expect.json	90	13
+v30-state-event-percent	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	v30-state-event-percent/expect.json	74	10
+v31-deprecated	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	v31-deprecated/expect.json	5	1
+v32-function-prim	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	v32-function-prim/expect.json	25	3
+v33-model-source	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	v33-model-source/expect.json	24	4
+v36-keep-generated	mxmlc -link-report=link-report.xml -output=output.swf -keep Main.mxml	v36-keep-generated/expect.json	353	80
+e100-stray-lt-in-text	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e100-stray-lt-in-text/expect.json	6	0
+e101-id-matches-classname	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e101-id-matches-classname/expect.json	2	0
+e102-method-in-httpservice	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e102-method-in-httpservice/expect.json	7	0
+e103-operation-in-remoteobject	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e103-operation-in-remoteobject/expect.json	7	0
+e104-binding-no-source-or-destination	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e104-binding-no-source-or-destination/expect.json	6	0
+e105-binding-source-equals-destination	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e105-binding-source-equals-destination/expect.json	3	0
+e106-binding-twoway-expression	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e106-binding-twoway-expression/expect.json	3	0
+e107-reparent-no-target	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e107-reparent-no-target/expect.json	3	0
+e108-reparent-bare	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e108-reparent-bare/expect.json	6	0
+e109-reparent-no-states	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e109-reparent-no-states/expect.json	3	0
+e110-library-not-first-child	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e110-library-not-first-child/expect.json	3	0
+e111-private-not-last-child	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e111-private-not-last-child/expect.json	3	0
+e112-inline-component-empty	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e112-inline-component-empty/expect.json	4	0
+e113-definition-no-child	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e113-definition-no-child/expect.json	5	0
+e114-invalid-component-name	mxmlc -link-report=link-report.xml -output=output.swf 9bad.mxml	e114-invalid-component-name/expect.json	6	0
+e72-script-child-element	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e72-script-child-element/expect.json	6	4
+e73-declarations-text	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e73-declarations-text/expect.json	7	4
+e74-library-button-child	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e74-library-button-child/expect.json	6	4
+e75-definition-second-child	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e75-definition-second-child/expect.json	0	0
+e76-state-script-child	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e76-state-script-child/expect.json	7	4
+e77-remoteobject-string-child	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e77-remoteobject-string-child/expect.json	6	4
+e78-array-script-child	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e78-array-script-child/expect.json	8	4
+e79-request-string-child	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e79-request-string-child/expect.json	7	4
+e80-root-language-tag	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e80-root-language-tag/expect.json	0	0
+e81-declarations-binding	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e81-declarations-binding/expect.json	4	0
+e82-stray-operation-tag	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e82-stray-operation-tag/expect.json	5	0
+e83-method-in-webservice	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e83-method-in-webservice/expect.json	7	0
+e84-dup-attribute	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e84-dup-attribute/expect.json	0	0
+e85-attr-open-quote	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e85-attr-open-quote/expect.json	0	0
+e86-attr-lt-in-value	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e86-attr-lt-in-value/expect.json	0	0
+e87-undeclared-entity-attr	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e87-undeclared-entity-attr/expect.json	0	0
+e88-text-bad-entity	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e88-text-bad-entity/expect.json	0	0
+e89-eof-mid-tag	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e89-eof-mid-tag/expect.json	0	0
+e90-cdata-before-root	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e90-cdata-before-root/expect.json	0	0
+e91-comment-double-hyphen	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e91-comment-double-hyphen/expect.json	0	0
+e92-pi-inside-content	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e92-pi-inside-content/expect.json	0	0
+e93-undeclared-prefix	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e93-undeclared-prefix/expect.json	0	0
+e94-end-tag-attributes	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e94-end-tag-attributes/expect.json	0	0
+e95-trailing-text-after-root	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e95-trailing-text-after-root/expect.json	0	0
+e96-second-root-element	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e96-second-root-element/expect.json	6	0
+e97-charref-invalid-zero	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e97-charref-invalid-zero/expect.json	0	0
+e98-invalid-xml-char-text	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e98-invalid-xml-char-text/expect.json	0	0
+e99-wrong-mxml-namespace-root	mxmlc -link-report=link-report.xml -output=output.swf Main.mxml	e99-wrong-mxml-namespace-root/expect.json	7	0
