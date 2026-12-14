@@ -1,0 +1,9 @@
+{
+ "id": "rsl-appdomain",
+ "main": "Hello.as",
+ "extra_args": [
+  "-rsl-domain=minlib.swc,top-level",
+  "-runtime-shared-library-path=minlib.swc,http://example.com/m.swf"
+ ],
+ "note": "valid application-domain override"
+}

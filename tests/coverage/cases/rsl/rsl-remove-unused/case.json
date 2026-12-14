@@ -1,0 +1,9 @@
+{
+ "id": "rsl-remove-unused",
+ "main": "Hello.as",
+ "extra_args": [
+  "-remove-unused-rsls=false",
+  "-runtime-shared-library-path=minlib.swc,http://example.com/m.swf"
+ ],
+ "note": "unused RSL pruning toggle"
+}

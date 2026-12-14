@@ -1,0 +1,9 @@
+{
+ "id": "rsl-used-failover",
+ "main": "UseWidget.as",
+ "extra_args": [
+  "-compiler.external-library-path+=libs/libRsl.swc",
+  "-runtime-shared-library-path+=libs/libRsl.swc,http://a/libRsl.swf,http://b/libRsl.swf"
+ ],
+ "note": "real RSL SWC used by source, primary + failover URL"
+}

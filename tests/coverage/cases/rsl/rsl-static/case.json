@@ -1,0 +1,9 @@
+{
+ "id": "rsl-static",
+ "main": "Hello.as",
+ "extra_args": [
+  "-static-link-runtime-shared-libraries=true",
+  "-runtime-shared-library-path=minlib.swc,http://example.com/m.swf"
+ ],
+ "note": "static linking empties RSL list and skips application-domain"
+}

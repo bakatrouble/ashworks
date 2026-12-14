@@ -1,0 +1,8 @@
+{
+ "id": "rsl-urls-only",
+ "main": "Hello.as",
+ "extra_args": [
+  "-runtime-shared-libraries=http://example.com/m.swf"
+ ],
+ "note": "URL-only RSL list"
+}

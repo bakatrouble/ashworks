@@ -1,0 +1,8 @@
+{
+ "id": "rsl-no-url",
+ "main": "Hello.as",
+ "extra_args": [
+  "-runtime-shared-library-path=minlib.swc"
+ ],
+ "note": "missing rsl-url diagnostic"
+}

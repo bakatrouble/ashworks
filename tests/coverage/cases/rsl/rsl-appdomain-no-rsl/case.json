@@ -1,0 +1,8 @@
+{
+ "id": "rsl-appdomain-no-rsl",
+ "main": "Hello.as",
+ "extra_args": [
+  "-rsl-domain=minlib.swc,top-level"
+ ],
+ "note": "application-domain without RSL path"
+}

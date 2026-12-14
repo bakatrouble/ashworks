@@ -1,0 +1,8 @@
+{
+ "id": "rsl-signed",
+ "main": "Hello.as",
+ "extra_args": [
+  "-runtime-shared-library-path=minlib.swc,http://example.com/m.swz"
+ ],
+ "note": "signed .swz URL flag path"
+}

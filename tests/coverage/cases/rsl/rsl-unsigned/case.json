@@ -1,0 +1,8 @@
+{
+ "id": "rsl-unsigned",
+ "main": "Hello.as",
+ "extra_args": [
+  "-runtime-shared-library-path=minlib.swc,http://example.com/m.swf"
+ ],
+ "note": "unsigned RSL, no factoryClass warning"
+}
