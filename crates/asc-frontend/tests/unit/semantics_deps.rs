@@ -230,6 +230,43 @@ fn namespace_qualified_definitions_depend_on_the_namespace() {
     );
 }
 
+/// Java `SyntaxTreeEvaluator.processEventMetaData`
+/// (`SyntaxTreeEvaluator.java:488-495`): a class-level
+/// `[Event(type="…")]` adds `NameFormatter.toMultiName(type)` to
+/// `unit.expressions` — a dotted/colon type is a QName dependency,
+/// a bare type is a MultiName `CULinkable` drops. Member-level
+/// `[Event]` never records (the `isClassDefinition` branch only).
+#[test]
+fn class_event_metadata_type_is_expression_dep_only_when_qualified() {
+    let mut catalog = HashSet::new();
+    catalog.insert("flash.events.Event".to_string());
+    let deps = referenced(
+        r#"package { [Event(name="ready", type="flash.events.Event")] public class T {} }"#,
+        Some(&catalog),
+    );
+    assert!(
+        deps.iter()
+            .any(|d| d.qname == "flash.events.Event" && d.kind == DepKind::Expression),
+        "{deps:?}"
+    );
+    let bare = referenced(
+        r#"package { import flash.events.Event; [Event(name="ready", type="Event")] public class T {} }"#,
+        Some(&catalog),
+    );
+    assert!(
+        !bare.iter().any(|d| d.qname.contains("Event")),
+        "{bare:?}"
+    );
+    let member = referenced(
+        r#"package { public class T { [Event(name="ready", type="flash.events.Event")] public var x:int; } }"#,
+        Some(&catalog),
+    );
+    assert!(
+        !member.iter().any(|d| d.qname.contains("Event")),
+        "{member:?}"
+    );
+}
+
 #[test]
 fn dep_kind_codes_match_swc_catalog_types() {
     assert_eq!(DepKind::Inheritance.code(), "i");

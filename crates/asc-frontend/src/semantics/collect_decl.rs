@@ -157,6 +157,31 @@ impl Resolver {
             c.name_span.unwrap_or(c.span),
         );
         self.collect_def_namespaces(file, scope, &c.attrs, c.span);
+        // Java `SyntaxTreeEvaluator.processEventMetaData`
+        // (SyntaxTreeEvaluator.java:488-495): a class-level
+        // `[Event(type="…")]` adds `NameFormatter.toMultiName(type)`
+        // to `unit.expressions`; bare types stay MultiNames that
+        // `CULinkable` drops, qualified types are QName edges.
+        for meta in &c.metadata {
+            if meta.id != "Event" {
+                continue;
+            }
+            if let Some(item) = meta
+                .items
+                .iter()
+                .find(|item| item.key.as_deref() == Some("type"))
+                && (item.value.contains('.') || item.value.contains(':'))
+            {
+                self.uses.push(Use {
+                    path: item.value.clone(),
+                    span: meta.span,
+                    scope,
+                    kind: UseKind::QualifiedLoad,
+                    receiver: None,
+                    file,
+                });
+            }
+        }
         self.enclosing.push(ClassCtx {
             name: c.name.clone(),
         });
