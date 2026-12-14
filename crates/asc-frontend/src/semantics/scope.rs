@@ -198,23 +198,6 @@ impl Resolver {
             .cloned()
             .unwrap_or_else(|| "*".to_string())
     }
-
-    /// Infer the produced type of a value expression for flow narrowing:
-    /// `new C(…)` yields `C`, a typed local yields its type, anything else
-    /// is unknown (`None` — resets narrowing).
-    pub(crate) fn infer_value_type(&self, scope: ScopeId, expr: &Expr) -> Option<String> {
-        match &expr.kind {
-            ExprKind::New { callee, .. } => match &callee.kind {
-                ExprKind::Ident(name) => Some(name.clone()),
-                _ => None,
-            },
-            ExprKind::Ident(name) => {
-                let t = self.static_type_of(scope, name);
-                (!is_any(&t)).then_some(t)
-            }
-            _ => None,
-        }
-    }
 }
 
 impl Resolver {

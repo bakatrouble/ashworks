@@ -48,7 +48,9 @@ impl DepKind {
     pub(crate) fn for_use(kind: UseKind) -> Self {
         match kind {
             UseKind::Base => DepKind::Inheritance,
-            UseKind::Qualifier | UseKind::UseDirective => DepKind::Namespace,
+            UseKind::Qualifier | UseKind::NamespaceQualifier | UseKind::UseDirective => {
+                DepKind::Namespace
+            }
             UseKind::Type => DepKind::Signature,
             UseKind::Load
             | UseKind::BareCall

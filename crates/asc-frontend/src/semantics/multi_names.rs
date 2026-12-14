@@ -51,7 +51,11 @@ impl Resolver {
         for use_ in &self.uses {
             if !matches!(
                 use_.kind,
-                UseKind::Base | UseKind::Qualifier | UseKind::UseDirective | UseKind::Type
+                UseKind::Base
+                    | UseKind::Qualifier
+                    | UseKind::NamespaceQualifier
+                    | UseKind::UseDirective
+                    | UseKind::Type
             ) {
                 continue;
             }

@@ -19,6 +19,7 @@ mod parser_metadata;
 mod parser_recovery;
 mod parser_typing;
 mod recovery_cascades;
+mod semantics_analysis;
 mod semantics_calls;
 mod semantics_checks;
 mod semantics_deps;

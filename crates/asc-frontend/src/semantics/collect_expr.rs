@@ -3,9 +3,7 @@
 use super::core::{Receiver, Resolver, Use, UseKind, is_external_head};
 use super::symbols::{BindingKind, Diagnostic, ItemInfo, ScopeId, ScopeKind, Severity};
 use super::util::{after_dot, classes_and_interfaces};
-use crate::ast::{
-    Expr, ExprKind, Qualified, Selector, SelectorKind, Stmt, TypeExpression, XmlPart,
-};
+use crate::ast::{Expr, ExprKind, Selector, SelectorKind, Stmt, TypeExpression, XmlPart};
 
 impl Resolver {
     pub(crate) fn collect_expr(&mut self, file: usize, scope: ScopeId, expr: &Expr) {
@@ -353,26 +351,6 @@ impl Resolver {
                     self.collect_type(file, scope, t, UseKind::Type);
                 }
             }
-        }
-    }
-
-    pub(crate) fn collect_qualified(&mut self, file: usize, scope: ScopeId, q: &Qualified) {
-        if let Some(qual) = &q.qualifier {
-            if let ExprKind::Ident(name) = &qual.kind {
-                self.uses.push(Use {
-                    path: name.clone(),
-                    span: qual.span,
-                    scope,
-                    kind: UseKind::Qualifier,
-                    receiver: None,
-                    file,
-                });
-            } else {
-                self.collect_expr(file, scope, qual);
-            }
-        }
-        if let Some(computed) = &q.computed {
-            self.collect_expr(file, scope, computed);
         }
     }
 

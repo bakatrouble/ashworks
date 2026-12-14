@@ -16,6 +16,15 @@ pub(crate) enum UseKind {
     Base,
     /// `ns::` / `@ns::` qualifier (warning when unresolved).
     Qualifier,
+    /// Namespace qualifier on an expression (`ns::name`, `ns::[expr]`).
+    /// Resolved on the analysis side by
+    /// `FlowAnalyzer.evaluate(QualifiedIdentifierNode)`
+    /// (`FlowAnalyzer.java:225-370`); an unresolvable user namespace is
+    /// the reference `kError_UndefinedNamespace` (id 1043, "Undefined
+    /// namespace."), not the open-world qualifier warning. Kept distinct
+    /// from [`UseKind::Qualifier`] (definition attributes) so the two
+    /// diagnostic paths stay faithful. Both map to the `n`-kind dependency.
+    NamespaceQualifier,
     /// `use namespace N;` directive (error when unresolved:
     /// `kError_UndefinedNamespace`, "Namespace was not found or is not a
     /// compile-time constant.").

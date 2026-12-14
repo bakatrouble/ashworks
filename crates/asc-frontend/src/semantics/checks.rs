@@ -309,6 +309,12 @@ impl Resolver {
             ),
             UseKind::Type => (format!("unresolved type `{name}`"), Severity::Warning),
             UseKind::Qualifier => (format!("unresolved qualifier `{name}`"), Severity::Warning),
+            // Analysis-side `ns::name` resolution: the reference
+            // `kError_UndefinedNamespace` (id 1043, "Undefined namespace.")
+            // raised by `FlowAnalyzer.evaluate(QualifiedIdentifierNode)`
+            // (`FlowAnalyzer.java:335-341`) when a user-namespace
+            // qualifier resolves to no namespace value.
+            UseKind::NamespaceQualifier => ("Undefined namespace.".to_string(), Severity::Error),
             UseKind::UseDirective => (
                 "Namespace was not found or is not a compile-time constant.".to_string(),
                 Severity::Error,

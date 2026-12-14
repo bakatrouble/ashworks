@@ -166,6 +166,10 @@ impl Resolver {
                 self.check_use_directive(use_, catalog);
                 return;
             }
+            UseKind::NamespaceQualifier => {
+                self.check_namespace_qualifier(use_, catalog);
+                return;
+            }
             // Qualified value paths are dependencies only; never diagnostics.
             UseKind::QualifiedLoad => return,
             _ => {}
