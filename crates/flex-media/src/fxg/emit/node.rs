@@ -317,7 +317,7 @@ pub(super) fn emit_node(
         | "RadialGradientStroke"
         | "GradientEntry"
         | "BitmapFill" => {}
-        "RichText" | "TextGraphic" => emit_text_node(node, parent, parent_alpha, cx, stage)?,
+        "RichText" | "TextGraphic" => emit_text_node(node, parent, parent_alpha, cx, stage),
         "filters" => {
             cx.gates.push(FxgGate {
                 element: "filters",

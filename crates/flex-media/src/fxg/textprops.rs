@@ -31,11 +31,6 @@ pub(super) fn flatten_content<'a>(children: &'a [TextChild], out: &mut Vec<&'a T
     }
 }
 
-/// Java `generateTextVariable` with the caller's `setVar` result
-/// already taken (Java increments exactly once per node).
-/// Returns `None` for the contained gates: `img` embed
-/// generation, `link*Format` properties on the root, and unknown
-
 /// Emit Java `generateProperties` (FlexFXG2SWFTranscoder.java:936-968):
 /// complex child property nodes (`link*Format` TextLayoutFormat) get a
 /// fresh `tlfElement` var (Variables TEXT_LAYOUT_FORMAT, :1228-1231)

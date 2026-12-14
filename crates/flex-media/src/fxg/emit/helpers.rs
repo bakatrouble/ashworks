@@ -77,7 +77,7 @@ pub(super) fn emit_text_node(
     parent_alpha: f32,
     cx: &mut FxgCx,
     stage: &mut Stage,
-) -> Result<(), String> {
+) {
     let local = Transform::from_attrs(&node.attrs);
     let t = parent.then(&local);
     let index = cx.groups.len();
@@ -92,5 +92,4 @@ pub(super) fn emit_text_node(
         None,
         None,
     );
-    Ok(())
 }
