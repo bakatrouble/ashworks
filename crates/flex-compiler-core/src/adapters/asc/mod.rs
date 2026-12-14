@@ -159,8 +159,7 @@ impl SubCompiler for AscAdapter {
         }
         // Unresolved inheritance MultiNames for the driver's
         // `resolveInheritance` phase (parse1 transfer,
-        // `As3Compiler.java:418-424`; promotion at
-        // `CompilerAPI.java:3127-3175`).
+        // `As3Compiler.java:418-424`; promotion in the driver).
         {
             use asc_frontend::semantics::DepKind;
             let mut harvest = asc_frontend::semantics::Resolver::new();

@@ -58,13 +58,11 @@ pub(super) fn collect_stmt_def(
 }
 
 /// Record unresolved MultiNames of the given categories on the unit —
-/// the port's `transferDependencies` harvest
-/// (`As3Compiler.java:1155-1208`): parse1 inheritance
-/// (`InheritanceEvaluator` input, `As3Compiler.java:418-424`), analyze1
-/// namespaces (`As3Compiler.java:544`), analyze2 types + namespaces
-/// (`As3Compiler.java:606-608`). The driver's resolve phases promote
-/// them (`CompilerAPI.java:3127-3175`, `:3177-3225`, `:3561-3660`);
-/// history-skip/dedup live in [`crate::UnitResolveState`].
+/// the port's `transferDependencies` harvest: parse1 inheritance
+/// (`InheritanceEvaluator` input), analyze1 namespaces, analyze2
+/// types + namespaces (Java sites in `driver/resolve.rs` module docs).
+/// The driver's resolve phases promote them; history-skip/dedup live
+/// in [`crate::UnitResolveState`].
 pub(super) fn harvest_multi_names(
     resolver: &asc_frontend::semantics::Resolver,
     unit: &mut CompilationUnit,

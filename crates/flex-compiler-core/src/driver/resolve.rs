@@ -121,9 +121,9 @@ fn resolve_multi_name(
 }
 
 impl Driver<'_> {
-    /// `CompilerAPI.resolveInheritance` (`CompilerAPI.java:3127-3175`):
-    /// register top-level definitions, then promote each unit's
-    /// unresolved inheritance MultiNames to QName dependency edges.
+    /// `CompilerAPI.resolveInheritance`: register top-level definitions,
+    /// then promote each unit's unresolved inheritance MultiNames to
+    /// QName dependency edges (range citations in the body below).
     pub(super) fn resolve_inheritance(
         &mut self,
         _sources: &[Source],
@@ -151,8 +151,10 @@ impl Driver<'_> {
             for multi_name in &pending {
                 match resolve_multi_name(multi_name, symbols) {
                     MultiNameResolution::Resolved(qname) => {
-                        // Tail source + vertex/edge (:3159-3162): the
-                        // port's edge is the kinded dependency below.
+                        // `tailSource = symbolTable.findSourceByQName(qName)`;
+                        // `addVertexToGraphs(...)` + `addEdgeToGraphs(igraph,
+                        // dgraph, ...)` (:3159-3162). The port's edge is the
+                        // kinded dependency recorded below.
                         unit.resolve_state
                             .inheritance_history
                             .push((multi_name.clone(), qname.clone()));
@@ -177,9 +179,9 @@ impl Driver<'_> {
         self.mark("resolveInheritance");
     }
 
-    /// `CompilerAPI.resolveNamespace` (`CompilerAPI.java:3177-3225`):
-    /// promote each unit's unresolved namespace MultiNames (use-namespace
-    /// directives and `ns::` qualifiers) after analyze1.
+    /// `CompilerAPI.resolveNamespace`: promote each unit's unresolved
+    /// namespace MultiNames (use-namespace directives and `ns::`
+    /// qualifiers) after analyze1 (range citations in the body below).
     pub(super) fn resolve_namespace(
         &mut self,
         units: &mut [CompilationUnit],
@@ -219,8 +221,8 @@ impl Driver<'_> {
         self.mark("resolveNamespace");
     }
 
-    /// `CompilerAPI.resolveType` (`CompilerAPI.java:3561-3660`): promote
-    /// type MultiNames, then retry namespace MultiNames, after analyze2.
+    /// `CompilerAPI.resolveType`: promote type MultiNames, then retry
+    /// namespace MultiNames, after analyze2 (range citations below).
     pub(super) fn resolve_type(
         &mut self,
         units: &mut [CompilationUnit],
@@ -298,8 +300,7 @@ impl Driver<'_> {
         self.mark("resolveType");
     }
 
-    /// `CompilerAPI.resolveImportStatements`
-    /// (`CompilerAPI.java:3669-3708`): drop recorded import packages /
+    /// `CompilerAPI.resolveImportStatements`: drop recorded import packages /
     /// definitions the merged catalog cannot see (`hasPackage` `:3692`,
     /// `hasDefinition` `:3702` over source path + SWC; port:
     /// `SymbolCatalog` over the symbol table). Runs only under strict.
