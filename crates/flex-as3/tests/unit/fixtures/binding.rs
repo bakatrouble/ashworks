@@ -199,6 +199,68 @@ pub fn getter_setter_pair() -> Program {
     }
 }
 
+fn iface_iedispatcher() -> ClassDef {
+    ClassDef {
+        name: "IDisp".into(),
+        package: "com.example".into(),
+        attrs: vec!["interface".into()],
+        super_class: None,
+        metadata: vec![],
+        interfaces: vec!["flash.events.IEventDispatcher".into()],
+        imports: vec![],
+        members: vec![],
+        bindings: vec![],
+    }
+}
+
+fn bindable_doc(name: &str, super_class: Option<&str>, interfaces: &[&str]) -> ClassDef {
+    ClassDef {
+        name: name.into(),
+        package: "com.example".into(),
+        attrs: vec![],
+        super_class: super_class.map(ToOwned::to_owned),
+        metadata: vec![Metadata::plain("Bindable")],
+        interfaces: interfaces.iter().map(|s| (*s).to_string()).collect(),
+        imports: vec![],
+        members: vec![Member::Var(VarDef {
+            name: "title".into(),
+            ty: "String".into(),
+            is_static: false,
+            vis: Visibility::Public,
+            is_const: false,
+            metadata: vec![],
+            initializer: None,
+            decl: String::new(),
+        })],
+        bindings: vec![],
+    }
+}
+
+/// `Doc implements IDisp`, `IDisp extends IEventDispatcher` (in-program).
+#[must_use]
+pub fn doc_implements_iedispatcher_subinterface() -> Program {
+    Program {
+        classes: vec![iface_iedispatcher(), bindable_doc("Doc", None, &["IDisp"])],
+    }
+}
+
+/// `Sub extends Base`, `Base implements IDisp` (in-program chain).
+#[must_use]
+pub fn sub_of_iedispatcher_subinterface_base() -> Program {
+    Program {
+        classes: vec![
+            iface_iedispatcher(),
+            bindable_doc("Base", None, &["IDisp"]),
+            {
+                let mut sub = bindable_doc("Sub", Some("Base"), &[]);
+                sub.metadata.clear();
+                sub.metadata.push(Metadata::plain("Bindable"));
+                sub
+            },
+        ],
+    }
+}
+
 #[must_use]
 pub fn static_var() -> Program {
     Program {

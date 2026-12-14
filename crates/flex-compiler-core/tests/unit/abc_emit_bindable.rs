@@ -75,6 +75,106 @@ fn meta_names_for(bytes: &[u8], trait_name: &str) -> Vec<String> {
     found
 }
 
+fn trait_names_for_class(bytes: &[u8], class_name: &str) -> Vec<String> {
+    let abc = abc::structured::decode_abc(bytes).expect("structured decode");
+    let text = |idx: u32| {
+        abc.pool
+            .strings
+            .get(idx as usize)
+            .map_or_else(String::new, |b| String::from_utf8_lossy(b).into_owned())
+    };
+    let name_of = |mn: u32| match abc.pool.multinames.get(mn as usize) {
+        Some(abc::Multiname::QName { name, .. } | abc::Multiname::QNameA { name, .. }) => {
+            text(*name)
+        }
+        _ => String::new(),
+    };
+    for inst in &abc.instances {
+        if name_of(inst.name) == class_name {
+            return inst.traits.iter().map(|t| name_of(t.name)).collect();
+        }
+    }
+    panic!("class {class_name} not in ABC");
+}
+
+/// Java `BindableSecondPassEvaluator.evaluate` (lines 216-219):
+/// forwarders are generated only when the bindable class does not
+/// already implement `IEventDispatcher` — here through an
+/// in-program intermediate superclass (`Base`) whose own superclass
+/// is the external `mx.core.Application` (an `EventDispatcher`
+/// descendant). Skips without `FLEX_HOME` (external superclass map).
+#[test]
+fn bindable_subclass_of_inprogram_application_base_gets_no_forwarders() {
+    if std::env::var("FLEX_HOME").unwrap_or_default().is_empty() {
+        eprintln!("SKIP bindable in-program base: no FLEX_HOME");
+        return;
+    }
+    let bytes = compile_bytes(
+        "package { \
+           public class Base extends mx.core.Application { public function Base() {} } \
+           [Bindable] public class Doc extends Base { \
+             public var title:String; public function Doc() {} } \
+         }",
+    );
+    let names = trait_names_for_class(&bytes, "Doc");
+    assert!(
+        names.iter().any(|n| n == "title"),
+        "bindable wrapper traits present: {names:?}"
+    );
+    for fwd in [
+        "_bindingEventDispatcher",
+        "addEventListener",
+        "dispatchEvent",
+        "hasEventListener",
+        "removeEventListener",
+        "willTrigger",
+    ] {
+        assert!(
+            !names.iter().any(|n| n == fwd),
+            "no forwarder trait {fwd}: {names:?}"
+        );
+    }
+}
+
+/// Same gate through a library interface's bases: `mx.core.
+/// IPropertyChangeNotifier extends IEventDispatcher` (framework
+/// source), so a direct implementor already implements
+/// `IEventDispatcher` (`Info.implementsInterface` recurses through
+/// interface bases, Info.java:323-330) and gets no forwarders —
+/// no superclass link to `EventDispatcher` involved. Skips without
+/// `FLEX_HOME` (library interface map).
+#[test]
+fn bindable_implementor_of_library_iedispatcher_subinterface_gets_no_forwarders() {
+    if std::env::var("FLEX_HOME").unwrap_or_default().is_empty() {
+        eprintln!("SKIP bindable library subinterface: no FLEX_HOME");
+        return;
+    }
+    let bytes = compile_bytes(
+        "package { \
+           [Bindable] public class Doc implements mx.core.IPropertyChangeNotifier { \
+             public var title:String; public function Doc() {} } \
+         }",
+    );
+    let names = trait_names_for_class(&bytes, "Doc");
+    assert!(
+        names.iter().any(|n| n == "title"),
+        "bindable wrapper traits present: {names:?}"
+    );
+    for fwd in [
+        "_bindingEventDispatcher",
+        "addEventListener",
+        "dispatchEvent",
+        "hasEventListener",
+        "removeEventListener",
+        "willTrigger",
+    ] {
+        assert!(
+            !names.iter().any(|n| n == fwd),
+            "no forwarder trait {fwd}: {names:?}"
+        );
+    }
+}
+
 #[test]
 fn user_managed_bindable_event_is_retained_at_unit_level() {
     // Reference probe (mxmlc 4.16.1, as3-y-bindable2-00 BE2 shape):

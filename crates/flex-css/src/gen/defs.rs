@@ -80,11 +80,12 @@ fn build_advanced(asts: &HashMap<&str, &SelectorAst>, sheet: &StyleSheet) -> Vec
                 });
                 declarations.len() - 1
             };
-            let block_index = match media {
-                Some(ref media) => declarations[index]
-                    .blocks
-                    .iter()
-                    .position(|block| block.media.as_ref() == Some(media)),
+            // Java `StyleDeclaration.getDeclarationBlock`
+            // (StyleDeclaration.java:207-232): a non-null media list
+            // always creates a new block; only null-media blocks
+            // merge into the cached block for the selector.
+            let block_index = match &media {
+                Some(_) => None,
                 None => declarations[index]
                     .blocks
                     .iter()
@@ -166,7 +167,9 @@ fn build_legacy(asts: &HashMap<&str, &SelectorAst>, sheet: &StyleSheet) -> Vec<S
                     }
                     other => other.to_flex_string(),
                 };
-                if name.ends_with("Effect") && !def.effect_styles.contains(&name) {
+                // Java `processPropertyDescriptor` (StyleDef.java:566-569)
+                // appends effect styles per declaration occurrence, no dedup.
+                if name.ends_with("Effect") {
                     def.effect_styles.push(name.clone());
                 }
                 match def.styles.iter_mut().find(|prop| prop.name == name) {
@@ -331,7 +334,10 @@ fn embed_var_name(args: &[String]) -> Option<String> {
 fn push_prop(block: &mut DeclBlockIr, name: &str, value: &CssValue, line: u32) {
     let prop_name = dehyphenize(name);
     let rendered = render_value(value);
-    if prop_name.ends_with("Effect") && !block.effects.contains(&prop_name) {
+    // Java `processPropertyDescriptor` (StyleDef.java:566-569)
+    // appends effect styles per declaration occurrence, no dedup;
+    // the properties map below overwrites by name (lines 575-578).
+    if prop_name.ends_with("Effect") {
         block.effects.push(prop_name.clone());
     }
     match block.props.iter_mut().find(|prop| prop.name == prop_name) {

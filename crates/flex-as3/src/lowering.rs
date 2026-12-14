@@ -288,9 +288,37 @@ pub fn build_class_infos(program: &Program) -> HashMap<String, ClassInfo> {
             }
             cursor = parent.super_class.as_deref();
         }
+        expand_interface_bases(&mut info.interfaces, &by_name);
         out.insert(class.name.clone(), info);
     }
     out
+}
+
+/// Flatten in-program interface inheritance into `interfaces`:
+/// each listed interface that is defined in this program
+/// contributes its own bases, transitively. Mirrors Java
+/// `Info.implementsInterface` (Info.java:301-335), which recurses
+/// through direct interfaces (`extendsInterface` /
+/// `implementsInterface` on `InterfaceInfo`) — e.g. implementing
+/// `IDisp extends flash.events.IEventDispatcher` already
+/// implements `IEventDispatcher` for the Bindable gate.
+fn expand_interface_bases(interfaces: &mut Vec<String>, by_name: &HashMap<&str, &ClassDef>) {
+    let mut queue: Vec<String> = interfaces.clone();
+    let mut cursor = 0;
+    while cursor < queue.len() {
+        let iface = queue[cursor].clone();
+        cursor += 1;
+        let short = iface.rsplit('.').next().unwrap_or(&iface);
+        let Some(def) = by_name.get(iface.as_str()).or_else(|| by_name.get(short)) else {
+            continue;
+        };
+        for base in &def.interfaces {
+            if !interfaces.contains(base) {
+                interfaces.push(base.clone());
+                queue.push(base.clone());
+            }
+        }
+    }
 }
 
 /// [`ClassCatalog`] over one lowered program: the typed-API boundary

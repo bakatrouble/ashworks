@@ -8,6 +8,7 @@
 
 mod check;
 mod r#gen;
+mod gen_effects;
 mod gen_embeds;
 mod matching;
 mod parse;

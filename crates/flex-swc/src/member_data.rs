@@ -303,6 +303,63 @@ pub fn member_data_from_swc(path: &Path) -> Result<(MemberReturns, ImplementsMap
     with_library_bytes(path, member_data_from_library_swf)
 }
 
+/// Single-pass implements+bases harvest from one `library.swf`:
+/// dotted class → direct interfaces, and dotted interface →
+/// direct base interfaces. Mirrors the two maps the ASC
+/// `TypeAnalyzer` builds (`Info.implementsInterface`,
+/// Info.java:301-335): class `implements` edges plus interface
+/// `extends` edges, both read off the ABC instance tables.
+#[must_use]
+pub fn implements_and_bases_from_library_swf(
+    swf_bytes: &[u8],
+) -> (ImplementsMap, HashMap<String, Vec<String>>) {
+    let mut implements: ImplementsMap = HashMap::new();
+    let mut bases: HashMap<String, Vec<String>> = HashMap::new();
+    each_abc(swf_bytes, |abc| {
+        let pool = &abc.constant_pool;
+        for inst in &abc.instances {
+            let Some(dotted) = dotted_multiname(pool, inst.name) else {
+                continue;
+            };
+            let mut edges: Vec<String> = Vec::new();
+            for b in &inst.interfaces {
+                for cand in multiname_candidates(pool, *b) {
+                    if !edges.contains(&cand) {
+                        edges.push(cand);
+                    }
+                }
+            }
+            if edges.is_empty() {
+                continue;
+            }
+            if inst.is_interface {
+                bases.entry(dotted).or_insert(edges);
+            } else {
+                implements.entry(dotted).or_insert(edges);
+            }
+        }
+    });
+    (implements, bases)
+}
+
+/// [`implements_and_bases_from_library_swf`] over a `.swc` path.
+pub fn implements_and_bases_from_swc(
+    path: &Path,
+) -> Result<(ImplementsMap, HashMap<String, Vec<String>>), ChainsError> {
+    with_library_bytes(path, implements_and_bases_from_library_swf)
+}
+
+/// Merge `other` interface-base edges into `map` (first entry per
+/// interface wins).
+pub fn merge_interface_base_maps<S: BuildHasher>(
+    map: &mut HashMap<String, Vec<String>, S>,
+    other: HashMap<String, Vec<String>, S>,
+) {
+    for (dotted, bases) in other {
+        map.entry(dotted).or_insert(bases);
+    }
+}
+
 /// Merge `other` member returns into `map` (first entry per member wins).
 pub fn merge_member_return_maps<S: BuildHasher + Default>(
     map: &mut HashMap<String, HashMap<String, String, S>, S>,

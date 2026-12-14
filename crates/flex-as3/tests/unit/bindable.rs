@@ -193,6 +193,75 @@ fn fixture_getter_setter_pair() {
     println!("{snap}");
 }
 
+/// Run bindable with real reflection (`build_class_infos`), unlike
+/// `run_bindable`'s empty type table.
+fn run_bindable_typed(program: &mut flex_as3::ast::Program) -> String {
+    use flex_as3::passes::{Extension, Level};
+    let types = flex_as3::lowering::build_class_infos(program);
+    let mut ext = flex_as3::binding::BindableExtension::new();
+    let d1 = ext.parse1(program, &types);
+    assert!(d1.iter().all(|d| d.level != Level::Error), "{d1:?}");
+    let d2 = ext.parse2(program, &types);
+    assert!(d2.iter().all(|d| d.level != Level::Error), "{d2:?}");
+    flex_as3::ast::render(program)
+}
+
+fn assert_no_forwarders(snap: &str, class: &flex_as3::ast::ClassDef) {
+    let names = class.member_names();
+    assert!(
+        !names.iter().any(|m| m == "var _bindingEventDispatcher"),
+        "no dispatcher slot: {snap}"
+    );
+    for fwd in [
+        "fn addEventListener",
+        "fn dispatchEvent",
+        "fn hasEventListener",
+        "fn removeEventListener",
+        "fn willTrigger",
+    ] {
+        assert!(
+            !names.iter().any(|m| m == fwd),
+            "no forwarder {fwd}: {snap}"
+        );
+    }
+    // Wrappers still generated (the class is bindable; only the
+    // IEventDispatcher implementation is inherited).
+    assert!(names.iter().any(|m| m == "fn get title"), "{snap}");
+    assert!(names.iter().any(|m| m == "fn set title"), "{snap}");
+}
+
+/// Java `Info.implementsInterface` (Info.java:301-335) recurses
+/// through direct interfaces' bases (`extendsInterface` /
+/// `implementsInterface` on `InterfaceInfo`): a class implementing
+/// an in-program sub-interface of `IEventDispatcher` already
+/// implements it, so `BindableSecondPassEvaluator` (lines 216-219)
+/// does not set `needsToImplementIEventDispatcher` and emits no
+/// `_bindingEventDispatcher` forwarders.
+#[test]
+fn doc_implementing_iedispatcher_subinterface_gets_no_forwarders() {
+    let mut p = binding::doc_implements_iedispatcher_subinterface();
+    let snap = run_bindable_typed(&mut p);
+    let doc = p.classes.iter().find(|c| c.name == "Doc").unwrap();
+    assert_no_forwarders(&snap, doc);
+    assert!(
+        !doc.interfaces
+            .iter()
+            .any(|i| i.contains("IEventDispatcher") && i != "IDisp"),
+        "no direct IEventDispatcher trait added: {snap}"
+    );
+}
+
+/// Same rule through the superclass chain: `ClassInfo`
+/// (ClassInfo.java:229-239) recurses into `baseClassInfo`, whose
+/// direct interface is the sub-interface above.
+#[test]
+fn sub_of_iedispatcher_subinterface_base_gets_no_forwarders() {
+    let mut p = binding::sub_of_iedispatcher_subinterface_base();
+    let snap = run_bindable_typed(&mut p);
+    let sub = p.classes.iter().find(|c| c.name == "Sub").unwrap();
+    assert_no_forwarders(&snap, sub);
+}
+
 #[test]
 fn fixture_static_bindable_var() {
     let mut p = binding::static_var();
