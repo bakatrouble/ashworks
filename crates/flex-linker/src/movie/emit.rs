@@ -234,6 +234,6 @@ pub fn emit_movie(spec: FlexMovieSpec<'_>) -> Result<Vec<u8>, swf::error::Error>
     }
 
     let mut buf = Vec::new();
-    swf::write_swf(&header, &tags, &mut buf)?;
+    flex_swf::write::write_swf_java(&header, &tags, &mut buf)?;
     Ok(buf)
 }

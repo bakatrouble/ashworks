@@ -110,6 +110,20 @@ fn library_swf_has_one_doabc2_per_script_and_symbol_class() {
 }
 
 #[test]
+fn library_swf_debug_movie_uses_best_speed_zlib() {
+    // Java `TagEncoder.getCompressionLevel` (`TagEncoder.java:173-175`):
+    // a movie with a `DebugEncoder` (`isDebug()`, `:168-171`, created by
+    // the `debugID` handler `:254-262` when a `DebugID` tag is written)
+    // deflates at `Deflater.BEST_SPEED` (`SwfEncoder.java:126-127`,
+    // zlib header `78 01`). `library_swf_with_payloads` always emits
+    // `EnableDebugger2` + `DebugId`, so the stream is BestSpeed.
+    let names = ["a/B".to_string()];
+    let bytes = library_swf(&names, "root_Class", &flex_swc::write::minimal_abc());
+    assert_eq!(bytes.get(..3), Some(&b"CWS"[..]));
+    assert_eq!(bytes.get(8..10), Some(&[0x78, 0x01][..]));
+}
+
+#[test]
 fn archive_holds_catalog_and_library_with_matching_digest() {
     let scripts = [sample_script()];
     let bytes = assemble_archive(

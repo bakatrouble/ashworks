@@ -74,6 +74,10 @@ pub const TAG_DO_ABC: u16 = 72;
 /// Tag code of a `DoABC2` tag (u32 flags + NUL-terminated name + ABC).
 pub const TAG_DO_ABC2: u16 = 82;
 
+/// Tag code of the `DebugID` tag (`TagValues.java:120`); its presence
+/// selects Java's BestSpeed deflate level (see [`crate::write`]).
+pub const TAG_DEBUG_ID: u16 = 63;
+
 /// Tag codes Java's `TagEncoder.isLongHeader` always writes with a long
 /// header, whatever the payload length: `stagDefineBits` 6,
 /// `stagDefineBitsLossless` 20, `stagDefineBitsJPEG2` 21,
@@ -371,8 +375,13 @@ pub fn assemble(header: &Header, tags: &[TagOut<'_>]) -> Result<Vec<u8>, Error> 
         stream.extend_from_slice(&tag.payload);
     }
     stream.extend_from_slice(&TAG_END.to_le_bytes());
+    let mut plain_header = header.clone();
+    plain_header.compression = Compression::None;
+    let mut plain = Vec::new();
+    swf::write::write_swf_raw_tags(&plain_header, &stream, &mut plain)?;
+    let debug = tags.iter().any(|tag| tag.code == TAG_DEBUG_ID);
     let mut out = Vec::new();
-    swf::write::write_swf_raw_tags(header, &stream, &mut out)?;
+    crate::write::compress_swf_java(header, debug, &plain, &mut out)?;
     Ok(out)
 }
 

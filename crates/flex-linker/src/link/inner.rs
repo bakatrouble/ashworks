@@ -297,7 +297,7 @@ pub(super) fn link_inner<S: std::hash::BuildHasher>(
     tags.push(swf::Tag::ShowFrame);
 
     let mut buf = Vec::new();
-    swf::write_swf(&header, &tags, &mut buf)?;
+    flex_swf::write::write_swf_java(&header, &tags, &mut buf)?;
     if let Some(post) = post_link {
         post.run(&mut buf);
     }

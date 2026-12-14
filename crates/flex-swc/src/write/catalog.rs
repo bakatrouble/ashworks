@@ -282,7 +282,7 @@ pub fn library_swf_with_payloads(
     }]));
     tags.push(Tag::ShowFrame);
     let mut out = Vec::new();
-    swf::write_swf(&header, &tags, &mut out).ok();
+    flex_swf::write::write_swf_java(&header, &tags, &mut out).ok();
     out
 }
 

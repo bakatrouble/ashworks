@@ -219,6 +219,6 @@ fn try_merge(swf_bytes: &[u8], cfg: &AbcMergePostLink) -> Option<Vec<u8>> {
         }
     }
     let mut out = Vec::new();
-    swf::write_swf(movie.header.swf_header(), &tags, &mut out).ok()?;
+    flex_swf::write::write_swf_java(movie.header.swf_header(), &tags, &mut out).ok()?;
     Some(out)
 }
