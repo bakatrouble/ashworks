@@ -133,7 +133,14 @@ impl PlayerglobalChains {
         // Package-level functions (script-init traits) for wildcard
         // import resolution in the emitter.
         let mut package_functions = std::collections::HashSet::new();
-        if let Ok(bytes) = std::fs::read(path)
+        let library = flex_swc::SwcArchive::open(path)
+            .ok()
+            .and_then(|archive| {
+                archive
+                    .library_bytes(flex_swc::LIBRARY_SWF)
+                    .map(<[u8]>::to_vec)
+            });
+        if let Some(bytes) = library
             && let Ok(index) = flex_swc::LibrarySwfIndex::parse(&bytes)
         {
             for abc in index
