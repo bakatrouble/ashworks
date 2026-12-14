@@ -1,8 +1,8 @@
 //! Unary operators and `++`/`--` in value mode: folding (`typeof`
 //! on literals), conversions and the increment shapes (locals,
 //! single-resolution member targets, legacy fallback).
-use super::super::Result;
 use super::super::frame::Frame;
+use super::super::{Result, TRAIT_GETTER, TRAIT_SETTER};
 use crate::op::{OP_BITNOT, OP_CONVERT_D, OP_NEGATE, OP_NOT, OP_PUSHSTRING, OP_TYPEOF};
 use asc_frontend::ast as A;
 
@@ -135,7 +135,7 @@ impl super::super::Emitter<'_> {
             A::ExprKind::Ident(name) => {
                 Self::is_int_local(fr, name)
                     || Self::act_slot_is_int(fr, name)
-                    || self.member_is_int(name)
+                    || self.member_is_int(name, operand.span)
                     || matches!(self.captured_var(name), Some((Some(t), _)) if t.base == "int" && t.args.is_empty() && !t.is_star())
             }
             A::ExprKind::Member { base, selector } => {
@@ -143,7 +143,7 @@ impl super::super::Emitter<'_> {
                     return false;
                 };
                 if matches!(base.kind, A::ExprKind::This | A::ExprKind::Super) {
-                    return self.member_is_int(field);
+                    return self.member_is_int(field, operand.span);
                 }
                 // Same-file typed receiver (`var d:D`, `d.n` with `D.n:int`).
                 if let A::ExprKind::Ident(recv) = &base.kind
@@ -160,9 +160,10 @@ impl super::super::Emitter<'_> {
         }
     }
 
-    /// Whether a same-file class (or its same-file bases) declares `field`
-    /// as an `int` slot/const.
-    fn same_file_member_is_int(&self, ty_base: &str, field: &str) -> bool {
+    /// Whether a same-file class (or its same-file bases) declares
+    /// `field` with `int` value type: an `int` slot/const, or an
+    /// `int`-returning getter (the `[Bindable]` accessor-pair shape).
+    pub(super) fn same_file_member_is_int(&self, ty_base: &str, field: &str) -> bool {
         let (pkg, short) = self.resolve_type_name(ty_base);
         let mut cur = if pkg.is_empty() {
             short.clone()
@@ -173,11 +174,16 @@ impl super::super::Emitter<'_> {
             let Some(members) = self.same_file_members.get(&cur) else {
                 return false;
             };
-            if let Some(m) = members.iter().find(|m| m.name == field) {
-                return m
-                    .ty
-                    .as_ref()
-                    .is_some_and(|t| t.base == "int" && t.args.is_empty() && !t.is_star());
+            if let Some(m) = members
+                .iter()
+                .find(|m| m.name == field && m.kind != TRAIT_SETTER)
+            {
+                let ty = if m.kind == TRAIT_GETTER {
+                    m.ret.as_ref()
+                } else {
+                    m.ty.as_ref()
+                };
+                return ty.is_some_and(|t| t.base == "int" && t.args.is_empty() && !t.is_star());
             }
             match self.same_file_bases.get(&cur) {
                 Some(Some(base)) => cur = base.clone(),

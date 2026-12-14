@@ -24,10 +24,53 @@ impl super::Emitter<'_> {
         self.chain_member(name).and_then(|(_, m)| m.ty.clone())
     }
 
-    /// Whether a slot/const member is declared `int` (typed increments
-    /// use `increment_i`/`decrement_i` for these).
-    pub(super) fn member_is_int(&self, name: &str) -> bool {
-        self.member_type(name)
+    /// Whether a member's value type is declared `int` (typed increments
+    /// use `increment_i`/`decrement_i` for these): a slot/const storage
+    /// type, or a getter's return type — the `[Bindable]` var shape,
+    /// where the name carries an accessor pair and no slot type.
+    /// Compiled-library members fall back to the harvested chain type.
+    pub(super) fn member_is_int(&self, name: &str, span: asc_frontend::lexer::Span) -> bool {
+        fn decl_is_int(m: &MemberDecl) -> bool {
+            let ty = if m.kind == TRAIT_GETTER {
+                m.ret.as_ref()
+            } else if m.kind == TRAIT_METHOD || m.kind == TRAIT_SETTER {
+                None
+            } else {
+                m.ty.as_ref()
+            };
+            ty.is_some_and(|t| t.base == "int" && t.args.is_empty() && !t.is_star())
+        }
+        if self
+            .cur_members
+            .iter()
+            .any(|m| m.name == name && decl_is_int(m))
+        {
+            return true;
+        }
+        if self.own_member(name).is_some() {
+            return false;
+        }
+        if let Some(cur) = self.cur_class.as_ref() {
+            for dotted in cur.chain.iter().rev() {
+                let Some(members) = self.same_file_members.get(dotted) else {
+                    continue;
+                };
+                let mut found = false;
+                for m in members.iter().filter(|m| m.name == name) {
+                    if m.attrs.iter().any(|a| a == "private") {
+                        continue;
+                    }
+                    found = true;
+                    if decl_is_int(m) {
+                        return true;
+                    }
+                }
+                if found {
+                    return false;
+                }
+            }
+        }
+        self.external_cur_member_type(name, span)
             .is_some_and(|t| t.base == "int" && t.args.is_empty() && !t.is_star())
     }
 

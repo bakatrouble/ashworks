@@ -21,6 +21,7 @@ mod emitter_field_init_closures;
 mod emitter_forms;
 mod emitter_helpers;
 mod emitter_implements_ordinal;
+mod emitter_incr;
 mod emitter_library_members;
 mod emitter_logical;
 mod emitter_metadata;

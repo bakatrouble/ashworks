@@ -219,7 +219,7 @@ impl super::super::Emitter<'_> {
             }
             _ => return self.gen_legacy_incr(fr, op, target, result),
         };
-        let is_int = self.incr_target_is_int(target);
+        let is_int = self.incr_target_is_int(fr, target);
         match obj {
             Obj::Scope(mn) => {
                 fr.op1(OP_FINDPROPSTRICT, mn, 1);
@@ -265,21 +265,42 @@ impl super::super::Emitter<'_> {
     }
 
     /// Whether an increment target uses the `increment_i`/`decrement_i`
-    /// opcode: a `this`-scoped member or ident the class declares `int`.
-    pub(super) fn incr_target_is_int(&self, target: &A::Expr) -> bool {
+    /// opcode. Java (`ConstantEvaluator.evaluate(IncrementNode)`,
+    /// `.../semantics/ConstantEvaluator.java:1529-1531`): the base
+    /// `IncrementOp`/`DecrementOp` slot is re-resolved by overload on
+    /// the static type of the operand expression, with `uint`
+    /// excluded from the lookup; only the `int` overload exists
+    /// (`.../avmplus/GlobalBuilder.java:112,124`), so an `int`-typed
+    /// target takes the `_i` opcode whatever its receiver shape
+    /// (local, bare/`this.` member, typed-receiver member), and every
+    /// other static type (`Number`, `uint`, `*`) keeps the generic
+    /// opcode. The port's static-type machinery
+    /// (`expr_static_type`/`receiver_declared_type`) already resolves
+    /// locals, slots, captured vars, getter returns and library
+    /// members; the fallbacks cover the shapes it cannot see
+    /// (`super.`, same-file typed-receiver getters).
+    pub(super) fn incr_target_is_int(&self, fr: &Frame, target: &A::Expr) -> bool {
+        fn is_int_ty(t: &A::TypeExpression) -> bool {
+            t.base == "int" && t.args.is_empty() && !t.is_star()
+        }
+        if let Some(ty) = self.expr_static_type(fr, target) {
+            return is_int_ty(&ty);
+        }
         match &target.kind {
             A::ExprKind::Ident(name) => {
-                self.member_is_int(name)
-                    || matches!(self.captured_var(name), Some((Some(t), _)) if t.base == "int" && t.args.is_empty() && !t.is_star())
+                self.member_is_int(name, target.span)
+                    || matches!(self.captured_var(name), Some((Some(t), _)) if is_int_ty(&t))
             }
             A::ExprKind::Member { base, selector } => {
-                if !matches!(base.kind, A::ExprKind::This) || self.fn_depth > 0 {
+                let A::SelectorKind::Name(field) = &selector.kind else {
                     return false;
+                };
+                if matches!(base.kind, A::ExprKind::This | A::ExprKind::Super) {
+                    return self.member_is_int(field, target.span);
                 }
-                if let A::SelectorKind::Name(name) = &selector.kind {
-                    self.member_is_int(name)
-                } else {
-                    false
+                match self.expr_static_type(fr, base) {
+                    Some(ty) => self.same_file_member_is_int(&ty.base.clone(), field),
+                    None => false,
                 }
             }
             _ => false,
@@ -287,7 +308,8 @@ impl super::super::Emitter<'_> {
     }
 
     /// Fallback increment for exotic targets (qualified/computed/super):
-    /// the previous resolve-twice shape with the generic opcode.
+    /// the previous resolve-twice shape; the opcode still follows the
+    /// same static-type rule as the resolved shape.
     pub(super) fn gen_legacy_incr(
         &mut self,
         fr: &mut Frame,
@@ -295,8 +317,7 @@ impl super::super::Emitter<'_> {
         target: &A::Expr,
         result: IncrResultKind,
     ) -> Result<()> {
-        let inc = matches!(op, A::UnOp::PreInc | A::UnOp::PostInc);
-        let code = if inc { OP_INCREMENT } else { OP_DECREMENT };
+        let code = Self::incr_op(op, self.incr_target_is_int(fr, target));
         match result {
             IncrResultKind::Void => {
                 self.gen_target_value(fr, target)?;
