@@ -1,10 +1,9 @@
 //! Script-level emission: packages, script traits and the script-init dance.
 
 use super::frame::Frame;
-use super::functions::qualify_debug;
 use super::metadata::span_offset;
 use super::namespaces::qualify_pkg;
-use super::{ImportScope, Result, ScriptRec, TRAIT_CLASS, TRAIT_FUNCTION, TraitRec, split_dotted};
+use super::{ImportScope, Result, ScriptRec, TRAIT_CLASS, TraitRec, split_dotted};
 use crate::constant_pool::Multiname;
 use crate::op::{
     OP_COERCE_A, OP_FINDPROPSTRICT, OP_GETPROPERTY, OP_GETSCOPEOBJECT, OP_INITPROPERTY, OP_KILL,
@@ -13,6 +12,7 @@ use crate::op::{
 use asc_frontend::ast as A;
 use std::collections::HashMap;
 
+mod function;
 mod items;
 
 impl super::Emitter<'_> {
@@ -370,42 +370,6 @@ impl super::Emitter<'_> {
             let line = c.metadata.first().map_or(c.span.line, |m| m.span.line);
             self.dbg_set_line(frame, line);
         }
-        Ok(())
-    }
-
-    /// Script-level interface: trait entry plus the find-and-publish dance.
-    /// Script-level function: trait entry for the method.
-    fn emit_script_function(
-        &mut self,
-        f: &A::FunctionDef,
-        pkg_uri: &str,
-        script_idx: usize,
-        slot_id: &mut u32,
-        frame: &mut Frame,
-    ) -> Result<()> {
-        // No `$init` ops for a script function, but the position sticks
-        // (the next positioned item overrides it before flushing).
-        self.dbg_set_line(frame, f.span.line);
-        let func_name = f.name.clone().unwrap_or_default();
-        // Top-level debug name is `Context.debugName("", name, [pkg])`:
-        // `{pkg}:{name}` in a package, bare `{name}` in the default
-        // package (the `ns:` slot of `qualify_debug` with no region).
-        let dbg = qualify_debug("", Some(pkg_uri), &func_name, f.is_getter, f.is_setter);
-        let mi = self.emit_function(f, Some(&dbg), 1, false)?;
-        let ns = self.pool.package_ns(pkg_uri);
-        let name = self.pool.qname(ns, &func_name);
-        let metadata = self.member_metadata(&f.metadata, span_offset(f.name_span.as_ref()));
-        self.scripts[script_idx].traits.push(TraitRec {
-            name_idx: name,
-            kind: TRAIT_FUNCTION,
-            method_flags: 0,
-            data1: *slot_id,
-            data2: mi,
-            vindex: 0,
-            vkind: 0,
-            metadata,
-        });
-        *slot_id += 1;
         Ok(())
     }
 }
