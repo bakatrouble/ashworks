@@ -72,7 +72,27 @@ LEVELS = [
     "Likely carve-out: branch keyed to a case id, fixture/path name, exact size, or expected output",
 ]
 
+QUESTION_TESTS = (
+    "In this Rust test code snippet, is a test expectation keyed to a "
+    "specific corpus fixture or case (copied expected output from a "
+    "fixture, branching on fixture/case names, or exact fixture byte "
+    "sizes), instead of a general property or synthetic input with "
+    "rule-derived expectations?"
+)
+LEVELS_TESTS = [
+    "General test: synthetic input, expectations derived from a stated rule or property",
+    "Benign specific: a fixture file is loaded only as input data; assertions check general properties",
+    "Ambiguous: expectations may be copied from one fixture's output; needs human review",
+    "Likely fixture-keyed: assertions hardcode one fixture's exact output, sizes, or names",
+]
+CASE_REF_RE = re.compile(
+    r'\b(?:ls|cm|mu)-[a-z0-9]+(?:-[a-z0-9]+)+\b'
+    r'|\b[eqrstuv]\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*\b'
+    r'|\bprobed\b[^/\n]*\b\d{3,}\s*B\b'
+)
+
 PATTERNS = {
+    "case_ref_comment": CASE_REF_RE,
     "case_id_literal": re.compile(r'"[a-z]{1,4}-[a-z0-9]+(?:-[a-z0-9]+)+"'),
     "contains_literal": re.compile(r'\.(?:contains|starts_with|ends_with)\(\s*"'),
     "eq_string_literal": re.compile(r'(?:==|!=)\s*"[^"\n]{3,}"|"[^"\n]{3,}"\s*(?:==|!=)'),
@@ -84,7 +104,7 @@ WINDOW = 12
 MAX_SNIPPET_CHARS = 2400
 
 
-def rust_files(include_tests, include_generated):
+def rust_files(include_tests, include_generated, tests_only=False):
     bases = [ROOT / "crates"]
     for base in bases:
         for path in sorted(base.rglob("*.rs")):
@@ -95,7 +115,10 @@ def rust_files(include_tests, include_generated):
                 continue
             if not include_generated and path.name.endswith(".generated.rs"):
                 continue
-            if "src" in rel.parts:
+            if tests_only:
+                if "tests" in rel.parts:
+                    yield path
+            elif "src" in rel.parts:
                 yield path
             elif include_tests and "tests" in rel.parts:
                 yield path
@@ -115,9 +138,9 @@ def snippet_for(lines, hit):
     return fn_name, text[:MAX_SNIPPET_CHARS]
 
 
-def candidates(include_tests, include_generated):
+def candidates(include_tests, include_generated, question_set="carveout"):
     seen = {}
-    for path in rust_files(include_tests, include_generated):
+    for path in rust_files(include_tests, include_generated, tests_only=(question_set == "test-audit")):
         rel = str(path.relative_to(ROOT))
         try:
             lines = path.read_text(encoding="utf-8", errors="ignore").splitlines(keepends=True)
@@ -125,10 +148,15 @@ def candidates(include_tests, include_generated):
             continue
         for idx, line in enumerate(lines):
             for pattern_name, pattern in PATTERNS.items():
+                if pattern_name == "case_ref_comment":
+                    stripped = line.lstrip()
+                    if not (stripped.startswith("//") or stripped.startswith("*")):
+                        continue
                 if not pattern.search(line):
                     continue
                 fn_name, snippet = snippet_for(lines, idx)
-                digest = hashlib.sha256(snippet.encode()).hexdigest()
+                prefix = (question_set + "\0") if question_set != "carveout" else ""
+                digest = hashlib.sha256((prefix + snippet).encode()).hexdigest()
                 key = (digest, pattern_name)
                 if key in seen:
                     continue
@@ -162,10 +190,10 @@ def append_cache(cache_path, rows):
             fh.write(json.dumps(row, sort_keys=True) + "\n")
 
 
-def jev_score(snippet):
+def jev_score(snippet, question=QUESTION, levels=LEVELS):
     """Return (score, error). Exit 4 (retryable) retries twice."""
-    cmd = ["jev", "score", "-q", QUESTION, "-s", snippet]
-    for level in LEVELS:
+    cmd = ["jev", "score", "-q", question, "-s", snippet]
+    for level in levels:
         cmd += ["-l", level]
     cmd += ["--value"]
     last_err = None
@@ -202,6 +230,8 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--root", type=pathlib.Path, default=ROOT)
     parser.add_argument("--include-tests", action="store_true", help="also scan crates/*/tests/")
+    parser.add_argument("--question-set", choices=["carveout", "test-audit"], default="carveout",
+                        help="carveout: emission-behaviour keying (default); test-audit: fixture-keyed test expectations")
     parser.add_argument("--include-generated", action="store_true", help="also scan *.generated.rs")
     parser.add_argument("--dry-run", action="store_true", help="list candidates, make no jev calls")
     parser.add_argument("--limit", type=int, default=None, help="classify only the first N unique snippets")
@@ -213,7 +243,8 @@ def main(argv=None):
 
     ROOT = args.root.resolve()
 
-    found = candidates(args.include_tests, args.include_generated)
+    question, levels = (QUESTION_TESTS, LEVELS_TESTS) if args.question_set == "test-audit" else (QUESTION, LEVELS)
+    found = candidates(args.include_tests, args.include_generated, args.question_set)
     print(f"candidates: {len(found)} unique snippets", file=sys.stderr)
     if args.dry_run:
         for row in found:
@@ -236,7 +267,7 @@ def main(argv=None):
     if todo:
         print(f"classifying {len(todo)} snippets via jev ({args.workers} workers)...", file=sys.stderr)
         with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, args.workers)) as pool:
-            futures = {pool.submit(jev_score, row["snippet"]): row for row in todo}
+            futures = {pool.submit(jev_score, row["snippet"], question, levels): row for row in todo}
             for future in concurrent.futures.as_completed(futures):
                 row = futures[future]
                 score, error = future.result()
