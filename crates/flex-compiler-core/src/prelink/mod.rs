@@ -7,10 +7,8 @@
 //! `getIncludeResources`.
 //!
 //! [`DependencyPreLink`] covers the dependency-injection core over
-//! [`crate::resolve`] discovery plus the generated units `postRun`
-//! contributes in Java (`FlexInit`, the SystemManager / FlexModuleFactory
-//! loader subclass, `_Styles`, `_CompiledResourceBundleInfo`,
-//! `…WatcherSetupUtil`, resource modules — see [`crate::codegen`]).
+//! [`crate::resolve`] discovery plus the generated `postRun` units
+//! (FlexInit, loader subclass, `_Styles`, bundle info, watcher).
 //! Explicit `mixins` model the include-passes (`--includes`, messaging
 //! classes) as always-injected QNames.
 //!
@@ -38,6 +36,7 @@ mod main_role;
 mod reach;
 mod rsl_harvest;
 mod styles;
+mod tickets;
 mod wave_graph;
 pub mod wave_order;
 
@@ -63,8 +62,7 @@ pub struct DependencyPreLink {
     /// replaces the injected one (fixed point) when it only gains blocks.
     injected_code: HashMap<String, String>,
     stamped: bool,
-    /// Generated embed classes the styles bodies bind; each styles unit
-    /// depends on them (bare references inside the body add no edge).
+    /// Generated embed classes the styles bodies bind (`e` deps).
     embed_classes: Vec<String>,
     /// Rendered SWC-stylesheet warnings from the styles harvest
     /// (compatibility < 4.0 selector conditions), attached to the
@@ -195,9 +193,8 @@ impl DependencyPreLink {
     }
 }
 
-/// Fixed-point growth key for injected-unit replacement: selector-block
-/// headers for `_Styles` bodies, accessibility implementation calls for
-/// FlexInit bodies (both monotone as harvest reachability grows).
+/// Fixed-point growth key: `_Styles` selector headers / FlexInit
+/// accessibility calls (both monotone as reachability grows).
 fn generated_growth_key(name: &str, code: &str) -> HashSet<String> {
     if name.ends_with("_Styles.as") {
         style_blocks(code)
@@ -210,8 +207,7 @@ fn generated_growth_key(name: &str, code: &str) -> HashSet<String> {
     }
 }
 
-/// Selector-block headers (`// global`, `// .errorTip`, …) of a generated
-/// `_Styles` body, for the fixed-point superset check.
+/// Selector-block headers (`// global`, …) of a `_Styles` body.
 fn style_blocks(code: &str) -> HashSet<String> {
     code.lines()
         .map(str::trim_start)
@@ -224,6 +220,10 @@ fn style_blocks(code: &str) -> HashSet<String> {
 impl PreLink for DependencyPreLink {
     fn set_initial_sources(&mut self, sources: &[String]) {
         self.initial_sources = sources.to_vec();
+    }
+
+    fn assign_file_private_tickets(&mut self, units: &mut [CompilationUnit], idx: usize) {
+        self.assign_ticket_for(units, idx);
     }
     /// Inject mixin roots + dependencies discovered from finished units.
     /// Returns `true` when new sources arrived (driver re-batches).
@@ -350,9 +350,7 @@ impl PreLink for DependencyPreLink {
             return;
         }
         self.stamped = true;
-        // Real (if trivial) ABC for the stamp class, so the linker never
-        // sees non-ABC bytes from this crate. The fixed source always emits;
-        // a failure here is a programming error, not input fallible.
+        // Real ABC for the stamp class (fixed source; failure is a bug).
         #[allow(
             clippy::expect_used,
             reason = "fixed stamp source always emits ABC; failure is a programming error"
@@ -395,6 +393,7 @@ impl PreLink for DependencyPreLink {
             embed_classes: Vec::new(),
             mxml_components: Vec::new(),
             mxml_known_defs: Vec::new(),
+            file_private_ticket: None,
         });
     }
 }

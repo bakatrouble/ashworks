@@ -1,0 +1,306 @@
+//! Java `batch2` ticket simulation core: stage execution, minting
+//! file-private tickets at `analyze1` (the `FlowAnalyzer`
+//! Inheritance branch, `Context.statics.ticket_count++`, reset by
+//! `ContextStatics.reuse()` after every batch segment).
+//! Readiness/wave picking lives in `super::check`; graph
+//! construction and segment driving in `super::graph`/`super`.
+
+use std::collections::HashSet;
+
+/// Node categories: application units split by suffix, SWC wrapper
+/// units, and playerglobal units (internal: never reset by `reuse`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum NodeKind {
+    As,
+    Css,
+    Props,
+    Swc,
+    Player,
+}
+
+/// One resolved dependency edge: a graph node, a pre-completed
+/// playerglobal builtin (gates pass, never appended), or unresolved
+/// (skipped by every check and append pool, mirroring Java `null`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Dep {
+    Unresolved,
+    Player,
+    Node(usize),
+}
+
+impl Dep {
+    pub(super) fn node(self) -> Option<usize> {
+        match self {
+            Dep::Node(index) => Some(index),
+            Dep::Unresolved | Dep::Player => None,
+        }
+    }
+}
+
+/// One simulation node (application unit, SWC script wrapper,
+/// playerglobal script, or a binding pseudo-unit).
+#[derive(Debug)]
+pub(super) struct TicketNode {
+    pub(super) name: String,
+    pub(super) kind: NodeKind,
+    pub(super) defs: Vec<String>,
+    /// Dependency edges per category slot (`i`/`n`/`s`/`e`).
+    pub(super) deps: [Vec<Dep>; 4],
+    /// Raw `(name, kind-codes)` edges as recorded, for the generated
+    /// companion hooks (watcher matching, deferred seeds).
+    pub(super) raw_deps: Vec<(String, String)>,
+    pub(super) stage: u8,
+    pub(super) typeinfo: bool,
+    pub(super) appended: bool,
+    pub(super) check_mask: u64,
+    pub(super) deep_mask: u64,
+    pub(super) ticket: Option<u32>,
+    pub(super) internal: bool,
+    pub(super) size: u32,
+}
+
+impl TicketNode {
+    pub(super) fn new(
+        name: String,
+        kind: NodeKind,
+        defs: Vec<String>,
+        raw_deps: Vec<(String, String)>,
+        internal: bool,
+        size: u32,
+    ) -> Self {
+        Self {
+            name,
+            kind,
+            defs,
+            deps: Default::default(),
+            raw_deps,
+            stage: 0,
+            typeinfo: false,
+            appended: false,
+            check_mask: 0,
+            deep_mask: 0,
+            ticket: None,
+            internal,
+            size,
+        }
+    }
+}
+
+/// Completed-stage indices (`CompilerAPI` workflow bits with the
+/// preprocess step counted, as in the validated offline simulation).
+pub(super) const P1: u8 = 2;
+pub(super) const P2: u8 = 3;
+pub(super) const A1: u8 = 4;
+pub(super) const A2: u8 = 5;
+pub(super) const A3: u8 = 6;
+pub(super) const A4: u8 = 7;
+pub(super) const GEN: u8 = 8;
+pub(super) const POST: u8 = 9;
+
+/// Case-insensitive source-extension check (`Main.mxml`, theme
+/// `spark.css` paths): the mime dispatch key, mirroring
+/// `mime_for_path`'s lowercased extension compare.
+pub(super) fn has_ext(name: &str, ext: &str) -> bool {
+    std::path::Path::new(name)
+        .extension()
+        .is_some_and(|value| value.eq_ignore_ascii_case(ext))
+}
+
+pub(super) fn slot(cat: u8) -> usize {
+    match cat {
+        b'i' => 0,
+        b'n' => 1,
+        b's' => 2,
+        _ => 3,
+    }
+}
+
+pub(super) fn bit(slot: usize, stage: u8) -> u64 {
+    1_u64 << (slot * 16 + usize::from(stage))
+}
+
+/// Resumable batch2 simulation with ticket minting. Generated
+/// companion hooks mirror the reference append sites: binding
+/// pseudo-units at host `parse2`, the watcher companion at host
+/// `generate` (second iteration only), embed classes at CSS
+/// `generate`, resource bundles at the root's `analyze2`.
+#[derive(Debug)]
+pub(super) struct TicketSim {
+    pub(super) nodes: Vec<TicketNode>,
+    pub(super) sources: Vec<usize>,
+    pub(super) counter: u32,
+    pub(super) phase: u8,
+    pub(super) deferred: HashSet<usize>,
+    pub(super) hosts_with_watcher: Vec<usize>,
+    pub(super) watcher_nodes: Vec<usize>,
+    pub(super) embed_nodes: Vec<usize>,
+    pub(super) bundle_nodes: Vec<usize>,
+    pub(super) pseudo_nodes: Vec<usize>,
+    pub(super) closure_defs: HashSet<String>,
+}
+
+impl TicketSim {
+    pub(super) fn append(&mut self, node: usize) -> bool {
+        if node >= self.nodes.len() || self.nodes[node].appended {
+            return false;
+        }
+        self.nodes[node].appended = true;
+        self.sources.push(node);
+        true
+    }
+
+    fn resolve_deps(&mut self, node: usize, cats: &[u8]) {
+        for &cat in cats {
+            for dep in self.nodes[node].deps[slot(cat)].clone() {
+                let Some(target) = dep.node() else { continue };
+                if self.nodes[target].name.ends_with("WatcherSetupUtil.as") {
+                    continue;
+                }
+                if self.phase == 1 && self.deferred.contains(&target) {
+                    continue;
+                }
+                self.append(target);
+            }
+        }
+    }
+
+    fn on_generate(&mut self, node: usize) {
+        // First B1 iteration: the host's generate fails on the
+        // watcher circularity, so no companion appends happen yet.
+        if self.phase == 1 {
+            return;
+        }
+        let raw_names: Vec<String> = self.nodes[node]
+            .raw_deps
+            .iter()
+            .map(|(name, _)| name.clone())
+            .collect();
+        for watcher in self.watcher_nodes.clone() {
+            if self.nodes[watcher].appended {
+                continue;
+            }
+            let Some(def) = self.nodes[watcher].defs.first().cloned() else {
+                continue;
+            };
+            if raw_names.iter().any(|name| name == &def) {
+                self.append(watcher);
+            }
+        }
+        if self.nodes[node].kind == NodeKind::Css {
+            for embed in self.embed_nodes.clone() {
+                self.append(embed);
+            }
+        }
+    }
+
+    fn execute(&mut self, node: usize) {
+        if self.nodes[node].stage >= POST {
+            return;
+        }
+        self.nodes[node].stage += 1;
+        let stage = self.nodes[node].stage;
+        let library = matches!(self.nodes[node].kind, NodeKind::Swc | NodeKind::Player);
+        if (library && stage >= P1) || (!library && stage >= P2) {
+            self.nodes[node].typeinfo = true;
+        }
+        match stage {
+            P1 => self.resolve_deps(node, b"i"),
+            P2 => {
+                if has_ext(&self.nodes[node].name, "mxml") {
+                    for pseudo in self.pseudo_nodes.clone() {
+                        self.append(pseudo);
+                    }
+                }
+            }
+            A1 => {
+                if self.nodes[node].ticket.is_none() {
+                    self.nodes[node].ticket = Some(self.counter);
+                    self.counter += 1;
+                }
+                self.resolve_deps(node, b"n");
+            }
+            A2 => {
+                self.resolve_deps(node, b"s");
+                self.resolve_deps(node, b"e");
+                if has_ext(&self.nodes[node].name, "mxml") {
+                    for bundle in self.bundle_nodes.clone() {
+                        let first = self.nodes[bundle].defs.first().cloned();
+                        if first.is_some_and(|def| self.closure_defs.contains(&def)) {
+                            self.append(bundle);
+                        }
+                    }
+                }
+            }
+            GEN => {
+                self.on_generate(node);
+                self.resolve_deps(node, b"e");
+            }
+            POST => self.resolve_deps(node, b"e"),
+            _ => {}
+        }
+    }
+
+    /// One `batch2` segment: waves to fixpoint.
+    pub(super) fn batch2(&mut self) {
+        let mut waves = 0_usize;
+        while let Some(targets) = self.next_source() {
+            waves += 1;
+            if waves > 10_000 {
+                break;
+            }
+            if targets
+                .iter()
+                .all(|&node| node.is_none_or(|n| self.nodes[n].stage >= POST))
+            {
+                break;
+            }
+            let mut post = 0_usize;
+            for node in targets.iter().copied().flatten() {
+                let st = self.nodes[node].stage;
+                if (GEN..POST).contains(&st) {
+                    post += 1;
+                }
+                if st < POST {
+                    self.execute(node);
+                }
+            }
+            if post == targets.len() && self.sources.len() == targets.len() {
+                break;
+            }
+        }
+    }
+
+    /// `batch`: `batch2` + `reuse` (counter reset), resetting
+    /// not-yet-generated units while any remain.
+    pub(super) fn batch(&mut self) {
+        let mut iteration = 0_usize;
+        loop {
+            iteration += 1;
+            self.batch2();
+            self.counter = 0;
+            let mut reset = 0_usize;
+            for &node in &self.sources.clone() {
+                if !self.nodes[node].internal {
+                    self.nodes[node].check_mask = 0;
+                    self.nodes[node].deep_mask = 0;
+                    if self.nodes[node].stage < GEN {
+                        reset += 1;
+                    }
+                }
+            }
+            if reset == 0 {
+                break;
+            }
+            for &node in &self.sources.clone() {
+                if !self.nodes[node].internal && self.nodes[node].stage < GEN {
+                    self.nodes[node].stage = 0;
+                    self.nodes[node].typeinfo = false;
+                    self.nodes[node].ticket = None;
+                }
+            }
+            if iteration > 20 {
+                break;
+            }
+        }
+    }
+}

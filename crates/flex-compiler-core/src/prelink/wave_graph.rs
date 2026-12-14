@@ -14,9 +14,9 @@ fn dotted(name: &str) -> String {
 
 /// One catalog script in wave-graph build order.
 #[derive(Debug)]
-struct ScriptInfo {
-    defs: Vec<String>,
-    deps: Vec<(String, Option<String>)>,
+pub(super) struct ScriptInfo {
+    pub(super) defs: Vec<String>,
+    pub(super) deps: Vec<(String, Option<String>)>,
 }
 
 fn is_player(location: &str) -> bool {
@@ -26,14 +26,34 @@ fn is_player(location: &str) -> bool {
 }
 
 /// Catalog scripts in location/library/script order; player scripts
-/// contribute pre-completed builtin defs only.
-fn catalog_scripts(swc: &crate::resolve::SwcLibpath) -> (Vec<ScriptInfo>, HashSet<String>) {
+/// contribute pre-completed builtin defs only. The player scripts
+/// (with deps) and the catalog component class names ride along for
+/// the ticket simulation (`super::tickets`), which needs the full
+/// playerglobal graph and the component exclusions.
+pub(super) fn catalog_scripts(
+    swc: &crate::resolve::SwcLibpath,
+) -> (
+    Vec<ScriptInfo>,
+    HashSet<String>,
+    Vec<ScriptInfo>,
+    HashSet<String>,
+) {
     let mut scripts: Vec<ScriptInfo> = Vec::new();
+    let mut player_scripts: Vec<ScriptInfo> = Vec::new();
     let mut player_defs: HashSet<String> = HashSet::new();
+    let mut components: HashSet<String> = HashSet::new();
     for location in swc.locations() {
         let Some(cached) = swc.cache_location(location) else {
             continue;
         };
+        if !is_player(location) {
+            for component in cached.catalog.components.values() {
+                let class_name = dotted(&component.class_name);
+                if !class_name.is_empty() {
+                    components.insert(class_name);
+                }
+            }
+        }
         let mut lib_paths: Vec<&String> = cached.catalog.libraries.keys().collect();
         lib_paths.sort();
         for path in lib_paths {
@@ -42,14 +62,18 @@ fn catalog_scripts(swc: &crate::resolve::SwcLibpath) -> (Vec<ScriptInfo>, HashSe
             };
             for script in &lib.scripts {
                 let def_names: Vec<String> = script.defs.iter().map(|d| dotted(d)).collect();
+                let deps = script
+                    .deps
+                    .iter()
+                    .map(|d| (dotted(&d.id), d.dep_type.clone()))
+                    .collect();
                 if is_player(location) {
-                    player_defs.extend(def_names);
+                    player_defs.extend(def_names.iter().cloned());
+                    player_scripts.push(ScriptInfo {
+                        defs: def_names,
+                        deps,
+                    });
                 } else {
-                    let deps = script
-                        .deps
-                        .iter()
-                        .map(|d| (dotted(&d.id), d.dep_type.clone()))
-                        .collect();
                     scripts.push(ScriptInfo {
                         defs: def_names,
                         deps,
@@ -58,7 +82,7 @@ fn catalog_scripts(swc: &crate::resolve::SwcLibpath) -> (Vec<ScriptInfo>, HashSe
             }
         }
     }
-    (scripts, player_defs)
+    (scripts, player_defs, player_scripts, components)
 }
 
 fn category_slot(cat: char) -> Option<usize> {
@@ -297,7 +321,7 @@ pub(super) fn unit_groups(
     initial_sources: &[String],
     closure: &HashSet<String>,
 ) -> Vec<Vec<String>> {
-    let (scripts, player_defs) = catalog_scripts(swc);
+    let (scripts, player_defs, ..) = catalog_scripts(swc);
     let resolver = build_resolver(units, &scripts, player_defs);
     let wave_units = build_wave_units(units, &scripts, &resolver);
     let mut sim = WaveSim::new(wave_units);
