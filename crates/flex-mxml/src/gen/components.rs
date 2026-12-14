@@ -207,10 +207,10 @@ impl Codegen<'_> {
                     continue;
                 }
                 let mut fields = vec![format!("itemsFactory: {}_factory", spec.symbol)];
-                let destination = spec.destination.as_ref().map_or_else(
-                    || "null".to_string(),
-                    |d| format!("\"{d}\""),
-                );
+                let destination = spec
+                    .destination
+                    .as_ref()
+                    .map_or_else(|| "null".to_string(), |d| format!("\"{d}\""));
                 fields.push(format!("destination: {destination}"));
                 if let Some(property) = &spec.property_name {
                     fields.push(format!("propertyName: \"{property}\""));

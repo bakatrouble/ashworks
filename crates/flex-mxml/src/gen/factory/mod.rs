@@ -17,6 +17,7 @@ use super::{Codegen, GenError};
 
 mod attrs;
 mod content;
+mod rpc_content;
 mod vector;
 
 impl Codegen<'_> {
@@ -79,8 +80,8 @@ impl Codegen<'_> {
             matches!(c, Node::Component { tag, attributes, children: kids }
                 if self.is_state_filtered(tag, attributes, kids))
         });
-        let auto = id.is_none()
-            && (attrs::is_endpoint(attributes) || scoped_attr || filtered_child);
+        let auto =
+            id.is_none() && (attrs::is_endpoint(attributes) || scoped_attr || filtered_child);
         let member = id.or_else(|| auto.then(|| format!("_{class_name}_{short}{n}")));
         let suffix = if member.is_some() { "i" } else { "c" };
         let fname = format!("_{class_name}_{short}{n}_{suffix}");

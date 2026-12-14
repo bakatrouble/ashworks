@@ -164,7 +164,10 @@ fn nested_filtered_children_get_additems_wiring() {
         ),
         "normal AddItems wiring missing:\n{code}"
     );
-    assert!(!code.contains("_factory0"), "closure factory remains:\n{code}");
+    assert!(
+        !code.contains("_factory0"),
+        "closure factory remains:\n{code}"
+    );
 }
 
 #[test]
