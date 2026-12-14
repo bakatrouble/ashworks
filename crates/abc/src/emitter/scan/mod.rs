@@ -60,7 +60,7 @@ impl FlagScan {
                 self.expr(e, depth);
             }
             A::Stmt::Expr(e) | A::Stmt::Return { expr: Some(e), .. } | A::Stmt::Throw(e) => {
-                self.expr(e, depth)
+                self.expr(e, depth);
             }
             A::Stmt::Var(v) => {
                 self.binding_inits(&v.bindings, depth);

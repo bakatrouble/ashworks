@@ -2,10 +2,10 @@
 //! tree depth so recursive walkers and derived `Drop`/`Clone` cannot
 //! overflow on adversarial left-deep or mixed nesting.
 
-use super::{PResult, ParseError};
+use super::ParseError;
 use crate::ast::{
-    Expr, ExprKind, FunctionDef, InterfaceMember, PackageItem, Program, SelectorKind, Stmt,
-    TypeExpression, VarDef, XmlPart,
+    Expr, ExprKind, FunctionDef, InterfaceMember, SelectorKind, Stmt, TypeExpression, VarDef,
+    XmlPart,
 };
 use crate::lexer::Span;
 
@@ -362,40 +362,6 @@ fn push_stmt<'a>(stack: &mut Stack<'a>, s: &'a Stmt, d: u32) {
     }
 }
 
-pub(crate) fn check_ast_depth(prog: &Program) -> PResult<()> {
-    let mut stack: Stack<'_> = Vec::new();
-    for pkg in &prog.packages {
-        for item in &pkg.items {
-            if let PackageItem::Stmt(s) = item {
-                stack.push((DepthNode::S(s), 1));
-            }
-        }
-    }
-    for s in &prog.statements {
-        stack.push((DepthNode::S(s), 1));
-    }
-    while let Some((node, depth)) = stack.pop() {
-        if depth > super::recover::MAX_AST_DEPTH {
-            return Err(too_deep(node_span(&node, prog.span)));
-        }
-        let d = depth + 1;
-        match node {
-            DepthNode::T(t) => {
-                for a in &t.args {
-                    stack.push((DepthNode::T(a), d));
-                }
-            }
-            DepthNode::F(f) => {
-                push_sig(&mut stack, &f.sig, d);
-                if let Some(body) = &f.body {
-                    for s in body {
-                        stack.push((DepthNode::S(s), d));
-                    }
-                }
-            }
-            DepthNode::E(e) => push_expr(&mut stack, e, d),
-            DepthNode::S(s) => push_stmt(&mut stack, s, d),
-        }
-    }
-    Ok(())
-}
+mod check;
+
+pub(crate) use check::check_ast_depth;

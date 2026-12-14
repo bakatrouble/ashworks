@@ -47,7 +47,7 @@ impl super::Emitter<'_> {
     pub(super) fn new_frame(&self, nparams: u32, is_void: bool) -> Frame {
         let mut fr = Frame::new(nparams, is_void);
         fr.dbg.ops_on = self.debug_ops;
-        fr.dbg.line_map = self.line_map.clone();
+        fr.dbg.line_map.clone_from(&self.line_map);
         fr
     }
 

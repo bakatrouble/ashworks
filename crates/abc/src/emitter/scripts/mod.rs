@@ -169,6 +169,49 @@ impl super::Emitter<'_> {
         }
     }
 
+    /// Pre-intern chain links (name-first) plus the direct base so the
+    /// self-`Multiname` interns in reference pool order; placeholder
+    /// classes intern their self lookup first.
+    fn preintern_chain(
+        &mut self,
+        c: &A::ClassDef,
+        pkg_uri: &str,
+        links: &[&str],
+        placeholder: bool,
+        embed_css_asset: bool,
+    ) -> (Vec<u32>, u32) {
+        // Pre-intern the links (name-first, like the reference property
+        // lookup) plus the base (dedups with the class-record super, so
+        // its interning order never moves) so the self `Multiname`
+        // interns after them (reference pool order).
+        let mut chain_mns = Vec::new();
+        // A forward-referenced (placeholder) class looks itself up by name,
+        // so its self `Multiname` interns before the ancestor links (the
+        // reference pool order: base, self, ancestors). Other classes keep
+        // links first.
+        if placeholder {
+            let pns = self.pool.package_ns(pkg_uri);
+            if embed_css_asset {
+                let _ = self.pool.qname(pns, &c.name);
+            } else {
+                let set = self.pool.ns_set(&[pns]);
+                let name = self.pool.string(&c.name);
+                let _ = self
+                    .pool
+                    .multiname(Multiname::Multiname { name, ns_set: set });
+            }
+        }
+        for link in links {
+            let (pkg, short) = split_dotted(link);
+            chain_mns.push(self.pool.qname_name_first(pkg, short));
+        }
+        let base_mn = match &c.base {
+            Some(t) => self.type_to_mn(t),
+            None => self.qname_public("Object"),
+        };
+        (chain_mns, base_mn)
+    }
+
     /// Script-level class: trait entry plus the script-init dance (base
     /// chain scopes, `newclass`, publish).
     fn emit_script_class(
@@ -239,35 +282,8 @@ impl super::Emitter<'_> {
         } else {
             Vec::new()
         };
-        // Pre-intern the links (name-first, like the reference property
-        // lookup) plus the base (dedups with the class-record super, so
-        // its interning order never moves) so the self `Multiname`
-        // interns after them (reference pool order).
-        let mut chain_mns = Vec::new();
-        // A forward-referenced (placeholder) class looks itself up by name,
-        // so its self `Multiname` interns before the ancestor links (the
-        // reference pool order: base, self, ancestors). Other classes keep
-        // links first.
-        if placeholder {
-            let pns = self.pool.package_ns(pkg_uri);
-            if embed_css_asset {
-                let _ = self.pool.qname(pns, &c.name);
-            } else {
-                let set = self.pool.ns_set(&[pns]);
-                let name = self.pool.string(&c.name);
-                let _ = self
-                    .pool
-                    .multiname(Multiname::Multiname { name, ns_set: set });
-            }
-        }
-        for link in &links {
-            let (pkg, short) = split_dotted(link);
-            chain_mns.push(self.pool.qname_name_first(pkg, short));
-        }
-        let base_mn = match &c.base {
-            Some(t) => self.type_to_mn(t),
-            None => self.qname_public("Object"),
-        };
+        let (chain_mns, base_mn) =
+            self.preintern_chain(c, pkg_uri, &links, placeholder, embed_css_asset);
         // Leading scope object for the final `initproperty`: placeholder
         // (forward-referenced) classes resolve it with a runtime
         // self-`Multiname` lookup over the package set (`findpropstrict`
