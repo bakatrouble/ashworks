@@ -189,16 +189,17 @@ pub(crate) fn build_font_face(
                 .any(|name| declaration.name.eq_ignore_ascii_case(name))
         })
     };
+    // Java reads family/weight/style via `Descriptor.getIdentAsString`
+    // (`FontFaceRule.java:151-169,248-292`); the port's normalized
+    // counterpart is `value::ident_as_string`.
     if let Some(declaration) = find(&["font-family", "fontFamily"]) {
-        rule.family = Some(unquote(&declaration.value.to_flex_string()).to_string());
+        rule.family = Some(crate::value::ident_as_string(&declaration.value));
     }
     if let Some(declaration) = find(&["font-weight", "fontWeight"]) {
-        let first = first_item(&declaration.value);
-        rule.bold = font_face_rule_is_bold(&first);
+        rule.bold = font_face_rule_is_bold(&crate::value::ident_as_string(&declaration.value));
     }
     if let Some(declaration) = find(&["font-style", "fontStyle"]) {
-        let first = first_item(&declaration.value);
-        rule.italic = font_face_rule_is_italic(&first);
+        rule.italic = font_face_rule_is_italic(&crate::value::ident_as_string(&declaration.value));
     }
     if let Some(declaration) = find(&["src"]) {
         rule.sources = font_sources(&declaration.value, warnings, line);
@@ -253,13 +254,6 @@ fn font_face_normalized(value: &str) -> String {
         }
     }
     text
-}
-
-fn first_item(value: &CssValue) -> String {
-    match value {
-        CssValue::List(items) => items.first().map_or_default(CssValue::to_flex_string),
-        single => single.to_flex_string(),
-    }
 }
 
 /// `src:` entries: `local("…")` → [`FontSource::Local`], `url(…)` →

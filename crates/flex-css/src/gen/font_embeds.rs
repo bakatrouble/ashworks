@@ -35,11 +35,21 @@ pub fn font_face_embeds(sheet: &StyleSheet) -> Vec<EmbedIr> {
 #[must_use]
 pub fn font_face_embeds_with_path(sheet: &StyleSheet, file_path: Option<&str>) -> Vec<EmbedIr> {
     let mut embeds = Vec::new();
+    // Java `StyleModule.addFontFaceRule` (`StyleModule.java:841-843`)
+    // keeps the first rule per (family, bold, italic) via
+    // `FontFaceRule.getRule` (`FontFaceRule.java:556-575`), whatever
+    // sources later duplicates carry.
+    let mut seen: Vec<(String, bool, bool)> = Vec::new();
     for rule in &sheet.rules {
         let Rule::FontFace(face) = rule else {
             continue;
         };
         let family = face.family.as_deref().unwrap_or("default");
+        let key = (family.to_string(), face.bold, face.italic);
+        if seen.contains(&key) {
+            continue;
+        }
+        seen.push(key);
         let base = format!(
             "_embed__font_{family}_{}_{}",
             if face.bold { "bold" } else { "medium" },
@@ -52,12 +62,6 @@ pub fn font_face_embeds_with_path(sheet: &StyleSheet, file_path: Option<&str>) -
             ),
             None => base,
         };
-        if embeds
-            .iter()
-            .any(|embed: &EmbedIr| embed.prop_name == prop_name)
-        {
-            continue;
-        }
         let extras: Vec<(String, String)> = face
             .extra
             .iter()

@@ -72,6 +72,51 @@ fn css_adapter_names_module_by_stem_and_qualifies_selectors() {
     std::fs::remove_dir_all(&dir).ok();
 }
 
+/// `CssCompiler.parse1` (`CssCompiler.java:284-295`): a compatibility
+/// version at or below 3.0 (`MxmlConfiguration.VERSION_3_0`,
+/// `0x03000000`) turns advanced selectors off — `@media` rules drop
+/// out (`StyleModule.extractStyles`, `StyleModule.java:283-287`) and
+/// the legacy single-declaration shape is generated; 3.0.1 stays
+/// advanced.
+#[test]
+fn css_adapter_honors_compatibility_version_gate() {
+    let compile_with = |compat: Option<&str>| {
+        let css = CssAdapter::new().with_compatibility_version(compat);
+        let mut bench = NullBenchmark;
+        let mut driver = Driver::new(
+            CompileConfig::default(),
+            vec![&css as &dyn SubCompiler],
+            &mut bench,
+        );
+        let mut symbols = SymbolTable::default();
+        let mut pre = NoPreLink;
+        let roots = vec![Source::inline(
+            "Main.css",
+            mime::CSS,
+            "Button { color: red; }\n@media (min-width: 100px) { Button { color: blue; } }",
+        )];
+        let link = driver
+            .compile(roots, &mut symbols, &mut pre)
+            .expect("compile");
+        link.units[0]
+            .generated_text
+            .clone()
+            .expect("generated text")
+    };
+
+    let legacy = compile_with(Some("3.0.0"));
+    assert!(legacy.contains("selectorString = \"Button\";"), "{legacy}");
+    assert!(!legacy.contains("acceptMediaList"), "{legacy}");
+    assert!(!legacy.contains("CSSCondition"), "{legacy}");
+
+    let advanced = compile_with(Some("3.0.1"));
+    assert!(advanced.contains("acceptMediaList"), "{advanced}");
+    assert!(advanced.contains("CSSCondition"), "{advanced}");
+
+    let unset = compile_with(None);
+    assert!(unset.contains("acceptMediaList"), "{unset}");
+}
+
 /// The delegate ASC unit compiles the generated
 /// `<stem>-generated.as` TextFile (`CssCompiler.java:471-527`), so
 /// the file-private namespace in the ABC pool is named after that

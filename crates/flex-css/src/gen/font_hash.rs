@@ -46,23 +46,32 @@ pub(super) fn font_embed_params_hash(face: &FontFaceRule, path: &str) -> i32 {
             }
         }
     }
+    // Java descriptor lookups by name precedence, values via
+    // `Descriptor.getIdentAsString`: `getUnicodeRange`
+    // (`FontFaceRule.java:390-412`, then trimmed and cut at `;`),
+    // `getFlashType` (`:415-440`), `getCompactFontFormat` (`:442-455`).
     let extra_value = |names: &[&str]| {
-        face.extra
-            .iter()
-            .find(|decl| {
-                names
-                    .iter()
-                    .any(|name| decl.name.eq_ignore_ascii_case(name))
-            })
-            .map(|decl| super::embeds::unquote(&decl.value.to_flex_string()).to_string())
+        names.iter().find_map(|name| {
+            face.extra
+                .iter()
+                .find(|decl| decl.name.eq_ignore_ascii_case(name))
+                .map(|decl| crate::value::ident_as_string(&decl.value))
+        })
     };
     if let Some(range) = extra_value(&["unicode-range", "unicodeRange"]) {
-        put("unicodeRange", java_string_hash(&range));
+        let range = range.trim();
+        let range = range.split(';').next().unwrap_or(range);
+        put("unicodeRange", java_string_hash(range));
     }
-    if let Some(flash_type) = extra_value(&["flash-type", "flashType", "advancedAntiAliasing"]) {
+    if let Some(flash_type) = extra_value(&[
+        "advanced-anti-aliasing",
+        "advancedAntiAliasing",
+        "flash-type",
+        "flashType",
+    ]) {
         put("advancedAntiAliasing", java_string_hash(&flash_type));
     }
-    if let Some(cff) = extra_value(&["embedAsCFF"]) {
+    if let Some(cff) = extra_value(&["embedAsCFF", "embed-as-cff"]) {
         put("embedAsCFF", java_string_hash(&cff));
     }
     if face.bold {

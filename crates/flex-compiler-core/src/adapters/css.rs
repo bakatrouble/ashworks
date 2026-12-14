@@ -45,7 +45,7 @@ pub const STANDARD_EXTERNS: [&str; 23] = [
 /// `parse1` runs the real `flex-css` parser and records `ClassReference`
 /// imports as dependencies. Reference-fidelity CSS diagnostics abort the
 /// compile here; warnings ride `unit.diagnostics` to stderr.
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub struct CssAdapter {
     /// `-keep-generated-actionscript` config; `None` writes nothing.
     keep_generated: Option<crate::codegen::PreLinkConfig>,
@@ -56,6 +56,20 @@ pub struct CssAdapter {
     /// (`NameMappings.resolveClassName`); `None` leaves type selectors
     /// at their local names.
     manifests: Option<crate::NamespaceManifests>,
+    /// `StyleModule.advanced` (`CssCompiler.parse1`,
+    /// `CssCompiler.java:287-295`): off at or below compatibility 3.0.
+    advanced: bool,
+}
+
+impl Default for CssAdapter {
+    fn default() -> Self {
+        CssAdapter {
+            keep_generated: None,
+            keep_embed_metadata: false,
+            manifests: None,
+            advanced: true,
+        }
+    }
 }
 
 impl CssAdapter {
@@ -86,6 +100,38 @@ impl CssAdapter {
         self.manifests = Some(manifests);
         self
     }
+
+    /// Set the advanced/legacy gate from the effective
+    /// `-compiler.mxml.compatibility-version` string: `CssCompiler.parse1`
+    /// (`CssCompiler.java:287-295`) disables advanced selectors and
+    /// qualified type selectors when the packed version
+    /// (`MxmlConfiguration.java:112-116`) is at or below
+    /// `VERSION_3_0` (`0x03000000`, `MxmlConfiguration.java:65`).
+    /// An unset or unparseable version reads as the current version
+    /// (advanced), mirroring the zero-version arm.
+    #[must_use]
+    pub fn with_compatibility_version(mut self, version: Option<&str>) -> Self {
+        self.advanced = advanced_for_compatibility(version);
+        self
+    }
+}
+
+/// Packed-version compare against `VERSION_3_0` (`0x03000000`):
+/// `(major, minor, revision) <= (3, 0, 0)` is legacy. Components parse
+/// like `cfgCompatibilityVersion` (`MxmlConfiguration.java:132-179`):
+/// missing trailing components are zero.
+fn advanced_for_compatibility(version: Option<&str>) -> bool {
+    let Some(version) = version else {
+        return true;
+    };
+    let mut triple = [0u32; 3];
+    for (slot, part) in triple.iter_mut().zip(version.split('.')) {
+        match part.trim().parse() {
+            Ok(value) => *slot = value,
+            Err(_) => return true,
+        }
+    }
+    triple > [3, 0, 0]
 }
 
 impl SubCompiler for CssAdapter {
@@ -153,7 +199,7 @@ impl SubCompiler for CssAdapter {
         }
         unit.diagnostics.extend(ordered);
         let sheet = flex_css::parse_stylesheet(&text);
-        let defs = flex_css::r#gen::build_style_defs(&sheet, true);
+        let defs = flex_css::r#gen::build_style_defs(&sheet, self.advanced);
         for import in flex_css::r#gen::collect_imports(&defs) {
             unit.add_dependency(import.path);
         }
@@ -215,13 +261,18 @@ impl SubCompiler for CssAdapter {
             .map_err(|message| fail(source, Stage::Generate, message))?;
         let mut sheet = flex_css::parse_stylesheet(&text);
         // `convertTypeSelector`: qualified type selectors resolve to
-        // qualified class names through the namespace manifests.
-        if let Some(manifests) = &self.manifests {
+        // qualified class names through the namespace manifests (only
+        // on the advanced arm — compat <= 3.0 also clears
+        // `qualifiedTypeSelectors`, `CssCompiler.java:287-295`).
+        if self.advanced
+            && let Some(manifests) = &self.manifests
+        {
             let resolve = |uri: &str, name: &str| manifests.resolve_class_name(uri, name);
             flex_css::r#gen::qualify_sheet(&mut sheet, &resolve);
         }
         let opts = flex_css::r#gen::CodegenOptions {
             module_name: file_stem(&source.name),
+            advanced: self.advanced,
             ..flex_css::r#gen::CodegenOptions::default()
         };
         // Java mangling resolves embeds against the stylesheet's dir.

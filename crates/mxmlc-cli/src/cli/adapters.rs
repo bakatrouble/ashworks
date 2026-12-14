@@ -38,7 +38,15 @@ pub(crate) fn configured_adapters(
     let css = CssAdapter::new()
         .with_keep_generated(keep_config.clone())
         .with_keep_embed_metadata(keep_embed)
-        .with_manifests(manifests.clone());
+        .with_manifests(manifests.clone())
+        // `CssCompiler.parse1` compat gate (`CssCompiler.java:287-295`).
+        .with_compatibility_version(
+            request
+                .args
+                .swc
+                .compiler_mxml_compatibility_version
+                .as_deref(),
+        );
     let fxg = FxgAdapter::with_source_path(source_path.clone())
         .with_keep_generated(keep_config.clone())
         .with_keep_embed_metadata(keep_embed);

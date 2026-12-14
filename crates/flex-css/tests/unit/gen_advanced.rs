@@ -1,7 +1,9 @@
 //! Advanced style-def generation: bucket subjects, null-media clobber,
 //! HashMap property order, fontFamily chains, media rendering.
 
-use flex_css::r#gen::{CodegenOptions, build_style_defs, emit_style_module};
+use flex_css::r#gen::{
+    CodegenOptions, build_style_defs, emit_style_module, font_face_embeds_with_path,
+};
 use flex_css::parse_stylesheet;
 
 fn advanced_opts() -> CodegenOptions {
@@ -213,6 +215,94 @@ fn media_list_rendering_matches_batik() {
         let owned: Vec<String> = segments.iter().copied().map(String::from).collect();
         assert_eq!(escape_media_list(&owned), want, "{segments:?}");
     }
+}
+
+/// Java `Descriptor.getIdentAsString` (`Descriptor.java:212-249`) walks
+/// the lexical chain: `SAC_INTEGER` appends, `SAC_REAL`/`SAC_FUNCTION`
+/// throw `IllegalStateException` (skipped), `SAC_URI` appends its
+/// string; `StyleDef.processFontFamily` (`StyleDef.java:550-559`)
+/// wraps the result in raw double quotes.
+#[test]
+fn font_family_ident_walk_skips_real_and_appends_uri() {
+    let sheet = parse_stylesheet("Button { font-family: 1.5, Verdana; }");
+    let defs = build_style_defs(&sheet, true);
+    let prop = &defs[0].declarations[0].blocks[0].props[0];
+    assert_eq!(prop.value, "\",Verdana\"");
+
+    let sheet = parse_stylesheet("Button { font-family: url(abc), Verdana; }");
+    let defs = build_style_defs(&sheet, true);
+    let prop = &defs[0].declarations[0].blocks[0].props[0];
+    assert_eq!(prop.value, "\"abc,Verdana\"");
+
+    let sheet = parse_stylesheet("Button { font-family: 'a\"b', Verdana; }");
+    let defs = build_style_defs(&sheet, true);
+    let prop = &defs[0].declarations[0].blocks[0].props[0];
+    assert_eq!(prop.value, "\"a\"b,Verdana\"");
+}
+
+/// Java `StyleModule.addAdvancedSelectorToStyleDef`
+/// (`StyleModule.java:541-550`) clears a `"*"` subject value to `""`
+/// only on the subject (rightmost) selector; ancestor universal
+/// selectors keep `"*"` (`StyleSelector.toString`).
+#[test]
+fn ancestor_universal_selector_keeps_star_value() {
+    let sheet = parse_stylesheet("*.c Button { color: red; }");
+    let defs = build_style_defs(&sheet, true);
+    let decl = &defs[0].declarations[0];
+    assert_eq!(decl.selector_text, "*.c Button");
+    assert_eq!(decl.chain[0].value, "*");
+
+    let sheet = parse_stylesheet("Button *.c { color: red; }");
+    let defs = build_style_defs(&sheet, true);
+    let decl = &defs[0].declarations[0];
+    assert_eq!(decl.selector_text, "Button .c");
+    assert_eq!(decl.chain[1].value, "");
+}
+
+/// Java `StyleModule.addFontFaceRule` (`StyleModule.java:833-870`)
+/// keeps only the first `@font-face` per (family, bold, italic)
+/// (`FontFaceRule.getRule`, `FontFaceRule.java:556-575`), whatever
+/// sources later duplicates carry.
+#[test]
+fn font_face_rules_dedup_by_family_bold_italic() {
+    let sheet = parse_stylesheet(
+        "@font-face { font-family: Dup; src: url(a.ttf); }\n\
+         @font-face { font-family: Dup; src: url(b.ttf); }\n\
+         global { color: red; }",
+    );
+    let embeds = font_face_embeds_with_path(&sheet, Some("/x/Main.css"));
+    assert_eq!(embeds.len(), 1, "{embeds:?}");
+    assert!(
+        embeds[0]
+            .attrs
+            .iter()
+            .any(|(k, v)| k == "source" && v.ends_with("a.ttf")),
+        "{:?}",
+        embeds[0].attrs
+    );
+}
+
+/// Java `FontFaceRule.getFlashType` (`FontFaceRule.java:415-440`)
+/// reads `advanced-anti-aliasing` first and `getCompactFontFormat`
+/// (`:442-455`) reads `embed-as-cff` second; both feed `initialize`
+/// embed params (`:121-131`) hashed into the mangled prop name.
+#[test]
+fn font_face_hash_includes_descriptor_aliases() {
+    let mangled = |css: &str| {
+        let sheet = parse_stylesheet(css);
+        font_face_embeds_with_path(&sheet, Some("/x/Main.css"))[0]
+            .prop_name
+            .clone()
+    };
+    let plain = mangled("@font-face { font-family: H; src: url(f.ttf); }");
+    assert_ne!(
+        mangled("@font-face { font-family: H; src: url(f.ttf); advanced-anti-aliasing: true; }"),
+        plain
+    );
+    assert_ne!(
+        mangled("@font-face { font-family: H; src: url(f.ttf); embed-as-cff: true; }"),
+        plain
+    );
 }
 
 #[test]

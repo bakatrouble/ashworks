@@ -137,14 +137,22 @@ fn legacy_subject(ast: &SelectorAst) -> Option<(String, bool)> {
 }
 
 pub(super) fn chain_from_ast(ast: &SelectorAst) -> Vec<SelectorNodeIr> {
+    // Java `StyleModule.addAdvancedSelectorToStyleDef`
+    // (`StyleModule.java:541-550`) clears a `"*"` subject value to `""`
+    // only on the subject (rightmost) selector when it carries
+    // conditions; ancestor universal selectors keep `"*"`.
+    let last = ast.parts.len().saturating_sub(1);
     ast.parts
         .iter()
-        .map(|part| {
+        .enumerate()
+        .map(|(index, part)| {
             let has_conditions =
                 !part.classes.is_empty() || part.id.is_some() || !part.pseudo_classes.is_empty();
+            let cleared_subject =
+                index == last && part.universal && part.type_name.is_none() && has_conditions;
             let value = match &part.type_name {
                 Some(type_name) => type_name.clone(),
-                None if part.universal && !has_conditions => "*".to_string(),
+                None if part.universal && !cleared_subject => "*".to_string(),
                 None => String::new(),
             };
             let mut conditions = Vec::new();

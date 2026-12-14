@@ -86,7 +86,7 @@ impl RuleBodyItemParser<'_, RawDecl, FlexError> for DeclCollector {
 /// `Function(name)` and needs `parse_nested_block` for the arguments, which
 /// cannot cross the `DeclarationParser` boundary, so arguments are
 /// collected recursively here.
-enum Raw {
+pub(crate) enum Raw {
     Ident(String),
     Str(String),
     Hash(String),
@@ -189,23 +189,10 @@ fn raws_to_value(property: &str, mut raw: Vec<Raw>) -> Result<(CssValue, bool), 
     // (Descriptor.java:212-244: idents/strings concatenated, commas
     // bare, other units skipped when `getStringValue` throws).
     if property == "fontFamily" || property == "font-family" {
-        let mut text = String::new();
-        for token in &raw {
-            match token {
-                Raw::Ident(name) | Raw::Str(name) => text.push_str(name),
-                Raw::Num(number) => text.push_str(number),
-                Raw::Comma => text.push(','),
-                Raw::Hash(_)
-                | Raw::Pct(_)
-                | Raw::Dim(..)
-                | Raw::Url(_)
-                | Raw::Func(..)
-                | Raw::Delim(_)
-                | Raw::Colon
-                | Raw::Other => {}
-            }
-        }
-        return Ok((CssValue::Quoted(value::quote_string(&text)), important));
+        // `processFontFamily` (`StyleDef.java:554-557`) concatenates
+        // raw double quotes around the chain — no quote folding.
+        let text = value::ident_chain(&raw);
+        return Ok((CssValue::Quoted(format!("\"{text}\"")), important));
     }
     // `unicodeRange` is handled verbatim in `parse_value` (CSS tokenization
     // folds its `+`/leading zeros into number tokens).
