@@ -46,10 +46,11 @@ pub use font::{
     range_charset, to_swf_font, transcode_font, ttc_face_count,
 };
 pub use fxg::{
-    FxgBitmap, FxgError, FxgFill, FxgGate, FxgGroup, FxgMapping, FxgPiece, FxgPlacement, FxgShape,
-    FxgSprite, FxgStroke, FxgSwf, FxgSwfSprite, FxgTarget, FxgTextWrapper, FxgValidation,
-    FxgWarning, fxg_text_wrappers, fxg_text_wrappers_with_seed, fxg_to_swf, fxg_to_swf_with_class,
-    fxg_to_swf_with_images, parse_fxg_color, transcode_fxg, validate_fxg,
+    FlexResourceResolver, FxgBitmap, FxgError, FxgFill, FxgGate, FxgGroup, FxgMapping, FxgPiece,
+    FxgPlacement, FxgShape, FxgSprite, FxgStroke, FxgSwf, FxgSwfSprite, FxgSymbolClass, FxgTarget,
+    FxgTextWrapper, FxgValidation, FxgWarning, fxg_text_wrappers, fxg_text_wrappers_with_seed,
+    fxg_to_swf, fxg_to_swf_with_class, fxg_to_swf_with_images, parse_fxg_color, transcode_fxg,
+    transcode_fxg_symbol_class, validate_fxg,
 };
 pub use image::{
     ImageError, Jpeg3Asset, JpegAsset, LosslessAsset, Scale9Grid, bitmap_fill_shape,
@@ -68,7 +69,11 @@ pub use svg::{
     transcode_svg, transcode_svg_with_fonts, transcode_svg_with_system_fonts,
 };
 pub use swf_symbol::{ExtractedSymbol, SymbolSource, extract_symbol_tags};
-pub use transcoder::{TRANSCODER_ORDER, TranscoderKind};
+pub use transcoder::{
+    DispatchOutcome, EmbedContext, EmbedRequest, EmbedTranscodeError, RoutedEmbed, SKIN_MIME,
+    TRANSCODER_ORDER, TranscodedAsset, TranscoderKind, mime_for_source, route_embed,
+    transcode_embed,
+};
 pub use xfl::{lower_shape, shape_payload};
 pub use xfl_bitmap::{
     lower_document, lower_document_with_generator, lower_document_with_package,

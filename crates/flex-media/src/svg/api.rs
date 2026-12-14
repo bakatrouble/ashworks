@@ -25,6 +25,7 @@ pub fn transcode_svg_with_fonts(bytes: &[u8], fonts: &[Vec<u8>]) -> Result<SvgSp
         ..SvgSprite::default()
     };
     walk_group(tree.root(), &mut sprite);
+    gate_dropped_text(&xml, &tree, &mut sprite);
     Ok(sprite)
 }
 
@@ -47,6 +48,7 @@ pub fn transcode_svg_with_system_fonts(
         ..SvgSprite::default()
     };
     walk_group(tree.root(), &mut sprite);
+    gate_dropped_text(&xml, &tree, &mut sprite);
     Ok(sprite)
 }
 
@@ -72,6 +74,19 @@ pub fn svg_to_swf_with_fonts(
         raster_base: raster_id_base,
     };
     emit_group(tree.root(), 1.0, &mut cx, &mut out);
+    // Same explicit gate as the classify path: usvg preprocessing
+    // drops text subtrees no supplied font resolves, and Java never
+    // drops text (`drawStringAsShape` vectorizes it,
+    // `AbstractGraphics2D.java:117-126`).
+    if has_text_elements(&xml) && !tree.has_text_nodes() {
+        out.gates.push(Gate {
+            id: String::new(),
+            element: "text",
+            reason: "text elements dropped by usvg preprocessing: no supplied \
+             font resolves this text; wire fontdb/system-fonts, then \
+             vectorize via flattened paths like drawStringAsShape",
+        });
+    }
     Ok(out)
 }
 
@@ -219,21 +234,28 @@ pub fn transcode_svg(bytes: &[u8]) -> Result<SvgSprite, String> {
         ..SvgSprite::default()
     };
     walk_group(tree.root(), &mut sprite);
-    // usvg preprocessing drops text subtrees outright when no font
-    // resolver is configured (default Resolvers use NoFonts) — the walk
-    // above never sees them, so detect the loss from the source XML.
-    if has_text_elements(&xml) && !tree.has_text_nodes() {
+    gate_dropped_text(&xml, &tree, &mut sprite);
+    Ok(sprite)
+}
+
+/// `usvg` preprocessing drops text subtrees outright when no font
+/// resolver covers them (default `Resolvers` use `NoFonts`) — the walk
+/// never sees them, so detect the loss from the source XML and gate
+/// it explicitly instead of emitting an empty sprite. Java's Batik
+/// path vectorizes every `<text>` (`drawStringAsShape`,
+/// `AbstractGraphics2D.java:117-126`), so a dropped subtree is a gate,
+/// never silent.
+fn gate_dropped_text(xml: &[u8], tree: &Tree, sprite: &mut SvgSprite) {
+    if has_text_elements(xml) && !tree.has_text_nodes() {
         gate(
-            &mut sprite,
+            sprite,
             "",
             "text",
             "text elements dropped by usvg preprocessing: no font \
-             resolution with default Resolvers (NoFonts); wire \
-             fontdb/system-fonts, then vectorize via flattened paths \
-             like drawStringAsShape",
+             resolution covers this text; wire fontdb/system-fonts, \
+             then vectorize via flattened paths like drawStringAsShape",
         );
     }
-    Ok(sprite)
 }
 
 /// Gzip sniff mirroring `SVGTranscoder.isGZIPCompressed`: magic `1f 8b`

@@ -214,6 +214,35 @@ pub(crate) fn check_svg(ctx: &EmbedResolveContext<'_>, source: &str, checker: &m
     }
 }
 
+/// FXG embed: resolve, then require a classifiable `Graphic`
+/// document (`FlexFXG2SWFTranscoder.transcode` root check,
+/// `FlexFXG2SWFTranscoder.java:125-186`; failures wrap as
+/// `ExceptionWhileTranscoding`, `AbstractTranscoder.java:416-425`).
+pub(crate) fn check_fxg(ctx: &EmbedResolveContext<'_>, source: &str, checker: &mut Checker<'_>) {
+    let base_dir = ctx.base_dir;
+    let Some(resolved) = resolve_embed(ctx, source, checker.arg("_resolvedSource")) else {
+        let col = checker.col;
+        checker.fail(
+            format!("unable to resolve '{source}' for transcoding"),
+            false,
+            Some(col),
+        );
+        checker.unable(source);
+        return;
+    };
+    let bytes =
+        super::transcode::read_resolved_bytes(base_dir, source, &resolved).unwrap_or_default();
+    if let Err(message) = crate::fxg::transcode_fxg(&bytes) {
+        let col = checker.col;
+        checker.fail(
+            format!("exception during transcoding: {message}"),
+            false,
+            Some(col),
+        );
+        checker.unable(source);
+    }
+}
+
 /// JDK decoder stderr for a JPEG with no SOS segment, verbatim.
 const JPEG_TRUNCATED_TRACE: &str = "\
 Corrupt JPEG data: premature end of data segment

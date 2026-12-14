@@ -1,12 +1,32 @@
-//! Transcoder registry spike.
+//! Transcoder registry.
 //!
 //! Mirrors `flex2.compiler.media.*Transcoder` dispatch
-//! (`AbstractTranscoder(mimeTypes, defineTag, cacheTags)` + `CompilerAPI`
-//! MIME routing) and `fxg/FlexFXG2SWFTranscoder`.
+//! (`AbstractTranscoder(mimeTypes, defineTag, cacheTags)` +
+//! `CompilerAPI` MIME routing) and `fxg/FlexFXG2SWFTranscoder`.
+//! The registered list is `WebTierAPI.getTranscoders`
+//! (`modules/compiler/src/java/flex2/tools/WebTierAPI.java:241-250`):
+//! JPEG, LosslessImage, SVG, Sound, Movie, Font, Data, XML, Skin,
+//! PBJ. FXG has no `@Embed` transcoder in that list (`.fxg` units go
+//! through `FXGCompiler`, `WebTierAPI.java:291-292`); the port keeps
+//! an `Fxg` kind for its linker/FXGCompiler-analog paths and routes
+//! `text/fxg` to [`super::fxg::transcode_fxg_symbol_class`] from the
+//! unified dispatch only as an explicit port extension (see
+//! `dispatch::route_embed`).
 //!
-//! Documented pipeline order (plan §1.2): fonts → images → MP3 → SVG → FXG.
-//! Each variant names the planned Rust crate; `transcode_stub` does no real
-//! parsing — it only records which SWF tag family the linker should emit.
+//! Unified `[Embed]` dispatch lives in [`dispatch`]
+//! (`EmbedUtil.transcode`, `EmbedUtil.java:46-262`); font location
+//! resolution in [`font_dispatch`] (`FontTranscoder.getDefineFont`,
+//! `FontTranscoder.java:251-308`).
+
+mod dispatch;
+mod execute;
+pub(crate) mod font_dispatch;
+
+pub use dispatch::{
+    DispatchOutcome, EmbedContext, EmbedRequest, EmbedTranscodeError, RoutedEmbed, SKIN_MIME,
+    TranscodedAsset, mime_for_source, route_embed,
+};
+pub use execute::transcode_embed;
 
 /// One media transcoder, in pipeline order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -70,10 +90,22 @@ pub const TRANSCODER_ORDER: &[TranscoderKind] = &[
     TranscoderKind::Skin,
 ];
 
+/// Scale-9 corner attributes (`AbstractTranscoder.java:59-62`).
+const SCALE9_ATTRS: &[&str] = &[
+    "scaleGridTop",
+    "scaleGridLeft",
+    "scaleGridBottom",
+    "scaleGridRight",
+];
+
 impl TranscoderKind {
     /// MIME types handled (mirrors `MimeMappings` + the transcoder ctor
     /// args; the font list matches `FontTranscoder`'s
-    /// `application/x-font*` registrations).
+    /// `application/x-font*` registrations, `FontTranscoder.java:67`).
+    /// `application/x-font-truetype-collection` is `MimeMappings.TTC`
+    /// (`MimeMappings.java:45`); the historical port spelling
+    /// `application/x-font-ttc` stays accepted for the linker's
+    /// existing routing.
     #[must_use]
     pub fn mime_types(&self) -> &'static [&'static str] {
         match self {
@@ -81,6 +113,7 @@ impl TranscoderKind {
                 "application/x-font",
                 "application/x-font-truetype",
                 "application/x-font-opentype",
+                "application/x-font-truetype-collection",
                 "application/x-font-ttc",
                 "application/x-dfont",
             ],
@@ -144,6 +177,101 @@ impl TranscoderKind {
         }
     }
 
+    /// Java transcoder class name for `mime` (`UnsupportedAttribute`
+    /// messages carry `getClass().getName()`,
+    /// `AbstractTranscoder.java:110`). The `Data` kind splits into
+    /// `XMLTranscoder` (`text/xml`) and `DataTranscoder`
+    /// (`application/octet-stream`), its two Java registrations.
+    #[must_use]
+    pub fn java_class_name(&self, mime: &str) -> &'static str {
+        match self {
+            Self::Font => "flex2.compiler.media.FontTranscoder",
+            Self::Jpeg => "flex2.compiler.media.JPEGTranscoder",
+            Self::LosslessImage => "flex2.compiler.media.LosslessImageTranscoder",
+            Self::Mp3Sound => "flex2.compiler.media.SoundTranscoder",
+            Self::Svg => "flex2.compiler.media.SVGTranscoder",
+            Self::Fxg => "flex2.compiler.fxg.FlexFXG2SWFTranscoder",
+            Self::Movie => "flex2.compiler.media.MovieTranscoder",
+            Self::Data => {
+                if mime.eq_ignore_ascii_case("text/xml") {
+                    "flex2.compiler.media.XMLTranscoder"
+                } else {
+                    "flex2.compiler.media.DataTranscoder"
+                }
+            }
+            Self::Pbj => "flex2.compiler.media.PBJTranscoder",
+            Self::Skin => "flex2.compiler.media.SkinTranscoder",
+        }
+    }
+
+    /// Supported `[Embed]` attributes (`isSupportedAttribute` per
+    /// transcoder): fonts `FontTranscoder.java:81-93`; images
+    /// `ImageTranscoder.java:51-57` (scale-9 four + `smoothing`) plus
+    /// `compression`/`quality` for lossless
+    /// (`LosslessImageTranscoder.java:61-66`); sound none
+    /// (`SoundTranscoder.java:96-99`); SVG scale-9 only
+    /// (`SVGTranscoder.java:68-71`); movie `symbol` + scale-9 + font
+    /// faces (`MovieTranscoder.java:60-65`); skin `skinClass` only
+    /// (`SkinTranscoder.java:176-186`); XML `encoding`
+    /// (`XMLTranscoder.java:126-129`); data/PBJ none
+    /// (`DataTranscoder.java:95-98`, `PBJTranscoder.java:73-76`).
+    /// FXG has no `AbstractTranscoder` registration; the port accepts
+    /// the scale-9 set its sprite path applies.
+    #[must_use]
+    pub fn supported_attributes(&self, mime: &str) -> &'static [&'static str] {
+        match self {
+            Self::Font => &[
+                "fontName",
+                "fontStyle",
+                "fontWeight",
+                "fontFamily",
+                "unicodeRange",
+                "flashType",
+                "advancedAntiAliasing",
+                "systemFont",
+                "sourceList",
+                "embedAsCFF",
+            ],
+            Self::Jpeg => &[
+                "scaleGridTop",
+                "scaleGridLeft",
+                "scaleGridBottom",
+                "scaleGridRight",
+                "smoothing",
+            ],
+            Self::LosslessImage => &[
+                "compression",
+                "quality",
+                "scaleGridTop",
+                "scaleGridLeft",
+                "scaleGridBottom",
+                "scaleGridRight",
+                "smoothing",
+            ],
+            Self::Mp3Sound | Self::Pbj => &[],
+            Self::Svg | Self::Fxg => SCALE9_ATTRS,
+            Self::Movie => &[
+                "symbol",
+                "scaleGridTop",
+                "scaleGridLeft",
+                "scaleGridBottom",
+                "scaleGridRight",
+                "fontName",
+                "fontFamily",
+                "fontWeight",
+                "fontStyle",
+            ],
+            Self::Data => {
+                if mime.eq_ignore_ascii_case("text/xml") {
+                    &["encoding"]
+                } else {
+                    &[]
+                }
+            }
+            Self::Skin => &["skinClass"],
+        }
+    }
+
     /// Route a MIME type to its transcoder (case-insensitive).
     #[must_use]
     pub fn for_mime(mime: &str) -> Option<Self> {
@@ -151,14 +279,5 @@ impl TranscoderKind {
             .iter()
             .copied()
             .find(|k| k.mime_types().iter().any(|m| m.eq_ignore_ascii_case(mime)))
-    }
-
-    /// Spike transcode: no real parsing — return the SWF tag-family hint the
-    /// linker should emit for `bytes` of this kind (see [`TranscoderKind::output_tag`]).
-    /// Real work (per plan §1.2: `ttf-parser`/`image`/`nanomp3`/`usvg`/hand
-    /// port) is a documented gap.
-    #[must_use]
-    pub fn transcode_stub(&self, _bytes: &[u8]) -> &'static str {
-        self.output_tag()
     }
 }

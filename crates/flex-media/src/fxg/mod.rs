@@ -42,6 +42,7 @@ mod paint;
 mod parse;
 mod path;
 mod scan;
+pub mod symbol;
 mod text;
 mod textgen;
 mod tree;
@@ -55,5 +56,6 @@ pub use emit::{
     FxgBitmap, FxgGroup, FxgPiece, FxgPlacement, FxgSwf, FxgSwfSprite, FxgTarget, fxg_to_swf,
     fxg_to_swf_with_class, fxg_to_swf_with_images,
 };
+pub use symbol::{FlexResourceResolver, FxgSymbolClass, transcode_fxg_symbol_class};
 pub use text::{FxgTextWrapper, fxg_text_wrappers, fxg_text_wrappers_with_seed};
 pub use validate::{FxgError, FxgValidation, FxgWarning, validate_fxg};

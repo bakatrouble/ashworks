@@ -211,10 +211,26 @@ fn lower_member(
     }
 }
 
-/// Reflection info with intra-unit inheritance: own members plus members
-/// inherited through `super_class` chains within the same lowered
-/// program (mirrors `TypeAnalyzer`/`ClassInfo` for the single-unit
-/// case; cross-unit hosts still need the driver type table).
+/// Record one member into the kind lists (`Info.java:158-219`).
+fn record_member(info: &mut ClassInfo, member: &Member) {
+    let (name, list): (String, Option<&mut Vec<String>>) = match member {
+        Member::Var(v) => (v.name.clone(), None),
+        Member::Getter(g) => (g.name.clone(), Some(&mut info.getters)),
+        Member::Setter(s) => (s.name.clone(), Some(&mut info.setters)),
+        Member::Method(m) => (m.name.clone(), Some(&mut info.functions)),
+    };
+    if !info.methods.contains(&name) {
+        info.methods.push(name.clone());
+    }
+    if let Some(list) = list
+        && !list.contains(&name)
+    {
+        list.push(name);
+    }
+}
+
+/// Reflection info with intra-unit inheritance: own members plus
+/// inherited ones (mirrors `TypeAnalyzer`/`ClassInfo`, single-unit).
 #[must_use]
 pub fn build_class_infos(program: &Program) -> HashMap<String, ClassInfo> {
     let by_name: HashMap<&str, &ClassDef> = program
@@ -229,18 +245,9 @@ pub fn build_class_infos(program: &Program) -> HashMap<String, ClassInfo> {
             skin_parts: crate::skin_part::collect_inherited(class, program),
             ..Default::default()
         };
-        // Own members first (insertion order), then inherited ones the
-        // class does not override.
+        // Own members first, then inherited (`record_member` splits kinds).
         for member in &class.members {
-            let name = match member {
-                Member::Var(v) => v.name.clone(),
-                Member::Getter(g) => g.name.clone(),
-                Member::Setter(s) => s.name.clone(),
-                Member::Method(m) => m.name.clone(),
-            };
-            if !info.methods.contains(&name) {
-                info.methods.push(name);
-            }
+            record_member(&mut info, member);
         }
         let mut cursor = class.super_class.as_deref();
         let mut seen = 0;
@@ -270,15 +277,7 @@ pub fn build_class_infos(program: &Program) -> HashMap<String, ClassInfo> {
                 break;
             };
             for member in &parent.members {
-                let name = match member {
-                    Member::Var(v) => v.name.clone(),
-                    Member::Getter(g) => g.name.clone(),
-                    Member::Setter(s) => s.name.clone(),
-                    Member::Method(m) => m.name.clone(),
-                };
-                if !info.methods.contains(&name) {
-                    info.methods.push(name);
-                }
+                record_member(&mut info, member);
             }
             for iface in &parent.interfaces {
                 if !info.interfaces.contains(iface) {
