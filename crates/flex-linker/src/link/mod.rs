@@ -47,7 +47,7 @@ pub use console::link_console;
 pub use emit::{emit_asset_tags, link_with_assets, link_with_framework};
 pub use finalize::{
     css_embed_asset_order, cursor_embed_class_name, finalize_asset_tags, swc_binary_asset_map,
-    symbol_class_emit_order, symbol_class_emit_walk, symbol_class_order,
+    swc_contains_entry, symbol_class_emit_order, symbol_class_emit_walk, symbol_class_order,
 };
 pub use flex_movie::{FlexBootstrap, link_flex_movie};
 pub use prepare::{PreparedAsset, asset_tag_hint, prepare_assets};

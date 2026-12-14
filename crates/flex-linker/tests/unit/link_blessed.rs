@@ -17,6 +17,30 @@ fn assets_swf() -> Option<Vec<u8>> {
     }
 }
 
+/// Resolved `Assets.swf` source behind the blessed cursor class
+/// names: the `VirtualZipFile` name `<framework.swc>$Assets.swf`
+/// (`VirtualZipFile.java:187-188`) at the fixture flexlib that
+/// carries `framework.swc` (same roots as [`fixture_bytes`], bin
+/// root first). At the bless flexlib its Java hash is `298482229`,
+/// so the derived names match the blessed `SymbolClass` entries
+/// byte-exact (`AtEmbed.java:210-213,484-488`).
+fn blessed_assets_resolved_source() -> String {
+    let roots = [
+        "/home/user/Applications/apache-flex-sdk-4.16.1-bin".to_string(),
+        format!(
+            "{}/../../apache-flex-sdk-4.16.1-src",
+            env!("CARGO_MANIFEST_DIR")
+        ),
+    ];
+    let root = roots
+        .iter()
+        .find(|root| {
+            std::path::Path::new(&format!("{root}/frameworks/libs/framework.swc")).exists()
+        })
+        .unwrap_or(&roots[0]);
+    format!("{root}/frameworks/libs/framework.swc$Assets.swf").replace('\\', "/")
+}
+
 fn shader_assets(with_mask: bool) -> Option<Vec<flex_linker::link::EmbedAsset>> {
     let mut assets = framework_shader_assets()?;
     if with_mask {
@@ -81,8 +105,9 @@ fn blessed_spark_cobalt_css_parity() {
         eprintln!("skip: shader PBJs absent");
         return;
     };
+    let resolved = blessed_assets_resolved_source();
     let mut assets = vec![swf_symbol_asset(
-        &class_embed_css_name("mx.skins.cursor.BusyCursor"),
+        &class_embed_css_name("Assets.swf", "mx.skins.cursor.BusyCursor", &resolved),
         "mx.skins.cursor.BusyCursor",
         &assets_swf,
     )];
@@ -103,8 +128,9 @@ fn blessed_ant_test_app_parity() {
         eprintln!("skip: shader PBJs absent");
         return;
     };
+    let resolved = blessed_assets_resolved_source();
     let mut assets = vec![swf_symbol_asset(
-        &class_embed_css_name("mx.skins.cursor.BusyCursor"),
+        &class_embed_css_name("Assets.swf", "mx.skins.cursor.BusyCursor", &resolved),
         "mx.skins.cursor.BusyCursor",
         &assets_swf,
     )];
@@ -128,6 +154,7 @@ fn blessed_spark_hello_world_parity() {
         eprintln!("skip: shader PBJs absent");
         return;
     };
+    let resolved = blessed_assets_resolved_source();
     let mut assets = Vec::new();
     for symbol in [
         "mx.skins.cursor.DragLink",
@@ -137,7 +164,7 @@ fn blessed_spark_hello_world_parity() {
         "mx.skins.cursor.DragCopy",
     ] {
         assets.push(swf_symbol_asset(
-            &class_embed_css_name(symbol),
+            &class_embed_css_name("Assets.swf", symbol, &resolved),
             symbol,
             &assets_swf,
         ));

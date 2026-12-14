@@ -116,6 +116,7 @@ impl Default for MovieSettings {
 }
 
 pub mod assets;
+pub mod assets_resolved;
 pub mod frame_abcs;
 pub mod frame_claims;
 pub mod frames;

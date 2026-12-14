@@ -6,6 +6,48 @@ use super::movie_assets::{
 };
 use mxmlc_cli::movie::link::link_movie;
 
+/// Resolved `Assets.swf` source the production staging derives for
+/// this fixture: no SWC in the fixture flexlib carries an
+/// `Assets.swf` entry, so staging falls back to the loose file
+/// (`LocalFile.getName()`, `LocalFile.java:54-63`) at
+/// `<flexlib>/projects/framework/assets/Assets.swf` — the path
+/// [`framework_assets_swf`] reads. The generated class names hash
+/// this string (`AtEmbed.java:210-213,484-488`); the temp-dir path
+/// makes the JDK bucket walk below fixture-derived, not hard-coded.
+fn fixture_resolved_source(dir: &std::path::Path) -> String {
+    dir.join("projects/framework/assets/Assets.swf")
+        .to_string_lossy()
+        .replace('\\', "/")
+}
+
+/// Expected cursor export order: Java `Assets` map bucket walk
+/// (`Assets.java:42`, initial capacity 4) over the generated class
+/// names at `styles_embed_classes` entries, mapped back to symbols
+/// — the `wanted_cursor_symbols` rule, recomputed here from the
+/// fixture's actual resolved source.
+fn walk_order(symbols: &[&str], resolved_source: &str, styles_embed_classes: usize) -> Vec<String> {
+    let names: Vec<String> = symbols
+        .iter()
+        .map(|symbol| flex_linker::cursor_embed_class_name(symbol, resolved_source))
+        .collect();
+    let capacity = flex_linker::hashset_capacity_from(4, styles_embed_classes);
+    flex_linker::hashset_order_with_capacity(names.clone(), capacity)
+        .into_iter()
+        .map(|name| {
+            let index = names.iter().position(|n| n == &name).unwrap_or(usize::MAX);
+            symbols[index].to_string()
+        })
+        .collect()
+}
+
+const CURSOR_SYMBOLS: [&str; 5] = [
+    "mx.skins.cursor.BusyCursor",
+    "mx.skins.cursor.DragLink",
+    "mx.skins.cursor.DragReject",
+    "mx.skins.cursor.DragMove",
+    "mx.skins.cursor.DragCopy",
+];
+
 /// `_Test_Styles` unit whose generated embed classes number `n`. They are
 /// the entries Java inserts into the unit's `Assets` map, whose capacity
 /// orders the staged symbols (`EmbedUtil.java:119-127`, `Assets.java:42`).
@@ -74,8 +116,9 @@ fn wanted_cursors_follow_the_frame_shape() {
     );
     // DragManager linked adds the drag cursors. The Java asset map's
     // table capacity grows with the number of generated embed classes
-    // (`Assets.java:42`), so the bucket walk at that capacity places
-    // BusyCursor after the first three drag cursors here.
+    // (`Assets.java:42`), so the export order is the JDK bucket walk
+    // over the generated class names at that capacity — derived from
+    // the fixture's resolved source (see `walk_order`).
     let drag = linked_set(&["mx.managers:DragManager"]);
     let mut all_defs: Vec<String> = drag.iter().cloned().collect();
     all_defs.extend((0..52).map(|i| format!("dep{i}")));
@@ -91,13 +134,7 @@ fn wanted_cursors_follow_the_frame_shape() {
     .expect("link");
     assert_eq!(
         export_assets(&bytes),
-        vec![
-            "mx.skins.cursor.DragLink".to_string(),
-            "mx.skins.cursor.DragReject".to_string(),
-            "mx.skins.cursor.DragMove".to_string(),
-            "mx.skins.cursor.BusyCursor".to_string(),
-            "mx.skins.cursor.DragCopy".to_string(),
-        ]
+        walk_order(&CURSOR_SYMBOLS, &fixture_resolved_source(&dir), 52)
     );
     std::fs::remove_dir_all(&dir).ok();
 }
@@ -162,6 +199,7 @@ fn embed_unit_cursor_copies_yield_to_wanted_order() {
         flex_linker::LinkUnit::new("Test", &["Test"], flex_linker::minimal_abc_bytes(), true),
         styles_unit_with_embeds(40),
     ];
+    let resolved = fixture_resolved_source(&dir);
     for symbol in [
         "mx.skins.cursor.DragMove",
         "mx.skins.cursor.DragCopy",
@@ -169,7 +207,7 @@ fn embed_unit_cursor_copies_yield_to_wanted_order() {
         "mx.skins.cursor.DragReject",
         "mx.skins.cursor.BusyCursor",
     ] {
-        let class_name = flex_linker::cursor_embed_class_name(symbol);
+        let class_name = flex_linker::cursor_embed_class_name(symbol, &resolved);
         let mut unit = flex_linker::LinkUnit::new(
             &format!("{class_name}.as"),
             &[class_name.as_str()],
@@ -215,17 +253,12 @@ fn embed_unit_cursor_copies_yield_to_wanted_order() {
         &reachable_of(&units),
     ))
     .expect("link");
-    assert_eq!(
-        export_assets(&bytes),
-        vec![
-            "mx.skins.cursor.BusyCursor".to_string(),
-            "mx.skins.cursor.DragLink".to_string(),
-            "mx.skins.cursor.DragReject".to_string(),
-            "mx.skins.cursor.DragMove".to_string(),
-            "mx.skins.cursor.DragCopy".to_string(),
-            "com.example.Other".to_string(),
-        ]
-    );
+    // Wanted copies splice in at the first removed copy's slot
+    // (bucket order at 40 embed classes), the interleaved unit
+    // embed trails them in the exported partition.
+    let mut expected = walk_order(&CURSOR_SYMBOLS, &resolved, 40);
+    expected.push("com.example.Other".to_string());
+    assert_eq!(export_assets(&bytes), expected);
     std::fs::remove_dir_all(&dir).ok();
 }
 
@@ -259,13 +292,7 @@ fn cursor_map_capacity_follows_styles_reference_set() {
     .expect("link");
     assert_eq!(
         export_assets(&bytes),
-        vec![
-            "mx.skins.cursor.BusyCursor".to_string(),
-            "mx.skins.cursor.DragLink".to_string(),
-            "mx.skins.cursor.DragReject".to_string(),
-            "mx.skins.cursor.DragMove".to_string(),
-            "mx.skins.cursor.DragCopy".to_string(),
-        ]
+        walk_order(&CURSOR_SYMBOLS, &fixture_resolved_source(&dir), 40)
     );
     std::fs::remove_dir_all(&dir).ok();
 }
@@ -301,9 +328,10 @@ fn named_swf_symbol_exports_without_a_name_carveout() {
     std::fs::write(assets_dir.join("Assets.swf"), tiny_swf(&tags)).expect("write Assets.swf");
     write_asset_swc(&dir, "cursor.swc", &[]);
 
+    let resolved = fixture_resolved_source(&dir);
     let class_names: Vec<String> = symbols
         .iter()
-        .map(|(symbol, _)| flex_linker::cursor_embed_class_name(symbol))
+        .map(|(symbol, _)| flex_linker::cursor_embed_class_name(symbol, &resolved))
         .collect();
     let class_refs: Vec<&str> = class_names.iter().map(String::as_str).collect();
     let mut styles = flex_linker::LinkUnit::new(

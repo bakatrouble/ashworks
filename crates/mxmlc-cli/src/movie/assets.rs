@@ -1,5 +1,7 @@
 use std::collections::{HashMap, HashSet};
 
+use super::assets_resolved::{assets_swf_resolved_source, framework_assets_swf};
+
 /// Framework `ByteArray` shader assets in reference define order (the
 /// `SwcLibrary` asset flow: each `ByteArray` rides with its `*_ShaderClass`
 /// script, which sets the `ExportAssets` order).
@@ -52,10 +54,6 @@ const DRAG_CURSOR_SYMBOLS: [&str; 4] = [
     "mx.skins.cursor.DragCopy",
 ];
 
-/// `Assets.swf` carrying the cursor/symbol closures, relative to the
-/// frameworks directory (sibling of `libs/` holding the linked SWCs).
-const FRAMEWORK_ASSETS_SWF: &str = "projects/framework/assets/Assets.swf";
-
 /// Linked definitions with both QName folds (catalog ids are colon-form,
 /// units may be dot-form — same folding as the duplicate check above).
 fn linked_def_set(framework: &[flex_linker::FrameworkScript]) -> HashSet<String> {
@@ -91,22 +89,6 @@ fn linked_binary_payloads(framework: &[flex_linker::FrameworkScript]) -> HashMap
         }
     }
     payloads
-}
-
-/// Locate `Assets.swf` from a linked SWC path (`<flexlib>/libs/<swc>` →
-/// `<flexlib>/projects/framework/assets/Assets.swf`). `None` when no
-/// framework SWC is linked or the file is absent (hermetic runs, or a
-/// flexlib without project sources — cursor staging is skipped, never
-/// an error).
-fn framework_assets_swf(framework: &[flex_linker::FrameworkScript]) -> Option<Vec<u8>> {
-    let loc = framework.first()?.swc_location.clone();
-    let libs = std::path::Path::new(&loc).parent()?;
-    if libs.file_name()?.to_string_lossy() != "libs" {
-        return None;
-    }
-    let flexlib = libs.parent()?;
-    let path = flexlib.join(FRAMEWORK_ASSETS_SWF);
-    std::fs::read(path).ok()
 }
 
 /// Wanted `DefineBinaryData` classes in reference define order.
@@ -171,6 +153,7 @@ fn wanted_cursor_symbols(
     styles_embed_classes: usize,
     has_styles: bool,
     derived: Option<Vec<String>>,
+    resolved_source: &str,
 ) -> Vec<String> {
     if bootstrap.loader_class.is_none() {
         // Single-frame apps bind no cursors.
@@ -205,7 +188,7 @@ fn wanted_cursor_symbols(
     }
     let names: Vec<String> = wanted
         .iter()
-        .map(|symbol| flex_linker::cursor_embed_class_name(symbol))
+        .map(|symbol| flex_linker::cursor_embed_class_name(symbol, resolved_source))
         .collect();
     // Java's asset map starts at the `Assets.java:42` capacity and grows
     // over the generated embed classes, not over the cursor names staged
@@ -232,6 +215,7 @@ fn wanted_cursor_symbols(
 fn derived_cursor_symbols(
     units: &[flex_linker::LinkUnit],
     assets_swf: &[u8],
+    resolved_source: &str,
 ) -> Option<Vec<String>> {
     let mut defs: HashSet<String> = HashSet::new();
     for unit in units {
@@ -253,7 +237,7 @@ fn derived_cursor_symbols(
                 // ExportAssets at `TagDecoder.java:491-492`). Whether a
                 // symbol is staged is decided by the compiled link closure
                 // (`EmbedUtil.java:119-127`), never by the literal name.
-                let class_name = flex_linker::cursor_embed_class_name(&symbol);
+                let class_name = flex_linker::cursor_embed_class_name(&symbol, resolved_source);
                 if defs.contains(&class_name) {
                     symbols.push(symbol);
                 }
@@ -290,7 +274,9 @@ pub(crate) fn stage_movie_assets(
         .filter(|unit| reachable.contains(&unit.name))
         .flat_map(|unit| unit.embeds.iter().cloned())
         .collect();
-    if let Some(swf_bytes) = assets_swf {
+    if let (Some(swf_bytes), Some(resolved_source)) =
+        (assets_swf, assets_swf_resolved_source(framework))
+    {
         // Java sizes the unit's `Assets` map from the `_Styles` source's
         // generated embed declarations (`EmbedUtil.java:119-127`,
         // `StyleDef.vm:45-47`, `Assets.java:42`). The port's reference set
@@ -304,7 +290,7 @@ pub(crate) fn stage_movie_assets(
             .max()
             .unwrap_or(0);
         let has_styles = units.iter().any(|unit| unit.name.contains("_Styles"));
-        let derived = derived_cursor_symbols(units, &swf_bytes);
+        let derived = derived_cursor_symbols(units, &swf_bytes, &resolved_source);
         // The generated `_class_embed_css_…` units also register these
         // symbols as unit embeds (in compile order); staging the same
         // symbol twice would let dedup keep the first copy's position.
@@ -319,10 +305,11 @@ pub(crate) fn stage_movie_assets(
             styles_embed_classes,
             has_styles,
             derived,
+            &resolved_source,
         );
         let mut wanted_assets: Vec<flex_linker::EmbedAsset> = Vec::with_capacity(wanted.len());
         for symbol in &wanted {
-            let class_name = flex_linker::cursor_embed_class_name(symbol);
+            let class_name = flex_linker::cursor_embed_class_name(symbol, &resolved_source);
             wanted_assets.push(flex_linker::EmbedAsset::new(
                 &class_name,
                 flex_linker::AssetKind::SwfSymbol {

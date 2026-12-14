@@ -262,14 +262,16 @@ fn embed_value(
     let swf = source.to_ascii_lowercase().ends_with(".swf");
     match (swf, arg("symbol")) {
         (true, Some(symbol)) => {
-            let class = flex_media::class_embed_css_name(&symbol);
             // `AtEmbed.tokenizeAndResolveSource` augmentation (reference
             // order: symbol, _file, original, _resolvedSource, source, _line).
             // The relative source resolves against the stylesheet's own
             // archive when it contains the entry; otherwise against the
             // first linked archive that does (`mx.swc` has no
             // `Assets.swf`; the reference resolves it to
-            // `framework.swc$Assets.swf`).
+            // `framework.swc$Assets.swf`). This is Java's
+            // `resolvedFile.getName()` (`AtEmbed.java:484-488`): a SWC
+            // entry's `VirtualZipFile` name is `<zip path>$<entry>`
+            // (`VirtualZipFile.java:187-188`), here `<origin>$<source>`.
             let own_contains = sheets
                 .iter()
                 .any(|(o, _, entries, _)| o == origin && entries.iter().any(|e| e == &source));
@@ -282,6 +284,14 @@ fn embed_value(
                     .map_or(origin, |(o, _, _, _)| o.as_str())
             };
             let resolved = format!("{resolved_origin}${source}");
+            // Generated class name: Java appends
+            // `"_" + resolved.hashCode()` for `_embed_css_` embeds
+            // (`AtEmbed.java:208-215`) and hashes the same resolved
+            // string in the attribute map (`AtEmbed.java:482-488`), so
+            // the name derives from this `resolved`, with `original`
+            // the truncated source (`AtEmbed.java:473-477,485`).
+            let original_source = source.split('#').next().unwrap_or(&source);
+            let class = flex_media::class_embed_css_name(original_source, &symbol, &resolved);
             // SWC sheets attribute embeds to `<swc>$defaults.css`; theme
             // file sheets (origin already a `.css` path/entry) keep theirs.
             let file = if std::path::Path::new(origin)

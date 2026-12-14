@@ -68,14 +68,36 @@ pub fn css_embed_asset_order(class_names: &[String]) -> Vec<usize> {
 }
 
 /// `SymbolClass`-bound class name for an `Assets.swf` cursor/symbol
-/// export (mirrors the generated `_class_embed_*` names the reference
-/// `SymbolClass` binds: `flex_media::class_embed_css_name`).
+/// export (mirrors the generated `_class_embed_css_*` names the
+/// reference `SymbolClass` binds: `flex_media::class_embed_css_name`).
+///
+/// `resolved_source` is the `AtEmbed` resolved name for the
+/// `Assets.swf` embed (`resolvedFile.getName()` with `'\'` -> `'/'`,
+/// `AtEmbed.java:484-488`): for the stock SDK the `VirtualZipFile` name
+/// `<framework.swc path>$Assets.swf` (`VirtualZipFile.java:187-188`).
+/// The hash segment is `java_string_hash(resolved_source)`
+/// (`AtEmbed.java:210-213`), never a pinned constant.
 ///
 /// `pub` so the CLI movie path can stage cursor symbols without depending
 /// on `flex-media` directly.
 #[must_use]
-pub fn cursor_embed_class_name(symbol: &str) -> String {
-    class_embed_css_name(symbol)
+pub fn cursor_embed_class_name(symbol: &str, resolved_source: &str) -> String {
+    class_embed_css_name("Assets.swf", symbol, resolved_source)
+}
+
+/// Whether the SWC zip at `path` carries `entry`. Unreadable archives
+/// carry nothing: callers probing for a resolved asset never fail for
+/// a missing entry (`pub` for the CLI movie path, which mirrors the
+/// Java `PathResolver` archive search for `Assets.swf`).
+#[must_use]
+pub fn swc_contains_entry(path: &str, entry: &str) -> bool {
+    let Ok(file) = std::fs::File::open(path) else {
+        return false;
+    };
+    let Ok(mut zip) = zip::ZipArchive::new(file) else {
+        return false;
+    };
+    zip.by_name(entry).is_ok()
 }
 
 /// Binary-asset payloads carried by one SWC's `library.swf`: class name →
