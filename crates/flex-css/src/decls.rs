@@ -182,6 +182,31 @@ fn raws_to_value(property: &str, mut raw: Vec<Raw>) -> Result<(CssValue, bool), 
         important = true;
         raw.truncate(raw.len() - 2);
     }
+    // `fontFamily` (the dehyphenized name Java compares in
+    // `StyleDef.extractProperties`, StyleDef.java:480-483) walks the
+    // whole lexical chain: `processFontFamily` (StyleDef.java:550-559)
+    // stores `"` + `Descriptor.getIdentAsString()` + `"`
+    // (Descriptor.java:212-244: idents/strings concatenated, commas
+    // bare, other units skipped when `getStringValue` throws).
+    if property == "fontFamily" || property == "font-family" {
+        let mut text = String::new();
+        for token in &raw {
+            match token {
+                Raw::Ident(name) | Raw::Str(name) => text.push_str(name),
+                Raw::Num(number) => text.push_str(number),
+                Raw::Comma => text.push(','),
+                Raw::Hash(_)
+                | Raw::Pct(_)
+                | Raw::Dim(..)
+                | Raw::Url(_)
+                | Raw::Func(..)
+                | Raw::Delim(_)
+                | Raw::Colon
+                | Raw::Other => {}
+            }
+        }
+        return Ok((CssValue::Quoted(value::quote_string(&text)), important));
+    }
     // `unicodeRange` is handled verbatim in `parse_value` (CSS tokenization
     // folds its `+`/leading zeros into number tokens).
     let mut groups: Vec<&[Raw]> = Vec::new();

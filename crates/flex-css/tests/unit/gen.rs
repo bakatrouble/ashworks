@@ -217,6 +217,33 @@ fn property_emission_follows_java_hashmap_order() {
     );
 }
 
+/// Java `StyleDef.processFontFamily` (`StyleDef.java:550-559`) walks
+/// the whole lexical chain via `Descriptor.getIdentAsString`
+/// (`Descriptor.java:212-244`): idents/strings concatenated, commas
+/// bare. `Times New Roman` (three idents) collapses with no separator.
+#[test]
+fn font_family_value_is_ident_chain_string() {
+    let sheet = parse_stylesheet("Button { font-family: \"Verdana\", sans-serif; }");
+    let defs = build_style_defs(&sheet, true);
+    let prop = &defs[0].declarations[0].blocks[0].props[0];
+    assert_eq!(prop.name, "fontFamily");
+    assert_eq!(prop.value, "\"Verdana,sans-serif\"");
+
+    let sheet = parse_stylesheet("Button { font-family: Times New Roman, serif; }");
+    let defs = build_style_defs(&sheet, true);
+    let prop = &defs[0].declarations[0].blocks[0].props[0];
+    assert_eq!(prop.value, "\"TimesNewRoman,serif\"");
+
+    let sheet = parse_stylesheet("Button { font-family: 'Courier New', monospace; }");
+    let out = emit_style_module(&sheet, &advanced_opts(), None);
+    assert!(
+        out.code
+            .contains("setLocalStyle('fontFamily', \"Courier New,monospace\");"),
+        "{}",
+        out.code
+    );
+}
+
 #[test]
 fn conditions_and_effects() {
     let sheet = parse_stylesheet(
