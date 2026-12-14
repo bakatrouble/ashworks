@@ -5,26 +5,94 @@ use flex_compiler_core::{
     CompilationUnit, CompileConfig, Driver, LinkInput, NullBenchmark, PreLink, Source, SubCompiler,
     SymbolTable,
     adapters::{
-        I18nAdapter, bundle_class_name, bundle_package, bundle_short_name, emit_bundle_source,
-        escape_as_string, parse_properties,
+        I18nAdapter, PropValue, bundle_class_name, bundle_package, bundle_short_name,
+        emit_bundle_source, emit_bundle_source_typed, escape_as_string, parse_properties,
+        parse_properties_detailed,
     },
 };
 
 #[test]
 fn properties_parse_matches_reference_edges() {
     // Comments, continuations, escapes, separators (first wins).
+    // A bare key (no separator) is dropped: Java `loadProperty`
+    // returns null when the separator probe hits end-of-line
+    // (`OrderedProperties.java:466-482`). `greeting=` keeps `""`.
     let pairs = parse_properties(
-        "# comment\n! bang\ntitle=Hello\\u0020World\nkey : spaced value\nbare\ncont=one\\\n   two\n",
+        "# comment\n! bang\ntitle=Hello\\u0020World\nkey : spaced value\nbare\ngreeting=\ncont=one\\\n   two\n",
     );
     assert_eq!(
         pairs,
         vec![
             ("title".to_string(), "Hello World".to_string()),
             ("key".to_string(), "spaced value".to_string()),
-            ("bare".to_string(), String::new()),
+            ("greeting".to_string(), String::new()),
             ("cont".to_string(), "onetwo".to_string()),
         ]
     );
+}
+
+#[test]
+fn properties_classref_and_embed_classify_like_propertytext() {
+    let parsed = parse_properties_detailed(
+        "a=ClassReference(\"mx.controls.Button\")\nb=ClassReference(null)\nc=plain\n",
+        false,
+    );
+    assert!(parsed.diags.is_empty(), "{:?}", parsed.diags);
+    assert_eq!(
+        parsed.entries[0].value,
+        PropValue::ClassRef(Some("mx.controls.Button".to_string()))
+    );
+    assert_eq!(parsed.entries[1].value, PropValue::ClassRef(None));
+    assert_eq!(parsed.entries[2].value, PropValue::Text("plain".to_string()));
+    let code = emit_bundle_source_typed(
+        "",
+        "core",
+        &[("en_US".to_string(), parsed.entries.clone())],
+        false,
+        false,
+    );
+    assert!(code.contains("import mx.controls.Button;"), "{code}");
+    assert!(code.contains("\"a\": mx.controls.Button"), "{code}");
+    assert!(code.contains("\"b\": null"), "{code}");
+}
+
+#[test]
+fn properties_invalid_classref_and_malformed_unicode() {
+    let bad = parse_properties_detailed("a=ClassReference(mx.controls.Button)\n", false);
+    assert_eq!(bad.diags.len(), 1, "{:?}", bad.diags);
+    let malformed = parse_properties_detailed("a=Bad \\u12G4 end\n", false);
+    assert_eq!(malformed.diags.len(), 1, "{:?}", malformed.diags);
+    let truncated = parse_properties_detailed("a=Bad \\u12\n", false);
+    assert_eq!(truncated.diags.len(), 1, "{:?}", truncated.diags);
+}
+
+#[test]
+fn properties_empty_key_and_bom() {
+    // Java keeps the empty key (`=orphan`) and skips a UTF-8 BOM.
+    let pairs = parse_properties("\u{FEFF}=orphan\ngreeting=Hello\n");
+    assert_eq!(
+        pairs,
+        vec![
+            (String::new(), "orphan".to_string()),
+            ("greeting".to_string(), "Hello".to_string()),
+        ]
+    );
+}
+
+#[test]
+fn escape_matches_stringutils_formatstring() {
+    assert_eq!(escape_as_string("a\tb\x0Cc\u{0008}d"), "a\\tb\\fc\\bd");
+    assert_eq!(escape_as_string("x\u{0001}y"), "x\\x1Xy");
+    // Backslash before `u` stays single (Java formatString quirk).
+    assert_eq!(escape_as_string("\\u0041"), "\\u0041");
+}
+
+#[test]
+fn resource_hack_super_is_empty() {
+    let entries = parse_properties_detailed("a=1\n", false).entries;
+    let code = emit_bundle_source_typed("", "core", &[("en_US".to_string(), entries)], true, false);
+    assert!(code.contains("super();"), "{code}");
+    assert!(!code.contains("super(\"en_US\""), "{code}");
 }
 
 #[test]

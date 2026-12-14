@@ -1,0 +1,22 @@
+{
+ "id": "i18n-h-locale-00",
+ "command": [
+  "mxmlc",
+  "-help",
+  "locale"
+ ],
+ "exit": 0,
+ "stdout_norm": "Apache Flex Compiler (mxmlc)\nVersion 4.16.1 build 20171115\nCopyright 2017 The Apache Software Foundation.\n\n\n-compiler.locale [locale-element] [...]\n    alias -locale\n    specifies the locale for internationalization (repeatable)\n-tools-locale <string>\n    specifies the locale used by the compiler when reporting errors and\n    warnings.\n",
+ "stderr_norm": "",
+ "stdout_norm_sha256": "a0182b62b02e91d6c29b445ae7d729f1d91e9ffbc6b83a2529c2473a2a4cab07",
+ "stderr_norm_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+ "swf_tags": [],
+ "swf_abc_sha256": [],
+ "swf_bytes": null,
+ "link_report_sha256": null,
+ "swf_volatile": false,
+ "bless_runs": 2,
+ "coverage_new_lines": 1,
+ "coverage_new_branches": 0,
+ "forced_diagnostic": false
+}

@@ -1,0 +1,12 @@
+Apache Flex Compiler (mxmlc)
+Version 4.16.1 build 20171115
+Copyright 2017 The Apache Software Foundation.
+
+
+-compiler.locale [locale-element] [...]
+    alias -locale
+    specifies the locale for internationalization (repeatable)
+-tools-locale <string>
+    specifies the locale used by the compiler when reporting errors and
+    warnings.
+

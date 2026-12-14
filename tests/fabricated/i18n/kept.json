@@ -1,0 +1,133 @@
+{
+ "kept": [
+  {
+   "id": "i18n-v-simple-00",
+   "new_lines": 23,
+   "new_branches": 5
+  },
+  {
+   "id": "i18n-v-escapes-00",
+   "new_lines": 17,
+   "new_branches": 2
+  },
+  {
+   "id": "i18n-v-keyescapes-00",
+   "new_lines": 1,
+   "new_branches": 0
+  },
+  {
+   "id": "i18n-v-bareempty-00",
+   "new_lines": 2,
+   "new_branches": 0
+  },
+  {
+   "id": "i18n-v-classref-00",
+   "new_lines": 17,
+   "new_branches": 2
+  },
+  {
+   "id": "i18n-v-bom-00",
+   "new_lines": 2,
+   "new_branches": 0
+  },
+  {
+   "id": "i18n-v-literalff-00",
+   "new_lines": 1,
+   "new_branches": 0
+  },
+  {
+   "id": "i18n-v-resourcehack-00",
+   "new_lines": 2,
+   "new_branches": 0
+  },
+  {
+   "id": "i18n-v-compat30-00",
+   "new_lines": 26,
+   "new_branches": 1
+  },
+  {
+   "id": "i18n-v-toolsen-00",
+   "new_lines": 9,
+   "new_branches": 3
+  },
+  {
+   "id": "i18n-v-toolsja-00",
+   "new_lines": 1,
+   "new_branches": 0
+  },
+  {
+   "id": "i18n-v-missinglocale-00",
+   "new_lines": 4,
+   "new_branches": 1
+  },
+  {
+   "id": "i18n-v-include1-00",
+   "new_lines": 5,
+   "new_branches": 2
+  },
+  {
+   "id": "i18n-v-dashlocaleeq-00",
+   "new_lines": 1,
+   "new_branches": 0
+  },
+  {
+   "id": "i18n-v-keepgen-00",
+   "new_lines": 15,
+   "new_branches": 1
+  },
+  {
+   "id": "i18n-i-classref-unquoted-00",
+   "new_lines": 10,
+   "new_branches": 0
+  },
+  {
+   "id": "i18n-i-classref-empty-00",
+   "new_lines": 1,
+   "new_branches": 1
+  },
+  {
+   "id": "i18n-i-classref-emptystr-00",
+   "new_lines": 1,
+   "new_branches": 0
+  },
+  {
+   "id": "i18n-i-malformed-u-00",
+   "new_lines": 5,
+   "new_branches": 0
+  },
+  {
+   "id": "i18n-i-embed-missing-00",
+   "new_lines": 6,
+   "new_branches": 1
+  },
+  {
+   "id": "i18n-i-embed-ok-invalid-00",
+   "new_lines": 4,
+   "new_branches": 1
+  },
+  {
+   "id": "i18n-i-toolslocale-xx-00",
+   "new_lines": 3,
+   "new_branches": 0
+  },
+  {
+   "id": "i18n-h-locale-00",
+   "new_lines": 1,
+   "new_branches": 0
+  },
+  {
+   "id": "i18n-h-resource-00",
+   "new_lines": 2,
+   "new_branches": 0
+  }
+ ],
+ "new_lines": 159,
+ "new_branches": 20,
+ "prefixes": [
+  "flex2.compiler.i18n.",
+  "flex2.compiler.util.",
+  "flex2.compiler.common.",
+  "flex2.tools.",
+  "flash.localization."
+ ]
+}

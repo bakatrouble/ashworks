@@ -284,6 +284,17 @@ pub(crate) struct DottedFlags {
     #[arg(long = "tools-locale", value_name = "locale")]
     pub(crate) tools_locale: Option<String>,
 
+    /// Resource-bundle super() hack (Java `-compiler.resource-hack`,
+    /// hidden `CompilerConfiguration.java:1502-1520`).
+    #[arg(
+        long = "compiler.resource-hack",
+        value_name = "bool",
+        num_args = 0..=1,
+        require_equals = true,
+        default_missing_value = "true"
+    )]
+    pub(crate) compiler_resource_hack: Option<bool>,
+
     /// Projector (Java `-projector`).
     #[arg(long = "projector", value_name = "file")]
     pub(crate) projector: Option<String>,

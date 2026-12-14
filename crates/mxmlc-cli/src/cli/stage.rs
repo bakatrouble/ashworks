@@ -35,7 +35,10 @@ pub(crate) fn stage_inputs(
     let args = request.args;
     let config_texts = request.config_texts;
     let Some(mime) = diagnostics::mime_for_target(target) else {
-        let _ = writeln!(stderr, "Error: Unsupported file type: {target}");
+        // Java reports the canonical absolute file name here
+        // (`FileSpec.UnsupportedFileType` over a `LocalFile`).
+        let shown = super::all_warnings::absolutize(target);
+        let _ = writeln!(stderr, "Error: Unsupported file type: {shown}");
         return Err(ExitCode::from(1));
     };
     // Blocker-7 extras (source-path, namespaces, themes, RSLs) layered

@@ -53,6 +53,22 @@ pub(crate) fn configured_adapters(
         .with_keep_embed_metadata(keep_embed);
     let i18n = I18nAdapter::with_locales(locales.to_vec())
         .with_keep_generated(keep_config.clone())
-        .with_keep_embed_metadata(keep_embed);
+        .with_keep_embed_metadata(keep_embed)
+        // `-compiler.resource-hack` (`CompilerConfiguration.java:1502-1520`).
+        .with_resource_hack(
+            request
+                .args
+                .swc
+                .dotted
+                .compiler_resource_hack
+                .unwrap_or(false),
+        )
+        .with_compatibility_version(
+            request
+                .args
+                .swc
+                .compiler_mxml_compatibility_version
+                .as_deref(),
+        );
     (asc, mxml, css, fxg, i18n)
 }

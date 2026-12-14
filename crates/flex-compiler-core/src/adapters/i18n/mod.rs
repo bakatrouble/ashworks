@@ -18,8 +18,11 @@
 //!
 //! Deliberate gaps (noted, not hidden):
 //!
-//! * `@Embed` in values (`AtEmbed`, `ClassReference`) stays verbatim text:
+//! * Resolvable `@Embed` values (`AtEmbed`) stay verbatim text:
 //!   `archiveClassesAndAssets` transcoding is `flex-media` work.
+//!   Unresolvable embed sources log the Java `InvalidEmbed` error
+//!   twice (`AtEmbed.java:492-493` legacy double-log plus
+//!   `create(...):263`).
 //! * `I18nCompiler`'s `generatedDir` write goes through
 //!   `PreLinkConfig.keep_generated` like the other generated units.
 
@@ -37,6 +40,14 @@ pub struct I18nAdapter {
     /// `-compiler.keep-as3-metadata` names `Embed` (`BytecodeEmitter`
     /// `keepEmbed` gate) for generated units.
     keep_embed_metadata: bool,
+    /// `-compiler.resource-hack` (`CompilerConfiguration.java:1502-1520`):
+    /// bundle constructors call `super()` with no arguments.
+    resource_hack: bool,
+    /// Compatibility version below 3.0 (`PropertyText.flex2Compatible`,
+    /// `MxmlConfiguration.VERSION_3_0`): `=`-only terminators, bad-char
+    /// removal, unescaped codegen. Unreachable via `bin/mxmlc` (the
+    /// accepted major range is 3..=4, `MxmlConfiguration.java:69-70`).
+    flex2_compatible: bool,
 }
 
 impl Default for I18nAdapter {
@@ -45,6 +56,8 @@ impl Default for I18nAdapter {
             locales: vec!["en_US".to_string()],
             keep_generated: None,
             keep_embed_metadata: false,
+            resource_hack: false,
+            flex2_compatible: false,
         }
     }
 }
@@ -64,6 +77,8 @@ impl I18nAdapter {
                 locales,
                 keep_generated: None,
                 keep_embed_metadata: false,
+                resource_hack: false,
+                flex2_compatible: false,
             }
         }
     }
@@ -80,6 +95,33 @@ impl I18nAdapter {
     #[must_use]
     pub fn with_keep_embed_metadata(mut self, keep: bool) -> Self {
         self.keep_embed_metadata = keep;
+        self
+    }
+
+    /// Set the `-compiler.resource-hack` gate (`I18nCompiler.codegenSuper`,
+    /// `I18nCompiler.java:417-432`).
+    #[must_use]
+    pub fn with_resource_hack(mut self, hack: bool) -> Self {
+        self.resource_hack = hack;
+        self
+    }
+
+    /// Set flex2 compatibility from the mxml compatibility-version
+    /// string (packed `< VERSION_3_0`, `0x03000000`, like
+    /// `MxmlConfiguration.getCompatibilityVersion`).
+    #[must_use]
+    pub fn with_compatibility_version(mut self, version: Option<&str>) -> Self {
+        self.flex2_compatible = version.is_some_and(|v| {
+            let mut triple = [0u32; 3];
+            for (slot, part) in triple.iter_mut().zip(v.split('.')) {
+                match part.trim().parse::<u32>() {
+                    Ok(value) => *slot = value,
+                    Err(_) => return false,
+                }
+            }
+            let packed = (triple[0] << 24) + (triple[1] << 16) + triple[2];
+            packed != 0 && packed < 0x0300_0000
+        });
         self
     }
 }
@@ -156,23 +198,121 @@ fn sanitize_segment(part: &str) -> String {
 mod order;
 mod props;
 
-pub use props::parse_properties;
+pub use props::{PropEntry, PropValue, parse_properties, parse_properties_detailed};
 
-/// Escape a value for an AS3 double-quoted string literal (port of
-/// `I18nCompiler.escape` / `StringUtils.formatString` for the literal
-/// subset: backslash, quote, newline, carriage return).
+/// Escape a value for an AS3 double-quoted string literal: port of
+/// `I18nCompiler.escape` (`I18nCompiler.java:480-485`), i.e.
+/// `StringUtils.formatString` (`flash/util/StringUtils.java:437-490`)
+/// with the outer quotes stripped back off. A backslash directly
+/// before `u` stays single (Java quirk); other control characters
+/// below `' '` become `\x<N>X` with the decimal code.
 #[must_use]
 pub fn escape_as_string(value: &str) -> String {
     let mut out = String::with_capacity(value.len());
-    for c in value.chars() {
+    let mut chars = value.chars().peekable();
+    while let Some(c) = chars.next() {
         match c {
-            '\\' => out.push_str("\\\\"),
+            '\\' => {
+                if chars.peek() == Some(&'u') {
+                    out.push('\\');
+                } else {
+                    out.push_str("\\\\");
+                }
+            }
             '"' => out.push_str("\\\""),
-            '\n' => out.push_str("\\n"),
+            '\u{0008}' => out.push_str("\\b"),
+            '\t' => out.push_str("\\t"),
+            '\u{000C}' => out.push_str("\\f"),
             '\r' => out.push_str("\\r"),
+            '\n' => out.push_str("\\n"),
+            c if (c as u32) < 0x20 => {
+                out.push_str(&format!("\\x{}X", c as u32));
+            }
             _ => out.push(c),
         }
     }
+    out
+}
+
+/// Emit typed bundle source (`I18nCompiler.transform` +
+/// `codegenContent`/`codegenImports`/`codegenSuper`,
+/// `I18nCompiler.java:310-474`): `ClassReference` values render as the
+/// bare class name (or `null`) with an added import, plain text is
+/// quoted/escaped unless flex2-compatible, resolvable `Embed`
+/// directives stay verbatim quoted text (the documented gap above).
+#[must_use]
+pub fn emit_bundle_source_typed(
+    package: &str,
+    short: &str,
+    per_locale: &[(String, Vec<PropEntry>)],
+    resource_hack: bool,
+    flex2_compatible: bool,
+) -> String {
+    use std::fmt::Write as _;
+    let mut out = String::new();
+    let _ = writeln!(out, "package {package}");
+    out.push_str("{\n\n");
+    out.push_str("import mx.resources.ResourceBundle;\n");
+    if let Some((_, entries)) = per_locale.first() {
+        let mut seen: Vec<&str> = Vec::new();
+        for entry in entries {
+            if let PropValue::ClassRef(Some(name)) = &entry.value
+                && !seen.contains(&name.as_str())
+            {
+                seen.push(name.as_str());
+                let _ = writeln!(out, "import {name};");
+            }
+        }
+    }
+    out.push_str("\n");
+    for (locale, entries) in per_locale {
+        let class_name = bundle_class_name(locale, short);
+        out.push_str("[ExcludeClass]\n\n");
+        let _ = writeln!(out, "public class {class_name} extends ResourceBundle");
+        out.push_str("{\n");
+        let _ = writeln!(out, "    public function {class_name}()");
+        out.push_str("    {\n");
+        if resource_hack {
+            out.push_str("        super();\n");
+        } else {
+            let _ = writeln!(out, "        super(\"{locale}\", \"{short}\");");
+        }
+        out.push_str("    }\n\n");
+        out.push_str("    override protected function getContent():Object\n");
+        out.push_str("    {\n");
+        out.push_str("        var content:Object =\n");
+        out.push_str("        {\n");
+        let keys: Vec<String> = entries.iter().map(|e| e.key.clone()).collect();
+        let ordered: Vec<&PropEntry> = order::chm_iteration_order(&keys)
+            .into_iter()
+            .map(|index| &entries[index])
+            .collect();
+        for (index, entry) in ordered.iter().enumerate() {
+            let comma = if index + 1 < ordered.len() { "," } else { "" };
+            let key = if flex2_compatible {
+                entry.key.clone()
+            } else {
+                escape_as_string(&entry.key)
+            };
+            let rendered = match &entry.value {
+                PropValue::Text(value) | PropValue::Embed(value) => {
+                    if flex2_compatible {
+                        format!("\"{value}\"")
+                    } else {
+                        format!("\"{}\"", escape_as_string(value))
+                    }
+                }
+                PropValue::ClassRef(Some(name)) => name.clone(),
+                PropValue::ClassRef(None) => "null".to_string(),
+            };
+            let _ = writeln!(out, "            \"{key}\": {rendered}{comma}");
+        }
+        out.push_str("        };\n");
+        out.push_str("        return content;\n");
+        out.push_str("    }\n");
+        out.push_str("}\n\n");
+    }
+    out.push_str("}\n");
     out
 }
 
@@ -237,6 +377,148 @@ pub fn emit_bundle_source(
     out
 }
 
+/// Render `PropertyText`/`OrderedProperties` diagnostics in reference
+/// shape. Returns the error to fail with, or the warning blocks to
+/// record on the unit (`RemovedFromProperty`, flex2 mode only).
+fn prop_diagnostics(
+    source: &Source,
+    text: &str,
+    parsed: &props::ParsedProperties,
+) -> Result<Vec<String>, CompileError> {
+    use props::{PropDiag, PropValue};
+    let path = super::embed::display_path(source);
+    let lines: Vec<&str> = text.lines().collect();
+    let mut blocks: Vec<String> = Vec::new();
+    let mut warnings: Vec<String> = Vec::new();
+    let mut errors = 0usize;
+    for diag in &parsed.diags {
+        match diag {
+            PropDiag::MalformedEncoding(string) => {
+                blocks.push(super::report::pathless_error(&format!(
+                    "The encoding for the given string is malformed: {string}"
+                )));
+                errors += 1;
+            }
+            PropDiag::TruncatedUnescape(len) => {
+                blocks.push(super::report::pathless_error(&format!(
+                    "Index {len} out of bounds for length {len}"
+                )));
+                errors += 1;
+            }
+            PropDiag::InvalidClassReference(line) => {
+                blocks.push(super::report::generic(
+                    &path,
+                    i32::try_from(*line).unwrap_or(i32::MAX),
+                    false,
+                    "Invalid ClassReference directive in resource bundle.  \
+                     It must contain a single String parameter.",
+                    &lines,
+                ));
+                errors += 1;
+            }
+            PropDiag::RemovedFromProperty(bad, prop_line) => {
+                warnings.push(format!(
+                    "Warning: '{bad}' can not be contained in a property and \
+                     was removed from '{prop_line}'"
+                ));
+            }
+        }
+    }
+    // `AtEmbed.create` for properties embeds (`PropertyText.java:241-254`):
+    // an unresolvable source logs `InvalidEmbed` twice (tokenize
+    // `AtEmbed.java:492-493` + `create(...):263`), a missing source
+    // parameter once. Resolvable embeds keep the verbatim-text gap.
+    if !parsed
+        .diags
+        .iter()
+        .any(|d| matches!(d, PropDiag::TruncatedUnescape(_)))
+    {
+        for entry in &parsed.entries {
+            if let PropValue::Embed(raw) = &entry.value {
+                match embed_source(raw) {
+                    Some(src) if embed_source_resolves(source, &src) => {}
+                    Some(_) => {
+                        let block = super::report::generic(
+                            &path,
+                            i32::try_from(entry.line).unwrap_or(i32::MAX),
+                            false,
+                            &format!(
+                                "Invalid Embed directive in stylesheet - can't \
+                                 resolve source '{raw}'."
+                            ),
+                            &lines,
+                        );
+                        blocks.push(block.clone());
+                        blocks.push(block);
+                        errors += 2;
+                    }
+                    None => {
+                        blocks.push(super::report::generic(
+                            &path,
+                            i32::try_from(entry.line).unwrap_or(i32::MAX),
+                            false,
+                            &format!(
+                                "Invalid Embed directive in stylesheet - can't \
+                                 resolve source '{raw}'."
+                            ),
+                            &lines,
+                        ));
+                        errors += 1;
+                    }
+                }
+            }
+        }
+    }
+    if errors > 0 {
+        return Err(CompileError::ReportedDiagnostics {
+            source: source.name.clone(),
+            body: super::report::join_blocks(&blocks),
+            errors,
+        });
+    }
+    Ok(warnings)
+}
+
+/// Extract the `source` parameter (or a lone positional string) from
+/// an `Embed(...)` directive value (`AtEmbed.createResolved` subset).
+fn embed_source(raw: &str) -> Option<String> {
+    let quoted = |text: &str, from: usize| -> Option<String> {
+        let start = text[from..].find('"')? + from;
+        let mut out = String::new();
+        let mut chars = text[start + 1..].chars();
+        while let Some(c) = chars.next() {
+            match c {
+                '\\' => out.push(chars.next()?),
+                '"' => return Some(out),
+                _ => out.push(c),
+            }
+        }
+        None
+    };
+    if let Some(at) = raw.find("source") {
+        let after = &raw[at + "source".len()..];
+        if let Some(eq) = after.find('=') {
+            return quoted(after, eq + 1);
+        }
+    }
+    quoted(raw, raw.find('(')? + 1)
+}
+
+fn embed_source_resolves(source: &Source, src: &str) -> bool {
+    let clean = src.split('#').next().unwrap_or(src);
+    let target = std::path::Path::new(clean);
+    if target.is_absolute() {
+        return target.exists();
+    }
+    let base = source
+        .file_path
+        .as_deref()
+        .unwrap_or(std::path::Path::new(&source.name));
+    base.parent()
+        .is_some_and(|dir| dir.join(target).exists())
+        || target.exists()
+}
+
 impl SubCompiler for I18nAdapter {
     fn name(&self) -> &'static str {
         "i18n"
@@ -266,7 +548,9 @@ impl SubCompiler for I18nAdapter {
         let text = source
             .load_text()
             .map_err(|message| fail(source, Stage::Parse1, message))?;
-        let entries = parse_properties(&text);
+        let parsed = props::parse_properties_detailed(&text, self.flex2_compatible);
+        let warnings = prop_diagnostics(source, &text, &parsed)?;
+        unit.diagnostics.extend(warnings);
         let short = bundle_short_name(&source.name);
         // One definition per configured locale (mirrors the per-locale
         // class names `transform` generates from one source).
@@ -274,7 +558,8 @@ impl SubCompiler for I18nAdapter {
             unit.add_definition(bundle_class_name(locale, &short));
         }
         unit.add_resource_bundle(short);
-        unit.context.set("i18n.entries", entries.len().to_string());
+        unit.context
+            .set("i18n.entries", parsed.entries.len().to_string());
         Ok(())
     }
 
@@ -304,15 +589,22 @@ impl SubCompiler for I18nAdapter {
         let text = source
             .load_text()
             .map_err(|message| fail(source, Stage::Generate, message))?;
-        let entries = parse_properties(&text);
+        let parsed = props::parse_properties_detailed(&text, self.flex2_compatible);
+        let _ = prop_diagnostics(source, &text, &parsed)?;
         let short = bundle_short_name(&source.name);
         let package = bundle_package(&source.name);
-        let per_locale: Vec<(String, Vec<(String, String)>)> = self
+        let per_locale: Vec<(String, Vec<PropEntry>)> = self
             .locales
             .iter()
-            .map(|locale| (locale.clone(), entries.clone()))
+            .map(|locale| (locale.clone(), parsed.entries.clone()))
             .collect();
-        let code = emit_bundle_source(&package, &short, &per_locale);
+        let code = emit_bundle_source_typed(
+            &package,
+            &short,
+            &per_locale,
+            self.resource_hack,
+            self.flex2_compatible,
+        );
         if let Some(config) = &self.keep_generated {
             // `FileUtils.writeClassToFile(generatedDir, packageName,
             // shortName + "_properties.as", code)`.

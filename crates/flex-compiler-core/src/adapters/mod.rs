@@ -64,7 +64,8 @@ pub use embed_source::top_level_swf_loader_source;
 pub use fxg::FxgAdapter;
 pub use i18n::{
     I18nAdapter, bundle_class_name, bundle_package, bundle_short_name, emit_bundle_source,
-    escape_as_string, parse_properties,
+    emit_bundle_source_typed, escape_as_string, parse_properties, parse_properties_detailed,
+    PropEntry, PropValue,
 };
 pub use mxml::MxmlAdapter;
 pub use mxml_model::{derive_mxml_class, derive_mxml_class_in, mxml_root_local, script_imports};

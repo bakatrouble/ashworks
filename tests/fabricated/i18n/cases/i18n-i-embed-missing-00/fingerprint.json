@@ -1,0 +1,23 @@
+{
+ "id": "i18n-i-embed-missing-00",
+ "command": [
+  "mxmlc",
+  "-locale=en_US",
+  "-source-path=locale/{locale}",
+  "Main.as"
+ ],
+ "exit": 2,
+ "stdout_norm": "Loading configuration file <FLEX_HOME>/frameworks/flex-config.xml\n",
+ "stderr_norm": "Warning: Source path entry, '<WORKDIR>/locale/en_US', is a subdirectory of source path entry, '<WORKDIR>'.\n\n<WORKDIR>/locale/en_US/MyBundle.properties(1): Error: Invalid Embed directive in stylesheet - can't resolve source 'Embed(source=\"nope.txt\", mimeType=\"application/octet-stream\")'.\n\ngreeting=Embed(source=\"nope.txt\", mimeType=\"application/octet-stream\")\n\n<WORKDIR>/locale/en_US/MyBundle.properties(1): Error: Invalid Embed directive in stylesheet - can't resolve source 'Embed(source=\"nope.txt\", mimeType=\"application/octet-stream\")'.\n\ngreeting=Embed(source=\"nope.txt\", mimeType=\"application/octet-stream\")\n",
+ "stdout_norm_sha256": "6edd988acc413bf2b1976cdd48b1152a316a3c23197e4596dd1cbae60ea690f1",
+ "stderr_norm_sha256": "214ae41f0a168717de7313e43c715f0f3af61b8f744812739d5423f34e7e966e",
+ "swf_tags": [],
+ "swf_abc_sha256": [],
+ "swf_bytes": null,
+ "link_report_sha256": null,
+ "swf_volatile": false,
+ "bless_runs": 2,
+ "coverage_new_lines": 6,
+ "coverage_new_branches": 1,
+ "forced_diagnostic": false
+}

@@ -39,7 +39,11 @@ pub(crate) fn compile_target(
     }
 
     let Some(mime) = diagnostics::mime_for_target(request.target) else {
-        let _ = writeln!(stderr, "Error: Unsupported file type: {}", request.target);
+        let shown = super::all_warnings::absolutize(request.target);
+        let _ = writeln!(
+            stderr,
+            "Error: Unsupported file type: {shown}"
+        );
         return ExitCode::from(1);
     };
 
