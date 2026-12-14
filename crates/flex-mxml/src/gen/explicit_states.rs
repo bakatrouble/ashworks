@@ -24,8 +24,9 @@
 
 use crate::dom::{Node, Tag};
 
+use super::exprs::attr_value;
 use super::names::MXML_2006;
-use super::{Codegen, GenError};
+use super::{Codegen, ContentSibling, GenError, content_sibling_id};
 
 /// Legacy override elements accepted inside a `<State>` (the same whitelist
 /// `Components.reject_nested_states` uses, plus `Reparent`).
@@ -132,12 +133,21 @@ impl Codegen<'_> {
     /// Default content for classes other than collections/content
     /// factories. The target property comes from `[DefaultProperty]`
     /// (`ComponentInfo`, with the framework fallback above).
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "threads the owning member (AddItems destination) beside the content view"
+    )]
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one branch per default-content shape (text, state-filtered, targetFactory, array wrap), mirroring the reference content emitter"
+    )]
     pub(crate) fn emit_default_property_content(
         &mut self,
         lines: &mut Vec<String>,
         target: &str,
         class: &str,
         defaults: Vec<&Node>,
+        member: Option<&str>,
     ) -> Result<(), GenError> {
         let info = self.component_info_for(class);
         let prop = info
@@ -147,11 +157,46 @@ impl Codegen<'_> {
             .unwrap_or("mxmlContent");
         let mut items: Vec<String> = Vec::new();
         let mut texts: Vec<String> = Vec::new();
+        let mut preceding: Vec<ContentSibling> = Vec::new();
         for child in defaults {
             match child {
                 Node::Text(t) if !t.trim().is_empty() => texts.push(t.trim().to_string()),
                 Node::Text(_) | Node::State { .. } => {}
-                _ => items.push(self.inline_value(child)?),
+                Node::Component {
+                    tag,
+                    attributes,
+                    children,
+                } if self.is_state_filtered(tag, attributes, children) => {
+                    // State-filtered array elements leave the
+                    // unconditional content and register with the
+                    // owning model as destination
+                    // (`registerStateSpecificNode`, StatesModel.java:
+                    // 216-267; `constructAddItems`, ibid.:838-873).
+                    self.emit_filtered(
+                        tag,
+                        attributes,
+                        children,
+                        member.map(str::to_string),
+                        Some(prop.to_string()),
+                        &preceding,
+                    )?;
+                    preceding.push(ContentSibling {
+                        id: attr_value(attributes, "id").unwrap_or_default(),
+                        state_specific: true,
+                    });
+                }
+                _ => {
+                    let call = self.inline_value(child)?;
+                    if let Node::Component { attributes, .. } = child
+                        && let Some(id) = content_sibling_id(attributes, &call)
+                    {
+                        preceding.push(ContentSibling {
+                            id,
+                            state_specific: false,
+                        });
+                    }
+                    items.push(call);
+                }
             }
         }
         if !texts.is_empty() && items.is_empty() {

@@ -167,6 +167,9 @@ impl Codegen<'_> {
             None
         };
         let mut content: Vec<String> = Vec::new();
+        // Default-content siblings built so far, for `AddItems`
+        // relative placement of root-level filtered children.
+        let mut preceding: Vec<super::ContentSibling> = Vec::new();
         for child in children {
             match child {
                 Node::Declarations { .. }
@@ -216,9 +219,27 @@ impl Codegen<'_> {
                     children,
                 } => {
                     if self.is_state_filtered(tag, attributes, children) {
-                        self.emit_filtered(tag, attributes, children)?;
+                        self.emit_filtered(
+                            tag,
+                            attributes,
+                            children,
+                            None,
+                            None,
+                            &preceding,
+                        )?;
+                        preceding.push(super::ContentSibling {
+                            id: attr_value(attributes, "id").unwrap_or_default(),
+                            state_specific: true,
+                        });
                     } else {
-                        content.push(self.inline_value(child)?);
+                        let call = self.inline_value(child)?;
+                        if let Some(id) = super::content_sibling_id(attributes, &call) {
+                            preceding.push(super::ContentSibling {
+                                id,
+                                state_specific: false,
+                            });
+                        }
+                        content.push(call);
                     }
                 }
                 _ => {

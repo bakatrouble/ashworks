@@ -6,11 +6,19 @@ use super::super::exprs::{attr_value, node_kind};
 use super::super::manifest::{is_collection_class, is_object_literal};
 use super::super::names::is_simple_document_source;
 use super::super::values::escape_as3_string;
-use super::super::{Codegen, GenError};
+use super::super::{Codegen, ContentSibling, GenError, content_sibling_id};
 impl Codegen<'_> {
     /// Default-content children of `target` with class `class`.
     #[allow(
         clippy::cognitive_complexity,
+        reason = "one branch per container shape (service, collection, factory, mxmlContent), mirroring the reference content emitter"
+    )]
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "threads the owning member (AddItems destination) beside the content view"
+    )]
+    #[allow(
+        clippy::too_many_lines,
         reason = "one branch per container shape (service, collection, factory, mxmlContent), mirroring the reference content emitter"
     )]
     pub(crate) fn emit_default_content(
@@ -19,6 +27,7 @@ impl Codegen<'_> {
         target: &str,
         class: &str,
         defaults: Vec<&Node>,
+        member: Option<&str>,
     ) -> Result<(), GenError> {
         if self.emit_rpc_content(lines, target, class, &defaults)? {
             return Ok(());
@@ -68,13 +77,46 @@ impl Codegen<'_> {
             let fname = format!("_{class_name}_Array{n}_c");
             let mark = self.support.len();
             let mut sub_items: Vec<String> = Vec::new();
+            let mut preceding: Vec<ContentSibling> = Vec::new();
             for child in defaults {
                 match child {
                     Node::Text(t) if !t.trim().is_empty() => {
                         sub_items.push(format!("\"{}\"", escape_as3_string(t.trim())));
                     }
                     Node::Text(_) | Node::State { .. } => {}
-                    _ => sub_items.push(self.inline_value(child)?),
+                    Node::Component {
+                        tag,
+                        attributes,
+                        children,
+                    } if self.is_state_filtered(tag, attributes, children) => {
+                        // Items-component parents drop `propertyName`
+                        // (StatesModel.java:254-259); the destination
+                        // is the parent model itself.
+                        self.emit_filtered(
+                            tag,
+                            attributes,
+                            children,
+                            member.map(str::to_string),
+                            None,
+                            &preceding,
+                        )?;
+                        preceding.push(ContentSibling {
+                            id: attr_value(attributes, "id").unwrap_or_default(),
+                            state_specific: true,
+                        });
+                    }
+                    _ => {
+                        let call = self.inline_value(child)?;
+                        if let Node::Component { attributes, .. } = child
+                            && let Some(id) = content_sibling_id(attributes, &call)
+                        {
+                            preceding.push(ContentSibling {
+                                id,
+                                state_specific: false,
+                            });
+                        }
+                        sub_items.push(call);
+                    }
                 }
             }
             if sub_items.is_empty() {
@@ -96,7 +138,7 @@ impl Codegen<'_> {
                 ));
             }
         } else {
-            self.emit_default_property_content(lines, target, class, defaults)?;
+            self.emit_default_property_content(lines, target, class, defaults, member)?;
         }
         Ok(())
     }

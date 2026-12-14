@@ -102,13 +102,9 @@ public class StatesFull
 
         // events
         this.currentState = "home";
-        var _factory0:mx.core.DeferredInstanceFromFunction = new mx.core.DeferredInstanceFromFunction(function():* {
-            return _StatesFull_Button2_i();
-        });
-        var _factory1:mx.core.DeferredInstanceFromFunction = new mx.core.DeferredInstanceFromFunction(function():* {
-            return _StatesFull_Button3_i();
-        });
-        states = [new State({name: "home", overrides: [new mx.states.AddItems().initializeFromObject({itemsFactory: _factory1, destination: null, position: "first"})]}), new State({name: "detail", overrides: [new mx.states.AddItems().initializeFromObject({itemsFactory: _factory0, destination: null, position: "first"})]}), new State({name: "edit", overrides: [new mx.states.AddItems().initializeFromObject({itemsFactory: _factory0, destination: null, position: "first"}), new mx.states.AddItems().initializeFromObject({itemsFactory: _factory1, destination: null, position: "first"})]})];
+        var _StatesFull_Button2_factory:mx.core.DeferredInstanceFromFunction = new mx.core.DeferredInstanceFromFunction(_StatesFull_Button2_i);
+        var _StatesFull_Button3_factory:mx.core.DeferredInstanceFromFunction = new mx.core.DeferredInstanceFromFunction(_StatesFull_Button3_i);
+        states = [new State({name: "home", overrides: [new mx.states.AddItems().initializeFromObject({itemsFactory: _StatesFull_Button3_factory, destination: null, position: "after", relativeTo: ["always"]})]}), new State({name: "detail", overrides: [new mx.states.AddItems().initializeFromObject({itemsFactory: _StatesFull_Button2_factory, destination: null, position: "after", relativeTo: ["always"]})]}), new State({name: "edit", overrides: [new mx.states.AddItems().initializeFromObject({itemsFactory: _StatesFull_Button3_factory, destination: null, position: "after", relativeTo: ["always"]}), new mx.states.AddItems().initializeFromObject({itemsFactory: _StatesFull_Button2_factory, destination: null, position: "after", relativeTo: ["always"]})]})];
 
 
 

@@ -78,8 +78,8 @@ pub use model::{
 };
 pub use renderers::GeneratedUnit;
 pub(crate) use scope::{
-    Codegen, EventMethod, PendingBinding, StateSpecific, StyleBlock, SupportDef, SupportEntry,
-    TwoWayDest,
+    Codegen, ContentSibling, EventMethod, PendingBinding, StateSpecific, StyleBlock, SupportDef,
+    SupportEntry, TwoWayDest, content_sibling_id,
 };
 
 /// Codegen failure.

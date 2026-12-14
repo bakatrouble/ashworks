@@ -95,13 +95,9 @@ public class States
 
         // events
         this.currentState = "home";
-        var _factory0:mx.core.DeferredInstanceFromFunction = new mx.core.DeferredInstanceFromFunction(function():* {
-            return _States_Button1_i();
-        });
-        var _factory1:mx.core.DeferredInstanceFromFunction = new mx.core.DeferredInstanceFromFunction(function():* {
-            return _States_Button2_i();
-        });
-        states = [new State({name: "home", overrides: []}), new State({name: "detail", overrides: [new mx.states.AddItems().initializeFromObject({itemsFactory: _factory0, destination: null, position: "first"}), new mx.states.AddItems().initializeFromObject({itemsFactory: _factory1, destination: null, position: "first"})]})];
+        var _States_Button1_factory:mx.core.DeferredInstanceFromFunction = new mx.core.DeferredInstanceFromFunction(_States_Button1_i);
+        var _States_Button2_factory:mx.core.DeferredInstanceFromFunction = new mx.core.DeferredInstanceFromFunction(_States_Button2_i);
+        states = [new State({name: "home", overrides: []}), new State({name: "detail", overrides: [new mx.states.AddItems().initializeFromObject({itemsFactory: _States_Button2_factory, destination: null, position: "first"}), new mx.states.AddItems().initializeFromObject({itemsFactory: _States_Button1_factory, destination: null, position: "first"})]})];
 
 
 

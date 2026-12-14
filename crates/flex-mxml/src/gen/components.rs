@@ -11,7 +11,7 @@ use crate::dom::{Attribute, Node, Tag};
 
 use super::exprs::attr_value;
 use super::manifest::{is_state_companion, is_state_filter};
-use super::{Codegen, GenError, StateSpecific};
+use super::{Codegen, ContentSibling, GenError, StateSpecific};
 
 impl Codegen<'_> {
     /// True when a visual child takes the state-filter factory path.
@@ -28,13 +28,23 @@ impl Codegen<'_> {
                 .any(|a| is_state_filter(&a.name) && !a.value.trim().is_empty())
     }
 
-    /// Build a state-filtered child: supporting function plus factory
-    /// closure, excluded from the normal content/descriptor flow.
+    /// Build a state-filtered child: supporting function excluded
+    /// from the parent's unconditional content, plus the shared
+    /// `AddItems` registration (`registerStateSpecificNode`,
+    /// StatesModel.java:178-268). `preceding` is the parent's
+    /// default-content siblings built so far, for relative placement.
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "threads the AddItems context (destination/property/preceding siblings) beside the node"
+    )]
     pub(crate) fn emit_filtered(
         &mut self,
         tag: &Tag,
         attributes: &[Attribute],
         children: &[Node],
+        destination: Option<String>,
+        property_name: Option<String>,
+        preceding: &[ContentSibling],
     ) -> Result<(), GenError> {
         let plain: Vec<Attribute> = attributes
             .iter()
@@ -43,9 +53,12 @@ impl Codegen<'_> {
             .collect();
         let id = attr_value(&plain, "id");
         let call = self.support_component(tag, &plain, children, id)?;
-        let factory = self.fresh_factory();
-        self.factory_bodies
-            .push((factory.clone(), call, Vec::new()));
+        let func = call.strip_suffix("()").unwrap_or(&call).to_string();
+        let symbol = func
+            .strip_suffix("_i")
+            .or_else(|| func.strip_suffix("_c"))
+            .unwrap_or(&func)
+            .to_string();
         let includes = attr_value(attributes, "includeIn").map_or_default(|v| {
             v.split(',')
                 .map(|s| s.trim().to_string())
@@ -58,10 +71,34 @@ impl Codegen<'_> {
                 .filter(|s| !s.is_empty())
                 .collect::<Vec<_>>()
         });
+        // `buildRelativeSiblingList` (StatesModel.java:702-742) walks
+        // preceding siblings backwards. It runs before this model's
+        // states are set (StatesModel.java:209 vs 246), so `hasState`
+        // is always false there: state-specific siblings never
+        // intersect and are skipped, and the walk stops at the first
+        // persistent sibling. Effective Java behavior, verified
+        // against reference compiles.
+        let mut relative_to = Vec::new();
+        for sibling in preceding.iter().rev() {
+            if !sibling.state_specific {
+                relative_to.push(sibling.id.clone());
+                break;
+            }
+        }
+        let position = if relative_to.is_empty() {
+            "first".to_string()
+        } else {
+            "after".to_string()
+        };
         self.state_specifics.push(StateSpecific {
-            factory,
+            symbol,
+            func,
             includes,
             excludes,
+            destination,
+            property_name,
+            position,
+            relative_to,
         });
         Ok(())
     }
@@ -115,11 +152,11 @@ impl Codegen<'_> {
         Ok(())
     }
 
-    /// State factories + the `states` array + `currentState`, emitted
+    /// Shared factories + the `states` array + `currentState`, emitted
     /// after the `// events` section (`getStatesDeclaration`). Mirrors
-    /// the reference `S01` shape: `DeferredInstanceFromFunction`
-    /// factories plus `AddItems` overrides with
-    /// `destination: null, position: "first"`.
+    /// `StatesGenerator.getStatesASTInitializers`
+    /// (StatesGenerator.java:96-110): shared `DeferredInstanceFromFunction`
+    /// variables first, then the states array.
     pub(crate) fn finish_states(&mut self) {
         if self.state_names.is_empty() {
             return;
@@ -138,35 +175,60 @@ impl Codegen<'_> {
         if !self.is_2006 {
             lines.push(format!("this.currentState = \"{}\";", self.state_names[0]));
         }
-        for (factory, call, stmts) in std::mem::take(&mut self.factory_bodies) {
-            lines.push(format!(
-                "var {factory}:mx.core.DeferredInstanceFromFunction = new mx.core.DeferredInstanceFromFunction(function():* {{"
-            ));
-            for s in stmts {
-                lines.push(format!("    {s}"));
+        // `genSharedFactoriesAST` (StatesGenerator.java:138-179):
+        // one local per shared object, named `{symbol}_factory`,
+        // wrapping the supporting function by reference (no closure).
+        // `sharedObjects` is a `TreeMap` (StatesModel.java:102), so
+        // emission follows definition-name order.
+        let mut shared: Vec<&StateSpecific> = Vec::new();
+        for spec in &self.state_specifics {
+            if !shared.iter().any(|s| s.symbol == spec.symbol) {
+                shared.push(spec);
             }
-            lines.push(format!("    return {call};"));
-            lines.push("});".to_string());
+        }
+        shared.sort_by(|a, b| a.symbol.cmp(&b.symbol));
+        for spec in shared {
+            lines.push(format!(
+                "var {}_factory:mx.core.DeferredInstanceFromFunction = \
+                 new mx.core.DeferredInstanceFromFunction({});",
+                spec.symbol, spec.func
+            ));
         }
         let mut states = Vec::new();
         for name in self.state_names.clone() {
             let mut overrides = Vec::new();
-            for spec in &self.state_specifics {
-                let targets = if spec.includes.is_empty() {
-                    self.state_names
-                        .iter()
-                        .filter(|s| !spec.excludes.contains(s))
-                        .cloned()
-                        .collect()
-                } else {
-                    spec.includes.clone()
-                };
-                if targets.contains(&name) {
-                    overrides.push(format!(
-                        "new mx.states.AddItems().initializeFromObject({{itemsFactory: {}, destination: null, position: \"first\"}})",
-                        spec.factory
-                    ));
+            // `State.addOverride` inserts each `AddItems` at index 0
+            // (StatesModel.java:1108-1111), so a state's AddItems
+            // overrides lead the list in reverse registration order.
+            // Field order follows `AddItemsOverride.generateDefinitionBody`
+            // (StatesModel.java:1479-1568).
+            for spec in self.state_specifics.iter().rev() {
+                if !spec.targets(&self.state_names).contains(&name) {
+                    continue;
                 }
+                let mut fields = vec![format!("itemsFactory: {}_factory", spec.symbol)];
+                let destination = spec.destination.as_ref().map_or_else(
+                    || "null".to_string(),
+                    |d| format!("\"{d}\""),
+                );
+                fields.push(format!("destination: {destination}"));
+                if let Some(property) = &spec.property_name {
+                    fields.push(format!("propertyName: \"{property}\""));
+                }
+                fields.push(format!("position: \"{}\"", spec.position));
+                if spec.position == "after" && !spec.relative_to.is_empty() {
+                    let siblings = spec
+                        .relative_to
+                        .iter()
+                        .map(|id| format!("\"{id}\""))
+                        .collect::<Vec<_>>()
+                        .join(", ");
+                    fields.push(format!("relativeTo: [{siblings}]"));
+                }
+                overrides.push(format!(
+                    "new mx.states.AddItems().initializeFromObject({{{}}})",
+                    fields.join(", ")
+                ));
             }
             // `State.addOverride` (StatesModel.java:791,812,875): the
             // state-specific property/style/event overrides registered by
