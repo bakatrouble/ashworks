@@ -139,9 +139,7 @@ pub(crate) fn compare_doabc_hashes(
             first_bad = Some((ordinal, at, want, live));
         }
     }
-    let Some((ordinal, at, want, live)) = first_bad else {
-        return None;
-    };
+    let (ordinal, at, want, live) = first_bad?;
     if frame_doabc_fallback(
         expected,
         &live_hashes,
@@ -151,6 +149,27 @@ pub(crate) fn compare_doabc_hashes(
     ) {
         return None;
     }
+    Some(hash_mismatch_outcome(
+        case, ordinal, at, want, live, want_tags, got_tags, live_bytes,
+    ))
+}
+
+/// Failure outcome for the first positional hash mismatch (used when
+/// the frame fallback also rejects).
+#[allow(
+    clippy::too_many_arguments,
+    reason = "diagnostic fields of one mismatch"
+)]
+fn hash_mismatch_outcome(
+    case: &CaseInput,
+    ordinal: usize,
+    at: usize,
+    want: &str,
+    live: &str,
+    want_tags: &[(String, Option<u64>)],
+    got_tags: &[(String, Option<u64>)],
+    live_bytes: Option<&[u8]>,
+) -> Outcome {
     let (ws, gs) = (tag_size_str(want_tags, at), tag_size_str(got_tags, at));
     let div = live_tag_divergence(
         live_bytes,
@@ -161,7 +180,7 @@ pub(crate) fn compare_doabc_hashes(
             short(live)
         ),
     );
-    Some(abc_fail(
+    abc_fail(
         case,
         &format!(
             "DoABC abc hash differs at [{at}] (DoABC #{ordinal}; blessed {} live {}; sizes blessed {ws} live {gs}); swf-inspect: {div}",
@@ -169,7 +188,7 @@ pub(crate) fn compare_doabc_hashes(
             short(live)
         ),
         div,
-    ))
+    )
 }
 
 pub(crate) fn join_names(names: &[&str]) -> String {

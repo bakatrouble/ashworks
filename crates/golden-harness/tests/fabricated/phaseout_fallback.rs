@@ -208,13 +208,19 @@ mod tests {
         for &(code, payload) in tags {
             let hdr = (code << 6) | 0x3f;
             body.extend_from_slice(&hdr.to_le_bytes());
-            body.extend_from_slice(&(payload.len() as u32).to_le_bytes());
+            body.extend_from_slice(
+                &u32::try_from(payload.len())
+                    .expect("tag fits u32")
+                    .to_le_bytes(),
+            );
             body.extend_from_slice(payload);
         }
         body.extend_from_slice(&0u16.to_le_bytes());
         let mut swf = b"FWS".to_vec();
         swf.push(9);
-        swf.extend_from_slice(&(body.len() as u32 + 8).to_le_bytes());
+        swf.extend_from_slice(
+            &(u32::try_from(body.len()).expect("swf fits u32") + 8).to_le_bytes(),
+        );
         swf.extend_from_slice(&body);
         swf
     }
