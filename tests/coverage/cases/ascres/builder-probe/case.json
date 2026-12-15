@@ -1,0 +1,7 @@
+{
+  "id": "builder-probe",
+  "tool": "javac-probe",
+  "helper": "AscresBuilderProbe.java",
+  "tool_args": [],
+  "note": "PackageBuilder.build, GlobalBuilder es4_numerics + ExplicitCall branches, InstanceBuilder/ClassBuilder single-namespace and intrinsic branches"
+}

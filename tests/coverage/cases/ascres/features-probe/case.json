@@ -1,0 +1,7 @@
+{
+  "id": "features-probe",
+  "tool": "javac-probe",
+  "helper": "AscresFeaturesProbe.java",
+  "tool_args": [],
+  "note": "Features clinit ES3/ES4 branches via system properties set before class load"
+}

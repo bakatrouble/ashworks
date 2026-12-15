@@ -1,0 +1,7 @@
+{
+  "id": "builders-mxmlc",
+  "tool": "mxmlc",
+  "main": "BuildersMain.as",
+  "extra_args": [],
+  "note": "stock mxmlc compile: class with static/private/protected/internal slots, static const, accessors, rest/default params, nested Vector.<Vector.<int>> types through the real compiler builder paths"
+}
