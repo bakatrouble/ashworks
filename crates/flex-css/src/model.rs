@@ -57,15 +57,18 @@ pub struct StyleRule {
 }
 
 /// A single selector with both its raw text and its parsed AST.
-/// The AST converts on demand to a `parcel_selectors` selector for matching.
+/// The AST converts on demand to a servo `selectors` selector for matching.
 #[derive(Clone, Debug)]
 pub struct StyledSelector {
     pub raw: String,
     pub ast: SelectorAst,
     /// Compiled form, filled once `@namespace` prefixes are all known
     /// (second pass in [`crate::parse_stylesheet`]). `None` when the
-    /// selector was rejected as unsupported.
-    pub parcel: Option<parcel_selectors::parser::Selector<'static, crate::selector::FlexSelector>>,
+    /// selector was rejected as unsupported. The name is legacy
+    /// (pre-FLEX-52 `parcel_selectors` era): `flex-compiler-core`
+    /// constructs `StyledSelector` literals with it, so the rename to
+    /// match the `selectors` type waits for a lane owning that crate.
+    pub parcel: Option<selectors::parser::Selector<crate::selector::FlexSelector>>,
 }
 
 /// `@media query-list { rules }`. Java: `flash.css.MediaRule`.

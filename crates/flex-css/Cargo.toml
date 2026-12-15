@@ -12,11 +12,11 @@ path = "src/lib.rs"
 [dependencies]
 thiserror = { workspace = true }
 cssparser = { workspace = true }
-parcel_selectors = "0.28"
-# Bridge only: parcel_selectors 0.28 implements its traits over cssparser 0.37
-# types, so the `SelectorImpl` atomic impls below name that version's
-# `CowRcStr`/`ToCss`. No 0.37 token stream ever mixes with the 0.38 one.
-cssparser-0-37 = { workspace = true }
+selectors = "0.43"
+# `selectors` 0.43 does not re-export `precomputed_hash::PrecomputedHash`,
+# which its `SelectorImpl` bounds require on the atom type; depend on it
+# directly (same 0.1 line `selectors` itself uses).
+precomputed-hash = "0.1"
 
 [lints]
 workspace = true

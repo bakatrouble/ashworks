@@ -1,11 +1,11 @@
 use flex_css::NamespaceDecl;
 use flex_css::matching::{FlexElement, selector_matches};
 use flex_css::selector::{FlexSelector, parse_selector_list};
-use parcel_selectors::parser::Selector;
+use selectors::parser::Selector;
 
-fn compile(selector: &str, namespaces: &[NamespaceDecl]) -> Selector<'static, FlexSelector> {
+fn compile(selector: &str, namespaces: &[NamespaceDecl]) -> Selector<FlexSelector> {
     let ast = parse_selector_list(selector).unwrap().pop().unwrap();
-    ast.to_parcel(namespaces, &mut Vec::new(), 1).unwrap()
+    ast.to_selectors(namespaces, &mut Vec::new(), 1).unwrap()
 }
 
 const MX: &str = "library://ns.adobe.com/flex/mx";
@@ -88,4 +88,27 @@ fn descendant_chain() {
 fn universal_matches_everything() {
     let sel = compile("*", &[]);
     assert!(selector_matches(&FlexElement::new("Whatever"), &sel));
+}
+
+#[test]
+fn structural_names_are_plain_states() {
+    // Flex pseudo-classes are view-state names; names upstream `selectors`
+    // treats structurally (`:root`, `:first-child`, legacy `:before`) must
+    // still match only through the element's states, never structurally.
+    for (pseudo, state) in [
+        (":root", "root"),
+        (":first-child", "first-child"),
+        (":before", "before"),
+    ] {
+        let sel = compile(&format!("Button{pseudo}"), &[]);
+        assert!(
+            !selector_matches(&FlexElement::new("Button"), &sel),
+            "{pseudo} without the state must not match"
+        );
+        let stated = FlexElement::new("Button").with_states(&[state]);
+        assert!(
+            selector_matches(&stated, &sel),
+            "{pseudo} with the state must match"
+        );
+    }
 }

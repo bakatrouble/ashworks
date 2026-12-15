@@ -1,8 +1,8 @@
 //! `flex-css`: `flash.css` + `flex2.compiler.css`
 //! (`StyleParser`, `CssCompiler`).
 //!
-//! Tokenizer-to-rules layer over `cssparser` 0.38 + `parcel_selectors`
-//! 0.28 (no lightningcss transformer): [`parse_stylesheet`] turns Flex CSS
+//! Tokenizer-to-rules layer over `cssparser` 0.38 + servo `selectors`
+//! 0.43 (no lightningcss transformer): [`parse_stylesheet`] turns Flex CSS
 //! source into a [`StyleSheet`], and [`group_by_subject`] reorganizes its
 //! style rules the way `StyleModule.extractStyles` does (one bucket per
 //! selector subject, media queries attached).
@@ -44,6 +44,7 @@ pub use selector::{CompoundSelector, SelectorAst};
 mod atrules;
 mod decls;
 mod driver;
+mod selector_bridge;
 
 use cssparser::{Parser, StyleSheetParser};
 use driver::SheetDriver;
@@ -54,7 +55,7 @@ use driver::SheetDriver;
 /// declarations, style rules (selector AST + normalized declarations),
 /// `@media` groups, `@font-face` rules, `@import` targets and unknown
 /// at-rules. Pass 2 compiles every selector AST against the complete
-/// namespace table ([`SelectorAst::to_parcel`]); unknown prefixes degrade
+/// namespace table ([`SelectorAst::to_selectors`]); unknown prefixes degrade
 /// to local-name matches with a warning, unsupported selectors keep
 /// `parcel: None` and are skipped by matching.
 #[must_use]
@@ -105,7 +106,7 @@ fn compile_rule(
     warnings: &mut Vec<ParseWarning>,
 ) {
     for selector in &mut rule.selectors {
-        match selector.ast.to_parcel(namespaces, warnings, rule.line) {
+        match selector.ast.to_selectors(namespaces, warnings, rule.line) {
             Ok(compiled) => selector.parcel = Some(compiled),
             Err(error) => {
                 warnings.push(ParseWarning::new(

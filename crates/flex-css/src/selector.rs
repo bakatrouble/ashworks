@@ -1,4 +1,4 @@
-//! Flex selector parsing + `parcel_selectors` bridge.
+//! Flex selector parsing + servo `selectors` bridge.
 //!
 //! Java side: SAC `SelectorList` → `StyleModule.convertSelector` →
 //! `StyleSelector` (`value` + `StyleCondition{class,id,pseudo}` + `ancestor`).
@@ -10,17 +10,22 @@
 //! ...) is rejected with [`FlexError::SelectorNotSupported`], mirroring
 //! `SelectorTypeNotSupported` / `ConditionTypeNotSupported`.
 //!
-//! The AST converts to `parcel_selectors` [`Selector`]s (built via
-//! `Selector::from(Vec<Component>)`, no CSS token stream crosses the
-//! `cssparser` 0.37/0.38 boundary) so matching runs on the real
-//! `parcel_selectors::matching` engine.
+//! The AST converts to servo `selectors` [`Selector`]s so matching runs on
+//! the real `selectors::matching` engine. `selectors` 0.43 exposes no
+//! public "build from components" constructor (its builder is crate
+//! private, unlike the parcel fork), so conversion serializes the AST
+//! compound-by-compound and parses it back through the bridge `FlexParser`
+//! (see `selector_bridge`); the identifiers are escaped with
+//! `cssparser::serialize_identifier`, so the round-trip preserves names
+//! exactly.
 
-use std::borrow::Borrow;
-use std::fmt;
-
-use parcel_selectors::parser::{Combinator, Component, LocalName as ParcelLocalName, Selector};
+use cssparser::Parser as CssParser;
+use selectors::parser::{ParseRelative, Selector, SelectorList};
 
 use crate::model::{FlexError, NamespaceDecl, ParseWarning};
+use crate::selector_bridge::{FlexParser, escape_pseudo_name};
+
+pub use crate::selector_bridge::{FlexAtom, FlexPseudoClass, FlexPseudoElement, FlexSelector};
 
 // ---------------------------------------------------------------------------
 // AST
@@ -200,138 +205,66 @@ fn split_top_level(s: &str, delim: char) -> Vec<&str> {
     parts
 }
 
-// ---------------------------------------------------------------------------
-// parcel_selectors bridge
-// ---------------------------------------------------------------------------
-
-/// Atomic string for all `SelectorImpl` string-ish associated types.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Hash)]
-pub struct FlexAtom(pub String);
-
-impl Borrow<str> for FlexAtom {
-    fn borrow(&self) -> &str {
-        &self.0
+fn serialize_ident(name: &str) -> String {
+    let mut out = String::new();
+    match cssparser::serialize_identifier(name, &mut out) {
+        Ok(()) => out,
+        Err(_) => name.to_string(),
     }
-}
-
-impl<'i> From<cssparser_0_37::CowRcStr<'i>> for FlexAtom {
-    fn from(s: cssparser_0_37::CowRcStr<'i>) -> Self {
-        Self(s.to_string())
-    }
-}
-
-impl cssparser_0_37::ToCss for FlexAtom {
-    fn to_css<W: fmt::Write>(&self, dest: &mut W) -> fmt::Result {
-        cssparser_0_37::serialize_identifier(&self.0, dest)
-    }
-}
-
-/// Non-tree-structural pseudo-class: a Flex view state (`:up`, `:over`, ...).
-#[derive(Clone, Debug, PartialEq, Eq, Hash)]
-pub struct FlexPseudoClass(pub String);
-
-impl cssparser_0_37::ToCss for FlexPseudoClass {
-    fn to_css<W: fmt::Write>(&self, dest: &mut W) -> fmt::Result {
-        dest.write_char(':')?;
-        cssparser_0_37::serialize_identifier(&self.0, dest)
-    }
-}
-
-impl parcel_selectors::parser::NonTSPseudoClass<'_> for FlexPseudoClass {
-    type Impl = FlexSelector;
-    fn is_active_or_hover(&self) -> bool {
-        false
-    }
-    fn is_user_action_state(&self) -> bool {
-        false
-    }
-}
-
-/// Pseudo-elements are unsupported in Flex CSS; the type exists only to
-/// satisfy the `SelectorImpl` bound and is never constructed.
-#[derive(Clone, Debug, PartialEq, Eq, Hash)]
-pub struct FlexPseudoElement;
-
-impl cssparser_0_37::ToCss for FlexPseudoElement {
-    fn to_css<W: fmt::Write>(&self, dest: &mut W) -> fmt::Result {
-        dest.write_str("::flex-none")
-    }
-}
-
-impl parcel_selectors::parser::PseudoElement<'_> for FlexPseudoElement {
-    type Impl = FlexSelector;
-}
-
-/// Vendor prefix slot; never populated (no `:is()`/`:-moz-*` support).
-#[derive(Clone, Debug, PartialEq, Eq, Hash)]
-pub struct FlexVendorPrefix;
-
-impl cssparser_0_37::ToCss for FlexVendorPrefix {
-    fn to_css<W: fmt::Write>(&self, _dest: &mut W) -> fmt::Result {
-        Ok(())
-    }
-}
-
-/// `SelectorImpl` for Flex matching. Namespace URLs are the raw `@namespace`
-/// URIs; the borrowed forms are plain `str` so owned atoms work with any
-/// selector lifetime (we build `'static` selectors from owned data).
-#[derive(Clone, Debug)]
-pub struct FlexSelector;
-
-impl parcel_selectors::parser::SelectorImpl<'_> for FlexSelector {
-    type ExtraMatchingData = ();
-    type AttrValue = FlexAtom;
-    type Identifier = FlexAtom;
-    type LocalName = FlexAtom;
-    type NamespaceUrl = FlexAtom;
-    type NamespacePrefix = FlexAtom;
-    type BorrowedNamespaceUrl = str;
-    type BorrowedLocalName = str;
-    type NonTSPseudoClass = FlexPseudoClass;
-    type VendorPrefix = FlexVendorPrefix;
-    type PseudoElement = FlexPseudoElement;
 }
 
 impl SelectorAst {
-    /// Convert to a `parcel_selectors` selector. Unknown namespace prefixes
+    /// Convert to a servo `selectors` selector by serializing the AST and
+    /// parsing it back through the bridge `FlexParser` (0.43 has no public
+    /// build-from-components constructor). Unknown namespace prefixes
     /// degrade to a local-name match with a warning (Java:
     /// `UnresolvedQualifiedTypeSelector`), mirroring `convertTypeSelector`.
-    pub fn to_parcel(
+    pub fn to_selectors(
         &self,
         namespaces: &[NamespaceDecl],
         warnings: &mut Vec<ParseWarning>,
         line: u32,
-    ) -> Result<Selector<'static, FlexSelector>, FlexError> {
-        let mut components: Vec<Component<'static, FlexSelector>> = Vec::new();
+    ) -> Result<Selector<FlexSelector>, FlexError> {
+        let mut text = String::new();
         for (i, part) in self.parts.iter().enumerate() {
             if i > 0 {
-                components.push(Component::Combinator(Combinator::Descendant));
+                text.push(' ');
             }
-            push_compound(part, namespaces, warnings, line, &mut components);
+            text.push_str(&serialize_compound(part, namespaces, warnings, line));
         }
-        Ok(Selector::from(components))
+        let parser = FlexParser::new(namespaces);
+        let list = SelectorList::<FlexSelector>::parse(
+            &parser,
+            &mut CssParser::new(&text),
+            ParseRelative::No,
+        )
+        .map_err(|_| FlexError::SelectorNotSupported(text.clone()))?;
+        match list.slice().first() {
+            Some(selector) => Ok(selector.clone()),
+            None => Err(FlexError::SelectorNotSupported(text)),
+        }
     }
 }
 
-fn push_compound(
+fn serialize_compound(
     part: &CompoundSelector,
     namespaces: &[NamespaceDecl],
     warnings: &mut Vec<ParseWarning>,
     line: u32,
-    out: &mut Vec<Component<'static, FlexSelector>>,
-) {
+) -> String {
+    let mut out = String::new();
+    let mut namespace_written = false;
     if let Some(prefix) = &part.ns_prefix {
         if prefix == "*" {
-            out.push(Component::ExplicitAnyNamespace);
-        } else if let Some(uri) = namespaces
+            out.push_str("*|");
+            namespace_written = true;
+        } else if namespaces
             .iter()
-            .find(|n| n.prefix.as_deref() == Some(prefix))
-            .map(|n| n.uri.clone())
+            .any(|n| n.prefix.as_deref() == Some(prefix.as_str()))
         {
-            out.push(Component::Namespace(
-                FlexAtom(prefix.clone()),
-                FlexAtom(uri),
-            ));
+            out.push_str(&serialize_ident(prefix));
+            out.push('|');
+            namespace_written = true;
         } else {
             // Java logs UnresolvedQualifiedTypeSelector and keeps the local name.
             warnings.push(ParseWarning::new(
@@ -341,20 +274,26 @@ fn push_compound(
         }
     }
     if part.universal {
-        out.push(Component::ExplicitUniversalType);
+        out.push('*');
     } else if let Some(local) = &part.type_name {
-        out.push(Component::LocalName(ParcelLocalName {
-            name: FlexAtom(local.clone()),
-            lower_name: FlexAtom(local.to_ascii_lowercase()),
-        }));
+        out.push_str(&serialize_ident(local));
+    } else if namespace_written {
+        // `ns|.class`: the parser needs a qualified name after `|`. The
+        // universal type matches the same elements (and adds no
+        // specificity), preserving the old namespace+class components.
+        out.push('*');
     }
     for class in &part.classes {
-        out.push(Component::Class(FlexAtom(class.clone())));
+        out.push('.');
+        out.push_str(&serialize_ident(class));
     }
     if let Some(id) = &part.id {
-        out.push(Component::ID(FlexAtom(id.clone())));
+        out.push('#');
+        out.push_str(&serialize_ident(id));
     }
     for pseudo in &part.pseudo_classes {
-        out.push(Component::NonTSPseudoClass(FlexPseudoClass(pseudo.clone())));
+        out.push(':');
+        out.push_str(&serialize_ident(&escape_pseudo_name(pseudo)));
     }
+    out
 }

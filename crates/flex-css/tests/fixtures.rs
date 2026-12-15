@@ -28,7 +28,7 @@ const SPARK_SAGE: &str =
 const SPARK_SKY: &str =
     include_str!("../../../apache-flex-sdk-4.16.1-src/samples/themes/spark_sky/spark_sky.css");
 
-/// Every style selector in a fixture must compile to `parcel_selectors` and
+/// Every style selector in a fixture must compile to servo `selectors` and
 /// produce no warnings: these files define the supported subset.
 fn assert_clean(name: &str, css: &str, namespaces: usize, styles: usize) {
     let sheet = parse_stylesheet(css);
