@@ -1,0 +1,7 @@
+{
+  "id": "mod-standalone",
+  "tool": "mxmlc",
+  "main": "WidgetModule.mxml",
+  "extra_args": [],
+  "note": "Compile an mx:Module as the root application: module-factory/preloader codegen with a module root rather than an Application root."
+}

@@ -1,0 +1,7 @@
+{
+  "id": "air-windowed-app",
+  "tool": "mxmlc",
+  "main": "AirApp.mxml",
+  "extra_args": ["-library-path=/home/user/Applications/apache-flex-sdk-4.16.1-bin/frameworks/libs/air"],
+  "note": "AIR application root (s:WindowedApplication with systemChrome/transparent/title) compiled against frameworks/libs/air: AIR application MXML/DOM and StandardDefs AIR surface."
+}

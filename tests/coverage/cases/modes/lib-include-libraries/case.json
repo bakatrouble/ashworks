@@ -1,0 +1,7 @@
+{
+  "id": "lib-include-libraries",
+  "tool": "mxmlc",
+  "main": "App.mxml",
+  "extra_args": ["-include-libraries=libRsl.swc"],
+  "note": "Application -include-libraries: forces an entire SWC into the link, driving CompilerSwcContext.load/Swc.read/SwcAPI archive paths."
+}

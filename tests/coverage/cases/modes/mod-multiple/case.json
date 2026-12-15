@@ -1,0 +1,7 @@
+{
+  "id": "mod-multiple",
+  "tool": "mxmlc",
+  "main": "MainApp.mxml",
+  "extra_args": ["-source-path=."],
+  "note": "Multiple directly-referenced mx:Module roots: repeated checkForModuleOrApplication/CompiledAsAComponent and shared module-closure codegen."
+}

@@ -1,0 +1,10 @@
+{
+  "id": "mod-rsl-linked",
+  "tool": "mxmlc",
+  "main": "WidgetModule.mxml",
+  "extra_args": [
+    "-runtime-shared-library-path=libRsl.swc,http://example.invalid/libRsl.swf,http://example.invalid/policy.xml",
+    "-remove-unused-rsls=true"
+  ],
+  "note": "Module root compiled with a linked RSL + failover and unused-RSL pruning: PreLink.codegenCdRslList/codegenRslInfoObject/calculateUnusedRsls with a module root (module loading with RSL)."
+}

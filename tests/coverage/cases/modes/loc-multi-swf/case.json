@@ -1,0 +1,7 @@
+{
+  "id": "loc-multi-swf",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": ["-locale=en_US,fr_FR", "-include-resource-bundles=locbundle", "-source-path=."],
+  "note": "Multi-locale application compile (-locale list + resource bundles): locale token expansion in library paths and per-locale ResourceBundlePath resolution."
+}

@@ -1,0 +1,7 @@
+{
+  "id": "air-airglobal-detection",
+  "tool": "mxmlc",
+  "main": "App.mxml",
+  "extra_args": ["-external-library-path=airglobal.swc"],
+  "note": "airglobal.swc on the external library path: CompilerConfiguration.cfgExternalLibraryPath AIR detection (compilingForAIR) and airglobal vs playerglobal SWC distinction."
+}
