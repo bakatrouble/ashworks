@@ -83,6 +83,7 @@ fn pres_order(prereqs: &[String]) -> Vec<String> {
 /// class→symbol→class hop) are a gap: [`flex_swc::SwcContext::symbol_closure_for_def`]
 /// only offers the library-wide SymbolClass superset, which would flood
 /// every script's deps, so it is not unioned here.
+#[must_use]
 pub fn framework_script_report(
     script: &FrameworkScript,
     ctx: &flex_swc::SwcContext,

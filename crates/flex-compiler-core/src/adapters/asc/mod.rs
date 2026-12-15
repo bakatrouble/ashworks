@@ -14,7 +14,7 @@ use symbols::harvest_multi_names;
 pub use symbols::seed_factory_stubs;
 
 use super::asc_lower::{as3_phase, finish_generate_with, lower_asc_program, run_as3_extensions};
-use super::{asc_dependency_qnames, fail, parse_asc_with, parse_asc_with_expanded};
+use super::{fail, parse_asc_with, parse_asc_with_expanded};
 use crate::{CompilationUnit, CompileError, CompilerSlot, Source, Stage, SubCompiler};
 use strip_trace::strip_trace_statements;
 
