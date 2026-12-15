@@ -1,13 +1,8 @@
-//! `MxmlcArgs` parse tests (FLEX-152 slice 2): the config-group
-//! definitions now live in `mxmlc-cli` and are the *only*
-//! definition, so the slice-1 argv-matrix equivalence expectations
-//! are pinned directly against `MxmlcArgs::parse_compat` (compat
-//! spellings, `AmbiguousParse` pre-scan inputs, `+tokens` via the
-//! existing normalize/driver pre-scan, help/version fields,
-//! diagnostics/check/multi flags, movie defaults, optimizer and
-//! dotted extras, and identical rejection of the documented
-//! quirks). Driver-level byte behavior (exit codes, stderr text)
-//! is covered by the `cli_*` suites through [`mxmlc_cli::cli::run`].
+//! `MxmlcArgs` parse tests (FLEX-152 slices 2/3a): definitions live in
+//! `mxmlc-cli`/`flex-config` and are the *only* definition, so the
+//! slice-1 argv-matrix equivalence expectations are pinned directly
+//! against `MxmlcArgs::parse_compat`. Driver-level byte behavior
+//! (exit codes, stderr) is covered by the `cli_*` suites.
 
 use mxmlc_cli::cli::config_args::mxmlc_args::MxmlcArgs;
 

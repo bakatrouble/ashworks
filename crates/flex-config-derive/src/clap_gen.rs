@@ -83,7 +83,6 @@ fn opt_string_expr(spec: &FieldSpec, expr: TokenStream) -> TokenStream {
         let range = range.tokens();
         expr = quote!(#expr.num_args(#range));
     }
-    }
     expr
 }
 
