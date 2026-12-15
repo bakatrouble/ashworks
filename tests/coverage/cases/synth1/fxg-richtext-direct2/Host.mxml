@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<s:Group xmlns:fx="http://ns.adobe.com/mxml/2009"
+    xmlns:s="library://ns.adobe.com/flex/spark"
+    xmlns:local="fxg.views.*">
+    <local:duphover />
+    <local:dupnormal />
+    <local:normalonly />
+    <local:unknownfmt />
+    <local:nontextfmt />
+    <local:missinghref />
+    <local:badchild />
+    <local:spanbr />
+    <local:ctrect />
+    <local:lhspans />
+    <local:richctx />
+    <local:dupactive />
+    <local:hrefdirect />
+    <local:privrect />
+</s:Group>

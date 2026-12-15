@@ -1,0 +1,6 @@
+{
+ "id": "mxml-binding-errors",
+ "tool": "mxmlc",
+ "note": "fx:Binding missing source and missing destination in the main document (DocumentBuilder.analyze BindingNode).",
+ "main": "MxmlBindingErrors.mxml"
+}

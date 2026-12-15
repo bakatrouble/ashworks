@@ -1,0 +1,6 @@
+{
+ "id": "fxg-richtext-link-dup",
+ "tool": "mxmlc",
+ "note": "Duplicate linkActiveFormat elements -> MultipleLinkFormatElements (RichTextNode.addTextProperty).",
+ "main": "Host.mxml"
+}

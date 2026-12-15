@@ -1,0 +1,6 @@
+{
+ "id": "flow-qualified-def",
+ "tool": "mxmlc",
+ "note": "Custom-namespace member definition and qualified read in one file (Parser attribute/qualified-identifier paths; reference check rejects multi-definition files).",
+ "main": "FlowQDef.as"
+}

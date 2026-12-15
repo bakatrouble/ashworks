@@ -1,0 +1,6 @@
+{
+ "id": "fxg-group-mask",
+ "tool": "mxmlc",
+ "note": "Group scale grid, group mask with single filtered child, shape mask+filters ordering (FXG2SWFTranscoder.group/graphicContentNode).",
+ "main": "Host.mxml"
+}

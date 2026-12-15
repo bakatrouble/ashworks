@@ -1,0 +1,6 @@
+{
+ "id": "flow-funccommon",
+ "tool": "mxmlc",
+ "note": "Named function-expression recursion, closures created in with/catch scopes, constructor return annotation (own file), param default using this, arguments shadowing (FlowAnalyzer FunctionCommonNode).",
+ "main": "FlowFuncCommon.as"
+}

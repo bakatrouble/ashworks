@@ -1,0 +1,6 @@
+{
+ "id": "const-binary",
+ "tool": "mxmlc",
+ "note": "Typed int/uint arithmetic (numberUsage int/uint), const int/uint div/mod by zero and non-integral int division, incompatible comparisons incl. null-vs-numeric and XML-vs-string (ConstantEvaluator BinaryExpressionNode/computeBinaryExpr).",
+ "main": "ConstBinary.as"
+}

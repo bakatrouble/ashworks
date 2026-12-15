@@ -1,0 +1,9 @@
+{
+ "id": "fxg-mobile-blend",
+ "tool": "mxmlc",
+ "note": "Mobile FXG profile: Pixel-Bender blend modes and luminosity mask warnings (GraphicContentNode.parseBlendMode mobile branch, setAttribute maskType).",
+ "main": "Host.mxml",
+ "extra_args": [
+  "-compiler.mobile=true"
+ ]
+}

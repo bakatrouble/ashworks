@@ -1,0 +1,9 @@
+{
+ "id": "cfg-rsl-force-unknown",
+ "tool": "mxmlc",
+ "note": "force-rsls for a SWC with no RSL info configured -> SwcDoesNotHaveRslData (cfgForceRsls doesSwcHaveRSLInfo check).",
+ "main": "Main.mxml",
+ "extra_args": [
+  "-force-rsls=/home/user/Applications/apache-flex-sdk-4.16.1-bin/frameworks/libs/advancedgrids.swc"
+ ]
+}

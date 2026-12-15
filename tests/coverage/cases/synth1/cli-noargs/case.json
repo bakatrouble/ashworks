@@ -1,0 +1,7 @@
+{
+ "id": "cli-noargs",
+ "tool": "mxmlc-noflexlib",
+ "note": "No arguments at all -> brief usage and exit 1 (Mxmlc.processHelp no-args branch).",
+ "bare": true,
+ "app_home": true
+}

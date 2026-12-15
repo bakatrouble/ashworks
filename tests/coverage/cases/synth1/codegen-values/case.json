@@ -1,0 +1,6 @@
+{
+ "id": "codegen-values",
+ "tool": "mxmlc",
+ "note": "Assignments/increments as values on this/indexed/dynamic/closure refs and runtime-qualified dyn[q::x] get/set in a clean unit (CodeGenerator Set/Get/Increment nodes); write-only read in BadRead.as. Package-global refs are unreachable cleanly (multi-definition check / cross-file invisibility \u2014 see doc).",
+ "main": "CodegenValues.as"
+}

@@ -1,0 +1,6 @@
+{
+ "id": "fxg-path-invalid-cmd",
+ "tool": "mxmlc",
+ "note": "Path data with unknown command letter -> InvalidPathData default branch (ShapeHelper.path).",
+ "main": "Host.mxml"
+}

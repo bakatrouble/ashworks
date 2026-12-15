@@ -1,0 +1,6 @@
+{
+ "id": "fxg-richtext-link-direct",
+ "tool": "mxmlc",
+ "note": "Link format elements as direct RichText children (RichTextNode.addTextProperty on the RichText node itself), subscript baselineShift and inherit columnCount on RichText.",
+ "main": "Host.mxml"
+}

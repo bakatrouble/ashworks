@@ -1,0 +1,7 @@
+<?xml version="1.0"?>
+<s:Group xmlns:fx="http://ns.adobe.com/mxml/2009" xmlns:s="library://ns.adobe.com/flex/spark" xmlns:mx="library://ns.adobe.com/flex/mx" xmlns:local="*">
+  <fx:Binding source="{src1}" destination="lbl.text" twoWay="true"/>
+  <fx:Binding source="src1" destination="lbl.text" twoWay="yes"/>
+  <s:Label id="lbl" text="hi"/>
+  <fx:Script><![CDATA[ var src1:String = "a"; ]]></fx:Script>
+</s:Group>

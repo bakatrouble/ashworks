@@ -1,0 +1,6 @@
+{
+ "id": "flow-attr-prototype",
+ "tool": "mxmlc",
+ "note": "prototype attribute use and duplication (Parser checkAttribute/which_attribute prototype errors).",
+ "main": "FlowAttrProto.as"
+}

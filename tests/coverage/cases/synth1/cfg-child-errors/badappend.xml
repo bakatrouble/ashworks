@@ -1,0 +1,6 @@
+<?xml version="1.0"?>
+<flex-config>
+  <compiler>
+    <source-path append="yes"><path-element>.</path-element></source-path>
+  </compiler>
+</flex-config>

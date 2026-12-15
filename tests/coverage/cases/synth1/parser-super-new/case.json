@@ -1,0 +1,6 @@
+{
+ "id": "parser-super-new",
+ "tool": "mxmlc",
+ "note": "super without parens, super call wrong-arg-count expression, parenthesized/no-paren new targets, labeled definitions, increment/delete list and non-reference operands (Parser parseSuperStatement/parseFullNewSubexpression, NodeFactory unary/new).",
+ "main": "ParserSuperNew.as"
+}

@@ -1,0 +1,6 @@
+{
+ "id": "flow-stmtlist",
+ "tool": "asc",
+ "note": "Script program with only definitions (FlowAnalyzer StatementListNode no-statement branch via asc).",
+ "main": "FlowScript.as"
+}

@@ -1,0 +1,6 @@
+{
+ "id": "mxml-binding-twoway",
+ "tool": "mxmlc",
+ "note": "fx:Binding two-way-primary source and destination restrictions (DocumentBuilder.analyze BindingNode).",
+ "main": "BindCompA.mxml"
+}

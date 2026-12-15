@@ -1,0 +1,6 @@
+{
+ "id": "fxg-richtext-link",
+ "tool": "mxmlc",
+ "note": "RichText-direct link format children and baselineShift/firstBaselineOffset/backgroundAlpha/backgroundColor/padding/column enum+auto+inherit values; span color inherit/transparent (RichTextNode.addTextProperty and enum getters, TextHelper color enum).",
+ "main": "Host.mxml"
+}

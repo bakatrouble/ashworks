@@ -1,0 +1,6 @@
+{
+ "id": "scanner-identifiers",
+ "tool": "mxmlc",
+ "note": "Unicode-escape identifiers, non-ASCII identifier letters, NBSP/line-separator/em-space whitespace (Scanner A_state/default unicode classes).",
+ "main": "ScannerIdents.as"
+}

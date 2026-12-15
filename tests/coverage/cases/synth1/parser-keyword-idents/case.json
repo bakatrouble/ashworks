@@ -1,0 +1,6 @@
+{
+ "id": "parser-keyword-idents",
+ "tool": "mxmlc",
+ "note": "get/set/namespace keywords used as identifiers (Parser.parseIdentifierString GET/SET/NAMESPACE branches).",
+ "main": "ParserKeywordIdents.as"
+}

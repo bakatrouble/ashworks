@@ -1,0 +1,6 @@
+{
+ "id": "scanner-strings",
+ "tool": "mxmlc",
+ "note": "String continuation backslash-newline, escapes, single-quoted literal newline error (Scanner string loop).",
+ "main": "ScannerStrings.as"
+}

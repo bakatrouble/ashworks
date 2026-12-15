@@ -1,0 +1,6 @@
+{
+ "id": "mxml-array-text",
+ "tool": "mxmlc",
+ "note": "Array/Vector text initializers with quoted commas/quotes/brackets, nested brackets, and bad typed elements (TextParser.parseArray).",
+ "main": "MxmlArrayText.mxml"
+}

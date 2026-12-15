@@ -1,0 +1,3 @@
+@charset "UTF-8";
+@namespace s "library://ns.adobe.com/flex/spark";
+s|Label { color: red; }

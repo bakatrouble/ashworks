@@ -1,0 +1,6 @@
+{
+ "id": "mxml-nested-decl",
+ "tool": "mxmlc",
+ "note": "Non-visual declaration nested in Spark container, RadioButtonGroup special case, Spark graphic in Halo container (DocumentBuilder DocumentChildNodeHandler.nestedDeclaration).",
+ "main": "MxmlNestedDecl.mxml"
+}

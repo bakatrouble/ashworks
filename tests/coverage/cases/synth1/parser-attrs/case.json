@@ -1,0 +1,6 @@
+{
+ "id": "parser-attrs",
+ "tool": "mxmlc",
+ "note": "Lone attribute keywords (which_attribute/checkAttribute errors), qualified attributes public::/private::, true/array-literal attribute list items (Parser.parseAttributeList).",
+ "main": "ParserAttrs.as"
+}

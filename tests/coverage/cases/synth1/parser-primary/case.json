@@ -1,0 +1,6 @@
+{
+ "id": "parser-primary",
+ "tool": "mxmlc",
+ "note": "private/public/protected as primary expressions, comma parenthesized list, package as primary (Parser.parsePrimaryExpression branches).",
+ "main": "ParserPrimary.as"
+}

@@ -1,0 +1,6 @@
+{
+ "id": "const-set-errors",
+ "tool": "mxmlc",
+ "note": "Assignment errors: class/function/const/read-only/private/undefined targets, non-reference LHS, used-before-init in branch, typed Vector indexed put (ConstantEvaluator SetExpressionNode).",
+ "main": "ConstSets.as"
+}

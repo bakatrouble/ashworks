@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Graphic version="2.0" xmlns="http://ns.adobe.com/fxg/2008">
+  <Rect x="0" y="0" width="90" height="50">
+    <fill>
+      <LinearGradient>
+        <GradientEntry color="#ff0000"/>
+        <GradientEntry color="#00ff00"/>
+        <GradientEntry color="#0000ff" ratio="0.8"/>
+        <GradientEntry color="#ffff00"/>
+      </LinearGradient>
+    </fill>
+    <stroke>
+      <RadialGradientStroke x="10" y="12" rotation="30" scaleX="40" scaleY="25" spreadMethod="reflect" interpolationMethod="linearRGB" focalPointRatio="0.5">
+        <GradientEntry color="#000000" ratio="0"/>
+        <GradientEntry color="#ffffff" ratio="1"/>
+      </RadialGradientStroke>
+    </stroke>
+  </Rect>
+  <Rect x="100" y="0" width="90" height="50">
+    <stroke>
+      <RadialGradientStroke spreadMethod="repeat" interpolationMethod="rgb">
+        <GradientEntry color="#123456" ratio="0.25"/>
+        <GradientEntry color="#fedcba" ratio="0.75"/>
+      </RadialGradientStroke>
+    </stroke>
+  </Rect>
+</Graphic>

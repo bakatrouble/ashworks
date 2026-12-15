@@ -1,0 +1,6 @@
+{
+ "id": "mxml-binding-twowayattr",
+ "tool": "mxmlc",
+ "note": "fx:Binding binding-expression source with twoWay=true and non-boolean twoWay value (DocumentBuilder.analyze BindingNode).",
+ "main": "BindCompB.mxml"
+}

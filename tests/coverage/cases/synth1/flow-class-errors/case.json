@@ -1,0 +1,6 @@
+{
+ "id": "flow-class-errors",
+ "tool": "mxmlc",
+ "note": "Unknown/final/interface bases, implements-class/unknown/duplicate interfaces, one class per file so each unit reaches inheritance analysis (FlowAnalyzer ClassDefinitionNode).",
+ "main": "FlowClassErrors.as"
+}

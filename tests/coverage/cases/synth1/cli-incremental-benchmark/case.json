@@ -1,0 +1,11 @@
+{
+ "id": "cli-incremental-benchmark",
+ "tool": "mxmlc-seq",
+ "note": "Two-pass incremental compile with benchmark: second pass loads cache (no-update path, CssCompiler/FXGCompiler hasTypeInfo early returns, Mxmlc benchmark finally).",
+ "main": "Main.mxml",
+ "extra_args": [
+  "-incremental=true",
+  "-benchmark=true"
+ ],
+ "passes": 2
+}

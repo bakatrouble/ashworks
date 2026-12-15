@@ -1,0 +1,9 @@
+<?xml version="1.0"?>
+<s:Application xmlns:fx="http://ns.adobe.com/mxml/2009" xmlns:s="library://ns.adobe.com/flex/spark" xmlns:mx="library://ns.adobe.com/flex/mx" xmlns:local="*">
+  <s:states>
+    <s:State name="normal"/>
+    <s:State name="s1" stateGroups="'a,b', c"/>
+    <s:State name="s2" stateGroups="[x, 'y]z']"/>
+  </s:states>
+  <s:Label text="hi"/>
+</s:Application>

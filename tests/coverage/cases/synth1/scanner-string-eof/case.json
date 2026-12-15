@@ -1,0 +1,6 @@
+{
+ "id": "scanner-string-eof",
+ "tool": "mxmlc",
+ "note": "Unterminated string literal at EOF (Scanner EOS-in-string branch).",
+ "main": "ScannerEof.as"
+}

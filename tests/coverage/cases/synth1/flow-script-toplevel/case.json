@@ -1,0 +1,6 @@
+{
+ "id": "flow-script-toplevel",
+ "tool": "mxmlc",
+ "note": "public var/function in a package-less script program (FlowAnalyzer InvalidPublic at scopes==1 for VariableBindingNode/FunctionDefinitionNode).",
+ "main": "ScriptToplevel.as"
+}

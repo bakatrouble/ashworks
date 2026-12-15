@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Graphic version="2.0" xmlns="http://ns.adobe.com/fxg/2008">
+  <Rect x="0" y="0" width="20" height="20" blendMode="colordodge"><fill><SolidColor color="#ff0000"/></fill></Rect>
+  <Rect x="25" y="0" width="20" height="20" blendMode="softlight" maskType="luminosity">
+    <fill><SolidColor color="#00ff00"/></fill>
+  </Rect>
+  <Rect x="75" y="0" width="20" height="20" blendMode="exclusion"><fill><SolidColor color="#123456"/></fill></Rect>
+  <Rect x="100" y="0" width="20" height="20" blendMode="saturation"><fill><SolidColor color="#654321"/></fill></Rect>
+  <Rect x="125" y="0" width="20" height="20" blendMode="color"><fill><SolidColor color="#abcdef"/></fill></Rect>
+  <Rect x="150" y="0" width="20" height="20" blendMode="luminosity"><fill><SolidColor color="#fedcba"/></fill></Rect>
+  <Group blendMode="hue" alpha="0.5">
+    <Rect x="50" y="0" width="20" height="20"><fill><SolidColor color="#0000ff"/></fill></Rect>
+  </Group>
+</Graphic>

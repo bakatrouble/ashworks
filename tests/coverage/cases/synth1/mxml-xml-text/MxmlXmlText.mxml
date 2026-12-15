@@ -1,0 +1,12 @@
+<?xml version="1.0"?>
+<s:Application xmlns:fx="http://ns.adobe.com/mxml/2009" xmlns:s="library://ns.adobe.com/flex/spark" xmlns:mx="library://ns.adobe.com/flex/mx" xmlns:local="*">
+  <fx:Script><![CDATA[
+    var dynText:String = "hi";
+  ]]></fx:Script>
+  <fx:Declarations>
+    <fx:XML id="x1"><root><child>{dynText}</child><child>plain</child></root></fx:XML>
+    <fx:XML id="x2" format="xml"><root><child>{dynText}</child></root></fx:XML>
+    <fx:XML id="x3"><root><child>@{dynText}</child></root></fx:XML>
+    <fx:XMLList id="xl"><row>{dynText}</row></fx:XMLList>
+  </fx:Declarations>
+</s:Application>

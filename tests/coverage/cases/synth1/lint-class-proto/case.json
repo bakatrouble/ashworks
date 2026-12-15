@@ -1,0 +1,9 @@
+{
+ "id": "lint-class-proto",
+ "tool": "mxmlc",
+ "note": "Class.prototype read and Date expando get/set lint branches without ConstantEvaluator errors (LintEvaluator Get/SetExpressionNode Class/Date-base paths).",
+ "main": "LintProto.as",
+ "extra_args": [
+  "-strict=false", "-show-actionscript-warnings=true"
+ ]
+}

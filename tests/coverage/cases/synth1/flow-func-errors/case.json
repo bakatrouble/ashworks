@@ -1,0 +1,6 @@
+{
+ "id": "flow-func-errors",
+ "tool": "mxmlc",
+ "note": "virtual/final/static attribute conflicts, non-public constructor, missing/native bodies, invalid final on static, nested accessor in main unit; static constructor-named and constructor-getter in own files (FlowAnalyzer FunctionDefinitionNode).",
+ "main": "FlowFuncErrors.as"
+}

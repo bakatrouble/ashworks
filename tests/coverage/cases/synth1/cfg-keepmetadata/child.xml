@@ -1,0 +1,10 @@
+<?xml version="1.0"?>
+<flex-config>
+  <compiler>
+    <keep-as3-metadata><name>Embed</name></keep-as3-metadata>
+    <keep-as3-metadata><name>ResourceBundle</name></keep-as3-metadata>
+    <define><name>CFG::X</name><value>"one"</value></define>
+    <define><name>CFG::X</name><value>"two"</value></define>
+  </compiler>
+  <load-externs>externs.xml</load-externs>
+</flex-config>

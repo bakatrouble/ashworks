@@ -1,0 +1,6 @@
+<?xml version="1.0"?>
+<flex-config>
+  <compiler>
+    <fonts file-path="fonts-child.xml"/>
+  </compiler>
+</flex-config>

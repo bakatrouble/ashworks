@@ -1,0 +1,6 @@
+{
+ "id": "flow-stmtlist-labeled",
+ "tool": "mxmlc",
+ "note": "Labeled variable/const/function definitions (FlowAnalyzer StatementListNode labeled-definition hoisting).",
+ "main": "FlowLabeled.as"
+}

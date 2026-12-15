@@ -1,0 +1,6 @@
+{
+ "id": "mxml-textarray",
+ "tool": "mxmlc",
+ "note": "stateGroups string-list parsing with quoted commas/brackets (TextParser.parseStringList) surfaced as invalid-identifier group names.",
+ "main": "MxmlTextArray.mxml"
+}

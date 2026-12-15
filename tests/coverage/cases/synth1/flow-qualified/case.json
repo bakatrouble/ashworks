@@ -1,0 +1,6 @@
+{
+ "id": "flow-qualified",
+ "tool": "mxmlc",
+ "note": "public::/protected::/private::/internal:: qualified identifiers, string-literal qualifier, invalid private and undefined namespace qualifiers (FlowAnalyzer QualifiedIdentifierNode).",
+ "main": "FlowQualified.as"
+}

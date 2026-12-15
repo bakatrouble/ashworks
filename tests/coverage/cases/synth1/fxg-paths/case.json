@@ -1,0 +1,6 @@
+{
+ "id": "fxg-paths",
+ "tool": "mxmlc",
+ "note": "Long-edge segmentation (horizontal/vertical/diagonal), implicit closepath with/without stroke, T/S reflection fallback branches, empty path data (ShapeHelper.path/straightEdge).",
+ "main": "Host.mxml"
+}

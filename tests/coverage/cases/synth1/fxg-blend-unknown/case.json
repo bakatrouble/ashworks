@@ -1,0 +1,6 @@
+{
+ "id": "fxg-blend-unknown",
+ "tool": "mxmlc",
+ "note": "FXG 2.0 unknown blend mode -> UnknownBlendMode exception branch.",
+ "main": "Host.mxml"
+}

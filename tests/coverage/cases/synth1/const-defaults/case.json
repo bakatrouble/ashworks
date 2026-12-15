@@ -1,0 +1,6 @@
+{
+ "id": "const-defaults",
+ "tool": "mxmlc",
+ "note": "Parameter defaults: uint/int conversions, incompatible defaults per type, null defaults, unknown param/return types, non-constant default, rest typed non-Array (ConstantEvaluator checkDefaultValue/ParameterNode).",
+ "main": "ConstDefaults.as"
+}
