@@ -12,5 +12,6 @@
 mod diagnostics_sync;
 mod framing;
 mod harness;
+mod hover_definition;
 mod lifecycle;
 mod positions;

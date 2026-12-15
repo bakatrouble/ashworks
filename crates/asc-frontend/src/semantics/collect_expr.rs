@@ -229,7 +229,7 @@ impl Resolver {
     /// names inside are dynamically scoped — collect them in a `with`-like
     /// scope where every load resolves (same rule as `with` bodies).
     pub(crate) fn collect_filter(&mut self, file: usize, scope: ScopeId, conds: &[Expr]) {
-        let dynamic = self.push_scope(ScopeKind::With, scope, None);
+        let dynamic = self.push_scope(ScopeKind::With, scope, None, file);
         for e in conds {
             self.collect_expr(file, dynamic, e);
         }

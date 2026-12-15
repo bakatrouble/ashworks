@@ -49,7 +49,7 @@ impl Resolver {
                 name: name.clone(),
                 ..Default::default()
             });
-        let pkg_scope = self.push_scope(ScopeKind::Package, file_scope, Some(name.clone()));
+        let pkg_scope = self.push_scope(ScopeKind::Package, file_scope, Some(name.clone()), file);
         // Mirror package member names into the file scope so script-level
         // code (`Test.run()`) sees them.
         for item in &pkg.items {
@@ -230,7 +230,7 @@ impl Resolver {
         for i in &c.interfaces {
             self.collect_type(file, scope, i, UseKind::Base);
         }
-        let class_scope = self.push_scope(ScopeKind::Class, scope, None);
+        let class_scope = self.push_scope(ScopeKind::Class, scope, None, file);
         self.scopes[class_scope.0].class_name = Some(c.name.clone());
         let package = self.scopes[scope.0].package.clone().unwrap_or_default();
         let colon_qname = if package.is_empty() {

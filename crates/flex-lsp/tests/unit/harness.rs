@@ -240,6 +240,19 @@ pub fn range_of(diagnostic: &Value) -> ((i64, i64), (i64, i64)) {
     (pair(&range["start"]), pair(&range["end"]))
 }
 
+/// A `textDocument/hover` or `textDocument/definition` request.
+pub fn text_position_request(id: i64, method: &str, uri: &str, line: u32, character: u32) -> Value {
+    json!({
+        "jsonrpc": "2.0",
+        "id": id,
+        "method": method,
+        "params": {
+            "textDocument": {"uri": uri},
+            "position": {"line": line, "character": character},
+        },
+    })
+}
+
 /// UTF-16 code-unit count of `text[..byte]`, computed with plain
 /// string operations (independent of the code under test).
 pub fn utf16_len(text: &str) -> i64 {

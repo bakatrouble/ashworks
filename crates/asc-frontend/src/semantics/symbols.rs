@@ -87,6 +87,10 @@ pub enum ScopeKind {
 pub(crate) struct Scope {
     pub(crate) kind: ScopeKind,
     pub(crate) parent: Option<ScopeId>,
+    /// Index into [`super::core::Resolver::files`] of the source that
+    /// created this scope (`None` for the global scope). Lets
+    /// `symbol_at` attribute a binding span to its own file.
+    pub(crate) file: Option<usize>,
     /// Nearest enclosing package name (inherited at creation).
     pub(crate) package: Option<String>,
     pub(crate) names: HashMap<String, Binding>,

@@ -18,12 +18,14 @@ impl Resolver {
         kind: ScopeKind,
         parent: ScopeId,
         package: Option<String>,
+        file: usize,
     ) -> ScopeId {
         let package = package.or_else(|| self.scopes[parent.0].package.clone());
         let id = ScopeId(self.scopes.len());
         self.scopes.push(Scope {
             kind,
             parent: Some(parent),
+            file: Some(file),
             package,
             names: HashMap::new(),
             wildcards: Vec::new(),

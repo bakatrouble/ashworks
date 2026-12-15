@@ -138,7 +138,7 @@ impl Resolver {
         {
             symbols.functions.insert(name.clone(), f.span);
         }
-        let fn_scope = self.push_scope(ScopeKind::Function, scope, None);
+        let fn_scope = self.push_scope(ScopeKind::Function, scope, None, file);
         for p in &f.sig.params {
             // Typed rest parameters must be `Array`
             // (`ConstantEvaluator` `PreprocessDefinitionTypeInfo` for
@@ -174,7 +174,7 @@ impl Resolver {
                 self.warn_missing_param_type(file, p.span, &p.name);
             }
             self.check_dup_param(file, fn_scope, &p.name, p.span);
-            self.bind(fn_scope, &p.name, BindingKind::Param, f.span);
+            self.bind(fn_scope, &p.name, BindingKind::Param, p.span);
             self.record_decl(file, fn_scope, &p.name, p.ty.as_ref());
             if let Some(ty) = &p.ty {
                 self.collect_type(file, fn_scope, ty, UseKind::Type);
@@ -384,7 +384,7 @@ impl Resolver {
             }
             Stmt::With { target, body } => {
                 self.collect_expr(file, scope, target);
-                let with_scope = self.push_scope(ScopeKind::With, scope, None);
+                let with_scope = self.push_scope(ScopeKind::With, scope, None, file);
                 self.collect_stmt(file, with_scope, body);
             }
             Stmt::NamespaceDef {

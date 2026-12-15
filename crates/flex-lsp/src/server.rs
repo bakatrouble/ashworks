@@ -1,5 +1,5 @@
-//! The slice-1 language server: JSON-RPC dispatch over stdio
-//! framing ([`crate::framing`]).
+//! The language server: JSON-RPC dispatch over stdio framing
+//! ([`crate::framing`]).
 //!
 //! Lifecycle follows the LSP base protocol: `initialize` must be
 //! the first request (anything else before it is answered
@@ -8,10 +8,11 @@
 //! `0` when `shutdown` was received, `1` otherwise (end-of-stream
 //! without `exit` keeps the same rule, so a shutdown followed by
 //! EOF also exits `0`). Requests after `shutdown` are answered
-//! `-32600`. Recognized feature requests this slice does not
-//! implement (`hover`, `definition`, `completion`, …) and every
-//! other unknown request are answered with a spec-shaped `null`
-//! result rather than an error, so clients degrade quietly.
+//! `-32600`. `hover`/`definition` resolve through the
+//! `asc-frontend` resolver ([`crate::nav`]); every other feature
+//! request (`completion`, …) and every unknown request is answered
+//! with a spec-shaped `null` result rather than an error, so
+//! clients degrade quietly.
 
 use std::io::{BufRead, Write};
 
@@ -117,7 +118,7 @@ impl Server {
             return Ok(LoopFlow::Continue);
         }
         match id {
-            Some(id) => self.handle_request(&method, &id, writer)?,
+            Some(id) => self.handle_request(&method, &id, &params, writer)?,
             None => self.handle_notification(&method, &params, writer)?,
         }
         Ok(LoopFlow::Continue)
@@ -127,6 +128,7 @@ impl Server {
         &mut self,
         method: &str,
         id: &Value,
+        params: &Value,
         writer: &mut dyn Write,
     ) -> Result<(), framing::TransportError> {
         match method {
@@ -141,11 +143,45 @@ impl Server {
                 self.shutdown_received = true;
                 send_result(writer, id, &Value::Null)
             }
-            // Slice 1 implements no feature requests; every other
-            // request (hover/definition/completion included) gets
-            // a null result.
+            // Hover/definition resolve through `asc-frontend`
+            // semantics (see `nav`); unresolvable positions and
+            // malformed params answer null, never an error.
+            "textDocument/hover" | "textDocument/definition" => {
+                let result = self.navigate(method, params);
+                send_result(writer, id, &result)
+            }
+            // Every other request (completion/references/…) still
+            // gets a null result in this slice.
             _ => send_result(writer, id, &Value::Null),
         }
+    }
+
+    /// Resolve a hover/definition request against the open
+    /// documents; `null` when the params do not name an open
+    /// document position or nothing resolves there.
+    fn navigate(&self, method: &str, params: &Value) -> Value {
+        let Some(uri) = params
+            .get("textDocument")
+            .and_then(|doc| doc.get("uri"))
+            .and_then(Value::as_str)
+        else {
+            return Value::Null;
+        };
+        let Some(position) = params
+            .get("position")
+            .and_then(crate::documents::parse_position)
+        else {
+            return Value::Null;
+        };
+        let Some(document) = self.documents.get(uri) else {
+            return Value::Null;
+        };
+        let found = if method == "textDocument/hover" {
+            crate::nav::hover(document, &self.documents, position)
+        } else {
+            crate::nav::definition(document, &self.documents, position)
+        };
+        found.unwrap_or(Value::Null)
     }
 
     fn handle_notification(
@@ -263,12 +299,15 @@ impl Server {
 }
 
 /// The `initialize` result: incremental sync with open/close,
-/// UTF-16 positions (the LSP default, always used here), and no
-/// slice-1 feature providers.
+/// UTF-16 positions (the LSP default, always used here), and —
+/// since slice 2 — hover and definition over open ActionScript
+/// documents.
 fn initialize_result() -> Value {
     json!({
         "capabilities": {
             "textDocumentSync": {"openClose": true, "change": 2},
+            "hoverProvider": true,
+            "definitionProvider": true,
         },
         "serverInfo": {
             "name": SERVER_NAME,

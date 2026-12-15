@@ -154,7 +154,7 @@ fn apply_one_change(text: &str, change: &Value) -> Option<String> {
     Some(next)
 }
 
-fn parse_position(value: &Value) -> Option<LspPosition> {
+pub(crate) fn parse_position(value: &Value) -> Option<LspPosition> {
     let line = u32::try_from(value.get("line")?.as_u64()?).ok()?;
     let character = u32::try_from(value.get("character")?.as_u64()?).ok()?;
     Some(LspPosition::new(line, character))

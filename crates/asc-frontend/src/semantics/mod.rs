@@ -57,6 +57,9 @@ pub mod inherit_provider;
 pub mod inherit_views;
 pub mod lint_warn;
 pub mod literal_coercion;
+pub mod lookup;
+pub mod lookup_item;
+pub mod lookup_search;
 pub mod multi_names;
 pub mod namespaces;
 pub mod receiver;
@@ -67,6 +70,7 @@ pub mod validate;
 
 pub use core::Resolver;
 pub use deps::{DefinitionCatalog, DepKind, Dependency};
+pub use lookup::SymbolHit;
 pub use multi_names::MultiNameUse;
 pub use symbols::{
     Binding, BindingKind, Diagnostic, ItemInfo, PackageSymbols, Resolution, ScopeId, ScopeKind,

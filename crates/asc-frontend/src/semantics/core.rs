@@ -197,9 +197,8 @@ pub struct Resolver {
     /// pre-binds share the same nodes, so same-span revisits never report.
     pub(crate) func_decls: HashMap<(ScopeId, String, String, bool, bool), Span>,
     /// Sloppy-mode globals created by bare assignments (`x = 1` with no
-    /// declaration): assigns-before-`var` in one scope are hoisted
-    /// references, not duplicates, so [`Resolver::check_dup_var`] skips
-    /// them.
+    /// declaration): hoisted references, not duplicates, so
+    /// [`Resolver::check_dup_var`] skips them.
     pub(crate) implicit_globals: HashSet<(ScopeId, String)>,
     /// `compiler.strict` (ASC `-strict`): undefined calls are errors;
     /// off, only the type-table error remains. Off by default so the
@@ -340,6 +339,7 @@ impl Resolver {
         let mut global = Scope {
             kind: ScopeKind::Global,
             parent: None,
+            file: None,
             package: None,
             names: HashMap::new(),
             wildcards: Vec::new(),

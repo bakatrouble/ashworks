@@ -16,7 +16,7 @@ impl Resolver {
         self.files.push(path.to_string());
         self.namespace_uris_by_file.push(HashMap::new());
         self.programs.push(program.clone());
-        let file_scope = self.push_scope(ScopeKind::File, ScopeId(0), None);
+        let file_scope = self.push_scope(ScopeKind::File, ScopeId(0), None, file);
         for pkg in &program.packages {
             self.collect_package(file, file_scope, pkg);
         }
