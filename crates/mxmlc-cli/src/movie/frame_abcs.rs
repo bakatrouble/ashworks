@@ -12,12 +12,20 @@ use flex_linker::FrameworkScript;
 /// per-script ABC in `extra` is optimized too. Unsupported input
 /// keeps the original bytes (the reported form falls back) and
 /// records an `Unavailable` report — never partial bytes.
+///
+/// Stage 5b: `roots` is the movie-level tree-shaking root supply
+/// for the frame's main (`data`) ABC. Per-script `extra` units
+/// are never shaken standalone — another unit's references are
+/// invisible to a single-unit analysis — so they always receive
+/// the bounded multiple-units `NotClosed` supply (the other
+/// selected passes still run on them).
 pub(crate) fn optimize_frame_abcs(
     frame: &mut FrameAbcs,
     config: abc::OptimizeConfig,
+    roots: &abc::TreeShakeRoots,
     reports: &mut Vec<abc::OptimizeReport>,
 ) {
-    let (bytes, report) = match config.optimize_reported(&frame.data) {
+    let (bytes, report) = match config.optimize_reported_with_roots(&frame.data, roots) {
         Ok(pair) => pair,
         Err(error) => (
             frame.data.clone(),
@@ -39,6 +47,14 @@ pub(crate) fn optimize_frame_abcs(
                 dead_removed: 0,
                 classes_removed: 0,
                 methods_removed: 0,
+                tree_shaking_roots: if config.passes.contains(abc::OptimizePass::TreeShaking) {
+                    match roots {
+                        abc::TreeShakeRoots::NotSelected => abc::TreeShakeRoots::Unknown,
+                        other => other.clone(),
+                    }
+                } else {
+                    abc::TreeShakeRoots::NotSelected
+                },
                 bytes_in: frame.data.len(),
                 bytes_out: frame.data.len(),
             },
@@ -46,8 +62,10 @@ pub(crate) fn optimize_frame_abcs(
     };
     frame.data = bytes;
     reports.push(report);
+    let multi_unit =
+        abc::TreeShakeRoots::NotClosed(abc::optimizer::reach::SKIP_NOT_CLOSED_MULTI_UNIT);
     for (_, bytes) in &mut frame.extra {
-        if let Ok((optimized, report)) = config.optimize_reported(bytes) {
+        if let Ok((optimized, report)) = config.optimize_reported_with_roots(bytes, &multi_unit) {
             *bytes = optimized;
             reports.push(report);
         }

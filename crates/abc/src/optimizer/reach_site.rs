@@ -5,7 +5,7 @@ use std::collections::HashSet;
 
 use crate::constant_pool::ConstantPool;
 use crate::op::{
-    OP_BKPTLINE, OP_DEBUG, OP_DEBUGFILE, OP_DEBUGLINE, OP_FINDPROPSTRICT, OP_GETLOCAL0,
+    OP_BKPTLINE, OP_DEBUG, OP_DEBUGFILE, OP_DEBUGLINE, OP_FINDPROPSTRICT, OP_GETLEX, OP_GETLOCAL0,
     OP_GETLOCAL1, OP_GETLOCAL2, OP_GETLOCAL3, OP_GETPROPERTY, OP_GETSCOPEOBJECT, OP_INITPROPERTY,
     OP_LABEL, OP_NEWCLASS, OP_NOP, OP_POP, OP_POPSCOPE, OP_PUSHNULL, OP_PUSHSCOPE, OP_RETURNVOID,
 };
@@ -166,10 +166,18 @@ pub(crate) fn trivial_cinit(abc: &Abc, irs: &[IrMethod], class: usize) -> bool {
         })
 }
 
-const PRE_OPS: [u8; 11] = [
+/// Pre-`newclass` run ops. `OP_GETLEX` is the fused
+/// `findpropstrict`+`getproperty` scope lookup the PostLink
+/// merge emits (`getscopeobject; getlex; pushscope; getlex;
+/// newclass`): the same lookup the unfused ops perform, so it
+/// belongs to the dance window on exactly the same terms
+/// (stage 5b — the movie pipeline merges before optimizing, so
+/// the emitter-only shape never reaches the pass there).
+const PRE_OPS: [u8; 12] = [
     OP_GETSCOPEOBJECT,
     OP_FINDPROPSTRICT,
     OP_GETPROPERTY,
+    OP_GETLEX,
     OP_PUSHSCOPE,
     OP_PUSHNULL,
     OP_NOP,

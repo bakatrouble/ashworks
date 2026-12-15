@@ -31,6 +31,17 @@ pub const SKIP_BODY_TABLE: &str = "body table mismatch";
 pub const SKIP_OVERLAP: &str = "overlapping definition windows unsupported";
 pub const SKIP_CANDIDATE_REJECTED: &str =
     "removal candidate rejected at emit/verify; file unchanged";
+/// Stage 5b movie-shape blocks: the SWF/movie around this ABC is
+/// provably not a closed world, so no roots are passed at all
+/// (see `docs/workflow/optimizer-stage5b.md`).
+pub const SKIP_NOT_CLOSED_RSL: &str = "movie is not a closed world: dynamic RSL loading present";
+pub const SKIP_NOT_CLOSED_LOADER: &str = "movie is not a closed world: loader frame present";
+pub const SKIP_NOT_CLOSED_REGISTRATION: &str =
+    "movie is not a closed world: timeline registration present";
+pub const SKIP_NOT_CLOSED_EXTRA_FRAMES: &str =
+    "movie is not a closed world: extra frame entries present";
+pub const SKIP_NOT_CLOSED_MULTI_UNIT: &str = "movie is not a closed world: multiple ABC units";
+pub const SKIP_NOT_CLOSED_NO_DOCUMENT: &str = "movie is not a closed world: no document class root";
 
 /* Per-candidate block reasons (candidate kept, others may still go). */
 pub const BLOCK_CINIT: &str = "class initializer is not provably effect-free";

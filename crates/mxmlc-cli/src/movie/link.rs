@@ -105,20 +105,56 @@ pub fn link_movie_reported(
         rsl_stub.as_deref(),
         &keep_metadata,
     );
+    // Asset block from the linked closure (`SwcLibrary` asset flow at link
+    // fidelity — see `stage_movie_assets`): the staged assets and the
+    // prepared pipeline stay owned here so the emitted tags cannot
+    // outlive their source buffers. Staged before the optimizer
+    // (stage 5b): the block's `SymbolClass`/`ExportAssets` lists
+    // are exactly the SWF bindings `build_frames` emits, so the
+    // tree-shaking roots extracted below describe the emitted
+    // movie, not a reconstruction of it. Asset staging reads only
+    // units/framework/bootstrap, never the merged ABC bytes, so
+    // moving it ahead of the optimize point changes no output.
+    let staged_assets = stage_movie_assets(units, reachable, framework, bootstrap);
+    let (prepared, font_names) = flex_linker::prepare_assets(&staged_assets)?;
+    let assets =
+        super::frames::prepare_asset_block(&prepared, &staged_assets, &font_names, bootstrap)?;
+    let assets = super::frames::AssetBlock {
+        defs_tags,
+        ..assets
+    };
+
     // Stage 4: explicit opt-in only. Each frame ABC (merged, or
     // per-script in debug/unmerged mode) runs through the ABC
     // optimizer before SWF embed; unsupported input falls back to
     // the unoptimized bytes with an `Unavailable` report (never
     // partial/invalid bytes). No config => byte-identical output.
+    // Stage 5b: extract the SWF reachability roots and pass them
+    // only when the whole movie is provably a closed world
+    // (single merged ABC unit, no loader/RSL/registration/
+    // extra-frame shapes); otherwise every unit records the
+    // bounded `NotClosed` reason and tree shaking does not run.
+    let shake_roots = movie_shake_roots(
+        bootstrap,
+        &assets,
+        extra_frames,
+        &registration,
+        !rsl_links.is_empty(),
+        bootstrap.loader_class.is_some() || loader_merged.is_some(),
+        loader_merged.is_some()
+            || !merged.extra.is_empty()
+            || extra_abcs.iter().any(Option::is_some),
+    );
     let mut optimize_reports: Vec<abc::OptimizeReport> = Vec::new();
     if let Some(config) = optimizer {
-        if let Some(loader) = &mut loader_merged {
-            super::frame_abcs::optimize_frame_abcs(loader, config, &mut optimize_reports);
-        }
-        super::frame_abcs::optimize_frame_abcs(&mut merged, config, &mut optimize_reports);
-        for extra in extra_abcs.iter_mut().flatten() {
-            super::frame_abcs::optimize_frame_abcs(extra, config, &mut optimize_reports);
-        }
+        optimize_frames(
+            &mut loader_merged,
+            &mut merged,
+            &mut extra_abcs,
+            config,
+            &shake_roots,
+            &mut optimize_reports,
+        );
     }
 
     let app_label = bootstrap
@@ -131,18 +167,6 @@ pub fn link_movie_reported(
     let loader_abc = loader_merged
         .unwrap_or_else(|| super::frame_abcs::FrameAbcs::stub(&flex_linker::frame_abc_name(0)));
 
-    // Asset block from the linked closure (`SwcLibrary` asset flow at link
-    // fidelity — see `stage_movie_assets`): the staged assets and the
-    // prepared pipeline stay owned here so the emitted tags cannot
-    // outlive their source buffers.
-    let staged_assets = stage_movie_assets(units, reachable, framework, bootstrap);
-    let (prepared, font_names) = flex_linker::prepare_assets(&staged_assets)?;
-    let assets =
-        super::frames::prepare_asset_block(&prepared, &staged_assets, &font_names, bootstrap)?;
-    let assets = super::frames::AssetBlock {
-        defs_tags,
-        ..assets
-    };
     let (mut frames, top_level_class) = super::frames::build_frames(
         bootstrap,
         app_label,
@@ -170,6 +194,62 @@ pub fn link_movie_reported(
     };
     let bytes = flex_linker::movie::emit_movie(spec)?;
     Ok((bytes, optimize_reports))
+}
+
+/// Stage 5b root supply for this movie: extract the SWF
+/// reachability roots from the staged asset block/bookkeeping
+/// and apply the closed-world gate (see `super::optroots`).
+#[allow(
+    clippy::too_many_arguments,
+    reason = "the gate's inputs are exactly the movie facts link_movie_reported already computed"
+)]
+fn movie_shake_roots(
+    bootstrap: &flex_linker::FlexBootstrap,
+    assets: &super::frames::AssetBlock<'_>,
+    extra_frames: &[FrameEntry],
+    registration: &flex_linker::RegistrationOutputs,
+    rsl_present: bool,
+    loader_present: bool,
+    multiple_units: bool,
+) -> abc::TreeShakeRoots {
+    let swf_roots = super::optroots::SwfReachabilityRoots::from_movie(
+        bootstrap,
+        &assets.asset_symbols,
+        &assets.asset_exports,
+        extra_frames,
+        registration,
+    );
+    super::optroots::closed_world_roots(
+        &swf_roots,
+        &super::optroots::ClosedWorldShape {
+            rsl_present,
+            loader_present,
+            registration_present: !registration.symbols.is_empty()
+                || !registration.extra_abcs.is_empty()
+                || registration.root_class.is_some(),
+            extra_frames_present: !extra_frames.is_empty(),
+            multiple_units,
+        },
+    )
+}
+
+/// Run the stage 4/5b optimizer over every frame ABC in
+/// loader/app/extra order, collecting one report per ABC.
+fn optimize_frames(
+    loader: &mut Option<super::frame_abcs::FrameAbcs>,
+    merged: &mut super::frame_abcs::FrameAbcs,
+    extras: &mut [Option<super::frame_abcs::FrameAbcs>],
+    config: abc::OptimizeConfig,
+    shake_roots: &abc::TreeShakeRoots,
+    reports: &mut Vec<abc::OptimizeReport>,
+) {
+    if let Some(loader) = loader {
+        super::frame_abcs::optimize_frame_abcs(loader, config, shake_roots, reports);
+    }
+    super::frame_abcs::optimize_frame_abcs(merged, config, shake_roots, reports);
+    for extra in extras.iter_mut().flatten() {
+        super::frame_abcs::optimize_frame_abcs(extra, config, shake_roots, reports);
+    }
 }
 
 /// Build the [`flex_linker::FlexMovieConfig`] from resolved [`MovieSettings`]

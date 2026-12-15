@@ -26,7 +26,7 @@ pub use merge::{
 };
 pub use optimizer::{
     EffectiveMode, IrError, OptimizeConfig, OptimizeOutcome, OptimizePass, OptimizeReport,
-    OptimizeSkip, PassSelection, UnknownOptimizePass,
+    OptimizeSkip, PassSelection, TreeShakeRoots, UnknownOptimizePass,
 };
 pub use reader::{Error, Reader, Writer};
 pub use verify::{VerifyError, VerifyReport, verify_abc, verify_body};

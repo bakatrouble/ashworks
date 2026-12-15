@@ -55,6 +55,7 @@ mod optimizer_passes;
 mod optimizer_ruffle;
 mod optimizer_stage4;
 mod optimizer_treesshake;
+mod optimizer_treesshake_roots;
 mod probe_decimal;
 mod probe_numbers;
 mod reader;
