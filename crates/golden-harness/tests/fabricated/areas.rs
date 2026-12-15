@@ -207,6 +207,13 @@ pub struct CaseInput {
     pub inject_lr_output: bool,
     pub size_mode: SizeMode,
     pub debug_sizes_on_volatile: bool,
+    // Fingerprint-declared `link_sizes_masked` is folded into
+    // `size_mode` at load (Debug masking); no field is kept for it.
+    /// Fingerprint-declared (`catalog_scripts_sorted`): the SWC
+    /// catalog digest sorts `<script>` blocks (producer declaration
+    /// order is not observable; the catalog maps defs to scripts by
+    /// name). Declared only on the rebless-a SWC cases.
+    pub catalog_scripts_sorted: bool,
 }
 
 /// Workspace root: walk up from this crate until the `tests/corpus.tsv`
@@ -258,6 +265,7 @@ pub fn load_area(root: &Path, area: &Area) -> Vec<CaseInput> {
             let meta = std::fs::read_to_string(dir.join("case.json")).unwrap_or_default();
             names_only = json_string(&meta, "tags") == Some("names".to_string());
         }
+        let link_sizes_masked = json_bool(&text, "link_sizes_masked").unwrap_or(false);
         out.push(CaseInput {
             area: area.name,
             id,
@@ -275,19 +283,23 @@ pub fn load_area(root: &Path, area: &Area) -> Vec<CaseInput> {
             names_only,
             table: area.table,
             inject_lr_output: area.inject_lr_output,
-            size_mode: size_mode_for(area, names_only),
+            size_mode: size_mode_for(area, names_only, link_sizes_masked),
             swc_entries: json_swc_entries(&text),
             swc_volatile: json_bool(&text, "swc_volatile").unwrap_or(false),
             catalog_sha: json_opt_string(&text, "catalog_sha256"),
             swc_masked: json_string_map(&text, "swf_masked_sha256"),
             debug_sizes_on_volatile: area.debug_sizes_on_volatile,
+            catalog_scripts_sorted: json_bool(&text, "catalog_scripts_sorted").unwrap_or(false),
         });
     }
     out
 }
 
-fn size_mode_for(area: &Area, names_only: bool) -> SizeMode {
-    if area.cli_names_flag && names_only {
+fn size_mode_for(area: &Area, names_only: bool, link_sizes_masked: bool) -> SizeMode {
+    if link_sizes_masked {
+        // Declared per case: mask script sizes (both attributes).
+        SizeMode::Debug
+    } else if area.cli_names_flag && names_only {
         SizeMode::All
     } else {
         area.size_mode

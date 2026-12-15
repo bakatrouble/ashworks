@@ -86,7 +86,7 @@ pub const ALLOWED_DIFFS: &[(&str, &str)] = &[
     ),
     (
         "SWC-MASKED-BODY",
-        "SWC `.swf` entries with a stored masked digest compare by decompressed masked-body hash instead of compressed size (`swf::masked_swf_digest`): ProductInfo date, EnableDebugger2 reserved u16 and `<dc:date>` masked tag-aware, DoABC by canonical hash (pool-order-free, debug paths masked). Absent digest keeps size equality",
+        "SWC `.swf` entries with a stored masked digest compare by decompressed masked-body hash instead of compressed size (`swf::masked_swf_digest`): ProductInfo date, EnableDebugger2 reserved u16 and `<dc:date>` masked tag-aware, DoABC by canonical hash (pool-order-free, debug paths masked), sorted by hash within a frame segment. Absent digest keeps size equality",
     ),
     (
         "BACKING-NAME-HASH",

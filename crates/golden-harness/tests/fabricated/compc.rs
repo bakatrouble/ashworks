@@ -1,9 +1,6 @@
 //! Compc case execution: run the port's `compc-cli`, then compare the
-//! reference SWC fingerprint (exit code, normalized text, archive entry
-//! names/sizes and the normalized `catalog.xml` digest).
-//!
-//! Sizes jitter between reference runs whenever `swc_volatile` is set, so
-//! those cases compare entry names only — same rule as `rebless.py`.
+//! reference SWC fingerprint (exit, normalized text, entry names/sizes,
+//! catalog digest). Sizes jitter when `swc_volatile` is set (names only).
 
 #![allow(
     clippy::unwrap_used,
@@ -15,7 +12,7 @@ use std::path::{Path, PathBuf};
 
 use super::areas::CaseInput;
 use super::exec::run_with_timeout;
-use super::json::canon_catalog;
+use super::json::{canon_catalog, canon_catalog_sorted};
 use super::norm::{norm_std, sort_diag_blocks};
 use super::outcome::{Outcome, text_outcome};
 use super::runner::Ctx;
@@ -135,12 +132,9 @@ fn compare_swc(case: &CaseInput, argv: &[String], work: &Path) -> Option<(String
     // strictness on volatile cases (run-varying gen-name/debug strings
     // live inside the ABC), not excuse a size — deliberately not applied.
     //
-    // SWC-MASKED-BODY: when the fingerprint carries a masked
-    // decompressed-body digest for an entry (non-volatile cases only),
-    // that entry compares by masked digest INSTEAD of compressed size —
-    // compressed sizes jitter with deflate level, work-path string
-    // lengths, PID digits and compile timestamps, none of which carry
-    // content signal. Entries without the field keep size equality.
+    // SWC-MASKED-BODY: a stored masked digest compares INSTEAD of
+    // compressed size (deflate/timestamp jitter carries no content
+    // signal). Entries without the field keep size equality.
     if !case.swc_volatile {
         for ((name, want_size), (_, live_size)) in want.iter().zip(&live_entries) {
             if let Some(want_digest) = case.swc_masked.get(name) {
@@ -167,8 +161,14 @@ fn compare_swc(case: &CaseInput, argv: &[String], work: &Path) -> Option<(String
         }
     }
     if let Some(want_sha) = &case.catalog_sha {
-        let live_sha = live_catalog
-            .map(|text| golden_harness::sha256::sha256_hex(canon_catalog(&text).as_bytes()));
+        let live_sha = live_catalog.map(|text| {
+            let canon = if case.catalog_scripts_sorted {
+                canon_catalog_sorted(&text)
+            } else {
+                canon_catalog(&text)
+            };
+            golden_harness::sha256::sha256_hex(canon.as_bytes())
+        });
         if live_sha.as_deref() != Some(want_sha.as_str()) {
             return Some((
                 "swc".into(),
@@ -344,6 +344,7 @@ mod tests {
             inject_lr_output: false,
             size_mode: SizeMode::Keep,
             debug_sizes_on_volatile: false,
+            catalog_scripts_sorted: false,
         }
     }
 

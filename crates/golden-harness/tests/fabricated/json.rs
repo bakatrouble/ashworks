@@ -1,8 +1,5 @@
-//! Minimal stdlib JSON scanners for the reference fingerprint files.
-//!
-//! The fingerprints are machine-written with a fixed shape, so a small
-//! hand-rolled reader (string/int/bool/string-array/tag-array extraction by
-//! key) stays dependency-free. `serde` would be overkill for one test.
+//! Minimal stdlib JSON scanners for the reference fingerprint files
+//! (fixed machine-written shape; hand-rolled, dependency-free).
 
 #![allow(
     clippy::unwrap_used,
@@ -29,9 +26,7 @@ pub fn json_opt_string(text: &str, key: &str) -> Option<String> {
     if val == "NONE" { None } else { Some(val) }
 }
 
-/// Whether `"key":` appears in a fingerprint (presence distinguishes an
-/// absent optional field from a present-but-empty one, e.g.
-/// `"swf_abc_sha256": []` vs no field at all).
+/// Whether `"key":` appears (absent vs present-but-empty, e.g. `"swf_abc_sha256": []`).
 #[must_use]
 pub fn json_has_key(text: &str, key: &str) -> bool {
     after_key(text, key).is_some()
@@ -236,8 +231,7 @@ fn after_key<'a>(text: &'a str, key: &str) -> Option<&'a str> {
     }
 }
 
-/// Parse a JSON string literal (opening quote located by the caller);
-/// returns the value and the rest.
+/// Parse a JSON string literal; returns the value and the rest.
 fn parse_json_string(text: &str) -> Option<(String, &str)> {
     let text = text.trim_start();
     if !text.starts_with('"') {
@@ -279,9 +273,8 @@ fn parse_json_string(text: &str) -> Option<(String, &str)> {
     }
 }
 
-/// Replace the volatile catalog fields the reference generator masks:
-/// `mod`/`signatureChecksum` numbers and 16+ hex-digit digest `value`s,
-/// then trim trailing spaces per line (Python `rebless.py` `canon_catalog`).
+/// Mask volatile catalog fields (`mod`/`signatureChecksum`/hex digest
+/// `value`s), trim trailing spaces (Python `canon_catalog` twin).
 #[must_use]
 pub fn canon_catalog(text: &str) -> String {
     let mut out = text.replace("\r\n", "\n");
@@ -328,10 +321,48 @@ pub fn canon_catalog(text: &str) -> String {
     canon
 }
 
+/// `canon_catalog` plus `<script>`-block sorting (`catalog_scripts_sorted`).
+#[must_use]
+pub fn canon_catalog_sorted(text: &str) -> String {
+    let canon = canon_catalog(text);
+    let mut spans: Vec<(usize, usize)> = Vec::new();
+    let mut i = 0;
+    while let Some(rel) = canon[i..].find("<script") {
+        let start = i + rel;
+        if !matches!(
+            canon[start + 7..].chars().next(),
+            Some(' ' | '>' | '\t' | '\n' | '\r')
+        ) {
+            i = start + 1;
+            continue;
+        }
+        let Some(end_rel) = canon[start..].find("</script>") else {
+            break;
+        };
+        let end = start + end_rel + 9;
+        spans.push((start, end));
+        i = end;
+    }
+    if spans.len() < 2 {
+        return canon;
+    }
+    let mut blocks: Vec<&str> = spans.iter().map(|(s, e)| &canon[*s..*e]).collect();
+    blocks.sort_unstable();
+    let mut out = String::with_capacity(canon.len());
+    let mut prev = 0;
+    for ((start, end), block) in spans.iter().zip(blocks.iter()) {
+        out.push_str(&canon[prev..*start]);
+        out.push_str(block);
+        prev = *end;
+    }
+    out.push_str(&canon[prev..]);
+    out
+}
+
 #[cfg(test)]
 mod tests {
-    use super::canon_catalog;
     use super::json_swc_entries;
+    use super::{canon_catalog, canon_catalog_sorted};
     use golden_harness::sha256::sha256_hex;
 
     #[test]
@@ -342,8 +373,15 @@ mod tests {
             sha256_hex(canon.as_bytes()),
             "28c757b9a8871c08019120a1571e99295bf297192a03b9f8d23de8afb91c2e67"
         );
-        // mod="-1" (no-mtime sentinel) masks like a digit stamp.
         assert!(canon_catalog("<script mod=\"-1\" >\n").contains("mod=\"<MOD>\""));
+        let two = "<script name=\"b\">\n</script>\n<script name=\"a\">\n</script>\n";
+        let swapped = "<script name=\"a\">\n</script>\n<script name=\"b\">\n</script>\n";
+        let sorted_two = canon_catalog_sorted(two);
+        assert_eq!(sorted_two, canon_catalog_sorted(swapped));
+        assert_ne!(
+            sorted_two,
+            canon_catalog_sorted(&two.replace("\"a\"", "\"z\""))
+        );
     }
 
     #[test]

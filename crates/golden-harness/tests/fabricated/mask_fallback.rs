@@ -133,6 +133,7 @@ mod tests {
             inject_lr_output: false,
             size_mode: SizeMode::Keep,
             debug_sizes_on_volatile: false,
+            catalog_scripts_sorted: false,
         }
     }
 

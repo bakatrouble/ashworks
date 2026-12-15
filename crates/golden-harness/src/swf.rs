@@ -171,11 +171,23 @@ pub fn masked_tag_payloads(body: &[u8], windows: &[(usize, usize)]) -> Option<Ve
 /// (reserved `u16`, `EnableDebugger.java:48` `reserved` field; Java
 /// writes `0x1975`, the vendored fork writes 0 — known fork defect,
 /// masked here, fork untouched) zeroed; every other payload gets the
-/// `<dc:date>` mask only. `None` when the SWF does not decompress/parse
-/// or a DoABC fails the canonical parse. The Python bless recorder in
+/// `<dc:date>` mask only. Consecutive DoABC entries within one frame
+/// segment (a maximal run not separated by a non-DoABC tag, in
+/// particular `ShowFrame`) are sorted by canonical hash before
+/// hashing: SWC library script order inside a frame is producer
+/// declaration order, not observable (scripts bind by name), while a
+/// DoABC moved across a `ShowFrame` boundary stays divergent. `None`
+/// when the SWF does not decompress/parse or a DoABC fails the
+/// canonical parse. The Python bless recorder in
 /// `tests/fabricated/link-swc/gen/common.py` mirrors this byte-for-byte.
 #[must_use]
 pub fn masked_swf_digest(swf: &[u8]) -> Option<String> {
+    fn emit(buf: &mut Vec<u8>, code: u16, norm: &[u8]) -> Option<()> {
+        buf.extend(code.to_le_bytes());
+        buf.extend(u32::try_from(norm.len()).ok()?.to_le_bytes());
+        buf.extend(norm);
+        Some(())
+    }
     let body: Vec<u8> = if swf.starts_with(b"FWS") {
         swf.get(8..)?.to_vec()
     } else if swf.starts_with(b"CWS") {
@@ -185,9 +197,17 @@ pub fn masked_swf_digest(swf: &[u8]) -> Option<String> {
     };
     let tags = masked_tag_payloads(&body, &[])?;
     let mut buf = Vec::new();
+    let mut pending: Vec<Vec<u8>> = Vec::new();
     for (code, masked) in &tags {
+        if *code == 82 {
+            pending.push(crate::abc_canon::doabc_sha256(masked).ok()?.into_bytes());
+            continue;
+        }
+        pending.sort();
+        for norm in pending.drain(..) {
+            emit(&mut buf, 82, &norm)?;
+        }
         let norm: Vec<u8> = match code {
-            82 => crate::abc_canon::doabc_sha256(masked).ok()?.into_bytes(),
             41 => {
                 let mut payload = masked.clone();
                 if payload.len() >= 8 {
@@ -205,9 +225,11 @@ pub fn masked_swf_digest(swf: &[u8]) -> Option<String> {
             }
             _ => masked.clone(),
         };
-        buf.extend(code.to_le_bytes());
-        buf.extend(u32::try_from(norm.len()).ok()?.to_le_bytes());
-        buf.extend(norm);
+        emit(&mut buf, *code, &norm)?;
+    }
+    pending.sort();
+    for norm in pending {
+        emit(&mut buf, 82, &norm)?;
     }
     Some(crate::sha256::sha256_hex(&buf))
 }

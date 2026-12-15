@@ -26,7 +26,8 @@ pub enum SizeMode {
     /// Mask every ` size="N"` (cli-config `tags: names` cases).
     All,
     /// Mask `size=`/`optimizedsize=` everywhere (as3 `-debug` cases whose
-    /// fingerprints were blessed with `mask_sizes`).
+    /// fingerprints were blessed with `mask_sizes`, and cases declaring
+    /// `link_sizes_masked` — see `docs/workflow/phaseout-rebless.md`).
     Debug,
     /// css-media rule: mask sizes only inside `<script>` blocks that
     /// contain a masked `<HASH>` generated name.

@@ -109,6 +109,54 @@ fn masked_digest_masks_date_reserved_and_debug_dir() {
     );
 }
 
+/// Hand-built FWS holding the given `(code, payload)` tags plus End.
+fn build_fws(tags: &[(u16, &[u8])]) -> Vec<u8> {
+    let mut body = vec![0x00u8, 0x00, 0x0c, 0x00, 0x00]; // RECT, rate, count=0
+    for &(code, payload) in tags {
+        if payload.len() < 0x3f {
+            let hdr = (code << 6) | u16::try_from(payload.len()).expect("len fits u16");
+            body.extend_from_slice(&hdr.to_le_bytes());
+        } else {
+            body.extend_from_slice(&((code << 6) | 0x3f).to_le_bytes());
+            body.extend_from_slice(
+                &u32::try_from(payload.len())
+                    .expect("len fits")
+                    .to_le_bytes(),
+            );
+        }
+        body.extend_from_slice(payload);
+    }
+    body.extend_from_slice(&0u16.to_le_bytes());
+    let mut swf = b"FWS".to_vec();
+    swf.push(9);
+    swf.extend_from_slice(
+        &u32::try_from(body.len() + 8)
+            .expect("len fits")
+            .to_le_bytes(),
+    );
+    swf.extend_from_slice(&body);
+    swf
+}
+
+#[test]
+fn masked_digest_sorts_doabc_within_a_frame_only() {
+    let a = unhex(PATH_A);
+    let b = unhex(PATH_OTHER);
+    // Same frame segment (no ShowFrame between): order is producer
+    // declaration order inside an SWC library, digest must not care.
+    let ab = build_fws(&[(82, &a), (82, &b)]);
+    let ba = build_fws(&[(82, &b), (82, &a)]);
+    assert_eq!(masked_swf_digest(&ab), masked_swf_digest(&ba));
+    // Across a ShowFrame boundary the swap is runtime-visible and the
+    // digest must still diverge.
+    let a_sf_b = build_fws(&[(82, &a), (1, &[]), (82, &b)]);
+    let b_sf_a = build_fws(&[(82, &b), (1, &[]), (82, &a)]);
+    assert_ne!(masked_swf_digest(&a_sf_b), masked_swf_digest(&b_sf_a));
+    // Content multiplicity inside the segment still matters.
+    let aa = build_fws(&[(82, &a), (82, &a)]);
+    assert_ne!(masked_swf_digest(&aa), masked_swf_digest(&ab));
+}
+
 #[test]
 fn masked_digest_still_diverges_on_real_content_changes() {
     let base = unhex(SWF_A);
