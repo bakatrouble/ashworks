@@ -1,0 +1,7 @@
+{
+  "id": "velocity-manager-probe",
+  "tool": "javac-probe",
+  "helper": "VelocityManagerProbe.java",
+  "tool_args": [],
+  "note": "VelocityManager codegen contexts, Util methodException/referenceInsert handlers, StrictUberspectImpl get/set property misses, Logger message routing (including the three ignored macro errors) and all VelocityManager error constructors"
+}

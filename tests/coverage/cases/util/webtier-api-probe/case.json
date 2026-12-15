@@ -1,0 +1,8 @@
+{
+  "id": "webtier-api-probe",
+  "tool": "javac-probe",
+  "helper": "WebTierApiProbe.java",
+  "assets": ["swftag2-misc.swf"],
+  "tool_args": [],
+  "note": "WebTierAPI mime-type getters, optimize(InputStream,OutputStream) with and without Configuration over a staged SWF, transcoder/compiler factories, checkSupportedTargetMimeType and the compile entry point"
+}

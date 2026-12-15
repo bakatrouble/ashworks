@@ -1,0 +1,7 @@
+{
+  "id": "manifest-parser-probe",
+  "tool": "javac-probe",
+  "helper": "ManifestParserProbe.java",
+  "tool_args": [],
+  "note": "ManifestParser.parse null/FileNotFound/IOException inputs, SAX success and fatal-error paths, and handler branches for missing/invalid/duplicate component ids and lookupOnly"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "logger-probe",
+  "tool": "javac-probe",
+  "helper": "LoggerProbe.java",
+  "tool_args": [],
+  "note": "all ConsoleLogger log/info/debug/warning/error overloads (enabled and disabled), AbstractLogAdapter delegation surface, ThreadLocalToolkit logger/no-logger overloads and thread-local accessors"
+}

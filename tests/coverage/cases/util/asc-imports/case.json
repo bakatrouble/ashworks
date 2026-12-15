@@ -1,0 +1,8 @@
+{
+  "id": "asc-imports",
+  "tool": "asc",
+  "main": "Imports.as",
+  "extra_args": ["-o", "Imports.abc"],
+  "import_abc": true,
+  "note": "asc compile with multiple package imports and resolved base classes -> FlowAnalyzer ImportNode / avmplus ImportBuilder explicit slot paths"
+}

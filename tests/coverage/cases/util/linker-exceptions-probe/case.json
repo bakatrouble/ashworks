@@ -1,0 +1,7 @@
+{
+  "id": "linker-exceptions-probe",
+  "tool": "javac-probe",
+  "helper": "LinkerExceptionsProbe.java",
+  "tool_args": [],
+  "note": "all LinkerException constructors, ILocalizableMessage accessors and getMessage with/without a LocalizationManager"
+}

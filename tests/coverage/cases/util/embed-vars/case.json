@@ -1,0 +1,7 @@
+{
+  "id": "embed-vars",
+  "tool": "mxmlc",
+  "main": "EmbedVars.as",
+  "extra_args": ["-source-path=."],
+  "note": "AS3 [Embed] on variables: Class and String targets, symbol suffix, explicit width/height metadata, missing source and octet-stream mimeType -> EmbedEvaluator metadata/value/initializer paths"
+}

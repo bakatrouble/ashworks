@@ -1,0 +1,7 @@
+{
+  "id": "input-buffer-probe",
+  "tool": "javac-probe",
+  "helper": "InputBufferProbe.java",
+  "tool_args": [],
+  "note": "ASC InputBuffer: createBuffer BOM/encoding/IO branches, javaTypeOfToCharacterClass across all BMP categories, unicode-escape nextcharClass, escapeString and escapeUnicode variants, line/position helpers"
+}

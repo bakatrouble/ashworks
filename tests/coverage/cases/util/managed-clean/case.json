@@ -1,0 +1,7 @@
+{
+  "id": "managed-clean",
+  "tool": "mxmlc",
+  "main": "ManagedClean.as",
+  "extra_args": ["-source-path=."],
+  "note": "clean [Managed] class with locally supplied mx.data.IManaged / mx.data.utils.Managed definitions and all valid property modes, so ManagedSecondPassEvaluator / GenerativeSecondPassEvaluator can run"
+}

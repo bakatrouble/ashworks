@@ -1,0 +1,7 @@
+{
+  "id": "config-exceptions-probe",
+  "tool": "javac-probe",
+  "helper": "ConfigExceptionsProbe.java",
+  "tool_args": [],
+  "note": "all ConfigurationException nested constructors, ILocalizableMessage accessors and getMessage with/without a LocalizationManager"
+}

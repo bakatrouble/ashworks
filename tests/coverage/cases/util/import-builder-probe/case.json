@@ -1,0 +1,7 @@
+{
+  "id": "import-builder-probe",
+  "tool": "javac-probe",
+  "helper": "ImportBuilderProbe.java",
+  "tool_args": [],
+  "note": "direct avmplus ImportBuilder build/Variable/Method/ExplicitVar/Get/Set/Call/Name API, plus intrinsic and static-semantics branches"
+}
