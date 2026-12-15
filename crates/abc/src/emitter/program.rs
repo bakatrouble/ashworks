@@ -60,6 +60,7 @@ impl<'a> super::Emitter<'a> {
             fn_depth: 0,
             placeholders: HashSet::new(),
             embed_css_asset: false,
+            script_iface_alloc: false,
             cap_scopes: Vec::new(),
             dynamic_classes: HashSet::new(),
             source_name: None,

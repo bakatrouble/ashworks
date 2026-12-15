@@ -13,63 +13,79 @@ impl super::Emitter<'_> {
     /// [`Emitter::emit_indexed`] each file separately so every file gets
     /// its own tag with cross-file inheritance resolved).
     pub fn index_program(&mut self, prog: &A::Program) {
+        // Definitions outside any `package` block (`prog.statements`)
+        // are file-internal definitions of this unit: they emit into
+        // the statements script under the empty package, so index
+        // them under `""` exactly like packaged definitions — bare
+        // references from packaged classes in the same file then
+        // resolve here instead of falling through to a same-named
+        // library type. (The reference names them in the file-private
+        // namespace; the statements script keeps the empty-package
+        // shape, so resolution only has to agree with it.)
+        for stmt in &prog.statements {
+            self.index_definition(stmt, "");
+        }
         for pkg in &prog.packages {
             let uri = pkg.name.clone().unwrap_or_default();
             for item in &pkg.items {
                 if let A::PackageItem::Stmt(s) = item {
-                    match &**s {
-                        A::Stmt::NamespaceDef { name, value, .. } => {
-                            self.user_namespaces.insert(name.clone());
-                            if let Some(A::ExprKind::Str(uri)) = value.as_ref().map(|e| &e.kind) {
-                                self.namespace_values
-                                    .entry(name.clone())
-                                    .or_insert_with(|| uri.clone());
-                            }
-                        }
-                        A::Stmt::Class(c) => {
-                            self.same_file
-                                .entry(c.name.clone())
-                                .or_default()
-                                .push(uri.clone());
-                            let qname = qualify_pkg(&uri, &c.name);
-                            if c.attrs.iter().any(|a| a == "dynamic") {
-                                self.dynamic_classes.insert(qname.clone());
-                            }
-                            self.same_file_bases
-                                .entry(qname.clone())
-                                .or_insert_with(|| c.base.as_ref().map(|t| t.base.clone()));
-                            self.same_file_members
-                                .entry(qname.clone())
-                                .or_insert_with(|| class_member_decls(&c.members));
-                            index_class_ns_defs(
-                                &mut self.class_ns_defs,
-                                &qname,
-                                &uri,
-                                &c.name,
-                                &c.members,
-                            );
-                        }
-                        A::Stmt::Interface(i) => {
-                            self.same_file
-                                .entry(i.name.clone())
-                                .or_default()
-                                .push(uri.clone());
-                            let qname = qualify_pkg(&uri, &i.name);
-                            self.same_file_interfaces.insert(qname.clone());
-                            self.same_file_iface_bases
-                                .entry(qname.clone())
-                                .or_insert_with(|| {
-                                    i.bases.iter().map(|b| b.base.clone()).collect()
-                                });
-                            self.same_file_bases.entry(qname.clone()).or_insert(None);
-                            self.same_file_members
-                                .entry(qname)
-                                .or_insert_with(|| interface_member_decls(&i.members));
-                        }
-                        _ => {}
-                    }
+                    self.index_definition(s, &uri);
                 }
             }
+        }
+    }
+
+    /// Index one class/interface/namespace definition under `pkg_uri`
+    /// (the empty package for outside-`package` definitions).
+    fn index_definition(&mut self, stmt: &A::Stmt, pkg_uri: &str) {
+        match stmt {
+            A::Stmt::NamespaceDef { name, value, .. } => {
+                self.user_namespaces.insert(name.clone());
+                if let Some(A::ExprKind::Str(uri)) = value.as_ref().map(|e| &e.kind) {
+                    self.namespace_values
+                        .entry(name.clone())
+                        .or_insert_with(|| uri.clone());
+                }
+            }
+            A::Stmt::Class(c) => {
+                self.same_file
+                    .entry(c.name.clone())
+                    .or_default()
+                    .push(pkg_uri.to_string());
+                let qname = qualify_pkg(pkg_uri, &c.name);
+                if c.attrs.iter().any(|a| a == "dynamic") {
+                    self.dynamic_classes.insert(qname.clone());
+                }
+                self.same_file_bases
+                    .entry(qname.clone())
+                    .or_insert_with(|| c.base.as_ref().map(|t| t.base.clone()));
+                self.same_file_members
+                    .entry(qname.clone())
+                    .or_insert_with(|| class_member_decls(&c.members));
+                index_class_ns_defs(
+                    &mut self.class_ns_defs,
+                    &qname,
+                    pkg_uri,
+                    &c.name,
+                    &c.members,
+                );
+            }
+            A::Stmt::Interface(i) => {
+                self.same_file
+                    .entry(i.name.clone())
+                    .or_default()
+                    .push(pkg_uri.to_string());
+                let qname = qualify_pkg(pkg_uri, &i.name);
+                self.same_file_interfaces.insert(qname.clone());
+                self.same_file_iface_bases
+                    .entry(qname.clone())
+                    .or_insert_with(|| i.bases.iter().map(|b| b.base.clone()).collect());
+                self.same_file_bases.entry(qname.clone()).or_insert(None);
+                self.same_file_members
+                    .entry(qname)
+                    .or_insert_with(|| interface_member_decls(&i.members));
+            }
+            _ => {}
         }
     }
 

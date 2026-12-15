@@ -171,7 +171,7 @@ impl super::super::Emitter<'_> {
             span_offset(i.name_span.as_ref()),
             None,
         );
-        let class_style = self.implements_entry_ordinal >= 1;
+        let class_style = self.implements_entry_ordinal >= 1 || self.script_iface_alloc;
         let slot = if class_style {
             let slot = *slot_id;
             *slot_id += 1;

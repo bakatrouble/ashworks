@@ -199,6 +199,60 @@ fn dotted_vector_new_searches_then_gets_before_applytype() {
     assert_dotted_apply_type_pair(&ops, &file.constant_pool);
 }
 
+/// `Vector.<T>(args)` without `new` is a closure call (global
+/// `this`), not a construction (Java `CodeGenerator.java:798-802,
+/// 1043-1045,1085-1087`): the player's Vector call handler copies
+/// and coerces an array argument, whereas `construct` would treat
+/// it as the length parameter and yield an empty vector.
+#[test]
+fn vector_call_form_calls_with_global_this_not_construct() {
+    use swf::avm2::types::Op as Instruction;
+    let (_, ops) = run_ops(
+        "package {\npublic class T {\n\
+         public function run():Object { var a:Array = [7, 8]; var v:Vector.<int> = Vector.<int>(a); return v; }\n\
+         public function T() {}
+         }\n}\n",
+    );
+    let apply_at = ops
+        .iter()
+        .position(|o| matches!(o, Instruction::ApplyType { .. }))
+        .expect("applytype present");
+    assert!(
+        matches!(ops.get(apply_at + 1), Some(Instruction::GetGlobalScope)),
+        "global this follows applytype: {ops:?}"
+    );
+    assert!(
+        ops.iter()
+            .any(|o| matches!(o, Instruction::Call { num_args: 1, .. })),
+        "call-form Vector emits Call: {ops:?}"
+    );
+    assert!(
+        !ops.iter()
+            .any(|o| matches!(o, Instruction::Construct { .. })),
+        "call-form Vector must not emit Construct: {ops:?}"
+    );
+}
+
+#[test]
+fn vector_new_form_still_constructs() {
+    use swf::avm2::types::Op as Instruction;
+    let (_, ops) = run_ops(
+        "package {\npublic class T {\n\
+         public function run():Object { var a:Array = [7, 8]; var v:Vector.<int> = new Vector.<int>(a); return v; }\n\
+         public function T() {}
+         }\n}\n",
+    );
+    assert!(
+        ops.iter()
+            .any(|o| matches!(o, Instruction::Construct { num_args: 1, .. })),
+        "new-form Vector emits Construct: {ops:?}"
+    );
+    assert!(
+        !ops.iter().any(|o| matches!(o, Instruction::Call { .. })),
+        "new-form Vector must not emit Call: {ops:?}"
+    );
+}
+
 #[test]
 fn dotted_vector_value_searches_then_gets_before_applytype() {
     let (file, ops) = run_ops(

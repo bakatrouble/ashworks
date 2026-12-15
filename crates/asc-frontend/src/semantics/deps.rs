@@ -263,16 +263,18 @@ impl Resolver {
         // same-file sibling would have been a scope binding above. The
         // empty (top-level) package resolves the bare name itself against
         // the catalog (staged siblings, SWC seeds); builtins never reach
-        // here (they bind in the global scope, step 1).
-        if let Some(pkg) = package {
-            if !pkg.is_empty() {
-                let candidate = format!("{pkg}.{name}");
-                if self.candidate_known(&candidate, catalog) {
-                    return Some(candidate);
-                }
-            } else if self.candidate_known(name, catalog) {
-                return Some(name.to_string());
+        // here (they bind in the global scope, step 1). File scope has
+        // no package (`None`): outside-`package` (file-internal)
+        // definitions resolve bare references in the empty package,
+        // mirroring `resolve_in_package`.
+        let pkg = package.unwrap_or_default();
+        if !pkg.is_empty() {
+            let candidate = format!("{pkg}.{name}");
+            if self.candidate_known(&candidate, catalog) {
+                return Some(candidate);
             }
+        } else if self.candidate_known(name, catalog) {
+            return Some(name.to_string());
         }
         None
     }

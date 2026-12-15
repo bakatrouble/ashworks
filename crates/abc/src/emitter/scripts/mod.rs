@@ -70,6 +70,19 @@ impl super::Emitter<'_> {
             matches!(s, A::Stmt::Expr(e) if !(self.omit_trace && super::statements::is_bare_trace_call(e)))
         });
         let cv_temp = if defines_cv { Some(frame.tmp()) } else { None };
+        // Interfaces in a script that also carries slot-allocated
+        // traits (classes, functions, vars, valued namespaces) take
+        // allocated slots like every other script trait; a lone
+        // slot-0 interface would auto-assign onto an explicit slot
+        // index and corrupt the script vtable.
+        self.script_iface_alloc = items.iter().any(|s| match s {
+            A::Stmt::Function(_) | A::Stmt::Var(_) => true,
+            A::Stmt::Class(c) => !self
+                .placeholders
+                .contains(&super::namespaces::qualify_pkg(uri, &c.name)),
+            A::Stmt::NamespaceDef { value, .. } => value.is_some(),
+            _ => false,
+        });
         let mut next_slot: u32 = 1;
         let mut deferred: Vec<&A::Expr> = Vec::new();
         for stmt in items {
@@ -80,6 +93,7 @@ impl super::Emitter<'_> {
                 _ => self.emit_script_item(stmt, uri, script_idx, &mut frame, &mut next_slot)?,
             }
         }
+        self.script_iface_alloc = false;
         for e in &deferred {
             self.gen_value(&mut frame, e)?;
             frame.op0(OP_COERCE_A, 0);

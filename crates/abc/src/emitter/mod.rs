@@ -352,6 +352,14 @@ pub struct Emitter<'a> {
     /// such a unit publishes via a plain QName self-lookup instead
     /// of the Multiname-over-package-set form.
     embed_css_asset: bool,
+    /// The script under emission contains slot-allocated traits
+    /// beside its interfaces (set per `emit_script`): an ordinary
+    /// interface then takes the class-style allocated-slot path —
+    /// a lone slot-`0` (auto-assigned) interface trait collides
+    /// with the explicit slot ids around it in the script vtable
+    /// (the reference allocates script slots sequentially across
+    /// the whole script).
+    script_iface_alloc: bool,
     /// Declared names (with types) of enclosing function frames, outermost
     /// first, for captured-variable resolution in nested closures.
     cap_scopes: Vec<Vec<(String, Option<A::TypeExpression>, bool)>>,

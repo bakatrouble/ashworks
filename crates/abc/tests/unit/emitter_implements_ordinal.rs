@@ -64,6 +64,35 @@ fn implements_ordinal_selects_script_path() {
     );
 }
 
+/// An interface sharing its script with slot-allocated traits
+/// (a class here) takes an allocated slot itself: a lone slot-0
+/// (auto-assigned) interface trait collides with the explicit
+/// slot ids around it when the script vtable is built, so the
+/// reference allocates script slots sequentially across the whole
+/// script (`getscopeobject 0` publish dance, like the class-style
+/// path). An interface-only script keeps the slot-0 path above.
+#[test]
+fn interface_sharing_script_with_class_allocates_slot() {
+    let src = "package {\n\
+        public interface IFace { function f():void; }\n\
+        public class Impl implements IFace {\n\
+            public function Impl() {}\n\
+            public function f():void {}\n\
+        }\n\
+        }\n";
+    let prog = parse(src).expect("fixture must parse");
+    let mut em = Emitter::new();
+    em.set_debug(true);
+    em.emit_program(&prog).expect("fixture must emit");
+    let bytes = em.finish();
+    let (slot, op) = iface_shape(&bytes);
+    assert_eq!(
+        (slot, op),
+        (1, 0x65),
+        "mixed script: interface allocates slot 1 + getscopeobject 0"
+    );
+}
+
 #[test]
 fn ordinary_interface_is_byte_identical_to_default() {
     // as3-v-interfaces-00 control: a single-implements program has ordinal 0

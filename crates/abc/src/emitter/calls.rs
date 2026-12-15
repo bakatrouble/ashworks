@@ -112,10 +112,19 @@ impl super::Emitter<'_> {
             }
             let tn = types.len() as u32;
             fr.op1(OP_APPLYTYPE, tn, -(tn as i32));
+            // Non-`new` templatized calls are closure calls with the
+            // global scope as `this` (Java `CodeGenerator.java:798-802`
+            // selects `DISP_CallClosure`/`THIS_Global` when `is_new` is
+            // false, `:1043-1045` pushes `GetGlobalScope`, and
+            // `:1085-1087` dispatches via `InvokeClosure(node.is_new,
+            // size)`), not constructions: the player then runs the
+            // type's call handler (e.g. `Vector.<T>(array)` copies and
+            // coerces the array instead of treating it as a length).
+            fr.op0(OP_GETGLOBALSCOPE, 1);
             for a in args {
                 self.gen_value(fr, a)?;
             }
-            fr.op1(OP_CONSTRUCT, n, -(n as i32));
+            fr.op1(OP_CALL, n, -(n as i32) - 1);
             return Ok(true);
         }
         Ok(false)

@@ -365,25 +365,29 @@ impl Resolver {
         name: &str,
         catalog: Option<&dyn DefinitionCatalog>,
     ) -> bool {
-        if let Some(pkg) = self.scopes[scope.0].package.clone() {
-            if let Some(symbols) = self.packages.get(&pkg)
-                && package_has(symbols, name)
-            {
+        // File scope carries no package: definitions outside every
+        // `package` block are file-internal (`Context.java:196-203`
+        // names their namespace from the file), and their bare
+        // references resolve in the empty (default) package like
+        // packaged top-level definitions do.
+        let pkg = self.scopes[scope.0].package.clone().unwrap_or_default();
+        if let Some(symbols) = self.packages.get(&pkg)
+            && package_has(symbols, name)
+        {
+            return true;
+        }
+        if pkg.is_empty() {
+            // Top-level siblings (`P.as` next to the target) register
+            // their bare name as a unit definition; the catalog sees
+            // them once `resolveInheritance` runs (staged-sibling and
+            // SWC-seed lookups share this path).
+            if catalog.is_some_and(|c| c.has_definition(name)) {
                 return true;
             }
-            if pkg.is_empty() {
-                // Top-level siblings (`P.as` next to the target) register
-                // their bare name as a unit definition; the catalog sees
-                // them once `resolveInheritance` runs (staged-sibling and
-                // SWC-seed lookups share this path).
-                if catalog.is_some_and(|c| c.has_definition(name)) {
-                    return true;
-                }
-            } else {
-                let qname = format!("{pkg}.{name}");
-                if catalog.is_some_and(|c| c.has_definition(&qname)) {
-                    return true;
-                }
+        } else {
+            let qname = format!("{pkg}.{name}");
+            if catalog.is_some_and(|c| c.has_definition(&qname)) {
+                return true;
             }
         }
         false
