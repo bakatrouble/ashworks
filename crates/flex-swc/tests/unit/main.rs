@@ -22,6 +22,7 @@ mod names;
 mod probe_adapt;
 mod probe_as3type;
 mod probe_resid;
+mod probe_swcpack;
 mod probe_zip;
 mod reference_errors;
 mod rsl_verify;
