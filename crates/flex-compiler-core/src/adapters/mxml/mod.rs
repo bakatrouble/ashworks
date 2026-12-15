@@ -267,6 +267,13 @@ impl SubCompiler for MxmlAdapter {
             !self.debug,
             unit,
         )?;
+        // Binding warnings stashed by `validate_mxml_bindings`
+        // (`DataBindingFirstPassEvaluator`) print after the ASC
+        // lint warnings above, matching the reference pass order.
+        if let Some(joined) = unit.context.attributes.remove("mxml.binding_warnings") {
+            unit.diagnostics
+                .extend(joined.split('\0').map(ToString::to_string));
+        }
         // Binding signal for the PreLink watcher-setup unit: the
         // generation event itself (`DataBindingExtension.java:153-160`
         // generates the util when the binding-info list is non-empty),

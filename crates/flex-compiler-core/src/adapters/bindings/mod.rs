@@ -13,6 +13,8 @@
 //! the cascade at the document end (the generated program's EOF
 //! fragment), matching the reference's fragment remapping.
 
+mod binding_blocks;
+mod chain;
 mod event_blank;
 mod inner;
 mod regions;
@@ -22,8 +24,11 @@ mod text;
 mod warnings;
 
 use asc_frontend::ast::{PackageItem, Stmt};
-use asc_frontend::diag::AscCode;
 use scrape::{Binding, scrape_bindings, scrape_ids, script_bodies};
+
+/// Script bodies of an MXML document (inline bodies plus external
+/// `source=` paths), shared with the `[Embed]` script scrape.
+pub(crate) use scrape::script_bodies as mxml_script_bodies;
 use syntax::binding_syntax;
 
 use super::embed::display_path;
@@ -103,46 +108,50 @@ pub fn validate_mxml_bindings(
     );
     let catalog = crate::resolve::SymbolCatalog::new(symbols);
     let resolution = resolver.finish_with_catalog(Some(&catalog), None);
-    // Binding warnings ride `unit.diagnostics` (printed by the CLI,
-    // exit unaffected): square-bracket accesses and unwatchable
-    // `<fx:Binding>` chains (`DataBindingFirstPassEvaluator`).
-    unit.diagnostics.extend(warnings::binding_warnings(
+    // Binding warnings are stashed on the unit context and appended
+    // by `generate` after the generated-Script lint pass: the
+    // reference prints ASC lint warnings before data-binding
+    // warnings (`DataBindingFirstPassEvaluator` runs after the
+    // `ImplementationCompiler.analyze*` ASC pass,
+    // `ImplementationCompiler.java:296-348`).
+    binding_blocks::stash_binding_warnings(
+        unit,
+        &warnings::binding_warnings(&path, &lines, text, &bindings, &script_programs, symbols),
+    );
+    // Chain typing over the generated binding code (ASC
+    // `FlowAnalyzer` 1119 through-a-reference diagnostics): root
+    // static types come from Script var declarations and component
+    // `id` classes; `<fx:Binding>` source/destination chains report
+    // before attribute bindings, like the warning pass.
+    let (vars, imports) = chain::script_vars(&script_programs);
+    let id_classes = text::id_classes(text);
+    let cache = crate::resolve::AbcCache::new();
+    let tables = crate::resolve::AbcMemberTables::new(symbols, &cache);
+    let typing_error = |expr: &str| -> Option<String> {
+        let parsed = chain::parse_chain(expr)?;
+        let root_type = chain::root_type_of(&parsed.root, &vars, &imports, &id_classes);
+        chain::chain_typing_error(&parsed, root_type.as_deref(), &tables, &cache)
+    };
+    let mut blocks: Vec<String> = Vec::new();
+    blocks.extend(binding_blocks::fx_typing_blocks(
         &path,
         &lines,
         text,
-        &bindings,
-        &script_programs,
-        symbols,
+        &vars,
+        &imports,
+        &id_classes,
+        &tables,
+        &cache,
     ));
-    let mut blocks: Vec<String> = Vec::new();
-    // Resolver diagnostics arrive in wrapper-position order; regroup by
-    // binding (file order) so the blocks match the reference sequence.
-    let mut per_binding: Vec<Vec<&str>> = vec![Vec::new(); bindings.len()];
-    for diag in resolution.errors() {
-        // `kError_UnfoundProperty` (1120, `ErrorConstants.java:113/318`),
-        // carried on the diagnostic by the resolver emission site.
-        if diag.code != AscCode::UnfoundProperty {
-            continue;
-        }
-        if let Some(index) = wrapper_index(&diag.path)
-            && wrapper_for.get(index).is_some_and(Option::is_some)
-        {
-            per_binding[index].push(diag.message.as_str());
-        }
-    }
-    for (index, binding) in bindings.iter().enumerate() {
-        if !syntax[index].is_empty() {
-            for (line, message) in &syntax[index] {
-                let line = i32::try_from(*line).unwrap_or(i32::MAX);
-                blocks.push(report::error_line(&path, line, message, &lines));
-            }
-            continue;
-        }
-        for message in &per_binding[index] {
-            let line = i32::try_from(binding.line).unwrap_or(i32::MAX);
-            blocks.push(report::error_line(&path, line, message, &lines));
-        }
-    }
+    blocks.extend(binding_blocks::attribute_binding_blocks(
+        &path,
+        &lines,
+        &bindings,
+        &syntax,
+        &resolution,
+        &wrapper_for,
+        &typing_error,
+    ));
     if blocks.is_empty() {
         return Ok(());
     }
@@ -201,14 +210,10 @@ fn bail_with_warnings(
     symbols: &crate::SymbolTable,
     unit: &mut crate::CompilationUnit,
 ) -> Result<(), CompileError> {
-    unit.diagnostics.extend(warnings::binding_warnings(
-        path,
-        lines,
-        text,
-        bindings,
-        &[],
-        symbols,
-    ));
+    binding_blocks::stash_binding_warnings(
+        unit,
+        &warnings::binding_warnings(path, lines, text, bindings, &[], symbols),
+    );
     syntax_bail(source, path, lines, syntax)
 }
 

@@ -14,7 +14,7 @@ mod scrape;
 
 use std::path::{Path, PathBuf};
 
-use flex_media::{EmbedDiag, check_embed};
+use flex_media::{EmbedDiag, EmbedMeta, check_embed};
 
 use super::report;
 use crate::{CompileError, Source};
@@ -173,11 +173,13 @@ pub fn validate_mxml_embeds(
         return Ok(());
     }
     let metas = mxml_scrape::scrape_mxml_embeds(text);
-    if metas.is_empty() {
+    let script_metas = script_embed_metas(text);
+    if metas.is_empty() && script_metas.is_empty() {
         return Ok(());
     }
     let path = display_path(source);
     let base_dir = base_dir_of(source);
+    let lines: Vec<&str> = text.lines().collect();
     let mut blocks: Vec<String> = Vec::new();
     for meta in &metas {
         let diags: Vec<EmbedDiag> = check_embed(&base_dir, meta, &|name| {
@@ -185,6 +187,35 @@ pub fn validate_mxml_embeds(
         });
         for diag in &diags {
             let block = report::file_error(&path, &diag.message);
+            blocks.push(match &diag.prefix {
+                Some(prefix) => format!("{prefix}\n{block}"),
+                None => block,
+            });
+        }
+    }
+    // Script `[Embed]` blocks (`EmbedEvaluator.java:255-263` pair
+    // emission over the generated class): the transcoder failure
+    // and the trailing `Unable to transcode` both land on the MXML
+    // Script line, except `NoMatchingTranscoder`
+    // (`EmbedUtil.java:228`), which the reference reports
+    // file-wide. Every failed embed contributes its pair, so the
+    // error count continues past the first failure.
+    for meta in &script_metas {
+        let diags: Vec<EmbedDiag> = check_embed(&base_dir, meta, &|name| {
+            class_known(symbols, &base_dir, name)
+        });
+        for diag in &diags {
+            let block = if diag.message.starts_with("no transcoder registered") {
+                report::file_error(&path, &diag.message)
+            } else {
+                report::generic(
+                    &path,
+                    i32::try_from(diag.line).unwrap_or(i32::MAX),
+                    false,
+                    &diag.message,
+                    &lines,
+                )
+            };
             blocks.push(match &diag.prefix {
                 Some(prefix) => format!("{prefix}\n{block}"),
                 None => block,
@@ -200,4 +231,36 @@ pub fn validate_mxml_embeds(
         body: report::join_blocks(&blocks),
         errors,
     })
+}
+
+/// `[Embed]` blocks attached to declarations inside inline
+/// `<fx:Script>` bodies, with lines mapped back to MXML lines
+/// (verbatim body search with a forward cursor, the
+/// `gen_scripts::script_segments` rule).
+fn script_embed_metas(text: &str) -> Vec<EmbedMeta> {
+    let (bodies, _externals) = super::bindings::mxml_script_bodies(text);
+    let mut out = Vec::new();
+    let mut cursor = 0usize;
+    for body in &bodies {
+        if body.is_empty() {
+            continue;
+        }
+        let body_line = match text[cursor.min(text.len())..].find(body.as_str()) {
+            Some(rel) => {
+                cursor += rel + body.len();
+                u32::try_from(text[..cursor - body.len()].matches('\n').count()).unwrap_or(u32::MAX)
+                    + 1
+            }
+            None => 1,
+        };
+        let Ok(program) = asc_frontend::parser::parse_script_body(body) else {
+            continue;
+        };
+        let scraped = flex_as3::metadata::scrape(body);
+        for mut meta in scrape::collect_embeds(&program, body, &scraped) {
+            meta.line = body_line.saturating_add(meta.line).saturating_sub(1).max(1);
+            out.push(meta);
+        }
+    }
+    out
 }

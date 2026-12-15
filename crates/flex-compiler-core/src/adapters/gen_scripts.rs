@@ -40,10 +40,13 @@ struct ScriptSegment {
 /// different message intervened — the member-initializer double
 /// evaluation (`ConstantEvaluator.java:2636` + `:3611`, already
 /// duplicated by the resolver) collapses exactly like the reference).
-/// Declaration-merge diagnostics (duplicate definitions in the
-/// generated class) are excluded: Java AST generation merges script
-/// members without template duplicates, so those shapes cannot arise
-/// there. Lint-family warnings surface the same way (remapped,
+/// Duplicate-definition diagnostics between Script members (across
+/// blocks or within one block, `SyntaxTreeEvaluator` class-scope
+/// binding over the merged generated AST,
+/// `ImplementationCompiler.java:296-348`) surface like any other ASC
+/// error at the later member's span; class/interface redefinitions
+/// and import resolution stay with the driver. Lint-family warnings
+/// surface the same way (remapped,
 /// de-duplicated, suppressed when any error fires like the
 /// reference Lint pass at `As3Compiler.java:792-811`).
 pub(crate) fn check_generated_scripts(
@@ -169,7 +172,6 @@ fn script_segments(text: &str, code: &str, root: &Node) -> Vec<ScriptSegment> {
         else {
             continue;
         };
-        let offset = cursor + offset;
         cursor = offset + body.len();
         let gen_start = code[..offset].bytes().filter(|&b| b == b'\n').count() + 1;
         // MXML line of body segment 0: the verbatim body position in
@@ -303,10 +305,8 @@ fn render_script_diagnostics(
         }
         if matches!(
             diag.code,
-            asc_frontend::diag::AscCode::DuplicateFunctionDefinition
-                | asc_frontend::diag::AscCode::DuplicateClassDefinition
+            asc_frontend::diag::AscCode::DuplicateClassDefinition
                 | asc_frontend::diag::AscCode::DuplicateInterfaceDefinition
-                | asc_frontend::diag::AscCode::ConflictingNameInNamespace
                 // Import resolution is the driver's
                 // `resolveInheritance` job, not a script-expression
                 // check (hermetic/thin catalogs must not reject

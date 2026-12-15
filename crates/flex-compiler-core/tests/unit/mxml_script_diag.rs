@@ -54,6 +54,11 @@ fn seeded_symbols(dir: &std::path::Path) -> SymbolTable {
             "spark/components/Application.as",
             "package spark.components { import mx.core.UIComponent; public class Application extends UIComponent {} }",
         ),
+        (
+            "spark.components.Label",
+            "spark/components/Label.as",
+            "package spark.components { public class Label { public var text:String = \"\"; } }",
+        ),
     ] {
         let path = write_stub(dir, rel, text);
         symbols.define(qname, &path);
@@ -258,6 +263,100 @@ fn script_constructor_definition_is_multiple_constructor_error() {
         !err.contains("Access of undefined"),
         "constructor error pre-empts ASC diagnostics: {err}"
     );
+}
+
+#[test]
+fn two_script_blocks_same_function_is_duplicate() {
+    // Reference ASC over the merged generated class
+    // (`ImplementationCompiler.java:296-348`): the second block's
+    // function collides with the first block's definition.
+    let text = format!(
+        "{HEAD}\n<fx:Script><![CDATA[ function a():void {{}} ]]></fx:Script>\n<fx:Script><![CDATA[ function a():void {{}} ]]></fx:Script>\n</s:Application>"
+    );
+    let err = compile_mxml(&text).expect_err("duplicate function across blocks");
+    assert_eq!(
+        err,
+        "Main.mxml(3):  Error: Duplicate function definition.\n\n<fx:Script><![CDATA[ function a():void {} ]]></fx:Script>\n",
+        "{err}"
+    );
+}
+
+#[test]
+fn two_script_blocks_disjoint_functions_compile_clean() {
+    let text = format!(
+        "{HEAD}\n<fx:Script><![CDATA[ function a():void {{}} ]]></fx:Script>\n<fx:Script><![CDATA[ function b():void {{}} ]]></fx:Script>\n</s:Application>"
+    );
+    compile_mxml(&text).expect("disjoint blocks compile");
+}
+
+#[test]
+fn two_script_blocks_same_var_conflicts() {
+    let text = format!(
+        "{HEAD}\n<fx:Script><![CDATA[ var aa:int = 1; ]]></fx:Script>\n<fx:Script><![CDATA[ var aa:int = 2; ]]></fx:Script>\n</s:Application>"
+    );
+    let err = compile_mxml(&text).expect_err("duplicate var across blocks");
+    assert_eq!(
+        err,
+        "Main.mxml(3):  Error: A conflict exists with definition aa in namespace internal.\n\n<fx:Script><![CDATA[ var aa:int = 2; ]]></fx:Script>\n",
+        "{err}"
+    );
+}
+
+#[test]
+fn var_then_function_same_name_is_incompatible_override() {
+    let text = format!(
+        "{HEAD}\n<fx:Script><![CDATA[ var aa:int = 1; ]]></fx:Script>\n<fx:Script><![CDATA[ function aa():void {{}} ]]></fx:Script>\n</s:Application>"
+    );
+    let err = compile_mxml(&text).expect_err("var/function collision");
+    assert!(err.contains("Error: Incompatible override."), "{err}");
+    assert!(
+        err.contains("Error: Duplicate function definition."),
+        "{err}"
+    );
+}
+
+#[test]
+fn function_then_var_same_name_conflicts() {
+    let text = format!(
+        "{HEAD}\n<fx:Script><![CDATA[ function aa():void {{}} ]]></fx:Script>\n<fx:Script><![CDATA[ var aa:int = 1; ]]></fx:Script>\n</s:Application>"
+    );
+    let err = compile_mxml(&text).expect_err("function/var collision");
+    assert!(
+        err.contains("Error: A conflict exists with definition aa in namespace internal."),
+        "{err}"
+    );
+}
+
+#[test]
+fn same_block_duplicate_function_errors() {
+    let text =
+        app("<fx:Script><![CDATA[ function a():void {} function a():void {} ]]></fx:Script>");
+    let err = compile_mxml(&text).expect_err("duplicate function in one block");
+    assert!(
+        err.contains("Error: Duplicate function definition."),
+        "{err}"
+    );
+}
+
+#[test]
+fn script_var_binding_warns_unable_to_detect_after_lint() {
+    // `DataBindingFirstPassEvaluator`: the root segment of a
+    // non-[Bindable] Script var warns by its own name, after the
+    // ASC lint warnings (`ImplementationCompiler.java:296-348`).
+    let text = format!(
+        "{HEAD}\n<fx:Script><![CDATA[ var s:String = \"hi\"; ]]></fx:Script>\n<s:Label text=\"{{s}}\"/>\n</s:Application>"
+    );
+    let link = compile_mxml(&text).expect("warning-only compile");
+    let diags = &link.units[0].diagnostics;
+    let scoped = diags
+        .iter()
+        .position(|d| d.contains("will be scoped to the default namespace"))
+        .expect("scoped lint warning");
+    let binding = diags
+        .iter()
+        .position(|d| d.contains("Data binding will not be able to detect assignments to \"s\""))
+        .expect("binding assignment warning");
+    assert!(scoped < binding, "lint before binding warnings: {diags:?}");
 }
 
 #[test]
