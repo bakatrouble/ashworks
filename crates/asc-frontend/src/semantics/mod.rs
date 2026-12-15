@@ -48,6 +48,7 @@ pub mod deps_call_base;
 pub mod driver;
 pub mod driver_assign;
 pub mod driver_imports;
+pub mod dup_init;
 pub mod flow_checks;
 pub mod infer;
 pub mod inherit_conflict;

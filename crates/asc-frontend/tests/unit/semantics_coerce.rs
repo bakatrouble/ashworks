@@ -53,12 +53,44 @@ fn member_initializer_diagnostics_duplicate_local_ones_do_not() {
         "package {\npublic class Test {\npublic var m = nosuchvar1;\npublic function f():void { var l = nosuchvar2; }\n}\n}\n",
     )]);
     let errs = errors(&resolution);
+    // The member initializer's second evaluation lands with its own
+    // statement, before the function body evaluates
+    // (`ConstantEvaluator.java:3591` statements, `:3611`
+    // instance-initializer loop, `:3646` function expressions); the
+    // local initializer evaluates once.
     assert_eq!(
         errs.iter().map(|(m, _, _)| m.as_str()).collect::<Vec<_>>(),
         vec![
             "Access of undefined property nosuchvar1.",
-            "Access of undefined property nosuchvar2.",
             "Access of undefined property nosuchvar1.",
+            "Access of undefined property nosuchvar2.",
+        ],
+        "{errs:?}"
+    );
+}
+
+#[test]
+fn member_initializer_duplication_groups_by_var_statement() {
+    // One comma-list statement repeats as a block; two same-line
+    // statements repeat per statement (the MXML log adapter then
+    // collapses each statement's repeat:
+    // `AbstractSyntaxTreeLogAdapter.java:88-119`).
+    let resolution = resolve_files(&[(
+        "Test.as",
+        "package {\npublic class Test {\npublic var a = u1, b = u2; public var c = u3; public var d = u4;\n}\n}\n",
+    )]);
+    let errs = errors(&resolution);
+    assert_eq!(
+        errs.iter().map(|(m, _, _)| m.as_str()).collect::<Vec<_>>(),
+        vec![
+            "Access of undefined property u1.",
+            "Access of undefined property u2.",
+            "Access of undefined property u1.",
+            "Access of undefined property u2.",
+            "Access of undefined property u3.",
+            "Access of undefined property u3.",
+            "Access of undefined property u4.",
+            "Access of undefined property u4.",
         ],
         "{errs:?}"
     );

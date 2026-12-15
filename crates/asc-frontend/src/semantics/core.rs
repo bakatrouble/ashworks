@@ -232,11 +232,15 @@ pub struct Resolver {
     /// check (`FlowAnalyzer.java:3324-3448`).
     pub(crate) class_vars: Vec<super::inherit_provider::ClassVarRec>,
     /// Byte ranges of class-member `var`/`const` initializers
-    /// (`(file, start, end)`): the reference evaluates a member
-    /// initializer twice (`ConstantEvaluator.java:2636` binding
-    /// evaluation plus `:3611` instance-initializer evaluation), so
-    /// error diagnostics inside these ranges duplicate at finish.
-    pub(crate) member_init_ranges: Vec<(usize, usize, usize)>,
+    /// (`(file, start, end, statement_offset)`): the reference evaluates a member
+    /// initializer twice (`ConstantEvaluator.java:2636` + `:3611`), so
+    /// error diagnostics inside these ranges duplicate at finish. The
+    /// duplication unit is the whole `VariableDefinitionNode` (one `var`
+    /// statement): the second evaluation re-emits that statement's diagnostics
+    /// as a block (`:2580-2587` feeding `:3611`), which the log adapter's
+    /// last-message-per-line dedup (`AbstractSyntaxTreeLogAdapter.java:88-119`)
+    /// collapses per statement — same-line statements once each, a comma list twice.
+    pub(crate) member_init_ranges: Vec<(usize, usize, usize, usize)>,
     /// Spans of error diagnostics the instance-initializer evaluation
     /// does not re-emit (the binding evaluation's
     /// `IncompatibleDefaultValue` and its paired instance-init
