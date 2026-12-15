@@ -1,12 +1,5 @@
-//! Halo descriptor path: `UIComponentDescriptor` trees.
-//!
-//! Ports `DescriptorGenerator.addDescriptorInitializerFragments`
-//! (`Model` + `includePropNames`): `type`, `id`, `events`, `stylesFactory`
-//! (styles), `propertiesFactory` (properties + `childDescriptors`), with
-//! `,` separators on their own lines and 2-space indents per level.
-//! The top level only encodes `width`/`height` (`includePropNames`);
-//! root events and styles are suppressed there (they go to the
-//! constructor), like `propsOnly`.
+//! Halo descriptor path: `UIComponentDescriptor` trees
+//! (`DescriptorGenerator.addDescriptorInitializerFragments`).
 
 use crate::dom::{Attribute, Node};
 
@@ -51,11 +44,7 @@ impl Codegen<'_> {
         Ok(lines)
     }
 
-    /// Entries of one descriptor node at `indent` (`type`, `id`,
-    /// `events`, `stylesFactory`, `propertiesFactory`). Build order
-    /// follows `MovieClip.getSubDefinitionsIterator` (named property
-    /// values, default content / visual children, then event methods);
-    /// the rendered section order is fixed by `DescriptorGenerator`.
+    /// Entries of one descriptor node (`MovieClip.getSubDefinitionsIterator` order).
     #[allow(
         clippy::too_many_arguments,
         clippy::cognitive_complexity,
@@ -197,9 +186,7 @@ impl Codegen<'_> {
             });
         }
         self.flush_pending_methods();
-        // `AddItems.destination` names this model unless it is the
-        // document root (`registerStateSpecificNode`,
-        // StatesModel.java:240-267).
+        // `AddItems.destination` (`registerStateSpecificNode`, StatesModel.java:240-267).
         let destination = if top { None } else { id.clone() };
         let built = self.build_descriptor_children(
             class,
