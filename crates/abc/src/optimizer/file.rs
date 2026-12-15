@@ -1,11 +1,16 @@
-//! Whole-file stage 1–2 pipeline: structured decode → per-body IR
-//! decode → emit → verify → structured encode. This is the identity
-//! transform (no passes run): its job is to prove decode→emit is
-//! semantically identical on real files before any pass exists.
+//! Whole-file optimizer pipeline: structured decode → per-body IR
+//! decode → (optional passes) → emit → verify → structured encode.
 //!
-//! Every emitted body is re-verified with [`crate::verify::verify_body`]
-//! and re-decoded for instruction-stream equality; any failure is a
-//! bounded [`IrError`] and no bytes are returned.
+//! `round_trip_abc` is the stage 1–2 identity transform (no passes):
+//! its job is to prove decode→emit is semantically identical.
+//! `optimize_abc` additionally runs the stage 3 passes per body.
+//! Both are all-or-nothing per body: every emitted body is
+//! re-verified with [`crate::verify::verify_body`] and re-decoded for
+//! instruction-stream equality with the IR that produced it; a
+//! transformed body whose emit/verify fails is discarded whole and
+//! the pre-pass IR is emitted instead (and if that fails too, the
+//! call is a loud bounded error, as at stage 1–2 — never partial or
+//! invalid bytes).
 
 use crate::constant_pool::ConstantPool;
 use crate::structured::{Abc, MethodBody as StructuredBody, decode_abc, encode_abc};
@@ -13,6 +18,30 @@ use crate::verify::{ExceptionEntry, MethodBody, MethodInfo, verify_body};
 
 use super::emit::emit_method_body;
 use super::ir::{IrError, IrMethod, decode_method_body};
+use super::passes::optimize_method;
+
+/// Aggregate stage 3 outcome for one file (see
+/// [`super::OptimizeReport`]).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct OptimizeStats {
+    pub bodies: u32,
+    /// Bodies whose transformed IR was emitted (verified).
+    pub transformed_bodies: u32,
+    /// Bodies where a pass skipped or a transformed candidate fell
+    /// back to the pre-pass IR.
+    pub skipped_bodies: u32,
+    pub nops_removed: u32,
+    pub jumps_threaded: u32,
+    pub jumps_removed: u32,
+    pub dead_removed: u32,
+}
+
+impl OptimizeStats {
+    #[must_use]
+    pub fn any_change(self) -> bool {
+        self.nops_removed + self.jumps_threaded + self.jumps_removed + self.dead_removed > 0
+    }
+}
 
 fn to_verify_body(b: &StructuredBody) -> MethodBody {
     MethodBody {
@@ -73,48 +102,130 @@ fn method_info(abc: &Abc, method: u32) -> Result<MethodInfo, IrError> {
     })
 }
 
+/// Emit one IR body, verify it, and re-decode it: the emitted
+/// instruction stream must equal `ir` exactly. Any failure is a
+/// bounded error and yields no bytes for that body.
+fn emit_verified(
+    pool: &ConstantPool,
+    abc: &Abc,
+    ir: &IrMethod,
+    index: usize,
+) -> Result<MethodBody, IrError> {
+    let emitted = emit_method_body(pool, ir)?;
+    let info = method_info(abc, ir.method)?;
+    let method_count = u32::try_from(abc.methods.len()).unwrap_or(u32::MAX);
+    let class_count = u32::try_from(abc.instances.len()).unwrap_or(u32::MAX);
+    verify_body(pool, &info, &emitted, method_count, class_count)
+        .map_err(|e| IrError::File(format!("body {index} failed post-emit verify: {e}")))?;
+    let again = decode_method_body(pool, ir.minor, ir.local_floor, &emitted)
+        .map_err(|e| IrError::File(format!("body {index} failed post-emit decode: {e}")))?;
+    if !ir.same_instructions(&again) {
+        return Err(IrError::File(format!(
+            "body {index} instruction stream changed across decode->emit->decode"
+        )));
+    }
+    Ok(emitted)
+}
+
+fn apply_emitted(abc: &mut Abc, index: usize, emitted: MethodBody) -> Result<(), IrError> {
+    let slot = abc
+        .bodies
+        .get_mut(index)
+        .ok_or_else(|| IrError::File(format!("body {index} missing in structured model")))?;
+    slot.max_stack = emitted.max_stack;
+    slot.max_locals = emitted.max_registers;
+    slot.max_scope_depth = emitted.max_scope;
+    slot.code = emitted.code;
+    slot.exceptions = emitted
+        .exceptions
+        .iter()
+        .map(|e| crate::structured::Exception {
+            from_offset: e.from,
+            to_offset: e.to,
+            target_offset: e.target,
+            type_name: e.type_name,
+            variable_name: e.name,
+        })
+        .collect();
+    Ok(())
+}
+
 /// Identity round-trip of one ABC file through the IR. Returns the
 /// re-encoded bytes; the structured model (pool, methods, metadata,
 /// traits) is preserved, bodies are replaced by their emitted form.
 pub fn round_trip_abc(bytes: &[u8]) -> Result<Vec<u8>, IrError> {
     let (mut abc, irs) = decode_abc_ir(bytes)?;
-    let pool: &ConstantPool = &abc.pool;
-    // Clone the pool view counts first (borrow split for verify).
-    let method_count = u32::try_from(abc.methods.len()).unwrap_or(u32::MAX);
-    let class_count = u32::try_from(abc.instances.len()).unwrap_or(u32::MAX);
-    for (i, ir) in irs.iter().enumerate() {
-        let emitted = emit_method_body(pool, ir)?;
-        let info = method_info(&abc, ir.method)?;
-        verify_body(pool, &info, &emitted, method_count, class_count)
-            .map_err(|e| IrError::File(format!("body {i} failed post-emit verify: {e}")))?;
-        // Instruction-stream identity: re-decode the emitted bytes.
-        let floor = ir.local_floor;
-        let again = decode_method_body(pool, ir.minor, floor, &emitted)
-            .map_err(|e| IrError::File(format!("body {i} failed post-emit decode: {e}")))?;
-        if !ir.same_instructions(&again) {
-            return Err(IrError::File(format!(
-                "body {i} instruction stream changed across decode->emit->decode"
-            )));
+    let mut emitteds: Vec<MethodBody> = Vec::with_capacity(irs.len());
+    {
+        let pool: &ConstantPool = &abc.pool;
+        for (i, ir) in irs.iter().enumerate() {
+            emitteds.push(emit_verified(pool, &abc, ir, i)?);
         }
-        let slot = abc
-            .bodies
-            .get_mut(i)
-            .ok_or_else(|| IrError::File(format!("body {i} missing in structured model")))?;
-        slot.max_stack = emitted.max_stack;
-        slot.max_locals = emitted.max_registers;
-        slot.max_scope_depth = emitted.max_scope;
-        slot.code = emitted.code;
-        slot.exceptions = emitted
-            .exceptions
-            .iter()
-            .map(|e| crate::structured::Exception {
-                from_offset: e.from,
-                to_offset: e.to,
-                target_offset: e.target,
-                type_name: e.type_name,
-                variable_name: e.name,
-            })
-            .collect();
+    }
+    for (i, emitted) in emitteds.into_iter().enumerate() {
+        apply_emitted(&mut abc, i, emitted)?;
     }
     encode_abc(&abc).map_err(|e| IrError::File(e.to_string()))
+}
+
+/// Stage 3 optimization of one ABC file: run the conservative passes
+/// (`super::passes`) on each body, then emit+verify the best
+/// candidate per body. A body whose transformed candidate fails
+/// emit/verify falls back whole to its pre-pass IR (counted in
+/// `skipped_bodies`, its pass counts discarded); a body no pass
+/// changes is emitted identity-style. Structured decode/IR decode
+/// failures and identity emit failures stay loud errors (the
+/// stage 1–2 contract) — no bytes are returned in that case.
+pub fn optimize_abc(bytes: &[u8]) -> Result<(Vec<u8>, OptimizeStats), IrError> {
+    let (mut abc, irs) = decode_abc_ir(bytes)?;
+    let mut stats = OptimizeStats {
+        bodies: u32::try_from(irs.len()).unwrap_or(u32::MAX),
+        ..OptimizeStats::default()
+    };
+    let mut emitteds: Vec<MethodBody> = Vec::with_capacity(irs.len());
+    {
+        let pool: &ConstantPool = &abc.pool;
+        for (i, ir) in irs.iter().enumerate() {
+            let mut emitted: Option<MethodBody> = None;
+            match optimize_method(pool, ir) {
+                Ok((candidate, mstats)) if mstats.any_change() => {
+                    match emit_verified(pool, &abc, &candidate, i) {
+                        Ok(e) => {
+                            stats.transformed_bodies = stats.transformed_bodies.saturating_add(1);
+                            stats.nops_removed =
+                                stats.nops_removed.saturating_add(mstats.nops_removed);
+                            stats.jumps_threaded =
+                                stats.jumps_threaded.saturating_add(mstats.jumps_threaded);
+                            stats.jumps_removed =
+                                stats.jumps_removed.saturating_add(mstats.jumps_removed);
+                            stats.dead_removed =
+                                stats.dead_removed.saturating_add(mstats.dead_removed);
+                            emitted = Some(e);
+                        }
+                        Err(_) => {
+                            stats.skipped_bodies = stats.skipped_bodies.saturating_add(1);
+                        }
+                    }
+                }
+                Ok((_, mstats)) => {
+                    if mstats.passes_skipped > 0 {
+                        stats.skipped_bodies = stats.skipped_bodies.saturating_add(1);
+                    }
+                }
+                Err(_) => {
+                    stats.skipped_bodies = stats.skipped_bodies.saturating_add(1);
+                }
+            }
+            let emitted = match emitted {
+                Some(e) => e,
+                None => emit_verified(pool, &abc, ir, i)?,
+            };
+            emitteds.push(emitted);
+        }
+    }
+    for (i, emitted) in emitteds.into_iter().enumerate() {
+        apply_emitted(&mut abc, i, emitted)?;
+    }
+    let out = encode_abc(&abc).map_err(|e| IrError::File(e.to_string()))?;
+    Ok((out, stats))
 }
