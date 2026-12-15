@@ -54,8 +54,11 @@ def run_case(root: pathlib.Path, cid: str, argv: list[str], work: pathlib.Path) 
     hashes = swf_abc_sha256(work / "output.swf")
     link = work / "link-report.xml"
     volatile = "-debug=true" in argv
+    # Declared `link_sizes_masked` in the stored fingerprint also masks.
+    declared = json.loads((src / "fingerprint.json").read_text()).get(
+        "link_sizes_masked", False)
     lsha = (hashlib.sha256(canon(link.read_text(errors="replace"), str(work), flex, ws,
-                                 mask_sizes=volatile).encode()).hexdigest()
+                                 mask_sizes=volatile or bool(declared)).encode()).hexdigest()
             if link.exists() else None)
     return {"id": cid, "command": ["mxmlc", *args], "exit": pr.returncode,
             "stdout_norm": so, "stderr_norm": se,

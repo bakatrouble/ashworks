@@ -25,7 +25,7 @@ MWRAP = REPO / "tests" / "coverage" / "mxmlc-jacoco.sh"
 CWRAP = pathlib.Path(__file__).resolve().parent / "compc-jacoco.sh"
 
 
-def swc_info(out: pathlib.Path) -> tuple[list, str | None, int | None]:
+def swc_info(out: pathlib.Path, sort_scripts: bool = False) -> tuple[list, str | None, int | None]:
     if out.is_dir():
         cat = out / "catalog.xml"
         entries = sorted([{"name": str(p.relative_to(out)),
@@ -34,7 +34,7 @@ def swc_info(out: pathlib.Path) -> tuple[list, str | None, int | None]:
                          key=lambda e: e["name"])
         total = sum(e["size"] for e in entries)
         sha = (hashlib.sha256(canon_catalog(
-            cat.read_text(errors="replace")).encode()).hexdigest()
+            cat.read_text(errors="replace"), sort_scripts).encode()).hexdigest()
             if cat.exists() else None)
         return (entries, sha, total)
     try:
@@ -49,7 +49,7 @@ def swc_info(out: pathlib.Path) -> tuple[list, str | None, int | None]:
             "catalog.xml" in zin.namelist() else None
     except zipfile.BadZipFile:
         return ([{"name": "BadZip", "size": len(raw)}], None, len(raw))
-    sha = hashlib.sha256(canon_catalog(cat).encode()).hexdigest() if cat else None
+    sha = hashlib.sha256(canon_catalog(cat, sort_scripts).encode()).hexdigest() if cat else None
     return (entries, sha, len(raw))
 
 

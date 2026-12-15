@@ -29,7 +29,8 @@ import generate  # noqa: E402
 
 
 def run_case_mxmlc(src: pathlib.Path, argv: list, main: str,
-                   work: pathlib.Path, noreport: bool = False) -> dict:
+                   work: pathlib.Path, noreport: bool = False,
+                   mask_sizes: bool = False) -> dict:
     if work.exists():
         shutil.rmtree(work)
     shutil.copytree(src, work, ignore=shutil.ignore_patterns("fingerprint.json"))
@@ -51,7 +52,7 @@ def run_case_mxmlc(src: pathlib.Path, argv: list, main: str,
     link = work / "link-report.xml"
     if link.exists():
         link_text = canon_link(link.read_text(errors="replace"),
-                               str(work), flex, ws)
+                               str(work), flex, ws, mask_sizes)
         lsha = hashlib.sha256(link_text.encode()).hexdigest()
     else:
         lsha = None
@@ -64,7 +65,7 @@ def run_case_mxmlc(src: pathlib.Path, argv: list, main: str,
 
 
 def run_case_compc(src: pathlib.Path, argv: list, out_name: str,
-                   work: pathlib.Path) -> dict:
+                   work: pathlib.Path, sort_scripts: bool = False) -> dict:
     if work.exists():
         shutil.rmtree(work)
     shutil.copytree(src, work, ignore=shutil.ignore_patterns("fingerprint.json"))
@@ -83,7 +84,7 @@ def run_case_compc(src: pathlib.Path, argv: list, out_name: str,
                         capture_output=True, text=True, timeout=300, env=env)
     so = canon_lines(pr.stdout, str(work), flex, ws)
     se = canon_lines(pr.stderr, str(work), flex, ws)
-    entries, sha, total = swc_info(work / out_name)
+    entries, sha, total = swc_info(work / out_name, sort_scripts)
     digests = swc_masked_digests(work / out_name)
     return {"command": ["compc", *argv], "exit": pr.returncode,
             "stdout_norm": so, "stderr_norm": se,
@@ -105,11 +106,19 @@ def bless_one(cid: str, k: dict, manifest: dict, tmp: pathlib.Path,
     """Bless or check one case. Returns the cases.tsv row, or 1/0 in check mode."""
     m = manifest[cid]
     tool, argv = m["tool"], m["argv"]
+    # Per-case canon flags declared in the stored fingerprint survive a
+    # re-bless (they select the masked/sorted digest variants).
+    old_fp = {}
+    fp_existing = root / "cases" / cid / "fingerprint.json"
+    if fp_existing.exists():
+        old_fp = json.loads(fp_existing.read_text())
+    mask_sizes = bool(old_fp.get("link_sizes_masked"))
+    sort_scripts = bool(old_fp.get("catalog_scripts_sorted"))
     if tool == "compc":
         out_name = m["opts"].get("out", "out.swc")
         runs = [run_case_compc(
             manifest["_root"] / cid, argv, out_name,
-            tmp / f"{cid}-r{i}") for i in range(3)]
+            tmp / f"{cid}-r{i}", sort_scripts) for i in range(3)]
         key = lambda r: (r["exit"], r["stdout_norm"],
                          r["stderr_norm"], r["catalog_sha256"])
         # SWC-MASKED-BODY: entries carrying a masked digest are judged
@@ -122,7 +131,7 @@ def bless_one(cid: str, k: dict, manifest: dict, tmp: pathlib.Path,
         norep = bool(m.get("opts", {}).get("noreport"))
         runs = [run_case_mxmlc(
             manifest["_root"] / cid, argv, m["main"],
-            tmp / f"{cid}-r{i}", norep) for i in range(3)]
+            tmp / f"{cid}-r{i}", norep, mask_sizes) for i in range(3)]
         key = lambda r: (r["exit"], r["stdout_norm"],
                          r["stderr_norm"],
                          r["link_report_sha256"])
@@ -135,12 +144,12 @@ def bless_one(cid: str, k: dict, manifest: dict, tmp: pathlib.Path,
         if tool == "compc":
             runs += [run_case_compc(
                 manifest["_root"] / cid, argv, out_name,
-                tmp / f"{cid}-r{i}") for i in range(3, 5)]
+                tmp / f"{cid}-r{i}", sort_scripts) for i in range(3, 5)]
         else:
             norep = bool(m.get("opts", {}).get("noreport"))
             runs += [run_case_mxmlc(
                 manifest["_root"] / cid, argv, m["main"],
-                tmp / f"{cid}-r{i}", norep) for i in range(3, 5)]
+                tmp / f"{cid}-r{i}", norep, mask_sizes) for i in range(3, 5)]
         groups = {}
         for r in runs:
             groups.setdefault(key(r), []).append(r)
@@ -155,6 +164,8 @@ def bless_one(cid: str, k: dict, manifest: dict, tmp: pathlib.Path,
     new = {"id": cid, **{kk: vv for kk, vv in got.items()
                          if kk not in ("swf_volatile", "swc_volatile")},
            ("swc_volatile" if tool == "compc" else "swf_volatile"): volatile,
+           **({"link_sizes_masked": True} if mask_sizes else {}),
+           **({"catalog_scripts_sorted": True} if sort_scripts else {}),
            "bless_runs": len(runs),
            "coverage_new_lines": k["new_lines"],
            "coverage_new_branches": k["new_branches"],

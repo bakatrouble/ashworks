@@ -131,7 +131,8 @@ def mask_locale_swc_owner(text: str) -> str:
 
 
 def canon_link_report(text: str, work: str, flex: str, ws: str,
-                      mask_size: bool = False) -> str:
+                      mask_size: bool = False,
+                      mask_link_sizes: bool = False) -> str:
     text = mask_locale_swc_owner(text)
     out: list[str] = []
     run: list[str] = []
@@ -139,6 +140,10 @@ def canon_link_report(text: str, work: str, flex: str, ws: str,
         # Debug compilations embed the absolute source path, so script
         # byte sizes vary with the workdir path length; mask them.
         text = re.sub(r' size="\d+"', ' size="<N>"', text)
+    if mask_link_sizes:
+        # `link_sizes_masked` cases: Debug-mode masking (both attrs).
+        text = re.sub(r'size="\d+"', 'size="<SIZE>"', text)
+        text = re.sub(r'optimizedsize="\d+"', 'optimizedsize="<SIZE>"', text)
     out: list[str] = []
     run: list[str] = []
 
@@ -305,9 +310,15 @@ def compile_case(case_dir: Path, work: Path, flex_home: str,
         cands = sorted(work.glob("*-report.xml"))
         lr = cands[0] if cands else lr
     mask_size = meta.get("tags") == "names"
+    # Per-case canon flag declared in the stored expect.json.
+    mask_link_sizes = False
+    existing = case_dir / "expect.json"
+    if existing.exists():
+        mask_link_sizes = bool(json.loads(existing.read_text()).get("link_sizes_masked"))
     if lr.exists():
         canon = canon_link_report(lr.read_text(errors="replace"),
-                                  str(work), flex_home, ws, mask_size)
+                                  str(work), flex_home, ws, mask_size,
+                                  mask_link_sizes)
         lr_sha = hashlib.sha256(canon.encode()).hexdigest()
     else:
         lr_sha = "NONE"
@@ -335,7 +346,10 @@ def compile_case(case_dir: Path, work: Path, flex_home: str,
         dump_sha = hashlib.sha256(
             norm(dump.read_text(errors="replace"),
                  str(work), flex_home, ws).encode()).hexdigest()
-    return {"command": default_command(meta), "exit": rc,
-            "stdout": stdout_n, "stderr": stderr_n, "swf_tags": tags,
-            "swf_abc_sha256": hashes,
-            "link_report_sha256": lr_sha, "dump_sha256": dump_sha}
+    fp = {"command": default_command(meta), "exit": rc,
+          "stdout": stdout_n, "stderr": stderr_n, "swf_tags": tags,
+          "swf_abc_sha256": hashes,
+          "link_report_sha256": lr_sha, "dump_sha256": dump_sha}
+    if mask_link_sizes:
+        fp["link_sizes_masked"] = True
+    return fp

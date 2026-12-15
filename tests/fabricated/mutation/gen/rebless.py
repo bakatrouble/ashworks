@@ -55,8 +55,9 @@ def main() -> int:
             if src.name in ("case.json", "fingerprint.json"):
                 continue
             shutil.copy2(src, work / src.name)
-        fp = run_compile(work, meta, flex_home, 180, None)
         saved = json.loads((cdir / "fingerprint.json").read_text())
+        fp = run_compile(work, meta, flex_home, 180, None,
+                         bool(saved.get("link_sizes_masked")))
         fresh = dict(saved)
         fresh.update({
             "command": ["mxmlc"] + list(meta.get("extra_args", [])) + [meta["main"]],

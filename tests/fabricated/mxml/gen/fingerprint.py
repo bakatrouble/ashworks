@@ -104,7 +104,12 @@ def mask_locale_swc_owner(text: str) -> str:
     return re.sub(r"/[^/\s\"]+\.swc\$locale/", "/<RB>.swc$locale/", text)
 
 
-def canon_link_report(text: str, work: str, flex: str, ws: str) -> str:
+def canon_link_report(text: str, work: str, flex: str, ws: str,
+                      mask_sizes: bool = False) -> str:
+    if mask_sizes:
+        # `link_sizes_masked` cases: Debug-mode masking (Rust SizeMode::Debug).
+        text = re.sub(r'size="\d+"', 'size="<SIZE>"', text)
+        text = re.sub(r'optimizedsize="\d+"', 'optimizedsize="<SIZE>"', text)
     text = mask_locale_swc_owner(text)
     out: list[str] = []
     run: list[str] = []
@@ -223,9 +228,16 @@ def compile_case(
     ws = str(Path(__file__).resolve().parents[4])
     stdout_n = mask_gen_names(norm(out, str(work), flex_home, ws))
     stderr_n = mask_gen_names(norm(err, str(work), flex_home, ws))
+    # Per-case canon flag declared in the stored expect.json survives a
+    # re-bless (selects the size-masked link digest variant).
+    mask_sizes = False
+    existing = case_dir / "expect.json"
+    if existing.exists():
+        mask_sizes = bool(json.loads(existing.read_text()).get("link_sizes_masked"))
     lr = work / "link-report.xml"
     if lr.exists():
-        canon = canon_link_report(lr.read_text(errors="replace"), str(work), flex_home, ws)
+        canon = canon_link_report(lr.read_text(errors="replace"), str(work), flex_home, ws,
+                                  mask_sizes)
         lr_sha = hashlib.sha256(canon.encode()).hexdigest()
     else:
         lr_sha = "NONE"
@@ -239,7 +251,7 @@ def compile_case(
             tags = [["ParseError", 0, type(exc).__name__]]
         else:
             hashes = swf_abc_sha256(swf)
-    return {
+    fp = {
         "command": cmd,
         "exit": rc,
         "stdout": stdout_n,
@@ -248,6 +260,9 @@ def compile_case(
         "swf_abc_sha256": hashes,
         "link_report_sha256": lr_sha,
     }
+    if mask_sizes:
+        fp["link_sizes_masked"] = True
+    return fp
 
 
 def main() -> int:

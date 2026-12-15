@@ -105,7 +105,12 @@ def mask_locale_swc_owner(text: str) -> str:
     return re.sub(r"/[^/\s\"]+\.swc\$locale/", "/<RB>.swc$locale/", text)
 
 
-def canon_link_report(text: str, work: str, flex: str, ws: str) -> str:
+def canon_link_report(text: str, work: str, flex: str, ws: str,
+                      mask_sizes: bool = False) -> str:
+    if mask_sizes:
+        # `link_sizes_masked` cases: Debug-mode masking (Rust SizeMode::Debug).
+        text = re.sub(r'size="\d+"', 'size="<SIZE>"', text)
+        text = re.sub(r'optimizedsize="\d+"', 'optimizedsize="<SIZE>"', text)
     text = mask_locale_swc_owner(text)
     out: list[str] = []
     run: list[str] = []
@@ -191,7 +196,7 @@ def clear_dir(work: Path) -> None:
 
 
 def run_compile(work: Path, meta: dict, flex_home: str, timeout_s: int,
-                exec_dest: str | None) -> dict:
+                exec_dest: str | None, mask_link_sizes: bool = False) -> dict:
     if exec_dest is not None:
         cmd = ["bash", str(WRAP), exec_dest, "-link-report=link-report.xml",
                "-output=output.swf"]
@@ -229,7 +234,7 @@ def run_compile(work: Path, meta: dict, flex_home: str, timeout_s: int,
     lr = work / "link-report.xml"
     if lr.exists():
         canon = canon_link_report(lr.read_text(errors="replace"),
-                                  str(work), flex_home, ws)
+                                  str(work), flex_home, ws, mask_link_sizes)
         lr_sha = hashlib.sha256(canon.encode()).hexdigest()
     else:
         lr_sha = "NONE"

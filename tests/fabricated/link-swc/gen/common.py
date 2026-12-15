@@ -141,8 +141,13 @@ def mask_locale_swc_owner(text: str) -> str:
     return re.sub(r"/[^/\s\"]+\.swc\$locale/", "/<RB>.swc$locale/", text)
 
 
-def canon_link(text: str, work: str, flex: str, ws: str) -> str:
+def canon_link(text: str, work: str, flex: str, ws: str,
+               mask_sizes: bool = False) -> str:
     s = mask_locale_swc_owner(mask_gen_names(norm(text, work, flex, ws)))
+    if mask_sizes:
+        # `link_sizes_masked` cases: Debug-mode masking (Rust SizeMode::Debug).
+        s = re.sub(r'size="\d+"', 'size="<SIZE>"', s)
+        s = re.sub(r'optimizedsize="\d+"', 'optimizedsize="<SIZE>"', s)
     out, run = [], []
     run_kind = None
     for line in s.split("\n"):
@@ -181,12 +186,24 @@ def canon_link(text: str, work: str, flex: str, ws: str) -> str:
     return s
 
 
-def canon_catalog(text: str) -> str:
+def canon_catalog(text: str, sort_scripts: bool = False) -> str:
     s = re.sub(r'mod="-?\d+"', 'mod="<MOD>"', text)
     s = re.sub(r'value="[0-9a-fA-F]{16,}"', 'value="<DIGEST>"', s)
     s = re.sub(r'signatureChecksum="\d+"', 'signatureChecksum="<SIG>"', s)
     lines = [ln.rstrip() for ln in s.replace("\r\n", "\n").split("\n")]
-    return "\n".join(lines) + "\n"
+    s = "\n".join(lines) + "\n"
+    if sort_scripts:
+        # `catalog_scripts_sorted` cases: sort whole <script> blocks
+        # (mirrors Rust `canon_catalog_sorted`).
+        spans = [m.span() for m in re.finditer(r"<script(?=[\s>]).*?</script>", s, re.S)]
+        if len(spans) >= 2:
+            blocks = sorted(s[a:b] for a, b in spans)
+            o, prev = "", 0
+            for (a, b), blk in zip(spans, blocks):
+                o += s[prev:a] + blk
+                prev = b
+            s = o + s[prev:]
+    return s
 
 
 def _mask_dc_date(payload: bytes) -> bytes:
@@ -216,7 +233,9 @@ def masked_swf_digest(data: bytes) -> str | None:
     SHA-256 where normalized is: DoABC (82) -> canonical ABC hash bytes,
     ProductInfo (41) -> compilation-date last 8 bytes zeroed,
     EnableDebugger2 (64) -> reserved first 2 bytes zeroed, else the
-    dc-masked payload verbatim. None when unparseable."""
+    dc-masked payload verbatim. Consecutive DoABC entries within one
+    frame segment are sorted by hash (cross-ShowFrame moves still
+    diverge). None when unparseable."""
     if data[:3] == b"CWS":
         try:
             body = zlib.decompress(data[8:])
@@ -230,6 +249,18 @@ def masked_swf_digest(data: bytes) -> str | None:
         return None
     pos = 1 + (((body[0] >> 3) * 4 + 7) // 8) + 4
     h = hashlib.sha256()
+    pending: list[bytes] = []
+
+    def emit(code: int, norm: bytes) -> None:
+        h.update(struct.pack("<H", code))
+        h.update(struct.pack("<I", len(norm)))
+        h.update(norm)
+
+    def flush() -> None:
+        for norm in sorted(pending):
+            emit(82, norm)
+        pending.clear()
+
     while pos + 2 <= len(body):
         hdr = int.from_bytes(body[pos:pos + 2], "little")
         pos += 2
@@ -260,12 +291,15 @@ def masked_swf_digest(data: bytes) -> str | None:
             norm = bytes(b)
         else:
             norm = masked
-        h.update(struct.pack("<H", code))
-        h.update(struct.pack("<I", len(norm)))
-        h.update(norm)
+        if code == 82:
+            pending.append(norm)
+        else:
+            flush()
+            emit(code, norm)
         pos += ln
         if code == 0:
             break
+    flush()
     return h.hexdigest()
 
 
