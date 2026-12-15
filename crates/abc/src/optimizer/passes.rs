@@ -33,6 +33,9 @@ pub const PASS_NOP_REMOVAL: &str = "nop-removal";
 pub const PASS_JUMP_SIMPLIFICATION: &str = "jump-simplification";
 /// Pass name reported in [`super::OptimizeReport`].
 pub const PASS_DEAD_CODE: &str = "dead-code";
+/// Stage 5 tree-shaking pass name (see `super::treeshake`; never in
+/// the default `PassSelection::ALL` — explicit naming only).
+pub const PASS_TREE_SHAKING: &str = "tree-shaking";
 
 const MAX_CYCLES: usize = 8;
 

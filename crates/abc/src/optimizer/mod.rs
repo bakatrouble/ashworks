@@ -63,6 +63,15 @@
 //! bytes with an `Unavailable` outcome in the reported form; the
 //! plain [`OptimizeConfig::optimize`] stays loud. The compiler
 //! default remains off.
+//!
+//! ## Stage 5 tree shaking (reachability + conservative removal)
+//!
+//! `docs/workflow/optimizer-stage5.md` documents the root/hazard
+//! model. [`reach::analyze`] proves classes unreachable only under
+//! caller-supplied closed-world roots ([`file::optimize_abc_with_roots`]);
+//! the `OptimizeConfig`/CLI path supplies no roots, so tree
+//! shaking selected there is skipped with a recorded reason and
+//! bytes stay unchanged. The pass is never in `PassSelection::ALL`.
 
 pub mod analysis;
 pub(crate) mod cfg;
@@ -71,9 +80,13 @@ pub mod emit;
 pub mod file;
 pub mod ir;
 pub mod passes;
+pub mod reach;
+pub(crate) mod reach_names;
+pub(crate) mod reach_site;
 pub mod report;
 pub(crate) mod rewrite;
 pub mod selection;
+pub mod treeshake;
 
 pub use analysis::{FrameAnalysis, FrameFacts};
 pub use ir::{
@@ -212,6 +225,8 @@ impl OptimizeConfig {
             jumps_threaded: 0,
             jumps_removed: 0,
             dead_removed: 0,
+            classes_removed: 0,
+            methods_removed: 0,
             bytes_in: abc.len(),
             bytes_out: abc.len(),
         };
@@ -245,6 +260,8 @@ impl OptimizeConfig {
         report.jumps_threaded = stats.jumps_threaded;
         report.jumps_removed = stats.jumps_removed;
         report.dead_removed = stats.dead_removed;
+        report.classes_removed = stats.classes_removed;
+        report.methods_removed = stats.methods_removed;
         if changed {
             report.outcome = OptimizeOutcome::Applied;
             report.applied_transforms = true;
@@ -295,6 +312,12 @@ pub struct OptimizeReport {
     pub jumps_removed: u32,
     /// Unreachable instructions removed.
     pub dead_removed: u32,
+    /// Classes removed by tree shaking (stage 5; only counted when
+    /// the shaken file verified and was emitted). Always `0` on the
+    /// `OptimizeConfig` path (no closed-world roots there).
+    pub classes_removed: u32,
+    /// Methods removed by the tree-shaking cascade (stage 5).
+    pub methods_removed: u32,
     pub bytes_in: usize,
     pub bytes_out: usize,
 }
@@ -324,23 +347,32 @@ impl OptimizeReport {
     /// transformation, in pipeline order.
     #[must_use]
     pub fn applied_pass_names(&self) -> &'static [&'static str] {
+        const N: &str = passes::PASS_NOP_REMOVAL;
+        const J: &str = passes::PASS_JUMP_SIMPLIFICATION;
+        const D: &str = passes::PASS_DEAD_CODE;
+        const T: &str = passes::PASS_TREE_SHAKING;
         match (
             self.nops_removed > 0,
             self.jumps_threaded > 0 || self.jumps_removed > 0,
             self.dead_removed > 0,
+            self.classes_removed > 0,
         ) {
-            (false, false, false) => &[],
-            (true, false, false) => &[passes::PASS_NOP_REMOVAL],
-            (false, true, false) => &[passes::PASS_JUMP_SIMPLIFICATION],
-            (false, false, true) => &[passes::PASS_DEAD_CODE],
-            (true, true, false) => &[passes::PASS_NOP_REMOVAL, passes::PASS_JUMP_SIMPLIFICATION],
-            (true, false, true) => &[passes::PASS_NOP_REMOVAL, passes::PASS_DEAD_CODE],
-            (false, true, true) => &[passes::PASS_JUMP_SIMPLIFICATION, passes::PASS_DEAD_CODE],
-            (true, true, true) => &[
-                passes::PASS_NOP_REMOVAL,
-                passes::PASS_JUMP_SIMPLIFICATION,
-                passes::PASS_DEAD_CODE,
-            ],
+            (false, false, false, false) => &[],
+            (true, false, false, false) => &[N],
+            (false, true, false, false) => &[J],
+            (false, false, true, false) => &[D],
+            (false, false, false, true) => &[T],
+            (true, true, false, false) => &[N, J],
+            (true, false, true, false) => &[N, D],
+            (true, false, false, true) => &[N, T],
+            (false, true, true, false) => &[J, D],
+            (false, true, false, true) => &[J, T],
+            (false, false, true, true) => &[D, T],
+            (true, true, true, false) => &[N, J, D],
+            (true, true, false, true) => &[N, J, T],
+            (true, false, true, true) => &[N, D, T],
+            (false, true, true, true) => &[J, D, T],
+            (true, true, true, true) => &[N, J, D, T],
         }
     }
 }

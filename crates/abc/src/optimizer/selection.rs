@@ -3,20 +3,34 @@
 //! unrecognized name. Split from `passes` for the layout cap;
 //! pass names still live in `passes::PASS_*`.
 
-use super::passes::{PASS_DEAD_CODE, PASS_JUMP_SIMPLIFICATION, PASS_NOP_REMOVAL};
+use super::passes::{
+    PASS_DEAD_CODE, PASS_JUMP_SIMPLIFICATION, PASS_NOP_REMOVAL, PASS_TREE_SHAKING,
+};
 
 /// One selectable stage 3+ pass. The variant order is the pipeline
-/// order used by the fixpoint driver.
+/// order used by the fixpoint driver (tree-shaking, a file-level
+/// pass, runs before the per-body fixpoint when selected).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum OptimizePass {
     NopRemoval,
     JumpSimplification,
     DeadCode,
+    /// Stage 5 tree shaking: whole-file removal of provably
+    /// unreachable classes/methods under the caller's explicit
+    /// closed-world roots (see `super::treeshake`). Never part of
+    /// `PassSelection::ALL`; selectable only by name.
+    TreeShaking,
 }
 
 impl OptimizePass {
-    /// Every pass, in pipeline order.
-    pub const ALL: [Self; 3] = [Self::NopRemoval, Self::JumpSimplification, Self::DeadCode];
+    /// Every pass, in pipeline order (for name parsing/iteration;
+    /// `PassSelection::ALL` deliberately remains the stage 3 set).
+    pub const ALL: [Self; 4] = [
+        Self::NopRemoval,
+        Self::JumpSimplification,
+        Self::DeadCode,
+        Self::TreeShaking,
+    ];
 
     /// Stable report/CLI name (`nop-removal`, …).
     #[must_use]
@@ -25,6 +39,7 @@ impl OptimizePass {
             Self::NopRemoval => PASS_NOP_REMOVAL,
             Self::JumpSimplification => PASS_JUMP_SIMPLIFICATION,
             Self::DeadCode => PASS_DEAD_CODE,
+            Self::TreeShaking => PASS_TREE_SHAKING,
         }
     }
 
@@ -44,19 +59,26 @@ impl OptimizePass {
             Self::NopRemoval => 1,
             Self::JumpSimplification => 1 << 1,
             Self::DeadCode => 1 << 2,
+            Self::TreeShaking => 1 << 3,
         }
     }
 }
 
 /// Bounded error for an unrecognized pass-selection name.
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
-#[error("unknown optimizer pass '{name}' (known: nop-removal, jump-simplification, dead-code)")]
+#[error(
+    "unknown optimizer pass '{name}' (known: nop-removal, jump-simplification, dead-code, tree-shaking)"
+)]
 pub struct UnknownOptimizePass {
     /// The unrecognized name, verbatim (bounded by the caller's input).
     pub name: String,
 }
 
-/// Bounded set of passes to run. `ALL` is the default selection.
+/// Bounded set of passes to run. `ALL` is the default selection:
+/// exactly the stage 3 per-body passes. Stage 5 tree shaking is
+/// deliberately excluded (it needs explicit closed-world roots —
+/// see `super::treeshake`); select it by name (`only`/`with`/
+/// `from_names`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct PassSelection(u8);
 
