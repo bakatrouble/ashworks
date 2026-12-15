@@ -1,0 +1,12 @@
+{
+  "id": "i18n-compc-archive",
+  "tool": "compc",
+  "extra_args": [
+    "-source-path=.",
+    "-locale=en_US",
+    "-source-path=./locale/{locale}",
+    "-include-resource-bundles=probeBundle",
+    "-include-classes=lib.Lib"
+  ],
+  "note": "Library-side resource-bundle compilation: I18nCompiler archiveClassesAndAssets branch + PropertyText directives through compc. Coverage only."
+}

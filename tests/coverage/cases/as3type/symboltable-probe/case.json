@@ -1,0 +1,6 @@
+{
+  "id": "symboltable-probe",
+  "tool": "javac-probe",
+  "helper": "SymbolTableProbe.java",
+  "note": "Direct SymbolTable residual surface: adjustProgress/getStyles/registerQName(public) and registerMultiName/registerResourceBundleName(package-private via reflection). Coverage only."
+}

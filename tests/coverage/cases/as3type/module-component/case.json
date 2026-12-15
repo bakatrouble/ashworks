@@ -1,0 +1,9 @@
+{
+  "id": "module-component",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [
+    "-source-path=."
+  ],
+  "note": "Non-root class implementing IModule/Application (PreLink.checkForModuleOrApplication) drives TypeAnalyzer.getClassInfo/analyzeClass and As3Class reflection paths. Coverage only."
+}

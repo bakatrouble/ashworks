@@ -1,0 +1,9 @@
+{
+  "id": "hostcomponent-skin",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [
+    "-source-path=."
+  ],
+  "note": "Spark Skin with HostComponent metadata and required skin parts/states drives HostComponentExtension validation + AbstractSyntaxTreeUtil generators. Coverage only."
+}

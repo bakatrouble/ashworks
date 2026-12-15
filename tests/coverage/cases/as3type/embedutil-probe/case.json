@@ -1,0 +1,6 @@
+{
+  "id": "embedutil-probe",
+  "tool": "javac-probe",
+  "helper": "EmbedUtilProbe.java",
+  "note": "Direct EmbedUtil surface: getTranscoder over an empty/duplicate transcoder array, transcode overloads with missing assets, formatTranscodeRequest and logTranscoderException. Coverage only."
+}

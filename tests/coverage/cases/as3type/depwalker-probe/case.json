@@ -1,0 +1,6 @@
+{
+  "id": "depwalker-probe",
+  "tool": "javac-probe",
+  "helper": "DepWalkerProbe.java",
+  "note": "Direct linker DependencyWalker surface: empty LinkState dump, traverse with null visitor, resolve through reflection. Coverage only."
+}

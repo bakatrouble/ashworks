@@ -1,0 +1,10 @@
+{
+  "id": "binding-ast-parse",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [
+    "-source-path=.",
+    "-warnings=true"
+  ],
+  "note": "MXML binding expressions and inline script with parse warnings drive AbstractSyntaxTreeUtil.parse code-fragment path and CodeFragmentLogAdapter logging. Coverage only."
+}

@@ -1,0 +1,6 @@
+{
+  "id": "codefragment-probe",
+  "tool": "javac-probe",
+  "helper": "CodeFragmentProbe.java",
+  "note": "Direct CodeFragmentLogAdapter log surface: every logInfo/logDebug/logWarning/logError overload plus log(ILocalizableMessage), driven through a LocalLogger. Coverage only."
+}

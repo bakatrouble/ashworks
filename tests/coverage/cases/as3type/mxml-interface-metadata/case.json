@@ -1,0 +1,9 @@
+{
+  "id": "mxml-interface-metadata",
+  "tool": "mxmlc",
+  "main": "Iface.mxml",
+  "extra_args": [
+    "-source-path=."
+  ],
+  "note": "MXML interface compilation with <mx:Metadata> drives InterfaceCompiler -> NodeMagic.metaDataOnly and AST util metadata paths. Coverage only."
+}

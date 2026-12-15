@@ -1,0 +1,10 @@
+{
+  "id": "binary-inheritance",
+  "tool": "mxmlc",
+  "main": "Main.as",
+  "extra_args": [
+    "-source-path=.",
+    "-library-path=input.swc"
+  ],
+  "note": "AS3 class extending a binary class and implementing binary interfaces from a prebuilt SWC: InheritanceEvaluator binary-node branches, TypeAnalyzer.analyzeBaseInterface/processInterfaces and As3Class reflection. Coverage only."
+}
