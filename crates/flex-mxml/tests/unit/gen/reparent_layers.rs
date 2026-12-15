@@ -16,6 +16,9 @@
     reason = "test helper: parse/generate must succeed for synthetic input"
 )]
 
+use std::sync::Arc;
+
+use flex_mxml::r#gen::{ComponentInfo, ComponentModel, PropertyInfo};
 use flex_mxml::{GenOptions, generate, parse};
 
 fn generated(source: &str, class: &str) -> String {
@@ -195,4 +198,124 @@ fn unpersisted_design_layer_is_transparent() {
         !code.contains(".designLayer") && !code.contains("DesignLayer1_i"),
         "unpersisted layer must not materialize:\n{code}"
     );
+}
+
+/// Root-default-property probe model: `Group` carries
+/// `mxmlContent: Array[mx.core.IVisualElement]`; the `Button` view is
+/// present only when `button_view`, and visual only when
+/// `button_visual`. Existence (`class_exists`) is always true for
+/// both classes, so a missing view is the "known class, unknown
+/// type" shape.
+#[derive(Debug)]
+struct LayerProbeModel {
+    button_view: bool,
+    button_visual: bool,
+}
+
+impl ComponentModel for LayerProbeModel {
+    fn class_exists(&self, q: &str) -> bool {
+        matches!(q, "spark.components.Group" | "spark.components.Button")
+    }
+
+    fn component_info(&self, q: &str) -> Option<ComponentInfo> {
+        let mut info = ComponentInfo::default();
+        match q {
+            "spark.components.Group" => {
+                info.default_property = Some("mxmlContent".to_string());
+                info.properties.insert(
+                    "mxmlContent".into(),
+                    PropertyInfo {
+                        type_name: Some("Array".into()),
+                        writable: true,
+                        array_element_type: Some("mx.core.IVisualElement".into()),
+                        ..Default::default()
+                    },
+                );
+                Some(info)
+            }
+            "spark.components.Button" if self.button_view => {
+                if self.button_visual {
+                    info.ancestors.insert("mx.core.IVisualElement".into());
+                }
+                Some(info)
+            }
+            _ => None,
+        }
+    }
+}
+
+fn gen_layer_probe(body: &str, model: LayerProbeModel) -> Result<String, String> {
+    let text = format!(
+        "<s:Group xmlns:fx=\"http://ns.adobe.com/mxml/2009\" \
+         xmlns:s=\"library://ns.adobe.com/flex/spark\">{body}</s:Group>"
+    );
+    let doc = parse(&text).map_err(|e| e.to_string())?;
+    let mut opts = GenOptions::new("", "LayerProbe");
+    opts.component_model = Some(Arc::new(model));
+    generate(&doc, &opts)
+        .map(|g| g.code)
+        .map_err(|e| e.to_string())
+}
+
+#[test]
+fn layered_child_without_type_view_stays_lenient() {
+    // Regression: root default-property validation
+    // (`DocumentBuilder.defaultPropertyElement`, DocumentBuilder.java:
+    // 646-656) decides from the child's resolved type
+    // (`AbstractBuilder.java:1210-1215`). A known class with no
+    // collected view is unknown-assignable, not non-assignable:
+    // direct and DesignLayer-spliced (`SyntaxAnalyzer.java:497-506`)
+    // children alike must generate.
+    let layered = "<fx:DesignLayer id='outer' visible='false'>\
+        <fx:DesignLayer id='inner'><s:Button id='b'/></fx:DesignLayer>\
+        </fx:DesignLayer>";
+    for body in [layered, "<s:Button id='b'/>"] {
+        let code = gen_layer_probe(
+            body,
+            LayerProbeModel {
+                button_view: false,
+                button_visual: false,
+            },
+        )
+        .unwrap_or_else(|e| panic!("{body} must generate: {e}"));
+        assert!(
+            code.contains("_LayerProbe_Button1_i()"),
+            "button factory missing:\n{code}"
+        );
+    }
+}
+
+#[test]
+fn layered_nonvisual_child_with_view_rejected() {
+    // With a type view the same spliced child is checked like a
+    // direct one: non-assignable to `Array`/`IVisualElement` logs
+    // the single-rvalue nested-declaration wording
+    // (`DocumentBuilder.java:428-434`); visual assignability passes.
+    let layered = "<fx:DesignLayer id='outer'>\
+        <fx:DesignLayer id='inner'><s:Button id='b'/></fx:DesignLayer>\
+        </fx:DesignLayer>";
+    let err = gen_layer_probe(
+        layered,
+        LayerProbeModel {
+            button_view: true,
+            button_visual: false,
+        },
+    )
+    .unwrap_err();
+    assert!(
+        err.contains(
+            "'Button' declaration must be contained within the <Declarations> tag, \
+             since it is not assignable to the default property's type 'Array' \
+             or element type 'mx.core.IVisualElement'."
+        ),
+        "{err}"
+    );
+    gen_layer_probe(
+        layered,
+        LayerProbeModel {
+            button_view: true,
+            button_visual: true,
+        },
+    )
+    .expect("visual layered child must generate");
 }

@@ -146,15 +146,18 @@ impl Codegen<'_> {
                 continue;
             }
             // Only fire when the model knows the child class (a view
-            // exists): unknown classes already fail resolution
-            // elsewhere, and package-form siblings stay lenient.
-            if info.is_none()
-                && !self
-                    .opts
-                    .component_model
-                    .as_ref()
-                    .is_some_and(|m| m.class_exists(&class))
-            {
+            // exists): the reference decides assignability from the
+            // child's resolved type (`AbstractBuilder.java:1210-1215`:
+            // `nodeTypeResolver.resolveType` +
+            // `TypeCompatibility.check`), so a missing view means the
+            // port has no type information — `None` answers stay
+            // silent like the other lenient checks (`model.rs`
+            // `ComponentModel` contract). Existence alone is not a
+            // type view: a known definition whose view was never
+            // collected (e.g. a `DesignLayer`-spliced tag before the
+            // collector spliced it too, `SyntaxAnalyzer.java:497-506`)
+            // must not read as "not assignable".
+            if info.is_none() {
                 continue;
             }
             let _ = default_name;

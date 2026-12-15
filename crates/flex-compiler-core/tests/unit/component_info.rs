@@ -7,7 +7,10 @@
 //! effects and percent-proxied `width`, and playerglobal's read-only
 //! `numChildren`.
 
-use flex_compiler_core::{AbcCache, AbcMemberTables, SymbolTable, component_info};
+use flex_compiler_core::{
+    AbcCache, AbcMemberTables, CompilationUnit, MxmlAdapter, Source, SubCompiler, SymbolTable,
+    component_info, mime,
+};
 use std::collections::HashSet;
 
 fn flexlib() -> Option<String> {
@@ -84,6 +87,55 @@ fn button_view_merges_chain() {
     assert!(
         info.ancestors
             .contains("flash.display.DisplayObjectContainer")
+    );
+}
+
+#[test]
+fn layered_component_tags_collect_views() {
+    // `SyntaxAnalyzer.traverse` splices `fx:DesignLayer` children
+    // into the parent in place of the layer node
+    // (`SyntaxAnalyzer.java:490-518`), so parse1's component-model
+    // collection must descend through layers: a doubly-layered
+    // `Button` collects its merged view (and with it
+    // `mx.core.IVisualElement` assignability) exactly like a direct
+    // child, instead of leaving the root default-property check
+    // with existence but no type.
+    let Some(flex) = flexlib() else {
+        eprintln!("SKIP layered_component_tags_collect_views: no FLEX_HOME");
+        return;
+    };
+    let mut symbols = seeded_symbols(&flex);
+    let source = Source::inline(
+        "LayeredProbe.mxml",
+        mime::MXML,
+        "<s:Group xmlns:fx=\"http://ns.adobe.com/mxml/2009\" \
+         xmlns:s=\"library://ns.adobe.com/flex/spark\">\
+         <fx:DesignLayer id='outer' visible='false'>\
+         <fx:DesignLayer id='inner'><s:Button id='btn'/></fx:DesignLayer>\
+         </fx:DesignLayer></s:Group>"
+            .to_string(),
+    );
+    let adapter = MxmlAdapter::new();
+    let mut unit = CompilationUnit::for_source(&source);
+    adapter
+        .parse1(&source, &mut unit, &mut symbols)
+        .expect("parse1 layered doc");
+    let button = unit
+        .mxml_components
+        .iter()
+        .find(|(qname, _)| qname == "spark.components.Button")
+        .unwrap_or_else(|| {
+            panic!(
+                "layered Button view missing: {:?}",
+                unit.mxml_components
+                    .iter()
+                    .map(|(q, _)| q)
+                    .collect::<Vec<_>>()
+            )
+        });
+    assert!(
+        button.1.ancestors.contains("mx.core.IVisualElement"),
+        "layered Button view must carry IVisualElement assignability"
     );
 }
 

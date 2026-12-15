@@ -10,6 +10,10 @@ use super::super::mxml_model::children_of;
 /// flag for the document root. Lowercase elements are initializers, not
 /// components. `State` nodes contribute their own tag plus their
 /// children (`ComponentBuilder.analyze(StateNode)`, ComponentBuilder.java:153-164).
+/// `DesignLayer` nodes contribute their children in place of the layer
+/// (`SyntaxAnalyzer.traverse` replaces a `DesignLayerNode` with its
+/// children, SyntaxAnalyzer.java:490-518), so a layered component
+/// collects a view — and resolves — exactly like a direct child.
 pub(crate) fn component_tags(doc: &flex_mxml::dom::Document) -> Vec<(flex_mxml::dom::Tag, bool)> {
     fn walk(node: &Node, root: bool, out: &mut Vec<(flex_mxml::dom::Tag, bool)>) {
         match node {
@@ -34,6 +38,7 @@ pub(crate) fn component_tags(doc: &flex_mxml::dom::Document) -> Vec<(flex_mxml::
         ) || matches!(
             node,
             Node::Declarations { .. }
+                    | Node::DesignLayer { .. }
                     | Node::State { .. }
                     // Generic elements downgraded inside a service lex
                     // state are ordinary components to the builder

@@ -31,41 +31,38 @@ use std::process::Command;
 // (see docs/workflow/spike-linker.md §12,
 // docs/workflow/integration-multifile3.md and
 // docs/workflow/swf-divergent.md): byte-identical 0/94,
-// tag-stream 92/94, allow-listed 89/94, divergent exactly
-// {fxg-compile-tests, spark-designlayer, spark-fxg2runtime,
-// spark-hello-world, spark-layoutdirection}. Most cases differ from
-// the blessed SWFs only in SymbolClass entry order (allow entry A4 —
-// the reference order is a HashMap walk) plus the A1–A3 fields.
-// fxg-compile-tests compiles under the corpus `pkg:` staging; its
-// DefineSprite payloads now match the blessed SWF, and the first
-// divergence is the `ExportAssets` tag (the reference exports the
-// root sprite under a per-run random `Graphic-<int>` name,
-// `FXG2SWFTranscoder.java:811-819`, plus the random `_Text` names).
-// spark-hello-world now stages the `__brokenImage` asset trio
-// (framework-mxml embed closure) but its asset define order still
-// diverges from the blessed walk at tag 27.
-// halo-mxitemrenderer left the set: inherited-property id
-// declarations are suppressed (`MxmlDocument.java:343-359`), so the
-// generated inner class compiles and matches allow-listed.
-// spark-designlayer entered the set NO-OUTPUT: pre-existing at base
-// 99187337 (verified with this lane's changes stashed — the
-// FLEX-147-era default-property validation rejects the nested
-// DesignLayer Button); the Dec-15 pins predated that breakage.
-// spark-fxg2runtime and spark-layoutdirection diverge only in the
-// `_embed_mxml_` trailing path-hash digits (`AtEmbed.java:362-370`):
-// the blessed SWFs were built in a different workdir, and this
-// comparator does not mask embed hashes (the golden-harness corpus
-// compare does, `parity_mask.rs` EMBED-MANGLED-HASH); same-dir
-// reference-vs-port hashes are equal.
+// tag-stream 93/94, allow-listed 90/94, divergent exactly
+// {fxg-compile-tests, spark-fxg2runtime, spark-hello-world,
+// spark-layoutdirection}. Most cases differ from the blessed SWFs
+// only in SymbolClass entry order (allow entry A4 — the reference
+// order is a HashMap walk) plus the A1–A3 fields.
+// spark-designlayer compiles allow-listed [A2,A3,A4]: layered
+// children collect type views through the DesignLayer splice
+// (`SyntaxAnalyzer.java:490-518`) and the root default-property
+// check stays silent without a view (`DocumentBuilder.java:646-656`,
+// `AbstractBuilder.java:1210-1215`). halo-mxitemrenderer is
+// allow-listed since the FLEX-32 lane (inherited-id suppression,
+// `MxmlDocument.java:343-359`; swf-divergent.md §5) — this lane's
+// pre-FLEX-32 base matrix reads tag-stream 92/94, allow-listed
+// 89/94 with halo NO-OUTPUT, so these pins are the merged-tree
+// values (designlayer row measured here, halo row from FLEX-32).
+// fxg-compile-tests diverges first at `ExportAssets` (per-run
+// random `Graphic-<int>` names, `FXG2SWFTranscoder.java:811-819`);
+// spark-hello-world stages the `__brokenImage` trio but its asset
+// define order diverges at tag 27. spark-fxg2runtime and
+// spark-layoutdirection diverge only in the `_embed_mxml_` trailing
+// path-hash digits (`AtEmbed.java:362-370`): the blessed SWFs were
+// built in a different workdir, and this comparator does not mask
+// embed hashes (the golden-harness corpus compare does,
+// `parity_mask.rs` EMBED-MANGLED-HASH).
 // Update deliberately only, with the doc updated to match — any new
 // difference (a fix landing, a regression, a new volatile field) trips
 // these on purpose.
 const BYTE_PIN: usize = 0;
-const TAG_PIN: usize = 92;
-const ALLOW_PIN: usize = 89;
+const TAG_PIN: usize = 93;
+const ALLOW_PIN: usize = 90;
 const DIVERGENT_PIN: &[&str] = &[
     "fxg-compile-tests",
-    "spark-designlayer",
     "spark-fxg2runtime",
     "spark-hello-world",
     "spark-layoutdirection",
