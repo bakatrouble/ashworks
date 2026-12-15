@@ -1,6 +1,7 @@
 //! Token cursor: peek/pop, child parsing with recovery, and the
 //! close-tag expectation (`expect_close`).
 
+use super::scan::Lang;
 use super::{Cursor, Open, ParseError, Tok};
 
 impl Cursor {
@@ -67,18 +68,67 @@ impl Cursor {
         }
     }
 
-    pub(crate) fn expect_close(&mut self, open_qual: &str) -> Result<(), ParseError> {
+    /// JavaCC previous-token image of the last consumed token
+    /// (`<Tag>`, `</Tag>`, character data, or `''` at stream start),
+    /// for the `InvalidToken` remap (`InterfaceCompiler.java:556-582`).
+    fn prev_token_image(&self) -> String {
+        match self.pos.checked_sub(1).and_then(|at| self.toks.get(at)) {
+            Some(Tok::Open { tag, .. }) => format!("<{}>", tag.qualified()),
+            Some(Tok::Close { qualified, .. }) => format!("</{qualified}>"),
+            Some(Tok::Text(text, ..)) => text.clone(),
+            None => String::new(),
+        }
+    }
+
+    /// Consume the close for `open_qual`, whose production terminates
+    /// on the end-token kind `expected` (`Grammar.jj`: a specific
+    /// `<END_*>` for language elements, `<END_ELEMENT>` otherwise).
+    /// A well-formed end token of the wrong kind is the JavaCC
+    /// `ParseException` remapped to `InvalidToken`
+    /// (`InterfaceCompiler.java:556-582`: previous token image ×
+    /// following token image); a token Xerces would have fataled on
+    /// (name mismatch against the XML nesting stack) stays the
+    /// `MismatchedEnd` shape.
+    pub(crate) fn expect_close(
+        &mut self,
+        open_qual: &str,
+        expected: Option<Lang>,
+    ) -> Result<(), ParseError> {
         match self.toks.get(self.pos) {
-            Some(Tok::Close { qualified, .. }) if qualified == open_qual => {
+            Some(Tok::Close {
+                qualified,
+                lang,
+                well_formed,
+                xml_expected,
+                line,
+                col,
+            }) if *well_formed && *lang != expected => Err(ParseError::InvalidToken {
+                parent: self.prev_token_image(),
+                child: format!("</{qualified}>"),
+                line: *line,
+                col: *col,
+            }),
+            Some(Tok::Close {
+                qualified,
+                well_formed,
+                xml_expected,
+                line,
+                col,
+                ..
+            }) if *well_formed && qualified == open_qual => {
                 self.pos += 1;
                 Ok(())
             }
             Some(Tok::Close {
                 qualified,
+                xml_expected,
                 line,
                 col,
+                ..
             }) => Err(ParseError::MismatchedEnd {
-                expected: open_qual.to_string(),
+                expected: xml_expected
+                    .clone()
+                    .unwrap_or_else(|| open_qual.to_string()),
                 found: qualified.clone(),
                 line: *line,
                 col: col.saturating_add(2),

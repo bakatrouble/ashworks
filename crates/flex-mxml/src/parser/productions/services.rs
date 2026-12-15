@@ -49,6 +49,7 @@ pub(super) fn parse_array_child(
 /// vectors, anonymous objects.
 pub(super) fn parse_model(cursor: &mut Cursor, open: Open) -> Result<Node, ParseError> {
     let qual = open.tag.qualified();
+    let expected_lang = open.lang;
     let attrs = open.attrs;
     let mut children = Vec::new();
     let mut prev = format!("<{qual}>");
@@ -84,7 +85,7 @@ pub(super) fn parse_model(cursor: &mut Cursor, open: Open) -> Result<Node, Parse
             }
         }
     }
-    cursor.expect_close(&qual)?;
+    cursor.expect_close(&qual, expected_lang)?;
     Ok(Node::Model {
         attributes: attrs,
         children,
@@ -100,6 +101,7 @@ pub(super) fn parse_xml_like(
     is_list: bool,
 ) -> Result<Node, ParseError> {
     let qual = open.tag.qualified();
+    let expected_lang = open.lang;
     let attrs = open.attrs;
     let line = open.tag.line;
     let mut children = Vec::new();
@@ -127,7 +129,7 @@ pub(super) fn parse_xml_like(
             }
         }
     }
-    cursor.expect_close(&qual)?;
+    cursor.expect_close(&qual, expected_lang)?;
     // Root-count validation is a builder rule (`XMLBuilder`), not a
     // parse rule: the node keeps all children here.
     if is_list {
@@ -148,6 +150,7 @@ pub(super) fn parse_xml_like(
 /// element assignability).
 pub(super) fn parse_vector(cursor: &mut Cursor, open: Open) -> Result<Node, ParseError> {
     let qual = open.tag.qualified();
+    let expected_lang = open.lang;
     // The reference requires `type` on every `Vector`
     // (`mxml.InterfaceCompiler.VectorTypeRequired`).
     if !open.attrs.iter().any(|a| a.name == "type") {
@@ -182,7 +185,7 @@ pub(super) fn parse_vector(cursor: &mut Cursor, open: Open) -> Result<Node, Pars
             }
         }
     }
-    cursor.expect_close(&qual)?;
+    cursor.expect_close(&qual, expected_lang)?;
     Ok(Node::Vector {
         attributes: attrs,
         children,
@@ -194,6 +197,7 @@ pub(super) fn parse_vector(cursor: &mut Cursor, open: Open) -> Result<Node, Pars
 /// anonymous objects (order preserved for `RemoteObjectBuilder`).
 pub(super) fn parse_arguments(cursor: &mut Cursor, open: Open) -> Result<Node, ParseError> {
     let qual = open.tag.qualified();
+    let expected_lang = open.lang;
     let attrs = open.attrs;
     let mut children = Vec::new();
     let mut prev = format!("<{qual}>");
@@ -228,7 +232,7 @@ pub(super) fn parse_arguments(cursor: &mut Cursor, open: Open) -> Result<Node, P
             }
         }
     }
-    cursor.expect_close(&qual)?;
+    cursor.expect_close(&qual, expected_lang)?;
     Ok(Node::Arguments {
         attributes: attrs,
         children,
@@ -239,6 +243,7 @@ pub(super) fn parse_arguments(cursor: &mut Cursor, open: Open) -> Result<Node, P
 /// `parseHTTPService` (`Grammar.jj:868-885`): request / UI children.
 pub(super) fn parse_http_service(cursor: &mut Cursor, open: Open) -> Result<Node, ParseError> {
     let qual = open.tag.qualified();
+    let expected_lang = open.lang;
     let line = open.tag.line;
     let attrs = open.attrs;
     let mut children = Vec::new();
@@ -270,7 +275,7 @@ pub(super) fn parse_http_service(cursor: &mut Cursor, open: Open) -> Result<Node
             }
         }
     }
-    cursor.expect_close(&qual)?;
+    cursor.expect_close(&qual, expected_lang)?;
     Ok(Node::HttpService {
         attributes: attrs,
         children,
@@ -284,6 +289,7 @@ pub(super) fn parse_http_service(cursor: &mut Cursor, open: Open) -> Result<Node
 /// read them downstream, `MxmlScanner.java:449-457`).
 pub(super) fn parse_request(cursor: &mut Cursor, open: Open) -> Result<Node, ParseError> {
     let qual = open.tag.qualified();
+    let expected_lang = open.lang;
     let attrs = open.attrs;
     let line = open.tag.line;
     let mut children = Vec::new();
@@ -311,7 +317,7 @@ pub(super) fn parse_request(cursor: &mut Cursor, open: Open) -> Result<Node, Par
             }
         }
     }
-    cursor.expect_close(&qual)?;
+    cursor.expect_close(&qual, expected_lang)?;
     Ok(Node::Request {
         attributes: attrs,
         children,

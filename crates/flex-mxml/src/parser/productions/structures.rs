@@ -23,6 +23,7 @@ pub(super) enum ServiceKind {
 /// `parseLibrary` (`Grammar.jj:950-966`): Definition children only.
 pub(super) fn parse_library(cursor: &mut Cursor, open: &Open) -> Result<Node, ParseError> {
     let qual = open.tag.qualified();
+    let expected_lang = open.lang;
     let mut children = Vec::new();
     let mut prev = format!("<{qual}>");
     loop {
@@ -53,7 +54,7 @@ pub(super) fn parse_library(cursor: &mut Cursor, open: &Open) -> Result<Node, Pa
             }
         }
     }
-    cursor.expect_close(&qual)?;
+    cursor.expect_close(&qual, expected_lang)?;
     Ok(Node::Library {
         children,
         line: open.tag.line,
@@ -64,6 +65,7 @@ pub(super) fn parse_library(cursor: &mut Cursor, open: &Open) -> Result<Node, Pa
 /// design-layer/component child, no character data.
 pub(super) fn parse_definition(cursor: &mut Cursor, open: Open) -> Result<Node, ParseError> {
     let qual = open.tag.qualified();
+    let expected_lang = open.lang;
     let attrs = open.attrs;
     // `SyntaxAnalyzer.analyze(DefinitionNode)`: a Definition must carry
     // a non-blank `name` attribute.
@@ -114,7 +116,7 @@ pub(super) fn parse_definition(cursor: &mut Cursor, open: Open) -> Result<Node, 
             }
         }
     }
-    cursor.expect_close(&qual)?;
+    cursor.expect_close(&qual, expected_lang)?;
     Ok(Node::Definition {
         attributes: attrs,
         children,
@@ -133,6 +135,7 @@ pub(super) fn parse_definition(cursor: &mut Cursor, open: Open) -> Result<Node, 
 /// (`SyntaxAnalyzer.java:403-405`).
 pub(super) fn parse_private(cursor: &mut Cursor, open: Open) -> Result<Node, ParseError> {
     let qual = open.tag.qualified();
+    let expected_lang = open.lang;
     let attrs = open.attrs;
     loop {
         match cursor.peek() {
@@ -157,7 +160,7 @@ pub(super) fn parse_private(cursor: &mut Cursor, open: Open) -> Result<Node, Par
             }
         }
     }
-    cursor.expect_close(&qual)?;
+    cursor.expect_close(&qual, expected_lang)?;
     Ok(Node::Private {
         attributes: attrs,
         children: Vec::new(),
@@ -168,6 +171,7 @@ pub(super) fn parse_private(cursor: &mut Cursor, open: Open) -> Result<Node, Par
 /// `parseDesignLayer`: layer attributes plus UI children.
 pub(super) fn parse_design_layer(cursor: &mut Cursor, open: Open) -> Result<Node, ParseError> {
     let qual = open.tag.qualified();
+    let expected_lang = open.lang;
     let attrs = open.attrs;
     let mut children = Vec::new();
     let mut prev = format!("<{qual}>");
@@ -193,7 +197,7 @@ pub(super) fn parse_design_layer(cursor: &mut Cursor, open: Open) -> Result<Node
             }
         }
     }
-    cursor.expect_close(&qual)?;
+    cursor.expect_close(&qual, expected_lang)?;
     Ok(Node::DesignLayer {
         attributes: attrs,
         children,
@@ -203,6 +207,7 @@ pub(super) fn parse_design_layer(cursor: &mut Cursor, open: Open) -> Result<Node
 /// `parseReparent`: always empty (attributes carry target/states).
 pub(super) fn parse_reparent(cursor: &mut Cursor, open: Open) -> Result<Node, ParseError> {
     let qual = open.tag.qualified();
+    let expected_lang = open.lang;
     let attrs = open.attrs;
     match cursor.peek() {
         Some(Tok::Close { .. }) => {}
@@ -223,7 +228,7 @@ pub(super) fn parse_reparent(cursor: &mut Cursor, open: Open) -> Result<Node, Pa
         }
         None => return Err(ParseError::UnexpectedEnd),
     }
-    cursor.expect_close(&qual)?;
+    cursor.expect_close(&qual, expected_lang)?;
     Ok(Node::Reparent {
         attributes: attrs,
         children: Vec::new(),
@@ -235,6 +240,7 @@ pub(super) fn parse_reparent(cursor: &mut Cursor, open: Open) -> Result<Node, Pa
 /// design-layer/component child, no character data.
 pub(super) fn parse_inline_component(cursor: &mut Cursor, open: Open) -> Result<Node, ParseError> {
     let qual = open.tag.qualified();
+    let expected_lang = open.lang;
     // `InterfaceCompiler.getInnerClassName`: a user `className` must be a
     // valid AS identifier, unique in the document; violations fall back
     // to a generated name but still report.
@@ -307,7 +313,7 @@ pub(super) fn parse_inline_component(cursor: &mut Cursor, open: Open) -> Result<
             }
         }
     }
-    cursor.expect_close(&qual)?;
+    cursor.expect_close(&qual, expected_lang)?;
     Ok(Node::InlineComponent {
         attributes: attrs,
         children,
@@ -325,6 +331,7 @@ pub(super) fn parse_service(
     kind: ServiceKind,
 ) -> Result<Node, ParseError> {
     let qual = open.tag.qualified();
+    let expected_lang = open.lang;
     let line = open.tag.line;
     let attrs = open.attrs;
     let mut children = Vec::new();
@@ -366,7 +373,7 @@ pub(super) fn parse_service(
             }
         }
     }
-    cursor.expect_close(&qual)?;
+    cursor.expect_close(&qual, expected_lang)?;
     match kind {
         ServiceKind::RemoteObject => Ok(Node::RemoteObject {
             attributes: attrs,

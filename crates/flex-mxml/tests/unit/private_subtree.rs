@@ -201,6 +201,75 @@ fn nested_private_is_rejected() {
 }
 
 #[test]
+fn nested_private_stray_end_is_invalid_token() {
+    // The stray outer `</fx:Private>` is a well-formed `END_PRIVATE`
+    // token (`Grammar.jj:939`) reaching `parseApplicationComponent`,
+    // which terminates on `<END_ELEMENT>` (`Grammar.jj:225-245`): the
+    // JavaCC remap names the previous token (`InterfaceCompiler.java:
+    // 556-582`). With no intervening sibling the previous token is
+    // the first `</fx:Private>` itself.
+    let inner = "<fx:Private><fx:Private><fx:Script><![CDATA[var x:int = 1;]]></fx:Script></fx:Private></fx:Private>";
+    let err = parse(&app(inner)).unwrap_err();
+    assert!(
+        matches!(
+            &err,
+            ParseError::InvalidToken { parent, child, .. }
+                if parent == "</fx:Private>" && child == "</fx:Private>"
+        ),
+        "{inner} -> {err:?}"
+    );
+    // A public Script parsed after the early end becomes the previous
+    // token for the stray outer end.
+    let inner = "<fx:Private><fx:Private><s:Button id=\"a\"/></fx:Private>\
+         <fx:Script><![CDATA[var after:int = 1;]]></fx:Script></fx:Private>";
+    let err = parse(&app(inner)).unwrap_err();
+    assert!(
+        matches!(
+            &err,
+            ParseError::InvalidToken { parent, child, .. }
+                if parent == "</fx:Script>" && child == "</fx:Private>"
+        ),
+        "{inner} -> {err:?}"
+    );
+}
+
+#[test]
+fn stray_private_end_after_empty_private_is_mismatched_end() {
+    // `<fx:Private/></fx:Private>`: the second end tag does not close
+    // the innermost XML element (`s:Application`), so Xerces fatals
+    // with `MismatchedEnd` before the token reaches the grammar —
+    // the `END_PRIVATE` kind alone does not make it an InvalidToken.
+    let err = parse(&app("<fx:Private/></fx:Private>")).unwrap_err();
+    assert!(
+        matches!(
+            &err,
+            ParseError::MismatchedEnd { expected, found, .. }
+                if expected == "s:Application" && found == "fx:Private"
+        ),
+        "{err:?}"
+    );
+}
+
+#[test]
+fn alt_prefix_close_stays_mismatched_end() {
+    // End-tag matching is by qualified name as written (the SAX
+    // source is not namespace-aware): `<f:Script>…</fx:Script>` never
+    // reaches the grammar as an `END_SCRIPT` token.
+    let source = "<s:Application xmlns:s=\"library://ns.adobe.com/flex/spark\" \
+         xmlns:fx=\"http://ns.adobe.com/mxml/2009\" xmlns:f=\"http://ns.adobe.com/mxml/2009\">\
+         <f:Script><![CDATA[var x:int = 1;]]></fx:Script></s:Application>";
+    let err = parse(source).unwrap_err();
+    assert!(
+        matches!(
+            &err,
+            ParseError::MismatchedEnd { expected, found, .. }
+                if expected == "f:Script" && found == "fx:Script"
+        ),
+        "{err:?}"
+    );
+}
+
+#[test]
 fn empty_private_parses() {
     let source = app("<fx:Private/>");
     let doc = parse(&source).unwrap();

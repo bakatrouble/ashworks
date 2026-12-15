@@ -39,6 +39,22 @@ pub(crate) enum Tok {
     },
     Close {
         qualified: String,
+        /// JavaCC end-token kind for language elements with a specific
+        /// `END_*` token (`Grammar.jj` productions terminate on
+        /// `<END_SCRIPT>`, `<END_PRIVATE>`, …); `None` is the generic
+        /// `<END_ELEMENT>` kind. Lex-state downgrades apply, and the
+        /// kind is only known when the end tag is XML-well-formed
+        /// (Xerces fatals before the scanner emits a token otherwise).
+        lang: Option<Lang>,
+        /// Whether the end tag matched the innermost open element name
+        /// (as written) in the XML nesting stack — the SAX
+        /// well-formedness condition for the token to reach the
+        /// grammar at all (`MxmlScanner.java` runs over a validating-
+        /// off but well-formedness-checking SAX source).
+        well_formed: bool,
+        /// When not well-formed, the innermost open element name (the
+        /// Xerces `MismatchedEnd` expected side).
+        xml_expected: Option<String>,
         /// 1-based source line of the `<`.
         line: u32,
         /// 1-based source column of the `<`.

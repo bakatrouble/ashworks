@@ -15,6 +15,7 @@ pub(crate) type TokenizeOut = (Vec<Tok>, Option<String>, Vec<String>, Vec<(Strin
 
 #[allow(
     clippy::too_many_lines,
+    clippy::cognitive_complexity,
     reason = "one match arm per SAX event kind, mirroring MxmlScanner's handler methods"
 )]
 pub(crate) fn tokenize(source: &str) -> Result<TokenizeOut, ParseError> {
@@ -49,6 +50,15 @@ pub(crate) fn tokenize(source: &str) -> Result<TokenizeOut, ParseError> {
     // skipped region, so mismatched skipped end tags stay fatal.
     let mut private_stack: Vec<String> = Vec::new();
     let mut private_qual = String::new();
+    // XML nesting stack (qualified names as written): the SAX layer's
+    // well-formedness condition for an end tag to reach the grammar
+    // as a token (`MxmlScanner` consumes SAX events; Xerces fatals on
+    // mismatched end tags before classification). The reader still
+    // errors once extra end tags drive its own depth negative, so the
+    // first mismatch is remembered and reported from that point with
+    // the Xerces wording (`xml_expected` side).
+    let mut xml_stack: Vec<String> = Vec::new();
+    let mut pending_mismatch: Option<ParseError> = None;
     let mut depth: usize = 0;
     let mut seen_open = false;
     let mut prev_end: usize = 0;
@@ -88,6 +98,7 @@ pub(crate) fn tokenize(source: &str) -> Result<TokenizeOut, ParseError> {
                     Tok::Open { tag, .. } => tag.qualified(),
                     Tok::Close { .. } | Tok::Text(..) => String::new(),
                 };
+                xml_stack.push(tok_qual.clone());
                 if was_private {
                     // `SKIP_ELEMENT` (`MxmlScanner.java:606-609`): no
                     // token reaches the grammar; the name only feeds
@@ -138,6 +149,10 @@ pub(crate) fn tokenize(source: &str) -> Result<TokenizeOut, ParseError> {
                 let was_private = super::lexstate::in_private(lex_state);
                 let base = super::lexstate::apply_open_state(&mut lex_state, &mut tok);
                 super::lexstate::apply_close_state(&mut lex_state, base);
+                let tok_lang = match &tok {
+                    Tok::Open { lang, .. } => *lang,
+                    Tok::Close { .. } | Tok::Text(..) => None,
+                };
                 let (line, col) = super::checks::tag_position(source, end);
                 if was_private {
                     // Skipped empty element: no tokens, except an
@@ -148,6 +163,9 @@ pub(crate) fn tokenize(source: &str) -> Result<TokenizeOut, ParseError> {
                         private_stack.clear();
                         toks.push(Tok::Close {
                             qualified,
+                            lang: base,
+                            well_formed: true,
+                            xml_expected: None,
                             line,
                             col,
                         });
@@ -157,6 +175,9 @@ pub(crate) fn tokenize(source: &str) -> Result<TokenizeOut, ParseError> {
                     seen_open = true;
                     toks.push(Tok::Close {
                         qualified,
+                        lang: tok_lang,
+                        well_formed: true,
+                        xml_expected: None,
                         line,
                         col,
                     });
@@ -177,6 +198,19 @@ pub(crate) fn tokenize(source: &str) -> Result<TokenizeOut, ParseError> {
                     .cloned()
                     .unwrap_or_default();
                 let base = super::scan::classify(&ens, &elocal);
+                // SAX well-formedness over the whole document: the end
+                // tag reaches the grammar as a classified token only
+                // when it closes the innermost open element (Xerces
+                // fatals otherwise, before `findElementType` runs).
+                let well_formed = xml_stack.last().is_some_and(|top| top == &qualified);
+                if well_formed {
+                    xml_stack.pop();
+                }
+                let xml_expected = if well_formed {
+                    None
+                } else {
+                    xml_stack.last().cloned()
+                };
                 if super::lexstate::in_private(lex_state) {
                     // Inside `<fx:Private>` the SAX layer still
                     // enforces XML nesting over the skipped region
@@ -206,6 +240,9 @@ pub(crate) fn tokenize(source: &str) -> Result<TokenizeOut, ParseError> {
                         private_stack.clear();
                         toks.push(Tok::Close {
                             qualified,
+                            lang: base,
+                            well_formed,
+                            xml_expected: None,
                             line,
                             col,
                         });
@@ -221,11 +258,30 @@ pub(crate) fn tokenize(source: &str) -> Result<TokenizeOut, ParseError> {
                         });
                     }
                 } else {
+                    // End-token kind after the lex-state downgrades
+                    // (`MxmlScanner.java:295-296,331-338,354-375`):
+                    // suppressed kinds surface as generic END_ELEMENT.
+                    let lang = if well_formed && !super::lexstate::lex_suppresses(lex_state, base) {
+                        base
+                    } else {
+                        None
+                    };
+                    if !well_formed && pending_mismatch.is_none() {
+                        pending_mismatch = Some(ParseError::MismatchedEnd {
+                            expected: xml_expected.clone().unwrap_or_default(),
+                            found: qualified.clone(),
+                            line,
+                            col: col.saturating_add(2),
+                        });
+                    }
                     super::lexstate::apply_close_state(&mut lex_state, base);
                     depth = depth.saturating_sub(1);
                     scopes.pop();
                     toks.push(Tok::Close {
                         qualified,
+                        lang,
+                        well_formed,
+                        xml_expected,
                         line,
                         col,
                     });
@@ -361,6 +417,13 @@ pub(crate) fn tokenize(source: &str) -> Result<TokenizeOut, ParseError> {
             }
             Ok(Event::Eof) => break,
             Err(e) => {
+                // The reader errors only once a mismatched end tag has
+                // already driven its depth past the innermost open
+                // element: report that first mismatch with the Xerces
+                // wording instead of the trailing-markup remap.
+                if let Some(mismatch) = &pending_mismatch {
+                    return Err(mismatch.clone());
+                }
                 let end = usize::try_from(reader.buffer_position()).unwrap_or(usize::MAX);
                 return Err(super::scan_fault::normalize_xml_error(
                     e.to_string(),

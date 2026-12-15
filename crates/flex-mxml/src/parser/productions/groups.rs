@@ -11,6 +11,7 @@ use crate::dom::Node;
 /// `parseDeclarations`: service / faceless / UI children.
 pub(super) fn parse_declarations(cursor: &mut Cursor, open: &Open) -> Result<Node, ParseError> {
     let qual = open.tag.qualified();
+    let expected_lang = open.lang;
     let mut children = Vec::new();
     let mut prev = format!("<{qual}>");
     loop {
@@ -66,13 +67,14 @@ pub(super) fn parse_declarations(cursor: &mut Cursor, open: &Open) -> Result<Nod
             }
         }
     }
-    cursor.expect_close(&qual)?;
+    cursor.expect_close(&qual, expected_lang)?;
     Ok(Node::Declarations { children })
 }
 
 /// `parseState`: design-layer / faceless / UI children (spike subset).
 pub(super) fn parse_state(cursor: &mut Cursor, open: Open) -> Result<Node, ParseError> {
     let qual = open.tag.qualified();
+    let expected_lang = open.lang;
     let line = open.tag.line;
     // The reference requires `name` on every `State`
     // (`mxml.InterfaceCompiler.StateNameRequired`).
@@ -116,7 +118,7 @@ pub(super) fn parse_state(cursor: &mut Cursor, open: Open) -> Result<Node, Parse
             }
         }
     }
-    cursor.expect_close(&qual)?;
+    cursor.expect_close(&qual, expected_lang)?;
     Ok(Node::State {
         attributes: attrs,
         children,
@@ -127,6 +129,7 @@ pub(super) fn parse_state(cursor: &mut Cursor, open: Open) -> Result<Node, Parse
 /// `parseArray`: CDATA / primitives / nested arrays / UI children.
 pub(super) fn parse_array(cursor: &mut Cursor, open: Open) -> Result<Node, ParseError> {
     let qual = open.tag.qualified();
+    let expected_lang = open.lang;
     let attrs = open.attrs;
     let mut children = Vec::new();
     let mut prev = format!("<{qual}>");
@@ -153,7 +156,7 @@ pub(super) fn parse_array(cursor: &mut Cursor, open: Open) -> Result<Node, Parse
             }
         }
     }
-    cursor.expect_close(&qual)?;
+    cursor.expect_close(&qual, expected_lang)?;
     Ok(Node::Array {
         attributes: attrs,
         children,

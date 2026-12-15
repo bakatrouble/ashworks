@@ -47,6 +47,7 @@ pub(crate) fn parse_application_component(
     open: Open,
 ) -> Result<Node, ParseError> {
     let qual = open.tag.qualified();
+    let expected_lang = open.lang;
     let mut children = Vec::new();
     let mut prev = format!("<{qual}>");
     loop {
@@ -71,7 +72,7 @@ pub(crate) fn parse_application_component(
             }
         }
     }
-    cursor.expect_close(&qual)?;
+    cursor.expect_close(&qual, expected_lang)?;
     Ok(Node::Application {
         tag: open.tag,
         attributes: open.attrs,
@@ -82,6 +83,7 @@ pub(crate) fn parse_application_component(
 /// `parseUIComponent`: a generic nested component.
 fn parse_ui_component(cursor: &mut Cursor, open: Open) -> Result<Node, ParseError> {
     let qual = open.tag.qualified();
+    let expected_lang = open.lang;
     let mut children = Vec::new();
     let mut prev = format!("<{qual}>");
     loop {
@@ -106,7 +108,7 @@ fn parse_ui_component(cursor: &mut Cursor, open: Open) -> Result<Node, ParseErro
             }
         }
     }
-    cursor.expect_close(&qual)?;
+    cursor.expect_close(&qual, expected_lang)?;
     Ok(Node::Component {
         tag: open.tag,
         attributes: open.attrs,
@@ -234,6 +236,7 @@ fn parse_leaf_text(
     open: Open,
 ) -> Result<(Vec<Attribute>, String), ParseError> {
     let qual = open.tag.qualified();
+    let expected_lang = open.lang;
     let attrs = open.attrs;
     let mut text = String::new();
     loop {
@@ -266,7 +269,7 @@ fn parse_leaf_text(
             }
         }
     }
-    cursor.expect_close(&qual)?;
+    cursor.expect_close(&qual, expected_lang)?;
     Ok((attrs, text))
 }
 
@@ -287,6 +290,7 @@ fn parse_primitive(
 /// `parseBinding`: always empty.
 fn parse_binding(cursor: &mut Cursor, open: Open) -> Result<Node, ParseError> {
     let qual = open.tag.qualified();
+    let expected_lang = open.lang;
     let attrs = open.attrs;
     match cursor.peek() {
         Some(Tok::Close { .. }) => {}
@@ -307,7 +311,7 @@ fn parse_binding(cursor: &mut Cursor, open: Open) -> Result<Node, ParseError> {
         }
         None => return Err(ParseError::UnexpectedEnd),
     }
-    cursor.expect_close(&qual)?;
+    cursor.expect_close(&qual, expected_lang)?;
     Ok(Node::Binding {
         attributes: attrs,
         line: open.tag.line,
@@ -324,6 +328,7 @@ pub(crate) fn parse_anonymous_object(
     parent_prev: String,
 ) -> Result<Node, ParseError> {
     let qual = open.tag.qualified();
+    let expected_lang = open.lang;
     if open.lang.is_some() {
         return Err(invalid_token(
             parent_prev,
@@ -357,7 +362,7 @@ pub(crate) fn parse_anonymous_object(
             }
         }
     }
-    cursor.expect_close(&qual)?;
+    cursor.expect_close(&qual, expected_lang)?;
     Ok(Node::Anonymous {
         tag: open.tag,
         attributes: open.attrs,
