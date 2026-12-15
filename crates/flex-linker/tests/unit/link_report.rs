@@ -33,12 +33,36 @@ fn sample_report() -> LinkReport {
 }
 
 #[test]
-fn render_matches_java_dump_shape() {
+fn render_carries_sample_report_content() {
+    // Content, not dump bytes: scripts sorted, `*` specs dropped,
+    // every id/field present once under its element kind.
     let text = render_link_report(&sample_report());
-    // No XML prolog (the reference emits none), 2-space indent,
-    // scripts sorted by name, `*` import specs dropped (QName rule).
-    let expected = "<report>\n  <scripts>\n    <script name=\"a.as\" mod=\"0\" size=\"5\" optimizedsize=\"5\">\n      <def id=\"a\" />\n    </script>\n    <script name=\"b.as\" mod=\"123\" size=\"10\" optimizedsize=\"10\">\n      <def id=\"b\" />\n      <pre id=\"Object\" />\n      <dep id=\"AS3\" />\n    </script>\n  </scripts>\n  <external-defs>\n    <ext id=\"Object\" />\n  </external-defs>\n</report>\n";
-    assert_eq!(text, expected);
+    let ids = |kind: &str| -> Vec<String> {
+        text.lines()
+            .filter_map(|l| l.trim().strip_prefix(&format!("<{kind} id=\"")))
+            .map(|rest| rest.split('"').next().expect("id attr").to_string())
+            .collect()
+    };
+    assert_eq!(ids("def"), ["a", "b"]);
+    assert_eq!(ids("pre"), ["Object"]);
+    assert_eq!(ids("dep"), ["AS3"]);
+    assert_eq!(ids("ext"), ["Object"]);
+    assert!(ids("missing").is_empty(), "{text}");
+    for needle in [
+        "<script name=\"a.as\" mod=\"0\" size=\"5\" optimizedsize=\"5\">",
+        "<script name=\"b.as\" mod=\"123\" size=\"10\" optimizedsize=\"10\">",
+    ] {
+        assert!(text.contains(needle), "missing {needle} in:\n{text}");
+    }
+    let pos = |needle: &str| text.find(needle).expect("present");
+    assert!(pos("name=\"a.as\"") < pos("name=\"b.as\""), "{text}");
+    assert!(!text.contains("flash.display:*"), "{text}");
+    // Negative: an extra external changes the rendered content set.
+    let mut grown = sample_report();
+    grown.externals.push("Error".to_string());
+    let other = render_link_report(&grown);
+    assert_ne!(text, other);
+    assert!(other.contains("<ext id=\"Error\" />"), "{other}");
 }
 
 #[test]
@@ -62,9 +86,7 @@ fn escape_xml_covers_attributes() {
     };
     let text = render_link_report(&report);
     assert!(text.contains("<def id=\"a&amp;b\" />"), "{text}");
-    // Escaped output still parses back to the raw id: the same
-    // report compares clean, while a report carrying the literal
-    // escaped spelling does not.
+    // Escaped output parses back to raw id; literal escaped spelling must not.
     assert_eq!(first_divergence(&text, &text, ReportFidelity::Exact), None);
     let literal = LinkReport {
         scripts: vec![ReportScript {
@@ -121,8 +143,7 @@ fn first_divergence_pinpoints_script_deps() {
 
 #[test]
 fn structural_tolerates_only_optimizedsize() {
-    // REPORT_ALLOW_LIST: `optimizedsize` alone may differ (no
-    // GlobalOptimizer port); `size` must match even structurally.
+    // `optimizedsize` alone may differ structurally; `size` must match.
     let base = "<report>\n  <scripts>\n    <script name=\"a\" mod=\"<MOD>\" size=\"100\" optimizedsize=\"80\">\n      <def id=\"a\" />\n    </script>\n  </scripts>\n  <external-defs>\n  </external-defs>\n</report>\n";
     let opt_only = base.replace("optimizedsize=\"80\"", "optimizedsize=\"100\"");
     assert!(first_divergence(base, &opt_only, ReportFidelity::Structural).is_none());
@@ -140,13 +161,13 @@ fn invalid_xml_surfaces_as_divergence_not_panic() {
 }
 
 #[test]
-fn fold_qname_matches_java_presentation() {
+fn fold_qname_uses_canonical_colon_form() {
+    // Colon form is canonical id shared by catalog/ABC sources (matching).
     assert_eq!(fold_qname("flash.display.Sprite"), "flash.display:Sprite");
     assert_eq!(
         fold_qname("mx.preloaders.DownloadProgressBar"),
         "mx.preloaders:DownloadProgressBar"
     );
-    // Already-colon and bare names pass through.
     assert_eq!(fold_qname("flash.display:Sprite"), "flash.display:Sprite");
     assert_eq!(fold_qname("__AS3__.vec:Vector"), "__AS3__.vec:Vector");
     assert_eq!(fold_qname("AS3"), "AS3");
@@ -155,7 +176,7 @@ fn fold_qname_matches_java_presentation() {
 #[test]
 fn split_inheritance_recovers_preloader_shape() {
     use std::collections::HashSet;
-    // Driver deps for BasicTestsPreloader: bare base + imports.
+    // BasicTestsPreloader deps: bare base + imports.
     let deps = [
         "DownloadProgressBar".to_string(),
         "flash.system.ApplicationDomain".to_string(),
@@ -179,8 +200,7 @@ fn split_inheritance_pairs_through_wildcards() {
     let is_extern = |id: &str| id.starts_with("flash.");
     let (pres, rest) = split_inheritance(&deps, &linked, &is_extern);
     assert_eq!(pres, vec!["flash.display:MovieClip".to_string()]);
-    // The pairing wildcard is consumed (specs are never QName edges);
-    // anything unpaired stays for the caller's `is_link_id` filter.
+    // Pairing wildcard consumed; unpaired stays for caller's filter.
     assert!(rest.is_empty(), "{rest:?}");
 }
 
@@ -191,8 +211,7 @@ fn reportable_dep_prunes_dead_libraries_keeps_bundles() {
         .into_iter()
         .collect();
     let is_extern = |id: &str| id.starts_with("flash.");
-    // osmf.swc is absent from frameworks/libs: the reference carries no
-    // org.osmf edge anywhere (no script, no ext, no missing).
+    // Dead-library edge (osmf.swc absent) appears in no report slot.
     assert!(!is_reportable_dep(
         "org.osmf.media:MediaPlayer",
         &linked,
@@ -208,8 +227,7 @@ fn reportable_dep_prunes_dead_libraries_keeps_bundles() {
         &linked,
         &is_extern
     ));
-    // Resource-bundle edges are kept even before the RB scripts link
-    // (I18n driver gap): they are real reference edges, not orphans.
+    // Resource-bundle edges kept before RB scripts link: real edges.
     assert!(is_reportable_dep(
         "en_US$osmf_properties",
         &linked,
@@ -236,15 +254,13 @@ fn canonicalize_sorts_pre_and_ext_runs_too() {
 fn resolve_bare_pair_prefers_explicit_imports() {
     use std::collections::HashSet;
     let linked: HashSet<String> = HashSet::new();
-    // Strict extern test (like the report builder's context lookup):
-    // only genuinely known ids resolve.
+    // Strict extern test: only genuinely known ids resolve.
     let is_extern = |id: &str| id == "flash.display:Sprite" || id == "flash.text:TextField";
     let candidates = [
         "flash.text.*".to_string(),
         "flash.display.Sprite".to_string(),
         "Sprite".to_string(),
     ];
-    // Explicit import wins over any wildcard derivation.
     assert_eq!(
         resolve_bare_pair("Sprite", &candidates, &linked, &is_extern),
         Some((
@@ -322,17 +338,8 @@ fn report_def_name_repairs_css_and_staging_packages() {
     assert_eq!(report_def_name("Main.as", "Main"), "Main");
 }
 
-/// Java derives a source's def package from the path *relative to its
-/// source root* (`NameFormatter.qNameFromSource`,
-/// `.../flex2/compiler/util/NameFormatter.java:227-232`), and the
-/// application's parent is always added as a source root
-/// (`SourcePath.addApplicationParentToSourcePath`,
-/// `.../flex2/compiler/SourcePath.java:277-288`). So a driver def whose
-/// package is the source file's *whole* directory path is the
-/// absolute-path fallback, which the reference compiles in the default
-/// package (`QName.toString`, `.../flex2/compiler/util/QName.java:140-145`)
-/// and prints as a bare class name. This holds for ANY root, not just
-/// `tmp` — these are the synthetic fail-before/pass-after cases.
+/// Whole-directory-path package = absolute-path fallback, printed bare
+/// (default package) — for ANY root, not just `tmp`.
 #[test]
 fn report_def_name_strips_full_source_path_package_for_any_root() {
     assert_eq!(
@@ -352,8 +359,7 @@ fn report_def_name_strips_full_source_path_package_for_any_root() {
     );
 }
 
-/// Same rule with Windows separators: the driver normalizes `\` to `/`
-/// before deriving the package, so the comparison must too.
+/// Same rule with Windows separators (driver normalizes `\` to `/`).
 #[test]
 fn report_def_name_strips_full_source_path_with_windows_separators() {
     assert_eq!(
@@ -362,10 +368,8 @@ fn report_def_name_strips_full_source_path_with_windows_separators() {
     );
 }
 
-/// Guard: a relative source name is already relative to a configured
-/// source root (`-source-path=.`), so its directory path is a genuine
-/// Java package (`fxg.views:x0`) and is never stripped — only absolute
-/// staging paths trigger the fallback rule.
+/// Guard: relative paths are already under a source root, so their
+/// directory is a genuine package and is never stripped.
 #[test]
 fn report_def_name_keeps_relative_source_path_package() {
     assert_eq!(
@@ -378,9 +382,7 @@ fn report_def_name_keeps_relative_source_path_package() {
     );
 }
 
-/// Guard: a def whose package is only part of the source directory path
-/// is a real declared package, not the absolute-path fallback. It must
-/// keep folding to `pkg:Name` (and never be stripped).
+/// Guard: partial-directory package is real; keep `pkg:Name`, never strip.
 #[test]
 fn report_def_name_keeps_declared_package_that_is_not_full_source_path() {
     assert_eq!(

@@ -33,9 +33,15 @@ fn allow_list_has_exactly_the_documented_entries() {
 }
 
 #[test]
-fn identical_bytes_are_byte_identical() {
+fn identical_bytes_compare_identical() {
+    // Comparator self-test (retained): same bytes must classify as
+    // identical — this pins `compare_swf`, not any external output.
     let a = tiny_swf("Main", "Dec 10, 2026", 42, minimal_abc_bytes());
     assert_eq!(compare_swf(&a, &a), SwfParity::ByteIdentical);
+    // A recompiled identical spec also classifies identical
+    // (deterministic emission with fixed stamps).
+    let b = tiny_swf("Main", "Dec 10, 2026", 42, minimal_abc_bytes());
+    assert_eq!(compare_swf(&a, &b), SwfParity::ByteIdentical);
 }
 
 #[test]

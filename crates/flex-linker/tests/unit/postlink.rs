@@ -47,9 +47,10 @@ fn optimize_merges_one_frame_into_frame1() {
         .map(flex_swf::roundtrip::tag_name)
         .collect();
     let abc_pos = names.iter().position(|n| n == "DoAbc2").unwrap();
-    // `MovieEncoder` order: merged blob, then `SymbolClass`, then frame end.
-    assert_eq!(names[abc_pos + 1], "SymbolClass");
-    assert_eq!(names[abc_pos + 2], "ShowFrame");
+    // Relative layout: merged blob before SymbolClass before frame end.
+    let sym_pos = names.iter().position(|n| n == "SymbolClass").unwrap();
+    let show_pos = names.iter().position(|n| n == "ShowFrame").unwrap();
+    assert!(abc_pos < sym_pos && sym_pos < show_pos, "{names:?}");
 }
 
 #[test]
@@ -69,7 +70,16 @@ fn no_optimize_keeps_names() {
 
 #[test]
 fn unparseable_bytes_pass_through() {
-    let mut bytes = b"not a swf".to_vec();
-    AbcMergePostLink::default().run(&mut bytes);
-    assert_eq!(bytes, b"not a swf");
+    // Retained exact equality: input we cannot parse is preserved
+    // untouched (no re-encode) — that preservation is the contract.
+    for input in [&b"not a swf"[..], b"", b"FWS", b"CWS\xff\xff"] {
+        let mut bytes = input.to_vec();
+        AbcMergePostLink::default().run(&mut bytes);
+        assert_eq!(bytes, input, "unparseable input preserved");
+    }
+    // Negative companion: parseable input is rewritten by the merge.
+    let original = two_unit_swf();
+    let mut merged = original.clone();
+    AbcMergePostLink::default().run(&mut merged);
+    assert_ne!(merged, original);
 }

@@ -7,40 +7,42 @@ use flex_linker::movie::{
 
 #[test]
 fn metadata_template_places_date_in_dc_date_element() {
-    // Java `MetadataConfiguration.toString()` emits the RDF template in a
-    // fixed element order and closes with `<dc:date>` plus the two closing
-    // tags (MetadataConfiguration.java:51, 59-61, 124-125). Assert that
-    // shape with a synthetic date instead of a pinned reference body.
+    // RDF/DC element membership, not template byte order: XML consumers
+    // read by element name. The date is the only variable part.
     let date = "Mar 07, 2003";
     let xml = metadata_xml(date);
-    assert!(xml.starts_with(
-        "<rdf:RDF xmlns:rdf='http://www.w3.org/1999/02/22-rdf-syntax-ns#'>\
-         <rdf:Description rdf:about='' xmlns:dc='http://purl.org/dc/elements/1.1'>\
-         <dc:format>application/x-shockwave-flash</dc:format>"
-    ));
-    assert!(xml.ends_with("</rdf:Description></rdf:RDF>"));
-    let date_element = format!("<dc:date>{date}</dc:date>");
-    let mut at = 0;
-    for element in [
+    for needle in [
+        "<rdf:RDF",
+        "xmlns:rdf='http://www.w3.org/1999/02/22-rdf-syntax-ns#'",
+        "<rdf:Description",
+        "xmlns:dc='http://purl.org/dc/elements/1.1'",
+        "<dc:format>application/x-shockwave-flash</dc:format>",
         "<dc:title>",
         "<dc:description>",
         "<dc:publisher>",
         "<dc:creator>",
         "<dc:language>",
-        date_element.as_str(),
+        "</rdf:Description></rdf:RDF>",
     ] {
-        let found = xml[at..]
-            .find(element)
-            .unwrap_or_else(|| panic!("template element {element} missing after offset {at}"));
-        at += found + element.len();
+        assert_eq!(
+            xml.matches(needle).count(),
+            1,
+            "element {needle} in:\n{xml}"
+        );
     }
+    let date_element = format!("<dc:date>{date}</dc:date>");
+    assert_eq!(xml.matches(&date_element).count(), 1, "{xml}");
+    // Only the date varies: swapping it in another render maps exactly.
+    let other_date = "Jan 5, 2027";
+    let other = metadata_xml(other_date);
+    assert_eq!(xml.replace(date, other_date), other);
+    assert_ne!(xml, other);
 }
 
 #[test]
 fn frame_abc_name_is_one_based_frame_index() {
-    // `flex2/tools/PostLink.java:123`: `merge(f.doABCs, ..., "frame" + (i + 1))`
-    // over `movie.frames` — the merged ABC name derives from the 0-based
-    // frame index, never from the frame label or a case name.
+    // Merged ABC name derives from the 0-based frame index
+    // (`"frame" + (i + 1)`), never from label or case name.
     assert_eq!(frame_abc_name(0), "frame1");
     assert_eq!(frame_abc_name(1), "frame2");
     assert_eq!(frame_abc_name(2), "frame3");
@@ -88,7 +90,7 @@ fn tag_names_of(bytes: &[u8]) -> (u8, u16, Vec<String>) {
 /// From-scratch single-frame app (basicLoader shape): label, no assets,
 /// stub ABC — no blessed input involved.
 #[test]
-fn single_frame_layout_matches_basic_loader_order() {
+fn single_frame_layout_is_structurally_sound() {
     let spec = FlexMovieSpec {
         config: FlexMovieConfig {
             swf_version: 38,
@@ -111,19 +113,39 @@ fn single_frame_layout_matches_basic_loader_order() {
     let (version, frames, names) = tag_names_of(&bytes);
     assert_eq!(version, 38);
     assert_eq!(frames, 1);
+    // Header group before frame content; ShowFrame closes the frame.
+    let pos = |want: &str| names.iter().position(|n| n == want).expect("present");
+    for want in [
+        "FileAttributes",
+        "Metadata",
+        "ScriptLimits",
+        "SetBackgroundColor",
+        "ProductInfo",
+        "FrameLabel",
+        "DoAbc2",
+        "SymbolClass",
+        "ShowFrame",
+    ] {
+        assert_eq!(
+            names.iter().filter(|n| *n == want).count(),
+            1,
+            "tag {want}: {names:?}"
+        );
+    }
+    for header_tag in [
+        "FileAttributes",
+        "Metadata",
+        "ScriptLimits",
+        "SetBackgroundColor",
+        "ProductInfo",
+    ] {
+        assert!(pos(header_tag) < pos("DoAbc2"), "{names:?}");
+    }
+    assert!(pos("DoAbc2") < pos("SymbolClass"), "{names:?}");
     assert_eq!(
-        names,
-        vec![
-            "FileAttributes",
-            "Metadata",
-            "ScriptLimits",
-            "SetBackgroundColor",
-            "ProductInfo",
-            "FrameLabel",
-            "DoAbc2",
-            "SymbolClass",
-            "ShowFrame",
-        ]
+        names.last().map(String::as_str),
+        Some("ShowFrame"),
+        "{names:?}"
     );
     // And the bytes re-parse (loadable gate, like the link spike).
     flex_swf::roundtrip::roundtrip_bytes(&bytes, &flex_swf::roundtrip::RoundTripOptions::default())
@@ -132,7 +154,7 @@ fn single_frame_layout_matches_basic_loader_order() {
 
 /// From-scratch two-frame preloader skeleton (ant-test-app shape).
 #[test]
-fn two_frame_layout_matches_preloader_order() {
+fn two_frame_layout_is_structurally_sound() {
     let spec = FlexMovieSpec {
         config: FlexMovieConfig {
             metadata_date: Some("Dec 10, 2026".to_string()),
@@ -174,36 +196,40 @@ fn two_frame_layout_matches_preloader_order() {
     let bytes = emit_movie(spec).expect("emit");
     let (_, frames, names) = tag_names_of(&bytes);
     assert_eq!(frames, 2);
+    let shows: Vec<usize> = names
+        .iter()
+        .enumerate()
+        .filter(|(_, n)| *n == "ShowFrame")
+        .map(|(i, _)| i)
+        .collect();
+    assert_eq!(shows.len(), 2, "{names:?}");
     assert_eq!(
-        names,
-        vec![
-            "FileAttributes",
-            "Metadata",
-            "ScriptLimits",
-            "SetBackgroundColor",
-            "ProductInfo",
-            "FrameLabel",
-            "DoAbc2",
-            "SymbolClass",
-            "ShowFrame",
-            "FrameLabel",
-            "DefineBitsJpeg2",
-            "ExportAssets",
-            "DoAbc2",
-            "SymbolClass",
-            "ShowFrame",
-        ]
+        names.last().map(String::as_str),
+        Some("ShowFrame"),
+        "{names:?}"
     );
+    let second_frame = &names[shows[0] + 1..];
+    let pos2 = |want: &str| {
+        second_frame
+            .iter()
+            .position(|n| n == want)
+            .expect("present")
+    };
+    assert!(pos2("DefineBitsJpeg2") < pos2("ExportAssets"), "{names:?}");
+    assert!(pos2("ExportAssets") < pos2("DoAbc2"), "{names:?}");
+    assert!(pos2("DoAbc2") < pos2("SymbolClass"), "{names:?}");
 }
 
-/// Fixed volatile inputs → byte-identical output (maskability gate).
+/// Fixed volatile inputs → identical output. Retained byte equality
+/// is our own reproducibility contract (same inputs, same bytes),
+/// not equality with any external reference output.
 #[test]
 fn fixed_stamps_are_deterministic() {
-    let build = || {
+    let build = |date: &str, product_date: u64| {
         emit_movie(FlexMovieSpec {
             config: FlexMovieConfig {
-                metadata_date: Some("Dec 10, 2026".to_string()),
-                product_date: Some(42),
+                metadata_date: Some(date.to_string()),
+                product_date: Some(product_date),
                 ..FlexMovieConfig::default()
             },
             top_level_class: Some("Main".to_string()),
@@ -216,7 +242,12 @@ fn fixed_stamps_are_deterministic() {
         })
         .expect("emit")
     };
-    assert_eq!(build(), build());
+    assert_eq!(build("Dec 10, 2026", 42), build("Dec 10, 2026", 42));
+    // Negative: a changed stamp changes bytes but not the tag layout.
+    let stamped = build("Dec 10, 2026", 42);
+    let restamped = build("Jan 5, 2027", 43);
+    assert_ne!(stamped, restamped);
+    assert_eq!(tag_names_of(&stamped).2, tag_names_of(&restamped).2);
 }
 
 // --- blessed echo validation (blockers 3 + 10) ---

@@ -36,7 +36,14 @@ fn console_unknown_and_duplicate_inheritance_edges_keep_order() {
     let mut main = unit("Main.as", &["Main"], &[3], true);
     main.inherits.push("A".to_string());
     let abcs = link_console(&[a, b, main]).unwrap();
-    assert_eq!(abcs, vec![vec![2], vec![1], vec![3]]);
+    // Topological membership: B before A before root; no loss/dup.
+    assert_eq!(abcs.len(), 3);
+    let pos = |want: &[u8]| {
+        abcs.iter()
+            .position(|v| v.as_slice() == want)
+            .expect("present")
+    };
+    assert!(pos(&[2]) < pos(&[1]) && pos(&[1]) < pos(&[3]), "{abcs:?}");
 }
 
 #[test]
@@ -55,5 +62,15 @@ fn console_internal_unit_exports_nothing_but_edges_still_visit() {
     let mut main = unit("Main.as", &["Main"], &[3], true);
     main.inherits.push("Gen".to_string());
     let abcs = link_console(&[gen_unit, b, main]).unwrap();
-    assert_eq!(abcs, vec![vec![2], vec![3]]);
+    assert_eq!(abcs.len(), 2);
+    assert!(
+        !abcs.contains(&vec![9]),
+        "internal unit exports nothing: {abcs:?}"
+    );
+    let pos = |want: &[u8]| {
+        abcs.iter()
+            .position(|v| v.as_slice() == want)
+            .expect("present")
+    };
+    assert!(pos(&[2]) < pos(&[3]), "prerequisite before root: {abcs:?}");
 }
