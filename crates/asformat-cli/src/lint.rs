@@ -1,0 +1,241 @@
+//! The AS3 linter (FLEX-21 slice 2): Royale's default-enabled rule
+//! set over the slice-1 trivia/token layer plus `asc-frontend`'s
+//! parser AST.
+//!
+//! Audit summary (full table in `docs/workflow/formatter-linter.md`):
+//! all eight default-enabled Royale rules are syntactic — Royale's
+//! own implementations are token visitors (`empty-statement`,
+//! `no-with`) or node visitors over syntactic node shapes (the
+//! other six) — so none needs the semantic `Resolver`, and none is
+//! blocked on a missing API. Token-level rules live in
+//! `lint_tokens`; the AST walker in `lint_ast` calls the rule
+//! checks in `lint_checks`. Rule semantics
+//! mirror the Royale rule sources cited in the doc; the two
+//! documented deviations are `no-leading-zero` (raw literal text
+//! instead of Royale's canonical numeric value) and
+//! `empty-statement` inside parentheses (for-header separators are
+//! not statements).
+
+use crate::{lint_ast, lint_tokens};
+use asc_frontend::parser::parse;
+use std::collections::BTreeSet;
+
+/// One linter rule. The names are Royale's `aslint` option names.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum RuleId {
+    /// `empty-statement`: a `;` statement.
+    EmptyStatement,
+    /// `no-duplicate-keys`: duplicate object-literal keys.
+    NoDuplicateKeys,
+    /// `no-if-boolean`: `if (true)` / `if (false)`.
+    NoIfBoolean,
+    /// `no-leading-zero`: numbers with a leading `0`.
+    NoLeadingZero,
+    /// `no-sparse-array`: empty slots in array literals.
+    NoSparseArray,
+    /// `no-with`: `with` statements.
+    NoWith,
+    /// `unsafe-negation`: `!x in y` / `is` / `instanceof` hazards.
+    UnsafeNegation,
+    /// `valid-typeof`: invalid strings compared with `typeof`.
+    ValidTypeof,
+}
+
+impl RuleId {
+    /// Every rule, in the appendix (alphabetical) order.
+    pub const ALL: [RuleId; 8] = [
+        RuleId::EmptyStatement,
+        RuleId::NoDuplicateKeys,
+        RuleId::NoIfBoolean,
+        RuleId::NoLeadingZero,
+        RuleId::NoSparseArray,
+        RuleId::NoWith,
+        RuleId::UnsafeNegation,
+        RuleId::ValidTypeof,
+    ];
+
+    /// Royale's option name for this rule (`empty-statement`, …).
+    #[must_use]
+    pub fn name(self) -> &'static str {
+        match self {
+            RuleId::EmptyStatement => "empty-statement",
+            RuleId::NoDuplicateKeys => "no-duplicate-keys",
+            RuleId::NoIfBoolean => "no-if-boolean",
+            RuleId::NoLeadingZero => "no-leading-zero",
+            RuleId::NoSparseArray => "no-sparse-array",
+            RuleId::NoWith => "no-with",
+            RuleId::UnsafeNegation => "unsafe-negation",
+            RuleId::ValidTypeof => "valid-typeof",
+        }
+    }
+
+    /// The rule named by Royale's option spelling, if it exists.
+    #[must_use]
+    pub fn from_name(name: &str) -> Option<RuleId> {
+        RuleId::ALL.into_iter().find(|rule| rule.name() == name)
+    }
+}
+
+/// Which rules are on. The default is Royale's default-enabled set:
+/// all eight [`RuleId::ALL`] rules (Royale enables exactly these
+/// out of the box; see the doc appendix).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct LintOptions {
+    /// The active rule set.
+    pub enabled: BTreeSet<RuleId>,
+}
+
+impl Default for LintOptions {
+    fn default() -> Self {
+        Self {
+            enabled: RuleId::ALL.into_iter().collect(),
+        }
+    }
+}
+
+impl LintOptions {
+    /// Start from the defaults and turn `rule` off.
+    #[must_use]
+    pub fn without(mut self, rule: RuleId) -> Self {
+        self.enabled.remove(&rule);
+        self
+    }
+
+    /// Only `rules` are on (an empty slice lints nothing).
+    #[must_use]
+    pub fn only(rules: &[RuleId]) -> Self {
+        Self {
+            enabled: rules.iter().copied().collect(),
+        }
+    }
+
+    /// Whether `rule` is on.
+    #[must_use]
+    pub fn is_enabled(&self, rule: RuleId) -> bool {
+        self.enabled.contains(&rule)
+    }
+}
+
+/// One lint finding (or, with `rule: None`, a parse failure rendered
+/// by the CLI layer).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Diagnostic {
+    /// The rule that fired; `None` for a parse failure.
+    pub rule: Option<RuleId>,
+    /// Byte offset of the finding (sort key, then line/column).
+    pub offset: usize,
+    /// 1-based line.
+    pub line: u32,
+    /// 1-based column.
+    pub column: u32,
+    /// Human-readable message (Royale's problem descriptions where
+    /// the rule mirrors Royale).
+    pub message: String,
+}
+
+impl Diagnostic {
+    /// The machine-readable rule token (`no-with`, or `parse-error`
+    /// for a parse failure).
+    #[must_use]
+    pub fn rule_name(&self) -> &'static str {
+        self.rule.map_or("parse-error", RuleId::name)
+    }
+
+    /// Render as `path:line:column: rule: message`.
+    #[must_use]
+    pub fn render(&self, path: &str) -> String {
+        format!(
+            "{}:{}:{}: {}: {}",
+            path,
+            self.line,
+            self.column,
+            self.rule_name(),
+            self.message
+        )
+    }
+
+    pub(crate) fn at(rule: RuleId, span: asc_frontend::lexer::Span, message: String) -> Self {
+        Self {
+            rule: Some(rule),
+            offset: span.offset,
+            line: span.line,
+            column: span.column,
+            message,
+        }
+    }
+}
+
+/// A source that did not lex or parse. Carrying the first
+/// diagnostic from the same `parse()` pipeline the formatter gates
+/// on, so a lint run never panics or silently skips a bad file:
+/// the CLI renders it as a `parse-error` diagnostic.
+#[derive(Clone, Debug, thiserror::Error, PartialEq, Eq)]
+#[error("{line}:{column}: {message}")]
+pub struct ParseFailure {
+    /// Byte offset of the failure.
+    pub offset: usize,
+    /// 1-based line.
+    pub line: u32,
+    /// 1-based column.
+    pub column: u32,
+    /// The parser/lexer message (without the position prefix).
+    pub message: String,
+}
+
+impl ParseFailure {
+    fn from_parse(err: asc_frontend::parser::ParseError) -> Self {
+        Self {
+            offset: err.offset,
+            line: err.line,
+            column: err.column,
+            message: err.message,
+        }
+    }
+
+    fn from_lex(err: asc_frontend::lexer::LexError) -> Self {
+        Self {
+            offset: err.offset,
+            line: err.line,
+            column: err.column,
+            message: err.message,
+        }
+    }
+
+    /// This failure as a renderable diagnostic (`rule: None`).
+    #[must_use]
+    pub fn diagnostic(&self) -> Diagnostic {
+        Diagnostic {
+            rule: None,
+            offset: self.offset,
+            line: self.line,
+            column: self.column,
+            message: self.message.clone(),
+        }
+    }
+}
+
+/// Lint one AS3 compilation unit. Fails with the first lex/parse
+/// diagnostic when the input does not parse (never a partial
+/// result); on success returns every finding from the enabled
+/// rules, sorted by offset, then line/column, then rule name,
+/// then message — deterministic for a given input and options.
+pub fn lint_source(src: &str, opts: &LintOptions) -> Result<Vec<Diagnostic>, ParseFailure> {
+    // Same parse gate as the formatter: `parse` maps lex
+    // diagnostics to `ParseError`, and a successful parse implies
+    // the strict tokenize below also succeeds (the `from_lex`
+    // mapping is defensive only).
+    let program = parse(src).map_err(ParseFailure::from_parse)?;
+    let toks = asc_frontend::lexer::tokenize(src).map_err(ParseFailure::from_lex)?;
+    let mut out = Vec::new();
+    lint_tokens::lint_tokens(&toks, opts, &mut out);
+    lint_ast::lint_ast(&program, &toks, opts, &mut out);
+    out.sort_by(|a, b| {
+        a.offset
+            .cmp(&b.offset)
+            .then_with(|| a.line.cmp(&b.line))
+            .then_with(|| a.column.cmp(&b.column))
+            .then_with(|| a.rule_name().cmp(b.rule_name()))
+            .then_with(|| a.message.cmp(&b.message))
+    });
+    Ok(out)
+}

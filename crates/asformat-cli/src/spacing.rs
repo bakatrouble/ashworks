@@ -68,8 +68,9 @@ impl<'a> PieceInfo<'a> {
 }
 
 /// True when a token kind behaves like a completed value on its left
-/// (so `(` or `[` after it is a call/index, not a grouping).
-fn value_like(kind: &TokenKind) -> bool {
+/// (so `(` or `[` after it is a call/index, not a grouping). Shared
+/// with the linter's array-literal bracket test.
+pub(crate) fn value_like(kind: &TokenKind) -> bool {
     matches!(
         kind,
         TokenKind::Ident(_)

@@ -13,6 +13,10 @@ path = "src/lib.rs"
 name = "asformat"
 path = "src/main.rs"
 
+[[bin]]
+name = "aslint"
+path = "src/lint_main.rs"
+
 [dependencies]
 asc-frontend = { workspace = true }
 clap = { workspace = true, features = ["derive"] }
