@@ -18,6 +18,9 @@ impl Workflow {
     const GENERATE: u32 = 1 << 7;
     const POSTPROCESS: u32 = 1 << 8;
     const DONE: u32 = 1 << 9;
+    /// `extraSources` (`CompilerAPI.java:244`, `1 << 16`): the
+    /// `getExtraSources` pass already processed this unit.
+    const EXTRA_SOURCES: u32 = 1 << 10;
 
     fn bit(stage: Stage) -> u32 {
         // Driver-side resolve steps ride on the preceding sub-compiler
@@ -64,6 +67,19 @@ impl Workflow {
 
     pub fn mark_done(&mut self) {
         self.0 |= Self::DONE;
+    }
+
+    /// Whether `getExtraSources` already processed this unit
+    /// (`(u.getWorkflow() & extraSources) != 0`, `CompilerAPI.java:4241`).
+    #[must_use]
+    pub fn has_extra_sources(&self) -> bool {
+        self.0 & Self::EXTRA_SOURCES != 0
+    }
+
+    /// Record the `getExtraSources` visit (`u.setWorkflow(extraSources)`,
+    /// `CompilerAPI.java:4366`).
+    pub fn set_extra_sources(&mut self) {
+        self.0 |= Self::EXTRA_SOURCES;
     }
 
     /// Next unfinished sub-compiler stage, if any.

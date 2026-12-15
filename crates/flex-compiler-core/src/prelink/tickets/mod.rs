@@ -62,7 +62,12 @@ impl DependencyPreLink {
     /// `generate` (the port's emission point), so companion units
     /// see final host dependencies; the initial-batch host sees
     /// its parse1 snapshot and takes the simulation's root mint.
-    pub(super) fn assign_ticket_for(&mut self, units: &mut [CompilationUnit], idx: usize) {
+    pub(super) fn assign_ticket_for(
+        &mut self,
+        units: &mut [CompilationUnit],
+        idx: usize,
+        factor: u32,
+    ) {
         let Some(swc) = self.swc.as_ref() else {
             return;
         };
@@ -74,7 +79,7 @@ impl DependencyPreLink {
         }
         let initial_sources = self.initial_sources.clone();
         let ticket = with_catalog(swc, |catalog| {
-            let mut graph = build_graph(units, catalog, &initial_sources);
+            let mut graph = build_graph(units, catalog, &initial_sources, factor);
             let sim = &mut graph.sim;
             for &root in &graph.roots {
                 sim.append(root);

@@ -141,6 +141,12 @@ pub struct SymbolTable {
     /// `resolveMultiName` and consulted before any re-resolution
     /// (`CompilerAPI.java:3882-3889`).
     pub multi_names: MultiNameCache,
+    /// Resource-bundle name → defining source (`SymbolTable.rbNameTable`,
+    /// `SymbolTable.java:386-395`): filled by the driver's
+    /// `getExtraSources` bundle arm and read by `checkResourceBundles`
+    /// (`CompilerAPI.java:4382`). Later registrations overwrite earlier
+    /// ones, mirroring the Java `put`.
+    pub resource_bundle_sources: HashMap<String, String>,
 }
 
 impl SymbolTable {
@@ -190,6 +196,25 @@ impl SymbolTable {
     /// `(namespaceURI, localPart)`. The port stores QNames in dotted and
     /// colon folds (SWC seeds register both, `resolve/sources.rs:176-177`;
     /// unit definitions are dotted), so both folds answer here.
+    /// `SymbolTable.registerResourceBundle`
+    /// (`SymbolTable.java:386-395`): record the source providing a
+    /// resource bundle under its bundle name, overwriting any earlier
+    /// registration.
+    pub fn register_resource_bundle(&mut self, rb_name: &str, source: &str) {
+        self.resource_bundle_sources
+            .insert(rb_name.to_string(), source.to_string());
+    }
+
+    /// `SymbolTable.findSourceByResourceBundleName`
+    /// (`SymbolTable.java:416-419`): the source registered for a
+    /// resource-bundle name, if any.
+    #[must_use]
+    pub fn find_source_by_resource_bundle_name(&self, rb_name: &str) -> Option<&str> {
+        self.resource_bundle_sources
+            .get(rb_name)
+            .map(String::as_str)
+    }
+
     #[must_use]
     pub fn find_source_by_qname(&self, namespace: &str, local: &str) -> Option<String> {
         if namespace.is_empty() {

@@ -10,14 +10,14 @@ use super::sim::{A2, A3, A4, Dep, GEN, NodeKind, P2, TicketSim, bit, has_ext};
 impl TicketSim {
     fn workflow_ge(&self, dep: Dep, stage: u8) -> bool {
         match dep {
-            Dep::Unresolved | Dep::Player => true,
+            Dep::Unresolved | Dep::Player | Dep::Watcher => true,
             Dep::Node(target) => self.nodes[target].stage >= stage,
         }
     }
 
     fn typeinfo_of(&self, dep: Dep) -> bool {
         match dep {
-            Dep::Unresolved | Dep::Player => true,
+            Dep::Unresolved | Dep::Player | Dep::Watcher => true,
             Dep::Node(target) => self.nodes[target].typeinfo,
         }
     }
@@ -36,7 +36,13 @@ impl TicketSim {
                     return false;
                 }
             }
-            if dep == Dep::Unresolved {
+            // Unresolved and watcher edges pass: watcher edges
+            // resolve in Java (companion source added at host
+            // parse2); unresolved edges are catalog-resolution
+            // gaps in the simulation (Java fails them at
+            // `CompilerAPI.java:1130` — deferred, see
+            // `docs/workflow/driver-f74-residue.md`).
+            if dep == Dep::Unresolved || dep == Dep::Watcher {
                 continue;
             }
             if !self.workflow_ge(dep, stage) || !self.typeinfo_of(dep) {
@@ -137,15 +143,19 @@ impl TicketSim {
         true
     }
 
+    /// `calculateBudget` (`CompilerAPI.java:1050-1062`): MXML costs
+    /// `size * 4.5 / factor`, AS costs `size / factor`, where
+    /// `factor` is `CompilerConfiguration.factor()` threaded from
+    /// the driver (default 1000).
     fn calculate_budget(&self, node: usize) -> f64 {
         let nd = &self.nodes[node];
         if nd.kind != NodeKind::As {
             return 0.0;
         }
         if has_ext(&nd.name, "mxml") {
-            f64::from(nd.size) * 4.5 / 1000.0
+            f64::from(nd.size) * 4.5 / self.factor
         } else {
-            f64::from(nd.size) / 1000.0
+            f64::from(nd.size) / self.factor
         }
     }
 
