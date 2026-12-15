@@ -1,0 +1,7 @@
+{
+  "id": "fx-fxg2-richtext",
+  "tool": "mxmlc",
+  "note": "FXG 2.0: gradient fills/strokes, mask clip/alpha/luminosity, blend modes, RichText/TLF content. Package-form reference; port excludes this case (missing RichText closure, fill/stroke split). Coverage only.",
+  "main": "Host.mxml",
+  "extra_args": []
+}

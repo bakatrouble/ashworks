@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<messages locale="en_US" idbase="com.example">
+  <message id="choose">
+    <target locale="en_US"><select><match variable="flag" text="yes">enabled</match><match variable="flag" text="no">disabled</match></select></target>
+  </message>
+</messages>

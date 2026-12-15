@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Graphic version="2.0" xmlns="http://ns.adobe.com/fxg/2008">
+  <Rect x="0" y="0" width="48" height="48">
+    <fill><BitmapFill source="@Embed('pixel.png')" fillMode="clip"/></fill>
+    <stroke><SolidColorStroke color="#000000" weight="3" caps="square" joints="miter" miterLimit="4"/></stroke>
+  </Rect>
+  <Path x="60" y="0" data="M 0 0 L 40 10 L 0 40 Z" winding="evenOdd">
+    <fill><BitmapFill source="@Embed('pixel.png')" fillMode="scale" scaleX="1.2" scaleY="1.1"/></fill>
+    <stroke><SolidColorStroke color="#FF0000" weight="2"/></stroke>
+  </Path>
+  <BitmapImage x="115" y="0" source="@Embed('pixel.png')" fillMode="clip" width="80" height="90"/>
+  <Group x="205" y="0" scaleGridLeft="3" scaleGridTop="3" scaleGridRight="12" scaleGridBottom="12">
+    <BitmapImage source="@Embed('pixel.png')" width="60" height="70"/>
+  </Group>
+  <BitmapImage x="280" y="0" source="@Embed('pixel.png')" fillMode="scale" width="70" height="75" alpha="0.8"/>
+</Graphic>

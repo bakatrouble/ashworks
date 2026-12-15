@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<messages locale="fr_FR" idbase="com.example">
+  <message id="plural">
+    <target locale="fr_FR">Vous avez <variable name="count"/> elements.</target>
+  </message>
+</messages>

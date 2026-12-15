@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<messages locale="en_US" idbase="com.example">
+  <message id="plural">
+    <target locale="en_US">You have <variable name="count"/> item<match variable="count" pattern="^(0|1)$">s</match>.</target>
+  </message>
+</messages>

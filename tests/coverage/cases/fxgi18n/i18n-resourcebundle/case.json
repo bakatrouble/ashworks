@@ -1,0 +1,8 @@
+{
+  "id": "i18n-resourcebundle",
+  "tool": "javac-probe",
+  "note": "ResourceBundleLocalizer (dot-walk prefix lookup, resource-bundle fallback, ResourceBundleText.format) + LocalizationManager (multi-localizer chain, locale fallback, inline-reference substitution, message-object reflection). javac probe against reference jars.",
+  "tool_args": [
+    "L10nBundleProbe"
+  ]
+}

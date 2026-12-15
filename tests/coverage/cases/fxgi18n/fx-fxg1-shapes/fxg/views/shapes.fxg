@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Graphic version="1.0" xmlns="http://ns.adobe.com/fxg/2008">
+  <Group x="5" y="5">
+    <Rect width="40" height="24" radiusX="4" radiusY="4">
+      <fill><SolidColor color="#AABBCC"/></fill>
+    </Rect>
+    <Ellipse x="50" width="30" height="20">
+      <fill><LinearGradient><GradientEntry color="#000000" ratio="0"/><GradientEntry color="#FFFFFF" ratio="1"/></LinearGradient></fill>
+      <stroke><SolidColorStroke color="#111111" weight="1.5" caps="round" joints="bevel"/></stroke>
+    </Ellipse>
+    <Path x="90" data="M 0 0 L 20 10 L 0 20 Z" winding="nonZero">
+      <fill><RadialGradient><GradientEntry color="#FF0000" ratio="0"/><GradientEntry color="#0000FF" ratio="1"/></RadialGradient></fill>
+    </Path>
+    <Line x="130" xFrom="0" xTo="30" yFrom="0" yTo="30">
+      <stroke><SolidColorStroke color="#00AA00" weight="3"/></stroke>
+    </Line>
+  </Group>
+</Graphic>

@@ -1,0 +1,7 @@
+{
+  "id": "fx-textgraphic-attrs",
+  "tool": "mxmlc",
+  "main": "Host.mxml",
+  "extra_args": [],
+  "note": "FXG 1.0 TextGraphic node: full attribute set (font, decoration, kerning, tracking, alignment, margins, direction, block progression, transforms, blend mode, mask, padding) - TextGraphicNode.setAttribute coverage. Coverage only."
+}

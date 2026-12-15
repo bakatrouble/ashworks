@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Graphic version="2.0" xmlns="http://ns.adobe.com/fxg/2008">
+  <RichText x="0" y="0" width="360" height="260" fontFamily="Arial" fontSize="14"
+      color="#222222" textAlign="justify" verticalAlign="middle"
+      whiteSpaceCollapse="preserve" lineBreak="explicit" direction="rtl"
+      blockProgression="rl" textRotation="rotate90" kerning="on"
+      breakOpportunity="any" digitCase="oldStyle" digitWidth="tabular"
+      dominantBaseline="ideographicCenter" alignmentBaseline="ideographicTop"
+      ligatureLevel="exotic" typographicCase="capsToSmallCaps"
+      justificationStyle="pushInKinsoku" textJustify="distribute"
+      leadingModel="ideographicCenterDown" firstBaselineOffset="ascent"
+      columnCount="2" columnGap="12" columnWidth="140"
+      tabStops="20 40 60" paddingLeft="2" paddingRight="2" paddingTop="2" paddingBottom="2">
+    <content>
+      <div>
+        <linkNormalFormat>
+          <TextLayoutFormat color="#FF0000" fontWeight="bold" fontStyle="italic" textDecoration="underline"/>
+        </linkNormalFormat>
+        <p>First paragraph with <span fontSize="16">styled</span> text and a <a href="http://example.com">link</a><br/>second line.<tab/>End.</p>
+        <p>Second paragraph <tcy>vertical</tcy> fragment.</p>
+      </div>
+    </content>
+  </RichText>
+</Graphic>

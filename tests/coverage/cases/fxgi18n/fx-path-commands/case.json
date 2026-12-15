@@ -1,0 +1,7 @@
+{
+  "id": "fx-path-commands",
+  "tool": "mxmlc",
+  "main": "Host.mxml",
+  "extra_args": [],
+  "note": "FXG 2.0: Path data covering horizontal/vertical (H/V, h/v), smooth cubic (s/S), quadratic and smooth-quadratic (q/t) commands, relative moves, multiple subpaths and winding, with solid/gradient strokes and miter limits. ShapeHelper.path/straightEdge/implicitClosePath coverage only."
+}

@@ -1,0 +1,7 @@
+{
+  "id": "fx-bitmap-clip",
+  "tool": "mxmlc",
+  "main": "Host.mxml",
+  "extra_args": [],
+  "note": "FXG 2.0 bitmap paths: BitmapFill fillMode=clip/scale on rect and path (placeDefineShape clip+stroke split, ShapeHelper.replaceStyles), BitmapImage fillMode=clip with oversized bounds (bitmapWithClip), and 9-slice scaling grid (ImageHelper.create9SlicedShape). Coverage only."
+}
