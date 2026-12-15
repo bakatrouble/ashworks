@@ -137,6 +137,7 @@ pub(crate) fn stage_inputs(
 
     check_package_rule(target, mime, text, stderr)?;
 
+    let mut pending_warnings: Vec<String> = Vec::new();
     let mut symbols = SymbolTable::default();
 
     // AS3 semantic probe errors surface here in reference shape (exit ==
@@ -151,17 +152,17 @@ pub(crate) fn stage_inputs(
         }
         // Warning blocks (lint + bindable + deprecation + alias) gated by
         // the `-warnings` master switch in the caller-visible config.
+        // Buffered until the driver compile succeeds: the reference
+        // Lint pass never runs on an errored unit
+        // (`As3Compiler.java:792-811`).
         if config.compiler.warnings.value {
-            let warns = super::all_warnings::as3_all_warnings(
+            pending_warnings.extend(super::all_warnings::as3_all_warnings(
                 target,
                 text,
                 config.compiler.show_actionscript_warnings.value,
                 config.compiler.show_binding_warnings.value,
                 &args.swc.includes,
-            );
-            for line in warns {
-                let _ = writeln!(stderr, "{line}");
-            }
+            ));
         }
     }
 
@@ -374,5 +375,6 @@ pub(crate) fn stage_inputs(
         swc_version_offenders,
         compat_version,
         manifests,
+        pending_warnings,
     })
 }

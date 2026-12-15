@@ -122,11 +122,15 @@ pub struct ItemInfo {
     pub bases: Vec<String>,
     /// Method/field names (classes) or method names (interfaces).
     pub members: HashMap<String, Span>,
+    /// Per-trait namespace/access detail (inherited-slot matching).
+    pub member_details: Vec<crate::typed::MemberDetail>,
     /// `true` for namespace entries (value/config live on the side table).
     pub is_namespace: bool,
     /// `true` for `dynamic public class …`: unknown members are silently
     /// accepted by the reference, so strict this-member checks skip it.
     pub is_dynamic: bool,
+    /// `final class` (extending it is `Base class is final.`).
+    pub is_final: bool,
     pub span: Span,
 }
 

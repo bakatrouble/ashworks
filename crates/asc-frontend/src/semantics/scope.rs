@@ -153,7 +153,7 @@ impl Resolver {
                 }
             }
             for w in &s.wildcards {
-                if w.external {
+                if w.external && !self.wildcard_strict {
                     return true;
                 }
                 if self

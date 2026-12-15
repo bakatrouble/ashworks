@@ -7,8 +7,9 @@ mod symbols;
 
 pub(crate) use class_file::check_class_filename;
 pub(crate) use include::{IncludeSegment, expand_includes, expand_includes_mapped};
+pub(crate) use symbols::augmented_symbols;
 pub use symbols::seed_factory_stubs;
-use symbols::{augmented_symbols, collect_stmt_def, harvest_multi_names, pkg_name_opt};
+use symbols::{collect_stmt_def, harvest_multi_names, pkg_name_opt};
 
 use super::asc_lower::{as3_phase, finish_generate_with, lower_asc_program, run_as3_extensions};
 use super::{asc_dependency_qnames, fail, parse_asc_with};

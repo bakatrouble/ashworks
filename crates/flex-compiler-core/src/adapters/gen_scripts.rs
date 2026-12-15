@@ -1,0 +1,259 @@
+//! Generated-Script ASC analysis (`ImplementationCompiler.analyze*`):
+//! resolver/flow diagnostics over the generated class filtered to
+//! `<fx:Script>` embeds and remapped to MXML lines. Split from
+//! `gen_errors` (generated-code parse errors) for the 400-line layout.
+
+use flex_mxml::dom::Node;
+
+use super::gen_errors::collect_scripts;
+use super::{embed, report};
+use crate::{CompileError, Source};
+
+/// Inputs for [`check_generated_scripts`]: the MXML source plus its
+/// generated AS3 text and parsed program.
+#[derive(Clone, Copy)]
+pub(crate) struct GeneratedScriptInput<'a> {
+    pub(crate) source: &'a Source,
+    pub(crate) text: &'a str,
+    pub(crate) generated: &'a flex_mxml::r#gen::Generated,
+    pub(crate) program: &'a asc_frontend::ast::Program,
+}
+
+/// One Script segment in generated code: generated lines
+/// `[gen_start, gen_start + lines)` map to MXML lines starting at
+/// `mxml_start` (the script tag line; body segment `i` sits on MXML
+/// line `mxml_start + i`, mirroring `gen_errors::remap_line`).
+struct ScriptSegment {
+    gen_start: usize,
+    lines: usize,
+    mxml_start: u32,
+}
+
+/// Run the ASC resolver/flow checks over the generated program and
+/// surface error diagnostics that land inside `<fx:Script>` embeds,
+/// remapped to MXML lines (`ImplementationCompiler.analyze*` delegate
+/// to `As3Compiler` over the generated AST,
+/// `ImplementationCompiler.java:296-348`; the AST log adapter remaps
+/// and de-duplicates, `AbstractSyntaxTreeLogAdapter.java:88-119`:
+/// per (path, line) only the *last* message is remembered, so a
+/// repeated diagnostic at the same line is suppressed unless a
+/// different message intervened — the member-initializer double
+/// evaluation (`ConstantEvaluator.java:2636` + `:3611`, already
+/// duplicated by the resolver) collapses exactly like the reference).
+/// Declaration-merge diagnostics (duplicate definitions in the
+/// generated class) are excluded: Java AST generation merges script
+/// members without template duplicates, so those shapes cannot arise
+/// there. Lint-family warnings surface the same way (remapped,
+/// de-duplicated, suppressed when any error fires like the
+/// reference Lint pass at `As3Compiler.java:792-811`).
+pub(crate) fn check_generated_scripts(
+    input: GeneratedScriptInput<'_>,
+    symbols: &crate::SymbolTable,
+    abc: &crate::resolve::AbcCache,
+    strict: bool,
+    unit: &mut crate::CompilationUnit,
+) -> Result<(), CompileError> {
+    let Ok(doc) = flex_mxml::parser::parse(input.text) else {
+        return Ok(());
+    };
+    let segments = script_segments(input.text, &input.generated.code, &doc.root);
+    if segments.is_empty() {
+        return Ok(());
+    }
+    render_script_diagnostics(&input, symbols, abc, strict, &segments, unit)
+}
+
+/// Script-embed segments of the generated code, in document order.
+/// Bodies inside `<fx:Private>` never reach the reference generated
+/// class (the scanner skips everything between the Private elements,
+/// `MxmlScanner.java:300-313`), so they produce no segment and no
+/// diagnostic ever surfaces for them; the body still advances both
+/// search cursors so a later identical public body matches its own
+/// generated occurrence.
+fn script_segments(text: &str, code: &str, root: &Node) -> Vec<ScriptSegment> {
+    let mut scripts = Vec::new();
+    collect_scripts(root, &mut scripts, false);
+    let mut segments: Vec<ScriptSegment> = Vec::new();
+    let mut cursor = 0usize;
+    let mut source_cursor = 0usize;
+    for (body, tag_line, in_private) in &scripts {
+        if body.is_empty() {
+            continue;
+        }
+        let Some(offset) = code[cursor..].find(body.as_str()) else {
+            continue;
+        };
+        let offset = cursor + offset;
+        cursor = offset + body.len();
+        let gen_start = code[..offset].bytes().filter(|&b| b == b'\n').count() + 1;
+        // MXML line of body segment 0: the verbatim body position in
+        // the MXML source (the tag line alone is off when the CDATA
+        // opener sits on a following line). CRLF sources embed the
+        // LF-normalized body in generated code, so retry with the
+        // CRLF form. Fall back to the tag line (the `remap_line`
+        // rule) when the body is not verbatim in the source.
+        let crlf_body = body.replace('\n', "\r\n");
+        let found = text[source_cursor..]
+            .find(body.as_str())
+            .map(|at| (source_cursor + at, body.len()))
+            .or_else(|| {
+                text[source_cursor..]
+                    .find(crlf_body.as_str())
+                    .map(|at| (source_cursor + at, crlf_body.len()))
+            });
+        let (mxml_start, consumed) = match found {
+            Some((at, matched_len)) => {
+                let line = u32::try_from(text[..at].bytes().filter(|&b| b == b'\n').count() + 1)
+                    .unwrap_or(*tag_line);
+                (line, at + matched_len)
+            }
+            None => (*tag_line, source_cursor),
+        };
+        source_cursor = consumed.max(source_cursor);
+        if !in_private {
+            segments.push(ScriptSegment {
+                gen_start,
+                lines: body.split('\n').count(),
+                mxml_start,
+            });
+        }
+    }
+    segments
+}
+
+/// Run the resolver over the generated program against the catalog.
+/// The second result is the thin-catalog flag: with no SWC-seeded
+/// definitions the catalog cannot answer framework/player name
+/// resolution, so name-resolution diagnostics stay silent (the ASC
+/// adapter takes the same thin path for generated factories).
+fn run_generated_resolver(
+    source: &Source,
+    program: &asc_frontend::ast::Program,
+    symbols: &crate::SymbolTable,
+    abc: &crate::resolve::AbcCache,
+    strict: bool,
+) -> (asc_frontend::semantics::Resolution, bool) {
+    let mut resolver = asc_frontend::semantics::Resolver::new();
+    resolver.set_strict(strict);
+    // Generated classes wildcard-import the player/framework packages;
+    // the reference ASC resolves those against the real package
+    // tables, so bare script loads must consult the catalog instead
+    // of the open-world wildcard shortcut.
+    resolver.set_wildcard_strict(true);
+    resolver.add_source(&source.name, program);
+    // Thin configs (no SWC seeds, hermetic driver tests) provision
+    // the same factory stubs as the ASC adapter (`adapters/asc/
+    // symbols.rs`): name-resolution diagnostics that depend on
+    // catalog completeness stay silent there, exactly like the
+    // plain-AS path — the reference resolves them against the real
+    // SWC context. Coercion and inherited-conflict diagnostics are
+    // catalog-independent (or local-source) and still surface.
+    let augmented = super::asc::augmented_symbols(symbols);
+    let has_swc_seeds = symbols
+        .definitions
+        .values()
+        .any(|source| source.to_ascii_lowercase().ends_with(".swc"));
+    let thin = !has_swc_seeds;
+    let catalog_symbols = augmented.as_ref().unwrap_or(symbols);
+    let catalog = crate::resolve::SymbolCatalog::new(catalog_symbols);
+    let tables = crate::resolve::AbcMemberTables::new(catalog_symbols, abc);
+    let resolution = resolver.finish_with_catalog(Some(&catalog), Some(&tables));
+    (resolution, thin)
+}
+
+/// Filter resolver diagnostics to the Script segments, remap them to
+/// MXML lines, and apply the log-adapter last-message-per-line dedup.
+fn render_script_diagnostics(
+    input: &GeneratedScriptInput<'_>,
+    symbols: &crate::SymbolTable,
+    abc: &crate::resolve::AbcCache,
+    strict: bool,
+    segments: &[ScriptSegment],
+    unit: &mut crate::CompilationUnit,
+) -> Result<(), CompileError> {
+    let (resolution, thin) =
+        run_generated_resolver(input.source, input.program, symbols, abc, strict);
+    let path = embed::display_path(input.source);
+    let lines: Vec<&str> = input.text.lines().collect();
+    let mut blocks: Vec<String> = Vec::new();
+    let mut warning_blocks: Vec<String> = Vec::new();
+    let mut last_by_line: std::collections::HashMap<u32, String> = std::collections::HashMap::new();
+    for diag in &resolution.diagnostics {
+        let is_error = diag.severity == asc_frontend::semantics::Severity::Error;
+        let is_lint_warning =
+            diag.severity == asc_frontend::semantics::Severity::Warning && diag.code.is_lint();
+        if !is_error && !is_lint_warning {
+            continue;
+        }
+        if thin
+            && matches!(
+                diag.code,
+                asc_frontend::diag::AscCode::UnfoundProperty
+                    | asc_frontend::diag::AscCode::UndefinedMethod
+                    | asc_frontend::diag::AscCode::StrictUndefinedProperty
+                    | asc_frontend::diag::AscCode::UnknownType
+            )
+        {
+            continue;
+        }
+        if matches!(
+            diag.code,
+            asc_frontend::diag::AscCode::DuplicateFunctionDefinition
+                | asc_frontend::diag::AscCode::DuplicateClassDefinition
+                | asc_frontend::diag::AscCode::DuplicateInterfaceDefinition
+                | asc_frontend::diag::AscCode::ConflictingNameInNamespace
+                // Import resolution is the driver's
+                // `resolveInheritance` job, not a script-expression
+                // check (hermetic/thin catalogs must not reject
+                // script imports the driver resolves separately).
+                | asc_frontend::diag::AscCode::UnresolvedImport
+        ) {
+            continue;
+        }
+        let gen_line = usize::try_from(diag.span.line).unwrap_or(usize::MAX);
+        let Some(segment) = segments
+            .iter()
+            .find(|s| gen_line >= s.gen_start && gen_line < s.gen_start + s.lines)
+        else {
+            continue;
+        };
+        let mxml_line =
+            segment.mxml_start + u32::try_from(gen_line - segment.gen_start).unwrap_or(u32::MAX);
+        let message = diag.message.split(" [at ").next().unwrap_or(&diag.message);
+        if last_by_line
+            .get(&mxml_line)
+            .is_some_and(|last| last == message)
+        {
+            continue;
+        }
+        last_by_line.insert(mxml_line, message.to_string());
+        if is_error {
+            blocks.push(report::error_line(
+                &path,
+                i32::try_from(mxml_line).unwrap_or(i32::MAX),
+                message,
+                &lines,
+            ));
+        } else {
+            warning_blocks.push(report::generic(
+                &path,
+                i32::try_from(mxml_line).unwrap_or(i32::MAX),
+                true,
+                message,
+                &lines,
+            ));
+        }
+    }
+    if blocks.is_empty() {
+        // The Lint pass runs only with a clean ConstantEvaluator pass
+        // (`As3Compiler.java:792-811`): warnings surface only when no
+        // script error fired.
+        unit.diagnostics.extend(warning_blocks);
+        return Ok(());
+    }
+    Err(CompileError::ReportedDiagnostics {
+        source: input.source.name.clone(),
+        body: report::join_blocks(&blocks),
+        errors: blocks.len(),
+    })
+}

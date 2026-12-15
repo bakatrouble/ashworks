@@ -46,6 +46,7 @@ pub(super) mod component_tags;
 mod constructors;
 mod deps_refresh;
 mod frame_factory;
+mod kept;
 mod parse;
 mod renderer_units;
 use renderer_units::record_generated_context;
@@ -57,40 +58,6 @@ use super::{dotted, fail};
 use crate::{CompilationUnit, CompileError, CompilerSlot, Source, Stage, SubCompiler};
 use parse::parse_all_mxml;
 
-impl MxmlAdapter {
-    /// `(package, class)` for `source_name`, relativized to the
-    /// source-path roots when present (`DocumentInfo` semantics).
-    fn derive(&self, source_name: &str) -> (String, String) {
-        match &self.source_path {
-            Some(path) => mxml_model::derive_mxml_class_in(source_name, &path.directories),
-            None => mxml_model::derive_mxml_class(source_name),
-        }
-    }
-
-    /// Write the kept implementation + interface sources for one MXML
-    /// unit (`ImplementationCompiler` / `InterfaceCompiler` write
-    /// sites), when `-keep-generated-actionscript` is on.
-    fn write_kept(
-        &self,
-        package: &str,
-        class: &str,
-        text: &str,
-        opts: &flex_mxml::r#gen::GenOptions,
-        code: &str,
-    ) {
-        let Some(config) = &self.keep_generated else {
-            return;
-        };
-        let main = crate::codegen::generated_name(package, class, "-generated.as");
-        let _ = crate::codegen::maybe_keep_generated(config, &main, true, code);
-        if let Ok(doc) = flex_mxml::parser::parse(text)
-            && let Ok(interface) = flex_mxml::generate_interface(&doc, opts)
-        {
-            let name = crate::codegen::generated_name(package, class, "-interface.as");
-            let _ = crate::codegen::maybe_keep_generated(config, &name, false, &interface);
-        }
-    }
-}
 impl SubCompiler for MxmlAdapter {
     fn name(&self) -> &'static str {
         "mxml"
@@ -282,6 +249,23 @@ impl SubCompiler for MxmlAdapter {
         // The generated AS3 feeds the same ASC → ABC path: parse it and emit
         // real ABC (like `MxmlCompiler` delegating to `As3Compiler`).
         let program = super::gen_errors::parse_generated(source, &text, &generated)?;
+        // ASC analysis over the generated class (`ImplementationCompiler
+        // .analyze*`, `ImplementationCompiler.java:296-348`): script
+        // diagnostics surface remapped to MXML lines; generated-only
+        // diagnostics stay silent (the generator is correct by
+        // construction and the port resolver is incomplete there).
+        super::gen_scripts::check_generated_scripts(
+            super::gen_scripts::GeneratedScriptInput {
+                source,
+                text: &text,
+                generated: &generated,
+                program: &program,
+            },
+            symbols,
+            &self.abc,
+            self.strict,
+            unit,
+        )?;
         // Binding signal for the PreLink watcher-setup unit: the
         // generation event itself (`DataBindingExtension.java:153-160`
         // generates the util when the binding-info list is non-empty),

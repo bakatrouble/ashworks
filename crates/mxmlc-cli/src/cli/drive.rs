@@ -73,6 +73,7 @@ pub(crate) fn run_driver(
         swc_version_offenders,
         compat_version,
         manifests,
+        pending_warnings,
     } = staged;
 
     pre_driver_checks(target, text, &symbols, stderr)?;
@@ -126,11 +127,30 @@ pub(crate) fn run_driver(
     let link_input = match driver.compile(roots, &mut symbols, &mut pre_link) {
         Ok(input) => input,
         Err(error) => {
-            return Err(map_driver_error(
-                &error, target, text, pre_probe, stdout, stderr,
-            ));
+            let mapped = map_driver_error(&error, target, text, pre_probe, stdout, stderr);
+            // Lint pass is per-unit in the reference: warnings for
+            // clean sibling units still print (after the error), the
+            // errored target unit's warnings stay suppressed
+            // (`As3Compiler.java:792-811` per-unit analyze4).
+            let target_abs = super::all_warnings::absolutize(target);
+            let siblings: Vec<&String> = pending_warnings
+                .iter()
+                .filter(|warning| !warning.starts_with(&target_abs))
+                .collect();
+            if !siblings.is_empty() {
+                let _ = writeln!(stderr);
+            }
+            for warning in siblings {
+                let _ = writeln!(stderr, "{warning}");
+            }
+            return Err(mapped);
         }
     };
+    // Buffered stage lint warnings print only on a clean driver
+    // compile (the reference Lint pass is skipped on errored units).
+    for warning in &pending_warnings {
+        let _ = writeln!(stderr, "{warning}");
+    }
     print_unit_diagnostics(&link_input, stderr);
     super::drive_post::check_post_diagnostics(
         pre_probe,

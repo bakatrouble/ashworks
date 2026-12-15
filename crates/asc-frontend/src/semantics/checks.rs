@@ -46,34 +46,6 @@ impl Resolver {
         }
     }
 
-    /// `Warning: variable 'name' has no type declaration.` for a `var`
-    /// binding without a type annotation (`LintEvaluator` id 1009,
-    /// `kWarning_NoTypeDecl_specific`; `Parser.parseTypedIdentifier` sets
-    /// `no_anno` only when the colon is absent, so `var x:*` stays quiet).
-    pub(crate) fn warn_missing_type(&mut self, file: usize, span: Span, name: &str) {
-        self.diagnostics.push(Diagnostic {
-            path: self.files[file].clone(),
-            message: format!("variable '{name}' has no type declaration."),
-            span,
-            severity: Severity::Warning,
-            code: AscCode::NoTypeDecl,
-        });
-    }
-
-    /// `Warning: parameter 'name' has no type declaration.` for a
-    /// function/catch parameter without a type annotation (rest
-    /// parameters and `*` annotations stay quiet, like the variable
-    /// rule `var x:*`).
-    pub(crate) fn warn_missing_param_type(&mut self, file: usize, span: Span, name: &str) {
-        self.diagnostics.push(Diagnostic {
-            path: self.files[file].clone(),
-            message: format!("parameter '{name}' has no type declaration."),
-            span,
-            severity: Severity::Warning,
-            code: AscCode::NoTypeDecl,
-        });
-    }
-
     /// Warn when `name` already binds a parameter in `scope`.
     /// Parameters bind once each, so any existing same-scope binding is a
     /// previous parameter (a previous `var` in the same function scope
@@ -117,7 +89,7 @@ impl Resolver {
                     message: "Duplicate function definition.".to_string(),
                     span: name_span,
                     severity: Severity::Error,
-                    code: AscCode::Uncoded,
+                    code: AscCode::DuplicateFunctionDefinition,
                 });
             }
         } else {
@@ -261,6 +233,23 @@ fn printed_ty(ty: Option<&TypeExpression>) -> String {
     ty.map_or_else(|| "*".to_string(), print_ty)
 }
 
+/// Diagnostic code for one unresolved use, from the use kind and
+/// severity (`kError_UnfoundProperty` 1120 for lowercase loads).
+fn unresolved_code(kind: UseKind, unfound: bool, severity: Severity) -> AscCode {
+    if unfound {
+        return AscCode::UnfoundProperty;
+    }
+    if severity != Severity::Error {
+        return AscCode::Uncoded;
+    }
+    match kind {
+        UseKind::BareCall | UseKind::NewCall | UseKind::MethodCall => AscCode::UndefinedMethod,
+        UseKind::MemberAccess => AscCode::StrictUndefinedProperty,
+        UseKind::Type => AscCode::UnknownType,
+        _ => AscCode::Uncoded,
+    }
+}
+
 impl Resolver {
     /// Phrase one unresolved use as a diagnostic, mirroring the
     /// reference's strict-method / undefined-property / unknown-type /
@@ -387,7 +376,7 @@ impl Resolver {
         // use kind, never from the message rendered above.
         let unfound =
             matches!(use_.kind, UseKind::Load | UseKind::CallBase) && !starts_uppercase(name);
-        let code = AscCode::unfound_property(unfound);
+        let code = unresolved_code(use_.kind, unfound, severity);
         self.diagnostics.push(Diagnostic {
             path: self.files[use_.file].clone(),
             message,

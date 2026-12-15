@@ -27,11 +27,23 @@ fn dup_var_at_package_level_conflicts() {
     let all = messages(&resolution);
     assert_eq!(
         all,
-        vec![(
-            "A conflict exists with definition dupE1 in namespace internal. [at 3:5]".to_string(),
-            3,
-            5
-        )],
+        vec![
+            (
+                "var 'dupE1' will be scoped to the default namespace: : internal.  It will not be visible outside of this package.".to_string(),
+                2,
+                5
+            ),
+            (
+                "var 'dupE1' will be scoped to the default namespace: : internal.  It will not be visible outside of this package.".to_string(),
+                3,
+                5
+            ),
+            (
+                "A conflict exists with definition dupE1 in namespace internal. [at 3:5]".to_string(),
+                3,
+                5
+            ),
+        ],
         "{all:?}"
     );
 }
@@ -75,11 +87,18 @@ fn dup_class_over_var_errors_at_class_name() {
     let all = messages(&resolution);
     assert_eq!(
         all,
-        vec![(
-            "Duplicate class definition: Dup4. [at 3:14]".to_string(),
-            3,
-            14
-        )],
+        vec![
+            (
+                "var 'Dup4' will be scoped to the default namespace: : internal.  It will not be visible outside of this package.".to_string(),
+                2,
+                5
+            ),
+            (
+                "Duplicate class definition: Dup4. [at 3:14]".to_string(),
+                3,
+                14
+            ),
+        ],
         "{all:?}"
     );
 }
@@ -92,7 +111,14 @@ fn dup_function_over_class_errors_at_function_name() {
     let all = messages(&resolution);
     assert_eq!(
         all,
-        vec![("Duplicate function definition.".to_string(), 3, 10)],
+        vec![
+            (
+                "function 'Dup7' will be scoped to the default namespace: : internal.  It will not be visible outside of this package.".to_string(),
+                3,
+                10
+            ),
+            ("Duplicate function definition.".to_string(), 3, 10),
+        ],
         "{all:?}"
     );
 }
@@ -125,6 +151,16 @@ fn member_plain_fn_over_var_reports_override_then_dup() {
     assert_eq!(
         all,
         vec![
+            (
+                "var 'mv' will be scoped to the default namespace: Dup14: internal.  It will not be visible outside of this package.".to_string(),
+                2,
+                26
+            ),
+            (
+                "function 'mv' will be scoped to the default namespace: Dup14: internal.  It will not be visible outside of this package.".to_string(),
+                2,
+                43
+            ),
             ("Incompatible override. [at 2:43]".to_string(), 2, 43),
             ("Duplicate function definition.".to_string(), 2, 43),
         ],
@@ -142,11 +178,23 @@ fn member_fn_before_var_reports_only_conflict() {
     let all = messages(&resolution);
     assert_eq!(
         all,
-        vec![(
-            "A conflict exists with definition mv in namespace internal. [at 2:48]".to_string(),
-            2,
-            48
-        )],
+        vec![
+            (
+                "A conflict exists with definition mv in namespace internal. [at 2:48]".to_string(),
+                2,
+                48
+            ),
+            (
+                "function 'mv' will be scoped to the default namespace: DupF1: internal.  It will not be visible outside of this package.".to_string(),
+                2,
+                31
+            ),
+            (
+                "var 'mv' will be scoped to the default namespace: DupF1: internal.  It will not be visible outside of this package.".to_string(),
+                2,
+                48
+            ),
+        ],
         "{all:?}"
     );
 }

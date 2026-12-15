@@ -213,4 +213,9 @@ pub(crate) struct Staged {
     pub(crate) compat_version: String,
     /// Namespace manifests for CSS qualified type-selector resolution.
     pub(crate) manifests: NamespaceManifests,
+    /// AS3 lint warning blocks buffered at stage time: the reference
+    /// Lint pass runs only on a clean analyze (`As3Compiler.java:
+    /// 792-811`), so stage warnings print only after the driver
+    /// compile succeeds.
+    pub(crate) pending_warnings: Vec<String>,
 }

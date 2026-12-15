@@ -25,6 +25,9 @@ impl Resolver {
         let mut seen_here = HashSet::new();
         self.collect_def_namespaces(file, scope, &v.attrs, v.span);
         for b in &v.bindings {
+            // `LintEvaluator` missing-namespace warning precedes the
+            // no-type warning on the same binding (reference order).
+            self.warn_missing_namespace_decl(file, target, "var", &b.name, &v.attrs, b.span);
             // `LintEvaluator` id 1009: every untyped `var` binding warns
             // (`node.variable.no_anno`), in `for`/`for each` headers too.
             if b.ty.is_none() {
@@ -62,8 +65,18 @@ impl Resolver {
             }
             if let Some(init) = &b.init {
                 self.collect_expr(file, scope, init);
+                // Class-member initializers evaluate twice in the
+                // reference (`ConstantEvaluator.java:2636` + `:3611`):
+                // record the range for finish-time duplication. Locals
+                // (`ActivationBuilder` slots) skip the binding
+                // evaluation (`ConstantEvaluator.java:2627-2629`).
+                if self.scopes[target.0].kind == ScopeKind::Class {
+                    self.member_init_ranges
+                        .push((file, init.span.offset, init.span.end()));
+                }
                 if let Some(ty) = &b.ty {
-                    self.check_implicit_coercion(file, ty, init);
+                    let at_class = self.scopes[target.0].kind == ScopeKind::Class;
+                    self.check_implicit_coercion(file, ty, init, at_class);
                 }
                 // `var w = new Widget();` narrows `w` to `Widget`
                 // when the declaration is absent or `*`.
@@ -77,6 +90,19 @@ impl Resolver {
     fn collect_function(&mut self, file: usize, scope: ScopeId, f: &FunctionDef) {
         if let Some(name) = &f.name {
             let target = self.hoist_scope(scope);
+            // Constructors default to public: no warning
+            // (`LintEvaluator.java:1866-1869`).
+            let is_ctor = self.enclosing.last().is_some_and(|c| c.name == *name);
+            if !is_ctor {
+                self.warn_missing_namespace_decl(
+                    file,
+                    target,
+                    "function",
+                    name,
+                    &f.attrs,
+                    f.name_span.unwrap_or(f.span),
+                );
+            }
             self.check_dup_function(file, target, f);
             // Collisions with non-function definitions (class/var/…)
             // at package/class level are the reference's duplicate
@@ -158,9 +184,17 @@ impl Resolver {
                 .map(crate::ast::TypeExpression::qualified)
                 .collect(),
             members: HashMap::new(),
+            member_details: Vec::new(),
             is_namespace: false,
             is_dynamic: false,
+            is_final: false,
             span: i.span,
+        };
+        let iface_package = self.scopes[scope.0].package.clone().unwrap_or_default();
+        let iface_colon = if iface_package.is_empty() {
+            i.name.clone()
+        } else {
+            format!("{iface_package}:{}", i.name)
         };
         for m in &i.members {
             if let InterfaceMember::Method {
@@ -170,6 +204,20 @@ impl Resolver {
                 self.collect_def_namespaces(file, scope, attrs, i.span);
                 if let Some(n) = name {
                     info.members.insert(n.clone(), i.span);
+                    // Interface traits live under the interface namespace
+                    // (`FlowAnalyzer.java:6337-6356` scan): accessors by
+                    // their `get`/`set` attribute markers.
+                    info.member_details.push(crate::typed::MemberDetail {
+                        name: n.clone(),
+                        namespaces: vec![crate::typed::NamespaceView {
+                            kind: crate::typed::NsKind::Custom,
+                            uri: iface_colon.clone(),
+                        }],
+                        has_get: !attrs.iter().any(|a| a == "set"),
+                        has_set: attrs.iter().any(|a| a == "set"),
+                        has_method: !attrs.iter().any(|a| a == "get" || a == "set"),
+                        is_static: false,
+                    });
                 }
                 for p in &sig.params {
                     if let Some(ty) = &p.ty {
@@ -223,8 +271,10 @@ impl Resolver {
                     interfaces: Vec::new(),
                     bases: Vec::new(),
                     members: HashMap::new(),
+                    member_details: Vec::new(),
                     is_namespace: true,
                     is_dynamic: false,
+                    is_final: false,
                     span: stmt_span(stmt),
                 },
             );

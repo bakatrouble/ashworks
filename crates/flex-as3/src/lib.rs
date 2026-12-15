@@ -14,6 +14,7 @@ pub mod dependencies;
 pub mod embed;
 pub mod host_component;
 pub mod lowering;
+pub(crate) mod lowering_iface;
 pub mod managed;
 pub mod metadata;
 pub mod method_calls;

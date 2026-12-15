@@ -29,6 +29,9 @@
 
 pub mod calls;
 pub mod checks;
+pub mod coerce_infer;
+pub mod coerce_stmt;
+pub mod coerce_walk;
 pub mod collect_ctrl;
 pub mod collect_decl;
 pub mod collect_expr;
@@ -36,8 +39,14 @@ pub mod collect_stmt;
 pub mod core;
 pub mod deps;
 pub mod driver;
+pub mod driver_imports;
 pub mod flow_checks;
 pub mod infer;
+pub mod inherit_conflict;
+pub mod inherit_provider;
+pub mod inherit_views;
+pub mod lint_warn;
+pub mod literal_coercion;
 pub mod multi_names;
 pub mod namespaces;
 pub mod receiver;

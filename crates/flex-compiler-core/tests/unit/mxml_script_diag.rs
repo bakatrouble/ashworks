@@ -1,0 +1,227 @@
+//! MXML `<fx:Script>` ASC diagnostics over the generated class
+//! (`ImplementationCompiler.analyze*` delegate): inherited conflicts
+//! (1152), undefined loads/calls with member-initializer duplication
+//! and log-adapter de-duplication, literal coercions, and Lint
+//! warnings, all remapped to MXML lines. The framework chain is
+//! stubbed as `.as` sources (the ABC member tables read them the
+//! same way as SWC traits); a dummy `.swc` seed flips the catalog
+//! out of thin mode so name-resolution diagnostics surface.
+
+use flex_compiler_core::{
+    AscAdapter, CompileConfig, CssAdapter, Driver, LinkInput, MxmlAdapter, NoPreLink,
+    NullBenchmark, Source, SubCompiler, SwcAdapter, SymbolTable, mime,
+};
+use std::path::PathBuf;
+
+fn scratch(name: &str) -> PathBuf {
+    let dir = std::env::temp_dir().join(format!(
+        "flex-core-mxml-script-{name}-{}",
+        std::process::id()
+    ));
+    std::fs::create_dir_all(&dir).expect("scratch dir");
+    dir
+}
+
+fn write_stub(dir: &std::path::Path, rel: &str, text: &str) -> String {
+    let path = dir.join(rel);
+    std::fs::create_dir_all(path.parent().expect("parent")).expect("mkdir");
+    std::fs::write(&path, text).expect("write stub");
+    path.to_string_lossy().into_owned()
+}
+
+/// Symbols seeded with the stub framework chain (Application ->
+/// UIComponent with public x accessor aliased under both interfaces).
+fn seeded_symbols(dir: &std::path::Path) -> SymbolTable {
+    let mut symbols = SymbolTable::default();
+    for (qname, rel, text) in [
+        (
+            "mx.core.IFlexDisplayObject",
+            "mx/core/IFlexDisplayObject.as",
+            "package mx.core { public interface IFlexDisplayObject { function get x():Number; function set x(v:Number):void; } }",
+        ),
+        (
+            "mx.core.IVisualElement",
+            "mx/core/IVisualElement.as",
+            "package mx.core { public interface IVisualElement { function get x():Number; function set x(v:Number):void; } }",
+        ),
+        (
+            "mx.core.UIComponent",
+            "mx/core/UIComponent.as",
+            "package mx.core { import mx.core.IFlexDisplayObject; import mx.core.IVisualElement; public class UIComponent implements IFlexDisplayObject, IVisualElement { public function get x():Number { return 0; } public function set x(v:Number):void {} } }",
+        ),
+        (
+            "spark.components.Application",
+            "spark/components/Application.as",
+            "package spark.components { import mx.core.UIComponent; public class Application extends UIComponent {} }",
+        ),
+    ] {
+        let path = write_stub(dir, rel, text);
+        symbols.define(qname, &path);
+    }
+    // One dummy SWC-sourced definition flips the catalog out of thin
+    // mode (see `check_generated_scripts`): name resolution then
+    // diagnoses against the (otherwise stub-only) catalog.
+    symbols.define("flash.display.Sprite", "/nonexistent/playerglobal.swc");
+    symbols
+}
+
+fn compile_mxml(text: &str) -> Result<LinkInput, String> {
+    let dir = scratch("main");
+    let mut symbols = seeded_symbols(&dir);
+    let (asc, mxml, css, swc) = (
+        AscAdapter::new(),
+        MxmlAdapter::new(),
+        CssAdapter::new(),
+        SwcAdapter::new(),
+    );
+    let mut bench = NullBenchmark;
+    let mut driver = Driver::new(
+        CompileConfig::default(),
+        vec![&asc as &dyn SubCompiler, &mxml, &swc, &css],
+        &mut bench,
+    );
+    let mut pre = NoPreLink;
+    let roots = vec![Source::inline("Main.mxml", mime::MXML, text)];
+    driver
+        .compile(roots, &mut symbols, &mut pre)
+        .map_err(|err| err.to_string())
+}
+
+const HEAD: &str = r#"<s:Application xmlns:fx="http://ns.adobe.com/mxml/2009" xmlns:s="library://ns.adobe.com/flex/spark" xmlns:mx="library://ns.adobe.com/flex/mx">"#;
+
+fn app(inner: &str) -> String {
+    format!("{HEAD}{inner}</s:Application>")
+}
+
+fn block(line_text: &str, message: &str) -> String {
+    format!("Main.mxml(1):  Error: {message}\n\n{line_text}\n")
+}
+
+#[test]
+fn designlayer_script_var_conflicts_inherited() {
+    let text = app("<fx:DesignLayer><fx:Script>var x;</fx:Script></fx:DesignLayer>");
+    let err = compile_mxml(&text).expect_err("1152 conflict");
+    assert_eq!(
+        err,
+        block(
+            &text,
+            "A conflict exists with inherited definition mx.core:UIComponent.x in namespace public mx.core:IFlexDisplayObject mx.core:IVisualElement."
+        ),
+        "{err}"
+    );
+}
+
+#[test]
+fn root_script_undefined_binary_duplicates_each_diagnostic() {
+    let text = app("<fx:Script><![CDATA[var s = a & b < c;]]></fx:Script>");
+    let err = compile_mxml(&text).expect_err("undefined + coercion");
+    let one_pass = [
+        "Access of undefined property a.",
+        "Access of undefined property b.",
+        "Access of undefined property c.",
+        "Implicit coercion of a value of type Boolean to an unrelated type Number.",
+    ]
+    .iter()
+    .map(|msg| block(&text, msg))
+    .collect::<Vec<_>>()
+    .join("\n");
+    assert_eq!(err, format!("{one_pass}\n{one_pass}"), "{err}");
+}
+
+#[test]
+fn bare_undefined_member_init_deduplicates_to_one() {
+    let text = app("<fx:Script><![CDATA[var s = nosuchvar123;]]></fx:Script>");
+    let err = compile_mxml(&text).expect_err("undefined load");
+    assert_eq!(
+        err,
+        block(&text, "Access of undefined property nosuchvar123."),
+        "{err}"
+    );
+}
+
+#[test]
+fn multiline_script_maps_to_body_line() {
+    let text = format!(
+        "{HEAD}\n<fx:Script><![CDATA[\nvar s = nosuchvar123;\n]]></fx:Script>\n</s:Application>"
+    );
+    let err = compile_mxml(&text).expect_err("undefined load");
+    assert_eq!(
+        err,
+        "Main.mxml(3):  Error: Access of undefined property nosuchvar123.\n\nvar s = nosuchvar123;\n",
+        "{err}"
+    );
+}
+
+#[test]
+fn typed_bool_member_reports_incompatible_default_and_coercion() {
+    let text = app("<fx:Script><![CDATA[var s:Number = true;]]></fx:Script>");
+    let err = compile_mxml(&text).expect_err("typed literal mismatch");
+    assert_eq!(
+        err,
+        format!(
+            "{}\n{}",
+            block(
+                &text,
+                "Incompatible default value of type Boolean where Number is expected."
+            ),
+            block(
+                &text,
+                "Implicit coercion of a value of type Boolean to an unrelated type Number."
+            )
+        ),
+        "{err}"
+    );
+}
+
+#[test]
+fn script_function_undefined_call_errors_once() {
+    let text = app("<fx:Script>function f():void { nosuch123(); }</fx:Script>");
+    let err = compile_mxml(&text).expect_err("undefined call");
+    assert_eq!(
+        err,
+        block(&text, "Call to a possibly undefined method nosuch123."),
+        "{err}"
+    );
+}
+
+#[test]
+fn valid_script_has_no_diagnostics() {
+    let text = app(
+        "<fx:Script>public var greeting:String = \"hi\"; public function f():void { greeting = \"x\"; }</fx:Script>",
+    );
+    let link = compile_mxml(&text).expect("valid script compiles");
+    let unit = &link.units[0];
+    assert!(unit.diagnostics.is_empty(), "{:?}", unit.diagnostics);
+}
+
+#[test]
+fn private_script_diagnostics_are_ignored() {
+    // Everything inside `<fx:Private>` is skipped by the reference
+    // scanner (`MxmlScanner.java:300-313`): neither the inherited
+    // conflict for `x` nor the undefined load surfaces.
+    let text = app(
+        "<fx:Private><fx:Script><![CDATA[var x; var s = nosuchvar123;]]></fx:Script></fx:Private>",
+    );
+    let link = compile_mxml(&text).expect("private script compiles clean");
+    let joined = link.units[0].diagnostics.join("\n");
+    assert!(!joined.contains("nosuchvar123"), "{joined}");
+    assert!(!joined.contains("conflict exists"), "{joined}");
+}
+
+#[test]
+fn unqualified_script_var_warns_scoped_and_untyped() {
+    let text = app("<fx:Script>var s = 1;</fx:Script>");
+    let link = compile_mxml(&text).expect("valid script compiles");
+    let unit = &link.units[0];
+    let joined = unit.diagnostics.join("\n");
+    assert!(
+        joined.contains(
+            "var 's' will be scoped to the default namespace: Main: internal.  It will not be visible outside of this package."
+        ),
+        "{joined}"
+    );
+    assert!(
+        joined.contains("variable 's' has no type declaration."),
+        "{joined}"
+    );
+}

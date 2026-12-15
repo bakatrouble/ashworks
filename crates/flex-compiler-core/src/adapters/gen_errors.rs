@@ -101,8 +101,8 @@ pub(crate) fn debug_line_map(
     }
     if let Ok(doc) = flex_mxml::parser::parse(text) {
         let mut scripts = Vec::new();
-        collect_scripts(&doc.root, &mut scripts);
-        for (body, tag_line) in scripts {
+        collect_scripts(&doc.root, &mut scripts, false);
+        for (body, tag_line, _) in scripts {
             let Some(offset) = generated.code.find(&body) else {
                 continue;
             };
@@ -221,8 +221,8 @@ fn remap_line(text: &str, generated: &flex_mxml::r#gen::Generated, gen_line: u32
     }
     let doc = flex_mxml::parser::parse(text).ok()?;
     let mut scripts = Vec::new();
-    collect_scripts(&doc.root, &mut scripts);
-    for (body, tag_line) in scripts {
+    collect_scripts(&doc.root, &mut scripts, false);
+    for (body, tag_line, _) in scripts {
         let Some(offset) = generated.code.find(&body) else {
             continue;
         };
@@ -239,10 +239,18 @@ fn remap_line(text: &str, generated: &flex_mxml::r#gen::Generated, gen_line: u32
     None
 }
 
-/// Every `Node::Script` body with its tag line, in document order.
-fn collect_scripts(node: &Node, out: &mut Vec<(String, u32)>) {
+/// Every `Node::Script` body with its tag line, in document order;
+/// the third element marks bodies inside a `<fx:Private>` subtree
+/// (the reference scanner ignores Private contents entirely,
+/// `MxmlScanner.java:300-313`).
+pub(crate) fn collect_scripts(node: &Node, out: &mut Vec<(String, u32, bool)>, in_private: bool) {
     match node {
-        Node::Script { text, line, .. } => out.push((text.clone(), *line)),
+        Node::Script { text, line, .. } => out.push((text.clone(), *line, in_private)),
+        Node::Private { children, .. } => {
+            for child in children {
+                collect_scripts(child, out, true);
+            }
+        }
         Node::Application { children, .. }
         | Node::Component { children, .. }
         | Node::Anonymous { children, .. }
@@ -261,13 +269,12 @@ fn collect_scripts(node: &Node, out: &mut Vec<(String, u32)>) {
         | Node::Vector { children, .. }
         | Node::Library { children, .. }
         | Node::Definition { children, .. }
-        | Node::Private { children, .. }
         | Node::DesignLayer { children, .. }
         | Node::Reparent { children, .. }
         | Node::InlineComponent { children, .. }
         | Node::Request { children, .. } => {
             for child in children {
-                collect_scripts(child, out);
+                collect_scripts(child, out, in_private);
             }
         }
         Node::Style { .. }

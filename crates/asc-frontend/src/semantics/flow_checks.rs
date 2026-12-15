@@ -5,7 +5,7 @@
 use super::core::Resolver;
 use super::symbols::{BindingKind, Diagnostic, ScopeId, ScopeKind, Severity};
 use super::util::position_trailer;
-use crate::ast::{Expr, ExprKind, FunctionDef, Stmt, TypeExpression};
+use crate::ast::{Expr, FunctionDef, Stmt};
 use crate::diag::AscCode;
 use crate::lexer::Span;
 
@@ -50,7 +50,7 @@ impl Resolver {
                 ),
                 span: name_span,
                 severity: Severity::Error,
-                code: AscCode::Uncoded,
+                code: AscCode::DuplicateClassDefinition,
             });
         }
     }
@@ -82,7 +82,7 @@ impl Resolver {
             ),
             span: name_span,
             severity: Severity::Error,
-            code: AscCode::Uncoded,
+            code: AscCode::DuplicateInterfaceDefinition,
         });
         if over_class {
             for _ in 0..2 {
@@ -126,7 +126,7 @@ impl Resolver {
                 ),
                 span,
                 severity: Severity::Error,
-                code: AscCode::Uncoded,
+                code: AscCode::ConflictingNameInNamespace,
             });
         }
     }
@@ -160,7 +160,7 @@ impl Resolver {
                 message: format!("Incompatible override.{}", position_trailer(&name_span)),
                 span: name_span,
                 severity: Severity::Error,
-                code: AscCode::Uncoded,
+                code: AscCode::DuplicateFunctionDefinition,
             });
         }
         self.diagnostics.push(Diagnostic {
@@ -168,7 +168,7 @@ impl Resolver {
             message: "Duplicate function definition.".to_string(),
             span: name_span,
             severity: Severity::Error,
-            code: AscCode::Uncoded,
+            code: AscCode::DuplicateFunctionDefinition,
         });
     }
 
@@ -273,51 +273,6 @@ impl Resolver {
             code: AscCode::Uncoded,
         });
     }
-
-    /// Error for a value-typed `var` initialized with a literal of an
-    /// unrelated value type (`Implicit coercion of a value of type String
-    /// to an unrelated type int.`, at the value like the reference).
-    pub(crate) fn check_implicit_coercion(
-        &mut self,
-        file: usize,
-        declared: &TypeExpression,
-        init: &Expr,
-    ) {
-        if !declared.args.is_empty() {
-            return;
-        }
-        // Only value-typed declarations coerce (`*`/object/void accept
-        // anything; `null` has no literal family of its own here).
-        let declared_family = value_family(&declared.base);
-        if declared_family == 0 {
-            return;
-        }
-        let actual = match &init.kind {
-            ExprKind::Str(_) => "String",
-            ExprKind::Bool(_) => "Boolean",
-            ExprKind::Number(text) => {
-                if text.bytes().any(|b| b == b'.' || b == b'e' || b == b'E') {
-                    "Number"
-                } else {
-                    "int"
-                }
-            }
-            _ => return,
-        };
-        if value_family(actual) != declared_family {
-            self.diagnostics.push(Diagnostic {
-                path: self.files[file].clone(),
-                message: format!(
-                    "Implicit coercion of a value of type {actual} to an unrelated type {}.{}",
-                    declared.base,
-                    position_trailer(&init.span),
-                ),
-                span: init.span,
-                severity: Severity::Error,
-                code: AscCode::Uncoded,
-            });
-        }
-    }
 }
 
 /// Whether a typed `return <value>;` exists outside nested function bodies
@@ -366,16 +321,5 @@ fn value_end(span: &Span) -> Span {
         len: 0,
         line: span.line,
         column: span.column + span.len as u32,
-    }
-}
-
-/// Value-type family for implicit-coercion comparison (`*` and anything
-/// else never coerce): numerics together, `String` and `Boolean` apart.
-fn value_family(ty: &str) -> u8 {
-    match ty {
-        "int" | "uint" | "Number" => 1,
-        "String" => 2,
-        "Boolean" => 3,
-        _ => 0,
     }
 }

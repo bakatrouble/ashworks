@@ -154,6 +154,115 @@ pub(crate) struct StoredClass {
     pub base: Option<String>,
     pub interfaces: Vec<String>,
     pub meta: ClassMeta,
+    /// Per-trait namespace/access detail for inherited-slot matching
+    /// (`FlowAnalyzer` variable-definition check), merged by
+    /// (name, static) with namespace union across accessors.
+    pub member_details: Vec<asc_frontend::typed::MemberDetail>,
+    pub is_interface: bool,
+    pub is_final: bool,
+}
+
+/// Namespaces of one trait's multiname (QName single, Multiname set),
+/// mapped to ASC namespace identities (`ObjectValue` namespace kinds
+/// the reference builds when loading ABC traits).
+fn trait_namespaces(pool: &Pool, index: Name) -> Vec<asc_frontend::typed::NamespaceView> {
+    use asc_frontend::typed::{NamespaceView, NsKind};
+    use swf::avm2::types::{Multiname, Namespace};
+    let view = |namespace_index: u32| -> Option<NamespaceView> {
+        let namespace = pool
+            .namespaces
+            .get(namespace_index.checked_sub(1)? as usize)?;
+        let text = match namespace {
+            Namespace::Namespace(name)
+            | Namespace::Package(name)
+            | Namespace::PackageInternal(name)
+            | Namespace::Protected(name)
+            | Namespace::Explicit(name)
+            | Namespace::StaticProtected(name)
+            | Namespace::Private(name) => pool_str(pool, *name)?,
+        };
+        Some(match namespace {
+            Namespace::Private(_) => NamespaceView {
+                kind: NsKind::Private,
+                uri: text,
+            },
+            Namespace::Protected(_) => NamespaceView {
+                kind: NsKind::Protected,
+                uri: text,
+            },
+            Namespace::StaticProtected(_) => NamespaceView {
+                kind: NsKind::StaticProtected,
+                uri: text,
+            },
+            Namespace::PackageInternal(_) => NamespaceView::internal(&text),
+            Namespace::Package(_) => NamespaceView {
+                kind: NsKind::Public,
+                uri: text,
+            },
+            Namespace::Namespace(_) | Namespace::Explicit(_) => NamespaceView {
+                kind: NsKind::Custom,
+                uri: text,
+            },
+        })
+    };
+    let multiname = index
+        .0
+        .checked_sub(1)
+        .and_then(|i| pool.multinames.get(i as usize));
+    match multiname {
+        Some(Multiname::QName { namespace, .. } | Multiname::QNameA { namespace, .. }) => {
+            view(namespace.0).into_iter().collect()
+        }
+        Some(Multiname::Multiname { namespace_set, .. }) => namespace_set
+            .0
+            .checked_sub(1)
+            .and_then(|i| pool.namespace_sets.get(i as usize))
+            .map_or_else(Vec::new, |set| {
+                set.iter().filter_map(|ns| view(ns.0)).collect()
+            }),
+        _ => Vec::new(),
+    }
+}
+
+/// Merge one trait into the detail list by (name, static).
+fn merge_trait_detail(
+    details: &mut Vec<asc_frontend::typed::MemberDetail>,
+    name: &str,
+    namespaces: Vec<asc_frontend::typed::NamespaceView>,
+    kind: &swf::avm2::types::TraitKind,
+    is_static: bool,
+) {
+    use asc_frontend::typed::MemberDetail;
+    use swf::avm2::types::TraitKind;
+    let (has_get, has_set, has_method) = match kind {
+        TraitKind::Slot { .. } => (true, true, false),
+        TraitKind::Const { .. } | TraitKind::Getter { .. } => (true, false, false),
+        TraitKind::Setter { .. } => (false, true, false),
+        TraitKind::Method { .. } | TraitKind::Function { .. } => (false, false, true),
+        TraitKind::Class { .. } => return,
+    };
+    if let Some(existing) = details
+        .iter_mut()
+        .find(|d| d.name == name && d.is_static == is_static)
+    {
+        for ns in namespaces {
+            if !existing.namespaces.contains(&ns) {
+                existing.namespaces.push(ns);
+            }
+        }
+        existing.has_get |= has_get;
+        existing.has_set |= has_set;
+        existing.has_method |= has_method;
+    } else {
+        details.push(MemberDetail {
+            name: name.to_string(),
+            namespaces,
+            has_get,
+            has_set,
+            has_method,
+            is_static,
+        });
+    }
 }
 
 /// Record every class in one ABC image: instance traits plus the paired
@@ -170,17 +279,30 @@ pub(crate) fn parse_abc_into(bytes: &[u8], out: &mut HashMap<String, StoredClass
             continue;
         };
         let mut members: Vec<MemberInfo> = Vec::new();
+        let mut member_details: Vec<asc_frontend::typed::MemberDetail> = Vec::new();
         let mut meta = ClassMeta::default();
-        for trait_ref in instance.traits.iter().chain(class.traits.iter()) {
-            harvest_class_meta(pool, &abc, trait_ref, &mut meta, false);
-            let Some(name) = multiname_name(pool, trait_ref.name) else {
-                continue;
-            };
-            let info = member_info(pool, &abc, name, trait_ref);
-            if let Some(existing) = members.iter_mut().find(|m| m.name == info.name) {
-                merge_member(existing, &info);
-            } else {
-                members.push(info);
+        for (is_static, traits) in [
+            (false, instance.traits.iter().collect::<Vec<_>>()),
+            (true, class.traits.iter().collect::<Vec<_>>()),
+        ] {
+            for trait_ref in traits {
+                harvest_class_meta(pool, &abc, trait_ref, &mut meta, false);
+                let Some(name) = multiname_name(pool, trait_ref.name) else {
+                    continue;
+                };
+                merge_trait_detail(
+                    &mut member_details,
+                    &name,
+                    trait_namespaces(pool, trait_ref.name),
+                    &trait_ref.kind,
+                    is_static,
+                );
+                let info = member_info(pool, &abc, name, trait_ref);
+                if let Some(existing) = members.iter_mut().find(|m| m.name == info.name) {
+                    merge_member(existing, &info);
+                } else {
+                    members.push(info);
+                }
             }
         }
         let base = multiname_qname(pool, instance.super_name);
@@ -196,6 +318,9 @@ pub(crate) fn parse_abc_into(bytes: &[u8], out: &mut HashMap<String, StoredClass
                 base,
                 interfaces,
                 meta,
+                member_details,
+                is_interface: instance.is_interface,
+                is_final: instance.is_final,
             },
         );
     }

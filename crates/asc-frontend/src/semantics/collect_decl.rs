@@ -1,10 +1,12 @@
 //! Semantics: Collection: packages, imports, blocks, classes.
 
 use super::core::{ClassCtx, ImportUse, Resolver, Use, UseKind, is_external, split_dotted};
+use super::inherit_provider::{ClassVarBinding, ClassVarRec, member_details_of};
 use super::symbols::{BindingKind, ItemInfo, PackageSymbols, ScopeId, ScopeKind, WildcardImport};
 use super::util::{accessor_name, is_keyword_attr, qualify};
-use crate::ast::{ClassDef, Import, Package, PackageItem, Stmt};
+use crate::ast::{ClassDef, Import, Package, PackageItem, Stmt, TypeExpression};
 use crate::lexer::Span;
+use crate::typed::MemberDetail;
 use std::collections::HashMap;
 
 impl Resolver {
@@ -174,12 +176,98 @@ impl Resolver {
         }
     }
 
+    /// Dotted QName for a written type name in `scope`: qualified forms
+    /// pass through (colon-folded), short names resolve through the
+    /// import binding in scope, then the same-package rule.
+    pub(crate) fn resolve_qname(&self, scope: ScopeId, ty: &TypeExpression) -> String {
+        let written = ty.base.clone();
+        if written.contains('.') || written.contains(':') {
+            return written.replace(':', ".");
+        }
+        if let Some((bscope, kind)) = self.binding_scope_of(scope, &written) {
+            match kind {
+                BindingKind::Import { path, .. } => return path.replace(':', "."),
+                BindingKind::Class | BindingKind::Interface | BindingKind::Namespace => {
+                    let pkg = self.scopes[bscope.0].package.clone().unwrap_or_default();
+                    return qualify(Some(&pkg), &written);
+                }
+                _ => {}
+            }
+        }
+        let pkg = self.scopes[scope.0].package.clone().unwrap_or_default();
+        qualify(Some(&pkg), &written)
+    }
+
+    fn bind_class_member(&mut self, file: usize, class_scope: ScopeId, m: &Stmt) {
+        match m {
+            Stmt::Var(v) => {
+                for b in &v.bindings {
+                    self.check_conflict_var(file, class_scope, &b.name, b.span);
+                    let kind = if v.is_const {
+                        BindingKind::Const
+                    } else {
+                        BindingKind::Var
+                    };
+                    self.bind(class_scope, &b.name, kind, b.span);
+                }
+            }
+            Stmt::Function(f) => {
+                if let Some(name) = accessor_name(f) {
+                    self.bind(
+                        class_scope,
+                        &name,
+                        BindingKind::Function,
+                        f.name_span.unwrap_or(f.span),
+                    );
+                }
+            }
+            Stmt::Class(nested) => {
+                self.bind(
+                    class_scope,
+                    &nested.name,
+                    BindingKind::Class,
+                    nested.name_span.unwrap_or(nested.span),
+                );
+            }
+            Stmt::Interface(nested) => {
+                self.bind(
+                    class_scope,
+                    &nested.name,
+                    BindingKind::Interface,
+                    nested.name_span.unwrap_or(nested.span),
+                );
+            }
+            Stmt::NamespaceDef {
+                name,
+                name_span,
+                span,
+                ..
+            } => {
+                self.bind(
+                    class_scope,
+                    name,
+                    BindingKind::Namespace,
+                    name_span.unwrap_or(*span),
+                );
+            }
+            _ => {}
+        }
+    }
+
     #[allow(
         clippy::too_many_lines,
         reason = "single-pass class collection mirroring the reference scope walk"
     )]
     pub(crate) fn collect_class(&mut self, file: usize, scope: ScopeId, c: &ClassDef) {
         let target = self.hoist_scope(scope);
+        self.warn_missing_namespace_decl(
+            file,
+            target,
+            "class",
+            &c.name,
+            &c.attrs,
+            c.name_span.unwrap_or(c.span),
+        );
         self.check_dup_class(file, target, &c.name, c.name_span.unwrap_or(c.span));
         self.bind(
             target,
@@ -199,61 +287,34 @@ impl Resolver {
         }
         let class_scope = self.push_scope(ScopeKind::Class, scope, None);
         self.scopes[class_scope.0].class_name = Some(c.name.clone());
+        let package = self.scopes[scope.0].package.clone().unwrap_or_default();
+        let colon_qname = if package.is_empty() {
+            c.name.clone()
+        } else {
+            format!("{package}:{}", c.name)
+        };
+        let mut member_details: Vec<MemberDetail> = Vec::new();
+        let mut own_members: Vec<(u32, MemberDetail)> = Vec::new();
+        let mut class_var_bindings: Vec<ClassVarBinding> = Vec::new();
         // Member names first (so method bodies see later fields).
-        for m in &c.members {
-            match m {
-                Stmt::Var(v) => {
-                    for b in &v.bindings {
-                        self.check_conflict_var(file, class_scope, &b.name, b.span);
-                        let kind = if v.is_const {
-                            BindingKind::Const
-                        } else {
-                            BindingKind::Var
-                        };
-                        self.bind(class_scope, &b.name, kind, b.span);
-                    }
-                }
-                Stmt::Function(f) => {
-                    if let Some(name) = accessor_name(f) {
-                        self.bind(
-                            class_scope,
-                            &name,
-                            BindingKind::Function,
-                            f.name_span.unwrap_or(f.span),
-                        );
-                    }
-                }
-                Stmt::Class(nested) => {
-                    self.bind(
-                        class_scope,
-                        &nested.name,
-                        BindingKind::Class,
-                        nested.name_span.unwrap_or(nested.span),
-                    );
-                }
-                Stmt::Interface(nested) => {
-                    self.bind(
-                        class_scope,
-                        &nested.name,
-                        BindingKind::Interface,
-                        nested.name_span.unwrap_or(nested.span),
-                    );
-                }
-                Stmt::NamespaceDef {
-                    name,
-                    name_span,
-                    span,
-                    ..
-                } => {
-                    self.bind(
-                        class_scope,
-                        name,
-                        BindingKind::Namespace,
-                        name_span.unwrap_or(*span),
-                    );
-                }
-                _ => {}
+        for (index, m) in c.members.iter().enumerate() {
+            let index = u32::try_from(index).unwrap_or(u32::MAX);
+            for detail in member_details_of(m, &package, &colon_qname) {
+                own_members.push((index, detail.clone()));
+                member_details.push(detail);
             }
+            if let Stmt::Var(v) = m {
+                for b in &v.bindings {
+                    class_var_bindings.push(ClassVarBinding {
+                        name: b.name.clone(),
+                        span: b.span,
+                        attrs: v.attrs.clone(),
+                        is_static: v.attrs.iter().any(|a| a == "static"),
+                        index,
+                    });
+                }
+            }
+            self.bind_class_member(file, class_scope, m);
         }
         if let Some(pkg) = self.scopes[scope.0].package.clone() {
             let mut members = HashMap::new();
@@ -286,13 +347,30 @@ impl Resolver {
                             .collect(),
                         bases: Vec::new(),
                         members,
+                        member_details: member_details.clone(),
                         is_namespace: false,
                         is_dynamic: c.attrs.iter().any(|a| a == "dynamic"),
+                        is_final: c.attrs.iter().any(|a| a == "final"),
                         span: c.span,
                     },
                 );
             }
         }
+        self.class_vars.push(ClassVarRec {
+            file,
+            name: c.name.clone(),
+            package: package.clone(),
+            base: c.base.as_ref().map(|b| self.resolve_qname(scope, b)),
+            base_span: c.base.as_ref().map(|b| b.span),
+            is_final: c.attrs.iter().any(|a| a == "final"),
+            interfaces: c
+                .interfaces
+                .iter()
+                .map(|i| self.resolve_qname(scope, i))
+                .collect(),
+            vars: class_var_bindings,
+            own_members,
+        });
         // Bodies.
         for m in &c.members {
             self.collect_stmt(file, class_scope, m);

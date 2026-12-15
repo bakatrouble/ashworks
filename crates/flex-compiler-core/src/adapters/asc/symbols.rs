@@ -92,7 +92,7 @@ pub(super) fn harvest_multi_names(
 /// unmodified path). Stub sources are written to a scratch dir on
 /// demand — the same provisioning shape as the hermetic
 /// generated-unit tests.
-pub(super) fn augmented_symbols(symbols: &crate::SymbolTable) -> Option<crate::SymbolTable> {
+pub(crate) fn augmented_symbols(symbols: &crate::SymbolTable) -> Option<crate::SymbolTable> {
     let mut augmented = crate::SymbolTable {
         definitions: symbols.definitions.clone(),
         multi_names: symbols.multi_names.clone(),

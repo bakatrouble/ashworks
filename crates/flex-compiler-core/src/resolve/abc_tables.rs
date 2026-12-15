@@ -43,6 +43,9 @@ fn parse_source_tables(location: &str) -> Option<SharedTables> {
                 base: info.base.clone(),
                 interfaces: info.interfaces.clone(),
                 members: info.members.keys().cloned().collect(),
+                member_details: info.member_details.clone(),
+                is_interface: false,
+                is_final: info.is_final,
             });
         }
         for info in symbols.interfaces.values() {
@@ -51,6 +54,9 @@ fn parse_source_tables(location: &str) -> Option<SharedTables> {
                 base: None,
                 interfaces: info.bases.clone(),
                 members: info.members.keys().cloned().collect(),
+                member_details: info.member_details.clone(),
+                is_interface: true,
+                is_final: info.is_final,
             });
         }
     }
@@ -231,6 +237,22 @@ fn fold_vector_specializations(out: &mut HashMap<String, StoredClass>) {
             }
         }
     }
+    let mut extra_details = Vec::new();
+    for suffix in ["$int", "$uint", "$double", "$object"] {
+        let key = format!("{GENERIC}{suffix}");
+        if let Some(spec) = out.get(&key) {
+            for detail in &spec.member_details {
+                if !extra_details
+                    .iter()
+                    .any(|known: &asc_frontend::typed::MemberDetail| {
+                        known.name == detail.name && known.is_static == detail.is_static
+                    })
+                {
+                    extra_details.push(detail.clone());
+                }
+            }
+        }
+    }
     if let Some(generic) = out.get_mut(GENERIC) {
         for member in extra {
             if !generic
@@ -239,6 +261,15 @@ fn fold_vector_specializations(out: &mut HashMap<String, StoredClass>) {
                 .any(|known| known.name == member.name)
             {
                 generic.members.push(member);
+            }
+        }
+        for detail in extra_details {
+            if !generic
+                .member_details
+                .iter()
+                .any(|known| known.name == detail.name && known.is_static == detail.is_static)
+            {
+                generic.member_details.push(detail);
             }
         }
     }
@@ -336,6 +367,9 @@ impl ClassCatalog for AbcMemberTables<'_> {
                 .iter()
                 .map(|member| member.name.clone())
                 .collect(),
+            member_details: stored.member_details.clone(),
+            is_interface: stored.is_interface,
+            is_final: stored.is_final,
         })
     }
 

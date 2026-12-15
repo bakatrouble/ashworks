@@ -1,9 +1,9 @@
 //! Semantics: Resolver driver: sources in, diagnostics out.
 
-use super::core::{ImportUse, Resolver, Use, UseKind, is_external, is_external_head, split_dotted};
+use super::core::{Resolver, Use, UseKind, is_external, is_external_head, split_dotted};
 use super::deps::{DefinitionCatalog, normalize_qname};
-use super::symbols::{Diagnostic, Resolution, ScopeId, ScopeKind, Severity};
-use super::util::{package_has, position_trailer};
+use super::symbols::{Resolution, ScopeId, ScopeKind};
+use super::util::package_has;
 use crate::ast::Program;
 use crate::diag::AscCode;
 use crate::typed::ClassCatalog;
@@ -14,6 +14,7 @@ impl Resolver {
     pub fn add_source(&mut self, path: &str, program: &Program) {
         let file = self.files.len();
         self.files.push(path.to_string());
+        self.programs.push(program.clone());
         let file_scope = self.push_scope(ScopeKind::File, ScopeId(0), None);
         for pkg in &program.packages {
             self.collect_package(file, file_scope, pkg);
@@ -55,6 +56,10 @@ impl Resolver {
         classes: Option<&dyn ClassCatalog>,
     ) -> Resolution {
         self.closed_world = catalog.is_some();
+        // FlowAnalyzer inherited-conflict pass precedes the
+        // ConstantEvaluator-shaped use checks (`As3Compiler.java:598`
+        // analyze2 before `:789` analyze4).
+        self.check_inherited_conflicts(classes);
         let mut uses = std::mem::take(&mut self.uses);
         // Stable: collection already walks in source order; the sort only
         // guards against future out-of-order collectors.
@@ -80,6 +85,12 @@ impl Resolver {
         for use_ in &rest {
             self.check_use(use_, catalog, classes);
         }
+        // ConstantEvaluator-shaped coercion pass over the finished
+        // tree (`As3Compiler.java:789` analyze4), then the
+        // member-initializer double-evaluation duplication
+        // (`ConstantEvaluator.java:2636` + `:3611`).
+        self.check_coercions();
+        self.duplicate_member_init_diagnostics();
         Resolution {
             packages: self.packages,
             diagnostics: self.diagnostics,
@@ -87,64 +98,6 @@ impl Resolver {
     }
 
     // ---------- resolution ----------
-
-    pub(crate) fn check_import(
-        &mut self,
-        import: &ImportUse,
-        catalog: Option<&dyn DefinitionCatalog>,
-    ) {
-        if is_external(&import.path) {
-            return;
-        }
-        if !self.import_ok(&import.path, import.wildcard, catalog) {
-            // Dotted imports carry the separator position for the
-            // reference `(line): col:` block; undotted ones keep the
-            // position-free shape.
-            let message = match import.dot {
-                Some(dot) => {
-                    format!(
-                        "unresolved import `{}`{}",
-                        import.path,
-                        position_trailer(&dot)
-                    )
-                }
-                None => format!("unresolved import `{}`", import.path),
-            };
-            self.diagnostics.push(Diagnostic {
-                path: self.files[import.file].clone(),
-                message,
-                span: import.span,
-                severity: Severity::Error,
-                code: AscCode::Uncoded,
-            });
-        }
-    }
-
-    /// Shared import-resolvability test: external prefixes always resolve;
-    /// explicit paths need a known package item (local tables or the shared
-    /// catalog); wildcards need a known package (local tables or the
-    /// catalog's package index); top-level `import Foo;` is accepted as
-    /// dynamic.
-    pub(crate) fn import_ok(
-        &self,
-        path: &str,
-        wildcard: bool,
-        catalog: Option<&dyn DefinitionCatalog>,
-    ) -> bool {
-        if is_external(path) {
-            return true;
-        }
-        if wildcard {
-            let package = path.trim_end_matches(".*");
-            self.packages.contains_key(package) || catalog.is_some_and(|c| c.has_package(package))
-        } else if let Some((pkg, item)) = split_dotted(path) {
-            self.packages.get(pkg).is_some_and(|p| package_has(p, item))
-                || catalog.is_some_and(|c| c.has_definition(&normalize_qname(path)))
-        } else {
-            // `import Foo;` — a top-level name; accept (dynamic).
-            true
-        }
-    }
 
     pub(crate) fn check_use(
         &mut self,
@@ -345,7 +298,7 @@ impl Resolver {
                 return true;
             }
             for w in &s.wildcards {
-                if w.external {
+                if w.external && !self.wildcard_strict {
                     return true;
                 }
                 if self

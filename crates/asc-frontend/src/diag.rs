@@ -20,6 +20,16 @@
 //!   `ErrorConstants.java:76`, rendered at `ErrorConstants.java:281`.
 //! * `kError_UnfoundProperty` = 1120 — `ErrorConstants.java:113`, rendered at
 //!   `ErrorConstants.java:318`.
+//! * `kError_ConflictingInheritedNameInNamespace` = 1152 —
+//!   `ErrorConstants.java:143`, rendered at `ErrorConstants.java:348`.
+//! * `kError_ImplicitCoercisionOfUnrelatedType` = 1067 —
+//!   `ErrorConstants.java:73`, rendered at `ErrorConstants.java:278`;
+//!   `kError_ImplicitCoercionToSubtype` = 1118 — `ErrorConstants.java:111`,
+//!   rendered at `ErrorConstants.java:316`.
+//! * `kError_IncompatibleDefaultValue` = 1184 — `ErrorConstants.java:170`,
+//!   rendered at `ErrorConstants.java:375`.
+//! * `kWarning_BadBoolAssignment_specific` = 3591 —
+//!   `WarningConstants.java:482`, rendered at `WarningConstants.java:1192`.
 //! * `kError_Lexical_LineTerminatorInSingleQuotedStringLiteral` = 1094 —
 //!   `ErrorConstants.java:91`, rendered at `ErrorConstants.java:296`
 //!   (double-quoted form 1095, `:92` / `:297`).
@@ -45,6 +55,49 @@ pub enum AscCode {
     LineTerminatorInStringLiteral,
     /// `kError_UnfoundProperty` (1120) — bare `Access of undefined property`.
     UnfoundProperty,
+    /// `kError_ConflictingInheritedNameInNamespace` (1152) — a
+    /// `var`/`const` definition whose name matches an inherited slot
+    /// (`FlowAnalyzer.java:3433-3436`).
+    ConflictingInheritedName,
+    /// `kError_ImplicitCoercisionOfUnrelatedType` (1067) —
+    /// `Context.coerce` unrelated-type error (`Context.java:788`).
+    ImplicitCoercion,
+    /// `kError_ImplicitCoercionToSubtype` (1118) — `Context.coerce`
+    /// widening-cast error (`Context.java:778`).
+    ImplicitCoercionToSubtype,
+    /// `kError_IncompatibleDefaultValue` (1184) — class-member
+    /// initializer constant incompatible with the declared type
+    /// (`ConstantEvaluator.java:2648`).
+    IncompatibleDefaultValue,
+    /// `kWarning_BadBoolAssignment_specific` (3591) — non-Boolean value
+    /// flowing into a Boolean slot (`LintEvaluator.java:902`).
+    BadBoolAssignment,
+    /// `kWarning_MissingNamespaceDecl_specific` (1085) — definition
+    /// without an access modifier at package/class level
+    /// (`LintEvaluator.java:1828`, `:1873`, `:2442`).
+    MissingNamespaceDecl,
+    /// `Duplicate function definition.` / same-class trait
+    /// incompatibility (declaration-merge family).
+    DuplicateFunctionDefinition,
+    /// `Duplicate class definition: X.`
+    DuplicateClassDefinition,
+    /// `Duplicate interface definition: X.`
+    DuplicateInterfaceDefinition,
+    /// `A conflict exists with definition X in namespace internal.`
+    /// (same-scope `var`/`const` redefinition, `FlowAnalyzer.java:3446`).
+    ConflictingNameInNamespace,
+    /// Unresolved import (`resolveImportStatements` family; the
+    /// driver resolves imports, generated-unit script checks skip it).
+    UnresolvedImport,
+    /// Strict undefined-method errors (1119 bare / 1061 through a
+    /// reference, `ErrorConstants.java:120`/`:59`).
+    UndefinedMethod,
+    /// `kError_Strict_UndefinedProperty` (1062) — possibly-undefined
+    /// property through a statically-typed reference.
+    StrictUndefinedProperty,
+    /// `kError_UnknownType` (1046) — type name not found in a closed
+    /// world (`ErrorConstants.java:51`).
+    UnknownType,
 }
 
 impl AscCode {
@@ -69,6 +122,8 @@ impl AscCode {
                 | Self::AssignmentWithinConditional
                 | Self::DuplicateArgumentNames
                 | Self::DuplicateVariableDef
+                | Self::BadBoolAssignment
+                | Self::MissingNamespaceDecl
         )
     }
 }

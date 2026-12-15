@@ -193,6 +193,13 @@ pub struct Resolver {
     /// off, only the type-table error remains. Off by default so the
     /// single-file spike resolver keeps its open-world shape.
     pub(crate) strict: bool,
+    /// Generated-unit wildcard strictness: external wildcard imports
+    /// (`flash.display.*` in MXML-generated classes) resolve only
+    /// through the finish-time catalog instead of short-circuiting
+    /// every bare name. The reference ASC resolves wildcard imports
+    /// against the real package tables, so undefined script loads
+    /// error even though the generated imports are wildcarded.
+    pub(crate) wildcard_strict: bool,
     /// Closed world: a definition catalog was supplied to
     /// `finish_with_catalog`. Unknown type names are then the reference
     /// `kError_UnknownType` (1046) error; without a catalog the resolver
@@ -205,58 +212,25 @@ pub struct Resolver {
     /// standalone package value; only bare package *values* reach
     /// `ConstantEvaluator`'s `kError_IllegalPackageReference` check.
     pub(crate) member_bases: HashSet<(usize, usize)>,
+    /// Retained programs for finish-time expression walks (binary
+    /// operand coercions mirror `ConstantEvaluator` analyze passes,
+    /// which run over the finished tree).
+    pub(crate) programs: Vec<crate::ast::Program>,
+    /// Class-level `var`/`const` definitions for the inherited-conflict
+    /// check (`FlowAnalyzer.java:3324-3448`).
+    pub(crate) class_vars: Vec<super::inherit_provider::ClassVarRec>,
+    /// Byte ranges of class-member `var`/`const` initializers
+    /// (`(file, start, end)`): the reference evaluates a member
+    /// initializer twice (`ConstantEvaluator.java:2636` binding
+    /// evaluation plus `:3611` instance-initializer evaluation), so
+    /// error diagnostics inside these ranges duplicate at finish.
+    pub(crate) member_init_ranges: Vec<(usize, usize, usize)>,
+    /// Spans of error diagnostics the instance-initializer evaluation
+    /// does not re-emit (the binding evaluation's
+    /// `IncompatibleDefaultValue` and its paired instance-init
+    /// coercion): excluded from the member-init duplication above.
+    pub(crate) no_dup_spans: Vec<Span>,
 }
-
-/// Playerglobal / top-level builtins bound in the global scope.
-pub(crate) const BUILTINS: &[&str] = &[
-    "trace",
-    // avmplus acceptance-shell globals (the shell, not the player).
-    "print",
-    "TEST",
-    "undefined",
-    "NaN",
-    "Infinity",
-    "parseInt",
-    "parseFloat",
-    "isNaN",
-    "isFinite",
-    "decodeURI",
-    "encodeURI",
-    "decodeURIComponent",
-    "encodeURIComponent",
-    "escape",
-    "unescape",
-    "arguments",
-    "AS3",
-    "Array",
-    "Boolean",
-    "Class",
-    "Date",
-    "Error",
-    "ArgumentError",
-    "DefinitionError",
-    "EvalError",
-    "RangeError",
-    "ReferenceError",
-    "SecurityError",
-    "SyntaxError",
-    "TypeError",
-    "URIError",
-    "VerifyError",
-    "Function",
-    "int",
-    "uint",
-    "Number",
-    "Object",
-    "RegExp",
-    "String",
-    "Vector",
-    "XML",
-    "XMLList",
-    "Namespace",
-    "QName",
-    "Math",
-];
 
 /// Import path prefixes that live outside the source path (playerglobal,
 /// framework, air). Anything else must resolve against the sources.
@@ -344,7 +318,7 @@ impl Resolver {
             wildcards: Vec::new(),
             class_name: None,
         };
-        for name in BUILTINS {
+        for name in super::util::BUILTINS {
             global.names.insert(
                 name.to_string(),
                 Binding {
@@ -368,14 +342,25 @@ impl Resolver {
             func_decls: HashMap::new(),
             implicit_globals: HashSet::new(),
             strict: false,
+            wildcard_strict: false,
             closed_world: false,
             member_bases: HashSet::new(),
+            programs: Vec::new(),
+            class_vars: Vec::new(),
+            member_init_ranges: Vec::new(),
+            no_dup_spans: Vec::new(),
         }
     }
 
     /// Enable `-strict` (undefined-call) errors.
     pub fn set_strict(&mut self, strict: bool) {
         self.strict = strict;
+    }
+
+    /// Generated-unit mode: wildcard imports resolve through the
+    /// catalog only (see `wildcard_strict`).
+    pub fn set_wildcard_strict(&mut self, strict: bool) {
+        self.wildcard_strict = strict;
     }
 }
 
