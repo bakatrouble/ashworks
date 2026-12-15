@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<s:Application xmlns:fx="http://ns.adobe.com/mxml/2009" xmlns:s="library://ns.adobe.com/flex/spark" xmlns:mx="library://ns.adobe.com/flex/mx">
+  <fx:Script><![CDATA[ public function done(e:*):void {} ]]></fx:Script>
+  <fx:Declarations>
+    <s:Fade id="fade" alphaFrom="0" alphaTo="1"/>
+    <mx:Glow id="glow" color="#ff0000"/>
+  </fx:Declarations>
+  <s:states><s:State name="normal"/><s:State name="hot"/></s:states>
+  <s:transitions>
+    <s:Transition fromState="normal" toState="hot" autoReverse="true">
+      <s:Sequence>
+        <s:Fade target="{btn}" alphaFrom="0.2" alphaTo="1" duration="200"/>
+        <mx:SetProperty target="{btn}" name="label" value="hot"/>
+      </s:Sequence>
+    </s:Transition>
+  </s:transitions>
+  <s:Button id="btn" label="go" showEffect="{fade}" hideEffect="{glow}" effectEnd="done(event)"/>
+</s:Application>

@@ -1,0 +1,10 @@
+{
+  "id": "mr-legacy-arrays",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [
+    "-generate-abstract-syntax-tree=false",
+    "-keep-generated-actionscript=true"
+  ],
+  "note": "legacy text path: fx:Array/Vector/Object/XML/XMLList initializers"
+}

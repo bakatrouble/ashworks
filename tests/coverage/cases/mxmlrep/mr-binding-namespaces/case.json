@@ -1,0 +1,7 @@
+{
+  "id": "mr-binding-namespaces",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [],
+  "note": "AST path: bindings with custom namespaces and E4X destinations"
+}

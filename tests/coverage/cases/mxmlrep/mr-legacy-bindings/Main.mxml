@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<s:Application xmlns:fx="http://ns.adobe.com/mxml/2009" xmlns:s="library://ns.adobe.com/flex/spark" xmlns:mx="library://ns.adobe.com/flex/mx" xmlns:fx2="http://ns.adobe.com/mxml/2009">
+  <fx:Script><![CDATA[
+    [Bindable] public var value:String = "x";
+    [Bindable] public var flag:Boolean = true;
+    public function fmt(a:String):String { return a; }
+  ]]></fx:Script>
+  <s:Label id="a" text="{value}"/>
+  <s:Label id="b" text="{fmt(value)} {value.toUpperCase()}"/>
+  <s:TextInput id="ti" text="@{value}"/>
+  <s:Label id="c" visible="{flag}"/>
+  <s:Label id="d" text="{value} {value}"/>
+</s:Application>

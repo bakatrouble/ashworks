@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<s:Skin xmlns:fx="http://ns.adobe.com/mxml/2009" xmlns:s="library://ns.adobe.com/flex/spark">
+  <fx:Metadata>[HostComponent('spark.components.Button')]</fx:Metadata>
+  <s:states><s:State name="up"/><s:State name="over"/><s:State name="down"/><s:State name="disabled"/></s:states>
+  <s:Rect id="background" left="0" right="0" top="0" bottom="0">
+    <s:fill><s:SolidColor color.up="0xcccccc" color.over="0xeeeeee"/></s:fill>
+  </s:Rect>
+  <s:Label id="labelDisplay" verticalCenter="0" horizontalCenter="0"/>
+</s:Skin>

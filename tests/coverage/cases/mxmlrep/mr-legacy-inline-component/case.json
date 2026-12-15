@@ -1,0 +1,10 @@
+{
+  "id": "mr-legacy-inline-component",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [
+    "-generate-abstract-syntax-tree=false",
+    "-keep-generated-actionscript=true"
+  ],
+  "note": "legacy text path: inline fx:Component item renderer with state overrides"
+}

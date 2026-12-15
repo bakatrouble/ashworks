@@ -1,0 +1,7 @@
+{
+  "id": "mr-array-properties",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [],
+  "note": "AST path: Array-typed custom-class properties initialized from text (parseArray)"
+}

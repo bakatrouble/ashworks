@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<s:Application xmlns:fx="http://ns.adobe.com/mxml/2009" xmlns:s="library://ns.adobe.com/flex/spark" xmlns:mx="library://ns.adobe.com/flex/mx">
+  <fx:Declarations>
+    <fx:Array id="arr"><fx:String>a</fx:String><fx:String>b</fx:String></fx:Array>
+    <fx:Array id="nums">1,2,3</fx:Array>
+    <fx:Vector type="String" id="vec"><fx:String>a</fx:String><fx:String>b</fx:String></fx:Vector>
+    <fx:Object id="obj"><fx:p1>v1</fx:p1><fx:p2>2</fx:p2></fx:Object>
+    <fx:XML id="xml"><r><a>1</a></r></fx:XML>
+    <fx:XMLList id="xl"><i>1</i><i>2</i></fx:XMLList>
+  </fx:Declarations>
+</s:Application>

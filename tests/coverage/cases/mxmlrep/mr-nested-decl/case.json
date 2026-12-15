@@ -1,0 +1,7 @@
+{
+  "id": "mr-nested-decl",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [],
+  "note": "AST path: inline component with declarations and state-specific children"
+}

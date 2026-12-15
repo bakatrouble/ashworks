@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<s:Application xmlns:fx="http://ns.adobe.com/mxml/2009" xmlns:s="library://ns.adobe.com/flex/spark" xmlns:mx="library://ns.adobe.com/flex/mx">
+  <fx:Script><![CDATA[ public function done(e:*):void {} ]]></fx:Script>
+  <fx:Declarations><s:Fade id="fade"/></fx:Declarations>
+  <s:states><s:State name="a"/><s:State name="b"/></s:states>
+  <s:Button id="btn" color="0xff0000" color.b="0x0000ff" fontStyle.b="italic"
+            showEffect.b="{fade}" effectEnd="done(event)"/>
+</s:Application>

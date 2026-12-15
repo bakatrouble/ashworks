@@ -1,0 +1,7 @@
+{
+  "id": "mr-root-styles",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [],
+  "note": "AST path: style/effect initializers declared on the document root"
+}

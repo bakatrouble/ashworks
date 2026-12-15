@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<s:Application xmlns:fx="http://ns.adobe.com/mxml/2009" xmlns:s="library://ns.adobe.com/flex/spark" xmlns:mx="library://ns.adobe.com/flex/mx" xmlns:local="*">
+  <fx:Declarations>
+    <local:MrHolder id="h" items="[1,2,3]" nums="a,b,c" label="hi"/>
+  </fx:Declarations>
+</s:Application>

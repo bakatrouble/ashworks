@@ -1,0 +1,7 @@
+{
+  "id": "mr-root-attrs-full",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [],
+  "note": "AST path: valid root attributes (frame, size, preloader, DPI provider, theme-free)"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "mr-component-styles",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [],
+  "note": "AST path: root style/effect initializers and state-qualified style overrides"
+}
