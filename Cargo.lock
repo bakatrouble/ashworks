@@ -887,6 +887,17 @@ name = "flex-localization"
 version = "0.1.0"
 
 [[package]]
+name = "flex-lsp"
+version = "0.1.0"
+dependencies = [
+ "asc-frontend",
+ "flex-compiler-core",
+ "flex-mxml",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
 name = "flex-media"
 version = "0.1.0"
 dependencies = [

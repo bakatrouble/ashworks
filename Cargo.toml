@@ -11,6 +11,7 @@ members = [
     "crates/flex-css",
     "crates/flex-linker",
     "crates/flex-localization",
+    "crates/flex-lsp",
     "crates/flex-media",
     "crates/flex-mxml",
     "crates/flex-oem",
@@ -46,6 +47,7 @@ quick-xml = "0.42"
 rayon = "1.12"
 roxmltree = "0.21"
 serde = "1.0.230"
+serde_json = "1"
 sha2 = "0.11"
 swf = "0.5"
 toml = "1.2.3"
