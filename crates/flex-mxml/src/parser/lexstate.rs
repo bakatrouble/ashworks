@@ -9,7 +9,9 @@ use super::Tok;
 use super::scan::Lang;
 
 /// `MxmlScanner.findElementType` lexer states
-/// (`MxmlScanner.java:252-382`): the Flex-1 service subtrees keep their
+/// (`MxmlScanner.java:252-382`): the `LEX_FLEX2_PRIVATE` state skips
+/// every element inside `<fx:Private>` (`:300-313`); the Flex-1 service
+/// subtrees keep their
 /// own special tokens (operation/request in a WebService, method/
 /// arguments in a RemoteObject, request in an HTTPService); outside
 /// them those tags downgrade to generic START_ELEMENT. Single state,
@@ -17,6 +19,7 @@ use super::scan::Lang;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum LexState {
     Flex2,
+    Flex2Private,
     WebService,
     HttpService,
     RemoteObject,
@@ -27,6 +30,7 @@ pub(super) fn lex_suppresses(state: LexState, lang: Option<Lang>) -> bool {
         return false;
     };
     match state {
+        LexState::Flex2Private => true,
         LexState::Flex2 => matches!(
             lang,
             Lang::Operation | Lang::Request | Lang::Method | Lang::Arguments
@@ -51,16 +55,26 @@ pub(super) fn apply_open_state(state: &mut LexState, tok: &mut Tok) -> Option<La
             Some(Lang::WebService) => *state = LexState::WebService,
             Some(Lang::HttpService) => *state = LexState::HttpService,
             Some(Lang::RemoteObject) => *state = LexState::RemoteObject,
+            // `LEX_FLEX2_PRIVATE` entry (`MxmlScanner.java:286-290`):
+            // everything up to the matching `END_PRIVATE` is skipped.
+            Some(Lang::Private) => *state = LexState::Flex2Private,
             _ => {}
         }
     }
     base
 }
 
+/// Whether the scanner is inside a `<fx:Private>` subtree
+/// (`LEX_FLEX2_PRIVATE`, `MxmlScanner.java:300-313`).
+pub(super) fn in_private(state: LexState) -> bool {
+    state == LexState::Flex2Private
+}
+
 pub(super) fn apply_close_state(state: &mut LexState, base: Option<Lang>) {
     let exited = matches!(
         (*state, base),
-        (LexState::WebService, Some(Lang::WebService))
+        (LexState::Flex2Private, Some(Lang::Private))
+            | (LexState::WebService, Some(Lang::WebService))
             | (LexState::HttpService, Some(Lang::HttpService))
             | (LexState::RemoteObject, Some(Lang::RemoteObject))
     );

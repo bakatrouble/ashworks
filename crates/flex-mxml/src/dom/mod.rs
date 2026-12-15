@@ -196,6 +196,7 @@ pub enum Node {
         line: u32,
     },
     Private {
+        attributes: Vec<Attribute>,
         children: Vec<Node>,
         line: u32,
     },

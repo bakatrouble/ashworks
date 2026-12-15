@@ -63,7 +63,7 @@ pub(crate) fn parse_application_component(
             Some(Tok::Open { .. }) => {
                 let child_qual = peek_open(cursor).map_or_else(String::new, |(q, ..)| q);
                 if let Some(node) =
-                    cursor.next_child(|c, o| parse_ui_child(c, o, prev.clone(), true))?
+                    cursor.next_child(|c, o| parse_ui_child(c, o, prev.clone(), true, true))?
                 {
                     children.push(node);
                 }
@@ -98,7 +98,7 @@ fn parse_ui_component(cursor: &mut Cursor, open: Open) -> Result<Node, ParseErro
             Some(Tok::Open { .. }) => {
                 let child_qual = peek_open(cursor).map_or_else(String::new, |(q, ..)| q);
                 if let Some(node) =
-                    cursor.next_child(|c, o| parse_ui_child(c, o, prev.clone(), false))?
+                    cursor.next_child(|c, o| parse_ui_child(c, o, prev.clone(), false, false))?
                 {
                     children.push(node);
                 }
@@ -116,12 +116,16 @@ fn parse_ui_component(cursor: &mut Cursor, open: Open) -> Result<Node, ParseErro
 
 /// One child in a `parseApplicationComponent` / `parseUIComponent` /
 /// `parseState` position: CDATA, language tags, declarations, services,
-/// faceless values, or a nested UI component.
+/// faceless values, or a nested UI component. `allow_private` marks
+/// the root (`parseApplicationComponent`, `Grammar.jj:225-245`) — the
+/// only production admitting `parsePrivate`; everywhere else the
+/// `START_PRIVATE` token is a grammar `InvalidToken`.
 fn parse_ui_child(
     cursor: &mut Cursor,
     open: Open,
     parent_prev: String,
     allow_service: bool,
+    allow_private: bool,
 ) -> Result<Node, ParseError> {
     let qual = open.tag.qualified();
     let (line, col) = (open.tag.line, open.tag.col);
@@ -165,7 +169,7 @@ fn parse_ui_child(
         Some(Lang::Vector) => parse_vector(cursor, open),
         Some(Lang::Library) => parse_library(cursor, &open),
         Some(Lang::Definition) => parse_definition(cursor, open),
-        Some(Lang::Private) => parse_private(cursor, &open),
+        Some(Lang::Private) if allow_private => parse_private(cursor, open),
         Some(Lang::DesignLayer) => parse_design_layer(cursor, open),
         Some(Lang::Reparent) => parse_reparent(cursor, open),
         Some(Lang::InlineComponent) => parse_inline_component(cursor, open),
@@ -191,7 +195,8 @@ fn parse_ui_child(
             | Lang::Method
             | Lang::Arguments
             | Lang::HttpService
-            | Lang::Request,
+            | Lang::Request
+            | Lang::Private,
         ) => Err(invalid(parent_prev)),
     }
 }

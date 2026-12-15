@@ -104,7 +104,7 @@ pub(super) fn parse_definition(cursor: &mut Cursor, open: Open) -> Result<Node, 
                     if o.lang == Some(Lang::DesignLayer) {
                         parse_design_layer(c, o)
                     } else {
-                        parse_ui_child(c, o, parent_prev, false)
+                        parse_ui_child(c, o, parent_prev, false, false)
                     }
                 })? {
                     children.push(node);
@@ -122,39 +122,45 @@ pub(super) fn parse_definition(cursor: &mut Cursor, open: Open) -> Result<Node, 
     })
 }
 
-/// `parsePrivate`: component children (the Java scanner skips the
-/// subtree as SKIP_ELEMENT; the DOM keeps it and codegen discards it).
-pub(super) fn parse_private(cursor: &mut Cursor, open: &Open) -> Result<Node, ParseError> {
+/// `parsePrivate` (`Grammar.jj:932-942`): `( <SKIP_ELEMENT> |
+/// <CDATA> )*` between the Private tags. The scanner already dropped
+/// every element token inside the subtree (`LEX_FLEX2_PRIVATE`,
+/// `MxmlScanner.java:300-313`), so only character-data tokens can
+/// appear here; the production discards them and the DOM keeps an
+/// empty subtree (matching the scanner-side `PrivateNode`, whose
+/// skipped children never become nodes). Attributes ride along for
+/// the `SyntaxAnalyzer` extra-attribute check
+/// (`SyntaxAnalyzer.java:403-405`).
+pub(super) fn parse_private(cursor: &mut Cursor, open: Open) -> Result<Node, ParseError> {
     let qual = open.tag.qualified();
-    let mut children = Vec::new();
-    let mut prev = format!("<{qual}>");
+    let attrs = open.attrs;
     loop {
         match cursor.peek() {
             None => return Err(ParseError::UnexpectedEnd),
             Some(Tok::Close { .. }) => break,
             Some(Tok::Text(..)) => {
-                if let Some(Tok::Text(t, ..)) = cursor.toks.get(cursor.pos).cloned() {
-                    cursor.pos += 1;
-                    if !t.trim().is_empty() {
-                        prev.clone_from(&t);
-                        children.push(Node::Text(t));
-                    }
-                }
+                cursor.pos += 1;
             }
             Some(Tok::Open { .. }) => {
-                let child_qual = peek_open(cursor).map_or_else(String::new, |(q, ..)| q);
-                if let Some(node) =
-                    cursor.next_child(|c, o| parse_ui_child(c, o, prev.clone(), true))?
-                {
-                    children.push(node);
-                }
-                prev = format!("</{child_qual}>");
+                // Unreachable through `tokenize` (skipped opens never
+                // become tokens); keep the grammar refusal for any
+                // hand-built token stream.
+                let Some((child_qual, _, child_line, child_col)) = peek_open(cursor) else {
+                    return Err(ParseError::UnexpectedEnd);
+                };
+                return Err(invalid_token(
+                    format!("<{qual}>"),
+                    format!("<{child_qual}>"),
+                    child_line,
+                    child_col,
+                ));
             }
         }
     }
     cursor.expect_close(&qual)?;
     Ok(Node::Private {
-        children,
+        attributes: attrs,
+        children: Vec::new(),
         line: open.tag.line,
     })
 }
@@ -179,7 +185,7 @@ pub(super) fn parse_design_layer(cursor: &mut Cursor, open: Open) -> Result<Node
             Some(Tok::Open { .. }) => {
                 let child_qual = peek_open(cursor).map_or_else(String::new, |(q, ..)| q);
                 if let Some(node) =
-                    cursor.next_child(|c, o| parse_ui_child(c, o, prev.clone(), false))?
+                    cursor.next_child(|c, o| parse_ui_child(c, o, prev.clone(), false, false))?
                 {
                     children.push(node);
                 }
@@ -278,7 +284,7 @@ pub(super) fn parse_inline_component(cursor: &mut Cursor, open: Open) -> Result<
                     if o.lang == Some(Lang::DesignLayer) {
                         parse_design_layer(c, o)
                     } else {
-                        parse_ui_child(c, o, parent_prev, false)
+                        parse_ui_child(c, o, parent_prev, false, false)
                     }
                 })? {
                     // The grammar admits exactly one element child; a

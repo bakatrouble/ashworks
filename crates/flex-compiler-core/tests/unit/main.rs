@@ -55,6 +55,7 @@ mod placeholders;
 mod prelink;
 mod prelink_codegen;
 mod prelink_generated;
+mod private_subtree;
 mod probe_as3type;
 mod probe_bigres;
 mod probe_i18n;

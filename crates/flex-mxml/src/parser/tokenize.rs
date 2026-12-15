@@ -42,6 +42,13 @@ pub(crate) fn tokenize(source: &str) -> Result<TokenizeOut, ParseError> {
     let mut recorded_root = false;
     let mut buf = Vec::new();
     let mut lex_state = LexState::Flex2;
+    // Skipped-subtree tracking for `LEX_FLEX2_PRIVATE`
+    // (`MxmlScanner.java:300-313`): qualified names of elements the
+    // scanner skips inside `<fx:Private>`, plus the Private element's
+    // own qualified name. Xerces still enforces XML nesting over the
+    // skipped region, so mismatched skipped end tags stay fatal.
+    let mut private_stack: Vec<String> = Vec::new();
+    let mut private_qual = String::new();
     let mut depth: usize = 0;
     let mut seen_open = false;
     let mut prev_end: usize = 0;
@@ -74,8 +81,24 @@ pub(crate) fn tokenize(source: &str) -> Result<TokenizeOut, ParseError> {
                     &xmlns,
                     true,
                 )?;
-                super::lexstate::apply_open_state(&mut lex_state, &mut tok);
-                toks.push(tok);
+                let was_private = super::lexstate::in_private(lex_state);
+                let base = super::lexstate::apply_open_state(&mut lex_state, &mut tok);
+                let tok_qual = match &tok {
+                    Tok::Open { tag, .. } => tag.qualified(),
+                    Tok::Close { .. } | Tok::Text(..) => String::new(),
+                };
+                if was_private {
+                    // `SKIP_ELEMENT` (`MxmlScanner.java:606-609`): no
+                    // token reaches the grammar; the name only feeds
+                    // the skipped-region nesting check on end tags.
+                    private_stack.push(tok_qual);
+                } else {
+                    if base == Some(super::scan::Lang::Private) {
+                        private_qual = tok_qual;
+                        private_stack.clear();
+                    }
+                    toks.push(tok);
+                }
                 depth += 1;
                 seen_open = true;
             }
@@ -111,16 +134,32 @@ pub(crate) fn tokenize(source: &str) -> Result<TokenizeOut, ParseError> {
                     &extra,
                     false,
                 )?;
+                let was_private = super::lexstate::in_private(lex_state);
                 let base = super::lexstate::apply_open_state(&mut lex_state, &mut tok);
                 super::lexstate::apply_close_state(&mut lex_state, base);
-                toks.push(tok);
-                seen_open = true;
                 let (line, col) = super::checks::tag_position(source, end);
-                toks.push(Tok::Close {
-                    qualified,
-                    line,
-                    col,
-                });
+                if was_private {
+                    // Skipped empty element: no tokens, except an
+                    // empty `<fx:Private/>` whose end tag is the
+                    // `END_PRIVATE` that exits the lex state (the
+                    // single-state machine, `MxmlScanner.java:304-310`).
+                    if base == Some(super::scan::Lang::Private) {
+                        private_stack.clear();
+                        toks.push(Tok::Close {
+                            qualified,
+                            line,
+                            col,
+                        });
+                    }
+                } else {
+                    toks.push(tok);
+                    seen_open = true;
+                    toks.push(Tok::Close {
+                        qualified,
+                        line,
+                        col,
+                    });
+                }
             }
             Ok(Event::End(e)) => {
                 let qualified = e.name().as_ref().to_owned();
@@ -136,17 +175,60 @@ pub(crate) fn tokenize(source: &str) -> Result<TokenizeOut, ParseError> {
                     .find_map(|s| s.get(&eprefix))
                     .cloned()
                     .unwrap_or_default();
-                super::lexstate::apply_close_state(
-                    &mut lex_state,
-                    super::scan::classify(&ens, &elocal),
-                );
-                depth = depth.saturating_sub(1);
-                scopes.pop();
-                toks.push(Tok::Close {
-                    qualified,
-                    line,
-                    col,
-                });
+                let base = super::scan::classify(&ens, &elocal);
+                if super::lexstate::in_private(lex_state) {
+                    // Inside `<fx:Private>` the SAX layer still
+                    // enforces XML nesting over the skipped region
+                    // (`MxmlScanner.java:725-729` drops the token, not
+                    // the Xerces fatal): a mismatched skipped end tag
+                    // reports the innermost open skipped element.
+                    if let Some(top) = private_stack.last()
+                        && *top != qualified
+                    {
+                        return Err(ParseError::MismatchedEnd {
+                            expected: top.clone(),
+                            found: qualified,
+                            line,
+                            col: col.saturating_add(2),
+                        });
+                    }
+                    let skipped = private_stack.pop();
+                    depth = depth.saturating_sub(1);
+                    scopes.pop();
+                    if base == Some(super::scan::Lang::Private) {
+                        // `END_PRIVATE` (`MxmlScanner.java:304-309`):
+                        // leave the state and emit the terminator the
+                        // `parsePrivate` production consumes. A nested
+                        // Private ends the outer one here (single lex
+                        // state, no stack), exactly like the reference.
+                        super::lexstate::apply_close_state(&mut lex_state, base);
+                        private_stack.clear();
+                        toks.push(Tok::Close {
+                            qualified,
+                            line,
+                            col,
+                        });
+                    } else if skipped.is_none() {
+                        // An ancestor end tag while Private is still
+                        // open: the skipped region's innermost open
+                        // element is the Private element itself.
+                        return Err(ParseError::MismatchedEnd {
+                            expected: private_qual.clone(),
+                            found: qualified,
+                            line,
+                            col: col.saturating_add(2),
+                        });
+                    }
+                } else {
+                    super::lexstate::apply_close_state(&mut lex_state, base);
+                    depth = depth.saturating_sub(1);
+                    scopes.pop();
+                    toks.push(Tok::Close {
+                        qualified,
+                        line,
+                        col,
+                    });
+                }
             }
             Ok(Event::Text(e)) => {
                 let end = usize::try_from(reader.buffer_position()).unwrap_or(usize::MAX);

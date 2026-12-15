@@ -5,6 +5,7 @@ mod r#gen;
 mod grammar_errors;
 mod grammar_scan;
 mod parse;
+mod private_subtree;
 mod probe_adapt;
 mod probe_longtail;
 mod probe_scanner;

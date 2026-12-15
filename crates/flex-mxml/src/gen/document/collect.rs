@@ -311,7 +311,6 @@ impl Codegen<'_> {
                 | Node::Vector { children, .. }
                 | Node::Library { children, .. }
                 | Node::Definition { children, .. }
-                | Node::Private { children, .. }
                 | Node::DesignLayer { children, .. }
                 | Node::InlineComponent { children, .. }
                 | Node::RemoteObject { children, .. }
@@ -320,6 +319,13 @@ impl Codegen<'_> {
                 | Node::Method { children, .. }
                 | Node::Arguments { children, .. }
                 | Node::HttpService { children, .. } => self.collect_specials(children),
+                // `Node::Private` deliberately falls through: Private
+                // subtrees are design-time only (scanner skips their
+                // contents, `MxmlScanner.java:300-313`; builder skips
+                // the node, `DocumentBuilder.java:778-781`), so nothing
+                // inside may hoist into the generated class (the parser
+                // already empties the subtree; not recurring here keeps
+                // generation correct for any DOM shape).
                 _ => {}
             }
         }

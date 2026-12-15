@@ -33,14 +33,70 @@ pub(super) fn check_root_positions(doc: &Document, out: &mut Vec<ValidationError
                         .to_string(),
                 });
             }
-            Node::Private { line, .. } if children[index + 1..].iter().any(|s| !is_mask(s)) => {
-                out.push(ValidationError {
-                    line: *line,
-                    message: "Private tag must be the last child of a document's root tag."
-                        .to_string(),
-                });
+            Node::Private {
+                attributes, line, ..
+            } => {
+                check_private_attrs(attributes, *line, doc, out);
+                if children[index + 1..].iter().any(|s| !is_mask(s)) {
+                    out.push(ValidationError {
+                        line: *line,
+                        message: "Private tag must be the last child of a document's root tag."
+                            .to_string(),
+                    });
+                }
             }
             _ => {}
+        }
+    }
+}
+
+/// `analyze(PrivateNode)` extra-attribute pass
+/// (`SyntaxAnalyzer.java:403-405` calling `checkForExtraAttributes`
+/// at `:532-587` with `PrivateNode.attributes = {}`
+/// (`PrivateNode.java:38-41`): every attribute is unknown except
+/// foreign-namespace ones, which document-version-4+ documents
+/// ignore as design-time metadata. The language-namespace arm is
+/// resolved through the root `xmlns` map (`Document.prefix_ns`);
+/// unqualified and language-namespace attributes report (scoped
+/// names report their base), `includeIn`/`excludeFrom` report the
+/// language-tag message.
+fn check_private_attrs(
+    attributes: &[Attribute],
+    line: u32,
+    doc: &Document,
+    out: &mut Vec<ValidationError>,
+) {
+    for attr in attributes {
+        let (prefix, local) = match attr.name.split_once(':') {
+            Some((p, l)) => (Some(p), l),
+            None => (None, attr.name.as_str()),
+        };
+        let base = local.split('.').next().unwrap_or(local);
+        if local == base && (base == "includeIn" || base == "excludeFrom") {
+            out.push(ValidationError {
+                line,
+                message: "The includeIn and excludeFrom attributes are not allowed on MXML language tag 'Private'.".to_string(),
+            });
+            continue;
+        }
+        let message = match prefix {
+            None => Some(format!("Unknown attribute: {base} on <fx:Private>")),
+            Some(p) => {
+                let uri = doc
+                    .prefix_ns
+                    .iter()
+                    .find(|(decl, _)| decl == p)
+                    .map(|(_, uri)| uri.as_str());
+                match uri {
+                    Some(u) if doc.language_namespace.as_deref() == Some(u) => {
+                        Some(format!("Unknown attribute: {u}:{base} on <fx:Private>"))
+                    }
+                    _ => None,
+                }
+            }
+        };
+        if let Some(message) = message {
+            out.push(ValidationError { line, message });
         }
     }
 }

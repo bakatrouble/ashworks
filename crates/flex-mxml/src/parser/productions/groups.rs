@@ -49,7 +49,7 @@ pub(super) fn parse_declarations(cursor: &mut Cursor, open: &Open) -> Result<Nod
                     });
                 }
                 if let Some(node) =
-                    cursor.next_child(|c, o| parse_ui_child(c, o, prev.clone(), true))?
+                    cursor.next_child(|c, o| parse_ui_child(c, o, prev.clone(), true, false))?
                 {
                     children.push(node);
                 }
@@ -99,7 +99,7 @@ pub(super) fn parse_state(cursor: &mut Cursor, open: Open) -> Result<Node, Parse
                     ));
                 }
                 if let Some(node) =
-                    cursor.next_child(|c, o| parse_ui_child(c, o, prev.clone(), false))?
+                    cursor.next_child(|c, o| parse_ui_child(c, o, prev.clone(), false, false))?
                 {
                     children.push(node);
                 }

@@ -47,6 +47,16 @@ impl Cursor {
             Err(
                 error @ (ParseError::UnexpectedElementAt { .. } | ParseError::MismatchedEnd { .. }),
             ) => Err(error),
+            Err(ParseError::UnexpectedEnd) if self.recover => {
+                // EOF inside the child: the token stream is exhausted,
+                // so the parent loop re-raises the same fatal
+                // (`UnexpectedEnd` maps to the single Xerces structures
+                // fatal at EOF, `MxmlScanner.java:201-219`). Recording
+                // it here too would report that fatal twice.
+                self.pos = start;
+                skip_subtree(self);
+                Ok(None)
+            }
             Err(error) if self.recover => {
                 self.errors.push(error);
                 self.pos = start;
