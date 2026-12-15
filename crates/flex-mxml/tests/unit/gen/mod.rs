@@ -19,6 +19,7 @@ mod label_model;
 pub mod language_version;
 mod model_decl;
 pub mod package_form;
+pub mod probe_miscres;
 pub mod reparent_layers;
 pub mod rpc_services;
 mod skin_state;

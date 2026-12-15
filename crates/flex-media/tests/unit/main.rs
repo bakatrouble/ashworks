@@ -25,6 +25,7 @@ mod probe_fxg_exception;
 mod probe_graphics;
 mod probe_jpeg;
 mod probe_longtail;
+mod probe_miscres;
 mod probe_resid;
 mod probe_sweep;
 mod probe_swfmodel;

@@ -58,6 +58,7 @@ mod probe_i18n;
 mod probe_logger;
 mod probe_longtail;
 mod probe_manifest;
+mod probe_miscres;
 mod probe_resid;
 mod probe_utilconf;
 mod probe_webtier;

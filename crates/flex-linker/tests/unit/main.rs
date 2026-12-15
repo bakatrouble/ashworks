@@ -25,6 +25,7 @@ mod movie_layout;
 mod postlink;
 mod probe_as3type;
 mod probe_graph;
+mod probe_miscres;
 mod registration;
 mod resource_bundles;
 mod rsl_entries;
