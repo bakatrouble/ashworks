@@ -5,6 +5,7 @@ mod r#gen;
 mod grammar_errors;
 mod grammar_scan;
 mod parse;
+mod probe_adapt;
 mod prolog_kind;
 mod skin;
 mod stub;

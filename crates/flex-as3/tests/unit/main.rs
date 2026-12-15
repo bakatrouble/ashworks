@@ -21,6 +21,7 @@ mod managed;
 mod metadata;
 mod method_calls;
 mod pipeline;
+mod probe_genext;
 mod rewrite;
 mod signature;
 mod signature_asc;
