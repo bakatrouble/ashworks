@@ -90,8 +90,8 @@ fn matching_open(bytes: &[u8], masked: &[bool], close: usize) -> usize {
 }
 
 /// Root identifier of the member/call chain ending just before the
-/// `[` at `bracket` (empty for literal/other bases, which the
-/// reference still warns on).
+/// `[` at `bracket` (empty for non-identifier bases such as an array
+/// literal or call result, which the reference still warns on).
 fn chain_root(bytes: &[u8], masked: &[bool], bracket: usize) -> String {
     let mut end = bracket;
     let mut fallback = String::new();
@@ -131,17 +131,34 @@ fn chain_root(bytes: &[u8], masked: &[bool], bracket: usize) -> String {
     }
 }
 
-/// Root identifier per `[...]` access in `expr`, in order.
+/// Root identifier per `[...]` access in `expr`, in order. An array
+/// literal (`{[b1, b2]}`) is not a get-expression: Java warns in
+/// `DataBindingFirstPassEvaluator.evaluate(GetExpressionNode)`
+/// (`DataBindingFirstPassEvaluator.java:538-551`) only for a bracket
+/// selector on a base expression, so a `[` with no preceding primary
+/// (start, operator, `(` or `,`) is skipped.
 pub(crate) fn bracket_roots(expr: &str) -> Vec<String> {
     let bytes = expr.as_bytes();
     let masked = masked_spans(bytes);
     let mut out = Vec::new();
     for (index, byte) in bytes.iter().enumerate() {
-        if *byte == b'[' && !masked[index] {
+        if *byte == b'[' && !masked[index] && is_bracket_access(bytes, &masked, index) {
             out.push(chain_root(bytes, &masked, index));
         }
     }
     out
+}
+
+/// `true` when the `[` at `index` selects on a base expression (the
+/// preceding significant byte ends an identifier, `]`, `)` or a string
+/// literal) rather than opening an array literal.
+fn is_bracket_access(bytes: &[u8], masked: &[bool], index: usize) -> bool {
+    let prev = skip_ws_left(bytes, index);
+    if prev == 0 {
+        return false;
+    }
+    let byte = bytes[prev - 1];
+    masked[prev - 1] || is_ident_byte(byte) || matches!(byte, b']' | b')')
 }
 
 /// One scanned opening tag in masked markup.

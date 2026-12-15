@@ -18,6 +18,7 @@ pub mod initialized;
 pub mod inline_factory;
 mod label_model;
 pub mod language_version;
+pub mod manifest_families;
 mod model_decl;
 pub mod package_form;
 pub mod probe_miscres;

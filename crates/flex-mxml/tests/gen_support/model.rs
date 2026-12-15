@@ -17,6 +17,12 @@ const ATTR_NAMES: &[&str] = &[
     "available",
     "backgroundColor",
     "baseline",
+    // Layout constraint properties on `spark.core.SpriteVisualElement`
+    // (`AnimateConstraintsTests.mxml`); the real harvest sees the setters.
+    "bottom",
+    // `mx.charts.CategoryAxis.categoryField` setter
+    // (`CategoryAxis.as:242`, `ChartsTests.mxml`).
+    "categoryField",
     "change",
     "className",
     "click",
@@ -31,6 +37,10 @@ const ATTR_NAMES: &[&str] = &[
     "data",
     "dataField",
     "dataProvider",
+    // `spark.formatters.DateTimeFormatter` setters
+    // (`DateTimeFormatter.as:388,469,614`).
+    "dateStyle",
+    "dateTimePattern",
     "decimalSeparator",
     "description",
     "destination",
@@ -39,15 +49,23 @@ const ATTR_NAMES: &[&str] = &[
     "dragEnabled",
     "dragMoveEnabled",
     "dropEnabled",
+    // `spark.effects.animation.Animation.duration`
+    // (`Animation.as:310`, `AnimateConstraintsTests.mxml` Parallel).
+    "duration",
     "enabled",
     "encoding",
     "errorText",
     "excludeFrom",
+    // `mx.collections.Sort.fields` setter (`mx/collections/Sort.as:309`;
+    // `spark.collections.Sort` extends it, `SortTests.mxml`).
+    "fields",
     "firstName",
     "fontFamily",
     "fontLookup",
     "fontSize",
     "fractionalDigits",
+    // `mx.charts.series.PieSeries.field` setter (`PieSeries.as:693`).
+    "field",
     // `spark.layouts.HorizontalLayout` layout properties
     // (`PanelControlBarTests.mxml`); the real harvest sees them on
     // the layout class.
@@ -90,6 +108,9 @@ const ATTR_NAMES: &[&str] = &[
     // (`ImageTests.mxml`); the real harvest sees them on the base.
     "preliminaryHeight",
     "preliminaryWidth",
+    // `spark.effects.animation.MotionPath.property` (`MotionPath.as:106`,
+    // `AnimateConstraintsTests.mxml` SimpleMotionPath elements).
+    "property",
     "propertyName",
     "requireSelection",
     "required",
@@ -107,7 +128,12 @@ const ATTR_NAMES: &[&str] = &[
     "testLabel.text",
     "testSWF",
     "text",
+    // `mx.effects.Effect.targets` setter (`Effect.as:919`;
+    // `spark.effects.Animate` extends it).
+    "targets",
+    "timeStyle",
     "timeout",
+    "top",
     "title",
     "top",
     "trailingZeros",
@@ -121,10 +147,24 @@ const ATTR_NAMES: &[&str] = &[
     "visible",
     "waitEvent",
     "waitTarget",
+    // `mx.graphics.SolidColorStroke.weight` setter
+    // (`SolidColorStroke.as:467`, `EasingTests.mxml`).
+    "weight",
     "width",
     "widthInChars",
     "x",
+    // Transform endpoint properties: `spark.effects.Move`
+    // (`Move.as:146-239`) and `spark.primitives.Line` setters
+    // (`Line.as:102,139,176,213`, `EasingTests.mxml`).
+    "xField",
+    "xFrom",
+    "xTo",
     "y",
+    // `mx.charts.series.ColumnSeries.yField` setter
+    // (`ColumnSeries.as:1036`) and `BarSeries.xField` (`BarSeries.as:1009`).
+    "yField",
+    "yFrom",
+    "yTo",
 ];
 
 /// Synthetic type table for the golden snapshots. It supplies the same

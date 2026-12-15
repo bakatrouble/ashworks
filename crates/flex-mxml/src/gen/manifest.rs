@@ -146,6 +146,9 @@ pub(crate) fn component_class(tag: &Tag) -> Option<String> {
             if SPARK_EFFECTS.contains(&local) {
                 return Some(format!("spark.effects.{local}"));
             }
+            if let Some(class) = super::manifest_tables::spark_family_class(local) {
+                return Some(class);
+            }
             Some(match local {
                 // layouts
                 "BasicLayout" | "VerticalLayout" | "HorizontalLayout" | "TileLayout" => {
@@ -222,12 +225,16 @@ pub(crate) fn component_class(tag: &Tag) -> Option<String> {
             } {
                 return Some(class.to_string());
             }
+            if let Some(class) = super::manifest_tables::mx_family_class(local) {
+                return Some(class);
+            }
             Some(match local {
                 "VBox"
                 | "HBox"
                 | "Canvas"
                 | "Panel"
                 | "Form"
+                | "FormItem"
                 | "Grid"
                 | "Tile"
                 | "ViewStack"

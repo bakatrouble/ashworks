@@ -1,0 +1,84 @@
+//! Manifest lookup families ported from the binary SDK manifests
+//! (`frameworks/spark-manifest.xml`, `frameworks/mx-manifest.xml`):
+//! the `spark.components.*` / `mx.controls.*` catch-alls would
+//! mis-resolve these locals to nonexistent classes.
+
+use flex_mxml::{Tag, resolve_tag_class};
+
+const SPARK: &str = "library://ns.adobe.com/flex/spark";
+const MX: &str = "library://ns.adobe.com/flex/mx";
+
+fn tag(namespace: &str, prefix: &str, local: &str) -> Tag {
+    Tag {
+        prefix: prefix.to_string(),
+        local: local.to_string(),
+        namespace: namespace.to_string(),
+        line: 1,
+        col: 0,
+    }
+}
+
+fn resolved(namespace: &str, prefix: &str, local: &str) -> Option<String> {
+    resolve_tag_class(&tag(namespace, prefix, local), None)
+}
+
+#[test]
+fn spark_manifest_family_classes_resolve_outside_components() {
+    // `spark-manifest.xml:48,74,78,87,128,133,143,172,182-185,191`.
+    for (local, class) in [
+        ("Bounce", "spark.effects.easing.Bounce"),
+        ("Elastic", "spark.effects.easing.Elastic"),
+        ("CurrencyValidator", "spark.validators.CurrencyValidator"),
+        ("NumberValidator", "spark.validators.NumberValidator"),
+        ("DateTimeFormatter", "spark.formatters.DateTimeFormatter"),
+        ("MatchingCollator", "spark.globalization.MatchingCollator"),
+        ("SortingCollator", "spark.globalization.SortingCollator"),
+        ("StringTools", "spark.globalization.StringTools"),
+        ("MotionPath", "spark.effects.animation.MotionPath"),
+        (
+            "SimpleMotionPath",
+            "spark.effects.animation.SimpleMotionPath",
+        ),
+        ("Sort", "spark.collections.Sort"),
+        ("SortField", "spark.collections.SortField"),
+    ] {
+        assert_eq!(
+            resolved(SPARK, "s", local).as_deref(),
+            Some(class),
+            "s:{local}"
+        );
+    }
+}
+
+#[test]
+fn mx_manifest_family_classes_resolve_outside_controls() {
+    // `mx-manifest.xml:82,148-149,231-263,281,305-311`.
+    for (local, class) in [
+        ("FormItem", "mx.containers.FormItem"),
+        ("Sort", "mx.collections.Sort"),
+        ("SortField", "mx.collections.SortField"),
+        (
+            "AdvancedDataGridColumn",
+            "mx.controls.advancedDataGridClasses.AdvancedDataGridColumn",
+        ),
+        ("BarChart", "mx.charts.BarChart"),
+        ("ColumnChart", "mx.charts.ColumnChart"),
+        ("PieChart", "mx.charts.PieChart"),
+        ("CategoryAxis", "mx.charts.CategoryAxis"),
+        ("BarSeries", "mx.charts.series.BarSeries"),
+        ("ColumnSeries", "mx.charts.series.ColumnSeries"),
+        ("PieSeries", "mx.charts.series.PieSeries"),
+        ("OLAPCube", "mx.olap.OLAPCube"),
+        ("OLAPDimension", "mx.olap.OLAPDimension"),
+        ("OLAPHierarchy", "mx.olap.OLAPHierarchy"),
+        ("OLAPLevel", "mx.olap.OLAPLevel"),
+        ("OLAPMeasure", "mx.olap.OLAPMeasure"),
+        ("OLAPAttribute", "mx.olap.OLAPAttribute"),
+    ] {
+        assert_eq!(
+            resolved(MX, "mx", local).as_deref(),
+            Some(class),
+            "mx:{local}"
+        );
+    }
+}

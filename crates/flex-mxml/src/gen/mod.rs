@@ -59,6 +59,7 @@ mod layers;
 pub(crate) use layers::{FlatChild, LayerInfo, flatten};
 mod event_attrs;
 mod manifest;
+mod manifest_tables;
 pub use scope::is_valid_identifier;
 
 pub use event_attrs::EVENT_ATTRS;

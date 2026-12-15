@@ -229,6 +229,11 @@ fn square_bracket_binding_warns_and_xml_binding_exempt() {
          <s:Label id='l1' text='{xlist.i[1]}'/>",
     );
     assert!(!exempt.contains("square bracket operator"), "{exempt}");
+    // An array literal is not a get-expression: no warning
+    // (`DataBindingFirstPassEvaluator.java:538-551`); the reference
+    // stays silent for `targets="{[b1, b2]}"` bindings.
+    let literal = compile("<s:Button id='b1'/><s:Button id='b2'/><s:Label text='{[b1, b2]}'/>");
+    assert!(!literal.contains("square bracket operator"), "{literal}");
 }
 
 #[test]

@@ -91,3 +91,13 @@ spark-numberformatter	1	mxml	frameworks/tests/basicTests/spark/views/NumberForma
 spark-radiobutton	1	mxml	frameworks/tests/basicTests/spark/views/RadioButtonTests.mxml	
 spark-scrollbar	1	mxml	frameworks/tests/basicTests/spark/views/ScrollBarTests.mxml	
 spark-titlewindow	1	mxml	frameworks/tests/basicTests/spark/views/TitleWindowTests.mxml	
+spark-animateconstraints	1	mxml	frameworks/tests/basicTests/spark/views/AnimateConstraintsTests.mxml	
+spark-collator	1	mxml	frameworks/tests/basicTests/spark/views/CollatorTests.mxml	
+spark-currencyvalidator	1	mxml	frameworks/tests/basicTests/spark/views/CurrencyValidatorTests.mxml	
+spark-datetimeformatter	1	mxml	frameworks/tests/basicTests/spark/views/DateTimeFormatterTests.mxml	
+spark-easing	1	mxml	frameworks/tests/basicTests/spark/views/EasingTests.mxml	
+spark-numbervalidator	1	mxml	frameworks/tests/basicTests/spark/views/NumberValidatorTests.mxml	
+spark-sort	1	mxml	frameworks/tests/basicTests/spark/views/SortTests.mxml	
+spark-stringtools	1	mxml	frameworks/tests/basicTests/spark/views/StringToolsTests.mxml	
+dmv-adg	1	mxml	frameworks/tests/basicTests/dmv/views/ADGTests.mxml	
+dmv-charts	1	mxml	frameworks/tests/basicTests/dmv/views/ChartsTests.mxml	
