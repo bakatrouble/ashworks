@@ -204,13 +204,7 @@ impl SubCompiler for AscAdapter {
         // `[Embed]` transcoding validation first (`EmbedEvaluator` runs in
         // parse2, ahead of analysis): reference-fidelity errors abort here.
         let mut program = parse_asc_with(source, stage, &self.defines)?;
-        // Under omit-trace the reference drops bare `trace(...)`
-        // statements before analysis (`NodeFactory.callExpression`
-        // with `omitTrace`), so their arguments produce no
-        // diagnostics — mirror the generate-phase strip here.
-        if self.omit_trace_statements && !self.debug {
-            strip_trace_statements(&mut program);
-        }
+        strip_trace::strip_trace_if_omitted(&mut program, self.omit_trace_statements, self.debug);
         if pass == 1 {
             let text = source
                 .load_text()

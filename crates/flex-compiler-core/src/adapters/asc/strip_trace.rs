@@ -7,6 +7,19 @@
 /// "trace")` selector — becomes an empty statement). Only statement
 /// position is rewritten; a `trace(...)` nested inside another expression
 /// keeps its call.
+/// Strip bare trace statements when omit-trace is effective
+/// (`omit && !debug`): the analysis-phase mirror of the
+/// generate-phase tail in `mod.rs`.
+pub(crate) fn strip_trace_if_omitted(
+    program: &mut asc_frontend::ast::Program,
+    omit: bool,
+    debug: bool,
+) {
+    if omit && !debug {
+        strip_trace_statements(program);
+    }
+}
+
 pub(crate) fn strip_trace_statements(program: &mut asc_frontend::ast::Program) {
     use asc_frontend::ast::{Expr, ExprKind, PackageItem, Stmt};
     fn is_bare_trace(expr: &Expr) -> bool {
