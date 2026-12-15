@@ -6,6 +6,52 @@ use std::collections::HashSet;
 
 use flex_linker::FrameworkScript;
 
+/// Stage 4: run one frame's ABC(s) through the explicit ABC
+/// optimizer (`config` present only on an explicit request). In
+/// merged mode only `data` exists; in debug/unmerged mode every
+/// per-script ABC in `extra` is optimized too. Unsupported input
+/// keeps the original bytes (the reported form falls back) and
+/// records an `Unavailable` report — never partial bytes.
+pub(crate) fn optimize_frame_abcs(
+    frame: &mut FrameAbcs,
+    config: abc::OptimizeConfig,
+    reports: &mut Vec<abc::OptimizeReport>,
+) {
+    let (bytes, report) = match config.optimize_reported(&frame.data) {
+        Ok(pair) => pair,
+        Err(error) => (
+            frame.data.clone(),
+            abc::OptimizeReport {
+                requested: true,
+                outcome: abc::OptimizeOutcome::Unavailable,
+                selected_passes: config.passes.names(),
+                executed_passes: Vec::new(),
+                skipped: vec![abc::OptimizeSkip::UnsupportedInput {
+                    reason: error.to_string(),
+                }],
+                applied_transforms: false,
+                bodies: 0,
+                transformed_bodies: 0,
+                skipped_bodies: 0,
+                nops_removed: 0,
+                jumps_threaded: 0,
+                jumps_removed: 0,
+                dead_removed: 0,
+                bytes_in: frame.data.len(),
+                bytes_out: frame.data.len(),
+            },
+        ),
+    };
+    frame.data = bytes;
+    reports.push(report);
+    for (_, bytes) in &mut frame.extra {
+        if let Ok((optimized, report)) = config.optimize_reported(bytes) {
+            *bytes = optimized;
+            reports.push(report);
+        }
+    }
+}
+
 /// Merge one frame's ABC refs (fallback stub on merge failure/empty).
 /// `keep_metadata` is the movie's PostLink keep set (user
 /// `-compiler.keep-as3-metadata` ∪ linked libraries' catalog lists).

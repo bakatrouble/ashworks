@@ -17,6 +17,12 @@ pub struct MovieLinkInputs<'a> {
     /// `-compiler.optimize`: gates the PostLink Encoder peephole in
     /// the frame merge (off ⇒ `callproperty; pop` stays as emitted).
     pub optimize: bool,
+    /// Stage 4 explicit ABC-optimizer opt-in: when `Some`, each
+    /// merged frame ABC is run through it before SWF embed (see
+    /// `docs/workflow/optimizer-stage4.md`). `None` (the default
+    /// everywhere, including a resolved `compiler.optimize=true`)
+    /// keeps merge output byte-identical.
+    pub optimizer: Option<abc::OptimizeConfig>,
     /// Units reachable from the link roots (reference
     /// `DependencyWalker.traverse`): only these export ABCs onto frames.
     pub reachable: &'a std::collections::HashSet<String>,
@@ -57,6 +63,15 @@ pub struct MovieLinkInputs<'a> {
 /// `PostLink` skipping a frame that fails to merge — linking never fails
 /// because of this pass).
 pub fn link_movie(inputs: MovieLinkInputs<'_>) -> Result<Vec<u8>, flex_linker::LinkError> {
+    link_movie_reported(inputs).map(|(bytes, _reports)| bytes)
+}
+
+/// [`link_movie`] plus the stage 4 optimizer reports (one per frame
+/// ABC processed, in loader/app/extra order) when an explicit
+/// optimizer was requested.
+pub fn link_movie_reported(
+    inputs: MovieLinkInputs<'_>,
+) -> Result<(Vec<u8>, Vec<abc::OptimizeReport>), flex_linker::LinkError> {
     let MovieLinkInputs {
         units,
         framework,
@@ -66,6 +81,7 @@ pub fn link_movie(inputs: MovieLinkInputs<'_>) -> Result<Vec<u8>, flex_linker::L
         config,
         debug,
         optimize,
+        optimizer,
         reachable,
         rsl_links,
         keep_metadata,
@@ -78,7 +94,7 @@ pub fn link_movie(inputs: MovieLinkInputs<'_>) -> Result<Vec<u8>, flex_linker::L
     // App-frame merge plus per-extra-frame exports (frame classes move
     // off the app frame onto their frames).
     let rsl_stub = (!rsl_links.is_empty()).then(|| flex_linker::rsl_abc_bytes(rsl_links));
-    let (loader_merged, merged, extra_abcs) = super::frames::merge_frame_abcs(
+    let (mut loader_merged, mut merged, mut extra_abcs) = super::frames::merge_frame_abcs(
         units,
         framework,
         extra_frames,
@@ -89,6 +105,21 @@ pub fn link_movie(inputs: MovieLinkInputs<'_>) -> Result<Vec<u8>, flex_linker::L
         rsl_stub.as_deref(),
         &keep_metadata,
     );
+    // Stage 4: explicit opt-in only. Each frame ABC (merged, or
+    // per-script in debug/unmerged mode) runs through the ABC
+    // optimizer before SWF embed; unsupported input falls back to
+    // the unoptimized bytes with an `Unavailable` report (never
+    // partial/invalid bytes). No config => byte-identical output.
+    let mut optimize_reports: Vec<abc::OptimizeReport> = Vec::new();
+    if let Some(config) = optimizer {
+        if let Some(loader) = &mut loader_merged {
+            super::frame_abcs::optimize_frame_abcs(loader, config, &mut optimize_reports);
+        }
+        super::frame_abcs::optimize_frame_abcs(&mut merged, config, &mut optimize_reports);
+        for extra in extra_abcs.iter_mut().flatten() {
+            super::frame_abcs::optimize_frame_abcs(extra, config, &mut optimize_reports);
+        }
+    }
 
     let app_label = bootstrap
         .app_label
@@ -138,7 +169,7 @@ pub fn link_movie(inputs: MovieLinkInputs<'_>) -> Result<Vec<u8>, flex_linker::L
         frames,
     };
     let bytes = flex_linker::movie::emit_movie(spec)?;
-    Ok(bytes)
+    Ok((bytes, optimize_reports))
 }
 
 /// Build the [`flex_linker::FlexMovieConfig`] from resolved [`MovieSettings`]

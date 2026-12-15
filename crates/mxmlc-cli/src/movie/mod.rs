@@ -45,6 +45,10 @@
 //!   (`frame_abcs` takes the unmerged branch on `debug || !optimize`,
 //!   mirroring the skipped PostLink merge; the peephole gate is the
 //!   only other consumer of the flag).
+//! - Stage 4 ABC passes are a separate explicit opt-in
+//!   (`-optimizer.optimize`, resolved in `cli::optimizer_flags` and
+//!   applied in `link_movie_reported`); the resolved historic
+//!   `compiler.optimize` value never enables them by itself.
 //! - Invalid `[SWF(...)]` / root-attribute values fall back silently to the
 //!   next layer (the reference logs `CouldNotParseNumber`; failing the link
 //!   on a cosmetic stamp would be new behavior — the deviation is noted,

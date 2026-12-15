@@ -53,6 +53,7 @@ mod optimizer_ir;
 mod optimizer_ir_file;
 mod optimizer_passes;
 mod optimizer_ruffle;
+mod optimizer_stage4;
 mod probe_decimal;
 mod probe_numbers;
 mod reader;

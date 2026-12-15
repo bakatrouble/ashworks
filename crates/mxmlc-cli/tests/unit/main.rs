@@ -29,6 +29,7 @@ mod movie_meta;
 mod movie_metadata;
 mod movie_seeds;
 mod movie_timeline;
+mod optimizer_cli;
 mod probe_webtier;
 mod staging_config;
 mod staging_locale_rules;

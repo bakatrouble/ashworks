@@ -18,11 +18,32 @@ use crate::verify::{ExceptionEntry, MethodBody, MethodInfo, verify_body};
 
 use super::emit::emit_method_body;
 use super::ir::{IrError, IrMethod, decode_method_body};
-use super::passes::optimize_method;
+use super::passes::{PassSelection, optimize_method_with};
+
+/// Cap on distinct skip reasons carried in one report (stage 4
+/// bounded reporting; `skipped_bodies` still counts every body).
+pub(in crate::optimizer) const MAX_REPORTED_SKIPS: usize = 32;
+
+impl Default for OptimizeStats {
+    fn default() -> Self {
+        Self {
+            bodies: 0,
+            transformed_bodies: 0,
+            skipped_bodies: 0,
+            nops_removed: 0,
+            jumps_threaded: 0,
+            jumps_removed: 0,
+            dead_removed: 0,
+            // Not `PassSelection::default()` (`ALL`): nothing has run.
+            ran_passes: PassSelection::NONE,
+            skips: Vec::new(),
+        }
+    }
+}
 
 /// Aggregate stage 3 outcome for one file (see
 /// [`super::OptimizeReport`]).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct OptimizeStats {
     pub bodies: u32,
     /// Bodies whose transformed IR was emitted (verified).
@@ -34,11 +55,25 @@ pub struct OptimizeStats {
     pub jumps_threaded: u32,
     pub jumps_removed: u32,
     pub dead_removed: u32,
+    /// Selected passes that ran to completion on at least one body.
+    pub ran_passes: PassSelection,
+    /// Distinct skip reasons (bounded by `MAX_REPORTED_SKIPS`).
+    pub skips: Vec<super::OptimizeSkip>,
+}
+
+impl OptimizeStats {
+    /// Record a skip reason unless already present or the report cap
+    /// is reached (the caller still bumps `skipped_bodies`).
+    fn record_skip(&mut self, skip: super::OptimizeSkip) {
+        if self.skips.len() < MAX_REPORTED_SKIPS && !self.skips.contains(&skip) {
+            self.skips.push(skip);
+        }
+    }
 }
 
 impl OptimizeStats {
     #[must_use]
-    pub fn any_change(self) -> bool {
+    pub fn any_change(&self) -> bool {
         self.nops_removed + self.jumps_threaded + self.jumps_removed + self.dead_removed > 0
     }
 }
@@ -177,6 +212,15 @@ pub fn round_trip_abc(bytes: &[u8]) -> Result<Vec<u8>, IrError> {
 /// failures and identity emit failures stay loud errors (the
 /// stage 1–2 contract) — no bytes are returned in that case.
 pub fn optimize_abc(bytes: &[u8]) -> Result<(Vec<u8>, OptimizeStats), IrError> {
+    optimize_abc_with(bytes, PassSelection::ALL)
+}
+
+/// Like [`optimize_abc`] with an explicit pass selection (stage 4):
+/// only the selected passes run, per body.
+pub fn optimize_abc_with(
+    bytes: &[u8],
+    selection: PassSelection,
+) -> Result<(Vec<u8>, OptimizeStats), IrError> {
     let (mut abc, irs) = decode_abc_ir(bytes)?;
     let mut stats = OptimizeStats {
         bodies: u32::try_from(irs.len()).unwrap_or(u32::MAX),
@@ -187,8 +231,15 @@ pub fn optimize_abc(bytes: &[u8]) -> Result<(Vec<u8>, OptimizeStats), IrError> {
         let pool: &ConstantPool = &abc.pool;
         for (i, ir) in irs.iter().enumerate() {
             let mut emitted: Option<MethodBody> = None;
-            match optimize_method(pool, ir) {
+            match optimize_method_with(pool, ir, selection) {
                 Ok((candidate, mstats)) if mstats.any_change() => {
+                    stats.ran_passes = stats.ran_passes.union(mstats.ran_passes);
+                    for skip in &mstats.skips {
+                        stats.record_skip(super::OptimizeSkip::PassSkipped {
+                            pass: skip.pass,
+                            reason: skip.reason,
+                        });
+                    }
                     match emit_verified(pool, &abc, &candidate, i) {
                         Ok(e) => {
                             stats.transformed_bodies = stats.transformed_bodies.saturating_add(1);
@@ -202,18 +253,33 @@ pub fn optimize_abc(bytes: &[u8]) -> Result<(Vec<u8>, OptimizeStats), IrError> {
                                 stats.dead_removed.saturating_add(mstats.dead_removed);
                             emitted = Some(e);
                         }
-                        Err(_) => {
+                        Err(error) => {
                             stats.skipped_bodies = stats.skipped_bodies.saturating_add(1);
+                            stats.record_skip(super::OptimizeSkip::CandidateRejected {
+                                body: i,
+                                reason: error.to_string(),
+                            });
                         }
                     }
                 }
                 Ok((_, mstats)) => {
+                    stats.ran_passes = stats.ran_passes.union(mstats.ran_passes);
+                    for skip in &mstats.skips {
+                        stats.record_skip(super::OptimizeSkip::PassSkipped {
+                            pass: skip.pass,
+                            reason: skip.reason,
+                        });
+                    }
                     if mstats.passes_skipped > 0 {
                         stats.skipped_bodies = stats.skipped_bodies.saturating_add(1);
                     }
                 }
-                Err(_) => {
+                Err(error) => {
                     stats.skipped_bodies = stats.skipped_bodies.saturating_add(1);
+                    stats.record_skip(super::OptimizeSkip::CandidateRejected {
+                        body: i,
+                        reason: error.to_string(),
+                    });
                 }
             }
             let emitted = match emitted {

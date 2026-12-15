@@ -52,6 +52,7 @@ pub mod locale_paths;
 pub mod meta_flags;
 pub mod movie_emit;
 mod movie_progress;
+pub mod optimizer_flags;
 pub mod overrides;
 pub mod report_externs;
 pub mod report_local;

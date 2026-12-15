@@ -147,7 +147,7 @@ fn opt_in_entry_point_reports_no_transforms() {
     assert!(!cfg.enabled);
     assert_eq!(cfg.optimize(&file).expect("off is identity"), file);
     // Explicit opt-in: real IR round-trip, honestly untransformed.
-    let cfg = OptimizeConfig { enabled: true };
+    let cfg = OptimizeConfig::new(true);
     let (bytes, report) = cfg.optimize_reported(&file).expect("enabled round trip");
     assert!(report.requested);
     assert!(
@@ -197,7 +197,7 @@ fn real_emitter_program_round_trips() {
     // program. Stage 3 passes may thread jumps the emitter produced,
     // so the optimized bytes can differ from the identity round-trip;
     // the report must then match the verified stats exactly.
-    let cfg = OptimizeConfig { enabled: true };
+    let cfg = OptimizeConfig::new(true);
     let (bytes2, report2) = cfg.optimize_reported(&bytes).expect("reported");
     let (bytes3, stats) = optimize_abc(&bytes).expect("optimize_abc");
     assert_eq!(bytes2, bytes3);
@@ -212,7 +212,11 @@ fn real_emitter_program_round_trips() {
     if report2.applied_transforms {
         assert!(!report2.applied_pass_names().is_empty());
     } else {
-        assert_eq!(bytes2, out, "no transforms claimed => identity bytes");
+        // Stage 4 policy: ran-but-unchanged returns the original
+        // input bytes (not a canonical re-encode), so optimizer-on
+        // with nothing to fire is byte-identical to optimizer-off.
+        assert_eq!(bytes2, bytes, "no transforms => original input bytes");
+        assert_eq!(report2.outcome, abc::OptimizeOutcome::RanUnchanged);
     }
 }
 
@@ -250,7 +254,7 @@ fn whole_file_optimize_applies_passes_and_is_idempotent() {
     assert!(!report.applied_transforms);
     assert_eq!(report.applied_pass_names().len(), 0);
     // enabled report names only passes that actually contributed
-    let cfg = OptimizeConfig { enabled: true };
+    let cfg = OptimizeConfig::new(true);
     let (_, report) = cfg.optimize_reported(&file).expect("enabled");
     assert!(report.applied_transforms);
     assert!(report.applied_pass_names().contains(&"nop-removal"));

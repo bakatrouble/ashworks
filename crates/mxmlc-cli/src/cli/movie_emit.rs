@@ -207,6 +207,10 @@ pub(crate) struct MovieRequest<'a> {
 /// + the `SimpleMovie` ctor reads), bootstrap, extra frame shells, then
 ///   the merged `frameN` `DoABC2` link. Invalid CLI values are config
 ///   errors (exit 2); link failures are exit 1.
+#[allow(
+    clippy::too_many_lines,
+    reason = "linear assembly pipeline (settings → bootstrap → RSL progress → link) with early exits in reference order"
+)]
 pub(crate) fn assemble_movie(
     request: &MovieRequest<'_>,
     stdout: &mut dyn std::fmt::Write,
@@ -312,7 +316,13 @@ pub(crate) fn assemble_movie(
     }
     // Reference PostLink: each frame's ABCs merge into one `frameN` `DoABC2`
     // inside `link_movie`. Per-script naming stays open (see `movie`).
-    match movie::link::link_movie(movie::link::MovieLinkInputs {
+    // Stage 4 ABC passes run only on an explicit request (see
+    // `optimizer_flags`): validation already rejected bad selections,
+    // so a resolution error here simply means "not requested".
+    let abc_optimizer = super::optimizer_flags::abc_optimizer_config(args)
+        .ok()
+        .flatten();
+    match movie::link::link_movie_reported(movie::link::MovieLinkInputs {
         units,
         framework,
         externs,
@@ -321,16 +331,24 @@ pub(crate) fn assemble_movie(
         config: movie_config,
         debug: config.compiler.debug.value,
         optimize: config.compiler.optimize.value,
+        optimizer: abc_optimizer,
         reachable,
         rsl_links,
         keep_metadata: config.compiler.keep_as3_metadata.value.clone(),
         registration_records: &[],
         defs_tags: Vec::new(),
     }) {
-        Ok(bytes) => Ok(movie::link::prepend_projector(
-            bytes,
-            args.swc.dotted.projector.as_deref(),
-        )),
+        Ok((bytes, optimize_reports)) => {
+            for report in &optimize_reports {
+                if let Some(warning) = super::optimizer_flags::unavailable_warning(report) {
+                    let _ = writeln!(stderr, "{}: Warning: {warning}", absolute_target(target));
+                }
+            }
+            Ok(movie::link::prepend_projector(
+                bytes,
+                args.swc.dotted.projector.as_deref(),
+            ))
+        }
         Err(error) => {
             let _ = writeln!(stderr, "{target}: Error: {error}");
             Err(ExitCode::from(1))

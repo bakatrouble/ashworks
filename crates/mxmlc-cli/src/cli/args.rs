@@ -341,6 +341,13 @@ pub(crate) struct Args {
     #[arg(value_name = "file-spec")]
     pub(crate) file_specs: Vec<String>,
 
+    /// Stage 4 explicit ABC-optimizer opt-in (`-optimizer.*`, see
+    /// the `optimizer_flags` module). Deliberately separate from
+    /// the historic `-optimize` above: only an explicit request
+    /// runs the ABC passes.
+    #[command(flatten)]
+    pub(crate) optimizer: super::optimizer_flags::OptimizerFlags,
+
     /// Link-swc flags (library paths, externs, RSL lists, frames,
     /// benchmark — see the `swc_flags` module).
     #[command(flatten)]

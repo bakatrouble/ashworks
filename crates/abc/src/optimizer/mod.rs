@@ -51,6 +51,18 @@
 //! [`OptimizeReport`] counts only transformations in bodies that were
 //! actually emitted. The default stays off (`from_mxmlc_flag` still
 //! forces `enabled: false`) and compiler behavior is unchanged.
+//!
+//! ## Stage 4 integration (opt-in reporting + pass selection)
+//!
+//! `docs/workflow/optimizer-stage4.md` documents the explicit
+//! opt-in contract: [`OptimizeConfig`] carries a bounded
+//! [`PassSelection`]; [`OptimizeReport`] truthfully separates
+//! requested vs effective mode (`outcome`/`effective_mode()`),
+//! selected vs executed vs applied passes, and bounded skip reasons
+//! ([`OptimizeSkip`]). Unsupported input falls back to the input
+//! bytes with an `Unavailable` outcome in the reported form; the
+//! plain [`OptimizeConfig::optimize`] stays loud. The compiler
+//! default remains off.
 
 pub mod analysis;
 pub(crate) mod cfg;
@@ -59,7 +71,9 @@ pub mod emit;
 pub mod file;
 pub mod ir;
 pub mod passes;
+pub mod report;
 pub(crate) mod rewrite;
+pub mod selection;
 
 pub use analysis::{FrameAnalysis, FrameFacts};
 pub use ir::{
@@ -67,96 +81,209 @@ pub use ir::{
     IrMethod, IrSwitch, TargetRef,
 };
 
-/// Optimizer switch. Default off; flipping it on is a compile-time decision
-/// until the optimizer exists — calling `optimize` while disabled returns
-/// the input unchanged.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub use selection::{OptimizePass, PassSelection, UnknownOptimizePass};
+
+/// Optimizer switch. Default off (byte pass-through): the compiler
+/// default stays off until the plan's rollout gates are met (see
+/// `docs/workflow/optimizer-stage4.md`). `enabled: true` is an
+/// explicit per-call opt-in with a bounded pass selection.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct OptimizeConfig {
     /// Master switch. Default `false` (byte pass-through); the
-    /// compiler wiring (`from_mxmlc_flag`) still forces it off.
+    /// historic compiler wiring (`from_mxmlc_flag`) still forces it off.
     pub enabled: bool,
+    /// Passes to run when enabled (default: all stage 3 passes).
+    pub passes: PassSelection,
+}
+
+impl Default for OptimizeConfig {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            passes: PassSelection::ALL,
+        }
+    }
 }
 
 impl OptimizeConfig {
+    /// Config with every stage 3 pass selected.
+    #[must_use]
+    pub fn new(enabled: bool) -> Self {
+        Self {
+            enabled,
+            passes: PassSelection::ALL,
+        }
+    }
+
+    /// Enabled config running exactly `selection` (may be empty;
+    /// an empty selection is reported as unavailable, see
+    /// [`OptimizeReport`]).
+    #[must_use]
+    pub fn with_passes(selection: PassSelection) -> Self {
+        Self {
+            enabled: true,
+            passes: selection,
+        }
+    }
+
+    /// Enabled config running only `pass`.
+    #[must_use]
+    pub fn only(pass: OptimizePass) -> Self {
+        Self::with_passes(PassSelection::only(pass))
+    }
+
     /// Wire the resolved `mxmlc` `-compiler.optimize` flag to the optimizer
     /// switch. Java defaults this flag **on** (`flex-config` keeps that
-    /// default for resolution parity), but the Rust optimizer is not ported
-    /// yet, so this always returns `enabled: false` — the request is
-    /// recorded only via the `requested` return next to it.
+    /// default for resolution parity), so the *resolved* value cannot
+    /// distinguish an explicit CLI request from the shipped default —
+    /// enabling ABC passes from it would change default compiler
+    /// output. This helper therefore still returns `enabled: false`
+    /// (all passes selected, none effective) and records the request
+    /// only via the `requested` return. Callers that need the stage 4
+    /// opt-in use an explicit request (CLI `-optimizer.optimize`),
+    /// never the resolved historic flag (see the stage 4 doc).
     ///
-    /// Returns `(effective_config, requested)`: `requested` is what the user
-    /// asked for, `effective_config.enabled` is always `false` until the
-    /// flip-on criteria in `docs/workflow/plan-optimizer-locales.md` §1
-    /// are met.
+    /// Returns `(effective_config, requested)`.
     #[must_use]
     pub fn from_mxmlc_flag(requested: bool) -> (Self, bool) {
-        (Self { enabled: false }, requested)
+        (Self::default(), requested)
     }
 
-    /// Pass-through while disabled. When `enabled`, runs the stage 3
+    /// Pass-through while disabled. When `enabled`, runs the selected
     /// passes (decode→transform→emit→verify per body, falling back
-    /// whole-body to the untransformed IR when a candidate fails);
-    /// bodies the IR refuses are a loud error, never silent output.
+    /// whole-body to the untransformed IR when a candidate fails).
+    /// A requested-but-unavailable optimization (unsupported input or
+    /// an empty selection) is a loud error here — use
+    /// [`Self::optimize_reported`] for the forgiving reported form
+    /// that returns the input bytes with an `Unavailable` report.
     pub fn optimize(&self, abc: &[u8]) -> Result<Vec<u8>, crate::reader::Error> {
-        if self.enabled {
-            return self
-                .optimize_reported(abc)
-                .map(|(bytes, _)| bytes)
-                .map_err(|e| crate::reader::Error::InvalidData(e.to_string()));
+        if !self.enabled {
+            return Ok(abc.to_vec());
         }
-        Ok(abc.to_vec())
+        let (bytes, report) = self
+            .optimize_reported(abc)
+            .map_err(|e| crate::reader::Error::InvalidData(e.to_string()))?;
+        if report.outcome == OptimizeOutcome::Unavailable {
+            let reason = report
+                .skipped
+                .first()
+                .map_or_else(|| "optimizer unavailable".to_string(), ToString::to_string);
+            return Err(crate::reader::Error::InvalidData(reason));
+        }
+        Ok(bytes)
     }
 
-    /// Reported form of [`Self::optimize`]: the report counts only
-    /// transformations in bodies that were emitted after verification
-    /// (see [`OptimizeReport`]).
+    /// Reported form of [`Self::optimize`] (stage 4 contract, see
+    /// `docs/workflow/optimizer-stage4.md`): never presents a
+    /// requested-but-unavailable optimizer as success.
+    ///
+    /// - Disabled: input bytes unchanged, `NotRequested` report.
+    /// - Enabled with an empty selection, or input the IR cannot
+    ///   decode/emit (unsupported opcodes, malformed ABC): input
+    ///   bytes unchanged plus an `Unavailable` report naming the
+    ///   reason — never partial or invalid transformed bytes.
+    /// - Enabled and ran: verified transformed bytes when a pass
+    ///   transformation survived emit+verify (`Applied`), else the
+    ///   *original* input bytes (`RanUnchanged`) so an optimizer-on
+    ///   run that fires nothing is byte-identical to optimizer-off.
+    ///
+    /// The report counts only transformations in bodies that were
+    /// emitted after verification (see [`OptimizeReport`]).
     pub fn optimize_reported(&self, abc: &[u8]) -> Result<(Vec<u8>, OptimizeReport), IrError> {
-        if !self.enabled {
-            return Ok((
-                abc.to_vec(),
-                OptimizeReport {
-                    requested: false,
-                    applied_transforms: false,
-                    bodies: 0,
-                    skipped_bodies: 0,
-                    nops_removed: 0,
-                    jumps_threaded: 0,
-                    jumps_removed: 0,
-                    dead_removed: 0,
-                    bytes_in: abc.len(),
-                    bytes_out: abc.len(),
-                },
-            ));
-        }
-        let (bytes, stats) = file::optimize_abc(abc)?;
-        Ok((
-            bytes.clone(),
-            OptimizeReport {
-                requested: true,
-                applied_transforms: stats.any_change(),
-                bodies: stats.bodies as usize,
-                skipped_bodies: stats.skipped_bodies as usize,
-                nops_removed: stats.nops_removed,
-                jumps_threaded: stats.jumps_threaded,
-                jumps_removed: stats.jumps_removed,
-                dead_removed: stats.dead_removed,
-                bytes_in: abc.len(),
-                bytes_out: bytes.len(),
+        let mut report = OptimizeReport {
+            requested: self.enabled,
+            outcome: if self.enabled {
+                OptimizeOutcome::Unavailable
+            } else {
+                OptimizeOutcome::NotRequested
             },
-        ))
+            selected_passes: if self.enabled {
+                self.passes.names()
+            } else {
+                Vec::new()
+            },
+            executed_passes: Vec::new(),
+            skipped: Vec::new(),
+            applied_transforms: false,
+            bodies: 0,
+            transformed_bodies: 0,
+            skipped_bodies: 0,
+            nops_removed: 0,
+            jumps_threaded: 0,
+            jumps_removed: 0,
+            dead_removed: 0,
+            bytes_in: abc.len(),
+            bytes_out: abc.len(),
+        };
+        if !self.enabled {
+            return Ok((abc.to_vec(), report));
+        }
+        if self.passes.is_empty() {
+            report.skipped.push(OptimizeSkip::NoPassesSelected);
+            return Ok((abc.to_vec(), report));
+        }
+        let (bytes, stats) = match file::optimize_abc_with(abc, self.passes) {
+            Ok(pair) => pair,
+            Err(error) => {
+                // Unsupported-input policy (stage 4): fall back to the
+                // unoptimized input with an explicit reason. The
+                // plain `optimize()` above turns this outcome back
+                // into a loud error.
+                report.skipped.push(OptimizeSkip::UnsupportedInput {
+                    reason: error.to_string(),
+                });
+                return Ok((abc.to_vec(), report));
+            }
+        };
+        let changed = stats.any_change();
+        report.executed_passes = stats.ran_passes.names();
+        report.skipped = stats.skips;
+        report.bodies = stats.bodies as usize;
+        report.transformed_bodies = stats.transformed_bodies as usize;
+        report.skipped_bodies = stats.skipped_bodies as usize;
+        report.nops_removed = stats.nops_removed;
+        report.jumps_threaded = stats.jumps_threaded;
+        report.jumps_removed = stats.jumps_removed;
+        report.dead_removed = stats.dead_removed;
+        if changed {
+            report.outcome = OptimizeOutcome::Applied;
+            report.applied_transforms = true;
+            report.bytes_out = bytes.len();
+            Ok((bytes, report))
+        } else {
+            report.outcome = OptimizeOutcome::RanUnchanged;
+            Ok((abc.to_vec(), report))
+        }
     }
 }
 
+pub use report::{EffectiveMode, OptimizeOutcome, OptimizeSkip};
+
 /// Outcome record for [`OptimizeConfig::optimize_reported`].
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct OptimizeReport {
     /// The caller explicitly opted in (`enabled: true`).
     pub requested: bool,
+    /// Stage 4 outcome (see [`OptimizeOutcome`]); `Unavailable` is
+    /// never a success claim.
+    pub outcome: OptimizeOutcome,
+    /// Selected pass names in pipeline order (empty when not
+    /// requested).
+    pub selected_passes: Vec<&'static str>,
+    /// Selected passes that ran to completion on at least one body,
+    /// in pipeline order (empty when nothing ran).
+    pub executed_passes: Vec<&'static str>,
+    /// Bounded distinct skip reasons (see [`OptimizeSkip`]; capped
+    /// in `file::MAX_REPORTED_SKIPS`, counters stay exact).
+    pub skipped: Vec<OptimizeSkip>,
     /// True only when at least one pass transformation survived
     /// emit+verify into the returned bytes.
     pub applied_transforms: bool,
-    /// Method bodies carried through the IR (`0` when pass-through).
+    /// Method bodies carried through the IR (`0` when pass-through
+    /// or unavailable).
     pub bodies: usize,
+    /// Bodies whose transformed IR was emitted (verified).
+    pub transformed_bodies: usize,
     /// Bodies where a pass skipped or a transformed candidate fell
     /// back to the untransformed IR.
     pub skipped_bodies: usize,
@@ -173,6 +300,26 @@ pub struct OptimizeReport {
 }
 
 impl OptimizeReport {
+    /// Effective mode: `Off` (not requested), `On` (the optimizer
+    /// ran — with or without changes), or `Unavailable` (requested
+    /// but could not run; see `skipped`).
+    #[must_use]
+    pub fn effective_mode(&self) -> EffectiveMode {
+        match self.outcome {
+            OptimizeOutcome::NotRequested => EffectiveMode::Off,
+            OptimizeOutcome::Applied | OptimizeOutcome::RanUnchanged => EffectiveMode::On,
+            OptimizeOutcome::Unavailable => EffectiveMode::Unavailable,
+        }
+    }
+
+    /// Output size minus input size: negative when the output shrank.
+    /// Quality signal only, never a correctness claim.
+    #[must_use]
+    pub fn size_delta(&self) -> i64 {
+        i64::try_from(self.bytes_out).unwrap_or(i64::MAX)
+            - i64::try_from(self.bytes_in).unwrap_or(i64::MAX)
+    }
+
     /// Names of passes that contributed at least one verified
     /// transformation, in pipeline order.
     #[must_use]
