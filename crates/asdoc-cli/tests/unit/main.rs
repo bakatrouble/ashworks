@@ -1,0 +1,26 @@
+//! Unit tests for the asdoc CLI (extraction, emitters, CLI wiring).
+
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    reason = "integration test: fail loudly on bugs"
+)]
+
+mod cli;
+mod emit;
+mod extract;
+
+/// Absolute path of a `tests/fixtures/…` file.
+pub(crate) fn fixture(rel: &str) -> std::path::PathBuf {
+    std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/fixtures")
+        .join(rel)
+}
+
+/// Fresh per-test scratch directory under the system temp dir.
+pub(crate) fn scratch(tag: &str) -> std::path::PathBuf {
+    let dir = std::env::temp_dir().join(format!("asdoc-cli-test-{tag}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    dir
+}

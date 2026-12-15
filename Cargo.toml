@@ -17,6 +17,7 @@ members = [
     "crates/flex-swc",
     "crates/flex-swf",
     "crates/flex-xfl",
+    "crates/asdoc-cli",
     "crates/asformat-cli",
     "crates/compc-cli",
     "crates/golden-harness",
