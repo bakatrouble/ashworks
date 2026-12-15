@@ -2,6 +2,7 @@
 
 mod compat;
 mod config;
+mod probe_config_exceptions;
 mod probe_tools;
 mod strict;
 mod system;

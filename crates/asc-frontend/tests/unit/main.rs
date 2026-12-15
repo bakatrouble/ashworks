@@ -20,6 +20,7 @@ mod parser_metadata;
 mod parser_recovery;
 mod parser_typing;
 mod probe_as3type;
+mod probe_input_buffer;
 mod probe_nodes;
 mod probe_semantics;
 mod recovery_cascades;
