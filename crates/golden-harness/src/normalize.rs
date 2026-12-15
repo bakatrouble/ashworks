@@ -32,10 +32,12 @@ pub const ALLOWED_DIFFS: &[(&str, &str)] = &[
         "FXG text-wrapper names `_Text<draw>` / `_Text_<draw>` masked to \
          _Text<HASH> in link-report names, and size/optimizedsize masked to \
          \"<SIZE>\" on script blocks containing <HASH> (digit-count \
-         knock-on). The draw is an unseeded Random.nextInt \
+         knock-on). Blessed draws are an unseeded Random.nextInt \
          (FlexFXG2SWFTranscoder.createUniqueName) — run-varying by \
-         construction, mirrored by the port. Scoped to the literal _Text \
-         token: deterministic embed/font content hashes stay sensitive",
+         construction; the port now emits deterministic counters \
+         (`_Text0`, `_Text1`, …), so the mask covers any digit run \
+         length. Scoped to the literal _Text token at a name boundary: \
+         deterministic embed/font content hashes stay sensitive",
     ),
     (
         "EMBED-MANGLED-HASH",
@@ -68,6 +70,19 @@ pub const ALLOWED_DIFFS: &[(&str, &str)] = &[
     (
         "LINE-ENDINGS",
         "CRLF normalized to LF; trailing whitespace per line stripped",
+    ),
+    (
+        "PHASEOUT-ORDER",
+        "stale blessed DoABC canonical hash accepted when the live DoABC \
+         contains permutable runs of independent `this.<prop> = …` \
+         assignments (CSS style properties now emit in source order, \
+         phase-out batch 2, instead of the former Java HashMap walk; \
+         embed-var declaration order likewise) and the tag size delta \
+         fits the u30 varint-width wobble of the permuted operands \
+         (`|delta| <= 4*triples+16`, `abc_canon::doabc_phaseout_order_shape`). \
+         Fingerprints store no blessed bytes, so — as with ABC-DEBUG-PATH — \
+         acceptance is structural (live run shape + size guard), not a \
+         two-sided proof; units without such runs keep the hard divergence",
     ),
     (
         "ABC-DEBUG-PATH",
@@ -278,15 +293,17 @@ pub fn mask_assets_swf_source_hash(s: &str) -> String {
     out
 }
 
-/// Mask FXG text-wrapper draws: `_Text<digits>` / `_Text_<digits>` (at least
-/// six digits) become `_Text<HASH>`, mirroring the Python bless-side rule
-/// (`css-media/gen/common.py` `mask_gen_names`, `_Text` alternative only —
-/// the `__embed__font_` / `_class_embed_` alternatives are deliberately not
+/// Mask FXG text-wrapper suffixes: `_Text<digits>` / `_Text_<digits>`
+/// (any positive digit-run length) become `_Text<HASH>`. Blessed
+/// names carry an unseeded-Random draw (`_Text<draw>`, mirrored by the
+/// Python bless-side rule in `css-media/gen/common.py`
+/// `mask_gen_names`, `_Text` alternative only — the
+/// `__embed__font_` / `_class_embed_` alternatives are deliberately not
 /// ported: those hashes are deterministic content hashes and must stay
-/// sensitive). The digit run must end at the same terminator set as the
-/// Python lookahead `(?=\.as["']|["'.:\s,)])`; anything else (short draws,
-/// `]`/end-of-text boundaries, double underscores) stays unmasked, in parity
-/// with the bless side.
+/// sensitive); the port emits deterministic counters (`_Text0`, …), so
+/// short digit runs mask too. The digit run must end at the same
+/// terminator set as the Python lookahead `(?=\.as["']|["'.:\s,)])`;
+/// `]`/end-of-text boundaries and double underscores stay unmasked.
 fn mask_fxg_text_hashes(s: &str) -> String {
     let bytes = s.as_bytes();
     let mut out = String::with_capacity(s.len());
@@ -301,7 +318,7 @@ fn mask_fxg_text_hashes(s: &str) -> String {
             while j < bytes.len() && bytes[j].is_ascii_digit() {
                 j += 1;
             }
-            if j - digit_start >= 6 && fxg_text_boundary(&s[j..]) {
+            if j > digit_start && fxg_text_boundary(&s[j..]) {
                 out.push_str("_Text<HASH>");
                 i = j;
                 continue;

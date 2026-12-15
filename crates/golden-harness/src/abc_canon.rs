@@ -37,7 +37,8 @@
 )]
 
 pub use crate::abc_canon_hash::{
-    abc_sha256, doabc_debug_path_shape, doabc_sha256, swf_doabc_payloads, swf_doabc_sha256,
+    abc_sha256, doabc_debug_path_shape, doabc_phaseout_order_shape, doabc_sha256,
+    swf_doabc_payloads, swf_doabc_sha256,
 };
 
 /// Little-endian cursor over ABC bytes (Java `BytecodeBuffer` semantics,

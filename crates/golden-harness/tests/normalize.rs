@@ -102,9 +102,18 @@ fn link_report_fxg_text_draws_are_masked() {
         assert!(canon.contains(want), "{raw}: {canon}");
         assert!(!canon.contains(raw), "{raw} leaked unmasked: {canon}");
     }
-    // Parity with the Python bless-side rule: short draws (<6 digits),
+    // Counter suffixes (live port, `_Text0`…) mask like blessed draws;
     // `]` boundaries and double underscores stay unmasked.
-    for raw in ["v0_Text41855\"", "_Text1234567]", "_Text__1234567\""] {
+    for (raw, want) in [
+        ("v0_Text41855\"", "v0_Text<HASH>"),
+        ("x14_Text0\"", "x14_Text<HASH>"),
+    ] {
+        let text = format!("<dep id=\"{raw}\" />\n");
+        let canon = canonicalize_link_report(&text, &roots);
+        assert!(canon.contains(want), "{raw}: {canon}");
+        assert!(!canon.contains(raw), "{raw} leaked unmasked: {canon}");
+    }
+    for raw in ["_Text1234567]", "_Text__1234567\""] {
         let text = format!("<dep id=\"{raw}\" />\n");
         let canon = canonicalize_link_report(&text, &roots);
         assert!(canon.contains(raw), "{raw} must stay unmasked: {canon}");
