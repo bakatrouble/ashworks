@@ -60,7 +60,72 @@ pub(crate) fn check_generated_scripts(
     if segments.is_empty() {
         return Ok(());
     }
+    // Multiple constructor definitions (`SyntaxTreeEvaluator.java:
+    // 118-137`): the generated constructor is seen first; a second
+    // constructor-shaped function (only reachable from `<Script/>`
+    // code, which embeds after the generated constructor) errors
+    // and pre-empts the ASC analysis diagnostics.
+    if let Some(blocks) = multiple_constructor_blocks(&input, &segments) {
+        return Err(CompileError::ReportedDiagnostics {
+            source: input.source.name.clone(),
+            errors: blocks.len(),
+            body: report::join_blocks(&blocks),
+        });
+    }
     render_script_diagnostics(&input, symbols, abc, strict, &segments, unit)
+}
+
+/// `MultipleConstructorDefs` blocks for constructors after the
+/// first whose name span lands inside a Script segment.
+fn multiple_constructor_blocks(
+    input: &GeneratedScriptInput<'_>,
+    segments: &[ScriptSegment],
+) -> Option<Vec<String>> {
+    use asc_frontend::ast::{PackageItem, Stmt};
+    let mut blocks = Vec::new();
+    let path = embed::display_path(input.source);
+    let lines: Vec<&str> = input.text.lines().collect();
+    for pkg in &input.program.packages {
+        for item in &pkg.items {
+            let PackageItem::Stmt(stmt) = item else {
+                continue;
+            };
+            let Stmt::Class(class) = stmt.as_ref() else {
+                continue;
+            };
+            let mut seen_constructor = false;
+            for member in &class.members {
+                let Stmt::Function(f) = member else { continue };
+                if f.name.as_deref() != Some(class.name.as_str()) {
+                    continue;
+                }
+                if !seen_constructor {
+                    seen_constructor = true;
+                    continue;
+                }
+                let gen_line =
+                    usize::try_from(f.name_span.unwrap_or(f.span).line).unwrap_or(usize::MAX);
+                let Some(segment) = segments
+                    .iter()
+                    .find(|s| gen_line >= s.gen_start && gen_line < s.gen_start + s.lines)
+                else {
+                    continue;
+                };
+                let mxml_line = segment.mxml_start
+                    + u32::try_from(gen_line - segment.gen_start).unwrap_or(u32::MAX);
+                // Flex `CompilerMessage` formatting (single space),
+                // unlike the two-space ASC diagnostic format.
+                blocks.push(report::generic(
+                    &path,
+                    i32::try_from(mxml_line).unwrap_or(i32::MAX),
+                    false,
+                    "Multiple constructor definitions found. Constructor may not be defined in <Script/> code.",
+                    &lines,
+                ));
+            }
+        }
+    }
+    (!blocks.is_empty()).then_some(blocks)
 }
 
 /// Script-embed segments of the generated code, in document order.
@@ -80,7 +145,27 @@ fn script_segments(text: &str, code: &str, root: &Node) -> Vec<ScriptSegment> {
         if body.is_empty() {
             continue;
         }
-        let Some(offset) = code[cursor..].find(body.as_str()) else {
+        // Locate the embed occurrence: the templates insert Script
+        // text verbatim at a line start, so prefer the first
+        // line-anchored occurrence at/after the cursor (a plain
+        // substring search misaligns tiny bodies like `s;`, which
+        // occur inside earlier boilerplate identifiers).
+        let anchored = {
+            let mut search = cursor;
+            let mut found = None;
+            while let Some(rel) = code[search..].find(body.as_str()) {
+                let at = search + rel;
+                if at == 0 || code.as_bytes()[at - 1] == b'\n' {
+                    found = Some(at);
+                    break;
+                }
+                search = at + 1;
+            }
+            found
+        };
+        let Some(offset) =
+            anchored.or_else(|| code[cursor..].find(body.as_str()).map(|rel| cursor + rel))
+        else {
             continue;
         };
         let offset = cursor + offset;

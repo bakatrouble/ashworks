@@ -209,6 +209,58 @@ fn private_script_diagnostics_are_ignored() {
 }
 
 #[test]
+fn public_script_referencing_private_only_var_is_undefined() {
+    // The generated class no longer declares `secret` (the scanner
+    // skips the Private subtree, `MxmlScanner.java:300-313`), so the
+    // generated-Script ASC analysis reports the bare load undefined
+    // (`kError_UnfoundProperty`, 1120) — reference-verified end to end
+    // on the stacked gramres-asc base.
+    let text = app("<fx:Script><![CDATA[var q:int = secret;]]></fx:Script>\
+         <fx:Private><fx:Script><![CDATA[var secret:int = 1;]]></fx:Script></fx:Private>");
+    let err = compile_mxml(&text).expect_err("private-only var is undefined");
+    assert_eq!(
+        err,
+        block(&text, "Access of undefined property secret."),
+        "{err}"
+    );
+}
+
+#[test]
+fn public_script_referencing_private_only_id_is_undefined() {
+    // Component ids declared only inside `<fx:Private>` never become
+    // generated members, so a public Script load of the id is
+    // undefined in the generated class.
+    let text = app(
+        "<fx:Script><![CDATA[function f():void { btn.label = \"x\"; }]]></fx:Script>\
+         <fx:Private><s:Button id=\"btn\"/></fx:Private>",
+    );
+    let err = compile_mxml(&text).expect_err("private-only id is undefined");
+    assert!(err.contains("Access of undefined property btn."), "{err}");
+}
+
+#[test]
+fn script_constructor_definition_is_multiple_constructor_error() {
+    // The generated constructor is seen first; a constructor-shaped
+    // Script function after it is `MultipleConstructorDefs`
+    // (`SyntaxTreeEvaluator.java:118-137`), in Flex `CompilerMessage`
+    // single-space formatting, pre-empting ASC diagnostics.
+    let text = app(
+        "<fx:Script><![CDATA[var s:Boolean;\npublic function Main() { s = true; }]]></fx:Script>",
+    );
+    let err = compile_mxml(&text).expect_err("script constructor is a second constructor");
+    assert!(
+        err.contains(
+            "Error: Multiple constructor definitions found. Constructor may not be defined in <Script/> code."
+        ),
+        "{err}"
+    );
+    assert!(
+        !err.contains("Access of undefined"),
+        "constructor error pre-empts ASC diagnostics: {err}"
+    );
+}
+
+#[test]
 fn unqualified_script_var_warns_scoped_and_untyped() {
     let text = app("<fx:Script>var s = 1;</fx:Script>");
     let link = compile_mxml(&text).expect("valid script compiles");
