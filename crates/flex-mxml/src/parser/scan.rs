@@ -186,31 +186,57 @@ pub(super) fn split_attributes(e: &BytesStart<'_>) -> Result<SplitAttrs, ParseEr
     Ok((attrs, xmlns))
 }
 
-/// Character data becomes a `Text` token unless it is whitespace-only
-/// (shared by the `Text`, `CData`, and `GeneralRef` arms).
-/// `MxmlScanner.characters` (`MxmlScanner.java:755-835`) coalesces
-/// adjacent SAX `characters` callbacks into one `CDATANode` unless
-/// the run crosses a CDATA boundary: a CDATA callback after plain
-/// text (or plain text after CDATA with non-whitespace content)
-/// starts a new node. quick-xml splits entity/character references
-/// into separate `Text` events, so same-kind runs coalesce here
-/// (the reference counts them as one initializer); `in_cdata`
-/// carries the boundary kind between calls.
-pub(super) fn push_text(
+/// One character-data segment (`Text`, `CData`, or `GeneralRef` event)
+/// folded into the token stream with `MxmlScanner.characters`
+/// coalescing (`MxmlScanner.java:755-832`): a run appends to the
+/// previous CDATA token while the in-CDATA flag is unchanged, a
+/// flag flip starts a new token, and a whitespace-only plain run
+/// following a CDATA section is skipped without ending the section
+/// (`:767-776`). `last` tracks the open section as
+/// `(in_cdata, token index)`; the caller resets it at element
+/// boundaries. Whitespace-only runs with no open section are
+/// dropped (the `:786-805` skip, minus the SDK-22601
+/// preserve-whitespace set the port does not model; a
+/// whitespace-only CDATA section opening a token is dropped the
+/// same way, matching the blessed goldens' generated-AS shape).
+pub(super) fn push_text_segment(
     toks: &mut Vec<Tok>,
+    last: &mut Option<(bool, usize)>,
     text: String,
+    in_cdata: bool,
     line: u32,
     col: u32,
-    in_cdata: bool,
-    last_in_cdata: &mut bool,
 ) {
-    let coalesce = matches!(toks.last(), Some(Tok::Text(..))) && *last_in_cdata == in_cdata;
-    *last_in_cdata = in_cdata;
-    if text.trim().is_empty() {
-        return;
+    match *last {
+        Some((flag, idx)) if flag == in_cdata => {
+            if let Some(Tok::Text(prev, ..)) = toks.get_mut(idx) {
+                prev.push_str(&text);
+            }
+        }
+        // CDATA -> plain: whitespace-only runs are skipped and the
+        // CDATA section stays open (`:767-776`); a non-whitespace
+        // run starts a new plain token. The `None` arm is the same
+        // gate for a section's first run (`:786-805`).
+        Some((true, _)) | None => {
+            if !text.trim().is_empty() {
+                push_fresh_text(toks, last, text, in_cdata, line, col);
+            }
+        }
+        // Plain -> CDATA: always a new token (`:778-781`).
+        Some((false, _)) => push_fresh_text(toks, last, text, in_cdata, line, col),
     }
-    match toks.last_mut() {
-        Some(Tok::Text(prev, _, _)) if coalesce => prev.push_str(&text),
-        _ => toks.push(Tok::Text(text, line, col)),
-    }
+}
+
+/// Append a new `Text` token and mark it the open section.
+fn push_fresh_text(
+    toks: &mut Vec<Tok>,
+    last: &mut Option<(bool, usize)>,
+    text: String,
+    in_cdata: bool,
+    line: u32,
+    col: u32,
+) {
+    let idx = toks.len();
+    toks.push(Tok::Text(text, line, col));
+    *last = Some((in_cdata, idx));
 }

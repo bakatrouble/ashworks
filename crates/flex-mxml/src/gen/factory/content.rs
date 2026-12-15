@@ -87,10 +87,15 @@ impl Codegen<'_> {
                 }
             }
             if !texts.is_empty() && items.is_empty() {
-                lines.push(format!(
-                    "{target}.text = \"{}\";",
-                    escape_as3_string(&texts.join(" "))
-                ));
+                // Same default-property text rule as `emit_default_property_content` (`AbstractBuilder.java:754-759,949-955`).
+                let info = self.component_info_for(class);
+                super::super::explicit_states::emit_text_assignment(
+                    lines,
+                    target,
+                    class,
+                    info.as_ref(),
+                    &texts,
+                );
                 return Ok(());
             }
             if is_collection_class(class) {

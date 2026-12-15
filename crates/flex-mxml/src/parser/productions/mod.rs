@@ -231,6 +231,13 @@ fn parse_ui_child_ex(
 
 /// Leaf language elements with optional character data
 /// (`parseScript` / `parseStyle` / `parseMetaData` / primitives).
+/// The grammar admits at most one CDATA token
+/// (`<START_SCRIPT> [ <CDATA> ] <END_SCRIPT>`, `Grammar.jj:366-368`;
+/// same shape at `:352-354`, `:380-382`, `:607-699`): a second
+/// character-data token (a CDATA/plain flag flip in
+/// `MxmlScanner.characters`, `MxmlScanner.java:763-781`) is a
+/// JavaCC `InvalidToken` naming the first token's image as parent
+/// (`InterfaceCompiler.java:576-582`).
 fn parse_leaf_text(
     cursor: &mut Cursor,
     open: Open,
@@ -238,27 +245,29 @@ fn parse_leaf_text(
     let qual = open.tag.qualified();
     let expected_lang = open.lang;
     let attrs = open.attrs;
-    let mut text = String::new();
+    let mut text: Option<String> = None;
     loop {
         match cursor.peek() {
             None => return Err(ParseError::UnexpectedEnd),
             Some(Tok::Close { .. }) => break,
             Some(Tok::Text(..)) => {
-                if let Some(Tok::Text(t, ..)) = cursor.toks.get(cursor.pos).cloned() {
+                if let Some(Tok::Text(t, tline, tcol)) = cursor.toks.get(cursor.pos).cloned() {
                     cursor.pos += 1;
-                    text.push_str(&t);
+                    if let Some(first) = &text {
+                        return Err(invalid_token(first.clone(), t, tline, tcol));
+                    }
+                    text = Some(t);
                 }
             }
             Some(Tok::Open { .. }) => {
                 let Some(child) = cursor.next_open() else {
                     return Err(ParseError::UnexpectedEnd);
                 };
-                // Previous JavaCC token: the accumulated character data,
-                // or the leaf's own start tag when no text preceded.
-                let parent = if text.is_empty() {
-                    format!("<{qual}>")
-                } else {
-                    text.clone()
+                // Previous JavaCC token: the character data, or the
+                // leaf's own start tag when no text preceded.
+                let parent = match &text {
+                    Some(t) if !t.is_empty() => t.clone(),
+                    _ => format!("<{qual}>"),
                 };
                 return Err(ParseError::UnexpectedElementAt {
                     qualified: child.tag.qualified(),
@@ -270,7 +279,7 @@ fn parse_leaf_text(
         }
     }
     cursor.expect_close(&qual, expected_lang)?;
-    Ok((attrs, text))
+    Ok((attrs, text.unwrap_or_default()))
 }
 
 fn parse_primitive(

@@ -4,7 +4,7 @@
 
 use quick_xml::events::BytesCData;
 
-use super::scan::push_text;
+use super::scan::push_text_segment;
 use super::{ParseError, Tok};
 
 /// CDATA section handling: prolog/misc position errors
@@ -23,7 +23,7 @@ pub(crate) fn cdata_block(
     depth: usize,
     seen_open: bool,
     toks: &mut Vec<Tok>,
-    last_text_in_cdata: &mut bool,
+    last_text: &mut Option<(bool, usize)>,
 ) -> Result<(), ParseError> {
     if depth == 0 {
         // CDATA markup in Misc: before the root it is
@@ -50,14 +50,14 @@ pub(crate) fn cdata_block(
     }
     // The CDATA token begins at its `<` (`<![CDATA[`).
     let (line, col) = super::checks::position_after(source, content_start.saturating_sub(9));
-    push_text(
+    push_text_segment(
         toks,
+        last_text,
         text.xml_content(quick_xml::XmlVersion::Implicit1_0)
             .into_owned(),
+        true,
         line,
         col,
-        true,
-        last_text_in_cdata,
     );
     Ok(())
 }

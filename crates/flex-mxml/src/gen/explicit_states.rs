@@ -97,15 +97,82 @@ impl Codegen<'_> {
 }
 
 /// `[DefaultProperty]` of a framework class when no harvested type table
-/// is available: `State.as:63` (`overrides`), `Transition.as:25`
-/// (`effect`), `CompositeEffect.as:29` (`children`), `AddChild.as:29`
-/// (`targetFactory`).
+/// is available (the harvest reads the same metadata from SWC ABCs,
+/// `TypeTable.java:610-622`): `State.as:63` (`overrides`),
+/// `Transition.as:25` (`effect`), `CompositeEffect.as:29` (`children`),
+/// `AddChild.as:29` (`targetFactory`), and the spark text-bearing
+/// classes `Label.as:70` (`text`), `TextInput.as:64` (`text`),
+/// `TextArea.as:83` (`content`), `RichText.as:71` (`content`),
+/// `RichEditableText.as:210` (`content`), plus `Button`'s inherited
+/// `label` (`supportClasses/ButtonBase.as:247`; `Button.as` extends
+/// `ButtonBase` without its own annotation). The mx text classes carry
+/// no `[DefaultProperty]` anywhere in their hierarchies, so they have
+/// no entry here: their text children take the builder's no-default
+/// arm (`ComponentBuilder.java:647-661`) instead.
+/// Default-property target for character-data children
+/// (`ChildNodeHandler.java:124-135`): the harvested
+/// `[DefaultProperty]` (`TypeTable.java:610-622`) or the framework
+/// table above, plus whether the harvested property type is
+/// `Array` (text coerces to string elements,
+/// `OkCoerceToArray` at `AbstractBuilder.java:949-955`; every
+/// other type — String, Object, or unharvested — takes the scalar
+/// text initializer of `processPropertyText`,
+/// `AbstractBuilder.java:754-759`). `None` when neither source
+/// names a property: the builder's no-default `textContent()` arm
+/// (`ComponentBuilder.java:647-661`) applies instead.
+pub(crate) fn text_default_target(
+    class: &str,
+    info: Option<&super::model::ComponentInfo>,
+) -> Option<(String, bool)> {
+    let prop = info
+        .and_then(|i| i.default_property.as_deref())
+        .or_else(|| framework_default_property(class))?;
+    let is_array = info
+        .and_then(|i| i.properties.get(prop))
+        .and_then(|p| p.type_name.as_deref())
+        == Some("Array");
+    Some((prop.to_string(), is_array))
+}
+
+/// The texts-only default-content assignment shared by the
+/// generic and collection factory paths: scalar properties take
+/// the joined text, Array properties one string element per run
+/// (`processPropertyText`/`OkCoerceToArray`,
+/// `AbstractBuilder.java:754-759,949-955`); no harvested or
+/// framework property keeps the legacy `.text` fallback.
+pub(crate) fn emit_text_assignment(
+    lines: &mut Vec<String>,
+    target: &str,
+    class: &str,
+    info: Option<&super::model::ComponentInfo>,
+    texts: &[String],
+) {
+    let esc = |t: &str| super::values::escape_as3_string(t);
+    match text_default_target(class, info) {
+        Some((dp, true)) => {
+            let elems: Vec<String> = texts.iter().map(|t| format!("\"{}\"", esc(t))).collect();
+            lines.push(format!("{target}.{dp} = [{}];", elems.join(", ")));
+        }
+        Some((dp, false)) => {
+            lines.push(format!("{target}.{dp} = \"{}\";", esc(&texts.join(" "))));
+        }
+        None => {
+            lines.push(format!("{target}.text = \"{}\";", esc(&texts.join(" "))));
+        }
+    }
+}
+
 pub(crate) fn framework_default_property(class: &str) -> Option<&'static str> {
     match class {
         "mx.states.State" => Some("overrides"),
         "mx.states.Transition" => Some("effect"),
         "mx.effects.Parallel" | "mx.effects.Sequence" => Some("children"),
         "mx.states.AddChild" => Some("targetFactory"),
+        "spark.components.Label" | "spark.components.TextInput" => Some("text"),
+        "spark.components.TextArea"
+        | "spark.components.RichText"
+        | "spark.components.RichEditableText" => Some("content"),
+        "spark.components.Button" => Some("label"),
         _ => None,
     }
 }
@@ -231,10 +298,10 @@ impl Codegen<'_> {
             }
         }
         if !texts.is_empty() && items.is_empty() {
-            lines.push(format!(
-                "{target}.text = \"{}\";",
-                super::values::escape_as3_string(&texts.join(" "))
-            ));
+            // Text-only default content assigns the default
+            // property (`processPropertyText`,
+            // `AbstractBuilder.java:754-759`).
+            emit_text_assignment(lines, target, class, info.as_ref(), &texts);
             return Ok(());
         }
         if !items.is_empty() {

@@ -346,11 +346,7 @@ impl Codegen<'_> {
             .into_iter()
             .filter(|fc| !Self::is_named_property(fc.node))
             .collect();
-        // Halo-container visual children take the descriptor
-        // assignment (`ValueInitializer.java:533-561`) instead of
-        // procedural creation; the descriptor walk below replaces
-        // `emit_default_content` for this value (bindings and
-        // declarations are collected there, once).
+        // Halo-container visual children take the descriptor assignment (`ValueInitializer.java:533-561`) instead of procedural creation; the descriptor walk below replaces `emit_default_content` for this value (bindings and declarations are collected there, once).
         let halo_descriptor = self.halo_container_descriptor_eligible(class, info, &defaults);
         let mut descriptor_lines: Vec<String> = Vec::new();
         if self.is_repeater(class) {
@@ -359,7 +355,7 @@ impl Codegen<'_> {
             // descriptors instead of procedural creation.
             descriptor_lines = self.repeater_child_descriptor_lines(class, children, member)?;
         } else if halo_descriptor {
-            descriptor_lines = self.halo_container_descriptor_lines(class, children, member)?;
+            descriptor_lines = self.halo_container_descriptor_lines(class, attributes, children, member, line)?;
         } else {
             self.emit_default_content(&mut lines, "temp", class, defaults, member)?;
         }

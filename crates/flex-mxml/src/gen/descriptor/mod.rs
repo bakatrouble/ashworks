@@ -21,7 +21,7 @@ mod children;
 mod events;
 mod render;
 mod repeater;
-mod text_runs;
+pub(super) mod text_runs;
 
 impl Codegen<'_> {
     /// Full `_documentDescriptor_` declaration lines (without indent).
@@ -74,7 +74,6 @@ impl Codegen<'_> {
         chain: &[super::LayerInfo],
     ) -> Result<(Vec<String>, Option<String>), GenError> {
         self.import("mx.core.UIComponentDescriptor");
-        self.check_descriptor_text_runs(class, children, line);
         let info = self.component_info_for(class);
         let mut lines = vec![format!("{indent}type: {class}")];
         // Every non-root descriptor model consumes its type's anon
@@ -202,7 +201,14 @@ impl Codegen<'_> {
         // document root (`registerStateSpecificNode`,
         // StatesModel.java:240-267).
         let destination = if top { None } else { id.clone() };
-        let built = self.build_descriptor_children(class, children, indent, destination.as_deref());
+        let built = self.build_descriptor_children(
+            class,
+            attributes,
+            children,
+            indent,
+            destination.as_deref(),
+            line,
+        );
         if repeater_pushed {
             self.pop_repeater();
         }

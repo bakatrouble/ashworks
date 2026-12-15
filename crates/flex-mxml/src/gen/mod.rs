@@ -87,6 +87,7 @@ mod style_values;
 pub(crate) mod text_runs;
 mod validate;
 pub(crate) mod validate_text;
+mod validate_text_content;
 mod values;
 
 pub use values::{is_binding_expression, is_two_way_binding_expression, parse_string_list};

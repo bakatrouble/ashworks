@@ -2,6 +2,7 @@
 
 use crate::dom::{Document, Node};
 
+use super::exprs::attr_value;
 use super::manifest::{check_root_namespace, component_class};
 use super::{Codegen, GenError};
 
@@ -9,6 +10,7 @@ mod collect;
 mod declarations;
 mod halo;
 mod model_decl;
+mod prepare;
 mod spark_root;
 
 pub(crate) use collect::{is_flex_module_root, is_visual_root};
@@ -28,37 +30,10 @@ impl Codegen<'_> {
                 production: "parseApplication",
             });
         };
-        // `checkMxmlNamespace` (`InterfaceCompiler.java:667-678`) runs
-        // in `parseMXML` before any base-class resolution.
-        check_root_namespace(tag)?;
-        let super_class = component_class(tag).ok_or_else(|| GenError::BaseClassNotFound {
-            class_name: self.opts.class_name.clone(),
-            // The reference prints the bare local name (`'UnitTester'`,
-            // never the `prefix:Name` or namespace form).
-            base_class_name: tag.local.clone(),
-        })?;
-        // Document version comes from the declared language
-        // namespace, not the root tag namespace
-        // (`MxmlScanner.startPrefixMapping` + `getLanguageVersion`,
-        // MxmlScanner.java:575-593,947-959): a 2006 `fx:` binding
-        // makes even a Spark-namespaced root a version-3 document.
-        self.is_2006 = match &doc.language_namespace {
-            Some(ns) => ns == super::names::MXML_2006,
-            None => tag.namespace == super::names::MXML_2006,
-        };
-        self.language_ns = doc.language_namespace.clone().unwrap_or_default();
-        self.is_fxg = tag.namespace == super::names::FXG_2008;
-        self.import(&super_class);
-        self.super_class = Some(super_class.clone());
-        self.root_class.clone_from(&super_class);
-        self.halo = super_class.starts_with("mx.");
-        let root_info = self.component_info_for(&super_class);
-        let visual = is_visual_root(&super_class, root_info.as_ref());
-        self.root_short.clone_from(&tag.local);
-        self.root_tag_n = self.next_num(&tag.local);
+        let (_super_class, root_info, visual) =
+            self.prepare_root(doc, tag, attributes, children)?;
 
-        // `DocumentBuilder.checkInvalidRootAttributes`
-        // (DocumentBuilder.java:1354-1376, called first in `analyze`).
+        // `DocumentBuilder.checkInvalidRootAttributes` (DocumentBuilder.java:1354-1376, called first in `analyze`).
         self.validation_errors
             .extend(super::builder_state::root_invalid_attr_errors(
                 attributes, tag.line,

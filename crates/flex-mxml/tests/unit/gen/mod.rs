@@ -10,6 +10,7 @@ mod builder_stub;
 pub mod class_tables;
 pub mod composed_binding;
 pub mod descriptor_deferred;
+pub mod descriptor_text;
 pub mod event_braces;
 pub mod font_embed;
 pub mod grammar_residue;

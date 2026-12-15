@@ -103,11 +103,13 @@ impl Codegen<'_> {
     pub(super) fn halo_container_descriptor_lines(
         &mut self,
         class: &str,
+        attributes: &[crate::dom::Attribute],
         children: &[Node],
         member: Option<&str>,
+        line: u32,
     ) -> Result<Vec<String>, GenError> {
         let (child_descs, default_items) =
-            self.build_descriptor_children(class, children, "\t  ", member)?;
+            self.build_descriptor_children(class, attributes, children, "\t  ", member, line)?;
         // The eligibility gate guarantees the halo-container branch
         // (no default items); stay procedural-shaped if that ever
         // changes instead of dropping items.

@@ -6,7 +6,7 @@ use quick_xml::events::Event;
 use quick_xml::{Reader, XmlVersion};
 
 use super::lexstate::LexState;
-use super::scan::{push_text, split_attributes, split_qualified};
+use super::scan::{push_text_segment, split_attributes, split_qualified};
 use super::{ParseError, Tok};
 
 /// `tokenize` output: tokens, language namespace, PI payloads, root
@@ -62,7 +62,9 @@ pub(crate) fn tokenize(source: &str) -> Result<TokenizeOut, ParseError> {
     let mut depth: usize = 0;
     let mut seen_open = false;
     let mut prev_end: usize = 0;
-    let mut last_text_in_cdata = false;
+    // Open character-data section (`MxmlScanner.java:755-832`):
+    // reset at element boundaries.
+    let mut last_text: Option<(bool, usize)> = None;
     loop {
         match reader.read_event_into(&mut buf) {
             Ok(Event::Start(e)) => {
@@ -113,6 +115,7 @@ pub(crate) fn tokenize(source: &str) -> Result<TokenizeOut, ParseError> {
                 }
                 depth += 1;
                 seen_open = true;
+                last_text = None;
             }
             Ok(Event::Empty(e)) => {
                 let (prefix, local) = split_qualified(e.name().as_ref());
@@ -182,6 +185,7 @@ pub(crate) fn tokenize(source: &str) -> Result<TokenizeOut, ParseError> {
                         col,
                     });
                 }
+                last_text = None;
             }
             Ok(Event::End(e)) => {
                 let qualified = e.name().as_ref().to_owned();
@@ -286,6 +290,7 @@ pub(crate) fn tokenize(source: &str) -> Result<TokenizeOut, ParseError> {
                         col,
                     });
                 }
+                last_text = None;
             }
             Ok(Event::Text(e)) => {
                 let end = usize::try_from(reader.buffer_position()).unwrap_or(usize::MAX);
@@ -296,13 +301,13 @@ pub(crate) fn tokenize(source: &str) -> Result<TokenizeOut, ParseError> {
                     return Err(error);
                 }
                 let (line, col) = super::checks::position_after(source, start);
-                push_text(
+                push_text_segment(
                     &mut toks,
+                    &mut last_text,
                     e.xml_content(XmlVersion::Implicit1_0).into_owned(),
+                    false,
                     line,
                     col,
-                    false,
-                    &mut last_text_in_cdata,
                 );
             }
             Ok(Event::CData(e)) => {
@@ -316,7 +321,7 @@ pub(crate) fn tokenize(source: &str) -> Result<TokenizeOut, ParseError> {
                     depth,
                     seen_open,
                     &mut toks,
-                    &mut last_text_in_cdata,
+                    &mut last_text,
                 )?;
             }
             Ok(Event::PI(e)) => {
@@ -351,7 +356,7 @@ pub(crate) fn tokenize(source: &str) -> Result<TokenizeOut, ParseError> {
                 let start = end.saturating_sub(name.len() + 2);
                 let text = super::tokenize_misc::reference_text(source, start, &name)?;
                 let (line, col) = super::checks::position_after(source, start);
-                push_text(&mut toks, text, line, col, false, &mut last_text_in_cdata);
+                push_text_segment(&mut toks, &mut last_text, text, false, line, col);
             }
             Ok(Event::Eof) => break,
             Err(e) => {

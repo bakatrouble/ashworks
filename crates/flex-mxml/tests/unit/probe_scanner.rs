@@ -63,15 +63,56 @@ fn cdata_section_is_verbatim_script_text() {
 
 #[test]
 fn script_text_merges_text_cdata_and_entity_runs() {
-    // Consecutive character runs append into one CDATA token
-    // (`characters` append arm, `MxmlScanner.java:763-823`), so
-    // plain text, a CDATA section, and an entity reference read as
-    // one continuous script body.
-    let text = script_text(&app("<fx:Script>aa<![CDATA[bb]]>cc&amp;dd</fx:Script>"));
-    assert_eq!(text, "aabbcc&dd");
+    // Consecutive character runs append into one CDATA token while
+    // the in-CDATA flag is unchanged (`characters` append arm,
+    // `MxmlScanner.java:763-823`), so plain text and entity
+    // references form one plain token, and adjacent CDATA sections
+    // (with only skipped whitespace between them, `:767-776`) form
+    // one CDATA token.
+    let text = script_text(&app("<fx:Script>aa&amp;bb</fx:Script>"));
+    assert_eq!(text, "aa&bb");
+    let text = script_text(&app(
+        "<fx:Script><![CDATA[var s = 1;]]>  <![CDATA[var t = 2;]]></fx:Script>",
+    ));
+    assert_eq!(text, "var s = 1;var t = 2;");
     // Plain (non-CDATA) bodies are likewise verbatim, newlines kept.
     let text = script_text(&app("<fx:Script>\nvar x = 1;\n</fx:Script>"));
     assert_eq!(text, "\nvar x = 1;\n");
+}
+
+#[test]
+fn script_second_cdata_token_is_invalid_token() {
+    // `parseScript` admits at most one CDATA token
+    // (`Grammar.jj:366-368`); a plain->CDATA flag flip starts a
+    // second token (`MxmlScanner.java:778-781`), rejected as
+    // `InvalidToken` at the second token (`InterfaceCompiler.java:
+    // 576-582`), its `<` column for a CDATA section.
+    let err = parse(&app("<fx:Script>aa<![CDATA[bb]]>cc</fx:Script>")).unwrap_err();
+    assert_eq!(
+        err.to_string(),
+        "Parse error: 'bb' is not allowed to follow 'aa'."
+    );
+    // Positioned at the offending token's `<` (the CDATA section
+    // start; binary-SDK probe: col 156 on this exact document).
+    match &err {
+        flex_mxml::ParseError::InvalidToken { line, col, .. } => {
+            assert_eq!((*line, *col), (1, 156));
+        }
+        other => panic!("expected InvalidToken, got {other:?}"),
+    }
+    // CDATA -> plain flips the same way (`:767-772`).
+    let err = parse(&app("<fx:Script><![CDATA[aa]]>bb</fx:Script>")).unwrap_err();
+    assert_eq!(
+        err.to_string(),
+        "Parse error: 'bb' is not allowed to follow 'aa'."
+    );
+    // The single-[CDATA] shape applies to primitives too
+    // (`Grammar.jj:607-609`).
+    let err = parse(&app("<fx:String>aa<![CDATA[bb]]></fx:String>")).unwrap_err();
+    assert_eq!(
+        err.to_string(),
+        "Parse error: 'bb' is not allowed to follow 'aa'."
+    );
 }
 
 #[test]

@@ -325,38 +325,18 @@ impl ElementValidator<'_> {
                 _ => None,
             })
             .collect();
-        // Text runs are per-run initializers of the default property
-        // (`processPropertyNodes` on the CDATA/text children): with a
-        // typed default the runs check out as `text_run_errors`
-        // (multiple runs, or one run against a non-serializable
-        // `Array[element]` lvalue). No type information stays silent.
-        let runs: Vec<String> = children
+        let texts: Vec<&String> = children
             .iter()
             .filter_map(|child| match child {
-                Node::Text(t) if !t.trim().is_empty() => Some(t.trim().to_string()),
+                Node::Text(text) if !text.trim().is_empty() => Some(text),
                 _ => None,
             })
             .collect();
-        if !runs.is_empty()
-            && let Some(default) = self.info.default_property.clone()
-            && let Some(prop) = self.info.properties.get(&default)
-        {
-            let ty = lvalue_type(prop).unwrap_or_default();
-            let errs = text_run_errors(
-                &default,
-                &ty,
-                prop.array_element_type.as_deref(),
-                true,
-                &runs,
-                self.line,
-            );
-            self.errors.extend(errs);
+        if !texts.is_empty() {
+            self.check_text_content(children.len(), &texts);
+            return;
         }
-        let has_text = children.iter().any(|child| match child {
-            Node::Text(text) => !text.trim().is_empty(),
-            _ => false,
-        });
-        if has_text || components.is_empty() {
+        if components.is_empty() {
             return;
         }
         // Non-component element children keep their existing path.

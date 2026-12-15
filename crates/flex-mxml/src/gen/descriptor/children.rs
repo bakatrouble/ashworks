@@ -2,7 +2,7 @@
 //! cap): default content / visual children of one descriptor node,
 //! including state-filtered child registration.
 
-use crate::dom::Node;
+use crate::dom::{Attribute, Node};
 
 use super::super::exprs::attr_value;
 use super::super::manifest::{child_component_class, is_component_ns, is_state_filter};
@@ -30,9 +30,11 @@ impl Codegen<'_> {
     pub(crate) fn build_descriptor_children(
         &mut self,
         class: &str,
+        attributes: &[Attribute],
         children: &[Node],
         indent: &str,
         destination: Option<&str>,
+        line: u32,
     ) -> Result<(Vec<Vec<String>>, Option<String>), GenError> {
         let halo_container = self.is_descriptor_container(class);
         // Default-property name for non-MovieClip parents (the
@@ -117,6 +119,8 @@ impl Codegen<'_> {
         }
         let mut child_descs: Vec<Vec<String>> = Vec::new();
         let mut default_items: Vec<String> = Vec::new();
+        // Character-data runs, resolved after the walk (`text_runs`).
+        let mut texts: Vec<String> = Vec::new();
         let mut array_def: Option<(String, usize)> = None;
         let mut declared_ids: Vec<String> = Vec::new();
         let mut preceding: Vec<super::super::ContentSibling> = Vec::new();
@@ -263,7 +267,7 @@ impl Codegen<'_> {
                             self.import("mx.core.DeferredInstanceFromFunction");
                         }
                         if transient {
-                            collect_declared_ids(child, &mut declared_ids);
+                            super::text_runs::collect_declared_ids(child, &mut declared_ids);
                         }
                         let call = self.descriptor_prop_value(child, class, &fc.chain)?;
                         if let Some(sid) = super::super::content_sibling_id(attributes, &call) {
@@ -327,9 +331,23 @@ impl Codegen<'_> {
                         });
                     }
                 }
+                Node::Text(t) if !t.trim().is_empty() => texts.push(t.trim().to_string()),
                 _ => {}
             }
         }
+        // Text runs take the default property when no element
+        // content claimed it (`ChildNodeHandler.java:124-135`).
+        let text_scalar = super::text_runs::resolve_text_runs(
+            class,
+            info.as_ref(),
+            attributes,
+            line,
+            flat.len(),
+            &texts,
+            !default_items.is_empty() || !child_descs.is_empty(),
+            &mut default_items,
+            &mut self.validation_errors,
+        );
         let default_prop = if default_items.is_empty() {
             None
         } else if let Some((fname, mark)) = array_def {
@@ -373,28 +391,8 @@ impl Codegen<'_> {
         } else {
             let prop = property_name.as_deref().unwrap_or("mxmlContent");
             Some(format!("{prop}: [{}]", default_items.join(", ")))
-        };
+        }
+        .or(text_scalar);
         Ok((child_descs, default_prop))
-    }
-}
-
-/// Declared ids in a default-content subtree, document order, deduped
-/// (`ValueInitializer.collectDeclarations`, ValueInitializer.java:
-/// 652-669).
-fn collect_declared_ids(node: &Node, out: &mut Vec<String>) {
-    let attrs = match node {
-        Node::Component { attributes, .. }
-        | Node::Application { attributes, .. }
-        | Node::Anonymous { attributes, .. } => Some(attributes),
-        _ => None,
-    };
-    if let Some(attrs) = attrs
-        && let Some(id) = attr_value(attrs, "id")
-        && !out.contains(&id)
-    {
-        out.push(id);
-    }
-    for child in super::super::builder_dispatch::children_of(node) {
-        collect_declared_ids(child, out);
     }
 }
