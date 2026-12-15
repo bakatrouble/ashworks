@@ -1,8 +1,12 @@
-//! Headless Ruffle execution for the semantic harness: display
-//! ownership (caller's `DISPLAY` or a harness-spawned Xvfb) and one
-//! bounded, quiescence-killed player run returning `trace()` lines.
+//! Ruffle execution for the semantic harness: display ownership
+//! (caller's `DISPLAY` or a harness-spawned Xvfb) for the desktop
+//! binary, or — with `FLEXSDK_RUFFLE_HEADLESS=1` — the vendored
+//! display-less `--headless` build (see
+//! `docs/workflow/ruffle-headless.md`). Each run returns the movie's
+//! `trace()` lines; the desktop run is quiescence-killed, the
+//! headless run exits on its own.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
 
@@ -10,6 +14,25 @@ const POLL: Duration = Duration::from_millis(100);
 const QUIET: Duration = Duration::from_millis(1000);
 const DEADLINE: Duration = Duration::from_secs(10);
 const XVFB_WAIT: Duration = Duration::from_secs(5);
+/// Virtual-frame cap handed to the vendored `--headless` binary
+/// (its own default is also 600; passed explicitly so the harness's
+/// bound does not drift with that default).
+const HEADLESS_FRAMES: &str = "600";
+
+/// Ruffle executable: `$FLEXSDK_RUFFLE_BIN`, else `$RUFFLE_BIN`,
+/// else `/usr/bin/ruffle`.
+pub fn ruffle_bin() -> PathBuf {
+    std::env::var_os("FLEXSDK_RUFFLE_BIN")
+        .or_else(|| std::env::var_os("RUFFLE_BIN"))
+        .map_or_else(|| PathBuf::from("/usr/bin/ruffle"), PathBuf::from)
+}
+
+/// True only when `FLEXSDK_RUFFLE_HEADLESS=1` is set explicitly:
+/// the binary is then the vendored build whose `--headless` mode
+/// needs no display, and no Xvfb is spawned. No auto-probing.
+pub fn headless_enabled() -> bool {
+    std::env::var("FLEXSDK_RUFFLE_HEADLESS").as_deref() == Ok("1")
+}
 
 /// An X display for Ruffle: the caller's `DISPLAY` when set, else an
 /// Xvfb this process spawned (killed by PID on drop, including its
@@ -132,12 +155,95 @@ fn read_lossy(path: &Path) -> String {
     )
 }
 
-/// Run one SWF under headless Ruffle and return its `trace()` lines.
-/// The desktop player never exits on its own, so the child is killed
-/// once traces have been seen and output has been quiet for
+/// Run one SWF and return its `trace()` lines: the desktop binary
+/// under `display` when one is given, else the vendored
+/// `--headless` binary display-less.
+pub fn run_ruffle(
+    bin: &Path,
+    swf: &Path,
+    work: &Path,
+    display: Option<&str>,
+) -> Result<Vec<String>, String> {
+    match display {
+        Some(display) => run_ruffle_gui(bin, swf, work, display),
+        None => run_ruffle_headless(bin, swf, work),
+    }
+}
+
+/// Run one SWF under the vendored `--headless` Ruffle: no window,
+/// GPU, or display (the child gets no `DISPLAY`/`WAYLAND_DISPLAY`
+/// and no Xvfb is spawned for it). The process exits on its own —
+/// `0` quiescent, `3` at the `--headless-frames` cap while still
+/// active — with plain `trace()` lines alone on stdout and
+/// diagnostics on stderr; the [`DEADLINE`] poll only guards a hang.
+/// Traces are read from stdout only, so stderr noise cannot leak
+/// into the compared output. A cap exit still yields its traces
+/// when non-empty; every other outcome is an error carrying the
+/// stderr tail.
+pub fn run_ruffle_headless(bin: &Path, swf: &Path, work: &Path) -> Result<Vec<String>, String> {
+    let out_path = work.join("ruffle.stdout.log");
+    let err_path = work.join("ruffle.stderr.log");
+    let out_file = std::fs::File::create(&out_path)
+        .map_err(|e| format!("create {}: {e}", out_path.display()))?;
+    let err_file = std::fs::File::create(&err_path)
+        .map_err(|e| format!("create {}: {e}", err_path.display()))?;
+    let mut child = Command::new(bin)
+        .arg("--headless")
+        .args(["--headless-frames", HEADLESS_FRAMES])
+        .arg(swf)
+        .stdin(Stdio::null())
+        .stdout(Stdio::from(out_file))
+        .stderr(Stdio::from(err_file))
+        .env_remove("DISPLAY")
+        .env_remove("WAYLAND_DISPLAY")
+        .env("RUST_LOG", "warn")
+        .spawn()
+        .map_err(|e| format!("spawn {}: {e}", bin.display()))?;
+    let start = Instant::now();
+    let status = loop {
+        match child.try_wait() {
+            Ok(Some(status)) => break Some(status),
+            Ok(None) if start.elapsed() < DEADLINE => std::thread::sleep(POLL),
+            Ok(None) => break None,
+            Err(e) => return Err(format!("wait ruffle: {e}")),
+        }
+    };
+    let Some(status) = status else {
+        let _ = child.kill();
+        let _ = child.wait();
+        return Err(format!(
+            "headless ruffle did not exit within {DEADLINE:?} for {} (stderr tail: {})",
+            swf.display(),
+            read_lossy(&err_path).lines().last().unwrap_or("")
+        ));
+    };
+    let stdout = read_lossy(&out_path);
+    let stderr = read_lossy(&err_path);
+    let tail = stderr.lines().last().unwrap_or("");
+    // Plain lines: the headless binary writes nothing else to stdout.
+    let traces: Vec<String> = stdout.lines().map(ToString::to_string).collect();
+    match status.code() {
+        Some(0 | 3) if !traces.is_empty() => Ok(traces),
+        Some(0 | 3) => Err(format!(
+            "headless ruffle exit {} produced no traces for {} (stderr tail: {})",
+            status.code().unwrap_or(-1),
+            swf.display(),
+            tail
+        )),
+        code => Err(format!(
+            "headless ruffle exit {code:?} for {} (stderr tail: {})",
+            swf.display(),
+            tail
+        )),
+    }
+}
+
+/// Run one SWF under the desktop Ruffle and return its `trace()`
+/// lines. The desktop player never exits on its own, so the child is
+/// killed once traces have been seen and output has been quiet for
 /// [`QUIET`], or at [`DEADLINE`]. Cases are synchronous (all work in
 /// document-class construction), so quiescence cannot split a case.
-pub fn run_ruffle(
+fn run_ruffle_gui(
     bin: &Path,
     swf: &Path,
     work: &Path,

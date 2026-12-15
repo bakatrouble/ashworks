@@ -9,19 +9,22 @@
 //!
 //! Gated like the optimizer Ruffle oracles: runs only with
 //! `FLEXSDK_RUFFLE_ORACLE=1`, `$FLEX_HOME` pointing at the binary SDK,
-//! and a Ruffle binary (`$RUFFLE_BIN`, default `/usr/bin/ruffle`).
-//! Without the gate the test returns immediately, so the normal gate
-//! stays display-free. When no `DISPLAY` is set the harness spawns
-//! its own Xvfb (never `:99`-`:106`, killed by PID at test end); a
-//! caller-provided `DISPLAY` is used as-is. See
-//! `docs/workflow/ruffle-semantic-tests.md`.
+//! and a Ruffle binary (`$FLEXSDK_RUFFLE_BIN`, else `$RUFFLE_BIN`,
+//! else `/usr/bin/ruffle`). Without the gate the test returns
+//! immediately, so the normal gate stays display-free. With
+//! `FLEXSDK_RUFFLE_HEADLESS=1` the binary is the vendored headless
+//! build and runs display-less (no Xvfb; see
+//! `docs/workflow/ruffle-headless.md`); otherwise, when no `DISPLAY`
+//! is set the harness spawns its own Xvfb (never `:99`-`:106`,
+//! killed by PID at test end) and a caller-provided `DISPLAY` is
+//! used as-is. See `docs/workflow/ruffle-semantic-tests.md`.
 
 mod player;
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
-use player::{ensure_display, run_ruffle};
+use player::{ensure_display, headless_enabled, ruffle_bin, run_ruffle};
 
 use super::cli_basic::run_to_string;
 
@@ -145,7 +148,7 @@ fn compile_ref(flex: &Path, src_dir: &Path, out_swf: &Path) -> Result<(), String
 fn run_case(
     flex: &Path,
     ruffle: &Path,
-    display: &str,
+    display: Option<&str>,
     cases_dir: &Path,
     stem: &str,
 ) -> Result<(), String> {
@@ -189,8 +192,7 @@ fn ruffle_semantic_cases_match_reference() {
         return;
     }
     let Some(flex) = flex_home() else { return };
-    let ruffle = std::env::var_os("RUFFLE_BIN")
-        .map_or_else(|| PathBuf::from("/usr/bin/ruffle"), PathBuf::from);
+    let ruffle = ruffle_bin();
     if !ruffle.is_file() {
         eprintln!(
             "skip ruffle-semantic: no ruffle binary at {}",
@@ -212,12 +214,17 @@ fn ruffle_semantic_cases_match_reference() {
         "no semantic cases under {}",
         cases_dir.display()
     );
-    let Some(display) = ensure_display() else {
+    // Headless mode needs no display at all (and spawns no Xvfb);
+    // otherwise the guard below owns the display for the whole test.
+    let headless = headless_enabled();
+    let display_guard = if headless { None } else { ensure_display() };
+    if !headless && display_guard.is_none() {
         return;
-    };
+    }
+    let display = display_guard.as_ref().map(|guard| guard.display.as_str());
     let mut failures: Vec<String> = Vec::new();
     for stem in &stems {
-        match run_case(&flex, &ruffle, &display.display, &cases_dir, stem) {
+        match run_case(&flex, &ruffle, display, &cases_dir, stem) {
             Ok(()) => eprintln!("ruffle-semantic PASS {stem}"),
             Err(e) => {
                 eprintln!("ruffle-semantic FAIL {e}");
