@@ -26,6 +26,7 @@ members = [
     "crates/golden-harness",
     "crates/mxmlc-cli",
     "crates/swf-inspect",
+    "crates/digest-cli",
     "crates/bench-suite",
 ]
 

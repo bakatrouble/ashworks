@@ -11,6 +11,9 @@ path = "src/lib.rs"
 
 [dependencies]
 rayon = { workspace = true }
+# zlib-backed deflate for byte-equal Ant ZipOutputStream streams
+# (flex-swf carries the same pin).
+flate2 = { version = "1", default-features = false, features = ["zlib"] }
 zip = { workspace = true }
 crc32fast = { workspace = true }
 quick-xml = { workspace = true }

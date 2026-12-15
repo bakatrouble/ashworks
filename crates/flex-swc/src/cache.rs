@@ -390,6 +390,8 @@ fn read_catalog_at(path: &Path) -> Result<(SwcArchive, SwcCatalog), CacheError> 
         let archive = SwcArchive {
             location: path.to_string_lossy().into_owned(),
             entries,
+            entry_order: Vec::new(),
+            dos_times: HashMap::new(),
         };
         return Ok((archive, catalog));
     }

@@ -69,6 +69,16 @@ pub enum ArchiveError {
 pub struct SwcArchive {
     pub location: String,
     pub entries: HashMap<String, Vec<u8>>,
+    /// Entry names in central-directory order (first occurrence wins),
+    /// directory entries included. The Java `SwcDynamicArchive` keeps
+    /// this order as the insertion sequence of its files `HashMap`
+    /// (`SwcDynamicArchive.java:82-97` load walk), which the export
+    /// path (`Swc.save`/`CatalogWriter`) iterates — see
+    /// [`crate::write::export`]. Empty for archives built in memory.
+    pub entry_order: Vec<String>,
+    /// Raw packed DOS date/time per entry name (central directory),
+    /// for the same export round-trip.
+    pub dos_times: HashMap<String, u32>,
 }
 
 impl SwcArchive {
@@ -105,14 +115,24 @@ impl SwcArchive {
             )));
         }
         let mut entries = HashMap::new();
+        let mut entry_order: Vec<String> = Vec::new();
+        let mut dos_times: HashMap<String, u32> = HashMap::new();
         let mut total: u64 = 0;
         let mut actual_total: u64 = 0;
         for i in 0..zip.len() {
             let mut f = zip.by_index(i)?;
+            let name = f.name()?.to_string();
+            if !dos_times.contains_key(&name) {
+                entry_order.push(name.clone());
+                // `None` on out-of-range DOS fields (the flex reader
+                // is lenient there); the zip default (1980-01-01)
+                // stands in for the epoch the Java Calendar builds.
+                let dos_t = f.last_modified().unwrap_or_default();
+                dos_times.insert(name.clone(), pack_dos_time(dos_t));
+            }
             if f.is_dir() {
                 continue;
             }
-            let name = f.name()?.to_string();
             // Reject oversized entries from their declared size before
             // reserving or reading (a corrupt central directory can claim
             // exabytes for a few compressed bytes).
@@ -158,7 +178,12 @@ impl SwcArchive {
             }
             entries.insert(name, bytes);
         }
-        Ok(SwcArchive { location, entries })
+        Ok(SwcArchive {
+            location,
+            entries,
+            entry_order,
+            dos_times,
+        })
     }
 
     /// Raw bytes of `catalog.xml`, if present.
@@ -213,6 +238,21 @@ impl SwcArchive {
             msg: e.to_string(),
         })
     }
+}
+
+/// Pack a `zip` crate date/time into the raw DOS field layout
+/// (`year-1980` in bits 25..32, month 21..25, day 16..21, hour
+/// 11..16, minute 5..11, second/2 in bits 0..5) the way the flex
+/// `ZipFile` central-directory reader stores it
+/// (`flex2.compiler.swc.zip.ZipFile.java:255`).
+fn pack_dos_time(t: zip::DateTime) -> u32 {
+    let year = u32::from(t.year().saturating_sub(1980));
+    ((year & 0x7f) << 25)
+        | (u32::from(t.month()) << 21)
+        | (u32::from(t.day()) << 16)
+        | (u32::from(t.hour()) << 11)
+        | (u32::from(t.minute()) << 5)
+        | (u32::from(t.second() / 2))
 }
 
 /// `library.swf` verification failure.

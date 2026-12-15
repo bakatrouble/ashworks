@@ -74,9 +74,11 @@ pub use types::{
     SwcFileEntry, SwcLibrary, SwcScript, UnknownFeature, Versions,
 };
 pub use write::{
-    CatalogComponent, CatalogFile, CatalogInput, CatalogScript, assemble_archive,
+    CatalogComponent, CatalogFile, CatalogInput, CatalogScript, DIGEST_NPE_TEXT, ExportArchive,
+    ExportError, OrderedCatalog, OrderedLibrary, OrderedScript, assemble_archive,
     assemble_archive_with_payloads, library_script_payloads, library_swf,
-    library_swf_with_payloads, minimal_abc, render,
+    library_swf_with_payloads, minimal_abc, parse_catalog_ordered, persist_export, render,
+    render_export_catalog, set_library_digest,
 };
 
 /// Crate identifier, mirroring the Java package family it ports.
