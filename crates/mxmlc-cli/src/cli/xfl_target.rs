@@ -102,6 +102,12 @@ pub(crate) fn compile_xfl_target(
         .iter()
         .flat_map(|unit| unit.definitions.iter().cloned())
         .collect();
+    // `--check`: package open + document lowering above already
+    // produced this path's diagnostics; skip the movie link, the SWF
+    // write and the progress line.
+    if request.args.is_check_mode() {
+        return ExitCode::SUCCESS;
+    }
     let externs = HashSet::new();
     let bootstrap = flex_linker::FlexBootstrap::single_frame(document_class);
     let bytes =

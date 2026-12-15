@@ -202,35 +202,40 @@ pub(crate) struct MovieRequest<'a> {
     pub reachable: &'a HashSet<String>,
 }
 
-/// Assemble the FlexMovie: settings (`[SWF(...)]` source metadata > CLI
-/// flags > config file > baked defaults, mirroring `PreLink.swfmetadata`
-/// + the `SimpleMovie` ctor reads), bootstrap, extra frame shells, then
-///   the merged `frameN` `DoABC2` link. Invalid CLI values are config
-///   errors (exit 2); link failures are exit 1.
+/// Output of [`validate_movie`]: the bootstrap frame shape and the
+/// resolved movie config the link consumes.
+pub(crate) struct ValidatedMovie {
+    pub(crate) bootstrap: flex_linker::FlexBootstrap,
+    pub(crate) movie_config: flex_linker::FlexMovieConfig,
+}
+
+/// Pre-link movie validation shared by the full assemble and by
+/// `--check`: CLI movie overrides, `[SWF(...)]` gates
+/// (`PreLink.swfmetadata`, `PreLink.java:743-819`), settings and
+/// bootstrap resolution, then RSL progress (`PreLink.java:2246`,
+/// `:1209`). The movie link itself stays in [`assemble_movie`] only.
 #[allow(
     clippy::too_many_lines,
-    reason = "linear assembly pipeline (settings → bootstrap → RSL progress → link) with early exits in reference order"
+    reason = "linear validation sequence in reference order (overrides → SWF meta → settings → bootstrap → RSL progress)"
 )]
-pub(crate) fn assemble_movie(
+pub(crate) fn validate_movie(
     request: &MovieRequest<'_>,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
-) -> Result<Vec<u8>, ExitCode> {
+) -> Result<ValidatedMovie, ExitCode> {
     let &MovieRequest {
         units,
         framework,
-        externs,
         extra,
         args,
         config,
         target,
         mime,
         text,
-        frames,
         rsl_links,
         rsl_configured,
         runtime_urls,
-        reachable,
+        ..
     } = request;
     let cli_movie = match framework::movie_overrides(args) {
         Ok(overrides) => overrides,
@@ -269,12 +274,8 @@ pub(crate) fn assemble_movie(
         extra,
     );
     let root_class = root_class_of(units, target);
-    // FlexMovie bootstrap: roots whose unit carries a `loaderClass`
-    // (`FlexMovie.buildFrames` recurses into it first — Application
-    // and Module MXML roots alike), CSS style modules, and AS roots
-    // extending `ModuleBase` get the two-frame loader/app layout,
-    // like the `FlexMovie.prelink` loader chain; everything else
-    // links single-frame.
+    // FlexMovie bootstrap (`FlexMovie.buildFrames` loader recursion;
+    // see `infer_bootstrap` for the shape rules).
     let root_loader = units
         .iter()
         .find(|unit| unit.is_root)
@@ -298,18 +299,8 @@ pub(crate) fn assemble_movie(
         config.compiler.advanced_telemetry.value,
         true,
     );
-    // Strict `-frames.frame` shells from staging (config + CLI merged,
-    // label-first, colon-folded): appended after the app frame like the
-    // reference `configFrameInfoList`.
-    let extra_frames: Vec<crate::staging::FrameEntry> = frames.to_vec();
-    // RSL progress (`PreLink.RequiredRsls` + `RequiredRslUrl…` info lines →
-    // stdout) when a loader frame carries the runtime list; without a
-    // loader the list has nowhere to live, so the reference warns
-    // (`MissingFactoryClassInFrameMetadata`, `{target}: Warning: …`) and
-    // links statically. Static RSLs log the header without URL lines.
-    // Unused RSLs are pruned from the runtime list (`remove-unused-rsls`
-    // defaults to true); bare `-runtime-shared-libraries` URLs always
-    // print (no SWC to be unused).
+    // RSL progress (`PreLink.RequiredRsls` stdout lines, or the
+    // loader-less `MissingFactoryClassInFrameMetadata` warning).
     if rsl_configured {
         emit_rsl_progress(
             framework,
@@ -321,6 +312,43 @@ pub(crate) fn assemble_movie(
             stderr,
         );
     }
+    Ok(ValidatedMovie {
+        bootstrap,
+        movie_config,
+    })
+}
+
+/// Assemble the FlexMovie: [`validate_movie`], extra frame shells,
+/// then the merged `frameN` `DoABC2` link (link failures exit 1).
+#[allow(
+    clippy::too_many_lines,
+    reason = "linear assembly pipeline (validate → extra frames → link) with early exits in reference order"
+)]
+pub(crate) fn assemble_movie(
+    request: &MovieRequest<'_>,
+    stdout: &mut dyn std::fmt::Write,
+    stderr: &mut dyn std::fmt::Write,
+) -> Result<Vec<u8>, ExitCode> {
+    let &MovieRequest {
+        units,
+        framework,
+        externs,
+        args,
+        config,
+        target,
+        frames,
+        rsl_links,
+        reachable,
+        ..
+    } = request;
+    let ValidatedMovie {
+        bootstrap,
+        movie_config,
+    } = validate_movie(request, stdout, stderr)?;
+    // Strict `-frames.frame` shells from staging (config + CLI merged,
+    // label-first, colon-folded): appended after the app frame like the
+    // reference `configFrameInfoList`.
+    let extra_frames: Vec<crate::staging::FrameEntry> = frames.to_vec();
     // Reference PostLink: each frame's ABCs merge into one `frameN` `DoABC2`
     // inside `link_movie`. Per-script naming stays open (see `movie`).
     // Stage 4 ABC passes run only on an explicit request (see

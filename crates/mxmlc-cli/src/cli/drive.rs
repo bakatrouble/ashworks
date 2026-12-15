@@ -53,7 +53,11 @@ pub(crate) fn run_driver(
     let target = request.target;
     let strict = request.config.compiler.strict.value;
     let defines = super::compile::config_defines(request.args);
-    let keep_generated = request.config.compiler.keep_generated_actionscript.value;
+    // `--check` suppresses kept-source emission (the flag also selects
+    // no-emit codegen shapes in the adapters, so this is the single
+    // switch for both); normal compiles are untouched.
+    let keep_generated =
+        request.config.compiler.keep_generated_actionscript.value && !request.args.is_check_mode();
     let generated_dir = super::compile::generated_dir(request);
     let Staged {
         extra,

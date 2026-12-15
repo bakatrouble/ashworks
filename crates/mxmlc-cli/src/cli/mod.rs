@@ -35,6 +35,7 @@ pub mod args;
 pub mod asc_blocks;
 pub mod assemble;
 mod assemble_roots;
+pub mod check_validate;
 pub mod closure;
 pub mod compile;
 pub mod component_warn;

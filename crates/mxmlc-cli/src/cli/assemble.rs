@@ -99,6 +99,70 @@ fn css_forced_externs(mime: &str) -> HashSet<String> {
     }
 }
 
+/// Assembly inputs shared by the full link and by `--check`
+/// validation (`check_validate`): linker units (embed collection),
+/// the reachable set, the framework closure, and the extern sets.
+pub(crate) struct ResolvedAssembly {
+    pub(crate) units: Vec<flex_linker::LinkUnit>,
+    pub(crate) reachable: HashSet<String>,
+    pub(crate) resolution: super::closure::FrameworkResolution,
+    pub(crate) externs: HashSet<String>,
+    pub(crate) forced_externs: HashSet<String>,
+}
+
+pub(crate) fn resolve_assembly(
+    driven: &Driven,
+    request: &CompileRequest<'_>,
+    mime: &str,
+    stderr: &mut dyn std::fmt::Write,
+) -> Result<ResolvedAssembly, ExitCode> {
+    let target = request.target;
+    let args: &Args = request.args;
+    let Some(units) = linker_units(driven, target, mime, stderr) else {
+        return Err(ExitCode::from(1));
+    };
+    let local_defs = super::movie_emit::local_definitions(&units);
+    let forced_externs = css_forced_externs(mime);
+    let extra_roots = super::assemble_roots::extra_link_roots(driven, request);
+    // Reachable units only (reference `DependencyWalker.traverse`): the
+    // closure, the frame export and the link report all hang off this set.
+    let (reachable, resolution) = resolve_with_bundles(
+        &units,
+        &local_defs,
+        driven,
+        &extra_roots,
+        args,
+        target,
+        &forced_externs,
+        stderr,
+    )?;
+    let framework_linked: HashSet<String> = resolution
+        .framework_scripts
+        .iter()
+        .flat_map(|script| script.defs.iter().cloned())
+        .collect();
+    // A configuration extern the loader frame resolved (the loader-class
+    // closure) is linked after all (`LinkState.resolve` removes it from
+    // `extdefs` when `allowExternal` is false), so it stops being external.
+    let forced_externs: HashSet<String> = forced_externs
+        .into_iter()
+        .filter(|def| !framework_linked.contains(def))
+        .collect();
+    let externs = super::movie_emit::collect_externs(
+        driven,
+        &framework_linked,
+        &resolution.framework_externs,
+        &forced_externs,
+    );
+    Ok(ResolvedAssembly {
+        units,
+        reachable,
+        resolution,
+        externs,
+        forced_externs,
+    })
+}
+
 /// Link the driven units and write outputs. Exit codes mirror the
 /// single-file pipeline (link errors → 1, bad CLI movie values → 2,
 /// unwritable outputs → 2).
@@ -114,25 +178,14 @@ pub(crate) fn link_and_write(
     let args: &Args = request.args;
     let config: &FlexConfig = request.config;
     let link_report = request.link_report;
-    let Some(units) = linker_units(driven, target, mime, stderr) else {
-        return ExitCode::from(1);
-    };
-    let local_defs = super::movie_emit::local_definitions(&units);
-    let forced_externs = css_forced_externs(mime);
-    let extra_roots = super::assemble_roots::extra_link_roots(driven, request);
-    // Reachable units only (reference `DependencyWalker.traverse`): the
-    // closure, the frame export and the link report all hang off this set.
-    let (reachable, resolution) = match resolve_with_bundles(
-        &units,
-        &local_defs,
-        driven,
-        &extra_roots,
-        args,
-        target,
-        &forced_externs,
-        stderr,
-    ) {
-        Ok(found) => found,
+    let ResolvedAssembly {
+        units,
+        reachable,
+        resolution,
+        externs,
+        forced_externs,
+    } = match resolve_assembly(driven, request, mime, stderr) {
+        Ok(resolved) => resolved,
         Err(code) => return code,
     };
     let super::closure::FrameworkResolution {
@@ -140,23 +193,6 @@ pub(crate) fn link_and_write(
         framework_externs,
         traversed,
     } = resolution;
-    let framework_linked: HashSet<String> = framework_scripts
-        .iter()
-        .flat_map(|script| script.defs.iter().cloned())
-        .collect();
-    // A configuration extern the loader frame resolved (the loader-class
-    // closure) is linked after all (`LinkState.resolve` removes it from
-    // `extdefs` when `allowExternal` is false), so it stops being external.
-    let forced_externs: HashSet<String> = forced_externs
-        .into_iter()
-        .filter(|def| !framework_linked.contains(def))
-        .collect();
-    let externs = super::movie_emit::collect_externs(
-        driven,
-        &framework_linked,
-        &framework_externs,
-        &forced_externs,
-    );
     let swf_bytes = match super::movie_emit::assemble_movie(
         &super::movie_emit::MovieRequest {
             units: &units,
@@ -185,10 +221,7 @@ pub(crate) fn link_and_write(
         let _ = writeln!(stdout, "Optimizing... 0ms");
         let _ = writeln!(stdout, "SWF Encoding... 0ms");
     }
-    for line in super::component_warn::compiled_component_warnings(target, text, &args.swc.includes)
-    {
-        let _ = writeln!(stderr, "{line}");
-    }
+    super::check_validate::print_component_warnings(target, text, args, stderr);
     let code = write_outputs(
         driven,
         config,

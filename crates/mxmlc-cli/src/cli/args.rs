@@ -251,6 +251,15 @@ pub(crate) struct Args {
     #[arg(long = "link-report", value_name = "filename")]
     pub(crate) link_report: Option<PathBuf>,
 
+    /// Check only (port-only, no Java counterpart): run config
+    /// resolution, staging, parsing, semantic analysis, generation
+    /// and pre-link movie validation with the same diagnostics and
+    /// exit code as a full compile, but write no SWF, link report,
+    /// resource-bundle list or kept generated sources (see
+    /// `docs/workflow/check-mode.md`).
+    #[arg(long = "check", value_name = "bool", num_args = 0..=1, require_equals = true, default_missing_value = "true")]
+    pub(crate) check: Option<bool>,
+
     /// Generate debuggable SWFs (Java `-compiler.debug`).
     #[arg(long = "debug", value_name = "bool", num_args = 0..=1, require_equals = true, default_missing_value = "true")]
     pub(crate) debug: Option<bool>,
@@ -366,6 +375,11 @@ impl Args {
     /// Whether any raw `-load-config+=` append was seen (set post-parse).
     pub(crate) fn load_config_append(&self) -> bool {
         self.load_config_append
+    }
+
+    /// Effective `--check` mode (`--check=false` is a normal compile).
+    pub(crate) fn is_check_mode(&self) -> bool {
+        self.check.unwrap_or(false)
     }
 }
 

@@ -11,6 +11,7 @@
 )]
 
 mod bundle_info_link;
+mod check_mode;
 mod cli_basic;
 mod cli_diagnostics;
 mod cli_flags;

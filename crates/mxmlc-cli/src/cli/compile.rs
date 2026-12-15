@@ -84,8 +84,15 @@ pub(crate) fn compile_target(
         let files = driven.root_count + 4;
         let _ = writeln!(stdout, "Files: {files} Time: 0ms");
     }
-    let code = assemble::link_and_write(&driven, request, mime, &text, stdout, stderr);
-    if request.args.swc.benchmark == Some(true) && code == ExitCode::SUCCESS {
+    // `--check`: same stage + drive diagnostics, assembly limited to
+    // pre-link validation; no movie link, no writes, no progress line.
+    let check = request.args.is_check_mode();
+    let code = if check {
+        super::check_validate::validate_only(&driven, request, mime, &text, stdout, stderr)
+    } else {
+        assemble::link_and_write(&driven, request, mime, &text, stdout, stderr)
+    };
+    if !check && request.args.swc.benchmark == Some(true) && code == ExitCode::SUCCESS {
         let _ = writeln!(stdout, "postcompile: 0ms");
         let _ = writeln!(stdout, "Total time: 0ms");
         let _ = writeln!(stdout, "Peak memory usage: 0 MB (Heap: 0, Non-Heap: 0)");
