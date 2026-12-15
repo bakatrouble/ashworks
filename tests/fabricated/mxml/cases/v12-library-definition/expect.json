@@ -160,7 +160,8 @@
  ],
  "swf_abc_sha256": [
   "a474a260546fb2a1b304f62ac2931789ce98e955c0ebaa5c2ea2b7efbf3a9a6f",
-  "9763f5628a168ea183fbf25559c5c48a452654d75a4f740909f7955171a4e5d3"
+  "4a936e822abc7acae575d54cf71e38394a3dcabc5d9136a186b9c07634dbfec2"
  ],
- "link_report_sha256": "6654ec4ee097b3abe68a108175e6b2783afc706780b13ddc043a4c546c868fe7"
+ "link_report_sha256": "11e2ff6bdc3cfe41647ab69496a47e5bdef5a8297d8f0079c7272390e9ed3b9b",
+ "link_sizes_masked": true
 }

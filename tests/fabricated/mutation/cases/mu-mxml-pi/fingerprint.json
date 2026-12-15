@@ -159,7 +159,7 @@
    0
   ]
  ],
- "link_report_sha256": "e256216286887ca02131f45ea43e73429eef7a2e5efecab028c5639b43293992",
+ "link_report_sha256": "89a5a4e7897ee709bae7cdaac09ba4bb72f54aabb0c9ec50e1cfb4c88c34ec16",
  "coverage_new_lines": 11,
  "coverage_new_branches": 2,
  "aim": "processing instruction: PI path",
@@ -167,5 +167,6 @@
  "swf_abc_sha256": [
   "a474a260546fb2a1b304f62ac2931789ce98e955c0ebaa5c2ea2b7efbf3a9a6f",
   "65a1ef3bd45a0758045c180d7509d9d66380c7d2f80945ea4dad22c0ee96b795"
- ]
+ ],
+ "link_sizes_masked": true
 }

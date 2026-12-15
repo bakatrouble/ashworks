@@ -51,12 +51,13 @@
    0
   ]
  ],
- "link_report_sha256": "86f2f399628da581685644a21bb13b3cb1d73ece61c4895422149da06830cb89",
+ "link_report_sha256": "832a8fef36671cf70c014a4baf83689aeb36dab614fc4e21c02f7b9a66c326ac",
  "coverage_new_lines": 2,
  "coverage_new_branches": 1,
  "aim": "CRLF doc file: emit line map",
  "seed": "doc-mega",
  "swf_abc_sha256": [
-  "dc486534b5be1d1e0975f5c74dce29253ed8f0a411c844c9d86f7d395747e16a"
- ]
+  "f3f77e6476c956308b5b180ac45bb48574493c095a9fc9e187c2607150171b87"
+ ],
+ "link_sizes_masked": true
 }

@@ -31,5 +31,6 @@
  "bless_runs": 3,
  "coverage_new_lines": 48,
  "coverage_new_branches": 8,
- "forced_diagnostic": false
+ "forced_diagnostic": false,
+ "catalog_scripts_sorted": true
 }

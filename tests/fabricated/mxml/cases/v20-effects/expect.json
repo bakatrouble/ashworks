@@ -162,5 +162,6 @@
   "72f5afcf1658c95b674832ce8a66d83f419f3b8bbd4a3bb5fcd713fcb69e60fb",
   "ef0dc75ef8ca1e3ecff62ec30bb88275507a71cf62fa60c42a019ea5bec38d78"
  ],
- "link_report_sha256": "a17361a1162d3721384681e3040b976a685fdc2c08b5855494047a8bf36e0cd5"
+ "link_report_sha256": "d038ed5a2ee08da590b07576f384db657a9a9c6c649c9a86865beb70a2b8c88e",
+ "link_sizes_masked": true
 }

@@ -159,7 +159,7 @@
    0
   ]
  ],
- "link_report_sha256": "101545a59fe70c1ed603a59394d605f5629ecdc2e9fb7389c4512ab058957653",
+ "link_report_sha256": "e7d49904ed0c9bc71d10390506f791e489e697805035097572576ad0a14489c0",
  "coverage_new_lines": 270,
  "coverage_new_branches": 30,
  "aim": "valid rich MXML: states/transitions/metadata/binding/style",
@@ -167,5 +167,6 @@
  "swf_abc_sha256": [
   "d3068f812a5b8b3864705f295adeb0f4f6fce7e913026216e168e5a653fd1565",
   "997f49b29e42e273fec6fc7482bc82559bf7f6d237138cdadc10bf5f23cb7d7f"
- ]
+ ],
+ "link_sizes_masked": true
 }

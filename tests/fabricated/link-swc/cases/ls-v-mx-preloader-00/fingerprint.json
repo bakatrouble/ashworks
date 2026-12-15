@@ -165,10 +165,11 @@
   "0bde19cad61ee4503eec1f79675a05e164ed3d1eb820c717060ea2a7a377bc1a"
  ],
  "swf_bytes": 261823,
- "link_report_sha256": "c2e90c02724ce31b7dadbb75d501208c445336833fe2919e917dcd31bd3d16eb",
+ "link_report_sha256": "d45911cdd8e733b0396be033c58cb050584e057733fc1f1c5d700b2eca72c903",
  "swf_volatile": false,
  "bless_runs": 3,
  "coverage_new_lines": 1,
  "coverage_new_branches": 0,
- "forced_diagnostic": false
+ "forced_diagnostic": false,
+ "link_sizes_masked": true
 }

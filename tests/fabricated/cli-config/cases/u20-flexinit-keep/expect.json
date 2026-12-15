@@ -164,6 +164,7 @@
   "3585a4d77aa37daeb9a58f0411ba2d8947ffec3a444b4afed6737a792f6794f0",
   "ee1e6032ce8ab5ee9ba57d195bb66a3656e5f775fe877b6b6f33d22fa42a68c4"
  ],
- "link_report_sha256": "b4523a670d5afe252caf774d70281cb3fb1b92e13af2e410fbbacb03680a74d5",
- "dump_sha256": "NONE"
+ "link_report_sha256": "bfa5fa5bca87ebdab0c24f52aec4ea1d195c16598911f4b83cbb04128c38475c",
+ "dump_sha256": "NONE",
+ "link_sizes_masked": true
 }
