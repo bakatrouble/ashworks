@@ -27,11 +27,10 @@ pub(crate) fn optimized_size(abc: &[u8]) -> u64 {
 /// — exactly `DependencyWalker.dump` (`extdefs ∩ unresolved`). A dep
 /// that was referenced but never traversed (an untraversed `di` edge
 /// under `-include-inheritance-dependencies-only`) stays invisible.
-/// Exts are collected in traversal order, then reordered to the JDK8
-/// `HashSet` walk that `dump` observes (`extern_universe` = size of the
-/// whole `LinkState.extdefs` set); without a SWC context the insertion
-/// order is kept. Empty `missing` on a successful link (failures abort
-/// before any report, like Java's `LinkingFailed`).
+/// Both lists are sorted (batch 1 of `plan-parity-phaseout.md`: the
+/// reference `HashSet` walk is incidental order, not content). Empty
+/// `missing` on a successful link (failures abort before any report,
+/// like Java's `LinkingFailed`).
 #[allow(
     clippy::too_many_arguments,
     reason = "report inputs threaded verbatim; grouping churns the single call site"
@@ -43,9 +42,6 @@ pub(crate) fn collect_externals(
     inheritance_only: bool,
     traversed: &HashSet<String>,
     extern_first: &HashSet<String>,
-    extern_seed: &[(i64, Vec<String>)],
-    forced_ordered: &[String],
-    extern_universe: Option<usize>,
 ) {
     fn traversed_has(traversed: &HashSet<String>, id: &str) -> bool {
         traversed.contains(id)
@@ -91,23 +87,8 @@ pub(crate) fn collect_externals(
             report.missing.push(id);
         }
     }
-    // `DependencyWalker.dump` walks `LinkState.extdefs` / `unresolved`
-    // (`java.util.HashSet`), so the order is the JDK8 bucket walk over the
-    // whole set, not traversal order. The universe size (all external
-    // defs: playerglobal/RSL) decides the table capacity.
-    if let Some(size) = extern_universe {
-        // `<ext>`: walk of the whole external-def set (`LinkState.extdefs`).
-        // With seed scripts available, replay the Java seeding chain
-        // (see `ext_java_order`); otherwise the bucket walk over the
-        // insertion order above.
-        let missing_universe = report.externals.len() + report.missing.len();
-        report.externals = if extern_seed.is_empty() {
-            flex_linker::hashset_order(report.externals.clone(), size)
-        } else {
-            flex_linker::ext_java_order(extern_seed, forced_ordered, &report.externals)
-        };
-        // `<missing>`: walk of `LinkState.unresolved`, which holds every
-        // referenced extern (printed or not).
-        report.missing = flex_linker::hashset_order(report.missing.clone(), missing_universe);
-    }
+    report.externals.sort();
+    report.externals.dedup();
+    report.missing.sort();
+    report.missing.dedup();
 }

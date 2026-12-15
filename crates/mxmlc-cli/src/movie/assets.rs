@@ -37,12 +37,6 @@ const WIPE_SHADER_CLASSES: [&str; 4] = [
 ];
 const CROSSFADE_SHADER_CLASS: &str = "spark.effects.CrossFade_CrossFadeShaderClass";
 
-/// Initial capacity Java gives the asset map that orders exported symbols:
-/// `flex2.compiler.Assets.add` creates `new HashMap<String, AssetInfo>(4)`
-/// (`Assets.java:42`). The JDK table starts at `tableSizeFor(4)` and grows
-/// at the 0.75 load factor over the entries inserted.
-const JAVA_ASSETS_INITIAL_CAPACITY: usize = 4;
-
 /// Cursor symbols the reference exports for preloaded/style-module frames
 /// (reference export order — the generated `_*_Styles` unit order, echoed
 /// here because that codegen is sibling work).
@@ -138,22 +132,14 @@ pub(crate) fn wanted_binary_classes(linked: &HashSet<String>) -> Vec<String> {
 ///   link closure is exported by the same rule (`SimpleMovie.java:267-283`);
 ///   no symbol is excluded by its literal name.
 ///
-/// Order: the cursor embed classes are exported as `SymbolClass` tags by
-/// `SimpleMovie.exportUnitOnFrame`, which iterates the unit's `Assets`
-/// map (`SimpleMovie.java:267-277`). Java builds that map with an explicit
-/// initial capacity of 4 (`Assets.java:42`), and the JDK doubles its table
-/// at the 0.75 load factor over the entries inserted — the generated
-/// embed classes of the `_Styles` source (`StyleDef.vm:45-47`, recorded by
-/// `EmbedUtil.java:119-127`), which are also the link's dependency names
-/// (`CULinkable.java:42-47,124`). The bucket walk is therefore the JDK8
-/// hash/spread order at `hashset_capacity_from(4, embed_classes.len())`.
+/// Order: recorded order (batch 1 of `plan-parity-phaseout.md`) — the
+/// legacy enumeration order, or `Assets.swf` export order for derived
+/// symbols. Symbol export order is incidental; membership is the rule.
 fn wanted_cursor_symbols(
     linked: &HashSet<String>,
     bootstrap: &flex_linker::FlexBootstrap,
-    styles_embed_classes: usize,
     has_styles: bool,
     derived: Option<Vec<String>>,
-    resolved_source: &str,
 ) -> Vec<String> {
     if bootstrap.loader_class.is_none() {
         // Single-frame apps bind no cursors.
@@ -183,27 +169,7 @@ fn wanted_cursor_symbols(
             wanted
         }
     };
-    if wanted.len() <= 1 {
-        return wanted;
-    }
-    let names: Vec<String> = wanted
-        .iter()
-        .map(|symbol| flex_linker::cursor_embed_class_name(symbol, resolved_source))
-        .collect();
-    // Java's asset map starts at the `Assets.java:42` capacity and grows
-    // over the generated embed classes, not over the cursor names staged
-    // here (see the order note above).
-    let capacity =
-        flex_linker::hashset_capacity_from(JAVA_ASSETS_INITIAL_CAPACITY, styles_embed_classes);
-    let ordered = flex_linker::hashset_order_with_capacity(names.clone(), capacity);
-    ordered
-        .into_iter()
-        .map(|name| {
-            let index = names.iter().position(|n| n == &name).unwrap_or(usize::MAX);
-            wanted.get(index).cloned().unwrap_or_default()
-        })
-        .filter(|symbol| !symbol.is_empty())
-        .collect()
+    wanted
 }
 
 /// `Assets.swf` named symbols whose generated `_class_embed_css_…` unit the
@@ -277,36 +243,17 @@ pub(crate) fn stage_movie_assets(
     if let (Some(swf_bytes), Some(resolved_source)) =
         (assets_swf, assets_swf_resolved_source(framework))
     {
-        // Java sizes the unit's `Assets` map from the `_Styles` source's
-        // generated embed declarations (`EmbedUtil.java:119-127`,
-        // `StyleDef.vm:45-47`, `Assets.java:42`). The port's reference set
-        // is the dependency walk Java enqueues those declarations from
-        // (`CULinkable.java:42-47,124`, `DependencyWalker.java:232-243`);
-        // recorded embeds are the map's lower bound.
-        let styles_embed_classes = units
-            .iter()
-            .filter(|unit| unit.name.contains("_Styles"))
-            .map(|unit| unit.references.len().max(unit.embeds.len()))
-            .max()
-            .unwrap_or(0);
         let has_styles = units.iter().any(|unit| unit.name.contains("_Styles"));
         let derived = derived_cursor_symbols(units, &swf_bytes, &resolved_source);
         // The generated `_class_embed_css_…` units also register these
         // symbols as unit embeds (in compile order); staging the same
         // symbol twice would let dedup keep the first copy's position.
-        // Java exports each asset once, in `exportDefs` order — the
-        // wanted (bucket) order below — so drop the unit-embed copies
-        // and splice the wanted copies in at the first copy's slot
-        // (relative order against other unit embeds is preserved).
+        // Each asset exports once, in wanted order — so drop the
+        // unit-embed copies and splice the wanted copies in at the
+        // first copy's slot (relative order against other unit embeds
+        // is preserved).
         let dedup_embed_copies = derived.as_ref().is_some_and(|symbols| !symbols.is_empty());
-        let wanted = wanted_cursor_symbols(
-            &linked,
-            bootstrap,
-            styles_embed_classes,
-            has_styles,
-            derived,
-            &resolved_source,
-        );
+        let wanted = wanted_cursor_symbols(&linked, bootstrap, has_styles, derived);
         let mut wanted_assets: Vec<flex_linker::EmbedAsset> = Vec::with_capacity(wanted.len());
         for symbol in &wanted {
             let class_name = flex_linker::cursor_embed_class_name(symbol, &resolved_source);

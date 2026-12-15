@@ -1,5 +1,5 @@
 //! `link_report::render`: split from `link_report.rs`.
-use super::{LinkReport, ReportScript, hashset_order, ordered_unique, sorted_unique};
+use super::{LinkReport, ReportScript, ordered_unique, sorted_unique};
 use crate::FrameworkScript;
 use std::fmt::Write as _;
 
@@ -42,10 +42,10 @@ pub fn render_link_report(report: &LinkReport) -> String {
         for def in sorted_unique(script.defs.iter().cloned()) {
             let _ = writeln!(out, "      <def id=\"{}\" />", escape_xml(&def));
         }
-        // `pre` keeps the reference dump order (never sorted; the
-        // harness only normalizes `<dep/>` runs) — see the two-level
-        // bucket walk in `framework_script_report`.
-        for pre in ordered_unique(script.pres.iter().cloned()) {
+        // Every element kind renders sorted: the reference order is
+        // incidental hash iteration, not a report contract (batch 1 of
+        // `plan-parity-phaseout.md`); the harness sorts runs both sides.
+        for pre in sorted_unique(script.pres.iter().cloned()) {
             let _ = writeln!(out, "      <pre id=\"{}\" />", escape_xml(&pre));
         }
         for dep in sorted_unique(script.deps.iter().cloned()) {
@@ -54,43 +54,20 @@ pub fn render_link_report(report: &LinkReport) -> String {
         out.push_str("    </script>\n");
     }
     out.push_str("  </scripts>\n  <external-defs>\n");
-    // Insertion order, not sorted: the reference dumps `extdefs` in
-    // insertion order (load-time RSL externs first, then traverse), and
-    // the harness does not normalize these lists.
-    for ext in ordered_unique(report.externals.iter().cloned()) {
+    for ext in sorted_unique(report.externals.iter().cloned()) {
         let _ = writeln!(out, "    <ext id=\"{}\" />", escape_xml(&ext));
     }
-    for id in ordered_unique(report.missing.iter().cloned()) {
+    for id in sorted_unique(report.missing.iter().cloned()) {
         let _ = writeln!(out, "    <missing id=\"{}\" />", escape_xml(&id));
     }
     out.push_str("  </external-defs>\n</report>\n");
     out
 }
 
-/// Prerequisites in reference dump order (see `framework_script_report`):
-/// dedup (catalog order), rotate `Object` last (interfaces insert
-/// before the superclass for ABC-derived units), stable QName-bucket
-/// walk at the `HashSet<Name>(2)` capacity ladder, then the
-/// `HashSet<String>` bucket walk.
-fn pres_dump_order(prereqs: &[String]) -> Vec<String> {
-    let deduped = ordered_unique(prereqs.iter().cloned());
-    let mut inserted: Vec<String> = deduped
-        .iter()
-        .filter(|p| p.as_str() != "Object")
-        .cloned()
-        .collect();
-    inserted.extend(deduped.iter().filter(|p| p.as_str() == "Object").cloned());
-    let n = inserted.len();
-    let mut cap = 2usize;
-    while n > (cap * 3) / 4 {
-        cap *= 2;
-    }
-    let mask = u32::try_from(cap - 1).unwrap_or(u32::MAX);
-    inserted.sort_by_key(|id| {
-        let hash = super::qname_hash(id);
-        (hash ^ (hash >> 16)) & mask
-    });
-    hashset_order(inserted, n)
+/// Prerequisites in catalog (recorded) order, deduped. Rendering sorts
+/// them; the stored order only needs to be deterministic.
+fn pres_order(prereqs: &[String]) -> Vec<String> {
+    ordered_unique(prereqs.iter().cloned())
 }
 
 /// Build a [`ReportScript`] for a linked framework script from the SWC
@@ -138,16 +115,7 @@ pub fn framework_script_report(
         }
     }
     let size = script.abc.len() as u64;
-    // Java dump order for prerequisites: `CULinkable.prereqs` is a
-    // `HashSet<String>` filled from `unit.inheritance` (`HashSet<Name>`
-    // with initial capacity 2), so the printed order is the String-
-    // bucket walk whose tiebreak is the inheritance set's iteration:
-    // QName buckets at the from-2 capacity ladder, insertion order
-    // interfaces-before-superclass (`Object` last). Measured on
-    // textLayout `ModelEdit` (IMemento before Object at colliding
-    // String bucket 10) vs framework `IUIComponent` (Object first,
-    // QName buckets 2 < 3 at capacity 4).
-    let pres = pres_dump_order(&prereqs);
+    let pres = pres_order(&prereqs);
     ReportScript {
         name,
         modtime,

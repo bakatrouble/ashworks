@@ -1,8 +1,14 @@
 //! Link-report canonicalization for the fabricated parity harness.
 //!
 //! Mirrors the reference `canon_link` helpers: gen-name masks, size masking
-//! per [`SizeMode`], link-report `<dep>`-run sorting and whole
-//! `<script>`-block sorting.
+//! per [`SizeMode`], link-report element-run sorting and whole
+//! `<script>`-block sorting. Element-run sorting (batch 1 of
+//! `plan-parity-phaseout.md`) covers `<def>`/`<pre>`/`<dep>`/`<ext>`/
+//! `<missing>`: the port now emits sorted order instead of the
+//! reference's incidental Java hash iteration, so both sides are
+//! run-sorted before digesting. Sorting a run preserves its exact
+//! multiset of lines — missing, extra, or changed elements still
+//! change the digest; only order is masked.
 
 #![allow(
     clippy::unwrap_used,
@@ -28,7 +34,7 @@ pub enum SizeMode {
 }
 
 /// Canonicalize a link report: gen-name masks, size masking per `mode`,
-/// `<dep>`-run sorting and whole `<script>`-block sorting.
+/// element-run sorting and whole `<script>`-block sorting.
 #[must_use]
 pub fn canon_link(text: &str, work: &str, flex: &str, ws: &str, mode: SizeMode) -> String {
     let mut out = mask_paths(&mask_gen_names(text), work, flex, ws);
@@ -55,7 +61,7 @@ pub fn canon_link(text: &str, work: &str, flex: &str, ws: &str, mode: SizeMode) 
             out = mask_hash_script_sizes(&out);
         }
     }
-    sort_script_blocks(&sort_dep_runs(&out))
+    sort_script_blocks(&sort_element_runs(&out))
 }
 
 /// Normalize the owning SWC of locale-bundle scripts
@@ -124,20 +130,44 @@ fn mask_hash_script_sizes(text: &str) -> String {
     res
 }
 
-fn sort_dep_runs(text: &str) -> String {
+fn element_kind(line: &str) -> Option<&'static str> {
+    let t = line.trim_start();
+    if !t.trim_end().ends_with("/>") {
+        return None;
+    }
+    for kind in ["def", "pre", "dep", "ext", "missing"] {
+        if t.starts_with(&format!("<{kind} ")) || t.starts_with(&format!("<{kind}/>")) {
+            return Some(kind);
+        }
+    }
+    None
+}
+
+/// Sort each maximal run of consecutive same-kind element lines.
+/// Mirrors `flex_linker::canonicalize_link_report` (library side,
+/// already run-sorting every kind) so the fabricated digest is
+/// order-insensitive for every element kind, not just `<dep>`.
+fn sort_element_runs(text: &str) -> String {
     let mut out: Vec<String> = Vec::new();
     let mut run: Vec<String> = Vec::new();
-    let is_dep = |line: &str| {
-        let trimmed = line.trim_start();
-        trimmed.starts_with("<dep ") && trimmed.trim_end().ends_with("/>")
-    };
+    let mut run_kind: Option<&'static str> = None;
     for line in text.split('\n') {
-        if is_dep(line) {
-            run.push(line.to_string());
-        } else {
-            run.sort();
-            out.append(&mut run);
-            out.push(line.to_string());
+        match (element_kind(line), run_kind) {
+            (Some(kind), Some(current)) if kind == current => {
+                run.push(line.to_string());
+            }
+            (Some(kind), _) => {
+                run.sort();
+                out.append(&mut run);
+                run_kind = Some(kind);
+                run.push(line.to_string());
+            }
+            (None, _) => {
+                run.sort();
+                out.append(&mut run);
+                run_kind = None;
+                out.push(line.to_string());
+            }
         }
     }
     run.sort();

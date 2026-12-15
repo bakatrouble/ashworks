@@ -12,31 +12,23 @@ use mxmlc_cli::movie::link::link_movie;
 /// (`LocalFile.getName()`, `LocalFile.java:54-63`) at
 /// `<flexlib>/projects/framework/assets/Assets.swf` — the path
 /// [`framework_assets_swf`] reads. The generated class names hash
-/// this string (`AtEmbed.java:210-213,484-488`); the temp-dir path
-/// makes the JDK bucket walk below fixture-derived, not hard-coded.
+/// this string (`AtEmbed.java:210-213,484-488`) — a functional
+/// generated-name hash (batch 1 keeps it; it names the embed classes
+/// the compiled code references).
 fn fixture_resolved_source(dir: &std::path::Path) -> String {
     dir.join("projects/framework/assets/Assets.swf")
         .to_string_lossy()
         .replace('\\', "/")
 }
 
-/// Expected cursor export order: Java `Assets` map bucket walk
-/// (`Assets.java:42`, initial capacity 4) over the generated class
-/// names at `styles_embed_classes` entries, mapped back to symbols
-/// — the `wanted_cursor_symbols` rule, recomputed here from the
-/// fixture's actual resolved source.
-fn walk_order(symbols: &[&str], resolved_source: &str, styles_embed_classes: usize) -> Vec<String> {
-    let names: Vec<String> = symbols
+/// Expected cursor export order (batch 1 of
+/// `plan-parity-phaseout.md`): recorded order as constructed by
+/// `wanted_cursor_symbols` — the legacy Busy+drag enumeration, or
+/// `Assets.swf` export order for derived symbols.
+fn walk_order(symbols: &[&str]) -> Vec<String> {
+    symbols
         .iter()
-        .map(|symbol| flex_linker::cursor_embed_class_name(symbol, resolved_source))
-        .collect();
-    let capacity = flex_linker::hashset_capacity_from(4, styles_embed_classes);
-    flex_linker::hashset_order_with_capacity(names.clone(), capacity)
-        .into_iter()
-        .map(|name| {
-            let index = names.iter().position(|n| n == &name).unwrap_or(usize::MAX);
-            symbols[index].to_string()
-        })
+        .map(std::string::ToString::to_string)
         .collect()
 }
 
@@ -48,9 +40,7 @@ const CURSOR_SYMBOLS: [&str; 5] = [
     "mx.skins.cursor.DragCopy",
 ];
 
-/// `_Test_Styles` unit whose generated embed classes number `n`. They are
-/// the entries Java inserts into the unit's `Assets` map, whose capacity
-/// orders the staged symbols (`EmbedUtil.java:119-127`, `Assets.java:42`).
+/// `_Test_Styles` unit carrying `n` recorded embed assets.
 fn styles_unit_with_embeds(n: usize) -> flex_linker::LinkUnit {
     let mut unit = flex_linker::LinkUnit::new(
         "_Test_Styles.as",
@@ -114,11 +104,8 @@ fn wanted_cursors_follow_the_frame_shape() {
         export_assets(&bytes),
         vec!["mx.skins.cursor.BusyCursor".to_string()]
     );
-    // DragManager linked adds the drag cursors. The Java asset map's
-    // table capacity grows with the number of generated embed classes
-    // (`Assets.java:42`), so the export order is the JDK bucket walk
-    // over the generated class names at that capacity — derived from
-    // the fixture's resolved source (see `walk_order`).
+    // DragManager linked adds the drag cursors in recorded order
+    // (Busy first, then the drag enumeration).
     let drag = linked_set(&["mx.managers:DragManager"]);
     let mut all_defs: Vec<String> = drag.iter().cloned().collect();
     all_defs.extend((0..52).map(|i| format!("dep{i}")));
@@ -132,10 +119,7 @@ fn wanted_cursors_follow_the_frame_shape() {
         &reachable_of(&drag_units),
     ))
     .expect("link");
-    assert_eq!(
-        export_assets(&bytes),
-        walk_order(&CURSOR_SYMBOLS, &fixture_resolved_source(&dir), 52)
-    );
+    assert_eq!(export_assets(&bytes), walk_order(&CURSOR_SYMBOLS));
     std::fs::remove_dir_all(&dir).ok();
 }
 
@@ -185,8 +169,7 @@ fn cursor_flexlib() -> std::path::PathBuf {
 fn embed_unit_cursor_copies_yield_to_wanted_order() {
     // The generated `_class_embed_css_…` units register their symbols
     // as unit embeds (compile order); staging must still emit each
-    // cursor once, at its wanted (bucket) position — at the smaller
-    // asset-map capacity BusyCursor precedes the drag cursors.
+    // cursor once, at its wanted (recorded) position.
     let dir = cursor_flexlib();
     let swf_bytes = std::fs::read(
         dir.join("projects")
@@ -254,20 +237,19 @@ fn embed_unit_cursor_copies_yield_to_wanted_order() {
     ))
     .expect("link");
     // Wanted copies splice in at the first removed copy's slot
-    // (bucket order at 40 embed classes), the interleaved unit
-    // embed trails them in the exported partition.
-    let mut expected = walk_order(&CURSOR_SYMBOLS, &resolved, 40);
+    // (recorded order), the interleaved unit embed trails them in
+    // the exported partition.
+    let mut expected = walk_order(&CURSOR_SYMBOLS);
     expected.push("com.example.Other".to_string());
     assert_eq!(export_assets(&bytes), expected);
     std::fs::remove_dir_all(&dir).ok();
 }
 
 #[test]
-fn cursor_map_capacity_follows_styles_reference_set() {
-    // The Java asset map is sized by the `_Styles` source's generated
-    // embed declarations, which the port approximates with the unit's
-    // reference set. A small recorded-embed count alone undersizes the
-    // table and changes the bucket walk; the reference set restores it.
+fn cursor_order_is_recorded_regardless_of_styles_size() {
+    // Batch 1: cursor export order no longer depends on the `_Styles`
+    // unit's embed/reference counts (formerly an asset-map capacity
+    // bucket walk); membership is decided by the link closure.
     let dir = cursor_flexlib();
     let preloaded =
         flex_linker::FlexBootstrap::preloaded("Test", "_Test_mx_managers_SystemManager");
@@ -290,10 +272,7 @@ fn cursor_map_capacity_follows_styles_reference_set() {
         &reachable_of(&units),
     ))
     .expect("link");
-    assert_eq!(
-        export_assets(&bytes),
-        walk_order(&CURSOR_SYMBOLS, &fixture_resolved_source(&dir), 40)
-    );
+    assert_eq!(export_assets(&bytes), walk_order(&CURSOR_SYMBOLS));
     std::fs::remove_dir_all(&dir).ok();
 }
 

@@ -42,11 +42,10 @@ pub struct FrameworkScript {
     /// order) — the `DependencyWalker` prerequisite edges for frame
     /// emission order. Subset of `deps` (which lists them first).
     pub pres: Vec<String>,
-    /// Plain deps in `CULinkable` insertion order (expressions,
-    /// namespaces, types categories, each in its own `HashSet`
-    /// iteration order, then resource-bundle ids): only the tiebreak
-    /// for the deps bucket walk in frame emission order. Empty for
-    /// hand-built scripts (callers fall back to `deps`).
+    /// Plain deps in recorded insertion order (expressions,
+    /// namespaces, types categories in catalog order, then
+    /// resource-bundle ids): the sequence frame emission consumes.
+    /// Empty for hand-built scripts (callers fall back to `deps`).
     pub deps_insertion: Vec<String>,
     /// Real ABC bytecode from the SWC's `library.swf`.
     pub abc: Vec<u8>,
@@ -112,10 +111,9 @@ pub enum FrameworkError {
 pub(crate) struct ScriptEdges {
     pub(crate) prereqs: Vec<String>,
     pub(crate) deps: Vec<String>,
-    /// Plain deps in `CULinkable` insertion order (expressions,
-    /// namespaces, types — each category in its own `HashSet` iteration
-    /// order): the tiebreak for the final deps `HashSet` bucket walk in
-    /// frame emission order.
+    /// Plain deps in recorded insertion order (expressions,
+    /// namespaces, types categories in catalog order): the sequence
+    /// frame emission consumes.
     pub(crate) deps_insertion: Vec<String>,
 }
 
@@ -197,15 +195,12 @@ pub(crate) fn script_edges(ctx: &SwcContext, def: &str) -> Option<ScriptEdges> {
             }
         }
     }
-    // `CULinkable` builds its deps `HashSet` by inserting the
-    // expressions set, then namespaces, then types (each an ASC
-    // `HashSet<Name>` iterated in bucket order) — the within-bucket
-    // tiebreak of the final deps iteration is that insertion sequence,
-    // not catalog order.
+    // Recorded insertion sequence: expressions, then namespaces, then
+    // types, each in catalog order (batch 1 of
+    // `plan-parity-phaseout.md`: no hash-bucket walk).
     let mut deps_insertion: Vec<String> = Vec::with_capacity(deps.len());
     for group in grouped {
-        let n = group.len();
-        deps_insertion.extend(crate::link_report::hashset_order_qname(group, n));
+        deps_insertion.extend(group);
     }
     Some(ScriptEdges {
         prereqs,

@@ -97,9 +97,6 @@ pub(crate) struct ReportRequest<'a> {
     pub as3: bool,
     pub traversed: &'a HashSet<String>,
     pub extern_first: &'a HashSet<String>,
-    /// Extern-seeding scripts `(modtime, defs)` for the Java
-    /// `<ext>` dump-order chain (empty without framework inputs).
-    pub extern_seed: &'a [(i64, Vec<String>)],
 }
 
 pub(crate) fn emit_link_report(req: &ReportRequest<'_>) -> String {
@@ -175,11 +172,6 @@ pub(crate) fn emit_link_report(req: &ReportRequest<'_>) -> String {
         resolved.push(script);
     }
     report.scripts = resolved;
-    let forced_ordered: Vec<String> = flex_compiler_core::STANDARD_EXTERNS
-        .iter()
-        .filter(|def| req.forced_externs.contains(**def))
-        .map(std::string::ToString::to_string)
-        .collect();
     super::report_externs::collect_externals(
         &mut report,
         &linked,
@@ -187,13 +179,6 @@ pub(crate) fn emit_link_report(req: &ReportRequest<'_>) -> String {
         req.inheritance_only,
         req.traversed,
         req.extern_first,
-        req.extern_seed,
-        &forced_ordered,
-        // `LinkState.extdefs` holds the player/RSL externs plus the
-        // configuration externs (`CssCompiler.preprocess` standard set),
-        // so the set size — and with it the JDK8 bucket table — grows.
-        req.ctx
-            .map(|ctx| ctx.externs().len() + req.forced_externs.len()),
     );
     flex_linker::render_link_report(&report)
 }

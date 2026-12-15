@@ -52,6 +52,39 @@ fn deferred_deps_enqueue_behind_remaining_seeds() {
     );
 }
 
+/// Batch 1 (`plan-parity-phaseout.md`): prerequisites are visited in
+/// recorded order (prereq-first post-order preserved), and deps
+/// enqueue in recorded order — no hash-bucket tiebreak.
+#[test]
+fn prerequisites_and_deps_follow_recorded_order() {
+    let units = vec![
+        with_edges(
+            unit("A.as", &["A"]),
+            &["P2", "P1"],
+            &[("Y", "e"), ("X", "e")],
+        ),
+        unit("P1.as", &["P1"]),
+        unit("P2.as", &["P2"]),
+        unit("X.as", &["X"]),
+        unit("Y.as", &["Y"]),
+    ];
+    let seeds: Vec<String> = ["A"].iter().map(std::string::ToString::to_string).collect();
+    let (loader, app) = emission_order(&units, &[], &[], &seeds);
+    assert!(loader.is_empty());
+    // DFS over pres in recorded order: P2, then P1, then A; A's deps
+    // enqueue Y then X in recorded order.
+    assert_eq!(
+        app,
+        [
+            EmitNode::Unit(2),
+            EmitNode::Unit(1),
+            EmitNode::Unit(0),
+            EmitNode::Unit(4),
+            EmitNode::Unit(3),
+        ]
+    );
+}
+
 #[test]
 fn visited_state_is_shared_across_frames() {
     // Loader frame consumes L; the app frame's prerequisite DFS over

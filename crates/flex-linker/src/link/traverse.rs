@@ -1,31 +1,23 @@
-//! `DependencyWalker.traverse`-faithful emission order.
+//! Dependency-traverse emission order.
 //!
-//! Java map: `FlexMovie.generate` exports each frame by traversing from
-//! the frame classes (`FlexMovie.prelink` buildFrames: main def +
-//! resource bundles + extra classes, loader chain first). The walker
-//! keeps a FIFO queue of resolved contexts; popping a context runs a
-//! DFS over its prerequisites (`pi`, consumed in `HashSet` iteration
-//! order) visiting prerequisites before the unit, then enqueues its
-//! dependencies (`di`, same iteration order). Shared `visited` state
-//! carries across frames, so the loader frame's closure never
-//! re-exports on the app frame.
+//! `FlexMovie.generate` exports each frame by traversing from the
+//! frame classes (main def + resource bundles + extra classes, loader
+//! chain first). The walker keeps a FIFO queue of resolved contexts;
+//! popping a context runs a DFS over its prerequisites visiting
+//! prerequisites before the unit, then enqueues its dependencies.
+//! Shared `visited` state carries across frames, so the loader frame's
+//! closure never re-exports on the app frame.
 //!
-//! The port's driver previously emitted locals-then-framework, which
-//! diverges from the reference frame ABC order on every preloaded
-//! compile: reference frame order is the traverse visit order
-//! (`flex2/linker/DependencyWalker.java:133`), with frame classes built
-//! from main def + bundles + extras (`flex2/linker/FlexMovie.java:115`).
-//! This module reproduces the walker over the unified
-//! local+framework graph; `pi`/`di` iteration uses the JDK8
-//! `HashSet<String>` bucket walk ([`crate::hashset_order`]) with the
-//! `CULinkable` category insertion sequence as the within-bucket
-//! tiebreak (see below).
-//!
-//! Insertion order into each category set is the port's recorded
-//! harvest order per category (`CULinkable` inserts expressions, then
-//! namespaces, then types, then extra classes) with per-category
-//! membership (a name joins every category it was harvested under);
-//! unclassified deps trail in the final group.
+//! Ordering (batch 1 of `plan-parity-phaseout.md`): prerequisites and
+//! dependencies are consumed in the port's recorded order — catalog
+//! order for framework scripts, harvest order for local units
+//! (expressions, then namespaces, then types, then extra classes,
+//! per-category membership: a name joins every category it was
+//! harvested under; unclassified deps trail). The reference consumed
+//! Java `HashSet` bucket order; that tiebreak was incidental — the
+//! functional requirements are the DFS post-order (prerequisites
+//! before dependants), classification into `pi`/`di`, and determinism,
+//! all preserved here.
 //!
 //! Tolerances vs Java: a prerequisite cycle (Java throws
 //! `CircularReferenceException`) is skipped rather than fatal, and
@@ -38,7 +30,6 @@ use std::collections::{HashMap, HashSet, VecDeque};
 use super::types::LinkUnit;
 use crate::FrameworkScript;
 use crate::framework::is_version_stamp;
-use crate::link_report::{hashset_order, hashset_order_qname};
 
 /// One emission-order node: a local unit or a framework script.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -53,12 +44,11 @@ fn dotted(id: &str) -> String {
     id.replace(':', ".")
 }
 
-/// Java canonical def form (`NameFormatter.toColon`): the separator
-/// before the class segment is `:` (`mx.utils:MatrixUtil`). The walker
-/// hashes these strings, so local dotted references must be folded
-/// first — hashing the dotted form lands in the wrong JDK8 bucket.
-/// Already-colon ids (catalog edges) and bare/`$` ids pass through.
-fn java_form(id: &str) -> String {
+/// Canonical def form: the separator before the class segment is `:`
+/// (`mx.utils:MatrixUtil`), matching catalog edges so local dotted
+/// references resolve against them. Already-colon ids and bare/`$` ids
+/// pass through.
+fn folded_form(id: &str) -> String {
     if id.contains(':') || !id.contains('.') {
         return id.to_string();
     }
@@ -72,35 +62,23 @@ fn java_form(id: &str) -> String {
     }
 }
 
-/// Dedup (canonical strings, first wins) then JDK8 `HashSet` iteration
-/// order.
-fn java_set_order(ids: &[String]) -> Vec<String> {
-    java_order(ids, hashset_order)
-}
-
-/// Category-set iteration (`Set<Name>` in Java — [`crate::qname_hash`]
-/// buckets): the within-category walk feeding the final deps tiebreak.
-fn java_group_order(ids: &[String]) -> Vec<String> {
-    java_order(ids, hashset_order_qname)
-}
-
-fn java_order(ids: &[String], walk: fn(Vec<String>, usize) -> Vec<String>) -> Vec<String> {
+/// Dedup canonical strings (first wins), keeping recorded order.
+fn recorded_order(ids: &[String]) -> Vec<String> {
     let mut seen: HashSet<String> = HashSet::new();
     let mut uniq: Vec<String> = Vec::with_capacity(ids.len());
     for id in ids {
-        let canon = java_form(id);
+        let canon = folded_form(id);
         if seen.insert(canon.clone()) {
             uniq.push(canon);
         }
     }
-    let n = uniq.len();
-    walk(uniq, n)
+    uniq
 }
 
 struct Graph {
     /// Unified node count (locals, then framework scripts).
     count: usize,
-    /// `pi`/`di` edges per node, already in Java `HashSet` order.
+    /// `pi`/`di` edges per node, in recorded (deterministic) order.
     pres: Vec<Vec<String>>,
     deps: Vec<Vec<String>>,
     /// Dotted def → node (first wins: locals before framework).
@@ -135,14 +113,13 @@ impl Graph {
             if !skipped {
                 dep = local_dep_insertion(unit, &pre_keys, &own);
             }
-            pres.push(java_set_order(&pre));
-            deps.push(java_set_order(&dep));
+            pres.push(recorded_order(&pre));
+            deps.push(recorded_order(&dep));
         }
         for script in framework {
             let pre_keys: HashSet<String> = script.pres.iter().map(|p| dotted(p)).collect();
-            // `CULinkable` insertion order (category bucket walks) is
-            // the within-bucket tiebreak; hand-built scripts without it
-            // fall back to the flat `deps` list.
+            // Category-grouped recorded order; hand-built scripts
+            // without it fall back to the flat `deps` list.
             let base: &[String] = if script.deps_insertion.is_empty() {
                 &script.deps
             } else {
@@ -153,8 +130,8 @@ impl Graph {
                 .filter(|d| !pre_keys.contains(&dotted(d)))
                 .cloned()
                 .collect();
-            pres.push(java_set_order(&script.pres));
-            deps.push(java_set_order(&dep));
+            pres.push(recorded_order(&script.pres));
+            deps.push(recorded_order(&dep));
         }
         let mut by_def: HashMap<String, usize> = HashMap::new();
         let mut by_simple: HashMap<String, Vec<usize>> = HashMap::new();
@@ -247,14 +224,13 @@ fn traverse(graph: &Graph, seeds: &[String], visited: &mut HashSet<usize>, order
     }
 }
 
-/// `CULinkable` insertion sequence for a compiled unit: expressions,
-/// namespaces, types category sets (each in its own `HashSet<Name>`
-/// iteration order), then unclassified deps, then extra classes — the
-/// within-bucket tiebreak of the final deps walk (mirrors the
-/// framework `deps_insertion` reconstruction). Per-category membership
-/// (Java's sets are independent): a name joins every category group
-/// its recorded codes name; unclassified names trail in the last
-/// group, inheritance-only names feed `pres` only.
+/// Recorded insertion sequence for a compiled unit: expressions,
+/// namespaces, types category groups (each in recorded harvest order),
+/// then unclassified deps, then extra classes (mirrors the framework
+/// `deps_insertion` reconstruction). Per-category membership: a name
+/// joins every category group its recorded codes name; unclassified
+/// names trail in the last group, inheritance-only names feed `pres`
+/// only.
 fn local_dep_insertion(
     unit: &LinkUnit,
     pre_keys: &HashSet<String>,
@@ -281,7 +257,7 @@ fn local_dep_insertion(
     }
     let mut dep: Vec<String> = Vec::new();
     for group in grouped {
-        dep.extend(java_group_order(&group));
+        dep.extend(recorded_order(&group));
     }
     dep.extend(unit.extra_classes.iter().cloned());
     dep

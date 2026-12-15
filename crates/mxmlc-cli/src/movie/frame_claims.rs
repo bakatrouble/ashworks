@@ -133,7 +133,7 @@ pub fn frame_seeds(
         }
         loader_seeds.push(loader.to_string());
         for &index in loader_units {
-            loader_seeds.extend(ordered_extra_classes(&units[index]));
+            loader_seeds.extend(units[index].extra_classes.iter().cloned());
         }
     }
     let mut app_seeds: Vec<String> = Vec::new();
@@ -145,26 +145,7 @@ pub fn frame_seeds(
                 .filter(|def| flex_linker::is_resource_bundle_id(def))
                 .cloned(),
         );
-        app_seeds.extend(ordered_extra_classes(unit));
+        app_seeds.extend(unit.extra_classes.iter().cloned());
     }
     (loader_seeds, app_seeds)
-}
-
-/// One unit's `extra_classes` in walker-seed order: Java stores them in
-/// `unit.extraClasses`, a `HashSet<Name>` (capacity 16 for the usual
-/// two-entry `_X_FlexInit`/`_X_Styles` pair), so `FlexMovie.buildFrames`
-/// seeds them in JDK8 bucket order — not recording order. Recorded
-/// order stays untouched; only the seed sequence reorders. Buckets use
-/// the [`flex_linker::hashset_order_qname`] key (QName hash spread) over
-/// the colon fold, so packaged dotted names hash as Java QNames do;
-/// equal buckets keep recording order (stable sort).
-fn ordered_extra_classes(unit: &flex_linker::LinkUnit) -> Vec<String> {
-    let cap = flex_linker::hashset_capacity(unit.extra_classes.len());
-    let mask = u32::try_from(cap - 1).unwrap_or(u32::MAX);
-    let mut ids = unit.extra_classes.clone();
-    ids.sort_by_key(|id| {
-        let hash = flex_linker::qname_hash(&flex_swc::names::to_colon(id));
-        (hash ^ (hash >> 16)) & mask
-    });
-    ids
 }

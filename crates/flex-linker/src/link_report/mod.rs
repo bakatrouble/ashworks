@@ -32,9 +32,11 @@
 //!   `[ResourceBundle]` edges (`en_US$*_properties`) per script ABC.
 //!
 //! Canonical ordering: scripts sorted by `name`, `def`/`pre`/`dep`/`ext`/
-//! `missing` ids sorted. Java iterates `HashMap`/`HashSet` (nondeterministic
-//! across JVM runs — the golden harness canonicalizes both sides), so sorted
-//! output is the only deterministic choice.
+//! `missing` ids sorted. Java iterates `HashMap`/`HashSet` (the order is
+//! incidental hash-bucket placement, not a report contract), so the port
+//! emits the deterministic sorted order; the golden harness canonicalizes
+//! both sides by sorting element runs (see `plan-parity-phaseout.md`,
+//! batch 1).
 //!
 //! Hand-rolled emitter, `quick-xml` 0.42 for the normalizing diff only
 //! (workspace XML rule: no other XML crate).
@@ -95,8 +97,9 @@ pub(super) fn sorted_unique(ids: impl IntoIterator<Item = String>) -> Vec<String
 }
 
 /// Insertion-order twin of [`sorted_unique`] (filter + dedup, no sort):
-/// `external-defs` render in `extdefs` insertion order, which the
-/// harness does not normalize.
+/// keeps the caller's recorded sequence for edge lists whose order is
+/// consumed as a sequence (e.g. prerequisite collection before render
+/// sorts them for the report).
 pub(super) fn ordered_unique(ids: impl IntoIterator<Item = String>) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     for id in ids.into_iter().filter(|id| is_link_id(id)) {
@@ -108,16 +111,11 @@ pub(super) fn ordered_unique(ids: impl IntoIterator<Item = String>) -> Vec<Strin
 }
 
 mod compare;
-mod java_order;
 mod names;
 mod normalize;
 mod render;
 
 pub use compare::{REPORT_ALLOW_LIST, ReportFidelity, first_divergence};
-pub use java_order::{
-    ext_java_order, hashset_capacity, hashset_capacity_from, hashset_order, hashset_order_qname,
-    hashset_order_with_capacity, java_string_hash, qname_hash,
-};
 pub use names::{
     fold_qname, is_reportable_dep, qualify_bare_id, report_def_name, resolve_bare_pair,
     simple_name, split_inheritance,
