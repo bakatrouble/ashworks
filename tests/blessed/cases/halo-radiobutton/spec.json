@@ -1,0 +1,26 @@
+{
+  "name": "halo-radiobutton",
+  "tier": 1,
+  "kind": "mxml",
+  "src": "frameworks/tests/basicTests/halo/views/RadioButtonTests.mxml",
+  "src_sha256": "974e9012a78215f78d7c16a8271074cb85e4aed5f426b1d53e5015ee4dba92eb",
+  "src_bytes": 1462,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "46c38c4a95b1d24ce08f32d8ff204929c51c3e94681d35107c49c470d3f0756c",
+  "swf_bytes": 181795,
+  "swf_uncompressed_bytes": 382961,
+  "swf_stable": true,
+  "swf_masked_sha256": "6a323efa895203f17a56199b31960fd0ed42b0973a28962f89685d63d09d06a8",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

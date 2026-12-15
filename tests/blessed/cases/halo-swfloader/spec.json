@@ -1,0 +1,26 @@
+{
+  "name": "halo-swfloader",
+  "tier": 1,
+  "kind": "mxml",
+  "src": "frameworks/tests/basicTests/halo/views/SWFLoaderTests.mxml",
+  "src_sha256": "f150511199ab518492fa4ce87eff9bf8f342236c257c919e46db7808626753ab",
+  "src_bytes": 1253,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "a2575c2a7e39717d3618b1b5d257dd1981e42b2e0b4c2306a5acb1c60749891e",
+  "swf_bytes": 190541,
+  "swf_uncompressed_bytes": 402848,
+  "swf_stable": true,
+  "swf_masked_sha256": "05734dada14fdf56970e9303eea7d1fcdba8699c556a10fbb758f13f8a85e2f7",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

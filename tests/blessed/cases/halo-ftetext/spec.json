@@ -1,0 +1,28 @@
+{
+  "name": "halo-ftetext",
+  "tier": 1,
+  "kind": "mxml",
+  "src": "frameworks/tests/basicTests/halo/views/FTETextTests.mxml",
+  "src_sha256": "3f7e0a9066be355296cefb52fbe06e85d1fb6dfc456a6611131ee4c7837b952a",
+  "src_bytes": 1464,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "277a6858899f179139bcdd21ddcb7322adc20ded5a499a84db4df28ae8d14f4c",
+  "swf_bytes": 459578,
+  "swf_uncompressed_bytes": 975095,
+  "swf_stable": true,
+  "swf_masked_sha256": "6355e5b97ac51c0821e79463e0bbc566488538382abf31f2b5beeea2ca6e1330",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 6,
+  "bless_flake_runs": [
+    3
+  ],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

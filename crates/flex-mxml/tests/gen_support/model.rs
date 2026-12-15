@@ -3,6 +3,17 @@
 use flex_mxml::r#gen::{ComponentInfo, ComponentModel, PropertyInfo};
 
 const ATTR_NAMES: &[&str] = &[
+    // `alpha` on `mx.core.UIComponent` (`DesignLayerTests.mxml`);
+    // `creationPolicy` on `spark.components.SkinnableContainer`
+    // (`DeferredInstantiationTests.mxml`); `displayPopUp` and the
+    // `top` layout constraint on `spark.components.PopUpAnchor`
+    // (`TitleWindowTests.mxml`); `enabled` on `mx.core.UIComponent`
+    // (scroll bars, `ScrollBarTests.mxml`); `groupName` on
+    // `spark.components.RadioButton` (`RadioButtonTests.mxml`);
+    // `selected` on `spark.components.supportClasses.ToggleButtonBase`
+    // (`ScrollBarTests.mxml` CheckBox) — the real harvest sees each
+    // on the named class hierarchy.
+    "alpha",
     "available",
     "backgroundColor",
     "baseline",
@@ -14,6 +25,7 @@ const ATTR_NAMES: &[&str] = &[
     "color",
     "country",
     "creationComplete",
+    "creationPolicy",
     "currencyISOCode",
     "currencySymbol",
     "data",
@@ -23,9 +35,11 @@ const ATTR_NAMES: &[&str] = &[
     "description",
     "destination",
     "digitsType",
+    "displayPopUp",
     "dragEnabled",
     "dragMoveEnabled",
     "dropEnabled",
+    "enabled",
     "encoding",
     "errorText",
     "excludeFrom",
@@ -38,6 +52,7 @@ const ATTR_NAMES: &[&str] = &[
     // (`PanelControlBarTests.mxml`); the real harvest sees them on
     // the layout class.
     "gap",
+    "groupName",
     "groupingPattern",
     "groupingSeparator",
     "headerText",
@@ -81,6 +96,7 @@ const ATTR_NAMES: &[&str] = &[
     "restrict",
     "retries",
     "right",
+    "selected",
     "selectedIndex",
     "selectedItem",
     "sequenceLabel",
@@ -93,6 +109,7 @@ const ATTR_NAMES: &[&str] = &[
     "text",
     "timeout",
     "title",
+    "top",
     "trailingZeros",
     "url",
     "useGrouping",

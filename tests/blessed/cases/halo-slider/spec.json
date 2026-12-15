@@ -1,0 +1,26 @@
+{
+  "name": "halo-slider",
+  "tier": 1,
+  "kind": "mxml",
+  "src": "frameworks/tests/basicTests/halo/views/SliderTests.mxml",
+  "src_sha256": "1d0c603f3b5afcfa4cb6fd81d64e8ed14528ca4df6e3ea5dd54aac8325f0f52a",
+  "src_bytes": 1483,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "2586877a681c8ef95ba3d486d442011f1450f48759cba80098391e398db1c39c",
+  "swf_bytes": 194256,
+  "swf_uncompressed_bytes": 410433,
+  "swf_stable": true,
+  "swf_masked_sha256": "bfaef4212ce9ff1ad8515b2f46b0dd6342ef1f89ac48b1360b9eeba00e578e17",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

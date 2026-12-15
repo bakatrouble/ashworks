@@ -1,0 +1,26 @@
+{
+  "name": "spark-designlayer",
+  "tier": 1,
+  "kind": "mxml",
+  "src": "frameworks/tests/basicTests/spark/views/DesignLayerTests.mxml",
+  "src_sha256": "b19df8056a240cd70d23d5434e7bb6e0f1ece0e2f3f273c78e9e943297e1418e",
+  "src_bytes": 1202,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "b0c1f0b8290bbb866564530e1b0bcd8773654ddb9d96a55484f6516b792a7304",
+  "swf_bytes": 192768,
+  "swf_uncompressed_bytes": 408417,
+  "swf_stable": true,
+  "swf_masked_sha256": "2344167e9743b6f066d94e7f8ef8f8eccc9fadcfe96fa661e24e0396d00c9b80",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

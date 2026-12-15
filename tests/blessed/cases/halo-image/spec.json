@@ -1,0 +1,26 @@
+{
+  "name": "halo-image",
+  "tier": 1,
+  "kind": "mxml",
+  "src": "frameworks/tests/basicTests/halo/views/ImageTests.mxml",
+  "src_sha256": "b2fa191b3e64fd03ebcb2fa4b7cf1174a4565eb9b94b35f14f58a2435bad65ac",
+  "src_bytes": 1249,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "237a8e7540ca8565f35f9dcf95727085a81ed897322649bf6b6811ab3be0f6b1",
+  "swf_bytes": 190881,
+  "swf_uncompressed_bytes": 403576,
+  "swf_stable": true,
+  "swf_masked_sha256": "71ba88962ebfc946a059b29ff7ce4731f09ff7699b7782507c5fd28ab10e720f",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

@@ -5,18 +5,18 @@ use golden_harness::corpus::{blessed_dir, case_dir, corpus, sdk_src_dir, workspa
 use golden_harness::spec::{json_bool, json_int, json_str};
 
 #[test]
-fn corpus_has_fifty_five_cases() {
+fn corpus_has_eighty_one_cases() {
     let cases = corpus();
     assert_eq!(
         cases.len(),
-        55,
+        81,
         "curated corpus size changed; update matrix + blessed tree"
     );
     // Names unique.
     let mut names: Vec<&str> = cases.iter().map(|c| c.name).collect();
     names.sort_unstable();
     names.dedup();
-    assert_eq!(names.len(), 55, "duplicate case names");
+    assert_eq!(names.len(), 81, "duplicate case names");
     // Tiers/kinds follow the inventory contract (§8): tier 0..=3 and a
     // known kind per row (reads the `Case` metadata fields).
     for case in &cases {
@@ -98,7 +98,11 @@ fn corpus_flags_parse() {
         .collect();
     assert_eq!(
         unstable,
-        vec!["spark-form", "fxg-compile-tests"],
+        vec![
+            "spark-form",
+            "fxg-compile-tests",
+            "spark-deferredinstantiation"
+        ],
         "unexpected unstable flags: {unstable:?}"
     );
     // Package-form staging is spec-driven: only fxg-compile-tests stages
