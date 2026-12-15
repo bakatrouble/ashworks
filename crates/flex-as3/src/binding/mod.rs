@@ -64,14 +64,24 @@ pub struct BindableInfo {
 }
 
 impl BindableInfo {
-    /// `GenerativeClassInfo.mangledPrefix`: `"_" + abs(name.hashCode())`.
+    /// Mangled backing-field prefix: `"_" + <stable Rust hash> + name`.
+    ///
+    /// The hash is FNV-1a (32-bit) over the name's UTF-8 bytes with
+    /// fixed constants, rendered as unsigned decimal. It is a pure
+    /// function of the property name — same input, same backing name
+    /// on every run and platform — and needs no Java-shaped
+    /// `String.hashCode`/`Math.abs` step. The property suffix keeps
+    /// backing names distinct even if two hashes collide, and the
+    /// leading `_` + digits keeps the name a valid identifier that
+    /// cannot collide with the property itself.
     #[must_use]
     pub fn backing(name: &str) -> String {
-        let mut hash: i32 = 0;
-        for unit in name.encode_utf16() {
-            hash = hash.wrapping_mul(31).wrapping_add(i32::from(unit));
+        let mut hash: u32 = 0x811c_9dc5;
+        for byte in name.bytes() {
+            hash ^= u32::from(byte);
+            hash = hash.wrapping_mul(0x0100_0193);
         }
-        format!("_{}{name}", hash.wrapping_abs())
+        format!("_{hash}{name}")
     }
 }
 

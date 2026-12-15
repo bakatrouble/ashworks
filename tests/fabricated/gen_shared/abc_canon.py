@@ -326,6 +326,17 @@ def _self_check() -> None:
         assert h[k] != h["base"], k
     if _EXPECTED_BASE:
         assert h["base"] == _EXPECTED_BASE, (h["base"], _EXPECTED_BASE)
+    # BACKING-NAME-HASH: digit prefix of `_<digits><prop>` masks,
+    # property suffix stays sensitive (mirrors the Rust unit test).
+    base = bytes.fromhex(_VECTORS["base"])
+    at = base.find(b"\x05hello")
+    assert at >= 0
+    def with_first(s: bytes) -> str:
+        return doabc_sha256(base[:at] + bytes([len(s)]) + s + base[at + 6:])
+    assert with_first(b"_97hello") == with_first(b"_3826002220hello")
+    assert with_first(b"_97hello") != with_first(b"_97world")
+    assert with_first(b"_97hello") != with_first(b"_hello")
+    assert with_first(b"_97hello") != with_first(b"_0123hello")
     print(f"abc_canon self-check ok (base={h['base']})")
 
 

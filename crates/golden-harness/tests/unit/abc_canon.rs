@@ -116,6 +116,48 @@ fn debug_path_dirs_hash_equal_basenames_stay_sensitive() {
     assert_eq!(hash(PLAIN_ABS), PLAIN_ABS_SHA256);
 }
 
+/// BASE with its first pool string (`hello`, length-prefixed `\x05`)
+/// replaced by `replacement`: the rest of the payload (indices,
+/// bodies) is untouched, so only that string's key can move.
+fn with_first_string(replacement: &str) -> Vec<u8> {
+    let payload = unhex(BASE);
+    let at = payload
+        .windows(6)
+        .position(|w| w == [5, b'h', b'e', b'l', b'l', b'o'])
+        .expect("first pool string in base vector");
+    let mut out = Vec::new();
+    out.extend_from_slice(&payload[..at]);
+    out.push(u8::try_from(replacement.len()).expect("test string fits u30 length"));
+    out.extend_from_slice(replacement.as_bytes());
+    out.extend_from_slice(&payload[at + 6..]);
+    out
+}
+
+#[test]
+fn backing_digit_prefix_hashes_equal_props_stay_sensitive() {
+    let hash = |s: &str| doabc_sha256(&with_first_string(s)).expect("vector parses");
+    // Positive: only the digit prefix differs (value and length) —
+    // the masked property suffix is identical.
+    assert_eq!(hash("_97hello"), hash("_3826002220hello"));
+    assert_eq!(hash("_0hello"), hash("_2147483648hello"));
+    // Positive control: masking must actually engage (a masked
+    // backing name hashes differently from the plain property).
+    assert_ne!(hash("_97hello"), hash("hello"));
+    // Negative: a different property is content, not a hash prefix.
+    assert_ne!(hash("_97hello"), hash("_97world"));
+    assert_ne!(hash("_97hello"), hash("_97helloo"));
+    // Negative: no digit prefix, a leading-zero digit run, and a
+    // digits-only string are outside the backing shape and stay
+    // exact (each must differ from the masked form).
+    assert_ne!(hash("_hello"), hash("_97hello"));
+    assert_ne!(hash("_0123hello"), hash("_123hello"));
+    assert_ne!(hash("_12345"), hash("_97hello"));
+    // Negative: a missing/extra digit run is not hidden — dropping
+    // the prefix entirely (above) and changing the suffix length
+    // both diverge.
+    assert_ne!(hash("_97hello"), hash("_97hell"));
+}
+
 #[test]
 fn minimal_empty_abc_and_error_paths() {
     // minor=16 major=46, every pool/table count 0 (7 pool counts +

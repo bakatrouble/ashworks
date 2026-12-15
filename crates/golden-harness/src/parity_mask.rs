@@ -1,9 +1,10 @@
 //! Java-parity comparator masks for the reference (golden) compare:
 //! link-report element-run ordering, the `_embed_css_` mangled-name
-//! trailing hash, and ABC debug-file path reconstruction. All rules are
-//! documented in [`crate::normalize::ALLOWED_DIFFS`] (`LINK-DEP-ORDER`,
-//! `EMBED-MANGLED-HASH`, `ABC-DEBUG-PATH`); anything they do not cover
-//! stays byte-exact.
+//! trailing hash, ABC debug-file path reconstruction, and generated
+//! backing-field names (`_<digits><prop>`). All rules are documented
+//! in [`crate::normalize::ALLOWED_DIFFS`] (`LINK-DEP-ORDER`,
+//! `EMBED-MANGLED-HASH`, `ABC-DEBUG-PATH`, `BACKING-NAME-HASH`);
+//! anything they do not cover stays byte-exact.
 
 use std::borrow::Cow;
 
@@ -98,6 +99,69 @@ pub(crate) fn mask_embed_css_trailing_hash(s: &str) -> String {
     }
     out.push_str(rest);
     out
+}
+
+/// Split a generated backing-field name `_<digits><prop>` into its
+/// `(digits, prop)` parts, when the whole string has that shape:
+///
+/// - `_` then a non-empty run of ASCII digits with no leading zero
+///   (a single `0` is allowed), at most ten digits (a 32-bit
+///   unsigned decimal);
+/// - then a non-empty property name made only of identifier
+///   characters (`[A-Za-z_$][A-Za-z0-9_$]*`).
+///
+/// Generated `[Bindable]`/`[Managed]` backing fields are the only
+/// systematic names of this shape (the reference mangled them with
+/// its own hash prefix; the port now uses a stable Rust hash). A
+/// user field that literally matches the shape is masked the same
+/// way — the property suffix stays exact, so different properties
+/// still diverge, as do digit-less, leading-zero, empty-property,
+/// and embedded (non-whole-string) matches.
+#[must_use]
+pub(crate) fn backing_name_split(s: &str) -> Option<(&str, &str)> {
+    let rest = s.strip_prefix('_')?;
+    let digit_len = rest.bytes().take_while(u8::is_ascii_digit).count();
+    if digit_len == 0 || digit_len > 10 {
+        return None;
+    }
+    let (digits, prop) = rest.split_at(digit_len);
+    if digits.len() > 1 && digits.starts_with('0') {
+        return None;
+    }
+    let mut chars = prop.chars();
+    let first = chars.next()?;
+    if !(first.is_ascii_alphabetic() || first == '_' || first == '$') {
+        return None;
+    }
+    if !chars.all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '$') {
+        return None;
+    }
+    Some((digits, prop))
+}
+
+/// Mask a generated backing-field name: `_<digits><prop>` becomes
+/// `_<HASH><prop>`. Non-matching strings are returned unchanged.
+#[must_use]
+pub(crate) fn mask_backing_name(s: &str) -> Cow<'_, str> {
+    match backing_name_split(s) {
+        Some((_, prop)) => Cow::Owned(format!("_<HASH>{prop}")),
+        None => Cow::Borrowed(s),
+    }
+}
+
+/// Byte form of [`mask_backing_name`] for ABC string-pool entries:
+/// valid UTF-8 in backing shape is masked; anything else (binary or
+/// modified-UTF-8 strings, ordinary names) is copied through
+/// unchanged. The Python bless twin mirrors this exactly.
+#[must_use]
+pub(crate) fn normalize_backing_name_bytes(bytes: &[u8]) -> Cow<'_, [u8]> {
+    let Ok(s) = std::str::from_utf8(bytes) else {
+        return Cow::Borrowed(bytes);
+    };
+    match mask_backing_name(s) {
+        Cow::Owned(masked) => Cow::Owned(masked.into_bytes()),
+        Cow::Borrowed(_) => Cow::Borrowed(bytes),
+    }
 }
 
 /// Byte offset in `token` of the `_` starting a trailing

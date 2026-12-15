@@ -97,4 +97,13 @@ fn parity_mask_allowed_diffs_carry_java_citations() {
         "embed rule must cite the hash construction: {}",
         embed.1
     );
+    let backing = ALLOWED_DIFFS
+        .iter()
+        .find(|(id, _)| *id == "BACKING-NAME-HASH")
+        .expect("BACKING-NAME-HASH documented");
+    assert!(
+        backing.1.contains("GenerativeClassInfo.java:450"),
+        "backing rule must cite the mangled prefix: {}",
+        backing.1
+    );
 }

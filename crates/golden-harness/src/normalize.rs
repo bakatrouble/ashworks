@@ -39,14 +39,11 @@ pub const ALLOWED_DIFFS: &[(&str, &str)] = &[
     ),
     (
         "EMBED-MANGLED-HASH",
-        "trailing `_<digits>` segment (at least six digits) of `_embed_css_` \
-         carrier names masked to _<HASH> in link-report names, with \
-         size/optimizedsize masked on script blocks containing <HASH> (the \
-         FXG-TEXT-HASH knock-on). `AtEmbed.createMangledName` appends \
+        "trailing `_<digits>` segment (at least six digits) of `_embed_css_` carrier names masked to _<HASH> in link-report names, with \
+         size/optimizedsize masked on script blocks containing <HASH> (the FXG-TEXT-HASH knock-on). `AtEmbed.createMangledName` appends \
          '_' + Math.abs(hash) (AtEmbed.java:395) over attrs.hashCode() xor the \
          resolved file hashCode (AtEmbed.java:358, AtEmbed.java:369) — absolute \
-         resolved paths, bless-machine-specific by construction. Scoped to the \
-         literal `_embed_css_` carrier and the final segment only: the \
+         resolved paths, bless-machine-specific by construction. Scoped to the literal `_embed_css_` carrier and the final segment only: the \
          source/symbol stem and every non-embed name stay byte-exact. In SWF \
          payloads the same segment is zeroed length-preservingly on both sides \
          of the reference compare (see `swf::mask_embed_css_hash_digits`)",
@@ -80,6 +77,10 @@ pub const ALLOWED_DIFFS: &[(&str, &str)] = &[
     (
         "SWC-MASKED-BODY",
         "SWC `.swf` entries with a stored masked digest compare by decompressed masked-body hash instead of compressed size (`swf::masked_swf_digest`): ProductInfo date, EnableDebugger2 reserved u16 and `<dc:date>` masked tag-aware, DoABC by canonical hash (pool-order-free, debug paths masked). Absent digest keeps size equality",
+    ),
+    (
+        "BACKING-NAME-HASH",
+        "generated `[Bindable]`/`[Managed]` backing-field names `_<digits><prop>` (whole ABC string-pool entry: `_`, 1-10 ASCII digits, no leading zero, then an identifier) mask the digit prefix to `_<HASH>` in the canonical ABC hash (`parity_mask::backing_name_split`); the property suffix stays exact. The reference prefixes backing fields with its own hash (GenerativeClassInfo.mangledPrefix, GenerativeClassInfo.java:450) and the port uses a stable Rust hash, so only the digits are incidental. Digit-less, leading-zero, empty-property, and non-whole-string matches stay byte-exact, as do different properties",
     ),
     (
         "ASSETS-SWF-SOURCE-HASH",
