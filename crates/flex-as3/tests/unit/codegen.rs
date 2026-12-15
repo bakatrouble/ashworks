@@ -73,17 +73,9 @@ fn bindable_accessor_decls_parse() {
     );
     assert!(sset.contains("T.staticEventDispatcher"), "{sset}");
     assert!(sset.contains("createUpdateEvent(T,"), "{sset}");
-    let fset = bindable_setter(
-        "w",
-        "int",
-        "_4060888886w",
-        false,
-        Visibility::Public,
-        "T",
-        true,
-    );
+    let fset = bindable_setter("w", "int", "_119w", false, Visibility::Public, "T", true);
     assert!(fset.contains("this.w"), "{fset}");
-    assert!(fset.contains("this._4060888886w = value"), "{fset}");
+    assert!(fset.contains("this._119w = value"), "{fset}");
     assert!(
         fset.starts_with("[Bindable(event=\"propertyChange\")]"),
         "{fset}"
@@ -97,7 +89,7 @@ fn bindable_accessor_visibility_shapes() {
     let prot = bindable_getter(
         "title",
         "String",
-        "_2556802313title",
+        "_110371416title",
         false,
         Visibility::Protected,
         "T",
@@ -156,14 +148,14 @@ fn misc_decls_parse() {
         true,
     ));
     parses_as_member(&managed_setter("manager", "Employee", "_manager"));
-    parses_as_member(&managed_uid_getter("_1556604621uid", "public", true));
-    parses_as_member(&managed_uid_setter("_1556604621uid", "public"));
+    parses_as_member(&managed_uid_getter("_115792uid", "public", true));
+    parses_as_member(&managed_uid_setter("_115792uid", "public"));
     parses_as_member(&managed_uid_override_getter(
-        "_1556604621uid",
+        "_115792uid",
         "override public",
     ));
     parses_as_member(&managed_uid_override_setter(
-        "_1556604621uid",
+        "_115792uid",
         "override public",
     ));
     parses_as_member(&managed_dispatcher_var());

@@ -75,7 +75,7 @@ fn bindable_rewrites_real_tree() {
     // Backing renamed private, getter/setter with real bodies added,
     // dispatcher infrastructure present, user method untouched.
     assert!(
-        names.iter().any(|m| m == "var _2556802313title"),
+        names.iter().any(|m| m == "var _110371416title"),
         "{names:?}"
     );
     assert!(names.iter().any(|m| m == "fn get title{body}"), "{names:?}");
@@ -141,7 +141,7 @@ fn host_component_injects_var() {
     let names = member_names(skin);
     // Injected then Bindable-wrapped: backing + get/set + dispatcher.
     assert!(
-        names.iter().any(|m| m == "var _3092168394hostComponent"),
+        names.iter().any(|m| m == "var _213507019hostComponent"),
         "{names:?}"
     );
     assert!(
@@ -161,14 +161,11 @@ fn managed_wraps_with_bookkeeping() {
     );
     let emp = class_named(&asc, "Emp");
     let names = member_names(emp);
-    assert!(
-        names.iter().any(|m| m == "var _2369371622name"),
-        "{names:?}"
-    );
+    assert!(names.iter().any(|m| m == "var _3373707name"), "{names:?}");
     assert!(names.iter().any(|m| m == "fn set name{body}"), "{names:?}");
     // IManaged section: renamed uid backing + generated pair,
     // internal vars, _eventDispatcher delegation.
-    assert!(names.iter().any(|m| m == "var _1556604621uid"), "{names:?}");
+    assert!(names.iter().any(|m| m == "var _115792uid"), "{names:?}");
     assert!(names.iter().any(|m| m == "fn get uid{body}"), "{names:?}");
     assert!(names.iter().any(|m| m == "var referencedIds"), "{names:?}");
     assert!(names.iter().any(|m| m == "var destination"), "{names:?}");

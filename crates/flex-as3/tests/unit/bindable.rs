@@ -19,7 +19,7 @@ fn fixture_class_level_bindable_var() {
         class
             .member_names()
             .iter()
-            .any(|m| m == "var _2556802313title"),
+            .any(|m| m == "var _110371416title"),
         "{snap}"
     );
     assert!(
@@ -50,7 +50,7 @@ fn fixture_prop_level_bindable_var_only() {
         class
             .member_names()
             .iter()
-            .any(|m| m == "var _967958004count"),
+            .any(|m| m == "var _94851343count"),
         "{snap}"
     );
     assert!(
@@ -61,7 +61,7 @@ fn fixture_prop_level_bindable_var_only() {
         !class
             .member_names()
             .iter()
-            .any(|m| m == "var _2591649024internal"),
+            .any(|m| m == "var _570410685internal"),
         "{snap}"
     );
     println!("{snap}");
@@ -88,9 +88,9 @@ fn fixture_prop_level_bindable_nonpublic_vars() {
     // original visibility (reference: protected/internal slot ns
     // survive, private stays private).
     for (backing, want) in [
-        ("_2556802313title", flex_as3::ast::Visibility::Protected),
-        ("_4137097213label", flex_as3::ast::Visibility::Internal),
-        ("_1719429393secret", flex_as3::ast::Visibility::Private),
+        ("_110371416title", flex_as3::ast::Visibility::Protected),
+        ("_102727412label", flex_as3::ast::Visibility::Internal),
+        ("_906277200secret", flex_as3::ast::Visibility::Private),
     ] {
         let v = class
             .members
@@ -139,7 +139,7 @@ fn fixture_class_level_nonpublic_members() {
         !class
             .member_names()
             .iter()
-            .any(|m| m == "var _2556802313title"),
+            .any(|m| m == "var _110371416title"),
         "{snap}"
     );
     // Protected pair: swept, generated setter is protected.
@@ -182,14 +182,12 @@ fn fixture_getter_setter_pair() {
         class
             .member_names()
             .iter()
-            .any(|m| m == "set _4137097213label"),
+            .any(|m| m == "set _102727412label"),
         "{snap}"
     );
     assert!(setter.body_summary.contains("this.label"), "{snap}");
     assert!(
-        setter
-            .body_summary
-            .contains("this._4137097213label = value"),
+        setter.body_summary.contains("this._102727412label = value"),
         "{snap}"
     );
     println!("{snap}");

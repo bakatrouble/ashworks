@@ -63,21 +63,24 @@ fn probe_program(marker: &str, members: Vec<Member>) -> Program {
 }
 
 #[test]
-fn mangled_name_is_stable_rust_hash_prefix() {
-    // Backing names are "_" + unsigned decimal stable hash (FNV-1a
-    // 32-bit over UTF-8, fixed constants) + property name. Known
-    // vectors pin the algorithm (not any external reference): the
-    // empty name hashes to the FNV offset basis.
-    assert_eq!(BindableInfo::backing("a"), "_3826002220a");
-    assert_eq!(BindableInfo::backing("prop"), "_3644723704prop");
-    assert_eq!(BindableInfo::backing(""), "_2166136261");
-    assert_eq!(BindableInfo::backing("hidden"), "_4128829753hidden");
+fn mangled_name_uses_java_hash_abs_prefix() {
+    // Backing names are "_" + Math.abs(Java String.hashCode(name))
+    // + property name (`GenerativeClassInfo.mangledPrefix`,
+    // `GenerativeClassInfo.java:450`). Known vectors pin the exact
+    // Java algorithm: the empty name hashes to 0, and
+    // "polygenelubricants" is the `Integer.MIN_VALUE` hashCode, for
+    // which Java `Math.abs` returns the value itself (negative).
+    assert_eq!(BindableInfo::backing("a"), "_97a");
+    assert_eq!(BindableInfo::backing("prop"), "_3449699prop");
+    assert_eq!(BindableInfo::backing(""), "_0");
+    assert_eq!(BindableInfo::backing("hidden"), "_1217487446hidden");
     assert_eq!(
         BindableInfo::backing("polygenelubricants"),
-        "_3569074087polygenelubricants"
+        "_-2147483648polygenelubricants"
     );
     // Determinism: repeated calls agree, and the shape is always
-    // "_<digits><name>" with a non-empty digit run.
+    // "_<digits><name>" with a non-empty digit run (the MIN_VALUE
+    // vector above is the one Java exception, with its '-').
     for name in ["a", "prop", "hidden", "uid", "title", "x1"] {
         let backing = BindableInfo::backing(name);
         assert_eq!(backing, BindableInfo::backing(name), "stable for {name}");

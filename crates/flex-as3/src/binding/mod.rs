@@ -64,24 +64,26 @@ pub struct BindableInfo {
 }
 
 impl BindableInfo {
-    /// Mangled backing-field prefix: `"_" + <stable Rust hash> + name`.
+    /// Mangled backing-field prefix: `"_" + Math.abs(name.hashCode())
+    /// + name` (`GenerativeClassInfo.mangledPrefix`,
+    /// `GenerativeClassInfo.java:450`, used for both
+    /// `AccessorInfo.getBackingPropertyName` and the static
+    /// `mangledName`, `:458`).
     ///
-    /// The hash is FNV-1a (32-bit) over the name's UTF-8 bytes with
-    /// fixed constants, rendered as unsigned decimal. It is a pure
-    /// function of the property name — same input, same backing name
-    /// on every run and platform — and needs no Java-shaped
-    /// `String.hashCode`/`Math.abs` step. The property suffix keeps
-    /// backing names distinct even if two hashes collide, and the
-    /// leading `_` + digits keeps the name a valid identifier that
-    /// cannot collide with the property itself.
+    /// The hash is the Java `String.hashCode()` over UTF-16 code
+    /// units with wrapping `i32` arithmetic, rendered via Java
+    /// `Math.abs` semantics (`i32::MIN` maps to itself, so that one
+    /// name keeps the `-` sign Java would emit). Reproducing the
+    /// exact digits — not just the shape — keeps generated ABC
+    /// string-pool entries byte-length-identical to the reference,
+    /// so link-report script sizes match without masking. The
+    /// property suffix keeps backing names distinct even if two
+    /// hashes collide, and the leading `_` + digits keeps the name
+    /// from colliding with the property itself.
     #[must_use]
     pub fn backing(name: &str) -> String {
-        let mut hash: u32 = 0x811c_9dc5;
-        for byte in name.bytes() {
-            hash ^= u32::from(byte);
-            hash = hash.wrapping_mul(0x0100_0193);
-        }
-        format!("_{hash}{name}")
+        let hash = flex_css::java_hash::java_string_hash(name);
+        format!("_{}{name}", flex_css::java_hash::java_abs(hash))
     }
 }
 

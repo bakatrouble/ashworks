@@ -133,7 +133,7 @@ fn bindable_var_becomes_getter_with_synthesized_event() {
         "getter carries it exactly once across all trait lists"
     );
     assert!(
-        meta_names_for(&bytes, "_2556802313title").is_empty(),
+        meta_names_for(&bytes, "_110371416title").is_empty(),
         "backing field carries no Bindable"
     );
 }
@@ -198,7 +198,7 @@ fn bindable_nonpublic_vars_keep_visibility_in_traits() {
         Some(abc::constant_pool::C_PROTECTED_NS)
     );
     assert_eq!(
-        trait_ns_kind(&prot, "_2556802313title", 0),
+        trait_ns_kind(&prot, "_110371416title", 0),
         Some(abc::constant_pool::C_PROTECTED_NS)
     );
     let prv = compile_bytes(

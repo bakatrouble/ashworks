@@ -11,6 +11,7 @@ path = "src/lib.rs"
 
 [dependencies]
 asc-frontend = { workspace = true }
+flex-css = { workspace = true }
 flex-mxml = { workspace = true }
 
 [lints]

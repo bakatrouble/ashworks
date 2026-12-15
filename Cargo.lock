@@ -796,6 +796,7 @@ name = "flex-as3"
 version = "0.1.0"
 dependencies = [
  "asc-frontend",
+ "flex-css",
  "flex-mxml",
 ]
 

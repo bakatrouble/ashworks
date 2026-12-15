@@ -54,9 +54,9 @@ fn fixture_managed_wraps_with_bookkeeping() {
     // backs the generated IManaged uid pair; internal vars and
     // the _eventDispatcher delegation are present.
     for expected in [
-        "var _2369371622name",
-        "var _1556604621uid",
-        "var _991397836manager",
+        "var _3373707name",
+        "var _115792uid",
+        "var _835260333manager",
         "fn get uid",
         "fn set uid",
         "var referencedIds",
