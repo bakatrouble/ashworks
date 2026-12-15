@@ -320,7 +320,7 @@ fn run_after_parse(
             "Warning: 'compiler.fonts.flash-type' has been deprecated since 3.0. Please use 'compiler.fonts.advanced-anti-aliasing'."
         );
     }
-    if let Some(code) = super::dump_config::maybe_dump_config(&parsed, &config, stdout, stderr) {
+    if let Some(code) = super::dump_config::maybe_dump_config(parsed, &config, stdout, stderr) {
         return code;
     }
     // Multi-target mode (`--target` given): every spec against the one
@@ -331,8 +331,8 @@ fn run_after_parse(
             &config,
             &config_texts,
             &config_paths,
-            &tokens,
-            &parsed,
+            tokens,
+            parsed,
             stdout,
             stderr,
         );
