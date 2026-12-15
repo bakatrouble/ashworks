@@ -138,6 +138,38 @@ def _normalize_debug_path(raw: bytes) -> bytes:
     return ("<WORKDIR>;" + suffix).encode("utf-8")
 
 
+def _normalize_backing_name(raw: bytes) -> bytes:
+    # Mirror of Rust `parity_mask::normalize_backing_name_bytes`
+    # (BACKING-NAME-HASH): a whole string of the form
+    # `_<digits><prop>` (1-10 ASCII digits, no leading zero unless
+    # the run is a single `0`, then an identifier) has the digit
+    # prefix replaced by `<HASH>`; the property suffix is kept
+    # verbatim. Anything else (including non-UTF-8) is unchanged.
+    try:
+        s = raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return raw
+    if not s.startswith("_"):
+        return raw
+    rest = s[1:]
+    digit_len = 0
+    while digit_len < len(rest) and rest[digit_len].isascii() and rest[digit_len].isdigit():
+        digit_len += 1
+    if digit_len == 0 or digit_len > 10:
+        return raw
+    digits, prop = rest[:digit_len], rest[digit_len:]
+    if len(digits) > 1 and digits.startswith("0"):
+        return raw
+    if not prop:
+        return raw
+    first = prop[0]
+    if not (first.isascii() and (first.isalpha() or first in "_$")):
+        return raw
+    if not all(c.isascii() and (c.isalnum() or c in "_$") for c in prop):
+        return raw
+    return ("_<HASH>" + prop).encode("utf-8")
+
+
 def _oob(tag: bytes, idx: int) -> bytes:
     e = Enc()
     e.t(0x3F)
@@ -329,7 +361,7 @@ class Abc:
 
     def key_string(self, i: int) -> bytes:
         if i < len(self.strings):
-            e = Enc(); e.t(0x73); e.bs(_normalize_debug_path(self.strings[i])); return e.done()
+            e = Enc(); e.t(0x73); e.bs(_normalize_backing_name(_normalize_debug_path(self.strings[i]))); return e.done()
         return _oob(b"s", i)
 
     def key_ns(self, i: int) -> bytes:

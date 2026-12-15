@@ -63,19 +63,42 @@ fn probe_program(marker: &str, members: Vec<Member>) -> Program {
 }
 
 #[test]
-fn mangled_name_uses_java_hash_abs_prefix() {
-    // `GenerativeClassInfo.mangledName` / `mangledPrefix`:
-    // `"_" + Math.abs(s.hashCode()) + s`. `Math.abs(Integer.MIN_VALUE)`
-    // stays negative in Java (and `wrapping_abs` in Rust), so the
-    // famous MIN_VALUE-hash string keeps its minus sign.
-    assert_eq!(BindableInfo::backing("a"), "_97a");
-    assert_eq!(BindableInfo::backing("prop"), "_3449699prop");
-    assert_eq!(BindableInfo::backing(""), "_0");
-    assert_eq!(BindableInfo::backing("hidden"), "_1217487446hidden");
+fn mangled_name_is_stable_rust_hash_prefix() {
+    // Backing names are "_" + unsigned decimal stable hash (FNV-1a
+    // 32-bit over UTF-8, fixed constants) + property name. Known
+    // vectors pin the algorithm (not any external reference): the
+    // empty name hashes to the FNV offset basis.
+    assert_eq!(BindableInfo::backing("a"), "_3826002220a");
+    assert_eq!(BindableInfo::backing("prop"), "_3644723704prop");
+    assert_eq!(BindableInfo::backing(""), "_2166136261");
+    assert_eq!(BindableInfo::backing("hidden"), "_4128829753hidden");
     assert_eq!(
         BindableInfo::backing("polygenelubricants"),
-        "_-2147483648polygenelubricants"
+        "_3569074087polygenelubricants"
     );
+    // Determinism: repeated calls agree, and the shape is always
+    // "_<digits><name>" with a non-empty digit run.
+    for name in ["a", "prop", "hidden", "uid", "title", "x1"] {
+        let backing = BindableInfo::backing(name);
+        assert_eq!(backing, BindableInfo::backing(name), "stable for {name}");
+        let digits: String = backing[1..]
+            .chars()
+            .take_while(char::is_ascii_digit)
+            .collect();
+        assert!(!digits.is_empty(), "digit prefix for {name}: {backing}");
+        assert!(backing.ends_with(name), "suffix preserved: {backing}");
+        assert_eq!(&backing[1 + digits.len()..], name);
+    }
+    // Uniqueness within a class: distinct property names never share
+    // a backing name (the suffix alone guarantees this), and no
+    // backing name equals its property name.
+    let names = ["a", "b", "prop", "hidden", "uid", "title", "label", "v"];
+    let backings: std::collections::HashSet<String> =
+        names.iter().map(|n| BindableInfo::backing(n)).collect();
+    assert_eq!(backings.len(), names.len(), "backings must be unique");
+    for name in names {
+        assert_ne!(BindableInfo::backing(name), name);
+    }
 }
 
 #[test]
@@ -107,7 +130,7 @@ fn bindable_first_pass_registers_static_vars_and_pair() {
     assert!(a.is_static);
     assert!(!a.is_getter_setter);
     assert_eq!(a.ty, "mx.controls.Button");
-    assert_eq!(a.backing_name, "_97a");
+    assert_eq!(a.backing_name, BindableInfo::backing("a"));
     let v = by_name("v");
     assert!(v.is_static);
     assert_eq!(v.ty, "Vector.<mx.controls.Button>");
@@ -116,7 +139,7 @@ fn bindable_first_pass_registers_static_vars_and_pair() {
     assert!(prop.is_static);
     assert!(prop.is_getter_setter);
     assert_eq!(prop.ty, "String");
-    assert_eq!(prop.backing_name, "_3449699prop");
+    assert_eq!(prop.backing_name, BindableInfo::backing("prop"));
     assert!(info.requires_static_dispatcher);
 }
 

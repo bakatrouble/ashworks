@@ -51,7 +51,7 @@ fn abc_emit_and_merge_roundtrip() {
 
 #[test]
 fn mxml_parse_and_generate_medium() {
-    let opts = flex_mxml::GenOptions::new("", "BenchApp").with_timestamp("1970.01.01 00:00:00 UTC");
+    let opts = flex_mxml::GenOptions::new("", "BenchApp");
     let generated =
         flex_mxml::parse_and_generate(bench_suite::MXML_MEDIUM, &opts).expect("fixture generates");
     assert!(

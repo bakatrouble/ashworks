@@ -16,4 +16,5 @@ mod digest;
 mod factory;
 mod namespace_roots;
 mod order;
+mod output;
 mod roots;

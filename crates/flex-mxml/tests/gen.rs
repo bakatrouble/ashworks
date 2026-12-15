@@ -148,12 +148,10 @@ fn class_name_for(src: &str) -> String {
     stem.strip_suffix(".mxml").unwrap_or(stem).to_string()
 }
 
-/// Deterministic `Time:` header line for snapshots (`Source:` stays empty;
-/// the keep-generated diff masks both volatile lines).
-const TEST_TIMESTAMP: &str = "1970.01.01 00:00:00 UTC";
-
 fn test_opts(package: &str, class: &str) -> GenOptions {
-    let mut opts = GenOptions::new(package, class).with_timestamp(TEST_TIMESTAMP);
+    // The generated header is deterministic (no timestamp), so
+    // snapshots need no volatile-line pinning.
+    let mut opts = GenOptions::new(package, class);
     opts.component_model = Some(std::sync::Arc::new(GoldenModel));
     opts
 }

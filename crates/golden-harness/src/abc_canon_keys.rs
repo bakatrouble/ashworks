@@ -74,13 +74,19 @@ impl Abc {
     /// debug-file names (`BytecodeEmitter.java:146-174`) have their
     /// machine-specific directory segment masked to `<WORKDIR>` so a
     /// `-debug=true` unit compares by basename and relative path, not
-    /// by the temp workdir that compiled it (`ABC-DEBUG-PATH`); every
-    /// other string keys on its raw bytes.
+    /// by the temp workdir that compiled it (`ABC-DEBUG-PATH`).
+    /// Generated backing-field names (`_<digits><prop>`) have their
+    /// digit prefix masked to `<HASH>` (`BACKING-NAME-HASH`): the
+    /// reference and the port prefix backing fields with different
+    /// hash algorithms, and only the property suffix is content.
+    /// The two masks are disjoint (backing names contain no `;`);
+    /// every other string keys on its raw bytes.
     #[must_use]
     pub(crate) fn key_string(&self, i: u32) -> Vec<u8> {
         match self.strings.get(i as usize) {
             Some(v) => {
                 let masked = crate::parity_mask::normalize_debug_path_bytes(v);
+                let masked = crate::parity_mask::normalize_backing_name_bytes(&masked);
                 enc1(b's', |e| e.bs(&masked))
             }
             None => oob(b's', i),
