@@ -21,6 +21,7 @@ mod mp3;
 mod pbj;
 mod probe_as3type;
 mod probe_resid;
+mod probe_swfmodel;
 mod probe_webtier;
 mod stub;
 mod svg;

@@ -8,6 +8,9 @@
 
 mod limits;
 mod probe_resid;
+mod probe_swfmodel;
+mod probe_swfmodel_buttons;
+mod probe_swfmodel_frames;
 mod probe_tags;
 mod probe_values;
 mod raw;
