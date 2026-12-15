@@ -1,0 +1,6 @@
+{
+  "id": "compres-genext-probe",
+  "tool": "javac-probe",
+  "helper": "CompresGenextProbe.java",
+  "note": "GenerativeClassInfo accessor add/remove/imports/inner-info branches on a parsed AS3 class and a stub ClassInfo"
+}

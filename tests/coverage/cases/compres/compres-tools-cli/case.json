@@ -1,0 +1,13 @@
+{
+  "id": "compres-tools-cli",
+  "tool": "mxmlc",
+  "main": "ToolsApp.as",
+  "no_default_output": true,
+  "extra_args": [
+    "-output=out/deep/ToolsApp.swf",
+    "-keep-generated-actionscript=true",
+    "-keep-generated-signatures=true",
+    "-dump-config=dumped.xml"
+  ],
+  "note": "CLI options that drive ToolsConfiguration output-directory/keep-generated validation and dump-config plumbing"
+}

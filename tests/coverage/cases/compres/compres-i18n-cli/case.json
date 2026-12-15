@@ -1,0 +1,11 @@
+{
+  "id": "compres-i18n-cli",
+  "tool": "mxmlc",
+  "main": "I18nApp.mxml",
+  "extra_args": [
+    "-locale=en_US",
+    "-source-path=./locale/{locale}",
+    "-include-resource-bundles=compresBundle"
+  ],
+  "note": "resource-bundle compile with a staged .properties bundle: I18nUtils translation-format/codegen and PropertyTranslationFormat load paths"
+}

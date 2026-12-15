@@ -1,0 +1,6 @@
+{
+  "id": "compres-data-services",
+  "tool": "mxmlc",
+  "main": "DataServices.mxml",
+  "note": "MXML WebService/RemoteObject/HTTPService with invalid child attributes: analyzer error constructors and document-version/namespace arms"
+}

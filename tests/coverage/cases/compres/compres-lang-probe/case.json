@@ -1,0 +1,6 @@
+{
+  "id": "compres-lang-probe",
+  "tool": "javac-probe",
+  "helper": "CompresLangProbe.java",
+  "note": "NodeTypeResolver local-class/unknown dispatch, TypeCompatibility vector/array coercion with proxy Types, StandardDefs nested templates"
+}

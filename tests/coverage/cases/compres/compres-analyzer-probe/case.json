@@ -1,0 +1,7 @@
+{
+  "id": "compres-analyzer-probe",
+  "tool": "javac-probe",
+  "helper": "flex2/compiler/mxml/dom/CompresAnalyzerProbe.java",
+  "main_class": "flex2.compiler.mxml.dom.CompresAnalyzerProbe",
+  "note": "package-local MXML data-service DOM nodes fed to WebService/RemoteObject/HTTPService analyzers: error constructors, analyze arms and document-version/namespace accessors"
+}

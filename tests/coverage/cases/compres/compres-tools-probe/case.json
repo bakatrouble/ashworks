@@ -1,0 +1,6 @@
+{
+  "id": "compres-tools-probe",
+  "tool": "javac-probe",
+  "helper": "CompresToolsProbe.java",
+  "note": "ToolsConfiguration/CommandLineConfiguration/LicensesConfiguration private validate/deprecation/output-directory and dummy cfg entry points"
+}

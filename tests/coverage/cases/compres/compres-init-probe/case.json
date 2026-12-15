@@ -1,0 +1,7 @@
+{
+  "id": "compres-init-probe",
+  "tool": "javac-probe",
+  "helper": "flex2/compiler/mxml/rep/init/CompresInitProbe.java",
+  "main_class": "flex2.compiler.mxml.rep.init.CompresInitProbe",
+  "note": "package-local NamedInitializer subclass drives the invalid-identifier generateAssignExpr branch"
+}

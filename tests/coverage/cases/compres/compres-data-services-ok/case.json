@@ -1,0 +1,6 @@
+{
+  "id": "compres-data-services-ok",
+  "tool": "mxmlc",
+  "main": "DataServicesOk.mxml",
+  "note": "valid WebService/RemoteObject/HTTPService children drive the success analyze() paths"
+}

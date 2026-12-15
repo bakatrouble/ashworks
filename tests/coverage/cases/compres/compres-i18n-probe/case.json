@@ -1,0 +1,6 @@
+{
+  "id": "compres-i18n-probe",
+  "tool": "javac-probe",
+  "helper": "CompresI18nProbe.java",
+  "note": "I18nUtils codegen/translation-format/ generated-resource-module error arms and PropertyTranslationFormat.getTranslationSet"
+}
