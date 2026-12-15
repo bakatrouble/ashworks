@@ -11,6 +11,7 @@
 use std::path::{Path, PathBuf};
 
 use super::areas::CaseInput;
+use super::diag_shape::mask_diag_shape;
 use super::exec::run_with_timeout;
 use super::json::{canon_catalog, canon_catalog_sorted};
 use super::norm::{norm_std, sort_diag_blocks};
@@ -68,16 +69,19 @@ pub fn run(case: &CaseInput, ctx: &Ctx) -> Outcome {
         &ctx.flex_home,
         &ctx.workspace,
     ));
-    let live_err = sort_diag_blocks(&norm_std(
+    // DIAG-SHAPE on both sides (see `diag_shape`): the stored Java
+    // stack trace and the port's clean line compare equal, with the
+    // temp path and exit code still exact.
+    let live_err = mask_diag_shape(&sort_diag_blocks(&norm_std(
         &stderr,
         &work_str,
         &ctx.flex_home,
         &ctx.workspace,
-    ));
+    )));
     if live_out != sort_diag_blocks(&case.stdout_exp) {
         return text_outcome(case, "stdout", &case.stdout_exp, &live_out);
     }
-    if live_err != sort_diag_blocks(&case.stderr_exp) {
+    if live_err != mask_diag_shape(&sort_diag_blocks(&case.stderr_exp)) {
         return text_outcome(case, "stderr", &case.stderr_exp, &live_err);
     }
     if let Some(problem) = compare_swc(case, &argv, &work) {
@@ -133,8 +137,7 @@ fn compare_swc(case: &CaseInput, argv: &[String], work: &Path) -> Option<(String
     // live inside the ABC), not excuse a size — deliberately not applied.
     //
     // SWC-MASKED-BODY: a stored masked digest compares INSTEAD of
-    // compressed size (deflate/timestamp jitter carries no content
-    // signal). Entries without the field keep size equality.
+    // compressed size; entries without the field keep size equality.
     if !case.swc_volatile {
         for ((name, want_size), (_, live_size)) in want.iter().zip(&live_entries) {
             if let Some(want_digest) = case.swc_masked.get(name) {

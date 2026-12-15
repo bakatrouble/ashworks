@@ -35,6 +35,7 @@
 mod abc_cmp;
 mod areas;
 mod compc;
+mod diag_shape;
 mod exec;
 mod json;
 mod link;

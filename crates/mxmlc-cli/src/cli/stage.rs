@@ -107,12 +107,9 @@ pub(crate) fn stage_inputs(
         }
         return Err(ExitCode::from(1));
     }
-    // Services destinations without channels fail like the reference.
-    if let Some((first, second)) =
-        super::validate_stage::check_services_content(&args.swc.compiler_services)
-    {
-        let _ = writeln!(stderr, "{first}");
-        let _ = writeln!(stderr, "{second}");
+    // Services destinations without channels fail with one clean line.
+    if let Some(line) = super::validate_stage::check_services_content(&args.swc.compiler_services) {
+        let _ = writeln!(stderr, "{line}");
         return Err(ExitCode::from(1));
     }
     let dynamic_rsl_swcs = if dynamic_rsl {

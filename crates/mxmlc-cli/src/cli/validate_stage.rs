@@ -91,20 +91,18 @@ pub(crate) fn check_rsl_loadable(
 }
 
 /// Stage-time services content: the first destination without channels.
-/// Returns the two reference stderr lines.
+/// Returns one clean diagnostic line (approved diagnostics rebless;
+/// exit code 1 is preserved by the caller).
 #[must_use]
-pub(crate) fn check_services_content(values: &[String]) -> Option<(String, String)> {
+pub(crate) fn check_services_content(values: &[String]) -> Option<String> {
     for services in values {
         for piece in services.split(',').map(str::trim).filter(|p| !p.is_empty()) {
             if let Ok(content) = std::fs::read_to_string(piece)
                 && let Some(id) = services_destination_without_channels(&content)
             {
-                return Some((
-                        format!(
-                            "flex.messaging.config.ConfigurationException: Destination '{id}' must specify at least one channel."
-                        ),
-                        "Error: Cannot invoke \"java.util.List.iterator()\" because the return value of \"flex2.compiler.config.ServicesDependenciesWrapper.getChannelClasses()\" is null".to_string(),
-                    ));
+                return Some(format!(
+                    "Error: destination '{id}' must specify at least one channel."
+                ));
             }
         }
     }

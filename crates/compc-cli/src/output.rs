@@ -1,11 +1,10 @@
 //! Output-path handling: `-output` / `-directory=true`, `-link-report`
-//! export failures and the reference's Java stack trace when the SWC
-//! temporary file cannot be created.
+//! export failures and the SWC temporary-file creation failure.
 //!
-//! Java `SwcDynamicArchive.save` writes `<output>.tmp` and then renames it;
-//! a missing parent directory surfaces as an uncaught `FileNotFoundException`
-//! at `Compc.main`, which the reference reports with a full stack trace and
-//! still exits 0.
+//! The archive writes `<output>.tmp` and then renames it; a missing
+//! parent directory fails that creation. The failure is reported as
+//! one clean diagnostic line and the run still exits 0 (functional
+//! behavior preserved from the reference).
 
 use std::path::{Path, PathBuf};
 
@@ -72,8 +71,9 @@ pub fn output_tmp_unwritable(args: &CompcArgs) -> bool {
     !parent.as_os_str().is_empty() && !parent.is_dir()
 }
 
-/// Exact `java.io.FileNotFoundException` trace the reference prints when the
-/// SWC temp file cannot be opened (`flex2/compiler/swc/SwcDynamicArchive.java:143`).
+/// Clean one-line diagnostic when the SWC temp file cannot be created
+/// (missing parent directory). Exit-code contract is unchanged: callers
+/// still return success, matching the reference's functional behavior.
 pub fn emit_bad_output(args: &CompcArgs, stderr: &mut dyn std::fmt::Write) {
     let tmp = args
         .output
@@ -81,20 +81,6 @@ pub fn emit_bad_output(args: &CompcArgs, stderr: &mut dyn std::fmt::Write) {
         .map_or_else(String::new, |o| format!("{o}.tmp"));
     let _ = writeln!(
         stderr,
-        "java.io.FileNotFoundException: {tmp} (No such file or directory)\n\
-         \tat java.io.FileOutputStream.open0(Native Method)\n\
-         \tat java.io.FileOutputStream.open(FileOutputStream.java:270)\n\
-         \tat java.io.FileOutputStream.<init>(FileOutputStream.java:213)\n\
-         \tat java.io.FileOutputStream.<init>(FileOutputStream.java:162)\n\
-         \tat flex2.compiler.swc.SwcDynamicArchive.save(SwcDynamicArchive.java:143)\n\
-         \tat flex2.compiler.swc.Swc.save(Swc.java:435)\n\
-         \tat flex2.compiler.swc.SwcCache.export(SwcCache.java:149)\n\
-         \tat flex2.compiler.swc.SwcAPI.exportSwc(SwcAPI.java:323)\n\
-         \tat flex2.compiler.swc.SwcAPI.exportSwc(SwcAPI.java:251)\n\
-         \tat flex2.compiler.swc.SwcAPI.exportSwc(SwcAPI.java:243)\n\
-         \tat flex2.compiler.swc.SwcAPI.exportSwc(SwcAPI.java:231)\n\
-         \tat flex2.tools.Compc.compc(Compc.java:374)\n\
-         \tat flex2.tools.Compc.compc(Compc.java:99)\n\
-         \tat flex2.tools.Compc.main(Compc.java:65)"
+        "error: cannot create output '{tmp}': No such file or directory"
     );
 }

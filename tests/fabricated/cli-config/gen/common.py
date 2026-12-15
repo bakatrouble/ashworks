@@ -99,6 +99,30 @@ TAG_NAMES = {
 }
 
 
+def mask_diag_shape(text: str) -> str:
+    # DIAG-SHAPE twin (golden-harness tests/fabricated/diag_shape.rs):
+    # whole-stderr Java crash shapes collapse to the port's clean
+    # lines, preserving path / destination id; anything else verbatim.
+    m = re.fullmatch(
+        r"java\.io\.FileNotFoundException: (?P<path>.+\.tmp)"
+        r" \(No such file or directory\)\n"
+        r"(?:\tat \S+\((?:Native Method|\S+\.java:\d+)\)\n)+", text)
+    if m and m.group("path").rsplit("/", 1)[-1][:-4]:
+        return (f"error: cannot create output '{m.group('path')}':"
+                " No such file or directory\n")
+    m = re.fullmatch(
+        r"flex\.messaging\.config\.ConfigurationException: Destination"
+        r" '(?P<id>[^']+)' must specify at least one channel\.\n"
+        r"Error: Cannot invoke \"java\.util\.List\.iterator\(\)\" because"
+        r" the return value of"
+        r" \"flex2\.compiler\.config\.ServicesDependenciesWrapper"
+        r"\.getChannelClasses\(\)\" is null\n", text)
+    if m:
+        return (f"Error: destination '{m.group('id')}' must specify"
+                " at least one channel.\n")
+    return text
+
+
 def norm(text: str, work: str, flex: str, ws: str) -> str:
     text = text.replace("\r\n", "\n")
     text = text.replace(flex, "<FLEX_HOME>").replace(work, "<WORKDIR>")
@@ -119,7 +143,7 @@ def norm(text: str, work: str, flex: str, ws: str) -> str:
         s = s[:-1]
     if s and not s.endswith("\n"):
         s += "\n"
-    return s
+    return mask_diag_shape(s)
 
 
 def mask_locale_swc_owner(text: str) -> str:

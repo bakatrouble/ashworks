@@ -18,6 +18,7 @@ use std::time::Duration;
 
 use super::abc_cmp::{compare_doabc_hashes, join_names, live_tag_divergence};
 use super::areas::CaseInput;
+use super::diag_shape::mask_diag_shape;
 use super::exec::run_with_timeout;
 use super::norm::{mask_gen_names, norm_std, sort_diag_blocks, squash_detail};
 use super::outcome::{Outcome, crash_detail, short, text_outcome};
@@ -103,9 +104,13 @@ pub fn run_case(case: &CaseInput, ctx: &Ctx) -> Outcome {
     // 2. Stdout/stderr after normalization (block-sort both sides; gen-name
     // masking mirrors the generators' `canon_lines`).
     let live_out = sort_diag_blocks(&mask_gen_names(&norm_std(&stdout, &work_str, flex, ws)));
-    let live_err = sort_diag_blocks(&mask_gen_names(&norm_std(&stderr, &work_str, flex, ws)));
+    // DIAG-SHAPE: canonicalize both sides (stored Java shape and the
+    // port's clean line are one equivalence class; see `diag_shape`).
+    let live_err = mask_diag_shape(&sort_diag_blocks(&mask_gen_names(&norm_std(
+        &stderr, &work_str, flex, ws,
+    ))));
     let want_out = sort_diag_blocks(&case.stdout_exp);
-    let want_err = sort_diag_blocks(&case.stderr_exp);
+    let want_err = mask_diag_shape(&sort_diag_blocks(&case.stderr_exp));
     if live_out != want_out {
         return text_outcome(case, "stdout", &want_out, &live_out);
     }

@@ -1,8 +1,7 @@
 //! Output-path failure surface: a `-output` whose parent directory
 //! does not exist fails the SWC temp-file creation. The failure is
-//! reported on stderr and the run still exits successfully (the
-//! reference surfaces it as an uncaught file-open error after the
-//! export attempt); the exit-code contract is the functional part
+//! reported as one clean diagnostic line on stderr and the run still
+//! exits successfully; the exit-code contract is the functional part
 //! locked here.
 
 use compc_cli::args::CompcArgs;
@@ -33,15 +32,23 @@ fn bad_output_diagnostic_names_the_temp_path() {
     let args = parse(&["-output=/nonexistent/compc-out-dir/out.swc"]);
     let mut stderr = String::new();
     output::emit_bad_output(&args, &mut stderr);
-    assert!(
-        stderr.contains("/nonexistent/compc-out-dir/out.swc.tmp"),
-        "diagnostic must name the temp file: {stderr}"
+    assert_eq!(
+        stderr,
+        "error: cannot create output '/nonexistent/compc-out-dir/out.swc.tmp': \
+         No such file or directory\n"
     );
-    assert!(
-        stderr.contains("(No such file or directory)"),
-        "diagnostic must carry the OS reason: {stderr}"
+    // Semantic invariants: one line, no Java exception/stack frames.
+    assert_eq!(
+        stderr.lines().count(),
+        1,
+        "single-line diagnostic: {stderr}"
     );
-    assert!(stderr.ends_with('\n'), "diagnostic is line-terminated");
+    for forbidden in ["java.", "FileNotFoundException", "\tat ", ".java:"] {
+        assert!(
+            !stderr.contains(forbidden),
+            "diagnostic must not contain Java frame text {forbidden:?}: {stderr}"
+        );
+    }
 }
 
 #[test]
