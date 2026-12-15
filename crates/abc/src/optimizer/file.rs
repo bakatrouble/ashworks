@@ -20,76 +20,13 @@ use super::emit::emit_method_body;
 use super::ir::{IrError, IrMethod, decode_method_body};
 use super::passes::{PASS_TREE_SHAKING, PassSelection, optimize_method_with};
 use super::reach::{SKIP_CANDIDATE_REJECTED, ShakeDecision};
+pub use super::report::OptimizeStats;
+use super::report::TreeShakeRoots;
 use super::selection::OptimizePass;
 
 /// Cap on distinct skip reasons carried in one report (stage 4
 /// bounded reporting; `skipped_bodies` still counts every body).
 pub(in crate::optimizer) const MAX_REPORTED_SKIPS: usize = 32;
-
-impl Default for OptimizeStats {
-    fn default() -> Self {
-        Self {
-            bodies: 0,
-            transformed_bodies: 0,
-            skipped_bodies: 0,
-            nops_removed: 0,
-            jumps_threaded: 0,
-            jumps_removed: 0,
-            dead_removed: 0,
-            classes_removed: 0,
-            methods_removed: 0,
-            // Not `PassSelection::default()` (`ALL`): nothing has run.
-            ran_passes: PassSelection::NONE,
-            skips: Vec::new(),
-        }
-    }
-}
-
-/// Aggregate stage 3 outcome for one file (see
-/// [`super::OptimizeReport`]).
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct OptimizeStats {
-    pub bodies: u32,
-    /// Bodies whose transformed IR was emitted (verified).
-    pub transformed_bodies: u32,
-    /// Bodies where a pass skipped or a transformed candidate fell
-    /// back to the pre-pass IR.
-    pub skipped_bodies: u32,
-    pub nops_removed: u32,
-    pub jumps_threaded: u32,
-    pub jumps_removed: u32,
-    pub dead_removed: u32,
-    /// Classes removed by tree shaking (stage 5; verified/emitted only).
-    pub classes_removed: u32,
-    /// Methods removed by the tree-shaking cascade (stage 5).
-    pub methods_removed: u32,
-    /// Selected passes that ran to completion on at least one body.
-    pub ran_passes: PassSelection,
-    /// Distinct skip reasons (bounded by `MAX_REPORTED_SKIPS`).
-    pub skips: Vec<super::OptimizeSkip>,
-}
-
-impl OptimizeStats {
-    /// Record a skip reason unless already present or the report cap
-    /// is reached (the caller still bumps `skipped_bodies`).
-    fn record_skip(&mut self, skip: super::OptimizeSkip) {
-        if self.skips.len() < MAX_REPORTED_SKIPS && !self.skips.contains(&skip) {
-            self.skips.push(skip);
-        }
-    }
-}
-
-impl OptimizeStats {
-    #[must_use]
-    pub fn any_change(&self) -> bool {
-        self.nops_removed
-            + self.jumps_threaded
-            + self.jumps_removed
-            + self.dead_removed
-            + self.classes_removed
-            > 0
-    }
-}
 
 fn to_verify_body(b: &StructuredBody) -> MethodBody {
     MethodBody {
@@ -254,13 +191,51 @@ pub fn optimize_abc_with_roots(
     selection: PassSelection,
     roots: Option<&[String]>,
 ) -> Result<(Vec<u8>, OptimizeStats), IrError> {
+    let root_set = match roots {
+        Some(names) => TreeShakeRoots::Closed(names.to_vec()),
+        None => TreeShakeRoots::Unknown,
+    };
+    optimize_abc_with_root_set(bytes, selection, &root_set)
+}
+
+/// [`optimize_abc_with_roots`] with the stage 5b root-set supply:
+/// `Closed(names)` is the caller's closed-world assertion,
+/// `Unknown` keeps the stage 5 no-roots skip, and `NotClosed(reason)`
+/// records the bounded movie-shape reason without running the
+/// analysis at all (roots are never guessed for a provably open
+/// movie). `NotSelected` as input is treated as `Unknown`.
+pub fn optimize_abc_with_root_set(
+    bytes: &[u8],
+    selection: PassSelection,
+    roots: &TreeShakeRoots,
+) -> Result<(Vec<u8>, OptimizeStats), IrError> {
     let (abc0, irs0) = decode_abc_ir(bytes)?;
     if !selection.contains(OptimizePass::TreeShaking) {
-        return run_pipeline(abc0, &irs0, selection);
+        let (out, mut stats) = run_pipeline(abc0, &irs0, selection)?;
+        stats.tree_shaking_roots = TreeShakeRoots::NotSelected;
+        return Ok((out, stats));
     }
-    match super::reach::analyze(&abc0, &irs0, roots) {
+    let effective = match roots {
+        TreeShakeRoots::NotSelected => TreeShakeRoots::Unknown,
+        other => other.clone(),
+    };
+    if let TreeShakeRoots::NotClosed(reason) = effective {
+        let (out, mut stats) = run_pipeline(abc0, &irs0, selection)?;
+        stats.tree_shaking_roots = TreeShakeRoots::NotClosed(reason);
+        stats.record_skip(super::OptimizeSkip::PassSkipped {
+            pass: PASS_TREE_SHAKING,
+            reason,
+        });
+        return Ok((out, stats));
+    }
+    let analyze_roots: Option<&[String]> = match &effective {
+        TreeShakeRoots::Closed(names) => Some(names),
+        _ => None,
+    };
+    match super::reach::analyze(&abc0, &irs0, analyze_roots) {
         ShakeDecision::Skip(reason) => {
             let (out, mut stats) = run_pipeline(abc0, &irs0, selection)?;
+            stats.tree_shaking_roots = effective;
             stats.record_skip(super::OptimizeSkip::PassSkipped {
                 pass: PASS_TREE_SHAKING,
                 reason,
@@ -269,6 +244,7 @@ pub fn optimize_abc_with_roots(
         }
         ShakeDecision::Plan(plan) if plan.remove_classes.is_empty() => {
             let (out, mut stats) = run_pipeline(abc0, &irs0, selection)?;
+            stats.tree_shaking_roots = effective;
             stats.ran_passes = stats.ran_passes.with(OptimizePass::TreeShaking);
             Ok((out, stats))
         }
@@ -284,6 +260,7 @@ pub fn optimize_abc_with_roots(
                         .map(|(out, mut stats)| {
                             stats.classes_removed = classes_removed;
                             stats.methods_removed = methods_removed;
+                            stats.tree_shaking_roots = effective.clone();
                             stats.ran_passes = stats.ran_passes.with(OptimizePass::TreeShaking);
                             (out, stats)
                         })
@@ -292,6 +269,7 @@ pub fn optimize_abc_with_roots(
                 return Ok(pair);
             }
             let (out, mut stats) = run_pipeline(abc0, &irs0, selection)?;
+            stats.tree_shaking_roots = effective;
             stats.record_skip(super::OptimizeSkip::PassSkipped {
                 pass: PASS_TREE_SHAKING,
                 reason: SKIP_CANDIDATE_REJECTED,

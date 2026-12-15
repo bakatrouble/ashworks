@@ -12,7 +12,7 @@ use mxmlc_cli::movie::link::{MovieLinkInputs, link_movie, link_movie_reported};
 
 use super::movie_link::link_inputs;
 
-fn scratch(name: &str) -> PathBuf {
+pub(crate) fn scratch(name: &str) -> PathBuf {
     static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
     let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
     let dir = std::env::temp_dir().join(format!(
@@ -23,7 +23,7 @@ fn scratch(name: &str) -> PathBuf {
     dir
 }
 
-fn fixture() -> PathBuf {
+pub(crate) fn fixture() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("tests")
         .join("fixtures")
@@ -39,7 +39,11 @@ for (var i:int = 0; i < n; i++) { s += i; } return s; }\n\
 
 /// Compile `Top.as` in `dir` with the hermetic fixture config;
 /// returns `(exit, stdout, stderr, output_bytes)`.
-fn compile(dir: &Path, extra: &[&str], output_name: &str) -> (u8, String, String, Option<Vec<u8>>) {
+pub(crate) fn compile(
+    dir: &Path,
+    extra: &[&str],
+    output_name: &str,
+) -> (u8, String, String, Option<Vec<u8>>) {
     let output = dir.join(output_name);
     let mut owned: Vec<String> = vec![
         "--flexlib".to_string(),
@@ -64,7 +68,7 @@ fn compile(dir: &Path, extra: &[&str], output_name: &str) -> (u8, String, String
 }
 
 /// All `DoAbc2` payloads of a compiled SWF, in tag order.
-fn doabcs(swf: &[u8]) -> Vec<Vec<u8>> {
+pub(crate) fn doabcs(swf: &[u8]) -> Vec<Vec<u8>> {
     let buf = swf::decompress_swf(swf).expect("decompress");
     let movie = swf::parse_swf(&buf).expect("parse");
     movie
@@ -77,7 +81,7 @@ fn doabcs(swf: &[u8]) -> Vec<Vec<u8>> {
         .collect()
 }
 
-fn assert_all_verify(swf: &[u8]) {
+pub(crate) fn assert_all_verify(swf: &[u8]) {
     let payloads = doabcs(swf);
     assert!(!payloads.is_empty(), "expected DoAbc2 tags");
     for abc in &payloads {
@@ -177,7 +181,7 @@ private function helper():void { trace(\"h\"); return; trace(\"dead\"); }\n\
     em.finish()
 }
 
-fn dead_inputs<'a>(
+pub(crate) fn dead_inputs<'a>(
     units: &'a [flex_linker::LinkUnit],
     bootstrap: &'a flex_linker::FlexBootstrap,
     reachable: &'a HashSet<String>,
@@ -244,11 +248,12 @@ fn link_level_requested_optimizer_applies_dead_code_removal() {
     );
 }
 
-/// Stage 5: `-optimizer.passes=tree-shaking` parses (selection is
-/// nameable) but the CLI supplies no closed-world roots, so the
-/// pass is skipped with a warning and ABC bytes are unchanged.
+/// Stage 5b: `-optimizer.passes=tree-shaking` on a closed
+/// single-unit movie (`Top` is the document class and the only
+/// class): roots are passed, nothing is removable, so there is
+/// no unavailable warning and ABC bytes are unchanged.
 #[test]
-fn tree_shaking_selection_reports_skip_and_keeps_bytes() {
+fn tree_shaking_selection_runs_closed_world_and_keeps_rooted_bytes() {
     let dir = scratch("treeshake-cli");
     std::fs::write(dir.join("Top.as"), TOP_SRC).expect("write Top.as");
     let (code, _, err, default_bytes) = compile(&dir, &[], "shake-default.swf");
@@ -257,14 +262,14 @@ fn tree_shaking_selection_reports_skip_and_keeps_bytes() {
         compile(&dir, &["-optimizer.passes=tree-shaking"], "shake.swf");
     assert_eq!(code, 0, "stderr was: {err}");
     assert!(
-        err.contains("tree-shaking") && err.contains("unavailable"),
-        "expected tree-shaking unavailable warning: {err}"
+        !err.contains("unavailable"),
+        "closed single-unit movie must not warn: {err}"
     );
     let shake_bytes = shake_bytes.expect("shake swf");
     assert_all_verify(&shake_bytes);
     assert_eq!(
         doabcs(&shake_bytes),
         doabcs(&default_bytes.expect("default swf")),
-        "no roots => ABC bytes unchanged"
+        "rooted class kept => ABC bytes unchanged"
     );
 }

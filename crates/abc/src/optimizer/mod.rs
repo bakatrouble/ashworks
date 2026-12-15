@@ -72,6 +72,18 @@
 //! the `OptimizeConfig`/CLI path supplies no roots, so tree
 //! shaking selected there is skipped with a recorded reason and
 //! bytes stay unchanged. The pass is never in `PassSelection::ALL`.
+//!
+//! ## Stage 5b SWF reachability roots (movie plumbing)
+//!
+//! `docs/workflow/optimizer-stage5b.md` documents the
+//! `mxmlc-cli` movie layer supplying SWF roots (document class,
+//! `SymbolClass`, `ExportAssets`) through
+//! [`OptimizeConfig::optimize_reported_with_roots`] — but only
+//! when the whole movie is provably a closed world (single
+//! merged ABC unit, no loader frame, no RSL/timeline/extra-frame
+//! shapes); otherwise the bounded `NotClosed` reason is
+//! reported and bytes stay unchanged. The report's
+//! `tree_shaking_roots` field records which supply was used.
 
 pub mod analysis;
 pub(crate) mod cfg;
@@ -203,6 +215,47 @@ impl OptimizeConfig {
     /// The report counts only transformations in bodies that were
     /// emitted after verification (see [`OptimizeReport`]).
     pub fn optimize_reported(&self, abc: &[u8]) -> Result<(Vec<u8>, OptimizeReport), IrError> {
+        self.optimize_reported_with_roots(abc, &TreeShakeRoots::Unknown)
+    }
+
+    /// Loud form of [`Self::optimize_reported_with_roots`] with
+    /// caller-supplied stage 5b tree-shaking roots (see
+    /// [`Self::optimize`]).
+    pub fn optimize_with_roots(
+        &self,
+        abc: &[u8],
+        roots: &TreeShakeRoots,
+    ) -> Result<Vec<u8>, crate::reader::Error> {
+        if !self.enabled {
+            return Ok(abc.to_vec());
+        }
+        let (bytes, report) = self
+            .optimize_reported_with_roots(abc, roots)
+            .map_err(|e| crate::reader::Error::InvalidData(e.to_string()))?;
+        if report.outcome == OptimizeOutcome::Unavailable {
+            let reason = report
+                .skipped
+                .first()
+                .map_or_else(|| "optimizer unavailable".to_string(), ToString::to_string);
+            return Err(crate::reader::Error::InvalidData(reason));
+        }
+        Ok(bytes)
+    }
+
+    /// [`Self::optimize_reported`] plus the stage 5/5b tree-shaking
+    /// root supply: `TreeShakeRoots::Closed(..)` is the caller's
+    /// closed-world assertion for this ABC (for the CLI/movie path:
+    /// the SWF roots extracted in `mxmlc-cli`'s
+    /// `movie::optroots`), `Unknown` keeps the stage 5 no-roots
+    /// skip, and `NotClosed(reason)` records the bounded
+    /// not-a-closed-world reason. The report's
+    /// `tree_shaking_roots` field mirrors what was actually used.
+    pub fn optimize_reported_with_roots(
+        &self,
+        abc: &[u8],
+        roots: &TreeShakeRoots,
+    ) -> Result<(Vec<u8>, OptimizeReport), IrError> {
+        let tree_shaking_selected = self.enabled && self.passes.contains(OptimizePass::TreeShaking);
         let mut report = OptimizeReport {
             requested: self.enabled,
             outcome: if self.enabled {
@@ -227,6 +280,14 @@ impl OptimizeConfig {
             dead_removed: 0,
             classes_removed: 0,
             methods_removed: 0,
+            tree_shaking_roots: if tree_shaking_selected {
+                match roots {
+                    TreeShakeRoots::NotSelected => TreeShakeRoots::Unknown,
+                    other => other.clone(),
+                }
+            } else {
+                TreeShakeRoots::NotSelected
+            },
             bytes_in: abc.len(),
             bytes_out: abc.len(),
         };
@@ -237,7 +298,7 @@ impl OptimizeConfig {
             report.skipped.push(OptimizeSkip::NoPassesSelected);
             return Ok((abc.to_vec(), report));
         }
-        let (bytes, stats) = match file::optimize_abc_with(abc, self.passes) {
+        let (bytes, stats) = match file::optimize_abc_with_root_set(abc, self.passes, roots) {
             Ok(pair) => pair,
             Err(error) => {
                 // Unsupported-input policy (stage 4): fall back to the
@@ -262,6 +323,9 @@ impl OptimizeConfig {
         report.dead_removed = stats.dead_removed;
         report.classes_removed = stats.classes_removed;
         report.methods_removed = stats.methods_removed;
+        if tree_shaking_selected {
+            report.tree_shaking_roots = stats.tree_shaking_roots;
+        }
         if changed {
             report.outcome = OptimizeOutcome::Applied;
             report.applied_transforms = true;
@@ -274,105 +338,4 @@ impl OptimizeConfig {
     }
 }
 
-pub use report::{EffectiveMode, OptimizeOutcome, OptimizeSkip};
-
-/// Outcome record for [`OptimizeConfig::optimize_reported`].
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct OptimizeReport {
-    /// The caller explicitly opted in (`enabled: true`).
-    pub requested: bool,
-    /// Stage 4 outcome (see [`OptimizeOutcome`]); `Unavailable` is
-    /// never a success claim.
-    pub outcome: OptimizeOutcome,
-    /// Selected pass names in pipeline order (empty when not
-    /// requested).
-    pub selected_passes: Vec<&'static str>,
-    /// Selected passes that ran to completion on at least one body,
-    /// in pipeline order (empty when nothing ran).
-    pub executed_passes: Vec<&'static str>,
-    /// Bounded distinct skip reasons (see [`OptimizeSkip`]; capped
-    /// in `file::MAX_REPORTED_SKIPS`, counters stay exact).
-    pub skipped: Vec<OptimizeSkip>,
-    /// True only when at least one pass transformation survived
-    /// emit+verify into the returned bytes.
-    pub applied_transforms: bool,
-    /// Method bodies carried through the IR (`0` when pass-through
-    /// or unavailable).
-    pub bodies: usize,
-    /// Bodies whose transformed IR was emitted (verified).
-    pub transformed_bodies: usize,
-    /// Bodies where a pass skipped or a transformed candidate fell
-    /// back to the untransformed IR.
-    pub skipped_bodies: usize,
-    /// `nop` instructions removed (verified, emitted bodies only).
-    pub nops_removed: u32,
-    /// Branch/switch targets retargeted through jump chains.
-    pub jumps_threaded: u32,
-    /// Unconditional jump-to-next instructions removed.
-    pub jumps_removed: u32,
-    /// Unreachable instructions removed.
-    pub dead_removed: u32,
-    /// Classes removed by tree shaking (stage 5; only counted when
-    /// the shaken file verified and was emitted). Always `0` on the
-    /// `OptimizeConfig` path (no closed-world roots there).
-    pub classes_removed: u32,
-    /// Methods removed by the tree-shaking cascade (stage 5).
-    pub methods_removed: u32,
-    pub bytes_in: usize,
-    pub bytes_out: usize,
-}
-
-impl OptimizeReport {
-    /// Effective mode: `Off` (not requested), `On` (the optimizer
-    /// ran — with or without changes), or `Unavailable` (requested
-    /// but could not run; see `skipped`).
-    #[must_use]
-    pub fn effective_mode(&self) -> EffectiveMode {
-        match self.outcome {
-            OptimizeOutcome::NotRequested => EffectiveMode::Off,
-            OptimizeOutcome::Applied | OptimizeOutcome::RanUnchanged => EffectiveMode::On,
-            OptimizeOutcome::Unavailable => EffectiveMode::Unavailable,
-        }
-    }
-
-    /// Output size minus input size: negative when the output shrank.
-    /// Quality signal only, never a correctness claim.
-    #[must_use]
-    pub fn size_delta(&self) -> i64 {
-        i64::try_from(self.bytes_out).unwrap_or(i64::MAX)
-            - i64::try_from(self.bytes_in).unwrap_or(i64::MAX)
-    }
-
-    /// Names of passes that contributed at least one verified
-    /// transformation, in pipeline order.
-    #[must_use]
-    pub fn applied_pass_names(&self) -> &'static [&'static str] {
-        const N: &str = passes::PASS_NOP_REMOVAL;
-        const J: &str = passes::PASS_JUMP_SIMPLIFICATION;
-        const D: &str = passes::PASS_DEAD_CODE;
-        const T: &str = passes::PASS_TREE_SHAKING;
-        match (
-            self.nops_removed > 0,
-            self.jumps_threaded > 0 || self.jumps_removed > 0,
-            self.dead_removed > 0,
-            self.classes_removed > 0,
-        ) {
-            (false, false, false, false) => &[],
-            (true, false, false, false) => &[N],
-            (false, true, false, false) => &[J],
-            (false, false, true, false) => &[D],
-            (false, false, false, true) => &[T],
-            (true, true, false, false) => &[N, J],
-            (true, false, true, false) => &[N, D],
-            (true, false, false, true) => &[N, T],
-            (false, true, true, false) => &[J, D],
-            (false, true, false, true) => &[J, T],
-            (false, false, true, true) => &[D, T],
-            (true, true, true, false) => &[N, J, D],
-            (true, true, false, true) => &[N, J, T],
-            (true, false, true, true) => &[N, D, T],
-            (false, true, true, true) => &[J, D, T],
-            (true, true, true, true) => &[N, J, D, T],
-        }
-    }
-}
+pub use report::{EffectiveMode, OptimizeOutcome, OptimizeReport, OptimizeSkip, TreeShakeRoots};

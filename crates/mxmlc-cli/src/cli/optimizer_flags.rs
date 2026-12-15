@@ -20,13 +20,18 @@
 //! names are likewise a bounded configuration error. See
 //! `docs/workflow/optimizer-stage4.md`.
 //!
-//! Stage 5 adds `tree-shaking` to the selectable names. The CLI
-//! supplies no closed-world roots (the SWF `SymbolClass` context is
-//! owned by the link layer, not threaded here yet), so a
-//! tree-shaking request through the CLI is skipped with a recorded
-//! reason and a stderr warning; ABC bytes stay unchanged. The pass
-//! is never part of the `ALL` selection `-optimizer.optimize=true`
-//! implies. See `docs/workflow/optimizer-stage5.md`.
+//! Stage 5 adds `tree-shaking` to the selectable names. Stage 5b
+//! plumbs SWF reachability roots through the link layer
+//! (`movie::optroots`): the document class plus the emitted
+//! `SymbolClass`/`ExportAssets` bindings are passed to the
+//! optimizer only when the whole movie is provably a closed
+//! world (single merged ABC unit, no loader/RSL/registration/
+//! extra-frame shapes); otherwise the pass is skipped with a
+//! recorded not-closed reason and a stderr warning, and ABC
+//! bytes stay unchanged. The pass is never part of the `ALL`
+//! selection `-optimizer.optimize=true` implies. See
+//! `docs/workflow/optimizer-stage5.md` and
+//! `docs/workflow/optimizer-stage5b.md`.
 
 use clap::Parser;
 
@@ -53,9 +58,10 @@ pub(crate) struct OptimizerFlags {
     /// Passes to run, comma-separated stable names
     /// (`nop-removal`, `jump-simplification`, `dead-code`,
     /// `tree-shaking`); repeatable. Naming passes implies
-    /// `-optimizer.optimize`. `tree-shaking` needs closed-world
-    /// roots the CLI does not supply yet: it reports a skip reason
-    /// and leaves bytes unchanged (stage 5).
+    /// `-optimizer.optimize`. `tree-shaking` runs only under the
+    /// SWF roots the link layer proves closed (stage 5b); for
+    /// open/multi-unit movies it reports a skip reason and
+    /// leaves bytes unchanged.
     #[arg(long = "optimizer.passes", value_name = "pass,...")]
     pub(crate) optimizer_passes: Vec<String>,
 }

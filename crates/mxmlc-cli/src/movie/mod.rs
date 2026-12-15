@@ -49,6 +49,13 @@
 //!   (`-optimizer.optimize`, resolved in `cli::optimizer_flags` and
 //!   applied in `link_movie_reported`); the resolved historic
 //!   `compiler.optimize` value never enables them by itself.
+//! - Stage 5b tree shaking additionally needs SWF reachability
+//!   roots: `movie::optroots` extracts them (document class,
+//!   `SymbolClass`, `ExportAssets`, frame entries) from the same
+//!   structures the emit uses and passes them to the optimizer
+//!   only for a provably closed movie (single merged ABC unit,
+//!   no loader/RSL/registration/extra-frame shapes); otherwise
+//!   the pass is skipped with a bounded not-closed reason.
 //! - Invalid `[SWF(...)]` / root-attribute values fall back silently to the
 //!   next layer (the reference logs `CouldNotParseNumber`; failing the link
 //!   on a cosmetic stamp would be new behavior — the deviation is noted,
@@ -127,5 +134,6 @@ pub mod frames;
 pub mod link;
 pub mod meta;
 pub mod metadata;
+pub mod optroots;
 pub mod reach;
 pub mod settings;
