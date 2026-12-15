@@ -1,0 +1,9 @@
+{
+  "id": "opt-rsl-urls",
+  "tool": "mxmlc",
+  "main": "App.mxml",
+  "extra_args": [
+    "-runtime-shared-libraries=http://a/m.swf,http://b/m.swf"
+  ],
+  "note": "URL-only runtime shared libraries: PreLink.codegenRslList and RequiredRslUrl."
+}

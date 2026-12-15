@@ -1,0 +1,7 @@
+{
+  "id": "opt-richroot",
+  "tool": "mxmlc",
+  "main": "App.mxml",
+  "extra_args": [],
+  "note": "Rich Application root attributes (preloader/usePreloader/backgroundColor/pageTitle): PreLink.codegenInfo."
+}

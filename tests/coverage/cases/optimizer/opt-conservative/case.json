@@ -1,0 +1,11 @@
+{
+  "id": "opt-conservative",
+  "tool": "mxmlc",
+  "main": "App.mxml",
+  "extra_args": [
+    "-conservative=true",
+    "-optimize=true",
+    "-debug=false"
+  ],
+  "note": "-conservative selects CompilerAPI.batch1 (61 missed lines at baseline) instead of batch2; -optimize/-debug=false keep the PostLink path live. Coverage-only: disjoint from the AS3/decimal/MXML-rep lanes."
+}

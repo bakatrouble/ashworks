@@ -1,0 +1,9 @@
+{
+  "id": "opt-isolate-styles",
+  "tool": "mxmlc",
+  "main": "App.mxml",
+  "extra_args": [
+    "-compiler.isolate-styles=false"
+  ],
+  "note": "Non-isolated style manager branch of PreLink.codegenFlexInit."
+}

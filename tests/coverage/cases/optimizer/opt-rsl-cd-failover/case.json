@@ -1,0 +1,10 @@
+{
+  "id": "opt-rsl-cd-failover",
+  "tool": "mxmlc",
+  "main": "App.mxml",
+  "extra_args": [
+    "-runtime-shared-library-path=libRsl.swc,http://a/m.swf,http://a/p.xml,http://b/m.swf,http://b/p.xml,http://c/m.swf,http://c/p.xml",
+    "-remove-unused-rsls=false"
+  ],
+  "note": "Primary plus two failover URLs with pruning off: the multi-failover arm of PreLink.codegenCdRslList and RequiredRslUrlWithMultipleFailovers."
+}

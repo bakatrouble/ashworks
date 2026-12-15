@@ -1,0 +1,10 @@
+{
+  "id": "opt-rsl-cd",
+  "tool": "mxmlc",
+  "main": "App.mxml",
+  "extra_args": [
+    "-runtime-shared-library-path=libRsl.swc,http://example.com/m.swf,http://example.com/policy.xml",
+    "-remove-unused-rsls=true"
+  ],
+  "note": "MXML application with a cross-domain RSL (with digest) and unused-RSL pruning: PreLink.codegenCdRslList/calculateUnusedRsls/codegenRslInfoObject and SwcDependencyUtil.checkInheritanceDependencies. The RSL lane uses plain AS3 and never reaches the FlexInit codegen methods."
+}
