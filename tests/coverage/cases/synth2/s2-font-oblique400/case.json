@@ -1,0 +1,7 @@
+{
+ "id": "s2-font-oblique400",
+ "tool": "mxmlc",
+ "note": "TTF embed with fontWeight=400 + fontStyle=oblique: isBold numeric-miss and isItalic oblique branches",
+ "main": "Main.as",
+ "extra_args": []
+}

@@ -1,0 +1,11 @@
+{
+ "id": "s2-compc-icons",
+ "tool": "compc",
+ "note": "compc library export of a class with [IconFile(\"icon.png\")] metadata: Swc.addIcons puts the icon into the SWC catalog/archive",
+ "args": [
+  "-source-path=.",
+  "-output=out.swc",
+  "-include-classes",
+  "mylib.Widget"
+ ]
+}

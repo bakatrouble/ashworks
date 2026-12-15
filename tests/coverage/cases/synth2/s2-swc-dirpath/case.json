@@ -1,0 +1,9 @@
+{
+ "id": "s2-swc-dirpath",
+ "tool": "mxmlc",
+ "note": "-library-path pointing at a folder of SWCs: SwcCache.getSwcs directory scan (skips .genswc, subdirectories and non-SWC files)",
+ "main": "Main.as",
+ "extra_args": [
+  "-library-path=assets/swcs/libs"
+ ]
+}

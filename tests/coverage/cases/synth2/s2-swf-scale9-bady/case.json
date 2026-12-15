@@ -1,0 +1,7 @@
+{
+ "id": "s2-swf-scale9-bady",
+ "tool": "mxmlc",
+ "note": "scaleGridTop > scaleGridBottom on the sprite-modes sprite: ScalingGridRange y-branch - expected rc!=0",
+ "main": "Main.as",
+ "extra_args": []
+}

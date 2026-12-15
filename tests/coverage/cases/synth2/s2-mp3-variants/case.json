@@ -1,0 +1,7 @@
+{
+ "id": "s2-mp3-variants",
+ "tool": "mxmlc",
+ "note": "Hand-crafted MP3 frames: MPEG1 L3 44.1k stereo/mono, MPEG2.5 11k, MPEG2 22k L2/L3, MPEG1 LayerI, junk-prefix/reserved-version/reserved-rate skipped frames, stray byte between frames (SoundTranscoder rate switch + countFrames resync)",
+ "main": "Main.as",
+ "extra_args": []
+}

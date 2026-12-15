@@ -1,0 +1,7 @@
+{
+ "id": "s2-swf-button7",
+ "tool": "mxmlc",
+ "note": "Tag7 DefineButton symbol embed: reference TagDecoder.decodeDefineButton dereferences condActions[0] before initializing it (NPE) - expected rc!=0, covers decoder up to the NPE",
+ "main": "Main.as",
+ "extra_args": []
+}

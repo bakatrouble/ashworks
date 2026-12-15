@@ -1,0 +1,7 @@
+{
+ "id": "s2-font-otf",
+ "tool": "mxmlc",
+ "note": "Subset CFF OTF embed: stock managers (JRE/Batik; proprietary AFE/CFF jars absent) reject it, UnableToBuildFont - expected rc!=0",
+ "main": "Main.as",
+ "extra_args": []
+}

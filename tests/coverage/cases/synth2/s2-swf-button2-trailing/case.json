@@ -1,0 +1,7 @@
+{
+ "id": "s2-swf-button2-trailing",
+ "tool": "mxmlc",
+ "note": "DefineButton2 with trailing nonzero byte after cond actions: decoder throws - expected rc!=0",
+ "main": "Main.as",
+ "extra_args": []
+}

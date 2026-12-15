@@ -1,0 +1,7 @@
+{
+ "id": "s2-font-bad-flash",
+ "tool": "mxmlc",
+ "note": "flashType=bogus (no advancedAntiAliasing): BadFlashType - expected rc!=0",
+ "main": "Main.as",
+ "extra_args": []
+}

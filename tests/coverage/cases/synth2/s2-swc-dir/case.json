@@ -1,0 +1,9 @@
+{
+ "id": "s2-swc-dir",
+ "tool": "mxmlc",
+ "note": "Exploded directory SWC via -library-path=<dir>: SwcDirectoryArchive.load/readFiles/getFile/exists (catalog lists a missing ghost.txt file entry, skipped by FilesReader)",
+ "main": "Main.as",
+ "extra_args": [
+  "-library-path=assets/swcs/libdir"
+ ]
+}

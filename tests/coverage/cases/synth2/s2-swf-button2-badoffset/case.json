@@ -1,0 +1,7 @@
+{
+ "id": "s2-swf-button2-badoffset",
+ "tool": "mxmlc",
+ "note": "DefineButton2 with wrong nextOffset: ActionDecoder/ActionFactory failure in cond-action decode - expected rc!=0",
+ "main": "Main.as",
+ "extra_args": []
+}

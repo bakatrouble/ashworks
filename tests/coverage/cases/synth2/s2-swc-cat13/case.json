@@ -1,0 +1,9 @@
+{
+ "id": "s2-swc-cat13",
+ "tool": "mxmlc",
+ "note": "Prebuilt SWC catalog lib-version 1.3 (newer than compiler 1.2) with unknown elements at swc/library/script/files/digests levels and unknown feature required=false: tolerated unknown-record path",
+ "main": "Main.as",
+ "extra_args": [
+  "-library-path=assets/swcs/cat13.swc"
+ ]
+}

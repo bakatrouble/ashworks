@@ -1,0 +1,7 @@
+{
+ "id": "s2-svg-gzip",
+ "tool": "mxmlc",
+ "note": "Gzipped SVG (.svgz) embed: SVGTranscoder.isGZIPCompressed/GZIPInputStream path + scaleGrid",
+ "main": "Main.as",
+ "extra_args": []
+}

@@ -1,0 +1,12 @@
+{
+ "id": "s2-swc-cat12full",
+ "tool": "compc",
+ "note": "compc -include-libraries of a full catalog SWC (components with icon/docs/preview attrs, keep-as3-metadata, ext element, signed digest, files manifest)",
+ "args": [
+  "-source-path=.",
+  "-output=out.swc",
+  "-include-libraries=assets/swcs/cat12full.swc",
+  "-include-classes",
+  "synth2own.Own"
+ ]
+}

@@ -1,0 +1,9 @@
+{
+ "id": "s2-swc-cat11",
+ "tool": "mxmlc",
+ "note": "Prebuilt SWC catalog lib-version 1.1 with top-level digests (signed+unsigned SHA-256/MD5): DigestReader 1.1 endElement branch",
+ "main": "Main.as",
+ "extra_args": [
+  "-library-path=assets/swcs/cat11.swc"
+ ]
+}

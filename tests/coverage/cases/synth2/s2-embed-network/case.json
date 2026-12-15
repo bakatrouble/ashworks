@@ -1,0 +1,7 @@
+{
+ "id": "s2-embed-network",
+ "tool": "mxmlc",
+ "note": "Embed source=http://127.0.0.1:9/... : NetworkTranscodingSource/UnableToTranscode path - expected rc!=0 (fast fail on closed port)",
+ "main": "Main.as",
+ "extra_args": []
+}

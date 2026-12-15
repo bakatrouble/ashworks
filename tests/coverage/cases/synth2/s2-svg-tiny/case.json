@@ -1,0 +1,7 @@
+{
+ "id": "s2-svg-tiny",
+ "tool": "mxmlc",
+ "note": "2-byte SVG: EOF inside SVGTranscoder.isGZIPCompressed.readUByte - expected rc!=0",
+ "main": "Main.as",
+ "extra_args": []
+}

@@ -1,0 +1,12 @@
+{
+ "id": "s2-resbundle",
+ "tool": "mxmlc",
+ "note": "Resource bundle compile: [ResourceBundle] class metadata, en_US+de_DE properties with escapes/unicode/continuation/separators/duplicate keys and an Embed() directive value",
+ "main": "Main.as",
+ "extra_args": [
+  "-locale=en_US",
+  "-locale=de_DE",
+  "-source-path=locale/{locale}",
+  "-include-resource-bundles=strings"
+ ]
+}

@@ -1,0 +1,12 @@
+{
+ "id": "s2-resbundle-compc",
+ "tool": "compc",
+ "note": "compc resource-bundle SWC: -include-resource-bundles with per-locale Embed() values (I18nCompiler archive-files branch when building an archive)",
+ "args": [
+  "-source-path=locale/{locale}",
+  "-locale=en_US",
+  "-locale=de_DE",
+  "-include-resource-bundles=strings",
+  "-output=bundles.swc"
+ ]
+}

@@ -1,0 +1,7 @@
+{
+ "id": "s2-swf-buttons",
+ "tool": "mxmlc",
+ "note": "SWF buttons/media zoo (DefineButton2 records+cond actions, ButtonCxform tag23, ButtonSound tag17, DefineSound, SoundStreamHead/2, StartSound, DefineVideoStream/VideoFrame); button symbol hits purge(DefineButton), sound symbol hits getAssociatedClass SoundAsset",
+ "main": "Main.as",
+ "extra_args": []
+}

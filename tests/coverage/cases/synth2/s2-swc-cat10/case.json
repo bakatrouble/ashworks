@@ -1,0 +1,9 @@
+{
+ "id": "s2-swc-cat10",
+ "tool": "mxmlc",
+ "note": "Prebuilt SWC with catalog lib-version 1.0, dot-format defs and all feature-* elements, consumed via -library-path (CatalogReader 1.0 + LibraryReader pre-1.2 metadata branch)",
+ "main": "Main.as",
+ "extra_args": [
+  "-library-path=assets/swcs/cat10.swc"
+ ]
+}
