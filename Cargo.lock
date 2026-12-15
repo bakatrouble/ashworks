@@ -171,6 +171,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "asdoc-cli"
+version = "0.1.0"
+dependencies = [
+ "asc-frontend",
+ "clap",
+ "flex-mxml",
+]
+
+[[package]]
 name = "asformat-cli"
 version = "0.1.0"
 dependencies = [
