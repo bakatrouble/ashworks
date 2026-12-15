@@ -24,18 +24,25 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-// Parity pins, measured 2026-12-11 (see docs/workflow/spike-linker.md
-// §12): byte-identical 0/28, tag-stream 21/28, allow-listed 21/28,
-// divergent 7/28 (the 6 CSS style-closure cases + hello-world's
-// generated-`_Styles` `__brokenImage` path — both documented gaps, both
-// outside this task's files).
+// Parity pins, measured 2026-12-15 (see docs/workflow/spike-linker.md
+// §12 and docs/workflow/canon-drift.md §3): byte-identical 0/34,
+// tag-stream 32/34, allow-listed 32/34, divergent exactly
+// {fxg-compile-tests, spark-hello-world}. The Dec-11 pins (27/27 over
+// 28 compiling cases) predate the Dec-14/15 corpus growth (34
+// compiling cases) and phase-out batch 3's insertion-order emission:
+// 30 cases differ from the blessed SWFs only in SymbolClass entry
+// order (allow entry A4 — the reference order is a HashMap walk) plus
+// the A1–A3 fields. fxg-compile-tests is NO-OUTPUT under this
+// harness's single-file staging (it needs the corpus `pkg:` sibling
+// staging for <local:bg01>), and spark-hello-world keeps the
+// documented generated-`_Styles` `__brokenImage` gap.
 // Update deliberately only, with the doc updated to match — any new
 // difference (a fix landing, a regression, a new volatile field) trips
 // these on purpose.
 const BYTE_PIN: usize = 0;
-const TAG_PIN: usize = 27;
-const ALLOW_PIN: usize = 27;
-const DIVERGENT_PIN: &[&str] = &["spark-hello-world"];
+const TAG_PIN: usize = 32;
+const ALLOW_PIN: usize = 32;
+const DIVERGENT_PIN: &[&str] = &["fxg-compile-tests", "spark-hello-world"];
 
 fn exe() -> PathBuf {
     PathBuf::from(env!("CARGO_BIN_EXE_mxmlc-cli"))
