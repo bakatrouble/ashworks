@@ -28,7 +28,9 @@ pub mod recover;
 pub mod stmt;
 pub mod ty;
 
-pub use define_parse::{parse_all_with_defines, parse_script_body, parse_with_defines};
+pub use define_parse::{
+    parse_all_with_defines, parse_script_body, parse_script_body_all, parse_with_defines,
+};
 
 /// Parse failure with a source position.
 #[derive(Clone, Debug, thiserror::Error, PartialEq, Eq)]
@@ -60,8 +62,10 @@ pub fn parse(src: &str) -> PResult<Program> {
 /// and skipped to the next boundary, so burst inputs yield one error
 /// per broken statement. Returns `Ok` only when no error was recorded.
 ///
-/// The driver still needs to adopt this (`parse` feeds the single-error
-/// pipeline today); until then this is the recovery core plus its tests.
+/// The compiler driver adopts this for every user-code stage
+/// (`flex-compiler-core` ASC/MXML adapters and the generated-code
+/// pass); `parse` remains the single-error form for internal
+/// callers that probe already-validated text.
 pub fn parse_all(src: &str) -> Result<Program, Vec<ParseError>> {
     parse_all_with_defines(src, &[])
 }

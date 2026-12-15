@@ -7,13 +7,13 @@ pub(crate) mod strip_trace;
 mod symbols;
 
 pub(crate) use class_file::check_class_filename;
-pub(crate) use include::{IncludeSegment, expand_includes, expand_includes_mapped};
+pub(crate) use include::{IncludeSegment, expand_includes_mapped};
 pub(crate) use symbols::augmented_symbols;
 pub use symbols::seed_factory_stubs;
 use symbols::{collect_stmt_def, harvest_multi_names, pkg_name_opt};
 
 use super::asc_lower::{as3_phase, finish_generate_with, lower_asc_program, run_as3_extensions};
-use super::{asc_dependency_qnames, fail, parse_asc_with};
+use super::{asc_dependency_qnames, fail, parse_asc_with, parse_asc_with_expanded};
 use crate::{CompilationUnit, CompileError, CompilerSlot, Source, Stage, SubCompiler};
 use strip_trace::strip_trace_statements;
 
@@ -324,14 +324,12 @@ impl SubCompiler for AscAdapter {
         unit: &mut CompilationUnit,
         _symbols: &mut crate::SymbolTable,
     ) -> Result<(), CompileError> {
-        let raw = source
-            .load_text()
-            .map_err(|message| fail(source, Stage::Generate, message))?;
         // Generate sees the same include-expanded text as every other phase
-        // (included declarations must reach ABC, not just resolution).
-        let text = expand_includes(source, &raw);
-        let mut program = asc_frontend::parser::parse_with_defines(&text, &self.defines)
-            .map_err(|err| fail(source, Stage::Generate, err.to_string()))?;
+        // (included declarations must reach ABC, not just resolution), and
+        // the same multi-error recovery: a direct `generate` call on a
+        // broken unit reports every syntax diagnostic, exactly like
+        // preprocess/parse1/analyze (`parse_asc_with`).
+        let (mut program, text) = parse_asc_with_expanded(source, Stage::Generate, &self.defines)?;
         // `omitTrace` (`!debug && omit-trace-statements`, both reference
         // defaults): bare `trace(...)` calls become empty statements
         // (reference `NodeFactory.callExpression`).

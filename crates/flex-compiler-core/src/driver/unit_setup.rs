@@ -1,6 +1,20 @@
 //! Unit-list setup for the driver: fresh-unit creation, source→unit
 //! pairing, and generate-time unit context fills.
 
+/// Cumulative diagnostic count (`ThreadLocalToolkit.errorCount()`):
+/// a pre-rendered block entry carries its own `Error:` count, every
+/// other failure counts once.
+pub(super) fn error_count(errors: &[CompileError]) -> usize {
+    errors
+        .iter()
+        .map(|error| match error {
+            CompileError::ReportedDiagnostics { errors, .. } => *errors,
+            CompileError::TooManyErrors { count } => *count,
+            _ => 1,
+        })
+        .sum()
+}
+
 use std::collections::HashSet;
 
 use crate::{CompilationUnit, CompileError, Source, SubCompiler};

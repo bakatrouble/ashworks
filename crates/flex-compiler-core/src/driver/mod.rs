@@ -80,7 +80,9 @@ impl<'a> Driver<'a> {
     }
 
     fn failed(&self) -> bool {
-        self.stop_requested || self.errors.len() >= self.config.max_errors
+        // `tooManyErrors()`: cumulative `errorCount() > max_errors`,
+        // checked between batch stages (`CompilerAPI.java:4851-4853`).
+        self.stop_requested || unit_setup::error_count(&self.errors) > self.config.max_errors
     }
 
     /// First compiler whose `is_supported(mime)` holds — mirrors
@@ -221,7 +223,7 @@ impl<'a> Driver<'a> {
             for s in sources {
                 if self.failed() {
                     return Err(CompileError::TooManyErrors {
-                        count: self.errors.len(),
+                        count: unit_setup::error_count(&self.errors),
                     });
                 }
                 let idx = unit_setup::unit_idx(units, &s.name);
@@ -267,7 +269,7 @@ impl<'a> Driver<'a> {
             for src_idx in targets {
                 if self.failed() {
                     return Err(CompileError::TooManyErrors {
-                        count: self.errors.len(),
+                        count: unit_setup::error_count(&self.errors),
                     });
                 }
                 let s = &sources[src_idx];

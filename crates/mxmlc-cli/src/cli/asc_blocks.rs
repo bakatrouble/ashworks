@@ -117,7 +117,7 @@ pub(crate) fn render_asc_diagnostics(
     message: &str,
     text: &str,
     file_text: &dyn Fn(&str) -> Option<String>,
-) -> Option<(String, u8)> {
+) -> Option<(String, usize)> {
     // Positioned diagnostics with their source position: the driver joins
     // strict-method errors before type-table errors, but the reference
     // logs both in ASC traversal (source) order within a file, so they
@@ -225,8 +225,9 @@ pub(crate) fn render_asc_diagnostics(
         }
     }
     out.push_str(&plain);
-    let count =
-        u8::try_from((ordered_blocks.len() + plain.lines().count()) % 256).unwrap_or(u8::MAX);
+    // True diagnostic count (the caller applies the exit-mod-256 rule
+    // and the `errorCount > 100` too-many-errors info line).
+    let count = ordered_blocks.len() + plain.lines().count();
     Some((out, count))
 }
 

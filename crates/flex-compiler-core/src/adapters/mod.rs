@@ -108,6 +108,16 @@ fn parse_asc_with(
     stage: Stage,
     defines: &[(String, String)],
 ) -> Result<asc_frontend::ast::Program, CompileError> {
+    parse_asc_with_expanded(source, stage, defines).map(|(program, _)| program)
+}
+
+/// [`parse_asc_with`] plus the include-expanded text it parsed (the
+/// `generate` stage renders frame metadata and ABC over that text).
+fn parse_asc_with_expanded(
+    source: &Source,
+    stage: Stage,
+    defines: &[(String, String)],
+) -> Result<(asc_frontend::ast::Program, String), CompileError> {
     let text =
         source_text::load_asc_text(source).map_err(|message| fail(source, stage, message))?;
     // Missing `include "file"` targets error on the original text (the
@@ -148,7 +158,7 @@ fn parse_asc_with(
             clippy::expect_used,
             reason = "errors.is_empty() with no syntax errors implies the clean parse succeeded"
         )]
-        return Ok(program.expect("clean parse has a program"));
+        return Ok((program.expect("clean parse has a program"), expanded));
     }
     errors.sort_by_key(|(_, line, column, _)| (*line, *column));
     let path = embed::display_path(source);

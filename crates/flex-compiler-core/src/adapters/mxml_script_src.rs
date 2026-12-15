@@ -4,7 +4,9 @@
 //! a `source` script to `include "file";` and the generated class compiles
 //! through ASC, whose scanner pulls the fragment in. Errors inside the
 //! fragment are reported by the MXML log adapter as
-//! `{fragment-path}({line}):  Error: {msg}` (two spaces, no excerpt).
+//! `{fragment-path}({line}):  Error: {msg}` (two spaces) plus the
+//! fragment's own line at the reported line as excerpt (the console
+//! logger's file lookup, empty past EOF) — probed on the reference.
 //!
 //! The port's generated-AS3 path does not splice `source` fragments
 //! (the generator drops the tag), so this pass reads and parses every
@@ -18,6 +20,7 @@ use std::path::{Path, PathBuf};
 
 use flex_mxml::dom::{Attribute, Document, Node};
 
+use super::report;
 use crate::{CompileError, Source};
 
 /// Validate every `<fx:Script source="…"/>` fragment of `doc`.
@@ -45,7 +48,10 @@ fn base_dir(source: &Source) -> PathBuf {
 }
 
 /// One `{path}({line}):  Error: {msg}` block per syntax error in the
-/// fragment (the reference prints no excerpt for included scripts).
+/// fragment, with the fragment line at the reported line as excerpt.
+/// EOF cascades past the fragment end (an unclosed brace swallowing
+/// the wrapper closers) map to the fragment end line, mirroring the
+/// include line-map range end in `MxmlLogAdapter`.
 fn walk(node: &Node, base: &Path, blocks: &mut Vec<String>) {
     match node {
         Node::Script {
@@ -111,12 +117,22 @@ fn check_script(
         return;
     };
     let shown = display(&path);
+    let frag_lines: Vec<&str> = text.lines().collect();
+    // Wrapped fragment lines are `3 ..= 2 + segments` (wrapper lines 1-2);
+    // diagnostics past that end are wrapper/EOF cascades.
+    let frag_end_wrapped = 2 + u32::try_from(text.split('\n').count()).unwrap_or(u32::MAX);
     for error in errors {
         if error.line < 3 {
             continue;
         }
-        let line = include_line + (error.line - 3);
-        blocks.push(format!("{shown}({line}):  Error: {}\n", error.message));
+        let wrapped_line = error.line.min(frag_end_wrapped);
+        let line = include_line + (wrapped_line - 3);
+        blocks.push(report::error_line(
+            &shown,
+            i32::try_from(line).unwrap_or(i32::MAX),
+            &error.message,
+            &frag_lines,
+        ));
     }
 }
 

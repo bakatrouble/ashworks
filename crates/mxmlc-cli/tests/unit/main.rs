@@ -40,6 +40,7 @@ mod movie_seeds;
 mod movie_splash;
 mod movie_timeline;
 mod multi_target;
+mod multierr_cli;
 mod optimizer_cli;
 mod optimizer_cli_roots;
 mod optimizer_cli_ruffle;

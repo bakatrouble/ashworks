@@ -4,16 +4,6 @@ use std::path::Path;
 
 use crate::Source;
 
-/// Splice `include "path";` directives with file text (textual inclusion).
-///
-/// Paths resolve against the including file's directory, recursively with a
-/// depth cap and a canonical-path cycle guard. A missing/unreadable file is
-/// left in place for the source-text layer, which reports the reference
-/// `Unable to open included file` diagnostic at the quote.
-pub(crate) fn expand_includes(source: &Source, text: &str) -> String {
-    expand_includes_mapped(source, text).0
-}
-
 /// One spliced include region in expanded-text byte coordinates (nested
 /// includes nest; the deepest containing region owns a diagnostic).
 pub(crate) struct IncludeSegment {
@@ -25,10 +15,15 @@ pub(crate) struct IncludeSegment {
     pub file: String,
 }
 
-/// [`expand_includes`] plus the splice map, so diagnostics landing
-/// inside included text can render with their true origin (the
-/// reference `[Generated code (use -keep to save): Path: …, Line: …,
-/// Column: …]` form).
+/// Splice `include "path";` directives with file text (textual inclusion)
+/// plus the splice map, so diagnostics landing inside included text can
+/// render with their true origin (the reference
+/// `[Generated code (use -keep to save): Path: …, Line: …, Column: …]`
+/// form). Paths resolve against the including file's directory,
+/// recursively with a depth cap and a canonical-path cycle guard; a
+/// missing/unreadable file is left in place for the source-text layer,
+/// which reports the reference `Unable to open included file` diagnostic
+/// at the quote.
 pub(crate) fn expand_includes_mapped(source: &Source, text: &str) -> (String, Vec<IncludeSegment>) {
     let base_dir = source
         .file_path

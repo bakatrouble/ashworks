@@ -46,10 +46,28 @@ pub fn parse_script_body(src: &str) -> PResult<Program> {
     Ok(prog)
 }
 
+/// [`parse_script_body`] with statement-level recovery: every
+/// syntax/lexical diagnostic in the fragment, mirroring the
+/// reference's per-fragment parse (`AbstractSyntaxTreeUtil.parse`,
+/// `Parser.parseDirectives` over the fragment with package/class
+/// block kinds preloaded, no wrapper closers expected at fragment
+/// EOF).
+pub fn parse_script_body_all(src: &str) -> Result<Program, Vec<ParseError>> {
+    parse_all_inner(src, &[], true)
+}
+
 /// [`super::parse_all`] with `CONFIG::name` define values.
 pub fn parse_all_with_defines(
     src: &str,
     defines: &[(String, String)],
+) -> Result<Program, Vec<ParseError>> {
+    parse_all_inner(src, defines, false)
+}
+
+fn parse_all_inner(
+    src: &str,
+    defines: &[(String, String)],
+    script_body: bool,
 ) -> Result<Program, Vec<ParseError>> {
     let (tokens, lex_errors) = tokenize_all(src);
     let lex: Vec<ParseError> = lex_errors
@@ -63,6 +81,9 @@ pub fn parse_all_with_defines(
         })
         .collect();
     let mut p = Parser::new(tokens);
+    if script_body {
+        p.push_block(BlockKind::Class);
+    }
     for (name, value) in defines {
         p.defines.insert(name.clone(), value.clone());
     }

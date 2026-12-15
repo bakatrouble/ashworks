@@ -240,16 +240,10 @@ impl SubCompiler for MxmlAdapter {
         // can substitute their roots before codegen (the reference
         // loads them at analysis time, `SyntaxAnalyzer.analyze
         // (ModelNode)`); generation then runs over the same DOM.
-        let mut doc = match flex_mxml::parser::parse(&text) {
-            Ok(doc) => doc,
-            Err(err) => {
-                return Err(parse::generate_error(
-                    source,
-                    &text,
-                    flex_mxml::r#gen::GenError::Parse(err),
-                ));
-            }
-        };
+        // Element-level recovery (`parse_all_mxml`, the parse1/parse2
+        // shape): a direct `generate` call on a malformed document
+        // reports every sibling error instead of bailing on the first.
+        let mut doc = parse_all_mxml(source, &text)?;
         super::external_xml::substitute_model_sources(source, &mut doc);
         let generated = match flex_mxml::r#gen::generate(&doc, &opts) {
             Ok(generated) => generated,

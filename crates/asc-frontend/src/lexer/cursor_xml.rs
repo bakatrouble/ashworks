@@ -25,6 +25,22 @@ impl Cursor<'_> {
             && self.src.get(start..start + 9) == Some("<![CDATA[")
             && !self.src[start + 9..].contains("]]>")
         {
+            // Recovery mirrors `xmlcdata_state` (`Scanner.java:1221-1240`):
+            // the scanner consumes everything to EOF hunting `]]>`, then
+            // errors (general kind) at the `<`. Consuming to EOF keeps the
+            // parser's cascades at the wrapper closers instead of lexing
+            // the CDATA body as code tokens.
+            if self.recover {
+                let slice = &self.src[start..];
+                let newlines = sat_u32(slice.bytes().filter(|&b| b == b'\n').count());
+                self.line += newlines;
+                self.col = if let Some(nl) = slice.rfind('\n') {
+                    sat_u32(slice.len() - nl)
+                } else {
+                    self.col + sat_u32(slice.len())
+                };
+                self.i = self.src.len();
+            }
             return Err(lex_error(start, start_line, start_col, "Syntax error."));
         }
         if c == '<' && !type_arrow && !matches!(self.prev, PrevClass::Div | PrevClass::Primary) {

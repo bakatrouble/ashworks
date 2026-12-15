@@ -310,8 +310,14 @@ fn map_driver_error(
     if let Some((body, count)) =
         super::asc_blocks::render_asc_diagnostics(target, &message, text, &file_text)
     {
+        // Same cumulative cap as the pre-rendered branch above:
+        // `CompilerAPI.tooManyErrors` (`errorCount > 100`,
+        // `CompilerAPI.java:4851`) logs the info line on stdout.
+        if count > 100 {
+            let _ = writeln!(stdout, "Encountered too many errors!");
+        }
         let _ = write!(stderr, "{body}");
-        return ExitCode::from(count);
+        return ExitCode::from(u8::try_from(count % 256).unwrap_or(u8::MAX));
     }
     // Import-only messages are handled by `render_asc_diagnostics`
     // above (same bytes as the old per-import loop).
