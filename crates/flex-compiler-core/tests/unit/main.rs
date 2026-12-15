@@ -81,6 +81,7 @@ mod skin_embed;
 mod source_identity;
 mod sourcepath;
 mod sourcepath_resolve;
+mod sourcepath_sibling;
 mod state_override_views;
 mod styles_block_order;
 mod styles_replay;

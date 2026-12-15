@@ -2,7 +2,7 @@
 
 use std::path::{Path, PathBuf};
 
-use super::{is_external_qname, is_wildcard_spec};
+use super::is_wildcard_spec;
 use crate::{CompilationUnit, Source, SourcePath, SymbolTable};
 
 /// MIME for a discovered file extension. `None` means "not compilable here"
@@ -196,9 +196,6 @@ pub fn discover_missing_sources(
             if is_wildcard_spec(dep) {
                 continue;
             }
-            if is_external_qname(dep) {
-                continue;
-            }
             if symbols.lookup(dep).is_some() {
                 continue;
             }
@@ -215,6 +212,11 @@ pub fn discover_missing_sources(
             let Some(path) = source_path.as_ref() else {
                 continue;
             };
+            // `CompilerAPI.findDefinition` (`:3230-3268`) searches the
+            // source path before the SWC context, so a staged source
+            // file wins even when its package uses a framework prefix
+            // (`spark.views.styleTest.ADVStyleTestEvent`). A miss stays
+            // a miss; external framework names are SWC-satisfied above.
             if let Some(resolved) = path.resolve_source(dep)
                 && !sources
                     .iter()

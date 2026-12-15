@@ -24,7 +24,8 @@ pub(crate) fn configured_adapters(
         .any(|n| n == "Embed");
     let mut asc = AscAdapter::new()
         .with_strict(strict)
-        .with_defines(defines.to_vec());
+        .with_defines(defines.to_vec())
+        .with_source_path(source_path.clone());
     asc.debug = request.config.compiler.debug.value;
     asc.optimize = request.config.compiler.optimize.value;
     asc.keep_embed_metadata = keep_embed;

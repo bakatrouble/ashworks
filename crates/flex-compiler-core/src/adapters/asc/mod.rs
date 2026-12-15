@@ -2,6 +2,7 @@
 
 mod class_file;
 mod include;
+mod options;
 mod strip_trace;
 mod symbols;
 
@@ -59,6 +60,12 @@ pub struct AscAdapter {
     /// `dispatchEvent`) resolve instead of erroring, while genuinely
     /// unknown names still error.
     abc: crate::resolve::AbcCache,
+    /// Compiler source path; fused into per-use resolution catalogs
+    /// (`SymbolCatalog::with_source_path`, mirroring `CompilerAPI.
+    /// hasDefinition`/`hasPackage` over `SourcePath`) so same-package
+    /// sibling `.as` files resolve without being SWC seeds
+    /// (`CompilerAPI.java:3387-3410`; `SourcePath.java:146-214`).
+    source_path: Option<crate::SourcePath>,
 }
 
 impl Default for AscAdapter {
@@ -72,43 +79,8 @@ impl Default for AscAdapter {
             keep_generated_actionscript: false,
             defines: Vec::new(),
             abc: crate::resolve::AbcCache::new(),
+            source_path: None,
         }
-    }
-}
-
-impl AscAdapter {
-    #[must_use]
-    pub fn new() -> Self {
-        AscAdapter::default()
-    }
-
-    /// Set `-strict` (undefined-call errors) for the resolver pass.
-    #[must_use]
-    pub fn with_strict(mut self, strict: bool) -> Self {
-        self.strict = strict;
-        self
-    }
-
-    /// Set `CONFIG::name` define values for parsing.
-    #[must_use]
-    pub fn with_defines(mut self, defines: Vec<(String, String)>) -> Self {
-        self.defines = defines;
-        self
-    }
-
-    /// Expression deps the reference never records: bare SWC package functions.
-    /// Java's `transferDependencies` moves only runtime-unresolved refs
-    /// into `unit.expressions`; a resolved free-function call (imported
-    /// or playerglobal) enters no dependency set, so the dep and its
-    /// `ext` entry must not be harvested. Class-valued expression deps
-    /// are unaffected.
-    fn is_package_function_dep(
-        &self,
-        dep: &asc_frontend::semantics::Dependency,
-        symbols: &crate::SymbolTable,
-    ) -> bool {
-        dep.kind == asc_frontend::semantics::DepKind::Expression
-            && self.abc.is_package_function(symbols, &dep.qname)
     }
 }
 
@@ -159,7 +131,8 @@ impl SubCompiler for AscAdapter {
         unit.referenced_names = abc::emitter::refs::referenced_names(&program);
         unit.implements_interfaces = crate::implements::implements_interfaces(&program);
         unit.class_census = abc::emitter::class_census(&program);
-        let catalog = crate::resolve::SymbolCatalog::new(&*symbols);
+        let catalog =
+            crate::resolve::SymbolCatalog::with_source_path(symbols, self.source_path.as_ref());
         for dep in asc_dependency_qnames(&program, &source.name, Some(&catalog)) {
             if !self.is_package_function_dep(&dep, symbols) {
                 unit.add_dependency_kinded(dep.qname, dep.kind.code());
@@ -188,8 +161,17 @@ impl SubCompiler for AscAdapter {
             // `[Event(type=…)]` / `[ArrayElementType(…)]` /
             // `[InstanceType(…)]` type names are expression deps
             // (`SyntaxTreeEvaluator.java:356-366,462-472,488-495`).
-            for name in crate::codegen::scrape_metadata_type_deps(&text) {
-                unit.add_dependency_kinded(name, "e");
+            // Unresolved MultiNames are dropped silently in Java
+            // (`CompilerAPI.java:3766-3777`, resolveExpression), so only
+            // keep names the catalog or external prefixes know; a
+            // dangling metadata type never becomes a link error.
+            {
+                use asc_frontend::semantics::DefinitionCatalog as _;
+                for name in crate::codegen::scrape_metadata_type_deps(&text) {
+                    if crate::resolve::is_external_qname(&name) || catalog.has_definition(&name) {
+                        unit.add_dependency_kinded(name, "e");
+                    }
+                }
             }
         }
         unit.context
@@ -242,7 +224,8 @@ impl SubCompiler for AscAdapter {
         // Per-use refresh with the full table (SWC seeds + every unit's
         // definitions via `resolveInheritance`): staged siblings resolve
         // here even though analysis stays per-unit.
-        let catalog = crate::resolve::SymbolCatalog::new(&*symbols);
+        let catalog =
+            crate::resolve::SymbolCatalog::with_source_path(symbols, self.source_path.as_ref());
         for dep in resolver.referenced_definitions(Some(&catalog)) {
             if !crate::resolve::is_wildcard_spec(&dep.qname)
                 && !self.is_package_function_dep(&dep, symbols)
@@ -293,7 +276,10 @@ impl SubCompiler for AscAdapter {
         // unaffected.
         let resolution = match augmented_symbols(symbols) {
             Some(augmented) => {
-                let catalog = crate::resolve::SymbolCatalog::new(&augmented);
+                let catalog = crate::resolve::SymbolCatalog::with_source_path(
+                    &augmented,
+                    self.source_path.as_ref(),
+                );
                 let tables = crate::resolve::AbcMemberTables::new(&augmented, &self.abc);
                 resolver.finish_with_catalog(Some(&catalog), Some(&tables))
             }

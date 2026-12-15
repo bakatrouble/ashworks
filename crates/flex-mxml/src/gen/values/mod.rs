@@ -97,7 +97,7 @@ pub(crate) fn accepts_class_ref(ty: Option<&str>) -> bool {
 /// Lvalue type for `name`: the property type wins over the style
 /// type (`DeclarationHandler.java:81-129` resolves property before
 /// style). `None` when the model does not harvest a type.
-fn resolved_value_type(name: &str, info: Option<&ComponentInfo>) -> Option<String> {
+pub(crate) fn resolved_value_type(name: &str, info: Option<&ComponentInfo>) -> Option<String> {
     let info = info?;
     if let Some(prop) = info.properties.get(name) {
         return prop.type_name.clone();

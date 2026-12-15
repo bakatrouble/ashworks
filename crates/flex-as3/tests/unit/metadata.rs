@@ -77,6 +77,22 @@ fn attach_skips_doc_comments_between_annotation_and_member() {
 }
 
 #[test]
+fn scrape_skips_metadata_brackets_in_comments_and_strings() {
+    // ADVStyleTestClass.as shape: a comment names `[Style]` before the
+    // real `[Style(name=…)]` annotations; the lexer-invisible text must
+    // not produce a nameless Style entry.
+    let src = "//The possible values: [Style] metadata tag.\n\
+               /* [Embed(source=\"x.png\")] */\n\
+               [Style(name=\"color\", type=\"uint\")]\n\
+               public class C {}\n\
+               var s:String = \"[Style]\";";
+    let found = scrape(src);
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert_eq!(found[0].meta.id, "Style");
+    assert_eq!(found[0].meta.value("name"), Some("color"));
+}
+
+#[test]
 fn metadata_renders_round_trip() {
     let meta = Metadata {
         id: "Bindable".into(),

@@ -149,6 +149,20 @@ impl Codegen<'_> {
             }
             return;
         }
+        if attr.value.trim().starts_with("@Embed(") {
+            let ty = super::super::values::resolved_value_type(&attr.name, info);
+            if let Some(prop) = self.attr_embed_expr(&attr.value, ty.as_deref()) {
+                if super::super::names::is_style_attr(&attr.name, info)
+                    || attr.name == "backgroundColor"
+                {
+                    self.root_style_inits
+                        .push(format!("{target}.{} = {prop};", attr.name));
+                } else {
+                    self.root_props_push(format!("{target}.{} = {prop};", attr.name));
+                }
+                return;
+            }
+        }
         if super::super::names::is_style_attr(&attr.name, info) || attr.name == "backgroundColor" {
             let (prop, expr) =
                 super::super::values::prop_assignment(&attr.name, &attr.value, info, self.is_fxg);

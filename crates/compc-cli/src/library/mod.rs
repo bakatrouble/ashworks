@@ -216,7 +216,7 @@ fn compile_payloads(
     let source_path = SourcePath::from_directories(args.source_path.clone(), false);
     // compc `compiler.debug` defaults on (`DefaultsConfigurator
     // .loadCompcDefaults:81`): Debug* ops, debug names, go-to metadata.
-    let mut asc = AscAdapter::new();
+    let mut asc = AscAdapter::new().with_source_path(source_path.clone());
     asc.debug = config.debug;
     asc.optimize = config.optimize;
     asc.strict = config.strict;

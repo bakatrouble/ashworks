@@ -38,6 +38,7 @@ impl Codegen<'_> {
 
     /// `stylesFactory: function():void { this.x = v; }`.
     pub(super) fn descriptor_styles(
+        &mut self,
         attributes: &[Attribute],
         indent: &str,
         info: Option<&ComponentInfo>,
@@ -56,6 +57,15 @@ impl Codegen<'_> {
         ];
         let inner = format!("{indent}  ");
         for attr in styles {
+            let ty = info
+                .and_then(|info| info.styles.get(&attr.name))
+                .and_then(|ty| ty.as_deref());
+            if attr.value.trim().starts_with("@Embed(")
+                && let Some(prop) = self.attr_embed_expr(&attr.value, ty)
+            {
+                lines.push(format!("{inner}this.{} = {prop};", attr.name));
+                continue;
+            }
             lines.push(format!(
                 "{inner}this.{} = {};",
                 attr.name,

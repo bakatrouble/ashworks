@@ -94,27 +94,38 @@ fn corpus_rows() -> Vec<(String, String, String, String)> {
     rows
 }
 
-/// Package-class resolvability for `pkg:<dir>` corpus flags (`None`
-/// without one): class `<pkg>.<Simple>` is provided iff `<Simple>.fxg`
-/// sits beside the case source in the SDK tree — the same siblings
-/// `tests/collect_blessed.sh` stages into the package dir.
+/// Package-class resolvability for `pkg:<dir>` / `sib:<glob>=<dest>`
+/// corpus flags (`None` without one): class `<pkg>.<Simple>` is provided
+/// iff the staged sibling file sits beside the case source in the SDK
+/// tree — the same siblings `tests/collect_blessed.sh` stages.
 fn package_check(src: &str, flags: &str) -> Option<PackageClassCheck> {
-    let mut pkgs: Vec<(String, PathBuf)> = Vec::new();
+    let mut pkgs: Vec<(String, PathBuf, &'static str)> = Vec::new();
     let src_dir = sdk_src_dir().join(src).parent()?.to_path_buf();
     for flag in flags.split(',') {
         if let Some(dir) = flag.strip_prefix("pkg:") {
-            pkgs.push((dir.replace('/', "."), src_dir.clone()));
+            pkgs.push((dir.replace('/', "."), src_dir.clone(), ".fxg"));
+        }
+        if let Some((glob, dest)) = flag.strip_prefix("sib:").and_then(|s| s.split_once('=')) {
+            let (glob_dir, ext) = match glob.rsplit_once('/') {
+                Some((dir, pat)) => (
+                    dir.to_string(),
+                    pat.strip_prefix('*').unwrap_or(pat).to_string(),
+                ),
+                None => (String::new(), glob.trim_start_matches('*').to_string()),
+            };
+            let ext: &'static str = if ext == ".as" { ".as" } else { ".fxg" };
+            pkgs.push((dest.replace('/', "."), src_dir.join(glob_dir), ext));
         }
     }
     if pkgs.is_empty() {
         return None;
     }
     Some(PackageClassCheck::new(move |class: &str| {
-        pkgs.iter().any(|(pkg, dir)| {
+        pkgs.iter().any(|(pkg, dir, ext)| {
             class
                 .strip_prefix(&format!("{pkg}."))
                 .is_some_and(|simple| {
-                    !simple.contains('.') && dir.join(format!("{simple}.fxg")).is_file()
+                    !simple.contains('.') && dir.join(format!("{simple}{ext}")).is_file()
                 })
         })
     }))

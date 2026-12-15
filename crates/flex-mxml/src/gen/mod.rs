@@ -41,6 +41,7 @@ use crate::dom::Document;
 use crate::parser::ParseError;
 
 mod assemble;
+mod attr_embed;
 mod bindings;
 pub(crate) mod builder_dispatch;
 pub(crate) mod builder_state;
@@ -76,6 +77,7 @@ mod reparent;
 mod scaffold;
 mod scope;
 mod states;
+mod states_override;
 mod states_validate;
 mod style_values;
 mod validate;

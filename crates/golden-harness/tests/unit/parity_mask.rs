@@ -78,6 +78,27 @@ fn parity_mask_swf_embed_digits_compare_equal_after_masking() {
 }
 
 #[test]
+fn parity_mask_embed_mxml_hash_and_swf_digits_compare_equal() {
+    // MXML `@Embed` attribute carriers (`AtEmbed.createMangledName`,
+    // `AtEmbed.java:358,369,395`) hash the resolved asset's absolute
+    // path, so their trailing digits vary by workdir.
+    let a = "<scripts>\n<script name=\"LayoutDirectionTests__embed_mxml_______basicImage_jpg_987654321.as\" size=\"611\" optimizedsize=\"420\">\n  <dep id=\"LayoutDirectionTests__embed_mxml_______basicImage_jpg_987654321\" />\n</script>\n</scripts>\n";
+    let b = "<scripts>\n<script name=\"LayoutDirectionTests__embed_mxml_______basicImage_jpg_123456.as\" size=\"609\" optimizedsize=\"418\">\n  <dep id=\"LayoutDirectionTests__embed_mxml_______basicImage_jpg_123456\" />\n</script>\n</scripts>\n";
+    let (ca, cb) = canon(a, b);
+    assert_eq!(ca, cb);
+    assert!(
+        ca.contains("LayoutDirectionTests__embed_mxml_______basicImage_jpg_<HASH>"),
+        "{ca}"
+    );
+    let raw_a: &[u8] = b"LayoutDirectionTests__embed_mxml_______basicImage_jpg_987654321\0";
+    let raw_b: &[u8] = b"LayoutDirectionTests__embed_mxml_______basicImage_jpg_123456789\0";
+    assert_eq!(
+        mask_embed_css_hash_digits(raw_a),
+        mask_embed_css_hash_digits(raw_b)
+    );
+}
+
+#[test]
 fn parity_mask_allowed_diffs_carry_java_citations() {
     let dep = ALLOWED_DIFFS
         .iter()

@@ -33,6 +33,23 @@ impl Codegen<'_> {
         }
     }
 
+    /// MXML `@Embed(...)` attribute carriers (`ImplementationGenerator.
+    /// generateEmbeds`, `:1585-1615`): one `[Embed(...)]` metadata line
+    /// plus a `private var <name>:Class|String` carrier declaration.
+    pub(super) fn emit_attr_embeds(&self, e: &mut Emitter) {
+        for embed in &self.attr_embeds {
+            let params = embed
+                .attrs
+                .iter()
+                .map(|(k, v)| format!("{k}=\"{}\"", escape_as3_string(v)))
+                .collect::<Vec<_>>()
+                .join(", ");
+            e.push_line(&format!("    [Embed({params})]"));
+            let ty = if embed.str_type { "String" } else { "Class" };
+            e.push_line(&format!("    private var {}:{ty};", embed.prop));
+        }
+    }
+
     pub(super) fn emit_module_factory(&self, e: &mut Emitter, class_name: &str, styles_init: bool) {
         super::super::scaffold::emit_module(
             e,

@@ -37,7 +37,8 @@ pub fn mask_swf(payload: &[u8], volatile_windows: &[(usize, usize)]) -> Vec<u8> 
 }
 
 /// Zero (length-preserving) the trailing `_<digits{6,}>` segment of
-/// every `_embed_css_` carrier name in a decompressed SWF payload.
+/// every `AtEmbed` carrier name (`_embed_css_…`, `_embed_mxml_…`) in a
+/// decompressed SWF payload.
 ///
 /// The segment is the `Math.abs(hash)` suffix
 /// `AtEmbed.createMangledName` appends (`AtEmbed.java:395`) over
@@ -52,13 +53,14 @@ pub fn mask_swf(payload: &[u8], volatile_windows: &[(usize, usize)]) -> Vec<u8> 
 /// masked-payload hash basis ([`mask_swf`] is unchanged).
 #[must_use]
 pub fn mask_embed_css_hash_digits(payload: &[u8]) -> Vec<u8> {
-    const MARKER: &[u8] = b"_embed_css_";
+    const MARKERS: &[&[u8]] = &[b"_embed_css_", b"_embed_mxml_"];
     let is_token = |b: &u8| b.is_ascii_alphanumeric() || *b == b'_' || *b == b'$';
     let mut out = payload.to_vec();
     let mut i = 0;
-    while i + MARKER.len() <= out.len() {
-        if out[i..].starts_with(MARKER) {
-            let mut end = i + MARKER.len();
+    while i < out.len() {
+        let matched = MARKERS.iter().find(|m| out[i..].starts_with(m));
+        if let Some(marker) = matched {
+            let mut end = i + marker.len();
             while end < out.len() && is_token(&out[end]) {
                 end += 1;
             }

@@ -190,6 +190,9 @@ pub(crate) struct Codegen<'a> {
     pub(crate) styles: Vec<StyleBlock>,
     /// `@font-face` embed carriers from `fx:Style` blocks (url sources).
     pub(crate) font_embeds: Vec<super::values::FontEmbed>,
+    /// MXML `@Embed(...)` attribute carriers (`AtEmbed` vars on the
+    /// document class, emitted before the binding management vars).
+    pub(crate) attr_embeds: Vec<super::attr_embed::AttrEmbed>,
     /// Element prefix → namespace URI, first wins (for `s|Type` CSS).
     pub(crate) prefix_ns: Vec<(String, String)>,
     /// Whether any `<s:states>` property element exists anywhere: only
@@ -251,6 +254,7 @@ impl<'a> Codegen<'a> {
             explicit_states: None,
             styles: Vec::new(),
             font_embeds: Vec::new(),
+            attr_embeds: Vec::new(),
             prefix_ns: vec![(
                 "xml".to_string(),
                 "http://www.w3.org/XML/1998/namespace".to_string(),
@@ -274,6 +278,25 @@ impl<'a> Codegen<'a> {
         if class.contains('.') {
             self.imports.insert(class.to_string());
         }
+    }
+
+    /// Register an MXML `@Embed(...)` attribute value as a document
+    /// embed carrier (`AbstractBuilder.embed` → `AtEmbed.create`):
+    /// returns the carrier identifier to assign, or `None` when the
+    /// value is not an embed directive.
+    pub(crate) fn attr_embed_expr(&mut self, value: &str, ty: Option<&str>) -> Option<String> {
+        let trimmed = value.trim();
+        if !trimmed.starts_with("@Embed(") {
+            return None;
+        }
+        let str_type = ty == Some("String");
+        let embed =
+            super::attr_embed::parse_at_embed(trimmed, self.opts.embed_base.as_deref(), str_type)?;
+        let prop = embed.prop.clone();
+        if !self.attr_embeds.iter().any(|e| e.prop == prop) {
+            self.attr_embeds.push(embed);
+        }
+        Some(prop)
     }
 
     /// Declare a member (sorted by name at assembly like

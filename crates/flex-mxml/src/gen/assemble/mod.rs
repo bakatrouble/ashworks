@@ -75,6 +75,7 @@ impl Codegen<'_> {
         }
         self.emit_scripts(&mut e);
         self.emit_support_defs(&mut e);
+        self.emit_attr_embeds(&mut e);
         if !self.bindings.is_empty() {
             self.emit_binding_support(&mut e, &class_name);
         }

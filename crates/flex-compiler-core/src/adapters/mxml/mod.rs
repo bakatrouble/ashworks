@@ -318,6 +318,7 @@ impl SubCompiler for MxmlAdapter {
             &program,
             &source.name,
             symbols,
+            self.source_path.as_ref(),
             &|qname| self.abc.is_package_function(symbols, qname),
             &resolved,
             &generated.code,

@@ -18,6 +18,7 @@ pub(super) fn refresh_mxml_dependencies(
     program: &asc_frontend::ast::Program,
     source_name: &str,
     symbols: &SymbolTable,
+    source_path: Option<&crate::SourcePath>,
     is_package_function: &dyn Fn(&str) -> bool,
     resolved: &std::sync::Arc<std::sync::Mutex<Vec<String>>>,
     generated_code: &str,
@@ -43,9 +44,16 @@ pub(super) fn refresh_mxml_dependencies(
     // names expression deps in the generated AS analysis
     // (`SyntaxTreeEvaluator.java:488-495`); the refresh below
     // would otherwise drop them as unreferenced by the AST walk.
-    for dep in crate::codegen::scrape_metadata_type_deps(generated_code) {
-        unit.add_dependency_kinded(dep.clone(), "e");
-        keep_extra.push(dep);
+    // Unresolved MultiNames drop silently (`CompilerAPI.java:3766-3777`).
+    {
+        use asc_frontend::semantics::DefinitionCatalog as _;
+        let catalog = crate::resolve::SymbolCatalog::with_source_path(symbols, source_path);
+        for dep in crate::codegen::scrape_metadata_type_deps(generated_code) {
+            if crate::resolve::is_external_qname(&dep) || catalog.has_definition(&dep) {
+                unit.add_dependency_kinded(dep.clone(), "e");
+                keep_extra.push(dep);
+            }
+        }
     }
     refresh_dependencies(
         unit,

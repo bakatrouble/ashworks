@@ -354,11 +354,16 @@ impl Codegen<'_> {
         match elements.as_slice() {
             [] => {
                 if let Some(t) = text {
-                    lines.push(format!(
-                        "{target}.{} = \"{}\";",
-                        tag.local,
-                        escape_as3_string(&t)
-                    ));
+                    let ty = super::super::values::resolved_value_type(&tag.local, info.as_ref());
+                    if let Some(prop) = self.attr_embed_expr(&t, ty.as_deref()) {
+                        lines.push(format!("{target}.{} = {prop};", tag.local));
+                    } else {
+                        lines.push(format!(
+                            "{target}.{} = \"{}\";",
+                            tag.local,
+                            escape_as3_string(&t)
+                        ));
+                    }
                 }
             }
             [single] => {

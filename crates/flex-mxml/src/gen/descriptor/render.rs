@@ -20,14 +20,15 @@ impl Codegen<'_> {
     /// `propertiesFactory` render (scalar properties plus
     /// `childDescriptors`); all definitions are already built.
     pub(super) fn render_properties_factory(
+        &mut self,
         attributes: &[Attribute],
         named: &[String],
         child_descs: &[Vec<String>],
         indent: &str,
         top: bool,
         info: Option<&ComponentInfo>,
-        fxg: bool,
     ) -> Vec<String> {
+        let fxg = self.is_fxg;
         let mut props: Vec<String> = Vec::new();
         for attr in attributes {
             if attr.name == "id"
@@ -42,6 +43,13 @@ impl Codegen<'_> {
             }
             if top && !is_top_prop(&attr.name) {
                 continue;
+            }
+            if attr.value.trim().starts_with("@Embed(") {
+                let ty = super::super::values::resolved_value_type(&attr.name, info);
+                if let Some(prop) = self.attr_embed_expr(&attr.value, ty.as_deref()) {
+                    props.push(format!("{}: {prop}", attr.name));
+                    continue;
+                }
             }
             let (prop, expr) = prop_assignment(&attr.name, &attr.value, info, fxg);
             props.push(format!("{prop}: {expr}"));

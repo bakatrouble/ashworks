@@ -60,8 +60,13 @@ fn element_kind(line: &str) -> Option<&'static str> {
     None
 }
 
+/// Carrier-name prefixes `AtEmbed.createMangledName` mangles with a
+/// trailing `_<abs(hash)>`: CSS embeds (`_embed_css_`), MXML `@Embed`
+/// attribute carriers (`_embed_mxml_`, `AtEmbed.create.java:236,320`).
+const EMBED_MARKERS: &[&str] = &["_embed_css_", "_embed_mxml_"];
+
 /// Mask the trailing `_<digits>` segment (at least six digits) of
-/// `_embed_css_` carrier names: `…_<HASH>`.
+/// `AtEmbed` carrier names (`_embed_css_…`, `_embed_mxml_…`): `…_<HASH>`.
 /// `AtEmbed.createMangledName(String, int)` appends
 /// `'_' + Math.abs(hash)` (`AtEmbed.java:395`, scrubbing
 /// `[^A-Za-z0-9]` to `_`), where the hash is `attrs.hashCode()`
@@ -71,16 +76,22 @@ fn element_kind(line: &str) -> Option<&'static str> {
 /// segment masks: the source/symbol stem before it (including the
 /// resolved-source segment `AtEmbed.java:213` appends, separately
 /// handled for the one carrier that needs it) stays byte-exact, as
-/// does every name without the literal `_embed_css_` carrier.
+/// does every name without a literal carrier marker.
 #[must_use]
 pub(crate) fn mask_embed_css_trailing_hash(s: &str) -> String {
-    const MARKER: &str = "_embed_css_";
     let mut out = String::with_capacity(s.len());
     let mut rest = s;
-    while let Some(at) = rest.find(MARKER) {
+    loop {
+        let next = EMBED_MARKERS
+            .iter()
+            .filter_map(|marker| rest.find(marker).map(|at| (at, *marker)))
+            .min_by_key(|(at, _)| *at);
+        let Some((at, marker)) = next else {
+            break;
+        };
         let token_start = at;
-        let after = &rest[token_start + MARKER.len()..];
-        let token_len = MARKER.len()
+        let after = &rest[token_start + marker.len()..];
+        let token_len = marker.len()
             + after
                 .bytes()
                 .take_while(|b| b.is_ascii_alphanumeric() || *b == b'_' || *b == b'$')

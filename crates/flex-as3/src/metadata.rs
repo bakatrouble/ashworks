@@ -29,6 +29,41 @@ pub fn scrape(source: &str) -> Vec<ScrapedMeta> {
     let mut out = Vec::new();
     let mut i = 0;
     while i < bytes.len() {
+        // Skip comments and string literals outside metadata blocks:
+        // the reference `MetaDataEvaluator` re-walks the lexer token
+        // stream, so `[Style]` text inside a comment is never metadata.
+        if bytes[i] == b'/' && bytes.get(i + 1) == Some(&b'/') {
+            match source[i + 2..].find('\n') {
+                Some(end) => i += 2 + end + 1,
+                None => break,
+            }
+            continue;
+        }
+        if bytes[i] == b'/' && bytes.get(i + 1) == Some(&b'*') {
+            match source[i + 2..].find("*/") {
+                Some(end) => {
+                    i += 2 + end + 2;
+                    continue;
+                }
+                None => break,
+            }
+        }
+        if bytes[i] == b'"' || bytes[i] == b'\'' {
+            let quote = bytes[i];
+            i += 1;
+            while i < bytes.len() {
+                if bytes[i] == b'\\' {
+                    i += 2;
+                    continue;
+                }
+                if bytes[i] == quote {
+                    i += 1;
+                    break;
+                }
+                i += 1;
+            }
+            continue;
+        }
         if bytes[i] == b'[' {
             match parse_block(source, i) {
                 Some((end, meta)) => {
