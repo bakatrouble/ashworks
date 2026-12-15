@@ -25,6 +25,7 @@ members = [
     "crates/flex-cli",
     "crates/golden-harness",
     "crates/mxmlc-cli",
+    "crates/swcdepends-cli",
     "crates/swf-inspect",
     "crates/digest-cli",
     "crates/bench-suite",

@@ -2112,6 +2112,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "swcdepends-cli"
+version = "0.1.0"
+dependencies = [
+ "flex-config",
+ "flex-swc",
+ "quick-xml",
+ "zip",
+]
+
+[[package]]
 name = "swf"
 version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
