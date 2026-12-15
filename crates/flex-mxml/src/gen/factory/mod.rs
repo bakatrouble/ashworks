@@ -355,7 +355,8 @@ impl Codegen<'_> {
             // descriptors instead of procedural creation.
             descriptor_lines = self.repeater_child_descriptor_lines(class, children, member)?;
         } else if halo_descriptor {
-            descriptor_lines = self.halo_container_descriptor_lines(class, attributes, children, member, line)?;
+            descriptor_lines =
+                self.halo_container_descriptor_lines(class, attributes, children, member, line)?;
         } else {
             self.emit_default_content(&mut lines, "temp", class, defaults, member)?;
         }
