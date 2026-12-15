@@ -1,0 +1,8 @@
+{
+  "id": "asc-es4",
+  "tool": "asc-probe",
+  "helper": "macromedia/asc/embedding/AscProbe.java",
+  "main": "Es4.as",
+  "dialect": 11,
+  "note": "ES4 dialect asc probe: use decimal/int/uint/double/Number directives, all rounding modes (half_even/half_down/down/up/floor/ceiling/half_up), precisions 0/1/9/10/34, decimal literal suffixes m/d/i/u (incl. hex, exponent, >10-digit, 1E+/-6176 extremes), const folding under each numeric usage. Drives getDecimalValueOrInt/getValueOfNumberLiteral/ConstantEvaluator decimal branches."
+}

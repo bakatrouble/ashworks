@@ -1,0 +1,8 @@
+{
+  "id": "asc-script",
+  "tool": "asc-probe",
+  "helper": "macromedia/asc/embedding/AscProbe.java",
+  "main": "Script.as",
+  "dialect": 10,
+  "note": "Script-style top-level program (no package/class): global vars incl. uninitialized and namespace-qualified, top-level function, default xml namespace assignment, for-each over globals. Drives StoreGlobal/PushUninitialized/PushNamespace/script-trait emitter paths that class-only inputs miss."
+}

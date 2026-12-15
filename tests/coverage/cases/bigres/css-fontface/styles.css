@@ -1,0 +1,81 @@
+@font-face {
+    src: url("assets/BigTest.ttf");
+    font-family: BigTest;
+    font-weight: normal;
+    font-style: normal;
+    embed-as-cff: true;
+    font-size: 12;
+}
+@font-face {
+    src: url("assets/BigTestBold.ttf");
+    font-family: BigTest;
+    font-weight: bold;
+    font-style: italic;
+    embed-as-cff: false;
+    panose-1: 2 11 6 4 3 5 4 2 2 4;
+}
+@font-face {
+    src: url("assets/BigTest.ttf");
+    font-family: BigTestSerif;
+    fontWeight: normal;
+    fontStyle: normal;
+    stemv: 80;
+}
+@font-face {
+    src: url("assets/BigTest.ttf");
+    font-family: BigTestSlope;
+    slope: 0;
+    cap-height: 700;
+}
+@font-face {
+    src: url("assets/BigTest.ttf");
+    font-family: BigTestCap;
+    capHeight: 700;
+    x-height: 500;
+}
+@font-face {
+    src: url("assets/BigTest.ttf");
+    font-family: BigTestX;
+    xHeight: 500;
+    ascent: 800;
+    descent: 200;
+}
+@font-face {
+    src: url("assets/BigTest.ttf");
+    font-family: BigTestWidths;
+    widths: 500 600;
+    bbox: 0 0 1000 1000;
+}
+@font-face {
+    src: url("assets/BigTest.ttf");
+    font-family: BigTestDefSrc;
+    definition-src: url("assets/BigTest.ttf");
+}
+@font-face {
+    src: url("assets/BigTest.ttf");
+    font-family: BigTestDefSrc2;
+    definitionSrc: url("assets/BigTest.ttf");
+    baseline: 0;
+}
+@font-face {
+    src: url("assets/BigTest.ttf");
+    font-family: BigTestLines;
+    centerline: 250;
+}
+@font-face {
+    src: url("assets/BigTest.ttf");
+    font-family: BigTestMath;
+    mathline: 500;
+    topline: 900;
+}
+@font-face {
+    src: url("assets/BigTest.ttf");
+    font-family: BigTestStemh;
+    stemh: 60;
+}
+.bigtest {
+    font-family: BigTest;
+    font-weight: bold;
+    font-style: italic;
+    color: #112233;
+}

@@ -1,0 +1,7 @@
+{
+  "id": "scanner-tricky",
+  "tool": "mxmlc",
+  "main": "Tricky.as",
+  "extra_args": [],
+  "note": "Scanner torture via mxmlc: doc/block/line comments with nested-looking markers, string escapes (\\x, \\u{...}, octal-ish), numeric forms (hex/octal/exponent/.5/5./huge), regex-vs-divide ambiguity, E4X literal (comment/CDATA/PI/namespaces/predicate/descendants), keyword property names, unicode-escaped identifier, inline comments, CONFIG conditional comments."
+}

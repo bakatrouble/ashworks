@@ -1,0 +1,6 @@
+{
+  "id": "logger-probe",
+  "tool": "javac-probe",
+  "helper": "LoggerProbe.java",
+  "note": "LocalLogger.logWarning overloads populating every path/line/col/source/errorCode combination, then displayWarnings replay into a printing Logger proxy."
+}

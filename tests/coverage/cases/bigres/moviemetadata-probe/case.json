@@ -1,0 +1,11 @@
+{
+  "id": "moviemetadata-probe",
+  "tool": "javac-probe",
+  "helper": "MovieMetaDataProbe.java",
+  "tool_args": [
+    "actions1.swf",
+    "actions2.swf",
+    "actions3.swf"
+  ],
+  "note": "flash.swf.MovieMetaData over three generated SWFs (gen_actions.py): actions1 = DoAction with constant pool and one stack-disciplined sequence per Actioncode category (push variants, binary/unary/string ops, variables, members, call/new/init, drag, bit ops, branches, DefineFunction/2 nested bodies, With, Try/catch/finally); actions2 = DoInitAction Object.registerClass pattern under __Packages.MyClass (className naming branches) + DefineSprite inner DoAction; actions3 = DefineButton2 cond actions + PlaceObject2 clip actions. Tag 7 DefineButton omitted: TagDecoder.decodeDefineButton NPEs on condActions[0] before MovieMetaData ever sees it."
+}

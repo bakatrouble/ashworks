@@ -1,0 +1,6 @@
+{
+  "id": "shapes-probe",
+  "tool": "javac-probe",
+  "helper": "ShapesProbe.java",
+  "note": "ShapeBuilder.divideQuad static split over normal/degenerate/tiny/huge quadratic curves incl. offset-array variant; FillStyleBuilder.build over solid/linear/radial gradient paints and degenerate bounds."
+}

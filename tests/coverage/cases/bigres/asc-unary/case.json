@@ -1,0 +1,8 @@
+{
+  "id": "asc-unary",
+  "tool": "asc-probe",
+  "helper": "macromedia/asc/embedding/AscProbe.java",
+  "main": "Un.as",
+  "dialect": 10,
+  "note": "Asc probe: decimal/int local increment/decrement under use decimal (param-encoded inclocal/declocal paths), typeof on compile-time Boolean/String/uint/int/string/undefined constants (typed typeof emit cases), E4X string conversion (ToXMLString/ToXMLAttrString), loop-end if-kinds via while(true/false), do-while(true/false), negated relational while conditions, unlabeled/labeled continue and break in for/while/switch."
+}

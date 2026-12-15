@@ -1,0 +1,6 @@
+{
+  "id": "fxgblend-probe",
+  "tool": "javac-probe",
+  "helper": "FxgBlendProbe.java",
+  "note": "GraphicContentNode.parseBlendMode via setAttribute(blendMode) on GroupNode/RectNode: all 18 FXG blend modes, case variants, whitespace-padded, empty, unknown values."
+}
