@@ -1,0 +1,7 @@
+{
+  "id": "decimal-as3-numeric",
+  "main": "DecimalAs3Numeric.as",
+  "extra_args": [],
+  "note": "AS3 Number/int/uint literals and numeric coercion (mxmlc path); port comparison for numeric-literal handling; no es4 decimal pragma (mxmlc forces es4_numerics=false)",
+  "tool": "mxmlc"
+}

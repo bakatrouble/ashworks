@@ -1,0 +1,7 @@
+{
+  "id": "decimal-constant",
+  "tool": "javac-probe",
+  "helper": "DecimalConstantProbe.java",
+  "tool_args": [],
+  "note": "direct DecimalNumberConstant accessors and NumericConversions toInt32/toUint32 ECMA-262 conversion edges (NaN/Inf/zero/negative/32-bit wrap)"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "decimal-context",
+  "tool": "javac-probe",
+  "helper": "DecimalContextProbe.java",
+  "tool_args": [],
+  "note": "direct Decimal128Context precision/rounding configuration, ClampOverflow scale overflow/underflow/clamping via extreme-scale literals, and remainder's reduced-precision path"
+}

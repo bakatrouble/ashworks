@@ -1,0 +1,7 @@
+{
+  "id": "decimal-parse",
+  "tool": "javac-probe",
+  "helper": "DecimalParseProbe.java",
+  "tool_args": [],
+  "note": "direct Decimal128 constructors + parseDecimalNumber: NaN/SNaN/Infinity/short-Inf payloads, signs, invalid literals, int/long/double ctors, toString/conversion/type predicates"
+}
