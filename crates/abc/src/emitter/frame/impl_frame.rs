@@ -27,6 +27,7 @@ impl Frame {
             act_depth: 1,
             filter_depth: 0,
             with_depth: 0,
+            catch_depth: 0,
             catch_params: Vec::new(),
             act_traits: Vec::new(),
             kind: FrameKind::Method,

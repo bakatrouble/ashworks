@@ -238,16 +238,16 @@ impl super::Emitter<'_> {
         let nested = super::nested::collect_nested_tagged(stmts);
         let mut pending = Vec::with_capacity(nested.len());
         self.fn_depth += 1;
-        for (n, is_expr) in &nested {
+        for (n, is_expr, extra) in &nested {
             let region = self.region_path();
             let key = nested_key(&region, n);
             // Named function expressions capture an extra scope for the
-            // name-binding object (pushwith) at creation time.
-            let fn_scope = if *is_expr && n.name.is_some() {
-                scope + 1
-            } else {
-                scope
-            };
+            // name-binding object (pushwith) at creation time; functions
+            // defined inside `with`/`catch` bodies capture one scope per
+            // enclosing handler (the reference scope chain carries the
+            // with/catch scopes at the definition site).
+            let named_extra = u32::from(*is_expr && n.name.is_some());
+            let fn_scope = scope + extra + named_extra;
             let mi = self.emit_function(n, key.as_deref(), fn_scope, *is_expr)?;
             pending.push((key, mi, false));
         }
@@ -265,13 +265,18 @@ impl super::Emitter<'_> {
     /// Field initializers evaluate before the ctor's `this` scope is
     /// pushed (`CodeGenerator.java:3733-3736`: "Must run property
     /// initializers before this, or activation scope is pushed"), so
-    /// their nested closures sit one scope shallower than body ones.
+    /// their nested closures sit one scope shallower than body ones —
+    /// but only the activation scope is excluded: when the ctor needs
+    /// no activation there is nothing to exclude and field-init
+    /// closures capture the full ctor scope depth (probe-verified
+    /// against `-optimize=false` reference output).
     pub(super) fn prebuild_iinit_nested(
         &mut self,
         inst_vars: &[(A::Attrs, bool, A::VarBinding, Vec<A::MetaData>)],
         inst_nss: &[(A::Attrs, String, Option<A::Expr>)],
         body: &[A::Stmt],
         scope: u32,
+        needs_act: bool,
     ) -> Result<Vec<(Option<String>, u32, bool)>> {
         let init_stmts: Vec<A::Stmt> = inst_vars
             .iter()
@@ -285,7 +290,7 @@ impl super::Emitter<'_> {
                     .filter_map(|(_, _, v)| v.clone().map(A::Stmt::Expr)),
             )
             .collect();
-        let field_scope = scope.saturating_sub(1);
+        let field_scope = scope.saturating_sub(u32::from(needs_act));
         let mut pending = self.prebuild_nested(&init_stmts, field_scope)?;
         pending.extend(self.prebuild_nested(body, scope)?);
         Ok(pending)

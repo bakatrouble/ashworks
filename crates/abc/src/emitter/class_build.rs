@@ -211,7 +211,7 @@ impl super::Emitter<'_> {
         self.regions.push(String::from("$construct"));
         let declared = Self::declared_names(&f.sig.params, &body);
         self.cap_scopes.push(declared.clone());
-        let pending = self.prebuild_iinit_nested(inst_vars, inst_nss, &body, scope)?;
+        let pending = self.prebuild_iinit_nested(inst_vars, inst_nss, &body, scope, needs_act)?;
         let mi = self.reserve_method();
         {
             let mut fr = self.new_frame(f.sig.params.len() as u32, true);

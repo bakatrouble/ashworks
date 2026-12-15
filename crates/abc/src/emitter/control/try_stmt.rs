@@ -164,7 +164,9 @@ impl super::super::Emitter<'_> {
                     // Abrupt exits out of the handler tear this scope
                     // down first (see `gen_return`/`gen_break`).
                     fr.catch_temps.push(temp);
+                    fr.catch_depth += 1;
                     let r = self.gen_stmt(fr, stmt);
+                    fr.catch_depth -= 1;
                     fr.catch_temps.pop();
                     r?;
                 }

@@ -127,14 +127,25 @@ impl super::super::Emitter<'_> {
     /// newfunction; dup; getscopeobject <act+1>; swap; setproperty
     /// <name>; popscope`, leaving the closure on the stack.
     pub(super) fn gen_function_value(&mut self, fr: &mut Frame, f: &A::FunctionDef) -> Result<()> {
-        let scope = fr.init_scope + fr.cur_scope_extra;
+        // Definition-site depth: the frame's declared init depth plus
+        // one per enclosing `with`/`catch` body (the reference scope
+        // chain at the definition; prologue pushes are not counted —
+        // they are already inside `init_scope`).
+        let scope = fr.init_scope + fr.with_depth + fr.catch_depth;
         let region = self.region_path();
         let key = super::super::functions::nested_key(&region, f);
         let named = f.name.is_some();
         let emit_scope = if named { scope + 1 } else { scope };
-        let mi = match fr.take_pending(key.as_ref()) {
-            Some(mi) => mi,
-            None => self.emit_function(f, key.as_deref(), emit_scope, true)?,
+        let mi = if let Some(mi) = fr.take_pending(key.as_ref()) {
+            mi
+        } else {
+            // Lazy build inside a body: nested by definition (see
+            // `gen_function_decl`); named expressions keep their
+            // `this` push via the `is_expr` flag regardless.
+            self.fn_depth += 1;
+            let r = self.emit_function(f, key.as_deref(), emit_scope, true);
+            self.fn_depth -= 1;
+            r?
         };
         if let Some(name) = &f.name {
             fr.op1(crate::op::OP_NEWOBJECT, 0, 1);

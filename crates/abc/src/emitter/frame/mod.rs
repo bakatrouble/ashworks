@@ -219,6 +219,10 @@ pub(super) struct Frame {
     /// dynamically through the scope chain (scope-set multinames)
     /// instead of the static local/slot resolution.
     pub(super) with_depth: u32,
+    /// Depth inside `catch` handler bodies: nested functions defined
+    /// there capture the catch scope in their `init_scope` (the
+    /// reference scope chain carries a catch scope per handler).
+    pub(super) catch_depth: u32,
     /// Catch parameter names of enclosing handlers, innermost last:
     /// loads/stores resolve to catch-object slot 1 at depth
     /// `act_depth + 1`.

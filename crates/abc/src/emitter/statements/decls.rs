@@ -196,14 +196,23 @@ impl super::super::Emitter<'_> {
 
     /// Nested function declaration: reuse the pre-built method or build inline.
     fn gen_function_decl(&mut self, fr: &mut Frame, f: &A::FunctionDef) -> Result<()> {
-        let scope = fr.init_scope;
+        // Definition-site depth (see `gen_function_value`): enclosing
+        // `with`/`catch` bodies add one captured scope each.
+        let scope = fr.init_scope + fr.with_depth + fr.catch_depth;
         let region = self.region_path();
         let key = nested_key(&region, f);
         // Reuse the pre-built nested method when the pre-pass saw
         // this declaration (reference order); otherwise build inline.
-        let mi = match fr.take_pending(key.as_ref()) {
-            Some(mi) => mi,
-            None => self.emit_function(f, key.as_deref(), scope, false)?,
+        let mi = if let Some(mi) = fr.take_pending(key.as_ref()) {
+            mi
+        } else {
+            // Lazy build inside a body: the declaration is nested
+            // by definition (no `this` prologue), exactly as the
+            // prebuild path runs nested emits under `fn_depth`.
+            self.fn_depth += 1;
+            let r = self.emit_function(f, key.as_deref(), scope, false);
+            self.fn_depth -= 1;
+            r?
         };
         let fname = f.name.clone().unwrap_or_default();
         if fname.is_empty() {
