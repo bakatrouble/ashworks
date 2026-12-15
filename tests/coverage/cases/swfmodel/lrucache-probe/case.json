@@ -1,0 +1,7 @@
+{
+  "id": "lrucache-probe",
+  "tool": "javac-probe",
+  "helper": "LruCacheProbe.java",
+  "tool_args": [],
+  "note": "concrete LRUCache subclass: both constructors, put/get (head fast path, map hit, fetch miss), remove (head/tail/middle), LRU purge and handleLRUElementPurged, clear/size/entrySet, setSize/getMaxSize/getPurgeSize, LRUListEntry accessors"
+}

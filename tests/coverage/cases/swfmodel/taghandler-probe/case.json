@@ -1,0 +1,7 @@
+{
+  "id": "taghandler-probe",
+  "tool": "javac-probe",
+  "helper": "TagHandlerProbe.java",
+  "tool_args": [],
+  "note": "reflection-driven TagHandler no-op visitor surface plus MovieDecoder header/finish and every tag callback with real tag instances, including singleton duplicate-error arms (debugID, debugger, frame label, protect, script limits, background, file attributes, telemetry)"
+}

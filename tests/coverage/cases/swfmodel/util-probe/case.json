@@ -1,0 +1,7 @@
+{
+  "id": "util-probe",
+  "tool": "javac-probe",
+  "helper": "UtilProbe.java",
+  "tool_args": [],
+  "note": "flash.util helper API: FileUtils path/encoding/BOM/rename/stream/class-file methods on generated files; StringUtils split/substitute/escape/wildcard/hex/count methods; ExceptionUtil wrapping/stack helpers; Base64 Encoder/Decoder including wrap, padding, partial-block and error arms"
+}

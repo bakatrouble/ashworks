@@ -1,0 +1,7 @@
+{
+  "id": "tagmodel-probe",
+  "tool": "javac-probe",
+  "helper": "TagModelProbe.java",
+  "tool_args": [],
+  "note": "DefineButton/DefineButtonSound/DefineMorphShape visit+getReferences+equals (both tag codes), StyleChangeRecord constructors/setters/nMoveBits/getReferenceList/toString/equals, ButtonRecord equals/getFlags/compareFilters"
+}

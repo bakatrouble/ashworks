@@ -1,0 +1,7 @@
+{
+  "id": "debugencoder-probe",
+  "tool": "javac-probe",
+  "helper": "DebugEncoderProbe.java",
+  "tool_args": [],
+  "note": "DebugEncoder API: header/uuid/updateUUID/offset/module/breakpoint/registers/setMainDebugScript/error plus writeTo, driving all bitmap categories (main, framework, synthetic, actions, authored), corrupt-module guards, inner Comparable sorts, generateShortName and adjustModuleName"
+}
