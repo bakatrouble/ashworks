@@ -39,16 +39,16 @@ fn gen_serialize_impl(specs: &[FieldSpec], name: &syn::Ident) -> TokenStream {
         })
         .collect();
     quote! {
-        impl ::flex_config_cli::serde::Serialize for #name {
+        impl ::serde::Serialize for #name {
             fn serialize<S>(
                 &self,
                 serializer: S,
             ) -> ::core::result::Result<S::Ok, S::Error>
             where
-                S: ::flex_config_cli::serde::Serializer,
+                S: ::serde::Serializer,
             {
                 #[allow(unused_imports)]
-                use ::flex_config_cli::serde::ser::SerializeMap as _;
+                use ::serde::ser::SerializeMap as _;
                 let mut map = serializer.serialize_map(::core::option::Option::None)?;
                 #(#entries)*
                 map.end()
@@ -88,13 +88,13 @@ fn gen_deserialize_impl(specs: &[FieldSpec], name: &syn::Ident) -> TokenStream {
         .collect();
     let struct_name = name.to_string();
     quote! {
-        impl<'de> ::flex_config_cli::serde::Deserialize<'de> for #name {
+        impl<'de> ::serde::Deserialize<'de> for #name {
             fn deserialize<D>(deserializer: D) -> ::core::result::Result<Self, D::Error>
             where
-                D: ::flex_config_cli::serde::Deserializer<'de>,
+                D: ::serde::Deserializer<'de>,
             {
                 struct Visitor;
-                impl<'de> ::flex_config_cli::serde::de::Visitor<'de> for Visitor {
+                impl<'de> ::serde::de::Visitor<'de> for Visitor {
                     type Value = #name;
                     fn expecting(
                         &self,
@@ -104,10 +104,10 @@ fn gen_deserialize_impl(specs: &[FieldSpec], name: &syn::Ident) -> TokenStream {
                     }
                     fn visit_map<M>(self, mut map: M) -> ::core::result::Result<Self::Value, M::Error>
                     where
-                        M: ::flex_config_cli::serde::de::MapAccess<'de>,
+                        M: ::serde::de::MapAccess<'de>,
                     {
                         #[allow(unused_imports)]
-                        use ::flex_config_cli::serde::de::MapAccess as _;
+                        use ::serde::de::MapAccess as _;
                         #(#inits)*
                         while let ::core::option::Option::Some(key) =
                             map.next_key::<String>()?
@@ -116,7 +116,7 @@ fn gen_deserialize_impl(specs: &[FieldSpec], name: &syn::Ident) -> TokenStream {
                                 #(#arms)*
                                 _ => {
                                     let _ = map.next_value::<
-                                        ::flex_config_cli::serde::de::IgnoredAny,
+                                        ::serde::de::IgnoredAny,
                                     >()?;
                                 }
                             }

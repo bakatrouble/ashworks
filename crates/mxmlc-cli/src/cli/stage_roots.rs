@@ -9,7 +9,7 @@ use std::rc::Rc;
 use flex_compiler_core::{NamespaceManifests, Source, SourcePath, SwcLibpath, SymbolTable};
 use flex_config::TokenContext;
 
-use super::args::Args;
+use super::config_args::mxmlc_args::MxmlcArgs;
 use super::diagnostics;
 use super::framework;
 use crate::staging;
@@ -132,7 +132,7 @@ pub(crate) fn check_package_rule(
 /// sibling pulls beyond the parent dir.
 pub(crate) fn build_source_path(
     target: &str,
-    args: &Args,
+    args: &MxmlcArgs,
     extra: &staging::ExtraConfig,
     tokens: &TokenContext,
     locales: &[String],
@@ -144,8 +144,8 @@ pub(crate) fn build_source_path(
             || ".".to_string(),
             |parent| parent.to_string_lossy().into_owned(),
         );
-    let mut cli_paths: Vec<String> = args.source_path.clone();
-    cli_paths.extend(args.swc.compiler_source_path.clone());
+    let mut cli_paths: Vec<String> = args.paths.source_path.clone();
+    cli_paths.extend(args.paths.compiler_source_path.clone());
     SourcePath::from_directories(
         staging::paths::source_path_dirs(
             &parent,

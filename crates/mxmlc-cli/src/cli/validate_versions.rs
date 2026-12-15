@@ -1,27 +1,28 @@
 //! Version-flag validation split from `validate.rs` (layout cap).
 
-use super::{args::Args, validate::CliError, validate_stage::find_tag_values};
+use super::config_args::mxmlc_args::MxmlcArgs;
+use super::{validate::CliError, validate_stage::find_tag_values};
 
 /// `-compiler.mxml.compatibility-version`, `-compiler.minimum-supported-`
 /// `version`, `-compiler.mxml.minimum-supported-version` (CLI) and
 /// `<minimum-supported-version>` (config files): `BadVersion` when the
 /// dotted form is unknown or malformed.
-pub(super) fn check_versions(args: &Args, config_texts: &[String]) -> Option<CliError> {
+pub(super) fn check_versions(args: &MxmlcArgs, config_texts: &[String]) -> Option<CliError> {
     let bad = |value: &str| CliError {
         source: String::new(),
         body: format!("Invalid version specified, '{value}'"),
     };
-    if let Some(v) = &args.swc.compiler_mxml_compatibility_version
+    if let Some(v) = &args.compiler.compiler_mxml_compatibility_version
         && !is_compat_version(v)
     {
         return Some(bad(v));
     }
-    if let Some(v) = &args.swc.dotted.compiler_minimum_supported_version
+    if let Some(v) = &args.dotted.compiler_minimum_supported_version
         && !is_minimum_version(v)
     {
         return Some(bad(v));
     }
-    if let Some(v) = &args.swc.dotted.compiler_mxml_minimum_supported_version
+    if let Some(v) = &args.dotted.compiler_mxml_minimum_supported_version
         && !is_minimum_version(v)
     {
         return Some(bad(v));
@@ -38,7 +39,7 @@ pub(super) fn check_versions(args: &Args, config_texts: &[String]) -> Option<Cli
     // dotted integers via `Integer.parseInt`, major >= 9; anything else
     // (incl. a `v` prefix) is `BadVersion`. Java `String.split` drops
     // trailing empty parts, so `11.` parses as major-only.
-    if let Some(v) = &args.target_player
+    if let Some(v) = &args.output.target_player
         && !is_target_player(v)
     {
         return Some(bad(v));

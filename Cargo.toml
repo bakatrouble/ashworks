@@ -20,7 +20,6 @@ members = [
     "crates/flex-xfl",
     "crates/asdoc-cli",
     "crates/asformat-cli",
-    "crates/flex-config-cli",
     "crates/flex-config-derive",
     "crates/compc-cli",
     "crates/flex-cli",

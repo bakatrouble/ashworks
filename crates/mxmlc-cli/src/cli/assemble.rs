@@ -10,8 +10,8 @@ use std::process::ExitCode;
 
 use flex_config::FlexConfig;
 
-use super::args::Args;
 use super::compile::CompileRequest;
+use super::config_args::mxmlc_args::MxmlcArgs;
 use super::drive::Driven;
 use super::link_report;
 
@@ -46,7 +46,7 @@ fn resolve_with_bundles(
     local_defs: &HashSet<String>,
     driven: &Driven,
     extra_roots: &[String],
-    args: &Args,
+    args: &MxmlcArgs,
     target: &str,
     forced_externs: &HashSet<String>,
     stderr: &mut dyn std::fmt::Write,
@@ -65,7 +65,7 @@ fn resolve_with_bundles(
                 extra_roots: &roots,
                 // `-include-inheritance-dependencies-only`: plain `s`/`e`
                 // dependency edges never traverse (reference `LinkState`).
-                inheritance_only: args.swc.include_inheritance_dependencies_only == Some(true),
+                inheritance_only: args.swc_rsl.include_inheritance_dependencies_only == Some(true),
                 target,
                 locales: &driven.locales,
                 forced_externs,
@@ -117,7 +117,7 @@ pub(crate) fn resolve_assembly(
     stderr: &mut dyn std::fmt::Write,
 ) -> Result<ResolvedAssembly, ExitCode> {
     let target = request.target;
-    let args: &Args = request.args;
+    let args: &MxmlcArgs = request.args;
     let Some(units) = linker_units(driven, target, mime, stderr) else {
         return Err(ExitCode::from(1));
     };
@@ -175,7 +175,7 @@ pub(crate) fn link_and_write(
     stderr: &mut dyn std::fmt::Write,
 ) -> ExitCode {
     let target = request.target;
-    let args: &Args = request.args;
+    let args: &MxmlcArgs = request.args;
     let config: &FlexConfig = request.config;
     let link_report = request.link_report;
     let ResolvedAssembly {
@@ -216,7 +216,7 @@ pub(crate) fn link_and_write(
         Ok(bytes) => bytes,
         Err(code) => return code,
     };
-    if args.swc.benchmark == Some(true) {
+    if args.swc_rsl.benchmark == Some(true) {
         let _ = writeln!(stdout, "Linking... 0ms");
         let _ = writeln!(stdout, "Optimizing... 0ms");
         let _ = writeln!(stdout, "SWF Encoding... 0ms");
@@ -233,8 +233,8 @@ pub(crate) fn link_and_write(
             reachable: &reachable,
             externs: &externs,
             forced_externs: &forced_externs,
-            inheritance_only: args.swc.include_inheritance_dependencies_only == Some(true),
-            as3: args.swc.dotted.as3.unwrap_or(config.compiler.as3.value),
+            inheritance_only: args.swc_rsl.include_inheritance_dependencies_only == Some(true),
+            as3: args.compiler.as3.unwrap_or(config.compiler.as3.value),
             traversed: &traversed,
             extern_first: &framework_externs,
         },
@@ -349,10 +349,10 @@ fn write_outputs(
 
 /// `-resource-bundle-list` write (`UnableToResourceBundleList` warning
 /// on failure, compile still succeeds).
-fn write_resource_bundle_list(driven: &Driven, args: &Args, stderr: &mut dyn std::fmt::Write) {
+fn write_resource_bundle_list(driven: &Driven, args: &MxmlcArgs, stderr: &mut dyn std::fmt::Write) {
     // `-resource-bundle-list` write (`UnableToResourceBundleList` warning
     // on failure, compile still succeeds).
-    if let Some(list_path) = &args.swc.resource_bundle_list {
+    if let Some(list_path) = &args.swc_rsl.resource_bundle_list {
         let mut names: Vec<String> = Vec::new();
         for unit in &driven.link_input.units {
             for name in &unit.resource_bundle_history {

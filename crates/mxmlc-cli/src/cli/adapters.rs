@@ -47,7 +47,7 @@ pub(crate) fn configured_adapters(
         .with_compatibility_version(
             request
                 .args
-                .swc
+                .compiler
                 .compiler_mxml_compatibility_version
                 .as_deref(),
         );
@@ -61,15 +61,14 @@ pub(crate) fn configured_adapters(
         .with_resource_hack(
             request
                 .args
-                .swc
-                .dotted
+                .compiler
                 .compiler_resource_hack
                 .unwrap_or(false),
         )
         .with_compatibility_version(
             request
                 .args
-                .swc
+                .compiler
                 .compiler_mxml_compatibility_version
                 .as_deref(),
         );

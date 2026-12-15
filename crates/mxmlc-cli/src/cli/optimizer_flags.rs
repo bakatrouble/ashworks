@@ -33,41 +33,13 @@
 //! `docs/workflow/optimizer-stage5.md` and
 //! `docs/workflow/optimizer-stage5b.md`.
 
-use clap::Parser;
-
 use abc::{OptimizeConfig, PassSelection};
 
-use super::args::Args;
-
-/// Explicit ABC-optimizer flags (stage 4; see module doc).
-#[derive(Debug, Default, Parser)]
-pub struct OptimizerFlags {
-    /// Run the stage 3+ ABC passes on the merged PostLink ABCs
-    /// (explicit opt-in; default off). Java has no such flag — the
-    /// historic `-compiler.optimize` only implies it when passed
-    /// explicitly on the command line.
-    #[arg(
-        long = "optimizer.optimize",
-        value_name = "bool",
-        num_args = 0..=1,
-        require_equals = true,
-        default_missing_value = "true"
-    )]
-    pub optimizer_optimize: Option<bool>,
-
-    /// Passes to run, comma-separated stable names
-    /// (`nop-removal`, `jump-simplification`, `dead-code`,
-    /// `tree-shaking`, `pool-cleanup`); repeatable. Naming passes implies
-    /// `-optimizer.optimize`. `tree-shaking` runs only under the
-    /// SWF roots the link layer proves closed (stage 5b); for
-    /// open/multi-unit movies it reports a skip reason and
-    /// leaves bytes unchanged.
-    #[arg(long = "optimizer.passes", value_name = "pass,...")]
-    pub optimizer_passes: Vec<String>,
-}
+use super::config_args::mxmlc_args::MxmlcArgs;
+use super::config_args::optimizer::Optimizer;
 
 /// Comma-split, trimmed pass names from every `-optimizer.passes`.
-fn pass_names(flags: &OptimizerFlags) -> Vec<String> {
+fn pass_names(flags: &Optimizer) -> Vec<String> {
     flags
         .optimizer_passes
         .iter()
@@ -85,7 +57,7 @@ fn pass_names(flags: &OptimizerFlags) -> Vec<String> {
 /// `Err(message)` = configuration error (unknown pass, empty
 /// selection, or the `optimizer.optimize=false` + passes conflict);
 /// the caller renders it like other command-line config errors.
-pub fn abc_optimizer_config(args: &Args) -> Result<Option<OptimizeConfig>, String> {
+pub fn abc_optimizer_config(args: &MxmlcArgs) -> Result<Option<OptimizeConfig>, String> {
     let flags = &args.optimizer;
     let names = pass_names(flags);
     let passes_present = !flags.optimizer_passes.is_empty();
@@ -116,7 +88,7 @@ pub fn abc_optimizer_config(args: &Args) -> Result<Option<OptimizeConfig>, Strin
             // Historic explicit request only: a `-optimize=true`
             // present on the command line (never the resolved
             // config default, which is also true).
-            let historic = args.optimize.or(args.swc.dotted.compiler_optimize);
+            let historic = args.compiler.optimize_value();
             match historic {
                 Some(true) => Ok(Some(OptimizeConfig::new(true))),
                 _ => Ok(None),

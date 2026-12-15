@@ -5,8 +5,8 @@
 
 use std::collections::BTreeSet;
 
-use flex_config_cli::all_metadata;
-use flex_config_cli::mxmlc_args::MxmlcArgs;
+use mxmlc_cli::cli::config_args::all_metadata;
+use mxmlc_cli::cli::config_args::mxmlc_args::MxmlcArgs;
 
 #[test]
 fn metadata_ids_equal_command_arg_ids() {
@@ -34,7 +34,7 @@ fn metadata_ids_equal_command_arg_ids() {
 
 #[test]
 fn list_flags_are_exactly_the_list_vars() {
-    let canonicals: BTreeSet<&str> = flex_config_cli::normalize::LIST_VARS
+    let canonicals: BTreeSet<&str> = flex_config::normalize::LIST_VARS
         .iter()
         .map(|(_, canonical)| *canonical)
         .collect();

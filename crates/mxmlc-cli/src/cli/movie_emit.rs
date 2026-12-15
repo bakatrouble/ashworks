@@ -8,7 +8,7 @@ use std::process::ExitCode;
 
 use flex_config::FlexConfig;
 
-use super::args::Args;
+use super::config_args::mxmlc_args::MxmlcArgs;
 use super::drive::Driven;
 use super::framework;
 use crate::movie;
@@ -185,7 +185,7 @@ pub(crate) struct MovieRequest<'a> {
     pub framework: &'a [flex_linker::FrameworkScript],
     pub externs: &'a HashSet<String>,
     pub extra: &'a crate::staging::ExtraConfig,
-    pub args: &'a Args,
+    pub args: &'a MxmlcArgs,
     pub config: &'a FlexConfig,
     pub target: &'a str,
     pub mime: &'a str,
@@ -381,7 +381,7 @@ pub(crate) fn assemble_movie(
             }
             Ok(movie::link::prepend_projector(
                 bytes,
-                args.swc.dotted.projector.as_deref(),
+                args.dotted.projector.as_deref(),
             ))
         }
         Err(error) => {

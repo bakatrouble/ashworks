@@ -18,8 +18,8 @@ use std::process::ExitCode;
 
 use flex_config::{FlexConfig, TokenContext};
 
-use super::args::Args;
 use super::compile::{CompileRequest, compile_target};
+use super::config_args::mxmlc_args::MxmlcArgs;
 
 /// Target kind for one [`TargetSpec`]. Only applications compile in
 /// multi-target mode v1; library (`.swc`) targets belong to `compc`.
@@ -116,7 +116,7 @@ pub(crate) fn exit_value(code: ExitCode) -> u32 {
 /// `StartMessage` + one `command line: Error:` line + the help suffix
 /// (the reference config-error shape) and exit 1 before any compile.
 pub(crate) fn validate_target_specs(
-    parsed: &Args,
+    parsed: &MxmlcArgs,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
 ) -> Result<Vec<TargetSpec>, ExitCode> {
@@ -137,8 +137,8 @@ pub(crate) fn validate_target_specs(
             "command line: Error: --target may not be combined with file-spec arguments",
         ));
     }
-    let mut specs = Vec::with_capacity(parsed.target.len());
-    for raw in &parsed.target {
+    let mut specs = Vec::with_capacity(parsed.output.target.len());
+    for raw in &parsed.output.target {
         match TargetSpec::parse(raw) {
             Ok(spec) => specs.push(spec),
             Err(why) => {
@@ -147,14 +147,14 @@ pub(crate) fn validate_target_specs(
             }
         }
     }
-    if parsed.output.is_some() && (specs.len() > 1 || specs[0].output.is_some()) {
+    if parsed.output.output.is_some() && (specs.len() > 1 || specs[0].output.is_some()) {
         return Err(fail(
             stdout,
             stderr,
             "command line: Error: --output may not be combined with --target=<source>=<output>",
         ));
     }
-    if parsed.link_report.is_some() && specs.len() > 1 {
+    if parsed.output.link_report.is_some() && specs.len() > 1 {
         return Err(fail(
             stdout,
             stderr,
@@ -191,7 +191,7 @@ pub(crate) fn run_targets(
     config_texts: &[String],
     config_paths: &[String],
     tokens: &TokenContext,
-    args: &Args,
+    args: &MxmlcArgs,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
 ) -> ExitCode {
@@ -217,7 +217,7 @@ pub(crate) fn run_targets(
                 args,
                 config_texts,
                 config_paths,
-                link_report: args.link_report.as_deref(),
+                link_report: args.output.link_report.as_deref(),
                 output_override: spec.output.as_deref(),
                 ignore_shared_output: specs.len() > 1 && spec.output.is_none(),
                 shared: Some(&shared),

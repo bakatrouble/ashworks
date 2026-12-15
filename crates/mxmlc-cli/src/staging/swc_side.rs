@@ -12,15 +12,16 @@ use std::process::ExitCode;
 use flex_compiler_core::{SwcLibpath, SymbolTable};
 use flex_config::{FlexConfig, TokenContext};
 
-use crate::cli::args::Args;
+use crate::cli::config_args::mxmlc_args::MxmlcArgs;
 use crate::cli::framework;
 use crate::staging::ExtraConfig;
 use crate::staging::paths;
 use crate::staging::swc_inputs;
 
 /// Effective target-player version (CLI wins, else the resolved config).
-fn player_version<'a>(args: &'a Args, config: &'a FlexConfig) -> &'a str {
-    args.target_player
+fn player_version<'a>(args: &'a MxmlcArgs, config: &'a FlexConfig) -> &'a str {
+    args.output
+        .target_player
         .as_deref()
         .unwrap_or(&config.target_player.value)
 }
@@ -32,7 +33,7 @@ fn player_version<'a>(args: &'a Args, config: &'a FlexConfig) -> &'a str {
 /// `CompilerSwcContext.load` rslPath): there is no file-name check and no
 /// implicit playerglobal seed. A config that omits its external library
 /// path leaves `Object` undefined, exactly like the reference.
-fn note_player_version(args: &Args, config: &FlexConfig) {
+fn note_player_version(args: &MxmlcArgs, config: &FlexConfig) {
     flex_compiler_core::abc_emit::note_target_player(player_version(args, config));
 }
 
@@ -60,7 +61,7 @@ pub(crate) const PARTIAL_EXTERNS: u8 = 7;
 pub(crate) fn load_swc_side(
     _target: &str,
     tokens: &TokenContext,
-    args: &Args,
+    args: &MxmlcArgs,
     config: &FlexConfig,
     extra: &ExtraConfig,
     config_texts: &[String],
@@ -83,7 +84,7 @@ pub(crate) fn load_swc_side(
         && (!locales.is_empty()
             || !theme_swcs.is_empty()
             || !extra.rsls.is_empty()
-            || !args.runtime_shared_library_path.is_empty()
+            || !args.swc_rsl.runtime_shared_library_path.is_empty()
             || !library_inputs.is_empty()
             || !extern_inputs.is_empty())
     {
@@ -92,7 +93,7 @@ pub(crate) fn load_swc_side(
     let mut extra_swc_paths: Vec<PathBuf> = theme_swcs;
     extra_swc_paths.extend(framework::rsl_swc_paths(&extra.rsls, &tokens.flexlib));
     extra_swc_paths.extend(framework::rsl_swc_paths(
-        &framework::parse_cli_rsls(&args.runtime_shared_library_path),
+        &framework::parse_cli_rsls(&args.swc_rsl.runtime_shared_library_path),
         &tokens.flexlib,
     ));
     if let Some(libpath) = libpath.as_mut() {
@@ -129,7 +130,8 @@ pub(crate) fn load_swc_side(
         // globals, so no fallback is added (that is the case the
         // filename heuristic used to mask). The decision is config
         // provenance, never a user-supplied file name.
-        let replacement_config = !args.load_config.is_empty() && !args.load_config_append();
+        let replacement_config =
+            !args.invocation.load_config.is_empty() && !args.load_config_append();
         if !replacement_config || extern_inputs.is_empty() {
             let version = player_version(args, config);
             let swc = Path::new(&tokens.flexlib)

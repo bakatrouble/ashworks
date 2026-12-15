@@ -38,18 +38,16 @@
 
 pub mod adapters;
 pub mod all_warnings;
-pub mod args;
 pub mod asc_blocks;
 pub mod assemble;
 mod assemble_roots;
-pub mod cache_args;
 pub mod cache_wire;
 pub mod check_validate;
 pub mod closure;
 pub mod compile;
 pub mod component_warn;
+pub mod config_args;
 pub mod diagnostics;
-pub mod dotted;
 pub mod drive;
 pub mod drive_keep_config;
 pub mod drive_post;
@@ -80,7 +78,6 @@ pub mod source_path_check;
 pub mod stage;
 pub mod stage_roots;
 pub(crate) mod stage_rsl;
-pub mod swc_flags;
 pub mod text_scan;
 pub mod text_warnings;
 pub mod unit_embeds;

@@ -20,7 +20,7 @@ fn meta_entry(spec: &FieldSpec) -> TokenStream {
     let list = spec.list;
     let skip = spec.skip;
     quote! {
-        ::flex_config_cli::group::FieldMeta {
+        ::flex_config::group::FieldMeta {
             id: #id,
             canonical: #canonical,
             gnu: #gnu,
@@ -84,8 +84,8 @@ pub fn gen_group_impl(specs: &[FieldSpec], name: &syn::Ident) -> TokenStream {
     let merges: Vec<TokenStream> = specs.iter().map(merge_stmt).collect();
     let envs: Vec<TokenStream> = specs.iter().map(env_stmt).collect();
     quote! {
-        impl ::flex_config_cli::group::FlexConfigGroup for #name {
-            fn field_meta() -> &'static [::flex_config_cli::group::FieldMeta] {
+        impl ::flex_config::group::FlexConfigGroup for #name {
+            fn field_meta() -> &'static [::flex_config::group::FieldMeta] {
                 &[#(#metas),*]
             }
             fn merge_over(&mut self, upper: &Self) {

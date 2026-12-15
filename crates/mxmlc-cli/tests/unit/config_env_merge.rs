@@ -2,10 +2,10 @@
 //! defaults < flex-config.xml < TOML < env < CLI, with lists
 //! concatenating and scalars replacing (keep-as3-metadata unions).
 
-use flex_config_cli::merge::{apply_env, merge_over, resolved_flexlib};
-use flex_config_cli::mxmlc_args::MxmlcArgs;
+use mxmlc_cli::cli::config_args::merge::{apply_env, merge_over, resolved_flexlib};
+use mxmlc_cli::cli::config_args::mxmlc_args::MxmlcArgs;
 
-use super::equivalence::argv;
+use super::config_parse::argv;
 
 #[test]
 fn resolved_flexlib_precedence_table() {

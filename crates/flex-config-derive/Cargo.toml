@@ -9,6 +9,10 @@ license.workspace = true
 proc-macro = true
 path = "src/lib.rs"
 
+[[test]]
+name = "unit"
+path = "tests/unit/main.rs"
+
 # Proc-macro plumbing is used only here (single member), so it stays
 # in this manifest per docs/workflow/dep-policy.md; versions match the
 # lockfile copies already pulled in transitively by clap/serde.
@@ -16,6 +20,13 @@ path = "src/lib.rs"
 proc-macro2 = "1"
 quote = "1"
 syn = { version = "2", features = ["derive"] }
+
+# Consumer-shape smoke tests: generated code names these crates.
+[dev-dependencies]
+clap = { workspace = true, features = ["derive"] }
+flex-config = { workspace = true }
+serde = { workspace = true, features = ["derive"] }
+toml = { workspace = true }
 
 [lints]
 workspace = true

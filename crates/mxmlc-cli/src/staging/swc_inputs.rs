@@ -24,7 +24,7 @@ pub(crate) use super::config_entries::{
     config_include_entries, has_config_external_library_declaration,
 };
 use super::paths::resolve_entry;
-use crate::cli::args::Args;
+use crate::cli::config_args::mxmlc_args::MxmlcArgs;
 
 /// One resolved library-path entry: the display path plus its file/dir.
 #[derive(Debug, Clone)]
@@ -64,7 +64,7 @@ fn basename_of(display: &str) -> &str {
     reason = "library/extern/include input order mirrors sequential FileConfigurator passes; one push closure drives all sources"
 )]
 pub(crate) fn collect_library_inputs(
-    args: &Args,
+    args: &MxmlcArgs,
     config: &FlexConfig,
     flexlib: &str,
     config_texts: &[String],
@@ -88,7 +88,7 @@ pub(crate) fn collect_library_inputs(
         }
     };
     let mut cli_extern: Vec<LibraryInput> = Vec::new();
-    for value in &args.swc.compiler_library_path {
+    for value in &args.paths.compiler_library_path {
         for piece in value.split(',') {
             let piece = piece.trim();
             if !piece.is_empty() {
@@ -96,7 +96,7 @@ pub(crate) fn collect_library_inputs(
             }
         }
     }
-    for value in &args.swc.compiler_external_library_path {
+    for value in &args.paths.compiler_external_library_path {
         for piece in value.split(',') {
             let piece = piece.trim();
             if !piece.is_empty() {
@@ -129,7 +129,7 @@ pub(crate) fn collect_library_inputs(
     // `CompilerSwcContext.load` joins the include group into the linkable
     // `swcGroup` (`CompilerSwcContext.java:105-114`) — the defs are forced
     // roots in `keep_config_for`, so the SWCs must load link-side here.
-    for value in &args.swc.compiler_include_libraries {
+    for value in &args.swc_rsl.compiler_include_libraries {
         for piece in value.split(',') {
             let piece = piece.trim();
             if !piece.is_empty() {
@@ -242,9 +242,9 @@ fn check_lib_version(libpath: Option<&SwcLibpath>, path: &Path, display: &str) -
 
 /// Effective extern symbol set: CLI `-externs` plus config `<externs><symbol>`
 /// entries (both folds accepted, like `SwcLibpath::lookup_def`).
-pub(crate) fn collect_extern_symbols(args: &Args, config_texts: &[String]) -> Vec<String> {
+pub(crate) fn collect_extern_symbols(args: &MxmlcArgs, config_texts: &[String]) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
-    for value in &args.swc.externs {
+    for value in &args.swc_rsl.externs {
         for piece in value.split(',') {
             let piece = piece.trim();
             if !piece.is_empty() && !out.contains(&piece.to_string()) {

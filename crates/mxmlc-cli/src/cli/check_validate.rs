@@ -9,18 +9,19 @@ use std::process::ExitCode;
 
 use flex_config::FlexConfig;
 
-use super::args::Args;
 use super::compile::CompileRequest;
+use super::config_args::mxmlc_args::MxmlcArgs;
 use super::drive::Driven;
 
 /// `PreLink.CompiledAsAComponent` warnings (see `component_warn`).
 pub(crate) fn print_component_warnings(
     target: &str,
     text: &str,
-    args: &Args,
+    args: &MxmlcArgs,
     stderr: &mut dyn std::fmt::Write,
 ) {
-    for line in super::component_warn::compiled_component_warnings(target, text, &args.swc.includes)
+    for line in
+        super::component_warn::compiled_component_warnings(target, text, &args.swc_rsl.includes)
     {
         let _ = writeln!(stderr, "{line}");
     }
@@ -43,7 +44,7 @@ pub(crate) fn validate_only(
     stderr: &mut dyn std::fmt::Write,
 ) -> ExitCode {
     let target = request.target;
-    let args: &Args = request.args;
+    let args: &MxmlcArgs = request.args;
     let config: &FlexConfig = request.config;
     let resolved = match super::assemble::resolve_assembly(driven, request, mime, stderr) {
         Ok(resolved) => resolved,

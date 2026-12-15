@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use flex_compiler_core::{SwcLibpath, SymbolTable, is_external_qname};
 use flex_config::TokenContext;
 
-use super::args::Args;
+use super::config_args::mxmlc_args::MxmlcArgs;
 use crate::movie::{self, meta};
 use crate::staging;
 
@@ -97,12 +97,12 @@ pub(crate) fn parse_cli_rsls(values: &[String]) -> Vec<staging::RslEntry> {
 /// are config errors — `error:` + exit 2 — like the other CLI/config
 /// rejections; `[SWF(...)]` and config-file layers apply later in
 /// [`movie::resolve_movie_settings`]).
-pub(crate) fn movie_overrides(args: &Args) -> Result<movie::MovieOverrides, String> {
+pub(crate) fn movie_overrides(args: &MxmlcArgs) -> Result<movie::MovieOverrides, String> {
     let mut overrides = movie::MovieOverrides::default();
-    if let Some(network) = args.use_network {
+    if let Some(network) = args.defaults.use_network {
         overrides.use_network = Some(network);
     }
-    if let Some(pair) = &args.default_size {
+    if let Some(pair) = &args.defaults.default_size {
         let pieces = split_pair(pair);
         let (Some(raw_w), Some(raw_h)) = (pieces.first(), pieces.get(1)) else {
             return Err("invalid -default-size: expected <width> <height>".to_string());
@@ -113,13 +113,13 @@ pub(crate) fn movie_overrides(args: &Args) -> Result<movie::MovieOverrides, Stri
             .ok_or_else(|| format!("invalid -default-size height '{raw_h}': expected 1..=4096"))?;
         overrides.size = Some((width, height));
     }
-    if let Some(raw) = &args.default_background_color {
+    if let Some(raw) = &args.defaults.default_background_color {
         overrides.background = Some(
             meta::parse_color(raw)
                 .ok_or_else(|| format!("invalid -default-background-color '{raw}'"))?,
         );
     }
-    if let Some(pair) = &args.default_script_limits {
+    if let Some(pair) = &args.defaults.default_script_limits {
         let pieces = split_pair(pair);
         let (Some(raw_depth), Some(raw_time)) = (pieces.first(), pieces.get(1)) else {
             return Err(
@@ -139,7 +139,7 @@ pub(crate) fn movie_overrides(args: &Args) -> Result<movie::MovieOverrides, Stri
             })?;
         overrides.script_limits = Some((depth, time));
     }
-    if let Some(raw) = &args.default_frame_rate {
+    if let Some(raw) = &args.defaults.default_frame_rate {
         overrides.frame_rate = Some(
             meta::parse_positive(raw)
                 .ok_or_else(|| format!("invalid -default-frame-rate '{raw}'"))?,

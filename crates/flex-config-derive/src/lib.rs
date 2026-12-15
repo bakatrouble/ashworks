@@ -1,9 +1,21 @@
 //! `FlexConfig` proc-macro derive (FLEX-152): one annotated struct
 //! definition generates, at compile time, the clap `Args` /
 //! `FromArgMatches` integration, the serde (TOML) surface, and the
-//! `flex_config_cli::group::FlexConfigGroup` glue (field metadata,
+//! `flex_config::group::FlexConfigGroup` glue (field metadata,
 //! layered merge, env fill). See `docs/workflow/config-crate.md` for
 //! the attribute vocabulary (`#[flex(...)]` keys) and codegen targets.
+//!
+//! Codegen targets: generated code names `::clap`, `::serde`, and
+//! `::flex_config::group` — the consumer must depend on `clap`,
+//! `serde`, and `flex-config` alongside this crate. That split is
+//! forced by Rust: a proc-macro crate may export only proc-macro
+//! functions, so this crate cannot provide the runtime types,
+//! traits, or `clap`/`serde` re-exports that generated code names
+//! (any other `pub` item is a hard rustc error). The generic
+//! runtime support (argv normalization, `FieldMeta`/`FlexConfigGroup`,
+//! `split_multi`) therefore lives in the pre-existing `flex-config`
+//! crate; the setting definitions live in their consumer
+//! (`mxmlc-cli`). There is no separate runtime crate.
 
 mod clap_gen;
 mod glue_gen;

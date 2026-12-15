@@ -29,7 +29,7 @@ pub(crate) fn cache_settings(
     } else {
         request
             .args
-            .incremental
+            .compiler
             .incremental_cache_dir
             .as_deref()
             .map(PathBuf::from)
@@ -50,11 +50,10 @@ pub(crate) fn cache_settings(
         config.compiler.optimize.value,
         config.compiler.show_binding_warnings.value,
         config.compiler.warnings.value,
-        request.args.swc.compiler_mxml_compatibility_version,
+        request.args.compiler.compiler_mxml_compatibility_version,
         request
             .args
-            .swc
-            .dotted
+            .compiler
             .compiler_resource_hack
             .unwrap_or(false),
         source_path.directories,

@@ -11,7 +11,7 @@ use flex_compiler_core::codegen::{DEFAULT_COMPATIBILITY_VERSION, PreLinkConfig};
 pub(crate) fn include_library_defs(request: &super::compile::CompileRequest<'_>) -> Vec<String> {
     let mut pieces: Vec<String> = request
         .args
-        .swc
+        .swc_rsl
         .compiler_include_libraries
         .iter()
         .flat_map(|value| value.split(',').map(str::to_string))
@@ -45,8 +45,32 @@ pub(crate) fn include_library_defs(request: &super::compile::CompileRequest<'_>)
 /// Forced root defs (`CompilerSwcContext.load:105-114`): `-includes`
 /// class names plus every catalog def of each
 /// `-compiler.include-libraries` SWC, dotted for the PreLink harvest.
+/// `-includes` pieces: comma-split, trimmed, non-empty (forced link
+/// roots and PreLink harvest roots alike).
+fn include_class_list(includes: &[String]) -> Vec<String> {
+    includes
+        .iter()
+        .flat_map(|value| value.split(','))
+        .map(str::trim)
+        .filter(|piece| !piece.is_empty())
+        .map(str::to_string)
+        .collect()
+}
+
+/// First readable `-compiler.services` document, transformed for the
+/// FlexInit services block (`None` when no file reads or parses).
+fn services_config(values: &[String]) -> Option<flex_compiler_core::codegen::ServicesConfig> {
+    values
+        .iter()
+        .flat_map(|value| value.split(','))
+        .map(str::trim)
+        .filter(|piece| !piece.is_empty())
+        .find_map(|piece| std::fs::read_to_string(piece).ok())
+        .and_then(|content| flex_compiler_core::codegen::services_block(&content))
+}
+
 fn include_root_classes(request: &super::compile::CompileRequest<'_>) -> Vec<String> {
-    let mut classes = super::swc_flags::include_class_list(&request.args.swc.includes);
+    let mut classes = include_class_list(&request.args.swc_rsl.includes);
     classes.extend(
         include_library_defs(request)
             .into_iter()
@@ -68,7 +92,7 @@ pub(crate) fn keep_config_for(
     // Effective compatibility version (see the field comment below).
     let compatibility_version = request
         .args
-        .swc
+        .compiler
         .compiler_mxml_compatibility_version
         .clone()
         .unwrap_or_else(|| DEFAULT_COMPATIBILITY_VERSION.to_string());
@@ -93,7 +117,7 @@ pub(crate) fn keep_config_for(
             })
             .collect(),
         include_classes: include_root_classes(request),
-        services: super::swc_flags::services_config(&request.args.swc.compiler_services),
+        services: services_config(&request.args.paths.compiler_services),
         // Loader `cdRsls`/`placeholderRsls` rows (required flags are
         // marked at harvest time from unit contributions).
         rsls: rsl_links
@@ -114,8 +138,7 @@ pub(crate) fn keep_config_for(
         // `rsl_application_domain` (default `"default"`).
         rsl_application_domains: request
             .args
-            .swc
-            .dotted
+            .swc_rsl
             .rsl_domain
             .iter()
             .filter_map(|value| value.split_once(','))
@@ -134,13 +157,13 @@ pub(crate) fn keep_config_for(
         // `-compiler.preloader` (`PreLink.getPreloaderClass` arm 2,
         // `flex2/tools/PreLink.java:2116-2122`): the loader resolves it
         // when no root-attribute preloader wins.
-        compiler_preloader: request.args.swc.dotted.compiler_preloader.clone(),
+        compiler_preloader: request.args.dotted.compiler_preloader.clone(),
         // `-externs` class names (`PreLink.processResourceBundleNames`
         // external arm, `flex2/tools/PreLink.java:848-865`): fold the
         // comma-separated values like `collect_extern_symbols`.
         externs: request
             .args
-            .swc
+            .swc_rsl
             .externs
             .iter()
             .flat_map(|value| value.split(','))

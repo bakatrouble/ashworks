@@ -10,7 +10,7 @@ use std::process::ExitCode;
 
 use flex_config::{FlexConfig, TokenContext};
 
-use super::args::Args;
+use super::config_args::mxmlc_args::MxmlcArgs;
 use super::diagnostics;
 use super::{assemble, drive, stage};
 
@@ -20,7 +20,7 @@ pub(crate) struct CompileRequest<'a> {
     pub(crate) target: &'a str,
     pub(crate) config: &'a FlexConfig,
     pub(crate) tokens: &'a TokenContext,
-    pub(crate) args: &'a Args,
+    pub(crate) args: &'a MxmlcArgs,
     pub(crate) config_texts: &'a [String],
     /// Loaded config paths, parallel to `config_texts` (relative
     /// `source-path` entries in a file resolve beside that file).
@@ -69,7 +69,7 @@ pub(crate) fn compile_target(
         }
     };
 
-    if request.args.swc.dotted.compiler_incremental == Some(true) {
+    if request.args.compiler.compiler_incremental == Some(true) {
         incremental_notice(request, stdout);
     }
 
@@ -91,7 +91,7 @@ pub(crate) fn compile_target(
     // `-benchmark` Files line (`OutputTime(sources.size())`: staged roots
     // plus the fixed playerglobal/factory/theme sources Java compiles
     // alongside them for a plain file-spec build).
-    if request.args.swc.benchmark == Some(true) {
+    if request.args.swc_rsl.benchmark == Some(true) {
         let files = driven.root_count + 4;
         let _ = writeln!(stdout, "Files: {files} Time: 0ms");
     }
@@ -103,7 +103,7 @@ pub(crate) fn compile_target(
     } else {
         assemble::link_and_write(&driven, request, mime, &text, stdout, stderr)
     };
-    if !check && request.args.swc.benchmark == Some(true) && code == ExitCode::SUCCESS {
+    if !check && request.args.swc_rsl.benchmark == Some(true) && code == ExitCode::SUCCESS {
         let _ = writeln!(stdout, "postcompile: 0ms");
         let _ = writeln!(stdout, "Total time: 0ms");
         let _ = writeln!(stdout, "Peak memory usage: 0 MB (Heap: 0, Non-Heap: 0)");
@@ -112,14 +112,13 @@ pub(crate) fn compile_target(
 }
 
 /// `CONFIG::name,value` define pairs (`-define` / `-compiler.define`).
-pub(crate) fn config_defines(args: &Args) -> Vec<(String, String)> {
+pub(crate) fn config_defines(args: &MxmlcArgs) -> Vec<(String, String)> {
     let mut out = Vec::new();
     for value in args
-        .swc
-        .dotted
+        .compiler
         .define
         .iter()
-        .chain(&args.swc.dotted.compiler_define)
+        .chain(&args.compiler.compiler_define)
     {
         if let Some(rest) = value.strip_prefix("CONFIG::")
             && let Some((name, val)) = rest.split_once(',')
@@ -137,14 +136,14 @@ pub(crate) fn derived_output(request: &CompileRequest<'_>) -> String {
         return output.to_string();
     }
     if !request.ignore_shared_output {
-        if let Some(output) = &request.args.output {
+        if let Some(output) = &request.args.output.output {
             return output.clone();
         }
         if let Some(tracked) = &request.config.output {
             return tracked.value.clone();
         }
     }
-    let ext = if request.args.swc.dotted.projector.as_ref().is_some_and(|p| {
+    let ext = if request.args.dotted.projector.as_ref().is_some_and(|p| {
         Path::new(p).exists()
             || Path::new(&request.tokens.flexlib)
                 .join("..")

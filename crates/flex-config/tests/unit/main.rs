@@ -2,6 +2,7 @@
 
 mod compat;
 mod config;
+mod normalize;
 mod probe_config_exceptions;
 mod probe_tools;
 mod probe_utilconf;

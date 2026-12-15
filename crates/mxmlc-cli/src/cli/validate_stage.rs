@@ -192,8 +192,10 @@ fn strip_xml_comments(text: &str) -> String {
     out
 }
 
-pub(crate) fn include_library_error(args: &super::args::Args) -> Option<String> {
-    for value in &args.swc.compiler_include_libraries {
+pub(crate) fn include_library_error(
+    args: &super::config_args::mxmlc_args::MxmlcArgs,
+) -> Option<String> {
+    for value in &args.swc_rsl.compiler_include_libraries {
         for piece in value.split(',') {
             let piece = piece.trim();
             if !piece.is_empty() && !std::path::Path::new(piece).exists() {
@@ -268,10 +270,10 @@ pub(crate) fn managed_definition_errors(
 #[must_use]
 pub(crate) fn swc_version_check(
     symbols: &flex_compiler_core::SymbolTable,
-    args: &super::args::Args,
+    args: &super::config_args::mxmlc_args::MxmlcArgs,
 ) -> (String, Vec<(String, String)>) {
     let compat = args
-        .swc
+        .compiler
         .compiler_mxml_compatibility_version
         .clone()
         .unwrap_or_else(|| DEFAULT_COMPATIBILITY_VERSION.to_string());

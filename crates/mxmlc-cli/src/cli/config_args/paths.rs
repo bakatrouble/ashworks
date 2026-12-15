@@ -1,7 +1,7 @@
-//! Path/list group (defined once via `#[derive(FlexConfig)]`).
-//! Both source-path spellings stay separate fields in slice 1
+//! Path/list group (defined once via `#[derive(FlexConfig)]` in
+//! `mxmlc-cli`). Both source-path spellings stay separate fields
 //! (resolved by `source_path_values`); `-l` is separate and
-//! recorded-but-unread by staging, as today (see config-crate doc).
+//! recorded-but-unread by staging, as before (see config-crate doc).
 
 use flex_config_derive::FlexConfig;
 
@@ -109,7 +109,7 @@ impl Paths {
     /// mirroring `Args::cli_overrides`); `None` when neither was given.
     #[must_use]
     pub fn locale_values(&self) -> Option<Vec<String>> {
-        super::normalize::split_multi(&self.locale)
-            .or_else(|| super::normalize::split_multi(&self.compiler_locale))
+        flex_config::normalize::split_multi(&self.locale)
+            .or_else(|| flex_config::normalize::split_multi(&self.compiler_locale))
     }
 }

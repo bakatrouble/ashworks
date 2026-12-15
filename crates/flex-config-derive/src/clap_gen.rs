@@ -10,7 +10,7 @@ use crate::model::{FieldSpec, Kind, NumArgs};
 
 fn arg_expr(spec: &FieldSpec) -> TokenStream {
     let id = spec.ident.to_string();
-    let mut expr = quote!(::flex_config_cli::clap::Arg::new(#id));
+    let mut expr = quote!(::clap::Arg::new(#id));
     if !spec.compat.is_empty() {
         let compat = &spec.compat;
         expr = quote!(#expr.long(#compat));
@@ -34,9 +34,9 @@ fn arg_expr(spec: &FieldSpec) -> TokenStream {
         expr = quote!(#expr.value_names([#(#names),*]));
     }
     expr = match spec.kind {
-        Kind::FlagBool => quote!(#expr.action(::flex_config_cli::clap::ArgAction::SetTrue)),
+        Kind::FlagBool => quote!(#expr.action(::clap::ArgAction::SetTrue)),
         Kind::OptBool => quote!(#expr
-            .value_parser(::flex_config_cli::clap::value_parser!(bool))
+            .value_parser(::clap::value_parser!(bool))
             .num_args(0..=1)
             .require_equals(true)
             .default_missing_value("true")),
@@ -46,20 +46,20 @@ fn arg_expr(spec: &FieldSpec) -> TokenStream {
             } else {
                 let values = &spec.possible;
                 quote!(#expr.value_parser(
-                    ::flex_config_cli::clap::builder::PossibleValuesParser::new([#(#values),*])
+                    ::clap::builder::PossibleValuesParser::new([#(#values),*])
                 ))
             }
         }
         Kind::OptPath => {
-            quote!(#expr.value_parser(::flex_config_cli::clap::value_parser!(::std::path::PathBuf)))
+            quote!(#expr.value_parser(::clap::value_parser!(::std::path::PathBuf)))
         }
         Kind::VecString => {
             let range = spec.num_args.unwrap_or(NumArgs::Exact1).tokens();
-            quote!(#expr.num_args(#range).action(::flex_config_cli::clap::ArgAction::Append))
+            quote!(#expr.num_args(#range).action(::clap::ArgAction::Append))
         }
         Kind::OptVec => {
             let range = spec.num_args.unwrap_or(NumArgs::OneTo2).tokens();
-            quote!(#expr.num_args(#range).action(::flex_config_cli::clap::ArgAction::Append))
+            quote!(#expr.num_args(#range).action(::clap::ArgAction::Append))
         }
     };
     expr
@@ -109,24 +109,24 @@ pub fn gen_clap_impls(specs: &[FieldSpec], name: &syn::Ident) -> TokenStream {
         })
         .collect();
     quote! {
-        impl ::flex_config_cli::clap::Args for #name {
-            fn augment_args(cmd: ::flex_config_cli::clap::Command) -> ::flex_config_cli::clap::Command {
+        impl ::clap::Args for #name {
+            fn augment_args(cmd: ::clap::Command) -> ::clap::Command {
                 #augment_body
             }
-            fn augment_args_for_update(cmd: ::flex_config_cli::clap::Command) -> ::flex_config_cli::clap::Command {
+            fn augment_args_for_update(cmd: ::clap::Command) -> ::clap::Command {
                 Self::augment_args(cmd)
             }
         }
-        impl ::flex_config_cli::clap::FromArgMatches for #name {
+        impl ::clap::FromArgMatches for #name {
             fn from_arg_matches(
-                matches: &::flex_config_cli::clap::ArgMatches,
-            ) -> ::core::result::Result<Self, ::flex_config_cli::clap::Error> {
+                matches: &::clap::ArgMatches,
+            ) -> ::core::result::Result<Self, ::clap::Error> {
                 Ok(Self { #(#fields),* })
             }
             fn update_from_arg_matches(
                 &mut self,
-                matches: &::flex_config_cli::clap::ArgMatches,
-            ) -> ::core::result::Result<(), ::flex_config_cli::clap::Error> {
+                matches: &::clap::ArgMatches,
+            ) -> ::core::result::Result<(), ::clap::Error> {
                 let __new = Self::from_arg_matches(matches)?;
                 #(#updates)*
                 Ok(())

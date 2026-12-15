@@ -34,6 +34,8 @@ pub use cli_layer::CliOverrides;
 pub use error::ConfigError;
 
 pub mod compat;
+pub mod group;
+pub mod normalize;
 
 /// Crate identifier, mirroring the Java package family it ports.
 pub const CRATE_NAME: &str = "flex-config";

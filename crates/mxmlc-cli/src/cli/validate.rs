@@ -8,7 +8,7 @@
 //! services files) belong to staging, not here: they print no `StartMessage`
 //! and no suffix.
 
-use super::args::Args;
+use super::config_args::mxmlc_args::MxmlcArgs;
 
 /// Rendered stderr body (without trailing newline or help suffix).
 /// `source` is `command line`, or empty for the sourceless `Error:` shape.
@@ -31,7 +31,7 @@ impl CliError {
 /// Validate CLI values plus file-sourced versions. Returns the stderr error
 /// line (caller prints `StartMessage` + this line + the help suffix).
 pub(crate) fn validate_cli(
-    args: &Args,
+    args: &MxmlcArgs,
     config: &flex_config::FlexConfig,
     config_texts: &[String],
 ) -> Result<(), String> {
@@ -76,7 +76,7 @@ pub(crate) fn validate_cli(
 /// Stage 4 ABC-optimizer selection (`-optimizer.*`): unknown pass
 /// names, an empty selection, and the explicit-off/passes conflict
 /// are configuration errors — never silently ignored.
-fn check_optimizer(args: &Args) -> Option<CliError> {
+fn check_optimizer(args: &MxmlcArgs) -> Option<CliError> {
     match super::optimizer_flags::abc_optimizer_config(args) {
         Ok(_) => None,
         Err(body) => Some(CliError {
@@ -90,9 +90,9 @@ fn check_optimizer(args: &Args) -> Option<CliError> {
 /// `runtime-shared-library-settings.application-domain`): each entry must
 /// name a library and one of the four domain keywords. A lone token is
 /// treated as a library path and fails to open.
-fn check_rsl_domain(args: &Args) -> Option<CliError> {
+fn check_rsl_domain(args: &MxmlcArgs) -> Option<CliError> {
     const DOMAINS: [&str; 4] = ["current", "default", "parent", "top-level"];
-    for value in &args.swc.dotted.rsl_domain {
+    for value in &args.swc_rsl.rsl_domain {
         let Some((library, domain)) = value.split_once(',') else {
             return Some(CliError {
                 source: "command line".to_string(),
@@ -128,9 +128,9 @@ use super::validate_versions::check_versions;
 
 /// `-as3=false -es=false` (effective values after layering): the reference
 /// requires at least one object model.
-fn check_as3_es(args: &Args, config: &flex_config::FlexConfig) -> Option<CliError> {
-    let as3 = args.swc.dotted.as3.unwrap_or(config.compiler.as3.value);
-    let es = args.swc.dotted.es.unwrap_or(config.compiler.es.value);
+fn check_as3_es(args: &MxmlcArgs, config: &flex_config::FlexConfig) -> Option<CliError> {
+    let as3 = args.compiler.as3.unwrap_or(config.compiler.as3.value);
+    let es = args.compiler.es.unwrap_or(config.compiler.es.value);
     if (as3 && es) || (!as3 && !es) {
         return Some(CliError {
             source: String::new(),
@@ -143,13 +143,12 @@ fn check_as3_es(args: &Args, config: &flex_config::FlexConfig) -> Option<CliErro
 }
 
 /// `-define` / `-compiler.define`: `NAMESPACE::name,value` shape.
-fn check_define(args: &Args) -> Option<CliError> {
+fn check_define(args: &MxmlcArgs) -> Option<CliError> {
     for value in args
-        .swc
-        .dotted
+        .compiler
         .define
         .iter()
-        .chain(args.swc.dotted.compiler_define.iter())
+        .chain(args.compiler.compiler_define.iter())
     {
         let parts: Vec<String> = value
             .split(',')
@@ -174,11 +173,12 @@ fn check_define(args: &Args) -> Option<CliError> {
 }
 
 /// `-namespace` / `-compiler.namespaces.namespace`: URI plus manifest.
-fn check_namespace(args: &Args) -> Option<CliError> {
+fn check_namespace(args: &MxmlcArgs) -> Option<CliError> {
     for value in args
+        .paths
         .namespace
         .iter()
-        .chain(args.swc.compiler_namespaces_namespace.iter())
+        .chain(args.paths.compiler_namespaces_namespace.iter())
     {
         let parts: Vec<&str> = value
             .split(',')
@@ -196,8 +196,8 @@ fn check_namespace(args: &Args) -> Option<CliError> {
 }
 
 /// `-compiler.services` naming a missing file.
-fn check_services_missing(args: &Args) -> Option<CliError> {
-    for value in &args.swc.compiler_services {
+fn check_services_missing(args: &MxmlcArgs) -> Option<CliError> {
+    for value in &args.paths.compiler_services {
         for piece in value.split(',').map(str::trim).filter(|p| !p.is_empty()) {
             if !std::path::Path::new(piece).exists() {
                 return Some(CliError {
@@ -211,8 +211,8 @@ fn check_services_missing(args: &Args) -> Option<CliError> {
 }
 
 /// `-compiler.external-library-path` naming a missing file.
-fn check_externs_missing(args: &Args) -> Option<CliError> {
-    for value in &args.swc.compiler_external_library_path {
+fn check_externs_missing(args: &MxmlcArgs) -> Option<CliError> {
+    for value in &args.paths.compiler_external_library_path {
         for piece in value.split(',').map(str::trim).filter(|p| !p.is_empty()) {
             if !std::path::Path::new(piece).exists() {
                 return Some(CliError {
@@ -226,8 +226,8 @@ fn check_externs_missing(args: &Args) -> Option<CliError> {
 }
 
 /// `-tools-locale` naming an unavailable locale.
-fn check_tools_locale(args: &Args) -> Option<CliError> {
-    let locale = args.swc.dotted.tools_locale.as_deref()?;
+fn check_tools_locale(args: &MxmlcArgs) -> Option<CliError> {
+    let locale = args.dotted.tools_locale.as_deref()?;
     if tools_locale_available(locale) {
         return None;
     }
@@ -261,8 +261,8 @@ fn tools_locale_available(locale: &str) -> bool {
 
 /// CLI movie ranges: frame-rate and script-limits must be positive,
 /// default-size must be legal dimensions.
-fn check_movie_ranges(args: &Args) -> Option<CliError> {
-    if let Some(raw) = &args.default_frame_rate {
+fn check_movie_ranges(args: &MxmlcArgs) -> Option<CliError> {
+    if let Some(raw) = &args.defaults.default_frame_rate {
         let ok = raw.trim().parse::<i64>().is_ok_and(|v| v > 0);
         if !ok {
             return Some(CliError {
@@ -271,7 +271,7 @@ fn check_movie_ranges(args: &Args) -> Option<CliError> {
             });
         }
     }
-    if let Some(pair) = &args.default_script_limits {
+    if let Some(pair) = &args.defaults.default_script_limits {
         let pieces = split_values(pair);
         let ok = pieces.len() == 2
             && pieces.iter().all(|p| {
@@ -285,7 +285,7 @@ fn check_movie_ranges(args: &Args) -> Option<CliError> {
             });
         }
     }
-    if let Some(pair) = &args.default_size {
+    if let Some(pair) = &args.defaults.default_size {
         let pieces = split_values(pair);
         let ok = pieces.len() == 2
             && pieces

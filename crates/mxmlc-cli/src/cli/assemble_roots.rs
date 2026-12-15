@@ -42,7 +42,7 @@ pub(crate) fn extra_link_roots(
             extra_roots.push(factory.to_string());
         }
     }
-    for value in &args.swc.includes {
+    for value in &args.swc_rsl.includes {
         for piece in value.split(',') {
             let piece = piece.trim();
             if !piece.is_empty() {

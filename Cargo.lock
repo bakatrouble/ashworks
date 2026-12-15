@@ -867,24 +867,16 @@ dependencies = [
 ]
 
 [[package]]
-name = "flex-config-cli"
+name = "flex-config-derive"
 version = "0.1.0"
 dependencies = [
  "clap",
  "flex-config",
- "flex-config-derive",
- "mxmlc-cli",
- "serde",
- "toml",
-]
-
-[[package]]
-name = "flex-config-derive"
-version = "0.1.0"
-dependencies = [
  "proc-macro2",
  "quote",
+ "serde",
  "syn 2.0.119",
+ "toml",
 ]
 
 [[package]]
@@ -1367,6 +1359,7 @@ dependencies = [
  "flex-as3",
  "flex-compiler-core",
  "flex-config",
+ "flex-config-derive",
  "flex-linker",
  "flex-media",
  "flex-swc",

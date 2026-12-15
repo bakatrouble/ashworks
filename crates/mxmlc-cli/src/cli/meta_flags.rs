@@ -1,44 +1,44 @@
 //! `-metadata.*` / `-raw-metadata` CLI folding (extracted from
 //! [`super::framework`] so both files stay under the layout cap).
 
-use super::args::Args;
+use super::config_args::mxmlc_args::MxmlcArgs;
 use crate::movie;
 
 /// Fold `-metadata.*` / `-raw-metadata` into the metadata configuration
 /// (`MetadataConfiguration` handlers: title/description are `x-default`
 /// map entries, publishers/creators/contributors/languages accumulate,
 /// localized options take `<text> <lang>`).
-pub(crate) fn metadata_overrides(args: &Args) -> movie::metadata::MetadataConfig {
+pub(crate) fn metadata_overrides(args: &MxmlcArgs) -> movie::metadata::MetadataConfig {
     let mut out = movie::metadata::MetadataConfig::default();
-    if let Some(title) = &args.swc.dotted.metadata_title {
+    if let Some(title) = &args.dotted.metadata_title {
         out.title = Some(title.clone());
     }
-    if let Some(description) = &args.swc.dotted.metadata_description {
+    if let Some(description) = &args.dotted.metadata_description {
         out.description = Some(description.clone());
     }
-    if let Some(publisher) = &args.swc.dotted.metadata_publisher {
+    if let Some(publisher) = &args.dotted.metadata_publisher {
         out.publishers.push(publisher.clone());
     }
-    if let Some(creator) = &args.swc.dotted.metadata_creator {
+    if let Some(creator) = &args.dotted.metadata_creator {
         out.creators.push(creator.clone());
     }
     out.contributors
-        .clone_from(&args.swc.dotted.metadata_contributor);
-    out.languages.clone_from(&args.swc.dotted.metadata_language);
-    if let Some(date) = &args.swc.dotted.metadata_date {
+        .clone_from(&args.dotted.metadata_contributor);
+    out.languages.clone_from(&args.dotted.metadata_language);
+    if let Some(date) = &args.dotted.metadata_date {
         out.date = Some(date.clone());
     }
-    for value in &args.swc.dotted.metadata_localized_title {
+    for value in &args.dotted.metadata_localized_title {
         if let Some((title, lang)) = split_metadata_pair(value) {
             out.set_localized_title(&lang, &title);
         }
     }
-    for value in &args.swc.dotted.metadata_localized_description {
+    for value in &args.dotted.metadata_localized_description {
         if let Some((text, lang)) = split_metadata_pair(value) {
             out.set_localized_description(&lang, &text);
         }
     }
-    if let Some(raw) = &args.swc.dotted.raw_metadata {
+    if let Some(raw) = &args.dotted.raw_metadata {
         out.raw = Some(raw.clone());
     }
     out

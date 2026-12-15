@@ -1,6 +1,7 @@
-//! Compiler-options group (defined once via `#[derive(FlexConfig)]`).
-//! Dotted/prefix-less spellings stay separate fields in slice 1;
-//! `*_value` accessors merge them as `Args::cli_overrides` does.
+//! Compiler-options group (defined once via `#[derive(FlexConfig)]`
+//! in `mxmlc-cli`, its consumer). Dotted/prefix-less spellings stay
+//! separate fields; `*_value` accessors merge them exactly as the
+//! former `Args::cli_overrides` did.
 
 use flex_config_derive::FlexConfig;
 
@@ -117,11 +118,15 @@ pub struct Compiler {
     #[flex(compat = "compiler.mobile", value_name = "bool")]
     pub compiler_mobile: Option<bool>,
 
-    /// Incremental (Java `-compiler.incremental`). The queued
-    /// incremental lane's `--incremental-cache-dir` lands beside this
-    /// flag in a later slice (see `docs/workflow/config-crate.md`).
+    /// Incremental (Java `-compiler.incremental`).
     #[flex(compat = "compiler.incremental", value_name = "bool")]
     pub compiler_incremental: Option<bool>,
+
+    /// Persistent per-unit cache directory (port-only
+    /// `--incremental-cache-dir`; see `docs/workflow/incremental.md`).
+    /// Absent disables the cache entirely.
+    #[flex(compat = "incremental-cache-dir", value_name = "dir")]
+    pub incremental_cache_dir: Option<String>,
 
     /// Doc flag (Java `-compiler.doc`).
     #[flex(compat = "compiler.doc", value_name = "bool")]
@@ -266,7 +271,7 @@ impl Compiler {
     /// Kept AS3 metadata via `split_multi` (`None` when never given).
     #[must_use]
     pub fn keep_as3_metadata_values(&self) -> Option<Vec<String>> {
-        super::normalize::split_multi(&self.compiler_keep_as3_metadata)
+        flex_config::normalize::split_multi(&self.compiler_keep_as3_metadata)
     }
 
     /// All `-define` values (short spelling first, as the driver's

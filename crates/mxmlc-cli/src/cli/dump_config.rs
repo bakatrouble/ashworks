@@ -5,17 +5,17 @@ use std::process::ExitCode;
 
 use flex_config::FlexConfig;
 
-use super::args::Args;
+use super::config_args::mxmlc_args::MxmlcArgs;
 
 /// `-dump-config` side effect (dumps the config, then links).
 /// Returns `Some(code)` when the driver should stop.
 pub(crate) fn maybe_dump_config(
-    parsed: &Args,
+    parsed: &MxmlcArgs,
     config: &FlexConfig,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
 ) -> Option<ExitCode> {
-    let dump_path = parsed.dump_config.as_ref()?;
+    let dump_path = parsed.output.dump_config.as_ref()?;
     // The reference prints the tracked `output` value as given on the
     // command line; runners rewrite `-output` to an absolute path, so
     // relativize it against the workdir before dumping (the fingerprint

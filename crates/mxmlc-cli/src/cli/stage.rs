@@ -33,6 +33,9 @@ pub(crate) fn stage_inputs(
     let config = request.config;
     let tokens = request.tokens;
     let args = request.args;
+    // Short group aliases keep staging calls on single lines.
+    let paths = &args.paths;
+    let swc_rsl = &args.swc_rsl;
     let config_texts = request.config_texts;
     let Some(mime) = diagnostics::mime_for_target(target) else {
         // Java reports the canonical absolute file name here
@@ -62,7 +65,7 @@ pub(crate) fn stage_inputs(
     // Effective locales: CLI `-locale` wins, else config `<locale>`.
     let locales = config.compiler.locale.value.clone();
     // Compat option errors surface before any compile work (exit 1).
-    let cli_rsl_errors = staging::validate::validate_rsl_cli(&args.runtime_shared_library_path);
+    let cli_rsl_errors = staging::validate::validate_rsl_cli(&swc_rsl.runtime_shared_library_path);
     let (_, cfg_rsl_errors) = flex_config::compat::wire::resolve_rsls(&text_refs, &[]);
     if !cli_rsl_errors.is_empty() || !cfg_rsl_errors.is_empty() {
         for line in &cli_rsl_errors {
@@ -75,8 +78,8 @@ pub(crate) fn stage_inputs(
     }
     // RSL linkage: explicit `-static-link…` wins; else a CLI
     // `-runtime-shared-library-path` forces dynamic; else config default.
-    let cli_rsl_values = args.runtime_shared_library_path.clone();
-    let static_link = match args.static_link_rsl {
+    let cli_rsl_values = swc_rsl.runtime_shared_library_path.clone();
+    let static_link = match swc_rsl.static_link_rsl {
         Some(v) => v,
         None if !cli_rsl_values.is_empty() => false,
         None => extra.static_link_rsl,
@@ -100,9 +103,9 @@ pub(crate) fn stage_inputs(
         (Vec::new(), Vec::new())
     };
     let loaderless = mime == flex_compiler_core::mime::AS
-        && args.frames_frame.is_empty()
+        && swc_rsl.frames_frame.is_empty()
         && extra.frames.is_empty();
-    let explicit_dynamic = args.static_link_rsl == Some(false);
+    let explicit_dynamic = swc_rsl.static_link_rsl == Some(false);
     let digest_fatal = !digest_failures.is_empty()
         && (!loaderless
             || explicit_dynamic
@@ -116,7 +119,7 @@ pub(crate) fn stage_inputs(
         return Err(ExitCode::from(1));
     }
     // Services destinations without channels fail with one clean line.
-    if let Some(line) = super::validate_stage::check_services_content(&args.swc.compiler_services) {
+    if let Some(line) = super::validate_stage::check_services_content(&paths.compiler_services) {
         let _ = writeln!(stderr, "{line}");
         return Err(ExitCode::from(1));
     }
@@ -128,7 +131,7 @@ pub(crate) fn stage_inputs(
     // Strict frames: label-first + colon-folded, config + CLI merged
     // (`BadFrameParameters` exit 1, like `FramesConfiguration.cfgFrame`).
     let (strict_frames, frame_errors) =
-        flex_config::compat::wire::resolve_frames(&text_refs, &args.frames_frame);
+        flex_config::compat::wire::resolve_frames(&text_refs, &swc_rsl.frames_frame);
     if !frame_errors.is_empty() {
         for err in &frame_errors {
             let _ = writeln!(stderr, "{err}");
@@ -173,7 +176,7 @@ pub(crate) fn stage_inputs(
                 text,
                 config.compiler.show_actionscript_warnings.value,
                 config.compiler.show_binding_warnings.value,
-                &args.swc.includes,
+                &swc_rsl.includes,
             ));
         }
     }
@@ -191,9 +194,11 @@ pub(crate) fn stage_inputs(
     // manifests are `CannotOpen` errors.
     let (manifests, ns_errors) = match &request.shared {
         Some(shared) => shared.borrow_mut().manifests(|| {
-            staging::paths::load_manifests_strict(&text_refs, &args.namespace, &tokens.flexlib)
+            staging::paths::load_manifests_strict(&text_refs, &paths.namespace, &tokens.flexlib)
         }),
-        None => staging::paths::load_manifests_strict(&text_refs, &args.namespace, &tokens.flexlib),
+        None => {
+            staging::paths::load_manifests_strict(&text_refs, &paths.namespace, &tokens.flexlib)
+        }
     };
     if !ns_errors.is_empty() {
         for line in &ns_errors {
@@ -213,7 +218,7 @@ pub(crate) fn stage_inputs(
     }
     // `-includes` classes stage as roots before the sibling pull,
     // so references from included units pull too.
-    staging::pull::stage_include_sources(&mut roots, &args.swc.includes, &source_path);
+    staging::pull::stage_include_sources(&mut roots, &swc_rsl.includes, &source_path);
     // Source-path sibling pull (`SourceList` half of
     // `resolveInheritance`): unprovided syntactic references become roots.
     roots.extend(staging::pull::stage_sibling_sources(&roots, &source_path));
@@ -228,15 +233,15 @@ pub(crate) fn stage_inputs(
         Vec::new()
     };
     let (theme_files, missing_themes) = match &request.shared {
-        Some(shared) => shared
-            .borrow_mut()
-            .themes(|| staging::paths::resolve_themes(&args.theme, &extra.themes, &tokens.flexlib)),
-        None => staging::paths::resolve_themes(&args.theme, &extra.themes, &tokens.flexlib),
+        Some(shared) => shared.borrow_mut().themes(|| {
+            staging::paths::resolve_themes(&paths.theme, &extra.themes, &tokens.flexlib)
+        }),
+        None => staging::paths::resolve_themes(&paths.theme, &extra.themes, &tokens.flexlib),
     };
     if !missing_themes.is_empty() {
         // Reference `CannotOpen` (exit 1); the winning layer names the
         // source (CLI themes win over config themes in `resolve_themes`).
-        let source = if args.theme.is_empty() {
+        let source = if paths.theme.is_empty() {
             "flex-config.xml"
         } else {
             "command line"
@@ -329,14 +334,15 @@ pub(crate) fn stage_inputs(
     let extern_declared = staging::swc_inputs::has_config_external_library_declaration(
         config_texts,
         &tokens.flexlib,
-        args.target_player
+        args.output
+            .target_player
             .as_deref()
             .unwrap_or(&config.target_player.value),
     );
     // A replacement `-load-config` chain owns the extern set completely;
     // the append form (`+=`) keeps the default config's globals, as does
     // an empty CLI config list (hermetic fixture runs).
-    let replacement_config = !args.load_config.is_empty() && !args.load_config_append();
+    let replacement_config = !args.invocation.load_config.is_empty() && !args.load_config_append();
     if mime == flex_compiler_core::mime::AS
         && extern_declared
         && replacement_config
@@ -349,7 +355,7 @@ pub(crate) fn stage_inputs(
 
     // Bare `-runtime-shared-libraries` URLs (always runtime-loaded).
     let mut runtime_urls: Vec<String> = Vec::new();
-    for value in &args.swc.runtime_shared_libraries {
+    for value in &swc_rsl.runtime_shared_libraries {
         for piece in value.split(',') {
             let piece = piece.trim();
             if !piece.is_empty() && !runtime_urls.contains(&piece.to_string()) {
@@ -363,7 +369,7 @@ pub(crate) fn stage_inputs(
     let (compat_version, swc_version_offenders) =
         super::validate_stage::swc_version_check(&symbols, args);
 
-    if args.swc.benchmark == Some(true) {
+    if swc_rsl.benchmark == Some(true) {
         let loaded = libpath.as_ref().map_or(0, |l| l.locations().len());
         for line in super::validate_stage::benchmark_stage_lines(loaded) {
             let _ = writeln!(stdout, "{line}");

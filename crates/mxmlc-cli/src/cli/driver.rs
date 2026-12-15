@@ -5,11 +5,12 @@ use std::process::ExitCode;
 
 use clap::Parser as _;
 
-use super::args::{Args, normalize_java_flags};
 use super::compile::{CompileRequest, compile_target};
+use super::config_args::mxmlc_args::MxmlcArgs;
 use super::early_exit::early_exit;
 use super::layer::{resolve_config, token_context};
 use super::{extract_dup_var, extract_unknown_var, is_interspersed};
+use flex_config::normalize::normalize_java_flags;
 use flex_config::{FlexConfig, TokenContext};
 
 /// Parse CLI args; on clap failure emit the reference `StartMessage` +
@@ -19,10 +20,10 @@ fn parse_cli_args(
     append: bool,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
-) -> Result<Args, ExitCode> {
+) -> Result<MxmlcArgs, ExitCode> {
     // `AmbiguousParse`: `-compiler.locale en_US Hello.as` cannot be split
     // between the list option and the default file specs.
-    if let Some(var) = super::args::ambiguous_list_var(&args) {
+    if let Some(var) = flex_config::normalize::ambiguous_list_var(&args) {
         let _ = write!(stdout, "{}", super::help::start_message());
         let _ = write!(
             stderr,
@@ -31,21 +32,15 @@ fn parse_cli_args(
         );
         return Err(ExitCode::from(1));
     }
-    match Args::try_parse_from(std::iter::once("mxmlc-cli".to_string()).chain(args)) {
+    match MxmlcArgs::try_parse_from(std::iter::once("mxmlc-cli".to_string()).chain(args)) {
         Ok(mut parsed) => {
-            parsed.load_config_append = append;
+            parsed.invocation.load_config_append = append;
             // `-define` arity is a CLI-parse error in the reference
             // (`IncorrectArgumentCount`, no `Loading` line): values that do
             // not split into exactly 2 comma parts fail before any config
             // file loads. Shape errors (`BadDefinition`) surface later at
             // commit time instead.
-            for value in parsed
-                .swc
-                .dotted
-                .define
-                .iter()
-                .chain(parsed.swc.dotted.compiler_define.iter())
-            {
+            for value in parsed.compiler.define_values() {
                 let got = value
                     .split(',')
                     .map(str::trim)
@@ -106,7 +101,7 @@ type LoadedDriverConfig = (
 /// MustSpecifyTarget). Returns the config, its raw texts, and the
 /// targets (a lone target in legacy single-target mode).
 fn load_driver_config(
-    parsed: &Args,
+    parsed: &MxmlcArgs,
     tokens: &TokenContext,
     raw: &[String],
     stdout: &mut dyn std::fmt::Write,
@@ -164,9 +159,9 @@ fn load_driver_config(
     // Targetless resource-module compile (after `Loading`, no banner).
     // Multi-target specs are targets, so the targetless path is off.
     if let Some(result) = super::resource_module::resource_module_target(
-        parsed.file_specs.is_empty() && parsed.target.is_empty(),
-        &parsed.swc.include_resource_bundles,
-        &parsed.source_path,
+        parsed.file_specs.is_empty() && parsed.output.target.is_empty(),
+        &parsed.swc_rsl.include_resource_bundles,
+        &parsed.paths.source_path,
         &config.compiler.locale.value,
         stderr,
     ) {
@@ -195,7 +190,7 @@ fn load_driver_config(
     // shared CLI surface (mixing, malformed values, output conflicts).
     // The config above resolved with no sibling `<target>-config.xml`
     // layer: one invocation, one shared config (see `multi_target`).
-    if !parsed.target.is_empty() {
+    if !parsed.output.target.is_empty() {
         let specs = super::multi_target::validate_target_specs(parsed, stdout, stderr)?;
         return Ok((config, config_texts, loaded, specs));
     }
@@ -259,13 +254,13 @@ pub(crate) fn run_inner(
     // collection point; capture it in json/sarif modes (text mode
     // never wraps), render once at the end, keep the text exit code.
     let format = flex_compiler_core::structdiag::DiagnosticsFormat::from_flag(
-        parsed.diagnostics_format.as_deref(),
+        parsed.diagnostics.diagnostics_format.as_deref(),
     );
     flex_compiler_core::structdiag::run_structured(
         format,
         "mxmlc",
         env!("CARGO_PKG_VERSION"),
-        parsed.diagnostics_output.as_deref(),
+        parsed.diagnostics.diagnostics_output.as_deref(),
         stdout,
         stderr,
         |out, err| run_after_parse(&parsed, raw, &tokens, out, err),
@@ -275,7 +270,7 @@ pub(crate) fn run_inner(
 /// Post-parse driver body (config load → compile), split out of
 /// [`run_inner`] so structured mode can wrap `stderr` once.
 fn run_after_parse(
-    parsed: &Args,
+    parsed: &MxmlcArgs,
     raw: &[String],
     tokens: &TokenContext,
     stdout: &mut dyn std::fmt::Write,
@@ -314,7 +309,7 @@ fn run_after_parse(
     }
     // Deprecated `compiler.fonts.flash-type` (set on the command line)
     // warns at configuration commit, before the `-warnings` re-setup.
-    if parsed.swc.dotted.compiler_fonts_flash_type.is_some() {
+    if parsed.compiler.compiler_fonts_flash_type.is_some() {
         let _ = writeln!(
             stderr,
             "Warning: 'compiler.fonts.flash-type' has been deprecated since 3.0. Please use 'compiler.fonts.advanced-anti-aliasing'."
@@ -325,7 +320,7 @@ fn run_after_parse(
     }
     // Multi-target mode (`--target` given): every spec against the one
     // shared config above, all attempted, aggregated exit code.
-    if !parsed.target.is_empty() {
+    if !parsed.output.target.is_empty() {
         return super::multi_target::run_targets(
             &targets,
             &config,
@@ -346,7 +341,7 @@ fn run_after_parse(
             args: parsed,
             config_texts: &config_texts,
             config_paths: &config_paths,
-            link_report: parsed.link_report.as_deref(),
+            link_report: parsed.output.link_report.as_deref(),
             output_override: None,
             ignore_shared_output: false,
             shared: None,

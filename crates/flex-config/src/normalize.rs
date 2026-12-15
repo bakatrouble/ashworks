@@ -1,11 +1,15 @@
-//! Java argv normalization, moved here from `mxmlc-cli` (`cli/args.rs`)
-//! with behavior identical to the original: single-dash long spellings
-//! (`-output=x`, `-compiler.debug`) are rewritten to the two-dash forms
-//! clap expects, Java `+=` append markers are stripped, and the scalar
-//! `+flexlib` / `+configname` tokens map to `--flexlib` / `--configname`.
-//! Unknown spellings pass through and fail as clap errors, exactly as
-//! before. `mxmlc-cli` keeps its own copy in slice 1 (zero behavior
-//! change there); slice 2 deletes it and calls this module.
+//! Java argv normalization, originally in `mxmlc-cli` (`cli/args.rs`),
+//! via slice 1's `flex-config-cli`, now here with behavior identical
+//! to the original: single-dash long spellings (`-output=x`,
+//! `-compiler.debug`) are rewritten to the two-dash forms clap
+//! expects, Java `+=` append markers are stripped, and the scalar
+//! `+flexlib` / `+configname` tokens map to `--flexlib` /
+//! `--configname`. Unknown spellings pass through and fail as clap
+//! errors, exactly as before. This generic runtime lives in
+//! `flex-config`, not the `flex-config-derive` proc-macro crate: a
+//! proc-macro crate cannot export runtime items for downstream
+//! code to call (see `group.rs`); `mxmlc-cli` (and later `compc-cli`
+//! via [`normalize_with_flags`]) consume it from here.
 
 /// Long flags the Java launcher spells with one dash (`mxmlc` table,
 /// copied verbatim from `mxmlc-cli/src/cli/args.rs`).
@@ -71,7 +75,7 @@ pub fn normalize_java_flags(args: &[String]) -> Vec<String> {
 
 /// [`normalize_java_flags`] with a caller-supplied long-flag table
 /// (the `compc` table differs: `directory`, `include-*`, `size-report`,
-/// `compute-digest`, `verbose-stacktraces`, ...; slice 2 passes it here).
+/// `compute-digest`, `verbose-stacktraces`, ...; compc passes it here).
 #[must_use]
 pub fn normalize_with_flags(args: &[String], long_flags: &[&str]) -> Vec<String> {
     args.iter()

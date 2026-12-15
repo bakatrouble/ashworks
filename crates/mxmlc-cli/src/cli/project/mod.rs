@@ -26,9 +26,10 @@ use std::process::ExitCode;
 
 use clap::Parser as _;
 
-use super::args::{Args, normalize_java_flags};
+use super::config_args::mxmlc_args::MxmlcArgs;
 use super::help::{HELP_SUFFIX, start_message};
 use argv::{argv_for_target, explicit_scalars};
+use flex_config::normalize::normalize_java_flags;
 use resolve::resolve_path;
 
 /// Lexically absolutize `path` against `base` and normalize `.`/`..`
@@ -158,7 +159,7 @@ pub fn maybe_run_project(
     custom_tokens: &[(String, String)],
 ) -> Option<ExitCode> {
     let normalized = normalize_java_flags(raw);
-    let Ok(parsed) = Args::try_parse_from(
+    let Ok(parsed) = MxmlcArgs::try_parse_from(
         std::iter::once("mxmlc-cli".to_string()).chain(normalized.iter().cloned()),
     ) else {
         return None;
@@ -167,8 +168,8 @@ pub fn maybe_run_project(
         .iter()
         .take_while(|token| token.as_str() != "--")
         .collect();
-    if parsed.version
-        || !parsed.help.is_empty()
+    if parsed.invocation.version
+        || !parsed.invocation.help.is_empty()
         || before_dashdash
             .iter()
             .any(|token| token.as_str() == "--help" || token.as_str() == "-help")
@@ -179,10 +180,10 @@ pub fn maybe_run_project(
     // Auto-discovery only when no source file was given (and not the
     // targetless resource-module shape): explicit `--project` always
     // activates project mode.
-    let project_path = if let Some(given) = &parsed.project {
+    let project_path = if let Some(given) = &parsed.invocation.project {
         absolutize_lexical(&cwd, Path::new(given))
     } else {
-        if !parsed.file_specs.is_empty() || !parsed.swc.include_resource_bundles.is_empty() {
+        if !parsed.file_specs.is_empty() || !parsed.swc_rsl.include_resource_bundles.is_empty() {
             return None;
         }
         discover(&cwd)?
@@ -193,6 +194,7 @@ pub fn maybe_run_project(
     let shown = project_path.to_string_lossy().into_owned();
     let Ok(text) = std::fs::read_to_string(&project_path) else {
         let given = parsed
+            .invocation
             .project
             .as_deref()
             .unwrap_or(shown.as_str())
@@ -250,7 +252,7 @@ fn run_filespec(
     project: &ProjectFile,
     project_dir: &Path,
     cwd: &Path,
-    parsed: &Args,
+    parsed: &MxmlcArgs,
     explicit: &HashSet<String>,
     base: Vec<String>,
     tokens: Vec<String>,
