@@ -220,6 +220,7 @@ fn detail(
         has_method,
         is_static: false,
         is_const: false,
+        is_data: false,
         param_types: Vec::new(),
         value_type: None,
     }

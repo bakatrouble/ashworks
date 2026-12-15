@@ -50,10 +50,11 @@ pub(crate) fn open_entries(
 }
 
 /// Whether a trait is a data slot (`var`/`const`) rather than a
-/// method or accessor: readable, not a method, and writable or
-/// const (getters share the get-only shape but are accessors).
+/// method or accessor. Keyed on the recorded kind, not the
+/// get/set shape: a getter+setter pair (e.g. framework
+/// `moduleFactory`) shares the slot's get+set shape.
 pub(crate) fn data_trait(d: &crate::typed::MemberDetail) -> bool {
-    d.has_get && !d.has_method && (d.has_set || d.is_const)
+    d.is_data
 }
 
 /// `hasNames` access-kind match for a data trait: the slot carries

@@ -203,6 +203,10 @@ pub struct MemberDetail {
     /// `const` data trait (distinguishes const slots from getters,
     /// which share the get-only shape).
     pub is_const: bool,
+    /// Data slot (`var`/`const` trait) rather than a method or
+    /// accessor: a getter+setter pair shares the get+set shape of a
+    /// slot, so kind checks key on this (`FlowAnalyzer.java:3787`).
+    pub is_data: bool,
     /// Declared parameter types for method/function traits, in
     /// printed (dotted) form; `*` for untyped/`*`/rest parameters.
     /// Empty for fields and getters. Mirrors the ASC

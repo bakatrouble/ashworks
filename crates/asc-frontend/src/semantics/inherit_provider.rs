@@ -288,6 +288,7 @@ pub(crate) fn member_details_of(
                     has_method: false,
                     is_static,
                     is_const: v.is_const,
+                    is_data: true,
                     param_types: Vec::new(),
                     value_type: b.ty.as_ref().map(crate::ast::TypeExpression::qualified),
                 })
@@ -303,6 +304,7 @@ pub(crate) fn member_details_of(
                 has_method: !f.is_getter && !f.is_setter,
                 is_static: f.attrs.iter().any(|a| a == "static"),
                 is_const: false,
+                is_data: false,
                 param_types: sig_param_types(&f.sig.params),
                 value_type: f
                     .sig

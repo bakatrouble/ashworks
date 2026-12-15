@@ -65,6 +65,7 @@ impl Resolver {
                         has_method: !attrs.iter().any(|a| a == "get" || a == "set"),
                         is_static: false,
                         is_const: false,
+                        is_data: false,
                         param_types: super::inherit_provider::sig_param_types(&sig.params),
                         value_type: sig
                             .return_type

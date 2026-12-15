@@ -88,17 +88,20 @@ pub(crate) fn merge_trait_detail(
 ) {
     use asc_frontend::typed::MemberDetail;
     use swf::avm2::types::TraitKind;
-    let (has_get, has_set, has_method, is_const) = match kind {
-        TraitKind::Slot { .. } => (true, true, false, false),
-        TraitKind::Const { .. } => (true, false, false, true),
-        TraitKind::Getter { .. } => (true, false, false, false),
-        TraitKind::Setter { .. } => (false, true, false, false),
-        TraitKind::Method { .. } | TraitKind::Function { .. } => (false, false, true, false),
+    let (has_get, has_set, has_method, is_const, is_data) = match kind {
+        TraitKind::Slot { .. } => (true, true, false, false, true),
+        TraitKind::Const { .. } => (true, false, false, true, true),
+        TraitKind::Getter { .. } => (true, false, false, false, false),
+        TraitKind::Setter { .. } => (false, true, false, false, false),
+        TraitKind::Method { .. } | TraitKind::Function { .. } => (false, false, true, false, false),
         TraitKind::Class { .. } => return,
     };
+    // Merge key includes the data/accessor group: a slot and an
+    // accessor pair sharing a name (different namespaces) must not
+    // collapse into one detail (kind checks key on `is_data`).
     if let Some(existing) = details
         .iter_mut()
-        .find(|d| d.name == name && d.is_static == is_static)
+        .find(|d| d.name == name && d.is_static == is_static && d.is_data == is_data)
     {
         for ns in namespaces {
             if !existing.namespaces.contains(&ns) {
@@ -124,6 +127,7 @@ pub(crate) fn merge_trait_detail(
             has_method,
             is_static,
             is_const,
+            is_data,
             param_types,
             value_type,
         });
