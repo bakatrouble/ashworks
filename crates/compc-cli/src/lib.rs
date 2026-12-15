@@ -8,8 +8,8 @@
 
 pub mod args;
 pub mod assets;
-pub(crate) mod clap_args;
 pub mod config;
+pub(crate) mod config_args;
 pub mod deps;
 pub mod help;
 pub mod library;

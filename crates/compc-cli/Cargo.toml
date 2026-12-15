@@ -23,9 +23,11 @@ clap = { workspace = true, features = ["derive"] }
 flex-as3 = { workspace = true }
 flex-compiler-core = { workspace = true }
 flex-config = { workspace = true }
+flex-config-derive = { workspace = true }
 flex-media = { workspace = true }
 flex-swc = { workspace = true }
 flex-swf = { workspace = true }
+serde = { workspace = true, features = ["derive"] }
 sha2 = { workspace = true }
 zip = { workspace = true }
 

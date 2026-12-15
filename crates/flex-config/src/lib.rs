@@ -34,8 +34,14 @@ pub use cli_layer::CliOverrides;
 pub use error::ConfigError;
 
 pub mod compat;
+pub mod defs;
 pub mod group;
 pub mod normalize;
+
+// The `FlexConfig` derive generates code naming `::flex_config`
+// (see `group`); inside this crate that path must resolve to
+// ourselves for the shared `defs` groups.
+extern crate self as flex_config;
 
 /// Crate identifier, mirroring the Java package family it ports.
 pub const CRATE_NAME: &str = "flex-config";

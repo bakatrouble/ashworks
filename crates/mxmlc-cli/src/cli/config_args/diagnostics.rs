@@ -1,27 +1,31 @@
-//! Diagnostics/check group (defined once via `#[derive(FlexConfig)]`).
+//! Diagnostics extras (`mxmlc`-only remainder, defined once via
+//! `#[derive(FlexConfig)]`): the port-only `--check` flag and
+//! `--diagnostics-output` as `Option<PathBuf>`. The shared
+//! `--diagnostics-format` field lives in
+//! `flex_config::defs::Diagnostics` (slice 3a); `compc` rejects
+//! `--check` as an unknown variable and defines
+//! `--diagnostics-output` itself as `Option<String>` (the
+//! `PathBuf` parser rejects an empty value, the `String`
+//! parser accepts it).
 
 use std::path::PathBuf;
 
 use flex_config_derive::FlexConfig;
 
-/// Check mode and structured-diagnostics flags.
+/// Port-only check mode and the diagnostics-output file.
 #[derive(Debug, Default, Clone, PartialEq, Eq, FlexConfig)]
-pub struct Diagnostics {
+pub struct DiagnosticsExtras {
     /// Check only (port-only): full diagnostics, no SWF/link/output
     /// writes (see `docs/workflow/check-mode.md`).
     #[flex(compat = "check", value_name = "bool")]
     pub check: Option<bool>,
-
-    /// Diagnostics format: `text` (default), `json` or `sarif`.
-    #[flex(compat = "diagnostics-format", value_name = "format", possible = ["text", "json", "sarif"])]
-    pub diagnostics_format: Option<String>,
 
     /// Structured diagnostics file (default stdout; json/sarif only).
     #[flex(compat = "diagnostics-output", value_name = "filename")]
     pub diagnostics_output: Option<PathBuf>,
 }
 
-impl Diagnostics {
+impl DiagnosticsExtras {
     /// Effective `--check` mode (`--check=false` is a normal compile).
     #[must_use]
     pub fn is_check_mode(&self) -> bool {

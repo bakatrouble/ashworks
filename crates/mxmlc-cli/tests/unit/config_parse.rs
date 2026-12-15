@@ -179,6 +179,11 @@ fn matrix_rejects() {
         // Attached short value is not a spelling (normalize rewrites
         // multi-char single-dash forms to unknown longs), as before.
         &["-j4", "Main.mxml"][..],
+        // `PathBuf` fields reject empty values (slice 3a: this is
+        // why `link-report`/`diagnostics-output` stay per-consumer
+        // — compc's `String` fields accept `--link-report=`).
+        &["--link-report=", "Main.mxml"][..],
+        &["--diagnostics-output=", "Main.mxml"][..],
     ] {
         parse_err(raw);
     }
@@ -228,11 +233,11 @@ fn jobs_spellings_and_effective_values() {
 #[test]
 fn invocation_and_plus_tokens() {
     let parsed = parse_ok(&["+flexlib=/opt/fx", "+configname=air", "Main.mxml"]);
-    assert_eq!(parsed.invocation.flexlib.as_deref(), Some("/opt/fx"));
-    assert_eq!(parsed.invocation.configname.as_deref(), Some("air"));
+    assert_eq!(parsed.tokens.flexlib.as_deref(), Some("/opt/fx"));
+    assert_eq!(parsed.tokens.configname.as_deref(), Some("air"));
     // Bare `+flexlib` maps through normalize like the `=` form.
     let parsed = parse_ok(&["+flexlib", "/opt/fx", "Main.mxml"]);
-    assert_eq!(parsed.invocation.flexlib.as_deref(), Some("/opt/fx"));
+    assert_eq!(parsed.tokens.flexlib.as_deref(), Some("/opt/fx"));
     assert!(parse_ok(&["--version"]).invocation.version);
     assert_eq!(parse_ok(&["-help", "xyz"]).invocation.help, vec!["xyz"]);
     assert!(parse_ok(&["-load-config+=a.xml", "Main.mxml"]).load_config_append());
@@ -298,15 +303,15 @@ fn check_diagnostics_and_multi() {
     );
     assert_eq!(
         parsed
-            .diagnostics
+            .diagnostics_extras
             .diagnostics_output
             .as_deref()
             .map(|p| p.to_string_lossy()),
         Some("out.json".into())
     );
-    // Multi-target specs land in OutputTarget.target.
+    // Multi-target specs land in OutputExtras.target.
     let parsed = parse_ok(&["--target=src/A.mxml=bin/A.swf", "--target=src/B.mxml"]);
-    assert_eq!(parsed.output.target.len(), 2);
+    assert_eq!(parsed.output_extras.target.len(), 2);
     assert!(parsed.file_specs.is_empty());
 }
 

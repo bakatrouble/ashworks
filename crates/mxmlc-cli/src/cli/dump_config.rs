@@ -15,7 +15,7 @@ pub(crate) fn maybe_dump_config(
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
 ) -> Option<ExitCode> {
-    let dump_path = parsed.output.dump_config.as_ref()?;
+    let dump_path = parsed.output_extras.dump_config.as_ref()?;
     // The reference prints the tracked `output` value as given on the
     // command line; runners rewrite `-output` to an absolute path, so
     // relativize it against the workdir before dumping (the fingerprint

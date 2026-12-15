@@ -1,25 +1,20 @@
-//! Output/target group (defined once via `#[derive(FlexConfig)]`).
+//! Output extras (`mxmlc`-only remainder, defined once via
+//! `#[derive(FlexConfig)]`): `-swf-version`, `-dump-config`, and
+//! the port-only multi-target `--target` spec, plus `-link-report`
+//! as `Option<PathBuf>`. The shared `-output` / `-target-player`
+//! fields live in `flex_config::defs::OutputTarget` (slice 3a);
+//! `compc` rejects the three `mxmlc`-only fields here as unknown
+//! variables, and defines `-link-report` itself as
+//! `Option<String>` (the `PathBuf` parser rejects an empty
+//! `--link-report=` value, the `String` parser accepts it).
 
 use std::path::PathBuf;
 
 use flex_config_derive::FlexConfig;
 
-/// Output and target-version flags.
+/// `mxmlc`-only output flags.
 #[derive(Debug, Default, Clone, PartialEq, Eq, FlexConfig)]
-pub struct OutputTarget {
-    /// Output file (Java `-output`; `None` derives `<target>.swf`).
-    #[flex(
-        compat = "output",
-        gnu = "output",
-        short = 'o',
-        value_name = "filename"
-    )]
-    pub output: Option<String>,
-
-    /// Target player version (Java `-target-player`).
-    #[flex(compat = "target-player", value_name = "version")]
-    pub target_player: Option<String>,
-
+pub struct OutputExtras {
     /// SWF version (Java `-swf-version`).
     #[flex(compat = "swf-version", value_name = "version")]
     pub swf_version: Option<String>,

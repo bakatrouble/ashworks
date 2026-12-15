@@ -74,6 +74,15 @@ fn opt_string_expr(spec: &FieldSpec, expr: TokenStream) -> TokenStream {
         expr = quote!(#expr.num_args(#range)
             .require_equals(true)
             .default_missing_value(#missing));
+    } else if let Some(range) = spec.num_args {
+        // `num_args = "0..=1"` without `default_missing` is compc's
+        // accepted-and-ignored toggle shape (`-strict`, `-benchmark`,
+        // `-verbose-stacktraces`): a bare occurrence carries no
+        // value, a space/`=` value is taken as-is, and a second
+        // occurrence is still a single-set error.
+        let range = range.tokens();
+        expr = quote!(#expr.num_args(#range));
+    }
     }
     expr
 }

@@ -1,11 +1,16 @@
-//! Invocation group: version/help triggers, config-file selection and
-//! the `flexlib`/`configname` tokens (defined once via
-//! `#[derive(FlexConfig)]`; see `docs/workflow/config-crate.md`).
+//! Invocation group (`mxmlc`-only remainder, defined once via
+//! `#[derive(FlexConfig)]`): version/help triggers, config-file
+//! selection and the port-only `-project` flag. The `flexlib`/
+//! `configname` tokens are shared with `compc` and live in
+//! `flex_config::defs::InvocationTokens` (slice 3a); the shapes
+//! here diverge from `compc`'s (version is a `SetTrue` flag and
+//! help is a keyword list in `mxmlc`, both optional-value bools
+//! in `compc`; `-load-config` takes a required value here and an
+//! optional one there), so they stay per-consumer.
 
 use flex_config_derive::FlexConfig;
 
-/// Invocation-level flags (version/help, `-load-config`, `-project`,
-/// `-flexlib`, `-configname`).
+/// Invocation-level flags (version/help, `-load-config`, `-project`).
 #[derive(Debug, Default, Clone, PartialEq, Eq, FlexConfig)]
 pub struct Invocation {
     /// Print version and build stamp and exit
@@ -33,20 +38,4 @@ pub struct Invocation {
     /// `flex-config.xml` defaults (no Java counterpart).
     #[flex(compat = "project", value_name = "filename")]
     pub project: Option<String>,
-
-    /// Flex framework directory (`application.home/frameworks`,
-    /// else `FLEX_HOME`, else `"."`). Env layer: `$FLEX_HOME` gains
-    /// the `frameworks` segment (`env_suffix`); the launcher's
-    /// `+flexlib=` token normalizes to this flag (see `normalize`).
-    #[flex(
-        compat = "flexlib",
-        value_name = "path",
-        env = "FLEX_HOME",
-        env_suffix = "/frameworks"
-    )]
-    pub flexlib: Option<String>,
-
-    /// Config name (default `flex`) for the default config path.
-    #[flex(compat = "configname", value_name = "name")]
-    pub configname: Option<String>,
 }

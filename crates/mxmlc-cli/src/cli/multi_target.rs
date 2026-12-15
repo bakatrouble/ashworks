@@ -137,8 +137,8 @@ pub(crate) fn validate_target_specs(
             "command line: Error: --target may not be combined with file-spec arguments",
         ));
     }
-    let mut specs = Vec::with_capacity(parsed.output.target.len());
-    for raw in &parsed.output.target {
+    let mut specs = Vec::with_capacity(parsed.output_extras.target.len());
+    for raw in &parsed.output_extras.target {
         match TargetSpec::parse(raw) {
             Ok(spec) => specs.push(spec),
             Err(why) => {
@@ -154,7 +154,7 @@ pub(crate) fn validate_target_specs(
             "command line: Error: --output may not be combined with --target=<source>=<output>",
         ));
     }
-    if parsed.output.link_report.is_some() && specs.len() > 1 {
+    if parsed.output_extras.link_report.is_some() && specs.len() > 1 {
         return Err(fail(
             stdout,
             stderr,
@@ -217,7 +217,7 @@ pub(crate) fn run_targets(
                 args,
                 config_texts,
                 config_paths,
-                link_report: args.output.link_report.as_deref(),
+                link_report: args.output_extras.link_report.as_deref(),
                 output_override: spec.output.as_deref(),
                 ignore_shared_output: specs.len() > 1 && spec.output.is_none(),
                 shared: Some(&shared),

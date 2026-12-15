@@ -10,12 +10,62 @@
 //! invocation directory, as in Java). `-include-file` and namespace entries
 //! carry a comma pair, so they are *not* split at parse time.
 //!
-//! Parsing itself is `clap` derive (see the `clap_args` module):
-//! single-dash Java spellings are rewritten first (as in `mxmlc-cli`),
-//! and clap failures are mapped back to the reference-shaped
-//! `ParseError` line. Boolean flags use `require_equals`, mirroring the
-//! reference rule that a boolean never consumes a space-separated value
+//! Parsing itself is the `FlexConfig` derive surface (see the
+//! `config_args` module, composing the shared `flex-config`
+//! definitions): single-dash Java spellings are rewritten first
+//! (the `compc` long-flag table below via
+//! `flex_config::normalize::normalize_with_flags`, as in
+//! `mxmlc-cli`), and clap failures are mapped back to the
+//! reference-shaped `ParseError` line. Boolean flags use
+//! `require_equals`, mirroring the reference rule that a boolean
+//! never consumes a space-separated value
 //! (`CommandLineConfigurator.java:219-223`).
+
+/// Long flags the Java launcher spells with one dash (`compc`
+/// table; differs from the `mxmlc` table in
+/// `flex_config::normalize::JAVA_LONG_FLAGS` — e.g. `directory`,
+/// `include-*`, `size-report`, `compute-digest`,
+/// `verbose-stacktraces` here, `project`/`swf-version` there).
+/// Verbatim from the former hand-written `clap_args` copy.
+const JAVA_LONG_FLAGS: &[&str] = &[
+    "version",
+    "help",
+    "load-config",
+    "flexlib",
+    "configname",
+    "output",
+    "directory",
+    "include-classes",
+    "include-sources",
+    "include-namespaces",
+    "include-resource-bundles",
+    "include-file",
+    "include-libraries",
+    "compiler.include-libraries",
+    "compiler.external-library-path",
+    "external-library-path",
+    "compiler.library-path",
+    "library-path",
+    "compiler.namespaces.namespace",
+    "namespace",
+    "source-path",
+    "compiler.source-path",
+    "link-report",
+    "size-report",
+    "diagnostics-format",
+    "diagnostics-output",
+    "target-player",
+    "locale",
+    "compiler.locale",
+    "keep-as3-metadata",
+    "compiler.keep-as3-metadata",
+    "compute-digest",
+    "debug",
+    "compiler.debug",
+    "benchmark",
+    "strict",
+    "verbose-stacktraces",
+];
 
 /// Parsed `compc` invocation.
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
@@ -96,10 +146,11 @@ impl CompcArgs {
     pub fn parse(raw: &[String]) -> Result<Self, ParseError> {
         use clap::Parser as _;
 
-        let argv = std::iter::once("compc-cli".to_string())
-            .chain(crate::clap_args::normalize_java_flags(raw));
-        crate::clap_args::ClapArgs::try_parse_from(argv)
-            .map(crate::clap_args::ClapArgs::into_compc)
+        let argv = std::iter::once("compc-cli".to_string()).chain(
+            flex_config::normalize::normalize_with_flags(raw, JAVA_LONG_FLAGS),
+        );
+        crate::config_args::ClapArgs::try_parse_from(argv)
+            .map(crate::config_args::ClapArgs::into_compc)
             .map_err(|error| parse_error(&error))
     }
 

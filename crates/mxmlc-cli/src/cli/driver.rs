@@ -159,7 +159,7 @@ fn load_driver_config(
     // Targetless resource-module compile (after `Loading`, no banner).
     // Multi-target specs are targets, so the targetless path is off.
     if let Some(result) = super::resource_module::resource_module_target(
-        parsed.file_specs.is_empty() && parsed.output.target.is_empty(),
+        parsed.file_specs.is_empty() && parsed.output_extras.target.is_empty(),
         &parsed.swc_rsl.include_resource_bundles,
         &parsed.paths.source_path,
         &config.compiler.locale.value,
@@ -190,7 +190,7 @@ fn load_driver_config(
     // shared CLI surface (mixing, malformed values, output conflicts).
     // The config above resolved with no sibling `<target>-config.xml`
     // layer: one invocation, one shared config (see `multi_target`).
-    if !parsed.output.target.is_empty() {
+    if !parsed.output_extras.target.is_empty() {
         let specs = super::multi_target::validate_target_specs(parsed, stdout, stderr)?;
         return Ok((config, config_texts, loaded, specs));
     }
@@ -260,7 +260,7 @@ pub(crate) fn run_inner(
         format,
         "mxmlc",
         env!("CARGO_PKG_VERSION"),
-        parsed.diagnostics.diagnostics_output.as_deref(),
+        parsed.diagnostics_extras.diagnostics_output.as_deref(),
         stdout,
         stderr,
         |out, err| run_after_parse(&parsed, raw, &tokens, out, err),
@@ -320,7 +320,7 @@ fn run_after_parse(
     }
     // Multi-target mode (`--target` given): every spec against the one
     // shared config above, all attempted, aggregated exit code.
-    if !parsed.output.target.is_empty() {
+    if !parsed.output_extras.target.is_empty() {
         return super::multi_target::run_targets(
             &targets,
             &config,
@@ -341,7 +341,7 @@ fn run_after_parse(
             args: parsed,
             config_texts: &config_texts,
             config_paths: &config_paths,
-            link_report: parsed.output.link_report.as_deref(),
+            link_report: parsed.output_extras.link_report.as_deref(),
             output_override: None,
             ignore_shared_output: false,
             shared: None,

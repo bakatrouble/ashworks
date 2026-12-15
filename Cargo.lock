@@ -478,9 +478,11 @@ dependencies = [
  "flex-as3",
  "flex-compiler-core",
  "flex-config",
+ "flex-config-derive",
  "flex-media",
  "flex-swc",
  "flex-swf",
+ "serde",
  "sha2",
  "zip",
 ]
@@ -870,6 +872,8 @@ dependencies = [
 name = "flex-config"
 version = "0.1.0"
 dependencies = [
+ "clap",
+ "flex-config-derive",
  "quick-xml",
  "serde",
  "thiserror",

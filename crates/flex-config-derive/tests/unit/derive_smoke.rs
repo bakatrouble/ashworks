@@ -121,6 +121,54 @@ fn command_factory_and_from_arg_matches() {
     assert_eq!(cli.dummy.name.as_deref(), Some("n3"));
 }
 
+/// Optional-value string toggle (compc `-strict` shape): bare
+/// occurrence reads as `None`, a value reads as `Some`, and a
+/// second occurrence still rejects.
+#[derive(Debug, Default, Parser)]
+#[command(name = "dummy2", disable_version_flag = true)]
+struct Cli2 {
+    /// Toggle.
+    #[command(flatten)]
+    dummy: Toggle,
+}
+
+/// Toggle group with a `0..=1` string field.
+#[derive(Debug, Default, Clone, PartialEq, Eq, FlexConfig)]
+struct Toggle {
+    /// Optional string.
+    #[flex(compat = "strict", value_name = "bool", num_args = "0..=1")]
+    pub strict: Option<String>,
+}
+
+#[test]
+fn opt_string_optional_value_shape() {
+    let parse = |raw: &[&str]| {
+        let argv: Vec<String> = std::iter::once("dummy2".to_string())
+            .chain(raw.iter().map(|s| (*s).to_string()))
+            .collect();
+        Cli2::try_parse_from(argv)
+    };
+    assert_eq!(parse(&["--strict"]).expect("bare").dummy.strict, None);
+    assert_eq!(
+        parse(&["--strict", "maybe"])
+            .expect("space")
+            .dummy
+            .strict
+            .as_deref(),
+        Some("maybe")
+    );
+    assert_eq!(
+        parse(&["--strict=maybe"])
+            .expect("equals")
+            .dummy
+            .strict
+            .as_deref(),
+        Some("maybe")
+    );
+    assert_eq!(parse(&[]).expect("absent").dummy.strict, None);
+    assert!(parse(&["--strict=a", "--strict=b"]).is_err());
+}
+
 #[test]
 fn toml_round_trip_and_keys() {
     let parsed = parse(&["--name=n1", "--item=x", "--enabled=true"]);

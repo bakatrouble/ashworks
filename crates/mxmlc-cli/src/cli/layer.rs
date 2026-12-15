@@ -27,13 +27,13 @@ use super::config_args::mxmlc_args::MxmlcArgs;
 pub(crate) fn token_context(args: &MxmlcArgs, custom_tokens: &[(String, String)]) -> TokenContext {
     let home = std::env::var("FLEX_HOME").ok();
     let flexlib =
-        flex_config::compat::resolve_flexlib(args.invocation.flexlib.as_deref(), home.as_deref());
+        flex_config::compat::resolve_flexlib(args.tokens.flexlib.as_deref(), home.as_deref());
     // Feed the resolved flexlib to the emitter chain harvest (script-init
     // superclass walks) so chains resolve without FLEX_HOME env; env
     // roots keep precedence inside the harvest.
     flex_compiler_core::abc_emit::note_flexlib(Path::new(&flexlib));
     let configname = args
-        .invocation
+        .tokens
         .configname
         .clone()
         .unwrap_or_else(flex_config::compat::default_configname);
@@ -101,7 +101,7 @@ pub(crate) fn resolve_config(
         // itself, so its default config must exist (reference `+flexlib=…`:
         // `defaults: Error: unable to open '…'` exit 1). Without an explicit
         // flexlib the missing default only warns (hermetic runs).
-        if !explicit && parsed.invocation.flexlib.is_some() && !Path::new(path).is_file() {
+        if !explicit && parsed.tokens.flexlib.is_some() && !Path::new(path).is_file() {
             let _ = writeln!(
                 stderr,
                 "{}",

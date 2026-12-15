@@ -19,8 +19,12 @@ use super::mxmlc_args::MxmlcArgs;
 /// upper layer names any).
 pub fn merge_over(base: &mut MxmlcArgs, upper: &MxmlcArgs) {
     base.invocation.merge_over(&upper.invocation);
+    base.tokens.merge_over(&upper.tokens);
     base.output.merge_over(&upper.output);
+    base.output_extras.merge_over(&upper.output_extras);
     base.diagnostics.merge_over(&upper.diagnostics);
+    base.diagnostics_extras
+        .merge_over(&upper.diagnostics_extras);
     base.paths.merge_over(&upper.paths);
     base.compiler.merge_over(&upper.compiler);
     base.defaults.merge_over(&upper.defaults);
@@ -57,7 +61,7 @@ pub fn resolved_flexlib(cli: Option<&str>, toml: Option<&str>, env_home: Option<
 /// [`super::all_metadata`]).
 pub fn apply_env(args: &mut MxmlcArgs, env_home: Option<&str>) {
     if let Some(home) = env_home {
-        args.invocation
+        args.tokens
             .apply_env(&|name| (name == "FLEX_HOME").then(|| home.to_string()));
     }
 }

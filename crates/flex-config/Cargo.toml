@@ -10,9 +10,14 @@ name = "flex_config"
 path = "src/lib.rs"
 
 [dependencies]
+clap = { workspace = true }
+flex-config-derive = { workspace = true }
 quick-xml = { workspace = true, features = ["serialize"] }
 serde = { workspace = true, features = ["derive"] }
 thiserror = { workspace = true }
+
+[dev-dependencies]
+clap = { workspace = true, features = ["derive"] }
 
 [lints]
 workspace = true

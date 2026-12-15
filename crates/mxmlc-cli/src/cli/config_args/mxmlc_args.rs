@@ -1,6 +1,8 @@
 //! Top-level unified `mxmlc` argument struct (defined in
-//! `mxmlc-cli`, its consumer): the nine config groups flattened
-//! into one clap `Parser` (plus the file-spec positional). It
+//! `mxmlc-cli`, its consumer): the config groups flattened
+//! into one clap `Parser` (plus the file-spec positional);
+//! slice 3a splits the shared groups (tokens/output-core/
+//! diagnostics) into `flex_config::defs`, consumed here. It
 //! mirrors the former hand-written `Args` field-for-field
 //! (including separate dotted/prefix-less spellings) so parse
 //! behavior is unchanged; the `*_value` resolved accessors on the
@@ -25,20 +27,35 @@ use serde::{Deserialize, Serialize};
     arg_required_else_help = false
 )]
 pub struct MxmlcArgs {
-    /// Invocation flags (version/help/load-config/project/flexlib).
+    /// Invocation flags (version/help/load-config/project).
     #[command(flatten)]
     #[serde(flatten)]
     pub invocation: super::invocation::Invocation,
 
-    /// Output/target flags.
+    /// Shared flexlib/configname tokens (`flex_config::defs`).
     #[command(flatten)]
     #[serde(flatten)]
-    pub output: super::output::OutputTarget,
+    pub tokens: flex_config::defs::InvocationTokens,
 
-    /// Check-mode and structured-diagnostics flags.
+    /// Shared output/target flags (`flex_config::defs`).
     #[command(flatten)]
     #[serde(flatten)]
-    pub diagnostics: super::diagnostics::Diagnostics,
+    pub output: flex_config::defs::OutputTarget,
+
+    /// `mxmlc`-only output flags (swf-version/dump-config/target).
+    #[command(flatten)]
+    #[serde(flatten)]
+    pub output_extras: super::output::OutputExtras,
+
+    /// Shared structured-diagnostics flags (`flex_config::defs`).
+    #[command(flatten)]
+    #[serde(flatten)]
+    pub diagnostics: flex_config::defs::Diagnostics,
+
+    /// Port-only check mode and diagnostics-output file.
+    #[command(flatten)]
+    #[serde(flatten)]
+    pub diagnostics_extras: super::diagnostics::DiagnosticsExtras,
 
     /// Source/library paths and locales.
     #[command(flatten)]
@@ -112,6 +129,6 @@ impl MxmlcArgs {
     /// Effective `--check` mode (`--check=false` is a normal compile).
     #[must_use]
     pub fn is_check_mode(&self) -> bool {
-        self.diagnostics.is_check_mode()
+        self.diagnostics_extras.is_check_mode()
     }
 }

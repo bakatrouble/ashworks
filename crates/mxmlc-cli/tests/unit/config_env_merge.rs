@@ -31,11 +31,11 @@ fn resolved_flexlib_precedence_table() {
 #[test]
 fn apply_env_fills_flexlib_only() {
     let mut args = MxmlcArgs::default();
-    args.invocation.flexlib = Some("/toml".to_string());
+    args.tokens.flexlib = Some("/toml".to_string());
     apply_env(&mut args, None);
-    assert_eq!(args.invocation.flexlib.as_deref(), Some("/toml"));
+    assert_eq!(args.tokens.flexlib.as_deref(), Some("/toml"));
     apply_env(&mut args, Some("/home"));
-    assert_eq!(args.invocation.flexlib.as_deref(), Some("/home/frameworks"));
+    assert_eq!(args.tokens.flexlib.as_deref(), Some("/home/frameworks"));
 }
 
 #[test]
@@ -67,7 +67,7 @@ fn merge_lists_concat_scalars_replace() {
     // Scalar absent in upper keeps base; present replaces.
     assert_eq!(base.output.output.as_deref(), Some("toml.swf"));
     assert_eq!(base.compiler.debug_value(), Some(true));
-    assert_eq!(base.invocation.flexlib.as_deref(), Some("/toml-fx"));
+    assert_eq!(base.tokens.flexlib.as_deref(), Some("/toml-fx"));
     // Positional replaces when upper non-empty.
     assert_eq!(base.file_specs, vec!["Upper.mxml".to_string()]);
 }
@@ -99,17 +99,14 @@ fn full_layer_stack_cli_beats_env_beats_toml() {
     let mut args =
         MxmlcArgs::parse_compat(&argv(&["--flexlib=/toml-fx", "Main.mxml"])).expect("toml parse");
     apply_env(&mut args, Some("/home"));
-    assert_eq!(args.invocation.flexlib.as_deref(), Some("/home/frameworks"));
+    assert_eq!(args.tokens.flexlib.as_deref(), Some("/home/frameworks"));
     let cli =
         MxmlcArgs::parse_compat(&argv(&["--flexlib=/cli-fx", "Main.mxml"])).expect("cli parse");
     merge_over(&mut args, &cli);
-    assert_eq!(args.invocation.flexlib.as_deref(), Some("/cli-fx"));
+    assert_eq!(args.tokens.flexlib.as_deref(), Some("/cli-fx"));
     assert_eq!(
         resolved_flexlib(
-            args.invocation
-                .flexlib
-                .as_deref()
-                .filter(|v| *v == "/cli-fx"),
+            args.tokens.flexlib.as_deref().filter(|v| *v == "/cli-fx"),
             Some("/toml-fx"),
             Some("/home")
         ),

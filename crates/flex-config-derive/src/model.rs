@@ -12,7 +12,9 @@
 //! - `skip`: no clap arg, no serde entry (invocation state).
 //! - `short = 'o'`: short spelling.
 //! - `value_name = "..."`, `value_names = ["...", ...]`: help names.
-//! - `num_args = "0.."` / `"1..=2"` / `"0..=1"` / `"1.."`: arity.
+//! - `num_args = "0.."` / `"1..=2"` / `"0..=1"` / `"1.."`: arity
+//!   (`Vec<String>` and `Option<Vec<String>>` by kind; `0..=1` also
+//!   on `Option<String>` for compc's optional-value toggles).
 //! - `default_missing = "..."`: value for a bare flag under
 //!   `num_args = "0..=1"` (`Option<String>` fields; implies
 //!   `require_equals(true)`).
