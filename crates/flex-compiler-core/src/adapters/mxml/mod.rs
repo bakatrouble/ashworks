@@ -264,6 +264,7 @@ impl SubCompiler for MxmlAdapter {
             symbols,
             &self.abc,
             self.strict,
+            !self.debug,
             unit,
         )?;
         // Binding signal for the PreLink watcher-setup unit: the

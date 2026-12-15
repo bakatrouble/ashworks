@@ -51,6 +51,7 @@ pub(crate) fn check_generated_scripts(
     symbols: &crate::SymbolTable,
     abc: &crate::resolve::AbcCache,
     strict: bool,
+    strip_trace: bool,
     unit: &mut crate::CompilationUnit,
 ) -> Result<(), CompileError> {
     let Ok(doc) = flex_mxml::parser::parse(input.text) else {
@@ -72,7 +73,7 @@ pub(crate) fn check_generated_scripts(
             body: report::join_blocks(&blocks),
         });
     }
-    render_script_diagnostics(&input, symbols, abc, strict, &segments, unit)
+    render_script_diagnostics(&input, symbols, abc, strict, strip_trace, &segments, unit)
 }
 
 /// `MultipleConstructorDefs` blocks for constructors after the
@@ -217,7 +218,19 @@ fn run_generated_resolver(
     symbols: &crate::SymbolTable,
     abc: &crate::resolve::AbcCache,
     strict: bool,
+    strip_trace: bool,
 ) -> (asc_frontend::semantics::Resolution, bool) {
+    // Under omit-trace the reference drops bare `trace(...)`
+    // statements before analysis (`NodeFactory.callExpression`
+    // with `omitTrace`), so Script trace arguments stay silent.
+    let mut stripped;
+    let program = if strip_trace {
+        stripped = program.clone();
+        super::asc::strip_trace::strip_trace_statements(&mut stripped);
+        &stripped
+    } else {
+        program
+    };
     let mut resolver = asc_frontend::semantics::Resolver::new();
     resolver.set_strict(strict);
     // Generated classes wildcard-import the player/framework packages;
@@ -253,11 +266,18 @@ fn render_script_diagnostics(
     symbols: &crate::SymbolTable,
     abc: &crate::resolve::AbcCache,
     strict: bool,
+    strip_trace: bool,
     segments: &[ScriptSegment],
     unit: &mut crate::CompilationUnit,
 ) -> Result<(), CompileError> {
-    let (resolution, thin) =
-        run_generated_resolver(input.source, input.program, symbols, abc, strict);
+    let (resolution, thin) = run_generated_resolver(
+        input.source,
+        input.program,
+        symbols,
+        abc,
+        strict,
+        strip_trace,
+    );
     let path = embed::display_path(input.source);
     let lines: Vec<&str> = input.text.lines().collect();
     let mut blocks: Vec<String> = Vec::new();
