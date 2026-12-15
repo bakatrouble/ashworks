@@ -22,6 +22,13 @@
 //! FlexMovie SWF (frame-1 loader/bootstrap + frame-2 application for Flex
 //! applications, single frame otherwise — see the `movie` module) plus a
 //! structural link-report.
+//!
+//! Multi-target mode (`--target=<source>[=<output>]`, repeatable — the
+//! `multi_target` module): one invocation compiles every target
+//! sequentially against one shared resolved config and shared immutable
+//! loads, attempts all targets, and exits with the total error count.
+//! Bare file-specs keep the reference single-target behavior above
+//! byte-for-byte.
 //! Exit code on diagnostics mirrors the reference rule: exit == number of
 //! `Error:` lines. Compiled-unit ABC bytes are still the linker's minimal
 //! placeholder (the `abc` encoder plugs into `generate` later) and asset
@@ -45,6 +52,7 @@ pub mod drive;
 pub mod drive_keep_config;
 pub mod drive_post;
 pub mod driver;
+pub(crate) mod dump_config;
 pub mod framework;
 pub mod help;
 pub mod layer;
@@ -53,6 +61,7 @@ pub mod locale_paths;
 pub mod meta_flags;
 pub mod movie_emit;
 mod movie_progress;
+pub mod multi_target;
 pub mod optimizer_flags;
 pub mod overrides;
 pub mod project;
@@ -63,6 +72,7 @@ pub mod report_pres;
 pub mod resource_module;
 mod root_class;
 pub mod root_text;
+pub(crate) mod shared_loads;
 pub mod source_path_check;
 pub mod stage;
 pub mod stage_roots;

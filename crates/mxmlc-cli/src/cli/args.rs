@@ -346,6 +346,15 @@ pub(crate) struct Args {
     #[arg(long = "frames.frame", value_name = "label,classname...")]
     pub(crate) frames_frame: Vec<String>,
 
+    /// One multi-target specification; repeatable. Value form:
+    /// `<source>[=<output>]`, optionally prefixed `app:`/`library:`
+    /// (see the `multi_target` module). Any `--target` switches the
+    /// invocation to multi-target mode (all targets attempted, shared
+    /// immutable loads, exit == total error count); a bare file-spec
+    /// keeps the reference `OnlyOneSource` single-target behavior.
+    #[arg(long = "target", value_name = "source[=output]")]
+    pub(crate) target: Vec<String>,
+
     /// Target file to compile; exactly one, like `Mxmlc.mxmlc()`'s
     /// `OnlyOneSource` rule.
     #[arg(value_name = "file-spec")]

@@ -136,16 +136,27 @@ fn early_exit(parsed: &Args, raw: &[String], stdout: &mut dyn std::fmt::Write) -
     None
 }
 
+/// Resolved driver config plus the validated target list (one entry
+/// in legacy single-target mode, N in multi-target mode).
+type LoadedDriverConfig = (
+    FlexConfig,
+    Vec<String>,
+    Vec<String>,
+    Vec<super::multi_target::TargetSpec>,
+);
+
 /// Load the layered config, print the reference `Loading ...` lines, and
-/// validate exactly one file-spec (`Mxmlc`: OnlyOneSource /
-/// MustSpecifyTarget). Returns the config, its raw texts, and the target.
+/// resolve the target list: multi-target specs when `--target` was
+/// given, else exactly one file-spec (`Mxmlc`: OnlyOneSource /
+/// MustSpecifyTarget). Returns the config, its raw texts, and the
+/// targets (a lone target in legacy single-target mode).
 fn load_driver_config(
     parsed: &Args,
     tokens: &TokenContext,
     raw: &[String],
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
-) -> Result<(FlexConfig, Vec<String>, Vec<String>, String), ExitCode> {
+) -> Result<LoadedDriverConfig, ExitCode> {
     // File-spec check needs the target; but the reference loads the default
     // config first (Loading line) even when the spec is missing.
     // Interspersed defaults fail during command-line parse, before
@@ -196,14 +207,22 @@ fn load_driver_config(
         let _ = writeln!(stdout, "Loading configuration file {shown}");
     }
     // Targetless resource-module compile (after `Loading`, no banner).
+    // Multi-target specs are targets, so the targetless path is off.
     if let Some(result) = super::resource_module::resource_module_target(
-        parsed.file_specs.is_empty(),
+        parsed.file_specs.is_empty() && parsed.target.is_empty(),
         &parsed.swc.include_resource_bundles,
         &parsed.source_path,
         &config.compiler.locale.value,
         stderr,
     ) {
-        return result.map(|generated| (config, config_texts, loaded.clone(), generated));
+        return result.map(|generated| {
+            (
+                config,
+                config_texts,
+                loaded.clone(),
+                vec![super::multi_target::TargetSpec::application(generated)],
+            )
+        });
     }
     // `{locale}` library-path entries must open at config commit,
     // before the missing-target check below.
@@ -217,9 +236,17 @@ fn load_driver_config(
     ) {
         return Err(ExitCode::from(1));
     }
+    // Multi-target mode: validate the `--target` specs against the
+    // shared CLI surface (mixing, malformed values, output conflicts).
+    // The config above resolved with no sibling `<target>-config.xml`
+    // layer: one invocation, one shared config (see `multi_target`).
+    if !parsed.target.is_empty() {
+        let specs = super::multi_target::validate_target_specs(parsed, stdout, stderr)?;
+        return Ok((config, config_texts, loaded, specs));
+    }
     // Exactly one file-spec (`Mxmlc`: OnlyOneSource / MustSpecifyTarget).
-    let target: String = match parsed.file_specs.as_slice() {
-        [one] => one.clone(),
+    let target: super::multi_target::TargetSpec = match parsed.file_specs.as_slice() {
+        [one] => super::multi_target::TargetSpec::application(one.clone()),
         [] => {
             let _ = write!(stdout, "{}", super::help::start_message());
             let _ = write!(
@@ -251,60 +278,7 @@ fn load_driver_config(
             return Err(ExitCode::from(1));
         }
     };
-    Ok((config, config_texts, loaded, target))
-}
-
-/// `-dump-config` side effect (dumps the config, then links).
-/// Returns `Some(code)` when the driver should stop.
-fn maybe_dump_config(
-    parsed: &Args,
-    config: &FlexConfig,
-    stdout: &mut dyn std::fmt::Write,
-    stderr: &mut dyn std::fmt::Write,
-) -> Option<ExitCode> {
-    let dump_path = parsed.dump_config.as_ref()?;
-    // The reference prints the tracked `output` value as given on the
-    // command line; runners rewrite `-output` to an absolute path, so
-    // relativize it against the workdir before dumping (the fingerprint
-    // records the relative invocation).
-    let cwd = std::env::current_dir().ok();
-    let dumped = match (&cwd, &config.output) {
-        (Some(cwd), Some(output)) => {
-            let mut dumped_config = config.clone();
-            if let Ok(rel) = std::path::Path::new(&output.value).strip_prefix(cwd)
-                && let Some(tracked) = &mut dumped_config.output
-            {
-                tracked.value = rel.to_string_lossy().into_owned();
-            }
-            dumped_config.dump_xml()
-        }
-        _ => config.dump_xml(),
-    };
-    // Reference prints the dump path as given (relative `dump.xml`,
-    // not the runner-rewritten absolute); relativize against the
-    // workdir when inside it.
-    let shown = cwd.and_then(|cwd| {
-        dump_path
-            .strip_prefix(&cwd)
-            .ok()
-            .map(std::path::Path::to_path_buf)
-    });
-    let shown = shown.as_deref().unwrap_or(dump_path);
-    let _ = writeln!(stdout, "Writing configuration dump to {}", shown.display());
-    if std::fs::write(dump_path, &dumped).is_err() {
-        // `Error: unable to open 'sub/dump.xml'` with `StartMessage`
-        // already on stdout.
-        let _ = write!(stdout, "{}", super::help::start_message());
-        let shown_str = shown.display().to_string();
-        let _ = write!(
-            stderr,
-            "Error: unable to open '{shown_str}'\n{}",
-            super::help::HELP_SUFFIX
-        );
-        return Some(ExitCode::from(1));
-    }
-    // Fall through to compile after dumping.
-    None
+    Ok((config, config_texts, loaded, vec![target]))
 }
 
 /// Inner driver (pre-scan done): `check_raw_append` gates the `+=` probe so
@@ -326,7 +300,7 @@ pub(crate) fn run_inner(
         return code;
     }
     let tokens = token_context(&parsed, custom_tokens);
-    let (config, config_texts, config_paths, target) =
+    let (config, config_texts, config_paths, targets) =
         match load_driver_config(&parsed, &tokens, raw, stdout, stderr) {
             Ok(loaded) => loaded,
             Err(code) => return code,
@@ -365,18 +339,36 @@ pub(crate) fn run_inner(
             "Warning: 'compiler.fonts.flash-type' has been deprecated since 3.0. Please use 'compiler.fonts.advanced-anti-aliasing'."
         );
     }
-    if let Some(code) = maybe_dump_config(&parsed, &config, stdout, stderr) {
+    if let Some(code) = super::dump_config::maybe_dump_config(&parsed, &config, stdout, stderr) {
         return code;
     }
+    // Multi-target mode (`--target` given): every spec against the one
+    // shared config above, all attempted, aggregated exit code.
+    if !parsed.target.is_empty() {
+        return super::multi_target::run_targets(
+            &targets,
+            &config,
+            &config_texts,
+            &config_paths,
+            &tokens,
+            &parsed,
+            stdout,
+            stderr,
+        );
+    }
+    let target = targets.first().map_or("", |spec| spec.source.as_str());
     compile_target(
         &CompileRequest {
-            target: &target,
+            target,
             config: &config,
             tokens: &tokens,
             args: &parsed,
             config_texts: &config_texts,
             config_paths: &config_paths,
             link_report: parsed.link_report.as_deref(),
+            output_override: None,
+            ignore_shared_output: false,
+            shared: None,
         },
         stdout,
         stderr,

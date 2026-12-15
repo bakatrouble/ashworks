@@ -20,7 +20,7 @@ pub(crate) struct Driven {
     pub(crate) extra: crate::staging::ExtraConfig,
     pub(crate) locales: Vec<String>,
     pub(crate) theme_files: Vec<std::path::PathBuf>,
-    pub(crate) framework_inputs: Option<framework::FrameworkInputs>,
+    pub(crate) framework_inputs: Option<std::rc::Rc<framework::FrameworkInputs>>,
     /// Strict `-frames.frame` entries (config + CLI merged).
     pub(crate) frames: Vec<crate::staging::FrameEntry>,
     /// Dynamic RSL link entries (empty when statically linked).
@@ -30,8 +30,6 @@ pub(crate) struct Driven {
     pub(crate) rsl_configured: bool,
     /// Bare `-runtime-shared-libraries` URLs (loader runtime list).
     pub(crate) runtime_urls: Vec<String>,
-    /// `-projector` set: derived output takes the `.exe` extension.
-    pub(crate) projector_exe: bool,
     /// Staged root count (benchmark `Files:` composition).
     pub(crate) root_count: usize,
 }
@@ -73,7 +71,6 @@ pub(crate) fn run_driver(
         rsl_links,
         rsl_configured,
         runtime_urls,
-        projector_exe,
         swc_version_offenders,
         compat_version,
         manifests,
@@ -177,7 +174,6 @@ pub(crate) fn run_driver(
         rsl_links,
         rsl_configured,
         runtime_urls,
-        projector_exe,
         root_count,
     })
 }

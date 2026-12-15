@@ -104,7 +104,7 @@ pub struct MappingConflict {
 }
 
 /// Compile-input context over a set of loaded SWCs.
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Clone)]
 pub struct SwcContext {
     merged: HashMap<String, DefHit>,
     externs: HashSet<String>,

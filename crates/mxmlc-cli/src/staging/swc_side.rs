@@ -40,6 +40,12 @@ fn note_player_version(args: &Args, config: &FlexConfig) {
 /// extern-linkage link-side paths.
 pub(crate) type SwcSide = (Option<SwcLibpath>, Vec<PathBuf>, Vec<PathBuf>);
 
+/// Sentinel exit code for the partial-externs gate below: the caller
+/// writes the (empty) output file at its own per-target output path,
+/// then maps this to exit 1. Keeps the side effect out of the shared
+/// multi-target template (see `cli::shared_loads::SharedLoads`).
+pub(crate) const PARTIAL_EXTERNS: u8 = 7;
+
 /// Compile-time SWC side: framework `libs/` seeding (unchanged), plus
 /// CLI/config `-compiler.library-path` entries (reference `SwcNotLoaded`
 /// diagnostics, exit 1), locale RB SWCs (`locale/{locale}`, i.e. the
@@ -52,7 +58,7 @@ pub(crate) type SwcSide = (Option<SwcLibpath>, Vec<PathBuf>, Vec<PathBuf>);
     reason = "staging threads config, CLI and locale state; a request struct would churn every caller"
 )]
 pub(crate) fn load_swc_side(
-    target: &str,
+    _target: &str,
     tokens: &TokenContext,
     args: &Args,
     config: &FlexConfig,
@@ -150,19 +156,13 @@ pub(crate) fn load_swc_side(
         .collect();
     // The reference creates the output file before linking, so a link-phase
     // failure like `PartialExterns` still leaves an (empty) output behind
-    // while load-phase failures leave none.
+    // while load-phase failures leave none. The caller owns the write
+    // (sentinel [`PARTIAL_EXTERNS`]): the path is per-target in
+    // multi-target mode, where this build may be a cached template.
     if swc_inputs::check_partial_externs(libpath.as_ref(), &displays, &extern_symbols, stderr)
         .is_err()
     {
-        let output = match &config.output {
-            Some(tracked) => tracked.value.clone(),
-            None => Path::new(target)
-                .with_extension("swf")
-                .to_string_lossy()
-                .into_owned(),
-        };
-        let _ = std::fs::write(&output, []);
-        return Err(ExitCode::from(1));
+        return Err(ExitCode::from(PARTIAL_EXTERNS));
     }
     link_libraries.extend(extra_swc_paths);
     Ok((libpath, link_libraries, link_externs))

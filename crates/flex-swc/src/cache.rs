@@ -12,7 +12,7 @@ use crate::archive::{ArchiveError, SwcArchive};
 use crate::types::SwcCatalog;
 
 /// One loaded SWC: archive bytes + parsed catalog + source mtime.
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct CachedSwc {
     pub location: String,
     pub modified: Option<i64>,
@@ -45,13 +45,14 @@ pub enum CacheError {
 /// Mirrors the two-level idea from `flex2.compiler.swc.SwcCache`
 /// (per-SWC `SwcLRUCache` + directory scan) with a deliberately small
 /// scope: single-threaded, whole-`catalog.xml` parse on load, mtime check
-/// for staleness.
+/// for staleness. `Clone` is a deep copy (archive bytes included) so
+/// multi-target invocations can share one parse across targets.
 ///
 /// Differences from Java, by choice: eviction is FIFO on insertion order
 /// (approximating `SwcLRUCache`'s `CACHE_INITIAL_SIZE`/`CACHE_MAX_SIZE`
 /// without usage tracking), and `lazy_read` is accepted for API parity but
 /// reads stay eager in memory (the largest real `library.swf` is ~2 MB).
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct SwcCache {
     entries: HashMap<String, CachedSwc>,
     insertion_order: Vec<String>,

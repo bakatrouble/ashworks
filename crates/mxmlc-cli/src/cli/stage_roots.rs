@@ -4,6 +4,7 @@
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
+use std::rc::Rc;
 
 use flex_compiler_core::{NamespaceManifests, Source, SourcePath, SwcLibpath, SymbolTable};
 use flex_config::TokenContext;
@@ -194,7 +195,7 @@ pub(crate) struct Staged {
     pub(crate) roots: Vec<Source>,
     pub(crate) theme_files: Vec<PathBuf>,
     pub(crate) libpath: Option<SwcLibpath>,
-    pub(crate) framework_inputs: Option<framework::FrameworkInputs>,
+    pub(crate) framework_inputs: Option<Rc<framework::FrameworkInputs>>,
     pub(crate) symbols: SymbolTable,
     pub(crate) source_path: SourcePath,
     /// Strict `-frames.frame` entries (config + CLI merged).
@@ -205,8 +206,6 @@ pub(crate) struct Staged {
     pub(crate) rsl_configured: bool,
     /// Bare runtime URLs printed under `Required RSLs:` with a loader.
     pub(crate) runtime_urls: Vec<String>,
-    /// `-projector` set: derived output takes the `.exe` extension.
-    pub(crate) projector_exe: bool,
     /// Seeded SWCs whose minimum version exceeds compatibility.
     pub(crate) swc_version_offenders: Vec<(String, String)>,
     /// Compatibility version string for the dependency check.

@@ -44,13 +44,21 @@ pub(crate) fn stage_inputs(
     // Blocker-7 extras (source-path, namespaces, themes, RSLs) layered
     // in file order like sequential `FileConfigurator.load` passes.
     let text_refs: Vec<&str> = config_texts.iter().map(String::as_str).collect();
-    let extra = staging::config::parse_extra_config_files(
-        &text_refs
-            .iter()
-            .zip(request.config_paths.iter())
-            .map(|(text, path)| (*text, Some(path.as_str())))
-            .collect::<Vec<_>>(),
-    );
+    // Multi-target mode parses the config extras once per invocation
+    // (the config texts are shared); legacy mode parses per compile.
+    let parse_extra = || {
+        staging::config::parse_extra_config_files(
+            &text_refs
+                .iter()
+                .zip(request.config_paths.iter())
+                .map(|(text, path)| (*text, Some(path.as_str())))
+                .collect::<Vec<_>>(),
+        )
+    };
+    let extra = match &request.shared {
+        Some(shared) => shared.borrow_mut().extra_config(parse_extra),
+        None => parse_extra(),
+    };
     // Effective locales: CLI `-locale` wins, else config `<locale>`.
     let locales = config.compiler.locale.value.clone();
     // Compat option errors surface before any compile work (exit 1).
@@ -181,8 +189,12 @@ pub(crate) fn stage_inputs(
 
     // Namespace manifests via `flex-config` accumulation; unreadable
     // manifests are `CannotOpen` errors.
-    let (manifests, ns_errors) =
-        staging::paths::load_manifests_strict(&text_refs, &args.namespace, &tokens.flexlib);
+    let (manifests, ns_errors) = match &request.shared {
+        Some(shared) => shared.borrow_mut().manifests(|| {
+            staging::paths::load_manifests_strict(&text_refs, &args.namespace, &tokens.flexlib)
+        }),
+        None => staging::paths::load_manifests_strict(&text_refs, &args.namespace, &tokens.flexlib),
+    };
     if !ns_errors.is_empty() {
         for line in &ns_errors {
             let _ = writeln!(stderr, "{line}");
@@ -215,8 +227,12 @@ pub(crate) fn stage_inputs(
     } else {
         Vec::new()
     };
-    let (theme_files, missing_themes) =
-        staging::paths::resolve_themes(&args.theme, &extra.themes, &tokens.flexlib);
+    let (theme_files, missing_themes) = match &request.shared {
+        Some(shared) => shared
+            .borrow_mut()
+            .themes(|| staging::paths::resolve_themes(&args.theme, &extra.themes, &tokens.flexlib)),
+        None => staging::paths::resolve_themes(&args.theme, &extra.themes, &tokens.flexlib),
+    };
     if !missing_themes.is_empty() {
         // Reference `CannotOpen` (exit 1); the winning layer names the
         // source (CLI themes win over config themes in `resolve_themes`).
@@ -236,7 +252,13 @@ pub(crate) fn stage_inputs(
     }
     let (css_roots, theme_swcs) = sort_theme_roots(&theme_files, stderr);
     roots.extend(css_roots);
-    for bundle in staging::env::stage_properties_bundles(&tokens.flexlib, &locales) {
+    let flexlib_bundles = match &request.shared {
+        Some(shared) => shared.borrow_mut().flexlib_properties(|| {
+            staging::env::stage_properties_bundles(&tokens.flexlib, &locales)
+        }),
+        None => staging::env::stage_properties_bundles(&tokens.flexlib, &locales),
+    };
+    for bundle in flexlib_bundles {
         let source = Source::file(&bundle, flex_compiler_core::mime::PROPERTIES);
         if !roots.iter().any(|root| root.name == source.name) {
             roots.push(source);
@@ -253,13 +275,12 @@ pub(crate) fn stage_inputs(
         }
     }
 
-    let (libpath, link_libraries, link_externs) = staging::swc_side::load_swc_side(
-        target,
-        tokens,
-        args,
-        config,
+    // SWC side: assembled once per multi-target invocation and cloned
+    // per target (diagnostics + seed symbols replayed); legacy mode
+    // loads per compile (`shared_loads::swc_side_for` owns the split).
+    let (libpath, link_libraries, link_externs) = super::shared_loads::swc_side_for(
+        request,
         &extra,
-        config_texts,
         &locales,
         theme_swcs,
         &mut symbols,
@@ -290,15 +311,13 @@ pub(crate) fn stage_inputs(
             link_extras.push(dir);
         }
     }
-    let framework_inputs = framework::load_framework_inputs(
-        tokens,
-        &link_extras,
-        &link_externs
-            .iter()
-            .chain(dynamic_rsl_swcs.iter())
-            .cloned()
-            .collect::<Vec<PathBuf>>(),
-    );
+    let extern_paths: Vec<PathBuf> = link_externs
+        .iter()
+        .chain(dynamic_rsl_swcs.iter())
+        .cloned()
+        .collect();
+    let framework_inputs =
+        super::shared_loads::framework_inputs_for(request, &link_extras, &extern_paths);
     if let Some(inputs) = &framework_inputs {
         framework::seed_symbols_from_group(&mut symbols, &inputs.group);
     }
@@ -365,17 +384,6 @@ pub(crate) fn stage_inputs(
         rsl_links,
         rsl_configured,
         runtime_urls,
-        projector_exe: args.swc.dotted.projector.as_ref().is_some_and(|p| {
-            // `getProjector()` resolves through the path resolver: a
-            // missing projector file is null (plain `.swf` output).
-            std::path::Path::new(p).exists()
-                || std::path::Path::new(&tokens.flexlib)
-                    .join("..")
-                    .join("bin")
-                    .join(p)
-                    .exists()
-                || std::path::Path::new(&tokens.flexlib).join(p).exists()
-        }),
         swc_version_offenders,
         compat_version,
         manifests,

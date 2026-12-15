@@ -1,0 +1,233 @@
+//! Multi-target invocations: one `mxmlc` process compiles N application
+//! targets (`--target=<source>[=<output>]`, repeatable), sharing the
+//! immutable loads (resolved config, namespace manifests, theme
+//! resolution, the assembled SWC libpath, link-side framework inputs)
+//! instead of paying them per compile. See `docs/workflow/multi-target.md`
+//! for the full semantics; this module owns the spec types, the
+//! per-invocation shared-load cache, CLI validation, and the sequential
+//! run loop with Java-style exit-code aggregation (exit == total
+//! `Error:` count across targets, modulo the OS byte width).
+//!
+//! TOML hand-off seam: the `fix/toml-proj` lane builds per-target project
+//! configs behind this same [`TargetSpec`]/`run_targets` surface, so a
+//! project file can feed the invocation-level mechanism unchanged.
+
+use std::cell::RefCell;
+use std::path::Path;
+use std::process::ExitCode;
+
+use flex_config::{FlexConfig, TokenContext};
+
+use super::args::Args;
+use super::compile::{CompileRequest, compile_target};
+
+/// Target kind for one [`TargetSpec`]. Only applications compile in
+/// multi-target mode v1; library (`.swc`) targets belong to `compc`.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum TargetKind {
+    /// Flex application movie (`.swf` output).
+    #[default]
+    Application,
+    /// Library archive (`.swc` output); rejected per-target in
+    /// multi-target mode (single-target `compc` is untouched).
+    Library,
+}
+
+/// One build target within a multi-target invocation: a file-spec plus
+/// its optional explicit output. `output: None` derives the output from
+/// the source path (or takes the shared `-output` for a lone target).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TargetSpec {
+    pub source: String,
+    pub output: Option<String>,
+    pub kind: TargetKind,
+}
+
+impl TargetSpec {
+    /// Plain application target (no explicit output, no kind prefix).
+    #[must_use]
+    pub fn application(source: impl Into<String>) -> Self {
+        TargetSpec {
+            source: source.into(),
+            output: None,
+            kind: TargetKind::Application,
+        }
+    }
+
+    /// Parse one `--target` value: `[kind:]<source>[=<output>]` where
+    /// `kind` is the reserved prefix `app:` or `library:` (default
+    /// `app:`). Source and output split at the first `=`; empty parts
+    /// are malformed. Paths containing `=` or starting with a reserved
+    /// prefix belong to single-target (positional) mode.
+    pub fn parse(value: &str) -> Result<Self, &'static str> {
+        let (kind, rest) = if let Some(rest) = value.strip_prefix("library:") {
+            (TargetKind::Library, rest)
+        } else if let Some(rest) = value.strip_prefix("app:") {
+            (TargetKind::Application, rest)
+        } else {
+            (TargetKind::Application, value)
+        };
+        if rest.is_empty() {
+            return Err("expected <source>[=<output>]");
+        }
+        match rest.split_once('=') {
+            None => Ok(TargetSpec {
+                source: rest.to_string(),
+                output: None,
+                kind,
+            }),
+            Some((source, output)) if source.is_empty() || output.is_empty() => {
+                Err("expected <source>[=<output>]")
+            }
+            Some((source, output)) => Ok(TargetSpec {
+                source: source.to_string(),
+                output: Some(output.to_string()),
+                kind,
+            }),
+        }
+    }
+
+    /// The output path this target writes when no explicit output was
+    /// given: the source with a `.swf` extension (the shared-config
+    /// `<output>` intentionally does not apply across targets).
+    #[must_use]
+    pub fn resolved_output(&self) -> String {
+        match &self.output {
+            Some(output) => output.clone(),
+            None => Path::new(&self.source)
+                .with_extension("swf")
+                .to_string_lossy()
+                .into_owned(),
+        }
+    }
+}
+
+/// Numeric value of an [`ExitCode`] (std exposes no accessor; compare
+/// against the 256 constructible values). Used to aggregate per-target
+/// error counts into the invocation exit code.
+pub(crate) fn exit_value(code: ExitCode) -> u32 {
+    (0..=255u16)
+        .find(|&n| code == ExitCode::from(u8::try_from(n).unwrap_or(u8::MAX)))
+        .map_or(1, u32::from)
+}
+
+/// Validate the `--target` raw values against the rest of the CLI
+/// surface and build the specs. Invocation-shape failures print
+/// `StartMessage` + one `command line: Error:` line + the help suffix
+/// (the reference config-error shape) and exit 1 before any compile.
+pub(crate) fn validate_target_specs(
+    parsed: &Args,
+    stdout: &mut dyn std::fmt::Write,
+    stderr: &mut dyn std::fmt::Write,
+) -> Result<Vec<TargetSpec>, ExitCode> {
+    fn fail(
+        stdout: &mut dyn std::fmt::Write,
+        stderr: &mut dyn std::fmt::Write,
+        line: &str,
+    ) -> ExitCode {
+        let _ = write!(stdout, "{}", super::help::start_message());
+        let _ = writeln!(stderr, "{line}");
+        let _ = write!(stderr, "{}", super::help::HELP_SUFFIX);
+        ExitCode::from(1)
+    }
+    if !parsed.file_specs.is_empty() {
+        return Err(fail(
+            stdout,
+            stderr,
+            "command line: Error: --target may not be combined with file-spec arguments",
+        ));
+    }
+    let mut specs = Vec::with_capacity(parsed.target.len());
+    for raw in &parsed.target {
+        match TargetSpec::parse(raw) {
+            Ok(spec) => specs.push(spec),
+            Err(why) => {
+                let line = format!("command line: Error: invalid --target '{raw}': {why}");
+                return Err(fail(stdout, stderr, &line));
+            }
+        }
+    }
+    if parsed.output.is_some() && (specs.len() > 1 || specs[0].output.is_some()) {
+        return Err(fail(
+            stdout,
+            stderr,
+            "command line: Error: --output may not be combined with --target=<source>=<output>",
+        ));
+    }
+    if parsed.link_report.is_some() && specs.len() > 1 {
+        return Err(fail(
+            stdout,
+            stderr,
+            "command line: Error: -link-report may not be used with multiple --target targets",
+        ));
+    }
+    let mut outputs: Vec<String> = Vec::with_capacity(specs.len());
+    for spec in &specs {
+        let output = spec.resolved_output();
+        if outputs.contains(&output) {
+            let line = format!("command line: Error: duplicate --target output '{output}'");
+            return Err(fail(stdout, stderr, &line));
+        }
+        outputs.push(output);
+    }
+    Ok(specs)
+}
+
+/// Compile every spec sequentially in argv order against the shared
+/// resolved config, attempting all targets even when some fail.
+/// Per-target stdout/stderr are buffered and replayed verbatim (so
+/// each target's stream matches a separate invocation; the config
+/// `Loading` lines were already printed once by the driver). The
+/// process exit code is the total per-target error count modulo 256,
+/// mirroring the Java `exit == #Error: lines` rule composed over
+/// targets. Library targets count one error each and are skipped.
+#[allow(
+    clippy::too_many_arguments,
+    reason = "mirrors CompileRequest threading; grouping would churn the single call site"
+)]
+pub(crate) fn run_targets(
+    specs: &[TargetSpec],
+    config: &FlexConfig,
+    config_texts: &[String],
+    config_paths: &[String],
+    tokens: &TokenContext,
+    args: &Args,
+    stdout: &mut dyn std::fmt::Write,
+    stderr: &mut dyn std::fmt::Write,
+) -> ExitCode {
+    let shared = RefCell::new(super::shared_loads::SharedLoads::default());
+    let mut total_errors: u32 = 0;
+    for spec in specs {
+        if spec.kind == TargetKind::Library {
+            let _ = writeln!(
+                stderr,
+                "Error: library targets are not supported in multi-target mode: {}",
+                spec.source
+            );
+            total_errors += 1;
+            continue;
+        }
+        let mut out_buf = String::new();
+        let mut err_buf = String::new();
+        let code = compile_target(
+            &CompileRequest {
+                target: &spec.source,
+                config,
+                tokens,
+                args,
+                config_texts,
+                config_paths,
+                link_report: args.link_report.as_deref(),
+                output_override: spec.output.as_deref(),
+                ignore_shared_output: specs.len() > 1 && spec.output.is_none(),
+                shared: Some(&shared),
+            },
+            &mut out_buf,
+            &mut err_buf,
+        );
+        let _ = write!(stdout, "{out_buf}");
+        let _ = write!(stderr, "{err_buf}");
+        total_errors += exit_value(code);
+    }
+    ExitCode::from(u8::try_from(total_errors % 256).unwrap_or(u8::MAX))
+}

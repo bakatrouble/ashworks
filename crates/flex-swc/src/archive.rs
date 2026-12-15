@@ -65,7 +65,7 @@ pub enum ArchiveError {
 }
 
 /// In-memory view of one `.swc` ZIP.
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Clone)]
 pub struct SwcArchive {
     pub location: String,
     pub entries: HashMap<String, Vec<u8>>,

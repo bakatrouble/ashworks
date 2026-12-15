@@ -39,7 +39,7 @@ pub fn qname_to_relpath(qname: &str) -> PathBuf {
 ///
 /// Mirrors the `CompilerSwcContext` slice the driver needs: `SwcCache` load +
 /// `SwcGroup` lookup, plus bulk seeding of the driver [`SymbolTable`].
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Clone)]
 pub struct SwcLibpath {
     cache: flex_swc::SwcCache,
     group: flex_swc::SwcGroup,

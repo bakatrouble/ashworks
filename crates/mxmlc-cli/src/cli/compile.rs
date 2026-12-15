@@ -26,6 +26,17 @@ pub(crate) struct CompileRequest<'a> {
     /// `source-path` entries in a file resolve beside that file).
     pub(crate) config_paths: &'a [String],
     pub(crate) link_report: Option<&'a Path>,
+    /// Per-target explicit output (`--target=<source>=<output>`); wins
+    /// over the shared `-output`/config output. `None` in legacy
+    /// single-target mode.
+    pub(crate) output_override: Option<&'a str>,
+    /// Multi-target with several targets and no explicit output: the
+    /// shared `-output`/config output must not apply (it would send
+    /// every target to one path); derive from the target instead.
+    pub(crate) ignore_shared_output: bool,
+    /// Per-invocation shared immutable loads (multi-target mode);
+    /// `None` keeps the legacy per-compile loads untouched.
+    pub(crate) shared: Option<&'a std::cell::RefCell<super::shared_loads::SharedLoads>>,
 }
 
 pub(crate) fn compile_target(
@@ -122,11 +133,16 @@ pub(crate) fn config_defines(args: &Args) -> Vec<(String, String)> {
 /// Output path: explicit `-output`/config wins; otherwise the target with
 /// `.exe` under `-projector`, `.swf` otherwise (`Mxmlc.getOutputFile`).
 pub(crate) fn derived_output(request: &CompileRequest<'_>) -> String {
-    if let Some(output) = &request.args.output {
-        return output.clone();
+    if let Some(output) = request.output_override {
+        return output.to_string();
     }
-    if let Some(tracked) = &request.config.output {
-        return tracked.value.clone();
+    if !request.ignore_shared_output {
+        if let Some(output) = &request.args.output {
+            return output.clone();
+        }
+        if let Some(tracked) = &request.config.output {
+            return tracked.value.clone();
+        }
     }
     let ext = if request.args.swc.dotted.projector.as_ref().is_some_and(|p| {
         Path::new(p).exists()

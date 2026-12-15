@@ -61,7 +61,7 @@ fn resolve_with_bundles(
                 units,
                 reachable: &reachable,
                 local_defs,
-                framework_inputs: driven.framework_inputs.as_ref(),
+                framework_inputs: driven.framework_inputs.as_deref(),
                 extra_roots: &roots,
                 // `-include-inheritance-dependencies-only`: plain `s`/`e`
                 // dependency edges never traverse (reference `LinkState`).
@@ -225,7 +225,7 @@ pub(crate) fn link_and_write(
     let code = write_outputs(
         driven,
         config,
-        target,
+        request,
         &EmitOutputs {
             link_report,
             framework: &framework_scripts,
@@ -272,7 +272,7 @@ struct EmitOutputs<'a> {
 fn write_outputs(
     driven: &Driven,
     config: &FlexConfig,
-    target: &str,
+    request: &CompileRequest<'_>,
     outputs: &EmitOutputs<'_>,
     stdout: &mut dyn std::fmt::Write,
     stderr: &mut dyn std::fmt::Write,
@@ -289,13 +289,9 @@ fn write_outputs(
         traversed,
         extern_first,
     } = outputs;
-    let output = match &config.output {
-        Some(tracked) => tracked.value.clone(),
-        None => Path::new(target)
-            .with_extension(if driven.projector_exe { "exe" } else { "swf" })
-            .to_string_lossy()
-            .into_owned(),
-    };
+    // Per-target output resolution (explicit `-output`/config/derived,
+    // with multi-target overrides): the single owner is `derived_output`.
+    let output = super::compile::derived_output(request);
     if let Err(error) = std::fs::write(&output, swf_bytes) {
         let _ = writeln!(stderr, "Error: cannot write '{output}': {error}");
         return ExitCode::from(2);
