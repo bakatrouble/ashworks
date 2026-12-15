@@ -333,6 +333,33 @@ impl ElementValidator<'_> {
             })
             .collect();
         if !texts.is_empty() {
+            // Array[element] defaults with a harvested non-Object
+            // element type diagnose text runs as element initializers
+            // (`text_run_errors`); other text arms ride
+            // `check_text_content` (validate_text_content.rs).
+            if let Some(default) = self.info.default_property.clone()
+                && let Some(prop) = self.info.properties.get(&default)
+            {
+                let ty = lvalue_type(prop).unwrap_or_default();
+                if ty == "Array"
+                    && prop
+                        .array_element_type
+                        .as_deref()
+                        .is_some_and(|e| !matches!(e, "Object" | "*"))
+                {
+                    let runs: Vec<String> = texts.iter().map(|t| t.trim().to_string()).collect();
+                    let errs = text_run_errors(
+                        &default,
+                        &ty,
+                        prop.array_element_type.as_deref(),
+                        true,
+                        &runs,
+                        self.line,
+                    );
+                    self.errors.extend(errs);
+                    return;
+                }
+            }
             self.check_text_content(children.len(), &texts);
             return;
         }

@@ -48,18 +48,22 @@ impl ComponentModel for TextModel {
             "spark.components.Label" => {
                 info.default_property = Some("text".to_string());
                 prop(&mut info, "text", "String");
+                info.ancestors.insert("mx.core.IVisualElement".to_string());
             }
             "spark.components.TextArea" => {
                 info.default_property = Some("content".to_string());
                 prop(&mut info, "content", "Object");
+                info.ancestors.insert("mx.core.IVisualElement".to_string());
             }
             "spark.components.Button" => {
                 info.default_property = Some("label".to_string());
                 prop(&mut info, "label", "String");
+                info.ancestors.insert("mx.core.IVisualElement".to_string());
             }
             "spark.components.Group" => {
                 info.default_property = Some("mxmlContent".to_string());
                 prop(&mut info, "mxmlContent", "Array");
+                info.ancestors.insert("mx.core.IVisualElement".to_string());
             }
             "spark.components.Application" => {
                 info.default_property = Some("mxmlContentFactory".to_string());
@@ -67,10 +71,13 @@ impl ComponentModel for TextModel {
             }
             "mx.containers.Panel" => {
                 prop(&mut info, "title", "String");
+                info.ancestors.insert("mx.core.IVisualElement".to_string());
             }
             // mx Label: `[DefaultProperty]` appears nowhere in the
             // SDK hierarchy, so the harvest yields none.
-            "mx.containers.VBox" | "mx.controls.Label" => {}
+            "mx.containers.VBox" | "mx.controls.Label" => {
+                info.ancestors.insert("mx.core.IVisualElement".to_string());
+            }
             _ => return None,
         }
         Some(info)

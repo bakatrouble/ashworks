@@ -18,17 +18,6 @@ use super::values::{TextParseDiag, TextParseErrorKind};
 /// `DefaultPropertyNotMultiple` / `TypeNotMultiple` /
 /// `MultiRValueNotElementType` wording, followed (for
 /// non-serializable lvalues) by the parse diagnostic.
-pub(crate) fn text_run_errors_for(
-    name: &str,
-    ty: &str,
-    element_type: Option<&str>,
-    is_default: bool,
-    runs: &[String],
-    line: u32,
-) -> Vec<super::model::ValidationError> {
-    text_run_errors(name, ty, element_type, is_default, runs, line)
-}
-
 pub(crate) fn text_run_errors(
     name: &str,
     ty: &str,

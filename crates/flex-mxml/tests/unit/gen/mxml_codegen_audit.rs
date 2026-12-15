@@ -315,7 +315,7 @@ fn text_runs_coalesce_entities() {
     // (`MxmlScanner.characters`); the port tokenizer coalesces them,
     // so the label default takes a single text initializer.
     let code = gen_audit("<s:Label id='l'>a &amp; &#65;</s:Label>").unwrap();
-    assert!(code.contains("a &A"), "{code}");
+    assert!(code.contains("a & A"), "{code}");
     // And the DOM carries one text node for the run.
     let text = "<s:Application xmlns:fx=\"http://ns.adobe.com/mxml/2009\" \
         xmlns:s=\"library://ns.adobe.com/flex/spark\">\

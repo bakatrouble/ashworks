@@ -4,7 +4,7 @@
 //! visual children become `childDescriptors` descriptors assigned
 //! through a `cd` local instead of procedural child creation.
 
-use crate::dom::Node;
+use crate::dom::{Attribute, Node};
 
 use super::super::{Codegen, GenError};
 
@@ -21,11 +21,13 @@ impl Codegen<'_> {
     pub(super) fn repeater_child_descriptor_lines(
         &mut self,
         class: &str,
+        attributes: &[Attribute],
         children: &[Node],
         member: Option<&str>,
+        line: u32,
     ) -> Result<Vec<String>, GenError> {
         let (child_descs, default_prop) =
-            self.build_descriptor_children(class, children, "", member)?;
+            self.build_descriptor_children(class, attributes, children, "", member, line)?;
         debug_assert!(default_prop.is_none());
         let mut lines = vec!["var cd:Array = temp.childDescriptors = [".to_string()];
         for (i, desc) in child_descs.iter().enumerate() {

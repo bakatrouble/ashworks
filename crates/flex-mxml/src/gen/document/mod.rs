@@ -2,8 +2,6 @@
 
 use crate::dom::{Document, Node};
 
-use super::exprs::attr_value;
-use super::manifest::{check_root_namespace, component_class};
 use super::{Codegen, GenError};
 
 mod collect;

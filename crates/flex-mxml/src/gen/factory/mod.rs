@@ -353,7 +353,8 @@ impl Codegen<'_> {
             // Procedural repeater value (`ValueInitializer.java:
             // 960-1013`): children ride as `childDescriptors`
             // descriptors instead of procedural creation.
-            descriptor_lines = self.repeater_child_descriptor_lines(class, children, member)?;
+            descriptor_lines =
+                self.repeater_child_descriptor_lines(class, attributes, children, member, line)?;
         } else if halo_descriptor {
             descriptor_lines =
                 self.halo_container_descriptor_lines(class, attributes, children, member, line)?;
