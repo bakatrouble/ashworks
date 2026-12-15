@@ -1,0 +1,7 @@
+caught:boom
+true
+Error
+finally
+range:true
+any:42
+after

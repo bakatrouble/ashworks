@@ -1,0 +1,15 @@
+12
+HELLO, WORLD
+hello, world
+World
+Hello
+4
+8
+e
+101
+a-b-c
+aXc
+AB
+n=42,true,null
+undefined
+true
