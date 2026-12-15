@@ -26,9 +26,12 @@ impl AssetFrame {
     }
 }
 
-/// Framework `ByteArray` shader assets in reference define order (the
-/// `SwcLibrary` asset flow: each `ByteArray` rides with its `*_ShaderClass`
-/// script, which sets the `ExportAssets` order).
+/// Framework `ByteArray` shader asset classes staged when linked
+/// (the `SwcLibrary` asset flow: each `ByteArray` rides with its
+/// `*_ShaderClass` script). Membership is this enumeration intersected
+/// with the compiled link closure; define/export order is the owning
+/// script's `DependencyWalker` visit position, applied by
+/// `asset_order::sort_staged_assets_by_walker` below.
 const FRAMEWORK_SHADER_CLASSES: [&str; 8] = [
     "mx.graphics.shaderClasses.LuminosityShader_ShaderClass",
     "mx.graphics.shaderClasses.SaturationShader_ShaderClass",
@@ -44,7 +47,8 @@ const FRAMEWORK_SHADER_CLASSES: [&str; 8] = [
 /// (`FlexMovie.java:218-248`, `SimpleMovie.java:258-284`).
 const MASK_SHADER_CLASS: &str = "mx.graphics.shaderClasses.LuminosityMaskShader_ShaderClass";
 
-/// Spark effect shader assets (reference export order: wipes, then crossfade).
+/// Spark effect shader assets (staged order only; walker position
+/// decides the emitted order).
 const WIPE_SHADER_CLASSES: [&str; 4] = [
     "spark.effects.Wipe_WipeLeftShaderClass",
     "spark.effects.Wipe_WipeDownShaderClass",
@@ -96,20 +100,14 @@ fn linked_binary_payloads(framework: &[flex_linker::FrameworkScript]) -> HashMap
     payloads
 }
 
-/// Wanted `DefineBinaryData` classes in reference define order.
-///
-/// Every shader binary is staged by one rule: its class is in the linked
-/// closure. The reference linker walks the frame roots
-/// (`FlexMovie.java:218-248`) and exports the assets of each visited unit
-/// (`SimpleMovie.java:258-284` — `frame.addSymbolClass` /
-/// `frame.addExport`), so a `DefineBinaryData` exists only for a script
-/// that is actually linked. The port's `linked` set is that closure, and
-/// it already reaches `LuminosityMaskShader_ShaderClass` whenever a Spark
-/// masking class is linked: `spark.utils.MaskUtil` and
-/// `spark.components.supportClasses.GroupBase` instantiate
-/// `LuminosityMaskShader` (`MaskUtil.as:30,161-162`,
-/// `GroupBase.as:41,1282`). No loader-class or sibling-theme-shader
-/// shortcut is needed — the closure is the whole rule.
+/// Wanted `DefineBinaryData` classes (membership only; define order
+/// is the owning script's walker position, applied at staging).
+/// Rule: staged iff the class is in the linked closure — the
+/// reference exports only visited units' assets
+/// (`FlexMovie.java:218-248`, `SimpleMovie.java:258-284`), and the
+/// closure already reaches `LuminosityMaskShader_ShaderClass` via
+/// `spark.utils.MaskUtil` / `GroupBase` (`MaskUtil.as:30,161-162`,
+/// `GroupBase.as:41,1282`). No loader/shortcut rule is needed.
 pub(crate) fn wanted_binary_classes(linked: &HashSet<String>) -> Vec<String> {
     let has = |class: &str| linked.contains(class);
     let mut wanted = Vec::new();
@@ -143,9 +141,10 @@ pub(crate) fn wanted_binary_classes(linked: &HashSet<String>) -> Vec<String> {
 ///   link closure is exported by the same rule (`SimpleMovie.java:267-283`);
 ///   no symbol is excluded by its literal name.
 ///
-/// Order: recorded order (batch 1 of `plan-parity-phaseout.md`) — the
-/// legacy enumeration order, or `Assets.swf` export order for derived
-/// symbols. Symbol export order is incidental; membership is the rule.
+/// Staging order here is legacy enumeration / `Assets.swf` export
+/// order; emitted order is the owning unit's walker position
+/// (`asset_order`): CSS embed classes are own units visited from
+/// the `_Styles` dependency set, mxml carriers ride their script.
 fn wanted_cursor_symbols(
     linked: &HashSet<String>,
     bootstrap: &flex_linker::FlexBootstrap,
@@ -256,18 +255,18 @@ fn derived_cursor_symbols(
 }
 
 /// Stage the movie asset block from the linked closure (see
-/// [`wanted_binary_classes`] / [`wanted_cursor_symbols`] for the rules):
-/// unit embeds, cursor `SwfSymbol` closures, then `DefineBinaryData`
-/// payloads, stable-partitioned exported-first (`Frame.getReferences`
-/// order). Each asset carries its owning frame (the reference exports
-/// each unit's assets on the frame whose traverse visits it,
-/// `SimpleMovie.exportUnitOnFrame` from `FlexMovie.java:219-229`):
-/// loader-claimed units and loader-claimed shader scripts on the
-/// loader frame (the splash-screen embed rides the generated loader
-/// unit), `_Styles` cursor symbols and remaining scripts on the app
-/// frame, scripts claimed by `-frames.frame` entries on their extra
-/// frames. Missing bytes (unreadable SWC/`Assets.swf`, hermetic runs)
-/// stage nothing; linking never fails here.
+/// [`wanted_binary_classes`] / [`wanted_cursor_symbols`]): unit
+/// embeds, cursor closures, then `DefineBinaryData` payloads,
+/// stable-sorted by owning-unit walker position (`asset_order`)
+/// and stable-partitioned exported-first (`Frame.getReferences`).
+/// Owning frames follow the traverse (`FlexMovie.java:219-229`):
+/// loader-claimed units/scripts on the loader frame, `_Styles`
+/// cursors and the rest on the app frame, `-frames.frame` scripts
+/// on their extra frames. Missing bytes stage nothing.
+#[allow(
+    clippy::too_many_lines,
+    reason = "one staging pipeline: unit embeds, cursor splice, binaries, walker sort, exported-first partition"
+)]
 pub(crate) fn stage_movie_assets(
     units: &[flex_linker::LinkUnit],
     reachable: &HashSet<String>,
@@ -359,6 +358,16 @@ pub(crate) fn stage_movie_assets(
             ));
         }
     }
+    // Exports define in owning-unit walker visit order
+    // (`Frame.addExport`, `Frame.java:115-123`): stable-sort first.
+    super::asset_order::sort_staged_assets_by_walker(
+        &mut assets,
+        units,
+        framework,
+        bootstrap,
+        &loader_scripts,
+        &loader_units,
+    );
     // `Frame.getReferences` defines every exported (`tag.name != null`)
     // asset before the symbol-bound-only ones (`class2tag` walk), so the
     // staged order is a stable exported-first partition: cursor shapes

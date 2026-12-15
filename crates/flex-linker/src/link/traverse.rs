@@ -24,9 +24,26 @@
 //! bare superclass names resolve through a unique-simple-name index
 //! (the emitter drops packages on some bases; the report path pairs
 //! these through imports — frame order only needs the node).
+//!
+//! [`java_bucket_emission_order`] runs the same walk consuming
+//! prerequisite/dependency edges in Java `HashSet<String>` bucket
+//! order (the sets `CULinkable` builds, `CULinkable.java:42-47,122-124`):
+//! this is the order the reference exports units — and therefore
+//! assets, via `SimpleMovie.exportUnitOnFrame`
+//! (`SimpleMovie.java:258-284`) and `Frame.addExport`
+//! (`Frame.java:115-123`) — on each frame. The movie asset staging
+//! orders staged assets by it; the recorded-order walk above stays
+//! the ABC-merge order. Verified against `spark-hello-world`: the
+//! bucket walk reproduces the reference `ExportAssets` order exactly
+//! (cursor embed units enqueued from the `_HelloWorld_Styles` deps
+//! set, 51 names → capacity 128), where recorded order does not.
+//! Tolerance: a Java 8 bin reaching 8 entries treeifies (iteration
+//! then sorts by hash) — the chain model here may differ in that
+//! rare case.
 
 use std::collections::{HashMap, HashSet, VecDeque};
 
+use super::java_hash::java_hashset_order;
 use super::types::LinkUnit;
 use crate::FrameworkScript;
 use crate::framework::is_version_stamp;
@@ -182,8 +199,40 @@ impl Graph {
 /// One `DependencyWalker.traverse` pass: FIFO queue of seeds, DFS over
 /// prerequisites (post-order visit), dependencies enqueued on visit.
 /// `visited` carries across frames (Java `LinkState.vmap`); nodes are
-/// appended to `order` in visit order.
-fn traverse(graph: &Graph, seeds: &[String], visited: &mut HashSet<usize>, order: &mut Vec<usize>) {
+/// appended to `order` in visit order. With `bucket`, prerequisite
+/// and dependency edges are consumed in Java `HashSet` bucket order
+/// ([`java_hashset_order`]) instead of recorded order.
+fn traverse(
+    graph: &Graph,
+    seeds: &[String],
+    visited: &mut HashSet<usize>,
+    order: &mut Vec<usize>,
+    bucket: bool,
+) {
+    let pres_bucket: Vec<Vec<String>> = if bucket {
+        graph.pres.iter().map(|l| java_hashset_order(l)).collect()
+    } else {
+        Vec::new()
+    };
+    let deps_bucket: Vec<Vec<String>> = if bucket {
+        graph.deps.iter().map(|l| java_hashset_order(l)).collect()
+    } else {
+        Vec::new()
+    };
+    let pres_of = |c: usize| -> &[String] {
+        if bucket {
+            &pres_bucket[c]
+        } else {
+            &graph.pres[c]
+        }
+    };
+    let deps_of = |c: usize| -> &[String] {
+        if bucket {
+            &deps_bucket[c]
+        } else {
+            &graph.deps[c]
+        }
+    };
     let mut queue: VecDeque<usize> = VecDeque::new();
     for seed in seeds {
         if let Some(n) = graph.resolve(seed)
@@ -202,7 +251,7 @@ fn traverse(graph: &Graph, seeds: &[String], visited: &mut HashSet<usize>, order
                 stack.pop();
                 continue;
             }
-            let next_pre = graph.pres[c]
+            let next_pre = pres_of(c)
                 .iter()
                 .filter_map(|p| graph.resolve(p))
                 .find(|&pn| pn != c && !visited.contains(&pn) && !stack.contains(&pn));
@@ -213,7 +262,7 @@ fn traverse(graph: &Graph, seeds: &[String], visited: &mut HashSet<usize>, order
             visited.insert(c);
             order.push(c);
             stack.pop();
-            for d in &graph.deps[c] {
+            for d in deps_of(c) {
                 if let Some(dn) = graph.resolve(d)
                     && !visited.contains(&dn)
                 {
@@ -271,6 +320,28 @@ fn to_node(units_len: usize, n: usize) -> EmitNode {
     }
 }
 
+fn emission_order_mode(
+    units: &[LinkUnit],
+    framework: &[FrameworkScript],
+    loader_seeds: &[String],
+    app_seeds: &[String],
+    bucket: bool,
+) -> (Vec<EmitNode>, Vec<EmitNode>) {
+    let graph = Graph::build(units, framework);
+    let _ = graph.count;
+    let mut visited: HashSet<usize> = HashSet::new();
+    let mut loader: Vec<usize> = Vec::new();
+    if !loader_seeds.is_empty() {
+        traverse(&graph, loader_seeds, &mut visited, &mut loader, bucket);
+    }
+    let mut app: Vec<usize> = Vec::new();
+    traverse(&graph, app_seeds, &mut visited, &mut app, bucket);
+    (
+        loader.iter().map(|&n| to_node(units.len(), n)).collect(),
+        app.iter().map(|&n| to_node(units.len(), n)).collect(),
+    )
+}
+
 /// Frame emission orders: loader frame first (when `loader_seeds` is
 /// non-empty), then the app frame, sharing visited state exactly like
 /// `FlexMovie`'s per-frame `traverse` calls. Returns
@@ -282,17 +353,24 @@ pub fn emission_order(
     loader_seeds: &[String],
     app_seeds: &[String],
 ) -> (Vec<EmitNode>, Vec<EmitNode>) {
-    let graph = Graph::build(units, framework);
-    let _ = graph.count;
-    let mut visited: HashSet<usize> = HashSet::new();
-    let mut loader: Vec<usize> = Vec::new();
-    if !loader_seeds.is_empty() {
-        traverse(&graph, loader_seeds, &mut visited, &mut loader);
-    }
-    let mut app: Vec<usize> = Vec::new();
-    traverse(&graph, app_seeds, &mut visited, &mut app);
-    (
-        loader.iter().map(|&n| to_node(units.len(), n)).collect(),
-        app.iter().map(|&n| to_node(units.len(), n)).collect(),
-    )
+    emission_order_mode(units, framework, loader_seeds, app_seeds, false)
+}
+
+/// Frame emission orders with prerequisite/dependency edges consumed
+/// in Java `HashSet<String>` bucket order (the `CULinkable` sets,
+/// `CULinkable.java:42-47,122-124`) — the reference visit order the
+/// `FlexMovie` frame exports follow (`FlexMovie.java:219-229`,
+/// `DependencyWalker.java:187-244`). The movie asset staging orders
+/// staged assets by owning-unit position in this walk (the
+/// `Frame.addExport` / define order, `Frame.java:115-123`,
+/// `MovieEncoder.java:139-143`); [`emission_order`] (recorded order)
+/// stays the ABC-merge order.
+#[must_use]
+pub fn java_bucket_emission_order(
+    units: &[LinkUnit],
+    framework: &[FrameworkScript],
+    loader_seeds: &[String],
+    app_seeds: &[String],
+) -> (Vec<EmitNode>, Vec<EmitNode>) {
+    emission_order_mode(units, framework, loader_seeds, app_seeds, true)
 }

@@ -5,7 +5,9 @@
 //! shared across frames. Measured against `DependencyWalker.java`
 //! (queue `add` at visit, `removeFirst` per pop).
 
-use flex_linker::{EmitNode, LinkUnit, emission_order};
+use flex_linker::{
+    EmitNode, FrameworkScript, LinkUnit, emission_order, java_bucket_emission_order,
+};
 
 fn unit(name: &str, defs: &[&str]) -> LinkUnit {
     LinkUnit::new(name, defs, Vec::new(), false)
@@ -83,6 +85,112 @@ fn prerequisites_and_deps_follow_recorded_order() {
             EmitNode::Unit(3),
         ]
     );
+}
+
+/// Java-bucket walk: a `_Styles`-shaped unit whose dependency set
+/// holds 51 names (46 fillers + the five `spark-hello-world` cursor
+/// embed classes) enqueues those embed units in Java
+/// `HashSet<String>` bucket order (`CULinkable.java:42-47,122-124`;
+/// 51 entries grow the default table 16→32→64→128, and the embed
+/// class buckets at capacity 128 order as DragLink, DragReject,
+/// DragMove, BusyCursor, DragCopy — the reference `ExportAssets`
+/// order for the case). The recorded walk keeps harvest order.
+#[test]
+fn java_bucket_walk_enqueues_styles_deps_in_hashset_order() {
+    const EMBEDS: [(&str, &str); 5] = [
+        (
+            "BusyCursor",
+            "_class_embed_css_Assets_swf_298482229_mx_skins_cursor_BusyCursor_827079503",
+        ),
+        (
+            "DragCopy",
+            "_class_embed_css_Assets_swf_298482229_mx_skins_cursor_DragCopy_1145258937",
+        ),
+        (
+            "DragLink",
+            "_class_embed_css_Assets_swf_298482229_mx_skins_cursor_DragLink_1145520942",
+        ),
+        (
+            "DragMove",
+            "_class_embed_css_Assets_swf_298482229_mx_skins_cursor_DragMove_1145546517",
+        ),
+        (
+            "DragReject",
+            "_class_embed_css_Assets_swf_298482229_mx_skins_cursor_DragReject_341993597",
+        ),
+    ];
+    let mut styles_refs: Vec<String> = (0..46).map(|i| format!("dep{i}")).collect();
+    styles_refs.extend(EMBEDS.iter().map(|(_, class)| (*class).to_string()));
+    let mut styles = unit("_App_Styles.as", &["_App_Styles"]);
+    styles.references = styles_refs;
+    let mut units = vec![
+        with_edges(unit("App.as", &["App"]), &[], &[("_App_Styles", "e")]),
+        styles,
+    ];
+    for (_, class) in &EMBEDS {
+        units.push(with_edges(
+            unit(&format!("{class}.as"), &[class]),
+            &["mx.core.SpriteAsset"],
+            &[],
+        ));
+    }
+    let framework = vec![FrameworkScript {
+        script_name: "mx/core/SpriteAsset".to_string(),
+        swc_location: "spriteasset.swc".to_string(),
+        linkage: flex_swc::Linkage::Library,
+        defs: vec!["mx.core:SpriteAsset".to_string()],
+        deps: Vec::new(),
+        abc: Vec::new(),
+        pres: Vec::new(),
+        deps_insertion: Vec::new(),
+        library_metadata: Vec::new(),
+    }];
+    let seeds: Vec<String> = ["App"]
+        .iter()
+        .map(std::string::ToString::to_string)
+        .collect();
+
+    let embed_units: [usize; 5] = [2, 3, 4, 5, 6];
+    let (loader, app) = java_bucket_emission_order(&units, &framework, &[], &seeds);
+    assert!(loader.is_empty());
+    // Java bucket order (capacity 128): DragLink, DragReject,
+    // DragMove, BusyCursor, DragCopy.
+    let java_order: Vec<usize> = app
+        .iter()
+        .filter_map(|node| match node {
+            EmitNode::Unit(i) if embed_units.contains(i) => Some(*i),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        java_order,
+        [4, 6, 5, 2, 3],
+        "embed units visited in Java HashSet bucket order"
+    );
+    // The SpriteAsset prerequisite script is visited before the
+    // first embed unit (post-order DFS).
+    let sprite_at = app
+        .iter()
+        .position(|n| *n == EmitNode::Framework(0))
+        .expect("SpriteAsset script visited");
+    let first_embed_at = app
+        .iter()
+        .position(|n| *n == EmitNode::Unit(2))
+        .expect("embed unit visited");
+    assert!(sprite_at < first_embed_at);
+
+    // Recorded walk: harvest order BusyCursor, DragCopy, DragLink,
+    // DragMove, DragReject (the phaseout order `emission_order`
+    // keeps for the ABC merge).
+    let (_, recorded) = emission_order(&units, &framework, &[], &seeds);
+    let recorded_order: Vec<usize> = recorded
+        .iter()
+        .filter_map(|node| match node {
+            EmitNode::Unit(i) if embed_units.contains(i) => Some(*i),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(recorded_order, [2, 3, 4, 5, 6]);
 }
 
 #[test]

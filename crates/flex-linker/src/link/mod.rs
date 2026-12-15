@@ -35,6 +35,7 @@ mod emit;
 mod finalize;
 mod flex_movie;
 mod inner;
+mod java_hash;
 mod prepare;
 mod rsl;
 mod sprites;
@@ -57,7 +58,7 @@ pub use rsl::{
     splice_rsls_into_report,
 };
 pub use topo::{link, unresolved_symbols, unresolved_symbols_with_framework};
-pub use traverse::{EmitNode, emission_order};
+pub use traverse::{EmitNode, emission_order, java_bucket_emission_order};
 pub use types::{
     AssetError, AssetKind, DEFAULT_BACKGROUND, DEFAULT_FRAME_RATE, DEFAULT_STAGE_HEIGHT,
     DEFAULT_STAGE_WIDTH, EmbedAsset, LinkConfig, LinkError, LinkUnit, NoopPostLink, PostLink,

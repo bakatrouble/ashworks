@@ -24,6 +24,7 @@ mod incremental_cache;
 mod keep_generated;
 mod link_external_config;
 mod link_swc;
+mod movie_asset_order;
 mod movie_assets;
 mod movie_broken_image;
 mod movie_cursors;

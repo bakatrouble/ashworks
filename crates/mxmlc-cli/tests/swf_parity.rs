@@ -27,13 +27,13 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-// Parity pins, measured 2026-12-15 on the 94-case compiling corpus
+// Parity pins, measured 2026-12-16 on the 94-case compiling corpus
 // (see docs/workflow/spike-linker.md §12,
 // docs/workflow/integration-multifile3.md and
 // docs/workflow/swf-divergent.md): byte-identical 0/94,
-// tag-stream 93/94, allow-listed 90/94, divergent exactly
-// {fxg-compile-tests, spark-fxg2runtime, spark-hello-world,
-// spark-layoutdirection}. Most cases differ from the blessed SWFs
+// tag-stream 94/94, allow-listed 91/94, divergent exactly
+// {fxg-compile-tests, spark-fxg2runtime, spark-layoutdirection}.
+// Most cases differ from the blessed SWFs
 // only in SymbolClass entry order (allow entry A4 — the reference
 // order is a HashMap walk) plus the A1–A3 fields.
 // spark-designlayer compiles allow-listed [A2,A3,A4]: layered
@@ -48,8 +48,12 @@ use std::process::Command;
 // values (designlayer row measured here, halo row from FLEX-32).
 // fxg-compile-tests diverges first at `ExportAssets` (per-run
 // random `Graphic-<int>` names, `FXG2SWFTranscoder.java:811-819`);
-// spark-hello-world stages the `__brokenImage` trio but its asset
-// define order diverges at tag 27. spark-fxg2runtime and
+// spark-hello-world is allow-listed since the hellorder lane:
+// staged assets define/export in owning-unit `DependencyWalker`
+// visit order with Java `HashSet` bucket edges
+// (`CULinkable.java:42-47,122-124`, `FlexMovie.java:219-229`,
+// `SimpleMovie.java:258-284`), so its tag stream matches blessed
+// exactly. spark-fxg2runtime and
 // spark-layoutdirection diverge only in the `_embed_mxml_` trailing
 // path-hash digits (`AtEmbed.java:362-370`): the blessed SWFs were
 // built in a different workdir, and this comparator does not mask
@@ -59,12 +63,11 @@ use std::process::Command;
 // difference (a fix landing, a regression, a new volatile field) trips
 // these on purpose.
 const BYTE_PIN: usize = 0;
-const TAG_PIN: usize = 93;
-const ALLOW_PIN: usize = 90;
+const TAG_PIN: usize = 94;
+const ALLOW_PIN: usize = 91;
 const DIVERGENT_PIN: &[&str] = &[
     "fxg-compile-tests",
     "spark-fxg2runtime",
-    "spark-hello-world",
     "spark-layoutdirection",
 ];
 
