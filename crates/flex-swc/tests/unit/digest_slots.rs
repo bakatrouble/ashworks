@@ -1,8 +1,8 @@
-//! Digest slot selection (`SwcLibrary.getDigest` keyed by
-//! `CatalogReader.createDigestHashValue`, `CatalogReader.java:596-601`
-//! + `SwcLibrary.java:313-320`): the signed and unsigned SHA-256
-//! slots are distinct map entries, and verification only ever
-//! consults the SHA-256 slot for its signedness.
+//! Digest slot selection: `SwcLibrary.getDigest` keyed by
+//! `CatalogReader.createDigestHashValue` (`CatalogReader.java:596-601`,
+//! `SwcLibrary.java:313-320`). The signed and unsigned SHA-256 slots
+//! are distinct map entries, and verification only ever consults
+//! the SHA-256 slot for its signedness.
 
 use flex_swc::{DigestVerdict, compute_sha256_hex, parse_catalog_xml, verify_library_digest};
 

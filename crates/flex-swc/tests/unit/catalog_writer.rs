@@ -104,6 +104,10 @@ fn components_feature_follows_nonempty_component_list() {
 /// digest intact — the `Swc.save` → `Swc.read` round trip
 /// (`Swc.java:396-443`, `CatalogReader`).
 #[test]
+#[allow(
+    clippy::cognitive_complexity,
+    reason = "flat assertion sequence over one parsed catalog"
+)]
 fn rendered_catalog_round_trips_through_reader() {
     let components = [CatalogComponent {
         class_name: "p:C".into(),
