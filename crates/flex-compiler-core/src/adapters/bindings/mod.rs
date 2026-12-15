@@ -16,6 +16,7 @@
 mod binding_blocks;
 mod chain;
 mod event_blank;
+mod includes;
 mod inner;
 mod regions;
 mod scrape;
@@ -34,15 +35,21 @@ use syntax::binding_syntax;
 use super::embed::display_path;
 use super::report;
 use crate::{CompileError, Source};
+use includes::{expand_script_includes, load_external_scripts};
 
 /// Validate every binding expression against the document scope (Script
 /// bodies, MXML `id`s, framework catalog). Reports one block per
 /// undefined name in file order.
+#[allow(
+    clippy::too_many_lines,
+    reason = "single binding-validation pass (scope build, warnings, chain typing, block assembly)"
+)]
 pub fn validate_mxml_bindings(
     source: &Source,
     text: &str,
     symbols: &crate::SymbolTable,
     unit: &mut crate::CompilationUnit,
+    show_binding_warnings: bool,
 ) -> Result<(), CompileError> {
     let (scripts, externals) = script_bodies(text);
     let bindings = scrape_bindings(text);
@@ -79,7 +86,15 @@ pub fn validate_mxml_bindings(
     expand_script_includes(source, text, &path, &lines, &mut script_texts)?;
     let Some(loaded) = load_external_scripts(source, &externals) else {
         return bail_with_warnings(
-            source, &path, &lines, text, &bindings, &syntax, symbols, unit,
+            source,
+            &path,
+            &lines,
+            text,
+            &bindings,
+            &syntax,
+            symbols,
+            unit,
+            show_binding_warnings,
         );
     };
     script_texts.extend(loaded);
@@ -91,7 +106,15 @@ pub fn validate_mxml_bindings(
         // would silence binding validation for typical documents.
         let Ok(program) = asc_frontend::parser::parse_script_body(body) else {
             return bail_with_warnings(
-                source, &path, &lines, text, &bindings, &syntax, symbols, unit,
+                source,
+                &path,
+                &lines,
+                text,
+                &bindings,
+                &syntax,
+                symbols,
+                unit,
+                show_binding_warnings,
             );
         };
         script_programs.push(program);
@@ -116,7 +139,15 @@ pub fn validate_mxml_bindings(
     // `ImplementationCompiler.java:296-348`).
     binding_blocks::stash_binding_warnings(
         unit,
-        &warnings::binding_warnings(&path, &lines, text, &bindings, &script_programs, symbols),
+        &warnings::binding_warnings(
+            &path,
+            &lines,
+            text,
+            &bindings,
+            &script_programs,
+            symbols,
+            show_binding_warnings,
+        ),
     );
     // Chain typing over the generated binding code (ASC
     // `FlowAnalyzer` 1119 through-a-reference diagnostics): root
@@ -209,10 +240,19 @@ fn bail_with_warnings(
     syntax: &[Vec<(u32, String)>],
     symbols: &crate::SymbolTable,
     unit: &mut crate::CompilationUnit,
+    show_binding_warnings: bool,
 ) -> Result<(), CompileError> {
     binding_blocks::stash_binding_warnings(
         unit,
-        &warnings::binding_warnings(path, lines, text, bindings, &[], symbols),
+        &warnings::binding_warnings(
+            path,
+            lines,
+            text,
+            bindings,
+            &[],
+            symbols,
+            show_binding_warnings,
+        ),
     );
     syntax_bail(source, path, lines, syntax)
 }
@@ -241,85 +281,6 @@ fn syntax_bail(
         body: report::join_blocks(&blocks),
         errors,
     })
-}
-
-/// Splice `include "…"` targets into each inline Script body against
-/// the MXML file's directory. A missing target fails with the
-/// reference `Unable to open included file` diagnostic at its MXML
-/// line (body-relative line plus the body's start line in `text`,
-/// located by verbatim search with a forward cursor so identical
-/// bodies keep their own occurrences).
-fn expand_script_includes(
-    source: &Source,
-    text: &str,
-    path: &str,
-    lines: &[&str],
-    bodies: &mut [String],
-) -> Result<(), CompileError> {
-    let on_disk = source.file_path.is_some() || std::path::Path::new(&source.name).exists();
-    let mut cursor = 0usize;
-    for body in bodies.iter_mut() {
-        let start_line = u32::try_from(text[cursor.min(text.len())..].find(body.as_str()).map_or(
-            0,
-            |rel| {
-                cursor += rel + body.len();
-                text[..cursor - body.len()].matches('\n').count()
-            },
-        ))
-        .unwrap_or(u32::MAX)
-            + 1;
-        if on_disk {
-            let missing: Vec<(u32, String)> = super::source_text::include_diagnostics(source, body)
-                .into_iter()
-                .filter(|(_, _, message)| message.starts_with("Unable to open included file"))
-                .map(|(line, _, message)| (line, message))
-                .collect();
-            if !missing.is_empty() {
-                let blocks: Vec<String> = missing
-                    .iter()
-                    .map(|(line, message)| {
-                        report::error_line(
-                            path,
-                            i32::try_from(start_line + line - 1).unwrap_or(i32::MAX),
-                            message,
-                            lines,
-                        )
-                    })
-                    .collect();
-                return Err(CompileError::ReportedDiagnostics {
-                    source: source.name.clone(),
-                    body: report::join_blocks(&blocks),
-                    errors: blocks.len(),
-                });
-            }
-        }
-        *body = super::asc::expand_includes_mapped(source, body).0;
-    }
-    Ok(())
-}
-
-/// Load external `<Script source="...">` bodies relative to the MXML
-/// file's directory. Returns `None` when any external is unresolvable
-/// (in-memory sources have no directory; a missing/unreadable file):
-/// its names are unknowable, so validation stays silent instead of
-/// guessing.
-fn load_external_scripts(source: &Source, externals: &[String]) -> Option<Vec<String>> {
-    if externals.is_empty() {
-        return Some(Vec::new());
-    }
-    let file_path = source.file_path.as_deref()?;
-    let base_dir: &std::path::Path = file_path
-        .parent()
-        .filter(|p| !p.as_os_str().is_empty())
-        .map_or_else(|| std::path::Path::new("."), |p| p);
-    let mut out = Vec::new();
-    for relative in externals {
-        let Ok(body) = std::fs::read_to_string(base_dir.join(relative)) else {
-            return None;
-        };
-        out.push(body);
-    }
-    Some(out)
 }
 
 /// Wrapper source path for binding `index` (round-trips through

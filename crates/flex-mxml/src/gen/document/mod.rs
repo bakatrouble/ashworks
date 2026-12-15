@@ -9,7 +9,10 @@ mod declarations;
 mod halo;
 mod model_decl;
 mod prepare;
+mod root_placement;
 mod spark_root;
+
+pub use root_placement::no_default_root_errors;
 
 pub(crate) use collect::{is_flex_module_root, is_visual_root};
 

@@ -71,18 +71,17 @@ fn seeded_symbols(dir: &std::path::Path) -> SymbolTable {
 }
 
 fn compile_mxml(text: &str) -> Result<LinkInput, String> {
+    compile_mxml_with_adapter(text, &MxmlAdapter::new())
+}
+
+fn compile_mxml_with_adapter(text: &str, mxml: &MxmlAdapter) -> Result<LinkInput, String> {
     let dir = scratch("main");
     let mut symbols = seeded_symbols(&dir);
-    let (asc, mxml, css, swc) = (
-        AscAdapter::new(),
-        MxmlAdapter::new(),
-        CssAdapter::new(),
-        SwcAdapter::new(),
-    );
+    let (asc, css, swc) = (AscAdapter::new(), CssAdapter::new(), SwcAdapter::new());
     let mut bench = NullBenchmark;
     let mut driver = Driver::new(
         CompileConfig::default(),
-        vec![&asc as &dyn SubCompiler, &mxml, &swc, &css],
+        vec![&asc as &dyn SubCompiler, mxml, &swc, &css],
         &mut bench,
     );
     let mut pre = NoPreLink;
@@ -375,4 +374,15 @@ fn unqualified_script_var_warns_scoped_and_untyped() {
         joined.contains("variable 's' has no type declaration."),
         "{joined}"
     );
+    // Reference order: the no-type warning precedes the scoped-to-
+    // namespace warning on the same binding (`LintEvaluator.java`
+    // `kWarning_NoTypeDecl` at `:1785-1786`, before
+    // `kWarning_MissingNamespaceDecl` at `:1828`).
+    let no_type = joined
+        .find("variable 's' has no type declaration.")
+        .expect("no-type warning");
+    let scoped = joined
+        .find("var 's' will be scoped to the default namespace")
+        .expect("scoped warning");
+    assert!(no_type < scoped, "{joined}");
 }

@@ -93,6 +93,7 @@ mod values;
 pub use values::{is_binding_expression, is_two_way_binding_expression, parse_string_list};
 
 pub use contiguous::document_contiguity;
+pub use document::no_default_root_errors;
 pub(crate) use emitter::Emitter;
 pub use emitter::LineMapping;
 pub use model::{

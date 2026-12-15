@@ -36,7 +36,16 @@ pub(crate) fn binding_warnings(
     bindings: &[Binding],
     script_programs: &[asc_frontend::ast::Program],
     symbols: &crate::SymbolTable,
+    show_binding_warnings: bool,
 ) -> Vec<String> {
+    // `-compiler.show-binding-warnings=false` silences the whole
+    // first pass's warning family (segment `UnableToDetectChanges`
+    // at `DataBindingFirstPassEvaluator.java:1033` and the
+    // square-bracket warning at `:543`, both gated on the flag
+    // wired in at `ImplementationCompiler.java:111`).
+    if !show_binding_warnings {
+        return Vec::new();
+    }
     let mut out = Vec::new();
     let warn = |out: &mut Vec<String>, line: u32, message: String| {
         out.push(report::generic(

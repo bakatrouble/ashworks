@@ -40,6 +40,13 @@ pub struct MxmlAdapter {
     abc: crate::resolve::AbcCache,
     /// Compile target name (`MxmlDocument.getIsMain()`).
     main_source: Option<String>,
+    /// `-compiler.show-binding-warnings` (default on,
+    /// `CompilerConfiguration.java:1604-1619`): gates the data-binding
+    /// first-pass warnings (`ImplementationCompiler.java:111`;
+    /// `DataBindingFirstPassEvaluator.java:543,1033`).
+    show_binding_warnings: bool,
+    /// `-compiler.warnings` master switch (binding warnings too).
+    warnings: bool,
 }
 
 pub(super) mod component_tags;
@@ -124,6 +131,7 @@ impl SubCompiler for MxmlAdapter {
                 unit.add_dependency(import);
             }
         }
+        parse::seed_source_path_imports(&doc, symbols, self.source_path.as_ref());
         unit.context.set("mxml.class", format!("{package}.{class}"));
         parse::harvest_root_attrs(unit, &doc, parse::absolute_source_path(source).as_deref());
         let unresolved = mxml_model::collect_component_model(
@@ -146,7 +154,13 @@ impl SubCompiler for MxmlAdapter {
         // (parse errors keep their existing shape and position in the
         // pipeline; these passes only fire on well-formed documents).
         embed::validate_mxml_embeds(source, &text, symbols)?;
-        super::bindings::validate_mxml_bindings(source, &text, symbols, unit)?;
+        super::bindings::validate_mxml_bindings(
+            source,
+            &text,
+            symbols,
+            unit,
+            self.show_binding_warnings && self.warnings,
+        )?;
         Ok(())
     }
 

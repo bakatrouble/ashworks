@@ -103,3 +103,123 @@ fn halo_container_value_takes_document_descriptor_assignment() {
         "descriptor children must not materialize as _c() factories:\n{code}"
     );
 }
+
+/// Default-property-less root placement (`DocumentChildNodeHandler.
+/// nestedDeclaration`, `DocumentBuilder.java:666-711`): halo roots
+/// (`mx:Application` and kin) declare no `[DefaultProperty]`, so a
+/// non-visual direct child logs `NestedDeclaration` ("since it does
+/// not implement 'mx.core.IUIComponent'",
+/// `compiler_en.properties:204`) instead of generating as content.
+#[derive(Debug)]
+struct HaloRootModel;
+
+impl ComponentModel for HaloRootModel {
+    fn class_exists(&self, q: &str) -> bool {
+        matches!(
+            q,
+            "mx.core.Application"
+                | "mx.controls.SWFLoader"
+                | "mx.controls.Button"
+                | "mx.formatters.DateFormatter"
+        )
+    }
+
+    fn component_info(&self, q: &str) -> Option<ComponentInfo> {
+        let mut info = ComponentInfo::default();
+        match q {
+            // `mx.core.Application`: container, no default property.
+            "mx.core.Application" => {
+                info.ancestors.insert("mx.core.IContainer".to_string());
+                info.ancestors.insert("Object".to_string());
+            }
+            // `mx.controls.SWFLoader`: visual but not a container.
+            "mx.controls.SWFLoader" => {
+                info.ancestors.insert("mx.core.UIComponent".to_string());
+                info.ancestors.insert("Object".to_string());
+            }
+            "mx.controls.Button" => {
+                info.ancestors.insert("mx.core.IUIComponent".to_string());
+                info.ancestors.insert("Object".to_string());
+            }
+            "mx.formatters.DateFormatter" => {
+                info.ancestors.insert("mx.formatters.Formatter".to_string());
+                info.ancestors.insert("Object".to_string());
+            }
+            _ => return None,
+        }
+        Some(info)
+    }
+}
+
+fn gen_root_doc(
+    doc_text: &str,
+    class: &str,
+) -> Result<flex_mxml::r#gen::Generated, flex_mxml::r#gen::GenError> {
+    let doc = parse(doc_text).unwrap();
+    let mut opts = GenOptions::new("", class);
+    opts.component_model = Some(Arc::new(HaloRootModel));
+    flex_mxml::r#gen::generate(&doc, &opts)
+}
+
+#[test]
+fn dateformatter_at_halo_root_is_nested_declaration() {
+    let err = gen_root_doc(
+        "<mx:Application xmlns:mx=\"library://ns.adobe.com/flex/mx\">\
+         <mx:DateFormatter id=\"df\"/></mx:Application>",
+        "RootDf",
+    )
+    .unwrap_err();
+    assert_eq!(
+        err,
+        flex_mxml::r#gen::GenError::Validation {
+            errors: vec![flex_mxml::r#gen::ValidationError {
+                line: 1,
+                message: "'DateFormatter' declaration must be contained within the \
+                          <Declarations> tag since it does not implement \
+                          'mx.core.IUIComponent'."
+                    .to_string(),
+            }]
+        }
+    );
+}
+
+#[test]
+fn visual_child_at_halo_root_generates() {
+    gen_root_doc(
+        "<mx:Application xmlns:mx=\"library://ns.adobe.com/flex/mx\">\
+         <mx:Button label=\"hi\"/></mx:Application>",
+        "RootBtn",
+    )
+    .expect("visual child of a container root generates");
+}
+
+#[test]
+fn visual_child_at_non_container_root_is_nested_declaration() {
+    let err = gen_root_doc(
+        "<mx:SWFLoader xmlns:mx=\"library://ns.adobe.com/flex/mx\">\
+         <mx:Button label=\"hi\"/></mx:SWFLoader>",
+        "RootLoader",
+    )
+    .unwrap_err();
+    assert!(
+        err.to_string().contains(
+            "'Button' declaration must be contained within the <Declarations> tag \
+             since it does not implement 'mx.core.IUIComponent'."
+        ),
+        "{err}"
+    );
+}
+
+#[test]
+fn two_misplaced_children_log_per_child() {
+    let err = gen_root_doc(
+        "<mx:Application xmlns:mx=\"library://ns.adobe.com/flex/mx\">\
+         <mx:DateFormatter id=\"a\"/><mx:DateFormatter id=\"b\"/></mx:Application>",
+        "RootTwoDf",
+    )
+    .unwrap_err();
+    let flex_mxml::r#gen::GenError::Validation { errors } = err else {
+        panic!("expected validation errors, got {err}");
+    };
+    assert_eq!(errors.len(), 2, "{errors:?}");
+}

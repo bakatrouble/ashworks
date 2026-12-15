@@ -25,9 +25,33 @@ pub fn builder_errors(
     let mut warnings = Vec::new();
     super::mxml_syntax_checks::check_root_positions(doc, &mut out);
     let mut gathered = super::states_checks::Gathered::default();
-    let root_info = super::mxml_model::root_tag(doc)
-        .and_then(|tag| class_info(tag, tables, cache, check, views))
-        .map(|(_, info)| info);
+    let root_class_info = super::mxml_model::root_tag(doc)
+        .and_then(|tag| class_info(tag, tables, cache, check, views));
+    let root_info = root_class_info.as_ref().map(|(_, info)| info.clone());
+    // Misplaced declarations under a default-property-less root
+    // (`DocumentChildNodeHandler.nestedDeclaration`,
+    // `DocumentBuilder.java:666-711`): the builder logs these in
+    // parse1, ahead of the ASC passes that type-check binding
+    // chains, so the placement diagnostic wins over downstream
+    // typing errors. Shared rule with the generator's root walk
+    // (`flex_mxml::gen::no_default_root_errors`).
+    if let Some((root_class, info)) = &root_class_info
+        && info.default_property.is_none()
+    {
+        out.extend(flex_mxml::r#gen::no_default_root_errors(
+            super::mxml_model::children_of(&doc.root),
+            root_class,
+            info,
+            doc.language_namespace.as_deref() == Some("http://www.adobe.com/2006/mxml"),
+            check,
+            &|q| {
+                views
+                    .get(q)
+                    .cloned()
+                    .or_else(|| crate::resolve::component_info(tables, cache, q))
+            },
+        ));
+    }
     // Language prefix for `<fx|mx:Kind>` error images: the prefix
     // bound to the document language namespace (`MxmlScanner`
     // startPrefixMapping order); `fx`/`mx` defaults by version.

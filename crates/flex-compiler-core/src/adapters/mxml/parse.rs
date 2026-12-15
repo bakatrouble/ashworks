@@ -288,6 +288,29 @@ pub(super) fn check_component_name(source: &Source) -> Result<(), CompileError> 
     Ok(())
 }
 
+/// Seed source-path import classes into the definition census
+/// (the reference resolves them through `SourcePath.findFile`,
+/// `SourcePath.java:146-163`): generated-Script analysis and
+/// binding chain typing consult the census, so an unseeded
+/// sibling class would read as undefined.
+pub(super) fn seed_source_path_imports(
+    doc: &flex_mxml::dom::Document,
+    symbols: &mut crate::SymbolTable,
+    source_path: Option<&crate::SourcePath>,
+) {
+    let Some(source_path) = source_path else {
+        return;
+    };
+    for import in super::super::mxml_model::script_imports(doc) {
+        if crate::resolve::is_wildcard_spec(&import) || symbols.lookup(&import).is_some() {
+            continue;
+        }
+        if let Ok(Some(file)) = source_path.find_file(&import) {
+            symbols.define(&import, &file.to_string_lossy());
+        }
+    }
+}
+
 /// `Source.getShortName`: the file basename minus its last extension.
 fn short_name(name: &str) -> String {
     let base = name.rsplit(['/', '\\']).next().unwrap_or(name);

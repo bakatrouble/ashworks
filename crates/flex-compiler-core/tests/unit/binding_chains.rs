@@ -56,17 +56,16 @@ fn seeded_symbols(flex: &str) -> SymbolTable {
 }
 
 fn compile_mxml(flex: &str, text: &str) -> Result<LinkInput, String> {
+    compile_mxml_with(flex, text, &MxmlAdapter::new())
+}
+
+fn compile_mxml_with(flex: &str, text: &str, mxml: &MxmlAdapter) -> Result<LinkInput, String> {
     let mut symbols = seeded_symbols(flex);
-    let (asc, mxml, css, swc) = (
-        AscAdapter::new(),
-        MxmlAdapter::new(),
-        CssAdapter::new(),
-        SwcAdapter::new(),
-    );
+    let (asc, css, swc) = (AscAdapter::new(), CssAdapter::new(), SwcAdapter::new());
     let mut bench = NullBenchmark;
     let mut driver = Driver::new(
         CompileConfig::default(),
-        vec![&asc as &dyn SubCompiler, &mxml, &swc, &css],
+        vec![&asc as &dyn SubCompiler, mxml, &swc, &css],
         &mut bench,
     );
     let mut pre = NoPreLink;
@@ -150,6 +149,40 @@ fn valid_chain_calls_compile_and_unwatchable_prop_warns() {
     assert!(
         joined.contains("Data binding will not be able to detect assignments to \"formatString\""),
         "{joined}"
+    );
+}
+
+#[test]
+fn show_binding_warnings_false_silences_segment_warnings() {
+    // `-compiler.show-binding-warnings=false` silences the
+    // first-pass warning family (`DataBindingFirstPassEvaluator.
+    // java:543,1033`, wired at `ImplementationCompiler.java:111`);
+    // the ASC lint warning on the same script var still fires.
+    let Some(flex) = flexlib() else {
+        eprintln!("SKIP binding_chains: no FLEX_HOME");
+        return;
+    };
+    let text = app(r#"<fx:Script><![CDATA[ var s = "hi"; ]]></fx:Script><s:Label text="{s}"/>"#);
+    let link_on = compile_mxml(&flex, &text).expect("valid script compiles");
+    let joined_on = link_on.units[0].diagnostics.join("\n");
+    assert!(
+        joined_on.contains("Data binding will not be able to detect assignments to \"s\""),
+        "{joined_on}"
+    );
+    let link_off = compile_mxml_with(
+        &flex,
+        &text,
+        &MxmlAdapter::new().with_show_binding_warnings(false),
+    )
+    .expect("valid script compiles");
+    let joined_off = link_off.units[0].diagnostics.join("\n");
+    assert!(
+        !joined_off.contains("Data binding will not be able to detect"),
+        "{joined_off}"
+    );
+    assert!(
+        joined_off.contains("variable 's' has no type declaration."),
+        "{joined_off}"
     );
 }
 

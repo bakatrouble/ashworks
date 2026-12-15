@@ -14,6 +14,8 @@ impl Default for MxmlAdapter {
             strict: true,
             abc: crate::resolve::AbcCache::new(),
             main_source: None,
+            show_binding_warnings: true,
+            warnings: true,
         }
     }
 }
@@ -36,6 +38,8 @@ impl MxmlAdapter {
             strict: true,
             abc: crate::resolve::AbcCache::new(),
             main_source: None,
+            show_binding_warnings: true,
+            warnings: true,
         }
     }
     /// Set the compile target name for `getIsMain()` gating.
@@ -65,6 +69,19 @@ impl MxmlAdapter {
     #[must_use]
     pub fn with_keep_embed_metadata(mut self, keep: bool) -> Self {
         self.keep_embed_metadata = keep;
+        self
+    }
+    /// Set `-compiler.show-binding-warnings` for the data-binding
+    /// first-pass warning pass.
+    #[must_use]
+    pub fn with_show_binding_warnings(mut self, show: bool) -> Self {
+        self.show_binding_warnings = show;
+        self
+    }
+    /// Set the `-compiler.warnings` master switch.
+    #[must_use]
+    pub fn with_warnings(mut self, warnings: bool) -> Self {
+        self.warnings = warnings;
         self
     }
     /// Adapter that also writes kept generated sources (main +

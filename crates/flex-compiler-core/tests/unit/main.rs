@@ -50,6 +50,7 @@ mod inline_bindings;
 mod managed_abc;
 mod metadata_deps;
 mod model_source;
+mod mxml_diag_followup;
 mod mxml_package_deps;
 mod mxml_script_diag;
 mod package_function_deps;

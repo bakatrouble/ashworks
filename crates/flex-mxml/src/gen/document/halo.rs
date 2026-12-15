@@ -58,13 +58,24 @@ impl Codegen<'_> {
             return Ok(());
         };
         let default_name = root_info.default_property.clone().unwrap_or_default();
-        // No declared default (or an `Array` default without an
-        // element type, or a non-`Array`/non-visual default the
-        // harvest types differently): the reference dispatch has
-        // nothing reliable to compare against — stay silent like
-        // the other lenient checks. The framework shape this
-        // guards (`mxmlContent: Array[IVisualElement]` on
-        // `GroupBase` descendants) always carries both.
+        // No declared default property at all: the reference routes
+        // root value-node children to `nestedDeclaration()`
+        // (`ChildNodeHandler.unknown`, `ChildNodeHandler.java:171-184`)
+        // whose document override logs the does-not-implement wording
+        // (`DocumentBuilder.java:666-711`,
+        // `compiler_en.properties:204`) — see `reject_root_no_default`.
+        // Halo `mx:Application`/`mx:Canvas` roots land here; spark
+        // `GroupBase` descendants declare `mxmlContent` instead.
+        if root_info.default_property.is_none() {
+            return self.reject_root_no_default(children, &root_info);
+        }
+        // An `Array` default without an element type (or a
+        // non-`Array`/non-visual default the harvest types
+        // differently): the reference dispatch below has nothing
+        // reliable to compare against — stay silent like the other
+        // lenient checks. The framework shape this guards
+        // (`mxmlContent: Array[IVisualElement]` on `GroupBase`
+        // descendants) always carries both.
         if default_name.is_empty() {
             return Ok(());
         }
@@ -163,6 +174,30 @@ impl Codegen<'_> {
                 },
             });
         }
+        if errors.is_empty() {
+            Ok(())
+        } else {
+            Err(GenError::Validation { errors })
+        }
+    }
+
+    /// Root children of a default-property-less root: delegates to
+    /// the shared placement rule (`root_placement::
+    /// no_default_root_errors`, also run by the parse1 builder
+    /// checks ahead of binding validation).
+    fn reject_root_no_default(
+        &mut self,
+        children: &[Node],
+        root_info: &super::super::model::ComponentInfo,
+    ) -> Result<(), GenError> {
+        let errors = super::no_default_root_errors(
+            children,
+            &self.root_class.clone(),
+            root_info,
+            self.is_2006,
+            self.opts.package_classes.as_ref(),
+            &|q| self.component_info_for(q),
+        );
         if errors.is_empty() {
             Ok(())
         } else {

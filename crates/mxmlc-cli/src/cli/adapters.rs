@@ -36,6 +36,8 @@ pub(crate) fn configured_adapters(
         .with_debug(request.config.compiler.debug.value)
         .with_optimize(request.config.compiler.optimize.value)
         .with_keep_embed_metadata(keep_embed)
+        .with_show_binding_warnings(request.config.compiler.show_binding_warnings.value)
+        .with_warnings(request.config.compiler.warnings.value)
         .with_main_source(request.target.to_string());
     let css = CssAdapter::new()
         .with_keep_generated(keep_config.clone())
