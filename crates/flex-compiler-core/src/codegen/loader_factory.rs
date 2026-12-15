@@ -169,7 +169,11 @@ pub(super) fn emit_sprite_factory(data: &LoaderData) -> String {
     // `splashScreenImage` class import (PreLink.java:2088-2094);
     // CompcPreLink passes null root attributes
     // (CompcPreLink.java:378-384), so the field is `None` there.
-    if let Some(splash) = &data.splash_screen_image {
+    // The embed arm suppresses the import exactly as in the main
+    // loader path (`:2088-2094` condition).
+    if data.splash_screen_image_embed_name.is_none()
+        && let Some(splash) = &data.splash_screen_image
+    {
         let _ = writeln!(out, "import {splash};");
     }
     out.push('\n'); // PreLink.java:2096

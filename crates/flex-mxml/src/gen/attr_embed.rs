@@ -25,6 +25,8 @@
 
 use flex_css::java_hash::{attrs_hash, create_mangled_name, java_string_hash};
 
+use super::values::escape_as3_string;
+
 /// One generated MXML `@Embed` carrier declaration.
 #[derive(Debug, Clone)]
 pub(crate) struct AttrEmbed {
@@ -265,5 +267,51 @@ pub(crate) fn parse_at_embed(
         prop,
         attrs: entries,
         str_type,
+    })
+}
+
+/// `@Embed(...)`-valued `splashScreenImage` carrier
+/// (`DocumentBuilder.generateLoaderInfo`, `DocumentBuilder.java:
+/// 1304-1324`): unlike document attribute carriers, the splash
+/// embed var lives on the generated loader class
+/// (`PreLink.codegenEmbeddedApplicaitonAttributes`,
+/// `PreLink.java:2153-2160`), and `info()` carries the prop name
+/// (`PreLink.java:2215-2222`). The `AtEmbed.create` overload the
+/// loader path uses passes `strType=false` (`AtEmbed.java:218-220`),
+/// so the carrier is `:Class`.
+#[derive(Debug, Clone)]
+pub struct SplashEmbedCarrier {
+    /// Mangled carrier variable (`AtEmbed.getPropName`).
+    pub prop: String,
+    /// Ordered metadata attributes (`AtEmbed.getAttributes`).
+    pub attrs: Vec<(String, String)>,
+}
+
+impl SplashEmbedCarrier {
+    /// `AtEmbed.codegenEmbedVar` (`AtEmbed.java:127-133`), joined
+    /// with `MapEntryItemWithEquals` (`StringJoiner.java:108-117`).
+    #[must_use]
+    pub fn codegen_embed_var(&self) -> String {
+        let params = self
+            .attrs
+            .iter()
+            .map(|(k, v)| format!("{k}=\"{}\"", escape_as3_string(v)))
+            .collect::<Vec<_>>()
+            .join(", ");
+        format!(
+            "    [Embed({params})]\n    private static var {}:Class;\n",
+            self.prop
+        )
+    }
+}
+
+/// Parse a `splashScreenImage="@Embed(...)"` root attribute value
+/// into its loader carrier, or `None` for non-embed values.
+#[must_use]
+pub fn parse_splash_embed(value: &str, embed_base: Option<&str>) -> Option<SplashEmbedCarrier> {
+    let embed = parse_at_embed(value.trim(), embed_base, false)?;
+    Some(SplashEmbedCarrier {
+        prop: embed.prop,
+        attrs: embed.attrs,
     })
 }

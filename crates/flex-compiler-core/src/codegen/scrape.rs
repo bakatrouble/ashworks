@@ -44,12 +44,15 @@ pub fn scrape_resource_bundles(text: &str) -> Vec<String> {
 
 /// Scan ActionScript text for type-name metadata dependencies:
 /// class-level `[Event(... type="...")]` (`processEventMetaData`,
-/// `SyntaxTreeEvaluator.java:488-495`) and member-level
+/// `SyntaxTreeEvaluator.java:488-495`), class-level
+/// `[Style(... type="...")]` (`StyleEvaluator.processStyle` adds
+/// the `type` value to `unit.expressions`,
+/// `StyleEvaluator.java:63-81`), and member-level
 /// `[ArrayElementType("...")]` / `[InstanceType("...")]`
 /// (`SyntaxTreeEvaluator.java:356-366,462-472`), each of which
-/// adds the named type to `unit.expressions`. A `[Event]` without
-/// a `type` item records nothing. Duplicates are dropped, order
-/// of first appearance is kept.
+/// adds the named type to `unit.expressions`. A `[Event]`/`[Style]`
+/// without a `type` item records nothing. Duplicates are dropped,
+/// order of first appearance is kept.
 #[must_use]
 pub fn scrape_metadata_type_deps(text: &str) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
@@ -61,7 +64,7 @@ pub fn scrape_metadata_type_deps(text: &str) -> Vec<String> {
             .unwrap_or(after.len());
         let id = &after[..id_len];
         let kind = match id {
-            "Event" => 0,
+            "Event" | "Style" => 0,
             "ArrayElementType" | "InstanceType" => 1,
             _ => {
                 rest = &rest[open + 1..];

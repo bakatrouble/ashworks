@@ -96,8 +96,14 @@ const ATTR_NAMES: &[&str] = &[
     // `mx.olap.OLAPHierarchy.hasAll` setter (`OLAPHierarchy.as:140`;
     // `ODGTests.mxml`).
     "hasAll",
+    // `UIComponent.hasFocusableChildren` setter (`UIComponent.as:5069`).
+    "hasFocusableChildren",
     "headerText",
     "height",
+    // `RichEditableText.heightInLines` setter (`RichEditableText.as:1593`).
+    "heightInLines",
+    // `VerticalLayout.horizontalAlign` setter (`VerticalLayout.as:340`).
+    "horizontalAlign",
     // Centered-layout properties on `mx.core.UIComponent`
     // (`BorderContainerTests.mxml` buttons); the real harvest sees
     // them on the base class.
@@ -111,10 +117,24 @@ const ATTR_NAMES: &[&str] = &[
     "lastName",
     "layout",
     "left",
+    // `RichEditableText.lineBreak` setter (`RichEditableText.as:1670`).
+    "lineBreak",
     "liveDragging",
     "locale",
+    // `Scroller.measuredSizeIncludesScrollBars` setter (`Scroller.as:1213`).
+    "measuredSizeIncludesScrollBars",
+    // `TextBase.maxDisplayedLines` setter (`TextBase.as:439`).
+    "maxDisplayedLines",
     "maximum",
+    // `mx.core.UIComponent` min/max size setters
+    // (`UIComponent.as:5479,5535,5597,5660`; skins' `Group`).
+    "maxHeight",
+    "maxWidth",
     "method",
+    "minHeight",
+    // `Scroller.minViewportInset` (`Scroller.as:1135`).
+    "minViewportInset",
+    "minWidth",
     "minimum",
     "moduleLoader.url",
     "msg.text",
@@ -135,11 +155,20 @@ const ATTR_NAMES: &[&str] = &[
     // `AnimateConstraintsTests.mxml` SimpleMotionPath elements).
     "property",
     "propertyName",
+    // `Rect.radiusX`/`radiusY` accessors (`Rect.as:242-247,278-283`).
+    // `GradientEntry.ratio` setter (`GradientEntry.as:192`).
+    "ratio",
+    "radiusX",
+    "radiusY",
+    // `GradientBase.rotation` setter (`GradientBase.as:366`).
+    "rotation",
     "requireSelection",
     "required",
     "restrict",
     "retries",
     "right",
+    // `RichEditableText.selectable` setter (`RichEditableText.as:1824`).
+    "selectable",
     "selected",
     "selectedIndex",
     "selectedItem",
@@ -228,6 +257,13 @@ impl ComponentModel for GoldenModel {
             ("fontLookup", "String"),
             ("locale", "String"),
             ("liveDragging", "Boolean"),
+            // `[Style(name="textAlign", type="String", …)]`
+            // (`BasicInheritingTextStyles.as:484`; graphite
+            // `TextInputSkin.mxml` `RichEditableText`).
+            ("textAlign", "String"),
+            // `[Style(name="verticalAlign", type="String", …)]`
+            // (`BasicNonInheritingTextStyles.as:120`; skins' `Label`).
+            ("verticalAlign", "String"),
         ] {
             info.styles.insert(name.into(), Some(ty.into()));
         }

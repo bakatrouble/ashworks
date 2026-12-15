@@ -126,13 +126,19 @@ fn emit_defaults_post_main(data: &LoaderData, out: &mut String) {
 /// `PreLink.java:2221-2222`).
 fn emit_loader_info_tail(data: &LoaderData, out: &mut String) {
     let dpi = data.runtime_dpi_provider_import.as_deref();
+    // `@Embed`-valued splash names win over the class arm
+    // (`PreLink.java:2215-2222`); both ride unquoted.
+    let splash_info = data
+        .splash_screen_image_embed_name
+        .as_deref()
+        .or(data.splash_screen_image.as_deref());
     if !data.cd_rsls.is_empty() || !data.placeholder_rsls.is_empty() {
         out.push_str("            placeholderRsls: ");
         emit_rsl_list(&data.placeholder_rsls, out);
         if data.preloader.is_some()
             || !data.rsls.is_empty()
             || dpi.is_some()
-            || data.splash_screen_image.is_some()
+            || splash_info.is_some()
             || data.defaults.style_name.is_some()
             || data.defaults.width.is_some()
         {
@@ -142,7 +148,7 @@ fn emit_loader_info_tail(data: &LoaderData, out: &mut String) {
     if let Some(preloader) = &data.preloader {
         let comma = if data.rsls.is_empty()
             && dpi.is_none()
-            && data.splash_screen_image.is_none()
+            && splash_info.is_none()
             && data.defaults.style_name.is_none()
             && data.defaults.width.is_none()
         {
@@ -160,7 +166,7 @@ fn emit_loader_info_tail(data: &LoaderData, out: &mut String) {
             .collect::<Vec<_>>()
             .join(", ");
         if dpi.is_some()
-            || data.splash_screen_image.is_some()
+            || splash_info.is_some()
             || data.defaults.style_name.is_some()
             || data.defaults.width.is_some()
         {
@@ -170,7 +176,7 @@ fn emit_loader_info_tail(data: &LoaderData, out: &mut String) {
         }
     }
     if let Some(dpi) = dpi {
-        let comma = if data.splash_screen_image.is_some()
+        let comma = if splash_info.is_some()
             || data.defaults.style_name.is_some()
             || data.defaults.width.is_some()
         {
@@ -180,7 +186,7 @@ fn emit_loader_info_tail(data: &LoaderData, out: &mut String) {
         };
         let _ = writeln!(out, "            runtimeDPIProvider: {dpi}{comma}");
     }
-    if let Some(splash) = &data.splash_screen_image {
+    if let Some(splash) = splash_info {
         let comma = if data.defaults.style_name.is_some() || data.defaults.width.is_some() {
             ","
         } else {
@@ -246,6 +252,7 @@ pub(super) fn emit_loader_info(data: &LoaderData, out: &mut String) {
             && data.rsls.is_empty()
             && data.runtime_dpi_provider_import.is_none()
             && data.splash_screen_image.is_none()
+            && data.splash_screen_image_embed_name.is_none()
             && data.defaults.style_name.is_none()
             && data.defaults.width.is_none()
         {

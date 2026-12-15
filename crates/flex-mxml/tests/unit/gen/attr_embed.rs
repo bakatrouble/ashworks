@@ -98,6 +98,82 @@ fn embed_mangled_name_hashes_args_and_resolved_file() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+#[test]
+fn embed_in_model_leaf_and_object_literals_emits_class_carrier() {
+    // Java: dynamic `Object`-typed values take the same at-function
+    // arm (`TextParser.java:201-208,1007-1012` →
+    // `AbstractBuilder.embed`, `AbstractBuilder.java:171-188`); the
+    // lvalue type is `Object` (model graph,
+    // `AnonymousObjectGraphBuilder.java:67`, attributes via
+    // `processDynamicPropertyText`, `AbstractBuilder.java:420`), so
+    // `strType` is false (`AbstractBuilder.java:173`) — a `:Class`
+    // carrier with no `_s` suffix.
+    let head = "<s:Application xmlns:fx=\"http://ns.adobe.com/mxml/2009\" \
+                xmlns:s=\"library://ns.adobe.com/flex/spark\">";
+    let model = format!(
+        "{head}<fx:Declarations><fx:Model id=\"m\"><data>\
+         <pic>@Embed(source='assets/pic.jpg')</pic>\
+         <n1 kind=\"@Embed(source='k.png')\"><v>x</v></n1>\
+         </data></fx:Model></fx:Declarations></s:Application>"
+    );
+    let code = gen_with(&model, &GenOptions::new("", "Main"));
+    assert!(
+        code.contains("temp.pic = _embed_mxml_assets_pic_jpg_"),
+        "model text leaf must read the carrier:\n{code}"
+    );
+    assert!(
+        code.contains("temp.kind = _embed_mxml_k_png_"),
+        "model attribute must read the carrier:\n{code}"
+    );
+    assert!(
+        code.contains("[Embed(source=\"assets/pic.jpg\")]")
+            && code.contains("private var _embed_mxml_assets_pic_jpg_"),
+        "{code}"
+    );
+    assert!(
+        !code.contains("_s_"),
+        "Object lvalues carry no _s suffix:\n{code}"
+    );
+
+    let object = format!(
+        "{head}<fx:Declarations>\
+         <fx:Object id=\"o\" pic=\"@Embed(source='p.jpg')\">\
+         <label>@Embed(source='assets/pic.jpg')</label>\
+         </fx:Object></fx:Declarations></s:Application>"
+    );
+    let code = gen_with(&object, &GenOptions::new("", "Main"));
+    assert!(
+        code.contains("pic: _embed_mxml_p_jpg_"),
+        "fx:Object attribute must read the carrier:\n{code}"
+    );
+    assert!(
+        code.contains("label: _embed_mxml_assets_pic_jpg_"),
+        "fx:Object text child must read the carrier:\n{code}"
+    );
+}
+
+#[test]
+fn splash_embed_carrier_renders_loader_static_var() {
+    // Java: `DocumentBuilder.generateLoaderInfo` registers the
+    // splash `@Embed` as a loader-class embed var
+    // (`DocumentBuilder.java:1304-1324`); `AtEmbed.codegenEmbedVar`
+    // (`AtEmbed.java:127-133`) is a `private static var …:Class;`
+    // (the loader-path `create` passes `strType=false`,
+    // `AtEmbed.java:218-220`).
+    let carrier = flex_mxml::r#gen::parse_splash_embed("@Embed(source='assets/pic.jpg')", None)
+        .expect("splash carrier");
+    let var = carrier.codegen_embed_var();
+    assert!(var.contains("[Embed(source=\"assets/pic.jpg\")]"), "{var}");
+    assert!(
+        var.contains(&format!("private static var {}:Class;", carrier.prop)),
+        "{var}"
+    );
+    assert!(
+        flex_mxml::r#gen::parse_splash_embed("com.example.Splash", None).is_none(),
+        "class-valued splash is not an embed carrier"
+    );
+}
+
 /// Stub component model naming `text` as a String property.
 #[derive(Debug)]
 struct TextLabel;

@@ -40,16 +40,21 @@ pub(super) fn refresh_mxml_dependencies(
         keep_extra.push(crate::codegen::styles_class(root_class));
         keep_extra.push(crate::codegen::flex_init_class(root_class));
     }
-    // `[Event(type=…)]` metadata embedded from `<fx:Metadata>`
-    // names expression deps in the generated AS analysis
-    // (`SyntaxTreeEvaluator.java:488-495`); the refresh below
-    // would otherwise drop them as unreferenced by the AST walk.
-    // Unresolved MultiNames drop silently (`CompilerAPI.java:3766-3777`).
+    // `[Event(type=…)]` / `[Style(type=…)]` metadata embedded from
+    // `<fx:Metadata>` names expression deps in the generated AS
+    // analysis (`SyntaxTreeEvaluator.java:488-495`;
+    // `StyleEvaluator.java:75-78`); the refresh below would
+    // otherwise drop them as unreferenced by the AST walk.
+    // Unresolved MultiNames drop silently (`CompilerAPI.java:3766-3777`);
+    // `TypeTable` primitive names resolve (`TypeTable.java:87-103`).
     {
         use asc_frontend::semantics::DefinitionCatalog as _;
         let catalog = crate::resolve::SymbolCatalog::with_source_path(symbols, source_path);
         for dep in crate::codegen::scrape_metadata_type_deps(generated_code) {
-            if crate::resolve::is_external_qname(&dep) || catalog.has_definition(&dep) {
+            if crate::resolve::is_external_qname(&dep)
+                || crate::resolve::is_primitive_type_name(&dep)
+                || catalog.has_definition(&dep)
+            {
                 unit.add_dependency_kinded(dep.clone(), "e");
                 keep_extra.push(dep);
             }

@@ -64,6 +64,34 @@ pub fn is_external_qname(qname: &str) -> bool {
         .any(|prefix| qname.starts_with(prefix))
 }
 
+/// The `TypeTable` primitive type names (`TypeTable.java:87-103`:
+/// `Object`, `String`, `Boolean`, `Class`, `Function`, `Number`,
+/// `int`, `uint`, `Array`, `XML`, `XMLList`, `RegExp`, `Vector`).
+/// Metadata type expressions naming one resolve in Java through the
+/// type table (e.g. `[Style(type="uint")]`,
+/// `StyleEvaluator.java:75-78` → `CompilerAPI.resolveExpression`,
+/// `CompilerAPI.java:3740-3756`) even though `int`/`uint` have no
+/// catalog definition, so scraped metadata deps keep them.
+#[must_use]
+pub fn is_primitive_type_name(qname: &str) -> bool {
+    matches!(
+        qname,
+        "Object"
+            | "String"
+            | "Boolean"
+            | "Class"
+            | "Function"
+            | "Number"
+            | "int"
+            | "uint"
+            | "Array"
+            | "XML"
+            | "XMLList"
+            | "RegExp"
+            | "Vector"
+    )
+}
+
 /// `true` for wildcard import specs (`a.b.*`, `a.b:*`, bare `*`). These are
 /// never per-use dependencies: the adapter path records only
 /// actually-referenced QNames (see `asc-frontend`'s `referenced_definitions`

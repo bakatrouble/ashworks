@@ -26,7 +26,13 @@ impl Codegen<'_> {
                 ));
                 continue;
             }
-            pairs.push((attr.name.clone(), value_expr(&attr.value)));
+            // `@Embed(...)` on `Object` lvalues registers a `:Class`
+            // carrier (`AbstractBuilder.embed:171-188`; dynamic
+            // property type is `Object`, `AbstractBuilder.java:420`).
+            let expr = self
+                .attr_embed_expr(&attr.value, Some("Object"))
+                .unwrap_or_else(|| value_expr(&attr.value));
+            pairs.push((attr.name.clone(), expr));
         }
         for child in children {
             match child {
@@ -106,7 +112,15 @@ impl Codegen<'_> {
             _ => None,
         });
         match (elements.as_slice(), text) {
-            ([], Some(t)) if attributes.is_empty() => Ok((Vec::new(), value_expr(&t))),
+            ([], Some(t)) if attributes.is_empty() => {
+                // Text leaves are `Object`-typed values
+                // (`AnonymousObjectGraphBuilder.java:67` via
+                // `TextParser.parse`, `TextParser.java:201-208`).
+                let expr = self
+                    .attr_embed_expr(&t, Some("Object"))
+                    .unwrap_or_else(|| value_expr(&t));
+                Ok((Vec::new(), expr))
+            }
             // A single typed primitive child (`<fx:b><fx:String>2
             // </fx:String></fx:b>`): the enclosing element's key
             // takes the primitive literal as its value.

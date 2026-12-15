@@ -42,6 +42,7 @@ use crate::parser::ParseError;
 
 mod assemble;
 mod attr_embed;
+pub use attr_embed::{SplashEmbedCarrier, parse_splash_embed};
 mod bindings;
 pub(crate) mod builder_dispatch;
 pub(crate) mod builder_state;

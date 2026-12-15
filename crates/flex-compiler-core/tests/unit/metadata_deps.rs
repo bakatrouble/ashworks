@@ -1,7 +1,7 @@
 //! Metadata type-name dependencies (`SyntaxTreeEvaluator`
 //! `processEventMetaData` / `processArrayElementTypeMetaData` /
-//! `processInstanceTypeMetaData`: the named type enters
-//! `unit.expressions`).
+//! `processInstanceTypeMetaData` and `StyleEvaluator.processStyle`:
+//! the named type enters `unit.expressions`).
 
 use flex_compiler_core::{
     AscAdapter, CompileConfig, CssAdapter, DependencyPreLink, Driver, LinkInput, MxmlAdapter,
@@ -131,6 +131,28 @@ const META_MXML: &str = r#"<?xml version="1.0" encoding="utf-8"?>
 [Event(name="ready", type="flash.events.Event")]
 </fx:Metadata>
 </s:Application>"#;
+
+const STYLED: &str = "package {\n\
+[Style(name=\"s1\", type=\"String\", inherit=\"no\")]\n\
+[Style(name=\"s2\", type=\"Number\", inherit=\"no\")]\n\
+[Style(name=\"s3\", type=\"uint\", inherit=\"yes\")]\n\
+public class Styled { public function Styled() {} }\n}\n";
+
+#[test]
+fn style_metadata_registers_primitive_type_deps() {
+    // `StyleEvaluator.processStyle` adds each `[Style(type=…)]`
+    // value to `unit.expressions` (`StyleEvaluator.java:75-78`);
+    // primitive names resolve through the `TypeTable` primitives
+    // (`TypeTable.java:87-103`) with no catalog definition.
+    let link = compile_roots("metadata_deps_style", &[("Styled.as", STYLED, "as")]);
+    for ty in ["String", "Number", "uint"] {
+        assert!(
+            deps_of(&link, "Styled.as").iter().any(|d| d == ty),
+            "Styled deps must include {ty}: {:?}",
+            deps_of(&link, "Styled.as")
+        );
+    }
+}
 
 #[test]
 fn mxml_metadata_event_registers_type_dep() {

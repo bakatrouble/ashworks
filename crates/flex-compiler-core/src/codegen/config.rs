@@ -196,9 +196,20 @@ pub struct PreLinkConfig {
     /// harvested from the root unit: the generated loader imports it
     /// (`PreLink.codegenImports`, `flex2/tools/PreLink.java:2088-2094`)
     /// and carries it in `info()` (`:2221-2222`). Embed-valued splash
-    /// attributes take the embed-var arm instead and are not harvested
-    /// here.
+    /// attributes take the embed-var arm instead (the two fields
+    /// below; `DocumentBuilder.generateLoaderInfo`,
+    /// `DocumentBuilder.java:1304-1324`).
     pub splash_screen_image: Option<String>,
+    /// `@Embed(…)`-valued `splashScreenImage` carrier prop name on
+    /// the generated loader class (`rootAttributeEmbedNames`;
+    /// `DocumentBuilder.java:1321-1322`, `PreLink.java:2219-2220`):
+    /// `info()` carries it unquoted and no class import is emitted.
+    pub splash_screen_image_embed_name: Option<String>,
+    /// `AtEmbed.codegenEmbedVar()` text for the splash embed carrier
+    /// (`rootAttributeEmbedVars`; `DocumentBuilder.java:1318-1321`,
+    /// emitted by `PreLink.codegenEmbeddedApplicaitonAttributes`,
+    /// `PreLink.java:2153-2160`).
+    pub splash_screen_image_embed_var: Option<String>,
     /// `-externs` class names (dotted) whose units' resource bundles
     /// become the FlexInit external set
     /// (`PreLink.processResourceBundleNames`,
@@ -326,6 +337,8 @@ impl Default for PreLinkConfig {
             preloader: None,
             compiler_preloader: None,
             splash_screen_image: None,
+            splash_screen_image_embed_name: None,
+            splash_screen_image_embed_var: None,
             externs: Vec::new(),
             runtime_dpi_provider: None,
             rsls: Vec::new(),

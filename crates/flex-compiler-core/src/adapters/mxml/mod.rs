@@ -125,7 +125,7 @@ impl SubCompiler for MxmlAdapter {
             }
         }
         unit.context.set("mxml.class", format!("{package}.{class}"));
-        parse::harvest_root_attrs(unit, &doc);
+        parse::harvest_root_attrs(unit, &doc, parse::absolute_source_path(source).as_deref());
         let unresolved = mxml_model::collect_component_model(
             unit,
             source,

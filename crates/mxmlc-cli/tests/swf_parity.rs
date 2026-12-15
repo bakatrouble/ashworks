@@ -13,7 +13,10 @@
 //!
 //! Needs the reference SDK (`FLEX_HOME`) and the SDK source checkout
 //! (in-tree `apache-flex-sdk-4.16.1-src`, overridable with `FLEX_SDK_SRC`);
-//! skips otherwise. Single-file staging mirrors `tests/collect_blessed.sh`.
+//! skips otherwise. Staging mirrors `tests/collect_blessed.sh` via the
+//! corpus staging plan (`golden_harness::corpus_stage`: main source at
+//! its `root:`-relative path plus `pkg:`/`sib:` siblings; relative
+//! compile arg from the staged workdir, like the blessing runs).
 
 #![allow(
     clippy::unwrap_used,
@@ -24,25 +27,39 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-// Parity pins, measured 2026-12-15 (see docs/workflow/spike-linker.md
-// §12 and docs/workflow/canon-drift.md §3): byte-identical 0/34,
-// tag-stream 32/34, allow-listed 32/34, divergent exactly
-// {fxg-compile-tests, spark-hello-world}. The Dec-11 pins (27/27 over
-// 28 compiling cases) predate the Dec-14/15 corpus growth (34
-// compiling cases) and phase-out batch 3's insertion-order emission:
-// 30 cases differ from the blessed SWFs only in SymbolClass entry
-// order (allow entry A4 — the reference order is a HashMap walk) plus
-// the A1–A3 fields. fxg-compile-tests is NO-OUTPUT under this
-// harness's single-file staging (it needs the corpus `pkg:` sibling
-// staging for <local:bg01>), and spark-hello-world keeps the
+// Parity pins, measured 2026-12-15 on the 94-case compiling corpus
+// (see docs/workflow/spike-linker.md §12 and
+// docs/workflow/integration-multifile3.md): byte-identical 0/94,
+// tag-stream 92/94, allow-listed 89/94, divergent exactly
+// {fxg-compile-tests, halo-mxitemrenderer, spark-fxg2runtime,
+// spark-hello-world, spark-layoutdirection}. Most cases differ from
+// the blessed SWFs only in SymbolClass entry order (allow entry A4 —
+// the reference order is a HashMap walk) plus the A1–A3 fields.
+// fxg-compile-tests now compiles under the corpus `pkg:` staging but
+// diverges in one DefineSprite payload; spark-hello-world keeps the
 // documented generated-`_Styles` `__brokenImage` gap.
+// halo-mxitemrenderer is NO-OUTPUT (generated inner-class inherited
+// definition conflict; pre-existing at the pin's base, unrelated to
+// the staging change — the case has no corpus staging flags, so its
+// staged layout is unchanged). spark-fxg2runtime and
+// spark-layoutdirection diverge only in the `_embed_mxml_` trailing
+// path-hash digits (`AtEmbed.java:362-370`): the blessed SWFs were
+// built in a different workdir, and this comparator does not mask
+// embed hashes (the golden-harness corpus compare does,
+// `parity_mask.rs` EMBED-MANGLED-HASH).
 // Update deliberately only, with the doc updated to match — any new
 // difference (a fix landing, a regression, a new volatile field) trips
 // these on purpose.
 const BYTE_PIN: usize = 0;
-const TAG_PIN: usize = 32;
-const ALLOW_PIN: usize = 32;
-const DIVERGENT_PIN: &[&str] = &["fxg-compile-tests", "spark-hello-world"];
+const TAG_PIN: usize = 92;
+const ALLOW_PIN: usize = 89;
+const DIVERGENT_PIN: &[&str] = &[
+    "fxg-compile-tests",
+    "halo-mxitemrenderer",
+    "spark-fxg2runtime",
+    "spark-hello-world",
+    "spark-layoutdirection",
+];
 
 fn exe() -> PathBuf {
     PathBuf::from(env!("CARGO_BIN_EXE_mxmlc-cli"))
@@ -95,6 +112,31 @@ struct CaseTally {
     row: String,
 }
 
+/// Stage one case into `dir` per its corpus plan (or single-file when
+/// the blessed dir has no matching corpus row); returns the staged
+/// main-source rel path.
+fn stage_case_files(
+    dir: &Path,
+    case: Option<&golden_harness::corpus::Case>,
+    src: &Path,
+    sdk_src: &Path,
+) -> Result<String, String> {
+    if let Some(case) = case {
+        for (from, dest) in &case.staged_files(sdk_src)? {
+            let to = dir.join(dest);
+            if let Some(parent) = to.parent() {
+                std::fs::create_dir_all(parent).expect("stage parent dir");
+            }
+            std::fs::copy(from, &to).expect("stage target");
+        }
+        Ok(case.staged_rel_src())
+    } else {
+        let base = src.file_name().unwrap().to_string_lossy().into_owned();
+        std::fs::copy(src, dir.join(&base)).expect("stage target");
+        Ok(base)
+    }
+}
+
 /// Compile one blessed case and compare its output SWF tag-by-tag.
 fn check_case(case: &str, cases_root: &Path, sdk_src: &Path, flex_home: &str) -> CaseTally {
     let case_dir = cases_root.join(case);
@@ -113,20 +155,27 @@ fn check_case(case: &str, cases_root: &Path, sdk_src: &Path, flex_home: &str) ->
         return missing(format!("{case}: MISSING-SRC {src_rel}"));
     }
     let dir = scratch(case);
-    // Matrix-style staging (mirrors /tmp/opencode/run_matrix.sh AND
-    // tests/collect_blessed.sh): the target's basename is copied into
-    // the scratch dir and passed as a bare name. Absolute-path staging
-    // would derive `tmp.…` staged packages (different frame labels,
-    // and the known SkinnableContainer driver failure on 3 MXML rows)
-    // — the blessed SWFs were built from bare-name targets.
-    let base = src.file_name().unwrap().to_string_lossy().into_owned();
-    std::fs::copy(&src, dir.join(&base)).expect("stage target");
+    // Corpus staging plan (root:/sib:/pkg: flags), the same layout
+    // tests/collect_blessed.sh blessed with: the staged rel path is
+    // passed relative to the scratch workdir (absolute-path staging
+    // would derive `tmp.…` staged packages — different frame labels —
+    // while the blessed SWFs were built from relative staged targets).
+    let corpus_case = golden_harness::corpus::corpus()
+        .into_iter()
+        .find(|c| c.name == case);
+    let staged_rel = match stage_case_files(&dir, corpus_case.as_ref(), &src, sdk_src) {
+        Ok(rel) => rel,
+        Err(e) => {
+            let _ = std::fs::remove_dir_all(&dir);
+            return missing(format!("{case}: STAGING-ERROR {e}"));
+        }
+    };
     let out = Command::new(exe())
         .current_dir(&dir)
         .env("FLEX_HOME", flex_home)
         .args([
             format!("-output={}", dir.join("output.swf").display()),
-            base.clone(),
+            staged_rel,
         ])
         .output()
         .expect("run mxmlc-cli");

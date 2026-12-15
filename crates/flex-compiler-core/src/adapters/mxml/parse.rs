@@ -131,6 +131,7 @@ pub(super) fn mxml_root_attr(doc: &flex_mxml::dom::Document, local: &str) -> Opt
 pub(super) fn harvest_root_attrs(
     unit: &mut crate::CompilationUnit,
     doc: &flex_mxml::dom::Document,
+    embed_base: Option<&str>,
 ) {
     if let Some(preloader) = mxml_root_attr(doc, "preloader") {
         unit.context.set("mxml.preloader", preloader);
@@ -166,11 +167,20 @@ pub(super) fn harvest_root_attrs(
     // Class-valued `splashScreenImage` (the `codegenImports` arm,
     // `PreLink.java:2088-2094`): only a plain class name takes the
     // import/info-class arm; an `@Embed(…)` value takes the embed-var
-    // arm (`:2153-2160`) instead and is not recorded here.
-    if let Some(splash) = mxml_root_attr(doc, "splashScreenImage")
-        && is_plain_class_name(&splash)
-    {
-        unit.context.set("mxml.splashScreenImage", splash);
+    // arm (`DocumentBuilder.generateLoaderInfo`,
+    // `DocumentBuilder.java:1304-1324`): the carrier var lands on the
+    // generated loader class and `info()` names it.
+    if let Some(splash) = mxml_root_attr(doc, "splashScreenImage") {
+        if is_plain_class_name(&splash) {
+            unit.context.set("mxml.splashScreenImage", splash);
+        } else if let Some(carrier) = flex_mxml::r#gen::parse_splash_embed(&splash, embed_base) {
+            unit.context
+                .set("mxml.splashScreenImage.embedName", carrier.prop.clone());
+            unit.context.set(
+                "mxml.splashScreenImage.embedVar",
+                carrier.codegen_embed_var(),
+            );
+        }
     }
 }
 

@@ -95,6 +95,19 @@ impl Codegen<'_> {
         Ok(())
     }
 
+    /// One dynamic value: `@Embed(...)` registers a document carrier
+    /// (`AbstractBuilder.embed`, `AbstractBuilder.java:171-188`, via
+    /// `TextParser.parse`'s at-function arm,
+    /// `TextParser.java:201-208,1007-1012`); the lvalue type is
+    /// `Object` (`processDynamicPropertyText`,
+    /// `AbstractBuilder.java:420`; text leaves,
+    /// `AnonymousObjectGraphBuilder.java:67`), so `strType` is false
+    /// (`AbstractBuilder.java:173`) and the carrier is `:Class`.
+    fn model_value_expr(&mut self, value: &str) -> String {
+        self.attr_embed_expr(value, Some("Object"))
+            .unwrap_or_else(|| value_expr(value))
+    }
+
     /// Dynamic properties of one model element
     /// (`AnonymousObjectGraphBuilder.processChildren:124-213`):
     /// single properties in document order first (attributes of a
@@ -120,7 +133,8 @@ impl Codegen<'_> {
             // Pre-populate arrays with their attribute entry (`:299-302`).
             for attr in attrs {
                 if let Some((_, entries)) = arrays.iter_mut().find(|(n, _)| n == &attr.name) {
-                    entries.push(value_expr(&attr.value));
+                    let expr = self.model_value_expr(&attr.value);
+                    entries.push(expr);
                 }
             }
         }
@@ -129,7 +143,8 @@ impl Codegen<'_> {
         if attrs_processed {
             for attr in attrs {
                 if !arrays.iter().any(|(n, _)| n == &attr.name) {
-                    assigns.push((attr.name.clone(), value_expr(&attr.value)));
+                    let expr = self.model_value_expr(&attr.value);
+                    assigns.push((attr.name.clone(), expr));
                 }
             }
         }
@@ -236,7 +251,7 @@ impl Codegen<'_> {
             .collect();
         let has_elements = children.iter().any(|c| element_parts(c).is_some());
         if !has_elements && !text.is_empty() {
-            return value_expr(&text);
+            return self.model_value_expr(&text);
         }
         let n = self.next_num("ObjectProxy");
         let class_name = self.opts.class_name.clone();

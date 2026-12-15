@@ -27,6 +27,8 @@ fn loader_data(kind: LoaderKind, fonts: Vec<flex_mxml::r#gen::FontFaceInfo>) -> 
         preloader_import: Some("mx.preloaders.SparkDownloadProgressBar".into()),
         runtime_dpi_provider_import: None,
         splash_screen_image: None,
+        splash_screen_image_embed_name: None,
+        splash_screen_image_embed_var: None,
         qualified_type_selectors: true,
         is_library: true,
         compatibility_version: Some("4.16.0".into()),
@@ -123,6 +125,37 @@ fn splash_screen_image_import_and_info_entry() {
     let code = emit_loader(&sprite);
     assert!(parses(&code), "{code}");
     assert!(code.contains("import com.example.Splash;"), "{code}");
+}
+
+/// `@Embed`-valued `splashScreenImage` (DocumentBuilder.java:
+/// 1304-1324): the loader carries the `codegenEmbedVar` static
+/// carrier after `create()` (PreLink.java:1906,2153-2160), `info()`
+/// names it unquoted (PreLink.java:2219-2220), and the class import
+/// is suppressed (PreLink.java:2088-2094).
+#[test]
+fn splash_screen_image_embed_var_and_info_entry() {
+    let mut data = loader_data(LoaderKind::SystemManager, Vec::new());
+    data.splash_screen_image_embed_name = Some("_embed_mxml_assets_pic_jpg_123".into());
+    data.splash_screen_image_embed_var = Some(
+        "    [Embed(source=\"assets/pic.jpg\")]\n    private static var _embed_mxml_assets_pic_jpg_123:Class;\n"
+            .into(),
+    );
+    // Even a stray class value must not be imported (the embed arm
+    // owns the attribute in Java).
+    data.splash_screen_image = Some("com.example.Splash".into());
+    let code = emit_loader(&data);
+    assert!(parses(&code), "{code}");
+    assert!(!code.contains("import com.example.Splash;"), "{code}");
+    let create_end = code.find("return instance;").unwrap();
+    let var_at = code
+        .find("private static var _embed_mxml_assets_pic_jpg_123:Class;")
+        .unwrap();
+    let info_at = code.find("private var _info:Object;").unwrap();
+    assert!(create_end < var_at && var_at < info_at, "{code}");
+    assert!(
+        code.contains("splashScreenImage: _embed_mxml_assets_pic_jpg_123"),
+        "{code}"
+    );
 }
 
 /// `PreLink.getPreloaderClass` (PreLink.java:2110-2129): root attribute

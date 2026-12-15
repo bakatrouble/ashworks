@@ -58,6 +58,13 @@ pub struct LoaderData {
     /// order: after the preloader import,
     /// `PreLink.codegenImports`, `PreLink.java:2088-2094`).
     pub splash_screen_image: Option<String>,
+    /// `@Embed(…)`-valued `splashScreenImage` carrier prop name:
+    /// `info()` carries it unquoted (`PreLink.java:2219-2220`) and
+    /// the class import above is suppressed (`:2088-2094`).
+    pub splash_screen_image_embed_name: Option<String>,
+    /// `AtEmbed.codegenEmbedVar()` text emitted on the loader class
+    /// after `create()` (`PreLink.java:1906,2153-2160`).
+    pub splash_screen_image_embed_var: Option<String>,
     /// `qualifiedTypeSelectors` (compatibility >= 4.0): when false,
     /// Java imports `mx.styles.StyleManager` + `mx.core.mx_internal`
     /// after the FlexVersion import, before the base import.
@@ -143,8 +150,11 @@ pub fn emit_loader(data: &LoaderData) -> String {
     if let Some(preloader) = &data.preloader_import {
         let _ = writeln!(out, "import {preloader};");
     }
-    // `splashScreenImage` class import (PreLink.java:2088-2094).
-    if let Some(splash) = &data.splash_screen_image {
+    // `splashScreenImage` class import (PreLink.java:2088-2094):
+    // suppressed when the attribute was `@Embed`-valued.
+    if data.splash_screen_image_embed_name.is_none()
+        && let Some(splash) = &data.splash_screen_image
+    {
         let _ = writeln!(out, "import {splash};");
     }
     out.push_str("\n[ExcludeClass]\n");
@@ -208,6 +218,13 @@ pub fn emit_loader(data: &LoaderData) -> String {
     }
     out.push_str("        return instance;\n");
     out.push_str("    }\n\n");
+    // `codegenEmbeddedApplicaitonAttributes` (PreLink.java:1906,
+    // :2153-2160): the splash `@Embed` carrier var (plus its join
+    // line separator) sits between `create()` and `info()`.
+    if let Some(var) = &data.splash_screen_image_embed_var {
+        out.push_str(var);
+        out.push('\n');
+    }
     info::emit_loader_info(data, &mut out);
     out.push_str(&factory::security_wrappers());
     out.push_str("\n}\n\n}\n");
@@ -254,6 +271,8 @@ pub fn emit_library_root_factory(
         preloader_import: preloader_import.map(str::to_string),
         runtime_dpi_provider_import: None,
         splash_screen_image: None,
+        splash_screen_image_embed_name: None,
+        splash_screen_image_embed_var: None,
         qualified_type_selectors,
         is_library: true,
         compatibility_version: compatibility_version.map(str::to_string),

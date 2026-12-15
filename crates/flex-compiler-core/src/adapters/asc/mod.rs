@@ -158,17 +158,23 @@ impl SubCompiler for AscAdapter {
             for name in crate::codegen::scrape_mixins(&text) {
                 unit.add_mixin(name);
             }
-            // `[Event(type=…)]` / `[ArrayElementType(…)]` /
-            // `[InstanceType(…)]` type names are expression deps
-            // (`SyntaxTreeEvaluator.java:356-366,462-472,488-495`).
+            // `[Event(type=…)]` / `[Style(type=…)]` /
+            // `[ArrayElementType(…)]` / `[InstanceType(…)]` type names
+            // are expression deps (`SyntaxTreeEvaluator.java:
+            // 356-366,462-472,488-495`; `StyleEvaluator.java:75-78`).
             // Unresolved MultiNames are dropped silently in Java
             // (`CompilerAPI.java:3766-3777`, resolveExpression), so only
-            // keep names the catalog or external prefixes know; a
-            // dangling metadata type never becomes a link error.
+            // keep names the catalog or external prefixes know, plus
+            // `TypeTable` primitive names (`TypeTable.java:87-103`)
+            // that resolve without a catalog definition; a dangling
+            // metadata type never becomes a link error.
             {
                 use asc_frontend::semantics::DefinitionCatalog as _;
                 for name in crate::codegen::scrape_metadata_type_deps(&text) {
-                    if crate::resolve::is_external_qname(&name) || catalog.has_definition(&name) {
+                    if crate::resolve::is_external_qname(&name)
+                        || crate::resolve::is_primitive_type_name(&name)
+                        || catalog.has_definition(&name)
+                    {
                         unit.add_dependency_kinded(name, "e");
                     }
                 }

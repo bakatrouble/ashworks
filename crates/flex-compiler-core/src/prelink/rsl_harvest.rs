@@ -96,6 +96,21 @@ pub(super) fn harvest_loader_config(
             break;
         }
     }
+    // `@Embed(…)`-valued splash root attribute
+    // (`rootAttributeEmbedNames` / `rootAttributeEmbedVars`,
+    // `DocumentBuilder.java:1321-1322`).
+    for unit in units {
+        if let Some(name) = unit.context.get("mxml.splashScreenImage.embedName") {
+            config.splash_screen_image_embed_name = Some(name.to_string());
+            break;
+        }
+    }
+    for unit in units {
+        if let Some(var) = unit.context.get("mxml.splashScreenImage.embedVar") {
+            config.splash_screen_image_embed_var = Some(var.to_string());
+            break;
+        }
+    }
     harvest_loader_defaults(config, units);
     mark_required_rsls(config, units, swc);
 }
@@ -219,6 +234,8 @@ pub(super) fn mxml_loader_data(
         preloader_import: preloader,
         runtime_dpi_provider_import: config.runtime_dpi_provider.clone(),
         splash_screen_image: config.splash_screen_image.clone(),
+        splash_screen_image_embed_name: config.splash_screen_image_embed_name.clone(),
+        splash_screen_image_embed_var: config.splash_screen_image_embed_var.clone(),
         qualified_type_selectors: qualified_type_selectors(config),
         is_library: config.is_library,
         compatibility_version: config.compatibility_version.clone(),

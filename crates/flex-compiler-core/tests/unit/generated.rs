@@ -206,6 +206,8 @@ fn loader_emitter_parses() {
         preloader_import: Some("mx.preloaders.SparkDownloadProgressBar".into()),
         runtime_dpi_provider_import: Some("com.rsl.MyDPI33".into()),
         splash_screen_image: None,
+        splash_screen_image_embed_name: None,
+        splash_screen_image_embed_var: None,
         qualified_type_selectors: true,
         is_library: false,
         compatibility_version: Some("4.16.0".into()),
