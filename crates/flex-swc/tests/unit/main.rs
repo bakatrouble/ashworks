@@ -19,6 +19,7 @@ mod library_index;
 mod limits;
 mod member_data;
 mod names;
+mod parallel_load;
 mod probe_adapt;
 mod probe_as3type;
 mod probe_names;

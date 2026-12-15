@@ -56,6 +56,7 @@ pub(crate) mod dump_config;
 pub mod early_exit;
 pub mod framework;
 pub mod help;
+pub mod jobs_flag;
 pub mod layer;
 pub mod link_report;
 pub mod locale_paths;

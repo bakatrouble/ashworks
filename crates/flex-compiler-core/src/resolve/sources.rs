@@ -39,14 +39,49 @@ pub fn qname_to_relpath(qname: &str) -> PathBuf {
 ///
 /// Mirrors the `CompilerSwcContext` slice the driver needs: `SwcCache` load +
 /// `SwcGroup` lookup, plus bulk seeding of the driver [`SymbolTable`].
-#[derive(Debug, Default, Clone)]
+#[derive(Debug, Clone)]
 pub struct SwcLibpath {
     cache: flex_swc::SwcCache,
     group: flex_swc::SwcGroup,
     locations: Vec<String>,
+    /// Worker count for directory loads, propagated into the cache
+    /// at load time (FLEX-1 slice 1); `1` is the serial baseline.
+    jobs: usize,
+}
+
+impl Default for SwcLibpath {
+    fn default() -> Self {
+        SwcLibpath {
+            cache: flex_swc::SwcCache::default(),
+            group: flex_swc::SwcGroup::default(),
+            locations: Vec::new(),
+            jobs: 1,
+        }
+    }
 }
 
 impl SwcLibpath {
+    /// Set the worker count for subsequent directory loads
+    /// (`load_one` on a directory, `load_flat*`/`load_all*` via the
+    /// `*_with_jobs` constructors); `0` normalizes to `1` (serial).
+    /// Already-loaded entries are untouched.
+    pub fn set_jobs(&mut self, jobs: usize) {
+        self.jobs = jobs.max(1);
+        self.cache.set_jobs(self.jobs);
+    }
+
+    /// Current worker count for directory loads (always `>= 1`).
+    #[must_use]
+    pub fn jobs(&self) -> usize {
+        self.jobs
+    }
+
+    /// Builder form of [`SwcLibpath::set_jobs`].
+    #[must_use]
+    pub fn with_jobs(mut self, jobs: usize) -> Self {
+        self.set_jobs(jobs);
+        self
+    }
     /// Locations of the loaded SWCs, in load order.
     #[must_use]
     pub fn locations(&self) -> &[String] {
@@ -58,7 +93,14 @@ impl SwcLibpath {
     /// Kept for whole-tree verification; the driver and linker use
     /// one-level scans (see below).
     pub fn load_all(dirs: &[PathBuf]) -> Result<Self, String> {
-        let mut libpath = SwcLibpath::default();
+        Self::load_all_with_jobs(dirs, 1)
+    }
+
+    /// [`SwcLibpath::load_all`] with an explicit worker count for
+    /// the per-directory scans (FLEX-1 slice 1; results identical
+    /// for every `jobs` value).
+    pub fn load_all_with_jobs(dirs: &[PathBuf], jobs: usize) -> Result<Self, String> {
+        let mut libpath = SwcLibpath::default().with_jobs(jobs);
         for dir in dirs {
             let loaded = libpath
                 .cache
@@ -75,7 +117,14 @@ impl SwcLibpath {
     /// level"). This is the driver/linker's framework load; the recursive
     /// [`SwcLibpath::load_all`] stays for whole-tree verification.
     pub fn load_flat(dirs: &[PathBuf]) -> Result<Self, String> {
-        let mut libpath = SwcLibpath::default();
+        Self::load_flat_with_jobs(dirs, 1)
+    }
+
+    /// [`SwcLibpath::load_flat`] with an explicit worker count for
+    /// the per-directory scans (FLEX-1 slice 1; results identical
+    /// for every `jobs` value).
+    pub fn load_flat_with_jobs(dirs: &[PathBuf], jobs: usize) -> Result<Self, String> {
+        let mut libpath = SwcLibpath::default().with_jobs(jobs);
         for dir in dirs {
             let loaded = libpath
                 .cache
@@ -94,6 +143,9 @@ impl SwcLibpath {
     /// Failures surface the underlying [`flex_swc::CacheError`] so callers
     /// can render reference-shaped `SwcNotLoaded` diagnostics.
     pub fn load_one(&mut self, path: &Path) -> Result<(), flex_swc::CacheError> {
+        // Directory scans (`load_path` below) honor the jobs knob;
+        // single-archive loads are unaffected.
+        self.cache.set_jobs(self.jobs);
         if path.is_dir() && path.join(flex_swc::CATALOG_XML).is_file() {
             let location = path.to_string_lossy().into_owned();
             if !self.locations.contains(&location) {

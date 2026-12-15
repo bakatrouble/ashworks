@@ -29,6 +29,14 @@ pub struct CompileConfig {
     /// source-path, ...). Hashed into every cache key; empty means
     /// "no adapter options beyond the driver knobs above".
     pub incremental_options: String,
+    /// Worker count for the parallelizable pipeline stages
+    /// (compile-pipeline parallelization slice 1, FLEX-1; port-only
+    /// knob, no Java counterpart). `1` (the default) is the exact
+    /// serial baseline: every stage must produce byte-identical
+    /// outputs and diagnostics for any `jobs` value, collected in
+    /// input order. Later slices consume this field; slice 1 wires
+    /// it into SWC catalog loading (`SwcLibpath` jobs).
+    pub jobs: usize,
 }
 
 impl Default for CompileConfig {
@@ -41,6 +49,7 @@ impl Default for CompileConfig {
             factor: 1000,
             incremental_cache_dir: None,
             incremental_options: String::new(),
+            jobs: 1,
         }
     }
 }

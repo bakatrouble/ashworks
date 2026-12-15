@@ -128,6 +128,20 @@ pub struct Compiler {
     #[flex(compat = "incremental-cache-dir", value_name = "dir")]
     pub incremental_cache_dir: Option<String>,
 
+    /// Parallel worker count (port-only `-jobs[=<n>]`, `-j[=<n>]`;
+    /// see `docs/workflow/parallelize.md`). Absent = 1 (serial
+    /// baseline); bare flag = available parallelism (the `auto`
+    /// sentinel). A compiler-driver knob like
+    /// `incremental_cache_dir`, hence this group, not `Invocation`.
+    #[flex(
+        compat = "jobs",
+        short = 'j',
+        value_name = "n",
+        num_args = "0..=1",
+        default_missing = "auto"
+    )]
+    pub jobs: Option<String>,
+
     /// Doc flag (Java `-compiler.doc`).
     #[flex(compat = "compiler.doc", value_name = "bool")]
     pub compiler_doc: Option<bool>,
@@ -272,6 +286,16 @@ impl Compiler {
     #[must_use]
     pub fn keep_as3_metadata_values(&self) -> Option<Vec<String>> {
         flex_config::normalize::split_multi(&self.compiler_keep_as3_metadata)
+    }
+
+    /// Effective `-jobs` worker count: absent = 1 (serial
+    /// baseline), bare/`auto` = available parallelism, explicit =
+    /// the parsed value. Invalid values are rejected by
+    /// `validate_cli` (`cli/jobs_flag`); the fallback keeps any
+    /// unvalidated path on the baseline.
+    #[must_use]
+    pub fn effective_jobs(&self) -> usize {
+        crate::cli::jobs_flag::effective_jobs_value(self.jobs.as_deref())
     }
 
     /// All `-define` values (short spelling first, as the driver's

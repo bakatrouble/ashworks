@@ -13,6 +13,9 @@
 //! - `short = 'o'`: short spelling.
 //! - `value_name = "..."`, `value_names = ["...", ...]`: help names.
 //! - `num_args = "0.."` / `"1..=2"` / `"0..=1"` / `"1.."`: arity.
+//! - `default_missing = "..."`: value for a bare flag under
+//!   `num_args = "0..=1"` (`Option<String>` fields; implies
+//!   `require_equals(true)`).
 //! - `possible = ["text", "json", "sarif"]`: `PossibleValuesParser`.
 
 use proc_macro2::TokenStream;
@@ -116,6 +119,8 @@ pub struct FieldSpec {
     pub value_names: Vec<String>,
     /// Arity override (kind defaults apply when absent).
     pub num_args: Option<NumArgs>,
+    /// Bare-flag default value (`default_missing_value`).
+    pub default_missing: Option<String>,
     /// Possible values (`PossibleValuesParser`).
     pub possible: Vec<String>,
     /// Doc-comment text (clap help).
@@ -138,6 +143,7 @@ struct FlexArgs {
     value_name: Option<String>,
     value_names: Vec<String>,
     num_args: Option<String>,
+    default_missing: Option<String>,
     possible: Vec<String>,
 }
 
@@ -162,7 +168,7 @@ impl Parse for FlexArgs {
                         }
                     }
                     "compat" | "gnu" | "canonical" | "toml" | "env" | "env_suffix"
-                    | "value_name" | "num_args" => {
+                    | "value_name" | "num_args" | "default_missing" => {
                         let value = input.parse::<syn::LitStr>()?.value();
                         match name.as_str() {
                             "compat" => args.compat = Some(value),
@@ -172,7 +178,8 @@ impl Parse for FlexArgs {
                             "env" => args.env = Some(value),
                             "env_suffix" => args.env_suffix = Some(value),
                             "value_name" => args.value_name = Some(value),
-                            _ => args.num_args = Some(value),
+                            "num_args" => args.num_args = Some(value),
+                            _ => args.default_missing = Some(value),
                         }
                     }
                     other => {
@@ -304,6 +311,12 @@ pub fn parse_input(input: &syn::DeriveInput) -> syn::Result<Vec<FieldSpec>> {
                 "flex: possible is supported on Option<String> fields only",
             ));
         }
+        if args.default_missing.is_some() && kind != Kind::OptString {
+            return Err(syn::Error::new(
+                ident.span(),
+                "flex: default_missing is supported on Option<String> fields only",
+            ));
+        }
         let compat = args.compat.unwrap_or_default();
         let gnu = args.gnu.unwrap_or_else(|| compat.clone());
         let canonical = args.canonical.unwrap_or_else(|| compat.clone());
@@ -329,6 +342,7 @@ pub fn parse_input(input: &syn::DeriveInput) -> syn::Result<Vec<FieldSpec>> {
             value_name: args.value_name,
             value_names: args.value_names,
             num_args,
+            default_missing: args.default_missing,
             possible: args.possible,
             help: doc_help(&field.attrs),
         });

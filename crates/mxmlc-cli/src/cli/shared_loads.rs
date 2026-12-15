@@ -264,9 +264,19 @@ pub(crate) fn framework_inputs_for(
         Some(shared) => shared
             .borrow_mut()
             .framework_inputs(link_extras, extern_paths, || {
-                super::framework::load_framework_inputs(request.tokens, link_extras, extern_paths)
+                super::framework::load_framework_inputs(
+                    request.tokens,
+                    link_extras,
+                    extern_paths,
+                    request.args.effective_jobs(),
+                )
             }),
-        None => super::framework::load_framework_inputs(request.tokens, link_extras, extern_paths)
-            .map(Rc::new),
+        None => super::framework::load_framework_inputs(
+            request.tokens,
+            link_extras,
+            extern_paths,
+            request.args.effective_jobs(),
+        )
+        .map(Rc::new),
     }
 }

@@ -48,6 +48,7 @@ mod i18n;
 mod i18n_escaping;
 mod implements;
 mod inline_bindings;
+mod jobs_config;
 mod managed_abc;
 mod metadata_deps;
 mod model_source;

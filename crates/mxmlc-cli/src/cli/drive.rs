@@ -123,6 +123,7 @@ pub(crate) fn run_driver(
         strict,
         incremental_cache_dir: cache_dir,
         incremental_options: cache_options,
+        jobs: request.args.effective_jobs(),
         ..CompileConfig::default()
     };
     let mut driver = Driver::new(

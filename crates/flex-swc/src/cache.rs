@@ -2,8 +2,15 @@
 //!
 //! Mirrors the two-level idea from `flex2.compiler.swc.SwcCache`
 //! (per-SWC LRU + directory scan) with a deliberately small scope:
-//! single-threaded, whole-`catalog.xml` parse on load, mtime check for
-//! staleness. Eviction policy and RSL handling stay future work.
+//! whole-`catalog.xml` parse on load, mtime check for staleness.
+//! Eviction policy and RSL handling stay future work.
+//!
+//! Directory loads (`load_path`/`load_recursive`) honor the `jobs`
+//! knob (slice 1, FLEX-1): with `jobs > 1` per-file reads run on a
+//! rayon pool, but cache insertion — eviction order, returned
+//! location order, first-error reporting — stays in input order, so
+//! every `jobs` value yields identical state/diagnostics. See
+//! `docs/workflow/parallelize.md`.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -44,9 +51,12 @@ pub enum CacheError {
 ///
 /// Mirrors the two-level idea from `flex2.compiler.swc.SwcCache`
 /// (per-SWC `SwcLRUCache` + directory scan) with a deliberately small
-/// scope: single-threaded, whole-`catalog.xml` parse on load, mtime check
+/// scope: whole-`catalog.xml` parse on load, mtime check
 /// for staleness. `Clone` is a deep copy (archive bytes included) so
 /// multi-target invocations can share one parse across targets.
+/// Directory loads honor `set_jobs` (see [`SwcCache::load_path`]);
+/// the cache itself stays single-writer — parallel workers only run
+/// the pure per-file read, never touch the map.
 ///
 /// Differences from Java, by choice: eviction is FIFO on insertion order
 /// (approximating `SwcLRUCache`'s `CACHE_INITIAL_SIZE`/`CACHE_MAX_SIZE`
@@ -64,6 +74,9 @@ pub struct SwcCache {
     /// Defaults to `CACHE_MAX_SIZE` (66). `None` disables eviction.
     pub max_entries: Option<usize>,
     evicted: usize,
+    /// Worker count for directory loads; `1` (the default) is the
+    /// exact serial baseline. Set via [`SwcCache::set_jobs`].
+    jobs: usize,
 }
 
 impl Default for SwcCache {
@@ -82,7 +95,21 @@ impl SwcCache {
             lazy_read: true,
             max_entries: Some(66),
             evicted: 0,
+            jobs: 1,
         }
+    }
+
+    /// Set the worker count for directory loads; `0` normalizes to
+    /// `1` (serial baseline). Ordering never depends on this value:
+    /// reads may finish in any order, insertion is in input order.
+    pub fn set_jobs(&mut self, jobs: usize) {
+        self.jobs = jobs.max(1);
+    }
+
+    /// Current worker count for directory loads (always `>= 1`).
+    #[must_use]
+    pub fn jobs(&self) -> usize {
+        self.jobs
     }
 
     /// Mirror of `SwcCache.setLazyRead` (accepted; reads stay eager).
@@ -176,14 +203,8 @@ impl SwcCache {
             let loc = self.load(path)?;
             return Ok(vec![loc]);
         }
-        let mut names = sorted_swc_files(path)?;
-        let mut loaded = Vec::new();
-        for p in names.drain(..) {
-            let loc = p.to_string_lossy().into_owned();
-            self.load(&p)?;
-            loaded.push(loc);
-        }
-        Ok(loaded)
+        let names = sorted_swc_files(path)?;
+        self.load_files(&names)
     }
 
     /// Recursively scan a directory tree for `.swc` files (same
@@ -204,13 +225,89 @@ impl SwcCache {
         let mut names = Vec::new();
         collect_swc_files(root, &mut names)?;
         names.sort();
-        let mut loaded = Vec::new();
-        for p in names {
-            let loc = p.to_string_lossy().into_owned();
-            self.load(&p)?;
-            loaded.push(loc);
+        self.load_files(&names)
+    }
+
+    /// Load every path, returning locations in input order.
+    ///
+    /// `jobs = 1` is the historical serial loop: the first error in
+    /// input order stops the load with earlier entries inserted.
+    /// `jobs > 1` parallelizes only the pure read step
+    /// ([`read_catalog_at`]: archive open + catalog parse, no shared
+    /// state) on a rayon pool capped at the miss count, then inserts
+    /// sequentially in input order — stopping at the same first
+    /// error with the same prior insertions — so cache state,
+    /// eviction counts, returned order and the reported error are
+    /// identical for every `jobs` value.
+    fn load_files(&mut self, paths: &[PathBuf]) -> Result<Vec<String>, CacheError> {
+        if self.jobs <= 1 || paths.len() <= 1 {
+            let mut loaded = Vec::with_capacity(paths.len());
+            for p in paths {
+                loaded.push(self.load(p)?);
+            }
+            return Ok(loaded);
+        }
+        // Slot `i` is `None` for a fresh cache hit, else the read
+        // result for `paths[i]`; misses fill in pool order of
+        // completion but land in their input slots.
+        let locations: Vec<String> = paths
+            .iter()
+            .map(|p| p.to_string_lossy().into_owned())
+            .collect();
+        let modified: Vec<Option<i64>> = paths.iter().map(|p| file_mtime(p)).collect();
+        let miss: Vec<usize> = (0..paths.len())
+            .filter(|&i| {
+                !(self.use_cache
+                    && matches!(self.entries.get(&locations[i]), Some(hit) if hit.modified == modified[i]))
+            })
+            .collect();
+        let mut slots: Vec<Option<Result<(SwcArchive, SwcCatalog), CacheError>>> = Vec::new();
+        slots.resize_with(paths.len(), || None);
+        let read_results = read_misses(paths, &miss, self.jobs);
+        for (slot, result) in miss.iter().zip(read_results) {
+            slots[*slot] = Some(result);
+        }
+        let mut loaded = Vec::with_capacity(paths.len());
+        for (i, slot) in slots.into_iter().enumerate() {
+            match slot {
+                None => loaded.push(locations[i].clone()),
+                Some(Err(err)) => return Err(err),
+                Some(Ok((archive, catalog))) => {
+                    self.insert(
+                        locations[i].clone(),
+                        CachedSwc {
+                            location: locations[i].clone(),
+                            modified: modified[i],
+                            archive,
+                            catalog,
+                        },
+                    );
+                    loaded.push(locations[i].clone());
+                }
+            }
         }
         Ok(loaded)
+    }
+}
+
+/// Read the miss paths concurrently; results stay in `miss` order
+/// (rayon's indexed `par_iter` collect is order-preserving). A pool
+/// that fails to build falls back to the serial reads.
+fn read_misses(
+    paths: &[PathBuf],
+    miss: &[usize],
+    jobs: usize,
+) -> Vec<Result<(SwcArchive, SwcCatalog), CacheError>> {
+    use rayon::prelude::*;
+    let threads = jobs.min(miss.len()).max(1);
+    let pool = rayon::ThreadPoolBuilder::new().num_threads(threads).build();
+    match pool {
+        Ok(pool) => pool.install(|| {
+            miss.par_iter()
+                .map(|&i| read_catalog_at(&paths[i]))
+                .collect()
+        }),
+        Err(_) => miss.iter().map(|&i| read_catalog_at(&paths[i])).collect(),
     }
 }
 

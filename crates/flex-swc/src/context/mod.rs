@@ -34,8 +34,8 @@
 //! the script name to its ABC bytes via [`crate::library::LibrarySwfIndex`]
 //! (the `SwcScript.getABC()` path).
 
-use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
+use std::sync::{Arc, RwLock};
 
 use crate::library::{LibraryIndexError, LibrarySwfIndex};
 
@@ -116,7 +116,12 @@ pub struct SwcContext {
     /// `(rb namespace, rb local)` → `locale` → `(swc location, file path)`.
     rb_index: HashMap<(String, String), HashMap<String, (String, String)>>,
     loaded: usize,
-    index_cache: RefCell<HashMap<(String, String), LibrarySwfIndex>>,
+    /// Memoized `library.swf` parses. `Arc<RwLock<…>>` (not
+    /// `RefCell`) so the context stays `Send + Sync` for the
+    /// parallel-pipeline slices (FLEX-1): reads dominate, the parse
+    /// runs outside the lock, and clones share the memo (values are
+    /// immutable once parsed).
+    index_cache: Arc<RwLock<HashMap<(String, String), LibrarySwfIndex>>>,
 }
 
 mod assemble;
@@ -217,7 +222,9 @@ impl SwcContext {
         library_path: &str,
     ) -> Result<LibrarySwfIndex, ContextError> {
         let key = (swc_location.to_string(), library_path.to_string());
-        if let Some(index) = self.index_cache.borrow().get(&key) {
+        if let Ok(cache) = self.index_cache.read()
+            && let Some(index) = cache.get(&key)
+        {
             return Ok(index.clone());
         }
         let swc = cache
@@ -230,7 +237,11 @@ impl SwcContext {
             }
         })?;
         let index = LibrarySwfIndex::parse(bytes).map_err(ContextError::Index)?;
-        self.index_cache.borrow_mut().insert(key, index.clone());
+        // Best-effort memo insert: a poisoned lock only loses the
+        // cache, never the result (later calls simply re-parse).
+        if let Ok(mut cache) = self.index_cache.write() {
+            cache.insert(key, index.clone());
+        }
         Ok(index)
     }
 

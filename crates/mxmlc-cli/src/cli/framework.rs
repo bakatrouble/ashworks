@@ -194,6 +194,7 @@ pub(crate) fn load_framework_inputs(
     tokens: &TokenContext,
     extra_swc_paths: &[PathBuf],
     extern_swc_paths: &[PathBuf],
+    jobs: usize,
 ) -> Option<FrameworkInputs> {
     let libs = Path::new(&tokens.flexlib).join("libs");
     let has_libs = libs.is_dir();
@@ -204,6 +205,9 @@ pub(crate) fn load_framework_inputs(
     // The whole-tree scan holds hundreds of SWCs; the 66-entry LRU would
     // evict mid-scan and force re-reads during closure resolution.
     cache.max_entries = None;
+    // Directory scans read archives concurrently when jobs > 1;
+    // insertion order (and thus locations order) is input-ordered.
+    cache.set_jobs(jobs);
     let mut locations: Vec<String> = Vec::new();
     // Locations that came from dynamic RSL SWCs (extern linkage).
     let mut extern_locations: Vec<String> = Vec::new();
@@ -302,12 +306,13 @@ pub(crate) fn seed_symbols_from_group(
 pub(crate) fn seed_framework_symbols(
     symbols: &mut SymbolTable,
     tokens: &TokenContext,
+    jobs: usize,
 ) -> Option<SwcLibpath> {
     let libs = Path::new(&tokens.flexlib).join("libs");
     if !libs.is_dir() {
         return None;
     }
-    match SwcLibpath::load_flat(std::slice::from_ref(&libs)) {
+    match SwcLibpath::load_flat_with_jobs(std::slice::from_ref(&libs), jobs) {
         Ok(libpath) => {
             libpath.seed_symbols(symbols);
             Some(libpath)

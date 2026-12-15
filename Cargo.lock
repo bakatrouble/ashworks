@@ -959,6 +959,7 @@ dependencies = [
  "crc32fast",
  "flex-swf",
  "quick-xml",
+ "rayon",
  "sha2",
  "swf",
  "thiserror",

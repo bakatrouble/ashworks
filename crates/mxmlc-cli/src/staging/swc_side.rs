@@ -70,7 +70,7 @@ pub(crate) fn load_swc_side(
     symbols: &mut SymbolTable,
     stderr: &mut dyn std::fmt::Write,
 ) -> Result<SwcSide, ExitCode> {
-    let mut libpath = framework::seed_framework_symbols(symbols, tokens);
+    let mut libpath = framework::seed_framework_symbols(symbols, tokens, args.effective_jobs());
     // CLI/config library-path entries (CLI first): missing entries stay
     // quiet, unreadable ones fail like `SwcCache.getSwc`.
     let (library_inputs, extern_inputs) = swc_inputs::collect_library_inputs(
@@ -97,6 +97,10 @@ pub(crate) fn load_swc_side(
         &tokens.flexlib,
     ));
     if let Some(libpath) = libpath.as_mut() {
+        // Directory-valued library inputs (config `libs`, `libs/mx`)
+        // load through `load_one` -> `SwcCache::load_path`, which
+        // honors this count; seeded/other loads already carry it.
+        libpath.set_jobs(args.effective_jobs());
         super::locale::load_locale_swcs(libpath, &tokens.flexlib, locales);
         paths::load_locale_library_entries(
             libpath,

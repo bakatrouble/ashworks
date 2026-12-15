@@ -10,6 +10,7 @@ name = "flex_swc"
 path = "src/lib.rs"
 
 [dependencies]
+rayon = { workspace = true }
 zip = { workspace = true }
 crc32fast = { workspace = true }
 quick-xml = { workspace = true }

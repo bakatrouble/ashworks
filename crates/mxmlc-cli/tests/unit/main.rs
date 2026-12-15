@@ -25,6 +25,7 @@ mod config_parse;
 mod config_toml;
 mod drive_post;
 mod incremental_cache;
+mod jobs_equivalence;
 mod keep_generated;
 mod link_external_config;
 mod link_swc;

@@ -64,6 +64,9 @@ pub(crate) fn validate_cli(
     if let Some(err) = check_movie_ranges(args) {
         return Err(err.line());
     }
+    if let Some(err) = check_jobs(args) {
+        return Err(err.line());
+    }
     if let Some(err) = check_rsl_domain(args) {
         return Err(err.line());
     }
@@ -257,6 +260,16 @@ fn tools_locale_available(locale: &str) -> bool {
         return true;
     }
     false
+}
+
+/// Port-only `-jobs` worker count: an integer in `1..=1024` (or the
+/// bare-flag `auto` sentinel); anything else is a config error.
+fn check_jobs(args: &MxmlcArgs) -> Option<CliError> {
+    let raw = args.compiler.jobs.as_deref()?;
+    super::jobs_flag::jobs_error(raw).map(|body| CliError {
+        source: "command line".to_string(),
+        body,
+    })
 }
 
 /// CLI movie ranges: frame-rate and script-limits must be positive,
