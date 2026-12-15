@@ -40,27 +40,7 @@ fn arg_expr(spec: &FieldSpec) -> TokenStream {
             .num_args(0..=1)
             .require_equals(true)
             .default_missing_value("true")),
-        Kind::OptString => {
-            let mut expr = if spec.possible.is_empty() {
-                expr
-            } else {
-                let values = &spec.possible;
-                quote!(#expr.value_parser(
-                    ::clap::builder::PossibleValuesParser::new([#(#values),*])
-                ))
-            };
-            if let Some(missing) = &spec.default_missing {
-                // Bare-flag form (`-jobs`, `--check`-style optional
-                // value): `num_args` from the spec (default 0..=1),
-                // value only via `=` so a following positional is
-                // never consumed.
-                let range = spec.num_args.unwrap_or(NumArgs::UpTo1).tokens();
-                expr = quote!(#expr.num_args(#range)
-                    .require_equals(true)
-                    .default_missing_value(#missing));
-            }
-            expr
-        }
+        Kind::OptString => opt_string_expr(spec, expr),
         Kind::OptPath => {
             quote!(#expr.value_parser(::clap::value_parser!(::std::path::PathBuf)))
         }
@@ -73,6 +53,28 @@ fn arg_expr(spec: &FieldSpec) -> TokenStream {
             quote!(#expr.num_args(#range).action(::clap::ArgAction::Append))
         }
     };
+    expr
+}
+
+/// `Option<String>` arm: possible-values parser, plus the
+/// bare-flag form when `default_missing` is set (`num_args` from
+/// the spec, default 0..=1; value only via `=` so a following
+/// positional is never consumed).
+fn opt_string_expr(spec: &FieldSpec, expr: TokenStream) -> TokenStream {
+    let mut expr = if spec.possible.is_empty() {
+        expr
+    } else {
+        let values = &spec.possible;
+        quote!(#expr.value_parser(
+            ::clap::builder::PossibleValuesParser::new([#(#values),*])
+        ))
+    };
+    if let Some(missing) = &spec.default_missing {
+        let range = spec.num_args.unwrap_or(NumArgs::UpTo1).tokens();
+        expr = quote!(#expr.num_args(#range)
+            .require_equals(true)
+            .default_missing_value(#missing));
+    }
     expr
 }
 

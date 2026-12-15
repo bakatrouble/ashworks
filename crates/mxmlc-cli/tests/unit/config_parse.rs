@@ -148,6 +148,13 @@ const ACCEPT_CASES: &[&[&str]] = &[
         "Main.mxml",
     ],
     &["--incremental-cache-dir=/tmp/cache", "Main.mxml"],
+    &["-jobs=4", "Main.mxml"],
+    &["--jobs=2", "Main.mxml"],
+    &["-j=3", "Main.mxml"],
+    &["-jobs", "Main.mxml"],
+    &["-j", "Main.mxml"],
+    &["--jobs", "Main.mxml"],
+    &["-jobs=auto", "Main.mxml"],
 ];
 
 #[test]
@@ -169,9 +176,53 @@ fn matrix_rejects() {
         &["--diagnostics-format=yaml", "Main.mxml"][..],
         &["-library-path=x", "Main.mxml"][..],
         &["-compiler.theme=x.css", "Main.mxml"][..],
+        // Attached short value is not a spelling (normalize rewrites
+        // multi-char single-dash forms to unknown longs), as before.
+        &["-j4", "Main.mxml"][..],
     ] {
         parse_err(raw);
     }
+}
+
+#[test]
+fn jobs_spellings_and_effective_values() {
+    // Port-only `-jobs` (FLEX-1; Compiler group): absent = 1,
+    // bare = available parallelism, explicit = the value.
+    // Range validation is the driver's (see `jobs_equivalence`).
+    let absent = parse_ok(&["Main.mxml"]);
+    assert_eq!(absent.compiler.jobs, None);
+    assert_eq!(absent.compiler.effective_jobs(), 1);
+    let auto = std::thread::available_parallelism().map_or(1, std::num::NonZero::get);
+    for raw in [
+        &["-jobs", "Main.mxml"][..],
+        &["--jobs", "Main.mxml"][..],
+        &["-j", "Main.mxml"][..],
+        &["-jobs=auto", "Main.mxml"][..],
+    ] {
+        let parsed = parse_ok(raw);
+        assert_eq!(parsed.compiler.jobs.as_deref(), Some("auto"), "{raw:?}");
+        assert_eq!(parsed.compiler.effective_jobs(), auto, "{raw:?}");
+        assert_eq!(parsed.file_specs, vec!["Main.mxml"], "{raw:?}");
+    }
+    for (raw, want) in [
+        (&["-jobs=4", "Main.mxml"][..], 4usize),
+        (&["--jobs=2", "Main.mxml"][..], 2),
+        (&["-j=3", "Main.mxml"][..], 3),
+        (&["-jobs=1", "Main.mxml"][..], 1),
+    ] {
+        let parsed = parse_ok(raw);
+        assert_eq!(parsed.compiler.effective_jobs(), want, "{raw:?}");
+        assert_eq!(parsed.file_specs, vec!["Main.mxml"], "{raw:?}");
+    }
+    // Require-equals: space form leaves `4` a positional, bare = auto.
+    let parsed = parse_ok(&["--jobs", "4", "Main.mxml"]);
+    assert_eq!(parsed.compiler.jobs.as_deref(), Some("auto"));
+    assert_eq!(parsed.file_specs, vec!["4", "Main.mxml"]);
+    // Derive-generated layer merge carries the scalar across.
+    let mut base = parse_ok(&["Main.mxml"]);
+    let upper = parse_ok(&["-jobs=4", "Main.mxml"]);
+    mxmlc_cli::cli::config_args::merge::merge_over(&mut base, &upper);
+    assert_eq!(base.compiler.effective_jobs(), 4);
 }
 
 #[test]
