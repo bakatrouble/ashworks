@@ -116,7 +116,29 @@ fn env_usize(name: &str, default: usize) -> usize {
         .unwrap_or(default)
 }
 
-fn selected(cases: Vec<CaseInput>) -> Vec<CaseInput> {
+/// The pre-coverage golden case ids (`tests/fabricated/old-goldens.tsv`).
+/// When `FABRICATED_OLD_GOLDENS=1`, check runs select only these cases.
+fn old_golden_ids(root: &std::path::Path) -> BTreeSet<String> {
+    let path = root
+        .join("tests")
+        .join("fabricated")
+        .join("old-goldens.tsv");
+    let text = std::fs::read_to_string(&path).unwrap_or_else(|e| {
+        panic!("read {}: {e}", path.display());
+    });
+    text.lines()
+        .skip(1)
+        .map(str::trim)
+        .filter(|line| !line.is_empty() && !line.starts_with('#'))
+        .map(str::to_string)
+        .collect()
+}
+
+fn selected(mut cases: Vec<CaseInput>, root: &std::path::Path) -> Vec<CaseInput> {
+    if std::env::var("FABRICATED_OLD_GOLDENS").as_deref() == Ok("1") {
+        let ids = old_golden_ids(root);
+        cases.retain(|c| ids.contains(&c.id));
+    }
     let Ok(filter) = std::env::var("FABRICATED_FILTER") else {
         return cases;
     };
@@ -209,7 +231,7 @@ fn fabricated_parity() {
     for area in &AREAS {
         cases.extend(load_area(&root, area));
     }
-    let cases = selected(cases);
+    let cases = selected(cases, &root);
     assert!(!cases.is_empty(), "no fabricated cases selected");
 
     let mut outcomes: Vec<Outcome> = Vec::new();

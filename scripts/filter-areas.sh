@@ -23,7 +23,7 @@ for crate in $CHANGED; do
         flex-swc)          add as3; add cli-config; add link-swc; add mxml ;;
         flex-css)          add cli-config; add css-media; add mxml ;;
         flex-media)        add as3; add cli-config; add css-media; add link-swc; add mxml ;;
-        flex-localization) add cli-config; add link-swc; add mxml; add i18n ;;
+        flex-localization) add cli-config; add link-swc; add mxml ;;
         flex-oem)          add as3; add cli-config; add mxml ;;
         flex-xfl)          add cli-config; add link-swc; add mxml ;;
         *) echo FULL; exit 0 ;;
@@ -31,7 +31,7 @@ for crate in $CHANGED; do
 done
 
 OUT=""
-for a in as3 cli-config css-media link-swc mutation mxml i18n theme optimizer; do
+for a in as3 cli-config css-media link-swc mutation mxml; do
     case " $AREAS " in *" $a "*)
         if [ -z "$OUT" ]; then OUT="$a"; else OUT="$OUT,$a"; fi ;;
     esac

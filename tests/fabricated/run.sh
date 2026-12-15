@@ -19,6 +19,7 @@ JOBS="$(nproc 2>/dev/null || echo 8)"
 TIMEOUT="120"
 STRICT=""
 FILTER=""
+ALL_CASES=""
 REPORT="/tmp/opencode/fabricated-report-$(date -u +%Y%m%dT%H%M%SZ)-$$.jsonl"
 
 while [ $# -gt 0 ]; do
@@ -28,6 +29,7 @@ while [ $# -gt 0 ]; do
     --strict) STRICT="1"; shift ;;
     --filter) FILTER="$2"; shift 2 ;;
     --report) REPORT="$2"; shift 2 ;;
+    --all-cases) ALL_CASES="1"; shift ;;
     *) echo "unknown flag: $1" >&2; exit 2 ;;
   esac
 done
@@ -38,6 +40,13 @@ export FABRICATED_TIMEOUT_SECS="$TIMEOUT"
 export FABRICATED_REPORT="$REPORT"
 [ -n "$STRICT" ] && export FABRICATED_STRICT="1"
 [ -n "$FILTER" ] && export FABRICATED_FILTER="$FILTER"
+# Check runs cover the pre-coverage golden corpus only unless --all-cases
+# (or FABRICATED_ALL_CASES=1) asks for the newer coverage golden cases.
+if [ -n "$ALL_CASES" ] || [ "${FABRICATED_ALL_CASES:-}" = "1" ]; then
+  unset FABRICATED_OLD_GOLDENS
+else
+  export FABRICATED_OLD_GOLDENS=1
+fi
 
 echo "building mxmlc-cli + compc-cli (release)..." >&2
 cargo build --release -p mxmlc-cli -p compc-cli || exit 1
