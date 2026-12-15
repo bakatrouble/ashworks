@@ -12,36 +12,46 @@ pub(crate) fn as3_all_warnings(
     let files = sibling_sources(target, text);
     let mut entries: Vec<super::text_warnings::WarningEntry> = Vec::new();
     if lint {
+        // One combined resolver over the sibling sources: cross-file
+        // signatures (constructors, inherited methods) must resolve
+        // for the argument/null Lint warnings, exactly like the
+        // driver pass. Per-file resolution stays silent there.
+        let mut resolver = asc_frontend::semantics::Resolver::new();
         for (path, body) in &files {
             if let Ok(program) = asc_frontend::parser::parse(body) {
-                let mut resolver = asc_frontend::semantics::Resolver::new();
                 resolver.add_source(path, &program);
-                let resolution = resolver.finish();
-                for diag in resolution.warnings() {
-                    // The `LintEvaluator` family is identified by the ASC
-                    // code stamped at emission (`WarningConstants.java:559`,
-                    // `:475`, `:85`, `:487`), never by the rendered text.
-                    if !diag.code.is_lint() {
-                        continue;
-                    }
-                    let excerpt = body
-                        .lines()
-                        .nth(diag.span.line.saturating_sub(1) as usize)
-                        .unwrap_or("");
-                    entries.push((
-                        diag.path.clone(),
-                        diag.span.line,
-                        diag.span.column,
-                        flex_compiler_core::adapters::report::warn_col(
-                            &diag.path,
-                            diag.span.line,
-                            diag.span.column,
-                            &diag.message,
-                            excerpt,
-                        ),
-                    ));
-                }
             }
+        }
+        let resolution = resolver.finish();
+        for diag in resolution.warnings() {
+            // The `LintEvaluator` family is identified by the ASC
+            // code stamped at emission (`WarningConstants.java:559`,
+            // `:475`, `:85`, `:487`), never by the rendered text.
+            if !diag.code.is_lint() {
+                continue;
+            }
+            let excerpt = files
+                .iter()
+                .find(|(p, _)| *p == diag.path)
+                .map_or("", |(_, body)| {
+                    body.lines()
+                        .nth(diag.span.line.saturating_sub(1) as usize)
+                        .unwrap_or("")
+                });
+            entries.push((
+                diag.path.clone(),
+                diag.span.line,
+                diag.span.column,
+                flex_compiler_core::adapters::report::warn_col(
+                    &diag.path,
+                    diag.span.line,
+                    diag.span.column,
+                    &diag.message,
+                    excerpt,
+                ),
+            ));
+        }
+        for (path, body) in &files {
             entries.extend(super::text_warnings::deprecation_warnings(path, body));
         }
         let refs: Vec<(&str, &str)> = files

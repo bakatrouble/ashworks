@@ -145,9 +145,13 @@ pub(crate) fn stage_inputs(
     if mime == flex_compiler_core::mime::AS {
         let probe = super::validate_stage::as3_semantic_probe(target, text);
         if !probe.is_empty() {
-            for line in &probe {
-                let _ = writeln!(stderr, "{line}");
-            }
+            // Reference ASC blocks are blank-line separated.
+            let joined = probe
+                .iter()
+                .map(|line| line.trim_end_matches('\n'))
+                .collect::<Vec<_>>()
+                .join("\n\n");
+            let _ = writeln!(stderr, "{joined}");
             return Err(ExitCode::from(u8::try_from(probe.len()).unwrap_or(u8::MAX)));
         }
         // Warning blocks (lint + bindable + deprecation + alias) gated by
