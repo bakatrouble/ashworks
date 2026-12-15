@@ -1,0 +1,7 @@
+{
+  "id": "sweep-gen-probe",
+  "tool": "javac-probe",
+  "helper": "SweepGenProbe.java",
+  "tool_args": [],
+  "note": "CodeFragmentList all add overloads (1-5 fragments, indexed, Script, null) and TextGen ctor/toSepList/toCommaList/prefix/stripParens/quoteWord"
+}

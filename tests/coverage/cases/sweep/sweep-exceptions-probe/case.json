@@ -1,0 +1,7 @@
+{
+  "id": "sweep-exceptions-probe",
+  "tool": "javac-probe",
+  "helper": "SweepExceptionsProbe.java",
+  "tool_args": [],
+  "note": "constructors and message APIs of long-tail css/i18n/mxml/media/util exception and warning classes: ParseError, StyleConflictException, UnqualifiedTypeSelector, TranslationException, ElementTypeNotFound, TranscoderException.UnrecognizedExtension/NoMatchingTranscoder, CompilerException, VelocityException nested warnings/errors, StyleEvaluator nested errors, SignatureExtension.KeepGeneratedSignatureFileWritingFailed"
+}
