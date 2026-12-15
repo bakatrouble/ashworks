@@ -1,9 +1,12 @@
+#![allow(
+    clippy::must_use_candidate,
+    reason = "pub for FLEX-152 slice-1 equivalence tests; callers use values directly"
+)]
 use std::path::PathBuf;
 
 use clap::Parser;
 
-/// Long flags spelled with one dash by the Java launcher; rewritten to
-/// two dashes before parsing (unknown spellings fail as clap errors).
+/// Long flags spelled with one dash by the Java launcher; rewritten to two dashes before parsing.
 const JAVA_LONG_FLAGS: &[&str] = &[
     "version",
     "help",
@@ -55,7 +58,7 @@ const JAVA_LONG_FLAGS: &[&str] = &[
     "compiler.preloader",
 ];
 
-pub(crate) fn normalize_java_flags(args: &[String]) -> Vec<String> {
+pub fn normalize_java_flags(args: &[String]) -> Vec<String> {
     args.iter()
         .map(|arg| {
             // `+flexlib=…` (append-style flexlib token): scalar token, so it
@@ -113,8 +116,7 @@ pub(crate) fn normalize_java_flags(args: &[String]) -> Vec<String> {
         .collect()
 }
 
-/// List-valued config variables (`ConfigurationInfo` "infinite list");
-/// space-separated spellings are rejected (`AmbiguousParse`).
+/// List-valued config variables (`ConfigurationInfo` "infinite list"); space-separated spellings are rejected (`AmbiguousParse`).
 const LIST_VARS: &[(&str, &str)] = &[
     ("locale", "compiler.locale"),
     ("compiler.locale", "compiler.locale"),
@@ -143,7 +145,7 @@ const LIST_VARS: &[(&str, &str)] = &[
 
 /// Detect the `AmbiguousParse` case: list-valued option without `=`
 /// followed by >1 token and no terminating option.
-pub(crate) fn ambiguous_list_var(args: &[String]) -> Option<&'static str> {
+pub fn ambiguous_list_var(args: &[String]) -> Option<&'static str> {
     for (idx, arg) in args.iter().enumerate() {
         if arg == "--" {
             break;
@@ -171,8 +173,8 @@ pub(crate) fn ambiguous_list_var(args: &[String]) -> Option<&'static str> {
 }
 
 /// `mxmlc` command-line surface (covered subset). Help names mirror
-/// the Java CLI; `--double-dash` spellings are accepted, and
-/// single-dash longs are rewritten by [`normalize_java_flags`].
+/// the Java CLI; single-dash longs rewrite via [`normalize_java_flags`].
+/// `pub` visibility serves the FLEX-152 slice-1 equivalence tests.
 #[derive(Debug, Parser)]
 #[command(
     name = "mxmlc-cli",
@@ -182,66 +184,66 @@ pub(crate) fn ambiguous_list_var(args: &[String]) -> Option<&'static str> {
     disable_help_flag = true,
     arg_required_else_help = false
 )]
-pub(crate) struct Args {
+pub struct Args {
     /// Print version and build stamp and exit
     /// (Java: `VersionInfo.buildMessage`, intercepted before validation).
     #[arg(long = "version")]
-    pub(crate) version: bool,
+    pub version: bool,
 
     /// Help keywords (Java `-help [keyword] [...]`, intercepted after CLI
     /// parse like `Mxmlc.processHelp`).
     #[arg(long = "help", value_name = "keyword", num_args = 0..)]
-    pub(crate) help: Vec<String>,
+    pub help: Vec<String>,
 
     /// Config file(s) over defaults (repeatable `-load-config`);
     /// defaults to `${flexlib}/${configname}-config.xml` when absent.
     #[arg(long = "load-config", value_name = "filename")]
-    pub(crate) load_config: Vec<String>,
+    pub load_config: Vec<String>,
 
     /// Whether any `-load-config+=` append was used (post-parse);
     /// when true the default config loads first (Java append semantics).
     #[arg(skip)]
-    pub(crate) load_config_append: bool,
+    pub load_config_append: bool,
 
     /// Project file (`flex.toml`); CLI flags beat it, it beats
     /// `flex-config.xml` defaults (no Java counterpart).
     #[arg(long = "project", value_name = "filename")]
-    pub(crate) project: Option<String>,
+    pub project: Option<String>,
 
     /// Flex framework directory (`application.home/frameworks`,
     /// else `FLEX_HOME`, else `"."`).
     #[arg(long = "flexlib", value_name = "path")]
-    pub(crate) flexlib: Option<String>,
+    pub flexlib: Option<String>,
 
     /// Config name (default `flex`) for the default config path.
     #[arg(long = "configname", value_name = "name")]
-    pub(crate) configname: Option<String>,
+    pub configname: Option<String>,
 
     /// Output file (Java `-output`; `None` derives `<target>.swf`).
     #[arg(short = 'o', long = "output", value_name = "filename")]
-    pub(crate) output: Option<String>,
+    pub output: Option<String>,
 
     /// Target player version (Java `-target-player`).
     #[arg(long = "target-player", value_name = "version")]
-    pub(crate) target_player: Option<String>,
+    pub target_player: Option<String>,
 
     /// SWF version (Java `-swf-version`).
     #[arg(long = "swf-version", value_name = "version")]
-    pub(crate) swf_version: Option<String>,
+    pub swf_version: Option<String>,
 
     /// Write the resolved configuration to this file and exit 0.
     #[arg(long = "dump-config", value_name = "filename")]
-    pub(crate) dump_config: Option<PathBuf>,
+    pub dump_config: Option<PathBuf>,
 
     /// Write a link report to this file (Java `-link-report`).
     /// Structural stub: script/def/dep coverage only, not reference-compatible.
     #[arg(long = "link-report", value_name = "filename")]
-    pub(crate) link_report: Option<PathBuf>,
+    pub link_report: Option<PathBuf>,
 
     /// Check only (port-only): full diagnostics, no SWF/link/output
     /// writes (see `docs/workflow/check-mode.md`).
     #[arg(long = "check", value_name = "bool", num_args = 0..=1, require_equals = true, default_missing_value = "true")]
-    pub(crate) check: Option<bool>,
+    pub check: Option<bool>,
 
     /// Diagnostics format: `text` (default), `json` or `sarif`.
     #[arg(
@@ -249,90 +251,90 @@ pub(crate) struct Args {
         value_name = "format",
         value_parser = clap::builder::PossibleValuesParser::new(["text", "json", "sarif"])
     )]
-    pub(crate) diagnostics_format: Option<String>,
+    pub diagnostics_format: Option<String>,
     /// Structured diagnostics file (default stdout; json/sarif only).
     #[arg(long = "diagnostics-output", value_name = "filename")]
-    pub(crate) diagnostics_output: Option<PathBuf>,
+    pub diagnostics_output: Option<PathBuf>,
 
     /// Persistent per-unit cache (see `cache_args`).
     #[command(flatten)]
     pub(crate) incremental: super::cache_args::CacheArgs,
     /// Generate debuggable SWFs (Java `-compiler.debug`).
     #[arg(long = "debug", value_name = "bool", num_args = 0..=1, require_equals = true, default_missing_value = "true")]
-    pub(crate) debug: Option<bool>,
+    pub debug: Option<bool>,
 
     /// Enable post-link SWF optimization (Java `-compiler.optimize`).
     #[arg(long = "optimize", value_name = "bool", num_args = 0..=1, require_equals = true, default_missing_value = "true")]
-    pub(crate) optimize: Option<bool>,
+    pub optimize: Option<bool>,
 
     /// AS3 strict error checking (Java `-compiler.strict`).
     #[arg(long = "strict", value_name = "bool", num_args = 0..=1, require_equals = true, default_missing_value = "true")]
-    pub(crate) strict: Option<bool>,
+    pub strict: Option<bool>,
 
     /// Accessible SWFs (Java `-compiler.accessible`).
     #[arg(long = "accessible", value_name = "bool", num_args = 0..=1, require_equals = true, default_missing_value = "true")]
-    pub(crate) accessible: Option<bool>,
+    pub accessible: Option<bool>,
 
     /// Source-path roots (repeatable, comma-separated); `{locale}` and
     /// `${flexlib}` expand. The target's directory is always first.
     #[arg(long = "source-path", value_name = "path")]
-    pub(crate) source_path: Vec<String>,
+    pub source_path: Vec<String>,
 
     /// Locales (repeatable, comma-separated); expands `{locale}` in
     /// paths and loads `locale/<locale>` RB SWCs.
     #[arg(long = "locale", value_name = "locale")]
-    pub(crate) locale: Vec<String>,
+    pub locale: Vec<String>,
 
     /// Theme file(s) (repeatable `-theme`); `.css` as extra roots,
     /// `.swc` linked statically; defaults to config `<theme>` entries.
     #[arg(long = "theme", value_name = "filename")]
-    pub(crate) theme: Vec<String>,
+    pub theme: Vec<String>,
 
     /// Extra namespace→manifest mappings (`-namespace+=uri,manifest`),
     /// layered over the config `<namespaces>`.
     #[arg(long = "namespace", value_name = "uri,manifest")]
-    pub(crate) namespace: Vec<String>,
+    pub namespace: Vec<String>,
 
     /// Extra SWC → RSL URL bindings (repeatable
     /// `-runtime-shared-library-path`), layered over config entries.
     #[arg(long = "runtime-shared-library-path", value_name = "swc,rsl-url")]
-    pub(crate) runtime_shared_library_path: Vec<String>,
+    pub runtime_shared_library_path: Vec<String>,
 
     /// Statically link RSL SWCs (Java
     /// `-static-link-runtime-shared-libraries`, default true). Dynamic
     /// (`false`) linkage is explicitly unsupported: we warn and link
     /// statically.
     #[arg(long = "static-link-runtime-shared-libraries", value_name = "bool", num_args = 0..=1, require_equals = true, default_missing_value = "true")]
-    pub(crate) static_link_rsl: Option<bool>,
+    pub static_link_rsl: Option<bool>,
 
     /// Generate network-accessible SWFs (`-use-network`, default
     /// true); `false` clears the `USE_NETWORK_SANDBOX` bit.
     #[arg(long = "use-network", value_name = "bool", num_args = 0..=1, require_equals = true, default_missing_value = "true")]
-    pub(crate) use_network: Option<bool>,
+    pub use_network: Option<bool>,
 
     /// Default stage size (`-default-size`); `[SWF(width, height)]`
     /// metadata wins. Accepts `=W,H` and space-separated forms.
     #[arg(long = "default-size", value_names = ["width", "height"], num_args = 1..=2)]
-    pub(crate) default_size: Option<Vec<String>>,
+    pub default_size: Option<Vec<String>>,
 
     /// Default background color (Java `-default-background-color <int>`,
     /// config `<default-background-color>`); `[SWF(backgroundColor)]` and
     /// the MXML root `backgroundColor` win over it. Accepts `0xRRGGBB`,
     /// `#RRGGBB` or decimal.
     #[arg(long = "default-background-color", value_name = "int")]
-    pub(crate) default_background_color: Option<String>,
+    pub default_background_color: Option<String>,
 
     /// Default script limits (Java `-default-script-limits
     /// <max-recursion-depth> <max-execution-time>`, config
     /// `<default-script-limits>`); `[SWF]` keys win over both. Accepts the
     /// `=depth,time` comma form and the space-separated form.
     #[arg(long = "default-script-limits", value_names = ["max-recursion-depth", "max-execution-time"], num_args = 1..=2)]
-    pub(crate) default_script_limits: Option<Vec<String>>,
+    pub default_script_limits: Option<Vec<String>>,
 
     /// Default frame rate (Java `-default-frame-rate <int>`, config
     /// `<default-frame-rate>`); `[SWF(frameRate)]` wins over both.
     #[arg(long = "default-frame-rate", value_name = "int")]
-    pub(crate) default_frame_rate: Option<String>,
+    pub default_frame_rate: Option<String>,
 
     /// Extra movie frames (Java `-frames.frame [label] [classname] [...]`,
     /// config `<frames><frame>`); repeatable, each value is one
@@ -340,49 +342,47 @@ pub(crate) struct Args {
     /// Frames append after the app frame with a stub ABC (per-frame ABC
     /// assignment is still open — see the `movie` module).
     #[arg(long = "frames.frame", value_name = "label,classname...")]
-    pub(crate) frames_frame: Vec<String>,
+    pub frames_frame: Vec<String>,
 
     /// Multi-target spec `<source>[=<output>]` (repeatable; see the
     /// `multi_target` module). Any `--target` enables multi-target
     /// mode; bare file-specs keep single-target behavior.
     #[arg(long = "target", value_name = "source[=output]")]
-    pub(crate) target: Vec<String>,
+    pub target: Vec<String>,
 
     /// Target file to compile; exactly one, like `Mxmlc.mxmlc()`'s
     /// `OnlyOneSource` rule.
     #[arg(value_name = "file-spec")]
-    pub(crate) file_specs: Vec<String>,
+    pub file_specs: Vec<String>,
 
     /// Stage 4 explicit ABC-optimizer opt-in (`-optimizer.*`, see
     /// the `optimizer_flags` module). Deliberately separate from
     /// the historic `-optimize` above: only an explicit request
     /// runs the ABC passes.
     #[command(flatten)]
-    pub(crate) optimizer: super::optimizer_flags::OptimizerFlags,
+    pub optimizer: super::optimizer_flags::OptimizerFlags,
 
     /// Link-swc flags (library paths, externs, RSL lists, frames,
     /// benchmark — see the `swc_flags` module).
     #[command(flatten)]
-    pub(crate) swc: super::swc_flags::SwcFlags,
+    pub swc: super::swc_flags::SwcFlags,
 }
 
 impl Args {
     /// Whether any raw `-load-config+=` append was seen (set post-parse).
-    pub(crate) fn load_config_append(&self) -> bool {
+    pub fn load_config_append(&self) -> bool {
         self.load_config_append
     }
 
     /// Effective `--check` mode (`--check=false` is a normal compile).
-    pub(crate) fn is_check_mode(&self) -> bool {
+    pub fn is_check_mode(&self) -> bool {
         self.check.unwrap_or(false)
     }
 }
 
 /// Split repeatable comma-separated multi-value args (`-source-path=foo,bar`
-/// plus `-source-path baz`): `None` when the flag was never given (layer
-/// falls through to the config), `Some` (possibly empty, as in Java
-/// `-locale=`) otherwise.
-pub(crate) fn split_multi(values: &[String]) -> Option<Vec<String>> {
+/// plus `-source-path baz`): `None` when absent, `Some` (possibly empty, as in Java `-locale=`) otherwise.
+pub fn split_multi(values: &[String]) -> Option<Vec<String>> {
     if values.is_empty() {
         return None;
     }

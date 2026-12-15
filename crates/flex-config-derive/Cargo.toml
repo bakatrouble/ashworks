@@ -1,0 +1,21 @@
+[package]
+name = "flex-config-derive"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lib]
+proc-macro = true
+path = "src/lib.rs"
+
+# Proc-macro plumbing is used only here (single member), so it stays
+# in this manifest per docs/workflow/dep-policy.md; versions match the
+# lockfile copies already pulled in transitively by clap/serde.
+[dependencies]
+proc-macro2 = "1"
+quote = "1"
+syn = { version = "2", features = ["derive"] }
+
+[lints]
+workspace = true

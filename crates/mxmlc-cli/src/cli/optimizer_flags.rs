@@ -41,7 +41,7 @@ use super::args::Args;
 
 /// Explicit ABC-optimizer flags (stage 4; see module doc).
 #[derive(Debug, Default, Parser)]
-pub(crate) struct OptimizerFlags {
+pub struct OptimizerFlags {
     /// Run the stage 3+ ABC passes on the merged PostLink ABCs
     /// (explicit opt-in; default off). Java has no such flag — the
     /// historic `-compiler.optimize` only implies it when passed
@@ -53,7 +53,7 @@ pub(crate) struct OptimizerFlags {
         require_equals = true,
         default_missing_value = "true"
     )]
-    pub(crate) optimizer_optimize: Option<bool>,
+    pub optimizer_optimize: Option<bool>,
 
     /// Passes to run, comma-separated stable names
     /// (`nop-removal`, `jump-simplification`, `dead-code`,
@@ -63,7 +63,7 @@ pub(crate) struct OptimizerFlags {
     /// open/multi-unit movies it reports a skip reason and
     /// leaves bytes unchanged.
     #[arg(long = "optimizer.passes", value_name = "pass,...")]
-    pub(crate) optimizer_passes: Vec<String>,
+    pub optimizer_passes: Vec<String>,
 }
 
 /// Comma-split, trimmed pass names from every `-optimizer.passes`.
@@ -85,7 +85,7 @@ fn pass_names(flags: &OptimizerFlags) -> Vec<String> {
 /// `Err(message)` = configuration error (unknown pass, empty
 /// selection, or the `optimizer.optimize=false` + passes conflict);
 /// the caller renders it like other command-line config errors.
-pub(crate) fn abc_optimizer_config(args: &Args) -> Result<Option<OptimizeConfig>, String> {
+pub fn abc_optimizer_config(args: &Args) -> Result<Option<OptimizeConfig>, String> {
     let flags = &args.optimizer;
     let names = pass_names(flags);
     let passes_present = !flags.optimizer_passes.is_empty();
@@ -130,7 +130,7 @@ pub(crate) fn abc_optimizer_config(args: &Args) -> Result<Option<OptimizeConfig>
 /// requested, ran clean). Successful/unchanged runs stay silent so
 /// stdout/stderr of an explicit `-optimize=true` compile are
 /// unchanged apart from the ABC bytes themselves.
-pub(crate) fn unavailable_warning(report: &abc::OptimizeReport) -> Option<String> {
+pub fn unavailable_warning(report: &abc::OptimizeReport) -> Option<String> {
     if report.outcome != abc::OptimizeOutcome::Unavailable
         && !report.skipped.iter().any(|skip| {
             matches!(
