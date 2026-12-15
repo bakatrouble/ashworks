@@ -1,0 +1,155 @@
+//! Resolving a parsed `flex.toml` into per-target configs: `[compiler]`
+//! merged under each target, paths resolved against the project dir.
+
+use std::path::Path;
+
+use super::types::{CompilerOptions, ProjectFile, TargetKind};
+
+/// One resolved target: `[compiler]` merged under the target's own
+/// `compiler`, with path fields resolved against the project directory.
+/// This is the type the multi-output lane consumes: pass it to
+/// [`super::argv::compile_one_argv`] (or read `compiler` directly for a
+/// shared-load compile) instead of re-parsing the file.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TargetConfig {
+    /// Target name, when given.
+    pub name: Option<String>,
+    /// Target kind.
+    pub kind: TargetKind,
+    /// Main source path (resolved against the project directory).
+    pub main: String,
+    /// Output path (resolved), when given.
+    pub output: Option<String>,
+    /// Frameworks directory from `[project] flexlib` (resolved).
+    pub flexlib: Option<String>,
+    /// Effective compiler options for this target.
+    pub compiler: CompilerOptions,
+}
+
+/// Resolve one path-bearing value against `base_dir`: absolute values and
+/// values containing `{...}` token placeholders (e.g. `{locale}`,
+/// `${flexlib}`) pass through verbatim, everything else is joined.
+pub(crate) fn resolve_path(base_dir: &Path, value: &str) -> String {
+    if value.contains('{') || Path::new(value).is_absolute() {
+        return value.to_string();
+    }
+    base_dir.join(value).to_string_lossy().into_owned()
+}
+
+fn resolve_paths(base_dir: &Path, opts: &CompilerOptions) -> CompilerOptions {
+    let mut resolved = opts.clone();
+    let resolve_list = |values: &mut Vec<String>| {
+        for value in values.iter_mut() {
+            *value = resolve_path(base_dir, value);
+        }
+    };
+    resolve_list(&mut resolved.source_path);
+    resolve_list(&mut resolved.library_path);
+    resolve_list(&mut resolved.external_library_path);
+    resolve_list(&mut resolved.theme);
+    resolve_list(&mut resolved.load_config);
+    resolve_list(&mut resolved.include_libraries);
+    resolved
+}
+
+fn merge_compiler(defaults: &CompilerOptions, own: &CompilerOptions) -> CompilerOptions {
+    let mut merged = defaults.clone();
+    merged.source_path.extend(own.source_path.iter().cloned());
+    merged.library_path.extend(own.library_path.iter().cloned());
+    merged
+        .external_library_path
+        .extend(own.external_library_path.iter().cloned());
+    merged.locale.extend(own.locale.iter().cloned());
+    merged.theme.extend(own.theme.iter().cloned());
+    merged.namespace.extend(own.namespace.iter().cloned());
+    merged.load_config.extend(own.load_config.iter().cloned());
+    merged
+        .include_libraries
+        .extend(own.include_libraries.iter().cloned());
+    merged
+        .runtime_shared_library_path
+        .extend(own.runtime_shared_library_path.iter().cloned());
+    merged
+        .runtime_shared_libraries
+        .extend(own.runtime_shared_libraries.iter().cloned());
+    merged.defines.extend(own.defines.iter().cloned());
+    merged.externs.extend(own.externs.iter().cloned());
+    merged.includes.extend(own.includes.iter().cloned());
+    merged
+        .keep_as3_metadata
+        .extend(own.keep_as3_metadata.iter().cloned());
+    merged.frames.extend(own.frames.iter().cloned());
+    merged.target_player = own
+        .target_player
+        .clone()
+        .or_else(|| merged.target_player.clone());
+    merged.swf_version = own.swf_version.or(merged.swf_version);
+    merged.debug = own.debug.or(merged.debug);
+    merged.optimize = own.optimize.or(merged.optimize);
+    merged.strict = own.strict.or(merged.strict);
+    merged.accessible = own.accessible.or(merged.accessible);
+    merged.use_network = own.use_network.or(merged.use_network);
+    merged.warnings = own.warnings.or(merged.warnings);
+    merged.show_actionscript_warnings = own
+        .show_actionscript_warnings
+        .or(merged.show_actionscript_warnings);
+    merged.show_binding_warnings = own.show_binding_warnings.or(merged.show_binding_warnings);
+    merged.show_deprecation_warnings = own
+        .show_deprecation_warnings
+        .or(merged.show_deprecation_warnings);
+    merged.keep_generated_actionscript = own
+        .keep_generated_actionscript
+        .or(merged.keep_generated_actionscript);
+    merged.static_link_runtime_shared_libraries = own
+        .static_link_runtime_shared_libraries
+        .or(merged.static_link_runtime_shared_libraries);
+    merged.default_size = own
+        .default_size
+        .clone()
+        .or_else(|| merged.default_size.clone());
+    merged.default_background_color = own
+        .default_background_color
+        .or(merged.default_background_color);
+    merged.default_frame_rate = own.default_frame_rate.or(merged.default_frame_rate);
+    merged.default_script_limits = own
+        .default_script_limits
+        .clone()
+        .or_else(|| merged.default_script_limits.clone());
+    merged
+}
+
+impl ProjectFile {
+    /// `[compiler]` defaults with paths resolved against `base_dir`
+    /// (used when a CLI file-spec supplies the target).
+    #[must_use]
+    pub fn resolved_defaults(&self, base_dir: &Path) -> CompilerOptions {
+        resolve_paths(base_dir, &self.compiler)
+    }
+
+    /// Every `[[target]]` with `[compiler]` merged underneath and paths
+    /// resolved against `base_dir` (the project file's directory), in
+    /// file order.
+    #[must_use]
+    pub fn resolved_targets(&self, base_dir: &Path) -> Vec<TargetConfig> {
+        let defaults = resolve_paths(base_dir, &self.compiler);
+        let flexlib = self
+            .project
+            .flexlib
+            .as_deref()
+            .map(|v| resolve_path(base_dir, v));
+        self.targets
+            .iter()
+            .map(|target| {
+                let own = resolve_paths(base_dir, &target.compiler);
+                TargetConfig {
+                    name: target.name.clone(),
+                    kind: target.kind,
+                    main: resolve_path(base_dir, &target.main),
+                    output: target.output.as_deref().map(|o| resolve_path(base_dir, o)),
+                    flexlib: flexlib.clone(),
+                    compiler: merge_compiler(&defaults, &own),
+                }
+            })
+            .collect()
+    }
+}

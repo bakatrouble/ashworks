@@ -36,6 +36,8 @@ mod optimizer_cli;
 mod optimizer_cli_roots;
 mod optimizer_cli_ruffle;
 mod probe_webtier;
+mod project_toml;
+mod project_toml_run;
 mod ruffle_semantic;
 mod staging_config;
 mod staging_locale_rules;

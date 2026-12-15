@@ -1,0 +1,325 @@
+//! `flex.toml` project support for `mxmlc` (new surface; the reference
+//! has no TOML project file). A resolved target is compiled by feeding
+//! the equivalent flags through the ordinary driver (`cli::run`), one
+//! invocation per target, sequentially.
+//!
+//! Precedence (highest last): baked-in defaults < `flex-config.xml`
+//! layers (`-load-config` files, then `<target>-config.xml`) < project
+//! `[compiler]` / per-target options < explicit CLI flags. List-valued
+//! options concatenate across the project/CLI boundary (Java list-merge
+//! semantics); scalar options are replaced by the CLI. See
+//! `docs/workflow/toml-project.md`.
+
+pub mod argv;
+pub mod resolve;
+pub mod schema;
+pub mod types;
+
+pub use argv::compile_one_argv;
+pub use resolve::TargetConfig;
+pub use schema::{ProjectError, parse_project_str};
+pub use types::{CompilerOptions, FrameDef, ProjectFile, ProjectSection, TargetDef, TargetKind};
+
+use std::collections::HashSet;
+use std::path::{Component, Path, PathBuf};
+use std::process::ExitCode;
+
+use clap::Parser as _;
+
+use super::args::{Args, normalize_java_flags};
+use super::help::{HELP_SUFFIX, start_message};
+use argv::{argv_for_target, explicit_scalars};
+use resolve::resolve_path;
+
+/// Lexically absolutize `path` against `base` and normalize `.`/`..`
+/// components without touching the filesystem.
+fn absolutize_lexical(base: &Path, path: &Path) -> PathBuf {
+    let joined = if path.is_absolute() {
+        path.to_path_buf()
+    } else {
+        base.join(path)
+    };
+    let mut out = PathBuf::new();
+    for component in joined.components() {
+        match component {
+            Component::RootDir => out.push(Component::RootDir),
+            Component::CurDir => {}
+            Component::ParentDir => {
+                out.pop();
+            }
+            Component::Normal(part) => out.push(part),
+            Component::Prefix(prefix) => out.push(prefix.as_os_str()),
+        }
+    }
+    out
+}
+
+/// Remove every `--project` flag (both `--project value` and
+/// `--project=value` forms) occurring before `--`.
+fn strip_project_flag(normalized: &[String]) -> Vec<String> {
+    let mut out = Vec::with_capacity(normalized.len());
+    let mut iter = normalized.iter().peekable();
+    let mut after_dashdash = false;
+    while let Some(token) = iter.next() {
+        if after_dashdash {
+            out.push(token.clone());
+            continue;
+        }
+        if token == "--" {
+            after_dashdash = true;
+            out.push(token.clone());
+            continue;
+        }
+        if token == "--project" {
+            iter.next();
+            continue;
+        }
+        if token.starts_with("--project=") {
+            continue;
+        }
+        out.push(token.clone());
+    }
+    out
+}
+
+/// Nearest `flex.toml` at or above `cwd`, if any.
+fn discover(cwd: &Path) -> Option<PathBuf> {
+    cwd.ancestors()
+        .map(|dir| dir.join("flex.toml"))
+        .find(|candidate| candidate.is_file())
+}
+
+fn open_error(
+    shown: &str,
+    stdout: &mut dyn std::fmt::Write,
+    stderr: &mut dyn std::fmt::Write,
+) -> ExitCode {
+    let _ = write!(stdout, "{}", start_message());
+    let _ = write!(
+        stderr,
+        "command line: Error: unable to open '{shown}'\n{HELP_SUFFIX}"
+    );
+    ExitCode::from(1)
+}
+
+fn project_error(
+    shown: &str,
+    message: &str,
+    line: Option<usize>,
+    stdout: &mut dyn std::fmt::Write,
+    stderr: &mut dyn std::fmt::Write,
+) -> ExitCode {
+    let _ = write!(stdout, "{}", start_message());
+    match line {
+        Some(line) => {
+            let _ = writeln!(stderr, "{shown}({line}): Error: {message}");
+        }
+        None => {
+            let _ = writeln!(stderr, "{shown}: Error: {message}");
+        }
+    }
+    ExitCode::from(1)
+}
+
+/// Re-emit `+name=value` token definitions stripped by the outer
+/// pre-scan, so recursive per-target runs see the same token context.
+fn reconstruct_tokens(custom_tokens: &[(String, String)]) -> Vec<String> {
+    custom_tokens
+        .iter()
+        .map(|(name, value)| format!("+{name}={value}"))
+        .collect()
+}
+
+/// A target carrying only the shared `[compiler]` defaults (used when a
+/// CLI file-spec supplies the main source and matches no `[[target]]`).
+fn defaults_target(project: &ProjectFile, project_dir: &Path, main: String) -> TargetConfig {
+    TargetConfig {
+        name: None,
+        kind: TargetKind::Application,
+        main,
+        output: None,
+        flexlib: project
+            .project
+            .flexlib
+            .as_deref()
+            .map(|v| resolve_path(project_dir, v)),
+        compiler: project.resolved_defaults(project_dir),
+    }
+}
+
+/// Project-mode entry point, called from `cli::run` after the `+token`
+/// pre-scan. Returns `Some(code)` when project mode handled the
+/// invocation, `None` to fall through to the ordinary driver (help /
+/// version, unparseable argv, no project context at all).
+pub fn maybe_run_project(
+    raw: &[String],
+    stdout: &mut dyn std::fmt::Write,
+    stderr: &mut dyn std::fmt::Write,
+    custom_tokens: &[(String, String)],
+) -> Option<ExitCode> {
+    let normalized = normalize_java_flags(raw);
+    let Ok(parsed) = Args::try_parse_from(
+        std::iter::once("mxmlc-cli".to_string()).chain(normalized.iter().cloned()),
+    ) else {
+        return None;
+    };
+    let before_dashdash: Vec<&String> = normalized
+        .iter()
+        .take_while(|token| token.as_str() != "--")
+        .collect();
+    if parsed.version
+        || !parsed.help.is_empty()
+        || before_dashdash
+            .iter()
+            .any(|token| token.as_str() == "--help" || token.as_str() == "-help")
+    {
+        return None;
+    }
+    let cwd = std::env::current_dir().ok()?;
+    // Auto-discovery only when no source file was given (and not the
+    // targetless resource-module shape): explicit `--project` always
+    // activates project mode.
+    let project_path = if let Some(given) = &parsed.project {
+        absolutize_lexical(&cwd, Path::new(given))
+    } else {
+        if !parsed.file_specs.is_empty() || !parsed.swc.include_resource_bundles.is_empty() {
+            return None;
+        }
+        discover(&cwd)?
+    };
+    let project_dir = project_path
+        .parent()
+        .map_or_else(|| cwd.clone(), Path::to_path_buf);
+    let shown = project_path.to_string_lossy().into_owned();
+    let Ok(text) = std::fs::read_to_string(&project_path) else {
+        let given = parsed
+            .project
+            .as_deref()
+            .unwrap_or(shown.as_str())
+            .to_string();
+        return Some(open_error(&given, stdout, stderr));
+    };
+    let project = match parse_project_str(&text) {
+        Ok(project) => project,
+        Err(error) => {
+            return Some(project_error(
+                &shown,
+                &error.message,
+                error.line,
+                stdout,
+                stderr,
+            ));
+        }
+    };
+    let explicit = explicit_scalars(&normalized);
+    let base = strip_project_flag(&normalized);
+    let tokens = reconstruct_tokens(custom_tokens);
+    if !parsed.file_specs.is_empty() {
+        return Some(run_filespec(
+            &project,
+            &project_dir,
+            &cwd,
+            &parsed,
+            &explicit,
+            base,
+            tokens,
+            stdout,
+            stderr,
+        ));
+    }
+    Some(run_targets(
+        &project,
+        &project_dir,
+        &shown,
+        &explicit,
+        &base,
+        &tokens,
+        stdout,
+        stderr,
+    ))
+}
+
+/// CLI file-specs win as the target source: one driver run with the
+/// project layer injected underneath the real CLI flags. A spec
+/// matching a `[[target]]` main inherits that target's options/output.
+#[allow(
+    clippy::too_many_arguments,
+    reason = "one context bundle, few call sites"
+)]
+fn run_filespec(
+    project: &ProjectFile,
+    project_dir: &Path,
+    cwd: &Path,
+    parsed: &Args,
+    explicit: &HashSet<String>,
+    base: Vec<String>,
+    tokens: Vec<String>,
+    stdout: &mut dyn std::fmt::Write,
+    stderr: &mut dyn std::fmt::Write,
+) -> ExitCode {
+    let mut argv = tokens;
+    if parsed.file_specs.len() > 1 {
+        let target = defaults_target(project, project_dir, parsed.file_specs[0].clone());
+        argv.extend(argv_for_target(&target, explicit, false));
+        argv.extend(base);
+        return super::run(&argv, stdout, stderr);
+    }
+    let one = &parsed.file_specs[0];
+    let one_abs = absolutize_lexical(cwd, Path::new(one));
+    let targets = project.resolved_targets(project_dir);
+    let effective = targets
+        .into_iter()
+        .find(|target| absolutize_lexical(project_dir, Path::new(&target.main)) == one_abs)
+        .unwrap_or_else(|| defaults_target(project, project_dir, one.clone()));
+    argv.extend(argv_for_target(&effective, explicit, false));
+    argv.extend(base);
+    super::run(&argv, stdout, stderr)
+}
+
+/// No CLI file-spec: compile every resolved target sequentially
+/// through its own `cli::run`, failing fast on the first failure.
+#[allow(
+    clippy::too_many_arguments,
+    reason = "one context bundle, few call sites"
+)]
+fn run_targets(
+    project: &ProjectFile,
+    project_dir: &Path,
+    shown: &str,
+    explicit: &HashSet<String>,
+    base: &[String],
+    tokens: &[String],
+    stdout: &mut dyn std::fmt::Write,
+    stderr: &mut dyn std::fmt::Write,
+) -> ExitCode {
+    let targets = project.resolved_targets(project_dir);
+    if targets.is_empty() {
+        return project_error(
+            shown,
+            "no [[target]] entries in project file; specify a target file on the command line or add [[target]]",
+            None,
+            stdout,
+            stderr,
+        );
+    }
+    if targets.len() > 1 && explicit.contains("output") {
+        return project_error(
+            shown,
+            "--output may only be used when the project resolves to a single target",
+            None,
+            stdout,
+            stderr,
+        );
+    }
+    for target in &targets {
+        let mut argv = tokens.to_owned();
+        argv.extend(argv_for_target(target, explicit, false));
+        argv.extend(base.to_owned());
+        argv.push(target.main.clone());
+        let code = super::run(&argv, stdout, stderr);
+        if code != ExitCode::SUCCESS {
+            return code;
+        }
+    }
+    ExitCode::SUCCESS
+}

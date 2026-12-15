@@ -27,7 +27,9 @@ flex-compiler-core = { workspace = true }
 flex-linker = { workspace = true }
 flex-media = { workspace = true }
 flex-swc = { workspace = true }
+serde = { workspace = true, features = ["derive"] }
 swf = { workspace = true }
+toml = { workspace = true }
 
 [dev-dependencies]
 golden-harness = { path = "../golden-harness" }

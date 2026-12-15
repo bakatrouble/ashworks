@@ -54,6 +54,7 @@ pub mod movie_emit;
 mod movie_progress;
 pub mod optimizer_flags;
 pub mod overrides;
+pub mod project;
 pub mod report_externs;
 pub mod report_local;
 pub mod report_parts;
@@ -111,6 +112,13 @@ pub fn run(
                     .chars()
                     .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
         });
+    // `flex.toml` project mode (explicit `--project`, or discovery when
+    // no file-spec was given): each resolved target compiles through its
+    // own `run` below exactly like the equivalent CLI flags. `None`
+    // falls through to the ordinary driver unchanged.
+    if let Some(code) = project::maybe_run_project(&filtered, stdout, stderr, &custom_tokens) {
+        return code;
+    }
     driver::run_inner(&filtered, stdout, stderr, !had_bare, &custom_tokens)
 }
 

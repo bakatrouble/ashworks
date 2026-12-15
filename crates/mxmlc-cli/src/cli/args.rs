@@ -9,6 +9,7 @@ const JAVA_LONG_FLAGS: &[&str] = &[
     "version",
     "help",
     "load-config",
+    "project",
     "flexlib",
     "configname",
     "output",
@@ -210,6 +211,13 @@ pub(crate) struct Args {
     /// config loads first, mirroring Java append semantics.
     #[arg(skip)]
     pub(crate) load_config_append: bool,
+
+    /// Project file (`flex.toml`) to compile (new surface; no Java
+    /// counterpart). Without it, a `flex.toml` discovered in cwd/parents
+    /// applies only when no file-spec was given. CLI flags beat the
+    /// project file, which beats `flex-config.xml` defaults.
+    #[arg(long = "project", value_name = "filename")]
+    pub(crate) project: Option<String>,
 
     /// Flex framework directory for `${flexlib}` token expansion
     /// (Java: `application.home/frameworks`, else `"."`).
