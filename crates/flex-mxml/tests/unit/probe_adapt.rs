@@ -25,7 +25,7 @@ fn children_of(node: &Node) -> &[Node] {
         | Node::Declarations { children }
         | Node::State { children, .. }
         | Node::Array { children, .. }
-        | Node::Request { children }
+        | Node::Request { children, .. }
         | Node::HttpService { children, .. }
         | Node::RemoteObject { children, .. }
         | Node::WebService { children, .. }

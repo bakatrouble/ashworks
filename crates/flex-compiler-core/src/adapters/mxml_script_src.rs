@@ -55,7 +55,7 @@ fn walk(node: &Node, base: &Path, blocks: &mut Vec<String>) {
         | Node::Declarations { children }
         | Node::State { children, .. }
         | Node::Array { children, .. }
-        | Node::Request { children }
+        | Node::Request { children, .. }
         | Node::HttpService { children, .. }
         | Node::RemoteObject { children, .. }
         | Node::WebService { children, .. }

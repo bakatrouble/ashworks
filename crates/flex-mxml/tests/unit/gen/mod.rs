@@ -11,6 +11,7 @@ pub mod class_tables;
 pub mod composed_binding;
 pub mod event_braces;
 pub mod font_embed;
+pub mod grammar_residue;
 pub mod halo_states;
 pub mod header;
 pub mod initialized;

@@ -47,6 +47,7 @@ mod mxml_builder_checks;
 mod mxml_class;
 mod mxml_halo;
 mod mxml_model;
+mod mxml_model_checks;
 mod mxml_script_src;
 mod mxml_service_meta;
 mod mxml_styles;

@@ -160,10 +160,14 @@ pub enum Node {
     Arguments {
         attributes: Vec<Attribute>,
         children: Vec<Node>,
+        /// 1-based source line of the element's `<`.
+        line: u32,
     },
     Model {
         attributes: Vec<Attribute>,
         children: Vec<Node>,
+        /// 1-based source line of the element's `<`.
+        line: u32,
     },
     Xml {
         attributes: Vec<Attribute>,
@@ -211,7 +215,10 @@ pub enum Node {
         line: u32,
     },
     Request {
+        attributes: Vec<Attribute>,
         children: Vec<Node>,
+        /// 1-based source line of the element's `<`.
+        line: u32,
     },
     Text(String),
 }
@@ -227,6 +234,11 @@ pub struct Document {
     /// Processing-instruction data payloads in document order
     /// (`MxmlScanner.processingInstruction` warns per PI and ignores it).
     pub pi_warnings: Vec<String>,
+    /// Root element's `xmlns` declarations in order
+    /// (`MxmlScanner.startPrefixMapping`): attribute-prefix resolution
+    /// needs prefixes that appear only on attributes, which element
+    /// tags never record.
+    pub prefix_ns: Vec<(String, String)>,
 }
 
 impl Document {

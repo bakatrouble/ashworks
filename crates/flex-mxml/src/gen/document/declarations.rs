@@ -174,6 +174,7 @@ impl Codegen<'_> {
             Node::Model {
                 attributes,
                 children,
+                ..
             } => self.model_decl(attributes, children),
             Node::Operation { attributes, .. }
             | Node::Method { attributes, .. }

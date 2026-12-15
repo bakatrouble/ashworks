@@ -265,7 +265,7 @@ fn collect_scripts(node: &Node, out: &mut Vec<(String, u32)>) {
         | Node::DesignLayer { children, .. }
         | Node::Reparent { children, .. }
         | Node::InlineComponent { children, .. }
-        | Node::Request { children } => {
+        | Node::Request { children, .. } => {
             for child in children {
                 collect_scripts(child, out);
             }

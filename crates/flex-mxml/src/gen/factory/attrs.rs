@@ -7,7 +7,7 @@
 //! a `startPrefixMapping` event). Unresolved prefixes are kept so they
 //! still reach the unknown-attribute diagnostic.
 
-use crate::dom::Attribute;
+use crate::dom::{Attribute, Tag};
 
 use super::super::Codegen;
 use super::super::model::ComponentInfo;
@@ -64,7 +64,61 @@ fn is_foreign(attr: &Attribute, prefix_ns: &[(String, String)], element_ns: &str
     !uri.is_empty() && uri != element_ns && uri != MXML_2009
 }
 
+/// Resolved dispatch name for one attribute
+/// (`ComponentBuilder.qualifiedAttribute`, ComponentBuilder.java:
+/// 289-315, via `AttributeHandler.invoke`, AttributeHandler.java:
+/// 38-69): `(effective name, special-eligible)`, or `None` for a
+/// foreign-namespace annotation the builder ignores. Qualified in
+/// the language namespace: special attributes resolve by local part
+/// with special eligibility. Qualified in the element's own
+/// namespace: resolves by local part as an ordinary initializer
+/// (`s:id` assigns the `id` property, it does not register it).
+/// 2006 documents and unresolved prefixes keep the raw name (the
+/// validation diagnostic owns them).
+pub(crate) fn effective_attr_name(
+    attr: &Attribute,
+    prefix_ns: &[(String, String)],
+    element_ns: &str,
+    language_ns: &str,
+    is_2006: bool,
+) -> Option<(String, bool)> {
+    let Some((prefix, local)) = attr.name.split_once(':') else {
+        return Some((attr.name.clone(), true));
+    };
+    if prefix.is_empty() || is_2006 {
+        return Some((attr.name.clone(), false));
+    }
+    let uri = prefix_ns
+        .iter()
+        .find(|(p, _)| p == prefix)
+        .map_or("", |(_, uri)| uri.as_str());
+    if uri.is_empty() {
+        return Some((attr.name.clone(), false));
+    }
+    if uri == language_ns {
+        Some((local.to_string(), true))
+    } else if uri == element_ns {
+        Some((local.to_string(), false))
+    } else {
+        None
+    }
+}
+
 impl Codegen<'_> {
+    /// Short type name for `TagN` numbering (`Button`, `Array`, `Object`).
+    pub(crate) fn short_name(tag: &Tag) -> String {
+        if super::super::manifest::is_object_literal(tag) {
+            return "Object".to_string();
+        }
+        tag.local.clone()
+    }
+
+    /// Class name for a value's return type (`Object` for `fx:Object`,
+    /// `Array` for `fx:Array`, the component class otherwise).
+    pub(crate) fn value_class(&self, tag: &Tag) -> Option<String> {
+        super::super::manifest::resolve_tag_class(tag, self.opts.package_classes.as_ref())
+    }
+
     /// Split attributes into properties, events, and styles (mirroring
     /// the descriptor section order), collecting bindings and deferring
     /// state filters. Called from `fn_body`; lives here (not in
@@ -78,24 +132,38 @@ impl Codegen<'_> {
         _class: &str,
         member: Option<&str>,
         attributes: &'b [Attribute],
+        element_ns: &str,
         lines: &mut Vec<String>,
-        props: &mut Vec<&'b Attribute>,
-        events: &mut Vec<&'b Attribute>,
-        styles: &mut Vec<&'b Attribute>,
+        props: &mut Vec<(String, &'b Attribute)>,
+        events: &mut Vec<(String, &'b Attribute)>,
+        styles: &mut Vec<(String, &'b Attribute)>,
         info: Option<&ComponentInfo>,
     ) {
         for attr in attributes {
-            if attr.name == "id" || attr.name == "implements" {
+            // Qualified-attribute resolution (`qualifiedAttribute`):
+            // foreign annotations drop, node-namespace names dispatch
+            // by local part, language-namespace specials keep their
+            // special handling.
+            let Some((name, special)) = effective_attr_name(
+                attr,
+                &self.prefix_ns,
+                element_ns,
+                &self.language_ns,
+                self.is_2006,
+            ) else {
+                continue;
+            };
+            if special && (name == "id" || name == "implements") {
                 continue;
             }
-            if self.is_state_specific_attr(&attr.name) {
+            if self.is_state_specific_attr(&name) {
                 // Registered as a state override by `collect_state_overrides`.
                 continue;
             }
-            if super::super::manifest::is_state_filter(&attr.name) {
+            if special && super::super::manifest::is_state_filter(&name) {
                 lines.push(format!(
                     "// state filter {}=\"{}\" deferred (StatesGenerator phase)",
-                    attr.name, attr.value
+                    name, attr.value
                 ));
                 continue;
             }
@@ -104,7 +172,7 @@ impl Codegen<'_> {
             // pseudo-attributes (`"auto"` marks the model transient,
             // `"immediate"` registers early init); they never reach
             // the property split.
-            if super::super::manifest::is_state_companion(&attr.name) {
+            if special && super::super::manifest::is_state_companion(&name) {
                 continue;
             }
             // `DeclarationHandler.invoke` (DeclarationHandler.java:81-89)
@@ -116,28 +184,28 @@ impl Codegen<'_> {
             // (SetEventHandler.as:48). Event text never reaches the
             // binding check (`AbstractBuilder.java:616-621`): handler
             // bodies are ActionScript, braces included.
-            if super::super::manifest::EVENT_ATTRS.contains(&attr.name.as_str())
-                || info.is_some_and(|i| i.events.contains(&attr.name))
+            if super::super::manifest::EVENT_ATTRS.contains(&name.as_str())
+                || info.is_some_and(|i| i.events.contains(&name))
             {
-                events.push(attr);
+                events.push((name, attr));
                 continue;
             }
             if is_binding_value(&attr.value) {
                 let root = member.unwrap_or("temp");
                 let dest_root = if root == "temp" { "temp" } else { root };
                 if let Some(source) = super::super::values::compose_binding_source(&attr.value) {
-                    self.push_attr_binding(source, format!("{dest_root}.{}", attr.name), false);
+                    self.push_attr_binding(source, format!("{dest_root}.{name}"), false);
                     continue;
                 }
                 for (source, tw) in extract_binding_sources(&attr.value) {
-                    self.push_attr_binding(source, format!("{dest_root}.{}", attr.name), tw);
+                    self.push_attr_binding(source, format!("{dest_root}.{name}"), tw);
                 }
                 continue;
             }
-            if super::super::names::is_style_attr(&attr.name, info) {
-                styles.push(attr);
+            if super::super::names::is_style_attr(&name, info) {
+                styles.push((name, attr));
             } else {
-                props.push(attr);
+                props.push((name, attr));
             }
         }
     }

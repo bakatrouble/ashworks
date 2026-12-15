@@ -9,8 +9,9 @@ use super::lexstate::LexState;
 use super::scan::{push_text, split_attributes, split_qualified};
 use super::{ParseError, Tok};
 
-/// `tokenize` output: tokens, language namespace, PI payloads.
-pub(crate) type TokenizeOut = (Vec<Tok>, Option<String>, Vec<String>);
+/// `tokenize` output: tokens, language namespace, PI payloads, root
+/// `xmlns` declarations.
+pub(crate) type TokenizeOut = (Vec<Tok>, Option<String>, Vec<String>, Vec<(String, String)>);
 
 #[allow(
     clippy::too_many_lines,
@@ -37,6 +38,8 @@ pub(crate) fn tokenize(source: &str) -> Result<TokenizeOut, ParseError> {
 
     let mut toks = Vec::new();
     let mut pi_warnings: Vec<String> = Vec::new();
+    let mut root_prefixes: Vec<(String, String)> = Vec::new();
+    let mut recorded_root = false;
     let mut buf = Vec::new();
     let mut lex_state = LexState::Flex2;
     let mut depth: usize = 0;
@@ -56,6 +59,10 @@ pub(crate) fn tokenize(source: &str) -> Result<TokenizeOut, ParseError> {
                     return Err(error);
                 }
                 let (attrs, xmlns) = split_attributes(&e)?;
+                if !recorded_root {
+                    recorded_root = true;
+                    root_prefixes.clone_from(&xmlns);
+                }
                 let mut tok = super::checks::register_open(
                     &mut scopes,
                     &mut language_namespace,
@@ -84,6 +91,10 @@ pub(crate) fn tokenize(source: &str) -> Result<TokenizeOut, ParseError> {
                     return Err(error);
                 }
                 let (attrs, extra) = split_attributes(&e)?;
+                if !recorded_root {
+                    recorded_root = true;
+                    root_prefixes.clone_from(&extra);
+                }
                 let qualified = if prefix.is_empty() {
                     local.clone()
                 } else {
@@ -278,5 +289,5 @@ pub(crate) fn tokenize(source: &str) -> Result<TokenizeOut, ParseError> {
         prev_end = usize::try_from(reader.buffer_position()).unwrap_or(prev_end);
         buf.clear();
     }
-    Ok((toks, language_namespace, pi_warnings))
+    Ok((toks, language_namespace, pi_warnings, root_prefixes))
 }

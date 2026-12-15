@@ -128,6 +128,12 @@ fn walk(
         } => {
             check_xml(attributes, children, *line, ctx, out);
         }
+        node @ (Node::Model { .. }
+        | Node::HttpService { .. }
+        | Node::Operation { .. }
+        | Node::Method { .. }) => {
+            super::mxml_model_checks::check_service_node(node, out);
+        }
         _ => {}
     }
     for child in children_of(node) {

@@ -46,6 +46,7 @@ impl Codegen<'_> {
             Some(ns) => ns == super::names::MXML_2006,
             None => tag.namespace == super::names::MXML_2006,
         };
+        self.language_ns = doc.language_namespace.clone().unwrap_or_default();
         self.is_fxg = tag.namespace == super::names::FXG_2008;
         self.import(&super_class);
         self.super_class = Some(super_class.clone());
@@ -92,7 +93,9 @@ impl Codegen<'_> {
         }
 
         // Prefix map for `prefix|Type` CSS selectors: `@namespace`
-        // declarations are authoritative; element prefixes fill the gaps.
+        // declarations are authoritative; the root `xmlns` map seeds
+        // attribute-only prefixes, element prefixes fill the gaps.
+        self.seed_root_prefixes(&doc.prefix_ns);
         self.collect_prefixes(&doc.root);
         // State names are pre-scanned (not collected mid-walk) so
         // `includeIn`/`excludeFrom` on earlier siblings resolve even when
@@ -130,6 +133,7 @@ impl Codegen<'_> {
         // Class-level first (scripts/metadata hoisted from anywhere,
         // styles recorded for `_StylesInit`).
         self.collect_specials(children);
+        self.check_states_elements(&doc.root);
         // Nested `State` content is a reference rejection (legacy
         // overrides syntax); fail loudly instead of commenting.
         Self::reject_nested_states(children)?;

@@ -32,6 +32,10 @@ impl StubModel {
     pub(crate) fn new(frame_factory: Option<String>) -> Self {
         let mut button = HashMap::new();
         button.insert("label".into(), prop("String"));
+        // `mx.core.UIComponent.id` (String): a node-namespace-qualified
+        // `s:id` resolves as this property (`ComponentBuilder.
+        // qualifiedAttribute`, ComponentBuilder.java:306-311).
+        button.insert("id".into(), prop("String"));
         let mut width = prop("Number");
         width.percent_proxy = true;
         width.percent_proxy_name = Some("percentWidth".into());

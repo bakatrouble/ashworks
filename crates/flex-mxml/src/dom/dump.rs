@@ -198,6 +198,7 @@ pub(crate) fn dump_node(node: &Node, indent: usize, out: &mut String) {
         Node::Arguments {
             attributes,
             children,
+            line: _,
         } => {
             dump_container(out, "Arguments", attributes);
             dump_kids(children, indent, out);
@@ -205,6 +206,7 @@ pub(crate) fn dump_node(node: &Node, indent: usize, out: &mut String) {
         Node::Model {
             attributes,
             children,
+            line: _,
         } => {
             dump_container(out, "Model", attributes);
             dump_kids(children, indent, out);
@@ -271,7 +273,7 @@ pub(crate) fn dump_node(node: &Node, indent: usize, out: &mut String) {
             dump_container(out, "InlineComponent", attributes);
             dump_kids(children, indent, out);
         }
-        Node::Request { children } => {
+        Node::Request { children, .. } => {
             out.push_str("Request\n");
             dump_kids(children, indent, out);
         }
