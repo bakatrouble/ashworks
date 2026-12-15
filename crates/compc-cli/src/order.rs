@@ -1,15 +1,14 @@
-//! Java `HashMap`/`HashSet` iteration order for the SWC write path.
+//! Deterministic visit order for the SWC write path.
 //!
-//! `SwcMovie` seeds `DependencyWalker.LinkState.defs` with every linkable
-//! definition (framework/playerglobal units included) and iterates the
-//! `HashMap` key set; the catalog scripts therefore come out in JDK bucket
-//! order, not declaration order. [`flex_media::hashmap_iteration_order`]
-//! emulates the JDK table, and this module maps that order back onto the
-//! non-external units, then applies the prerequisite DFS.
+//! Phase-out: the seed queue used to follow a Java `HashMap` key-set
+//! walk (`DependencyWalker.LinkState.defs`). Units are now visited
+//! in declaration order (the order their definitions are supplied),
+//! with prerequisites (inheritance) still visited first via DFS.
+//! `external_count` is retained in the signature for existing
+//! callers; externals are filtered out of the output and no longer
+//! influence ordering.
 
 use std::collections::HashMap;
-
-use flex_media::hashmap_iteration_order;
 
 /// One linkable unit's ordering inputs.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -20,48 +19,17 @@ pub struct UnitDefs {
     pub inheritance: Vec<String>,
 }
 
-/// Visit order of `units` (indices), mirroring `DependencyWalker.traverse`:
-/// the map key set seeds the queue, prerequisites are visited first.
+/// Visit order of `units` (indices): declaration order seeds the
+/// walk, prerequisites are visited first (DFS).
 ///
-/// `external_count` is the number of framework/playerglobal definitions the
-/// reference inserts between the compiled units and the generated root; the
-/// names are irrelevant to the output (they are filtered as externs) but
-/// their count fixes the `HashMap` capacity.
+/// `external_count` (framework/playerglobal definitions the
+/// reference interleaved in the seed map) is accepted for caller
+/// compatibility and ignored: externals never appear in the output
+/// and no longer perturb the order. `root` (the generated root
+/// unit) is visited last, after every non-root unit reachable from
+/// the declaration-order walk.
 #[must_use]
-pub fn visit_order(units: &[UnitDefs], external_count: usize, root: Option<usize>) -> Vec<usize> {
-    let unit_of_key = |index: usize| -> Option<usize> {
-        let mut base = 0;
-        for (unit, defs) in units.iter().enumerate() {
-            if Some(unit) == root {
-                continue;
-            }
-            if index < base + defs.defs.len() {
-                return Some(unit);
-            }
-            base += defs.defs.len();
-        }
-        if let Some(root) = root
-            && index >= base + external_count
-        {
-            return Some(root);
-        }
-        None
-    };
-    let def_count: usize = units.iter().map(|u| u.defs.len()).sum();
-    let mut keys: Vec<String> = Vec::with_capacity(def_count + external_count + 1);
-    for (unit, entry) in units.iter().enumerate() {
-        if Some(unit) == root {
-            continue;
-        }
-        keys.extend(entry.defs.iter().cloned());
-    }
-    for i in 0..external_count {
-        keys.push(format!("\u{0}external{i}"));
-    }
-    if let Some(root) = root {
-        keys.extend(units[root].defs.iter().cloned());
-    }
-    let order = hashmap_iteration_order(&keys);
+pub fn visit_order(units: &[UnitDefs], _external_count: usize, root: Option<usize>) -> Vec<usize> {
     let mut seen = vec![false; units.len()];
     let mut def_unit: HashMap<&str, usize> = HashMap::new();
     for (unit, entry) in units.iter().enumerate() {
@@ -70,14 +38,14 @@ pub fn visit_order(units: &[UnitDefs], external_count: usize, root: Option<usize
         }
     }
     let mut out: Vec<usize> = Vec::new();
-    for index in order {
-        let Some(unit) = unit_of_key(index) else {
-            continue;
-        };
-        if seen[unit] {
+    for unit in 0..units.len() {
+        if Some(unit) == root {
             continue;
         }
         visit(unit, units, &def_unit, &mut seen, &mut out);
+    }
+    if let Some(root) = root {
+        visit(root, units, &def_unit, &mut seen, &mut out);
     }
     out
 }
@@ -101,12 +69,11 @@ fn visit(
     out.push(unit);
 }
 
-/// Java `HashSet<String>` iteration order for one dependency set (the
-/// catalog writes each type's ids in this order).
+/// Order for one dependency set (the catalog writes each type's ids
+/// in this order): the supplied order, unchanged. Callers supply
+/// ids in declaration/use order; the order is retained verbatim so
+/// catalog output is deterministic.
 #[must_use]
 pub fn set_order(ids: &[String]) -> Vec<String> {
-    hashmap_iteration_order(ids)
-        .into_iter()
-        .map(|i| ids[i].clone())
-        .collect()
+    ids.to_vec()
 }

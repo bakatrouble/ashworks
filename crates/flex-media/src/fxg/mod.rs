@@ -57,5 +57,5 @@ pub use emit::{
     fxg_to_swf_with_class, fxg_to_swf_with_images,
 };
 pub use symbol::{FlexResourceResolver, FxgSymbolClass, transcode_fxg_symbol_class};
-pub use text::{FxgTextWrapper, fxg_text_wrappers, fxg_text_wrappers_with_seed};
+pub use text::{FxgTextWrapper, fxg_text_wrappers};
 pub use validate::{FxgError, FxgValidation, FxgWarning, validate_fxg};

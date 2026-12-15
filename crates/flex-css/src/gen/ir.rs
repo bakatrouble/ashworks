@@ -106,18 +106,14 @@ pub struct StyleDefIr {
     pub effect_styles: Vec<String>,
 }
 
-/// Properties in Java `HashMap` iteration order over their names
-/// (`StyleDeclarationBlock.properties`, `StyleDeclarationBlock.java:60-65`;
-/// `StyleDef.styles`, `StyleDef.java:92`): the Velocity templates
-/// iterate the map values, so emission order is bucket order over
-/// first-put order (duplicates cannot occur: puts overwrite in place).
+/// Properties in source (first-put) order. Callers assign or
+/// registering each property independently (distinct names;
+/// duplicates cannot occur because puts overwrite in place), so
+/// emission order carries no semantics — source order is the
+/// deterministic choice.
 #[must_use]
-pub fn hashmap_ordered_props(props: &[StylePropIr]) -> Vec<&StylePropIr> {
-    let names: Vec<String> = props.iter().map(|prop| prop.name.clone()).collect();
-    crate::java_hash::hashmap_iteration_order(&names)
-        .into_iter()
-        .map(|index| &props[index])
-        .collect()
+pub fn source_ordered_props(props: &[StylePropIr]) -> Vec<&StylePropIr> {
+    props.iter().collect()
 }
 
 impl StyleDefIr {

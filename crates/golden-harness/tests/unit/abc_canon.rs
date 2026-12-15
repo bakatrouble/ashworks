@@ -13,7 +13,7 @@
     reason = "unit test: fail loudly on bugs"
 )]
 
-use golden_harness::abc_canon::{abc_sha256, doabc_sha256};
+use golden_harness::abc_canon::{abc_sha256, doabc_phaseout_order_shape, doabc_sha256};
 
 fn unhex(s: &str) -> Vec<u8> {
     (0..s.len())
@@ -179,4 +179,13 @@ fn minimal_empty_abc_and_error_paths() {
     assert!(doabc_sha256(&bad).is_err());
     // Unterminated DoABC name.
     assert!(doabc_sha256(&[0, 0, 0, 0, b'x']).is_err());
+}
+
+#[test]
+fn phaseout_order_shape_requires_permutable_runs() {
+    // BASE body is `pushstring; pop; returnvoid`: no assignment
+    // triples, so the PHASEOUT-ORDER bridge must not engage.
+    assert_eq!(doabc_phaseout_order_shape(&unhex(BASE)), None);
+    assert_eq!(doabc_phaseout_order_shape(&[0, 0, 0]), None);
+    assert_eq!(doabc_phaseout_order_shape(b"not a doabc payload"), None);
 }

@@ -34,6 +34,7 @@ pub(crate) mod abc_canon_encode;
 pub(crate) mod abc_canon_hash;
 pub(crate) mod abc_canon_keys;
 pub(crate) mod abc_canon_parse;
+pub(crate) mod abc_canon_shape;
 pub(crate) mod abc_ops;
 pub mod corpus;
 pub mod inflate;

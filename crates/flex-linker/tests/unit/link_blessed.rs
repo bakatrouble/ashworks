@@ -147,9 +147,10 @@ fn blessed_spark_hello_world_parity() {
     let Some(assets_swf) = assets_swf() else {
         return;
     };
-    // NOTE: blessed define order is 8 framework PBJs, 5 wipe PBJs,
-    // brokenImage bits, then the LuminosityMask PBJ last — keep the
-    // mask push after the wipe/brokenImage pushes to match.
+    // NOTE: assets are staged in declaration order (8 framework
+    // PBJs, 5 wipe PBJs, brokenImage bits, LuminosityMask PBJ
+    // last); blessed comparisons are definition-order-insensitive
+    // (see link_common).
     let Some(shader_assets) = shader_assets(false) else {
         eprintln!("skip: shader PBJs absent");
         return;

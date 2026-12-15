@@ -40,14 +40,14 @@ public class GeneratedStyleDef
         {
             style.defaultFactory = function():void
             {
-                this.rollOverColor = 0x355d89;
+                this.chromeColor = 0x294867;
                 this.color = 0xcee7f4;
+                this.contentBackgroundColor = 0x39628c;
+                this.symbolColor = 0x000000;
+                this.rollOverColor = 0x355d89;
+                this.selectionColor = 0x294867;
                 this.focusColor = 0x333300;
                 this.accentColor = 0x6589ad;
-                this.symbolColor = 0x000000;
-                this.selectionColor = 0x294867;
-                this.contentBackgroundColor = 0x39628c;
-                this.chromeColor = 0x294867;
             };
         }
 

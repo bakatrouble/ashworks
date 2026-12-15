@@ -251,17 +251,22 @@ fn parse_fws_tags(payload: &[u8], table: TagTable) -> TagSeq {
     parse_body_tags(payload, table)
 }
 
-/// Sort each maximal consecutive run of `DefineBits*` entries by
-/// `(name, size)`: multiset canonical form for the allowlisted
-/// workdir-ordered CSS-embed case (`cm-v-embedcss-00`; see
-/// `runner::compare_tag_list`). Runs are never merged across
-/// non-bitmap tags. Mirrored in css-media gen (`common.py`).
+/// Sort each maximal consecutive run of `Define*` entries by
+/// `(name, size)`: multiset canonical form. Character definition
+/// order is not observable in a SWF (characters bind by id and
+/// `SymbolClass`/`ExportAssets` by name), and producers now emit
+/// definitions in declaration order rather than a Java hash walk
+/// (phase-out batch 2; earlier allowlisted to the workdir-ordered
+/// CSS-embed case `cm-v-embedcss-00`, whose blessed order varies
+/// with the run root — see `runner::compare_tag_list`). Runs are
+/// never merged across non-definition tags, and a missing/extra/
+/// resized definition still diverges after sorting.
 pub fn sort_definebits_runs(pairs: &mut [(String, Option<u64>)]) {
     let mut i = 0;
     while i < pairs.len() {
-        if pairs[i].0.starts_with("DefineBits") {
+        if pairs[i].0.starts_with("Define") {
             let mut j = i + 1;
-            while j < pairs.len() && pairs[j].0.starts_with("DefineBits") {
+            while j < pairs.len() && pairs[j].0.starts_with("Define") {
                 j += 1;
             }
             pairs[i..j].sort();
@@ -275,6 +280,30 @@ pub fn sort_definebits_runs(pairs: &mut [(String, Option<u64>)]) {
 #[cfg(test)]
 mod tests {
     use super::sort_definebits_runs;
+
+    #[test]
+    fn define_runs_sort_mixed_kinds_within_run_only() {
+        // Declaration-order emission can permute mixed definition
+        // kinds (binary data vs sprite, bitmaps interleaved with
+        // shapes): within one consecutive `Define*` run the sorted
+        // form must agree, while a run break keeps sides separate.
+        let mut v: Vec<(String, Option<u64>)> = vec![
+            ("DefineSprite".into(), Some(6)),
+            ("DefineBinaryData".into(), Some(57)),
+            ("DoABC".into(), Some(10)),
+            ("DefineBinaryData".into(), Some(57)),
+        ];
+        sort_definebits_runs(&mut v);
+        assert_eq!(
+            v,
+            vec![
+                ("DefineBinaryData".to_string(), Some(57)),
+                ("DefineSprite".to_string(), Some(6)),
+                ("DoABC".to_string(), Some(10)),
+                ("DefineBinaryData".to_string(), Some(57)),
+            ]
+        );
+    }
 
     #[test]
     fn definebits_runs_sort_within_run_only() {

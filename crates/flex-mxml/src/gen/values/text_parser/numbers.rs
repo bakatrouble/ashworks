@@ -3,7 +3,7 @@
 //! `Long.decode` / `Double.valueOf` emulation with the
 //! leading-zero octal rejection, plus the percentage pattern.
 use super::ParsedValue;
-use super::strings::java_trim;
+use super::strings::control_trim;
 
 /// `TextParser.hasLeadingZeros` (`TextParser.java:611-621`): a
 /// leading `0` that `Integer.decode` would read as octal rejects —
@@ -145,7 +145,7 @@ pub(crate) fn parse_uint(s: &str, convert_color: bool) -> Option<u32> {
 /// and hex-float literals with an optional `[fFdD]` suffix, after
 /// `String.trim`.
 fn java_double_value(s: &str) -> Option<f64> {
-    let t = java_trim(s);
+    let t = control_trim(s);
     if t.is_empty() {
         return None;
     }

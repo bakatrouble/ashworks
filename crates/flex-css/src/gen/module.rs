@@ -6,7 +6,7 @@ use super::CodegenOptions;
 use super::defs::build_style_defs;
 use super::embeds::{collect_embeds, collect_imports, font_face_embeds_with_path};
 use super::emit::{EmitOutput, Emitter, emit_at_embeds, emit_selector_ancestor};
-use super::ir::{StyleDefIr, hashmap_ordered_props};
+use super::ir::{StyleDefIr, source_ordered_props};
 
 /// Port of `StyleModule.vm`: `public class {module} extends ModuleBase
 /// implements IStyleModule` with `setStyleDeclarations` (advanced
@@ -172,7 +172,7 @@ fn emit_style_module_advanced_body(em: &mut Emitter, defs: &[StyleDefIr]) {
                     ));
                     em.line("        {");
                 }
-                for prop in hashmap_ordered_props(&block.props) {
+                for prop in source_ordered_props(&block.props) {
                     let text = format!(
                         "        style.mx_internal::setLocalStyle('{}', {});",
                         prop.name, prop.value
@@ -252,7 +252,7 @@ fn emit_style_module_legacy_body(em: &mut Emitter, defs: &[StyleDefIr]) {
         em.line("            overrideMap[selectorString] = keys;");
         em.line("        }");
         em.blank();
-        for prop in hashmap_ordered_props(&def.styles) {
+        for prop in source_ordered_props(&def.styles) {
             let text = format!(
                 "        style.mx_internal::setLocalStyle('{}', {});",
                 prop.name, prop.value

@@ -1,7 +1,6 @@
 #![allow(
     clippy::format_push_string,
-    clippy::cast_possible_truncation,
-    reason = "direct port of Java StringBuilder appends; Java Random nextInt truncation is contractual"
+    reason = "direct port of Java StringBuilder appends in wrapper assembly"
 )]
 //! FXG text wrapper generation (`FlexFXG2SWFTranscoder.flexText`
 //! port): one generated `SpriteVisualElement` subclass per
@@ -11,20 +10,18 @@
 //!
 //! Pinned from reference keep-generated output (Java
 //! `flex2.compiler.fxg.FlexFXG2SWFTranscoder`, decompiled):
-//! - The `_Text<digits>` class suffix is **not a hash**:
-//!   `createUniqueName(className + "_Text")` appends
-//!   `java.util.Random.nextInt()` from a static unseeded
-//!   `new Random()` (`flex2/compiler/fxg/FlexFXG2SWFTranscoder.java:661,663`),
-//!   so reference runs disagree with each other. Negative
-//!   values render with `_` for `-` (`_Text_123`), positive ones
-//!   concatenate directly (`_Text123`). Link-report canonicalization
-//!   masks these names.
-//! - Attribute emission order is `java.util.HashMap(4)` bucket
-//!   order over document-order insertions (see
-//!   `crate::java_hash::hashmap_iteration_order_sized`), filtered
-//!   by Type property/style classification (see `super::textgen`).
-//! - Wrapper assembly strings are byte-ported from the Java
-//!   builder, including its mixed `\n` header and `\r\n` body.
+//! - The `_Text<digits>` class suffix is a per-document counter
+//!   (`_Text0`, `_Text1`, … in document order). Phase-out: the
+//!   reference appends an unseeded `java.util.Random.nextInt()`, so
+//!   reference runs disagree with each other and the port used to
+//!   mirror that nondeterminism; deterministic counters keep the
+//!   names unique and valid while making output reproducible.
+//!   Link-report canonicalization masks these names (blessed names
+//!   are Random draws).
+//! - Attribute emission is in document order, filtered by Type
+//!   property/style classification (see `super::textgen`).
+//! - Wrapper assembly strings keep the reference builder's mixed
+//!   `\n` header and `\r\n` body (generated-source shape).
 //!
 //! Contained gates (generation returns no wrapper for the
 //! element): `img` embed class vars, `link*Format` properties,
@@ -34,7 +31,6 @@
 //! outside this module (see `FxgTextWrapper` consumers).
 
 use super::textgen::generate_rich_text_body;
-use std::time::{SystemTime, UNIX_EPOCH};
 
 /// One generated text wrapper class: simple class name
 /// (`x14_Text1519164894`-shaped), qualified name, generated
@@ -68,35 +64,20 @@ pub(crate) enum TextChild {
 
 /// Generate wrappers for every `RichText`/`TextGraphic` element
 /// in the main graphic (document order; `Library`/`Definition`
-/// subtrees excluded). Suffixes come from a time-seeded Java
-/// `Random` port, matching the reference's nondeterminism.
+/// subtrees excluded). Class names get a deterministic counter
+/// suffix (`{class_name}_Text0`, `_Text1`, … by document order of
+/// the text roots), so repeated compiles of the same FXG produce
+/// identical names.
 #[must_use]
 pub fn fxg_text_wrappers(bytes: &[u8], package: &str, class_name: &str) -> Vec<FxgTextWrapper> {
-    let seed = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_or(0, |d| u64::try_from(d.as_nanos()).unwrap_or(0))
-        ^ u64::from(std::process::id()) << 32;
-    fxg_text_wrappers_with_seed(bytes, package, class_name, seed)
-}
-
-/// [`fxg_text_wrappers`] with an explicit `java.util.Random`
-/// seed (deterministic generation for tests).
-#[must_use]
-pub fn fxg_text_wrappers_with_seed(
-    bytes: &[u8],
-    package: &str,
-    class_name: &str,
-    seed: u64,
-) -> Vec<FxgTextWrapper> {
     let Ok(root) = parse_text_tree(bytes) else {
         return Vec::new();
     };
     let mut roots: Vec<&TextTree> = Vec::new();
     collect_text_roots(&root, &mut roots);
-    let mut rng = JavaRandom::new(seed);
     let mut out = Vec::new();
-    for node in roots {
-        let simple = create_unique_name(&format!("{class_name}_Text"), &mut rng);
+    for (index, node) in roots.iter().enumerate() {
+        let simple = format!("{class_name}_Text{index}");
         let Some(source) = generate_wrapper(node, package, &simple) else {
             continue;
         };
@@ -233,35 +214,6 @@ pub(crate) fn format_string(content: &str) -> String {
     }
     out.push('"');
     out
-}
-
-/// `java.util.Random.nextInt()` (48-bit LCG): the Java text-class
-/// suffix source (`new Random()` — time-seeded, so reference
-/// suffixes differ run to run; see `super::text`).
-#[derive(Debug, Clone)]
-pub(crate) struct JavaRandom {
-    seed: u64,
-}
-
-impl JavaRandom {
-    pub(crate) fn new(seed: u64) -> Self {
-        Self {
-            seed: (seed ^ 0x0005_DEEC_E66D) & ((1u64 << 48) - 1),
-        }
-    }
-
-    pub(crate) fn next_int(&mut self) -> i32 {
-        self.seed =
-            (self.seed.wrapping_mul(0x0005_DEEC_E66D).wrapping_add(11)) & ((1u64 << 48) - 1);
-        (self.seed >> 16) as i32
-    }
-}
-
-/// Java `createUniqueName`: `base + Random.nextInt()` with any
-/// `-` in the suffix replaced by `_` (negative values gain a `_`).
-pub(crate) fn create_unique_name(base: &str, rng: &mut JavaRandom) -> String {
-    let suffix = rng.next_int().to_string().replace('-', "_");
-    format!("{base}{suffix}")
 }
 
 fn local_name(raw: &str) -> &str {

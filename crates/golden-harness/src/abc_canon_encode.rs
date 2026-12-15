@@ -44,8 +44,8 @@ pub(crate) enum Opnd {
 /// One decoded instruction.
 #[derive(Clone, Debug)]
 pub(crate) struct Instr {
-    op: u8,
-    ops: Vec<Opnd>,
+    pub(crate) op: u8,
+    pub(crate) ops: Vec<Opnd>,
 }
 
 /// A body with decoded code, exception keys and traits.

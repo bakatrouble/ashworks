@@ -32,10 +32,12 @@ pub const ALLOWED_DIFFS: &[(&str, &str)] = &[
         "FXG text-wrapper names `_Text<draw>` / `_Text_<draw>` masked to \
          _Text<HASH> in link-report names, and size/optimizedsize masked to \
          \"<SIZE>\" on script blocks containing <HASH> (digit-count \
-         knock-on). The draw is an unseeded Random.nextInt \
+         knock-on). Blessed draws are an unseeded Random.nextInt \
          (FlexFXG2SWFTranscoder.createUniqueName) — run-varying by \
-         construction, mirrored by the port. Scoped to the literal _Text \
-         token: deterministic embed/font content hashes stay sensitive",
+         construction; the port now emits deterministic counters \
+         (`_Text0`, `_Text1`, …), so the mask covers any digit run \
+         length. Scoped to the literal _Text token at a name boundary: \
+         deterministic embed/font content hashes stay sensitive",
     ),
     (
         "EMBED-MANGLED-HASH",
@@ -65,6 +67,14 @@ pub const ALLOWED_DIFFS: &[(&str, &str)] = &[
     (
         "LINE-ENDINGS",
         "CRLF normalized to LF; trailing whitespace per line stripped",
+    ),
+    (
+        "PHASEOUT-ORDER",
+        "stale blessed DoABC hash accepted when live unit contains permutable \
+         registration runs (source-order CSS assignments, FlexInit calls, \
+         pushstring arrays; phase-out batch 2) and size delta fits \
+         `|delta| <= 4*triples+16` (`doabc_phaseout_order_shape`). Structural \
+         only, like ABC-DEBUG-PATH: fingerprints store no blessed bytes",
     ),
     (
         "ABC-DEBUG-PATH",
@@ -154,9 +164,11 @@ pub fn normalize(text: &str, roots: &NormRoots) -> String {
 #[must_use]
 pub fn canonicalize_link_report(text: &str, roots: &NormRoots) -> String {
     let normalized = normalize(text, roots);
-    sort_script_blocks(&crate::parity_mask::sort_element_runs(&mask_script_sizes(
-        &crate::parity_mask::mask_embed_css_trailing_hash(&mask_fxg_text_hashes(&normalized)),
-    )))
+    sort_script_blocks(&crate::parity_mask::sort_element_runs(
+        &crate::parity_mask::mask_script_sizes(&crate::parity_mask::mask_embed_css_trailing_hash(
+            &mask_fxg_text_hashes(&normalized),
+        )),
+    ))
 }
 
 /// Sort whole `<script>...</script>` spans (non-nested) by text, splicing
@@ -279,15 +291,17 @@ pub fn mask_assets_swf_source_hash(s: &str) -> String {
     out
 }
 
-/// Mask FXG text-wrapper draws: `_Text<digits>` / `_Text_<digits>` (at least
-/// six digits) become `_Text<HASH>`, mirroring the Python bless-side rule
-/// (`css-media/gen/common.py` `mask_gen_names`, `_Text` alternative only —
-/// the `__embed__font_` / `_class_embed_` alternatives are deliberately not
+/// Mask FXG text-wrapper suffixes: `_Text<digits>` / `_Text_<digits>`
+/// (any positive digit-run length) become `_Text<HASH>`. Blessed
+/// names carry an unseeded-Random draw (`_Text<draw>`, mirrored by the
+/// Python bless-side rule in `css-media/gen/common.py`
+/// `mask_gen_names`, `_Text` alternative only — the
+/// `__embed__font_` / `_class_embed_` alternatives are deliberately not
 /// ported: those hashes are deterministic content hashes and must stay
-/// sensitive). The digit run must end at the same terminator set as the
-/// Python lookahead `(?=\.as["']|["'.:\s,)])`; anything else (short draws,
-/// `]`/end-of-text boundaries, double underscores) stays unmasked, in parity
-/// with the bless side.
+/// sensitive); the port emits deterministic counters (`_Text0`, …), so
+/// short digit runs mask too. The digit run must end at the same
+/// terminator set as the Python lookahead `(?=\.as["']|["'.:\s,)])`;
+/// `]`/end-of-text boundaries and double underscores stay unmasked.
 fn mask_fxg_text_hashes(s: &str) -> String {
     let bytes = s.as_bytes();
     let mut out = String::with_capacity(s.len());
@@ -302,7 +316,7 @@ fn mask_fxg_text_hashes(s: &str) -> String {
             while j < bytes.len() && bytes[j].is_ascii_digit() {
                 j += 1;
             }
-            if j - digit_start >= 6 && fxg_text_boundary(&s[j..]) {
+            if j > digit_start && fxg_text_boundary(&s[j..]) {
                 out.push_str("_Text<HASH>");
                 i = j;
                 continue;
@@ -325,75 +339,4 @@ fn fxg_text_boundary(rest: &str) -> bool {
         rest.chars().next(),
         Some('"' | '\'' | '.' | ':' | ',' | ')' | ' ' | '\t' | '\n' | '\r' | '\u{b}' | '\u{c}')
     )
-}
-
-/// Mask `size="…"` / `optimizedsize="…"` digit values to `"<SIZE>"` on
-/// `<script>…</script>` blocks containing `<HASH>` (the generated wrapper's
-/// source embeds the draw digits, so its sizes vary with digit count);
-/// every other script keeps its exact sizes. Mirrors the Python bless-side
-/// block rule (`canon_link`): one leading whitespace char becomes one space.
-fn mask_script_sizes(s: &str) -> String {
-    const OPEN: &str = "<script";
-    const CLOSE: &str = "</script>";
-    let mut out = String::with_capacity(s.len());
-    let mut rest = s;
-    while let Some(start) = rest.find(OPEN) {
-        // `<scripts>` (container) is not a block: require a boundary char.
-        let after = rest[start + OPEN.len()..].chars().next();
-        if !matches!(after, Some(' ' | '>' | '\t' | '\n' | '\r')) {
-            out.push_str(&rest[..=start]);
-            rest = &rest[start + 1..];
-            continue;
-        }
-        let Some(end_rel) = rest[start..].find(CLOSE) else {
-            break;
-        };
-        let end = start + end_rel + CLOSE.len();
-        let block = &rest[start..end];
-        out.push_str(&rest[..start]);
-        if block.contains("<HASH>") {
-            out.push_str(&mask_script_size_attrs(block));
-        } else {
-            out.push_str(block);
-        }
-        rest = &rest[end..];
-    }
-    out.push_str(rest);
-    out
-}
-
-fn mask_script_size_attrs(block: &str) -> String {
-    let bytes = block.as_bytes();
-    let mut out = String::with_capacity(block.len());
-    let mut i = 0;
-    while i < bytes.len() {
-        if matches!(bytes[i], b' ' | b'\t' | b'\n' | b'\r' | 0x0B | 0x0C) {
-            let tail = &block[i + 1..];
-            let attr = if tail.starts_with("optimizedsize=\"") {
-                Some("optimizedsize")
-            } else if tail.starts_with("size=\"") {
-                Some("size")
-            } else {
-                None
-            };
-            if let Some(attr) = attr {
-                let digits_start = i + 1 + attr.len() + 2;
-                let mut j = digits_start;
-                while j < bytes.len() && bytes[j].is_ascii_digit() {
-                    j += 1;
-                }
-                if j > digits_start && bytes.get(j) == Some(&b'"') {
-                    out.push(' ');
-                    out.push_str(attr);
-                    out.push_str("=\"<SIZE>\"");
-                    i = j + 1;
-                    continue;
-                }
-            }
-        }
-        let ch_len = block[i..].chars().next().map_or(1, char::len_utf8);
-        out.push_str(&block[i..i + ch_len]);
-        i += ch_len;
-    }
-    out
 }

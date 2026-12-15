@@ -1,16 +1,8 @@
-//! `_Styles` block order (Java `PreLink.locateStyleDefaults` sheet
-//! `HashSet`, `StyleModule` `LinkedHashMap` subject buckets).
-//!
-//! Hand-derived vectors: for origin `<p><name>.swc` the HashSet key is
-//! `<p><name>.swc$defaults.css` (`SwcLazyReadArchive.java:74-75`,
-//! `VirtualZipFile.java:199-202`); the JDK8 bucket is
-//! `spread(hash) & 15` with spread `h ^ (h >>> 16)`:
-//!
-//! * `/j/`: mx.swc 0, experimental.swc 2, charts.swc 8,
-//!   advancedgrids.swc 9, flatspark.swc 10, spark.swc 13,
-//!   framework.swc 15.
-//! * `/t52/`: framework.swc 6, mx.swc 8, spark.swc 8 (tie: input —
-//!   unit-encounter — order decides).
+//! `_Styles` block order: sheets emit in encounter (input) order
+//! (phase-out: formerly the Java `PreLink.locateStyleDefaults`
+//! sheet `HashSet` bucket walk over `<p><name>.swc$defaults.css`
+//! keys); subject buckets keep first-encounter order within a
+//! sheet (`StyleModule` `LinkedHashMap` semantics).
 
 use std::collections::{HashMap, HashSet};
 
@@ -75,10 +67,9 @@ const SPARK_SHEET: &str = "@namespace s \"library://ns.adobe.com/flex/spark\";\n
      s|Skinny { color: #333333; }";
 
 #[test]
-fn sheet_order_is_java_hashset_bucket_order() {
-    // Input order is deliberately not bucket order: `/j/` buckets are
-    // mx 0 < spark 13 < framework 15, so the emitted type blocks must
-    // come out mx, spark, framework regardless of sheet input order.
+fn sheet_order_is_encounter_order() {
+    // Input order is framework, spark, mx: blocks must come out in
+    // exactly that encounter order.
     let sheets = vec![
         sheet("/j/framework.swc", FRAMEWORK_SHEET),
         sheet("/j/spark.swc", SPARK_SHEET),
@@ -89,16 +80,15 @@ fn sheet_order_is_java_hashset_bucket_order() {
     let skinny = at(&code, "spark.components.Skinny");
     let cursor = at(&code, "mx.managers.CursorManager");
     assert!(
-        panel < skinny && skinny < cursor,
-        "expected mx < spark < framework buckets:\n{code}"
+        cursor < skinny && skinny < panel,
+        "expected encounter order framework < spark < mx:\n{code}"
     );
 }
 
 #[test]
-fn sheet_order_bucket_tie_keeps_encounter_order() {
-    // `/t52/` framework/mx/spark buckets are 6/8/8. Encounter order
-    // (the caller's unit order) breaks the mx/spark tie both ways,
-    // mirroring mx-root vs spark-root references.
+fn sheet_order_encounter_order_both_ways() {
+    // Encounter order (the caller's unit order) decides sheet
+    // order both ways, mirroring mx-root vs spark-root references.
     let mx_first = vec![
         sheet("/t52/mx.swc", MX_SHEET),
         sheet("/t52/framework.swc", FRAMEWORK_SHEET),
@@ -106,8 +96,8 @@ fn sheet_order_bucket_tie_keeps_encounter_order() {
     ];
     let code = body(&mx_first, true);
     assert!(
-        at(&code, "mx.managers.CursorManager") < at(&code, "mx.containers.Panel")
-            && at(&code, "mx.containers.Panel") < at(&code, "spark.components.Skinny"),
+        at(&code, "mx.containers.Panel") < at(&code, "mx.managers.CursorManager")
+            && at(&code, "mx.managers.CursorManager") < at(&code, "spark.components.Skinny"),
         "mx encounter first:\n{code}"
     );
     let spark_first = vec![
@@ -117,8 +107,8 @@ fn sheet_order_bucket_tie_keeps_encounter_order() {
     ];
     let code = body(&spark_first, true);
     assert!(
-        at(&code, "mx.managers.CursorManager") < at(&code, "spark.components.Skinny")
-            && at(&code, "spark.components.Skinny") < at(&code, "mx.containers.Panel"),
+        at(&code, "spark.components.Skinny") < at(&code, "mx.managers.CursorManager")
+            && at(&code, "mx.managers.CursorManager") < at(&code, "mx.containers.Panel"),
         "spark encounter first:\n{code}"
     );
 }

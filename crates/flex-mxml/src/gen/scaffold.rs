@@ -43,8 +43,8 @@ fn emit_selector_chain(e: &mut Emitter, chain: &[flex_css::r#gen::SelectorNodeIr
 fn emit_style_factory(e: &mut Emitter, rule: &StyleRule) {
     // `generateIfNullStyleFactory` (:1833-1872) runs only when
     // the declaration has properties (`StyleDeclaration.
-    // hasProperties`, any non-empty block); properties iterate
-    // the block `HashMap` in bucket order.
+    // hasProperties`, any non-empty block); properties emit in
+    // source order (independent assignments).
     if rule.blocks.iter().any(|block| !block.props.is_empty()) {
         e.push_line("        if (style.factory == null)");
         e.push_line("        {");
@@ -61,7 +61,7 @@ fn emit_style_factory(e: &mut Emitter, rule: &StyleRule) {
             } else {
                 "                "
             };
-            for prop in flex_css::r#gen::hashmap_ordered_props(&block.props) {
+            for prop in flex_css::r#gen::source_ordered_props(&block.props) {
                 e.push_line(&format!("{indent}this.{} = {};", prop.name, prop.value));
             }
             if block.media.is_some() {

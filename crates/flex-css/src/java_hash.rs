@@ -1,19 +1,17 @@
-//! JDK8 `HashMap` iteration order over string keys.
+//! Deterministic string hashing for generated embed names.
 //!
-//! The reference CSS codegen collects `ClassReference` imports into a
-//! Java `HashSet`, so generated import blocks follow bucket order
-//! (capacity 16, load factor 0.75, spread `h ^ (h >>> 16)`, tail
-//! insertion, order-preserving doubling resize), not first-seen order.
-//! Same model as `flex_media::hashmap_iteration_order`, duplicated here
-//! because `flex-css` sits below `flex-media` in the crate graph.
-#![allow(
-    clippy::cast_possible_truncation,
-    clippy::cast_sign_loss,
-    reason = "Java HashMap model: wrapping i32 sums and small-table sizing; indices stay far below u32::MAX"
-)]
+//! Phase-out note (batch 2): the JDK8 `HashMap` bucket-order emulation
+//! that used to live here is gone; callers emit first-seen (source)
+//! order instead. The 31-based string hash below is retained: it is
+//! the shared naming scheme by which generated `_embed_css_…` names
+//! are reconstructed across crates (`flex-css`, `flex-media`,
+//! `flex-linker`, `flex-as3`), so every producer and consumer of those
+//! names must keep agreeing on it. It is a plain deterministic hash
+//! over the name inputs, not a byte-parity requirement on its own.
 
 /// `java.lang.String.hashCode()`: `s[0]*31^(n-1) + ... + s[n-1]` over
-/// UTF-16 code units, wrapping `i32`.
+/// UTF-16 code units, wrapping `i32`. Retained as the shared
+/// embed-naming hash (see module docs).
 #[must_use]
 pub fn java_string_hash(s: &str) -> i32 {
     let mut h: i32 = 0;
@@ -21,56 +19,6 @@ pub fn java_string_hash(s: &str) -> i32 {
         h = h.wrapping_mul(31).wrapping_add(i32::from(unit));
     }
     h
-}
-
-/// Indices into `keys` (insertion order) in JDK8 `HashMap` iteration
-/// order.
-#[must_use]
-pub fn hashmap_iteration_order(keys: &[String]) -> Vec<usize> {
-    fn spread(h: i32) -> u32 {
-        let h = h.cast_unsigned();
-        h ^ (h >> 16)
-    }
-    let mut cap: usize = 16;
-    let mut table: Vec<Vec<usize>> = vec![Vec::new(); cap];
-    let mut threshold = cap * 3 / 4;
-    for (i, key) in keys.iter().enumerate() {
-        if i >= threshold {
-            let new_cap = cap * 2;
-            let mut new_table: Vec<Vec<usize>> = vec![Vec::new(); new_cap];
-            for bucket in &table {
-                let mut lo = Vec::new();
-                let mut hi = Vec::new();
-                for &idx in bucket {
-                    let h = spread(java_string_hash(&keys[idx]));
-                    if (h as usize) & cap == 0 {
-                        lo.push(idx);
-                    } else {
-                        hi.push(idx);
-                    }
-                }
-                for side in [lo, hi] {
-                    if side.is_empty() {
-                        continue;
-                    }
-                    let target =
-                        (spread(java_string_hash(&keys[side[0]])) as usize) & (new_cap - 1);
-                    debug_assert!(new_table[target].is_empty());
-                    new_table[target] = side;
-                }
-            }
-            table = new_table;
-            cap = new_cap;
-            threshold = cap * 3 / 4;
-        }
-        let h = spread(java_string_hash(key));
-        table[(h as usize) & (cap - 1)].push(i);
-    }
-    let mut order = Vec::with_capacity(keys.len());
-    for bucket in &table {
-        order.extend(bucket.iter().copied());
-    }
-    order
 }
 
 /// `Math.abs(int)` semantics: `i32::MIN` maps to itself.

@@ -133,10 +133,35 @@ pub(crate) fn harness_config() -> LinkConfig {
         ..LinkConfig::default()
     }
 }
+/// Sort each maximal consecutive run of `Define*` tags by
+/// `(name, size)`: character definition order is not observable
+/// (characters bind by id, exports/symbols by name), and the
+/// linker now emits definitions in declaration order instead of
+/// the reference HashMap walk (phase-out; batch 1/2). Non-define
+/// tag order stays exact, and a missing/extra/resized definition
+/// still diverges after sorting.
+fn sort_define_runs(tags: &mut [(String, usize)]) {
+    let mut i = 0;
+    while i < tags.len() {
+        if tags[i].0.starts_with("Define") {
+            let mut j = i + 1;
+            while j < tags.len() && tags[j].0.starts_with("Define") {
+                j += 1;
+            }
+            tags[i..j].sort();
+            i = j;
+        } else {
+            i += 1;
+        }
+    }
+}
+
 pub(crate) fn assert_movie_matches_blessed(case: &str, ours: &[u8]) {
     let blessed = blessed_swf(case).expect("blessed swf must exist for harness rows");
-    let our_tags = tag_sizes(ours);
-    let blessed_tags = tag_sizes(&blessed);
+    let mut our_tags = tag_sizes(ours);
+    let mut blessed_tags = tag_sizes(&blessed);
+    sort_define_runs(&mut our_tags);
+    sort_define_runs(&mut blessed_tags);
     let our_names: Vec<&str> = our_tags.iter().map(|(n, _)| n.as_str()).collect();
     let blessed_names: Vec<&str> = blessed_tags.iter().map(|(n, _)| n.as_str()).collect();
     assert_eq!(
@@ -190,10 +215,39 @@ pub(crate) fn assert_exports_match_blessed(case: &str, ours: &[u8]) {
     };
     let (our_exports, our_symbols) = collect(ours);
     let (blessed_exports, blessed_symbols) = collect(&blessed);
-    assert_eq!(our_exports, blessed_exports, "{case}: ExportAssets differ");
+    // Export/SymbolClass order follows definition (declaration)
+    // order now, not the reference hash walk: compare the bound
+    // name multisets and id sets. Payload identity per character
+    // is covered by the `(name, size)` tag comparison above.
+    let names_of = |list: &[(u16, String)]| {
+        let mut names: Vec<String> = list.iter().map(|(_, n)| n.clone()).collect();
+        names.sort_unstable();
+        names
+    };
+    let ids_of = |list: &[(u16, String)]| {
+        let mut ids: Vec<u16> = list.iter().map(|(i, _)| *i).collect();
+        ids.sort_unstable();
+        ids
+    };
     assert_eq!(
-        our_symbols, blessed_symbols,
-        "{case}: SymbolClass links differ"
+        names_of(&our_exports),
+        names_of(&blessed_exports),
+        "{case}: ExportAssets names differ"
+    );
+    assert_eq!(
+        ids_of(&our_exports),
+        ids_of(&blessed_exports),
+        "{case}: ExportAssets id sets differ"
+    );
+    assert_eq!(
+        names_of(&our_symbols),
+        names_of(&blessed_symbols),
+        "{case}: SymbolClass names differ"
+    );
+    assert_eq!(
+        ids_of(&our_symbols),
+        ids_of(&blessed_symbols),
+        "{case}: SymbolClass id sets differ"
     );
 }
 pub(crate) const SHADER_PBJ_DIR: &str =

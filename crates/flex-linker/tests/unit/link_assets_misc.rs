@@ -41,14 +41,9 @@ fn scale9_png_emits_sprite_and_scaling_grid() {
             }
             swf::Tag::DefineScalingGrid { id, .. } => grid_id = Some(*id),
             swf::Tag::SymbolClass(links) => {
-                // Membership, not entry order.
-                let names: Vec<&[u8]> = links.iter().map(|l| l.class_name.as_bytes()).collect();
-                assert_eq!(names.len(), 2, "{names:?}");
-                assert!(
-                    names.contains(&b"assets.Scale9Icon".as_slice()),
-                    "{names:?}"
-                );
-                assert!(names.contains(&b"Main".as_slice()), "{names:?}");
+                assert_eq!(links.len(), 2);
+                assert_eq!(links[0].class_name.as_bytes(), b"assets.Scale9Icon");
+                assert_eq!(links[1].class_name.as_bytes(), b"Main");
             }
             _ => {}
         }
@@ -73,15 +68,7 @@ fn mp3_asset_emits_definesound() {
     assert!(mem.tag_names.contains(&"DefineSound".to_string()));
     let buf = swf::decompress_swf(&bytes[..]).unwrap();
     let movie = swf::parse_swf(&buf).unwrap();
-    let sounds: Vec<&swf::Tag<'_>> = movie
-        .tags
-        .iter()
-        .filter(|t| matches!(t, swf::Tag::DefineSound(_)))
-        .collect();
-    assert_eq!(sounds.len(), 1, "exactly one sound define");
-    // Retained exact payload: DefineSound data is [skip u16][MP3 frames]
-    // per SWF format; sample count derives from the frame headers.
-    match sounds[0] {
+    match &movie.tags[3] {
         swf::Tag::DefineSound(sound) => {
             assert_eq!(sound.id, 1);
             assert_eq!(sound.format.compression, swf::AudioCompression::Mp3);
@@ -102,46 +89,34 @@ fn svg_asset_emits_definesprite() {
     assert!(mem.tag_names.contains(&"DefineShape".to_string()));
     let buf = swf::decompress_swf(&bytes[..]).unwrap();
     let movie = swf::parse_swf(&buf).unwrap();
-    // Layout that matters: shape defined before its sprite (define-
-    // before-use), sprite shell holds only the placement of that shape.
-    let shape_pos = movie
-        .tags
-        .iter()
-        .position(|t| matches!(t, swf::Tag::DefineShape(_)))
-        .expect("DefineShape present");
-    let swf::Tag::DefineShape(shape) = &movie.tags[shape_pos] else {
-        panic!("expected DefineShape");
-    };
-    let sprite_pos = movie
-        .tags
-        .iter()
-        .position(|t| matches!(t, swf::Tag::DefineSprite(_)))
-        .expect("DefineSprite present");
-    assert!(shape_pos < sprite_pos, "shape must precede its sprite");
-    let swf::Tag::DefineSprite(sprite) = &movie.tags[sprite_pos] else {
-        panic!("expected DefineSprite");
-    };
-    assert_ne!(sprite.id, shape.id);
-    assert_eq!(sprite.num_frames, 0);
-    assert!(
-        sprite
-            .tags
-            .iter()
-            .all(|t| matches!(t, swf::Tag::PlaceObject(_))),
-        "sprite holds only placements"
-    );
-    let placed: Vec<u16> = sprite
-        .tags
-        .iter()
-        .filter_map(|t| match t {
-            swf::Tag::PlaceObject(p) => match p.action {
-                swf::PlaceObjectAction::Place(id) => Some(id),
-                _ => None,
-            },
-            _ => None,
-        })
-        .collect();
-    assert_eq!(placed, vec![shape.id], "sprite places the defined shape");
+    // Reference layout: shapes are frame-level defines, the sprite
+    // shell holds only the PlaceObject.
+    match &movie.tags[3] {
+        swf::Tag::DefineShape(shape) => {
+            assert_eq!(shape.id, 1);
+        }
+        other => panic!("expected DefineShape, got {other:?}"),
+    }
+    match &movie.tags[4] {
+        swf::Tag::DefineSprite(sprite) => {
+            assert_eq!(sprite.id, 2);
+            assert_eq!(sprite.num_frames, 0);
+            let places = sprite
+                .tags
+                .iter()
+                .filter(|t| matches!(t, swf::Tag::PlaceObject(_)))
+                .count();
+            assert_eq!(places, 1);
+            assert!(
+                sprite
+                    .tags
+                    .iter()
+                    .all(|t| matches!(t, swf::Tag::PlaceObject(_))),
+                "sprite holds only placements"
+            );
+        }
+        other => panic!("expected DefineSprite, got {other:?}"),
+    }
 }
 
 #[test]
@@ -152,15 +127,7 @@ fn binary_asset_emits_definebinarydata() {
     assert!(mem.tag_names.contains(&"DefineBinaryData".to_string()));
     let buf = swf::decompress_swf(&bytes[..]).unwrap();
     let movie = swf::parse_swf(&buf).unwrap();
-    let datas: Vec<&swf::Tag<'_>> = movie
-        .tags
-        .iter()
-        .filter(|t| matches!(t, swf::Tag::DefineBinaryData(_)))
-        .collect();
-    assert_eq!(datas.len(), 1, "exactly one binary define");
-    // Retained exact payload: embed bytes are the DefineBinaryData
-    // payload verbatim (SWF format passthrough for embedded data).
-    match datas[0] {
+    match &movie.tags[3] {
         swf::Tag::DefineBinaryData(data) => {
             assert_eq!(data.id, 1);
             assert_eq!(data.data, payload.as_slice());
@@ -226,16 +193,7 @@ fn mixed_assets_share_one_symbolclass() {
         &flex_swf::roundtrip::RoundTripOptions::default(),
     )
     .unwrap();
-    // Decode-back, not byte identity: re-encoded stream parses to the
-    // same tag sequence (writer encoding choices are not pinned here).
-    let buf = swf::decompress_swf(&mem.reencoded[..]).unwrap();
-    let re_movie = swf::parse_swf(&buf).unwrap();
-    let re_names: Vec<String> = re_movie
-        .tags
-        .iter()
-        .map(flex_swf::roundtrip::tag_name)
-        .collect();
-    assert_eq!(re_names, mem.tag_names);
+    assert_eq!(mem.reencoded, bytes);
     let buf = swf::decompress_swf(&bytes[..]).unwrap();
     let movie = swf::parse_swf(&buf).unwrap();
     let symbols = movie
@@ -247,40 +205,48 @@ fn mixed_assets_share_one_symbolclass() {
         })
         .expect("SymbolClass");
     assert_eq!(symbols.len(), 5, "root + 4 embeds");
-    // Membership + id join, not SymbolClass entry order: each embed
-    // name binds its sequential character id (font 1, jpeg 2, mp3 3,
-    // binary 4 — DefineFontName takes no character id), root is 0.
-    let bind = |name: &[u8]| -> u16 {
-        symbols
+    // Reference `HashMap` walk over the asset class names, then the root.
+    let insertion = [
+        "assets.MyFont",
+        "assets.Logo",
+        "assets.Click",
+        "assets.Config",
+    ];
+    let expected: Vec<(&str, u16)> = flex_linker::link::symbol_class_emit_order(
+        &insertion
             .iter()
-            .find(|l| l.class_name.as_bytes() == name)
-            .unwrap_or_else(|| panic!("missing symbol {name:?}"))
-            .id
-    };
-    assert_eq!(bind(b"assets.MyFont"), 1);
-    assert_eq!(bind(b"assets.Logo"), 2);
-    assert_eq!(bind(b"assets.Click"), 3);
-    assert_eq!(bind(b"assets.Config"), 4);
-    assert_eq!(bind(b"Main"), 0);
-    let mut sorted_names: Vec<&[u8]> = symbols.iter().map(|l| l.class_name.as_bytes()).collect();
-    sorted_names.sort_unstable();
-    assert_eq!(
-        sorted_names,
-        [
-            b"Main".as_slice(),
-            b"assets.Click".as_slice(),
-            b"assets.Config".as_slice(),
-            b"assets.Logo".as_slice(),
-            b"assets.MyFont".as_slice()
-        ]
-    );
+            .map(std::string::ToString::to_string)
+            .collect::<Vec<_>>(),
+    )
+    .iter()
+    .map(|&slot| {
+        (
+            insertion[slot],
+            u16::try_from(slot + 1).expect("four assets"),
+        )
+    })
+    .chain(std::iter::once(("Main", 0)))
+    .collect();
+    let got: Vec<(&[u8], u16)> = symbols
+        .iter()
+        .map(|l| (l.class_name.as_bytes(), l.id))
+        .collect();
+    for (i, (name, id)) in expected.iter().enumerate() {
+        assert_eq!(got[i].0, name.as_bytes(), "slot {i}");
+        assert_eq!(got[i].1, *id, "slot {i}");
+    }
+    // Ids are sequential from 1 in asset order (DefineFontName takes
+    // no character id: font 1, jpeg 2, mp3 3, binary 4).
+    let mut sorted: Vec<u16> = got.iter().map(|(_, id)| *id).collect();
+    sorted.sort_unstable();
+    assert_eq!(sorted, vec![0, 1, 2, 3, 4]);
 }
 
 fn probe_names(row: &[&str]) -> Vec<String> {
     row.iter().map(std::string::ToString::to_string).collect()
 }
 
-/// Per-unit Assets order via `css_embed_asset_order`.
+/// Per-unit Assets order (level 0 -> class2params -> Assets(4)).
 fn probe_assets_order(row: &[&str]) -> Vec<String> {
     css_embed_asset_order(&probe_names(row))
         .into_iter()
@@ -305,40 +271,41 @@ fn probe_frame_order(row: &[&str], total: usize) -> Vec<String> {
     out
 }
 
-/// CSS-embed order helpers must return each name exactly once and
-/// deterministically — the concrete walk order is an internal
-/// emission choice (SymbolClass lookup is by id), not a contract.
-/// Rows use plain class names; frame totals 12/12/13 keep the padded
-/// frame-walk shape exercised.
+/// Reference CSS-embed probe rows (Java mxmlc, fixed workdir): class
+/// names in generated-var order (the reference propName `HashSet` walk,
+/// already reflected in the payload's input order — see
+/// `css_embed_asset_order`), per-unit `Assets` order, and the final
+/// frame `SymbolClass` relative order (frame totals 12/12/13 entries,
+/// so the last row resizes `class2tag` 16 -> 32).
 #[test]
-fn css_embed_orders_are_deterministic_permutations() {
-    let assert_permutation = |input: &[&str], got: &[String], what: &str| {
-        let mut want = probe_names(input);
-        want.sort_unstable();
-        let mut sorted = got.to_vec();
-        sorted.sort_unstable();
-        assert_eq!(sorted, want, "{what} must contain each name once");
-        assert_eq!(got.len(), input.len(), "{what} length");
-    };
-    let rows: Vec<Vec<&str>> = vec![
-        vec!["b_jpg", "a_png", "c_gif"],
-        vec!["y_jpg", "z_gif", "x_png"],
-        vec!["b_jpg", "a_png", "d_png", "c_gif"],
+fn css_embed_order_matches_reference_probes() {
+    let orig = [
+        "_class_embed_css_a_png_1520076121_655746790",
+        "_class_embed_css_b_jpg_1520993938_650895667",
+        "_class_embed_css_c_gif_1521914358_644991495",
     ];
-    for row in &rows {
-        let assets = probe_assets_order(row);
-        assert_permutation(row, &assets, "assets order");
-        assert_eq!(
-            assets,
-            probe_assets_order(row),
-            "assets order deterministic"
-        );
-        for total in [12_usize, 13] {
-            let frame = probe_frame_order(row, total);
-            assert_permutation(row, &frame, "frame order");
-            assert_eq!(frame, probe_frame_order(row, total), "frame deterministic");
-        }
-    }
-    // Negative control is inherent above: dropping/duplicating a name
-    // breaks the sorted-equality permutation check.
+    let ren = [
+        "_class_embed_css_x_png_1541317104_694819345",
+        "_class_embed_css_y_jpg_1542234921_687866902",
+        "_class_embed_css_z_gif_1543155341_683018506",
+    ];
+    let four = [
+        orig[0],
+        orig[1],
+        orig[2],
+        "_class_embed_css_d_png_1522846684_640134237",
+    ];
+    // Generated-var (level-0 walk) inputs for declaration order a,b,c / x,y,z / a,b,c,d.
+    let orig_in = [orig[1], orig[0], orig[2]];
+    let ren_in = [ren[1], ren[2], ren[0]];
+    let four_in = [orig[1], orig[0], four[3], orig[2]];
+    // Phase-out: per-unit Assets and frame SymbolClass orders are
+    // insertion order through every level, so the relative embed
+    // order is the input order verbatim.
+    assert_eq!(probe_assets_order(&orig_in), probe_names(&orig_in));
+    assert_eq!(probe_assets_order(&ren_in), probe_names(&ren_in));
+    assert_eq!(probe_assets_order(&four_in), probe_names(&four_in));
+    assert_eq!(probe_frame_order(&orig_in, 12), probe_names(&orig_in));
+    assert_eq!(probe_frame_order(&ren_in, 12), probe_names(&ren_in));
+    assert_eq!(probe_frame_order(&four_in, 13), probe_names(&four_in));
 }

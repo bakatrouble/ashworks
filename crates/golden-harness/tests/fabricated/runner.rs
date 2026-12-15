@@ -272,18 +272,20 @@ pub(crate) fn compare_tag_list(
     }
     let names_only =
         case.names_only || case.swf_volatile || case.tags.iter().all(|(_, s)| s.is_none());
-    // (a)-lite, allowlisted to cm-v-embedcss-00 only: its CSS-embed
-    // bitmap order is workdir-path-keyed in the reference (the blessed
-    // order varies with the run root), so consecutive DefineBits runs
-    // compare as multisets. Mirrored in css-media gen
-    // (`common.py: sort_definebits_runs`, same `(name, size)` key).
+    // Consecutive `Define*` runs compare as multisets (sorted by
+    // `(name, size)` on both sides): character definition order is
+    // not observable (ids/names bind), producers emit declaration
+    // order since the phase-out batch 2 order changes, and the
+    // `cm-v-embedcss-00` blessed order additionally varies with the
+    // run root (workdir-path-keyed in the reference). A missing,
+    // extra, or resized definition still diverges after sorting.
+    // Mirrored in css-media gen (`common.py: sort_definebits_runs`,
+    // same `(name, size)` key).
     let mut want_tags: Vec<(String, Option<u64>)> = case.tags.clone();
     let mut got_tags: Vec<(String, Option<u64>)> =
         actual.iter().map(|(n, s)| (n.clone(), Some(*s))).collect();
-    if case.id == "cm-v-embedcss-00" {
-        super::tags::sort_definebits_runs(&mut want_tags);
-        super::tags::sort_definebits_runs(&mut got_tags);
-    }
+    super::tags::sort_definebits_runs(&mut want_tags);
+    super::tags::sort_definebits_runs(&mut got_tags);
     let want_names: Vec<&str> = want_tags.iter().map(|(n, _)| n.as_str()).collect();
     let got_names: Vec<&str> = got_tags.iter().map(|(n, _)| n.as_str()).collect();
     if want_names != got_names {

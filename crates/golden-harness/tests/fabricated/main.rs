@@ -41,6 +41,7 @@ mod link;
 mod mask_fallback;
 mod norm;
 mod outcome;
+mod phaseout_fallback;
 mod refdiff;
 mod runner;
 mod stage;

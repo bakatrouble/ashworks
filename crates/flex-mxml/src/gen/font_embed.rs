@@ -18,9 +18,11 @@ pub(crate) struct FontEmbed {
     pub(crate) italic: bool,
 }
 
-/// Java `String.hashCode()` over UTF-16 code units (mirrors
-/// `flex-css`'s `java_string_hash`; `flex-mxml` sits below it).
-fn java_string_hash(s: &str) -> i32 {
+/// Shared embed-naming string hash over UTF-16 code units
+/// (mirrors `flex-css`'s naming hash; `flex-mxml` sits below it).
+/// Retained so font-embed prop names agree with the names the CSS
+/// codegen reconstructs for the same rules.
+fn string_hash(s: &str) -> i32 {
     let mut h: i32 = 0;
     for unit in s.encode_utf16() {
         h = h.wrapping_mul(31).wrapping_add(i32::from(unit));
@@ -28,13 +30,13 @@ fn java_string_hash(s: &str) -> i32 {
     h
 }
 
-/// Java `HashMap.hashCode()` over the embed-params map (sum of
-/// `key.hashCode() ^ value.hashCode()`), whose absolute value is
-/// the `AtEmbed.createMangledName` suffix.
+/// Naming hash over the embed-params map (sum of
+/// `key_hash ^ value_hash`), whose absolute value is the mangled
+/// prop-name suffix.
 fn embed_params_hash(entries: &[(String, String)]) -> u32 {
     let mut hash: i32 = 0;
     for (key, value) in entries {
-        hash = hash.wrapping_add(java_string_hash(key) ^ java_string_hash(value));
+        hash = hash.wrapping_add(string_hash(key) ^ string_hash(value));
     }
     hash.unsigned_abs()
 }

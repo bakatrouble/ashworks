@@ -264,6 +264,25 @@ pub fn doabc_debug_path_shape(payload: &[u8]) -> Option<(usize, usize)> {
     Some((dir.len(), entries))
 }
 
+/// Phase-out order shape of one DoABC payload (`PHASEOUT-ORDER`
+/// bridge in the fabricated comparator): `Some(triples)` when the
+/// unit contains at least one permutable run of >= 2 independent
+/// assignment units `[object push][pure value][setproperty]` with distinct property
+/// keys (see `Canon::permutable_assignment_triples`), where the
+/// count is the total number of triples in such runs; `None` for
+/// unparseable payloads or units without any such run.
+#[must_use]
+pub fn doabc_phaseout_order_shape(payload: &[u8]) -> Option<usize> {
+    if payload.len() < 4 {
+        return None;
+    }
+    let nul = payload[4..].iter().position(|&b| b == 0)? + 4;
+    let abc = Abc::parse(payload.get(nul + 1..)?).ok()?;
+    let canon = Canon::new(abc).ok()?;
+    let triples = canon.permutable_assignment_triples();
+    (triples > 0).then_some(triples)
+}
+
 /// Raw DoABC (tag 82) payloads of a SWF, in tag order (same walk and
 /// errors as [`swf_doabc_sha256`], without hashing).
 ///

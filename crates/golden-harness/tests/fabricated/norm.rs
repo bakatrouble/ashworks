@@ -236,10 +236,12 @@ fn mask_gen_run(text: &str, marker: &str) -> String {
 
 fn mask_text_run(text: &str) -> String {
     // `<view>_Text[_]<digits>` FXG text classes. Mirrors the Python
-    // bless-side rule exactly (css-media `mask_gen_names` `_Text`
-    // alternative, as in golden-harness `normalize.rs`): optional single
-    // `_`, at least six digits, terminator in `["'.:\s,)]` — EOS and `]`
-    // never terminate, `\r` does (via `\s`).
+    // bless-side rule (css-media `mask_gen_names` `_Text` alternative,
+    // as in golden-harness `normalize.rs`) widened to any positive
+    // digit-run length (phase-out batch 2): optional single `_`,
+    // terminator in `["'.:\s,)]` — EOS and `]` never terminate, `\r`
+    // does (via `\s`). Blessed suffixes are Random draws (>=6 digits);
+    // live suffixes are deterministic counters (`_Text0`, …).
     let mut res = String::with_capacity(text.len());
     let mut rest = text;
     while let Some(at) = rest.find("_Text") {
@@ -247,7 +249,7 @@ fn mask_text_run(text: &str) -> String {
         let digit_start = after.strip_prefix('_').unwrap_or(after);
         let digits_len = digit_start.bytes().take_while(u8::is_ascii_digit).count();
         let end = rest.len() - digit_start.len() + digits_len;
-        if digits_len >= 6 && is_text_boundary(rest[end..].chars().next()) {
+        if digits_len >= 1 && is_text_boundary(rest[end..].chars().next()) {
             res.push_str(&rest[..at]);
             res.push_str("_Text<HASH>");
             rest = &rest[end..];
@@ -359,10 +361,13 @@ mod tests {
             ("_Text1234567,", "_Text<HASH>,"),
             ("_Text1234567\rx", "_Text<HASH>\rx"),
             ("_Text1234567.x", "_Text<HASH>.x"),
-            // Short draws, `]`/EOS boundaries and double underscores
-            // stay unmasked (Python lookahead requires a terminator char
-            // from ["'.:\s,)] after at most one `_`).
-            ("v0_Text41855\"", "v0_Text41855\""),
+            // Counter suffixes (live port) mask like draws; `]`/EOS
+            // boundaries and double underscores stay unmasked (the
+            // lookahead requires a terminator char from ["'.:\s,)]
+            // after at most one `_`).
+            ("v0_Text41855\"", "v0_Text<HASH>\""),
+            ("x14_Text0\"", "x14_Text<HASH>\""),
+            ("x14_Text12.as\"", "x14_Text<HASH>.as\""),
             ("_Text1234567]", "_Text1234567]"),
             ("_Text1234567", "_Text1234567"),
             ("_Text__1234567\"", "_Text__1234567\""),
