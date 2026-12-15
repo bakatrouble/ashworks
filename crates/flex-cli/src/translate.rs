@@ -12,6 +12,13 @@
 //!   `--target` specs and positional targets (the pipeline rejects
 //!   a positional/`--target` mix itself, with its own diagnostic);
 //! - `check` adds `--check`; `build` never does;
+//! - `dump-config` emits `--dump-config=<file>` in the `--output`
+//!   slot (its `-o` names the dump file, not a SWF) and otherwise
+//!   forwards like `build`, so the dump-then-proceed pipeline
+//!   behaviour is inherited unchanged;
+//! - `completions` has no pipeline argv: [`crate::run`] generates
+//!   the script from the live clap `Command` and this module never
+//!   delegates it;
 //! - a positional target starting with `-` is shielded behind `--`.
 
 use super::args::{Command, CommonArgs};
@@ -21,17 +28,31 @@ use super::args::{Command, CommonArgs};
 #[must_use]
 pub fn command_argv(command: &Command) -> Vec<String> {
     match command {
-        Command::Build(args) => {
-            argv_for(&args.common, args.output.as_deref(), false, &args.targets)
+        Command::Build(args) => argv_for(
+            &args.common,
+            args.output.as_deref(),
+            None,
+            false,
+            &args.targets,
+        ),
+        Command::Check(args) => argv_for(&args.common, None, None, true, &args.targets),
+        Command::DumpConfig(args) => {
+            argv_for(&args.common, None, Some(&args.output), false, &args.targets)
         }
-        Command::Check(args) => argv_for(&args.common, None, true, &args.targets),
+        // `completions` is generated from the live `Command` by
+        // `crate::run`; it never reaches the pipeline, so it has
+        // no argv here (`crate::translate` rejects it instead).
+        Command::Completions(_) => Vec::new(),
     }
 }
 
-/// Build the pipeline argv for one subcommand shape.
+/// Build the pipeline argv for one subcommand shape. `output` is
+/// the build SWF output and `dump_config` the dump-config dump
+/// file; subcommands set at most one of them.
 fn argv_for(
     common: &CommonArgs,
     output: Option<&str>,
+    dump_config: Option<&str>,
     check: bool,
     targets: &[String],
 ) -> Vec<String> {
@@ -50,6 +71,9 @@ fn argv_for(
     }
     if let Some(output) = output {
         argv.push(format!("--output={output}"));
+    }
+    if let Some(dump_config) = dump_config {
+        argv.push(format!("--dump-config={dump_config}"));
     }
     if let Some(version) = &common.target_player {
         argv.push(format!("--target-player={version}"));

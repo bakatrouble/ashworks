@@ -19,6 +19,7 @@ path = "tests/unit/main.rs"
 
 [dependencies]
 clap = { workspace = true, features = ["derive"] }
+clap_complete = "4"
 mxmlc-cli = { workspace = true }
 
 [dev-dependencies]

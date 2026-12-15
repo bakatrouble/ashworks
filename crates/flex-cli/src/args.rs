@@ -9,13 +9,14 @@
 
 use clap::{Args as ClapArgs, Parser, Subcommand};
 
-/// Top-level `flex` command: `build` and `check` subcommands.
+/// Top-level `flex` command: `build`, `check` and `dump-config`
+/// subcommands over the pipeline, plus `completions`.
 #[derive(Debug, Parser)]
 #[command(
     name = "flex",
     version,
-    about = "Apache Flex modern CLI (build/check over the mxmlc pipeline)",
-    long_about = "Modern Apache Flex command line. Compilation itself is delegated to the mxmlc pipeline (mxmlc-cli), so diagnostics, exit codes and SWF output match an equivalent mxmlc invocation.",
+    about = "Apache Flex modern CLI (build/check/dump-config over the mxmlc pipeline)",
+    long_about = "Modern Apache Flex command line. Compilation itself is delegated to the mxmlc pipeline (mxmlc-cli), so diagnostics, exit codes and SWF output match an equivalent mxmlc invocation. `flex completions <shell>` prints shell completions generated from this command line definition.",
     subcommand_required = true,
     arg_required_else_help = true
 )]
@@ -33,11 +34,17 @@ pub enum Command {
     /// Run the full diagnostic pipeline without writing outputs
     /// (the `mxmlc --check` path).
     Check(CheckArgs),
+    /// Write the effective configuration dump for an invocation
+    /// (the `mxmlc --dump-config` path; the forwarded invocation
+    /// then proceeds exactly as `mxmlc` does after dumping).
+    DumpConfig(DumpConfigArgs),
+    /// Print shell completions for `flex` to stdout.
+    Completions(CompletionsArgs),
 }
 
-/// Flags shared by `build` and `check` (everything except the
-/// build-only `--output`; `check` takes no `--output` because it
-/// never writes an output file).
+/// Flags shared by `build`, `check` and `dump-config` (everything
+/// except each subcommand's own `--output`; `check` takes no
+/// `--output` because it never writes an output file).
 #[derive(Debug, Default, ClapArgs)]
 pub struct CommonArgs {
     /// Flex framework directory (the `mxmlc` `--flexlib`).
@@ -154,4 +161,37 @@ pub struct CheckArgs {
     /// repeated `--target` specs to check several targets.
     #[arg(value_name = "TARGET")]
     pub targets: Vec<String>,
+}
+
+/// `flex dump-config` arguments: the shared config flags plus the
+/// dump destination. There is no SWF `--output` here — `-o` names
+/// the dump file and translates to the pipeline's `--dump-config`.
+#[derive(Debug, ClapArgs)]
+pub struct DumpConfigArgs {
+    /// Shared build/check flags.
+    #[command(flatten)]
+    pub common: CommonArgs,
+
+    /// Configuration dump file to write (required). Translated to
+    /// `mxmlc --dump-config=<file>`; it does not set the pipeline's
+    /// SWF `--output`.
+    #[arg(short = 'o', long = "output", value_name = "filename", required = true)]
+    pub output: String,
+
+    /// Source file the dump is resolved for. Exactly one in
+    /// single-file mode; use repeated `--target` specs to name
+    /// several targets.
+    #[arg(value_name = "TARGET")]
+    pub targets: Vec<String>,
+}
+
+/// `flex completions` arguments. The script is generated from the
+/// live clap `Command` (see `crate::run`); nothing here reaches the
+/// compile pipeline.
+#[derive(Debug, ClapArgs)]
+pub struct CompletionsArgs {
+    /// Shell to generate completions for: `bash`, `elvish`, `fish`,
+    /// `powershell` or `zsh`.
+    #[arg(value_name = "shell")]
+    pub shell: clap_complete::Shell,
 }

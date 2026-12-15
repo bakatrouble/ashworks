@@ -105,6 +105,8 @@ fn top_level_help_version_and_bare_invocation() {
     assert!(out.contains("Usage: flex"), "stdout: {out}");
     assert!(out.contains("build"), "stdout: {out}");
     assert!(out.contains("check"), "stdout: {out}");
+    assert!(out.contains("dump-config"), "stdout: {out}");
+    assert!(out.contains("completions"), "stdout: {out}");
 
     let (code, out, err) = run_flex_strs(&["--version"]);
     assert_eq!(exit_n(code), 0, "stderr: {err}");
