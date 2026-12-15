@@ -308,42 +308,16 @@ pub(crate) fn tokenize(source: &str) -> Result<TokenizeOut, ParseError> {
             Ok(Event::CData(e)) => {
                 let end = usize::try_from(reader.buffer_position()).unwrap_or(usize::MAX);
                 let content_start = end.saturating_sub(e.as_ref().len() + 3);
-                if depth == 0 {
-                    // CDATA markup in Misc: before the root it is
-                    // `MarkupNotRecognizedInProlog`, after the root the
-                    // misc scanner expects a comment (`XMLDocument-
-                    // ScannerMMImpl.java:1270-1287` trailing section).
-                    let message = if seen_open {
-                        "Comment must start with \"<!--\".".to_string()
-                    } else {
-                        "The markup in the document preceding the root element must be well-formed."
-                            .to_string()
-                    };
-                    let offset = content_start.saturating_sub(7);
-                    let (line, col) = super::checks::position_after(source, offset);
-                    return Err(ParseError::ScannerError {
-                        message,
-                        line,
-                        col,
-                        colon: false,
-                    });
-                }
-                if let Some(error) =
-                    super::refs::scan_invalid_chars(source, content_start, end.saturating_sub(3))
-                {
-                    return Err(error);
-                }
-                // The CDATA token begins at its `<` (`<![CDATA[`).
-                let (line, col) =
-                    super::checks::position_after(source, content_start.saturating_sub(9));
-                push_text(
+                super::tokenize_misc::cdata_block(
+                    source,
+                    end,
+                    content_start,
+                    &e,
+                    depth,
+                    seen_open,
                     &mut toks,
-                    e.xml_content(XmlVersion::Implicit1_0).into_owned(),
-                    line,
-                    col,
-                    true,
                     &mut last_text_in_cdata,
-                );
+                )?;
             }
             Ok(Event::PI(e)) => {
                 let end = usize::try_from(reader.buffer_position()).unwrap_or(usize::MAX);
@@ -357,20 +331,7 @@ pub(crate) fn tokenize(source: &str) -> Result<TokenizeOut, ParseError> {
             Ok(Event::Comment(e)) => {
                 let end = usize::try_from(reader.buffer_position()).unwrap_or(usize::MAX);
                 let content_start = end.saturating_sub(e.as_ref().len() + 7);
-                let content_end = end.saturating_sub(3);
-                if let Some(rel) = source
-                    .get(content_start + 4..content_end)
-                    .and_then(|s| s.find("--"))
-                {
-                    let offset = content_start + 4 + rel + 2;
-                    let (line, col) = super::checks::position_after(source, offset);
-                    return Err(ParseError::ScannerError {
-                        message: "The string \"--\" is not permitted within comments.".to_string(),
-                        line,
-                        col,
-                        colon: false,
-                    });
-                }
+                super::tokenize_misc::comment_block(source, end, content_start)?;
             }
             Ok(Event::Decl(_)) => {
                 // `<?xml …?>` outside offset 0 arrives as a Decl event
@@ -388,30 +349,7 @@ pub(crate) fn tokenize(source: &str) -> Result<TokenizeOut, ParseError> {
                 let end = usize::try_from(reader.buffer_position()).unwrap_or(usize::MAX);
                 let name = e.into_inner().into_owned();
                 let start = end.saturating_sub(name.len() + 2);
-                // quick-xml delivers everything between `&` and `;` as
-                // one general reference — including names with spaces
-                // (`& b;`) and invalid character references (`&#xZZ;`):
-                // the Xerces reference rules arbitrate all of them.
-                super::refs::parse_reference(source, start)?;
-                let text = match name.as_str() {
-                    "amp" => "&".to_string(),
-                    "lt" => "<".to_string(),
-                    "gt" => ">".to_string(),
-                    "quot" => "\"".to_string(),
-                    "apos" => "'".to_string(),
-                    _ => {
-                        // A validated character reference (`#…`).
-                        let rest = name.strip_prefix('#').unwrap_or_default();
-                        let (radix, digits) = match rest.strip_prefix('x') {
-                            Some(hex) => (16, hex),
-                            None => (10, rest),
-                        };
-                        u32::from_str_radix(digits, radix)
-                            .ok()
-                            .and_then(char::from_u32)
-                            .map_or_else(String::new, |c| c.to_string())
-                    }
-                };
+                let text = super::tokenize_misc::reference_text(source, start, &name)?;
                 let (line, col) = super::checks::position_after(source, start);
                 push_text(&mut toks, text, line, col, false, &mut last_text_in_cdata);
             }

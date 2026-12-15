@@ -17,6 +17,7 @@ mod scan;
 mod scan_fault;
 mod tagcheck;
 mod tokenize;
+mod tokenize_misc;
 
 pub use checks::xml_problem;
 

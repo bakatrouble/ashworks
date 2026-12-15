@@ -108,6 +108,7 @@ pub fn check_sources_both(files: &[(&str, &str)]) -> (Vec<CheckDiagnostic>, Vec<
     (out, warns)
 }
 
+mod arg_coerce;
 mod checks;
 mod inheritance;
 mod meta;
