@@ -1,0 +1,7 @@
+{
+  "id": "fxgdom-probe",
+  "tool": "javac-probe",
+  "helper": "FxgDomProbe.java",
+  "tool_args": [],
+  "note": "direct com.adobe.internal.fxg.dom residual paths: RectNode setAttribute radius/negative-value branches and getBounds, GroupNode scale-grid setAttribute/rotation exception/createGraphicContext/mask paths, GroupDefinitionNode scale-grid/id setAttribute/getScalingGrid/getTextCount"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "tool-probe",
+  "tool": "javac-probe",
+  "helper": "ToolProbe.java",
+  "tool_args": ["license.properties"],
+  "note": "direct flex2.tools: Tool.getLicenseMapFromFile valid/empty/missing-file branches and VersionInfo build/version/compare/IsNewerLibVersion branches"
+}

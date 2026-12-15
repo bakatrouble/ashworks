@@ -1,0 +1,7 @@
+{
+  "id": "asc-longtail-probe",
+  "tool": "javac-probe",
+  "helper": "AscLongtailProbe.java",
+  "tool_args": [],
+  "note": "direct residual macromedia.asc.* utilities: Multinames map surface, ProfileController/ContextStatics statics, Names lookup/grow, ParameterizedName constructors/equality, StatementListNode/AttributeListNode node helpers, Features class init and builder/object-value constructors"
+}

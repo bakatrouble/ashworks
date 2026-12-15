@@ -1,0 +1,11 @@
+{
+  "id": "aaa-compc-swc",
+  "tool": "compc",
+  "note": "produce a small real SWC (catalog + zip + library) shared by swc-cache-probe via ../aaa-compc-swc/produced.swc; compc sorted first so the artifact exists before the probe runs",
+  "args": [
+    "-source-path=.",
+    "-output=produced.swc",
+    "-include-classes",
+    "lib.Foo"
+  ]
+}

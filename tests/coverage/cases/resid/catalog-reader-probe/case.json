@@ -1,0 +1,7 @@
+{
+  "id": "catalog-reader-probe",
+  "tool": "javac-probe",
+  "helper": "CatalogReaderProbe.java",
+  "tool_args": [],
+  "note": "direct swc catalog residual paths: CatalogReader.read null stream, handleUnknownRecord, readAttribute/readAttributeLong required/optional branches, createDigestHashValue and IsNewerLibVersion"
+}

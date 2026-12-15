@@ -1,0 +1,7 @@
+{
+  "id": "zip-residual-probe",
+  "tool": "javac-probe",
+  "helper": "ZipResidualProbe.java",
+  "tool_args": [],
+  "note": "direct swc zip API: ZipEntry attribute/extra-field/clone/compressed-size/name/directory paths, AsiExtraField mode/link/dir/CRC parse branches, ExtraFieldUtils register/create/parse/merge branches"
+}
