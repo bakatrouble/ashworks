@@ -22,6 +22,7 @@ mod pbj;
 mod probe_as3type;
 mod probe_bigres;
 mod probe_fxg_exception;
+mod probe_jpeg;
 mod probe_longtail;
 mod probe_resid;
 mod probe_sweep;
