@@ -1,0 +1,7 @@
+{
+  "id": "mr-linker-probe",
+  "tool": "javac-probe",
+  "note": "CULinkable.addDep/toString via a reflectively constructed CompilationUnit over a real Source; ConsoleApplication.generate success on an empty unit list, then LinkingFailed once ThreadLocalToolkit has a recording logger with errorCount>0 (LinkerConfiguration via dynamic proxy)",
+  "helper": "MrLinkerProbe.java",
+  "tool_args": []
+}

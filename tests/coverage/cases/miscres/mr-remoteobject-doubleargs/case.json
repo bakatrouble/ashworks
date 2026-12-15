@@ -1,0 +1,7 @@
+{
+  "id": "mr-remoteobject-doubleargs",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [],
+  "note": "Second <arguments> inside a RemoteObject method routes to ComponentChildNodeHandler.languageNode (MethodChildNodeHandler super branch)"
+}

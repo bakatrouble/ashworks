@@ -1,0 +1,7 @@
+{
+  "id": "mr-value-probe",
+  "tool": "javac-probe",
+  "note": "trivial residual surfaces: StringJoiner joins/ctor, SwfUtils ctor, SwfFormatException no-arg ctor, Tag iterator throw/remove arms, InvalidState* ctors, InterfaceInfo.toString, DataBindingInfo.getBindingExpressions, ArrayElementWatcher.shouldWriteSelf false branch via XMLWatcher parent, Base64 Encoder.flush with pending count, StringPrintWriter.toString, utility-class ctors (IntegerPool/DenselyPackedDecimal/NumericConversions/SystemPropertyConfigurator/MxmlCommentUtil), mxml Token.toString, flash.css StyleCondition/StyleRule/StyleSheet residuals",
+  "helper": "MrValueProbe.java",
+  "tool_args": []
+}

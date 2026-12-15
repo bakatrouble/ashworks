@@ -1,0 +1,6 @@
+{
+  "id": "mr-asdoc-inline-comment-ast",
+  "tool": "asdoc",
+  "extra_args": [],
+  "note": "ASDoc (processComments) MXML with a <!--- doc comment before a Declarations fx:Component: InlineComponentBuilder transfers node.comment via MxmlCommentUtil.commentToXmlComment (AST generation on, the asdoc default)"
+}

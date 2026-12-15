@@ -1,0 +1,6 @@
+{
+  "id": "mr-asdoc-inline-comment-noast",
+  "tool": "asdoc",
+  "extra_args": ["-compiler.generate-abstract-syntax-tree=false"],
+  "note": "Same ASDoc inline-component doc comment with AST generation off: InlineComponentBuilder copies node.comment verbatim onto the model"
+}
