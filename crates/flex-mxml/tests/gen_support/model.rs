@@ -42,6 +42,10 @@ const ATTR_NAMES: &[&str] = &[
     "groupingSeparator",
     "headerText",
     "height",
+    // Centered-layout properties on `mx.core.UIComponent`
+    // (`BorderContainerTests.mxml` buttons); the real harvest sees
+    // them on the base class.
+    "horizontalCenter",
     "id",
     "includeIn",
     "initialize",
@@ -66,6 +70,11 @@ const ATTR_NAMES: &[&str] = &[
     "paddingRight",
     "paddingTop",
     "position",
+    // `preliminaryWidth`/`preliminaryHeight` on
+    // `spark.components.supportClasses.SkinnableComponent`
+    // (`ImageTests.mxml`); the real harvest sees them on the base.
+    "preliminaryHeight",
+    "preliminaryWidth",
     "propertyName",
     "requireSelection",
     "required",
@@ -91,6 +100,7 @@ const ATTR_NAMES: &[&str] = &[
     "valueExpression",
     "verbose",
     "version",
+    "verticalCenter",
     "visible",
     "waitEvent",
     "waitTarget",
