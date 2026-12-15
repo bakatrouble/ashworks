@@ -199,16 +199,13 @@ pub(crate) struct Args {
     #[arg(long = "load-config", value_name = "filename")]
     pub(crate) load_config: Vec<String>,
 
-    /// Whether any `-load-config+=` append was used (set post-parse from raw
-    /// argv; `normalize_java_flags` strips the `+`). When true, the default
-    /// config loads first, mirroring Java append semantics.
+    /// Whether any `-load-config+=` append was used (post-parse);
+    /// when true the default config loads first (Java append semantics).
     #[arg(skip)]
     pub(crate) load_config_append: bool,
 
-    /// Project file (`flex.toml`) to compile (new surface; no Java
-    /// counterpart). Without it, a `flex.toml` discovered in cwd/parents
-    /// applies only when no file-spec was given. CLI flags beat the
-    /// project file, which beats `flex-config.xml` defaults.
+    /// Project file (`flex.toml`); CLI flags beat it, it beats
+    /// `flex-config.xml` defaults (no Java counterpart).
     #[arg(long = "project", value_name = "filename")]
     pub(crate) project: Option<String>,
 
@@ -276,15 +273,13 @@ pub(crate) struct Args {
     #[arg(long = "accessible", value_name = "bool", num_args = 0..=1, require_equals = true, default_missing_value = "true")]
     pub(crate) accessible: Option<bool>,
 
-    /// Source-path roots for package-structured lookups (repeatable,
-    /// comma-separated like Java `-source-path=foo,bar`; `{locale}` and
-    /// `${flexlib}` expand). The target's own directory is always first.
+    /// Source-path roots (repeatable, comma-separated); `{locale}` and
+    /// `${flexlib}` expand. The target's directory is always first.
     #[arg(long = "source-path", value_name = "path")]
     pub(crate) source_path: Vec<String>,
 
-    /// Locales for resource-bundle handling (repeatable, comma-separated
-    /// like Java `-locale=en_US,ja_JP`); expands `{locale}` in source-path
-    /// and library-path entries and loads `locale/<locale>` RB SWCs.
+    /// Locales (repeatable, comma-separated); expands `{locale}` in
+    /// paths and loads `locale/<locale>` RB SWCs.
     #[arg(long = "locale", value_name = "locale")]
     pub(crate) locale: Vec<String>,
 
