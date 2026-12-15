@@ -140,10 +140,8 @@ const LIST_VARS: &[(&str, &str)] = &[
     ("runtime-shared-library-path", "runtime-shared-library-path"),
 ];
 
-/// Detect the reference `AmbiguousParse` case on the normalized argv: a
-/// list-valued option written without `=`, followed by more than one
-/// token and no later option to terminate its value run (so the trailing
-/// tokens could equally be this option's values or the file specs).
+/// Detect the `AmbiguousParse` case: list-valued option without `=`
+/// followed by >1 token and no terminating option.
 pub(crate) fn ambiguous_list_var(args: &[String]) -> Option<&'static str> {
     for (idx, arg) in args.iter().enumerate() {
         if arg == "--" {
@@ -171,12 +169,9 @@ pub(crate) fn ambiguous_list_var(args: &[String]) -> Option<&'static str> {
     None
 }
 
-/// `mxmlc` command-line surface (covered subset).
-///
-/// Short help names mirror the Java CLI (`-output`, `-load-config`,
-/// `-dump-config`, `-link-report`); the parser also accepts the
-/// `--double-dash` spelling for every flag, and single-dash long flags are
-/// rewritten by [`normalize_java_flags`] before parsing.
+/// `mxmlc` command-line surface (covered subset). Help names mirror
+/// the Java CLI; `--double-dash` spellings are accepted, and
+/// single-dash longs are rewritten by [`normalize_java_flags`].
 #[derive(Debug, Parser)]
 #[command(
     name = "mxmlc-cli",
@@ -346,12 +341,9 @@ pub(crate) struct Args {
     #[arg(long = "frames.frame", value_name = "label,classname...")]
     pub(crate) frames_frame: Vec<String>,
 
-    /// One multi-target specification; repeatable. Value form:
-    /// `<source>[=<output>]`, optionally prefixed `app:`/`library:`
-    /// (see the `multi_target` module). Any `--target` switches the
-    /// invocation to multi-target mode (all targets attempted, shared
-    /// immutable loads, exit == total error count); a bare file-spec
-    /// keeps the reference `OnlyOneSource` single-target behavior.
+    /// Multi-target spec `<source>[=<output>]` (repeatable; see the
+    /// `multi_target` module). Any `--target` enables multi-target
+    /// mode; bare file-specs keep single-target behavior.
     #[arg(long = "target", value_name = "source[=output]")]
     pub(crate) target: Vec<String>,
 
