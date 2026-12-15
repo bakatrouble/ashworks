@@ -1,0 +1,7 @@
+{
+  "id": "collections-probe",
+  "tool": "javac-probe",
+  "helper": "CollectionsProbe.java",
+  "tool_args": [],
+  "note": "QNameSet/MultiNameMap/LinkedQNameMap/NameMappings/MimeMappings, flex2.compiler.util.graph (DependencyGraph/Algorithms/Edge/Vertex/Graph), CompilerControl, SwcDependencyInfoImpl visitor, PrefixMapping and LineNumberMap/DualModeLineNumberMap residual getters"
+}

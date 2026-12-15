@@ -1,0 +1,7 @@
+{
+  "id": "config-probe",
+  "tool": "javac-probe",
+  "helper": "ConfigProbe.java",
+  "tool_args": [],
+  "note": "FileConfigurator load/Handler/formatBuffer branches (root, ignore, child file-path, unknown var, append), ConfigurationInfo.setSetterMethod, SystemPropertyConfigurator.load, CommandLineConfigurator parse/brief/usage/syntax"
+}

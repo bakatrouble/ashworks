@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<flex-config>
+  <compiler>
+    <debug>true</debug>
+    <fonts>
+      <max-cached-fonts>64</max-cached-fonts>
+      <max-glyphs-per-face>2048</max-glyphs-per-face>
+    </fonts>
+    <source-path append="true">
+      <path-element>.</path-element>
+    </source-path>
+    <namespaces>
+      <namespace>
+        <uri>urn:utilconf</uri>
+        <manifest>uc-manifest.xml</manifest>
+      </namespace>
+    </namespaces>
+  </compiler>
+</flex-config>

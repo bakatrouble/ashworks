@@ -1,0 +1,7 @@
+{
+  "id": "cfg-child-load",
+  "tool": "mxmlc",
+  "main": "CfgChildMain.as",
+  "extra_args": ["-load-config+=uc-custom.xml", "-dump-config=uc-dump.xml", "-source-path=."],
+  "note": "-load-config with <fonts> cfg setters, a namespace manifest, append source-path and -dump-config -> FileConfigurator Handler, NamespacesConfiguration.cfgNamespace, FontsConfiguration and formatBuffer under a real mxmlc run"
+}
