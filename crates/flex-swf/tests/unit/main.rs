@@ -7,6 +7,7 @@
 )]
 
 mod limits;
+mod probe_resid;
 mod probe_tags;
 mod probe_values;
 mod raw;

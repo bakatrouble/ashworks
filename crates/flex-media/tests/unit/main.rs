@@ -19,6 +19,7 @@ mod image;
 mod java_hash;
 mod mp3;
 mod pbj;
+mod probe_resid;
 mod stub;
 mod svg;
 mod svg_clip_mask;

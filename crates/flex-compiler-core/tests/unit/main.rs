@@ -53,6 +53,7 @@ mod prelink;
 mod prelink_codegen;
 mod prelink_generated;
 mod probe_i18n;
+mod probe_resid;
 mod recovery;
 mod renderer_origin;
 mod renderer_units;
