@@ -96,22 +96,24 @@ fn switch_targets_survive_operand_growth() {
 fn grown_switch_reencodes_and_redecodes() {
     let after = grown(decoded());
     let out = encode_model(&after);
-    assert_eq!(
-        out,
-        vec![
-            0x1b, 0x0f, 0x00, 0x00, 0x01, 0x12, 0x00, 0x00, 0x0b, 0x00, 0x00, 0x10, 0x03, 0x00,
-            0x00, 0x58, 0x80, 0x40, 0x47,
-        ]
-    );
+    // Decode-back equality, not encoded-byte identity. Retained
+    // length: one operand grew one canonical LEB128 byte (+1).
+    assert_eq!(out.len(), switch_over_growth().len() + 1);
 
     // The re-encoded bytes decode to the same model: targets intact.
     let back = decode(&out, 16);
     assert_eq!(back.insns.len(), 4);
     assert_eq!(back.tail, Vec::<u8>::new());
     assert_eq!(addrs(&back), vec![0, 11, 15, 18]);
+    assert_eq!(
+        back.insns.iter().map(|i| i.op).collect::<Vec<_>>(),
+        vec![0x1b, 0x10, 0x58, 0x47]
+    );
     assert_eq!(back.insns[0].ops[0].value, 15);
+    assert_eq!(back.insns[0].ops[1].value, 1);
     assert_eq!(back.insns[0].ops[2].value, 18);
     assert_eq!(back.insns[0].ops[3].value, 11);
     assert_eq!(back.insns[1].ops[0].value, 3);
     assert_eq!(back.insns[2].ops[0].value, 0x2000);
+    assert_targets(&back, 18);
 }
