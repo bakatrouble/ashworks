@@ -14,13 +14,19 @@ use flex_compiler_core::{
     CacheStats, CompilationUnit, CompileConfig, CompileError, CompilerSlot, Driver, NoPreLink,
     NullBenchmark, Source, SubCompiler, SymbolTable, mime,
 };
+use flex_mxml::r#gen::{ComponentInfo, PropertyInfo};
 
 /// Synthetic source grammar for the fake compiler:
 /// `class <qname> members a,b` declares a definition + census row,
-/// `def <qname>` a bare definition, `use <qname>` a dependency; all
-/// other lines are body text only `generate` sees.
+/// `def <qname>` a bare definition, `use <qname>` a dependency,
+/// `useview <qname>` registers a merged component view whose `label`
+/// property type comes from the test-controlled `view_type` (the
+/// stand-in for a SWC/manifest harvest: it can change without the
+/// source, symbols, or external classes changing); all other lines
+/// are body text only `generate` sees.
 struct Fake {
     log: Rc<RefCell<Vec<String>>>,
+    view_type: Rc<RefCell<String>>,
 }
 
 impl SubCompiler for Fake {
@@ -67,6 +73,17 @@ impl SubCompiler for Fake {
                 }
                 ["def", qname] => unit.add_definition((*qname).to_string()),
                 ["use", qname] => unit.add_dependency((*qname).to_string()),
+                ["useview", qname] => {
+                    let mut info = ComponentInfo::default();
+                    let property = PropertyInfo {
+                        type_name: Some(self.view_type.borrow().clone()),
+                        writable: true,
+                        ..PropertyInfo::default()
+                    };
+                    info.properties.insert("label".to_string(), property);
+                    info.default_property = Some("label".to_string());
+                    unit.mxml_components.push(((*qname).to_string(), info));
+                }
                 _ => {}
             }
         }
@@ -113,7 +130,22 @@ impl SubCompiler for Fake {
             })
             .collect();
         external.sort();
-        unit.bytes = Some(format!("{text}|ext={}", external.join(";")).into_bytes());
+        let mut views: Vec<String> = unit
+            .mxml_components
+            .iter()
+            .map(|(qname, info)| {
+                let label_type = info
+                    .properties
+                    .get("label")
+                    .and_then(|property| property.type_name.as_deref())
+                    .unwrap_or("");
+                format!("{qname}.label:{label_type}")
+            })
+            .collect();
+        views.sort();
+        unit.bytes = Some(
+            format!("{text}|ext={}|view={}", external.join(";"), views.join(";")).into_bytes(),
+        );
         unit.generated_text = Some("generated".to_string());
         Ok(())
     }
@@ -148,9 +180,20 @@ struct Outcome {
 /// Compile `sources` ((name, text) pairs) with a fresh driver.
 /// `cache_dir = None` is the clean (pre-cache) pipeline.
 fn run_compile(cache_dir: Option<&Path>, options: &str, sources: &[(&str, &str)]) -> Outcome {
+    run_compile_view(cache_dir, options, sources, "String")
+}
+
+/// [`run_compile`] with the harvested component-view property type.
+fn run_compile_view(
+    cache_dir: Option<&Path>,
+    options: &str,
+    sources: &[(&str, &str)],
+    view_type: &str,
+) -> Outcome {
     let log = Rc::new(RefCell::new(Vec::new()));
     let fake = Fake {
         log: Rc::clone(&log),
+        view_type: Rc::new(RefCell::new(view_type.to_string())),
     };
     let config = CompileConfig {
         incremental_cache_dir: cache_dir.map(Path::to_path_buf),
@@ -307,4 +350,43 @@ fn options_change_misses_and_rebuilds() {
     assert_eq!(changed.bytes, cold.bytes, "same sources, same output");
     let warm = run_compile(Some(&cache), "strict=true", &two_sources(HELPER_V1));
     assert!(warm.generate_calls.is_empty(), "new options now cached");
+}
+
+#[test]
+fn component_view_change_invalidates_without_source_change() {
+    // Gap 3 regression: the harvested component view changes (here
+    // the `label` property type) while source text, symbols, and
+    // external classes stay identical. Keys-only hashing stale-hit
+    // this case; the view contents must miss and regenerate.
+    let dir = scratch("view");
+    let cache = dir.join("cache");
+    let view_source = "def app.Main\nuseview spark.components.Button\nbody-main\n";
+    let sources = [("Main.as", view_source)];
+
+    let cold = run_compile_view(Some(&cache), "", &sources, "String");
+    assert_eq!(cold.generate_calls, vec!["Main.as".to_string()]);
+
+    let warm = run_compile_view(Some(&cache), "", &sources, "String");
+    assert!(
+        warm.generate_calls.is_empty(),
+        "identical view must hit: {:?}",
+        warm.generate_calls
+    );
+    assert_eq!(warm.bytes, cold.bytes);
+
+    let changed = run_compile_view(Some(&cache), "", &sources, "int");
+    assert_eq!(
+        changed.generate_calls,
+        vec!["Main.as".to_string()],
+        "view-only change must regenerate, not stale-hit"
+    );
+    assert_eq!(changed.stats.expect("cache on").hits, 0);
+    assert_ne!(changed.bytes, cold.bytes, "view change moves the output");
+
+    let clean = run_compile_view(None, "", &sources, "int");
+    assert_eq!(changed.bytes, clean.bytes, "cached output == clean output");
+
+    let rewarm = run_compile_view(Some(&cache), "", &sources, "int");
+    assert!(rewarm.generate_calls.is_empty(), "new view now cached");
+    assert_eq!(rewarm.bytes, clean.bytes);
 }

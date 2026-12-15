@@ -35,4 +35,11 @@ pub struct Toggles {
         num_args = "0..=1"
     )]
     pub verbose_stacktraces: Option<String>,
+
+    /// Persistent per-unit cache directory (port-only
+    /// `--incremental-cache-dir`; same spelling/semantics as
+    /// `mxmlc-cli`, see `docs/workflow/incremental.md`). Absent
+    /// disables the cache entirely.
+    #[flex(compat = "incremental-cache-dir", value_name = "dir")]
+    pub incremental_cache_dir: Option<String>,
 }

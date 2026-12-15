@@ -6,6 +6,8 @@
 
 use std::collections::HashSet;
 
+use flex_mxml::r#gen::{ComponentInfo, PropertyInfo};
+
 use crate::{CompilationUnit, SymbolTable};
 
 /// Stable FNV-1a 64-bit hasher (the std hasher is keyed per process,
@@ -167,6 +169,128 @@ fn resolve_hash(hash: &mut Hash64, unit: &CompilationUnit) {
     hash.texts(state.import_definitions.iter().map(String::as_str));
 }
 
+fn bool_events_hash(hash: &mut Hash64, events: &[(String, bool)]) {
+    let mut sorted: Vec<(&str, bool)> = events
+        .iter()
+        .map(|(name, committing)| (name.as_str(), *committing))
+        .collect();
+    sorted.sort_unstable();
+    hash.count(u64::try_from(sorted.len()).unwrap_or(u64::MAX));
+    for (name, committing) in sorted {
+        hash.text(name);
+        hash.boolean(committing);
+    }
+}
+
+fn property_hash(hash: &mut Hash64, info: &PropertyInfo) {
+    hash.opt_text(info.type_name.as_ref());
+    hash.boolean(info.writable);
+    hash.boolean(info.percent_proxy);
+    hash.opt_text(info.percent_proxy_name.as_ref());
+    hash.opt_text(info.format.as_ref());
+    hash.opt_text(info.instance_type.as_ref());
+    hash.opt_text(info.array_element_type.as_ref());
+    hash.boolean(info.bindable);
+    bool_events_hash(hash, &info.bindable_events);
+    hash.boolean(info.is_const);
+    hash.boolean(info.is_static);
+    hash.boolean(info.is_getter);
+    hash.boolean(info.is_setter);
+}
+
+fn opt_string_map_hash(
+    hash: &mut Hash64,
+    values: &std::collections::HashMap<String, Option<String>>,
+) {
+    let mut rows: Vec<(&String, &Option<String>)> = values.iter().collect();
+    rows.sort_by(|a, b| a.0.cmp(b.0));
+    hash.count(u64::try_from(rows.len()).unwrap_or(u64::MAX));
+    for (name, value) in rows {
+        hash.text(name);
+        hash.opt_text(value.as_ref());
+    }
+}
+
+fn string_map_hash(hash: &mut Hash64, values: &std::collections::HashMap<String, String>) {
+    let mut rows: Vec<(&String, &String)> = values.iter().collect();
+    rows.sort_by(|a, b| a.0.cmp(b.0));
+    hash.count(u64::try_from(rows.len()).unwrap_or(u64::MAX));
+    for (name, value) in rows {
+        hash.text(name);
+        hash.text(value);
+    }
+}
+
+/// Sorted hash of one merged component view: every field the MXML
+/// lowering reads (properties, methods, styles, effects, excludes,
+/// events, bindables, deprecation, frame factory), key-sorted where
+/// the storage is a map/set so harvest order cannot alias.
+fn component_info_hash(hash: &mut Hash64, info: &ComponentInfo) {
+    let mut properties: Vec<(&String, &PropertyInfo)> = info.properties.iter().collect();
+    properties.sort_by(|a, b| a.0.cmp(b.0));
+    hash.count(u64::try_from(properties.len()).unwrap_or(u64::MAX));
+    for (name, property) in properties {
+        hash.text(name);
+        property_hash(hash, property);
+    }
+    hash.texts(info.methods.iter().map(String::as_str));
+    let mut method_events: Vec<(&String, &Vec<(String, bool)>)> =
+        info.method_bindable_events.iter().collect();
+    method_events.sort_by(|a, b| a.0.cmp(b.0));
+    hash.count(u64::try_from(method_events.len()).unwrap_or(u64::MAX));
+    for (name, events) in method_events {
+        hash.text(name);
+        bool_events_hash(hash, events);
+    }
+    hash.texts(info.style_methods.iter().map(String::as_str));
+    string_map_hash(hash, &info.method_return_types);
+    bool_events_hash(hash, &info.class_bindable_events);
+    opt_string_map_hash(hash, &info.styles);
+    opt_string_map_hash(hash, &info.style_formats);
+    hash.texts(info.effects.iter().map(String::as_str));
+    let mut excludes: Vec<(&str, &str)> = info
+        .excludes
+        .iter()
+        .map(|(name, kind)| (name.as_str(), kind.as_str()))
+        .collect();
+    excludes.sort_unstable();
+    hash.count(u64::try_from(excludes.len()).unwrap_or(u64::MAX));
+    for (name, kind) in excludes {
+        hash.text(name);
+        hash.text(kind);
+    }
+    hash.opt_text(info.default_property.as_ref());
+    hash.texts(info.ancestors.iter().map(String::as_str));
+    hash.texts(info.events.iter().map(String::as_str));
+    string_map_hash(hash, &info.event_types);
+    hash.boolean(info.imxmlobject);
+    match &info.deprecated {
+        Some(deprecated) => {
+            hash.feed(&[1]);
+            hash.opt_text(deprecated.since.as_ref());
+            hash.opt_text(deprecated.replacement.as_ref());
+            hash.opt_text(deprecated.message.as_ref());
+        }
+        None => hash.feed(&[0]),
+    }
+    hash.boolean(info.class_bindable);
+    hash.opt_text(info.frame_factory_class.as_ref());
+}
+
+fn components_hash(hash: &mut Hash64, unit: &CompilationUnit) {
+    let mut rows: Vec<(&String, &ComponentInfo)> = unit
+        .mxml_components
+        .iter()
+        .map(|(qname, info)| (qname, info))
+        .collect();
+    rows.sort_by(|a, b| a.0.cmp(b.0));
+    hash.count(u64::try_from(rows.len()).unwrap_or(u64::MAX));
+    for (qname, info) in rows {
+        hash.text(qname);
+        component_info_hash(hash, info);
+    }
+}
+
 /// Fingerprint of everything a `generate` call can observe on the
 /// unit itself before it runs: the driver-filled fields
 /// (`placeholders`, `external_classes`, entry ordinals, file-private
@@ -211,12 +335,10 @@ pub(crate) fn unit_state_hash(unit: &CompilationUnit) -> u64 {
     hash.texts(unit.resource_bundle_history.iter().map(String::as_str));
     hash.texts(unit.resource_bundles.iter().map(String::as_str));
     hash.texts(unit.mxml_known_defs.iter().map(String::as_str));
-    // Component-view keys only: view contents are a documented slice-1
-    // gap (see docs/workflow/incremental.md).
-    hash.count(u64::try_from(unit.mxml_components.len()).unwrap_or(u64::MAX));
-    for (qname, _) in &unit.mxml_components {
-        hash.text(qname);
-    }
+    // Component-view contents (slice 2, Gap 3): a SWC/manifest change
+    // that alters a view without touching source, symbols, or external
+    // classes must still miss the cache.
+    components_hash(&mut hash, unit);
     hash.count(u64::try_from(unit.embeds.len()).unwrap_or(u64::MAX));
     for embed in &unit.embeds {
         hash.text(&embed.class_name);

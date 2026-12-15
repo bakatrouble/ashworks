@@ -1,0 +1,38 @@
+//! Persistent-cache wiring for the payload compile (slice 2):
+//! the opt-in `--incremental-cache-dir` plus the adapter-options
+//! fingerprint hashed into every cache key. Same spelling and
+//! semantics as `mxmlc-cli` (see `docs/workflow/incremental.md`);
+//! compc drives no check-mode or kept-generated-sources path
+//! here, so no exclusions apply.
+
+use flex_compiler_core::CompileConfig;
+
+use crate::args::CompcArgs;
+use crate::config::Config;
+
+/// Driver config for `compile_payloads`: the previous
+/// `CompileConfig::default()` pipeline plus the two cache fields.
+/// With the flag absent the cache hook stays inert and the
+/// pipeline is byte-identical to before.
+pub(super) fn driver_config(args: &CompcArgs, config: &Config) -> CompileConfig {
+    let incremental_options = format!(
+        "debug={};optimize={};strict={};flexlib={};target_player={};\
+         source_path={:?};keep_as3_metadata={:?};locales={:?}",
+        config.debug,
+        config.optimize,
+        config.strict,
+        config.flexlib,
+        config.target_player,
+        args.source_path,
+        config.keep_as3_metadata,
+        config.locales,
+    );
+    CompileConfig {
+        incremental_cache_dir: args
+            .incremental_cache_dir
+            .as_deref()
+            .map(std::path::PathBuf::from),
+        incremental_options,
+        ..CompileConfig::default()
+    }
+}

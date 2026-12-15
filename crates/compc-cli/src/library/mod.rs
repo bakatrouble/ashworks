@@ -20,6 +20,7 @@ use crate::deps;
 use crate::order::{self, UnitDefs};
 use crate::roots::Roots;
 
+pub(crate) mod cache_wire;
 pub(crate) mod defs;
 pub mod digest;
 pub(crate) mod export;
@@ -190,8 +191,8 @@ fn compile_payloads(
     units: &mut [Unit],
 ) {
     use flex_compiler_core::{
-        AscAdapter, CompileConfig, DependencyPreLink, Driver, NullBenchmark, PreLinkConfig, Source,
-        SourcePath, SubCompiler, SwcLibpath, SymbolTable,
+        AscAdapter, DependencyPreLink, Driver, NullBenchmark, PreLinkConfig, Source, SourcePath,
+        SubCompiler, SwcLibpath, SymbolTable,
     };
     let libs = Path::new(&config.flexlib).join("libs");
     let player_dir = libs.join("player").join(&config.target_player);
@@ -222,7 +223,7 @@ fn compile_payloads(
     asc.strict = config.strict;
     let mut bench = NullBenchmark;
     let mut driver = Driver::new(
-        CompileConfig::default(),
+        cache_wire::driver_config(args, config),
         vec![&asc as &dyn SubCompiler],
         &mut bench,
     );

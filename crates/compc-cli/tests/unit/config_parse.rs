@@ -151,6 +151,9 @@ const ACCEPT_CASES: &[&[&str]] = &[
     &["-verbose-stacktraces"],
     &["-verbose-stacktraces=true"],
     &["-verbose-stacktraces=maybe"],
+    &["--incremental-cache-dir=/tmp/cache"],
+    &["-incremental-cache-dir=/tmp/cache"],
+    &["--incremental-cache-dir", "/tmp/cache"],
 ];
 
 #[test]
@@ -220,7 +223,15 @@ fn matrix_rejects_duplicates_missing_and_invalid() {
             &["-verbose-stacktraces=a", "-verbose-stacktraces=b"],
             only_once("verbose-stacktraces"),
         ),
+        (
+            &["--incremental-cache-dir=a", "--incremental-cache-dir=b"],
+            only_once("incremental-cache-dir"),
+        ),
         (&["-output"], expected_one("output")),
+        (
+            &["--incremental-cache-dir"],
+            expected_one("incremental-cache-dir"),
+        ),
         (&["-flexlib"], expected_one("flexlib")),
         (&["-link-report"], expected_one("link-report")),
         (&["-size-report"], expected_one("size-report")),

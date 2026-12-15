@@ -65,6 +65,9 @@ const JAVA_LONG_FLAGS: &[&str] = &[
     "benchmark",
     "strict",
     "verbose-stacktraces",
+    // Port-only (same spelling as `mxmlc-cli`; not in the Java table,
+    // listed so the single-dash spelling normalizes explicitly).
+    "incremental-cache-dir",
 ];
 
 /// Parsed `compc` invocation.
@@ -112,6 +115,9 @@ pub struct CompcArgs {
     pub diagnostics_format: Option<String>,
     /// Structured diagnostics destination file (default stdout).
     pub diagnostics_output: Option<String>,
+    /// Port-only `--incremental-cache-dir` (same spelling/semantics
+    /// as `mxmlc-cli`); `None` disables the per-unit cache.
+    pub incremental_cache_dir: Option<String>,
     pub version: bool,
     pub help: bool,
 }

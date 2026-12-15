@@ -15,6 +15,7 @@ mod deps;
 mod deps_roots;
 mod digest;
 mod factory;
+mod incremental_cache;
 mod namespace_roots;
 mod order;
 mod output;
