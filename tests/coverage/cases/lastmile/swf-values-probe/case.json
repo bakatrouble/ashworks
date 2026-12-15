@@ -1,0 +1,7 @@
+{
+  "id": "swf-values-probe",
+  "tool": "javac-probe",
+  "note": "equals/hasKeyPress over ClipActionRecord, ClipActions, MorphLineStyle, MorphGradRecord, KerningRecord, ZoneRecord; RandomAccessBuffer sized ctor, overlap write, zero-pad write and toByteArray truncation branches",
+  "helper": "SwfValuesProbe.java",
+  "tool_args": []
+}

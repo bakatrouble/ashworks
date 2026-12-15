@@ -1,0 +1,7 @@
+{
+  "id": "fxg-dom-probe",
+  "tool": "javac-probe",
+  "note": "AbstractFXGNode/RichText/Text/Fill/Transform addChild+setAttribute branches via synthetic subclasses with GraphicNode documents, ResizeMode enum init, BitmapFill/BitmapGraphic/Definition version arms, Bevel/GradientGlow/GradientBevel highlightAlpha/shadowAlpha/super/>15-entries arms, FXGVersion null/self/non-version/error arms, fxg FileResolver no-arg ctor + resolve/openStream arms",
+  "helper": "FxgDomLastMileProbe.java",
+  "tool_args": []
+}

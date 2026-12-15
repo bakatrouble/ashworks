@@ -1,0 +1,7 @@
+{
+  "id": "sax-logger-probe",
+  "tool": "javac-probe",
+  "note": "AbstractFXGVersionHandler base init()/null-map/first-insert/new-URI register arms via bare subclass, FXGSAXParser SAXException catch (malformed+empty input) and ParserConfigurationException catch (bogus SAXParserFactory system property, restored after), FlexLoggerAdapter ERROR/WARN/INFO/DEBUG/null-message arms via a proxy Logger in ThreadLocalToolkit",
+  "helper": "SaxLoggerProbe.java",
+  "tool_args": []
+}

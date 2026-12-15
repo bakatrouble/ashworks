@@ -1,0 +1,7 @@
+{
+  "id": "swf-tags-probe",
+  "tool": "javac-probe",
+  "note": "equals (equal/differing/null arms) and hashCode/getReferences over SetBackgroundColor, SymbolClass, ExportAssets, DefineFontAlignZones, DefineBitsJPEG3, DefineFont2, ProductInfo, EnableDebugger, DebugID, ScriptLimits, FrameLabel, FileAttributes, EnableTelemetry, DefineVideoStream, CSMTextSettings, DefineSceneAndFrameLabelData, DefineFontInfo",
+  "helper": "SwfTagsLastMileProbe.java",
+  "tool_args": []
+}
