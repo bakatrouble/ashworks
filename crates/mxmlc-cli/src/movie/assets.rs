@@ -153,7 +153,7 @@ fn wanted_cursor_symbols(
     // Symbols whose `_class_embed_css_…` generated unit the link
     // actually carries (`_Styles` kept-block embeds: cursors,
     // `cursorStretch`, …) win over the legacy Busy+drag enumeration.
-    let wanted = match derived {
+    match derived {
         Some(symbols) if !symbols.is_empty() => symbols,
         _ => {
             let drag = linked.contains("mx.managers:DragManager")
@@ -168,8 +168,7 @@ fn wanted_cursor_symbols(
             }
             wanted
         }
-    };
-    wanted
+    }
 }
 
 /// `Assets.swf` named symbols whose generated `_class_embed_css_…` unit the

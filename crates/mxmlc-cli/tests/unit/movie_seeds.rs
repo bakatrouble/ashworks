@@ -1,8 +1,8 @@
-//! Frame-seed ordering: `unit.extraClasses` seeding follows Java
-//! `HashSet<Name>` iteration (JDK8 buckets at capacity 16), not the
-//! recorded `[FlexInit, Styles]` order. Bucket expectations verified
-//! against reference frame-2 instance order (SvcApp seeds Styles
-//! first; MetaApp/Main seed FlexInit first).
+//! Frame-seed ordering (batch 1 of `plan-parity-phaseout.md`):
+//! `unit.extra_classes` seed in recorded order. The reference seeded
+//! them in Java `HashSet<Name>` bucket order at capacity 16; that
+//! tiebreak was incidental — seed membership and the traverse
+//! prereq-first visit are the functional requirements.
 
 use mxmlc_cli::movie::frame_claims::frame_seeds;
 
@@ -22,22 +22,18 @@ fn app_extras(unit: &flex_linker::LinkUnit) -> Vec<String> {
 }
 
 #[test]
-fn svcapp_seeds_styles_before_flexinit() {
-    // `_SvcApp_Styles` bucket 2 < `_SvcApp_FlexInit` bucket 13: the
-    // recording order flips at seed time only.
+fn svcapp_seeds_extras_in_recorded_order() {
     let unit = root_unit(&["SvcApp"], &["_SvcApp_FlexInit", "_SvcApp_Styles"]);
     assert_eq!(
         app_extras(&unit),
-        ["_SvcApp_Styles", "_SvcApp_FlexInit"],
-        "recorded order untouched, seeds reordered"
+        ["_SvcApp_FlexInit", "_SvcApp_Styles"],
+        "seeds follow the recorded extra_classes order"
     );
     assert_eq!(unit.extra_classes, ["_SvcApp_FlexInit", "_SvcApp_Styles"]);
 }
 
 #[test]
-fn metaapp_and_main_keep_flexinit_first() {
-    // MetaApp: FlexInit bucket 2 < Styles bucket 5; Main: 2 < 3 —
-    // recording order already matches the bucket walk.
+fn metaapp_and_main_seed_flexinit_first_as_recorded() {
     let meta = root_unit(&["MetaApp"], &["_MetaApp_FlexInit", "_MetaApp_Styles"]);
     assert_eq!(app_extras(&meta), ["_MetaApp_FlexInit", "_MetaApp_Styles"]);
     let main = root_unit(&["Main"], &["_Main_FlexInit", "_Main_Styles"]);
@@ -45,7 +41,7 @@ fn metaapp_and_main_keep_flexinit_first() {
 }
 
 #[test]
-fn loader_seeds_reorder_extras_the_same_way() {
+fn loader_seeds_extras_in_recorded_order_too() {
     let unit = root_unit(&["SvcApp"], &["_SvcApp_FlexInit", "_SvcApp_Styles"]);
     let (loader, _app) = frame_seeds(
         &[unit],
@@ -58,17 +54,14 @@ fn loader_seeds_reorder_extras_the_same_way() {
         loader,
         [
             "_SvcApp_mx_managers_SystemManager",
-            "_SvcApp_Styles",
-            "_SvcApp_FlexInit"
+            "_SvcApp_FlexInit",
+            "_SvcApp_Styles"
         ]
     );
 }
 
 #[test]
-fn packaged_extras_hash_as_qnames_not_dotted_strings() {
-    // `com.example.Foo` as a Java QName (`com.example` ^ `Foo`) buckets
-    // at 13, below `_Alpha_FlexInit` (14); hashing the dotted string
-    // whole would bucket it at 15 and keep the recorded order.
+fn packaged_extras_keep_recorded_order() {
     let unit = root_unit(&["Main"], &["_Alpha_FlexInit", "com.example.Foo"]);
-    assert_eq!(app_extras(&unit), ["com.example.Foo", "_Alpha_FlexInit"]);
+    assert_eq!(app_extras(&unit), ["_Alpha_FlexInit", "com.example.Foo"]);
 }
