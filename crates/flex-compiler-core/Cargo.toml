@@ -10,6 +10,7 @@ name = "flex_compiler_core"
 path = "src/lib.rs"
 
 [dependencies]
+rayon = { workspace = true }
 abc = { workspace = true }
 asc-frontend = { workspace = true }
 flex-as3 = { workspace = true }

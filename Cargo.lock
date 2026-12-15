@@ -853,6 +853,7 @@ dependencies = [
  "flex-mxml",
  "flex-swc",
  "flex-xfl",
+ "rayon",
  "swf",
  "zip",
 ]

@@ -34,8 +34,8 @@ pub struct CompileConfig {
     /// knob, no Java counterpart). `1` (the default) is the exact
     /// serial baseline: every stage must produce byte-identical
     /// outputs and diagnostics for any `jobs` value, collected in
-    /// input order. Later slices consume this field; slice 1 wires
-    /// it into SWC catalog loading (`SwcLibpath` jobs).
+    /// input order. Slice 1 wires it into SWC catalog loading
+    /// (`SwcLibpath` jobs); slice 2 adds the batch1 Parse1 barrier.
     pub jobs: usize,
 }
 

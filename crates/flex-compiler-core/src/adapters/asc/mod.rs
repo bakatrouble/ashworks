@@ -3,14 +3,15 @@
 mod class_file;
 mod include;
 mod options;
+mod parse1;
 pub(crate) mod strip_trace;
 mod symbols;
 
 pub(crate) use class_file::check_class_filename;
 pub(crate) use include::{IncludeSegment, expand_includes_mapped};
 pub(crate) use symbols::augmented_symbols;
+use symbols::harvest_multi_names;
 pub use symbols::seed_factory_stubs;
-use symbols::{collect_stmt_def, harvest_multi_names, pkg_name_opt};
 
 use super::asc_lower::{as3_phase, finish_generate_with, lower_asc_program, run_as3_extensions};
 use super::{asc_dependency_qnames, fail, parse_asc_with, parse_asc_with_expanded};
@@ -107,89 +108,34 @@ impl SubCompiler for AscAdapter {
         unit: &mut CompilationUnit,
         symbols: &mut crate::SymbolTable,
     ) -> Result<(), CompileError> {
-        let program = parse_asc_with(source, Stage::Parse1, &self.defines)?;
-        check_class_filename(source, &program)?;
-        // QNames + per-use dependencies straight from the real tree (mirrors
-        // `resolveInheritance` input: `findInheritance` over parse1 output).
-        // Definitions only from the declaration walk — dependencies come
-        // from name resolution below, never raw import specs (a bare
-        // `import mx.controls.*` would otherwise pull the whole package at
-        // link time).
-        for pkg in &program.packages {
-            let package = pkg.name.clone().unwrap_or_default();
-            for item in &pkg.items {
-                if let asc_frontend::ast::PackageItem::Stmt(stmt) = item {
-                    collect_stmt_def(pkg_name_opt(&package), stmt, unit);
-                }
-            }
+        self.parse1_with(source, unit, symbols)
+    }
+
+    fn parse1_batch(
+        &self,
+        items: &mut [(&Source, &mut CompilationUnit)],
+        symbols: &crate::SymbolTable,
+        jobs: usize,
+    ) -> Option<Vec<Result<(), CompileError>>> {
+        use rayon::prelude::*;
+        // Slice 2 (FLEX-1): independent units parse concurrently
+        // against the read-only snapshot; rayon `collect` keeps
+        // results in input order. `jobs <= 1` / singletons stay on
+        // the serial trait path (driver fallback), never a pool.
+        if jobs <= 1 || items.len() <= 1 {
+            return None;
         }
-        for stmt in &program.statements {
-            collect_stmt_def(None, stmt, unit);
-        }
-        // Forward-reference census for the driver's placeholder fill.
-        unit.defined_classes = abc::emitter::refs::defined_classes(&program);
-        unit.referenced_names = abc::emitter::refs::referenced_names(&program);
-        unit.implements_interfaces = crate::implements::implements_interfaces(&program);
-        unit.class_census = abc::emitter::class_census(&program);
-        let catalog =
-            crate::resolve::SymbolCatalog::with_source_path(symbols, self.source_path.as_ref());
-        // Mirror the reference parse tree (`NodeFactory` drops bare
-        // `trace(…)` at parse time under omit-trace): stripped
-        // references record no dependency edge here either.
-        let mut dep_program = program.clone();
-        if self.omit_trace_statements && !self.debug {
-            strip_trace_statements(&mut dep_program);
-        }
-        for dep in asc_dependency_qnames(&dep_program, &source.name, Some(&catalog)) {
-            if !self.is_package_function_dep(&dep, symbols) {
-                unit.add_dependency_kinded(dep.qname, dep.kind.code());
-            }
-        }
-        // Unresolved inheritance MultiNames for the driver's
-        // `resolveInheritance` phase (parse1 transfer,
-        // `As3Compiler.java:418-424`; promotion in the driver).
-        {
-            use asc_frontend::semantics::DepKind;
-            let mut harvest = asc_frontend::semantics::Resolver::new();
-            harvest.add_source(&source.name, &program);
-            harvest_multi_names(&harvest, unit, &[DepKind::Inheritance]);
-        }
-        // `[ResourceBundle("…")]` / `[Mixin]` metadata feed the PreLink
-        // resource-bundle and mixin lists (mirrors `SyntaxTreeEvaluator`
-        // populating `resourceBundleHistory` / `mixins`). The AST drops
-        // metadata, so the source text is scraped directly.
-        if let Ok(text) = source.load_text() {
-            for name in crate::codegen::scrape_resource_bundles(&text) {
-                unit.add_resource_bundle(name);
-            }
-            for name in crate::codegen::scrape_mixins(&text) {
-                unit.add_mixin(name);
-            }
-            // `[Event(type=…)]` / `[Style(type=…)]` /
-            // `[ArrayElementType(…)]` / `[InstanceType(…)]` type names
-            // are expression deps (`SyntaxTreeEvaluator.java:
-            // 356-366,462-472,488-495`; `StyleEvaluator.java:75-78`).
-            // Unresolved MultiNames are dropped silently in Java
-            // (`CompilerAPI.java:3766-3777`, resolveExpression), so only
-            // keep names the catalog or external prefixes know, plus
-            // `TypeTable` primitive names (`TypeTable.java:87-103`)
-            // that resolve without a catalog definition; a dangling
-            // metadata type never becomes a link error.
-            {
-                use asc_frontend::semantics::DefinitionCatalog as _;
-                for name in crate::codegen::scrape_metadata_type_deps(&text) {
-                    if crate::resolve::is_external_qname(&name)
-                        || crate::resolve::is_primitive_type_name(&name)
-                        || catalog.has_definition(&name)
-                    {
-                        unit.add_dependency_kinded(name, "e");
-                    }
-                }
-            }
-        }
-        unit.context
-            .set("asc.classes", unit.definitions.len().to_string());
-        Ok(())
+        let threads = jobs.min(items.len());
+        let pool = rayon::ThreadPoolBuilder::new()
+            .num_threads(threads)
+            .build()
+            .ok()?;
+        Some(pool.install(|| {
+            items
+                .par_iter_mut()
+                .map(|(source, unit)| self.parse1_with(source, unit, symbols))
+                .collect()
+        }))
     }
 
     fn parse2(&self, source: &Source, unit: &mut CompilationUnit) -> Result<(), CompileError> {

@@ -3,6 +3,7 @@
 mod bundles;
 mod cache_hook;
 pub mod next_source;
+mod parse1_parallel;
 mod resolve;
 mod unit_setup;
 
@@ -220,19 +221,26 @@ impl<'a> Driver<'a> {
         pre_link: &mut dyn PreLink,
     ) -> Result<(), CompileError> {
         for stage in Workflow::ORDER {
-            for s in sources {
-                if self.failed() {
-                    return Err(CompileError::TooManyErrors {
-                        count: unit_setup::error_count(&self.errors),
-                    });
+            // Slice 2: the Parse1 barrier is the parallelizable
+            // point in batch1 (see `parse1_parallel`); jobs=1 and
+            // every other stage keep the exact serial loop below.
+            if stage == Stage::Parse1 && self.config.jobs > 1 {
+                self.batch1_parse1(sources, units, symbols, pre_link)?;
+            } else {
+                for s in sources {
+                    if self.failed() {
+                        return Err(CompileError::TooManyErrors {
+                            count: unit_setup::error_count(&self.errors),
+                        });
+                    }
+                    let idx = unit_setup::unit_idx(units, &s.name);
+                    // Workflow-bit guard (as in Java's stage functions): re-batch
+                    // after PreLink / extra-source passes is a no-op for done units.
+                    if units[idx].workflow.has(stage) {
+                        continue;
+                    }
+                    self.run_stage(stage, s, units, idx, symbols, pre_link)?;
                 }
-                let idx = unit_setup::unit_idx(units, &s.name);
-                // Workflow-bit guard (as in Java's stage functions): re-batch
-                // after PreLink / extra-source passes is a no-op for done units.
-                if units[idx].workflow.has(stage) {
-                    continue;
-                }
-                self.run_stage(stage, s, units, idx, symbols, pre_link)?;
             }
             match stage {
                 Stage::Parse1 => self.resolve_inheritance(sources, units, symbols),

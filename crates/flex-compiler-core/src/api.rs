@@ -91,6 +91,23 @@ pub trait SubCompiler {
         unit: &mut CompilationUnit,
         symbols: &mut SymbolTable,
     ) -> Result<(), CompileError>;
+    /// Batch `parse1` hook (parallelization slice 2, FLEX-1): parse
+    /// independent units concurrently against a read-only symbol
+    /// snapshot. `items` are `(source, unit)` pairs in driver order;
+    /// the result vector aligns with `items`. Implementations must
+    /// produce exactly the per-unit effects of sequential [`parse1`]
+    /// calls (same order/content, errors included) — the driver
+    /// applies workflow bits, benchmark marks, and first-error
+    /// handling in input order over the returned results. `None`
+    /// (the default) means unsupported: the driver stays serial.
+    fn parse1_batch(
+        &self,
+        _items: &mut [(&Source, &mut CompilationUnit)],
+        _symbols: &SymbolTable,
+        _jobs: usize,
+    ) -> Option<Vec<Result<(), CompileError>>> {
+        None
+    }
     fn parse2(&self, source: &Source, unit: &mut CompilationUnit) -> Result<(), CompileError>;
     fn analyze(
         &self,
