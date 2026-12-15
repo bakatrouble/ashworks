@@ -96,6 +96,7 @@ pub(super) fn augmented_symbols(symbols: &crate::SymbolTable) -> Option<crate::S
     let mut augmented = crate::SymbolTable {
         definitions: symbols.definitions.clone(),
         multi_names: symbols.multi_names.clone(),
+        resource_bundle_sources: symbols.resource_bundle_sources.clone(),
     };
     seed_factory_stubs(&mut augmented).then_some(augmented)
 }

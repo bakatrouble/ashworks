@@ -116,10 +116,15 @@ pub struct Graph {
     clippy::cognitive_complexity,
     reason = "single graph-assembly pass mirroring the offline simulator setup; splitting would scatter the resolver/wiring state"
 )]
+#[allow(
+    clippy::cast_precision_loss,
+    reason = "Java calculateBudget divides a long file size in double arithmetic"
+)]
 pub fn build_graph(
     units: &[CompilationUnit],
     catalog: &Catalog,
     initial_sources: &[String],
+    factor: u32,
 ) -> Graph {
     let mut nodes: Vec<TicketNode> = Vec::new();
     let mut app_node_of_unit: Vec<Option<usize>> = Vec::with_capacity(units.len());
@@ -153,6 +158,11 @@ pub fn build_graph(
             defs,
             raw_deps,
             false,
+            // Constant stand-in size: Java charges `s.size() / factor`
+            // (`CompilerAPI.java:1050-1062`, `Source.java:380-383`)
+            // against the real backing-file size. The simulation
+            // snapshot carries no `Source` sizes; see
+            // `docs/workflow/driver-f74-residue.md` for the blocker.
             1000,
         ));
     }
@@ -201,7 +211,7 @@ pub fn build_graph(
     let resolve_in = |resolver: &HashMap<String, Dep>, name: &str| -> Dep {
         let key = dotted(name);
         if watcher_defs.contains(&key) {
-            return Dep::Unresolved;
+            return Dep::Watcher;
         }
         if let Some(dep) = resolver.get(&key) {
             return *dep;
@@ -346,6 +356,7 @@ pub fn build_graph(
             bundle_nodes,
             pseudo_nodes,
             closure_defs,
+            factor: f64::from(factor),
         },
         roots,
         extra,

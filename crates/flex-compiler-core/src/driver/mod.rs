@@ -3,13 +3,19 @@
 mod bundles;
 pub mod next_source;
 mod resolve;
-
-use std::collections::HashSet;
+mod unit_setup;
 
 use crate::{
     Benchmark, CompilationUnit, CompileConfig, CompileError, PreCompileExtension, PreCompileInputs,
     PreLink, Source, Stage, SubCompiler, SymbolTable, Workflow,
 };
+
+/// PreLink repetition cap (`count++ < 1000`, `CompilerAPI.java:1591`).
+pub const MAX_PRELINK_ROUNDS: usize = 1000;
+
+/// `getExtraSources` repetition cap (`while (++count < 1000)`,
+/// `CompilerAPI.java:1628`).
+pub const MAX_EXTRA_SOURCE_ROUNDS: usize = 1000;
 
 /// Ready-for-linker payload (`LinkerAPI.link` input after `PreLink`).
 #[derive(Debug)]
@@ -132,25 +138,47 @@ impl<'a> Driver<'a> {
         // (Spike: resolvers for those live in flex-config/flex-swc; no-op here.)
         self.mark("getIncludeClasses");
 
-        // PreLink loop (max 1000 iterations in Java; tiny cap here).
-        let mut rounds = 0;
+        // PreLink loop: `while (runPrelink && count++ < 1000)`
+        // (`CompilerAPI.java:1591`).
+        let mut rounds = 0_usize;
         loop {
             let more = pre_link.run(&mut sources, &mut units);
             self.mark("PreLinkTime");
-            self.ensure_fresh_units(&sources, &mut units)?;
+            unit_setup::ensure_fresh_units(
+                &sources,
+                &mut units,
+                &self.compilers,
+                &mut self.errors,
+            )?;
             self.batch(&mut sources, &mut units, symbols, pre_link)?;
             self.mark("batch");
             rounds += 1;
-            if !more || rounds > 8 {
+            if !more || rounds >= MAX_PRELINK_ROUNDS {
                 break;
             }
         }
         pre_link.post_run(&mut units);
-        bundles::check_resource_bundles(&mut units);
 
-        // `getExtraSources` loop: loader/licensing classes discovered from
-        // unit metadata. Spike models one quiet fixpoint iteration.
-        self.mark("GetExtraSourcesTime");
+        // `getExtraSources` loop (`CompilerAPI.java:1627-1660`):
+        // `while (++count < 1000) { getExtraSources(...); batch(...);
+        // if (sources.size() == numSources) break; }`. The port's
+        // per-unit pass adds no sources (see [`bundles::get_extra_sources`]),
+        // so this converges on the first round; the batch re-run is
+        // the identity for completed units.
+        let mut extra_rounds = 0_usize;
+        loop {
+            extra_rounds += 1;
+            let num_sources = sources.len();
+            bundles::get_extra_sources(&mut units, symbols);
+            self.mark("GetExtraSourcesTime");
+            self.batch(&mut sources, &mut units, symbols, pre_link)?;
+            self.mark("batch");
+            if sources.len() == num_sources || extra_rounds >= MAX_EXTRA_SOURCE_ROUNDS {
+                break;
+            }
+        }
+
+        bundles::check_resource_bundles(&mut units, symbols);
 
         symbols.reuse();
         self.mark("Output");
@@ -166,52 +194,12 @@ impl<'a> Driver<'a> {
         symbols: &mut SymbolTable,
         pre_link: &mut dyn PreLink,
     ) -> Result<(), CompileError> {
-        self.ensure_fresh_units(sources, units)?;
+        unit_setup::ensure_fresh_units(sources, units, &self.compilers, &mut self.errors)?;
         if self.config.conservative {
             self.batch1(sources, units, symbols, pre_link)
         } else {
             self.batch2(sources, units, symbols, pre_link)
         }
-    }
-
-    /// Create a `CompilationUnit` for every source lacking one.
-    fn ensure_fresh_units(
-        &mut self,
-        sources: &[Source],
-        units: &mut Vec<CompilationUnit>,
-    ) -> Result<(), CompileError> {
-        let known: HashSet<String> = units.iter().map(|u| u.source_name.clone()).collect();
-        for s in sources {
-            if !known.contains(&s.name) {
-                if self.compiler_for(s).is_none() {
-                    // Record and bail like Java's error-count path.
-                    self.errors.push(CompileError::NoCompilerForMime {
-                        source: s.name.clone(),
-                        mime: s.mime.clone(),
-                    });
-                    return Err(CompileError::NoCompilerForMime {
-                        source: s.name.clone(),
-                        mime: s.mime.clone(),
-                    });
-                }
-                units.push(CompilationUnit::for_source(s));
-            }
-        }
-        Ok(())
-    }
-
-    fn unit_index(units: &[CompilationUnit], name: &str) -> Option<usize> {
-        units.iter().position(|u| u.source_name == name)
-    }
-
-    /// `ensure_fresh_units` creates a unit for every source before `batch`
-    /// runs, so this lookup cannot fail in practice.
-    #[allow(
-        clippy::expect_used,
-        reason = "ensure_fresh_units creates a unit for every source before batch runs"
-    )]
-    fn unit_idx(units: &[CompilationUnit], name: &str) -> usize {
-        Self::unit_index(units, name).expect("unit ensured")
     }
 
     /// `batch1` (`-conservative`): stage barriers — every source finishes
@@ -231,7 +219,7 @@ impl<'a> Driver<'a> {
                         count: self.errors.len(),
                     });
                 }
-                let idx = Self::unit_idx(units, &s.name);
+                let idx = unit_setup::unit_idx(units, &s.name);
                 // Workflow-bit guard (as in Java's stage functions): re-batch
                 // after PreLink / extra-source passes is a no-op for done units.
                 if units[idx].workflow.has(stage) {
@@ -282,7 +270,7 @@ impl<'a> Driver<'a> {
                 // `s.getCompilationUnit()` (`CompilerAPI.java:634`): PreLink
                 // may evict units (`units.retain`), so list positions of the
                 // two collections can diverge.
-                let idx = Self::unit_idx(units, &s.name);
+                let idx = unit_setup::unit_idx(units, &s.name);
                 let Some(next) = units[idx].workflow.next_pending() else {
                     continue;
                 };
@@ -302,27 +290,6 @@ impl<'a> Driver<'a> {
         Ok(())
     }
 
-    /// Forward-reference placeholders for one unit (see
-    /// [`CompilationUnit::placeholders`]): classes named by another
-    /// unit's references keep placeholder slots. Recomputed at
-    /// `generate` time from the parse-1/generate-time censuses.
-    fn fill_placeholders(units: &mut [CompilationUnit], idx: usize) {
-        if idx == 0 {
-            return;
-        }
-        let holders = crate::placeholders::placeholder_holders(units, idx);
-        units[idx].placeholders = holders;
-    }
-
-    /// Cross-unit class table for one unit (every unit's census merged).
-    fn fill_external_classes(units: &mut [CompilationUnit], idx: usize) {
-        let rows: Vec<_> = units
-            .iter()
-            .flat_map(|u| u.class_census.iter().cloned())
-            .collect();
-        units[idx].external_classes = abc::emitter::ExternalClasses::from_censuses(rows);
-    }
-
     fn run_stage(
         &mut self,
         stage: Stage,
@@ -340,11 +307,11 @@ impl<'a> Driver<'a> {
             })?;
         if stage == Stage::Generate {
             crate::unit::fill_extra_unit_context(units, unit_idx);
-            Self::fill_placeholders(units, unit_idx);
-            Self::fill_external_classes(units, unit_idx);
+            unit_setup::fill_placeholders(units, unit_idx);
+            unit_setup::fill_external_classes(units, unit_idx);
             crate::implements::fill_implements_entry_ordinals(units);
             crate::unit::mark_first_interface_dep(units, unit_idx);
-            pre_link.assign_file_private_tickets(units, unit_idx);
+            pre_link.assign_file_private_tickets(units, unit_idx, self.config.factor);
         }
         let unit = &mut units[unit_idx];
         let step = |unit: &mut CompilationUnit, symbols: &mut SymbolTable| match stage {
@@ -386,8 +353,17 @@ impl<'a> Driver<'a> {
     }
 
     fn mark_done(&mut self, units: &mut [CompilationUnit]) {
+        // `markDone` (`CompilerAPI.java:4406-4421`): a unit reaches
+        // `Done` only when its source `isCompiled()`
+        // (`Source.java:301-304`: unit present and bytecode
+        // available, `CompilationUnit.java:477-480`). The port's
+        // bytecode image is `CompilationUnit::bytes`, so units that
+        // never generated stay un-done and remain eligible for the
+        // next batch (Java `unitsReset` resets them the same way).
         for u in units.iter_mut() {
-            u.workflow.mark_done();
+            if u.bytes.is_some() {
+                u.workflow.mark_done();
+            }
         }
         self.mark("adjustQNames");
     }

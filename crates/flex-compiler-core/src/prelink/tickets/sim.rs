@@ -21,12 +21,14 @@ pub(super) enum NodeKind {
 }
 
 /// One resolved dependency edge: a graph node, a pre-completed
-/// playerglobal builtin (gates pass, never appended), or unresolved
-/// (skipped by every check and append pool, mirroring Java `null`).
+/// playerglobal builtin (gates pass, never appended), a watcher
+/// companion (a real unit in Java's table, appended only by the
+/// host generate hook), or unresolved (no source anywhere).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Dep {
     Unresolved,
     Player,
+    Watcher,
     Node(usize),
 }
 
@@ -34,7 +36,7 @@ impl Dep {
     pub(super) fn node(self) -> Option<usize> {
         match self {
             Dep::Node(index) => Some(index),
-            Dep::Unresolved | Dep::Player => None,
+            Dep::Unresolved | Dep::Player | Dep::Watcher => None,
         }
     }
 }
@@ -172,6 +174,10 @@ pub struct TicketSim {
     pub(super) bundle_nodes: Vec<usize>,
     pub(super) pseudo_nodes: Vec<usize>,
     pub(super) closure_defs: HashSet<String>,
+    /// `CompilerConfiguration.factor()` (`:1312-1317`, default 1000):
+    /// divisor in `calculateBudget` (`CompilerAPI.java:1050-1062`),
+    /// threaded from the driver's `CompileConfig.factor`.
+    pub factor: f64,
 }
 
 impl TicketSim {

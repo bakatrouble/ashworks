@@ -5,10 +5,9 @@
 //! [`DependencyPreLink`] covers the dependency-injection core over [`crate::resolve`] discovery plus the generated `postRun` units (FlexInit, loader subclass, `_Styles`, bundle info, watcher). Explicit `mixins` model the include-passes (`--includes`, messaging classes) as always-injected QNames.
 //!
 //! Gaps (linker-crate work, noted not hidden): RSL/FRM wiring, font
-//! snapshot embedding, style-dependency loop, license-map classes,
-//! `displayWarnings` replay. Embed asset classes (`_class_embed_css_…`)
-//! need Java-hash names from the media transcoders. The version stamp
-//! stands in for `PreLink`'s remaining synthetic units.
+//! embedding, style/deps loops, license classes, `displayWarnings`.
+//! Embed classes need transcoder hash names; the stamp stands in for
+//! `PreLink`'s remaining synthetic units.
 
 use std::collections::{HashMap, HashSet};
 
@@ -54,15 +53,13 @@ pub struct DependencyPreLink {
     /// Generated-unit knobs (frames, keep-generated, locales…).
     pub config: PreLinkConfig,
     injected: HashSet<String>,
-    /// Last injected text per generated source: a recomputed styles body
-    /// replaces the injected one (fixed point) when it only gains blocks.
+    /// Last injected text per generated source (styles fixed point).
     injected_code: HashMap<String, String>,
     stamped: bool,
     /// Generated embed classes the styles bodies bind (`e` deps).
     embed_classes: Vec<String>,
-    /// Rendered SWC-stylesheet warnings from the styles harvest
-    /// (compatibility < 4.0 selector conditions), attached to the
-    /// main unit's diagnostics once by `inject_generated`.
+    /// Rendered SWC-stylesheet warnings (compat < 4.0 conditions),
+    /// attached to the main unit's diagnostics by `inject_generated`.
     styles_warnings: Vec<String>,
     styles_warnings_attached: bool,
     initial_sources: Vec<String>,
@@ -92,9 +89,8 @@ impl DependencyPreLink {
         self
     }
 
-    /// Override the generated-unit knobs (frames, `-keep-generated`,
-    /// locales, main-source pin, …). The CLI wires its config here;
-    /// defaults keep hermetic (SDK-less) runs working.
+    /// Override the generated-unit knobs (frames, keep-generated, …).
+    /// Defaults keep hermetic (SDK-less) runs working.
     #[must_use]
     pub fn with_config(mut self, config: PreLinkConfig) -> Self {
         self.config = config;
@@ -116,9 +112,8 @@ impl DependencyPreLink {
         )
     }
 
-    /// Inject the generated units for the main role as inline ASC sources.
-    /// Idempotent via `injected`; returns `true` when sources were added
-    /// (the driver re-batches and compiles them through the adapters).
+    /// Inject generated units for the main role as inline ASC sources.
+    /// Idempotent via `injected`; `true` when sources were added.
     fn inject_generated(
         &mut self,
         sources: &mut Vec<Source>,
@@ -217,8 +212,13 @@ impl PreLink for DependencyPreLink {
         self.initial_sources = sources.to_vec();
     }
 
-    fn assign_file_private_tickets(&mut self, units: &mut [CompilationUnit], idx: usize) {
-        self.assign_ticket_for(units, idx);
+    fn assign_file_private_tickets(
+        &mut self,
+        units: &mut [CompilationUnit],
+        idx: usize,
+        factor: u32,
+    ) {
+        self.assign_ticket_for(units, idx, factor);
     }
     /// Inject mixin roots + dependencies discovered from finished units.
     /// Returns `true` when new sources arrived (driver re-batches).

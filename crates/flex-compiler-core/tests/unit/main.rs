@@ -25,6 +25,7 @@ mod catalog_defs;
 mod component_info;
 mod css_adapter;
 mod driver;
+mod driver74_residue;
 mod driver_api;
 mod driver_bundles;
 mod driver_iface;

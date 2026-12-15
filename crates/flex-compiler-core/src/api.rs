@@ -125,7 +125,13 @@ pub trait PreLink {
     /// it at the unit's `analyze1` execution; the port assigns at
     /// generate, where emission reads it). Default no-op: hermetic
     /// compiles without a catalog keep the emitter's default naming.
-    fn assign_file_private_tickets(&mut self, _units: &mut [CompilationUnit], _idx: usize) {}
+    fn assign_file_private_tickets(
+        &mut self,
+        _units: &mut [CompilationUnit],
+        _idx: usize,
+        _factor: u32,
+    ) {
+    }
 }
 
 /// No-op pre-link used when no `PreLink` is configured.
