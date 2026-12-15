@@ -27,10 +27,19 @@ pub(super) fn parse_declarations(cursor: &mut Cursor, open: &Open) -> Result<Nod
                     return Err(ParseError::UnexpectedEnd);
                 };
                 // `parseDeclarations` (`Grammar.jj:311-332`) admits no
-                // language components (Script/Style/Metadata).
+                // language components (Script/Style/Metadata), no
+                // nested `<fx:Declarations>` (the token is a grammar
+                // `InvalidToken` there), and no `Definition` — those
+                // live only under `parseLibrary` (`Grammar.jj:950-966`).
                 if matches!(
                     child_lang,
-                    Some(Lang::Script | Lang::Style | Lang::Metadata)
+                    Some(
+                        Lang::Script
+                            | Lang::Style
+                            | Lang::Metadata
+                            | Lang::Declarations
+                            | Lang::Definition
+                    )
                 ) {
                     return Err(invalid_token(
                         prev,

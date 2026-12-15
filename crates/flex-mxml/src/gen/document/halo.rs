@@ -38,6 +38,138 @@ impl Codegen<'_> {
         Ok(())
     }
 
+    /// Root non-visual component children (`DocumentBuilder.
+    /// defaultPropertyElement`/`nestedDeclaration`,
+    /// DocumentBuilder.java:637-711): with a component model, a direct
+    /// root child whose class is neither `mx.core.IVisualElement`-
+    /// assignable nor assignable to the root default property (or its
+    /// `Array` element type) logs the nested-declaration wording
+    /// (`SingleRValueNestedDeclaration` for one child,
+    /// `MultiRValueNestedDeclaration` for several;
+    /// `compiler_en.properties:205-206`). RadioButtonGroup children
+    /// are exempt (`DocumentBuilder.java:686-693`). Without a model
+    /// the check stays silent (existing lenient lowering).
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one arm per assignability exception, mirroring the reference nested-declaration dispatch"
+    )]
+    pub(super) fn reject_root_nonvisual(&mut self, children: &[Node]) -> Result<(), GenError> {
+        let Some(root_info) = self.component_info_for(&self.root_class.clone()) else {
+            return Ok(());
+        };
+        let default_name = root_info.default_property.clone().unwrap_or_default();
+        // No declared default (or an `Array` default without an
+        // element type, or a non-`Array`/non-visual default the
+        // harvest types differently): the reference dispatch has
+        // nothing reliable to compare against — stay silent like
+        // the other lenient checks. The framework shape this
+        // guards (`mxmlContent: Array[IVisualElement]` on
+        // `GroupBase` descendants) always carries both.
+        if default_name.is_empty() {
+            return Ok(());
+        }
+        let default_prop = root_info.properties.get(&default_name).cloned();
+        // `Property.getLValueType` (`TypeTable.java:1007-1021`):
+        // `IDeferredInstance`-typed defaults name their
+        // `[InstanceType]` (`mxmlContent` → `Array`).
+        let default_ty = default_prop.as_ref().map_or_else(String::new, |p| {
+            if matches!(
+                p.type_name.as_deref(),
+                Some("mx.core.IDeferredInstance" | "mx.core.ITransientDeferredInstance")
+            ) {
+                p.instance_type
+                    .clone()
+                    .unwrap_or_else(|| "Object".to_string())
+            } else {
+                p.type_name.clone().unwrap_or_default()
+            }
+        });
+        let elem_ty = default_prop
+            .as_ref()
+            .and_then(|p| p.array_element_type.clone())
+            .unwrap_or_default();
+        if default_prop.is_none() || default_ty.is_empty() {
+            return Ok(());
+        }
+        if default_ty == "Array" && elem_ty.is_empty() {
+            return Ok(());
+        }
+        // Direct component children only (DesignLayer splices).
+        let flat: Vec<&Node> = super::super::flatten(children)
+            .into_iter()
+            .map(|fc| fc.node)
+            .collect();
+        let components: Vec<&Node> = flat
+            .iter()
+            .filter(|n| matches!(n, Node::Component { .. }))
+            .copied()
+            .collect();
+        let singleton = components.len() == 1;
+        let mut errors: Vec<super::super::model::ValidationError> = Vec::new();
+        for child in &components {
+            let Node::Component { tag, .. } = child else {
+                continue;
+            };
+            if Self::is_named_property(child) {
+                continue;
+            }
+            let Some(class) =
+                super::super::manifest::resolve_tag_class(tag, self.opts.package_classes.as_ref())
+            else {
+                continue;
+            };
+            if class == "Object" || class == "Array" {
+                continue;
+            }
+            let info = self.component_info_for(&class);
+            let assignable = |target: &str| {
+                !target.is_empty()
+                    && super::super::names::is_assignable_to(&class, info.as_ref(), target)
+            };
+            if assignable("mx.core.IVisualElement")
+                || assignable("mx.controls.RadioButtonGroup")
+                || assignable("spark.components.RadioButtonGroup")
+                || assignable(&default_ty)
+                || assignable(&elem_ty)
+            {
+                continue;
+            }
+            // Only fire when the model knows the child class (a view
+            // exists): unknown classes already fail resolution
+            // elsewhere, and package-form siblings stay lenient.
+            if info.is_none()
+                && !self
+                    .opts
+                    .component_model
+                    .as_ref()
+                    .is_some_and(|m| m.class_exists(&class))
+            {
+                continue;
+            }
+            let _ = default_name;
+            // The reference logs per offending child (exit == count).
+            errors.push(super::super::model::ValidationError {
+                line: tag.line,
+                message: if singleton {
+                    format!(
+                        "'{}' declaration must be contained within the <Declarations> tag, since it is not assignable to the default property's type '{default_ty}' or element type '{elem_ty}'.",
+                        tag.local
+                    )
+                } else {
+                    format!(
+                        "'{}' declaration must be contained within the <Declarations> tag, since it is not assignable to the default property's element type '{elem_ty}'.",
+                        tag.local
+                    )
+                },
+            });
+        }
+        if errors.is_empty() {
+            Ok(())
+        } else {
+            Err(GenError::Validation { errors })
+        }
+    }
+
     /// Halo root: scalar properties to the constructor, visual children
     /// to the descriptor, declarations to supporting functions.
     pub(super) fn emit_halo_root(

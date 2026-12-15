@@ -61,6 +61,20 @@ impl Codegen<'_> {
                     push_pair(&mut pairs, tag.local.clone(), v.1);
                     stmts.extend(v.0);
                 }
+                Node::Primitive {
+                    kind,
+                    attributes,
+                    text,
+                    line,
+                } => {
+                    // Typed primitive child of an anonymous object
+                    // (`<fx:String>2</fx:String>` inside `<fx:b>`):
+                    // handled through `anonymous_child_value` below
+                    // (the enclosing element supplies the key); a
+                    // bare primitive here keys by its type name.
+                    let v = self.primitive_expr(*kind, text, attributes, *line);
+                    push_pair(&mut pairs, primitive_type(*kind).to_string(), v);
+                }
                 _ => {
                     return Err(GenError::Unsupported {
                         element: node_kind(child).to_string(),
@@ -93,6 +107,22 @@ impl Codegen<'_> {
         });
         match (elements.as_slice(), text) {
             ([], Some(t)) if attributes.is_empty() => Ok((Vec::new(), value_expr(&t))),
+            // A single typed primitive child (`<fx:b><fx:String>2
+            // </fx:String></fx:b>`): the enclosing element's key
+            // takes the primitive literal as its value.
+            (
+                [
+                    Node::Primitive {
+                        kind,
+                        attributes: pattrs,
+                        text: ptext,
+                        line,
+                    },
+                ],
+                _,
+            ) if attributes.is_empty() => {
+                Ok((Vec::new(), self.primitive_expr(*kind, ptext, pattrs, *line)))
+            }
             _ => self.object_value(attributes, children),
         }
     }

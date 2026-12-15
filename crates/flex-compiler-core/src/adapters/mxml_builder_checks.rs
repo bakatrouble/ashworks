@@ -7,7 +7,7 @@
 use std::collections::HashMap;
 
 use flex_mxml::dom::{Attribute, Document, Node, Tag};
-use flex_mxml::r#gen::{ComponentInfo, PackageClassCheck, ValidationError, is_assignable_to};
+use flex_mxml::r#gen::{ComponentInfo, PackageClassCheck, ValidationError};
 
 use super::mxml_model::{children_of, class_info};
 use super::states_checks::{Gathered, attr_value};
@@ -28,6 +28,25 @@ pub fn builder_errors(
     let root_info = super::mxml_model::root_tag(doc)
         .and_then(|tag| class_info(tag, tables, cache, check, views))
         .map(|(_, info)| info);
+    // Language prefix for `<fx|mx:Kind>` error images: the prefix
+    // bound to the document language namespace (`MxmlScanner`
+    // startPrefixMapping order); `fx`/`mx` defaults by version.
+    let lang_prefix = doc
+        .language_namespace
+        .as_deref()
+        .and_then(|uri| {
+            doc.prefix_ns
+                .iter()
+                .find(|(_, u)| u == uri)
+                .map(|(p, _)| p.clone())
+        })
+        .unwrap_or_else(|| {
+            if doc.language_namespace.as_deref() == Some("http://www.adobe.com/2006/mxml") {
+                "mx".to_string()
+            } else {
+                "fx".to_string()
+            }
+        });
     walk(
         &doc.root,
         &WalkCtx {
@@ -36,6 +55,7 @@ pub fn builder_errors(
             check,
             views,
             root_info,
+            lang_prefix,
         },
         &mut out,
         &mut warnings,
@@ -46,18 +66,21 @@ pub fn builder_errors(
     (out, warnings)
 }
 
-struct WalkCtx<'a> {
-    tables: &'a AbcMemberTables<'a>,
-    cache: &'a AbcCache,
-    check: Option<&'a PackageClassCheck>,
-    views: &'a HashMap<String, ComponentInfo>,
+pub(super) struct WalkCtx<'a> {
+    pub(super) tables: &'a AbcMemberTables<'a>,
+    pub(super) cache: &'a AbcCache,
+    pub(super) check: Option<&'a PackageClassCheck>,
+    pub(super) views: &'a HashMap<String, ComponentInfo>,
     /// Merged view of the document root class (inherited-property
     /// initialization checks).
-    root_info: Option<ComponentInfo>,
+    pub(super) root_info: Option<ComponentInfo>,
+    /// Document language prefix (`fx` 2009 / `mx` 2006) for error
+    /// tag images.
+    lang_prefix: String,
 }
 
 impl WalkCtx<'_> {
-    fn info(&self, tag: &Tag) -> Option<(String, ComponentInfo)> {
+    pub(super) fn info(&self, tag: &Tag) -> Option<(String, ComponentInfo)> {
         class_info(tag, self.tables, self.cache, self.check, self.views)
     }
 }
@@ -105,7 +128,12 @@ fn walk(
                 }
             }
         }
-        node if super::mxml_syntax_checks::check_syntax_node(node, out, gathered) => {}
+        node if super::mxml_syntax_checks::check_syntax_node(
+            node,
+            &ctx.lang_prefix,
+            out,
+            gathered,
+        ) => {}
         Node::Vector {
             attributes,
             children,
@@ -119,14 +147,14 @@ fn walk(
                     message: "Data binding expression not allowed here.".to_string(),
                 });
             }
-            check_vector(attributes, children, *line, ctx, out);
+            super::mxml_vector_checks::check_vector(attributes, children, *line, ctx, out);
         }
         Node::Xml {
             attributes,
             children,
             line,
         } => {
-            check_xml(attributes, children, *line, ctx, out);
+            super::mxml_vector_checks::check_xml(attributes, children, *line, ctx, out);
         }
         node @ (Node::Model { .. }
         | Node::HttpService { .. }
@@ -272,120 +300,4 @@ fn is_binding_expression(value: &str) -> bool {
 /// `@`, with its matching `}`.
 fn is_two_way_binding(value: &str) -> bool {
     flex_mxml::r#gen::is_two_way_binding_expression(value)
-}
-
-/// `VectorBuilder.ElementNodeHandler`: every element child must be
-/// assignable to the declared element type; one error per bad child
-/// at the child (component children carry their tag line; primitive
-/// children share the Vector's line, as in the reference output for
-/// single-line vectors).
-fn check_vector(
-    attributes: &[Attribute],
-    children: &[Node],
-    line: u32,
-    ctx: &WalkCtx<'_>,
-    out: &mut Vec<ValidationError>,
-) {
-    let Some(elem) = attr_value(attributes, "type") else {
-        return;
-    };
-    let elem = elem.trim();
-    for child in children {
-        let bad = match child {
-            Node::Primitive { kind, .. } => !primitive_assignable(kind.as_str(), elem),
-            Node::Application { tag, .. }
-            | Node::Component { tag, .. }
-            | Node::Anonymous { tag, .. } => match ctx.info(tag) {
-                Some((class, info)) => {
-                    // Java `TypeTable.isAssignableTo` (`TypeTable.java:
-                    // 716-784`): identity/ancestors, NOTYPE always true.
-                    let ok = is_assignable_to(&class, Some(&info), elem);
-                    if ok {
-                        false
-                    } else {
-                        out.push(wrong_element(elem, tag.line));
-                        continue;
-                    }
-                }
-                None => continue,
-            },
-            Node::Array { .. } => !matches!(elem, "*" | "Object" | "Array"),
-            Node::Vector {
-                attributes: inner, ..
-            } => {
-                let inner_type = attr_value(inner, "type").unwrap_or("").trim();
-                !(elem == "*" || elem == "Object" || elem == format!("Vector.<{inner_type}>"))
-            }
-            Node::InlineComponent { children, .. } => {
-                let inner = children.iter().find_map(|c| match c {
-                    Node::Application { tag, .. }
-                    | Node::Component { tag, .. }
-                    | Node::Anonymous { tag, .. } => Some(tag),
-                    _ => None,
-                });
-                match inner.and_then(|tag| ctx.info(tag)) {
-                    Some((class, info)) => !is_assignable_to(&class, Some(&info), elem),
-                    None => continue,
-                }
-            }
-            _ => continue,
-        };
-        if bad {
-            out.push(wrong_element(elem, line));
-        }
-    }
-}
-
-fn wrong_element(elem: &str, line: u32) -> ValidationError {
-    ValidationError {
-        line,
-        message: format!("Elements of this Vector must be assignable to '{elem}'."),
-    }
-}
-
-/// Primitive assignability (`Type.isAssignableTo` over the built-ins):
-/// identity, numeric widening to `Number`, and the top types.
-fn primitive_assignable(child: &str, elem: &str) -> bool {
-    elem == "*"
-        || elem == "Object"
-        || child == elem
-        || (elem == "Number" && (child == "int" || child == "uint"))
-}
-
-/// `XMLBuilder` + inherited-property initialization: inline XML with
-/// more than one root errors, and an `id` naming an inherited property
-/// of the root class with an incompatible type rejects the XML value
-/// (`TypeIncompatibleInheritedPropertyInit`). External-source XML is
-/// resolved by the analyzer instead and skips both checks.
-fn check_xml(
-    attributes: &[Attribute],
-    children: &[Node],
-    line: u32,
-    ctx: &WalkCtx<'_>,
-    out: &mut Vec<ValidationError>,
-) {
-    if attributes.iter().any(|a| a.name == "source") {
-        return;
-    }
-    if children.len() > 1 {
-        out.push(ValidationError {
-            line,
-            message: "Only one root tag is allowed.".to_string(),
-        });
-    }
-    if let Some(id) = attr_value(attributes, "id")
-        && let Some(prop) = ctx
-            .root_info
-            .as_ref()
-            .and_then(|info| info.properties.get(id))
-        && let Some(property_type) = &prop.type_name
-        && !matches!(property_type.as_str(), "XML" | "Object" | "*")
-    {
-        out.push(ValidationError {
-                        line,
-                        message: format!(
-                            "Attempting to initialize inherited property '{id}' of type '{property_type}' with value of incompatible type 'XML'."
-                        ),
-                    });
-    }
 }

@@ -72,6 +72,7 @@ impl Codegen<'_> {
         chain: &[super::LayerInfo],
     ) -> Result<(Vec<String>, Option<String>), GenError> {
         self.import("mx.core.UIComponentDescriptor");
+        self.check_descriptor_text_runs(class, children, line);
         let info = self.component_info_for(class);
         let mut lines = vec![format!("{indent}type: {class}")];
         // Every non-root descriptor model consumes its type's anon

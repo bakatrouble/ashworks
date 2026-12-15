@@ -52,6 +52,7 @@ pub(crate) fn tokenize(source: &str) -> Result<TokenizeOut, ParseError> {
     let mut depth: usize = 0;
     let mut seen_open = false;
     let mut prev_end: usize = 0;
+    let mut last_text_in_cdata = false;
     loop {
         match reader.read_event_into(&mut buf) {
             Ok(Event::Start(e)) => {
@@ -244,6 +245,8 @@ pub(crate) fn tokenize(source: &str) -> Result<TokenizeOut, ParseError> {
                     e.xml_content(XmlVersion::Implicit1_0).into_owned(),
                     line,
                     col,
+                    false,
+                    &mut last_text_in_cdata,
                 );
             }
             Ok(Event::CData(e)) => {
@@ -282,6 +285,8 @@ pub(crate) fn tokenize(source: &str) -> Result<TokenizeOut, ParseError> {
                     e.xml_content(XmlVersion::Implicit1_0).into_owned(),
                     line,
                     col,
+                    true,
+                    &mut last_text_in_cdata,
                 );
             }
             Ok(Event::PI(e)) => {
@@ -352,7 +357,7 @@ pub(crate) fn tokenize(source: &str) -> Result<TokenizeOut, ParseError> {
                     }
                 };
                 let (line, col) = super::checks::position_after(source, start);
-                push_text(&mut toks, text, line, col);
+                push_text(&mut toks, text, line, col, false, &mut last_text_in_cdata);
             }
             Ok(Event::Eof) => break,
             Err(e) => {

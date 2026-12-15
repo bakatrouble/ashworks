@@ -108,6 +108,7 @@ fn merge_stored(info: &mut ComponentInfo, stored: &StoredClass) {
                     percent_proxy_name: member.percent_proxy_name.clone(),
                     format: member.format.clone(),
                     instance_type: member.instance_type.clone(),
+                    array_element_type: member.array_element_type.clone(),
                     bindable: member.bindable,
                     bindable_events: member.bindable_events.clone(),
                     is_const: member.is_const,
@@ -135,6 +136,11 @@ fn merge_stored(info: &mut ComponentInfo, stored: &StoredClass) {
                 }
                 if existing.instance_type.is_none() {
                     existing.instance_type.clone_from(&member.instance_type);
+                }
+                if existing.array_element_type.is_none() {
+                    existing
+                        .array_element_type
+                        .clone_from(&member.array_element_type);
                 }
                 existing.bindable |= member.bindable;
                 // Const/static flags union across the same-name merge

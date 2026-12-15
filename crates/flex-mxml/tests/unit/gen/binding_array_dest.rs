@@ -20,7 +20,7 @@ impl ComponentModel for ArrayDestModel {
     fn class_exists(&self, q: &str) -> bool {
         matches!(
             q,
-            "spark.components.Application" | "spark.components.Label" | "mx.controls.ArrayList"
+            "spark.components.Application" | "spark.components.Label" | "mx.collections.ArrayList"
         )
     }
 
@@ -29,7 +29,7 @@ impl ComponentModel for ArrayDestModel {
             return None;
         }
         let mut info = ComponentInfo::default();
-        let (prop, ty) = if q == "mx.controls.ArrayList" {
+        let (prop, ty) = if q == "mx.collections.ArrayList" {
             ("source", "Array")
         } else {
             ("text", "String")

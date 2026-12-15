@@ -11,8 +11,9 @@
 use crate::dom::Node;
 
 use super::Codegen;
-use super::exprs::primitive_type;
+use super::exprs::{attr_value, primitive_type};
 use super::model::ValidationError;
+use super::scope::is_valid_state_identifier;
 use super::validate::text_content;
 use super::values::{TextFlags, is_binding_value, parse_value};
 
@@ -40,7 +41,44 @@ impl Codegen<'_> {
         }
     }
 
+    #[allow(
+        clippy::cognitive_complexity,
+        clippy::too_many_lines,
+        reason = "one arm per states-initializer shape, mirroring the reference compatibility dispatch"
+    )]
     fn check_states_value(&mut self, line: u32, children: &[Node]) {
+        // `StatesModel.registerState` (`StatesModel.java:158-172`):
+        // duplicate names log `DuplicateState`; the second definition
+        // is dropped. Name validity is `InterfaceCompiler`'s
+        // `StatesHandler` check (`InterfaceCompiler.java:1639`):
+        // `isValidStateIdentifier`, else `InvalidIdentifier`.
+        let mut seen: Vec<String> = Vec::new();
+        for child in children {
+            if let Node::State {
+                attributes,
+                line: l,
+                ..
+            } = child
+            {
+                let Some(name) = attr_value(attributes, "name") else {
+                    continue;
+                };
+                if !is_valid_state_identifier(&name) {
+                    self.validation_errors.push(ValidationError {
+                        line: *l,
+                        message: format!("'{name}' is not a valid identifier."),
+                    });
+                }
+                if seen.contains(&name) {
+                    self.validation_errors.push(ValidationError {
+                        line: *l,
+                        message: format!("Multiple definitions for state '{name}'."),
+                    });
+                } else {
+                    seen.push(name);
+                }
+            }
+        }
         if children.is_empty() {
             return;
         }
@@ -74,8 +112,28 @@ impl Codegen<'_> {
                         continue;
                     };
                     // Without a type-table view the port stays lenient
-                    // (the `ElementValidator.assignable` rule).
-                    if self.component_info_for(&class).is_none() {
+                    // (the `ElementValidator.assignable` rule). With a
+                    // model, a resolved-but-unknown class (no view and
+                    // not a known definition) is the per-use-site
+                    // resolution error (`<s:states>` inside `<s:states>`
+                    // resolves to the nonexistent `spark.states`).
+                    let info = self.component_info_for(&class);
+                    if info.is_none() {
+                        if self.opts.component_model.is_some()
+                            && !self
+                                .opts
+                                .component_model
+                                .as_ref()
+                                .is_some_and(|m| m.class_exists(&class))
+                        {
+                            self.validation_errors.push(ValidationError {
+                                line: tag.line,
+                                message: format!(
+                                    "Could not resolve <{}> to a component implementation.",
+                                    tag.qualified()
+                                ),
+                            });
+                        }
                         continue;
                     }
                     rvalues.push((class, tag.line));

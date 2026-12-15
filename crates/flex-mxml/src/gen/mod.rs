@@ -61,6 +61,8 @@ pub(crate) use layers::{FlatChild, LayerInfo, flatten};
 mod event_attrs;
 mod manifest;
 mod manifest_tables;
+mod mx_manifest_tables;
+mod mx_manifest_tables2;
 pub use scope::is_valid_identifier;
 
 pub use event_attrs::EVENT_ATTRS;
@@ -80,8 +82,9 @@ mod states;
 mod states_override;
 mod states_validate;
 mod style_values;
+pub(crate) mod text_runs;
 mod validate;
-mod validate_text;
+pub(crate) mod validate_text;
 mod values;
 
 pub use values::{is_binding_expression, is_two_way_binding_expression, parse_string_list};

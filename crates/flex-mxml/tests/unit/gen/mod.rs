@@ -23,6 +23,7 @@ mod label_model;
 pub mod language_version;
 pub mod manifest_families;
 mod model_decl;
+pub mod mxml_codegen_audit;
 pub mod package_form;
 pub mod probe_miscres;
 pub mod reparent_layers;

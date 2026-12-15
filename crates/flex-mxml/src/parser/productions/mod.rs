@@ -119,13 +119,38 @@ fn parse_ui_component(cursor: &mut Cursor, open: Open) -> Result<Node, ParseErro
 /// faceless values, or a nested UI component. `allow_private` marks
 /// the root (`parseApplicationComponent`, `Grammar.jj:225-245`) — the
 /// only production admitting `parsePrivate`; everywhere else the
-/// `START_PRIVATE` token is a grammar `InvalidToken`.
+/// `START_PRIVATE` token is a grammar `InvalidToken`. `allow_library`
+/// marks the same root production (`Grammar.jj:225-245` admits
+/// `parseLibrary`/`parseDeclarations` only there); nested UI
+/// components take neither.
 fn parse_ui_child(
     cursor: &mut Cursor,
     open: Open,
     parent_prev: String,
     allow_service: bool,
     allow_private: bool,
+) -> Result<Node, ParseError> {
+    parse_ui_child_ex(
+        cursor,
+        open,
+        parent_prev,
+        allow_service,
+        allow_private,
+        allow_private,
+    )
+}
+
+#[allow(
+    clippy::too_many_arguments,
+    reason = "mirrors the Grammar.jj production flags"
+)]
+fn parse_ui_child_ex(
+    cursor: &mut Cursor,
+    open: Open,
+    parent_prev: String,
+    allow_service: bool,
+    allow_private: bool,
+    allow_library: bool,
 ) -> Result<Node, ParseError> {
     let qual = open.tag.qualified();
     let (line, col) = (open.tag.line, open.tag.col);
@@ -167,7 +192,7 @@ fn parse_ui_child(
         Some(Lang::Xml) => parse_xml_like(cursor, open, false),
         Some(Lang::XmlList) => parse_xml_like(cursor, open, true),
         Some(Lang::Vector) => parse_vector(cursor, open),
-        Some(Lang::Library) => parse_library(cursor, &open),
+        Some(Lang::Library) if allow_library => parse_library(cursor, &open),
         Some(Lang::Definition) => parse_definition(cursor, open),
         Some(Lang::Private) if allow_private => parse_private(cursor, open),
         Some(Lang::DesignLayer) => parse_design_layer(cursor, open),
@@ -196,7 +221,8 @@ fn parse_ui_child(
             | Lang::Arguments
             | Lang::HttpService
             | Lang::Request
-            | Lang::Private,
+            | Lang::Private
+            | Lang::Library,
         ) => Err(invalid(parent_prev)),
     }
 }

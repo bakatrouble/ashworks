@@ -108,6 +108,10 @@ pub(crate) struct MemberInfo {
     /// `[InstanceType("...")]` positional value, dotted
     /// (`TypeTable.PropertyHelper.getInstanceType`, TypeTable.java:1079-1095).
     pub instance_type: Option<String>,
+    /// `[ArrayElementType("...")]` positional value, dotted
+    /// (`TypeTable.PropertyHelper.getArrayElementType`; e.g.
+    /// `mx.core.IVisualElement` on `mxmlContent`).
+    pub array_element_type: Option<String>,
     /// The declaring trait carries `[Bindable]`.
     pub bindable: bool,
     /// `[Bindable]` change events as `(event name, committing)` in

@@ -6,32 +6,10 @@
 
 use super::builder_dispatch::{is_at_clear, is_two_way_primary, multiple_property_message};
 use super::builder_state::{RValueChild, rvalue_errors};
+use super::text_runs::{lvalue_type, text_run_errors, text_runs};
 use super::validate::{ElementValidator, text_content};
 use super::values::{TextFlags, accepts_class_ref, is_binding_value, parse_typed_value};
 use crate::dom::{Node, Tag};
-
-/// Java `Property.getLValueType` (`TypeTable.java:1007-1021`): an
-/// `IDeferredInstance`/`ITransientDeferredInstance`-typed property
-/// (type equality only, `StandardDefs.java:844-849`) takes rvalues as
-/// instances of its `[InstanceType]` (default `Object`,
-/// `TypeTable.java:1089-1092`), which the generated factory wraps
-/// (`ValueInitializer.java:203-213`). Every other property is its
-/// own lvalue type.
-fn lvalue_type(prop: &super::model::PropertyInfo) -> Option<String> {
-    let ty = prop.type_name.as_deref()?;
-    if matches!(
-        ty,
-        "mx.core.IDeferredInstance" | "mx.core.ITransientDeferredInstance"
-    ) {
-        Some(
-            prop.instance_type
-                .clone()
-                .unwrap_or_else(|| "Object".to_string()),
-        )
-    } else {
-        Some(ty.to_string())
-    }
-}
 
 impl ElementValidator<'_> {
     /// `processPropertyText` usage + parse checks
@@ -210,14 +188,29 @@ impl ElementValidator<'_> {
                 return;
             }
             if let Some(text) = text_content(children) {
-                self.check_prop_value(
+                // Per-run text initializers (CDATA splits count):
+                // two or more non-whitespace runs are multiple
+                // initializers, and an `Array` lvalue with a concrete
+                // element type rejects even one run.
+                if is_binding_value(&text) {
+                    self.check_prop_value(&name, &prop, text.trim(), tag.line, false, true);
+                    return;
+                }
+                let runs = text_runs(children);
+                let ty = lvalue_type(&prop).unwrap_or_default();
+                let errs = text_run_errors(
                     &name,
-                    &prop,
-                    text.trim(),
+                    &ty,
+                    prop.array_element_type.as_deref(),
+                    self.info.default_property.as_deref() == Some(name.as_str()),
+                    &runs,
                     tag.line,
-                    false,
-                    is_binding_value(&text),
                 );
+                if !errs.is_empty() {
+                    self.errors.extend(errs);
+                    return;
+                }
+                self.check_prop_value(&name, &prop, text.trim(), tag.line, false, false);
                 return;
             }
             if let Some(expected) = lvalue_type(&prop) {
@@ -332,6 +325,33 @@ impl ElementValidator<'_> {
                 _ => None,
             })
             .collect();
+        // Text runs are per-run initializers of the default property
+        // (`processPropertyNodes` on the CDATA/text children): with a
+        // typed default the runs check out as `text_run_errors`
+        // (multiple runs, or one run against a non-serializable
+        // `Array[element]` lvalue). No type information stays silent.
+        let runs: Vec<String> = children
+            .iter()
+            .filter_map(|child| match child {
+                Node::Text(t) if !t.trim().is_empty() => Some(t.trim().to_string()),
+                _ => None,
+            })
+            .collect();
+        if !runs.is_empty()
+            && let Some(default) = self.info.default_property.clone()
+            && let Some(prop) = self.info.properties.get(&default)
+        {
+            let ty = lvalue_type(prop).unwrap_or_default();
+            let errs = text_run_errors(
+                &default,
+                &ty,
+                prop.array_element_type.as_deref(),
+                true,
+                &runs,
+                self.line,
+            );
+            self.errors.extend(errs);
+        }
         let has_text = children.iter().any(|child| match child {
             Node::Text(text) => !text.trim().is_empty(),
             _ => false,

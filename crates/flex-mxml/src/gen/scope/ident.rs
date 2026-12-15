@@ -20,6 +20,26 @@ pub fn is_valid_identifier(id: &str) -> bool {
     !is_reserved_word(id)
 }
 
+/// `TextParser.isValidStateIdentifier` (`TextParser.java:1108-1130`):
+/// every char must be a Java identifier char (no first-char rule, so a
+/// leading digit passes) and the name must be a valid XML name
+/// (`XMLChar.isValidName`) — the empty string fails the XML-name leg.
+/// Reserved words pass (`"class"` is a legal state name).
+#[must_use]
+pub fn is_valid_state_identifier(id: &str) -> bool {
+    !id.is_empty()
+        && id
+            .chars()
+            .all(|c| c == '_' || c == '$' || c == ':' || c.is_alphanumeric())
+        && {
+            let mut chars = id.chars();
+            let first = chars.next().unwrap_or('\0');
+            (first == '_' || first == ':' || first.is_alphabetic())
+                && chars
+                    .all(|c| c == '-' || c == '.' || c.is_alphanumeric() || c == '_' || c == ':')
+        }
+}
+
 /// `StandardDefs.as3ReservedWords` (the exact 45-word set).
 fn is_reserved_word(id: &str) -> bool {
     matches!(

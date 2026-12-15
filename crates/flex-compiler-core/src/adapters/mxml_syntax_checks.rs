@@ -105,6 +105,7 @@ fn check_private_attrs(
 /// handled here (Binding/Reparent/inline-component/definition).
 pub(super) fn check_syntax_node(
     node: &Node,
+    lang_prefix: &str,
     out: &mut Vec<ValidationError>,
     gathered: &mut Gathered,
 ) -> bool {
@@ -143,6 +144,40 @@ pub(super) fn check_syntax_node(
             attributes, line, ..
         } => {
             check_reparent(attributes, *line, out, gathered);
+            true
+        }
+        Node::Primitive {
+            kind,
+            attributes,
+            line,
+            ..
+        } => {
+            // `SyntaxAnalyzer.checkForExtraAttributes` against
+            // `PrimitiveNode.attributes` (`PrimitiveNode.java:37-47`):
+            // only `id`/`source`/state-companion attributes are
+            // allowed; anything else is `Unknown attribute: <name>
+            // on <fx|mx:Kind>`.
+            const ALLOWED: &[&str] = &[
+                "id",
+                "source",
+                "includeIn",
+                "excludeFrom",
+                "itemCreationPolicy",
+                "itemDestructionPolicy",
+            ];
+            for attr in attributes {
+                if !ALLOWED.contains(&attr.name.as_str()) {
+                    out.push(ValidationError {
+                        line: *line,
+                        message: format!(
+                            "Unknown attribute: {} on <{}:{}>",
+                            attr.name,
+                            lang_prefix,
+                            kind.as_str()
+                        ),
+                    });
+                }
+            }
             true
         }
         _ => false,

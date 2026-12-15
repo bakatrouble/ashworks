@@ -54,6 +54,7 @@ mod mxml_script_src;
 mod mxml_service_meta;
 mod mxml_styles;
 mod mxml_syntax_checks;
+mod mxml_vector_checks;
 pub mod report;
 mod source_text;
 mod states_checks;

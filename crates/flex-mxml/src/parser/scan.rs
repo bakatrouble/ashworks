@@ -188,8 +188,29 @@ pub(super) fn split_attributes(e: &BytesStart<'_>) -> Result<SplitAttrs, ParseEr
 
 /// Character data becomes a `Text` token unless it is whitespace-only
 /// (shared by the `Text`, `CData`, and `GeneralRef` arms).
-pub(super) fn push_text(toks: &mut Vec<Tok>, text: String, line: u32, col: u32) {
-    if !text.trim().is_empty() {
-        toks.push(Tok::Text(text, line, col));
+/// `MxmlScanner.characters` (`MxmlScanner.java:755-835`) coalesces
+/// adjacent SAX `characters` callbacks into one `CDATANode` unless
+/// the run crosses a CDATA boundary: a CDATA callback after plain
+/// text (or plain text after CDATA with non-whitespace content)
+/// starts a new node. quick-xml splits entity/character references
+/// into separate `Text` events, so same-kind runs coalesce here
+/// (the reference counts them as one initializer); `in_cdata`
+/// carries the boundary kind between calls.
+pub(super) fn push_text(
+    toks: &mut Vec<Tok>,
+    text: String,
+    line: u32,
+    col: u32,
+    in_cdata: bool,
+    last_in_cdata: &mut bool,
+) {
+    let coalesce = matches!(toks.last(), Some(Tok::Text(..))) && *last_in_cdata == in_cdata;
+    *last_in_cdata = in_cdata;
+    if text.trim().is_empty() {
+        return;
+    }
+    match toks.last_mut() {
+        Some(Tok::Text(prev, _, _)) if coalesce => prev.push_str(&text),
+        _ => toks.push(Tok::Text(text, line, col)),
     }
 }

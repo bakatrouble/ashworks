@@ -16,12 +16,14 @@ const HALO: &str = "library://ns.adobe.com/flex/halo";
 /// The `mx:` library namespace (for synthetic tags built by codegen).
 pub(crate) const MX_NS: &str = MX;
 
-/// `fx:Object` (`parseObject` in full `Grammar.jj`) is not a component:
-/// `<fx:Object a="1"/>` is an anonymous object literal. The spike parser
-/// types it as a generic `Component` (no `Lang::Object` yet); the emitter
-/// re-discovers it here so `fx:Object` still generates correctly.
+/// `fx:Object` / `mx:Object` (`parseObject` in full `Grammar.jj`) is
+/// not a component: `<fx:Object a="1"/>` is an anonymous object
+/// literal. The spike parser types it as a generic `Component` (no
+/// `Lang::Object` yet); the emitter re-discovers it here so both
+/// spellings still generate correctly (the 2006 spelling resolves
+/// through the same `parseAnonymousObject` path in the reference).
 pub(crate) fn is_object_literal(tag: &Tag) -> bool {
-    tag.namespace == MXML_2009 && tag.local == "Object"
+    matches!(tag.namespace.as_str(), MXML_2009 | MXML_2006) && tag.local == "Object"
 }
 
 /// `spark.collections.*` (and `mx.collections.*`) take element
@@ -169,8 +171,10 @@ pub(crate) fn component_class(tag: &Tag) -> Option<String> {
                 "ArrayCollection" | "ArrayList" | "XMLListCollection" => {
                     format!("mx.collections.{local}")
                 }
-                // formatters
-                "CurrencyFormatter" | "NumberFormatter" | "DateFormatter" | "PhoneFormatter" => {
+                // formatters (`spark-manifest.xml` has no `DateFormatter`
+                // or `PhoneFormatter` row: those locals fall through to
+                // the catch-all and fail resolution like the reference)
+                "CurrencyFormatter" | "NumberFormatter" => {
                     format!("spark.formatters.{local}")
                 }
                 // `spark-manifest.xml` lookup entry (item renderer base).
@@ -225,7 +229,7 @@ pub(crate) fn component_class(tag: &Tag) -> Option<String> {
             } {
                 return Some(class.to_string());
             }
-            if let Some(class) = super::manifest_tables::mx_family_class(local) {
+            if let Some(class) = super::mx_manifest_tables::mx_family_class(local) {
                 return Some(class);
             }
             Some(match local {

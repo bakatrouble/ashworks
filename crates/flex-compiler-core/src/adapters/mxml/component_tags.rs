@@ -23,12 +23,17 @@ pub(crate) fn component_tags(doc: &flex_mxml::dom::Document) -> Vec<(flex_mxml::
             {
                 out.push((tag.clone(), root));
             }
+            // `<fx:Object>` anonymous-object literals
+            // (`parseAnonymousObject`): never component-resolution
+            // errors; their children still walk (below).
             _ => {}
         }
-        if matches!(node, Node::Application { .. } | Node::Component { .. })
-            || matches!(
-                node,
-                Node::Declarations { .. }
+        if matches!(
+            node,
+            Node::Application { .. } | Node::Component { .. } | Node::Anonymous { .. }
+        ) || matches!(
+            node,
+            Node::Declarations { .. }
                     | Node::State { .. }
                     // Generic elements downgraded inside a service lex
                     // state are ordinary components to the builder
@@ -39,8 +44,7 @@ pub(crate) fn component_tags(doc: &flex_mxml::dom::Document) -> Vec<(flex_mxml::
                     | Node::HttpService { .. }
                     | Node::Operation { .. }
                     | Node::Method { .. }
-            )
-        {
+        ) {
             for child in children_of(node) {
                 walk(child, false, out);
             }

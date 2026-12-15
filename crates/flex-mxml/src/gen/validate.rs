@@ -347,7 +347,10 @@ impl super::Codegen<'_> {
                 Node::Component { tag, children, .. } if Self::is_named_property(child) => {
                     checks.named_child(tag, children);
                 }
-                Node::Text(_) | Node::State { .. } => {}
+                Node::State { .. } => {}
+                // Text runs are default-property initializers too
+                // (`processPropertyNodes`, AbstractBuilder.java:917-970):
+                // keep them for `default_content`'s per-run checks.
                 _ => defaults.push(child),
             }
         }

@@ -19,6 +19,7 @@ mod attrs;
 mod content;
 mod embed;
 mod halo_container;
+mod named;
 mod rpc_content;
 mod vector;
 mod wiring;

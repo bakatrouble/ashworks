@@ -44,6 +44,11 @@ pub struct PropertyInfo {
     /// defaults it to `Object`; `Property.getLValueType` (ibid.:1015)
     /// substitutes it for `IDeferredInstance`-typed properties.
     pub instance_type: Option<String>,
+    /// `[ArrayElementType("...")]` positional value, dotted
+    /// (`TypeTable.PropertyHelper.getArrayElementType`, e.g.
+    /// `mx.core.IVisualElement` on `mxmlContent`): drives the
+    /// text-rvalue diagnostics naming the element type.
+    pub array_element_type: Option<String>,
     /// The declaring trait carries `[Bindable]` (change events exist,
     /// so data binding can watch assignments to it).
     pub bindable: bool,

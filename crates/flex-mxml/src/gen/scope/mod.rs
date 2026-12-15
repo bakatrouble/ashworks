@@ -360,4 +360,4 @@ impl<'a> Codegen<'a> {
     }
 }
 
-pub use ident::is_valid_identifier;
+pub use ident::{is_valid_identifier, is_valid_state_identifier};

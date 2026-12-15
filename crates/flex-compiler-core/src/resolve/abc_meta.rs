@@ -72,6 +72,16 @@ pub(crate) fn member_info(
             "Inspectable" if info.format.is_none() => {
                 info.format = item("format");
             }
+            "ArrayElementType" if info.array_element_type.is_none() => {
+                // `TypeTable.PropertyHelper.getArrayElementType`: sole
+                // positional item, `NameFormatter.toColon`.
+                info.array_element_type = md
+                    .items
+                    .iter()
+                    .find(|item| pool_str(pool, item.key).is_none_or(|k| k.is_empty()))
+                    .and_then(|item| pool_str(pool, item.value))
+                    .map(|value| value.replace(':', "."));
+            }
             "InstanceType" if info.instance_type.is_none() => {
                 // Java reads the sole positional item and converts it
                 // with `NameFormatter.toColon` (TypeTable.java:1079-1086);
@@ -124,6 +134,10 @@ pub(crate) fn merge_member(into: &mut MemberInfo, other: &MemberInfo) {
     }
     if into.instance_type.is_none() {
         into.instance_type.clone_from(&other.instance_type);
+    }
+    if into.array_element_type.is_none() {
+        into.array_element_type
+            .clone_from(&other.array_element_type);
     }
     if other.bindable {
         into.bindable = true;

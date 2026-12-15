@@ -7,6 +7,25 @@ use super::super::manifest::{is_collection_class, is_object_literal};
 use super::super::names::is_simple_document_source;
 use super::super::values::escape_as3_string;
 use super::super::{Codegen, ContentSibling, FlatChild, GenError, LayerInfo, content_sibling_id};
+
+/// `true` when the default content is exactly one `<fx:Array>`
+/// element (whitespace text aside): the collection `source` takes
+/// the array literal as-is instead of wrapping it as one item.
+fn defaults_is_single_array(defaults: &[FlatChild<'_>]) -> bool {
+    let mut count = 0;
+    let mut single = false;
+    for fc in defaults {
+        match fc.node {
+            Node::Text(t) if t.trim().is_empty() => {}
+            _ => {
+                count += 1;
+                single = matches!(fc.node, Node::Array { .. });
+            }
+        }
+    }
+    count == 1 && single
+}
+
 impl Codegen<'_> {
     /// Default-content children of `target` with class `class`.
     #[allow(
@@ -54,6 +73,7 @@ impl Codegen<'_> {
             // value assigns the literal.
             let mut items: Vec<String> = Vec::new();
             let mut texts: Vec<String> = Vec::new();
+            let single_array = defaults_is_single_array(&defaults);
             for fc in defaults {
                 match fc.node {
                     Node::Text(t) if !t.trim().is_empty() => texts.push(t.trim().to_string()),
@@ -74,8 +94,17 @@ impl Codegen<'_> {
                 return Ok(());
             }
             if is_collection_class(class) {
+                // A sole `<fx:Array>` child is the `source` value
+                // itself (`ArrayCollection.source` coercion,
+                // AbstractBuilder.java:949-955 `OkCoerceToArray`
+                // inverse: the array literal assigns directly);
+                // wrapping it again would nest `[ [items] ]`.
                 if !items.is_empty() {
-                    lines.push(format!("{target}.source = [{}];", items.join(", ")));
+                    if single_array {
+                        lines.push(format!("{target}.source = {};", items.join(", ")));
+                    } else {
+                        lines.push(format!("{target}.source = [{}];", items.join(", ")));
+                    }
                 }
             } else if !items.is_empty() {
                 lines.push(format!("{target} = [{}];", items.join(", ")));
@@ -309,85 +338,5 @@ impl Codegen<'_> {
             }
         }
         Ok(format!("[{}]", parts.join(", ")))
-    }
-}
-
-impl Codegen<'_> {
-    pub(crate) fn emit_named_into(
-        &mut self,
-        lines: &mut Vec<String>,
-        target: &str,
-        node: &Node,
-        class: &str,
-    ) -> Result<(), GenError> {
-        let info = self.component_info_for(class);
-        let Node::Component {
-            tag,
-            attributes,
-            children,
-        } = node
-        else {
-            return Ok(());
-        };
-        let _ = attributes;
-        if tag.local == "states" {
-            return Ok(());
-        }
-        // Any inline `fx:Component` property value is wrapped in a
-        // `ClassFactory` (`InlineComponentBuilder.java:50-54`), not
-        // just `itemRenderer` (`itemEditor` included).
-        if super::super::renderers::inline_factory_assignment(
-            self, target, &tag.local, children, lines,
-        )? {
-            return Ok(());
-        }
-        // DesignLayer children splice into the named element too
-        // (`SyntaxAnalyzer.traverse`, SyntaxAnalyzer.java:497-518).
-        let elements: Vec<FlatChild<'_>> = super::super::flatten(children)
-            .into_iter()
-            .filter(|c| !matches!(c.node, Node::Text(_)))
-            .collect();
-        let text = children.iter().find_map(|c| match c {
-            Node::Text(t) if !t.trim().is_empty() => Some(t.trim().to_string()),
-            _ => None,
-        });
-        match elements.as_slice() {
-            [] => {
-                if let Some(t) = text {
-                    let ty = super::super::values::resolved_value_type(&tag.local, info.as_ref());
-                    if let Some(prop) = self.attr_embed_expr(&t, ty.as_deref()) {
-                        lines.push(format!("{target}.{} = {prop};", tag.local));
-                    } else {
-                        lines.push(format!(
-                            "{target}.{} = \"{}\";",
-                            tag.local,
-                            escape_as3_string(&t)
-                        ));
-                    }
-                }
-            }
-            [single] => {
-                let expr = self.inline_value(single.node, &single.chain)?;
-                if super::super::names::is_array_prop(&tag.local, info.as_ref()) {
-                    // Array-typed properties wrap even one child (and the
-                    // materialized array consumes a number, like the
-                    // reference).
-                    let _ = self.next_num("Array");
-                    lines.push(format!("{target}.{} = [{expr}];", tag.local));
-                } else {
-                    lines.push(format!("{target}.{} = {expr};", tag.local));
-                }
-            }
-            many => {
-                // An implicit array of children consumes a number.
-                let _ = self.next_num("Array");
-                let mut parts = Vec::new();
-                for child in many {
-                    parts.push(self.inline_value(child.node, &child.chain)?);
-                }
-                lines.push(format!("{target}.{} = [{}];", tag.local, parts.join(", ")));
-            }
-        }
-        Ok(())
     }
 }
