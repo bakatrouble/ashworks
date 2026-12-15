@@ -72,9 +72,20 @@ pub const ALLOWED_DIFFS: &[(&str, &str)] = &[
         "PHASEOUT-ORDER",
         "stale blessed DoABC hash accepted when live unit contains permutable \
          registration runs (source-order CSS assignments, FlexInit calls, \
-         pushstring arrays; phase-out batch 2) and size delta fits \
+         pushstring arrays, string-pair object literals; phase-out batch 2) \
+         and size delta fits \
          `|delta| <= 4*triples+16` (`doabc_phaseout_order_shape`). Structural \
          only, like ABC-DEBUG-PATH: fingerprints store no blessed bytes",
+    ),
+    (
+        "FRAME-DOABC-ORDER",
+        "DoABC units permuted within one frame segment compare as canonical-hash \
+         multisets (producer declaration order; scripts bind by name, as in \
+         SWC-MASKED-BODY's frame sort). Hashes unmatched inside a segment pair \
+         by ascending tag size and must pass the ABC-DEBUG-PATH / PHASEOUT-ORDER \
+         bridges; a unit moved across a ShowFrame boundary pairs only under \
+         those same bridges, else the mismatch stays divergent (`abc_cmp` \
+         frame fallback in the fabricated runner)",
     ),
     (
         "ABC-DEBUG-PATH",

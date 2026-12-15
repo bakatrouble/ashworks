@@ -11,7 +11,7 @@
 use super::areas::CaseInput;
 use super::norm::squash_detail;
 use super::outcome::{Outcome, short};
-use super::phaseout_fallback::hash_mismatch_accepted;
+use super::phaseout_fallback::{frame_doabc_fallback, hash_mismatch_accepted};
 
 /// First-divergence text for a fingerprint tag mismatch: the
 /// blessed (fingerprint) side plus the live tag at the same index
@@ -116,6 +116,9 @@ pub(crate) fn compare_doabc_hashes(
     // until re-blessed. Accept such a unit only under the structural
     // size-consistency guard in `debug_path_fallback`.
     let payloads = live_bytes.and_then(|b| golden_harness::abc_canon::swf_doabc_payloads(b).ok());
+    // First positional mismatch not accepted by a stale-hash bridge,
+    // kept for the failure text if the frame fallback also rejects.
+    let mut first_bad: Option<(usize, usize, &str, &str)> = None;
     for (ordinal, (&at, (want, live))) in positions
         .iter()
         .zip(expected.iter().zip(live_hashes.iter()))
@@ -132,27 +135,41 @@ pub(crate) fn compare_doabc_hashes(
         ) {
             continue;
         }
-        let (ws, gs) = (tag_size_str(want_tags, at), tag_size_str(got_tags, at));
-        let div = live_tag_divergence(
-            live_bytes,
-            at,
-            &format!(
-                "field=abc_sha256 blessed={} live={}",
-                short(want),
-                short(live)
-            ),
-        );
-        return Some(abc_fail(
-            case,
-            &format!(
-                "DoABC abc hash differs at [{at}] (DoABC #{ordinal}; blessed {} live {}; sizes blessed {ws} live {gs}); swf-inspect: {div}",
-                short(want),
-                short(live)
-            ),
-            div,
-        ));
+        if first_bad.is_none() {
+            first_bad = Some((ordinal, at, want, live));
+        }
     }
-    None
+    let Some((ordinal, at, want, live)) = first_bad else {
+        return None;
+    };
+    if frame_doabc_fallback(
+        expected,
+        &live_hashes,
+        want_tags,
+        got_tags,
+        payloads.as_deref(),
+    ) {
+        return None;
+    }
+    let (ws, gs) = (tag_size_str(want_tags, at), tag_size_str(got_tags, at));
+    let div = live_tag_divergence(
+        live_bytes,
+        at,
+        &format!(
+            "field=abc_sha256 blessed={} live={}",
+            short(want),
+            short(live)
+        ),
+    );
+    Some(abc_fail(
+        case,
+        &format!(
+            "DoABC abc hash differs at [{at}] (DoABC #{ordinal}; blessed {} live {}; sizes blessed {ws} live {gs}); swf-inspect: {div}",
+            short(want),
+            short(live)
+        ),
+        div,
+    ))
 }
 
 pub(crate) fn join_names(names: &[&str]) -> String {

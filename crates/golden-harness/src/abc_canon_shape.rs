@@ -8,10 +8,14 @@ impl Canon {
     /// Count units in permutable runs: maximal consecutive
     /// sequences of >= 2 independent units — either assignment
     /// units `[object push][side-effect-free value][setproperty]`
-    /// (style-declaration `this.<prop> = <literal>;` sequences) or
+    /// (style-declaration `this.<prop> = <literal>;` sequences),
     /// registration-call units `[pure instrs][callproperty]`
-    /// (FlexInit style/module registrations) — whose operand keys
-    /// are pairwise distinct. Emission order of both sequences is
+    /// (FlexInit style/module registrations), or string-pair
+    /// object-literal entries `[pushstring key][convert_s]
+    /// [pushstring value]` (generated locale-bundle content —
+    /// `newobject` consumes the pairs into one object, so a
+    /// permuted run is the same object) — whose operand keys
+    /// are pairwise distinct. Emission order of all sequences is
     /// source/declaration order since phase-out batch 2 (formerly
     /// a Java HashMap/HashSet walk). Unit prefixes are restricted
     /// to pushes and property/local/scope reads — no nested calls
@@ -19,7 +23,7 @@ impl Canon {
     /// registration patterns, not arbitrary code.
     #[allow(
         clippy::too_many_lines,
-        reason = "one-pass run scanner with three unit pattern parsers; splitting would obscure the shared scan state"
+        reason = "one-pass run scanner with four unit pattern parsers; splitting would obscure the shared scan state"
     )]
     pub(crate) fn permutable_assignment_triples(&self) -> usize {
         const SETPROPERTY: u8 = 0x61;
@@ -54,6 +58,22 @@ impl Canon {
             }
             match call.ops.first() {
                 Some(Opnd::PoolKey(key)) => Some((key.as_slice(), j + 1)),
+                _ => None,
+            }
+        }
+        // Parse one string-pair object-literal entry at `at`:
+        // `[pushstring key][convert_s][pushstring value]`; the key
+        // operand is the unit identity.
+        fn literal_entry_at(instrs: &[Instr], at: usize) -> Option<(&[u8], usize)> {
+            let key_instr = instrs.get(at)?;
+            if key_instr.op != 0x2C || instrs.get(at + 1)?.op != 0x70 {
+                return None;
+            }
+            if instrs.get(at + 2)?.op != 0x2C {
+                return None;
+            }
+            match key_instr.ops.first() {
+                Some(Opnd::PoolKey(key)) => Some((key.as_slice(), at + 3)),
                 _ => None,
             }
         }
@@ -97,7 +117,11 @@ impl Canon {
             let instrs = &body.instrs;
             let mut i = 0usize;
             while i < instrs.len() {
-                let parse = |at: usize| unit_at(instrs, at).or_else(|| call_unit_at(instrs, at));
+                let parse = |at: usize| {
+                    unit_at(instrs, at)
+                        .or_else(|| call_unit_at(instrs, at))
+                        .or_else(|| literal_entry_at(instrs, at))
+                };
                 let Some((_, first_next)) = parse(i) else {
                     i += 1;
                     continue;

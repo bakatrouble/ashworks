@@ -101,6 +101,22 @@ def tags_equal(a: list, b: list, names_only: bool = False) -> bool:
     return a == b
 
 
+def frame_hash_segments(tags: list, hashes: list) -> list:
+    """DoABC hashes grouped by frame segment (split at `ShowFrame`),
+    each segment sorted: the FRAME-DOABC-ORDER multiset view the Rust
+    runner compares (producer order inside a frame is incidental)."""
+    segs, cur, ordinal = [], [], 0
+    for t in tags:
+        if t[0] == "ShowFrame":
+            segs.append(sorted(cur))
+            cur = []
+        elif t[0] == "DoABC":
+            cur.append(hashes[ordinal] if ordinal < len(hashes) else None)
+            ordinal += 1
+    segs.append(sorted(cur, key=lambda x: (x is None, x or "")))
+    return segs
+
+
 def bless_one(cid: str, k: dict, manifest: dict, tmp: pathlib.Path,
               root: pathlib.Path, check: bool) -> tuple | int:
     """Bless or check one case. Returns the cases.tsv row, or 1/0 in check mode."""
@@ -173,12 +189,26 @@ def bless_one(cid: str, k: dict, manifest: dict, tmp: pathlib.Path,
     if check:
         fp_path = root / "cases" / cid / "fingerprint.json"
         old = json.loads(fp_path.read_text())
+        check_ok = True
         if tool == "compc":
             names_only = bool(old.get("swc_volatile")) or volatile
             check_new = dict(new, swc_bytes=None, bless_runs=None,
                              swc_volatile=None)
             check_old = dict(old, swc_bytes=None, bless_runs=None,
                              swc_volatile=None)
+            # SWC-MASKED-BODY mirror (Rust `compare_swc`): a stored
+            # masked digest replaces the entry-size compare for that
+            # entry; volatile cases compare entry names only (sizes
+            # and digests ignored); an absent masked field reads as
+            # an empty map. Fresh-only digests are not judged (the
+            # comparator reads only the stored field).
+            old_masked = old.get("swf_masked_sha256") or {}
+            new_masked = new.get("swf_masked_sha256") or {}
+            check_ok = names_only or all(
+                new_masked.get(name) == digest
+                for name, digest in old_masked.items())
+            check_new.pop("swf_masked_sha256", None)
+            check_old.pop("swf_masked_sha256", None)
             if names_only:
                 check_new["swc_entries"] = [
                     {"name": e["name"], "size": 0}
@@ -186,6 +216,12 @@ def bless_one(cid: str, k: dict, manifest: dict, tmp: pathlib.Path,
                 check_old["swc_entries"] = [
                     {"name": e["name"], "size": 0}
                     for e in check_old["swc_entries"]]
+            else:
+                for check in (check_new, check_old):
+                    check["swc_entries"] = [
+                        {"name": e["name"],
+                         "size": 0 if e["name"] in old_masked else e["size"]}
+                        for e in check["swc_entries"]]
         else:
             names_only = bool(old.get("swf_volatile")) or volatile
             check_new = dict(new, swf_bytes=None, bless_runs=None,
@@ -197,7 +233,20 @@ def bless_one(cid: str, k: dict, manifest: dict, tmp: pathlib.Path,
                 check_old["swf_tags"] = [[t[0], 0] for t in check_old["swf_tags"]]
                 check_new["swf_abc_sha256"] = None
                 check_old["swf_abc_sha256"] = None
-        if check_new != check_old:
+            elif isinstance(old.get("swf_abc_sha256"), list):
+                # Tier A mirror (Rust runner): with hashes present,
+                # DoABC tag sizes are not compared, and hash order
+                # inside a frame segment is producer-incidental
+                # (FRAME-DOABC-ORDER multiset view).
+                for check in (check_new, check_old):
+                    check["swf_tags"] = [
+                        [t[0], 0 if t[0] == "DoABC" else t[1]]
+                        for t in check["swf_tags"]]
+                check_new["swf_abc_sha256"] = frame_hash_segments(
+                    check_new["swf_tags"], check_new["swf_abc_sha256"] or [])
+                check_old["swf_abc_sha256"] = frame_hash_segments(
+                    check_old["swf_tags"], check_old["swf_abc_sha256"] or [])
+        if check_new != check_old or not check_ok:
             print(f"MISMATCH {cid}", flush=True)
             return 1
         print(f"ok {cid}", flush=True)

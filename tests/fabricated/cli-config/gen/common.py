@@ -160,14 +160,16 @@ def canon_link_report(text: str, work: str, flex: str, ws: str,
     text = mask_locale_swc_owner(text)
     out: list[str] = []
     run: list[str] = []
-    if mask_size:
+    if mask_link_sizes:
+        # `link_sizes_masked` cases: Debug-mode masking (both attrs).
+        # Takes precedence over the names-only size mask, mirroring
+        # Rust `size_mode_for` (declared flag selects Debug first).
+        text = re.sub(r'size="\d+"', 'size="<SIZE>"', text)
+        text = re.sub(r'optimizedsize="\d+"', 'optimizedsize="<SIZE>"', text)
+    elif mask_size:
         # Debug compilations embed the absolute source path, so script
         # byte sizes vary with the workdir path length; mask them.
         text = re.sub(r' size="\d+"', ' size="<N>"', text)
-    if mask_link_sizes:
-        # `link_sizes_masked` cases: Debug-mode masking (both attrs).
-        text = re.sub(r'size="\d+"', 'size="<SIZE>"', text)
-        text = re.sub(r'optimizedsize="\d+"', 'optimizedsize="<SIZE>"', text)
     out: list[str] = []
     run: list[str] = []
 

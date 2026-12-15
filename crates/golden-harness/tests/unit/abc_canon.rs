@@ -189,3 +189,21 @@ fn phaseout_order_shape_requires_permutable_runs() {
     assert_eq!(doabc_phaseout_order_shape(&[0, 0, 0]), None);
     assert_eq!(doabc_phaseout_order_shape(b"not a doabc payload"), None);
 }
+
+/// Body `pushstring hello; convert_s; pushstring world;
+/// pushstring m; convert_s; pushstring k2; newobject 2; returnvoid`:
+/// two string-pair object-literal entries with distinct keys (the
+/// generated locale-bundle shape) count as a permutable run.
+const LITERAL_RUN: &str = "00000000746573740010002e00010101060568656c6c6f05776f726c64016d026b32027632021601010207010101010001030000000100000100040101010d2c01702c022c03702c045502470000";
+/// Same body with the second entry's key repeated (`hello` twice):
+/// keys are not distinct, so no run may be counted.
+const LITERAL_DUPKEY: &str = "00000000746573740010002e00010101060568656c6c6f05776f726c64016d026b32027632021601010207010101010001030000000100000100040101010d2c01702c022c01702c055502470000";
+/// Single literal entry (`newobject 1`): a run needs >= 2 units.
+const LITERAL_ONE: &str = "00000000746573740010002e00010101060568656c6c6f05776f726c64016d026b3202763202160101020701010101000103000000010000010004010101082c01702c025501470000";
+
+#[test]
+fn phaseout_order_shape_counts_string_pair_literal_runs() {
+    assert_eq!(doabc_phaseout_order_shape(&unhex(LITERAL_RUN)), Some(2));
+    assert_eq!(doabc_phaseout_order_shape(&unhex(LITERAL_DUPKEY)), None);
+    assert_eq!(doabc_phaseout_order_shape(&unhex(LITERAL_ONE)), None);
+}
