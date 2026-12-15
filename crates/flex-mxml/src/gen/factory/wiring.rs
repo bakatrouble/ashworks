@@ -23,6 +23,7 @@ impl Codegen<'_> {
         info: Option<&ComponentInfo>,
         member: Option<&str>,
         chain: &[LayerInfo],
+        pre_member: &[String],
     ) -> Result<(), GenError> {
         let layer_parent_id = self.ensure_layers(chain)?;
         let is_layer_self = class == "mx.core.DesignLayer";
@@ -67,6 +68,10 @@ impl Codegen<'_> {
                     lines.push("if (!temp.document) temp.document = this;".to_string());
                 }
             }
+            // Halo-container `_documentDescriptor` assignment
+            // (`ValueInitializer.java:533-561`): after the id /
+            // document lines, before member assignment.
+            lines.extend(pre_member.iter().cloned());
             lines.push(format!("{id} = temp;"));
             lines.push(format!(
                 "mx.binding.BindingManager.executeBindings(this, \"{id}\", {id});"
@@ -82,6 +87,9 @@ impl Codegen<'_> {
             } else if Self::uses_document(class, info) {
                 lines.push("if (!temp.document) temp.document = this;".to_string());
             }
+            // Anonymous halo-container values take the descriptor
+            // assignment at the same position.
+            lines.extend(pre_member.iter().cloned());
         }
         Ok(())
     }

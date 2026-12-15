@@ -16,11 +16,14 @@ use style_dest::{binding_dest_is_style, emit_binding_dest};
 /// Change events (and result type) resolved for one chain segment.
 type SegEvents = (Vec<(String, bool)>, Option<String>);
 
+mod class_roots;
+mod eval_part;
 mod member_call;
 mod sim;
 mod source_fn;
 mod style_dest;
 mod watchers;
+mod watchers_extra;
 
 impl Codegen<'_> {
     /// `emitBindingInitializers` (`ClassDefLib.vm`): constructor prologue

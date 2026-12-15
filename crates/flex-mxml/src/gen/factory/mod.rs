@@ -17,6 +17,7 @@ use super::{Codegen, GenError};
 
 mod attrs;
 mod content;
+mod halo_container;
 mod rpc_content;
 mod vector;
 mod wiring;
@@ -312,8 +313,19 @@ impl Codegen<'_> {
             .into_iter()
             .filter(|fc| !Self::is_named_property(fc.node))
             .collect();
-        self.emit_default_content(&mut lines, "temp", class, defaults, member)?;
-        self.emit_id_wiring(&mut lines, class, info, member, chain)?;
+        // Halo-container visual children take the descriptor
+        // assignment (`ValueInitializer.java:533-561`) instead of
+        // procedural creation; the descriptor walk below replaces
+        // `emit_default_content` for this value (bindings and
+        // declarations are collected there, once).
+        let halo_descriptor = self.halo_container_descriptor_eligible(class, info, &defaults);
+        let mut descriptor_lines: Vec<String> = Vec::new();
+        if halo_descriptor {
+            descriptor_lines = self.halo_container_descriptor_lines(class, children, member)?;
+        } else {
+            self.emit_default_content(&mut lines, "temp", class, defaults, member)?;
+        }
+        self.emit_id_wiring(&mut lines, class, info, member, chain, &descriptor_lines)?;
         lines.push("return temp;".to_string());
         Ok((lines, methods))
     }

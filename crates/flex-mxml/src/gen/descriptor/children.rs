@@ -20,15 +20,14 @@ impl Codegen<'_> {
     /// `constructAddItems`, StatesModel.java:178-268, 838-873): a
     /// MovieClip (halo container) parent carries no `propertyName`
     /// (only array/vector contexts do, ibid.:216-222), while a
-    /// default-property parent names its property. The nearest
-    /// preceding persistent sibling of each filtered child is
-    /// force-declared (`buildRelativeSiblingList`, ibid.:702-742).
+    /// default-property parent names its property. Nearest preceding persistent
+    /// sibling is force-declared (`buildRelativeSiblingList`, ibid.:702-742).
     #[allow(
         clippy::cognitive_complexity,
         clippy::too_many_lines,
         reason = "one branch per child shape (filtered, descriptor, default property, Binding), mirroring the reference content walk"
     )]
-    pub(super) fn build_descriptor_children(
+    pub(crate) fn build_descriptor_children(
         &mut self,
         class: &str,
         children: &[Node],
@@ -199,6 +198,36 @@ impl Codegen<'_> {
                         }
                     }
                     self.import(&child_class);
+                    // RadioButtonGroup special case
+                    // (`ComponentBuilder.java:588-624`, duplicated for
+                    // the document root in
+                    // `DocumentBuilder.java:690-698`): a container
+                    // parent analyzes an `mx.controls.RadioButtonGroup`
+                    // / `spark.components.RadioButtonGroup` child as a
+                    // top-level declaration (`topLevelChild=true`), so
+                    // it is instantiated by the constructor's
+                    // declaration calls and never appears in
+                    // `childDescriptors` (it is not a `MovieClip`, hence
+                    // never a visual child). Halo navigators
+                    // (`StandardDefs.isHaloNavigator`, :807-811) take
+                    // the error branch instead and skip this case.
+                    let parent_info = self.component_info_for(class);
+                    let parent_is_navigator = super::super::names::is_assignable_to(
+                        class,
+                        parent_info.as_ref(),
+                        "mx.containers.ViewStack",
+                    ) || super::super::names::is_assignable_to(
+                        class,
+                        parent_info.as_ref(),
+                        "mx.containers.Accordion",
+                    );
+                    if halo_container
+                        && !parent_is_navigator
+                        && self.is_radio_button_group_class(&child_class)
+                    {
+                        self.build_declaration(child, &fc.chain)?;
+                        continue;
+                    }
                     if halo_container {
                         let sub = format!("{indent}    ");
                         let mut desc = vec![format!("{sub}new mx.core.UIComponentDescriptor({{")];

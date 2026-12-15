@@ -85,12 +85,6 @@ new mx.core.UIComponentDescriptor({
   propertiesFactory: function():Object { return {
     childDescriptors: [
       new mx.core.UIComponentDescriptor({
-        type: mx.controls.RadioButtonGroup
-        ,
-        id: "halo"
-      })
-    ,
-      new mx.core.UIComponentDescriptor({
         type: mx.controls.RadioButton
         ,
         id: "testRadio1"
@@ -142,6 +136,7 @@ new mx.core.UIComponentDescriptor({
 
        
         // properties
+        _RadioButtonTests_RadioButtonGroup1_i();
 
 
         // events
@@ -212,6 +207,16 @@ new mx.core.UIComponentDescriptor({
 
 
     //  supporting function definitions for properties, events, styles, effects
+private function _RadioButtonTests_RadioButtonGroup1_i() : mx.controls.RadioButtonGroup
+{
+	var temp : mx.controls.RadioButtonGroup = new mx.controls.RadioButtonGroup();
+	temp.id = "halo";
+	if (!temp.document) temp.document = this;
+	halo = temp;
+	mx.binding.BindingManager.executeBindings(this, "halo", halo);
+	return temp;
+}
+
 
 
 

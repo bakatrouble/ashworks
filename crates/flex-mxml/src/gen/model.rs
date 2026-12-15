@@ -19,6 +19,10 @@ pub struct FontFaceInfo {
 
 /// One settable (or readable) component property.
 #[derive(Debug, Clone, Default)]
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "one flag per harvested trait bit (writable/PercentProxy/Bindable/const/static)"
+)]
 pub struct PropertyInfo {
     /// Declared type, dotted (`String`, `mx.core.IUIComponent`, …).
     pub type_name: Option<String>,
@@ -47,6 +51,12 @@ pub struct PropertyInfo {
     /// empty when the trait carries no `[Bindable]` entry (bare
     /// `[Bindable]` reports the `propertyChange` default).
     pub bindable_events: Vec<(String, bool)>,
+    /// The trait is a `const` (Java `findEvents` suppresses const
+    /// segments, `DataBindingFirstPassEvaluator.java:921-933`).
+    pub is_const: bool,
+    /// The trait is a class-static trait (Java `checkForStaticProperty`,
+    /// `DataBindingFirstPassEvaluator.java:166-173,939,958,974`).
+    pub is_static: bool,
 }
 
 /// Class-level `[Deprecated(...)]` metadata (`AbstractBuilder`
@@ -99,6 +109,15 @@ pub struct ComponentInfo {
     /// Method names (known but never settable; suppress unknown-attribute
     /// errors without further validation).
     pub methods: HashSet<String>,
+    /// `[Bindable]` change events declared on methods by name (Java
+    /// `findEvents` method branch,
+    /// `DataBindingFirstPassEvaluator.java:990-1011`; drives written
+    /// `FunctionReturnWatcher`s).
+    pub method_bindable_events: HashMap<String, Vec<(String, bool)>>,
+    /// Methods carrying `[Bindable(style="true")]` (Java `addBindables`
+    /// style branch sets `FunctionReturnWatcher.isStyleWatcher`,
+    /// `DataBindingFirstPassEvaluator.java:137-144`).
+    pub style_methods: HashSet<String>,
     /// Style name to declared type.
     pub styles: HashMap<String, Option<String>>,
     /// Style name to `[Style(format=...)]`'s `format` item. Java's

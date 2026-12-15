@@ -13,6 +13,7 @@ pub mod descriptor_deferred;
 pub mod event_braces;
 pub mod font_embed;
 pub mod grammar_residue;
+mod halo_container_descriptor;
 pub mod halo_states;
 pub mod header;
 pub mod initialized;
@@ -33,6 +34,7 @@ pub mod text_parser;
 pub mod typed_refs;
 pub mod typereflect;
 pub mod validate;
+mod watcher_extended;
 mod watcher_identity;
 mod watcher_root_events;
 

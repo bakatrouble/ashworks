@@ -18,10 +18,13 @@ pub(crate) fn member_info(
     abc: &swf::avm2::types::AbcFile,
     name: String,
     trait_ref: &swf::avm2::types::Trait,
+    is_static: bool,
 ) -> MemberInfo {
     use swf::avm2::types::TraitKind;
     let mut info = MemberInfo {
         name,
+        is_static,
+        is_const: matches!(trait_ref.kind, TraitKind::Const { .. }),
         ..MemberInfo::default()
     };
     match &trait_ref.kind {
@@ -80,6 +83,13 @@ pub(crate) fn member_info(
                     .and_then(|item| pool_str(pool, item.value))
                     .map(|value| value.replace(':', "."));
             }
+            // Java `addBindables` style branch
+            // (`DataBindingFirstPassEvaluator.java:137-144`): a
+            // `[Bindable(style="true")]` trait contributes no change
+            // event (see `bindable_events_of`) but marks the watcher.
+            "Bindable" if item("style").as_deref() == Some("true") => {
+                info.bindable_style = true;
+            }
             _ => {}
         }
     }
@@ -118,6 +128,12 @@ pub(crate) fn merge_member(into: &mut MemberInfo, other: &MemberInfo) {
     if other.bindable {
         into.bindable = true;
     }
+    // Same-name instance/static traits merge by name (pre-existing
+    // harvest shape); the const/static/style flags union so a
+    // class-static declaration stays visible to static lookups.
+    into.is_const |= other.is_const;
+    into.is_static |= other.is_static;
+    into.bindable_style |= other.bindable_style;
     for event in &other.bindable_events {
         if !into.bindable_events.contains(event) {
             into.bindable_events.push(event.clone());

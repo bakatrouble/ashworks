@@ -1,7 +1,6 @@
 //! Watcher-chain specs for the companion `_WatcherSetupUtil` unit
 //! (the `simple_watcher_chains` eligibility slice).
 
-use super::SegEvents;
 use super::member_call::parse_member_call;
 
 impl super::super::Codegen<'_> {
@@ -68,27 +67,43 @@ impl super::super::Codegen<'_> {
     }
 
     /// Watcher chains for one binding source: a plain path (or XML
-    /// path) is one chain; a call watches only its argument
-    /// dependencies (the `FunctionReturnWatcher` itself writes no
-    /// self — its children are the argument roots); a compound
-    /// `(a) + "…" + (b)` source contributes one chain per
-    /// non-literal part under the same binding id.
+    /// path) is one chain; a call watches its argument dependencies
+    /// plus its own `FunctionReturnWatcher` when Java writes it
+    /// (style/`[Bindable]` methods, `FunctionReturnWatcher.java:43-46`);
+    /// a compound `(a) + "…" + (b)` source contributes one chain per
+    /// non-literal part under the same binding id. Literal sources
+    /// watch nothing.
     fn source_chains(&self, source: &str) -> Option<Vec<Vec<String>>> {
         let source = source.trim();
-        if let Some((_path, args)) = parse_call(source) {
-            // Bare call: the `FunctionReturnWatcher` writes no self;
-            // argument dependencies are the whole watcher set.
+        if super::watchers_extra::is_literal_source(source) {
+            return Some(Vec::new());
+        }
+        if let Some((path, args)) = parse_call(source) {
             let mut out = Vec::new();
+            if !is_builtin_call_path(&path) {
+                let info = self.bare_call_fr_info(&path);
+                if info.written() {
+                    out.push(vec![super::watchers_extra::fr_segment(
+                        &path,
+                        &info,
+                        &self.eval_part(&args),
+                    )]);
+                }
+            }
             for arg in &args {
                 out.extend(self.source_chains(arg)?);
             }
             return Some(out);
         }
-        if let Some((elems, _method, args)) = parse_member_call(source) {
+        if let Some((elems, method, args)) = parse_member_call(source) {
             let walk = self.member_base_walk(&elems)?;
             let mut out = Vec::new();
-            if !walk.chain.is_empty() {
-                out.push(walk.chain);
+            let mut chain = walk.chain.clone();
+            if let Some(seg) = self.member_fr_segment(&walk, &elems, &method, &args) {
+                chain.push(seg);
+            }
+            if !chain.is_empty() {
+                out.push(chain);
             }
             for arg in &args {
                 out.extend(self.source_chains(arg)?);
@@ -96,19 +111,29 @@ impl super::super::Codegen<'_> {
             return Some(out);
         }
         if let Some(segs) = self.source_chain_segs(source) {
-            return Some(vec![segs]);
+            return Some(if segs.is_empty() {
+                Vec::new()
+            } else {
+                vec![segs]
+            });
+        }
+        let parts = split_top_level_plus(source)?;
+        if parts.len() == 1 {
+            // Not a compound and not any covered shape above: the
+            // recursive fallback would re-enter on the same source.
+            return None;
         }
         let mut out = Vec::new();
-        for part in split_top_level_plus(source)? {
+        for part in parts {
             let part = part.trim();
-            if part.starts_with('"') || super::sim::is_bare_literal(part) {
+            if super::watchers_extra::is_literal_source(part) {
                 continue;
             }
             let inner = part
                 .strip_prefix('(')
                 .and_then(|p| p.strip_suffix(')'))
                 .unwrap_or(part);
-            out.push(self.source_chain_segs(inner)?);
+            out.extend(self.source_chains(inner)?);
         }
         Some(out)
     }
@@ -117,6 +142,9 @@ impl super::super::Codegen<'_> {
     /// [`Self::simple_watcher_chains`]), or `None` when the source is
     /// outside the covered slice.
     pub(super) fn source_chain_segs(&self, source: &str) -> Option<Vec<String>> {
+        if super::watchers_extra::is_literal_source(source) {
+            return Some(Vec::new());
+        }
         let (path, index) = match source.rsplit_once('[') {
             Some((path, rest)) => {
                 let expr = rest.strip_suffix(']')?;
@@ -156,11 +184,29 @@ impl super::super::Codegen<'_> {
             }
             return Some(vec![format!("{root}@{ev}"), format!("{seg}@xml")]);
         }
+        // Bare document-class static property leaf: written as a
+        // `StaticPropertyWatcher` (see `root_static_segment`).
+        if index.is_none()
+            && segs.len() == 1
+            && let Some(seg) = self.root_static_segment(root)
+        {
+            return Some(vec![seg]);
+        }
         let mut encoded: Vec<String> = Vec::with_capacity(segs.len());
         let mut cur_ty: Option<String> = None;
         for (i, seg) in segs.iter().enumerate() {
             if i == 0 {
-                let (events, ty) = self.root_seg_events(seg)?;
+                let Some((events, ty)) = self.root_seg_events(seg) else {
+                    // Class-rooted static leaf (`ClassName.member`):
+                    // the class identifier watcher is suppressed and
+                    // the static member is skipped (one consumed id).
+                    if index.is_none()
+                        && let Some(seg) = self.static_leaf_segment(&segs)
+                    {
+                        return Some(vec![seg]);
+                    }
+                    return None;
+                };
                 cur_ty = ty;
                 encoded.push(format!("{seg}@{}", encode_events(&events)));
                 continue;
@@ -174,88 +220,6 @@ impl super::super::Codegen<'_> {
             encoded.push(format!("[{expr}]"));
         }
         Some(encoded)
-    }
-
-    /// Change events (and result type) for one deeper segment on a
-    /// `ty`-typed receiver, via the component model.
-    pub(super) fn seg_events(&self, ty: &str, seg: &str) -> Option<SegEvents> {
-        if ty == "Object" {
-            return Some((
-                vec![("propertyChange".to_string(), true)],
-                Some("Object".to_string()),
-            ));
-        }
-        // `mx.utils.ObjectProxy` receivers (the `fx:Model` graph
-        // type): Java `findEvents` marks the segment part of the
-        // anonymous object graph and takes the class-level
-        // `[Bindable("propertyChange")]` events for every segment
-        // (`DataBindingFirstPassEvaluator.java:877-904`, subclass
-        // branch `:898-901`); deeper segments stay ObjectProxy.
-        if ty == "mx.utils.ObjectProxy"
-            || self
-                .opts
-                .component_model
-                .as_ref()
-                .and_then(|model| model.component_info(ty))
-                .is_some_and(|info| info.ancestors.contains("mx.utils.ObjectProxy"))
-        {
-            return Some((
-                vec![("propertyChange".to_string(), true)],
-                Some(ty.to_string()),
-            ));
-        }
-        let model = self.opts.component_model.as_ref()?;
-        let prop = model.component_info(ty)?.properties.get(seg)?.clone();
-        if prop.bindable_events.is_empty() {
-            return None;
-        }
-        Some((prop.bindable_events, prop.type_name))
-    }
-
-    /// Change events for a root segment (Java
-    /// `DataBindingFirstPassEvaluator.findEvents` with the document
-    /// class as watched class, lines 873-986: variable metadata
-    /// first — a `[Bindable]` script var contributes its
-    /// `getEventName` event (lines 178-198) or the
-    /// `propertyChange` default (`addBindables`, lines 125-164) —
-    /// then, when the name is only an inherited property of the
-    /// root base class, that property's getter/setter `[Bindable]`
-    /// events from the component model. Declared members are
-    /// document variables whose generated declaration carries a
-    /// bare `[Bindable]`, so they keep the default. `None` keeps
-    /// the segment outside the watcher slice, as before.
-    pub(super) fn root_seg_events(&self, name: &str) -> Option<SegEvents> {
-        if let Some(events) = self.script_bindable_events(name) {
-            return Some((events, None));
-        }
-        if let Some(member) = self.members.get(name) {
-            return Some((
-                vec![("propertyChange".to_string(), true)],
-                Some(member.ty.clone()),
-            ));
-        }
-        let info = self.component_info_for(&self.root_class)?;
-        let prop = info.properties.get(name)?;
-        if !prop.bindable_events.is_empty() {
-            return Some((prop.bindable_events.clone(), prop.type_name.clone()));
-        }
-        if prop.bindable || info.class_bindable {
-            return Some((
-                vec![("propertyChange".to_string(), true)],
-                prop.type_name.clone(),
-            ));
-        }
-        None
-    }
-
-    /// Encoded root events, defaulting to `propertyChange` where
-    /// the shape is already known eligible without a root lookup
-    /// (XML roots, two-way reverses, index-expression roots).
-    pub(super) fn root_ev(&self, name: &str) -> String {
-        self.root_seg_events(name).map_or_else(
-            || "propertyChange".to_string(),
-            |(events, _)| encode_events(&events),
-        )
     }
 }
 

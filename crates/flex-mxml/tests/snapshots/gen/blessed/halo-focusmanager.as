@@ -141,12 +141,6 @@ new mx.core.UIComponentDescriptor({
       })
     ,
       new mx.core.UIComponentDescriptor({
-        type: mx.controls.RadioButtonGroup
-        ,
-        id: "halo1"
-      })
-    ,
-      new mx.core.UIComponentDescriptor({
         type: mx.controls.RadioButton
         ,
         id: "testRadio1"
@@ -199,6 +193,7 @@ new mx.core.UIComponentDescriptor({
 
        
         // properties
+        _FocusManagerTests_RadioButtonGroup1_i();
 
 
         // events
@@ -269,6 +264,16 @@ new mx.core.UIComponentDescriptor({
 
 
     //  supporting function definitions for properties, events, styles, effects
+private function _FocusManagerTests_RadioButtonGroup1_i() : mx.controls.RadioButtonGroup
+{
+	var temp : mx.controls.RadioButtonGroup = new mx.controls.RadioButtonGroup();
+	temp.id = "halo1";
+	if (!temp.document) temp.document = this;
+	halo1 = temp;
+	mx.binding.BindingManager.executeBindings(this, "halo1", halo1);
+	return temp;
+}
+
 /**
  * @private
  **/

@@ -49,6 +49,74 @@ pub(super) fn ae_expr(expr: &str) -> String {
     out
 }
 
+/// Decode segment-transport escapes (U+0001..U+0004 for `. ; | #`,
+/// written by flex-mxml's FR/static encodings so the
+/// `mxml.watcher_chains` context joins stay unambiguous).
+pub(super) fn seg_unescape(s: &str) -> String {
+    s.replace('\u{1}', ".")
+        .replace('\u{2}', ";")
+        .replace('\u{3}', "|")
+        .replace('\u{4}', "#")
+}
+
+/// Whether the (id-stripped) segment is a suppressed watcher
+/// (`~suppressed~{name}`): consumes its id, writes nothing.
+pub(super) fn seg_is_suppressed(base: &str) -> bool {
+    base.starts_with("~suppressed~")
+}
+
+/// Whether the segment is a written FunctionReturnWatcher
+/// (`~{fn}~{events}~{style}~{eval}`).
+pub(super) fn seg_is_fr(base: &str) -> bool {
+    base.starts_with('~') && !seg_is_suppressed(base)
+}
+
+/// Whether the segment is a static-property watcher
+/// (`${class}~{name}@{events}`; empty class = document class).
+pub(super) fn seg_is_static(base: &str) -> bool {
+    base.starts_with('$')
+}
+
+/// Decoded FR segment: `(function name, events object or None,
+/// style flag, evaluation part)`. Events `-` decodes to `None`
+/// (the template's `null`, `WatcherSetupUtil.vm:108-123`).
+pub(super) fn seg_fr(base: &str) -> Option<(String, Option<String>, bool, String)> {
+    let rest = base.strip_prefix('~')?;
+    let mut parts = rest.splitn(4, '~');
+    let func = parts.next()?;
+    let events = parts.next()?;
+    let style = parts.next()?;
+    let eval = parts.next().unwrap_or_default();
+    if func.is_empty() {
+        return None;
+    }
+    let events_obj = if events == "-" {
+        None
+    } else {
+        Some(seg_events(&format!("x@{events}")).1)
+    };
+    Some((
+        func.to_string(),
+        events_obj,
+        style == "s",
+        seg_unescape(eval),
+    ))
+}
+
+/// Decoded static segment: `(class name or None, property name,
+/// events object)`.
+pub(super) fn seg_static(base: &str) -> Option<(Option<String>, String, String)> {
+    let rest = base.strip_prefix('$')?;
+    let (class, name_events) = rest.split_once('~')?;
+    let (name, obj) = seg_events(name_events);
+    let class = if class.is_empty() {
+        None
+    } else {
+        Some(seg_unescape(class))
+    };
+    Some((class, name, obj))
+}
+
 /// One name segment decoded: bare name plus its change-events object
 /// literal (`{change: true, textChanged: true}`), in source (segment)
 /// order. Segments without `@` keep the `propertyChange` default.

@@ -61,6 +61,28 @@ pub fn component_info(
     found.then_some(info)
 }
 
+/// Fold one method trait into the merged view. Java `findEvents`
+/// method branch (`DataBindingFirstPassEvaluator.java:990-1011`):
+/// method `[Bindable]` events and the `style="true"` marker decide
+/// written `FunctionReturnWatcher`s.
+fn merge_method_member(info: &mut ComponentInfo, member: &super::abc_parse::MemberInfo) {
+    info.methods.insert(member.name.clone());
+    if member.bindable_style {
+        info.style_methods.insert(member.name.clone());
+    }
+    if !member.bindable_events.is_empty() {
+        let slot = info
+            .method_bindable_events
+            .entry(member.name.clone())
+            .or_default();
+        for event in &member.bindable_events {
+            if !slot.contains(event) {
+                slot.push(event.clone());
+            }
+        }
+    }
+}
+
 /// Fold one chain level into the merged view (first writer wins for
 /// properties, styles, and the default property; the metadata-presence
 /// flags `percent_proxy`/`bindable` union across the chain — an
@@ -74,7 +96,7 @@ pub fn component_info(
 fn merge_stored(info: &mut ComponentInfo, stored: &StoredClass) {
     for member in &stored.members {
         if member.is_method {
-            info.methods.insert(member.name.clone());
+            merge_method_member(info, member);
             continue;
         }
         match info.properties.entry(member.name.clone()) {
@@ -88,6 +110,8 @@ fn merge_stored(info: &mut ComponentInfo, stored: &StoredClass) {
                     instance_type: member.instance_type.clone(),
                     bindable: member.bindable,
                     bindable_events: member.bindable_events.clone(),
+                    is_const: member.is_const,
+                    is_static: member.is_static,
                 });
             }
             std::collections::hash_map::Entry::Occupied(mut slot) => {
@@ -113,6 +137,11 @@ fn merge_stored(info: &mut ComponentInfo, stored: &StoredClass) {
                     existing.instance_type.clone_from(&member.instance_type);
                 }
                 existing.bindable |= member.bindable;
+                // Const/static flags union across the same-name merge
+                // (see `merge_member`): static-class lookups consult
+                // them, instance segment resolution does not.
+                existing.is_const |= member.is_const;
+                existing.is_static |= member.is_static;
                 for event in &member.bindable_events {
                     if !existing.bindable_events.contains(event) {
                         existing.bindable_events.push(event.clone());

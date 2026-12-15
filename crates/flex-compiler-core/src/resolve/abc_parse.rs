@@ -116,6 +116,16 @@ pub(crate) struct MemberInfo {
     /// param, else the `propertyChange` default; `style=true` entries
     /// contribute none).
     pub bindable_events: Vec<(String, bool)>,
+    /// The trait is a `const` trait (Java `findEvents` const suppress,
+    /// `DataBindingFirstPassEvaluator.java:921-933`).
+    pub is_const: bool,
+    /// The trait comes from the paired class (statics) trait list
+    /// (Java `checkForStaticProperty`,
+    /// `DataBindingFirstPassEvaluator.java:166-173`).
+    pub is_static: bool,
+    /// The trait carries `[Bindable(style="true")]` (Java `addBindables`
+    /// style branch, `DataBindingFirstPassEvaluator.java:137-144`).
+    pub bindable_style: bool,
 }
 
 /// Class-level MXML metadata harvested from trait metadata entries.
@@ -297,7 +307,7 @@ pub(crate) fn parse_abc_into(bytes: &[u8], out: &mut HashMap<String, StoredClass
                     &trait_ref.kind,
                     is_static,
                 );
-                let info = member_info(pool, &abc, name, trait_ref);
+                let info = member_info(pool, &abc, name, trait_ref, is_static);
                 if let Some(existing) = members.iter_mut().find(|m| m.name == info.name) {
                     merge_member(existing, &info);
                 } else {

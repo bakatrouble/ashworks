@@ -75,7 +75,11 @@ impl Codegen<'_> {
                 }
             }
         }
-        Some(BaseWalk { chain, creations })
+        Some(BaseWalk {
+            chain,
+            creations,
+            base_ty: cur_ty,
+        })
     }
 }
 
@@ -102,12 +106,26 @@ pub(super) enum BaseCreation {
     },
 }
 
+impl BaseCreation {
+    /// Encoded chain position when the template writes this creation.
+    pub(super) fn written_pos(&self) -> Option<usize> {
+        match self {
+            BaseCreation::Seg { written_pos, .. } | BaseCreation::Ae { written_pos, .. } => {
+                *written_pos
+            }
+        }
+    }
+}
+
 /// Result of walking a member-call base path: encoded written
 /// segments plus every watcher creation (written or suppressed)
 /// in creation order.
 pub(super) struct BaseWalk {
     pub(super) chain: Vec<String>,
     pub(super) creations: Vec<BaseCreation>,
+    /// Type of the base object after the last written segment
+    /// (the `FunctionReturnWatcher` method lookup receiver).
+    pub(super) base_ty: Option<String>,
 }
 
 /// Parse a member call `base.method(args…)`: base elements, method

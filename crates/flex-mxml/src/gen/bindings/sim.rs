@@ -97,51 +97,71 @@ impl Codegen<'_> {
         source: &str,
     ) -> Option<()> {
         let source = source.trim();
+        if super::watchers_extra::is_literal_source(source) {
+            return Some(());
+        }
         if let Some((path, args)) = parse_call(source) {
             // Bare-identifier call: the `FunctionReturnWatcher`
-            // consumes one id (unless builtin) but writes no self;
-            // argument dependencies are created as roots in order.
+            // consumes one id (unless builtin); it writes a segment
+            // only for style/`[Bindable]` methods
+            // (`FunctionReturnWatcher.java:43-46`); argument
+            // dependencies are created as roots in order.
             if !is_builtin_call_path(&path) {
-                sim.fresh();
+                let info = self.bare_call_fr_info(&path);
+                if info.written() {
+                    let id = sim.fresh();
+                    out.push((
+                        bid,
+                        vec![format!(
+                            "{}:{id}",
+                            super::watchers_extra::fr_segment(&path, &info, &self.eval_part(&args))
+                        )],
+                    ));
+                } else {
+                    sim.fresh();
+                }
             }
             for arg in &args {
                 self.sim_source(sim, out, bid, arg)?;
             }
             return Some(());
         }
-        if let Some((elems, _method, args)) = parse_member_call(source) {
-            return self.sim_member_call(sim, out, bid, &elems, &args);
+        if let Some((elems, method, args)) = parse_member_call(source) {
+            return self.sim_member_call(sim, out, bid, &elems, &method, &args);
         }
         if self.source_chain_segs(source).is_some() {
             return self.sim_plain(sim, out, bid, source);
         }
         for part in split_top_level_plus(source)? {
             let part = part.trim();
-            if part.starts_with('"') || is_bare_literal(part) {
+            if super::watchers_extra::is_literal_source(part) {
                 continue;
             }
             let inner = part
                 .strip_prefix('(')
                 .and_then(|p| p.strip_suffix(')'))
                 .unwrap_or(part);
-            self.sim_plain(sim, out, bid, inner)?;
+            self.sim_source(sim, out, bid, inner)?;
         }
         Some(())
     }
 
     /// Member-call creation walk: base-path watchers in order (only
     /// the written prefix is encoded — see `member_base_walk`),
-    /// then the never-written `FunctionReturnWatcher` consumes one
-    /// id, then argument dependencies as roots.
+    /// then the `FunctionReturnWatcher` consumes one id (written
+    /// as a segment for style/`[Bindable]` methods), then argument
+    /// dependencies as roots.
     fn sim_member_call(
         &self,
         sim: &mut Sim,
         out: &mut Vec<(usize, Vec<String>)>,
         bid: usize,
         elems: &[super::member_call::BaseElem],
+        method: &str,
         args: &[String],
     ) -> Option<()> {
         let walk = self.member_base_walk(elems)?;
+        let fr_seg = self.member_fr_segment(&walk, elems, method, args);
         let mut annotated = walk.chain.clone();
         let mut deps: Vec<(usize, Vec<String>)> = Vec::new();
         let mut parent: Option<usize> = None;
@@ -174,11 +194,16 @@ impl Codegen<'_> {
                 }
             }
         }
+        if let Some(seg) = &fr_seg {
+            let id = sim.fresh();
+            annotated.push(format!("{seg}:{id}"));
+        } else {
+            sim.fresh();
+        }
         if !annotated.is_empty() {
             out.push((bid, annotated));
         }
         out.extend(deps);
-        sim.fresh();
         for arg in args {
             self.sim_source(sim, out, bid, arg)?;
         }
@@ -197,6 +222,15 @@ impl Codegen<'_> {
         source: &str,
     ) -> Option<()> {
         let encoded = self.source_chain_segs(source)?;
+        if encoded.len() == 1 && (encoded[0].starts_with('~') || encoded[0].starts_with('$')) {
+            // Suppressed static-class root or written static leaf:
+            // one deduped root id (by the encoded segment base,
+            // Java's `className.property` root key), no children.
+            let key = encoded[0].split('@').next().unwrap_or(&encoded[0]);
+            let id = sim.root(key);
+            out.push((bid, vec![format!("{}:{id}", encoded[0])]));
+            return Some(());
+        }
         let (path, index) = split_index(source)?;
         let full: Vec<&str> = path.split('.').collect();
         let root_name = full[0];
