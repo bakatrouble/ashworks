@@ -33,7 +33,7 @@ impl ComponentModel for SuppModel {
             q,
             "spark.components.Group"
                 | "spark.components.Label"
-                | "mx.controls.NumberFormatter"
+                | "mx.formatters.NumberFormatter"
                 | "String"
                 | "flash.system.Capabilities"
                 | "mx.core.FlexGlobals"
@@ -53,7 +53,9 @@ impl ComponentModel for SuppModel {
                 info.methods.insert("getStyle".into());
                 info.style_methods.insert("getStyle".into());
             }
-            "mx.controls.NumberFormatter" => {
+            // `<mx:NumberFormatter>` resolves via `mx-manifest.xml:113`
+            // (`mx.formatters.NumberFormatter`, not the old catch-all).
+            "mx.formatters.NumberFormatter" => {
                 info.properties
                     .insert("plain".into(), prop("Object", true, &[]));
                 info.properties
