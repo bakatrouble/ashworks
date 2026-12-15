@@ -1,0 +1,7 @@
+{
+  "id": "jpeg-probe",
+  "tool": "javac-probe",
+  "note": "crafted multi-marker JPEG through SwfImageUtils.JPEG split/validate/write, JPEGIterator next/reset/size/offset, jpegDebugSegments, invalid inputs",
+  "helper": "JpegProbe.java",
+  "tool_args": []
+}

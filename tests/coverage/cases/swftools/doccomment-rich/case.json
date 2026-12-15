@@ -1,0 +1,8 @@
+{
+  "id": "doccomment-rich",
+  "tool": "asc",
+  "main": "DocRich.as",
+  "extra_args": ["-doc"],
+  "import_abc": true,
+  "note": "asc -doc emits rich asdoc XML: class/field/method doc comments, @param/@return/@see/@private/@internal/@mxmlc, metadata tags (Bindable/Event/Style/Effect/SkinStates/Deprecated/Exclude/DefaultProperty), XML-special-char string initializers"
+}

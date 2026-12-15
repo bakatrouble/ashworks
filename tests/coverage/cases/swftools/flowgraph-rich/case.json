@@ -1,0 +1,8 @@
+{
+  "id": "flowgraph-rich",
+  "tool": "asc",
+  "main": "FlowRich.as",
+  "extra_args": ["-f"],
+  "import_abc": true,
+  "note": "asc -f prints the flow graph for for/while/do/for-in/for-each/switch/try-catch-finally/with/labeled loops, exercising FlowGraphEmitter block/edge/patch methods"
+}

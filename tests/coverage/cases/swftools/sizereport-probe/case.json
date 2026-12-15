@@ -1,0 +1,8 @@
+{
+  "id": "sizereport-probe",
+  "tool": "javac-probe",
+  "note": "decode nine rich SWF fixtures through TagEncoderReporter then drive SizeReport entry API across every definition type",
+  "helper": "SizeReportProbe.java",
+  "assets": ["swftag2-actions.swf", "swftag2-audio.swf", "swftag2-buttons.swf", "swftag2-fonts.swf", "swftag2-media.swf", "swftag2-misc.swf", "swftag2-place.swf", "swftag2-shapes.swf", "swftag2-text.swf"],
+  "tool_args": []
+}

@@ -1,0 +1,11 @@
+{
+  "id": "syntax-metadata",
+  "tool": "mxmlc",
+  "main": "minimeta/Min.as",
+  "extra_args": [
+    "-source-path=.",
+    "-include-resource-bundles=strings",
+    "-locale=en_US"
+  ],
+  "note": "AS3 class/field metadata: ResourceBundle, ArrayElementType, InstanceType, PercentProxy -> SyntaxTreeEvaluator metadata processors"
+}
