@@ -58,13 +58,11 @@ impl Codegen<'_> {
         }
 
         let mut e = Emitter::new();
-        let timestamp = self.opts.resolved_timestamp();
         header::emit_header(
             &mut e,
             &self.opts.package,
             &class_name,
             &self.opts.source_path,
-            &timestamp,
         );
         self.emit_package_head(&mut e, &class_name);
         self.emit_descriptor(&mut e);

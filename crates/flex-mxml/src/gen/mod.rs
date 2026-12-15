@@ -199,10 +199,9 @@ impl From<ParseError> for GenError {
 /// name); the spike takes them explicitly since there is no compiler
 /// context yet.
 ///
-/// `source_path` feeds the volatile `Source:` header line
-/// (`MxmlDocument.getSourcePath`); `timestamp` overrides the volatile
-/// `Time:` header line (used by tests for determinism — when `None`,
-/// [`header::current_timestamp`] honours `SOURCE_DATE_EPOCH`).
+/// `source_path` feeds the `Source:` header line in the generated
+/// class file. The header carries no timestamp, so generation is
+/// deterministic for a given input.
 /// Caller-supplied answer to "does a compilable file provide this
 /// package-form class?" (`fxg.views.x0` → an `.fxg`/`.as`/`.mxml` on the
 /// source path). Only consulted for child tags under a package-form
@@ -262,7 +261,6 @@ pub struct GenOptions {
     pub package: String,
     pub class_name: String,
     pub source_path: String,
-    pub timestamp: Option<String>,
     /// Package-form child resolution (see [`PackageClassCheck`]); `None`
     /// keeps the reference's single-document rejection.
     pub package_classes: Option<PackageClassCheck>,
@@ -291,7 +289,6 @@ impl GenOptions {
             package: package.to_string(),
             class_name: class_name.to_string(),
             source_path: String::new(),
-            timestamp: None,
             package_classes: None,
             component_model: None,
             embed_base: None,
@@ -323,27 +320,11 @@ impl GenOptions {
         self
     }
 
-    /// Set the volatile `Source:` header line (`MxmlDocument.getSourcePath`).
+    /// Set the `Source:` header line in the generated class file.
     #[must_use]
     pub fn with_source(mut self, source_path: &str) -> Self {
         self.source_path = source_path.to_string();
         self
-    }
-
-    /// Pin the volatile `Time:` header line (deterministic snapshots).
-    #[must_use]
-    pub fn with_timestamp(mut self, timestamp: &str) -> Self {
-        self.timestamp = Some(timestamp.to_string());
-        self
-    }
-
-    /// Resolve the `Time:` line: the pinned value or
-    /// [`header::current_timestamp`].
-    #[must_use]
-    pub fn resolved_timestamp(&self) -> String {
-        self.timestamp
-            .clone()
-            .unwrap_or_else(header::current_timestamp)
     }
 }
 
