@@ -25,8 +25,17 @@ fn scratch(tag: &str) -> std::path::PathBuf {
 }
 
 fn compile(dir: &std::path::Path, root: &std::path::Path) -> Result<LinkInput, String> {
+    compile_debug(dir, root, false)
+}
+
+fn compile_debug(
+    dir: &std::path::Path,
+    root: &std::path::Path,
+    debug: bool,
+) -> Result<LinkInput, String> {
     let source_path = SourcePath::from_directories(vec![dir.to_string_lossy().into_owned()], false);
-    let asc = AscAdapter::new().with_source_path(source_path.clone());
+    let mut asc = AscAdapter::new().with_source_path(source_path.clone());
+    asc.debug = debug;
     let mut bench = NullBenchmark;
     let mut symbols = SymbolTable::default();
     let mut pre = DependencyPreLink::new(source_path);
@@ -82,6 +91,60 @@ fn framework_prefix_same_package_sibling_compiles() {
             .any(|d| d == "spark.views.sample.SiblingEvent"),
         "client deps: {:?}",
         client.dependencies
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A sibling referenced only from a bare `trace(…)` statement
+/// records no dependency under omit-trace (the reference drops
+/// the call at parse time, `NodeFactory.callExpression`), so the
+/// sibling unit is not pulled; under debug the trace survives
+/// and the static-call receiver edges the sibling in.
+#[test]
+fn omitted_trace_reference_does_not_pull_sibling() {
+    let dir = scratch("traceonly");
+    std::fs::write(
+        dir.join("Stack1.as"),
+        "package {\npublic class Stack1 {\n\
+         public static function run():String { return \"caught\"; }\n\
+         }\n}\n",
+    )
+    .unwrap();
+    let main = dir.join("Main.as");
+    std::fs::write(
+        &main,
+        "package {\n\
+         public class Main {\n\
+         public function Main() { trace(Stack1.run()); }\n\
+         }\n}\n",
+    )
+    .unwrap();
+    let stripped = compile(&dir, &main).expect("trace-only reference compiles stripped");
+    assert!(
+        !stripped
+            .units
+            .iter()
+            .any(|u| u.source_name.ends_with("Stack1.as")),
+        "omitted trace must not pull the sibling: {:?}",
+        stripped
+            .units
+            .iter()
+            .map(|u| &u.source_name)
+            .collect::<Vec<_>>()
+    );
+    let debugged =
+        compile_debug(&dir, &main, true).expect("trace-only reference compiles debugged");
+    assert!(
+        debugged
+            .units
+            .iter()
+            .any(|u| u.source_name.ends_with("Stack1.as")),
+        "kept trace receiver edges the sibling in: {:?}",
+        debugged
+            .units
+            .iter()
+            .map(|u| &u.source_name)
+            .collect::<Vec<_>>()
     );
     let _ = std::fs::remove_dir_all(&dir);
 }

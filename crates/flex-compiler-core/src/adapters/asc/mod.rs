@@ -133,7 +133,14 @@ impl SubCompiler for AscAdapter {
         unit.class_census = abc::emitter::class_census(&program);
         let catalog =
             crate::resolve::SymbolCatalog::with_source_path(symbols, self.source_path.as_ref());
-        for dep in asc_dependency_qnames(&program, &source.name, Some(&catalog)) {
+        // Mirror the reference parse tree (`NodeFactory` drops bare
+        // `trace(…)` at parse time under omit-trace): stripped
+        // references record no dependency edge here either.
+        let mut dep_program = program.clone();
+        if self.omit_trace_statements && !self.debug {
+            strip_trace_statements(&mut dep_program);
+        }
+        for dep in asc_dependency_qnames(&dep_program, &source.name, Some(&catalog)) {
             if !self.is_package_function_dep(&dep, symbols) {
                 unit.add_dependency_kinded(dep.qname, dep.kind.code());
             }
