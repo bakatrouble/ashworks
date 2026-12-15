@@ -164,6 +164,7 @@ pub(crate) fn link_inputs_with<'a>(
         },
         debug: false,
         optimize: true,
+        optimizer: None,
         reachable,
         rsl_links: EMPTY_RSLS,
         keep_metadata: Vec::new(),

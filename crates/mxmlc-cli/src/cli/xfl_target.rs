@@ -114,6 +114,7 @@ pub(crate) fn compile_xfl_target(
             config: flex_linker::FlexMovieConfig::default(),
             debug: request.config.compiler.debug.value,
             optimize: request.config.compiler.optimize.value,
+            optimizer: None,
             reachable: &reachable,
             rsl_links: &[],
             keep_metadata: request.config.compiler.keep_as3_metadata.value.clone(),

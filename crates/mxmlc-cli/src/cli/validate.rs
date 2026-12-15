@@ -67,7 +67,23 @@ pub(crate) fn validate_cli(
     if let Some(err) = check_rsl_domain(args) {
         return Err(err.line());
     }
+    if let Some(err) = check_optimizer(args) {
+        return Err(err.line());
+    }
     Ok(())
+}
+
+/// Stage 4 ABC-optimizer selection (`-optimizer.*`): unknown pass
+/// names, an empty selection, and the explicit-off/passes conflict
+/// are configuration errors — never silently ignored.
+fn check_optimizer(args: &Args) -> Option<CliError> {
+    match super::optimizer_flags::abc_optimizer_config(args) {
+        Ok(_) => None,
+        Err(body) => Some(CliError {
+            source: "command line".to_string(),
+            body,
+        }),
+    }
 }
 
 /// `-rsl-domain=swc,domain,…` (Java alias of
