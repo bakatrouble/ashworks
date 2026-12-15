@@ -1,0 +1,7 @@
+{
+  "id": "mc-img-scale9",
+  "tool": "mxmlc",
+  "main": "Main.as",
+  "extra_args": [],
+  "note": "9-slice image: scale9Left/Right/Top/Bottom on a PNG -> ImageTranscoder.buildSlicedSprite, MovieTranscoder.defineScalingGrid, generateSlicedShape/addEdgesWithFill."
+}

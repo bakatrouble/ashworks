@@ -1,0 +1,7 @@
+{
+  "id": "mc-lossless-quality-bad",
+  "tool": "mxmlc",
+  "main": "Main.as",
+  "extra_args": [],
+  "note": "quality=\"150\" out of range -> LosslessImageTranscoder.InvalidQuality (expected compile error rc!=0)."
+}

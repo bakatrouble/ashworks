@@ -1,0 +1,7 @@
+{
+  "id": "mc-font-system",
+  "tool": "mxmlc",
+  "main": "Main.as",
+  "extra_args": [],
+  "note": "Font @Embed via systemFont (no source) -> FontTranscoder.doTranscode SYSTEMFONT branch and fontManager.createDefineFont with a system font name."
+}

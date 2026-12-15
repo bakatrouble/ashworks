@@ -1,0 +1,7 @@
+{
+  "id": "mc-movie-symbol",
+  "tool": "mxmlc",
+  "main": "Main.as",
+  "extra_args": [],
+  "note": "SWF @Embed with symbol=\"MediaSprite\" -> MovieTranscoder.extractDefineTag, getDictionary (TagLocator), purge."
+}

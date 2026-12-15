@@ -1,0 +1,7 @@
+{
+  "id": "mc-movie-scale9-bad",
+  "tool": "mxmlc",
+  "main": "Main.as",
+  "extra_args": [],
+  "note": "SWF symbol embed with scale9Left >= scale9Right -> MovieTranscoder.ScalingGridRange (expected compile error rc!=0)."
+}

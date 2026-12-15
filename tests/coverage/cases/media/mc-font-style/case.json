@@ -1,0 +1,7 @@
+{
+  "id": "mc-font-style",
+  "tool": "mxmlc",
+  "main": "Main.as",
+  "extra_args": [],
+  "note": "TTF @Embed with fontWeight=bold/fontStyle=italic -> FontTranscoder.getFontStyle/isBold/isItalic on a non-plain style."
+}

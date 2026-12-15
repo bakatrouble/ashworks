@@ -1,0 +1,7 @@
+{
+  "id": "mc-mp3",
+  "tool": "mxmlc",
+  "main": "Main.as",
+  "extra_args": [],
+  "note": "MP3 @Embed -> SoundTranscoder.doTranscode (DefineSound)."
+}

@@ -1,0 +1,7 @@
+{
+  "id": "mc-movie-as2",
+  "tool": "mxmlc",
+  "main": "Main.as",
+  "extra_args": [],
+  "note": "SWF symbol embed where the exported sprite has a DoAction and a named PlaceObject instance -> MovieTranscoder.purge()/IgnoringAS2 branch."
+}

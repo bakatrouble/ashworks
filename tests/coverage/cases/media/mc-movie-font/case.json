@@ -1,0 +1,7 @@
+{
+  "id": "mc-movie-font",
+  "tool": "mxmlc",
+  "main": "Main.as",
+  "extra_args": [],
+  "note": "SWF fontName embed with no matching face -> MovieTranscoder.extractDefineFont / MissingFontFace (expected compile error rc!=0)."
+}

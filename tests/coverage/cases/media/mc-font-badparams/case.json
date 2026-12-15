@@ -1,0 +1,7 @@
+{
+  "id": "mc-font-badparams",
+  "tool": "mxmlc",
+  "main": "Main.as",
+  "extra_args": [],
+  "note": "source + systemFont together -> FontTranscoder.BadParameters (expected compile error rc!=0)."
+}

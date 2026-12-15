@@ -1,0 +1,7 @@
+{
+  "id": "mc-mxml-embed",
+  "tool": "mxmlc",
+  "main": "Host.mxml",
+  "extra_args": [],
+  "note": "MXML-hosted @Embed: fx:Script Embed metadata plus an inline @Embed on s:Image source; exercises media transcoders driven from an MXML compile rather than pure AS3."
+}

@@ -1,0 +1,7 @@
+{
+  "id": "mc-movie-symbol-scale9",
+  "tool": "mxmlc",
+  "main": "Main.as",
+  "extra_args": [],
+  "note": "SWF symbol embed with a valid 9-slice grid -> MovieTranscoder.defineScalingGrid on a sprite copy."
+}

@@ -1,0 +1,7 @@
+{
+  "id": "mc-lossless-quality-nocompress",
+  "tool": "mxmlc",
+  "main": "Main.as",
+  "extra_args": [],
+  "note": "quality without compression -> LosslessImageTranscoder.QualityRequiresCompression (expected compile error rc!=0)."
+}

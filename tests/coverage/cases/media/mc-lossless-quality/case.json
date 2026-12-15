@@ -1,0 +1,7 @@
+{
+  "id": "mc-lossless-quality",
+  "tool": "mxmlc",
+  "main": "Main.as",
+  "extra_args": [],
+  "note": "compression + quality=\"50\" -> LosslessImageTranscoder quality parse success branch."
+}
