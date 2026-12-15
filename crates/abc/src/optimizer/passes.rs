@@ -36,6 +36,8 @@ pub const PASS_DEAD_CODE: &str = "dead-code";
 
 const MAX_CYCLES: usize = 8;
 
+pub use super::selection::{OptimizePass, PassSelection, UnknownOptimizePass};
+
 /// Outcome of one pass on one body. `skipped` names why the pass made
 /// no (further) change; a skipped pass is never reported as applied.
 #[derive(Clone, Debug)]
@@ -61,19 +63,49 @@ impl PassOutcome {
     }
 }
 
+/// One pass declining to transform a body (bounded reason from the
+/// rewrite engine; see the stage 4 doc).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct PassSkip {
+    /// Stable name of the pass that skipped.
+    pub pass: &'static str,
+    /// Why it skipped (fixed strings from the rewrite engine).
+    pub reason: &'static str,
+}
+
+impl Default for MethodStats {
+    fn default() -> Self {
+        Self {
+            nops_removed: 0,
+            jumps_threaded: 0,
+            jumps_removed: 0,
+            dead_removed: 0,
+            passes_skipped: 0,
+            // Not `PassSelection::default()` (which is `ALL`): nothing
+            // has run yet.
+            ran_passes: PassSelection::NONE,
+            skips: Vec::new(),
+        }
+    }
+}
+
 /// Aggregate counts for [`optimize_method`].
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct MethodStats {
     pub nops_removed: u32,
     pub jumps_threaded: u32,
     pub jumps_removed: u32,
     pub dead_removed: u32,
     pub passes_skipped: u32,
+    /// Passes that ran to completion at least once on this body.
+    pub ran_passes: PassSelection,
+    /// Pass-skip events (the same reason may repeat across cycles).
+    pub skips: Vec<PassSkip>,
 }
 
 impl MethodStats {
     #[must_use]
-    pub fn any_change(self) -> bool {
+    pub fn any_change(&self) -> bool {
         self.nops_removed + self.jumps_threaded + self.jumps_removed + self.dead_removed > 0
     }
 }
@@ -266,36 +298,68 @@ pub fn optimize_method(
     pool: &ConstantPool,
     ir: &IrMethod,
 ) -> Result<(IrMethod, MethodStats), IrError> {
+    optimize_method_with(pool, ir, PassSelection::ALL)
+}
+
+/// Like [`optimize_method`] with an explicit pass selection: only the
+/// selected passes run (in pipeline order), so an unselected pass can
+/// neither transform nor be reported as executed for this body.
+pub fn optimize_method_with(
+    pool: &ConstantPool,
+    ir: &IrMethod,
+    selection: PassSelection,
+) -> Result<(IrMethod, MethodStats), IrError> {
     validate(ir)?;
     let mut cur = ir.clone();
     let mut stats = MethodStats::default();
     for _ in 0..MAX_CYCLES {
         let mut any = false;
-        let nops = remove_nops(pool, &cur)?;
-        if nops.changed {
-            stats.nops_removed = stats.nops_removed.saturating_add(nops.removed);
-            cur = nops.ir;
-            any = true;
-        } else if nops.skipped.is_some() {
-            stats.passes_skipped = stats.passes_skipped.saturating_add(1);
+        if selection.contains(OptimizePass::NopRemoval) {
+            let nops = remove_nops(pool, &cur)?;
+            stats.ran_passes = stats.ran_passes.with(OptimizePass::NopRemoval);
+            if nops.changed {
+                stats.nops_removed = stats.nops_removed.saturating_add(nops.removed);
+                cur = nops.ir;
+                any = true;
+            } else if let Some(reason) = nops.skipped {
+                stats.passes_skipped = stats.passes_skipped.saturating_add(1);
+                stats.skips.push(PassSkip {
+                    pass: PASS_NOP_REMOVAL,
+                    reason,
+                });
+            }
         }
-        let jumps = simplify_jumps(pool, &cur)?;
-        if jumps.changed {
-            stats.jumps_threaded = stats.jumps_threaded.saturating_add(jumps.retargeted);
-            stats.jumps_removed = stats.jumps_removed.saturating_add(jumps.removed);
-            cur = jumps.ir;
-            any = true;
+        if selection.contains(OptimizePass::JumpSimplification) {
+            let jumps = simplify_jumps(pool, &cur)?;
+            stats.ran_passes = stats.ran_passes.with(OptimizePass::JumpSimplification);
+            if jumps.changed {
+                stats.jumps_threaded = stats.jumps_threaded.saturating_add(jumps.retargeted);
+                stats.jumps_removed = stats.jumps_removed.saturating_add(jumps.removed);
+                cur = jumps.ir;
+                any = true;
+            }
+            if let Some(reason) = jumps.skipped {
+                stats.passes_skipped = stats.passes_skipped.saturating_add(1);
+                stats.skips.push(PassSkip {
+                    pass: PASS_JUMP_SIMPLIFICATION,
+                    reason,
+                });
+            }
         }
-        if jumps.skipped.is_some() {
-            stats.passes_skipped = stats.passes_skipped.saturating_add(1);
-        }
-        let dead = remove_unreachable(pool, &cur)?;
-        if dead.changed {
-            stats.dead_removed = stats.dead_removed.saturating_add(dead.removed);
-            cur = dead.ir;
-            any = true;
-        } else if dead.skipped.is_some() {
-            stats.passes_skipped = stats.passes_skipped.saturating_add(1);
+        if selection.contains(OptimizePass::DeadCode) {
+            let dead = remove_unreachable(pool, &cur)?;
+            stats.ran_passes = stats.ran_passes.with(OptimizePass::DeadCode);
+            if dead.changed {
+                stats.dead_removed = stats.dead_removed.saturating_add(dead.removed);
+                cur = dead.ir;
+                any = true;
+            } else if let Some(reason) = dead.skipped {
+                stats.passes_skipped = stats.passes_skipped.saturating_add(1);
+                stats.skips.push(PassSkip {
+                    pass: PASS_DEAD_CODE,
+                    reason,
+                });
+            }
         }
         if !any {
             break;
