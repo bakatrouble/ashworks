@@ -5,12 +5,10 @@
 //! whole-`catalog.xml` parse on load, mtime check for staleness.
 //! Eviction policy and RSL handling stay future work.
 //!
-//! Directory loads (`load_path`/`load_recursive`) honor the `jobs`
-//! knob (slice 1, FLEX-1): with `jobs > 1` per-file reads run on a
-//! rayon pool, but cache insertion — eviction order, returned
-//! location order, first-error reporting — stays in input order, so
-//! every `jobs` value yields identical state/diagnostics. See
-//! `docs/workflow/parallelize.md`.
+//! Directory loads (`load_path`/`load_recursive`) honor the `jobs` knob
+//! (slice 1, FLEX-1): with `jobs > 1` per-file reads run on a rayon pool,
+//! but insertion/eviction/return order and first-error reporting stay in
+//! input order, so every `jobs` value yields identical state/diagnostics.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
