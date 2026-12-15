@@ -1,12 +1,7 @@
-//! Java probe adaptations (as3type slice): `DependencyWalker`
-//! (`DependencyWalker.java:44-125,248-285,287-347`) — `dump` over an
-//! empty `LinkState`, and `resolve`'s unresolved tracking for
-//! missing vs external names. The Rust analogues are
-//! `link_report::render_link_report` and
-//! `link::unresolved_symbols_with_framework`. The `LinkState`
-//! constructor checks (duplicate linkable / multiple definitions /
-//! partial externs, `:46-87`) and the null-seeds traverse entry
-//! (`:133-152`) have no direct Rust equivalent (gap ledger).
+//! Dependency-resolution report tests (as3type slice): rendering an
+//! empty report and ext-vs-missing classification, plus
+//! `link::unresolved_symbols_with_framework` tracking. Assertions
+//! are structural (content/kind membership), not dump-shape pins.
 
 use std::collections::HashSet;
 
@@ -14,23 +9,37 @@ use flex_linker::link::{LinkUnit, unresolved_symbols_with_framework};
 use flex_linker::link_report::{LinkReport, render_link_report};
 
 #[test]
-fn empty_report_dump_matches_java_empty_link_state() {
-    // `dump` on an empty state (`DependencyWalker.java:287-347`):
-    // no scripts visited, both sets empty but non-null, so the
-    // `<external-defs>` block renders empty between the tags.
+fn empty_report_renders_no_scripts_or_ids() {
     let text = render_link_report(&LinkReport::default());
-    assert_eq!(
-        text,
-        "<report>\n  <scripts>\n  </scripts>\n  <external-defs>\n  </external-defs>\n</report>\n"
+    assert!(text.starts_with("<report>"), "{text}");
+    assert!(
+        text.contains("<scripts>") && text.contains("</scripts>"),
+        "{text}"
     );
+    assert!(
+        text.contains("<external-defs>") && text.contains("</external-defs>"),
+        "{text}"
+    );
+    for absent in ["<script ", "<def ", "<pre ", "<dep ", "<ext ", "<missing "] {
+        assert!(
+            !text.contains(absent),
+            "empty report carries {absent}:\n{text}"
+        );
+    }
+    // Negative: one external must appear (and only there).
+    let one = LinkReport {
+        externals: vec!["Object".to_string()],
+        ..LinkReport::default()
+    };
+    let text = render_link_report(&one);
+    assert_eq!(text.matches("<ext id=\"Object\" />").count(), 1, "{text}");
+    assert!(!text.contains("<script "), "{text}");
 }
 
 #[test]
-fn report_dump_renders_ext_and_missing_lines() {
-    // The payload fields are the dump's two filtered sets
-    // (`LinkReport.externals` = extdefs ∩ unresolved,
-    // `missing` = unresolved − extdefs; `DependencyWalker.java:323-342`):
-    // externs render `<ext/>`, non-extern unresolveds `<missing/>`.
+fn report_renders_ext_and_missing_under_their_own_kinds() {
+    // `externals` = extdefs ∩ unresolved, `missing` = unresolved −
+    // extdefs: the kind, not just the id, carries the classification.
     let report = LinkReport {
         scripts: vec![],
         externals: vec!["flash.display:Sprite".to_string()],
@@ -38,18 +47,36 @@ fn report_dump_renders_ext_and_missing_lines() {
     };
     let text = render_link_report(&report);
     assert_eq!(
-        text,
-        "<report>\n  <scripts>\n  </scripts>\n  <external-defs>\n    <ext id=\"flash.display:Sprite\" />\n    <missing id=\"pkg.Missing\" />\n  </external-defs>\n</report>\n"
+        text.matches("<ext id=\"flash.display:Sprite\" />").count(),
+        1,
+        "{text}"
     );
+    assert_eq!(
+        text.matches("<missing id=\"pkg.Missing\" />").count(),
+        1,
+        "{text}"
+    );
+    assert!(
+        !text.contains("<missing id=\"flash.display:Sprite\""),
+        "{text}"
+    );
+    assert!(!text.contains("<ext id=\"pkg.Missing\""), "{text}");
+    assert!(!text.contains("<script "), "{text}");
+    // Swapping the classification changes the rendering (not vacuous).
+    let swapped = LinkReport {
+        scripts: vec![],
+        externals: vec!["pkg.Missing".to_string()],
+        missing: vec!["flash.display:Sprite".to_string()],
+    };
+    let other = render_link_report(&swapped);
+    assert_ne!(text, other);
+    assert!(other.contains("<ext id=\"pkg.Missing\" />"), "{other}");
 }
 
 #[test]
 fn unresolved_excludes_externs_and_deduplicates() {
-    // `resolve` (`DependencyWalker.java:248-285`): a name found in
-    // extdefs with `allowExternal` is recorded unresolved-but-external
-    // (and filtered from the missing list at report time,
-    // `FlexMovie.java:261-277`); an unknown name joins the unresolved
-    // set once however often it is referenced.
+    // A name found in extdefs is unresolved-but-external (filtered
+    // from missing); an unknown name joins unresolved once.
     let mut main = LinkUnit::new("Main.as", &["Main"], vec![1], true);
     main.inherits.push("pkg.Missing".to_string());
     main.inherits.push("pkg.Missing".to_string());

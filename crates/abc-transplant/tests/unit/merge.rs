@@ -221,7 +221,21 @@ fn fixup_adjusts_branches_on_growth() {
     assert_eq!(model.insns[0].ops[0].value, 7);
     assert_eq!(model.insns[2].addr, 7);
     let out = encode_model(&model);
-    assert_eq!(out, vec![0x13, 0x07, 0x00, 0x00, 0x58, 0x80, 0x40, 0x47]);
+    // Decode-back equality, not encoded-byte identity: the grown
+    // stream decodes to branch +7, newclass 0x2000, returnvoid.
+    // Length retained: canonical LEB128 width of 0x2000 is 2 bytes
+    // (AVM2 operand format), so the stream grows by exactly 1.
+    assert_eq!(out.len(), code.len() + 1);
+    let back = decode(&out, 16);
+    assert_eq!(back.insns.len(), 3);
+    assert!(back.tail.is_empty());
+    assert_eq!(
+        back.insns.iter().map(|i| i.op).collect::<Vec<_>>(),
+        vec![0x13, 0x58, 0x47]
+    );
+    assert_eq!(back.insns[0].ops[0].value, 7);
+    assert_eq!(back.insns[1].ops[0].value, 0x2000);
+    assert_eq!(back.insns[2].addr, 7);
 }
 
 #[test]

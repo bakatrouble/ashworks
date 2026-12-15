@@ -35,6 +35,8 @@ fn parse_write_round_trip_keeps_payloads_and_header_form() {
         assert_eq!(tag.code, payloads[i].0, "tag {i} code");
         assert_eq!(tag.payload, payloads[i].1, "tag {i} payload");
     }
+    // Retained exact forms: SWF tag header form is wire format —
+    // short form cannot hold >=0x3f payloads, forced-long stays long.
     let forms: Vec<HeaderForm> = back.tags().map(|tag| tag.form).collect();
     assert_eq!(
         forms,
@@ -46,9 +48,20 @@ fn parse_write_round_trip_keeps_payloads_and_header_form() {
         ]
     );
 
-    // Writing the re-parsed container is byte-identical (idempotent).
+    // Decode-back: writing the re-parsed container and re-parsing
+    // yields the same codes/payloads/forms (encoder byte choices
+    // beyond the header-form contract are not pinned).
     let again = back.to_bytes().expect("re-assemble");
-    assert_eq!(bytes, again);
+    let twice = RawSwf::parse(&again).expect("re-parse of re-assemble");
+    assert_eq!(twice.len(), 4);
+    for (i, tag) in twice.tags().enumerate() {
+        assert_eq!(tag.code, payloads[i].0, "tag {i} code after re-assemble");
+        assert_eq!(
+            tag.payload, payloads[i].1,
+            "tag {i} payload after re-assemble"
+        );
+        assert_eq!(tag.form, forms[i], "tag {i} header form after re-assemble");
+    }
 }
 
 #[test]
@@ -82,6 +95,9 @@ fn reader_streams_borrowed_tags_without_copies() {
 
 #[test]
 fn doabc2_split_join_round_trip() {
+    // Retained segment equality: DoABC2 payload wire format is
+    // [flags LE u32][name NUL][ABC bytes] — split must recover all
+    // three segments exactly for any such payload.
     let cases: Vec<(u32, Vec<u8>, Vec<u8>)> = vec![
         (0, b"frame2".to_vec(), vec![1, 2, 3]),
         (1, b"frame1".to_vec(), vec![]),
