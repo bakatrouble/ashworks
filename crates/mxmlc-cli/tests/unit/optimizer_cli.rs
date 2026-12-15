@@ -243,3 +243,28 @@ fn link_level_requested_optimizer_applies_dead_code_removal() {
         "reports: {reports:?}"
     );
 }
+
+/// Stage 5: `-optimizer.passes=tree-shaking` parses (selection is
+/// nameable) but the CLI supplies no closed-world roots, so the
+/// pass is skipped with a warning and ABC bytes are unchanged.
+#[test]
+fn tree_shaking_selection_reports_skip_and_keeps_bytes() {
+    let dir = scratch("treeshake-cli");
+    std::fs::write(dir.join("Top.as"), TOP_SRC).expect("write Top.as");
+    let (code, _, err, default_bytes) = compile(&dir, &[], "shake-default.swf");
+    assert_eq!(code, 0, "stderr was: {err}");
+    let (code, _, err, shake_bytes) =
+        compile(&dir, &["-optimizer.passes=tree-shaking"], "shake.swf");
+    assert_eq!(code, 0, "stderr was: {err}");
+    assert!(
+        err.contains("tree-shaking") && err.contains("unavailable"),
+        "expected tree-shaking unavailable warning: {err}"
+    );
+    let shake_bytes = shake_bytes.expect("shake swf");
+    assert_all_verify(&shake_bytes);
+    assert_eq!(
+        doabcs(&shake_bytes),
+        doabcs(&default_bytes.expect("default swf")),
+        "no roots => ABC bytes unchanged"
+    );
+}

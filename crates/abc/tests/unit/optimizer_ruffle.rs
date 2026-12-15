@@ -14,7 +14,7 @@
 use std::process::Command;
 
 use abc::Emitter;
-use abc::optimizer::file::optimize_abc;
+use abc::optimizer::file::{optimize_abc, optimize_abc_with_roots};
 
 fn emit_no_omit(src: &str) -> Vec<u8> {
     let prog = asc_frontend::parser::parse(src).expect("fixture must parse");
@@ -204,4 +204,56 @@ fn ruffle_differential_optimizer_off_vs_on() {
         on_traces, off_traces,
         "optimized trycatch traces must match"
     );
+}
+
+const TREESHAKE_SRC: &str = "package {\n\
+import flash.display.Sprite;\n\
+public class Doc3 extends Sprite {\n\
+public function Doc3() {\n\
+trace(\"start\");\n\
+var u:Used3 = new Used3();\n\
+u.hello();\n\
+trace(\"end\");\n\
+}\n\
+}\n\
+public class Used3 extends Sprite {\n\
+public function Used3() {}\n\
+public function hello():void { trace(\"used\"); }\n\
+}\n\
+public class Unused3 extends Sprite {\n\
+public function Unused3() { trace(\"UNUSED-RAN\"); }\n\
+}\n\
+}\n";
+
+/// Stage 5: under explicit closed-world roots (`Doc3` is the SWF
+/// document class), the provably unreachable `Unused3` is removed
+/// and observable traces are unchanged. `Used3` stays (referenced
+/// by the constructor body); `Unused3`'s constructor never ran in
+/// either variant (class definition alone does not construct).
+#[test]
+fn ruffle_differential_tree_shaking() {
+    if std::env::var("FLEXSDK_RUFFLE_ORACLE").as_deref() != Ok("1") {
+        eprintln!("skipping Ruffle differential (set FLEXSDK_RUFFLE_ORACLE=1)");
+        return;
+    }
+    let bin = std::env::var("RUFFLE_BIN").unwrap_or_else(|_| "/usr/bin/ruffle".into());
+    if !std::path::Path::new(&bin).exists() {
+        eprintln!("skipping Ruffle differential (no binary at {bin})");
+        return;
+    }
+    let off = emit_no_omit(TREESHAKE_SRC);
+    let roots = vec!["Doc3".to_string()];
+    let sel = abc::PassSelection::only(abc::OptimizePass::TreeShaking);
+    let (on, stats) = optimize_abc_with_roots(&off, sel, Some(&roots)).expect("tree shake");
+    assert!(
+        stats.classes_removed >= 1,
+        "expected Unused3 removal: {stats:?}"
+    );
+    let verified = abc::verify_abc(&on).expect("decodes");
+    assert!(verified.is_ok(), "failures: {:?}", verified.failures);
+    let expected = vec!["start".to_string(), "used".into(), "end".into()];
+    let off_traces = run_ruffle(&wrap_swf(&off, "Doc3"), "shake-off");
+    let on_traces = run_ruffle(&wrap_swf(&on, "Doc3"), "shake-on");
+    assert_eq!(off_traces, expected, "unshaken traces");
+    assert_eq!(on_traces, off_traces, "tree-shaken traces must match");
 }

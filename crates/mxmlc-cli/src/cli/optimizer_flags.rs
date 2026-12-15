@@ -19,6 +19,14 @@
 //! selection would otherwise be silently ignored). Unknown pass
 //! names are likewise a bounded configuration error. See
 //! `docs/workflow/optimizer-stage4.md`.
+//!
+//! Stage 5 adds `tree-shaking` to the selectable names. The CLI
+//! supplies no closed-world roots (the SWF `SymbolClass` context is
+//! owned by the link layer, not threaded here yet), so a
+//! tree-shaking request through the CLI is skipped with a recorded
+//! reason and a stderr warning; ABC bytes stay unchanged. The pass
+//! is never part of the `ALL` selection `-optimizer.optimize=true`
+//! implies. See `docs/workflow/optimizer-stage5.md`.
 
 use clap::Parser;
 
@@ -43,8 +51,11 @@ pub(crate) struct OptimizerFlags {
     pub(crate) optimizer_optimize: Option<bool>,
 
     /// Passes to run, comma-separated stable names
-    /// (`nop-removal`, `jump-simplification`, `dead-code`);
-    /// repeatable. Naming passes implies `-optimizer.optimize`.
+    /// (`nop-removal`, `jump-simplification`, `dead-code`,
+    /// `tree-shaking`); repeatable. Naming passes implies
+    /// `-optimizer.optimize`. `tree-shaking` needs closed-world
+    /// roots the CLI does not supply yet: it reports a skip reason
+    /// and leaves bytes unchanged (stage 5).
     #[arg(long = "optimizer.passes", value_name = "pass,...")]
     pub(crate) optimizer_passes: Vec<String>,
 }
@@ -79,7 +90,7 @@ pub(crate) fn abc_optimizer_config(args: &Args) -> Result<Option<OptimizeConfig>
     }
     if passes_present && names.is_empty() {
         return Err("configuration variable 'optimizer.passes' names no passes \
-             (known: nop-removal, jump-simplification, dead-code)"
+             (known: nop-removal, jump-simplification, dead-code, tree-shaking)"
             .to_string());
     }
     let selection = |names: &[String]| -> Result<PassSelection, String> {
@@ -114,12 +125,23 @@ pub(crate) fn abc_optimizer_config(args: &Args) -> Result<Option<OptimizeConfig>
 /// stdout/stderr of an explicit `-optimize=true` compile are
 /// unchanged apart from the ABC bytes themselves.
 pub(crate) fn unavailable_warning(report: &abc::OptimizeReport) -> Option<String> {
-    if report.outcome != abc::OptimizeOutcome::Unavailable {
+    if report.outcome != abc::OptimizeOutcome::Unavailable
+        && !report.skipped.iter().any(|skip| {
+            matches!(
+                skip,
+                abc::OptimizeSkip::PassSkipped { pass, .. } if *pass == "tree-shaking"
+            )
+        })
+    {
         return None;
     }
     let reason = report
         .skipped
-        .first()
+        .iter()
+        .find(|skip| {
+            matches!(skip, abc::OptimizeSkip::PassSkipped { pass, .. } if *pass == "tree-shaking")
+        })
+        .or_else(|| report.skipped.first())
         .map_or_else(|| "no reason recorded".to_string(), ToString::to_string);
     Some(format!(
         "ABC optimization requested but unavailable: {reason}; \

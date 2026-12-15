@@ -37,6 +37,8 @@ pub(crate) fn optimize_frame_abcs(
                 jumps_threaded: 0,
                 jumps_removed: 0,
                 dead_removed: 0,
+                classes_removed: 0,
+                methods_removed: 0,
                 bytes_in: frame.data.len(),
                 bytes_out: frame.data.len(),
             },

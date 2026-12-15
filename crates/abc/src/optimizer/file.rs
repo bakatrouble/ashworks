@@ -18,7 +18,9 @@ use crate::verify::{ExceptionEntry, MethodBody, MethodInfo, verify_body};
 
 use super::emit::emit_method_body;
 use super::ir::{IrError, IrMethod, decode_method_body};
-use super::passes::{PassSelection, optimize_method_with};
+use super::passes::{PASS_TREE_SHAKING, PassSelection, optimize_method_with};
+use super::reach::{SKIP_CANDIDATE_REJECTED, ShakeDecision};
+use super::selection::OptimizePass;
 
 /// Cap on distinct skip reasons carried in one report (stage 4
 /// bounded reporting; `skipped_bodies` still counts every body).
@@ -34,6 +36,8 @@ impl Default for OptimizeStats {
             jumps_threaded: 0,
             jumps_removed: 0,
             dead_removed: 0,
+            classes_removed: 0,
+            methods_removed: 0,
             // Not `PassSelection::default()` (`ALL`): nothing has run.
             ran_passes: PassSelection::NONE,
             skips: Vec::new(),
@@ -55,6 +59,10 @@ pub struct OptimizeStats {
     pub jumps_threaded: u32,
     pub jumps_removed: u32,
     pub dead_removed: u32,
+    /// Classes removed by tree shaking (stage 5; verified/emitted only).
+    pub classes_removed: u32,
+    /// Methods removed by the tree-shaking cascade (stage 5).
+    pub methods_removed: u32,
     /// Selected passes that ran to completion on at least one body.
     pub ran_passes: PassSelection,
     /// Distinct skip reasons (bounded by `MAX_REPORTED_SKIPS`).
@@ -74,7 +82,12 @@ impl OptimizeStats {
 impl OptimizeStats {
     #[must_use]
     pub fn any_change(&self) -> bool {
-        self.nops_removed + self.jumps_threaded + self.jumps_removed + self.dead_removed > 0
+        self.nops_removed
+            + self.jumps_threaded
+            + self.jumps_removed
+            + self.dead_removed
+            + self.classes_removed
+            > 0
     }
 }
 
@@ -216,12 +229,86 @@ pub fn optimize_abc(bytes: &[u8]) -> Result<(Vec<u8>, OptimizeStats), IrError> {
 }
 
 /// Like [`optimize_abc`] with an explicit pass selection (stage 4):
-/// only the selected passes run, per body.
+/// only the selected passes run, per body. Tree shaking selected
+/// through this helper has no closed-world roots and is therefore
+/// always skipped with a recorded reason (see
+/// [`optimize_abc_with_roots`]).
 pub fn optimize_abc_with(
     bytes: &[u8],
     selection: PassSelection,
 ) -> Result<(Vec<u8>, OptimizeStats), IrError> {
-    let (mut abc, irs) = decode_abc_ir(bytes)?;
+    optimize_abc_with_roots(bytes, selection, None)
+}
+
+/// [`optimize_abc_with`] plus stage 5 tree-shaking roots: class
+/// names (`pkg.Name`, `pkg::Name`, or bare `Name`) the caller
+/// proves reachable from outside the ABC (SWF `SymbolClass` /
+/// `ExportAssets` bindings, document class, …). `None` means the
+/// root set is unknown and tree shaking is skipped whole-file;
+/// `Some(..)` is the caller's explicit closed-world assertion for
+/// this ABC unit. A shaken candidate is emitted only after
+/// whole-file verification; any failure falls back to the
+/// unshaken pipeline result with a recorded skip reason.
+pub fn optimize_abc_with_roots(
+    bytes: &[u8],
+    selection: PassSelection,
+    roots: Option<&[String]>,
+) -> Result<(Vec<u8>, OptimizeStats), IrError> {
+    let (abc0, irs0) = decode_abc_ir(bytes)?;
+    if !selection.contains(OptimizePass::TreeShaking) {
+        return run_pipeline(abc0, &irs0, selection);
+    }
+    match super::reach::analyze(&abc0, &irs0, roots) {
+        ShakeDecision::Skip(reason) => {
+            let (out, mut stats) = run_pipeline(abc0, &irs0, selection)?;
+            stats.record_skip(super::OptimizeSkip::PassSkipped {
+                pass: PASS_TREE_SHAKING,
+                reason,
+            });
+            Ok((out, stats))
+        }
+        ShakeDecision::Plan(plan) if plan.remove_classes.is_empty() => {
+            let (out, mut stats) = run_pipeline(abc0, &irs0, selection)?;
+            stats.ran_passes = stats.ran_passes.with(OptimizePass::TreeShaking);
+            Ok((out, stats))
+        }
+        ShakeDecision::Plan(plan) => {
+            let shaken = super::treeshake::apply(&abc0, &irs0, &plan)
+                .ok()
+                .and_then(|applied| {
+                    let (classes_removed, methods_removed) =
+                        (applied.classes_removed, applied.methods_removed);
+                    run_pipeline(applied.abc, &applied.irs, selection)
+                        .ok()
+                        .filter(|(out, _)| crate::verify::verify_abc(out).is_ok_and(|r| r.is_ok()))
+                        .map(|(out, mut stats)| {
+                            stats.classes_removed = classes_removed;
+                            stats.methods_removed = methods_removed;
+                            stats.ran_passes = stats.ran_passes.with(OptimizePass::TreeShaking);
+                            (out, stats)
+                        })
+                });
+            if let Some(pair) = shaken {
+                return Ok(pair);
+            }
+            let (out, mut stats) = run_pipeline(abc0, &irs0, selection)?;
+            stats.record_skip(super::OptimizeSkip::PassSkipped {
+                pass: PASS_TREE_SHAKING,
+                reason: SKIP_CANDIDATE_REJECTED,
+            });
+            Ok((out, stats))
+        }
+    }
+}
+
+/// Per-body stage 3 pipeline over an already-decoded model (the
+/// stage 1–4 behavior, unchanged): passes per body with
+/// all-or-nothing emit+verify fallback, then canonical encode.
+fn run_pipeline(
+    mut abc: Abc,
+    irs: &[IrMethod],
+    selection: PassSelection,
+) -> Result<(Vec<u8>, OptimizeStats), IrError> {
     let mut stats = OptimizeStats {
         bodies: u32::try_from(irs.len()).unwrap_or(u32::MAX),
         ..OptimizeStats::default()
