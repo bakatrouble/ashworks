@@ -63,13 +63,11 @@ fn parse_source_tables(location: &str, canonical: &str) -> Option<SharedTables> 
 /// Per-compile ABC cache: the SWC reader plus one parsed class map per
 /// defining archive. Lives in the ASC adapter; tables borrow it per pass.
 ///
-/// Concurrency (slice 2): `Sync` for parallel stages. No map lock is
-/// held across a parse/SWC load, and the SWC lock is never taken
-/// under a map lock. Duplicate-parse policy: misses parse unlocked,
-/// so concurrent misses may parse twice; first insert wins and every
-/// caller returns the stored value — duplicates are discarded, safe
-/// because parses are pure functions of the location's bytes. A
-/// poisoned lock degrades to "always miss" and never changes results.
+/// Concurrency (slice 2): `Sync` for parallel stages. No map lock is held
+/// across a parse/SWC load, and the SWC lock is never taken under a map lock.
+/// Duplicate-parse policy: misses parse unlocked (concurrent misses may parse
+/// twice); first insert wins, duplicates discarded — parses are pure functions
+/// of the bytes. A poisoned lock degrades to "always miss", never wrong.
 #[derive(Debug, Default)]
 pub struct AbcCache {
     swc: Mutex<flex_swc::SwcCache>,
