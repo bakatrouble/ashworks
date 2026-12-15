@@ -1,0 +1,13 @@
+{
+  "id": "rsl-bundle-app",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "args": [
+    "-source-path=.",
+    "-locale=en_US",
+    "-include-resource-bundles=resources",
+    "-debug",
+    "-source-path=./locale/{locale}"
+  ],
+  "note": "Resource-bundle driven app: [ResourceBundle] metadata, ResourceManager lookup, -locale/-include-resource-bundles, localized properties, multiple bundles"
+}

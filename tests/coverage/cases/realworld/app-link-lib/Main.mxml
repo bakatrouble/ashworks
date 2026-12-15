@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<s:Application xmlns:fx="http://ns.adobe.com/mxml/2009"
+               xmlns:s="library://ns.adobe.com/flex/spark"
+               xmlns:mx="library://ns.adobe.com/flex/mx"
+               xmlns:w="widgets.*">
+  <fx:Script><![CDATA[
+    import widgets.Theme;
+    [Bindable] public var ver:String = Theme.VERSION;
+  ]]></fx:Script>
+  <mx:VBox>
+    <s:Label text="{ver}"/>
+    <w:FancyButton id="btn" label="Go"/>
+    <w:WidgetSkin width="100" height="24"/>
+  </mx:VBox>
+</s:Application>

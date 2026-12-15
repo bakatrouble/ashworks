@@ -1,0 +1,12 @@
+{
+  "id": "css-showcase",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "args": [
+    "-debug"
+  ],
+  "note": "External CSS with @namespace, type/class/id/descendant/universal/pseudo selectors, @media, @font-face, inline style, styleName",
+  "assets": [
+    "font.ttf"
+  ]
+}

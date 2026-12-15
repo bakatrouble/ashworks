@@ -1,0 +1,15 @@
+{
+  "id": "app-framework",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "args": [
+    "-debug",
+    "-size-report=size-report.xml",
+    "-define=CONFIG::DEBUG,true",
+    "-define=CONFIG::RELEASE,false"
+  ],
+  "note": "Multi-file Spark app: states/groups/basedOn, transitions (Fade/Resize/Sequence), function + two-way bindings, inline itemRenderer, ArrayCollection dataProvider, mx/s mixed namespaces, external CSS, embedded asset, -debug/-size-report/-define",
+  "assets": [
+    "pixel.png"
+  ]
+}

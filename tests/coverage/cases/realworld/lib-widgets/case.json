@@ -1,0 +1,16 @@
+{
+  "id": "lib-widgets",
+  "tool": "compc",
+  "args": [
+    "-source-path=src",
+    "-include-classes",
+    "widgets.FancyButton",
+    "widgets.Theme",
+    "widgets.WidgetSkin",
+    "-output=widgets.swc",
+    "-directory",
+    "-size-report=lib-size.xml",
+    "-debug"
+  ],
+  "note": "Component library: AS3 class with [Style]/[Event]/[Embed], MXML component, embedded font+image, stylesheet; compc SWC export via -include-classes/-directory"
+}

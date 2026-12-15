@@ -1,0 +1,16 @@
+{
+  "id": "app-link-lib",
+  "tool": "mxmlc-seq",
+  "before": "bash {compc} {execlib} -source-path=libsrc -include-classes widgets.FancyButton widgets.Theme widgets.WidgetSkin -output=widgets.swc",
+  "steps": [
+    {
+      "args": [
+        "-library-path+=widgets.swc",
+        "-debug",
+        "-define=CONFIG::DEBUG,true"
+      ],
+      "main": "Main.mxml"
+    }
+  ],
+  "note": "App links against a compc-built SWC via -library-path; component library resolution across files, catalog read, debug info, conditional define"
+}
