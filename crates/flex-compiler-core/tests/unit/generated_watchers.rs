@@ -108,3 +108,49 @@ fn watcher_repitem_null_events_and_doc_static_emit() {
         "document static bottom:\n{watcher}"
     );
 }
+
+/// Classed FR roots (`StringUtil.trim(…)` trailing) and
+/// class-rooted property watchers (`String(a + b).length`): both
+/// carry a class name, so constructions pass `null` for the
+/// getter and bottoms write `import <Class>` +
+/// `updateParent(<Class>)` (`WatcherSetupUtil.vm:93-99,108-142`).
+#[test]
+fn watcher_classed_fr_and_classpw_emit() {
+    let watcher = emit_watcher_setup_util(&WatcherData {
+        class_name: "_MainWatcherSetupUtil".into(),
+        main_class: "Main".into(),
+        chains: Some(vec![
+            (
+                0,
+                vec![
+                    "~trim~-~-~target\u{1}untrimmed~mx\u{1}utils\u{1}StringUtil:0".to_string(),
+                    "length@-:2".to_string(),
+                ],
+            ),
+            (0, vec!["untrimmed@propertyChange:1".to_string()]),
+            (1, vec!["%String~length@-:3".to_string()]),
+        ]),
+    });
+    assert!(parses(&watcher), "{watcher}");
+    assert!(
+        watcher.contains(
+            "watchers[0] = new mx.binding.FunctionReturnWatcher(\"trim\", target, function():Array { return [ target.untrimmed ]; }, null, [bindings[0]], null);"
+        ),
+        "classed FR passes null getter:\n{watcher}"
+    );
+    assert!(
+        watcher.contains("import mx.utils.StringUtil;")
+            && watcher.contains("watchers[0].updateParent(mx.utils.StringUtil);"),
+        "classed FR class bottom:\n{watcher}"
+    );
+    assert!(
+        watcher.contains(
+            "watchers[3] = new mx.binding.PropertyWatcher(\"length\", null, [bindings[1]], null);"
+        ),
+        "classpw construction:\n{watcher}"
+    );
+    assert!(
+        watcher.contains("import String;") && watcher.contains("watchers[3].updateParent(String);"),
+        "classpw class bottom:\n{watcher}"
+    );
+}

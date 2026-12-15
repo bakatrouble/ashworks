@@ -139,6 +139,58 @@ fn olap_name_writable_through_interface_getter() {
 }
 
 #[test]
+fn sibling_source_class_folds_traits() {
+    // A source-path `.as` class folds like an SWC class (Java's
+    // type table holds both): bindable/static/getter traits and
+    // method return types readable by the watcher walk. Hermetic:
+    // no FLEX_HOME needed, the definition is a temp `.as` file.
+    let dir = std::env::temp_dir().join(format!("flex_core_sibling_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).expect("scratch dir");
+    let file = dir.join("Helper.as");
+    std::fs::write(
+        &file,
+        "package pkg { \
+         public class Helper extends Object { \
+           [Bindable] public var text:String; \
+           public static function get myStatic():String { return \"x\"; } \
+           [Bindable] public static var cfg:String = \"c\"; \
+           [Bindable(event=\"renamed\")] public var other:String; \
+           public function getStr():String { return text; } \
+           public function getUntyped() { return \"u\"; } \
+         } }",
+    )
+    .expect("write Helper.as");
+    let mut symbols = SymbolTable::default();
+    symbols.define("pkg.Helper", &file.to_string_lossy());
+    symbols.define("Object", "playerglobal.swc");
+    let cache = AbcCache::new();
+    let tables = AbcMemberTables::new(&symbols, &cache);
+    let info = component_info(&tables, &cache, "pkg.Helper").expect("sibling view");
+    let text = info.properties.get("text").expect("text");
+    assert_eq!(text.type_name.as_deref(), Some("String"));
+    assert!(text.writable && text.bindable);
+    assert_eq!(
+        text.bindable_events,
+        vec![("propertyChange".to_string(), true)]
+    );
+    let my_static = info.properties.get("myStatic").expect("myStatic");
+    assert!(my_static.is_static && my_static.is_getter && !my_static.writable);
+    let cfg = info.properties.get("cfg").expect("cfg");
+    assert!(cfg.is_static && cfg.bindable && cfg.writable);
+    let other = info.properties.get("other").expect("other");
+    assert_eq!(other.bindable_events, vec![("renamed".to_string(), true)]);
+    assert!(info.methods.contains("getStr"));
+    assert_eq!(
+        info.method_return_types.get("getStr").map(String::as_str),
+        Some("String")
+    );
+    assert!(info.methods.contains("getUntyped"));
+    assert!(!info.method_return_types.contains_key("getUntyped"));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
 fn member_names_stay_strings_for_asc() {
     // The ASC `ClassCatalog` view over the same tables keeps working
     // (member-name projection for `bare_member_found`).

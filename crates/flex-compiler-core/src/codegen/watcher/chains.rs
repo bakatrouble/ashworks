@@ -5,8 +5,9 @@ use std::collections::HashMap;
 use std::fmt::Write as _;
 
 use super::segments::{
-    ae_expr, seg_base, seg_events, seg_explicit_id, seg_fr, seg_is_fr, seg_is_repitem,
-    seg_is_static, seg_is_suppressed, seg_static,
+    ae_expr, classpw_node_line, fr_node_line, seg_base, seg_events, seg_explicit_id,
+    seg_is_classpw, seg_is_fr, seg_is_repitem, seg_is_static, seg_is_suppressed, seg_root_class,
+    seg_static,
 };
 
 /// One emitted root tree: binding id, root segment, and nodes as
@@ -129,11 +130,10 @@ pub(super) fn emit_explicit_chains(
         if seg_is_suppressed(&root.seg) {
             // Suppressed root: no bottom instructions (template
             // `writeWatcherBottom` writes only its comment).
-        } else if seg_is_static(&root.seg)
-            && let Some((Some(class), _, _)) = seg_static(&root.seg)
-        {
-            // Static root with a class name: import + reparent to
-            // the class (`WatcherSetupUtil.vm:93-95`).
+        } else if let Some(class) = seg_root_class(&root.seg) {
+            // Root carrying a class name (static leaf, classed FR,
+            // class-rooted PW): import + reparent to the class
+            // (`WatcherSetupUtil.vm:93-95`).
             let _ = writeln!(out, "        import {class};");
             let _ = writeln!(out, "        watchers[{}].updateParent({class});", root.id);
         } else {
@@ -173,23 +173,6 @@ pub(super) fn emit_explicit_chains(
     }
 }
 
-/// `writeFunctionReturnWatcher` (`WatcherSetupUtil.vm:108-123`):
-/// one construction per FR id, single binding listener, the
-/// evaluation-part closure, `propertyGetter` only with no parent,
-/// and the `, true` style suffix for style watchers.
-fn emit_fr_node(out: &mut String, id: usize, seg: &str, bid: usize, has_parent: bool) {
-    let Some((func, events, style, eval)) = seg_fr(seg) else {
-        return;
-    };
-    let events = events.as_deref().unwrap_or("null");
-    let getter = if has_parent { "null" } else { "propertyGetter" };
-    let style_suffix = if style { ", true" } else { "" };
-    let _ = writeln!(
-        out,
-        "        watchers[{id}] = new mx.binding.FunctionReturnWatcher(\"{func}\", target, function():Array {{ return [ {eval} ]; }}, {events}, [bindings[{bid}]], {getter}{style_suffix});"
-    );
-}
-
 /// One explicit-id watcher construction line.
 fn emit_explicit_node(
     out: &mut String,
@@ -217,13 +200,20 @@ fn emit_explicit_node(
             parent_id.unwrap_or(0)
         );
     } else if seg_is_fr(&node.seg) {
-        emit_fr_node(
-            out,
+        if let Some(line) = fr_node_line(
             id,
             &node.seg,
             node.bids.first().copied().unwrap_or(0),
             node.parent.is_some(),
-        );
+        ) {
+            out.push_str(&line);
+        }
+    } else if seg_is_classpw(&node.seg) {
+        if let Some(line) =
+            classpw_node_line(id, &node.seg, &listeners, node.parent.is_some(), main_class)
+        {
+            out.push_str(&line);
+        }
     } else if seg_is_static(&node.seg) {
         if let Some((class, name, events)) = seg_static(&node.seg) {
             // `WatcherSetupUtil.vm:133-141`: the static getter is
@@ -299,9 +289,7 @@ pub(super) fn emit_property_chains(
         if let Some((&(root, _, ref root_seg), _)) = nodes.split_first() {
             if seg_is_suppressed(root_seg) {
                 // Suppressed root: no bottom instructions.
-            } else if seg_is_static(root_seg)
-                && let Some((Some(class), _, _)) = seg_static(root_seg)
-            {
+            } else if let Some(class) = seg_root_class(root_seg) {
                 let _ = writeln!(out, "        import {class};");
                 let _ = writeln!(out, "        watchers[{root}].updateParent({class});");
             } else {
@@ -350,7 +338,16 @@ fn emit_legacy_watch_node(
         return;
     }
     if seg_is_fr(seg) {
-        emit_fr_node(out, id, seg, bid, pos > 0);
+        if let Some(line) = fr_node_line(id, seg, bid, pos > 0) {
+            out.push_str(&line);
+        }
+        return;
+    }
+    if seg_is_classpw(seg) {
+        let listeners = format!("bindings[{bid}]");
+        if let Some(line) = classpw_node_line(id, seg, &listeners, pos > 0, main_class) {
+            out.push_str(&line);
+        }
         return;
     }
     if seg_is_static(seg) {

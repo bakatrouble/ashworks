@@ -83,7 +83,11 @@ fn compile_main_keep(
     let app_stub = dir.join("Application.as");
     std::fs::write(
         &app_stub,
-        "package spark.components { [Frame(factoryClass=\"mx.managers.SystemManager\")] public class Application extends SkinnableContainer {} }",
+        // `implements mx.core.IUIComponent` mirrors the real
+        // hierarchy (Application → … → UIComponent → IUIComponent):
+        // the source-class view harvest folds this stub, and the
+        // visual-root decision reads the ancestor closure.
+        "package spark.components { [Frame(factoryClass=\"mx.managers.SystemManager\")] public class Application extends SkinnableContainer implements mx.core.IUIComponent {} }",
     )
     .expect("write Application stub");
     symbols.define("spark.components.Application", &app_stub.to_string_lossy());

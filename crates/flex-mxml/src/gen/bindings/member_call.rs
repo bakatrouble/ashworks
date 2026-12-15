@@ -9,7 +9,7 @@
 
 use super::super::Codegen;
 use super::watchers::parse_call_full;
-use super::watchers_extra::{SegInfo, encode_seg};
+use super::watchers_extra::{SegInfo, encode_seg, static_segment, suppressed_key_segment};
 
 impl Codegen<'_> {
     /// Walk a member-call base path: every element creates its
@@ -18,21 +18,52 @@ impl Codegen<'_> {
     /// under a suppressed parent never writes,
     /// `ArrayElementWatcher.java:43-54`); XML roots likewise.
     pub(super) fn member_base_walk(&self, elems: &[BaseElem]) -> Option<BaseWalk> {
-        if matches!(&elems[0], BaseElem::Name(root) if self.xml_roots.contains(root)) {
+        if matches!(&elems[0], BaseElem::Name(root) if self.is_xml_root(root)) {
             return None;
         }
+        // Static-class base (`ClassName.method(…)` /
+        // `ClassName.staticProp.method(…)`): the class identifier is a
+        // static reference — its selector is never evaluated, so no
+        // watcher is created for it, and the class name becomes the
+        // source type (`isStaticReference` `:1163-1179`, skipped
+        // selector `:688-715`, `pushSrcType` object-value branch
+        // `:1214-1225`).
+        let (class_qname, class_elems) = self.class_base_qname(elems).unwrap_or_default();
         let mut creations: Vec<BaseCreation> = Vec::new();
-        let mut cur_ty: Option<String> = None;
+        let mut cur_ty: Option<String> = if class_elems > 0 {
+            Some(class_qname.clone())
+        } else {
+            None
+        };
         let mut parent_operation = false;
         let mut prev_self_written = false;
-        for (i, elem) in elems.iter().enumerate() {
+        for (i, elem) in elems.iter().enumerate().skip(class_elems) {
             match elem {
                 BaseElem::Name(name) => {
                     if i == 0 && name == "this" {
                         prev_self_written = true;
                         continue;
                     }
-                    let is_root = i == 0 || (i == 1 && elems[0] == BaseElem::Name("this".into()));
+                    // First segment after a static-class base naming a
+                    // static trait is a root static watcher keyed
+                    // `Class.property` (`watchRootProperty` `:1533-1541`,
+                    // `checkForStaticProperty` `:166-173`).
+                    if i == class_elems
+                        && class_elems > 0
+                        && let Some(info) = self.static_seg_info(&class_qname, name)
+                    {
+                        parent_operation = info.operation;
+                        cur_ty.clone_from(&info.ty);
+                        prev_self_written = !info.suppressed;
+                        creations.push(BaseCreation::Static {
+                            class: class_qname.clone(),
+                            name: name.clone(),
+                            info,
+                        });
+                        continue;
+                    }
+                    let is_root = class_elems == 0
+                        && (i == 0 || (i == 1 && elems[0] == BaseElem::Name("this".into())));
                     let info = if is_root {
                         self.root_seg_info(name).unwrap_or_else(|| SegInfo {
                             events: self.doc_class_events(),
@@ -79,10 +110,46 @@ impl Codegen<'_> {
                 }
             }
         }
+        let class_base = (class_elems > 0 && creations.is_empty()).then_some(class_qname);
         Some(BaseWalk {
             creations,
             base_ty: cur_ty,
+            class_base,
         })
+    }
+
+    /// `(qualified class, segment count)` when the leading base
+    /// elements form a class reference (see the walk doc): a short
+    /// imported/document class name, or the longest dotted prefix the
+    /// model knows as a class. A document member or script var of the
+    /// same name shadows the class (ASC identifier resolution), and
+    /// `this` is never a class base.
+    fn class_base_qname(&self, elems: &[BaseElem]) -> Option<(String, usize)> {
+        let first = match &elems[0] {
+            BaseElem::Name(name) if name != "this" => name,
+            _ => return None,
+        };
+        if self.members.contains_key(first) || self.script_var_decl(first).is_some() {
+            return None;
+        }
+        let mut best: Option<(String, usize)> = None;
+        let mut joined = String::new();
+        for (i, elem) in elems.iter().enumerate() {
+            let BaseElem::Name(name) = elem else { break };
+            if i > 0 {
+                joined.push('.');
+            }
+            joined.push_str(name);
+            let hit = if i == 0 {
+                self.short_class_qname(name)
+            } else {
+                self.cast_type_for(&joined)
+            };
+            if let Some(qname) = hit {
+                best = Some((qname, i + 1));
+            }
+        }
+        best
     }
 }
 
@@ -97,8 +164,20 @@ pub(super) enum BaseElem {
 /// One base-path watcher creation in walk order.
 #[derive(Debug, Clone)]
 pub(super) enum BaseCreation {
-    Seg { name: String, info: SegInfo },
-    Ae { expr: String },
+    Seg {
+        name: String,
+        info: SegInfo,
+    },
+    /// Static-class property segment (a root watcher keyed
+    /// `Class.property`, `DataBindingFirstPassEvaluator.java:1526-1567`).
+    Static {
+        class: String,
+        name: String,
+        info: SegInfo,
+    },
+    Ae {
+        expr: String,
+    },
 }
 
 /// Result of walking a member-call base path: every creation in
@@ -108,6 +187,11 @@ pub(super) struct BaseWalk {
     /// Type of the base object after the last segment
     /// (the `FunctionReturnWatcher` method lookup receiver).
     pub(super) base_ty: Option<String>,
+    /// Qualified class when the whole base is a static-class
+    /// reference (`ClassName.method(…)` with no creations): the FR
+    /// watcher carries it as its class name
+    /// (`DataBindingFirstPassEvaluator.java:1425-1431`).
+    pub(super) class_base: Option<String>,
 }
 
 impl BaseWalk {
@@ -122,7 +206,9 @@ impl BaseWalk {
             .creations
             .iter()
             .filter_map(|c| match c {
-                BaseCreation::Seg { info, .. } => Some(info.clone()),
+                BaseCreation::Seg { info, .. } | BaseCreation::Static { info, .. } => {
+                    Some(info.clone())
+                }
                 BaseCreation::Ae { .. } => None,
             })
             .collect();
@@ -148,6 +234,16 @@ impl BaseWalk {
                         chain.push(encode_seg(name, info, effective));
                     } else {
                         positions.push(None);
+                    }
+                }
+                BaseCreation::Static { class, name, info } => {
+                    let effective = flags[seg_idx];
+                    seg_idx += 1;
+                    positions.push(Some(chain.len()));
+                    if info.suppressed && !effective {
+                        chain.push(suppressed_key_segment(&format!("{class}.{name}")));
+                    } else {
+                        chain.push(static_segment(name, Some(class), &info.events));
                     }
                 }
                 BaseCreation::Ae { expr } => {

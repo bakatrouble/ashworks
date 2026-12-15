@@ -130,7 +130,7 @@ impl super::super::Codegen<'_> {
         Some(out)
     }
 
-    fn member_call_chains(
+    pub(super) fn member_call_chains(
         &self,
         elems: &[super::member_call::BaseElem],
         method: &str,
@@ -156,7 +156,7 @@ impl super::super::Codegen<'_> {
             return Some(Vec::new());
         }
         let (segs, index) = split_plain_path(source)?;
-        if self.xml_roots.contains(&segs[0]) {
+        if self.is_xml_root(&segs[0]) {
             return self.xml_parts(source).map(|(chain, _)| chain);
         }
         if index.is_none()
@@ -197,7 +197,7 @@ impl super::super::Codegen<'_> {
     /// (no trailing index), for cast-inner reuse.
     pub(super) fn plain_seg_infos(&self, source: &str) -> Option<Vec<(String, SegInfo)>> {
         let (segs, index) = split_plain_path(source)?;
-        if index.is_some() || self.xml_roots.contains(&segs[0]) {
+        if index.is_some() || self.is_xml_root(&segs[0]) {
             return None;
         }
         if segs.len() == 1 && self.root_static_segment(&segs[0]).is_some() {

@@ -40,15 +40,15 @@ mod watcher_casts;
 mod watcher_extended;
 mod watcher_identity;
 mod watcher_ops;
+mod watcher_remain;
 mod watcher_repeater;
 mod watcher_root_events;
 mod watcher_suppressed;
 mod watcher_xml;
 
+use self::label_model::LabelModel;
 use flex_mxml::r#gen::{GenError, LineMapping};
 use flex_mxml::{GenOptions, generate, parse};
-
-use self::label_model::LabelModel;
 
 #[test]
 fn paren_text_is_property_only_events_listen() {

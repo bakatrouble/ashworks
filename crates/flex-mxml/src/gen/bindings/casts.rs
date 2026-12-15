@@ -92,6 +92,16 @@ fn split_as(s: &str) -> Option<(&str, &str)> {
     None
 }
 
+/// Strip redundant whole-expression parentheses (the Java AST's
+/// `ListNode` wrapper is transparent to the evaluator).
+pub(super) fn unwrap_parens(s: &str) -> &str {
+    let mut t = s.trim();
+    while t.starts_with('(') && find_matching_close(t, 0, '(', ')') == Some(t.len() - 1) {
+        t = t[1..t.len() - 1].trim();
+    }
+    t
+}
+
 impl Codegen<'_> {
     /// Cast target type for a callee path, when Java's cast branch
     /// applies (identifier ref type name == identifier name: a

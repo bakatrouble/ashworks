@@ -15,6 +15,7 @@ use style_dest::{binding_dest_is_style, emit_binding_dest};
 
 mod cast_chains;
 mod cast_sim;
+mod cast_sim_chain;
 mod casts;
 mod class_roots;
 mod eval_part;
@@ -30,6 +31,7 @@ mod style_dest;
 mod watchers;
 mod watchers_extra;
 mod xml_path;
+mod xml_pred;
 
 impl Codegen<'_> {
     /// `emitBindingInitializers` (`ClassDefLib.vm`): constructor prologue

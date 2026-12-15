@@ -180,7 +180,7 @@ pub fn collect_component_model(
     }
     // Script-imported and builtin receiver classes (see
     // `collect_import_views`).
-    collect_import_views(doc, &tables, &cache, &mut views);
+    collect_import_views(doc, text, symbols, source_path, &tables, &cache, &mut views);
     // RPC service/operation nodes are dedicated DOM variants (`ValueInitializer.java:602-607`).
     collect_views(doc, &tables, &cache, &mut views);
     // Renderer companion roots (`collect_renderer_views`).

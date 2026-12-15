@@ -34,12 +34,13 @@ mod component_info;
 mod hints;
 mod manifests;
 mod resource_bundle;
+mod source_class;
 mod sourcepath;
 mod sources;
 
 pub(crate) use abc_parse::package_functions_into;
 pub use abc_tables::{AbcCache, AbcMemberTables};
-pub use component_info::component_info;
+pub use component_info::{component_info, source_class_info};
 pub use hints::{SourceHints, as_source_hints};
 pub use manifests::{NamespaceManifests, component_qname};
 pub use resource_bundle::{ResourceBundleHit, ResourceBundlePath};

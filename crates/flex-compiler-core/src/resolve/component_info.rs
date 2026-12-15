@@ -41,6 +41,24 @@ pub fn component_info(
         let Some((location, canonical)) = tables.owner_def(&current) else {
             continue;
         };
+        // Sibling source classes (`.as` on the source path) fold
+        // their parsed traits like SWC classes (Java's type table
+        // holds both; see `source_class`).
+        if location.to_ascii_lowercase().ends_with(".as") {
+            if let Some((base, interfaces)) =
+                super::source_class::merge_source_class(&mut info, &location, &canonical)
+            {
+                found = true;
+                if let Some(base) = base {
+                    stack.push(base);
+                }
+                stack.extend(interfaces);
+                if stack.len() > 512 {
+                    break;
+                }
+            }
+            continue;
+        }
         if !location.to_ascii_lowercase().ends_with(".swc") {
             continue;
         }
@@ -59,6 +77,17 @@ pub fn component_info(
         }
     }
     found.then_some(info)
+}
+
+/// Merged view for one sibling `.as` source class file (the
+/// source-path fallback when the definition census does not carry
+/// the class yet — sibling units seed after this document's
+/// parse1). `None` when the file defines no such class.
+#[must_use]
+pub fn source_class_info(location: &str, qname: &str) -> Option<ComponentInfo> {
+    let mut info = ComponentInfo::default();
+    super::source_class::merge_source_class(&mut info, location, qname)?;
+    Some(info)
 }
 
 /// Fold one method trait into the merged view. Java `findEvents`

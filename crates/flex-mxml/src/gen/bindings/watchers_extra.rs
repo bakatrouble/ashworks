@@ -219,8 +219,56 @@ impl Codegen<'_> {
         } else {
             self.member_call_fr_info(walk.base_ty.as_deref()?, method)
         };
-        info.written()
-            .then(|| fr_segment(method, &info, &self.eval_part(args)))
+        info.written().then(|| {
+            if walk.creations.is_empty()
+                && let Some(class) = walk.class_base.as_deref()
+            {
+                fr_segment_classed(method, &info, &self.eval_part(args), Some(class))
+            } else {
+                fr_segment(method, &info, &self.eval_part(args))
+            }
+        })
+    }
+
+    /// Always-present FR segment for a member call whose result is
+    /// chained (trailing segments make the FR write, or a cast inner
+    /// call): same facts as [`Self::member_fr_segment`], classed when
+    /// the base is a bare static-class reference.
+    pub(super) fn fr_seg_for_walk(
+        &self,
+        walk: &super::member_call::BaseWalk,
+        elems: &[super::member_call::BaseElem],
+        method: &str,
+        args: &[String],
+    ) -> String {
+        let info = self.member_fr_info_for(walk, elems, method);
+        if walk.creations.is_empty()
+            && let Some(class) = walk.class_base.as_deref()
+        {
+            fr_segment_classed(method, &info, &self.eval_part(args), Some(class))
+        } else {
+            fr_segment(method, &info, &self.eval_part(args))
+        }
+    }
+
+    /// `SegInfo` for a static property of `class` (Java `findEvents`
+    /// variable/getter branches on the class as watched class plus
+    /// `checkForStaticProperty`, `:939,958,166-173`): const or
+    /// writable-without-events suppresses, everything else writes.
+    pub(super) fn static_seg_info(&self, class: &str, name: &str) -> Option<SegInfo> {
+        let info = self.component_info_for(class)?;
+        let prop = info.properties.get(name)?;
+        if !prop.is_static {
+            return None;
+        }
+        let events = merge_events(class_events(&info), &prop.bindable_events);
+        let suppressed = prop.is_const || (events.is_empty() && prop.writable);
+        Some(SegInfo {
+            events,
+            ty: prop.type_name.clone(),
+            suppressed,
+            operation: false,
+        })
     }
 }
 
@@ -263,11 +311,46 @@ pub(super) fn static_segment(name: &str, class: Option<&str>, events: &[(String,
 
 /// FR segment base (`~{fn}~{events}~{style}~{eval}`, no `:id`).
 pub(super) fn fr_segment(fn_name: &str, info: &FrInfo, eval: &str) -> String {
+    fr_segment_classed(fn_name, info, eval, None)
+}
+
+/// FR segment with an optional class name (`watchExpressionStringAsFunction`
+/// sets the watcher's class name when the watcher list is empty and the
+/// source type is a static class, `DataBindingFirstPassEvaluator.java:
+/// 1401-1436`): appended as a fifth `~`-separated field (class dots escape
+/// as U+0001); the emitter writes the `import <Class>` +
+/// `updateParent(<Class>)` bottom and passes `null` for the property
+/// getter (`WatcherSetupUtil.vm:93-99,108-123`).
+pub(super) fn fr_segment_classed(
+    fn_name: &str,
+    info: &FrInfo,
+    eval: &str,
+    class: Option<&str>,
+) -> String {
     let events = if info.events.is_empty() {
         "-".to_string()
     } else {
         encode_events(&info.events)
     };
     let style = if info.style { "s" } else { "-" };
-    format!("~{fn_name}~{events}~{style}~{}", escape_eval(eval))
+    let base = format!("~{fn_name}~{events}~{style}~{}", escape_eval(eval));
+    match class {
+        Some(class) => format!("{base}~{}", class.replace('.', "\u{1}")),
+        None => base,
+    }
+}
+
+/// Class-rooted property-watcher segment (`%{class}~{name}@{events}`):
+/// the watcher is a root keyed `Class.property` with the class name set
+/// (`watchRootProperty`, `DataBindingFirstPassEvaluator.java:1526-1567`),
+/// but unlike a static leaf it is a plain `PropertyWatcher` (the cast
+/// trailing-segment shape, `:1054-1099,1214-1242`). Class dots escape as
+/// U+0001; `-` = null events.
+pub(super) fn classpw_segment(class: &str, name: &str, events: &[(String, bool)]) -> String {
+    let ev = if events.is_empty() {
+        "-".to_string()
+    } else {
+        encode_events(events)
+    };
+    format!("%{}~{name}@{ev}", class.replace('.', "\u{1}"))
 }

@@ -12,22 +12,18 @@
 use super::super::Codegen;
 use super::sim::Sim;
 use super::watchers_extra::suppressed_segment;
+use super::xml_pred::{PredSide, pred_side_kind, split_pred_sides};
 
-/// One token after the XML root.
+/// One token after the XML root. Child/attribute names may be
+/// namespace-qualified (`ns::item`, `QualifiedIdentifierNode`
+/// `:733-752,1367-1378`); predicate tokens carry their top-level
+/// binary-operator sides as written.
 #[derive(Debug, Clone)]
 pub(super) enum XmlTok {
     Child(String),
     Attr(String),
-    Pred(Vec<PredIdent>),
+    Pred(Vec<String>),
     Index(String),
-}
-
-/// One identifier inside a filter predicate.
-#[derive(Debug, Clone)]
-pub(super) struct PredIdent {
-    pub(super) name: String,
-    pub(super) attr: bool,
-    pub(super) dotted: bool,
 }
 
 /// Byte index of the `close` matching the `open` at byte `start`
@@ -85,7 +81,7 @@ pub(super) fn parse_xml_path(source: &str) -> Option<(String, Vec<XmlTok>)> {
             if s[pos..].starts_with('(') {
                 let close = find_matching_close(s, pos, '(', ')')?;
                 let content = &s[pos + 1..close];
-                toks.push(XmlTok::Pred(pred_idents(content)?));
+                toks.push(XmlTok::Pred(split_pred_sides(content)?));
                 pos = close + 1;
             } else {
                 let (tok, next) = parse_child_or_attr(s, pos)?;
@@ -123,79 +119,26 @@ fn parse_ident_at(s: &str, pos: usize) -> Option<(String, usize)> {
     Some((ident.to_string(), end))
 }
 
-fn parse_child_or_attr(s: &str, pos: usize) -> Option<(XmlTok, usize)> {
-    if s[pos..].starts_with('@') {
-        let (name, next) = parse_ident_at(s, pos + 1)?;
-        Some((XmlTok::Attr(name), next))
-    } else {
-        let (name, next) = parse_ident_at(s, pos)?;
-        Some((XmlTok::Child(name), next))
+/// `ident` or `ns::ident` (a qualified selector name,
+/// `QualifiedIdentifierNode` `:733-752`).
+pub(super) fn parse_qname_at(s: &str, pos: usize) -> Option<(String, usize)> {
+    let (first, next) = parse_ident_at(s, pos)?;
+    if let Some(rest) = s[next..].strip_prefix("::") {
+        let (second, end) = parse_ident_at(s, next + 2)?;
+        let _ = rest;
+        return Some((format!("{first}::{second}"), end));
     }
+    Some((first, next))
 }
 
-/// Identifiers of a filter predicate in order (strings skipped).
-/// A call inside the predicate falls outside the slice (`None`).
-fn pred_idents(content: &str) -> Option<Vec<PredIdent>> {
-    let chars: Vec<char> = content.chars().collect();
-    let mut out = Vec::new();
-    let mut i = 0usize;
-    while i < chars.len() {
-        let c = chars[i];
-        if c == '"' || c == '\'' {
-            i += 1;
-            while i < chars.len() {
-                if chars[i] == '\\' {
-                    i += 2;
-                    continue;
-                }
-                let done = chars[i] == c;
-                i += 1;
-                if done {
-                    break;
-                }
-            }
-            continue;
-        }
-        if c.is_ascii_alphabetic() || c == '_' || c == '$' {
-            let start = i;
-            while i < chars.len()
-                && (chars[i].is_ascii_alphanumeric() || chars[i] == '_' || chars[i] == '$')
-            {
-                i += 1;
-            }
-            let name: String = chars[start..i].iter().collect();
-            if !super::super::scope::is_valid_identifier(&name) {
-                return None;
-            }
-            let mut j = i;
-            while j < chars.len() && chars[j].is_whitespace() {
-                j += 1;
-            }
-            if j < chars.len() && chars[j] == '(' {
-                return None;
-            }
-            let mut prev: Option<char> = None;
-            let mut k = start;
-            while k > 0 {
-                k -= 1;
-                if !chars[k].is_whitespace() {
-                    prev = Some(chars[k]);
-                    break;
-                }
-            }
-            out.push(PredIdent {
-                name,
-                attr: prev == Some('@'),
-                dotted: prev == Some('.'),
-            });
-            continue;
-        }
-        i += 1;
+fn parse_child_or_attr(s: &str, pos: usize) -> Option<(XmlTok, usize)> {
+    if s[pos..].starts_with('@') {
+        let (name, next) = parse_qname_at(s, pos + 1)?;
+        Some((XmlTok::Attr(name), next))
+    } else {
+        let (name, next) = parse_qname_at(s, pos)?;
+        Some((XmlTok::Child(name), next))
     }
-    if out.is_empty() {
-        return None;
-    }
-    Some(out)
 }
 
 /// Distinct bare identifiers of an index expression (no dots/calls
@@ -229,14 +172,29 @@ impl Codegen<'_> {
         let Some((root, _)) = parse_xml_path(source) else {
             return false;
         };
-        self.xml_roots.contains(&root)
+        self.is_xml_root(&root)
     }
 
     /// Written chain + extra root chains for an XML source (see the
     /// module doc). `None` outside the E4X slice.
+    /// Whether `name` roots an XML path: an `fx:XML`/`fx:XMLList`
+    /// declaration, or a document member/script var typed
+    /// `XML`/`XMLList` (Java marks the expression XML-typed from the
+    /// member ref type, `:702-708`).
+    pub(super) fn is_xml_root(&self, name: &str) -> bool {
+        if self.xml_roots.contains(name) {
+            return true;
+        }
+        let ty = self
+            .script_var_decl(name)
+            .and_then(|decl| decl.ty)
+            .or_else(|| self.members.get(name).map(|member| member.ty.clone()));
+        matches!(ty.as_deref(), Some(t) if matches!(t.rsplit('.').next(), Some("XML" | "XMLList")))
+    }
+
     pub(super) fn xml_parts(&self, source: &str) -> Option<(Vec<String>, Vec<Vec<String>>)> {
         let (root, toks) = parse_xml_path(source)?;
-        if !self.xml_roots.contains(&root) {
+        if !self.is_xml_root(&root) {
             return None;
         }
         let mut chain = vec![format!("{root}@{}", self.root_ev(&root))];
@@ -250,14 +208,17 @@ impl Codegen<'_> {
                         first_seen = true;
                     }
                 }
-                XmlTok::Pred(idents) => {
-                    for (i, id) in idents.iter().enumerate() {
-                        let seg = if i > 0 && !id.attr && !id.dotted {
-                            self.root_seg_encode(&id.name)
-                        } else {
-                            suppressed_segment(&id.name)
-                        };
-                        extras.push(vec![seg]);
+                XmlTok::Pred(sides) => {
+                    for side in sides {
+                        match pred_side_kind(side)? {
+                            PredSide::Attr(name) => {
+                                extras.push(vec![suppressed_segment(&name)]);
+                            }
+                            PredSide::Literal => {}
+                            PredSide::Expr(text) => {
+                                extras.extend(self.pred_expr_chains(&text)?);
+                            }
+                        }
                     }
                 }
                 XmlTok::Index(expr) => {
@@ -289,7 +250,7 @@ impl Codegen<'_> {
         source: &str,
     ) -> Option<()> {
         let (root, toks) = parse_xml_path(source)?;
-        if !self.xml_roots.contains(&root) {
+        if !self.is_xml_root(&root) {
             return None;
         }
         let root_id = sim.root(&root);
@@ -307,15 +268,9 @@ impl Codegen<'_> {
                         first_seen = true;
                     }
                 }
-                XmlTok::Pred(idents) => {
-                    for (i, id) in idents.iter().enumerate() {
-                        let rid = sim.root(&id.name);
-                        let seg = if i > 0 && !id.attr && !id.dotted {
-                            self.root_seg_encode(&id.name)
-                        } else {
-                            suppressed_segment(&id.name)
-                        };
-                        extras.push((bid, vec![format!("{seg}:{rid}")]));
+                XmlTok::Pred(sides) => {
+                    for side in sides {
+                        self.sim_pred_side(sim, &mut extras, bid, side)?;
                     }
                 }
                 XmlTok::Index(expr) => {

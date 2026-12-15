@@ -37,6 +37,7 @@ impl ComponentModel for SuppModel {
                 | "String"
                 | "flash.system.Capabilities"
                 | "mx.core.FlexGlobals"
+                | "Helper"
         )
     }
 
@@ -82,6 +83,18 @@ impl ComponentModel for SuppModel {
                 let mut app = prop("Object", true, &[]);
                 app.is_static = true;
                 info.properties.insert("topLevelApplication".into(), app);
+            }
+            // Sibling-defined class view (driver harvest shape).
+            "Helper" => {
+                info.properties
+                    .insert("text".into(), prop("String", true, &["propertyChange"]));
+                let mut my_static = prop("String", false, &[]);
+                my_static.is_static = true;
+                my_static.is_getter = true;
+                info.properties.insert("myStatic".into(), my_static);
+                info.methods.insert("getStr".into());
+                info.method_return_types
+                    .insert("getStr".into(), "String".into());
             }
             _ => return None,
         }
@@ -238,5 +251,42 @@ fn getter_only_and_writable_statics_without_events() {
     assert!(
         got.contains(&(2, vec!["$WatcherSupp~myStatic@-:2".to_string()])),
         "document static getter writes null with doc class: {got:?}"
+    );
+}
+
+#[test]
+fn sibling_class_receivers_resolve_through_model() {
+    // A sibling-defined class view (driver harvest): member chain,
+    // call-result trailing, and a static leaf all resolve on it.
+    let got = chains(&format!(
+        "{HEAD}<fx:Script><![CDATA[
+             import Helper;
+             [Bindable] public var helper:Helper;
+             ]]></fx:Script>\
+             <s:Label text=\"{{helper.text}}\"/><s:Label text=\"{{helper.getStr().length}}\"/>\
+             <s:Label text=\"{{Helper.myStatic}}\"/></s:Group>"
+    ))
+    .expect("eligible");
+    assert_eq!(
+        got,
+        vec![
+            (
+                0,
+                vec![
+                    "helper@propertyChange:0".to_string(),
+                    "text@propertyChange:1".to_string()
+                ]
+            ),
+            (
+                1,
+                vec![
+                    "helper@propertyChange:0".to_string(),
+                    "~getStr~-~-~:2".to_string(),
+                    "length@-:3".to_string()
+                ]
+            ),
+            (2, vec!["$Helper~myStatic@-:4".to_string()]),
+        ],
+        "{got:?}"
     );
 }

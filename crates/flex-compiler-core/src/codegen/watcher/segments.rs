@@ -85,15 +85,20 @@ pub(super) fn seg_is_static(base: &str) -> bool {
 }
 
 /// Decoded FR segment: `(function name, events object or None,
-/// style flag, evaluation part)`. Events `-` decodes to `None`
-/// (the template's `null`, `WatcherSetupUtil.vm:108-123`).
-pub(super) fn seg_fr(base: &str) -> Option<(String, Option<String>, bool, String)> {
+/// style flag, evaluation part, class name)`. Events `-` decodes
+/// to `None` (the template's `null`, `WatcherSetupUtil.vm:108-123`);
+/// the optional fifth field is the FR class name (dots escaped as
+/// U+0001 in transport).
+pub(super) type SegFr = (String, Option<String>, bool, String, Option<String>);
+
+pub(super) fn seg_fr(base: &str) -> Option<SegFr> {
     let rest = base.strip_prefix('~')?;
-    let mut parts = rest.splitn(4, '~');
+    let mut parts = rest.splitn(5, '~');
     let func = parts.next()?;
     let events = parts.next()?;
     let style = parts.next()?;
     let eval = parts.next().unwrap_or_default();
+    let class = parts.next().filter(|c| !c.is_empty()).map(seg_unescape);
     if func.is_empty() {
         return None;
     }
@@ -107,6 +112,76 @@ pub(super) fn seg_fr(base: &str) -> Option<(String, Option<String>, bool, String
         events_obj,
         style == "s",
         seg_unescape(eval),
+        class,
+    ))
+}
+
+/// Whether the segment is a class-rooted property watcher
+/// (`%{class}~{name}@{events}`).
+pub(super) fn seg_is_classpw(base: &str) -> bool {
+    base.starts_with('%')
+}
+
+/// Decoded class-rooted segment: `(class name, property name,
+/// events object)`.
+pub(super) fn seg_classpw(base: &str) -> Option<(String, String, String)> {
+    let rest = base.strip_prefix('%')?;
+    let (class, name_events) = rest.split_once('~')?;
+    let (name, obj) = seg_events(name_events);
+    Some((seg_unescape(class), name, obj))
+}
+
+/// Class name carried by a root segment (static leaf, classed FR,
+/// or class-rooted PW), for the template's `import <Class>` +
+/// `updateParent(<Class>)` bottom (`WatcherSetupUtil.vm:93-95`).
+pub(super) fn seg_root_class(base: &str) -> Option<String> {
+    if seg_is_static(base) {
+        return seg_static(base).and_then(|(class, _, _)| class);
+    }
+    if seg_is_classpw(base) {
+        return seg_classpw(base).map(|(class, _, _)| class);
+    }
+    if seg_is_fr(base) {
+        return seg_fr(base).and_then(|(_, _, _, _, class)| class);
+    }
+    None
+}
+
+/// `writeFunctionReturnWatcher` construction line
+/// (`WatcherSetupUtil.vm:108-123`): `propertyGetter` only with no
+/// parent and no class name, `, true` suffix for style watchers.
+pub(super) fn fr_node_line(id: usize, seg: &str, bid: usize, has_parent: bool) -> Option<String> {
+    let (func, events, style, eval, class) = seg_fr(seg)?;
+    let events = events.as_deref().unwrap_or("null");
+    let getter = if has_parent || class.is_some() {
+        "null"
+    } else {
+        "propertyGetter"
+    };
+    let style_suffix = if style { ", true" } else { "" };
+    Some(format!(
+        "        watchers[{id}] = new mx.binding.FunctionReturnWatcher(\"{func}\", target, function():Array {{ return [ {eval} ]; }}, {events}, [bindings[{bid}]], {getter}{style_suffix});\n"
+    ))
+}
+
+/// Class-rooted `PropertyWatcher` construction line
+/// (`WatcherSetupUtil.vm:125-142`): the property getter is passed
+/// only with no parent and the document class as class name.
+pub(super) fn classpw_node_line(
+    id: usize,
+    seg: &str,
+    listeners: &str,
+    has_parent: bool,
+    main_class: &str,
+) -> Option<String> {
+    let (class, name, events) = seg_classpw(seg)?;
+    let getter = if has_parent || class != main_class {
+        "null"
+    } else {
+        "propertyGetter"
+    };
+    Some(format!(
+        "        watchers[{id}] = new mx.binding.PropertyWatcher(\"{name}\", {events}, [{listeners}], {getter});\n"
     ))
 }
 

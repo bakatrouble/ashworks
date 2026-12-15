@@ -166,7 +166,7 @@ impl Codegen<'_> {
     /// as a segment for style/`[Bindable]` methods), then argument
     /// dependencies as roots. Encoded segments come from
     /// `BaseWalk::encode` (effective-written rule).
-    fn sim_member_call(
+    pub(super) fn sim_member_call(
         &self,
         sim: &mut Sim,
         out: &mut Vec<(usize, Vec<String>)>,
@@ -185,6 +185,26 @@ impl Codegen<'_> {
                 BaseCreation::Seg { name, .. } => {
                     let id = match parent {
                         None => sim.root(name),
+                        Some(p) => sim.child(p, name),
+                    };
+                    if let Some(pos) = positions[ci] {
+                        annotated[pos] = format!("{}:{id}", annotated[pos]);
+                    }
+                    parent = Some(id);
+                }
+                BaseCreation::Static { name, .. } => {
+                    // Root watcher keyed `Class.property` (see
+                    // `sim_plain`'s static special case): dedupe by
+                    // the encoded segment base.
+                    let id = match parent {
+                        None => {
+                            let key = positions[ci]
+                                .and_then(|p| annotated.get(p))
+                                .map_or_else(String::new, |s| {
+                                    s.split('@').next().unwrap_or(s).to_string()
+                                });
+                            sim.root(&key)
+                        }
                         Some(p) => sim.child(p, name),
                     };
                     if let Some(pos) = positions[ci] {
@@ -231,7 +251,7 @@ impl Codegen<'_> {
     /// root and child creations with name deduplication, one XML
     /// segment then hidden tail creations, and the trailing
     /// `[index]` segment with its dependency roots.
-    fn sim_plain(
+    pub(super) fn sim_plain(
         &self,
         sim: &mut Sim,
         out: &mut Vec<(usize, Vec<String>)>,
@@ -251,7 +271,7 @@ impl Codegen<'_> {
         let (path, index) = split_index(source)?;
         let full: Vec<&str> = path.split('.').collect();
         let root_name = full[0];
-        let xml_root = self.xml_roots.contains(root_name);
+        let xml_root = self.is_xml_root(root_name);
         let mut parent = sim.root(root_name);
         let mut annotated = vec![format!("{}:{parent}", encoded[0])];
         let mut emitted = 1usize;

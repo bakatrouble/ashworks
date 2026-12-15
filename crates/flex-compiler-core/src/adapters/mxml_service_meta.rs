@@ -20,7 +20,7 @@ use flex_mxml::r#gen::{
 
 use super::mxml_model::script_imports;
 use crate::SourcePath;
-use crate::resolve::{AbcCache, AbcMemberTables, component_info};
+use crate::resolve::{AbcCache, AbcMemberTables, component_info, source_class_info};
 
 /// Add merged views for every RPC service/operation class in the document.
 pub(crate) fn collect_views(
@@ -257,21 +257,56 @@ pub(crate) fn service_classes(doc: &Document) -> Vec<String> {
 /// `<fx:Script>` imports (Java's type table resolves them
 /// regardless of tag use: an imported class can root a static
 /// chain (`Capabilities.version`) or type a script var the watcher
-/// walk resolves segments on (`svc:AbstractService`); wildcard
-/// imports stay unharvested) and playerglobal builtin receiver
-/// types (a segment on a `String`-typed receiver resolves against
-/// the builtin class view even though no tag/import names it).
+/// walk resolves segments on (`svc:AbstractService`); sibling
+/// `.as` classes fold through `component_info`'s source branch),
+/// classes a wildcard import (`import pkg.*;`) makes reachable
+/// and the document actually names (identifier tokens in the
+/// document text — the type table resolves the wildcard package
+/// wholesale, but only named classes can be referenced), and
+/// playerglobal builtin receiver types (a segment on a
+/// `String`-typed receiver resolves against the builtin class
+/// view even though no tag/import names it).
 pub(crate) fn collect_import_views(
     doc: &Document,
+    text: &str,
+    symbols: &crate::SymbolTable,
+    source_path: Option<&SourcePath>,
     tables: &AbcMemberTables<'_>,
     cache: &AbcCache,
     views: &mut HashMap<String, ComponentInfo>,
 ) {
-    for imp in script_imports(doc) {
-        if !views.contains_key(&imp)
-            && let Some(info) = component_info(tables, cache, &imp)
+    let imports = script_imports(doc);
+    for imp in &imports {
+        if !crate::resolve::is_wildcard_spec(imp)
+            && !views.contains_key(imp)
+            && let Some(info) = view_for(tables, cache, source_path, imp)
         {
-            views.insert(imp, info);
+            views.insert(imp.clone(), info);
+        }
+    }
+    let referenced = referenced_idents(text);
+    for imp in &imports {
+        let Some(package) = imp.strip_suffix(".*").or_else(|| imp.strip_suffix(":*")) else {
+            continue;
+        };
+        for def in symbols.definitions.keys() {
+            let dotted = def.replace(':', ".");
+            let dotted = dotted.trim_start_matches('.');
+            let Some(short) = dotted
+                .strip_prefix(&format!("{package}."))
+                .filter(|short| !short.contains('.'))
+            else {
+                continue;
+            };
+            if !referenced.contains(short) {
+                continue;
+            }
+            let qname = format!("{package}.{short}");
+            if !views.contains_key(&qname)
+                && let Some(info) = view_for(tables, cache, source_path, &qname)
+            {
+                views.insert(qname, info);
+            }
         }
     }
     for builtin in [
@@ -284,4 +319,41 @@ pub(crate) fn collect_import_views(
             views.insert(builtin.to_string(), info);
         }
     }
+}
+
+/// Merged view for one imported class: the SWC/source census
+/// first, then the source-path sibling file directly (sibling
+/// units may not be seeded into the census at this document's
+/// parse1 yet; Java's type table resolves them through
+/// `SourcePath.findFile`, `SourcePath.java:146-163`).
+fn view_for(
+    tables: &AbcMemberTables<'_>,
+    cache: &AbcCache,
+    source_path: Option<&SourcePath>,
+    qname: &str,
+) -> Option<ComponentInfo> {
+    if let Some(info) = component_info(tables, cache, qname) {
+        return Some(info);
+    }
+    let file = source_path?.find_file(qname).ok()??;
+    source_class_info(&file.to_string_lossy(), qname)
+}
+
+/// Identifier tokens appearing anywhere in the document text
+/// (script bodies, attribute values, tag names): the names a
+/// wildcard-imported class could be referenced by.
+fn referenced_idents(text: &str) -> HashSet<String> {
+    let mut out = HashSet::new();
+    let mut cur = String::new();
+    for c in text.chars() {
+        if c.is_ascii_alphanumeric() || c == '_' || c == '$' {
+            cur.push(c);
+        } else if !cur.is_empty() {
+            out.insert(std::mem::take(&mut cur));
+        }
+    }
+    if !cur.is_empty() {
+        out.insert(cur);
+    }
+    out
 }
