@@ -3,3 +3,4 @@
 mod exception_messages;
 mod localization;
 mod probe_analyzer;
+mod probe_as3type;

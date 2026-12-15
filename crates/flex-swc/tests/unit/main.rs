@@ -20,6 +20,7 @@ mod limits;
 mod member_data;
 mod names;
 mod probe_adapt;
+mod probe_as3type;
 mod probe_resid;
 mod probe_zip;
 mod reference_errors;

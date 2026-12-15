@@ -52,6 +52,7 @@ mod placeholders;
 mod prelink;
 mod prelink_codegen;
 mod prelink_generated;
+mod probe_as3type;
 mod probe_i18n;
 mod probe_resid;
 mod recovery;

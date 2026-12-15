@@ -23,6 +23,7 @@ mod linker_fidelity;
 mod movie_blessed;
 mod movie_layout;
 mod postlink;
+mod probe_as3type;
 mod registration;
 mod resource_bundles;
 mod rsl_entries;
