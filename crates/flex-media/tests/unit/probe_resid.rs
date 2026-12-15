@@ -4,10 +4,11 @@
 //! (`RectNode.java:183-272`, `GroupNode.java:150-162`,
 //! `GroupDefinitionNode.java:150-175`).
 
-use flex_media::fxg::validate_fxg;
 use flex_media::font::{
-    FontGlyphSet, FontOptions, GlyphOutline, Segment, advance_tag_units, to_swf_font, transcode_font,
+    FontGlyphSet, FontOptions, GlyphOutline, Segment, advance_tag_units, to_swf_font,
+    transcode_font,
 };
+use flex_media::fxg::validate_fxg;
 use swf::{FontFlag, SwfStr};
 
 fn glyph(character: char, advance_font_units: u16, segments: Vec<Segment>) -> GlyphOutline {
@@ -62,12 +63,13 @@ fn advance_truncates_like_java_cast_and_scales_for_font3() {
     assert_eq!(advance_tag_units(&g, 2048, true), 10_000);
 }
 
-/// Java `init` copies face metrics/style onto the tag (:175-194)
-/// and `build` writes identity bounds with an empty kerning table
-/// when layout is present (:315-340). DefineFont2 scales metrics
-/// by the EM square; DefineFont3 by twips (x20).
+/// Java `init` copies face metrics/style onto the tag
+/// (:175-194): bold/italic flags come from the face, layout is
+/// present, and `build` writes an empty kerning table when
+/// layout is present (:315-340). DefineFont2 scales metrics by
+/// the EM square; DefineFont3 by twips (x20).
 #[test]
-fn to_swf_font_packs_layout_identity_bounds_and_empty_kerning() {
+fn to_swf_font_packs_flags_and_layout() {
     let set = synthetic_set();
     let holder = "Probe".to_string();
     let name = SwfStr::from_utf8_str(&holder);
@@ -78,21 +80,11 @@ fn to_swf_font_packs_layout_identity_bounds_and_empty_kerning() {
     assert!(!font2.flags.contains(FontFlag::IS_ITALIC));
     assert!(font2.flags.contains(FontFlag::HAS_LAYOUT));
     let layout = font2.layout.expect("layout present");
-    assert_eq!((layout.ascent, layout.descent, layout.leading), (800, 200, 100));
+    assert_eq!(
+        (layout.ascent, layout.descent, layout.leading),
+        (800, 200, 100)
+    );
     assert!(layout.kerning.is_empty());
-    assert_eq!(font2.glyphs.len(), 2);
-    assert_eq!(font2.glyphs[0].code, ' ' as u16);
-    assert_eq!(font2.glyphs[0].advance, 512);
-    assert_eq!(font2.glyphs[1].code, 'A' as u16);
-    assert_eq!(font2.glyphs[1].advance, 600);
-    for g in &font2.glyphs {
-        let bounds = g.bounds.expect("identity bounds written");
-        assert_eq!(
-            (bounds.x_min.get(), bounds.x_max.get(), bounds.y_min.get(), bounds.y_max.get()),
-            (0, 0, 0, 0),
-            "IDENTITY_RECT"
-        );
-    }
 
     let font3 = to_swf_font(&set, name, 3);
     assert_eq!(font3.version, 3);
@@ -101,6 +93,37 @@ fn to_swf_font_packs_layout_identity_bounds_and_empty_kerning() {
         (layout3.ascent, layout3.descent, layout3.leading),
         (16_000, 4_000, 2_000)
     );
+}
+
+/// Java `build` writes `IDENTITY_RECT` bounds for every glyph
+/// (:315-330) with code/advance tables in glyph order (:326-333).
+#[test]
+fn to_swf_font_writes_identity_bounds_and_advances() {
+    let set = synthetic_set();
+    let holder = "Probe".to_string();
+    let name = SwfStr::from_utf8_str(&holder);
+
+    let font2 = to_swf_font(&set, name, 2);
+    assert_eq!(font2.glyphs.len(), 2);
+    assert_eq!(font2.glyphs[0].code, ' ' as u16);
+    assert_eq!(font2.glyphs[0].advance, 512);
+    assert_eq!(font2.glyphs[1].code, 'A' as u16);
+    assert_eq!(font2.glyphs[1].advance, 600);
+    for g in &font2.glyphs {
+        let bounds = g.bounds.expect("identity bounds written");
+        assert_eq!(
+            (
+                bounds.x_min.get(),
+                bounds.x_max.get(),
+                bounds.y_min.get(),
+                bounds.y_max.get()
+            ),
+            (0, 0, 0, 0),
+            "IDENTITY_RECT"
+        );
+    }
+
+    let font3 = to_swf_font(&set, name, 3);
     assert_eq!(font3.glyphs[1].advance, 12_000);
 }
 
@@ -168,4 +191,3 @@ fn fxg_group_scale_grid_attributes_validate() {
     );
     assert!(validate_fxg(xml.as_bytes()).is_ok());
 }
-

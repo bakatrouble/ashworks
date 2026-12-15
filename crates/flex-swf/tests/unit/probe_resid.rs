@@ -38,9 +38,7 @@ fn font_info_carries_name_bold_italic_and_code_table() {
             id: 20,
             version: 1,
             name: SwfStr::from_bytes(b"Probe"),
-            flags: FontInfoFlag::HAS_WIDE_CODES
-                | FontInfoFlag::IS_BOLD
-                | FontInfoFlag::IS_ITALIC,
+            flags: FontInfoFlag::HAS_WIDE_CODES | FontInfoFlag::IS_BOLD | FontInfoFlag::IS_ITALIC,
             language: Language::Unknown,
             code_table: vec![65, 66],
         })),
@@ -206,9 +204,15 @@ fn place_object3_presence_fields_roundtrip() {
             Some(Fixed8::from_f32(0.5))
         );
         assert_eq!(p.ratio, Some(4));
-        assert_eq!(p.name.map(|n| n.to_string_lossy(swf::UTF_8)), Some("inst".to_string()));
+        assert_eq!(
+            p.name.map(|n| n.to_string_lossy(swf::UTF_8)),
+            Some("inst".to_string())
+        );
         assert_eq!(p.clip_depth, Some(3));
-        assert_eq!(p.class_name.map(|n| n.to_string_lossy(swf::UTF_8)), Some("C".to_string()));
+        assert_eq!(
+            p.class_name.map(|n| n.to_string_lossy(swf::UTF_8)),
+            Some("C".to_string())
+        );
         assert_eq!(p.filters, Some(vec![]));
         assert_eq!(p.blend_mode, Some(BlendMode::Normal));
         assert_eq!(p.is_bitmap_cached, Some(true));

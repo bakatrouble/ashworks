@@ -6,9 +6,7 @@
 //! remove / lazy flag (`SwcCache.java:62-63,186-220,308-313`), and
 //! empty-`SwcGroup` lookups (`SwcGroup.java` updateMaps).
 
-use flex_swc::{
-    CacheError, CatalogError, SwcCache, SwcGroup, parse_catalog_xml, validate_extra,
-};
+use flex_swc::{CacheError, CatalogError, SwcCache, SwcGroup, parse_catalog_xml, validate_extra};
 
 use super::support::{SAMPLE, fixture_swc};
 
@@ -29,10 +27,7 @@ fn catalog_required_attributes_missing_are_reference_shaped() {
             "<components><component name=\"Foo\" /></components>",
             "className",
         ),
-        (
-            "<libraries><library></library></libraries>",
-            "path",
-        ),
+        ("<libraries><library></library></libraries>", "path"),
         (
             "<libraries><library path=\"library.swf\">\
              <script name=\"a/B\" /></library></libraries>",
@@ -41,8 +36,7 @@ fn catalog_required_attributes_missing_are_reference_shaped() {
         ("<files><file path=\"docs/x.txt\" /></files>", "mod"),
     ];
     for (body, attr) in cases {
-        let err = parse_catalog_xml(&catalog_with(body))
-            .expect_err("required attribute must fail");
+        let err = parse_catalog_xml(&catalog_with(body)).expect_err("required attribute must fail");
         assert_eq!(
             err,
             CatalogError::MissingAttr {
@@ -79,11 +73,14 @@ fn catalog_bad_long_attribute_is_rejected() {
          <script name=\"a/B\" mod=\"abc\" /></library></libraries>",
     );
     let err = parse_catalog_xml(&xml).expect_err("bad mod must fail");
-    assert!(matches!(
-        err,
-        CatalogError::BadInt { ref element, ref attr, ref value }
-            if element == "script" && attr == "mod" && value == "abc"
-    ), "{err:?}");
+    assert!(
+        matches!(
+            err,
+            CatalogError::BadInt { ref element, ref attr, ref value }
+                if element == "script" && attr == "mod" && value == "abc"
+        ),
+        "{err:?}"
+    );
 }
 
 #[test]
@@ -146,7 +143,10 @@ fn asi_bad_crc_in_second_block_is_caught() {
     both.extend_from_slice(&asi_block(&[5, 6, 7, 8], false));
     let bad = validate_extra(&both).expect("second block CRC must be caught");
     assert_ne!(bad.given, bad.real);
-    assert!(bad.to_string().starts_with("bad CRC checksum in zip file of "));
+    assert!(
+        bad.to_string()
+            .starts_with("bad CRC checksum in zip file of ")
+    );
 }
 
 #[test]
@@ -166,9 +166,13 @@ fn cache_defaults_lazy_flag_and_missing_path() {
         "flex_swc_resid_missing_{}_nope.swc",
         std::process::id()
     ));
-    let err = cache.load_path(&missing).expect_err("missing path must fail");
-    assert!(matches!(err, CacheError::NotFound(ref p) if p == &missing.to_string_lossy().into_owned()),
-        "{err:?}");
+    let err = cache
+        .load_path(&missing)
+        .expect_err("missing path must fail");
+    assert!(
+        matches!(err, CacheError::NotFound(ref p) if p == &missing.to_string_lossy().into_owned()),
+        "{err:?}"
+    );
 }
 
 #[test]
@@ -230,4 +234,3 @@ fn group_lookup_accepts_colon_and_dot_forms() {
     }
     assert!(group.lookup_def("a:Missing").is_none());
 }
-
