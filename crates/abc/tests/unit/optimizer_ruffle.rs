@@ -1,0 +1,207 @@
+//! Behavioral differential tests for the stage 3 optimizer passes
+//! using the installed Ruffle binary (`/usr/bin/ruffle`) as an
+//! external, test-only oracle: the same AS3 program is emitted once
+//! unoptimized and once through [`optimize_abc`], both are wrapped
+//! in a minimal SWF, executed under Ruffle, and the observable
+//! `trace()` output is compared (never bytecode/SWF bytes).
+//!
+//! Gated: the desktop binary needs a display (GL context) and does
+//! not exit on its own, so this test only runs when
+//! `FLEXSDK_RUFFLE_ORACLE=1` is set (see
+//! `docs/workflow/optimizer-passes.md` for the Xvfb recipe). Without
+//! the gate (or without the binary) it returns immediately.
+
+use std::process::Command;
+
+use abc::Emitter;
+use abc::optimizer::file::optimize_abc;
+
+fn emit_no_omit(src: &str) -> Vec<u8> {
+    let prog = asc_frontend::parser::parse(src).expect("fixture must parse");
+    let mut em = Emitter::new();
+    em.set_omit_trace(false);
+    em.emit_program(&prog).expect("fixture must emit");
+    em.finish()
+}
+
+/// Minimal SWF: FileAttributes(AS3) + SetBackgroundColor +
+/// ScriptLimits + lazy DoABC2 + SymbolClass(root class) + ShowFrame.
+/// The document class must extend `flash.display.Sprite`.
+fn wrap_swf(abc: &[u8], class: &str) -> Vec<u8> {
+    fn bits(out: &mut Vec<u8>, value: u32, n: u32) {
+        for i in (0..n).rev() {
+            out.push(u8::try_from((value >> i) & 1).unwrap_or(0));
+        }
+    }
+    fn rect() -> Vec<u8> {
+        let mut bitvec: Vec<u8> = Vec::new();
+        bits(&mut bitvec, 15, 5);
+        for v in [0u32, 11000, 0, 8000] {
+            bits(&mut bitvec, v, 15);
+        }
+        while !bitvec.len().is_multiple_of(8) {
+            bitvec.push(0);
+        }
+        bitvec
+            .chunks(8)
+            .map(|c| c.iter().fold(0u8, |a, b| (a << 1) | b))
+            .collect()
+    }
+    fn tag(out: &mut Vec<u8>, code: u16, payload: &[u8]) {
+        if payload.len() < 63 {
+            let len16 = u16::try_from(payload.len()).unwrap_or(0x3f);
+            out.extend_from_slice(&((code << 6) | len16).to_le_bytes());
+        } else {
+            out.extend_from_slice(&(((code << 6) | 0x3f).to_le_bytes()));
+            let len32 = u32::try_from(payload.len()).unwrap_or(u32::MAX);
+            out.extend_from_slice(&len32.to_le_bytes());
+        }
+        out.extend_from_slice(payload);
+    }
+    let mut doabc: Vec<u8> = Vec::new();
+    doabc.extend_from_slice(&1u32.to_le_bytes()); // LAZY_INITIALIZE
+    doabc.push(0); // empty name
+    doabc.extend_from_slice(abc);
+    let mut sym: Vec<u8> = Vec::new();
+    sym.extend_from_slice(&1u16.to_le_bytes());
+    sym.extend_from_slice(&0u16.to_le_bytes());
+    sym.extend_from_slice(class.as_bytes());
+    sym.push(0);
+    let mut body = rect();
+    body.extend_from_slice(&(24u16 << 8).to_le_bytes());
+    body.extend_from_slice(&1u16.to_le_bytes());
+    tag(&mut body, 69, &[0x08, 0, 0, 0]); // FileAttributes AS3
+    tag(&mut body, 9, &[0xff, 0xff, 0xff]); // SetBackgroundColor
+    tag(&mut body, 93, &[0, 0]); // ScriptLimits
+    tag(&mut body, 82, &doabc); // DoABC2
+    tag(&mut body, 76, &sym); // SymbolClass
+    tag(&mut body, 1, &[]); // ShowFrame
+    tag(&mut body, 0, &[]); // End
+    let mut out: Vec<u8> = Vec::new();
+    out.extend_from_slice(b"FWS");
+    out.push(10);
+    let total = u32::try_from(body.len() + 8).unwrap_or(u32::MAX);
+    out.extend_from_slice(&total.to_le_bytes());
+    out.extend_from_slice(&body);
+    out
+}
+
+fn strip_ansi(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    let mut chars = s.chars();
+    while let Some(c) = chars.next() {
+        if c == '\x1b' {
+            for c2 in chars.by_ref() {
+                if c2 == 'm' {
+                    break;
+                }
+            }
+        } else {
+            out.push(c);
+        }
+    }
+    out
+}
+
+/// Run one SWF under Ruffle (bounded by `timeout`) and return the
+/// observable `avm_trace` messages in order.
+fn run_ruffle(swf: &[u8], tag_name: &str) -> Vec<String> {
+    let bin = std::env::var("RUFFLE_BIN").unwrap_or_else(|_| "/usr/bin/ruffle".into());
+    let dir = std::env::temp_dir().join(format!(
+        "optpasses-ruffle-{}-{tag_name}.swf",
+        std::process::id()
+    ));
+    std::fs::write(&dir, swf).expect("write swf");
+    let output = Command::new("timeout")
+        .args(["-k", "2s", "10s", &bin, "--no-gui", "-g", "gl"])
+        .arg(&dir)
+        .env_remove("WAYLAND_DISPLAY")
+        .env("RUST_LOG", "avm_trace=info,ruffle=info")
+        .output()
+        .expect("spawn timeout/ruffle");
+    let text = String::from_utf8_lossy(&output.stdout);
+    let err = String::from_utf8_lossy(&output.stderr);
+    let mut traces: Vec<String> = Vec::new();
+    for line in text.lines().chain(err.lines()) {
+        let clean = strip_ansi(line);
+        if let Some(pos) = clean.find("avm_trace: ") {
+            traces.push(clean[pos + "avm_trace: ".len()..].to_string());
+        }
+    }
+    traces
+}
+
+const DOC_SRC: &str = "package {\n\
+import flash.display.Sprite;\n\
+public class Doc extends Sprite {\n\
+public function Doc() {\n\
+trace(\"start\");\n\
+var s:int = 0;\n\
+for (var i:int = 0; i < 3; i++) { s += i; }\n\
+trace(s);\n\
+helper();\n\
+trace(\"end\");\n\
+}\n\
+private function helper():void { trace(\"h\"); return; trace(\"dead\"); }\n\
+}\n\
+}\n";
+
+const TRYCATCH_SRC: &str = "package {\n\
+import flash.display.Sprite;\n\
+public class Doc2 extends Sprite {\n\
+public function Doc2() {\n\
+var s:int = 0;\n\
+try { for (var i:int = 0; i < 4; i++) { s += i; } } catch (e:Error) { s = -1; }\n\
+switch (s) { case 6: trace(\"six\"); break; default: trace(\"other\"); }\n\
+trace(s < 10);\n\
+trace(NaN < 1);\n\
+trace(\"done\");\n\
+}\n\
+}\n\
+}\n";
+
+#[test]
+fn ruffle_differential_optimizer_off_vs_on() {
+    if std::env::var("FLEXSDK_RUFFLE_ORACLE").as_deref() != Ok("1") {
+        eprintln!("skipping Ruffle differential (set FLEXSDK_RUFFLE_ORACLE=1)");
+        return;
+    }
+    let bin = std::env::var("RUFFLE_BIN").unwrap_or_else(|_| "/usr/bin/ruffle".into());
+    if !std::path::Path::new(&bin).exists() {
+        eprintln!("skipping Ruffle differential (no binary at {bin})");
+        return;
+    }
+    // Loop + dead code after return in helper(): dead-code pass fires.
+    let off = emit_no_omit(DOC_SRC);
+    let (on, stats) = optimize_abc(&off).expect("optimize doc");
+    assert!(
+        stats.dead_removed > 0,
+        "expected dead code removed: {stats:?}"
+    );
+    let expected = vec!["start".to_string(), "3".into(), "h".into(), "end".into()];
+    let off_traces = run_ruffle(&wrap_swf(&off, "Doc"), "doc-off");
+    let on_traces = run_ruffle(&wrap_swf(&on, "Doc"), "doc-on");
+    assert_eq!(off_traces, expected, "unoptimized doc traces");
+    assert_eq!(on_traces, off_traces, "optimized doc traces must match");
+    // try/catch + switch + NaN comparison: jump threading fires and
+    // the NaN comparison result (false) is preserved verbatim.
+    let off = emit_no_omit(TRYCATCH_SRC);
+    let (on, stats) = optimize_abc(&off).expect("optimize trycatch");
+    assert!(
+        stats.jumps_threaded > 0,
+        "expected jump threading: {stats:?}"
+    );
+    let expected = vec![
+        "six".to_string(),
+        "true".into(),
+        "false".into(),
+        "done".into(),
+    ];
+    let off_traces = run_ruffle(&wrap_swf(&off, "Doc2"), "try-off");
+    let on_traces = run_ruffle(&wrap_swf(&on, "Doc2"), "try-on");
+    assert_eq!(off_traces, expected, "unoptimized trycatch traces");
+    assert_eq!(
+        on_traces, off_traces,
+        "optimized trycatch traces must match"
+    );
+}
