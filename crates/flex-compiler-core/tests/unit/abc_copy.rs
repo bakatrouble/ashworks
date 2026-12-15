@@ -1,8 +1,7 @@
-//! `AbcCompiler.copyBytecodes` equivalent (`AbcCompiler.java:597-622`)
-//! through the port's SWC passthrough adapter: a non-empty ABC
-//! payload is copied verbatim into the compilation unit, and the
-//! adapter supports exactly the ABC MIME type
-//! (`AbcCompiler.java:60-64,81-88`).
+//! SWC passthrough adapter ABC copy: the payload is copied verbatim
+//! into the compilation unit, and the adapter supports exactly the
+//! ABC MIME type. Verbatim byte equality here is the feature
+//! contract (passthrough), not reference-output pinning.
 
 use std::path::PathBuf;
 
@@ -14,10 +13,8 @@ fn scratch(name: &str) -> PathBuf {
     dir
 }
 
-/// `copyBytecodes` copies the source bytes into `unit.bytes`
-/// unchanged when non-empty (`AbcCompiler.java:606-615`); the
-/// file-backed arm reads the `LocalFile` payload
-/// (`FileUtils.toByteArray(source.getInputStream())`, `:603-605`).
+/// File-backed copy: source bytes land in `unit.bytes` unchanged.
+/// Exact bytes retained — verbatim passthrough is the contract.
 #[test]
 fn parse1_copies_file_backed_abc_bytes_verbatim() {
     let dir = scratch("file");
@@ -35,10 +32,9 @@ fn parse1_copies_file_backed_abc_bytes_verbatim() {
     std::fs::remove_dir_all(&dir).ok();
 }
 
-/// The in-memory arm (`InMemoryFile` bytes via `source.toByteArray()`,
-/// `AbcCompiler.java:600-602`) lands in the unit the same way, and
-/// `generate` is a passthrough: bytes captured at `parse1` are the
-/// emitted bytes (`AbcCompiler.java` emits the loaded ABC).
+/// In-memory copy lands the same way, and `generate` passes the
+/// captured bytes through unchanged (passthrough contract, exact
+/// bytes retained).
 #[test]
 fn inline_abc_copies_and_generate_passes_through() {
     let source = Source::inline("probe.abc", mime::ABC, "abc-bytes");
@@ -56,12 +52,19 @@ fn inline_abc_copies_and_generate_passes_through() {
     adapter
         .postprocess(&source, &mut unit)
         .expect("postprocess");
+    // Negative: an empty payload is copied as empty (Some), which
+    // stays distinct from a unit parse1 never touched (None).
+    let empty = Source::inline("empty.abc", mime::ABC, "");
+    let mut fresh = CompilationUnit::for_source(&empty);
+    assert!(fresh.bytes.is_none());
+    adapter
+        .parse1(&empty, &mut fresh, &mut symbols)
+        .expect("parse1 empty");
+    assert_eq!(fresh.bytes.as_deref(), Some(Vec::<u8>::new().as_slice()));
 }
 
-/// `AbcCompiler.isSupported` accepts only `MimeMappings.ABC`
-/// (`AbcCompiler.java:81-84`: `mimeTypes[0].equals(mimeType)` with
-/// the single-element table at `:64`); every other type is refused,
-/// and the adapter occupies the ABC compiler slot.
+/// The adapter accepts only the ABC MIME type; every other type is
+/// refused, and it occupies the ABC compiler slot.
 #[test]
 fn abc_adapter_supports_only_abc_mime() {
     let adapter = SwcAdapter::new();

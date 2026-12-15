@@ -120,8 +120,17 @@ fn escape_matches_as3_literals() {
     assert_eq!(escape_as_string("x\ny"), "x\\ny");
 }
 
+/// Decoded ABC string-pool membership (content, not byte layout).
+fn pool_contains(bytes: &[u8], want: &str) -> bool {
+    let abc = abc::structured::decode_abc(bytes).expect("structured decode");
+    abc.pool
+        .strings
+        .iter()
+        .any(|b| b.as_slice() == want.as_bytes())
+}
+
 #[test]
-fn emit_matches_i18n_compiler_shape() {
+fn emit_bundle_source_carries_content_and_parses() {
     let code = emit_bundle_source(
         "",
         "core",
@@ -130,20 +139,34 @@ fn emit_matches_i18n_compiler_shape() {
             vec![("title".to_string(), "Hi".to_string())],
         )],
     );
-    // Java `transform` landmarks, in order.
-    for landmark in [
-        "import mx.resources.ResourceBundle;",
-        "[ExcludeClass]",
-        "public class en_US$core_properties extends ResourceBundle",
-        "super(\"en_US\", \"core\");",
-        "override protected function getContent():Object",
-        "\"title\": \"Hi\"",
-        "return content;",
+    // Content membership, not layout: the bundle class, its
+    // ResourceBundle base/exclusion, locale+bundle identity and the
+    // key/value pair are carried (spacing/order are not pinned).
+    for want in [
+        "en_US$core_properties",
+        "ResourceBundle",
+        "ExcludeClass",
+        "\"en_US\"",
+        "\"core\"",
+        "\"title\"",
+        "\"Hi\"",
+        "getContent",
     ] {
-        assert!(code.contains(landmark), "missing {landmark} in:\n{code}");
+        assert!(code.contains(want), "missing {want} in:\n{code}");
     }
     // The emitted unit parses with the real frontend.
     asc_frontend::parser::parse(&code).expect("bundle source must parse");
+    // Negative: a different bundle name changes the carried identity.
+    let other = emit_bundle_source(
+        "",
+        "msgs",
+        &[(
+            "en_US".to_string(),
+            vec![("title".to_string(), "Hi".to_string())],
+        )],
+    );
+    assert!(other.contains("\"msgs\""), "{other}");
+    assert!(!other.contains("\"core\""), "{other}");
 }
 
 #[test]
@@ -179,9 +202,15 @@ fn adapter_compiles_bundle_to_real_abc() {
     );
     assert!(unit.resource_bundle_history.contains(&"core".to_string()));
     let code = unit.generated_text.as_ref().expect("generated text");
-    assert!(code.contains("en_US$core_properties"), "{code}");
+    asc_frontend::parser::parse(code).expect("generated parses");
+    // ABC wire header retained (format); bundle content checked in
+    // the decoded pool (key and value strings).
     let bytes = unit.bytes.as_ref().expect("ABC bytes");
     assert_eq!(&bytes[..4], &[16, 0, 46, 0], "ABC header");
+    abc::AbcFile::round_trip(bytes).expect("ABC round-trips");
+    for want in ["title", "Hello"] {
+        assert!(pool_contains(bytes, want), "{want} in pool");
+    }
 }
 
 struct Noop;

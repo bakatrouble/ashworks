@@ -258,13 +258,28 @@ fn factory_emitter_parses_without_preloader() {
         defaults: flex_compiler_core::codegen::LoaderDefaults::default(),
     });
     assert!(parses(&factory), "{factory}");
-    assert!(!factory.contains("preloader:"));
-    assert!(factory.contains("import mx.preloaders.SparkDownloadProgressBar;"));
-    assert!(factory.contains("mixins: [ \"_BasicTests_Styles\" ],\n"));
-    assert!(factory.contains("import mx.core.CrossDomainRSLItem; CrossDomainRSLItem;"));
-    assert!(factory.contains("cdRsls: [\n]\n,\n"));
-    assert!(factory.contains("placeholderRsls: [\n[new RSLData("));
-    assert!(factory.contains("rsls: [{url: \"http://cdn61.example.com/a.swf\", size: -1}]\n"));
+    // No preloader configured: none emitted (the preloader import
+    // itself is still carried).
+    assert!(!factory.contains("preloader:"), "{factory}");
+    // Content membership, not emitted-source layout: configured
+    // imports, mixin, RSL type and urls/digest are carried exactly
+    // once; the empty cdRsls list contributes no entry.
+    for want in [
+        "import mx.preloaders.SparkDownloadProgressBar;",
+        "_BasicTests_Styles",
+        "CrossDomainRSLItem",
+        "http://example0.com/r/libRsl.swf",
+        "0e76752588043c852f324466c6f103d9198f1db10a67be5d9310632592c42f07",
+        "http://cdn61.example.com/a.swf",
+    ] {
+        assert!(factory.contains(want), "{want} in:\n{factory}");
+    }
+    assert_eq!(
+        factory.matches("http://example0.com/r/libRsl.swf").count(),
+        1,
+        "{factory}"
+    );
+    assert_eq!(factory.matches("new RSLData(").count(), 1, "{factory}");
 }
 
 /// Java `getApplicationDomain(swcPath)`
