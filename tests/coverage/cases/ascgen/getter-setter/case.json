@@ -1,0 +1,6 @@
+{
+  "id": "getter-setter",
+  "main": "GetterSetter.as",
+  "extra_args": [],
+  "note": "Static accessors, write-only and read-only accessors, accessor inheritance driving CodeGenerator FunctionDefinitionNode and FlowAnalyzer slot setup"
+}

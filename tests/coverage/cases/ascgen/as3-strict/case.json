@@ -1,0 +1,6 @@
+{
+  "id": "as3-strict",
+  "main": "As3Strict.as",
+  "extra_args": ["-strict=true", "-show-actionscript-warnings=true"],
+  "note": "Explicit -strict/-show-actionscript-warnings flag path with typed expressions driving strict-mode semantic and lint branches"
+}

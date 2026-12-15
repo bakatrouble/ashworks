@@ -1,0 +1,6 @@
+{
+  "id": "is-as-typeof",
+  "main": "IsAsTypeof.as",
+  "extra_args": [],
+  "note": "is/as/typeof/in operators with nested type expressions driving CodeGenerator.BinaryExpressionNode and ActionBlockEmitter binary opcode arms"
+}

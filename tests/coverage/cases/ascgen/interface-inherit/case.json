@@ -1,0 +1,6 @@
+{
+  "id": "interface-inherit",
+  "main": "InterfaceInherit.as",
+  "extra_args": [],
+  "note": "Interfaces extending interfaces, multiple interface implementation and accessor declarations driving FlowAnalyzer.processInterfacePublicMethods"
+}

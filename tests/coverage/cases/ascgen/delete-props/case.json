@@ -1,0 +1,6 @@
+{
+  "id": "delete-props",
+  "main": "DeleteProps.as",
+  "extra_args": [],
+  "note": "delete on dynamic properties, indexed members and XML attributes driving CodeGenerator.DeleteExpressionNode and ActionBlockEmitter.DeleteProperty"
+}

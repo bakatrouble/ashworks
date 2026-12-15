@@ -1,0 +1,6 @@
+{
+  "id": "class-inheritance",
+  "main": "ClassInheritance.as",
+  "extra_args": [],
+  "note": "Multi-level inheritance, interface implementation, override accessors, static and qualified members driving CodeGenerator.ClassDefinitionNode and FlowAnalyzer.inheritSlots"
+}

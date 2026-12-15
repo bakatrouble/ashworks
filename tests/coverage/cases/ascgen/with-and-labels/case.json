@@ -1,0 +1,6 @@
+{
+  "id": "with-and-labels",
+  "main": "WithAndLabels.as",
+  "extra_args": [],
+  "note": "with statement and labeled break/continue driving FlowAnalyzer.WithStatementNode/LabeledStatementNode and CodeGenerator label handling"
+}

@@ -1,0 +1,6 @@
+{
+  "id": "qualified-access",
+  "main": "QualifiedAccess.as",
+  "extra_args": [],
+  "note": "Namespace-qualified get/set, dynamic qualifier expressions and bracket-qualified lookups driving CodeGenerator.SetExpressionNode/GetExpressionNode qualified branches"
+}

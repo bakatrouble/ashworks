@@ -1,0 +1,6 @@
+{
+  "id": "super-access",
+  "main": "SuperAccess.as",
+  "extra_args": [],
+  "note": "super property reads/writes and super method calls with overridden accessors driving CodeGenerator is_super branches and FlowAnalyzer inheritance"
+}

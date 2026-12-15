@@ -1,0 +1,6 @@
+{
+  "id": "indexed-inc",
+  "main": "IndexedInc.as",
+  "extra_args": [],
+  "note": "Indexed/postfix/prefix increment and decrement on arrays and dynamic objects driving CodeGenerator.IncrementNode reference and indexed-member branches"
+}

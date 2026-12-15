@@ -1,0 +1,6 @@
+{
+  "id": "try-finally-control",
+  "main": "TryFinallyControl.as",
+  "extra_args": [],
+  "note": "try/catch/finally with return, break and continue in finally, typed and untyped catch, rethrow driving CodeGenerator.TryStatementNode/CatchClauseNode/FinallyClauseNode"
+}

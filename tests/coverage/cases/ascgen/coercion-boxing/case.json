@@ -1,0 +1,6 @@
+{
+  "id": "coercion-boxing",
+  "main": "CoercionBoxing.as",
+  "extra_args": ["-strict=false"],
+  "note": "Non-strict implicit and explicit coercions, boxing/unboxing and primitive casts driving CodeGenerator.CoerceNode/BoxNode and ActionBlockEmitter coercion opcodes"
+}

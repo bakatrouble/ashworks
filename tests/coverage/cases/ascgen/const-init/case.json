@@ -1,0 +1,6 @@
+{
+  "id": "const-init",
+  "main": "ConstInit.as",
+  "extra_args": [],
+  "note": "Instance/static const initializers with complex compile-time expressions driving CodeGenerator.StoreDefaultValue and removeConstantInitializers"
+}

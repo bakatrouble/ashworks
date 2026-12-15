@@ -1,0 +1,6 @@
+{
+  "id": "e4x-mutation",
+  "main": "E4xMutation.as",
+  "extra_args": [],
+  "note": "XML attribute/element assignment, descendant and namespace-qualified E4X access, default xml namespace driving CodeGenerator DefaultXMLNamespaceNode and qualified descendant paths"
+}

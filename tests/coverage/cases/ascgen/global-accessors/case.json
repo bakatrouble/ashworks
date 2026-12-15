@@ -1,0 +1,6 @@
+{
+  "id": "global-accessors",
+  "main": "GlobalAccessors.as",
+  "extra_args": [],
+  "note": "Package-level getter/setter functions, const globals and imported globals driving CodeGenerator global-ref set/get branches"
+}
