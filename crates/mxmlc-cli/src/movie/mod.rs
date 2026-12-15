@@ -2,15 +2,19 @@
 //!
 //! Java counterparts:
 //!
-//! - `FlexMovie.prelink` (`buildFrames` over `CompilationUnit.loaderClass`)
-//!   → [`infer_bootstrap`]: the loader chain is inferred from the target
-//!   kind instead of generated units (PreLink codegen is sibling work):
-//!   MXML `Application` roots get `_<App>_mx_managers_SystemManager` on
-//!   frame 1 (mirrors the `(windowClass + "_" + loaderClassBase)` loader
-//!   naming), CSS targets and AS roots directly extending
-//!   `mx.modules.ModuleBase` get `<Base>_mx_core_FlexModuleFactory`
-//!   (mirrors the style-module / resource-module factory frame),
-//!   everything else links single-frame like `SimpleMovie`.
+//! - `FlexMovie.prelink` (`buildFrames` over `CompilationUnit.loaderClass`,
+//!   `FlexMovie.java:130-139`)
+//!   → [`infer_bootstrap`]: an MXML root unit carrying a recorded
+//!   `loaderClass` (generated `[Frame(factoryClass=…)]` from
+//!   `DocumentBuilder.generateLoaderInfo`, `DocumentBuilder.java:
+//!   1253-1273`) puts that generated loader on frame 1 — Application
+//!   (`_<App>_mx_managers_SystemManager`) and Module
+//!   (`_<App>_mx_core_FlexModuleFactory`) roots alike; without a
+//!   recorded class the text probe keeps the Application frame, CSS
+//!   targets and AS roots directly extending `mx.modules.ModuleBase`
+//!   get `<Base>_mx_core_FlexModuleFactory` (mirrors the style-module /
+//!   resource-module factory frame), everything else links single-frame
+//!   like `SimpleMovie`.
 //! - `FlexMovie.generate` (per-frame `DependencyWalker.traverse`, externs
 //!   only on the last frame) → [`link_movie`]: frame shells + `SymbolClass`
 //!   wiring via `flex_linker::movie::emit_movie`; every linked ABC lands on

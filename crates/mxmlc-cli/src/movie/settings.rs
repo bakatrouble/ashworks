@@ -158,10 +158,24 @@ fn sanitize(name: &str) -> String {
 ///
 /// - CSS → style-module factory frame (`<Base>_mx_core_FlexModuleFactory`
 ///   over `<Base>`, file stem as base).
-/// - MXML with an `Application` root → SystemManager frame
-///   (`_<App>_mx_managers_SystemManager` over `<App>`). The app class is
-///   the root unit's first definition (the driver's `mainDefinition`),
-///   falling back to the file stem.
+/// - MXML root whose compilation unit carries a `loaderClass` (the
+///   generated `[Frame(factoryClass=…)]` name, or the inherited factory
+///   base it was derived from) → loader frame over that class. This is
+///   Java's general rule, not a root-tag check:
+///   `DocumentBuilder.generateLoaderInfo` (`DocumentBuilder.java:
+///   1253-1273`) generates `_Class_<base>` iff the superclass's
+///   inherited `[Frame(factoryClass=…)]` (`TypeTable.getLoaderClass`,
+///   `TypeTable.java:654-664`) is present — `mx.managers.SystemManager`
+///   for Application roots, `mx.core.FlexModuleFactory` for
+///   `mx.modules.Module` / `spark.modules.Module` roots
+///   (`Module.as:25`, spark `Module.as:28`) — records it as the unit's
+///   `loaderClass` (`SyntaxTreeEvaluator.java:571-582`), and
+///   `FlexMovie.buildFrames` (`FlexMovie.java:130-139`) recurses into
+///   it ahead of the root's own frame.
+/// - MXML with an `Application` root (no recorded loader class) →
+///   SystemManager frame (`_<App>_mx_managers_SystemManager` over
+///   `<App>`). The app class is the root unit's first definition (the
+///   driver's `mainDefinition`), falling back to the file stem.
 /// - AS root directly extending `mx.modules.ModuleBase` → factory
 ///   frame (`<App>_mx_core_FlexModuleFactory`, Java `loaderClassBase`
 ///   path — targetless resource modules take this branch).
@@ -172,6 +186,7 @@ pub fn infer_bootstrap(
     text: &str,
     app_class: &str,
     target: &str,
+    root_loader: Option<&str>,
 ) -> flex_linker::FlexBootstrap {
     let stem = std::path::Path::new(target)
         .file_stem()
@@ -194,13 +209,27 @@ pub fn infer_bootstrap(
         return flex_linker::FlexBootstrap::preloaded(&app, &loader);
     }
     if mime == flex_compiler_core::mime::MXML {
+        let app = if app_class.is_empty() {
+            stem.to_string()
+        } else {
+            app_class.to_string()
+        };
+        // `CompilationUnit.loaderClass` recorded on the root unit
+        // (`FlexMovie.java:130`): the generated loader name already
+        // carries the `DocumentBuilder.java:1270` sanitized shape; a
+        // dotted/colon value is the inherited factory *base* (the
+        // `mxml.frame_factory` fallback in `link_units`), so derive
+        // the generated name from it the same way.
+        if let Some(loader) = root_loader.filter(|value| !value.is_empty()) {
+            let generated = if loader.contains('.') || loader.contains(':') {
+                sanitize(&format!("_{}_{}", app, loader.replace(':', ".")))
+            } else {
+                loader.to_string()
+            };
+            return flex_linker::FlexBootstrap::preloaded(&app, &generated);
+        }
         let is_application = probe_mxml_root(text).is_some_and(|(local, _)| local == "Application");
         if is_application {
-            let app = if app_class.is_empty() {
-                stem.to_string()
-            } else {
-                app_class.to_string()
-            };
             let loader = format!("_{}_mx_managers_SystemManager", sanitize(&app));
             return flex_linker::FlexBootstrap::preloaded(&app, &loader);
         }

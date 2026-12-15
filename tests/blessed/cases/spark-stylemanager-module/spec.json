@@ -1,0 +1,26 @@
+{
+  "name": "spark-stylemanager-module",
+  "tier": 1,
+  "kind": "mxml",
+  "src": "frameworks/tests/basicTests/spark/views/StyleManagerModuleTest.mxml",
+  "src_sha256": "582c7572ed1a73060edcbf1958b50482899e24be24405a0f644962bc5e02b1fa",
+  "src_bytes": 1396,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "8b5b326df04973d64832e6ce315b55f196af30e510fbb394dbb997a828411235",
+  "swf_bytes": 542249,
+  "swf_uncompressed_bytes": 1177611,
+  "swf_stable": true,
+  "swf_masked_sha256": "3f1e364bb56f33983b6687e5d50e032d066c14d3a875b054145106f826efe4e6",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}
