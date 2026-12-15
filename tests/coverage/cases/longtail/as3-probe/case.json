@@ -1,0 +1,7 @@
+{
+  "id": "as3-probe",
+  "tool": "javac-probe",
+  "note": "SourceCodeBuffer write overloads, AbstractSyntaxTreeLogAdapter logWarning/logError overloads, MetaDataParser.parse, ManagedClassInfo modes/transient/interface flags, EmbedExtension.generate and WebServiceBuilder.addRequest via reflection",
+  "helper": "As3Probe.java",
+  "tool_args": []
+}

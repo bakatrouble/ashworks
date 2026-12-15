@@ -1,0 +1,7 @@
+{
+  "id": "compiler-misc-probe",
+  "tool": "javac-probe",
+  "note": "FontManager create/initialize/getUnicodeRanges/parseRanges/throwFontNotFound/createDefineFont/loadDefineFont, Assets isUpdated/addAll/size, SVGTranscoder isGZIPCompressed/readUByte/svg/isSupportedAttribute, LinkerAPI generateReports/linkConsole",
+  "helper": "CompilerMiscProbe.java",
+  "tool_args": []
+}

@@ -1,0 +1,7 @@
+{
+  "id": "io-probe",
+  "tool": "javac-probe",
+  "note": "VirtualFile surface over DeletedFile, InMemoryFile (3 ctors), NetworkFile (file: URL) and VirtualZipFile (real staged zip): getters, equals/hashCode/toString, streams, resolve",
+  "helper": "IoProbe.java",
+  "tool_args": []
+}
