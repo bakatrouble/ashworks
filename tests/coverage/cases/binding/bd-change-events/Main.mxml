@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<s:Application xmlns:fx="http://ns.adobe.com/mxml/2009" xmlns:s="library://ns.adobe.com/flex/spark" xmlns:mx="library://ns.adobe.com/flex/mx">
+  <fx:Script><![CDATA[
+
+    [ChangeEvent("myChange")] [Bindable] public var dynamicValue:String = "a";
+    [NonCommittingChangeEvent("preview")] [Bindable] public var liveValue:String = "b";
+    [Bindable(event="explicit")] public var explicitValue:String = "c";
+    [Bindable] public var flag:Boolean = true;
+    [Bindable] public var aa:String = "A";
+    [Bindable] public var bb:String = "B";
+    public function compute():String { return aa + bb; }
+]]></fx:Script>
+
+  <s:Label text="{flag ? aa : bb}"/>
+  <s:Label text="{compute()}"/>
+  <s:Label text="{dynamicValue} {liveValue} {explicitValue}"/>
+</s:Application>

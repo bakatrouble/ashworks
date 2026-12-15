@@ -1,0 +1,7 @@
+{
+  "id": "bd-xml-binding",
+  "tool": "mxmlc",
+  "note": "XMLWatcher/XMLList bindings, E4X descendant + function-return XML",
+  "main": "Main.mxml",
+  "extra_args": []
+}

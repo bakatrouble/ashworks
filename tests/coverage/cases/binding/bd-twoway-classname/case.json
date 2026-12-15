@@ -1,0 +1,7 @@
+{
+  "id": "bd-twoway-classname",
+  "tool": "mxmlc",
+  "note": "two-way static-const chain: generateRootWatcherBottom className/import branch",
+  "main": "Main.mxml",
+  "extra_args": []
+}

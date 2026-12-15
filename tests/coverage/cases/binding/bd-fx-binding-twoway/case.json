@@ -1,0 +1,7 @@
+{
+  "id": "bd-fx-binding-twoway",
+  "tool": "mxmlc",
+  "note": "fx:Binding twoWay source/destination resolution and nested source path",
+  "main": "Main.mxml",
+  "extra_args": []
+}

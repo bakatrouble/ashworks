@@ -1,0 +1,7 @@
+{
+  "id": "bd-function-return",
+  "tool": "mxmlc",
+  "note": "FunctionReturnWatcher generation + call/invoke expression evaluation",
+  "main": "Main.mxml",
+  "extra_args": []
+}

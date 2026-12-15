@@ -1,0 +1,7 @@
+{
+  "id": "bd-prefixed-pretty",
+  "tool": "mxmlc",
+  "note": "namespace-prefixed / this / set-expression binding AST printing paths",
+  "main": "Main.mxml",
+  "extra_args": []
+}

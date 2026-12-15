@@ -1,0 +1,9 @@
+{
+  "id": "bd-warnings",
+  "tool": "mxmlc",
+  "note": "showBindingWarnings on strongly typed non-bindable chains -> UnableToDetectChanges",
+  "main": "Main.mxml",
+  "extra_args": [
+    "-show-binding-warnings=true"
+  ]
+}

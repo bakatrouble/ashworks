@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<s:Application xmlns:fx="http://ns.adobe.com/mxml/2009" xmlns:s="library://ns.adobe.com/flex/spark" xmlns:mx="library://ns.adobe.com/flex/mx">
+  <fx:Script><![CDATA[
+    import bp.Config;
+    [Bindable] public var local:String = "l";
+    [Bindable] public static var staticText:String = "st";
+  ]]></fx:Script>
+  <s:Label text="{staticText} {Config.shared} {Config.FIXED}"/>
+  <s:Label text="{local} {Config.INSTANCE.text}"/>
+</s:Application>

@@ -1,0 +1,7 @@
+{
+  "id": "bd-expr-with",
+  "tool": "mxmlc",
+  "note": "evaluate(WithStatementNode) in a compilation unit that also has bindings",
+  "main": "Main.mxml",
+  "extra_args": []
+}

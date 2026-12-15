@@ -1,0 +1,7 @@
+{
+  "id": "bd-interface",
+  "tool": "mxmlc",
+  "note": "interface/base-class analysis in TypeAnalyzer during bindable codegen",
+  "main": "Main.mxml",
+  "extra_args": []
+}

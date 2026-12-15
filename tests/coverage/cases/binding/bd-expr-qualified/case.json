@@ -1,0 +1,7 @@
+{
+  "id": "bd-expr-qualified",
+  "tool": "mxmlc",
+  "note": "QualifiedIdentifierNode binding + watchExpression(QualifiedIdentifierNode)",
+  "main": "Main.mxml",
+  "extra_args": []
+}

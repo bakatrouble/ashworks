@@ -1,0 +1,7 @@
+{
+  "id": "bd-bindable-getters",
+  "tool": "mxmlc",
+  "note": "[Bindable] getter/setter pairs, event-qualified getter, static accessors",
+  "main": "Main.mxml",
+  "extra_args": []
+}

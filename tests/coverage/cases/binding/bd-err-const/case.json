@@ -1,0 +1,7 @@
+{
+  "id": "bd-err-const",
+  "tool": "mxmlc",
+  "note": "[Bindable] on const member variable -> BindableNotAllowedOnConstMemberVariables",
+  "main": "Main.mxml",
+  "extra_args": []
+}

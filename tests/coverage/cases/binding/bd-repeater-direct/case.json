@@ -1,0 +1,7 @@
+{
+  "id": "bd-repeater-direct",
+  "tool": "mxmlc",
+  "note": "repeaterIndices watcher setup via direct rp.currentItem/currentIndex bindings",
+  "main": "Main.mxml",
+  "extra_args": []
+}

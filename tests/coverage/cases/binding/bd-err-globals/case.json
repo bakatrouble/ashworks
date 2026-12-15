@@ -1,0 +1,9 @@
+{
+  "id": "bd-err-globals",
+  "tool": "mxmlc",
+  "note": "[Bindable] on global/package var and function -> BindableNotAllowedOnGlobal* diagnostics",
+  "main": "Main.mxml",
+  "extra_args": [
+    "-source-path=."
+  ]
+}
