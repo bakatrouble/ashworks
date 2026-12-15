@@ -1,0 +1,77 @@
+package 
+{
+import flash.accessibility.*;
+import flash.debugger.*;
+import flash.display.*;
+import flash.errors.*;
+import flash.events.*;
+import flash.external.*;
+import flash.geom.*;
+import flash.media.*;
+import flash.net.*;
+import flash.printing.*;
+import flash.profiler.*;
+import flash.system.*;
+import flash.text.*;
+import flash.ui.*;
+import flash.utils.*;
+import flash.xml.*;
+import mx.binding.*;
+import mx.core.ClassFactory;
+import mx.core.DeferredInstanceFromClass;
+import mx.core.DeferredInstanceFromFunction;
+import mx.core.IDeferredInstance;
+import mx.core.IFactory;
+import mx.core.IFlexModuleFactory;
+import mx.core.IPropertyChangeNotifier;
+import mx.core.mx_internal;
+import mx.filters.*;
+import mx.styles.*;
+import spark.components.supportClasses.Skin;
+import spark.components.supportClasses.Skin;
+import spark.components.states;
+import spark.primitives.Rect;
+import spark.components.fill;
+import mx.graphics.SolidColor;
+import spark.components.Group;
+import spark.components.layout;
+import spark.layouts.VerticalLayout;
+import spark.components.Group;
+import spark.primitives.Rect;
+import spark.components.stroke;
+import mx.graphics.SolidColorStroke;
+import spark.primitives.Rect;
+import spark.components.fill;
+import mx.graphics.SolidColor;
+import spark.primitives.Rect;
+import spark.components.fill;
+import mx.graphics.SolidColor;
+import spark.components.Group;
+import spark.components.layout;
+import spark.layouts.HorizontalLayout;
+import spark.components.Group;
+
+public class ApplicationSkin extends spark.components.supportClasses.Skin
+{
+	public function ApplicationSkin() {}
+
+
+	[Bindable]
+	public var backgroundRect : spark.primitives.Rect;
+	[Bindable]
+	public var bgRectFill : mx.graphics.SolidColor;
+	[Bindable]
+	public var topGroup : spark.components.Group;
+	[Bindable]
+	public var controlBarGroup : spark.components.Group;
+	[Bindable]
+	public var contentGroup : spark.components.Group;
+
+	mx_internal var _bindings : Array;
+	mx_internal var _watchers : Array;
+	mx_internal var _bindingsByDestination : Object;
+	mx_internal var _bindingsBeginWithWord : Object;
+
+include "ApplicationSkin.mxml:0,0";
+
+}}

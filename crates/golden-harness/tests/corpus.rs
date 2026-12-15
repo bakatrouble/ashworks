@@ -5,18 +5,18 @@ use golden_harness::corpus::{Case, blessed_dir, case_dir, corpus, sdk_src_dir, w
 use golden_harness::spec::{json_bool, json_int, json_str};
 
 #[test]
-fn corpus_has_hundred_and_one_cases() {
+fn corpus_has_hundred_and_fifteen_cases() {
     let cases = corpus();
     assert_eq!(
         cases.len(),
-        101,
+        115,
         "curated corpus size changed; update matrix + blessed tree"
     );
     // Names unique.
     let mut names: Vec<&str> = cases.iter().map(|c| c.name).collect();
     names.sort_unstable();
     names.dedup();
-    assert_eq!(names.len(), 101, "duplicate case names");
+    assert_eq!(names.len(), 115, "duplicate case names");
     // Tiers/kinds follow the inventory contract (§8): tier 0..=3 and a
     // known kind per row (reads the `Case` metadata fields).
     for case in &cases {
@@ -150,6 +150,38 @@ fn assert_case_stage_spec(case: &Case) {
             dest: None,
             rel_src: "dmv/views/ODGTests.mxml",
         }),
+        // Theme skins stage at their `src/`-relative package path
+        // (`root:` only, no siblings): staged rel keeps the package
+        // directories so the source-path package check passes.
+        "arcade-borderskin"
+        | "arcade-defaultitemrenderer"
+        | "arcade-scrollerskin"
+        | "arcade-skinnablecontainerskin"
+        | "arcade-textareaskin" => Some(StageSpecExpect {
+            root: Some("samples/themes/arcade/src"),
+            glob: "",
+            dest: None,
+            rel_src: "arcade/skins/",
+        }),
+        "cobalt-buttonskin"
+        | "cobalt-defaultitemrenderer"
+        | "cobalt-radiobuttonskin"
+        | "cobalt-volumebarthumbskin-normal" => Some(StageSpecExpect {
+            root: Some("samples/themes/cobalt/src"),
+            glob: "",
+            dest: None,
+            rel_src: "cobalt/skins/",
+        }),
+        "graphite-applicationskin"
+        | "graphite-buttonskin"
+        | "graphite-textinputskin"
+        | "graphite-togglebuttonskin"
+        | "graphite-volumebartrackskin-fullscreen" => Some(StageSpecExpect {
+            root: Some("samples/themes/graphite/src"),
+            glob: "",
+            dest: None,
+            rel_src: "graphite/skins/",
+        }),
         _ => None,
     };
     let Some(exp) = expected else {
@@ -172,6 +204,26 @@ fn assert_case_stage_spec(case: &Case) {
         "root prefix for {}",
         case.name
     );
+    if exp.glob.is_empty() {
+        // Root-only staging: no sibling specs at all.
+        assert!(
+            specs.is_empty(),
+            "unexpected sib specs for {}: {specs:?}",
+            case.name
+        );
+        assert_eq!(
+            case.stage_root_prefix(),
+            exp.root,
+            "root prefix for {}",
+            case.name
+        );
+        assert!(
+            case.staged_rel_src().starts_with(exp.rel_src),
+            "staged src for {}",
+            case.name
+        );
+        return;
+    }
     assert_eq!(specs.len(), 1, "sib specs for {}", case.name);
     assert_eq!(specs[0].glob, exp.glob);
     assert_eq!(specs[0].dest, exp.dest);

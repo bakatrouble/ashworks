@@ -1,0 +1,26 @@
+{
+  "name": "graphite-buttonskin",
+  "tier": 0,
+  "kind": "mxml",
+  "src": "samples/themes/graphite/src/graphite/skins/ButtonSkin.mxml",
+  "src_sha256": "a4fff863900dd98dd830b8bccd9abf37c74cb3fc76a5b3766974e353b711fa6a",
+  "src_bytes": 2867,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "c0796b923bbe54ac9dc5ff0c7aaa9ece0cad6cd0ae2f9b92479ea939d3df8d54",
+  "swf_bytes": 207254,
+  "swf_uncompressed_bytes": 438484,
+  "swf_stable": true,
+  "swf_masked_sha256": "111593e0172a9bfed729cdd5caffae07f5eed6078f76cca9642dc248ddd4a1e5",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

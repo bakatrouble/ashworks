@@ -1,0 +1,28 @@
+{
+  "name": "cobalt-buttonskin",
+  "tier": 0,
+  "kind": "mxml",
+  "src": "samples/themes/cobalt/src/cobalt/skins/ButtonSkin.mxml",
+  "src_sha256": "e538d7bd1f8122b3aea472adcf48bcd907f2339968ad72548b417afc7db302b7",
+  "src_bytes": 4149,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "926491d19e8a390ab61664de5f98d3d324f6c6e704a166f488c5b1b5c0f301d8",
+  "swf_bytes": 208145,
+  "swf_uncompressed_bytes": 441278,
+  "swf_stable": true,
+  "swf_masked_sha256": "d074906d7ce2db84c99787e778b314d573da50bf5293c7c7ff4f4ca5aba82ff3",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 6,
+  "bless_flake_runs": [
+    2
+  ],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

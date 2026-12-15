@@ -1,0 +1,26 @@
+{
+  "name": "graphite-volumebartrackskin-fullscreen",
+  "tier": 0,
+  "kind": "mxml",
+  "src": "samples/themes/graphite/src/graphite/skins/mediaClasses/fullScreen/VolumeBarTrackSkin.mxml",
+  "src_sha256": "e6969a3aacd5fcb0edda4a601ad89a5bc1fd061d425a41d51f0d0a6c159f48e6",
+  "src_bytes": 2250,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "24a3b4fc852838dad139179ba1fd39937a51f0ccac7e825369766147b66bdaa5",
+  "swf_bytes": 198489,
+  "swf_uncompressed_bytes": 421590,
+  "swf_stable": true,
+  "swf_masked_sha256": "b2be500176e9aebcc35411c8a973d232381c098556a58fec1a44202d9454fbcc",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

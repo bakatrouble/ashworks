@@ -1,0 +1,26 @@
+{
+  "name": "arcade-borderskin",
+  "tier": 0,
+  "kind": "mxml",
+  "src": "samples/themes/arcade/src/arcade/skins/BorderSkin.mxml",
+  "src_sha256": "0f8446b2c586a359398273617379916569fe68fd0041a02f95685afe33e636f6",
+  "src_bytes": 4389,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "69fdc20d838529da8c2fd42d178214430c06c970c69c2cc42e13e440dffbe9f7",
+  "swf_bytes": 189777,
+  "swf_uncompressed_bytes": 403301,
+  "swf_stable": true,
+  "swf_masked_sha256": "379504406b38ea59d63c1abc445287bf6239743bbdb578ff00b18cd735409032",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

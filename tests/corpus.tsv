@@ -121,3 +121,17 @@ halo-alert	1	mxml	frameworks/tests/basicTests/halo/views/AlertTests.mxml
 halo-colorpicker	1	mxml	frameworks/tests/basicTests/halo/views/ColorPickerTests.mxml	
 spark-stylemanager-module	1	mxml	frameworks/tests/basicTests/spark/views/StyleManagerModuleTest.mxml	
 dmv-odg	1	mxml	frameworks/tests/basicTests/dmv/views/ODGTests.mxml	root:frameworks/tests/basicTests,sib:DataIntro.as
+arcade-borderskin	0	mxml	samples/themes/arcade/src/arcade/skins/BorderSkin.mxml	root:samples/themes/arcade/src
+arcade-defaultitemrenderer	0	mxml	samples/themes/arcade/src/arcade/skins/DefaultItemRenderer.mxml	root:samples/themes/arcade/src
+arcade-scrollerskin	0	mxml	samples/themes/arcade/src/arcade/skins/ScrollerSkin.mxml	root:samples/themes/arcade/src
+arcade-skinnablecontainerskin	0	mxml	samples/themes/arcade/src/arcade/skins/SkinnableContainerSkin.mxml	root:samples/themes/arcade/src
+arcade-textareaskin	0	mxml	samples/themes/arcade/src/arcade/skins/TextAreaSkin.mxml	root:samples/themes/arcade/src
+cobalt-buttonskin	0	mxml	samples/themes/cobalt/src/cobalt/skins/ButtonSkin.mxml	root:samples/themes/cobalt/src
+cobalt-defaultitemrenderer	0	mxml	samples/themes/cobalt/src/cobalt/skins/DefaultItemRenderer.mxml	root:samples/themes/cobalt/src
+cobalt-radiobuttonskin	0	mxml	samples/themes/cobalt/src/cobalt/skins/RadioButtonSkin.mxml	root:samples/themes/cobalt/src
+graphite-applicationskin	0	mxml	samples/themes/graphite/src/graphite/skins/ApplicationSkin.mxml	root:samples/themes/graphite/src
+graphite-buttonskin	0	mxml	samples/themes/graphite/src/graphite/skins/ButtonSkin.mxml	root:samples/themes/graphite/src
+graphite-textinputskin	0	mxml	samples/themes/graphite/src/graphite/skins/TextInputSkin.mxml	root:samples/themes/graphite/src
+graphite-togglebuttonskin	0	mxml	samples/themes/graphite/src/graphite/skins/ToggleButtonSkin.mxml	root:samples/themes/graphite/src
+graphite-volumebartrackskin-fullscreen	0	mxml	samples/themes/graphite/src/graphite/skins/mediaClasses/fullScreen/VolumeBarTrackSkin.mxml	root:samples/themes/graphite/src
+cobalt-volumebarthumbskin-normal	0	mxml	samples/themes/cobalt/src/cobalt/skins/mediaClasses/normal/VideoPlayerVolumeBarThumbSkin.mxml	root:samples/themes/cobalt/src
