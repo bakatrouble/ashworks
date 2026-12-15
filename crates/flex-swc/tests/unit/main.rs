@@ -17,6 +17,7 @@ mod limits;
 mod member_data;
 mod names;
 mod probe_adapt;
+mod probe_zip;
 mod reference_errors;
 mod rsl_verify;
 mod stub;

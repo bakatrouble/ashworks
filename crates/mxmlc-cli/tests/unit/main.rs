@@ -14,6 +14,7 @@ mod bundle_info_link;
 mod cli_basic;
 mod cli_diagnostics;
 mod cli_flags;
+mod cli_probe_config;
 mod cli_reference;
 mod compat_wire;
 mod component_warn;
