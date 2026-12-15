@@ -1,0 +1,6 @@
+{
+  "id": "printer-basic",
+  "tool": "printer-cli",
+  "args": ["Rich1.abc"],
+  "note": "stock macromedia.abc.Printer (abcdump) on the arithmetic/control/metadata ABC; exercises Decoder scripts+traits+methodInfo, DefaultVisitor, ConstantPool getters, QName/MultiName toString and Printer's structural output"
+}

@@ -1,0 +1,6 @@
+{
+  "id": "printer-flags",
+  "tool": "printer-cli",
+  "args": ["-b", "-md", "Rich2.abc"],
+  "note": "abcdump with -b/-md on the labels/calls/E4X ABC; covers Printer argument parsing, filter setup and the richer trait/value output branches"
+}

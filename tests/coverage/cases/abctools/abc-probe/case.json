@@ -1,0 +1,8 @@
+{
+  "id": "abc-probe",
+  "tool": "javac-probe",
+  "helper": "AbcToolsProbe.java",
+  "main_class": "macromedia.abc.AbcToolsProbe",
+  "args": ["Rich1.abc", "Rich2.abc", "Probe.abc"],
+  "note": "direct Java probe in package macromedia.abc: every ConstantPool getter over all indices, all Decoder tables, and every method body decoded with OpcodeVisitor and Printer.ABCVisitor (covers OP_* dispatch and print methods that the stock CLIs never reach)"
+}

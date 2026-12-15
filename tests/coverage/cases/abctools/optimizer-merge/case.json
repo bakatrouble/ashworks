@@ -1,0 +1,6 @@
+{
+  "id": "optimizer-merge",
+  "tool": "optimizer-cli",
+  "args": ["-o", "merged.abc", "Rich1.abc", "Rich2.abc", "Probe.abc"],
+  "note": "stock macromedia.abc.Optimizer merges three ABCs: Decoder -> ConstantPool.merge/IndexHistory -> Encoder (all visitor arms, two opcode passes) -> toABC"
+}

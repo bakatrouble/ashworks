@@ -1,0 +1,6 @@
+{
+  "id": "printer-filter",
+  "tool": "printer-cli",
+  "args": ["-b", "-c", "cov.Rich1", "-m", "arithmetic", "-l", "1-20", "Rich1.abc"],
+  "note": "abcdump with -c/-m/-l filters set; drives the currentClass/currentMethod/currentLine assignment arms in Printer/ABCVisitor"
+}
