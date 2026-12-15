@@ -66,20 +66,18 @@ pub fn load_swc_dir_flat(libpath: &mut flex_compiler_core::SwcLibpath, dir: &Pat
     let Ok(entries) = std::fs::read_dir(dir) else {
         return 0;
     };
-    let mut loaded = 0;
-    let mut names: Vec<PathBuf> = entries.filter_map(|e| e.ok().map(|e| e.path())).collect();
+    let mut names: Vec<PathBuf> = entries
+        .filter_map(|e| e.ok().map(|e| e.path()))
+        .filter(|path| {
+            path.extension()
+                .and_then(|ext| ext.to_str())
+                .is_some_and(|ext| ext.eq_ignore_ascii_case("swc"))
+        })
+        .collect();
     names.sort();
-    for path in names {
-        if path
-            .extension()
-            .and_then(|ext| ext.to_str())
-            .is_some_and(|ext| ext.eq_ignore_ascii_case("swc"))
-            && libpath.load_one(&path).is_ok()
-        {
-            loaded += 1;
-        }
-    }
-    loaded
+    // Bulk load honoring `jobs` (slice 3a, via `load_many`): sorted
+    // order, failures skipped per file, hits count.
+    libpath.load_many(&names)
 }
 
 /// Expand config `library-path` entries carrying `{locale}` and load each

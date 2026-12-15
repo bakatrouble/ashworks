@@ -12,19 +12,19 @@ pub fn load_locale_dir_flat(libpath: &mut flex_compiler_core::SwcLibpath, dir: &
     let Ok(entries) = std::fs::read_dir(dir) else {
         return 0;
     };
-    let mut names: Vec<PathBuf> = entries.filter_map(|e| e.ok().map(|e| e.path())).collect();
+    let mut names: Vec<PathBuf> = entries
+        .filter_map(|e| e.ok().map(|e| e.path()))
+        .filter(|path| {
+            path.extension()
+                .and_then(|ext| ext.to_str())
+                .is_some_and(|ext| ext.eq_ignore_ascii_case("swc"))
+        })
+        .collect();
     names.sort();
-    let mut loaded = 0;
-    for path in names {
-        let is_swc = path
-            .extension()
-            .and_then(|ext| ext.to_str())
-            .is_some_and(|ext| ext.eq_ignore_ascii_case("swc"));
-        if is_swc && libpath.load_one(&path).is_ok() {
-            loaded += 1;
-        }
-    }
-    loaded
+    // Bulk load honoring the libpath `jobs` (slice 3a): sorted input
+    // order, per-file failures skipped, hits count — identical to
+    // the former per-file `load_one` loop for every `jobs` value.
+    libpath.load_many(&names)
 }
 
 /// Load locale resource SWCs (`{flexlib}/locale/{locale}/*.swc`) into the

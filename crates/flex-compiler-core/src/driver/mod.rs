@@ -4,6 +4,7 @@ mod bundles;
 mod cache_hook;
 pub mod next_source;
 mod parse1_parallel;
+mod preprocess_parallel;
 mod resolve;
 mod unit_setup;
 
@@ -221,11 +222,12 @@ impl<'a> Driver<'a> {
         pre_link: &mut dyn PreLink,
     ) -> Result<(), CompileError> {
         for stage in Workflow::ORDER {
-            // Slice 2: the Parse1 barrier is the parallelizable
-            // point in batch1 (see `parse1_parallel`); jobs=1 and
-            // every other stage keep the exact serial loop below.
+            // Slice 2/3a: the Parse1/Preprocess barriers parallelize
+            // in batch1 (see `parse1_parallel`/`preprocess_parallel`).
             if stage == Stage::Parse1 && self.config.jobs > 1 {
                 self.batch1_parse1(sources, units, symbols, pre_link)?;
+            } else if stage == Stage::Preprocess && self.config.jobs > 1 {
+                self.batch1_preprocess(sources, units, symbols, pre_link)?;
             } else {
                 for s in sources {
                     if self.failed() {
@@ -383,13 +385,10 @@ impl<'a> Driver<'a> {
     }
 
     fn mark_done(&mut self, units: &mut [CompilationUnit]) {
-        // `markDone` (`CompilerAPI.java:4406-4421`): a unit reaches
-        // `Done` only when its source `isCompiled()`
-        // (`Source.java:301-304`: unit present and bytecode
-        // available, `CompilationUnit.java:477-480`). The port's
-        // bytecode image is `CompilationUnit::bytes`, so units that
-        // never generated stay un-done and remain eligible for the
-        // next batch (Java `unitsReset` resets them the same way).
+        // `markDone` (`CompilerAPI.java:4406-4421`): `Done` only when
+        // `isCompiled()` (bytecode available). The port's image is
+        // `CompilationUnit::bytes`; units that never generated stay
+        // un-done and eligible for the next batch, as in Java.
         for u in units.iter_mut() {
             if u.bytes.is_some() {
                 u.workflow.mark_done();

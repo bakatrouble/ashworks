@@ -330,13 +330,36 @@ fn is_locale_dir(dir: &Path) -> bool {
             .is_some_and(|name| name == "locale")
 }
 
+/// Flush one bulk run of locale files into `locations` (deduped,
+/// input order; failures skipped per file, as the former loop did).
+fn push_bulk_locale(
+    cache: &mut flex_swc::SwcCache,
+    run: &mut Vec<PathBuf>,
+    locations: &mut Vec<String>,
+) {
+    for result in cache.load_many(run) {
+        if let Ok(loc) = result
+            && !locations.contains(&loc)
+        {
+            locations.push(loc);
+        }
+    }
+    run.clear();
+}
+
 /// Load every SWC of one locale directory, one level, sorted.
+/// File entries bulk-load through the jobs-aware
+/// [`flex_swc::SwcCache::load_many`] (slice 3a); directory entries
+/// keep the serial `load_path` scan at their position. Insertion
+/// (and thus eviction/`locations` order) is input-ordered and
+/// identical for every `jobs` value; unreadable files are skipped.
 fn load_locale_dir(cache: &mut flex_swc::SwcCache, dir: &Path, locations: &mut Vec<String>) {
     let Ok(entries) = std::fs::read_dir(dir) else {
         return;
     };
     let mut paths: Vec<PathBuf> = entries.filter_map(|e| e.ok().map(|e| e.path())).collect();
     paths.sort();
+    let mut run: Vec<PathBuf> = Vec::new();
     for path in paths {
         let is_swc = path
             .extension()
@@ -345,12 +368,18 @@ fn load_locale_dir(cache: &mut flex_swc::SwcCache, dir: &Path, locations: &mut V
         if !is_swc {
             continue;
         }
-        if let Ok(locs) = cache.load_path(&path) {
-            for loc in locs {
-                if !locations.contains(&loc) {
-                    locations.push(loc);
+        if path.is_dir() {
+            push_bulk_locale(cache, &mut run, locations);
+            if let Ok(locs) = cache.load_path(&path) {
+                for loc in locs {
+                    if !locations.contains(&loc) {
+                        locations.push(loc);
+                    }
                 }
             }
+        } else {
+            run.push(path);
         }
     }
+    push_bulk_locale(cache, &mut run, locations);
 }

@@ -165,6 +165,48 @@ impl SwcLibpath {
         Ok(())
     }
 
+    /// Bulk-load a run of single-archive paths (files / exploded
+    /// dirs) through the jobs-aware cache bulk loader, continuing
+    /// past per-path failures exactly like repeated [`load_one`]
+    /// calls. Returns the count of paths that loaded (hits count).
+    fn load_bulk_run(&mut self, run: &[PathBuf]) -> usize {
+        self.cache.set_jobs(self.jobs);
+        let mut loaded = 0;
+        for loc in self.cache.load_many(run).into_iter().flatten() {
+            loaded += 1;
+            if !self.locations.contains(&loc) {
+                self.locations.push(loc);
+            }
+        }
+        if loaded > 0 {
+            self.group = flex_swc::SwcGroup::from_cache(&self.cache, &self.locations);
+        }
+        loaded
+    }
+
+    /// Load many paths with the per-path semantics of repeated
+    /// [`load_one`] calls (a failure skips that path only, locations
+    /// dedup in input order, hits count), but file runs read through
+    /// the bulk parallel loader honoring `jobs` (slice 3a). Plain
+    /// directories keep the serial `load_one` scan at their position,
+    /// so insertion/eviction order is identical for every `jobs`.
+    pub fn load_many(&mut self, paths: &[PathBuf]) -> usize {
+        self.cache.set_jobs(self.jobs);
+        let mut loaded = 0;
+        let mut run: Vec<PathBuf> = Vec::new();
+        for path in paths {
+            if path.is_dir() {
+                loaded += self.load_bulk_run(&run);
+                run.clear();
+                loaded += usize::from(self.load_one(path).is_ok());
+            } else {
+                run.push(path.clone());
+            }
+        }
+        loaded += self.load_bulk_run(&run);
+        loaded
+    }
+
     #[must_use]
     pub fn swc_count(&self) -> usize {
         self.group.swc_count()

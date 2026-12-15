@@ -28,7 +28,7 @@ use crate::{
     CompilationUnit, CompileError, Driver, PreLink, Source, Stage, SubCompiler, SymbolTable,
 };
 
-fn same_compiler(a: &dyn SubCompiler, b: &dyn SubCompiler) -> bool {
+pub(super) fn same_compiler(a: &dyn SubCompiler, b: &dyn SubCompiler) -> bool {
     std::ptr::eq(
         std::ptr::from_ref::<dyn SubCompiler>(a),
         std::ptr::from_ref::<dyn SubCompiler>(b),

@@ -39,6 +39,7 @@ pub(crate) const COMPILER_KEYS: &[&str] = &[
     "default-background-color",
     "default-frame-rate",
     "default-script-limits",
+    "jobs",
 ];
 
 const PROJECT_KEYS: &[&str] = &["name", "flexlib"];

@@ -337,3 +337,60 @@ fn source_path_resolves_relative_to_project_dir() {
     assert_eq!(code, 0, "stderr was: {err}");
     assert!(dir.join("main.swf").is_file());
 }
+
+/// Slice 3a (map item 8): a project `jobs` reaches the driver
+/// (an illegal value fails in reference style), and an explicit
+/// CLI `-jobs` beats the project value entirely.
+#[test]
+fn project_jobs_reaches_driver_and_cli_jobs_beats_it() {
+    let dir = scratch("proj-jobs");
+    write_tiny(&dir);
+    std::fs::write(
+        dir.join("flex.toml"),
+        "[compiler]\njobs = 0\n\n[[target]]\nmain = \"TinyMain.as\"\noutput = \"out.swf\"\n",
+    )
+    .expect("write flex.toml");
+    let project = dir.join("flex.toml");
+
+    // Project value alone: driver rejects it, reference style.
+    let mut args = base_args(&dir);
+    args.push(format!("--project={}", project.to_string_lossy()));
+    let (code, _, err) = run_args(&args);
+    assert_eq!(code, 1, "stderr was: {err}");
+    assert!(
+        err.contains("variable jobs specifies illegal value '0'"),
+        "stderr was: {err}"
+    );
+    assert!(!dir.join("out.swf").is_file());
+
+    // CLI -jobs beats the project value: the illegal project
+    // value is dropped and the compile succeeds.
+    let mut args = base_args(&dir);
+    args.push(format!("--project={}", project.to_string_lossy()));
+    args.push("-jobs=4".to_string());
+    let (code, _, err) = run_args(&args);
+    assert_eq!(code, 0, "stderr was: {err}");
+    assert!(dir.join("out.swf").is_file());
+}
+
+/// The `-j` short spelling also counts as an explicit CLI scalar
+/// for project precedence.
+#[test]
+fn project_jobs_short_cli_spelling_beats_it() {
+    let dir = scratch("proj-jobs-short");
+    write_tiny(&dir);
+    std::fs::write(
+        dir.join("flex.toml"),
+        "[compiler]\njobs = 0\n\n[[target]]\nmain = \"TinyMain.as\"\noutput = \"out.swf\"\n",
+    )
+    .expect("write flex.toml");
+    let mut args = base_args(&dir);
+    args.push(format!(
+        "--project={}",
+        dir.join("flex.toml").to_string_lossy()
+    ));
+    args.push("-j=4".to_string());
+    let (code, _, err) = run_args(&args);
+    assert_eq!(code, 0, "stderr was: {err}");
+    assert!(dir.join("out.swf").is_file());
+}

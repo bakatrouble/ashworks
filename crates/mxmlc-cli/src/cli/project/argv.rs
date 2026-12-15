@@ -30,6 +30,7 @@ const SCALAR_KEYS: &[&str] = &[
     "default-background-color",
     "default-frame-rate",
     "default-script-limits",
+    "jobs",
     "flexlib",
 ];
 
@@ -65,6 +66,8 @@ pub(crate) fn explicit_scalars(normalized: &[String]) -> HashSet<String> {
             // Single-dash spellings were normalized away except shorts.
             if token[1..].starts_with('o') {
                 explicit.insert("output".to_string());
+            } else if token[1..].starts_with('j') {
+                explicit.insert("jobs".to_string());
             }
         }
     }
@@ -199,6 +202,14 @@ fn scalar_head_argv(opts: &CompilerOptions, explicit: &HashSet<String>) -> Vec<S
         explicit,
         "static-link-runtime-shared-libraries",
     );
+    argv.extend(scalar_tail_argv(opts, explicit));
+    argv
+}
+
+/// Movie-default and `jobs` scalars (tail of [`scalar_head_argv`],
+/// split for the line cap; order is the emitted argv order).
+fn scalar_tail_argv(opts: &CompilerOptions, explicit: &HashSet<String>) -> Vec<String> {
+    let mut argv = Vec::new();
     push_pair(
         &mut argv,
         "default-size",
@@ -229,6 +240,7 @@ fn scalar_head_argv(opts: &CompilerOptions, explicit: &HashSet<String>) -> Vec<S
         explicit,
         "default-script-limits",
     );
+    push_scalar(&mut argv, "jobs", opts.jobs.as_deref(), explicit, "jobs");
     argv
 }
 

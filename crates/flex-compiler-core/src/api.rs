@@ -85,6 +85,21 @@ pub trait SubCompiler {
     fn slot(&self) -> CompilerSlot;
     fn is_supported(&self, mime: &str) -> bool;
     fn preprocess(&self, source: &Source) -> Result<(), CompileError>;
+    /// Batch `preprocess` hook (parallelization slice 3a, FLEX-1):
+    /// validate independent sources concurrently. `sources` are in
+    /// driver order; the result vector aligns with them.
+    /// Implementations must produce exactly the per-source effects
+    /// of sequential [`preprocess`] calls (errors included) — the
+    /// driver applies workflow bits, benchmark marks, and
+    /// first-error handling in input order over the returned
+    /// results. `None` (the default) means unsupported: serial.
+    fn preprocess_batch(
+        &self,
+        _sources: &[&Source],
+        _jobs: usize,
+    ) -> Option<Vec<Result<(), CompileError>>> {
+        None
+    }
     fn parse1(
         &self,
         source: &Source,

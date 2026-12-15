@@ -258,6 +258,81 @@ fn load_recursive_jobs4_matches_jobs1() {
     assert_eq!(locs1, sorted, "recursive locations are sorted");
 }
 
+/// Slice-3a bulk loader: per-path results continue past a corrupt
+/// entry, hits/duplicates stay `Ok`, and insertion (eviction,
+/// survivors) is input-ordered identically at `jobs=1` vs `4`.
+#[test]
+fn load_many_jobs1_and_jobs4_are_identical() {
+    let dir = scratch("many");
+    write_swcs(&dir, 10);
+    std::fs::write(dir.join("swc05.swc"), b"not a zip at all").expect("corrupt swc");
+    let generated = dir.join("gen-generated.swc");
+    std::fs::write(&generated, swc_bytes(99)).expect("generated swc");
+    let loc = |name: &str| dir.join(name).to_string_lossy().into_owned();
+    // Deliberately unsorted, with the corrupt entry mid-list, an
+    // explicitly-listed `*-generated.swc`, and a duplicate.
+    let names = [
+        "swc09.swc",
+        "swc00.swc",
+        "swc05.swc",
+        "swc03.swc",
+        "gen-generated.swc",
+        "swc03.swc",
+        "swc01.swc",
+    ];
+    let paths: Vec<PathBuf> = names.iter().map(|n| dir.join(n)).collect();
+
+    let run = |jobs: usize| {
+        let mut cache = SwcCache::new();
+        cache.max_entries = Some(4);
+        cache.set_jobs(jobs);
+        let results: Vec<String> = cache
+            .load_many(&paths)
+            .iter()
+            .map(|r| match r {
+                Ok(loc) => format!("Ok({loc})"),
+                Err(e) => format!("Err({e})"),
+            })
+            .collect();
+        let unique: std::collections::BTreeSet<&str> = names.iter().copied().collect();
+        let survivors: Vec<String> = unique
+            .into_iter()
+            .filter(|name| cache.contains(&loc(name)))
+            .map(|name| format!("{name}:{:?}", catalog_projection(&cache, &loc(name))))
+            .collect();
+        (results, cache.evictions(), cache.len(), survivors)
+    };
+
+    let serial = run(1);
+    let parallel = run(4);
+    assert_eq!(serial, parallel, "load_many jobs=1 vs jobs=4 differ");
+    let (results, evictions, len, survivors) = &serial;
+    assert_eq!(results.len(), 7);
+    assert!(
+        results[2].starts_with("Err("),
+        "corrupt entry must be per-path Err: {results:?}"
+    );
+    assert!(results[3].starts_with("Ok("), "load continues past corrupt");
+    assert_eq!(results[3], results[5], "duplicate is a hit Ok");
+    assert!(
+        results[4].contains("gen-generated.swc"),
+        "explicit generated path loads"
+    );
+    // Distinct successful insertions in input order: 09, 00, 03,
+    // gen, 01 (duplicate 03 overwrites) -> one FIFO eviction at
+    // cap 4, oldest (swc09) gone.
+    assert_eq!(*evictions, 1);
+    assert_eq!(*len, 4);
+    assert!(
+        survivors.iter().any(|s| s.starts_with("swc01.swc:")),
+        "{survivors:?}"
+    );
+    assert!(
+        !survivors.iter().any(|s| s.starts_with("swc09.swc:")),
+        "oldest evicted: {survivors:?}"
+    );
+}
+
 #[test]
 fn jobs_zero_normalizes_to_serial_and_context_is_sync() {
     fn assert_sync<T: Sync>() {}

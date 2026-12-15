@@ -102,6 +102,34 @@ impl SubCompiler for AscAdapter {
         parse_asc_with(source, Stage::Preprocess, &self.defines).map(|_| ())
     }
 
+    fn preprocess_batch(
+        &self,
+        sources: &[&Source],
+        jobs: usize,
+    ) -> Option<Vec<Result<(), CompileError>>> {
+        use rayon::prelude::*;
+        // Slice 3a (FLEX-1): `preprocess` is pure per source — it
+        // takes no symbol table or unit, touches no cache, and
+        // reads only `self.defines` (immutable during a compile)
+        // plus the source/includes on disk; the parser is a fresh
+        // per-call instance. Rayon `collect` keeps input order;
+        // `jobs <= 1` / singletons stay serial (driver fallback).
+        if jobs <= 1 || sources.len() <= 1 {
+            return None;
+        }
+        let threads = jobs.min(sources.len());
+        let pool = rayon::ThreadPoolBuilder::new()
+            .num_threads(threads)
+            .build()
+            .ok()?;
+        Some(pool.install(|| {
+            sources
+                .par_iter()
+                .map(|source| self.preprocess(source))
+                .collect()
+        }))
+    }
+
     fn parse1(
         &self,
         source: &Source,

@@ -1,14 +1,15 @@
-//! `SwcCache` spike — load + memoize SWCs by path/mtime.
+//! `SwcCache` spike — load + memoize SWCs by path/mtime (mirrors
+//! `flex2.compiler.swc.SwcCache`, deliberately small scope).
 //!
 //! Mirrors the two-level idea from `flex2.compiler.swc.SwcCache`
 //! (per-SWC LRU + directory scan) with a deliberately small scope:
 //! whole-`catalog.xml` parse on load, mtime check for staleness.
 //! Eviction policy and RSL handling stay future work.
 //!
-//! Directory loads (`load_path`/`load_recursive`) honor the `jobs` knob
-//! (slice 1, FLEX-1): with `jobs > 1` per-file reads run on a rayon pool,
-//! but insertion/eviction/return order and first-error reporting stay in
-//! input order, so every `jobs` value yields identical state/diagnostics.
+//! Directory/bulk loads honor `jobs` (FLEX-1 slices 1/3a): reads may
+//! run on a rayon pool, but insertion — eviction, returned order,
+//! first-error reporting — stays in input order. See
+//! `docs/workflow/parallelize.md`.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -45,21 +46,14 @@ pub enum CacheError {
     Archive(#[from] ArchiveError),
 }
 
-/// Minimal `SwcCache`.
-///
-/// Mirrors the two-level idea from `flex2.compiler.swc.SwcCache`
-/// (per-SWC `SwcLRUCache` + directory scan) with a deliberately small
-/// scope: whole-`catalog.xml` parse on load, mtime check
-/// for staleness. `Clone` is a deep copy (archive bytes included) so
+/// Minimal `SwcCache` (see module doc). `Clone` is a deep copy so
 /// multi-target invocations can share one parse across targets.
-/// Directory loads honor `set_jobs` (see [`SwcCache::load_path`]);
-/// the cache itself stays single-writer — parallel workers only run
-/// the pure per-file read, never touch the map.
+/// Loads honor `set_jobs`; the cache stays single-writer — parallel
+/// workers only run the pure per-file read, never touch the map.
 ///
-/// Differences from Java, by choice: eviction is FIFO on insertion order
-/// (approximating `SwcLRUCache`'s `CACHE_INITIAL_SIZE`/`CACHE_MAX_SIZE`
-/// without usage tracking), and `lazy_read` is accepted for API parity but
-/// reads stay eager in memory (the largest real `library.swf` is ~2 MB).
+/// Differences from Java, by choice: eviction is FIFO on insertion
+/// order (not usage-tracked LRU), and `lazy_read` is accepted for
+/// API parity but reads stay eager (largest real `library.swf` ~2 MB).
 #[derive(Debug, Clone)]
 pub struct SwcCache {
     entries: HashMap<String, CachedSwc>,
@@ -97,9 +91,8 @@ impl SwcCache {
         }
     }
 
-    /// Set the worker count for directory loads; `0` normalizes to
-    /// `1` (serial baseline). Ordering never depends on this value:
-    /// reads may finish in any order, insertion is in input order.
+    /// Set the worker count for directory/bulk loads (`0` = serial).
+    /// Ordering never depends on this value: insertion is input-ordered.
     pub fn set_jobs(&mut self, jobs: usize) {
         self.jobs = jobs.max(1);
     }
@@ -169,26 +162,16 @@ impl SwcCache {
     /// Load one `.swc` file (or exploded directory holding `catalog.xml`).
     pub fn load(&mut self, path: &Path) -> Result<String, CacheError> {
         let location = path.to_string_lossy().into_owned();
-        let mtime = file_mtime(path);
-
-        let fresh = self.use_cache
-            && match self.entries.get(&location) {
-                Some(hit) => hit.modified == mtime,
-                None => false,
-            };
-        if fresh {
-            return Ok(location);
+        let mut reads = self.read_units(std::slice::from_ref(&path.to_path_buf()));
+        match reads.pop() {
+            Some(Ok(Some(entry))) => {
+                self.insert(location.clone(), entry);
+                Ok(location)
+            }
+            Some(Ok(None)) => Ok(location),
+            Some(Err(err)) => Err(err),
+            None => Err(CacheError::NotFound(location)),
         }
-
-        let (archive, catalog) = read_catalog_at(path)?;
-        let entry = CachedSwc {
-            location: location.clone(),
-            modified: mtime,
-            archive,
-            catalog,
-        };
-        self.insert(location.clone(), entry);
-        Ok(location)
     }
 
     /// Scan one path: a single `.swc` file, or a directory (one level,
@@ -205,13 +188,9 @@ impl SwcCache {
         self.load_files(&names)
     }
 
-    /// Recursively scan a directory tree for `.swc` files (same
-    /// `*.swc` / skip-`*-generated.swc` filter as [`SwcCache::load_path`]).
-    ///
-    /// The real SDK `frameworks/` tree nests SWCs up to three levels deep
-    /// (`libs/air/`, `libs/player/<ver>/`, `locale/<xx>/`), which a
-    /// one-level scan misses — this is the entry point for whole-tree
-    /// verification (`SwcCache.getSwcs` callers pass several dirs instead).
+    /// Recursively scan a tree for `.swc` files (same filter as
+    /// [`load_path`](Self::load_path)); the SDK `frameworks/` tree
+    /// nests SWCs three levels deep, which a one-level scan misses.
     pub fn load_recursive(&mut self, root: &Path) -> Result<Vec<String>, CacheError> {
         if !root.exists() {
             return Err(CacheError::NotFound(root.to_string_lossy().into_owned()));
@@ -226,33 +205,77 @@ impl SwcCache {
         self.load_files(&names)
     }
 
-    /// Load every path, returning locations in input order.
-    ///
-    /// `jobs = 1` is the historical serial loop: the first error in
-    /// input order stops the load with earlier entries inserted.
-    /// `jobs > 1` parallelizes only the pure read step
-    /// ([`read_catalog_at`]: archive open + catalog parse, no shared
-    /// state) on a rayon pool capped at the miss count, then inserts
-    /// sequentially in input order — stopping at the same first
-    /// error with the same prior insertions — so cache state,
-    /// eviction counts, returned order and the reported error are
-    /// identical for every `jobs` value.
+    /// Load every path as one archive, returning locations in input
+    /// order. The first error in input order stops the load with
+    /// earlier entries inserted (see [`load_many`](Self::load_many)
+    /// for the continue-on-error bulk form); identical for every
+    /// `jobs` value because insertion is sequential in input order.
     fn load_files(&mut self, paths: &[PathBuf]) -> Result<Vec<String>, CacheError> {
-        if self.jobs <= 1 || paths.len() <= 1 {
-            let mut loaded = Vec::with_capacity(paths.len());
-            for p in paths {
-                loaded.push(self.load(p)?);
+        let mut loaded = Vec::with_capacity(paths.len());
+        for (path, read) in paths.iter().zip(self.read_units(paths)) {
+            match read? {
+                None => loaded.push(path.to_string_lossy().into_owned()),
+                Some(entry) => {
+                    let location = entry.location.clone();
+                    self.insert(location.clone(), entry);
+                    loaded.push(location);
+                }
             }
-            return Ok(loaded);
         }
-        // Slot `i` is `None` for a fresh cache hit, else the read
-        // result for `paths[i]`; misses fill in pool order of
-        // completion but land in their input slots.
+        Ok(loaded)
+    }
+
+    /// Load each path as one archive (file or exploded dir), one
+    /// result per path in input order, continuing past failures
+    /// (the locale-dir bulk loader, slice 3a — unlike
+    /// [`load_path`](Self::load_path)'s first-error stop). Hits are
+    /// `Ok` without reinsertion; inserts stay in input order.
+    pub fn load_many(&mut self, paths: &[PathBuf]) -> Vec<Result<String, CacheError>> {
+        let mut out = Vec::with_capacity(paths.len());
+        for (path, read) in paths.iter().zip(self.read_units(paths)) {
+            match read {
+                Err(err) => out.push(Err(err)),
+                Ok(None) => out.push(Ok(path.to_string_lossy().into_owned())),
+                Ok(Some(entry)) => {
+                    let location = entry.location.clone();
+                    self.insert(location.clone(), entry);
+                    out.push(Ok(location));
+                }
+            }
+        }
+        out
+    }
+
+    /// Resolve each unit without inserting: `Ok(None)` = fresh cache
+    /// hit, `Ok(Some(entry))` = miss read, `Err` = read failure.
+    /// `jobs > 1` reads misses on a rayon pool (results land in
+    /// input slots); reads are pure (`read_catalog_at`), so upfront
+    /// hit/mtime snapshots change no observable state vs serial.
+    fn read_units(&self, paths: &[PathBuf]) -> Vec<Result<Option<CachedSwc>, CacheError>> {
         let locations: Vec<String> = paths
             .iter()
             .map(|p| p.to_string_lossy().into_owned())
             .collect();
         let modified: Vec<Option<i64>> = paths.iter().map(|p| file_mtime(p)).collect();
+        let entry = |i: usize, archive: SwcArchive, catalog: SwcCatalog| CachedSwc {
+            location: locations[i].clone(),
+            modified: modified[i],
+            archive,
+            catalog,
+        };
+        if self.jobs <= 1 || paths.len() <= 1 {
+            return (0..paths.len())
+                .map(|i| {
+                    let fresh = self.use_cache
+                        && matches!(self.entries.get(&locations[i]), Some(hit) if hit.modified == modified[i]);
+                    if fresh {
+                        Ok(None)
+                    } else {
+                        read_catalog_at(&paths[i]).map(|(a, c)| Some(entry(i, a, c)))
+                    }
+                })
+                .collect();
+        }
         let miss: Vec<usize> = (0..paths.len())
             .filter(|&i| {
                 !(self.use_cache
@@ -261,36 +284,23 @@ impl SwcCache {
             .collect();
         let mut slots: Vec<Option<Result<(SwcArchive, SwcCatalog), CacheError>>> = Vec::new();
         slots.resize_with(paths.len(), || None);
-        let read_results = read_misses(paths, &miss, self.jobs);
-        for (slot, result) in miss.iter().zip(read_results) {
+        for (slot, result) in miss.iter().zip(read_misses(paths, &miss, self.jobs)) {
             slots[*slot] = Some(result);
         }
-        let mut loaded = Vec::with_capacity(paths.len());
-        for (i, slot) in slots.into_iter().enumerate() {
-            match slot {
-                None => loaded.push(locations[i].clone()),
-                Some(Err(err)) => return Err(err),
-                Some(Ok((archive, catalog))) => {
-                    self.insert(
-                        locations[i].clone(),
-                        CachedSwc {
-                            location: locations[i].clone(),
-                            modified: modified[i],
-                            archive,
-                            catalog,
-                        },
-                    );
-                    loaded.push(locations[i].clone());
-                }
-            }
-        }
-        Ok(loaded)
+        slots
+            .into_iter()
+            .enumerate()
+            .map(|(i, slot)| match slot {
+                None => Ok(None),
+                Some(Ok((archive, catalog))) => Ok(Some(entry(i, archive, catalog))),
+                Some(Err(err)) => Err(err),
+            })
+            .collect()
     }
 }
 
-/// Read the miss paths concurrently; results stay in `miss` order
-/// (rayon's indexed `par_iter` collect is order-preserving). A pool
-/// that fails to build falls back to the serial reads.
+/// Read misses concurrently (rayon collect is order-preserving);
+/// a pool that fails to build falls back to serial reads.
 fn read_misses(
     paths: &[PathBuf],
     miss: &[usize],
@@ -309,11 +319,8 @@ fn read_misses(
     }
 }
 
-/// Directory-scan filter: Java `SwcCache.getSwcs`
-/// (`SwcCache.java:66,219-220`) skips `*-generated.swc` by filename
-/// suffix (`GENSWC_EXTENSION`) — the name IS the reference
-/// mechanism here (no creation-site kind exists for on-disk SWCs),
-/// so this stays name-based by design.
+/// Directory-scan filter: Java `SwcCache.getSwcs` skips
+/// `*-generated.swc` by filename suffix (name-based by design).
 fn is_cacheable_swc(p: &Path) -> bool {
     p.is_file()
         && p.extension().is_some_and(|x| x == "swc")
@@ -372,9 +379,8 @@ fn read_catalog_at(path: &Path) -> Result<(SwcArchive, SwcCatalog), CacheError> 
         })?;
         let catalog = crate::catalog::parse_catalog_xml(&text)
             .map_err(crate::archive::ArchiveError::Catalog)?;
-        // Exploded SWCs (`SwcDirectoryArchive`) keep payloads as loose
-        // files; preload each catalog library payload so the link-side
-        // `library.swf` index reads from memory like zipped archives.
+        // Exploded SWCs: preload library payloads (loose files) so the
+        // link-side index reads from memory like zipped archives.
         let mut entries =
             HashMap::from([(crate::archive::CATALOG_XML.to_string(), text.into_bytes())]);
         for library_path in catalog.libraries.keys() {

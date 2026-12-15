@@ -98,3 +98,69 @@ fn structural_validation_rejects_duplicates_and_bad_frames() {
     let error = parse_project_str(bad_size).expect_err("bad size");
     assert!(error.message.contains("default-size"), "{}", error.message);
 }
+
+/// Slice 3a (map item 8): `flex.toml` carries `jobs` like any
+/// other scalar — integer, numeric-string, and `"auto"` forms
+/// merge (target over `[compiler]`) and reach the driver argv as
+/// `--jobs=…`, resolving to the same `effective_jobs()` as the
+/// equivalent CLI flag. (CLI-beats-project is pinned end-to-end
+/// in `project_toml_run`.)
+#[test]
+fn jobs_key_merges_and_reaches_effective_jobs() {
+    use mxmlc_cli::cli::config_args::mxmlc_args::MxmlcArgs;
+
+    let effective = |text: &str| {
+        let file = parse_project_str(text).expect("parse project");
+        let targets = file.resolved_targets(Path::new("/proj"));
+        let argv = compile_one_argv(&targets[0]);
+        let parsed = MxmlcArgs::parse_compat(&argv).expect("argv parses");
+        (
+            targets[0].compiler.jobs.clone(),
+            argv,
+            parsed.compiler.effective_jobs(),
+        )
+    };
+
+    // Integer form.
+    let (jobs, argv, want) = effective(
+        "[compiler]\njobs = 4\n\n[[target]]\nmain = \"TinyMain.as\"\noutput = \"out.swf\"\n",
+    );
+    assert_eq!(jobs.as_deref(), Some("4"));
+    assert!(argv.iter().any(|a| a == "--jobs=4"), "{argv:?}");
+    assert_eq!(want, 4);
+
+    // Numeric-string form.
+    let (jobs, argv, want) =
+        effective("[compiler]\njobs = \"3\"\n\n[[target]]\nmain = \"TinyMain.as\"\n");
+    assert_eq!(jobs.as_deref(), Some("3"));
+    assert!(argv.iter().any(|a| a == "--jobs=3"), "{argv:?}");
+    assert_eq!(want, 3);
+
+    // `"auto"` form resolves to available parallelism, like the
+    // bare CLI flag.
+    let auto = std::thread::available_parallelism().map_or(1, std::num::NonZero::get);
+    let (jobs, argv, want) =
+        effective("[compiler]\njobs = \"auto\"\n\n[[target]]\nmain = \"TinyMain.as\"\n");
+    assert_eq!(jobs.as_deref(), Some("auto"));
+    assert!(argv.iter().any(|a| a == "--jobs=auto"), "{argv:?}");
+    assert_eq!(want, auto);
+
+    // Per-target table wins over `[compiler]` defaults.
+    let (jobs, argv, want) = effective(
+        "[compiler]\njobs = 2\n\n[[target]]\nmain = \"TinyMain.as\"\ncompiler = { jobs = 4 }\n",
+    );
+    assert_eq!(jobs.as_deref(), Some("4"));
+    assert!(argv.iter().any(|a| a == "--jobs=4"), "{argv:?}");
+    assert_eq!(want, 4);
+
+    // Absent stays absent (serial baseline; no flag emitted).
+    let file = parse_project_str("[[target]]\nmain = \"TinyMain.as\"\n").expect("parse");
+    let targets = file.resolved_targets(Path::new("/proj"));
+    assert_eq!(targets[0].compiler.jobs, None);
+    assert!(
+        !compile_one_argv(&targets[0])
+            .iter()
+            .any(|a| a.starts_with("--jobs")),
+        "no jobs flag when unset"
+    );
+}

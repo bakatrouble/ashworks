@@ -127,6 +127,31 @@ pub struct CompilerOptions {
     pub default_frame_rate: Option<i64>,
     /// `[max-recursion-depth, max-execution-time]`.
     pub default_script_limits: Option<Vec<i64>>,
+    /// Parallel worker count (port-only `-jobs`; slice 3a). Accepts
+    /// an integer (`jobs = 4`), a numeric string, or `"auto"`
+    /// (available parallelism); stored verbatim as the CLI scalar
+    /// and range-validated by the driver like a CLI `-jobs`.
+    #[serde(default, deserialize_with = "deserialize_jobs")]
+    pub jobs: Option<String>,
+}
+
+/// Accept a TOML integer, numeric string, or `"auto"` for `jobs`.
+fn deserialize_jobs<'de, D>(deserializer: D) -> Result<Option<String>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    #[derive(serde::Deserialize)]
+    #[serde(untagged)]
+    enum JobsInput {
+        Int(i64),
+        Text(String),
+    }
+    JobsInput::deserialize(deserializer).map(|input| {
+        Some(match input {
+            JobsInput::Int(value) => value.to_string(),
+            JobsInput::Text(value) => value,
+        })
+    })
 }
 
 /// `[project]` section.

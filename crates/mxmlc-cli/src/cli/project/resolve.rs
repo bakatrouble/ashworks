@@ -115,6 +115,7 @@ fn merge_compiler(defaults: &CompilerOptions, own: &CompilerOptions) -> Compiler
         .default_script_limits
         .clone()
         .or_else(|| merged.default_script_limits.clone());
+    merged.jobs = own.jobs.clone().or_else(|| merged.jobs.clone());
     merged
 }
 
