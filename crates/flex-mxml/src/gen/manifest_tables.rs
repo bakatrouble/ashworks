@@ -26,10 +26,23 @@ pub(crate) fn spark_family_class(local: &str) -> Option<String> {
 }
 
 /// Mx-namespace families: collections-sort, advanced-grid columns,
-/// charts/series/axes and OLAP classes
-/// (`mx-manifest.xml:148-149,231-263,281,305-311`).
+/// charts/series/axes, OLAP and graphics classes
+/// (`mx-manifest.xml:40-43,86,100-101,126-127,146-149,231-263,281,305-311`).
 pub(crate) fn mx_family_class(local: &str) -> Option<String> {
     Some(match local {
+        "BitmapFill"
+        | "BitmapFillMode"
+        | "BitmapScaleMode"
+        | "BitmapSmoothingQuality"
+        | "GradientEntry"
+        | "LinearGradient"
+        | "LinearGradientStroke"
+        | "RadialGradient"
+        | "RadialGradientStroke"
+        | "SolidColor"
+        | "SolidColorStroke" => {
+            format!("mx.graphics.{local}")
+        }
         "Sort" | "SortField" => format!("mx.collections.{local}"),
         "AdvancedDataGridColumn" => {
             "mx.controls.advancedDataGridClasses.AdvancedDataGridColumn".to_string()

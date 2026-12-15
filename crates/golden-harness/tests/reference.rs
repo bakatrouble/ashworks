@@ -4,7 +4,7 @@
 //! results, generated once; default runs do not invoke Java. Set
 //! `GOLDEN_LIVE_REFERENCE=1` (with `FLEX_HOME`) to recompile every case.
 
-use golden_harness::corpus::{corpus, sdk_src_dir, workspace_root};
+use golden_harness::corpus::{corpus, workspace_root};
 use golden_harness::normalize::NormRoots;
 use golden_harness::reference::{
     blessed_mxmlc, compare_case, require_reference, run_reference, virtual_workdir,
@@ -31,9 +31,8 @@ fn reference_parity_all_cases() {
     let mut failures: Vec<String> = Vec::new();
     let mut checked = 0;
     for case in corpus() {
-        let src = sdk_src_dir().join(case.src);
         let workdir = scratch.join(case.name);
-        let live = run_reference(&mxmlc, &flex_home, &src, &workdir).expect("run blessed mxmlc");
+        let live = run_reference(&mxmlc, &flex_home, &case, &workdir).expect("run blessed mxmlc");
         // Keep the live artifacts when asked, so a refresh can be diffed
         // against the stored goldens before anything is overwritten.
         if let Ok(save) = std::env::var("GOLDEN_SAVE_DIR") {
@@ -63,7 +62,7 @@ fn reference_parity_all_cases() {
         // concordance logic): one retry, pass if either run matches.
         let retry_dir = scratch.join(format!("{}-retry", case.name));
         let retry =
-            run_reference(&mxmlc, &flex_home, &src, &retry_dir).expect("retry blessed mxmlc");
+            run_reference(&mxmlc, &flex_home, &case, &retry_dir).expect("retry blessed mxmlc");
         let retry_roots = NormRoots {
             flex_home: flex_home.clone(),
             workdir: virtual_workdir().to_string_lossy().into_owned(),

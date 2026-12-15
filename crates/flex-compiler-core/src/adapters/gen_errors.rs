@@ -18,26 +18,37 @@ pub(crate) fn parse_generated(
     text: &str,
     generated: &flex_mxml::r#gen::Generated,
 ) -> Result<asc_frontend::ast::Program, CompileError> {
-    match asc_frontend::parser::parse(&generated.code) {
+    // The reference ASC pass expands `include` directives while
+    // scanning the generated class (`Parser.java:4780-4828`), so script
+    // bodies that include sibling files compile with the spliced text
+    // (and a missing sibling reports the open error at its MXML line).
+    let expanded = super::gen_includes::expand_generated_includes(source, text, generated)?;
+    match asc_frontend::parser::parse(&expanded.code) {
         Ok(program) => Ok(program),
-        Err(err) => Err(match remap_line(text, generated, err.line) {
-            Some(mxml_line) => {
-                let path = embed::display_path(source);
-                let lines: Vec<&str> = text.lines().collect();
-                let body = report::error_line(
-                    &path,
-                    i32::try_from(mxml_line).unwrap_or(i32::MAX),
-                    &err.message,
-                    &lines,
-                );
-                CompileError::ReportedDiagnostics {
-                    source: source.name.clone(),
-                    body,
-                    errors: 1,
+        Err(err) => Err(
+            match remap_line(
+                text,
+                generated,
+                expanded.original_line(err.line, err.offset),
+            ) {
+                Some(mxml_line) => {
+                    let path = embed::display_path(source);
+                    let lines: Vec<&str> = text.lines().collect();
+                    let body = report::error_line(
+                        &path,
+                        i32::try_from(mxml_line).unwrap_or(i32::MAX),
+                        &err.message,
+                        &lines,
+                    );
+                    CompileError::ReportedDiagnostics {
+                        source: source.name.clone(),
+                        body,
+                        errors: 1,
+                    }
                 }
-            }
-            None => fail(source, Stage::Generate, err.to_string()),
-        }),
+                None => fail(source, Stage::Generate, err.to_string()),
+            },
+        ),
     }
 }
 
@@ -211,7 +222,11 @@ fn fill_root_boilerplate(
 /// Generated line → MXML line: the emitter line map when present, else
 /// the Script embed containing the line (Script bodies embed verbatim;
 /// body segment `i` sits on MXML line `script tag line + i`).
-fn remap_line(text: &str, generated: &flex_mxml::r#gen::Generated, gen_line: u32) -> Option<u32> {
+pub(crate) fn remap_line(
+    text: &str,
+    generated: &flex_mxml::r#gen::Generated,
+    gen_line: u32,
+) -> Option<u32> {
     let gen_line = usize::try_from(gen_line).ok()?;
     for mapping in &generated.line_map {
         if gen_line >= mapping.gen_line && gen_line < mapping.gen_line + mapping.gen_lines {

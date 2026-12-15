@@ -5,7 +5,7 @@ use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
-use crate::corpus::{Case, case_dir};
+use crate::corpus::{Case, case_dir, sdk_src_dir};
 use crate::inflate::swf_uncompressed;
 use crate::normalize::{NormRoots, canonicalize_link_report, normalize};
 use crate::sha256::sha256_hex;
@@ -29,11 +29,13 @@ pub fn require_reference() -> bool {
     std::env::var("GOLDEN_REQUIRE_REFERENCE").as_deref() == Ok("1")
 }
 
-/// Compile one source file with the reference SDK in an isolated workdir.
+/// Compile one corpus case with the reference SDK in an isolated workdir.
 ///
-/// Copies `<src-basename>` into
-/// `workdir`, runs `mxmlc -link-report=link-report.xml -output output.swf
-/// <basename>` with `PLAYERGLOBAL_HOME` defaulting to
+/// Stages the case's files per its corpus staging plan
+/// ([`Case::staged_files`]: main source at its `root:`-relative path
+/// plus `pkg:`/`sib:` siblings) into `workdir`, then runs
+/// `mxmlc -link-report=link-report.xml -output output.swf
+/// <staged-rel-src>` with `PLAYERGLOBAL_HOME` defaulting to
 /// `$FLEX_HOME/frameworks/libs/player` (see reference-build.md §7 gotcha).
 pub struct ReferenceOutput {
     pub exit_code: i32,
@@ -47,8 +49,12 @@ pub struct ReferenceOutput {
 pub const REFERENCE_LOCALE: &str = "C";
 
 /// JVM arguments pinned for every reference compile: a constant identity
-/// hash makes `Object.hashCode()`-ordered iteration deterministic.
-pub const REFERENCE_JVM_ARGS: &str = "-XX:+UnlockExperimentalVMOptions -XX:hashCode=2";
+/// hash makes `Object.hashCode()`-ordered iteration deterministic, and
+/// headless AWT keeps image transcoding (`@Embed` jpg) from requiring
+/// an X11 display (probed: without it the reference aborts with
+/// "Can't connect to X11 window server" on jpg embeds).
+pub const REFERENCE_JVM_ARGS: &str =
+    "-Djava.awt.headless=true -XX:+UnlockExperimentalVMOptions -XX:hashCode=2";
 
 /// Shell run inside `unshare -Urm`. `$1` is the real per-run directory,
 /// `$2` the fixed virtual path it is bind-mounted at, `$3...` the reference
@@ -74,18 +80,23 @@ pub fn virtual_workdir() -> PathBuf {
 pub fn run_reference(
     mxmlc: &Path,
     flex_home: &str,
-    src_file: &Path,
+    case: &Case,
     workdir: &Path,
 ) -> Result<ReferenceOutput, String> {
     std::fs::create_dir_all(workdir)
         .map_err(|e| format!("create golden workdir {}: {e}", workdir.display()))?;
     let real = std::fs::canonicalize(workdir)
         .map_err(|e| format!("canonicalize golden workdir {}: {e}", workdir.display()))?;
-    let base = src_file
-        .file_name()
-        .ok_or_else(|| format!("src has no basename: {}", src_file.display()))?;
-    std::fs::copy(src_file, real.join(base))
-        .map_err(|e| format!("stage golden source {}: {e}", src_file.display()))?;
+    for (src, dest) in case.staged_files(&sdk_src_dir())? {
+        let dst = real.join(&dest);
+        if let Some(parent) = dst.parent() {
+            std::fs::create_dir_all(parent)
+                .map_err(|e| format!("create stage dir {}: {e}", parent.display()))?;
+        }
+        std::fs::copy(&src, &dst)
+            .map_err(|e| format!("stage golden source {}: {e}", src.display()))?;
+    }
+    let base = case.staged_rel_src();
     let virt = virtual_workdir();
     std::fs::create_dir_all(&virt)
         .map_err(|e| format!("create virtual workdir {}: {e}", virt.display()))?;

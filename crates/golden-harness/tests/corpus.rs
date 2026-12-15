@@ -5,18 +5,18 @@ use golden_harness::corpus::{blessed_dir, case_dir, corpus, sdk_src_dir, workspa
 use golden_harness::spec::{json_bool, json_int, json_str};
 
 #[test]
-fn corpus_has_ninety_seven_cases() {
+fn corpus_has_ninety_eight_cases() {
     let cases = corpus();
     assert_eq!(
         cases.len(),
-        97,
+        98,
         "curated corpus size changed; update matrix + blessed tree"
     );
     // Names unique.
     let mut names: Vec<&str> = cases.iter().map(|c| c.name).collect();
     names.sort_unstable();
     names.dedup();
-    assert_eq!(names.len(), 97, "duplicate case names");
+    assert_eq!(names.len(), 98, "duplicate case names");
     // Tiers/kinds follow the inventory contract (§8): tier 0..=3 and a
     // known kind per row (reads the `Case` metadata fields).
     for case in &cases {
@@ -115,6 +115,56 @@ fn corpus_flags_parse() {
             assert!(
                 dirs.is_empty(),
                 "unexpected pkg dirs for {}: {dirs:?}",
+                case.name
+            );
+        }
+    }
+}
+
+#[test]
+fn corpus_staging_specs_parse() {
+    let cases = corpus();
+    // Multi-file staging is spec-driven too: only dmv-odg declares a
+    // root:/sib: plan (DataIntro.as beside the staged view).
+    for case in &cases {
+        let specs = case.sibling_specs();
+        if case.name == "dmv-odg" {
+            assert_eq!(
+                case.stage_root_prefix(),
+                Some("frameworks/tests/basicTests"),
+                "root prefix for {}",
+                case.name
+            );
+            assert_eq!(specs.len(), 1, "sib specs for {}", case.name);
+            assert_eq!(specs[0].glob, "DataIntro.as");
+            assert_eq!(specs[0].dest, None);
+            assert_eq!(case.staged_rel_src(), "dmv/views/ODGTests.mxml");
+        } else {
+            assert_eq!(
+                case.stage_root_prefix(),
+                None,
+                "unexpected root prefix for {}",
+                case.name
+            );
+            assert!(
+                specs.is_empty(),
+                "unexpected sib specs for {}: {specs:?}",
+                case.name
+            );
+        }
+    }
+    // Every case's staging plan must resolve against the SDK tree
+    // (dests inside the workdir, sib globs non-empty).
+    let sdk_root = sdk_src_dir();
+    for case in &cases {
+        let files = case
+            .staged_files(&sdk_root)
+            .unwrap_or_else(|e| panic!("staging plan for {}: {e}", case.name));
+        assert!(!files.is_empty(), "empty staging plan for {}", case.name);
+        for (_, dest) in &files {
+            assert!(
+                golden_harness::corpus::normalize_rel(dest).is_some(),
+                "staging dest escapes workdir for {}: {dest}",
                 case.name
             );
         }

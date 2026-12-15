@@ -52,8 +52,22 @@ fn spark_manifest_family_classes_resolve_outside_components() {
 
 #[test]
 fn mx_manifest_family_classes_resolve_outside_controls() {
-    // `mx-manifest.xml:82,148-149,231-263,281,305-311`.
+    // `mx-manifest.xml:40-43,82,86,100-101,126-127,146-149,231-263,281,305-311`.
     for (local, class) in [
+        ("BitmapFill", "mx.graphics.BitmapFill"),
+        ("BitmapFillMode", "mx.graphics.BitmapFillMode"),
+        ("BitmapScaleMode", "mx.graphics.BitmapScaleMode"),
+        (
+            "BitmapSmoothingQuality",
+            "mx.graphics.BitmapSmoothingQuality",
+        ),
+        ("GradientEntry", "mx.graphics.GradientEntry"),
+        ("LinearGradient", "mx.graphics.LinearGradient"),
+        ("LinearGradientStroke", "mx.graphics.LinearGradientStroke"),
+        ("RadialGradient", "mx.graphics.RadialGradient"),
+        ("RadialGradientStroke", "mx.graphics.RadialGradientStroke"),
+        ("SolidColor", "mx.graphics.SolidColor"),
+        ("SolidColorStroke", "mx.graphics.SolidColorStroke"),
         ("FormItem", "mx.containers.FormItem"),
         ("Sort", "mx.collections.Sort"),
         ("SortField", "mx.collections.SortField"),

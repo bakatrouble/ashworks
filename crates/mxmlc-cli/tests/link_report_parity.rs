@@ -15,8 +15,10 @@
 //!
 //! Needs the reference SDK (`FLEX_HOME`) and the SDK source checkout
 //! (in-tree `apache-flex-sdk-4.16.1-src`, overridable with `FLEX_SDK_SRC`);
-//! skips otherwise. Single-file staging mirrors `tests/collect_blessed.sh`
-//! (absolute target path, so report names normalize to `<WORKDIR>/…`).
+//! skips otherwise. Staging mirrors `tests/collect_blessed.sh` via the
+//! corpus staging plan (`golden_harness::corpus_stage`: main source at
+//! its `root:`-relative path plus `pkg:`/`sib:` siblings; absolute
+//! target path, so report names normalize to `<WORKDIR>/…`).
 
 #![allow(
     clippy::unwrap_used,
@@ -84,6 +86,31 @@ struct CaseTally {
     row: String,
 }
 
+/// Stage one case into `dir` per its corpus plan (or single-file when
+/// the blessed dir has no matching corpus row); returns the staged
+/// main-source rel path.
+fn stage_case_files(
+    dir: &Path,
+    case: Option<&golden_harness::corpus::Case>,
+    src: &Path,
+    sdk_src: &Path,
+) -> Result<String, String> {
+    if let Some(case) = case {
+        for (from, dest) in &case.staged_files(sdk_src)? {
+            let to = dir.join(dest);
+            if let Some(parent) = to.parent() {
+                std::fs::create_dir_all(parent).expect("stage parent dir");
+            }
+            std::fs::copy(from, &to).expect("stage target");
+        }
+        Ok(case.staged_rel_src())
+    } else {
+        let base = src.file_name().unwrap().to_string_lossy().into_owned();
+        std::fs::copy(src, dir.join(&base)).expect("stage target");
+        Ok(base)
+    }
+}
+
 /// Compile one blessed case and diff its link report (exact then structural).
 fn check_case(case: &str, cases_root: &Path, sdk_src: &Path, flex_home: &str) -> CaseTally {
     let case_dir = cases_root.join(case);
@@ -105,9 +132,23 @@ fn check_case(case: &str, cases_root: &Path, sdk_src: &Path, flex_home: &str) ->
         };
     }
     let dir = scratch(case);
-    let base = src.file_name().unwrap().to_string_lossy().into_owned();
-    std::fs::copy(&src, dir.join(&base)).expect("stage target");
-    let target = dir.join(&base);
+    // Stage per the corpus staging plan (root:/sib:/pkg: flags), the
+    // same layout tests/collect_blessed.sh blessed with.
+    let corpus_case = golden_harness::corpus::corpus()
+        .into_iter()
+        .find(|c| c.name == case);
+    let staged_rel = match stage_case_files(&dir, corpus_case.as_ref(), &src, sdk_src) {
+        Ok(rel) => rel,
+        Err(e) => {
+            return CaseTally {
+                exact: false,
+                structural: false,
+                no_report: false,
+                row: format!("{case}: STAGING-ERROR {e}"),
+            };
+        }
+    };
+    let target = dir.join(&staged_rel);
     let out = Command::new(exe())
         .current_dir(&dir)
         .env("FLEX_HOME", flex_home)

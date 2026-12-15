@@ -20,6 +20,12 @@ cd "$(dirname "$0")/.."   # workspace root
 
 FLEX_HOME="${FLEX_HOME:-/home/user/Applications/apache-flex-sdk-4.16.1-bin}"
 export FLEX_HOME
+# Pin the reference JVM/locale exactly like the Rust harness
+# (golden_harness::reference::run_reference): headless AWT so @Embed
+# jpg transcoding needs no X11 display, constant identity hash for
+# deterministic iteration, C locale.
+export SETUP_SH_VMARGS="${SETUP_SH_VMARGS:--Djava.awt.headless=true -XX:+UnlockExperimentalVMOptions -XX:hashCode=2}"
+export LC_ALL=C
 # Gotcha (reference-build.md §7): no -Denv / env.properties lookup — plain env only.
 export PLAYERGLOBAL_HOME="$FLEX_HOME/frameworks/libs/player"
 SRC_ROOT="${FLEX_SDK_SRC:-$PWD/apache-flex-sdk-4.16.1-src}"
@@ -119,6 +125,70 @@ while IFS=$'\t' read -r name tier kind src flags; do
   mkdir -p "$case_dir"
   base="$(basename "$src")"
   w="$WORK/$name"
+  # Multi-file staging plan (corpus.tsv root:/sib:/pkg: flags), same
+  # rules as golden_harness::corpus_stage::Case::staged_files:
+  #   root:<sdk-rel-prefix> — stage the main source at that depth
+  #     under the workdir (compile arg = staged rel path), so `../`
+  #     asset references resolve inside the workdir;
+  #   sib:<glob>[=<dest-dir>] — files matching <glob> relative to the
+  #     source's SDK directory, staged beside the staged source (or
+  #     into <dest-dir> relative to the staged source directory);
+  #   pkg:<dir> — every .fxg sibling into <dir> under the workdir.
+  # The plan (src<TAB>dest lines) is validated once per case; dests
+  # must stay inside the workdir and every sib glob must match.
+  staged_rel="$base"
+  root_prefix=""
+  oldifs="$IFS"; IFS=','
+  for flag in $flags; do
+    case "$flag" in
+      root:*) root_prefix="${flag#root:}" ;;
+    esac
+  done
+  IFS="$oldifs"
+  if [ -n "$root_prefix" ]; then
+    staged_rel="${src#$root_prefix}"
+    staged_rel="${staged_rel#/}"
+  fi
+  src_dir_rel="$(dirname "$src")"
+  staged_dir="$(dirname "$staged_rel")"
+  [ "$staged_dir" = "." ] && staged_dir=""
+  plan="$WORK/$name.plan"
+  : > "$plan"
+  printf '%s\t%s\n' "$src_file" "$staged_rel" >> "$plan"
+  plan_ok=1
+  oldifs="$IFS"; IFS=','
+  for flag in $flags; do
+    case "$flag" in
+      pkg:*)
+        pkgdir="${flag#pkg:}"
+        for sib in "$SRC_ROOT/$src_dir_rel"/*.fxg; do
+          [ -f "$sib" ] || continue
+          printf '%s\t%s\n' "$sib" "$pkgdir/$(basename "$sib")" >> "$plan"
+        done
+        ;;
+      sib:*)
+        spec="${flag#sib:}"
+        glob="${spec%%=*}"; destov=""
+        case "$spec" in *=*) destov="${spec#*=}";; esac
+        matched_any=0
+        for f in "$SRC_ROOT/$src_dir_rel"/$glob; do
+          [ -f "$f" ] || continue
+          matched_any=1
+          rel_from="${f#$SRC_ROOT/$src_dir_rel/}"
+          dest="$(python3 -c 'import posixpath,sys
+staged,rel,ov,base=sys.argv[1:5]
+joined=posixpath.normpath(posixpath.join(staged,ov,base)) if ov else posixpath.normpath(posixpath.join(staged,rel))
+assert not joined.startswith(".."), joined
+print(joined)' "$staged_dir" "$rel_from" "$destov" "$(basename "$f")")" \
+            || { echo "FAIL  $name: sib:$spec dest escapes workdir"; plan_ok=0; break; }
+          printf '%s\t%s\n' "$f" "$dest" >> "$plan"
+        done
+        [ "$matched_any" -eq 1 ] || { echo "FAIL  $name: sib:$spec matched nothing"; plan_ok=0; }
+        ;;
+    esac
+  done
+  IFS="$oldifs"
+  [ "$plan_ok" -eq 1 ] || { echo "FAIL  $name: staging plan invalid"; bless_fail=1; rm -f "$plan"; continue; }
   # Up to 12 mxmlc attempts per bless round; up to 3 bless rounds per case
   # (a rare SWF-level flake can trip the volatile-window cap even when the
   # link-report group agrees — retry the whole round, then fail loudly).
@@ -129,34 +199,16 @@ while IFS=$'\t' read -r name tier kind src flags; do
          "$case_dir"/link-report.xml "$case_dir"/output.swf "$case_dir"/spec.json \
          "$case_dir"/flake-*.xml
   mkdir -p "$w"
-  cp "$src_file" "$w/$base"
-  # Package-form multi-file staging (corpus.tsv pkg:<dir> flags): copy
-  # every .fxg sibling of the source into <dir> under the workdir so
-  # package-form tags (xmlns:local="fxg.views.*") resolve from the
-  # workdir source path, exactly as in the SDK tree layout.
-  case ",$flags," in
-    *,pkg:*)
-      oldifs="$IFS"; IFS=','
-      for flag in $flags; do
-        case "$flag" in
-          pkg:*)
-            pkgdir="${flag#pkg:}"
-            mkdir -p "$w/$pkgdir"
-            for sib in "$SRC_ROOT/$(dirname "$src")"/*.fxg; do
-              [ -f "$sib" ] && cp "$sib" "$w/$pkgdir/"
-            done
-            ;;
-        esac
-      done
-      IFS="$oldifs"
-      ;;
-  esac
+  while IFS=$'\t' read -r p_src p_dest; do
+    mkdir -p "$w/$(dirname "$p_dest")"
+    cp "$p_src" "$w/$p_dest"
+  done < "$plan"
   # Up to 12 attempts; stop once 5 runs agree after canonicalization.
   AGREE=""
   ATTEMPTS=0
   for run in $(seq 1 12); do
     rm -f "$w/link-report.xml" "$w/output.swf"
-    ( cd "$w" && "$MXMLC" "-link-report=$w/link-report.xml" "-output=$w/output.swf" "$base" \
+    ( cd "$w" && "$MXMLC" "-link-report=$w/link-report.xml" "-output=$w/output.swf" "$staged_rel" \
         >"$w/stdout.$run" 2>"$w/stderr.$run" < /dev/null )
     echo "$?" >"$w/exit.$run"
     [ -f "$w/output.swf" ] && cp "$w/output.swf" "$w/output.$run.swf"

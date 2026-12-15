@@ -65,6 +65,13 @@ pub fn validate_mxml_bindings(
     // validation (its own diagnostics come from the ASC pipeline), as
     // does an unresolvable external script (its names are unknowable).
     let mut script_texts = scripts;
+    // Inline `include "…"` directives splice sibling files into the
+    // script bodies (the ASC scanner behavior over the generated
+    // class, `Parser.java:4780-4828`): expand before member collection
+    // so included declarations enter the binding scope, and report a
+    // missing sibling with the reference open error at its MXML line
+    // instead of the undefined-property cascade.
+    expand_script_includes(source, text, &path, &lines, &mut script_texts)?;
     let Some(loaded) = load_external_scripts(source, &externals) else {
         return bail_with_warnings(
             source, &path, &lines, text, &bindings, &syntax, symbols, unit,
@@ -229,6 +236,61 @@ fn syntax_bail(
         body: report::join_blocks(&blocks),
         errors,
     })
+}
+
+/// Splice `include "…"` targets into each inline Script body against
+/// the MXML file's directory. A missing target fails with the
+/// reference `Unable to open included file` diagnostic at its MXML
+/// line (body-relative line plus the body's start line in `text`,
+/// located by verbatim search with a forward cursor so identical
+/// bodies keep their own occurrences).
+fn expand_script_includes(
+    source: &Source,
+    text: &str,
+    path: &str,
+    lines: &[&str],
+    bodies: &mut [String],
+) -> Result<(), CompileError> {
+    let on_disk = source.file_path.is_some() || std::path::Path::new(&source.name).exists();
+    let mut cursor = 0usize;
+    for body in bodies.iter_mut() {
+        let start_line = u32::try_from(text[cursor.min(text.len())..].find(body.as_str()).map_or(
+            0,
+            |rel| {
+                cursor += rel + body.len();
+                text[..cursor - body.len()].matches('\n').count()
+            },
+        ))
+        .unwrap_or(u32::MAX)
+            + 1;
+        if on_disk {
+            let missing: Vec<(u32, String)> = super::source_text::include_diagnostics(source, body)
+                .into_iter()
+                .filter(|(_, _, message)| message.starts_with("Unable to open included file"))
+                .map(|(line, _, message)| (line, message))
+                .collect();
+            if !missing.is_empty() {
+                let blocks: Vec<String> = missing
+                    .iter()
+                    .map(|(line, message)| {
+                        report::error_line(
+                            path,
+                            i32::try_from(start_line + line - 1).unwrap_or(i32::MAX),
+                            message,
+                            lines,
+                        )
+                    })
+                    .collect();
+                return Err(CompileError::ReportedDiagnostics {
+                    source: source.name.clone(),
+                    body: report::join_blocks(&blocks),
+                    errors: blocks.len(),
+                });
+            }
+        }
+        *body = super::asc::expand_includes_mapped(source, body).0;
+    }
+    Ok(())
 }
 
 /// Load external `<Script source="...">` bodies relative to the MXML

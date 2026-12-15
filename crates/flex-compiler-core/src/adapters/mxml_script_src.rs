@@ -6,11 +6,13 @@
 //! fragment are reported by the MXML log adapter as
 //! `{fragment-path}({line}):  Error: {msg}` (two spaces, no excerpt).
 //!
-//! The port's generated-AS3 path does not expand `include` directives, so
-//! this pass reads and parses every `source` script up front: a broken
-//! fragment fails at the same position with the same headline. Valid
-//! fragments are common MXML practice; their bodies are a noted gap of the
-//! emitter.
+//! The port's generated-AS3 path does not splice `source` fragments
+//! (the generator drops the tag), so this pass reads and parses every
+//! `source` script up front: a broken fragment fails at the same
+//! position with the same headline. Valid fragments are common MXML
+//! practice; their bodies are a noted gap of the emitter. Inline
+//! `include "…"` directives inside script bodies do expand at
+//! generate time (`gen_includes`, mirroring the ASC scanner).
 
 use std::path::{Path, PathBuf};
 

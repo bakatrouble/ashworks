@@ -68,10 +68,13 @@ impl ElementValidator<'_> {
             return;
         }
         // `@Embed` needs a String-assignable or class-ref lvalue
-        // (`TextParser.java:1007-1017`).
+        // (`TextParser.java:1007-1017`): `String` is assignable to
+        // `Object`, so `Object`-typed properties (e.g.
+        // `spark.primitives.BitmapImage.source`) accept embeds too.
         if value.starts_with("@Embed(") {
             if let Some(ty) = prop.type_name.as_deref()
                 && ty != "String"
+                && ty != "Object"
                 && !accepts_class_ref(Some(ty))
             {
                 self.err(
@@ -164,7 +167,9 @@ impl ElementValidator<'_> {
             return;
         };
         if value.starts_with("@Embed(") {
-            if ty != "String" && !accepts_class_ref(Some(&ty)) {
+            // Same assignability rule as the property arm above
+            // (`TextParser.java:1007-1017`).
+            if ty != "String" && ty != "Object" && !accepts_class_ref(Some(&ty)) {
                 self.err(
                     line,
                     format!("Initializer for '{name}': @Embed may not be used with type {ty}."),

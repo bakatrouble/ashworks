@@ -38,6 +38,7 @@ fn seeded_symbols(flex: &str) -> SymbolTable {
 
     let mut symbols = SymbolTable::default();
     seed_from(&format!("{flex}/spark.swc"), &mut symbols);
+    seed_from(&format!("{flex}/advancedgrids.swc"), &mut symbols);
     seed_from(&format!("{flex}/framework.swc"), &mut symbols);
     seed_from(&format!("{flex}/mx/mx.swc"), &mut symbols);
     seed_from(
@@ -104,6 +105,37 @@ fn unknown_class_has_no_view() {
     }
     assert!(view("spark.components.NoSuchComponent").is_none());
     assert!(view("NoSuchClass").is_none());
+}
+
+#[test]
+fn olap_name_writable_through_interface_getter() {
+    // `IOLAPElement` declares only `get name` (IOLAPElement.as:83);
+    // the setter lives on `OLAPElement` (OLAPElement.as:157). Java
+    // pairs a getter with a superclass setter before deciding
+    // read-only (`TypeTable.java:349-395,927-937`), so `name` is
+    // writable on the OLAP element classes even though the interface
+    // walk visits the getter first.
+    if flexlib().is_none() {
+        eprintln!("SKIP component_info_olap_name: no FLEX_HOME");
+        return;
+    }
+    for qname in [
+        "mx.olap.OLAPDimension",
+        "mx.olap.OLAPAttribute",
+        "mx.olap.OLAPHierarchy",
+    ] {
+        let info = view(qname).unwrap_or_else(|| panic!("{qname} view"));
+        let name = info
+            .properties
+            .get("name")
+            .unwrap_or_else(|| panic!("{qname}.name"));
+        assert!(name.writable, "{qname}.name must be writable");
+        assert_eq!(
+            name.type_name.as_deref(),
+            Some("String"),
+            "{qname}.name type"
+        );
+    }
 }
 
 #[test]

@@ -141,27 +141,65 @@ if [ -n "$CORPUS_FILE" ]; then
     case "$name" in ''|'#'*) continue;; esac
     [ -f "$SDK_SRC/$src" ] || { echo "MISS corpus $name ($src)" >&2; continue; }
     rm -rf "$WORK/corpus-$name"; mkdir -p "$WORK/corpus-$name"
-    cp "$SDK_SRC/$src" "$WORK/corpus-$name/"
-    # Package-form multi-file staging (corpus.tsv pkg:<dir> flags), same
-    # rule as tests/collect_blessed.sh.
-    case ",$flags," in
-      *,pkg:*)
-        oldifs="$IFS"; IFS=','
-        for flag in $flags; do
-          case "$flag" in
-            pkg:*)
-              pkgdir="${flag#pkg:}"
-              mkdir -p "$WORK/corpus-$name/$pkgdir"
-              for sib in "$SDK_SRC/$(dirname "$src")"/*.fxg; do
-                [ -f "$sib" ] && cp "$sib" "$WORK/corpus-$name/$pkgdir/"
-              done
-              ;;
-          esac
-        done
-        IFS="$oldifs"
-        ;;
-    esac
-    run_mxmlc "corpus-$name" "$(basename "$src")"
+    # Multi-file staging plan (corpus.tsv root:/sib:/pkg: flags), same
+    # rules as tests/collect_blessed.sh (src<TAB>dest lines, dests must
+    # stay inside the workdir, every sib glob must match).
+    staged_rel="$(basename "$src")"
+    root_prefix=""
+    oldifs="$IFS"; IFS=','
+    for flag in $flags; do
+      case "$flag" in
+        root:*) root_prefix="${flag#root:}" ;;
+      esac
+    done
+    IFS="$oldifs"
+    if [ -n "$root_prefix" ]; then
+      staged_rel="${src#$root_prefix}"
+      staged_rel="${staged_rel#/}"
+    fi
+    src_dir_rel="$(dirname "$src")"
+    staged_dir="$(dirname "$staged_rel")"
+    [ "$staged_dir" = "." ] && staged_dir=""
+    plan="$WORK/corpus-$name.plan"
+    : > "$plan"
+    printf '%s\t%s\n' "$SDK_SRC/$src" "$staged_rel" >> "$plan"
+    oldifs="$IFS"; IFS=','
+    for flag in $flags; do
+      case "$flag" in
+        pkg:*)
+          pkgdir="${flag#pkg:}"
+          for sib in "$SDK_SRC/$src_dir_rel"/*.fxg; do
+            [ -f "$sib" ] || continue
+            printf '%s\t%s\n' "$sib" "$pkgdir/$(basename "$sib")" >> "$plan"
+          done
+          ;;
+        sib:*)
+          spec="${flag#sib:}"
+          glob="${spec%%=*}"; destov=""
+          case "$spec" in *=*) destov="${spec#*=}";; esac
+          matched_any=0
+          for f in "$SDK_SRC/$src_dir_rel"/$glob; do
+            [ -f "$f" ] || continue
+            matched_any=1
+            rel_from="${f#$SDK_SRC/$src_dir_rel/}"
+            dest="$(python3 -c 'import posixpath,sys
+staged,rel,ov,base=sys.argv[1:5]
+joined=posixpath.normpath(posixpath.join(staged,ov,base)) if ov else posixpath.normpath(posixpath.join(staged,rel))
+assert not joined.startswith(".."), joined
+print(joined)' "$staged_dir" "$rel_from" "$destov" "$(basename "$f")")" \
+              || { echo "FAIL corpus $name: sib:$spec dest escapes workdir" >&2; exit 2; }
+            printf '%s\t%s\n' "$f" "$dest" >> "$plan"
+          done
+          [ "$matched_any" -eq 1 ] || { echo "FAIL corpus $name: sib:$spec matched nothing" >&2; exit 2; }
+          ;;
+      esac
+    done
+    IFS="$oldifs"
+    while IFS=$'\t' read -r p_src p_dest; do
+      mkdir -p "$WORK/corpus-$name/$(dirname "$p_dest")"
+      cp "$p_src" "$WORK/corpus-$name/$p_dest"
+    done < "$plan"
+    run_mxmlc "corpus-$name" "$staged_rel"
     count=$((count + 1))
   done <"$CORPUS_FILE"
 fi

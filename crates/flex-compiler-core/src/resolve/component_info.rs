@@ -92,6 +92,14 @@ fn merge_stored(info: &mut ComponentInfo, stored: &StoredClass) {
             }
             std::collections::hash_map::Entry::Occupied(mut slot) => {
                 let existing = slot.get_mut();
+                // Writability unions across the chain: Java pairs a
+                // getter found at one level with a setter found in a
+                // superclass before deciding read-only
+                // (`TypeTable.getProperty` superclass `findSetter`
+                // search + `PropertyHelper` readOnly rule,
+                // `TypeTable.java:349-395,927-937`), so an interface
+                // getter visited first must not shadow a class setter.
+                existing.writable |= member.writable;
                 existing.percent_proxy |= member.percent_proxy;
                 if existing.percent_proxy_name.is_none() {
                     existing

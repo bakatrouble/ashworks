@@ -17,9 +17,12 @@ pub struct Case {
     pub kind: &'static str,
     /// Path relative to the SDK source checkout.
     pub src: &'static str,
-    /// Optional comma-separated flags (`swf-order-unstable`, `pkg:<dir>`).
+    /// Optional comma-separated flags (`swf-order-unstable`, `pkg:<dir>`,
+    /// `root:<sdk-rel-prefix>`, `sib:<glob>[=<dest-dir>]`).
     pub flags: &'static str,
 }
+
+pub use crate::corpus_stage::{SiblingSpec, glob_match, normalize_rel, rel_diff, segment_match};
 
 impl Case {
     /// Package-form staging dirs from `pkg:<dir>` flags (see

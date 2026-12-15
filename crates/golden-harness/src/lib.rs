@@ -37,6 +37,7 @@ pub(crate) mod abc_canon_parse;
 pub(crate) mod abc_canon_shape;
 pub(crate) mod abc_ops;
 pub mod corpus;
+pub mod corpus_stage;
 pub mod inflate;
 pub mod normalize;
 pub(crate) mod parity_mask;

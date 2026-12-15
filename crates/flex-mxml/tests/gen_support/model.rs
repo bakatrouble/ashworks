@@ -14,6 +14,12 @@ const ATTR_NAMES: &[&str] = &[
     // (`ScrollBarTests.mxml` CheckBox) — the real harvest sees each
     // on the named class hierarchy.
     "alpha",
+    // `mx.olap.OLAPMeasure.aggregator` setter (`OLAPMeasure.as:131`)
+    // and `mx.olap.OLAPLevel.attributeName` setter
+    // (`OLAPLevel.as:236`) — the real harvest sees each
+    // (`ODGTests.mxml`).
+    "aggregator",
+    "attributeName",
     "available",
     "backgroundColor",
     "baseline",
@@ -30,6 +36,10 @@ const ATTR_NAMES: &[&str] = &[
     "click",
     "club",
     "code",
+    // `complete` event on `mx.olap.OLAPCube`
+    // (`[Event(name="complete", type="mx.events.CubeEvent")]`,
+    // `OLAPCube.as:61`; `ODGTests.mxml`).
+    "complete",
     "color",
     "country",
     "creationComplete",
@@ -81,6 +91,9 @@ const ATTR_NAMES: &[&str] = &[
     "groupName",
     "groupingPattern",
     "groupingSeparator",
+    // `mx.olap.OLAPHierarchy.hasAll` setter (`OLAPHierarchy.as:140`;
+    // `ODGTests.mxml`).
+    "hasAll",
     "headerText",
     "height",
     // Centered-layout properties on `mx.core.UIComponent`
@@ -194,6 +207,9 @@ impl ComponentModel for GoldenModel {
         // Event handler parameter types (`TypeTable.EventListHelper`).
         for (name, ty) in [
             ("click", "flash.events.MouseEvent"),
+            // `[Event(name="complete", type="mx.events.CubeEvent")]`
+            // on `mx.olap.OLAPCube` (`OLAPCube.as:61`).
+            ("complete", "mx.events.CubeEvent"),
             ("creationComplete", "mx.events.FlexEvent"),
             ("initialize", "mx.events.FlexEvent"),
         ] {

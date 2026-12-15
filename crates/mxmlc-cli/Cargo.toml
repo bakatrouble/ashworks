@@ -30,6 +30,7 @@ flex-swc = { workspace = true }
 swf = { workspace = true }
 
 [dev-dependencies]
+golden-harness = { path = "../golden-harness" }
 swf = { workspace = true }
 zip = { workspace = true }
 

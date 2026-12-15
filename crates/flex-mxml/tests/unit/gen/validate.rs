@@ -41,6 +41,17 @@ impl StubModel {
             },
         );
         properties.insert(
+            "icon".to_string(),
+            PropertyInfo {
+                type_name: Some("Object".to_string()),
+                writable: true,
+                percent_proxy: false,
+                bindable: false,
+                bindable_events: Vec::new(),
+                ..Default::default()
+            },
+        );
+        properties.insert(
             "alpha".to_string(),
             PropertyInfo {
                 type_name: Some("Number".to_string()),
@@ -193,6 +204,21 @@ fn percent_with_proxy_accepted() {
     .expect("percent width must generate")
     .code;
     assert!(code.contains("percentWidth"), "{code}");
+}
+
+#[test]
+fn embed_on_object_property_accepted() {
+    // `TextParser.java:1007-1017`: @Embed is allowed when String is
+    // assignable to the lvalue type — `Object` qualifies (e.g.
+    // `BitmapImage.source`, here the stub Button's `icon`).
+    let generated = generate(
+        &doc("<s:Button id=\"b1\" icon=\"@Embed(source='d.jpg')\"/>").unwrap(),
+        &opts_with_model(),
+    );
+    assert!(
+        generated.is_ok(),
+        "Object-typed @Embed must generate, got {generated:?}"
+    );
 }
 
 #[test]

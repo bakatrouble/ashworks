@@ -1292,6 +1292,7 @@ dependencies = [
  "flex-linker",
  "flex-media",
  "flex-swc",
+ "golden-harness",
  "swf",
  "zip",
 ]
