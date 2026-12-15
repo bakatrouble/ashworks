@@ -50,7 +50,6 @@ mod watcher_xml;
 use self::label_model::LabelModel;
 use flex_mxml::r#gen::{GenError, LineMapping};
 use flex_mxml::{GenOptions, generate, parse};
-
 #[test]
 fn paren_text_is_property_only_events_listen() {
     // Regression for the `spark-form` gen rejection: parenthesized
