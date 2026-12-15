@@ -38,6 +38,7 @@ pub mod collect_expr;
 pub mod collect_stmt;
 pub mod core;
 pub mod deps;
+pub mod deps_call_base;
 pub mod driver;
 pub mod driver_imports;
 pub mod flow_checks;

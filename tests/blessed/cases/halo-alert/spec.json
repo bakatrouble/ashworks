@@ -1,0 +1,26 @@
+{
+  "name": "halo-alert",
+  "tier": 1,
+  "kind": "mxml",
+  "src": "frameworks/tests/basicTests/halo/views/AlertTests.mxml",
+  "src_sha256": "cf1fd9010847979074b78f83e6ec0b27f2c0183e6bbf7deae9534ca5f8c6c640",
+  "src_bytes": 1460,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "eb4e3e3479f5efc9d18001301bedc2713defcea7224eb30a536d056a441e50fc",
+  "swf_bytes": 208418,
+  "swf_uncompressed_bytes": 438917,
+  "swf_stable": true,
+  "swf_masked_sha256": "7596a3021945b450a40b9cfae5229f7e2b96906826754eb53904705a3081ee71",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

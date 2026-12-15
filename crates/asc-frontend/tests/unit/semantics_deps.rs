@@ -306,6 +306,53 @@ fn explicit_xml_refs_are_deps_xml_literals_are_not() {
 }
 
 #[test]
+fn wildcard_static_call_receiver_is_a_dependency_when_verified() {
+    // `Alert.show(…)` under `import mx.controls.*;` records an
+    // expression edge on the wildcard-resolved class
+    // (`FlowAnalyzer.processImports`, `FlowAnalyzer.java:2547-2582`):
+    // the reference links the Alert subtree for exactly this shape.
+    // Without a catalog verdict the candidate stays unverified and
+    // no edge is minted.
+    let src = r"
+            package {
+                import mx.controls.*;
+                public class T {
+                    public function f():void { Alert.show('x'); }
+                }
+            }
+    ";
+    let mut catalog = HashSet::new();
+    catalog.insert("mx.controls.Alert".to_string());
+    let deps = referenced(src, Some(&catalog));
+    assert!(
+        deps.iter()
+            .any(|d| d.qname == "mx.controls.Alert" && d.kind == DepKind::Expression),
+        "{deps:?}"
+    );
+    let unverified = referenced(src, None);
+    assert!(
+        !qnames(&unverified).contains(&"mx.controls.Alert"),
+        "{unverified:?}"
+    );
+    // In-class imports (the generated MXML script block) resolve the
+    // same way through the class scope.
+    let in_class = r"
+            package {
+                public class T {
+                    import mx.controls.*;
+                    public function f():void { Alert.show('x'); }
+                }
+            }
+    ";
+    let deps = referenced(in_class, Some(&catalog));
+    assert!(
+        deps.iter()
+            .any(|d| d.qname == "mx.controls.Alert" && d.kind == DepKind::Expression),
+        "{deps:?}"
+    );
+}
+
+#[test]
 fn dep_kind_codes_match_swc_catalog_types() {
     assert_eq!(DepKind::Inheritance.code(), "i");
     assert_eq!(DepKind::Namespace.code(), "n");

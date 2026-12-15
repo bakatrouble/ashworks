@@ -183,10 +183,10 @@ impl Codegen<'_> {
         // document root (`registerStateSpecificNode`,
         // StatesModel.java:240-267).
         let destination = if top { None } else { id.clone() };
-        let (child_descs, default_items) =
+        let (child_descs, default_prop) =
             self.build_descriptor_children(class, children, indent, destination.as_deref())?;
-        if !default_items.is_empty() {
-            props.push(format!("mxmlContent: [{}]", default_items.join(", ")));
+        if let Some(prop) = default_prop {
+            props.push(prop);
         }
         // Layer parent resolves after children are built
         // (`processLayerParent`, ComponentBuilder.java:209-252) and

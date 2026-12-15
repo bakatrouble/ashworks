@@ -45,6 +45,41 @@ impl super::Emitter<'_> {
         }
         names
     }
+
+    /// Merge a class body's own `import` statements into the active
+    /// import scope: explicit imports shadow package-level ones (the
+    /// innermost scope wins, as in the semantics resolver), wildcard
+    /// packages precede package-level wildcards (innermost first),
+    /// undotted imports join the bare set.
+    pub(super) fn merge_class_member_imports(&mut self, c: &A::ClassDef) {
+        let mut wildcards: Vec<String> = Vec::new();
+        for m in &c.members {
+            let A::Stmt::Import(import) = m else {
+                continue;
+            };
+            if let Some(pkg) = import.path.strip_suffix(".*") {
+                if !wildcards.iter().any(|p| p == pkg) {
+                    wildcards.push(pkg.to_string());
+                }
+            } else if let Some((_, last)) = split_import(&import.path) {
+                self.imports
+                    .explicit
+                    .insert(last.to_string(), import.path.clone());
+            } else {
+                self.imports.bare_imports.insert(import.path.clone());
+            }
+        }
+        if wildcards.is_empty() {
+            return;
+        }
+        let mut merged = wildcards;
+        for p in &self.imports.wildcard_packages {
+            if !merged.contains(p) {
+                merged.push(p.clone());
+            }
+        }
+        self.imports.wildcard_packages = merged;
+    }
 }
 
 /// Split an explicit import path (`a.b.C`) into (`a.b`, `C`).
@@ -96,4 +131,35 @@ pub(super) fn explicit_imports(stmts: &[A::Stmt]) -> HashMap<String, String> {
         }
     }
     out
+}
+
+/// Pick the candidate in package `pkg` named `short`, else the
+/// candidate in the first wildcard-imported package (in import
+/// order) declaring `short`, else the unique candidate (`None` when
+/// ambiguous). The wildcard arm mirrors the reference import frame
+/// (`FlowAnalyzer.processImports`, `FlowAnalyzer.java:2547-2582`):
+/// a bare name defined by a wildcard-imported package resolves
+/// there ahead of unrelated same-short-name types elsewhere.
+pub(super) fn pick_dotted_wild(
+    cands: Vec<String>,
+    pkg: &str,
+    short: &str,
+    wildcards: &[String],
+) -> Option<String> {
+    fn in_pkg(cand: &str, pkg: &str, short: &str) -> bool {
+        cand.rsplit_once('.')
+            .is_some_and(|(p, s)| p == pkg && s == short)
+    }
+    if let Some(cand) = cands.iter().find(|c| in_pkg(c, pkg, short)) {
+        return Some(cand.clone());
+    }
+    for w in wildcards {
+        if let Some(cand) = cands.iter().find(|c| in_pkg(c, w, short)) {
+            return Some(cand.clone());
+        }
+    }
+    if cands.len() == 1 {
+        return cands.into_iter().next();
+    }
+    None
 }

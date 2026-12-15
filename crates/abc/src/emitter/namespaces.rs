@@ -39,11 +39,15 @@ impl<'a> super::Emitter<'a> {
         }
         // Compiled-library types named through a wildcard import
         // (playerglobal/framework): resolved by the chain source.
+        // A wildcard-imported package disambiguates same-short-name
+        // library types (`mx.controls.Alert` under
+        // `import mx.controls.*;`, against `spark.components.Alert`).
         if let Some(src) = self.chain_src
-            && let Some(dotted) = pick_dotted(
+            && let Some(dotted) = super::imports_scan::pick_dotted_wild(
                 src.library_type_candidates(name),
                 &self.imports.package,
                 name,
+                &self.imports.wildcard_packages,
             )
         {
             return split_pkg_short(&dotted);
@@ -65,7 +69,12 @@ impl<'a> super::Emitter<'a> {
             .collect();
         cands.sort();
         cands.dedup();
-        pick_dotted(cands, &self.imports.package, short)
+        super::imports_scan::pick_dotted_wild(
+            cands,
+            &self.imports.package,
+            short,
+            &self.imports.wildcard_packages,
+        )
     }
 
     /// `import pkg.*` package function: the reference evaluates the

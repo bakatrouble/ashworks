@@ -102,3 +102,7 @@ spark-sort	1	mxml	frameworks/tests/basicTests/spark/views/SortTests.mxml
 spark-stringtools	1	mxml	frameworks/tests/basicTests/spark/views/StringToolsTests.mxml	
 dmv-adg	1	mxml	frameworks/tests/basicTests/dmv/views/ADGTests.mxml	
 dmv-charts	1	mxml	frameworks/tests/basicTests/dmv/views/ChartsTests.mxml	
+halo-accordion	1	mxml	frameworks/tests/basicTests/halo/views/AccordionTests.mxml	
+halo-tabnavigator	1	mxml	frameworks/tests/basicTests/halo/views/TabNavigatorTests.mxml	
+halo-alert	1	mxml	frameworks/tests/basicTests/halo/views/AlertTests.mxml	
+halo-colorpicker	1	mxml	frameworks/tests/basicTests/halo/views/ColorPickerTests.mxml	

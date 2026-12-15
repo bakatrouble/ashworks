@@ -34,14 +34,14 @@ impl Codegen<'_> {
         children: &[Node],
         indent: &str,
         destination: Option<&str>,
-    ) -> Result<(Vec<Vec<String>>, Vec<String>), GenError> {
+    ) -> Result<(Vec<Vec<String>>, Option<String>), GenError> {
         let halo_container = class.starts_with("mx.containers.") || class == "mx.core.Application";
         // Default-property name for non-MovieClip parents (the
         // array-context `parentProperty`, StatesModel.java:216-222).
+        let info = self.component_info_for(class);
         let property_name = if halo_container {
             None
         } else {
-            let info = self.component_info_for(class);
             Some(
                 info.as_ref()
                     .and_then(|i| i.default_property.as_deref())
@@ -50,6 +50,23 @@ impl Codegen<'_> {
                     .to_string(),
             )
         };
+        // Deferred default content (`ValueInitializer.java:203-213`):
+        // an `IDeferredInstance`/`ITransientDeferredInstance`-typed
+        // default property (the lvalue type is the property type,
+        // `StandardDefs.java:844-849`) wraps the synthetic array in
+        // `DeferredInstanceFromFunction` instead of assigning the
+        // inline array; without a harvested property type the
+        // `[DefaultProperty("mxmlContentFactory")]` census decides
+        // (`names::uses_content_factory`).
+        let prop_ty = property_name.as_deref().and_then(|p| {
+            info.as_ref()
+                .and_then(|i| i.properties.get(p))
+                .and_then(|pr| pr.type_name.as_deref())
+        });
+        let transient = prop_ty == Some("mx.core.ITransientDeferredInstance");
+        let deferred = prop_ty == Some("mx.core.IDeferredInstance")
+            || transient
+            || (prop_ty.is_none() && super::super::names::uses_content_factory(info.as_ref()));
         // Child indices a filtered sibling's relative placement will
         // name: walk backwards to the first persistent sibling
         // (`buildRelativeSiblingList` stops there).
@@ -101,6 +118,8 @@ impl Codegen<'_> {
         }
         let mut child_descs: Vec<Vec<String>> = Vec::new();
         let mut default_items: Vec<String> = Vec::new();
+        let mut array_def: Option<(String, usize)> = None;
+        let mut declared_ids: Vec<String> = Vec::new();
         let mut preceding: Vec<super::super::ContentSibling> = Vec::new();
         for (idx, fc) in flat.iter().enumerate() {
             let child = fc.node;
@@ -202,6 +221,21 @@ impl Codegen<'_> {
                             states: Vec::new(),
                         });
                     } else {
+                        // Pre-order for deferred content: reserve the
+                        // `ArrayN` number and the definition slot
+                        // before the first item's own definitions
+                        // (`ValueInitializer.getDefinitionBody`,
+                        // ValueInitializer.java:418-477).
+                        if deferred && array_def.is_none() {
+                            let n = self.next_num("Array");
+                            let class_name = self.opts.class_name.clone();
+                            array_def =
+                                Some((format!("_{class_name}_Array{n}_c"), self.support.len()));
+                            self.import("mx.core.DeferredInstanceFromFunction");
+                        }
+                        if transient {
+                            collect_declared_ids(child, &mut declared_ids);
+                        }
                         let call = self.descriptor_prop_value(child, class, &fc.chain)?;
                         if let Some(sid) = super::super::content_sibling_id(attributes, &call) {
                             preceding.push(super::super::ContentSibling {
@@ -267,6 +301,71 @@ impl Codegen<'_> {
                 _ => {}
             }
         }
-        Ok((child_descs, default_items))
+        let default_prop = if default_items.is_empty() {
+            None
+        } else if let Some((fname, mark)) = array_def {
+            self.support.insert(
+                mark,
+                super::super::SupportEntry::Def(super::super::SupportDef {
+                    name: fname.clone(),
+                    ret: "Array".to_string(),
+                    body: vec![
+                        format!("var temp : Array = [{}];", default_items.join(", ")),
+                        "return temp;".to_string(),
+                    ],
+                }),
+            );
+            let extra = if transient {
+                // `ValueInitializer.java:211-212,254-258`: a transient
+                // factory also takes the `_r` reset-name argument; the
+                // destructor (`:671-698`) nulls every declared id in
+                // the subtree right after the creator definition.
+                let rname = format!("{}_r", fname.strip_suffix("_c").unwrap_or(&fname));
+                let body: Vec<String> = declared_ids
+                    .iter()
+                    .map(|id| format!("{id} = null;"))
+                    .collect();
+                self.support.insert(
+                    mark + 1,
+                    super::super::SupportEntry::Def(super::super::SupportDef {
+                        name: rname.clone(),
+                        ret: "void".to_string(),
+                        body,
+                    }),
+                );
+                format!(", {rname}")
+            } else {
+                String::new()
+            };
+            let prop = property_name.as_deref().unwrap_or("mxmlContent");
+            Some(format!(
+                "{prop}: new mx.core.DeferredInstanceFromFunction({fname}{extra})"
+            ))
+        } else {
+            let prop = property_name.as_deref().unwrap_or("mxmlContent");
+            Some(format!("{prop}: [{}]", default_items.join(", ")))
+        };
+        Ok((child_descs, default_prop))
+    }
+}
+
+/// Declared ids in a default-content subtree, document order, deduped
+/// (`ValueInitializer.collectDeclarations`, ValueInitializer.java:
+/// 652-669).
+fn collect_declared_ids(node: &Node, out: &mut Vec<String>) {
+    let attrs = match node {
+        Node::Component { attributes, .. }
+        | Node::Application { attributes, .. }
+        | Node::Anonymous { attributes, .. } => Some(attributes),
+        _ => None,
+    };
+    if let Some(attrs) = attrs
+        && let Some(id) = attr_value(attrs, "id")
+        && !out.contains(&id)
+    {
+        out.push(id);
+    }
+    for child in super::super::builder_dispatch::children_of(node) {
+        collect_declared_ids(child, out);
     }
 }

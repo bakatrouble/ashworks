@@ -2,7 +2,9 @@
 
 use super::decls::class_member_decls;
 use super::namespaces::qual_colon;
-use super::{CLASS_FINAL, CLASS_PROTECTED, CLASS_SEALED, ClassRec, CurClass, MemberDecl, Result};
+use super::{
+    CLASS_FINAL, CLASS_PROTECTED, CLASS_SEALED, ClassRec, CurClass, ImportScope, MemberDecl, Result,
+};
 use crate::constant_pool::C_PRIVATE_NS;
 use asc_frontend::ast as A;
 
@@ -58,6 +60,7 @@ pub(super) struct ClassCtx {
     pub(super) saved_members: Vec<MemberDecl>,
     pub(super) saved_class: Option<CurClass>,
     pub(super) saved_static: bool,
+    pub(super) saved_imports: ImportScope,
 }
 
 impl super::Emitter<'_> {
@@ -242,6 +245,13 @@ impl super::Emitter<'_> {
         let saved_members = std::mem::take(&mut self.cur_members);
         let saved_class = self.cur_class.clone();
         let saved_static = self.cur_static;
+        // In-class `import` statements (the generated MXML script block
+        // lands inside the class body, `ClassDef.vm` script section)
+        // join the class scope innermost-first, like the reference
+        // import frame (`FlowAnalyzer.processImports`,
+        // `FlowAnalyzer.java:2547-2582`).
+        let saved_imports = self.imports.clone();
+        self.merge_class_member_imports(c);
         self.cur_members = class_member_decls(&c.members);
         self.cur_class = Some(CurClass {
             short: c.name.clone(),
@@ -257,6 +267,7 @@ impl super::Emitter<'_> {
             saved_members,
             saved_class,
             saved_static,
+            saved_imports,
         }
     }
 
@@ -269,6 +280,7 @@ impl super::Emitter<'_> {
         self.cur_members = ctx.saved_members;
         self.cur_class = ctx.saved_class;
         self.cur_static = ctx.saved_static;
+        self.imports = ctx.saved_imports;
     }
 
     /// Assemble the class record: protected ns, itrait types, ctraits,

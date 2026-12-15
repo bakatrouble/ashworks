@@ -184,37 +184,6 @@ impl Resolver {
         Some((qname, kind))
     }
 
-    /// Resolve a static-call receiver (`Helper` in `Helper.run()`) to
-    /// its imported class QName, or `None` for locals/params, source
-    /// siblings (compiled units in their own right — the reference
-    /// records no edge for them), and unbound names (no wildcard
-    /// fallback — an unverified guess here would mint junk deps).
-    pub(crate) fn resolve_call_base(
-        &self,
-        name: &str,
-        scope: ScopeId,
-        catalog: Option<&dyn DefinitionCatalog>,
-    ) -> Option<String> {
-        let mut current = scope;
-        loop {
-            let scoped = &self.scopes[current.0];
-            if scoped.kind == ScopeKind::With {
-                return None;
-            }
-            if let Some(binding) = scoped.names.get(name) {
-                return match &binding.kind {
-                    BindingKind::Import { path, .. } => {
-                        let candidate = normalize_qname(path);
-                        (is_external(&candidate) && self.candidate_known(&candidate, catalog))
-                            .then_some(candidate)
-                    }
-                    _ => None,
-                };
-            }
-            current = scoped.parent?;
-        }
-    }
-
     /// Resolve a bare name to its definition QName, or `None` for locals,
     /// builtins, dynamic bodies, and unresolvable names.
     ///

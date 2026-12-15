@@ -76,6 +76,79 @@ fn census_flash_utils_function_still_resolves() {
     );
 }
 
+/// Synthetic library census: two same-short-name types, so only a
+/// wildcard import can disambiguate (`mx.controls.Alert` against
+/// `spark.components.Alert`).
+struct AlertStub;
+
+impl abc::emitter::ClassChainSource for AlertStub {
+    fn chain_for(&self, _package: &str, _class: &str) -> Option<Vec<String>> {
+        None
+    }
+    fn library_type_candidates(&self, short: &str) -> Vec<String> {
+        if short == "Alert" {
+            vec![
+                "mx.controls.Alert".to_string(),
+                "spark.components.Alert".to_string(),
+            ]
+        } else {
+            Vec::new()
+        }
+    }
+}
+
+fn emit_alert_with(src: &str) -> Vec<u8> {
+    let prog = asc_frontend::parser::parse(src).expect("fixture must parse");
+    let mut em = Emitter::new();
+    em.set_debug(true);
+    em.emit_program_with(
+        &prog,
+        Some(&AlertStub as &dyn abc::emitter::ClassChainSource),
+    )
+    .expect("fixture must emit");
+    let bytes = em.finish();
+    AbcFile::round_trip(&bytes).expect("emitted ABC must round-trip");
+    bytes
+}
+
+/// A bare static-call receiver named through a wildcard import
+/// resolves into the wildcard package, ahead of same-short-name
+/// library types elsewhere (`FlowAnalyzer.processImports`,
+/// `FlowAnalyzer.java:2547-2582`).
+#[test]
+fn wildcard_import_disambiguates_library_type_load() {
+    let bytes = emit_alert_with(
+        "package {\nimport mx.controls.*;\npublic class Main {\npublic function Main() { Alert.show(\"x\"); }\n}\n}\n",
+    );
+    let names = qnames(&bytes);
+    assert!(
+        names.iter().any(|d| d == "mx.controls.Alert"),
+        "wildcard package must win: {names:?}"
+    );
+    assert!(
+        !names.iter().any(|d| d == "spark.components.Alert"),
+        "unrelated same-name type must not load: {names:?}"
+    );
+}
+
+/// In-class imports (the generated MXML script block) join the class
+/// scope the same way.
+#[test]
+fn in_class_wildcard_import_disambiguates_library_type_load() {
+    let bytes = emit_alert_with(
+        "package {\npublic class Main {\nimport mx.controls.*;\npublic function Main() { Alert.show(\"x\"); }\n}\n}\n",
+    );
+    let names = qnames(&bytes);
+    assert!(
+        names.iter().any(|d| d == "mx.controls.Alert"),
+        "in-class wildcard must win: {names:?}"
+    );
+    assert!(
+        !names.iter().any(|d| d == "spark.components.Alert"),
+        "unrelated same-name type must not load: {names:?}"
+    );
+}
+
 #[test]
 fn wildcard_of_other_package_does_not_resolve() {
     let bytes = emit_with(

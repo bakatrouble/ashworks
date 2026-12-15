@@ -288,7 +288,10 @@ impl ComponentModel for GoldenModel {
         info.default_property = Some(
             if qname.contains("Application")
                 || qname.contains("SkinnableContainer")
-                || matches!(short, "Form" | "FormItem")
+                // `NavigatorContent.as:77` extends `SkinnableContainer`,
+                // inheriting its `[DefaultProperty("mxmlContentFactory")]`
+                // (`SkinnableContainer.as:231`).
+                || matches!(short, "Form" | "FormItem" | "NavigatorContent")
             {
                 "mxmlContentFactory"
             } else {
