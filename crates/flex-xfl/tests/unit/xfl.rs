@@ -3,7 +3,7 @@
 //! scene, (2) symbol + instance with matrix, (3) bitmap+sound media,
 //! (4) omitted-attributes defaults in a loose folder package.
 
-use flex_xfl::{ElementKind, LayerType, MediaKind, SymbolType, XflPackage};
+use flex_xfl::{ElementKind, LayerType, MediaKind, PackageEntry, SymbolType, XflPackage};
 use std::io::Write as _;
 use std::path::PathBuf;
 
@@ -138,6 +138,12 @@ const MEDIA_DOC: &str = r#"<?xml version="1.0" encoding="utf-8"?>
  </media>
 </DOMDocument>"#;
 
+fn assert_entry_roundtrip(pkg: &XflPackage, entries: &[PackageEntry], name: &str, want: &[u8]) {
+    let entry = entries.iter().find(|e| e.name == name).expect("entry");
+    assert_eq!(entry.size, want.len() as u64, "{name} size");
+    assert_eq!(pkg.read(name).unwrap(), want, "{name} bytes");
+}
+
 #[test]
 fn bitmap_and_sound_items_zip() {
     let dir = scratch("media");
@@ -165,8 +171,19 @@ fn bitmap_and_sound_items_zip() {
     assert!(names.contains(&"LIBRARY/pic.png"));
     assert!(names.contains(&"bin/asset0.dat"));
     assert!(names.contains(&"bin/asset1.dat"));
-    let dat0 = entries.iter().find(|e| e.name == "bin/asset0.dat").unwrap();
-    assert_eq!(dat0.size, 14);
+    // Round-trip content, not zip bytes: entry sizes match payloads
+    // and reading back yields the authored bytes (zip encoding
+    // choices — compression, timestamps — are not pinned).
+    for (name, want) in [
+        ("LIBRARY/pic.png", &b"\x89PNG fake bytes"[..]),
+        ("bin/asset0.dat", &b"bitmap payload"[..]),
+        ("bin/asset1.dat", &b"sound payload!"[..]),
+    ] {
+        assert_entry_roundtrip(&pkg, &entries, name, want);
+    }
+    // Negative: absent entry is an error, not an empty read.
+    assert!(pkg.read("bin/absent.dat").is_err());
+    assert!(!entries.iter().any(|e| e.name == "bin/absent.dat"));
 }
 
 const COMPRESSION_DOC: &str = r#"<?xml version="1.0" encoding="utf-8"?>
