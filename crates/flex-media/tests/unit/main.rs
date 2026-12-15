@@ -23,6 +23,7 @@ mod probe_as3type;
 mod probe_bigres;
 mod probe_longtail;
 mod probe_resid;
+mod probe_sweep;
 mod probe_swfmodel;
 mod probe_webtier;
 mod stub;
