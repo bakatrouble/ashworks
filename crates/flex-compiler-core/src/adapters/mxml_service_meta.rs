@@ -341,8 +341,10 @@ fn view_for(
 
 /// Identifier tokens appearing anywhere in the document text
 /// (script bodies, attribute values, tag names): the names a
-/// wildcard-imported class could be referenced by.
-fn referenced_idents(text: &str) -> HashSet<String> {
+/// wildcard-imported class could be referenced by. Shared with
+/// the parse1 census seeding (`seed_source_path_imports`), which
+/// expands wildcard imports over exactly these names.
+pub(crate) fn referenced_idents(text: &str) -> HashSet<String> {
     let mut out = HashSet::new();
     let mut cur = String::new();
     for c in text.chars() {

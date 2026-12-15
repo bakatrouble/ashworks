@@ -131,7 +131,7 @@ impl SubCompiler for MxmlAdapter {
                 unit.add_dependency(import);
             }
         }
-        parse::seed_source_path_imports(&doc, symbols, self.source_path.as_ref());
+        parse::seed_source_path_imports(&doc, &text, symbols, self.source_path.as_ref());
         unit.context.set("mxml.class", format!("{package}.{class}"));
         parse::harvest_root_attrs(unit, &doc, parse::absolute_source_path(source).as_deref());
         let unresolved = mxml_model::collect_component_model(

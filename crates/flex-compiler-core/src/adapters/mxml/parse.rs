@@ -293,20 +293,54 @@ pub(super) fn check_component_name(source: &Source) -> Result<(), CompileError> 
 /// `SourcePath.java:146-163`): generated-Script analysis and
 /// binding chain typing consult the census, so an unseeded
 /// sibling class would read as undefined.
+///
+/// Wildcard imports (`import pkg.*;`) seed the same way over the
+/// names the document actually mentions (identifier tokens in
+/// the text — the same set `collect_import_views` expands):
+/// `SourcePath.findFile` per `pkg.<Name>` candidate, mirroring
+/// the type table's wildcard resolution (`CompilerAPI.java:3387-3410`
+/// `hasPackage`/`hasDefinition`). SWC/package classes already in
+/// the census keep their seeded row; only source-path hits define.
 pub(super) fn seed_source_path_imports(
     doc: &flex_mxml::dom::Document,
+    text: &str,
     symbols: &mut crate::SymbolTable,
     source_path: Option<&crate::SourcePath>,
 ) {
     let Some(source_path) = source_path else {
         return;
     };
-    for import in super::super::mxml_model::script_imports(doc) {
-        if crate::resolve::is_wildcard_spec(&import) || symbols.lookup(&import).is_some() {
+    let imports = super::super::mxml_model::script_imports(doc);
+    let mut referenced: Option<std::collections::HashSet<String>> = None;
+    for import in &imports {
+        if crate::resolve::is_wildcard_spec(import) {
+            let Some(package) = import
+                .strip_suffix(".*")
+                .or_else(|| import.strip_suffix(":*"))
+            else {
+                continue;
+            };
+            let names = referenced
+                .get_or_insert_with(|| super::super::mxml_service_meta::referenced_idents(text));
+            for short in names.iter() {
+                let qname = if package.is_empty() {
+                    short.clone()
+                } else {
+                    format!("{package}.{short}")
+                };
+                if symbols.lookup(&qname).is_none()
+                    && let Ok(Some(file)) = source_path.find_file(&qname)
+                {
+                    symbols.define(&qname, &file.to_string_lossy());
+                }
+            }
             continue;
         }
-        if let Ok(Some(file)) = source_path.find_file(&import) {
-            symbols.define(&import, &file.to_string_lossy());
+        if symbols.lookup(import).is_some() {
+            continue;
+        }
+        if let Ok(Some(file)) = source_path.find_file(import) {
+            symbols.define(import, &file.to_string_lossy());
         }
     }
 }

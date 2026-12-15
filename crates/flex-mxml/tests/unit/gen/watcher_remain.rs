@@ -236,6 +236,35 @@ fn wildcard_imported_static_resolves_through_model() {
 }
 
 #[test]
+fn wildcard_imported_static_class_call_is_classed_fr() {
+    // `import mx.utils.*;` + `StringUtil.trim(…).length`: the class
+    // identifier creates no watcher (`isStaticReference`
+    // `:1163-1179`); the FR roots at the class (`:1401-1436`) and
+    // the trailing segment chains under it — same shapes as the
+    // explicit-import case, reached through the wildcard.
+    let got = chains(&doc(
+        "<s:Label text=\"{StringUtil.trim(untrimmed).length}\"/><s:Label text=\"{dummy}\"/>",
+        "import mx.utils.*; [Bindable] public var untrimmed:String; [Bindable] public var dummy:String;",
+    ))
+    .expect("eligible");
+    assert_eq!(
+        got,
+        vec![
+            (
+                0,
+                vec![
+                    "~trim~-~-~target\u{1}untrimmed~mx\u{1}utils\u{1}StringUtil:0".to_string(),
+                    "length@-:2".to_string()
+                ]
+            ),
+            (0, vec!["untrimmed@propertyChange:1".to_string()]),
+            (1, vec!["dummy@propertyChange:3".to_string()]),
+        ],
+        "{got:?}"
+    );
+}
+
+#[test]
 fn cast_of_call_inner_chains_under_inner_fr() {
     // `String(makeObj()).length` / `(makeObj() as String).length`:
     // the inner FR writes as parent, trailing resolves on `String`.

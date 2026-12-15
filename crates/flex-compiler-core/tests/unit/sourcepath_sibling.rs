@@ -7,8 +7,8 @@
 //! resolves and is pulled as its own compilation unit.
 
 use flex_compiler_core::{
-    AscAdapter, CompileConfig, DependencyPreLink, Driver, LinkInput, NullBenchmark, Source,
-    SourcePath, SubCompiler, SymbolTable, mime,
+    AscAdapter, CompilationUnit, CompileConfig, DependencyPreLink, Driver, LinkInput, MxmlAdapter,
+    NullBenchmark, Source, SourcePath, SubCompiler, SymbolTable, mime,
 };
 
 fn scratch(tag: &str) -> std::path::PathBuf {
@@ -176,6 +176,87 @@ fn dangling_metadata_type_is_not_a_link_error() {
             .any(|d| d == "assets.styleTest.MissingEvent"),
         "unresolved metadata type must not remain a dep: {:?}",
         unit.dependencies
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Wildcard-imported sibling classes seed the census at parse1 and
+/// harvest a driver-model view, exactly like explicit imports
+/// (`SourcePath.findFile`, `SourcePath.java:146-163`; the type
+/// table's wildcard resolution, `CompilerAPI.java:3387-3410`):
+/// a sibling named only through `import helpers.*;` resolves for
+/// static watcher roots, while an unmentioned sibling stays out.
+#[test]
+fn wildcard_import_seeds_sibling_class_view() {
+    let dir = scratch("wildseed");
+    let pkg = dir.join("helpers");
+    std::fs::create_dir_all(&pkg).unwrap();
+    std::fs::write(
+        pkg.join("Helper.as"),
+        "package helpers {\n\
+         public class Helper {\n\
+         [Bindable(event=\"cfgChange\")]\n\
+         public static var cfg:String = \"x\";\n\
+         public static function get myStatic():String { return \"y\"; }\n\
+         [Bindable]\n\
+         public var text:String = \"t\";\n\
+         }\n}\n",
+    )
+    .unwrap();
+    std::fs::write(
+        pkg.join("Unused.as"),
+        "package helpers {\npublic class Unused {}\n}\n",
+    )
+    .unwrap();
+    let source_path = SourcePath::from_directories(vec![dir.to_string_lossy().into_owned()], false);
+    let adapter = MxmlAdapter::with_source_path(source_path);
+    let source = Source::inline(
+        "Main.mxml",
+        mime::MXML,
+        "<s:Application xmlns:fx=\"http://ns.adobe.com/mxml/2009\" \
+         xmlns:s=\"library://ns.adobe.com/flex/spark\">\
+         <fx:Script><![CDATA[import helpers.*; [Bindable] public var dummy:String;]]></fx:Script>\
+         <s:Label text=\"{Helper.myStatic}\"/><s:Label text=\"{dummy}\"/>\
+         </s:Application>"
+            .to_string(),
+    );
+    let mut unit = CompilationUnit::for_source(&source);
+    let mut symbols = SymbolTable::default();
+    // Stand-in framework row (no SWC census in this harness): keeps
+    // the tag check from reporting `s:Label` once the seeded census
+    // is non-empty.
+    symbols.define("spark.components.Label", "label.swc");
+    adapter
+        .parse1(&source, &mut unit, &mut symbols)
+        .expect("parse1 wildcard doc");
+    let seeded = symbols.lookup("helpers.Helper");
+    assert!(
+        seeded.is_some_and(|loc| loc.ends_with("Helper.as")),
+        "wildcard sibling must seed the census: {seeded:?}"
+    );
+    assert!(
+        symbols.lookup("helpers.Unused").is_none(),
+        "unmentioned wildcard sibling must not seed"
+    );
+    let (_, info) = unit
+        .mxml_components
+        .iter()
+        .find(|(qname, _)| qname == "helpers.Helper")
+        .expect("wildcard sibling view harvested into the driver model");
+    let my_static = info
+        .properties
+        .get("myStatic")
+        .expect("static getter trait harvested");
+    assert!(
+        my_static.is_static && my_static.is_getter,
+        "myStatic must read as a static getter: {my_static:?}"
+    );
+    let cfg = info.properties.get("cfg").expect("cfg trait harvested");
+    assert!(
+        cfg.bindable_events
+            .iter()
+            .any(|(event, _)| event == "cfgChange"),
+        "cfg bindable event must harvest: {cfg:?}"
     );
     let _ = std::fs::remove_dir_all(&dir);
 }
