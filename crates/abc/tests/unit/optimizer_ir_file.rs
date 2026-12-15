@@ -4,7 +4,7 @@
 
 use abc::OptimizeConfig;
 use abc::constant_pool::{C_PACKAGE_NS, ConstantPool, Multiname};
-use abc::optimizer::file::{decode_abc_ir, round_trip_abc};
+use abc::optimizer::file::{decode_abc_ir, optimize_abc, round_trip_abc};
 use abc::reader::Writer;
 use abc::verify::verify_abc;
 
@@ -164,6 +164,10 @@ fn opt_in_entry_point_reports_no_transforms() {
 }
 
 #[test]
+#[allow(
+    clippy::cognitive_complexity,
+    reason = "round-trip plus reported-entry checks in one real-program scenario"
+)]
 fn real_emitter_program_round_trips() {
     let src = "package { public class C { \
                public function C() {} \
@@ -189,10 +193,66 @@ fn real_emitter_program_round_trips() {
             a.method
         );
     }
-    // The reported entry point agrees on a real program.
+    // The reported entry point agrees with `optimize_abc` on a real
+    // program. Stage 3 passes may thread jumps the emitter produced,
+    // so the optimized bytes can differ from the identity round-trip;
+    // the report must then match the verified stats exactly.
     let cfg = OptimizeConfig { enabled: true };
     let (bytes2, report2) = cfg.optimize_reported(&bytes).expect("reported");
-    assert_eq!(bytes2, out);
-    assert_eq!(report2.bodies, before.len());
-    assert!(!report2.applied_transforms);
+    let (bytes3, stats) = optimize_abc(&bytes).expect("optimize_abc");
+    assert_eq!(bytes2, bytes3);
+    assert_eq!(report2.bodies, stats.bodies as usize);
+    assert_eq!(report2.applied_transforms, stats.any_change());
+    assert_eq!(report2.nops_removed, stats.nops_removed);
+    assert_eq!(report2.jumps_threaded, stats.jumps_threaded);
+    assert_eq!(report2.jumps_removed, stats.jumps_removed);
+    assert_eq!(report2.dead_removed, stats.dead_removed);
+    let verified2 = verify_abc(&bytes2).expect("optimized decodes");
+    assert!(verified2.is_ok(), "failures: {:?}", verified2.failures);
+    if report2.applied_transforms {
+        assert!(!report2.applied_pass_names().is_empty());
+    } else {
+        assert_eq!(bytes2, out, "no transforms claimed => identity bytes");
+    }
+}
+
+#[test]
+#[allow(
+    clippy::cognitive_complexity,
+    reason = "one whole-file scenario: passes, idempotence and report checks"
+)]
+fn whole_file_optimize_applies_passes_and_is_idempotent() {
+    // nop; jump->j2; nop; j2: jump->ret; pushnull; ret: returnvoid; dead
+    let code = vec![
+        0x02, 0x10, 1, 0, 0, 0x02, 0x10, 1, 0, 0, 0x20, 0x02, 0x47, 0x24, 1, 0x29, 0x47,
+    ];
+    // method 0 returns void (ret=1); body is void so final ret is returnvoid
+    let file = abc_bytes(&[(0, code, 9, 9, vec![])], 1, 1);
+    let (bytes, stats) = optimize_abc(&file).expect("optimize");
+    assert!(stats.any_change(), "stats: {stats:?}");
+    assert_eq!(stats.bodies, 1);
+    assert_eq!(stats.transformed_bodies, 1);
+    assert!(stats.nops_removed > 0 && stats.dead_removed > 0);
+    let verified = verify_abc(&bytes).expect("decodes");
+    assert!(verified.is_ok(), "failures: {:?}", verified.failures);
+    let (_, after) = decode_abc_ir(&bytes).expect("decode optimized");
+    // jump chain + nops + dead tail collapse to the single returnvoid
+    assert_eq!(after[0].instrs.len(), 1);
+    assert_eq!(after[0].instrs[0].op, 0x47);
+    // second application: byte-identical, no further transforms
+    let (bytes2, stats2) = optimize_abc(&bytes).expect("optimize again");
+    assert_eq!(bytes2, bytes);
+    assert!(!stats2.any_change(), "second run stats: {stats2:?}");
+    // disabled config still passes the original bytes through untouched
+    let cfg = OptimizeConfig::default();
+    let (same, report) = cfg.optimize_reported(&file).expect("disabled");
+    assert_eq!(same, file);
+    assert!(!report.applied_transforms);
+    assert_eq!(report.applied_pass_names().len(), 0);
+    // enabled report names only passes that actually contributed
+    let cfg = OptimizeConfig { enabled: true };
+    let (_, report) = cfg.optimize_reported(&file).expect("enabled");
+    assert!(report.applied_transforms);
+    assert!(report.applied_pass_names().contains(&"nop-removal"));
+    assert!(report.applied_pass_names().contains(&"dead-code"));
 }

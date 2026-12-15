@@ -37,12 +37,20 @@
 //! `docs/workflow/optimizer-ir.md` is the supported-surface inventory.
 //! `ir` decodes method bodies into an explicit CFG (basic blocks,
 //! exception edges, stack/scope frames) and re-emits them with
-//! recomputed offsets/headers; no transformation passes exist yet.
-//! With `enabled: true`, [`OptimizeConfig::optimize`] runs that
-//! verified identity round-trip and fails loudly on any body the IR
-//! refuses — `applied_transforms` in [`OptimizeReport`] is always
-//! `false` at this stage, so no caller can believe optimized output
-//! exists. The default stays off and compiler behavior is unchanged.
+//! recomputed offsets/headers.
+//!
+//! ## Stage 3 passes (this module's `passes` submodule)
+//!
+//! `docs/workflow/optimizer-passes.md` documents the conservative
+//! passes: `nop` removal, redundant-jump simplification (threading +
+//! unconditional jump-to-next removal; never conditional removal or
+//! inversion), and unreachable-block elimination. Each pass validates
+//! before/after and skips bodies it cannot prove safe. With
+//! `enabled: true`, [`OptimizeConfig::optimize_reported`] runs the
+//! passes per body with emit+verify all-or-nothing fallback, and
+//! [`OptimizeReport`] counts only transformations in bodies that were
+//! actually emitted. The default stays off (`from_mxmlc_flag` still
+//! forces `enabled: false`) and compiler behavior is unchanged.
 
 pub mod analysis;
 pub(crate) mod cfg;
@@ -50,6 +58,8 @@ pub mod decode;
 pub mod emit;
 pub mod file;
 pub mod ir;
+pub mod passes;
+pub(crate) mod rewrite;
 
 pub use analysis::{FrameAnalysis, FrameFacts};
 pub use ir::{
@@ -62,7 +72,8 @@ pub use ir::{
 /// the input unchanged.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct OptimizeConfig {
-    /// Master switch. Always `false` in the spike: there is nothing behind it.
+    /// Master switch. Default `false` (byte pass-through); the
+    /// compiler wiring (`from_mxmlc_flag`) still forces it off.
     pub enabled: bool,
 }
 
@@ -82,8 +93,9 @@ impl OptimizeConfig {
         (Self { enabled: false }, requested)
     }
 
-    /// Pass-through while disabled. When `enabled`, runs the stage
-    /// 1–2 IR identity round-trip (decode→emit→verify, no transforms);
+    /// Pass-through while disabled. When `enabled`, runs the stage 3
+    /// passes (decode→transform→emit→verify per body, falling back
+    /// whole-body to the untransformed IR when a candidate fails);
     /// bodies the IR refuses are a loud error, never silent output.
     pub fn optimize(&self, abc: &[u8]) -> Result<Vec<u8>, crate::reader::Error> {
         if self.enabled {
@@ -95,8 +107,9 @@ impl OptimizeConfig {
         Ok(abc.to_vec())
     }
 
-    /// Reported form of [`Self::optimize`]: the report states plainly
-    /// that no transforms were applied at stage 1–2.
+    /// Reported form of [`Self::optimize`]: the report counts only
+    /// transformations in bodies that were emitted after verification
+    /// (see [`OptimizeReport`]).
     pub fn optimize_reported(&self, abc: &[u8]) -> Result<(Vec<u8>, OptimizeReport), IrError> {
         if !self.enabled {
             return Ok((
@@ -105,19 +118,28 @@ impl OptimizeConfig {
                     requested: false,
                     applied_transforms: false,
                     bodies: 0,
+                    skipped_bodies: 0,
+                    nops_removed: 0,
+                    jumps_threaded: 0,
+                    jumps_removed: 0,
+                    dead_removed: 0,
                     bytes_in: abc.len(),
                     bytes_out: abc.len(),
                 },
             ));
         }
-        let bytes = file::round_trip_abc(abc)?;
-        let bodies = crate::structured::decode_abc(abc).map_or(0, |m| m.bodies.len());
+        let (bytes, stats) = file::optimize_abc(abc)?;
         Ok((
             bytes.clone(),
             OptimizeReport {
                 requested: true,
-                applied_transforms: false,
-                bodies,
+                applied_transforms: stats.any_change(),
+                bodies: stats.bodies as usize,
+                skipped_bodies: stats.skipped_bodies as usize,
+                nops_removed: stats.nops_removed,
+                jumps_threaded: stats.jumps_threaded,
+                jumps_removed: stats.jumps_removed,
+                dead_removed: stats.dead_removed,
                 bytes_in: abc.len(),
                 bytes_out: bytes.len(),
             },
@@ -130,10 +152,48 @@ impl OptimizeConfig {
 pub struct OptimizeReport {
     /// The caller explicitly opted in (`enabled: true`).
     pub requested: bool,
-    /// Always `false` until transformation passes land (stage 3+).
+    /// True only when at least one pass transformation survived
+    /// emit+verify into the returned bytes.
     pub applied_transforms: bool,
     /// Method bodies carried through the IR (`0` when pass-through).
     pub bodies: usize,
+    /// Bodies where a pass skipped or a transformed candidate fell
+    /// back to the untransformed IR.
+    pub skipped_bodies: usize,
+    /// `nop` instructions removed (verified, emitted bodies only).
+    pub nops_removed: u32,
+    /// Branch/switch targets retargeted through jump chains.
+    pub jumps_threaded: u32,
+    /// Unconditional jump-to-next instructions removed.
+    pub jumps_removed: u32,
+    /// Unreachable instructions removed.
+    pub dead_removed: u32,
     pub bytes_in: usize,
     pub bytes_out: usize,
+}
+
+impl OptimizeReport {
+    /// Names of passes that contributed at least one verified
+    /// transformation, in pipeline order.
+    #[must_use]
+    pub fn applied_pass_names(&self) -> &'static [&'static str] {
+        match (
+            self.nops_removed > 0,
+            self.jumps_threaded > 0 || self.jumps_removed > 0,
+            self.dead_removed > 0,
+        ) {
+            (false, false, false) => &[],
+            (true, false, false) => &[passes::PASS_NOP_REMOVAL],
+            (false, true, false) => &[passes::PASS_JUMP_SIMPLIFICATION],
+            (false, false, true) => &[passes::PASS_DEAD_CODE],
+            (true, true, false) => &[passes::PASS_NOP_REMOVAL, passes::PASS_JUMP_SIMPLIFICATION],
+            (true, false, true) => &[passes::PASS_NOP_REMOVAL, passes::PASS_DEAD_CODE],
+            (false, true, true) => &[passes::PASS_JUMP_SIMPLIFICATION, passes::PASS_DEAD_CODE],
+            (true, true, true) => &[
+                passes::PASS_NOP_REMOVAL,
+                passes::PASS_JUMP_SIMPLIFICATION,
+                passes::PASS_DEAD_CODE,
+            ],
+        }
+    }
 }

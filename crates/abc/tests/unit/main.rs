@@ -51,6 +51,8 @@ mod operands;
 mod optimizer;
 mod optimizer_ir;
 mod optimizer_ir_file;
+mod optimizer_passes;
+mod optimizer_ruffle;
 mod probe_decimal;
 mod probe_numbers;
 mod reader;
