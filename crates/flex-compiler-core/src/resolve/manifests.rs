@@ -143,6 +143,12 @@ fn quoted_attr(tag: &str, name: &str) -> Option<String> {
 /// `None` means unresolvable
 /// here (the CLI keeps the reference-shaped diagnostic).
 pub fn component_qname(uri: &str, local: &str, manifests: &NamespaceManifests) -> Option<String> {
+    // Bare `*` namespace = the empty package (`NameMappings.java:89-92`):
+    // the local name alone names the class, staged from the source
+    // path's parent directory like any same-package sibling.
+    if uri == "*" {
+        return Some(local.to_string());
+    }
     if let Some(package) = package_of_namespace_uri(uri) {
         return Some(format!("{package}.{local}"));
     }

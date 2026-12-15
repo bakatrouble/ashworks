@@ -81,6 +81,7 @@ mod resolve_phases_chain;
 mod resolve_phases_harness;
 mod resolve_pull;
 mod resolve_sibling;
+mod sibling_resolution;
 mod skin_embed;
 mod source_identity;
 mod sourcepath;

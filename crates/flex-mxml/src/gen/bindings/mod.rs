@@ -145,9 +145,15 @@ impl Codegen<'_> {
                 .flatten();
             // Java passes `null` for the source function only for a
             // public document property whose destination is not
-            // `Array` (`ImplementationGenerator.java:588-598`); the
-            // bare-identifier test is the port's stand-in.
-            if Self::binding_is_simple(&b.source) && dest_ty != "Array" {
+            // `Array` (`ImplementationGenerator.java:588-598` reads
+            // `isSourcePublicProperty`, `BindingExpression.java:
+            // 202-232`): the instance trait table. A bare *static*
+            // therefore takes the function form; unresolved bare
+            // names keep the legacy simple shape.
+            if Self::binding_is_simple(&b.source)
+                && dest_ty != "Array"
+                && !self.is_static_doc_source(&b.source)
+            {
                 e.push_line("            null,");
                 emit_binding_dest(e, style_dest.as_ref(), &dest_ty);
                 e.push_line(&format!("            \"{}\"", b.dest));

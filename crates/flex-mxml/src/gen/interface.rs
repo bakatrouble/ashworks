@@ -14,7 +14,7 @@
 use crate::dom::{Attribute, Document, Node, Tag};
 
 use super::exprs::attr_value;
-use super::manifest::{child_component_class, component_class};
+use super::manifest::child_component_class;
 use super::names::{implicit_imports, is_mxml_2006};
 use super::{Emitter, GenError, GenOptions};
 
@@ -275,15 +275,23 @@ impl<'a> InterfaceGen<'a> {
                 production: "parseApplication",
             });
         };
-        let super_class = component_class(tag).ok_or_else(|| GenError::BaseClassNotFound {
-            class_name: self.opts.class_name.clone(),
-            base_class_name: tag.local.clone(),
-        })?;
+        let super_class = child_component_class(tag, self.opts.package_classes.as_ref())
+            .ok_or_else(|| GenError::BaseClassNotFound {
+                class_name: self.opts.class_name.clone(),
+                base_class_name: tag.local.clone(),
+            })?;
         // Seed imports first (same version rule as the implementation).
         for seed in implicit_imports(is_mxml_2006(&tag.namespace)) {
             self.imports.push(seed.to_string());
         }
-        self.import(&super_class);
+        // Superclass recorded verbatim even when dotless (Java
+        // `addImportName`, `DocumentInfo.java:159-165`); dotted
+        // names keep the filtered path.
+        if super_class.contains('.') {
+            self.import(&super_class);
+        } else {
+            self.imports.push(super_class.clone());
+        }
         self.visit_child(&doc.root)?;
         let mut e = Emitter::new();
         let class_name = self.opts.class_name.clone();

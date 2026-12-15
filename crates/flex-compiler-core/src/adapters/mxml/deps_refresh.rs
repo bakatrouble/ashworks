@@ -65,6 +65,7 @@ pub(super) fn refresh_mxml_dependencies(
         program,
         source_name,
         symbols,
+        source_path,
         &keep_extra,
         is_package_function,
     );
@@ -80,10 +81,16 @@ pub(super) fn refresh_dependencies(
     program: &asc_frontend::ast::Program,
     source_name: &str,
     symbols: &SymbolTable,
+    source_path: Option<&crate::SourcePath>,
     keep_extra: &[String],
     is_package_function: &dyn Fn(&str) -> bool,
 ) {
-    let catalog = crate::resolve::SymbolCatalog::new(symbols);
+    // Fuse the source path like the ASC adapter and the metadata-dep
+    // scrape above: a bare same-package sibling reference (`Helper`
+    // with no import) records its dependency edge here, which is
+    // what the driver's missing-source pull (`findDefinition`,
+    // `CompilerAPI.java:3230-3268`) stages the file from.
+    let catalog = crate::resolve::SymbolCatalog::with_source_path(symbols, source_path);
     let used_deps: Vec<_> =
         super::super::asc_dependency_qnames(program, source_name, Some(&catalog))
             .into_iter()

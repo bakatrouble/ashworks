@@ -17,7 +17,7 @@ use flex_mxml::r#gen::{ComponentInfo, ComponentModel, resolve_tag_class};
 use super::mxml::component_tags::component_tags;
 pub use super::mxml_class::{derive_mxml_class, derive_mxml_class_in};
 use super::mxml_service_meta::{collect_import_views, collect_renderer_views, collect_views};
-use crate::resolve::{AbcCache, AbcMemberTables, component_info};
+use crate::resolve::{AbcCache, AbcMemberTables, component_info, component_info_with_sources};
 use crate::{Source, SourcePath, SymbolTable};
 
 /// Driver-side [`ComponentModel`]: parse1-built class views plus the
@@ -151,7 +151,10 @@ pub fn collect_component_model(
         if views.contains_key(&class) {
             continue;
         }
-        if let Some(info) = component_info(&tables, &cache, &class) {
+        // Census first, source-path sibling levels chained behind it
+        // (a sibling root superclass folds its whole chain even
+        // though its unit seeds the census after this parse1).
+        if let Some(info) = component_info_with_sources(&tables, &cache, source_path, &class) {
             views.insert(class, info);
             continue;
         }

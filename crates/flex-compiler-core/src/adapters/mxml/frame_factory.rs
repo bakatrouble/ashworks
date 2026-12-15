@@ -13,7 +13,17 @@ impl super::MxmlAdapter {
     ) {
         let root_class = match &doc.root {
             flex_mxml::dom::Node::Application { tag, .. } => {
-                flex_mxml::r#gen::resolve_tag_class(tag, None)
+                // `NameMappings.resolveClassName` (`InterfaceCompiler.
+                // java:701-709`): package-form and bare-`*` namespaces
+                // concatenate without a manifest row, framework
+                // namespaces read the table — the same name the
+                // generator resolves the superclass to.
+                crate::resolve::component_qname(
+                    &tag.namespace,
+                    &tag.local,
+                    &crate::resolve::NamespaceManifests::default(),
+                )
+                .or_else(|| flex_mxml::r#gen::resolve_tag_class(tag, None))
             }
             _ => None,
         };

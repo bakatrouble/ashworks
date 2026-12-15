@@ -20,6 +20,7 @@ mod includes;
 mod inner;
 mod regions;
 mod scrape;
+mod super_scope;
 mod syntax;
 mod text;
 mod warnings;
@@ -48,6 +49,7 @@ pub fn validate_mxml_bindings(
     source: &Source,
     text: &str,
     symbols: &crate::SymbolTable,
+    source_path: Option<&crate::SourcePath>,
     unit: &mut crate::CompilationUnit,
     show_binding_warnings: bool,
 ) -> Result<(), CompileError> {
@@ -119,8 +121,20 @@ pub fn validate_mxml_bindings(
         };
         script_programs.push(program);
     }
-    let scope_statements = host_scope_statements(text, &script_programs);
+    let mut scope_statements = host_scope_statements(text, &script_programs);
     let inner_scopes = inner::inner_scopes(text, &scope_statements);
+    // Inherited document-superclass members (instance and static,
+    // sibling `.as` or SWC) are in scope for bare binding roots,
+    // exactly as in the generated class (`super_scope`).
+    let cache = crate::resolve::AbcCache::new();
+    let tables = crate::resolve::AbcMemberTables::new(symbols, &cache);
+    scope_statements.extend(super_scope::superclass_scope_statements(
+        text,
+        &scope_statements,
+        &bindings,
+        source_path,
+        &tables,
+    ));
     let mut resolver = asc_frontend::semantics::Resolver::new();
     let wrapper_for = inner::collect_wrappers(
         &bindings,
@@ -156,8 +170,6 @@ pub fn validate_mxml_bindings(
     // before attribute bindings, like the warning pass.
     let (vars, imports) = chain::script_vars(&script_programs);
     let id_classes = text::id_classes(text);
-    let cache = crate::resolve::AbcCache::new();
-    let tables = crate::resolve::AbcMemberTables::new(symbols, &cache);
     let typing_error = |expr: &str| -> Option<String> {
         let parsed = chain::parse_chain(expr)?;
         let root_type = chain::root_type_of(&parsed.root, &vars, &imports, &id_classes);

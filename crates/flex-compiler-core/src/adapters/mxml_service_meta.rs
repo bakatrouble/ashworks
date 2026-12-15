@@ -20,7 +20,7 @@ use flex_mxml::r#gen::{
 
 use super::mxml_model::script_imports;
 use crate::SourcePath;
-use crate::resolve::{AbcCache, AbcMemberTables, component_info, source_class_info};
+use crate::resolve::{AbcCache, AbcMemberTables, component_info};
 
 /// Add merged views for every RPC service/operation class in the document.
 pub(crate) fn collect_views(
@@ -332,11 +332,11 @@ fn view_for(
     source_path: Option<&SourcePath>,
     qname: &str,
 ) -> Option<ComponentInfo> {
-    if let Some(info) = component_info(tables, cache, qname) {
-        return Some(info);
-    }
-    let file = source_path?.find_file(qname).ok()??;
-    source_class_info(&file.to_string_lossy(), qname)
+    // One chained walk: census levels fold as before, unseeded
+    // sibling levels fold from their source files and the walk
+    // continues through their bases (previously the fallback
+    // stopped at the first source level).
+    crate::resolve::component_info_with_sources(tables, cache, source_path, qname)
 }
 
 /// Identifier tokens appearing anywhere in the document text

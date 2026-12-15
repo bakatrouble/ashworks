@@ -300,6 +300,16 @@ impl<'a> Codegen<'a> {
         }
     }
 
+    /// Record the superclass import verbatim, dotless included
+    /// (Java `addImportName`, `DocumentInfo.java:159-165`): a
+    /// same-package sibling emits `import Base;`. Other dotless
+    /// type names stay out (the goldens' shape).
+    pub(crate) fn import_superclass(&mut self, class: &str) {
+        if !class.is_empty() {
+            self.imports.insert(class.to_string());
+        }
+    }
+
     /// Register an MXML `@Embed(...)` attribute value as a document
     /// embed carrier (`AbstractBuilder.embed` → `AtEmbed.create`):
     /// returns the carrier identifier to assign, or `None` when the

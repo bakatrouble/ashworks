@@ -17,6 +17,13 @@ pub(crate) struct GeneratedScriptInput<'a> {
     pub(crate) text: &'a str,
     pub(crate) generated: &'a flex_mxml::r#gen::Generated,
     pub(crate) program: &'a asc_frontend::ast::Program,
+    /// Compile source path fused into the resolution catalog,
+    /// mirroring the ASC adapter (`adapters/asc/mod.rs`): a
+    /// same-package sibling type used with no import resolves
+    /// through `SourcePath.hasDefinition` (`CompilerAPI.java:
+    /// 3398-3410`; `SourcePath.java:179-214`) exactly like an
+    /// explicitly imported one does through the census seed.
+    pub(crate) source_path: Option<&'a crate::SourcePath>,
 }
 
 /// One Script segment in generated code: generated lines
@@ -221,6 +228,7 @@ fn run_generated_resolver(
     abc: &crate::resolve::AbcCache,
     strict: bool,
     strip_trace: bool,
+    source_path: Option<&crate::SourcePath>,
 ) -> (asc_frontend::semantics::Resolution, bool) {
     // Under omit-trace the reference drops bare `trace(...)`
     // statements before analysis (`NodeFactory.callExpression`
@@ -255,7 +263,7 @@ fn run_generated_resolver(
         .any(|source| source.to_ascii_lowercase().ends_with(".swc"));
     let thin = !has_swc_seeds;
     let catalog_symbols = augmented.as_ref().unwrap_or(symbols);
-    let catalog = crate::resolve::SymbolCatalog::new(catalog_symbols);
+    let catalog = crate::resolve::SymbolCatalog::with_source_path(catalog_symbols, source_path);
     let tables = crate::resolve::AbcMemberTables::new(catalog_symbols, abc);
     let resolution = resolver.finish_with_catalog(Some(&catalog), Some(&tables));
     (resolution, thin)
@@ -279,6 +287,7 @@ fn render_script_diagnostics(
         abc,
         strict,
         strip_trace,
+        input.source_path,
     );
     let path = embed::display_path(input.source);
     let lines: Vec<&str> = input.text.lines().collect();

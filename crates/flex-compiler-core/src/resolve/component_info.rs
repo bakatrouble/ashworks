@@ -25,6 +25,31 @@ pub fn component_info(
     cache: &super::abc_tables::AbcCache,
     qname: &str,
 ) -> Option<ComponentInfo> {
+    component_info_inner(tables, cache, qname, None)
+}
+
+/// Merged view with the source-path fallback at every chain level:
+/// a level the census does not carry yet (sibling units seed after
+/// this document's parse1) folds its `.as` file directly, and the
+/// walk continues through its resolved base/interfaces — Java's
+/// type table resolves the whole chain through `SourcePath.findFile`
+/// (`SourcePath.java:146-163`) regardless of compile order.
+#[must_use]
+pub fn component_info_with_sources(
+    tables: &AbcMemberTables<'_>,
+    cache: &super::abc_tables::AbcCache,
+    source_path: Option<&crate::SourcePath>,
+    qname: &str,
+) -> Option<ComponentInfo> {
+    component_info_inner(tables, cache, qname, source_path)
+}
+
+fn component_info_inner(
+    tables: &AbcMemberTables<'_>,
+    cache: &super::abc_tables::AbcCache,
+    qname: &str,
+    source_path: Option<&crate::SourcePath>,
+) -> Option<ComponentInfo> {
     let mut info = ComponentInfo::default();
     let mut found = false;
     let mut visited = HashSet::new();
@@ -38,7 +63,12 @@ pub fn component_info(
         if current != head {
             info.ancestors.insert(current.clone());
         }
-        let Some((location, canonical)) = tables.owner_def(&current) else {
+        let Some((location, canonical)) = tables.owner_def(&current).or_else(|| {
+            // Census miss: the sibling file itself is the level
+            // (`SourcePath.findFile`, `SourcePath.java:146-163`).
+            let file = source_path?.find_file(&current).ok().flatten()?;
+            Some((file.to_string_lossy().into_owned(), current.clone()))
+        }) else {
             continue;
         };
         // Sibling source classes (`.as` on the source path) fold
@@ -88,6 +118,21 @@ pub fn source_class_info(location: &str, qname: &str) -> Option<ComponentInfo> {
     let mut info = ComponentInfo::default();
     super::source_class::merge_source_class(&mut info, location, qname)?;
     Some(info)
+}
+
+/// One chain level of a sibling `.as` source class: the merged member
+/// view plus its resolved direct base and interfaces, for callers
+/// that walk the chain themselves (the binding-validation scope,
+/// which runs before sibling units seed the census `component_info`
+/// consults). `None` when the file defines no such class.
+#[must_use]
+pub fn source_class_extent(
+    location: &str,
+    qname: &str,
+) -> Option<(ComponentInfo, Option<String>, Vec<String>)> {
+    let mut info = ComponentInfo::default();
+    let (base, interfaces) = super::source_class::merge_source_class(&mut info, location, qname)?;
+    Some((info, base, interfaces))
 }
 
 /// Fold one method trait into the merged view. Java `findEvents`

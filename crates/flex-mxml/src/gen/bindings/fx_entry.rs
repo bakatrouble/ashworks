@@ -42,12 +42,46 @@ impl Codegen<'_> {
     }
 
     /// Whether `source` names a public document property (template
-    /// `isSourcePublicProperty`): a bare identifier declared as a
-    /// member or a script `public var`.
+    /// `isSourcePublicProperty`, `BindingExpression.java:202-232`):
+    /// a bare identifier declared as a member or a script
+    /// `public var`.
     pub(super) fn is_public_source(&self, source: &str) -> bool {
         let name = source.trim().trim_start_matches('(').trim_end_matches(')');
         super::super::scope::is_valid_identifier(name)
             && (self.members.contains_key(name) || self.script_has_public_var(name))
+    }
+
+    /// Whether `source` names a *static* trait of the document
+    /// class: a script `public static var/const`, or a static
+    /// property anywhere in the document superclass chain (the
+    /// sibling-`.as` superclass case). Java's
+    /// `isSourcePublicProperty` reads the skeleton class's
+    /// *instance* trait table (`Type.getProperty`,
+    /// `BindingExpression.java:202-232`), so a bare static never
+    /// takes the 5-argument `null` form — it compiles to the
+    /// function form like any other expression. Names resolving
+    /// nowhere (globals such as `NaN`) keep the legacy bare shape.
+    pub(super) fn is_static_doc_source(&self, source: &str) -> bool {
+        let name = source.trim().trim_start_matches('(').trim_end_matches(')');
+        if !super::super::scope::is_valid_identifier(name) {
+            return false;
+        }
+        self.scripts.iter().any(|script| {
+            script.split(';').any(|stmt| {
+                stmt.split_whitespace()
+                    .collect::<Vec<_>>()
+                    .windows(4)
+                    .any(|w| {
+                        w[0] == "public"
+                            && w[1] == "static"
+                            && matches!(w[2], "var" | "const")
+                            && w[3].split(':').next() == Some(name)
+                    })
+            })
+        }) || self
+            .component_info_for(&self.root_class)
+            .and_then(|info| info.properties.get(name).cloned())
+            .is_some_and(|prop| prop.is_static)
     }
 
     /// Whether a `<fx:Script>` body declares `public var <name>`.

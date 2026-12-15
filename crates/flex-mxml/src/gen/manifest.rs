@@ -315,10 +315,6 @@ pub fn rpc_operation_class(service: &str) -> Option<&'static str> {
 /// manifest plus package-form check). Shared with the driver side so
 /// table keys match the classes the generator emits.
 #[must_use]
-/// Class of a child component tag: the framework table, else a package-form
-/// namespace (`<f:x0/>` under `fxg.views.*` → `fxg.views.x0`). Root and
-/// base-class positions stay framework-only: a single-document gen cannot
-/// prove a package-form base exists, so those keep the reference's
 pub fn resolve_tag_class(tag: &Tag, check: Option<&PackageClassCheck>) -> Option<String> {
     if is_object_literal(tag) {
         return Some("Object".to_string());
@@ -343,7 +339,13 @@ pub fn is_named_property_tag(tag: &Tag) -> bool {
         && !matches!(tag.local.as_str(), "operation" | "method" | "arguments" | "request")
 }
 
-/// `Unable to locate specified base class` rejection.
+/// Class of a component tag (child or root/base): the framework
+/// manifest table, else a package-form namespace (`<f:x0/>` under
+/// `fxg.views.*` → `fxg.views.x0`; bare `*` → the local name)
+/// gated by the driver's source-path probe. Mirrors
+/// `NameMappings.resolveClassName` (`NameMappings.java:81-101`;
+/// superclass at `InterfaceCompiler.java:701-709`) plus the
+/// `getClassInfo` gate (`:295-301`); no probe, no package form.
 #[must_use]
 pub fn child_component_class(tag: &Tag, check: Option<&PackageClassCheck>) -> Option<String> {
     component_class(tag).or_else(|| {
@@ -358,7 +360,12 @@ pub fn child_component_class(tag: &Tag, check: Option<&PackageClassCheck>) -> Op
 /// is class `fxg.views.x0` (a `.fxg` view or a `.as`/`.mxml` sibling). Same
 /// rule as `flex-compiler-core`'s `package_of_namespace_uri`; real URIs
 /// (`library://…`, `http://…`) are manifest-mapped elsewhere and yield `None`.
+/// The bare `*` namespace is the empty package (`NameMappings.java:89-92`:
+/// `"*".equals(namespaceURI)` → the local part itself).
 fn package_form_class(uri: &str, local: &str) -> Option<String> {
+    if uri == "*" {
+        return Some(local.to_string());
+    }
     let package = uri.strip_suffix(".*")?;
     if package.is_empty() || package.contains("://") || package.contains(['/', ' ', ':', '*']) {
         return None;

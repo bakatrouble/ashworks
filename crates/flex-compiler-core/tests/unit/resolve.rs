@@ -284,6 +284,26 @@ fn package_uri_detection() {
     assert_eq!(package_of_namespace_uri(""), None);
 }
 
+#[test]
+fn bare_star_namespace_is_the_empty_package() {
+    // `NameMappings.java:89-92`: namespace `*` concatenates to the
+    // local part alone, so same-package sibling classes resolve by
+    // bare name; `pkg.*` prefixes its package as before.
+    let manifests = NamespaceManifests::empty();
+    assert_eq!(
+        component_qname("*", "Base", &manifests),
+        Some("Base".to_string())
+    );
+    assert_eq!(
+        component_qname("helpers.*", "Util", &manifests),
+        Some("helpers.Util".to_string())
+    );
+    assert_eq!(
+        component_qname("library://ns.adobe.com/flex/spark", "Button", &manifests),
+        None
+    );
+}
+
 const MANIFEST: &str = r#"<?xml version="1.0"?>
 <componentPackage>
 <component id="Button" class="spark.components.Button"/>

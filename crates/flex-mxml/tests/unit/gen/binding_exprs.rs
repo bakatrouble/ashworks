@@ -65,3 +65,117 @@ fn binding_exprs_seeds_var_destination() {
         "bindingExprs must seed `var destination;` before its assignments:\n{code}"
     );
 }
+
+/// Document-class statics take the function form, never the
+/// 5-argument `null` form: Java's `isSourcePublicProperty` reads
+/// the skeleton class's instance trait table
+/// (`BindingExpression.java:202-232`), so a bare static — script
+/// declaration or inherited from the superclass chain — compiles
+/// through a source function with no trailing source name.
+#[test]
+fn binding_to_document_static_uses_source_function() {
+    // Script-declared static.
+    let doc = parse(
+        "<s:Application xmlns:fx=\"http://ns.adobe.com/mxml/2009\" \
+         xmlns:s=\"library://ns.adobe.com/flex/spark\">\
+         <fx:Script><![CDATA[\n            public static var cfg:String = \"x\";\n        ]]></fx:Script>\
+         <s:Label text=\"{cfg}\"/>\
+         </s:Application>",
+    )
+    .unwrap();
+    let mut opts = GenOptions::new("", "StaticBind");
+    opts.component_model = Some(Arc::new(BindingModel));
+    let code = generate(&doc, &opts).unwrap().code;
+    assert!(
+        code.contains("var result:* = (cfg);"),
+        "static source must read through a source function:\n{code}"
+    );
+    assert!(
+        !code.contains(", \"cfg\");"),
+        "static source takes no trailing source name:\n{code}"
+    );
+}
+
+/// Inherited-static counterpart via the root class view: the
+/// model's `is_static` property on the document superclass flips
+/// the same switch (the sibling-`.as` superclass shape).
+#[test]
+fn binding_to_inherited_static_uses_source_function() {
+    // A hand model whose Application view carries a static trait.
+    #[derive(Debug)]
+    struct StaticModel;
+    impl ComponentModel for StaticModel {
+        fn class_exists(&self, q: &str) -> bool {
+            matches!(q, "spark.components.Application" | "spark.components.Label")
+        }
+        fn component_info(&self, q: &str) -> Option<ComponentInfo> {
+            if !self.class_exists(q) {
+                return None;
+            }
+            let mut info = ComponentInfo::default();
+            info.properties.insert(
+                "text".into(),
+                PropertyInfo {
+                    type_name: Some("String".into()),
+                    writable: true,
+                    ..Default::default()
+                },
+            );
+            if q == "spark.components.Application" {
+                info.properties.insert(
+                    "myStatic".into(),
+                    PropertyInfo {
+                        type_name: Some("String".into()),
+                        writable: true,
+                        is_static: true,
+                        ..Default::default()
+                    },
+                );
+            }
+            Some(info)
+        }
+    }
+    let doc = parse(
+        "<s:Application xmlns:fx=\"http://ns.adobe.com/mxml/2009\" \
+         xmlns:s=\"library://ns.adobe.com/flex/spark\">\
+         <s:Label text=\"{myStatic}\"/>\
+         </s:Application>",
+    )
+    .unwrap();
+    let mut opts = GenOptions::new("", "InheritedStatic");
+    opts.component_model = Some(Arc::new(StaticModel));
+    let code = generate(&doc, &opts).unwrap().code;
+    assert!(
+        code.contains("var result:* = (myStatic);"),
+        "inherited static must read through a source function:\n{code}"
+    );
+    assert!(
+        !code.contains(", \"myStatic\");"),
+        "inherited static takes no trailing source name:\n{code}"
+    );
+}
+
+/// Control: a script `public var` (instance) keeps the
+/// 5-argument `null` form with the trailing source name.
+#[test]
+fn binding_to_public_var_keeps_null_form() {
+    let doc = parse(
+        "<s:Application xmlns:fx=\"http://ns.adobe.com/mxml/2009\" \
+         xmlns:s=\"library://ns.adobe.com/flex/spark\">\
+         <fx:Script><![CDATA[\n            public var title:String = \"x\";\n        ]]></fx:Script>\
+         <s:Label text=\"{title}\"/>\
+         </s:Application>",
+    )
+    .unwrap();
+    let mut opts = GenOptions::new("", "PublicBind");
+    opts.component_model = Some(Arc::new(BindingModel));
+    let code = generate(&doc, &opts).unwrap().code;
+    assert!(
+        !code.contains("var result:* = (title);"),
+        "public instance var keeps the null source function:\n{code}"
+    );
+    assert!(
+        code.contains(", \"title\");"),
+        "public instance var keeps the trailing source name:\n{code}"
+    );
+}

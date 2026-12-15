@@ -158,6 +158,7 @@ impl SubCompiler for MxmlAdapter {
             source,
             &text,
             symbols,
+            self.source_path.as_ref(),
             unit,
             self.show_binding_warnings && self.warnings,
         )?;
@@ -274,6 +275,7 @@ impl SubCompiler for MxmlAdapter {
                 text: &text,
                 generated: &generated,
                 program: &program,
+                source_path: self.source_path.as_ref(),
             },
             symbols,
             &self.abc,
