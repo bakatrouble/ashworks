@@ -58,6 +58,8 @@ impl DepKind {
             | UseKind::CallBase
             | UseKind::MethodCall
             | UseKind::MemberAccess
+            | UseKind::AssignTarget
+            | UseKind::AssignTargetCompound
             | UseKind::QualifiedLoad => DepKind::Expression,
         }
     }

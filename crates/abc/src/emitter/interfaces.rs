@@ -164,7 +164,7 @@ impl super::Emitter<'_> {
                     members.push((
                         attrs.clone(),
                         name.clone(),
-                        sig.clone(),
+                        sig.as_ref().clone(),
                         is_get,
                         is_set,
                         metadata.clone(),

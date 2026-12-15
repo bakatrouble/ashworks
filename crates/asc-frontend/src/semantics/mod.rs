@@ -29,6 +29,7 @@
 
 pub mod calls;
 pub mod checks;
+pub mod coerce_args;
 pub mod coerce_infer;
 pub mod coerce_stmt;
 pub mod coerce_walk;

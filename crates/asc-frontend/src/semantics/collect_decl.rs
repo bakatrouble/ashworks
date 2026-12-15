@@ -1,7 +1,7 @@
 //! Semantics: Collection: packages, imports, blocks, classes.
 
 use super::core::{ClassCtx, ImportUse, Resolver, Use, UseKind, is_external, split_dotted};
-use super::inherit_provider::{ClassVarBinding, ClassVarRec, member_details_of};
+use super::inherit_provider::{ClassFuncBinding, ClassVarBinding, ClassVarRec, member_details_of};
 use super::symbols::{BindingKind, ItemInfo, PackageSymbols, ScopeId, ScopeKind, WildcardImport};
 use super::util::{accessor_name, is_keyword_attr, qualify};
 use crate::ast::{ClassDef, Import, Package, PackageItem, Stmt, TypeExpression};
@@ -256,7 +256,8 @@ impl Resolver {
 
     #[allow(
         clippy::too_many_lines,
-        reason = "single-pass class collection mirroring the reference scope walk"
+        clippy::cognitive_complexity,
+        reason = "single-pass class collection mirroring the reference scope walk; member-loop branches share the collected bindings"
     )]
     pub(crate) fn collect_class(&mut self, file: usize, scope: ScopeId, c: &ClassDef) {
         let target = self.hoist_scope(scope);
@@ -296,10 +297,18 @@ impl Resolver {
         let mut member_details: Vec<MemberDetail> = Vec::new();
         let mut own_members: Vec<(u32, MemberDetail)> = Vec::new();
         let mut class_var_bindings: Vec<ClassVarBinding> = Vec::new();
+        let mut class_func_bindings: Vec<ClassFuncBinding> = Vec::new();
         // Member names first (so method bodies see later fields).
+        // Namespace URIs snapshot for this file (record-time
+        // user-namespace normalization).
+        let file_uris = self
+            .namespace_uris_by_file
+            .get(file)
+            .cloned()
+            .unwrap_or_default();
         for (index, m) in c.members.iter().enumerate() {
             let index = u32::try_from(index).unwrap_or(u32::MAX);
-            for detail in member_details_of(m, &package, &colon_qname) {
+            for detail in member_details_of(m, &package, &colon_qname, &file_uris) {
                 own_members.push((index, detail.clone()));
                 member_details.push(detail);
             }
@@ -313,6 +322,19 @@ impl Resolver {
                         index,
                     });
                 }
+            }
+            if let Stmt::Function(f) = m
+                && let Some(name) = accessor_name(f)
+            {
+                class_func_bindings.push(ClassFuncBinding {
+                    is_ctor: name == c.name,
+                    name,
+                    span: f.name_span.unwrap_or(f.span),
+                    attrs: f.attrs.clone(),
+                    is_getter: f.is_getter,
+                    is_setter: f.is_setter,
+                    is_static: f.attrs.iter().any(|a| a == "static"),
+                });
             }
             self.bind_class_member(file, class_scope, m);
         }
@@ -369,11 +391,27 @@ impl Resolver {
                 .map(|i| self.resolve_qname(scope, i))
                 .collect(),
             vars: class_var_bindings,
+            funcs: class_func_bindings,
             own_members,
         });
-        // Bodies.
+        // Bodies. Definition members collect in the class scope;
+        // bare statements directly in the class body (expression
+        // statements, blocks, control flow) collect in the
+        // enclosing scope: the reference evaluates them outside
+        // the instance frame, so class members are invisible there
+        // (`FlowAnalyzer` class-definition element evaluation;
+        // reference-verified for Script top-level statements and
+        // plain-AS class-body statements alike).
         for m in &c.members {
-            self.collect_stmt(file, class_scope, m);
+            let target_scope = match m {
+                Stmt::Var(_)
+                | Stmt::Function(_)
+                | Stmt::Class(_)
+                | Stmt::Interface(_)
+                | Stmt::NamespaceDef { .. } => class_scope,
+                _ => scope,
+            };
+            self.collect_stmt(file, target_scope, m);
         }
         self.enclosing.pop();
         // Getter/setter type agreement (reference `kError_AccessorTypesMustMatch`).

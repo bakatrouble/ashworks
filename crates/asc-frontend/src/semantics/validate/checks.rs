@@ -161,9 +161,35 @@ impl<'a> FileChecks<'a> {
                 })
             });
             let Some(found) = found else {
+                // `hasNames` found a slot of another kind (data or
+                // accessor): the FlowAnalyzer/ConstantEvaluator
+                // override checks report `Incompatible override.`
+                // (`FlowAnalyzer.java:3885-3901` only fires
+                // `OverrideNotFound` when no name matches at all).
+                let trait_found = {
+                    let search_set = record.sig.is_setter;
+                    chain.iter().any(|base| {
+                        base.fields.iter().any(|f| {
+                            f.name == record.name
+                                && f.info.vis != super::tables::Vis::Private
+                                && (!search_set || !f.info.is_const)
+                        }) || base.methods.iter().any(|m| {
+                            m.name == record.name
+                                && if search_set {
+                                    m.sig.is_setter
+                                } else {
+                                    !m.sig.is_setter
+                                }
+                        })
+                    })
+                };
                 self.push(
                     record.sig.span,
-                    "Method marked override must override another method.".to_string(),
+                    if trait_found {
+                        "Incompatible override.".to_string()
+                    } else {
+                        "Method marked override must override another method.".to_string()
+                    },
                     out,
                 );
                 continue;

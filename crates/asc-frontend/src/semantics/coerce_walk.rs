@@ -16,10 +16,25 @@ use crate::ast::{Expr, ExprKind, ForInit, SelectorKind, Stmt};
 use crate::diag::AscCode;
 use crate::lexer::Span;
 use crate::type_lattice::is_any;
+use crate::typed::{ClassCatalog, ClassView};
 use std::collections::HashMap;
 
 fn is_numeric(ty: &str) -> bool {
     matches!(ty, "int" | "uint" | "Number" | "double" | "decimal")
+}
+
+/// Whether `expr` is a negative number literal (`-1`, `-(1)`; the
+/// Lint `NegativeUintLiteral` shape, `LintEvaluator.java:1307,1638`).
+pub(crate) fn is_negative_number_literal(expr: &Expr) -> bool {
+    let expr = unwrapped(expr);
+    match &expr.kind {
+        ExprKind::Unary {
+            op: crate::ast::UnOp::Neg,
+            operand,
+        } => matches!(unwrapped(operand).kind, ExprKind::Number(_)),
+        ExprKind::Number(text) => text.starts_with('-'),
+        _ => false,
+    }
 }
 
 fn is_value_type(ty: &str) -> bool {
@@ -29,33 +44,88 @@ fn is_value_type(ty: &str) -> bool {
     )
 }
 
-pub(crate) struct WalkState {
+pub(crate) struct WalkState<'c> {
+    /// Cross-unit class catalog for method-signature lookups
+    /// (argument-coercion expected types).
+    pub(crate) classes: Option<&'c dyn ClassCatalog>,
     pub(crate) locals: Vec<HashMap<String, String>>,
     pub(crate) class_stack: Vec<String>,
     pub(crate) class_methods: Vec<HashMap<String, String>>,
+    /// Own-class method parameter types (printed forms), parallel to
+    /// `class_methods` (argument-coercion expected types).
+    pub(crate) class_params: Vec<HashMap<String, Vec<String>>>,
     pub(crate) fn_returns: Vec<Option<String>>,
     pub(crate) with_depth: u32,
+    /// Package of the items currently walked (class-view hints).
+    pub(crate) current_package: String,
+    /// Package-level function signatures by bare name, from every
+    /// retained program (`ArgumentListNode` expected types for
+    /// top-level callees).
+    pub(crate) top_funcs: HashMap<String, Vec<String>>,
+    /// Transient class-view caches threaded through per-lookup
+    /// `Provider` constructions (see `coerce_args.rs`).
+    pub(crate) view_cache: HashMap<String, Option<ClassView>>,
+    pub(crate) walker_cache: HashMap<String, Vec<String>>,
+    pub(crate) alias_cache:
+        HashMap<(String, String, String, super::inherit_provider::AccessKind), Option<String>>,
 }
 
 impl Resolver {
     /// Run the coercion walk over every retained program.
-    pub(crate) fn check_coercions(&mut self) {
+    pub(crate) fn check_coercions(&mut self, classes: Option<&dyn ClassCatalog>) {
+        // Package-level function signatures across the retained
+        // programs (bare-call argument expected types).
+        let mut top_funcs: HashMap<String, Vec<String>> = HashMap::new();
+        let param_types =
+            |f: &crate::ast::FunctionDef| super::inherit_provider::sig_param_types(&f.sig.params);
+        for program in &self.programs {
+            for pkg in &program.packages {
+                for item in &pkg.items {
+                    if let crate::ast::PackageItem::Stmt(stmt) = item
+                        && let Stmt::Function(f) = stmt.as_ref()
+                        && let Some(name) = &f.name
+                    {
+                        top_funcs
+                            .entry(name.clone())
+                            .or_insert_with(|| param_types(f));
+                    }
+                }
+            }
+            for stmt in &program.statements {
+                if let Stmt::Function(f) = stmt
+                    && let Some(name) = &f.name
+                {
+                    top_funcs
+                        .entry(name.clone())
+                        .or_insert_with(|| param_types(f));
+                }
+            }
+        }
         let programs = std::mem::take(&mut self.programs);
         for (file, program) in programs.iter().enumerate() {
             let mut state = WalkState {
+                classes,
                 locals: vec![HashMap::new()],
                 class_stack: Vec::new(),
                 class_methods: Vec::new(),
+                class_params: Vec::new(),
                 fn_returns: Vec::new(),
                 with_depth: 0,
+                current_package: String::new(),
+                top_funcs: top_funcs.clone(),
+                view_cache: HashMap::new(),
+                walker_cache: HashMap::new(),
+                alias_cache: HashMap::new(),
             };
             for pkg in &program.packages {
+                state.current_package = pkg.name.clone().unwrap_or_default();
                 for item in &pkg.items {
                     if let crate::ast::PackageItem::Stmt(stmt) = item {
                         self.walk_stmt(file, &mut state, stmt);
                     }
                 }
             }
+            state.current_package.clear();
             for stmt in &program.statements {
                 self.walk_stmt(file, &mut state, stmt);
             }
@@ -119,7 +189,57 @@ impl Resolver {
         });
     }
 
-    pub(crate) fn check_operand_number(&mut self, file: usize, operand: &Expr, state: &WalkState) {
+    /// Null-aware coercion for assignment/return/variable-init sites:
+    /// `Context.coerce` accepts `null` everywhere
+    /// (`Context.java:765-789`), so the only diagnostics are the Lint
+    /// family — `BadNullAssignment` (1103) into numeric/Boolean
+    /// slots, except at a Boolean return where the Lint return check
+    /// fires `BadBoolAssignment` first with the capitalized type name
+    /// (`LintEvaluator.java:1651-1657` vs `:890-902`).
+    pub(crate) fn coerce_diag_at(
+        &mut self,
+        file: usize,
+        expected: &str,
+        actual: &str,
+        span: Span,
+        at_return: bool,
+    ) {
+        if actual == "Null" {
+            // The Lint return check captures `uint` in its
+            // negative-literal branch first (`LintEvaluator.java:
+            // 1638-1644` else-if chain): a `null` return into `uint`
+            // stays silent (reference-verified).
+            if at_return && expected == "uint" {
+                return;
+            }
+            if at_return && expected == "Boolean" {
+                self.diagnostics.push(Diagnostic {
+                    path: self.files[file].clone(),
+                    message: "Null used where a Boolean value was expected.  The expression will be type coerced to Boolean.".to_string(),
+                    span,
+                    severity: Severity::Warning,
+                    code: AscCode::BadBoolAssignment,
+                });
+            } else if is_numeric(expected) || expected == "Boolean" {
+                self.diagnostics.push(Diagnostic {
+                    path: self.files[file].clone(),
+                    message: format!("null used where a {expected} value was expected."),
+                    span,
+                    severity: Severity::Warning,
+                    code: AscCode::BadNullAssignment,
+                });
+            }
+            return;
+        }
+        self.coerce_diag(file, expected, actual, span);
+    }
+
+    pub(crate) fn check_operand_number(
+        &mut self,
+        file: usize,
+        operand: &Expr,
+        state: &WalkState<'_>,
+    ) {
         if state.with_depth > 0 {
             return;
         }
@@ -129,7 +249,7 @@ impl Resolver {
         }
     }
 
-    pub(crate) fn target_type(&self, target: &Expr, state: &WalkState) -> Option<String> {
+    pub(crate) fn target_type(&self, target: &Expr, state: &WalkState<'_>) -> Option<String> {
         match &target.kind {
             ExprKind::Ident(name) => state
                 .locals

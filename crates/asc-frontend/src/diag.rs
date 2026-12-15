@@ -72,6 +72,38 @@ pub enum AscCode {
     /// `kWarning_BadBoolAssignment_specific` (3591) — non-Boolean value
     /// flowing into a Boolean slot (`LintEvaluator.java:902`).
     BadBoolAssignment,
+    /// `kWarning_BadNullAssignment_specific` (1103) — `null` flowing
+    /// into a numeric/Boolean slot (`LintEvaluator.java:896,1317`).
+    BadNullAssignment,
+    /// `kWarning_BadNullComparision_specific` (1097) — comparison of a
+    /// Boolean value with `null` (`LintEvaluator.java:1159`).
+    BadNullComparison,
+    /// `kWarning_BadUndefinedComparision_specific` (1013) — comparison
+    /// of a typed value with `undefined` (`LintEvaluator.java:1148`).
+    BadUndefinedComparison,
+    /// `kError_IncompatableValueComparison` (1176) — comparison of a
+    /// numeric value with `null` (`ConstantEvaluator.java:1627-1641`).
+    IncompatibleValueComparison,
+    /// `kError_NonConstantParamInitializer` (1047) — parameter default
+    /// is not a compile-time constant (`ConstantEvaluator.java:3230`).
+    NonConstantParamInitializer,
+    /// `kWarning_NegativeUintLiteral` (1092) — negative number literal
+    /// flowing into a `uint` slot (`LintEvaluator.java:1307,1638`).
+    NegativeUintLiteral,
+    /// `kError_IncompatibleOverride` (1023) — override with
+    /// incompatible kind/access/signature (`FlowAnalyzer.java:
+    /// 3780,3787`; `ConstantEvaluator.java:2789`).
+    IncompatibleOverride,
+    /// `kError_OverrideOfFuncNotMarkedForOverride` (1024) — function
+    /// overriding an inherited slot without `override`
+    /// (`FlowAnalyzer.java:3814`).
+    OverrideNotMarked,
+    /// `kError_WrongNumberOfArguments` (1136) — too few arguments
+    /// (`ConstantEvaluator.java:2196`).
+    WrongNumberOfArguments,
+    /// `kError_TooManyArguments` — too many arguments
+    /// (`ConstantEvaluator.java:2196`).
+    TooManyArguments,
     /// `kWarning_MissingNamespaceDecl_specific` (1085) — definition
     /// without an access modifier at package/class level
     /// (`LintEvaluator.java:1828`, `:1873`, `:2442`).
@@ -123,6 +155,10 @@ impl AscCode {
                 | Self::DuplicateArgumentNames
                 | Self::DuplicateVariableDef
                 | Self::BadBoolAssignment
+                | Self::BadNullAssignment
+                | Self::BadNullComparison
+                | Self::BadUndefinedComparison
+                | Self::NegativeUintLiteral
                 | Self::MissingNamespaceDecl
         )
     }

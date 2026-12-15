@@ -4,15 +4,21 @@
 
 use super::coerce_walk::{WalkState, precollect_vars};
 use super::core::Resolver;
+use super::symbols::{Diagnostic, Severity};
 use crate::ast::{
     Case, Catch, ClassDef, Expr, ExprKind, ForInBinding, ForInit, FunctionDef, InterfaceDef,
     SelectorKind, Stmt, TypeExpression, VarDef, XmlPart,
 };
+use crate::diag::AscCode;
 use crate::type_lattice::is_any;
 use std::collections::HashMap;
 
 impl Resolver {
-    pub(crate) fn walk_stmt(&mut self, file: usize, state: &mut WalkState, stmt: &Stmt) {
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one arm per statement kind mirroring the reference statement walk"
+    )]
+    pub(crate) fn walk_stmt(&mut self, file: usize, state: &mut WalkState<'_>, stmt: &Stmt) {
         match stmt {
             Stmt::Block(stmts) => {
                 for s in stmts {
@@ -84,9 +90,21 @@ impl Resolver {
                         && let Some(Some(expected)) = state.fn_returns.last()
                         && !is_any(expected)
                         && expected != "void"
-                        && let Some(actual) = self.infer_type(e, state)
                     {
-                        self.coerce_diag(file, expected, &actual, e.span);
+                        // Negative literal into `uint`: the Lint
+                        // return check's uint branch
+                        // (`LintEvaluator.java:1638-1644`).
+                        if expected == "uint" && super::coerce_walk::is_negative_number_literal(e) {
+                            self.diagnostics.push(Diagnostic {
+                                path: self.files[file].clone(),
+                                message: "Negative value used where a uint (non-negative) value is expected.".to_string(),
+                                span: e.span,
+                                severity: Severity::Warning,
+                                code: AscCode::NegativeUintLiteral,
+                            });
+                        } else if let Some(actual) = self.infer_type(e, state) {
+                            self.coerce_diag_at(file, expected, &actual, e.span, true);
+                        }
                     }
                 }
             }
@@ -110,38 +128,46 @@ impl Resolver {
         }
     }
 
-    fn walk_var_stmt(&mut self, file: usize, state: &mut WalkState, v: &VarDef) {
+    fn walk_var_stmt(&mut self, file: usize, state: &mut WalkState<'_>, v: &VarDef) {
         for b in &v.bindings {
             let Some(init) = &b.init else { continue };
             self.walk_expr(file, state, init);
-            // Non-literal initializers coerce to the declared
-            // type (`ConstantEvaluator` variable-binding
-            // evaluation). Literal initializers are diagnosed
-            // at collection (`check_implicit_coercion`), and
-            // class-member non-literal initializers coerce in
-            // the instance-initializer evaluation whose
-            // duplication this walk cannot reproduce — both
-            // stay with their existing paths.
+            // Non-literal initializers coerce to the declared type
+            // (`ConstantEvaluator` variable-binding evaluation for
+            // locals; the instance-initializer evaluation at
+            // `ConstantEvaluator.java:3611` for class members).
+            // Literal initializers (including `null`) are diagnosed
+            // at collection (`check_implicit_coercion`). A class
+            // member's outer coercion fires only in the
+            // instance-initializer evaluation — the binding
+            // evaluation's `checkDefaultValue` takes constants
+            // only — so its span joins `no_dup_spans`: the
+            // member-init duplication pass must not copy it.
             let in_class = !state.class_stack.is_empty() && state.fn_returns.is_empty();
             let literal = matches!(
                 init.kind,
-                ExprKind::Bool(_) | ExprKind::Str(_) | ExprKind::Number(_)
+                ExprKind::Bool(_) | ExprKind::Str(_) | ExprKind::Number(_) | ExprKind::Null
             );
-            if in_class || literal || state.with_depth > 0 {
+            if literal || state.with_depth > 0 {
                 continue;
             }
             if let Some(ty) = &b.ty
                 && let Some(actual) = self.infer_type(init, state)
             {
                 let expected = ty.qualified();
-                self.coerce_diag(file, &expected, &actual, init.span);
+                let before = self.diagnostics.len();
+                self.coerce_diag_at(file, &expected, &actual, init.span, false);
+                if in_class && self.diagnostics.len() > before {
+                    self.no_dup_spans.push(init.span);
+                }
             }
         }
     }
 
-    fn walk_class_stmt(&mut self, file: usize, state: &mut WalkState, c: &ClassDef) {
+    fn walk_class_stmt(&mut self, file: usize, state: &mut WalkState<'_>, c: &ClassDef) {
         state.class_stack.push(c.name.clone());
         let mut methods: HashMap<String, String> = HashMap::new();
+        let mut params: HashMap<String, Vec<String>> = HashMap::new();
         for m in &c.members {
             if let Stmt::Function(f) = m
                 && let Some(name) = &f.name
@@ -152,19 +178,26 @@ impl Resolver {
                     .as_ref()
                     .map_or_else(|| "*".to_string(), TypeExpression::qualified);
                 methods.insert(name.clone(), ret);
+                params.insert(
+                    name.clone(),
+                    super::inherit_provider::sig_param_types(&f.sig.params),
+                );
             }
         }
         state.class_methods.push(methods);
+        state.class_params.push(params);
         for m in &c.members {
             self.walk_stmt(file, state, m);
         }
+        state.class_params.pop();
         state.class_methods.pop();
         state.class_stack.pop();
     }
 
-    fn walk_interface_stmt(&mut self, file: usize, state: &mut WalkState, i: &InterfaceDef) {
+    fn walk_interface_stmt(&mut self, file: usize, state: &mut WalkState<'_>, i: &InterfaceDef) {
         state.class_stack.push(i.name.clone());
         state.class_methods.push(HashMap::new());
+        state.class_params.push(HashMap::new());
         for m in &i.members {
             if let crate::ast::InterfaceMember::Init(stmts) = m {
                 for s in stmts {
@@ -172,6 +205,7 @@ impl Resolver {
                 }
             }
         }
+        state.class_params.pop();
         state.class_methods.pop();
         state.class_stack.pop();
     }
@@ -179,7 +213,7 @@ impl Resolver {
     fn walk_for_stmt(
         &mut self,
         file: usize,
-        state: &mut WalkState,
+        state: &mut WalkState<'_>,
         init: Option<&ForInit>,
         cond: Option<&Expr>,
         step: Option<&Expr>,
@@ -205,7 +239,7 @@ impl Resolver {
     fn walk_forin_stmt(
         &mut self,
         file: usize,
-        state: &mut WalkState,
+        state: &mut WalkState<'_>,
         binding: &ForInBinding,
         target: &Expr,
         body: &Stmt,
@@ -224,7 +258,7 @@ impl Resolver {
     fn walk_try_stmt(
         &mut self,
         file: usize,
-        state: &mut WalkState,
+        state: &mut WalkState<'_>,
         body: &Stmt,
         catches: &[Catch],
         finally: Option<&Stmt>,
@@ -247,7 +281,7 @@ impl Resolver {
     fn walk_switch_stmt(
         &mut self,
         file: usize,
-        state: &mut WalkState,
+        state: &mut WalkState<'_>,
         scrutinee: &Expr,
         cases: &[Case],
     ) {
@@ -262,7 +296,7 @@ impl Resolver {
         }
     }
 
-    fn walk_function(&mut self, file: usize, state: &mut WalkState, f: &FunctionDef) {
+    fn walk_function(&mut self, file: usize, state: &mut WalkState<'_>, f: &FunctionDef) {
         let mut locals: HashMap<String, String> = HashMap::new();
         for p in &f.sig.params {
             if let Some(ty) = &p.ty {
@@ -290,7 +324,11 @@ impl Resolver {
         state.locals.pop();
     }
 
-    pub(crate) fn walk_expr(&mut self, file: usize, state: &mut WalkState, expr: &Expr) {
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one arm per expression kind mirroring the ConstantEvaluator walk"
+    )]
+    pub(crate) fn walk_expr(&mut self, file: usize, state: &mut WalkState<'_>, expr: &Expr) {
         match &expr.kind {
             ExprKind::Null
             | ExprKind::Bool(_)
@@ -337,11 +375,19 @@ impl Resolver {
                 };
                 self.walk_expr(file, state, inner);
             }
-            ExprKind::Call { callee, args } | ExprKind::New { callee, args } => {
+            ExprKind::Call { callee, args } => {
                 self.walk_expr(file, state, callee);
                 for arg in args {
                     self.walk_expr(file, state, arg);
                 }
+                self.check_call_args(file, state, callee, args, false);
+            }
+            ExprKind::New { callee, args } => {
+                self.walk_expr(file, state, callee);
+                for arg in args {
+                    self.walk_expr(file, state, arg);
+                }
+                self.check_call_args(file, state, callee, args, true);
             }
             ExprKind::Assign { target, value, op } => {
                 self.walk_expr(file, state, target);
@@ -351,12 +397,13 @@ impl Resolver {
                     && let Some(expected) = self.target_type(target, state)
                     && let Some(actual) = self.infer_type(value, state)
                 {
-                    self.coerce_diag(file, &expected, &actual, value.span);
+                    self.coerce_diag_at(file, &expected, &actual, value.span, false);
                 }
             }
             ExprKind::Binary { op, left, right } => {
                 self.walk_expr(file, state, left);
                 self.walk_expr(file, state, right);
+                self.check_comparison_null(file, state, *op, left, right, expr.span);
                 // `ConstantEvaluator` pre-coerces both operands to the
                 // numeric type for arithmetic/bitwise/shift operators
                 // (`ConstantEvaluator.java:1683-1812`); `+` and the

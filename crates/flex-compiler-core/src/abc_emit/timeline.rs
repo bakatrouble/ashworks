@@ -154,6 +154,7 @@ fn build_program(
             sig: A::FunctionSig {
                 params: Vec::new(),
                 return_type: None,
+                no_return_span: None,
             },
             body: Some(body.clone()),
             close_span: None,
@@ -226,6 +227,7 @@ pub(super) fn constructor(
         sig: A::FunctionSig {
             params: Vec::new(),
             return_type: None,
+            no_return_span: None,
         },
         body,
         close_span: None,

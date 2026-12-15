@@ -258,6 +258,13 @@ impl Resolver {
         let (message, severity) = match use_.kind {
             // Qualified value paths never diagnose (dependencies only).
             UseKind::QualifiedLoad => return,
+            // Assignment targets are decided by
+            // `check_assign_target_use` before this path; phrasing
+            // kept identical if ever routed here.
+            UseKind::AssignTarget | UseKind::AssignTargetCompound => (
+                format!("Access of undefined property {name}."),
+                Severity::Error,
+            ),
             UseKind::Base => (
                 format!("unresolved base/interface `{name}`"),
                 Severity::Error,

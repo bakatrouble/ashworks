@@ -200,6 +200,19 @@ pub struct MemberDetail {
     pub has_set: bool,
     pub has_method: bool,
     pub is_static: bool,
+    /// `const` data trait (distinguishes const slots from getters,
+    /// which share the get-only shape).
+    pub is_const: bool,
+    /// Declared parameter types for method/function traits, in
+    /// printed (dotted) form; `*` for untyped/`*`/rest parameters.
+    /// Empty for fields and getters. Mirrors the ASC
+    /// `ArgumentListNode` expected types (`ConstantEvaluator`
+    /// argument coercion pass).
+    pub param_types: Vec<String>,
+    /// Declared value type for field/const/getter traits (printed
+    /// form), or the return type for method traits; `None` when the
+    /// declaration is untyped or the producer did not record one.
+    pub value_type: Option<String>,
 }
 
 /// One class/interface entry visible across units: the shape member checks

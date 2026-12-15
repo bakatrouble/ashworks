@@ -23,7 +23,26 @@ pub(crate) struct ClassVarRec {
     pub(crate) is_final: bool,
     pub(crate) interfaces: Vec<String>,
     pub(crate) vars: Vec<ClassVarBinding>,
+    /// Function/getter/setter definitions, for the
+    /// inherited-var-slot clash check (`FlowAnalyzer.java:3745-3895`).
+    pub(crate) funcs: Vec<ClassFuncBinding>,
     pub(crate) own_members: Vec<(u32, MemberDetail)>,
+}
+
+/// One class-level `function` definition (method or accessor).
+#[derive(Clone, Debug)]
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "getter/setter/static/ctor are independent definitional attributes mirroring FunctionDefinitionNode"
+)]
+pub(crate) struct ClassFuncBinding {
+    pub(crate) name: String,
+    pub(crate) span: Span,
+    pub(crate) attrs: Vec<String>,
+    pub(crate) is_getter: bool,
+    pub(crate) is_setter: bool,
+    pub(crate) is_static: bool,
+    pub(crate) is_ctor: bool,
 }
 
 /// One class-level `var`/`const` binding.
@@ -94,15 +113,45 @@ pub(crate) fn simple_of(dotted: &str) -> &str {
     dotted.rsplit(['.', ':']).next().unwrap_or(dotted)
 }
 
-pub(crate) fn trait_matches(
-    detail: &MemberDetail,
-    ns: &NamespaceView,
-    kind: AccessKind,
-    declaring: &str,
-) -> bool {
-    if !detail.namespaces.contains(ns) {
-        return false;
+impl Provider<'_> {
+    /// Normalize a source-side user-namespace view (`user:{package}:
+    /// {name}` legacy key) to its defining URI when the definition
+    /// is known to this resolver: namespace identity is by URI
+    /// (`NamespaceValue` interning), so the same URI defined in two
+    /// packages is one namespace, and ABC traits already carry the
+    /// real URI. Unknown definitions keep the legacy key (same-package
+    /// matching still works).
+    pub(crate) fn normalize_user_ns(&self, view: &NamespaceView) -> NamespaceView {
+        // Per-file definitions win when the caller pinned a file
+        // (`ns_file`): two files in one package may define the same
+        // name with different URIs. Trait details recorded at
+        // collect time already carry real URIs and pass through.
+        let per_file = self
+            .ns_file
+            .and_then(|f| self.resolver.namespace_uris_by_file.get(f));
+        normalize_ns_with(view, per_file, &self.resolver.namespace_uris)
     }
+
+    pub(crate) fn trait_matches(
+        &self,
+        detail: &MemberDetail,
+        ns: &NamespaceView,
+        kind: AccessKind,
+        declaring: &str,
+    ) -> bool {
+        let wanted = self.normalize_user_ns(ns);
+        if !detail
+            .namespaces
+            .iter()
+            .any(|d| self.normalize_user_ns(d) == wanted)
+        {
+            return false;
+        }
+        trait_kind_matches(detail, kind, declaring)
+    }
+}
+
+fn trait_kind_matches(detail: &MemberDetail, kind: AccessKind, declaring: &str) -> bool {
     match kind {
         AccessKind::Get => {
             detail.has_get
@@ -124,6 +173,37 @@ pub(crate) struct Provider<'a> {
     pub(crate) views: HashMap<String, Option<ClassView>>,
     pub(crate) walkers: HashMap<String, Vec<String>>,
     pub(crate) aliases: HashMap<(String, String, String, AccessKind), Option<String>>,
+    /// File whose namespace definitions `normalize_user_ns` prefers
+    /// (the subclass record being checked); `None` falls back to the
+    /// compilation-wide map.
+    pub(crate) ns_file: Option<usize>,
+}
+
+/// Normalize a legacy `user:{package}:{name}` view to its defining
+/// URI from `primary` (per-file snapshot), falling back to
+/// `fallback` (compilation-wide map). Non-user views and unknown
+/// definitions pass through unchanged.
+pub(crate) fn normalize_ns_with(
+    view: &NamespaceView,
+    primary: Option<&HashMap<(String, String), String>>,
+    fallback: &HashMap<(String, String), String>,
+) -> NamespaceView {
+    if view.kind == NsKind::Custom
+        && let Some(rest) = view.uri.strip_prefix("user:")
+        && let Some((pkg, name)) = rest.rsplit_once(':')
+    {
+        let key = (pkg.to_string(), name.to_string());
+        let uri = primary
+            .and_then(|m| m.get(&key))
+            .or_else(|| fallback.get(&key));
+        if let Some(uri) = uri {
+            return NamespaceView {
+                kind: NsKind::Custom,
+                uri: uri.clone(),
+            };
+        }
+    }
+    view.clone()
 }
 
 /// Member namespace for a source-defined class member (`FlowAnalyzer`
@@ -157,15 +237,46 @@ pub(crate) fn member_namespace_view(
     }
 }
 
-/// Trait detail for one class member statement.
+/// Printed parameter types for one signature, encoding the
+/// `decl_styles` the argument checks need: `...` for the rest
+/// parameter (always last), a `?` prefix for optional (defaulted)
+/// parameters, `*` for untyped/`*`. Shared by every
+/// `MemberDetail.param_types` producer and the coercion walk's
+/// own signature tables.
+pub(crate) fn sig_param_types(params: &[crate::ast::Param]) -> Vec<String> {
+    params
+        .iter()
+        .map(|p| {
+            if p.rest {
+                "...".to_string()
+            } else {
+                let ty =
+                    p.ty.as_ref()
+                        .map_or_else(|| "*".to_string(), crate::ast::TypeExpression::qualified);
+                if p.default.is_some() {
+                    format!("?{ty}")
+                } else {
+                    ty
+                }
+            }
+        })
+        .collect()
+}
+
+/// Trait detail for one class member statement. User-namespace
+/// views normalize to their defining URI from the collecting
+/// file's snapshot (`uris`), so later same-name definitions in
+/// other files cannot rewrite this trait's identity.
 pub(crate) fn member_details_of(
     stmt: &Stmt,
     package: &str,
     colon_qname: &str,
+    uris: &HashMap<(String, String), String>,
 ) -> Vec<MemberDetail> {
     match stmt {
         Stmt::Var(v) => {
-            let ns = member_namespace_view(&v.attrs, package, colon_qname);
+            let raw = member_namespace_view(&v.attrs, package, colon_qname);
+            let ns = normalize_ns_with(&raw, Some(uris), uris);
             let is_static = v.attrs.iter().any(|a| a == "static");
             v.bindings
                 .iter()
@@ -176,17 +287,28 @@ pub(crate) fn member_details_of(
                     has_set: !v.is_const,
                     has_method: false,
                     is_static,
+                    is_const: v.is_const,
+                    param_types: Vec::new(),
+                    value_type: b.ty.as_ref().map(crate::ast::TypeExpression::qualified),
                 })
                 .collect()
         }
         Stmt::Function(f) => accessor_name(f).map_or_else(Vec::new, |name| {
+            let raw = member_namespace_view(&f.attrs, package, colon_qname);
             vec![MemberDetail {
                 name,
-                namespaces: vec![member_namespace_view(&f.attrs, package, colon_qname)],
+                namespaces: vec![normalize_ns_with(&raw, Some(uris), uris)],
                 has_get: !f.is_setter,
                 has_set: f.is_setter,
                 has_method: !f.is_getter && !f.is_setter,
                 is_static: f.attrs.iter().any(|a| a == "static"),
+                is_const: false,
+                param_types: sig_param_types(&f.sig.params),
+                value_type: f
+                    .sig
+                    .return_type
+                    .as_ref()
+                    .map(crate::ast::TypeExpression::qualified),
             }]
         }),
         _ => Vec::new(),

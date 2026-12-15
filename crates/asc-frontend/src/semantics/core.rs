@@ -69,6 +69,18 @@ pub(crate) enum UseKind {
     /// with a non-local head). A dependency when the dotted name is a known
     /// definition; silent when it is not (a package path or a member read).
     QualifiedLoad,
+    /// Bare assignment target (`s = …`) that resolved nowhere at
+    /// collection time. Mirrors the `ConstantEvaluator`
+    /// member-expression strict check for `SetExpressionNode`
+    /// selectors (`ConstantEvaluator.java:1307-1316`): in strict
+    /// mode an unresolved target is `kError_UnfoundProperty`
+    /// (1120), re-resolved at finish so hoisted declarations count.
+    AssignTarget,
+    /// Compound assignment target (`s += …`): the reference
+    /// evaluates the target as both a load and a set, reporting
+    /// the undefined-property error twice at the same span
+    /// (reference-verified).
+    AssignTargetCompound,
 }
 
 /// Check-time classification of a bare-name receiver (see
@@ -230,6 +242,17 @@ pub struct Resolver {
     /// `IncompatibleDefaultValue` and its paired instance-init
     /// coercion): excluded from the member-init duplication above.
     pub(crate) no_dup_spans: Vec<Span>,
+    /// User-namespace definitions by `(package, name)` → URI string
+    /// (literal values; the qualified-name default for valueless
+    /// declarations). Source trait matching keys user namespaces by
+    /// URI identity (`NamespaceValue` interning), not by defining
+    /// package — see `inherit_provider::Provider::normalize_user_ns`.
+    pub(crate) namespace_uris: HashMap<(String, String), String>,
+    /// Per-file snapshots of `namespace_uris` (aligned with
+    /// `files`): two files in one package may define the same
+    /// namespace name with different URIs, and each file's trait
+    /// views must normalize against its own definition.
+    pub(crate) namespace_uris_by_file: Vec<HashMap<(String, String), String>>,
 }
 
 /// Import path prefixes that live outside the source path (playerglobal,
@@ -349,6 +372,8 @@ impl Resolver {
             class_vars: Vec::new(),
             member_init_ranges: Vec::new(),
             no_dup_spans: Vec::new(),
+            namespace_uris: HashMap::new(),
+            namespace_uris_by_file: Vec::new(),
         }
     }
 

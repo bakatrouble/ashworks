@@ -7,6 +7,10 @@ use crate::ast::{Expr, ExprKind, Selector, SelectorKind, Stmt, TypeExpression, X
 use crate::diag::AscCode;
 
 impl Resolver {
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one arm per expression kind mirroring the collection walk"
+    )]
     pub(crate) fn collect_expr(&mut self, file: usize, scope: ScopeId, expr: &Expr) {
         match &expr.kind {
             ExprKind::Null
@@ -81,7 +85,13 @@ impl Resolver {
             }
             ExprKind::New { callee, args } => self.collect_new(file, scope, callee, args),
             ExprKind::Assign { op, target, value } => {
-                self.collect_assign_target(file, scope, target, value);
+                self.collect_assign_target(
+                    file,
+                    scope,
+                    target,
+                    value,
+                    *op != crate::ast::AssignOp::Eq,
+                );
                 self.collect_expr(file, scope, value);
                 self.note_compound_this_member(file, scope, *op, target);
             }
@@ -248,16 +258,38 @@ impl Resolver {
     }
 
     /// Assignment targets: sloppy-mode globals bind in the file scope.
-    fn collect_assign_target(&mut self, file: usize, scope: ScopeId, target: &Expr, value: &Expr) {
+    fn collect_assign_target(
+        &mut self,
+        file: usize,
+        scope: ScopeId,
+        target: &Expr,
+        value: &Expr,
+        compound: bool,
+    ) {
         // Assigning to an undeclared bare name creates a global instead of
         // failing. Bind it in the file scope so later loads resolve; the
-        // store itself is silent.
+        // store itself is silent in non-strict mode. In strict mode the
+        // reference reports the undefined target (`ConstantEvaluator.java:
+        // 1307-1316`): record the use and decide at finish, when hoisted
+        // declarations are bound.
         if let ExprKind::Ident(name) = &target.kind {
             // Assigning to a `const` binding is a strict error (the store
             // still narrows). The reference points at the assigned value.
             self.check_const_assign(file, scope, name, value.span);
             let global = self.file_scope_of(scope);
-            if !self.resolve_name(scope, name) {
+            if !self.resolve_name_real(scope, name) {
+                self.uses.push(Use {
+                    path: name.clone(),
+                    span: target.span,
+                    scope,
+                    kind: if compound {
+                        UseKind::AssignTargetCompound
+                    } else {
+                        UseKind::AssignTarget
+                    },
+                    receiver: None,
+                    file,
+                });
                 self.bind(global, name, BindingKind::Var, target.span);
                 self.implicit_globals.insert((global, name.clone()));
             }

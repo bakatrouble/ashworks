@@ -320,11 +320,18 @@ fn duplicate_class_errors_at_repeated_name() {
     let all = messages(&resolution);
     assert_eq!(
         all,
-        vec![(
-            "Duplicate class definition: MuAsLineSwap. [at 3:14]".to_string(),
-            3,
-            14
-        )],
+        vec![
+            (
+                "return value for function 'MuAsLineSwap' has no type declaration.".to_string(),
+                2,
+                30
+            ),
+            (
+                "Duplicate class definition: MuAsLineSwap. [at 3:14]".to_string(),
+                3,
+                14
+            ),
+        ],
         "{all:?}"
     );
 }

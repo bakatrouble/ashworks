@@ -105,7 +105,10 @@ pub enum InterfaceMember {
         name: Option<String>,
         /// Source span of the name token, when named.
         name_span: Option<Span>,
-        sig: FunctionSig,
+        /// Boxed: the signature carries the parameter list and the
+        /// return-type span; boxing keeps the variant size in line
+        /// with `Init`.
+        sig: Box<FunctionSig>,
     },
     /// Instance-initializer block (`{ … }`), accepted like any block.
     Init(Vec<Stmt>),
@@ -137,6 +140,12 @@ pub struct FunctionDef {
 pub struct FunctionSig {
     pub params: Vec<Param>,
     pub return_type: Option<TypeExpression>,
+    /// Warning position for a missing return-type annotation: the
+    /// Java `FunctionSignatureNode` position minus two
+    /// (`LintEvaluator.java:2026`, `node.getPosition()-2` where the
+    /// position is the mark after `)`). `None` when a return type
+    /// is present (or the producer did not record one).
+    pub no_return_span: Option<Span>,
 }
 
 /// One formal parameter. Mirrors `ParameterNode` + `RestParameterNode`.

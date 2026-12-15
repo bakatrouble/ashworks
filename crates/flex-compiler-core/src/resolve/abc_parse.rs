@@ -247,21 +247,96 @@ fn trait_namespaces(pool: &Pool, index: Name) -> Vec<asc_frontend::typed::Namesp
     }
 }
 
+/// Parameter/value types for one trait, from its ABC method or
+/// slot type (`ConstantEvaluator` argument-coercion expected types,
+/// `ArgumentListNode`): printed dotted forms, `*` for any/rest.
+fn trait_sig_types(
+    pool: &Pool,
+    methods: &[swf::avm2::types::Method],
+    kind: &swf::avm2::types::TraitKind,
+) -> (Vec<String>, Option<String>, bool) {
+    use swf::avm2::types::{MethodFlags, TraitKind};
+    let type_name =
+        |index: swf::avm2::types::Index<swf::avm2::types::Multiname>| multiname_qname(pool, index);
+    let method_sig = |index: swf::avm2::types::Index<swf::avm2::types::Method>| {
+        // `Index<Method>` is already a 0-based vec index in this
+        // reader (same convention as `abc_meta::member_info`).
+        let Some(method) = methods.get(index.0 as usize) else {
+            return (Vec::new(), None);
+        };
+        let rest = method.flags.contains(MethodFlags::NEED_REST);
+        let last = method.params.len().saturating_sub(1);
+        // Native varargs methods (`Array.push`) carry the rest flag
+        // with no declared parameter entries.
+        if rest && method.params.is_empty() {
+            return (vec!["...".to_string()], type_name(method.return_type));
+        }
+        let params = method
+            .params
+            .iter()
+            .enumerate()
+            .map(|(at, param)| {
+                if rest && at == last {
+                    "...".to_string()
+                } else {
+                    let ty = type_name(param.kind).unwrap_or_else(|| "*".to_string());
+                    if param.default_value.is_some() {
+                        format!("?{ty}")
+                    } else {
+                        ty
+                    }
+                }
+            })
+            .collect();
+        (params, type_name(method.return_type))
+    };
+    match kind {
+        TraitKind::Slot { type_name: at, .. } | TraitKind::Const { type_name: at, .. } => {
+            (Vec::new(), type_name(*at), false)
+        }
+        TraitKind::Method { method, .. } => {
+            let (params, value) = method_sig(*method);
+            (params, value, true)
+        }
+        TraitKind::Function { function, .. } => {
+            let (params, value) = method_sig(*function);
+            (params, value, true)
+        }
+        TraitKind::Getter { method, .. } => {
+            let (_, value) = method_sig(*method);
+            (Vec::new(), value, false)
+        }
+        TraitKind::Setter { method, .. } => {
+            let (params, _) = method_sig(*method);
+            (params, None, false)
+        }
+        TraitKind::Class { .. } => (Vec::new(), None, false),
+    }
+}
+
 /// Merge one trait into the detail list by (name, static).
+#[allow(
+    clippy::too_many_arguments,
+    reason = "single call site merging ABC trait parts (kind/static/signature); bundling would obscure the merge"
+)]
 fn merge_trait_detail(
     details: &mut Vec<asc_frontend::typed::MemberDetail>,
     name: &str,
     namespaces: Vec<asc_frontend::typed::NamespaceView>,
     kind: &swf::avm2::types::TraitKind,
     is_static: bool,
+    param_types: Vec<String>,
+    value_type: Option<String>,
+    is_method_trait: bool,
 ) {
     use asc_frontend::typed::MemberDetail;
     use swf::avm2::types::TraitKind;
-    let (has_get, has_set, has_method) = match kind {
-        TraitKind::Slot { .. } => (true, true, false),
-        TraitKind::Const { .. } | TraitKind::Getter { .. } => (true, false, false),
-        TraitKind::Setter { .. } => (false, true, false),
-        TraitKind::Method { .. } | TraitKind::Function { .. } => (false, false, true),
+    let (has_get, has_set, has_method, is_const) = match kind {
+        TraitKind::Slot { .. } => (true, true, false, false),
+        TraitKind::Const { .. } => (true, false, false, true),
+        TraitKind::Getter { .. } => (true, false, false, false),
+        TraitKind::Setter { .. } => (false, true, false, false),
+        TraitKind::Method { .. } | TraitKind::Function { .. } => (false, false, true, false),
         TraitKind::Class { .. } => return,
     };
     if let Some(existing) = details
@@ -276,6 +351,13 @@ fn merge_trait_detail(
         existing.has_get |= has_get;
         existing.has_set |= has_set;
         existing.has_method |= has_method;
+        existing.is_const |= is_const;
+        if (is_method_trait || existing.param_types.is_empty()) && !param_types.is_empty() {
+            existing.param_types.clone_from(&param_types);
+        }
+        if existing.value_type.is_none() {
+            existing.value_type.clone_from(&value_type);
+        }
     } else {
         details.push(MemberDetail {
             name: name.to_string(),
@@ -284,6 +366,9 @@ fn merge_trait_detail(
             has_set,
             has_method,
             is_static,
+            is_const,
+            param_types,
+            value_type,
         });
     }
 }
@@ -313,12 +398,17 @@ pub(crate) fn parse_abc_into(bytes: &[u8], out: &mut HashMap<String, StoredClass
                 let Some(name) = multiname_name(pool, trait_ref.name) else {
                     continue;
                 };
+                let (param_types, value_type, is_method_trait) =
+                    trait_sig_types(pool, &abc.methods, &trait_ref.kind);
                 merge_trait_detail(
                     &mut member_details,
                     &name,
                     trait_namespaces(pool, trait_ref.name),
                     &trait_ref.kind,
                     is_static,
+                    param_types,
+                    value_type,
+                    is_method_trait,
                 );
                 let info = member_info(pool, &abc, name, trait_ref, is_static);
                 if let Some(existing) = members.iter_mut().find(|m| m.name == info.name) {

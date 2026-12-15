@@ -39,6 +39,7 @@ pub(crate) struct MethodSig {
 #[derive(Debug, Clone)]
 pub(crate) struct FieldInfo {
     pub(crate) vis: Vis,
+    pub(crate) is_const: bool,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -187,6 +188,7 @@ impl Tables {
                                     name: b.name.clone(),
                                     info: FieldInfo {
                                         vis: vis_of(&v.attrs),
+                                        is_const: v.is_const,
                                     },
                                 });
                             }

@@ -21,7 +21,8 @@
 
 use super::core::Resolver;
 use super::inherit_provider::{
-    AccessKind, ClassVarBinding, ClassVarRec, OpenEntry, Provider, colon_qname, trait_matches,
+    AccessKind, ClassVarBinding, ClassVarRec, OpenEntry, Provider, colon_qname,
+    member_namespace_view,
 };
 use super::symbols::{Diagnostic, Severity};
 use super::util::{is_keyword_attr, position_trailer};
@@ -94,7 +95,12 @@ impl Provider<'_> {
                     .any(|d| {
                         d.name == name
                             && !d.is_static
-                            && trait_matches(d, &NamespaceView::public(), kind, &candidate.qname)
+                            && provider.trait_matches(
+                                d,
+                                &NamespaceView::public(),
+                                kind,
+                                &candidate.qname,
+                            )
                     })
                     .then(|| candidate.qname.replace(':', "."))
             })
@@ -114,9 +120,19 @@ impl Provider<'_> {
 impl Resolver {
     /// Emit `kError_ConflictingInheritedNameInNamespace` (1152) for
     /// class `var`/`const` definitions matching an inherited slot.
-    pub(crate) fn check_inherited_conflicts(&mut self, classes: Option<&dyn ClassCatalog>) {
+    /// Returns whether any FlowAnalyzer-phase error fired (1152 /
+    /// override family): the reference driver then skips the
+    /// ConstantEvaluator pass entirely (`As3Compiler.java:598-606`
+    /// analyze2 error return; `CompilerAPI` workflow gating), which
+    /// `finish_with_catalog` mirrors.
+    #[allow(
+        clippy::too_many_lines,
+        clippy::cognitive_complexity,
+        reason = "single inheritance-check pass mirroring FlowAnalyzer.evaluate; the var-then-func phases share the matched-namespace state"
+    )]
+    pub(crate) fn check_inherited_conflicts(&mut self, classes: Option<&dyn ClassCatalog>) -> bool {
         if self.class_vars.is_empty() {
-            return;
+            return false;
         }
         let records = self.class_vars.clone();
         let mut provider = Provider {
@@ -125,10 +141,13 @@ impl Resolver {
             views: HashMap::new(),
             walkers: HashMap::new(),
             aliases: HashMap::new(),
+            ns_file: None,
         };
         let mut new_diags: Vec<Diagnostic> = Vec::new();
         let mut suppress_spans: Vec<Span> = Vec::new();
+        let mut flow_emitted = false;
         for rec in &records {
+            provider.ns_file = Some(rec.file);
             let c_view = Provider::view_for_record(rec);
             provider
                 .views
@@ -141,6 +160,7 @@ impl Resolver {
                 && let Some(base_view) = provider.view(base_req, &rec.package)
                 && base_view.is_final
             {
+                flow_emitted = true;
                 new_diags.push(Diagnostic {
                     path: self.files[rec.file].clone(),
                     message: format!("Base class is final.{}", position_trailer(&base_span)),
@@ -163,7 +183,7 @@ impl Resolver {
                 if var.is_static {
                     continue;
                 }
-                let open = open_entries(&mut provider, &c_view, rec, var);
+                let open = open_entries(&mut provider, &c_view, rec, &var.attrs);
                 for kind in [AccessKind::Get, AccessKind::Set] {
                     let Some((matches, declared_by)) =
                         collect_matches(&mut provider, &chain, rec, var, &open, kind, &conflicted)
@@ -193,10 +213,100 @@ impl Resolver {
                     });
                     suppress_spans.push(var.span);
                     conflicted.insert(var.index);
+                    flow_emitted = true;
                     break;
                 }
             }
+            // Function/getter/setter definitions against inherited
+            // var slots (`FlowAnalyzer.evaluate(FunctionDefinitionNode)`,
+            // `FlowAnalyzer.java:3745-3895`): `hasNames` finds the
+            // inherited data slot; an accessibility mismatch and the
+            // method-vs-data kind mismatch are `IncompatibleOverride`
+            // (1023, `:3780` / `:3787`), an unmarked override is 1024
+            // (`:3814`), and a marked accessor against a data slot
+            // fails signature matching in the ConstantEvaluator pass
+            // (`ConstantEvaluator.java:2789`, analyze4-shaped: it does
+            // not suppress the rest of analyze4).
+            for func in &rec.funcs {
+                if func.is_static || func.is_ctor {
+                    continue;
+                }
+                let kind = if func.is_setter {
+                    AccessKind::Set
+                } else {
+                    AccessKind::Get
+                };
+                let open = open_entries(&mut provider, &c_view, rec, &func.attrs);
+                let mut matched: Vec<NamespaceView> = Vec::new();
+                for obj in chain.iter().skip(1) {
+                    for entry in &open {
+                        if matches!(entry, OpenEntry::Interface(_)) {
+                            continue;
+                        }
+                        let mapped = entry.mapped_for(obj);
+                        let hit = obj.member_details.iter().any(|d| {
+                            d.name == func.name
+                                && !d.is_static
+                                && data_trait(d)
+                                && data_trait_matches(&provider, d, &mapped, kind)
+                        });
+                        let mapped = provider.normalize_user_ns(&mapped);
+                        if hit && !matched.contains(&mapped) {
+                            matched.push(mapped);
+                        }
+                    }
+                }
+                if matched.is_empty() {
+                    continue;
+                }
+                let marked = func.attrs.iter().any(|a| a == "override");
+                let def_ns = provider.normalize_user_ns(&member_namespace_view(
+                    &func.attrs,
+                    &rec.package,
+                    &colon_qname(&c_view.qname),
+                ));
+                let protected_exempt = def_ns.kind == NsKind::Protected
+                    && matched.len() == 1
+                    && matched[0].kind == NsKind::Protected;
+                let mut push_incompatible = |flow: bool| {
+                    new_diags.push(Diagnostic {
+                        path: self.files[rec.file].clone(),
+                        message: format!("Incompatible override.{}", position_trailer(&func.span)),
+                        span: func.span,
+                        severity: Severity::Error,
+                        code: AscCode::IncompatibleOverride,
+                    });
+                    if flow {
+                        flow_emitted = true;
+                    }
+                };
+                if !protected_exempt && matched.iter().any(|ns| ns != &def_ns) {
+                    push_incompatible(true);
+                }
+                if !func.is_getter && !func.is_setter {
+                    push_incompatible(true);
+                } else if marked {
+                    // Signature-mismatch override errors are
+                    // analyze4-shaped: they do not suppress the
+                    // ConstantEvaluator pass.
+                    push_incompatible(false);
+                }
+                if !marked {
+                    new_diags.push(Diagnostic {
+                        path: self.files[rec.file].clone(),
+                        message: format!(
+                            "Overriding a function that is not marked for override.{}",
+                            position_trailer(&func.span)
+                        ),
+                        span: func.span,
+                        severity: Severity::Error,
+                        code: AscCode::OverrideNotMarked,
+                    });
+                    flow_emitted = true;
+                }
+            }
         }
+        let emitted = flow_emitted;
         drop(provider);
         if !suppress_spans.is_empty() {
             // The inherited branch pre-empts the same-scope conflict
@@ -215,6 +325,7 @@ impl Resolver {
             self.diagnostics = new_diags;
             self.diagnostics.extend(tail);
         }
+        emitted
     }
 }
 
@@ -225,10 +336,9 @@ fn open_entries(
     provider: &mut Provider<'_>,
     c_view: &ClassView,
     rec: &ClassVarRec,
-    var: &ClassVarBinding,
+    attrs: &[String],
 ) -> Vec<OpenEntry> {
-    let user_ns = var
-        .attrs
+    let user_ns = attrs
         .iter()
         .find(|a| !is_keyword_attr(a))
         .map(|a| format!("user:{}:{a}", rec.package));
@@ -258,6 +368,36 @@ fn open_entries(
     entries
 }
 
+/// Whether a trait is a data slot (`var`/`const`) rather than a
+/// method or accessor: readable, not a method, and writable or
+/// const (getters share the get-only shape but are accessors).
+fn data_trait(d: &crate::typed::MemberDetail) -> bool {
+    d.has_get && !d.has_method && (d.has_set || d.is_const)
+}
+
+/// `hasNames` access-kind match for a data trait: the slot carries
+/// both GET and SET names in the reference builder (a `const` slot
+/// answers SET lookups too, reference-verified setter-vs-const).
+fn data_trait_matches(
+    provider: &Provider<'_>,
+    d: &crate::typed::MemberDetail,
+    ns: &NamespaceView,
+    kind: AccessKind,
+) -> bool {
+    let wanted = provider.normalize_user_ns(ns);
+    if !d
+        .namespaces
+        .iter()
+        .any(|n| provider.normalize_user_ns(n) == wanted)
+    {
+        return false;
+    }
+    match kind {
+        AccessKind::Get => d.has_get,
+        AccessKind::Set => d.has_set || d.is_const,
+    }
+}
+
 /// `hasNames` (`ObjectValue.java:381-470`) for one candidate: own
 /// matches (earlier own traits + own aliases) then each ancestor's,
 /// in open-list order per object. Returns the matched entries and
@@ -282,13 +422,13 @@ fn collect_matches(
                         && !conflicted.contains(index)
                         && d.name == var.name
                         && !d.is_static
-                        && trait_matches(d, &mapped, kind, &obj.qname)
+                        && provider.trait_matches(d, &mapped, kind, &obj.qname)
                 })
             } else {
                 obj.member_details.iter().any(|d| {
                     d.name == var.name
                         && !d.is_static
-                        && trait_matches(d, &mapped, kind, &obj.qname)
+                        && provider.trait_matches(d, &mapped, kind, &obj.qname)
                 })
             };
             let alias_hit = matches!(entry, OpenEntry::Interface(_))
@@ -334,11 +474,13 @@ fn find_declaring(
                     && !conflicted.contains(index)
                     && d.name == var.name
                     && !d.is_static
-                    && trait_matches(d, &mapped, kind, &obj.qname)
+                    && provider.trait_matches(d, &mapped, kind, &obj.qname)
             })
         } else {
             obj.member_details.iter().any(|d| {
-                d.name == var.name && !d.is_static && trait_matches(d, &mapped, kind, &obj.qname)
+                d.name == var.name
+                    && !d.is_static
+                    && provider.trait_matches(d, &mapped, kind, &obj.qname)
             })
         };
         if trait_hit {

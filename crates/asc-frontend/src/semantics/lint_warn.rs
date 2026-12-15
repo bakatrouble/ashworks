@@ -37,6 +37,21 @@ impl Resolver {
         });
     }
 
+    /// `Warning: return value for function 'name' has no type
+    /// declaration.` (`LintEvaluator.java:2026`, signature-node
+    /// position minus two; constructors exempt via `$construct`).
+    /// Only parser-produced signatures carry the recorded span, so
+    /// synthetic programs stay silent.
+    pub(crate) fn warn_missing_return_type(&mut self, file: usize, span: Span, name: &str) {
+        self.diagnostics.push(Diagnostic {
+            path: self.files[file].clone(),
+            message: format!("return value for function '{name}' has no type declaration."),
+            span,
+            severity: Severity::Warning,
+            code: AscCode::NoTypeDecl,
+        });
+    }
+
     /// `kWarning_MissingNamespaceDecl_specific` (1085,
     /// `LintEvaluator.java:1828` var / `:1873` function / `:2442`
     /// class): a definition at package/class level with no access

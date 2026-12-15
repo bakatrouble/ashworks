@@ -37,7 +37,7 @@ pub(crate) fn unwrapped(expr: &Expr) -> &Expr {
 }
 
 impl Resolver {
-    pub(crate) fn infer_type(&self, expr: &Expr, state: &WalkState) -> Option<String> {
+    pub(crate) fn infer_type(&self, expr: &Expr, state: &WalkState<'_>) -> Option<String> {
         match &expr.kind {
             ExprKind::Str(_) => Some("String".to_string()),
             ExprKind::Number(text) => Some(
@@ -133,7 +133,7 @@ impl Resolver {
         op: BinOp,
         left: &Expr,
         right: &Expr,
-        state: &WalkState,
+        state: &WalkState<'_>,
     ) -> Option<String> {
         let both_const = const_folded(left) && const_folded(right);
         match op {

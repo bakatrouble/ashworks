@@ -3,7 +3,7 @@
 use super::core::{Resolver, Use, UseKind};
 use super::symbols::{BindingKind, ItemInfo, ScopeId, ScopeKind};
 use super::util::{qualify, stmt_span};
-use crate::ast::{Expr, FunctionDef, InterfaceDef, InterfaceMember, Stmt, VarDef};
+use crate::ast::{Expr, ExprKind, FunctionDef, InterfaceDef, InterfaceMember, Stmt, VarDef};
 use crate::lexer::Span;
 use std::collections::{HashMap, HashSet};
 
@@ -131,6 +131,36 @@ impl Resolver {
         }
         let fn_scope = self.push_scope(ScopeKind::Function, scope, None);
         for p in &f.sig.params {
+            // Typed rest parameters must be `Array`
+            // (`ConstantEvaluator` `PreprocessDefinitionTypeInfo` for
+            // `RestParameterNode`, `ConstantEvaluator.java:3236-3242`,
+            // `kError_InvalidRestDecl` 1140).
+            if p.rest
+                && let Some(ty) = &p.ty
+                && ty.base != "Array"
+            {
+                // The reference points at the signature position
+                // (`RestParameterNode.pos` at the `)`):
+                // `node.pos()` after the type, mark-derived like the
+                // return-type warning. With no space before `)` the
+                // type end is exactly that position.
+                let name_span = Span {
+                    offset: ty.span.offset + ty.span.len,
+                    len: 0,
+                    line: ty.span.line,
+                    column: ty.span.column + u32::try_from(ty.span.len).unwrap_or(u32::MAX),
+                };
+                self.diagnostics.push(super::symbols::Diagnostic {
+                    path: self.files[file].clone(),
+                    message: format!(
+                        "Parameters specified after the ...rest parameter definition keyword can only be an Array data type.{}",
+                        super::util::position_trailer(&name_span)
+                    ),
+                    span: name_span,
+                    severity: super::symbols::Severity::Error,
+                    code: crate::diag::AscCode::Uncoded,
+                });
+            }
             if p.ty.is_none() && !p.rest {
                 self.warn_missing_param_type(file, p.span, &p.name);
             }
@@ -142,9 +172,24 @@ impl Resolver {
             }
             if let Some(default) = &p.default {
                 self.collect_expr(file, fn_scope, default);
+                self.check_param_default(file, fn_scope, p.ty.as_ref(), default);
                 let inferred = self.infer_value_type(fn_scope, default);
                 self.narrow_flow(fn_scope, &p.name, inferred);
             }
+        }
+        // Missing return-type annotation (`LintEvaluator.java:2026`):
+        // after the parameter warnings (signature traversal order),
+        // constructors exempt.
+        let is_ctor = f
+            .name
+            .as_ref()
+            .is_some_and(|name| self.enclosing.last().is_some_and(|c| c.name == *name));
+        if f.sig.return_type.is_none()
+            && !is_ctor
+            && let Some(span) = f.sig.no_return_span
+        {
+            let display = f.name.as_deref().unwrap_or("anonymous");
+            self.warn_missing_return_type(file, span, display);
         }
         if let Some(ret) = &f.sig.return_type {
             self.collect_type(file, fn_scope, ret, UseKind::Type);
@@ -217,15 +262,26 @@ impl Resolver {
                         has_set: attrs.iter().any(|a| a == "set"),
                         has_method: !attrs.iter().any(|a| a == "get" || a == "set"),
                         is_static: false,
+                        is_const: false,
+                        param_types: super::inherit_provider::sig_param_types(&sig.params),
+                        value_type: sig
+                            .return_type
+                            .as_ref()
+                            .map(crate::ast::TypeExpression::qualified),
                     });
                 }
                 for p in &sig.params {
+                    if p.ty.is_none() && !p.rest {
+                        self.warn_missing_param_type(file, p.span, &p.name);
+                    }
                     if let Some(ty) = &p.ty {
                         self.collect_type(file, scope, ty, UseKind::Type);
                     }
                 }
                 if let Some(ret) = &sig.return_type {
                     self.collect_type(file, scope, ret, UseKind::Type);
+                } else if let (Some(n), Some(span)) = (name, sig.no_return_span) {
+                    self.warn_missing_return_type(file, span, n);
                 }
             }
         }
@@ -259,6 +315,39 @@ impl Resolver {
         let name_span = name_span.unwrap_or_else(|| stmt_span(stmt));
         self.check_dup_namespace_def(file, target, name, name_span);
         self.bind(target, name, BindingKind::Namespace, name_span);
+        // Record the namespace URI for source trait matching: a
+        // literal string value, else the qualified-name default
+        // (`package:name`, or the bare name in the default package).
+        {
+            let mut pkg_scope = scope;
+            let package = loop {
+                if let Some(pkg) = self.scopes[pkg_scope.0].package.clone() {
+                    break pkg;
+                }
+                match self.scopes[pkg_scope.0].parent {
+                    Some(parent) => pkg_scope = parent,
+                    None => break String::new(),
+                }
+            };
+            let uri = match value.map(|v| &super::coerce_infer::unwrapped(v).kind) {
+                Some(ExprKind::Str(text)) => Some(text.clone()),
+                Some(_) => None,
+                None => Some(if package.is_empty() {
+                    name.to_string()
+                } else {
+                    format!("{package}:{name}")
+                }),
+            };
+            if let Some(uri) = uri {
+                self.namespace_uris
+                    .insert((package.clone(), name.to_string()), uri.clone());
+                if self.namespace_uris_by_file.len() <= file {
+                    self.namespace_uris_by_file
+                        .resize_with(file + 1, HashMap::new);
+                }
+                self.namespace_uris_by_file[file].insert((package, name.to_string()), uri);
+            }
+        }
         if let Some(pkg) = self.scopes[scope.0].package.clone()
             && let Some(symbols) = self.packages.get_mut(&pkg)
         {

@@ -93,7 +93,7 @@ impl Parser {
                 metadata: fmetadata,
                 name: mname,
                 name_span: mname_span,
-                sig,
+                sig: Box::new(sig),
             });
             self.expect_terminator()?;
         }
@@ -202,9 +202,28 @@ impl Parser {
                 break;
             }
         }
+        let close_span = self.span();
         self.expect(&TokenKind::RParen)?;
         let return_type = if self.eat(&TokenKind::Colon) {
             Some(self.parse_type_expression(true)?)
+        } else {
+            None
+        };
+        // Lint return-type warning position: signature mark (the
+        // token after `)`) minus two columns
+        // (`LintEvaluator.java:2026`).
+        let no_return_span = if return_type.is_none() {
+            let after = self.span();
+            if after.line == close_span.line && after.column >= 2 {
+                Some(Span {
+                    offset: after.offset.saturating_sub(2),
+                    len: 0,
+                    line: after.line,
+                    column: after.column - 2,
+                })
+            } else {
+                Some(close_span)
+            }
         } else {
             None
         };
@@ -214,6 +233,7 @@ impl Parser {
             FunctionSig {
                 params,
                 return_type,
+                no_return_span,
             },
             (getter, setter),
         ))

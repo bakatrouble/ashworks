@@ -219,6 +219,9 @@ fn detail(
         has_set,
         has_method,
         is_static: false,
+        is_const: false,
+        param_types: Vec::new(),
+        value_type: None,
     }
 }
 
