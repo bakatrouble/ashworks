@@ -59,6 +59,7 @@ mod probe_logger;
 mod probe_longtail;
 mod probe_manifest;
 mod probe_resid;
+mod probe_utilconf;
 mod probe_webtier;
 mod recovery;
 mod renderer_origin;
