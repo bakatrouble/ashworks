@@ -298,7 +298,12 @@ impl<'a> AbcMemberTables<'a> {
         for fold in [qname.to_string(), dotted.clone(), Self::colon_fold(&dotted)] {
             if self.symbols.lookup(&fold).is_some() {
                 let location = self.symbols.lookup(&fold).map(str::to_string)?;
-                return Some((location, fold.replace(':', ".")));
+                // Empty-package definitions (`:String`) canonicalize
+                // without the leading dot the ABC class keys omit.
+                return Some((
+                    location,
+                    fold.replace(':', ".").trim_start_matches('.').to_string(),
+                ));
             }
         }
         let (dot_suffix, colon_suffix) = (format!(".{dotted}"), format!(":{dotted}"));
@@ -312,8 +317,12 @@ impl<'a> AbcMemberTables<'a> {
             .map(|(def, location)| (def.as_str(), location.as_str()))
             .collect();
         hits.sort_unstable();
-        hits.first()
-            .map(|(def, location)| ((*location).to_string(), def.replace(':', ".")))
+        hits.first().map(|(def, location)| {
+            (
+                (*location).to_string(),
+                def.replace(':', ".").trim_start_matches('.').to_string(),
+            )
+        })
     }
 
     /// `a.b.C` → `a.b:C` when dotted (unchanged otherwise).

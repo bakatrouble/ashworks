@@ -117,8 +117,13 @@ fn literal_and_static_const_sources_consume_one_suppressed_id() {
     );
     let got = got.expect("chains eligible");
     assert!(
-        got.contains(&(0, vec!["~suppressed~NationalDigitsType:0".to_string()])),
-        "binding 0 must be the suppressed class root at id 0: {got:?}"
+        got.contains(&(
+            0,
+            vec![
+                "~suppressed~flash\u{1}globalization\u{1}NationalDigitsType\u{1}CHAM:0".to_string()
+            ]
+        )),
+        "binding 0 must be the suppressed class.member root at id 0: {got:?}"
     );
     assert!(
         got.iter().all(|(bid, _)| *bid != 2),

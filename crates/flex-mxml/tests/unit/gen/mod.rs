@@ -36,9 +36,14 @@ pub mod text_parser;
 pub mod typed_refs;
 pub mod typereflect;
 pub mod validate;
+mod watcher_casts;
 mod watcher_extended;
 mod watcher_identity;
+mod watcher_ops;
+mod watcher_repeater;
 mod watcher_root_events;
+mod watcher_suppressed;
+mod watcher_xml;
 
 use flex_mxml::r#gen::{GenError, LineMapping};
 use flex_mxml::{GenOptions, generate, parse};
@@ -47,13 +52,11 @@ use self::label_model::LabelModel;
 
 #[test]
 fn paren_text_is_property_only_events_listen() {
-    // Regression for the `spark-form` gen rejection: `text="(ex. 123
-    // Main Street)"` must be a property assignment, never an
-    // `addEventListener("text", …)` body (which `asc-frontend`
-    // rejects). Java resolves by type (`DeclarationHandler.invoke`:
-    // `type.getEvent` first); `EVENT_ATTRS` is the stand-in, so only
-    // members listen. The factory path wires properties as `temp`
-    // assignments and events as named `___Class_TagN_event` methods.
+    // Regression for the `spark-form` gen rejection: parenthesized
+    // text must stay a property assignment, never an event listener
+    // body (Java resolves by type, `DeclarationHandler.invoke`:
+    // `type.getEvent` first; `EVENT_ATTRS` stands in, members only).
+    // Factory path: `temp` assignments, events as named methods.
     let doc = parse(
         "<s:Application xmlns:s=\"library://ns.adobe.com/flex/spark\">\
          <s:Label text=\"(ex. 123 Main Street)\" click=\"doIt()\"/>\

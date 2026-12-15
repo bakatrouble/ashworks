@@ -62,6 +62,16 @@ pub struct PropertyInfo {
     /// The trait is a class-static trait (Java `checkForStaticProperty`,
     /// `DataBindingFirstPassEvaluator.java:166-173,939,958,974`).
     pub is_static: bool,
+    /// An instance (or static) getter trait exists for the name
+    /// (Java `getGetter`, `DataBindingFirstPassEvaluator.java:945-961`).
+    /// Harvest merges same-name instance/static traits, so a builtin
+    /// getter (`String.length`) can carry merged const/static flags
+    /// from its class-trait twin; instance segment resolution uses
+    /// the getter/setter pairing to apply the getter bypass
+    /// (`:978-984`) instead of the const suppress.
+    pub is_getter: bool,
+    /// A setter trait exists for the name (pairs with `is_getter`).
+    pub is_setter: bool,
 }
 
 /// Class-level `[Deprecated(...)]` metadata (`AbstractBuilder`
@@ -123,6 +133,15 @@ pub struct ComponentInfo {
     /// style branch sets `FunctionReturnWatcher.isStyleWatcher`,
     /// `DataBindingFirstPassEvaluator.java:137-144`).
     pub style_methods: HashSet<String>,
+    /// Declared return types of methods by name (Java `pushSrcType` for
+    /// a member access on a call result reads the call ref's type,
+    /// `DataBindingFirstPassEvaluator.java:1214-1242,1058-1062`).
+    pub method_return_types: HashMap<String, String>,
+    /// Class-level `[Bindable]` change events merged across the chain
+    /// (Java `watchedClass.getMetaData(BINDABLE, true)` added before any
+    /// member events, `DataBindingFirstPassEvaluator.java:903-904`;
+    /// `style="true"` entries contribute none to a property watcher).
+    pub class_bindable_events: Vec<(String, bool)>,
     /// Style name to declared type.
     pub styles: HashMap<String, Option<String>>,
     /// Style name to `[Style(format=...)]`'s `format` item. Java's

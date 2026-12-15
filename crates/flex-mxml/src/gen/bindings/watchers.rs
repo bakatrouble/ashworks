@@ -2,35 +2,22 @@
 //! (the `simple_watcher_chains` eligibility slice).
 
 use super::member_call::parse_member_call;
+use super::watchers_extra::{SegInfo, effective_flags, encode_seg};
 
 impl super::super::Codegen<'_> {
     /// Watcher specs for the companion `_WatcherSetupUtil` unit when
-    /// every binding source is a plain dotted property path
-    /// (`WatcherSetupUtil.vm` `writePropertyWatcher` shape), optionally
-    /// with one trailing `[index]` segment (`writeArrayElementWatcher`;
-    /// dot/bracket/paren-free index expressions only, matching the
-    /// context encoding). Root-segment change events resolve through
-    /// [`Self::root_seg_events`] (Java `findEvents`/`addBindables`/
-    /// `getEventName` on the document class: a script `[Bindable]`
-    /// var contributes its declared event or the `propertyChange`
-    /// default; declared members keep `propertyChange`; otherwise
-    /// the root base class's property metadata decides, so inherited
-    /// getters with a declared `[Bindable("…")]` event watch that
-    /// declared event). Deeper segments resolve their change events
-    /// through the component model (`Object`-typed roots and
-    /// `ObjectProxy`/`fx:Model` graphs stay `propertyChange`).
-    /// XML roots take one `XMLWatcher` segment (`name@xml`) after the
-    /// root; deeper segments are re-evaluated by the value closure.
-    /// Bare script roots need a `[Bindable]` var. `fx:Binding` two-way
-    /// bindings add a root-only destination chain under the next id;
-    /// attribute two-way bindings add a full destination chain under
-    /// an id appended after every forward entry (the effect/style
-    /// attribute gate lives in the builder checks, so only regular
-    /// property destinations reach this pass). No-argument call
-    /// sources watch nothing. Anything else returns `None` and keeps
-    /// the skeleton util. Segments encode as `name@ev1,ev2` (`!`
-    /// prefix = non-committing); chains carry their binding id and
-    /// are root-ordered by the emitter.
+    /// every binding source resolves through the covered shapes:
+    /// plain dotted paths (optional trailing `[index]`), XML/E4X
+    /// paths, repeater `currentItem`/`currentIndex` paths, calls
+    /// (bare/member, cast and call-result primaries), and compound
+    /// `+` sources. Segment resolution is Java `findEvents`
+    /// (`DataBindingFirstPassEvaluator.java:873-1044`) over the
+    /// component model — see `watchers_extra::seg_info`. Anything
+    /// else returns `None` and keeps the skeleton util. Segments
+    /// encode as `name@ev1,ev2` (`!` = non-committing, `@-` = null
+    /// events, `~suppressed~{name}` = silent suppressed watcher);
+    /// chains carry their binding id and are root-ordered by the
+    /// emitter.
     pub(crate) fn simple_watcher_chains(&self) -> Option<Vec<(usize, Vec<String>)>> {
         if self.bindings.is_empty() {
             return None;
@@ -66,49 +53,38 @@ impl super::super::Codegen<'_> {
         Some(self.simulate_ids().unwrap_or(chains))
     }
 
-    /// Watcher chains for one binding source: a plain path (or XML
-    /// path) is one chain; a call watches its argument dependencies
-    /// plus its own `FunctionReturnWatcher` when Java writes it
-    /// (style/`[Bindable]` methods, `FunctionReturnWatcher.java:43-46`);
-    /// a compound `(a) + "…" + (b)` source contributes one chain per
-    /// non-literal part under the same binding id. Literal sources
-    /// watch nothing.
-    fn source_chains(&self, source: &str) -> Option<Vec<Vec<String>>> {
+    /// Watcher chains for one binding source (see
+    /// [`Self::simple_watcher_chains`]). Literal sources watch
+    /// nothing; calls watch their argument dependencies plus their
+    /// own `FunctionReturnWatcher` when Java writes it (style/
+    /// `[Bindable]` methods, or a trailing member access);
+    /// compound `(a) + "…" + (b)` sources contribute one chain per
+    /// non-literal part under the same binding id.
+    pub(super) fn source_chains(&self, source: &str) -> Option<Vec<Vec<String>>> {
         let source = source.trim();
         if super::watchers_extra::is_literal_source(source) {
             return Some(Vec::new());
         }
-        if let Some((path, args)) = parse_call(source) {
-            let mut out = Vec::new();
-            if !is_builtin_call_path(&path) {
-                let info = self.bare_call_fr_info(&path);
-                if info.written() {
-                    out.push(vec![super::watchers_extra::fr_segment(
-                        &path,
-                        &info,
-                        &self.eval_part(&args),
-                    )]);
-                }
-            }
-            for arg in &args {
-                out.extend(self.source_chains(arg)?);
-            }
+        if let Some(chains) = self.repeater_chains(source) {
+            return Some(chains);
+        }
+        if self.is_xml_source(source) {
+            let (chain, extras) = self.xml_parts(source)?;
+            let mut out = vec![chain];
+            out.extend(extras);
             return Some(out);
         }
+        if self.parse_cast_prefix(source).is_some() {
+            return self.cast_source_chains(source);
+        }
+        if let Some((path, args)) = parse_call(source) {
+            return self.bare_call_chains(&path, &args);
+        }
+        if let Some(chains) = self.call_result_chains(source) {
+            return Some(chains);
+        }
         if let Some((elems, method, args)) = parse_member_call(source) {
-            let walk = self.member_base_walk(&elems)?;
-            let mut out = Vec::new();
-            let mut chain = walk.chain.clone();
-            if let Some(seg) = self.member_fr_segment(&walk, &elems, &method, &args) {
-                chain.push(seg);
-            }
-            if !chain.is_empty() {
-                out.push(chain);
-            }
-            for arg in &args {
-                out.extend(self.source_chains(arg)?);
-            }
-            return Some(out);
+            return self.member_call_chains(&elems, &method, &args);
         }
         if let Some(segs) = self.source_chain_segs(source) {
             return Some(if segs.is_empty() {
@@ -119,8 +95,6 @@ impl super::super::Codegen<'_> {
         }
         let parts = split_top_level_plus(source)?;
         if parts.len() == 1 {
-            // Not a compound and not any covered shape above: the
-            // recursive fallback would re-enter on the same source.
             return None;
         }
         let mut out = Vec::new();
@@ -138,89 +112,146 @@ impl super::super::Codegen<'_> {
         Some(out)
     }
 
-    /// Encoded watcher segments for one binding source (see
-    /// [`Self::simple_watcher_chains`]), or `None` when the source is
-    /// outside the covered slice.
+    fn bare_call_chains(&self, path: &str, args: &[String]) -> Option<Vec<Vec<String>>> {
+        let mut out = Vec::new();
+        if !is_builtin_call_path(path) {
+            let info = self.bare_call_fr_info(path);
+            if info.written() {
+                out.push(vec![super::watchers_extra::fr_segment(
+                    path,
+                    &info,
+                    &self.eval_part(args),
+                )]);
+            }
+        }
+        for arg in args {
+            out.extend(self.source_chains(arg)?);
+        }
+        Some(out)
+    }
+
+    fn member_call_chains(
+        &self,
+        elems: &[super::member_call::BaseElem],
+        method: &str,
+        args: &[String],
+    ) -> Option<Vec<Vec<String>>> {
+        let walk = self.member_base_walk(elems)?;
+        let fr_seg = self.member_fr_segment(&walk, elems, method, args);
+        let (chain, _) = walk.encode(fr_seg.as_deref());
+        let mut out = Vec::new();
+        if !chain.is_empty() {
+            out.push(chain);
+        }
+        for arg in args {
+            out.extend(self.source_chains(arg)?);
+        }
+        Some(out)
+    }
+
+    /// Encoded watcher segments for one plain-path binding source,
+    /// or `None` when the source is outside the covered slice.
     pub(super) fn source_chain_segs(&self, source: &str) -> Option<Vec<String>> {
         if super::watchers_extra::is_literal_source(source) {
             return Some(Vec::new());
         }
-        let (path, index) = match source.rsplit_once('[') {
-            Some((path, rest)) => {
-                let expr = rest.strip_suffix(']')?;
-                let expr = expr.trim();
-                if expr.is_empty()
-                    || expr.bytes().any(|c| {
-                        !(c.is_ascii_alphanumeric()
-                            || matches!(c, b'_' | b'$' | b' ' | b'%' | b'+' | b'-' | b'*' | b'/'))
-                    })
-                {
-                    return None;
-                }
-                (path, Some(expr.to_string()))
-            }
-            None => (source, None),
-        };
-        let segs: Vec<String> = path.split('.').map(str::to_string).collect();
-        if segs
-            .iter()
-            .any(|s| !super::super::scope::is_valid_identifier(s))
-        {
-            return None;
+        let (segs, index) = split_plain_path(source)?;
+        if self.xml_roots.contains(&segs[0]) {
+            return self.xml_parts(source).map(|(chain, _)| chain);
         }
-        let root = &segs[0];
-        if self.xml_roots.contains(root) {
-            // Reference watcher tree for an XML source: the root
-            // `PropertyWatcher`, then one `XMLWatcher` for the first
-            // child segment; deeper segments (and any `[index]`) are
-            // re-evaluated by the binding's value closure.
-            let ev = self.root_ev(root);
-            if segs.len() == 1 {
-                return Some(vec![format!("{root}@{ev}")]);
-            }
-            let seg = &segs[1];
-            if !super::super::scope::is_valid_identifier(seg) {
-                return None;
-            }
-            return Some(vec![format!("{root}@{ev}"), format!("{seg}@xml")]);
-        }
-        // Bare document-class static property leaf: written as a
-        // `StaticPropertyWatcher` (see `root_static_segment`).
         if index.is_none()
             && segs.len() == 1
-            && let Some(seg) = self.root_static_segment(root)
+            && let Some(seg) = self.root_static_segment(&segs[0])
         {
             return Some(vec![seg]);
         }
-        let mut encoded: Vec<String> = Vec::with_capacity(segs.len());
-        let mut cur_ty: Option<String> = None;
-        for (i, seg) in segs.iter().enumerate() {
-            if i == 0 {
-                let Some((events, ty)) = self.root_seg_events(seg) else {
-                    // Class-rooted static leaf (`ClassName.member`):
-                    // the class identifier watcher is suppressed and
-                    // the static member is skipped (one consumed id).
-                    if index.is_none()
-                        && let Some(seg) = self.static_leaf_segment(&segs)
-                    {
-                        return Some(vec![seg]);
-                    }
-                    return None;
-                };
-                cur_ty = ty;
-                encoded.push(format!("{seg}@{}", encode_events(&events)));
-                continue;
+        if let Some(infos) = self.plain_infos_from_segs(&segs) {
+            let flag_infos: Vec<SegInfo> = infos.iter().map(|(_, info)| info.clone()).collect();
+            let flags = effective_flags(&flag_infos);
+            if index.is_some()
+                && infos
+                    .last()
+                    .is_some_and(|(_, info)| info.suppressed && !flags[flags.len() - 1])
+            {
+                // An `[index]` under a suppressed segment never
+                // writes (`ArrayElementWatcher.java:43-54`).
+                return None;
             }
-            let ty = cur_ty.as_deref()?;
-            let (events, next_ty) = self.seg_events(ty, seg)?;
-            encoded.push(format!("{seg}@{}", encode_events(&events)));
-            cur_ty = next_ty;
+            let mut encoded: Vec<String> = infos
+                .iter()
+                .enumerate()
+                .map(|(i, (seg, info))| encode_seg(seg, info, flags[i]))
+                .collect();
+            if let Some(expr) = index {
+                encoded.push(format!("[{expr}]"));
+            }
+            return Some(encoded);
         }
-        if let Some(expr) = index {
-            encoded.push(format!("[{expr}]"));
+        if index.is_none() {
+            return self.static_leaf_segment(&segs).map(|seg| vec![seg]);
         }
-        Some(encoded)
+        None
     }
+
+    /// Resolved `(name, SegInfo)` pairs for a plain dotted path
+    /// (no trailing index), for cast-inner reuse.
+    pub(super) fn plain_seg_infos(&self, source: &str) -> Option<Vec<(String, SegInfo)>> {
+        let (segs, index) = split_plain_path(source)?;
+        if index.is_some() || self.xml_roots.contains(&segs[0]) {
+            return None;
+        }
+        if segs.len() == 1 && self.root_static_segment(&segs[0]).is_some() {
+            return None;
+        }
+        self.plain_infos_from_segs(&segs)
+    }
+
+    /// Resolved segment infos for validated plain-path segments.
+    pub(super) fn plain_infos_from_segs(&self, segs: &[String]) -> Option<Vec<(String, SegInfo)>> {
+        let mut infos: Vec<(String, SegInfo)> = Vec::with_capacity(segs.len());
+        let root_info = self.root_seg_info(&segs[0])?;
+        let mut cur_ty = root_info.ty.clone();
+        let mut parent_operation = false;
+        infos.push((segs[0].clone(), root_info));
+        for seg in &segs[1..] {
+            let ty = cur_ty.as_deref()?;
+            let info = self.seg_info(ty, seg, parent_operation)?;
+            parent_operation = info.operation;
+            cur_ty.clone_from(&info.ty);
+            infos.push((seg.clone(), info));
+        }
+        Some(infos)
+    }
+}
+
+/// Split a plain source into dotted segments and an optional
+/// trailing `[index]` expression (charset-checked like the
+/// reference context encoding allows).
+pub(super) fn split_plain_path(source: &str) -> Option<(Vec<String>, Option<String>)> {
+    let (path, index) = match source.rsplit_once('[') {
+        Some((path, rest)) => {
+            let expr = rest.strip_suffix(']')?;
+            let expr = expr.trim();
+            if expr.is_empty()
+                || expr.bytes().any(|c| {
+                    !(c.is_ascii_alphanumeric()
+                        || matches!(c, b'_' | b'$' | b' ' | b'%' | b'+' | b'-' | b'*' | b'/'))
+                })
+            {
+                return None;
+            }
+            (path, Some(expr.to_string()))
+        }
+        None => (source, None),
+    };
+    let segs: Vec<String> = path.split('.').map(str::to_string).collect();
+    if segs
+        .iter()
+        .any(|s| !super::super::scope::is_valid_identifier(s))
+    {
+        return None;
+    }
+    Some((segs, index))
 }
 
 /// Segment events encoded as `ev1,!ev2` (`!` = non-committing).
@@ -245,7 +276,7 @@ pub(super) fn split_top_level_plus(source: &str) -> Option<Vec<String>> {
 }
 
 /// Split on `sep` at paren/bracket depth 0, outside strings.
-fn split_top_level(source: &str, sep: char) -> Option<Vec<String>> {
+pub(super) fn split_top_level(source: &str, sep: char) -> Option<Vec<String>> {
     let mut parts = Vec::new();
     let mut depth = 0i32;
     let mut in_str = false;

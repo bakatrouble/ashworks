@@ -13,17 +13,21 @@ use super::{Codegen, Emitter};
 
 use style_dest::{binding_dest_is_style, emit_binding_dest};
 
-/// Change events (and result type) resolved for one chain segment.
-type SegEvents = (Vec<(String, bool)>, Option<String>);
-
+mod cast_chains;
+mod cast_sim;
+mod casts;
 mod class_roots;
 mod eval_part;
 mod member_call;
+mod repeater;
+mod script_vars;
+mod seg_info;
 mod sim;
 mod source_fn;
 mod style_dest;
 mod watchers;
 mod watchers_extra;
+mod xml_path;
 
 impl Codegen<'_> {
     /// `emitBindingInitializers` (`ClassDefLib.vm`): constructor prologue
@@ -263,38 +267,6 @@ impl Codegen<'_> {
         })
     }
 
-    /// `[Bindable]` events declared on a script `var <name>`: the
-    /// `event=` attribute, else a sole positional quoted parameter
-    /// other than `Bindable` itself, else the `propertyChange`
-    /// default (Java `getEventName`/`addBindables`). The statement
-    /// scan mirrors `script_has_bindable_var`.
-    pub(super) fn script_bindable_events(&self, name: &str) -> Option<Vec<(String, bool)>> {
-        for script in &self.scripts {
-            for stmt in script.split(';') {
-                let Some(at) = stmt.find("[Bindable") else {
-                    continue;
-                };
-                let declares = stmt
-                    .split_whitespace()
-                    .collect::<Vec<_>>()
-                    .windows(2)
-                    .any(|w| w[0] == "var" && w[1].split(':').next() == Some(name));
-                if !declares {
-                    continue;
-                }
-                let inner = stmt[at + "[Bindable".len()..]
-                    .split(']')
-                    .next()
-                    .unwrap_or_default();
-                let event = quoted_attr_value(inner, "event")
-                    .or_else(|| sole_positional(inner))
-                    .unwrap_or_else(|| "propertyChange".to_string());
-                return Some(vec![(event, true)]);
-            }
-        }
-        None
-    }
-
     /// `<Class>_bindingExprs`: direct destination assignments, mirroring
     /// the reference's initial-execution function
     /// (`ImplementationGenerator.generateBindingExprsFunction`,
@@ -359,30 +331,4 @@ impl Codegen<'_> {
             .iter()
             .any(|b| b.two_way == super::TwoWayDest::AttrPath)
     }
-}
-
-/// Quoted value of a metadata `key="value"` / `key='value'` item.
-fn quoted_attr_value(inner: &str, key: &str) -> Option<String> {
-    let at = inner.find(key)?;
-    let rest = inner[at + key.len()..].trim_start();
-    let rest = rest.strip_prefix('=')?.trim_start();
-    let quote = rest.chars().next()?;
-    if quote != '"' && quote != '\'' {
-        return None;
-    }
-    let value = rest[1..].split(quote).next()?;
-    (!value.is_empty()).then(|| value.to_string())
-}
-
-/// Sole positional metadata parameter (`[Bindable("ev")]`), other
-/// than the metadata id itself (Java `getEventName`: a single
-/// parameter equal to the id means no event was named).
-fn sole_positional(inner: &str) -> Option<String> {
-    let arg = inner.trim().strip_prefix('(')?.strip_suffix(')')?.trim();
-    let quote = arg.chars().next()?;
-    if quote != '"' && quote != '\'' {
-        return None;
-    }
-    let value = arg.strip_prefix(quote)?.strip_suffix(quote)?;
-    (!value.is_empty() && value != "Bindable" && !value.contains(quote)).then(|| value.to_string())
 }

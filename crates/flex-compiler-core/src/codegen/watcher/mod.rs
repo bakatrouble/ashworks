@@ -71,7 +71,7 @@ pub fn emit_watcher_setup_util(data: &WatcherData) -> String {
     out.push_str("                          watchers:Array):void\n");
     out.push_str("    {\n");
     if let Some(chains) = data.chains.as_deref() {
-        emit_property_chains(&mut out, chains);
+        emit_property_chains(&mut out, chains, &data.main_class);
     } else {
         out.push_str("        import mx.binding.PropertyWatcher;\n");
         out.push_str("        if (target == null || watchers == null) {\n");

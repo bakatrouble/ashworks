@@ -68,7 +68,14 @@ pub(super) fn seg_is_suppressed(base: &str) -> bool {
 /// Whether the segment is a written FunctionReturnWatcher
 /// (`~{fn}~{events}~{style}~{eval}`).
 pub(super) fn seg_is_fr(base: &str) -> bool {
-    base.starts_with('~') && !seg_is_suppressed(base)
+    base.starts_with('~') && !seg_is_suppressed(base) && !seg_is_repitem(base)
+}
+
+/// Whether the segment is a `RepeaterItemWatcher` (`~repItem~`,
+/// `WatcherSetupUtil.vm:150-152`): constructed from its parent
+/// (the repeater's `dataProvider` watcher).
+pub(super) fn seg_is_repitem(base: &str) -> bool {
+    base == "~repItem~"
 }
 
 /// Whether the segment is a static-property watcher
@@ -125,6 +132,11 @@ pub(super) fn seg_static(base: &str) -> Option<(Option<String>, String, String)>
 /// choice; it replaces the reference `HashSet<ChangeEvent>` walk.
 pub(super) fn seg_events(seg: &str) -> (String, String) {
     let (name, rest) = seg.split_once('@').unwrap_or((seg, ""));
+    // `@-` encodes the template's `null` change-events object
+    // (`WatcherSetupUtil.vm:18-32`: an empty event set writes `null`).
+    if rest == "-" {
+        return (name.to_string(), "null".to_string());
+    }
     let mut events: Vec<(String, bool)> = Vec::new();
     if rest.is_empty() {
         events.push(("propertyChange".to_string(), true));

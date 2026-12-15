@@ -1,12 +1,17 @@
 //! Extended watcher shapes: literal sources (no watcher), class-rooted
-//! static leaves (suppressed id), written `FunctionReturnWatcher`s
-//! (style/`[Bindable]` methods). Encodings for the compiler-core emitter:
-//! `~suppressed~{name}`, `~{fn}~{events}~{style}~{eval}` (eval escapes
-//! `. ; | #` as U+0001..U+0004), `${class}~{name}@{events}`.
-//! Java: `DataBindingFirstPassEvaluator` + `WatcherSetupUtil.vm`.
+//! static leaves (suppressed id or written static), written
+//! `FunctionReturnWatcher`s (style/`[Bindable]` methods), and the
+//! `SegInfo` segment resolution every chain builder shares (Java
+//! `DataBindingFirstPassEvaluator.findEvents`, `:873-1044`).
+//! Encodings for the compiler-core emitter: `~suppressed~{name}`,
+//! `~{fn}~{events}~{style}~{eval}` (eval escapes `. ; | #` as
+//! U+0001..U+0004), `${class}~{name}@{events}` (`@-` = null events).
 
 use super::super::Codegen;
-use super::SegEvents;
+use super::super::model::ComponentInfo;
+pub(super) use super::seg_info::{
+    SegInfo, class_events, effective_flags, encode_seg, merge_events,
+};
 use super::watchers::encode_events;
 
 /// Literal with no watcher creation (numbers, strings, top-level
@@ -22,8 +27,6 @@ pub(super) fn is_literal_source(source: &str) -> bool {
     if (s.starts_with('"') && s.ends_with('"') && s.len() >= 2)
         || (s.starts_with('\'') && s.ends_with('\'') && s.len() >= 2)
     {
-        // Single-token string: no unescaped quote of the same kind
-        // inside (compound text starts a `+` expression instead).
         let inner = &s[1..s.len() - 1];
         let q = s.chars().next().unwrap_or('"');
         return !inner.contains(q);
@@ -57,11 +60,9 @@ impl Codegen<'_> {
     /// FR facts for a bare call `fn(…)` on the document: a script
     /// `[Bindable]` method declaration first, then the root class
     /// model (`method_bindable_events`/`style_methods` harvested
-    /// traits; a class-level `[Bindable]`
-    /// (`DataBindingFirstPassEvaluator.java:903-904`) contributes the
-    /// `propertyChange` default). Unknown methods stay unwritten
-    /// (Java creates the watcher but never writes it,
-    /// `FunctionReturnWatcher.java:43-46`).
+    /// traits; class-level `[Bindable]` events first,
+    /// `DataBindingFirstPassEvaluator.java:903-904`). Unknown methods
+    /// stay unwritten (`FunctionReturnWatcher.java:43-46`).
     pub(super) fn bare_call_fr_info(&self, fn_name: &str) -> FrInfo {
         if let Some(info) = self.script_method_fr_info(fn_name) {
             return info;
@@ -69,18 +70,7 @@ impl Codegen<'_> {
         let Some(info) = self.component_info_for(&self.root_class) else {
             return FrInfo::default();
         };
-        let mut out = FrInfo {
-            events: info
-                .method_bindable_events
-                .get(fn_name)
-                .cloned()
-                .unwrap_or_default(),
-            style: info.style_methods.contains(fn_name),
-        };
-        if info.class_bindable {
-            push_event(&mut out.events, "propertyChange".to_string(), true);
-        }
-        out
+        Self::fr_info_for(&info, fn_name)
     }
 
     /// FR facts for a member call `base.fn(…)` whose base type is
@@ -89,91 +79,44 @@ impl Codegen<'_> {
         let Some(info) = self.component_info_for(base_ty) else {
             return FrInfo::default();
         };
-        let mut out = FrInfo {
-            events: info
-                .method_bindable_events
-                .get(fn_name)
-                .cloned()
-                .unwrap_or_default(),
-            style: info.style_methods.contains(fn_name),
-        };
-        if info.class_bindable {
-            push_event(&mut out.events, "propertyChange".to_string(), true);
-        }
-        out
+        Self::fr_info_for(&info, fn_name)
     }
 
-    /// `[Bindable]` metadata on a script `function <name>(…)`:
-    /// every `[Bindable]` entry since the previous statement end,
-    /// parsed like `script_bindable_events` (`style="true"` sets the
-    /// style flag, `event=`/positional names the event, bare is the
-    /// `propertyChange` default).
-    fn script_method_fr_info(&self, fn_name: &str) -> Option<FrInfo> {
-        for script in &self.scripts {
-            let bytes = script.as_bytes();
-            let mut search = 0usize;
-            while let Some(at) = find_substr(&script[search..], "function") {
-                let start = search + at + "function".len();
-                search = start;
-                let fstart = start - "function".len();
-                if fstart > 0
-                    && (bytes[fstart - 1].is_ascii_alphanumeric() || bytes[fstart - 1] == b'_')
-                {
-                    continue;
-                }
-                let rest = script[start..].trim_start();
-                if !rest.starts_with(fn_name) {
-                    continue;
-                }
-                let tail = &rest[fn_name.len()..];
-                if tail.starts_with(|c: char| c.is_ascii_alphanumeric() || c == '_') {
-                    continue;
-                }
-                if !tail.trim_start().starts_with('(') {
-                    continue;
-                }
-                // Header window: from the previous `;`/`}` to the
-                // `function` keyword.
-                let head_start = script[..fstart].rfind([';', '}']).map_or(0, |i| i + 1);
-                let header = &script[head_start..fstart];
-                let mut out = FrInfo::default();
-                let mut seen = false;
-                let mut hsearch = 0usize;
-                while let Some(b) = find_substr(&header[hsearch..], "[Bindable") {
-                    seen = true;
-                    let inner_start = hsearch + b + "[Bindable".len();
-                    hsearch = inner_start;
-                    let inner = header[inner_start..].split(']').next().unwrap_or_default();
-                    if quoted_item(inner, "style").as_deref() == Some("true") {
-                        out.style = true;
-                        continue;
-                    }
-                    let event = quoted_item(inner, "event")
-                        .or_else(|| sole_positional_item(inner))
-                        .unwrap_or_else(|| "propertyChange".to_string());
-                    push_event(&mut out.events, event, true);
-                }
-                if seen {
-                    return Some(out);
-                }
-            }
+    fn fr_info_for(info: &ComponentInfo, fn_name: &str) -> FrInfo {
+        let mut events = class_events(info);
+        if let Some(extra) = info.method_bindable_events.get(fn_name) {
+            events = merge_events(events, extra);
         }
-        None
+        FrInfo {
+            events,
+            style: info.style_methods.contains(fn_name),
+        }
+    }
+
+    /// Declared return type of a model method on `ty` (or a script
+    /// method on the document), for member access on a call result.
+    pub(super) fn method_return_type(&self, ty: &str, fn_name: &str) -> Option<String> {
+        if ty == self.root_class
+            && let Some(ret) = self.script_method_return(fn_name)
+        {
+            return Some(ret);
+        }
+        self.component_info_for(ty)?
+            .method_return_types
+            .get(fn_name)
+            .cloned()
     }
 
     /// Static-class leaf segment for a dotted source whose root is
-    /// a class name (short form only): Java evaluates the class
-    /// identifier as a root watcher on the document class, finds no
-    /// such member there, and suppresses it
-    /// (`DataBindingFirstPassEvaluator.java:1018-1043`), while the
-    /// static-reference member itself is skipped
-    /// (`:688-715,1163-1179`) — one consumed id, nothing written.
-    /// A document-class static property reached bare (`{prop}`) is
-    /// a written `StaticPropertyWatcher` instead
-    /// (`checkForStaticProperty`, `:166-173,939-974`;
-    /// `WatcherSetupUtil.vm:126-142`). `None` keeps the source
-    /// outside the slice (deeper static paths, unverifiable
-    /// members).
+    /// a class name (short form only). Java evaluates the selector
+    /// on the class as a root watcher keyed `Class.member`
+    /// (`watchRootProperty`, `:1526-1567`): a const member suppresses
+    /// (`:921-933`), a writable member with no events suppresses
+    /// (`:1018-1043`), a getter-only member without events writes a
+    /// `StaticPropertyWatcher` with null events (getter bypass,
+    /// `:978-984`; static check `:958`), and any other found member
+    /// writes with its events. An unknown member on a known class
+    /// suppresses the same way (no source found, `:1030-1043`).
     pub(super) fn static_leaf_segment(&self, segs: &[String]) -> Option<String> {
         if segs.len() != 2 {
             return None;
@@ -181,50 +124,87 @@ impl Codegen<'_> {
         let qualified = self.short_class_qname(&segs[0])?;
         let member = &segs[1];
         if let Some(info) = self.component_info_for(&qualified) {
-            let prop = info.properties.get(member)?;
-            if !prop.is_static {
-                return None;
+            match info.properties.get(member) {
+                Some(prop) if prop.is_static => {
+                    let events = merge_events(class_events(&info), &prop.bindable_events);
+                    if prop.is_const || (events.is_empty() && prop.writable) {
+                        return Some(suppressed_key_segment(&format!("{qualified}.{member}")));
+                    }
+                    return Some(static_segment(
+                        member,
+                        (qualified != self.root_class).then_some(qualified.as_str()),
+                        &events,
+                    ));
+                }
+                Some(_) => return None,
+                None => return Some(suppressed_key_segment(&format!("{qualified}.{member}"))),
             }
-            if prop.is_const || (prop.bindable_events.is_empty() && prop.writable) {
-                return Some(suppressed_segment(&segs[0]));
-            }
-            if prop.bindable_events.is_empty() {
-                // Getter-only static without events: Java writes it
-                // with a null events object
-                // (`:980-984,1018-1043` exception); encoding that
-                // shape is outside this slice.
-                return None;
-            }
-            return Some(static_segment(
-                member,
-                (qualified != self.root_class).then_some(qualified.as_str()),
-                &prop.bindable_events,
-            ));
         }
         // No model view of the class: the import evidence above is
-        // all the document scope offers (the suppressed
-        // class-identifier watcher shape).
-        Some(suppressed_segment(&segs[0]))
+        // all the document scope offers (the suppressed shape).
+        Some(suppressed_key_segment(&format!("{}.{}", segs[0], member)))
     }
 
-    /// Written static segment for a bare document-class static leaf.
+    /// Written/suppressed segment for a bare document-class static
+    /// leaf (model trait on the root base chain, or a script
+    /// `static var`/getter declaration). The class slot carries the
+    /// qualified document class so the emitter writes the template's
+    /// `import <DocClass>` + `updateParent(<DocClass>)` bottom
+    /// (`WatcherSetupUtil.vm:93-95`) while still passing
+    /// `staticPropertyGetter` (`WatcherSetupUtil.vm:133-141`).
     pub(super) fn root_static_segment(&self, name: &str) -> Option<String> {
-        if self.members.contains_key(name) || self.script_bindable_events(name).is_some() {
+        if self.members.contains_key(name) {
             return None;
         }
-        let info = self.component_info_for(&self.root_class)?;
-        let prop = info.properties.get(name)?;
-        if !prop.is_static || prop.is_const || prop.bindable_events.is_empty() {
+        if self
+            .script_var_decl(name)
+            .is_some_and(|decl| !decl.is_static)
+        {
             return None;
         }
-        Some(static_segment(name, None, &prop.bindable_events))
+        let doc_class = self.doc_class_qname();
+        if let Some(info) = self.component_info_for(&self.root_class)
+            && let Some(prop) = info.properties.get(name)
+            && prop.is_static
+        {
+            let events = merge_events(class_events(&info), &prop.bindable_events);
+            if prop.is_const || (events.is_empty() && prop.writable) {
+                return Some(suppressed_segment(name));
+            }
+            return Some(static_segment(name, Some(&doc_class), &events));
+        }
+        let info = self.script_static_info(name)?;
+        let mut events = self.doc_class_events();
+        events = merge_events(events, &info.events);
+        let suppressed = info.suppressed && events.is_empty();
+        if suppressed {
+            return Some(suppressed_segment(name));
+        }
+        Some(static_segment(name, Some(&doc_class), &events))
     }
 
-    /// Written FR segment for a member call, when the base chain is
-    /// fully written (a suppressed parent takes Java's
-    /// `updateParent` bottom forms, outside this slice) and the
-    /// method on the base type is a style/`[Bindable]` method.
-    /// `this.fn(…)` resolves on the document class like a bare call.
+    /// Qualified document class name (`package.Class` or bare).
+    pub(super) fn doc_class_qname(&self) -> String {
+        if self.opts.package.is_empty() {
+            self.opts.class_name.clone()
+        } else {
+            format!("{}.{}", self.opts.package, self.opts.class_name)
+        }
+    }
+
+    /// Class-level `[Bindable]` events of the document class chain
+    /// (the root base class view Java inherits metadata from).
+    pub(super) fn doc_class_events(&self) -> Vec<(String, bool)> {
+        self.component_info_for(&self.root_class)
+            .map_or_else(Vec::new, |info| class_events(&info))
+    }
+
+    /// Written FR segment for a member call (Java creates the
+    /// `FunctionReturnWatcher` for every non-builtin callee; it
+    /// writes itself only with children/change events/style —
+    /// a suppressed base segment still writes when the FR does,
+    /// `PropertyWatcher.java:43-62`). `this.fn(…)` resolves on the
+    /// document class like a bare call.
     pub(super) fn member_fr_segment(
         &self,
         walk: &super::member_call::BaseWalk,
@@ -237,130 +217,11 @@ impl Codegen<'_> {
         {
             self.bare_call_fr_info(method)
         } else {
-            if !walk.creations.iter().all(|c| c.written_pos().is_some()) {
-                return None;
-            }
             self.member_call_fr_info(walk.base_ty.as_deref()?, method)
         };
         info.written()
-            .then(|| super::watchers_extra::fr_segment(method, &info, &self.eval_part(args)))
+            .then(|| fr_segment(method, &info, &self.eval_part(args)))
     }
-
-    /// Change events (and result type) for one deeper segment on a
-    /// `ty`-typed receiver, via the component model.
-    pub(super) fn seg_events(&self, ty: &str, seg: &str) -> Option<SegEvents> {
-        if ty == "Object" {
-            return Some((
-                vec![("propertyChange".to_string(), true)],
-                Some("Object".to_string()),
-            ));
-        }
-        // `mx.utils.ObjectProxy` receivers (the `fx:Model` graph
-        // type): Java `findEvents` marks the segment part of the
-        // anonymous object graph and takes the class-level
-        // `[Bindable("propertyChange")]` events for every segment
-        // (`DataBindingFirstPassEvaluator.java:877-904`, subclass
-        // branch `:898-901`); deeper segments stay ObjectProxy.
-        if ty == "mx.utils.ObjectProxy"
-            || self
-                .opts
-                .component_model
-                .as_ref()
-                .and_then(|model| model.component_info(ty))
-                .is_some_and(|info| info.ancestors.contains("mx.utils.ObjectProxy"))
-        {
-            return Some((
-                vec![("propertyChange".to_string(), true)],
-                Some(ty.to_string()),
-            ));
-        }
-        let model = self.opts.component_model.as_ref()?;
-        let prop = model.component_info(ty)?.properties.get(seg)?.clone();
-        if prop.bindable_events.is_empty() {
-            return None;
-        }
-        Some((prop.bindable_events, prop.type_name))
-    }
-
-    /// Change events for a root segment (Java
-    /// `DataBindingFirstPassEvaluator.findEvents` with the document
-    /// class as watched class, lines 873-986: variable metadata
-    /// first — a `[Bindable]` script var contributes its
-    /// `getEventName` event (lines 178-198) or the
-    /// `propertyChange` default (`addBindables`, lines 125-164) —
-    /// then, when the name is only an inherited property of the
-    /// root base class, that property's getter/setter `[Bindable]`
-    /// events from the component model. Declared members are
-    /// document variables whose generated declaration carries a
-    /// bare `[Bindable]`, so they keep the default. `None` keeps
-    /// the segment outside the watcher slice, as before.
-    pub(super) fn root_seg_events(&self, name: &str) -> Option<SegEvents> {
-        if let Some(events) = self.script_bindable_events(name) {
-            return Some((events, None));
-        }
-        if let Some(member) = self.members.get(name) {
-            return Some((
-                vec![("propertyChange".to_string(), true)],
-                Some(member.ty.clone()),
-            ));
-        }
-        let info = self.component_info_for(&self.root_class)?;
-        let prop = info.properties.get(name)?;
-        if !prop.bindable_events.is_empty() {
-            return Some((prop.bindable_events.clone(), prop.type_name.clone()));
-        }
-        if prop.bindable || info.class_bindable {
-            return Some((
-                vec![("propertyChange".to_string(), true)],
-                prop.type_name.clone(),
-            ));
-        }
-        None
-    }
-
-    /// Encoded root events, defaulting to `propertyChange` where
-    /// the shape is already known eligible without a root lookup
-    /// (XML roots, two-way reverses, index-expression roots).
-    pub(super) fn root_ev(&self, name: &str) -> String {
-        self.root_seg_events(name).map_or_else(
-            || "propertyChange".to_string(),
-            |(events, _)| encode_events(&events),
-        )
-    }
-}
-
-fn push_event(events: &mut Vec<(String, bool)>, name: String, committing: bool) {
-    if !events.contains(&(name.clone(), committing)) {
-        events.push((name, committing));
-    }
-}
-
-fn find_substr(haystack: &str, needle: &str) -> Option<usize> {
-    haystack.find(needle)
-}
-
-/// Quoted metadata item value (`key="v"` / `key='v'`).
-fn quoted_item(inner: &str, key: &str) -> Option<String> {
-    let at = inner.find(key)?;
-    let rest = inner[at + key.len()..].trim_start();
-    let rest = rest.strip_prefix('=')?.trim_start();
-    let quote = rest.chars().next()?;
-    if quote != '"' && quote != '\'' {
-        return None;
-    }
-    let value = rest[1..].split(quote).next()?;
-    (!value.is_empty()).then(|| value.to_string())
-}
-
-/// Sole positional metadata parameter (`[Bindable("ev")]`).
-fn sole_positional_item(inner: &str) -> Option<String> {
-    let arg = inner.trim().strip_prefix('(')?.strip_suffix(')')?.trim();
-    let quote = arg.chars().next()?;
-    if quote != '"' && quote != '\'' {
-        return None;
-    }
-    let value = arg.strip_prefix(quote)?.strip_suffix(quote)?;
-    (!value.is_empty() && value != "Bindable" && !value.contains(quote)).then(|| value.to_string())
 }
 
 /// Escaped evaluation part for segment transport (context joins use
@@ -380,11 +241,24 @@ pub(super) fn suppressed_segment(name: &str) -> String {
     format!("~suppressed~{name}")
 }
 
+/// Suppressed root keyed by a dotted name (`Class.member`, the
+/// `watchRootProperty` root key, `:1540`): dots escape as U+0001 so
+/// distinct members dedupe separately in the id simulation.
+pub(super) fn suppressed_key_segment(key: &str) -> String {
+    format!("~suppressed~{}", key.replace('.', "\u{1}"))
+}
+
 /// Static-property segment (`${class?}~{name}@{events}`; class dots
-/// escape as U+0001, empty class = document class).
+/// escape as U+0001, empty class = the legacy document-class slot,
+/// `-` = null events).
 pub(super) fn static_segment(name: &str, class: Option<&str>, events: &[(String, bool)]) -> String {
     let cls = class.map_or_else(String::new, |c| c.replace('.', "\u{1}"));
-    format!("${cls}~{name}@{}", encode_events(events))
+    let ev = if events.is_empty() {
+        "-".to_string()
+    } else {
+        encode_events(events)
+    };
+    format!("${cls}~{name}@{ev}")
 }
 
 /// FR segment base (`~{fn}~{events}~{style}~{eval}`, no `:id`).

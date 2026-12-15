@@ -18,6 +18,7 @@ use flex_mxml::r#gen::{
     state_tag,
 };
 
+use super::mxml_model::script_imports;
 use crate::SourcePath;
 use crate::resolve::{AbcCache, AbcMemberTables, component_info};
 
@@ -249,4 +250,38 @@ pub(crate) fn service_classes(doc: &Document) -> Vec<String> {
     let mut out = Vec::new();
     walk(&doc.root, &mut out, None);
     out
+}
+
+/// Add merged views for classes the document tags never name but
+/// the watcher walk resolves receivers against: explicit
+/// `<fx:Script>` imports (Java's type table resolves them
+/// regardless of tag use: an imported class can root a static
+/// chain (`Capabilities.version`) or type a script var the watcher
+/// walk resolves segments on (`svc:AbstractService`); wildcard
+/// imports stay unharvested) and playerglobal builtin receiver
+/// types (a segment on a `String`-typed receiver resolves against
+/// the builtin class view even though no tag/import names it).
+pub(crate) fn collect_import_views(
+    doc: &Document,
+    tables: &AbcMemberTables<'_>,
+    cache: &AbcCache,
+    views: &mut HashMap<String, ComponentInfo>,
+) {
+    for imp in script_imports(doc) {
+        if !views.contains_key(&imp)
+            && let Some(info) = component_info(tables, cache, &imp)
+        {
+            views.insert(imp, info);
+        }
+    }
+    for builtin in [
+        "String", "Array", "Object", "Number", "Boolean", "XML", "XMLList", "Date", "RegExp",
+        "Error",
+    ] {
+        if !views.contains_key(builtin)
+            && let Some(info) = component_info(tables, cache, builtin)
+        {
+            views.insert(builtin.to_string(), info);
+        }
+    }
 }

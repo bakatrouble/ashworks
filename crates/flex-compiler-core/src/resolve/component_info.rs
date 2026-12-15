@@ -67,6 +67,11 @@ pub fn component_info(
 /// written `FunctionReturnWatcher`s.
 fn merge_method_member(info: &mut ComponentInfo, member: &super::abc_parse::MemberInfo) {
     info.methods.insert(member.name.clone());
+    if let Some(ret) = &member.type_name {
+        info.method_return_types
+            .entry(member.name.clone())
+            .or_insert_with(|| ret.clone());
+    }
     if member.bindable_style {
         info.style_methods.insert(member.name.clone());
     }
@@ -114,6 +119,8 @@ fn merge_stored(info: &mut ComponentInfo, stored: &StoredClass) {
                     bindable_events: member.bindable_events.clone(),
                     is_const: member.is_const,
                     is_static: member.is_static,
+                    is_getter: member.is_getter,
+                    is_setter: member.is_setter,
                 });
             }
             std::collections::hash_map::Entry::Occupied(mut slot) => {
@@ -149,6 +156,8 @@ fn merge_stored(info: &mut ComponentInfo, stored: &StoredClass) {
                 // them, instance segment resolution does not.
                 existing.is_const |= member.is_const;
                 existing.is_static |= member.is_static;
+                existing.is_getter |= member.is_getter;
+                existing.is_setter |= member.is_setter;
                 for event in &member.bindable_events {
                     if !existing.bindable_events.contains(event) {
                         existing.bindable_events.push(event.clone());
@@ -199,14 +208,25 @@ fn merge_stored(info: &mut ComponentInfo, stored: &StoredClass) {
             message: message.clone(),
         });
     }
-    if stored.meta.bindable {
-        info.class_bindable = true;
-    }
+    merge_class_bindable(info, stored);
     // `[Frame(factoryClass)]` nearest in the chain wins (Java
     // `TypeTable.getLoaderClass` metadata lookup inherits).
     if info.frame_factory_class.is_none() {
         info.frame_factory_class
             .clone_from(&stored.meta.frame_factory_class);
+    }
+}
+
+/// Fold one chain level's class-level `[Bindable]` metadata
+/// (Java `getMetaData(BINDABLE, true)`, `:903-904`).
+fn merge_class_bindable(info: &mut ComponentInfo, stored: &StoredClass) {
+    if stored.meta.bindable {
+        info.class_bindable = true;
+    }
+    for event in &stored.meta.bindable_events {
+        if !info.class_bindable_events.contains(event) {
+            info.class_bindable_events.push(event.clone());
+        }
     }
 }
 

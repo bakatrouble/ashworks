@@ -1,82 +1,85 @@
 //! Member-call base-path walk (`obj.method(…)` binding sources):
-//! watcher creations in order, written-prefix encoding.
+//! watcher creations in order with their `SegInfo` resolution.
+//! Suppressed segments keep their resolved type for deeper
+//! segments and for the `FunctionReturnWatcher` method lookup
+//! (Java `pushSrcType` is suppression-independent,
+//! `DataBindingFirstPassEvaluator.java:673-682`); the encoded chain
+//! applies the `shouldWriteSelf` effective-written rule
+//! (`PropertyWatcher.java:39-62`) once the FR outcome is known.
 
 use super::super::Codegen;
-use super::watchers::{encode_events, parse_call_full};
+use super::watchers::parse_call_full;
+use super::watchers_extra::{SegInfo, encode_seg};
 
 impl Codegen<'_> {
     /// Walk a member-call base path: every element creates its
-    /// watcher in order, but only the written prefix is encoded —
-    /// a segment writes iff the root is [Bindable] (declaration
-    /// member or `[Bindable]` script var) and each deeper segment
-    /// resolves change events through the model. An `[index]`
-    /// after a suppressed segment falls outside the slice
-    /// (`None`); XML roots likewise.
+    /// watcher in order. An `[index]` after a suppressed segment
+    /// falls outside the slice (`None` — an `ArrayElementWatcher`
+    /// under a suppressed parent never writes,
+    /// `ArrayElementWatcher.java:43-54`); XML roots likewise.
     pub(super) fn member_base_walk(&self, elems: &[BaseElem]) -> Option<BaseWalk> {
         if matches!(&elems[0], BaseElem::Name(root) if self.xml_roots.contains(root)) {
             return None;
         }
-        let mut chain: Vec<String> = Vec::new();
         let mut creations: Vec<BaseCreation> = Vec::new();
         let mut cur_ty: Option<String> = None;
-        let mut suppressed = false;
-        let mut last_written = false;
+        let mut parent_operation = false;
+        let mut prev_self_written = false;
         for (i, elem) in elems.iter().enumerate() {
             match elem {
                 BaseElem::Name(name) => {
                     if i == 0 && name == "this" {
+                        prev_self_written = true;
                         continue;
                     }
-                    let written_pos =
-                        if i == 0 || (i == 1 && elems[0] == BaseElem::Name("this".into())) {
-                            let written = self.members.contains_key(name)
-                                || self.script_has_bindable_var(name);
-                            if written {
-                                cur_ty = self.members.get(name).map(|m| m.ty.clone());
-                                let ev = self.root_ev(name);
-                                chain.push(format!("{name}@{ev}"));
-                                Some(chain.len() - 1)
-                            } else {
-                                suppressed = true;
-                                None
-                            }
-                        } else if !suppressed
-                            && let Some((events, next_ty)) =
-                                cur_ty.as_deref().and_then(|ty| self.seg_events(ty, name))
-                        {
-                            let ev = encode_events(&events);
-                            chain.push(format!("{name}@{ev}"));
-                            cur_ty = next_ty;
-                            Some(chain.len() - 1)
-                        } else if !suppressed {
-                            suppressed = true;
-                            cur_ty = None;
-                            None
-                        } else {
-                            None
-                        };
-                    last_written = written_pos.is_some();
+                    let is_root = i == 0 || (i == 1 && elems[0] == BaseElem::Name("this".into()));
+                    let info = if is_root {
+                        self.root_seg_info(name).unwrap_or_else(|| SegInfo {
+                            events: self.doc_class_events(),
+                            ty: None,
+                            suppressed: true,
+                            operation: false,
+                        })
+                    } else if let Some(ty) = cur_ty.clone() {
+                        self.seg_info(&ty, name, parent_operation)
+                            .unwrap_or_else(|| SegInfo {
+                                events: self
+                                    .component_info_for(&ty)
+                                    .map_or_else(Vec::new, |info| {
+                                        super::watchers_extra::class_events(&info)
+                                    }),
+                                ty: None,
+                                suppressed: true,
+                                operation: false,
+                            })
+                    } else {
+                        SegInfo {
+                            events: Vec::new(),
+                            ty: None,
+                            suppressed: true,
+                            operation: false,
+                        }
+                    };
+                    parent_operation = info.operation;
+                    cur_ty.clone_from(&info.ty);
+                    prev_self_written = !info.suppressed;
                     creations.push(BaseCreation::Seg {
                         name: name.clone(),
-                        written_pos,
+                        info,
                     });
                 }
                 BaseElem::Index(expr) => {
-                    if suppressed || !last_written {
+                    if !prev_self_written {
                         return None;
                     }
-                    chain.push(format!("[{expr}]"));
-                    creations.push(BaseCreation::Ae {
-                        expr: expr.clone(),
-                        written_pos: Some(chain.len() - 1),
-                    });
+                    creations.push(BaseCreation::Ae { expr: expr.clone() });
                     cur_ty = None;
-                    last_written = true;
+                    parent_operation = false;
+                    prev_self_written = true;
                 }
             }
         }
         Some(BaseWalk {
-            chain,
             creations,
             base_ty: cur_ty,
         })
@@ -91,41 +94,73 @@ pub(super) enum BaseElem {
     Index(String),
 }
 
-/// One base-path watcher creation in walk order: a property
-/// segment or array-element access, with the written chain
-/// position when the template writes it.
+/// One base-path watcher creation in walk order.
 #[derive(Debug, Clone)]
 pub(super) enum BaseCreation {
-    Seg {
-        name: String,
-        written_pos: Option<usize>,
-    },
-    Ae {
-        expr: String,
-        written_pos: Option<usize>,
-    },
+    Seg { name: String, info: SegInfo },
+    Ae { expr: String },
 }
 
-impl BaseCreation {
-    /// Encoded chain position when the template writes this creation.
-    pub(super) fn written_pos(&self) -> Option<usize> {
-        match self {
-            BaseCreation::Seg { written_pos, .. } | BaseCreation::Ae { written_pos, .. } => {
-                *written_pos
-            }
-        }
-    }
-}
-
-/// Result of walking a member-call base path: encoded written
-/// segments plus every watcher creation (written or suppressed)
-/// in creation order.
+/// Result of walking a member-call base path: every creation in
+/// order plus the receiver type after the last segment.
 pub(super) struct BaseWalk {
-    pub(super) chain: Vec<String>,
     pub(super) creations: Vec<BaseCreation>,
-    /// Type of the base object after the last written segment
+    /// Type of the base object after the last segment
     /// (the `FunctionReturnWatcher` method lookup receiver).
     pub(super) base_ty: Option<String>,
+}
+
+impl BaseWalk {
+    /// Encoded chain (base segments plus the FR segment when
+    /// written) and each creation's position in it (`None` when the
+    /// creation writes nothing). Effective-written flags run over
+    /// the segment infos with the FR as a written descendant; an
+    /// `[index]` creation (only reachable after a self-written
+    /// segment) always writes, and never causes a parent write.
+    pub(super) fn encode(&self, fr_seg: Option<&str>) -> (Vec<String>, Vec<Option<usize>>) {
+        let infos: Vec<SegInfo> = self
+            .creations
+            .iter()
+            .filter_map(|c| match c {
+                BaseCreation::Seg { info, .. } => Some(info.clone()),
+                BaseCreation::Ae { .. } => None,
+            })
+            .collect();
+        // Seed the backward pass with the FR segment: a written FR
+        // is a written descendant, so suppressed base segments
+        // above it write themselves (`PropertyWatcher.java:43-62`).
+        let mut flags = vec![false; infos.len()];
+        let mut descendant = fr_seg.is_some();
+        for i in (0..infos.len()).rev() {
+            flags[i] = !infos[i].suppressed || descendant;
+            descendant = flags[i];
+        }
+        let mut chain: Vec<String> = Vec::new();
+        let mut positions: Vec<Option<usize>> = Vec::with_capacity(self.creations.len());
+        let mut seg_idx = 0usize;
+        for creation in &self.creations {
+            match creation {
+                BaseCreation::Seg { name, info } => {
+                    let effective = flags[seg_idx];
+                    seg_idx += 1;
+                    if effective || info.suppressed {
+                        positions.push(Some(chain.len()));
+                        chain.push(encode_seg(name, info, effective));
+                    } else {
+                        positions.push(None);
+                    }
+                }
+                BaseCreation::Ae { expr } => {
+                    positions.push(Some(chain.len()));
+                    chain.push(format!("[{expr}]"));
+                }
+            }
+        }
+        if let Some(seg) = fr_seg {
+            chain.push(seg.to_string());
+        }
+        (chain, positions)
+    }
 }
 
 /// Parse a member call `base.method(args…)`: base elements, method
@@ -142,7 +177,7 @@ pub(super) fn parse_member_call(source: &str) -> Option<(Vec<BaseElem>, String, 
 }
 
 /// Tokenize a base path (`a.b[0].c`) into name/index elements.
-fn tokenize_base(base: &str) -> Option<Vec<BaseElem>> {
+pub(super) fn tokenize_base(base: &str) -> Option<Vec<BaseElem>> {
     let mut elems = Vec::new();
     let mut rest = base;
     loop {

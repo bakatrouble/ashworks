@@ -16,7 +16,7 @@ use flex_mxml::r#gen::{ComponentInfo, ComponentModel, resolve_tag_class};
 
 use super::mxml::component_tags::component_tags;
 pub use super::mxml_class::{derive_mxml_class, derive_mxml_class_in};
-use super::mxml_service_meta::{collect_renderer_views, collect_views};
+use super::mxml_service_meta::{collect_import_views, collect_renderer_views, collect_views};
 use crate::resolve::{AbcCache, AbcMemberTables, component_info};
 use crate::{Source, SourcePath, SymbolTable};
 
@@ -178,6 +178,9 @@ pub fn collect_component_model(
             });
         }
     }
+    // Script-imported and builtin receiver classes (see
+    // `collect_import_views`).
+    collect_import_views(doc, &tables, &cache, &mut views);
     // RPC service/operation nodes are dedicated DOM variants (`ValueInitializer.java:602-607`).
     collect_views(doc, &tables, &cache, &mut views);
     // Renderer companion roots (`collect_renderer_views`).

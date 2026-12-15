@@ -15,20 +15,20 @@ use super::super::Codegen;
 use super::member_call::{BaseCreation, parse_member_call};
 use super::watchers::{is_builtin_call_path, parse_call, split_top_level_plus};
 
-struct Sim {
+pub(super) struct Sim {
     next: usize,
     roots: HashMap<String, usize>,
     children: HashMap<(usize, String), usize>,
 }
 
 impl Sim {
-    fn fresh(&mut self) -> usize {
+    pub(super) fn fresh(&mut self) -> usize {
         let id = self.next;
         self.next += 1;
         id
     }
 
-    fn root(&mut self, name: &str) -> usize {
+    pub(super) fn root(&mut self, name: &str) -> usize {
         if let Some(&id) = self.roots.get(name) {
             id
         } else {
@@ -38,7 +38,7 @@ impl Sim {
         }
     }
 
-    fn child(&mut self, parent: usize, name: &str) -> usize {
+    pub(super) fn child(&mut self, parent: usize, name: &str) -> usize {
         let key = (parent, name.to_string());
         if let Some(&id) = self.children.get(&key) {
             id
@@ -89,7 +89,7 @@ impl Codegen<'_> {
 
     /// Creation-order walk of one binding source (or destination
     /// path), appending annotated chains to `out`.
-    fn sim_source(
+    pub(super) fn sim_source(
         &self,
         sim: &mut Sim,
         out: &mut Vec<(usize, Vec<String>)>,
@@ -99,6 +99,15 @@ impl Codegen<'_> {
         let source = source.trim();
         if super::watchers_extra::is_literal_source(source) {
             return Some(());
+        }
+        if self.repeater_source(source).is_some() {
+            return self.sim_repeater(sim, out, bid, source);
+        }
+        if self.is_xml_source(source) {
+            return self.sim_xml(sim, out, bid, source);
+        }
+        if self.parse_cast_prefix(source).is_some() {
+            return self.sim_cast_source(sim, out, bid, source);
         }
         if let Some((path, args)) = parse_call(source) {
             // Bare-identifier call: the `FunctionReturnWatcher`
@@ -126,6 +135,12 @@ impl Codegen<'_> {
             }
             return Some(());
         }
+        if super::casts::parse_call_head(source).is_some_and(|(_, _, rest)| {
+            let rest = rest.trim();
+            !rest.is_empty() && (rest.starts_with('.') || rest.starts_with('['))
+        }) {
+            return self.sim_call_result(sim, out, bid, source);
+        }
         if let Some((elems, method, args)) = parse_member_call(source) {
             return self.sim_member_call(sim, out, bid, &elems, &method, &args);
         }
@@ -146,11 +161,11 @@ impl Codegen<'_> {
         Some(())
     }
 
-    /// Member-call creation walk: base-path watchers in order (only
-    /// the written prefix is encoded — see `member_base_walk`),
+    /// Member-call creation walk: base-path watchers in order,
     /// then the `FunctionReturnWatcher` consumes one id (written
     /// as a segment for style/`[Bindable]` methods), then argument
-    /// dependencies as roots.
+    /// dependencies as roots. Encoded segments come from
+    /// `BaseWalk::encode` (effective-written rule).
     fn sim_member_call(
         &self,
         sim: &mut Sim,
@@ -162,30 +177,30 @@ impl Codegen<'_> {
     ) -> Option<()> {
         let walk = self.member_base_walk(elems)?;
         let fr_seg = self.member_fr_segment(&walk, elems, method, args);
-        let mut annotated = walk.chain.clone();
+        let (mut annotated, positions) = walk.encode(fr_seg.as_deref());
         let mut deps: Vec<(usize, Vec<String>)> = Vec::new();
         let mut parent: Option<usize> = None;
-        for creation in &walk.creations {
+        for (ci, creation) in walk.creations.iter().enumerate() {
             match creation {
-                BaseCreation::Seg { name, written_pos } => {
+                BaseCreation::Seg { name, .. } => {
                     let id = match parent {
                         None => sim.root(name),
                         Some(p) => sim.child(p, name),
                     };
-                    if let Some(pos) = written_pos {
-                        annotated[*pos] = format!("{}:{id}", annotated[*pos]);
+                    if let Some(pos) = positions[ci] {
+                        annotated[pos] = format!("{}:{id}", annotated[pos]);
                     }
                     parent = Some(id);
                 }
-                BaseCreation::Ae { expr, written_pos } => {
+                BaseCreation::Ae { expr } => {
                     let ae_id = sim.fresh();
-                    if let Some(pos) = written_pos {
-                        annotated[*pos] = format!("{}:{ae_id}", annotated[*pos]);
+                    if let Some(pos) = positions[ci] {
+                        annotated[pos] = format!("{}:{ae_id}", annotated[pos]);
                     }
                     for ident in bare_identifiers(expr) {
                         let rid = sim.root(&ident);
-                        let ev = self.root_ev(&ident);
-                        deps.push((bid, vec![format!("{ident}@{ev}:{rid}")]));
+                        let seg = self.root_seg_encode(&ident);
+                        deps.push((bid, vec![format!("{seg}:{rid}")]));
                     }
                     if is_bare_literal(expr) {
                         sim.fresh();
@@ -194,9 +209,11 @@ impl Codegen<'_> {
                 }
             }
         }
-        if let Some(seg) = &fr_seg {
+        if fr_seg.is_some() {
             let id = sim.fresh();
-            annotated.push(format!("{seg}:{id}"));
+            if let Some(last) = annotated.last_mut() {
+                *last = format!("{last}:{id}");
+            }
         } else {
             sim.fresh();
         }
@@ -272,8 +289,8 @@ impl Codegen<'_> {
                 annotated.push(format!("{}:{ae_id}", encoded[pos]));
                 for ident in bare_identifiers(expr) {
                     let rid = sim.root(&ident);
-                    let ev = self.root_ev(&ident);
-                    deps.push((bid, vec![format!("{ident}@{ev}:{rid}")]));
+                    let seg = self.root_seg_encode(&ident);
+                    deps.push((bid, vec![format!("{seg}:{rid}")]));
                 }
                 if is_bare_literal(expr) {
                     sim.fresh();
@@ -303,7 +320,7 @@ fn split_index(source: &str) -> Option<(String, Option<String>)> {
 
 /// Distinct bare identifiers of an index expression, in order
 /// (the eligibility charset admits no dots or calls).
-fn bare_identifiers(expr: &str) -> Vec<String> {
+pub(super) fn bare_identifiers(expr: &str) -> Vec<String> {
     let chars: Vec<char> = expr.chars().collect();
     let mut out: Vec<String> = Vec::new();
     let mut i = 0;

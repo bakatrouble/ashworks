@@ -44,3 +44,67 @@ fn watcher_extended_segments_emit() {
         "static construction:\n{watcher}"
     );
 }
+
+/// Repeater item watchers construct from their parent
+/// (`WatcherSetupUtil.vm:150-152`); a null-events (`@-`) segment
+/// writes the template's `null` object; a document-class static
+/// keeps `staticPropertyGetter` with the `import`/`updateParent`
+/// bottom (`WatcherSetupUtil.vm:93-95,133-141`).
+#[test]
+fn watcher_repitem_null_events_and_doc_static_emit() {
+    let watcher = emit_watcher_setup_util(&WatcherData {
+        class_name: "_MainWatcherSetupUtil".into(),
+        main_class: "Main".into(),
+        chains: Some(vec![
+            (
+                0,
+                vec![
+                    "rep@propertyChange:0".to_string(),
+                    "dataProvider@-:1".to_string(),
+                    "~repItem~:2".to_string(),
+                    "name@-:3".to_string(),
+                ],
+            ),
+            (
+                1,
+                vec!["$flash\u{1}system\u{1}Capabilities~version@-:4".to_string()],
+            ),
+            (2, vec!["$Main~myStatic@-:5".to_string()]),
+        ]),
+    });
+    assert!(parses(&watcher), "{watcher}");
+    assert!(
+        watcher.contains("watchers[2] = new mx.binding.RepeaterItemWatcher(watchers[1]);"),
+        "repitem construction:\n{watcher}"
+    );
+    assert!(
+        watcher.contains(
+            "watchers[3] = new mx.binding.PropertyWatcher(\"name\", null, [bindings[0]], null);"
+        ),
+        "null-events construction:\n{watcher}"
+    );
+    assert!(
+        watcher.contains("watchers[1].addChild(watchers[2]);"),
+        "repitem bottom:\n{watcher}"
+    );
+    assert!(
+        watcher.contains(
+            "watchers[4] = new mx.binding.StaticPropertyWatcher(\"version\", null, [bindings[1]], null);"
+        ),
+        "getter-only static null construction:\n{watcher}"
+    );
+    assert!(
+        watcher.contains("watchers[4].updateParent(flash.system.Capabilities);"),
+        "foreign static bottom:\n{watcher}"
+    );
+    assert!(
+        watcher.contains(
+            "watchers[5] = new mx.binding.StaticPropertyWatcher(\"myStatic\", null, [bindings[2]], staticPropertyGetter);"
+        ),
+        "document static construction:\n{watcher}"
+    );
+    assert!(
+        watcher.contains("import Main;") && watcher.contains("watchers[5].updateParent(Main);"),
+        "document static bottom:\n{watcher}"
+    );
+}

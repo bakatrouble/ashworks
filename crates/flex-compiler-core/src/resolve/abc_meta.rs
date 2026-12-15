@@ -33,13 +33,23 @@ pub(crate) fn member_info(
             info.writable = matches!(trait_ref.kind, TraitKind::Slot { .. });
         }
         TraitKind::Getter { method, .. } => {
+            info.is_getter = true;
             info.type_name = method_return(pool, abc, *method);
         }
         TraitKind::Setter { method, .. } => {
+            info.is_setter = true;
             info.type_name = method_param(pool, abc, *method);
             info.writable = true;
         }
-        TraitKind::Method { .. } | TraitKind::Function { .. } | TraitKind::Class { .. } => {
+        TraitKind::Method { method, .. } => {
+            info.is_method = true;
+            info.type_name = method_return(pool, abc, *method);
+        }
+        TraitKind::Function { function, .. } => {
+            info.is_method = true;
+            info.type_name = method_return(pool, abc, *function);
+        }
+        TraitKind::Class { .. } => {
             info.is_method = true;
         }
     }
@@ -147,6 +157,8 @@ pub(crate) fn merge_member(into: &mut MemberInfo, other: &MemberInfo) {
     // class-static declaration stays visible to static lookups.
     into.is_const |= other.is_const;
     into.is_static |= other.is_static;
+    into.is_getter |= other.is_getter;
+    into.is_setter |= other.is_setter;
     into.bindable_style |= other.bindable_style;
     for event in &other.bindable_events {
         if !into.bindable_events.contains(event) {
@@ -273,6 +285,23 @@ pub(crate) fn harvest_class_meta(
             }
             "Bindable" if class_level => {
                 meta.bindable = true;
+                // Java `addBindables` (`DataBindingFirstPassEvaluator.java:
+                // 125-164,903-904`): `style="true"` contributes no event
+                // to a property watcher, `event=`/sole positional names
+                // the event, bare defaults to `propertyChange`.
+                if item("style").as_deref() == Some("true") {
+                    continue;
+                }
+                let event = item("event")
+                    .or_else(|| match positional.as_slice() {
+                        [only] if only != "Bindable" => Some(only.clone()),
+                        _ => None,
+                    })
+                    .unwrap_or_else(|| "propertyChange".to_string());
+                let event = (event, true);
+                if !meta.bindable_events.contains(&event) {
+                    meta.bindable_events.push(event);
+                }
             }
             _ => {}
         }

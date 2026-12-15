@@ -130,6 +130,11 @@ pub(crate) struct MemberInfo {
     /// The trait carries `[Bindable(style="true")]` (Java `addBindables`
     /// style branch, `DataBindingFirstPassEvaluator.java:137-144`).
     pub bindable_style: bool,
+    /// The trait is a getter (Java `getGetter` lookup,
+    /// `DataBindingFirstPassEvaluator.java:786-800,947`).
+    pub is_getter: bool,
+    /// The trait is a setter (Java `getSetter` lookup, `:802-815,963`).
+    pub is_setter: bool,
 }
 
 /// Class-level MXML metadata harvested from trait metadata entries.
@@ -155,6 +160,10 @@ pub(crate) struct ClassMeta {
     pub deprecated: Option<(Option<String>, Option<String>, Option<String>)>,
     /// Class-level `[Bindable]`.
     pub bindable: bool,
+    /// Class-level `[Bindable]` change events in encounter order
+    /// (Java `addBindables` on class metadata,
+    /// `DataBindingFirstPassEvaluator.java:903-904`).
+    pub bindable_events: Vec<(String, bool)>,
     /// `[Frame(factoryClass="…")]` value (Java
     /// `TypeTable.getLoaderClass`).
     pub frame_factory_class: Option<String>,

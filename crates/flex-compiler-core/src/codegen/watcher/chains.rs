@@ -5,8 +5,8 @@ use std::collections::HashMap;
 use std::fmt::Write as _;
 
 use super::segments::{
-    ae_expr, seg_base, seg_events, seg_explicit_id, seg_fr, seg_is_fr, seg_is_static,
-    seg_is_suppressed, seg_static,
+    ae_expr, seg_base, seg_events, seg_explicit_id, seg_fr, seg_is_fr, seg_is_repitem,
+    seg_is_static, seg_is_suppressed, seg_static,
 };
 
 /// One emitted root tree: binding id, root segment, and nodes as
@@ -98,7 +98,11 @@ fn explicit_nodes(chains: &[&(usize, Vec<String>)]) -> (Vec<ExplicitNode>, Vec<u
 /// not behavioral (watchers are registered by id in the `watchers`
 /// array), so encounter order replaces the reference `HashMap`
 /// bucket walk.
-pub(super) fn emit_explicit_chains(out: &mut String, chains: &[&(usize, Vec<String>)]) {
+pub(super) fn emit_explicit_chains(
+    out: &mut String,
+    chains: &[&(usize, Vec<String>)],
+    main_class: &str,
+) {
     let (nodes, roots) = explicit_nodes(chains);
     let mut groups: HashMap<usize, Vec<usize>> = HashMap::new();
     for ni in 0..nodes.len() {
@@ -116,7 +120,8 @@ pub(super) fn emit_explicit_chains(out: &mut String, chains: &[&(usize, Vec<Stri
     }
     for members in &ordered_groups {
         for &ni in members {
-            emit_explicit_node(out, &nodes[ni]);
+            let parent_id = nodes[ni].parent.map(|p| nodes[p].id);
+            emit_explicit_node(out, &nodes[ni], parent_id, main_class);
         }
     }
     for (members, ri) in ordered_groups.iter().zip(&roots) {
@@ -186,7 +191,12 @@ fn emit_fr_node(out: &mut String, id: usize, seg: &str, bid: usize, has_parent: 
 }
 
 /// One explicit-id watcher construction line.
-fn emit_explicit_node(out: &mut String, node: &ExplicitNode) {
+fn emit_explicit_node(
+    out: &mut String,
+    node: &ExplicitNode,
+    parent_id: Option<usize>,
+    main_class: &str,
+) {
     // Suppressed watchers write no construction (their id is only
     // consumed, `PropertyWatcher.java:98-101`).
     if seg_is_suppressed(&node.seg) {
@@ -199,7 +209,14 @@ fn emit_explicit_node(out: &mut String, node: &ExplicitNode) {
         .collect::<Vec<_>>()
         .join(", ");
     let id = node.id;
-    if seg_is_fr(&node.seg) {
+    if seg_is_repitem(&node.seg) {
+        // `writeRepeaterItemWatcher` (`WatcherSetupUtil.vm:150-152`).
+        let _ = writeln!(
+            out,
+            "        watchers[{id}] = new mx.binding.RepeaterItemWatcher(watchers[{}]);",
+            parent_id.unwrap_or(0)
+        );
+    } else if seg_is_fr(&node.seg) {
         emit_fr_node(
             out,
             id,
@@ -209,11 +226,15 @@ fn emit_explicit_node(out: &mut String, node: &ExplicitNode) {
         );
     } else if seg_is_static(&node.seg) {
         if let Some((class, name, events)) = seg_static(&node.seg) {
-            let getter = if node.parent.is_some() || class.is_some() {
-                "null"
-            } else {
-                "staticPropertyGetter"
-            };
+            // `WatcherSetupUtil.vm:133-141`: the static getter is
+            // passed only with no parent and no (other) class name —
+            // a document-class static (`class == main_class`) keeps it.
+            let getter =
+                if node.parent.is_some() || class.as_deref().is_some_and(|c| c != main_class) {
+                    "null"
+                } else {
+                    "staticPropertyGetter"
+                };
             let _ = writeln!(
                 out,
                 "        watchers[{id}] = new mx.binding.StaticPropertyWatcher(\"{name}\", {events}, [{listeners}], {getter});"
@@ -245,21 +266,17 @@ fn emit_explicit_node(out: &mut String, node: &ExplicitNode) {
     }
 }
 
-/// `writeWatcher` + `writeWatcherBottom` for property chains:
-/// one `PropertyWatcher` per name segment (its `[Bindable]` change
-/// events as the events object, the binding as listener;
-/// `propertyGetter` only on the parentless root), an
-/// `ArrayElementWatcher` per `[index]` segment (the evaluation
-/// closure returns the index expression), and an `XMLWatcher` per
-/// `name@xml` segment, then per root `updateParent(target)` and
-/// `addChild` down the tree (array elements first link
-/// `arrayWatcher` to their parent). Roots emit in creation
-/// (encounter) order; chains sharing a binding id and root whose
-/// tails are all array-element segments share one root watcher.
-/// Root order is not behavioral (watchers register by id), so
-/// encounter order replaces the reference `HashMap` bucket walk
-/// over root names (`rootWatchers`).
-pub(super) fn emit_property_chains(out: &mut String, chains: &[(usize, Vec<String>)]) {
+/// `writeWatcher` + `writeWatcherBottom` for property chains: one
+/// watcher per encoded segment (`PropertyWatcher`/`XMLWatcher`/
+/// `ArrayElementWatcher`/`RepeaterItemWatcher`/statics/FR), then
+/// per-root bottoms. Roots emit in creation (encounter) order —
+/// not behavioral (watchers register by id), replacing the
+/// reference `HashMap` bucket walk over root names.
+pub(super) fn emit_property_chains(
+    out: &mut String,
+    chains: &[(usize, Vec<String>)],
+    main_class: &str,
+) {
     let chains: Vec<&(usize, Vec<String>)> = chains
         .iter()
         .filter(|(_, chain)| !chain.is_empty())
@@ -269,13 +286,13 @@ pub(super) fn emit_property_chains(out: &mut String, chains: &[(usize, Vec<Strin
             .iter()
             .all(|(_, chain)| chain.iter().all(|s| seg_explicit_id(s).is_some()))
     {
-        emit_explicit_chains(out, &chains);
+        emit_explicit_chains(out, &chains, main_class);
         return;
     }
     let groups = chain_groups(chains);
     for (bid, _, nodes) in &groups {
-        for (pos, (id, _, seg)) in nodes.iter().enumerate() {
-            emit_legacy_watch_node(out, *bid, pos, *id, seg);
+        for (pos, (id, parent, seg)) in nodes.iter().enumerate() {
+            emit_legacy_watch_node(out, *bid, pos, *id, *parent, seg, main_class);
         }
     }
     for (_, _, nodes) in &groups {
@@ -313,8 +330,23 @@ pub(super) fn emit_property_chains(out: &mut String, chains: &[(usize, Vec<Strin
 }
 
 /// One legacy (sequential-id) watcher construction line.
-fn emit_legacy_watch_node(out: &mut String, bid: usize, pos: usize, id: usize, seg: &str) {
+fn emit_legacy_watch_node(
+    out: &mut String,
+    bid: usize,
+    pos: usize,
+    id: usize,
+    parent: usize,
+    seg: &str,
+    main_class: &str,
+) {
     if seg_is_suppressed(seg) {
+        return;
+    }
+    if seg_is_repitem(seg) {
+        let _ = writeln!(
+            out,
+            "        watchers[{id}] = new mx.binding.RepeaterItemWatcher(watchers[{parent}]);"
+        );
         return;
     }
     if seg_is_fr(seg) {
@@ -323,7 +355,7 @@ fn emit_legacy_watch_node(out: &mut String, bid: usize, pos: usize, id: usize, s
     }
     if seg_is_static(seg) {
         if let Some((class, name, events)) = seg_static(seg) {
-            let getter = if pos == 0 && class.is_none() {
+            let getter = if pos == 0 && (class.is_none() || class.as_deref() == Some(main_class)) {
                 "staticPropertyGetter"
             } else {
                 "null"
