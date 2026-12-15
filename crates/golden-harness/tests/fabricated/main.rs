@@ -12,7 +12,8 @@
 //! report (JSON lines: `id`, `area`, `status`, `kind`, `detail`, plus the
 //! additive `swf_divergence` field — empty unless the outcome is an SWF
 //! tag-stream/size divergence, where it carries the exact first-divergence
-//! text from `swf-inspect`) to
+//! text from `swf-inspect` — and `elapsed_ms`, the per-case wall-clock
+//! cost in milliseconds; report consumers ignore unknown fields) to
 //! `/tmp/opencode/fabricated-report.jsonl` and prints a per-area summary.
 //! Set `FABRICATED_STRICT=1` to fail on divergences (CI); ids listed in
 //! `tests/fabricated/known-divergences.tsv` (`id\treason`) are subtracted
@@ -51,6 +52,7 @@ mod verify;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 
 use areas::{AREAS, CaseInput, load_area, workspace_root};
@@ -237,30 +239,40 @@ fn fabricated_parity() {
     let cases = selected(cases, &root);
     assert!(!cases.is_empty(), "no fabricated cases selected");
 
-    let mut outcomes: Vec<Outcome> = Vec::new();
+    // Dynamic work queue: workers pull case indices from a shared atomic
+    // counter, so a fast worker steals remaining cases instead of idling
+    // behind a straggler shard (per-case costs vary widely). Outcomes are
+    // sorted by (area, id) below, so completion order never reaches the
+    // report.
+    let next = AtomicUsize::new(0);
+    let mut timed: Vec<TimedOutcome> = Vec::new();
     std::thread::scope(|scope| {
         let mut handles = Vec::new();
-        for worker in 0..jobs {
-            let mine: Vec<CaseInput> = cases
-                .iter()
-                .enumerate()
-                .filter(|(idx, _)| idx % jobs == worker)
-                .map(|(_, c)| c.clone())
-                .collect();
+        for _ in 0..jobs {
             let ctx = &ctx;
+            let cases = &cases;
+            let next = &next;
             handles.push(scope.spawn(move || {
                 let mut local = Vec::new();
-                for case in &mine {
-                    local.push(run_case(case, ctx));
+                loop {
+                    let idx = next.fetch_add(1, Ordering::Relaxed);
+                    let Some(case) = cases.get(idx) else { break };
+                    let started = std::time::Instant::now();
+                    let outcome = run_case(case, ctx);
+                    local.push(TimedOutcome {
+                        outcome,
+                        elapsed_ms: u64::try_from(started.elapsed().as_millis())
+                            .unwrap_or(u64::MAX),
+                    });
                 }
                 local
             }));
         }
         for handle in handles {
-            outcomes.extend(handle.join().expect("parity worker panicked"));
+            timed.extend(handle.join().expect("parity worker panicked"));
         }
     });
-    outcomes.sort_by(|a, b| (&a.area, &a.id).cmp(&(&b.area, &b.id)));
+    timed.sort_by(|a, b| (&a.outcome.area, &a.outcome.id).cmp(&(&b.outcome.area, &b.outcome.id)));
 
     let report_path =
         std::env::var("FABRICATED_REPORT").unwrap_or_else(|_| DEFAULT_REPORT.to_string());
@@ -268,11 +280,12 @@ fn fabricated_parity() {
         std::fs::create_dir_all(parent).expect("create report dir");
     }
     let mut report = String::new();
-    for outcome in &outcomes {
-        write_report_line(&mut report, outcome);
+    for entry in &timed {
+        write_report_line(&mut report, &entry.outcome, entry.elapsed_ms);
     }
     std::fs::write(&report_path, &report).expect("write fabricated report");
 
+    let outcomes: Vec<Outcome> = timed.into_iter().map(|entry| entry.outcome).collect();
     print_summary(&outcomes, &report_path);
     enforce_strict(&outcomes, &root);
     // Opt-in (VERIFY_ABC=1): verify every port-produced SWF still in
@@ -280,13 +293,19 @@ fn fabricated_parity() {
     verify::run(&root, &cases, &ctx);
 }
 
+/// One case outcome plus its wall-clock cost (integer milliseconds).
+struct TimedOutcome {
+    outcome: Outcome,
+    elapsed_ms: u64,
+}
+
 /// Append one JSONL report line for an outcome.
-fn write_report_line(report: &mut String, outcome: &Outcome) {
+fn write_report_line(report: &mut String, outcome: &Outcome, elapsed_ms: u64) {
     use std::fmt::Write as _;
     let kind = outcome.kind.as_deref().unwrap_or("");
     let _ = writeln!(
         report,
-        "{{\"id\":\"{}\",\"area\":\"{}\",\"status\":\"{}\",\"kind\":\"{}\",\"detail\":\"{}\",\"swf_divergence\":\"{}\",\"link_divergence\":\"{}\"}}",
+        "{{\"id\":\"{}\",\"area\":\"{}\",\"status\":\"{}\",\"kind\":\"{}\",\"detail\":\"{}\",\"swf_divergence\":\"{}\",\"link_divergence\":\"{}\",\"elapsed_ms\":{}}}",
         json_escape(&outcome.id),
         json_escape(&outcome.area),
         outcome.status,
@@ -294,6 +313,7 @@ fn write_report_line(report: &mut String, outcome: &Outcome) {
         json_escape(&outcome.detail),
         json_escape(&outcome.swf_divergence),
         json_escape(&outcome.link_divergence),
+        elapsed_ms,
     );
 }
 

@@ -16,7 +16,15 @@
 set -u
 cd "$(dirname "$0")/../.."
 
-JOBS="$(nproc 2>/dev/null || echo 8)"
+# Default jobs: caller-set FABRICATED_JOBS wins, then --jobs, else
+# clamp(nproc-4, 8, 24) — sized for a solo run, mirroring scripts/gate.sh.
+JOBS="${FABRICATED_JOBS:-}"
+if [ -z "$JOBS" ]; then
+  JOBS="$(nproc 2>/dev/null || echo 8)"
+  JOBS=$((JOBS - 4))
+  [ "$JOBS" -lt 8 ] && JOBS=8
+  [ "$JOBS" -gt 24 ] && JOBS=24
+fi
 TIMEOUT="120"
 STRICT=""
 FILTER=""

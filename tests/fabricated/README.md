@@ -10,7 +10,8 @@ headline: `docs/workflow/fabricated-parity.md`.
 ## CI-ready commands
 
 ```sh
-# Full parity run (release build + 8-way parallel, 120 s per-case timeout).
+# Full parity run (release build + adaptive parallel — default
+# clamp(nproc-4, 8, 24) workers — 120 s per-case timeout).
 # Exit 0 always; writes per-case JSON lines to the report path.
 tests/fabricated/run.sh
 
@@ -39,6 +40,10 @@ Environment overrides: `FABRICATED_JOBS`, `FABRICATED_TIMEOUT_SECS`,
 `FLEX_HOME` (reference SDK; default
 `/home/user/Applications/apache-flex-sdk-4.16.1-bin`).
 
+Parallelism is dynamic (workers pull cases from a shared queue). A larger
+future speedup — running cases in-process instead of one `mxmlc-cli`
+subprocess per case — is separate work, deliberately not done here.
+
 ```sh
 # Re-verify reference fingerprints (needs the binary SDK + Java 8; never
 # ant-builds, never writes ports). One per area, or all nine:
@@ -54,7 +59,8 @@ Report schema (`--report` file, one JSON object per line): `id`, `area`,
 `dump-config`, `unsupported-tool`, `crash`, `timeout`), `detail` (first
 difference, paths masked, numbers squashed), plus the additive
 `swf_divergence` and `link_divergence` fields (exact first-difference
-texts; empty when not applicable).
+texts; empty when not applicable) and `elapsed_ms` (per-case wall-clock
+milliseconds; ignored by `check-parity.py`).
 
 `tests/fabricated/known-divergences.tsv` (`id<TAB>reason`) is subtracted
 before the strict gate fails. Entries must cite reference-run evidence

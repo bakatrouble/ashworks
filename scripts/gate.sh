@@ -19,10 +19,13 @@
 # (default ~/tmp/gates/v08t/report.jsonl). Merge trains (stack tree !=
 # any lane tree) still take the full gate, once, on the stack.
 #
-# FABRICATED_JOBS caps the fabricated run's parallel compile workers
-# (default nproc). With several lanes running at once, cap each lane
-# (e.g. FABRICATED_JOBS=8 for 4 lanes on 32 threads) — uncapped lanes
-# oversubscribe the box ~4x and every gate gets slower, not faster.
+# FABRICATED_JOBS caps the fabricated run's parallel compile workers.
+# Default (a caller-set FABRICATED_JOBS still wins) is adaptive:
+# clamp(nproc-4, 8, 24) — a solo gate on this 32-thread box therefore
+# runs 24 workers. With several lanes running at once, still cap each
+# lane explicitly (e.g. FABRICATED_JOBS=8 for 4 lanes on 32 threads) —
+# uncapped lanes oversubscribe the box ~4x and every gate gets slower,
+# not faster.
 #
 # Tiered fabricated runs: scripts/filter-areas.sh derives an area
 # filter from the diff vs master (leaf crates -> their areas; any core
@@ -63,6 +66,13 @@ elif [ "$DERIVED" != "FULL" ]; then
 else
     EFFECTIVE_FILTER=""
 fi
+# Adaptive fabricated-jobs default (see header): clamp(nproc-4, 8, 24).
+# A caller-set FABRICATED_JOBS wins over the computed default.
+NPROC="$(nproc 2>/dev/null || echo 8)"
+DEFAULT_FAB_JOBS=$((NPROC - 4))
+[ "$DEFAULT_FAB_JOBS" -lt 8 ] && DEFAULT_FAB_JOBS=8
+[ "$DEFAULT_FAB_JOBS" -gt 24 ] && DEFAULT_FAB_JOBS=24
+FAB_JOBS="${FABRICATED_JOBS:-$DEFAULT_FAB_JOBS}"
 finish() {
     echo "head=$(git rev-parse HEAD)" >> "$L/rc.txt"
     echo "filter=${EFFECTIVE_FILTER:-full}" >> "$L/rc.txt"
@@ -135,9 +145,9 @@ stage doc cargo test --workspace --doc
 if [ "$MODE" != "skip-fab" ]; then
     stage build cargo build --release -p mxmlc-cli -p compc-cli
     if [ -n "$EFFECTIVE_FILTER" ]; then
-        stage run env MXMLC_CLI="$2/release/mxmlc-cli" tests/fabricated/run.sh --jobs "${FABRICATED_JOBS:-$(nproc 2>/dev/null || echo 8)}" --filter "$EFFECTIVE_FILTER" --report "$L/report.jsonl"
+        stage run env MXMLC_CLI="$2/release/mxmlc-cli" tests/fabricated/run.sh --jobs "$FAB_JOBS" --filter "$EFFECTIVE_FILTER" --report "$L/report.jsonl"
     else
-        stage run env MXMLC_CLI="$2/release/mxmlc-cli" tests/fabricated/run.sh --jobs "${FABRICATED_JOBS:-$(nproc 2>/dev/null || echo 8)}" --report "$L/report.jsonl"
+        stage run env MXMLC_CLI="$2/release/mxmlc-cli" tests/fabricated/run.sh --jobs "$FAB_JOBS" --report "$L/report.jsonl"
     fi
 else
     echo "build=skipped elapsed=0s" >> "$L/rc.txt"
