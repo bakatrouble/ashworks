@@ -1,0 +1,152 @@
+//! `flex-cli` unit tests (public API only).
+//!
+//! Equivalence is proven against the public `mxmlc` entry point
+//! (`mxmlc_cli::cli::run`) on the same hermetic fixtures the
+//! `mxmlc-cli` suite uses: same scratch directory, same absolute
+//! paths, sequential runs, outputs cleaned between runs. SWF
+//! equality is judged on the masked tag dump (ProductInfo
+//! `compilation_date` + DebugId masked), the same oracle
+//! `mxmlc-cli`'s multi-target tests use, because raw SWF bytes are
+//! never run-to-run stable.
+
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    reason = "integration test: fail loudly on bugs"
+)]
+
+mod build_equivalence;
+mod check_and_diagnostics;
+mod help_and_translate;
+
+use std::path::{Path, PathBuf};
+use std::process::ExitCode;
+
+pub(crate) fn scratch(name: &str) -> PathBuf {
+    static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+    let dir = std::env::temp_dir().join(format!("flex-cli-unit-{name}-{}-{n}", std::process::id()));
+    std::fs::create_dir_all(dir.join("frameworks")).expect("create scratch dir");
+    dir
+}
+
+/// The hermetic minimal config, shared with the `mxmlc-cli` suite
+/// (single fixture, no second copy to drift).
+pub(crate) fn fixture_config() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../mxmlc-cli/tests/fixtures/minimal-flex-config.xml")
+}
+
+/// Base argv (hermetic frameworks dir + minimal config) for one
+/// `flex` subcommand invocation.
+pub(crate) fn flex_base(dir: &Path, subcommand: &str) -> Vec<String> {
+    vec![
+        subcommand.to_string(),
+        "--flexlib".to_string(),
+        dir.join("frameworks").to_string_lossy().into_owned(),
+        "--load-config".to_string(),
+        fixture_config().to_string_lossy().into_owned(),
+    ]
+}
+
+/// Base argv for the equivalent direct `mxmlc` invocation.
+pub(crate) fn mxmlc_base(dir: &Path) -> Vec<String> {
+    vec![
+        "--flexlib".to_string(),
+        dir.join("frameworks").to_string_lossy().into_owned(),
+        "--load-config".to_string(),
+        fixture_config().to_string_lossy().into_owned(),
+    ]
+}
+
+pub(crate) fn run_flex(args: &[String]) -> (ExitCode, String, String) {
+    let mut out = String::new();
+    let mut err = String::new();
+    let code = flex_cli::run(args, &mut out, &mut err);
+    (code, out, err)
+}
+
+pub(crate) fn run_mxmlc(args: &[String]) -> (ExitCode, String, String) {
+    let mut out = String::new();
+    let mut err = String::new();
+    let code = mxmlc_cli::cli::run(args, &mut out, &mut err);
+    (code, out, err)
+}
+
+pub(crate) fn run_flex_strs(args: &[&str]) -> (ExitCode, String, String) {
+    let owned: Vec<String> = args.iter().map(std::string::ToString::to_string).collect();
+    run_flex(&owned)
+}
+
+/// `ExitCode` has no stable numeric accessor: probe the 256 values.
+pub(crate) fn exit_n(code: ExitCode) -> u32 {
+    (0..=255u16)
+        .find(|&n| code == ExitCode::from(u8::try_from(n).unwrap_or(u8::MAX)))
+        .map_or(999, u32::from)
+}
+
+/// Stdout with every `(<n> bytes)` progress-line count masked to
+/// `(N bytes)`. Identical invocations can differ by a byte in the
+/// emitted SWF length (the encoder's pre-existing nondeterminism —
+/// see `docs/workflow/toml-project.md`), which shows up only in
+/// that count; masked tag dumps remain the SWF oracle.
+pub(crate) fn stdout_modulo_byte_counts(stdout: &str) -> String {
+    const SUFFIX: [char; 7] = [' ', 'b', 'y', 't', 'e', 's', ')'];
+    let chars: Vec<char> = stdout.chars().collect();
+    let mut out: Vec<char> = Vec::new();
+    let mut i = 0;
+    while i < chars.len() {
+        if chars[i..].starts_with(&SUFFIX) {
+            let mut start = out.len();
+            while start > 0 && out[start - 1].is_ascii_digit() {
+                start -= 1;
+            }
+            if start > 0 && out[start - 1] == '(' && start < out.len() {
+                out.truncate(start);
+                out.push('N');
+            }
+        }
+        out.push(chars[i]);
+        i += 1;
+    }
+    out.into_iter().collect()
+}
+
+pub(crate) fn write_file(dir: &Path, rel: &str, text: &str) -> PathBuf {
+    let path = dir.join(rel);
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent).expect("mkdir");
+    }
+    std::fs::write(&path, text).expect("write fixture source");
+    path
+}
+
+/// Tag debug dump with volatile fields masked (ProductInfo
+/// compilation_date millis, DebugId bytes) — copied from the
+/// `mxmlc-cli` multi-target oracle.
+pub(crate) fn masked_tag_dump(swf_bytes: &[u8]) -> Vec<String> {
+    let movie = swf::decompress_swf(swf_bytes).expect("decompress output.swf");
+    let movie = swf::parse_swf(&movie).expect("parse output.swf (Ruffle reader)");
+    movie
+        .tags
+        .iter()
+        .map(|tag| {
+            let mut debug = format!("{tag:?}");
+            if let Some(pos) = debug.find("compilation_date:") {
+                let after = &debug[pos + "compilation_date:".len()..];
+                let skipped = after.len() - after.trim_start().len();
+                let value_start = pos + "compilation_date:".len() + skipped;
+                let value_len = debug[value_start..]
+                    .chars()
+                    .take_while(char::is_ascii_digit)
+                    .map(char::len_utf8)
+                    .sum::<usize>();
+                debug.replace_range(value_start..value_start + value_len, "0");
+            }
+            if debug.starts_with("DebugId") {
+                debug = "DebugId".to_string();
+            }
+            debug
+        })
+        .collect()
+}

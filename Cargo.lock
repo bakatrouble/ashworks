@@ -833,6 +833,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "flex-cli"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "mxmlc-cli",
+ "swf",
+]
+
+[[package]]
 name = "flex-compiler-core"
 version = "0.1.0"
 dependencies = [

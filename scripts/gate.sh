@@ -143,7 +143,7 @@ stage clippy cargo clippy --workspace --all-targets --keep-going -- -D warnings
 stage nextest cargo nextest run --workspace --no-fail-fast -E 'not test(=fabricated_parity)'
 stage doc cargo test --workspace --doc
 if [ "$MODE" != "skip-fab" ]; then
-    stage build cargo build --release -p mxmlc-cli -p compc-cli
+    stage build cargo build --release -p mxmlc-cli -p compc-cli -p flex-cli
     if [ -n "$EFFECTIVE_FILTER" ]; then
         stage run env MXMLC_CLI="$2/release/mxmlc-cli" tests/fabricated/run.sh --jobs "$FAB_JOBS" --filter "$EFFECTIVE_FILTER" --report "$L/report.jsonl"
     else

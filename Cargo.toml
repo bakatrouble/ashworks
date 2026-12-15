@@ -21,6 +21,7 @@ members = [
     "crates/asdoc-cli",
     "crates/asformat-cli",
     "crates/compc-cli",
+    "crates/flex-cli",
     "crates/golden-harness",
     "crates/mxmlc-cli",
     "crates/swf-inspect",
@@ -67,6 +68,7 @@ flex-mxml = { path = "crates/flex-mxml" }
 flex-swc = { path = "crates/flex-swc" }
 flex-swf = { path = "crates/flex-swf" }
 flex-xfl = { path = "crates/flex-xfl" }
+mxmlc-cli = { path = "crates/mxmlc-cli" }
 swf-inspect = { path = "crates/swf-inspect" }
 
 # Lint policy, shared by every member crate (`[lints] workspace = true`).
