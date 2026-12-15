@@ -140,7 +140,7 @@ pub(crate) fn harness_config() -> LinkConfig {
 /// the reference HashMap walk (phase-out; batch 1/2). Non-define
 /// tag order stays exact, and a missing/extra/resized definition
 /// still diverges after sorting.
-fn sort_define_runs(tags: &mut Vec<(String, usize)>) {
+fn sort_define_runs(tags: &mut [(String, usize)]) {
     let mut i = 0;
     while i < tags.len() {
         if tags[i].0.starts_with("Define") {
@@ -219,11 +219,11 @@ pub(crate) fn assert_exports_match_blessed(case: &str, ours: &[u8]) {
     // order now, not the reference hash walk: compare the bound
     // name multisets and id sets. Payload identity per character
     // is covered by the `(name, size)` tag comparison above.
-    fn names_of(list: &[(u16, String)]) -> Vec<String> {
+    let names_of = |list: &[(u16, String)]| {
         let mut names: Vec<String> = list.iter().map(|(_, n)| n.clone()).collect();
         names.sort_unstable();
         names
-    }
+    };
     let ids_of = |list: &[(u16, String)]| {
         let mut ids: Vec<u16> = list.iter().map(|(i, _)| *i).collect();
         ids.sort_unstable();
