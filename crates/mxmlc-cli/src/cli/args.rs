@@ -293,9 +293,8 @@ pub(crate) struct Args {
     #[arg(long = "namespace", value_name = "uri,manifest")]
     pub(crate) namespace: Vec<String>,
 
-    /// Extra SWC → RSL URL bindings (repeatable `swc,rsl-url[,failover]`;
-    /// Java `-runtime-shared-library-path`), layered over the config
-    /// entries. Statically linked by default (see below).
+    /// Extra SWC → RSL URL bindings (repeatable
+    /// `-runtime-shared-library-path`), layered over config entries.
     #[arg(long = "runtime-shared-library-path", value_name = "swc,rsl-url")]
     pub(crate) runtime_shared_library_path: Vec<String>,
 
@@ -306,15 +305,13 @@ pub(crate) struct Args {
     #[arg(long = "static-link-runtime-shared-libraries", value_name = "bool", num_args = 0..=1, require_equals = true, default_missing_value = "true")]
     pub(crate) static_link_rsl: Option<bool>,
 
-    /// Generate network-accessible SWFs (Java `-use-network`, config
-    /// `<use-network>`, default true). `false` clears the
-    /// `USE_NETWORK_SANDBOX` `FileAttributes` bit.
+    /// Generate network-accessible SWFs (`-use-network`, default
+    /// true); `false` clears the `USE_NETWORK_SANDBOX` bit.
     #[arg(long = "use-network", value_name = "bool", num_args = 0..=1, require_equals = true, default_missing_value = "true")]
     pub(crate) use_network: Option<bool>,
 
-    /// Default stage size (Java `-default-size <width> <height>`, config
-    /// `<default-size>`); `[SWF(width, height)]` metadata wins over both.
-    /// Accepts the `=W,H` comma form and the space-separated form.
+    /// Default stage size (`-default-size`); `[SWF(width, height)]`
+    /// metadata wins. Accepts `=W,H` and space-separated forms.
     #[arg(long = "default-size", value_names = ["width", "height"], num_args = 1..=2)]
     pub(crate) default_size: Option<Vec<String>>,
 
