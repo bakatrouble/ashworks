@@ -128,6 +128,13 @@ public class MrValueProbe {
         t(() -> new Token(1, "img").toString());
         t(() -> Token.newToken(2).toString());
 
+        // FontSet anonymous-cache fetch on a miss
+        t(() -> {
+            flash.fonts.FontSet fonts = new flash.fonts.FontSet(4);
+            try { fonts.get(42); }
+            catch (UnsupportedOperationException expected) { }
+        });
+
         // flash.css residuals
         t(() -> new StyleCondition("element", "div").toString());
         t(() -> new StyleRule(null, "probe.css", 3).toString());

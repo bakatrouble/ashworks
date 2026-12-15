@@ -58,6 +58,7 @@ TARGET_RE = re.compile(
     r"flex2\.compiler\.as3\.reflect\.Variable|"
     r"flex2\.compiler\.mxml\.(InvalidStateSpecificValue|InvalidStateAttributeUsage|Token)|"
     r"flash\.css\.(StyleCondition|StyleRule|StyleSheet)|"
+    r"flash\.fonts\.FontSet|"
     r"macromedia\.asc\.util\.(StringPrintWriter|IntegerPool|DenselyPackedDecimal|NumericConversions)|"
     r"macromedia\.asc\.util\.graph\.|"
     r"flex2\.compiler\.util\.graph\.(Edge|DependencyGraph)|"

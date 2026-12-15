@@ -59,6 +59,24 @@ public class MrLinkerProbe {
                 app.getExportedUnits();
             } catch (Throwable ignored) { }
         });
+        // Non-root, non-internal unit: exportDependencies adds its byte codes (visit line).
+        t(() -> {
+            try {
+                InMemoryFile file = new InMemoryFile(
+                    new byte[0], "Other.as", "text/as", 0L);
+                Source source = new Source(file, "", "Other", null, false, false);
+                Constructor<CompilationUnit> ctor = CompilationUnit.class
+                    .getDeclaredConstructor(Source.class, Object.class,
+                        flex2.compiler.CompilerContext.class);
+                ctor.setAccessible(true);
+                CompilationUnit unit = ctor.newInstance(source, null, null);
+                ConsoleApplication app = new ConsoleApplication(config);
+                List<CompilationUnit> units = new ArrayList<CompilationUnit>();
+                units.add(unit);
+                app.generate(units);
+                app.getABCs();
+            } catch (Throwable ignored) { }
+        });
         // With a logger installed and one error recorded, generate() must throw LinkingFailed.
         t(() -> {
             try {
