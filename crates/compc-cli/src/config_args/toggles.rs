@@ -5,7 +5,10 @@
 //! `-strict`/`-benchmark`/`-verbose-stacktraces` are
 //! accepted-and-ignored optional strings (`num_args = "0..=1"`,
 //! any value, bare accepts; `mxmlc` reads `strict`/`benchmark`
-//! as Java bools) — both shapes stay per-consumer.
+//! as Java bools) — both shapes stay per-consumer. The port-only
+//! `-jobs` worker count also lives here: compc has no `Compiler`
+//! group, so this is the same driver-knob home as `mxmlc`'s
+//! `config_args::compiler::Compiler::jobs` (see `crate::jobs_flag`).
 
 use flex_config_derive::FlexConfig;
 
@@ -19,6 +22,21 @@ pub struct Toggles {
     /// Debug SWCs (Java `-compiler.debug`).
     #[flex(compat = "debug", gnu = "compiler.debug", value_name = "bool")]
     pub debug: Option<bool>,
+
+    /// Parallel worker count (port-only `-jobs[=<n>]`, `-j[=<n>]`;
+    /// see `docs/workflow/parallelize.md`). Absent = 1 (serial
+    /// baseline); bare flag = available parallelism (the `auto`
+    /// sentinel). A compiler-driver knob, hence this group — the
+    /// same placement as `mxmlc`'s `Compiler::jobs`. Java `compc`
+    /// has no `jobs` variable.
+    #[flex(
+        compat = "jobs",
+        short = 'j',
+        value_name = "n",
+        num_args = "0..=1",
+        default_missing = "auto"
+    )]
+    pub jobs: Option<String>,
 
     /// Accepted, unused by the covered pipeline (Java `-benchmark`).
     #[flex(compat = "benchmark", value_name = "bool", num_args = "0..=1")]

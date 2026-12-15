@@ -200,7 +200,11 @@ fn compile_payloads(
     if player_dir.is_dir() {
         dirs.push(player_dir);
     }
-    let Ok(mut libpath) = SwcLibpath::load_flat(&dirs) else {
+    // Port-only `-jobs` (FLEX-1): the framework bulk load and the
+    // driver hook below honor the same knob as `mxmlc`; the
+    // libpath also carries it into per-path `load_one` dir scans.
+    let jobs = args.effective_jobs();
+    let Ok(mut libpath) = SwcLibpath::load_flat_with_jobs(&dirs, jobs) else {
         return;
     };
     let mut symbols = SymbolTable::default();

@@ -68,6 +68,11 @@ const JAVA_LONG_FLAGS: &[&str] = &[
     // Port-only (same spelling as `mxmlc-cli`; not in the Java table,
     // listed so the single-dash spelling normalizes explicitly).
     "incremental-cache-dir",
+    // Port-only (FLEX-1), like the shared `diagnostics-*` extensions
+    // above; mirrors `mxmlc`'s `-jobs` (whose spelling the
+    // multi-char rule in `normalize_with_flags` would reach
+    // regardless — listed here for completeness).
+    "jobs",
 ];
 
 /// Parsed `compc` invocation.
@@ -107,6 +112,9 @@ pub struct CompcArgs {
     /// `-compiler.debug` (compc default on: `DefaultsConfigurator
     /// .loadCompcDefaults`); `None` leaves the config layers to decide.
     pub debug: Option<bool>,
+    /// Port-only `-jobs[=<n>]` worker count (raw; `None` = serial).
+    /// See `crate::jobs_flag` for the semantics.
+    pub jobs: Option<String>,
     pub flexlib: Option<String>,
     pub configname: Option<String>,
     pub load_config: Vec<String>,

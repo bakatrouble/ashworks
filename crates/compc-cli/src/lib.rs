@@ -12,6 +12,7 @@ pub mod config;
 pub(crate) mod config_args;
 pub mod deps;
 pub mod help;
+pub(crate) mod jobs_flag;
 pub mod library;
 pub mod order;
 pub mod output;
@@ -70,6 +71,17 @@ fn run_parsed(
         let _ = write!(stderr, "{}", help::HELP_SUFFIX);
         return ExitCode::from(1);
     };
+    // Port-only `-jobs` validation mirrors `mxmlc`'s commit-phase
+    // `validate_cli` (`check_jobs`): the config layers have loaded
+    // (`Loading …` already printed), and version/help already
+    // exited in [`run`]. Failures take the StartMessage +
+    // reference-shaped line + help-suffix shape, exit 1.
+    if let Some(body) = args.jobs.as_deref().and_then(jobs_flag::jobs_error) {
+        let _ = write!(stdout, "{}", help::start_message());
+        let _ = writeln!(stderr, "command line: Error: {body}");
+        let _ = write!(stderr, "{}", help::HELP_SUFFIX);
+        return ExitCode::from(1);
+    }
     // `output` is a required configuration variable for compc.
     if args.output.is_none() {
         let _ = write!(stdout, "{}", help::start_message());

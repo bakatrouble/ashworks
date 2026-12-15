@@ -11,9 +11,9 @@ use crate::args::CompcArgs;
 use crate::config::Config;
 
 /// Driver config for `compile_payloads`: the previous
-/// `CompileConfig::default()` pipeline plus the two cache fields.
-/// With the flag absent the cache hook stays inert and the
-/// pipeline is byte-identical to before.
+/// `CompileConfig::default()` pipeline plus the jobs knob (FLEX-1)
+/// and the two cache fields. With the cache flag absent the cache
+/// hook stays inert and the pipeline is byte-identical to before.
 pub(super) fn driver_config(args: &CompcArgs, config: &Config) -> CompileConfig {
     let incremental_options = format!(
         "debug={};optimize={};strict={};flexlib={};target_player={};\
@@ -28,6 +28,7 @@ pub(super) fn driver_config(args: &CompcArgs, config: &Config) -> CompileConfig 
         config.locales,
     );
     CompileConfig {
+        jobs: args.effective_jobs(),
         incremental_cache_dir: args
             .incremental_cache_dir
             .as_deref()
