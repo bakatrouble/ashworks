@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<s:Application xmlns:fx="http://ns.adobe.com/mxml/2009"
+               xmlns:s="library://ns.adobe.com/flex/spark"
+               xmlns:mx="library://ns.adobe.com/flex/mx"
+               width="400" height="300">
+    <fx:Script>
+        <![CDATA[
+            public var items:Array = ["alpha", "beta", "gamma"];
+            protected function onBtnClick(event:Event):void {
+            }
+            protected function onHoverClick(event:Event):void {
+            }
+        ]]>
+    </fx:Script>
+    <fx:Declarations>
+        <mx:Repeater id="declRep" dataProvider="{items}">
+            <mx:Label text="{declRep.currentItem}"/>
+            <mx:Label text="decl index {declRep.currentIndex}"/>
+        </mx:Repeater>
+    </fx:Declarations>
+    <s:states>
+        <s:State name="normal"/>
+        <s:State name="hover"/>
+    </s:states>
+    <s:VGroup id="box" width="100%" height="100%">
+        <s:Label id="baseLabel" text="base" text.hover="hover text"/>
+        <s:Label includeIn="hover" itemCreationPolicy="immediate"
+                 itemDestructionPolicy="auto" text="hover only"/>
+        <s:Label excludeFrom="hover" itemCreationPolicy="deferred"
+                 itemDestructionPolicy="never" text="normal only"/>
+        <s:Button id="btn" label="normal label" label.hover="hover label"
+                  click="onBtnClick(event)" click.hover="onHoverClick(event)"/>
+        <mx:Label text="after repeater"/>
+        <mx:VBox>
+            <mx:Repeater id="rep" dataProvider="{items}">
+                <mx:Label text="{rep.currentItem}"/>
+                <mx:Label text="index {rep.currentIndex}"/>
+            </mx:Repeater>
+            <mx:Label text="after repeater in halo box"/>
+        </mx:VBox>
+    </s:VGroup>
+</s:Application>

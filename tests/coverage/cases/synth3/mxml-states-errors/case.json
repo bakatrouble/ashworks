@@ -1,0 +1,7 @@
+{
+  "id": "mxml-states-errors",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [],
+  "note": "Intentional-error MXML for StatesModel/AbstractBuilder error arms: bogus itemCreationPolicy/itemDestructionPolicy values (InvalidItemCreationPolicy/InvalidItemDestructionPolicy, AbstractBuilder.java:467-490), policy attributes without includeIn/excludeFrom (InvalidItemCreationPolicyUsage/InvalidItemDestructionPolicyUsage), includeIn naming an undeclared state, duplicate state declaration, state-specific child under opposite-state parent (StatesModel.ensureCompatibleAncestors), declared id inside a Declarations repeater (DeclaredAndProceduralWithinRepeater, ValueInitializer.java:1046). Reference exit is expected nonzero; the JaCoCo lines are those crossed while reporting."
+}

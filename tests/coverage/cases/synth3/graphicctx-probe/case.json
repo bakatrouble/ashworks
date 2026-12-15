@@ -1,0 +1,8 @@
+{
+  "id": "graphicctx-probe",
+  "tool": "javac-probe",
+  "helper": "GraphicCtxProbe.java",
+  "class_name": "GraphicCtxProbe",
+  "tool_args": [],
+  "note": "GraphicContext.java residuals disjoint from graphics/g2d-probe: (width,height) ctor (GraphicContext.java:57-68), getFontRenderContext hint matrix over KEY_TEXT_ANTIALIASING x KEY_ANTIALIASING x KEY_FRACTIONALMETRICS (lines 141-175), addRenderingHints, setPen/getPen, getClipBounds null/non-null arms, getDeviceConfiguration/getFontMetrics/getColorModel with and without bufferedImageGraphics, rotate(theta)/rotate(theta,x,y)/shear/translate(double)/translate(int 0,0 and nonzero)/scale overloads - driven through Graphics2D transform() in the graphics lane, never as direct GraphicContext calls."
+}
