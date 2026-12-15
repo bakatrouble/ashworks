@@ -112,11 +112,8 @@ pub(crate) fn normalize_java_flags(args: &[String]) -> Vec<String> {
         .collect()
 }
 
-/// List-valued config variables (Java `ConfigurationInfo` "infinite list"
-/// arg count) and their canonical names. A space-separated spelling leaves
-/// the boundary against the default `file-specs` variable undecidable, so
-/// the reference rejects it (`AmbiguousParse`); the message names the
-/// canonical variable, not the alias the user typed.
+/// List-valued config variables (`ConfigurationInfo` "infinite list");
+/// space-separated spellings are rejected (`AmbiguousParse`).
 const LIST_VARS: &[(&str, &str)] = &[
     ("locale", "compiler.locale"),
     ("compiler.locale", "compiler.locale"),
@@ -251,12 +248,8 @@ pub(crate) struct Args {
     #[arg(long = "link-report", value_name = "filename")]
     pub(crate) link_report: Option<PathBuf>,
 
-    /// Check only (port-only, no Java counterpart): run config
-    /// resolution, staging, parsing, semantic analysis, generation
-    /// and pre-link movie validation with the same diagnostics and
-    /// exit code as a full compile, but write no SWF, link report,
-    /// resource-bundle list or kept generated sources (see
-    /// `docs/workflow/check-mode.md`).
+    /// Check only (port-only): full diagnostics, no SWF/link/output
+    /// writes (see `docs/workflow/check-mode.md`).
     #[arg(long = "check", value_name = "bool", num_args = 0..=1, require_equals = true, default_missing_value = "true")]
     pub(crate) check: Option<bool>,
 
