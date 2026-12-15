@@ -8,6 +8,7 @@
     reason = "integration test: fail loudly on bugs"
 )]
 
+mod abc_copy;
 mod abc_emit_bindable;
 mod abc_emit_candidates;
 mod abc_emit_chains;
@@ -62,7 +63,9 @@ mod resolve_phases_harness;
 mod resolve_pull;
 mod resolve_sibling;
 mod skin_embed;
+mod source_identity;
 mod sourcepath;
+mod sourcepath_resolve;
 mod state_override_views;
 mod styles_block_order;
 mod styles_replay;
