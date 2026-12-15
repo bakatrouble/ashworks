@@ -1,0 +1,7 @@
+{
+  "id": "mb-rpc-requests",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [],
+  "note": "RPC WebService/RemoteObject/HTTPService: operations/methods/arguments/requests"
+}

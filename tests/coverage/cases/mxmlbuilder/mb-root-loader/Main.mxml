@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<mx:Application xmlns:fx="http://ns.adobe.com/mxml/2009" xmlns:mx="library://ns.adobe.com/flex/mx"
+  preloader="mx.preloaders.DownloadProgressBar" usePreloader="true"
+  splashScreenImage="@Embed(source='logo.png')" pageTitle="Loader"
+  frameRate="24" scriptRecursionLimit="1000" scriptTimeLimit="60"
+  backgroundColor="#ffffff" useDirectBlit="true">
+  <mx:Button label="loader case"/>
+</mx:Application>

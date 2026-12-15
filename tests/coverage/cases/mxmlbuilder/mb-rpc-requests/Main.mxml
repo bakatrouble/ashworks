@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<s:Application xmlns:fx="http://ns.adobe.com/mxml/2009" xmlns:s="library://ns.adobe.com/flex/spark" xmlns:mx="library://ns.adobe.com/flex/mx" >
+  <fx:Script><![CDATA[
+    import mx.collections.ArrayCollection;
+    [Bindable] public var labelText:String = "hello";
+    [Bindable] public var attrText:String = "A";
+    [Bindable] public var count:int = 2;
+    [Bindable] public var flag:Boolean = true;
+    [Bindable] public var amount:Number = 3.5;
+    [Bindable] public var arr:Array = ["x", "y"];
+  ]]></fx:Script>
+  <fx:Declarations>
+    <mx:WebService id="ws" wsdl="http://localhost/svc?wsdl">
+      <mx:operation name="getPrice">
+        <mx:request><sym>{labelText}</sym><qty>2</qty><sym>dup</sym></mx:request>
+      </mx:operation>
+    </mx:WebService>
+    <mx:RemoteObject id="ro" destination="svc">
+      <mx:method name="ping">
+        <mx:arguments><x>1</x><y>{attrText}</y><x>2</x></mx:arguments>
+      </mx:method>
+    </mx:RemoteObject>
+    <mx:HTTPService id="hs" url="data.xml">
+      <mx:request><param>{labelText}</param></mx:request>
+    </mx:HTTPService>
+  </fx:Declarations>
+  <s:Button label="go" click="ws.getPrice.send()"/>
+</s:Application>

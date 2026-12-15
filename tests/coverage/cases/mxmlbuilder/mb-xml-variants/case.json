@@ -1,0 +1,7 @@
+{
+  "id": "mb-xml-variants",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [],
+  "note": "E4X fx:XML variants: explicit E4X, empty, top-level binding"
+}

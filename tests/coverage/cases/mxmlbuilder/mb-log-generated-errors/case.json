@@ -1,0 +1,7 @@
+{
+  "id": "mb-log-generated-errors",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [],
+  "note": "generated ActionScript errors routed through MxmlLogAdapter line mapping (expected error)"
+}

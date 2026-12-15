@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<s:Application xmlns:fx="http://ns.adobe.com/mxml/2009" xmlns:s="library://ns.adobe.com/flex/spark" xmlns:mx="library://ns.adobe.com/flex/mx" xmlns:cfg="uri:config">
+  <fx:Script><![CDATA[
+    import mx.collections.ArrayCollection;
+    [Bindable] public var labelText:String = "hello";
+    [Bindable] public var attrText:String = "A";
+    [Bindable] public var count:int = 2;
+    [Bindable] public var flag:Boolean = true;
+    [Bindable] public var amount:Number = 3.5;
+    [Bindable] public var arr:Array = ["x", "y"];
+  ]]></fx:Script>
+  <fx:Declarations>
+    <fx:XML id="e4xXml">
+      <cfg:root cfg:mode="{attrText}" plain="fixed" num="{count}">
+        <cfg:item index="0">{labelText}</cfg:item>
+        <cfg:item index="1"><![CDATA[raw <data>]]></cfg:item>
+        <cfg:item index="2">plain {attrText}</cfg:item>
+        <leaf attr="{labelText}">tail</leaf>
+      </cfg:root>
+    </fx:XML>
+  </fx:Declarations>
+  <s:Label text="e4x case"/>
+</s:Application>

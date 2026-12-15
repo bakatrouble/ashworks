@@ -1,0 +1,7 @@
+{
+  "id": "mb-doc-bindings",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [],
+  "note": "DocumentBuilder.analyze(BindingNode): fx:Binding paths, two-way, invalid destinations"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "mb-xml-e4x",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [],
+  "note": "E4X fx:XML: nested namespaced elements/attributes, CDATA, bindings"
+}

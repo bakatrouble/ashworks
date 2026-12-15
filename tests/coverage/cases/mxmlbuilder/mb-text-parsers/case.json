@@ -1,0 +1,7 @@
+{
+  "id": "mb-text-parsers",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [],
+  "note": "TextParser: stateGroups string list, array text inits, binding variants, int/uint"
+}

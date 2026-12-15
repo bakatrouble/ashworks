@@ -1,0 +1,7 @@
+{
+  "id": "mb-xml-xmlnode",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [],
+  "note": "non-E4X fx:XML format=xml: nested elements, attributes, CDATA, bindings"
+}

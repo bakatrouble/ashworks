@@ -1,0 +1,7 @@
+{
+  "id": "mb-rpc-binding",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [],
+  "note": "RPC request binding and two-way-binding error, scalar error"
+}

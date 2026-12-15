@@ -1,0 +1,7 @@
+{
+  "id": "mb-component-child",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [],
+  "note": "ComponentBuilder child node handlers: visual children, language nodes, metadata, nested declarations"
+}

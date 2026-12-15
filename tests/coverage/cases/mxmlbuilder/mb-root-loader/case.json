@@ -1,0 +1,7 @@
+{
+  "id": "mb-root-loader",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [],
+  "note": "DocumentBuilder.generateLoaderInfo: mx:Application with preloader/usePreloader/@Embed splashScreenImage"
+}

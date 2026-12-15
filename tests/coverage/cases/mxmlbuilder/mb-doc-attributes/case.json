@@ -1,0 +1,7 @@
+{
+  "id": "mb-doc-attributes",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [],
+  "note": "DocumentBuilder.parseRootAttributes: frameRate, pageTitle, gpu, preloader, dpi providers"
+}

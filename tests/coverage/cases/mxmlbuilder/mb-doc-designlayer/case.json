@@ -1,0 +1,7 @@
+{
+  "id": "mb-doc-designlayer",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [],
+  "note": "DocumentBuilder.postProcessDesignLayers and state policies: DesignLayer + stateGroups"
+}

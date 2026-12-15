@@ -1,0 +1,7 @@
+{
+  "id": "mb-syntax-all",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [],
+  "note": "Parser constructs: Library/Definition, Private, DesignLayer, Binding, Reparent, primitives"
+}

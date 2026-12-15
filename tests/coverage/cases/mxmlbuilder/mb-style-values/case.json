@@ -1,0 +1,7 @@
+{
+  "id": "mb-style-values",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [],
+  "note": "AbstractBuilder.processStyleNodes/processStyleText: many typed style values on mx components"
+}

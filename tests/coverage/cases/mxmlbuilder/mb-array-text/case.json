@@ -1,0 +1,7 @@
+{
+  "id": "mb-array-text",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [],
+  "note": "fx:Array text initializer: values, binding, CDATA"
+}

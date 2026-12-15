@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<s:Application xmlns:fx="http://ns.adobe.com/mxml/2009" xmlns:s="library://ns.adobe.com/flex/spark" xmlns:mx="library://ns.adobe.com/flex/mx">
+  <fx:Script><![CDATA[
+    [Bindable] public var arr:Array = ["x", "y"];
+    [Bindable] public var n:Number = 2.5;
+  ]]></fx:Script>
+  <fx:Declarations>
+    <fx:Array id="a1">"a","b","c"</fx:Array>
+    <fx:Array id="a2">{arr}</fx:Array>
+    <fx:Array id="a3"><![CDATA["q",r]]></fx:Array>
+    <fx:Array id="a4">1,-2,+3</fx:Array>
+    <fx:Vector type="int" id="v1">[1,2,3]</fx:Vector>
+  </fx:Declarations>
+  <s:Button label="{n}"/>
+</s:Application>

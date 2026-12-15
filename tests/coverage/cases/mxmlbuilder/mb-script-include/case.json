@@ -1,0 +1,7 @@
+{
+  "id": "mb-script-include",
+  "tool": "mxmlc",
+  "main": "Main.mxml",
+  "extra_args": [],
+  "note": "fx:Script source include and external style source: SyntaxAnalyzer.parseExternalFile"
+}
