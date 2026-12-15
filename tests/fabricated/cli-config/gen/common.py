@@ -142,20 +142,32 @@ def canon_link_report(text: str, work: str, flex: str, ws: str,
     out: list[str] = []
     run: list[str] = []
 
-    def is_dep(line: str) -> bool:
+    def element_kind(line: str):
         t = line.lstrip()
-        return t.startswith("<dep ") and t.rstrip().endswith("/>")
+        if not t.rstrip().endswith("/>"):
+            return None
+        for k in ("def", "pre", "dep", "ext", "missing"):
+            if t.startswith(f"<{k} ") or t.startswith(f"<{k}/>"):
+                return k
+        return None
 
     def flush() -> None:
         run.sort()
         out.extend(run)
         run.clear()
 
+    run_kind = None
     for line in mask_gen_names(norm(text, work, flex, ws)).split("\n"):
-        if is_dep(line):
+        kind = element_kind(line)
+        if kind is not None and kind == run_kind:
+            run.append(line)
+        elif kind is not None:
+            flush()
+            run_kind = kind
             run.append(line)
         else:
             flush()
+            run_kind = None
             out.append(line)
     flush()
     s = "\n".join(out)

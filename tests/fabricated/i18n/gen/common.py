@@ -160,14 +160,28 @@ def canon_link(text: str, work: str, flex: str, ws: str) -> str:
 
     s = re.sub(r"<script\b.*?</script>", _mask_block, s, flags=re.S)
     out, run = [], []
+    run_kind = None
     for line in s.split("\n"):
         t = line.lstrip()
-        if t.startswith("<dep ") and t.rstrip().endswith("/>"):
+        kind = next(
+            (k for k in ("def", "pre", "dep", "ext", "missing")
+             if (t.startswith(f"<{k} ") or t.startswith(f"<{k}/>"))
+             and t.rstrip().endswith("/>")),
+            None,
+        )
+        if kind is not None and kind == run_kind:
+            run.append(line)
+        elif kind is not None:
+            run.sort()
+            out.extend(run)
+            run.clear()
+            run_kind = kind
             run.append(line)
         else:
             run.sort()
             out.extend(run)
             run.clear()
+            run_kind = None
             out.append(line)
     run.sort()
     out.extend(run)

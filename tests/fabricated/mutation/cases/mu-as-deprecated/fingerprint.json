@@ -52,7 +52,7 @@
    0
   ]
  ],
- "link_report_sha256": "4db21498cc77f9d9918fa949b14a3f1b4eeacf6ba7c3bded370cc9c84566ad71",
+ "link_report_sha256": "88d1d2b26ff730bdb0f04311291f16eb51799d182f2edbd43808f12e74769925",
  "coverage_new_lines": 95,
  "coverage_new_branches": 12,
  "aim": "valid rich seed, deprecation warnings on",

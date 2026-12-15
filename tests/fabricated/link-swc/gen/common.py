@@ -144,14 +144,28 @@ def mask_locale_swc_owner(text: str) -> str:
 def canon_link(text: str, work: str, flex: str, ws: str) -> str:
     s = mask_locale_swc_owner(mask_gen_names(norm(text, work, flex, ws)))
     out, run = [], []
+    run_kind = None
     for line in s.split("\n"):
         t = line.lstrip()
-        if t.startswith("<dep ") and t.rstrip().endswith("/>"):
+        kind = next(
+            (k for k in ("def", "pre", "dep", "ext", "missing")
+             if (t.startswith(f"<{k} ") or t.startswith(f"<{k}/>"))
+             and t.rstrip().endswith("/>")),
+            None,
+        )
+        if kind is not None and kind == run_kind:
+            run.append(line)
+        elif kind is not None:
+            run.sort()
+            out.extend(run)
+            run.clear()
+            run_kind = kind
             run.append(line)
         else:
             run.sort()
             out.extend(run)
             run.clear()
+            run_kind = None
             out.append(line)
     run.sort()
     out.extend(run)

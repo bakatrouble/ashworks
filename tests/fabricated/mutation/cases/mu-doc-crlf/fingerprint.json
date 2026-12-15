@@ -51,7 +51,7 @@
    0
   ]
  ],
- "link_report_sha256": "64b969e1798521948ccde13cb6f5c4def7be473da3f0afebaec18c1cdd4cad72",
+ "link_report_sha256": "86f2f399628da581685644a21bb13b3cb1d73ece61c4895422149da06830cb89",
  "coverage_new_lines": 2,
  "coverage_new_branches": 1,
  "aim": "CRLF doc file: emit line map",

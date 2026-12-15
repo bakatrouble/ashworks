@@ -52,7 +52,7 @@
    0
   ]
  ],
- "link_report_sha256": "919169cf7c235e0fe08dfc11d86a488cc03980f188fc4f2052b90aa285e383b6",
+ "link_report_sha256": "101e503cfb4380fed2b5a867b4d9aef7d42099163db6e620b42975ea0a994584",
  "coverage_new_lines": 221,
  "coverage_new_branches": 80,
  "aim": "mega doc comments: emit() all tags",
