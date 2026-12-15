@@ -1,10 +1,13 @@
 //! Ruffle execution for the semantic harness: display ownership
 //! (caller's `DISPLAY` or a harness-spawned Xvfb) for the desktop
-//! binary, or — with `FLEXSDK_RUFFLE_HEADLESS=1` — the vendored
-//! display-less `--headless` build (see
-//! `docs/workflow/ruffle-headless.md`). Each run returns the movie's
-//! `trace()` lines; the desktop run is quiescence-killed, the
-//! headless run exits on its own.
+//! binary, or the vendored display-less `--headless` build when
+//! the selected binary is headless-capable — explicit
+//! `RUFFLE_HEADLESS=1|0` (else legacy `FLEXSDK_RUFFLE_HEADLESS`)
+//! wins, otherwise `crate::ruffle_harness` probes the binary's
+//! `--help` once per process (see
+//! `docs/workflow/ruffle-headless.md`). Each run returns the
+//! movie's `trace()` lines; the desktop run is quiescence-killed,
+//! the headless run exits on its own.
 
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
@@ -16,22 +19,23 @@ const DEADLINE: Duration = Duration::from_secs(10);
 const XVFB_WAIT: Duration = Duration::from_secs(5);
 /// Virtual-frame cap handed to the vendored `--headless` binary
 /// (its own default is also 600; passed explicitly so the harness's
-/// bound does not drift with that default).
-const HEADLESS_FRAMES: &str = "600";
+/// bound does not drift with that default). Single-sourced in
+/// `crate::ruffle_harness`.
+const HEADLESS_FRAMES: &str = crate::ruffle_harness::HEADLESS_FRAMES;
 
 /// Ruffle executable: `$FLEXSDK_RUFFLE_BIN`, else `$RUFFLE_BIN`,
-/// else `/usr/bin/ruffle`.
+/// else `/usr/bin/ruffle` (see `crate::ruffle_harness`).
 pub fn ruffle_bin() -> PathBuf {
-    std::env::var_os("FLEXSDK_RUFFLE_BIN")
-        .or_else(|| std::env::var_os("RUFFLE_BIN"))
-        .map_or_else(|| PathBuf::from("/usr/bin/ruffle"), PathBuf::from)
+    crate::ruffle_harness::ruffle_bin()
 }
 
-/// True only when `FLEXSDK_RUFFLE_HEADLESS=1` is set explicitly:
-/// the binary is then the vendored build whose `--headless` mode
-/// needs no display, and no Xvfb is spawned. No auto-probing.
-pub fn headless_enabled() -> bool {
-    std::env::var("FLEXSDK_RUFFLE_HEADLESS").as_deref() == Ok("1")
+/// Whether `bin` runs display-less via `--headless` (and no Xvfb
+/// is spawned): explicit `RUFFLE_HEADLESS=1|0` / legacy
+/// `FLEXSDK_RUFFLE_HEADLESS=1|0` wins, otherwise the binary's
+/// `--help` is probed once per process (see
+/// `crate::ruffle_harness`).
+pub fn headless_enabled(bin: &Path) -> bool {
+    crate::ruffle_harness::headless_enabled(bin)
 }
 
 /// An X display for Ruffle: the caller's `DISPLAY` when set, else an

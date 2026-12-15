@@ -12,6 +12,7 @@ use super::optimizer_cli::{assert_all_verify, compile, dead_inputs, doabcs, scra
 use super::optimizer_cli_roots::{
     LINK_SHAKE_SRC, SHAKE_TOP_SRC, SHAKE_USED_SRC, emit_abc, shake_config, swf_class_locals,
 };
+use super::ruffle_harness::{ruffle_bin, run_ruffle_bounded};
 
 /// Stage 5b CLI closed movie: document `Top` references `Used`
 /// (discovered via the source path); `-optimizer.passes=
@@ -98,57 +99,28 @@ fn link_tree_shaking_malformed_unit_falls_back() {
     );
 }
 
-fn strip_ansi(s: &str) -> String {
-    let mut out = String::with_capacity(s.len());
-    let mut chars = s.chars();
-    while let Some(c) = chars.next() {
-        if c == '\x1b' {
-            for c2 in chars.by_ref() {
-                if c2 == 'm' {
-                    break;
-                }
-            }
-        } else {
-            out.push(c);
-        }
-    }
-    out
-}
-
-/// Run one SWF under Ruffle (bounded by `timeout`) and return
-/// the observable `avm_trace` messages in order (mirrors the
-/// abc-crate oracle harness).
+/// Run one SWF under Ruffle (bounded by `timeout`, headless when
+/// the binary supports it) and return the observable trace
+/// messages in order; the invocation, exit-code mapping, and
+/// parsing live in `super::ruffle_harness` (mirrors the abc-crate
+/// oracle harness; headless cap exit 3 is accepted like the
+/// windowed `timeout` kill — the exact-vector assertion decides).
 fn run_ruffle(swf: &[u8], tag_name: &str) -> Vec<String> {
-    let bin = std::env::var("RUFFLE_BIN").unwrap_or_else(|_| "/usr/bin/ruffle".into());
-    let dir = std::env::temp_dir().join(format!(
+    let path = std::env::temp_dir().join(format!(
         "mxmlc-optroots-ruffle-{tag_name}-{}.swf",
         std::process::id()
     ));
-    std::fs::write(&dir, swf).expect("write swf");
-    let output = std::process::Command::new("timeout")
-        .args(["-k", "2s", "10s", &bin, "--no-gui", "-g", "gl"])
-        .arg(&dir)
-        .env_remove("WAYLAND_DISPLAY")
-        .env("RUST_LOG", "avm_trace=info,ruffle=info")
-        .output()
-        .expect("spawn timeout/ruffle");
-    let text = String::from_utf8_lossy(&output.stdout);
-    let err = String::from_utf8_lossy(&output.stderr);
-    let mut traces: Vec<String> = Vec::new();
-    for line in text.lines().chain(err.lines()) {
-        let clean = strip_ansi(line);
-        if let Some(pos) = clean.find("avm_trace: ") {
-            traces.push(clean[pos + "avm_trace: ".len()..].to_string());
-        }
-    }
-    traces
+    std::fs::write(&path, swf).expect("write swf");
+    run_ruffle_bounded(&ruffle_bin(), &path)
 }
 
 /// Stage 5b gated Ruffle differential through the real movie
 /// pipeline: the same program linked off vs with explicit
 /// opt-in tree shaking (SWF roots from `link_movie_reported`),
 /// removal asserted, observable traces must match. Gated on
-/// `FLEXSDK_RUFFLE_ORACLE=1` like the abc-crate oracle (see
+/// `FLEXSDK_RUFFLE_ORACLE=1` like the abc-crate oracle; a
+/// `--headless`-capable binary runs display-free, a stock binary
+/// windowed under a display (see
 /// `docs/workflow/optimizer-stage5b.md` for the Xvfb recipe).
 #[test]
 fn ruffle_differential_link_tree_shaking() {
@@ -156,9 +128,12 @@ fn ruffle_differential_link_tree_shaking() {
         eprintln!("skipping Ruffle differential (set FLEXSDK_RUFFLE_ORACLE=1)");
         return;
     }
-    let bin = std::env::var("RUFFLE_BIN").unwrap_or_else(|_| "/usr/bin/ruffle".into());
-    if !std::path::Path::new(&bin).exists() {
-        eprintln!("skipping Ruffle differential (no binary at {bin})");
+    let bin = ruffle_bin();
+    if !bin.is_file() {
+        eprintln!(
+            "skipping Ruffle differential (no binary at {})",
+            bin.display()
+        );
         return;
     }
     let units = vec![flex_linker::LinkUnit::new(

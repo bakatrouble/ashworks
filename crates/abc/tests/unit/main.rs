@@ -63,6 +63,7 @@ mod optimizer_treesshake_roots;
 mod probe_decimal;
 mod probe_numbers;
 mod reader;
+mod ruffle_harness;
 mod structured;
 mod stub;
 mod verify;

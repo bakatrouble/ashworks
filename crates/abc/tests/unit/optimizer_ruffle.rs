@@ -5,16 +5,19 @@
 //! in a minimal SWF, executed under Ruffle, and the observable
 //! `trace()` output is compared (never bytecode/SWF bytes).
 //!
-//! Gated: the desktop binary needs a display (GL context) and does
-//! not exit on its own, so this test only runs when
-//! `FLEXSDK_RUFFLE_ORACLE=1` is set (see
-//! `docs/workflow/optimizer-passes.md` for the Xvfb recipe). Without
-//! the gate (or without the binary) it returns immediately.
-
-use std::process::Command;
+//! Gated: this test only runs when `FLEXSDK_RUFFLE_ORACLE=1` is
+//! set. Binary selection, headless-vs-windowed detection, the
+//! bounded invocation, and trace parsing live in
+//! `super::ruffle_harness`: a `--headless`-capable (vendored)
+//! binary runs display-free, otherwise the desktop binary runs
+//! windowed under a display (see `docs/workflow/optimizer-passes.md`
+//! for the Xvfb recipe). Without the gate (or without the binary)
+//! it returns immediately.
 
 use abc::Emitter;
 use abc::optimizer::file::{optimize_abc, optimize_abc_with, optimize_abc_with_roots};
+
+use super::ruffle_harness::{ruffle_bin, run_ruffle_bounded};
 
 fn emit_no_omit(src: &str) -> Vec<u8> {
     let prog = asc_frontend::parser::parse(src).expect("fixture must parse");
@@ -86,49 +89,18 @@ fn wrap_swf(abc: &[u8], class: &str) -> Vec<u8> {
     out
 }
 
-fn strip_ansi(s: &str) -> String {
-    let mut out = String::with_capacity(s.len());
-    let mut chars = s.chars();
-    while let Some(c) = chars.next() {
-        if c == '\x1b' {
-            for c2 in chars.by_ref() {
-                if c2 == 'm' {
-                    break;
-                }
-            }
-        } else {
-            out.push(c);
-        }
-    }
-    out
-}
-
-/// Run one SWF under Ruffle (bounded by `timeout`) and return the
-/// observable `avm_trace` messages in order.
+/// Run one SWF under Ruffle (bounded by `timeout`, headless when
+/// the binary supports it) and return the observable trace
+/// messages in order; see `super::ruffle_harness` for the exit-code
+/// mapping (headless cap exit 3 is accepted like the windowed
+/// `timeout` kill — the exact-vector assertions decide).
 fn run_ruffle(swf: &[u8], tag_name: &str) -> Vec<String> {
-    let bin = std::env::var("RUFFLE_BIN").unwrap_or_else(|_| "/usr/bin/ruffle".into());
-    let dir = std::env::temp_dir().join(format!(
+    let path = std::env::temp_dir().join(format!(
         "optpasses-ruffle-{}-{tag_name}.swf",
         std::process::id()
     ));
-    std::fs::write(&dir, swf).expect("write swf");
-    let output = Command::new("timeout")
-        .args(["-k", "2s", "10s", &bin, "--no-gui", "-g", "gl"])
-        .arg(&dir)
-        .env_remove("WAYLAND_DISPLAY")
-        .env("RUST_LOG", "avm_trace=info,ruffle=info")
-        .output()
-        .expect("spawn timeout/ruffle");
-    let text = String::from_utf8_lossy(&output.stdout);
-    let err = String::from_utf8_lossy(&output.stderr);
-    let mut traces: Vec<String> = Vec::new();
-    for line in text.lines().chain(err.lines()) {
-        let clean = strip_ansi(line);
-        if let Some(pos) = clean.find("avm_trace: ") {
-            traces.push(clean[pos + "avm_trace: ".len()..].to_string());
-        }
-    }
-    traces
+    std::fs::write(&path, swf).expect("write swf");
+    run_ruffle_bounded(&ruffle_bin(), &path)
 }
 
 const DOC_SRC: &str = "package {\n\
@@ -166,9 +138,12 @@ fn ruffle_differential_optimizer_off_vs_on() {
         eprintln!("skipping Ruffle differential (set FLEXSDK_RUFFLE_ORACLE=1)");
         return;
     }
-    let bin = std::env::var("RUFFLE_BIN").unwrap_or_else(|_| "/usr/bin/ruffle".into());
-    if !std::path::Path::new(&bin).exists() {
-        eprintln!("skipping Ruffle differential (no binary at {bin})");
+    let bin = ruffle_bin();
+    if !bin.is_file() {
+        eprintln!(
+            "skipping Ruffle differential (no binary at {})",
+            bin.display()
+        );
         return;
     }
     // Loop + dead code after return in helper(): dead-code pass fires.
@@ -236,9 +211,12 @@ fn ruffle_differential_tree_shaking() {
         eprintln!("skipping Ruffle differential (set FLEXSDK_RUFFLE_ORACLE=1)");
         return;
     }
-    let bin = std::env::var("RUFFLE_BIN").unwrap_or_else(|_| "/usr/bin/ruffle".into());
-    if !std::path::Path::new(&bin).exists() {
-        eprintln!("skipping Ruffle differential (no binary at {bin})");
+    let bin = ruffle_bin();
+    if !bin.is_file() {
+        eprintln!(
+            "skipping Ruffle differential (no binary at {})",
+            bin.display()
+        );
         return;
     }
     let off = emit_no_omit(TREESHAKE_SRC);
@@ -268,9 +246,12 @@ fn ruffle_differential_pool_cleanup() {
         eprintln!("skipping Ruffle differential (set FLEXSDK_RUFFLE_ORACLE=1)");
         return;
     }
-    let bin = std::env::var("RUFFLE_BIN").unwrap_or_else(|_| "/usr/bin/ruffle".into());
-    if !std::path::Path::new(&bin).exists() {
-        eprintln!("skipping Ruffle differential (no binary at {bin})");
+    let bin = ruffle_bin();
+    if !bin.is_file() {
+        eprintln!(
+            "skipping Ruffle differential (no binary at {})",
+            bin.display()
+        );
         return;
     }
     let off = emit_no_omit(DOC_SRC);

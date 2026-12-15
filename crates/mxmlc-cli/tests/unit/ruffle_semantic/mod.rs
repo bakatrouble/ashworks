@@ -11,13 +11,15 @@
 //! `FLEXSDK_RUFFLE_ORACLE=1`, `$FLEX_HOME` pointing at the binary SDK,
 //! and a Ruffle binary (`$FLEXSDK_RUFFLE_BIN`, else `$RUFFLE_BIN`,
 //! else `/usr/bin/ruffle`). Without the gate the test returns
-//! immediately, so the normal gate stays display-free. With
-//! `FLEXSDK_RUFFLE_HEADLESS=1` the binary is the vendored headless
-//! build and runs display-less (no Xvfb; see
-//! `docs/workflow/ruffle-headless.md`); otherwise, when no `DISPLAY`
-//! is set the harness spawns its own Xvfb (never `:99`-`:106`,
-//! killed by PID at test end) and a caller-provided `DISPLAY` is
-//! used as-is. See `docs/workflow/ruffle-semantic-tests.md`.
+//! immediately, so the normal gate stays display-free. When the
+//! selected binary is headless-capable (explicit
+//! `RUFFLE_HEADLESS`/`FLEXSDK_RUFFLE_HEADLESS`, else a `--help`
+//! probe — see `crate::ruffle_harness`) it runs display-less (no
+//! Xvfb; see `docs/workflow/ruffle-headless.md`); otherwise, when
+//! no `DISPLAY` is set the harness spawns its own Xvfb (never
+//! `:99`-`:106`, killed by PID at test end) and a caller-provided
+//! `DISPLAY` is used as-is. See
+//! `docs/workflow/ruffle-semantic-tests.md`.
 
 mod player;
 
@@ -216,7 +218,7 @@ fn ruffle_semantic_cases_match_reference() {
     );
     // Headless mode needs no display at all (and spawns no Xvfb);
     // otherwise the guard below owns the display for the whole test.
-    let headless = headless_enabled();
+    let headless = headless_enabled(&ruffle);
     let display_guard = if headless { None } else { ensure_display() };
     if !headless && display_guard.is_none() {
         return;
