@@ -6,7 +6,6 @@
 //! `createText()` body for one text element. See `super::text`.
 
 use super::text::{TextChild, TextTree, format_string};
-use crate::java_hash::hashmap_iteration_order_sized;
 use std::collections::HashMap;
 
 /// ATE element kinds the generator instantiates.
@@ -231,10 +230,11 @@ fn classify_attr(kind: VarKind, attr: &str) -> AttrAction {
     }
 }
 
-/// Java `generateAttributes` iteration: attributes in
-/// `HashMap(4)` bucket order (insertion = document order).
+/// Attribute emission in document (first-seen) order, deduped like
+/// `Map.put`: first position, last value. Each attribute assigns a
+/// distinct property/style on the generated element, so order has
+/// no semantic effect.
 fn generate_attributes(node: &TextTree, kind: VarKind, info: &VarInfo, buf: &mut String) {
-    // Dedup like `Map.put`: first position, last value.
     let mut keys: Vec<String> = Vec::new();
     let mut values: HashMap<String, String> = HashMap::new();
     for (name, value) in &node.attrs {
@@ -243,8 +243,7 @@ fn generate_attributes(node: &TextTree, kind: VarKind, info: &VarInfo, buf: &mut
         }
         values.insert(name.clone(), value.clone());
     }
-    for idx in hashmap_iteration_order_sized(&keys, 4) {
-        let name = &keys[idx];
+    for name in &keys {
         let value = &values[name.as_str()];
         match classify_attr(kind, name) {
             AttrAction::DirectQuoted => {

@@ -225,9 +225,9 @@ pub fn check_embed_with_context(
     checker.diags
 }
 
-/// Attribute gate in Java `HashMap` iteration order
-/// (`AbstractTranscoder.java:101-112`); false when a diagnostic was
-/// pushed and the caller stops.
+/// Attribute gate in sorted attribute-name order (deterministic
+/// first-diagnostic choice); false when a diagnostic was pushed
+/// and the caller stops.
 fn attribute_gate(
     meta: &EmbedMeta,
     transcoder: &transcode::Transcoder,
@@ -237,9 +237,7 @@ fn attribute_gate(
     let mut names: Vec<String> = meta.args.iter().map(|(k, _)| k.clone()).collect();
     names.sort();
     names.dedup();
-    let order = crate::java_hash::hashmap_iteration_order(&names);
-    for index in order {
-        let attr = &names[index];
+    for attr in &names {
         // `AbstractTranscoder.transcode` skips (`:104-108`): `_` keys,
         // source/mimeType/exportSymbol (case-insensitive), original.
         if attr.starts_with('_')

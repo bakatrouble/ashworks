@@ -16,10 +16,10 @@
 //! tab cannot appear in XML text, so the `\x<N>X` arm has no
 //! XML-reachable consumer input.)
 
-use flex_media::fxg_text_wrappers_with_seed;
+use flex_media::fxg_text_wrappers;
 
 fn only_wrapper(view: &str, class: &str) -> flex_media::FxgTextWrapper {
-    let wrappers = fxg_text_wrappers_with_seed(view.as_bytes(), "fxg.views", class, 42);
+    let wrappers = fxg_text_wrappers(view.as_bytes(), "fxg.views", class);
     assert_eq!(wrappers.len(), 1, "wrappers: {wrappers:?}");
     wrappers.into_iter().next().unwrap()
 }

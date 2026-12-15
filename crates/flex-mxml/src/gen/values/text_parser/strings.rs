@@ -171,7 +171,7 @@ pub(crate) fn is_array_text(text: &str) -> bool {
 
 /// `TextParser.isEmptyArray` (`TextParser.java:1065-1076`).
 pub(crate) fn is_empty_array_text(text: &str) -> bool {
-    is_array_text(text) && java_trim(&text[1..text.len() - 1]).is_empty()
+    is_array_text(text) && control_trim(&text[1..text.len() - 1]).is_empty()
 }
 
 /// `TextParser.parseBoolean` (`TextParser.java:820-825`): note the
@@ -286,7 +286,7 @@ fn is_reserved_word(s: &str) -> bool {
 /// `isQualifiedName` (`TextParser.java:1166-1169`): dotted
 /// identifiers, whole text not a reserved word.
 pub(crate) fn parse_class_name(text: &str) -> Option<String> {
-    let name = java_trim(text);
+    let name = control_trim(text);
     let qualified = !name.is_empty()
         && name.split('.').all(|part| {
             !part.is_empty()
@@ -312,7 +312,7 @@ pub fn parse_string_list(text: Option<&str>) -> Vec<String> {
     let wrapped;
     let work: &str = match text {
         Some(t) => {
-            let trimmed = java_trim(t);
+            let trimmed = control_trim(t);
             if !is_array_text(trimmed) {
                 wrapped = format!("[{t}]");
                 &wrapped
@@ -351,7 +351,7 @@ pub fn parse_string_list(text: Option<&str>) -> Vec<String> {
                 if in_quotes {
                     buffer.push(c);
                 } else {
-                    result.push(java_trim(&buffer).to_string());
+                    result.push(control_trim(&buffer).to_string());
                     buffer.clear();
                 }
             }
@@ -379,8 +379,10 @@ pub(crate) fn analyze_scoped_name(name: &str) -> Option<(&str, &str)> {
     }
 }
 
-/// Java `String.trim` (`TextParser.java:488,516,858`): strip
-/// leading/trailing chars `<= ' '`.
-pub(crate) fn java_trim(s: &str) -> &str {
+/// Strip leading/trailing chars `<= ' '` (the mxml text-parser
+/// trim rule `TextParser.java:488,516,858`): authored values may
+/// carry control whitespace that Unicode `trim` would not strip
+/// (and vice versa), so the rule is part of the input grammar.
+pub(crate) fn control_trim(s: &str) -> &str {
     s.trim_matches(|c: char| c <= ' ')
 }

@@ -14,7 +14,7 @@ mod strings;
 pub(crate) use numbers::{
     java_double_to_string, parse_int, parse_number, parse_percentage, parse_uint,
 };
-pub(crate) use strings::java_trim;
+pub(crate) use strings::control_trim;
 use strings::unformat_string;
 pub(crate) use strings::{
     analyze_scoped_name, cleanup_at_function_escapes, cleanup_binding_escapes, find_closing_token,
@@ -190,7 +190,7 @@ fn parse_array_internal(
     coerce_singleton: bool,
     flags: TextFlags,
 ) -> Option<Result<Vec<ParsedValue>, Vec<TextParseDiag>>> {
-    let trimmed = java_trim(text);
+    let trimmed = control_trim(text);
     if flags.ignore_array_syntax || !is_array_text(trimmed) {
         return if coerce_singleton {
             Some(parse_value(text, element_type, "*", flags).map(|element| vec![element]))
@@ -229,7 +229,7 @@ fn parse_array_internal(
                 if in_quotes {
                     buffer.push(c);
                 } else {
-                    let element_text = java_trim(&buffer).to_string();
+                    let element_text = control_trim(&buffer).to_string();
                     buffer.clear();
                     match parse_value(&element_text, element_type, "*", element_flags) {
                         Ok(element) => result.push(element),
@@ -248,7 +248,7 @@ fn parse_array_internal(
 /// diagnostics drop with its null result exactly as in Java (with
 /// the `*` element type this port passes, elements never fail).
 fn parse_object(text: &str, element_type: &str, flags: TextFlags) -> ParsedValue {
-    let temp = java_trim(text);
+    let temp = control_trim(text);
     if let Some(b) = parse_boolean(temp) {
         return ParsedValue::Boolean(b);
     }
@@ -320,7 +320,7 @@ pub(crate) fn parse_value(
             }
             None => Err(invalid(text, type_name, element_type)),
         },
-        "Function" => Ok(ParsedValue::Bare(java_trim(text).to_string())),
+        "Function" => Ok(ParsedValue::Bare(control_trim(text).to_string())),
         ty if super::accepts_class_ref(Some(ty)) => parse_class_name(text)
             .map(ParsedValue::Bare)
             .ok_or_else(|| invalid(text, type_name, element_type)),

@@ -1,18 +1,19 @@
-//! FXG text wrapper generation tests (slice G): seeded
-//! `fxg_text_wrappers_with_seed` output pinned against the
-//! reference `FlexFXG2SWFTranscoder.flexText` generation
+//! FXG text wrapper generation tests (slice G):
+//! `fxg_text_wrappers` output (deterministic counter names,
+//! document-order attributes) against the reference
+//! `FlexFXG2SWFTranscoder.flexText` generation shape
 //! (keep-generated fxg-14/19/23 + crafted graphic-attr probe).
 
 use flex_media::{
-    FxgMapping, FxgPiece, FxgTarget, fxg_text_wrappers_with_seed, fxg_to_swf,
-    fxg_to_swf_with_class, transcode_fxg,
+    FxgMapping, FxgPiece, FxgTarget, fxg_text_wrappers, fxg_to_swf, fxg_to_swf_with_class,
+    transcode_fxg,
 };
 
 const FXG14: &str = "<Graphic xmlns=\"http://ns.adobe.com/fxg/2008\" version=\"2.0\" viewWidth=\"100\" viewHeight=\"100\"><RichText color=\"#112233\" fontSize=\"14\"><content><p><span>Rich </span></p><div><p><span>block</span></p></div></content></RichText></Graphic>";
 const FXG19: &str = "<Graphic xmlns=\"http://ns.adobe.com/fxg/2008\" version=\"2.0\" viewWidth=\"100\" viewHeight=\"100\"><RichText blockProgression=\"rl\" direction=\"ltr\" justificationRule=\"space\" leadingModel=\"auto\" textAlign=\"center\"><content><p textAlign=\"justify\"><span fontStyle=\"italic\">Hi </span><a href=\"http://example.com\">link</a><tcy>12</tcy><br/><tab/>x</p></content></RichText></Graphic>";
 
 fn only_wrapper(view: &str, class: &str) -> flex_media::FxgTextWrapper {
-    let wrappers = fxg_text_wrappers_with_seed(view.as_bytes(), "fxg.views", class, 42);
+    let wrappers = fxg_text_wrappers(view.as_bytes(), "fxg.views", class);
     assert_eq!(wrappers.len(), 1, "wrappers: {wrappers:?}");
     wrappers.into_iter().next().unwrap()
 }
@@ -30,16 +31,16 @@ fn assert_order(source: &str, needles: &[&str]) {
 #[test]
 fn fxg14_wrapper_matches_reference_shape() {
     let wrapper = only_wrapper(FXG14, "x14");
-    // JavaRandom(seed 42) first nextInt is -1170105035; the
-    // negative sign renders as '_' (createUniqueName).
-    assert_eq!(wrapper.class_name, "x14_Text_1170105035");
-    assert_eq!(wrapper.qualified_name, "fxg.views.x14_Text_1170105035");
+    // Deterministic counter suffix (phase-out of the reference's
+    // unseeded-Random suffix): first text root is `_Text0`.
+    assert_eq!(wrapper.class_name, "x14_Text0");
+    assert_eq!(wrapper.qualified_name, "fxg.views.x14_Text0");
     // Reference generated-unit naming uses path separators
     // (link-report staged evidence fxg-14/19/23).
-    assert_eq!(wrapper.unit_name, "fxg/views/x14_Text_1170105035.as");
+    assert_eq!(wrapper.unit_name, "fxg/views/x14_Text0.as");
     let s = &wrapper.source;
     assert!(s.starts_with("package fxg.views\n{\n\nimport flash.events.Event;\n"));
-    assert!(s.contains("public class x14_Text_1170105035 extends SpriteVisualElement\n"));
+    assert!(s.contains("public class x14_Text0 extends SpriteVisualElement\n"));
     assert!(s.contains("        this.nestedSpriteVisualElement = true;\n"));
     assert_order(
         s,
@@ -69,17 +70,17 @@ fn fxg14_wrapper_matches_reference_shape() {
 }
 
 #[test]
-fn fxg19_styles_hashmap_order_and_inline_kinds() {
+fn fxg19_styles_document_order_and_inline_kinds() {
     let wrapper = only_wrapper(FXG19, "x19");
     assert_order(
         &wrapper.source,
         &[
-            // HashMap(4) bucket order, not document order.
+            // Document order (phase-out of HashMap(4) bucket order).
+            "textElement.setStyle(\"blockProgression\", \"rl\");",
+            "textElement.setStyle(\"direction\", \"ltr\");",
             "textElement.setStyle(\"justificationRule\", \"space\");",
             "textElement.setStyle(\"leadingModel\", \"auto\");",
             "textElement.setStyle(\"textAlign\", \"center\");",
-            "textElement.setStyle(\"blockProgression\", \"rl\");",
-            "textElement.setStyle(\"direction\", \"ltr\");",
             "paragraphElement.textAlign = \"justify\";",
             "spanElement.fontStyle = \"italic\";",
             "spanContent.push(\"Hi \");",
@@ -96,22 +97,21 @@ fn fxg19_styles_hashmap_order_and_inline_kinds() {
 
 #[test]
 fn graphic_attrs_on_richtext_assign_directly() {
-    // Crafted probe (reference-pinned): x/y/width/height/alpha/
-    // visible assign directly (unquoted), id quoted, fontSize a
-    // style — all in HashMap(4) order.
+    // Crafted probe: x/y/width/height/alpha/visible assign directly
+    // (unquoted), id quoted, fontSize a style — all in document order.
     let view = "<Graphic xmlns=\"http://ns.adobe.com/fxg/2008\" version=\"2.0\"><RichText x=\"5\" y=\"6\" width=\"70\" height=\"80\" alpha=\"0.5\" visible=\"true\" id=\"foo\" fontSize=\"12\"><content><p><span>T</span></p></content></RichText></Graphic>";
     let wrapper = only_wrapper(view, "xp");
     assert_order(
         &wrapper.source,
         &[
-            "textElement.visible = true;",
-            "textElement.alpha = 0.5;",
             "textElement.x = 5;",
-            "textElement.width = 70;",
             "textElement.y = 6;",
-            "textElement.setStyle(\"fontSize\", \"12\");",
-            "textElement.id = \"foo\";",
+            "textElement.width = 70;",
             "textElement.height = 80;",
+            "textElement.alpha = 0.5;",
+            "textElement.visible = true;",
+            "textElement.id = \"foo\";",
+            "textElement.setStyle(\"fontSize\", \"12\");",
         ],
     );
 }
@@ -226,7 +226,7 @@ fn textgraphic_classifies_wrapper_and_emits_empty_group() {
 #[test]
 fn img_and_blendmode_roots_gate_generation() {
     let img_view = "<Graphic xmlns=\"http://ns.adobe.com/fxg/2008\" version=\"2.0\"><RichText><content><p><span><img source=\"a.png\"/></span></p></content></RichText></Graphic>";
-    assert!(fxg_text_wrappers_with_seed(img_view.as_bytes(), "fxg.views", "xi", 42).is_empty());
+    assert!(fxg_text_wrappers(img_view.as_bytes(), "fxg.views", "xi").is_empty());
     let blend_view = "<Graphic xmlns=\"http://ns.adobe.com/fxg/2008\" version=\"2.0\"><RichText blendMode=\"multiply\"><content><p><span>t</span></p></content></RichText></Graphic>";
-    assert!(fxg_text_wrappers_with_seed(blend_view.as_bytes(), "fxg.views", "xb", 42).is_empty());
+    assert!(fxg_text_wrappers(blend_view.as_bytes(), "fxg.views", "xb").is_empty());
 }

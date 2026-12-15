@@ -42,7 +42,7 @@
 //! sniffing (`svg.rs::svgz_gzip_input_parses`), and
 //! `parse_unicode_ranges` grammar (`font.rs`).
 
-use flex_media::fxg::{fxg_text_wrappers_with_seed, fxg_to_swf, validate_fxg};
+use flex_media::fxg::{fxg_text_wrappers, fxg_to_swf, validate_fxg};
 use flex_media::{EmbedMeta, TranscoderKind, check_embed, transcode_png};
 
 const NS: &str = "http://ns.adobe.com/fxg/2008";
@@ -245,7 +245,7 @@ fn cdata_text_reaches_rich_text_wrapper() {
         "<Graphic xmlns=\"http://ns.adobe.com/fxg/2008\" version=\"2.0\">",
         "<RichText><content><p><![CDATA[a < b & c]]></p></content></RichText></Graphic>"
     );
-    let wrappers = fxg_text_wrappers_with_seed(view.as_bytes(), "pkg", "View", 42);
+    let wrappers = fxg_text_wrappers(view.as_bytes(), "pkg", "View");
     assert_eq!(wrappers.len(), 1, "one text wrapper: {wrappers:?}");
     assert!(
         wrappers[0].source.contains("a < b & c"),
@@ -260,7 +260,7 @@ fn cdata_text_reaches_rich_text_wrapper() {
         "<Graphic xmlns=\"http://ns.adobe.com/fxg/2008\" version=\"2.0\">",
         "<RichText><content><p>hello cdata</p></content></RichText></Graphic>"
     );
-    let wrappers = fxg_text_wrappers_with_seed(plain.as_bytes(), "pkg", "View", 42);
+    let wrappers = fxg_text_wrappers(plain.as_bytes(), "pkg", "View");
     assert_eq!(wrappers.len(), 1);
     assert!(
         wrappers[0].source.contains("hello cdata"),
