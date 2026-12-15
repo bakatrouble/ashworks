@@ -1,0 +1,26 @@
+{
+  "name": "spark-tilegroup",
+  "tier": 1,
+  "kind": "mxml",
+  "src": "frameworks/tests/basicTests/spark/views/TileGroupTests.mxml",
+  "src_sha256": "3bb21f2f01ee125925d85847b0a21b19d922f68cf06096475532bc8befd17b05",
+  "src_bytes": 1600,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "f9a514bc351376ad44030816e8b87ba041f7ad05e58dc9270c9b01f743d9e524",
+  "swf_bytes": 202232,
+  "swf_uncompressed_bytes": 429302,
+  "swf_stable": true,
+  "swf_masked_sha256": "67e17176a871aba8f603b81faec72f7025b143ca1cf09c0b021a74b88a417ace",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 5,
+  "bless_flake_runs": [],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

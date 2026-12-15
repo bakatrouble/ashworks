@@ -62,3 +62,6 @@ hierarchicalcollectionviewcursor-tests	3	as	frameworks/tests/unitTests/mx/collec
 list-with-mxml-binding	3	mxml	frameworks/projects/spark/tests/spark/components/_ListWithMXMLBinding.mxml	
 spark-buttonbar	1	mxml	frameworks/tests/basicTests/spark/views/ButtonBarTests.mxml	
 spark-panelcontrolbar	1	mxml	frameworks/tests/basicTests/spark/views/PanelControlBarTests.mxml	
+spark-bordercontainer	1	mxml	frameworks/tests/basicTests/spark/views/BorderContainerTests.mxml	
+spark-image	1	mxml	frameworks/tests/basicTests/spark/views/ImageTests.mxml	
+spark-tilegroup	1	mxml	frameworks/tests/basicTests/spark/views/TileGroupTests.mxml	
