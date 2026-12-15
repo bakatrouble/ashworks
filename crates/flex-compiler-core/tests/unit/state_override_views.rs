@@ -112,3 +112,78 @@ fn explicit_state_override_children_get_views() {
         "non-UIComponent override must not publish an id:\n{code}"
     );
 }
+
+/// A state-specific style on a component *inside* an inline
+/// `<fx:Component>` companion resolves through the same type table as
+/// the host document: Java lowers the inline body as its own unit
+/// (`InterfaceCompiler.createInlineComponentUnit`,
+/// InterfaceCompiler.java:1418-1473) against the shared `TypeTable`,
+/// so `DeclarationHandler.invoke` (`DeclarationHandler.java:115-121`)
+/// finds `spark.components.Label`'s `color` style (`[Style(name=
+/// "color", format="Color")]` via `BasicInheritingTextStyles.as:93`)
+/// and `StatesModel.generatePropertyOverrides`
+/// (StatesModel.java:795-796) emits `SetStyleOverride`, not
+/// `SetPropertyOverride`. Needs `FLEX_HOME` (skip precedent above).
+#[test]
+fn inline_companion_descendant_style_becomes_setstyle() {
+    let flex = std::env::var("FLEX_HOME").unwrap_or_default();
+    if flex.is_empty() {
+        eprintln!("SKIP inline_companion_descendant_style: no FLEX_HOME");
+        return;
+    }
+    let libs = format!("{flex}/frameworks/libs");
+    let (asc, mxml, css, swc) = (
+        AscAdapter::new(),
+        MxmlAdapter::new(),
+        CssAdapter::new(),
+        SwcAdapter::new(),
+    );
+    let mut bench = NullBenchmark;
+    let mut driver = Driver::new(
+        CompileConfig::default(),
+        vec![&asc as &dyn SubCompiler, &mxml, &swc, &css],
+        &mut bench,
+    );
+    let mut symbols = seeded_symbols(&libs);
+    let mut pre = NoPreLink;
+    let source = "<s:Application xmlns:fx=\"http://ns.adobe.com/mxml/2009\" \
+        xmlns:s=\"library://ns.adobe.com/flex/spark\" \
+        xmlns:mx=\"library://ns.adobe.com/flex/mx\">\
+        <s:List id=\"list\"><s:itemRenderer><fx:Component>\
+        <s:ItemRenderer>\
+        <s:states><s:State name=\"normal\"/><s:State name=\"hovered\"/></s:states>\
+        <s:Label text=\"x\" color.hovered=\"0xFF0000\"/>\
+        </s:ItemRenderer></fx:Component></s:itemRenderer></s:List>\
+        </s:Application>";
+    let roots = vec![Source::inline("Main.mxml", mime::MXML, source.to_string())];
+    let input = driver
+        .compile(roots, &mut symbols, &mut pre)
+        .expect("inline-renderer document must compile");
+    // The inline companion's generated code rides the host unit
+    // context until the PreLink batch materializes it
+    // (`mxml.extra_unit.<Class>`, renderer_units::record).
+    let host = input
+        .units
+        .iter()
+        .find(|unit| unit.source_name.ends_with("Main.mxml"))
+        .expect("host unit");
+    let code = host
+        .context
+        .get("mxml.extra_unit.MainInnerClass0")
+        .expect("inline companion generated code")
+        .to_string();
+    assert!(
+        code.contains("new mx.states.SetStyle().initializeFromObject({"),
+        "Label.color style override must emit SetStyleOverride:\n{code}"
+    );
+    assert!(
+        code.contains("name: \"color\", value: 16711680"),
+        "Label.color style value missing:\n{code}"
+    );
+    assert_eq!(
+        code.matches("new mx.states.SetProperty().initializeFromObject({")
+            .count(),
+        0,
+        "no property override may be emitted for a style:\n{code}"
+    );
+}

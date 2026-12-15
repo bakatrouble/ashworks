@@ -19,6 +19,8 @@ const ATTR_NAMES: &[&str] = &[
     "baseline",
     // Layout constraint properties on `spark.core.SpriteVisualElement`
     // (`AnimateConstraintsTests.mxml`); the real harvest sees the setters.
+    // `bottom` also on `spark.primitives.supportClasses.GraphicElement`
+    // (`GraphicElement.as:589`; `MXItemRendererTests.mxml`).
     "bottom",
     // `mx.charts.CategoryAxis.categoryField` setter
     // (`CategoryAxis.as:242`, `ChartsTests.mxml`).
@@ -53,6 +55,11 @@ const ATTR_NAMES: &[&str] = &[
     // (`Animation.as:310`, `AnimateConstraintsTests.mxml` Parallel).
     "duration",
     "enabled",
+    // `editable` on `mx.controls.DataGrid` (`DataGrid.as:1488`) and
+    // `focusEnabled` on `mx.core.UIComponent` (`UIComponent.as:5007`)
+    // — the real harvest sees each on the named class
+    // (`MXItemRendererTests.mxml`).
+    "editable",
     "encoding",
     "errorText",
     "excludeFrom",
@@ -60,6 +67,7 @@ const ATTR_NAMES: &[&str] = &[
     // `spark.collections.Sort` extends it, `SortTests.mxml`).
     "fields",
     "firstName",
+    "focusEnabled",
     "fontFamily",
     "fontLookup",
     "fontSize",
@@ -207,6 +215,15 @@ impl ComponentModel for GoldenModel {
         }
         for name in ["color", "backgroundColor"] {
             info.style_formats.insert(name.into(), Some("Color".into()));
+        }
+        // `spark.components.Label.color` is a style
+        // (`[Style(name="color", type="uint", format="Color",
+        // inherit="yes")]`, BasicInheritingTextStyles.as:93, included
+        // at Label.as:63) — the real harvest sees it on Label, not on
+        // e.g. `spark.primitives.SolidColor`, whose `color` is a
+        // property.
+        if qname == "spark.components.Label" {
+            info.styles.insert("color".into(), Some("uint".into()));
         }
         // Percent proxies and Array-typed properties.
         for (name, proxy) in [("width", "percentWidth"), ("height", "percentHeight")] {

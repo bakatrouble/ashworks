@@ -15,6 +15,7 @@ use std::collections::{HashMap, HashSet};
 use flex_mxml::dom::{Document, Node, Tag};
 use flex_mxml::r#gen::{
     ComponentInfo, PackageClassCheck, resolve_tag_class, rpc_operation_class, service_tag,
+    state_tag,
 };
 
 use crate::SourcePath;
@@ -36,18 +37,26 @@ pub(crate) fn collect_views(
     }
 }
 
-/// Add merged views for the root classes of generated renderer
+/// Add merged views for every component class in generated renderer
 /// companions (`itemRenderer` inline `<fx:Component>` bodies and
 /// named renderer source files). The generator lowers those bodies
-/// as separate documents whose watched class is the renderer root
-/// (Java `DataBindingFirstPassEvaluator.findEvents` on the
-/// generated renderer class, whose base is that root class), so
-/// root-segment `[Bindable]` events — e.g. an inherited getter
-/// with a declared positional bindable event — resolve through the same
-/// model the enclosing document uses. The enclosing document's
-/// tag walk never reaches the inline root or the named file's
-/// root, so harvest them here by the generator's own shapes
-/// (`inline_document` / the source-path renderer provider).
+/// as separate documents (Java
+/// `InterfaceCompiler.createInlineComponentUnit`,
+/// InterfaceCompiler.java:1418-1473: a generated source of the same
+/// unit, built against the shared `TypeTable`), so *descendant*
+/// tags resolve through the same model as the enclosing document —
+/// e.g. a state-specific style on an inner `spark.components.Label`
+/// (`color.hovered`) must find the Label style view for
+/// `DeclarationHandler.invoke`'s `type.getStyle` step
+/// (DeclarationHandler.java:115-121), and the renderer root's
+/// inherited `[Bindable]` events
+/// (`DataBindingFirstPassEvaluator.findEvents` on the generated
+/// renderer class, whose base is that root class) resolve likewise.
+/// The enclosing document's tag walk never reaches inside an inline
+/// body or a named file, so harvest the whole companion subtree
+/// here by the generator's own shapes (`inline_document` / the
+/// source-path renderer provider), mirroring the `component_tags`
+/// predicate.
 #[allow(
     clippy::too_many_arguments,
     reason = "mirrors collect_views plus the renderer resolution inputs (check, source path)"
@@ -62,7 +71,7 @@ pub(crate) fn collect_renderer_views(
 ) {
     let mut tags = Vec::new();
     let mut seen = HashSet::new();
-    renderer_root_tags(&doc.root, source_path, &mut seen, &mut tags);
+    companion_tags(&doc.root, source_path, &mut seen, &mut tags);
     for tag in tags {
         let Some(class) = resolve_tag_class(&tag, check) else {
             continue;
@@ -76,49 +85,91 @@ pub(crate) fn collect_renderer_views(
     }
 }
 
-/// Root tags of renderer companions under `node`: the first
-/// component element of each inline `<fx:Component>` body, and the
-/// root element of each named `itemRenderer="…"` source document
-/// (recursed into, so nested renderers resolve too).
-fn renderer_root_tags(
+/// Every component tag the generator may look up while lowering a
+/// renderer companion under `node`: all component elements of each
+/// inline `<fx:Component>` body (root included) and of each named
+/// `itemRenderer="…"` source document (recursed into, so nested
+/// renderers resolve too). Outside a companion subtree only named
+/// `itemRenderer` references are followed — the enclosing document's
+/// own tags are already harvested by the `component_tags` walk, and
+/// collecting them again here would be a no-op dedup anyway.
+fn companion_tags(
     node: &Node,
     source_path: Option<&SourcePath>,
     seen: &mut HashSet<String>,
     out: &mut Vec<Tag>,
 ) {
-    match node {
-        Node::InlineComponent { children, .. } => {
-            let root = children
-                .iter()
-                .filter(|child| !matches!(child, Node::Text(_)))
-                .find_map(|child| match child {
-                    Node::Component { tag, .. } => Some(tag.clone()),
-                    _ => None,
-                });
-            if let Some(tag) = root {
-                out.push(tag);
+    fn walk(
+        node: &Node,
+        in_companion: bool,
+        source_path: Option<&SourcePath>,
+        seen: &mut HashSet<String>,
+        out: &mut Vec<Tag>,
+    ) {
+        match node {
+            // Inline bodies lower as separate documents sharing the
+            // host type table (above): harvest their whole subtree.
+            Node::InlineComponent { children, .. } => {
+                for child in children {
+                    walk(child, true, source_path, seen, out);
+                }
+            }
+            Node::State { line, children, .. } => {
+                if in_companion {
+                    out.push(state_tag(*line));
+                }
+                for child in children {
+                    walk(child, in_companion, source_path, seen, out);
+                }
+            }
+            Node::Component {
+                tag,
+                attributes,
+                children,
+            }
+            | Node::Application {
+                tag,
+                attributes,
+                children,
+            }
+            | Node::Anonymous {
+                tag,
+                attributes,
+                children,
+            } => {
+                // Same predicate as `component_tags`: lowercase
+                // elements are initializers, not components.
+                if in_companion
+                    && (!tag.local.starts_with(|c: char| c.is_ascii_lowercase())
+                        || matches!(
+                            tag.local.as_str(),
+                            "operation" | "method" | "arguments" | "request"
+                        ))
+                {
+                    out.push(tag.clone());
+                }
+                for attr in attributes.iter().filter(|attr| attr.name == "itemRenderer") {
+                    let name = attr.value.trim();
+                    if name.is_empty() || !seen.insert(name.to_string()) {
+                        continue;
+                    }
+                    let Some(named) = named_document(source_path, name) else {
+                        continue;
+                    };
+                    walk(&named.root, true, source_path, seen, out);
+                }
+                for child in children {
+                    walk(child, in_companion, source_path, seen, out);
+                }
+            }
+            _ => {
+                for child in children_of(node) {
+                    walk(child, in_companion, source_path, seen, out);
+                }
             }
         }
-        Node::Component { attributes, .. } | Node::Application { attributes, .. } => {
-            for attr in attributes.iter().filter(|attr| attr.name == "itemRenderer") {
-                let name = attr.value.trim();
-                if name.is_empty() || !seen.insert(name.to_string()) {
-                    continue;
-                }
-                let Some(named) = named_document(source_path, name) else {
-                    continue;
-                };
-                if let Some(tag) = document_root_tag(&named) {
-                    out.push(tag);
-                }
-                renderer_root_tags(&named.root, source_path, seen, out);
-            }
-        }
-        _ => {}
     }
-    for child in children_of(node) {
-        renderer_root_tags(child, source_path, seen, out);
-    }
+    walk(node, false, source_path, seen, out);
 }
 
 /// Named renderer source document via the source path (the same
@@ -129,16 +180,6 @@ fn named_document(source_path: Option<&SourcePath>, name: &str) -> Option<Docume
     let file = source_path?.find_file(name).ok()??;
     let text = std::fs::read_to_string(file).ok()?;
     flex_mxml::parser::parse(&text).ok()
-}
-
-/// Root element tag of a parsed document.
-fn document_root_tag(doc: &Document) -> Option<Tag> {
-    match &doc.root {
-        Node::Application { tag, .. }
-        | Node::Component { tag, .. }
-        | Node::Anonymous { tag, .. } => Some(tag.clone()),
-        _ => None,
-    }
 }
 
 fn children_of(node: &Node) -> &[Node] {

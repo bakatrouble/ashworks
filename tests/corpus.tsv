@@ -84,6 +84,7 @@ halo-textarea	1	mxml	frameworks/tests/basicTests/halo/views/TextAreaTests.mxml
 halo-textinput	1	mxml	frameworks/tests/basicTests/halo/views/TextInputTests.mxml	
 halo-text	1	mxml	frameworks/tests/basicTests/halo/views/TextTests.mxml	
 halo-tree	1	mxml	frameworks/tests/basicTests/halo/views/TreeTests.mxml	
+halo-mxitemrenderer	1	mxml	frameworks/tests/basicTests/halo/views/MXItemRendererTests.mxml	
 spark-deferredinstantiation	1	mxml	frameworks/tests/basicTests/spark/views/DeferredInstantiationTests.mxml	swf-order-unstable
 spark-designlayer	1	mxml	frameworks/tests/basicTests/spark/views/DesignLayerTests.mxml	
 spark-listdragdrop	1	mxml	frameworks/tests/basicTests/spark/views/ListDragDropTests.mxml	
