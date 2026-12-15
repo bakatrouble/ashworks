@@ -128,81 +128,96 @@ mod assemble;
 
 impl SwcContext {
     /// Number of SWC assignments that resolved in the cache.
+    #[must_use]
     pub fn loaded(&self) -> usize {
         self.loaded
     }
 
     /// Number of merged definitions.
+    #[must_use]
     pub fn def_count(&self) -> usize {
         self.merged.len()
     }
 
     /// All defs compiled only for type checking (external + RSL).
     /// Mirrors `CompilerSwcContext.getExterns`.
+    #[must_use]
     pub fn externs(&self) -> &HashSet<String> {
         &self.externs
     }
 
     /// All defs force-linked (`-include-libraries`).
     /// Mirrors `CompilerSwcContext.getIncludes`.
+    #[must_use]
     pub fn includes(&self) -> &HashSet<String> {
         &self.includes
     }
 
     /// `(namespace-uri, tag-name)` → class name mappings.
+    #[must_use]
     pub fn name_mappings(&self) -> &HashMap<(String, String), String> {
         &self.name_mappings
     }
 
     /// Duplicate `(uri, name)` claims (Java throws here; recorded instead).
+    #[must_use]
     pub fn mapping_conflicts(&self) -> &[MappingConflict] {
         &self.mapping_conflicts
     }
 
     /// Packages present in the merged defs (`hasPackage`).
+    #[must_use]
     pub fn packages(&self) -> &HashSet<String> {
         &self.packages
     }
 
     /// Merged `<files>` entries (newest mtime wins).
+    #[must_use]
     pub fn files(&self) -> &HashMap<String, FileRef> {
         &self.files
     }
 
     /// `true` when `hasDefinition` holds for `id`.
+    #[must_use]
     pub fn has_definition(&self, id: &str) -> bool {
         self.lookup_def(id).is_some()
     }
 
     /// `true` when `hasPackage` holds for `package`.
+    #[must_use]
     pub fn has_package(&self, package: &str) -> bool {
         self.packages.contains(package)
     }
 
     /// Look up a definition (`:`- and `.`-tolerant).
     /// Mirrors `CompilerSwcContext.getSource` before `Source` creation.
+    #[must_use]
     pub fn lookup_def(&self, id: &str) -> Option<&DefHit> {
         let key = crate::names::normalize_def(id);
         self.merged.get(&key)
     }
 
     /// Linkage of the winning script for `id`, if any.
+    #[must_use]
     pub fn linkage_of(&self, id: &str) -> Option<Linkage> {
         self.lookup_def(id).map(|h| h.linkage)
     }
 
     /// `true` when the winning def is extern (type-check only).
+    #[must_use]
     pub fn is_extern(&self, id: &str) -> bool {
         self.lookup_def(id).is_some_and(|h| h.linkage.is_extern())
     }
 
     /// Signature checksum of a definition (`getChecksum`).
+    #[must_use]
     pub fn checksum_of(&self, id: &str) -> Option<i64> {
         self.lookup_def(id)?.signature_checksum
     }
 
     /// Resource-bundle file for `(namespace, local)` + locale
     /// (`getVirtualFiles`, extension form).
+    #[must_use]
     pub fn resource_bundle(
         &self,
         namespace: &str,
