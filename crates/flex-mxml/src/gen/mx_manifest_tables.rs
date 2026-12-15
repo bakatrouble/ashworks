@@ -214,7 +214,10 @@ const MX_MX_CONTROLS_OLAPDATAGRIDCLASSES: &[&str] = &[
 const MX_MX_CONTROLS_RICHTEXTEDITORCLASSES: &[&str] = &["ToolBar"];
 const MX_MX_CONTROLS_SCROLLCLASSES: &[&str] = &["ScrollBar"];
 
-#[allow(clippy::wildcard_imports, reason = "manifest consts share one namespace")]
+#[allow(
+    clippy::wildcard_imports,
+    reason = "manifest consts share one namespace"
+)]
 use super::mx_manifest_tables2::*;
 
 /// Mx-namespace families: every `mx-manifest.xml` row not resolved by the earlier arms in `manifest.rs` (collections, formatters, validators, containers, graphics, charts, messaging/rpc, OLAP classes).
