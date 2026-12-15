@@ -20,6 +20,7 @@ mod java_hash;
 mod mp3;
 mod pbj;
 mod probe_as3type;
+mod probe_bigres;
 mod probe_resid;
 mod probe_swfmodel;
 mod probe_webtier;

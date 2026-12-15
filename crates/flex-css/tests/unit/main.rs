@@ -13,5 +13,6 @@ mod gen_effects;
 mod gen_embeds;
 mod matching;
 mod parse;
+mod probe_bigres;
 mod selector;
 mod value;
