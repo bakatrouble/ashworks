@@ -14,3 +14,4 @@ mod probe_swfmodel;
 mod prolog_kind;
 mod skin;
 mod stub;
+mod trivia_audit;

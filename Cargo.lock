@@ -171,6 +171,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "asformat-cli"
+version = "0.1.0"
+dependencies = [
+ "asc-frontend",
+ "clap",
+ "thiserror",
+]
+
+[[package]]
 name = "autocfg"
 version = "1.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
