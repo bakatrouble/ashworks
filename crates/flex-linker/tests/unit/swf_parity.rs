@@ -29,7 +29,83 @@ fn tiny_swf(app: &str, date: &str, product_date: u64, abc: Vec<u8>) -> Vec<u8> {
 #[test]
 fn allow_list_has_exactly_the_documented_entries() {
     let ids: Vec<&str> = SWF_PARITY_ALLOW_LIST.iter().map(|e| e.id).collect();
-    assert_eq!(ids, vec!["A1", "A2", "A3"]);
+    assert_eq!(ids, vec!["A1", "A2", "A3", "A4"]);
+}
+
+fn swf_with_symbols(symbols: Vec<FlexSymbol>) -> Vec<u8> {
+    emit_movie(FlexMovieSpec {
+        config: FlexMovieConfig {
+            metadata_date: Some("Dec 10, 2026".to_string()),
+            product_date: Some(42),
+            ..FlexMovieConfig::default()
+        },
+        top_level_class: Some("Main".to_string()),
+        frames: vec![FlexFrame::app_frame(
+            "Main",
+            "frame1",
+            minimal_abc_bytes(),
+            symbols,
+        )],
+    })
+    .expect("emit")
+}
+
+fn sym(id: u16, class_name: &str) -> FlexSymbol {
+    FlexSymbol {
+        id,
+        class_name: class_name.to_string(),
+    }
+}
+
+#[test]
+fn symbol_class_entry_order_is_allow_listed() {
+    // A4: entries bind by (id, name); the reference emits its
+    // `class2tag` HashMap in bucket order, so a permuted-but-equal
+    // entry set masks clean and names A4.
+    let blessed = swf_with_symbols(vec![sym(1, "assets.Logo"), sym(2, "assets.Icon")]);
+    let ours = swf_with_symbols(vec![sym(2, "assets.Icon"), sym(1, "assets.Logo")]);
+    match compare_swf(&ours, &blessed) {
+        SwfParity::AllowListed { applied } => {
+            assert!(applied.contains(&"A4"), "order masked as A4: {applied:?}");
+        }
+        other => panic!("expected AllowListed[A4], got {other:?}"),
+    }
+}
+
+#[test]
+fn symbol_class_missing_entry_is_divergent() {
+    let blessed = swf_with_symbols(vec![sym(1, "assets.Logo"), sym(2, "assets.Icon")]);
+    let ours = swf_with_symbols(vec![sym(1, "assets.Logo")]);
+    match compare_swf(&ours, &blessed) {
+        SwfParity::Divergent { kind, detail } => {
+            assert_eq!(kind, "SymbolClass");
+            assert!(detail.contains("entry sets differ"), "{detail}");
+        }
+        other => panic!("expected SymbolClass Divergent, got {other:?}"),
+    }
+}
+
+#[test]
+fn symbol_class_duplicate_entry_is_divergent() {
+    // Same length, same ids — but one side duplicates an entry where
+    // the other binds a distinct class: the multiset differs.
+    let blessed = swf_with_symbols(vec![sym(1, "assets.Logo"), sym(2, "assets.Icon")]);
+    let ours = swf_with_symbols(vec![sym(1, "assets.Logo"), sym(1, "assets.Logo")]);
+    match compare_swf(&ours, &blessed) {
+        SwfParity::Divergent { kind, .. } => assert_eq!(kind, "SymbolClass"),
+        other => panic!("expected SymbolClass Divergent, got {other:?}"),
+    }
+}
+
+#[test]
+fn symbol_class_rebound_id_is_divergent() {
+    // Same ids, one name rebound to a different class: divergent.
+    let blessed = swf_with_symbols(vec![sym(1, "assets.Logo"), sym(2, "assets.Icon")]);
+    let ours = swf_with_symbols(vec![sym(1, "assets.Other"), sym(2, "assets.Icon")]);
+    match compare_swf(&ours, &blessed) {
+        SwfParity::Divergent { kind, .. } => assert_eq!(kind, "SymbolClass"),
+        other => panic!("expected SymbolClass Divergent, got {other:?}"),
+    }
 }
 
 #[test]
