@@ -193,9 +193,8 @@ pub(crate) struct Args {
     #[arg(long = "help", value_name = "keyword", num_args = 0..)]
     pub(crate) help: Vec<String>,
 
-    /// Config file(s) to layer over defaults; repeatable like Java's
-    /// `allowMultiple` `-load-config`. Defaults to
-    /// `${flexlib}/${configname}-config.xml` when absent.
+    /// Config file(s) over defaults (repeatable `-load-config`);
+    /// defaults to `${flexlib}/${configname}-config.xml` when absent.
     #[arg(long = "load-config", value_name = "filename")]
     pub(crate) load_config: Vec<String>,
 
@@ -209,14 +208,12 @@ pub(crate) struct Args {
     #[arg(long = "project", value_name = "filename")]
     pub(crate) project: Option<String>,
 
-    /// Flex framework directory for `${flexlib}` token expansion
-    /// (Java: `application.home/frameworks`, else `"."`).
-    /// Falls back to `FLEX_HOME`, then `"."`.
+    /// Flex framework directory (`application.home/frameworks`,
+    /// else `FLEX_HOME`, else `"."`).
     #[arg(long = "flexlib", value_name = "path")]
     pub(crate) flexlib: Option<String>,
 
-    /// Config name for the default config path
-    /// (`${flexlib}/${configname}-config.xml`); default `flex`.
+    /// Config name (default `flex`) for the default config path.
     #[arg(long = "configname", value_name = "name")]
     pub(crate) configname: Option<String>,
 
@@ -283,16 +280,13 @@ pub(crate) struct Args {
     #[arg(long = "locale", value_name = "locale")]
     pub(crate) locale: Vec<String>,
 
-    /// Theme file(s) to compile with the target (repeatable,
-    /// comma-separated; Java `-theme`). `.css` files compile as extra
-    /// roots, `.swc` files link statically. Defaults to the config
-    /// `<theme>` entries (the SDK ships the Spark theme).
+    /// Theme file(s) (repeatable `-theme`); `.css` as extra roots,
+    /// `.swc` linked statically; defaults to config `<theme>` entries.
     #[arg(long = "theme", value_name = "filename")]
     pub(crate) theme: Vec<String>,
 
-    /// Extra namespace→manifest mappings (repeatable `uri,manifest`
-    /// pairs; Java `-namespace+=uri,manifest`), layered over the config
-    /// `<namespaces>` for MXML custom-component resolution.
+    /// Extra namespace→manifest mappings (`-namespace+=uri,manifest`),
+    /// layered over the config `<namespaces>`.
     #[arg(long = "namespace", value_name = "uri,manifest")]
     pub(crate) namespace: Vec<String>,
 
