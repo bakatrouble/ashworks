@@ -114,13 +114,28 @@ fn post_run_stamps_exactly_once() {
     let mut units = Vec::new();
     pre.post_run(&mut units);
     pre.post_run(&mut units);
-    assert_eq!(units.len(), 1);
+    pre.post_run(&mut units);
+    assert_eq!(units.len(), 1, "repeated post_run must not re-stamp");
     assert_eq!(units[0].definitions, vec!["_FrameworkVersion".to_string()]);
     assert!(units[0].workflow.is_done());
-    // The stamp carries real ABC, never placeholder text.
+    // The stamp carries real ABC (wire header retained as format),
+    // never placeholder text; the version class is in the pool.
     let bytes = units[0].bytes.as_ref().expect("stamp ABC");
     assert_eq!(&bytes[..4], &[16, 0, 46, 0], "ABC header");
     abc::AbcFile::round_trip(bytes).expect("stamp ABC round-trips");
+    let decoded = abc::structured::decode_abc(bytes).expect("structured decode");
+    assert!(
+        decoded
+            .pool
+            .strings
+            .iter()
+            .any(|b| b.as_slice() == b"_FrameworkVersion"),
+        "stamp class name in pool"
+    );
+    // Negative: a fresh pre-link stamps its own units independently.
+    let mut fresh = Vec::new();
+    DependencyPreLink::new(SourcePath::default()).post_run(&mut fresh);
+    assert_eq!(fresh.len(), 1);
 }
 
 #[test]

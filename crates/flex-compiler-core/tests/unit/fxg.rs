@@ -279,15 +279,28 @@ fn fxg_warning_path_drops_dot_segments() {
 
 #[test]
 fn fxg_unit_registers_its_view_as_a_movie_asset() {
-    // `FXGCompiler` registers the transcoded sprite under the component class
-    // (`unit.getAssets().add(qname, …)`): the unit carries the FXG bytes and
-    // the qualified class name for the linker.
+    // The unit registers its view under the component class for the
+    // linker: qualified class name, FXG mime, and the FXG source
+    // bytes the linker transcodes. Byte-identical carriage of the
+    // authored source is retained — lossy carriage would change
+    // what the linker sees.
     let input = drive_fxg("fxg/views/x0.fxg", GOOD_X0).expect("view compiles");
     let assets = &input.units[0].assets;
     assert_eq!(assets.len(), 1, "{assets:?}");
-    assert_eq!(assets[0].class_name, "fxg.views.x0");
-    assert_eq!(assets[0].mime, mime::FXG);
-    assert_eq!(assets[0].bytes, GOOD_X0.as_bytes());
+    let asset = assets
+        .iter()
+        .find(|a| a.class_name == "fxg.views.x0")
+        .expect("view asset registered by class name");
+    assert_eq!(asset.mime, mime::FXG);
+    assert_eq!(asset.bytes, GOOD_X0.as_bytes());
+    let text = std::str::from_utf8(&asset.bytes).expect("asset bytes are the FXG text");
+    assert!(text.contains("SolidColor"), "{text}");
+    // Negative: a different view registers different bytes under its
+    // own class name (registration is per-view, not a shared stub).
+    let other = drive_fxg("fxg/views/x9.fxg", RICH_TEXT_X9).expect("other view compiles");
+    let other_asset = &other.units[0].assets[0];
+    assert_eq!(other_asset.class_name, "fxg.views.x9");
+    assert_ne!(other_asset.bytes, asset.bytes);
 }
 
 #[test]

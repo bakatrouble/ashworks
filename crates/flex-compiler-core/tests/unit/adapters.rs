@@ -1,7 +1,5 @@
-//! Adapter dispatch and end-to-end compile tests (public API only).
-//!
-//! Covers `WebTierAPI`-order dispatch, ASC lowering, and the four real
-//! adapters compiling tiny sources through the driver into real ABC.
+//! Adapter dispatch and end-to-end compile tests (public API only):
+//! `WebTierAPI`-order dispatch, ASC lowering, real adapters into ABC.
 
 use flex_compiler_core::{
     AscAdapter, CompileConfig, CompileError, CompilerSlot, CssAdapter, Driver, MxmlAdapter,
@@ -9,7 +7,15 @@ use flex_compiler_core::{
     adapters::lower_asc_program, mime, resolve::is_wildcard_spec,
 };
 
-/// The four real adapters in `WebTierAPI` dispatch order.
+/// Decoded ABC string-pool membership (content, not byte layout).
+fn pool_contains(bytes: &[u8], want: &str) -> bool {
+    let abc = abc::structured::decode_abc(bytes).expect("structured decode");
+    abc.pool
+        .strings
+        .iter()
+        .any(|b| b.as_slice() == want.as_bytes())
+}
+
 fn real_compilers() -> (AscAdapter, MxmlAdapter, CssAdapter, SwcAdapter) {
     (
         AscAdapter::new(),
@@ -93,11 +99,14 @@ fn asc_adapter_compiles_tiny_class_end_to_end() {
     );
     let code = unit.generated_text.as_ref().expect("generated text");
     assert!(code.contains("Hello"), "{code}");
-    // Real ABC, not the old UTF-8 render: header + round-trip + 1 class.
+    // ABC wire header (minor 16 / major 46) is format, retained.
     let bytes = unit.bytes.as_ref().expect("ABC bytes");
     assert_eq!(&bytes[..4], &[16, 0, 46, 0], "ABC header");
     let file = abc::AbcFile::round_trip(bytes).expect("ABC round-trips");
     assert_eq!(file.counts.classes, 1);
+    for want in ["Hello", "title", "com.example"] {
+        assert!(pool_contains(bytes, want), "{want} in pool");
+    }
     assert_eq!(
         unit.context.get("abc.bytes"),
         Some(bytes.len().to_string().as_str())
@@ -141,15 +150,17 @@ fn mxml_adapter_generates_application_end_to_end() {
             .contains(&"com.example.Helper".to_string())
     );
     let code = unit.generated_text.as_ref().expect("generated text");
-    assert!(code.contains("public class Main"), "{code}");
-    assert!(code.contains("spark.components.Button"), "{code}");
+    asc_frontend::parser::parse(code).expect("generated parses");
     assert_eq!(symbols.lookup("Main"), Some("Main.mxml"));
     assert!(bench.marks.iter().any(|m| m.starts_with("Generate:")));
-    // Generated AS3 re-parsed into real ABC.
+    // ABC wire header retained (format); content checked decoded.
     let bytes = unit.bytes.as_ref().expect("ABC bytes");
     assert_eq!(&bytes[..4], &[16, 0, 46, 0], "ABC header");
     let file = abc::AbcFile::round_trip(bytes).expect("ABC round-trips");
     assert!(file.counts.classes >= 1, "{:?}", file.counts);
+    for want in ["Main", "Button"] {
+        assert!(pool_contains(bytes, want), "{want} in pool");
+    }
 }
 
 #[test]
@@ -173,11 +184,13 @@ fn css_adapter_emits_style_module() {
         .expect("compile");
     let unit = &link.units[0];
     let code = unit.generated_text.as_ref().expect("generated text");
+    asc_frontend::parser::parse(code).expect("generated parses");
+    // StyleManager calls `setStyleDeclarations`: API name is contract.
     assert!(code.contains("setStyleDeclarations"), "{code}");
-    // Emitted StyleModule AS3 re-parsed into real ABC.
     let bytes = unit.bytes.as_ref().expect("ABC bytes");
     assert_eq!(&bytes[..4], &[16, 0, 46, 0], "ABC header");
     abc::AbcFile::round_trip(bytes).expect("ABC round-trips");
+    assert!(pool_contains(bytes, "setStyleDeclarations"));
 }
 
 #[test]
@@ -195,6 +208,7 @@ fn swc_adapter_passes_bytes_through() {
     let link = driver
         .compile(roots, &mut symbols, &mut pre)
         .expect("compile");
+    // Verbatim passthrough is the adapter contract (exact bytes).
     assert_eq!(link.units[0].bytes.as_deref(), Some(b"fake-abc".as_slice()));
 }
 

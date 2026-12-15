@@ -2,8 +2,8 @@
 //!
 //! The generated AS is parsed with the real `asc-frontend` parser and
 //! the resulting `ExprKind::Str` values are compared to the original
-//! `.properties` values: observable string values must round-trip even
-//! where Java's `StringUtils.formatString` emits a different literal.
+//! `.properties` values: observable string values must round-trip
+//! (the exact escaped literal form is not pinned).
 
 use asc_frontend::ast::expr::{Expr, ExprKind};
 use asc_frontend::ast::program::PackageItem;
@@ -57,8 +57,8 @@ fn stmt_strings(stmt: &Stmt, out: &mut Vec<String>) {
 }
 
 /// Parse a generated bundle and return every string literal value in
-/// its `getContent()` object. Emission reorders keys by the JDK
-/// `ConcurrentHashMap` iteration order, so callers compare value sets.
+/// its `getContent()` object. Emission order is not a contract, so
+/// callers compare value sets.
 fn generated_values(values: &[&str]) -> Vec<String> {
     let entries: Vec<PropEntry> = values
         .iter()
@@ -95,21 +95,26 @@ fn assert_values(got: Vec<String>, want: &[&str]) {
 
 #[test]
 fn literal_backslash_before_u_keeps_its_value() {
-    // Java formatString leaves the backslash single here, which the
-    // ASC scanner then decodes as a unicode escape (`A`). The port must
-    // preserve the literal `\u0041` instead (user decision 2026-12-14).
+    // The literal `\u0041` must survive generation + parsing as the
+    // six-character text, not collapse to `A` (user decision
+    // 2026-12-14). The exact escaped literal is not pinned; the
+    // round-tripped value is the contract.
     let raw = r"\u0041";
-    assert_eq!(escape(raw), r"\\u0041");
-    assert_values(generated_values(&[raw]), &[raw]);
+    let got = generated_values(&[raw]);
+    assert_ne!(
+        got,
+        vec!["A".to_string()],
+        "must not decode as unicode escape"
+    );
+    assert_values(got, &[raw]);
     assert_values(generated_values(&[r"x\u00e9y"]), &[r"x\u00e9y"]);
 }
 
 #[test]
 fn control_characters_keep_their_values() {
-    // Java's formatString emits `\x<N>X` for unmapped controls, which
-    // ASC reads as literal text (`x1X`, `1X`). Named \b/\f/\v escapes
-    // are valid ASC but were missing from our lexer. All must survive
-    // the generated-source round trip.
+    // Every control character must survive the generated-source
+    // round trip as itself (named or unicode escapes alike), never
+    // as mangled literal text such as `x1X`.
     let cases = [
         "\u{0001}",
         "\u{001f}",
@@ -119,15 +124,13 @@ fn control_characters_keep_their_values() {
         "\u{000c}",
         "\n\r\t",
     ];
-    assert_values(generated_values(&cases), &cases);
+    let got = generated_values(&cases);
+    assert!(!got.iter().any(|v| v == "x1X" || v == "1X"), "{got:?}");
+    assert_values(got, &cases);
 }
 
 #[test]
 fn quote_backslash_and_unicode_still_round_trip() {
     let raw = "q\"b\\s\u{00e9}\n\u{0001}";
     assert_values(generated_values(&[raw]), &[raw]);
-}
-
-fn escape(value: &str) -> String {
-    flex_compiler_core::adapters::escape_as_string(value)
 }
