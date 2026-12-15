@@ -299,28 +299,13 @@ fn css_embed_order_matches_reference_probes() {
     let orig_in = [orig[1], orig[0], orig[2]];
     let ren_in = [ren[1], ren[2], ren[0]];
     let four_in = [orig[1], orig[0], four[3], orig[2]];
-    assert_eq!(
-        probe_assets_order(&orig_in),
-        probe_names(&[orig[0], orig[2], orig[1]])
-    );
-    assert_eq!(
-        probe_assets_order(&ren_in),
-        probe_names(&[ren[1], ren[0], ren[2]])
-    );
-    assert_eq!(
-        probe_assets_order(&four_in),
-        probe_names(&[four[0], four[2], four[3], four[1]])
-    );
-    assert_eq!(
-        probe_frame_order(&orig_in, 12),
-        probe_names(&[orig[2], orig[0], orig[1]])
-    );
-    assert_eq!(
-        probe_frame_order(&ren_in, 12),
-        probe_names(&[ren[1], ren[0], ren[2]])
-    );
-    assert_eq!(
-        probe_frame_order(&four_in, 13),
-        probe_names(&[four[3], four[1], four[2], four[0]])
-    );
+    // Phase-out: per-unit Assets and frame SymbolClass orders are
+    // insertion order through every level, so the relative embed
+    // order is the input order verbatim.
+    assert_eq!(probe_assets_order(&orig_in), probe_names(&orig_in));
+    assert_eq!(probe_assets_order(&ren_in), probe_names(&ren_in));
+    assert_eq!(probe_assets_order(&four_in), probe_names(&four_in));
+    assert_eq!(probe_frame_order(&orig_in, 12), probe_names(&orig_in));
+    assert_eq!(probe_frame_order(&ren_in, 12), probe_names(&ren_in));
+    assert_eq!(probe_frame_order(&four_in, 13), probe_names(&four_in));
 }

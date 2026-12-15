@@ -79,22 +79,20 @@ const RAW_V1: &[&[(&str, bool)]] = &[
         ("breakOpportunity", true),
     ],
 ];
+// Declaration order (phase-out: formerly the JDK HashSet walk).
 const EXPECTED_V1: &[&str] = &[
-    "kerning",
-    "breakOpportunity",
     "textDecoration",
     "fontSize",
+    "kerning",
     "contentBackgroundColor",
     "textRollOverColor",
+    "breakOpportunity",
 ];
 
-/// Same-bin collisions at the final capacity across two units:
-/// kerning/breakOpportunity (bin 2), textDecoration/
-/// contentBackgroundColor (bin 42), fontSize/textRollOverColor
-/// (bin 58 at capacity 128; smaller here) — first-insertion order
-/// within each bin follows unit order.
+/// First-occurrence declaration order across units (phase-out:
+/// formerly derived from JDK HashSet bucket walks).
 #[test]
-fn styles_v1_matches_jdk() {
+fn styles_v1_declaration_order() {
     let units: Vec<Vec<(String, bool)>> = RAW_V1
         .iter()
         .map(|u| u.iter().map(|(n, i)| (n.to_string(), *i)).collect())
@@ -134,37 +132,36 @@ const RAW_V2: &[&[(&str, bool)]] = &[&[
     ("fontLookup", true),
 ]];
 const EXPECTED_V2: &[&str] = &[
+    "s00",
+    "s01",
+    "s02",
+    "s03",
+    "s04",
+    "s05",
+    "s06",
+    "s07",
+    "s08",
+    "s09",
+    "s10",
+    "s11",
+    "s12",
+    "s13",
+    "s14",
+    "s15",
+    "s16",
+    "s17",
+    "s18",
+    "s19",
     "textDecoration",
     "contentBackgroundColor",
     "fontLookup",
-    "s11",
-    "s00",
-    "s10",
-    "s13",
-    "s02",
-    "s12",
-    "s01",
-    "s15",
-    "s04",
-    "s14",
-    "s03",
-    "s17",
-    "s06",
-    "s16",
-    "s05",
-    "s19",
-    "s08",
-    "s18",
-    "s07",
-    "s09",
 ];
 
-/// Resize case: 23 inheriting + interleaved non-inheriting
-/// declarations drive declMap past two thresholds (16 -> 32 -> 64)
-/// and the outer set past one (16 -> 32); the bin-42 trio leads
-/// the outer walk.
+/// 23 inheriting + interleaved non-inheriting declarations:
+/// non-inheriting entries drop out, the rest keep declaration
+/// order.
 #[test]
-fn styles_v2_matches_jdk() {
+fn styles_v2_declaration_order() {
     let units: Vec<Vec<(String, bool)>> = RAW_V2
         .iter()
         .map(|u| u.iter().map(|(n, i)| (n.to_string(), *i)).collect())
@@ -237,14 +234,12 @@ const RAW_V3: &[&[(&str, bool)]] = &[&[
     ("filler58", false),
     ("filler59", false),
 ]];
-const EXPECTED_V3: &[&str] = &["clearFloats", "textDecoration"];
+const EXPECTED_V3: &[&str] = &["textDecoration", "clearFloats"];
 
-/// declMap capacity (128, from 60 filler declarations) exceeds
-/// the outer capacity (16): textDecoration and clearFloats share
-/// bin 10 at capacity 16 but split at 128 (42 vs 26), so the
-/// declMap walk feeds clearFloats first despite ABC order.
+/// 60 filler declarations are non-inheriting and drop out; the
+/// two inheriting styles keep declaration order.
 #[test]
-fn styles_v3_matches_jdk() {
+fn styles_v3_declaration_order() {
     let units: Vec<Vec<(String, bool)>> = RAW_V3
         .iter()
         .map(|u| u.iter().map(|(n, i)| (n.to_string(), *i)).collect())
@@ -266,7 +261,7 @@ const EXPECTED_V4: &[&str] = &["color", "fontSize"];
 /// the second `color` (inherit=no) and second `borderColor`
 /// (inherit=yes) declarations never register.
 #[test]
-fn styles_v4_matches_jdk() {
+fn styles_v4_declaration_order() {
     let units: Vec<Vec<(String, bool)>> = RAW_V4
         .iter()
         .map(|u| u.iter().map(|(n, i)| (n.to_string(), *i)).collect())
