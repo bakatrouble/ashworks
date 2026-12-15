@@ -1,0 +1,9 @@
+{
+  "id": "css-mxml-style-inline",
+  "tool": "mxmlc",
+  "note": "Inline <fx:Style> CSS with namespaces, media query, ClassReference/PropertyReference and <fx:Style source=...>; drives StylesContainer.setMxmlDocument, addSelectorToStyleDef and MXML style dependency processing.",
+  "main": "Main.mxml",
+  "extra_args": [
+    "-compiler.show-invalid-css-property-warnings=true"
+  ]
+}

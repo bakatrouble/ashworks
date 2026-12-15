@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<s:Application xmlns:fx="http://ns.adobe.com/mxml/2009" xmlns:s="library://ns.adobe.com/flex/spark" xmlns:mx="library://ns.adobe.com/flex/mx">
+  <fx:Declarations>
+    <fx:XML id="doc" format="xml">
+      <root xmlns="urn:csscov:default" xmlns:p="urn:csscov:p" p:key="pvalue" attr="v&amp;&lt;&gt;&quot;&apos;">
+        <p:child>text é日本</p:child>
+        <child><![CDATA[raw <tag> & more]]></child>
+      </root>
+    </fx:XML>
+  </fx:Declarations>
+  <s:Label text="xml ns attributes"/>
+</s:Application>

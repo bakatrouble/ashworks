@@ -1,0 +1,7 @@
+{
+  "id": "css-font-face-embed",
+  "tool": "mxmlc",
+  "note": "@font-face url/local/multi-src, weight/style/anti-aliasing/embedAsCFF using a real SDK TTF; drives FontFaceRule, StylesContainer.generateFontFaceRules/addAtEmbed.",
+  "main": "Main.css",
+  "extra_args": []
+}

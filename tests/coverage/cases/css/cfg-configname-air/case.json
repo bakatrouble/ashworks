@@ -1,0 +1,9 @@
+{
+  "id": "cfg-configname-air",
+  "tool": "mxmlc",
+  "note": "+configname=air selects air-config.xml; drives alternate configuration loading (fails without AIR_HOME in this environment - recorded, not fixed).",
+  "main": "Main.mxml",
+  "extra_args": [
+    "+configname=air"
+  ]
+}

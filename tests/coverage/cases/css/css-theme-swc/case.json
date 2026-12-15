@@ -1,0 +1,9 @@
+{
+  "id": "css-theme-swc",
+  "tool": "mxmlc",
+  "note": "Theme SWC (halo.swc) supplied through -theme; drives SWC theme/defaults.css loading and StyleDefList advanced handling.",
+  "main": "Main.mxml",
+  "extra_args": [
+    "-theme=/home/user/Applications/apache-flex-sdk-4.16.1-bin/frameworks/themes/Halo/halo.swc"
+  ]
+}

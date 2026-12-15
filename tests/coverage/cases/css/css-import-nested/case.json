@@ -1,0 +1,7 @@
+{
+  "id": "css-import-nested",
+  "tool": "mxmlc",
+  "note": "Nested @import chain with multiple selectors; drives flex2.compiler.css.Import and StylesContainer.processDependencies import traversal.",
+  "main": "Main.css",
+  "extra_args": []
+}

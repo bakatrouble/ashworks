@@ -1,0 +1,7 @@
+{
+  "id": "css-invalid-properties",
+  "tool": "mxmlc",
+  "note": "Unknown properties, invalid color/value tokens, empty values and an unclosed block; drives StyleParserErrorTranslator and Descriptor error branches.",
+  "main": "Main.css",
+  "extra_args": []
+}

@@ -1,0 +1,11 @@
+{
+  "id": "cfg-compc-config",
+  "tool": "compc",
+  "note": "compc -load-config+= with debug/accessible/source-path and -dump-config; drives library-configuration setters and config dump through the compc path.",
+  "args": [
+    "-load-config+=libconfig.xml",
+    "-include-classes=Foo",
+    "-dump-config=compcdump.xml",
+    "-output=lib.swc"
+  ]
+}

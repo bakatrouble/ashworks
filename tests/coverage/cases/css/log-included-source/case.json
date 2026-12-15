@@ -1,0 +1,9 @@
+{
+  "id": "log-included-source",
+  "tool": "mxmlc",
+  "note": "MXML with an externally sourced script containing a warning and an error; drives LocalLogger path/line/column checks with mapped source paths.",
+  "main": "Main.mxml",
+  "extra_args": [
+    "-warnings=true"
+  ]
+}

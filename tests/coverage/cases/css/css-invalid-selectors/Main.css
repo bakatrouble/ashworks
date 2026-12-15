@@ -1,0 +1,7 @@
+@namespace s "library://ns.adobe.com/flex/spark";
+@namespace mx "library://ns.adobe.com/flex/mx";
+s|Button::before { color: red; }
+zz|Button { color: red; }
+mx|my.Comp { color: red; }
+s|widget { color: red; }
+s|Button:hover( { color: red; }

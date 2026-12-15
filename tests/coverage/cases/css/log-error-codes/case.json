@@ -1,0 +1,9 @@
+{
+  "id": "log-error-codes",
+  "tool": "mxmlc",
+  "note": "CSS with multiple parse diagnostics plus -verbose; drives LocalLogger error/warning overloads with line/column and error codes.",
+  "main": "Main.css",
+  "extra_args": [
+    "-verbose-stacktraces=true"
+  ]
+}

@@ -1,0 +1,14 @@
+@namespace s "library://ns.adobe.com/flex/spark";
+@namespace mx "library://ns.adobe.com/flex/mx";
+@namespace fx "http://ns.adobe.com/mxml/2009";
+@namespace "library://ns.adobe.com/flex/spark";
+s|Button { color: #ff0000; cornerRadius: 4; fontSize: 12px; }
+#okButton { color: #00ff00; }
+.myStyle { color: blue; font-weight: bold; }
+s|Panel s|Button { fontWeight: bold; }
+s|Panel > s|Button { fontStyle: italic; }
+s|Button.big#okButton:over { color: #123456; }
+s|Button:up, mx|Button:down, .myStyle { color: black; }
+global { modalTransparency: 0.5; }
+s|Label { fontFamily: Verdana; fontSize: 14; }
+Button { color: teal; }

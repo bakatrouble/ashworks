@@ -1,0 +1,10 @@
+{
+  "id": "cfg-resource-bundle",
+  "tool": "mxmlc",
+  "note": "-include-resource-bundles with staged locale properties (comments, escapes, continuations, unicode); drives PropertyText/OrderedProperties load/load2/loadProperty/unescape.",
+  "main": "Main.mxml",
+  "extra_args": [
+    "-include-resource-bundles=mybundle",
+    "-source-path=."
+  ]
+}

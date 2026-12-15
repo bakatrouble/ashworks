@@ -1,0 +1,10 @@
+{
+  "id": "cfg-many-options",
+  "tool": "mxmlc",
+  "note": "-load-config+= with a broad set of compiler/tool option setters (booleans, warning levels, strings and collections); drives CompilerConfiguration/Configuration cfg*/set* paths.",
+  "main": "Main.mxml",
+  "extra_args": [
+    "-load-config+=many.xml",
+    "-dump-config=many-dump.xml"
+  ]
+}

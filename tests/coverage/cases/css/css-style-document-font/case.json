@@ -1,0 +1,9 @@
+{
+  "id": "css-style-document-font",
+  "tool": "mxmlc",
+  "note": "MXML inline <fx:Style> with root type selectors, an embedded real TTF @font-face and an invalid style property warning; drives StylesContainer.addSelectorToStyleDef, generateFontFaceRules and getPathForReporting.",
+  "main": "Main.mxml",
+  "extra_args": [
+    "-compiler.show-invalid-css-property-warnings=true"
+  ]
+}

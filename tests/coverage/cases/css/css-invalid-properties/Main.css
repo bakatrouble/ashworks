@@ -1,0 +1,5 @@
+@namespace s "library://ns.adobe.com/flex/spark";
+s|Button { bogusProperty: 1; color: notacolor; }
+s|Label { color: ; fontSize: -3px; }
+.c { backgroundColor: #GGGGGG; }
+s|Button { color: red;

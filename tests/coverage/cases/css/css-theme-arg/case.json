@@ -1,0 +1,9 @@
+{
+  "id": "css-theme-arg",
+  "tool": "mxmlc",
+  "note": "Theme CSS supplied through -theme; drives theme configuration and StylesContainer.loadDefaultStyles/resolveDefaultsCssFile/processStyleSheet.",
+  "main": "Main.mxml",
+  "extra_args": [
+    "-theme=/home/user/Applications/apache-flex-sdk-4.16.1-bin/frameworks/themes/Spark/spark.css"
+  ]
+}
