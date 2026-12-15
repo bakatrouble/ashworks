@@ -83,13 +83,12 @@ fn advanced_null_media_clobbers_earlier_blocks() {
     );
 }
 
-/// Java block properties live in a `HashMap`
-/// (`StyleDeclarationBlock.java:60-65`, load factor 0.75, capacity
-/// 16 doubling): the template emits them in bucket order, not source
-/// order. Expected sequences computed with the JDK8 spread model
-/// (resize at the 13th put for the 14-property sheet).
+/// Block properties emit in source order (phase-out of the former
+/// Java `HashMap` bucket-order emulation): each property registers
+/// independently via `setLocalStyle`, so source order is the
+/// deterministic emission order.
 #[test]
-fn property_emission_follows_java_hashmap_order() {
+fn property_emission_follows_source_order() {
     let sheet = parse_stylesheet(
         "Button { font-size: 12px; padding-top: 3; opacity: 0.75; color: red; \
          font-family: Verdana; enabled: true; visible: false; corner-radius: 4; \
@@ -108,15 +107,15 @@ fn property_emission_follows_java_hashmap_order() {
     assert_eq!(
         order,
         vec![
-            "fontFamily",
-            "visible",
-            "color",
             "fontSize",
-            "backgroundAlpha",
             "paddingTop",
             "opacity",
+            "color",
+            "fontFamily",
             "enabled",
-            "cornerRadius"
+            "visible",
+            "cornerRadius",
+            "backgroundAlpha"
         ]
     );
 
@@ -139,20 +138,20 @@ fn property_emission_follows_java_hashmap_order() {
     assert_eq!(
         order,
         vec![
+            "color",
             "backgroundColor",
             "borderColor",
-            "visible",
-            "color",
-            "enabled",
-            "marginLeft",
             "borderThickness",
-            "fontFamily",
             "fontSize",
-            "paddingTop",
-            "opacity",
-            "paddingLeft",
+            "fontFamily",
             "fontWeight",
-            "marginTop"
+            "paddingTop",
+            "paddingLeft",
+            "marginTop",
+            "marginLeft",
+            "opacity",
+            "visible",
+            "enabled"
         ]
     );
 }

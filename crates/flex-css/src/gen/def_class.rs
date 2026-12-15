@@ -6,26 +6,7 @@ use super::CodegenOptions;
 use super::defs::build_style_defs;
 use super::embeds::{collect_embeds, collect_embeds_from_sheet, collect_imports, font_face_embeds};
 use super::emit::{EmitOutput, Emitter, emit_at_embeds, emit_selector_ancestor};
-use super::ir::{AdvancedDeclIr, EmbedIr, StyleDefIr, hashmap_ordered_props};
-
-/// Reorder collected embeds into the reference `HashSet<AtEmbed>`
-/// iteration order (`StyleDefList.getAtEmbeds()` creates a plain
-/// `new HashSet<AtEmbed>()`, `StylesContainer.java:985-993`, and
-/// `StyleDef.vm:45-48` declares one static var per entry in that
-/// walk order, which fixes the `_Styles` class-trait/slot order).
-/// `AtEmbed.hashCode()` is `propName.hashCode()`
-/// (`AtEmbed.java:93-96`), so the walk is the JDK8 bucket order over
-/// prop names at the default capacity (resizing only past the
-/// 0.75 load factor over the emitted embeds themselves, insertion
-/// = first-seen order), mirroring `collect_imports`. Font-face
-/// embeds are appended afterwards in first-seen order (their
-/// collection order is not yet probed).
-fn bucket_order_embeds(embeds: &mut Vec<EmbedIr>) {
-    let keys: Vec<String> = embeds.iter().map(|embed| embed.prop_name.clone()).collect();
-    let order = crate::java_hash::hashmap_iteration_order(&keys);
-    let old = std::mem::take(embeds);
-    *embeds = order.into_iter().map(|index| old[index].clone()).collect();
-}
+use super::ir::{AdvancedDeclIr, StyleDefIr, source_ordered_props};
 
 /// Port of `StyleDef.vm`: `public class {class_name}` with
 /// `init(fbs:IFlexModuleFactory)`. Flex 4 (`advanced`) emits one
@@ -47,7 +28,10 @@ pub fn emit_style_def_class(
     if embeds.is_empty() {
         embeds = collect_embeds(&defs, None);
     }
-    bucket_order_embeds(&mut embeds);
+    // Embed vars are declared in first-seen order (collection order,
+    // with font-face embeds appended in first-seen order); each var
+    // is initialized independently, so declaration order fixes only
+    // trait slots, not behavior.
     embeds.extend(font_face_embeds(sheet));
 
     let mut em = Emitter::new();
@@ -156,7 +140,7 @@ fn emit_advanced_decl(em: &mut Emitter, decl: &AdvancedDeclIr, allow_dup: bool) 
             ));
             em.line("              {");
         }
-        for prop in hashmap_ordered_props(&block.props) {
+        for prop in source_ordered_props(&block.props) {
             em.line(&format!(
                 "                this.{} = {};",
                 prop.name, prop.value
@@ -258,7 +242,7 @@ fn emit_style_def_legacy_body(em: &mut Emitter, defs: &[StyleDefIr], allow_dup: 
         em.line("        {");
         em.line("            style.defaultFactory = function():void");
         em.line("            {");
-        for prop in hashmap_ordered_props(&def.styles) {
+        for prop in source_ordered_props(&def.styles) {
             em.line(&format!(
                 "                this.{} = {};",
                 prop.name, prop.value

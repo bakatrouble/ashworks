@@ -5,8 +5,8 @@ use crate::model::{Rule, StyleSheet};
 use super::ir::{EmbedIr, ImportIr, StyleDefIr};
 
 /// Collect `ClassReference("…")` imports across defs, skipping
-/// `ClassReference(null)`, in Java `HashSet` bucket order (mirrors
-/// `StyleDef.extractImports`).
+/// `ClassReference(null)`, in first-seen (source) order. Import
+/// order has no semantic effect on the generated module.
 #[must_use]
 pub fn collect_imports(defs: &[StyleDefIr]) -> Vec<ImportIr> {
     let mut imports = Vec::new();
@@ -29,11 +29,7 @@ pub fn collect_imports(defs: &[StyleDefIr]) -> Vec<ImportIr> {
             push_value(&prop.value, prop.line);
         }
     }
-    let keys: Vec<String> = imports.iter().map(|import| import.path.clone()).collect();
-    crate::java_hash::hashmap_iteration_order(&keys)
-        .into_iter()
-        .map(|index| imports[index].clone())
-        .collect()
+    imports
 }
 
 fn class_reference_path(value: &str) -> Option<String> {

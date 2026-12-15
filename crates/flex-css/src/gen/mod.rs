@@ -53,7 +53,7 @@ pub use embeds::{
 pub use emit::{CodegenOptions, EmitOutput, LineMapping};
 pub use ir::{
     AdvancedDeclIr, DeclBlockIr, EmbedIr, ImportIr, SelectorNodeIr, StyleDefIr, StylePropIr,
-    create_type_name, dehyphenize, hashmap_ordered_props,
+    create_type_name, dehyphenize, source_ordered_props,
 };
 pub use library::{emit_font_face_rules, emit_style_library};
 pub use media_list::escape_media_list;
