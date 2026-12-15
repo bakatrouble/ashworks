@@ -50,10 +50,11 @@ pub(super) fn ae_expr(expr: &str) -> String {
 }
 
 /// One name segment decoded: bare name plus its change-events object
-/// literal (`{change: true, textChanged: true}`), ordered as the
-/// reference `HashSet<ChangeEvent>` iterates (Java bucket order at
-/// the default capacity, insertion order within a bucket). Segments
-/// without `@` keep the `propertyChange` default.
+/// literal (`{change: true, textChanged: true}`), in source (segment)
+/// order. Segments without `@` keep the `propertyChange` default.
+/// Event order in the object literal is not behavioral (watchers
+/// register by event name), so source order is the deterministic
+/// choice; it replaces the reference `HashSet<ChangeEvent>` walk.
 pub(super) fn seg_events(seg: &str) -> (String, String) {
     let (name, rest) = seg.split_once('@').unwrap_or((seg, ""));
     let mut events: Vec<(String, bool)> = Vec::new();
@@ -67,27 +68,10 @@ pub(super) fn seg_events(seg: &str) -> (String, String) {
             }
         }
     }
-    events.sort_by_key(|(name, _)| java_bucket(name));
     let obj = events
         .iter()
         .map(|(name, committing)| format!("{name}: {}", if *committing { "true" } else { "false" }))
         .collect::<Vec<_>>()
         .join(", ");
     (name.to_string(), format!("{{{obj}}}"))
-}
-
-/// Java `HashMap` bucket index (default capacity 16) for one event
-/// name — the reference `HashSet<ChangeEvent>` iteration order.
-fn java_bucket(name: &str) -> u32 {
-    java_bucket_cap(name, 16)
-}
-
-/// Java `HashMap` bucket index at the given power-of-two capacity.
-pub(super) fn java_bucket_cap(name: &str, cap: u32) -> u32 {
-    #[allow(
-        clippy::cast_sign_loss,
-        reason = "Java HashMap spreading operates on the unsigned bit pattern"
-    )]
-    let h = flex_media::java_string_hash(name) as u32;
-    (h ^ (h >> 16)) & (cap - 1)
 }

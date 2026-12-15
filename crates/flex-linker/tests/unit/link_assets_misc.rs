@@ -205,7 +205,7 @@ fn mixed_assets_share_one_symbolclass() {
         })
         .expect("SymbolClass");
     assert_eq!(symbols.len(), 5, "root + 4 embeds");
-    // Reference `HashMap` walk over the asset class names, then the root.
+    // Asset (input) order over the asset class names, then the root.
     let insertion = [
         "assets.MyFont",
         "assets.Logo",
@@ -246,7 +246,7 @@ fn probe_names(row: &[&str]) -> Vec<String> {
     row.iter().map(std::string::ToString::to_string).collect()
 }
 
-/// Per-unit Assets order (level 0 -> class2params -> Assets(4)).
+/// Per-unit Assets order (input order at every level).
 fn probe_assets_order(row: &[&str]) -> Vec<String> {
     css_embed_asset_order(&probe_names(row))
         .into_iter()
@@ -271,14 +271,14 @@ fn probe_frame_order(row: &[&str], total: usize) -> Vec<String> {
     out
 }
 
-/// Reference CSS-embed probe rows (Java mxmlc, fixed workdir): class
-/// names in generated-var order (the reference propName `HashSet` walk,
-/// already reflected in the payload's input order — see
-/// `css_embed_asset_order`), per-unit `Assets` order, and the final
-/// frame `SymbolClass` relative order (frame totals 12/12/13 entries,
-/// so the last row resizes `class2tag` 16 -> 32).
+/// CSS-embed probe rows: class names in generated-var order, then
+/// per-unit `Assets` order and the final frame `SymbolClass`
+/// relative order. Every level is input order (the reference's
+/// `HashMap` walks were incidental; names bind by string), so a
+/// permuted input permutes the output with membership preserved,
+/// at any frame total (12/12/13 rows included).
 #[test]
-fn css_embed_order_matches_reference_probes() {
+fn css_embed_order_is_input_order() {
     let orig = [
         "_class_embed_css_a_png_1520076121_655746790",
         "_class_embed_css_b_jpg_1520993938_650895667",
@@ -308,4 +308,12 @@ fn css_embed_order_matches_reference_probes() {
     assert_eq!(probe_frame_order(&orig_in, 12), probe_names(&orig_in));
     assert_eq!(probe_frame_order(&ren_in, 12), probe_names(&ren_in));
     assert_eq!(probe_frame_order(&four_in, 13), probe_names(&four_in));
+    // Negative: dropping an embed drops exactly it (membership is
+    // not order-invariant under removal).
+    let dropped = [orig_in[0], orig_in[2]];
+    assert_eq!(probe_assets_order(&dropped), probe_names(&dropped));
+    assert_ne!(
+        probe_assets_order(&orig_in).len(),
+        probe_assets_order(&dropped).len()
+    );
 }

@@ -136,9 +136,8 @@ fn push_frame_tags<'t>(tags: &mut Vec<swf::Tag<'t>>, frame: FlexFrame<'t>, own: 
         }
     }
     if !frame.symbols.is_empty() || own.top.is_some() {
-        // `MovieEncoder` copies the frame map via `putAll` into a fresh
-        // sized map; emission follows that emit-stage walk over the
-        // frame-walk order the callers staged (`symbol_class_order`).
+        // Emission follows the order the callers staged
+        // (`symbol_class_order`, input order).
         let emit_order = crate::link::symbol_class_emit_walk(&own.symbol_names);
         let mut links: Vec<swf::SymbolClassLink<'_>> = emit_order
             .iter()

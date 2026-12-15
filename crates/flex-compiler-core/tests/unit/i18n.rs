@@ -249,13 +249,13 @@ fn driver_dispatches_properties_to_i18n() {
     );
 }
 
-/// Bundle key emission order is JDK `ConcurrentHashMap` iteration order
-/// (modern `java.util.Properties` backing): pinned against JDK 27
-/// output for the SDK `collections` bundle (30 keys, two resizes; the
-/// `itemNotFound`/`invalidIndex` same-bucket pair flips at the first
-/// transfer and keeps that order).
+/// Bundle key emission order is file (insertion) order: the
+/// generated `getContent` object literal binds keys by name, so
+/// order is not behavioral. This replaces the reference
+/// `Properties`/`ConcurrentHashMap` bucket walk (formerly pinned
+/// against JDK 27 output for the SDK `collections` bundle).
 #[test]
-fn bundle_content_order_matches_jdk_concurrent_hashmap() {
+fn bundle_content_order_is_file_order() {
     let file_order = [
         "outOfBounds",
         "invalidIndex",
@@ -288,47 +288,41 @@ fn bundle_content_order_matches_jdk_concurrent_hashmap() {
         "noComparatorSortField",
         "invalidType",
     ];
+    let emitted_keys = |entries: Vec<(String, String)>| -> Vec<String> {
+        let code = emit_bundle_source("", "collections", &[("en_US".to_string(), entries)]);
+        code.lines()
+            .filter_map(|line| line.trim().strip_prefix('"'))
+            .filter_map(|rest| rest.split('"').next())
+            .map(str::to_string)
+            .collect()
+    };
     let entries: Vec<(String, String)> = file_order
         .iter()
         .map(|k| (k.to_string(), "v".to_string()))
         .collect();
-    let code = emit_bundle_source("", "collections", &[("en_US".to_string(), entries)]);
-    let emitted: Vec<&str> = code
-        .lines()
-        .filter_map(|line| line.trim().strip_prefix('"'))
-        .filter_map(|rest| rest.split('"').next())
+    let emitted = emitted_keys(entries.clone());
+    assert_eq!(emitted, file_order);
+
+    // Negative controls: order follows the input (reversed input
+    // reverses emission, same membership), and dropping a key
+    // drops exactly that key from the emitted content.
+    let mut reversed = entries;
+    reversed.reverse();
+    let reversed_emitted = emitted_keys(reversed);
+    let mut expected_reversed: Vec<String> = file_order.iter().map(ToString::to_string).collect();
+    expected_reversed.reverse();
+    assert_eq!(reversed_emitted, expected_reversed);
+    let mut sorted_emitted = emitted.clone();
+    let mut sorted_expected: Vec<String> = file_order.iter().map(ToString::to_string).collect();
+    sorted_emitted.sort();
+    sorted_expected.sort();
+    assert_eq!(sorted_emitted, sorted_expected);
+    let dropped: Vec<(String, String)> = file_order
+        .iter()
+        .filter(|k| **k != "invalidIndex")
+        .map(|k| (k.to_string(), "v".to_string()))
         .collect();
-    let expected = [
-        "invalidInsert",
-        "lengthError",
-        "noComparator",
-        "addItemAtError",
-        "findCondition",
-        "unknownMode",
-        "toArrayError",
-        "stepSizeError",
-        "removeItemAtError",
-        "invalidCursor",
-        "setItemAtError",
-        "removeItemError",
-        "findRestriction",
-        "invalidType",
-        "noComparatorSortField",
-        "itemNotFound",
-        "invalidIndex",
-        "bookmarkInvalid",
-        "addItemError",
-        "noItems",
-        "getItemIndexError",
-        "invalidRemove",
-        "unknownProperty",
-        "incorrectAddition",
-        "bookmarkNotFound",
-        "itemUpdatedError",
-        "outOfBounds",
-        "removeAllError",
-        "nonUnique",
-        "getItemAtError",
-    ];
-    assert_eq!(emitted, expected);
+    let dropped_emitted = emitted_keys(dropped);
+    assert_eq!(dropped_emitted.len(), file_order.len() - 1);
+    assert!(!dropped_emitted.iter().any(|k| k == "invalidIndex"));
 }

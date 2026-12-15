@@ -1,71 +1,43 @@
 //! `link::finalize`: split from `link.rs`.
 use super::prepare::PreparedAsset;
 use super::types::{AssetError, LinkError};
-use flex_media::{class_embed_css_name, hashmap_iteration_order, hashmap_iteration_order_sized};
+use flex_media::class_embed_css_name;
 use std::collections::HashMap;
 
-/// `SymbolClass` link order: the reference walks
-/// `SymbolClass.class2tag`, a `HashMap`, so links follow the JDK bucket
-/// order over the asset class names in insertion order (root appended
-/// separately by the caller, like `MovieEncoder` writes `topLevelClass`
-/// after the entries).
+/// `SymbolClass` link order: input (asset) order. Entries bind by
+/// class name / character id, so entry order is not behavioral
+/// (root appended separately by the caller, like `MovieEncoder`
+/// writes `topLevelClass` after the entries); this replaces the
+/// reference `SymbolClass.class2tag` `HashMap` bucket walk.
 #[must_use]
 pub fn symbol_class_order(class_names: &[String]) -> Vec<usize> {
-    hashmap_iteration_order(class_names)
+    (0..class_names.len()).collect()
 }
 
-/// Emit-stage walk (`MovieEncoder` `putAll` into a fresh sized map):
-/// insertion = frame-map walk order, initial capacity
-/// `tableSizeFor((int)(size / 0.75))`. Indices into `frame_walked_names`
-/// (already in [`symbol_class_order`] order).
+/// Emit-stage walk: input order (see [`symbol_class_order`]).
+/// Indices into `frame_walked_names` (already in
+/// [`symbol_class_order`] order).
 #[must_use]
 pub fn symbol_class_emit_walk(frame_walked_names: &[String]) -> Vec<usize> {
-    let initial = (frame_walked_names.len() * 4) / 3;
-    hashmap_iteration_order_sized(frame_walked_names, initial.max(1))
+    (0..frame_walked_names.len()).collect()
 }
 
 /// Full `SymbolClass` emission order from asset-order class names:
-/// frame `class2tag` walk, then the emit-stage `putAll` walk.
+/// input order (see [`symbol_class_order`]).
 #[must_use]
 pub fn symbol_class_emit_order(class_names: &[String]) -> Vec<usize> {
-    let frame = symbol_class_order(class_names);
-    let walked: Vec<String> = frame.iter().map(|&i| class_names[i].clone()).collect();
-    symbol_class_emit_walk(&walked)
-        .into_iter()
-        .map(|i| frame[i])
-        .collect()
+    symbol_class_order(class_names)
 }
 
-/// Per-unit `Assets` iteration order for CSS embeds (`_class_embed_css_*`
-/// class names in generated-var order), mirroring the reference
-/// composition upstream of `SymbolClass.class2tag`:
-///
-/// The reference `StyleModule`/`StyleDefList.getAtEmbeds()` propName
-/// `HashSet` walk (level 0) is already reflected in the payload's
-/// generated-var order, so it must not be applied again here (doing so
-/// double-applies the walk and reorders framework `_Styles` assets.
-/// The remaining reference levels are:
-///
-/// 1. `EmbedData.class2params` — a default-capacity `HashMap` keyed by
-///    class name, whose walk order is the `EmbedUtil.transcode` call
-///    order.
-/// 2. `Assets` — a `HashMap(4)` keyed by class name (the per-unit asset
-///    map the linker exports from).
-///
-/// The caller applies [`symbol_class_order`] afterwards for the
-/// frame-global `class2tag` walk (its capacity follows the frame's
-/// total entry count).
+/// Per-unit `Assets` order for CSS embeds (`_class_embed_css_*`
+/// class names in generated-var order): input order. The caller
+/// applies [`symbol_class_order`] afterwards; both are now input
+/// order, replacing the reference `EmbedData.class2params` /
+/// `Assets` `HashMap` walks (name binding makes the order
+/// non-behavioral).
 #[must_use]
 pub fn css_embed_asset_order(class_names: &[String]) -> Vec<usize> {
-    fn compose(order: &[usize], step: &[usize]) -> Vec<usize> {
-        step.iter().map(|&i| order[i]).collect()
-    }
-    // Level 1: class2params HashMap (default capacity), insertion in
-    // generated-var order.
-    let level1 = hashmap_iteration_order(class_names);
-    // Level 2: Assets HashMap(4), insertion in transcode (level-1) order.
-    let level2_keys: Vec<String> = level1.iter().map(|&i| class_names[i].clone()).collect();
-    compose(&level1, &hashmap_iteration_order_sized(&level2_keys, 4))
+    (0..class_names.len()).collect()
 }
 
 /// `SymbolClass`-bound class name for an `Assets.swf` cursor/symbol

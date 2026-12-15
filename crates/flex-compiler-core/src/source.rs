@@ -228,28 +228,32 @@ impl Source {
     }
 }
 
-/// Decode raw source bytes the way ASC's `InputBuffer.createBuffer` does
-/// (`macromedia.asc.parser.InputBuffer`): a UTF-16 BOM selects UTF-16
-/// decoding, everything else is UTF-8. Two reference quirks are preserved
-/// because the fingerprints depend on them:
-///
-/// * undecodable bytes become `U+FFFD` (lossy) rather than aborting — the
-///   reference's lexer then reports its own syntax errors over the
-///   replacement text;
-/// * the UTF-16 branch skips **three** bytes (the Java code reuses the
-///   UTF-8 BOM width for both marks), so UTF-16LE input loses its leading
-///   `p` and the odd trailing byte decodes to `U+FFFD`. That is the
-///   measured reference behavior for a UTF-16LE `.as` target.
+/// Decode raw source bytes the way ASC's `InputBuffer.createBuffer`
+/// does (`macromedia.asc.parser.InputBuffer`): a UTF-16 BOM selects
+/// UTF-16 decoding, everything else is UTF-8. Undecodable bytes become
+/// `U+FFFD` (lossy). The UTF-16 branch skips the two-byte BOM and
+/// decodes by the mark (`FF FE` = LE, `FE FF` = BE), one odd trailing
+/// byte becoming `U+FFFD` — deliberately fixing the measured reference
+/// bug (skip three, always BE: UTF-16LE `hello` -> `ello` + replacement).
 #[must_use]
 pub fn decode_source_text(bytes: &[u8]) -> String {
-    let utf16_mark = (bytes.len() > 3 && bytes[0] == 0xFF && bytes[1] == 0xFE)
-        || (bytes.len() > 1 && bytes[0] == 0xFE && bytes[1] == 0xFF);
-    if utf16_mark {
-        let rest = bytes.get(3..).unwrap_or_default();
+    let little_endian = match bytes.get(..2) {
+        Some([0xFF, 0xFE]) => Some(true),
+        Some([0xFE, 0xFF]) => Some(false),
+        _ => None,
+    };
+    if let Some(le) = little_endian {
+        let rest = bytes.get(2..).unwrap_or_default();
         let (chunks, tail) = rest.as_chunks::<2>();
         let mut units: Vec<u16> = chunks
             .iter()
-            .map(|chunk| u16::from_be_bytes([chunk[0], chunk[1]]))
+            .map(|chunk| {
+                if le {
+                    u16::from_le_bytes([chunk[0], chunk[1]])
+                } else {
+                    u16::from_be_bytes([chunk[0], chunk[1]])
+                }
+            })
             .collect();
         if !tail.is_empty() {
             units.push(0xFFFD);

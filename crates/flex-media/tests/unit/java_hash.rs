@@ -130,31 +130,3 @@ fn css_name_derives_resolved_hash_segment() {
         "_class_embed_css_icons_swf_240797500_com_example_Icon_1637867398"
     );
 }
-
-#[test]
-fn iteration_order_is_insertion_order() {
-    // Phase-out: `hashmap_iteration_order{,_sized}` no longer emulate
-    // JDK bucket order; they return insertion order for compatibility
-    // with existing callers. The result is a permutation of all
-    // indices (no drops/duplicates) for any input size.
-    let insertion = [
-        "mx.graphics.shaderClasses.LuminosityShader_ShaderClass",
-        "mx.graphics.shaderClasses.SaturationShader_ShaderClass",
-        "mx.graphics.shaderClasses.SoftLightShader_ShaderClass",
-        "mx.graphics.shaderClasses.ColorDodgeShader_ShaderClass",
-        "mx.graphics.shaderClasses.ExclusionShader_ShaderClass",
-        "mx.graphics.shaderClasses.ColorShader_ShaderClass",
-        "mx.graphics.shaderClasses.HueShader_ShaderClass",
-        "mx.graphics.shaderClasses.ColorBurnShader_ShaderClass",
-        "mx.graphics.shaderClasses.LuminosityMaskShader_ShaderClass",
-    ];
-    let keys: Vec<String> = insertion
-        .iter()
-        .map(std::string::ToString::to_string)
-        .collect();
-    let identity: Vec<usize> = (0..keys.len()).collect();
-    assert_eq!(hashmap_iteration_order(&keys), identity);
-    assert_eq!(hashmap_iteration_order_sized(&keys, 4), identity);
-    assert_eq!(hashmap_iteration_order_sized(&keys, 1024), identity);
-    assert_eq!(hashmap_iteration_order(&[]), Vec::<usize>::new());
-}

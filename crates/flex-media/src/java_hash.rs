@@ -6,13 +6,15 @@
 )]
 //! Java-compat string hashing for generated embed class names.
 //!
-//! Phase-out note (batch 2): the JDK8 `HashMap` bucket-order models
-//! (`hashmap_iteration_order{,_sized}`) now return insertion order.
+//! Phase-out note (batches 2–3): the JDK8 `HashMap` bucket-order
+//! models (`hashmap_iteration_order{,_sized}`) are deleted; every
+//! caller now states its (insertion/declaration) order directly.
 //! The string hash itself is retained because generated
 //! `_class_embed_css_…` names are reconstructed across crates
 //! (styles codegen, linker `SymbolClass` binding, AS3 embed
 //! handling) and every producer/consumer must agree on the naming
-//! scheme; see `class_embed_css_name`.
+//! scheme; see `class_embed_css_name`. It is a naming contract,
+//! not an ordering mechanism.
 //!
 //! Ports the two hash functions behind `AtEmbed.createMangledName`
 //! (`modules/compiler/.../mxml/rep/AtEmbed.java`) and `EmbedEvaluator`
@@ -147,30 +149,4 @@ pub fn class_embed_css_name(source: &str, symbol: &str, resolved_source: &str) -
     hash = hash.wrapping_add(java_string_hash("_resolvedSource") ^ resolved_hash);
     let base = format!("_embed_css_{source}_{resolved_hash}_{symbol}");
     format!("_class{}", create_mangled_name(&base, hash))
-}
-
-/// Insertion order for `keys`.
-///
-/// Phase-out: this used to emulate JDK8 `HashMap` bucket order for an
-/// explicitly sized table. Callers now use insertion (first-seen)
-/// order; the initial-capacity argument is retained only for API
-/// compatibility with existing callers and no longer affects the
-/// result.
-#[must_use]
-pub fn hashmap_iteration_order_sized(keys: &[String], _initial_capacity: usize) -> Vec<usize> {
-    (0..keys.len()).collect()
-}
-
-/// Insertion order for `keys` (indices `0..keys.len()`).
-///
-/// Phase-out: this used to emulate the JDK8 `HashMap` bucket walk
-/// (default capacity 16, load factor 0.75). The SWF `SymbolClass`
-/// and asset orders derived from it are now insertion order, which
-/// is deterministic and preserves declaration order; the function
-/// name/signature are retained for existing callers outside this
-/// batch (linker/compiler-core), which thereby also pick up
-/// insertion order.
-#[must_use]
-pub fn hashmap_iteration_order(keys: &[String]) -> Vec<usize> {
-    (0..keys.len()).collect()
 }

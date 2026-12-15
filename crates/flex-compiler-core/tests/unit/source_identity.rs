@@ -1,7 +1,7 @@
 //! `Source` identity and text loading (`Source.java`): backing-file
 //! size, constructor flags for the SourceList/SourcePath family, and
-//! the ASC `InputBuffer` decoding quirks `decode_source_text`
-//! reproduces.
+//! the ASC `InputBuffer` decoding `decode_source_text` applies
+//! (UTF-8 lossy, UTF-16 by BOM mark).
 
 use std::path::PathBuf;
 
@@ -75,19 +75,35 @@ fn load_text_prefers_inline_then_file() {
 }
 
 /// ASC `InputBuffer.createBuffer` decoding: plain bytes decode as
-/// UTF-8 lossily, and a UTF-16LE BOM takes the UTF-16 branch — which
-/// (measured reference quirk, see `source.rs`) skips three bytes, so
-/// `"hello"` in UTF-16LE comes back as `"ello"` plus the replacement
-/// char for the odd trailing byte.
+/// UTF-8 lossily, and a UTF-16 BOM (either mark) decodes as UTF-16
+/// in the marked endianness (see `source.rs`: the reference's
+/// skip-three/always-BE garbling is deliberately fixed).
 #[test]
-fn decode_source_text_utf8_lossy_and_utf16le_quirk() {
+fn decode_source_text_utf8_lossy_and_utf16_bom() {
     assert_eq!(decode_source_text(b"package p {}"), "package p {}");
     assert_eq!(decode_source_text(b"a\xffb"), "a\u{fffd}b");
     assert_eq!(decode_source_text(b""), "");
 
-    let mut utf16 = vec![0xff, 0xfe];
+    let mut le = vec![0xff, 0xfe];
     for unit in "hello".encode_utf16() {
-        utf16.extend_from_slice(&unit.to_le_bytes());
+        le.extend_from_slice(&unit.to_le_bytes());
     }
-    assert_eq!(decode_source_text(&utf16), "ello\u{fffd}");
+    assert_eq!(decode_source_text(&le), "hello");
+
+    let mut be = vec![0xfe, 0xff];
+    for unit in "hello".encode_utf16() {
+        be.extend_from_slice(&unit.to_be_bytes());
+    }
+    assert_eq!(decode_source_text(&be), "hello");
+
+    // BOM only decodes to empty; an odd trailing byte is one
+    // replacement char (negative: it must not silently drop or
+    // shift the preceding units).
+    assert_eq!(decode_source_text(&[0xff, 0xfe]), "");
+    assert_eq!(decode_source_text(&[0xfe, 0xff]), "");
+    let mut odd = le.clone();
+    odd.push(0x00);
+    assert_eq!(decode_source_text(&odd), "hello\u{fffd}");
+    // The old garbled form is gone: LE bytes must not read as BE.
+    assert_ne!(decode_source_text(&le), "ello\u{fffd}");
 }

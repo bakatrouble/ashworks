@@ -6,19 +6,20 @@
 //! compilation unit in batch order (`flex2/tools/PreLink.java:983-1016`),
 //! then emits triggers sorted by name (`PreLink.java:1746-1760`) and
 //! styles in `HashSet` iteration order (`PreLink.java:1762-1788`).
-//! [`inheriting_style_order`] reproduces the per-unit
-//! `Styles.getInheritingStyles` staging exactly:
+//! [`inheriting_style_order`] keeps the functional staging and
+//! emits first-occurrence declaration order:
 //!
-//! 1. `Styles.declMap` is a `HashMap<String, MetaData>(16)`
-//!    (`flex2/compiler/css/Styles.java:56-65`) fed by `addStyle` in
-//!    `[Style]` declaration order, inheriting and non-inheriting
-//!    alike (`Styles.java:72-79`); a declaration conflicting on the
+//! 1. `Styles.addStyle` (`Styles.java:72-79`) registers `[Style]`
+//!    declarations in declaration order, inheriting and
+//!    non-inheriting alike; a declaration conflicting on the
 //!    `inherit` flag is rejected (`Styles.java:75-76`), a same-flag
-//!    repeat replaces the value in place.
-//! 2. `getInheritingStyles` walks `declMap.keySet()` bucket order
-//!    into a fresh default `HashSet` (`Styles.java:120-141`).
-//! 3. `PreLink` `addAll`s each unit's set into the outer default
-//!    `HashSet` (`PreLink.java:984,1016`).
+//!    repeat keeps its first slot.
+//! 2. Inheriting styles are taken in that per-unit declaration
+//!    order, then unioned across units in unit order (first
+//!    occurrence wins). The reference's three `HashMap`/`HashSet`
+//!    walks (declMap, temp set, outer set) were incidental
+//!    ordering only; style registration order among distinct
+//!    names is not behavioral (names bind by string).
 //!
 //! Unit order is the `sources` append order of the batch2 waves
 //! (`flex2/compiler/CompilerAPI.java:413-425,3261-3265`), computed by
@@ -27,7 +28,7 @@
 //! uses. Without an SWC libpath the harvest is empty (the hermetic
 //! defaults in `codegen::flex_init` apply).
 
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap};
 
 use crate::CompilationUnit;
 
@@ -36,83 +37,55 @@ use crate::CompilationUnit;
 pub(super) struct FlexInitHarvest {
     /// `(trigger, event)` pairs in `TreeMap` (trigger-name) order.
     pub effect_triggers: Vec<(String, String)>,
-    /// Inheriting style names in Java `HashSet` iteration order.
+    /// Inheriting style names in first-occurrence declaration order.
     pub inheriting_styles: Vec<String>,
 }
 
-/// Outer `HashSet` iteration order for the per-unit declaration
+/// First-occurrence declaration order for the per-unit declaration
 /// sequences `units` (each `(name, inheriting)` in `[Style]`
-/// declaration order): declMap bucket walk -> temp `HashSet` walk ->
-/// outer `HashSet` walk, JDK8 tail-append/lo-hi-split semantics via
-/// [`flex_media::hashmap_iteration_order`]. Pure function of the
-/// declaration sequences; unit order is the caller's.
+/// declaration order): per unit, the first declaration of a name
+/// wins (an inherit-flag conflict is rejected, a same-flag repeat
+/// keeps its slot); inheriting names then union across units in
+/// unit order. Pure function of the declaration sequences; unit
+/// order is the caller's.
 #[must_use]
 pub fn inheriting_style_order(units: &[Vec<(String, bool)>]) -> Vec<String> {
-    let mut fed: Vec<String> = Vec::new();
+    let mut out: Vec<String> = Vec::new();
     for entries in units {
         // Styles.addStyle: first declaration wins on inherit-flag
         // conflict (rejected), same-flag repeats keep their slot.
-        let mut inheriting: HashMap<&str, bool> = HashMap::new();
-        let mut unique: Vec<String> = Vec::new();
-        for (name, inherit) in entries {
-            match inheriting.get(name.as_str()) {
-                Some(&existing) if existing != *inherit => {}
-                Some(_) => {}
-                None => {
-                    inheriting.insert(name, *inherit);
-                    unique.push(name.clone());
-                }
+        let mut first: Vec<&(String, bool)> = Vec::new();
+        for entry in entries {
+            if !first.iter().any(|(name, _)| name == &entry.0) {
+                first.push(entry);
             }
         }
-        // declMap = HashMap(16): capacity from explicit initial 16.
-        let decl_order = flex_media::hashmap_iteration_order_sized(&unique, 16);
-        let filtered: Vec<String> = decl_order
-            .into_iter()
-            .filter(|&i| inheriting[unique[i].as_str()])
-            .map(|i| unique[i].clone())
-            .collect();
-        // getInheritingStyles temp HashSet (default capacity).
-        let temp_order = flex_media::hashmap_iteration_order(&filtered);
-        fed.extend(temp_order.into_iter().map(|i| filtered[i].clone()));
-    }
-    // Outer HashSet addAll: duplicate adds are no-ops, so feed the
-    // first-occurrence sequence.
-    let mut seen: HashSet<String> = HashSet::new();
-    let mut insertion: Vec<String> = Vec::new();
-    for name in fed {
-        if seen.insert(name.clone()) {
-            insertion.push(name);
+        for (name, inherit) in first {
+            if *inherit && !out.contains(name) {
+                out.push(name.clone());
+            }
         }
     }
-    flex_media::hashmap_iteration_order(&insertion)
-        .into_iter()
-        .map(|i| insertion[i].clone())
-        .collect()
+    out
 }
 
-/// Outer `HashSet` iteration order for accessibility implementations
+/// First-occurrence order for accessibility implementations
 /// (`PreLink.processInitClass`, `flex2/tools/PreLink.java:1018-1028,1629-1645`):
-/// each unit's impls walk its own `HashSet`
-/// (`CompilationUnit.addAccessibilityClass`, `CompilationUnit.java:529-549`)
-/// into the outer default `HashSet` in unit (inventory) order, and
-/// `codegenAccessibilityList` emits that walk — so within a bucket,
-/// first-insertion (unit) order wins, not name order. `units` holds
-/// each unit's impls in declaration/def order (deduped by the caller).
+/// unit (inventory) order, then each unit's impls in
+/// declaration/def order. `units` holds each unit's impls in
+/// declaration/def order (deduped by the caller); duplicates
+/// across units keep their first occurrence.
 #[must_use]
 pub fn accessibility_order(units: &[Vec<String>]) -> Vec<String> {
-    let mut insertion: Vec<String> = Vec::new();
+    let mut out: Vec<String> = Vec::new();
     for unit in units {
-        let walk = flex_media::hashmap_iteration_order(unit);
-        for &i in &walk {
-            if !insertion.contains(&unit[i]) {
-                insertion.push(unit[i].clone());
+        for name in unit {
+            if !out.contains(name) {
+                out.push(name.clone());
             }
         }
     }
-    flex_media::hashmap_iteration_order(&insertion)
-        .into_iter()
-        .map(|i| insertion[i].clone())
-        .collect()
+    out
 }
 
 /// Harvest effects and inheriting styles over the reachable SWC

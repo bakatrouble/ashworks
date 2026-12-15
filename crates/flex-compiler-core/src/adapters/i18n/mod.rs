@@ -197,7 +197,6 @@ fn sanitize_segment(part: &str) -> String {
 
 mod diag;
 mod emit;
-mod order;
 mod props;
 
 pub use emit::{emit_bundle_source, emit_bundle_source_typed, escape_as_string};

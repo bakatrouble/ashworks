@@ -5,7 +5,7 @@ use std::fmt::Write as _;
 
 mod segments;
 
-use segments::{ae_expr, java_bucket_cap, seg_base, seg_events, seg_explicit_id};
+use segments::{ae_expr, seg_base, seg_events, seg_explicit_id};
 
 /// Inputs to [`emit_watcher_setup_util`].
 #[derive(Debug, Clone)]
@@ -172,18 +172,13 @@ fn explicit_nodes(chains: &[&(usize, Vec<String>)]) -> (Vec<ExplicitNode>, Vec<u
 }
 
 /// `writeWatcher` + `writeWatcherBottom` for explicit-id chains:
-/// roots in HashMap bucket order, constructions per root tree in
-/// creation (id) order, then bottoms per root.
+/// roots in creation (encounter) order, constructions per root tree
+/// in creation (id) order, then bottoms per root. Root order is
+/// not behavioral (watchers are registered by id in the `watchers`
+/// array), so encounter order replaces the reference `HashMap`
+/// bucket walk.
 fn emit_explicit_chains(out: &mut String, chains: &[&(usize, Vec<String>)]) {
-    let (nodes, mut roots) = explicit_nodes(chains);
-    let mut cap = 16u32;
-    while u32::try_from(roots.len()).unwrap_or(u32::MAX) > cap * 3 / 4 {
-        cap *= 2;
-    }
-    roots.sort_by_key(|&ri| {
-        let name = nodes[ri].seg.split('@').next().unwrap_or("");
-        java_bucket_cap(name, cap)
-    });
+    let (nodes, roots) = explicit_nodes(chains);
     let mut groups: HashMap<usize, Vec<usize>> = HashMap::new();
     for ni in 0..nodes.len() {
         let mut r = ni;
@@ -271,10 +266,12 @@ fn emit_explicit_node(out: &mut String, node: &ExplicitNode) {
 /// closure returns the index expression), and an `XMLWatcher` per
 /// `name@xml` segment, then per root `updateParent(target)` and
 /// `addChild` down the tree (array elements first link
-/// `arrayWatcher` to their parent). Roots emit in the reference
-/// `HashMap` bucket order over root names (`rootWatchers`); chains
-/// sharing a binding id and root whose tails are all array-element
-/// segments share one root watcher.
+/// `arrayWatcher` to their parent). Roots emit in creation
+/// (encounter) order; chains sharing a binding id and root whose
+/// tails are all array-element segments share one root watcher.
+/// Root order is not behavioral (watchers register by id), so
+/// encounter order replaces the reference `HashMap` bucket walk
+/// over root names (`rootWatchers`).
 fn emit_property_chains(out: &mut String, chains: &[(usize, Vec<String>)]) {
     let chains: Vec<&(usize, Vec<String>)> = chains
         .iter()
@@ -288,23 +285,7 @@ fn emit_property_chains(out: &mut String, chains: &[(usize, Vec<String>)]) {
         emit_explicit_chains(out, &chains);
         return;
     }
-    let mut root_names: Vec<&str> = Vec::new();
-    for (_, chain) in &chains {
-        let name = chain[0].split('@').next().unwrap_or("");
-        if !root_names.contains(&name) {
-            root_names.push(name);
-        }
-    }
-    let mut cap = 16u32;
-    while u32::try_from(root_names.len()).unwrap_or(u32::MAX) > cap * 3 / 4 {
-        cap *= 2;
-    }
-    let mut ordered = chains;
-    ordered.sort_by_key(|(_, chain)| {
-        let name = chain[0].split('@').next().unwrap_or("");
-        java_bucket_cap(name, cap)
-    });
-    let groups = chain_groups(ordered);
+    let groups = chain_groups(chains);
     for (bid, _, nodes) in &groups {
         for (pos, (id, _, seg)) in nodes.iter().enumerate() {
             if let Some(expr) = seg.strip_prefix('[').and_then(|s| s.strip_suffix(']')) {

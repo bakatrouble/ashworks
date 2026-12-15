@@ -326,6 +326,50 @@ fn watcher_chain_emitter_parses() {
     assert!(watcher.contains("{change: true, textChanged: true}"));
 }
 
+/// Watcher roots and per-segment events follow creation/source
+/// order (not a hash-bucket walk): reversing the input reverses
+/// both, with membership preserved. Watchers register by id/event
+/// name, so order is not behavioral.
+#[test]
+fn watcher_roots_and_events_follow_creation_order() {
+    let emit = |chains: Vec<(usize, Vec<String>)>| {
+        emit_watcher_setup_util(&WatcherData {
+            class_name: "_MainWatcherSetupUtil".into(),
+            main_class: "Main".into(),
+            chains: Some(chains),
+        })
+    };
+    let forward = emit(vec![
+        (0, vec!["zeta@propertyChange".into()]),
+        (1, vec!["alpha@change,textChanged".into()]),
+    ]);
+    assert!(parses(&forward), "{forward}");
+    let reversed = emit(vec![
+        (1, vec!["alpha@textChanged,change".into()]),
+        (0, vec!["zeta@propertyChange".into()]),
+    ]);
+    assert!(parses(&reversed), "{reversed}");
+    // (text, watcher id, root name, events object) in creation order.
+    let cases = [
+        (&forward, 0, "zeta", "{propertyChange: true}"),
+        (&forward, 1, "alpha", "{change: true, textChanged: true}"),
+        (&reversed, 0, "alpha", "{textChanged: true, change: true}"),
+        (&reversed, 1, "zeta", "{propertyChange: true}"),
+    ];
+    for (text, id, name, events) in cases {
+        let needle = format!("watchers[{id}] = new mx.binding.PropertyWatcher(\"{name}\"");
+        assert!(text.contains(&needle), "{needle} in:\n{text}");
+        assert!(text.contains(events), "{events} in:\n{text}");
+    }
+    // Membership is unchanged by the permutation (same constructions modulo ids).
+    for name in ["\"alpha\"", "\"zeta\""] {
+        assert_eq!(
+            forward.matches(name).count(),
+            reversed.matches(name).count()
+        );
+    }
+}
+
 #[test]
 fn services_harvest_roots_cover_flexinit_imports() {
     // The generated FlexInit is in the reference inventory before the
