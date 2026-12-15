@@ -7,10 +7,13 @@
 )]
 
 mod archive;
+mod archive_entries;
 mod catalog_parse;
+mod catalog_writer;
 mod chains;
 mod context_merge;
 mod digest_rsl;
+mod digest_slots;
 mod end_to_end;
 mod library_index;
 mod limits;
