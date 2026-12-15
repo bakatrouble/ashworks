@@ -53,10 +53,13 @@
 //! nothing is copied from other ports.
 
 mod checks;
-mod decode;
+// Shared with `crate::optimizer::ir` (stage 1–2 decode→emit foundation):
+// the IR decodes with the verifier's own widths so decode→emit→verify
+// cannot drift apart on operand shapes.
+pub(crate) mod decode;
 mod error;
-mod stack;
-mod tables;
+pub(crate) mod stack;
+pub(crate) mod tables;
 
 use std::collections::{HashMap, HashSet};
 
