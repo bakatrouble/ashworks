@@ -1,0 +1,9 @@
+{
+  "id": "fxg-parse-desktop",
+  "tool": "javac-probe",
+  "note": "FXGSAXParser desktop parses: Library Definitions (GroupDefinition via scanner switch) + myRect/myGrad instances, ColorMatrixFilter/Bevel(inner)/Blur/Glow/DropShadow/GradientGlow/GradientBevel filters, Matrix+ColorTransform transforms, LinearGradient/RadialGradient fills + Linear/RadialGradientStrokes with entries and direct Matrix child, Path winding=nonZero, BitmapImage, RichText div/p/span/br/tab/a(link formats)/tcy/img, Private skip, unknown-element skip, error docs (bogus bevel type, bad color-matrix token, bogus winding, negative radiusX, unknown attribute, bogus caps/joints, bogus spreadMethod), registerElementNode CustomRect + skipElement SkipMe, direct FXGSAXScanner surface",
+  "helper": "FxgParseProbe.java",
+  "tool_args": [
+    "desktop"
+  ]
+}

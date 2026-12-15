@@ -1,0 +1,7 @@
+{
+  "id": "fxg-parse-helper-probe",
+  "tool": "javac-probe",
+  "note": "DOMParserHelper boolean/RGB/double/percent/number-percent/number-percent-separate-range/float/int/identifier valid+invalid arms, ranged out-of-range throw vs greater-version default arms, enum parsers (interpolation/mask/fill/spread) valid+invalid+greater arms, ctor; TextHelper get* enum getters swept over every FXGConstants *_VALUE string, parseTabStops samples, ignorableWhitespace arms, ctor",
+  "helper": "FxgParseHelperProbe.java",
+  "tool_args": []
+}
