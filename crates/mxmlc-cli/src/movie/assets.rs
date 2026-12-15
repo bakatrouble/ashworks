@@ -5,12 +5,8 @@ use crate::staging::FrameEntry;
 use super::assets_resolved::{assets_swf_resolved_source, framework_assets_swf};
 use super::frame_claims::{binary_asset_frame, claim_frame_scripts};
 
-/// Owning frame of a staged asset: `SimpleMovie.exportUnitOnFrame`
-/// exports each unit's assets on the frame whose `DependencyWalker`
-/// traverse visits it (`FlexMovie.java:219-229`) — loader-chain units
-/// on the loader frame, app units and the `_Styles` cursor symbols on
-/// the app frame, framework scripts claimed by a `-frames.frame`
-/// entry on that extra frame.
+/// Owning frame of a staged asset (`SimpleMovie.exportUnitOnFrame`,
+/// `FlexMovie.java:219-229`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum AssetFrame {
     Loader,
@@ -44,16 +40,8 @@ const FRAMEWORK_SHADER_CLASSES: [&str; 8] = [
     "mx.graphics.shaderClasses.ColorBurnShader_ShaderClass",
 ];
 
-/// Luminosity-mask shader asset: staged iff its class is in the linked
-/// closure. The reference linker emits a `DefineBinaryData` for a shader
-/// class only when that script is reachable from the frame roots
-/// (`FlexMovie.java:218-248` traverses `frameClasses`,
-/// `SimpleMovie.java:258-284` exports each linked unit's assets). It
-/// becomes reachable through `spark.utils.MaskUtil` and
-/// `spark.components.supportClasses.GroupBase`, which instantiate
-/// `LuminosityMaskShader` (`MaskUtil.as:30,161-162`,
-/// `GroupBase.as:41,1282`); its catalog script then pulls in the
-/// `_ShaderClass` binary. No loader-class or theme-shader test is needed.
+/// Luminosity-mask shader asset: staged iff reachable from frame roots
+/// (`FlexMovie.java:218-248`, `SimpleMovie.java:258-284`).
 const MASK_SHADER_CLASS: &str = "mx.graphics.shaderClasses.LuminosityMaskShader_ShaderClass";
 
 /// Spark effect shader assets (reference export order: wipes, then crossfade).
@@ -65,9 +53,8 @@ const WIPE_SHADER_CLASSES: [&str; 4] = [
 ];
 const CROSSFADE_SHADER_CLASS: &str = "spark.effects.CrossFade_CrossFadeShaderClass";
 
-/// Cursor symbols the reference exports for preloaded/style-module frames
-/// (reference export order — the generated `_*_Styles` unit order, echoed
-/// here because that codegen is sibling work).
+/// Cursor symbols for preloaded/style-module frames (generated
+/// `_*_Styles` export order).
 const BUSY_CURSOR_SYMBOL: &str = "mx.skins.cursor.BusyCursor";
 const DRAG_CURSOR_SYMBOLS: [&str; 4] = [
     "mx.skins.cursor.DragLink",
@@ -76,8 +63,7 @@ const DRAG_CURSOR_SYMBOLS: [&str; 4] = [
     "mx.skins.cursor.DragCopy",
 ];
 
-/// Linked definitions with both QName folds (catalog ids are colon-form,
-/// units may be dot-form — same folding as the duplicate check above).
+/// Linked definitions with both QName folds (colon- and dot-form).
 fn linked_def_set(framework: &[flex_linker::FrameworkScript]) -> HashSet<String> {
     let mut set = HashSet::new();
     for script in framework {
@@ -90,11 +76,8 @@ fn linked_def_set(framework: &[flex_linker::FrameworkScript]) -> HashSet<String>
     set
 }
 
-/// Binary-asset payloads reachable from the linked SWCs: class name →
-/// verbatim `DefineBinaryData` payload via each SWC's own `SymbolClass`
-/// (first SWC wins — mirrors the catalog winner; the reference links
-/// these same bytes). Unreadable SWCs contribute nothing: linking never
-/// fails for assets.
+/// Binary-asset payloads reachable from the linked SWCs (class →
+/// `DefineBinaryData` payload; first SWC wins).
 fn linked_binary_payloads(framework: &[flex_linker::FrameworkScript]) -> HashMap<String, Vec<u8>> {
     let mut payloads = HashMap::new();
     let mut seen: HashSet<&str> = HashSet::new();
@@ -207,16 +190,8 @@ fn wanted_cursor_symbols(
     }
 }
 
-/// `Assets.swf` named symbols whose generated embed class the link
-/// carries, as `(symbol, embed class)` pairs: the `_Styles`
-/// kept-block `_class_embed_css_…` embeds (local units) and the
-/// framework mxml embeds (`<Owner>__embed_mxml_Assets_swf__…`
-/// scripts in linked SWCs, e.g. `ImageSkin`'s `__brokenImage`).
-/// Inclusion follows the compiled link closure
-/// (`SimpleMovie.java:267-283`, `EmbedUtil.java:119-127`), never a
-/// literal symbol name. `None` when no generated units are present
-/// (hermetic fixtures) — the legacy enumeration in
-/// [`wanted_cursor_symbols`] applies then.
+/// `Assets.swf` symbols whose embed class the link carries, as
+/// `(symbol, embed class)` pairs (`SimpleMovie.java:267-283`).
 fn derived_cursor_symbols(
     units: &[flex_linker::LinkUnit],
     linked: &HashSet<String>,
@@ -311,9 +286,7 @@ pub(crate) fn stage_movie_assets(
     let loader_script_set: HashSet<usize> = loader_scripts.iter().copied().collect();
     let (extra_claimed, _claimed) =
         claim_frame_scripts(framework, extra_frames, loader_script_set.clone());
-    // Unit-registered assets first (reference asset order: a transcoded FXG
-    // view's sprite precedes the cursor shapes); only units the link roots
-    // reach contribute, like their ABCs.
+    // Unit-registered assets first; only link-reached units contribute.
     let mut assets: Vec<(flex_linker::EmbedAsset, AssetFrame)> = Vec::new();
     for (index, unit) in units.iter().enumerate() {
         if !reachable.contains(&unit.name) {
@@ -331,13 +304,7 @@ pub(crate) fn stage_movie_assets(
     {
         let has_styles = units.iter().any(|unit| unit.name.contains("_Styles"));
         let derived = derived_cursor_symbols(units, &linked, &swf_bytes, &resolved_source);
-        // The generated `_class_embed_css_…` units also register these
-        // symbols as unit embeds (in compile order); staging the same
-        // symbol twice would let dedup keep the first copy's position.
-        // Each asset exports once, in wanted order — so drop the
-        // unit-embed copies and splice the wanted copies in at the
-        // first copy's slot (relative order against other unit embeds
-        // is preserved).
+        // Drop unit-embed copies; splice wanted copies at first slot.
         let dedup_embed_copies = derived.as_ref().is_some_and(|symbols| !symbols.is_empty());
         let wanted =
             wanted_cursor_symbols(&linked, bootstrap, has_styles, derived, &resolved_source);
