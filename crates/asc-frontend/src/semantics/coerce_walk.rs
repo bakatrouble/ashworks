@@ -158,6 +158,11 @@ impl Resolver {
         if !is_value_type(expected) || actual == "Null" {
             return;
         }
+        if expected == "Object" {
+            // Everything includes into Object silently
+            // (`ObjectValue` base chain, `Context.java:765-789`).
+            return;
+        }
         if is_numeric(expected) && is_numeric(actual) {
             return;
         }
@@ -169,7 +174,9 @@ impl Resolver {
                 ),
                 AscCode::ImplicitCoercionToSubtype,
             )
-        } else if matches!(actual, "Boolean" | "String" | "void") {
+        } else if matches!(actual, "Boolean" | "String" | "void")
+            || (expected == "String" && is_numeric(actual))
+        {
             (
                 format!(
                     "Implicit coercion of a value of type {actual} to an unrelated type {expected}.{}",

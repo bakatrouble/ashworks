@@ -330,6 +330,32 @@ fn lint_missing_return_type_getter_and_interface() {
 }
 
 #[test]
+fn return_and_assign_int_to_string_error() {
+    let src = "package {\npublic class Test {\npublic function g():String { return 7; }\npublic function h():void { var s:String = \"x\"; s = 7; }\n}\n}\n";
+    let resolution = resolve_one(src);
+    let errs = errors(&resolution);
+    assert_eq!(
+        errs,
+        vec![
+            "Implicit coercion of a value of type int to an unrelated type String.",
+            "Implicit coercion of a value of type int to an unrelated type String.",
+        ],
+        "{errs:?}"
+    );
+}
+
+#[test]
+fn bool_to_object_return_and_assign_are_silent() {
+    let src = "package {\npublic class Test {\npublic function g():Object { return true; }\npublic function h():void { var o:Object = 1; o = true; }\n}\n}\n";
+    let resolution = resolve_one(src);
+    assert!(
+        errors(&resolution).is_empty(),
+        "{:?}",
+        resolution.diagnostics
+    );
+}
+
+#[test]
 fn userns_same_uri_conflicts_diff_uri_does_not() {
     let base = "package {\ninternal namespace u = \"urn:x:shared\";\npublic class Base { u var x:int; }\n}\n";
     let same = "package { import Base;\ninternal namespace u = \"urn:x:shared\";\npublic class Test extends Base { u var x:int; }\n}\n";
