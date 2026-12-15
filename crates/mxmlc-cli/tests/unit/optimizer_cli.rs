@@ -273,3 +273,58 @@ fn tree_shaking_selection_runs_closed_world_and_keeps_rooted_bytes() {
         "rooted class kept => ABC bytes unchanged"
     );
 }
+
+/// Pool cleanup: `-optimizer.passes=pool-cleanup` parses and runs
+/// on a real compile (no unavailable warning, output verifies).
+#[test]
+fn pool_cleanup_selection_runs_and_verifies() {
+    let dir = scratch("pool-cli");
+    std::fs::write(dir.join("Top.as"), TOP_SRC).expect("write Top.as");
+    let (code, _, err, bytes) = compile(&dir, &["-optimizer.passes=pool-cleanup"], "pool.swf");
+    assert_eq!(code, 0, "stderr was: {err}");
+    assert!(
+        !err.contains("unavailable"),
+        "pool-cleanup must run clean on this compile: {err}"
+    );
+    assert_all_verify(&bytes.expect("pool swf"));
+}
+
+/// Link-level: dead-code removal orphans the dead `trace` string;
+/// pool cleanup selected after it removes that entry (report
+/// counts only verified/emitted removals).
+#[test]
+fn link_level_pool_cleanup_after_dead_code() {
+    let units = vec![flex_linker::LinkUnit::new(
+        "OptDoc.as",
+        &["OptDoc"],
+        dead_code_abc(),
+        true,
+    )];
+    let reachable: HashSet<String> = units.iter().map(|u| u.name.clone()).collect();
+    let bootstrap = flex_linker::FlexBootstrap::single_frame("OptDoc");
+    let sel =
+        abc::PassSelection::only(abc::OptimizePass::DeadCode).with(abc::OptimizePass::PoolCleanup);
+    let config = abc::OptimizeConfig::with_passes(sel);
+    let (on, reports) =
+        link_movie_reported(dead_inputs(&units, &bootstrap, &reachable, Some(config)))
+            .expect("link on");
+    assert_all_verify(&on);
+    assert!(
+        reports
+            .iter()
+            .any(|r| r.dead_removed > 0 && r.pool_entries_removed > 0),
+        "reports: {reports:?}"
+    );
+    assert!(
+        reports
+            .iter()
+            .all(|r| r.outcome != abc::OptimizeOutcome::Unavailable),
+        "reports: {reports:?}"
+    );
+    assert!(
+        reports
+            .iter()
+            .all(|r| r.applied_pass_names().contains(&"pool-cleanup")),
+        "reports: {reports:?}"
+    );
+}

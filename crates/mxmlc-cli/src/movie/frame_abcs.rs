@@ -47,6 +47,7 @@ pub(crate) fn optimize_frame_abcs(
                 dead_removed: 0,
                 classes_removed: 0,
                 methods_removed: 0,
+                pool_entries_removed: 0,
                 tree_shaking_roots: if config.passes.contains(abc::OptimizePass::TreeShaking) {
                     match roots {
                         abc::TreeShakeRoots::NotSelected => abc::TreeShakeRoots::Unknown,

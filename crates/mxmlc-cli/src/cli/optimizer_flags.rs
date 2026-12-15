@@ -57,7 +57,7 @@ pub struct OptimizerFlags {
 
     /// Passes to run, comma-separated stable names
     /// (`nop-removal`, `jump-simplification`, `dead-code`,
-    /// `tree-shaking`); repeatable. Naming passes implies
+    /// `tree-shaking`, `pool-cleanup`); repeatable. Naming passes implies
     /// `-optimizer.optimize`. `tree-shaking` runs only under the
     /// SWF roots the link layer proves closed (stage 5b); for
     /// open/multi-unit movies it reports a skip reason and
@@ -96,7 +96,7 @@ pub fn abc_optimizer_config(args: &Args) -> Result<Option<OptimizeConfig>, Strin
     }
     if passes_present && names.is_empty() {
         return Err("configuration variable 'optimizer.passes' names no passes \
-             (known: nop-removal, jump-simplification, dead-code, tree-shaking)"
+             (known: nop-removal, jump-simplification, dead-code, tree-shaking, pool-cleanup)"
             .to_string());
     }
     let selection = |names: &[String]| -> Result<PassSelection, String> {
@@ -131,22 +131,19 @@ pub fn abc_optimizer_config(args: &Args) -> Result<Option<OptimizeConfig>, Strin
 /// stdout/stderr of an explicit `-optimize=true` compile are
 /// unchanged apart from the ABC bytes themselves.
 pub fn unavailable_warning(report: &abc::OptimizeReport) -> Option<String> {
+    let file_pass_skip = |skip: &abc::OptimizeSkip| {
+        matches!(skip, abc::OptimizeSkip::PassSkipped { pass, .. }
+            if *pass == "tree-shaking" || *pass == "pool-cleanup")
+    };
     if report.outcome != abc::OptimizeOutcome::Unavailable
-        && !report.skipped.iter().any(|skip| {
-            matches!(
-                skip,
-                abc::OptimizeSkip::PassSkipped { pass, .. } if *pass == "tree-shaking"
-            )
-        })
+        && !report.skipped.iter().any(file_pass_skip)
     {
         return None;
     }
     let reason = report
         .skipped
         .iter()
-        .find(|skip| {
-            matches!(skip, abc::OptimizeSkip::PassSkipped { pass, .. } if *pass == "tree-shaking")
-        })
+        .find(|skip| file_pass_skip(skip))
         .or_else(|| report.skipped.first())
         .map_or_else(|| "no reason recorded".to_string(), ToString::to_string);
     Some(format!(

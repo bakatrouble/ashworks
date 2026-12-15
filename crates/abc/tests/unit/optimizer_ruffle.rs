@@ -14,7 +14,7 @@
 use std::process::Command;
 
 use abc::Emitter;
-use abc::optimizer::file::{optimize_abc, optimize_abc_with_roots};
+use abc::optimizer::file::{optimize_abc, optimize_abc_with, optimize_abc_with_roots};
 
 fn emit_no_omit(src: &str) -> Vec<u8> {
     let prog = asc_frontend::parser::parse(src).expect("fixture must parse");
@@ -256,4 +256,40 @@ fn ruffle_differential_tree_shaking() {
     let on_traces = run_ruffle(&wrap_swf(&on, "Doc3"), "shake-on");
     assert_eq!(off_traces, expected, "unshaken traces");
     assert_eq!(on_traces, off_traces, "tree-shaken traces must match");
+}
+
+/// Pool cleanup: dead-code removal orphans the dead `trace("dead")`
+/// string in `DOC_SRC`'s helper; pool cleanup (running after the
+/// per-body passes) removes it. Observable traces must match the
+/// unoptimized program exactly.
+#[test]
+fn ruffle_differential_pool_cleanup() {
+    if std::env::var("FLEXSDK_RUFFLE_ORACLE").as_deref() != Ok("1") {
+        eprintln!("skipping Ruffle differential (set FLEXSDK_RUFFLE_ORACLE=1)");
+        return;
+    }
+    let bin = std::env::var("RUFFLE_BIN").unwrap_or_else(|_| "/usr/bin/ruffle".into());
+    if !std::path::Path::new(&bin).exists() {
+        eprintln!("skipping Ruffle differential (no binary at {bin})");
+        return;
+    }
+    let off = emit_no_omit(DOC_SRC);
+    let sel =
+        abc::PassSelection::only(abc::OptimizePass::DeadCode).with(abc::OptimizePass::PoolCleanup);
+    let (on, stats) = optimize_abc_with(&off, sel).expect("optimize doc");
+    assert!(
+        stats.dead_removed > 0,
+        "expected dead code removed: {stats:?}"
+    );
+    assert!(
+        stats.pool_entries_removed > 0,
+        "expected pool cleanup to fire: {stats:?}"
+    );
+    let verified = abc::verify_abc(&on).expect("decodes");
+    assert!(verified.is_ok(), "failures: {:?}", verified.failures);
+    let expected = vec!["start".to_string(), "3".into(), "h".into(), "end".into()];
+    let off_traces = run_ruffle(&wrap_swf(&off, "Doc"), "pool-off");
+    let on_traces = run_ruffle(&wrap_swf(&on, "Doc"), "pool-on");
+    assert_eq!(off_traces, expected, "unoptimized doc traces");
+    assert_eq!(on_traces, off_traces, "pool-cleaned doc traces must match");
 }

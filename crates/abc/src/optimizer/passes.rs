@@ -36,6 +36,9 @@ pub const PASS_DEAD_CODE: &str = "dead-code";
 /// Stage 5 tree-shaking pass name (see `super::treeshake`; never in
 /// the default `PassSelection::ALL` — explicit naming only).
 pub const PASS_TREE_SHAKING: &str = "tree-shaking";
+/// Pool-cleanup pass name (see `super::pool`/`super::pool_apply`;
+/// never in the default `PassSelection::ALL` — explicit only).
+pub const PASS_POOL_CLEANUP: &str = "pool-cleanup";
 
 const MAX_CYCLES: usize = 8;
 

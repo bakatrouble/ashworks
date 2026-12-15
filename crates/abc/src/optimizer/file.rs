@@ -18,7 +18,7 @@ use crate::verify::{ExceptionEntry, MethodBody, MethodInfo, verify_body};
 
 use super::emit::emit_method_body;
 use super::ir::{IrError, IrMethod, decode_method_body};
-use super::passes::{PASS_TREE_SHAKING, PassSelection, optimize_method_with};
+use super::passes::{PASS_POOL_CLEANUP, PASS_TREE_SHAKING, PassSelection, optimize_method_with};
 use super::reach::{SKIP_CANDIDATE_REJECTED, ShakeDecision};
 pub use super::report::OptimizeStats;
 use super::report::TreeShakeRoots;
@@ -90,7 +90,7 @@ fn method_info(abc: &Abc, method: u32) -> Result<MethodInfo, IrError> {
 /// Emit one IR body, verify it, and re-decode it: the emitted
 /// instruction stream must equal `ir` exactly. Any failure is a
 /// bounded error and yields no bytes for that body.
-fn emit_verified(
+pub(super) fn emit_verified(
     pool: &ConstantPool,
     abc: &Abc,
     ir: &IrMethod,
@@ -112,7 +112,11 @@ fn emit_verified(
     Ok(emitted)
 }
 
-fn apply_emitted(abc: &mut Abc, index: usize, emitted: MethodBody) -> Result<(), IrError> {
+pub(super) fn apply_emitted(
+    abc: &mut Abc,
+    index: usize,
+    emitted: MethodBody,
+) -> Result<(), IrError> {
     let slot = abc
         .bodies
         .get_mut(index)
@@ -203,8 +207,39 @@ pub fn optimize_abc_with_roots(
 /// `Unknown` keeps the stage 5 no-roots skip, and `NotClosed(reason)`
 /// records the bounded movie-shape reason without running the
 /// analysis at all (roots are never guessed for a provably open
-/// movie). `NotSelected` as input is treated as `Unknown`.
+/// movie). `NotSelected` as input is treated as `Unknown`. When
+/// pool cleanup is selected it runs last, over the pipeline output
+/// (see `super::pool`); a skip or rejection keeps those bytes.
 pub fn optimize_abc_with_root_set(
+    bytes: &[u8],
+    selection: PassSelection,
+    roots: &TreeShakeRoots,
+) -> Result<(Vec<u8>, OptimizeStats), IrError> {
+    let (out, mut stats) = optimize_abc_inner(bytes, selection, roots)?;
+    if !selection.contains(OptimizePass::PoolCleanup) {
+        return Ok((out, stats));
+    }
+    match super::pool_apply::cleanup_output(&out) {
+        super::pool_apply::PoolCleanupOutcome::Unchanged => {
+            stats.ran_passes = stats.ran_passes.with(OptimizePass::PoolCleanup);
+            Ok((out, stats))
+        }
+        super::pool_apply::PoolCleanupOutcome::Skipped(reason) => {
+            stats.record_skip(super::OptimizeSkip::PassSkipped {
+                pass: PASS_POOL_CLEANUP,
+                reason,
+            });
+            Ok((out, stats))
+        }
+        super::pool_apply::PoolCleanupOutcome::Applied { bytes, removed } => {
+            stats.pool_entries_removed = removed;
+            stats.ran_passes = stats.ran_passes.with(OptimizePass::PoolCleanup);
+            Ok((bytes, stats))
+        }
+    }
+}
+
+fn optimize_abc_inner(
     bytes: &[u8],
     selection: PassSelection,
     roots: &TreeShakeRoots,

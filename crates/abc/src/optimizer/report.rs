@@ -117,6 +117,7 @@ impl Default for OptimizeStats {
             dead_removed: 0,
             classes_removed: 0,
             methods_removed: 0,
+            pool_entries_removed: 0,
             tree_shaking_roots: TreeShakeRoots::NotSelected,
             // Not `PassSelection::default()` (`ALL`): nothing has run.
             ran_passes: super::selection::PassSelection::NONE,
@@ -142,6 +143,9 @@ pub struct OptimizeStats {
     pub classes_removed: u32,
     /// Methods removed by the tree-shaking cascade (stage 5).
     pub methods_removed: u32,
+    /// Constant-pool entries removed by pool cleanup (verified and
+    /// emitted only; index 0 dummies never counted).
+    pub pool_entries_removed: u32,
     /// Root supply actually used for tree shaking (stage 5b):
     /// `NotSelected` when the pass was not selected, otherwise the
     /// `Closed`/`Unknown`/`NotClosed` input (a `Closed` set is
@@ -171,6 +175,7 @@ impl OptimizeStats {
             + self.jumps_removed
             + self.dead_removed
             + self.classes_removed
+            + self.pool_entries_removed
             > 0
     }
 }
@@ -217,6 +222,10 @@ pub struct OptimizeReport {
     pub classes_removed: u32,
     /// Methods removed by the tree-shaking cascade (stage 5).
     pub methods_removed: u32,
+    /// Constant-pool entries removed by pool cleanup (only counted
+    /// when the cleaned file verified and was emitted). Always `0`
+    /// when the pass was not selected.
+    pub pool_entries_removed: u32,
     /// Tree-shaking root supply actually used (stage 5b):
     /// `NotSelected` when tree shaking was not selected/the
     /// optimizer was off, otherwise the `Closed`/`Unknown`/
@@ -256,28 +265,45 @@ impl OptimizeReport {
         const J: &str = super::passes::PASS_JUMP_SIMPLIFICATION;
         const D: &str = super::passes::PASS_DEAD_CODE;
         const T: &str = super::passes::PASS_TREE_SHAKING;
-        match (
-            self.nops_removed > 0,
-            self.jumps_threaded > 0 || self.jumps_removed > 0,
-            self.dead_removed > 0,
-            self.classes_removed > 0,
-        ) {
-            (false, false, false, false) => &[],
-            (true, false, false, false) => &[N],
-            (false, true, false, false) => &[J],
-            (false, false, true, false) => &[D],
-            (false, false, false, true) => &[T],
-            (true, true, false, false) => &[N, J],
-            (true, false, true, false) => &[N, D],
-            (true, false, false, true) => &[N, T],
-            (false, true, true, false) => &[J, D],
-            (false, true, false, true) => &[J, T],
-            (false, false, true, true) => &[D, T],
-            (true, true, true, false) => &[N, J, D],
-            (true, true, false, true) => &[N, J, T],
-            (true, false, true, true) => &[N, D, T],
-            (false, true, true, true) => &[J, D, T],
-            (true, true, true, true) => &[N, J, D, T],
+        const P: &str = super::passes::PASS_POOL_CLEANUP;
+        let bits = u8::from(self.nops_removed > 0)
+            | u8::from(self.jumps_threaded > 0 || self.jumps_removed > 0) << 1
+            | u8::from(self.dead_removed > 0) << 2
+            | u8::from(self.classes_removed > 0) << 3
+            | u8::from(self.pool_entries_removed > 0) << 4;
+        match bits {
+            0 => &[],
+            1 => &[N],
+            2 => &[J],
+            3 => &[N, J],
+            4 => &[D],
+            5 => &[N, D],
+            6 => &[J, D],
+            7 => &[N, J, D],
+            8 => &[T],
+            9 => &[N, T],
+            10 => &[J, T],
+            11 => &[N, J, T],
+            12 => &[D, T],
+            13 => &[N, D, T],
+            14 => &[J, D, T],
+            15 => &[N, J, D, T],
+            16 => &[P],
+            17 => &[N, P],
+            18 => &[J, P],
+            19 => &[N, J, P],
+            20 => &[D, P],
+            21 => &[N, D, P],
+            22 => &[J, D, P],
+            23 => &[N, J, D, P],
+            24 => &[T, P],
+            25 => &[N, T, P],
+            26 => &[J, T, P],
+            27 => &[N, J, T, P],
+            28 => &[D, T, P],
+            29 => &[N, D, T, P],
+            30 => &[J, D, T, P],
+            _ => &[N, J, D, T, P],
         }
     }
 }

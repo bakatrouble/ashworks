@@ -84,6 +84,16 @@
 //! shapes); otherwise the bounded `NotClosed` reason is
 //! reported and bytes stay unchanged. The report's
 //! `tree_shaking_roots` field records which supply was used.
+//!
+//! ## Pool cleanup (opt-in whole-file pass)
+//!
+//! `docs/workflow/optimizer-passes.md` § Pool cleanup documents the
+//! conservative constant-pool pass ([`pool_live::analyze`] +
+//! `pool_apply::apply`): live indices computed over the whole ABC,
+//! unreferenced entries dropped, every site remapped through
+//! per-family maps. Runs after tree shaking and the per-body
+//! passes; any unprovable site skips the whole file with a bounded
+//! reason. Never in `PassSelection::ALL`.
 
 pub mod analysis;
 pub(crate) mod cfg;
@@ -92,6 +102,9 @@ pub mod emit;
 pub mod file;
 pub mod ir;
 pub mod passes;
+pub mod pool;
+pub mod pool_apply;
+pub mod pool_live;
 pub mod reach;
 pub(crate) mod reach_names;
 pub(crate) mod reach_site;
@@ -280,6 +293,7 @@ impl OptimizeConfig {
             dead_removed: 0,
             classes_removed: 0,
             methods_removed: 0,
+            pool_entries_removed: 0,
             tree_shaking_roots: if tree_shaking_selected {
                 match roots {
                     TreeShakeRoots::NotSelected => TreeShakeRoots::Unknown,
@@ -323,6 +337,7 @@ impl OptimizeConfig {
         report.dead_removed = stats.dead_removed;
         report.classes_removed = stats.classes_removed;
         report.methods_removed = stats.methods_removed;
+        report.pool_entries_removed = stats.pool_entries_removed;
         if tree_shaking_selected {
             report.tree_shaking_roots = stats.tree_shaking_roots;
         }
