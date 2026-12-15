@@ -1,3 +1,2 @@
 id	reason
 cm-v-font-otf-00	ref embeds the installed system Noto Sans Tai Le via JRE/AWT family-name resolution for .otf locations (environment-dependent; 71 glyphs vs fixture 2); live embeds the fixture file glyphs
-cm-v-svg-04	ref (Batik/AWT/Java2D) emits SVG <text> glyph outlines as DefineShape3 records at host-font scale; live emits the same-topology records at fixture scale (both 23 records, coords ~8x smaller); outline bytes depend on the exact host font build plus the Java2D path, no bundled font reproduces them (docs/workflow/writer-parity-closure.md)
