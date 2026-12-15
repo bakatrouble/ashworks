@@ -1,0 +1,8 @@
+{
+  "id": "swf-types-res-probe",
+  "tool": "javac-probe",
+  "helper": "SwfTypesResProbe.java",
+  "class_name": "SwfTypesResProbe",
+  "tool_args": [],
+  "note": "Residual flash.swf types/tags equals arms not covered by longtail/lastmile/swftag batches: ButtonCondAction equals/toString (ButtonCondAction.java:64-114, every flag), GlyphEntry clone/equals/getIndex (GlyphEntry.java:39-83), DefineEditText equals/getReferences, ImportAssets equals/digestEquals, DoInitAction/VideoFrame/DefineButtonCxform/RemoveObject/StartSound/SoundStreamHead/DoABC/DoAction/GenericTag/ImportRecord/TextRecord/SoundInfo equals, Matrix.toString, FlashUUID.hashCode. Generic reflective sweep primes field pairs to equal seeds then mutates each field in turn; instances are Unsafe-allocated (tag ctors take decoder state)."
+}

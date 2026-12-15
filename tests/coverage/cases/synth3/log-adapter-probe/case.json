@@ -1,0 +1,8 @@
+{
+  "id": "log-adapter-probe",
+  "tool": "javac-probe",
+  "helper": "LogAdapterProbe.java",
+  "class_name": "LogAdapterProbe",
+  "tool_args": [],
+  "note": "MxmlLogAdapter (MxmlLogAdapter.java:78-580): all logInfo/logDebug/logWarning/logError overloads x matched-user-defined / matched-non-user / unmatched / extras-matched paths, source-taking dedup arms (repeat same message at same old line suppressed), renamed-variable substitution, log(ILocalizableMessage) user/non-user/unmatched arms, needsCompilation/includedFile*/setLocalizationManager. LineNumberMap.put/get/setNewName surface via maps. No stock mxmlc input reaches the line/col/source overload matrix (generated-code logger only)."
+}

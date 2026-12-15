@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<s:Application xmlns:fx="http://ns.adobe.com/mxml/2009"
+               xmlns:s="library://ns.adobe.com/flex/spark"
+               xmlns:mx="library://ns.adobe.com/flex/mx"
+               width="400" height="300">
+    <fx:Script>
+        <![CDATA[
+            public var items:Array = ["alpha", "beta"];
+        ]]>
+    </fx:Script>
+    <fx:Declarations>
+        <mx:Repeater id="declRep" dataProvider="{items}">
+            <mx:Label id="declaredInRepeater" text="{declRep.currentItem}"/>
+        </mx:Repeater>
+    </fx:Declarations>
+    <s:states>
+        <s:State name="normal"/>
+        <s:State name="hover"/>
+        <s:State name="hover"/>
+    </s:states>
+    <s:VGroup id="box" width="100%" height="100%">
+        <s:Label includeIn="hover" itemCreationPolicy="bogus"
+                 itemDestructionPolicy="bogus" text="bad policies"/>
+        <s:Label itemCreationPolicy="immediate" text="policy without states"/>
+        <s:Label includeIn="nosuchstate" text="unknown state"/>
+        <s:VGroup includeIn="hover">
+            <s:Label includeIn="normal" text="incompatible ancestor state"/>
+        </s:VGroup>
+    </s:VGroup>
+</s:Application>

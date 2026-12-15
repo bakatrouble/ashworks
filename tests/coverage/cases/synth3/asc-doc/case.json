@@ -1,0 +1,7 @@
+{
+  "id": "asc-doc",
+  "tool": "asc",
+  "main": "Doc.as",
+  "extra_args": ["-doc", "-import", "{PLAYERGLOBAL_ABC}"],
+  "note": "DocCommentNode.emit/emitMetaDataComment/getAccessKindFromNS/getIndexedTypeName (DocCommentNode.java:46-628) via stock asc -doc (Main.java:238 sets emit_doc_info; Compiler.java:244-258 emits <asdoc> XML): doc comments on package, internal interface, class ([Event]/[Style]/[SkinStates] metadata), fields (static/const/untyped/typed, number/string/bool/null/member-expr/array initializers, Vector.<int> indexed type, private/protected/internal), ctor/methods (static/final/getter/setter), internal class. No mxmlc path sets emit_doc_info."
+}

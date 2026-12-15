@@ -1,0 +1,8 @@
+{
+  "id": "abcdata-external-probe",
+  "tool": "javac-probe",
+  "helper": "macromedia/abc/AbcDataExternalProbe.java",
+  "class_name": "macromedia.abc.AbcDataExternalProbe",
+  "tool_args": ["Rich1.abc"],
+  "note": "AbcData.java Externalizable residuals: AbcData + Trait/NameData/Namespace/NamespaceSet/Method/Metadata/InstanceInfo/ClassInfo/ScriptInfo/AbcDataCache readExternal/writeExternal (AbcData.java:232-1095). Stock deserialization is impossible (no no-arg ctor on AbcData(String)/inner classes; observed InvalidClassException), so the probe drives writeExternal/readExternal directly on Unsafe-allocated instances with outer this$0 re-pointed, real decoded Rich1 instances on the write side and crafted empty-array streams on the read side. Also a crafted minor=17 decimal ABC for AbcData.readAbc/scanCpool (decimal table, all multiname kinds, traits) and a bad-multiname-kind ABC for the scanCpool default throw. Rich1.abc staged byte-identical from cases/abctools."
+}
