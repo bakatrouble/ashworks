@@ -2,9 +2,8 @@ use std::path::PathBuf;
 
 use clap::Parser;
 
-/// Long flags the Java launcher spells with one dash (`-output`, `-dump-config`,
-/// …). Clap wants two dashes, so single-dash spellings are rewritten before
-/// parsing; unknown `-x` spellings still fail as clap errors (exit 2).
+/// Long flags spelled with one dash by the Java launcher; rewritten to
+/// two dashes before parsing (unknown spellings fail as clap errors).
 const JAVA_LONG_FLAGS: &[&str] = &[
     "version",
     "help",
@@ -250,8 +249,7 @@ pub(crate) struct Args {
     #[arg(long = "check", value_name = "bool", num_args = 0..=1, require_equals = true, default_missing_value = "true")]
     pub(crate) check: Option<bool>,
 
-    /// Diagnostics format (Rust-port extension): `text` (default),
-    /// `json` (flex-diagnostics/1) or `sarif`; exit codes unchanged.
+    /// Diagnostics format: `text` (default), `json` or `sarif`.
     #[arg(
         long = "diagnostics-format",
         value_name = "format",
