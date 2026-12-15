@@ -8,7 +8,7 @@ mod text_parser;
 pub(crate) use text_parser::{
     ParsedValue, TextFlags, analyze_scoped_name, find_closing_token, find_nth_unescaped,
     java_double_to_string, parse_boolean, parse_class_name, parse_number, parse_percentage,
-    parse_typed_value, parse_uint,
+    parse_typed_value, parse_uint, parse_value,
 };
 pub use text_parser::{is_binding_expression, is_two_way_binding_expression, parse_string_list};
 

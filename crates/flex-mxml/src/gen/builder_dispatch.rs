@@ -19,7 +19,7 @@ use super::model::ValidationError;
 
 /// Direct children of a container node (empty for leaves), for the
 /// group/metadata scans below.
-fn children_of(node: &Node) -> &[Node] {
+pub(crate) fn children_of(node: &Node) -> &[Node] {
     match node {
         Node::Application { children, .. }
         | Node::Component { children, .. }
@@ -27,7 +27,7 @@ fn children_of(node: &Node) -> &[Node] {
         | Node::Declarations { children }
         | Node::State { children, .. }
         | Node::Array { children, .. }
-        | Node::Request { children }
+        | Node::Request { children, .. }
         | Node::Model { children, .. }
         | Node::Xml { children, .. }
         | Node::XmlList { children, .. }

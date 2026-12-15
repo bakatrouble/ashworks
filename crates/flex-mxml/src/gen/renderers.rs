@@ -47,6 +47,7 @@ pub(crate) fn inline_document(children: &[Node]) -> Option<Document> {
         },
         language_namespace: None,
         pi_warnings: Vec::new(),
+        prefix_ns: Vec::new(),
     })
 }
 

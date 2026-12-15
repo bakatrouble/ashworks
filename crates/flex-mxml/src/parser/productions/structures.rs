@@ -349,7 +349,7 @@ pub(super) fn parse_service(
                         (ServiceKind::WebService, Some(Lang::Operation)) => {
                             parse_service(c, o, ServiceKind::Operation)
                         }
-                        (ServiceKind::Operation, Some(Lang::Request)) => parse_request(c, &o),
+                        (ServiceKind::Operation, Some(Lang::Request)) => parse_request(c, o),
                         (ServiceKind::Method, Some(Lang::Arguments)) => parse_arguments(c, o),
                         _ => Err(invalid),
                     }

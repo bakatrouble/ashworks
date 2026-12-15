@@ -23,7 +23,7 @@ impl Codegen<'_> {
         }
         if class == "mx.rpc.soap.mxml.Operation" {
             for child in defaults.iter().map(|fc| fc.node) {
-                if let Node::Request { children } = child {
+                if let Node::Request { children, .. } = child {
                     let (mut stmts, expr) = self.object_value(&[], children)?;
                     lines.append(&mut stmts);
                     lines.push(format!("{target}.request = {expr};"));
@@ -107,8 +107,17 @@ impl Codegen<'_> {
                         ret: op_class.to_string(),
                         body: Vec::new(),
                     }));
-                let (body, methods) =
-                    self.fn_body(op_class, "Operation", n, 0, attrs, kids, None, &[])?;
+                let (body, methods) = self.fn_body(
+                    op_class,
+                    "Operation",
+                    n,
+                    0,
+                    super::super::manifest::MX_NS,
+                    attrs,
+                    kids,
+                    None,
+                    &[],
+                )?;
                 match &mut self.support[slot] {
                     super::super::SupportEntry::Def(def) => def.body = body,
                     super::super::SupportEntry::Method(_) => {

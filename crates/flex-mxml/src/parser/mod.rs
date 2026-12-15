@@ -226,7 +226,7 @@ pub(crate) struct Open {
 /// Leading character data is rejected as a prolog violation, mirroring
 /// the reference (`Content is not allowed in prolog`).
 pub fn parse(source: &str) -> Result<Document, ParseError> {
-    let (toks, language_namespace, pi_warnings) = tokenize(source)?;
+    let (toks, language_namespace, pi_warnings, prefix_ns) = tokenize(source)?;
     if matches!(toks.first(), Some(Tok::Text(..))) {
         return Err(ParseError::PrologContent);
     }
@@ -252,6 +252,7 @@ pub fn parse(source: &str) -> Result<Document, ParseError> {
         root,
         language_namespace,
         pi_warnings,
+        prefix_ns,
     })
 }
 
@@ -262,8 +263,8 @@ pub fn parse(source: &str) -> Result<Document, ParseError> {
 /// trailing content) still abort the run but join the collected errors.
 /// Returns `Ok` only when no error was recorded.
 pub fn parse_all(source: &str) -> Result<Document, Vec<ParseError>> {
-    let (toks, language_namespace, pi_warnings) = match tokenize(source) {
-        Ok(triple) => triple,
+    let (toks, language_namespace, pi_warnings, prefix_ns) = match tokenize(source) {
+        Ok(tuple) => tuple,
         Err(error) => return Err(vec![error]),
     };
     if matches!(toks.first(), Some(Tok::Text(..))) {
@@ -292,6 +293,7 @@ pub fn parse_all(source: &str) -> Result<Document, Vec<ParseError>> {
                     root,
                     language_namespace,
                     pi_warnings,
+                    prefix_ns,
                 })
             } else {
                 Err(cursor.errors)
@@ -313,7 +315,7 @@ pub fn parse_all(source: &str) -> Result<Document, Vec<ParseError>> {
 /// from a standalone XML file (the `fx:Model`/`fx:XML` `source=`
 /// payload). The root keeps its tag, attributes, and children.
 pub fn parse_xml_fragment(source: &str) -> Result<Node, ParseError> {
-    let (toks, _, _) = tokenize(source)?;
+    let (toks, _, _, _) = tokenize(source)?;
     if matches!(toks.first(), Some(Tok::Text(..))) {
         return Err(ParseError::PrologContent);
     }

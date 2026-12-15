@@ -153,7 +153,7 @@ fn children_of(node: &Node) -> &[Node] {
         | Node::Operation { children, .. }
         | Node::Method { children, .. }
         | Node::Arguments { children, .. }
-        | Node::Request { children }
+        | Node::Request { children, .. }
         | Node::Array { children, .. }
         | Node::Model { children, .. }
         | Node::Xml { children, .. }

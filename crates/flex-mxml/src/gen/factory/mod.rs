@@ -10,7 +10,6 @@
 use crate::dom::{Attribute, Node, Tag};
 
 use super::LayerInfo;
-use super::manifest::is_object_literal;
 use super::model::ComponentInfo;
 use super::names::{event_type, uses_initialized};
 use super::values::{is_binding_value, prop_assignment, resource_assignment, style_value_expr};
@@ -23,20 +22,6 @@ mod vector;
 mod wiring;
 
 impl Codegen<'_> {
-    /// Short type name for `TagN` numbering (`Button`, `Array`, `Object`).
-    pub(crate) fn short_name(tag: &Tag) -> String {
-        if is_object_literal(tag) {
-            return "Object".to_string();
-        }
-        tag.local.clone()
-    }
-
-    /// Class name for a value's return type (`Object` for `fx:Object`,
-    /// `Array` for `fx:Array`, the component class otherwise).
-    pub(crate) fn value_class(&self, tag: &Tag) -> Option<String> {
-        super::manifest::resolve_tag_class(tag, self.opts.package_classes.as_ref())
-    }
-
     /// Build a supporting function for one component value and return
     /// the call expression (`_Class_TagN_c()` / `_i()`). The definition
     /// is appended to the current support buffer; callers order buffers
@@ -170,6 +155,7 @@ impl Codegen<'_> {
                 &short,
                 n,
                 tag.line,
+                &tag.namespace,
                 attributes,
                 children,
                 member.as_deref(),
@@ -207,12 +193,13 @@ impl Codegen<'_> {
         short: &str,
         n: usize,
         line: u32,
+        element_ns: &str,
         attributes: &[Attribute],
         children: &[Node],
         member: Option<&str>,
         chain: &[LayerInfo],
     ) -> Result<(Vec<String>, Vec<super::EventMethod>), GenError> {
-        self.validate_element(class, line, attributes, children);
+        self.validate_element(class, line, element_ns, attributes, children);
         let info = self.component_info_for(class);
         let info = info.as_ref();
         let mut lines = vec![format!("var temp : {class} = new {class}();")];
@@ -221,9 +208,9 @@ impl Codegen<'_> {
         // styles (mirroring the descriptor section order), regardless of
         // MXML order: the builder separates initializers by kind.
         // Bindings are collected in MXML order either way.
-        let mut props: Vec<&Attribute> = Vec::new();
-        let mut events: Vec<&Attribute> = Vec::new();
-        let mut styles: Vec<&Attribute> = Vec::new();
+        let mut props: Vec<(String, &Attribute)> = Vec::new();
+        let mut events: Vec<(String, &Attribute)> = Vec::new();
+        let mut styles: Vec<(String, &Attribute)> = Vec::new();
         // `ComponentBuilder.java:389-410` routes `name.state` attributes to
         // state overrides instead of base-instance assignments.
         self.collect_state_overrides(
@@ -236,6 +223,7 @@ impl Codegen<'_> {
             class,
             member,
             attributes,
+            element_ns,
             &mut lines,
             &mut props,
             &mut events,
@@ -246,15 +234,15 @@ impl Codegen<'_> {
         // the property-phase RPC `operations` assignment below and
         // the named/default split further down.
         let flat = super::flatten(children);
-        for attr in props {
-            if attr.name == "itemRenderer"
+        for (name, attr) in props {
+            if name == "itemRenderer"
                 && !is_binding_value(&attr.value)
                 && let Some(expr) = super::renderers::named_factory(self, &attr.value)?
             {
                 lines.push(format!("temp.itemRenderer = {expr};"));
                 continue;
             }
-            if let Some((line, import, metadata)) = resource_assignment(&attr.name, &attr.value) {
+            if let Some((line, import, metadata)) = resource_assignment(&name, &attr.value) {
                 self.import(&import);
                 if !self.metadata.contains(&metadata) {
                     // Java emits resource-bundle metadata ahead of the
@@ -263,7 +251,7 @@ impl Codegen<'_> {
                 }
                 lines.push(line);
             } else {
-                let (prop, expr) = prop_assignment(&attr.name, &attr.value, info, self.is_fxg);
+                let (prop, expr) = prop_assignment(&name, &attr.value, info, self.is_fxg);
                 lines.push(format!("temp.{prop} = {expr};"));
             }
         }
@@ -272,50 +260,43 @@ impl Codegen<'_> {
         // event wiring (`RemoteObjectBuilder.java:71-74`,
         // `WebServiceBuilder.java:69-70`).
         self.emit_rpc_operations(&mut lines, "temp", class, &flat)?;
-        for attr in events {
+        for (name, attr) in events {
             // Empty handlers warn (checked in flex-compiler-core) and are
             // not wired, matching ASC's behavior.
             if attr.value.trim().is_empty() {
                 continue;
             }
             let method = match member {
-                Some(id) => format!("__{id}_{}", attr.name),
+                Some(id) => format!("__{id}_{name}"),
                 None => {
-                    format!(
-                        "___{}_{short}{n}_{}",
-                        self.opts.class_name.clone(),
-                        attr.name
-                    )
+                    format!("___{}_{short}{n}_{name}", self.opts.class_name.clone())
                 }
             };
-            let ty = event_type(&attr.name, info);
-            self.import(&super::names::event_import(&attr.name, info));
+            let ty = event_type(&name, info);
+            self.import(&super::names::event_import(&name, info));
             methods.push(super::EventMethod {
                 name: method.clone(),
                 event_ty: ty.clone(),
                 body: attr.value.trim().to_string(),
             });
-            lines.push(format!(
-                "temp.addEventListener(\"{}\", {method});",
-                attr.name
-            ));
+            lines.push(format!("temp.addEventListener(\"{name}\", {method});"));
         }
-        for attr in styles {
+        for (name, attr) in styles {
             // `TextParser.java:447-451` + `AbstractBuilder.java:265-278`:
             // a class-ref-typed style (e.g. `skinClass`) takes its value as
             // a bare class name, and the builder imports that name so the
             // referenced class becomes a link dependency.
             let ty = info
-                .and_then(|info| info.styles.get(&attr.name))
+                .and_then(|info| info.styles.get(&name))
                 .and_then(|ty| ty.as_deref());
-            let expr = style_value_expr(&attr.name, &attr.value, info, self.is_fxg);
+            let expr = style_value_expr(&name, &attr.value, info, self.is_fxg);
             if super::values::accepts_class_ref(ty) && expr == attr.value.trim() {
                 self.imports.insert(expr.clone());
                 if !self.class_refs.contains(&expr) {
                     self.class_refs.push(expr.clone());
                 }
             }
-            lines.push(format!("temp.setStyle(\"{}\", {});", attr.name, expr));
+            lines.push(format!("temp.setStyle(\"{name}\", {expr});"));
         }
         // Named property values in MXML order first (the builder
         // buffers default content last), then default content: both

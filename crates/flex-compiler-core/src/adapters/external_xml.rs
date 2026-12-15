@@ -81,6 +81,7 @@ pub(super) fn substitute_model_sources(source: &Source, doc: &mut flex_mxml::dom
         if let Node::Model {
             attributes,
             children,
+            ..
         } = node
         {
             let src = attributes
@@ -130,7 +131,7 @@ fn children_mut(node: &mut Node) -> Option<&mut Vec<Node>> {
         | Node::DesignLayer { children, .. }
         | Node::Reparent { children, .. }
         | Node::InlineComponent { children, .. }
-        | Node::Request { children } => Some(children),
+        | Node::Request { children, .. } => Some(children),
         _ => None,
     }
 }

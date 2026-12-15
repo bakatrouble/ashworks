@@ -109,6 +109,11 @@ pub(crate) struct Codegen<'a> {
     pub(crate) swf_parts: Vec<String>,
     /// MXML 2006 (`mx:`-root) documents seed different imports.
     pub(crate) is_2006: bool,
+    /// Document language namespace URI (`MxmlScanner.languageNamespace`):
+    /// qualified-attribute resolution compares against it
+    /// (`ComponentBuilder.qualifiedAttribute`, ComponentBuilder.java:
+    /// 289-315). Empty when the document declares none.
+    pub(crate) language_ns: String,
     /// FXG 2008 documents (`AbstractBuilder.java:102-107` ignore
     /// flags in `TextValueParser.parseValue`).
     pub(crate) is_fxg: bool,
@@ -217,6 +222,7 @@ impl<'a> Codegen<'a> {
             metadata: Vec::new(),
             swf_parts: Vec::new(),
             is_2006: false,
+            language_ns: super::names::MXML_2009.to_string(),
             is_fxg: false,
             halo: false,
             scripts: Vec::new(),

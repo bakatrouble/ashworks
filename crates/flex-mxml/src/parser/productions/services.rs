@@ -88,6 +88,7 @@ pub(super) fn parse_model(cursor: &mut Cursor, open: Open) -> Result<Node, Parse
     Ok(Node::Model {
         attributes: attrs,
         children,
+        line: open.tag.line,
     })
 }
 
@@ -231,6 +232,7 @@ pub(super) fn parse_arguments(cursor: &mut Cursor, open: Open) -> Result<Node, P
     Ok(Node::Arguments {
         attributes: attrs,
         children,
+        line: open.tag.line,
     })
 }
 
@@ -254,7 +256,7 @@ pub(super) fn parse_http_service(cursor: &mut Cursor, open: Open) -> Result<Node
                 let parent_prev = prev.clone();
                 if let Some(node) = cursor.next_child(|c, o| match o.lang {
                     None => super::parse_ui_component(c, o),
-                    Some(Lang::Request) => parse_request(c, &o),
+                    Some(Lang::Request) => parse_request(c, o),
                     Some(_) => Err(invalid_token(
                         parent_prev,
                         format!("<{}>", o.tag.qualified()),
@@ -277,9 +279,13 @@ pub(super) fn parse_http_service(cursor: &mut Cursor, open: Open) -> Result<Node
 }
 
 /// `parseRequest` (`Grammar.jj:838-861`): character data or
-/// anonymous-object children.
-pub(super) fn parse_request(cursor: &mut Cursor, open: &Open) -> Result<Node, ParseError> {
+/// anonymous-object children. Attributes are kept (the scanner's
+/// `format="xml"` XMLNode split and the analyzer attribute checks
+/// read them downstream, `MxmlScanner.java:449-457`).
+pub(super) fn parse_request(cursor: &mut Cursor, open: Open) -> Result<Node, ParseError> {
     let qual = open.tag.qualified();
+    let attrs = open.attrs;
+    let line = open.tag.line;
     let mut children = Vec::new();
     let mut prev = format!("<{qual}>");
     loop {
@@ -306,5 +312,9 @@ pub(super) fn parse_request(cursor: &mut Cursor, open: &Open) -> Result<Node, Pa
         }
     }
     cursor.expect_close(&qual)?;
-    Ok(Node::Request { children })
+    Ok(Node::Request {
+        attributes: attrs,
+        children,
+        line,
+    })
 }

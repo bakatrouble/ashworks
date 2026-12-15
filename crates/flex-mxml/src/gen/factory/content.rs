@@ -41,7 +41,7 @@ impl Codegen<'_> {
             .any(|fc| matches!(fc.node, Node::Request { .. }))
         {
             for fc in &defaults {
-                if let Node::Request { children } = fc.node {
+                if let Node::Request { children, .. } = fc.node {
                     let (mut stmts, expr) = self.object_value(&[], children)?;
                     lines.append(&mut stmts);
                     lines.push(format!("{target}.request = {expr};"));

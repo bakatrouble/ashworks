@@ -40,6 +40,7 @@ mod gen_kinds;
 mod generated;
 mod generated_loader;
 mod generated_loaders;
+mod grammar_residue;
 mod i18n;
 mod i18n_escaping;
 mod implements;

@@ -12,7 +12,8 @@
 use std::collections::HashSet;
 
 use super::builder_dispatch::{
-    ScopedCheck, check_scoped_name, is_two_way_primary, multiple_property_message,
+    ScopedCheck, check_scoped_name, is_language_special, is_two_way_primary,
+    multiple_property_message,
 };
 use super::builder_state::state_attr_errors;
 use super::manifest::{EVENT_ATTRS, is_state_companion, is_state_filter};
@@ -31,6 +32,11 @@ pub(crate) struct ElementValidator<'a> {
     pub(crate) state_names: &'a [String],
     pub(crate) state_groups: &'a [(String, Vec<String>)],
     pub(crate) prefix_ns: &'a [(String, String)],
+    /// The validated element's own namespace URI (qualified-attribute
+    /// resolution, `ComponentBuilder.qualifiedAttribute`).
+    pub(crate) element_ns: String,
+    /// The document language namespace URI.
+    pub(crate) language_ns: String,
     pub(crate) props: HashSet<String>,
     pub(crate) styles: HashSet<String>,
     pub(crate) effects: HashSet<String>,
@@ -51,6 +57,8 @@ impl<'a> ElementValidator<'a> {
         state_names: &'a [String],
         state_groups: &'a [(String, Vec<String>)],
         prefix_ns: &'a [(String, String)],
+        element_ns: &str,
+        language_ns: &str,
     ) -> Option<Self> {
         let info = model.component_info(class)?;
         Some(ElementValidator {
@@ -62,6 +70,8 @@ impl<'a> ElementValidator<'a> {
             state_names,
             state_groups,
             prefix_ns,
+            element_ns: element_ns.to_string(),
+            language_ns: language_ns.to_string(),
             props: HashSet::new(),
             styles: HashSet::new(),
             effects: HashSet::new(),
@@ -99,17 +109,63 @@ impl<'a> ElementValidator<'a> {
         {
             return;
         }
+        // Qualified-attribute resolution (`AttributeHandler.invoke`
+        // :54-68 + `ComponentBuilder.qualifiedAttribute` :289-315 +
+        // `isSpecialAttribute` :849-881), version >= 4 only: a
+        // language-namespace name is special (silently consumed) or
+        // unknown; a node-namespace name resolves by local part as an
+        // ordinary initializer; any other namespace is a private
+        // annotation and is ignored. Unresolved prefixes keep the raw
+        // name for the unknown-attribute diagnostic below.
+        let mut lookup: &str = &attr.name;
+        if !self.is_2006
+            && let Some((prefix, local)) = attr.name.split_once(':')
+            && !prefix.is_empty()
+        {
+            let uri: String = self
+                .prefix_ns
+                .iter()
+                .find(|(p, _)| p == prefix)
+                .map_or_else(String::new, |(_, uri)| uri.clone());
+            if !uri.is_empty() {
+                if uri == self.language_ns {
+                    if is_language_special(local) {
+                        return;
+                    }
+                    if self.info.is_excluded(local, "style") {
+                        self.err(
+                            self.line,
+                            format!("The style '{local}' is excluded by type '{}'.", self.class),
+                        );
+                    } else {
+                        self.err(
+                            self.line,
+                            format!(
+                                "Cannot resolve attribute '{local}' in namespace '{uri}' for component type {}.",
+                                self.class
+                            ),
+                        );
+                    }
+                    return;
+                }
+                if uri == self.element_ns {
+                    lookup = local;
+                } else {
+                    return;
+                }
+            }
+        }
         let binding = is_binding_value(&attr.value);
         let mut state_specific = false;
         let resolved_base;
         let base: &str = match check_scoped_name(
-            &attr.name,
+            lookup,
             self.line,
             self.is_2006,
             self.state_names,
             self.state_groups,
         ) {
-            ScopedCheck::Unscoped => &attr.name,
+            ScopedCheck::Unscoped => lookup,
             ScopedCheck::Valid(base, _state) => {
                 state_specific = true;
                 resolved_base = base;
@@ -253,6 +309,7 @@ impl super::Codegen<'_> {
         &mut self,
         class: &str,
         line: u32,
+        element_ns: &str,
         attributes: &[Attribute],
         children: &[Node],
     ) {
@@ -267,6 +324,8 @@ impl super::Codegen<'_> {
             &self.state_names,
             &self.state_groups,
             &self.prefix_ns,
+            element_ns,
+            &self.language_ns,
         ) else {
             return;
         };

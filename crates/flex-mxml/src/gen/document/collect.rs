@@ -227,6 +227,18 @@ impl Codegen<'_> {
         Some(format!("[SWF( {})]", parts.join(", ")))
     }
 
+    /// Seed the prefix map from the root element's `xmlns`
+    /// declarations (first wins): attribute-only prefixes never
+    /// appear on element tags for `collect_prefixes` to see.
+    pub(crate) fn seed_root_prefixes(&mut self, decls: &[(String, String)]) {
+        let seeds: Vec<(String, String)> = decls
+            .iter()
+            .filter(|(p, _)| !p.is_empty() && !self.prefix_ns.iter().any(|(q, _)| q == p))
+            .cloned()
+            .collect();
+        self.prefix_ns.extend(seeds);
+    }
+
     /// Record `prefix → namespace URI` for every element prefix in the
     /// document (first wins); `@namespace` CSS declarations override
     /// later, in `assemble`, since they are authoritative for CSS.
@@ -245,7 +257,7 @@ impl Codegen<'_> {
             | Node::Declarations { children }
             | Node::State { children, .. }
             | Node::Array { children, .. }
-            | Node::Request { children }
+            | Node::Request { children, .. }
             | Node::Model { children, .. }
             | Node::Xml { children, .. }
             | Node::XmlList { children, .. }
@@ -292,7 +304,7 @@ impl Codegen<'_> {
                 | Node::Declarations { children }
                 | Node::State { children, .. }
                 | Node::Array { children, .. }
-                | Node::Request { children }
+                | Node::Request { children, .. }
                 | Node::Model { children, .. }
                 | Node::Xml { children, .. }
                 | Node::XmlList { children, .. }

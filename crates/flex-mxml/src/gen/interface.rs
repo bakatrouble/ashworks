@@ -118,7 +118,7 @@ impl<'a> InterfaceGen<'a> {
             Node::Declarations { children }
             | Node::State { children, .. }
             | Node::Array { children, .. }
-            | Node::Request { children }
+            | Node::Request { children, .. }
             | Node::Anonymous { children, .. }
             | Node::Library { children, .. }
             | Node::Private { children, .. }
@@ -134,6 +134,7 @@ impl<'a> InterfaceGen<'a> {
             Node::Model {
                 attributes,
                 children,
+                ..
             } => {
                 if let Some(id) = attr_value(attributes, "id") {
                     self.import("mx.utils.ObjectProxy");
@@ -186,6 +187,7 @@ impl<'a> InterfaceGen<'a> {
             | Node::Arguments {
                 attributes,
                 children,
+                ..
             } => {
                 if let Some(id) = attr_value(attributes, "id") {
                     self.members.push((id, "Object".to_string()));

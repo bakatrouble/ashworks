@@ -190,6 +190,7 @@ impl Codegen<'_> {
             "DesignLayer",
             n,
             0,
+            "",
             &layer.attributes,
             &[],
             Some(&member),
@@ -251,7 +252,7 @@ fn collect_orphans(node: &Node, chain: &[LayerInfo], out: &mut Vec<Vec<LayerInfo
         | Node::Declarations { children }
         | Node::State { children, .. }
         | Node::Array { children, .. }
-        | Node::Request { children }
+        | Node::Request { children, .. }
         | Node::Model { children, .. }
         | Node::Xml { children, .. }
         | Node::XmlList { children, .. }
