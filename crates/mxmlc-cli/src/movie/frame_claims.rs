@@ -5,6 +5,39 @@ use std::collections::HashSet;
 
 use crate::staging::FrameEntry;
 
+use super::assets::AssetFrame;
+
+/// Owning frame of a staged `DefineBinaryData` class: the frame whose
+/// claim owns the framework script defining the class (loader-claimed
+/// scripts on the loader frame, `-frames.frame`-claimed scripts on
+/// their extra frames, everything else on the app frame — the
+/// reference exports each linked script's assets on its frame,
+/// `SimpleMovie.java:258-284`).
+pub(crate) fn binary_asset_frame(
+    framework: &[flex_linker::FrameworkScript],
+    class: &str,
+    loader_scripts: &HashSet<usize>,
+    extra_claimed: &[Vec<usize>],
+) -> AssetFrame {
+    let dotted = class.replace(':', ".");
+    for (index, script) in framework.iter().enumerate() {
+        if script
+            .defs
+            .iter()
+            .any(|def| def.replace(':', ".") == dotted)
+        {
+            if loader_scripts.contains(&index) {
+                return AssetFrame::Loader;
+            }
+            if let Some(slot) = extra_claimed.iter().position(|v| v.contains(&index)) {
+                return AssetFrame::Extra(slot);
+            }
+            return AssetFrame::App;
+        }
+    }
+    AssetFrame::App
+}
+
 /// Script indices claimed by each extra frame, seeded with prior claims.
 pub(crate) fn claim_frame_scripts(
     framework: &[flex_linker::FrameworkScript],

@@ -71,6 +71,8 @@ pub fn builder_errors(
                 "fx".to_string()
             }
         });
+    let mut declared_states = Vec::new();
+    super::mxml_object_checks::declared_state_names(&doc.root, &mut declared_states);
     walk(
         &doc.root,
         &WalkCtx {
@@ -80,8 +82,10 @@ pub fn builder_errors(
             views,
             root_info,
             lang_prefix,
+            declared_states,
         },
         None,
+        false,
         &mut out,
         &mut warnings,
         &mut gathered,
@@ -101,7 +105,9 @@ pub(super) struct WalkCtx<'a> {
     pub(super) root_info: Option<ComponentInfo>,
     /// Document language prefix (`fx` 2009 / `mx` 2006) for error
     /// tag images.
-    lang_prefix: String,
+    pub(super) lang_prefix: String,
+    /// Document state names (pre-scan for `fx:Object` scoped children).
+    pub(super) declared_states: Vec<String>,
 }
 
 impl WalkCtx<'_> {
@@ -114,6 +120,7 @@ fn walk(
     node: &Node,
     ctx: &WalkCtx<'_>,
     parent: Option<&(String, ComponentInfo)>,
+    parent_is_object: bool,
     out: &mut Vec<ValidationError>,
     warnings: &mut Vec<(u32, String)>,
     gathered: &mut Gathered,
@@ -160,7 +167,14 @@ fn walk(
             if !tag.local.starts_with(|c: char| c.is_ascii_lowercase()) {
                 child_parent = info_pair;
             }
-            super::states_checks::gather_element(tag, attributes, gathered);
+            // State filters on `fx:Object` property elements are never
+            // processed by the builder (the element routes unknown or
+            // dynamic first, `ComponentBuilder.java:665-708`), so they
+            // do not enter the state-filter census.
+            if !parent_is_object {
+                super::states_checks::gather_element(tag, attributes, gathered);
+            }
+            super::mxml_object_checks::check_object_node(node, ctx, out);
         }
         Node::State { attributes, .. } => {
             if let Some(name) = attr_value(attributes, "name") {
@@ -214,8 +228,17 @@ fn walk(
         }
         _ => {}
     }
+    let self_is_object = matches!(node, Node::Component { tag, .. } if super::mxml_object_checks::is_object_literal(tag));
     for child in children_of(node) {
-        walk(child, ctx, child_parent.as_ref(), out, warnings, gathered);
+        walk(
+            child,
+            ctx,
+            child_parent.as_ref(),
+            self_is_object,
+            out,
+            warnings,
+            gathered,
+        );
     }
 }
 

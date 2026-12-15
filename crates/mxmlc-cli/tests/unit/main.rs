@@ -30,6 +30,7 @@ mod movie_meta;
 mod movie_metadata;
 mod movie_optroots;
 mod movie_seeds;
+mod movie_splash;
 mod movie_timeline;
 mod optimizer_cli;
 mod optimizer_cli_roots;

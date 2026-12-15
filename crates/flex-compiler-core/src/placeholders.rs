@@ -87,7 +87,12 @@ fn late_staged_reference(other: &CompilationUnit, short: &str) -> bool {
 ///
 /// Plain `.as` sources are staged as ordinary dependencies and compiled
 /// after the main source, so a program reference to them keeps Java's
-/// `varIndex < 0` placeholder path.
+/// `varIndex < 0` placeholder path. That includes plain `.as`
+/// referrers: same-dir probes show the reference publishing the
+/// defined class in placeholder form for root `.as` → `.as`,
+/// root `.as` → `.as` → `.as`, and root `.mxml` → `.as` → `.as`
+/// chains alike (defined-class ABC +5 bytes vs its standalone
+/// compile in each case).
 ///
 /// A named-renderer companion unit (`{Class}-generated.as`, compiled
 /// from the host's generated AS instead of its own `.mxml` unit) is

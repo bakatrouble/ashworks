@@ -113,6 +113,7 @@ fn program_identifier_reference_is_not_a_placeholder() {
     // so the class keeps its allocated slot and publishes with
     // `getscopeobject 0`, not `findpropstrict` + a self-Multiname.
     let mut app = unit(&[]);
+    app.context.set("mxml.class", "Main");
     app.referenced_names.insert("x0".to_string());
     app.referenced_names.insert("fxg.views.x0".to_string());
     let mut view = unit(&[("fxg.views", "x0")]);
@@ -124,11 +125,26 @@ fn program_identifier_reference_is_not_a_placeholder() {
 #[test]
 fn plain_as3_program_reference_stays_a_placeholder() {
     // A plain `.as` dependency is staged after the main source, so a
-    // program reference to it keeps Java's `varIndex < 0` FindProperty
-    // path.
+    // program reference from the MXML document's generated body to it
+    // keeps Java's `varIndex < 0` FindProperty path
+    // (`CodeGenerator.java:1321-1336`).
     let mut app = unit(&[]);
+    app.context.set("mxml.class", "Main");
     app.referenced_names.insert("Acc".to_string());
     let units = vec![app, unit(&[("", "Acc")])];
+    assert_eq!(placeholder_holders(&units, 1), ["Acc"]);
+}
+
+#[test]
+fn plain_as_referrer_marks_placeholder() {
+    // A plain `.as` body referencing another plain `.as` class keeps
+    // the placeholder path: same-dir reference probes publish the
+    // defined class in placeholder form (+5 ABC bytes vs standalone)
+    // for root `.as` → `.as`, root `.as` → `.as` → `.as`, and root
+    // `.mxml` → `.as` → `.as` chains alike.
+    let mut referrer = unit(&[]);
+    referrer.referenced_names.insert("Acc".to_string());
+    let units = vec![referrer, unit(&[("", "Acc")])];
     assert_eq!(placeholder_holders(&units, 1), ["Acc"]);
 }
 
@@ -151,8 +167,10 @@ fn file_backed_renderer_companion_is_not_a_placeholder() {
 #[test]
 fn unflagged_companion_reference_stays_a_placeholder() {
     // Same shape without the early flag (an inline-companion unit):
-    // the host reference forward-registers the class, placeholder.
+    // the MXML host's generated body forward-registers the class,
+    // placeholder.
     let mut app = unit(&[]);
+    app.context.set("mxml.class", "Main");
     app.referenced_names.insert("Rend".to_string());
     let units = vec![app, unit(&[("", "Rend")])];
     assert_eq!(placeholder_holders(&units, 1), ["Rend"]);

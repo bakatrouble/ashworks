@@ -20,7 +20,7 @@ pub mod resource_bundles;
 pub mod swf_parity;
 
 pub use abc::default_keep_metadata;
-pub use define_dedup::dedup_defines;
+pub use define_dedup::{dedup_defines, dedup_defines_by_frame};
 pub use flex_media::{DocumentRegistration, RegistrationRecord, SymbolRegistration};
 pub use framework::movie_keep_metadata;
 pub use framework::{
@@ -33,11 +33,11 @@ pub use link::{
     AssetError, AssetKind, CollectError, EmbedAsset, EmbedSpec, EmitNode, FlexBootstrap,
     LinkConfig, LinkError, LinkUnit, NoopPostLink, PostLink, PreparedAsset, RslLink,
     append_pool_strings, collect_embed_assets, css_embed_asset_order, cursor_embed_class_name,
-    emission_order, emit_asset_tags, finalize_asset_tags, format_symbol_class_name,
-    fxg_text_wrapper_names, fxg_top_ids, link, link_console, link_flex_movie, link_with_assets,
-    link_with_framework, minimal_abc_bytes, prepare_assets, render_rsls_xml, rsl_abc_bytes,
-    rsl_links_for, splice_rsls_into_report, swc_binary_asset_map, swc_contains_entry,
-    symbol_class_order,
+    emission_order, emit_asset_tags, finalize_asset_tags, finalize_asset_tags_partitioned,
+    format_symbol_class_name, fxg_text_wrapper_names, fxg_top_ids, link, link_console,
+    link_flex_movie, link_with_assets, link_with_framework, minimal_abc_bytes, prepare_assets,
+    render_rsls_xml, rsl_abc_bytes, rsl_links_for, splice_rsls_into_report, swc_binary_asset_map,
+    swc_contains_entry, symbol_class_order,
 };
 pub use link_report::{
     LinkReport, REPORT_ALLOW_LIST, ReportFidelity, ReportScript, canonicalize_link_report,

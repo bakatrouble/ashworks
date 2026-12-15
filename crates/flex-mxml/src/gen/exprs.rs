@@ -81,11 +81,19 @@ impl Codegen<'_> {
                     let v = self.primitive_expr(*kind, text, attributes, *line);
                     push_pair(&mut pairs, primitive_type(*kind).to_string(), v);
                 }
+                // Rvalue kinds are dynamic properties by kind name
+                // (`processRValueNodes`, `AbstractBuilder.java:917-1050`).
                 _ => {
-                    return Err(GenError::Unsupported {
-                        element: node_kind(child).to_string(),
-                        production: "parseAnonymousObject",
-                    });
+                    let kind = node_kind(child);
+                    if matches!(kind, "Array" | "XML" | "XMLList" | "Model" | "Vector") {
+                        let v = self.inline_value(child, &[])?;
+                        push_pair(&mut pairs, kind.to_string(), v);
+                    } else {
+                        return Err(GenError::Unsupported {
+                            element: kind.to_string(),
+                            production: "parseAnonymousObject",
+                        });
+                    }
                 }
             }
         }
@@ -111,14 +119,15 @@ impl Codegen<'_> {
             Node::Text(t) if !t.trim().is_empty() => Some(t.trim().to_string()),
             _ => None,
         });
-        match (elements.as_slice(), text) {
+        let anon_free = !elements.iter().any(|e| matches!(e, Node::Anonymous { .. }));
+        match (elements.as_slice(), text.as_deref()) {
             ([], Some(t)) if attributes.is_empty() => {
                 // Text leaves are `Object`-typed values
                 // (`AnonymousObjectGraphBuilder.java:67` via
                 // `TextParser.parse`, `TextParser.java:201-208`).
                 let expr = self
-                    .attr_embed_expr(&t, Some("Object"))
-                    .unwrap_or_else(|| value_expr(&t));
+                    .attr_embed_expr(t, Some("Object"))
+                    .unwrap_or_else(|| value_expr(t));
                 Ok((Vec::new(), expr))
             }
             // A single typed primitive child (`<fx:b><fx:String>2
@@ -136,6 +145,25 @@ impl Codegen<'_> {
                 _,
             ) if attributes.is_empty() => {
                 Ok((Vec::new(), self.primitive_expr(*kind, ptext, pattrs, *line)))
+            }
+            // Rvalue route (`processRValueNodes`): element
+            // grandchildren are values, array-coerced when several.
+            ([head, ..], _) if attributes.is_empty() && anon_free => {
+                if elements.len() == 1 && text.is_none() {
+                    Ok((Vec::new(), self.inline_value(head, &[])?))
+                } else {
+                    let mut items = Vec::new();
+                    for c in children {
+                        match c {
+                            Node::Text(t) if !t.trim().is_empty() => {
+                                items.push(value_expr(t.trim()));
+                            }
+                            Node::Text(_) => {}
+                            other => items.push(self.inline_value(other, &[])?),
+                        }
+                    }
+                    Ok((Vec::new(), format!("[{}]", items.join(", "))))
+                }
             }
             _ => self.object_value(attributes, children),
         }

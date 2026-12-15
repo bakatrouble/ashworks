@@ -20,14 +20,19 @@ pub(super) fn key_subtree(
     Ok(())
 }
 
+#[allow(
+    clippy::too_many_arguments,
+    reason = "recursive walk state (lookup, memos, templates, exempt set, owning frame) threads through one call"
+)]
 pub(super) fn define_subtree(
     id: u16,
     lookup: &HashMap<u16, &swf::Tag<'_>>,
     key_memo: &HashMap<u16, CanonKey>,
     key2final: &mut HashMap<CanonKey, u16>,
     temp2final: &mut HashMap<u16, u16>,
-    templates: &mut Vec<u16>,
+    templates: &mut Vec<(u16, usize)>,
     exempt: &std::collections::HashSet<u16>,
+    frame: usize,
 ) -> Result<u16, String> {
     if let Some(&f) = temp2final.get(&id) {
         return Ok(f);
@@ -35,7 +40,7 @@ pub(super) fn define_subtree(
     let tag = lookup.get(&id).ok_or_else(|| format!("unknown tag {id}"))?;
     for child in child_ids(tag) {
         define_subtree(
-            child, lookup, key_memo, key2final, temp2final, templates, exempt,
+            child, lookup, key_memo, key2final, temp2final, templates, exempt, frame,
         )?;
     }
     // Exempt subtrees (compiler-generated FXG art; see `dedup_defines`)
@@ -53,13 +58,13 @@ pub(super) fn define_subtree(
             .map_err(|_| "dedup defines exceed u16 character ids".to_string())?;
         key2final.insert(key, f);
         temp2final.insert(id, f);
-        templates.push(id);
+        templates.push((id, frame));
         return Ok(f);
     }
     let f = u16::try_from(templates.len() + 1)
         .map_err(|_| "dedup defines exceed u16 character ids".to_string())?;
     temp2final.insert(id, f);
-    templates.push(id);
+    templates.push((id, frame));
     Ok(f)
 }
 

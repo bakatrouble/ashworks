@@ -156,15 +156,83 @@ pub fn finalize_asset_tags<'a>(
     exempt_tops: &[u16],
     frame: &str,
 ) -> Result<(Vec<swf::Tag<'a>>, Vec<swf::Tag<'a>>), LinkError> {
+    let n_assets = bindings
+        .iter()
+        .filter_map(|(_, index)| *index)
+        .max()
+        .map_or(0, |max| max + 1);
+    let frame_of_asset = vec![0; n_assets];
+    let (mut frames, _) = finalize_asset_tags_partitioned(
+        temp_tags,
+        bindings,
+        exports,
+        grids,
+        licenses,
+        exempt_tops,
+        &frame_of_asset,
+        1,
+        frame,
+    )?;
+    Ok(frames.pop().unwrap_or_default())
+}
+
+/// Character id of a finalized define tag (temp or final numbering).
+fn finalized_tag_id(tag: &swf::Tag<'_>) -> Option<u16> {
+    match tag {
+        swf::Tag::DefineShape(s) => Some(s.id),
+        swf::Tag::DefineSprite(s) => Some(s.id),
+        swf::Tag::DefineBitsJpeg2 { id, .. } | swf::Tag::DefineFontName { id, .. } => Some(*id),
+        swf::Tag::DefineBitsJpeg3(bits) => Some(bits.id),
+        swf::Tag::DefineBitsLossless(b) => Some(b.id),
+        swf::Tag::DefineBinaryData(d) => Some(d.id),
+        swf::Tag::DefineSound(s) => Some(s.id),
+        swf::Tag::DefineFont2(f) => Some(f.id),
+        swf::Tag::DefineFont4(f) => Some(f.id),
+        _ => None,
+    }
+}
+
+/// Frame-partitioned finalize: `frame_of_asset[i]` is the frame slot
+/// owning asset `i` (the reference exports each unit's assets on its
+/// frame, `SimpleMovie.exportUnitOnFrame` reached per frame from
+/// `FlexMovie.java:219-229`). Final ids stay global (the `done` set
+/// spans the movie); each frame's bucket holds the defines first
+/// defined while walking that frame's tops. Returns per-frame
+/// `(defines, fonts)` plus the owning frame of every `ExportAssets`
+/// entry (parallel to `exports` after id rewriting).
+#[allow(
+    clippy::too_many_arguments,
+    clippy::type_complexity,
+    reason = "mirrors finalize_asset_tags plus the frame partition inputs"
+)]
+pub fn finalize_asset_tags_partitioned<'a>(
+    temp_tags: &[swf::Tag<'a>],
+    bindings: &mut [(u16, Option<usize>)],
+    exports: &mut [(u16, String)],
+    grids: Vec<(u16, swf::Rectangle<swf::Twips>)>,
+    licenses: Vec<(u16, swf::Tag<'a>)>,
+    exempt_tops: &[u16],
+    frame_of_asset: &[usize],
+    num_frames: usize,
+    frame: &str,
+) -> Result<(Vec<(Vec<swf::Tag<'a>>, Vec<swf::Tag<'a>>)>, Vec<usize>), LinkError> {
     let frame_err = |message: String| {
         LinkError::Asset(AssetError::Transcode {
             class_name: frame.to_string(),
             message,
         })
     };
-    let tops: Vec<u16> = bindings.iter().map(|(id, _)| *id).collect();
-    let (final_tags, temp2final) =
-        crate::define_dedup::dedup_defines(temp_tags, &tops, exempt_tops).map_err(frame_err)?;
+    let mut frame_tops: Vec<Vec<u16>> = vec![Vec::new(); num_frames.max(1)];
+    for (id, index) in bindings.iter() {
+        let slot = index
+            .and_then(|i| frame_of_asset.get(i).copied())
+            .unwrap_or(0)
+            .min(num_frames.saturating_sub(1));
+        frame_tops[slot].push(*id);
+    }
+    let (final_frames, temp2final) =
+        crate::define_dedup::dedup_defines_by_frame(temp_tags, &frame_tops, exempt_tops)
+            .map_err(frame_err)?;
     for (id, _) in bindings.iter_mut() {
         *id = *temp2final
             .get(id)
@@ -203,39 +271,69 @@ pub fn finalize_asset_tags<'a>(
             grid_by_sprite.entry(sprite_final).or_insert(rect);
         }
     }
-    let mut defines = Vec::new();
-    let mut fonts = Vec::new();
-    for tag in final_tags {
-        let is_font = matches!(
-            tag,
-            swf::Tag::DefineFont(_)
-                | swf::Tag::DefineFont2(_)
-                | swf::Tag::DefineFont4(_)
-                | swf::Tag::DefineFontInfo(_)
-                | swf::Tag::DefineFontAlignZones { .. }
-                | swf::Tag::DefineFontName { .. }
-        );
-        let bucket = if is_font { &mut fonts } else { &mut defines };
-        // Grid/license anchors: the final id of the just-pushed tag.
-        let anchor = match &tag {
-            swf::Tag::DefineShape(s) => Some(s.id),
-            swf::Tag::DefineSprite(s) => Some(s.id),
-            swf::Tag::DefineFont2(f) => Some(f.id),
-            swf::Tag::DefineFont4(f) => Some(f.id),
-            _ => None,
-        };
-        bucket.push(tag);
-        if let Some(id) = anchor {
-            if let Some(rect) = grid_by_sprite.remove(&id) {
-                defines.push(swf::Tag::DefineScalingGrid {
-                    id,
-                    splitter_rect: rect,
-                });
-            }
-            if let Some(licenses) = license_by_font.remove(&id) {
-                fonts.extend(licenses);
+    // Owning frame per final id (for `ExportAssets` attribution).
+    let mut frame_of_final: HashMap<u16, usize> = HashMap::new();
+    for (slot, frame_tags) in final_frames.iter().enumerate() {
+        for tag in frame_tags {
+            if let Some(id) = finalized_tag_id(tag) {
+                frame_of_final.insert(id, slot);
             }
         }
     }
-    Ok((defines, fonts))
+    let export_frames: Vec<usize> = exports
+        .iter()
+        .map(|(id, _)| frame_of_final.get(id).copied().unwrap_or(0))
+        .collect();
+    Ok((
+        bucket_final_frames(final_frames, &mut license_by_font, &mut grid_by_sprite),
+        export_frames,
+    ))
+}
+
+/// Split one frame's final-id tags into `(defines, fonts)` (visitAfter
+/// order: `DefineScalingGrid` right after its sprite, font licenses
+/// right after their font) and append per frame.
+fn bucket_final_frames<'a>(
+    final_frames: Vec<Vec<swf::Tag<'a>>>,
+    license_by_font: &mut HashMap<u16, Vec<swf::Tag<'a>>>,
+    grid_by_sprite: &mut HashMap<u16, swf::Rectangle<swf::Twips>>,
+) -> Vec<(Vec<swf::Tag<'a>>, Vec<swf::Tag<'a>>)> {
+    let mut out = Vec::with_capacity(final_frames.len());
+    for final_tags in final_frames {
+        let mut defines = Vec::new();
+        let mut fonts = Vec::new();
+        for tag in final_tags {
+            let is_font = matches!(
+                tag,
+                swf::Tag::DefineFont(_)
+                    | swf::Tag::DefineFont2(_)
+                    | swf::Tag::DefineFont4(_)
+                    | swf::Tag::DefineFontInfo(_)
+                    | swf::Tag::DefineFontAlignZones { .. }
+                    | swf::Tag::DefineFontName { .. }
+            );
+            let bucket = if is_font { &mut fonts } else { &mut defines };
+            let anchor = match &tag {
+                swf::Tag::DefineShape(s) => Some(s.id),
+                swf::Tag::DefineSprite(s) => Some(s.id),
+                swf::Tag::DefineFont2(f) => Some(f.id),
+                swf::Tag::DefineFont4(f) => Some(f.id),
+                _ => None,
+            };
+            bucket.push(tag);
+            if let Some(id) = anchor {
+                if let Some(rect) = grid_by_sprite.remove(&id) {
+                    defines.push(swf::Tag::DefineScalingGrid {
+                        id,
+                        splitter_rect: rect,
+                    });
+                }
+                if let Some(licenses) = license_by_font.remove(&id) {
+                    fonts.extend(licenses);
+                }
+            }
+        }
+        out.push((defines, fonts));
+    }
+    out
 }

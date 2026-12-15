@@ -299,6 +299,36 @@ fn nested_object_primitive_child_emits() {
 }
 
 #[test]
+fn object_component_grandchild_emits_factory_call() {
+    // Element grandchildren of an `fx:Object` dynamic property are
+    // rvalues (`processRValueNodes`, `AbstractBuilder.java:917-1050`):
+    // a component grandchild materializes through its factory, not
+    // as a folded key/value pair.
+    let code = gen_audit(
+        "<fx:Declarations><fx:Object id='o'>\
+         <fx:a><s:Button label='x'/></fx:a></fx:Object></fx:Declarations>",
+    )
+    .expect("component grandchild must generate");
+    assert!(code.contains("{a: _Audit_Button1_c()}"), "{code}");
+    assert!(!code.contains("{Button:"), "{code}");
+}
+
+#[test]
+fn object_array_and_mixed_grandchildren_emit_values() {
+    // A bare `<fx:Array>` child is the dynamic property `Array`; a
+    // text+component mix coerces to an array in document order
+    // (`OkCoerceToArray`, `AbstractBuilder.java:949-955`).
+    let code = gen_audit(
+        "<fx:Declarations><fx:Object id='o'>\
+         <fx:Array><fx:String>a</fx:String></fx:Array>\
+         <fx:b>hi<s:Button label='y'/></fx:b></fx:Object></fx:Declarations>",
+    )
+    .expect("array and mixed grandchildren must generate");
+    assert!(code.contains("Array: [\"a\"]"), "{code}");
+    assert!(code.contains("b: [\"hi\", _Audit_Button1_c()]"), "{code}");
+}
+
+#[test]
 fn declaration_array_collection_single_array_source_unwrapped() {
     let code = gen_audit(
         "<fx:Declarations><s:ArrayCollection id='ac'><fx:Array>\

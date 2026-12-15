@@ -1,6 +1,34 @@
 use std::collections::{HashMap, HashSet};
 
+use crate::staging::FrameEntry;
+
 use super::assets_resolved::{assets_swf_resolved_source, framework_assets_swf};
+use super::frame_claims::{binary_asset_frame, claim_frame_scripts};
+
+/// Owning frame of a staged asset: `SimpleMovie.exportUnitOnFrame`
+/// exports each unit's assets on the frame whose `DependencyWalker`
+/// traverse visits it (`FlexMovie.java:219-229`) — loader-chain units
+/// on the loader frame, app units and the `_Styles` cursor symbols on
+/// the app frame, framework scripts claimed by a `-frames.frame`
+/// entry on that extra frame.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum AssetFrame {
+    Loader,
+    App,
+    Extra(usize),
+}
+
+impl AssetFrame {
+    /// Movie frame slot (loader, then app, then extras in order).
+    pub(crate) fn slot(self, has_loader: bool) -> usize {
+        match (self, has_loader) {
+            (AssetFrame::Loader, _) | (AssetFrame::App, false) => 0,
+            (AssetFrame::App, true) => 1,
+            (AssetFrame::Extra(index), true) => 2 + index,
+            (AssetFrame::Extra(index), false) => 1 + index,
+        }
+    }
+}
 
 /// Framework `ByteArray` shader assets in reference define order (the
 /// `SwcLibrary` asset flow: each `ByteArray` rides with its `*_ShaderClass`
@@ -256,25 +284,48 @@ fn derived_cursor_symbols(
 /// [`wanted_binary_classes`] / [`wanted_cursor_symbols`] for the rules):
 /// unit embeds, cursor `SwfSymbol` closures, then `DefineBinaryData`
 /// payloads, stable-partitioned exported-first (`Frame.getReferences`
-/// order). Missing bytes (unreadable SWC/`Assets.swf`, hermetic runs)
+/// order). Each asset carries its owning frame (the reference exports
+/// each unit's assets on the frame whose traverse visits it,
+/// `SimpleMovie.exportUnitOnFrame` from `FlexMovie.java:219-229`):
+/// loader-claimed units and loader-claimed shader scripts on the
+/// loader frame (the splash-screen embed rides the generated loader
+/// unit), `_Styles` cursor symbols and remaining scripts on the app
+/// frame, scripts claimed by `-frames.frame` entries on their extra
+/// frames. Missing bytes (unreadable SWC/`Assets.swf`, hermetic runs)
 /// stage nothing; linking never fails here.
 pub(crate) fn stage_movie_assets(
     units: &[flex_linker::LinkUnit],
     reachable: &HashSet<String>,
     framework: &[flex_linker::FrameworkScript],
     bootstrap: &flex_linker::FlexBootstrap,
-) -> Vec<flex_linker::EmbedAsset> {
+    extra_frames: &[FrameEntry],
+) -> Vec<(flex_linker::EmbedAsset, AssetFrame)> {
     let linked = linked_def_set(framework);
     let payloads = linked_binary_payloads(framework);
     let assets_swf = framework_assets_swf(framework);
+    let (loader_scripts, loader_units) = match &bootstrap.loader_class {
+        Some(loader) => flex_linker::loader_frame_claims(units, framework, loader),
+        None => (Vec::new(), Vec::new()),
+    };
+    let loader_unit_set: HashSet<usize> = loader_units.iter().copied().collect();
+    let loader_script_set: HashSet<usize> = loader_scripts.iter().copied().collect();
+    let (extra_claimed, _claimed) =
+        claim_frame_scripts(framework, extra_frames, loader_script_set.clone());
     // Unit-registered assets first (reference asset order: a transcoded FXG
     // view's sprite precedes the cursor shapes); only units the link roots
     // reach contribute, like their ABCs.
-    let mut assets: Vec<flex_linker::EmbedAsset> = units
-        .iter()
-        .filter(|unit| reachable.contains(&unit.name))
-        .flat_map(|unit| unit.embeds.iter().cloned())
-        .collect();
+    let mut assets: Vec<(flex_linker::EmbedAsset, AssetFrame)> = Vec::new();
+    for (index, unit) in units.iter().enumerate() {
+        if !reachable.contains(&unit.name) {
+            continue;
+        }
+        let frame = if loader_unit_set.contains(&index) {
+            AssetFrame::Loader
+        } else {
+            AssetFrame::App
+        };
+        assets.extend(unit.embeds.iter().cloned().map(|asset| (asset, frame)));
+    }
     if let (Some(swf_bytes), Some(resolved_source)) =
         (assets_swf, assets_swf_resolved_source(framework))
     {
@@ -290,32 +341,38 @@ pub(crate) fn stage_movie_assets(
         let dedup_embed_copies = derived.as_ref().is_some_and(|symbols| !symbols.is_empty());
         let wanted =
             wanted_cursor_symbols(&linked, bootstrap, has_styles, derived, &resolved_source);
-        let mut wanted_assets: Vec<flex_linker::EmbedAsset> = Vec::with_capacity(wanted.len());
+        let mut wanted_assets: Vec<(flex_linker::EmbedAsset, AssetFrame)> =
+            Vec::with_capacity(wanted.len());
         for (symbol, class_name) in &wanted {
-            wanted_assets.push(flex_linker::EmbedAsset::new(
-                class_name,
-                flex_linker::AssetKind::SwfSymbol {
-                    symbol: symbol.clone(),
-                    scale9: None,
-                },
-                swf_bytes.clone(),
+            // Cursor symbols ride the generated `_Styles` unit, which
+            // exports on the app frame.
+            wanted_assets.push((
+                flex_linker::EmbedAsset::new(
+                    class_name,
+                    flex_linker::AssetKind::SwfSymbol {
+                        symbol: symbol.clone(),
+                        scale9: None,
+                    },
+                    swf_bytes.clone(),
+                ),
+                AssetFrame::App,
             ));
         }
         if dedup_embed_copies {
             let slot = assets
                 .iter()
-                .position(|asset| {
+                .position(|(asset, _)| {
                     wanted_assets
                         .iter()
-                        .any(|w| w.class_name == asset.class_name)
+                        .any(|(w, _)| w.class_name == asset.class_name)
                 })
                 .unwrap_or(assets.len());
-            assets.retain(|asset| {
+            assets.retain(|(asset, _)| {
                 !wanted_assets
                     .iter()
-                    .any(|w| w.class_name == asset.class_name)
+                    .any(|(w, _)| w.class_name == asset.class_name)
             });
-            let tail: Vec<flex_linker::EmbedAsset> = assets.drain(slot..).collect();
+            let tail: Vec<(flex_linker::EmbedAsset, AssetFrame)> = assets.drain(slot..).collect();
             assets.extend(wanted_assets);
             assets.extend(tail);
         } else {
@@ -324,10 +381,14 @@ pub(crate) fn stage_movie_assets(
     }
     for class in wanted_binary_classes(&linked) {
         if let Some(payload) = payloads.get(&class) {
-            assets.push(flex_linker::EmbedAsset::new(
-                &class,
-                flex_linker::AssetKind::Binary,
-                payload.clone(),
+            let frame = binary_asset_frame(framework, &class, &loader_script_set, &extra_claimed);
+            assets.push((
+                flex_linker::EmbedAsset::new(
+                    &class,
+                    flex_linker::AssetKind::Binary,
+                    payload.clone(),
+                ),
+                frame,
             ));
         }
     }
@@ -340,18 +401,18 @@ pub(crate) fn stage_movie_assets(
     // all bound class names (the same order `SymbolClass` emits).
     let names: Vec<String> = assets
         .iter()
-        .map(|a| flex_linker::format_symbol_class_name(&a.class_name))
+        .map(|(a, _)| flex_linker::format_symbol_class_name(&a.class_name))
         .collect();
     let mut rank = vec![usize::MAX; assets.len()];
     for (r, &i) in flex_linker::symbol_class_order(&names).iter().enumerate() {
         rank[i] = r;
     }
-    let exported: Vec<flex_linker::EmbedAsset> =
-        assets.iter().filter(|a| a.exported).cloned().collect();
-    let mut bound: Vec<(usize, flex_linker::EmbedAsset)> = assets
+    let exported: Vec<(flex_linker::EmbedAsset, AssetFrame)> =
+        assets.iter().filter(|(a, _)| a.exported).cloned().collect();
+    let mut bound: Vec<(usize, (flex_linker::EmbedAsset, AssetFrame))> = assets
         .into_iter()
         .enumerate()
-        .filter(|(_, a)| !a.exported)
+        .filter(|(_, (a, _))| !a.exported)
         .collect();
     bound.sort_by_key(|(i, _)| rank[*i]);
     exported

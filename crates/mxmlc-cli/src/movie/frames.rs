@@ -7,6 +7,7 @@ use std::collections::HashSet;
 
 use crate::staging::FrameEntry;
 
+use super::asset_block::{AssetBlock, FrameAssetBlock};
 use super::frame_abcs::{FrameAbcs, frame_abcs, merge_extra_frames};
 use super::frame_claims::{claim_frame_scripts, collect_app_refs, emit_node_ref, frame_seeds};
 
@@ -185,105 +186,6 @@ pub(crate) fn merge_frame_abcs(
     )
 }
 
-/// Staged asset block outputs: frame defines/fonts plus the app-frame
-/// `SymbolClass`/export bindings in reference order. Borrows the
-/// caller's staged assets (tags borrow their payloads).
-pub(crate) struct AssetBlock<'a> {
-    pub defines: Vec<swf::Tag<'a>>,
-    pub fonts: Vec<swf::Tag<'a>>,
-    pub asset_symbols: Vec<flex_linker::movie::FlexSymbol>,
-    pub asset_exports: Vec<flex_linker::movie::FlexExport>,
-    /// Pre-staged XFL `defs()` tags for the app frame (empty on
-    /// non-XFL paths).
-    pub defs_tags: Vec<swf::Tag<'a>>,
-}
-
-/// Asset block from the linked closure (`SwcLibrary` asset flow at link
-/// fidelity — see `stage_movie_assets`): cursor closures first, then
-/// binary payloads, through the shared content-dedup pipeline. Empty
-/// for asset-less targets (layouts unchanged) and hermetic runs.
-pub(crate) fn prepare_asset_block<'a>(
-    prepared: &'a [flex_linker::PreparedAsset],
-    staged_assets: &'a [flex_linker::EmbedAsset],
-    font_names: &'a [String],
-    bootstrap: &flex_linker::FlexBootstrap,
-) -> Result<AssetBlock<'a>, flex_linker::LinkError> {
-    let mut temp_tags = Vec::new();
-    let mut bindings = Vec::new();
-    let mut export_list = Vec::new();
-    let mut grids = Vec::new();
-    let mut licenses = Vec::new();
-    let mut extra_symbols: Vec<(u16, String, usize)> = Vec::new();
-    let mut next_id: u16 = 1;
-    flex_linker::emit_asset_tags(
-        prepared,
-        staged_assets,
-        font_names,
-        &mut temp_tags,
-        &mut bindings,
-        &mut export_list,
-        &mut grids,
-        &mut licenses,
-        &mut extra_symbols,
-        &mut next_id,
-    )?;
-    // Additional symbol classes (FXG text wrappers) join the bindings
-    // before finalization so the dedup walk rewrites their ids too;
-    // names append in the same order below.
-    for (id, _name, asset_index) in &extra_symbols {
-        bindings.push((*id, Some(*asset_index)));
-    }
-    // Assets stage on the app frame: index 1 with a loader frame, else 0
-    // (same `flex2/tools/PostLink.java:123` rule; error context only).
-    let asset_frame_tag =
-        flex_linker::frame_abc_name(usize::from(bootstrap.loader_class.is_some()));
-    let exempt_tops = flex_linker::fxg_top_ids(&bindings, prepared);
-    let (defines, fonts) = flex_linker::finalize_asset_tags(
-        &temp_tags,
-        &mut bindings,
-        &mut export_list,
-        grids,
-        licenses,
-        &exempt_tops,
-        &asset_frame_tag,
-    )?;
-    // Exports are name-keyed (`Frame.exportDefs`): staged-twice symbols export once.
-    let mut seen_exports: HashSet<String> = HashSet::new();
-    export_list.retain(|(_, name)| seen_exports.insert(name.clone()));
-    // `bindings` is pushed once per asset in asset order, so slot ==
-    // asset index lines up (same invariant as `link_flex_movie`);
-    // additional symbol classes (FXG text wrappers) append after the
-    // main entries in both parallel tables.
-    let mut dotted: Vec<String> = staged_assets
-        .iter()
-        .map(|asset| flex_linker::format_symbol_class_name(&asset.class_name))
-        .collect();
-    for (_id, name, _asset_index) in extra_symbols {
-        dotted.push(flex_linker::format_symbol_class_name(&name));
-    }
-    let mut asset_symbols = Vec::new();
-    for &slot in &flex_linker::symbol_class_order(&dotted) {
-        asset_symbols.push(flex_linker::movie::FlexSymbol {
-            id: bindings[slot].0,
-            class_name: dotted[slot].clone(),
-        });
-    }
-    // Staged-twice symbols bind once in `SymbolClass` too.
-    let mut seen_symbols: HashSet<(u16, String)> = HashSet::new();
-    asset_symbols.retain(|symbol| seen_symbols.insert((symbol.id, symbol.class_name.clone())));
-    let asset_exports: Vec<flex_linker::movie::FlexExport> = export_list
-        .into_iter()
-        .map(|(id, name)| flex_linker::movie::FlexExport { id, name })
-        .collect();
-    Ok(AssetBlock {
-        defines,
-        fonts,
-        asset_symbols,
-        asset_exports,
-        defs_tags: Vec::new(),
-    })
-}
-
 /// Build the loader/app frames plus extra `-frames.frame` shells after
 /// the app frame (reference appends `configFrameInfoList` after the
 /// prelink frames; classes resolve above like frame classes, ABC
@@ -298,62 +200,80 @@ pub(crate) fn build_frames<'a>(
     extra_abcs: &[Option<FrameAbcs>],
 ) -> (Vec<flex_linker::movie::FlexFrame<'a>>, String) {
     let AssetBlock {
-        mut defines,
-        fonts,
-        asset_symbols,
-        asset_exports,
+        frames: mut blocks,
         defs_tags,
     } = assets;
+    let has_loader = bootstrap.loader_class.is_some();
+    let app_slot = usize::from(has_loader);
     // XFL `defs()` tags join the app frame before its ABCs (Java
     // `MovieEncoder` references phase). Non-XFL paths pass an empty
     // vector, so frame bytes are unchanged.
-    defines.extend(defs_tags);
+    while blocks.len() <= app_slot + extra_frames.len() {
+        blocks.push(FrameAssetBlock::default());
+    }
+    blocks[app_slot].defines.extend(defs_tags);
+    let take_block = |blocks: &mut Vec<FrameAssetBlock<'a>>, slot: usize| {
+        if slot < blocks.len() {
+            std::mem::take(&mut blocks[slot])
+        } else {
+            FrameAssetBlock::default()
+        }
+    };
     let mut frames = Vec::new();
     let top_level_class = if let Some(loader) = &bootstrap.loader_class {
+        let loader_block = take_block(&mut blocks, 0);
         frames.push(flex_linker::movie::FlexFrame {
             label: Some(flex_linker::frame_label_for_dotted(loader)),
             label_is_anchor: false,
-            defines: Vec::new(),
-            exports: Vec::new(),
-            fonts: Vec::new(),
+            defines: loader_block.defines,
+            exports: loader_block.exports,
+            fonts: loader_block.fonts,
             abc_name: loader_abc.name,
             abc_data: loader_abc.data,
             extra_abcs: loader_abc.extra,
             abc_lazy: true,
-            symbols: Vec::new(),
+            symbols: loader_block.symbols,
             control_tags: Vec::new(),
         });
+        let app_block = take_block(&mut blocks, app_slot);
         frames.push(flex_linker::movie::FlexFrame {
             label: Some(app_label),
             label_is_anchor: false,
-            defines,
-            exports: asset_exports,
-            fonts,
+            defines: app_block.defines,
+            exports: app_block.exports,
+            fonts: app_block.fonts,
             abc_name: merged.name,
             abc_data: merged.data,
             extra_abcs: merged.extra,
             abc_lazy: true,
-            symbols: asset_symbols,
+            symbols: app_block.symbols,
             control_tags: Vec::new(),
         });
         flex_linker::format_symbol_class_name(loader)
     } else {
+        let app_block = take_block(&mut blocks, app_slot);
         frames.push(flex_linker::movie::FlexFrame {
             label: Some(app_label),
             label_is_anchor: false,
-            defines,
-            exports: asset_exports,
-            fonts,
+            defines: app_block.defines,
+            exports: app_block.exports,
+            fonts: app_block.fonts,
             abc_name: merged.name,
             abc_data: merged.data,
             extra_abcs: merged.extra,
             abc_lazy: true,
-            symbols: asset_symbols,
+            symbols: app_block.symbols,
             control_tags: Vec::new(),
         });
         flex_linker::format_symbol_class_name(&bootstrap.app_class)
     };
-    push_extra_frames(&mut frames, extra_frames, extra_abcs);
+    push_extra_frames(
+        &mut frames,
+        extra_frames,
+        extra_abcs,
+        &mut blocks,
+        app_slot + 1,
+    );
     (frames, top_level_class)
 }
 
@@ -362,27 +282,32 @@ pub(crate) fn build_frames<'a>(
 /// `FlexMovie` frame export). Frames with nothing new carry no `DoABC`
 /// (like the reference's empty `fr1` shell); frames with new classes
 /// merge just those scripts' ABCs (the reference's per-frame export).
-fn push_extra_frames(
-    frames: &mut Vec<flex_linker::movie::FlexFrame<'_>>,
+fn push_extra_frames<'a>(
+    frames: &mut Vec<flex_linker::movie::FlexFrame<'a>>,
     extra_frames: &[FrameEntry],
     extra_abcs: &[Option<FrameAbcs>],
+    blocks: &mut [FrameAssetBlock<'a>],
+    first_extra_slot: usize,
 ) {
-    for (frame, abc) in extra_frames.iter().zip(extra_abcs.iter()) {
+    for (index, (frame, abc)) in extra_frames.iter().zip(extra_abcs.iter()).enumerate() {
         let (name, data, extra) = match abc {
             Some(fa) => (fa.name.clone(), fa.data.clone(), fa.extra.clone()),
             None => (format!("frame{}", frames.len() + 1), Vec::new(), Vec::new()),
         };
+        let block = blocks
+            .get_mut(first_extra_slot + index)
+            .map_or_else(FrameAssetBlock::default, std::mem::take);
         frames.push(flex_linker::movie::FlexFrame {
             label: Some(frame.label.clone()),
             label_is_anchor: false,
-            defines: Vec::new(),
-            exports: Vec::new(),
-            fonts: Vec::new(),
+            defines: block.defines,
+            exports: block.exports,
+            fonts: block.fonts,
             abc_name: name,
             abc_data: data,
             extra_abcs: extra,
             abc_lazy: true,
-            symbols: Vec::new(),
+            symbols: block.symbols,
             control_tags: Vec::new(),
         });
     }

@@ -88,7 +88,7 @@ pub fn link_movie_reported(
         registration_records,
         defs_tags,
     } = inputs;
-    let registration = flex_linker::RegistrationOutputs::from_records(registration_records);
+    let mut registration = flex_linker::RegistrationOutputs::from_records(registration_records);
 
     super::frames::check_link_inputs(units, framework, externs, bootstrap, extra_frames)?;
     // App-frame merge plus per-extra-frame exports (frame classes move
@@ -115,11 +115,27 @@ pub fn link_movie_reported(
     // movie, not a reconstruction of it. Asset staging reads only
     // units/framework/bootstrap, never the merged ABC bytes, so
     // moving it ahead of the optimize point changes no output.
-    let staged_assets = stage_movie_assets(units, reachable, framework, bootstrap);
+    let staged = stage_movie_assets(units, reachable, framework, bootstrap, extra_frames);
+    let (staged_assets, staged_frames): (
+        Vec<flex_linker::EmbedAsset>,
+        Vec<super::assets::AssetFrame>,
+    ) = staged.into_iter().unzip();
+    let has_loader = bootstrap.loader_class.is_some();
+    let num_frames = usize::from(has_loader) + 1 + extra_frames.len();
+    let frame_slots: Vec<usize> = staged_frames
+        .iter()
+        .map(|frame| frame.slot(has_loader))
+        .collect();
     let (prepared, font_names) = flex_linker::prepare_assets(&staged_assets)?;
-    let assets =
-        super::frames::prepare_asset_block(&prepared, &staged_assets, &font_names, bootstrap)?;
-    let assets = super::frames::AssetBlock {
+    let assets = super::asset_block::prepare_asset_block(
+        &prepared,
+        &staged_assets,
+        &frame_slots,
+        num_frames,
+        &font_names,
+        bootstrap,
+    )?;
+    let assets = super::asset_block::AssetBlock {
         defs_tags,
         ..assets
     };
@@ -157,15 +173,11 @@ pub fn link_movie_reported(
         );
     }
 
-    let app_label = bootstrap
-        .app_label
-        .clone()
-        .unwrap_or_else(|| flex_linker::frame_label_for_dotted(&bootstrap.app_class));
+    let app_label = app_frame_label(bootstrap);
     // The loader frame carries the claimed SystemManager closure (plus
     // the generated loader unit, RSL list included in its code); the
     // bare RSL stub remains only for loader-less fallback shapes.
-    let loader_abc = loader_merged
-        .unwrap_or_else(|| super::frame_abcs::FrameAbcs::stub(&flex_linker::frame_abc_name(0)));
+    let loader_abc = loader_frame_abc(loader_merged);
 
     let (mut frames, top_level_class) = super::frames::build_frames(
         bootstrap,
@@ -176,15 +188,7 @@ pub fn link_movie_reported(
         extra_frames,
         &extra_abcs,
     );
-    // §3: timeline symbols join the app frame's symbol bindings and
-    // unmerged DoABC tail; the document class replaces topLevelClass
-    // (its id-0 root link is appended by the emit walk).
-    if !registration.symbols.is_empty() || registration.root_class.is_some() {
-        let app_index = frames.len() - 1 - extra_frames.len();
-        let app = &mut frames[app_index];
-        app.symbols.extend(registration.symbols);
-        app.extra_abcs.extend(registration.extra_abcs);
-    }
+    apply_registration(&mut frames, &mut registration, extra_frames.len());
     let top_level_class = registration.root_class.unwrap_or(top_level_class);
 
     let spec = flex_linker::FlexMovieSpec {
@@ -196,6 +200,40 @@ pub fn link_movie_reported(
     Ok((bytes, optimize_reports))
 }
 
+/// §3: timeline symbols join the app frame's symbol bindings and
+/// unmerged DoABC tail (the document-class override stays at the
+/// call site; its id-0 root link is appended by the emit walk).
+fn apply_registration(
+    frames: &mut [flex_linker::movie::FlexFrame<'_>],
+    registration: &mut flex_linker::RegistrationOutputs,
+    extra_frames_len: usize,
+) {
+    if !registration.symbols.is_empty() || registration.root_class.is_some() {
+        let app_index = frames.len() - 1 - extra_frames_len;
+        let app = &mut frames[app_index];
+        app.symbols
+            .extend(std::mem::take(&mut registration.symbols));
+        app.extra_abcs
+            .extend(std::mem::take(&mut registration.extra_abcs));
+    }
+}
+
+/// Loader-frame ABC or the bare stub for loader-less fallback shapes.
+fn loader_frame_abc(
+    loader_merged: Option<super::frame_abcs::FrameAbcs>,
+) -> super::frame_abcs::FrameAbcs {
+    loader_merged
+        .unwrap_or_else(|| super::frame_abcs::FrameAbcs::stub(&flex_linker::frame_abc_name(0)))
+}
+
+/// App-frame label: the bootstrap label, else the dotted app class.
+fn app_frame_label(bootstrap: &flex_linker::FlexBootstrap) -> String {
+    bootstrap
+        .app_label
+        .clone()
+        .unwrap_or_else(|| flex_linker::frame_label_for_dotted(&bootstrap.app_class))
+}
+
 /// Stage 5b root supply for this movie: extract the SWF
 /// reachability roots from the staged asset block/bookkeeping
 /// and apply the closed-world gate (see `super::optroots`).
@@ -205,17 +243,19 @@ pub fn link_movie_reported(
 )]
 fn movie_shake_roots(
     bootstrap: &flex_linker::FlexBootstrap,
-    assets: &super::frames::AssetBlock<'_>,
+    assets: &super::asset_block::AssetBlock<'_>,
     extra_frames: &[FrameEntry],
     registration: &flex_linker::RegistrationOutputs,
     rsl_present: bool,
     loader_present: bool,
     multiple_units: bool,
 ) -> abc::TreeShakeRoots {
+    let asset_symbols = assets.all_symbols();
+    let asset_exports = assets.all_exports();
     let swf_roots = super::optroots::SwfReachabilityRoots::from_movie(
         bootstrap,
-        &assets.asset_symbols,
-        &assets.asset_exports,
+        &asset_symbols,
+        &asset_exports,
         extra_frames,
         registration,
     );
