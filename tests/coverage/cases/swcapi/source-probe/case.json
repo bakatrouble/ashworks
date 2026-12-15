@@ -1,0 +1,7 @@
+{
+  "id": "source-probe",
+  "tool": "javac-probe",
+  "helper": "SourceProbe.java",
+  "tool_args": [],
+  "note": "direct Source: isUpdated with file/include timestamps, addFileInclude variants, getUpdatedFileIncludes, fragments, asset-info isUpdated, copyCompilationUnit with histories, newSource/populateSource/removeCompilationUnit/copy/close"
+}

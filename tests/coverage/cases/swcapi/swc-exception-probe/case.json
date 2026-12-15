@@ -1,0 +1,7 @@
+{
+  "id": "swc-exception-probe",
+  "tool": "javac-probe",
+  "helper": "SwcExceptionProbe.java",
+  "tool_args": [],
+  "note": "direct construction of every SwcException nested subtype plus base accessors (getPath/setPath/getLine/setLine/getColumn/setColumn/getMessage) under a LocalizationManager"
+}

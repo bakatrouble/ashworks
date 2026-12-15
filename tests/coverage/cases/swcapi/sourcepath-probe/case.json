@@ -1,0 +1,7 @@
+{
+  "id": "sourcepath-probe",
+  "tool": "javac-probe",
+  "helper": "SourcePathProbe.java",
+  "tool_args": [],
+  "note": "direct SourcePath: addPathElements, hasDefinition hits/misses, findSource, resolve, private hasDirectory/newSource, package-private checkPreference"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "swc-zip-residual-probe",
+  "tool": "javac-probe",
+  "helper": "ZipResidualProbe.java",
+  "tool_args": [],
+  "note": "direct ZipOutputStream residual branches: DOS-time pre-1980 clamp, empty finish/close, level change, STORED missing size/CRC, bad CRC, invalid encoding, zero-length and out-of-range writes"
+}

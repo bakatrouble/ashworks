@@ -1,0 +1,7 @@
+{
+  "id": "swcapi-entry-probe",
+  "tool": "javac-probe",
+  "helper": "SwcApiEntryProbe.java",
+  "tool_args": [],
+  "note": "direct SwcAPI entry points: namespace component setup (lookup-only, asdoc missing-source, unknown namespace), setupClasses missing-source/file-source, link(empty units), exportSwc(CompcConfiguration,...) overload with archive files"
+}

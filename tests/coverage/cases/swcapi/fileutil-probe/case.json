@@ -1,0 +1,7 @@
+{
+  "id": "fileutil-probe",
+  "tool": "javac-probe",
+  "helper": "FileUtilProbe.java",
+  "tool_args": [],
+  "note": "direct flex2.compiler.io.FileUtil: openFile/openStream BOM paths, readFile/readLine/readBytes, canonical paths, writeFile/writeBinaryFile/streamOutput/createTempFile, isSubdirectoryOf, getExceptionMessage stack variants"
+}

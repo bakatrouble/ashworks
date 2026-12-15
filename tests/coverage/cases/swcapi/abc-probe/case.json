@@ -1,0 +1,7 @@
+{
+  "id": "abc-probe",
+  "tool": "javac-probe",
+  "helper": "AbcProbe.java",
+  "tool_args": [],
+  "note": "direct AbcCompiler: static copyBytecodes with InMemoryFile/empty/LocalFile ABC bytes, error messages, config/metadata, full parse1-parse2-analyze1..4-generate-postprocess pipeline on a small AS3 class"
+}

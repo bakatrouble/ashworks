@@ -1,0 +1,7 @@
+{
+  "id": "swc-file-probe",
+  "tool": "javac-probe",
+  "helper": "SwcFileProbe.java",
+  "tool_args": [],
+  "note": "direct SwcFile: lazy createVirtualFile, getName/URL/parent/size/mimeType/inputStream/close, resolve with slash and swc$ prefixes, equals/hashCode, toByteArray unsupported, MissingFile"
+}

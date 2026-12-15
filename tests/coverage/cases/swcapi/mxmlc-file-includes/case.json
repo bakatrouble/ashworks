@@ -1,0 +1,14 @@
+{
+  "id": "mxmlc-file-includes",
+  "tool": "mxmlc-seq",
+  "note": "two-pass incremental mxmlc with an AS3 include directive and a source-path class: Source.addFileInclude/getUpdatedFileIncludes/isUpdated, SourcePath.findSource/hasDefinition/resolve",
+  "steps": [
+    {
+      "args": ["-incremental=true", "-source-path=src", "Main.as"]
+    },
+    {
+      "args": ["-incremental=true", "-source-path=src", "Main.as"],
+      "before": "echo // changed-from-include >> Frag.as"
+    }
+  ]
+}
