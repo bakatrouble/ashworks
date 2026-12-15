@@ -1,15 +1,11 @@
-//! `SwcCache` spike — load + memoize SWCs by path/mtime (mirrors
-//! `flex2.compiler.swc.SwcCache`, deliberately small scope).
+//! `SwcCache` spike — load + memoize SWCs by path/mtime. Mirrors the
+//! two-level idea from `flex2.compiler.swc.SwcCache` (per-SWC LRU +
+//! directory scan) at small scope: whole-`catalog.xml` parse on load,
+//! mtime staleness check; eviction/RSL handling stay future work.
 //!
-//! Mirrors the two-level idea from `flex2.compiler.swc.SwcCache`
-//! (per-SWC LRU + directory scan) with a deliberately small scope:
-//! whole-`catalog.xml` parse on load, mtime check for staleness.
-//! Eviction policy and RSL handling stay future work.
-//!
-//! Directory/bulk loads honor `jobs` (FLEX-1 slices 1/3a): reads may
-//! run on a rayon pool, but insertion — eviction, returned order,
-//! first-error reporting — stays in input order. See
-//! `docs/workflow/parallelize.md`.
+//! Directory/bulk loads honor `jobs` (FLEX-1 slices 1/3a): reads may run
+//! on a rayon pool, but insertion — eviction, returned order, first-error
+//! reporting — stays in input order. See `docs/workflow/parallelize.md`.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -50,7 +46,6 @@ pub enum CacheError {
 /// multi-target invocations can share one parse across targets.
 /// Loads honor `set_jobs`; the cache stays single-writer — parallel
 /// workers only run the pure per-file read, never touch the map.
-///
 /// Differences from Java, by choice: eviction is FIFO on insertion
 /// order (not usage-tracked LRU), and `lazy_read` is accepted for
 /// API parity but reads stay eager (largest real `library.swf` ~2 MB).
@@ -299,8 +294,7 @@ impl SwcCache {
     }
 }
 
-/// Read misses concurrently (rayon collect is order-preserving);
-/// a pool that fails to build falls back to serial reads.
+/// Read misses concurrently (order-preserving; serial fallback).
 fn read_misses(
     paths: &[PathBuf],
     miss: &[usize],
