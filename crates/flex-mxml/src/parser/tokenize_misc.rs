@@ -11,7 +11,10 @@ use super::{ParseError, Tok};
 /// (`XMLDocumentScannerMMImpl.java:1270-1287` trailing section),
 /// invalid-character scan, then the text token (which begins at
 /// the `<` of `<![CDATA[`).
-#[allow(clippy::too_many_arguments, reason = "one parameter per SAX event field/state")]
+#[allow(
+    clippy::too_many_arguments,
+    reason = "one parameter per SAX event field/state"
+)]
 pub(crate) fn cdata_block(
     source: &str,
     end: usize,
