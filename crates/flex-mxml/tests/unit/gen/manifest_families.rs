@@ -7,6 +7,8 @@ use flex_mxml::{Tag, resolve_tag_class};
 
 const SPARK: &str = "library://ns.adobe.com/flex/spark";
 const MX: &str = "library://ns.adobe.com/flex/mx";
+const HALO: &str = "library://ns.adobe.com/flex/halo";
+const MXML_2006: &str = "http://www.adobe.com/2006/mxml";
 
 fn tag(namespace: &str, prefix: &str, local: &str) -> Tag {
     Tag {
@@ -93,6 +95,20 @@ fn mx_manifest_family_classes_resolve_outside_controls() {
             resolved(MX, "mx", local).as_deref(),
             Some(class),
             "mx:{local}"
+        );
+    }
+}
+
+#[test]
+fn mx_repeater_resolves_to_core_in_every_mx_namespace() {
+    // `mx-manifest.xml:135` maps `Repeater` to `mx.core.Repeater`
+    // (not the `mx.controls` catch-all) in the library, halo, and
+    // MXML 2006 namespaces alike.
+    for namespace in [MX, HALO, MXML_2006] {
+        assert_eq!(
+            resolved(namespace, "mx", "Repeater").as_deref(),
+            Some("mx.core.Repeater"),
+            "{namespace}:Repeater"
         );
     }
 }

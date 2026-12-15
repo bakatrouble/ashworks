@@ -7,6 +7,7 @@
 use super::super::model::ComponentInfo;
 use super::super::names::uses_initialized;
 use super::super::{Codegen, GenError, LayerInfo};
+use crate::dom::Node;
 
 impl Codegen<'_> {
     /// Tail wiring of one factory body, after default content: the
@@ -92,5 +93,64 @@ impl Codegen<'_> {
             lines.extend(pre_member.iter().cloned());
         }
         Ok(())
+    }
+
+    /// Whether `temp` gets the `temp.id = …` line: Java
+    /// `ValueInitializer.generateBody` (`ValueInitializer.java:511-515`)
+    /// emits it iff `standardDefs.isIUIComponentWithIdProperty(selfType)`
+    /// — assignability to `mx.core.IDeferredInstantiationUIComponent`
+    /// (`StandardDefs.java:908-918`). The `mx.states.*` overrides
+    /// (`OverrideBase`, never `UIComponent`), layouts, services, and
+    /// collections all fail that test by ancestry. Without a type
+    /// table the pre-existing unknown-class shape (publish) is kept.
+    pub(crate) fn publishes_id(class: &str, info: Option<&ComponentInfo>) -> bool {
+        match info {
+            Some(info) => super::super::names::is_assignable_to(
+                class,
+                Some(info),
+                "mx.core.IDeferredInstantiationUIComponent",
+            ),
+            None => true,
+        }
+    }
+
+    /// Whether `temp` gets the `if (!temp.document)` line: Java emits
+    /// it inside the `isIUIComponent(selfType)` block
+    /// (`ValueInitializer.java:528-542`). The `initialized()` family
+    /// (`IMXMLObject` assignability/metadata) publishes through
+    /// `initialized(...)` instead and never takes the document line,
+    /// matching the port's existing split. Without a type table the
+    /// pre-existing unknown-class shape (document line) is kept.
+    pub(crate) fn uses_document(class: &str, info: Option<&ComponentInfo>) -> bool {
+        match info {
+            Some(info) => {
+                super::super::names::is_assignable_to(class, Some(info), "mx.core.IUIComponent")
+                    && !uses_initialized(Some(info))
+            }
+            None => true,
+        }
+    }
+
+    /// Whether a layered value takes the `designLayer` assignment:
+    /// Java gates it on `IVisualElement` assignability
+    /// (`ValueInitializer.java:526,897`; `StandardDefs.
+    /// INTERFACE_IVISUALELEMENT`, StandardDefs.java:216). Without a
+    /// type table the pre-existing unknown-class shape is kept.
+    pub(crate) fn is_visual_element(class: &str, info: Option<&ComponentInfo>) -> bool {
+        match info {
+            Some(info) => {
+                super::super::names::is_assignable_to(class, Some(info), "mx.core.IVisualElement")
+            }
+            None => true,
+        }
+    }
+
+    /// True for property elements (`<s:layout>`, `<s:helpContent>`, …):
+    /// lowercase locals in a component namespace.
+    pub(crate) fn is_named_property(node: &Node) -> bool {
+        match node {
+            Node::Component { tag, .. } => super::super::manifest::is_named_property_tag(tag),
+            _ => false,
+        }
     }
 }

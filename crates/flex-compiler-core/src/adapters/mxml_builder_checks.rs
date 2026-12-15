@@ -57,6 +57,7 @@ pub fn builder_errors(
             root_info,
             lang_prefix,
         },
+        None,
         &mut out,
         &mut warnings,
         &mut gathered,
@@ -88,10 +89,16 @@ impl WalkCtx<'_> {
 fn walk(
     node: &Node,
     ctx: &WalkCtx<'_>,
+    parent: Option<&(String, ComponentInfo)>,
     out: &mut Vec<ValidationError>,
     warnings: &mut Vec<(u32, String)>,
     gathered: &mut Gathered,
 ) {
+    // Visual-parent context for the repeater rule below: only a
+    // non-property element component parents visual children
+    // (`processVisualChild`, `ComponentBuilder.java:558-575`);
+    // declarations/state subtrees reset it.
+    let mut child_parent: Option<(String, ComponentInfo)> = None;
     match node {
         Node::Application {
             tag, attributes, ..
@@ -103,12 +110,31 @@ fn walk(
             tag, attributes, ..
         } => {
             check_attributes(tag, attributes, ctx, out, warnings);
+            let info_pair = ctx.info(tag);
             // Class-level `[Deprecated]` on the element type.
-            if let Some((class, info)) = ctx.info(tag)
+            if let Some((class, info)) = &info_pair
                 && let Some(deprecated) = &info.deprecated
             {
-                let name = class.rsplit('.').next().unwrap_or(&class);
+                let name = class.rsplit('.').next().unwrap_or(class);
                 warnings.push((tag.line, deprecated.warning_text(name)));
+            }
+            // `RepeatersRequireHaloContainerParent`
+            // (`ComponentBuilder.java:569-572,1063-1065`): a repeater
+            // visual child needs `isContainer(parent)`
+            // (`StandardDefs.java:762-767`: `IContainer` or a
+            // repeater itself).
+            if let (Some((pclass, pinfo)), Some((class, info))) = (parent, &info_pair)
+                && flex_mxml::r#gen::is_assignable_to(class, Some(info), "mx.core.Repeater")
+                && !flex_mxml::r#gen::is_assignable_to(pclass, Some(pinfo), "mx.core.IContainer")
+                && !flex_mxml::r#gen::is_assignable_to(pclass, Some(pinfo), "mx.core.Repeater")
+            {
+                out.push(ValidationError {
+                    line: tag.line,
+                    message: "Repeaters require a Halo container based parent.".to_string(),
+                });
+            }
+            if !tag.local.starts_with(|c: char| c.is_ascii_lowercase()) {
+                child_parent = info_pair;
             }
             super::states_checks::gather_element(tag, attributes, gathered);
         }
@@ -165,7 +191,7 @@ fn walk(
         _ => {}
     }
     for child in children_of(node) {
-        walk(child, ctx, out, warnings, gathered);
+        walk(child, ctx, child_parent.as_ref(), out, warnings, gathered);
     }
 }
 

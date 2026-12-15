@@ -20,6 +20,7 @@ use super::{Codegen, GenError};
 mod children;
 mod events;
 mod render;
+mod repeater;
 mod text_runs;
 
 impl Codegen<'_> {
@@ -97,10 +98,14 @@ impl Codegen<'_> {
         // root never does (its `TagN` serves event methods; its
         // bindings use `this`).
         let id = attr_value(attributes, "id");
+        // A direct repeater child ensures this node's declaration
+        // (see `has_repeater_child`).
+        let repeater_child = self.has_repeater_child(children);
         let auto = !top
             && id.is_none()
             && (filtered_child
                 || force_member
+                || repeater_child
                 || attributes.iter().any(|a| {
                     (is_binding_value(&a.value) || EVENT_ATTRS.contains(&a.name.as_str()))
                         && a.name != "implements"
@@ -161,7 +166,19 @@ impl Codegen<'_> {
             lines.push(format!("{indent},"));
             lines.push(format!("{indent}id: \"{id}\""));
         }
-        // Build phases (numbering + support stream) first.
+        // Build phases (numbering + support stream) first. A
+        // repeater node parents its subtree (`InterfaceCompiler.
+        // analyze` repeaterNum, `InterfaceCompiler.java:1097-1112`):
+        // descendants record it in their repeater parents.
+        let repeater_pushed = if self.is_repeater(class) {
+            let src = id
+                .clone()
+                .unwrap_or_else(|| format!("_{}_{short}{n}", self.opts.class_name.clone()));
+            self.push_repeater(src);
+            true
+        } else {
+            false
+        };
         let mut props = self.build_named_props(children, class)?;
         if top && self.explicit_states.is_some() {
             // `StatesGenerator` emits the state array in the constructor's
@@ -185,8 +202,11 @@ impl Codegen<'_> {
         // document root (`registerStateSpecificNode`,
         // StatesModel.java:240-267).
         let destination = if top { None } else { id.clone() };
-        let (child_descs, default_prop) =
-            self.build_descriptor_children(class, children, indent, destination.as_deref())?;
+        let built = self.build_descriptor_children(class, children, indent, destination.as_deref());
+        if repeater_pushed {
+            self.pop_repeater();
+        }
+        let (child_descs, default_prop) = built?;
         if let Some(prop) = default_prop {
             props.push(prop);
         }

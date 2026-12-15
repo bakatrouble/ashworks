@@ -1,5 +1,4 @@
 //! Unit tests for the DOM → AS3 emitters (public API only).
-
 pub mod attr_embed;
 pub mod binding_array_dest;
 pub mod binding_exprs;
@@ -27,6 +26,7 @@ pub mod mxml_codegen_audit;
 pub mod package_form;
 pub mod probe_miscres;
 pub mod reparent_layers;
+pub mod repeater;
 pub mod rpc_services;
 mod skin_state;
 pub mod state_model;

@@ -18,7 +18,9 @@ mod cast_sim;
 mod casts;
 mod class_roots;
 mod eval_part;
+mod fx_entry;
 mod member_call;
+mod repeatable;
 mod repeater;
 mod script_vars;
 mod seg_info;
@@ -92,6 +94,23 @@ impl Codegen<'_> {
         for b in &self.bindings.clone() {
             let two_way = b.two_way == super::TwoWayDest::FxRootOnly;
             let fwd = idx;
+            // Destination inside a repeater: `RepeatableBinding`
+            // (`BindingExpression.java:761-763`; the vm/AST paths
+            // test it before the binding-node setter shape). Two-way
+            // reverses keep the plain shapes below (documented gap).
+            if let Some(parents) = self.repeatable_parents(&b.dest) {
+                self.emit_repeatable_entry(e, idx, b, &parents);
+                idx += 1;
+                if two_way {
+                    self.emit_fx_binding_entry(e, idx, &b.dest, &b.source);
+                    pairs.push((idx - 1, idx));
+                    idx += 1;
+                }
+                if b.two_way == super::TwoWayDest::AttrPath {
+                    attr_pending.push((fwd, b.source.clone(), b.dest.clone()));
+                }
+                continue;
+            }
             if b.explicit_setter {
                 self.emit_fx_binding_entry(e, idx, &b.source, &b.dest);
                 idx += 1;
@@ -195,60 +214,6 @@ impl Codegen<'_> {
         e.push_line(&format!("            \"{source}\""));
         e.push_line("            );");
         e.push_blank();
-    }
-
-    /// One `fx:Binding` entry (`emitBindingsSetup`, `fromBindingNode`):
-    /// bare public sources take the `null` source function plus the
-    /// trailing source name; other sources take the untyped
-    /// `function():*` form. The destination setter is always a closure
-    /// (template `isSimpleChain` excludes binding-node expressions).
-    fn emit_fx_binding_entry(&self, e: &mut Emitter, idx: usize, source: &str, dest: &str) {
-        e.push_line(&format!(
-            "        result[{idx}] = new mx.binding.Binding(this,"
-        ));
-        let public_src = self.is_public_source(source);
-        if public_src {
-            e.push_line("            null,");
-        } else {
-            e.push_line("            function():*");
-            e.push_line("            {");
-            e.push_line(&format!("                return ({source});"));
-            e.push_line("            },");
-        }
-        e.push_line("            function(value:*):void");
-        e.push_line("            {");
-        e.push_line(&format!("                {dest} = value;"));
-        e.push_line("            },");
-        if public_src {
-            e.push_line(&format!("            \"{dest}\","));
-            e.push_line(&format!("            \"{source}\");"));
-        } else {
-            e.push_line(&format!("            \"{dest}\");"));
-        }
-        e.push_blank();
-    }
-
-    /// Whether `source` names a public document property (template
-    /// `isSourcePublicProperty`): a bare identifier declared as a
-    /// member or a script `public var`.
-    fn is_public_source(&self, source: &str) -> bool {
-        let name = source.trim().trim_start_matches('(').trim_end_matches(')');
-        super::scope::is_valid_identifier(name)
-            && (self.members.contains_key(name) || self.script_has_public_var(name))
-    }
-
-    /// Whether a `<fx:Script>` body declares `public var <name>`.
-    fn script_has_public_var(&self, name: &str) -> bool {
-        self.scripts.iter().any(|script| {
-            script.split(';').any(|stmt| {
-                stmt.split_whitespace()
-                    .collect::<Vec<_>>()
-                    .windows(3)
-                    .any(|w| {
-                        w[0] == "public" && w[1] == "var" && w[2].split(':').next() == Some(name)
-                    })
-            })
-        })
     }
 }
 

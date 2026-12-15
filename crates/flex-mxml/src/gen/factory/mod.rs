@@ -9,8 +9,7 @@
 use crate::dom::{Attribute, Node, Tag};
 
 use super::LayerInfo;
-use super::model::ComponentInfo;
-use super::names::{event_type, uses_initialized};
+use super::names::event_type;
 use super::values::{is_binding_value, prop_assignment, resource_assignment, style_value_expr};
 use super::{Codegen, GenError};
 
@@ -19,6 +18,7 @@ mod content;
 mod embed;
 mod halo_container;
 mod named;
+mod repeater;
 mod rpc_content;
 mod vector;
 mod wiring;
@@ -28,6 +28,10 @@ impl Codegen<'_> {
     /// the call expression (`_Class_TagN_c()` / `_i()`). The definition
     /// is appended to the current support buffer; callers order buffers
     /// (declarations sorted by id, then root sub-definitions).
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one walk per support shape (Object/Array/component) in reference order; splitting would obscure the pre-order slot discipline"
+    )]
     pub(crate) fn support_component(
         &mut self,
         tag: &Tag,
@@ -76,8 +80,11 @@ impl Codegen<'_> {
                 if self.is_state_filtered(tag, attributes, kids))
         });
         let explicit_id = id.clone();
-        let auto =
-            id.is_none() && (attrs::is_endpoint(attributes) || scoped_attr || filtered_child);
+        // A direct repeater child ensures this node's declaration
+        // (see `has_repeater_child`).
+        let repeater_child = self.has_repeater_child(children);
+        let auto = id.is_none()
+            && (attrs::is_endpoint(attributes) || scoped_attr || filtered_child || repeater_child);
         let member = id.or_else(|| auto.then(|| format!("_{class_name}_{short}{n}")));
         let suffix = if member.is_some() { "i" } else { "c" };
         let fname = format!("_{class_name}_{short}{n}_{suffix}");
@@ -112,6 +119,20 @@ impl Codegen<'_> {
                 self.ensure_auto_bindable(name);
             }
         }
+        // A repeater value parents its subtree (`InterfaceCompiler.
+        // analyze` repeaterNum, `InterfaceCompiler.java:1097-1112`):
+        // pushed before the body build, popped after it. The member
+        // declaration above already recorded this node's own
+        // (ancestor) repeater parents.
+        let repeater_pushed = if self.is_repeater(&class) {
+            let src = member
+                .clone()
+                .unwrap_or_else(|| format!("_{class_name}_{short}{n}"));
+            self.push_repeater(src);
+            true
+        } else {
+            false
+        };
         // Pre-order: the definition precedes the definitions it
         // references, so a placeholder is pushed before the body is
         // built (nested definitions append after it).
@@ -164,6 +185,9 @@ impl Codegen<'_> {
                 chain,
             )?
         };
+        if repeater_pushed {
+            self.pop_repeater();
+        }
         match &mut self.support[slot] {
             super::SupportEntry::Def(def) => def.body = body,
             super::SupportEntry::Method(_) => {
@@ -329,7 +353,12 @@ impl Codegen<'_> {
         // declarations are collected there, once).
         let halo_descriptor = self.halo_container_descriptor_eligible(class, info, &defaults);
         let mut descriptor_lines: Vec<String> = Vec::new();
-        if halo_descriptor {
+        if self.is_repeater(class) {
+            // Procedural repeater value (`ValueInitializer.java:
+            // 960-1013`): children ride as `childDescriptors`
+            // descriptors instead of procedural creation.
+            descriptor_lines = self.repeater_child_descriptor_lines(class, children, member)?;
+        } else if halo_descriptor {
             descriptor_lines = self.halo_container_descriptor_lines(class, children, member)?;
         } else {
             self.emit_default_content(&mut lines, "temp", class, defaults, member)?;
@@ -337,64 +366,5 @@ impl Codegen<'_> {
         self.emit_id_wiring(&mut lines, class, info, member, chain, &descriptor_lines)?;
         lines.push("return temp;".to_string());
         Ok((lines, methods))
-    }
-
-    /// Whether `temp` gets the `temp.id = …` line: Java
-    /// `ValueInitializer.generateBody` (`ValueInitializer.java:511-515`)
-    /// emits it iff `standardDefs.isIUIComponentWithIdProperty(selfType)`
-    /// — assignability to `mx.core.IDeferredInstantiationUIComponent`
-    /// (`StandardDefs.java:908-918`). The `mx.states.*` overrides
-    /// (`OverrideBase`, never `UIComponent`), layouts, services, and
-    /// collections all fail that test by ancestry. Without a type
-    /// table the pre-existing unknown-class shape (publish) is kept.
-    pub(crate) fn publishes_id(class: &str, info: Option<&ComponentInfo>) -> bool {
-        match info {
-            Some(info) => super::names::is_assignable_to(
-                class,
-                Some(info),
-                "mx.core.IDeferredInstantiationUIComponent",
-            ),
-            None => true,
-        }
-    }
-
-    /// Whether `temp` gets the `if (!temp.document)` line: Java emits
-    /// it inside the `isIUIComponent(selfType)` block
-    /// (`ValueInitializer.java:528-542`). The `initialized()` family
-    /// (`IMXMLObject` assignability/metadata) publishes through
-    /// `initialized(...)` instead and never takes the document line,
-    /// matching the port's existing split. Without a type table the
-    /// pre-existing unknown-class shape (document line) is kept.
-    pub(crate) fn uses_document(class: &str, info: Option<&ComponentInfo>) -> bool {
-        match info {
-            Some(info) => {
-                super::names::is_assignable_to(class, Some(info), "mx.core.IUIComponent")
-                    && !uses_initialized(Some(info))
-            }
-            None => true,
-        }
-    }
-
-    /// Whether a layered value takes the `designLayer` assignment:
-    /// Java gates it on `IVisualElement` assignability
-    /// (`ValueInitializer.java:526,897`; `StandardDefs.
-    /// INTERFACE_IVISUALELEMENT`, StandardDefs.java:216). Without a
-    /// type table the pre-existing unknown-class shape is kept.
-    pub(crate) fn is_visual_element(class: &str, info: Option<&ComponentInfo>) -> bool {
-        match info {
-            Some(info) => {
-                super::names::is_assignable_to(class, Some(info), "mx.core.IVisualElement")
-            }
-            None => true,
-        }
-    }
-
-    /// True for property elements (`<s:layout>`, `<s:helpContent>`, …):
-    /// lowercase locals in a component namespace.
-    pub(crate) fn is_named_property(node: &Node) -> bool {
-        match node {
-            Node::Component { tag, .. } => super::manifest::is_named_property_tag(tag),
-            _ => false,
-        }
     }
 }

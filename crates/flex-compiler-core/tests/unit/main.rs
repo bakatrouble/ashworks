@@ -71,6 +71,7 @@ mod probe_webtier;
 mod recovery;
 mod renderer_origin;
 mod renderer_units;
+mod repeater_parent;
 mod resolve;
 mod resolve_phases;
 mod resolve_phases_chain;

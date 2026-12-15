@@ -185,7 +185,15 @@ pub(super) fn emit_members(
             e.push_line(" * @private");
             e.push_line(" **/");
         }
-        e.embed_text_compile_only(&format!("    public var {name} : {};", info.ty), 0);
+        // Inside a repeater the Java declaration type is `Array`
+        // (`InitializedPropertyDeclaration.java:57`); `ty` stays the
+        // model class for lookups.
+        let decl_ty = if info.repeater_array {
+            "Array"
+        } else {
+            info.ty.as_str()
+        };
+        e.embed_text_compile_only(&format!("    public var {name} : {decl_ty};"), 0);
         e.push_blank();
     }
 }

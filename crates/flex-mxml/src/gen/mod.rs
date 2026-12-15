@@ -76,6 +76,7 @@ mod model;
 mod names;
 mod renderers;
 mod reparent;
+mod repeater;
 mod scaffold;
 mod scope;
 mod states;

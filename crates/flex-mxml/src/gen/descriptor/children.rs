@@ -34,7 +34,7 @@ impl Codegen<'_> {
         indent: &str,
         destination: Option<&str>,
     ) -> Result<(Vec<Vec<String>>, Option<String>), GenError> {
-        let halo_container = class.starts_with("mx.containers.") || class == "mx.core.Application";
+        let halo_container = self.is_descriptor_container(class);
         // Default-property name for non-MovieClip parents (the
         // array-context `parentProperty`, StatesModel.java:216-222).
         let info = self.component_info_for(class);
