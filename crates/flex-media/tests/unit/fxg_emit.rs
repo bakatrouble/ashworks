@@ -332,3 +332,43 @@ fn mask_children_are_placed_like_plain_children() {
     assert_eq!(swf.main.groups[0].placements.len(), 2);
     assert!(swf.main.gates.iter().all(|g| g.element != "mask"));
 }
+
+#[test]
+fn placement_translation_truncates_toward_zero() {
+    // Java `FXGMatrix.toSWFMatrix` casts `(int)(t * 20)`
+    // (`FXGMatrix.java:214-215`): 61.125px -> 1222 twips (not 1223),
+    // 12.394px -> 247, negatives truncate toward zero.
+    let view = "<Graphic xmlns=\"http://ns.adobe.com/fxg/2008\" version=\"1.0\" viewWidth=\"188.305\" viewHeight=\"142.373\"><Group x=\"61.125\" y=\"12.394\"><Rect width=\"20\" height=\"20\"/></Group><Rect x=\"-1.251\" y=\"-0.04\" width=\"20\" height=\"20\"/></Graphic>";
+    let swf = fxg_to_swf(view.as_bytes(), 1).expect("fractional offsets");
+    let group_place = &swf.main.placements[0];
+    assert_eq!(
+        (group_place.matrix.tx.get(), group_place.matrix.ty.get()),
+        (1222, 247)
+    );
+    let leaf_place = &swf.main.placements[1];
+    assert_eq!(
+        (leaf_place.matrix.tx.get(), leaf_place.matrix.ty.get()),
+        (-25, 0)
+    );
+}
+
+#[test]
+fn text_placement_drops_own_transform_blend_and_alpha() {
+    // `FlexTextGraphicNode.createGraphicContext`
+    // (`FlexTextGraphicNode.java:119-136`): x/y/scale/rotation/
+    // blendMode/alpha are dropped; an explicit colorTransform
+    // child still rides the placement. Shape placements keep the
+    // AUTO-resolved NORMAL blend.
+    let view = "<Graphic xmlns=\"http://ns.adobe.com/fxg/2008\" version=\"1.0\" viewWidth=\"100\" viewHeight=\"100\"><TextGraphic x=\"5\" y=\"7\" alpha=\"0.5\"><content><p><span>Hi</span></p></content></TextGraphic><Rect width=\"20\" height=\"20\"/></Graphic>";
+    let swf = fxg_to_swf(view.as_bytes(), 1).expect("text view");
+    let text_place = &swf.main.placements[0];
+    assert_eq!(text_place.blend_mode, None);
+    assert_eq!(text_place.alpha, None);
+    assert_eq!(text_place.color_transform, None);
+    assert_eq!(
+        (text_place.matrix.tx.get(), text_place.matrix.ty.get()),
+        (0, 0)
+    );
+    let rect_place = &swf.main.placements[1];
+    assert_eq!(rect_place.blend_mode, Some(swf::BlendMode::Normal));
+}

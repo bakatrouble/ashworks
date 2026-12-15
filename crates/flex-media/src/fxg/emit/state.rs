@@ -126,6 +126,41 @@ impl Stage {
                 None => (alpha < 1.0).then_some(alpha),
             },
             color_transform,
+            // Shape/group placements resolve AUTO to NORMAL
+            // (`FXG2SWFTranscoder.java:358-359,428-431`); the linker
+            // emits the resulting blend byte (NORMAL ordinal 1,
+            // `BlendMode.java:70-80`, `PlaceObject.java:226-230`).
+            blend_mode: Some(swf::BlendMode::Normal),
+            target,
+        });
+    }
+
+    /// Push a text-element placement (`TextGraphic`/`RichText`):
+    /// the Flex graphic context drops the node's own transform,
+    /// blend mode and alpha (`FlexTextGraphicNode.java:100-136`,
+    /// `FlexRichTextNode.java:78-94`), so the placement carries the
+    /// parent transform only, no blend mode, and only an explicit
+    /// `<colorTransform>` child as its tint. `blend_mode: None`
+    /// encodes no blend byte (`FXG2SWFTranscoder.placeObject`
+    /// emits one only when `context.blendMode != null`,
+    /// `FXG2SWFTranscoder.java:650-661`).
+    pub(super) fn push_text(
+        &mut self,
+        target: FxgTarget,
+        parent: &Transform,
+        color_transform: Option<swf::ColorTransform>,
+    ) {
+        self.depth += 1;
+        self.placements.push(FxgPlacement {
+            depth: self.depth,
+            matrix: if parent.is_identity() {
+                swf::Matrix::default()
+            } else {
+                parent.matrix()
+            },
+            alpha: None,
+            color_transform,
+            blend_mode: None,
             target,
         });
     }

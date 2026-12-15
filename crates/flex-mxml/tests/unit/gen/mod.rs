@@ -17,6 +17,7 @@ pub mod grammar_residue;
 mod halo_container_descriptor;
 pub mod halo_states;
 pub mod header;
+pub mod inherited_id;
 pub mod initialized;
 pub mod inline_factory;
 mod label_model;

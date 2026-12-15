@@ -205,7 +205,12 @@ impl Codegen<'_> {
         }
         e.push_line("{");
         e.push_blank();
-        self::trailing::emit_members(e, &self.members);
+        self::trailing::emit_members(
+            e,
+            &self.members,
+            self.opts.component_model.as_ref(),
+            &super_class,
+        );
     }
 
     /// `_documentDescriptor_` for Halo roots: 3 blanks, then the

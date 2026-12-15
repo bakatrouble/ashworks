@@ -210,6 +210,23 @@ pub trait ComponentModel: std::fmt::Debug + Send + Sync {
     fn component_info(&self, qname: &str) -> Option<ComponentInfo>;
 }
 
+/// Whether `class_name` (the generated class's superclass, i.e. the
+/// Java root type) already carries a property named `name`:
+/// `MxmlDocument.getDeclarationIterator` suppresses id declarations
+/// for such names (`MxmlDocument.java:343-359`), so assignments ride
+/// the inherited property instead of redeclaring it. `None` model or
+/// unknown class keeps the declaration (no information).
+#[must_use]
+pub(crate) fn component_has_property(
+    model: Option<&std::sync::Arc<dyn ComponentModel>>,
+    class_name: &str,
+    name: &str,
+) -> bool {
+    model
+        .and_then(|m| m.component_info(class_name))
+        .is_some_and(|info| info.properties.contains_key(name))
+}
+
 /// One positioned MXML validation diagnostic, rendered by the driver as
 /// `{path}(line): Error: {message}` plus the source-line excerpt.
 #[derive(Debug, Clone, PartialEq, Eq)]

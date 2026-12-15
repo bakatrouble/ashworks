@@ -23,6 +23,7 @@ mod keep_generated;
 mod link_external_config;
 mod link_swc;
 mod movie_assets;
+mod movie_broken_image;
 mod movie_cursors;
 mod movie_link;
 mod movie_meta;

@@ -31,6 +31,10 @@ pub struct FxgPlacement {
     /// child or `alpha` attribute (Java `GraphicContext.colorTransform`
     /// for the node). `None` falls back to the alpha-only tint.
     pub color_transform: Option<swf::ColorTransform>,
+    /// `PlaceObject3` blend mode (`Some(Normal)` for shape/group
+    /// placements after AUTO resolution, `None` for text placements
+    /// whose Flex graphic context carries no blend mode).
+    pub blend_mode: Option<swf::BlendMode>,
     pub target: FxgTarget,
 }
 

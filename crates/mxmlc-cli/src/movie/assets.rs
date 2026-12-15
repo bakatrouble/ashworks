@@ -139,8 +139,9 @@ fn wanted_cursor_symbols(
     linked: &HashSet<String>,
     bootstrap: &flex_linker::FlexBootstrap,
     has_styles: bool,
-    derived: Option<Vec<String>>,
-) -> Vec<String> {
+    derived: Option<Vec<(String, String)>>,
+    resolved_source: &str,
+) -> Vec<(String, String)> {
     if bootstrap.loader_class.is_none() {
         // Single-frame apps bind no cursors.
         return Vec::new();
@@ -150,11 +151,12 @@ fn wanted_cursor_symbols(
         // the cursor assets (AS `ModuleBase` resource modules).
         return Vec::new();
     }
-    // Symbols whose `_class_embed_css_…` generated unit the link
-    // actually carries (`_Styles` kept-block embeds: cursors,
-    // `cursorStretch`, …) win over the legacy Busy+drag enumeration.
+    // Symbols whose generated embed class the link actually carries
+    // (`_Styles` kept-block embeds: cursors, `cursorStretch`, …, and
+    // framework mxml embeds such as `ImageSkin`'s `__brokenImage`)
+    // win over the legacy Busy+drag enumeration.
     match derived {
-        Some(symbols) if !symbols.is_empty() => symbols,
+        Some(pairs) if !pairs.is_empty() => pairs,
         _ => {
             let drag = linked.contains("mx.managers:DragManager")
                 || linked.contains("mx.managers.DragManager");
@@ -167,22 +169,33 @@ fn wanted_cursor_symbols(
                 );
             }
             wanted
+                .into_iter()
+                .map(|symbol| {
+                    let class_name = flex_linker::cursor_embed_class_name(&symbol, resolved_source);
+                    (symbol, class_name)
+                })
+                .collect()
         }
     }
 }
 
-/// `Assets.swf` named symbols whose generated `_class_embed_css_…` unit the
-/// link carries (the `_Styles` kept-block embeds). Inclusion follows the
-/// link closure (`SimpleMovie.java:267-283`, `EmbedUtil.java:119-127`),
-/// never a literal symbol name. `None` when no generated units are present
+/// `Assets.swf` named symbols whose generated embed class the link
+/// carries, as `(symbol, embed class)` pairs: the `_Styles`
+/// kept-block `_class_embed_css_…` embeds (local units) and the
+/// framework mxml embeds (`<Owner>__embed_mxml_Assets_swf__…`
+/// scripts in linked SWCs, e.g. `ImageSkin`'s `__brokenImage`).
+/// Inclusion follows the compiled link closure
+/// (`SimpleMovie.java:267-283`, `EmbedUtil.java:119-127`), never a
+/// literal symbol name. `None` when no generated units are present
 /// (hermetic fixtures) — the legacy enumeration in
 /// [`wanted_cursor_symbols`] applies then.
 fn derived_cursor_symbols(
     units: &[flex_linker::LinkUnit],
+    linked: &HashSet<String>,
     assets_swf: &[u8],
     resolved_source: &str,
-) -> Option<Vec<String>> {
-    let mut defs: HashSet<String> = HashSet::new();
+) -> Option<Vec<(String, String)>> {
+    let mut defs: HashSet<String> = linked.clone();
     for unit in units {
         for def in &unit.definitions {
             defs.insert(def.clone());
@@ -202,9 +215,32 @@ fn derived_cursor_symbols(
                 // ExportAssets at `TagDecoder.java:491-492`). Whether a
                 // symbol is staged is decided by the compiled link closure
                 // (`EmbedUtil.java:119-127`), never by the literal name.
-                let class_name = flex_linker::cursor_embed_class_name(&symbol, resolved_source);
-                if defs.contains(&class_name) {
-                    symbols.push(symbol);
+                let css_class = flex_linker::cursor_embed_class_name(&symbol, resolved_source);
+                if defs.contains(&css_class) {
+                    symbols.push((symbol, css_class));
+                    continue;
+                }
+                // Framework mxml embed: the owner class's `@Embed`
+                // carrier mangling (`AtEmbed.createMangledName`
+                // scrub, `AtEmbed.java:353-398`) puts
+                // `__embed_mxml_Assets_swf_<scrubbed symbol>_<hash>`
+                // in the generated class name the SWC script defines.
+                let scrubbed: String = symbol
+                    .chars()
+                    .map(|c| if c.is_ascii_alphanumeric() { c } else { '_' })
+                    .collect();
+                let needle = format!("__embed_mxml_Assets_swf_{scrubbed}_");
+                let mut hits: Vec<&String> = defs
+                    .iter()
+                    .filter(|def| {
+                        def.split_once(&needle).is_some_and(|(_, tail)| {
+                            !tail.is_empty() && tail.bytes().all(|b| b.is_ascii_digit())
+                        })
+                    })
+                    .collect();
+                hits.sort();
+                if let Some(hit) = hits.first() {
+                    symbols.push((symbol, hit.replace(':', ".")));
                 }
             }
         }
@@ -243,7 +279,7 @@ pub(crate) fn stage_movie_assets(
         (assets_swf, assets_swf_resolved_source(framework))
     {
         let has_styles = units.iter().any(|unit| unit.name.contains("_Styles"));
-        let derived = derived_cursor_symbols(units, &swf_bytes, &resolved_source);
+        let derived = derived_cursor_symbols(units, &linked, &swf_bytes, &resolved_source);
         // The generated `_class_embed_css_…` units also register these
         // symbols as unit embeds (in compile order); staging the same
         // symbol twice would let dedup keep the first copy's position.
@@ -252,12 +288,12 @@ pub(crate) fn stage_movie_assets(
         // first copy's slot (relative order against other unit embeds
         // is preserved).
         let dedup_embed_copies = derived.as_ref().is_some_and(|symbols| !symbols.is_empty());
-        let wanted = wanted_cursor_symbols(&linked, bootstrap, has_styles, derived);
+        let wanted =
+            wanted_cursor_symbols(&linked, bootstrap, has_styles, derived, &resolved_source);
         let mut wanted_assets: Vec<flex_linker::EmbedAsset> = Vec::with_capacity(wanted.len());
-        for symbol in &wanted {
-            let class_name = flex_linker::cursor_embed_class_name(symbol, &resolved_source);
+        for (symbol, class_name) in &wanted {
             wanted_assets.push(flex_linker::EmbedAsset::new(
-                &class_name,
+                class_name,
                 flex_linker::AssetKind::SwfSymbol {
                     symbol: symbol.clone(),
                     scale9: None,

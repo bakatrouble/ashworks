@@ -36,6 +36,19 @@ pub(super) fn apply_custom_rows(info: &mut ComponentInfo, qname: &str) {
         info.styles
             .insert("textFieldClass".into(), Some("Class".into()));
     }
+    // `columns` property on the DataGrid classes only
+    // (`spark/components/DataGrid.as:1394` setter;
+    // `mx/controls/DataGrid.as`).
+    if matches!(qname, "spark.components.DataGrid" | "mx.controls.DataGrid") {
+        info.properties.insert(
+            "columns".into(),
+            PropertyInfo {
+                type_name: Some("Array".into()),
+                writable: true,
+                ..Default::default()
+            },
+        );
+    }
     // `spark.primitives.supportClasses.GraphicElement.maskType`
     // setter (`GraphicElement.as:1313-1327`): String property on
     // `spark.primitives.Graphic`.

@@ -298,14 +298,16 @@ fn fxg_place_tags<'a>(
                 background_color: None,
                 // Java `FXG2SWFTranscoder.placeObject` sets the PO3 blend
                 // byte whenever the graphic context carries a blend mode
-                // (`FXG2SWFTranscoder.java:641-655`); the context mode is
-                // NORMAL for every AUTO-resolved node (default AUTO,
+                // (`FXG2SWFTranscoder.java:650-661`); shape/group
+                // placements resolve AUTO to NORMAL (default AUTO,
                 // `GraphicContentNode.java:100`; AUTO->NORMAL for leaves
                 // `FXG2SWFTranscoder.java:358-359`, for groups at alpha
-                // 0/1 `:428-431`). Explicit non-AUTO modes and the Flex
-                // PixelBender shader path stay unimplemented (documented
-                // residue; the emit carries no blend attribute yet).
-                blend_mode: Some(swf::BlendMode::Normal),
+                // 0/1 `:428-431`), while text placements carry none
+                // (`FlexTextGraphicNode.java:119-136` fresh context).
+                // Explicit non-AUTO modes and the Flex PixelBender
+                // shader path stay unimplemented (documented residue;
+                // the emit carries no blend attribute yet).
+                blend_mode: place.blend_mode,
                 clip_actions: None,
                 has_image: false,
                 is_bitmap_cached: None,

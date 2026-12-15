@@ -306,6 +306,16 @@ impl<'a> InterfaceGen<'a> {
         e.push_blank();
         e.push_blank();
         for (id, ty) in &self.members {
+            // Inherited root-type properties are suppressed like the
+            // implementation declarations (`MxmlDocument.java:343-359`,
+            // `InterfaceDef.vm` variables): no redeclaration.
+            if super::model::component_has_property(
+                self.opts.component_model.as_ref(),
+                &super_class,
+                id,
+            ) {
+                continue;
+            }
             // The reference imports member types without dots verbatim
             // (`import Object;`); dotted ones are already collected.
             if !ty.contains('.') {

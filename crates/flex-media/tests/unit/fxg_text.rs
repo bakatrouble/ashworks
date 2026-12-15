@@ -185,12 +185,17 @@ fn richtext_emits_empty_group_placed_once_at_identity() {
 }
 
 #[test]
-fn richtext_xy_offset_places_group_in_twips() {
+fn richtext_xy_offset_is_dropped_by_flex_context() {
+    // `FlexRichTextNode.createGraphicContext`
+    // (`FlexRichTextNode.java:78-94`): x/y/scale/rotation/blendMode/
+    // alpha are set as AS3 properties instead, so the SWF placement
+    // rides the identity transform with no blend byte.
     let view = "<Graphic xmlns=\"http://ns.adobe.com/fxg/2008\" version=\"2.0\"><RichText x=\"5\" y=\"7.5\"><content><p><span>t</span></p></content></RichText></Graphic>";
     let out = fxg_to_swf_with_class(view.as_bytes(), 1, &[], "fxg.views", "xr").expect("emit");
     assert_eq!(out.main.placements.len(), 1);
-    let m = &out.main.placements[0].matrix;
-    assert_eq!((m.tx.get(), m.ty.get()), (100, 150));
+    let place = &out.main.placements[0];
+    assert_eq!((place.matrix.tx.get(), place.matrix.ty.get()), (0, 0));
+    assert_eq!(place.blend_mode, None);
 }
 
 #[test]

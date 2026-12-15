@@ -35,29 +35,36 @@ fn leaf_color_transform(
             ..swf::ColorTransform::IDENTITY
         });
     }
-    let ct = node
-        .children
-        .iter()
-        .find(|c| c.name == "colorTransform")
-        .and_then(|c| c.children.iter().find(|k| k.name == "ColorTransform"));
-    if let Some(ct) = ct {
-        let mult = |name: &str| swf::Fixed8::from_f32(parse_f32(ct.attr(name), 1.0));
-        let off = |name: &str| parse_f32(ct.attr(name), 0.0).clamp(-255.0, 255.0) as i16;
-        return Some(swf::ColorTransform {
-            r_multiply: mult("redMultiplier"),
-            g_multiply: mult("greenMultiplier"),
-            b_multiply: mult("blueMultiplier"),
-            a_multiply: mult("alphaMultiplier"),
-            r_add: off("redOffset"),
-            g_add: off("greenOffset"),
-            b_add: off("blueOffset"),
-            a_add: off("alphaOffset"),
-        });
+    if let Some(ct) = explicit_color_transform(node) {
+        return Some(ct);
     }
     let alpha = parent_alpha * parse_f32(node.attr("alpha"), 1.0);
     (alpha < 1.0).then_some(swf::ColorTransform {
         a_multiply: swf::Fixed8::from_f32(alpha),
         ..swf::ColorTransform::IDENTITY
+    })
+}
+
+/// Explicit `<colorTransform><ColorTransform …/></colorTransform>`
+/// child transform (multipliers default 1.0, offsets default 0,
+/// clamped to ±255), shared by leaf and text placements.
+fn explicit_color_transform(node: &FxgNode) -> Option<swf::ColorTransform> {
+    let ct = node
+        .children
+        .iter()
+        .find(|c| c.name == "colorTransform")
+        .and_then(|c| c.children.iter().find(|k| k.name == "ColorTransform"))?;
+    let mult = |name: &str| swf::Fixed8::from_f32(parse_f32(ct.attr(name), 1.0));
+    let off = |name: &str| parse_f32(ct.attr(name), 0.0).clamp(-255.0, 255.0) as i16;
+    Some(swf::ColorTransform {
+        r_multiply: mult("redMultiplier"),
+        g_multiply: mult("greenMultiplier"),
+        b_multiply: mult("blueMultiplier"),
+        a_multiply: mult("alphaMultiplier"),
+        r_add: off("redOffset"),
+        g_add: off("greenOffset"),
+        b_add: off("blueOffset"),
+        a_add: off("alphaOffset"),
     })
 }
 
@@ -295,13 +302,20 @@ pub(super) fn emit_node(
         "RichText" | "TextGraphic" => {
             // Reference: text content lowers through a generated AS3 wrapper
             // (FlexFXG2SWFTranscoder), so the SWF keeps only an empty
-            // frameless sprite for the element, placed like any other piece.
-            let local = Transform::from_attrs(&node.attrs);
-            let t = parent.then(&local);
+            // frameless sprite for the element. Its placement uses the
+            // Flex text graphic context, which drops the node's own
+            // x/y/scale/rotation/blendMode/alpha
+            // (`FlexTextGraphicNode.java:100-136`,
+            // `FlexRichTextNode.java:78-94`): parent transform only,
+            // no blend byte, explicit color transform only.
             let index = cx.groups.len();
             cx.groups.push(FxgGroup::default());
             cx.order.push(FxgPiece::Group(index));
-            stage.push(FxgTarget::Group(index), &t, parent_alpha);
+            stage.push_text(
+                FxgTarget::Group(index),
+                parent,
+                explicit_color_transform(node),
+            );
         }
         "filters" => {
             cx.gates.push(FxgGate {

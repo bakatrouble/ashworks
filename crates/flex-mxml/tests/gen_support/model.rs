@@ -292,7 +292,9 @@ impl ComponentModel for GoldenModel {
                 },
             );
         }
-        for name in ["mxmlContent", "columns", "helpContent", "source"] {
+        // `columns` is scoped to DataGrid in `custom_rows` (a blanket
+        // row would wrongly suppress `spark-datagrid`'s Group-root id).
+        for name in ["mxmlContent", "helpContent", "source"] {
             info.properties.insert(
                 name.into(),
                 PropertyInfo {
