@@ -33,6 +33,7 @@ mod abc_tables;
 mod component_info;
 mod hints;
 mod manifests;
+mod mxml_class;
 mod resource_bundle;
 mod source_class;
 mod sourcepath;

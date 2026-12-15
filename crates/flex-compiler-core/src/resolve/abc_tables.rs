@@ -26,11 +26,15 @@ use crate::SymbolTable;
 
 /// Class table for one source unit: parse the file, resolve it alone, and
 /// view its classes and interfaces (names and bases as written). An
-/// interface's `extends` list answers as its `interfaces`, the same slot
-/// the member walk follows for `implements`. `None` when the file cannot be
-/// read or does not parse.
-fn parse_source_tables(location: &str) -> Option<SharedTables> {
-    let text = std::fs::read_to_string(location).ok()?;
+/// interface's `extends` list answers as its `interfaces`. `None` when the
+/// file cannot be read or does not parse. `.mxml` documents resolve from
+/// their synthesized generated-class text; `.as` files parse as written.
+fn parse_source_tables(location: &str, canonical: &str) -> Option<SharedTables> {
+    let text = if location.to_ascii_lowercase().ends_with(".mxml") {
+        super::mxml_class::mxml_superclass(location, canonical)?.text
+    } else {
+        std::fs::read_to_string(location).ok()?
+    };
     let program = asc_frontend::parser::parse(&text).ok()?;
     let mut resolver = asc_frontend::semantics::Resolver::new();
     resolver.add_source(location, &program);
@@ -90,10 +94,11 @@ impl AbcCache {
     fn with_source<T>(
         &self,
         location: &str,
+        canonical: &str,
         read: impl FnOnce(&SharedTables) -> Option<T>,
     ) -> Option<T> {
         if !self.sources.borrow().contains_key(location) {
-            let tables = parse_source_tables(location);
+            let tables = parse_source_tables(location, canonical);
             self.sources
                 .borrow_mut()
                 .insert(location.to_string(), tables);
@@ -346,23 +351,18 @@ impl ClassCatalog for AbcMemberTables<'_> {
         if !path.is_file() {
             return None;
         }
-        // Sibling source units (`extends S3` with `S3.as` on the source
-        // path) carry their own members, bases and interfaces: resolve the
-        // file once and answer from its class table.
-        if path
+        // Sibling source units (`.as` or `.mxml` document classes)
+        // carry their own members/bases/interfaces from their tables.
+        let extension = path
             .extension()
             .and_then(|ext| ext.to_str())
-            .is_some_and(|ext| ext.eq_ignore_ascii_case("as"))
-        {
-            return self
-                .cache
-                .with_source(&location, |tables| tables.class_view(&canonical));
+            .map(str::to_ascii_lowercase);
+        if matches!(extension.as_deref(), Some("as" | "mxml")) {
+            return self.cache.with_source(&location, &canonical, |tables| {
+                tables.class_view(&canonical)
+            });
         }
-        let is_swc = path
-            .extension()
-            .and_then(|ext| ext.to_str())
-            .is_some_and(|ext| ext.eq_ignore_ascii_case("swc"));
-        if !is_swc {
+        if extension.as_deref() != Some("swc") {
             return None;
         }
         let classes = self.cache.classes_for(&location);

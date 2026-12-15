@@ -122,6 +122,24 @@ fn frame_metadata_suppresses_loader_generation() {
 }
 
 #[test]
+fn secondary_document_suppresses_frame_metadata() {
+    // `rootPostProcess` runs only for the root unit
+    // (`unit.isRoot()` gate, `DocumentBuilder.java:201-204`): a
+    // secondary document (sibling `.mxml` superclass) whose root
+    // class carries a loader factory emits no `[Frame]` lines and
+    // references no FlexInit/Styles companions.
+    let model = StubModel::new(Some("mx.managers.SystemManager".into()));
+    let doc = root_doc("", "");
+    let generated = generate(&doc, &opts(model, "Second").with_secondary_document())
+        .expect("must generate")
+        .code;
+    assert!(
+        !generated.contains("[Frame("),
+        "secondary document carries no loader frame metadata:\n{generated}"
+    );
+}
+
+#[test]
 fn loader_names_are_sanitized() {
     let model = StubModel::new(Some("mx.managers.SystemManager".into()));
     let doc = root_doc("", "");

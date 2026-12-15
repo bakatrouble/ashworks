@@ -155,6 +155,65 @@ fn binding_to_inherited_static_uses_source_function() {
     );
 }
 
+/// `fx:Binding` with an inherited *instance* source takes the
+/// `null` form plus the trailing source name — the same
+/// `isSourcePublicProperty` predicate (`BindingExpression.java:
+/// 202-232`) read over the superclass chain, not just own members.
+#[test]
+fn fx_binding_to_inherited_instance_uses_null_form() {
+    #[derive(Debug)]
+    struct InstanceModel;
+    impl ComponentModel for InstanceModel {
+        fn class_exists(&self, q: &str) -> bool {
+            matches!(q, "spark.components.Application" | "spark.components.Label")
+        }
+        fn component_info(&self, q: &str) -> Option<ComponentInfo> {
+            if !self.class_exists(q) {
+                return None;
+            }
+            let mut info = ComponentInfo::default();
+            info.properties.insert(
+                "text".into(),
+                PropertyInfo {
+                    type_name: Some("String".into()),
+                    writable: true,
+                    ..Default::default()
+                },
+            );
+            if q == "spark.components.Application" {
+                info.properties.insert(
+                    "instProp".into(),
+                    PropertyInfo {
+                        type_name: Some("String".into()),
+                        writable: true,
+                        ..Default::default()
+                    },
+                );
+            }
+            Some(info)
+        }
+    }
+    let doc = parse(
+        "<s:Application xmlns:fx=\"http://ns.adobe.com/mxml/2009\" \
+         xmlns:s=\"library://ns.adobe.com/flex/spark\">\
+         <s:Label id=\"lab\" text=\"x\"/>\
+         <fx:Binding source=\"instProp\" destination=\"lab.text\"/>\
+         </s:Application>",
+    )
+    .unwrap();
+    let mut opts = GenOptions::new("", "FxInherited");
+    opts.component_model = Some(Arc::new(InstanceModel));
+    let code = generate(&doc, &opts).unwrap().code;
+    assert!(
+        code.contains("\"instProp\");"),
+        "inherited instance source keeps the trailing source name:\n{code}"
+    );
+    assert!(
+        !code.contains("return (instProp);") && !code.contains("var result:* = (instProp);"),
+        "inherited instance source takes the null source function:\n{code}"
+    );
+}
+
 /// Control: a script `public var` (instance) keeps the
 /// 5-argument `null` form with the trailing source name.
 #[test]

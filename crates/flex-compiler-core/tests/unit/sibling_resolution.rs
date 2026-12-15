@@ -76,11 +76,14 @@ fn compile_main(
     // (`stage_mxml_components`); the superclass case passes its
     // sibling the same way so the census carries it by generate.
     let mut roots = vec![Source::file(dir.join("Main.mxml"), mime::MXML)];
-    roots.extend(
-        extra_roots
-            .iter()
-            .map(|name| Source::file(dir.join(name), mime::AS)),
-    );
+    roots.extend(extra_roots.iter().map(|name| {
+        let is_mxml = std::path::Path::new(name)
+            .extension()
+            .and_then(|ext| ext.to_str())
+            .is_some_and(|ext| ext.eq_ignore_ascii_case("mxml"));
+        let kind = if is_mxml { mime::MXML } else { mime::AS };
+        Source::file(dir.join(name), kind)
+    }));
     driver.compile(roots, &mut symbols, &mut pre)
 }
 
@@ -193,6 +196,114 @@ const MISSING_MAIN_MXML: &str = r#"<?xml version="1.0" encoding="utf-8"?>
     </fx:Script>
 </s:Application>
 "#;
+
+const HELPER_DOC_MXML: &str = r#"<?xml version="1.0" encoding="utf-8"?>
+<s:Application xmlns:fx="http://ns.adobe.com/mxml/2009" xmlns:s="library://ns.adobe.com/flex/spark">
+    <fx:Script>
+        <![CDATA[
+            public var marker:String = "m";
+        ]]>
+    </fx:Script>
+    <s:Label text="helper"/>
+</s:Application>
+"#;
+
+const SCRIPT_ONLY_MXML_MAIN: &str = r#"<?xml version="1.0" encoding="utf-8"?>
+<s:Application xmlns:fx="http://ns.adobe.com/mxml/2009" xmlns:s="library://ns.adobe.com/flex/spark">
+    <fx:Script>
+        <![CDATA[
+            public function init2():void {
+                var h:HelperDoc = new HelperDoc();
+                trace(h.marker);
+            }
+        ]]>
+    </fx:Script>
+    <s:Label text="main"/>
+</s:Application>
+"#;
+
+/// A sibling `.mxml` document class referenced only from a Script
+/// body (no tag anywhere): the driver pull must stage it and its
+/// unit must reach the link input (the reference links it, with
+/// the directly-referenced-module warning).
+#[test]
+fn script_only_mxml_sibling_links() {
+    let dir = scratch_dir("mxmlsibling");
+    std::fs::write(dir.join("HelperDoc.mxml"), HELPER_DOC_MXML).unwrap();
+    std::fs::write(dir.join("Main.mxml"), SCRIPT_ONLY_MXML_MAIN).unwrap();
+    let input = compile_main(&dir, &[]).expect("script-only .mxml sibling compiles");
+    assert!(
+        input
+            .units
+            .iter()
+            .any(|unit| unit.definitions.iter().any(|def| def == "HelperDoc")),
+        "HelperDoc.mxml unit linked: {:?}",
+        input
+            .units
+            .iter()
+            .map(|u| (&u.source_name, &u.definitions))
+            .collect::<Vec<_>>()
+    );
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+const BASE_DOC_MXML: &str = r#"<?xml version="1.0" encoding="utf-8"?>
+<s:Application xmlns:fx="http://ns.adobe.com/mxml/2009" xmlns:s="library://ns.adobe.com/flex/spark">
+    <fx:Script>
+        <![CDATA[
+            public static var myStatic:String = "hello";
+            public static function greet():String { return "hi"; }
+            [Bindable] public var instProp:String = "inst";
+            public function show(v:String):void { }
+        ]]>
+    </fx:Script>
+    <s:Label id="baseLab" text="base"/>
+</s:Application>
+"#;
+
+const MXML_SUPERCLASS_MAIN_MXML: &str = r#"<?xml version="1.0" encoding="utf-8"?>
+<local:BaseMxml xmlns:fx="http://ns.adobe.com/mxml/2009" xmlns:local="*" xmlns:s="library://ns.adobe.com/flex/spark">
+    <fx:Script>
+        <![CDATA[
+            public function init2():void {
+                show(myStatic);
+                show(greet());
+                show(instProp);
+                trace(baseLab.text);
+            }
+        ]]>
+    </fx:Script>
+    <s:Label text="{myStatic}"/>
+    <s:Label text="{instProp}"/>
+    <s:Label text="{baseLab.text}"/>
+</local:BaseMxml>
+"#;
+
+/// Sibling `.mxml` superclass (not `.as`): its script statics,
+/// inherited instance member, and id variable all resolve bare in
+/// the subclass document — script bodies and bindings alike. The
+/// reference compiles this shape; the port's folds used to stop
+/// at `.as` levels.
+#[test]
+fn sibling_mxml_superclass_members_resolve_bare() {
+    let dir = scratch_dir("mxmlsuper");
+    std::fs::write(dir.join("BaseMxml.mxml"), BASE_DOC_MXML).unwrap();
+    std::fs::write(dir.join("Main.mxml"), MXML_SUPERCLASS_MAIN_MXML).unwrap();
+    let input = compile_main(&dir, &["BaseMxml.mxml"]).expect("sibling .mxml superclass compiles");
+    assert!(
+        input
+            .units
+            .iter()
+            .any(|unit| unit.definitions.iter().any(|def| def == "BaseMxml")),
+        "BaseMxml.mxml unit linked: {:?}",
+        input
+            .units
+            .iter()
+            .map(|u| (&u.source_name, &u.definitions))
+            .collect::<Vec<_>>()
+    );
+    std::fs::remove_dir_all(&dir).ok();
+}
 
 /// Control: a type with no sibling file, import, or SWC definition
 /// still errors naming the type (the reference's two diagnostics).

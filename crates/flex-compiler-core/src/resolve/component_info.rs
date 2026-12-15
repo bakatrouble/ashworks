@@ -71,12 +71,21 @@ fn component_info_inner(
         }) else {
             continue;
         };
-        // Sibling source classes (`.as` on the source path) fold
-        // their parsed traits like SWC classes (Java's type table
-        // holds both; see `source_class`).
-        if location.to_ascii_lowercase().ends_with(".as") {
+        // Sibling source classes (`.as` or `.mxml` documents on
+        // the source path) fold their parsed traits like SWC
+        // classes (Java's type table holds all three; see
+        // `source_class`/`mxml_class`).
+        let is_source_level = matches!(
+            std::path::Path::new(&location)
+                .extension()
+                .and_then(|ext| ext.to_str())
+                .map(str::to_ascii_lowercase)
+                .as_deref(),
+            Some("as" | "mxml")
+        );
+        if is_source_level {
             if let Some((base, interfaces)) =
-                super::source_class::merge_source_class(&mut info, &location, &canonical)
+                super::source_class::merge_source_class_any(&mut info, &location, &canonical)
             {
                 found = true;
                 if let Some(base) = base {
@@ -116,7 +125,7 @@ fn component_info_inner(
 #[must_use]
 pub fn source_class_info(location: &str, qname: &str) -> Option<ComponentInfo> {
     let mut info = ComponentInfo::default();
-    super::source_class::merge_source_class(&mut info, location, qname)?;
+    super::source_class::merge_source_class_any(&mut info, location, qname)?;
     Some(info)
 }
 
@@ -131,7 +140,8 @@ pub fn source_class_extent(
     qname: &str,
 ) -> Option<(ComponentInfo, Option<String>, Vec<String>)> {
     let mut info = ComponentInfo::default();
-    let (base, interfaces) = super::source_class::merge_source_class(&mut info, location, qname)?;
+    let (base, interfaces) =
+        super::source_class::merge_source_class_any(&mut info, location, qname)?;
     Some((info, base, interfaces))
 }
 

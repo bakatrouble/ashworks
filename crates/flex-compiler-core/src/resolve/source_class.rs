@@ -316,3 +316,61 @@ pub(super) fn merge_source_class(
     }
     None
 }
+
+/// Fold the document class `canonical` defined by the sibling
+/// `.mxml` file at `location`: parse the synthesized generated
+/// class (`super::mxml_class`) and merge it like an `.as` level.
+/// Returns the root tag's resolved base/interfaces for the walk.
+pub(super) fn merge_mxml_class(
+    info: &mut ComponentInfo,
+    location: &str,
+    canonical: &str,
+) -> Option<(Option<String>, Vec<String>)> {
+    let sup = super::mxml_class::mxml_superclass(location, canonical)?;
+    let program = asc_frontend::parser::parse(&sup.text).ok()?;
+    let short = canonical.rsplit('.').next().unwrap_or(canonical);
+    for package in &program.packages {
+        let pkg = package.name.clone().unwrap_or_default();
+        let mut imports: HashMap<String, String> = HashMap::new();
+        for item in &package.items {
+            if let PackageItem::Import(imp) = item
+                && !imp.path.ends_with(".*")
+                && let Some(last) = imp.path.rsplit('.').next()
+            {
+                imports.insert(last.to_string(), imp.path.clone());
+            }
+        }
+        let resolver = TypeResolver {
+            package: pkg.clone(),
+            imports,
+        };
+        for item in &package.items {
+            let PackageItem::Stmt(stmt) = item else {
+                continue;
+            };
+            if let Stmt::Class(def) = stmt.as_ref()
+                && (fqname(&pkg, &def.name) == canonical
+                    || (!canonical.contains('.') && def.name == short))
+            {
+                merge_class(info, def, &resolver);
+                return Some((sup.base, sup.interfaces));
+            }
+        }
+    }
+    None
+}
+
+/// [`merge_source_class`] or [`merge_mxml_class`] by file kind:
+/// sibling source levels fold identically whether the class is
+/// defined in `.as` or by an `.mxml` document.
+pub(super) fn merge_source_class_any(
+    info: &mut ComponentInfo,
+    location: &str,
+    canonical: &str,
+) -> Option<(Option<String>, Vec<String>)> {
+    if location.to_ascii_lowercase().ends_with(".mxml") {
+        merge_mxml_class(info, location, canonical)
+    } else {
+        merge_source_class(info, location, canonical)
+    }
+}

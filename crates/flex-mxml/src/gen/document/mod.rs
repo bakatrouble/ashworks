@@ -43,15 +43,22 @@ impl Codegen<'_> {
         // `rootPostProcess`/`generateLoaderInfo` (:1242-1273): user
         // `[Frame]` metadata suppresses generation (`FlexInit` fallback);
         // emitted ahead of collected metadata (`02_script_style`).
-        let frame_factory = root_info
-            .as_ref()
-            .and_then(|info| info.frame_factory_class.as_deref());
-        self.metadata
-            .extend(super::builder_state::frame_metadata_lines(
-                super::builder_dispatch::subtree_has_frame_metadata(&doc.root),
-                frame_factory,
-                &self.opts.class_name,
-            ));
+        // The whole post-process runs only for the root unit
+        // (`unit.isRoot()` gate, `:201-204`, `MxmlDocument.getIsMain`
+        // `MxmlDocument.java:170`): secondary documents (a sibling
+        // `.mxml` superclass) carry no `[Frame]` lines and reference
+        // no FlexInit/Styles companions.
+        if self.opts.main_document {
+            let frame_factory = root_info
+                .as_ref()
+                .and_then(|info| info.frame_factory_class.as_deref());
+            self.metadata
+                .extend(super::builder_state::frame_metadata_lines(
+                    super::builder_dispatch::subtree_has_frame_metadata(&doc.root),
+                    frame_factory,
+                    &self.opts.class_name,
+                ));
+        }
 
         // `implements="A, B"` on the root (createDocumentInfo reads it).
         for attr in attributes {

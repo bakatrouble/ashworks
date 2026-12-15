@@ -253,6 +253,24 @@ impl Resolver {
                 return Some(candidate);
             }
         }
+        // 2b. A catalog-verified same-package sibling beats the
+        // unverified external fallback below: without this, a bare
+        // `HelperDoc` in generated code (implicit `flash.*`
+        // wildcards first) records a junk `flash.accessibility.
+        // HelperDoc` edge and the same-package file never stages.
+        {
+            let pkg = package.clone().unwrap_or_default();
+            if pkg.is_empty() {
+                if catalog.is_some_and(|known| known.has_definition(name)) {
+                    return Some(name.to_string());
+                }
+            } else {
+                let candidate = format!("{pkg}.{name}");
+                if self.candidate_known(&candidate, catalog) {
+                    return Some(candidate);
+                }
+            }
+        }
         for pkg in &wildcards {
             let candidate = format!("{pkg}.{name}");
             if self.candidate_known(&candidate, catalog) {

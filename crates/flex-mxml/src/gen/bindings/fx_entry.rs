@@ -43,12 +43,20 @@ impl Codegen<'_> {
 
     /// Whether `source` names a public document property (template
     /// `isSourcePublicProperty`, `BindingExpression.java:202-232`):
-    /// a bare identifier declared as a member or a script
-    /// `public var`.
+    /// a bare identifier the skeleton class carries as a public
+    /// *instance* property — an own member, a script `public var`,
+    /// or an inherited instance trait of the document superclass
+    /// chain (sibling `.as`/`.mxml` or SWC). Statics never qualify
+    /// (`Type.getProperty` reads the instance trait table).
     pub(super) fn is_public_source(&self, source: &str) -> bool {
         let name = source.trim().trim_start_matches('(').trim_end_matches(')');
         super::super::scope::is_valid_identifier(name)
-            && (self.members.contains_key(name) || self.script_has_public_var(name))
+            && (self.members.contains_key(name)
+                || self.script_has_public_var(name)
+                || self
+                    .component_info_for(&self.root_class)
+                    .and_then(|info| info.properties.get(name).cloned())
+                    .is_some_and(|prop| !prop.is_static))
     }
 
     /// Whether `source` names a *static* trait of the document

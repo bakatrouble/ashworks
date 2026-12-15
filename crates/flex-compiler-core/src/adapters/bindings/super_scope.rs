@@ -100,10 +100,20 @@ pub(super) fn superclass_scope_statements(
                 names.push(member.to_string());
             }
         };
-        // Sibling source level first (source path wins over SWC).
+        // Sibling source level first (source path wins over SWC);
+        // `.mxml` document classes fold through the same extent
+        // (their generated-class traits — script members and ids).
         let source_hit = source_path
             .and_then(|path| path.find_file(&current).ok().flatten())
-            .filter(|file| file.to_string_lossy().to_ascii_lowercase().ends_with(".as"));
+            .filter(|file| {
+                matches!(
+                    file.extension()
+                        .and_then(|ext| ext.to_str())
+                        .map(str::to_ascii_lowercase)
+                        .as_deref(),
+                    Some("as" | "mxml")
+                )
+            });
         if let Some(file) = source_hit
             && let Some((info, base, interfaces)) =
                 crate::resolve::source_class_extent(&file.to_string_lossy(), &current)
