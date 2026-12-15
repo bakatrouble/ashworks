@@ -82,33 +82,11 @@ pub(crate) fn swf_symbol_asset(class: &str, symbol: &str, swf: &[u8]) -> EmbedAs
         swf.to_vec(),
     )
 }
-/// Restore Java always-scale placement matrices before re-encode
-/// measurement (see `tag_sizes`).
-fn nudge_place_tag(tag: &mut swf::Tag<'_>) {
-    if let swf::Tag::DefineSprite(sprite) = tag {
-        for inner in &mut sprite.tags {
-            match inner {
-                swf::Tag::PlaceObject(place) => {
-                    place.matrix = place.matrix.map(flex_media::java_place_matrix);
-                }
-                other => nudge_place_tag(other),
-            }
-        }
-    }
-}
-
 pub(crate) fn tag_sizes(bytes: &[u8]) -> Vec<(String, usize)> {
     let buf = swf::decompress_swf(bytes).expect("decompress");
-    let mut movie = swf::parse_swf(&buf).expect("parse");
+    let movie = swf::parse_swf(&buf).expect("parse");
     // Re-encode measurement (both sides through the same writer, so
-    // ruffle's shape canonicalization cancels), with Java's
-    // always-scale placement matrices restored first: Java carries
-    // hasScale presence flags the ruffle writer infers from values, so
-    // an identity-scale placement must be nudged on BOTH sides to
-    // compare sizes faithfully (see `flex_media::java_place_matrix`).
-    for tag in &mut movie.tags {
-        nudge_place_tag(tag);
-    }
+    // ruffle's shape canonicalization cancels).
     let version = movie.header.swf_header().version;
     movie
         .tags

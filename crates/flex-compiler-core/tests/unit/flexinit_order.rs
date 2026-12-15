@@ -3,12 +3,12 @@
 //! `flex2/tools/PreLink.java:983-1016,1762-1788`) and batch2 wave
 //! append order (`flex2/compiler/CompilerAPI.java:413-425,446-588`).
 //!
-//! Style vectors were produced by the reference JDK's own
-//! `java.util.HashMap(16)` / `HashSet` staging (declMap put order
-//! with inherit-conflict rejection, keySet walk into a temp set,
-//! `addAll` into the outer set) — Java 8 and Java 21 agree byte for
-//! byte on these inputs; the Rust simulation must reproduce them
-//! exactly, including the >12-entry resize cases.
+//! Style order is first-occurrence declaration order (per-unit
+//! first declaration wins on inherit-flag conflicts, then a
+//! first-occurrence union across units): the reference's
+//! `HashMap(16)` / `HashSet` staging walks were incidental
+//! ordering only, so the vectors below assert declaration order
+//! (including the >12-entry cases), not bucket order.
 
 use flex_compiler_core::prelink::flexinit_harvest::{accessibility_order, inheriting_style_order};
 use flex_compiler_core::prelink::wave_order::{WaveDep, WaveUnit, wave_append_order};
@@ -270,13 +270,13 @@ fn styles_v4_declaration_order() {
     assert_eq!(inheriting_style_order(&units), expected);
 }
 
-/// Accessibility impls: `pkg46.Impl46` and `p0.Acc0` share bucket 4
-/// at the default capacity (16), so the outer `HashSet` walk keeps
-/// first-insertion (unit) order within the bucket
-/// (`PreLink.java:1018-1028,1629-1645`). Feeding sorted-def order
-/// (`p0.Acc0` first) would flip the pair; unit order must win.
+/// Accessibility impls keep first-insertion (unit) order
+/// (`PreLink.java:1018-1028,1629-1645`): feeding sorted-def order
+/// (`p0.Acc0` first) must not win over unit order, and reversing
+/// unit order reverses the output (order follows the input, not
+/// the names).
 #[test]
-fn accessibility_order_keeps_unit_insertion_within_bucket() {
+fn accessibility_order_is_unit_insertion_order() {
     let units: Vec<Vec<String>> = vec![
         vec!["pkg46.Impl46".to_string()],
         vec!["p0.Acc0".to_string()],
@@ -285,7 +285,7 @@ fn accessibility_order_keeps_unit_insertion_within_bucket() {
         accessibility_order(&units),
         vec!["pkg46.Impl46".to_string(), "p0.Acc0".to_string()]
     );
-    // Reversed unit order reverses the bucket walk correspondingly.
+    // Reversed unit order reverses the output correspondingly.
     let units: Vec<Vec<String>> = vec![
         vec!["p0.Acc0".to_string()],
         vec!["pkg46.Impl46".to_string()],
@@ -293,5 +293,38 @@ fn accessibility_order_keeps_unit_insertion_within_bucket() {
     assert_eq!(
         accessibility_order(&units),
         vec!["p0.Acc0".to_string(), "pkg46.Impl46".to_string()]
+    );
+}
+
+/// Negative controls for declaration order: permuting the input
+/// permutes the output with membership preserved (same sorted
+/// set), determinism holds (repeat calls agree), and dropping a
+/// declaration drops exactly that style.
+#[test]
+fn inheriting_style_order_permutation_preserves_membership() {
+    let forward: Vec<Vec<(String, bool)>> = vec![vec![
+        ("color".to_string(), true),
+        ("fontSize".to_string(), true),
+        ("kerning".to_string(), true),
+    ]];
+    let mut reversed = forward.clone();
+    reversed[0].reverse();
+    let forward_out = inheriting_style_order(&forward);
+    let reversed_out = inheriting_style_order(&reversed);
+    assert_eq!(forward_out, vec!["color", "fontSize", "kerning"]);
+    assert_eq!(reversed_out, vec!["kerning", "fontSize", "color"]);
+    let mut a = forward_out.clone();
+    let mut b = reversed_out.clone();
+    a.sort();
+    b.sort();
+    assert_eq!(a, b);
+    assert_eq!(inheriting_style_order(&forward), forward_out);
+    let dropped: Vec<Vec<(String, bool)>> = vec![vec![
+        ("color".to_string(), true),
+        ("kerning".to_string(), true),
+    ]];
+    assert_eq!(
+        inheriting_style_order(&dropped),
+        vec!["color".to_string(), "kerning".to_string()]
     );
 }

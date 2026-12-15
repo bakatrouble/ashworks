@@ -23,12 +23,12 @@ pub(super) fn merge_declaration(declarations: &mut Vec<Declaration>, decl: &Decl
     }
 }
 
-/// Turn one block into a style rule, declarations in `HashMap` order.
+/// Turn one block into a style rule, declarations in first-insertion
+/// order over unique property names.
 ///
-/// The Java properties map holds unique names (first-insertion order), so
-/// the bucket simulation runs over unique names only; duplicate effect
-/// declarations round-robin in that order, preserving both the map order
-/// (first occurrence) and the effect-list append order (per replay).
+/// Duplicate effect declarations round-robin in that order,
+/// preserving both the order (first occurrence) and the effect-list
+/// append order (per replay).
 pub(super) fn block_rule(block: Block) -> Rule {
     let mut unique: Vec<String> = Vec::new();
     let mut by_name: Vec<Vec<usize>> = Vec::new();
@@ -41,7 +41,7 @@ pub(super) fn block_rule(block: Block) -> Rule {
             by_name.push(vec![i]);
         }
     }
-    let order = flex_media::hashmap_iteration_order(&unique);
+    let order: Vec<usize> = (0..unique.len()).collect();
     let rounds = by_name.iter().map(Vec::len).max().unwrap_or(0);
     let mut declarations = Vec::with_capacity(block.declarations.len());
     for round in 0..rounds {

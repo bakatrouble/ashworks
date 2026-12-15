@@ -1,21 +1,16 @@
-//! Java ordering rules for the `_Styles` body (sheet parse order and
+//! Ordering rules for the `_Styles` body (sheet parse order and
 //! per-subject block buckets).
 //!
-//! Sheet order: `PreLink.locateStyleDefaults`
-//! (`flex2/tools/PreLink.java:307-347`) collects every compiled unit's
-//! SWC `defaults.css` file into a plain `HashSet<VirtualFile>` and
-//! `CompilerConfiguration.addDefaultsCssFiles`
-//! (`CompilerConfiguration.java:2212-2218`) prepends that set's
-//! iteration order to the defaults list, which
-//! `StylesContainer.loadDefaultStyles` (`StylesContainer.java:783-822`)
-//! then parses in order (theme sheets last, in list order). A SWC
-//! defaults file's `VirtualFile` name is `<swc path>$defaults.css`
-//! (`SwcLazyReadArchive.java:74-75`, `SwcDirectoryArchive.java:116,133`)
-//! and its `hashCode` is that name's `String.hashCode`
-//! (`VirtualZipFile.java:199-202`, `LocalFile.java:184-186`), so the
-//! parse order is the JDK `HashMap` bucket walk over those names with
-//! insertion order (unit order) breaking bucket ties — simulated by
-//! [`flex_media::hashmap_iteration_order`].
+//! Sheet order: SWC `defaults.css` sheets before `.css` theme
+//! sheets (the grouping is cascade-significant: theme sheets parse
+//! after SWC defaults in `StylesContainer.loadDefaultStyles`,
+//! `StylesContainer.java:783-822`), input (unit-encounter) order
+//! within each group. The reference collected SWC defaults into a
+//! `HashSet<VirtualFile>` (`PreLink.locateStyleDefaults`,
+//! `flex2/tools/PreLink.java:307-347`) and prepended that set's
+//! bucket walk; that tiebreak was incidental ordering only, so
+//! input order replaces it. Duplicate origins keep every index, in
+//! input order, exactly as the reference keyed expansion did.
 //!
 //! Block order (Flex 4 advanced): StyleDefs live in a
 //! `LinkedHashMap<String, StyleDef>` keyed by subject
@@ -32,33 +27,19 @@
 
 use flex_css::selector::SelectorAst;
 
-/// Sheet indices in Java parse order: SWC sheets by the
-/// `HashSet<VirtualFile>` bucket walk over `<origin>$defaults.css`
-/// names (insertion order = input order, the caller's unit-encounter
-/// order), then `.css` theme sheets in input order
-/// (`StylesContainer.loadDefaultStyles` parses themes after the SWC
-/// defaults).
+/// Sheet indices in parse order: SWC sheets first, then `.css`
+/// theme sheets, each group in input order (the caller's
+/// unit-encounter order). The SWC-before-theme grouping is
+/// cascade-significant; the order within a group is our
+/// deterministic encounter order.
 pub(super) fn sheet_parse_order(origins: &[String]) -> Vec<usize> {
     let is_css = |origin: &str| origin.to_ascii_lowercase().ends_with(".css");
-    let mut keys: Vec<String> = Vec::new();
-    for origin in origins.iter().filter(|origin| !is_css(origin)) {
-        let key = format!("{origin}$defaults.css");
-        if !keys.contains(&key) {
-            keys.push(key);
-        }
-    }
-    let ranked: Vec<&str> = flex_media::hashmap_iteration_order(&keys)
-        .into_iter()
-        .map(|i| keys[i].as_str())
+    let mut out: Vec<usize> = origins
+        .iter()
+        .enumerate()
+        .filter(|(_, origin)| !is_css(origin))
+        .map(|(i, _)| i)
         .collect();
-    let mut out: Vec<usize> = Vec::with_capacity(origins.len());
-    for key in ranked {
-        for (i, origin) in origins.iter().enumerate() {
-            if !is_css(origin) && format!("{origin}$defaults.css") == key && !out.contains(&i) {
-                out.push(i);
-            }
-        }
-    }
     out.extend(
         origins
             .iter()

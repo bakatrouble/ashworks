@@ -2,16 +2,17 @@
 //! `StyleDef.vm` port).
 //!
 //! Inputs are the `defaults.css` texts of the linked SWCs (link order, the
-//! caller's unit-encounter order). Sheets parse in the reference order (the
-//! `HashSet<VirtualFile>` bucket walk of `PreLink.locateStyleDefaults`, see
-//! `styles_order`). Each sheet's type selectors are qualified through the
+//! caller's unit-encounter order). Sheets parse SWC-first then theme
+//! sheets, input order within each group (see `styles_order`; the
+//! reference's `HashSet` bucket walk over SWC defaults was
+//! incidental). Each sheet's type selectors are qualified through the
 //! SWC manifests, then only the selector blocks the closure reaches are
 //! kept: class-only selectors and `global` always, type selectors when
-//! their class is reachable. Advanced blocks follow Java `StyleDef` bucket
+//! their class is reachable. Advanced blocks follow `StyleDef` bucket
 //! order (subject-bucket first encounter, then selector first encounter;
 //! class-only selectors share the `global` bucket); legacy blocks keep
 //! the `(global, class, type)` grouping. Each block's properties follow
-//! Java `HashMap` iteration order over the property names.
+//! first-insertion order over the property names.
 
 mod merge;
 

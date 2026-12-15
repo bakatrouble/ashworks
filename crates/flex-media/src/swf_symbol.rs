@@ -278,16 +278,6 @@ fn remap_sprite<'a>(
     })
 }
 
-/// Placement matrices pass through unchanged: the SWF writer used
-/// here always writes scale fields (1.0 scales at 18 bits) and floors
-/// `nTranslateBits` at 1, matching Java `TagEncoder` presence, so no
-/// value nudge is needed for encode-size measurement. Kept as the
-/// flex-linker test helper's symmetric-comparison seam.
-#[must_use]
-pub fn java_place_matrix(m: swf::Matrix) -> swf::Matrix {
-    m
-}
-
 fn remap_id(remap: &HashMap<u16, u16>, old: u16) -> Result<u16, String> {
     remap
         .get(&old)

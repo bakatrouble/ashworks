@@ -63,16 +63,30 @@ fn flex_movie_config_default_uses_sdk_defaults() {
 }
 
 #[test]
-fn frame_label_sanitizes_like_flex_movie() {
+fn frame_label_is_the_verbatim_class_name() {
     assert_eq!(frame_label_for_class("basicLoader"), "basicLoader");
+    // No scrubbing: separators survive verbatim (a SWF FrameLabel
+    // is a free string). The dotted convenience only folds the
+    // class-separator colon to a dot.
     assert_eq!(
         frame_label_for_class("_Test:mx:managers:SystemManager"),
-        "_Test_mx_managers_SystemManager"
+        "_Test:mx:managers:SystemManager"
     );
     assert_eq!(
         frame_label_for_dotted("mx.managers:SystemManager"),
-        "mx_managers_SystemManager"
+        "mx.managers.SystemManager"
     );
+    // Negative: distinct classes keep distinct labels, and the
+    // dotted fold preserves length.
+    assert_ne!(
+        frame_label_for_class("com.example.One"),
+        frame_label_for_class("com.example.Two")
+    );
+    assert_eq!(
+        frame_label_for_dotted("mx.managers:SystemManager").len(),
+        "mx.managers:SystemManager".len()
+    );
+    assert_eq!(frame_label_for_class(""), "");
 }
 
 fn tag_names_of(bytes: &[u8]) -> (u8, u16, Vec<String>) {

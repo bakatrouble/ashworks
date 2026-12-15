@@ -1,7 +1,7 @@
 //! Generated bundle source emission (`I18nCompiler.transform`).
 
+use super::bundle_class_name;
 use super::props::{PropEntry, PropValue};
-use super::{bundle_class_name, order};
 
 /// Escape a value for an AS3 double-quoted string literal.
 ///
@@ -89,13 +89,12 @@ pub fn emit_bundle_source_typed(
         out.push_str("    {\n");
         out.push_str("        var content:Object =\n");
         out.push_str("        {\n");
-        let keys: Vec<String> = entries.iter().map(|e| e.key.clone()).collect();
-        let ordered: Vec<&PropEntry> = order::chm_iteration_order(&keys)
-            .into_iter()
-            .map(|index| &entries[index])
-            .collect();
-        for (index, entry) in ordered.iter().enumerate() {
-            let comma = if index + 1 < ordered.len() { "," } else { "" };
+        // File (entry) order: bundle content is an object literal
+        // keyed by name, so key order is not behavioral; this
+        // replaces the reference `Properties`/`ConcurrentHashMap`
+        // bucket walk.
+        for (index, entry) in entries.iter().enumerate() {
+            let comma = if index + 1 < entries.len() { "," } else { "" };
             let key = if flex2_compatible {
                 entry.key.clone()
             } else {
@@ -150,9 +149,10 @@ pub fn emit_bundle_source(
         out.push_str("    {\n");
         out.push_str("        var content:Object =\n");
         out.push_str("        {\n");
-        // Java iterates the `Properties` entry set (modern JDKs back
-        // it with a `ConcurrentHashMap`): bucket order over first-seen
-        // keys (later duplicates overwrite in place).
+        // First-seen key order (later duplicates overwrite in
+        // place): bundle content is an object literal keyed by
+        // name, so key order is not behavioral; this replaces the
+        // reference `Properties`/`ConcurrentHashMap` bucket walk.
         let mut deduped: Vec<(String, String)> = Vec::new();
         for (key, value) in entries {
             if let Some(slot) = deduped.iter_mut().find(|(known, _)| known == key) {
@@ -161,13 +161,8 @@ pub fn emit_bundle_source(
                 deduped.push((key.clone(), value.clone()));
             }
         }
-        let keys: Vec<String> = deduped.iter().map(|(key, _)| key.clone()).collect();
-        let ordered: Vec<&(String, String)> = order::chm_iteration_order(&keys)
-            .into_iter()
-            .map(|index| &deduped[index])
-            .collect();
-        for (index, (key, value)) in ordered.iter().enumerate() {
-            let comma = if index + 1 < ordered.len() { "," } else { "" };
+        for (index, (key, value)) in deduped.iter().enumerate() {
+            let comma = if index + 1 < deduped.len() { "," } else { "" };
             let _ = writeln!(
                 out,
                 "            \"{}\": \"{}\"{comma}",

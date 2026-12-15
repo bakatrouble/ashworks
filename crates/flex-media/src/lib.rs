@@ -18,7 +18,6 @@ pub mod mp3;
 pub mod pbj;
 pub mod svg;
 pub mod swf_symbol;
-pub use swf_symbol::java_place_matrix;
 pub mod transcoder;
 pub mod xfl;
 pub(crate) mod xfl_bitmap;
@@ -57,8 +56,7 @@ pub use image::{
     transcode_jpeg, transcode_jpeg3, transcode_lossless_compressed, transcode_png,
 };
 pub use java_hash::{
-    attrs_hash, class_embed_css_name, create_mangled_name, hashmap_iteration_order,
-    hashmap_iteration_order_sized, java_abs, java_string_hash,
+    attrs_hash, class_embed_css_name, create_mangled_name, java_abs, java_string_hash,
 };
 pub use mp3::{Mp3Error, Mp3SoundInfo, define_sound_data, make_sound, probe_mp3, sound_format};
 pub use pbj::{PBJ_MAGIC, PbjError, transcode_pbj};
