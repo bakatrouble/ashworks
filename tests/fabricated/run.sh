@@ -5,10 +5,11 @@
 #
 # Usage:
 #   tests/fabricated/run.sh [--jobs N] [--timeout SECS] [--strict]
-#     [--filter areas-or-ids] [--report PATH]
+#     [--filter areas-or-ids] [--report PATH] [--old-goldens]
 #
 # Env overrides: FABRICATED_JOBS, FABRICATED_TIMEOUT_SECS, FABRICATED_STRICT,
-# FABRICATED_FILTER, FABRICATED_REPORT, MXMLC_CLI, FLEX_HOME.
+# FABRICATED_FILTER, FABRICATED_REPORT, FABRICATED_OLD_GOLDENS, MXMLC_CLI,
+# FLEX_HOME.
 # Report: /tmp/opencode/fabricated-report-<UTC stamp>-<pid>.jsonl by default
 # (a new file per run, never overwritten); --report or FABRICATED_REPORT
 # overrides it.
@@ -19,7 +20,7 @@ JOBS="$(nproc 2>/dev/null || echo 8)"
 TIMEOUT="120"
 STRICT=""
 FILTER=""
-ALL_CASES=""
+OLD_GOLDENS=""
 REPORT="/tmp/opencode/fabricated-report-$(date -u +%Y%m%dT%H%M%SZ)-$$.jsonl"
 
 while [ $# -gt 0 ]; do
@@ -29,7 +30,8 @@ while [ $# -gt 0 ]; do
     --strict) STRICT="1"; shift ;;
     --filter) FILTER="$2"; shift 2 ;;
     --report) REPORT="$2"; shift 2 ;;
-    --all-cases) ALL_CASES="1"; shift ;;
+    --old-goldens) OLD_GOLDENS="1"; shift ;;
+    --all-cases) shift ;;
     *) echo "unknown flag: $1" >&2; exit 2 ;;
   esac
 done
@@ -40,12 +42,12 @@ export FABRICATED_TIMEOUT_SECS="$TIMEOUT"
 export FABRICATED_REPORT="$REPORT"
 [ -n "$STRICT" ] && export FABRICATED_STRICT="1"
 [ -n "$FILTER" ] && export FABRICATED_FILTER="$FILTER"
-# Check runs cover the pre-coverage golden corpus only unless --all-cases
-# (or FABRICATED_ALL_CASES=1) asks for the newer coverage golden cases.
-if [ -n "$ALL_CASES" ] || [ "${FABRICATED_ALL_CASES:-}" = "1" ]; then
-  unset FABRICATED_OLD_GOLDENS
-else
+# Default: the full fabricated corpus (including coverage-added synthetic
+# inputs). --old-goldens restricts to the pre-coverage 497-case list.
+if [ -n "$OLD_GOLDENS" ] || [ "${FABRICATED_OLD_GOLDENS:-}" = "1" ]; then
   export FABRICATED_OLD_GOLDENS=1
+else
+  unset FABRICATED_OLD_GOLDENS
 fi
 
 echo "building mxmlc-cli + compc-cli (release)..." >&2

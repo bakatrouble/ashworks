@@ -119,7 +119,8 @@ fn env_usize(name: &str, default: usize) -> usize {
 }
 
 /// The pre-coverage golden case ids (`tests/fabricated/old-goldens.tsv`).
-/// When `FABRICATED_OLD_GOLDENS=1`, check runs select only these cases.
+/// When `FABRICATED_OLD_GOLDENS=1` (opt-in `run.sh --old-goldens`),
+/// runs select only these cases; the default is the full corpus.
 fn old_golden_ids(root: &std::path::Path) -> BTreeSet<String> {
     let path = root
         .join("tests")

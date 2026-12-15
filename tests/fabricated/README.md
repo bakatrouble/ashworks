@@ -23,10 +23,15 @@ FABRICATED_STRICT=1 tests/fabricated/run.sh
 
 ```sh
 tests/fabricated/run.sh --jobs 16 --timeout 120            # faster box
+tests/fabricated/run.sh --old-goldens                      # pre-coverage 497 only
 tests/fabricated/run.sh --filter as3                       # one area only
 tests/fabricated/run.sh --filter mxml --strict             # gate one area
 tests/fabricated/run.sh --report /tmp/ci-fab.jsonl         # custom report
 ```
+
+By default runs cover all 580 cases, including the coverage-added synthetic
+inputs; `--old-goldens` (or `FABRICATED_OLD_GOLDENS=1`) restricts to the
+pre-coverage 497 list in `tests/fabricated/old-goldens.tsv`.
 
 Environment overrides: `FABRICATED_JOBS`, `FABRICATED_TIMEOUT_SECS`,
 `FABRICATED_STRICT`, `FABRICATED_FILTER`, `FABRICATED_REPORT`,
