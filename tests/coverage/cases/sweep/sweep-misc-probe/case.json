@@ -1,0 +1,7 @@
+{
+  "id": "sweep-misc-probe",
+  "tool": "javac-probe",
+  "helper": "SweepMiscProbe.java",
+  "tool_args": [],
+  "note": "residual getters/toString/constructor branches of flash.css.Rule/StyleCondition/StyleProperty, flex2.linker.CULinkable, flex2.compiler.as3.managed.ManagedExtension/ManagedExtensionError, mxml.Token and mxml.rep.XML/XMLList.hasBindings"
+}

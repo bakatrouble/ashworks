@@ -1,0 +1,7 @@
+{
+  "id": "sweep-style-metadata",
+  "tool": "mxmlc",
+  "note": "AS3 class-level [Style] metadata (valid and malformed) to drive flex2.compiler.as3.StyleEvaluator evaluate/processStyle/registerStyle residual branches through the stock compiler",
+  "main": "StyleHost.as",
+  "extra_args": ["-source-path=."]
+}
