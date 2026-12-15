@@ -1,0 +1,16 @@
+{
+  "id": "swcpack-compress-off",
+  "tool": "compc",
+  "note": "-compress=false output SWC: ZipOutputStream STORED entries alongside the DEFLATED default",
+  "assets": [
+    "mylib"
+  ],
+  "args": [
+    "-source-path=.",
+    "-compress=false",
+    "-output=nocomp.swc",
+    "-include-classes",
+    "mylib.MyLibClass",
+    "mylib.AnotherClass"
+  ]
+}

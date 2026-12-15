@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<swf xmlns='http://macromedia/2003/swfx' version='7' framerate='24' size='10000x7500'>
+  <ProductInfo product='Apache Flex' edition='SDK' version='4.16' build='1' compileDate='2017-11-15'/>
+  <ScriptLimits scriptRecursionLimit='1000' scriptTimeLimit='60'/>
+  <SetBackgroundColor color='#336699'/>
+  <FrameLabel label='start' anchor='true'/>
+  <ExportAssets>
+    <Export idref='1' name='symbolOne'/>
+    <Export idref='2' name='symbolTwo'/>
+  </ExportAssets>
+  <ImportAssets url='other.swf'>
+    <Import id='1' name='importedOne'/>
+  </ImportAssets>
+  <ShowFrame/>
+</swf>

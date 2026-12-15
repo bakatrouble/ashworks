@@ -1,0 +1,14 @@
+{
+  "id": "swfx-parse",
+  "tool": "javac-probe",
+  "note": "stock flash.swf.tools.SwfxParser.parse() on two .swfx documents (bundled swfx.xsd is invalid for JAXP, so parse setup is exercised but validation fails)",
+  "assets": [
+    "minimal.swfx",
+    "rich.swfx"
+  ],
+  "helper": "SwfxProbe.java",
+  "tool_args": [
+    "minimal.swfx",
+    "rich.swfx"
+  ]
+}

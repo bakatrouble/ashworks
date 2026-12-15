@@ -1,0 +1,7 @@
+{
+  "id": "swc-probe",
+  "tool": "javac-probe",
+  "helper": "SwcProbe.java",
+  "tool_args": [],
+  "note": "direct low-level SWC API: SwcDynamicArchive/SwcWriteOnlyArchive save+load, SwcFeatures/Versions/Digest/SwcDependencySet getters and setters"
+}

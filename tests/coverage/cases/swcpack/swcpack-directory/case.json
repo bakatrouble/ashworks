@@ -1,0 +1,16 @@
+{
+  "id": "swcpack-directory",
+  "tool": "compc",
+  "note": "directory (exploded) SWC export: SwcDirectoryArchive.makeDirectory/putFile/save/close and RelativeLocalFile",
+  "assets": [
+    "mylib"
+  ],
+  "args": [
+    "-source-path=.",
+    "-directory=true",
+    "-output=dirswc",
+    "-include-classes",
+    "mylib.MyLibClass",
+    "mylib.AnotherClass"
+  ]
+}
