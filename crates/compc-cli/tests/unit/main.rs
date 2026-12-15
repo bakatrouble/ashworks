@@ -14,5 +14,6 @@ mod deps;
 mod deps_roots;
 mod digest;
 mod factory;
+mod namespace_roots;
 mod order;
 mod roots;
