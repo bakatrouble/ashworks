@@ -35,6 +35,9 @@ spark-sky-css	0	css	samples/themes/spark_sky/spark_sky.css
 company-vo	0	as	frameworks/projects/spark/tests/spark/components/_CompanyVO.as	
 headquarter-vo	0	as	frameworks/projects/spark/tests/spark/components/_HeadquarterVO.as	
 spark-hello-world	1	mxml	frameworks/tests/basicTests/spark/views/HelloWorld.mxml	
+spark-layoutdirection	1	mxml	frameworks/tests/basicTests/spark/views/LayoutDirectionTests.mxml	root:frameworks/tests/basicTests,sib:../../basicImage.jpg
+spark-fxg2runtime	1	mxml	frameworks/tests/basicTests/spark/views/FXG2RuntimeTests.mxml	root:frameworks/tests/basicTests,sib:../../basicImage.jpg
+spark-advancedstyleclient	1	mxml	frameworks/tests/basicTests/spark/views/AdvancedStyleClientTests.mxml	sib:styleTest/*.as=spark/views/styleTest
 spark-button	1	mxml	frameworks/tests/basicTests/spark/views/ButtonTests.mxml	
 spark-checkbox	1	mxml	frameworks/tests/basicTests/spark/views/CheckBoxTests.mxml	
 spark-combobox	1	mxml	frameworks/tests/basicTests/spark/views/ComboBoxTests.mxml	

@@ -1,0 +1,28 @@
+{
+  "name": "spark-fxg2runtime",
+  "tier": 1,
+  "kind": "mxml",
+  "src": "frameworks/tests/basicTests/spark/views/FXG2RuntimeTests.mxml",
+  "src_sha256": "ed38e00fee15f309989d1432abe8457f49e9abdb4083b4913bba4173d6f72636",
+  "src_bytes": 1731,
+  "blessed_exit": 0,
+  "stdout_normalized_sha256": "ec4c479aaf70eac205b581fdd48135bf7287cc84f3f32ed673c539251c4f50ee",
+  "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "link_report_normalized_sha256": "3476a33e93a9b8ddc2d16206f36dca6335d33e7297c9981c6ee23bfd31f6f6c5",
+  "swf_bytes": 202037,
+  "swf_uncompressed_bytes": 427841,
+  "swf_stable": true,
+  "swf_masked_sha256": "d692e82be2cc95309daee4cdac8868172beeb4e1a5310813d2fbce0a016b8972",
+  "swf_volatile_windows": [
+    [
+      522,
+      5
+    ]
+  ],
+  "bless_attempts": 6,
+  "bless_flake_runs": [
+    2
+  ],
+  "flex_version": "Version 4.16.1 build 20171115",
+  "notes": ""
+}

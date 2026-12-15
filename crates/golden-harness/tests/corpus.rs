@@ -1,22 +1,22 @@
 //! Corpus contract tests: manifest shape, blessed-tree
 //! completeness and seed presence.
 
-use golden_harness::corpus::{blessed_dir, case_dir, corpus, sdk_src_dir, workspace_root};
+use golden_harness::corpus::{Case, blessed_dir, case_dir, corpus, sdk_src_dir, workspace_root};
 use golden_harness::spec::{json_bool, json_int, json_str};
 
 #[test]
-fn corpus_has_ninety_eight_cases() {
+fn corpus_has_hundred_and_one_cases() {
     let cases = corpus();
     assert_eq!(
         cases.len(),
-        98,
+        101,
         "curated corpus size changed; update matrix + blessed tree"
     );
     // Names unique.
     let mut names: Vec<&str> = cases.iter().map(|c| c.name).collect();
     names.sort_unstable();
     names.dedup();
-    assert_eq!(names.len(), 98, "duplicate case names");
+    assert_eq!(names.len(), 101, "duplicate case names");
     // Tiers/kinds follow the inventory contract (§8): tier 0..=3 and a
     // known kind per row (reads the `Case` metadata fields).
     for case in &cases {
@@ -121,53 +121,95 @@ fn corpus_flags_parse() {
     }
 }
 
+struct StageSpecExpect {
+    root: Option<&'static str>,
+    glob: &'static str,
+    dest: Option<&'static str>,
+    rel_src: &'static str,
+}
+
+/// Check one case's declared stage-root and sibling specs.
+fn assert_case_stage_spec(case: &Case) {
+    let specs = case.sibling_specs();
+    let expected = match case.name {
+        "spark-layoutdirection" | "spark-fxg2runtime" => Some(StageSpecExpect {
+            root: Some("frameworks/tests/basicTests"),
+            glob: "../../basicImage.jpg",
+            dest: None,
+            rel_src: "spark/views/",
+        }),
+        "spark-advancedstyleclient" => Some(StageSpecExpect {
+            root: None,
+            glob: "styleTest/*.as",
+            dest: Some("spark/views/styleTest"),
+            rel_src: "AdvancedStyleClientTests.mxml",
+        }),
+        "dmv-odg" => Some(StageSpecExpect {
+            root: Some("frameworks/tests/basicTests"),
+            glob: "DataIntro.as",
+            dest: None,
+            rel_src: "dmv/views/ODGTests.mxml",
+        }),
+        _ => None,
+    };
+    let Some(exp) = expected else {
+        assert_eq!(
+            case.stage_root_prefix(),
+            None,
+            "unexpected root prefix for {}",
+            case.name
+        );
+        assert!(
+            specs.is_empty(),
+            "unexpected sib specs for {}: {specs:?}",
+            case.name
+        );
+        return;
+    };
+    assert_eq!(
+        case.stage_root_prefix(),
+        exp.root,
+        "root prefix for {}",
+        case.name
+    );
+    assert_eq!(specs.len(), 1, "sib specs for {}", case.name);
+    assert_eq!(specs[0].glob, exp.glob);
+    assert_eq!(specs[0].dest, exp.dest);
+    assert!(
+        case.staged_rel_src().starts_with(exp.rel_src),
+        "staged src for {}",
+        case.name
+    );
+}
+
+/// Every case's staging plan must resolve against the SDK tree (dests
+/// inside the workdir, sibling globs non-empty).
+fn assert_stage_plan_resolves(case: &Case, sdk_root: &std::path::Path) {
+    let files = case
+        .staged_files(sdk_root)
+        .unwrap_or_else(|e| panic!("staging plan for {}: {e}", case.name));
+    assert!(!files.is_empty(), "empty staging plan for {}", case.name);
+    for (_, dest) in &files {
+        assert!(
+            golden_harness::corpus::normalize_rel(dest).is_some(),
+            "staging dest escapes workdir for {}: {dest}",
+            case.name
+        );
+    }
+}
+
 #[test]
 fn corpus_staging_specs_parse() {
     let cases = corpus();
-    // Multi-file staging is spec-driven too: only dmv-odg declares a
-    // root:/sib: plan (DataIntro.as beside the staged view).
+    // Multi-file staging is spec-driven: LayoutDirection/FXG2Runtime
+    // use `root:` + `sib:../../basicImage.jpg`; AdvancedStyleClient
+    // stages its same-package sibling `.as` sources via `sib:...=dest`.
     for case in &cases {
-        let specs = case.sibling_specs();
-        if case.name == "dmv-odg" {
-            assert_eq!(
-                case.stage_root_prefix(),
-                Some("frameworks/tests/basicTests"),
-                "root prefix for {}",
-                case.name
-            );
-            assert_eq!(specs.len(), 1, "sib specs for {}", case.name);
-            assert_eq!(specs[0].glob, "DataIntro.as");
-            assert_eq!(specs[0].dest, None);
-            assert_eq!(case.staged_rel_src(), "dmv/views/ODGTests.mxml");
-        } else {
-            assert_eq!(
-                case.stage_root_prefix(),
-                None,
-                "unexpected root prefix for {}",
-                case.name
-            );
-            assert!(
-                specs.is_empty(),
-                "unexpected sib specs for {}: {specs:?}",
-                case.name
-            );
-        }
+        assert_case_stage_spec(case);
     }
-    // Every case's staging plan must resolve against the SDK tree
-    // (dests inside the workdir, sib globs non-empty).
     let sdk_root = sdk_src_dir();
     for case in &cases {
-        let files = case
-            .staged_files(&sdk_root)
-            .unwrap_or_else(|e| panic!("staging plan for {}: {e}", case.name));
-        assert!(!files.is_empty(), "empty staging plan for {}", case.name);
-        for (_, dest) in &files {
-            assert!(
-                golden_harness::corpus::normalize_rel(dest).is_some(),
-                "staging dest escapes workdir for {}: {dest}",
-                case.name
-            );
-        }
+        assert_stage_plan_resolves(case, &sdk_root);
     }
 }
 

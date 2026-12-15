@@ -17,6 +17,7 @@ use super::{Codegen, GenError};
 
 mod attrs;
 mod content;
+mod embed;
 mod halo_container;
 mod rpc_content;
 mod vector;
@@ -236,12 +237,9 @@ impl Codegen<'_> {
         // the named/default split further down.
         let flat = super::flatten(children);
         for (name, attr) in props {
-            if attr.value.trim().starts_with("@Embed(") {
-                let ty = super::values::resolved_value_type(&name, info);
-                if let Some(prop) = self.attr_embed_expr(&attr.value, ty.as_deref()) {
-                    lines.push(format!("temp.{name} = {prop};"));
-                    continue;
-                }
+            if let Some(prop) = self.embed_property_value(&name, &attr.value, info) {
+                lines.push(format!("temp.{name} = {prop};"));
+                continue;
             }
             if name == "itemRenderer"
                 && !is_binding_value(&attr.value)
@@ -297,9 +295,7 @@ impl Codegen<'_> {
             let ty = info
                 .and_then(|info| info.styles.get(&name))
                 .and_then(|ty| ty.as_deref());
-            if attr.value.trim().starts_with("@Embed(")
-                && let Some(prop) = self.attr_embed_expr(&attr.value, ty)
-            {
+            if let Some(prop) = self.embed_style_value(&attr.value, ty) {
                 lines.push(format!("temp.setStyle(\"{name}\", {prop});"));
                 continue;
             }
